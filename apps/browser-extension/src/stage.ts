@@ -21,6 +21,8 @@ export interface Piece<E> {
   menu?: boolean;
   /** It is something to do, as an item of a menu, and no place to be at. */
   acts?: boolean;
+  /** It is a drawing, whose controls say nothing of what a click did to it. */
+  draws?: boolean;
   name?: string;
 }
 export type Control = Omit<Piece<unknown>, "el" | "name"> & { name: string; holds: string };
@@ -452,7 +454,7 @@ export class Stage<E extends object> {
     }
     this.effect = undefined;
     if (hasSeveral(before, piece)) this.several.add(piece.family);
-    const itself = before.on.has(el) !== after.on.has(el) || said(before, el) !== said(after, el);
+    const itself = piece.draws || before.on.has(el) !== after.on.has(el) || said(before, el) !== said(after, el);
     const did: Did<E> = { by, back, piece, before, shown: [...shown, ...gained.filter((e) => e !== el)] };
     // One that is on with it, as a note in the row of its whole track, is its own doing too.
     const alone = !lost.length && did.shown.every((e) => gained.includes(e) && before.controls.has(e));

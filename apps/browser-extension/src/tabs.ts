@@ -238,13 +238,21 @@ interface Work {
 const clickOf = ({ action, on, in: among, ref, text }: PlanStep) =>
   action === "click" || (action === "set" && text === "on") ? JSON.stringify([on ?? ref, among]) : "";
 /** Where on the page a step is, by its agent's words: the edges a drag names, and the pixels of its last picture. */
-function places({ documentId, shot }: Grant, command: OnControl, on = ""): Partial<Extract<PageTask, { kind: "do" }>> {
+function places(
+  { documentId, shot }: Grant,
+  command: OnControl,
+  on = "",
+  within?: string,
+): Partial<Extract<PageTask, { kind: "do" }>> {
   let scrolled: Point | undefined;
+  const seen = shot?.documentId === documentId ? shot : undefined;
+  // `5,3 @ Piano roll` can be a cell of a drawing. The page tells.
+  const cell = !!within && !!spotIn(on).at;
   const placed = ({ at, in: among, ...spot }: Spot) => {
-    if (at && shot?.documentId !== documentId)
+    if (at && !seen && !among && !cell)
       throw new Refusal("A point is a pixel of a screenshot. Take one first, then point.");
-    if (at) scrolled = shot?.scrolled;
-    return { ...spot, among, ...(at && shot ? { at: [at[0] / shot.scale, at[1] / shot.scale] as const } : {}) };
+    if (at) scrolled = seen?.scrolled;
+    return { ...spot, among, ...(at && seen ? { at: [at[0] / seen.scale, at[1] / seen.scale] as const } : {}) };
   };
   if (command.action !== "drag") {
     const { at } = ["click", "double_click", "press"].includes(command.action) ? placed(spotIn(on)) : {};
@@ -252,7 +260,7 @@ function places({ documentId, shot }: Grant, command: OnControl, on = ""): Parti
   }
   const { side, at, on: name, ref } = placed(spotIn(on || command.ref));
   const to = placed(spotIn(command.to));
-  const scale = shot?.documentId === documentId ? shot.scale : 1;
+  const scale = seen?.scale ?? 1;
   return { command: ref ? { ...command, ref } : command, on: name, spot: { side, at }, to, scrolled, scale };
 }
 /** An agent's turn, over all the plans of it. */
@@ -933,7 +941,7 @@ export class Tabs {
           const may = SETTING.has(command.action) && SETTING.has(row.action) && !row.risk;
           const does = may && !work.owed?.has(clickOf(row)) && stepCommand(row, tab);
           if (!does || !("ref" in does.command) || does.command.action === "say" || does.command.tab !== tab) break;
-          if (does.on && spotIn(does.on).at) break;
+          if (does.on && !row.in && spotIn(does.on).at) break;
           next.push({ command: does.command, on: does.on, among: row.in, ...stands(index + 1 + i) });
         }
         const task: Extract<PageTask, { kind: "do" }> = {
@@ -941,7 +949,7 @@ export class Tabs {
           command,
           on,
           among: one.in,
-          ...places(grant, command, on),
+          ...places(grant, command, on, one.in),
           step: crypto.randomUUID().slice(0, 8),
           ...stands(index),
           ...(next.length ? { next } : {}),

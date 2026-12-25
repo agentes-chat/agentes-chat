@@ -4,6 +4,7 @@ import {
   type BrowserRisk,
   COLLEAGUES,
   PAGE_KEYS,
+  ranges,
   seriesOf,
 } from "@agenteschat/adapters/browser-device";
 import type { Side } from "@agenteschat/adapters/browser-script";
@@ -40,6 +41,7 @@ import {
   under,
 } from "./dom";
 import { drag, elementAt, type Point, pointOn } from "./drag";
+import { cellIn, type Drawing, Drawings, FLASH_MS, hearsAt, holds, middleOf } from "./drawings";
 import { choose, keyed, optionOf, press, pressEscape, slide } from "./events";
 import { drawFace } from "./face";
 import { isLong, type Listed, listed } from "./listing";
@@ -193,7 +195,9 @@ type Found = { ref: string; entry: Entry };
 type Clicked = { entry: Entry; stood: boolean; like: string };
 /** A step that was done. `clicked`: the switch that hasn't turned yet. */
 type Done = { task: Act; result: Good; clicked?: Clicked };
-type Seen = { href: string; controls: Map<string, string>; text: string[] };
+type Seen = { href: string; controls: Map<string, string>; text: string[]; drawings: string[] };
+/** The cells of each drawing that held something as it was shown to an agent. */
+type Drew = Map<HTMLElement, Set<string>>;
 /** The step an agent is at, for as long as it takes. */
 type Step = {
   id: string;
@@ -240,8 +244,9 @@ type Seat = {
   told: Set<string>;
   /** When it was last shown the page. */
   looked: number;
+  drew: Drew;
   /** The page as it was shown while steps of its were still being done: its next call is written with that in view. */
-  ahead?: { at: number; page: Shown<HTMLElement> };
+  ahead?: { at: number; page: Shown<HTMLElement>; drew: Drew };
   /** The turn and the call its last step was of. */
   run?: string;
   plan?: string;
@@ -309,6 +314,7 @@ type PageState = {
   wrote: WeakMap<HTMLElement, { seat: Seat; at: number }>;
   /** How to know a control that was clicked, or that was on, after the page drew it again. */
   entries: WeakMap<HTMLElement, Entry>;
+  drawings: Drawings<Seat>;
   known?: SiteMap;
   learned: Learned[];
   /** Who moved the page last: with others at work the window doesn't jump from one to the other. */
@@ -470,6 +476,7 @@ function sharedPage(takeOver: string): PageState {
     closed: new Map(),
     wrote: new WeakMap(),
     entries: new WeakMap(),
+    drawings: new Drawings(),
     learned: [],
     dispose,
   };
@@ -574,8 +581,10 @@ async function answer(task: PageTask): Promise<PageResult> {
       return success(all.join("\n").slice(0, 20_000), { next: seat.next });
     }
     case "read":
+      await drawn(state);
       return read(state, seat, look(), task);
     case "reads": {
+      await drawn(state);
       const page = look();
       const reads = task.seats.map(({ handle, room }) => {
         const one = state.seats.get(handle);
@@ -609,6 +618,7 @@ function sit(task: Extract<PageTask, { kind: "show" }>): PageResult {
       ids: new WeakMap(),
       saw: new Map(),
       looked: 0,
+      drew: new Map(),
       told: new Set(),
       puts: new WeakMap(),
       lines: new Set(),
@@ -628,6 +638,14 @@ async function speak(
   { words, ref, on, among, start }: Extract<PageTask, { kind: "say" }>,
 ): Promise<PageResult> {
   const page = look();
+  const cell = cellOf(state, { on, among });
+  const at = cell && middleOf(cell.drawing, cell.cell);
+  if (at) {
+    await seat.cursor.travel(at, "read");
+    if (words) seat.cursor.say(words);
+    if (!document.hidden) await pause(POINTS_MS);
+    return success(`${on} @ ${cell.drawing.name}`);
+  }
   const entry = ref ? seat.refs.get(ref) : undefined;
   const found = on ? named(page, "click", on) : [entry && drawnAgain(page, entry)];
   const [el] = among ? meant({ ...seat }, page, found as HTMLElement[], on ?? "", among) : found;
@@ -830,7 +848,8 @@ function settle(state: PageState, page: Look) {
   if (state.stage.pending) return;
   const { clicked, recent } = state;
   state.clicked = undefined;
-  if (!did || !clicked) return;
+  // What came with a click on a drawing says nothing of which cell of it that was.
+  if (!did || !clicked || did.piece.draws) return;
   const { opener, names } = clicked;
   // It may have moved what was written only just before it, too.
   const holds = ({ controls }: Shown<HTMLElement>, el: HTMLElement) => controls.get(el)?.holds;
@@ -965,8 +984,8 @@ function touches(
   page: Look,
   el: HTMLElement,
   how: { dragged?: boolean; back?: boolean } = {},
+  piece: Piece<HTMLElement> = pieceOf(page, el),
 ) {
-  const piece = pieceOf(page, el);
   if (!state.stage.isPlain(piece)) {
     const [before, opener, now] = [shown(state, page), openerOf(page, el), performance.now()];
     const names = new Set([...before.controls.values()].map(({ name }) => name));
@@ -976,7 +995,7 @@ function touches(
   }
   const was = el.getAttribute("aria-expanded");
   seat.folds = was === null ? undefined : { el, was, at: performance.now() };
-  state.clicks.set(piece.name, { el, seat, at: performance.now() });
+  state.clicks.set(piece.name ?? "", { el, seat, at: performance.now() });
   state.stage.clicked(seat.actor, el, performance.now());
   doing(state);
 }
@@ -1164,9 +1183,30 @@ function comesWith(part: HTMLElement, el: HTMLElement) {
 }
 
 /** The page this agent's next steps are written with in view. */
-function sees({ stage }: PageState, seat: Seat, at: number, page: Shown<HTMLElement>) {
+function sees({ stage }: PageState, seat: Seat, { at, page, drew }: NonNullable<Seat["ahead"]>) {
   stage.shows(seat.actor, page);
   seat.looked = at;
+  seat.drew = drew;
+}
+
+/** What is drawn now is all there is: a cell that sounds just then looks as if it were empty. */
+async function drawn({ drawings }: PageState) {
+  if (drawings.all(true).some(({ sure }) => !sure)) await pause(FLASH_MS);
+}
+/** The filled cells of a drawing are told up to here. */
+const CELLS = 1_200;
+/** A drawing as it is told: its size, and the cells that hold something, by row. */
+function lineOfDrawing({ name, grid: { across, down }, filled }: Drawing<Seat>): string {
+  const rows = new Map<number, number[]>();
+  for (const cell of filled) {
+    const [column = 0, row = 0] = cell.split(",").map(Number);
+    rows.set(row, [...(rows.get(row) ?? []), column]);
+  }
+  const all = [...rows].sort(([a], [b]) => a - b);
+  const said = all.map(([row, columns]) => `row ${row}: ${ranges(columns.sort((a, b) => a - b))}`).join("; ");
+  const cut = said.length > CELLS ? `${said.slice(0, CELLS)}…` : said;
+  const size = `${across.length - 1} columns and ${down.length - 1} rows`;
+  return `${JSON.stringify(name)}: ${size}. ${said ? `Filled: ${cut}` : "Nothing filled"}`;
 }
 
 /**
@@ -1197,9 +1237,11 @@ function read(
     const there = [...now.controls.values()].map(({ name }) => name);
     if (click && opened(state, click, there)) click.silent = click.quiet = false;
   }
+  const drawings = state.drawings.all(true);
+  const seen = { at: performance.now(), page: now, drew: new Map(drawings.map(({ el, filled }) => [el, filled])) };
   // The steps still being done were written with the page before this one in view.
-  seat.ahead = going ? { at: performance.now(), page: now } : undefined;
-  if (!going) sees(state, seat, performance.now(), now);
+  seat.ahead = going ? seen : undefined;
+  if (!going) sees(state, seat, seen);
   // Its steps are over: nobody waits for it now.
   if (changes && !going) stage.goesOn(seat.actor, performance.now(), 0);
   for (const el of now.on) if (!state.entries.has(el)) state.entries.set(el, placed(page, el));
@@ -1223,7 +1265,11 @@ function read(
     ? `\nNot on the page now, and what opens or brings it. Name what is opened, and what opens it is clicked first. What is brought comes with your own click:\n${inside.join("\n")}`
     : "";
   const where = whereabouts(state, seat);
-  const room = whole - map.length - where.length;
+  const drew = drawings.map(lineOfDrawing);
+  const grids = drew.length
+    ? `\nDrawings, with no controls in them. A cell is COLUMN,ROW from the top left, as in click {1-3,7},5 @ NAME:\n${drew.join("\n")}`
+    : "";
+  const room = whole - map.length - where.length - grids.length;
   for (const [key, line] of lines(seat, page, all)) {
     if (controls.size >= LINES || used > room * 0.6) {
       more = true;
@@ -1245,7 +1291,7 @@ function read(
   const before = seat.seen;
   const { lines: mine } = seat;
   seat.lines = new Set();
-  seat.seen = { href: here(), controls, text };
+  seat.seen = { href: here(), controls, text, drawings: drew };
   const next = seat.next;
   const place = `${where}${location.origin} | ${clean(document.title)}`;
   const rest = more
@@ -1272,9 +1318,11 @@ function read(
       const [of = 0, here] = [names.get(name), told.filter((one) => one === name).length];
       return of > here ? [`${name}: ${of} in all, ${of - here} there before`] : [];
     });
+    const redrawn = drew.filter((line) => !before.drawings.includes(line));
     const parts = [
       drawn.length && `Controls new or changed:\n${[...drawn.map(([, line]) => line), ...counts].join("\n")}`,
       gone.length && `Controls gone: ${gone.slice(0, 40).join(" ")}${gone.length > 40 ? " and more" : ""}`,
+      redrawn.length && `Drawings as they are now:\n${redrawn.join("\n")}`,
       added.length && `Text added:\n${added.join("\n")}`,
       lost.length && `Text gone:\n${lost.slice(0, 12).join("\n").slice(0, 600)}`,
     ].filter(Boolean);
@@ -1287,7 +1335,7 @@ function read(
   const [nth, refs] = [[...state.seats.values()].indexOf(seat), [...controls.keys()]];
   const around = () => elements([1, 4, 2, 5].map((i) => refs[(i * 11 + nth * 5) % refs.length] ?? ""));
   if (!changes) void seat.cursor.skim(own ?? around());
-  const listing = `${place}\nControls:\n${[...controls.values()].join("\n")}${rest}${map}\nText:\n${text.join("\n")}`;
+  const listing = `${place}\nControls:\n${[...controls.values()].join("\n")}${rest}${map}${grids}\nText:\n${text.join("\n")}`;
   return success(listing.slice(0, whole), { next });
 }
 
@@ -1354,7 +1402,17 @@ function things(page: Look, on: string): HTMLElement[] {
   const said = wording(page, on, true) ?? (all.length ? undefined : wording(page, on));
   return said ? [said] : all;
 }
-function endOf(seat: Seat, page: Look, { on = "", among, ref, side, at }: NonNullable<Act["to"]>): End | PageResult {
+function endOf(
+  state: PageState,
+  seat: Seat,
+  page: Look,
+  { on = "", among, ref, side, at }: NonNullable<Act["to"]>,
+): End | PageResult {
+  const cell = cellOf(state, { on, among });
+  if (cell) {
+    const at = middleOf(cell.drawing, cell.cell);
+    return at ? { at } : noCell(cell);
+  }
   if (ref !== undefined) {
     const entry = seat.refs.get(ref);
     const el = entry && drawnAgain(page, entry);
@@ -1387,6 +1445,7 @@ async function carry(
   spot: Spot,
   end: End,
   scale = 1,
+  piece?: Piece<HTMLElement>,
 ): Promise<string | false> {
   const under = (at: Point) => elementAt(at, state.chip);
   const [from, edge] = [holdOf(el, spot), spot.at ?? pointOn(el, spot.side)];
@@ -1395,10 +1454,11 @@ async function carry(
   const to: Point = [x + from[0] - edge[0], y + from[1] - edge[1]];
   const grip = under(from);
   // What holds an edge often lies over it, beside the thing itself.
-  const on = grip && (spot.side || el.contains(grip)) ? grip : el;
+  const held = grip && (spot.side || el.contains(grip)) ? grip : el;
+  const on = el instanceof HTMLCanvasElement ? hearsAt(el, from, state.chip) : held;
   const { changes } = state;
   const was = el.getBoundingClientRect();
-  touches(state, seat, page, el, { dragged: true });
+  touches(state, seat, page, el, { dragged: true }, piece);
   // What comes of it says nothing of what a click there opens.
   state.clicked = undefined;
   state.carries = seat;
@@ -1567,9 +1627,11 @@ async function act(state: PageState, seat: Seat, task: Act, known?: HTMLElement)
   if (seat.step?.id !== task.step) seat.step = { id: task.step, from: performance.now(), tried: new Map(), known };
   if (seat.waited) seat.saw.clear();
   seat.waited = false;
+  // Its drawing says where a cell is, and no picture its agent got.
+  if (task.spot?.at && !task.to && cellOf(state, task)) task = { ...task, spot: undefined, scrolled: undefined };
   const { step, ahead } = seat;
   if (task.plan !== seat.plan) {
-    if (ahead) sees(state, seat, ahead.at, ahead.page);
+    if (ahead) sees(state, seat, ahead);
     [seat.plan, seat.ahead, seat.among] = [task.plan, undefined, undefined];
   }
   const attempt = async () => {
@@ -1639,6 +1701,8 @@ function unsure(state: PageState, seat: Seat, steps: Coming[]): number {
   return steps.findIndex(({ action, on, among, ref = "", text = "" }) => {
     if (action === "say") return false;
     if (action === "mark" || action === "replace") return true;
+    const cell = cellOf(state, { on, among });
+    if (cell) return !state.stage.isPlain(pieceOfDrawing(page, cell.drawing)) || !middleOf(cell.drawing, cell.cell);
     const entry = seat.refs.get(ref);
     const [el, ...others] = on
       ? meant(copy, page, named(page, action, on), on, among)
@@ -1679,6 +1743,12 @@ function weigh(state: PageState, seat: Seat, page: Look, step: Step, task: Act, 
   }
   if (command.action === "mark") return marks(state, seat, page, step, task, command.to);
   if (command.action === "replace") return rewrites(state, seat, page, task, command);
+  const cell = cellOf(state, task);
+  if (cell) return onCell(state, seat, page, step, task, { ...command }, cell);
+  if (command.action === "read" && task.on) {
+    const drawing = state.drawings.all(true).find(({ name }) => plain(name) === plain(task.on ?? ""));
+    if (drawing) return drawing.sure || now - step.from > FLASH_MS ? success(lineOfDrawing(drawing)) : waiting();
+  }
   const found = locate(state, seat, page, step, task, again);
   if (!("entry" in found)) return found;
   const { ref, entry } = found;
@@ -1707,7 +1777,7 @@ function weigh(state: PageState, seat: Seat, page: Look, step: Step, task: Act, 
   }
   /** The point of the window it was found by. */
   const at = task.spot?.at && !(task.on && isNamed(page, el, task.on)) ? task.spot.at : undefined;
-  const end = task.to && endOf(seat, page, task.to);
+  const end = task.to && endOf(state, seat, page, task.to);
   if (end && "ok" in end) return end;
   const piece = pieceOf(page, el);
   if (task.hold || task.follows || task.next) step.sets = onlySets(state, page, command, el);
@@ -1717,15 +1787,7 @@ function weigh(state: PageState, seat: Seat, page: Look, step: Step, task: Act, 
   // Of several of one name, which one it was. What is at a point may have none.
   const by = control === el && entry.place?.by ? ` by ${say(entry.place.by)}` : "";
   const which = at ? `${control.matches(CONTROLS) ? `${say(name)} at ` : ""}${task.on}` : `${say(name)}${by}`;
-  const was = busy();
-  const done = (text: string, already = false): PageResult => {
-    stage.goesOn(actor, performance.now(), task.rest ?? 0, task.looks, piece, !!task.behind);
-    if (state.marked?.seat === seat) state.marked = undefined;
-    seat.last = { entry, name, at: performance.now() };
-    seat.saw.clear();
-    seat.held = undefined;
-    return success(text, { next: seat.next, busy: was, ...(already ? { already } : {}) });
-  };
+  const done = made(state, seat, task, piece, { entry, name });
   const text = does.action === "fill" || does.action === "select" ? does.text : undefined;
   /** Why there is nothing to do. Null: only the next step tells. */
   const already = () => {
@@ -1888,6 +1950,91 @@ function weigh(state: PageState, seat: Seat, page: Look, step: Step, task: Act, 
       return done(does.action === "fill" ? `Filled ${which}.` : `Set ${which} to ${chosen.slice(0, 80)}.`);
     },
   };
+}
+
+/** For a step on this: once it is made, or there is nothing to do, where that leaves its agent, and what it is told. */
+function made(
+  state: PageState,
+  seat: Seat,
+  { rest = 0, looks, behind }: Act,
+  piece: Piece<HTMLElement>,
+  last: { entry: Entry; name: string },
+) {
+  const was = busy();
+  return (text: string, already = false): PageResult => {
+    state.stage.goesOn(seat.actor, performance.now(), rest, looks, piece, !!behind);
+    if (state.marked?.seat === seat) state.marked = undefined;
+    seat.last = { ...last, at: performance.now() };
+    seat.saw.clear();
+    seat.held = undefined;
+    return success(text, { next: seat.next, busy: was, ...(already ? { already } : {}) });
+  };
+}
+
+type InDrawing = { cell: string; drawing: Drawing<Seat> };
+/** The cell of a drawing that these words name, as `5,3 @ Piano roll`. */
+function cellOf({ drawings }: PageState, { on, among }: { on?: string; among?: string }): InDrawing | undefined {
+  const cell = among && cellIn(on);
+  const drawing = cell && drawings.called(among);
+  return cell && drawing ? { cell, drawing } : undefined;
+}
+const noCell = ({ cell, drawing: { name, grid } }: InDrawing) =>
+  missing(`${say(name)} has ${grid.across.length - 1} columns and ${grid.down.length - 1} rows, and no ${say(cell)}.`, {
+    series: true,
+  });
+const pieceOfDrawing = (page: Look, { el, name }: Drawing<Seat>): Piece<HTMLElement> => ({
+  ...{ ...pieceOf(page, el), family: `drawing ${name}`, name: controlKey("drawing", name) },
+  ...{ acts: true, draws: true },
+});
+/**
+ * A step on a cell. A click on one that holds something takes that away: what somebody else put there since this agent
+ * looked stays, and is what the click was for.
+ */
+function onCell(
+  state: PageState,
+  seat: Seat,
+  page: Look,
+  step: Step,
+  task: Act,
+  command: Act["command"],
+  { cell, drawing }: InDrawing,
+): Aim | PageResult {
+  const { stage } = state;
+  const { el, name, used } = drawing;
+  const { action } = command;
+  const which = `${say(cell)} in ${name}`;
+  const turns = "text" in command ? /^(on|off)$/i.exec(command.text.trim())?.[0].toLowerCase() : undefined;
+  if (action === "set" ? !turns : !["click", "double_click", "drag"].includes(action))
+    return reject(`${which} is a cell of a drawing: it is clicked, dragged, or set to on or off.`);
+  if (command.risk) return reject("Nobody can be asked about a cell of a drawing here. Ask the person in your reply.");
+  if (!middleOf(drawing, cell)) return noCell({ cell, drawing });
+  const end = task.to && endOf(state, seat, page, { ...task.to, among: task.to.among ?? name });
+  if (end && "ok" in end) return end;
+  const piece = pieceOfDrawing(page, drawing);
+  step.sets = !end && stage.isPlain(piece);
+  if (task.follows && !step.sets) return success("", { asks: true });
+  if (task.hold && !step.sets) return waiting();
+  const done = made(state, seat, task, piece, { entry: entryOf(page, el), name: `${cell} @ ${name}` });
+  const [full, by, saw] = [holds(drawing, cell), used.get(cell)?.by, seat.drew.get(el)];
+  if (turns && full === (turns === "on")) return done(`${which} is ${full ? "filled" : "empty"} already.`, true);
+  if (action === "click" && full && by !== seat && (by || saw) && !saw?.has(cell))
+    return done(`${which} is filled already${by ? `: ${by.name} filled it` : ""}.`, true);
+  if (stage.waits(seat.actor, piece, "click", performance.now())) return waiting();
+  const at = () => middleOf(drawing, cell) ?? pointOn(el);
+  const act = async () => {
+    if (end) {
+      const taken = await carry(state, seat, page, el, { at: at() }, end, 1, piece);
+      return taken === false ? reject(`Nothing takes ${which} there.`) : done(`Dragged ${which} to ${task.to?.on}.`);
+    }
+    touches(state, seat, page, el, {}, piece);
+    const [point, twice] = [at(), action === "double_click"];
+    const on = hearsAt(el, point, state.chip);
+    press(el, 1, point, on);
+    if (twice) press(el, 2, point, on);
+    else used.set(cell, { by: seat, at: performance.now(), full: !full });
+    return done(`${twice ? "Double-clicked" : !turns ? "Clicked" : full ? "Cleared" : "Filled"} ${which}.`);
+  };
+  return { el, gesture: "click", at, act };
 }
 
 /**
@@ -2352,6 +2499,14 @@ function absent(state: PageState, seat: Seat, page: Look, step: Step, on: string
     return missing(text, { kept: true });
   }
   if (opener === undefined) {
+    const drawing = state.drawings.called(label)?.name;
+    if (drawing) return missing(`${say(drawing)} is a drawing. Name a cell of it: 5,3 @ ${drawing}.`, { kept: true });
+    const drawings = cellIn(on) ? state.drawings.all().map(({ name }) => say(name)) : [];
+    if (drawings.length)
+      return missing(
+        `${say(on)} is no control, and no cell of a drawing of that name. The drawings here: ${drawings.join(", ")}.`,
+        { kept: true },
+      );
     const of = seriesOf(on);
     const series = !!of && page.all().some((el) => seriesOf(page.label(el)) === of);
     return missing(why ?? `No control is named ${say(on)}.`, { series });
