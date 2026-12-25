@@ -1223,7 +1223,7 @@ export interface Transcript {
       bridged?: boolean;
       /** Bridged during a turn not over yet: that turn's job resumes the run once it ends (`suspendedByBridge`). */
       inTurn?: boolean;
-      /** A bridged question: when it was asked (ms), to post only the text the brain wrote before it. */
+      /** When a bridged call paused the run (ms), to tell the text the brain wrote before it. */
       askedAt?: number;
       /** A mission tool's own wait (a blocking decision, a review): its id; the answer comes as `result`. */
       waitId?: string;
@@ -3429,6 +3429,8 @@ async function executeRunInner(
     if (transcript?.heldBlind && transcript.executedCalls) return r === "held" ? held : words;
     return r === "held" ? held : r === "reply" && !transcript?.heldMeanwhile ? words : `${held}\n\n${words}`;
   };
+  /** Asked for more in the call before its answer was heard (`UNHEARD_NOTE`): what it writes as it stops may hold it. */
+  const unheardAnswer = () => Boolean(callAsk && transcript?.heldWording);
   const pauseWords = async (lead: string, asksQuestion: boolean) => {
     const said = await heldWords(lead);
     const forTeam = said && said === lead && !asksQuestion && fromApp(await authority());
@@ -6220,9 +6222,15 @@ async function executeRunInner(
       const both = before && !after.includes(before) ? [before, after].filter(Boolean).join("\n\n") : after;
       text = withoutSaidNow(both, t.saidNow);
       at = new Date(asked.cardAt.getTime() - 1);
-    } else if (text) {
+    } else {
+      if (unheardAnswer()) {
+        const askedAt = Math.min(...(t.pending?.calls ?? []).flatMap((c) => (c.bridged && c.askedAt) || []));
+        const before = Number.isFinite(askedAt) ? (turnText?.textBefore(askedAt, ASKED_GRACE_MS) ?? "") : "";
+        const [lead, last] = [stripSentinel(before), stripSentinel(said)];
+        text = withoutSaidNow(last.includes(lead) ? last : [lead, last].filter(Boolean).join("\n\n"), t.saidNow);
+      }
       // A secret or an approval: what it wrote says what the card is for, so it reads before the card.
-      const cardAt = await bridgedCardAt(t);
+      const cardAt = text ? await bridgedCardAt(t) : null;
       if (cardAt) at = new Date(cardAt.getTime() - 1);
     }
     // A background run never posts by itself (ADR 0053 §5): its cards speak for it.
@@ -8577,7 +8585,7 @@ async function executeRunInner(
         // card, with a reply it held back (`heldWords`). Earlier narration is in the steps. A background run never
         // posts by itself (ADR 0053 §5): its cards speak for it.
         const text = withoutSaidNow(stripSentinel(turnText), t.saidNow);
-        const spoken = run.background ? "" : asks.length > 0 ? text : pauseLead(text);
+        const spoken = run.background ? "" : asks.length > 0 || unheardAnswer() ? text : pauseLead(text);
         const { said, mark } = await pauseWords(repeatsLastPost(spoken) ? "" : spoken, asks.length > 0);
         // Its cards are its next step: a reply held for its wording no longer stands in for an answer.
         delete t.heldWording;
@@ -10666,7 +10674,7 @@ export const overtakenNote = (draft: string) =>
 
 /** What the next turn of work asked in a call reads before what came in while it wrote its answer. */
 export const UNHEARD_NOTE =
-  "[Nobody heard your answer above: they said more before it went out (it follows). What you write next is all the call hears, so write the whole answer, with what still holds of the one above. If nothing changes, end without text and it is said as it is.]";
+  "[Nobody heard your answer above: they said more before it went out (it follows). What you write next is all the call hears, so write the whole answer, with what still holds of the one above. If you stop first for a question, an approval or a secret, write what still holds of it right before that call: it is said while you wait. If nothing changes, end without text and it is said as it is.]";
 
 export function appendUserText(t: Pick<Transcript, "messages">, text: string) {
   const last = t.messages.at(-1);
