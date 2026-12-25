@@ -120,8 +120,10 @@
   vertical-align: top;
 }
 
-/* A thread's line goes on right after the words in Compacta (over threads.css's): its faces as far from them as a receipt. */
-.ac-msg[data-look="compact"] .ac-msg__text ~ .thread-line {
+/* A thread's line goes on right after the words in Compacta (over threads.css's): its faces as far from them as a receipt,
+   its own room above and below outside the words' line, which stays level with the clock and the face. */
+.ac-msg.ac-msg[data-look="compact"] .ac-msg__body > .ac-msg__text ~ .thread-line {
+  margin-block: calc(-1 * var(--space-1));
   margin-inline-start: calc(var(--space-1) / 2);
 }
 

@@ -152,7 +152,7 @@ export const WithNoteAndMark: Story = {
   },
 };
 const edited = { label: "Edited", onOpen: () => {} };
-/** On the name's line; under the words of a row that shows no time. */
+/** On the name's line; after the words of a row that shows no time. */
 export const Edited: Story = {
   render: (args) => (
     <>

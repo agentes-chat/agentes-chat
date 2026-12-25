@@ -1951,7 +1951,12 @@ html:not([data-pointer]) .ac-msg__edited:focus-visible {
 .ac-msg__in-time > .ac-msg__edited {
   color: inherit;
 }
-/* After the words that share its line (Compact), as far as their receipt. */
+/* After the words, on their last line, as far as a receipt there: one paragraph runs on into it. */
+.ac-msg__text:has(> .ac-msg__edited) > .md:has(> :only-child:is(p)),
+.ac-msg__text:has(> .ac-msg__edited) > .md > p:only-child {
+  display: inline;
+}
+.ac-msg__text:not(:has(> .md)) > .ac-msg__edited,
 .ac-msg__text > .md:has(> :only-child:is(p)) ~ .ac-msg__edited {
   margin-inline-start: var(--space-2);
 }

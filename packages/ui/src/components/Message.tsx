@@ -123,7 +123,8 @@ export interface MessageProps extends Omit<HTMLAttributes<HTMLElement>, "childre
   aside?: ReactNode;
   /**
    * Its writer changed it: a quiet word beside its time (in a bubble inside it, else under my run's last row or on the
-   * name's line), after the words in `compact`, under them in a row that shows no time. It opens what it said before.
+   * name's line), after the words in `compact` and in a row that shows no time, under what it holds where there are
+   * none. It opens what it said before.
    */
   edited?: { label: string; onOpen: () => void };
   /** A line under the message, the same on a first and a grouped one (e.g. a receipt with words). */
@@ -327,7 +328,7 @@ export function Message({
     </button>
   );
   const editedOnHead = showName && !stamped && drawn !== "compact";
-  const editedInWords = drawn === "compact" && !bare;
+  const editedInWords = !bare && !bubbles && !editedOnHead && !(footed && !status);
   const editedUnder = !stamped && !editedOnHead && !editedInWords && !(footed && !status);
   const stampNode = stamped && (
     <span className="ac-msg__in-time">
