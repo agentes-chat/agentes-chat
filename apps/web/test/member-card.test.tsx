@@ -275,6 +275,7 @@ describe("an agent's card", () => {
       "Mencionar",
       "Copiar @ada",
       "Editar agente",
+      "Duplicar Ada",
       "Copiar link",
       "Arquivar agente",
       "Apagar agente",

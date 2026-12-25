@@ -7219,6 +7219,7 @@
       "of": "dari {{amount}}",
       "budget": "Anggaran bulanan"
     },
+    "duplicate": "Duplikat {{name}}",
     "copyHandle": "Salin @{{handle}}",
     "copied": "@{{handle}} disalin.",
     "facts": {

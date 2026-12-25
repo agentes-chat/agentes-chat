@@ -7771,6 +7771,7 @@
       "of": "su {{amount}}",
       "budget": "Budget mensile"
     },
+    "duplicate": "Duplica {{name}}",
     "copyHandle": "Copia @{{handle}}",
     "copied": "@{{handle}} copiato.",
     "facts": {

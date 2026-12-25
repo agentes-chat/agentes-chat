@@ -3504,6 +3504,14 @@ export function createFakeHttpApi(state: FakeState): Omit<HttpApi, FakedParts> {
             ...emailLine(a),
           };
         }),
+      duplicate: async (orgId, agentId, name) => {
+        log("agents.duplicate", orgId, agentId, name);
+        const source = state.agents.find((a) => a.id === agentId);
+        if (!source) throw new ApiError(404, "not_found", "Agent not found");
+        const copy: Agent = { ...structuredClone(source), id: id("agent"), name, handle: `${source.handle}-2` };
+        state.agents = [...state.agents, copy];
+        return structuredClone(copy);
+      },
       create: async (orgId, input) => {
         log("agents.create", orgId, input);
         if (input.proposal) {

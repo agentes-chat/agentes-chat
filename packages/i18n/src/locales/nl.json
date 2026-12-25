@@ -7520,6 +7520,7 @@
       "of": "van {{amount}}",
       "budget": "Maandbudget"
     },
+    "duplicate": "{{name}} dupliceren",
     "copyHandle": "@{{handle}} kopiëren",
     "copied": "@{{handle}} gekopieerd.",
     "facts": {

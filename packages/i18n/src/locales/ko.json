@@ -7196,6 +7196,7 @@
       "of": "{{amount}} 중",
       "budget": "월 예산"
     },
+    "duplicate": "{{name}} 복제",
     "copyHandle": "@{{handle}} 복사",
     "copied": "@{{handle}}을(를) 복사했어요.",
     "facts": {

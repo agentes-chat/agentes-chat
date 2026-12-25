@@ -7726,6 +7726,7 @@
       "of": "de {{amount}}",
       "budget": "Presupuesto mensual"
     },
+    "duplicate": "Duplicar a {{name}}",
     "copyHandle": "Copiar @{{handle}}",
     "copied": "@{{handle}} copiado.",
     "facts": {

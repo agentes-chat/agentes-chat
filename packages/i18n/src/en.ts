@@ -8552,6 +8552,7 @@ export const en = {
       of: "of {{amount}}",
       budget: "Monthly budget",
     },
+    duplicate: "Duplicate {{name}}",
     copyHandle: "Copy @{{handle}}",
     copied: "@{{handle}} copied.",
     /**

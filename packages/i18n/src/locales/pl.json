@@ -8050,6 +8050,8 @@
       "of": "z {{amount}}",
       "budget": "Budżet miesięczny"
     },
+    "duplicate": "Duplikuj agenta {{name}}",
+    "duplicate_female": "Duplikuj agentkę {{name}}",
     "copyHandle": "Kopiuj @{{handle}}",
     "copied": "Skopiowano @{{handle}}.",
     "facts": {

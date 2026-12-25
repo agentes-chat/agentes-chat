@@ -8016,6 +8016,7 @@
       "of": "из {{amount}}",
       "budget": "Бюджет на месяц"
     },
+    "duplicate": "Дублировать {{name}}",
     "copyHandle": "Копировать @{{handle}}",
     "copied": "@{{handle}} скопирован.",
     "facts": {
