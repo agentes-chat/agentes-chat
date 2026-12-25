@@ -275,8 +275,16 @@ describe("work that comes back to an email", () => {
     if (!woken) throw new Error("not woken");
     const authority = await runAuthorityById(w.f.db, w.f.org.id, woken.id);
     if (authority.kind !== "unattended" || !authority.mail) throw new Error("no email behind it");
-    await spam(item, false);
-    expect(await mailSetAside(w.f.db, woken, authority.mail)).toBe(false);
+    const { db } = w.f;
+    // It has seen the email gone, and the email comes back before that is written.
+    const late = Object.assign(Object.create(db), {
+      transaction: async (work: Parameters<typeof db.transaction>[0]) => {
+        await spam(item, false);
+        return db.transaction(work);
+      },
+    });
+    expect(await mailSetAside(late, woken, authority.mail)).toBe(false);
+    expect(await itemOf(item)).toMatchObject({ state: "received" });
     await w.drain();
     expect(await answersTo(item)).toEqual([1]);
     expect((await runs()).filter((r) => r.mailSetAside)).toEqual([]);
