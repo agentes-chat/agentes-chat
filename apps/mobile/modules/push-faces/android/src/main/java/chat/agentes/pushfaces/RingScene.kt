@@ -67,7 +67,12 @@ internal class RingScene(
 
   private val sky: RingSky
   private val face: RingFace
-  private val under: View
+  private val name: TextView
+  private val under: TextView
+  private val place: TextView?
+  private val who: LinearLayout
+  private val scroll = ScrollView(context)
+  private var tight = false
 
   init {
     val art = Faces.art(context, from)
@@ -80,20 +85,21 @@ internal class RingScene(
       colors.outline,
     )
     val incoming = context.getString(androidx.core.R.string.call_notification_incoming_text)
-    under = words(incoming, 16, 24, colors.muted)
-    val who = LinearLayout(context).apply {
+    name = words(from.name, colors.ink).apply { typeface = Typeface.DEFAULT_BOLD }
+    under = words(incoming, colors.muted)
+    place = from.workspace?.let { words(it, colors.muted) }
+    who = LinearLayout(context).apply {
       orientation = LinearLayout.VERTICAL
       gravity = Gravity.CENTER
       clipChildren = false
       clipToPadding = false
       setPadding(dp(24), dp(24), dp(24), dp(24))
-      val side = dp(if (resources.configuration.screenHeightDp < SHORT_PHONE) FACE * 6 / 10 else FACE)
-      addView(face, LinearLayout.LayoutParams(side, side).apply { setMargins(0, dp(16), 0, dp(32)) })
-      addView(words(from.name, 28, 36, colors.ink, CHROME_MAX_SCALE).apply { typeface = Typeface.DEFAULT_BOLD })
-      addView(under, room(top = 16))
-      from.workspace?.let { addView(hidden(words(it, 16, 24, colors.muted)), room(top = 4)) }
+      addView(face, LinearLayout.LayoutParams(0, 0).apply { setMargins(0, dp(16), 0, dp(32)) })
+      addView(name)
+      addView(hidden(under), room(top = 16))
+      place?.let { addView(hidden(it), room(top = 4)) }
     }
-    hidden(under)
+    fit()
     val foot = LinearLayout(context).apply {
       setPadding(0, 0, 0, dp(32))
       val refuse = androidx.core.R.string.call_notification_decline_action
@@ -105,10 +111,11 @@ internal class RingScene(
     }
     val page = LinearLayout(context).apply {
       orientation = LinearLayout.VERTICAL
-      // A long name in the largest text on a small phone is taller than the room over the buttons.
-      val scroll = ScrollView(context).apply {
+      scroll.apply {
         isFillViewport = true
         isVerticalScrollBarEnabled = false
+        // In focus, on a phone with keys, Android would shade all of it.
+        isFocusable = false
         clipToPadding = false
         clipChildren = false
         addView(who, LayoutParams(MATCH_PARENT, WRAP_CONTENT))
@@ -125,6 +132,28 @@ internal class RingScene(
     addView(page, LayoutParams(MATCH_PARENT, MATCH_PARENT))
   }
 
+  /**
+   * As large as in the app, or smaller where the words would not all show over the buttons (a long name in the largest
+   * text on a small phone): a ring is read at a glance, not scrolled.
+   */
+  private fun fit() {
+    val side = dp(if (tight || resources.configuration.screenHeightDp < SHORT_PHONE) FACE * 6 / 10 else FACE)
+    face.layoutParams = face.layoutParams.apply {
+      width = side
+      height = side
+    }
+    name.sized(28, 36, if (tight) 1f else CHROME_MAX_SCALE)
+    for (line in listOfNotNull(under, place)) line.sized(16, 24, if (tight) CHROME_MAX_SCALE else Float.MAX_VALUE)
+  }
+
+  override fun onMeasure(width: Int, height: Int) {
+    super.onMeasure(width, height)
+    if (tight || who.measuredHeight <= scroll.measuredHeight) return
+    tight = true
+    fit()
+    super.onMeasure(width, height)
+  }
+
   override fun onLayout(changed: Boolean, left: Int, top: Int, right: Int, bottom: Int) {
     super.onLayout(changed, left, top, right, bottom)
     sky.shineAt(topOf(face) + face.height / 2)
@@ -137,19 +166,23 @@ internal class RingScene(
 
   private fun room(top: Int) = LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT).apply { topMargin = dp(top) }
 
-  /** Whole, however long: the app's sizes, lines and weights, which on Android are the system font's. */
-  private fun words(text: String, size: Int, line: Int, color: Int, grows: Float = Float.MAX_VALUE) =
+  /** Whole, however long, in the app's font, which on Android is the system's. */
+  private fun words(text: String, color: Int) =
     TextView(context).apply {
       this.text = text
-      val metrics = resources.displayMetrics
-      val sp = min(TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_SP, size.toFloat(), metrics), size * grows * metrics.density)
-      setTextSize(TypedValue.COMPLEX_UNIT_PX, sp)
       setTextColor(color)
       gravity = Gravity.CENTER
       includeFontPadding = false
       breakStrategy = Layout.BREAK_STRATEGY_SIMPLE
-      TextViewCompat.setLineHeight(this, (sp * line / size).roundToInt())
     }
+
+  /** A size and its line on the app's scale (`src/ui/type-scale.ts`), growing with the person's text so many times at most. */
+  private fun TextView.sized(size: Int, line: Int, grows: Float) {
+    val metrics = resources.displayMetrics
+    val px = min(TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_SP, size.toFloat(), metrics), size * grows * metrics.density)
+    setTextSize(TypedValue.COMPLEX_UNIT_PX, px)
+    TextViewCompat.setLineHeight(this, (px * line / size).roundToInt())
+  }
 
   /** The app's round control (`RoundControl`, src/features/calls/parts.tsx), pressed from 8 dp around it too. */
   private fun button(said: Int, icon: Int, fill: Int, press: () -> Unit) =
@@ -162,22 +195,24 @@ internal class RingScene(
         setImageResource(icon)
         imageTintList = ColorStateList.valueOf(colors.mark)
         scaleType = ImageView.ScaleType.FIT_CENTER
-        setPadding(dp(24), dp(24), dp(24), dp(24))
         val circle = GradientDrawable().apply {
           shape = GradientDrawable.OVAL
           setColor(fill)
         }
         val pressed = ColorStateList.valueOf(ColorUtils.setAlphaComponent(colors.mark, 0x33))
         background = InsetDrawable(RippleDrawable(pressed, circle, null), dp(8))
+        // After it: a background brings its own padding.
+        setPadding(dp(24), dp(24), dp(24), dp(24))
         setOnClickListener { press() }
       }
       addView(round, LinearLayout.LayoutParams(dp(72), dp(72)))
-      val name = words(label, 12, 16, colors.muted, CHROME_MAX_SCALE).apply {
+      val under = words(label, colors.muted).apply {
+        sized(12, 16, CHROME_MAX_SCALE)
         letterSpacing = 0.1f / 12
         importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
       }
       // 4 under the circle, whose room to press ends 8 lower.
-      addView(name, room(top = -4))
+      addView(under, room(top = -4))
     }
 
   /** The room the bars and the camera's cutout take. */
@@ -204,8 +239,9 @@ internal class RingScene(
 }
 
 /**
- * The sky the caller stands in, as the app's shader draws it (`teamField` and `fromSurface`, src/sky/math.ts), still:
- * a glow around them and a few stars above, in cells of 4 dp, each one of seven tones by the app's dither.
+ * The sky the caller stands in, as the app's shader draws it (`CallerSky`: `teamField` and `fromSurface`, src/sky/math.ts),
+ * still, at a moment its stars are not alike: a glow around them and the stars above, in cells of 4 dp, each one of
+ * seven tones by the app's dither.
  */
 private class RingSky(context: Context, ground: Int, top: Int, bottom: Int) : View(context) {
   private val tones = intArrayOf(
@@ -213,7 +249,8 @@ private class RingSky(context: Context, ground: Int, top: Int, bottom: Int) : Vi
     ColorUtils.blendARGB(ground, top, 0.14f * DEPTH),
     ColorUtils.blendARGB(ground, top, 0.3f * DEPTH),
     ColorUtils.blendARGB(ground, top, 0.5f * DEPTH),
-    ColorUtils.blendARGB(ground, bottom, 0.55f * DEPTH),
+    // Not the app's first deep tone, as in its own `CallerSky`.
+    ColorUtils.blendARGB(ground, top, 0.5f * DEPTH),
     ColorUtils.blendARGB(top, bottom, 0.5f),
     ColorUtils.blendARGB(top, Color.WHITE, 0.5f),
   )
@@ -240,7 +277,7 @@ private class RingSky(context: Context, ground: Int, top: Int, bottom: Int) : Vi
     val across = DoubleArray(columns) { x ->
       val u = x.toDouble() / columns
       val dx = (u - 0.5) * 1.5
-      0.62 * exp(-dx * dx / 0.26) * (1 + 0.06 * sin(u * 5))
+      0.62 * exp(-dx * dx / 0.26) * (1 + 0.06 * sin(MOMENT * 0.6 + u * 5))
     }
     val cells = IntArray(columns * rows)
     val last = tones.size - 1
@@ -262,7 +299,7 @@ private class RingSky(context: Context, ground: Int, top: Int, bottom: Int) : Vi
   private fun star(x: Int, y: Int): Double? {
     val noise = sin(x * 127.1 + y * 311.7) * 43758.5453
     val part = noise - floor(noise)
-    return if (part > 0.988) 0.45 + 0.4 * sin(part * 90) else null
+    return if (part > 0.988) 0.45 + 0.4 * sin(MOMENT * 1.6 + part * 90) else null
   }
 
   override fun onDraw(canvas: Canvas) {
@@ -275,5 +312,8 @@ private class RingSky(context: Context, ground: Int, top: Int, bottom: Int) : Vi
   private companion object {
     const val CELL = 4
     const val DEPTH = 0.9f
+
+    /** In seconds of the shader's clock. */
+    const val MOMENT = 1.4
   }
 }

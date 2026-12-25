@@ -130,8 +130,7 @@ internal class RingFace(
     val now = SystemClock.uptimeMillis()
     if (rings && !still) for (late in RINGS_LATE) drawRing(canvas, ((now + RING_MS - late) % RING_MS).toFloat() / RING_MS)
     if (agent != null) drawAgent(canvas, now) else canvas.drawRoundRect(box, width * CORNER, width * CORNER, paint)
-    if (still) return
-    if (rings) postInvalidateOnAnimation() else if (agent != null) postInvalidateDelayed(FRAME_MS)
+    if (!still && (rings || agent != null)) postInvalidateDelayed(FRAME_MS)
   }
 
   private fun drawRing(canvas: Canvas, along: Float) {
@@ -166,7 +165,8 @@ internal class RingFace(
     private const val RING_MS = 2_000L
     private val RINGS_LATE = longArrayOf(0, 600)
 
-    private const val FRAME_MS = 40L
+    /** Some 30 steps a second, as the app's auras: nothing here is fast enough to show more. */
+    private const val FRAME_MS = 30L
     private const val BREATH_MS = 3_000L
 
     /** Where the head is at each moment, over and over: it rests between two alike and turns between two others. */

@@ -1,7 +1,7 @@
 import type { AgentColorName } from "@agenteschat/ui/agent/engine";
 import { type ReactNode, useState } from "react";
 import { ScrollView, StyleSheet, useWindowDimensions, View } from "react-native";
-import { TeamSky } from "@/sky/Sky";
+import { CallerSky } from "@/sky/Sky";
 import { SheetSurface } from "@/ui";
 import { SPACE } from "@/ui/rhythm";
 import { RING_FACE } from "../push-faces/ring-frames";
@@ -37,13 +37,7 @@ export function RingPage({
     <SheetSurface>
       <View style={styles.page} onLayout={(e) => setHeight(e.nativeEvent.layout.height)}>
         {height > 0 && top !== null ? (
-          <TeamSky
-            glow={(top + size / 2) / height}
-            fade={1}
-            color={color}
-            surface="grouped"
-            style={StyleSheet.absoluteFill}
-          />
+          <CallerSky glow={(top + size / 2) / height} color={color} style={StyleSheet.absoluteFill} />
         ) : null}
         {/* On a small phone with the largest text, a long name and a long reason are taller than the room over the keys. */}
         <ScrollView alwaysBounceVertical={false} contentContainerStyle={styles.words}>

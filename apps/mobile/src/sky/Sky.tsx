@@ -71,30 +71,32 @@ export function RippleSky({
 }
 
 /**
- * The sky behind who stands on it, the sign-in's team or a call's caller: the home sky's glow and stars, the glow's
- * middle on them at `glow` (a share of the drawing's height from its top), fading out from `fade` to its foot.
+ * The sign-in's sky: the home sky's glow and stars, the glow's middle on the team at `glow` (a share of the drawing's
+ * height from its top), fading out from `fade` to its foot.
  */
-export function TeamSky({
-  glow,
-  fade,
-  color = "sky",
-  surface = "bg",
-  style,
-}: {
-  glow: number;
-  fade: number;
-} & Pick<SkyProps, "color" | "surface" | "style">) {
+export function TeamSky({ glow, fade, style }: { glow: number; fade: number; style?: StyleProp<ViewStyle> }) {
   const { colors } = useTheme();
   return (
     <Dither
       kind="team"
-      tones={fromSurface(colors[surface], 0.9, color)}
+      tones={fromSurface(colors.bg, 0.9, "sky")}
       pixel={4}
       fade={fade}
       extra={{ glow }}
       style={style}
     />
   );
+}
+
+/**
+ * The same sky on a sheet, behind who calls (`RingPage`): an agent's in its own color. Its glow keeps to the light
+ * tones, as the first deep one would come out as a few specks at the face's edges.
+ */
+export function CallerSky({ glow, color = "sky", style }: { glow: number } & Pick<SkyProps, "color" | "style">) {
+  const { colors } = useTheme();
+  const tones = fromSurface(colors.grouped, 0.9, color);
+  tones[4] = tones[3] ?? colors.grouped;
+  return <Dither kind="team" tones={tones} pixel={4} extra={{ glow }} style={style} />;
 }
 
 /** The host of a server's address ("" when it isn't one). */

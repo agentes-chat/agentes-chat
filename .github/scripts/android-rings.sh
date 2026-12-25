@@ -29,12 +29,19 @@ shot() {
     adb shell dumpsys window | grep -E "mShowingDream|mDreamingLockscreen|isKeyguardShowing|mKeyguardShowing|KeyguardShowing" | head -2
   } >> "$said"
 }
+# Where the ring's own screen has them, should Android not say (its tree waits for a screen where nothing moves).
+usual() {
+  set -- "$1" $(adb shell wm size | tail -1 | grep -oE '[0-9]+x[0-9]+' | tr x ' ') $(adb shell wm density | tail -1 | grep -oE '[0-9]+$')
+  if [ "$1" = Decline ]; then x=$(($2 / 4)); else x=$(($2 * 3 / 4)); fi
+  adb shell input tap "$x" $(($3 - 106 * $4 / 160))
+}
 tap() {
-  adb shell uiautomator dump /sdcard/w.xml > /dev/null 2>&1
+  adb shell rm -f /sdcard/w.xml
+  adb shell uiautomator dump /sdcard/w.xml >> "$said" 2>&1
   at=$(adb exec-out cat /sdcard/w.xml | tr '>' '\n' | grep -iE "(text|content-desc)=\"$1\"" | head -1 |
     sed -E 's/.*bounds="\[([0-9]+),([0-9]+)\]\[([0-9]+),([0-9]+)\]".*/\1 \2 \3 \4/')
   set -- "$1" $at
-  if [ $# -lt 5 ]; then echo "no \"$1\" to press" >> "$said"; return 1; fi
+  if [ $# -lt 5 ]; then echo "no \"$1\" to press" >> "$said"; usual "$1"; return; fi
   adb shell input tap $((($2 + $4) / 2)) $((($3 + $5) / 2))
 }
 lock() {
@@ -129,6 +136,7 @@ adb shell am force-stop "$pkg"
 link 'start?after=6&name=Ada&kind=agent'
 lock
 sleep 8
+timeout 4 adb shell uiautomator events >> "$said" 2>&1
 for i in 1 2 3 4; do
   shot "locked-agent-$i"
   sleep 0.7
