@@ -36,6 +36,7 @@ const COVERED: Record<string, string> = {
   "DELETE /agents/:agentId": "agent_lifecycle.archive",
   "POST /agents/:agentId/archive": "agent_lifecycle.archive",
   "POST /agents/:agentId/usage-queue/cancel": "agent_lifecycle.cancel_usage_queue",
+  "POST /agents/:agentId/usage-queue/retry": "agent_lifecycle.retry_usage_queue",
   "PATCH /agents/:agentId/setup": "agent_lifecycle.close_setup",
   "POST /runs/:runId/continue": "agent_lifecycle.continue_run",
   "POST /agent-setup": "agent_lifecycle.copy_setup",
@@ -407,7 +408,7 @@ const AT_THE_DEVICE = "needs the person at the screen or the device";
 const WORK_DESTINATION = "the requester chooses where work continues on the progress card in chat (ADR 0121)";
 const WORKSPACE_SWITCH = "the workspace's own CAPTCHA switch and cancellation controls, not a general agent action";
 const AGENTS_PAUSE =
-  "an admin's own switch over every agent, pressed in the task manager: no program or agent stops or starts them all (ADR 0337)";
+  "an admin's own switch over every agent, pressed in the task manager: no program or agent stops or starts them all (ADR 0339)";
 const BILLING = "payment and plan changes stay on the billing pages; workspace_admin billing_link opens them";
 const CODING =
   "a connected coding app can read a task, but choosing a destination and directly steering its sessions stay in chat (ADR 0320)";
@@ -430,6 +431,7 @@ const PROVIDER_CONSENT = "the provider's own consent page; the MCP returns the s
 const PUBLIC_LINK = "a person must confirm and manage public Drive access in the app (ADR 0300)";
 const SCREENS = "state of the app's own screens";
 const SEALED = "the secret is sealed in the person's browser";
+const OWN_SUMMARY = "an AI app reads the conversation (read_conversation) and sums it up itself";
 const WIKI_GIT_SYNC =
   "a manager controls publication to the repository and reviews competing versions in the app (ADR 0319)";
 const GAP_AGENT_STEPS = "not in the MCP yet: these agent proposal, memory and run steps";
@@ -457,6 +459,7 @@ const APP_ONLY: Record<string, string> = {
   "POST /runs/:runId/work-thread": WORK_DESTINATION,
   "POST /agents-pause": AGENTS_PAUSE,
   "DELETE /agents-pause": AGENTS_PAUSE,
+  "POST /channels/:channelId/summary": OWN_SUMMARY,
   "PUT /captcha": WORKSPACE_SWITCH,
   "POST /captcha/:attemptId/cancel": WORKSPACE_SWITCH,
   // AGENT_PACKAGES

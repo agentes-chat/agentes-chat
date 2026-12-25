@@ -7,6 +7,7 @@ import { MAX_FILE_PARTS } from "@agenteschat/client/lib/files";
 import { cleanup, fireEvent, within } from "@testing-library/react";
 import { objectUrls } from "@/lib/object-urls";
 import type { DrawablePicture } from "@/lib/picture-file";
+import { drawsTooMuch } from "@/lib/svg-size";
 import { createFakeApi, fakeLiveOf, ORG_ID, seedState } from "./fake-api";
 import { renderApp, screen, settle } from "./render";
 
@@ -193,11 +194,24 @@ test("a drawing of parts used by parts is never drawn past what a page can; an o
     drawing(9).replace(/<use href="(#a\d)"\/>/g, '<use><set attributeName="href" to="$1"/></use>'),
     patterns,
     patterns.replaceAll("url('#a", "\\75rl('#\\61 "),
+    patterns.replaceAll("url(", "u&#114;l("),
+    patterns.replaceAll("'#a", "'#\\&#10;a"),
+    patterns.replaceAll('id="a', 'id="\ufffda').replaceAll("'#a", "'#\\0 a"),
   ]) {
     dialog = await opened("logo.svg", crafted, "image/svg+xml");
     expect(dialog.querySelector(".file-view--image img")).toBeNull();
     cleanup();
   }
+  // A space that isn't CSS's stays in the name; escapes that aren't UTF-8, in the standard and in Chrome; a backslash that
+  // ends the value, inside quotes and outside.
+  for (const crafted of [
+    patterns.replaceAll('id="a', 'id="l\u00a0').replaceAll("'#a", "'#\\6c\u00a0"),
+    drawing(9).replaceAll('id="a', 'id="\ufffda').replaceAll('"#a', '"#%FFa'),
+    drawing(9).replaceAll('id="a', 'id="\u00c3\u00a9\u00ff').replaceAll('"#a', '"#é%FF'),
+    patterns.replaceAll("')\"/>", '\\"/>'),
+    patterns.replace(/id="(a\d)"/g, 'id="$1\ufffd"').replace(/'(#a\d)'\)"/g, '$1\\"'),
+  ])
+    expect(drawsTooMuch(crafted)).toBe(true);
   // As diagram programs write one: the drawing's own id begins the id of every part it uses.
   const diagram = `<svg id="d" xmlns="http://www.w3.org/2000/svg"><marker id="d_end"><path/></marker>${'<path marker-end="url(#d_end)" style="marker-start:url(\'#d_end\');fill:#d"/>'.repeat(300)}</svg>`;
   dialog = await opened("flow.svg", diagram, "image/svg+xml");
@@ -211,6 +225,23 @@ test("a drawing of parts used by parts is never drawn past what a page can; an o
   // One that leads back to itself draws, as the browser leaves that use out.
   dialog = await opened("logo.svg", '<svg xmlns="http://www.w3.org/2000/svg"><g id="a"><use href="#a"/></g></svg>');
   expect(dialog.querySelector(".file-view--image img")).not.toBeNull();
+});
+
+test("a drawing made to be slow to read holds nobody", () => {
+  const svg = (inside: string) => `<svg xmlns="http://www.w3.org/2000/svg">${inside}</svg>`;
+  const started = performance.now();
+  // Spaces after an address opens, and no name behind them.
+  expect(drawsTooMuch(svg(`<g id="a"/><path fill="#fff" style="fill:url(${" ".repeat(200_000)}x;color:#fff"/>`))).toBe(
+    false,
+  );
+  // Escapes that aren't UTF-8, each by itself.
+  expect(drawsTooMuch(svg(`<g id="a"/><use href="#${"%FFx".repeat(1_000_000)}"/>`))).toBe(false);
+  // Long names, each of which may end at any of many places.
+  const names = Array.from({ length: 100 }, (_, i) => `<g id="${"#".repeat(4_000 + i)}"/>`).join("");
+  expect(drawsTooMuch(svg(`${names}<use href="#x"><set to="${"#".repeat(500)}${")".repeat(5_000)}"/></use>`))).toBe(
+    true,
+  );
+  expect(performance.now() - started).toBeLessThan(5_000);
 });
 
 test("a contact file reads as its people", async () => {

@@ -37,6 +37,7 @@ import {
   expireAgentProposalAsks,
   expireApprovals,
   expireBrowserHandoffs,
+  expireCardAsks,
   expireConsultations,
   expireFolderRequests,
   expireQuestions,
@@ -597,7 +598,7 @@ export function startWorkers(deps: WorkerDeps) {
       async () => {
         if (!(await sweepsHere(db, deps.role))) return;
         if (!(await claimSweep(db, "agentMailSends", WORKER_INTERVALS_MS.agentMail - 5_000))) return;
-        const tried = await finishSends(db, new Date(), deps.pubsub);
+        const tried = await finishSends(db, new Date(), deps);
         if (tried > 0) log.info("went on with agents' unsent email", { tried });
       },
       bootDelay,
@@ -727,8 +728,10 @@ export function startWorkers(deps: WorkerDeps) {
   every("consultations", WORKER_INTERVALS_MS.approvals, async () => {
     const expired = await expireConsultations({ db, pubsub: deps.pubsub, judge: deps.context?.judge });
     if (expired > 0) log.info("agent consultations expired", { expired });
-    const asks = await expireAgentProposalAsks({ db, pubsub: deps.pubsub });
-    if (asks > 0) log.info("expired agent proposals left the inbox", { asks });
+    const asks =
+      (await expireAgentProposalAsks({ db, pubsub: deps.pubsub })) +
+      (await expireCardAsks({ db, pubsub: deps.pubsub }));
+    if (asks > 0) log.info("expired cards left the inbox", { asks });
   });
 
   every("folderRequests", WORKER_INTERVALS_MS.approvals, async () => {
@@ -747,7 +750,7 @@ export function startWorkers(deps: WorkerDeps) {
       { onError: (runId, error) => log.warn("a stale run couldn't be recovered", { runId, error: String(error) }) },
     );
     if (r.resumed.length + r.failed.length + r.requeued.length > 0) log.info("stale runs recovered", r);
-    // Held too long by a pause of all agents: it never runs (ADR 0337).
+    // Held too long by a pause of all agents: it never runs (ADR 0339).
     const late = await endLatePausedRuns({ db, pubsub: deps.pubsub });
     if (late > 0) log.info("runs paused for too long ended", { runs: late });
     // Long work whose run ended without closing it (a crash between the two) gets its end, once (ADR 0121 §7).

@@ -455,7 +455,7 @@ const Run = z
     trigger: z.string(),
     status: z.string(),
     paused: z.boolean().openapi({
-      description: "`waiting_input` because an admin paused every agent (ADR 0337): it waits on nobody's answer.",
+      description: "`waiting_input` because an admin paused every agent (ADR 0339): it waits on nobody's answer.",
     }),
     error: z.string().nullable(),
     errorCode: z.string().optional().openapi({ description: "Stable code of `error` (translate with `errorParams`)." }),
@@ -2054,7 +2054,7 @@ export function managementRoutes(deps: AppDeps) {
       path: "/organizations/{orgId}/agents-pause",
       tags: ["Usage"],
       security,
-      summary: "Pause every agent and routine of the workspace (ADR 0337)",
+      summary: "Pause every agent and routine of the workspace (ADR 0339)",
       description:
         "Administrators only. What is at work stops at its last step and waits; routines skip their slots; a person's message is answered with `run.org_agents_paused`. Already paused, it keeps who did and since when.",
       request: { params: OrgParams },
@@ -2072,7 +2072,7 @@ export function managementRoutes(deps: AppDeps) {
       path: "/organizations/{orgId}/agents-pause",
       tags: ["Usage"],
       security,
-      summary: "Let every agent and routine go on (ADR 0337)",
+      summary: "Let every agent and routine go on (ADR 0339)",
       description:
         "Administrators only. What the pause stopped goes on, the oldest first and spaced; anything it held for more than 7 days ends instead, and a routine paused on its own stays paused. 403 `org.paused` while whoever runs the server holds the workspace: that isn't lifted here.",
       request: { params: OrgParams },

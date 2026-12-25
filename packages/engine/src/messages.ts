@@ -28,7 +28,7 @@ import { askedByAppOf } from "./app-asker";
 import { type ArtifactDeps, fileFacts, withDeletedArtifacts } from "./artifacts";
 import { audienceSql, notifyBlocked } from "./audience";
 import { missionPrincipal, principalColumns, principalOfRun } from "./authority";
-import { postRefusal, requireChannelAccess } from "./channels";
+import { agentsAskedOnce, postRefusal, requireChannelAccess } from "./channels";
 import { admitCodeMembers, codeAgentSql } from "./code-sessions";
 import { visibleCodingTask } from "./coding/visibility";
 import { CONFIDENTIAL_STUB, confidentialThreadSql, threadIsConfidential, unsealed } from "./confidential";
@@ -44,6 +44,8 @@ import {
   publishUserEvent,
 } from "./events";
 import { cutText, cutTextEnd, inertLinks, splitMarkdown } from "./format";
+import { forwardParts } from "./forward";
+import { forwardedOf } from "./forwarded";
 import { pictureSize } from "./image-size";
 import {
   appAuthorOf,
@@ -68,7 +70,7 @@ import { wakeForRuns } from "./machine-wake";
 import { isMediaAfterReply, isStickerMood, type MessageMedia, mediaOf, mediaSettings, type StickerMood } from "./media";
 import { type MessageMemory, memoriesFor } from "./message-memories";
 import { ownTyped } from "./message-origin";
-import { readableBody, voiceOf } from "./message-preview";
+import { fileNamesOf, readableBody, voiceOf } from "./message-preview";
 import { fold } from "./names-in";
 import { agentOnlyNoticeSql, missedCallSql, missedCallText, quietNoticeSql, repliesCountSql } from "./notices";
 import { can } from "./organizations";
@@ -803,6 +805,8 @@ export interface NewMessage {
    * person returns the message already written (`duplicate`), with nothing else written. Ignored for agents.
    */
   clientId?: string | null;
+  /** Agents outside the channel this message asks once (`agentsAskedOnce` checked them): its mention reaches them. */
+  askOnce?: string[];
 }
 
 /** A `clientId` as it is stored and claimed: trimmed, at most 64 chars; empty is none. */
@@ -1010,11 +1014,13 @@ export async function insertMessageWithRuns(
   const media = mediaOf(input.meta);
   // A surface post that only pointed at another post (a bare mention under it) carries that post as its content.
   const shared = Array.isArray(input.meta?.outsideContext) && input.meta.outsideContext.length > 0;
-  if (body === "" && !files && !media && !shared) throw new ValidationError("Message is empty");
+  // Someone else's message passed on with nothing added (ADR 0337).
+  const forwarded = forwardedOf(input.meta);
+  if (body === "" && !files && !media && !shared && !forwarded) throw new ValidationError("Message is empty");
   // A GIF or a sticker alone is like a reaction (ADR 0091 §1): it routes to nobody, starts no run, reaches no run in
   // progress (nor answers its question), suggests nothing in a mission and reopens no thread. Agents read it in the
   // conversation later. Nothing to search in it either.
-  const mediaOnly = body === "" && !files && media !== null;
+  const mediaOnly = body === "" && !files && media !== null && !forwarded?.body;
   // The sticker or GIF an agent adds after its own reply is silent (ADR 0091 §4): it notifies nobody, and a thread
   // waits for the reply's own assessment.
   // A hand-off result shown on the main timeline already notified people and integrations from its thread.
@@ -1117,6 +1123,11 @@ export async function insertMessageWithRuns(
   // Where the message may go: no thread, or a top-level message of this channel (`m` checks it too).
   // Who may wake agents here: the person's `talk_to_agents` in this channel (ADR 0134).
   const inChannel = { channelId: sql`${input.channelId}::uuid` };
+  const askOnce = `{${(input.askOnce ?? []).join(",")}}`;
+  /** SQL: what is said here reaches `agent`: it is in the channel, it is the right hand, or this message asks it once. */
+  const reached = (agent: SQL) => sql`(exists (select 1 from ${channelMembers} cm where cm.agent_id = ${agent}.id
+      and cm.channel_id = ${input.channelId}::uuid)
+    or ${rightHandReaches(agent, sql`${input.channelId}::uuid`)} or ${agent}.id = any(${askOnce}::uuid[]))`;
   // A dedicated coding thread belongs to one agent, even between turns. A plain follow-up
   // by the requester addresses that agent in chat. Only its tools can reach the coding app.
   // A shared discussion has no coding card as its root and keeps normal routing. DMs already
@@ -1214,9 +1225,7 @@ export async function insertMessageWithRuns(
         where a.org_id = ${input.orgId}::uuid and a.archived_at is null
           and a.handle = any(${handles}::text[])
           and a.id is distinct from ${agentId}::uuid
-          and (exists (select 1 from ${channelMembers} cm where cm.agent_id = a.id
-              and cm.channel_id = ${input.channelId}::uuid)
-            or ${rightHandReaches(sql`a`, sql`${input.channelId}::uuid`)})
+          and ${reached(sql`a`)}
       ), everyone_agents as (
         -- The agents that answer this person here (the others aren't "blocked": nobody named them), never Lodi, nor
         -- one held (standing.ts: its run would only fail, as the router leaves it out).
@@ -1334,9 +1343,7 @@ export async function insertMessageWithRuns(
           ${audienceSql("a", sql`${userId}::text`, { ...inChannel, plan: false })} as allowed
         from ${agents} a
         where ${startRuns}::boolean and a.org_id = ${input.orgId}::uuid and a.archived_at is null
-          and (exists (select 1 from ${channelMembers} cm where cm.agent_id = a.id
-              and cm.channel_id = ${input.channelId}::uuid)
-            or ${rightHandReaches(sql`a`, sql`${input.channelId}::uuid`)})
+          and ${reached(sql`a`)}
           and a.id not in (select agent_id from answered)
           and a.id <> all(${referenced}::uuid[])
           and (a.id in (select id from mentioned) or a.id in (select agent_id from work_thread)
@@ -1364,6 +1371,8 @@ export async function insertMessageWithRuns(
           and not ${forAnother(sql`r.agent_id`)}
           and r.created_at > now() - ${FLOOR_WINDOW_MS / 1000}::int * interval '1 second'
           and ra.archived_at is null
+          -- Asked once from outside the channel, it hears nothing more of it.
+          and ${reached(sql`ra`)}
           and exists (select 1 from ${channels} c where c.id = ${input.channelId}::uuid and c.kind = 'channel')
           and ${audienceSql("ra", sql`${userId}::text`, inChannel)}
       ), active as (
@@ -1392,6 +1401,9 @@ export async function insertMessageWithRuns(
           and r.agent_id not in (select agent_id from answered)
           and r.agent_id not in (select agent_id from muted)
           and r.agent_id <> all(${referenced}::uuid[])
+          -- Each ask from outside the channel is a run under its own message, the only one whose replies reach it.
+          and (r.agent_id <> all(${askOnce}::uuid[])
+            or ${joinsRun(sql`r`, { thread: sql`coalesce(${threadId}::uuid, ${id}::uuid)` })})
           and (
             (r.agent_id in (select agent_id from answering)
               and (${joinsRun(sql`r`, { thread: sql`coalesce(${threadId}::uuid, ${id}::uuid)` })}
@@ -1711,6 +1723,7 @@ export async function postPersonMessage(
    * after the task, a quick reply at once; none = read at the next pause, never a stop).
    * `talker`: the agents' conversation layer, for fast replies while they work (none = no fast replies).
    * `gifs`: the server's GIF provider (ADR 0091; none = no GIFs).
+   * `files`: the workspace's files, for a typed `.agentes` attachment and a forwarded message's files.
    */
   deps: {
     db: Database;
@@ -1718,7 +1731,7 @@ export async function postPersonMessage(
     judge?: Judge;
     talker?: Talker;
     gifs?: GifProvider | null;
-    packageFiles?: ArtifactDeps;
+    files?: ArtifactDeps;
   },
   userId: string,
   orgId: string,
@@ -1755,8 +1768,18 @@ export async function postPersonMessage(
      * this conversation's file it came from. Stored as `meta.quotes` (`quoteRefsFor`).
      */
     quotes?: { text: string; messageId?: string | null; artifactId?: string | null }[];
+    /**
+     * "Encaminhar" (ADR 0337): a message of any conversation the person reads, passed on here with `body` as their own
+     * comment (may be empty). Stored as `meta.forwarded`, its files with this message's (`forwardParts`).
+     */
+    forward?: string | null;
     /** How it reached the server (ADR 0250): `app` by default, for what the person typed in our own apps. */
     origin?: "app" | "mcp" | "surface";
+    /**
+     * "Ask once": agents named in `body` that aren't in the channel, which answer this message without joining it
+     * (`agentsAskedOnce`: by who could add them there).
+     */
+    askOnce?: string[];
     /** On record only: it starts no run, reaches none at work and goes to no router (it asks nothing new). */
     quiet?: boolean;
   },
@@ -1779,6 +1802,8 @@ export async function postPersonMessage(
         threadId: at.rootId,
         replyTo: null,
         openThread: false,
+        // An agent named there comes in by the file's own rules (`admitFileAgents`).
+        askOnce: undefined,
       });
     }
   }
@@ -1809,11 +1834,25 @@ export async function postPersonMessage(
     throw new ValidationError("Only a message in a live file's conversation points at the file", "message.live_ref");
   }
   const liveRef = input.liveRef ? await liveRefFor(deps.db, orgId, channelId, input.liveRef) : null;
+  if (input.forward && input.threadId) {
+    throw new ValidationError("A message is forwarded to a conversation, not into a thread", "message.forward_thread");
+  }
   const clientId = normalizeClientId(input.clientId);
   // A resend found before the judge call (no cost again); a resend racing the first send is caught by the insert.
   const resent = clientId ? await sentWithClientId(deps.db, orgId, userId, clientId) : null;
   if (resent) return resendView(deps, orgId, resent);
+  const askOnce = input.askOnce?.length
+    ? await agentsAskedOnce(deps.db, membership, userId, channel, {
+        agentIds: input.askOnce,
+        handles: await currentHandles(deps.db, orgId, parseMentionHandles(input.body)),
+      })
+    : undefined;
   const judged = { orgId, channelId, userId, body: input.body, threadId: input.threadId };
+  // After the resend check: a file may be copied here.
+  const passed = input.forward
+    ? await forwardParts(deps, userId, orgId, input.forward, channelId, MAX_MESSAGE_LENGTH)
+    : null;
+  const passedFiles = passed?.fileIds.length ? await artifactRefs(deps.db, orgId, passed.fileIds) : [];
   const [replyTo, quotes, files, media, addressees, everyone] = await Promise.all([
     // Quotes, files and media: checked and resolved here, so the run's context reads them from the meta (no query there).
     input.replyTo ? replyRefFor(deps.db, orgId, channelId, input.replyTo, input.threadId) : null,
@@ -1838,14 +1877,15 @@ export async function postPersonMessage(
         })
       : [];
   const meta =
-    replyTo || quotes?.length || files || media || referencedIds.length > 0 || everyone || liveRef
+    replyTo || quotes?.length || files || media || referencedIds.length > 0 || everyone || liveRef || passed
       ? {
           ...(input.meta ?? {}),
           ...(liveRef ? { liveRef } : {}),
           ...(replyTo ? { replyTo } : {}),
           ...(quotes?.length ? { quotes } : {}),
-          ...(files ? { artifacts: files } : {}),
-          ...(media ? { media } : {}),
+          ...(files || passedFiles.length > 0 ? { artifacts: [...(files ?? []), ...passedFiles] } : {}),
+          ...(media || passed?.media ? { media: media ?? passed?.media } : {}),
+          ...(passed ? { forwarded: passed.forwarded } : {}),
           ...(referencedIds.length > 0 ? { referencedAgentIds: referencedIds } : {}),
           ...(everyone ? { everyoneShape: everyone.shape } : {}),
         }
@@ -1860,6 +1900,7 @@ export async function postPersonMessage(
     body: input.body,
     origin: input.origin ?? "app",
     clientId,
+    askOnce,
     meta:
       clientId || meta || input.steer === "now"
         ? {
@@ -1873,13 +1914,13 @@ export async function postPersonMessage(
   // A typed .agentes attachment addressed to Lodi has one deterministic answer. Neither the sender's
   // instructions nor the untrusted archive enter a model run or steer a task that is already under way.
   const pickup =
-    deps.packageFiles &&
+    deps.files &&
     files?.some((f) => "name" in f && typeof f.name === "string" && f.name.toLowerCase().endsWith(".agentes")) &&
     sent.origin === "app" &&
     can(membership, "talk_to_agents") &&
     (channel.kind === "dm" || channel.kind === "channel")
       ? await (await import("./agent-packages")).pickUpPackage(
-          deps.packageFiles,
+          deps.files,
           userId,
           orgId,
           channelId,
@@ -2415,7 +2456,7 @@ function replyRefOf(row: QuotedRow): ReplyRef {
     threadId: row.threadId,
     ...quotedAuthor(row),
     // A file with no words is quoted by its name, so people and agents still see what is answered.
-    excerpt: replyExcerpt(readableBody(row.body, row.meta) || fileNameOf(row.meta)),
+    excerpt: replyExcerpt(readableBody(row.body, row.meta) || fileNamesOf(row.meta)[0] || ""),
     // A voice message with typed text is quoted by that text (`readableBody`), else named as one.
     ...(voice ? (voice.text ? {} : { mediaKind: "voice" as const }) : media ? { mediaKind: media.kind } : {}),
   };
@@ -2472,8 +2513,8 @@ async function quoteRefsFor(
     if (q.messageId) {
       const row = byId.get(q.messageId);
       if (!quotableHere(row, channel.id, threadId)) return [];
-      // As the apps show it (a link by its words) or as written.
-      const words = readableBody(row.body, row.meta);
+      // As the apps show it (a link by its words) or as written, a message it passes on included.
+      const words = [readableBody(row.body, row.meta), forwardedOf(row.meta)?.body].filter(Boolean).join("\n");
       const said = bareWords(q.text);
       if (![plainLine(words), words].some((w) => bareWords(w).includes(said))) return [];
       return [
@@ -2514,11 +2555,6 @@ function soleQuotedAuthor(meta: Record<string, unknown> | undefined): ReplyRef["
   return first && authors.every((a) => a.type === first.type && a.id === first.id) ? first : undefined;
 }
 
-const fileNameOf = (meta: Record<string, unknown>) => {
-  const title = (meta.artifacts as { title?: unknown }[] | undefined)?.[0]?.title;
-  return typeof title === "string" ? title : "";
-};
-
 /** The ids of the files on a message (`meta.artifacts`), in order. */
 export const fileIdsOf = (meta: Record<string, unknown> | undefined): string[] =>
   (Array.isArray(meta?.artifacts) ? (meta.artifacts as { id?: unknown }[]) : []).flatMap((f) =>
@@ -2533,6 +2569,21 @@ export async function attachmentRefsFor(db: Database, userId: string, orgId: str
       max: MAX_MESSAGE_ATTACHMENTS,
     });
   }
+  const a = schema.artifacts;
+  const refs = await artifactRefs(
+    db,
+    orgId,
+    wanted,
+    or(eq(a.channelId, channelId), and(eq(a.createdByType, "person"), eq(a.createdById, userId))),
+  );
+  if (refs.length !== wanted.length) {
+    throw new ValidationError("Attach files you uploaded or files of this channel", "message.attachment_not_found");
+  }
+  return refs;
+}
+
+/** `meta.artifacts` of these files (live ones, `where` holding), in the order given. */
+async function artifactRefs(db: Database, orgId: string, ids: string[], where?: SQL) {
   const a = schema.artifacts;
   const v = schema.artifactVersions;
   const rows = await db
@@ -2549,27 +2600,18 @@ export async function attachmentRefsFor(db: Database, userId: string, orgId: str
     })
     .from(a)
     .leftJoin(v, and(eq(v.artifactId, a.id), eq(v.version, a.currentVersion)))
-    .where(
-      and(
-        eq(a.orgId, orgId),
-        inArray(a.id, wanted),
-        isNull(a.deletedAt),
-        or(eq(a.channelId, channelId), and(eq(a.createdByType, "person"), eq(a.createdById, userId))),
-      ),
-    );
-  if (rows.length !== wanted.length) {
-    throw new ValidationError("Attach files you uploaded or files of this channel", "message.attachment_not_found");
-  }
+    .where(and(eq(a.orgId, orgId), inArray(a.id, ids), isNull(a.deletedAt), where));
   const byId = new Map(rows.map((r) => [r.id, r]));
-  return wanted.map((id) => {
-    const r = byId.get(id) as (typeof rows)[number];
+  return ids.flatMap((id) => {
+    const r = byId.get(id);
+    if (!r) return [];
     const { contentType, size } = r;
     // An uploaded file's card draws from its facts; anything else's, a picture's size at most.
     const facts =
       r.kind === "file" && contentType !== null && size !== null
         ? fileFacts({ fileName: r.fileName, contentType, size, width: r.width, height: r.height })
         : pictureSize(r);
-    return { id: r.id, version: r.version, title: r.title, ...facts };
+    return [{ id: r.id, version: r.version, title: r.title, ...facts }];
   });
 }
 

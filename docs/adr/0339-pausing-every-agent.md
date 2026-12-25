@@ -1,4 +1,4 @@
-# 0337. An admin pauses every agent and routine, and resumes them
+# 0339. An admin pauses every agent and routine, and resumes them
 
 - Status: Accepted
 - Date: 2026-12-25

@@ -21,25 +21,34 @@ export function approvalCardItems(list: readonly Approval[] | undefined, message
   return [...byId.values()].sort(byAsked);
 }
 
+/** A command that takes a certificate (engine `takesCertificate`): only its title says so. */
+export const takesCertificate = (a: Pick<Approval, "tool" | "title">) =>
+  a.tool === "run_code" && a.title.startsWith("Use the certificate ");
+
+/** Approved only by itself, where the whole of it is shown: one to read first, or that takes a certificate. */
+export const approvedAlone = (a: Approval) => a.readFirst === true || takesCertificate(a);
+
 /**
  * What "Aprovar tudo" covers: the items still waiting that this person may decide, as listed now (the ids
  * sent, so one joining during the click is never approved unseen), and how many waiting ones they can't. One to read
- * first (`Approval.readFirst`) is theirs, and still approved only by itself.
+ * first or that takes a certificate (`approvedAlone`) is theirs, and still approved only by itself.
  */
 export function approveAllScope(items: readonly Approval[], now = Date.now()) {
   const waiting = items.filter((a) => a.status === "pending" && new Date(a.expiresAt).getTime() > now);
   const mine = waiting.filter((a) => a.canDecide);
-  const ids = mine.filter((a) => !a.readFirst).map((a) => a.id);
+  const ids = mine.filter((a) => !approvedAlone(a)).map((a) => a.id);
   return { ids, waiting: waiting.length, blocked: waiting.length - mine.length };
 }
 
 /**
  * "Aprovar todos" / "Recusar todos" per agent, over every card (the inbox, the phone's list): each agent with at least
- * two waiting requests this person may decide, its own requests in the order asked (what `approveAllScope` covers).
+ * two waiting requests this person may decide, its own requests in the order asked (what `approveAllScope` covers). An
+ * email with files is decided where they are named, which this line doesn't do.
  */
 export function approveAllByAgent(list: readonly Approval[], now = Date.now()) {
   const byAgent = new Map<string, Approval[]>();
-  for (const a of [...list].sort(byAsked)) byAgent.set(a.agentId, [...(byAgent.get(a.agentId) ?? []), a]);
+  const said = list.filter((a) => !a.email?.files?.length);
+  for (const a of said.sort(byAsked)) byAgent.set(a.agentId, [...(byAgent.get(a.agentId) ?? []), a]);
   return [...byAgent.entries()]
     .map(([agentId, items]) => ({ agentId, items, ids: approveAllScope(items, now).ids }))
     .filter((g) => g.ids.length > 1);

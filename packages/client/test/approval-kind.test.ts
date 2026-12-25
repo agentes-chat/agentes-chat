@@ -76,6 +76,18 @@ describe("a mail approval in words", () => {
     expect(emailTitleWords(email({ verb: "reply" })).key).toBe("approval.email.title.reply");
   });
 
+  test("its title names every file that leaves, in any language", () => {
+    const files = ["salaries.xlsx", "plan.pdf"].map((name, i) => ({ id: `f-${i}`, version: 1, name, size: 5 }));
+    const send = { tool: "mail_own_send", title: "Send email", params: {} };
+    for (const lng of LOCALE_CODES) {
+      const title = approvalTitle(serverTranslator(lng) as unknown as TFunction, {
+        ...send,
+        email: email({ verb: "send", files }),
+      });
+      expect([lng, title]).toEqual([lng, expect.stringMatching(/ana@acme\.com.*salaries\.xlsx, plan\.pdf$/)]);
+    }
+  });
+
   test("one recipient never reads 'and 0 more', in any language", () => {
     for (const lng of LOCALE_CODES) {
       const instance = i18next.createInstance();
@@ -309,6 +321,8 @@ describe("an approval's title", () => {
     expect(approvalTitle(pt, { ...merge, ...edit, params: body })).toBe("Atualizar a descrição do PR #128");
     const code = { tool: "run_code", connector: null, title: "Run python code", params: { language: "python" } };
     expect(approvalTitle(pt, { ...merge, ...code })).toBe("Executar um comando");
+    const signs = { ...code, title: "Use the certificate ACME_SIGNING", params: { keys: ["ACME_SIGNING"] } };
+    expect(approvalTitle(pt, { ...merge, ...signs })).toBe("Usar o certificado ACME_SIGNING");
   });
 
   test("after a lead, our own words go on in lower case; the agent's and the server's stay as written", () => {
