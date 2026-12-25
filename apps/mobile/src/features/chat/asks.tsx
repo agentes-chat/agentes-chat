@@ -77,6 +77,7 @@ import { weightOn, weights } from "@/ui/type-scale";
 import { waitingApprovals } from "../approvals/logic";
 import { approvalTitleText } from "../approvals/parts";
 import { requestCorners } from "../shared/bubble-part";
+import { CardDots, type CardMenu, DOTS_END } from "../shared/CardDots";
 import { AgentFace } from "../shared/Face";
 import { useColors, useDirectory, useMeId, useOrgId } from "../shared/hooks";
 import { previewOf } from "../shared/logic";
@@ -722,7 +723,7 @@ export function AskCard({
   /** "Details": a screen of its own with the rest, never opened inside the card: a touch on the card's words. */
   see?: { label: string; onPress: () => void } | null;
   /** The ⋯ at the end of the title's line: what else can be done about it, in a conversation `see` among it. */
-  menu?: { label: string; onPress: () => void; disabled?: boolean } | null;
+  menu?: CardMenu | null;
   /** Link to the message when answering a request from another conversation. */
   origin?: ReactNode;
   /** Puts the card away here (a choice card's): an × at the first line's end, as the web's. */
@@ -924,15 +925,7 @@ export function AskCard({
         <Spans inline={parseInline(lead)} />
       </Text>
     ) : null;
-  const dots = menu ? (
-    <IconButton
-      icon="more"
-      mark={<Icon name="more" size={ANDROID ? 22 : 20} color={c.muted} />}
-      label={menu.label}
-      disabled={menu.disabled ?? false}
-      onPress={menu.onPress}
-    />
-  ) : null;
+  const dots = menu ? <CardDots menu={menu} /> : null;
   const shut = receipted ? (
     <IconButton
       icon="down"
@@ -1720,11 +1713,6 @@ const SEE_SLOP = { top: 13, bottom: 13 };
 const RESULT_MARK = 15;
 const CHAT_RESULT_MARK = 16;
 const RESULT_GAP = 6;
-/**
- * How far the ⋯'s box stands from the card's edge, its circle 8 like the decision's keys: on Android the box is
- * Material's 48 target around that circle, 4 wider on each side.
- */
-const DOTS_END = ANDROID ? DECISION_CLEAR / 2 : DECISION_CLEAR;
 /** A `small` icon button's side (the ×): the toolbar's 32 on iOS, Material's target on Android. */
 const SMALL_ICON_BUTTON = ANDROID ? ICON_BUTTON_SIZE : TOOL_H;
 /** The room "1 of 2" takes on the title's line until it says its own (`AskDockStep`). */
