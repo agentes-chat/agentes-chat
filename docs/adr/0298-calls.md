@@ -108,14 +108,16 @@ call (`calls.agent_ring`), which `started_by_agent_id` names.
   confidential thread started.
 - **Text from outside.** The server finds that the words exist, not that they ask for a call, so such text could have the
   agent quote any line. Once the work read some, only words of that work count (the message it began with, or one written
-  into it), and a routine its webhook or mailbox feeds needs a sentence of its own instructions. Even so both call as one
-  nobody asked for: under the switches, the three a day and the one a night, though not said to be urgent.
+  into it), and a routine its webhook or mailbox feeds needs a sentence of its own instructions. Even so a call to the
+  person the work is for, or to a routine's maker, also one on a schedule that read a page, is held as one nobody asked
+  for: under the switches, the three a day and the one a night, though not said to be urgent.
 - **The tool** is `call_person`, for every agent: two cases to call in, else it writes. It answers what happened and
   whether its words are left, so nothing is sent twice. An agent that always asks has a card first (ADR 0173). With
   `stop`, who the work is for turns off the calls they didn't ask for, at once and for themselves alone.
 - **The switches.** A person's (`agentCalls`, with their notifications in that workspace) and an agent's
-  (`callPeople`, with its brakes, ADR 0131), both on. Off, a call the person asked for still rings, and anything else is
-  left as a message. The agent's leaves alone what somebody asked for someone else, the person's doesn't.
+  (`callPeople`, with its brakes, ADR 0131), both on. Off, a call the person asked for still rings, unless the work read
+  something from outside, and anything else is left as a message. The agent's leaves alone what somebody asked for
+  someone else, the person's doesn't.
 - **Where.** The workspaces the voice service's configuration lists in `agentCallOrgs` (`all`, or their ids), of those
   whose agents speak on their own AI. Unlisted, or with a service from before the list, no agent has the tool and
   `GET /calls/available` says `agentCalls: false`. It is read at most once a minute, so it changes with no deploy here.

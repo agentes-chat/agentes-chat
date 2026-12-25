@@ -744,6 +744,18 @@ test("the job of the first words run again after a restart says nothing twice: w
   for (let run = 0; run < 2; run++) await sayAgentOpening(calls, id);
   expect(voice.said).toHaveLength(1);
   expect((await left(ivy)).map((m) => m.body)).toEqual(["The backup is done.\n\nhttps://example.com/log"]);
+  await leaveCall(calls, ivy.id, f.org.id, id);
+
+  // Done whole the first time: what was said isn't written as well.
+  later(60_000);
+  voice.say = say;
+  const next = callId(await urgent(ivy, { message: "The disk is full.\n---\nhttps://example.com/disk" }));
+  await agentIs(next);
+  await startOrJoinCall(calls, ivy.id, f.org.id, ivy.dm.id);
+  await (await hears(next, ivy.id))();
+  for (let run = 0; run < 2; run++) await sayAgentOpening(calls, next);
+  expect(voice.said).toHaveLength(2);
+  expect((await left(ivy)).slice(1).map((m) => m.body)).toEqual(["https://example.com/disk"]);
 });
 
 test("they hang up before the voice service got its first words: they are written, not lost", async () => {
@@ -945,6 +957,30 @@ test("once the work read something from outside, only words of that work count",
   await rang(await again(), flo);
   later(60_000);
   expect(await again()).toEqual({ called: false, why: "night", left: true });
+});
+
+test("a routine on a schedule that read a page calls as one nobody asked for: their switch and the night hold", async () => {
+  const gil = await person("gil-page");
+  const prompt = "Read the status page and file what changed.";
+  const fire = async () => {
+    const { fires } = await routineOf(gil, prompt);
+    const run = await fires();
+    await f.db.insert(schema.agentRunSteps).values({
+      orgId: f.org.id,
+      runId: run,
+      seq: 1,
+      kind: "tool_result",
+      data: { data: { outside: true } },
+    });
+    return call(run, gil, { askedWords: prompt });
+  };
+  await setNoticePref(f.db, f.org.id, gil.id, "agentCalls", false);
+  expect(await fire()).toEqual({ called: false, why: "person_off", left: true });
+  await setNoticePref(f.db, f.org.id, gil.id, "agentCalls", true);
+  clock = new Date("2026-12-15T03:00:00Z");
+  await rang(await fire(), gil);
+  later(60_000);
+  expect(await fire()).toEqual({ called: false, why: "night", left: true });
 });
 
 /** A routine of theirs, and its firings: each a background run on its own brief. */

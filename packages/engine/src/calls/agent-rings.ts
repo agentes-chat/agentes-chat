@@ -17,7 +17,7 @@ import { ownTypedSql } from "../message-origin";
 import { noticeCategoryOn, noticeOn, readNoticePrefs } from "../notice-prefs";
 import { getMembership } from "../organizations";
 import { enqueue } from "../outbox";
-import { runReadOutsideById } from "../outside";
+import { runItselfReadOutside, runReadOutsideById } from "../outside";
 import { pushTargets } from "../push";
 import { routineCreatorOf } from "../requester";
 import { outsideText } from "../tools/run-policy";
@@ -168,7 +168,7 @@ async function askedIn(
  *
  * That words exist never shows they ask for a call, and text from outside could pick which the agent quotes. So once the
  * work read any, only words of this work count, and the call is held to the limits of one nobody asked for (`askedBy`
- * null, with the words); a routine such text feeds, the same.
+ * null, with the words); a routine such text feeds, or whose run read some, the same.
  */
 async function groundOf(
   db: CallsDeps["db"],
@@ -196,7 +196,9 @@ async function groundOf(
       .from(routines)
       .where(and(eq(routines.orgId, run.orgId), eq(routines.id, brief.routineId)));
     if (!routine || !quotesWhole(routine.prompt, words)) return "not_asked";
-    return { askedBy: outside ? null : person.id, words, ...about };
+    // What this firing read itself: a routine's run counts as having read something from its start (`runReadOutside`).
+    const read = outside || (await runItselfReadOutside(db, run.orgId, run.id));
+    return { askedBy: read ? null : person.id, words, ...about };
   }
   const asker =
     authority.personId ?? (await agentOwnerIds(db, run.orgId, agent)).find((id) => id === person.id) ?? null;
