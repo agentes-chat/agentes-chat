@@ -366,7 +366,8 @@ const PROFILE_SAME_NOTE = 0.6;
 
 /** A profile's notes with a new one added last, on a line of its own: older notes that restate it leave, the newest few stay. */
 export function mergeProfileNote(content: string, newNote: string) {
-  const note = `- ${newNote.trim().replace(/\s*\n\s*/g, " ")}`;
+  const words = newNote.split("\n").map((line) => line.trim());
+  const note = `- ${words.filter(Boolean).join(" ")}`;
   const older = content
     .split("\n")
     .filter((line) => line.trim() && line !== note && overlap(line, note) < PROFILE_SAME_NOTE);
