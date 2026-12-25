@@ -1840,6 +1840,12 @@ export type AgentProposalDecision = Pick<
   "state" | "agentId" | "decidedByUserId" | "decidedAt" | "applied" | "routineId" | "askedAt"
 >;
 
+/** `POST …/agents/{agentId}/duplicate`. `left`: what the copy goes without (`ai`: it thinks through the API). */
+export interface AgentCopy {
+  agent: Agent;
+  left: ("group" | "reports_to" | "mailbox" | "database" | "computer" | "ai")[];
+}
+
 /** `GET …/agent-proposals/{messageId}`: the card, where it is and what the viewer may do. */
 export interface AgentProposal extends AgentProposalCard {
   messageId: string;
@@ -6135,6 +6141,11 @@ export interface AccessTool {
   scope: string;
   /** Always asks a person, whatever the grant. */
   sensitive: boolean;
+  /**
+   * What an "Aprovar sempre" rule keeps it by (`ApprovalRule.tool`), and what `approvals.addRule` takes. Absent: it never
+   * asks, each action it runs is approved on its own card, or the server is older.
+   */
+  rule?: string;
   state: AccessState;
 }
 

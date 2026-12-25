@@ -56,6 +56,7 @@ import type {
   AgentBrowserSettings,
   AgentChannel,
   AgentComputer,
+  AgentCopy,
   AgentDatabase,
   AgentDetail,
   AgentEmailConversation,
@@ -1209,6 +1210,8 @@ export function createHttpApi(options: TransportOptions = {}): HttpApi {
         request<{ previous: AgentLineChange[] }>(`${org(orgId)}/agent-lines`, { method: "PUT", json: { changes } }),
       proposeChannelMove: (orgId, input) => request(`${org(orgId)}/team/channel-move`, { json: input }),
       create: (orgId, input) => request<Agent>(`${org(orgId)}/agents`, { json: input }),
+      duplicate: (orgId, agentId, name) =>
+        request<AgentCopy>(`${org(orgId)}/agents/${enc(agentId)}/duplicate`, { json: { name } }),
       proposal: (orgId, messageId) => request<AgentProposal>(`${org(orgId)}/agent-proposals/${enc(messageId)}`),
       denyProposal: (orgId, messageId) =>
         request<AgentProposal>(`${org(orgId)}/agent-proposals/${enc(messageId)}/deny`, { json: {} }),
@@ -1401,6 +1404,10 @@ export function createHttpApi(options: TransportOptions = {}): HttpApi {
         if (input.note) form.append("note", input.note);
         return files.upload<ImportedFile>(`${org(orgId)}/imports/files`, form);
       },
+      exportZip: async (orgId) => {
+        const path = `${org(orgId)}/export/zip`;
+        return { ...(await request<{ name: string }>(`${path}?check=1`)), url: `${base}${path}` };
+      },
       exportUrl: (orgId) => `${base}${org(orgId)}/export`,
     },
     firstAgents: {
@@ -1565,6 +1572,8 @@ export function createHttpApi(options: TransportOptions = {}): HttpApi {
         request<{ approvals: Approval[]; skipped: string[] }>(`${org(orgId)}/approvals/decide`, { json: input }),
       rules: async (orgId, agentId) =>
         (await request<{ rules: ApprovalRule[] }>(`${org(orgId)}/agents/${enc(agentId)}/approval-rules`)).rules,
+      addRule: (orgId, agentId, input) =>
+        request<void>(`${org(orgId)}/agents/${enc(agentId)}/approval-rules`, { json: input }),
       removeRule: (orgId, agentId, ruleId) =>
         request<void>(`${org(orgId)}/agents/${enc(agentId)}/approval-rules/${enc(ruleId)}`, { method: "DELETE" }),
       covers: (orgId) => request<ApprovalCovers>(`${org(orgId)}/me/approval-cover`),

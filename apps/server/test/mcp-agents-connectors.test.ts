@@ -96,8 +96,8 @@ describe("tools/list", () => {
     const raw = await res.text();
     const names = (JSON.parse(raw) as { result: { tools: { name: string }[] } }).result.tools.map((x) => x.name);
     for (const name of AREA_TOOL_NAMES) expect(names).toContain(name);
-    // The whole list with every area tool of ADR 0119 addenda of 2026-12-08: the ceiling is mcp.test.ts's 60,897.
-    expect(raw.length).toBeLessThan(60_897);
+    // The whole list with every area tool of ADR 0119 addenda of 2026-12-08: the ceiling is mcp.test.ts's 61,491.
+    expect(raw.length).toBeLessThan(61_491);
     const reader = await connectApp(t, b, orgId, { access: "read", name: "Reader" });
     const read = (
       (await (await mcp(t, reader.access, { jsonrpc: "2.0", id: 2, method: "tools/list" })).json()) as {
@@ -245,6 +245,21 @@ describe("agents", () => {
     ).toBeFalsy();
     const [gone] = await t.db.select().from(schema.agents).where(eq(schema.agents.id, agentId));
     expect(gone?.deletedAt).not.toBeNull();
+  });
+
+  test("duplicate: the same copy the route makes, and a retry with its key makes no second one", async () => {
+    const { b, agentId, call, api } = await setup();
+    const route = await api(b, `/agents/${agentId}/duplicate`, { method: "POST", json: { name: "Dev (copy)" } });
+    expect(route.status).toBe(201);
+    expect(await route.json()).toMatchObject({
+      agent: { name: "Dev (copy)", handle: "dev-2", canManage: true },
+      left: [],
+    });
+    const args = { action: "duplicate", agent: agentId, name: "Dev two", idempotency_key: "copy-dev-0001" };
+    expect((await call("agent_lifecycle", args)).isError).toBeFalsy();
+    expect((await call("agent_lifecycle", args)).isError).toBeFalsy();
+    const rows = await t.db.select().from(schema.agents).where(eq(schema.agents.name, "Dev two"));
+    expect(rows.map((r) => r.handle)).toEqual(["dev-3"]);
   });
 
   test("agent_access: its owner may narrow what it uses, not widen it, as on the route", async () => {
