@@ -23,6 +23,19 @@ export function isRichHref(value: unknown): value is string {
   return typeof value === "string" && value.length <= 2048 && SAFE_HREF.test(value);
 }
 
+/** An address as typed ("acme.com", "ada@acme.com") as a link a run may carry, or null. */
+export function normalizeHref(text: string): string | null {
+  const value = text.trim();
+  if (!value) return null;
+  if (isRichHref(value)) return value;
+  if (/^[^\s@/]+@[^\s@/]+\.[^\s@/]+$/.test(value)) return `mailto:${value}`;
+  if (/^[^\s:/]+\.[^\s:]+/.test(value)) {
+    const https = `https://${value}`;
+    return isRichHref(https) ? https : null;
+  }
+  return null;
+}
+
 function sameMarks(a: Marks, b: Marks): boolean {
   return (
     a.bold === b.bold &&
