@@ -34,7 +34,7 @@ function written(ctx: ToolContext, start: string, extra: object = {}) {
     text += more;
     live.write({ ...extra, do: text }, open);
   };
-  return { answer: t.engine.tools.invoke({ ...ctx, live }, call), write };
+  return { answer: t.engine.tools.invoke({ ...ctx, live }, call), write, lose: live.lose };
 }
 
 test("several agents work in the browser at once, each getting its own answer in whatever order they come", async () => {
@@ -78,13 +78,30 @@ test("a call reaches the browser while its agent still writes it, and its step k
   expect(steps.map((s) => s.data)).toMatchObject([{ input: { do: expect.stringContaining("Tempo = 96") } }]);
 }, 30_000);
 
+test("a call cut while its agent still wrote it does the lines there were, and the agent hears where it ended", async () => {
+  const { working, answer, next } = await setup();
+  const { ctx } = await working();
+  const { answer: asked, lose } = written(ctx, "click Kick, step 1\n");
+  const { id, plan } = await next();
+  expect(plan).toMatchObject({ open: true, steps: [{ on: "Kick, step 1" }] });
+  lose();
+  await answer(id, { ok: true, text: "Beat on" });
+  const result = await asked;
+  if (result.type !== "result") throw new Error(result.type);
+  expect(result.output.isError).toBe(true);
+  expect(result.output.content).toMatch(/cut off while you were still writing it[\s\S]*Beat on/);
+}, 30_000);
+
 test("a call an agent that always asks still writes waits for all of it, and the card shows all of it", async () => {
   const { working, poll, agentId } = await setup();
   await t.db.update(schema.agents).set({ approvalsLevel: "always" }).where(eq(schema.agents.id, agentId));
   const { ctx } = await working();
-  const { answer, write } = written(ctx, "click Save\n", {
-    why: "Saves and sends the report you asked me for, to the client",
-  });
+  const why = "Saves and sends the report you asked me for, to the client";
+  // Cut before it was whole: half of it is nothing to ask a person.
+  const cut = written(ctx, "click Save\n", { why });
+  cut.lose();
+  expect(await cut.answer).toMatchObject({ type: "result", output: { isError: true } });
+  const { answer, write } = written(ctx, "click Save\n", { why });
   await Bun.sleep(100);
   expect((await poll()).offers).toEqual([]);
   write("click Send", false);
@@ -433,6 +450,10 @@ test("the steps before a line nobody can run are done, and the agent hears which
   const key = await run("click Kick, step {1,5-6}\npress F13\nclick Later");
   expect(key).toMatchObject({ steps: ["Kick, step 1", "Kick, step 5", "Kick, step 6"], isError: true });
   expect(key.content).toMatch(/Stopped at “press F13”[\s\S]*Saved it/);
+  // A secret's label is not its value.
+  const label = await run("click Sign in\nset Token = [secret:ACME_TOKEN]\nclick Later");
+  expect(label).toMatchObject({ steps: ["Sign in"], isError: true });
+  expect(label.content).toMatch(/Stopped at set “Token”[\s\S]*only a secret's label/);
   await t.db
     .update(schema.agents)
     .set({ browserAllowedDomains: ["shop.example.com"] })

@@ -62,6 +62,10 @@ function runnable({ steps, bad }: BrowserScript, domains: string[] | null): { st
 const WRITTEN =
   "Your reply was lines for the browser, and lines written as a message do nothing: none of them was done. Make the call now, with them in `do`.";
 
+/** Said when no more of its lines came and they weren't all there. */
+const CUT_SHORT =
+  "This call was cut off while you were still writing it: no line after these was done. Send the rest again.";
+
 /** What a card for a held action keeps. Its approval runs that action and the steps after it. */
 type Snapshot = BrowserHold & { deviceId: string; tab?: string };
 
@@ -242,7 +246,10 @@ export function createPersonalBrowserToolSource(options: {
           /** All that is there by now. */
           const written = async () => {
             const [from, open] = [live?.input ?? input, !!live?.open];
-            const { steps, stop } = runnable(readScript(textOf(from), open), picked.domains);
+            const { steps, stop = live?.lost ? CUT_SHORT : undefined } = runnable(
+              readScript(textOf(from), open),
+              picked.domains,
+            );
             const marked = await withBand(await withWaits(steps, shared), band);
             return { steps: marked, stop, from, open: open && !stop };
           };

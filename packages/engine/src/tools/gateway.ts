@@ -789,6 +789,9 @@ async function costOf(ctx: ToolContext, name: string, input: Record<string, unkn
   return Number(row?.n ?? 0) > LONG_STEPS ? "long" : null;
 }
 
+/** Told of a call that waited for all of its input and never got it: a part of it isn't what was asked. */
+const CUT_SHORT = "Nothing was done: this call was cut off while you were still writing it. Send it again, whole.";
+
 /** All of a call's input, once its agent has finished writing it. */
 async function wholeInput(live: LiveInput): Promise<Record<string, unknown>> {
   while (live.open) await live.changed();
@@ -1951,6 +1954,7 @@ export function createToolGateway(deps: {
       const early =
         first?.live && ownTool(first) && level !== "always" && !sealed?.connectionIds ? ctx.live : undefined;
       if (ctx.live && !early) requested = { ...requested, input: pgSafeJson(await wholeInput(ctx.live)) };
+      if (!early && ctx.live?.lost) return { type: "result", output: { isError: true, content: CUT_SHORT } };
       // A directory (tools/directory.ts): `use_tool` runs the tool it names by that tool's own name, so everything
       // below (steps, policy, scope, schema, checks, approval) is that tool's; `find_tools` runs as is. Any tool goes
       // through any `use_tool`, a directory's own and one already listed too: a computer brain's harness may still
