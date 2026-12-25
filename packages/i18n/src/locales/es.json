@@ -2262,6 +2262,10 @@
         "title": "Menciones y mensajes de agentes",
         "help": "Cuando un agente te menciona o te escribe primero, también los recordatorios"
       },
+      "agentCalls": {
+        "title": "Los agentes pueden llamarme si es urgente",
+        "help": "Desactivado: solo te llaman cuando tú lo pides"
+      },
       "threads": {
         "title": "Hilos que sigues",
         "help": "Respuestas en hilos en los que escribiste o que sigues"
@@ -4045,6 +4049,7 @@
       "plan_unattended": "{{name}} no respondió: la solicitud no vino de una persona, y el plan del workspace solo atiende a su dueño.",
       "runner_outdated": "{{name}} no puede responder ahora: el programa en la computadora del plan necesita una actualización.",
       "plan_tools": "{{name}} se detuvo: la IA del plan intentó usar una herramienta fuera de agentes.chat.",
+      "plan_toolsWhy": "{{name}} se detuvo: la IA del plan intentó usar una herramienta fuera de agentes.chat ({{why}}).",
       "model_limit": "{{name}} no puede responder ahora: {{model}} llegó a su propio límite en el plan. Los demás modelos del plan siguen funcionando.",
       "model_region": "{{name}} no puede responder: {{model}} necesita la región Global activada en OpenCode (Settings › Privacy).",
       "model_off": "{{name}} no puede responder: OpenCode rechazó {{model}} con esta clave. Activa el modelo o la cuenta en OpenCode, o elige otro modelo.",
@@ -17689,6 +17694,7 @@
       "mouse_move": "Mover el mouse",
       "screenshot": "Tomar captura de pantalla",
       "send_dm": "Enviar mensaje directo",
+      "call_person": "Llamar a una persona",
       "read_conversation": "Leer conversación",
       "read_call_transcript": "Leer la transcripción de una llamada",
       "add_agent_to_channel": "Agregar agente a un canal",
@@ -22769,6 +22775,7 @@
         "deletingBranches": "Borró ramas",
         "postingMessage": "Publicó un mensaje",
         "sendingDm": "Envió un mensaje directo",
+        "callingPerson": "Llamó a una persona",
         "settingStatus": "Actualizó su estado",
         "settingReplyStyle": "Ajustó cómo responde",
         "settingVoice": "Cambió su voz",
@@ -22916,6 +22923,7 @@
       "deletingBranches": "borrando ramas",
       "postingMessage": "publicando un mensaje",
       "sendingDm": "enviando un mensaje directo",
+      "callingPerson": "llamando a una persona",
       "settingStatus": "actualizando su estado",
       "settingReplyStyle": "ajustando cómo responde",
       "settingVoice": "cambiando su voz",
@@ -23103,6 +23111,7 @@
       "no_ai_plan_unattended": "No respondí: la solicitud no vino de una persona, y el plan del workspace solo atiende a su dueño.",
       "no_ai_runner_outdated": "Ahora no puedo responder: el programa en la computadora de mi plan necesita una actualización.",
       "no_ai_plan_tools": "Me detuve: la IA de mi plan intentó usar una herramienta fuera de agentes.chat.",
+      "no_ai_plan_toolsWhy": "Me detuve: la IA de mi plan intentó usar una herramienta fuera de agentes.chat ({{why}}).",
       "no_ai_model_limit": "Ahora no puedo responder: {{model}} llegó a su propio límite en mi plan.",
       "no_ai_model_region": "No puedo responder: {{model}} necesita la región Global activada en OpenCode (Settings › Privacy).",
       "no_ai_model_off": "No puedo responder: OpenCode rechazó {{model}} con mi clave. Activa el modelo o la cuenta en OpenCode, o cambia mi modelo.",

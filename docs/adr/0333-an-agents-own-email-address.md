@@ -183,7 +183,7 @@ address is on for every agent.
 - Migration 0533 adds to `agent_mail_items` who an email answers, whose account it is of, whether it is the workspace's
   own and where its sender wants answers.
 - Migration 0536 adds `flags` to `agent_mail_items`: what the screening saw in an email. Emails from before it have none.
-- Migration 0537 adds `agent_mail_reads` and `agent_mail_spam_senders`, `stored_at` and `set_aside` on `agent_mail_items`,
+- Migration 0538 adds `agent_mail_reads` and `agent_mail_spam_senders`, `stored_at` and `set_aside` on `agent_mail_items`,
   `mail_set_aside` on `agent_runs`, and `name_servers` on `agent_mail_domains`: who hosts the DNS of a workspace's domain,
   so its records are shown the way that host takes them. Every app of the workspace hears that some email of an agent's changed, never whose.
 

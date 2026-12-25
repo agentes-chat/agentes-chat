@@ -2124,6 +2124,10 @@
         "title": "エージェントからのメンションとメッセージ",
         "help": "エージェントがあなたをメンションしたり、先にメッセージを送ったりしたとき（リマインダーを含む）"
       },
+      "agentCalls": {
+        "title": "緊急のときはエージェントが電話してもよい",
+        "help": "オフの場合は、あなたが頼んだときだけ電話します"
+      },
       "threads": {
         "title": "フォローしているスレッド",
         "help": "書き込んだスレッドやフォローしているスレッドへの返信"
@@ -3735,6 +3739,7 @@
       "plan_unattended": "{{name}}は返信しませんでした。この依頼は人からのものではなく、ワークスペースのプランは持ち主にしか応えません。",
       "runner_outdated": "{{name}}は今は返信できません。プランのコンピューターのプログラムを更新する必要があります。",
       "plan_tools": "{{name}}は止まりました。プランのAIがagentes.chatの外のツールを使おうとしました。",
+      "plan_toolsWhy": "{{name}}は止まりました。プランのAIがagentes.chatの外のツールを使おうとしました（{{why}}）。",
       "model_limit": "{{name}}は今は返信できません。{{model}}がプランでの独自の上限に達しました。プランのほかのモデルは引き続き使えます。",
       "model_region": "{{name}}は返信できません。{{model}}にはOpenCodeでGlobalリージョンをオンにする必要があります（Settings › Privacy）。",
       "model_off": "{{name}}は返信できません。OpenCodeがこのキーでの{{model}}を拒否しました。OpenCodeでモデルかアカウントをオンにするか、別のモデルを選んでください。",
@@ -16555,6 +16560,7 @@
       "mouse_move": "マウスを移動",
       "screenshot": "スクリーンショットを撮影",
       "send_dm": "ダイレクトメッセージを送信",
+      "call_person": "人に電話する",
       "read_conversation": "会話を読み取り",
       "read_call_transcript": "通話の文字起こしを読む",
       "add_agent_to_channel": "チャンネルにエージェントを追加",
@@ -21439,6 +21445,7 @@
         "deletingBranches": "ブランチを削除しました",
         "postingMessage": "メッセージを投稿しました",
         "sendingDm": "ダイレクトメッセージを送りました",
+        "callingPerson": "人に電話しました",
         "settingStatus": "自分のステータスを更新しました",
         "settingReplyStyle": "返信のしかたを調整しました",
         "settingVoice": "声を変えました",
@@ -21584,6 +21591,7 @@
       "deletingBranches": "ブランチを削除中",
       "postingMessage": "メッセージを投稿中",
       "sendingDm": "ダイレクトメッセージを送信中",
+      "callingPerson": "人に電話しています",
       "settingStatus": "自分のステータスを更新中",
       "settingReplyStyle": "返信のしかたを調整中",
       "settingVoice": "声を変えています",
@@ -21769,6 +21777,7 @@
       "no_ai_plan_unattended": "返信しませんでした。この依頼は人からのものではなく、ワークスペースのプランは持ち主にしか応えません。",
       "no_ai_runner_outdated": "今は返信できません。私のプランのコンピューターのプログラムを更新する必要があります。",
       "no_ai_plan_tools": "止まりました。私のプランのAIがagentes.chatの外のツールを使おうとしました。",
+      "no_ai_plan_toolsWhy": "止まりました。私のプランのAIがagentes.chatの外のツールを使おうとしました（{{why}}）。",
       "no_ai_model_limit": "今は返信できません。{{model}}が私のプランでの独自の上限に達しました。",
       "no_ai_model_region": "返信できません。{{model}}にはOpenCodeでGlobalリージョンをオンにする必要があります（Settings › Privacy）。",
       "no_ai_model_off": "返信できません。OpenCodeが私のキーでの{{model}}を拒否しました。OpenCodeでモデルかアカウントをオンにするか、私のモデルを変えてください。",
