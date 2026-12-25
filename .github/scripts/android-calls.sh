@@ -19,6 +19,7 @@ lines() { adb logcat -d -s ReactNativeJS:V 2> /dev/null | grep "\[call\] $1 " ||
 beats() { lines state | wc -l | tr -d ' '; }
 service() { adb shell dumpsys activity services "$pkg" | grep -c 'ServiceRecord.*CallService' || true; }
 recording() { adb shell dumpsys audio | sed -n '/RecordActivityMonitor/,/^$/p' | grep -c "pack:$pkg" || true; }
+awake() { adb shell dumpsys power | grep -c "PARTIAL_WAKE_LOCK.*$pkg:call" || true; }
 # row <what it is> <what was seen> <test's operator> <what must be>
 row() {
   verdict=ok
@@ -113,6 +114,7 @@ join ada_rings
 shot joined
 row 'joined: the ongoing notification' "$(service)" -ge 1
 row 'joined: the microphone open' "$(recording)" -ge 1
+row 'joined: the processor kept awake' "$(awake)" -ge 1
 key 3
 row 'the home screen, 60 s: beats' "$(beats_in 60)" -ge 5
 shade
@@ -135,11 +137,11 @@ adb shell wm dismiss-keyguard
 sleep 1
 shade
 shot still-here
-was=$(reads)
+was=$(lines activity | wc -l)
 press under
 sleep 5
 shot still-here-tapped
-row 'Still here? pressed: its call on screen' "$(reads)" -gt "$was"
+row 'Still here? pressed: the server told' "$(lines activity | wc -l | tr -d ' ')" -gt "$was"
 row 'and still in the call 70 s later: beats' "$(beats_in 70)" -ge 5
 
 # The app swiped away.
@@ -186,6 +188,21 @@ key 3
 sleep 30
 row 'ended by the other side, away: no notification' "$(service)" -eq 0
 row 'ended by the other side, away: the microphone closed' "$(recording)" -eq 0
+row 'ended by the other side, away: the phone may sleep' "$(awake)" -eq 0
+
+# Adding an account: nobody is signed in on screen, and the call has its line at the foot.
+join ada_rings_adds25
+sleep 25
+shot outside
+was=$(reads)
+size=$(adb shell wm size | tail -1 | grep -oE '[0-9]+x[0-9]+')
+density=$(adb shell wm density | tail -1 | grep -oE '[0-9]+')
+# In the line whichever of Android's two navigation bars is under it.
+adb shell input tap $((${size%x*} / 4)) $((${size#*x} - 54 * density / 160))
+sleep 10
+shot outside-back
+row 'adding an account, its line pressed: the call in its own' "$(reads)" -gt "$was"
+row 'and joined once' "$(lines open | wc -l | tr -d ' ')" -eq 1
 
 # Another workspace on screen.
 join ada_rings

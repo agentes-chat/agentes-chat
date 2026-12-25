@@ -1,4 +1,5 @@
 import { placeKey } from "@/lib/server";
+import { serverOf } from "@/lib/server-choice";
 import { callAnswer } from "../calls";
 import { current } from "../world";
 
@@ -37,6 +38,9 @@ const session = (() => {
   };
 })();
 
+/** An account being added: nobody is signed in at its place. */
+const nobody = { ...session, data: null };
+
 const client: Record<string, unknown> = {
   useSession: () => session,
   getSession: async () => ({ data: session.data, error: null }),
@@ -46,15 +50,18 @@ const client: Record<string, unknown> = {
 };
 
 /** Better Auth's client as the app uses it: signed in as Walter, never on the network. */
-const proxied = new Proxy(client, {
-  get: (target, key) => {
-    if (typeof key === "symbol") return undefined;
-    if (key in target) return target[key];
-    return missing(key);
-  },
-});
+const answering = (answers: Record<string, unknown>) =>
+  new Proxy(answers, {
+    get: (target, key) => {
+      if (typeof key === "symbol") return undefined;
+      if (key in target) return target[key];
+      return missing(key);
+    },
+  }) as unknown as ReturnType<typeof import("@/lib/auth").authClient>;
+const walter = answering(client);
+const added = answering({ ...client, useSession: () => nobody });
 
-export const authClient = (_place?: string) => proxied as unknown as ReturnType<typeof import("@/lib/auth").authClient>;
+export const authClient = (place = "") => (serverOf(place) === place ? walter : added);
 export const forgetSession = async (_place?: string) => {};
 export const signInOneTime = async (_token: string, _place?: string) => false;
 export const signInWithBrowser = async (..._args: unknown[]) => refused;

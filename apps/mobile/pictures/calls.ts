@@ -1,5 +1,6 @@
 import type { CallMediaList, CallTrack, CallView, MediaRequest, MediaResponse, Sdp } from "@agenteschat/client";
 import type { RTCPeerConnection } from "@livekit/react-native-webrtc";
+import { serverUrl } from "@/lib/server";
 import { ADA_ID, ORG_ID } from "../../web/test/fake-api";
 import { current } from "./world";
 import { DM_ADA_ID, NORTH_ID } from "./worlds";
@@ -10,8 +11,8 @@ import { DM_ADA_ID, NORTH_ID } from "./worlds";
  *
  * A call's id is its script, words with `_` between: its workspace (`acme`, `north`), its conversation's id, then
  * `ada` and `joao` (who is in it), `rings` (it rings me: its link with `?answer=1` joins it), `thinks` (Ada, all the
- * time), `ends20` (it ends 20 s after I came in) and `lost20` (from then on nothing answers). Each request is one line
- * of the log: `[call] <what> <ms since I came in> <place it was sent as>`.
+ * time), `ends20` (it ends 20 s after I came in), `lost20` (from then on nothing answers) and `adds20` (the app goes on
+ * to add an account). Each request is one line of the log: `[call] <what> <ms since I came in> <place it was sent as>`.
  */
 const ORGS: Record<string, string> = { acme: ORG_ID, north: NORTH_ID };
 
@@ -119,6 +120,12 @@ async function media(callId: string, req: MediaRequest): Promise<MediaResponse> 
       live.me = "in";
       const ends = after(callId, "ends");
       const lost = after(callId, "lost");
+      const adds = after(callId, "adds");
+      if (adds !== null)
+        setTimeout(() => {
+          const { addAccount } = require("@/features/server") as typeof import("@/features/server");
+          void addAccount(serverUrl());
+        }, adds);
       if (ends !== null)
         setTimeout(() => {
           live.over = "ended";
