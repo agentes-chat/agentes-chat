@@ -1,7 +1,7 @@
 import { afterEach, expect, test } from "bun:test";
 import { type BrowserMore, type BrowserOffer, type BrowserPlan, untilOver } from "@agenteschat/adapters/browser-device";
 import { eq, schema, sql } from "@agenteschat/db";
-import { cancelRun, liveInput, type ToolContext } from "@agenteschat/engine";
+import { cancelRun, liveInput, releaseUnasked, type ToolContext } from "@agenteschat/engine";
 import { browserFixture, read } from "./browser-fixture";
 import type { TestServer } from "./harness";
 
@@ -111,7 +111,7 @@ test("a call an agent that always asks still writes waits for all of it, and the
 }, 30_000);
 
 test("a step a person decides becomes their card, and the approval goes on from that step", async () => {
-  const { working, answer, agentId, extension, next } = await setup();
+  const { working, answer, agentId, orgId, extension, next } = await setup();
   const { ctx, invoke } = await working();
   // Even an agent told to never ask: this is the person's own session and money.
   await t.db.update(schema.agents).set({ approvalsLevel: "never" }).where(eq(schema.agents.id, agentId));
@@ -126,6 +126,10 @@ test("a step a person decides becomes their card, and the approval goes on from 
   const [card] = await cards();
   expect(card).toMatchObject({ status: "pending", title: "Pay or commit money: “Pay now”", why });
   expect(card?.detail).toContain("https://shop.example.com");
+  // An agent set to never ask while it waits: the card stays, or the purchase would ask all over again.
+  const [person] = await t.db.select().from(schema.organizationMembers);
+  if (!person) throw new Error("nobody owns it");
+  expect(await releaseUnasked({ db: t.db }, person.userId, orgId, { agentIds: [agentId] })).toEqual([]);
 
   expect((await extension(`chat/${agentId}/decide`, { approvalId: card?.id, decision: "approve" })).status).toBe(200);
   const [approval] = await cards();
