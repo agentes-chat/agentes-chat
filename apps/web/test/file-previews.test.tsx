@@ -174,6 +174,19 @@ test("a drawing of parts used by parts is never drawn past what a page can; an o
     "Não deu para mostrar a prévia. Baixe o arquivo para abrir.",
   );
   cleanup();
+  // The first element of an id written twice is the one drawn, and a reference may be written with escapes.
+  const parts = (id: string, more = "") => drawing(9).replaceAll('"#a', `"#${id}`).replace("</svg>", `${more}</svg>`);
+  const again = Array.from({ length: 10 }, (_, i) => `<g id="a${i}"/>`).join("");
+  for (const crafted of [parts("a", again), parts("%61")]) {
+    dialog = await opened("logo.svg", crafted, "image/svg+xml");
+    expect(dialog.querySelector(".file-view--image img")).toBeNull();
+    cleanup();
+  }
+  // A map holds more than that by itself.
+  const map = `<svg xmlns="http://www.w3.org/2000/svg"><g id="pin"/><use href="#pin"/>${"<g/>".repeat(100_001)}</svg>`;
+  dialog = await opened("map.svg", map, "image/svg+xml");
+  expect(dialog.querySelector(".file-view--image img")).not.toBeNull();
+  cleanup();
   // One that leads back to itself draws, as the browser leaves that use out.
   dialog = await opened("logo.svg", '<svg xmlns="http://www.w3.org/2000/svg"><g id="a"><use href="#a"/></g></svg>');
   expect(dialog.querySelector(".file-view--image img")).not.toBeNull();

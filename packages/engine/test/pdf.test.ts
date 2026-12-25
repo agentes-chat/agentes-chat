@@ -218,6 +218,14 @@ test("brand fonts: Onest and Martian Mono embedded as subsets, with ToUnicode; t
   checkXref(pdf);
 });
 
+test("a picture embedded in the document shows its words, never its data", () => {
+  const logo = `![Logo](data:image/png;base64,${"iVBORw0KGgo".repeat(2_000)}==)`;
+  const pdf = latin1(markdownToPdf(`${logo} of the orchard\n\n${logo}`, { fonts: "standard" }));
+  expect(pdf).toContain("Logo");
+  expect(pdf).toContain("orchard");
+  expect(pdf.match(/\/Type \/Page\b/g)).toHaveLength(1);
+});
+
 test("a long run of brackets nothing closes holds nobody: the time stays in line with the text", () => {
   // Read to the end from each "[", this takes many seconds.
   const start = performance.now();

@@ -6,7 +6,7 @@ import { reachesAgent } from "./audience";
 import { deliverNotice, publishDelivery } from "./delivery";
 import { openPersonAgentDm } from "./dms";
 import { ConflictError, ForbiddenError, NotFoundError } from "./errors";
-import { firstName } from "./format";
+import { firstName, withoutEmbedded } from "./format";
 import type { Notice } from "./notices";
 import { getMembership, requireActiveMembership } from "./organizations";
 import { enqueue, enqueueBatch } from "./outbox";
@@ -536,7 +536,7 @@ export async function enqueueFirstDeliveryChecks(db: Database, now = new Date())
 /** Markdown as plain text: code, headings, pictures, links, emphasis, quotes, lists and tables' bars gone. */
 function plainText(text: string) {
   return (
-    text
+    withoutEmbedded(text)
       .replace(/```[\s\S]*?(```|$)/g, "\n\n")
       .replace(/!\[[^\]]{0,1000}\]\([^)]{0,4000}\)/g, "")
       .replace(/\[([^\]]{1,1000})\]\([^)]{0,4000}\)/g, "$1")

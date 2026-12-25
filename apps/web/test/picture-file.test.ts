@@ -129,7 +129,7 @@ test("a TIFF UTIF would leave black, empty or in the wrong colors is refused, an
   await expect(tiffPages(tiff([{}, {}], { loop: true }))).rejects.toThrow("no end");
 });
 
-test("a deflated TIFF draws, in strips, in tiles and in either order of bytes; a strip that holds more is refused", async () => {
+test("a deflated TIFF draws, in strips, in tiles and in either order of bytes; no more of a strip is unpacked than it needs", async () => {
   // Three rows in strips of two, each value the difference from the one before it.
   const rows = [
     [1, 2, 3, 1, 1, 1],
@@ -152,8 +152,27 @@ test("a deflated TIFF draws, in strips, in tiles and in either order of bytes; a
   const motorola = tiff([{ 258: 16, 259: 8 }], { big: true, packed: [[deep]] });
   expect(colorAt(await firstPage(motorola), 1, 0)).toEqual([4, 5, 6]);
 
-  const bomb = deflateSync(new Uint8Array(20_000_000));
-  await expect(firstPage(tiff([{ 259: 8 }], { packed: [[bomb]] }))).rejects.toThrow("too_large");
+  // 300 MB of one value: the page's few pixels are all that comes out.
+  const bomb = deflateSync(Buffer.alloc(300_000_000, 7));
+  const start = performance.now();
+  expect(colorAt(await firstPage(tiff([{ 259: 8 }], { packed: [[bomb]] })), 1, 0)).toEqual([7, 7, 7]);
+  expect(performance.now() - start).toBeLessThan(1_000);
+});
+
+test("a deflated strip draws as TIFF readers take it: bytes after its end, a row too many, its checksum wrong or left out", async () => {
+  const exact = deflateSync(Uint8Array.from([1, 2, 3, 4, 5, 6]));
+  const strips = {
+    padded: [...exact, 0],
+    "a wrong checksum": [...exact.subarray(0, -1), (exact.at(-1) ?? 0) ^ 1],
+    "no checksum": [...exact.subarray(0, -4)],
+    "a byte too many": deflateSync(Uint8Array.from([1, 2, 3, 4, 5, 6, 7])),
+  };
+  for (const [what, strip] of Object.entries(strips)) {
+    const drawn = await firstPage(tiff([{ 259: 8 }], { packed: [[Uint8Array.from(strip)]] }));
+    expect([what, colorAt(drawn, 0, 0), colorAt(drawn, 1, 0)]).toEqual([what, [1, 2, 3], [4, 5, 6]]);
+  }
+  const damaged = Uint8Array.from([0x78, 0x9c, 0xff, 0xff, 0xff, 0xff]);
+  await expect(firstPage(tiff([{ 259: 8 }], { packed: [[damaged]] }))).rejects.toThrow("don't draw");
 });
 
 test("a TIFF of JPEG strips draws; one whose JPEG says it is larger than the page is refused", async () => {
@@ -425,10 +444,10 @@ test("a raw file's largest ordinary JPEG is found, never the sensor's own data",
 });
 
 test("a raw file made to be walked again from every byte is given up on at once", () => {
-  const crafted = new Uint8Array(16_000_000);
+  const crafted = new Uint8Array(32_000_000);
   for (let i = 0; i < crafted.length; i += 2) crafted.set([0xff, 0xd8], i);
   const start = performance.now();
   expect(rawJpeg(crafted)).toBeNull();
-  // Seconds without the limit, and four times more for each doubling.
-  expect(performance.now() - start).toBeLessThan(1_500);
+  // Three times that without the limit, and four times more for each doubling.
+  expect(performance.now() - start).toBeLessThan(10_000);
 });

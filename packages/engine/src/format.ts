@@ -487,6 +487,10 @@ export function tableToCsv(columns: string[], rows: string[][]): string {
  * nothing but brackets is read once, not once per bracket: this runs in the server's own thread on text a model wrote.
  */
 const LINK = /!?\[([^\][]*)\]\(([^)\s]{0,2048})\)/g;
+/** The address of a picture embedded in Markdown (`![Logo](data:image/png;base64,…)`): as long as the picture. */
+const EMBEDDED_PICTURE = /\(data:image\/[\w.+-]{1,40};base64,[\w+/=]+\)/g;
+/** Markdown with each embedded picture's address left out, for what looks for a link's end within bounds. */
+export const withoutEmbedded = (text: string) => text.replace(EMBEDDED_PICTURE, "(-)");
 
 /**
  * Text with nothing an app turns into a link, whatever grammar the app reads it by. Two things hold for what comes

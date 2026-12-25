@@ -76,7 +76,7 @@ A file may be made to stop whoever opens it: a few dozen bytes that declare bill
 that comes to gigabytes. What can't be true is refused before a library sees it: a TIFF's counts against the size of the
 file, its strips and tiles against the sides of the page, what one unpacks to against what it should hold, and none of
 the directories inside a page. The rest is the worker's (`picture.worker.ts`), one script for all four, loaded when such
-a picture is opened, with libheif's WebAssembly apart: it is ended when one picture takes more than 15 seconds, and the
+a picture is opened, with libheif's WebAssembly apart: it is ended when one picture takes more than 15 seconds (60 for a HEIC), and the
 page never waits for it. What the page draws itself is bounded by what a browser lays out in about a second: characters,
 lines and marks of colored code and Markdown, a notebook's cells, a contact file's people, and the parts an SVG uses
 again and again. Past them a text is plain text, a list says how many are left, and an SVG says it can't be shown.

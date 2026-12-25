@@ -20,10 +20,10 @@ export interface DrawablePicture {
 }
 
 /**
- * How long the worker has for one picture, or one page of a scan: about twice what a large photo takes a slow computer.
- * Past it the file is taken for one made never to end.
+ * How long the worker has for one picture, or one page of a scan, before the file is taken for one made never to end:
+ * about twice what a large one takes a slow computer. A HEIC of 48 megapixels takes one half a minute.
  */
-const DECODE_MS = 15_000;
+const DECODE_MS = { heic: 60_000, other: 15_000 };
 /** A scan's pages shown at most, each a picture of its own on the page: no real one has so many we could draw. */
 const PAGES = 1_000;
 
@@ -58,7 +58,8 @@ function decoder(closed?: AbortSignal) {
         worker.onmessage = () => loaded(undefined);
       });
       await started;
-      const timer = setTimeout(() => end("The picture takes too long to decode"), DECODE_MS);
+      const time = question.kind === "heic" ? DECODE_MS.heic : DECODE_MS.other;
+      const timer = setTimeout(() => end("The picture takes too long to decode"), time);
       try {
         const said = await next<FromPictures>((worker, answered) => {
           worker.onmessage = ({ data }: MessageEvent<FromPictures>) => answered(data);

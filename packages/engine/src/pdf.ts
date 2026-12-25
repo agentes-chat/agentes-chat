@@ -2,6 +2,7 @@ import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { deflateSync } from "node:zlib";
 import { splitRow } from "@agenteschat/ui/markdown";
+import { withoutEmbedded } from "./format";
 import type { PdfImage } from "./office/pdf-images";
 import { parseTrueType, type TrueTypeFont } from "./ttf";
 
@@ -158,6 +159,7 @@ function inlineRuns(text: string, base: FontKey = "F1"): Run[] {
   const runs: Run[] = [];
   const re =
     /(\*\*[^*]+\*\*|`[^`]+`|\*[^*\s][^*]*\*|(?<![\p{L}\p{M}\p{N}_])_[^_\s][^_]*_(?![\p{L}\p{M}\p{N}_])|!\[[^\]]{0,1000}\]\([^)]{1,4000}\)|\[[^\]]{1,1000}\]\([^)]{1,4000}\))/gu;
+  text = withoutEmbedded(text);
   let last = 0;
   for (const m of text.matchAll(re)) {
     const token = m[0];

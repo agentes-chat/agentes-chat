@@ -1,4 +1,4 @@
-import { inflate } from "@agenteschat/client/lib/zip";
+import { Inflate } from "pako";
 
 /**
  * What reads the pictures of `picture-file.ts`, run in a worker (`picture.worker.ts`) that is ended when it takes too
@@ -119,7 +119,7 @@ export async function tiffPages(file: Uint8Array): Promise<(() => Promise<Pixels
       checked(width, height);
       left -= width * height;
       if (left < 0) throw new Error("Too many pages to draw");
-      UTIF.decodeImage(await tiffData(bytes, page, width, height), page);
+      UTIF.decodeImage(tiffData(bytes, page, width, height), page);
       const rgba = UTIF.toRGBA8(page);
       // Kept by the page otherwise, for as long as the others take.
       page.data = new Uint8Array();
@@ -130,6 +130,29 @@ export async function tiffPages(file: Uint8Array): Promise<(() => Promise<Pixels
   });
 }
 
+/**
+ * A deflated strip into its place, which holds no more than its rows need. As TIFF readers take it, and a browser's
+ * `DecompressionStream` doesn't: with bytes after its end, a row more than it says, or its checksum wrong or left out.
+ */
+function unpackStrip(part: Uint8Array, place: Uint8Array) {
+  const full = new Error("The strip's place is full");
+  let at = 0;
+  // Past zlib's two bytes: what is left has no checksum to be right.
+  const strip = new Inflate({ raw: true });
+  strip.onData = (chunk) => {
+    const bytes = (chunk as Uint8Array).subarray(0, place.length - at);
+    place.set(bytes, at);
+    at += bytes.length;
+    if (at === place.length) throw full;
+  };
+  try {
+    strip.push(part.subarray(2), true);
+  } catch (error) {
+    if (error !== full) throw error;
+  }
+  if (at === 0 || (at < place.length && strip.err)) throw new Error(TIFF_REFUSED);
+}
+
 type TiffPage = ReturnType<typeof import("utif2").decode>[number];
 const tagsOf = (page: TiffPage, n: number) => (page[`t${n}`] as ArrayLike<number> | undefined) ?? [];
 
@@ -137,7 +160,7 @@ const tagsOf = (page: TiffPage, n: number) => (page[`t${n}`] as ArrayLike<number
  * The file UTIF is to read a page's pixels from, once its strips or tiles are known to be as many and as large as the
  * page's sides ask for; one deflated is unpacked here, since UTIF would take any size it comes to.
  */
-async function tiffData(bytes: Uint8Array<ArrayBuffer>, page: TiffPage, width: number, height: number) {
+function tiffData(bytes: Uint8Array<ArrayBuffer>, page: TiffPage, width: number, height: number) {
   const tag = (n: number) => Number(tagsOf(page, n)[0] ?? 0);
   const packing = tag(259) || 1;
   const tiled = tagsOf(page, 322).length > 0;
@@ -177,7 +200,7 @@ async function tiffData(bytes: Uint8Array<ArrayBuffer>, page: TiffPage, width: n
   const plain = new Uint8Array(2 + held * count);
   // The order of its bytes, which UTIF reads off the start of the file.
   plain.set(bytes.subarray(0, 2));
-  for (const [i, part] of parts.entries()) plain.set(await inflate(new Blob([part]), held, "deflate"), 2 + i * held);
+  for (const [i, part] of parts.entries()) unpackStrip(part, plain.subarray(2 + i * held, 2 + (i + 1) * held));
   page.t259 = [1];
   use(
     parts.map((_, i) => 2 + i * held),
