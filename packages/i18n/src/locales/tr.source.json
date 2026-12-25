@@ -45514,7 +45514,7 @@
     "value": "Whoever creates the routine must be in the conversation and able to post there."
   },
   "errors.routine.actTakeOver": {
-    "value": "Take the routine over before changing its instructions or agent."
+    "value": "Take the routine over before changing this."
   },
   "errors.routine.trustCreatorOnly": {
     "value": "Only the routine's creator can turn on \"Comes from one of our systems\". Ask them, or take the routine over first."

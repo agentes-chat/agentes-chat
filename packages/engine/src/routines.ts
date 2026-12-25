@@ -44,7 +44,6 @@ import {
   type ConnectorTriggerFilter,
   type ConnectorTriggerSource,
   checkConnectorTrigger,
-  checkTelegramEditor,
   checkTelegramTrigger,
   connectorNotYours,
   isConnectorEvent,
@@ -2186,11 +2185,11 @@ export async function updateRoutine(
   }
   // A routine reaches what its creator reaches (their rooms, the agents they talk to), so only its
   // creator may decide what it does with that; anyone else takes it over first.
-  if (
-    actorId !== current.createdByUserId &&
-    ((set.prompt !== undefined && set.prompt !== current.prompt) || set.agentId !== undefined)
-  ) {
-    throw new ForbiddenError("Take the routine over before setting what it does as it acts", "routine.act_take_over");
+  const takeOver = () =>
+    new ForbiddenError("Take the routine over before setting what it does as it acts", "routine.act_take_over");
+  const editsOthers = actorId !== current.createdByUserId;
+  if (editsOthers && ((set.prompt !== undefined && set.prompt !== current.prompt) || set.agentId !== undefined)) {
+    throw takeOver();
   }
   if (patch.trigger !== undefined) {
     Object.assign(set, await resolveTrigger(deps, actorId, orgId, patch.trigger, current.timezone));
@@ -2204,10 +2203,13 @@ export async function updateRoutine(
   if (eventFilter && (patch.trigger !== undefined || set.agentId)) {
     await checkGitHubFilter(db, orgId, agentId, githubFilterOf(eventFilter));
   }
-  // A Telegram routine's agent must be able to read a bot.
+  // It hears its creator's own bot and connections, now or once they connect one, so only its creator puts it on
+  // Telegram and says where what it hears goes.
+  const retargeted = !Bun.deepEquals(target, targetOf(current));
   const event = patch.trigger !== undefined ? set.event : current.event;
+  if (editsOthers && event === "telegram.message" && (retargeted || current.event !== event)) throw takeOver();
+  // A Telegram routine's agent must be able to read a bot.
   if (event === "telegram.message" && (patch.trigger !== undefined || set.agentId)) {
-    await checkTelegramEditor(db, orgId, { agentId, createdByUserId: current.createdByUserId }, actorId);
     await checkTelegramTrigger(db, orgId, agentId, current.createdByUserId);
   }
   // A mail routine's agent must be able to read the mailbox it watches.
@@ -2231,6 +2233,14 @@ export async function updateRoutine(
         : null;
   if (connectorTrigger && (patch.trigger?.type === "connector" || set.agentId)) {
     await checkConnectorTrigger(db, orgId, agentId, connectorTrigger, current.createdByUserId);
+  }
+  if (
+    editsOthers &&
+    retargeted &&
+    hadConnector &&
+    (await connectorRefusal(db, { orgId, createdByUserId: actorId }, hadConnector.connectionId))
+  ) {
+    throw takeOver();
   }
   // Only its person reads what such a trigger asks (`views`), so only they change it: anyone else would save it blank.
   if (patch.trigger !== undefined) {

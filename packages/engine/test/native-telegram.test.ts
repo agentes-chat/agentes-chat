@@ -257,45 +257,56 @@ test("a person's own bot is heard only by their own routines, and never through 
   expect(await write()).toBe(1);
 });
 
-test("nobody puts someone else's routine on a person's own bot, the creator's or the editor's", async () => {
-  const { bot, write, grant } = await connectedBot({ personal: true });
-  const held = { connectionId: bot.id, scope: "connector:*" };
-  await grant(f.agent.id, held);
+/** Someone else who may edit the owner's routines, and what refuses them. */
+async function editorOf() {
   const bia = await addMember(f.db, f.org.id, "admin", "Bia");
-  const issueRoutine = (creatorId: string) =>
+  const onIssues = (creatorId: string) =>
     createRoutine(routineDeps(f), creatorId, f.org.id, {
       agentId: f.agent.id,
       prompt: "Sum up what came in.",
       target: { type: "dm" },
       trigger: { type: "event", event: "issue.created" },
     });
-  const onTelegram = (editorId: string, id: string) =>
-    updateRoutine(routineDeps(f), editorId, f.org.id, id, { trigger: { type: "event", event: "telegram.message" } });
-  const owners = await issueRoutine(f.owner.id);
-  await expect(onTelegram(bia.id, owners.id)).rejects.toMatchObject({ code: "routine.connector_not_yours" });
-  expect(await write()).toBe(0);
+  const edit = (editorId: string, id: string, patch: Parameters<typeof updateRoutine>[4]) =>
+    updateRoutine(routineDeps(f), editorId, f.org.id, id, patch);
+  return { bia, onIssues, edit, TELEGRAM: { type: "event", event: "telegram.message" } as const };
+}
+const TAKE_OVER = { code: "routine.act_take_over" };
+
+test("only a routine's creator puts it on Telegram, whoever's the bot is", async () => {
+  const { bot, write, grant } = await connectedBot({ personal: true });
+  await grant(f.agent.id, { connectionId: bot.id, scope: "connector:*" });
+  const { bia, onIssues, edit, TELEGRAM } = await editorOf();
+  const owners = await onIssues(f.owner.id);
+  await expect(edit(bia.id, owners.id, { trigger: TELEGRAM })).rejects.toMatchObject(TAKE_OVER);
   // The other way round the routine would never hear the editor's bot.
-  const bias = await issueRoutine(bia.id);
-  await expect(onTelegram(f.owner.id, bias.id)).rejects.toMatchObject({ code: "routine.connector_not_yours" });
-  // Its creator may, and the rest of it is still anyone's who edits it.
-  expect((await onTelegram(f.owner.id, owners.id)).trigger).toMatchObject({ lacks: null });
-  await updateRoutine(routineDeps(f), bia.id, f.org.id, owners.id, { name: "Support" });
+  const bias = await onIssues(bia.id);
+  await expect(edit(f.owner.id, bias.id, { trigger: TELEGRAM })).rejects.toMatchObject(TAKE_OVER);
+  expect(await write()).toBe(0);
+  expect((await edit(f.owner.id, owners.id, { trigger: TELEGRAM })).trigger).toMatchObject({ lacks: null });
   expect(await write()).toBe(1);
 });
 
-test("an editor puts someone else's routine on the team's bot", async () => {
-  const { write } = await connectedBot();
-  const bia = await addMember(f.db, f.org.id, "admin", "Bia");
-  const made = await createRoutine(routineDeps(f), f.owner.id, f.org.id, {
-    agentId: f.agent.id,
-    prompt: "Sum up what came in.",
-    target: { type: "dm" },
-    trigger: { type: "event", event: "issue.created" },
-  });
-  await updateRoutine(routineDeps(f), bia.id, f.org.id, made.id, {
-    trigger: { type: "event", event: "telegram.message" },
-  });
-  expect(await write()).toBe(1);
+test("nor while there is no bot yet, or only the team's: the creator's own may come later", async () => {
+  for (const bot of [() => world(fakeTelegram().http), () => connectedBot()]) {
+    await bot();
+    const { bia, onIssues, edit, TELEGRAM } = await editorOf();
+    const owners = await onIssues(f.owner.id);
+    await expect(edit(bia.id, owners.id, { trigger: TELEGRAM })).rejects.toMatchObject(TAKE_OVER);
+    expect((await edit(f.owner.id, owners.id, { trigger: TELEGRAM })).trigger).toMatchObject(TELEGRAM);
+  }
+});
+
+test("only its creator says where a Telegram routine reports; the rest is still any editor's", async () => {
+  const { bot, routine, grant } = await connectedBot({ personal: true });
+  await grant(f.agent.id, { connectionId: bot.id, scope: "connector:*" });
+  const { bia, edit, TELEGRAM } = await editorOf();
+  const mine = await routine();
+  const elsewhere = { type: "channel" as const, channelId: f.general.id };
+  await expect(edit(bia.id, mine.id, { target: elsewhere })).rejects.toMatchObject(TAKE_OVER);
+  // A form that sends back what is there changes nothing.
+  await edit(bia.id, mine.id, { name: "Support", trigger: TELEGRAM, target: mine.target });
+  expect((await edit(f.owner.id, mine.id, { target: elsewhere })).target).toMatchObject(elsewhere);
 });
 
 test("a routine that hears no bot says what it lacks", async () => {

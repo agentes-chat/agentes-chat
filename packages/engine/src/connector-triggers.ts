@@ -312,24 +312,6 @@ export async function checkTelegramTrigger(db: Database, orgId: string, agentId:
   );
 }
 
-/**
- * Refuses `editorId` putting someone else's routine on Telegram when a person's own bot is in it: the creator's, whose
- * private messages the editor would route, or the editor's, which that routine would never hear.
- */
-export async function checkTelegramEditor(
-  db: Database,
-  orgId: string,
-  routine: { agentId: string; createdByUserId: string | null },
-  editorId: string,
-) {
-  if (editorId === routine.createdByUserId) return;
-  for (const bot of await telegramBotsOf(db, orgId, routine.createdByUserId)) {
-    if (bot.ownerUserId && (await hearsTelegramBot(db, bot, routine))) throw notYours();
-  }
-  if ((await telegramLacks(db, orgId, routine)) === null) return;
-  if ((await telegramLacks(db, orgId, { ...routine, createdByUserId: editorId })) === null) throw notYours();
-}
-
 export type ConnectorTriggerDeps = ConnectorDeps & { connect?: McpConnect };
 
 async function withSession<T>(deps: ConnectorTriggerDeps, connectionId: string, run: (s: McpSession) => Promise<T>) {

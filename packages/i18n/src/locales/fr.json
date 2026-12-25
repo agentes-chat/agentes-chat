@@ -19313,7 +19313,7 @@
       "tooFrequent": "Une routine s'exécute au maximum toutes les 15 minutes. Choisissez un intervalle plus long.",
       "tooMany": "Cet agent a déjà 20 routines actives. Mettez-en une en pause ou supprimez-en une d'abord.",
       "creatorCannotPost": "La personne qui crée la routine doit être dans la conversation et pouvoir y publier.",
-      "actTakeOver": "Reprenez la routine avant de modifier ses instructions ou son agent.",
+      "actTakeOver": "Reprenez la routine avant de modifier cela.",
       "trustCreatorOnly": "Seule la personne qui a créé la routine peut activer « Vient d’un de nos systèmes ». Demandez-le-lui, ou reprenez d’abord la routine.",
       "takeOverNoAccess": "Rejoignez la conversation de la routine avant de la reprendre.",
       "agentNotInChannel": "Ajoutez d'abord l'agent à la conversation.",
