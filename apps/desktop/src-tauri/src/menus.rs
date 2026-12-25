@@ -362,7 +362,7 @@ pub fn here_state(phase: crate::local_server::Phase) -> (&'static str, bool) {
     match phase {
         Phase::Running => ("serverRunning", true),
         Phase::Starting | Phase::Updating | Phase::Restarting => ("serverStarting", true),
-        Phase::Failing => ("serverFailing", false),
+        Phase::Failing | Phase::Foreign => ("serverFailing", false),
         Phase::Stopped | Phase::Off => ("serverStopped", false),
     }
 }
@@ -460,17 +460,10 @@ pub fn set_orgs(app: &AppHandle, orgs: &serde_json::Value) -> bool {
     true
 }
 
-/// A download finished (main_window.rs): a notification with its name, in the app's language.
-pub fn downloaded(app: &AppHandle, name: &str) {
+/// A download ended, whole or not (main_window.rs): a notification with its name, in the app's language.
+pub fn downloaded(app: &AppHandle, name: &str, success: bool) {
     use tauri_plugin_notification::NotificationExt;
-    let title = app
-        .state::<MenuParts>()
-        .labels
-        .lock()
-        .unwrap_or_else(|e| e.into_inner())
-        .get("downloaded")
-        .cloned()
-        .unwrap_or_else(|| "Download".into());
+    let title = label(app, if success { "downloaded" } else { "downloadFailed" }).unwrap_or_else(|| "Download".into());
     let _ = app.notification().builder().title(title).body(name).show();
 }
 

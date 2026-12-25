@@ -12,7 +12,7 @@ import {
   OPENCODE_PROTOCOL,
   type PlanUsage,
 } from "@agenteschat/adapters";
-import { and, desc, type Executor, eq, inArray, isNotNull, ne, schema, sql } from "@agenteschat/db";
+import { and, desc, type Executor, eq, gte, inArray, isNotNull, ne, schema, sql } from "@agenteschat/db";
 import { AUTO_MODEL, isAutoModel } from "@agenteschat/providers";
 import {
   autoPlanModel,
@@ -45,6 +45,7 @@ import {
   rightHandStandIn,
   thinkingAgent,
 } from "../right-hand";
+import { type RoutineModel, withRoutineModel } from "../routine-brief";
 import { inConversationRun } from "../run-scope";
 import { runState } from "../run-state";
 import { runnerUpdateWay } from "../runner-update";
@@ -376,6 +377,47 @@ export async function forgetModelLimit(db: Executor, orgId: string, accountId: s
     )
     .returning({ id: machineAccounts.id });
   return gone.length > 0;
+}
+
+/**
+ * A plan's refusal (`plan_limit`): whose limit it is (`refusalScope`), kept where the next turns look: the account's in
+ * this process's cache, a model's own on its account.
+ */
+export async function notePlanRefusal(
+  db: Executor,
+  orgId: string,
+  machineId: string,
+  plan: Pick<BrainPlan, "kind" | "model" | "account">,
+  error: { message: string; resetsAt?: string },
+): Promise<Pick<BrainUnavailability, "scope" | "resetsAt">> {
+  const account = plan.account;
+  const ownModel = ownLimitsModel(account?.provider, plan.model);
+  if (!account || !ownModel) return error.resetsAt ? { resetsAt: error.resetsAt } : {};
+  const stored = await storedPlanUsage(db, orgId, machineId, plan.kind, account.id).catch(() => null);
+  const found = refusalScope(account.provider, plan.model, error.message, stored);
+  const resetsAt = error.resetsAt ?? (found.scope === "account" ? undefined : found.resetsAt);
+  if (found.scope === "account") {
+    notePlanLimit(machineId, plan.kind, resetsAt, Date.now(), account.id);
+    return resetsAt ? { resetsAt } : {};
+  }
+  // The region a model needs, the model switched off for the key, or no subscription: nothing resets them.
+  const fixed = found.scope === "region" || found.scope === "off" || found.scope === "inactive";
+  await noteModelLimit(
+    db,
+    orgId,
+    account.id,
+    ownModel.id,
+    found.scope === "region"
+      ? { region: true }
+      : found.scope === "off"
+        ? { off: true }
+        : found.scope === "inactive"
+          ? { inactive: true }
+          : resetsAt
+            ? { until: resetsAt }
+            : {},
+  ).catch(() => {});
+  return { scope: found.scope, ...(!fixed && resetsAt ? { resetsAt } : {}) };
 }
 
 /**
@@ -919,9 +961,11 @@ async function sessionFor(
             and u4.run_id = "agent_runs"."id" and u4.provider = ${kind} and u4.machine_id is not null
             and u4.machine_id <> ${machineId}::uuid)`,
           // Nor one another account thought in (a run that went on with the next account, ADR 0041 §6): that account's
-          // folder holds it, so this one would start over while being told only what's new.
-          sql`not exists (select 1 from ${usageRecords} u5 where u5.org_id = "agent_runs"."org_id"
-            and u5.run_id = "agent_runs"."id" and u5.provider = ${kind} and u5.brain_account_id is not null
+          // folder holds it, so this one would start over while being told only what's new. By every run that shared
+          // it: one that ended before its turn there has no usage of its own to say whose it is.
+          sql`not exists (select 1 from ${agentRuns} r5 join ${usageRecords} u5 on u5.run_id = r5.id
+            where r5.org_id = "agent_runs"."org_id" and r5.brain_session_id = "agent_runs"."brain_session_id"
+            and u5.org_id = r5.org_id and u5.provider = ${kind} and u5.brain_account_id is not null
             and u5.brain_account_id is distinct from ${accountId}::uuid)`,
           // A session may already contain another conversation (e.g. a turn moved to a hand-off thread) or a
           // routine told to answer NO_REPLY. Check every run that shared it, even when the latest one fits.
@@ -961,6 +1005,63 @@ async function sessionFor(
 }
 
 /**
+ * The session a run moved to another sign-in (`nextAccountPlan`; `accountId` null: the computer's own) goes on in
+ * there: the one a run of that sign-in would pick up here (`sessionFor`), whatever session this run had before. Null
+ * unless its usage says that sign-in thought in it on that computer, as another one's folder doesn't hold it, and
+ * nothing in the conversation was thought elsewhere since: a resumed session is told only what people said after the
+ * agent's last reply, so it would never read that exchange.
+ */
+export async function movedSession(
+  db: Executor,
+  agent: Agent,
+  run: AgentRun,
+  kind: BrainKind,
+  conversation: string,
+  machineId: string,
+  accountId: string | null,
+  options: { fresh?: boolean; promptKey?: string } = {},
+): Promise<Pick<BrainSession, "id" | "resume" | "partsRead" | "refreshRead"> | null> {
+  const now = new Date();
+  const own = { ...run, brainSessionId: null };
+  const found = await sessionFor(
+    db,
+    agent,
+    own,
+    kind,
+    conversation,
+    machineId,
+    accountId,
+    { ...options, peek: true },
+    now,
+  );
+  if (!found.resume) return null;
+  const { agentRuns, usageRecords } = schema;
+  const here = sql`(${usageRecords.machineId} is not distinct from ${machineId}::uuid
+    and ${usageRecords.brainAccountId} is not distinct from ${accountId}::uuid)`;
+  const [last] = await db
+    .select({
+      held: sql<boolean>`coalesce(max(${usageRecords.createdAt}) filter (where ${here}
+          and ${agentRuns.brainSessionId} = ${found.id})
+        >= coalesce(max(${usageRecords.createdAt}) filter (where not ${here}), '-infinity'), false)`,
+    })
+    .from(usageRecords)
+    .innerJoin(agentRuns, eq(agentRuns.id, usageRecords.runId))
+    .where(
+      and(
+        eq(usageRecords.orgId, run.orgId),
+        eq(usageRecords.agentId, run.agentId),
+        eq(usageRecords.kind, "agent"),
+        gte(usageRecords.createdAt, new Date(now.getTime() - SESSION_IDLE_MS)),
+        eq(agentRuns.orgId, run.orgId),
+        eq(agentRuns.channelId, run.channelId),
+        eq(agentRuns.background, false),
+        inConversationRun(sql`${agentRuns}`, conversation === run.channelId ? null : conversation),
+      ),
+    );
+  return last?.held ? found : null;
+}
+
+/**
  * The brain, model and session of a run: the mission's when the run is its
  * main session, else the agent's; for a
  * computer brain, its availability on the agent's computer (checked when
@@ -992,15 +1093,23 @@ export async function resolveBrain(
     thinker?: Agent;
     peek?: boolean;
     codeSession?: CodeSessionContext | null;
-    /** The right hand's person, for a run with no row yet (a warm start while they type); else read from the run. */
+    /**
+     * Who the turn answers, for a run with no row (a warm start while they type, words spoken in a call): the right
+     * hand's person, and whom any other agent's plan must take (`replyRefusal`). Absent: read from the run.
+     */
     person?: string | null;
+    /** The key was refused in this run already (`standInRefused`): it never stands in for the right hand's plan. */
+    noKey?: boolean;
+    /** A routine's own model (ADR 0331): `given` has it, and the right hand's is read again from its person's AI. */
+    routineModel?: RoutineModel | null;
   } = {},
 ): Promise<BrainPlan> {
   const mission: MissionTurn | null = await missionTurnFor(deps.db, run).catch(() => null);
   // The right hand: the AI of the person whose DM this is, else the workspace's; on a plan, its computer and owner.
   const person =
     options.person !== undefined && isRightHand(given) ? options.person : await rightHandPerson(deps.db, given, run);
-  const agent = options.thinker ?? (await thinkingAgent(deps.db, given, person));
+  const agent =
+    options.thinker ?? withRoutineModel(await thinkingAgent(deps.db, given, person), options.routineModel ?? null);
   const kind = brainFor(agent, run, mission);
   const base = mission ? { missionId: mission.missionId } : {};
   if (kind === "model") {
@@ -1035,7 +1144,7 @@ export async function resolveBrain(
     (isRightHand(agent) && (agent.brainAccountId || agent.machineId)
       ? await rightHandPlanRefusal(agent, person, status)
       : null) ??
-    (account && !isRightHand(agent) ? await replyRefusal(deps.db, agent, account.id, run) : null) ??
+    (account && !isRightHand(agent) ? await replyRefusal(deps.db, agent, account.id, run, options.person) : null) ??
     (machineId && !deps.machines
       ? null
       : computerBrainUnavailable(
@@ -1084,7 +1193,8 @@ export async function resolveBrain(
       ).plan,
     );
   if (unavailable && isRightHand(agent) && !mission && !options.thinker && !backSoon && !movesOn) {
-    let standIn = await rightHandStandIn(deps, agent, person, unavailable.code).catch(() => null);
+    const at: { scope?: ModelScope } = { scope: (unavailable as BrainUnavailability).scope };
+    let standIn = await rightHandStandIn(deps, agent, person, unavailable.code, at).catch(() => null);
     if (standIn?.brainAccountId) {
       const thinker: Agent = {
         ...agent,
@@ -1100,9 +1210,11 @@ export async function resolveBrain(
       const there = await resolveBrain(deps, given, run, conversation, { ...options, thinker });
       if (!there.unavailable) return { ...there, standIn };
       // That plan can't think either (a runner too old there, say): only the key is left.
-      standIn = await rightHandStandIn(deps, agent, person, unavailable.code, { keyOnly: true }).catch(() => null);
+      standIn = await rightHandStandIn(deps, agent, person, unavailable.code, { ...at, keyOnly: true }).catch(
+        () => null,
+      );
     }
-    if (standIn?.brain === "model") return { kind: "model", standIn };
+    if (standIn?.brain === "model" && !options.noKey) return { kind: "model", standIn };
   }
   // A mission's main session stays (its decisions, inbox and items point at it): `settingsChanged` brings the edit.
   const settingsChanged =

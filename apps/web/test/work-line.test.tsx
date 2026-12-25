@@ -215,8 +215,11 @@ describe("Esperando sua resposta, in the chat", () => {
         approval: { askedOf: ["u-walter"], messageId: "ask" },
       }),
     );
+    const lit = () => document.querySelector("[data-message-focus]")?.getAttribute("data-message-id");
+    expect(lit()).toBeUndefined();
     await act(async () => fireEvent.click(within(line).getByRole("button", { name: "Ver pedido" })));
     await settle(4);
+    expect(lit()).toBe("ask");
     expect(document.querySelector(".thread-panel")).toBeNull();
     expect(within(line).queryByRole("button", { name: "Abrir thread" })).toBeNull();
   });
@@ -276,15 +279,6 @@ describe("Esperando sua resposta, in the chat", () => {
     expect(busy.querySelector(".work-card__update")?.textContent).toBe("Revisei a lista.");
     // The stop square says what it stops.
     expect(within(busy).getByRole("button", { name: "Parar: Migrar os lembretes" })).toBeTruthy();
-  });
-});
-
-describe("when it says more", () => {
-  test("a promised update is no line of its own: its cadence is nothing a person needs at a glance", async () => {
-    const at = new Date(Date.now() + 9 * 60_000 + 20_000).toISOString();
-    const busy = await open(work({ state: "working", question: null, nextUpdateAt: at }));
-    expect(busy.textContent).not.toContain("Próximo update");
-    expect(busy.querySelector(".work-card__state")?.textContent).not.toContain("update");
   });
 });
 

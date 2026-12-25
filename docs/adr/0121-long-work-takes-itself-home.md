@@ -36,7 +36,7 @@ The same tools everywhere (`work_in_background`, `post_update`, `steer_work`, `s
 - A work's turn end drops the check-ins it never read (agent-only `work_check_in` notices, `dropWorkNotices`): the turn's text is the report. A work still in line at a turn's end parks there (`workStartsNote` when its turn comes), never ends `done`.
 - `mayFallBack`: a work waits for its computer instead of switching brains. (Removed since: no run switches brains, ADR 0032's 2026-11-15 addendum.)
 - No runner change and no protocol bump.
-- An API-model work yields its job after `WORK_JOB_YIELD_MS` (1 h) at the loop top: it saves its transcript and queues its own `agent_run.execute` 10 s later. A single computer turn longer than the outbox's 6 h lease stays the known ceiling.
+- An API-model work yields its job after `WORK_JOB_YIELD_MS` (1 h) at the loop top: it saves its transcript and queues its own `agent_run.execute` 10 s later. A single computer turn longer than the outbox's 6 h lease stays the known ceiling. (Raised since: the addendum of 2026-12-22 on long computer turns.)
 
 ### 3. Progress updates
 
@@ -191,6 +191,25 @@ another agent handed it) was never heard by it, and the agent went on with the o
   reaches that work's run at its next step (`deliverNoticeToRun`), not a second run beside it. A work held on a decision
   (its own merge's approval) still gets one: that run reads nothing new until the decision comes.
 
+## Addendum (2026-12-20): Continuar after a step limit is gone
+
+By ADR 0015 (addendum "no step limit"): `continuableEnd` is true only for a person's stop and for a work its AI provider cut off. A reply that carries `meta.stepLimit` from before is a plain past line and cannot be continued (`run.not_continuable`).
+
+## Addendum 2026-12-20: what agents send waits for the work, never beside it
+
+An agent's own follow-ups and notices, and another agent's mentions and asks, each started a run of their own in a
+channel's main timeline while the agent already had a turn at work there, and one beside a work asked inside a thread.
+Several turns of one agent then did the same reads and posted the same result, each unaware of the others.
+
+- **A message an agent wrote reaches the agent's turn at work as a person's does** (`startOrJoinRun`): in a channel's
+  main timeline it joins the queued or running turn that answers there, as the router's pick of a person's message does.
+  `mayJoin` still keeps principals apart: what is for someone else gets a turn of its own.
+- **In the thread of a work that leaves it to the agent's other runs** (asked inside a thread, `workKeepsThread`), it
+  waits for the work's end (`afterMessageIds`, `waitOnRun`) and then gets a run of its own that reads what the work did
+  and leaves alone what it already did. A person's message there still gets a reply turn at once, and a Continuar never
+  waits.
+- Tests: `delivery.test.ts`, `works.test.ts`.
+
 ## Addendum 2026-12-20. Background work stays in the conversation
 
 A person could ask in a DM, see progress and a question move under an unfamiliar message, get the answer back
@@ -331,3 +350,22 @@ conversation saying so, while the list and the side panel said it worked.
 - One per agent, its newest work. A run of the same agent answering here has the row first. A work that waits has its
   request's card, one that is over has its report, and one that went on in a thread has the row in that thread.
 - The side panel's and the members column's "Working for 3 min" now counts on while it is open.
+
+## Addendum 2026-12-22: a turn on a computer goes on for as long as it works
+
+A turn on a computer was canceled 3 hours after it started, however busy it was, and what it was doing was lost with
+"did not answer within 10800 s". That is one more cap on work a person asked for, like the ones the latest addenda of
+ADR 0089 and ADR 0015 removed.
+
+- **Silence ends a stuck turn, not its age.** `BRAIN_IDLE_TIMEOUT_MS` (15 minutes with no event and no tool call) is
+  unchanged, and so are a person's stop, budgets, plan limits and stuck detection.
+- **The outer bound of one request for a turn is its tool token's life** (`RUN_TOOL_TOKEN_TTL_MS`, 24 h,
+  `requestTimeoutMs`): past it every tool of the turn would be refused.
+- **Two shorter limits stood behind the 3 hours and moved with it.** The run's job keeps renewing its lease past that
+  bound (`MAX_RUN_RENEWED_MS`; other jobs keep `MAX_RENEWED_MS`, 6 h), so a second job of the run still sees the first
+  at work. And a turn asked from another process keeps its `machine_rpc` row for an hour past its answer: the row was
+  deleted an hour after the ask, so that process never read the answer of a longer turn.
+- **A turn no process took is over in 15 minutes.** When the signal that hands a turn to the process holding the
+  computer is lost, nothing works on it, so the one that asked doesn't wait for the outer bound.
+- **Still shorter:** the computer's git credential lives 6 hours (ADR 0024). A turn that pushes later than that renews it
+  with `git_clone`; commits stay in the checkout meanwhile.

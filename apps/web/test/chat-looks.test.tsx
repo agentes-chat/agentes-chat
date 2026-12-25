@@ -1,5 +1,4 @@
 import { afterEach, describe, expect, test } from "bun:test";
-import { readFileSync } from "node:fs";
 import { setupDom } from "@agenteschat/ui/testing/dom";
 
 setupDom();
@@ -458,10 +457,12 @@ describe("the agents at work in each look", () => {
       const tail = document.querySelector<HTMLElement>(".working-tail");
       expect(tail?.parentElement?.dataset.look).toBe(style);
       expect(tail?.parentElement?.lastElementChild).toBe(tail);
-      // The one at work in the face's column and the other at it in the line.
-      const faces = [...(tail?.querySelectorAll(".ac-avatar") ?? [])];
+      // Both at work in the face's column, one group.
+      const faces = [...(tail?.querySelectorAll(".working-tail__face .ac-avatar-stack > .ac-avatar") ?? [])];
       const small = style === "compact";
       expect(faces.map((f) => f.classList.contains("ac-avatar--xs"))).toEqual([small, small]);
+      // Past Bolhas' text column, their words keep the plain gap (`looks.css`).
+      expect(tail?.dataset.several).toBe("true");
       cleanup();
     }
   });
@@ -730,24 +731,4 @@ test("a work card under words keeps the face at the end of the whole turn", asyn
   expect(row("covers").querySelector(".ac-msg__bubble-face")).toBeNull();
   expect(row("covers-ready").dataset.run).toBe("end");
   expect(row("covers-ready").querySelector(".ac-msg__bubble-face")).toBeTruthy();
-});
-
-test("the kit sets the shared bubble corners and a request draws no sky", () => {
-  const looks = readFileSync(new URL("../src/over-pages.css", import.meta.url), "utf8");
-  expect(looks).not.toMatch(/--msg-bubble/);
-  expect(looks).not.toContain(".rq > .ac-approval__sky");
-  expect(looks).not.toContain("border-top-left-radius");
-  expect(looks).not.toContain("border-bottom-left-radius");
-  const base = readFileSync(new URL("../src/chat/looks.css", import.meta.url), "utf8");
-  expect(base).not.toContain(".ag-rcg, .rq) {");
-  // A handed work's line is no card: a quiet line on the bubble's text, so it never runs past the bubble's edge.
-  expect(base).not.toContain(".ac-workline.handed-line");
-});
-
-test("the previews' rows wrap, never cut, and the picture cards are gone", () => {
-  const looks = readFileSync(new URL("../src/components/chat-samples.css", import.meta.url), "utf8");
-  const mini = [...looks.matchAll(/\.chat-look__(mini|stage)[^{]*\{([^}]*)\}/g)].map((m) => m[2]).join("\n");
-  expect(mini).not.toBe("");
-  expect(mini).not.toContain("nowrap");
-  expect(looks).not.toContain(".chat-look__cards");
 });

@@ -1,6 +1,8 @@
+import type { ExecAnswers, MachineReplies } from "@agenteschat/adapters";
 import type { Database, schema } from "@agenteschat/db";
 import type { ToolImage } from "@agenteschat/providers";
 import type { RunAuthority } from "../authority";
+import type { browserProfilesFor } from "../browser/profiles";
 import type { CodeSessionContext } from "../code-sessions";
 import type { CodingModelQuestion } from "../coding/provider";
 import type { OutcomeKind } from "../context/outcomes";
@@ -20,6 +22,8 @@ export interface AheadRequest {
   why: string;
   /** Makes or finds the run it is for, called only once the call passed every check. */
   slot(): Promise<{ routineId: string; runAt: Date }>;
+  /** Refused while the same call is already set and waiting: set twice, it would go out twice. */
+  once?: boolean;
 }
 
 /** `scheduled`: the agent never asks (ADR 0173), so nobody approves it: what the agent reads instead of waiting. */
@@ -55,6 +59,11 @@ export interface ToolContext {
    * under the message that asked it (`replyThreadOf`).
    */
   replyInThread?: boolean;
+  /**
+   * The run's row as whoever made this context for one list or one call just read it. Its trigger and `background`
+   * never change; anything else a permission rests on is read again.
+   */
+  readRun?: RunRow;
   /** The model's id of this tool call (set by the gateway): live output events refer to it. */
   toolUseId?: string;
   /** Aborted when a person cancels the run: long tools (running code) stop early. */
@@ -63,9 +72,10 @@ export interface ToolContext {
    * The call came through the runner's `agentes` MCP bridge (ADR 0032): a
    * computer brain (Claude Code, Codex) on this machine. `taskId`: a mission
    * task's executor (its tools are the mission's, bound to that task). Tools
-   * only for computer brains (`permission_prompt`) look at this.
+   * only for computer brains (`permission_prompt`) look at this. `tokenId`: a run's, checked again as the call goes on
+   * record.
    */
-  bridge?: { machineId: string; taskId?: string };
+  bridge?: { machineId: string; taskId?: string; tokenId?: string };
   /**
    * The run waits on a card its computer brain's call posted this turn (`BridgeIdentity.askOnly`): a call that needs an
    * approval joins that card, and the notebook, memory and follow-up tools still run (`keepsPlan` in gateway.ts); any
@@ -104,6 +114,8 @@ export interface ToolContext {
    * call (`releaseVaultKeys`). Unset for a call a rule or an agent that never asks let through.
    */
   approvedBy?: string;
+  /** That approval's id, set with `approvedBy`. One given ahead for a routine is of another run and call than this. */
+  approvalId?: string;
   /**
    * Set by the gateway for our own tools, never a connected server's (`schedule_action`): asks a person now to
    * approve one exact call for a routine's run later, after every check that call meets then (ADR 0015, ahead).
@@ -139,6 +151,12 @@ export interface ToolOutput {
   images?: ToolImage[];
   /** Structured result kept in the run steps, not sent to the model. */
   data?: Record<string, unknown>;
+  /**
+   * Where a browser step left the agent's browser, for the call its work was asked in: never kept in the run steps nor
+   * sent to the model. `offDesktop`: it had no window on the agent's desktop. `tab`: the one it is on, the title the
+   * site's words and never an address (null: none, or a blank one; absent: its runner didn't say).
+   */
+  browser?: { offDesktop?: boolean; tab?: { title: string; host: string } | null };
   /** This answer carries text from outside the org, from a tool that otherwise reads the org's own (`readsOutside`). */
   outside?: true;
   /** What the vendor bills this server for the call (X), in nano-US$: the gateway adds it to the connector's day. */
@@ -182,6 +200,11 @@ export interface ToolDefinition {
   name: string;
   description: string;
   inputSchema: JsonSchema;
+  /**
+   * What is listed instead where the description or the input names a thing of the workspace beyond the connection it
+   * opens with (a computer, a shared browser, an address), for a run that must not learn it (`strangerMail`).
+   */
+  unnamed?: Partial<Pick<ToolDefinition, "description" | "inputSchema">>;
   /**
    * Scope the agent must hold, e.g. `context:read` or `github:pr.merge`.
    * Empty only for built-in tools every agent has (`ask_user`).
@@ -239,12 +262,17 @@ export interface ToolDefinition {
    * A `sensitive` tool's call with this input asks nobody, and needs no `why`: it runs nothing a person guards
    * (`keep_running` listing the agent's holds or ending one).
    */
-  asksNobody?(input: Record<string, unknown>): boolean;
+  asksNobody?(input: Record<string, unknown>): boolean | Promise<boolean>;
   /**
    * A command the computer held for a person (`command.approval_needed`) asks their approval with the call's `why`
    * (in the tool's own schema) on the card (ADR 0053 §3). The `why` alone never makes a call ask.
    */
   whyAsks?: boolean;
+  /**
+   * The same call again does nothing twice and tells what became of the first: an approved one that a restart cut off
+   * goes on instead of being left with no result.
+   */
+  repeats?: true;
   /**
    * The output is third-party content (an MCP server's answer: issues, pages,
    * messages anyone can write). The gateway hands it to the model inside an
@@ -334,6 +362,16 @@ export interface ToolDefinition {
     | { ok: false; message: string }
   >;
   /**
+   * `request_approval` only: at "Nunca perguntar", the people it would ask when they are all who decide the agent's
+   * approvals; then the call runs with no card (`execute` without `ctx.approved`). Null: it asks. Not read in
+   * a run that text from outside the team started (`outsideFed`), which always asks.
+   */
+  selfApprovers?(
+    input: Record<string, unknown>,
+    ctx: ToolContext,
+    requestedBy: string | null,
+  ): Promise<string[] | null>;
+  /**
    * Rules about this call's arguments (which folders, recipients, daily cap…),
    * run by the gateway after the scope check and schema validation, before
    * running or asking anyone, and again before an approved action runs.
@@ -341,6 +379,20 @@ export interface ToolDefinition {
    */
   checkCall?(input: Record<string, unknown>, ctx: ToolContext): Promise<CallCheck>;
   execute(input: Record<string, unknown>, ctx: ToolContext): Promise<ToolOutput>;
+  /**
+   * The answer of a call whose process is gone, from the command it left running on a computer: what `execute` would
+   * have done with that command's result, and nothing it had done before.
+   */
+  finishLeft?(left: LeftCommand, ctx: ToolContext): Promise<ToolOutput>;
+}
+
+/** A command whose process went away before it ended, now over: what it was for and what the computer answered. */
+export interface LeftCommand {
+  machineId: string;
+  answers: ExecAnswers;
+  reply: MachineReplies["exec"];
+  seconds: number;
+  timeoutSeconds: number;
 }
 
 /**
@@ -359,11 +411,16 @@ export type CallCheck =
  */
 export interface ListedFor {
   authority: Promise<RunAuthority | null>;
-  /** The run as its claim returned it, only in the listing its executor starts it with. */
+  /** The run as its claim returned it (its executor's first listing), or as the bridge's frame just read it. */
   claimed?: RunRow;
-  /** `missionOfRun` and `getSandboxSettings`, read when a source first asks and once for all of them. */
+  /** `missionOfRun`, `getSandboxSettings` and `browserProfilesFor`, read when a source first asks, once for all. */
   mission?(): Promise<RunMission | null>;
   sandbox?(): Promise<SandboxSettings>;
+  profiles?(): ReturnType<typeof browserProfilesFor>;
+  /** The computer the run's agent works on (`toolMachineId`): for the listing alone, a call finds its own again. */
+  computer?(): Promise<string | null>;
+  /** The other computer the run moved its browser to (`runBrowserMachine`), from the run as listed. */
+  browserMachine?(): Promise<string | null>;
 }
 
 /** Supplies tools for a run. The gateway filters them by the agent's scopes. */

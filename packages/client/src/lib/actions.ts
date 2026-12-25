@@ -46,6 +46,12 @@ const KNOWN_ACTIONS = new Set<string>(WORKSPACE_ACTION_IDS);
 export const actionTextKey = (a: Pick<AgentAction, "kind">) =>
   KNOWN_KINDS.has(a.kind) ? `agentActions.${a.kind}` : "agentActions.other";
 
+/** Who an approval done without asking would have asked (`approval.unasked`): they get Undo and "Ask me next time". */
+export const unaskedPeople = (a: Pick<AgentAction, "kind" | "params">): string[] =>
+  a.kind === "approval.unasked" && Array.isArray(a.params.people)
+    ? a.params.people.filter((id): id is string => typeof id === "string")
+    : [];
+
 /** The i18n key of an action error code (`action.changed_since` → `agentActions.errors.changed_since`). */
 export const actionErrorKey = (code: string) => `agentActions.errors.${code.replace(/^action\./, "")}`;
 
@@ -171,6 +177,8 @@ export function actionTextValues(
       const applied = fields.length === 1 && ["instructions", "role", "apps", "context"].includes(only ?? "");
       return { agentName: str(p.agentName) || title, ...(applied ? { context: only } : {}) };
     }
+    case "approval.unasked":
+      return { summary: str(p.summary) || title };
     case "pr.merged":
       return p.number
         ? { repo: str(p.repo), number: str(p.number) }
@@ -194,7 +202,22 @@ export function actionTextValues(
 
 /** A catalog action's sentence with its variant when it has one (`archive_channel_back`, `set_action_check_on`). */
 export const workspaceActionContext = (action: string, words: Record<string, string>) =>
-  words.variant ? `${action}_${words.variant}` : action;
+  // Whom the saved list lets write, when the change names nobody.
+  action === "set_agent_email" && words.variant === "list" && !words.list
+    ? "set_agent_email_listed"
+    : // "Agents can call me when it's urgent" is a sentence of its own, no kind of notification to name in another.
+      action === "set_notifications" && words.category === "agentCalls"
+      ? `set_notifications_calls_${words.variant}`
+      : words.variant
+        ? `${action}_${words.variant}`
+        : action;
+
+/** The mark of a workspace change that threw something away or brought it back, whatever it was; null for any other. */
+export function removalIcon(a: Pick<AgentAction, "kind" | "params">): "trash" | "undo" | null {
+  if (a.kind !== "workspace.changed") return null;
+  const done = `${workspaceActionContext(str(a.params.action), { variant: str(a.params.variant) })}_`;
+  return done.includes("delete_") ? "trash" : done.includes("restore_") ? "undo" : null;
+}
 
 /**
  * A catalog action's words in the reader's language: what the server can't say (a bare availability, a kind of
@@ -265,7 +288,8 @@ const DRIVE_FILES = ["drive_file_delete", "drive_file_restore"];
 /**
  * The kinds whose changes blend into one row (`receiptRows`). The row says `agentActions.several.<kind>`, or the kind's
  * own sentence for a `slot`.
- * An agent's changed settings stay one row each: each has its own "See the change" and Undo.
+ * An agent's changed settings stay one row each: each has its own "See the change" and Undo. So does an approval done
+ * without asking (`approval.unasked`): its own Undo and "Ask me next time".
  * ponytail: any other workspace change, a renamed conversation, a channel's responsible agent, a branch merge and a
  * restricted page stay one row each, their sentences saying more than a name. Give them `several` sentences once agents make many of them in one reply.
  */

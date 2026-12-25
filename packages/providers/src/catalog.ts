@@ -12,12 +12,13 @@ export { listedEffort, REASONING_EFFORTS } from "./model-limits";
  * 1-hour writes cost `LONG_CACHE_WRITE` × input.
  * Update this table when prices change: usage records store the computed cost,
  * so history is never repriced.
- * New models: the `model-catalog` workflow (`scripts/model-catalog.ts`) reads
- * OpenRouter's public model list daily and opens one draft pull request,
- * "Catalog: new models", adding a row for each model a provider here gained,
- * with the list's prices and window and no tier or `recommended`. A person
- * checks each row on the provider's own pages before merging; a model not to
- * carry goes in the script's `IGNORED`.
+ * New models: a workspace's own key lists its provider's models live
+ * (`LISTED_PROVIDERS`), priced by estimate until a row lands here. The
+ * `model-catalog` workflow reads OpenRouter's public list weekly and keeps one
+ * issue, "Catalog: new models", naming the rows missing; `bun
+ * scripts/model-catalog.ts` adds them with the list's prices and window and no
+ * tier or `recommended`. A person checks each row on the provider's own pages
+ * before merging; a model not to carry goes in the script's `IGNORED`.
  */
 export interface TokenPrices {
   input: number;
@@ -146,10 +147,11 @@ export interface ModelInfo {
   /** It can't follow an `outputSchema`: never a pick for routing, the judge or summaries. */
   structuredOutput?: false;
   /**
-   * Reads tool results' pictures (no PDFs) through its provider's Anthropic-compatible endpoint (`ProviderInfo.compat`),
-   * which otherwise gets them left out.
+   * Reads tool results' pictures (no PDFs) through an API that otherwise gets them left out: its provider's
+   * Anthropic-compatible endpoint (`ProviderInfo.compat`), OpenRouter's Chat Completions, a workspace endpoint (where
+   * `false` is its admin saying it doesn't).
    */
-  images?: true;
+  images?: boolean;
   /**
    * `false`: the pickers offer it only to a workspace with its provider's key (OpenRouter's long list, Command Code's).
    * `true`: a long list's good pick, shown first, greyed without a key. Absent: a catalog model.
@@ -898,6 +900,14 @@ export function parseCustomModel(id: string): { credentialId: string; model: str
 
 export const isCustomModel = (id: string) => CUSTOM_ID.test(id);
 
+/**
+ * Whether an endpoint's model reads images when neither the admin nor its list says: Claude does wherever it is served
+ * (Amazon Bedrock's runtime and Mantle, a gateway) on an Anthropic-compatible endpoint, and its ids all name it
+ * (`global.anthropic.claude-sonnet-5-5`). Another company's model isn't trusted to (`ModelInfo.images`).
+ */
+export const endpointReadsImages = (style: "openai" | "anthropic", model: string) =>
+  style === "anthropic" && /claude/i.test(model);
+
 /** Agents work by tool calls: a model that made one first, then an untested one, then one that only talked, then failed. */
 const CHECK_RANK = { ok: 0, unchecked: 1, no_tools: 2, failed: 3 } as const;
 
@@ -980,6 +990,7 @@ export const OLDER_MODEL_LINES: Partial<Record<ProviderId, readonly string[]>> =
   gemini: ["gemini-1", "gemini-2"],
   moonshot: ["kimi-k1", "kimi-k2"],
   minimax: ["MiniMax-M1", "MiniMax-M2", "MiniMax-Text"],
+  zai: ["glm-3", "glm-4"],
 };
 
 export const isOlderModelLine = (provider: ProviderId, id: string) =>

@@ -29,8 +29,9 @@ import { useOrg } from "@/components/org-context";
 import { useDirectory } from "@/hooks/useDirectory";
 import { publicOrigin } from "@/lib/public-origin";
 import { useToast } from "@/lib/toast";
-import { useThreadControls, useThreadFlows, useThreadWork } from "./ThreadBits";
+import { useFollowToggle, useThreadControls, useThreadFlows, useThreadWork } from "./ThreadBits";
 import "./threads.css";
+import { ErrorState } from "@/components/Loading";
 
 /**
  * The thread view's own parts: the header
@@ -148,6 +149,7 @@ export function ThreadHeader({
   const toast = useToast();
   const controls = useThreadControls();
   const flows = useThreadFlows();
+  const setFollowing = useFollowToggle();
   const navigate = useNavigate();
   const channelParams = { orgId: org.id, channelId: thread.channelId };
   const where = useThreadWhere(thread);
@@ -212,17 +214,34 @@ export function ThreadHeader({
         {(!session || thread.state !== "open") && (
           <span className="channel__topic thread-head__place">
             {!session && <span className="thread-head__where">{where}</span>}
+            {!session && thread.state !== "open" && <span aria-hidden="true">·</span>}
             {thread.state !== "open" && (
-              <>
-                <span aria-hidden="true">·</span>
-                <span className={`thread-head__state thread-head__state--${thread.state}`}>
-                  {t(`threads.status.${thread.state}`)}
-                </span>
-              </>
+              <span className={`thread-head__state thread-head__state--${thread.state}`}>
+                {t(`threads.status.${thread.state}`)}
+              </span>
             )}
           </span>
         )}
+        {/* Following: its replies notify me and count red for me. On, the bell stays pushed in. A coding session's
+            bar has no room for it on a phone: there it is in the menu. */}
+        {!session && (
+          <Button
+            size="sm"
+            variant="ghost"
+            iconOnly
+            icon="bell"
+            aria-label={t("threads.actions.follow")}
+            aria-pressed={Boolean(thread.following)}
+            title={t(thread.following ? "threads.actions.unfollow" : "threads.actions.follow")}
+            onClick={() => setFollowing(thread.id, !thread.following)}
+          />
+        )}
         <MoreMenu label={more}>
+          {session && (
+            <MenuItem icon="bell" onSelect={() => setFollowing(thread.id, !thread.following)}>
+              {t(thread.following ? "threads.actions.unfollow" : "threads.actions.follow")}
+            </MenuItem>
+          )}
           <MenuItem
             icon={thread.channelKind === "dm" ? "message" : "channel"}
             onSelect={() => {
@@ -385,6 +404,7 @@ export function ContextBlock({ thread }: { thread: ThreadInfo }) {
       {open && (
         <div className="thread-context__body" id={`thread-context-${thread.id}`}>
           {range.isLoading && <p className="thread-context__note">{t("common.loading")}</p>}
+          {range.isError && !range.data && <ErrorState error={range.error} onRetry={() => void range.refetch()} />}
           {list.map((m) => {
             const name = dir.authorName(m.author, m.meta);
             return (

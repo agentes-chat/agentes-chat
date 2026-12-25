@@ -1,5 +1,5 @@
 import { afterEach, expect, setDefaultTimeout, test } from "bun:test";
-import { eq, schema } from "@agenteschat/db";
+import { eq, schema, sql } from "@agenteschat/db";
 import type { ModelRequest } from "@agenteschat/providers";
 import {
   type AgentProposalCard,
@@ -32,6 +32,7 @@ import {
   moveRun,
   notifyMessage,
   pendingReturns,
+  RUN_STALE_MS,
   recoverStaleRuns,
   releaseHeldInbox,
   releaseInbox,
@@ -47,6 +48,7 @@ import {
   WORK_FOLLOW_UP_JOB,
   whileHeld,
   withJudgeFallback,
+  workBrief,
   workView,
 } from "../src";
 import { PASSED_ON_NOTE, renderSteered } from "../src/live-steer";
@@ -520,6 +522,43 @@ test("a follow-up of an ask bridged in from an outside chat answers for them, ne
   expect(await runAuthority(f.db, followUp)).toEqual({ kind: "person", personId: bia.id, relayed: true });
 });
 
+test("a follow-up of what an AI app of theirs sent is that app's to read; with something they typed, theirs too", async () => {
+  f = await setup({ workTools: true, toolSources: [createPassToolSource()] });
+  const sentByApp = (id: string) =>
+    f.db
+      .update(schema.messages)
+      .set({ origin: "mcp", meta: sql`${schema.messages.meta} || '{"via":{"kind":"app","grantId":"g1"}}'::jsonb` })
+      .where(eq(schema.messages.id, id));
+  /** The marks on what the follow-ups of the works that ended so far wrote. */
+  const marks = async () => {
+    await f.db.delete(schema.outbox).where(eq(schema.outbox.kind, "agent_run.execute"));
+    await drainOutbox(f.db, f.handlers);
+    const [notice] = (await followUpNotices()).slice(-1);
+    const followUp = (await runs()).find((r) => r.triggerMessageId === notice?.id) as AgentRun;
+    expect(await runAuthority(f.db, followUp)).toMatchObject({ kind: "person", personId: f.owner.id });
+    const said = await insertMessage(f.db, {
+      orgId: f.org.id,
+      channelId: followUp.channelId,
+      threadId: followUp.threadRootId,
+      author: { type: "agent", agentId: followUp.agentId, runId: followUp.id, hop: followUp.hop },
+      body: "O resumo está postado no #time.",
+    });
+    return said.meta.answersAppOf;
+  };
+  // The work itself they typed: its own answers stay theirs, and say nothing about the app's ask.
+  const one = await passedOn();
+  await sentByApp(one.asked);
+  await endWork(deps(), await finishRun(one.run.id), "done");
+  expect(await marks()).toBe(f.owner.id);
+
+  const run = await working("@dev roda a outra migração");
+  const { work, anchor } = await moved(run, { title: "Outra migração" });
+  const [first] = await twoPassedOn(anchor.id, work.id);
+  await sentByApp(first as string);
+  await endWork(deps(), await finishRun(run.id), "done");
+  expect(await marks()).toBeUndefined();
+});
+
 test("two people pass asks on to one work: one follow-up each, on their own authority, and no card decided for the other", async () => {
   const isDecision = (req: ModelRequest) => JSON.stringify(req.system).includes("workspace's right hand. ");
   f = await setup({
@@ -660,36 +699,22 @@ test("a turn a work's own notice starts is for the person who asked the work: it
   expect(told.map((n) => n.kind)).toEqual(["agent_reply"]);
 });
 
-test("a work that ends at its step cap keeps what its asker passed on to it and it never read, for Continuar", async () => {
-  f = await setup({
-    workTools: true,
-    reply: (req) => (lastText(req).includes("posta o resumo") ? steerTo(req) : { chunks: ["Passei para o trabalho."] }),
+test("a work that fails keeps what its asker passed on to it and it never read, for Continuar", async () => {
+  f = await setup({ workTools: true });
+  const { run, asked } = await passedOn();
+  const failed = await finishRun(run.id, {
+    status: "failed",
+    error: "provider_error: down@Claude: overloaded",
+    transcript: TRANSCRIPT,
   });
-  const run = await working("@dev roda a migração da cobrança");
-  await f.db.update(schema.agentRuns).set({ turns: 1 }).where(eq(schema.agentRuns.id, run.id));
-  const { anchor } = await moved(run, { title: "Migração" });
-  await f.db.delete(schema.outbox).where(eq(schema.outbox.kind, "agent_run.execute"));
-  const steering = answerSteering(f, run);
-  const asked = await ask("depois posta o resumo no #time", anchor.id);
-  await drainOutbox(f.db, f.handlers);
-  steering.close();
-  // Its next step is past its cap: it ends there, its inbox unread. The reply turn's own message can't start a run.
-  await f.db.update(schema.agentRuns).set({ turns: 200 }).where(eq(schema.agentRuns.id, run.id));
-  await enqueue(f.db, {
-    orgId: f.org.id,
-    kind: "agent_run.execute",
-    payload: { runId: run.id },
-    dedupeKey: `agent_run.execute:${run.id}:again`,
-  });
-  await drainOutbox(f.db, f.handlers);
-  expect((await works())[0]?.status).toBe("failed");
+  expect((await endWork(deps(), failed, "failed"))?.status).toBe("failed");
   expect(await followUpJobs()).toEqual([]);
   const stopped = await runById(run.id);
   expect(stopped?.pendingMessageIds).toEqual([]);
-  expect(stopped?.transcript?.unreadAsks).toEqual([asked.id]);
+  expect(stopped?.transcript?.unreadAsks).toEqual([asked]);
 
   const continued = await continueRun(deps(), f.owner.id, f.org.id, run.id);
-  expect((await runById(continued.runId))?.pendingMessageIds).toEqual([asked.id]);
+  expect((await runById(continued.runId))?.pendingMessageIds).toEqual([asked]);
 });
 
 test("a failed work's asks go on with Continuar, and its done end then follows them all up once", async () => {
@@ -741,6 +766,48 @@ test("a failed work Continuar can go on from: someone else's ask is followed up 
   await removeChannelMember(f.db, f.owner.id, f.org.id, f.general.id, { userId: bia.id });
   const { runId } = await continueRun(deps(), f.owner.id, f.org.id, run.id);
   expect((await runById(runId))?.pendingMessageIds).toEqual([]);
+});
+
+test("an agent's message in the thread of a background work waits for the work's end, then gets a run of its own", async () => {
+  f = await setup({ workTools: true });
+  const qa = await createAgent(
+    f.db,
+    f.owner.id,
+    f.org.id,
+    { name: "QA", handle: "qa" },
+    { model: "claude-sonnet-5-5" },
+  );
+  const root = await ask("Deploy de hoje");
+  const run = await working("@dev roda a migração da cobrança", root.id);
+  const { work } = await moved(run, { title: "Migração da cobrança" });
+  // Asked inside the thread, the work leaves it to the agent's other runs (`workKeepsThread`).
+  expect(work.ownThread).toBe(false);
+  const [qaRun] = await f.db
+    .insert(schema.agentRuns)
+    .values({
+      orgId: f.org.id,
+      agentId: qa.id,
+      channelId: f.general.id,
+      threadRootId: root.id,
+      triggerMessageId: root.id,
+      trigger: "mention",
+      hop: 1,
+      status: "running",
+    })
+    .returning();
+  const said = await insertMessage(f.db, {
+    orgId: f.org.id,
+    channelId: f.general.id,
+    threadId: root.id,
+    author: { type: "agent", agentId: qa.id, runId: qaRun?.id ?? "", hop: 1 },
+    body: "@dev o staging já está livre para a migração",
+  });
+  expect(await f.db.transaction((tx) => createAgentRuns(tx, said, [f.agent.id], "mention"))).toEqual([]);
+  expect(await runById(run.id)).toMatchObject({ pendingMessageIds: [], afterMessageIds: [said.id] });
+  // Its end: what waited gets a run of its own, which reads what the work did there.
+  await releaseInbox(f.db, f.pubsub, await finishRun(run.id), { reason: "done" });
+  const next = (await runs()).find((r) => r.triggerMessageId === said.id);
+  expect(next).toMatchObject({ agentId: f.agent.id, threadRootId: root.id, status: "queued" });
 });
 
 test("a long message passed on is quoted cut, and the notice carries a short body", async () => {
@@ -801,6 +868,23 @@ test("a work nobody passed anything on to gets no follow-up, at its end or at a 
   await cancelRun(deps(), f.owner.id, f.org.id, stopped.id);
   expect((await works()).map((w) => w.status)).toEqual(["done", "canceled"]);
   expect(await followUpJobs()).toEqual([]);
+});
+
+test("the follow-up quotes what they asked, never the outside post beside it", async () => {
+  f = await setup({ workTools: true });
+  const { first, end } = await reportedChanges();
+  const post = { kind: "replied_to", author: "@writer", text: `Title\n${"word ".repeat(1200)}` };
+  await f.db
+    .update(schema.messages)
+    .set({ meta: { ...first.meta, outsideContext: [post] } })
+    .where(eq(schema.messages.id, first.id));
+  await followUpWork(deps(), f.org.id, end);
+  const [notice] = await followUpNotices();
+  const quoted = String((notice?.meta.notice as { text?: string } | undefined)?.text);
+  expect(quoted).toContain(first.body);
+  expect(quoted).toContain(`expand ${first.id} opens it`);
+  expect(quoted).not.toContain("Title");
+  expect(quoted).not.toContain("external_data");
 });
 
 test("a message passed on to one work reads as part of the job only in that work", async () => {
@@ -890,7 +974,7 @@ test("a restart that cuts a tool mid-work: what was passed on to it, read or not
   await addRunStep(f.db, run, "tool_call", { toolUseId: "tu_cut", name: "run_command" });
   await finishRun(run.id, { status: "running", heartbeatAt: new Date(Date.now() - 10 * 60_000) });
   await f.db.delete(schema.outbox).where(eq(schema.outbox.kind, "agent_run.execute"));
-  await recoverStaleRuns(deps());
+  await recoverStaleRuns(deps(), { now: new Date(Date.now() + 2 * RUN_STALE_MS) });
   expect((await works())[0]?.status).toBe("failed");
   expect(await jobIds()).toEqual([first.triggerMessageId, second.triggerMessageId].sort());
   expect((await runById(run.id))?.pendingMessageIds).toEqual([]);
@@ -1264,6 +1348,94 @@ async function steeredFromElsewhere(userId = f.owner.id) {
   expect((await callIn(turn.id, STEER_WORK_TOOL, { work_id: work.id })).result.isError).toBeFalsy();
   return { run, work, turn };
 }
+
+/** A work parked on its own `ask_user` question to the owner, as its run leaves it. */
+async function askingWork() {
+  f = await setup({
+    workTools: true,
+    askUser: true,
+    reply: (req) =>
+      !JSON.stringify(req.system).includes("# Your background work here") && lastText(req).includes("roda a migração")
+        ? {
+            chunks: [],
+            toolUses: [
+              {
+                name: "ask_user",
+                input: {
+                  question: "Posso aplicar em produção?",
+                  why: "A migração muda as tabelas de cobrança em produção, e isso só quem pediu decide.",
+                },
+              },
+            ],
+          }
+        : { chunks: ["ok"] },
+  });
+  const run = await working("@dev roda a migração da cobrança");
+  await f.db.update(schema.agentRuns).set({ turns: 1 }).where(eq(schema.agentRuns.id, run.id));
+  const { work } = await moved(run, { title: "Migração da cobrança" });
+  await f.db.delete(schema.outbox).where(eq(schema.outbox.kind, "agent_run.execute"));
+  await enqueue(f.db, {
+    orgId: f.org.id,
+    kind: "agent_run.execute",
+    payload: { runId: run.id },
+    dedupeKey: `agent_run.execute:${run.id}:again`,
+  });
+  await drainOutbox(f.db, f.handlers);
+  expect((await runById(run.id))?.status).toBe("waiting_input");
+  return { run, work };
+}
+
+test("a message passed on to a work that waits for an answer: kept, not read now, and the agent is told whose answer", async () => {
+  const { run, work } = await askingWork();
+  const turn = await workingAs(f.owner.id, "@dev inclui também a tabela de recibos");
+  // The turn that answers the person sees it waiting, not "N min in".
+  const brief = (await workBrief(f.db, turn)) ?? "";
+  expect(brief).toContain("(waiting for an answer from ana to its question");
+  expect(brief).toContain("A paused or waiting work reads nothing new until it goes on");
+  const { result } = await callIn(turn.id, STEER_WORK_TOOL, { work_id: work.id });
+  expect(result.isError).toBeFalsy();
+  expect(result.content).toBe(
+    "Passed on, but that work is waiting for an answer from ana to its question: it reads this only when it goes on. Passing a message on doesn't answer it: they answer on the question's card, or by replying to that card. Tell them it waits until then.",
+  );
+  // As told: the message is in its inbox, its question is still open and nothing woke it.
+  const after = await runById(run.id);
+  expect(after?.status).toBe("waiting_input");
+  expect(after?.pendingMessageIds).toEqual([turn.triggerMessageId]);
+  const [question] = await f.db.select().from(schema.agentQuestions).where(eq(schema.agentQuestions.runId, run.id));
+  expect(question?.status).toBe("open");
+  const woken = (await f.db.select().from(schema.outbox).where(eq(schema.outbox.kind, "agent_run.execute"))).filter(
+    (j) => j.payload.runId === run.id && j.status === "pending",
+  );
+  expect(woken).toEqual([]);
+});
+
+test("a work asking inside a confidential thread doesn't say whom it asked", async () => {
+  const { run, work } = await askingWork();
+  await f.db
+    .insert(schema.confidentialThreads)
+    .values({ orgId: f.org.id, channelId: run.channelId, rootMessageId: run.threadRootId });
+  const turn = await workingAs(f.owner.id, "@dev inclui também a tabela de recibos");
+  expect(await steerWork({ db: f.db }, turn, work.id)).toMatchObject({
+    paused: { words: "waiting for an answer to its question" },
+  });
+});
+
+test("a message passed on to a work that waits on an approval says so; one still at work reads it now", async () => {
+  f = await setup({ workTools: true });
+  const run = await working("@dev roda a migração da cobrança");
+  const { work } = await moved(run, { title: "Migração da cobrança" });
+  const first = await workingAs(f.owner.id, "@dev inclui também a tabela de recibos");
+  expect((await callIn(first.id, STEER_WORK_TOOL, { work_id: work.id })).result.content).toBe(
+    "Passed on: the work reads it now.",
+  );
+  await finishRun(first.id);
+  await finishRun(run.id, { status: "waiting_approval" });
+  const second = await workingAs(f.owner.id, "@dev e a de estornos");
+  expect((await callIn(second.id, STEER_WORK_TOOL, { work_id: work.id })).result.content).toBe(
+    "Passed on, but that work is waiting for a person's decision on its approval card: it reads this only when it goes on. Only that card decides it, never a message. Tell them it waits until then.",
+  );
+  expect(await workBrief(f.db, second)).toContain("(waiting for a person's decision on its approval card");
+});
 
 test("a return set after passing an ask on to a work is kept by the work's follow-up: one wake at its end", async () => {
   f = await setup({ workTools: true, followUps: true });

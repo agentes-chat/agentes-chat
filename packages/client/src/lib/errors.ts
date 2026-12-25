@@ -4,7 +4,7 @@ import type { AuthConfig, OrgStanding } from "../api/types";
 import { widgetWaitOf, widgetWaitText } from "../dashboards/lib";
 import { refusalText } from "./audience";
 import { billingHoldOf } from "./billing";
-import { MAX_UPLOAD_MB } from "./files";
+import { formatBytes, MAX_UPLOAD_BYTES, MAX_UPLOAD_MB } from "./files";
 import { joinNames, lowerFirst } from "./format";
 import { agentGrammar } from "./grammar";
 import { limitRefusalText } from "./limits";
@@ -72,6 +72,8 @@ const KNOWN = {
   "call.person_not_here": "errors.call.personNotHere",
   "call.person_not_member": "errors.call.personNotMember",
   "call.person_self": "errors.call.personSelf",
+  "call.person_may_not": "errors.call.personMayNot",
+  "call.guest_invite": "errors.call.guestInvite",
   "call.not_found": "errors.said.gone",
   "call.voice_not_found": "errors.said.gone",
   "call.no_recap": "errors.said.gone",
@@ -83,6 +85,24 @@ const KNOWN = {
   "recording.storage_unsupported": "errors.call.recording.storageUnsupported",
   "recording.storage_full": "errors.call.recording.storageFull",
   "recording.off": "errors.call.recording.off",
+  "recording.guest": "errors.call.recording.guest",
+  // Sending Lodi to an outside meeting, again from its card; `meeting.ended`: someone else stopped it meanwhile.
+  "meeting.forbidden": "errors.meeting.forbidden",
+  "meeting.off": "errors.meeting.off",
+  "meeting.platform_off": "errors.meeting.platformOff",
+  "meeting.already_there": "errors.meeting.alreadyThere",
+  "meeting.other_workspace": "errors.meeting.otherWorkspace",
+  "meeting.not_from_here": "errors.meeting.notFromHere",
+  "meeting.busy": "errors.meeting.busy",
+  "meeting.workspace_full": "errors.meeting.workspaceFull",
+  "meeting.call_live": "errors.meeting.callLive",
+  "meeting.daily_limit": "errors.meeting.dailyLimit",
+  "meeting.voice_capped": "errors.meeting.voiceCapped",
+  "meeting.link_gone": "errors.meeting.linkGone",
+  "meeting.not_sender": "errors.meeting.notSender",
+  "meeting.not_found": "errors.said.gone",
+  "meeting.ended": "errors.said.changed",
+  "meeting.invite_changed": "errors.said.changed",
   // A plan's sign-in on a page opened from the outside chat, with no computer to sign in on.
   "view.no_computer": "aiAccounts.connect.noComputer",
   // Linking an outside chat surface (ADR 0187). The lines name no surface: the server's errors carry no name.
@@ -119,6 +139,7 @@ const KNOWN = {
   "agent.handle_taken": "newAgent.errors.handleTaken",
   "agent.right_hand_permanent": "errors.rightHand.permanent",
   "agent.right_hand_computer": "errors.rightHand.computer",
+  "agent.right_hand_name": "errors.rightHand.name",
   "agent.not_owner": "errors.agent.ownerOrAdmin",
   "usage_queue.cancel_forbidden": "errors.agent.ownerOrAdmin",
   "agent.details_hidden": "errors.agent.detailsHidden",
@@ -169,6 +190,7 @@ const KNOWN = {
   "artifact.sharing_too_many": "errors.artifact.sharingTooMany",
   "artifact.not_in_drive": "errors.artifact.notInDrive",
   "drive.folder_into_itself": "errors.drive.folderIntoItself",
+  "drive.zip_too_big": "errors.drive.zipTooBig",
   "drive.link_changed": "publicLink.review",
   "drive.link_unavailable": "publicLink.unavailable",
   "agent_package.changed": "agentPackage.changed",
@@ -219,12 +241,20 @@ const KNOWN = {
   "account.method_unsupported": "errors.machine.accountMethodUnsupported",
   "account.claude_login_starting": "agentPage.work.brain.add.notReady",
   "account.claude_login_off": "agentPage.work.brain.add.loginOff",
+  "account.cli_missing": "errors.machine.signInCliMissing",
+  "account.cli_no_link": "errors.machine.signInNoLink",
+  "account.cli_offline": "connectAi.cliFetch.failed.offline",
+  "account.cli_hash_mismatch": "connectAi.cliFetch.failed.hash_mismatch",
+  "account.cli_no_build": "connectAi.cliFetch.failed.no_build",
+  "account.cli_disk_full": "connectAi.cliFetch.failed.disk_full",
+  "account.cli_not_fetched": "connectAi.cliFetch.failed.failed",
   "account.windows_one_gemini": "errors.machine.windowsOneGemini",
   "account.signed_in_as_gone": "errors.machine.signedInAsGone",
   "brain.unavailable": "errors.machine.brainUnavailable",
   "brain.invalid_model": "errors.brain.invalidModel",
   "brain.invalid_effort": "errors.brain.invalidEffort",
   "brain.invalid": "errors.brain.invalid",
+  "brain.workspace_no_ai": "errors.brain.workspaceNoAi",
   "machine.pairing_invalid": "errors.machine.pairingInvalid",
   "machine.pairing_off": "errors.machine.pairingOff",
   "machine.target_offline": "errors.machine.targetOffline",
@@ -575,6 +605,7 @@ const KNOWN = {
   "widget.press_not_ready": "dashboards.errors.pressNotReady",
   // Worded with its wait by `knownErrorText` (`widgetWaitText`); this line only names its family.
   "widget.waiting": "widgets.wait.planUnknown",
+  "widget.allow_changed": "dashboards.errors.allowChanged",
   // The Vault (ADR 0144): what a person typed, who may see or use an item, an import, a card's "Save to the Vault".
   "vault.invalid": "errors.vault.invalid",
   "vault.not_found": "errors.vault.notFound",
@@ -720,6 +751,21 @@ const KNOWN = {
   "mail.invalid_alias": "errors.said.validEmail",
   "mail.invalid_from": "errors.said.validEmail",
   "mail.invalid_rule": "errors.said.validEmail",
+  // Agents' own email (ADR 0333): its settings opened after the server turned it off, and an entry of "who may write".
+  "agent_mail.off": "errors.said.offHere",
+  "agent_mail.rule": "errors.said.validEmail",
+  "agent_mail.thread_not_found": "chat.consultPanel.missing",
+  "agent_mail.still_held": "errors.agentEmail.stillHeld",
+  "agent_mail.release_off": "errors.agentEmail.releaseOff",
+  "agent_mail.held_gone": "errors.agentEmail.heldGone",
+  // The workspace's own domain for its agents' email (ADR 0333).
+  "agent_mail.no_domain": "errors.said.gone",
+  "agent_mail.domain_invalid": "errors.emailDomain.invalid",
+  "agent_mail.domain_taken": "errors.emailDomain.taken",
+  "agent_mail.domain_has_email": "errors.emailDomain.hasEmail",
+  "agent_mail.domain_exists": "errors.emailDomain.exists",
+  "agent_mail.domain_not_ready": "errors.emailDomain.notReady",
+  "agent_mail.domain_limit": "errors.emailDomain.limit",
   "database.too_many": "errors.said.tooMany",
   // Integration apps (ADR 0251): Settings › Integrations.
   "integration.too_many": "errors.said.tooMany",
@@ -781,6 +827,7 @@ const KNOWN = {
   "maestri.failed": "coding.maestriFailed",
   "url.not_found": "errors.said.hostNotFound",
   "database.too_long": "errors.said.tooLong",
+  "device.description_too_long": "errors.said.tooLong",
   "right_hand_approvals.guidance": "errors.said.tooLong",
   "status.too_long": "errors.said.tooLong",
   "wiki.body_too_long": "errors.said.tooLong",
@@ -852,6 +899,12 @@ const KNOWN = {
   "feedback.files_gone": "errors.feedback.filesGone",
   "feedback.files_pending": "errors.feedback.filesPending",
   "upload.sha_mismatch": "errors.said.sendAgain",
+  "upload.closed": "errors.said.sendAgain",
+  "upload.finishing": "errors.said.sendAgain",
+  "upload.incomplete": "errors.said.sendAgain",
+  "upload.no_such_part": "errors.said.sendAgain",
+  "upload.part_size": "errors.said.sendAgain",
+  "upload.too_many": "errors.said.tooManyUploads",
   gif_key_env: "errors.said.serverKey",
   jev_key_env: "errors.said.serverKey",
   "oauth.link_expired": "oauthReturn.expired",
@@ -865,6 +918,7 @@ const KNOWN = {
   "github_app.misconfigured": "githubApp.misconfigured",
   "github_link.other_user": "githubApp.linkOtherUser",
   "github_link.undo_gone": "githubApp.undo.goneLead",
+  "meeting_google.taken": "meetingGoogle.taken",
   "github_app.callback_missing": "githubApp.callback.missing",
   "sign_in.last": "signIns.last",
   github_app_env: "githubApp.server.line.env",
@@ -1218,6 +1272,12 @@ export function knownErrorText(t: TFunction, error: unknown, locale = "en"): str
     const name = typeof error.params?.agentName === "string" ? error.params.agentName : "";
     return wait ? widgetWaitText(t, locale, wait, name) : t("widgets.wait.planUnknown", { name });
   }
+  // The server's limit, in the unit it reads best in ("10 GB").
+  if (error.code === "artifact.file_too_large") {
+    const maxMb = error.params?.maxMb;
+    const max = typeof maxMb === "number" ? maxMb * 1024 * 1024 : MAX_UPLOAD_BYTES;
+    return t("errors.artifact.fileTooLarge", { max: formatBytes(locale, max) });
+  }
   // Own keys only: a code from an address (`/login?error=toString`) names no line of Object's.
   const key = Object.hasOwn(KNOWN, error.code) ? KNOWN[error.code as keyof typeof KNOWN] : undefined;
   if (key) return t(key, { max: MAX_UPLOAD_MB, ...error.params });
@@ -1294,6 +1354,8 @@ function untranslatedText(t: TFunction, error: ApiError): string {
   if (!told || !error.message) return t("common.ourSide");
   if (isGone(error)) return t("errors.said.gone");
   if (readsEnglish(t)) return error.message;
+  // An agent's card (`cardRefusal`): the person filled nothing in there.
+  if (error.code === "card.not_applicable") return t("errors.said.card");
   if (error.status >= 500) return t("errors.said.computer");
   return t(error.status === 409 ? "errors.said.conflict" : "errors.said.input");
 }
@@ -1447,6 +1509,7 @@ const OAUTH_RETURNS = {
   requested: "githubApp.requested",
   other_user: "githubApp.linkOtherUser",
   "github_link.other_user": "githubApp.linkOtherUser",
+  "meeting_google.taken": "meetingGoogle.taken",
   callback: "githubApp.callback.missing",
   // Better Auth's own codes, back from linking a provider in Sua conta.
   account_already_linked_to_different_user: "githubApp.linkOtherUser",
@@ -1470,7 +1533,10 @@ export const oauthReturnText = (t: TFunction, code: string, params?: Record<stri
   return t("oauthReturn.failed");
 };
 
-/** A key the provider refused on its test call, as a dialog says it: why, its words, and the page that fixes it. */
+/**
+ * A key the provider refused on its test call, as a dialog says it: why, the provider's words where ours don't name the
+ * cause, and the page that fixes it.
+ */
 export function keyRefusal(t: TFunction, error: unknown): { text: string; href: string; site: string } | null {
   if (!(error instanceof ApiError) || !KEY_REFUSALS.has(error.code ?? "")) return null;
   const { provider = "", said = "" } = (error.params ?? {}) as { provider?: string; said?: string };
@@ -1478,7 +1544,10 @@ export function keyRefusal(t: TFunction, error: unknown): { text: string; href: 
   const site = (error.code === "provider_key_no_credit" ? maker?.credit : undefined) ?? maker?.site;
   const why = errorText(t, error);
   return {
-    text: said ? `${endSentence(why)} ${t("settings.keySaid", { provider, said })}` : why,
+    text:
+      said && error.code !== "provider_key_no_credit"
+        ? `${endSentence(why)} ${t("settings.keySaid", { provider, said })}`
+        : why,
     href: site ? `https://${site}` : "",
     site: site?.split("/")[0] ?? "",
   };
@@ -1559,14 +1628,18 @@ export const planLinkOf = (failure: { code?: string | null; params?: Record<stri
 
 /**
  * The one thing to do about a failed run, by its code, for someone who can: another key (`keys`: who manages them),
- * another model or another account (the agent's owner or who manages agents). Null when nothing fixes it or it's
- * someone else's to do.
+ * another model, another account or fewer tools (the agent's owner or who manages agents). Null when nothing fixes it
+ * or it's someone else's to do.
  */
 export function failedRunFix(
   code: string | null | undefined,
   who: { keys: boolean; admin: boolean; owner: boolean },
-): "useKey" | "changeModel" | "changeAccount" | null {
-  if (CHANGE_MODEL_FAILURES.has(code ?? "")) return who.admin || who.owner ? "changeModel" : null;
+  params?: Record<string, unknown>,
+): "useKey" | "changeModel" | "changeAccount" | "chooseTools" | null {
+  if (CHANGE_MODEL_FAILURES.has(code ?? "") || params?.why === "small_context")
+    return who.admin || who.owner ? "changeModel" : null;
+  // Its AI refused even the tools left after the rest moved behind tool search: fewer connectors or tools fix it.
+  if (code === "run.provider_too_many_tools") return who.admin || who.owner ? "chooseTools" : null;
   if (code === "run.account_missing" || code === "run.plan_not_shared" || code === PLAN_NO_ACCESS)
     return who.admin || who.owner ? "changeAccount" : null;
   return code && KEY_FAILURES.has(code) && who.keys ? "useKey" : null;
@@ -1583,9 +1656,10 @@ export function runErrorText(t: TFunction, code: string | null | undefined, para
   const key = code?.replace(/^run\./, "");
   if (!key || key === "failed") return null;
   const say = t as unknown as (key: string, options: Record<string, unknown>) => string;
-  // `no_ai` with why it had nothing to think with, where that has a line of its own (a guard's stop is no missing AI).
-  const why = key === "no_ai" && typeof params?.why === "string" ? params.why : "";
-  const own = why ? say(`agentPage.activity.errors.no_ai_${why}`, { ...params, defaultValue: "" }) : "";
+  // `no_ai` with why it had nothing to think with, where that has a line of its own (a guard's stop is no missing AI);
+  // `provider_said` with the cause its words name.
+  const why = typeof params?.why === "string" ? params.why : "";
+  const own = why ? say(`agentPage.activity.errors.${key}_${why}`, { ...params, defaultValue: "" }) : "";
   return own || say(`agentPage.activity.errors.${key}`, { ...params, defaultValue: "" }) || null;
 }
 
