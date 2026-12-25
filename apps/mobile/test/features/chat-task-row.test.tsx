@@ -1,8 +1,10 @@
 import { afterEach, expect, test } from "bun:test";
 import {
   type ApiClient,
+  ApiError,
   applyChannelEvent,
   emptyStreams,
+  type Issue,
   type Message,
   type RoutineRun,
   type WorkView,
@@ -10,7 +12,7 @@ import {
 import type { WorkMove } from "@agenteschat/client/lib/long-work";
 import { QueryClient } from "@tanstack/react-query";
 import { routineRun } from "../../../web/test/fakes/planning";
-import { ADA_ID, controls, ENG_ID, ORG_ID, phone, press, show, toPress, words } from "../render";
+import { ADA_ID, ATLAS_ID, controls, ENG_ID, ORG_ID, phone, press, show, toPress, words } from "../render";
 import { longWork, message } from "./fixtures";
 
 const { IssueTakenLine } = await import("../../src/features/chat/issue-work");
@@ -104,7 +106,7 @@ test("a job has one way in: its result, what it waits on, where it works, else i
 });
 
 /** A task Ada took, as a row under the message it came from. */
-async function task(work: Partial<WorkView> | null) {
+async function task(work: Partial<WorkView> | null, more: Partial<Issue> | "gone" = {}) {
   const number = 129;
   const talk = { channelId: "c-task", rootId: "talk", count: 1, lastAt: null, participants: [], working: false };
   const own = { channelId: "c-task", threadId: "talk", homeThreadId: "talk", issue: { id: "i5", number } };
@@ -112,14 +114,19 @@ async function task(work: Partial<WorkView> | null) {
     const { get } = api.issues;
     api.issues = {
       ...api.issues,
-      get: async (...args) => ({
-        ...(await get(...args)),
-        id: "i5",
-        title: "Fix the checkout",
-        status: "in_progress" as const,
-        conversation: talk,
-        backgroundWork: work && longWork({ agentId: ADA_ID, lastUpdate: update, ...own, ...work }),
-      }),
+      get: async (...args) => {
+        if (more === "gone") throw new ApiError(404, "not_found", "Issue not found");
+        return {
+          ...(await get(...args)),
+          id: "i5",
+          title: "Fix the checkout",
+          status: "in_progress" as const,
+          conversation: talk,
+          work: null,
+          backgroundWork: work && longWork({ agentId: ADA_ID, lastUpdate: update, ...own, ...work }),
+          ...more,
+        };
+      },
     };
   };
   const taken = { issueId: "i5", number, title: "Old title", agentId: ADA_ID };
@@ -184,6 +191,51 @@ test("before its work starts a task's row has the task's own state, and its conv
   await press(head());
   await press("Open conversation");
   expect(phone.opened).toEqual(["/chat/c-task?thread=talk"]);
+});
+
+test("before its run is tracked as work, a task's row says how that run stands, also after a work that failed", async () => {
+  const says = async (
+    state: "running" | "waiting_approval" | "waiting_input",
+    before: Partial<WorkView> | null = null,
+  ) => {
+    await task(before, { work: { agentId: ADA_ID, runId: "r2", state, since: update.at, steps: [] } });
+    return head();
+  };
+  expect(await says("running")).toBe("#129 Fix the checkout, Ada, Working");
+  expect(await says("waiting_approval")).toBe("#129 Fix the checkout, Ada, Waiting for approval");
+  expect(await says("waiting_input")).toBe("#129 Fix the checkout, Ada, Waiting for an answer");
+  const failed = { status: "failed", state: null, finishedAt: update.at } as const;
+  expect(await says("running", failed)).toBe("#129 Fix the checkout, Ada, Working");
+});
+
+test("a task that is gone says no state, one in line no start, and one of another agent's work that agent's name", async () => {
+  await task(null, "gone");
+  expect(head()).toBe("#129 Old title, Ada");
+  await task({ status: "queued", state: "queued", queuePosition: 2 });
+  expect(head()).toBe("#129 Fix the checkout, Ada, In line");
+  await press(head());
+  expect(words()).not.toContain("Started");
+  forgetKeptSizes();
+  await task({ agentId: ATLAS_ID });
+  expect(head()).toBe("#129 Fix the checkout, Atlas, Working");
+});
+
+test("work in a conversation the reader isn't in leads to the task's own, never to one they can't open", async () => {
+  const hidden = { channelId: "dm-of-others", threadId: null, homeThreadId: null };
+  const done = { status: "done", state: null, finishedAt: update.at, resultMessageId: "end" } as const;
+  for (const over of [{}, done]) {
+    forgetKeptSizes();
+    await task({ ...hidden, ...over });
+    await press(head());
+    await press("Open conversation");
+    expect(phone.opened).toEqual(["/chat/c-task?thread=talk"]);
+  }
+  // Where they are in it, it opens there.
+  forgetKeptSizes();
+  await task({ ...hidden, channelId: ENG_ID, ...done });
+  await press(head());
+  await press("See the result");
+  expect(phone.opened).toEqual([`/chat/${ENG_ID}?m=end`]);
 });
 
 test("a routine it started is the same row: Stop while it runs, and its result once it told what it found", async () => {

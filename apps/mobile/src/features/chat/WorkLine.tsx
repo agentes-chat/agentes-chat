@@ -6,6 +6,7 @@ import {
   type Message,
   useApi,
   useIssue,
+  useOpensConversation,
   useRoutineAction,
   useRoutineRun,
   type WorkView,
@@ -14,7 +15,7 @@ import {
 import { managesAgent } from "@agenteschat/client/lib/audience";
 import { type ConsultPairItem, workPairItem } from "@agenteschat/client/lib/consult-group";
 import { relativeTime, timeAgo, upperFirst } from "@agenteschat/client/lib/format";
-import { handedFinished, heldBack } from "@agenteschat/client/lib/issues";
+import { handedFinished, heldBack, lineWorkOf, runLineOf } from "@agenteschat/client/lib/issues";
 import {
   blockedText,
   handedLine,
@@ -320,19 +321,27 @@ export function TaskLine({
 }) {
   const { t, i18n } = useTranslation();
   const meId = useRowMeId();
-  const read = useIssue(useOrgId(), number);
+  const orgId = useOrgId();
+  const read = useIssue(orgId, number);
   const issue = read.data?.id === issueId ? read.data : null;
-  const work = issue?.backgroundWork ?? null;
+  const work = issue && lineWorkOf(issue);
   const lineOf = useLineOf(work);
   const openConversation = useOpenConversation();
-  const row = { number, title: issue?.title ?? title, agentId, keep: `task:${keep}:${issueId}` };
+  const reads = useOpensConversation(orgId, work?.channelId);
+  const run = issue && runLineOf(issue);
+  const row = {
+    number,
+    title: issue?.title ?? title,
+    agentId: (work ?? issue?.work)?.agentId ?? agentId,
+    keep: `task:${keep}:${issueId}`,
+  };
   if (!issue || !work)
     return (
       <TaskRow
         {...row}
-        tone="queued"
-        {...(issue ? { icon: STAGE_ICON[issue.status] } : {})}
-        state={issue && t(`issues.status.${issue.status}`)}
+        tone={run?.tone ?? "queued"}
+        {...(issue && !run ? { icon: STAGE_ICON[issue.status] } : {})}
+        state={run ? upperFirst(t(run.state), i18n.language) : issue && t(`issues.status.${issue.status}`)}
         way={{
           label: t("work.openConversation"),
           onPress: () => (issue ? openConversation(issue) : router.push(`/issues/${number}`)),
@@ -342,7 +351,7 @@ export function TaskLine({
   const { view, handed, stop, time } = lineOf(work);
   const state = handed();
   const said = taskSaid(work);
-  const leads = taskWay(issue, work, view.result?.messageId);
+  const leads = taskWay(issue, work, { result: view.result?.messageId, reads });
   return (
     <TaskRow
       {...row}
@@ -350,8 +359,11 @@ export function TaskLine({
       asks={waitsOnReader(work, meId)}
       state={upperFirst(state.state, i18n.language)}
       way={{
-        label: view.result?.label ?? t("work.openConversation"),
-        onPress: () => router.push(chatHref(leads.channelId, leads.threadId, leads.at)),
+        label: (leads.at && view.result?.label) || t("work.openConversation"),
+        onPress: () =>
+          leads.inTask
+            ? openConversation(issue, leads.at)
+            : router.push(chatHref(leads.channelId, leads.threadId, leads.at)),
       }}
       stop={state.tone === "working" ? stop : null}
       time={time}

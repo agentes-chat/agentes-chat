@@ -4,6 +4,7 @@ import {
   type Message,
   useChannels,
   useIssue,
+  useOpensConversation,
   useRoutineAction,
   useRoutineRun,
   useSetWorkThread,
@@ -15,7 +16,7 @@ import { managesAgent } from "@agenteschat/client/lib/audience";
 import { type ConsultPairItem, workPairItem } from "@agenteschat/client/lib/consult-group";
 import { errorText } from "@agenteschat/client/lib/errors";
 import { timeAgo, upperFirst } from "@agenteschat/client/lib/format";
-import { conversationIsWork, heldBack, STATUS_ICON } from "@agenteschat/client/lib/issues";
+import { conversationIsWork, heldBack, lineWorkOf, runLineOf, STATUS_ICON } from "@agenteschat/client/lib/issues";
 import {
   handedLine,
   handedRows,
@@ -435,7 +436,8 @@ function TaskLineRow({
   /** In place of the tone's own mark. */
   icon?: IconName;
   asks?: boolean;
-  state: string;
+  /** Null until it is known, and for a task that is gone or out of the reader's reach. */
+  state: string | null;
   /** What it said, does or asks. */
   children?: ReactNode;
   /** The one way in. */
@@ -480,14 +482,16 @@ function TaskLineRow({
                   <span className="task-line__name">{agent.name}</span>
                 </span>
               )}
-              <span className="task-line__state">
-                <Chip
-                  tone={asks ? "waiting" : undefined}
-                  {...(tone === "working" ? { lead: <Spinner size={14} /> } : { icon: icon ?? TONE_ICON[tone] })}
-                >
-                  {state}
-                </Chip>
-              </span>
+              {state && (
+                <span className="task-line__state">
+                  <Chip
+                    tone={asks ? "waiting" : undefined}
+                    {...(tone === "working" ? { lead: <Spinner size={14} /> } : { icon: icon ?? TONE_ICON[tone] })}
+                  >
+                    {state}
+                  </Chip>
+                </span>
+              )}
             </>
           }
         />
@@ -560,18 +564,19 @@ export function TaskLine({
   const { org, me } = useOrg();
   const read = useIssue(org.id, number);
   const issue = read.data?.id === issueId ? read.data : null;
-  const work = issue?.backgroundWork ?? null;
+  const work = issue && lineWorkOf(issue);
   const lineOf = useWorkLineOf(work);
+  const reads = useOpensConversation(org.id, work?.channelId);
   if (!issue || !work) {
-    const status = issue?.status ?? "in_progress";
+    const run = issue && runLineOf(issue);
     return (
       <TaskLineRow
         number={number}
         title={issue?.title ?? title}
-        agentId={agentId}
-        tone="queued"
-        icon={STATUS_ICON[status]}
-        state={t(`issues.status.${status}`)}
+        agentId={issue?.work?.agentId ?? agentId}
+        tone={run?.tone ?? "queued"}
+        {...(issue && !run ? { icon: STATUS_ICON[issue.status] } : {})}
+        state={run ? upperFirst(t(run.state), i18n.language) : issue && t(`issues.status.${issue.status}`)}
         way={<OpenTask number={number} label={t("work.openConversation")} />}
       />
     );
@@ -579,12 +584,12 @@ export function TaskLine({
   const { view, handed, stopButton, time } = lineOf(work);
   const state = handed();
   const said = taskSaid(work);
-  const leads = taskWay(issue, work, view.result?.messageId);
+  const leads = taskWay(issue, work, { result: view.result?.messageId, reads });
   return (
     <TaskLineRow
       number={number}
       title={issue.title}
-      agentId={agentId}
+      agentId={work.agentId}
       tone={state.tone}
       asks={waitsOnReader(work, me.user.id)}
       state={upperFirst(state.state, i18n.language)}
@@ -593,7 +598,7 @@ export function TaskLine({
           number={number}
           elsewhere={leads.inTask ? null : leads}
           at={leads.at ?? undefined}
-          label={view.result?.label ?? t("work.openConversation")}
+          label={(leads.at && view.result?.label) || t("work.openConversation")}
         />
       }
       stop={state.tone === "working" && stopButton}

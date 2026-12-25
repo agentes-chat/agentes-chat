@@ -40,9 +40,13 @@ export function jobQuestion(work: WorkView, view: Pick<WorkLineView, "question" 
 export const jobTitle = (t: TFunction, work: WorkView) =>
   ((work.issue || work.threadId === work.homeThreadId) && work.title) || t("work.working");
 
-/** How long it took, or since when it goes and at which step of its plan. A failure says why instead. */
+/**
+ * How long it took, or since when it goes and at which step of its plan. A failure says why instead, and one in line
+ * hasn't started: `startedAt` is when it was asked for.
+ */
 export function workTime(t: TFunction, work: WorkView, text: string, now: number, locale: string): string | null {
   if (workIsOver(work)) return work.status === "failed" ? null : text;
+  if (work.status === "queued" || work.state === "queued") return null;
   return [
     t("issues.work.started", { when: timeAgo(t, work.startedAt, now) }),
     work.planStep && t("work.handed.step", work.planStep),
@@ -70,15 +74,22 @@ export function routineRunTime(
  * Where a task's one way in leads, at its result or at what it waits on. Work that goes on in another conversation
  * opens there: nothing of it is in the task's own. So does what a work in the main timeline asked or answered: the
  * task's conversation is the thread under its card. `inTask`: it is the task's own conversation.
+ * `reads`: whether the reader can open the one the work goes on in (`useOpensConversation`). A task everyone sees can go
+ * on where only some people read: for the others, the task is all there is.
  */
-export function taskWay(issue: Pick<Issue, "conversation" | "backgroundWork">, work: WorkView, result?: string | null) {
+export function taskWay(
+  issue: Pick<Issue, "conversation" | "backgroundWork">,
+  work: WorkView,
+  { result, reads }: { result?: string | null | undefined; reads: boolean },
+) {
+  const own = conversationIsWork(issue);
+  if (!reads && !own) return { inTask: true, at: null } as const;
   const { pending, messageId } = workDestination(work);
   const threadId = workIsOver(work) ? work.homeThreadId : work.threadId;
   const target = result ?? pending;
-  const own = conversationIsWork(issue) ? issue.conversation : null;
-  return own && (!target || threadId === own.rootId)
-    ? { inTask: true, channelId: own.channelId, threadId: own.rootId, at: target }
-    : { inTask: false, channelId: work.channelId, threadId, at: target ?? messageId };
+  return own && (!target || threadId === issue.conversation?.rootId)
+    ? ({ inTask: true, at: target } as const)
+    : ({ inTask: false, channelId: work.channelId, threadId, at: target ?? messageId } as const);
 }
 
 /**
