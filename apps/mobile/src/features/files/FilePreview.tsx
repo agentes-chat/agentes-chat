@@ -89,8 +89,10 @@ export function PageInside({ artifact: a, page, detail, width, height, scale = 1
     // Its left side when it is wider than the box: every theme's words begin there.
     const w = Math.max(width, (height * SLIDE_W) / SLIDE_H);
     return (
-      <View style={{ marginTop: (height - (w * SLIDE_H) / SLIDE_W) / 2, width: w }}>
-        <SlideSketch theme={page.preview.theme} slide={page.preview.first} width={w} bare />
+      <View style={[styles.clip, { width, height }]}>
+        <View style={{ marginTop: (height - (w * SLIDE_H) / SLIDE_W) / 2, width: w }}>
+          <SlideSketch theme={page.preview.theme} slide={page.preview.first} width={w} bare />
+        </View>
       </View>
     );
   }
@@ -159,22 +161,44 @@ function Words({
   rule: number;
   caret: string | undefined;
 }) {
+  // Where its last line ends: the caret after it shows only once all of that line is known to be in sight. It always
+  // has its room, so showing it moves no word.
+  const [foot, setFoot] = useState(Number.POSITIVE_INFINITY);
   const only = lines.length === 1 ? lines[0] : undefined;
   if (only?.kind === "code") return <Code text={only.text} most={Math.ceil(height / CODE_LINE)} style={styles.page} />;
-  const mark = caret ? <RNText style={[styles.caret, { color: caret }]}>|</RNText> : null;
+  const seen = lines.length === 0 || foot <= height;
+  const mark = caret ? <RNText style={[styles.caret, { color: seen ? caret : "transparent" }]}>|</RNText> : null;
   return (
     <View style={styles.page}>
       {lines.slice(0, Math.ceil(height / WORDS_LINE)).map((line, i) => (
-        // biome-ignore lint/suspicious/noArrayIndexKey: a static drawing
-        <Line key={i} line={line} rule={rule} mark={i === lines.length - 1 ? mark : null} />
+        <Line
+          // biome-ignore lint/suspicious/noArrayIndexKey: a static drawing
+          key={i}
+          line={line}
+          rule={rule}
+          {...(mark && i === lines.length - 1 ? { mark, onFoot: setFoot } : {})}
+        />
       ))}
       {lines.length === 0 && mark ? <RNText style={styles.words}>{mark}</RNText> : null}
     </View>
   );
 }
 
-/** One line of a page of words, or what stands in its place: a picture, a table, a rule. `mark` ends it. */
-function Line({ line, rule, mark }: { line: PageLine; rule: number; mark: ReactNode }) {
+/**
+ * One line of a page of words, or what stands in its place: a picture, a table, a rule. `mark` ends its words, and
+ * `onFoot` hears how far down the page they go.
+ */
+function Line({
+  line,
+  rule,
+  mark,
+  onFoot,
+}: {
+  line: PageLine;
+  rule: number;
+  mark?: ReactNode;
+  onFoot?: (y: number) => void;
+}) {
   switch (line.kind) {
     case "rule":
       return <View style={[styles.rule, { height: rule }]} />;
@@ -193,6 +217,7 @@ function Line({ line, rule, mark }: { line: PageLine; rule: number; mark: ReactN
       return (
         <RNText
           allowFontScaling={false}
+          onLayout={onFoot ? ({ nativeEvent }) => onFoot(nativeEvent.layout.y + nativeEvent.layout.height) : undefined}
           style={[
             styles.words,
             line.kind === "title" && styles.title,
