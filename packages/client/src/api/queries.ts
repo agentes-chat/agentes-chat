@@ -1469,6 +1469,22 @@ export function useCreateAgent(orgId: string) {
   });
 }
 
+/** "Duplicar": the copy joins the list at once, so its page opens on it. */
+export function useDuplicateAgent(orgId: string) {
+  const api = useApi();
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: ({ agentId, name }: { agentId: string; name: string }) => api.agents.duplicate(orgId, agentId, name),
+    onSuccess: ({ agent: copy }) => {
+      qc.setQueryData<Agent[]>(keys.agents(orgId), (list) =>
+        list?.some((a) => a.id === copy.id) ? list : list && [...list, copy],
+      );
+      for (const key of [keys.agents(orgId), keys.team(orgId), keys.overview(orgId)])
+        void qc.invalidateQueries({ queryKey: key });
+    },
+  });
+}
+
 /** An agent's proposal of a new agent (ADR 0081), by its card's message; `null` id: none. */
 export function useAgentProposal(orgId: string, messageId: string | null) {
   const api = useApi();
@@ -3972,6 +3988,16 @@ export const useApprovalRules = (orgId: string, agentId: string) => {
     staleTime: 30_000,
   });
 };
+
+/** "Aprovar sempre" from the agent's page; pending until the rules read back have it. */
+export function useAddApprovalRule(orgId: string, agentId: string) {
+  const api = useApi();
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (input: { connectionId: string; tool: string }) => api.approvals.addRule(orgId, agentId, input),
+    onSettled: () => qc.invalidateQueries({ queryKey: keys.approvalRules(orgId, agentId) }),
+  });
+}
 
 export function useRemoveApprovalRule(orgId: string, agentId: string) {
   const api = useApi();
@@ -7169,20 +7195,40 @@ export const useArtifactBlob = (orgId: string, id: string, version: number, enab
 
 // ── Issues ───────────────────────────────────────────────────────────────────
 
-/** `project`: only a project's tasks (its id), or `none` for the ones with no project. The server filters. */
 /**
- * The tasks I can see (`q` and `project` filter them). `poll: false` for a screen that only counts them (a tab's badge):
+ * The tasks I can see (`q` and `project` filter them: `project` is a project's id, or `none` for the ones with no
+ * project; `idle`: only the ones nobody touched for a month). `poll: false` for a screen that only counts them (a tab's badge):
  * the 10 s look while an agent works is for the screens that show its steps, and the list's events keep counts current.
  */
-export const useIssues = (orgId: string, q = "", project = "", { poll = true }: { poll?: boolean } = {}) => {
+export const useIssues = (
+  orgId: string,
+  q = "",
+  project = "",
+  { poll = true, idle = false }: { poll?: boolean; idle?: boolean } = {},
+) => {
   const api = useApi();
   return useQuery({
-    queryKey: keys.issueList(orgId, q, project),
-    queryFn: () => api.issues.list(orgId, { ...(q ? { q } : {}), ...(project ? { projectId: project } : {}) }),
+    queryKey: keys.issueList(orgId, q, project, idle),
+    queryFn: () =>
+      api.issues.list(orgId, {
+        ...(q ? { q } : {}),
+        ...(project ? { projectId: project } : {}),
+        ...(idle ? { idle } : {}),
+      }),
     placeholderData: (prev) => prev,
     // While an agent works on an issue its steps change without an event: look again every 10 s.
     refetchInterval: (query) =>
       poll && query.state.data?.some((i) => i.work && i.work.state !== "stalled") ? 10_000 : false,
+  });
+};
+
+/** How many tasks I can see nobody touched for a month (`project` as `useIssues`'s): a count, so it asks quietly. */
+export const useIdleTaskCount = (orgId: string, project = "") => {
+  const api = useApi();
+  return useQuery({
+    queryKey: keys.idleTasks(orgId, project),
+    queryFn: () => api.issues.idleCount(orgId, project || undefined),
+    meta: { quiet: true },
   });
 };
 
@@ -7805,6 +7851,22 @@ export const useCalendar = (orgId: string, from: string, to: string, enabled = t
     enabled,
     queryFn: () => api.calendar.range(orgId, from, to),
     placeholderData: (prev) => prev,
+  });
+};
+
+/**
+ * The viewer's own Google Calendar, read after the calendar so it never waits; any failure shows as none. Asked again
+ * whenever the calendar opens, as an account disconnected or signed in to since shows only there: the server keeps the
+ * events themselves, so asking is no call to Google.
+ */
+export const useExternalCalendar = (orgId: string, from: string, to: string) => {
+  const api = useApi();
+  return useQuery({
+    queryKey: keys.externalCalendar(orgId, from, to),
+    queryFn: () => api.calendar.external(orgId, from, to),
+    placeholderData: (prev) => prev,
+    staleTime: 0,
+    retry: false,
   });
 };
 
@@ -9599,9 +9661,10 @@ export const useSidebarView = (orgId: string, enabled = true): SidebarView =>
   useSidebarViewQuery(orgId, enabled).data ?? SIDEBAR_VIEW_DEFAULT;
 
 /**
- * Changes my sidebar view: the sidebar changes at once and the whole view goes to the server, one request at a time,
- * so the last change is what stays. Each change starts from the latest view on screen, so two quick ones never undo
- * each other; a refusal brings back what the server keeps.
+ * Changes my sidebar view: the sidebar changes at once and what changed goes to the server, one request at a time, so
+ * the last change is what stays. Each change starts from the latest view on screen, so two quick ones never undo each
+ * other; a refusal brings back what the server keeps. The parts I didn't touch aren't sent: this window's copy of them
+ * may be older than what I changed on another device.
  */
 export function useSetSidebarView(orgId: string) {
   const api = useApi();
@@ -9622,9 +9685,12 @@ export function useSetSidebarView(orgId: string) {
   });
   return (change: (now: SidebarView) => SidebarView) => {
     void qc.cancelQueries({ queryKey: key });
-    const next = change(qc.getQueryData<SidebarView>(key) ?? SIDEBAR_VIEW_DEFAULT);
+    const now = qc.getQueryData<SidebarView>(key) ?? SIDEBAR_VIEW_DEFAULT;
+    const next = change(now);
     qc.setQueryData(key, next);
-    save.mutate(next);
+    const changed = Object.entries(next).filter(([part, value]) => value !== now[part as keyof SidebarView]);
+    // Servers of before the other parts ask for these two in every save.
+    save.mutate({ agentSort: next.agentSort, pins: next.pins, ...Object.fromEntries(changed) });
   };
 }
 

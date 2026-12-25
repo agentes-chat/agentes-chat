@@ -422,6 +422,13 @@ describe("HTTP client: drive, storage, issues, routines, calendar, custom MCP, i
     expect(calls).toHaveLength(1);
   });
 
+  test("the workspace's zip is asked about first and comes with its address", async () => {
+    const path = `${org}/export/zip`;
+    const body = { name: "agentes-chat-2026-12-25.zip" };
+    const { fetch } = fakeFetch({ [`${path}?check=1`]: { status: 200, body } });
+    expect(await createHttpApi({ fetch }).imports.exportZip("o1")).toEqual({ ...body, url: path });
+  });
+
   test("connected computers: the device code, desktop release and access reduce (ADR 0036)", async () => {
     const access = { folders: [], tools: { claude: true, codex: false, commands: false } };
     const release = {
@@ -555,6 +562,8 @@ describe("HTTP client: drive, storage, issues, routines, calendar, custom MCP, i
     const issue = { id: "i1", number: 131 };
     const { fetch, calls } = fakeFetch({
       [`${org}/issues?q=wa`]: { status: 200, body: { issues: [issue] } },
+      [`${org}/issues?projectId=p1&idle=true`]: { status: 200, body: { issues: [] } },
+      [`${org}/issues/idle?projectId=p1`]: { status: 200, body: { count: 3 } },
       [`${org}/issues/by-number/131`]: { status: 200, body: issue },
       [`PATCH ${org}/issues/i1`]: { status: 200, body: issue },
       [`PUT ${org}/issues/i1/criteria/c1`]: { status: 200, body: issue },
@@ -570,6 +579,8 @@ describe("HTTP client: drive, storage, issues, routines, calendar, custom MCP, i
     });
     const api = createHttpApi({ fetch });
     expect(await api.issues.list("o1", { q: "wa" })).toEqual([issue] as never);
+    expect(await api.issues.list("o1", { projectId: "p1", idle: true })).toEqual([]);
+    expect(await api.issues.idleCount("o1", "p1")).toBe(3);
     expect((await api.issues.get("o1", 131)).id).toBe("i1");
     await api.issues.update("o1", "i1", { status: "done" });
     await api.issues.setCriterion("o1", "i1", "c1", true);

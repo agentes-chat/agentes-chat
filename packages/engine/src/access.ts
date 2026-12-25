@@ -1,5 +1,6 @@
 import { and, asc, type Database, type Executor, eq, inArray, isNotNull, isNull, or, schema } from "@agenteschat/db";
 import { getAgent } from "./agents";
+import { decidesAgentApprovals, keepAgentRule } from "./approval-rules";
 import { managesAgent, ownsAgent, REACH_COLUMNS } from "./audience";
 import { recordAudit } from "./audit";
 import {
@@ -11,15 +12,15 @@ import {
   PERSONAL_BROWSER,
 } from "./browser/types";
 import { caches } from "./cache";
-import { CONNECTOR_CATALOG } from "./connectors/catalog";
-import { connectorGrantValidator, toolPrefixOfConnection } from "./connectors/connections";
-import { classifiedTools, customScope, isCustom, type ToolAccess } from "./connectors/custom";
+import { CONNECTOR_CATALOG, rememberedVerb } from "./connectors/catalog";
+import { connectorGrantValidator, nativeToolPrefix, toolPrefixOfConnection } from "./connectors/connections";
+import { COMPOSIO_EXECUTOR, classifiedTools, customScope, isCustom, type ToolAccess } from "./connectors/custom";
 import { exposedToolName } from "./connectors/mcp";
 import { auditLabel, othersLabel, othersPersonal, seesOthersOnAgent } from "./connectors/personal";
 import { activeService } from "./connectors/transport";
 import { sha256 } from "./crypto";
 import { APPS_TOOLS } from "./desktop/person-apps";
-import { ForbiddenError, NotFoundError, ValidationError } from "./errors";
+import { ConflictError, ForbiddenError, NotFoundError, ValidationError } from "./errors";
 import { requirePermission } from "./organizations";
 import { place } from "./places";
 import { isRightHand, isRightHandId, RIGHT_HAND_COMPUTER_GRANTS, RIGHT_HAND_GRANTS } from "./right-hand";
@@ -107,7 +108,7 @@ export const BUILTIN_TOOLS: Record<string, string[]> = {
   ],
   "issues:read": ["list_issues", "list_issue_columns"],
   "issues:write": ["create_issue", "update_issue", "comment_issue"],
-  "calendar:read": ["list_events", "find_free_time"],
+  "calendar:read": ["list_events", "get_event", "find_free_time"],
   "calendar:write": ["propose_event"],
   "skills:read": [
     "load_skill",
@@ -210,6 +211,11 @@ export interface AccessTool {
   sensitive: boolean;
   /** Only reads (built-in `:read` scopes, MCP `readOnlyHint` or classified as read, catalog read scopes). */
   readOnly: boolean;
+  /**
+   * The name an "Aprovar sempre" rule keeps this tool by, as the gateway reads it (`rememberKinds`). Absent: it never
+   * asks, or it runs other actions and is kept by each of them, so there is nothing to approve ahead of its card.
+   */
+  rule?: string;
   state: AccessState;
 }
 
@@ -310,6 +316,7 @@ export const BUILTIN_TOOL_INFO: Record<string, { label: string; description: str
   update_issue: { label: "Update issue", description: "Changes status or priority, or links a PR." },
   comment_issue: { label: "Comment on issue", description: "Comments on progress in an issue." },
   list_events: { label: "View calendar", description: "Lists events." },
+  get_event: { label: "View event", description: "Reads an event's place or meeting link and description." },
   find_free_time: { label: "Find free time", description: "Looks for free slots in common." },
   propose_event: { label: "Propose event", description: "Suggests an event. The person who asked confirms." },
   load_skill: { label: "Load skill", description: "Loads a skill's instructions." },
@@ -466,7 +473,7 @@ const humanize = (name: string) => {
   return words.charAt(0).toUpperCase() + words.slice(1);
 };
 
-type CatalogTool = { name: string; label: string; description: string; sensitive: boolean; readOnly: boolean };
+type CatalogTool = Pick<AccessTool, "name" | "label" | "description" | "sensitive" | "readOnly" | "rule">;
 
 export interface AccessScope {
   scope: string;
@@ -535,6 +542,7 @@ export async function orgToolCatalog(db: Database, orgId: string, options: { vie
           description: t.description,
           sensitive: t.access === "approval",
           readOnly: t.access === "read" || t.readOnlyHint === true,
+          ...(t.access === "approval" && t.name !== COMPOSIO_EXECUTOR ? { rule: t.name } : {}),
         });
         byScope.set(scope, list);
       }
@@ -567,12 +575,15 @@ export async function orgToolCatalog(db: Database, orgId: string, options: { vie
           .filter(([, t]) => t.scope === id)
           .map(([name, t]) => {
             const exposed = t.ours ? name : exposedToolName(toolPrefixOfConnection(c), name);
+            const sensitive = isSensitive({ name: exposed, scope: "", sensitive: t.sensitive });
+            const listed = def.native ? exposedToolName(nativeToolPrefix(c), name) : exposed;
             return {
               name: exposed,
               label: humanize(name),
               description: s.description,
-              sensitive: isSensitive({ name: exposed, scope: "", sensitive: t.sensitive }),
+              sensitive,
               readOnly: id.endsWith(".read"),
+              ...(sensitive ? { rule: rememberedVerb(def, name) ?? listed } : {}),
             };
           }),
       })),
@@ -688,6 +699,47 @@ async function treeAs(
   return treeFor(granted, catalog, isRightHand(agent));
 }
 
+/**
+ * "Aprovar sempre" for one tool of a connected app before it ever asks (`POST …/agents/{id}/approval-rules`): the rule
+ * its approval card would keep, for who decides the agent's approvals; on a personal connection, for its person alone,
+ * as on its card. Only at "Só o arriscado", the level that reads rules. Requests already waiting stay.
+ */
+export async function addAgentRule(
+  db: Database,
+  actorId: string,
+  orgId: string,
+  agentId: string,
+  input: { connectionId: string; tool: string },
+) {
+  await requirePermission(db, actorId, orgId, "read");
+  const connection = (await orgToolCatalog(db, orgId, { viewer: actorId })).find(
+    (c) => c.connectionId === input.connectionId,
+  );
+  if (!connection) throw new NotFoundError("Connection not found");
+  const known = connection.scopes.some((s) => s.tools.some((tool) => tool.rule === input.tool));
+  await db.transaction(async (tx) => {
+    // Its owner and level stay as checked until the rule is in: a handover running now waits for it and drops it
+    // (`dropAgentRules`).
+    const [agent] = await tx
+      .select({
+        ownerUserId: agents.ownerUserId,
+        ownerRoleId: agents.ownerRoleId,
+        approvalsLevel: agents.approvalsLevel,
+      })
+      .from(agents)
+      .where(and(eq(agents.id, agentId), eq(agents.orgId, orgId), isNull(agents.deletedAt)))
+      .for("share");
+    if (!agent) throw new NotFoundError("Agent not found");
+    const may = connection.ownerUserId
+      ? connection.ownerUserId === actorId
+      : await decidesAgentApprovals(tx, orgId, actorId, agent);
+    if (!may) throw new ForbiddenError("Only the agent's owner or an admin can change this");
+    if (agent.approvalsLevel !== "risky" || !known)
+      throw new ConflictError("This action can't be approved for good", "approval.always_unavailable");
+    await keepAgentRule(tx, actorId, { orgId, agentId, connectionId: input.connectionId }, input.tool);
+  });
+}
+
 /** `GET …/agents/{id}/access`: the effective access as a tree. */
 /** `others`: someone else's personal connection the agent holds shows too (a client that knows the word). */
 export async function getAgentAccess(
@@ -773,6 +825,19 @@ export function connectionLevel(c: ConnectorBranch): ConnectionLevel | "custom" 
   return "custom";
 }
 
+/** What "every tool" covers now, spelled out: the team's connections but `except`, and the built-ins. */
+export const everyToolBut = (
+  tree: Pick<AccessTree, "connectors" | "builtins">,
+  except: readonly string[],
+): ScopeGrant[] => [
+  ...tree.connectors
+    .filter((c) => !c.ownerUserId && !except.includes(c.connectionId))
+    .map((c) => ({ connectionId: c.connectionId, scope: CONNECTOR_ALL })),
+  ...tree.builtins
+    .filter((s) => s.scope && !NOT_IN_ALL.has(s.scope))
+    .map((s) => ({ connectionId: null, scope: s.scope })),
+];
+
 /**
  * The agent page's level picker for one connection: its grants replaced by the level's, every other grant kept.
  * "Every tool" is spelled out first (the team's connections and the built-ins it covers), so lowering one leaves
@@ -794,11 +859,9 @@ export async function setConnectionLevel(
   const input = await heldInput(db, orgId, agentId);
   if (input.all && level !== "write") {
     input.all = false;
-    for (const other of tree.connectors)
-      if (!other.ownerUserId && other.connectionId !== connectionId) input.connectors[other.connectionId] = true;
-    for (const s of tree.builtins)
-      if (s.scope && !NOT_IN_ALL.has(s.scope) && !input.scopes.some((g) => !g.connectionId && g.scope === s.scope))
-        input.scopes.push({ connectionId: null, scope: s.scope });
+    for (const grant of everyToolBut(tree, [connectionId]))
+      if (grant.connectionId) input.connectors[grant.connectionId] = true;
+      else if (!input.scopes.some((g) => !g.connectionId && g.scope === grant.scope)) input.scopes.push(grant);
   }
   delete input.connectors[connectionId];
   input.scopes = input.scopes.filter((g) => g.connectionId !== connectionId);
