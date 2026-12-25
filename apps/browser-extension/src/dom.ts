@@ -331,7 +331,9 @@ export function look(closed = false, under: Element[] = []) {
     const field =
       el instanceof HTMLInputElement || el instanceof HTMLTextAreaElement || el instanceof HTMLSelectElement;
     const words = [
-      ...SAYS.map((a) => el.getAttribute(a)),
+      // One with no words of its own is called by what it is.
+      ...[...SAYS, "aria-placeholder", "data-placeholder", "role"].map((a) => el.getAttribute(a)),
+      el.localName,
       field ? el.labels?.[0]?.textContent : el.textContent,
       isButton(el) ? el.value : null,
       el.firstElementChild ? el.querySelector("img[alt]")?.getAttribute("alt") : null,

@@ -172,7 +172,8 @@ try {
   ]);
   for (const one of wrote) {
     show("one text", one);
-    assert(!one.isError, one.content);
+    // Found by the words it shows while it is empty, with nobody asked which it is.
+    assert(!one.isError && !one.content.includes("“Roteiro” is e"), one.content);
   }
   const [script = "", notes] = await page.evaluate<string[]>(texts);
   const scenes = ["Cena 2: as ondas.\nSom: só o mar.", "Cena 3: o farol.\nSom: a trilha entra."];
