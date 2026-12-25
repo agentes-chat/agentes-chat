@@ -27,7 +27,7 @@ import {
   useFirstLoad,
   useReducedMotion,
 } from "@/ui";
-import { CLOSES_UP, FADE_OUT, LIFT_OUT } from "@/ui/entrances";
+import { CLOSES_UP, FADE_IN_LATE, FADE_OUT, LIFT_OUT } from "@/ui/entrances";
 import { router } from "@/ui/navigation";
 import { SPACE } from "@/ui/rhythm";
 import { LIST_FIRST } from "../chats/logic";
@@ -149,6 +149,8 @@ export function ActivityScreen() {
   const under = useFirstLoad(lists && !listed && !list.isError);
   const reduced = useReducedMotion();
   const leaves = reduced ? undefined : LIFT_OUT;
+  // What makes the list under it go down is seen once the list is out of its way.
+  const comes = reduced ? undefined : FADE_IN_LATE;
   const [summing, setSumming] = useState(false);
   const brief =
     waiting.length > 0 || allDays.length > 0
@@ -169,7 +171,7 @@ export function ActivityScreen() {
           </SkeletonOver>
         ) : null}
         {cards.length > 0 && drawn !== "waiting" ? (
-          <Animated.View key="strip" exiting={leaves}>
+          <Animated.View key="strip" entering={comes} exiting={leaves}>
             <WaitingStrip key={orgId} cards={cards} count={cards.length + elsewhere} doors={doors} afresh={afresh} />
           </Animated.View>
         ) : clear ? (
@@ -220,7 +222,11 @@ export function ActivityScreen() {
                     </Animated.View>
                   ) : null}
                   {/* With nothing waiting, what is coming. */}
-                  {clear && (drawn === "all" || drawn === "waiting") ? <NextRoutine /> : null}
+                  {clear && (drawn === "all" || drawn === "waiting") ? (
+                    <Animated.View key="next" entering={comes}>
+                      <NextRoutine />
+                    </Animated.View>
+                  ) : null}
                   {drawn === "waiting" ? null : days.length > 0 ? (
                     <Days days={firstOf(days, growing.rows)} known={known} ai={ai} busy={busy} act={act} warm={warm} />
                   ) : drawn === "all" ? null : (

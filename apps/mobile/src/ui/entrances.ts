@@ -35,6 +35,11 @@ export const POP_IN = new Keyframe({
   100: { opacity: 1, transform: [{ scale: 1 }], easing: motion.easeOut },
 }).duration(motion.unfold);
 
+/** Fades in where something is still moving out of its way: once that is nearly gone. */
+export const FADE_IN_LATE = new Keyframe({ 0: { opacity: 0 }, 100: { opacity: 1, easing: motion.easeOut } })
+  .duration(motion.base)
+  .delay(motion.base);
+
 /** Fades out, quicker than it came. */
 export const FADE_OUT = FadeOut.duration(motion.fast);
 
@@ -44,8 +49,14 @@ export const LIFT_OUT = new Keyframe({
   100: { opacity: 0, transform: [{ translateY: -14 }, { scale: 0.97 }], easing: motion.easeOut },
 }).duration(motion.panel);
 
-/** What stays travels to its new place, on the app's own spring: nothing past it, nothing jumps. */
-export const CLOSES_UP = LinearTransition.springify().damping(motion.nav.damping).stiffness(motion.nav.stiffness);
+/**
+ * What stays travels to its new place, on the app's own spring: nothing past it, nothing jumps. Its mass is said too:
+ * with Reanimated's own, four times as much, it went well past and came back.
+ */
+export const CLOSES_UP = LinearTransition.springify()
+  .damping(motion.nav.damping)
+  .stiffness(motion.nav.stiffness)
+  .mass(motion.nav.mass);
 
 /**
  * What opens in place grows to its new height, and what stands under it goes down with it, as the sheet they are in

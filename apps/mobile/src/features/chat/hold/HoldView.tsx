@@ -1303,7 +1303,9 @@ function Reaction({
   const { colors, reducedMotion } = useTheme();
   const pop = reducedMotion ? undefined : POPS[order];
   const grown = useAnimatedStyle(() => ({
-    transform: [{ scale: withSpring(holdHover.value === hoverKey ? GROWN : 1, { damping: 18, stiffness: 320 }) }],
+    transform: [
+      { scale: withSpring(holdHover.value === hoverKey ? GROWN : 1, { damping: 18, stiffness: 320, mass: 1 }) },
+    ],
   }));
   return (
     <Animated.View onLayout={onLayout} style={[{ marginLeft: apart }, grown]}>

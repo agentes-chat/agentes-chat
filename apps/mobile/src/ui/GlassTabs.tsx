@@ -8,7 +8,7 @@ import Animated, {
   withSpring,
 } from "react-native-reanimated";
 import { Count } from "./Count";
-import { FADE_OUT, POP_IN } from "./entrances";
+import { FADE_IN_LATE, FADE_OUT, POP_IN } from "./entrances";
 import { Glass } from "./Glass";
 import { haptics } from "./haptics";
 import { Pressable } from "./Pressable";
@@ -90,6 +90,9 @@ export function GlassTabs<K extends string>({ label, items, value, onChange, end
                   // The clip keeps a ripple inside the plate's round ends, the slop reaches a finger's target past it.
                   <Animated.View
                     key={item.key}
+                    // A word that comes among them is read once the others are off its place.
+                    entering={reducedMotion ? undefined : FADE_IN_LATE}
+                    exiting={reducedMotion ? undefined : FADE_OUT}
                     layout={reducedMotion ? undefined : SHIFTS}
                     hitSlop={VERTICAL_SLOP}
                     style={[styles.clip, glass ? styles.shares : null]}

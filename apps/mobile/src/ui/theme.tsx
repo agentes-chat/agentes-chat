@@ -96,7 +96,7 @@ export const motion = {
   pop: { damping: 13, stiffness: 260, mass: 0.7 },
   /**
    * What moves to a new place (a row that reorders, a section under one that closes): settles with no overshoot, and
-   * a finger can interrupt it. In damping and stiffness, for `LinearTransition.springify()`.
+   * a finger can interrupt it. In damping, stiffness and mass, for `LinearTransition.springify()` (`CLOSES_UP`).
    */
   nav: { damping: 30, stiffness: 260, mass: 1 },
   /** A celebration (a face that hops, a pixel that pops): one clear overshoot. Rare. */
