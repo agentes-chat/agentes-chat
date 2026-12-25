@@ -2023,7 +2023,10 @@
     "openPage": "Ouvrir la page complète",
     "moveUp": "Monter",
     "moveDown": "Descendre",
-    "restoreOrder": "Rétablir l'ordre par défaut"
+    "restoreOrder": "Rétablir l'ordre par défaut",
+    "hideFromList": "Masquer de cette liste",
+    "showInList": "Afficher dans ma liste",
+    "hiddenFromList": "Masqué de votre liste. Toujours présent dans Équipe et dans la recherche."
   },
   "install": {
     "frames": "Comment installer sur {{system}}",
@@ -2342,7 +2345,9 @@
       "order": "Ordre des sections",
       "orderHint": "Faites glisser ou utilisez les flèches. Les agents d'abord, par exemple.",
       "moveSection": "Faites glisser pour déplacer la section {{name}} ou cliquez pour voir les options",
-      "moveTool": "Faites glisser pour déplacer {{name}}"
+      "moveTool": "Faites glisser pour déplacer {{name}}",
+      "hiddenAgents": "Agents masqués",
+      "showAgent": "Afficher"
     },
     "profileHint": "Nom, photo et @",
     "email": {
@@ -4347,10 +4352,12 @@
     "title": "Cela ressemble à une clé API",
     "titleSecret": "Cela ressemble à une clé ou un mot de passe",
     "line": "Elle n’a pas encore été envoyée. Tout le monde dans cette conversation la lirait.",
+    "skillLine": "Rien n’est encore enregistré. Toute personne pouvant ouvrir cette compétence le lirait.",
     "vault": "Enregistrer dans le Vault",
     "useAsAi": "Utiliser comme clé d'IA",
     "remove": "La retirer",
     "send": "Envoyer quand même",
+    "saveAnyway": "Enregistrer quand même",
     "saved": "Les agents qui y ont accès l'utilisent sous le nom {{name}}."
   },
   "costlyCard": {
@@ -10287,6 +10294,14 @@
       "due_date_set": "a fixé l'échéance au {{date}}",
       "due_date_removed": "a retiré l'échéance",
       "pr_linked": "a lié la PR #{{number}}",
+      "pr_merged": "a mergé la PR #{{number}}",
+      "pr_merged_open": "a mergé la PR #{{number}}. Le travail n'est pas terminé, la tâche reste donc {{status}}",
+      "pr_merged_open_criteria_one": "a mergé la PR #{{number}}. {{count}} critère est encore ouvert, la tâche reste donc {{status}}",
+      "pr_merged_open_criteria_many": "a mergé la PR #{{number}}. {{count}} critères sont encore ouverts, la tâche reste donc {{status}}",
+      "pr_merged_open_criteria_other": "a mergé la PR #{{number}}. {{count}} critères sont encore ouverts, la tâche reste donc {{status}}",
+      "pr_merged_open_steps_one": "a mergé la PR #{{number}}. {{count}} sous-tâche est encore ouverte, la tâche reste donc {{status}}",
+      "pr_merged_open_steps_many": "a mergé la PR #{{number}}. {{count}} sous-tâches sont encore ouvertes, la tâche reste donc {{status}}",
+      "pr_merged_open_steps_other": "a mergé la PR #{{number}}. {{count}} sous-tâches sont encore ouvertes, la tâche reste donc {{status}}",
       "github_linked": "l'a lié à GitHub",
       "github_unlinked": "a retiré le lien GitHub",
       "after_set": "l'a placée après #{{number}}",
@@ -10832,12 +10847,14 @@
       "start": {
         "schedule": "Selon un horaire",
         "event": "Quand un événement se produit",
-        "email": "À la réception d’un e-mail"
+        "email": "À la réception d’un e-mail",
+        "telegram": "À la réception d’un message Telegram"
       },
       "example": {
         "schedule": "Par exemple, tous les lundis à 9 h.",
         "event": "Par exemple, quand quelqu’un ouvre une pull request sur GitHub.",
         "email": "Filtrer par dossier, expéditeur ou objet.",
+        "telegram": "Une discussion privée avec votre bot, ou un message qui le mentionne.",
         "connector": "Filtrer par destinataire, expéditeur ou objet.",
         "webhook": "Un autre service envoie des données à l’URL de la routine."
       },
@@ -10849,6 +10866,7 @@
       "created": "Routine créée.",
       "required": "Dites ce que l'agent doit faire.",
       "noAgents": "Créez un agent avant de créer une routine.",
+      "noTelegram": "Connectez d'abord un bot Telegram.",
       "parseError": {
         "schedule_unreadable": "Impossible de lire la période. Essayez « toutes les 2 semaines le lundi à 9 h ».",
         "schedule_never": "Cet horaire n'arrive jamais.",
@@ -19342,7 +19360,7 @@
       "tooFrequent": "Une routine s'exécute au maximum toutes les 15 minutes. Choisissez un intervalle plus long.",
       "tooMany": "Cet agent a déjà 20 routines actives. Mettez-en une en pause ou supprimez-en une d'abord.",
       "creatorCannotPost": "La personne qui crée la routine doit être dans la conversation et pouvoir y publier.",
-      "actTakeOver": "Reprenez la routine avant de modifier ses instructions ou son agent.",
+      "actTakeOver": "Reprenez la routine avant de modifier cela.",
       "trustCreatorOnly": "Seule la personne qui a créé la routine peut activer « Vient d’un de nos systèmes ». Demandez-le-lui, ou reprenez d’abord la routine.",
       "takeOverNoAccess": "Rejoignez la conversation de la routine avant de la reprendre.",
       "agentNotInChannel": "Ajoutez d'abord l'agent à la conversation.",
