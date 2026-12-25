@@ -78,6 +78,7 @@ import { gitVerbOf } from "../git/hosts/refs";
 import { mergeReposOfCall, recordMergeDone, reposOfGithubCall } from "../git/repos";
 import { appAuthorOf } from "../integrations/author";
 import { MAIL_SCOPES } from "../mail/accounts";
+import { fileIdsOf } from "../mail/files";
 import { ownTyped } from "../message-origin";
 import { missionOfRun } from "../mission-context";
 import { WITHDRAW_REQUEST_TOOL } from "../open-requests";
@@ -2172,14 +2173,16 @@ export function createToolGateway(deps: {
       }
       // What leaves a stranger's run while it may hold something from inside waits for a person who is shown all of it:
       // an email, and a page or a search, whose address or words can carry it out. A follow-up's note would go on to a
-      // run that reads as holding nothing.
+      // run that reads as holding nothing. An email with files always waits: `holdsInside` reads words, not what a
+      // file holds.
       const opensWeb = !tool.connectionId && PUBLIC_READS.has(tool.name);
       const followsUp = !tool.connectionId && tool.name === FOLLOW_UP_TOOL;
+      const sendsMail = isOwnMail(tool) && tool.sensitive === true;
       const inside =
         stranger &&
         mailFed(authority) &&
-        ((isOwnMail(tool) && tool.sensitive === true) || opensWeb || followsUp) &&
-        (await holdsInside(ctx.db, ctx, authority.mail));
+        (sendsMail || opensWeb || followsUp) &&
+        ((sendsMail && fileIdsOf(call.input).length > 0) || (await holdsInside(ctx.db, ctx, authority.mail)));
       const insideRefusal = !inside
         ? null
         : followsUp
@@ -2645,7 +2648,11 @@ export function createToolGateway(deps: {
               actionHash: hash,
               title: cutMarked(onCard(described.title), 300),
               // An email of the agent's own is drawn as plain text, and is what is sent: whole, word for word.
-              detail: isOwnMail(tool) ? detail : cutMarked(onCard(detail), APPROVAL_DETAIL_CHARS),
+              detail: isOwnMail(tool)
+                ? detail
+                : tool.wholeDetail
+                  ? onCard(detail)
+                  : cutMarked(onCard(detail), APPROVAL_DETAIL_CHARS),
               why: said,
               // `stranger`, `inside`: a no to it teaches nothing, and a yes needs the whole of it shown (`readFirst`).
               origin: stranger

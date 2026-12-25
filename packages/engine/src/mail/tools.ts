@@ -27,8 +27,9 @@ import {
   orgMailAccounts,
 } from "./accounts";
 import { saveMailAttachment } from "./attachment";
+import { cardFiles, fileIdsArg, fileIdsOf, filesToAttach, shownName, withBytes, withFilesWords } from "./files";
 import { agentMailPolicies, type MailPolicy } from "./policies";
-import { type MailPreview, mailDetail, withoutReplyPrefix } from "./preview";
+import { type MailPreview, type MailPreviewFile, mailDetail, withoutReplyPrefix } from "./preview";
 import {
   addressDomain,
   cutBody,
@@ -86,6 +87,13 @@ const SCOPE_OF: Record<Effect, string> = {
 };
 
 const DETAIL_BODY_CHARS = 1500;
+const MB = 1024 * 1024;
+/**
+ * Of the files one email takes: base64 makes them a third larger, and Gmail and most servers stop at 25 MB of email.
+ * Outlook takes files with the request itself, which Microsoft stops at 4 MB.
+ */
+const FILES_MAX_BYTES = 18 * MB;
+const OUTLOOK_FILES_MAX_BYTES = 3 * MB;
 const str = (v: unknown) => (typeof v === "string" ? v : "");
 const list = (v: unknown) => (Array.isArray(v) ? v.filter((x): x is string => typeof x === "string") : []);
 const addresses = (v: unknown) => list(v).map(normalizeAddress).filter(Boolean);
@@ -311,6 +319,8 @@ export function createMailToolSource(deps: MailToolDeps): ToolSource {
         sensitive:
           effect === "delete" || (effect === "send" && askToSend) || account.askActions.includes(actionOf(verb)),
         ...(effect === "read" ? { readsOutside: true as const } : {}),
+        // Only its text is long, and `detailBody` cuts that one: the card names whole who gets it and each file.
+        ...(effect === "send" || effect === "draft" ? { wholeDetail: true as const } : {}),
         ...(owner
           ? { approvers: (_input, ctx, requestedBy) => ownerApprovers(ctx.db, ctx.orgId, owner, requestedBy) }
           : {}),
@@ -457,12 +467,27 @@ export function createMailToolSource(deps: MailToolDeps): ToolSource {
       : null;
 
     // ── Writing ──────────────────────────────────────────────────────────
+    const filesMax = account.provider === "outlook" ? OUTLOOK_FILES_MAX_BYTES : FILES_MAX_BYTES;
+    const attachable = files ? { file_ids: fileIdsArg(filesMax) } : {};
+    /** The files each call checked would attach, for its card, by the ids it gave. */
+    const attached = new Map<string, MailPreviewFile[]>();
+    const toAttach = (input: Record<string, unknown>, ctx: ToolContext) =>
+      files ? filesToAttach(files, ctx, input, filesMax) : [];
+    const attachedBy = (input: Record<string, unknown>) => attached.get(fileIdsOf(input).join()) ?? [];
+    /** Once approved, the call itself holds them to what its card named. */
+    const checkFiles = async (input: Record<string, unknown>, ctx: ToolContext): Promise<string | null> => {
+      const found = ctx.approved ? [] : await toAttach(input, ctx);
+      if (typeof found === "string") return found;
+      attached.set(fileIdsOf(input).join(), cardFiles(found));
+      return null;
+    };
     const outgoingProps = {
       to: ARRAY_OF_ADDRESSES,
       cc: ARRAY_OF_ADDRESSES,
       bcc: ARRAY_OF_ADDRESSES,
       subject: { type: "string", maxLength: 500 },
       body: { type: "string", minLength: 1, maxLength: 100_000, description: "Plain text." },
+      ...attachable,
       from: fromProp,
     };
 
@@ -522,9 +547,12 @@ export function createMailToolSource(deps: MailToolDeps): ToolSource {
           detail: `From: ${askedFrom(input) ?? answerFrom(null)}\n\n${str(input.body).slice(0, DETAIL_BODY_CHARS)}`,
         };
       }
+      const leaves = attachedBy(input);
+      // Those of the message it forwards go too.
+      const forwarded = verb === "forward" ? (recalled(account.id, str(input.message_id))?.attachments ?? []) : [];
       const action = verb === "send" ? "Send email to" : verb === "reply" ? "Reply by email to" : "Forward email to";
       return {
-        title: `${action} ${[...p.to, ...p.cc, ...p.bcc].join(", ")}: "${oneLine(p.subject, 120)}"`,
+        title: `${action} ${[...p.to, ...p.cc, ...p.bcc].join(", ")}: "${oneLine(p.subject, 120)}"${withFilesWords(leaves)}`,
         detail: mailDetail({
           from: p.from,
           to: p.to,
@@ -533,6 +561,10 @@ export function createMailToolSource(deps: MailToolDeps): ToolSource {
           subject: p.subject,
           body: detailBody(p.body),
           original: verb === "send" ? null : originalOf(str(input.message_id)),
+          files: [
+            ...leaves,
+            ...forwarded.map(({ filename, size }) => ({ id: null, pin: "", name: shownName(filename), size })),
+          ],
         }),
       };
     };
@@ -552,7 +584,7 @@ export function createMailToolSource(deps: MailToolDeps): ToolSource {
         : null;
       const verb = replyTo ? "Save a draft reply" : "Save a draft";
       return {
-        title: `${verb}${to.length > 0 ? ` to ${to.join(", ")}` : ""} in ${account.address}: "${oneLine(str(input.subject), 120)}"`,
+        title: `${verb}${to.length > 0 ? ` to ${to.join(", ")}` : ""} in ${account.address}: "${oneLine(str(input.subject), 120)}"${withFilesWords(attachedBy(input))}`,
         detail: mailDetail({
           from: draftFrom(input),
           to: addresses(input.to),
@@ -561,6 +593,7 @@ export function createMailToolSource(deps: MailToolDeps): ToolSource {
           subject: str(input.subject),
           body: detailBody(str(input.body)),
           original,
+          files: attachedBy(input),
         }),
       };
     };
@@ -607,6 +640,8 @@ export function createMailToolSource(deps: MailToolDeps): ToolSource {
             message: `Not allowed: this agent reached its limit of ${policy.dailySendCap} emails a day from ${account.address}. Try again tomorrow (UTC) or ask a person to raise the limit.`,
           };
         }
+        const unfit = await checkFiles(input, ctx);
+        if (unfit) return { ok: false, message: unfit };
         return { ok: true, data: { mailAccountId: account.id, recipients } };
       };
 
@@ -617,6 +652,8 @@ export function createMailToolSource(deps: MailToolDeps): ToolSource {
             await read(ctx.db, account, str(input.message_id));
           const p = plan(verb, input);
           if (!p) return { content: "Could not read the original message.", isError: true };
+          const carried = await toAttach(input, ctx);
+          if (typeof carried === "string") return { content: carried, isError: true };
           const mail: OutgoingMail = {
             ...fromField(p.from),
             to: p.to,
@@ -626,6 +663,7 @@ export function createMailToolSource(deps: MailToolDeps): ToolSource {
             text: p.body,
             ...(verb === "reply" ? { inReplyTo: str(input.message_id) } : {}),
             ...(verb === "forward" ? { forwardOf: str(input.message_id) } : {}),
+            ...(carried.length > 0 ? { attachments: await withBytes(carried) } : {}),
           };
           const sent = await withMailbox(ctx.db, account, (provider) => provider.send(mail));
           const recipients = [...p.to, ...p.cc, ...p.bcc];
@@ -644,7 +682,13 @@ export function createMailToolSource(deps: MailToolDeps): ToolSource {
             actor: { type: "agent", id: ctx.agentId },
             action: "mail.sent",
             target: { type: "mail_account", id: account.id },
-            details: { kind: verb, recipients, subject: cutText(p.subject, 200), runId: ctx.runId },
+            details: {
+              kind: verb,
+              recipients,
+              subject: cutText(p.subject, 200),
+              runId: ctx.runId,
+              ...(carried.length > 0 ? { files: cardFiles(carried).map(({ name }) => name) } : {}),
+            },
           });
           await recordOperatorEvent(ctx.db, {
             type: "mail.sent",
@@ -682,6 +726,7 @@ export function createMailToolSource(deps: MailToolDeps): ToolSource {
           reply_all: { type: "boolean" },
           cc: ARRAY_OF_ADDRESSES,
           bcc: ARRAY_OF_ADDRESSES,
+          ...attachable,
           from: outgoingProps.from,
         },
         required: ["message_id", "body"],
@@ -698,6 +743,8 @@ export function createMailToolSource(deps: MailToolDeps): ToolSource {
           cc: ARRAY_OF_ADDRESSES,
           bcc: ARRAY_OF_ADDRESSES,
           body: { type: "string", maxLength: 100_000 },
+          // Gmail's own forward takes no other file.
+          ...(account.provider === "gmail" ? {} : attachable),
           from: outgoingProps.from,
         },
         required: ["message_id", "to"],
@@ -715,10 +762,16 @@ export function createMailToolSource(deps: MailToolDeps): ToolSource {
           const refused = fromRefusal(input);
           if (refused) return refused;
           // A reply draft answers a message this agent may read (and its card says which one).
-          return str(input.in_reply_to) ? checkMessage(ctx.db, str(input.in_reply_to)) : { ok: true };
+          const read = str(input.in_reply_to) ? await checkMessage(ctx.db, str(input.in_reply_to)) : null;
+          if (read && !read.ok) return read;
+          const unfit = await checkFiles(input, ctx);
+          return unfit ? { ok: false, message: unfit } : { ok: true };
         },
         execute: async (input, ctx) => {
           try {
+            const carried = await toAttach(input, ctx);
+            if (typeof carried === "string") return { content: carried, isError: true };
+            const attachments = await withBytes(carried);
             const saved = await withMailbox(ctx.db, account, (p) =>
               p.createDraft({
                 ...fromField(draftFrom(input)),
@@ -728,6 +781,7 @@ export function createMailToolSource(deps: MailToolDeps): ToolSource {
                 subject: str(input.subject),
                 text: str(input.body),
                 ...(str(input.in_reply_to) ? { inReplyTo: str(input.in_reply_to) } : {}),
+                ...(attachments.length > 0 ? { attachments } : {}),
               }),
             );
             return { content: `Draft saved in ${account.address} (id ${saved.id}).`, data: { draftId: saved.id } };

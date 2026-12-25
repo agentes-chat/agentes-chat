@@ -58,7 +58,7 @@ import type { MemoryJudging } from "./context/items";
 import { ConflictError, ForbiddenError, NotFoundError } from "./errors";
 import { publishChannelEvent, publishUserEvent } from "./events";
 import { cutMarked } from "./format";
-import { type MailPreview, parseMailDetail, withoutReplyPrefix } from "./mail/preview";
+import { fileAt, type MailPreview, parseMailDetail, withoutReplyPrefix } from "./mail/preview";
 import { formatAddress } from "./mail/text";
 import {
   notifyApproval,
@@ -100,11 +100,13 @@ const {
 } = schema;
 
 /** The email a mail approval would write (a draft, a send, a reply or a forward), as its card shows it. */
-export interface ApprovalEmail extends MailPreview {
+export interface ApprovalEmail extends Omit<MailPreview, "files"> {
   verb: "draft" | "send" | "reply" | "forward";
   /** The mailbox it goes through, and its provider's name ("iCloud", "Gmail"; null: unknown). */
   mailbox: string;
   provider: string | null;
+  /** The files that leave with it. `id`: the Drive's; null: one the message it forwards came with. */
+  files?: { id: string | null; version: number | null; name: string; size: number }[];
 }
 
 export interface ApprovalView {
@@ -490,8 +492,16 @@ export function approvalEmail(
 ): ApprovalEmail | null {
   const verb = MAIL_VERBS.find((v) => row.tool.startsWith("mail_") && row.tool.endsWith(`_${v}`));
   if (!verb) return null;
-  const preview = parseMailDetail(row.detail) ?? previewFromParams(row.params, mailbox.address, verb);
-  return preview ? { ...preview, verb, mailbox: mailbox.address, provider: mailProviderName(mailbox) } : null;
+  const preview: MailPreview | null =
+    parseMailDetail(row.detail) ?? previewFromParams(row.params, mailbox.address, verb);
+  if (!preview) return null;
+  const files = preview.files?.map(({ id, pin, name, size }) => ({
+    ...(id === null ? { id, version: null } : fileAt(id, pin)),
+    name,
+    size,
+  }));
+  const letter = { ...preview, verb, mailbox: mailbox.address, provider: mailProviderName(mailbox) };
+  return { ...letter, files };
 }
 
 function previewFromParams(params: Record<string, unknown>, address: string, verb: ApprovalEmail["verb"]) {

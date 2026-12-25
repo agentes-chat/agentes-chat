@@ -341,6 +341,8 @@ export interface ToolDefinition {
   ahead?: boolean;
   /** Human summary of a call, for approval cards. */
   describe?(input: Record<string, unknown>): { title: string; detail?: string };
+  /** Its detail keeps itself short: the card's cut (`APPROVAL_DETAIL_CHARS`) would take what has to be read. */
+  wholeDetail?: true;
   /**
    * What a call's card names that only the workspace knows (the files it takes, by title), read when it asks: the
    * card's detail in place of `describe`'s.
