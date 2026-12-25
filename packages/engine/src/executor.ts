@@ -5961,8 +5961,9 @@ async function executeRunInner(
       ...(cut ? { noInternet: { cause: cut.cause, since: cut.since, key: cut.key } } : {}),
       ...(busy && u.room ? { room: u.room } : {}),
     };
+    // Waiting its turn for room is how a busy computer works, no failure (`ROOM_WAIT` finds the step).
     if (!stillBusy)
-      await addRunStep(db, run, "error", {
+      await addRunStep(db, run, busy ? "context" : "error", {
         reason: "brain_unavailable",
         code: u.code,
         message: u.message,

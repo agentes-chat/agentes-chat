@@ -515,6 +515,8 @@ const errorClassSql = (data: SQL) => {
 /** What a long work paused near (`usage_wait` with a `pause`). */
 const PAUSE_SOURCES = ["plan", "budget"] as const;
 const USAGE_WAIT = sql`(${KIND} = 'error' and ${DATA}->>'reason' = 'usage_wait')`;
+/** A wait for room on a busy computer: a `context` step that says why, as an error step does. */
+const WAITED_FOR_ROOM = sql`(${KIND} = 'context' and ${DATA}->>'reason' = 'brain_unavailable')`;
 /** An error step of a turn whose CLI the computer stopped for its silence (`brain_stalled`). */
 const STALLED = sql`(${KIND} = 'error' and ${DATA}->>'reason' = 'brain_stalled')`;
 /** An error step of a call the brain's CLI refused on its own before it ran (`brain_refused`). */
@@ -575,7 +577,7 @@ const stepColumns = {
     boolean | null
   >`case when ${KIND} = 'tool_result' then coalesce(${DATA}->'isError' = 'true'::jsonb, false) end`,
   refusal: sql<string | null>`case when ${KIND} = 'tool_result' then ${DATA}->'data'->>'refusal' end`,
-  code: sql<string | null>`case when ${KIND} = 'error' then ${DATA}->>'code'
+  code: sql<string | null>`case when ${KIND} = 'error' or ${WAITED_FOR_ROOM} then ${DATA}->>'code'
     when ${KIND} = 'tool_result' then ${DATA}->'data'->>'code' end`,
   // The context step precedes the comparison. Read its verdict by the indexed agent_run_id, even for old runs.
   scriptMode: sql<string | null>`case when ${KIND} = 'context' then ${DATA} #>> '{routineScript,mode}'
@@ -591,7 +593,7 @@ const stepColumns = {
   errorStatus: sql<number | null>`case when ${KIND} = 'tool_result' then ${errorStatusSql(sql`${DATA}`)} end`,
   // A context step's: why a run's unread messages were handed on (`handOn`), how the triage said the agent takes a
   // message sent while it works (`steerTriage`), what the fast reply decided about one (`talkerDecision`).
-  reason: sql<string | null>`case when ${KIND} = 'error'
+  reason: sql<string | null>`case when ${KIND} = 'error' or ${WAITED_FOR_ROOM}
     or (${KIND} = 'context' and ${DATA} ?| array['redispatchedMessageIds', 'steerTriage', 'talkerDecision'])
     then ${DATA}->>'reason' end`,
   // The run a hand-on or a closed catch-up sent its messages to.
@@ -709,7 +711,8 @@ export async function operatorRunTrace(
     if (s.kind === "tool_call" && toolUseId) called.set(toolUseId, s.at);
     const auto = listedOf(AUTO_SOURCES, autoSource);
     const since = s.kind === "tool_result" && toolUseId ? called.get(toolUseId) : undefined;
-    const reason = s.kind === "context" ? listedOf(RELEASE_REASONS, s.reason) : codeOf(s.reason);
+    const reason =
+      s.kind === "context" && s.reason !== "brain_unavailable" ? listedOf(RELEASE_REASONS, s.reason) : codeOf(s.reason);
     const paused = listedOf(PAUSE_SOURCES, pauseSource);
     return {
       ...s,

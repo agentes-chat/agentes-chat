@@ -221,7 +221,8 @@ test("no room on the computer: nothing in the chat, the person's message says it
     .select()
     .from(schema.agentRunSteps)
     .where(eq(schema.agentRunSteps.runId, run?.id ?? ""));
-  expect(steps.filter((s) => s.data.reason === "brain_unavailable")).toHaveLength(1);
+  // Waiting its turn is no failure: a `context` step, never an `error` one.
+  expect(steps.filter((s) => s.data.reason === "brain_unavailable").map((s) => s.kind)).toEqual(["context"]);
 
   // Room: the turn runs and the answer comes.
   await drainOutbox(f.db, handlers, { now: new Date(Date.now() + 2 * COMPUTER_BUSY_RETRY_MS + 2_000) });
