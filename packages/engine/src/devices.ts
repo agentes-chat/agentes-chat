@@ -20,6 +20,7 @@ import {
   type TaskRoomReport,
 } from "@agenteschat/adapters";
 import { and, type Database, type Executor, eq, gt, inArray, isNull, lt, rowsOf, schema, sql } from "@agenteschat/db";
+import { codingAppIds, codingApps, isDirectCodingApp } from "@agenteschat/providers/coding";
 import { AUDIENCE_MODES, type AudienceMode } from "./audience";
 import { recordAudit } from "./audit";
 import { announceCodeSessionById } from "./code-session-events";
@@ -405,6 +406,38 @@ export const mayManageDevice = (
   ownerUserId: string | null,
 ) => ownerUserId === userId || can(membership, "configure");
 
+const unseen = (s: DeviceStatus): DeviceStatus => (s.kind === "offline" ? { ...s, lastSeenAt: null } : s);
+
+const CODING_TOOLS = new Set<string>(
+  codingAppIds.filter(isDirectCodingApp).flatMap((id) => Object.values(codingApps[id].toolchains)),
+);
+
+/**
+ * A connected computer as someone who may not manage it reads it: its name, system, owner, state and rule, none of its
+ * details (host name, hardware, versions, tools, when it was last seen).
+ * A coding app agents open there stays for whoever may run commands on it: the connectors page names that computer.
+ */
+const withoutDetails = (d: ComputerDevice): ComputerDevice => ({
+  ...d,
+  hostname: "",
+  arch: "",
+  cpus: null,
+  cpuModel: null,
+  cores: null,
+  system: null,
+  model: null,
+  memoryGb: null,
+  toolchains: d.commandsAllowed
+    ? Object.fromEntries(Object.entries(d.toolchains).filter(([tool]) => CODING_TOOLS.has(tool)))
+    : {},
+  permissions: [],
+  lastSeenAt: null,
+  status: unseen(d.status),
+  phones: d.phones.map((p) =>
+    p.mayManage ? p : { ...p, model: "", osVersion: "", lastSeenAt: null, status: unseen(p.status) },
+  ),
+});
+
 /** The holder a phone op runs for. */
 export const phoneHolder = (h: Omit<PhoneHolder, "since"> & { since?: string }): PhoneHolder => ({
   ...h,
@@ -509,13 +542,16 @@ function phoneStatus(
 
 /**
  * `GET …/devices`: the workspace's computers (the workspace's own first) with the phones they reach, as `viewerUserId`
- * sees them. Every member sees every device, its owner and status; join requests only their link's maker and admins.
+ * sees them. Every member sees every device, its owner and status; a connected computer's details only who may manage
+ * it (`withoutDetails`), unless `full`: an agent picks a computer by them. The workspace's own belongs to nobody, and
+ * its size is its plan's: every member's to read. Join requests only their link's maker and admins.
  */
 export async function listDevices(
   db: Database,
   orgId: string,
   viewerUserId: string,
   now = new Date(),
+  { full = false }: { full?: boolean } = {},
 ): Promise<DevicesList> {
   const membership = await requirePermission(db, viewerUserId, orgId, "read");
   const admin = can(membership, "configure");
@@ -612,7 +648,7 @@ export async function listDevices(
     const failed = (failing.get(m.id) ?? [])
       .filter((f) => names.agents.has(f.agentId))
       .sort((a, b) => Date.parse(a.since) - Date.parse(b.since));
-    return {
+    const device: ComputerDevice = {
       id: m.id,
       machineKind: m.kind,
       name: m.name,
@@ -688,6 +724,7 @@ export async function listDevices(
           };
         }),
     };
+    return full || managed || mayManage ? device : withoutDetails(device);
   });
 
   const asking = await db

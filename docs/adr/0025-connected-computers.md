@@ -220,3 +220,21 @@ short. Nothing queues and nothing is capped: with the processor free, agents run
   is left as it is.
 - **System mode is out**: a server's agents already share the processor by slice (`agentLimits`), and nobody sits at it.
 - **No setting**: on for every such computer.
+
+## Amendment (2026-12-25): a computer's details are for who manages it
+
+Every member still sees each computer: its name, drawing (`os`, `formFactor`), owner, state, who may use it and its
+room for tasks. The rest goes only to whoever connected it and whoever holds `configure`: host name, architecture,
+model, system version, processor, memory, toolchains, the OS permissions it waits on, its runner's, browser's and Codex
+sandbox's facts, and when it was last seen; the same for the model, version and last seen of the phones it reaches. The
+server leaves them out of `GET …/machines` and `GET …/devices` (`withoutDetails`), so no app has to hide them; the
+fields stay, empty or null, for the apps already installed.
+
+- The workspace's own computer is left as it was: nobody owns it, and its size is the plan's.
+- An agent still picks a computer by its tools (`computer_status`, `listDevices` with `full`), so it can name them.
+- Whoever may run commands on a computer still reads which coding app is on it (ADR 0320), since the connectors
+  page names the computer the app opens on.
+- `cliFetch` and `cliFetchable` stay everyone's: an agent's owner waits on that fetch, or asks for the program, on
+  someone else's computer, and `machine.updated` already says it to every member.
+- The iPhone guide lists only the Macs the person may manage: its first steps read the Mac's Xcode and Apple Account,
+  and the iPhone becomes the Mac's owner's.

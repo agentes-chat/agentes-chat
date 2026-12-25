@@ -756,7 +756,7 @@ export async function devicesForRequester(
   const requester = await deviceRequester(ctx);
   if (!requester) return { text: "" };
   // Someone no longer in the workspace sees no devices.
-  const all = await listDevices(ctx.db, ctx.orgId, requester).catch(() => null);
+  const all = await listDevices(ctx.db, ctx.orgId, requester, undefined, { full: true }).catch(() => null);
   if (!all) return { text: "" };
   const { devices } = all;
   const people = await firstNames(ctx.db, [
@@ -869,7 +869,7 @@ export async function autoComputer(ctx: ToolContext): Promise<string> {
   const agent = await getAgentCached(ctx.db, ctx.orgId, ctx.agentId);
   const homeId = await homeOf(ctx);
   if (!requester || !homeId) return "";
-  const list = await listDevices(ctx.db, ctx.orgId, requester).catch(() => null);
+  const list = await listDevices(ctx.db, ctx.orgId, requester, undefined, { full: true }).catch(() => null);
   const home = list?.devices.find((d) => d.id === homeId);
   if (!list || !home || roomNow(home)) return "";
   return helpers(list, helpedFor(agent, requester), homeId)[0]?.name ?? "";

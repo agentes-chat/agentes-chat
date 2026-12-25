@@ -4,6 +4,7 @@ import type { MachineReplies, MachineRequest } from "@agenteschat/adapters";
 import { and, eq, schema } from "@agenteschat/db";
 import type { ModelRequest } from "@agenteschat/providers";
 import {
+  addChannelMember,
   afterDeviceAccessDecided,
   autoComputer,
   createDeviceToolSource,
@@ -17,6 +18,7 @@ import {
   getMessage,
   grantScopes,
   holdsMessages,
+  listDevices,
   type MachineCaller,
   type MachineHub,
   MachineRequestError,
@@ -139,8 +141,8 @@ async function world(
   };
 }
 
-async function runCtx(body = "@dev oi"): Promise<ToolContext> {
-  const msg = await postPersonMessage({ db: f.db, pubsub: f.pubsub }, f.owner.id, f.org.id, f.general.id, { body });
+async function runCtx(body = "@dev oi", asker = f.owner.id): Promise<ToolContext> {
+  const msg = await postPersonMessage({ db: f.db, pubsub: f.pubsub }, asker, f.org.id, f.general.id, { body });
   await drainOutbox(f.db, f.handlers);
   const [run] = await f.db.select().from(schema.agentRuns).where(eq(schema.agentRuns.triggerMessageId, msg.id));
   if (!run) throw new Error("no run");
@@ -295,6 +297,24 @@ describe("computer on someone else's device", () => {
     const host = await call(ctx, "computer_status", { computer: "Sam's MacBook" });
     expect(host.content).toContain('described as "QA phone"');
     expect(host.content).toContain(DESCRIPTIONS_ARE_DATA);
+  });
+
+  test("computer_status names a computer's tools and size for a member who can't read them on its page", async () => {
+    const w = await world();
+    const lia = await addMember(f.db, f.org.id, "member", "Lia Souza");
+    await addChannelMember(f.db, f.owner.id, f.org.id, f.general.id, { userId: lia.id });
+    await f.db
+      .update(schema.machines)
+      .set({
+        audienceMode: "everyone",
+        size: { cpus: 12, memoryGb: 32, diskGb: 1000 },
+        executors: { toolchains: { git: "2.47" } },
+      })
+      .where(eq(schema.machines.id, w.mac.machineId));
+    const listed = (await listDevices(f.db, f.org.id, lia.id)).devices.find((d) => d.id === w.mac.machineId);
+    expect(listed).toMatchObject({ mayManage: false, cpus: null, toolchains: {} });
+    const said = await call(await runCtx("@dev oi", lia.id), "computer_status", {});
+    expect(said.content).toContain("- \"Sam's MacBook\" (Linux x64 12 CPUs, 32 GB; Sam's): ready.\n  Tools: git 2.47.");
   });
 
   test('computers free to help: listed by computer_status, and start_task\'s "auto" goes there only when its own has no room', async () => {
