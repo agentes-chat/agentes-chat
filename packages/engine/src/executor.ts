@@ -97,6 +97,7 @@ import {
   autoLine,
   autoModelFor,
   autoWanted,
+  brainModelForTier,
   chooseAutoModel,
   fallbackChoice,
   inMission,
@@ -546,6 +547,7 @@ import {
   type AccountMove,
   type AccountSwitch,
   chosenComputerFree,
+  type HomeBrain,
   movedAccountPlan,
   type NextAccount,
   nextAccountPlan,
@@ -876,10 +878,10 @@ export interface Transcript {
    */
   addsTo?: true | "promise";
   /**
-   * A reply held for its wording (`tool_names`, `local_paths`, `language`), always one the run would otherwise have
-   * posted: unseen, and never merged into its next words. It goes out wherever the run ends before any (an empty
-   * rewrite, a pass, a failure, a stuck end, a stop, the restart sweep); a run that parks keeps it until it resumes
-   * or ends, and a pause card drops it.
+   * A reply held for its wording (`tool_names`, `local_paths`, `language`), or because more was asked in the call before
+   * it was heard (`UNHEARD_NOTE`), always one the run would otherwise have posted: unseen, and never merged into its next
+   * words. It goes out wherever the run ends before any (an empty rewrite, a pass, a failure, a stuck end, a stop, the
+   * restart sweep); a run that parks keeps it until it resumes or ends, and a pause card drops it.
    */
   heldWording?: string;
   /** A background report reopened for more work. Only a normal, silent finish can publish this draft. */
@@ -1221,7 +1223,7 @@ export interface Transcript {
       bridged?: boolean;
       /** Bridged during a turn not over yet: that turn's job resumes the run once it ends (`suspendedByBridge`). */
       inTurn?: boolean;
-      /** A bridged question: when it was asked (ms), to post only the text the brain wrote before it. */
+      /** When a bridged call paused the run (ms), to tell the text the brain wrote before it. */
       askedAt?: number;
       /** A mission tool's own wait (a blocking decision, a review): its id; the answer comes as `result`. */
       waitId?: string;
@@ -3427,6 +3429,8 @@ async function executeRunInner(
     if (transcript?.heldBlind && transcript.executedCalls) return r === "held" ? held : words;
     return r === "held" ? held : r === "reply" && !transcript?.heldMeanwhile ? words : `${held}\n\n${words}`;
   };
+  /** Asked for more in the call before its answer was heard (`UNHEARD_NOTE`): what it writes as it stops may hold it. */
+  const unheardAnswer = () => Boolean(callAsk && transcript?.heldWording);
   const pauseWords = async (lead: string, asksQuestion: boolean) => {
     const said = await heldWords(lead);
     const forTeam = said && said === lead && !asksQuestion && fromApp(await authority());
@@ -4549,6 +4553,15 @@ async function executeRunInner(
   // the agent pinned to its own since, or its own account changed by a person: its own takes it, in a fresh session,
   // unless the plan cut a turn there after it worked (only that session may finish it).
   const moved = transcript.accountMove;
+  /** What the agent's own sign-in thinks with: a run moved onto another maker's account comes back to it. */
+  const home: HomeBrain = { kind: brainPlan.kind, ...(brainPlan.model ? { model: brainPlan.model } : {}) };
+  /** `home` with its "Automático" replaced by the model of the size this run chose. */
+  const homeBrain = (): HomeBrain => {
+    if (!isAutoModel(home.model)) return home;
+    const tier = (transcript as Transcript).autoModel?.tier;
+    const model = tier ? brainModelForTier(home.kind, tier) : undefined;
+    return { kind: home.kind, ...(model ? { model } : {}) };
+  };
   if (moved && brainPlan.kind !== "model" && brainPlan.session) {
     const there =
       (brainPlan.account?.id ?? OWN_SIGN_IN) === moved.from && !agent.brainAccountPinned
@@ -5379,11 +5392,10 @@ async function executeRunInner(
     triedThisClaim.add(homeId);
     const tried = [...triedThisClaim];
     const person = isRightHand(agent) ? await rightHandPerson(db, agent, run) : null;
-    const kind = plan.kind;
     // What the run already did is only in the session it leaves: a fresh one is told of it (`noteMoved`).
     const started = run.turns > 0 || (await doneInRun()).length > 0;
     const next = await nextAccountPlan(deps, await planAgent(), plan, tried, {
-      session: async (machineId, accountId) =>
+      session: async (kind, machineId, accountId) =>
         started
           ? null
           : movedSession(db, agent, run, kind, replyThreadId ?? run.channelId, machineId, accountId, {
@@ -5396,12 +5408,23 @@ async function executeRunInner(
       forPerson: person,
       asker: isRightHand(agent) ? null : await runAsker(db, agent, run),
       own,
+      home: homeBrain(),
+      // A confidential thread's words stay with one provider (ADR 0190).
+      ...(ctx.confidential ? { sameKind: true } : {}),
     });
     if (!next.plan?.session) return next;
     // No account: back on the computer's own sign-in it started on (`nextAccountPlan` offers it only as `own`).
     const to = next.plan.account;
     const toId = to?.id ?? OWN_SIGN_IN;
     await db.update(agentRuns).set({ brainSessionId: next.plan.session.id }).where(eq(agentRuns.id, run.id));
+    // Another maker's account: its own CLI thinks from here.
+    if (next.plan.kind !== plan.kind) {
+      brain = createBrain(deps, thinker, run, next.plan.kind, turnToken, () => transcript as Transcript, refusedTools);
+      await recordRunBrain(db, run.id, next.plan.kind, next.plan.session.machineId);
+      run = { ...run, brain: next.plan.kind };
+      thinksAs(next.plan.kind);
+      if (next.plan.kind !== "claude_code") await onDemandForOtherBrain(t);
+    }
     plan = next.plan;
     triedThisClaim.add(toId);
     // Left for a free account, not refused: it takes the run back when that one fills up.
@@ -6199,9 +6222,15 @@ async function executeRunInner(
       const both = before && !after.includes(before) ? [before, after].filter(Boolean).join("\n\n") : after;
       text = withoutSaidNow(both, t.saidNow);
       at = new Date(asked.cardAt.getTime() - 1);
-    } else if (text) {
+    } else {
+      if (unheardAnswer()) {
+        const askedAt = Math.min(...(t.pending?.calls ?? []).flatMap((c) => (c.bridged && c.askedAt) || []));
+        const before = Number.isFinite(askedAt) ? (turnText?.textBefore(askedAt, ASKED_GRACE_MS) ?? "") : "";
+        const [lead, last] = [stripSentinel(before), stripSentinel(said)];
+        text = withoutSaidNow(last.includes(lead) ? last : [lead, last].filter(Boolean).join("\n\n"), t.saidNow);
+      }
       // A secret or an approval: what it wrote says what the card is for, so it reads before the card.
-      const cardAt = await bridgedCardAt(t);
+      const cardAt = text ? await bridgedCardAt(t) : null;
       if (cardAt) at = new Date(cardAt.getTime() - 1);
     }
     // A background run never posts by itself (ADR 0053 §5): its cards speak for it.
@@ -8556,7 +8585,7 @@ async function executeRunInner(
         // card, with a reply it held back (`heldWords`). Earlier narration is in the steps. A background run never
         // posts by itself (ADR 0053 §5): its cards speak for it.
         const text = withoutSaidNow(stripSentinel(turnText), t.saidNow);
-        const spoken = run.background ? "" : asks.length > 0 ? text : pauseLead(text);
+        const spoken = run.background ? "" : asks.length > 0 || unheardAnswer() ? text : pauseLead(text);
         const { said, mark } = await pauseWords(repeatsLastPost(spoken) ? "" : spoken, asks.length > 0);
         // Its cards are its next step: a reply held for its wording no longer stands in for an answer.
         delete t.heldWording;
@@ -9309,7 +9338,16 @@ async function executeRunInner(
         // Asked out loud in a call: the call hears one answer, its last. Words on the way (a promise, an answer before
         // what came in) are held for it (`held`), never posted in the call's chat; they go out if nothing better comes.
         if (callAsk && text) {
-          t.held = text;
+          // Its next words take its place whole: joined to them, the call would hear the answer to an ask since corrected.
+          if (still.pending.length > 0) {
+            t.heldWording = await publishable(db, replyThreadId, text);
+            delete t.held;
+            delete t.heldBlind;
+            delete t.heldMeanwhile;
+            t.postedUpTo = t.messages.length;
+            appendUserText(t, UNHEARD_NOTE);
+            if (plan.kind !== "model") nextPrompt = [nextPrompt, UNHEARD_NOTE].filter(Boolean).join("\n");
+          } else t.held = text;
           await saveTranscript(db, t);
           continue;
         }
@@ -10554,18 +10592,21 @@ const LIFTS_QUESTION = new Set(["asked", "judged", "ask_long"]);
 /**
  * The quiet notes on a reply: Fast was refused and it came at standard speed (`meta.speedFallback`, the apps say so
  * under the reply), the plan refused the model "Automático" picked (`meta.modelStandIn`), or it thought on another
- * computer because its own was full or away (`meta.spilled`, ADR 0233).
+ * computer because its own was full or away (`meta.spilled`, ADR 0233), or went on with another account at its plan's
+ * limit (`meta.wentOn`: the account it moved to, as the run's details name it, ADR 0041 §6).
  */
 const withFallback = (t: Transcript, meta: Record<string, unknown> | undefined) => {
   const spilled = t.spill?.toName
     ? { to: t.spill.toName, from: t.spill.fromName ?? null, cause: t.spill.cause ?? "full" }
     : null;
-  return t.speedFallback || t.modelStandIn || spilled
+  const wentOn = t.accountSwitch?.to;
+  return t.speedFallback || t.modelStandIn || spilled || wentOn
     ? {
         ...(meta ?? {}),
         ...(t.speedFallback ? { speedFallback: true } : {}),
         ...(t.modelStandIn ? { modelStandIn: t.modelStandIn } : {}),
         ...(spilled ? { spilled } : {}),
+        ...(wentOn ? { wentOn } : {}),
       }
     : meta;
 };
@@ -10630,6 +10671,10 @@ export const OVERTAKEN_MAX_CHARS = 200;
 /** What the next turn reads before the messages that overtook its reply: its draft, unsent, and to answer all of it. */
 export const overtakenNote = (draft: string) =>
   `[Your reply was not sent: they wrote again before it went out (their new messages follow). It was: "${cutText(draft.trim(), 600)}". Answer everything they said, the earlier messages too, in one message, as your first answer to them.]`;
+
+/** What the next turn of work asked in a call reads before what came in while it wrote its answer. */
+export const UNHEARD_NOTE =
+  "[Nobody heard your answer above: they said more before it went out (it follows). What you write next is all the call hears, so write the whole answer, with what still holds of the one above. If you stop first for a question, an approval or a secret, write what still holds of it right before that call: it is said while you wait. If nothing changes, end without text and it is said as it is.]";
 
 export function appendUserText(t: Pick<Transcript, "messages">, text: string) {
   const last = t.messages.at(-1);
