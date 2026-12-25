@@ -174,8 +174,10 @@ One rule, `wordsOf` in `message-origin.ts`, for every message under a person's n
 | Written by the server in their name (a routine's text, a task's start, a thread's title, "joined") | None, and no later word either |
 | Where they are, shared from its card | Nothing: that point is for the agent alone, and no judge reads it |
 
-What fills the composer (a skill picked with `/`, by its name alone; a first task) is theirs once they send it. No app
-edits a message; a deleted one counts for nothing.
+What fills the composer (a skill picked with `/`, by its name alone; a first task) is theirs once they send it. A
+message counts as it reads now ([0336](0336-edit-and-delete-a-message.md)), and a deleted one counts for nothing. An
+order edited after they had said more, or edited or deleted once a post was freed by it, opens the card: what it says is
+not what was judged. A later message that was edited is read once more alone, since its new words may be the last.
 
 ## Why not
 
