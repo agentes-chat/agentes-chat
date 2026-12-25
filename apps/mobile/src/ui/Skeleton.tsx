@@ -50,8 +50,11 @@ export function SkeletonList({ rows = 4, roomy }: { rows?: number; roomy?: boole
   );
 }
 
-/** A grouped row's shape while it loads (a mark, the label and its small line), for a list whose rows are `GroupedRow`. */
-export function RowBones({ name = 44 }: { name?: number }) {
+/**
+ * A grouped row's shape while it loads (a mark, the label and its small line), for a list whose rows are `GroupedRow`.
+ * `oneLine`: a label alone, its mark where a line icon stands.
+ */
+export function RowBones({ name = 44, oneLine = false }: { name?: number; oneLine?: boolean }) {
   const { colors } = useTheme();
   const pulse = usePulse();
   const bone = { backgroundColor: colors.plate };
@@ -61,12 +64,18 @@ export function RowBones({ name = 44 }: { name?: number }) {
       accessibilityElementsHidden
       importantForAccessibility="no-hide-descendants"
     >
-      <View style={styles.lead}>
-        <View style={[styles.mark, bone]} />
-      </View>
+      {oneLine ? (
+        <View style={styles.icon}>
+          <View style={[styles.glyph, bone]} />
+        </View>
+      ) : (
+        <View style={styles.lead}>
+          <View style={[styles.mark, bone]} />
+        </View>
+      )}
       <View style={styles.tx}>
         <View style={[styles.bar12, bone, { width: `${name}%` }]} />
-        <View style={[styles.bar10, bone, { width: "72%" }]} />
+        {oneLine ? null : <View style={[styles.bar10, bone, { width: "72%" }]} />}
       </View>
     </Animated.View>
   );
@@ -313,6 +322,8 @@ const styles = StyleSheet.create({
   },
   lead: { width: GROUPED_ROW.lead, alignItems: "center" },
   mark: { width: 30, height: 30, borderRadius: 15 },
+  icon: { width: 24, alignItems: "center" },
+  glyph: { width: 22, height: 22, borderRadius: 7 },
   bar12: { height: 12, borderRadius: 6 },
   bar10: { height: 10, borderRadius: 6 },
   line: { borderRadius: 6 },

@@ -45,6 +45,7 @@ import {
   GroupedList,
   GroupedRow,
   ProviderLogo,
+  RowBones,
   SectionHeader,
   Text,
   useToast,
@@ -53,6 +54,7 @@ import { router } from "@/ui/navigation";
 import { openAgentEdit } from "../agents/AgentEditScreen";
 import { AgentMissing } from "../agents/AgentMissing";
 import { BudgetField } from "../agents/BudgetSection";
+import { PartFailed } from "../agents/page/PartFailed";
 import { AiChoiceFields, addAiExtra } from "../ai/AiChoice";
 import { openConnectAi } from "../ai/NoAiCard";
 import { openPage, PlanHoldNote, usePlanHold } from "../ai/parts";
@@ -269,10 +271,18 @@ export function RightHandMine({ agent }: { agent: Agent }) {
   const { t } = useTranslation();
   const { orgId } = useOrg();
   const meId = useMeId();
-  const view = useAgentBrain(orgId, agent.id).data;
+  const brain = useAgentBrain(orgId, agent.id);
   const platform = usePlatformKey(orgId).data === true;
-  const status = mineStatus(view, meId ?? "", platform, agent.brain?.maker);
-  if (!status) return null;
+  const status = mineStatus(brain.data, meId ?? "", platform, agent.brain?.maker);
+  if (!status) {
+    if (brain.isError) return <PartFailed error={brain.error} onRetry={() => void brain.refetch()} />;
+    return (
+      <GroupedList>
+        <RowBones name={34} oneLine />
+        <RowBones name={42} oneLine />
+      </GroupedList>
+    );
+  }
   const hint = {
     name: t("common.about", { label: t("rightHand.settings.mine") }),
     text: t("rightHand.settings.mineHelp", agentGrammar(agent.name)),

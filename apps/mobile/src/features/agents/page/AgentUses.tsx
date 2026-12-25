@@ -2,18 +2,14 @@ import { useAgentAccess } from "@agenteschat/client";
 import { accessParts, inUse } from "@agenteschat/client/lib/access-levels";
 import { isRefused } from "@agenteschat/client/lib/errors";
 import { useTranslation } from "react-i18next";
-import { StyleSheet, View } from "react-native";
-import Animated from "react-native-reanimated";
-import { Button, GROUPED_ROW, GroupedHeader, GroupedList, GroupedRow, LogoMark, ROW_ICON, usePulse } from "@/ui";
-import { SOFT_RADIUS } from "@/ui/radius";
-import { LoadFailed } from "../../shared/FirstUse";
-import { useColors, useOrgId } from "../../shared/hooks";
-import { useSurface } from "../../shared/parts";
+import { Button, GroupedHeader, GroupedList, GroupedRow, LogoMark, ROW_ICON, RowBones } from "@/ui";
+import { useOrgId } from "../../shared/hooks";
 import { mailboxRow, useAgentMailboxes } from "../AgentMailSection";
 import { useAppLevels } from "../AppLevels";
 import { useAgentRights } from "../rights";
 import { openAgentView } from "../view-link";
 import { Part } from "./Part";
+import { PartFailed } from "./PartFailed";
 
 /** How many stand here, past the ones given while the page is open. Its access screen has them all. */
 const SHOWN = 5;
@@ -36,7 +32,15 @@ export function AgentUses({ agentId }: { agentId: string }) {
     return (
       <Part>
         <GroupedHeader>{heading}</GroupedHeader>
-        {access.isError ? <Failed error={access.error} again={() => void access.refetch()} /> : <Bones />}
+        {access.isError ? (
+          <PartFailed error={access.error} onRetry={() => void access.refetch()} />
+        ) : (
+          <GroupedList>
+            <RowBones name={42} oneLine />
+            <RowBones name={56} oneLine />
+            <RowBones name={34} oneLine />
+          </GroupedList>
+        )}
       </Part>
     );
   }
@@ -78,46 +82,3 @@ export function AgentUses({ agentId }: { agentId: string }) {
     </Part>
   );
 }
-
-function Failed({ error, again }: { error: unknown; again: () => void }) {
-  return (
-    <View style={useSurface()}>
-      <LoadFailed size="inline" error={error} onRetry={again} />
-    </View>
-  );
-}
-
-/** Three rows' room, each with its mark and its name to come. */
-function Bones() {
-  const c = useColors();
-  const pulse = usePulse();
-  const bone = { backgroundColor: c.plate };
-  return (
-    <View
-      accessibilityElementsHidden
-      importantForAccessibility="no-hide-descendants"
-      style={[styles.bones, { backgroundColor: c.raised }]}
-    >
-      {(["42%", "56%", "34%"] as const).map((width) => (
-        <Animated.View key={width} style={[styles.row, pulse]}>
-          <View style={[styles.mark, bone]} />
-          <View style={[styles.name, bone, { width }]} />
-        </Animated.View>
-      ))}
-    </View>
-  );
-}
-
-const styles = StyleSheet.create({
-  bones: { borderRadius: SOFT_RADIUS, borderCurve: "continuous" },
-  // As `GroupedRow`: the words 52 in.
-  row: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: GROUPED_ROW.gap,
-    height: GROUPED_ROW.minHeight,
-    paddingHorizontal: GROUPED_ROW.padX,
-  },
-  mark: { width: ROW_ICON, height: ROW_ICON, borderRadius: 7 },
-  name: { height: 12, borderRadius: 6 },
-});
