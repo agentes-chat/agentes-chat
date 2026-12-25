@@ -100,6 +100,10 @@ function CallBar({ inside }: { inside: boolean }) {
   const { colors, scheme } = useTheme();
   if (!session) return null;
   const place = session.name || t("mobile.phoneCall.ongoing");
+  // A dropped call says so in place of its clock: the bar never looks like a call going on as usual. Under the name,
+  // where the words have the bar's whole width in every language.
+  const dropWords = callDropWords(session.status, session.onHold);
+  const drop = dropWords && t(dropWords);
   return (
     <View
       style={[
@@ -116,13 +120,21 @@ function CallBar({ inside }: { inside: boolean }) {
           disabled={!open}
           accessibilityRole={open ? "button" : undefined}
           accessibilityLabel={open ? t("mobile.phoneCall.returnToCallIn", { place }) : undefined}
+          accessibilityValue={drop ? { text: drop } : undefined}
           android_ripple={rippleOf(withAlpha(WORDS, 0.2))}
           style={({ pressed }) => [styles.words, pressed && styles.pressed]}
         >
-          <Text variant="subhead" numberOfLines={1} style={styles.place}>
-            {place}
-          </Text>
-          {inside ? <HereTime session={session} /> : <Time session={session} from={session.startedAt} />}
+          <View style={styles.name}>
+            <Text variant="subhead" numberOfLines={1} style={styles.place}>
+              {place}
+            </Text>
+            {drop ? (
+              <Text variant="caption" numberOfLines={1} style={styles.clock}>
+                {drop}
+              </Text>
+            ) : null}
+          </View>
+          {inside ? <HereTime session={session} clock={!drop} /> : drop ? null : <Time from={session.startedAt} />}
         </Pressable>
         <Round
           icon={session.mic ? "mic" : "micOff"}
@@ -175,7 +187,7 @@ function useOpenCall(session: CallSession | null): (() => void) | undefined {
 }
 
 /** The clock with what the call's own workspace knows of it, on screen: that it still rings, that it is recorded. */
-function HereTime({ session }: { session: CallSession }) {
+function HereTime({ session, clock }: { session: CallSession; clock: boolean }) {
   const call = useSessionCall(session);
   const line = callSeats(call, roomIdentities(session.members), useMeId() ?? "");
   return (
@@ -185,18 +197,16 @@ function HereTime({ session }: { session: CallSession }) {
           <RecordingDotSaid />
         </View>
       ) : null}
-      <Time session={session} from={clockStart(line, session.startedAt)} ringing={line.ringing} />
+      {clock ? <Time from={clockStart(line, session.startedAt)} ringing={line.ringing} /> : null}
     </>
   );
 }
 
-function Time({ session, from, ringing = false }: { session: CallSession; from: number; ringing?: boolean }) {
+function Time({ from, ringing = false }: { from: number; ringing?: boolean }) {
   const { t } = useTranslation();
-  // A dropped call says so in place of its clock: the bar never looks like a call going on as usual.
-  const drop = callDropWords(session.status, session.onHold);
   return (
     <Text variant="subhead" numberOfLines={1} style={styles.clock}>
-      {drop ? t(drop) : ringing ? t("call.ringing") : <Clock from={from} />}
+      {ringing ? t("call.ringing") : <Clock from={from} />}
     </Text>
   );
 }
@@ -242,7 +252,8 @@ const styles = StyleSheet.create({
   bar: { flexDirection: "row", backgroundColor: GROUND },
   words: { flex: 1, minWidth: 0, flexDirection: "row", alignItems: "center", gap: SPACE[2], paddingLeft: SPACE[4] },
   pressed: { opacity: 0.7 },
-  place: { flexShrink: 1, color: WORDS, fontWeight: weights.semibold },
+  name: { flexShrink: 1, minWidth: 0 },
+  place: { color: WORDS, fontWeight: weights.semibold },
   clock: { color: WORDS, fontVariant: ["tabular-nums"] },
   // Its red reads on no green.
   recorded: { height: SPACE[4], justifyContent: "center", borderRadius: SPACE[2], backgroundColor: WORDS },

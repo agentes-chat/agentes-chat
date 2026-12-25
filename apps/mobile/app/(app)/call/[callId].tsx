@@ -1,5 +1,5 @@
 import { useIsFocused, useLocalSearchParams, useNavigation, useRoute } from "expo-router";
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { CallScreen } from "@/features/calls/CallScreen";
 import { callPageCloses, callPageCovers, holdCallPage } from "@/features/calls/page";
 
@@ -12,6 +12,8 @@ export default function CallRoute() {
   const { callId = "", answer } = useLocalSearchParams<{ callId: string; answer?: string }>();
   const navigation = useNavigation();
   const { name } = useRoute();
+  /** Answer pressed again on the notification of the call shown: the address says nothing new. */
+  const [again, setAgain] = useState(0);
   const now = useRef({ callId, answer, covered: false });
   now.current = { callId, answer, covered: !useIsFocused() };
   useEffect(
@@ -21,11 +23,12 @@ export default function CallRoute() {
         if (covered) navigation.dispatch({ type: "POP_TO", payload: { name } });
         if (params.callId !== shown.callId || params.answer !== shown.answer)
           navigation.setParams({ answer: undefined, ...params } as never);
+        else if (params.answer) setAgain((n) => n + 1);
       }),
     [navigation, name],
   );
   useEffect(() => navigation.addListener("sheetDidPresent" as never, callPageCovers), [navigation]);
   // Put away by a swipe or Android's back: gone in a moment.
   useEffect(() => navigation.addListener("sheetWillDismiss" as never, callPageCloses), [navigation]);
-  return <CallScreen key={callId} callId={callId} answer={answer === "1"} />;
+  return <CallScreen key={callId} callId={callId} answer={answer === "1" ? 1 + again : 0} />;
 }

@@ -835,9 +835,9 @@ describe("a dropped call", () => {
   });
 
   test("the bar says Reconnecting or Couldn't reconnect in place of the clock", () => {
-    expect(callDropWords("reconnecting")).toBe("call.drop.title");
+    expect(callDropWords("reconnecting")).toBe("mobile.phoneCall.reconnecting");
     expect(callDropWords("lost")).toBe("call.drop.lost");
-    expect(callDropWords("connecting")).toBe("call.voice.connecting");
+    expect(callDropWords("connecting")).toBe("mobile.phoneCall.connecting");
     expect(callDropWords("connected")).toBeNull();
   });
 });

@@ -422,6 +422,10 @@ test("on a phone call, the page and the bar say so in place of the clock", async
   await act(async () => otherCall(true));
   await settle();
   expect(words().match(/You're on another call/g)).toHaveLength(2);
+  // The bar's own name doesn't have it: a screen reader hears it after that.
+  expect(document.querySelector("[aria-label^='Back to the call']")?.getAttribute("aria-valuetext")).toBe(
+    "You're on another call",
+  );
   await act(async () => otherCall(false));
   await settle();
   expect(words()).not.toContain("another call");
@@ -498,6 +502,13 @@ test("the bar is over the pages while the call is on, which are laid out as unde
   expect([bar(), words().includes("top 59")]).toEqual([0, true]);
   await act(async () => whole(false));
   expect(bar()).toBe(1);
+  // A page opened from them isn't: the microphone is never open with no bar.
+  await act(async () => whole(true));
+  await act(async () => goTo({ focused: false }));
+  expect(bar()).toBe(1);
+  await act(async () => goTo({ focused: true }));
+  expect(bar()).toBe(0);
+  await act(async () => whole(false));
   // A page of no workspace over the app's own, then gone again: one bar all the way.
   for (const out of [true, false, null]) {
     await act(async () => (out === null ? Bun.sleep(550) : outside(out)));

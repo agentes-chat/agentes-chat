@@ -1,3 +1,4 @@
+import { useIsFocused } from "expo-router";
 import { useEffect, useSyncExternalStore } from "react";
 import { TOUCH } from "@/ui/rhythm";
 
@@ -27,9 +28,13 @@ function hold(what: keyof typeof held) {
 /** Said by the bar while it is drawn. */
 export const holdCallBar = () => hold("up");
 
-/** What takes the whole screen, status bar and all (a computer lying down, slides shown), has no call bar over it. */
+/**
+ * What takes the whole screen, status bar and all (a computer lying down, slides shown), has no call bar over it. A page
+ * opened from it has.
+ */
 export function useNoCallBar(on: boolean) {
-  useEffect(() => (on ? hold("off") : undefined), [on]);
+  const whole = useIsFocused() && on;
+  useEffect(() => (whole ? hold("off") : undefined), [whole]);
 }
 const off = () => held.off.size > 0;
 export const useCallBarOff = () => useSyncExternalStore(subscribe, off, off);

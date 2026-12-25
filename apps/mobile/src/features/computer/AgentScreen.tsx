@@ -254,7 +254,9 @@ export function AgentScreen({
   const sideways = useSideways(inControl);
   const wide = sideways.wide;
   useNoCallBar(wide);
-  useEffect(holdFullSize, []);
+  // Under another page (the call's own, answered over it) nobody looks at it: the phone may be at the ear.
+  const inFront = useIsFocused();
+  useEffect(() => (inFront ? holdFullSize() : undefined), [inFront]);
   const reduced = useReducedMotion();
   const connect = blocked === null && active;
   const shown: DesktopViewState = blocked ?? page;

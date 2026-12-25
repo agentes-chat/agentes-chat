@@ -434,6 +434,25 @@ test("Answer on a notification answers that ring, never the call's next one", as
   expect(asked.filter(([what]) => what === "token")).toHaveLength(1);
 });
 
+test("Answer pressed on the notification again, after one that failed, answers again in the page that is up", async () => {
+  await open();
+  const r = ring({ orgId: ORG_ID, channelId: "dm-1" });
+  await says(r);
+  const works = token;
+  token = async () => {
+    throw new ApiError(500, "internal", "Down");
+  };
+  await pressNotice(r, "answer");
+  expect(controls()).toEqual(RINGING);
+  token = works;
+  // Longer than a double tap.
+  await pass(1_200);
+  await pressNotice(r, "answer");
+  expect(asked.filter(([what]) => what === "token")).toHaveLength(2);
+  expect(callNow()?.callId).toBe(CALL);
+  expect(opened()).toEqual([`/call/${CALL}`]);
+});
+
 test("a ring opens nothing over the call this phone is in", async () => {
   await open();
   await says(ring({ orgId: ORG_ID, channelId: "dm-1" }));

@@ -72,6 +72,7 @@ import { useCallElsewhere, useCallPlace, useCallRing, useJoinCall, useStartCall 
 import {
   callClock,
   callDropOf,
+  callDropWords,
   clockStart,
   JOIN_LIMIT_MS,
   officeViewsOf,
@@ -145,8 +146,9 @@ function useSaid(words: string) {
 /**
  * A call, over everything (ADR 0297): it rings here (Decline, Answer), it is on and this phone may join it, this
  * phone is in it (the stage), or it ended. Pulled down, the call goes on and its bar over the pages brings it back.
+ * `answer`: how many times Answer was pressed on its notification, each press an answer of its own.
  */
-export function CallScreen({ callId, answer = false }: { callId: string; answer?: boolean }) {
+export function CallScreen({ callId, answer = 0 }: { callId: string; answer?: number }) {
   const session = useCallSession();
   const mine = session?.callId === callId ? session : null;
   const orgId = useOrgId();
@@ -161,10 +163,10 @@ export function CallScreen({ callId, answer = false }: { callId: string; answer?
   const rang = useRef(false);
   /** Answer was pressed on this ring's notification, also once put away here: never the answer to the call's next ring. */
   const answers = useRef(false);
-  const pressed = useRef(false);
+  const pressed = useRef(0);
   if (answer !== pressed.current) {
     pressed.current = answer;
-    answers.current = answer;
+    answers.current = answer > 0;
   }
   const dir = useDirectory();
   // A menu or a list over the call: the stage's faces and skies hold still under it, so the sheet slides in smoothly.
@@ -191,7 +193,7 @@ export function CallScreen({ callId, answer = false }: { callId: string; answer?
   }
   rang.current ||= rings || (answers.current && called);
   if (ring && rang.current)
-    return <Ring ring={ring} over={!rings} there={there} answer={answers.current} onOver={closePage} />;
+    return <Ring ring={ring} over={!rings} there={there} answer={answers.current ? answer : 0} onOver={closePage} />;
   if (mine) return <Ended session={mine} call={call.data} elsewhere={elsewhere} />;
   if (call.isPending) return <SheetSurface>{null}</SheetSurface>;
   // Not mine to see (any more): a guest taken out while it rang, or whose call ended. The last answer stays in the cache.
@@ -215,7 +217,7 @@ function Ring({
   ring: RingHeard;
   over: boolean;
   there: boolean;
-  answer: boolean;
+  answer: number;
   onOver: () => void;
 }) {
   const { t, i18n } = useTranslation();
@@ -230,7 +232,7 @@ function Ring({
   const { join, pending } = useJoinCall();
   const [declining, setDeclining] = useState(false);
   // Answer pressed on the notification, or here before moving to the call's workspace: answered as the screen opens.
-  const [answering, setAnswering] = useState(answer);
+  const [answering, setAnswering] = useState(answer > 0);
   useEffect(() => {
     if (answer) setAnswering(true);
   }, [answer]);
@@ -894,17 +896,8 @@ function Stage({ session, call }: { session: CallSession; call: CallView | undef
       office={offices.get(tile.identity) ?? null}
     />
   );
-  const drop = session.onHold
-    ? t("mobile.phoneCall.otherCall")
-    : joining
-      ? t("mobile.phoneCall.connecting")
-      : session.status === "reconnecting"
-        ? t("mobile.phoneCall.reconnecting")
-        : session.status === "lost"
-          ? t("call.drop.lost")
-          : line.ringing
-            ? t("call.ringing")
-            : null;
+  const dropWords = callDropWords(session.status, session.onHold);
+  const drop = dropWords ? t(dropWords) : line.ringing ? t("call.ringing") : null;
   const count = t("call.people", { count: seated.length });
   useSaid(drop ?? count);
   const clock = <Clock from={clockStart(line, session.startedAt)} />;

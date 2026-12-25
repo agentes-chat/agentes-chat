@@ -550,19 +550,24 @@ export const callDropOf = (status: string): "trying" | "lost" | undefined =>
   status === "reconnecting" ? "trying" : status === "lost" ? "lost" : undefined;
 
 /**
- * What the call's bar says instead of the clock: a call still joining, dropped, or waiting while the phone is on another
- * one never reads as one going on as usual. The words' key, or null for the clock.
+ * What the call's page and its bar say instead of the clock: a call still joining, dropped, or waiting while the phone is
+ * on another one never reads as one going on as usual. The words' key, or null for the clock.
  */
 export const callDropWords = (
   status: string,
   onHold = false,
-): "mobile.phoneCall.otherCall" | "call.voice.connecting" | "call.drop.title" | "call.drop.lost" | null =>
+):
+  | "mobile.phoneCall.otherCall"
+  | "mobile.phoneCall.connecting"
+  | "mobile.phoneCall.reconnecting"
+  | "call.drop.lost"
+  | null =>
   onHold
     ? "mobile.phoneCall.otherCall"
     : status === "connecting"
-      ? "call.voice.connecting"
+      ? "mobile.phoneCall.connecting"
       : status === "reconnecting"
-        ? "call.drop.title"
+        ? "mobile.phoneCall.reconnecting"
         : status === "lost"
           ? "call.drop.lost"
           : null;
