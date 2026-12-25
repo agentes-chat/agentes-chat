@@ -8,6 +8,7 @@ import { listChannels } from "./channels";
 import { wordsOf } from "./confidential";
 import { type DmSummary, listDms } from "./dms";
 import { type LiveActivityItem, liveActivityStateOf, liveActivityStepWords } from "./live-activity";
+import { parseMailDetail } from "./mail/preview";
 import { memberPresence, memberStatus } from "./member-status";
 import { previewMediaKind, readableBody, snippetOf } from "./message-preview";
 import { fileIdsOf, listMessages } from "./messages";
@@ -230,6 +231,8 @@ async function approvalsOf(db: Database, items: LiveActivityItem[]): Promise<Map
       rows.find((r) => item.messageId !== null && r.messageId === item.messageId) ??
       rows.find((r) => r.agentId === item.agentId && (item.channelId === null || r.channelId === item.channelId));
     if (!row || readFirst(row) || carriesFiles(row)) continue;
+    // Nor one that forwards the original's files: the names may not fit here.
+    if (row.tool.startsWith("mail_") && parseMailDetail(row.detail)?.files?.length) continue;
     out.set(item, {
       id: row.id,
       title: clip(row.title, 160),

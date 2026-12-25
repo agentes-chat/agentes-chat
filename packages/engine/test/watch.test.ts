@@ -135,6 +135,14 @@ describe("watchSnapshotOf", () => {
     await f.db.update(approvals).set(files).where(eq(approvals.id, approval.id));
     const [withFiles] = (await watchSnapshotOf(f.db, f.owner.id, "en")).now;
     expect(withFiles).toMatchObject({ kind: "approval", approval: null });
+    // The ones a forward takes from the original are named by its card alone.
+    const detail = "From: ana@example.com\nTo: bia@example.com\nSubject: Fwd: Plan\nFile: - - 3 plan.pdf\n\nHere it is";
+    await f.db
+      .update(approvals)
+      .set({ tool: "mail_box_forward", params: {}, detail })
+      .where(eq(approvals.id, approval.id));
+    const [forwarded] = (await watchSnapshotOf(f.db, f.owner.id, "en")).now;
+    expect(forwarded).toMatchObject({ kind: "approval", approval: null });
 
     // Decided elsewhere: nothing left to decide on the wrist.
     await f.db.update(approvals).set({ status: "approved" }).where(eq(approvals.id, approval.id));
