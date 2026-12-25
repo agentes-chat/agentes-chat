@@ -2758,6 +2758,8 @@
     "restore": "Wiederherstellen",
     "restoreAction": "{{name}} wiederherstellen",
     "restored": "{{name}} ist wieder im Team.",
+    "restoredMany_one": "{{count}} Agent ist wieder im Team.",
+    "restoredMany_other": "{{count}} Agenten sind wieder im Team.",
     "emptyTitle": "Stell dein Team aus Agenten zusammen",
     "empty": "Jeder Agent hat eine Rolle und arbeitet mit den Personen zusammen, in denselben Kanälen.",
     "emptyViewerTitle": "Dein Team aus Agenten erscheint hier",
@@ -10660,6 +10662,28 @@
     "openInChat": "In der Unterhaltung öffnen",
     "stop": "Stoppen",
     "stoppedToast": "Ausführung gestoppt.",
+    "stopTitle": "„{{title}}“ stoppen?",
+    "stopTitleUnnamed": "Diese Ausführung der Routine stoppen?",
+    "pauseRunningTitle": "„{{title}}“ pausieren?",
+    "pauseRunningBody": "Die laufende Ausführung stoppt auch und kann nicht fortgesetzt werden.",
+    "stopBody": "{{name}} stoppt sofort. Diese Ausführung lässt sich nicht fortsetzen.",
+    "bulk": {
+      "deleteTitle_one": "{{count}} Routine löschen?",
+      "deleteTitle_other": "{{count}} Routinen löschen?",
+      "deleteBody": "Sie laufen nicht mehr und verschwinden aus der Liste. Frühere Ausführungen bleiben im Verlauf.",
+      "pauseTitle_one": "{{count}} Routine pausieren?",
+      "pauseTitle_other": "{{count}} Routinen pausieren?",
+      "runsStop": "Laufende Ausführungen stoppen auch und lassen sich nicht fortsetzen.",
+      "paused_one": "{{count}} Routine pausiert.",
+      "paused_other": "{{count}} Routinen pausiert.",
+      "resumed_one": "{{count}} Routine fortgesetzt.",
+      "resumed_other": "{{count}} Routinen fortgesetzt.",
+      "deleted_one": "{{count}} Routine gelöscht.",
+      "deleted_other": "{{count}} Routinen gelöscht.",
+      "failed_one": "{{count}} Routine ist unverändert.",
+      "failed_other": "{{count}} Routinen sind unverändert.",
+      "runsStopped": "Laufende Ausführungen wurden auch gestoppt."
+    },
     "usagePause": {
       "line": "Sie macht von selbst weiter, wenn sich das Limit zurücksetzt. In der Unterhaltung wird nichts gepostet.",
       "lineLimit": "Sie läuft von selbst, wenn das Limit zurückgesetzt ist. In der Unterhaltung wird nichts gepostet.",
@@ -21256,6 +21280,7 @@
       "label": "Tokens nach Tag und Modell",
       "byAccount": "Tokens nach Tag und Konto",
       "byAgent": "Tokens nach Tag und Agent",
+      "byDepartment": "Tokens nach Tag und Abteilung",
       "today": "heute",
       "soFar": "bisher"
     },
@@ -21296,9 +21321,7 @@
       "night": "Mitternacht bis 7 Uhr",
       "each": "Pro Antwort",
       "tokens": "{{n}} Tokens",
-      "price": "API-Preis",
-      "billed": "Von der API berechnet",
-      "keys": "{{billed}} über den Schlüssel bezahlt"
+      "billed": "Über den Schlüssel bezahlt"
     },
     "when": {
       "title": "Wann das Team arbeitet",
@@ -21380,7 +21403,6 @@
     },
     "title": "Nutzung pro Person",
     "about": "Du siehst, wie viel jede Person nutzt und mit welchen Agenten. Was in privaten Unterhaltungen steht, erscheint hier nie.",
-    "plansAbout": "Der Plan ist schon bezahlt. Dieser Betrag vergleicht nur die Nutzung zwischen Personen.",
     "sub_one": "{{month}} · {{count}} Person · {{amount}} für KI",
     "sub_other": "{{month}} · {{count}} Personen · {{amount}} für KI",
     "subPlans_one": "{{month}} · {{count}} Person · {{amount}}",
@@ -21427,6 +21449,8 @@
     "meter": {
       "of": "von {{limit}}",
       "noLimit": "· ohne Limit",
+      "ofLimit": "<b>{{percent}}</b> des Limits",
+      "ofTotal": "<b>{{percent}}</b> des Gesamtverbrauchs",
       "estimate": "≈ {{amount}} zu API-Preisen",
       "approx": "≈ {{amount}}"
     },
@@ -21492,8 +21516,7 @@
       "noLimit": "Du hast in diesem Monat kein Nutzungslimit",
       "renews": "Es erneuert sich am {{date}}.",
       "near": "Nah am Limit, bitte einen Admin um mehr.",
-      "recent": "Was du zuletzt gemacht hast",
-      "ofLimit": "{{percent}} % des Limits"
+      "recent": "Was du zuletzt gemacht hast"
     },
     "card": {
       "title": "Du hast dein Nutzungslimit für diesen Monat erreicht",
