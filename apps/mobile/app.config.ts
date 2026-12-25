@@ -26,6 +26,11 @@ const variant = process.env.APP_VARIANT ?? "production";
  */
 const platform = process.env.APP_PLATFORM ?? process.env.EAS_BUILD_PLATFORM;
 const version = platform === "android" ? versions.android : versions.ios;
+/**
+ * Whether a call rings over the lock screen on Android (ADR 0298): Google Play wants its use declared before a build
+ * may ask for it (`USE_FULL_SCREEN_INTENT`). Without it a call rings as a banner. `true` once production's is.
+ */
+const RINGS_FULL_SCREEN = variant === "preview";
 const suffix = variant === "production" ? "" : `.${variant}`;
 const apiUrl = process.env.EXPO_PUBLIC_API_URL ?? "https://app.agentes.chat";
 // Links to this host open the app (universal links / App Links); the server publishes the matching /.well-known
@@ -43,6 +48,7 @@ export const APP_LINK_PATTERNS = [
   "/invite/*",
   "/reset-password",
   "/signup",
+  "/surface-link",
   "/org/*/home",
   "/org/*/dashboards",
   "/org/*/dashboards/*",
@@ -67,6 +73,7 @@ export const APP_LINK_PATTERNS = [
   "/org/*/settings",
   "/org/*/settings/account",
   "/org/*/settings/notifications",
+  "/org/*/settings/links",
   "/org/*/settings/apps",
   "/org/*/settings/general",
   "/org/*/settings/members",
@@ -149,6 +156,7 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
       backgroundColor: "#03101f",
     },
     predictiveBackGestureEnabled: false,
+    ...(RINGS_FULL_SCREEN ? { permissions: ["android.permission.USE_FULL_SCREEN_INTENT"] } : {}),
     // Never read the phone's photos: the image picker is Android's photo picker and Salvar em Fotos only adds
     // (MediaStore needs no permission for it). Google Play asks a justification for the media reads, so keep them out
     // even if a library's manifest brings them. Playing in the background is wanted (a voice message, an audio file or
@@ -158,6 +166,11 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
       "android.permission.READ_MEDIA_IMAGES",
       "android.permission.READ_MEDIA_VIDEO",
       "android.permission.READ_MEDIA_VISUAL_USER_SELECTED",
+      // Location only while in use (expo-location below): never in the background, never as a foreground service.
+      "android.permission.ACCESS_BACKGROUND_LOCATION",
+      "android.permission.FOREGROUND_SERVICE_LOCATION",
+      // Nor from a library's manifest, while it isn't declared.
+      ...(RINGS_FULL_SCREEN ? [] : ["android.permission.USE_FULL_SCREEN_INTENT"]),
     ],
     intentFilters: [
       {
@@ -212,7 +225,7 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
         imageWidth: 120,
         resizeMode: "contain",
         backgroundColor: "#ffffff",
-        dark: { image: "./assets/images/splash-icon.png", backgroundColor: "#0f0f0e" },
+        dark: { image: "./assets/images/splash-icon.png", backgroundColor: "#000000" },
       },
     ],
     [
@@ -234,6 +247,8 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
     "./plugins/with-android-shrink-resources",
     // Native early DNS/TCP/TLS preconnect at process launch (modules/app-perf), before JS evaluates.
     "./plugins/with-native-preconnect",
+    // No location service on Android: expo-location's manifest brings two, the app starts neither (the plugin says why).
+    "./plugins/with-android-no-location-service",
     // What Android draws itself (a field's cursor and handles, a system dialog) in the app's ink, and no translucent
     // strip over the tab bar with three-button navigation.
     "./plugins/with-android-theme",
@@ -274,7 +289,8 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
     [
       // An agent's location request (ADR 0277): the point is read once, while the app is open, only when the person
       // taps Share on the request. While in use only: no Always texts, no motion, no temporary full accuracy, no
-      // background location or location service on Android (the plugin's defaults leave those off).
+      // background location or location service on Android (their permissions blocked above, the library's services
+      // removed by ./plugins/with-android-no-location-service).
       "expo-location",
       {
         locationWhenInUsePermission: "To share your location with an agent, only when you tap Share on its request.",

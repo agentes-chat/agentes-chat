@@ -48,7 +48,7 @@ import {
 import type { Auth, SessionUser } from "../auth";
 import { busyResponse, MAX_SOCKETS_PER_PERSON, retryAfterSeconds } from "../load-shed";
 import type { Logger } from "../logger";
-import { allowedOrigins, requestOriginAllowed } from "../routes/app/context";
+import { allowedOrigins, requestOriginAllowed, sessionJoinsCalls } from "../routes/app/context";
 import {
   BROWSER_FRAMES_PATH,
   BROWSER_INPUT_PER_SECOND,
@@ -405,13 +405,23 @@ export function createRealtime(deps: RealtimeDeps) {
     const mentioned = Array.isArray(mentionedUserIds)
       ? mentionedUserIds.filter((id): id is string => typeof id === "string")
       : [];
-    const message = line && typeof line === "object" && typeof (line as { id?: unknown }).id === "string" ? line : null;
+    const { quietFor, ...sent } = (line && typeof line === "object" ? line : {}) as {
+      id?: unknown;
+      quietFor?: unknown;
+    };
+    const message = typeof sent.id === "string" ? sent : null;
     void activityAudience(deps.db, channelId, thread, mentioned)
       .then(({ orgId, dm, userIds }) => {
         const event = { type: "channel.activity", channelId, threadId: thread, dm };
-        // Two frames at most, each stringified once: with the line, a socket's person is mentioned in it or not.
-        const plain = message ? { ...event, message, mentioned: false } : event;
-        const ofMentioned = message ? { ...event, message, mentioned: true } : event;
+        // A DM's row names its agent whoever wrote the line: agents talking to each other count, never show.
+        const talk = dm && (message as { agentsTalk?: unknown } | null)?.agentsTalk === true;
+        const shown = talk ? { ...message, last: undefined } : message;
+        // Three frames at most, each stringified once: with the line, a socket's person is mentioned in it or not, or
+        // it doesn't count for them (`ActivityLine.quietFor`), and their row only takes the line.
+        const plain = shown ? { ...event, message: shown, mentioned: false } : event;
+        const ofMentioned = shown ? { ...event, message: shown, mentioned: true } : event;
+        const uncounted = shown ? { ...event, message: { ...shown, counts: false }, mentioned: false } : event;
+        const frameFor = (id: string) => (mentioned.includes(id) ? ofMentioned : id === quietFor ? uncounted : plain);
         for (const ws of browsers)
           if (
             ws.readyState === 1 &&
@@ -419,7 +429,7 @@ export function createRealtime(deps: RealtimeDeps) {
             ws.data.user.id !== authorUserId &&
             userIds.has(ws.data.user.id)
           )
-            sendEvent(ws, mentioned.includes(ws.data.user.id) ? ofMentioned : plain, { scope: "user" });
+            sendEvent(ws, frameFor(ws.data.user.id), { scope: "user" });
       })
       .catch(() => {});
   });
@@ -998,6 +1008,8 @@ export function createRealtime(deps: RealtimeDeps) {
             }
           }),
           deps.pubsub.subscribe(userTopic(orgId, user.id), (event) => {
+            // A phone app too old to join calls would open a ring it can't answer: the person's other devices ring.
+            if (event.type === "call.ringing" && !sessionJoinsCalls(ws.data.sessionToken)) return;
             if (ws.readyState === 1) sendEvent(ws, event, { scope: "user" });
           }),
           // The person's own, whichever workspace this socket is for (a connector sign-in's relay, ADR 0299).

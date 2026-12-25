@@ -233,7 +233,7 @@ test("a routine waits in line first, and once it waited long thinks on its owner
   const home = await fullHome();
   const laptop = await pair(f.owner.id, "laptop");
   const { handlers, seen } = handlersSeeing();
-  const fired = await fire(f, (await channelRoutine(f)).id, new Date());
+  const fired = await fire(f, (await channelRoutine(f)).id, new Date(), "schedule");
   await drainOutbox(f.db, handlers);
   const id = fired.agentRunId ?? "";
   expect((await runOf(id))?.waitingMachineId).toBe(home);
@@ -262,17 +262,17 @@ test("a run that looked for another computer and found none looks again only onc
     createdBy: f.owner.id,
   });
   const { handlers, seen } = handlersSeeing();
-  const fired = await fire(f, (await channelRoutine(f)).id, new Date());
+  const fired = await fire(f, (await channelRoutine(f)).id, new Date(), "schedule");
   await drainOutbox(f.db, handlers);
   const id = fired.agentRunId ?? "";
   await waitedLong(id);
-  await drainOutbox(f.db, handlers, { now: new Date(Date.now() + COMPUTER_BUSY_RETRY_MS + 1_000) });
+  await drainOutbox(f.db, handlers, { now: new Date(Date.now() + COMPUTER_BUSY_RETRY_MS + 1_000), maxBatches: 5 });
   expect((await runOf(id))?.waitingMachineId).toBe(home);
   expect((await runOf(id))?.transcript).toHaveProperty("spillLookedAt");
 
   // Marked the workspace's, it could take the routine now; the next retries of the line don't look yet.
   await f.db.update(schema.machines).set({ belongsToWorkspace: true }).where(eq(schema.machines.id, theirs));
-  await drainOutbox(f.db, handlers, { now: new Date(Date.now() + 2 * COMPUTER_BUSY_RETRY_MS + 1_000) });
+  await drainOutbox(f.db, handlers, { now: new Date(Date.now() + 2 * COMPUTER_BUSY_RETRY_MS + 1_000), maxBatches: 5 });
   expect((await runOf(id))?.waitingMachineId).toBe(home);
   expect(seen).toEqual([]);
 
@@ -378,7 +378,7 @@ test("a computer its owner uses for their agents' work takes their routine at on
 
   // Home has room: the routine still starts on the computer its owner chose, and says why.
   const { handlers, seen } = handlersSeeing();
-  const fired = await fire(f, (await channelRoutine(f)).id, new Date());
+  const fired = await fire(f, (await channelRoutine(f)).id, new Date(), "schedule");
   await drainOutbox(f.db, handlers);
   const id = fired.agentRunId ?? "";
   expect((await runOf(id))?.status).toBe("done");
@@ -414,7 +414,7 @@ test("a computer used for its owner's agents' work that can't take the routine n
   const { handlers, seen } = handlersSeeing((id) =>
     id === pc ? { ...statusOf(id), executors: { detectedAt: new Date().toISOString() } } : statusOf(id),
   );
-  const fired = await fire(f, (await channelRoutine(f)).id, new Date());
+  const fired = await fire(f, (await channelRoutine(f)).id, new Date(), "schedule");
   await drainOutbox(f.db, handlers);
   const id = fired.agentRunId ?? "";
   expect((await runOf(id))?.waitingMachineId).toBe(home);
@@ -462,7 +462,7 @@ test("a computer used for its owner's agents' work that turns out not signed in 
   });
 
   const routine = await channelRoutine(f);
-  const fired = await fire(f, routine.id, new Date());
+  const fired = await fire(f, routine.id, new Date(), "schedule");
   await drainOutbox(f.db, handlers);
   const id = fired.agentRunId ?? "";
   // Its own computer, signed in, answers: no "no AI" for a sign-in the helping computer lacks.
