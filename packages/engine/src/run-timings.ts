@@ -33,10 +33,11 @@ export const MODEL_SQL = "^[A-Za-z][A-Za-z0-9_.:/-]{0,99}$";
 const CAUSE_SQL = "^[a-z_:]{1,60}$";
 
 /**
- * Whether the step `s` is a wait for the run's computer, written once per wait: in line for room (a `context` step, an
- * `error` one on older runs) or the computer away (an `error` one). It lasts until the run's next step (`roomFound`
- * when the computer takes the turn), its end or now. The words are `agent_run_steps_computer_wait_idx`'s: the planner
- * reads the waits through that index only when the statement holds its condition.
+ * Whether the step `s` is a wait for the run's computer, written once per wait: in line for room, or for one just gone
+ * or waking (a `context` step, an `error` one on older runs), or for one away for real (an `error` one). It lasts until
+ * the run's next step (`roomFound` when the computer takes the turn), its end or now. The words are
+ * `agent_run_steps_computer_wait_idx`'s: the planner reads the waits through that index only when the statement holds
+ * its condition.
  */
 export const COMPUTER_WAIT = sql`(s.kind = 'error' or s.kind = 'context') and s.data->>'reason' = 'brain_unavailable'`;
 /** Of those, the waits in line for room on a busy computer. */

@@ -438,7 +438,8 @@ export const agentRunSteps = pgTable(
   (t) => [
     unique().on(t.runId, t.seq),
     // The operator's work analytics look up a run's waits for its computer among all its steps.
-    // Waiting in line for room is a `context` step, an `error` one on older runs; the computer away is an `error` one.
+    // In line for room, or the computer just gone or waking: a `context` step, an `error` one on older runs. Away for
+    // real: an `error` one.
     index("agent_run_steps_computer_wait_idx")
       .on(t.runId)
       .where(sql`(${t.kind} = 'error' or ${t.kind} = 'context') and ${t.data}->>'reason' = 'brain_unavailable'`)
