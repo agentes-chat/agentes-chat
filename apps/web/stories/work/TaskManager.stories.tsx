@@ -151,6 +151,9 @@ export const StoppedNoCredit: StoryObj = screen(path, {
         { ...noCredit("r-theirs", ADA_ID, "Review pull request 231"), canContinue: false },
         ...busy().ended,
       ],
+      stoppedEarlier: [
+        { ...noCredit("r-digest", ATLAS_ID, "Summarize the week's reviews"), finishedAt: ago(4 * 24 * 60) },
+      ],
     },
   },
 });

@@ -312,6 +312,10 @@ html:not([data-pointer]) .tm-more:focus-visible {
 .tm-row--ended .tm-hit {
   color: var(--ink2);
 }
+/* The day it ended, on the line's end; under the words where there are no columns. */
+.tm-row--ended .tm-hit > .tm-hit__state {
+  display: inline;
+}
 
 @media (max-width: 760px) {
   .tm-search {

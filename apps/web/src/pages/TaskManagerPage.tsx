@@ -3,7 +3,7 @@ import { useCancelFollowUp, useContinueTasks, useTaskManager } from "@agentescha
 import { returnClock, returnWhen } from "@agenteschat/client/lib/agent-work";
 import { listsAgent } from "@agenteschat/client/lib/audience";
 import { errorText } from "@agenteschat/client/lib/errors";
-import { formatLineTime } from "@agenteschat/client/lib/format";
+import { dayLabel, daysBetween, formatLineTime } from "@agenteschat/client/lib/format";
 import {
   type AgentTasks,
   agentCardLine,
@@ -1057,7 +1057,8 @@ const ENDED_ICON: Record<"done" | "stopped" | "failed", IconName> = {
 /**
  * What ended today, one line: the task, its agent and where, how it ended (and who stopped it), how long it took. The
  * row opens its panel, as a task still on does: its steps and "Abrir na conversa". With no room for the columns, how
- * it ended is its mark. One that stopped for lack of credit has Continue in place of its time, for who may.
+ * it ended is its mark. One that stopped for lack of credit has Continue in place of its time, for who may; one from the
+ * days before says which day.
  */
 function EndedRow({
   task,
@@ -1082,13 +1083,14 @@ function EndedRow({
   busy: boolean;
   onContinue: () => void;
 }) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const state = endedState(task);
   const word = endedText(t, task, meId, nameOf);
   const took = formatDuration(
     t,
     Math.max(0, Date.parse(task.finishedAt) - Date.parse(task.startedAt ?? task.finishedAt)),
   );
+  const day = daysBetween(task.finishedAt, new Date()) > 0 ? dayLabel(t, i18n.language, task.finishedAt) : null;
   const sub = [agentName, taskPlace(t, task)].filter(Boolean).join(" · ");
   return (
     <li className="tm-row tm-row--ended" data-selected={selected || undefined}>
@@ -1099,7 +1101,8 @@ function EndedRow({
         <RowName
           title={taskTitle(t, task)}
           sub={sub}
-          tip={[sub, `${word} · ${took}`]}
+          state={day}
+          tip={[sub, [word, took, day].filter(Boolean).join(" · ")]}
           aria-pressed={selected}
           onClick={onOpen}
         />

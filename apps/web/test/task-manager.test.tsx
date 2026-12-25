@@ -21,7 +21,7 @@ import type {
   WorkingRun,
 } from "@agenteschat/client";
 import { keys, TASK_MANAGER_POLL_MS } from "@agenteschat/client";
-import { formatTime, keepWhole } from "@agenteschat/client/lib/format";
+import { formatTime, formatWeekday, keepWhole } from "@agenteschat/client/lib/format";
 import { usageWhenShort } from "@agenteschat/client/lib/plan-usage";
 import { applyStyles, seen, styleOf } from "@agenteschat/ui/testing";
 import { act, cleanup, fireEvent, within } from "@testing-library/react";
@@ -806,12 +806,14 @@ describe("the task manager page", () => {
     });
 
     test("one from the days before is in the same list, which no longer says today; alone, no button for all", async () => {
+      const before = ago(4 * 24 * 60);
       const view = busy();
-      view.stoppedEarlier = [stopped("Antiga", { startedAt: ago(3000), finishedAt: ago(2990) })];
+      view.stoppedEarlier = [stopped("Antiga", { startedAt: before, finishedAt: before })];
       const state = seedState({ taskManager: view });
       await open(state, "task-manager");
       expect(screen().queryByRole("button", { name: /Terminadas hoje/ })).toBeNull();
       expect(screen().getByRole("button", { name: /Encerradas/ }).textContent).toContain("3");
+      expect(rowOf("Antiga")?.querySelector(".tm-hit__state")?.textContent).toBe(formatWeekday("pt-BR", before));
       expect(screen().queryByRole("button", { name: /Continuar todas/ })).toBeNull();
       await click(within(rowOf("Antiga") as HTMLElement).getByRole("button", { name: "Antiga" }));
       await settle(4);
