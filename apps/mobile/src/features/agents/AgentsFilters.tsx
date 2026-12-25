@@ -56,8 +56,8 @@ export function AgentsFilters({
         { key: "all" as const, label: t("mobile.agents.filter.all"), count: 0 },
         { key: "working" as const, label: t("mobile.agents.workingSection"), count: working },
         { key: "free" as const, label: t("mobile.agents.filter.free"), count: 0 },
-        ...(away ? [{ key: "archived" as const, label: t("mobile.agents.filter.archived"), count: 0 }] : []),
       ]}
+      asked={away ? { key: "archived", label: t("mobile.agents.filter.archived") } : null}
       value={value}
       onChange={onChange}
       menu={{

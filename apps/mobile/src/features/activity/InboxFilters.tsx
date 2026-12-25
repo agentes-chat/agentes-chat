@@ -86,11 +86,12 @@ export function InboxFilters({
   return (
     <PlaceFilters
       label={t("notifications.filters")}
-      items={ACTIVITY_FILTERS.filter((filter) => IN_ROW.has(filter) || filter === value).map((key) => ({
+      items={ACTIVITY_FILTERS.filter((filter) => IN_ROW.has(filter)).map((key) => ({
         key,
         label: t(inboxFilterKey(key)),
         count: key === "mentions" ? mentions : 0,
       }))}
+      asked={IN_ROW.has(value) ? null : { key: value, label: t(inboxFilterKey(value)) }}
       value={value}
       onChange={onChange}
       menu={{

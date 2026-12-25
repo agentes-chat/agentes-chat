@@ -47,9 +47,9 @@ test("the words over the list are the ones asked for most; the menu at their end
   expect(phone.params).toEqual({ filter: "requests" });
 });
 
-test("a filter chosen in the menu stands over the list too, and there it is the way back", async () => {
+test("a filter chosen in the menu stands over the list too, by the first, and that one is the way back", async () => {
   await show(<ActivityScreen />, { state: inbox(), params: { filter: "unread" } });
-  expect(tabs()).toEqual(["All", "Mentions, 1", "Unread", "Done"]);
+  expect(tabs()).toEqual(["All", "Unread", "Mentions, 1", "Done"]);
   await press("All");
   expect(phone.params).toEqual({ filter: "all" });
 });
