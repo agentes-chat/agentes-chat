@@ -59,7 +59,7 @@ export function AgentNow({ agentId }: { agentId: string }) {
       ) : null}
       {inCall || said || queued ? (
         <Part headless>
-          <GroupedList>
+          <GroupedList moves>
             {inCall ? <GroupedRow key="call" icon="call" label={inCall} /> : null}
             {said ? (
               <GroupedRow
