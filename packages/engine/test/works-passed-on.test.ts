@@ -455,7 +455,9 @@ test("someone else's ask passed on to a work never reaches its turn: it runs aft
   // The work ends: her follow-up runs as her, and can't post where only the owner can.
   await endWork(deps(), await finishRun(run.id), "done");
   await drainOutbox(f.db, f.handlers);
-  expect((await messages()).filter((m) => m.channelId === diretoria.id && m.authorType === "agent")).toEqual([]);
+  // The line that says it joined comes seconds later, and may be there by now.
+  const posted = (await messages()).filter((m) => m.channelId === diretoria.id && m.authorType === "agent");
+  expect(posted.filter((m) => !m.meta.notice)).toEqual([]);
   const [notice] = await followUpNotices();
   const followUp = (await runs()).find((r) => r.triggerMessageId === notice?.id) as AgentRun;
   expect(await runAuthority(f.db, followUp)).toEqual({ kind: "person", personId: bia.id });
