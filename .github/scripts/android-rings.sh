@@ -10,8 +10,11 @@ said="$out/$look-rings.txt"
 n=0
 
 link() { adb shell "am start -a android.intent.action.VIEW -d 'agentesring://$1'" > /dev/null; }
-# The same with no screen of the app's ever up, as a push finds an app that is closed.
-closed() { adb shell "am start-service -n $pkg/chat.agentes.pushfaces.RingPreviewService -d 'agentesring://$1'" > /dev/null; }
+# The same with no screen of the app's ever up, as an urgent push finds an app that is closed: let to start something.
+closed() {
+  adb shell cmd deviceidle tempwhitelist -d 60000 "$pkg" > /dev/null
+  adb shell "am start-service -n $pkg/chat.agentes.pushfaces.RingPreviewService -d 'agentesring://$1'" > /dev/null
+}
 key() { adb shell input keyevent "$1"; }
 shot() {
   n=$((n + 1))
@@ -83,6 +86,8 @@ sleep 8
 shot phone-call
 adb shell dumpsys activity processes "$pkg" | grep -oE "hasShownUi=[a-z]+|isFrozen=[a-z]+|adjType=[a-z-]+" >> "$said"
 key 6
+sleep 4
+key 3
 sleep 2
 link 'over?after=1'
 sleep 3
