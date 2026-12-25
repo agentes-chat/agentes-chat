@@ -247,9 +247,10 @@ type Seat = {
   drew: Drew;
   /** The page as it was shown while steps of its were still being done: its next call is written with that in view. */
   ahead?: { at: number; page: Shown<HTMLElement>; drew: Drew };
-  /** The turn and the call its last step was of. */
+  /** The turn and the call its last step was of, and when that turn began here. */
   run?: string;
   plan?: string;
+  began: number;
   /** The words by which it last told one from several, in the steps it is at. */
   among?: string;
   /** The value it is on its way to give a control, which the page may draw again meanwhile. */
@@ -535,7 +536,7 @@ async function answer(task: PageTask): Promise<PageResult> {
   }
   if (!state.chip.isConnected) return reject("The sharing indicator disappeared. Stop and share again.");
   if (task.run !== seat.run) {
-    seat.run = task.run;
+    [seat.run, seat.began] = [task.run, performance.now()];
     state.stage.begins(seat.actor);
   }
   switch (task.kind) {
@@ -618,6 +619,7 @@ function sit(task: Extract<PageTask, { kind: "show" }>): PageResult {
       ids: new WeakMap(),
       saw: new Map(),
       looked: 0,
+      began: 0,
       drew: new Map(),
       told: new Set(),
       puts: new WeakMap(),
@@ -1989,6 +1991,7 @@ const pieceOfDrawing = (page: Look, { el, name }: Drawing<Seat>): Piece<HTMLElem
 /**
  * A step on a cell. A click on one that holds something takes that away: what somebody else put there since this agent
  * looked stays, and is what the click was for. So does what this agent takes back and somebody else has come to want.
+ * What it saw there and somebody at work beside it wants is kept from it once: asked again in another call, it goes.
  */
 function onCell(
   state: PageState,
@@ -2018,9 +2021,16 @@ function onCell(
   const [full, last, saw] = [holds(drawing, cell), used.get(cell), seat.drew.get(el)];
   const by = last && last.by !== seat ? last.by.name : "";
   if (turns === "off" && !full) return done(`${which} is empty already.`, true);
-  if (turns === "off" && by && last?.full && last.at > seat.looked)
-    return done(`${which} stays: ${by} wants it filled since you looked.`, true);
   const there = action === "click" && last?.by !== seat && (last || saw) && !saw?.has(cell);
+  if (full && turns !== "on" && !there && !end && by && last?.full) {
+    const unseen = last.at > seat.looked;
+    const again = last.kept !== undefined && last.kept !== task.plan;
+    if (unseen || (last.at > seat.began && task.plan && !again)) {
+      last.kept = task.plan;
+      const since = unseen ? " since you looked" : ". Once more in another call clears it";
+      return done(`${which} stays: ${by} wants it filled${since}.`, true);
+    }
+  }
   if (full && (turns === "on" || there)) {
     used.set(cell, { by: seat, at: performance.now(), full });
     return done(`${which} is filled already${there && by ? `: ${by} filled it` : ""}.`, true);

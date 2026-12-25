@@ -48,10 +48,24 @@ try {
   assert(there.content.includes("“1,4” in notes canvas is filled already."), there.content);
   assert(!off.isError, off.content);
   assert.deepEqual((await song()).notes, [...row(1, 10), ...row(4, 1, 2, 3, 5, 6, 7)].sort());
-  // Its own it can take away again, and one that it saw there.
-  const own = await ask(0, "click 10,1 @ notes canvas\nclick 1,4 @ notes canvas");
+  // Its own it can take away again. One that somebody at work beside it wants too is kept from it once.
+  const kept = await ask(0, "click 10,1 @ notes canvas\nset {1,2},4 @ notes canvas = off\nread");
+  show("wanted by the other since", kept);
+  const wanted = "in notes canvas stays: Mel wants it filled";
+  assert(kept.content.includes(`“10,1”, “1,4” ${wanted} since you looked.`), kept.content);
+  assert.deepEqual((await song()).notes, [...row(1, 10), ...row(4, 1, 3, 5, 6, 7)].sort());
+  const own = await ask(0, "click 10,1 @ notes canvas\nset 1,4 @ notes canvas = off\nclick 2,4 @ notes canvas");
   assert(!own.isError, own.content);
   assert.deepEqual((await song()).notes, row(4, 2, 3, 5, 6, 7));
+  await ask(1, "set {3,5},4 @ notes canvas = on");
+  await ask(0, "read");
+  const seen = await ask(0, "set {3,5,6},4 @ notes canvas = off\nread");
+  show("wanted by the other, and seen", seen);
+  assert(seen.content.includes(`“{3,5},4” ${wanted}. Once more in another call clears it.`), seen.content);
+  assert.deepEqual((await song()).notes, row(4, 2, 3, 5, 7));
+  await ask(0, "set 3-5,4 @ notes canvas = off\nread");
+  assert.deepEqual((await song()).notes, row(4, 2, 7));
+  await ask(0, "set {3,5,6},4 @ notes canvas = on\nread");
 
   // One takes back what the other has just come to want, whichever of them is first.
   await Promise.all([ask(0, "read"), ask(1, "read")]);

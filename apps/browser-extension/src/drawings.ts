@@ -19,8 +19,8 @@ type Seen<By> = {
   doubts: Map<string, number>;
   /** It was seen before, and nothing about it is in doubt. */
   sure: boolean;
-  /** Who used each cell last, when, and whether it holds something since. */
-  used: Map<string, { by: By; at: number; full: boolean }>;
+  /** Who used each cell last, when, and whether it holds something since. `kept`: from which call of somebody else's. */
+  used: Map<string, { by: By; at: number; full: boolean; kept?: string }>;
 };
 export type Drawing<By> = Seen<By> & { grid: Grid; el: HTMLCanvasElement; name: string; box: DOMRect };
 
