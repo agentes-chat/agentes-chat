@@ -5864,9 +5864,12 @@ export const ptBR = {
     notInChannel: "não está no canal",
     /** Under `@everyone` (this language's word) in the "@" list. */
     everyone: "Todo mundo desta conversa, pessoas e agentes",
-    offer: "{{name}} não está no canal e não vai ver a menção.",
+    offer: "{{name}} não está no canal.",
     add: "Adicionar ao canal",
     dismiss: "Agora não",
+    /** A button beside "Add to channel": the agent answers the message being written, and stays out of the channel. */
+    askOnce: "Perguntar uma vez",
+    askOnceOn: "{{name}} vai responder só a esta mensagem.",
     added: "{{name}} entrou no canal.",
   },
   /** "Pedir a um admin": what a person can't do here goes to whoever can, as an inbox row that does it. */
@@ -19324,6 +19327,8 @@ export const ptBR = {
       accountStart: "O computador não conseguiu iniciar o login. Confira se ele está ligado e tente de novo.",
       accountInUse: "Essa conta já pensa para outro agente.",
       noAiYet: "Ainda não há IA conectada.",
+      noSummaryAi: "Para resumir conversas, é preciso uma chave de API. Um admin pode adicionar uma nas configurações.",
+      nothingToSumUp: "Não há nada para resumir aqui.",
       filePurged: "Este arquivo foi apagado há mais de 30 dias e não pode voltar.",
       looksSecret:
         "Isso parece uma senha ou uma chave, e todo mundo aqui veria. Peça ao agente para pedir em particular.",
