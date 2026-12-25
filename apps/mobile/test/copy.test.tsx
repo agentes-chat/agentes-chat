@@ -109,6 +109,8 @@ const PLAIN = [
   "features/agents/CodingSettings.tsx: example",
   "features/agents/ImportAgents.tsx: text",
   "features/agents/ImportAgents.tsx: EXPORT_PROMPT",
+  // biome-ignore lint/suspicious/noTemplateCurlyInString: the copied expression, as written
+  "features/agents/page/useAgentPageMenu.tsx: `${serverUrl()}/org/${orgId}/agents/${id}`",
   "features/ai/ConnectAiSteps.tsx: way.command",
   "features/browser/BrowserCard.tsx: text",
   "features/calls/MeetingCard.tsx: TEAMS_BOTS_SETTING",
