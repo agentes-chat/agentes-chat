@@ -473,7 +473,8 @@ const NEXT_MS = 800;
 export const LOOKS = new Set<BrowserAction>(["tabs", "read", "screenshot", "wait", "say", "focus", "scroll", "close"]);
 const STEP_TEXT = 6_000;
 const DID = /^([^“\n]*“)([^”]*)(”[^\n]*)$/;
-const COUNTED = /^(.*?(?<!\d))(0|[1-9]\d{0,3})(\D*)$/s;
+/** The numbers of a name, that a script can count in braces. */
+const COUNTED = /(?<!\d)(0|[1-9]\d{0,3})(?!\d)/;
 /** What the names of a series have in common, whatever each one counts: `A3, step 9` is of the same as `C4, step 17`. */
 export const seriesOf = (name: unknown): string | undefined =>
   typeof name === "string" && /\d/.test(name)
@@ -483,29 +484,38 @@ export const seriesOf = (name: unknown): string | undefined =>
         .replace(/\S*\d\S*/g, "#")
     : undefined;
 
-/** `1,2,3,5` as `1-3,5`. */
-function ranges(numbers: number[]): string {
-  const runs: number[][] = [];
-  for (const n of numbers) {
-    const run = runs.at(-1);
-    if (run && run.at(-1) === n - 1) run.push(n);
-    else runs.push([n]);
+/** `1,2,3,5` as `1-3,5`, and `2,4,6,8` as `2-8/2`. */
+export function ranges(numbers: number[]): string {
+  const all: string[] = [];
+  for (let from = 0; from < numbers.length; from++) {
+    const step = (numbers[from + 1] ?? 0) - (numbers[from] ?? 0);
+    let to = from;
+    while (step > 0 && (numbers[to + 1] ?? 0) - (numbers[to] ?? 0) === step) to++;
+    const run = to - from >= (step > 1 ? 3 : 2);
+    all.push(run ? `${numbers[from]}-${numbers[to]}${step > 1 ? `/${step}` : ""}` : `${numbers[from]}`);
+    if (run) from = to;
   }
-  return runs.map((run) => (run.length > 2 ? `${run[0]}-${run.at(-1)}` : run.join(","))).join(",");
+  return all.join(",");
 }
-/** Names in a row that differ in one number, as a script writes them: `Kick, step {1,5-8}`. */
+/** Names in a row that differ in one number, as a script writes them: `Kick, step {1,5-8}` or `{1-3},5`. */
 function folded(names: string[]): string[] {
-  const all: { of?: string; numbers: number[]; name: string }[] = [];
+  /** `parts`: what is between the numbers of the name, and at every second place a number. `at`: the one that differs. */
+  const all: { parts: string[]; at?: number; numbers: number[] }[] = [];
   for (const name of names) {
-    const [, before = "", digits, after = ""] = COUNTED.exec(name) ?? [];
-    const of = digits === undefined ? undefined : `${before}{}${after}`;
+    const parts = name.split(COUNTED);
     const last = all.at(-1);
+    const differs = parts.flatMap((part, i) => (part === last?.parts[i] ? [] : i));
+    const [at = 0] = differs;
+    const n = Number(parts[at]);
     // The same one again is another step, not a longer run.
-    if (of && last?.of === of && !last.numbers.includes(Number(digits))) last.numbers.push(Number(digits));
-    else all.push({ of, numbers: [Number(digits)], name });
+    const goesOn = differs.length === 1 && at % 2 && parts.length === last?.parts.length && (last.at ?? at) === at;
+    if (goesOn && !last.numbers.includes(n)) {
+      last.numbers = [...(last.at === undefined ? [Number(last.parts[at])] : last.numbers), n];
+      last.at = at;
+    } else all.push({ parts, numbers: [] });
   }
-  return all.map(({ of, numbers, name }) =>
-    of && numbers.length > 1 ? of.replace("{}", () => `{${ranges(numbers)}}`) : name,
+  return all.map(({ parts, at, numbers }) =>
+    parts.map((part, i) => (i === at ? `{${ranges(numbers)}}` : part)).join(""),
   );
 }
 /** Of a long text its beginning says which it is. */

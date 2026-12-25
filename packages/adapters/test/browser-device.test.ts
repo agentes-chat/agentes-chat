@@ -100,8 +100,15 @@ test("the same thing done to controls in a row reads as one line", () => {
     "“Snare, step 13” is on already: Mel turned it on.",
     "Set “Key” to C.",
   ]);
+  // Whichever of its numbers a name differs in.
+  const cells = ["1,4", "2,4", "3,4", "3,5", "2,6", "4,6", "6,6", "8,6", "9,6"].map(
+    (cell) => `Clicked “${cell}” in Roll.`,
+  );
+  expect(inFewWords(cells)).toEqual(["Clicked “{1-3},4”, “3,5”, “{2-8/2,9},6” in Roll."]);
   // What a list in a script reads back as the same names.
-  expect(spelledOut([{ action: "click", on: "Kick, step {1,5-7,9}" }])).toHaveLength(5);
+  const names = (on: string) => spelledOut([{ action: "click", on }]).map((step) => step.on);
+  expect(names("Kick, step {1,5-7,9}")).toHaveLength(5);
+  expect(names("{2-8/2,9},6")).toEqual(["2,6", "4,6", "6,6", "8,6", "9,6"]);
 });
 
 test("a key with no control named goes to the one just written in", () => {
