@@ -1764,6 +1764,7 @@ export const featureKeysPtBR = {
       tomorrow: "amanhã às {{time}}",
       later: "{{day}} às {{time}}",
     },
+    prefs: "O que me avisa",
   },
   // end intentional: chats/activity/ui
   // intentional: agents

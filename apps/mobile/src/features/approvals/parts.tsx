@@ -1,6 +1,5 @@
 import {
   type Approval,
-  useApprovals,
   useCancelApproval,
   useCatalog,
   useCustomServers,
@@ -9,7 +8,6 @@ import {
   useRoutineZone,
   useRunApprovalNow,
 } from "@agenteschat/client";
-import { approveAllByAgent } from "@agenteschat/client/lib/approval-card";
 import { aheadPhase, approvalAction } from "@agenteschat/client/lib/approval-kind";
 import {
   type ApprovalWarning,
@@ -27,12 +25,11 @@ import type { TFunction } from "i18next";
 import { Trans, useTranslation } from "react-i18next";
 import { Alert, Platform, StyleSheet, View } from "react-native";
 import { useOrg } from "@/providers/org";
-import { Button, confirmAction, haptics, type IconName, LineIcon, Text, useToast } from "@/ui";
+import { Button, confirmAction, haptics, type IconName, Text, useToast } from "@/ui";
 import { router } from "@/ui/navigation";
 import { ConnectorIcon, IconTile } from "../connectors/ConnectorIcon";
 import { hasOwnMark } from "../connectors/logic";
-import { AgentFace } from "../shared/Face";
-import { useColors, useDirectory, useErrorToast, useOrgId } from "../shared/hooks";
+import { useDirectory, useErrorToast, useOrgId } from "../shared/hooks";
 import { genderOf } from "../shared/logic";
 import { ApprovalDecision } from "./ApprovalDecision";
 import { approvalRisk, approveAlwaysToast } from "./logic";
@@ -456,63 +453,6 @@ export function HeldLine({ approval: a, waitsOn }: { approval: Approval; waitsOn
 }
 
 /**
- * "Aprovar todos" / "Recusar todos" per agent over what waits on you, as the web's inbox: one row for each agent with
- * two or more requests you may decide (`approveAllByAgent`), deciding exactly those. Held when any is high risk.
- */
-export function ApproveAllByAgent() {
-  const { t } = useTranslation();
-  const orgId = useOrgId();
-  const dir = useDirectory();
-  const failed = useErrorToast();
-  const c = useColors();
-  const decide = useDecideApprovals(orgId);
-  const groups = approveAllByAgent(useApprovals(orgId).data ?? []);
-  if (groups.length === 0) return null;
-  const go = (ids: string[], decision: "approve" | "refuse") => {
-    decisionHaptic(decision);
-    decide.mutate({ ids, decision }, { onError: failed });
-  };
-  return (
-    <View style={styles.byAgent}>
-      {groups.map((g, i) => {
-        const name = dir.agentById.get(g.agentId)?.name ?? "";
-        const high = g.items.some((a) => g.ids.includes(a.id) && approvalRisk(a) === "high");
-        return (
-          <View
-            key={g.agentId}
-            style={[styles.byAgentRow, i > 0 && [styles.byAgentDivided, { borderTopColor: c.line2 }]]}
-          >
-            <View style={styles.byAgentWho}>
-              {/* On the words' first line when they wrap (a long name), not on their middle. */}
-              <LineIcon variant="subhead" size={20}>
-                <AgentFace agentId={g.agentId} size={20} />
-              </LineIcon>
-              <Text variant="subhead" tone="ink" style={styles.byAgentName}>
-                {t("approval.byAgent.head", { count: g.ids.length, name })}
-              </Text>
-            </View>
-            <ApprovalDecision
-              high={high}
-              label={t("approval.byAgent.approve")}
-              refuseLabel={t("approval.byAgent.refuse")}
-              onApprove={() => go(g.ids, "approve")}
-              onRefuse={() =>
-                confirmAction({
-                  title: t("approval.byAgent.head", { count: g.ids.length, name }),
-                  action: t("approval.byAgent.refuse"),
-                  onConfirm: () => go(g.ids, "refuse"),
-                })
-              }
-              disabled={decide.isPending}
-            />
-          </View>
-        );
-      })}
-    </View>
-  );
-}
-
-/**
  * Withdraws an action approved ahead before its time (its routine's run won't do it), and says so. Asked first, in the
  * system's alert: once withdrawn it won't run at its time.
  */
@@ -545,10 +485,5 @@ const styles = StyleSheet.create({
   held: { width: "100%", gap: 8, marginTop: 4 },
   heldActs: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: 8 },
   heldLink: { textDecorationLine: "underline" },
-  byAgent: { paddingHorizontal: 16, marginBottom: 8 },
-  byAgentRow: { gap: 8, paddingVertical: 12 },
-  byAgentDivided: { borderTopWidth: StyleSheet.hairlineWidth },
-  byAgentWho: { flexDirection: "row", alignItems: "flex-start", gap: 8 },
-  byAgentName: { flexShrink: 1 },
   medium: { fontWeight: "600" },
 });

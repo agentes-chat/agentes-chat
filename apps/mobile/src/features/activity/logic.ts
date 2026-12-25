@@ -2,7 +2,6 @@ import type { AppNotification, MediaKind, NotificationActor, Proposal, Routine }
 import { approvalOriginWords } from "@agenteschat/client/lib/approval-origin";
 import { daysBetween, namesText, upperFirst } from "@agenteschat/client/lib/format";
 import { upcomingRoutines } from "@agenteschat/client/lib/home";
-import { briefQuestion, waitingBadge } from "@agenteschat/client/lib/inbox-brief";
 import { mediaKindOf } from "@agenteschat/client/lib/media";
 import { askersOf, type InboxFilter, runFailedGroupOf } from "@agenteschat/client/lib/notifications";
 import { routineNotificationWords, type Words } from "@agenteschat/client/lib/routine-view";
@@ -91,6 +90,18 @@ function byDay(list: AppNotification[], at: (n: AppNotification) => string, now:
   const groups = new Map<DayGroup, AppNotification[]>(DAY_GROUPS.map((g) => [g, []]));
   for (const n of [...list].sort((a, b) => latestFirst(at(a), at(b)))) groups.get(dayGroupOf(at(n), now))?.push(n);
   return [...groups].filter(([, l]) => l.length > 0);
+}
+
+/** The first `most` items of a list in groups, in their groups: the rest come as its end does. */
+export function firstOf<G, T>(groups: readonly (readonly [G, readonly T[]])[], most: number): [G, readonly T[]][] {
+  const first: [G, readonly T[]][] = [];
+  let left = most;
+  for (const [group, items] of groups) {
+    if (left <= 0) break;
+    first.push([group, items.slice(0, left)]);
+    left -= items.length;
+  }
+  return first;
 }
 
 /** Who did it, said short: the first one or two names and how many more. */
@@ -184,24 +195,6 @@ export const noticeIcon = (n: Pick<AppNotification, "kind">) =>
 
 /** Where it happened ("#produto", the thread's title, the mission's name); a device's notice names it already. */
 export const placeOf = (n: AppNotification) => (isDeviceNotice(n.kind) ? "" : (n.source.label ?? ""));
-
-/** The subject of a question leads the row. An approval keeps its localized action, even when it has no actor. */
-export function waitingRowWords(
-  t: TFunction,
-  n: AppNotification,
-  locale: string,
-  name: string,
-  text: string,
-  wants: ReturnType<typeof approvalDoingLine> | null,
-) {
-  const question = briefQuestion(n, locale);
-  const title = question?.title || wants?.title || name || text;
-  const detail = question ? name : name ? text : "";
-  const sub = [detail, placeOf(n)].filter(Boolean).join(" · ");
-  const badge = t(waitingBadge(n.kind));
-  const label = [wants?.whole || title, wants ? placeOf(n) : sub, badge].filter(Boolean).join(", ");
-  return { title, sub, badge, label };
-}
 
 /** Emojis a reaction card shows (at most 5, from the server). */
 export const emojisOf = (n: AppNotification) => (n.kind === "reaction" ? (n.latest.emojis ?? []).slice(0, 5) : []);

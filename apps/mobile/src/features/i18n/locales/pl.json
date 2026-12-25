@@ -1853,7 +1853,8 @@
       "today": "dziś o {{time}}",
       "tomorrow": "jutro o {{time}}",
       "later": "{{day}} o {{time}}"
-    }
+    },
+    "prefs": "O czym mnie powiadamiać"
   },
   "intentAgents": {
     "waitingSection": "Czeka na ciebie",

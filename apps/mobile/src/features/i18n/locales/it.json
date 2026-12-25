@@ -1749,7 +1749,8 @@
       "today": "oggi alle {{time}}",
       "tomorrow": "domani alle {{time}}",
       "later": "{{day}} alle {{time}}"
-    }
+    },
+    "prefs": "Cosa mi avvisa"
   },
   "intentAgents": {
     "waitingSection": "Ti aspetta",

@@ -1749,7 +1749,8 @@
       "today": "hoy a las {{time}}",
       "tomorrow": "mañana a las {{time}}",
       "later": "{{day}} a las {{time}}"
-    }
+    },
+    "prefs": "Qué me avisa"
   },
   "intentAgents": {
     "waitingSection": "Esperándote",

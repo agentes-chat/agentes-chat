@@ -1653,7 +1653,8 @@
       "today": "bugün {{time}}",
       "tomorrow": "yarın {{time}}",
       "later": "{{day}} {{time}}"
-    }
+    },
+    "prefs": "Bana neler bildirilsin"
   },
   "intentAgents": {
     "waitingSection": "Sizi bekleyenler",

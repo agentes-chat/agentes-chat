@@ -1892,6 +1892,7 @@ export const featureKeysEn = {
       tomorrow: "tomorrow at {{time}}",
       later: "{{day}} at {{time}}",
     },
+    prefs: "What notifies me",
   },
   // end intentional: chats/activity/ui
   // intentional: agents

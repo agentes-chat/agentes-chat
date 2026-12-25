@@ -1853,7 +1853,8 @@
       "today": "сегодня в {{time}}",
       "tomorrow": "завтра в {{time}}",
       "later": "{{day}} в {{time}}"
-    }
+    },
+    "prefs": "О чём мне сообщать"
   },
   "intentAgents": {
     "waitingSection": "Ждёт вас",

@@ -255,7 +255,7 @@ test("two notifications marked done one after the other: the first one's refusal
     state,
     server: (api) => Object.assign(api.notifications, { done: () => held.answer(() => state.notifications?.[1]) }),
   });
-  const rows = controls().filter((c) => /mention/i.test(c));
+  const rows = controls().filter((c) => /mentioned you/i.test(c));
   expect(rows).toHaveLength(2);
   for (const row of rows) await pressAction(row, "Done");
   await held.refuseFirst();

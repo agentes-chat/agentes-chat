@@ -1553,7 +1553,8 @@
       "today": "今天 {{time}}",
       "tomorrow": "明天 {{time}}",
       "later": "{{day}} {{time}}"
-    }
+    },
+    "prefs": "哪些内容通知我"
   },
   "intentAgents": {
     "waitingSection": "等你处理",

@@ -15,7 +15,6 @@ import {
   improvementHistory,
   type SayWords,
   subtitleOf,
-  waitingRowWords,
   whoOf,
 } from "../../src/features/activity/logic";
 import {
@@ -90,19 +89,6 @@ describe("Atividade", () => {
     expect(briefCounts(t, brief)).toBe("2 coisas esperando você · 1 atualização");
     expect(brief.updates.map((n) => n.id)).toEqual(["today"]);
     expect(brief.first?.id).toBe("question");
-    const question = notification({
-      id: "q",
-      waiting: true,
-      kind: "agent_question",
-      latest: { text: "Qual lista?" },
-      source: { label: "#avisos" },
-    });
-    expect(waitingRowWords(t, question, "pt-BR", "Ada", "Qual lista?", null)).toEqual({
-      title: "Qual lista?",
-      sub: "Ada · #avisos",
-      badge: "Resposta",
-      label: "Qual lista?, Ada · #avisos, Resposta",
-    });
   });
 
   test("a request and a question open on screens of their own; anything else opens where it happened", () => {

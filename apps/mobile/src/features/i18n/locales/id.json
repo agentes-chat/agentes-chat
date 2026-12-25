@@ -1553,7 +1553,8 @@
       "today": "hari ini pukul {{time}}",
       "tomorrow": "besok pukul {{time}}",
       "later": "{{day}} pukul {{time}}"
-    }
+    },
+    "prefs": "Yang memberi tahu saya"
   },
   "intentAgents": {
     "waitingSection": "Menunggumu",

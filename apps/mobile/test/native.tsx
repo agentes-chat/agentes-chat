@@ -1029,6 +1029,15 @@ standIn("@expo/ui/swift-ui", () => ({
       {p.children}
     </button>
   ),
+  // One of several ways, in a menu: the one in effect has the system's check.
+  Toggle: (p: Props) => (
+    <MenuRow
+      said={p.label}
+      on={Boolean(p.isOn)}
+      disabled={modified(p).disabled}
+      onPick={() => p.onIsOnChange?.(!p.isOn)}
+    />
+  ),
   Menu: (p: Props) => <Menu name={modified(p).accessibilityLabel}>{p.children}</Menu>,
 }));
 

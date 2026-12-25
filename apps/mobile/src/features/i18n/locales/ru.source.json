@@ -4042,6 +4042,9 @@
   "activityNow.next.later": {
     "value": "{{day}} at {{time}}"
   },
+  "activityNow.prefs": {
+    "value": "What notifies me"
+  },
   "intentAgents.waitingSection": {
     "value": "Waiting for you"
   },

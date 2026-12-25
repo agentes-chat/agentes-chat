@@ -1653,7 +1653,8 @@
       "today": "heute um {{time}}",
       "tomorrow": "morgen um {{time}}",
       "later": "{{day}} um {{time}}"
-    }
+    },
+    "prefs": "Was mich benachrichtigt"
   },
   "intentAgents": {
     "waitingSection": "Wartet auf dich",

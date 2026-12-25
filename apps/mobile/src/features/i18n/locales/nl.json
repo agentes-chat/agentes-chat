@@ -1653,7 +1653,8 @@
       "today": "vandaag om {{time}}",
       "tomorrow": "morgen om {{time}}",
       "later": "{{day}} om {{time}}"
-    }
+    },
+    "prefs": "Waarover ik meldingen krijg"
   },
   "intentAgents": {
     "waitingSection": "Wacht op jou",
