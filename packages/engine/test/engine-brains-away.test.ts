@@ -2427,12 +2427,7 @@ test("a computer brain that fails after a bridged tool ran: no fallback, what it
   };
   f = await setup({ toolSources: [env], reply: () => ({ chunks: ["Respondi pela API."] }) });
   const machineId = await computerAgent(f);
-  const { brain, seen } = scriptedComputerBrain(async function* (n, turn) {
-    // Sent on once in its session, it stops again.
-    if (n > 0) {
-      yield { type: "error", code: "executor_crashed", message: "Claude Code exited", retryable: true };
-      return;
-    }
+  const { brain, seen } = scriptedComputerBrain(async function* (_n, turn) {
     const id = { orgId: turn.orgId, agentId: turn.agentId, runId: turn.runId, machineId };
     const result = await executeToolForRun(f.jobDeps, id, { id: "c-1", name: "check_env", input: {} });
     yield { type: "text_delta", text: "Verifiquei o ambiente." };
@@ -2447,7 +2442,7 @@ test("a computer brain that fails after a bridged tool ran: no fallback, what it
   await post(f, "@dev tem Go aí?");
   await drainOutbox(f.db, handlers);
 
-  expect(seen.length).toBe(2);
+  expect(seen.length).toBe(1);
   expect(checks).toBe(1);
   const [run] = await f.db.select().from(schema.agentRuns);
   expect(run?.status).toBe("done");

@@ -1,6 +1,15 @@
 import { afterEach, expect, test } from "bun:test";
 import { eq, schema } from "@agenteschat/db";
-import { type BrainEvent, type BrainTurn, createJobHandlers, drainOutbox } from "../src";
+import {
+  addRunStep,
+  type BrainEvent,
+  type BrainTurn,
+  continueRun,
+  createJobHandlers,
+  drainOutbox,
+  issueRunToolToken,
+  verifyRunToolToken,
+} from "../src";
 import { computerAgent, post, scriptedComputerBrain, statusOf, timeline } from "./engine-brains-fixtures";
 import { type Fixture, setup } from "./fixtures";
 
@@ -24,17 +33,21 @@ const crash: BrainEvent = {
   retryable: false,
 };
 
-async function scene(script: (n: number) => BrainEvent[], kind: "claude_code" | "cursor" = "claude_code") {
+async function scene(
+  script: Parameters<typeof scriptedComputerBrain>[0],
+  over: { kind?: "claude_code" | "cursor"; protocol?: number; before?: (machineId: string) => Promise<void> } = {},
+) {
+  const { kind = "claude_code", protocol = 999, before } = over;
   f = await setup({ reply: () => ({ chunks: ["From the API."] }) });
-  await computerAgent(f, { brain: kind });
-  const { brain, seen } = scriptedComputerBrain((n) => script(n));
+  const machineId = await computerAgent(f, { brain: kind });
+  const { brain, seen } = scriptedComputerBrain(script);
   const statuses: string[] = [];
   f.pubsub.subscribe(`channel:${f.general.id}`, (e) => {
     if (e.type === "agent.run") statuses.push(String(e.status));
   });
   const status = (id: string) =>
     statusOf(id, {
-      protocol: 999,
+      protocol,
       executors: {
         claude: { version: "2.1.300", loggedIn: true },
         cursor: { version: "2026.11.01" },
@@ -47,6 +60,7 @@ async function scene(script: (n: number) => BrainEvent[], kind: "claude_code" | 
     machines: { status: async (id) => status(id) },
   });
   await post(f, "@dev list the overdue invoices");
+  await before?.(machineId);
   await drainOutbox(f.db, handlers);
   const [run] = await f.db.select().from(schema.agentRuns);
   const steps = await f.db
@@ -154,7 +168,9 @@ test.each<[string, Partial<Extract<BrainEvent, { type: "error" }>>]>([
 });
 
 test("a CLI that doesn't say when its calls start: nobody knows what was in flight, so a person decides", async () => {
-  const { seen, lines } = await scene(() => [...ran("b-1", "send-reminder 12").slice(1), crash], "cursor");
+  const { seen, lines } = await scene(() => [...ran("b-1", "send-reminder 12").slice(1), crash], {
+    kind: "cursor",
+  });
 
   expect(seen).toHaveLength(1);
   expect(lines.at(-1)?.meta.brainInterrupted).toMatchObject({ brain: "cursor", continuable: true });
@@ -170,4 +186,178 @@ test("its session full when it goes on: the fresh one is still told what ran bef
   expect(seen).toHaveLength(3);
   expect((seen[2] as BrainTurn & { thisTurn?: string }).thisTurn).toContain("send-reminder 12");
   expect(lines.at(-1)?.body).toBe("Three are overdue.");
+});
+
+// Runners of protocol 76 may say no subagent at work, and older ones no call at all.
+test("a runner too old to say every call in flight: a person decides", async () => {
+  const { seen, lines } = await scene(() => [...ran("b-1", "send-reminder 12"), crash], { protocol: 76 });
+
+  expect(seen).toHaveLength(1);
+  expect(lines.at(-1)?.meta.brainInterrupted).toMatchObject({ tools: ["Bash"], continuable: true });
+});
+
+test.each([true, false])(
+  "a turn taken over from another server (a call finished: %p): one it was told of may still run, so a person decides",
+  async (finished) => {
+    const { seen, lines } = await scene(() => [crash], {
+      before: async (machineId) => {
+        const [run] = await f.db.select().from(schema.agentRuns);
+        if (!run) throw new Error("no run");
+        const beat = new Date(Date.now() - 600_000);
+        await f.db
+          .update(schema.agentRuns)
+          .set({
+            status: "running",
+            brain: "claude_code",
+            brainSessionId: Bun.randomUUIDv7(),
+            startedAt: beat,
+            heartbeatAt: beat,
+            transcript: {
+              system: [],
+              messages: [],
+              postedUpTo: 0,
+              postedCount: 0,
+              deltaSeq: 0,
+              turnPrompt: "list the overdue invoices",
+              reattach: { machineId, beat: beat.toISOString(), handedBack: true },
+            },
+          })
+          .where(eq(schema.agentRuns.id, run.id));
+        if (!finished) return;
+        await addRunStep(f.db, run, "tool_call", { toolUseId: "c-1", name: "run_code", input: {} });
+        await addRunStep(f.db, run, "tool_result", {
+          toolUseId: "c-1",
+          name: "run_code",
+          isError: false,
+          content: "ok",
+        });
+      },
+    });
+
+    expect(seen.map((t) => Boolean(t.reattach))).toEqual([true]);
+    expect(lines.at(-1)?.meta.brainInterrupted).toMatchObject({
+      tools: finished ? ["run_code"] : [],
+      continuable: true,
+    });
+  },
+);
+
+test("the first call in flight, nothing finished: never asked again from the start; Continuar warns of that call", async () => {
+  const { handlers, run, seen, lines } = await scene((n) =>
+    n === 0
+      ? [{ type: "tool_started", id: "b-1", name: "Bash", input: { command: "send-reminder 12" } }, crash]
+      : [{ type: "done", text: "It had gone out." }],
+  );
+
+  expect(seen).toHaveLength(1);
+  expect(lines.at(-1)?.body).toContain("No result recorded: Bash.");
+  expect(lines.at(-1)?.meta.brainInterrupted).toMatchObject({ tools: [], open: ["Bash"], continuable: true });
+
+  await continueRun(f.jobDeps, f.owner.id, f.org.id, run?.id ?? "");
+  await drainOutbox(f.db, handlers);
+  expect(seen).toHaveLength(2);
+  expect(seen[1]?.trigger).toContain("no result recorded: Bash. Each may or may not have taken effect");
+});
+
+test("a read in flight leaves nothing behind: it goes on by itself", async () => {
+  const { seen, lines } = await scene((n) =>
+    n === 0
+      ? [
+          ...ran("b-1", "send-reminder 12"),
+          { type: "tool_started", id: "b-2", name: "Read", input: { file_path: "notes.md" } },
+          crash,
+        ]
+      : [{ type: "done", text: "Three are overdue." }],
+  );
+
+  expect(seen).toHaveLength(2);
+  expect(lines.at(-1)?.body).toBe("Three are overdue.");
+});
+
+test("an answer already posted: the turn sent on is told of it, and a second stop repeats no older words", async () => {
+  const { seen, lines } = await scene((n) => {
+    if (n === 0)
+      return [
+        ...ran("b-1", "send-reminder 12"),
+        { type: "text_delta", text: "Three are overdue." },
+        { type: "answer", text: "Three are overdue." },
+        ...ran("b-2", "send-reminder 13"),
+        { type: "text_delta", text: "Two reminders are out." },
+        crash,
+      ];
+    return [
+      { type: "text_delta", text: "Two of them are from May." },
+      { type: "answer", text: "Two of them are from May." },
+      crash,
+    ];
+  });
+
+  expect(seen).toHaveLength(2);
+  expect(seen[1]?.trigger).toContain("already in the conversation");
+  expect(seen[1]?.trigger).toContain("- Three are overdue.");
+  expect(lines.slice(1, 3).map((m) => m.body)).toEqual(["Three are overdue.", "Two of them are from May."]);
+  expect(lines.at(-1)?.meta.brainInterrupted).toMatchObject({ text: "", tools: ["Bash"], continuable: true });
+});
+
+test("the stopped turn's tool token is dead while the turn sent on runs", async () => {
+  let machineId = "";
+  let token = "";
+  let stillGood: boolean | undefined;
+  await scene(
+    async function* (n, turn) {
+      if (n === 0) {
+        token = await issueRunToolToken(f.db, {
+          orgId: turn.orgId,
+          agentId: turn.agentId,
+          machineId,
+          runId: turn.runId,
+        });
+        yield* ran("b-1", "send-reminder 12");
+        yield crash;
+        return;
+      }
+      stillGood = (await verifyRunToolToken(f.db, machineId, token)).ok;
+      yield { type: "done", text: "Three are overdue." };
+    },
+    {
+      before: async (id) => {
+        machineId = id;
+      },
+    },
+  );
+
+  expect(stillGood).toBe(false);
+});
+
+test("its provider never comes back after it went on: the end still says what the first turn did", async () => {
+  const outage = { ...crash, cause: "provider_transient", retryable: true } as BrainEvent;
+  const { handlers, seen } = await scene((n) =>
+    n === 0
+      ? [...ran("b-1", "send-reminder 12"), { type: "text_delta", text: "One reminder is out." }, outage]
+      : [outage],
+  );
+  const again = async () => {
+    await f.db
+      .update(schema.outbox)
+      .set({ nextAttemptAt: new Date(0) })
+      .where(eq(schema.outbox.status, "pending"));
+    await drainOutbox(f.db, handlers);
+    return (await f.db.select().from(schema.agentRuns))[0];
+  };
+  let run = await again();
+  for (let i = 0; i < 6 && run?.status !== "waiting_input"; i++) run = await again();
+  const waiting = run?.transcript as { outage?: object } | null;
+  await f.db
+    .update(schema.agentRuns)
+    .set({ transcript: { ...waiting, outage: { ...waiting?.outage, since: Date.now() - 25 * 3_600_000 } } })
+    .where(eq(schema.agentRuns.id, run?.id ?? ""));
+  run = await again();
+
+  expect(seen.length).toBeGreaterThan(2);
+  expect(run?.status).toBe("done");
+  expect((await timeline(f)).at(-1)?.meta.brainInterrupted).toMatchObject({
+    text: "One reminder is out.",
+    tools: ["Bash"],
+    continuable: true,
+  });
 });
