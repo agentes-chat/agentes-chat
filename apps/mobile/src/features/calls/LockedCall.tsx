@@ -73,7 +73,8 @@ function Call({ push, name = "" }: LockedCallProps) {
   const joining = !on || mine.status === "connecting";
   return (
     <View style={[styles.page, { paddingBottom: insets.bottom }]} onTouchStart={markActive}>
-      <ScrollView alwaysBounceVertical={false} contentContainerStyle={styles.words}>
+      {/* In focus, on a phone with keys, Android would shade all of it. */}
+      <ScrollView alwaysBounceVertical={false} focusable={false} contentContainerStyle={styles.words}>
         <Text variant="callout" tone="muted" style={styles.centred} accessibilityLiveRegion="polite">
           {failed ??
             (over ? (

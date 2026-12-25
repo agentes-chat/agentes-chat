@@ -181,7 +181,11 @@ internal class RingScene(
     val metrics = resources.displayMetrics
     val px = min(TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_SP, size.toFloat(), metrics), size * grows * metrics.density)
     setTextSize(TypedValue.COMPLEX_UNIT_PX, px)
-    TextViewCompat.setLineHeight(this, (px * line / size).roundToInt())
+    val tall = (px * line / size).roundToInt()
+    TextViewCompat.setLineHeight(this, tall)
+    // Android puts what a line has over its font under it, and none under the last: the app halves it above and under.
+    val over = (tall - paint.fontMetricsInt.run { descent - ascent }).coerceAtLeast(0)
+    setPadding(0, over / 2, 0, over - over / 2)
   }
 
   /** The app's round control (`RoundControl`, src/features/calls/parts.tsx), pressed from 8 dp around it too. */
