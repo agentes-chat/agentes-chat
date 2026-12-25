@@ -321,12 +321,11 @@ export const NobodyAnswers: StoryObj = screen(ENG, {
   },
 });
 
-/** Picks an agent that isn't in #general from the "@" list, then writes the question. */
+/** Writes a question, then picks an agent that isn't in #general from the "@" list (typed after it, words replace the pick). */
 const askOutsider = async () => {
   const box = await page().findByRole("combobox", { name: "Message #general" }, { timeout: 5000 });
-  await userEvent.type(box, "@atl");
+  await userEvent.type(box, "Why does this page load slowly on phones, @atl");
   await userEvent.click(await page().findByRole("option", { name: /Atlas/ }));
-  await userEvent.type(box, "why does this page load slowly on phones?");
 };
 
 /** An agent named from outside the channel: over the field, ask it this once or add it. */
