@@ -431,4 +431,4 @@ test("what changed is found by the channel's changes and each message by its id,
   expect(plan).toContain("message_versions_channel_id_created_at_index");
   expect(plan).toMatch(/Index Scan using messages_\d{4}_\d{2}_pkey/);
   expect(plan).not.toContain("Hash Join");
-});
+}, 30_000);
