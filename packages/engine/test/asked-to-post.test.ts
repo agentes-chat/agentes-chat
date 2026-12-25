@@ -1312,6 +1312,49 @@ describe("a later word that holds the post always counts", () => {
     card(await call(w, next, PREPARE, await post()));
   });
 
+  test("an order edited or deleted since holds it, and so does an older message edited into a hold", async () => {
+    const w = await world();
+    const change = (id: string, set: Partial<typeof schema.messages.$inferInsert>) =>
+      f.db.update(schema.messages).set(set).where(eq(schema.messages.id, id));
+    const older = await say("bread sells best at eight");
+    for (const [i, changed] of [
+      (root: string) => change(root, { body: "draft this, I will look", editedAt: new Date() }),
+      (root: string) => change(root, { deletedAt: new Date() }),
+      () => change(older.id, { body: HOLD, editedAt: new Date() }),
+    ].entries()) {
+      const ctx = await asks(`post number ${i} now`);
+      w.fake.answer("INSTAGRAM_POST_IG_USER_MEDIA", { id: `media-${i}` });
+      done(await call(w, ctx, PREPARE, await post()));
+      await changed(ctx.triggerMessageId);
+      card(await call(w, ctx, PUBLISH, { creation_id: `media-${i}` }));
+    }
+    await change(older.id, { body: "bread sells best at nine", editedAt: new Date() });
+
+    // Edited before the agent acts, it is judged as it reads now, unless they had said more since.
+    const typo = await asks("pots this now");
+    await change(typo.triggerMessageId, { body: "post this now", editedAt: new Date() });
+    done(await call(w, typo, PREPARE, await post()));
+    expect(w.heard().at(-1)).toMatchObject({ typed: ["post this now"] });
+    const two = await asks("make a post for this photo");
+    await say("ok, post it", { meta: { steeredRunIds: [two.runId] } });
+    await change(two.triggerMessageId, { body: "make a post, I will look first", editedAt: new Date() });
+    card(await call(w, two, PREPARE, await post()));
+    expect(published(w)).toEqual([]);
+  });
+
+  test("a message edited since is read once more alone, whatever they wrote after it", async () => {
+    const w = await world();
+    const ctx = await asks("post this now");
+    const thanks = await say("thanks");
+    await say("the flour came");
+    await f.db
+      .update(schema.messages)
+      .set({ body: HOLD, editedAt: new Date() })
+      .where(eq(schema.messages.id, thanks.id));
+    card(await call(w, ctx, PREPARE, await post()));
+    expect(w.taken().map((s) => s.since)).toEqual([[HOLD, "the flour came"], [HOLD]]);
+  });
+
   test("words others wrote under their name never let go of what they held", async () => {
     const w = await world();
     const ctx = await asks("post this now");
