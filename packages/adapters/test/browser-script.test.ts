@@ -105,11 +105,18 @@ replace "s(\\"hh\\").gain(" to "color(\\"red\\")" = "s(\\"cp\\"),"`),
 set Notes = "One
 
 two"
+replace "up(\\"a\\",
+  2)" = "up(3,
+  4)"
+replace "x(\`<a>\`)" to "y" = x(\`<~
+  [a b]>\`).z
 set Screen = "15.6
 click Save`),
   ).toEqual([
     { action: "replace", on: '$up: s("bd")', in: "editor", text: '$up: s("bd hh")\n  .gain(.5)' },
     { action: "set", on: "Notes", text: "One\n\ntwo" },
+    { action: "replace", on: 'up("a",\n  2)', text: "up(3,\n  4)" },
+    { action: "replace", on: "x(`<a>`)", to: "y", text: "x(`<~\n  [a b]>`).z" },
     { action: "set", on: "Screen", text: '"15.6' },
     { action: "click", on: "Save" },
   ]);

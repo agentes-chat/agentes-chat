@@ -249,11 +249,30 @@ export function scriptOf({ part, deviceId, tab, why, steps, ...one }: Record<str
   ].join("\n");
 }
 
-const quotesIn = (text: string) => text.match(/(?<!\\)"/g)?.length ?? 0;
-/** What a line writes, when it opens a quote that isn't closed there: the lines after it are of it too. */
-function goesOn(line: string): string | undefined {
-  const value = REPLACE.exec(line)?.at(-1) ?? /^(?:set|fill|type|add|append)\s[^=]*=(.*)$/i.exec(line)?.[1];
-  return value?.trimStart().startsWith('"') && quotesIn(value) % 2 ? value.trimStart() : undefined;
+/** Whether it has an odd number of quotes, or of backticks, none counted that is part of the words: one is open then. */
+const isOpen = (text: string) => [/(?<!\\)"/g, /`/g].some((mark) => (text.match(mark)?.length ?? 0) % 2);
+/** What a line writes. None: it writes nothing. */
+const writes = (line: string) =>
+  (REPLACE.exec(line)?.at(-1) ?? /^(?:set|fill|type|add|append)\s[^=]*=(.*)$/i.exec(line)?.[1])?.trimStart();
+/**
+ * The line with those after it that are still in quotes it opened, as words to replace and code are written: their
+ * last one, too. None: it stands alone, or they are never closed.
+ */
+function goesOn(lines: string[], from: number): { line: string; end: number } | undefined {
+  let line = (lines[from] ?? "").trim();
+  const value = writes(line);
+  if (!isOpen(value ?? line) || !(value === undefined ? /^replace\s+(?:text\s+)?["`]/i : /^"|`/).test(value ?? line))
+    return;
+  for (let end = from + 1; end < lines.length; end++) {
+    line += `\\n${(lines[end] ?? "").trimEnd()}`;
+    if (isOpen(line)) continue;
+    const all = writes(line);
+    if (all === undefined || isOpen(all)) continue;
+    // Quotes of its own, as code has them, are part of it.
+    const own = /^"(.*)"$/.exec(all)?.[1]?.replace(/(?<!\\)"/g, '\\"');
+    return { line: own === undefined ? line : `${line.slice(0, line.length - all.length)}"${own}"`, end };
+  }
+  return { line, end: -1 };
 }
 
 /** The lines of a script, one written over several (from `"""` to `"""`, or from `"` to `"`) as one. */
@@ -262,20 +281,12 @@ function* written(text: string, open: boolean) {
   if (open) lines.pop();
   for (let i = 0; i < lines.length; i++) {
     const line = (lines[i] ?? "").trim();
-    const value = line.includes('"""') ? undefined : goesOn(line);
-    if (value) {
-      let quotes = quotesIn(value);
-      const end = lines.findIndex((l, at) => {
-        if (at > i) quotes += quotesIn(l);
-        return at > i && quotes % 2 === 0 && l.trimEnd().endsWith('"');
-      });
-      if (end < 0 && open) return;
-      if (end > 0) {
-        const all = [value, ...lines.slice(i + 1, end), lines[end]?.trimEnd()].join("\\n").slice(1, -1);
-        yield `${line.slice(0, -value.length)}"${all.replace(/(?<!\\)"/g, '\\"')}"`;
-        i = end;
-        continue;
-      }
+    const more = line.includes('"""') ? undefined : goesOn(lines, i);
+    if (more && more.end < 0 && open) return;
+    if (more && more.end > 0) {
+      yield more.line;
+      i = more.end;
+      continue;
     }
     const block = /^(.*?)"""(.*)$/.exec(line);
     if (!block || block[2]?.includes('"""')) {
