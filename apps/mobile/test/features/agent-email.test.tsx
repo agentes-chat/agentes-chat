@@ -485,6 +485,40 @@ describe("a conversation", () => {
     expect(phone.shared).toHaveLength(before + 1);
   });
 
+  test("while one file is on its way no other in the conversation goes, and a name goes with nothing hidden", async () => {
+    const arrived = Promise.withResolvers<void>();
+    await show(<AgentEmailThreadScreen id={ADA_ID} thread="th-1" folder="inbox" />, {
+      server: (api) => {
+        withMail((m) => {
+          const items = [
+            item({ attachments: [{ n: 0, name: "invoice\u202efdp.exe", size: 5 }] }),
+            item({ id: "it-2", attachments: [{ n: 0, name: "terms.pdf", size: 5 }] }),
+          ];
+          m.conversations.set("th-1", { id: "th-1", subject: "Quote", items, more: false });
+        })(api);
+        const email = api.agentEmail;
+        if (!email) throw new Error("no email");
+        const { file } = email;
+        email.file = async (...asked) => {
+          await arrived.promise;
+          return file(...asked);
+        };
+      },
+    });
+    const before = phone.shared.length;
+    const waits = () => pressable(/terms\.pdf/) === null;
+    await press(/fdp\.exe/);
+    expect(waits()).toBe(true);
+    arrived.resolve();
+    await until(() => phone.shared.length > before);
+    await until(() => !waits());
+    expect(phone.shared.slice(before).map((uri) => decodeURIComponent(uri).split("/").at(-1))).toEqual([
+      "invoicefdp.exe",
+    ]);
+    await press(/terms\.pdf/);
+    await until(() => phone.shared.length > before + 1);
+  });
+
   test("a file the agent attached opens for who sees it in the Drive, and is a line for anybody else", async () => {
     const attached = (id: string) =>
       item({ direction: "out", state: "sent", attachments: [{ id, version: 1, name: "prices.txt", size: 5 }] });

@@ -543,7 +543,13 @@ test("an answer that hasn't arrived says it is on its way after five minutes, un
 test("a file of an email is saved under the name shown, and one that doesn't open says why", async () => {
   const saved = spyOn(fileSaver, "save").mockImplementation(() => {});
   try {
-    const { fake, state } = await open(`${TAB}&mail=quote`);
+    const { fake, state } = await open(`${TAB}&mail=quote`, {
+      change: (mail) =>
+        mail.conversations
+          .get("quote")
+          ?.items.find((i) => i.attachments.length > 0)
+          ?.attachments.push({ n: 1, name: "invoice\u202efdp.exe", size: 5 }),
+    });
     const file = () => screen().getByRole("button", { name: /^Download .*quote-1042\.pdf.* 80 kB$/ });
     await click(file());
     expect(saved.mock.calls).toEqual([[expect.any(String), "quote-1042.pdf"]]);
@@ -559,6 +565,11 @@ test("a file of an email is saved under the name shown, and one that doesn't ope
     }
     expect(shown()).not.toContain("for developers");
     expect(saved).toHaveBeenCalledTimes(1);
+
+    // Shown with what is hidden in it written out, saved without.
+    fake.refuse = null;
+    await click(screen().getByRole("button", { name: /invoice\\u\{202e\}fdp\.exe/ }));
+    expect(saved.mock.calls.at(-1)?.[1]).toBe("invoicefdp.exe");
   } finally {
     saved.mockRestore();
   }

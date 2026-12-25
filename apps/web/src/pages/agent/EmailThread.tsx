@@ -19,7 +19,7 @@ import {
 import { formatBytes } from "@agenteschat/client/lib/files";
 import { clockAt, formatShortDate, formatTime } from "@agenteschat/client/lib/format";
 import { agentGrammar } from "@agenteschat/client/lib/grammar";
-import { isEmail, sentText, sentLine as sentWords, visibleText } from "@agenteschat/client/lib/text";
+import { isEmail, savedFileName, sentText, sentLine as sentWords, visibleText } from "@agenteschat/client/lib/text";
 import { Avatar, Button, Card, CardHeader, Icon, type IconName, MoreMenu } from "@agenteschat/ui";
 import { type ReactNode, useEffect, useEffectEvent, useId, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -440,7 +440,7 @@ function EmailFiles({
   ));
 }
 
-/** Pressed, it is saved on the person's device, never opened here, under the name they read. */
+/** Pressed, it is saved on the person's device, never opened here. */
 function ReceivedFile({
   email,
   file,
@@ -453,7 +453,8 @@ function ReceivedFile({
   const { t, i18n } = useTranslation();
   const { org } = useOrg();
   const { file: get } = useAgentEmailActions(org.id, agentId);
-  const name = sentWords(file.name) || t("live.conversation.untitled");
+  const untitled = t("live.conversation.untitled");
+  const name = sentWords(file.name) || untitled;
   const size = formatBytes(i18n.language, file.size);
   return (
     <Button
@@ -465,7 +466,8 @@ function ReceivedFile({
       onClick={() =>
         // Not in the call's own callbacks, which go with the screen that made it. A failure is said by itself.
         void get.mutateAsync({ ...email, n: file.n }).then(
-          (bytes) => saveBlob(new Blob([bytes], { type: "application/octet-stream" }), name),
+          (bytes) =>
+            saveBlob(new Blob([bytes], { type: "application/octet-stream" }), savedFileName(file.name) || untitled),
           () => {},
         )
       }
