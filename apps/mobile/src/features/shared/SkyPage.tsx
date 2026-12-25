@@ -19,6 +19,7 @@ import { useCoverScroll } from "@/ui/cover";
 import { chatScrollAnchor } from "@/ui/EdgeBlur";
 import { ListGlide, useListGlide } from "@/ui/list-glide";
 import { usePane, useReadableSide } from "@/ui/pane";
+import { SCROLL_BARS } from "@/ui/scroll-bars";
 import { closeWaitingRows } from "@/ui/swipe-open";
 import { useColors, usePushEnded } from "./hooks";
 import { PushedHeader } from "./parts";
@@ -92,6 +93,7 @@ export function SkyPage({ look, tall, melt, head, small, takes, actions, toTop =
     <View style={[styles.page, { backgroundColor: c.bg }]}>
       <Animated.ScrollView
         ref={list}
+        showsVerticalScrollIndicator={SCROLL_BARS}
         onScroll={onScroll}
         scrollEventThrottle={16}
         onScrollBeginDrag={() => {

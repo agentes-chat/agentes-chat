@@ -34,6 +34,7 @@ import { PULL_HOLDS } from "./pull-down";
 import { type PullStage, usePullStage } from "./pull-stage";
 import { RefreshControl } from "./RefreshControl";
 import { SCREEN_X } from "./rhythm";
+import { SCROLL_BARS } from "./scroll-bars";
 import { closeWaitingRows } from "./swipe-open";
 import { FootFollow, FootGround } from "./TabFoot";
 import { os, Text } from "./Text";
@@ -304,6 +305,7 @@ function SystemTitleScreen({
         <Animated.ScrollView
           ref={list}
           contentInsetAdjustmentBehavior="automatic"
+          showsVerticalScrollIndicator={SCROLL_BARS}
           style={[styles.screen, { backgroundColor: ground }]}
           // The search over it takes the tap on the status bar while it is open: with two lists it goes to neither.
           scrollsToTop={!covered}
@@ -503,6 +505,7 @@ function DrawnTitleScreen({
   const list = (
     <Animated.ScrollView
       ref={scroll.ref}
+      showsVerticalScrollIndicator={SCROLL_BARS}
       // The search over it takes the tap on the status bar while it is open: with two lists it goes to neither.
       scrollsToTop={!covered}
       onScroll={scroll.onScroll}

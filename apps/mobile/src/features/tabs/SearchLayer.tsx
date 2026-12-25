@@ -9,6 +9,7 @@ import { LivePause } from "@/agent/live";
 import { FADE_IN, FADE_OUT, PAGE_X, RefreshControl, RoomyPage, Text, useTheme } from "@/ui";
 import { BarFade } from "@/ui/BarFade";
 import { SPACE } from "@/ui/rhythm";
+import { SCROLL_BARS } from "@/ui/scroll-bars";
 import { StartPullContext } from "@/ui/start-pull";
 import { closeWaitingRows } from "@/ui/swipe-open";
 import { FootGround } from "@/ui/TabFoot";
@@ -86,8 +87,7 @@ export function SearchLayer({ control, motion, parts }: { control: BarControl; m
       <LivePause paused={!focused}>
         <Animated.ScrollView
           style={styles.list}
-          // Android shows a list's bar as the list is born: here, down the edge at every search.
-          showsVerticalScrollIndicator={IOS}
+          showsVerticalScrollIndicator={SCROLL_BARS}
           keyboardDismissMode="on-drag"
           keyboardShouldPersistTaps="handled"
           contentInsetAdjustmentBehavior="never"

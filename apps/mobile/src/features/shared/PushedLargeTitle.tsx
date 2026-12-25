@@ -7,6 +7,7 @@ import type { HeaderAction } from "@/ui";
 import { NavBarScrim, useScrolledBar } from "@/ui/navigation";
 import { type Grows, useGrowsNearEnd } from "@/ui/near-end";
 import { ReadableColumn, usePane } from "@/ui/pane";
+import { SCROLL_BARS } from "@/ui/scroll-bars";
 import { closeWaitingRows } from "@/ui/swipe-open";
 import { useColors } from "./hooks";
 import { FocusLive, type HeaderWordAction, PushedHeader } from "./parts";
@@ -103,6 +104,7 @@ function SystemLargeTitle({
         <PageScroll
           aware={keyboard && !IOS}
           contentInsetAdjustmentBehavior="automatic"
+          showsVerticalScrollIndicator={SCROLL_BARS}
           style={[styles.screen, { backgroundColor: page }]}
           onScrollBeginDrag={() => {
             closeWaitingRows();
