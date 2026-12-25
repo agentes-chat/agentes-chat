@@ -29,7 +29,8 @@ const FILLED = 0.12;
 /** A second colour that holds this much of an empty grid is paper too: a board has two. */
 const PAPER = 0.3;
 
-const inner = (from: number, to: number) => [from + (to - from) * 0.2, to - (to - from) * 0.2].map(Math.round);
+const inner = (from: number, to: number, less = 0.2) =>
+  [from + (to - from) * less, to - (to - from) * less].map(Math.round);
 const sum = (all: number[]) => all.reduce((a, b) => a + b, 0);
 const mean = (all: number[]) => sum(all) / all.length;
 const median = (all: number[]) => all.toSorted((a, b) => a - b)[all.length >> 1] ?? 0;
@@ -111,11 +112,13 @@ function rowsIn(picture: Pixels, across: number[]): number[] | undefined {
   const drawn = new Array<number>(height).fill(0);
   for (const [i, from] of across.slice(0, -1).entries()) {
     const [left = 0, right = 0] = inner(from, across[i + 1] ?? from);
+    const ends = inner(from, across[i + 1] ?? from, 0.08);
     const [paper] = papersOf(picture, [left, right], [0, height], 1);
     for (let y = 0; paper && y < height; y++) {
-      let ink = 0;
-      for (let x = left; x < right; x++) if (apart(colourAt(picture, x, y), paper) >= INK / 2) ink++;
-      if (ink && ink < right - left) drawn[y] = (drawn[y] ?? 0) + 1;
+      const ink = (x: number) => apart(colourAt(picture, x, y), paper) >= INK / 2;
+      let some = false;
+      for (let x = left; x < right && !some; x++) some = ink(x);
+      if (some && !ends.every(ink)) drawn[y] = (drawn[y] ?? 0) + 1;
     }
   }
   const heights = drawn.flatMap((n, y) => (n >= (across.length - 1) / 2 ? y : []));
@@ -130,13 +133,19 @@ function rowsIn(picture: Pixels, across: number[]): number[] | undefined {
   return rows.length && rows.every(stands) ? Array.from({ length: rows.length + 1 }, (_, i) => i * high) : undefined;
 }
 
+/** These lines, unless they are few and what stands in the grid says that it has more: feet in a row look like one. */
+function orMore(lines: number[] | undefined, standing: () => number[] | undefined): number[] | undefined {
+  const more = !lines || lines.length <= FEWEST ? standing() : undefined;
+  return more && more.length > (lines?.length ?? 0) ? more : lines;
+}
+
 /** None: it shows no grid. */
 export function gridOf(picture: Pixels): Grid | undefined {
   const side = turned(picture);
   const columns = evenly(edges(picture), picture.width);
   const rows = evenly(edges(side), side.width);
-  const across = columns ?? (rows && rowsIn(side, rows));
-  const down = rows ?? (columns && rowsIn(picture, columns));
+  const across = rows ? orMore(columns, () => rowsIn(side, rows)) : columns;
+  const down = columns ? orMore(rows, () => rowsIn(picture, columns)) : rows;
   if (!across || !down || Math.max(across.length, down.length) <= FEWEST) return;
   return { across, down };
 }

@@ -91,15 +91,29 @@ test("the cells are where they are drawn: past what stands beside them", () => {
   expect(down.every((y, i) => Math.abs(y - i * 26.3) <= 2)).toBe(true);
 });
 
-test("rows with no line between them are told by what stands in them, and what sounds in none", () => {
-  const drums = sheet(32 * 42, 113);
-  cells({ wide: 42, high: 56, columns: 32, rows: 2 }).each((x, y, column, row) => {
-    drums.box(x, y, 1, 57, [214, 234, 244]);
-    if (column % 8 === 1 && row === 2) drums.disc(x + 21, y + 28, 14, INK);
-    else drums.disc(x + 21, y + 28, column % 2 ? 4 : 2, [217, 217, 217]);
+/** Two drums with no line between them: a triangle for the high one, a disc for the low one, larger while it sounds. */
+function drums(hit: (column: number, row: number) => boolean) {
+  const picture = sheet(32 * 42, 120);
+  cells({ wide: 42, high: 60, columns: 32, rows: 2 }).each((x, y, column, row) => {
+    picture.box(x, y, 1, 61, [214, 234, 244]);
+    if (!hit(column, row)) picture.disc(x + 21, y + 30, column % 2 ? 4 : 2, [217, 217, 217]);
+    else if (row === 2) picture.disc(x + 21, y + 28, column === 7 ? 16 : 13, INK);
+    else for (let down = 0; down < 26; down++) picture.box(x + 21 - down / 2, y + 14 + down, down + 1, 1, INK);
   });
-  drums.box(0, 0, 32 * 42, 3, [230, 230, 230]);
-  expect(shows(drums)).toEqual([32, 2, [1, 9, 17, 25].map((column) => [column, 2])]);
+  picture.box(0, 0, 32 * 42, 3, [230, 230, 230]);
+  return picture;
+}
+
+test("rows with no line between them are told by what stands in them, and what sounds in none", () => {
+  expect(shows(drums((column, row) => column % 8 === 1 && row === 2))).toEqual([
+    32,
+    2,
+    [1, 9, 17, 25].map((column) => [column, 2]),
+  ]);
+  // The feet of so many in a row look like a line too.
+  const [, rows, filled] = shows(drums((column, row) => row === 1 || column % 2 === 1)) ?? [];
+  expect(rows).toBe(2);
+  expect(filled).toHaveLength(48);
 });
 
 test("what only looks a little like one is none", () => {
