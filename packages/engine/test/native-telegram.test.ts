@@ -4,15 +4,20 @@ import {
   type ConnectorDeps,
   createAgent,
   createApiKeyConnection,
+  createArtifact,
+  createFileArtifact,
   createNativeConnectorToolSource,
   createRoutine,
+  createScheduleToolSource,
   getRoutineView,
   handleTelegramWebhook,
   handRoutinesTo,
   openConnectionSecret,
   pollTelegramBots,
+  redoAgentAction,
   revokeAtProvider,
   type ToolContext,
+  undoAgentAction,
   updateRoutine,
 } from "../src";
 import { addMember, type Fixture, setup } from "./fixtures";
@@ -65,7 +70,11 @@ function deps(http: typeof fetch, publicUrl = "https://chat.example.com"): Conne
 async function world(http: typeof fetch, publicUrl?: string) {
   f = await setup({
     toolSources: [
-      { name: "native", tools: (ctx) => createNativeConnectorToolSource(deps(http, publicUrl)).tools(ctx) },
+      {
+        name: "native",
+        tools: (ctx) =>
+          createNativeConnectorToolSource({ ...deps(http, publicUrl), artifacts: f.artifactDeps }).tools(ctx),
+      },
     ],
   });
   return runContext(f);
@@ -309,6 +318,41 @@ test("only its creator says where a Telegram routine reports; the rest is still 
   expect((await edit(f.owner.id, mine.id, { target: elsewhere })).target).toMatchObject(elsewhere);
 });
 
+test("nor does an Undo or a Redo put one back on Telegram with another person's place to report", async () => {
+  const { bot, routine, write, grant } = await connectedBot({ personal: true });
+  await grant(f.agent.id, { connectionId: bot.id, scope: "connector:*" });
+  const { bia, onIssues, edit, TELEGRAM } = await editorOf();
+  const elsewhere = { type: "channel" as const, channelId: f.general.id };
+  const undoDeps = { db: f.db, pubsub: f.pubsub };
+  /** The agent changes a routine for someone: the receipt their Undo is on. */
+  const agentEdits = async (personId: string, id: string, patch: Record<string, unknown>) => {
+    const ctx = await runContext(f, personId);
+    const tools = await createScheduleToolSource(routineDeps(f)).tools(ctx);
+    const done = await tools.find((t) => t.name === "update_routine")?.execute({ id, ...patch }, ctx);
+    expect(done?.isError).toBeFalsy();
+    const [receipt] = await f.db.select().from(schema.agentActions).where(eq(schema.agentActions.runId, ctx.runId));
+    return receipt?.id ?? "";
+  };
+
+  const mine = await routine();
+  const takenOff = await agentEdits(bia.id, mine.id, { trigger: { type: "event", event: "issue.created" } });
+  await edit(bia.id, mine.id, { target: elsewhere });
+  await expect(undoAgentAction(undoDeps, bia.id, f.org.id, takenOff)).rejects.toMatchObject(TAKE_OVER);
+  expect(await write()).toBe(0);
+  // Refused, it is still there for the routine's creator.
+  await undoAgentAction(undoDeps, f.owner.id, f.org.id, takenOff);
+  expect(await write()).toBe(1);
+
+  const another = await onIssues(f.owner.id);
+  const putOn = await agentEdits(f.owner.id, another.id, { trigger: TELEGRAM });
+  await undoAgentAction(undoDeps, bia.id, f.org.id, putOn);
+  await edit(bia.id, another.id, { target: elsewhere });
+  await expect(redoAgentAction(undoDeps, bia.id, f.org.id, putOn)).rejects.toMatchObject(TAKE_OVER);
+  expect(await write()).toBe(1);
+  await redoAgentAction(undoDeps, f.owner.id, f.org.id, putOn);
+  expect(await write()).toBe(2);
+});
+
 test("a routine that hears no bot says what it lacks", async () => {
   const { bot, routine, grant } = await connectedBot({ personal: true });
   const held = { connectionId: bot.id, scope: "connector:*" };
@@ -353,6 +397,34 @@ test("the tools: chats it heard, a chat's messages with its own sends, Telegram'
   const limited = await call(again, "telegram_send_message", { chat_id: "5150", text: "oi" });
   expect(limited).toMatchObject({ isError: true, data: { code: "connector.rate_limited" } });
   expect(limited.content).toContain("Nothing was sent.");
+});
+
+test("a document written here goes to a chat as the file its id ends with", async () => {
+  const tg = fakeTelegram({ sendDocument: () => ({ message_id: 78, chat: { id: 5150, type: "private" }, date: 1 }) });
+  const ctx = await world(tg.http);
+  await createApiKeyConnection(deps(tg.http), f.owner.id, f.org.id, { connector: "telegram", apiKey: TOKEN });
+  const doc = await createArtifact(f.artifactDeps, { type: "person", userId: f.owner.id }, f.org.id, {
+    title: "Opening hours",
+    content: { kind: "document", markdown: "Saturday, 9 to 13." },
+    channelId: f.general.id,
+  });
+  const sent = await call(ctx, "telegram_send_file", { chat_id: "5150", file: `${doc.id}.docx` });
+  expect(sent.content).toBe("Sent Opening hours.docx (message 78).");
+  expect(tg.calls.at(-1)).toMatchObject({ method: "sendDocument", body: { document: { name: "Opening hours.docx" } } });
+  // Over what Telegram takes from a bot: refused from its stored size.
+  const big = await createFileArtifact(f.artifactDeps, { type: "person", userId: f.owner.id }, f.org.id, {
+    title: "film.bin",
+    name: "film.bin",
+    bytes: new Uint8Array([1]),
+    channelId: f.general.id,
+  });
+  await f.db
+    .update(schema.artifactVersions)
+    .set({ size: 50 * 1024 * 1024 + 1 })
+    .where(eq(schema.artifactVersions.artifactId, big.id));
+  const refused = await call(ctx, "telegram_send_file", { chat_id: "5150", file: big.id });
+  expect(refused).toMatchObject({ isError: true, content: expect.stringContaining("max 50 MB") });
+  expect(tg.calls.filter((c) => c.method === "sendDocument")).toHaveLength(1);
 });
 
 test("a sensitive tool asks, and a token Telegram stops taking marks the bot to reconnect", async () => {

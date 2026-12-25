@@ -32,12 +32,13 @@ Each is small. Together they ask a person to learn how the app stores work befor
 3. **Lines under one message share one width**, so their states end on one edge. A long title is cut and reads whole
    once the line is open. The state is never cut.
 4. **A job an agent took on in the chat, and a routine it started there, are the same line** under its words. The
-   message says who, so the line doesn't repeat the face. Inside, the job keeps what only it has: the steps it is on, the
-   way to continue it in a thread, and Stop also while it waits, since it may have no task to stop it from. There is no
-   second look for work.
+   message says who, so the line doesn't repeat the face. Inside, the job keeps what only it has: the steps it is on,
+   where it posts its updates (in a menu after Stop, for who asked), and Stop also while it waits, since it may have no
+   task to stop it from. There is no second look for work.
 5. **The way in opens the conversation the work goes on in**, or the result once it is finished. When that is the
-   task's own conversation it opens over the chat, in the task's dialog. When the work goes on in another thread, that
-   thread opens.
+   task's conversation (ADR 0334) it opens over the chat, in the task's dialog. When the work goes on in another thread,
+   that thread opens. What a job in the main timeline asked or answered opens there, since the task's conversation is
+   the thread under its card.
 6. **Two agents talking keep their talk line** (ADR 0095). It is a conversation between them, not a task.
 
 ## Consequences

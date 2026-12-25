@@ -136,6 +136,13 @@ export function cardState(i: Pick<Issue, "status" | "work" | "blocked">, live = 
   return live ? { kind: "running" } : null;
 }
 
+/**
+ * Days since anyone touched an idle task, for a screen to say when `cardState` has nothing to say of it. Null while it
+ * isn't idle.
+ */
+export const idleDays = (i: Pick<Issue, "idleSince">, now = Date.now()): number | null =>
+  i.idleSince ? Math.floor((now - Date.parse(i.idleSince)) / 86_400_000) : null;
+
 /** A waiting state calls on a person: the card wears its agent's sky. */
 export const cardWaits = (s: CardState | null) => s?.kind === "approval" || s?.kind === "question";
 
@@ -276,7 +283,7 @@ export function unreadElsewhere(unread: readonly UnreadTask[] | undefined, shown
 export const taskConversationOf = (meta: Record<string, unknown> | null | undefined) => workRef(meta?.taskConversation);
 
 /**
- * The conversation line of a task's card and of its dialog's summary: who took part (the first three), how many
+ * The conversation line of a task's screen on the phone: who took part (the first three), how many
  * messages, and an agent at work or when it last moved. Null for a task nobody wrote in yet.
  */
 export function conversationLine(i: Pick<Issue, "conversation">) {

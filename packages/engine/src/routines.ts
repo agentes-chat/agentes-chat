@@ -96,11 +96,14 @@ import {
 import { enqueueRoutineJob, queueEventRun, startGatheredRun, wakeHeldRuns } from "./routine-events";
 import {
   claimRoutineRun,
+  endAiWait,
   haltRoutineRuns,
+  holdForAi,
   makeWayForRun,
   queueBehindAgentRoutine,
   skipRoutineRun,
   unclaimRoutineRun,
+  waitsForAi,
 } from "./routine-firing";
 import {
   callCountOf,
@@ -114,7 +117,7 @@ import {
   WEBHOOK_EVENT,
 } from "./routine-hooks";
 import { inboundOfRun } from "./routine-inbound";
-import { afterRoutineRunEnded, endRoutineRun } from "./routine-ledger";
+import { afterRoutineRunEnded, endRoutineRun, slotOf } from "./routine-ledger";
 import { normalizeRoutineModel, type RoutineModelView, routineModelShown, routineModelView } from "./routine-model";
 import { startRoutineRun } from "./routine-room";
 import { hasPreparedAction, scriptWork } from "./routine-scripts/guards";
@@ -820,15 +823,14 @@ function runView(run: RunRow, details: RunDetails, detailed: boolean): RoutineRu
   const ended = detailed && status === "failed" ? runErrorDetail(agentRun?.error) : null;
   const cli = ended?.errorCode.startsWith("run.cli_") ? ended : null;
   const calls = callCountOf(run.event);
-  // In line behind another routine of its agent (`queueBehindAgentRoutine`): which one.
+  // In line behind another routine of its agent (`queueBehindAgentRoutine`): which one. Or until its AI is back.
   const behind = status === "queued" && typeof run.event?.waitingFor === "string" ? run.event.waitingFor : null;
-  if (behind !== null)
+  if (behind !== null || waitsForAi(run))
     return {
       id: run.id,
       at: run.at.toISOString(),
       status,
-      code: "waiting_routine",
-      codeParams: { routine: behind },
+      ...(behind !== null ? { code: "waiting_routine", codeParams: { routine: behind } } : { code: "waiting_ai_back" }),
       summary: "",
       brain: run.brain,
       link: null,
@@ -1208,7 +1210,8 @@ async function views(
     // still works or waits. A run that already handed off is not at work: its report is out and the turn
     // left of it (its own record) says nothing new for the routine, so only a wait of it shows.
     const open = lastRuns.filter((run) => {
-      if (run.status === "queued" || run.status === "starting") return true;
+      // One that waits for its agent's AI holds nothing: the routine goes on by its schedule.
+      if (run.status === "queued" || run.status === "starting") return !waitsForAi(run);
       if (run.status !== "started" && run.status !== "reported") return false;
       const agentRun = run.agentRunId ? details.agentRuns.get(run.agentRunId) : undefined;
       if (run.status === "reported") return agentWaiting(agentRun) || usageWaiting(agentRun);
@@ -2046,6 +2049,27 @@ export function requireTrustSetter(actorId: string, routine: Pick<RoutineRow, "c
   );
 }
 
+const takeOver = () =>
+  new ForbiddenError("Take the routine over before setting what it does as it acts", "routine.act_take_over");
+
+/**
+ * A routine hears its creator's own bot and connections, now or once they connect one, so only its creator puts it on
+ * Telegram or says where what it hears goes. Asked of an edit and of an Undo, which writes the old values back.
+ */
+export async function requireHearingsOwner(
+  db: Database,
+  actorId: string,
+  current: RoutineRow,
+  next: { event: string | null | undefined; target: unknown },
+) {
+  if (actorId === current.createdByUserId) return;
+  const retargeted = !Bun.deepEquals(next.target, targetOf(current));
+  if (next.event === "telegram.message" && (retargeted || current.event !== next.event)) throw takeOver();
+  const heard = retargeted ? await connectorOf(db, current.id) : null;
+  const theirs = { orgId: current.orgId, createdByUserId: actorId };
+  if (heard && (await connectorRefusal(db, theirs, heard.connectionId))) throw takeOver();
+}
+
 /**
  * A webhook routine whose address the person manages (ADR 0106): its creator, admins or the agent's owner, as for
  * editing it. One without a webhook is not found.
@@ -2185,8 +2209,6 @@ export async function updateRoutine(
   }
   // A routine reaches what its creator reaches (their rooms, the agents they talk to), so only its
   // creator may decide what it does with that; anyone else takes it over first.
-  const takeOver = () =>
-    new ForbiddenError("Take the routine over before setting what it does as it acts", "routine.act_take_over");
   const editsOthers = actorId !== current.createdByUserId;
   if (editsOthers && ((set.prompt !== undefined && set.prompt !== current.prompt) || set.agentId !== undefined)) {
     throw takeOver();
@@ -2203,11 +2225,8 @@ export async function updateRoutine(
   if (eventFilter && (patch.trigger !== undefined || set.agentId)) {
     await checkGitHubFilter(db, orgId, agentId, githubFilterOf(eventFilter));
   }
-  // It hears its creator's own bot and connections, now or once they connect one, so only its creator puts it on
-  // Telegram and says where what it hears goes.
-  const retargeted = !Bun.deepEquals(target, targetOf(current));
   const event = patch.trigger !== undefined ? set.event : current.event;
-  if (editsOthers && event === "telegram.message" && (retargeted || current.event !== event)) throw takeOver();
+  await requireHearingsOwner(db, actorId, current, { event, target });
   // A Telegram routine's agent must be able to read a bot.
   if (event === "telegram.message" && (patch.trigger !== undefined || set.agentId)) {
     await checkTelegramTrigger(db, orgId, agentId, current.createdByUserId);
@@ -2233,14 +2252,6 @@ export async function updateRoutine(
         : null;
   if (connectorTrigger && (patch.trigger?.type === "connector" || set.agentId)) {
     await checkConnectorTrigger(db, orgId, agentId, connectorTrigger, current.createdByUserId);
-  }
-  if (
-    editsOthers &&
-    retargeted &&
-    hadConnector &&
-    (await connectorRefusal(db, { orgId, createdByUserId: actorId }, hadConnector.connectionId))
-  ) {
-    throw takeOver();
   }
   // Only its person reads what such a trigger asks (`views`), so only they change it: anyone else would save it blank.
   if (patch.trigger !== undefined) {
@@ -2287,7 +2298,7 @@ export async function updateRoutine(
   const row = await db.transaction(async (tx) => {
     const [updated] = await tx
       .update(routines)
-      .set({ ...set, updatedAt: new Date() })
+      .set({ ...set, ...(patch.active === false ? { pausedReason: pausedByThem() } : {}), updatedAt: new Date() })
       .where(and(eq(routines.id, current.id), eq(routines.orgId, orgId)))
       .returning();
     if (!updated) throw new NotFoundError("Routine not found");
@@ -2337,6 +2348,7 @@ export async function updateRoutine(
     await resolveRoutinePaused(deps, orgId, row.id).catch(() => {});
     await wakeHeldRuns(deps, row.id);
   }
+  if (row.triggerType !== current.triggerType) await endAiWait(deps, row);
   const before: Record<string, unknown> = {};
   const after: Record<string, unknown> = {};
   for (const key of changed) {
@@ -2483,6 +2495,12 @@ export async function setRoutineActive(
   return view as RoutineView;
 }
 
+/**
+ * A pause by a person or an operator is theirs from then on, also of a routine its agent had ended (`done`): that end's
+ * Undo no longer turns it on. Read at the write: the end may come between.
+ */
+const pausedByThem = () => sql`nullif(${routines.pausedReason}, 'done')`;
+
 /** A pause or resume once it is allowed: `actorId` is who did it, null for an operator. */
 async function switchRoutine(deps: RoutineDeps, current: RoutineRow, active: boolean, actorId: string | null) {
   const { orgId, id } = current;
@@ -2493,7 +2511,12 @@ async function switchRoutine(deps: RoutineDeps, current: RoutineRow, active: boo
   const nextRunAt = active && current.triggerType === "schedule" ? nextRoutineTime(current, new Date()) : null;
   const [row] = await deps.db
     .update(routines)
-    .set({ active, nextRunAt, updatedAt: new Date(), ...(active ? { pausedReason: null, failuresInRow: 0 } : {}) })
+    .set({
+      active,
+      nextRunAt,
+      updatedAt: new Date(),
+      ...(active ? { pausedReason: null, failuresInRow: 0 } : { pausedReason: pausedByThem() }),
+    })
     .where(eq(routines.id, id))
     .returning();
   if (!active) {
@@ -2503,15 +2526,32 @@ async function switchRoutine(deps: RoutineDeps, current: RoutineRow, active: boo
     await resolveRoutinePaused(deps, orgId, id).catch(() => {});
     if (!current.active) await wakeHeldRuns(deps, id);
   }
-  const watch = row ? (await watchesOf(deps.db, [row.id])).get(row.id) : undefined;
-  if (row && watch) {
-    if (active && !current.active) await resetMailWatchState(deps.db, row.id);
-    await syncMailWatch(deps, row, { accountId: watch.accountId, folder: watch.folder, filter: watch.filter });
-  }
-  const connector = row ? await connectorOf(deps.db, row.id) : null;
-  if (row && connector) await syncConnector(deps, row, connector);
+  if (row && active && !current.active) await resetMailWatchState(deps.db, row.id);
+  if (row) await syncSources(deps, row);
   await publishListChanged(deps.pubsub, orgId, "routines");
   return row;
+}
+
+/** What starts a routine from outside (its mailbox's trigger, its connector's webhook), kept while it is on. */
+async function syncSources(deps: RoutineDeps, row: RoutineRow) {
+  const watch = (await watchesOf(deps.db, [row.id])).get(row.id);
+  if (watch) {
+    await syncMailWatch(deps, row, { accountId: watch.accountId, folder: watch.folder, filter: watch.filter });
+  }
+  const connector = await connectorOf(deps.db, row.id);
+  if (connector) await syncConnector(deps, row, connector);
+}
+
+/**
+ * What a pause does besides turning the routine off, for one its agent ended (`hand_off`'s `end_routine`): its other
+ * runs stop (their calls wait for a resume), what was approved ahead for it no longer runs and nothing outside starts
+ * it. `endedBy`, the routine run that ended it, goes on to its own end.
+ */
+export async function letGoOfRoutine(deps: RoutineDeps, orgId: string, id: string, endedBy: string) {
+  await publishListChanged(deps.pubsub, orgId, "routines");
+  await haltRoutineRuns(deps, orgId, id, { code: "paused", except: endedBy });
+  await cancelRoutineAhead(deps, orgId, id, null);
+  await syncSources(deps, await loadRoutine(deps.db, orgId, id));
 }
 
 /**
@@ -2525,7 +2565,7 @@ export async function setRoutinePausedByOperator(deps: RoutineDeps, orgId: strin
     .from(routines)
     .where(and(eq(routines.id, id), eq(routines.orgId, orgId), isNull(routines.deletedAt)));
   if (!current) return null;
-  if (current.active === paused) {
+  if (current.active === paused || (paused && current.pausedReason === "done")) {
     await switchRoutine(deps, current, !paused, null);
     await recordAudit(deps.db, {
       orgId,
@@ -2926,6 +2966,7 @@ const isPermanent = (error: unknown) =>
  */
 export async function executeRoutineRun(deps: RoutineDeps, routineRunId: string) {
   const { db } = deps;
+  if (await holdForAi(deps, routineRunId)) return;
   const run = await claimRoutineRun(db, routineRunId);
   if (!run) return;
   try {
@@ -3145,7 +3186,7 @@ async function fireClaimedRun(deps: RoutineDeps, run: RunRow) {
     trigger: run.trigger,
     ...(run.event?.type === WEBHOOK_EVENT && !hook?.source && !hook?.trusted ? { webhook: true as const } : {}),
     ...(inbound ? { inbound: true as const } : {}),
-    dueAt: run.at.toISOString(),
+    dueAt: slotOf(run).toISOString(),
     ...(widget ? { widget } : {}),
     ...(aiUserId !== undefined ? { aiUserId } : {}),
     ...(model ? { model } : {}),
@@ -3155,7 +3196,7 @@ async function fireClaimedRun(deps: RoutineDeps, run: RunRow) {
     ...(report === ownReport &&
     routine.scriptsAllowed &&
     scriptableKind(routine) &&
-    !(await hasPreparedAction(deps.db, routine.orgId, routine.id, run.at))
+    !(await hasPreparedAction(deps.db, routine.orgId, routine.id, slotOf(run)))
       ? { scripts: true as const, scriptWork: scriptWork(routine) }
       : {}),
   };

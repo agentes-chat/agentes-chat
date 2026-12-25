@@ -518,7 +518,7 @@ export function claudeCodeSentence(sessionId: string, tasks = false, managed = f
   }
   const run = `If Claude Code (\`claude\`) is installed there and the work suits it, run it non-interactively from your workspace with one session per conversation, so it remembers earlier turns: the first time \`claude -p --session-id ${sessionId} "<task>"\`, afterwards \`claude -p --resume ${sessionId} "<follow-up>"\` (if it says there's no such conversation, start it with --session-id). Add \`--permission-mode acceptEdits\` so it can edit files; never add --dangerously-skip-permissions unless the person asks.`;
   return tasks
-    ? `${run} For anything that takes more than a couple of minutes (building a feature, a refactor, a long test run), use start_task with executor "claude" instead: it runs in the background in the same session, survives the connection dropping, and you are woken here when it finishes. Keep run_code for short commands and quick questions.`
+    ? `${run} For anything that takes more than a couple of minutes (building a feature, a refactor, a long test run), use start_task with executor "claude" instead: it runs in the background in a session of its own, survives the connection dropping, and you are woken here when it finishes. Keep run_code for short commands and quick questions.`
     : `${run} Give it a long timeout_seconds (real tasks take minutes) and pass on what it reports.`;
 }
 
@@ -532,7 +532,7 @@ const keepsRunning = (info: ComputerInfo): info is Extract<ComputerInfo, { kind:
 /** A `keep_running` call that takes or changes a hold: not a listing (no arguments) and not an `end`. */
 const keepChanges = (input: Record<string, unknown>) =>
   !str(input.end).trim() &&
-  (["hold", "what", "why", "until"].some((k) => str(input[k]).trim() !== "") ||
+  (["hold", "what", "why", "until", "restart"].some((k) => str(input[k]).trim() !== "") ||
     typeof input.pid === "number" ||
     input.browser === true);
 
@@ -2043,7 +2043,7 @@ export function createSandboxToolSource(
   };
 
   const startTaskSays = (name: string) =>
-    `Start a detached command or a parallel CLI job on the computer${name} (a build, a dev server, a second Claude Code or Codex on its own task) and return at once with its id. To step out of this conversation while you keep working yourself, use work_in_background instead. With a prompt and no executor, your own CLI works on it (Codex when you think with Codex, else Claude Code). With executor "claude" Claude Code works on \`prompt\` in your folder, in this conversation's session (it remembers earlier turns), editing files on its own; "codex" runs Codex the same way; "shell" runs \`command\`. With \`branch\` it works in its own git worktree on that new branch; when your folder isn't a git repository, claude and codex work in their own subfolder work/<branch>/ instead (no branch; shell needs a repository). A claude or codex task can use your connections (Notion, GitHub and the rest you have) and your other tools through the agentes MCP server, with your access (on a computer whose agentes.chat is up to date); nobody can approve anything from inside it, so an action that needs a person's approval is refused there and it says so in its result: ask for it then. A shell command has none of your tools. It keeps running if the connection drops. If the computer itself restarts or moves, once it's back a "claude" task resumes where it stopped and a "shell" command starts again in its folder (unless resuming is turned off on that computer); "codex" tasks stop, and you are woken to tell the people. You are woken in this conversation when it finishes, with its result: don't poll it with task_status, don't wait; tell the people it started and end your turn. Use run_code for short commands.`;
+    `Start a detached command or a parallel CLI job on the computer${name} (a build, a dev server, a second Claude Code or Codex on its own task) and return at once with its id. To step out of this conversation while you keep working yourself, use work_in_background instead. With a prompt and no executor, your own CLI works on it (Codex when you think with Codex, else Claude Code). With executor "claude" Claude Code works on \`prompt\` in your folder, in a new session of its own (it sees neither this conversation nor your other tasks, so put everything it needs in \`prompt\`), editing files on its own; "codex" runs Codex the same way; "shell" runs \`command\`. With \`branch\` it works in its own git worktree on that new branch; when your folder isn't a git repository, claude and codex work in their own subfolder work/<branch>/ instead (no branch; shell needs a repository). A claude or codex task can use your connections (Notion, GitHub and the rest you have) and your other tools through the agentes MCP server, with your access (on a computer whose agentes.chat is up to date); nobody can approve anything from inside it, so an action that needs a person's approval is refused there and it says so in its result: ask for it then. A shell command has none of your tools. It keeps running if the connection drops. If the computer itself restarts or moves, once it's back a "claude" task resumes where it stopped and a "shell" command starts again in its folder (unless resuming is turned off on that computer); "codex" tasks stop, and you are woken to tell the people. You are woken in this conversation when it finishes, with its result: don't poll it with task_status, don't wait; tell the people it started and end your turn. Use run_code for short commands.`;
 
   /** Background tasks on a connected computer (ADR 0029): start, list, look at, cancel. */
   const taskTools = (
@@ -2135,21 +2135,6 @@ export function createSandboxToolSource(
               where = status?.name ?? info.name;
               if (computer.machineId !== info.machineId) device = status;
               const agent = await getAgentCached(ctx.db, ctx.orgId, ctx.agentId);
-              // One session per conversation for Claude Code and Codex (the runner maps Codex's own thread id).
-              const session = executor === "claude" || executor === "codex" ? ctx.threadRootId : null;
-              const [before] = session
-                ? await ctx.db
-                    .select({ id: schema.machineTasks.id })
-                    .from(schema.machineTasks)
-                    .where(
-                      and(
-                        eq(schema.machineTasks.orgId, ctx.orgId),
-                        eq(schema.machineTasks.agentId, ctx.agentId),
-                        eq(schema.machineTasks.sessionId, session),
-                      ),
-                    )
-                    .limit(1)
-                : [];
               const folder = sessionFolder(ctx, computer);
               const start: StartTaskInput = {
                 orgId: ctx.orgId,
@@ -2164,9 +2149,9 @@ export function createSandboxToolSource(
                 requestedByUserId: await taskRequester(ctx),
                 title: str(input.title),
                 executor,
-                ...(executor === "shell" ? { command } : { prompt }),
-                sessionId: session,
-                resume: Boolean(before),
+                // Claude Code and Codex in a new session of their own: tasks started together, or while another
+                // runs, never load each other's transcript, nor this conversation's (ADR 0029, addendum 2026-12-11).
+                ...(executor === "shell" ? { command } : { prompt, ownSession: true }),
                 branch: str(input.branch).trim() || null,
                 ...(folder ? { cwd: folder } : {}),
                 ...(pushHarder ? { pushHarder: true } : {}),
@@ -2480,7 +2465,7 @@ export function createSandboxToolSource(
     },
   });
 
-  const KEEP_SAYS = `Keep a program you started on your computer running while nobody uses it (a bot, a tunnel, a server called from outside, a job on its own timer), or a page in your browser that must stay live (\`browser\`), and show people what runs for them: they see it on your computer and can stop it. Give \`what\` (a few words people read) and \`why\`, with the program's \`pid\` (the hold ends when it exits), \`browser: true\` with \`until\`, or \`until\` alone (an ISO date and time, at most 7 days ahead). To keep a hold longer, call with \`hold\` (its id) and a new \`until\` before then; the same pid or the browser again changes that hold too. \`end\` with a hold's id ends it (the program keeps running until you stop it); no arguments lists them. At most ${MAX_HOLDS_PER_AGENT} at once.`;
+  const KEEP_SAYS = `Keep a program you started on your computer running while nobody uses it (a bot, a tunnel, a server called from outside, a job on its own timer), or a page in your browser that must stay live (\`browser\`), and show people what runs for them: they see it on your computer and can stop it. Give \`what\` (a few words people read) and \`why\`, with the program's \`pid\` (the hold ends when it exits), \`browser: true\` with \`until\`, or \`until\` alone (an ISO date and time, at most 7 days ahead). With a \`pid\` give \`restart\` too: if the computer restarts, you are called to start the program again. To keep a hold longer, call with \`hold\` (its id) and a new \`until\` before then; the same pid or the browser again changes that hold too. \`end\` with a hold's id ends it (the program keeps running until you stop it); no arguments lists them. At most ${MAX_HOLDS_PER_AGENT} at once.`;
 
   /**
    * `keep_running` (ADR 0176): a program the agent left running, its browser or a time, kept running on its own
@@ -2510,6 +2495,13 @@ export function createSandboxToolSource(
           description: "The program's process id on your computer",
         },
         browser: { type: "boolean", description: "Your browser, with the page it shows (with `until`)" },
+        restart: {
+          type: "string",
+          minLength: 1,
+          maxLength: 1000,
+          description:
+            "The command that starts the program again, from any folder, leaving it running. No secret in it: what looks like one is kept masked",
+        },
         until: { type: "string", maxLength: 40, description: "When it ends at the latest, ISO (2026-11-20T18:00:00Z)" },
         hold: {
           type: "string",
@@ -2561,6 +2553,7 @@ export function createSandboxToolSource(
         const why = str(input.why).trim() || kept?.why || "";
         const pid = typeof input.pid === "number" ? input.pid : (kept?.pid ?? undefined);
         const browser = input.browser === true || kept?.browser === true;
+        const restart = str(input.restart).trim();
         const untilText = str(input.until).trim();
         if (!what || !why) return { content: "Give `what` and `why`: people read both.", isError: true };
         if (pid !== undefined && browser)
@@ -2593,6 +2586,7 @@ export function createSandboxToolSource(
           why,
           ...(pid !== undefined ? { pid } : {}),
           ...(browser ? { browser } : {}),
+          ...(restart ? { restart } : {}),
           ...(until ? { until } : {}),
         });
         if ("full" in out) {

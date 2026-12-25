@@ -39,6 +39,8 @@ import {
   Disclosure,
   Icon,
   type IconName,
+  MenuItem,
+  MoreMenu,
   Spinner,
   WorkLine,
   WorkLineAction,
@@ -277,7 +279,7 @@ function AnchorLine({
   const movedAway = !inThread && inWorkThread(work);
   const destinationChange =
     !readOnly && actions?.canMoveWork && (inThread ? actions.openMain : actions.openThread)
-      ? workThreadAction(work, me.user.id, inThread, threaded)
+      ? workThreadAction(work, me.user.id, inThread)
       : null;
   const changePlace = async () => {
     if (!destinationChange || move.isPending) return;
@@ -340,11 +342,14 @@ function AnchorLine({
         asks={waitsOnReader(work, me.user.id)}
         state={upperFirst(state.state, i18n.language)}
         way={way}
-        more={
+        // Where it posts is a setting of the job, seldom changed: in the menu, never beside the way in.
+        menu={
           destinationChange && (
-            <Button size="sm" variant="ghost" disabled={move.isPending || stop.isPending} onClick={changePlace}>
-              {t(destinationChange.label)}
-            </Button>
+            <MoreMenu loading={move.isPending} disabled={move.isPending || stop.isPending}>
+              <MenuItem icon={destinationChange.inThread ? "thread" : "comment"} onSelect={() => void changePlace()}>
+                {t(destinationChange.label)}
+              </MenuItem>
+            </MoreMenu>
           )
         }
         stop={stopButton}
@@ -437,7 +442,7 @@ function TaskLineRow({
   state,
   children,
   way,
-  more,
+  menu,
   stop,
   time,
 }: {
@@ -454,7 +459,7 @@ function TaskLineRow({
   /** The one way in. */
   way: ReactNode;
   /** What else can be done with it, quieter than the way in. */
-  more?: ReactNode;
+  menu?: ReactNode;
   stop?: ReactNode;
   time?: ReactNode;
 }) {
@@ -511,7 +516,7 @@ function TaskLineRow({
           <div className="task-line__foot">
             {way}
             {stop}
-            {more}
+            {menu}
             {time && <span className="task-line__time">{time}</span>}
           </div>
         </div>
@@ -594,11 +599,13 @@ export function TaskLine({
   const over = workIsOver(work);
   const said = over ? resultSaid(work) : work.lastUpdate;
   const { pending, messageId } = workDestination(work);
-  // Work that goes on in another conversation opens there: nothing of it is in the task's own.
-  const elsewhere = conversationIsWork(issue)
-    ? null
-    : { channelId: work.channelId, threadId: over ? work.homeThreadId : work.threadId };
-  const at = view.result ? view.result.messageId : elsewhere ? messageId : pending;
+  const threadId = over ? work.homeThreadId : work.threadId;
+  const target = view.result?.messageId ?? pending;
+  // Work that goes on in another conversation opens there: nothing of it is in the task's own. So does what a work in
+  // the main timeline asked or answered there: the task's conversation is the thread under its card.
+  const inTask = conversationIsWork(issue) && (!target || threadId === issue.conversation?.rootId);
+  const elsewhere = inTask ? null : { channelId: work.channelId, threadId };
+  const at = target ?? (elsewhere ? messageId : null);
   return (
     <TaskLineRow
       number={number}
@@ -761,14 +768,45 @@ function RoutineRunLine({ routineRef, channelId }: { routineRef: RoutineRunRef; 
   );
 }
 
-/** On a card that tracks background work: its line, the agent's plan, Abrir conversa, Parar, Mostrar para todos. */
-export function IssueWorkBlock({ issue }: { issue: Issue }) {
+/**
+ * On the details of a task that tracks background work: its line, the agent's plan, Abrir conversa, Parar, Mostrar para
+ * todos. `onConversation` shows the task's conversation, when that is where the work goes on.
+ */
+export function IssueWorkBlock({ issue, onConversation }: { issue: Issue; onConversation: () => void }) {
+  const { t } = useTranslation();
   const work = issue.backgroundWork;
   if (!work) return null;
-  return <CardBlock issue={issue} work={work} />;
+  const progress = workPlanProgress(work);
+  return (
+    <div className="issue-work-block">
+      <IssueWorkLine issue={issue} work={work} onConversation={onConversation} />
+      {work.plan.length > 0 && (
+        <WorkPlan
+          label={t("work.plan")}
+          progress={progress ? t("work.planProgress", progress) : undefined}
+          items={work.plan.map((p) => ({ key: p.id, text: p.text, state: p.state }))}
+        />
+      )}
+    </div>
+  );
 }
 
-function CardBlock({ issue, work }: { issue: Issue; work: WorkView }) {
+/** Over the task's conversation: how its work stands, always in sight. What it said and asks is right under it. */
+export function IssueWorkStatus({ issue }: { issue: Issue }) {
+  const work = issue.backgroundWork;
+  return work ? <IssueWorkLine issue={issue} work={work} /> : null;
+}
+
+function IssueWorkLine({
+  issue,
+  work,
+  onConversation,
+}: {
+  issue: Issue;
+  work: WorkView;
+  /** From the task's details. Without it the line is over the conversation itself. */
+  onConversation?: () => void;
+}) {
   const { org, me } = useOrg();
   const api = useApi();
   const qc = useQueryClient();
@@ -776,7 +814,6 @@ function CardBlock({ issue, work }: { issue: Issue; work: WorkView }) {
   const navigate = useNavigate();
   const channels = useChannels(org.id);
   const { view, stop, t } = useWorkLine(work);
-  const progress = workPlanProgress(work);
   const share = useMutation({
     mutationFn: () => api.issues.share(org.id, issue.id),
     onSuccess: () => {
@@ -792,6 +829,9 @@ function CardBlock({ issue, work }: { issue: Issue; work: WorkView }) {
     (issue.createdBy.type === "person" && issue.createdBy.id === me.user.id) ||
     can(org, "manage_agents");
   const destination = workDestination(work);
+  // Its conversation is this task's: from the details it is a tab away, and from there the way out is its channel.
+  const here = conversationIsWork(issue);
+  const channel = channels.data?.find((c) => c.id === work.channelId);
   const openConversation = () =>
     destination.threadId
       ? void navigate({
@@ -799,41 +839,44 @@ function CardBlock({ issue, work }: { issue: Issue; work: WorkView }) {
           params: { orgId: org.id, threadId: destination.threadId },
           search: destination.messageId ? { m: destination.messageId } : {},
         })
-      : void navigate({
-          to: "/org/$orgId/c/$channelId",
-          params: { orgId: org.id, channelId: work.channelId },
-          search: { m: destination.messageId ?? work.anchorMessageId },
-        });
+      : seeInChannel(destination.messageId ?? work.anchorMessageId);
+  const seeInChannel = (messageId: string) =>
+    void navigate({
+      to: "/org/$orgId/c/$channelId",
+      params: { orgId: org.id, channelId: work.channelId },
+      search: { m: messageId },
+    });
   return (
-    <div className="issue-work-block">
-      <WorkLine
-        tone={view.tone}
-        text={view.text}
-        update={view.update ? `${t("work.lastUpdate")}: ${view.update}` : null}
-        question={view.question?.text}
-        actions={
-          <>
+    <WorkLine
+      tone={view.tone}
+      text={view.text}
+      update={onConversation && view.update ? `${t("work.lastUpdate")}: ${view.update}` : null}
+      question={onConversation && view.question?.text}
+      actions={
+        <>
+          {!here ? (
             <WorkLineAction onClick={openConversation}>{t(destination.label)}</WorkLineAction>
-            {view.stop && (
-              <WorkLineAction danger disabled={stop.isPending} onClick={() => stop.mutate(view.stop?.runId as string)}>
-                {t("work.stop")}
+          ) : onConversation ? (
+            <WorkLineAction onClick={onConversation}>{t("issues.openConversation")}</WorkLineAction>
+          ) : (
+            channel && (
+              <WorkLineAction onClick={() => seeInChannel(work.anchorMessageId)}>
+                {t("threads.view.seeInChannel", { channel: channel.name })}
               </WorkLineAction>
-            )}
-            {held && mayShare && (
-              <WorkLineAction disabled={share.isPending} onClick={() => share.mutate()}>
-                {t("work.shareEveryone")}
-              </WorkLineAction>
-            )}
-          </>
-        }
-      />
-      {work.plan.length > 0 && (
-        <WorkPlan
-          label={t("work.plan")}
-          progress={progress ? t("work.planProgress", progress) : undefined}
-          items={work.plan.map((p) => ({ key: p.id, text: p.text, state: p.state }))}
-        />
-      )}
-    </div>
+            )
+          )}
+          {view.stop && (
+            <WorkLineAction danger disabled={stop.isPending} onClick={() => stop.mutate(view.stop?.runId as string)}>
+              {t("work.stop")}
+            </WorkLineAction>
+          )}
+          {held && mayShare && (
+            <WorkLineAction disabled={share.isPending} onClick={() => share.mutate()}>
+              {t("work.shareEveryone")}
+            </WorkLineAction>
+          )}
+        </>
+      }
+    />
   );
 }

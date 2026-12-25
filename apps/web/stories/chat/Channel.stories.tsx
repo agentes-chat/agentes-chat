@@ -742,7 +742,7 @@ export const ReadingTheWeb: StoryObj = {
 export const BackgroundWork: StoryObj = {
   ...screen(`/org/${ORG_ID}/c/${ENG_ID}`, {
     state: workConversation,
-    play: async (context) => {
+    play: async () => {
       await waitFor(
         () => {
           checkTurn(["import"], 1);
@@ -759,11 +759,9 @@ export const BackgroundWork: StoryObj = {
         await expect(Math.abs(state.getBoundingClientRect().right - right)).toBeLessThanOrEqual(1);
         await expect(state.scrollWidth).toBeLessThanOrEqual(state.clientWidth + 1);
       }
+      // Whoever asked chooses where a job still going posts, in its open line's menu.
+      await expect(document.querySelectorAll('.task-line [aria-haspopup="menu"]')).toHaveLength(2);
       await openLine('[data-message-id="schedule"]');
-      const move = await within(document.body).findAllByRole("button", {
-        name: storyI18n(context).t("work.continueInThread"),
-      });
-      for (const button of move) await expect(button.scrollWidth).toBeLessThanOrEqual(button.clientWidth + 1);
     },
   }),
   tags: ["long-text", "phone-widths", "mid-width"],

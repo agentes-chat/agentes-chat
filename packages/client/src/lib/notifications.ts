@@ -448,6 +448,11 @@ export function quickReply(n: AppNotification, deleting: boolean) {
   };
 }
 
+/** A team, an app to connect, a skill to install: a `change_request` answered on its card, in the conversation. */
+const CARD_ASKS: readonly string[] = ["team_proposal", "connect_app", "install_skill"];
+export const isCardAsk = (n: Pick<AppNotification, "kind" | "source">) =>
+  n.kind === "change_request" && CARD_ASKS.includes(n.source.action ?? "");
+
 /** Where "Abrir" goes (the app's routes). */
 export type OpenTarget =
   | { to: "/org/$orgId/threads/$threadId"; params: { threadId: string }; search?: { m: string } }
@@ -530,7 +535,8 @@ export function openTarget(n: AppNotification): OpenTarget | null {
   if (n.kind === "approval")
     return { to: "/org/$orgId/approvals", ...(s.approvalId ? { search: { open: s.approvalId } } : {}) };
   // A change someone sent to whoever decides (ADR 0137) is decided on its card in the row: the DM it came from is theirs.
-  if (n.kind === "change_request") return null;
+  // A team, an app or a skill opens its card where it was posted.
+  if (n.kind === "change_request" && !isCardAsk(n)) return null;
   // What agents applied themselves (ADR 0219) is in their history, with Undo.
   if (n.kind === "proposal_waiting" || n.kind === "proposal_applied")
     return { to: "/org/$orgId/notifications", search: { filter: "proposals" } };
@@ -629,8 +635,10 @@ export function openTarget(n: AppNotification): OpenTarget | null {
   // Only its owner talks to the agent now that someone else's plan left it: its page, on "Quem pode falar".
   if (n.kind === "audience_narrowed" && s.agentId)
     return { to: "/org/$orgId/agents/$agentId", params: { agentId: s.agentId }, search: { sec: "audience" } };
-  // Someone gave an agent the person's plan: IA e uso, where their plans and the agents on them are.
-  if (n.kind === "plan_lent" || n.kind === "plan_serves") return aiAndUsage({ tab: "accounts" });
+  // Someone gave an agent the person's plan, or it is almost at its limit: IA e uso, where their plans and the agents
+  // on them are.
+  if (n.kind === "plan_lent" || n.kind === "plan_serves" || n.kind === "plan_near_limit")
+    return aiAndUsage({ tab: "accounts" });
   // An update of a skill from its link: the skill, in Skills.
   if (n.kind === "skill_update")
     return {

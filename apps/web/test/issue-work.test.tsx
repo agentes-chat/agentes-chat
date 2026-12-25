@@ -48,8 +48,8 @@ describe("asking an agent to implement an issue", () => {
       state: "working",
       how: "agent",
       anchorMessageId: "start",
-      threadId: null,
-      homeThreadId: null,
+      threadId: "talk",
+      homeThreadId: "talk",
       runId: "r1",
       requestedByUserId: "u-walter",
       startedAt: new Date(Date.now() - 4_000_000).toISOString(),
@@ -259,7 +259,7 @@ describe("asking an agent to implement an issue", () => {
     });
 
     test("work that goes on in another conversation opens there, and its result where it was posted", async () => {
-      const elsewhere = { channelId: ENG_ID, threadId: "request" };
+      const elsewhere = { channelId: ENG_ID, threadId: "request", homeThreadId: null };
       const live = await taken(work(elsewhere));
       await live.press("Abrir conversa");
       await settle(2);
@@ -280,6 +280,22 @@ describe("asking an agent to implement an issue", () => {
       expect(done.router.state.location.pathname).toBe(`/org/${ORG_ID}/c/${ENG_ID}`);
       expect(done.router.state.location.search).toMatchObject({ m: "report" });
       expect([...live.opened, ...done.opened]).toEqual([]);
+    });
+
+    test("work in the main timeline: the task's conversation while it goes on, its question and result where they are", async () => {
+      const flat = { threadId: null, homeThreadId: null };
+      const live = await taken(work(flat));
+      await live.press("Abrir conversa");
+      expect(live.opened).toEqual([[live.issue.number, { at: undefined }]]);
+      cleanup();
+      const asks = await taken(
+        work({ ...flat, state: "waiting_input", question: { text: "Qual cupom?", messageId: "ask" } }),
+      );
+      await asks.press("Abrir conversa");
+      await settle(2);
+      expect(asks.opened).toEqual([]);
+      expect(asks.router.state.location.pathname).toBe(`/org/${ORG_ID}/c/ch-task`);
+      expect(asks.router.state.location.search).toMatchObject({ m: "ask" });
     });
 
     test("before its work starts it already shows, with the task's own status", async () => {

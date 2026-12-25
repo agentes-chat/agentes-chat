@@ -4,6 +4,7 @@ import {
   AgentMailSignatureError,
   createAgentMail,
   createFakeMillionSend,
+  EXTRACTED_MAX,
   FileTooLargeError,
   MailAuthError,
 } from "../src";
@@ -291,6 +292,42 @@ describe("receiving", () => {
     expect((await failure(mail.release(inboxId, held.emailId))).code).toBe("restricted_api_key");
   });
 
+  test("one longer than the service extracts is whole as plain text, and says it was cut when it came as HTML", async () => {
+    const { ms, mail, inboxId } = await setup();
+    const textOf = async (text: string, html?: string) => {
+      const { emailId } = ms.deliver({ to: ADA, from: "bia@example.com", text, ...(html ? { html } : {}) });
+      return (await mail.received(emailId, inboxId))?.text ?? "";
+    };
+    const text = `${"The list goes on. ".repeat(3000)}The last line.`;
+    expect(await textOf(text)).toBe(text);
+    const cut = await textOf(text, `<p>${text}</p>`);
+    expect(cut).toStartWith(text.slice(0, EXTRACTED_MAX));
+    expect(cut).not.toContain("The last line.");
+    expect(cut).toEndWith("Its sender didn't cut it.]");
+    expect(await textOf("Short.", "<p>Short.</p>")).toBe("Short.");
+    // Cleaned as the service cleans what it extracts: a NUL would keep the email from being stored.
+    const [NUL, ESC] = [String.fromCharCode(0), String.fromCharCode(27)];
+    expect(await textOf(`\n\n${text}\r\nAnd${NUL} more${ESC}[2J.`)).toBe(`${text}\nAnd more[2J.`);
+    expect(await textOf(`Dear${ESC} Ada, ${text}`)).toBe(`Dear Ada, ${text}`);
+  });
+
+  test("a service that says whether it cut an email is believed, however long the text", async () => {
+    const { ms, mail, inboxId } = await setup();
+    ms.state.extracts = 60_000;
+    const textOf = async (text: string, html?: string) => {
+      const { emailId } = ms.deliver({ to: ADA, from: "bia@example.com", text, ...(html ? { html } : {}) });
+      return (await mail.received(emailId, inboxId))?.text ?? "";
+    };
+    const [whole, longer] = [3000, 6000].map((n) => `${"The list goes on. ".repeat(n)}The last line.`) as [
+      string,
+      string,
+    ];
+    expect(whole.length).toBeGreaterThan(EXTRACTED_MAX);
+    expect(await textOf(whole, `<p>${whole}</p>`)).toBe(whole);
+    expect(await textOf(longer, `<p>${longer}</p>`)).toEndWith("Its sender didn't cut it.]");
+    expect(await textOf(longer)).toBe(longer);
+  });
+
   test("the verdict is the one for the inbox asked about", async () => {
     const { ms, mail, inboxId } = await setup();
     const leo = "leo@acme.agents.example.com";
@@ -531,6 +568,24 @@ describe("drafts", () => {
     // Its key forgotten since: the draft says it went out.
     expect(await mail.sendDraft({ inboxId, draftId, key: "later" })).toEqual(sent);
     expect(ms.sent).toHaveLength(1);
+  });
+
+  test("its files go as base64, also on the unsent draft it takes over, whose own leave", async () => {
+    const { ms, mail, answer, inboxId, threadId, emailId } = await setup();
+    const file = (name: string) => ({
+      filename: name,
+      contentType: "text/plain",
+      data: new TextEncoder().encode(name),
+    });
+    const wire = (name: string) => ({ filename: name, content_type: "text/plain", content: btoa(name) });
+    const first = await mail.createDraft({ inboxId, ...content, attachments: [file("a.txt")] });
+    await mail.sendDraft({ inboxId, draftId: first.draftId, key: "1" });
+    ms.state.holdReplies = ["private_code"];
+    await mail.reply({ ...answer, text: "Old words", key: "old" });
+    const answers = { threadId, emailId };
+    const next = await mail.createDraft({ inboxId, ...content, answers, attachments: [file("b.txt"), file("c.txt")] });
+    await mail.sendDraft({ inboxId, draftId: next.draftId, key: "2" });
+    expect(ms.sent.map((s) => s.attachments)).toEqual([[wire("a.txt")], [wire("b.txt"), wire("c.txt")]]);
   });
 
   test("the unsent draft that already answers an email gets this one's words and recipients", async () => {

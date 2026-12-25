@@ -200,7 +200,8 @@ WhatsApp connect through Composio's own apps, in another change.
 4. **Tools and what asks.** Product rule: ordinary writes, publishing included, run on their own for an agent that has
    the write scope; what destroys or grants access asks a person, and money too. Grants work as for any connection
    (every agent gets `connector:*` on a first connection; levels per agent on its page). "Aprovar sempre" is offered on
-   deletes and moderation, never on spend or access. A routine's writes keep ADR 0053's rule (its creator's own
+   deletes and moderation, never on spend or access. *Amended 2026-12-25:* on every tool that asks, since ADR 0173 §11,
+   from its card and from the agent's page; the "every time" below is what asks until someone does. A routine's writes keep ADR 0053's rule (its creator's own
    actions). Reads end in `.read`, so the run policy reads them as reads.
 
    | Service | Scope (`id:`) | Tools | Asks |
@@ -258,8 +259,8 @@ WhatsApp connect through Composio's own apps, in another change.
    message arrives (`hearsTelegramBot`, the rule ADR 0130 §4 has for connector events). With no bot connected it is
    saved and hears nothing. A routine that hears no bot says so on its page and in the list (`trigger.lacks`: no `bot`,
    or its agent's `access`). It hears its creator's own bot, also one connected later, so only its creator puts it on
-   Telegram or changes where it reports: anyone else takes it over first, and it then hears that bot no more. The web's
-   "When" offers it as a choice of its own, always, and connects a bot from there.
+   Telegram or changes where it reports, by an edit or an Undo: anyone else takes it over first, and it then hears that
+   bot no more. The web's "When" offers it as a choice of its own, always, and connects a bot from there.
 6. **Errors and limits, in words, with one way out.** One `call` per service maps the vendor's answer to the tool
    result the agent reads (`isError`, `data.code`), as `composioFailure` does, and the agent's reply carries it to the
    person:

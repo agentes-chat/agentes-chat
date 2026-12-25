@@ -26,6 +26,7 @@ mock.module("../../src/features/calls/room-sfu", () => ({
 const service: { place: string }[] = [];
 mock.module("../../src/features/calls/call-service", () => ({
   onCallHangUp: () => undefined,
+  onCallMute: () => undefined,
   startCallService: (c: { place: string }) => void service.push(c),
   stopCallService: () => undefined,
 }));
@@ -65,9 +66,11 @@ const { answerLocked } = await import("../../src/features/calls/locked");
 const { LockedCall } = await import("../../src/features/calls/LockedCall");
 const { forgetRings, isRinging, startRing } = await import("../../src/features/calls/rings");
 const { callNow, forgetCall, leaveCall } = await import("../../src/features/calls/session");
-const { markSignedIn, markSignedOut, placeKey, rememberAccount, forgetAccount, prefixOf } = await import(
+const { markSignedIn, markSignedOut, placeKey, rememberAccount, forgetAccount, prefixOf, setServer } = await import(
   "../../src/lib/server"
 );
+const { callsApiOf } = await import("../../src/features/calls/api");
+const { signOutOf } = await import("../../src/features/account");
 
 const WORK = "https://work.example.com";
 /** Two accounts on one more server, beside the one the app is on. */
@@ -205,6 +208,7 @@ const JOIN = [
   `GET /api/app/organizations/${ORG_ID}/calls/${CALL}`,
   `POST /api/app/organizations/${ORG_ID}/calls/${CALL}/token`,
 ];
+const LEAVE = `POST /api/app/organizations/${ORG_ID}/calls/${CALL}/leave`;
 const stays = () => false;
 
 test("an Answer that finds no network or a server failing is tried again while the ring lasts", async () => {
@@ -262,8 +266,8 @@ test("answered on the lock screen, that very call is joined on its server as its
   expect(media?.realtime).toBeTruthy();
   expect(sockets.map((s) => new URL(s.url).host)).toEqual(["work.example.com"]);
   expect(service.at(-1)?.place).toBe("Rita Alves");
-  // Her initial, her name, the call's clock and the buttons.
-  expect(words().replace(/\d+:\d\d/, "0:00")).toBe("RRita Alves0:00Open the appMuteSpeakerLeave");
+  // The call's clock and the buttons: her face and her name are the ring's own, which Android goes on drawing over them.
+  expect(words().replace(/\d+:\d\d/, "0:00")).toBe("0:00Open the appMuteSpeakerLeave");
 
   await press("Open the app");
   expect(left).toEqual(["unlock"]);
@@ -289,6 +293,37 @@ test("a call over by the time it is answered says so and offers nothing: no new 
   await settle();
   expect(asked).toHaveLength(2);
   expect(callNow()).toBeNull();
-  expect(words()).toContain("Rita Alves");
+  expect(words()).toBe("This call ended. Start a new one to talk again.");
   expect(controls()).toEqual([]);
+});
+
+test("a call's requests stay on its server as its account, wherever the app goes meanwhile", async () => {
+  const before = placeKey();
+  await setServer(FIRST);
+  const calls = callsApiOf({} as never);
+  for (const place of [SECOND, "https://home.example.com"]) {
+    await setServer(place);
+    await calls.media(ORG_ID, CALL, { op: "state", sessionId: "s", mic: true, camera: false, screen: false });
+  }
+  await setServer(before);
+  const beat = {
+    to: `POST /api/app/organizations/${ORG_ID}/calls/${CALL}/media/steps`,
+    cookie: `session=${prefixOf(FIRST)}`,
+  };
+  expect(asked).toEqual([beat, beat]);
+});
+
+test("signing out leaves the call first, with the session it was joined as; another account's sign-out leaves it on", async () => {
+  answers = [() => Response.json(call), () => Response.json(join)];
+  await answerLocked(readRing(push()), stays, wait);
+  await settle();
+  const cookie = `session=${prefixOf(SECOND)}`;
+  asked = [];
+  await signOutOf(FIRST);
+  expect(callNow()?.status).toBe("connected");
+  expect(to()).not.toContain(LEAVE);
+  asked = [];
+  await signOutOf(SECOND);
+  expect(callNow()).toMatchObject({ status: "ended", end: "left" });
+  expect(asked[0]).toEqual({ to: LEAVE, cookie });
 });

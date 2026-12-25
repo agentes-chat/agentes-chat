@@ -220,6 +220,8 @@ and no ring, while the tray icon made it look like the app was listening.
   have the next opening clear the web cache and, on Linux, give up the graphics card. On Linux, a page that arrived
   from its server on the graphics card before the window showed is marked arrived (`cover::window_shown`), so a window
   that then stays black still falls back at the next opening. Not with the app's settings over it, where it can't paint.
+- Out of sight the page's lost connection comes back as fast as in sight (`reconnectsSlowly`). A browser's background
+  tab waits up to a minute, so that old tabs don't all dial at once after a restart, and a ring is over in 45 s.
 - Memory: from login on, the app holds the site's web view processes (WebKit's web content process on macOS and Linux,
   WebView2's renderers on Windows), the same as a window opened once and closed to the tray. Before, that memory was
   spent only from the first opening. The window's vitals report it (`webview_bytes`); it was not measured for this change.
@@ -242,6 +244,9 @@ notification gone in seconds and a bouncing icon: Answer was in a window nobody 
 - **A click meant for the app in use is no answer.** The window can appear under the pointer of someone clicking. When
   the page didn't have the focus as the call began to ring, it takes no press for the half second after the window came,
   and a press beside the ring dialog never silences the ring (`ringCameToThem`), as it does for someone who was there.
+  On a Mac a minimized window grows out of the Dock for about half a second, and a click could take hold of an edge on
+  its way and resize it: for its first 800 ms clicks go to what is under it, however the ring goes on. A click that
+  brings the app in use over it then doesn't leave it there: it comes in front once more as that time ends.
 - **How each system does it.** macOS: `orderFrontRegardless`, which also brings a minimized window out of the Dock and
   leaves the app in use active. A Mac spends the first click on another app's window on activating it, so while it rings,
   and only then, the site's web view takes that click too: one click on Answer is enough. Windows: the "no activate"
@@ -254,11 +259,44 @@ notification gone in seconds and a bouncing icon: Answer was in a window nobody 
   settings cover the page, the window is full screen on another desktop or floats for another call, or the system says
   not to interrupt. On Windows that is `SHQueryUserNotificationState` (a full-screen app, a presentation) and Do Not
   Disturb; on Linux, GNOME's and Plasma's Do Not Disturb. On a Mac another app's full screen shows no window of ours,
-  and the app doesn't ask to, so a window that didn't reach the desktop in use isn't moved at the end either. macOS
-  doesn't tell an app that a Focus is on and holds back notifications alone, so there the window comes, as the ring
-  sounds.
+  and the app doesn't ask to, so a window that didn't reach the desktop in use isn't moved at the end either. A
+  minimized one would still fly over that full screen out of the Dock, and again at the end, so it stays in the Dock:
+  the app first orders in a window that nobody sees, and asks whether it got there. It asks in its own window's place:
+  with two screens each has a desktop of its own, and only a full screen on the window's own one keeps it in the Dock.
+  macOS doesn't tell an app that a Focus is on and holds back notifications alone, so there the window comes, as the
+  ring sounds.
 - Out in front for a ring is not read: until the window has the focus, the open conversation keeps its unread mark
   (`onInView`).
 - An older app refuses `ring`, and an older page never says it: both keep the notification and the bouncing icon.
 - Not done: a window that was on another desktop of a Mac goes behind the windows of the one in use, since macOS has no
   public call to send it back.
+
+## Addendum 2026-12-25: a Mac's notifications go through the centre their permission is in
+
+On a Mac none of the app's notifications showed. The app asks and reads their permission through
+`UNUserNotificationCenter`, which it does at every start, and sent them through the notification plugin, which uses the
+older `NSUserNotificationCenter`. macOS takes nothing the old way from an app that has used the new one since it
+started: it writes "You can't mix modern clients with legacy clients" in its own log and drops the notification, while
+the app hears that it was sent.
+
+- **One function shows a notification, whoever sends it** (`notices::show`): the site's, a call's, the server here's, a
+  finished download, the first close, a permission that fell. On a Mac it uses `UNUserNotificationCenter`, on Windows
+  and Linux the plugin, as before. Nothing else in the app may use the plugin: on a Mac it would show nothing.
+- Its click opens the page it was sent with and brings the window, also from behind another app's full screen, and Stop
+  stops the phone's use without bringing the window. What a click needs is in the notification itself, so one clicked
+  after the app quit or updated opens the app on its page. The app hears clicks before it finishes launching
+  (`notices::listen`), or macOS would drop the one that opened it. One of the server here opens the popover, however
+  macOS tells the click (the window's focus and the app reopened, in either order). When the window comes for something
+  else in those seconds (a message's click, a link, the menu), it comes alone, with no popover over it.
+- **The first notification asks.** While macOS was never asked for this app, it asks as the first one comes, and shows
+  that one once the person allows it, if they do within a minute: what waited longer (a call that rang) is no news.
+  Someone who said no, or closed the question, which macOS takes as a no, isn't asked again, by the app or by macOS.
+  Prepare and the settings ask as before.
+- **An update keeps the answer**, a no as well as a yes: macOS keeps it by the app's identifier, also for builds with no
+  Developer ID, whose signature is another with each version. Should it forget, the next notification asks again.
+- macOS shows nothing of an app in use unless the app says so, and it is in use with its window closed too. It says so.
+  The site's notifications still don't show while the window has the focus.
+- They are silent, as before. One that isn't shown leaves its reason in the app's log (`window.log`), once until the
+  reason changes, with the permission as it reads: "not allowed" beside `Granted` is macOS refusing the app itself,
+  beside `Denied` the person's own no.
+- A development build outside a bundle has no `UNUserNotificationCenter`: there the plugin sends, in the terminal's name.

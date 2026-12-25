@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, test } from "bun:test";
 import { createHash } from "node:crypto";
-import { countQueries, eq, schema, sql } from "@agenteschat/db";
+import { and, countQueries, eq, schema, sql } from "@agenteschat/db";
 import { runMigration } from "@agenteschat/db/testing";
 import { InMemoryTransport } from "@modelcontextprotocol/sdk/inMemory.js";
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
@@ -35,6 +35,7 @@ import {
   storeCustomConnection,
   suggestFor,
   syncCustomTools,
+  TokenRefused,
   type ToolDefinition,
   ValidationError,
   wrapExternal,
@@ -1108,7 +1109,7 @@ describe("custom MCP servers", () => {
   });
 
   test.each(["direct", "desktop"])(
-    "a package's personal MCP sign-in grants only the chosen agents still owned by that person (%s)",
+    "a new account grants only the agents chosen before it: a personal one's still owned by that person, a team one's its own (%s)",
     async (route) => {
       const viaComputer = route === "desktop";
       f = await setup();
@@ -1126,7 +1127,6 @@ describe("custom MCP servers", () => {
       const other = await add("other", null);
       const initialAgentIds = [selected.id, other.id, crypto.randomUUID()];
       const input = { serverUrl: SERVER, initialAgentIds };
-      await expect(connectCustomServer(deps, f.owner.id, f.org.id, input)).rejects.toThrow(ValidationError);
       const started = await connectCustomServer(deps, f.owner.id, f.org.id, { ...input, personal: true, viaComputer });
       if (started.status !== "oauth") throw new Error("expected oauth");
       expect(started.via === "computer").toBe(viaComputer);
@@ -1144,6 +1144,17 @@ describe("custom MCP servers", () => {
           .filter((row) => row.connectionId === id)
           .map((row) => row.agentId);
       expect(await granted(connection.id)).toEqual([selected.id]);
+      // The team's: any of its agents, nobody else's.
+      const team = await connectCustomServer(deps, f.owner.id, f.org.id, { ...input, apiKey: "example-key" });
+      if (team.status !== "connected") throw new Error("expected connected");
+      expect((await granted(team.server.id)).sort()).toEqual([selected.id, other.id].sort());
+      const [audited] = await f.db
+        .select({ details: schema.auditLog.details })
+        .from(schema.auditLog)
+        .where(
+          and(eq(schema.auditLog.action, "connector.custom_connected"), eq(schema.auditLog.targetId, team.server.id)),
+        );
+      expect(audited?.details).toMatchObject({ everyAgent: false });
       const key = await connectCustomServer(deps, f.owner.id, f.org.id, {
         ...input,
         personal: true,
@@ -1432,6 +1443,45 @@ describe("custom MCP servers", () => {
     });
     expect(await waiting).toEqual({ authorization: "Bearer at-elsewhere" });
     expect(auth.seen.tokenForms).toHaveLength(2);
+  });
+
+  test("a refresh refused after a Reconectar put new tokens in the row leaves the new sign-in working", async () => {
+    f = await setup();
+    const auth = oauthServer({ rotate: true });
+    let reconnect = true;
+    const http = (async (input: string | URL, init?: RequestInit) => {
+      if (new URLSearchParams(String(init?.body)).get("grant_type") === "refresh_token") {
+        // The provider takes none of the refresh tokens it gave.
+        auth.seen.refreshToken = "";
+        if (reconnect)
+          await storeCustomConnection(deps, {
+            orgId: f.org.id,
+            actorId: f.owner.id,
+            serverUrl: SERVER,
+            label: "Tickets",
+            authType: "oauth",
+            secret: { accessToken: "at-elsewhere", refreshToken: "rt-elsewhere" },
+            tokenExpiresAt: new Date(Date.now() + 1800_000),
+            oauthClientId: connection.oauthClientId,
+            connectionId: connection.id,
+          });
+      }
+      return auth.http(input, init);
+    }) as typeof fetch;
+    const deps = depsOf(f, { connect: ticketsMcp().connect, http });
+    const { connection } = await signIn(deps, auth);
+    const row = async () =>
+      (
+        await f.db.select().from(schema.connectorConnections).where(eq(schema.connectorConnections.id, connection.id))
+      )[0];
+    await expect(connectionHeaders(deps, connection)).rejects.toBeInstanceOf(TokenRefused);
+    expect(await row()).toMatchObject({ status: "active", lastError: null });
+    expect(await connectionHeaders(deps, connection)).toEqual({ authorization: "Bearer at-elsewhere" });
+    // Refused with the tokens the row has now, it is marked.
+    reconnect = false;
+    const later = depsOf(f, { http, now: () => new Date(Date.now() + 3600_000) });
+    await expect(connectionHeaders(later, connection)).rejects.toBeInstanceOf(TokenRefused);
+    expect(await row()).toMatchObject({ status: "needs_reconnect" });
   });
 
   test("a name it won't take (Calendly: letters, digits, hyphens and spaces) is sent once more without the dot", async () => {

@@ -32,6 +32,7 @@ import {
   pauseContinuesPastPlan,
   postPersonMessage,
   RESUME_AFTER_MS,
+  resumePlanWaits,
   runErrorDetail,
   runRoutineNow,
   STAND_IN_LINE,
@@ -520,6 +521,42 @@ test("every account refusing: each is tried once, then the run waits for the pla
   // Its next claim starts on its own account again.
   expect(moveOf(run)).toBeUndefined();
 });
+
+test("asked to try now with two accounts in the order: one turn asks the first again, whichever refused each run last", async () => {
+  const { fx, account, usage } = await world();
+  await account(OWN2, fx.owner.id);
+  await usage(OWN1, 100);
+  const { brain, seen } = scripted(() => [
+    { type: "limit", resetsAt: iso(3600_000) },
+    { type: "error", code: "plan_limit", message: "You've hit your limit", worked: false },
+  ]);
+  const handlers = handlersWith(fx, brain);
+  // Four conversations, each refused by the second account, so they wait under its key.
+  for (let i = 0; i < 4; i++) {
+    const { id: threadId } = await postPersonMessage(fx, fx.owner.id, fx.org.id, fx.general.id, { body: `topic ${i}` });
+    await postPersonMessage(fx, fx.owner.id, fx.org.id, fx.general.id, { body: "@dev oi", threadId });
+    clearPlanLimits();
+    await drainOutbox(fx.db, handlers);
+  }
+  const parked = await runs(fx);
+  expect(parked.map((r) => [r.status, moveOf(r)])).toEqual(Array(4).fill(["waiting_input", undefined]));
+  const asked = async () =>
+    (await runs(fx)).filter((r) => (r.transcript as { usageWait?: { asked?: unknown } }).usageWait?.asked).length;
+  const before = seen.length;
+
+  expect(await resumePlanWaits(fx, fx.owner.id, fx.org.id, fx.agent.id, Date.now(), { limitsOnly: true })).toBe(4);
+  expect(await asked()).toBe(4);
+  // The first in line alone, then each of the others at its turn.
+  for (let i = 0; i < 4; i++) {
+    await drainOutbox(fx.db, handlers);
+    await fx.db.update(schema.outbox).set({ nextAttemptAt: new Date() }).where(eq(schema.outbox.status, "pending"));
+  }
+  const turns = seen.slice(before).map((t) => t.account?.id);
+  expect(turns.filter((id) => id === OWN1)).toHaveLength(1);
+  // Refused, the run may look at the next account, once too.
+  expect(turns.length).toBeLessThanOrEqual(2);
+  expect(await asked()).toBe(0);
+}, 60_000);
 
 test("every account at its limit: the run waits until the first of them resets, and says how many", async () => {
   const { fx, walter, account, usage } = await world();
@@ -1254,6 +1291,9 @@ test("only logins shared between agents take a run, never a one-agent login; its
   expect(back.plan?.account?.id).toBe(OWN1);
   // On resume a one-agent login no longer takes the run either.
   expect(await movedAccountPlan(deps, agent, on(OWN1), OWN2)).toBeNull();
+  // On the account it moved to too, a person may ask past a reading that says it is full.
+  expect((await movedAccountPlan(deps, agent, on(OWN1), OWN3))?.unavailable?.code).toBe("plan_limit");
+  expect((await movedAccountPlan(deps, agent, on(OWN1), OWN3, null, null, true))?.unavailable).toBeUndefined();
 });
 
 test("long work past the line on its owner's plan goes on with a free account before paying for extra usage", async () => {
@@ -1758,6 +1798,7 @@ test("work another agent handed it at its plan's limit goes on with the next acc
     { name: "Atlas", handle: "atlas", role: "Operations", credentialId: fx.credential.id },
     { model: "claude-sonnet-5-5" },
   );
+  await fx.db.insert(schema.channelMembers).values({ orgId: fx.org.id, channelId: fx.general.id, agentId: atlas.id });
   const trigger = await insertMessage(fx.db, {
     orgId: fx.org.id,
     channelId: fx.general.id,
@@ -3021,6 +3062,118 @@ test("a turn the plan cut, parked on its account's limit, goes on with an accoun
   expect(moveOf(run)).toMatchObject({ from: OWN1, to: OWN2 });
 });
 
+/** The owner's rows about routines waiting on a plan. */
+const planWaitRows = (fx: Fixture) =>
+  fx.db.select().from(schema.notifications).where(eq(schema.notifications.kind, "routine_waiting_plan"));
+
+/** A turn of the agent on a new account of the owner's goes through, which moves its parked routine there. */
+async function moveToOwn2(
+  fx: Fixture,
+  account: (id: string, by: string) => Promise<void>,
+  handlers: ReturnType<typeof handlersWith>,
+) {
+  await account(OWN2, fx.owner.id);
+  const dm = await openPersonAgentDm(fx.db, fx.org.id, fx.owner.id, fx.agent.id);
+  await postPersonMessage({ db: fx.db, pubsub: fx.pubsub }, fx.owner.id, fx.org.id, dm.id, { body: "oi" });
+  await drainOutbox(fx.db, handlers);
+  await drainOutbox(fx.db, handlers, { now: later(120_000) });
+}
+
+test("a parked routine that ends on another account closes the row of the plan it waited for", async () => {
+  const { fx, account, usage } = await world();
+  await usage(OWN1, 100, iso(3600_000));
+  const { brain } = scripted(() => answers);
+  const handlers = handlersWith(fx, brain);
+  await scheduledSlot(fx);
+  await drainOutbox(fx.db, handlers);
+  expect((await runs(fx)).map((r) => r.status)).toEqual(["waiting_input"]);
+  expect((await planWaitRows(fx)).map((r) => r.doneAt)).toEqual([null]);
+
+  await moveToOwn2(fx, account, handlers);
+  expect((await runs(fx)).map((r) => r.status)).toEqual(["done", "done"]);
+  expect((await planWaitRows(fx)).map((r) => r.doneAt)).toEqual([expect.any(Date)]);
+});
+
+test("a parked routine refused again on another account leaves the first plan's row for that one's", async () => {
+  const { fx, account, usage } = await world();
+  await usage(OWN1, 100, iso(3600_000));
+  const { brain } = scripted(() => answers);
+  const handlers = handlersWith(fx, brain);
+  await scheduledSlot(fx);
+  await drainOutbox(fx.db, handlers);
+  await account(OWN2, fx.owner.id);
+  await usage(OWN2, 100, iso(4 * 3600_000));
+  await fx.db.update(schema.agents).set({ brainAccountId: OWN2 }).where(eq(schema.agents.id, fx.agent.id));
+  await drainOutbox(fx.db, handlers, { now: later(3600_000 + 120_000), maxBatches: 5 });
+  expect((await runs(fx)).map((r) => r.status)).toEqual(["waiting_input"]);
+  const rows = await planWaitRows(fx);
+  expect(rows.map((r) => [r.groupKey.includes(OWN1), r.groupKey.includes(OWN2), r.doneAt !== null]).sort()).toEqual([
+    [false, true, false],
+    [true, false, true],
+  ]);
+});
+
+test("a parked routine that then waits for its computer leaves the plan's row", async () => {
+  const { fx, usage } = await world();
+  await usage(OWN1, 100, iso(3600_000));
+  const { brain } = scripted(() => answers);
+  await scheduledSlot(fx);
+  await drainOutbox(fx.db, handlersWith(fx, brain));
+  await usage(OWN1, 10);
+  await drainOutbox(fx.db, handlersWith(fx, brain, false), { now: later(3600_000 + 120_000), maxBatches: 5 });
+  const [run] = await runs(fx);
+  expect([run?.status, run?.waitingMachineId !== null]).toEqual(["waiting_input", true]);
+  expect((await planWaitRows(fx)).map((r) => r.doneAt)).toEqual([expect.any(Date)]);
+});
+
+test("a routine that ends on another account leaves the row open while another agent's still waits for that plan", async () => {
+  const { fx, machineId, account, usage } = await world();
+  await usage(OWN1, 100, iso(3600_000));
+  const { brain } = scripted(() => answers);
+  const handlers = handlersWith(fx, brain);
+  await scheduledSlot(fx);
+  const pinned = await createAgent(
+    fx.db,
+    fx.owner.id,
+    fx.org.id,
+    { name: "Ops", handle: "ops", role: "Infra", instructions: "", credentialId: fx.credential.id },
+    { model: "claude-sonnet-5-5" },
+  );
+  await fx.db
+    .update(schema.agents)
+    .set({
+      machineId,
+      brain: "claude_code",
+      brainModel: "sonnet",
+      brainAccountId: OWN1,
+      brainAccountPinned: true,
+    })
+    .where(eq(schema.agents.id, pinned.id));
+  await fx.db
+    .insert(schema.channelMembers)
+    .values({ orgId: fx.org.id, channelId: fx.general.id, agentId: pinned.id })
+    .onConflictDoNothing();
+  const deps = { db: fx.db, pubsub: fx.pubsub, context: fx.context };
+  const invoices = await createRoutine(deps, fx.owner.id, fx.org.id, {
+    name: "Invoices",
+    agentId: pinned.id,
+    prompt: "Check the invoices.",
+    target: { type: "channel", channelId: fx.general.id },
+    trigger: { type: "schedule", phrase: "todo dia às 8h" },
+  });
+  await runRoutineNow(deps, fx.owner.id, fx.org.id, invoices.id);
+  await drainOutbox(fx.db, handlers);
+  expect((await planWaitRows(fx)).map((r) => [r.count, r.doneAt])).toEqual([[2, null]]);
+
+  await moveToOwn2(fx, account, handlers);
+  expect((await runs(fx)).map((r) => [r.agentId === pinned.id, r.status]).sort()).toEqual([
+    [false, "done"],
+    [false, "done"],
+    [true, "waiting_input"],
+  ]);
+  expect((await planWaitRows(fx)).map((r) => r.doneAt)).toEqual([null]);
+});
+
 test("a member's routine parked on its plan's limit goes on with an account that answers them once it has room", async () => {
   const { fx, walter, account, usage } = await world();
   // The agent thinks on Walter's plan, which answers him; his other plan is full too when the routine fires.
@@ -3044,6 +3197,8 @@ test("a member's routine parked on its plan's limit goes on with an account that
   await drainOutbox(fx.db, handlers);
   expect(seen.map((t) => t.account?.id)).toEqual([WALTER_ONLY]);
   expect((await runById(fx, run?.id ?? ""))?.status).toBe("done");
+  // Walter's row and the agent's owner's: nothing waits on that plan any more.
+  expect((await planWaitRows(fx)).map((r) => r.doneAt)).toEqual([expect.any(Date), expect.any(Date)]);
 });
 
 test("a member's routine parked with no account that answers them with room: woken once, it parks again and stays quiet", async () => {
@@ -3065,6 +3220,8 @@ test("a member's routine parked with no account that answers them with room: wok
   expect(seen).toHaveLength(0);
   expect((await runById(fx, run?.id ?? ""))?.status).toBe("waiting_input");
   expect(await wakeParkedWithRoom(fx.db)).toEqual([]);
+  // Walter's row and the agent's owner's: the run still waits on that plan.
+  expect((await planWaitRows(fx)).map((r) => r.doneAt)).toEqual([null, null]);
 
   // Each time the 10 minutes are over it is woken once more, never again a minute later.
   const start = Date.now();

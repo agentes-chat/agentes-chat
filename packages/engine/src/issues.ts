@@ -59,6 +59,7 @@ import {
   postPersonMessage,
 } from "./messages";
 import { enqueueRunJob } from "./mission-runs";
+import { quietNoticeSql } from "./notices";
 import { notifyIssueChanged } from "./notification-producers";
 import { can, getMembership, requireActiveMembership } from "./organizations";
 import { enqueue } from "./outbox";
@@ -71,14 +72,16 @@ import { ACTIVE_RUN_STATUSES } from "./run-inbox";
 import { agentSearchChannels, enqueueIndex, registerDocumentBuilder } from "./search";
 import { AUDIENCE_MAX, type Audience, admitTaskAgents, fileConversationReaderSql, taskSeenSql } from "./task-access";
 import {
+  conversationMessageSql,
   ensureTaskConversation,
   type TaskConversationRef,
   type TaskConversationSummary,
   taskConversationSummaries,
+  type WorkThreadRef,
 } from "./task-conversation";
 import { promptAnswer, promptPoll, toolDetail } from "./tool-detail";
 import { syncWikiLinks, withWikiLinks } from "./wiki-links";
-import { handOverWork, type WorkRow, type WorkView, workViews } from "./works";
+import { handOverWork, updatesThreadOf, type WorkRow, type WorkView, workThreadSql, workViews } from "./works";
 
 const {
   issues,
@@ -145,6 +148,13 @@ export interface IssueView {
   /** The GitHub issue or pull request it is about: only a link, nothing syncs. */
   githubUrl: string | null;
   artifacts: { id: string; title: string; createdBy: WorkActor }[];
+  /** Visible open work linked to this task by a handoff or a child assignment. */
+  downstream?: {
+    number: number;
+    title: string;
+    agentId: string;
+    state: "running" | "waiting_approval" | "waiting_input" | "in_review";
+  }[];
   /** An assigned agent's work on it, from its runs (null: only people have it, nobody, or it is closed). */
   work: IssueWork | null;
   /** Long work stopped on something (ADR 0121 §4): a badge, the card stays in its stage. */
@@ -153,6 +163,8 @@ export interface IssueView {
   backgroundWork: WorkView | null;
   /** Its conversation (ADR 0145), once someone wrote or opened it: replies, who took part, an agent at work. */
   conversation: TaskConversationSummary | null;
+  /** Nobody touched it for `IDLE_AFTER_DAYS` and nothing holds it (`idleSql`): when it last changed. */
+  idleSince: string | null;
   createdAt: string;
   updatedAt: string;
 }
@@ -659,16 +671,107 @@ async function workOf(
   return out;
 }
 
+/** Only a visible handoff from this exact task conversation or an explicit subtask counts.
+ * An open status alone is insufficient for execution. Review is a separate, non-running state. */
+async function downstreamOf(db: Database, rows: IssueRow[], work: Map<string, IssueWork>, reader?: string) {
+  type Item = NonNullable<IssueView["downstream"]>[number];
+  const out = new Map<string, Item[]>();
+  const parents = rows.filter((r) => work.get(r.id)?.state === "stalled" && !work.get(r.id)?.reason && !r.blocked);
+  if (!reader || !parents.length) return out;
+  const ids = parents.map((p) => p.id);
+  const links = rowsOf<Item & { parent: string }>(
+    await db.execute(sql`
+    with parents as (
+      select id, org_id, conversation_channel_id from issues where id = any(${`{${ids.join(",")}}`}::uuid[])
+    ), links as (
+      select p.id as parent, c.id as child from parents p join issues c on c.parent_issue_id=p.id and c.org_id=p.org_id
+      union
+      select p.id, w.issue_id from parents p join agent_works w on w.org_id=p.org_id and w.channel_id=p.conversation_channel_id
+        and w.how='handed' and w.issue_id is not null and w.status in ('live','queued','done')
+    )
+    select l.parent, c.number, c.title, owner.assignee_id as "agentId",
+      case when owner.status in ('waiting_input','waiting_approval') then owner.status::text
+        when owner.status is not null then 'running' else 'in_review' end as state
+    from links l join issues c on c.id=l.child
+    join lateral (
+      select ia.assignee_id, r.status from issue_assignees ia
+      left join agent_runs r on r.issue_id=ia.issue_id and r.agent_id::text=ia.assignee_id
+        and r.status in ('running','queued','waiting_input','waiting_approval')
+      where ia.issue_id=c.id and ia.assignee_type='agent'
+      order by r.created_at desc nulls last, ia.position, ia.assignee_id limit 1
+    ) owner on true
+    where c.org_id=${parents[0]?.orgId}::uuid and c.id<>l.parent and c.blocked is null
+      and (c.status='in_review' or (c.status in ('in_progress','todo') and owner.status is not null))
+      and ${taskSeenSql("c", sql`${reader}::text`)}
+    order by c.number
+  `),
+  );
+  for (const { parent, ...link } of links) {
+    const items = out.get(parent) ?? [];
+    items.push(link);
+    out.set(parent, items);
+  }
+  return out;
+}
+
+/** Days without a change after which an open task counts as idle. */
+export const IDLE_AFTER_DAYS = 30;
+
+/**
+ * Nobody touched the open task `alias` for `IDLE_AFTER_DAYS`: no change to it and nothing said in its conversation or
+ * in the thread of its newest work, where it goes on (ADR 0334), whoever may read that thread. One that something holds
+ * isn't idle: its work stopped on something, an agent of it at work or stopped halfway (its card says since when), an
+ * open sub-task or the task it waits on, or the criterion or the other pull request a merge left it in review for,
+ * while that is still open (`openOnTask`).
+ */
+function idleSql(alias: string): SQL {
+  const t = sql.raw(alias);
+  const cutoff = sql.raw(`now() - interval '${IDLE_AFTER_DAYS} days'`);
+  return sql`(${t}.status not in ('done', 'canceled') and ${t}.updated_at < ${cutoff} and ${t}.blocked is null
+    and not exists (select 1 from ${schema.messages} m where ${conversationMessageSql(t)} and m.created_at >= ${cutoff})
+    and not exists (select 1 from (select * from ${schema.agentWorks} n where n.org_id = ${t}.org_id
+        and n.issue_id = ${t}.id order by n.created_at desc limit 1) w
+      join ${schema.messages} m on m.org_id = w.org_id and m.channel_id = w.channel_id
+        and m.thread_id = ${workThreadSql(sql`w`)}
+      where m.created_at >= ${cutoff} and m.deleted_at is null and not ${quietNoticeSql(sql`m.meta`)})
+    and not (${t}.status = 'in_progress' and exists (select 1 from ${issueAssignees} ia
+      where ia.issue_id = ${t}.id and ia.assignee_type = 'agent'))
+    and not exists (select 1 from ${agentRuns} r where r.org_id = ${t}.org_id
+      and r.status in ('queued', 'running', 'waiting_approval', 'waiting_input')
+      and (r.issue_id = ${t}.id or r.channel_id = ${t}.conversation_channel_id))
+    and not exists (select 1 from ${schema.agentWorks} w where w.org_id = ${t}.org_id and w.issue_id = ${t}.id
+      and w.status in ('queued', 'live'))
+    and not exists (select 1 from ${issues} o where o.org_id = ${t}.org_id and o.status not in ('done', 'canceled')
+      and (o.parent_issue_id = ${t}.id or o.id = ${t}.after_issue_id))
+    and not (${t}.status = 'in_review' and (${t}.criteria @> '[{"done":false}]'
+      or jsonb_path_exists(${t}.pull_requests, '$[*] ? (!exists(@.state))')) and ${heldAtMergeSql(sql`${t}.id`)}))`;
+}
+
+/** Which of these tasks are idle: nothing is asked of the database when none is old enough. */
+async function idleAmong(db: Database, rows: IssueRow[]): Promise<Set<string>> {
+  const cutoff = Date.now() - IDLE_AFTER_DAYS * 86_400_000;
+  const old = rows.filter((r) => OPEN_FOR_WORK.has(r.status) && r.updatedAt.getTime() < cutoff).map((r) => r.id);
+  if (old.length === 0) return new Set();
+  const idle = await db
+    .select({ id: issues.id })
+    .from(issues)
+    .where(and(inArray(issues.id, old), idleSql("issues")));
+  return new Set(idle.map((r) => r.id));
+}
+
 /** `reader`: who reads them, for what only they may get (`backgroundWorksOf`). */
 async function views(db: Database, rows: IssueRow[], reader?: string): Promise<IssueView[]> {
   const assignees = await assigneesOf(
     db,
     rows.map((r) => r.id),
   );
-  const [work, works, conversations] = await Promise.all([
+  const [work, { works, conversations }, idle] = await Promise.all([
     workOf(db, rows, assignees),
-    backgroundWorksOf(db, rows, reader),
-    taskConversationSummaries(db, rows),
+    backgroundWorksOf(db, rows, reader).then(async ({ works, threads }) => ({
+      works,
+      conversations: await taskConversationSummaries(db, rows, threads),
+    })),
+    idleAmong(db, rows),
   ]);
   const ids = [...new Set(rows.flatMap((r) => r.artifactIds))];
   const files = ids.length
@@ -680,7 +783,7 @@ async function views(db: Database, rows: IssueRow[], reader?: string): Promise<I
   const byId = new Map(files.map((f) => [f.id, f]));
   const orgId = rows[0]?.orgId;
   const afterIds = [...new Set(rows.flatMap((r) => (r.afterIssueId ? [r.afterIssueId] : [])))];
-  const [columns, tied, projects, waitedOn] = await Promise.all([
+  const [columns, tied, projects, waitedOn, downstream] = await Promise.all([
     orgId ? boardColumns(db, orgId) : [],
     tiedPeople(db, rows),
     projectsById(
@@ -688,6 +791,7 @@ async function views(db: Database, rows: IssueRow[], reader?: string): Promise<I
       rows.map((r) => r.projectId),
     ),
     afterIds.length ? db.select().from(issues).where(inArray(issues.id, afterIds)) : [],
+    downstreamOf(db, rows, work, reader),
   ]);
   const afterById = new Map(waitedOn.map((a) => [a.id, a]));
   return rows.map((r) => ({
@@ -716,10 +820,14 @@ async function views(db: Database, rows: IssueRow[], reader?: string): Promise<I
       const f = byId.get(id);
       return f ? [{ id: f.id, title: f.title, createdBy: { type: f.type as WorkActor["type"], id: f.by } }] : [];
     }),
-    work: work.get(r.id) ?? null,
+    work: downstream.has(r.id) ? null : (work.get(r.id) ?? null),
+    ...(downstream.has(r.id) ? { downstream: downstream.get(r.id) } : {}),
     blocked: r.blocked ?? null,
     backgroundWork: works.get(r.id) ?? null,
     conversation: conversations.get(r.id) ?? null,
+    idleSince: idle.has(r.id)
+      ? ([r.updatedAt.toISOString(), conversations.get(r.id)?.lastAt ?? ""].sort().at(-1) ?? null)
+      : null,
     createdAt: r.createdAt.toISOString(),
     updatedAt: r.updatedAt.toISOString(),
   }));
@@ -763,49 +871,88 @@ export function taskAudienceOf(r: IssueRow, tied: Map<string, string[]>): IssueA
     : { mode: "everyone", userIds: [], channelId: null };
 }
 
-/** The newest background work each card tracks (ADR 0121 §4). */
-async function backgroundWorksOf(db: Database, rows: IssueRow[], reader?: string): Promise<Map<string, WorkView>> {
+/**
+ * The newest background work each card tracks (ADR 0121 §4), and the thread it goes on in for the tasks whose
+ * conversation that is (ADR 0334). `here`: the channel an agent asks from, which it reads.
+ */
+async function backgroundWorksOf(
+  db: Database,
+  rows: IssueRow[],
+  reader?: string,
+  here?: string,
+): Promise<{ works: Map<string, WorkView>; threads: Map<string, WorkThreadRef> }> {
   const ids = rows.map((r) => r.id);
-  const out = new Map<string, WorkView>();
-  if (ids.length === 0) return out;
+  const works = new Map<string, WorkView>();
+  const threads = new Map<string, WorkThreadRef>();
+  const orgId = rows[0]?.orgId;
+  if (!orgId) return { works, threads };
   const w = schema.agentWorks;
   const latest = await db
-    .selectDistinctOn([w.issueId], { id: w.id, issueId: w.issueId, orgId: w.orgId })
+    .selectDistinctOn([w.issueId], {
+      id: w.id,
+      issueId: w.issueId,
+      how: w.how,
+      ownThread: w.ownThread,
+      anchorMessageId: w.anchorMessageId,
+      homeThreadId: w.homeThreadId,
+      handedThreadId: w.handedThreadId,
+      everyone: sql<boolean>`(${channels.kind} = 'channel' and ${channels.visibility} = 'public')`,
+      archived: sql<boolean>`${channels.archivedAt} is not null`,
+    })
     .from(w)
+    .innerJoin(channels, eq(channels.id, w.channelId))
     .where(inArray(w.issueId, ids))
     .orderBy(w.issueId, desc(w.createdAt));
-  const orgId = rows[0]?.orgId;
-  if (!orgId || latest.length === 0) return out;
+  if (latest.length === 0) return { works, threads };
   const views = await workViews(
     db,
     orgId,
     latest.map((l) => l.id),
   );
-  const channelOf = new Map(rows.map((r) => [r.id, r.channelId]));
+  const taskOf = new Map(rows.map((r) => [r.id, r]));
   const closed = await dmsClosedTo(
     db,
     reader,
-    [...views.values()].map((v) => v.channelId),
+    [...views.values()].map((v) => v.channelId).filter((id) => id !== here),
   );
   for (const l of latest) {
     const v = views.get(l.id);
-    if (!v || !l.issueId) continue;
+    const task = l.issueId ? taskOf.get(l.issueId) : undefined;
+    if (!v || !task) continue;
     // A card shown to everyone reaches past its work's conversation: what the work asks in there stays in there. So
-    // does a DM's for an administrator, who sees the task and never the DM.
-    const asks = channelOf.get(l.issueId) === v.channelId && !closed.has(v.channelId);
-    out.set(l.issueId, asks ? v : { ...v, question: null, approval: null, threadId: v.homeThreadId });
+    // does a DM's or a code session's for an administrator, who sees the task and never the conversation.
+    const asks = task.channelId === v.channelId && !closed.has(v.channelId);
+    works.set(task.id, asks ? v : { ...v, question: null, approval: null, threadId: v.homeThreadId });
+    // A task limited to some people keeps its own conversation (the channel has others), as one whose channel was
+    // archived does (nobody writes there anymore), and one tied to another conversation, whose readers aren't the
+    // work's. One that goes on in the main timeline is read at its progress card.
+    const rootId = updatesThreadOf(l) ?? (l.how === "handed" ? null : l.anchorMessageId);
+    if (rootId && !l.archived && !task.restricted && (asks || (l.everyone && task.channelId === null)))
+      threads.set(task.id, { channelId: v.channelId, rootId, working: v.state === "working" });
   }
-  return out;
+  return { works, threads };
 }
 
-/** Of `channelIds`, the DMs `reader` isn't in; with no reader, every DM. */
+/** Where the task's conversation goes on for `actor`: the thread its work is in, or its own, made on first use. */
+async function conversationFor(db: Database, actor: IssueActor, issue: IssueRow): Promise<TaskConversationRef> {
+  const { threads } = await backgroundWorksOf(
+    db,
+    [issue],
+    readerOf(actor),
+    actor.type === "agent" ? actor.channelId : undefined,
+  );
+  const at = (await taskConversationSummaries(db, [issue], threads)).get(issue.id);
+  return at ? { channelId: at.channelId, rootId: at.rootId } : ensureTaskConversation(db, issue.id);
+}
+
+/** Of `channelIds`, the DMs and code sessions `reader` isn't in (only members read them); with no reader, all of them. */
 async function dmsClosedTo(db: Database, reader: string | undefined, channelIds: string[]) {
   if (channelIds.length === 0) return new Set<string>();
   const found = await db
     .select({ id: channels.id })
     .from(channels)
     .leftJoin(channelMembers, and(eq(channelMembers.channelId, channels.id), eq(channelMembers.userId, reader ?? "")))
-    .where(and(inArray(channels.id, channelIds), eq(channels.kind, "dm"), isNull(channelMembers.id)));
+    .where(and(inArray(channels.id, channelIds), inArray(channels.kind, ["dm", "code"]), isNull(channelMembers.id)));
   return new Set(found.map((c) => c.id));
 }
 
@@ -1199,6 +1346,8 @@ export interface IssueFilters {
   parentIssueId?: string;
   /** Only that project's tasks; `none`: the ones with no project. */
   projectId?: string;
+  /** Only the idle ones (`idleSql`). */
+  idle?: boolean;
   limit?: number;
 }
 
@@ -1208,7 +1357,19 @@ const foldedTitle = (title: SQL) =>
 /** The most tasks one list reads. */
 const MAX_LISTED = 500;
 
-/** Issues the actor can see, open first then by most recent update. */
+const inProject = (projectId: string | undefined) =>
+  projectId === "none" ? isNull(issues.projectId) : projectId ? eq(issues.projectId, projectId) : undefined;
+
+/** How many idle tasks this person sees: counted here, since a capped list leaves out the oldest first. */
+export async function countIdleIssues(db: Database, userId: string, orgId: string, projectId?: string) {
+  await requireActiveMembership(db, userId, orgId);
+  return db.$count(
+    issues,
+    and(eq(issues.orgId, orgId), taskSeenSql("issues", sql`${userId}::text`), inProject(projectId), idleSql("issues")),
+  );
+}
+
+/** Issues the actor can see, open first then by most recent update; the idle ones by the longest untouched. */
 export async function listIssues(db: Database, actor: IssueActor, orgId: string, filters: IssueFilters = {}) {
   return views(db, (await visibleIssues(db, actor, orgId, filters)).rows, readerOf(actor));
 }
@@ -1233,7 +1394,7 @@ async function visibleIssues(
 ): Promise<{ rows: IssueRow[]; more: boolean }> {
   await requireOrgMember(db, actor, orgId);
   const q = filters.q?.trim();
-  const limit = Math.min(MAX_LISTED, filters.limit ?? 200);
+  const limit = Math.min(MAX_LISTED, filters.limit ?? (filters.idle ? MAX_LISTED : 200));
   const columns = filters.columnId ? await boardColumns(db, orgId) : [];
   const column = columns.find((c) => c.id === filters.columnId);
   if (filters.columnId && !column) throw new ValidationError("That column does not exist");
@@ -1254,11 +1415,8 @@ async function visibleIssues(
             )
           : undefined,
         filters.parentIssueId ? eq(issues.parentIssueId, filters.parentIssueId) : undefined,
-        filters.projectId === "none"
-          ? isNull(issues.projectId)
-          : filters.projectId
-            ? eq(issues.projectId, filters.projectId)
-            : undefined,
+        inProject(filters.projectId),
+        filters.idle ? idleSql("issues") : undefined,
         filters.assignee ? assignedSql("issues", filters.assignee.type, sql`${filters.assignee.id}`) : undefined,
         q
           ? or(
@@ -1275,7 +1433,11 @@ async function visibleIssues(
           : undefined,
       ),
     )
-    .orderBy(sql`${issues.status} in ('done', 'canceled')`, desc(issues.updatedAt), desc(issues.number))
+    .orderBy(
+      sql`${issues.status} in ('done', 'canceled')`,
+      filters.idle ? asc(issues.updatedAt) : desc(issues.updatedAt),
+      desc(issues.number),
+    )
     .limit(limit);
   const more = rows.length === limit;
   if (actor.type === "person") return { rows, more };
@@ -1743,7 +1905,7 @@ export async function commentIssue(
   const issue = await findVisible(deps.db, actor, orgId, { id: issueId });
   const uploaded = await ownFiles(deps.db, actor, orgId, options.attachmentIds);
   const files = await withLinked(deps.db, orgId, uploaded, options.linkFileIds);
-  const conversation = await ensureTaskConversation(deps.db, issue.id);
+  const conversation = await conversationFor(deps.db, actor, issue);
   const message = await postInConversation(
     deps,
     actor,
@@ -1850,8 +2012,7 @@ export async function openTaskConversation(
   orgId: string,
   issueId: string,
 ): Promise<TaskConversationRef> {
-  const issue = await findVisible(db, actor, orgId, { id: issueId });
-  return ensureTaskConversation(db, issue.id);
+  return conversationFor(db, actor, await findVisible(db, actor, orgId, { id: issueId }));
 }
 
 /**
@@ -2020,21 +2181,14 @@ export async function openOnTask(
   return going ? { ...unfinished, going: true } : null;
 }
 
-/** A merge left this task in review for what was open on it, and nobody moved it since. */
-export async function heldAtMerge(db: Executor, issueId: string) {
-  const [last] = await db
-    .select({ event: issueActivity.event })
-    .from(issueActivity)
-    .where(
-      and(
-        eq(issueActivity.issueId, issueId),
-        or(eq(issueActivity.event, "status_changed"), sql`${issueActivity.event} like 'pr\\_merged%'`),
-      ),
-    )
-    .orderBy(desc(issueActivity.createdAt), desc(issueActivity.id))
-    .limit(1);
-  return Boolean(last?.event?.startsWith("pr_merged_open"));
-}
+/** A merge left the task `issueId` in review for what was open on it, and nobody moved it since. */
+const heldAtMergeSql = (issueId: SQL) => sql<boolean>`coalesce((
+  select a.event like 'pr\\_merged\\_open%' from ${issueActivity} a
+  where a.issue_id = ${issueId} and (a.event = 'status_changed' or a.event like 'pr\\_merged%')
+  order by a.created_at desc, a.id desc limit 1), false)`;
+
+export const heldAtMerge = async (db: Executor, issueId: string) =>
+  (await db.$count(issues, and(eq(issues.id, issueId), heldAtMergeSql(sql`${issueId}::uuid`)))) > 0;
 
 /**
  * Work on a task ended (a background work, or a run): a task a merge had left in review closes when nothing else is
@@ -2104,7 +2258,10 @@ export async function settleLinkedPull(
       const pullRequests = pullsOf(current).map((p) =>
         isIt(p) ? { ...p, state, at: pull.at || p.at } : p,
       ) as unknown as Record<string, unknown>[];
-      const set: Partial<typeof issues.$inferInsert> = { pullRequests };
+      const set: Partial<typeof issues.$inferInsert> = {
+        pullRequests,
+        ...(OPEN_FOR_WORK.has(current.status) ? { updatedAt: new Date() } : {}),
+      };
       if (state !== "merged" || !OPEN_FOR_WORK.has(current.status)) {
         await tx.update(issues).set(set).where(eq(issues.id, id));
         return null;
@@ -2125,7 +2282,6 @@ export async function settleLinkedPull(
         .update(issues)
         .set({
           ...set,
-          updatedAt: new Date(),
           ...(open ? {} : { status: "done" as const, blocked: null, columnId: null, boardRank: topRank() }),
         })
         .where(eq(issues.id, id))
@@ -2377,7 +2533,8 @@ async function announceTaken(deps: IssueDeps, issue: IssueRow, card: IssueWorkMe
 
 /**
  * An agent's reply to a task it was asked to implement (trigger `meta.issueId`) goes to the task's conversation,
- * unless it was written there already (ADR 0145: where "Pedir ao" works now; older work threads lived in a DM).
+ * unless it was written there already (ADR 0145: where "Pedir ao" works now; older work threads lived in a DM), or
+ * in the channel whose thread is the task's conversation (ADR 0334).
  */
 export async function mirrorReplyToIssue(
   deps: IssueDeps,
@@ -2386,11 +2543,13 @@ export async function mirrorReplyToIssue(
   text: string,
 ) {
   const [issue] = await deps.db
-    .select({ conversationChannelId: issues.conversationChannelId })
+    .select()
     .from(issues)
     .where(and(eq(issues.id, issueId), eq(issues.orgId, run.orgId)));
   if (!issue || issue.conversationChannelId === run.channelId) return;
-  await commentIssue(deps, { type: "agent", agentId: run.agentId, channelId: run.channelId }, run.orgId, issueId, text);
+  const actor: IssueActor = { type: "agent", agentId: run.agentId, channelId: run.channelId };
+  if ((await conversationFor(deps.db, actor, issue)).channelId === run.channelId) return;
+  await commentIssue(deps, actor, run.orgId, issueId, text);
 }
 
 /**

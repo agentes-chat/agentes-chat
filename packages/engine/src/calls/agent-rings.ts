@@ -14,7 +14,7 @@ import { openPersonAgentDm, personAgentDmKey } from "../dms";
 import { ConflictError, ForbiddenError, NotFoundError } from "../errors";
 import { publishChannelEvent, publishMessageCreated } from "../events";
 import { quotesWhole, splitAtRule } from "../format";
-import { ownTypedSql } from "../message-origin";
+import { ownBodySql, ownTypedSql } from "../message-origin";
 import { noticeCategoryOn, noticeOn, readNoticePrefs } from "../notice-prefs";
 import { getMembership } from "../organizations";
 import { enqueue } from "../outbox";
@@ -138,7 +138,7 @@ async function askedIn(
     .select({
       id: messages.id,
       typed: messages.authorUserId,
-      body: messages.body,
+      body: ownBodySql(),
       said: sql<string>`${heard}->>'words'`,
     })
     .from(messages)
@@ -455,8 +455,12 @@ export async function startAgentCall(
     },
   };
   const zone = safeZone(await zoneOf(db, orgId, personId));
-  const leave = async (why: NotCalled, closedBy?: Held["closedBy"]): Promise<AgentCall> => {
-    if (why === "together") return refused(why);
+  const leave = async (reason: NotCalled, closedBy?: Held["closedBy"]): Promise<AgentCall> => {
+    if (reason === "together") return refused(reason);
+    // That they closed it is between them and the agent that called: whoever else asks, or hears, is told only that it
+    // can't be now.
+    const theirs = !closedBy || (byUserId === null && !heardApart(await runAuthorityById(db, orgId, run.id)));
+    const why = theirs ? reason : "not_now";
     const [before] = await db
       .select({ id: calls.id })
       .from(calls)
@@ -486,11 +490,7 @@ export async function startAgentCall(
   if (!(await takesCalls(db, orgId, ring))) return leave("person_off");
   if (!ground.askedBy && !autonomySettings(agent.autonomyBrakes).callPeople) return leave("agent_off");
   const held = await heldBack(db, ring, personId, agent.id, zone, now);
-  if (held) {
-    // That they closed it is between them and the agent that called: whoever else asks hears only that it can't be now.
-    const theirs = byUserId === null && !(held.closedBy && heardApart(await runAuthorityById(db, orgId, run.id)));
-    return leave(held.closedBy && !theirs ? "not_now" : held.why, held.closedBy);
-  }
+  if (held) return leave(held.why, held.closedBy);
   if (!(await canRing(deps, orgId, personId, now))) return leave("no_device");
   const id = crypto.randomUUID();
   if (!(await voiceAi(deps, { id, orgId, channelId: channel.id }, agent.id, personId, true)).on) return leave("no_ai");
