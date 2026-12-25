@@ -27,6 +27,7 @@ import {
   postPersonMessage,
   pruneConfidential,
   pruneMessageVersions,
+  recordOldForwards,
   restoreMessage,
   withForwarded,
 } from "../src";
@@ -112,7 +113,8 @@ describe("the copies elsewhere", () => {
       const meta = await metaOf(id);
       expect(meta.forwarded).toEqual({
         messageId: said.id,
-        author: { type: "person", id: f.owner.id },
+        // The apps find a name by the id.
+        author: { type: "person", id: null },
         authorName: "",
         body: "",
         createdAt: said.createdAt,
@@ -277,6 +279,44 @@ describe("a forward of a forward", () => {
       await eraseLater();
       expect(await saying(back === "said" ? "berinjela" : "abacaxi")).toEqual([]);
     });
+
+  test("an Undo while the daily erase goes through what is due keeps all the message has", async () => {
+    const said = await post("o original é abacaxi");
+    const first = await post("primeira");
+    const sent = await pass(said.id, "olhem");
+    await edit(sent.id, "olhem só");
+    await remove(first.id);
+    await remove(sent.id);
+    let erasing = 0;
+    const db = new Proxy(f.db, {
+      get: (target, key) => {
+        const own = Reflect.get(target, key);
+        if (key !== "transaction" && key !== "delete") return own;
+        return (...args: unknown[]) => {
+          const erase = () => (own as (...a: unknown[]) => PromiseLike<unknown>).apply(target, args);
+          // Once the page is read, before the first of it is erased.
+          if (erasing++ > 0) return erase();
+          if (key === "transaction") return restore(sent.id).then(erase);
+          return {
+            where: (which: unknown) =>
+              restore(sent.id).then(() => target.delete(args[0] as never).where(which as never)),
+          };
+        };
+      },
+    });
+    await pruneMessageVersions({ db }, new Date(Date.now() + (DELETED_MESSAGE_DAYS + 1) * 864e5));
+    expect(erasing).toBeGreaterThan(0);
+    expect((await row(sent.id)).body).toBe("olhem só");
+    expect((await messageVersionsOf(f.db, f.owner.id, f.org.id, sent.id)).map((v) => v.body)).toEqual([
+      "olhem só",
+      "olhem",
+    ]);
+    await expect(restore(first.id)).rejects.toMatchObject({ code: "message.erased" });
+    await remove(said.id);
+    expect((await metaOf(sent.id)).forwarded).toMatchObject({ deleted: true, body: "" });
+    await eraseLater();
+    expect(await saying("abacaxi")).toEqual([]);
+  });
 
   test("both back: every one of them as it was", async () => {
     const said = await post("abacaxi", { attachments: [(await upload("foto.txt")).id] });
@@ -629,5 +669,80 @@ describe("what a copy's words reached", () => {
     const [listed] = await listMessages(f.db, bia.id, f.org.id, theirs, {});
     expect(listed?.meta.forwarded).toMatchObject({ deleted: true });
     await drainOutbox(f.db, f.handlers);
+  });
+});
+
+describe("passed on by a server from before the table that ties them", () => {
+  /** As that server left it. */
+  const untied = () => f.db.delete(schema.messageForwards);
+  const tie = () => recordOldForwards(deps());
+
+  test("it follows its original from then on, with the file copied for it; once more changes nothing", async () => {
+    const [file, open] = [await upload("abacaxi.txt"), await upload("aberto.txt", f.general.id)];
+    await f.db.update(schema.artifacts).set({ share: "everyone" }).where(eq(schema.artifacts.id, open.id));
+    const said = await post("vender o abacaxi", { attachments: [file.id, open.id] });
+    const sent = await pass(said.id);
+    const before = await row(sent.id);
+    const ties = () => f.db.select().from(schema.messageForwards);
+    const own = await ties();
+    await untied();
+    expect(await tie()).toBe(1);
+    expect(await ties()).toEqual(own);
+    expect(await tie()).toBe(0);
+    expect(await row(sent.id)).toEqual(before);
+
+    const copy = own[0]?.brought.files.find((x) => x.copied)?.id as string;
+    await remove(said.id);
+    expect((await metaOf(sent.id)).forwarded).toMatchObject({ deleted: true, body: "" });
+    expect((await metaOf(sent.id)).artifacts).toBeUndefined();
+    expect([await there(copy), await there(open.id)]).toEqual([false, true]);
+    await restore(said.id);
+    expect(await row(sent.id)).toEqual(before);
+    expect(await there(copy)).toBe(true);
+    await remove(said.id);
+    await eraseLater();
+    expect(await saying("vender o abacaxi")).toEqual([]);
+  });
+
+  test("its original deleted before that: the words go then, and what they reached; Undo brings them back", async () => {
+    const said = await post("vender o abacaxi");
+    const sent = await pass(said.id);
+    const reply = await post("sim", { replyTo: sent.id }, theirs);
+    const { item } = await consolidateItem(f.db, {
+      orgId: f.org.id,
+      kind: "fact",
+      scopeType: "agent",
+      scopeId: f.agent.id,
+      agentId: f.agent.id,
+      subject: "Venda",
+      content: "Vão vender o abacaxi",
+      sourceIds: [sent.id],
+      evidence: [{ type: "human", ref: sent.id, at: new Date().toISOString() }],
+      confidence: 0.95,
+      createdByKind: "person",
+      createdById: f.owner.id,
+    });
+    await untied();
+    await remove(said.id);
+    expect((await metaOf(sent.id)).forwarded.body).toBe("vender o abacaxi");
+    await tie();
+    expect((await metaOf(sent.id)).forwarded).toMatchObject({ deleted: true, body: "" });
+    expect((await row(reply.id)).meta.replyTo).toMatchObject({ deleted: true, excerpt: "" });
+    expect((await saying("abacaxi")).sort()).toEqual(WAITING);
+    await restore(said.id);
+    expect((await metaOf(sent.id)).forwarded.body).toBe("vender o abacaxi");
+    const [back] = await f.db.select().from(schema.contextItems).where(eq(schema.contextItems.id, item.id));
+    expect(back?.content).toBe("Vão vender o abacaxi");
+  });
+
+  test("deleted itself before that, it comes back with what is left of its original", async () => {
+    const said = await post("vender o abacaxi");
+    const sent = await pass(said.id, "olhem");
+    await untied();
+    await remove(sent.id);
+    await tie();
+    await remove(said.id);
+    await restore(sent.id);
+    expect(await row(sent.id)).toMatchObject({ body: "olhem", meta: { forwarded: { deleted: true, body: "" } } });
   });
 });

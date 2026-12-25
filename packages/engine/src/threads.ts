@@ -26,7 +26,7 @@ import { pendingReturns } from "./follow-through";
 import { followsThreadSql, threadReadAtSql } from "./follows";
 import { wordsGone } from "./forwarded";
 import { authorIdOf } from "./integrations/author";
-import { landedAfterSql, PLACE_KEPT_MS } from "./message-place";
+import { inMillisecondOf, landedAfterSql, PLACE_KEPT_MS } from "./message-place";
 import { type PreviewMeta, previewMeta, readableBody } from "./message-preview";
 import {
   DELETED_TEXT,
@@ -571,17 +571,23 @@ export async function createThreadFromRange(
   const range = await resolveRange(db, orgId, source, input);
   await requireRangeVisible(db, orgId, channel.id, source);
   const given = cleanTitle(input.title);
-  const title = given ?? autoThreadTitle(readableBody(range.first.body, range.first.meta));
-  const start: ThreadStartMeta = {
-    title,
-    contextChannelId: source.id,
-    firstMessageId: range.first.id,
-    lastMessageId: range.last.id,
-    count: range.count,
-    moved: false,
-    movedCount: 0,
-  };
   const root = await db.transaction(async (tx) => {
+    // Held, so an edit or a delete that comes now finds the thread to name again (`renameRangesOf`).
+    const [first = range.first] = await tx
+      .select({ body: messages.body, meta: messages.meta })
+      .from(messages)
+      .where(and(eq(messages.id, range.first.id), inMillisecondOf(messages.createdAt, range.first.createdAt)))
+      .for("share");
+    const title = given ?? autoThreadTitle(readableBody(first.body, first.meta));
+    const start: ThreadStartMeta = {
+      title,
+      contextChannelId: source.id,
+      firstMessageId: range.first.id,
+      lastMessageId: range.last.id,
+      count: range.count,
+      moved: false,
+      movedCount: 0,
+    };
     const [message] = await tx
       .insert(messages)
       .values({

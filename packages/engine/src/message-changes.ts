@@ -6,6 +6,7 @@ import {
   desc,
   type Executor,
   eq,
+  gte,
   inArray,
   isNull,
   lt,
@@ -16,6 +17,8 @@ import {
   type SQL,
   schema,
   sql,
+  type Transaction,
+  untimedTransaction,
 } from "@agenteschat/db";
 import { mentionsEveryone } from "@agenteschat/i18n/everyone";
 import { maskApiKeys } from "@agenteschat/providers/key-shapes";
@@ -23,7 +26,7 @@ import { currentHandles } from "./agents";
 import { ARTIFACT_TRASH_DAYS, type ArtifactDeps, deleteArtifact, restoreArtifact } from "./artifacts";
 import { recordAudit } from "./audit";
 import { rewriteHandoffNotes } from "./browser/handoff";
-import { postRefusal, requireChannelAccess } from "./channels";
+import { postRefusal, requireAccessTo } from "./channels";
 import { renameSessionOf } from "./code-sessions";
 import { isConfidential, threadIsConfidential, unsealed } from "./confidential";
 import { goesWithSources, maskSecrets, notForgottenSql } from "./context/items";
@@ -49,6 +52,7 @@ import {
   channelRefsSql,
   copiesOf,
   fileIdsOf,
+  freshCopies,
   getMessage,
   isThreadArchived,
   MAX_MESSAGE_LENGTH,
@@ -164,11 +168,17 @@ const editable = (m: Message) =>
 /** An earlier version never shows what an edit may have taken out for safety. */
 const withoutSecrets = (text: string) => maskSecrets(maskApiKeys(redactCredentials(text), "•••"), "•••");
 
+/** The message, for who reads its conversation: to anyone else there is none. */
+async function readBy(db: Database, userId: string, orgId: string, messageId: string) {
+  const missing = () => new NotFoundError("Message not found");
+  const message = await getMessage(db, orgId, messageId);
+  if (!message) throw missing();
+  return { message, ...(await requireAccessTo(db, userId, orgId, message.channelId, missing)) };
+}
+
 /** The message, for the person who wrote it, in a place still open to them. */
 async function writtenBy(db: Database, userId: string, orgId: string, messageId: string) {
-  const message = await getMessage(db, orgId, messageId);
-  if (!message) throw new NotFoundError("Message not found");
-  const access = await requireChannelAccess(db, userId, orgId, message.channelId);
+  const { message, ...access } = await readBy(db, userId, orgId, messageId);
   const closed = closedRefusal(access.membership.standing);
   if (closed) throw closed;
   if (!mayDelete(message, userId)) throw new ForbiddenError("Only the person who wrote a message changes it");
@@ -330,16 +340,13 @@ export async function deleteMessage(deps: MessageChangeDeps, userId: string, org
       .where(and(eq(messages.id, before.id), inMillisecondOf(messages.createdAt, before.createdAt)))
       .returning();
     if (!after) throw new NotFoundError("Message not found");
-    const { learned, proposals } = await forgetLearned(held, before);
+    const own = await forgetLearned(held, before);
     const passedOn = await followForwards(tx, before);
     const renamed = await settle(held, before, after);
-    for (const copy of passedOn) {
-      renamed.push(copy.after, ...(await settle(held, copy.before, copy.after)));
-      if (!wordsGone(copy.after)) continue;
-      const its = await forgetLearned(held, copy.after);
-      learned.push(...its.learned);
-      proposals.push(...its.proposals);
-    }
+    const theirs = await settlePassedOn(held, passedOn);
+    renamed.push(...theirs.renamed);
+    const learned = [...own.learned, ...theirs.learned];
+    const proposals = [...own.proposals, ...theirs.proposals];
     // Once no message that passed it on shows its files anymore.
     const fileIds = deps.artifacts ? await filesOfItsOwn(tx, before) : [];
     const undo: DeletedWith = {
@@ -369,6 +376,21 @@ export async function deleteMessage(deps: MessageChangeDeps, userId: string, org
   await events.flush();
   for (const root of gone?.renamed ?? []) await tell(deps, root, true);
   for (const p of gone?.proposals ?? []) await proposalSettled(deps, { ...p, status: "stale" }).catch(() => {});
+}
+
+/** What copied the words that left these forwarded messages follows, as for a message of its own (`settle`). */
+async function settlePassedOn(held: { db: Transaction; pubsub: PubSub }, passedOn: Followed[]) {
+  const renamed: Message[] = [];
+  const learned: Forgotten[] = [];
+  const proposals: Proposal[] = [];
+  for (const { before, after } of passedOn) {
+    renamed.push(after, ...(await settle(held, before, after)));
+    if (!wordsGone(after)) continue;
+    const its = await forgetLearned(held, after);
+    learned.push(...its.learned);
+    proposals.push(...its.proposals);
+  }
+  return { renamed, learned, proposals };
 }
 
 /** Undo of a delete, for who deleted it, while its words are kept. Not deleted: it is answered as it is. */
@@ -461,9 +483,7 @@ export async function messageVersionsOf(
   orgId: string,
   messageId: string,
 ): Promise<{ body: string; at: string }[]> {
-  const message = await getMessage(db, orgId, messageId);
-  if (!message) throw new NotFoundError("Message not found");
-  await requireChannelAccess(db, userId, orgId, message.channelId);
+  const { message } = await readBy(db, userId, orgId, messageId);
   if (message.deletedAt || isConfidential(message.meta)) throw new NotFoundError("Message not found");
   const edits = await db
     .select({ body: messageVersions.body, until: messageVersions.createdAt })
@@ -569,7 +589,8 @@ async function rewriteCopies(tx: Executor, m: Message, after: CopiesCursor | nul
   }>(await tx.execute(copiesPageSql(m, from, after !== null)));
   if (!page) return null;
   if (page.hits.length > 0) {
-    const [source] = await quotedRows(tx, m.orgId, [m.id]);
+    // Held: a delete that comes now writes these again after this page did.
+    const [source] = await quotedRows(tx, m.orgId, [m.id], { hold: true });
     for (const hit of page.hits) {
       const stop = hit.stop ? await renamedStop(tx, hit.stop) : null;
       const now = stop ? { notice: stop } : copiesOf(hit, m.id, source);
@@ -611,22 +632,9 @@ export async function rewriteAllCopies(db: Database, orgId: string, messageId: s
   for (let at: CopiesCursor | null = after; at; ) {
     const message = await getMessage(db, orgId, messageId);
     if (!message) return;
-    at = await rewriteCopies(db, message, at);
+    const from: CopiesCursor = at;
+    at = await db.transaction((tx) => rewriteCopies(tx, message, from));
   }
-}
-
-/** A message back from a delete: what it said of others, as those are now (one may be gone meanwhile). */
-async function freshCopies(tx: Executor, orgId: string, meta: Record<string, unknown>) {
-  const quotes = (Array.isArray(meta.quotes) ? meta.quotes : []) as QuoteRef[];
-  const ids = new Set([
-    ...((meta.replyTo as ReplyRef | undefined)?.messageId ? [(meta.replyTo as ReplyRef).messageId] : []),
-    ...quotes.flatMap((q) => (q.source.kind === "message" ? [q.source.messageId] : [])),
-  ]);
-  if (ids.size === 0) return {};
-  const rows = new Map((await quotedRows(tx, orgId, [...ids])).map((r) => [r.id, r]));
-  let now: { replyTo?: unknown; quotes?: unknown } = { replyTo: meta.replyTo, quotes: meta.quotes };
-  for (const id of ids) now = { ...now, ...copiesOf(now, id, rows.get(id)) };
-  return Object.fromEntries(Object.entries(now).filter(([, v]) => v !== undefined));
 }
 
 const SUMMARIES = ["thread_summary", "period_summary"] as const;
@@ -770,23 +778,27 @@ async function forgetLearned(deps: { db: Database; pubsub: PubSub }, m: Message)
       .from(messageForwards)
       .where(and(eq(messageForwards.orgId, orgId), inArray(messageForwards.messageId, others)));
     others.push(...passed.flatMap((f) => f.ids).filter((id) => id !== m.id));
-    await tx
-      .update(messageVersions)
-      .set({
-        meta: sql`jsonb_set(${messageVersions.meta}, '{undo,learned}', (${messageVersions.meta}->'undo'->'learned') || ${JSON.stringify([kept])}::jsonb)`,
-      })
-      .where(
-        and(
-          eq(messageVersions.orgId, orgId),
-          inArray(messageVersions.messageId, others),
-          eq(messageVersions.kind, "delete"),
-          // One that came back holds nothing.
-          sql`${messageVersions.meta} ? 'undo'`,
-        ),
-      );
+    await keepLearned(tx, orgId, others, [kept]);
   }
   return { learned: forgotten.map((f) => f.kept), proposals };
 }
+
+/** Adds what was remembered from messages deleted before to what their Undo brings back. */
+const keepLearned = (tx: Executor, orgId: string, messageIds: string[], learned: Forgotten[]) =>
+  tx
+    .update(messageVersions)
+    .set({
+      meta: sql`jsonb_set(${messageVersions.meta}, '{undo,learned}', (${messageVersions.meta}->'undo'->'learned') || ${JSON.stringify(learned)}::jsonb)`,
+    })
+    .where(
+      and(
+        eq(messageVersions.orgId, orgId),
+        inArray(messageVersions.messageId, messageIds),
+        eq(messageVersions.kind, "delete"),
+        // One that came back holds nothing.
+        sql`${messageVersions.meta} ? 'undo'`,
+      ),
+    );
 
 /**
  * The receipts under the agent's reply ("saved to memory: …") quote the memory, and the one it replaced. Returns what
@@ -980,24 +992,136 @@ export async function pruneMessageVersions(
   let erased = 0;
   for (;;) {
     const due = await db
-      .select({ version: messageVersions, deletedAt: messages.deletedAt })
+      .select({ version: messageVersions })
       .from(messageVersions)
       .innerJoin(organizations, eq(organizations.id, messageVersions.orgId))
-      .leftJoin(messages, and(eq(messages.orgId, messageVersions.orgId), eq(messages.id, messageVersions.messageId)))
       .where(and(ne(messageVersions.kind, "edit"), lt(messageVersions.createdAt, cutoff), sql`not ${keptOrg}`))
       .orderBy(messageVersions.createdAt)
       .limit(PRUNE_PAGE);
-    for (const { version: v, deletedAt } of due) {
-      const gone = v.kind === "delete" && deletedAt !== null && deletedAt <= cutoff;
-      if (gone && v.meta.voice) await dropMessageVoice(deps, v);
-      await db
-        .delete(messageVersions)
-        .where(gone ? eq(messageVersions.messageId, v.messageId) : eq(messageVersions.id, v.id));
-      if (gone) await db.delete(messageForwards).where(eq(messageForwards.messageId, v.messageId));
+    for (const { version: v } of due) {
+      const gone = await db.transaction(async (tx) => {
+        // Held and asked again, as Undo holds it: one that came back since the page was read keeps what it has.
+        const [m] = await tx
+          .select({ deletedAt: messages.deletedAt })
+          .from(messages)
+          .where(
+            and(
+              eq(messages.orgId, v.orgId),
+              eq(messages.id, v.messageId),
+              inMillisecondOf(messages.createdAt, v.messageCreatedAt),
+            ),
+          )
+          .for("update");
+        const erase = v.kind === "delete" && !!m?.deletedAt && m.deletedAt <= cutoff;
+        if (erase && v.meta.voice) await dropMessageVoice({ ...deps, db: tx }, v);
+        await tx
+          .delete(messageVersions)
+          .where(erase ? eq(messageVersions.messageId, v.messageId) : eq(messageVersions.id, v.id));
+        if (erase) await tx.delete(messageForwards).where(eq(messageForwards.messageId, v.messageId));
+        return erase;
+      });
       if (gone) erased++;
     }
     if (due.length < PRUNE_PAGE) break;
   }
   await eraseForwards(db);
   return erased;
+}
+
+// ── What was passed on before `message_forwards` ─────────────────────────────
+
+/** Before it nothing was forwarded (ADR 0337). */
+const FORWARDING_SINCE = "2026-12-25T00:00:00Z";
+/** The longest the files of a forwarded message took to be copied before it was written. */
+const COPYING_MS = 10 * 60_000;
+
+/**
+ * Once after an upgrade (`BootTask`): a message a server from before `message_forwards` passed on gets its row, by the
+ * original its card names, and loses the words when that one was deleted meanwhile. Every file and GIF on it counts as
+ * the original's: the apps never sent others with one. Returns how many.
+ */
+export async function recordOldForwards(deps: MessageChangeDeps): Promise<number> {
+  const { db } = deps;
+  const old = rowsOf<{ org: string; id: string; at: string; source: string }>(
+    await untimedTransaction(db, (tx) =>
+      tx.execute(sql`select o.org, o.id, o.at::text as at, o.source from (
+          select m.org_id as org, m.id, m.created_at as at, m.meta->'forwarded'->>'messageId' as source from ${messages} m
+          where m.created_at >= ${FORWARDING_SINCE}::timestamptz and m.meta ? 'forwarded'
+          union all
+          select v.org_id, v.message_id, v.message_created_at, v.meta->'forwarded'->>'messageId' from ${messageVersions} v
+          where v.kind = 'delete' and v.meta ? 'forwarded') o
+        where not exists (select 1 from ${messageForwards} f where f.message_id = o.id) order by o.at`),
+    ),
+  );
+  for (const { org, id, at, source } of old) {
+    const events = holdEvents(deps.pubsub);
+    const followed = await db.transaction(async (tx) => {
+      // The original first, as its delete holds it: one that comes now waits, and finds the row.
+      await tx
+        .select({ id: messages.id })
+        .from(messages)
+        .where(and(eq(messages.orgId, org), eq(messages.id, source)))
+        .for("share");
+      const [copy] = await tx
+        .select()
+        .from(messages)
+        .where(and(eq(messages.orgId, org), eq(messages.id, id), sql`${messages.createdAt} = ${at}::timestamptz`))
+        .for("update");
+      if (!copy) return null;
+      const [deleted] = copy.deletedAt
+        ? await tx
+            .select({ meta: messageVersions.meta })
+            .from(messageVersions)
+            .where(and(eq(messageVersions.messageId, id), eq(messageVersions.kind, "delete")))
+            .orderBy(desc(messageVersions.createdAt))
+            .limit(1)
+        : [];
+      const meta = deleted?.meta ?? copy.meta;
+      const ids = fileIdsOf(meta);
+      const copies = ids.length
+        ? await tx
+            .select({ id: artifacts.id })
+            .from(artifacts)
+            .where(
+              and(
+                eq(artifacts.orgId, org),
+                inArray(artifacts.id, ids),
+                eq(artifacts.channelId, copy.channelId),
+                eq(artifacts.createdByType, "person"),
+                eq(artifacts.createdById, copy.authorUserId ?? ""),
+                gte(artifacts.createdAt, new Date(copy.createdAt.getTime() - COPYING_MS)),
+                // Read back cut to the millisecond.
+                lt(artifacts.createdAt, new Date(copy.createdAt.getTime() + 1)),
+              ),
+            )
+        : [];
+      const copied = new Set(copies.map((a) => a.id));
+      await tx
+        .insert(messageForwards)
+        .values({
+          messageId: id,
+          orgId: org,
+          channelId: copy.channelId,
+          messageCreatedAt: copy.createdAt,
+          sourceIds: [source],
+          starts: [0],
+          brought: {
+            files: ids.map((file) => ({ id: file, of: 0, ...(copied.has(file) ? { copied: true as const } : {}) })),
+            ...(meta.media ? { media: 0 } : {}),
+          },
+        })
+        .onConflictDoNothing();
+      const gone = await followSources(tx, copy);
+      if (!gone) return null;
+      const held = { db: tx, pubsub: events.pubsub };
+      const its = await settlePassedOn(held, [gone]);
+      await keepLearned(tx, org, [source], its.learned);
+      if (deps.artifacts) await trashCopies({ ...deps.artifacts, ...held }, gone);
+      return its;
+    });
+    await events.flush();
+    for (const m of followed?.renamed ?? []) await tell(deps, m, true);
+    for (const p of followed?.proposals ?? []) await proposalSettled(deps, { ...p, status: "stale" }).catch(() => {});
+  }
+  return old.length;
 }

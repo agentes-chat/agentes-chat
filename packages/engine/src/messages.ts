@@ -70,6 +70,7 @@ import { wakeForRuns } from "./machine-wake";
 import { isMediaAfterReply, isStickerMood, type MessageMedia, mediaOf, mediaSettings, type StickerMood } from "./media";
 import { type MessageMemory, memoriesFor } from "./message-memories";
 import { ownTyped } from "./message-origin";
+import { inMillisecondOf } from "./message-place";
 import { fileNamesOf, readableBody, voiceOf } from "./message-preview";
 import { fold } from "./names-in";
 import { agentOnlyNoticeSql, missedCallSql, missedCallText, quietNoticeSql, repliesCountSql } from "./notices";
@@ -2009,8 +2010,9 @@ export async function postPersonMessage(
     if (passed && deps.files) await dropForwardCopies(deps.files, orgId, passed);
     throw error;
   });
-  const { message, runs, blocked, steered, answered, reopened, duplicate } = posted;
-  if (duplicate) return resendView(deps, orgId, message);
+  const { runs, blocked, steered, answered, reopened, duplicate } = posted;
+  if (duplicate) return resendView(deps, orgId, posted.message);
+  const message = await withFreshCopies(deps.db, posted.message);
   void wakeForRuns(deps.db, orgId, message.id, runs);
   const [view] = (await withWikiLinks(deps.db, orgId, [messageView(message)])) as [MessageView];
   // Right after the commit, before any routing: the sender's optimistic copy reconciles by `clientId`.
@@ -2399,8 +2401,16 @@ async function resolveMedia(
   return { kind: "sticker", agentId: agent.id, mood: input.mood };
 }
 
-/** Quoted messages with their authors' names, by id or by the work the request started. */
-export async function quotedRows(db: Executor, orgId: string, source: string[] | { workId: string }) {
+/**
+ * Quoted messages with their authors' names, by id or by the work the request started. `hold`: in the transaction that
+ * writes what they say, so a change that comes now waits and finds it, and one not committed yet is waited for.
+ */
+export async function quotedRows(
+  db: Executor,
+  orgId: string,
+  source: string[] | { workId: string },
+  { hold = false }: { hold?: boolean } = {},
+) {
   const match = Array.isArray(source)
     ? inArray(messages.id, source)
     : inArray(
@@ -2412,7 +2422,7 @@ export async function quotedRows(db: Executor, orgId: string, source: string[] |
           .orderBy(asc(agentRuns.createdAt), asc(agentRuns.id))
           .limit(1),
       );
-  return db
+  const rows = db
     .select({
       id: messages.id,
       channelId: messages.channelId,
@@ -2430,6 +2440,7 @@ export async function quotedRows(db: Executor, orgId: string, source: string[] |
     .leftJoin(schema.users, eq(schema.users.id, messages.authorUserId))
     .leftJoin(agents, eq(agents.id, messages.authorAgentId))
     .where(and(match, eq(messages.orgId, orgId)));
+  return hold ? rows.for("share", { of: messages }) : rows;
 }
 export type QuotedRow = Awaited<ReturnType<typeof quotedRows>>[number];
 
@@ -2473,8 +2484,8 @@ async function replyRefFor(
  * Only a hand-off that moved a person's request out of the main timeline brings the result back there: a thread made
  * before ADR 0095's addendum of 2026-12-15, whose root keeps `meta.handOffThread`.
  */
-export async function handOffRequest(db: Executor, orgId: string, channelId: string, rootId: string) {
-  const [root] = await quotedRows(db, orgId, [rootId]);
+export async function handOffRequest(tx: Executor, orgId: string, channelId: string, rootId: string) {
+  const [root] = await quotedRows(tx, orgId, [rootId], { hold: true });
   if (
     !quotableHere(root, channelId) ||
     root.threadId ||
@@ -2488,8 +2499,8 @@ export async function handOffRequest(db: Executor, orgId: string, channelId: str
 
 // A report may arrive much later, between other tasks. Quote only the person's public request in this
 // exact timeline. A continuation starts from an agent's report. Follow its work back to the original request.
-export async function workRequest(db: Executor, orgId: string, channelId: string, workId: string) {
-  const [request] = await quotedRows(db, orgId, { workId });
+export async function workRequest(tx: Executor, orgId: string, channelId: string, workId: string) {
+  const [request] = await quotedRows(tx, orgId, { workId }, { hold: true });
   if (
     !quotableHere(request, channelId) ||
     request.threadId ||
@@ -2582,6 +2593,38 @@ export function copiesOf(
   const same =
     (!next.replyTo || Bun.deepEquals(next.replyTo, reply)) && (!next.quotes || Bun.deepEquals(next.quotes, quotes));
   return same ? undefined : next;
+}
+
+/** What a message says of the ones it answers and quotes, as those are now: held, for `tx` to write it. */
+export async function freshCopies(tx: Executor, orgId: string, meta: Record<string, unknown>) {
+  const quotes = (Array.isArray(meta.quotes) ? meta.quotes : []) as QuoteRef[];
+  const ids = new Set([
+    ...((meta.replyTo as ReplyRef | undefined)?.messageId ? [(meta.replyTo as ReplyRef).messageId] : []),
+    ...quotes.flatMap((q) => (q.source.kind === "message" ? [q.source.messageId] : [])),
+  ]);
+  const now: { replyTo?: ReplyRef; quotes?: QuoteRef[] } = {};
+  if (ids.size === 0) return now;
+  const rows = new Map((await quotedRows(tx, orgId, [...ids], { hold: true })).map((r) => [r.id, r]));
+  for (const id of ids) Object.assign(now, copiesOf({ ...meta, ...now }, id, rows.get(id)));
+  return now;
+}
+
+/**
+ * A message just written, with the ones it answers and quotes as they are now: they were read before a judge answered,
+ * and an edit or a delete since found no copy in it to write again. After its commit, so one that comes later does.
+ */
+async function withFreshCopies(db: Database, m: Message): Promise<Message> {
+  if (!m.meta.replyTo && !m.meta.quotes) return m;
+  return db.transaction(async (tx) => {
+    const now = await freshCopies(tx, m.orgId, m.meta);
+    if (Object.keys(now).length === 0) return m;
+    const [row] = await tx
+      .update(messages)
+      .set({ meta: sql`${messages.meta} || ${JSON.stringify(now)}::jsonb` })
+      .where(and(eq(messages.id, m.id), inMillisecondOf(messages.createdAt, m.createdAt)))
+      .returning();
+    return row ?? m;
+  });
 }
 
 /** A reply's line once the message it answers is gone: only which one it was. */

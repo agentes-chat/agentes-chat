@@ -11,7 +11,7 @@ import {
   sql,
 } from "@agenteschat/db";
 import { type ArtifactDeps, bringArtifact, createFileArtifact, deleteArtifact } from "./artifacts";
-import { requireChannelAccess } from "./channels";
+import { requireAccessTo } from "./channels";
 import { confidentialFiles, isConfidential, threadIsConfidential } from "./confidential";
 import { ForbiddenError, NotFoundError, ValidationError } from "./errors";
 import { cutText } from "./format";
@@ -73,9 +73,7 @@ export async function forwardParts(
   if (!row) throw gone();
   const { m } = row;
   // One answer whether it doesn't exist or isn't theirs to read.
-  await requireChannelAccess(db, userId, orgId, m.channelId).catch((error) => {
-    throw error instanceof NotFoundError || error instanceof ForbiddenError ? gone() : error;
-  });
+  await requireAccessTo(db, userId, orgId, m.channelId, gone);
   if (isConfidential(m.meta) || (await threadIsConfidential(db, orgId, m.threadId ?? m.id))) {
     throw new ForbiddenError("A confidential message can't be forwarded", "message.forward_confidential");
   }
@@ -229,13 +227,16 @@ export interface Followed {
   back: string[];
 }
 
-/** `f` without the words of its sources from the `at`th on. Of the first one, nothing is left but which it was. */
+/**
+ * `f` without the words of its sources from the `at`th on. Of the first one, nothing is left but which it was, not
+ * whose: the apps find an author's name by its id.
+ */
 const cutForward = (f: Forwarded, starts: number[], at: number): Forwarded =>
   at > 0
     ? { ...f, body: f.body.slice(0, starts[at]) }
     : {
         messageId: f.messageId,
-        author: f.author,
+        author: { type: f.author.type, id: null },
         authorName: "",
         body: "",
         createdAt: f.createdAt,
@@ -289,21 +290,20 @@ export async function followSources(
     .update(messageForwards)
     .set({ kept: at < 0 ? null : { ...whole, at, trashed: trashed.filter((id) => !shows(of.get(id))) } })
     .where(eq(messageForwards.messageId, copy.id));
+  const meta = JSON.stringify({
+    ...rest,
+    forwarded: at < 0 ? whole.forwarded : cutForward(whole.forwarded as unknown as Forwarded, row.starts, at),
+    ...(shown.length > 0 ? { artifacts: shown } : {}),
+    ...(gif ? { media: gif } : {}),
+  });
   const [after] = await tx
     .update(messages)
     .set({
-      meta: {
-        ...rest,
-        forwarded:
-          at < 0
-            ? whole.forwarded
-            : {
-                ...cutForward(whole.forwarded as unknown as Forwarded, row.starts, at),
-                changedAt: new Date().toISOString(),
-              },
-        ...(shown.length > 0 ? { artifacts: shown } : {}),
-        ...(gif ? { media: gif } : {}),
-      },
+      // By the database's clock, as `edited_at` and `deleted_at`: a summary's age is told by it.
+      meta:
+        at < 0
+          ? sql`${meta}::jsonb`
+          : sql`jsonb_set(${meta}::jsonb, '{forwarded,changedAt}', to_jsonb(clock_timestamp()))`,
     })
     .where(and(eq(messages.id, copy.id), inMillisecondOf(messages.createdAt, copy.createdAt)))
     .returning();

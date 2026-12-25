@@ -172,14 +172,22 @@ export async function notifyMessage(deps: NotificationDeps, orgId: string, messa
     .where(and(eq(messages.orgId, orgId), eq(messages.id, messageId)));
   if (!message || message.deletedAt) return;
   const thread = await notifyOf(deps, message);
-  // Changed while its items were being written: the change didn't find them.
-  const [now] = await db
+  await requoteChanged(deps, message);
+  if (thread && message.threadId && thread.label !== (await threadLabel(db, orgId, message.threadId, { hold: true })))
+    await relabelThread(deps, { orgId, channelId: message.channelId, id: message.threadId });
+}
+
+/**
+ * The items just written about a message quote it as it was read. Changed meanwhile, the change didn't find them: they
+ * are written again. One not committed yet is waited for.
+ */
+async function requoteChanged(deps: NotificationDeps, read: typeof messages.$inferSelect) {
+  const [now] = await deps.db
     .select()
     .from(messages)
-    .where(and(eq(messages.id, message.id), inMillisecondOf(messages.createdAt, message.createdAt)));
-  if (now && wordsStamp(now) !== wordsStamp(message)) await requoteNotifications(deps, now);
-  if (thread && message.threadId && thread.label !== (await threadLabel(db, orgId, message.threadId)))
-    await relabelThread(deps, { orgId, channelId: message.channelId, id: message.threadId });
+    .where(and(eq(messages.id, read.id), inMillisecondOf(messages.createdAt, read.createdAt)))
+    .for("share");
+  if (now && wordsStamp(now) !== wordsStamp(read)) await requoteNotifications(deps, now);
 }
 
 /** Returns what its thread was called in the items it wrote; undefined when none is named by a thread. */
@@ -433,6 +441,7 @@ export async function notifyReaction(
       quote: isConfidential(message.meta) ? "" : notificationSnippet(readableBody(message.body, message.meta), 140),
     },
   });
+  await requoteChanged(deps, message);
 }
 
 // ── Agent questions ───────────────────────────────────────────────────────────

@@ -1378,17 +1378,28 @@ export async function requoteNotifications(
   for (const userId of counted) await publishCounts(deps, orgId, userId);
 }
 
-/** What a thread's items call it: its title, else its first message's words. Undefined: it has neither, or they are sealed. */
-export async function threadLabel(db: Executor, orgId: string, rootId: string): Promise<string | undefined> {
-  const [t] = await db
+/**
+ * What a thread's items call it: its title, else its first message's words. Undefined: it has neither, or they are
+ * sealed. `hold`: a change of its name that isn't committed yet is waited for, and in a transaction one that comes now
+ * waits for it.
+ */
+export async function threadLabel(
+  db: Executor,
+  orgId: string,
+  rootId: string,
+  { hold = false }: { hold?: boolean } = {},
+): Promise<string | undefined> {
+  const named = db
     .select({ title: threads.title })
     .from(threads)
     .where(and(eq(threads.orgId, orgId), eq(threads.rootMessageId, rootId)));
+  const [t] = await (hold ? named.for("share") : named);
   if (t?.title) return t.title;
-  const [root] = await db
+  const first = db
     .select({ body: messages.body, meta: messages.meta })
     .from(messages)
     .where(and(eq(messages.orgId, orgId), eq(messages.id, rootId)));
+  const [root] = await (hold ? first.for("share") : first);
   return root && !isConfidential(root.meta)
     ? notificationSnippet(readableBody(root.body, root.meta), 80) || undefined
     : undefined;

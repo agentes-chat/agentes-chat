@@ -339,7 +339,7 @@ export async function reflectThread(
   if (parsed.summary.trim()) {
     await ensureThreadSummary(deps, input.orgId, input.threadRootId, {
       text: parsed.summary.trim(),
-      readAt: thread.readAt,
+      thread,
     }).catch(() => null);
   }
   await db

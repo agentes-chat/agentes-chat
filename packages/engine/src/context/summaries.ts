@@ -39,7 +39,7 @@ import { indexAgain } from "../search";
 import type { ToolLabelWriter } from "../tool-label-words";
 import { asOneEntry, ENTRY_RULE, lastEntries, neutralizeUntrusted } from "../untrusted";
 import { isPersonalWorkspace } from "../workspace-mode";
-import { type ContextItem, insertContextItem, type MemoryJudging, supersede } from "./items";
+import { type ContextItem, insertContextItem, type MemoryJudging, requireAsRead, supersede } from "./items";
 
 const { messages, users, agents, channelMembers, contextItems, organizationSettings } = schema;
 
@@ -137,8 +137,6 @@ export const isTrustedMessage = (m: Pick<Message, "authorType" | "origin"> & { m
 
 export interface ThreadView {
   root: Message;
-  /** Database time at the first read, including microseconds. An edit during generation invalidates the result. */
-  readAt: string;
   messages: Message[];
   /** Display names: person name, or `@handle` for agents. */
   names: Map<string, string>;
@@ -174,13 +172,12 @@ export async function loadThread(
   threadRootId: string,
   limit = THREAD_REPLY_LIMIT,
 ): Promise<ThreadView | null> {
-  const [first] = await db
-    .select({ root: messages, readAt: sql<string>`clock_timestamp()::text` })
+  const [root] = await db
+    .select()
     .from(messages)
     .where(and(eq(messages.orgId, orgId), eq(messages.id, threadRootId), holdsThreadSql(orgId)));
   // A confidential thread (ADR 0190) is nothing to summarize, reflect on or learn from: no other model reads it.
-  if (!first || isConfidential(first.root.meta)) return null;
-  const { root, readAt } = first;
+  if (!root || isConfidential(root.meta)) return null;
   const replies = await db
     .select()
     .from(messages)
@@ -191,7 +188,7 @@ export async function loadThread(
     .limit(limit);
   replies.reverse();
   const all = root.deletedAt ? replies : [root, ...replies];
-  return { root, readAt, messages: all, ...(await authorNames(db, all)) };
+  return { root, messages: all, ...(await authorNames(db, all)) };
 }
 
 export const authorOf = (t: Pick<ThreadView, "names">, m: Message) =>
@@ -223,19 +220,19 @@ const summarySystem = async (db: Database, orgId: string) =>
   (await isPersonalWorkspace(db, orgId)) ? SUMMARY_SYSTEM_PERSONAL : SUMMARY_SYSTEM;
 
 /**
- * SQL: a message of the thread was edited or deleted after `at`, or one it passes on was deleted (ADR 0336), among those
- * up to `until` (null: all of them).
+ * SQL: nothing this summary covers changed since it was written: no message of it was edited or deleted, nor one it
+ * passes on (ADR 0336). A change after its end is none of its words.
  */
-const changedAfter = (orgId: string, root: string, at: SQL, until: SQL) =>
-  sql`exists (select 1 from ${messages} m
+const freshSql = (orgId: string, root: string) => {
+  // Each in an `sql` of its own: a query of one table strips the table's name from a column it finds directly in one,
+  // and these would be the messages'.
+  const [written, until] = [sql`${contextItems.createdAt}`, sql`${contextItems.coversUntil}`];
+  return sql<boolean>`not exists (select 1 from ${messages} m
     where m.org_id = ${orgId}::uuid and (m.thread_id = ${root}::uuid or m.id = ${root}::uuid)
-      and greatest(m.edited_at, m.deleted_at, (m.meta->'forwarded'->>'changedAt')::timestamptz) > ${at}
+      and greatest(m.edited_at, m.deleted_at, (m.meta->'forwarded'->>'changedAt')::timestamptz) > ${written}
       -- What a summary covers ends at a date of the app's, cut to the millisecond.
       and (${until} is null or date_trunc('milliseconds', m.created_at) <= ${until}))`;
-
-/** SQL: nothing this summary covers changed since it was written. A change after its end is none of its words. */
-const freshSql = (orgId: string, root: string) =>
-  sql<boolean>`not ${changedAfter(orgId, root, sql`${contextItems.createdAt}`, sql`${contextItems.coversUntil}`)}`;
+};
 
 /** Keep the row even when stale so the next version can supersede it. Never feed a stale version to a model. */
 async function threadSummaryHead(db: Executor, orgId: string, threadRootId: string) {
@@ -390,8 +387,8 @@ interface ThreadSummaryOptions {
   minMessages?: number;
   force?: boolean;
   text?: string;
-  /** With `text`: when what it was written from was read (`ThreadView.readAt`). */
-  readAt?: string;
+  /** With `text`: the thread as it was read to write it. */
+  thread?: ThreadView;
   /** A model chosen for the API agent, never a model named in a tool call. */
   selectedModel?: string;
 }
@@ -483,7 +480,7 @@ async function summarizeThread(
   threadRootId: string,
   options: ThreadSummaryOptions,
 ): Promise<ContextItem | null> {
-  const thread = await loadThread(deps.db, orgId, threadRootId);
+  const thread = options.thread ?? (await loadThread(deps.db, orgId, threadRootId));
   if (!thread) return null;
   const last = thread.messages.at(-1);
   if (!last) return null;
@@ -527,26 +524,33 @@ async function summarizeThread(
     trust: prior?.trust !== "low" && thread.messages.every(isTrustedMessage) ? ("high" as const) : ("low" as const),
     coversUntil: last.createdAt,
   };
-  return deps.db.transaction(async (tx) => {
-    // New messages belong to a later version. An edit, deletion, seal or competing write invalidates this one.
-    const [root] = await tx
-      .select({ meta: messages.meta })
-      .from(messages)
-      .where(
-        and(
-          eq(messages.orgId, orgId),
-          eq(messages.id, threadRootId),
-          holdsThreadSql(orgId),
-          eq(messages.channelId, thread.root.channelId),
-          sql`not ${changedAfter(orgId, threadRootId, sql`${options.readAt ?? thread.readAt}::timestamptz`, sql`${last.createdAt.toISOString()}::timestamptz`)}`,
-        ),
-      )
-      .for("update");
-    if (!root || isConfidential(root.meta)) return null;
-    const latest = await threadSummaryHead(tx, orgId, threadRootId);
-    if (latest.head?.id !== head?.id || latest.current?.id !== current?.id) return latest.current;
-    return head ? supersede(tx, head, item) : insertContextItem(tx, item);
-  });
+  return deps.db
+    .transaction(async (tx) => {
+      // New messages belong to a later version. An edit, deletion, seal or competing write invalidates this one.
+      const [root] = await tx
+        .select({ meta: messages.meta })
+        .from(messages)
+        .where(
+          and(
+            eq(messages.orgId, orgId),
+            eq(messages.id, threadRootId),
+            holdsThreadSql(orgId),
+            eq(messages.channelId, thread.root.channelId),
+          ),
+        )
+        .for("update");
+      if (!root || isConfidential(root.meta)) return null;
+      if (!(await stillAsRead(tx, orgId, [thread.root, ...thread.messages]))) return null;
+      // It speaks for messages past the ones read here, and goes when one of them changes.
+      if (prior) await requireAsRead(tx, orgId, [prior]);
+      const latest = await threadSummaryHead(tx, orgId, threadRootId);
+      if (latest.head?.id !== head?.id || latest.current?.id !== current?.id) return latest.current;
+      return head ? supersede(tx, head, item) : insertContextItem(tx, item);
+    })
+    .catch((error: unknown) => {
+      if (error instanceof ConflictError) return null;
+      throw error;
+    });
 }
 
 /** How many of a channel's or DM's latest messages a person's own summary reads; one thread's: `THREAD_REPLY_LIMIT`. */
@@ -691,6 +695,8 @@ export async function stillAsRead(
         ),
       ),
     )
+    // Oldest first, as a change of one goes on to its copies, which come after it.
+    .orderBy(messages.createdAt, messages.id)
     .for("share");
   const stamps = new Map(now.map((m) => [m.id, wordsStamp(m)]));
   return read.every((m) => stamps.get(m.id) === wordsStamp(m));
