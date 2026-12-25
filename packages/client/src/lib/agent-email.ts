@@ -106,6 +106,7 @@ const UNANSWERED = {
   sender_left: "senderLeft",
   expired: "noApproval",
   refused: "refused",
+  canceled: "requestCanceled",
   not_sent: "notSent",
   not_needed: "notNeeded",
 } as const;

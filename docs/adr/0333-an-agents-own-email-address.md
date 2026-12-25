@@ -132,10 +132,17 @@ address is on for every agent.
     wrote it, before any run. Only from a sender the email proved and who isn't of the workspace: a forged From would
     otherwise have somebody else's email held. What such an email says leaves the columns that hold email text and is kept
     in one of its own (`set_aside`), so no reader of emails can show it because it forgot to leave held ones out. Its message
-    leaves the room its runs read, the search index too, and a kept computer session that read it isn't picked up again. A
-    run at work on it ends at its next turn, and what it had asked a person is off. Undone, all of it is as it was, but for a sender whom another conversation in
-    Spam holds too. An email whose run that move ended before it answered gets a new one once it is back, either way: nobody
-    else would answer it. "Not spam" lets one email out: from MillionSend's quarantine first, where that is what holds it,
+    leaves the room its runs read, the search index too, the room's summaries are archived, and a kept computer session that
+    read it isn't picked up again. What the agent itself wrote stays, in the room and elsewhere, also where it quotes the
+    email, and so does a file it saved from it.
+    The move decides which runs it ends, in its own transaction: every one at work on the conversation, begun or not,
+    waiting for a person or woken by a follow-up, and a colleague's it had asked. It marks them (`mail_set_aside` on the
+    run, which nothing else writes), and what they had asked a person is off. A marked run ends at its next turn, whether
+    or not the email is back by then, and until it does it sends nothing, asks nobody and takes in no other email. One
+    woken while the email is in Spam is marked as it ends. An email with no answer whose run is marked gets a run of its
+    own once it is back, either way: nobody else would answer it. What its first run had set to come back to is over then.
+    Undone, all the rest is as it was, but for a sender whom another conversation that a person moved holds too, which
+    "Not spam" leaves held as well. "Not spam" lets one email out: from MillionSend's quarantine first, where that is what holds it,
     and only then is it taken in, with the limits of any other email of its sender's. One MillionSend has deleted by then is
     taken in from what we keep of it, if anything, and not answered. Only a person in the app reads a held email's text,
     asked for each time and on record in the audit log: no tool, prompt, search or notification of an agent's has it, nor a
@@ -177,8 +184,8 @@ address is on for every agent.
   own and where its sender wants answers.
 - Migration 0536 adds `flags` to `agent_mail_items`: what the screening saw in an email. Emails from before it have none.
 - Migration 0537 adds `agent_mail_reads` and `agent_mail_spam_senders`, `stored_at` and `set_aside` on `agent_mail_items`,
-  and `name_servers` on `agent_mail_domains`: who hosts the DNS of a workspace's domain, so its records are shown the way
-  that host takes them. Every app of the workspace hears that some email of an agent's changed, never whose.
+  `mail_set_aside` on `agent_runs`, and `name_servers` on `agent_mail_domains`: who hosts the DNS of a workspace's domain,
+  so its records are shown the way that host takes them. Every app of the workspace hears that some email of an agent's changed, never whose.
 
 ## Alternatives considered
 

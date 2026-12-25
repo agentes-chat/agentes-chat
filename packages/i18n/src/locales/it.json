@@ -4500,6 +4500,7 @@
       "senderLeft": "Chi l'ha inviata ha lasciato {{org}}",
       "noApproval": "Nessuno ha approvato la risposta in tempo",
       "refused": "La risposta è stata rifiutata",
+      "requestCanceled": "La richiesta di approvazione della risposta è stata annullata",
       "notSent": "La risposta approvata non è potuta partire",
       "notNeeded": "Non serviva una risposta"
     },

@@ -4728,6 +4728,7 @@ export const ptBR = {
       senderLeft: "Quem enviou saiu de {{org}}",
       noApproval: "Ninguém aprovou a resposta a tempo",
       refused: "A resposta foi recusada",
+      requestCanceled: "O pedido para aprovar a resposta foi cancelado",
       notSent: "A resposta aprovada não pôde ser enviada",
       notNeeded: "Não precisava de resposta",
     },

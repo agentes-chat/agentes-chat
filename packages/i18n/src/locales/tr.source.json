@@ -10554,6 +10554,9 @@
   "agentEmail.reason.refused": {
     "value": "The answer was refused"
   },
+  "agentEmail.reason.requestCanceled": {
+    "value": "The request to approve the answer was canceled"
+  },
   "agentEmail.reason.notSent": {
     "value": "The approved answer couldn't be sent"
   },

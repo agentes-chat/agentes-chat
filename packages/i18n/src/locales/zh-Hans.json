@@ -4159,6 +4159,7 @@
       "senderLeft": "发件人已离开 {{org}}",
       "noApproval": "没有人及时批准回复",
       "refused": "回复被拒绝了",
+      "requestCanceled": "批准回复的请求已取消",
       "notSent": "已批准的回复未能发出",
       "notNeeded": "无需回复"
     },

@@ -4654,6 +4654,7 @@
       "senderLeft": "Nadawca nie należy już do {{org}}",
       "noApproval": "Nikt nie zatwierdził odpowiedzi na czas",
       "refused": "Odpowiedź została odrzucona",
+      "requestCanceled": "Prośba o zatwierdzenie odpowiedzi została anulowana",
       "notSent": "Zatwierdzonej odpowiedzi nie udało się wysłać",
       "notNeeded": "Odpowiedź nie była potrzebna"
     },

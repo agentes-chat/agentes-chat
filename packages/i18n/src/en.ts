@@ -5005,6 +5005,7 @@ export const en = {
       noApproval: "Nobody approved the answer in time",
       /** A person here said no to the agent's answer. */
       refused: "The answer was refused",
+      requestCanceled: "The request to approve the answer was canceled",
       notSent: "The approved answer couldn't be sent",
       /** The agent read it and ended its turn with no answer. */
       notNeeded: "No answer needed",

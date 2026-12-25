@@ -4341,6 +4341,7 @@
       "senderLeft": "Der Absender hat {{org}} verlassen",
       "noApproval": "Niemand hat die Antwort rechtzeitig freigegeben",
       "refused": "Die Antwort wurde abgelehnt",
+      "requestCanceled": "Die Freigabeanfrage für die Antwort wurde abgebrochen",
       "notSent": "Die freigegebene Antwort konnte nicht gesendet werden",
       "notNeeded": "Keine Antwort nötig"
     },

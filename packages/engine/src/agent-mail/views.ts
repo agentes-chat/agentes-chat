@@ -248,10 +248,10 @@ type ThreadRow = {
   last_text: string | null;
   in_reason: string | null;
   /**
-   * `expired`: its answer waited for a yes that never came. `refused`: a person said no to it. `not_sent`: approved, and
-   * it could not go out any more. `not_needed`: the agent read it and ended without trying to answer, not stopped for
-   * going in circles, nothing it asked refused, nothing it still waits for and no later run in its room, whose work the
-   * answer then is.
+   * `expired`: its answer waited for a yes that never came. `refused`: a person said no to it. `canceled`: that request
+   * was taken back undecided. `not_sent`: approved, and it could not go out any more. `not_needed`: the agent read it and
+   * ended without trying to answer, not stopped for going in circles, nothing it asked refused, nothing it still waits
+   * for and no later run in its room, whose work the answer then is.
    */
   in_unanswered: "run_failed" | "sender_left" | "expired" | "refused" | "canceled" | "not_sent" | "not_needed" | null;
   held_reason: string | null;

@@ -4486,6 +4486,7 @@
       "senderLeft": "Quien lo envió dejó {{org}}",
       "noApproval": "Nadie aprobó la respuesta a tiempo",
       "refused": "La respuesta fue rechazada",
+      "requestCanceled": "La solicitud para aprobar la respuesta se canceló",
       "notSent": "La respuesta aprobada no pudo enviarse",
       "notNeeded": "No hacía falta responder"
     },

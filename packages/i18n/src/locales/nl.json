@@ -4339,6 +4339,7 @@
       "senderLeft": "De afzender heeft {{org}} verlaten",
       "noApproval": "Niemand keurde het antwoord op tijd goed",
       "refused": "Het antwoord is geweigerd",
+      "requestCanceled": "Het verzoek om het antwoord goed te keuren is geannuleerd",
       "notSent": "Het goedgekeurde antwoord kon niet worden verstuurd",
       "notNeeded": "Geen antwoord nodig"
     },

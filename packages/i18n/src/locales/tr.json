@@ -4317,6 +4317,7 @@
       "senderLeft": "Gönderen {{org}} alanından ayrıldı",
       "noApproval": "Yanıtı zamanında kimse onaylamadı",
       "refused": "Yanıt reddedildi",
+      "requestCanceled": "Yanıt için onay isteği iptal edildi",
       "notSent": "Onaylanan yanıt gönderilemedi",
       "notNeeded": "Yanıt gerekmiyordu"
     },

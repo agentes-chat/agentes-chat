@@ -4156,6 +4156,7 @@
       "senderLeft": "보낸 사람이 {{org}}을(를) 떠났어요",
       "noApproval": "제때 답장을 승인한 사람이 없어요",
       "refused": "답장이 거절됐어요",
+      "requestCanceled": "답장 승인 요청이 취소됐어요",
       "notSent": "승인된 답장을 보낼 수 없었어요",
       "notNeeded": "답장이 필요 없음"
     },

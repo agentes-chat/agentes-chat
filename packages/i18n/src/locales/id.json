@@ -4174,6 +4174,7 @@
       "senderLeft": "Pengirimnya sudah keluar dari {{org}}",
       "noApproval": "Tidak ada yang menyetujui balasannya tepat waktu",
       "refused": "Balasannya ditolak",
+      "requestCanceled": "Permintaan persetujuan balasannya dibatalkan",
       "notSent": "Balasan yang disetujui tidak bisa dikirim",
       "notNeeded": "Tidak perlu dijawab"
     },
