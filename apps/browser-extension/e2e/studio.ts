@@ -187,6 +187,10 @@ try {
   // It reads as it is written, line by line.
   const reads = await ask(0, "read Roteiro");
   assert(reads.content.includes(`holds:\n${script.trim()}`), reads.content);
+  // Words of it are told with their lines, to the letter, and words that aren't there with what is.
+  const [there, near] = [await ask(1, 'read "só o mar"'), await ask(1, 'replace "Som: só o vento" = Som: nada')];
+  assert(there.content.includes("here:\n") && there.content.includes("\nSom: só o mar.\n"), there.content);
+  assert(near.isError && near.content.includes("What is there is “Som: só o mar."), near.content);
 
   // What comes after a colleague's work is written at once and done in its order: the colour, the cut, then the title.
   // The cut moves the cursor too, which is no reason to stop for one who waited for it.

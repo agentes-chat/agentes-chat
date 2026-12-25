@@ -49,9 +49,10 @@ const patternOf = (words: string, flags: string) => {
 
 /** Some letters of the text in a field or an editor. `words`: what they said as they were found. */
 export type Passage = { el: HTMLElement; from: number; words: string };
+const textIn = (el: HTMLElement) => (typed(el) ? el.value : lettersOf(el).text);
 /** Every place in these that holds the words, from the first of them up to where the last ones end next. */
 export function placesOf(fields: HTMLElement[], first: string, last?: string): Passage[] {
-  const texts = fields.map((el) => ({ el, text: typed(el) ? el.value : lettersOf(el).text }));
+  const texts = fields.map((el) => ({ el, text: textIn(el) }));
   // Capitals and all, before any other way.
   for (const flags of ["g", "gi"]) {
     const found = texts.flatMap(({ el, text }) =>
@@ -70,6 +71,39 @@ export function placesOf(fields: HTMLElement[], first: string, last?: string): P
   return [];
 }
 
+/** So many lines before and after some words show what they are part of. */
+const AROUND = 12;
+/** The lines a place is in and those next to them, up to an empty one, as they are written. */
+export function linesAround({ el, from, words }: Passage): string {
+  const text = textIn(el);
+  const lines = text.split("\n");
+  const lineOf = (at: number) => text.slice(0, at).split("\n").length - 1;
+  const reach = (start: number, by: 1 | -1) => {
+    let at = start;
+    while (Math.abs(at - start) < AROUND && lines[at + by]?.trim()) at += by;
+    return at;
+  };
+  return lines.slice(reach(lineOf(from), -1), reach(lineOf(from + words.length), 1) + 1).join("\n");
+}
+/** Words that are alike in fewer letters than this only happen to be. */
+const ALIKE_FOR = 8;
+/** What one of these holds where words that it doesn't hold at least begin, as far as they go and a bit more. */
+export function nearestTo(fields: HTMLElement[], words: string): string | undefined {
+  const texts = fields.map(textIn);
+  let near: string | undefined;
+  let [holds, not] = [0, words.length];
+  while (not - holds > 1) {
+    const n = Math.floor((holds + not) / 2);
+    const begins = patternOf(words.slice(0, n), "i");
+    const [found] = texts.flatMap((text) => {
+      const at = text.search(begins);
+      return at < 0 ? [] : [text.slice(at, at + words.length + 40)];
+    });
+    if (found === undefined) not = n;
+    else [holds, near] = [n, found];
+  }
+  return holds < ALIKE_FOR ? undefined : near;
+}
 /** Where the words begin now: an editor that draws only the lines in sight has others before them once it is scrolled. */
 function beginsAt({ from, words }: Passage, text: string) {
   let near = -1;
@@ -204,6 +238,6 @@ export function caretIn(el: HTMLElement): Point | undefined {
 }
 /** Where the last letter it holds is now. */
 export function endOf(el: HTMLElement) {
-  const { length } = (typed(el) ? el.value : lettersOf(el).text).trimEnd();
+  const { length } = textIn(el).trimEnd();
   return { el, from: Math.max(0, length - 1) };
 }

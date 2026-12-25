@@ -48,7 +48,19 @@ import { beside, drawnAgain, type Entry, entryOf, fingerprint, mayBe, placed } f
 import { controlRisk } from "./risk";
 import { controlKey, controlOf, counted, type Learned, mapLines, ofInterface, type SiteMap, wayTo } from "./site-map";
 import { type Actor, type Control, familyOf, newActor, type Piece, type Shown, Stage } from "./stage";
-import { append, caretIn, endOf as endIn, isText, lineOf, placeOf, placesOf, rewrite, textOf } from "./writing";
+import {
+  append,
+  caretIn,
+  endOf as endIn,
+  isText,
+  lineOf,
+  linesAround,
+  nearestTo,
+  placeOf,
+  placesOf,
+  rewrite,
+  textOf,
+} from "./writing";
 
 type Marks = Extract<BrowserCommand, { action: "mark" }>;
 type Rewrites = Extract<BrowserCommand, { action: "replace" }>;
@@ -1974,7 +1986,9 @@ function rewrites(
   if (!place) {
     const [so, more] = text.trim() ? placesOf(fields, text) : [];
     if (so && !more) return done(so.el, `${say(page.label(so.el))} says ${clip(text)} already.`, true);
-    return missing(`No text that can be written in${among ? ` called ${say(among)}` : ""} holds ${what}.`);
+    const near = nearestTo(fields, on);
+    const instead = near ? ` What is there is “${near}”.` : "";
+    return missing(`No text that can be written in${among ? ` called ${say(among)}` : ""} holds ${what}.${instead}`);
   }
   if (others.length)
     return reject(`${others.length + 1} places hold ${what}. Write more of the words around the one you mean.`);
@@ -2210,6 +2224,14 @@ function locate(
   if (command.action === "read") {
     const place = those.some((one) => isNamed(page, one, on)) ? undefined : wording(page, on, true);
     const said = el || place ? place : wording(page, on);
+    // Words of a text that is written in: its lines there, to the letter.
+    const [text] = said ? page.all().filter((one) => isText(one) && one.contains(said)) : [];
+    const lines = text ? placesOf([text], on).slice(0, 3).map(linesAround) : [];
+    if (text && lines.length) {
+      void seat.cursor.skim([said ?? text]);
+      const name = `${say(page.label(text))} (${refFor(seat, page, text)})`;
+      return success(`${name} has ${say(on)} here:\n${lines.join("\n…\n")}`, { next: seat.next });
+    }
     if (said) return readAround(seat, page, said, [], on);
     if (el) return readAll(seat, page, those);
   }
