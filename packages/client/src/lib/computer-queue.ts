@@ -59,10 +59,11 @@ export function queueFillText(t: TFunction, working: readonly Pick<QueueWorking,
 export const queueButtonText = (t: TFunction, queue: ComputerQueue | null | undefined) =>
   queue?.waiting.length ? t("queue.button", { count: queue.waiting.length }) : t("queue.buttonIdle");
 
-/** "In line · starts soon" whatever holds the line, or "Nobody in line". */
+/** The whole line on top: what we do to the computer, or "Nobody in line"; nothing while turns wait (each says its place). */
 export function queueStatusText(t: TFunction, view: QueueView, queue?: Pick<ComputerQueue, "maintenance">) {
   const away = maintenanceOf(queue);
-  return away?.away ? maintenanceLine(t, away) : t(view.full ? "queue.waiting" : "queue.free");
+  if (away?.away) return maintenanceLine(t, away);
+  return view.full ? undefined : t("queue.free");
 }
 
 /** "all started in ~6 min", or null with no basis or one in line (its row says it). */

@@ -133,7 +133,7 @@ describe("a computer's line", () => {
     await settle(4);
     const dialog = screen().getByRole("dialog", { name: "Fila de Studio" });
     const text = dialog.textContent ?? "";
-    expect(text).toContain("Na fila · começa em seguida");
+    expect(text).not.toContain("começa em seguida");
     expect(text).toContain("Trabalhando agora · 1");
     expect(text).toContain("a pedido de Nova · #eng · 6 min");
     expect(text).toContain("faltam ~2 min");
@@ -319,7 +319,9 @@ describe("a computer's line", () => {
     expect(turns()[0]?.textContent).not.toContain("Você vai primeiro");
     await click(screen().getByRole("button", { name: "Ver fila" }));
     await settle(4);
-    const rows = within(screen().getByRole("dialog", { name: "Fila de Studio" })).getAllByRole("listitem");
+    const dialog = screen().getByRole("dialog", { name: "Fila de Studio" });
+    expect(dialog.textContent).not.toContain("começa em seguida");
+    const rows = within(dialog).getAllByRole("listitem");
     const chips = rows.filter((r) => r.textContent?.includes("Você vai primeiro"));
     expect(chips.map((r) => r.textContent)).toEqual([expect.stringContaining("Atlas")]);
   });

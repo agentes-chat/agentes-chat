@@ -101,8 +101,7 @@ test("the view: the viewer's own request is marked, one waiting line whatever ho
   const view = queueView(queue, "me");
   expect(view.waiting.map((w) => w.mine)).toEqual([true, false, false, false]);
   expect(view.full).toBe(true);
-  expect(queueStatusText(en, view)).toBe("In line · starts soon");
-  expect(queueStatusText(pt, view)).toBe("Na fila · começa em seguida");
+  expect(queueStatusText(en, view)).toBeUndefined();
   expect(queueAllStartedText(en, view, NOW)).toBeNull();
   expect(queueButtonText(en, queue)).toBe("Computer · 4 waiting");
   expect(queueButtonText(pt, { ...queue, waiting: [] })).toBe("Computador");
