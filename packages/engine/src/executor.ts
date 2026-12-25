@@ -93,6 +93,7 @@ import {
   type AutoModels,
   autoApplied,
   autoLine,
+  autoModelFor,
   autoWanted,
   chooseAutoModel,
   fallbackChoice,
@@ -5585,6 +5586,15 @@ async function executeRunInner(
       !onlyThisComputer &&
       !plan.missionId &&
       (await planKeyFallbackOn(db, run.orgId));
+    // On a computer brain only the right hand's "Automático" API model is chosen as the run starts (`autoApiModelFor`):
+    // any other agent's is chosen here, or "auto" reads as a model with no key and the run waits for its plan.
+    if (keyAfterPlans && isAutoModel(thinker.model)) {
+      const { provider, endpoint } = await autoLine(db, thinker).catch((): AutoLine => ({ provider: "anthropic" }));
+      if (provider === "openrouter") await ensureOpenRouterModels();
+      const tiers = (await orgAutoModels(db, run.orgId).catch((): AutoModels => ({})))[provider];
+      const model = autoModelFor(provider, t.autoModel?.tier ?? "medium", tiers, endpoint);
+      if (model) thinker = { ...thinker, model };
+    }
     // Just gone or waking from standby, the right hand waits without a word as any agent does: a standby the person
     // never sees must not read as its computer away (ADR 0161). The workspace's own computer away is our doing (its
     // host's reboot, a restart, a wake its host holds up) and comes back by itself: the right hand waits for it as any

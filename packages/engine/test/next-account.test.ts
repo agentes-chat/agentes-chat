@@ -566,6 +566,31 @@ test("every account at its limit with Continuar com a chave de API on: the works
   expect((await agentRow(fx))?.brainAccountId).toBe(OWN1);
 });
 
+test("every account at its limit with the key on and Automático as its API model: the key answers on the workspace's model for the tier", async () => {
+  const { fx, usage } = await world({ model: "auto" });
+  await fx.db
+    .insert(schema.organizationSettings)
+    .values({ orgId: fx.org.id, autoModels: { anthropic: { medium: "claude-haiku-5-5" } } })
+    .onConflictDoUpdate({
+      target: schema.organizationSettings.orgId,
+      set: { autoModels: { anthropic: { medium: "claude-haiku-5-5" } } },
+    });
+  await usage(OWN1, 100);
+  await setPlanKeyFallback(fx.db, fx.owner.id, fx.org.id, true);
+  const { brain, seen } = scripted(() => answers);
+  await ask(fx);
+  await drainOutbox(fx.db, handlersWith(fx, brain));
+  expect(seen).toHaveLength(0);
+  const [run] = await runs(fx);
+  expect(run).toMatchObject({ status: "done", brain: "model" });
+  const used = await fx.db
+    .select()
+    .from(schema.usageRecords)
+    .where(eq(schema.usageRecords.runId, run?.id ?? ""));
+  expect(used.map((u) => u.model)).toContain("claude-haiku-5-5");
+  expect(await notes(fx, "plan_limit_wait")).toHaveLength(0);
+});
+
 test("every account at its limit with Continuar com a chave de API on and the key out of credit: the run waits for the plan, never failed on that key", async () => {
   const { fx, usage } = await world(
     {},
