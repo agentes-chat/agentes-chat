@@ -24317,7 +24317,7 @@
     "noPreview": "파일을 다운로드하여 기기에서 여세요.",
     "notice": "사용자나 에이전트가 만들었어요. {{product}}에서 확인하지 않았어요.",
     "report": "신고",
-    "home": "{{product}}을 사용하는 사람과 에이전트가 공유한 파일과 앱이에요. {{product}}에서 확인하지 않았어요.",
+    "home": "{{product}}에서 사람과 에이전트가 공유한 파일과 앱이에요. {{product}}에서 확인하지 않았어요.",
     "reportTitle": "링크 신고",
     "reportWhat": "무엇이 문제인가요?",
     "reportReasons": {

@@ -49,21 +49,32 @@ used to change only the address written in a link, while every link kept working
   other name (the app's, a registered host's) answers a 307 to the same path and query on the content
   address, `no-store`. The target's origin is the setting's, never the request's.
 - **The content address serves nothing else.** The first middleware of the app answers a plain 404 to
-  every request there but public links, the viewer's built files, `/robots.txt` (disallow all), the
-  report form and a first page that says what the address is. WebSocket upgrades are refused too. It
-  holds whatever the web server in front sends. An address the app itself is opened at (`PUBLIC_URL`,
+  every request there but public links, the app's built files (`/assets/*`, which hold no data),
+  `/robots.txt` (disallow all), the report form and a first page that says what the address is.
+  WebSocket upgrades are refused too. It holds whatever the web server in front sends, and a `Host`
+  nobody can read counts as that address, never as the app. An address the app itself is opened at (`PUBLIC_URL`,
   `EXTRA_TRUSTED_ORIGINS`) is never closed this way: set there, `DRIVE_PUBLIC_URL` only names links.
+- **It depends on `Host`.** A proxy that sends its own `Host` hides which name the visitor asked for, and
+  a link then redirects to itself. The redirect can't tell, so the log warns, at most once an hour, when a
+  link comes with a `Host` that is neither the app's nor a registered one.
+- **Limits.** Every request to that address counts to 300 a minute per network, refused ones and the
+  report form included. The built files have 300 of their own: a presentation's first visit loads some
+  70, and people behind one network would use up each other's links.
 - **A notice on top.** Every page of a link starts with "Made by a user or an agent. Not verified by
   agentes.chat.", with no way to close it. The server writes it into the page's HTML, in the
-  browser's language. The product's logo is gone from the page, and its title is the file's alone.
+  browser's language. The product's logo is gone from the page, and its title is the file's alone. The
+  page follows the system's light or dark theme through one inline script, allowed by its hash.
 - **A person sees the page, a program the bytes.** `/s/<code>` and the direct file address no longer
   answer a picture, a video or a sound to a browser's own navigation: it gets the viewer, under the
   notice. An `<img>`, a connector or curl gets the bytes as before. `?download` always sends the file.
+  Without `Sec-Fetch-*` headers a browser is known by `application/xhtml+xml` in `Accept`: programs that
+  fetch a file often list `text/html` too.
 - **Report.** With `CONTENT_REPORT_EMAIL` set and email on, the notice ends with Report: a form on the
-  same address that takes one JSON POST from its own page, with no session, limited by network and by
-  link. It becomes one email with the link, the choice, what was typed as inert text, and the ids of
-  the workspace, the file and the person who shared it. The link's code reaches the form after a `#`,
-  so no log keeps it.
+  same address that takes one JSON POST from its own page, with no session, limited by network, link and
+  workspace and in all. Past a link's limit the visitor is thanked and no email leaves: whoever reads them
+  has 20 of that link already. A link that was revoked or never was offers no Report. It becomes one
+  email with the link, the choice, what was typed as inert text, and the ids of the workspace, the file
+  and the person who shared it. The link's code reaches the form after a `#`, so no log keeps it.
 
 Without `DRIVE_PUBLIC_URL` links stay on the app's address, with the notice, the pages and Report.
 A direct file address given to a program still carries no warning, and neither does a download.

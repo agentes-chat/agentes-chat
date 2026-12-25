@@ -60,13 +60,13 @@ test("the notice is drawn exactly as the server wrote it into the page, so nothi
   // The same words as apps/server/test/drive-links.test.ts.
   const page = show(true, [file], { product: "agentes.chat", report: true });
   expect(page.getByRole("main").firstElementChild?.outerHTML).toBe(
-    '<div role="status" class="ac-notice ac-actline ac-notice--warn public-drive__notice"><p class="ac-notice__text"><span>Made by a user or an agent. Not verified by agentes.chat. <a class="ac-link public-drive__report" href="/report#example">Report</a></span></p></div>',
+    '<div role="note" class="ac-notice ac-actline ac-notice--warn public-drive__notice"><p class="ac-notice__text"><span>Made by a user or an agent. Not verified by agentes.chat. <a class="ac-link public-drive__report" href="/report#example">Report</a></span></p></div>',
   );
 });
 
 test("the first page of the address says what is there", () => {
   const page = draw(<PublicHome server={server} />);
-  expect(page.getByText(/They aren't verified by Northwind\./)).toBeTruthy();
+  expect(page.getByRole("heading", { level: 1 }).textContent).toMatch(/They aren't verified by Northwind\.$/);
   expect(page.getByRole("link", { name: "Report" }).getAttribute("href")).toBe("/report");
 });
 
@@ -91,7 +91,9 @@ test("a report goes once with the link already filled in, and a refusal keeps wh
   await waitFor(() => expect(page.getByText("Too many tries. Try again later.")).toBeTruthy());
   answer = 204;
   fireEvent.click(send);
-  await waitFor(() => expect(page.getByText("Thanks. We'll look at it.")).toBeTruthy());
+  // The pressed button is gone: the thanks hold the focus, under the page's own title.
+  await waitFor(() => expect(document.activeElement?.textContent).toBe("Thanks. We'll look at it."));
+  expect(page.getByRole("heading", { level: 1 }).textContent).toBe("Report a link");
   expect(page.queryByRole("button")).toBeNull();
   expect(sent).toEqual(Array(3).fill({ link, reason: "malware", details: "A fake update" }));
 });

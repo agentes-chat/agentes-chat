@@ -28,17 +28,19 @@ import type { Context, MiddlewareHandler } from "hono";
 import { bodyLimit } from "hono/body-limit";
 import { rangedResponse, storedResponse } from "../http/byte-range";
 import { requestLimitIp } from "../http/client-ip";
-import { contentOrigin, isContentHost } from "../http/content-host";
+import { contentOrigin, isAppHost, isContentHost } from "../http/content-host";
 import { escapeHtml, isPageRequest, pageLocale } from "../http/error-page";
 import { version } from "../version";
 import {
   type AppDeps,
+  allowedOrigins,
   body,
   createAppRouter,
   errors,
   json,
   OrgParams,
   requestBaseUrl,
+  requestOriginAllowed,
   requireSession,
   security,
 } from "./app/context";
@@ -141,8 +143,22 @@ const privateHeaders = {
   vary: "sec-fetch-mode, sec-fetch-dest, accept, accept-language",
 };
 const unavailable = () => new Response("Not found", { status: 404, headers: privateHeaders });
-const viewerPolicy =
-  "default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self' data:; connect-src 'self'; img-src 'self' data: blob:; media-src 'self' blob:; frame-src blob: data: 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'";
+const viewerPolicy = (script: string) =>
+  `default-src 'none'; script-src 'self'${script}; style-src 'self' 'unsafe-inline'; font-src 'self' data:; connect-src 'self'; img-src 'self' data: blob:; media-src 'self' blob:; frame-src blob: data: 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'`;
+/** What `script-src` adds for the built page's own inline script (its theme, before the first paint), by its hash. */
+const inlineScript = (html: string) => {
+  const script = /<script>(.*?)<\/script>/s.exec(html)?.[1];
+  return script ? ` 'sha256-${new Bun.CryptoHasher("sha256").update(script).digest("base64")}'` : "";
+};
+
+/** What one visitor may ask of public links in a minute. */
+const VISITS = { limit: 300, windowMs: 60_000 } as const;
+/** The 429 past `VISITS`, else null. */
+async function tooMany({ adapters, config }: AppDeps, c: Context, budget = "drive-link") {
+  const ip = requestLimitIp(c.req.raw.headers, config.TRUSTED_PROXIES);
+  if ((await adapters.rateLimiter.consume(`${budget}:${ip}`, VISITS)).allowed) return null;
+  return new Response("Too many requests", { status: 429, headers: { ...privateHeaders, "retry-after": "60" } });
+}
 
 /** Where a visitor's report goes, or undefined where none is offered: an address, and a server whose email leaves. */
 const reportsTo = ({ config, adapters }: AppDeps) =>
@@ -151,6 +167,11 @@ const REPORT_BYTES = 8 * 1024;
 const REPORTS_PER_HOUR = { limit: 10, windowMs: 60 * 60_000 } as const;
 /** Enough to act on one link, whoever sends them: the rest say nothing new and would bury the others. */
 const REPORTS_PER_LINK = { limit: 20, windowMs: 24 * 60 * 60_000 } as const;
+/** Before the total, so the links of one workspace never spend everyone's. Above one link's own. */
+const REPORTS_PER_WORKSPACE = { limit: 30, windowMs: 60 * 60_000 } as const;
+const REPORTS_TOTAL = { limit: 120, windowMs: 60 * 60_000 } as const;
+/** The log says once in this while that the web server in front seems to send its own `Host`. */
+const HOST_WARNING = { limit: 1, windowMs: 60 * 60_000 } as const;
 const Report = z.object({
   link: z.string().max(2048),
   reason: z.enum(Object.keys(DRIVE_REPORT_REASONS) as [DriveReportReason, ...DriveReportReason[]]),
@@ -166,7 +187,7 @@ const PUBLIC_LINK = /^\/(?:s|api\/public-drive)\//;
  * First on every request (ADR 0302). The content origin answers public links, their page and the report form, and a
  * plain 404 to all else, whatever the web server in front sends it: no route that reads a session or sets a cookie is
  * reached there. Any other name sends a public link to it, so no byte people or agents made leaves the app's. The
- * redirect's origin is the setting's, never the request's.
+ * redirect's origin is the setting's, never the request's. All the content origin is asked for counts to `VISITS`.
  */
 export function contentHostGate(deps: AppDeps): MiddlewareHandler {
   return async (c, next) => {
@@ -175,10 +196,25 @@ export function contentHostGate(deps: AppDeps): MiddlewareHandler {
     const { path, method } = c.req;
     const read = method === "GET" || method === "HEAD";
     if (isContentHost(deps.config, c.req.raw)) {
+      // The built files count apart: a presentation's first visit loads some 70, which would leave a shared network
+      // few visits a minute.
+      const over = await tooMany(deps, c, path.startsWith("/assets/") ? "drive-asset" : "drive-link");
+      if (over) return over;
       const report = path === "/report" && (read || method === "POST") && reportsTo(deps);
-      return report || (read && CONTENT_READS.test(path)) ? next() : unavailable();
+      if (!report && !(read && CONTENT_READS.test(path))) return unavailable();
+      await next();
+      if (!c.res.headers.has("x-robots-tag")) c.res.headers.set("x-robots-tag", privateHeaders["x-robots-tag"]);
+      return;
     }
     if (!read || !PUBLIC_LINK.test(path)) return next();
+    if (!isAppHost(deps.config, c.req.raw) && !(await hostLook(deps.db, c.req.header("host")))) {
+      const { allowed } = await deps.adapters.rateLimiter.consume("drive-link-host", HOST_WARNING);
+      if (allowed)
+        deps.log?.warn(
+          "a public link came with a Host that is no address of this server: if the proxy in front doesn't pass the visitor's Host unchanged, DRIVE_PUBLIC_URL's links redirect to themselves",
+          { host: c.req.header("host") },
+        );
+    }
     const { pathname, search } = new URL(c.req.url);
     return new Response(null, {
       status: 307,
@@ -193,59 +229,71 @@ export function registerDriveShortLinks(app: OpenAPIHono, deps: AppDeps, webDir?
    * The viewer's page: its title, its language and, on a link's page, the notice that nobody checked what it shows,
    * already in the HTML. The viewer draws the same notice in its place (`PublicNotice`), so nothing moves.
    */
-  const page = async (c: Context, html: string, title: string, link: boolean) => {
+  const page = async (c: Context, html: string, title: string, link: boolean, opened: boolean) => {
     const locale = pageLocale(c);
     const say = (key: string, vars?: Record<string, string>) =>
       escapeHtml(serverText(locale, `publicLink.${key}`, vars));
     const product = (await hostLook(deps.db, c.req.header("host")))?.name ?? SENDER_NAME;
-    const report = reportsTo(deps);
     const code = driveLinkCode(c.req.path);
+    // A link that was revoked or never was has nothing left to report: the form would refuse it.
+    const report =
+      reportsTo(deps) && (!link || opened || (code && (await reportedDriveLink(deps.db, code).catch(() => null))));
     const action = report
       ? ` <a class="ac-link public-drive__report" href="/report${code ? `#${code}` : ""}">${say("report")}</a>`
       : "";
-    const notice = `<main class="public-drive"><div role="status" class="ac-notice ac-actline ac-notice--warn public-drive__notice"><p class="ac-notice__text"><span>${say("notice", { product })}${action}</span></p></div></main>`;
+    const notice = `<main class="public-drive"><div role="note" class="ac-notice ac-actline ac-notice--warn public-drive__notice"><p class="ac-notice__text"><span>${say("notice", { product })}${action}</span></p></div></main>`;
     const attributes = `lang="${locale}" data-product="${escapeHtml(product)}"${report ? " data-report" : ""}`;
     return html
       .replace('lang="en"', () => attributes)
       .replace(/<title>[^<]*<\/title>/, () => `<title>${escapeHtml(title)}</title>`)
       .replace('<div id="root">', (root) => (link ? `${root}${notice}` : root));
   };
+  // In the local two-process setup Vite owns the HTML. The fragment keeps the code out of
+  // the dev asset request. Don't forward links from a deployed or custom public origin.
+  const atVite = (c: Context) => {
+    const { NODE_ENV, DRIVE_PUBLIC_URL, PUBLIC_URL } = deps.config;
+    const code = c.req.param("code") ?? "";
+    return NODE_ENV === "development" &&
+      !DRIVE_PUBLIC_URL &&
+      PUBLIC_URL === "http://localhost:3000" &&
+      /^[A-Za-z0-9_-]{22}$/.test(code)
+      ? `http://localhost:5173/public-drive.html#${code}`
+      : null;
+  };
   const viewer = async (c: Context, status: number, title: string, link = true) => {
-    if (webDir)
-      return new Response(await page(c, await Bun.file(join(webDir, "public-drive.html")).text(), title, link), {
+    if (webDir) {
+      const html = await Bun.file(join(webDir, "public-drive.html")).text();
+      return new Response(await page(c, html, title, link, status === 200), {
         status,
         headers: {
           ...privateHeaders,
           "content-type": "text/html; charset=utf-8",
-          "content-security-policy": viewerPolicy,
+          "content-security-policy": viewerPolicy(inlineScript(html)),
         },
       });
-    // In the local two-process setup Vite owns the HTML. The fragment keeps the code out of
-    // the dev asset request. Don't forward links from a deployed or custom public origin.
-    const code = c.req.param("code") ?? "";
-    if (
-      deps.config.NODE_ENV === "development" &&
-      !deps.config.DRIVE_PUBLIC_URL &&
-      deps.config.PUBLIC_URL === "http://localhost:3000" &&
-      /^[A-Za-z0-9_-]{22}$/.test(code)
-    )
-      return new Response(null, {
-        status: 307,
-        headers: { ...privateHeaders, location: `http://localhost:5173/public-drive.html#${code}` },
-      });
-    return unavailable();
+    }
+    const location = atVite(c);
+    return location ? new Response(null, { status: 307, headers: { ...privateHeaders, location } }) : unavailable();
   };
-  const isPage = (c: Context) => isPageRequest(c.req.raw.headers, c.req.method);
+  /**
+   * A person's browser opening the address, where a page can be drawn (a server without the built app has none). With
+   * no Sec-Fetch headers (an http address, an old browser) it is what browsers alone accept: programs that fetch a
+   * file often list text/html too.
+   */
+  const isPage = (c: Context) =>
+    Boolean(webDir || atVite(c)) &&
+    isPageRequest(c.req.raw.headers, c.req.method) &&
+    (c.req.header("sec-fetch-mode") !== undefined ||
+      Boolean(c.req.header("accept")?.includes("application/xhtml+xml")));
   /** A link's page, named by its file alone. */
   const linkPage = async (c: Context) => {
     const { files } = await openPublicDrive(linkDeps(deps), c.req.param("code") ?? "");
     return viewer(c, 200, files[0]?.title ?? "");
   };
   const guard = async (c: Context, read: () => Promise<Response>) => {
-    const ip = requestLimitIp(c.req.raw.headers, deps.config.TRUSTED_PROXIES);
-    const rate = await deps.adapters.rateLimiter.consume(`drive-link:${ip}`, { limit: 300, windowMs: 60_000 });
-    if (!rate.allowed)
-      return new Response("Too many requests", { status: 429, headers: { ...privateHeaders, "retry-after": "60" } });
+    // On the content origin the gate has counted it.
+    const over = contentOrigin(deps.config) ? null : await tooMany(deps, c);
+    if (over) return over;
     try {
       return await read();
     } catch (error) {
@@ -317,21 +365,37 @@ export function registerDriveShortLinks(app: OpenAPIHono, deps: AppDeps, webDir?
   app.post("/report", bodyLimit({ maxSize: REPORT_BYTES, onError: () => refused(413) }), async (c) => {
     const to = reportsTo(deps);
     if (!to || !reportHere(c)) return unavailable();
-    // JSON from this very page: another site's form can't send the type, and its scripts carry its own origin.
-    const from = c.req.header("origin") ?? "";
-    const host = (c.req.header("host") ?? new URL(c.req.url).host).toLowerCase();
-    if (!URL.canParse(from) || new URL(from).host !== host) return refused(403);
+    // JSON from this very page: another site's form can't send the type, and its scripts carry its own origin. Never
+    // compared with `Host`, whose port a proxy may drop.
+    const content = contentOrigin(deps.config);
+    const { headers } = c.req.raw;
+    if (
+      content
+        ? headers.get("origin") !== content
+        : !(await requestOriginAllowed(deps.db, allowedOrigins(deps.config), headers))
+    )
+      return refused(403);
     if (!c.req.header("content-type")?.startsWith("application/json")) return refused(415);
     const { rateLimiter } = deps.adapters;
-    const ip = requestLimitIp(c.req.raw.headers, deps.config.TRUSTED_PROXIES);
+    const ip = requestLimitIp(headers, deps.config.TRUSTED_PROXIES);
     if (!(await rateLimiter.consume(`drive-report:${ip}`, REPORTS_PER_HOUR)).allowed) return refused(429);
     const input = Report.safeParse(await c.req.json().catch(() => null));
     if (!input.success) return refused(400);
     const code = driveLinkCode(input.data.link);
     const link = code ? await reportedDriveLink(deps.db, code).catch(() => null) : null;
     if (!link) return refused(404);
-    if (!(await rateLimiter.consume(`drive-report-link:${link.id}`, REPORTS_PER_LINK)).allowed) return refused(429);
-    const base = contentOrigin(deps.config) ?? (await requestBaseUrl(deps, c.req.raw.headers));
+    // Whoever reads reports already has this link's: one more visitor is thanked like the others.
+    const ofLink = `drive-report-link:${link.id}`;
+    if (!(await rateLimiter.consume(ofLink, REPORTS_PER_LINK)).allowed) return refused(204);
+    if (
+      !(await rateLimiter.consume(`drive-report-org:${link.orgId}`, REPORTS_PER_WORKSPACE)).allowed ||
+      !(await rateLimiter.consume("drive-report", REPORTS_TOTAL)).allowed
+    ) {
+      // Nobody got this one, so it is none of the link's.
+      await rateLimiter.release(ofLink);
+      return refused(429);
+    }
+    const base = content ?? (await requestBaseUrl(deps, headers));
     const { reason, details, email } = input.data;
     await queueDriveReport(deps.db, { to, url: `${base}/s/${code}`, link, reason, details, email, version });
     deps.wakeWorkers?.();

@@ -1,5 +1,5 @@
 import { Alert, Button, Field, FormActions, FormStack, Input, Locked, OptionList } from "@agenteschat/ui";
-import { type FormEvent, useState } from "react";
+import { type FormEvent, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import type { PublicServer } from "./PublicDrive";
 import "./public-drive.css";
@@ -10,7 +10,7 @@ export function PublicHome({ server }: { server: PublicServer }) {
   return (
     <main className="public-drive">
       <div className="public-drive--center">
-        <p className="public-drive__words">{t("publicLink.home", { product: server.product })}</p>
+        <h1 className="public-drive__words">{t("publicLink.home", { product: server.product })}</h1>
         {server.report && (
           <Button asChild>
             <a href="/report">{t("publicLink.report")}</a>
@@ -24,6 +24,25 @@ export function PublicHome({ server }: { server: PublicServer }) {
 /** The server's own choices (`DRIVE_REPORT_REASONS`). */
 const REASONS = ["deceptive", "malware", "illegal", "other"] as const;
 type Reason = (typeof REASONS)[number];
+
+/** What stays of the form once sent. The button that had the focus is gone, so the thanks take it and are read out. */
+export function ReportSent() {
+  const { t } = useTranslation();
+  const words = useRef<HTMLParagraphElement>(null);
+  useEffect(() => words.current?.focus(), []);
+  return (
+    <main className="public-drive">
+      <div className="public-drive__form">
+        <div className="public-drive__fields">
+          <h1>{t("publicLink.reportTitle")}</h1>
+          <p ref={words} tabIndex={-1} className="public-drive__sent">
+            {t("publicLink.reportSent")}
+          </p>
+        </div>
+      </div>
+    </main>
+  );
+}
 
 /** A visitor's report of one link, sent once, with no account. `link`: the address they came from, already filled in. */
 export function ReportForm({ link: from }: { link: string }) {
@@ -52,16 +71,7 @@ export function ReportForm({ link: from }: { link: string }) {
     setState(status === 204 ? "sent" : "writing");
     if (status !== 204) setFailed(status);
   };
-  if (state === "sent")
-    return (
-      <main className="public-drive">
-        <div className="public-drive--center">
-          <p className="public-drive__words" role="status">
-            {t("publicLink.reportSent")}
-          </p>
-        </div>
-      </main>
-    );
+  if (state === "sent") return <ReportSent />;
   return (
     <main className="public-drive">
       <form className="public-drive__form" onSubmit={send}>

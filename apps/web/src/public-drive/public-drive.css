@@ -79,6 +79,7 @@
 .public-drive__words {
   max-width: 480px;
   margin: 0;
+  font: inherit;
   text-align: center;
   text-wrap: balance;
 }
@@ -97,6 +98,11 @@
   margin-block: 0 var(--space-4);
   font-size: var(--text-lg);
   line-height: var(--space-6);
+}
+/* Focused by the page itself once a report is sent: words, not a control. */
+.public-drive__sent {
+  margin: 0;
+  outline: none;
 }
 .public-drive__media > * {
   max-width: 100%;

@@ -3,7 +3,7 @@ import type { ReactNode } from "react";
 import { I18nextProvider } from "react-i18next";
 import { loadI18n } from "@/i18n";
 import { PublicDriveListing } from "@/public-drive/PublicDrive";
-import { PublicHome, ReportForm } from "@/public-drive/PublicPages";
+import { PublicHome, ReportForm, ReportSent } from "@/public-drive/PublicPages";
 
 const meta = {
   title: "Web/Files/Public Drive",
@@ -52,3 +52,4 @@ export const Report = {
   ...page(<ReportForm link="https://files.example.com/s/Zx3kQ9vT1mLw8RbN5cYdEa" />),
   tags: ["narrow"],
 };
+export const ReportThanks = { ...page(<ReportSent />), tags: ["narrow"] };

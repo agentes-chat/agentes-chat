@@ -61,7 +61,7 @@ function usePublicData<T>(url: string | null) {
 function PublicNotice({ code, server }: { code: string; server: PublicServer }) {
   const { t } = useTranslation();
   return (
-    <Notice tone="warn" className="public-drive__notice">
+    <Notice tone="warn" role="note" className="public-drive__notice">
       {t("publicLink.notice", { product: server.product })}
       {server.report && (
         <>

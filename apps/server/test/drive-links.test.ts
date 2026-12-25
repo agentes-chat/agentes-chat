@@ -4,7 +4,9 @@ import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { eq, schema } from "@agenteschat/db";
 import { runMigration } from "@agenteschat/db/testing";
-import { grantScopes, purgeDeletedArtifacts, writePptx, writeXlsx } from "@agenteschat/engine";
+import { grantScopes, purgeDeletedArtifacts, putHost, writePptx, writeXlsx } from "@agenteschat/engine";
+import { Hono } from "hono";
+import { contentHostGate } from "../src/routes/drive-links";
 import {
   type Browser,
   browser,
@@ -29,12 +31,10 @@ const PUBLIC_HOST = "https://files.example.com";
 type Link = { id: string; url: string; viewUrl: string; expiresAt: string | null };
 type Target = { artifactId: string };
 type Inspection = { snapshot: string; link: Link | null; count: number };
-beforeEach(async () => {
-  requested = undefined;
-  lifetime = { minutes: 15 };
+async function start(webDir?: string) {
   t = await createTestServer({
     env: { DRIVE_PUBLIC_URL: PUBLIC_HOST, CONTENT_REPORT_EMAIL: "abuse@example.com" },
-    webDir: resolve(import.meta.dir, "../../web"),
+    webDir,
     reply: (req) => {
       if (!requested || JSON.stringify(req.messages.at(-1)?.content).includes("tool_result"))
         return { chunks: ["OK."] };
@@ -58,6 +58,11 @@ beforeEach(async () => {
   ({ orgId, channelId, agentId } = await seedOrg(owner));
   base = `/api/app/organizations/${orgId}`;
   path = `${base}/drive/public-link`;
+}
+beforeEach(async () => {
+  requested = undefined;
+  lifetime = { minutes: 15 };
+  await start(resolve(import.meta.dir, "../../web"));
 });
 afterEach(() => t.close());
 
@@ -104,6 +109,8 @@ async function publish(target: Target, minutes?: number | "never") {
 const visit = (address: string, init?: RequestInit) => t.app.request(new URL(address, PUBLIC_HOST).href, init);
 /** A person's browser opening an address, and the same browser loading it into a page. */
 const NAVIGATES = { "sec-fetch-mode": "navigate", "sec-fetch-dest": "document", accept: "text/html,*/*" };
+/** The same with no Sec-Fetch headers, as on an http address. */
+const OLD_BROWSER = { accept: "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8" };
 const EMBEDS = { "sec-fetch-mode": "no-cors", "sec-fetch-dest": "image", accept: "image/avif,image/webp,*/*" };
 
 const day = 24 * 60 * 60 * 1000;
@@ -160,6 +167,40 @@ test("without a separate public host, the workspace also serves the viewer and d
   expect(await (await t.app.request(direct)).text()).toBe("original");
   expect((await t.app.request(link.viewUrl)).status).toBe(200);
   expect((await t.app.request(link.viewUrl.replace(/view$/, "file.png"))).status).toBe(404);
+  // Report works there too, on the app's own address.
+  expect((await t.app.request("/report")).status).toBe(200);
+  const sent = await owner("/report", { json: { link: link.url, reason: "illegal" } });
+  expect(sent.status).toBe(204);
+  await t.drain();
+  const mail = t.email.sent.find((m) => m.to.includes("abuse@example.com"));
+  expect(mail?.text).toContain(`Link: ${link.url}\n`);
+  // A visitor's limit holds there as on an address of its own.
+  let last = 0;
+  for (let i = 0; i < 300; i++) last = (await t.app.request("/s/short")).status;
+  expect(last).toBe(429);
+});
+
+test("a registered host's links name it in the notice, and take reports", async () => {
+  delete t.config.DRIVE_PUBLIC_URL;
+  const host = "app.northwind.example";
+  await putHost({ db: t.db, blobs: t.adapters.platformBlobs }, new Set(), host, { name: "Northwind Studio" });
+  const artifactId = await file("poster.png", "image/png", "poster");
+  const { snapshot } = await review({ artifactId });
+  const link = (await (await owner(path, { json: { artifactId, snapshot } })).json()) as Link;
+  const at = (address: string, init: RequestInit = {}) =>
+    t.app.request(address, { ...init, headers: { host, ...init.headers } });
+  const { pathname } = new URL(link.url);
+  const html = await (await at(pathname, { headers: NAVIGATES })).text();
+  expect(html).toContain('data-product="Northwind Studio"');
+  expect(html).toContain("Not verified by Northwind Studio.");
+  const send = (origin: string) =>
+    at("/report", {
+      method: "POST",
+      headers: { origin, "content-type": "application/json" },
+      body: JSON.stringify({ link: link.url, reason: "other" }),
+    });
+  expect((await send("https://app.contoso.example")).status).toBe(403);
+  expect((await send(`https://${host}`)).status).toBe(204);
 });
 
 test("a signed-out media consumer can HEAD and seek the exact approved version. Renewal keeps the short URL and revocation ends every read", async () => {
@@ -206,9 +247,9 @@ test("a signed-out media consumer can HEAD and seek the exact approved version. 
   expect((await review(target)).link).toBeNull();
   for (const url of [short, api, `${api}/view`, `${api}/file.mp4`, `${api}/${key}/content`, `${short}x`])
     expect((await visit(url)).status).toBe(404);
-  const expiredPage = await visit(short, { headers: { accept: "text/html" } });
-  expect(expiredPage.status).toBe(404);
-  expect(await expiredPage.text()).toContain("public-drive");
+  const revokedPage = await visit(short, { headers: OLD_BROWSER });
+  expect(revokedPage.status).toBe(404);
+  expect(await revokedPage.text()).toContain("public-drive");
 });
 
 test("a sheet opens in the anonymous viewer with tabs and cells. An expired or unrelated key grants nothing", async () => {
@@ -472,7 +513,7 @@ test("any other name sends a public link to the content address, keeping its pat
 test("the content address answers public links alone, however its name is written, and no socket opens there", async () => {
   const { short } = await publish({ artifactId: await file("poster.png", "image/png", "poster") });
   const cookie = { cookie: "better-auth.session_token=x" };
-  for (const host of ["files.example.com", "FILES.example.com", "files.example.com.", "files.example.com:8443"]) {
+  for (const host of ["files.example.com", "FILES.example.com", "files.example.com..", "files.example.com:8443"]) {
     const at = (address: string, init: RequestInit = {}) =>
       t.app.request(address, { ...init, headers: { host, ...cookie, ...init.headers } });
     for (const address of [
@@ -511,10 +552,67 @@ test("the content address answers public links alone, however its name is writte
     );
     expect(socket?.status).toBe(404);
   }
+  // Nor under a Host nobody can read, such as two of them joined.
+  const joined = { host: "files.example.com, app.example.com" };
+  for (const address of ["/login", "/api/health", "/api/auth/get-session"])
+    expect((await t.app.request(address, { headers: joined })).status).toBe(404);
+  // A dot at the end of the setting's own name changes nothing.
+  t.config.DRIVE_PUBLIC_URL = `${PUBLIC_HOST}.`;
+  for (const host of ["files.example.com", "files.example.com."]) {
+    expect(await (await t.app.request(short, { headers: { host } })).text()).toBe("poster");
+    expect((await t.app.request("/api/health", { headers: { host } })).status).toBe(404);
+  }
+  t.config.DRIVE_PUBLIC_URL = `${ORIGIN.replace("localhost", "localhost.")}`;
+  expect((await t.app.request("/api/health")).status).toBe(200);
+  t.config.DRIVE_PUBLIC_URL = PUBLIC_HOST;
   // The app's own address keeps its pages and never the content address's.
   expect((await t.app.request("/api/health")).status).toBe(200);
   expect(await (await t.app.request("/robots.txt")).text()).not.toContain("Disallow");
   expect((await t.app.request("/report", { method: "POST" })).status).toBe(404);
+});
+
+test("every request to the content address counts once to its visitor's limit, the built files to one of their own", async () => {
+  const { short } = await publish({ artifactId: await file("poster.png", "image/png", "poster") });
+  const paths = ["/", "/robots.txt", "/report", "/login", "/s/a/b", "/api/public-drive/a/b/c/d"];
+  const status = async (address: string, init?: RequestInit) => (await visit(address, init)).status;
+  for (let i = 0; i < 299; i++) expect(await status(paths[i % paths.length] ?? "/")).not.toBe(429);
+  expect(await status(short)).toBe(200);
+  for (const address of [...paths, short]) expect([address, await status(address)]).toEqual([address, 429]);
+  expect(await status("/report", { method: "POST" })).toBe(429);
+  expect((await visit("/")).headers.get("x-robots-tag")).toContain("noindex");
+  for (let i = 0; i < 300; i++) expect(await status("/assets/gone.js")).toBe(404);
+  expect(await status("/assets/gone.js")).toBe(429);
+  expect(await status("/", { headers: { "x-forwarded-for": "203.0.113.9" } })).toBe(200);
+});
+
+/** The gate alone, with what it wrote to the log. */
+function loggedGate() {
+  const warned: unknown[] = [];
+  const log = { warn: (_message: string, fields: unknown) => warned.push(fields) };
+  const deps = { config: t.config, db: t.db, adapters: t.adapters, log };
+  const gate = new Hono().use("*", contentHostGate(deps as unknown as Parameters<typeof contentHostGate>[0]));
+  const open = async (host: string) =>
+    expect((await gate.request("/s/anything", { headers: { host } })).status).toBe(307);
+  return { warned, open };
+}
+
+test("the log says once that the proxy seems to hide the visitor's Host, never for a name of the server's", async () => {
+  t.config.LANDING_URL = "https://www.example.com";
+  await putHost({ db: t.db, blobs: t.adapters.platformBlobs }, new Set(), "app.northwind.example", { name: "N" });
+  const { warned, open } = loggedGate();
+  for (const host of ["localhost:3000", "localhost", "www.example.com", "app.northwind.example"]) await open(host);
+  expect(warned).toEqual([]);
+  for (let i = 0; i < 3; i++) await open("127.0.0.1:3000");
+  expect(warned).toEqual([{ host: "127.0.0.1:3000" }]);
+});
+
+test("where the app shares the content address's name, a Host that lost its port is one of those", async () => {
+  t.config.DRIVE_PUBLIC_URL = "https://localhost:8443";
+  const { warned, open } = loggedGate();
+  await open("localhost:3000");
+  expect(warned).toEqual([]);
+  await open("localhost");
+  expect(warned).toEqual([{ host: "localhost" }]);
 });
 
 test("of the built app, the content address serves the scripts and styles alone", async () => {
@@ -533,6 +631,8 @@ test("of the built app, the content address serves the scripts and styles alone"
       return [res.status, await res.text()];
     };
     expect(await get("/assets/viewer.js")).toEqual([200, "viewer"]);
+    for (const address of ["/assets/viewer.js", "/assets/gone.js"])
+      expect((await built.app.request(`${PUBLIC_HOST}${address}`)).headers.get("x-robots-tag")).toContain("noindex");
     for (const address of ["/assets/gone.js", "/index.html", "/sw.js", "/login", "/org/x", "/report"])
       expect(await get(address)).toEqual([404, "Not found"]);
     expect((await get("/"))[1]).toContain("<title>agentes.chat</title>");
@@ -560,7 +660,7 @@ test("a person opening a picture's address gets its page with the notice, everyt
   const { files } = (await (await visit(api)).json()) as { files: { key: string }[] };
   const content = `${api}/${files[0]?.key}/content`;
   for (const address of [short, `${api}/file.png`, content, `${api}/view`, api]) {
-    for (const headers of [NAVIGATES, { accept: "text/html,application/xhtml+xml,*/*;q=0.8" }]) {
+    for (const headers of [NAVIGATES, OLD_BROWSER]) {
       const opened = await visit(address, { headers: { ...headers, "accept-language": "pt-BR" } });
       expect(opened.status).toBe(200);
       expect(opened.headers.get("vary")).toContain("sec-fetch-mode");
@@ -573,10 +673,18 @@ test("a person opening a picture's address gets its page with the notice, everyt
   }
   // Drawn again in its place by the viewer: the same words as apps/web/test/public-drive.test.tsx.
   expect(await (await visit(short, { headers: NAVIGATES })).text()).toContain(
-    `<div role="status" class="ac-notice ac-actline ac-notice--warn public-drive__notice"><p class="ac-notice__text"><span>Made by a user or an agent. Not verified by agentes.chat. <a class="ac-link public-drive__report" href="/report#${code}">Report</a></span></p></div>`,
+    `<div role="note" class="ac-notice ac-actline ac-notice--warn public-drive__notice"><p class="ac-notice__text"><span>Made by a user or an agent. Not verified by agentes.chat. <a class="ac-link public-drive__report" href="/report#${code}">Report</a></span></p></div>`,
   );
   for (const address of [short, `${api}/file.png`, content])
-    for (const headers of [EMBEDS, { accept: "*/*" }, undefined, { ...NAVIGATES, "sec-fetch-dest": "iframe" }]) {
+    for (const headers of [
+      EMBEDS,
+      { accept: "*/*" },
+      undefined,
+      { ...NAVIGATES, "sec-fetch-dest": "iframe" },
+      // Programs that fetch a file and name web pages among all they take.
+      { accept: "text/html, image/gif, image/jpeg, *; q=.2, */*; q=.2" },
+      { accept: "text/markdown, text/html, */*" },
+    ]) {
       const read = await visit(address, { headers });
       expect(read.headers.get("content-type")).toBe("image/png");
       expect(await read.text()).toBe("poster");
@@ -590,6 +698,46 @@ test("a person opening a picture's address gets its page with the notice, everyt
   const gone = await visit(`${api}/file.jpg`, { headers: NAVIGATES });
   expect(gone.status).toBe(404);
   expect(await gone.text()).toContain("<title>This link is unavailable</title>");
+});
+
+test("the page's one inline script, its theme, runs by its hash alone", async () => {
+  const { short } = await publish({ artifactId: await file("notes.txt", "text/plain", "words") });
+  const page = await visit(short, { headers: NAVIGATES });
+  const scripts = [...(await page.text()).matchAll(/<script>(.*?)<\/script>/gs)].map((m) => m[1] ?? "");
+  expect(scripts).toHaveLength(1);
+  expect(scripts[0]).toContain("prefers-color-scheme: dark");
+  const hash = new Bun.CryptoHasher("sha256").update(scripts[0] ?? "").digest("base64");
+  expect(page.headers.get("content-security-policy")).toContain(`script-src 'self' 'sha256-${hash}';`);
+});
+
+test("a server without the built app sends a picture's bytes to a browser too, never a missing page", async () => {
+  await t.close();
+  await start();
+  const { short, api } = await publish({ artifactId: await file("poster.png", "image/png", "poster") });
+  for (const address of [short, `${api}/file.png`]) {
+    const opened = await visit(address, { headers: NAVIGATES });
+    expect([opened.status, await opened.text()]).toEqual([200, "poster"]);
+  }
+  expect((await visit(api, { headers: NAVIGATES })).headers.get("content-type")).toContain("application/json");
+});
+
+test("a page that can't open its link offers Report only while the link can still be reported", async () => {
+  const target = { artifactId: await file("poster.png", "image/png", "poster") };
+  const { id, short } = await publish(target);
+  await t.db.update(schema.drivePublicLinks).set({ expiresAt: new Date(0) });
+  const opened = async (address: string) => {
+    const page = await visit(address, { headers: NAVIGATES });
+    expect(page.status).toBe(404);
+    return page.text();
+  };
+  expect(await opened(short)).toContain(`href="/report#${short.slice(3)}"`);
+  await t.db.delete(schema.drivePublicLinks).where(eq(schema.drivePublicLinks.id, id));
+  for (const address of [short, "/s/short"]) {
+    const html = await opened(address);
+    expect(html).toContain("Not verified by agentes.chat.");
+    expect(html).not.toContain("/report");
+    expect(html).not.toContain("data-report");
+  }
 });
 
 test("a presentation's pictures reach the anonymous viewer inside its preview", async () => {
@@ -685,13 +833,68 @@ test("a report is refused from another site, too large, malformed, about no link
   expect(answers.at(-1)).toBe(429);
 });
 
+/** The next visitor, from a network of their own. */
+let visitors = 0;
+const fromElsewhere = (link: string) =>
+  report({ link, reason: "malware" }, { "x-forwarded-for": `198.51.100.${++visitors}` });
+
+test("reports are limited by link, by workspace and in all, and one nobody got is none of the link's", async () => {
+  const one = await publish({ artifactId: await file("one.png", "image/png", "one") });
+  const two = await publish({ artifactId: await file("two.png", "image/png", "two") });
+  const mails = async () => {
+    await t.drain();
+    return t.email.sent.filter((m) => m.to.includes("abuse@example.com")).length;
+  };
+  // Past a link's own, a first-time visitor is thanked like the others, and no email leaves.
+  for (let i = 0; i < 21; i++) expect((await fromElsewhere(one.url)).status).toBe(204);
+  expect(await mails()).toBe(20);
+  // Then the workspace's: 30 an hour, whatever the link.
+  for (let i = 0; i < 10; i++) expect((await fromElsewhere(two.url)).status).toBe(204);
+  expect((await fromElsewhere(two.url)).status).toBe(429);
+  expect(await mails()).toBe(30);
+  const rule = { limit: 1000, windowMs: 60 * 60_000 };
+  const taken = async (key: string) => 999 - (await t.adapters.rateLimiter.consume(key, rule)).remaining;
+  expect(await taken(`drive-report-link:${two.id}`)).toBe(10);
+  // The one refused for its workspace never reached the total.
+  expect(await taken("drive-report")).toBe(30);
+});
+
+test("past the server's total, a report of any workspace waits", async () => {
+  const { url } = await publish({ artifactId: await file("poster.png", "image/png", "poster") });
+  for (let i = 0; i < 119; i++)
+    await t.adapters.rateLimiter.consume("drive-report", { limit: 120, windowMs: 60 * 60_000 });
+  expect((await fromElsewhere(url)).status).toBe(204);
+  expect((await fromElsewhere(url)).status).toBe(429);
+});
+
+test("a report is taken by its page's origin, also where the proxy drops the port from Host", async () => {
+  const { url, short } = await publish({ artifactId: await file("poster.png", "image/png", "poster") });
+  const send = async (host: string, origin: string) =>
+    (await report({ link: url, reason: "other" }, { host, origin })).status;
+  t.config.DRIVE_PUBLIC_URL = "https://files.example.com:8443";
+  expect(await send("files.example.com", "https://files.example.com:8443")).toBe(204);
+  expect(await send("files.example.com", "https://files.example.com")).toBe(403);
+  delete t.config.DRIVE_PUBLIC_URL;
+  t.config.PUBLIC_URL = "https://chat.example.com:8443";
+  expect(await send("chat.example.com", "https://chat.example.com:8443")).toBe(204);
+  expect(await send("chat.example.com", "https://evil.example")).toBe(403);
+  expect((await visit(short)).status).toBe(200);
+});
+
 test("with nobody to read reports, or no email, nothing offers them", async () => {
   const { short } = await publish({ artifactId: await file("poster.png", "image/png", "poster") });
+  const nothing = async () => {
+    const html = await (await visit(short, { headers: NAVIGATES })).text();
+    expect(html).toContain("Not verified by agentes.chat.");
+    expect(html).not.toContain("/report");
+    expect(html).not.toContain("data-report");
+    expect((await visit("/report")).status).toBe(404);
+    expect((await report({ link: short, reason: "other" })).status).toBe(404);
+  };
+  Object.assign(t.email, { delivers: false });
+  await nothing();
+  Object.assign(t.email, { delivers: true });
+  expect((await visit("/report")).status).toBe(200);
   delete t.config.CONTENT_REPORT_EMAIL;
-  const html = await (await visit(short, { headers: NAVIGATES })).text();
-  expect(html).toContain("Not verified by agentes.chat.");
-  expect(html).not.toContain("/report");
-  expect(html).not.toContain("data-report");
-  expect((await visit("/report")).status).toBe(404);
-  expect((await report({ link: short, reason: "other" })).status).toBe(404);
+  await nothing();
 });
