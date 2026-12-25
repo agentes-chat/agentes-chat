@@ -861,6 +861,7 @@
     "month": "Bulan ini",
     "monthDone_other": "pekerjaan selesai",
     "monthPerDay": "Rata-rata {{n}} per hari",
+    "lookSaved": "{{name}} punya tampilan baru.",
     "ofMonthBudget": "dari anggaran bulan ini",
     "exhaustedF": "{{name}} sudah memakai seluruh anggaran bulan ini.",
     "exhaustedM": "{{name}} sudah memakai seluruh anggaran bulan ini.",

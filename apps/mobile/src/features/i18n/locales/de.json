@@ -890,6 +890,7 @@
     "monthDone_one": "Arbeit erledigt",
     "monthDone_other": "Arbeiten erledigt",
     "monthPerDay": "{{n}} pro Tag im Schnitt",
+    "lookSaved": "{{name}} hat einen neuen Look.",
     "ofMonthBudget": "des Budgets dieses Monats",
     "exhaustedF": "{{name}} hat das ganze Budget dieses Monats verbraucht.",
     "exhaustedM": "{{name}} hat das ganze Budget dieses Monats verbraucht.",

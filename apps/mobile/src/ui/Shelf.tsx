@@ -5,10 +5,21 @@ import { CHROME_MAX_SCALE } from "./type-scale";
 
 /**
  * Tiles in rows, as on a shelf: each `tile` wide, the first and the last of a row on the edges of what holds them. Four
- * to a row, and three where the text is large, so their names have room.
+ * to a row, and three where the text is large, so their names have room; `across`, for tiles that say nothing.
  */
-export function Shelf({ tile, gap, children }: { tile: number; gap: number; children: ReactNode }) {
-  const across = useFontScale() > CHROME_MAX_SCALE ? 3 : 4;
+export function Shelf({
+  tile,
+  gap,
+  across: given,
+  children,
+}: {
+  tile: number;
+  gap: number;
+  across?: number;
+  children: ReactNode;
+}) {
+  const large = useFontScale() > CHROME_MAX_SCALE;
+  const across = given ?? (large ? 3 : 4);
   const tiles = Children.toArray(children);
   // A last row is filled with empty places, so what it has stands under the rows over it.
   while (tiles.length % across) tiles.push(<View key={`empty ${tiles.length}`} style={{ width: tile }} />);

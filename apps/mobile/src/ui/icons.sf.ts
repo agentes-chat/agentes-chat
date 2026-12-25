@@ -111,6 +111,7 @@ export const SF_SYMBOLS: Record<IconName, { sf: SFSymbolName; fill?: SFSymbolNam
   down: { sf: "arrow.down" },
   download: { sf: "arrow.down.to.line" },
   upload: { sf: "arrow.up.to.line" },
+  palette: { sf: "paintpalette", fill: "paintpalette.fill" },
   wifi: { sf: "wifi" },
   members: { sf: "person.2", fill: "person.2.fill" },
   person: { sf: "person", fill: "person.fill" },

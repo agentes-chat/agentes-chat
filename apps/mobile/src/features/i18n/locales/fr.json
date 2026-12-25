@@ -919,6 +919,7 @@
     "monthDone_many": "travaux terminés",
     "monthDone_other": "travaux terminés",
     "monthPerDay": "{{n}} par jour en moyenne",
+    "lookSaved": "{{name}} a un nouveau look.",
     "ofMonthBudget": "du budget de ce mois",
     "exhaustedF": "{{name}} a utilisé tout le budget de ce mois.",
     "exhaustedM": "{{name}} a utilisé tout le budget de ce mois.",

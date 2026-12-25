@@ -948,6 +948,7 @@
     "monthDone_many": "wykonanych prac",
     "monthDone_other": "wykonanej pracy",
     "monthPerDay": "Średnio {{n}} dziennie",
+    "lookSaved": "{{name}} ma nowy wygląd.",
     "ofMonthBudget": "z budżetu na ten miesiąc",
     "exhaustedF": "{{name}} wykorzystała cały budżet na ten miesiąc.",
     "exhaustedM": "{{name}} wykorzystał cały budżet na ten miesiąc.",

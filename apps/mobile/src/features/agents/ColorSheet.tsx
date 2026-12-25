@@ -25,30 +25,38 @@ const TILE_SHAPE = {
   bottomLeft: { x: TILE * BODY_CUT, y: TILE * BODY_CUT },
 };
 
-/**
- * "Personalizar" on the phone: the web's popover as a sheet. A saturation/brightness area, a hue bar, a hex field
- * and a tile in the agent's shape painted as the color really shows (contrast-clamped, as `gradientOf` clamps it).
- * A drag runs on the UI thread: the thumbs, the area's hue and the tile follow the finger with no render, and the form
- * under the sheet (its sky, its avatar) hears the color once, when the finger lets go, and on Done.
- */
-export function ColorSheet({
-  open,
-  value,
-  onChange,
-  onUse,
-  onClose,
-  title,
-}: {
-  open: boolean;
+interface ColorPageProps {
   value: string;
   /** Each color as it is let go of, for a form that draws it under the sheet. */
   onChange?: (hex: `#${string}`) => void;
-  /** The color shown when "Use this color" is pressed. Closing the sheet any other way says nothing. */
+  /** The color shown when "Use this color" is pressed. Leaving any other way says nothing. */
   onUse?: (hex: `#${string}`) => void;
-  onClose: () => void;
+  /** After "Use this color". */
+  onDone: () => void;
   /** The agent's custom color's by default. */
   title?: string;
-}) {
+}
+
+/** The custom color in a sheet of its own, over the form that asks for it. */
+export function ColorSheet({
+  open,
+  onClose,
+  ...page
+}: Omit<ColorPageProps, "onDone"> & { open: boolean; onClose: () => void }) {
+  return (
+    <Sheet open={open} onClose={onClose}>
+      <ColorPage {...page} onDone={onClose} />
+    </Sheet>
+  );
+}
+
+/**
+ * "Personalizar" on the phone: the web's popover as a page of a sheet. A saturation/brightness area, a hue bar, a hex
+ * field and a tile in the agent's shape painted as the color really shows (contrast-clamped, as `gradientOf` clamps it).
+ * A drag runs on the UI thread: the thumbs, the area's hue and the tile follow the finger with no render, and what is
+ * under the sheet (its sky, its avatar) hears the color once, when the finger lets go, and on Done.
+ */
+export function ColorPage({ value, onChange, onUse, onDone, title }: ColorPageProps) {
   const { t } = useTranslation();
   // The color as last let go of, or typed: what the field, the screen reader and Done read.
   const [hsv, setHsv] = useState<[number, number, number]>(() => hexToHsv(pickerStart(value)));
@@ -148,98 +156,94 @@ export function ColorSheet({
   const done = () => {
     onChange?.(hex as `#${string}`);
     onUse?.(hex as `#${string}`);
-    onClose();
+    onDone();
   };
 
   return (
-    <Sheet open={open} onClose={onClose}>
-      <View style={styles.wrap}>
-        <SheetTitle title={title ?? t("look.customColor")} />
-        <GestureDetector gesture={area}>
-          <View
-            onLayout={(e) => {
-              areaW.set(e.nativeEvent.layout.width);
-              areaH.set(e.nativeEvent.layout.height);
-            }}
-            accessible
-            accessibilityRole="adjustable"
-            accessibilityLabel={t("look.colorArea")}
-            accessibilityValue={{ text: `${Math.round(s * 100)}%, ${Math.round(v * 100)}%` }}
-            accessibilityActions={[{ name: "increment" }, { name: "decrement" }]}
-            onAccessibilityAction={(e) =>
-              set([h, s, clamp01(v + (e.nativeEvent.actionName === "increment" ? 0.1 : -0.1))])
-            }
-            style={styles.area}
-          >
-            <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, pure]} />
-            <LinearGradient
-              pointerEvents="none"
-              colors={["#ffffff", "rgba(255,255,255,0)"]}
-              start={{ x: 0, y: 0 }}
-              end={{ x: 1, y: 0 }}
-              style={StyleSheet.absoluteFill}
-            />
-            <LinearGradient pointerEvents="none" colors={["transparent", "#000000"]} style={StyleSheet.absoluteFill} />
-            <Animated.View pointerEvents="none" style={[styles.thumb, areaThumb]} />
-          </View>
-        </GestureDetector>
-        <GestureDetector gesture={bar}>
-          <View
-            onLayout={(e) => barW.set(e.nativeEvent.layout.width)}
-            accessible
-            accessibilityRole="adjustable"
-            accessibilityLabel={t("look.hue")}
-            accessibilityValue={{ min: 0, max: 359, now: Math.round(h) }}
-            accessibilityActions={[{ name: "increment" }, { name: "decrement" }]}
-            onAccessibilityAction={(e) =>
-              set([(h + (e.nativeEvent.actionName === "increment" ? 10 : 350)) % 360, s, v])
-            }
-            style={styles.bar}
-          >
-            <LinearGradient
-              pointerEvents="none"
-              colors={HUES}
-              start={{ x: 0, y: 0 }}
-              end={{ x: 1, y: 0 }}
-              style={[StyleSheet.absoluteFill, styles.barTrack]}
-            />
-            <Animated.View pointerEvents="none" style={[styles.thumb, styles.hueThumb, hueThumb]} />
-          </View>
-        </GestureDetector>
-        <View style={styles.foot}>
-          <Canvas style={styles.tile}>
-            <RoundedRect rect={TILE_SHAPE}>
-              <SkiaGradient start={vec(0, 0)} end={vec(0, TILE)} colors={tile} />
-            </RoundedRect>
-          </Canvas>
-          <TextField
-            bare
-            label={t("look.hex")}
-            value={text}
-            onChangeText={(raw) => {
-              const next = raw.trim().startsWith("#") ? raw.trim() : `#${raw.trim()}`;
-              setText(next);
-              if (isHexColor(next)) {
-                const typed = hexToHsv(next);
-                hue.set(typed[0]);
-                sat.set(typed[1]);
-                val.set(typed[2]);
-                setHsv(typed);
-                onChange?.(next.toLowerCase() as `#${string}`);
-              }
-            }}
-            onEndEditing={() => setText(hex)}
-            onSubmitEditing={done}
-            maxLength={7}
-            {...CODE_INPUT}
-            style={styles.hex}
+    <View style={styles.wrap}>
+      <SheetTitle title={title ?? t("look.customColor")} />
+      <GestureDetector gesture={area}>
+        <View
+          onLayout={(e) => {
+            areaW.set(e.nativeEvent.layout.width);
+            areaH.set(e.nativeEvent.layout.height);
+          }}
+          accessible
+          accessibilityRole="adjustable"
+          accessibilityLabel={t("look.colorArea")}
+          accessibilityValue={{ text: `${Math.round(s * 100)}%, ${Math.round(v * 100)}%` }}
+          accessibilityActions={[{ name: "increment" }, { name: "decrement" }]}
+          onAccessibilityAction={(e) =>
+            set([h, s, clamp01(v + (e.nativeEvent.actionName === "increment" ? 0.1 : -0.1))])
+          }
+          style={styles.area}
+        >
+          <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, pure]} />
+          <LinearGradient
+            pointerEvents="none"
+            colors={["#ffffff", "rgba(255,255,255,0)"]}
+            start={{ x: 0, y: 0 }}
+            end={{ x: 1, y: 0 }}
+            style={StyleSheet.absoluteFill}
           />
+          <LinearGradient pointerEvents="none" colors={["transparent", "#000000"]} style={StyleSheet.absoluteFill} />
+          <Animated.View pointerEvents="none" style={[styles.thumb, areaThumb]} />
         </View>
-        <SheetFoot>
-          <Button variant="primary" wide label={t("look.useColor")} onPress={done} />
-        </SheetFoot>
+      </GestureDetector>
+      <GestureDetector gesture={bar}>
+        <View
+          onLayout={(e) => barW.set(e.nativeEvent.layout.width)}
+          accessible
+          accessibilityRole="adjustable"
+          accessibilityLabel={t("look.hue")}
+          accessibilityValue={{ min: 0, max: 359, now: Math.round(h) }}
+          accessibilityActions={[{ name: "increment" }, { name: "decrement" }]}
+          onAccessibilityAction={(e) => set([(h + (e.nativeEvent.actionName === "increment" ? 10 : 350)) % 360, s, v])}
+          style={styles.bar}
+        >
+          <LinearGradient
+            pointerEvents="none"
+            colors={HUES}
+            start={{ x: 0, y: 0 }}
+            end={{ x: 1, y: 0 }}
+            style={[StyleSheet.absoluteFill, styles.barTrack]}
+          />
+          <Animated.View pointerEvents="none" style={[styles.thumb, styles.hueThumb, hueThumb]} />
+        </View>
+      </GestureDetector>
+      <View style={styles.foot}>
+        <Canvas style={styles.tile}>
+          <RoundedRect rect={TILE_SHAPE}>
+            <SkiaGradient start={vec(0, 0)} end={vec(0, TILE)} colors={tile} />
+          </RoundedRect>
+        </Canvas>
+        <TextField
+          bare
+          label={t("look.hex")}
+          value={text}
+          onChangeText={(raw) => {
+            const next = raw.trim().startsWith("#") ? raw.trim() : `#${raw.trim()}`;
+            setText(next);
+            if (isHexColor(next)) {
+              const typed = hexToHsv(next);
+              hue.set(typed[0]);
+              sat.set(typed[1]);
+              val.set(typed[2]);
+              setHsv(typed);
+              onChange?.(next.toLowerCase() as `#${string}`);
+            }
+          }}
+          onEndEditing={() => setText(hex)}
+          onSubmitEditing={done}
+          maxLength={7}
+          {...CODE_INPUT}
+          style={styles.hex}
+        />
       </View>
-    </Sheet>
+      <SheetFoot>
+        <Button variant="primary" wide label={t("look.useColor")} onPress={done} />
+      </SheetFoot>
+    </View>
   );
 }
 

@@ -861,6 +861,7 @@
     "month": "本月",
     "monthDone_other": "项工作已完成",
     "monthPerDay": "平均每天 {{n}} 项",
+    "lookSaved": "{{name}} 换了新形象。",
     "ofMonthBudget": "占本月预算",
     "exhaustedF": "{{name}} 已用完本月预算。",
     "exhaustedM": "{{name}} 已用完本月预算。",

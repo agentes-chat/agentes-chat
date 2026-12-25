@@ -919,6 +919,7 @@
     "monthDone_many": "lavori fatti",
     "monthDone_other": "lavori fatti",
     "monthPerDay": "{{n}} al giorno in media",
+    "lookSaved": "{{name}} ha un nuovo aspetto.",
     "ofMonthBudget": "del budget di questo mese",
     "exhaustedF": "{{name}} ha usato tutto il budget di questo mese.",
     "exhaustedM": "{{name}} ha usato tutto il budget di questo mese.",

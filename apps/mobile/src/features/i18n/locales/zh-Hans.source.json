@@ -2099,6 +2099,9 @@
   "agent.monthPerDay": {
     "value": "{{n}} a day on average"
   },
+  "agent.lookSaved": {
+    "value": "{{name}} has a new look."
+  },
   "agent.ofMonthBudget": {
     "value": "of this month's budget"
   },

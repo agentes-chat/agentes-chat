@@ -1,3 +1,4 @@
+import type { Agent } from "@agenteschat/client";
 import { editsAgent, managesAgent } from "@agenteschat/client/lib/audience";
 import { useTranslation } from "react-i18next";
 import { serverUrl } from "@/lib/server";
@@ -16,18 +17,19 @@ import { useAgentCopy } from "../useAgentCopy";
 import { openAgentView } from "../view-link";
 
 /**
- * The "…" of an agent's page: what changes it as a whole, for whoever may (its form, its voice, a copy of it, its
- * Advanced, taking it out of the team), and its link for everyone. What changes one thing of it stands on the page, on
- * that thing. The right hand's opens for everyone: each person has their own settings there (ADR 0137).
+ * The "…" of an agent's page: what changes it as a whole, for whoever may (its form, its look, its voice, a copy of it,
+ * its Advanced, taking it out of the team), and its link for everyone. What changes one thing of it stands on the page,
+ * on that thing. The right hand's opens for everyone: each person has their own settings there (ADR 0137). `dress`:
+ * opens its looks, over the page they show on.
  */
-export function useAgentPageMenu(id: string): HeaderAction[] {
+export function useAgentPageMenu(id: string, dress: (agent: Agent) => void): HeaderAction[] {
   const { t } = useTranslation();
   const orgId = useOrgId();
   const sheet = useSheet();
   const toast = useToast();
   const calls = useCallsAvailable();
   const copy = useAgentCopy();
-  const { agent, details, decides, rightHand } = useAgentRights(id);
+  const { agent, details, decides, fields, rightHand } = useAgentRights(id);
   if (!agent) return [];
   const manages = managesAgent(agent);
   const edits = decides || editsAgent(agent);
@@ -42,6 +44,14 @@ export function useAgentPageMenu(id: string): HeaderAction[] {
     });
   else if (edits)
     items.push({ icon: "pen", sf: "pencil", label: t("agent.edit"), section: "its", onPress: () => openAgentEdit(id) });
+  if (fields.has("look"))
+    items.push({
+      icon: "palette",
+      sf: "paintpalette",
+      label: t("newAgentCard.look"),
+      section: "its",
+      onPress: () => dress(agent),
+    });
   if (details && calls)
     items.push({
       icon: "sound",

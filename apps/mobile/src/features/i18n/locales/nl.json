@@ -890,6 +890,7 @@
     "monthDone_one": "klus gedaan",
     "monthDone_other": "klussen gedaan",
     "monthPerDay": "Gemiddeld {{n}} per dag",
+    "lookSaved": "{{name}} heeft een nieuw uiterlijk.",
     "ofMonthBudget": "van het budget van deze maand",
     "exhaustedF": "{{name}} heeft het hele budget van deze maand gebruikt.",
     "exhaustedM": "{{name}} heeft het hele budget van deze maand gebruikt.",

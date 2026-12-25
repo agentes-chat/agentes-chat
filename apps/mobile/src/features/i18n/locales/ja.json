@@ -861,6 +861,7 @@
     "month": "今月",
     "monthDone_other": "件の仕事を完了",
     "monthPerDay": "1日平均{{n}}件",
+    "lookSaved": "{{name}} の見た目が変わりました。",
     "ofMonthBudget": "今月の予算のうち",
     "exhaustedF": "{{name}}は今月の予算をすべて使い切りました。",
     "exhaustedM": "{{name}}は今月の予算をすべて使い切りました。",

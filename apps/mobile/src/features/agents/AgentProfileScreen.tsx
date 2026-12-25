@@ -1,4 +1,4 @@
-import { useCallback } from "react";
+import { useCallback, useState } from "react";
 import { useAgentSky } from "@/sky/agent-sky";
 import type { ArtPlace } from "@/ui";
 import { agentLook } from "../shared/logic";
@@ -16,6 +16,7 @@ import { AgentWaiting } from "./page/AgentWaiting";
 import { SKY, TAKES } from "./page/head";
 import { Parts } from "./page/Part";
 import { RightHandRows } from "./page/RightHandRows";
+import { useAgentLook } from "./page/useAgentLook";
 import { useAgentPageMenu } from "./page/useAgentPageMenu";
 import { useAgentRights } from "./rights";
 
@@ -40,7 +41,13 @@ export function AgentProfileScreen({ id }: { id: string }) {
 function Profile({ id }: { id: string }) {
   const { agent, details, facts, rightHand } = useAgentRights(id);
   const sky = useAgentSky(agentLook(agent).color);
-  const actions = useAgentPageMenu(id);
+  const dress = useAgentLook(id);
+  const [dressed, setDressed] = useState(0);
+  // It is dressed where it stands large: the page goes back up to it.
+  const actions = useAgentPageMenu(id, (it) => {
+    setDressed((n) => n + 1);
+    dress(it);
+  });
   const head = useCallback((at: ArtPlace, arrived: boolean) => <AgentHead id={id} at={at} arrived={arrived} />, [id]);
   // The right hand answers everyone: its own page never keeps to what it is on now.
   const whole = details || rightHand;
@@ -53,6 +60,7 @@ function Profile({ id }: { id: string }) {
       head={head}
       small={<AgentHeadSmall id={id} />}
       actions={actions}
+      toTop={dressed}
     >
       <Parts>
         {facts && !details && !rightHand && agent ? (

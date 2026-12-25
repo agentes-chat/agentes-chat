@@ -890,6 +890,7 @@
     "monthDone_one": "iş tamamlandı",
     "monthDone_other": "iş tamamlandı",
     "monthPerDay": "Günde ortalama {{n}}",
+    "lookSaved": "{{name}} yeni bir görünüm kazandı.",
     "ofMonthBudget": "bu ayın bütçesinden",
     "exhaustedF": "{{name}} bu ayın bütçesinin tamamını kullandı.",
     "exhaustedM": "{{name}} bu ayın bütçesinin tamamını kullandı.",

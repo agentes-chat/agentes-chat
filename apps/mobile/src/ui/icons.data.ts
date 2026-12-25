@@ -220,6 +220,13 @@ export const ICONS = {
   download: [p("M12 4v11M7 10l5 5 5-5M5 20h14")],
   /** `download` turned over: a file sent up from the phone. */
   upload: [p("M12 15V4M7 9l5-5 5 5M5 20h14")],
+  // How something looks: an agent's color and what it wears.
+  palette: [
+    p(
+      "M12 3.8a8.2 8.2 0 1 0 0 16.4c1.5 0 2-1 1.6-2.1-.5-1.6.4-2.7 2-2.7h1.7a2.9 2.9 0 0 0 2.9-2.9C20.2 7.7 16.6 3.8 12 3.8Z",
+    ),
+    p("M8 11.4h.01M10.6 7.8h.01M15 8.2h.01", 2.4),
+  ],
   wifi: [p("M2 8.5a15 15 0 0 1 20 0M5.5 12a10 10 0 0 1 13 0M9 15.5a5 5 0 0 1 6 0"), p("M12 19h.01")],
   // The web's Membros icon on this grid: someone asking to join.
   members: [

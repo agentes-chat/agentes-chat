@@ -1,5 +1,5 @@
 import { HeaderHeightContext } from "expo-router/react-navigation";
-import { type ReactNode, useContext, useMemo, useState } from "react";
+import { type ReactNode, useContext, useEffect, useMemo, useState } from "react";
 import { StyleSheet, View } from "react-native";
 import Animated, {
   useAnimatedReaction,
@@ -44,6 +44,8 @@ export interface SkyPageProps {
   takes: number;
   /** The bar's buttons. */
   actions?: HeaderAction[] | undefined;
+  /** A new number brings the page back to its top, for what is about to change there. */
+  toTop?: number | undefined;
   children?: ReactNode;
 }
 
@@ -53,7 +55,7 @@ export interface SkyPageProps {
  * never covers what the page is about while that is still there. In a pane of a large screen (ADR 0212) the sky runs edge
  * to edge and the content keeps to the readable column.
  */
-export function SkyPage({ look, tall, melt, head, small, takes, actions, children }: SkyPageProps) {
+export function SkyPage({ look, tall, melt, head, small, takes, actions, toTop = 0, children }: SkyPageProps) {
   const c = useColors();
   const insets = useSafeAreaInsets();
   // Where the bar ends: the stack's own measure (Android's toolbar is taller than iOS's bar, a pane's bar is its own),
@@ -79,6 +81,9 @@ export function SkyPage({ look, tall, melt, head, small, takes, actions, childre
     [out],
   );
   const reduced = useReducedMotion();
+  useEffect(() => {
+    if (toTop) list.current?.scrollTo({ y: 0, animated: !reduced });
+  }, [toTop, list, reduced]);
   const said = useAnimatedStyle(() => {
     const k = progress(y.value, takes, takes + TAKES);
     return { opacity: k, transform: [{ translateY: reduced ? 0 : (1 - k) * FROM_UNDER }] };

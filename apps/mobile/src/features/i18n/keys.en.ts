@@ -996,6 +996,7 @@ export const featureKeysEn = {
     monthDone_one: "job done",
     monthDone_other: "jobs done",
     monthPerDay: "{{n}} a day on average",
+    lookSaved: "{{name}} has a new look.",
     ofMonthBudget: "of this month's budget",
     exhaustedF: "{{name}} used all of this month's budget.",
     exhaustedM: "{{name}} used all of this month's budget.",
