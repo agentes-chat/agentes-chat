@@ -6,6 +6,7 @@ import {
   type ApprovalsLevel,
   answerQuestion,
   type Brain,
+  createAgent,
   createApprovalRequestToolSource,
   createFollowUpToolSource,
   createJobHandlers,
@@ -15,9 +16,12 @@ import {
   drainOutbox,
   executeToolForRun,
   expireQuestions,
+  insertMessage,
   listAgentEmail,
   type MachineStatus,
+  openAgentDm,
   openPersonAgentDm,
+  postPauseCards,
   postPersonMessage,
   readAgentEmailThread,
   releaseHeldEmail,
@@ -29,6 +33,7 @@ import {
   updateAgentEmail,
 } from "../src";
 import { holdsInside } from "../src/agent-mail/inside";
+import { surfaceQuestionOf } from "../src/surfaces/questions";
 import { type MailWorld, mailWorld, RUI, WHY } from "./agent-mail-fixtures";
 import { addMember } from "./fixtures";
 import { pairMachine } from "./machine-fixtures";
@@ -210,12 +215,69 @@ describe("the question", () => {
     expect(told.split("a person gets one at a time")).toHaveLength(30);
   });
 
-  test("a teammate the run asked has its own DM for what it asks", async () => {
+  test("a teammate the run asked asks in its own DM, for the same email", async () => {
     await world();
-    const { item } = await w.arrives();
-    const ctx = await w.contextOf(item.runId);
-    // The same rule for whoever works on the email: nobody reads where they talk.
-    expect(await w.call(ctx, "ask_user", { question: "Which day?" }).catch((e: Error) => e.message)).toBe("question");
+    const { db, org, owner, agent } = w.f;
+    const mate = await createAgent(
+      db,
+      owner.id,
+      org.id,
+      { name: "Infra", handle: "infra" },
+      { model: "claude-sonnet-5-5" },
+    );
+    const { item } = await w.arrives({ subject: "Opening hours" });
+    const runId = item.runId ?? "";
+    const room = await openAgentDm(db, org.id, agent.id, mate.id);
+    const handed = await insertMessage(db, {
+      orgId: org.id,
+      channelId: room.id,
+      author: { type: "agent", agentId: agent.id, runId, hop: 1 },
+      body: "When do we open?",
+    });
+    const at = { orgId: org.id, agentId: mate.id, channelId: room.id, threadRootId: handed.id };
+    const [theirs] = await db
+      .insert(agentRuns)
+      .values({ ...at, triggerMessageId: handed.id, trigger: "dm", hop: 1, status: "running" })
+      .returning();
+    if (!theirs) throw new Error("no run");
+    await db.insert(schema.agentConsultations).values({
+      orgId: org.id,
+      channelId: room.id,
+      messageId: handed.id,
+      askerAgentId: agent.id,
+      askerRunId: runId,
+      targetAgentId: mate.id,
+      targetRunId: theirs.id,
+      waitId: "w",
+      question: "When do we open?",
+      chain: [],
+      expiresAt: new Date(Date.now() + 3_600_000),
+    });
+    const call = { ...ask(), toolUseId: "tu_mate" };
+    const outcome = await w.f.tools?.invoke(await w.contextOf(theirs.id), call);
+    if (outcome?.type !== "question") throw new Error("not asked");
+    const { type: _, kind: __, ...question } = outcome;
+    await postPauseCards(db, theirs, {
+      approvals: [],
+      questions: [{ ...question, id: crypto.randomUUID(), toolUseId: "tu_mate" }],
+      secretRequestIds: [],
+    });
+    const [row] = await questions();
+    expect(row).toMatchObject({
+      channelId: (await openPersonAgentDm(db, org.id, owner.id, mate.id)).id,
+      requestedForUserId: owner.id,
+    });
+    expect((await messageOf(row?.messageId))?.meta.emailLine).toContain("Rui Prado");
+  });
+
+  test("on an outside chat, whose email it is comes before the question", async () => {
+    await world("risky", { reply: () => ({ chunks: [], toolUses: [ask(QUESTION, { choices: ["Nine", "Ten"] })] }) });
+    const { question } = await asked();
+    const card = await messageOf(question.messageId);
+    if (!card) throw new Error("no card");
+    const shown = await surfaceQuestionOf(deps(), w.f.org.id, card, w.f.owner.id, "en");
+    expect(shown?.title).toBe(`"Rui Prado <rui@example.net>": "Opening hours"\n\n${QUESTION}`);
+    expect(shown?.options.map((o) => o.title)).toEqual(["Nine", "Ten"]);
   });
 });
 
