@@ -6056,6 +6056,8 @@
       },
       "deleteNamed": "{{target}} 삭제",
       "replaceNamed": "{{target}} 교체",
+      "replaceNamedWith": "{{target}}을(를) {{source}}(으)로 교체",
+      "replaceWith": "파일을 {{source}}(으)로 교체",
       "trashNamed": "{{target}} 휴지통으로 이동",
       "trashFolderNamed": "{{target}} 폴더를 휴지통으로 이동",
       "restoreNamed": "휴지통에서 {{target}} 복원",

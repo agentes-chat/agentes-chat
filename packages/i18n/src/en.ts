@@ -7224,6 +7224,8 @@ export const en = {
       deleteNamed: "Delete {{target}}",
       /** What a call does to a file of a connected Google Drive, by the file's own name. */
       replaceNamed: "Replace {{target}}",
+      replaceNamedWith: "Replace {{target}} with {{source}}",
+      replaceWith: "Replace a file with {{source}}",
       trashNamed: "Move {{target}} to the trash",
       trashFolderNamed: "Move the folder {{target}} to the trash",
       restoreNamed: "Restore {{target}} from the trash",

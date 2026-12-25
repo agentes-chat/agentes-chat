@@ -6486,6 +6486,8 @@
       },
       "deleteNamed": "Borrar {{target}}",
       "replaceNamed": "Reemplazar {{target}}",
+      "replaceNamedWith": "Reemplazar {{target}} por {{source}}",
+      "replaceWith": "Reemplazar un archivo por {{source}}",
       "trashNamed": "Mover {{target}} a la papelera",
       "trashFolderNamed": "Mover la carpeta {{target}} a la papelera",
       "restoreNamed": "Restaurar {{target}} de la papelera",

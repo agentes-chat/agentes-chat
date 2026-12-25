@@ -6274,6 +6274,8 @@
       },
       "deleteNamed": "{{target}} silme",
       "replaceNamed": "{{target}} dosyasını değiştir",
+      "replaceNamedWith": "{{target}} dosyasını {{source}} ile değiştir",
+      "replaceWith": "Bir dosyayı {{source}} ile değiştir",
       "trashNamed": "{{target}} öğesini çöp kutusuna taşı",
       "trashFolderNamed": "{{target}} klasörünü çöp kutusuna taşı",
       "restoreNamed": "{{target}} öğesini çöp kutusundan geri yükle",

@@ -6303,6 +6303,8 @@
       },
       "deleteNamed": "{{target}} löschen",
       "replaceNamed": "{{target}} ersetzen",
+      "replaceNamedWith": "{{target}} durch {{source}} ersetzen",
+      "replaceWith": "Eine Datei durch {{source}} ersetzen",
       "trashNamed": "{{target}} in den Papierkorb verschieben",
       "trashFolderNamed": "Ordner {{target}} in den Papierkorb verschieben",
       "restoreNamed": "{{target}} aus dem Papierkorb wiederherstellen",

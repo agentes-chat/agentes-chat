@@ -6843,6 +6843,8 @@ export const ptBR = {
       },
       deleteNamed: "Apagar {{target}}",
       replaceNamed: "Substituir {{target}}",
+      replaceNamedWith: "Substituir {{target}} por {{source}}",
+      replaceWith: "Substituir um arquivo por {{source}}",
       trashNamed: "Mover {{target}} para a lixeira",
       trashFolderNamed: "Mover a pasta {{target}} para a lixeira",
       restoreNamed: "Restaurar {{target}} da lixeira",

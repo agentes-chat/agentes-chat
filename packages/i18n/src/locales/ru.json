@@ -6727,6 +6727,8 @@
       },
       "deleteNamed": "Удалить {{target}}",
       "replaceNamed": "Заменить {{target}}",
+      "replaceNamedWith": "Заменить {{target}} на {{source}}",
+      "replaceWith": "Заменить файл на {{source}}",
       "trashNamed": "Переместить {{target}} в корзину",
       "trashFolderNamed": "Переместить папку {{target}} в корзину",
       "restoreNamed": "Восстановить {{target}} из корзины",

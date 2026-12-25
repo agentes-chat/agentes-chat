@@ -6733,6 +6733,8 @@
       },
       "deleteNamed": "Usuń {{target}}",
       "replaceNamed": "Zamień {{target}}",
+      "replaceNamedWith": "Zamień {{target}} na {{source}}",
+      "replaceWith": "Zamień plik na {{source}}",
       "trashNamed": "Przenieś {{target}} do kosza",
       "trashFolderNamed": "Przenieś folder {{target}} do kosza",
       "restoreNamed": "Przywróć {{target}} z kosza",

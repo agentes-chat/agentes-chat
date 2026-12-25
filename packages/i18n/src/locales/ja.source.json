@@ -15437,6 +15437,12 @@
   "approval.titles.replaceNamed": {
     "value": "Replace {{target}}"
   },
+  "approval.titles.replaceNamedWith": {
+    "value": "Replace {{target}} with {{source}}"
+  },
+  "approval.titles.replaceWith": {
+    "value": "Replace a file with {{source}}"
+  },
   "approval.titles.trashNamed": {
     "value": "Move {{target}} to the trash"
   },

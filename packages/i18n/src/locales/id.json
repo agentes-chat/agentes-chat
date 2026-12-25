@@ -6075,6 +6075,8 @@
       },
       "deleteNamed": "Hapus {{target}}",
       "replaceNamed": "Ganti {{target}}",
+      "replaceNamedWith": "Ganti {{target}} dengan {{source}}",
+      "replaceWith": "Ganti file dengan {{source}}",
       "trashNamed": "Pindahkan {{target}} ke sampah",
       "trashFolderNamed": "Pindahkan folder {{target}} ke sampah",
       "restoreNamed": "Pulihkan {{target}} dari sampah",

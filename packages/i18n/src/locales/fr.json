@@ -6492,6 +6492,8 @@
       },
       "deleteNamed": "Supprimer {{target}}",
       "replaceNamed": "Remplacer {{target}}",
+      "replaceNamedWith": "Remplacer {{target}} par {{source}}",
+      "replaceWith": "Remplacer un fichier par {{source}}",
       "trashNamed": "Mettre {{target}} à la corbeille",
       "trashFolderNamed": "Mettre le dossier {{target}} à la corbeille",
       "restoreNamed": "Restaurer {{target}} depuis la corbeille",

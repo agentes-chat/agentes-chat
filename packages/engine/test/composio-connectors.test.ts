@@ -27,6 +27,7 @@ import {
   connectCustomServer,
   connectorListing,
   createAgent,
+  createChannel,
   createConnectorToolSource,
   createFileArtifact,
   createScheduleToolSource,
@@ -792,9 +793,30 @@ describe("tools through Composio", () => {
       g2: { response_data: { name: "Old\ndrafts", mimeType: "application/vnd.google-apps.folder" } },
     };
     w.fake.answer("GOOGLEDRIVE_GET_FILE_METADATA", (args: Record<string, unknown>) => names[String(args.fileId)] ?? {});
-    expect(await detailOf("google_drive_upload_update_file", { fileId: "g1", file_to_upload: "file x" })).toStartWith(
-      "Price list.xlsx\nupload_update_file · fileId=g1",
+    const fileOf = async (title: string, channelId: string) =>
+      (
+        await createFileArtifact(f.artifactDeps, { type: "person", userId: f.owner.id }, f.org.id, {
+          title,
+          name: "prices.xlsx",
+          bytes: new Uint8Array([0x50, 0x4b, 0x03, 0x04]),
+          channelId,
+        })
+      ).id;
+    // A replace names both: Google's file, then the workspace's that goes in, as the agent reads it.
+    const goesIn = await fileOf("prices-\noctober.xlsx", f.general.id);
+    const replace = (fileId: string, file: string) =>
+      detailOf("google_drive_upload_update_file", { fileId, file_to_upload: file });
+    expect(await replace("g1", `file ${goesIn}`)).toBe(
+      `Price list.xlsx\nprices- october.xlsx\nupload_update_file · fileId=g1 · file_to_upload=file ${goesIn}`,
     );
+    // One it can't read, or that is no file: never named, and the card asks.
+    const board = await createChannel(f.db, f.owner.id, f.org.id, { name: "board", visibility: "private" });
+    const unread = await fileOf("Salaries.xlsx", board.id);
+    for (const file of [unread, crypto.randomUUID(), "file x"])
+      expect(await replace("g1", file)).toStartWith("Price list.xlsx\n\nupload_update_file · fileId=g1");
+    // Google's can't be read: the one that goes in still shows. Neither: only the call.
+    expect(await replace("gone", goesIn)).toStartWith("\nprices- october.xlsx\nupload_update_file · fileId=gone");
+    expect(await replace("gone", unread)).toStartWith("upload_update_file · fileId=gone");
     expect(await detailOf("google_drive_trash_file", { file_id: "g2" })).toStartWith(
       "Old drafts/\ntrash_file · file_id=g2",
     );

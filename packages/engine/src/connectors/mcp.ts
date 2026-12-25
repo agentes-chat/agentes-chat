@@ -7,11 +7,13 @@ import type { FetchLike, Transport } from "@modelcontextprotocol/sdk/shared/tran
 import type { jsonSchemaValidator } from "@modelcontextprotocol/sdk/validation/types.js";
 import {
   ARTIFACT_LIMITS,
+  type ArtifactActor,
   type ArtifactDeps,
   createFileArtifact,
   fileBytesOf,
   fileReach,
   hearForModel,
+  readableTitles,
 } from "../artifacts";
 import { recordAudit } from "../audit";
 import {
@@ -511,7 +513,7 @@ const STALE_MAX_MS = 10 * LIST_TTL_MS;
 export const CALLER_META_KEY = "chat.agentes/caller";
 const CALLER_STATEMENT_SECONDS = 60;
 
-/** Google Drive's actions whose card names their file, by the argument that holds its id. */
+/** Google Drive's actions whose card names their files, by the argument that holds the id of Google's. */
 const DRIVE_FILE_ARG: Readonly<Record<string, string>> = {
   GOOGLEDRIVE_UPLOAD_UPDATE_FILE: "fileId",
   GOOGLEDRIVE_TRASH_FILE: "file_id",
@@ -785,7 +787,7 @@ export function createConnectorToolSource(
 
   /**
    * A Google Drive file's name, a folder's with "/" at its end, for the card that replaces or trashes it: the call holds
-   * only its id. Throws when it can't be read in time, and the card then asks without it.
+   * only its id. Throws when it can't be read in time.
    */
   async function driveFileName(connection: ConnectorConnection, fileId: unknown): Promise<string> {
     if (typeof fileId !== "string" || !fileId) throw new Error("the call names no file");
@@ -897,11 +899,17 @@ export function createConnectorToolSource(
         ...(executor ? { actions: composioActions, readScope: customScope(connection.id, "read") } : {}),
         ...(sqlArg ? { sqlReads: { tool: tool.name, arg: sqlArg } } : {}),
         describe,
-        // The name on a line of its own before the call's: the client titles the card with it (`driveFileOf`).
+        // The names before the call's own line, each on one: Google's file, then the one of our Drive that goes in, a
+        // name that can't be read an empty line. The client titles the card with them (`driveFileOf`).
         ...(fileArg
           ? {
-              cardDetail: async (input: Record<string, unknown>) =>
-                `${await driveFileName(connection, input[fileArg])}\n${describe(input).detail}`,
+              cardDetail: async (input: Record<string, unknown>, ctx: ToolContext) => {
+                const names = await Promise.all([
+                  driveFileName(connection, input[fileArg]).catch(() => ""),
+                  ...composioFileArgs(tool.inputSchema).map((arg) => uploadTitle(ctx, input[arg]).catch(() => "")),
+                ]);
+                return [...(names.some(Boolean) ? names : []), describe(input).detail].join("\n");
+              },
             }
           : {}),
         execute: async (input, ctx) => {
@@ -1114,6 +1122,21 @@ export function createConnectorToolSource(
 
 const DRIVE_ID = /[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/i;
 
+const actorOf = (ctx: ToolContext): ArtifactActor => ({
+  type: "agent",
+  agentId: ctx.agentId,
+  channelId: ctx.channelId,
+  threadId: replyThreadOf(ctx),
+  runId: ctx.runId,
+});
+
+/** The title of the Drive file a call uploads (`uploadComposioFiles`), for its card; empty when the agent can't read it. */
+async function uploadTitle(ctx: ToolContext, given: unknown): Promise<string> {
+  const id = DRIVE_ID.exec(String(given))?.[0];
+  const [title = ""] = id ? await readableTitles(ctx.db, actorOf(ctx), ctx.orgId, [id]) : [];
+  return oneLine(title);
+}
+
 /**
  * A Composio action's file arguments (`composioFileArgs`), from the Drive file ids the agent gave to what the action
  * takes: each file the agent may read, sent to Composio's storage as it is. A string is the answer to show instead,
@@ -1130,13 +1153,6 @@ export async function uploadComposioFiles(
   if (names.length === 0) return input;
   const slug = composioAction(way, tool.name);
   if (!slug || !deps.artifacts) return "Files can't be uploaded from this server.";
-  const actor = {
-    type: "agent" as const,
-    agentId: ctx.agentId,
-    channelId: ctx.channelId,
-    threadId: replyThreadOf(ctx),
-    runId: ctx.runId,
-  };
   const out = { ...input };
   for (const name of names) {
     const given = String(input[name]).trim();
@@ -1145,7 +1161,7 @@ export async function uploadComposioFiles(
       return `${name} takes a file of the workspace's Drive by its id, and "${cutText(given, 80)}" isn't one. A file on your computer goes to the Drive first with upload_file, which answers with its id. Nothing was uploaded.`;
     let file: Awaited<ReturnType<typeof fileBytesOf>>;
     try {
-      file = await fileBytesOf({ ...deps.artifacts, db: ctx.db }, actor, ctx.orgId, id);
+      file = await fileBytesOf({ ...deps.artifacts, db: ctx.db }, actorOf(ctx), ctx.orgId, id);
     } catch (error) {
       return `File ${id} can't be uploaded: ${error instanceof Error ? error.message : "it isn't a file you can read"}. Nothing was uploaded.`;
     }
@@ -1210,18 +1226,14 @@ export async function keepComposioFiles(
     }
     if (!artifacts) return { file: name, error: "Files can't be kept on this server." };
     try {
-      const saved = await createFileArtifact(
-        { ...artifacts, db: ctx.db },
-        {
-          type: "agent",
-          agentId: ctx.agentId,
-          channelId: ctx.channelId,
-          threadId: replyThreadOf(ctx),
-          runId: ctx.runId,
-        },
-        ctx.orgId,
-        { title: name, name, bytes: bytes.data, contentType: type || null, note: `From ${from}`, byProduct: true },
-      );
+      const saved = await createFileArtifact({ ...artifacts, db: ctx.db }, actorOf(ctx), ctx.orgId, {
+        title: name,
+        name,
+        bytes: bytes.data,
+        contentType: type || null,
+        note: `From ${from}`,
+        byProduct: true,
+      });
       const reach = await fileReach(ctx.db, ctx.orgId, saved.id);
       return { file: name, savedAs: `file ${saved.id} (untrusted content). ${reach}` };
     } catch (error) {
