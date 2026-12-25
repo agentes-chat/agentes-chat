@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, test } from "bun:test";
+import { afterEach, describe, expect, spyOn, test } from "bun:test";
 import { setupDom } from "../testing/dom";
 
 setupDom();
@@ -112,6 +112,17 @@ describe("formatting helpers", () => {
     expect(at("1.5 litro")).toBeNull();
     expect(at("```\n- um")).toBeNull();
     expect(at("```\nx\n```\n- um")?.value).toBe("```\nx\n```\n- um\n- ");
+    // Backticks that open and close on one line are no code block, as the message is drawn.
+    expect(at("```npm i```\n1. um")?.value).toBe("```npm i```\n1. um\n2. ");
+    // Selected words are replaced, never the item with them.
+    expect(continueList("- um", 2, 4)?.value).toBe("- \n- ");
+  });
+
+  test("a new line under a task starts an open one, and on an empty task ends the list", () => {
+    const at = (value: string) => continueList(value, value.length, value.length)?.value;
+    expect(at("- [ ] um")).toBe("- [ ] um\n- [ ] ");
+    expect(at("1. [x] um")).toBe("1. [x] um\n2. [ ] ");
+    expect(at("- [ ] um\n- [ ] ")).toBe("- [ ] um\n");
   });
 
   test("shortcuts: ⌘/Ctrl + B, I, E, K, ⇧X, ⇧E, ⇧7/8/9", () => {
@@ -307,6 +318,39 @@ describe("Composer toolbar", () => {
     expect(sent).toEqual([]);
     await act(async () => fireEvent.keyDown(box, { key: "Enter" }));
     expect(sent).toEqual(["1. a"]);
+  });
+
+  test("on a touch keyboard Return continues the list, and in plain words is left to the box; neither sends", async () => {
+    const media = spyOn(window, "matchMedia").mockImplementation(
+      (query: string) =>
+        ({
+          matches: query === "(pointer: coarse)",
+          addEventListener: () => {},
+          removeEventListener: () => {},
+        }) as unknown as MediaQueryList,
+    );
+    const points = Object.getOwnPropertyDescriptor(navigator, "maxTouchPoints");
+    Object.defineProperty(navigator, "maxTouchPoints", { configurable: true, value: 5 });
+    try {
+      const sent: string[] = [];
+      render(<Harness sent={sent} />);
+      const box = body().getByRole("textbox", { name: "Mensagem para #eng" }) as HTMLTextAreaElement;
+      await act(async () => fireEvent.change(box, { target: { value: "1. a" } }));
+      box.setSelectionRange(4, 4);
+      await act(async () => fireEvent.keyDown(box, { key: "Enter" }));
+      expect(box.value).toBe("1. a\n2. ");
+      await act(async () => fireEvent.change(box, { target: { value: "oi" } }));
+      let kept = false;
+      await act(async () => {
+        kept = fireEvent.keyDown(box, { key: "Enter" });
+      });
+      expect(kept).toBe(true);
+      expect(sent).toEqual([]);
+    } finally {
+      media.mockRestore();
+      if (points) Object.defineProperty(navigator, "maxTouchPoints", points);
+      else delete (navigator as { maxTouchPoints?: number }).maxTouchPoints;
+    }
   });
 
   test("files: attachments only can be sent; uploads in progress hold the send", async () => {

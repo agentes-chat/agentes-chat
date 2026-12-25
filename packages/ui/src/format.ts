@@ -4,6 +4,7 @@
  * selection. Wrapping toggles (a second press unwraps); line formats
  * (lists, quote) apply to every line the selection touches.
  */
+import { parseMarkdown } from "./markdown";
 
 export type FormatKind =
   | "bold"
@@ -157,24 +158,24 @@ export function insertText(value: string, start: number, end: number, text: stri
   return { value: value.slice(0, start) + text + value.slice(end), start: caret, end: caret };
 }
 
-const LIST_ITEM = /^(\s*)(?:([-*+])|(\d{1,9})([.)]))(\s+)/;
+const LIST_ITEM = /^(\s*)(?:([-*+])|(\d{1,9})([.)]))(\s+)(\[[ xX]\]\s+)?/;
 
 /**
- * A new line under a list item starts the next one, its number or its bullet at the same indent; on an item with no
- * words it ends the list. Null: a plain new line (no item before the caret, or inside a code block).
+ * A new line under a list item starts the next one, its number or its bullet at the same indent, a task's box open; on
+ * an item with no words it ends the list. Null: a plain new line (no item before the caret, or inside a code block).
  */
 export function continueList(value: string, start: number, end: number): TextEdit | null {
   const from = value.lastIndexOf("\n", start - 1) + 1;
   const item = LIST_ITEM.exec(value.slice(from, start));
   if (!item) return null;
-  const fences = value.slice(0, from).match(/^\s*```/gm)?.length ?? 0;
-  if (fences % 2) return null;
-  const [marker, indent, bullet, number, dot, space] = item;
+  if (parseMarkdown(value.slice(0, start)).at(-1)?.type === "code") return null;
+  const [marker, indent, bullet, number, dot, space, task] = item;
   const nl = value.indexOf("\n", end);
   const to = nl < 0 ? value.length : nl;
-  if (!(value.slice(from + marker.length, start) + value.slice(end, to)).trim())
+  if (start === end && !(value.slice(from + marker.length, start) + value.slice(end, to)).trim())
     return { value: value.slice(0, from) + value.slice(to), start: from, end: from };
-  return insertText(value, start, end, `\n${indent}${bullet ?? `${Number(number) + 1}${dot}`}${space}`);
+  const next = `${indent}${bullet ?? `${Number(number) + 1}${dot}`}${space}${task ? "[ ] " : ""}`;
+  return insertText(value, start, end, `\n${next}`);
 }
 
 /**
