@@ -448,6 +448,8 @@ A task whose pull request was merged stayed In review until someone moved it; on
   ends done and nothing else is open, the task closes (`closeHeldTask`; a run's end queues it as `issue.work_ended`),
   unless someone moved it since the merge. The run whose own call made the merge is no exception: its task closes when
   that run ends. One that failed or was stopped leaves the task In review, for a person or for the next run on it.
+  A run with no task reads nothing at its end. In the task's conversation only its assignees' runs are work on it.
+  A merge while the task is out of review only goes in its history: someone wants more work on it.
 - **Out of order.** GitHub doesn't deliver in order. A link keeps GitHub's own time of the last close or reopening heard
   (`pullRequests[].at`, from `closed_at`, else `updated_at`), and an older one changes nothing. A merge is final.
 - **The agent is told what was done.** The notice of a merge that wakes the pull request's agent says its task is done

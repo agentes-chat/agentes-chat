@@ -7,6 +7,7 @@ import {
   desc,
   type Executor,
   eq,
+  gt,
   inArray,
   isNull,
   notInArray,
@@ -1961,7 +1962,24 @@ export async function openOnTask(
   );
   if (steps) return { event: "pr_merged_open_steps", count: steps, what: "sub-tasks are not finished" };
   const unfinished = { event: "pr_merged_open", count: 0, what: "the work isn't finished" };
-  if (task.blocked || pullsOf(task).some((p) => !p.state)) return unfinished;
+  if (pullsOf(task).some((p) => !p.state)) return unfinished;
+  // Work that failed stays marked on the task, though a later run on it finished the job.
+  if (
+    task.blocked &&
+    !(
+      task.blocked.reason === "failed" &&
+      (await db.$count(
+        agentRuns,
+        and(
+          eq(agentRuns.orgId, task.orgId),
+          eq(agentRuns.issueId, task.id),
+          eq(agentRuns.status, "done"),
+          gt(agentRuns.finishedAt, new Date(task.blocked.since)),
+        ),
+      ))
+    )
+  )
+    return unfinished;
   const { agentWorks } = schema;
   const going =
     (await db.$count(
@@ -1972,7 +1990,7 @@ export async function openOnTask(
         inArray(agentWorks.status, ["queued", "live"]),
       ),
     )) ||
-    // One asked in the task's conversation is linked to it only once it starts.
+    // An assignee's run asked in the task's conversation is linked to it only once it starts (`linkRunToIssue`).
     (await db.$count(
       agentRuns,
       and(
@@ -1980,7 +1998,18 @@ export async function openOnTask(
         inArray(agentRuns.status, [...ACTIVE_RUN_STATUSES]),
         or(
           eq(agentRuns.issueId, task.id),
-          task.conversationChannelId ? eq(agentRuns.channelId, task.conversationChannelId) : undefined,
+          task.conversationChannelId
+            ? and(
+                eq(agentRuns.channelId, task.conversationChannelId),
+                inArray(
+                  sql`${agentRuns.agentId}::text`,
+                  db
+                    .select({ id: issueAssignees.assigneeId })
+                    .from(issueAssignees)
+                    .where(and(eq(issueAssignees.issueId, task.id), eq(issueAssignees.assigneeType, "agent"))),
+                ),
+              )
+            : undefined,
         ),
       ),
     ));
@@ -2023,7 +2052,7 @@ export async function closeHeldTask(
       return null;
     const [updated] = await tx
       .update(issues)
-      .set({ status: "done", columnId: null, boardRank: topRank(), updatedAt: new Date() })
+      .set({ status: "done", blocked: null, columnId: null, boardRank: topRank(), updatedAt: new Date() })
       .where(eq(issues.id, issueId))
       .returning();
     if (!updated) return null;
@@ -2072,20 +2101,28 @@ export async function settleLinkedPull(
         isIt(p) ? { ...p, state, at: pull.at || p.at } : p,
       ) as unknown as Record<string, unknown>[];
       const set: Partial<typeof issues.$inferInsert> = { pullRequests };
-      if (state !== "merged" || current.status !== "in_review") {
+      if (state !== "merged" || !OPEN_FOR_WORK.has(current.status)) {
         await tx.update(issues).set(set).where(eq(issues.id, id));
         return null;
       }
-      const open = await openOnTask(tx, { ...current, pullRequests });
       const author = by.actor ??
         link.openedBy ?? { type: current.createdByType as WorkActor["type"], id: current.createdById };
       const outside = by.actor ? {} : { login: by.login };
+      const whose = `merged PR #${link.number}${by.actor ? "" : ` (${by.login} on GitHub)`}`;
+      // Taken out of review, someone still wants work on it: only its history says so.
+      if (current.status !== "in_review") {
+        const [kept] = await tx.update(issues).set(set).where(eq(issues.id, id)).returning();
+        const data = { number: link.number, url: link.url, ...outside };
+        if (kept) await addActivity(tx, kept, { kind: "event", author, text: whose, event: "pr_merged", data });
+        return kept ?? null;
+      }
+      const open = await openOnTask(tx, { ...current, pullRequests });
       const [updated] = await tx
         .update(issues)
         .set({
           ...set,
           updatedAt: new Date(),
-          ...(open ? {} : { status: "done" as const, columnId: null, boardRank: topRank() }),
+          ...(open ? {} : { status: "done" as const, blocked: null, columnId: null, boardRank: topRank() }),
         })
         .where(eq(issues.id, id))
         .returning();
@@ -2093,7 +2130,7 @@ export async function settleLinkedPull(
       await addActivity(tx, updated, {
         kind: "event",
         author,
-        text: `merged PR #${link.number}${by.actor ? "" : ` (${by.login} on GitHub)`}${open ? `, the task stays ${STATUS_WORDS.in_review}: ${open.what}` : ""}`,
+        text: `${whose}${open ? `, the task stays ${STATUS_WORDS.in_review}: ${open.what}` : ""}`,
         event: open?.event ?? "pr_merged",
         data: { number: link.number, url: link.url, ...(open?.count ? { count: open.count } : {}), ...outside },
       });

@@ -1,4 +1,4 @@
-import { and, type Executor, eq, inArray, isNull, or, schema } from "@agenteschat/db";
+import { and, type Executor, eq, inArray, isNull, schema } from "@agenteschat/db";
 import { enqueue } from "./outbox";
 
 const { issues, artifacts } = schema;
@@ -91,29 +91,24 @@ export async function issueWorkBrief(
 export const TASK_WORK_ENDED_JOB = "issue.work_ended";
 
 /**
- * With the end of a run, in its transaction: a job for each task in review it worked on, linked to it or asked in the
- * task's own conversation. Queued whether or not a merge left the task for it: one landing in the same instant can't be
- * seen from here, while the job reads the task under its lock.
+ * With the end of a run, in its transaction: a job for the task in review it worked on. Queued whether or not a merge
+ * left the task for it: one landing in the same instant can't be seen from here, while the job reads the task under its
+ * lock. A run with no task costs no query.
  */
 export async function queueTaskWorkEnded(
   tx: Executor,
-  run: Pick<typeof schema.agentRuns.$inferSelect, "id" | "orgId" | "agentId" | "channelId" | "issueId">,
+  run: Pick<typeof schema.agentRuns.$inferSelect, "id" | "orgId" | "agentId" | "issueId">,
 ) {
-  const tasks = await tx
+  if (!run.issueId) return;
+  const [task] = await tx
     .select({ id: issues.id })
     .from(issues)
-    .where(
-      and(
-        eq(issues.orgId, run.orgId),
-        eq(issues.status, "in_review"),
-        or(eq(issues.conversationChannelId, run.channelId), run.issueId ? eq(issues.id, run.issueId) : undefined),
-      ),
-    );
-  for (const { id } of tasks)
-    await enqueue(tx, {
-      orgId: run.orgId,
-      kind: TASK_WORK_ENDED_JOB,
-      payload: { issueId: id, agentId: run.agentId, runId: run.id },
-      dedupeKey: `${TASK_WORK_ENDED_JOB}:${id}:${run.id}`,
-    });
+    .where(and(eq(issues.orgId, run.orgId), eq(issues.id, run.issueId), eq(issues.status, "in_review")));
+  if (!task) return;
+  await enqueue(tx, {
+    orgId: run.orgId,
+    kind: TASK_WORK_ENDED_JOB,
+    payload: { issueId: task.id, agentId: run.agentId, runId: run.id },
+    dedupeKey: `${TASK_WORK_ENDED_JOB}:${task.id}:${run.id}`,
+  });
 }

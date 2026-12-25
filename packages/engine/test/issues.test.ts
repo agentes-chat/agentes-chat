@@ -876,7 +876,9 @@ describe("issues", () => {
     await updateIssue(deps, owner, f.org.id, task.id, { status: "in_progress" });
     await settle(7);
     expect(await read()).toMatchObject({ status: "in_progress", pullRequests: [{ number: 7, state: "merged" }] });
-    expect(await said()).toEqual([]);
+    // Its history says it, once.
+    await settle(7);
+    expect((await said()).map((a) => a.textCode)).toEqual(["pr_merged"]);
     await updateIssue(deps, agent, f.org.id, task.id, { addPullRequest: { number: 7, url: url(7) } });
     await updateIssue(deps, agent, f.org.id, task.id, { addPullRequest: { number: 8, url: url(8) } });
     await settle(8);
@@ -956,7 +958,8 @@ describe("issues", () => {
   });
 
   test("a run still on the task at the merge closes it when it ends, once; one that failed or was stopped doesn't", async () => {
-    const { task, settle, read, said } = await inReview([1, 2, 3, 4]);
+    const { deps, owner, task, settle, read, said } = await inReview([1, 2, 3, 4]);
+    await updateIssue(deps, owner, f.org.id, task.id, { assignees: [{ type: "agent", id: f.agent.id }] });
     const conversation = await openTaskConversation(f.db, person(f.owner.id), f.org.id, task.id);
     const [linked, asked, failed, stopped] = await insertRuns(f, 4);
     if (!linked || !asked || !failed || !stopped) throw new Error("no runs");
@@ -980,6 +983,8 @@ describe("issues", () => {
     await set(asked.id, { status: "waiting_input" });
     await settle(4);
     expect((await said()).map((a) => a.textCode)).toEqual(Array(4).fill("pr_merged_open"));
+    // Started, it is linked to the task.
+    await set(asked.id, { issueId: task.id });
     expect(await ends(asked.id, "done")).toBe("done");
     expect((await said()).slice(4)).toMatchObject([
       { textCode: "status_changed", auto: true, author: { type: "agent", id: f.agent.id } },
@@ -996,6 +1001,42 @@ describe("issues", () => {
       await drainOutbox(f.db, f.handlers);
       expect((await again.read()).status).toBe("in_review");
     }
+  });
+
+  test("work that failed holds the task until a later run on it ends done", async () => {
+    const { task, settle, read } = await inReview([1]);
+    const since = new Date(Date.now() - 60_000).toISOString();
+    await f.db
+      .update(schema.issues)
+      .set({ blocked: { reason: "failed", since } })
+      .where(eq(schema.issues.id, task.id));
+    await settle(1);
+    expect((await read()).status).toBe("in_review");
+    const [run] = await insertRuns(f, 1);
+    const id = run?.id ?? "";
+    await f.db.update(schema.agentRuns).set({ issueId: task.id, status: "running" }).where(eq(schema.agentRuns.id, id));
+    await transitionRun(f.db, id, "running", "done");
+    await drainOutbox(f.db, f.handlers);
+    expect(await read()).toMatchObject({ status: "done", blocked: null });
+  });
+
+  test("an agent the task isn't assigned to, answering in its conversation, doesn't hold it", async () => {
+    const { task, settle, read } = await inReview([1]);
+    const conversation = await openTaskConversation(f.db, person(f.owner.id), f.org.id, task.id);
+    const nova = await createAgent(
+      f.db,
+      f.owner.id,
+      f.org.id,
+      { name: "Nova", handle: "nova" },
+      { model: f.agent.model },
+    );
+    const [run] = await insertRuns(f, 1);
+    await f.db
+      .update(schema.agentRuns)
+      .set({ agentId: nova.id, channelId: conversation.channelId, status: "running" })
+      .where(eq(schema.agentRuns.id, run?.id ?? ""));
+    await settle(1);
+    expect((await read()).status).toBe("done");
   });
 
   test("a close and a reopening told out of order leave the pull request as GitHub had it last", async () => {
