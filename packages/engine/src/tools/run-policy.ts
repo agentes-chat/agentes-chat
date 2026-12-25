@@ -175,7 +175,10 @@ const SELF_WORK = new Set(["work_in_background", "post_update", "steer_work", "s
  */
 const MAIL_SELF = new Set([...SELF_WORK, "request_approval", "withdraw_request"]);
 
-/** What wakes the agent later, in a run of its own: the end of work it started, or a person's answer to its card. */
+/**
+ * What wakes the agent later, in a run of its own, to go on: the end of work it started, or a person's answer to its
+ * card. Not a card the person's click finishes (`propose_agent`).
+ */
 const COMES_BACK = new Set([
   "ask_agent",
   "tell_agent",
@@ -195,8 +198,6 @@ const COMES_BACK = new Set([
   "offer_connect_app",
   "offer_install_skill",
   "offer_proxy",
-  "propose_agent",
-  "propose_team",
   "propose_mission",
 ]);
 export const comesBackLater = (tool: PolicyTool): boolean =>
