@@ -4742,6 +4742,12 @@ export interface WhenAsksChange {
 }
 
 /**
+ * Saves of when agents ask, one after another: the last choice made is the one that stays, and its Undo puts back the
+ * one before it.
+ */
+const whenAsksInLine = (orgId: string) => ({ id: `when-asks:${orgId}` });
+
+/**
  * When an agent asks ("Change when it asks" on the web, the request's screen on the phone): one agent's own level, or
  * with `everyAgent` the workspace's for every agent (their own choices cleared). Resolves to the levels before, for
  * "Undo" (`undoWhenAsksMutation`). Saved, the new levels are in the agents' list before it is read again
@@ -4750,6 +4756,7 @@ export interface WhenAsksChange {
  */
 export function changeWhenAsksMutation(api: ApiClient, qc: QueryClient, orgId: string) {
   return mutationOptions({
+    scope: whenAsksInLine(orgId),
     mutationFn: async ({ agentId, level, everyAgent }: WhenAsksChange) => {
       const [agents, settings] = await Promise.all([
         qc.ensureQueryData({ queryKey: keys.agents(orgId), queryFn: () => api.agents.list(orgId) }),
@@ -4792,6 +4799,7 @@ export function useChangeWhenAsks(orgId: string) {
  */
 export function undoWhenAsksMutation(api: ApiClient, qc: QueryClient, orgId: string) {
   return mutationOptions({
+    scope: whenAsksInLine(orgId),
     mutationFn: async ({ before, everyAgent }: { before: LevelsBefore; everyAgent?: boolean }) => {
       if (everyAgent) await api.orgs.setApprovalsLevel(orgId, { level: before.workspace });
       const saved: Agent[] = [];
