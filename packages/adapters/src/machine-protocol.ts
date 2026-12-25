@@ -5138,9 +5138,11 @@ export type RunnerFrame =
       token?: string;
       /** Its model is still writing `args` (`MCP_LIVE`): what there is of them. `mcp.more` brings the rest. */
       open?: true;
+      /** Its model's message ended before `args` were whole: no more of them comes. */
+      cut?: true;
     }
-  /** All there is by now of the `args` of a call sent `open`. Without `open`: they are whole, or it was cut there. */
-  | { type: "mcp.more"; callId: string; args: Record<string, unknown>; open?: true }
+  /** All there is by now of the `args` of a call sent `open`. With neither `open` nor `cut`, they are whole. */
+  | { type: "mcp.more"; callId: string; args: Record<string, unknown>; open?: true; cut?: true }
   /** Protocol 8: the bridge asks which tools this run may use (`tools/list`); answered with `mcp.tools`. */
   | { type: "mcp.list"; callId: string; taskId: string; token: string }
   /** Protocol 8: one event of a running `brain.turn`. */
@@ -6136,7 +6138,7 @@ export function parseRunnerFrame(raw: string): RunnerFrame | null {
         tool: f.tool.slice(0, 64),
         args,
         ...(isRunToolToken(f.token) ? { token: f.token } : {}),
-        ...(f.open === true ? { open: true } : {}),
+        ...(f.open === true ? { open: true } : f.cut === true ? { cut: true } : {}),
       };
     }
     case "mcp.more": {
@@ -6146,7 +6148,7 @@ export function parseRunnerFrame(raw: string): RunnerFrame | null {
         type: "mcp.more",
         callId: f.callId.slice(0, 64),
         args: f.args,
-        ...(f.open === true ? { open: true } : {}),
+        ...(f.open === true ? { open: true } : f.cut === true ? { cut: true } : {}),
       };
     }
     case "mcp.list":

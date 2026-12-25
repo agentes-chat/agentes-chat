@@ -20,11 +20,12 @@ async function setup({ live = true, secret = "" } = {}) {
     ...(secret ? { redact: (text: string) => text.replaceAll(secret, "[hidden]") } : {}),
   };
   const bridge = new McpBridge({ socketPath: "unused", task: (id) => (id === PROCESS ? info : null) });
-  bridge.attach((f) => {
+  const take = (f: RunnerFrame) => {
     if (f.type !== "mcp.list") return void sent.push(structuredClone(f));
     const tool = { name: TOOL, description: "", inputSchema: {}, ...(live ? { _meta: { "agentes/live": "do" } } : {}) };
     bridge.tools({ type: "mcp.tools", callId: f.callId, ok: true, tools: [tool] });
-  });
+  };
+  bridge.attach(take);
   await bridge.handle({ taskId: PROCESS, token, tool: "", args: {}, kind: "list" });
   const parser = new ClaudeStreamParser();
   parser.onWriting = (call) => bridge.writing(PROCESS, call);
@@ -41,10 +42,16 @@ async function setup({ live = true, secret = "" } = {}) {
     const calls = sent.filter((f) => f.type === "mcp.call");
     bridge.result({ type: "mcp.result", callId: calls[n]?.callId ?? "", ok: true, text });
   };
-  return { sent, event, write, begin, ask, answer };
+  /** The link to the server drops, or comes back. */
+  const link = (up: boolean) => (up ? bridge.attach(take, { mcpOnce: true }) : bridge.detach());
+  return { sent, event, write, begin, ask, answer, link };
 }
 const scripts = (sent: RunnerFrame[]) =>
-  sent.map((f) => (f.type === "mcp.call" || f.type === "mcp.more" ? [f.type, f.args.do, f.open === true] : f.type));
+  sent.map((f) =>
+    f.type === "mcp.call" || f.type === "mcp.more"
+      ? [f.type, f.args.do, f.open ? "open" : f.cut ? "cut" : "whole"]
+      : f.type,
+  );
 
 test("a call goes to the server with its first line, the rest follows, and Claude Code's own ask gets its answer", async () => {
   const { sent, event, write, begin, ask, answer } = await setup();
@@ -60,10 +67,10 @@ test("a call goes to the server with its first line, the rest follows, and Claud
   event({ type: "content_block_stop" });
   const script = '# Drums\nclick Kick, step 1\nclick Kick, step 5\nclick "Snare"';
   expect(scripts(sent)).toEqual([
-    ["mcp.call", "# Drums\n", true],
-    ["mcp.more", "# Drums\nclick Kick, step 1\n", true],
-    ["mcp.more", "# Drums\nclick Kick, step 1\nclick Kick, step 5\n", true],
-    ["mcp.more", script, false],
+    ["mcp.call", "# Drums\n", "open"],
+    ["mcp.more", "# Drums\nclick Kick, step 1\n", "open"],
+    ["mcp.more", "# Drums\nclick Kick, step 1\nclick Kick, step 5\n", "open"],
+    ["mcp.more", script, "whole"],
   ]);
   const asked = ask("t1", script);
   answer(0, "Beat on");
@@ -81,8 +88,8 @@ test("a message cut midway ends its call at the lines it had, and the next one h
   write('{"do": "click Kick, step 1\\n"}');
   event({ type: "content_block_stop" });
   expect(scripts(sent)).toEqual([
-    ["mcp.call", "click Kick, step 1\n", true],
-    ["mcp.more", "click Kick, step 1\n", false],
+    ["mcp.call", "click Kick, step 1\n", "open"],
+    ["mcp.more", "click Kick, step 1\n", "cut"],
   ]);
   const asked = ask("t2", "click Kick, step 1\n");
   answer(0, "Clicked “Kick, step 1”.");
@@ -94,6 +101,51 @@ test("a message cut midway ends its call at the lines it had, and the next one h
   expect(await third).toEqual({ ok: true, text: "Clicked “Kick, step 5”." });
 });
 
+test("a call whose input ends as no JSON is one its executor never makes: the next one hears what its lines did", async () => {
+  const { sent, event, write, begin, ask, answer } = await setup();
+  begin("t1");
+  write('{"do": "click One\\nclick Two\\n" "why": ""}');
+  event({ type: "content_block_stop" });
+  expect(scripts(sent)).toEqual([
+    ["mcp.call", "click One\nclick Two\n", "open"],
+    ["mcp.more", "click One\nclick Two\n", "cut"],
+  ]);
+  const asked = ask("t2", "click One\nclick Two\n");
+  answer(0, "Clicked both.");
+  expect(await asked).toEqual({ ok: false, error: `${CUT_WHILE_WRITTEN}\nClicked both.` });
+});
+
+test("a call its model writes on while the link is down goes again with all it has by then, and then on", async () => {
+  const { sent, event, write, begin, ask, answer, link } = await setup();
+  begin("t1");
+  write('{"do": "click One\\n');
+  link(false);
+  write("click Two\\n");
+  link(true);
+  write('click Three"}');
+  event({ type: "content_block_stop" });
+  const script = "click One\nclick Two\nclick Three";
+  expect(scripts(sent)).toEqual([
+    ["mcp.call", "click One\n", "open"],
+    ["mcp.call", "click One\nclick Two\n", "open"],
+    ["mcp.more", script, "whole"],
+  ]);
+  const asked = ask("t1", script);
+  answer(1, "All three");
+  expect(await asked).toEqual({ ok: true, text: "All three" });
+
+  // Cut while it was down: it says so as it goes again.
+  begin("t2");
+  write('{"do": "click Four\\n');
+  link(false);
+  event({ type: "message_start", message: { id: "m2" } });
+  link(true);
+  expect(scripts(sent.slice(3))).toEqual([
+    ["mcp.call", "click Four\n", "open"],
+    ["mcp.call", "click Four\n", "cut"],
+  ]);
+});
+
 test("a server that doesn't say it can start early gets the call whole, once", async () => {
   const { sent, event, write, begin, ask, answer } = await setup({ live: false });
   begin("t1");
@@ -103,7 +155,7 @@ test("a server that doesn't say it can start early gets the call whole, once", a
   const asked = ask("t1", "click Save\nclick Send");
   answer(0, "Sent");
   expect(await asked).toEqual({ ok: true, text: "Sent" });
-  expect(scripts(sent)).toEqual([["mcp.call", "click Save\nclick Send", false]]);
+  expect(scripts(sent)).toEqual([["mcp.call", "click Save\nclick Send", "whole"]]);
 });
 
 test("a second call of the tool in one message waits for the first", async () => {
@@ -121,22 +173,28 @@ test("a second call of the tool in one message waits for the first", async () =>
   answer(1, "Two");
   expect(await second).toEqual({ ok: true, text: "Two" });
   expect(scripts(sent)).toEqual([
-    ["mcp.call", "click One\n", true],
-    ["mcp.more", "click One\n", false],
-    ["mcp.call", "click Two\nclick Three", false],
+    ["mcp.call", "click One\n", "open"],
+    ["mcp.more", "click One\n", "whole"],
+    ["mcp.call", "click Two\nclick Three", "whole"],
   ]);
 });
 
-test("a secret of several lines never leaves in pieces: its text waits for its end, and is hidden", async () => {
+test.each([
+  ['"""\n', '\n"""'],
+  ['"', '"'],
+])("a secret of several lines never leaves in pieces: its text, from %p, waits for its end", async (from, to) => {
   const { sent, event, write, begin } = await setup({ secret: "line one\nline two" });
+  const script = (key: string) => `click Notes\nset Key = ${from}${key}${to}\n`;
+  const json = JSON.stringify({ do: `${script("line one\nline two")}click Save` });
+  const middle = json.indexOf("line two") + 4;
   begin("t1");
-  write('{"do": "click Notes\\nset Key = \\"\\"\\"\\nline one\\nline tw');
-  write('o\\n\\"\\"\\"\\nclick Save"}');
+  write(json.slice(0, middle));
+  write(json.slice(middle));
   event({ type: "content_block_stop" });
   expect(scripts(sent)).toEqual([
-    ["mcp.call", "click Notes\n", true],
-    ["mcp.more", 'click Notes\nset Key = """\n[hidden]\n"""\n', true],
-    ["mcp.more", 'click Notes\nset Key = """\n[hidden]\n"""\nclick Save', false],
+    ["mcp.call", "click Notes\n", "open"],
+    ["mcp.more", script("[hidden]"), "open"],
+    ["mcp.more", `${script("[hidden]")}click Save`, "whole"],
   ]);
 });
 

@@ -292,8 +292,11 @@ function goesOn(lines: string[], from: number): { line: string; end: number } | 
   return { line, end: -1 };
 }
 
-/** The lines of a script, one written over several (from `"""` to `"""`, or from `"` to `"`) as one. */
-function* written(text: string, open: boolean) {
+/**
+ * The lines of a script, one written over several (from `"""` to `"""`, or from `"` to `"`) as one, and which of the
+ * text's own comes after each.
+ */
+function* written(text: string, open: boolean): Generator<{ line: string; next: number }> {
   const lines = text.split("\n");
   if (open) lines.pop();
   for (let i = 0; i < lines.length; i++) {
@@ -301,13 +304,13 @@ function* written(text: string, open: boolean) {
     const more = line.includes('"""') ? undefined : goesOn(lines, i);
     if (more && more.end < 0 && open) return;
     if (more && more.end > 0) {
-      yield more.line;
       i = more.end;
+      yield { line: more.line, next: i + 1 };
       continue;
     }
     const block = /^(.*?)"""(.*)$/.exec(line);
     if (!block || block[2]?.includes('"""')) {
-      yield line.replaceAll('"""', '"');
+      yield { line: line.replaceAll('"""', '"'), next: i + 1 };
       continue;
     }
     const end = lines.findIndex((l, at) => at > i && l.includes('"""'));
@@ -315,10 +318,19 @@ function* written(text: string, open: boolean) {
     const body = lines.slice(i + 1, end < 0 ? undefined : end);
     const last = end < 0 ? "" : (lines[end] ?? "").replace(/"""[\s\S]*$/, "");
     const all = [block[2], ...body, last].filter((l, at, { length }) => l || (at > 0 && at < length - 1));
-    yield `${block[1]}${all.join("\\n")}`;
-    if (end < 0) return;
-    i = end;
+    i = end < 0 ? lines.length : end;
+    yield { line: `${block[1]}${all.join("\\n")}`, next: i + 1 };
   }
+}
+
+/** A script still being written, up to its last line that is whole: a text of several lines waits for its end. */
+export function wholeLines(text: string): string {
+  let to = 0;
+  for (const { next } of written(text, true)) to = next;
+  return text
+    .split("\n", to)
+    .map((line) => `${line}\n`)
+    .join("");
 }
 
 /**
@@ -335,7 +347,7 @@ export function readScript(text: string, open = false): BrowserScript {
   let tempo: Tempo | undefined;
   let paced = true;
   let first = true;
-  for (const line of written(text, open)) {
+  for (const { line } of written(text, open)) {
     if (!line || line.startsWith("```") || line.startsWith("//")) continue;
     if (line.startsWith("#")) {
       if (first) script.part = line.replace(/^#+\s*/, "").slice(0, 200) || undefined;
@@ -405,7 +417,7 @@ const COMMAND =
  * does them, with no words for a person.
  */
 export function isScript(text: string): boolean {
-  const lines = [...written(text, false)].filter((line) => line && !/^(?:```|\/\/)/.test(line));
+  const lines = [...written(text, false)].map(({ line }) => line).filter((line) => line && !/^(?:```|\/\/)/.test(line));
   const commands = lines[0]?.startsWith("#") ? lines.slice(1) : lines;
   const [only] = commands;
   return !!only && commands.every((line) => COMMAND.test(line)) && (lines.length > 1 || / = | @ /.test(only));

@@ -18,6 +18,7 @@ import os from "node:os";
 import path from "node:path";
 import { createInterface } from "node:readline";
 import { PassThrough } from "node:stream";
+import { wholeLines } from "@agenteschat/adapters/browser-script";
 import { COMMAND_MAX_SECONDS, TOOL_CALL_TIMEOUT_MS, toolCallTimeoutMs } from "@agenteschat/adapters/call-time";
 import {
   ASK_AFTER_TASK,
@@ -498,11 +499,8 @@ export function writtenLines(json: string, field: string): string {
   const rest = json.slice(json.indexOf(start) + start.length);
   // Up to the quote that closes it, or as far as it got without a character cut in half.
   const [text = ""] = /^(?:[^"\\]|\\u[\da-fA-F]{4}|\\[^u])*/.exec(rest) ?? [];
-  const said = JSON.parse(`"${text}"`) as string;
-  const whole = said.slice(0, said.lastIndexOf("\n") + 1);
-  // A text of several lines waits for its end: a secret in it is only known, and hidden, as a whole.
-  const marks = whole.split('"""');
-  return marks.length % 2 ? whole : whole.slice(0, whole.lastIndexOf("\n", whole.lastIndexOf('"""')) + 1);
+  // A text of several lines waits for its end there: a secret in it is only known, and hidden, as a whole.
+  return wholeLines(JSON.parse(`"${text}"`) as string);
 }
 
 /**
@@ -888,7 +886,7 @@ export class McpBridge {
     const begun = this.begun.get(key);
     if (begun) {
       this.begun.delete(key);
-      this.more(begun, args, false);
+      this.more(begun, args, "whole");
       return begun.reply;
     }
     return this.call(taskId, info, tool, args).reply;
@@ -936,9 +934,10 @@ export class McpBridge {
     const args = { [field]: info.redact ? info.redact(text) : text };
     if (begun) {
       const all = end === "whole" ? inputOf(json) : undefined;
-      if (all) this.more(begun, info.redact ? (redactDeep(all, info.redact) as typeof all) : all, false);
-      else this.more(begun, args, !end);
-      if (end !== "cut") return;
+      if (all) return this.more(begun, info.redact ? (redactDeep(all, info.redact) as typeof all) : all, "whole");
+      this.more(begun, args, end && "cut");
+      if (!end) return;
+      // Cut midway, or no JSON at its end: the executor doesn't make the call.
       this.begun.delete(key);
       this.cut.set(taskId, begun);
       return;
@@ -952,16 +951,18 @@ export class McpBridge {
   }
 
   /** All there is by now of a call that is being written. */
-  private more({ frame }: Begun, args: Record<string, unknown>, open: boolean) {
-    if (!frame.open || (open && JSON.stringify(args) === JSON.stringify(frame.args))) return;
+  private more({ frame }: Begun, args: Record<string, unknown>, end?: WrittenCall["end"]) {
+    if (!frame.open || (!end && JSON.stringify(args) === JSON.stringify(frame.args))) return;
     frame.args = args;
-    if (!open) delete frame.open;
+    if (end) delete frame.open;
+    if (end === "cut") frame.cut = true;
     // Not sent yet, it goes with all it has. Answered already, nobody waits for the rest.
     if (this.waiting.has(frame.callId) || !this.pending.has(frame.callId)) return;
     try {
-      this.send?.({ type: "mcp.more", callId: frame.callId, args, ...(open ? { open } : {}) });
+      const { callId, open, cut } = frame;
+      this.send?.({ type: "mcp.more", callId, args, ...(open ? { open } : {}), ...(cut ? { cut } : {}) });
     } catch {
-      // The connection is going, and the call with it.
+      // The socket broke while sending: the call goes again on the next connection, with all it has.
     }
   }
 
