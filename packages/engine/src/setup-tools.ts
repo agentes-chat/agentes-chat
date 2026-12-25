@@ -42,6 +42,7 @@ import { showRows } from "./context/tools";
 import { publishMessageCreated } from "./events";
 import { EXPLAIN_AGENT_TOOL, explainsEmail, explainTools } from "./explain-tools";
 import { agentNamed, editDistance, firstOf } from "./format";
+import { isGitHostId } from "./git/hosts/refs";
 import { createDepartmentAction } from "./lodi-actions/channels";
 import { updateChannel } from "./management";
 import { insertMessage, messageView, parseMentionHandles } from "./messages";
@@ -1212,10 +1213,10 @@ export function createSetupToolSource(deps: {
           if (!at) return NOBODY_READS;
           const forUserId = await personBehindCall(ctx);
           const acts = await whoActs(ctx, forUserId, "manage_connectors", at.channelId);
-          // Anyone may connect their own (GitHub stays the team's): the card opens on "Pessoal" for them.
+          // Anyone may connect their own (a git host stays the team's): the card opens on "Pessoal" for them.
           const own =
             acts !== "person" &&
-            known?.id !== "github" &&
+            !isGitHostId(known?.id) &&
             !!forUserId &&
             !!(await getMembership(ctx.db, forUserId, ctx.orgId));
           const already = await connectedAlready(ctx, known, url, forUserId);

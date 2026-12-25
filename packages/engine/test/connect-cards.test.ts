@@ -10,6 +10,7 @@ import {
   ensureTaskConversation,
   expireCardAsks,
   insertMessage,
+  listNotifications,
   listWaiting,
   type ServerProbe,
   settleConnectCards,
@@ -224,10 +225,15 @@ test("who can't connect it doesn't get the row: whoever here may does, also once
   // Asked, it goes on waiting on who can connect it.
   await askAdmins({ db: f.db }, bia.id, f.org.id, { what: "connector", messageId: card.id });
   expect(await waiting(f, f.owner.id)).toMatchObject([{ source: { messageId: card.id } }]);
+  // Every git host is the team's to connect.
+  const why = "To read the code.";
+  for (const app of ["GitLab", "Bitbucket"]) await offer(f, await runFor(f, bia.id, `connect ${app}`), { app, why });
+  expect(await waiting(f, bia.id)).toEqual([]);
+  expect((await waiting(f, f.owner.id)).map((w) => w.source.label).sort()).toEqual(["Bitbucket", "GitHub", "GitLab"]);
   // One they can connect as their own waits on them alone, until they send it on.
   const linear = await offer(f, await runFor(f, bia.id, "connect Linear"), { app: "Linear", why: "To read." });
   expect(await waiting(f, bia.id)).toMatchObject([{ source: { label: "Linear" } }]);
-  expect(await waiting(f, f.owner.id)).toHaveLength(1);
+  expect(await waiting(f, f.owner.id)).toHaveLength(3);
   await askAdmins({ db: f.db }, bia.id, f.org.id, { what: "connector", messageId: linear.id });
   expect(await waiting(f, bia.id)).toEqual([]);
 });
@@ -292,5 +298,6 @@ test("a card in a task's conversation waits on who reads the task, and on nobody
   expect(card.channelId).toBe(room.channelId);
   expect(await waiting(f, bia.id)).toMatchObject([{ source: { messageId: card.id, threadId: room.rootId } }]);
   await offer(f, await at(caio.id), { app: "Linear", why: "To read the issues." });
-  expect(await waiting(f, caio.id)).toEqual([]);
+  // Read as the inbox lists it: whatever row was written, whether its place can be read or not.
+  expect((await listNotifications({ db: f.db }, caio.id, f.org.id)).items).toEqual([]);
 });
