@@ -502,7 +502,11 @@ export function createFakeMillionSend(options: { domain?: string; baseUrl?: stri
       screening: wireScreening(email, email.inboxes[0]),
       html: email.html,
       text: email.text,
-      extracted_text: email.text.slice(0, EXTRACTED_MAX),
+      // Only this one is without control characters.
+      extracted_text: email.text
+        .replace(/[^\P{Cc}\n\t]/gu, "")
+        .trim()
+        .slice(0, EXTRACTED_MAX),
       headers: { from: email.from, subject: email.subject, ...email.headers },
       authentication: email.authentication,
     });

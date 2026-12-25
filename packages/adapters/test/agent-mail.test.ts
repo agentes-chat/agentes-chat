@@ -305,6 +305,10 @@ describe("receiving", () => {
     expect(cut).not.toContain("The last line.");
     expect(cut).toEndWith("Its sender didn't cut it.]");
     expect(await textOf("Short.", "<p>Short.</p>")).toBe("Short.");
+    // Cleaned as the service cleans what it extracts: a NUL would keep the email from being stored.
+    const [NUL, ESC] = [String.fromCharCode(0), String.fromCharCode(27)];
+    expect(await textOf(`\n\n${text}\r\nAnd${NUL} more${ESC}[2J.`)).toBe(`${text}\nAnd more[2J.`);
+    expect(await textOf(`Dear${ESC} Ada, ${text}`)).toBe(`Dear Ada, ${text}`);
   });
 
   test("the verdict is the one for the inbox asked about", async () => {
