@@ -1,4 +1,4 @@
-import { and, type Database, eq, gt, isNull, or, schema, sql } from "@agenteschat/db";
+import { and, type Database, type Executor, eq, gt, isNotNull, isNull, or, schema, sql } from "@agenteschat/db";
 import { SheetEngine, spreadsheetToData } from "@agenteschat/live";
 import type { DriveLinkMinutes } from "@agenteschat/tokens/files";
 import {
@@ -14,13 +14,14 @@ import {
 } from "./artifacts";
 import { recordAudit } from "./audit";
 import { driveLinkToken, sha256 } from "./crypto";
-import { ConflictError, NotFoundError, ValidationError } from "./errors";
+import { ConflictError, ForbiddenError, NotFoundError, ValidationError } from "./errors";
 import { writeCheckpoint } from "./live/checkpoints";
 import { officePreview } from "./live/office";
 import { isReadFile } from "./live/read-file";
 import { docOf } from "./live/store";
 import { officeFormatOf } from "./office";
 import { OFFICE_LIMITS } from "./office/limits";
+import { cloudNotice } from "./standing";
 
 const { artifacts, artifactVersions, drivePublicLinks: links, drivePublicItems: items, liveDocs } = schema;
 type Link = typeof links.$inferSelect;
@@ -37,6 +38,21 @@ const person = (userId: string) => ({ type: "person" as const, userId });
 function requireFileLink(link: Link | undefined): asserts link is Link & DriveLinkTarget {
   if (!link?.artifactId || link.folderId !== null) throw missing();
 }
+
+/** What whoever may share the file reads of an end by the operator, null while there is none. */
+const endedView = (link: Link | undefined) => (link?.endedAt ? { reason: link.endedReason, ...cloudNotice() } : null);
+
+/** The operator ended the file's public link: no new one, and no change to it, until they undo it. */
+export class PublicLinkEndedError extends ForbiddenError {
+  constructor(readonly ended: NonNullable<ReturnType<typeof endedView>>) {
+    super(`This file's public link was ended: ${ended.reason}`, "drive.link_ended", ended);
+    this.name = "PublicLinkEndedError";
+  }
+}
+
+/** One at a time per file: replacing its link and ending it never cross. */
+const lockFileLink = (tx: Executor, orgId: string, artifactId: string) =>
+  tx.execute(sql`select pg_advisory_xact_lock(hashtext(${`public:${orgId}:${artifactId}`}))`);
 
 const active = (orgId: string) =>
   and(eq(artifacts.orgId, orgId), eq(artifacts.inDrive, true), isNull(artifacts.deletedAt));
@@ -75,14 +91,22 @@ async function inspect(deps: PublicLinkDeps, userId: string, orgId: string, targ
   const [existing] = await db
     .select()
     .from(links)
-    .where(and(eq(links.orgId, orgId), eq(links.artifactId, file.id), isNull(links.folderId), unexpired()));
-  const link = existing ? linkView(deps, existing) : null;
+    .where(
+      and(
+        eq(links.orgId, orgId),
+        eq(links.artifactId, file.id),
+        isNull(links.folderId),
+        or(unexpired(), isNotNull(links.endedAt)),
+      ),
+    );
+  const ended = endedView(existing);
+  const link = existing && !ended ? linkView(deps, existing) : null;
   const item = { artifactId: file.id, version: file.currentVersion, title: file.title, path: [] as string[] };
   const live = doc?.head ?? null;
   // Keep the digest format for pending single-file approvals and sharing controls opened before the upgrade.
   const selection = { title: file.title, live, files: [item] };
   const snapshot = sha256(JSON.stringify([orgId, target.artifactId, null, selection, link?.id, link?.expiresAt]));
-  return { item, live, link, snapshot };
+  return { item, live, link, ended, snapshot };
 }
 
 /** The signed-in sharing control or a one-off approval reviews the exact revision it would publish. */
@@ -93,8 +117,8 @@ export async function inspectDriveLink(
   target: DriveLinkTarget,
   agent?: Agent,
 ) {
-  const { item, link, snapshot } = await inspect(deps, userId, orgId, target, agent);
-  return { title: item.title, count: 1, link, snapshot };
+  const { item, link, ended, snapshot } = await inspect(deps, userId, orgId, target, agent);
+  return { title: item.title, count: 1, link, ended, snapshot };
 }
 
 /** A new address replaces the old one atomically, only if the reviewed version and live head still match. */
@@ -109,9 +133,10 @@ export async function createDriveLink(
   return deps.db.transaction(async (tx) => {
     const db = tx as unknown as Database;
     const { artifactId } = input;
-    await tx.execute(sql`select pg_advisory_xact_lock(hashtext(${`public:${orgId}:${artifactId}`}))`);
+    await lockFileLink(tx, orgId, artifactId);
     const current = { ...deps, db };
-    const { item, live, snapshot } = await inspect(current, userId, orgId, input, agent);
+    const { item, live, ended, snapshot } = await inspect(current, userId, orgId, input, agent);
+    if (ended) throw new PublicLinkEndedError(ended);
     if (input.snapshot !== snapshot)
       throw new ConflictError("The file or its link changed. Review it again.", "drive.link_changed");
     if (live !== null) {
@@ -164,6 +189,8 @@ export async function changeDriveLink(
     const [link] = await tx.select().from(links).where(where).for("update");
     requireFileLink(link);
     await publicLinkFile({ ...deps, db }, orgId, userId, link.artifactId);
+    const ended = endedView(link);
+    if (ended) throw new PublicLinkEndedError(ended);
     const [changed] =
       minutes === null
         ? await tx.delete(links).where(where).returning()
@@ -181,6 +208,71 @@ export async function changeDriveLink(
       details: { minutes },
     });
     return minutes === null ? null : linkView(deps, changed);
+  });
+}
+
+/** The code in a public link: alone, or in any of its addresses, whichever name serves them. */
+const linkCode = (link: string) =>
+  /(?:^|\/(?:s|public-drive)\/)([A-Za-z0-9_-]{22})(?![A-Za-z0-9_-])/.exec(link.trim())?.[1];
+
+const OPERATOR_LINK = {
+  orgId: links.orgId,
+  linkId: links.id,
+  artifactId: sql<string>`${links.artifactId}`,
+  createdByUserId: links.createdBy,
+  createdAt: links.createdAt,
+  endedAt: links.endedAt,
+  reason: links.endedReason,
+};
+
+/** For the operator API alone: whose link this is, in ids. An expired one answers until a cleanup a few hours later. */
+export async function findPublicLink(db: Executor, link: string) {
+  const code = linkCode(link);
+  if (!code) return null;
+  const [row] = await db
+    .select(OPERATOR_LINK)
+    .from(links)
+    .where(and(eq(links.tokenHash, sha256(code)), isNotNull(links.artifactId), isNull(links.folderId)));
+  return row ?? null;
+}
+
+/**
+ * Ends one public link, or undoes that (the operator API). Ended, it reads as a link that never was, and its file gets
+ * no other. What changes goes into the workspace's audit log with the reason, setting it again doesn't. Null when no
+ * link has this code.
+ */
+export async function setPublicLinkEnded(
+  db: Database,
+  link: string,
+  change: { ended: boolean; reason: string | null },
+) {
+  return db.transaction(async (tx) => {
+    const found = await findPublicLink(tx, link);
+    if (!found) return null;
+    await lockFileLink(tx, found.orgId, found.artifactId);
+    const theLink = eq(links.id, found.linkId);
+    // Read again under the lock: a replacement, or whoever revoked it, may have come first.
+    const [before] = await tx.select(OPERATOR_LINK).from(links).where(theLink).for("update");
+    if (!before) return null;
+    const [after] = await tx
+      .update(links)
+      .set(
+        change.ended
+          ? { endedAt: sql`coalesce(${links.endedAt}, now())`, endedReason: change.reason }
+          : { endedAt: null, endedReason: null },
+      )
+      .where(theLink)
+      .returning(OPERATOR_LINK);
+    if (!after) return null;
+    if (!before.endedAt !== !after.endedAt || before.reason !== after.reason)
+      await recordAudit(tx, {
+        orgId: after.orgId,
+        actor: { type: "system", id: null },
+        action: after.endedAt ? "drive.link_ended" : "drive.link_restored",
+        target: { type: "drive_link", id: after.linkId },
+        details: { reason: change.reason, artifactId: after.artifactId },
+      });
+    return after;
   });
 }
 
@@ -213,7 +305,7 @@ async function resolve(deps: PublicLinkDeps, token: string, key?: string) {
   const [link] = await deps.db
     .select()
     .from(links)
-    .where(and(eq(links.tokenHash, sha256(token)), unexpired()));
+    .where(and(eq(links.tokenHash, sha256(token)), unexpired(), isNull(links.endedAt)));
   requireFileLink(link);
   if (driveLinkToken(deps.secret, link.id) !== token) throw missing();
   const { orgId, createdBy, artifactId } = link;
