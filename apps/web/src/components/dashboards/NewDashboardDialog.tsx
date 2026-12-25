@@ -43,12 +43,18 @@ function NewDashboardBody({ nameRef, onClose }: { nameRef: RefObject<HTMLInputEl
   const create = useCreateDashboard(org.id);
   const [title, setTitle] = useState("");
   const mayPublish = can(org, "post");
-  const [audience, setAudience] = useState<"workspace" | "private">(mayPublish ? "workspace" : "private");
+  const [audience, setAudience] = useState<"workspace" | "private">("workspace");
   const ready = title.trim().length > 0;
   const submit = () => {
     if (!ready) return;
     create.mutate(
-      { title: title.trim(), audience, roleIds: [], editPolicy: "owner", editRoleIds: [] },
+      {
+        title: title.trim(),
+        audience: mayPublish ? audience : "private",
+        roleIds: [],
+        editPolicy: "owner",
+        editRoleIds: [],
+      },
       {
         onSuccess: (board) => {
           toast.show(t("dashboards.create.created", { title: board.title }), "success");
@@ -93,6 +99,7 @@ function NewDashboardBody({ nameRef, onClose }: { nameRef: RefObject<HTMLInputEl
               label={t("whoSees.label")}
               id={`${id}-audience`}
               hint={{ name: t("common.about", { label: t("whoSees.label") }), text: t("widgets.exposure") }}
+              example={t("widgets.exposureShort")}
             >
               <Select
                 value={audience}

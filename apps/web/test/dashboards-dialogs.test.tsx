@@ -76,6 +76,17 @@ describe("New dashboard (ADR 0135 §8, §10)", () => {
     await settle(4);
     return { ...opened, dialog: screen().getByRole("dialog", { name: "Novo painel" }) };
   };
+  /** What the person may do changes while the dialog is open (the cache holds the old objects: they aren't edited). */
+  const permit = async (
+    state: FakeState,
+    services: Awaited<ReturnType<typeof open>>["services"],
+    permissions: string[],
+  ) => {
+    if (state.me)
+      state.me = { ...state.me, organizations: state.me.organizations.map((org) => ({ ...org, permissions })) };
+    await act(() => services.queryClient.invalidateQueries());
+    await settle(4);
+  };
 
   test("a name alone: Create dashboard makes it empty, for everyone in the workspace, and opens it", async () => {
     const { state, router, dialog } = await start();
@@ -83,6 +94,7 @@ describe("New dashboard (ADR 0135 §8, §10)", () => {
     expect(create.disabled).toBe(true);
     expect(within(dialog).getByRole("combobox", { name: "Quem vê" }).textContent).toBe("Todos no workspace");
     expect(dialog.textContent).not.toContain("Ninguém mais vê");
+    expect(dialog.querySelector(".ac-field__example")?.textContent).toBe("Quem vê o painel vê estes dados.");
     expect(dialog.textContent).toContain("Você também pode pedir a um agente, numa conversa, que monte um.");
     await type(within(dialog).getByLabelText("Nome"), "Metas do trimestre");
     await click(create);
@@ -118,6 +130,25 @@ describe("New dashboard (ADR 0135 §8, §10)", () => {
     await click(within(dialog).getByRole("button", { name: "Criar painel" }));
     await settle(6);
     expect(callOf(state, "dashboards.create")?.args[1]).toMatchObject({ audience: "private" });
+  });
+
+  test("losing post while it is open: the choice goes, and what is sent is the private the dialog now says", async () => {
+    const { state, services, dialog } = await start();
+    await type(within(dialog).getByLabelText("Nome"), "Metas do trimestre");
+    await permit(state, services, ["read"]);
+    expect(within(dialog).queryByRole("combobox")).toBeNull();
+    expect(dialog.textContent).toContain("Ninguém mais vê até você compartilhar");
+    await click(within(dialog).getByRole("button", { name: "Criar painel" }));
+    await settle(6);
+    expect(callOf(state, "dashboards.create")?.args[1]).toMatchObject({ audience: "private" });
+  });
+
+  test("gaining post while it is open: the choice comes with everyone picked", async () => {
+    const { state, services, dialog } = await start((s) => {
+      for (const org of s.me?.organizations ?? []) org.permissions = ["read"];
+    });
+    await permit(state, services, ["read", "post"]);
+    expect(within(dialog).getByRole("combobox", { name: "Quem vê" }).textContent).toBe("Todos no workspace");
   });
 });
 
