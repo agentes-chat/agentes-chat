@@ -58,6 +58,7 @@ import type { MemoryJudging } from "./context/items";
 import { ConflictError, ForbiddenError, NotFoundError } from "./errors";
 import { publishChannelEvent, publishUserEvent } from "./events";
 import { cutMarked } from "./format";
+import { fileIdsOf } from "./mail/files";
 import { fileAt, type MailPreview, parseMailDetail, withoutReplyPrefix } from "./mail/preview";
 import { formatAddress } from "./mail/text";
 import {
@@ -245,6 +246,10 @@ export function approvalOriginOf(value: Approval["origin"]): ApprovalOrigin | nu
  * yes counts only from a place that showed all of it.
  */
 export const readFirst = (a: Pick<Approval, "origin">) => a.origin?.inside === true;
+
+/** An email with files of the Drive: approving it takes a place that names them (`files`), which an older app doesn't. */
+export const carriesFiles = (a: Pick<Approval, "tool" | "params">) =>
+  a.tool.startsWith("mail_") && fileIdsOf(a.params).length > 0;
 
 /** The longest reason a person gives with a decision. Mirror: `APPROVAL_REASON_MAX` in packages/client approval-card.ts. */
 export const APPROVAL_REASON_MAX = 1000;
@@ -1436,6 +1441,8 @@ export async function decideApproval(
     app?: string;
     /** They were shown the whole request, which approving one that is `readFirst` takes. */
     read?: boolean;
+    /** The files an email carries are named where they decided, which approving one with files takes (`carriesFiles`). */
+    files?: boolean;
   },
 ): Promise<ApprovalView> {
   const { db } = deps;
@@ -1463,7 +1470,11 @@ export async function decideApproval(
     );
   }
   // Checked here, so no place that decides can forget it: an older app, an outside chat's page, an AI app.
-  if (input.decision === "approve" && current.status === "pending" && readFirst(current) && !input.read)
+  if (
+    input.decision === "approve" &&
+    current.status === "pending" &&
+    ((readFirst(current) && !input.read) || (carriesFiles(current) && !input.files))
+  )
     throw new ConflictError(
       "Open this request in agentes.chat and read all of it to approve it",
       "approval.read_first",
@@ -1569,7 +1580,12 @@ export async function decideApproval(
   if (kind) {
     const ids = await waitingCovered(db, actorId, membership, outcome.row, kind, at).catch(() => []);
     if (ids.length > 0)
-      await decideApprovals(deps, actorId, orgId, { ids, decision: "approve", app: input.app }).catch(() => null);
+      await decideApprovals(deps, actorId, orgId, {
+        ids,
+        decision: "approve",
+        app: input.app,
+        files: input.files,
+      }).catch(() => null);
   }
   // A refusal (with its reason) becomes an outcome and a lesson for the agent.
   if (outcome.row.status === "refused" && outcome.row.tool !== PLAN_ANSWER_TOOL)
@@ -1628,7 +1644,8 @@ async function waitingCovered(
  * this person may decide are decided (`decides`, per item); the rest come back in `skipped`. Each run that
  * asked resumes once, after all of its items here are decided in the same transaction. `only: "routine"` (the right
  * hand's digest) decides the plain ones among them (`routineIds`) and leaves every other waiting, in `skipped` too. One
- * that has to be read first (`readFirst`) is never approved here: a list proves nobody read it.
+ * that has to be read first (`readFirst`) is never approved here: a list proves nobody read it. Nor an email with files
+ * where they aren't named (`files`).
  */
 export async function decideApprovals(
   deps: { db: Database; pubsub: PubSub; now?: () => Date; memory?: MemoryJudging },
@@ -1641,6 +1658,7 @@ export async function decideApprovals(
     via?: string;
     only?: "routine";
     app?: string;
+    files?: boolean;
   },
 ): Promise<{ approvals: ApprovalView[]; skipped: string[] }> {
   const { db } = deps;
@@ -1671,7 +1689,8 @@ export async function decideApprovals(
     asking = await askingAgents(tx, orgId, rows);
     const mine = rows.filter(allowed);
     theirs = rows.length > 0 && mine.length === 0;
-    const decidable = input.decision === "approve" ? mine.filter((r) => !readFirst(r)) : mine;
+    const decidable =
+      input.decision === "approve" ? mine.filter((r) => !readFirst(r) && (input.files || !carriesFiles(r))) : mine;
     const routine = input.only ? await routineIds(tx, decidable) : null;
     for (const row of routine ? decidable.filter((r) => routine.has(r.id)) : decidable) {
       const expired = row.expiresAt <= at;

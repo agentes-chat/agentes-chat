@@ -1,4 +1,5 @@
 import {
+  MAIL_ATTACHMENTS_MAX_BYTES,
   MailAuthError,
   MailError,
   type MailMessage,
@@ -539,7 +540,15 @@ export function createMailToolSource(deps: MailToolDeps): ToolSource {
       return m ? { subject: m.subject, from: m.from?.address ?? null } : null;
     };
 
-    const describeSend = (verb: "send" | "reply" | "forward") => (input: Record<string, unknown>) => {
+    /** What goes with a forward of its own: the files of the message, and what of it no tool reads (`attachedToo`). */
+    const forwardedWith = (input: Record<string, unknown>) => {
+      const original = recalled(account.id, str(input.message_id));
+      return [...(original?.attachments ?? []), ...(original?.attachedToo ?? [])].map(
+        ({ filename, size }): MailPreviewFile => ({ id: null, pin: "", name: shownName(filename), size }),
+      );
+    };
+
+    const describeSend = (verb: "send" | "reply" | "forward") => (input: Record<string, unknown>, whole?: boolean) => {
       const p = plan(verb, input);
       if (!p) {
         return {
@@ -547,9 +556,7 @@ export function createMailToolSource(deps: MailToolDeps): ToolSource {
           detail: `From: ${askedFrom(input) ?? answerFrom(null)}\n\n${str(input.body).slice(0, DETAIL_BODY_CHARS)}`,
         };
       }
-      const leaves = attachedBy(input);
-      // Those of the message it forwards go too.
-      const forwarded = verb === "forward" ? (recalled(account.id, str(input.message_id))?.attachments ?? []) : [];
+      const leaves = [...attachedBy(input), ...(verb === "forward" ? forwardedWith(input) : [])];
       const action = verb === "send" ? "Send email to" : verb === "reply" ? "Reply by email to" : "Forward email to";
       return {
         title: `${action} ${[...p.to, ...p.cc, ...p.bcc].join(", ")}: "${oneLine(p.subject, 120)}"${withFilesWords(leaves)}`,
@@ -559,12 +566,9 @@ export function createMailToolSource(deps: MailToolDeps): ToolSource {
           cc: p.cc,
           bcc: p.bcc,
           subject: p.subject,
-          body: detailBody(p.body),
+          body: whole ? p.body : detailBody(p.body),
           original: verb === "send" ? null : originalOf(str(input.message_id)),
-          files: [
-            ...leaves,
-            ...forwarded.map(({ filename, size }) => ({ id: null, pin: "", name: shownName(filename), size })),
-          ],
+          files: leaves,
         }),
       };
     };
@@ -642,6 +646,14 @@ export function createMailToolSource(deps: MailToolDeps): ToolSource {
         }
         const unfit = await checkFiles(input, ctx);
         if (unfit) return { ok: false, message: unfit };
+        if (verb === "forward" && account.provider === "imap") {
+          const size = [...attachedBy(input), ...forwardedWith(input)].reduce((sum, file) => sum + file.size, 0);
+          if (size > MAIL_ATTACHMENTS_MAX_BYTES)
+            return {
+              ok: false,
+              message: `This forward can't be sent: its files, with those of the message, come to more than ${MAIL_ATTACHMENTS_MAX_BYTES / MB} MB.`,
+            };
+        }
         return { ok: true, data: { mailAccountId: account.id, recipients } };
       };
 

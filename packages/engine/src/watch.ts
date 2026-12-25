@@ -2,7 +2,7 @@ import { and, type Database, desc, eq, inArray, isNull, schema } from "@agentesc
 import { serverText } from "@agenteschat/i18n";
 import { type AgentPresence, type AgentStatusLine, agentStatuses } from "./agent-status";
 import type { AgentAppearance } from "./appearance";
-import { readFirst } from "./approvals";
+import { carriesFiles, readFirst } from "./approvals";
 import { canTalkTo, REACH_COLUMNS, speakerOf } from "./audience";
 import { listChannels } from "./channels";
 import { wordsOf } from "./confidential";
@@ -124,7 +124,8 @@ export interface WatchItem {
   look: WatchLook;
   /**
    * An approval waiting on the person: what to decide, so the watch decides it on the spot. Null on one that has to be
-   * read first (`readFirst`), which the wrist can't show whole: with none, the watch sends the person to the iPhone.
+   * read first (`readFirst`) or an email with files, which the wrist can't show whole: with none, the watch sends the
+   * person to the iPhone.
    */
   approval: WatchApproval | null;
 }
@@ -209,6 +210,8 @@ async function approvalsOf(db: Database, items: LiveActivityItem[]): Promise<Map
       detail: approvals.detail,
       expiresAt: approvals.expiresAt,
       origin: approvals.origin,
+      tool: approvals.tool,
+      params: approvals.params,
     })
     .from(approvals)
     .where(
@@ -226,7 +229,7 @@ async function approvalsOf(db: Database, items: LiveActivityItem[]): Promise<Map
     const row =
       rows.find((r) => item.messageId !== null && r.messageId === item.messageId) ??
       rows.find((r) => r.agentId === item.agentId && (item.channelId === null || r.channelId === item.channelId));
-    if (!row || readFirst(row)) continue;
+    if (!row || readFirst(row) || carriesFiles(row)) continue;
     out.set(item, {
       id: row.id,
       title: clip(row.title, 160),

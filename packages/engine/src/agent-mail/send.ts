@@ -11,7 +11,7 @@ import { type ArtifactDeps, type SentFile, sentFileOf } from "../artifacts";
 import { recordAudit } from "../audit";
 import { plainLines } from "../email/inert";
 import { ConflictError, NotFoundError, ValidationError } from "../errors";
-import { withBytes } from "../mail/files";
+import { shownName, withBytes } from "../mail/files";
 import { addressDomain, oneLine } from "../mail/text";
 import { recordOperatorEvent } from "../operator-events";
 import { enqueue } from "../outbox";
@@ -258,8 +258,13 @@ export const readAgain =
     if (attachments.length === 0) return [];
     if (!artifacts) throw new Error("no file storage to read an email's files from");
     const files: SentFile[] = [];
-    for (const { id, pin } of attachments)
-      files.push(await sentFileOf(artifacts, null, orgId, id, AGENT_MAIL_FILES_MAX_BYTES, pin));
+    for (const { id, pin, name } of attachments) {
+      const file = await sentFileOf(artifacts, null, orgId, id, AGENT_MAIL_FILES_MAX_BYTES, pin);
+      // A new title changes no version, and is the file's name and a document's heading.
+      if (shownName(file.name) !== name)
+        throw new ConflictError("this file was renamed since", "artifact.changed_since");
+      files.push({ ...file, name });
+    }
     return withBytes(files);
   };
 

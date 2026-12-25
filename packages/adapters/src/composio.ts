@@ -937,20 +937,27 @@ const day = (iso: string) => new Date(iso).toISOString().slice(0, 10);
 function outlookProvider(client: ComposioClient, account: ComposioAccount): MailProvider {
   const exec = (slug: string, args: Obj = {}) => client.executeTool(slug, account, { user_id: "me", ...args });
 
-  async function listAttachments(messageId: string): Promise<MailAttachment[]> {
+  async function listAttachments(
+    messageId: string,
+  ): Promise<Required<Pick<MailMessage, "attachments" | "attachedToo">>> {
     const data = unwrap(await exec("OUTLOOK_LIST_OUTLOOK_ATTACHMENTS", { message_id: messageId }));
-    return arr(data.value ?? data.attachments)
-      .map(obj)
-      .filter((item) => {
-        const type = str(item["@odata.type"]);
-        return (!type || type.endsWith("fileAttachment")) && item.isInline !== true && str(item.id);
-      })
-      .map((item) => ({
-        id: str(item.id) as string,
+    const attachments: MailAttachment[] = [];
+    const attachedToo: MailAttachment[] = [];
+    for (const item of arr(data.value ?? data.attachments).map(obj)) {
+      const type = str(item["@odata.type"]);
+      const contentType = str(item.contentType) ?? "application/octet-stream";
+      const id = str(item.id);
+      const file = {
+        id: id ?? "",
         filename: str(item.name) ?? "attachment",
-        contentType: str(item.contentType) ?? "application/octet-stream",
+        contentType,
         size: Number(item.size ?? 0) || 0,
-      }));
+      };
+      if (id && (!type || type.endsWith("fileAttachment")) && item.isInline !== true) attachments.push(file);
+      // A picture in the text is part of the text.
+      else if (item.isInline !== true || !contentType.startsWith("image/")) attachedToo.push(file);
+    }
+    return { attachments, attachedToo };
   }
 
   /** Drafts a reply or forward with Graph (threading kept), then sets exactly our recipients and subject. */
@@ -1074,12 +1081,12 @@ function outlookProvider(client: ComposioClient, account: ComposioAccount): Mail
         replyTo: parseAddressList(raw.replyTo),
         messageIdHeader: str(raw.internetMessageId) ?? header("message-id"),
         references: (header("references") ?? "").split(/\s+/).filter(Boolean),
-        attachments: summary.hasAttachments ? await listAttachments(id) : [],
+        ...(summary.hasAttachments ? await listAttachments(id) : { attachments: [] }),
       };
     },
 
     async attachment(messageId, attachmentId) {
-      const meta = (await listAttachments(messageId)).find((item) => item.id === attachmentId);
+      const meta = (await listAttachments(messageId)).attachments.find((item) => item.id === attachmentId);
       const filename = meta?.filename ?? "attachment";
       const file = await composioFile(
         client,

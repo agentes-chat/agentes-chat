@@ -127,7 +127,8 @@ export interface ImapAdapterOptions {
 
 const DEFAULT_TIMEOUT_MS = 15_000;
 const SNIPPET_BYTES = 4096;
-const MAX_ATTACHMENT_BYTES = 25 * 1024 * 1024;
+/** Of the files one email sent over SMTP carries, those of a message it forwards included. */
+export const MAIL_ATTACHMENTS_MAX_BYTES = 25 * 1024 * 1024;
 /** These servers save a sent copy themselves; appending one would duplicate it. */
 const KEEPS_SENT_COPY = new Set(["imap.gmail.com", "outlook.office365.com", "imap-mail.outlook.com"]);
 
@@ -468,7 +469,7 @@ export function createImapMailConnector(options: ImapAdapterOptions = {}): MailC
         let total = 0;
         const attach = ({ filename, contentType, data }: MailFile) => {
           total += data.length;
-          if (total > MAX_ATTACHMENT_BYTES) throw new MailError("The attachments are too large", false);
+          if (total > MAIL_ATTACHMENTS_MAX_BYTES) throw new MailError("The attachments are too large", false);
           attachments.push({ filename, content: Buffer.from(data), contentType });
         };
         for (const file of mail.attachments ?? []) attach(file);
@@ -485,7 +486,7 @@ export function createImapMailConnector(options: ImapAdapterOptions = {}): MailC
           options.subject = forwardSubject(mail.subject, original.subject);
           options.text = forwardBody(mail.text, original);
           for (const attachment of original.attachments) {
-            const part = await s.download(ref.uid, attachment.id, MAX_ATTACHMENT_BYTES);
+            const part = await s.download(ref.uid, attachment.id, MAIL_ATTACHMENTS_MAX_BYTES);
             if (part) attach({ ...attachment, data: part.data });
           }
         }
@@ -516,7 +517,7 @@ export function createImapMailConnector(options: ImapAdapterOptions = {}): MailC
             if (!meta) throw messageGone();
             const found = listAttachments(meta.bodyStructure).find((a) => a.id === attachmentId);
             if (!found) throw new MailError("Attachment not found", false);
-            const part = await s.download(ref.uid, found.id, MAX_ATTACHMENT_BYTES);
+            const part = await s.download(ref.uid, found.id, MAIL_ATTACHMENTS_MAX_BYTES);
             if (!part) throw new MailError("Attachment not found", false);
             return { filename: found.filename, contentType: found.contentType, data: part.data };
           }),

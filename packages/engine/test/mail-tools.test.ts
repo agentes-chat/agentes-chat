@@ -546,7 +546,7 @@ describe("files of the Drive on a mailbox's email", () => {
     return r.approval;
   }
   const yes = async (ctx: Awaited<ReturnType<typeof runContext>>, id: string) => {
-    await decideApproval(m.f, m.f.owner.id, m.f.org.id, id, { decision: "approve" });
+    await decideApproval(m.f, m.f.owner.id, m.f.org.id, id, { decision: "approve", files: true });
     const [row] = await m.f.db.select().from(schema.approvals).where(eq(schema.approvals.id, id));
     if (!row) throw new Error("no card");
     return m.tools.executeApproved(ctx, row);
@@ -606,6 +606,7 @@ describe("files of the Drive on a mailbox's email", () => {
       id: "m1",
       subject: "Order",
       attachments: [{ id: "1", filename: "order.pdf", contentType: "application/pdf", size: 7 }],
+      attachedToo: [{ filename: "Earlier thread", size: 9 }],
     });
     const forward = { message_id: "m1", to: ["ana@example.com"], file_ids: [file.id] };
     const card = await ask(ctx, "mail_support_forward", forward);
@@ -613,7 +614,9 @@ describe("files of the Drive on a mailbox's email", () => {
     expect(view.email?.files).toEqual([
       { id: file.id, version: 1, name: "a.txt", size: 1 },
       { id: null, version: null, name: "order.pdf", size: 7 },
+      { id: null, version: null, name: "Earlier thread", size: 9 },
     ]);
+    expect(card.title).toEndWith("with a.txt, order.pdf, Earlier thread");
     expect((await yes(ctx, card.id)).content).toStartWith("Sent");
     expect(m.box.state.sent[0]).toMatchObject({ forwardOf: "m1", attachments: [{ filename: "a.txt" }] });
     const big = await upload("big.bin", new Uint8Array(19 << 20));
@@ -625,6 +628,18 @@ describe("files of the Drive on a mailbox's email", () => {
     expect(over).toMatchObject({
       type: "result",
       output: { isError: true, content: expect.stringContaining("18 MB") },
+    });
+    // Each within its own limit, too much together.
+    m.box.add({
+      id: "m2",
+      subject: "Plans",
+      attachments: [{ id: "1", filename: "plans.zip", contentType: "application/zip", size: 20 << 20 }],
+    });
+    const fits = await upload("fits.bin", new Uint8Array(6 << 20));
+    const both = { message_id: "m2", to: ["ana@example.com"], file_ids: [fits.id], why };
+    expect(await m.tools.invoke(ctx, { toolUseId: "t3", name: "mail_support_forward", input: both })).toMatchObject({
+      type: "result",
+      output: { isError: true, content: expect.stringContaining("25 MB") },
     });
   });
 

@@ -71,6 +71,8 @@ export interface MailMessage extends MailSummary {
   messageIdHeader?: string;
   references?: string[];
   attachments: MailAttachment[];
+  /** What else a forward carries that `attachment` can't fetch: an email attached to this one, a file set in its text. */
+  attachedToo?: Pick<MailAttachment, "filename" | "size">[];
 }
 
 export interface MailQuery {

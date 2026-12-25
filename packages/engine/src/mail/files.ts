@@ -76,8 +76,9 @@ export async function filesToAttach(
     const card = approved?.[i];
     try {
       const file = await sentFileOf({ ...deps, db: ctx.db }, fileActorOf(ctx), ctx.orgId, id, left, card?.pin);
-      if (card && card.name !== shownName(file.name)) return CHANGED;
-      files.push(file);
+      const name = shownName(file.name);
+      if (card && card.name !== name) return CHANGED;
+      files.push({ ...file, name });
       left -= file.size;
     } catch (error) {
       if (error instanceof ConflictError) return CHANGED;
@@ -91,12 +92,12 @@ export async function filesToAttach(
   return files;
 }
 
-/** A file's name as a card has it: on one line, with no character that hides or turns around the others. */
-export const shownName = (name: string) => oneLine(stripInvisible(name), 300);
+/** A file's name as a card has it and an email carries it: one line, no character that hides or turns around others. */
+export const shownName = (name: string) => oneLine(stripInvisible(name), 300) || "file";
 
 /** The files as a card names them. */
 export const cardFiles = (files: readonly SentFile[]): MailPreviewFile[] =>
-  files.map(({ id, pin, name, size }) => ({ id, pin, name: shownName(name), size }));
+  files.map(({ id, pin, name, size }) => ({ id, pin, name, size }));
 
 /** The files with their bytes, as an email carries them. */
 export const withBytes = (files: readonly SentFile[]): Promise<MailFile[]> =>

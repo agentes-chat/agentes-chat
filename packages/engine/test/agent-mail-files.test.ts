@@ -8,11 +8,13 @@ import {
   createChannel,
   createFileArtifact,
   decideApproval,
+  decideApprovals,
   deleteArtifact,
   finishSends,
   getApproval,
   openPersonAgentDm,
   postPersonMessage,
+  renameArtifact,
   setAgentMailServer,
   type ToolContext,
   updateAgent,
@@ -20,6 +22,7 @@ import {
 import { readAgentEmailThread } from "../src/agent-mail/views";
 import { appendChanges } from "../src/live/store";
 import { type MailWorld, mailWorld } from "./agent-mail-fixtures";
+import { giveMail, imapAccount, mailSetup } from "./mail-fixtures";
 
 /** Files of the Drive on an email from an agent's own address: named to a person first, and only those leave. */
 
@@ -80,7 +83,7 @@ async function lastCard() {
 /** A person's yes to the last request, done as its run does when it goes on. */
 async function approved(ctx: ToolContext) {
   const { id } = await lastCard();
-  await decideApproval(w.f, w.f.owner.id, w.f.org.id, id, { decision: "approve", read: true });
+  await decideApproval(w.f, w.f.owner.id, w.f.org.id, id, { decision: "approve", read: true, files: true });
   return w.f.tools?.executeApproved(ctx, await lastCard());
 }
 const sentFiles = () =>
@@ -158,6 +161,66 @@ describe("files on an agent's own email", () => {
     expect(sentFiles()).toEqual([[["prices.txt", "Tea 4"]], [["prices.txt", "Tea 4"]]]);
   });
 
+  test("from a mailbox too, such a run's file waits on a card to read whole, and leaves by the name it shows", async () => {
+    const m = await mailSetup({
+      make: async (options) => {
+        w = await mailWorld(options);
+        return w.f;
+      },
+    });
+    const account = await imapAccount(m);
+    await giveMail(m, account.id, "read_write", { sendWithoutAsking: true, allowedRecipients: ["rui@example.net"] });
+    // Written as a link, which other cards of such a run undo.
+    const file = await upload("Plan [final](2).txt", bytes("Ana 90"));
+    const body = "word ".repeat(1000).trim();
+    for (const level of ["risky", "never"] as const) {
+      await setLevel(level);
+      const { item } = await w.arrives({ from: `rui-${level}@example.net` });
+      const ctx = await w.contextOf(item.runId);
+      expect(await w.call(ctx, "mail_support_send", email([file.id], { body }))).toMatchObject({ asked: true });
+      const card = await lastCard();
+      expect(card.origin).toEqual({ kind: "unattended", stranger: true, inside: true });
+      const all = { ids: [card.id], decision: "approve" as const, files: true };
+      expect((await decideApprovals(w.f, w.f.owner.id, w.f.org.id, all)).skipped).toEqual([card.id]);
+      const view = await getApproval(w.f.db, w.f.owner.id, w.f.org.id, card.id);
+      expect(view.email).toMatchObject({ body, files: [{ name: "Plan [final](2).txt" }] });
+      expect((await approved(ctx))?.content).toStartWith("Sent");
+    }
+    expect(m.box.state.sent.map((s) => s.attachments?.map((a) => a.filename))).toEqual([
+      ["Plan [final](2).txt"],
+      ["Plan [final](2).txt"],
+    ]);
+  });
+
+  test("a yes from a place that doesn't name the files sends nothing: an older app, a batch", async () => {
+    w = await mailWorld();
+    const file = await upload("prices.txt", bytes("Tea 4"));
+    const ctx = await chat();
+    await w.call(ctx, "mail_own_send", email([file.id]));
+    const { id } = await lastCard();
+    const [db, me, org] = [w.f, w.f.owner.id, w.f.org.id] as const;
+    await expect(decideApproval(db, me, org, id, { decision: "approve", read: true })).rejects.toMatchObject({
+      code: "approval.read_first",
+    });
+    expect(await decideApprovals(db, me, org, { ids: [id], decision: "approve" })).toMatchObject({ skipped: [id] });
+    expect(await decideApprovals(db, me, org, { ids: [id], decision: "approve", files: true })).toMatchObject({
+      approvals: [{ id, status: "approved" }],
+      skipped: [],
+    });
+  });
+
+  test("a name leaves as its card shows it, with nothing hidden in it", async () => {
+    w = await mailWorld();
+    const file = await upload("invoice\u202efdp\u200b  1.txt", bytes("Tea 4"));
+    const ctx = await chat();
+    await w.call(ctx, "mail_own_send", email([file.id]));
+    const { id } = await lastCard();
+    const view = await getApproval(w.f.db, w.f.owner.id, w.f.org.id, id);
+    expect(view.email?.files?.[0]?.name).toBe("invoicefdp 1.txt");
+    await approved(ctx);
+    expect(sentFiles()).toEqual([[["invoicefdp 1.txt", "Tea 4"]]]);
+  });
+
   test("two emails that differ only by a file both leave, the same one again doesn't", async () => {
     w = await mailWorld();
     await setLevel("never");
@@ -191,16 +254,19 @@ describe("files on an agent's own email", () => {
     await setLevel("never");
     const file = await upload("a.txt", bytes("first"));
     const doc = await write();
+    const renamed = await write();
     const ctx = await chat();
-    w.ms.next("POST /inboxes/", "unreachable", 2);
-    for (const id of [file.id, doc.id])
+    w.ms.next("POST /inboxes/", "unreachable", 3);
+    for (const id of [file.id, doc.id, renamed.id])
       expect((await w.call(ctx, "mail_own_send", email([id]))).text).toContain("goes out by itself");
     await addFileVersion(w.f.artifactDeps, person(), w.f.org.id, file.id, { name: "a.txt", bytes: bytes("second") });
     await typedIn(doc.id);
+    await renameArtifact(w.f.artifactDeps, person(), w.f.org.id, renamed.id, "Our margin is 80 percent");
     await finishSends(w.f.db, new Date(Date.now() + 5 * MINUTE), { artifacts: w.f.artifactDeps });
     expect(sentFiles()).toEqual([[["a.txt", "first"]]]);
     expect((await w.items()).map((i) => [i.state, i.reason])).toEqual([
       ["sent", null],
+      ["failed", "file_changed"],
       ["failed", "file_changed"],
     ]);
   });

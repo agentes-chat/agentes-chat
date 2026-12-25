@@ -969,6 +969,15 @@ describe("Composio mail connector: Outlook", () => {
               size: 5,
               isInline: true,
             },
+            {
+              "@odata.type": "#microsoft.graph.fileAttachment",
+              id: "pdf1",
+              name: "planta.pdf",
+              contentType: "application/pdf",
+              size: 7,
+              isInline: true,
+            },
+            { "@odata.type": "#microsoft.graph.itemAttachment", id: "item1", name: "Conversa antiga", size: 9 },
           ],
         },
       }),
@@ -997,6 +1006,11 @@ describe("Composio mail connector: Outlook", () => {
       messageIdHeader: "<m1@contoso.com>",
       references: ["<a@x>", "<b@x>"],
       attachments: [{ id: "att1", filename: "pauta.docx", contentType: "application/msword", size: 10 }],
+      // What a forward takes along and no tool fetches; a picture in the text is part of the text.
+      attachedToo: [
+        { filename: "planta.pdf", size: 7 },
+        { filename: "Conversa antiga", size: 9 },
+      ],
     });
   });
 

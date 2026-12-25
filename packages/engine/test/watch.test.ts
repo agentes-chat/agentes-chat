@@ -130,6 +130,12 @@ describe("watchSnapshotOf", () => {
     expect(toRead?.approval).toBeNull();
     expect(toRead?.line).toBe(approval.title);
 
+    // Nor an email with files, whose names may not fit: each has to be seen before a yes.
+    const files = { tool: "mail_own_send", params: { file_ids: [crypto.randomUUID()] }, origin: null };
+    await f.db.update(approvals).set(files).where(eq(approvals.id, approval.id));
+    const [withFiles] = (await watchSnapshotOf(f.db, f.owner.id, "en")).now;
+    expect(withFiles).toMatchObject({ kind: "approval", approval: null });
+
     // Decided elsewhere: nothing left to decide on the wrist.
     await f.db.update(approvals).set({ status: "approved" }).where(eq(approvals.id, approval.id));
     const after = (await watchSnapshotOf(f.db, f.owner.id, "pt-BR")).now[0];
