@@ -232,6 +232,34 @@ describe("once it may hold something from inside, its answer waits for a person,
       await next(hers, { from: ana, cc: ["rui@example.net"] });
       return hers;
     },
+    "a private answer to a member, who writes again with somebody outside in copy": async () => {
+      const ana = w.f.owner.email;
+      const alone = await stranger({ from: ana });
+      await setLevel("never");
+      expect(await reply(alone.ctx, alone.id)).toMatchObject(leaves);
+      await allDone();
+      return next(alone, { from: ana, cc: ["rui@example.net"] });
+    },
+    "what that member wrote to the agent alone": async () => {
+      const ana = w.f.owner.email;
+      const alone = await stranger({ from: ana, text: WIKI });
+      await allDone();
+      return next(alone, { from: ana, cc: ["rui@example.net"] });
+    },
+    "an email a chat sent a member, who answers with somebody outside in copy": async () => {
+      await setLevel("never");
+      const ana = w.f.owner.email;
+      const mail = { to: [ana], subject: crypto.randomUUID(), body: `Forty. ${crypto.randomUUID()}` };
+      expect(await w.call(await inChat(), "mail_own_send", mail)).toMatchObject(leaves);
+      const [sent] = await w.f.db
+        .select({ threadId: schema.agentMailThreads.providerThreadId })
+        .from(agentMailItems)
+        .innerJoin(schema.agentMailThreads, eq(schema.agentMailThreads.id, agentMailItems.threadId))
+        .where(eq(agentMailItems.direction, "out"));
+      if (!sent) throw new Error("not sent");
+      await allDone();
+      return next(sent, { from: ana, cc: ["rui@example.net"] });
+    },
     "an answer approved for another outsider of its conversation": async () => {
       const rui = await stranger({ from: "rui@example.net", cc: ["lia@example.net"] });
       await reply(rui.ctx, rui.id, { bcc: ["eve@example.org"] });
@@ -357,6 +385,19 @@ describe("a run that holds nothing from inside", () => {
       }
     }
     expect(await w.f.db.select().from(approvals)).toEqual([]);
+  });
+
+  test("a member's first email with somebody outside in copy is answered by itself, and so is the outsider's next", async () => {
+    await world();
+    const hers = await stranger({ from: w.f.owner.email, cc: ["rui@example.net"] });
+    expect(strangerMail(await runAuthorityById(w.f.db, w.f.org.id, hers.ctx.runId))).toBe(true);
+    expect(await w.call(hers.ctx, "web_search", { id: "opening hours" })).toMatchObject(leaves);
+    expect(await reply(hers.ctx, hers.id)).toMatchObject(leaves);
+    expect(await w.call(hers.ctx, "web_search", { id: "opening hours" })).toMatchObject(leaves);
+    await allDone();
+    // He can't read what is the workspace's own, so his run holds none of it.
+    const his = await next(hers, { from: "rui@example.net" });
+    expect(await reply(his.ctx, his.id)).toMatchObject(leaves);
   });
 
   test("a bare yes to what it asked keeps it so; being told of another run's request doesn't", async () => {

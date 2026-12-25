@@ -4,12 +4,16 @@ import { NOTHING_INSIDE } from "../tools/run-policy";
 import { quotedUntrusted } from "../untrusted";
 import { OUTGOING, recipientsSql } from "./limits";
 
-const { agentMailItems, agentRunSteps, agentRuns, approvals, messages } = schema;
+const { agentMailItems, agentMailThreads, agentRunSteps, agentRuns, approvals, messages } = schema;
 
 type RunMail = NonNullable<MailRoot["mail"]>;
 
-/** The emails a run answers: those it was given, and the one behind a run a follow-up woke. All are of one thread. */
-const emailsOf = (runId: string, itemId: string) => sql`(select i.id, i.thread_id, i.from_address
+/**
+ * The emails a run answers: those it was given, and the one behind a run a follow-up woke. All are of one thread.
+ * `reads_all`: from a member or a colleague agent, who may read the whole conversation (`forWriterOf`).
+ */
+const emailsOf = (runId: string, itemId: string) => sql`(select i.id, i.thread_id, i.from_address,
+    i.verified and i.internal as reads_all
   from ${agentMailItems} i where i.direction = 'in' and (i.id = ${itemId}::uuid or i.run_id = ${runId}::uuid)
     and i.thread_id = (select o.thread_id from ${agentMailItems} o where o.id = ${itemId}::uuid))`;
 
@@ -36,7 +40,10 @@ export const MAY_SAY_INSIDE = sql`(${agentMailItems.approvalId} is not null or n
  * - a person wrote a note with a decision, or an approved action began of which no step may tell;
  * - an email it would send was refused or expired, or an answer to one of its emails was refused in any run: the same
  *   answer in other words would pass by who said no;
- * - an email that may say something from inside (`MAY_SAY_INSIDE`) is in the conversation, and not to one it answers.
+ * - an email that may say something from inside (`MAY_SAY_INSIDE`) is in the conversation, and not to one it answers;
+ * - it answers a member or a colleague agent with somebody outside in the conversation, and another email of the conversation is the
+ *   workspace's own or may say something from inside, whoever it went to: such a run reads them all, and is given the
+ *   last one to them from any conversation of the provider's thread.
  */
 export async function holdsInside(
   db: Executor,
@@ -76,7 +83,14 @@ export async function holdsInside(
           and lower(a.params->>'email_id') in (select mine.id::text from mine))
         or exists (select 1 from ${agentMailItems} join mine on ${agentMailItems.threadId} = mine.thread_id
           where ${OUTGOING} and ${MAY_SAY_INSIDE}
-            and not coalesce(mine.from_address = any(${recipientsSql}), false))) as inside`),
+            and not coalesce(mine.from_address = any(${recipientsSql}), false))
+        or exists (select 1 from ${agentMailItems} join ${agentMailThreads} t on t.id = ${agentMailItems.threadId}
+          where ${agentMailItems.state} <> 'held' and ${agentMailItems.runId} is distinct from ${runId}::uuid
+            and ${agentMailItems.id} not in (select mine.id from mine)
+            and (t.address_id, t.provider_thread_id) in (select o.address_id, o.provider_thread_id
+              from ${agentMailThreads} o join mine on o.id = mine.thread_id and mine.reads_all and o.outsider)
+            and (${agentMailItems.internal} or ${agentMailItems.memberId} is not null
+              or (${agentMailItems.direction} = 'out' and ${MAY_SAY_INSIDE})))) as inside`),
   );
   return row?.inside !== false;
 }
