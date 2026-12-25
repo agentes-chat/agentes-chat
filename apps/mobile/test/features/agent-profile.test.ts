@@ -16,7 +16,6 @@ import {
   dayWord,
   didLines,
   freeAppsOf,
-  freeSections,
   knownAboutMe,
   lineAsked,
   memoryOrigin,
@@ -25,106 +24,12 @@ import {
   profileAiRows,
   profileFormats,
   statusCardShown,
-  teamLines,
   usesOf,
-  type WorkItem,
 } from "../../src/features/agents/logic";
 import { agent, translator } from "./fixtures";
 
 const NOW = new Date(2026, 9, 17, 15, 0);
 const ago = (hours: number) => new Date(NOW.getTime() - hours * 3_600_000).toISOString();
-
-const work = (agentId: string, since: string): WorkItem => ({
-  key: `r:${agentId}`,
-  agentId,
-  kind: "run",
-  what: "pesquisando os preços",
-  channelId: "c1",
-  threadId: null,
-  where: { kind: "channel", name: "produto" },
-  missionId: null,
-  plan: null,
-  since,
-  waiting: false,
-  forAgentId: null,
-  messageId: null,
-});
-
-describe("Agentes: esperando você, trabalhando, livres", () => {
-  const agents = [
-    agent({ id: "theo", name: "Theo" }),
-    agent({ id: "nina", name: "Nina" }),
-    agent({ id: "iris", name: "Iris" }),
-  ];
-
-  test("an agent waiting on you goes first with the exact request, once, and leaves the other sections", () => {
-    const { waiting, working, free } = teamLines(
-      agents,
-      [work("theo", ago(0.5)), work("nina", ago(0.4))],
-      [],
-      [
-        { id: "a1", agentId: "theo", title: "Merge PR #128", createdAt: ago(0.1) },
-        { id: "a2", agentId: "theo", title: "Deploy", createdAt: ago(0.2) },
-        { id: "a3", agentId: "ghost", title: "x", createdAt: ago(0.2) },
-      ],
-    );
-    expect(waiting.map((l) => [l.agent.id, l.approval?.title, l.waitingCount, l.at])).toEqual([
-      ["theo", "Merge PR #128", 2, ago(0.1)],
-    ]);
-    expect(working.map((l) => l.agent.id)).toEqual(["nina"]);
-    expect(free.map((l) => l.agent.id)).toEqual(["iris"]);
-  });
-
-  test("at work where you don't read: under Trabalhando by its work for you, once, never over what waits on you", () => {
-    const atWork = new Map([
-      ["iris", ago(0.3)],
-      ["nina", ago(2)],
-      ["theo", ago(0.2)],
-    ]);
-    const { waiting, working, free } = teamLines(
-      agents,
-      [work("nina", ago(1))],
-      [],
-      [{ id: "a1", agentId: "theo", title: "Merge PR #128", createdAt: ago(0.1) }],
-      new Map(),
-      atWork,
-    );
-    expect(waiting.map((l) => l.agent.id)).toEqual(["theo"]);
-    // Nina's own item first, as Início lists it; Iris by its work for you alone, with since when.
-    expect(working.map((l) => [l.agent.id, l.work?.what ?? null, l.at])).toEqual([
-      ["nina", "pesquisando os preços", ago(1)],
-      ["iris", null, ago(0.3)],
-    ]);
-    expect(free).toEqual([]);
-  });
-
-  test("Livres by the workspace's groups: the ones in none first, then each group in its order; empty ones left out", () => {
-    const team = [...agents, agent({ id: "zoe", name: "Zoe" }), agent({ id: "ana", name: "Ana" })];
-    const { working, free } = teamLines(team, [work("nina", ago(1))], []);
-    const groups = [
-      { id: "g1", name: "Integrations", agentIds: ["zoe", "nina", "theo"] },
-      { id: "g2", name: "Produto", agentIds: ["nina"] },
-      { id: "g3", name: "Lumen | Gestão e Financeiro", agentIds: ["ana"] },
-    ];
-    const sections = freeSections(free, groups);
-    expect(sections.map((s) => [s.group?.name ?? null, s.lines.map((l) => l.agent.id)])).toEqual([
-      [null, ["iris"]],
-      ["Integrations", ["zoe", "theo"]],
-      ["Lumen | Gestão e Financeiro", ["ana"]],
-    ]);
-    // A working agent stays under "Trabalhando agora", out of its group's section.
-    expect(working.map((l) => l.agent.id)).toEqual(["nina"]);
-    // No groups: Livres alone, as before.
-    expect(freeSections(free, []).map((s) => [s.group, s.lines.length])).toEqual([[null, free.length]]);
-    // Pinned ("Fixar no topo", the web's pins): first in their own section, so a setor keeps every agent in it.
-    const pinned = freeSections(free, groups, ["theo", "nina", "ana"]);
-    expect(pinned.map((s) => [s.group?.name ?? null, s.lines.map((l) => l.agent.id), s.pinnedCount])).toEqual([
-      [null, ["iris"], 0],
-      ["Integrations", ["theo", "zoe"], 1],
-      ["Lumen | Gestão e Financeiro", ["ana"], 1],
-    ]);
-  });
-});
 
 describe("Perfil: a função numa frase", () => {
   test("skips the prompt's self-introduction and keeps what follows the comma", () => {

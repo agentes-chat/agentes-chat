@@ -897,6 +897,21 @@ export const featureKeysEn = {
     created: "{{name}} joined the team",
     noGroupSection: "No department",
     workingSection: "Working",
+    /** Over the list: which agents show, and what it says when none is free. */
+    filter: {
+      label: "Which agents to show",
+      all: "All",
+      free: "Free",
+      archived: "Archived",
+      noneFree: "No agent is free right now",
+    },
+    /** The menu at the words' end, and the orders the list comes in. */
+    order: {
+      title: "Show agents",
+      sector: "By department",
+      recent: "By latest conversation",
+      name: "By name",
+    },
     /** The free agents, in no department: the team itself. */
     teamSection: "Team",
     /** The same section in a personal workspace (ADR 0159). */

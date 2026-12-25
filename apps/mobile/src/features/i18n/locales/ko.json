@@ -784,6 +784,19 @@
     "created": "{{name}}이(가) 팀에 합류했어요",
     "noGroupSection": "부서 없음",
     "workingSection": "작업 중",
+    "filter": {
+      "label": "표시할 에이전트",
+      "all": "전체",
+      "free": "대기 중",
+      "archived": "보관됨",
+      "noneFree": "지금 대기 중인 에이전트가 없어요"
+    },
+    "order": {
+      "title": "에이전트 보기",
+      "sector": "부서별",
+      "recent": "최근 대화순",
+      "name": "이름순"
+    },
     "teamSection": "팀",
     "teamSectionPersonal": "내 에이전트",
     "managerQuiet": "진행 중인 작업이 없어요",

@@ -860,6 +860,21 @@ export const featureKeysPtBR = {
     created: "{{name}} chegou na equipe",
     noGroupSection: "Sem setor",
     workingSection: "Trabalhando",
+    /** Em cima da lista: quais agentes aparecem, e o que ela diz quando nenhum está livre. */
+    filter: {
+      label: "Quais agentes mostrar",
+      all: "Todos",
+      free: "Livres",
+      archived: "Arquivados",
+      noneFree: "Nenhum agente livre agora",
+    },
+    /** O menu no fim das palavras, e as ordens em que a lista vem. */
+    order: {
+      title: "Ver os agentes",
+      sector: "Por setor",
+      recent: "Por conversa recente",
+      name: "Por nome",
+    },
     /** The free agents, in no department: the team itself. */
     teamSection: "Equipe",
     teamSectionPersonal: "Seus agentes",

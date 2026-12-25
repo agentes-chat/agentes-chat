@@ -3,6 +3,7 @@ import type { Agent, AgentWork } from "@agenteschat/client";
 import type { WorkItem } from "@agenteschat/client/lib/working";
 import {
   firstRows,
+  keptOrder,
   lastTalks,
   orderOf,
   routinesNow,
@@ -228,6 +229,8 @@ describe("the team's list", () => {
   test("by department where there are some, unless the person chose another; never by departments there aren't", () => {
     expect([orderOf(null, true), orderOf(null, false)]).toEqual(["sector", "recent"]);
     expect([orderOf("name", true), orderOf("sector", false)]).toEqual(["name", "recent"]);
+    // What this phone kept, unless it is no order at all.
+    expect([keptOrder("name"), keptOrder("oldest"), keptOrder(null)]).toEqual(["name", null, null]);
   });
 
   test("a long list opens on its first rows; a closed department shows its name and takes no room", () => {

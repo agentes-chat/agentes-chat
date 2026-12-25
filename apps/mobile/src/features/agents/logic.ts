@@ -3,20 +3,14 @@ import type {
   AgentAccess,
   AgentBrainLine,
   AgentForYouItem,
-  AgentGroup,
   AgentStatusLine,
   AgentUsage,
-  Approval,
   ApprovalsLevel,
-  DirectMessage,
-  MediaKind,
   Memory,
   OrgSummary,
-  PreviewMeta,
   Proposal,
 } from "@agenteschat/client";
 import { asksAt, type Level, levelOf, resourcesOf } from "@agenteschat/client/lib/access-levels";
-import { agentSections } from "@agenteschat/client/lib/agent-groups";
 import { ownsAgentAs } from "@agenteschat/client/lib/agent-owner";
 import { dateFormat, formatPercent, lowerFirst, numberFormat } from "@agenteschat/client/lib/format";
 import { agentGrammar } from "@agenteschat/client/lib/grammar";
@@ -26,9 +20,8 @@ import { planMeterText, usageShown } from "@agenteschat/client/lib/plan-usage";
 import { isOutOfOffice } from "@agenteschat/client/lib/presence";
 import { type ChangeState, changeState, removalOf, reviewWords } from "@agenteschat/client/lib/proposals";
 import { isAuto, makerName } from "@agenteschat/client/lib/providers";
-import { splitPinned } from "@agenteschat/client/lib/sidebar-view";
 import { breaksAfterAt } from "@agenteschat/client/lib/text";
-import { type WorkItem, workByAgent } from "@agenteschat/client/lib/working";
+import type { WorkItem } from "@agenteschat/client/lib/working";
 import { planLine } from "@agenteschat/ui/plan-state";
 import type { TFunction } from "i18next";
 import { latestFirst } from "../chats/logic";
@@ -46,130 +39,6 @@ export const busyAgents = (work: WorkItem[]) => new Set(work.map((w) => w.agentI
 
 /** Conversations where an agent is on something now (an agent DM shows "trabalhando…"). */
 export const busyChannels = (work: WorkItem[]) => new Set(work.map((w) => w.channelId));
-
-/** One agent on Agentes: what waits on you, what it is on (working) or its last conversation (free). */
-export interface TeamLine {
-  agent: Agent;
-  /** What it is on now; null when free, or at work where you don't read (its line says the bare state). */
-  work: WorkItem | null;
-  /** Waiting on you: the request asked first (the exact item), and how many there are. */
-  approval: Pick<Approval, "id" | "title" | "createdAt"> | null;
-  waitingCount: number;
-  /** Waiting: since it asked. Working: since when. Free: its DM's last message. */
-  at: string | null;
-  /** Free: the last message of its DM (one line), else null. */
-  preview: string | null;
-  /** Free: that message's body was written by the server; show it in the reader's language (`previewBody`). */
-  previewMeta?: PreviewMeta | null;
-  /** Free: that message was a GIF or a sticker with no text (ADR 0091): its word stands for it. */
-  previewMedia?: MediaKind | null;
-  /** Its brain's computer is offline and it waits for it ("Esperando o MacBook Air"): the computer's name. */
-  computer?: string;
-}
-
-/**
- * Agentes: "Esperando você" (agents with a request you may decide, the one asked
- * first; `waiting` as `waitingApprovals` gives it), "Trabalhando agora" (in `workByAgent` order:
- * missions, then the newest runs, then those at work where you don't read, `atWork`) and "Livres" (the latest
- * conversation first, then by name), each agent once.
- */
-export function teamLines(
-  agents: Agent[],
-  work: WorkItem[],
-  dms: Pick<DirectMessage, "with" | "lastMessage">[],
-  waitingOnYou: Pick<Approval, "id" | "agentId" | "title" | "createdAt">[] = [],
-  /** Agents waiting for an offline computer (`waitingComputerByAgent`): never "working", listed first in Livres. */
-  offline: ReadonlyMap<string, { name: string }> = new Map(),
-  /**
-   * Agents at work by their work for you (`AgentStatus.work`, ADR 0084 addendum), with since when: also work in places
-   * you don't read, which `work` leaves out. A routine's is not "working" (the agent is out on it).
-   */
-  atWork: ReadonlyMap<string, string> = new Map(),
-): { waiting: TeamLine[]; working: TeamLine[]; free: TeamLine[] } {
-  const byId = new Map(agents.map((a) => [a.id, a]));
-  const waiting: TeamLine[] = [];
-  const counts = new Map<string, number>();
-  for (const a of waitingOnYou) counts.set(a.agentId, (counts.get(a.agentId) ?? 0) + 1);
-  const firstWork = new Map(workByAgent(work).map((w) => [w.agentId, w]));
-  for (const a of waitingOnYou) {
-    const agent = byId.get(a.agentId);
-    if (!agent || waiting.some((l) => l.agent.id === a.agentId)) continue;
-    waiting.push({
-      agent,
-      work: firstWork.get(a.agentId) ?? null,
-      approval: { id: a.id, title: a.title, createdAt: a.createdAt },
-      waitingCount: counts.get(a.agentId) ?? 1,
-      at: a.createdAt,
-      preview: null,
-    });
-  }
-  const asking = new Set(waiting.map((l) => l.agent.id));
-  const working: TeamLine[] = [];
-  for (const w of workByAgent(work)) {
-    const agent = byId.get(w.agentId);
-    if (agent && !asking.has(agent.id) && !offline.has(agent.id))
-      working.push({ agent, work: w, approval: null, waitingCount: 0, at: w.since, preview: null });
-  }
-  for (const [id, since] of atWork) {
-    const agent = byId.get(id);
-    if (agent && !asking.has(id) && !offline.has(id) && !firstWork.has(id))
-      working.push({ agent, work: null, approval: null, waitingCount: 0, at: since, preview: null });
-  }
-  const busy = new Set([...asking, ...working.map((l) => l.agent.id)]);
-  const lastOf = new Map<string, NonNullable<DirectMessage["lastMessage"]>>();
-  for (const d of dms) {
-    if (d.with.type !== "agent" || !d.lastMessage) continue;
-    const prev = lastOf.get(d.with.id);
-    if (!prev || d.lastMessage.createdAt > prev.createdAt) lastOf.set(d.with.id, d.lastMessage);
-  }
-  const free = agents
-    .filter((a) => !busy.has(a.id))
-    .map((agent): TeamLine => {
-      const last = lastOf.get(agent.id);
-      return {
-        agent,
-        work: null,
-        approval: null,
-        waitingCount: 0,
-        at: last?.createdAt ?? null,
-        preview: last ? previewOf(last.body) || null : null,
-        ...(last?.meta ? { previewMeta: last.meta } : {}),
-        ...(last?.mediaKind ? { previewMedia: last.mediaKind } : {}),
-        ...(offline.has(agent.id) ? { computer: offline.get(agent.id)?.name ?? "" } : {}),
-      };
-    })
-    .sort((a, b) => {
-      if (a.computer !== undefined || b.computer !== undefined) {
-        if (a.computer === undefined) return 1;
-        if (b.computer === undefined) return -1;
-      }
-      if (a.at && b.at) return latestFirst(a.at, b.at);
-      if (a.at) return -1;
-      if (b.at) return 1;
-      return a.agent.name.localeCompare(b.agent.name);
-    });
-  return { waiting, working, free };
-}
-
-/**
- * Livres by the workspace's groups of agents (ADR 0083), as the web sidebar shows them: the agents in no group
- * (`group` null), in Livres' order, then each group with its free agents in the group's order, each section with its
- * pinned ones first (`pinned`, in their order; `pinnedCount` of them). Empty ones are left out, so with no groups
- * this is Livres alone.
- */
-export function freeSections(
-  free: TeamLine[],
-  groups: readonly AgentGroup[] | undefined,
-  pinned: readonly string[] = [],
-): { group: AgentGroup | null; lines: TeamLine[]; pinnedCount: number }[] {
-  const { ungrouped, groups: grouped } = agentSections(free, groups, (l) => l.agent.id);
-  return [{ group: null, items: ungrouped }, ...grouped]
-    .map(({ group, items }) => {
-      const { top, rest } = splitPinned(items, pinned, (l) => l.agent.id);
-      return { group, lines: [...top, ...rest], pinnedCount: top.length };
-    })
-    .filter((s) => s.lines.length > 0);
-}
 
 /** "há 4 min": how long ago, in the largest whole unit (under a minute: now). */
 export type Ago = { unit: "now" } | { unit: "minutes" | "hours" | "days"; count: number };

@@ -784,6 +784,19 @@
     "created": "{{name}} bergabung dengan tim",
     "noGroupSection": "Tanpa departemen",
     "workingSection": "Sedang bekerja",
+    "filter": {
+      "label": "Agen yang ditampilkan",
+      "all": "Semua",
+      "free": "Senggang",
+      "archived": "Diarsipkan",
+      "noneFree": "Tidak ada agen yang senggang sekarang"
+    },
+    "order": {
+      "title": "Tampilkan agen",
+      "sector": "Menurut departemen",
+      "recent": "Menurut percakapan terakhir",
+      "name": "Menurut nama"
+    },
     "teamSection": "Tim",
     "teamSectionPersonal": "Agenmu",
     "managerQuiet": "Tidak ada yang berjalan",

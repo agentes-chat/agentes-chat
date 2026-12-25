@@ -784,6 +784,19 @@
     "created": "{{name}}がチームに加わりました",
     "noGroupSection": "部署なし",
     "workingSection": "作業中",
+    "filter": {
+      "label": "表示するエージェント",
+      "all": "すべて",
+      "free": "空き",
+      "archived": "アーカイブ済み",
+      "noneFree": "今空いているエージェントはいません"
+    },
+    "order": {
+      "title": "エージェントの表示",
+      "sector": "部署順",
+      "recent": "最近の会話順",
+      "name": "名前順"
+    },
     "teamSection": "チーム",
     "teamSectionPersonal": "あなたのエージェント",
     "managerQuiet": "進行中のものはありません",

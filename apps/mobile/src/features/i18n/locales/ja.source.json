@@ -1915,6 +1915,33 @@
   "agents.workingSection": {
     "value": "Working"
   },
+  "agents.filter.label": {
+    "value": "Which agents to show"
+  },
+  "agents.filter.all": {
+    "value": "All"
+  },
+  "agents.filter.free": {
+    "value": "Free"
+  },
+  "agents.filter.archived": {
+    "value": "Archived"
+  },
+  "agents.filter.noneFree": {
+    "value": "No agent is free right now"
+  },
+  "agents.order.title": {
+    "value": "Show agents"
+  },
+  "agents.order.sector": {
+    "value": "By department"
+  },
+  "agents.order.recent": {
+    "value": "By latest conversation"
+  },
+  "agents.order.name": {
+    "value": "By name"
+  },
   "agents.teamSection": {
     "value": "Team"
   },

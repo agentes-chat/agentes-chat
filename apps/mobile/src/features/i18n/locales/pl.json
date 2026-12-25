@@ -865,6 +865,19 @@
     "created": "{{name}} dołącza do zespołu",
     "noGroupSection": "Bez działu",
     "workingSection": "Pracują",
+    "filter": {
+      "label": "Których agentów pokazać",
+      "all": "Wszyscy",
+      "free": "Wolni",
+      "archived": "Zarchiwizowani",
+      "noneFree": "Żaden agent nie jest teraz wolny"
+    },
+    "order": {
+      "title": "Pokaż agentów",
+      "sector": "Według działu",
+      "recent": "Według ostatniej rozmowy",
+      "name": "Według nazwy"
+    },
     "teamSection": "Zespół",
     "teamSectionPersonal": "Twoi agenci",
     "managerQuiet": "Nic w toku",

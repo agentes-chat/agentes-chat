@@ -119,7 +119,11 @@ export const isFree = (state: TeamState | undefined): boolean => state?.kind ===
 export type TeamFilter = "all" | "working" | "free" | "archived";
 
 /** By department, by the latest conversation, or by name. */
-export type TeamOrder = "sector" | "recent" | "name";
+export const TEAM_ORDERS = ["sector", "recent", "name"] as const;
+export type TeamOrder = (typeof TEAM_ORDERS)[number];
+
+/** The order this phone kept (`STORED.agentsOrder`), or none. */
+export const keptOrder = (kept: string | null): TeamOrder | null => TEAM_ORDERS.find((o) => o === kept) ?? null;
 
 /** The order in effect: the one chosen on this phone, else by department where the team has some. */
 export function orderOf(chosen: TeamOrder | null, sectors: boolean): TeamOrder {

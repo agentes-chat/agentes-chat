@@ -838,6 +838,19 @@
     "created": "{{name}} a rejoint l'équipe",
     "noGroupSection": "Sans service",
     "workingSection": "Au travail",
+    "filter": {
+      "label": "Agents à afficher",
+      "all": "Tous",
+      "free": "Libres",
+      "archived": "Archivés",
+      "noneFree": "Aucun agent n'est libre en ce moment"
+    },
+    "order": {
+      "title": "Afficher les agents",
+      "sector": "Par service",
+      "recent": "Par dernière conversation",
+      "name": "Par nom"
+    },
     "teamSection": "Équipe",
     "teamSectionPersonal": "Vos agents",
     "managerQuiet": "Rien en cours",

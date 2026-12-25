@@ -838,6 +838,19 @@
     "created": "{{name}} è entrato nel team",
     "noGroupSection": "Nessun reparto",
     "workingSection": "Al lavoro",
+    "filter": {
+      "label": "Quali agenti mostrare",
+      "all": "Tutti",
+      "free": "Liberi",
+      "archived": "Archiviati",
+      "noneFree": "Nessun agente è libero ora"
+    },
+    "order": {
+      "title": "Mostra gli agenti",
+      "sector": "Per reparto",
+      "recent": "Per conversazione recente",
+      "name": "Per nome"
+    },
     "teamSection": "Team",
     "teamSectionPersonal": "I tuoi agenti",
     "managerQuiet": "Niente in corso",

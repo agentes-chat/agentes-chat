@@ -838,6 +838,19 @@
     "created": "{{name}} se unió al equipo",
     "noGroupSection": "Sin departamento",
     "workingSection": "Trabajando",
+    "filter": {
+      "label": "Qué agentes mostrar",
+      "all": "Todos",
+      "free": "Libres",
+      "archived": "Archivados",
+      "noneFree": "Ningún agente está libre ahora"
+    },
+    "order": {
+      "title": "Ver los agentes",
+      "sector": "Por departamento",
+      "recent": "Por conversación reciente",
+      "name": "Por nombre"
+    },
     "teamSection": "Equipo",
     "teamSectionPersonal": "Tus agentes",
     "managerQuiet": "Nada en curso",

@@ -811,6 +811,19 @@
     "created": "{{name}} is bij het team gekomen",
     "noGroupSection": "Geen afdeling",
     "workingSection": "Aan het werk",
+    "filter": {
+      "label": "Welke agents je ziet",
+      "all": "Alle",
+      "free": "Vrij",
+      "archived": "Gearchiveerd",
+      "noneFree": "Er is nu geen agent vrij"
+    },
+    "order": {
+      "title": "Agents tonen",
+      "sector": "Per afdeling",
+      "recent": "Op laatste gesprek",
+      "name": "Op naam"
+    },
     "teamSection": "Team",
     "teamSectionPersonal": "Je agents",
     "managerQuiet": "Er loopt niets",

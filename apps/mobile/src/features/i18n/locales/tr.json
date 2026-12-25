@@ -811,6 +811,19 @@
     "created": "{{name}} ekibe katıldı",
     "noGroupSection": "Departman yok",
     "workingSection": "Çalışıyor",
+    "filter": {
+      "label": "Gösterilecek ajanlar",
+      "all": "Tümü",
+      "free": "Boşta",
+      "archived": "Arşivlenenler",
+      "noneFree": "Şu anda boşta ajan yok"
+    },
+    "order": {
+      "title": "Ajanları göster",
+      "sector": "Departmana göre",
+      "recent": "Son sohbete göre",
+      "name": "Ada göre"
+    },
     "teamSection": "Ekip",
     "teamSectionPersonal": "Ajanlarınız",
     "managerQuiet": "Devam eden bir şey yok",

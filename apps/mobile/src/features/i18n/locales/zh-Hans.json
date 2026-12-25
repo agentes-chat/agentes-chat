@@ -784,6 +784,19 @@
     "created": "{{name}} 加入了团队",
     "noGroupSection": "无部门",
     "workingSection": "工作中",
+    "filter": {
+      "label": "显示哪些智能体",
+      "all": "全部",
+      "free": "空闲",
+      "archived": "已归档",
+      "noneFree": "现在没有空闲的智能体"
+    },
+    "order": {
+      "title": "显示智能体",
+      "sector": "按部门",
+      "recent": "按最近对话",
+      "name": "按名称"
+    },
     "teamSection": "团队",
     "teamSectionPersonal": "你的智能体",
     "managerQuiet": "没有进行中的事项",

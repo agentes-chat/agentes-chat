@@ -811,6 +811,19 @@
     "created": "{{name}} ist jetzt im Team",
     "noGroupSection": "Keine Abteilung",
     "workingSection": "Bei der Arbeit",
+    "filter": {
+      "label": "Welche Agenten zu sehen sind",
+      "all": "Alle",
+      "free": "Frei",
+      "archived": "Archiviert",
+      "noneFree": "Gerade ist kein Agent frei"
+    },
+    "order": {
+      "title": "Agenten anzeigen",
+      "sector": "Nach Abteilung",
+      "recent": "Nach letzter Unterhaltung",
+      "name": "Nach Name"
+    },
     "teamSection": "Team",
     "teamSectionPersonal": "Deine Agenten",
     "managerQuiet": "Nichts in Arbeit",

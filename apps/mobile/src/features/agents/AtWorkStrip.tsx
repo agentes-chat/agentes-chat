@@ -1,5 +1,6 @@
 import type { TaskManagerView } from "@agenteschat/client";
 import { WORK_TICK_MS } from "@agenteschat/client/lib/agent-work";
+import { opensDetails } from "@agenteschat/client/lib/audience";
 import type { WorkItem } from "@agenteschat/client/lib/working";
 import type { AgentColorName } from "@agenteschat/ui/agent/engine";
 import { useIsFocused } from "expo-router";
@@ -10,7 +11,6 @@ import Animated, { LayoutAnimationConfig } from "react-native-reanimated";
 import { useAppActive } from "@/lib/useAppActive";
 import {
   CardStrip,
-  Pressable,
   PressScale,
   STRIP_GAP,
   StripButton,
@@ -31,6 +31,7 @@ import { agentLook } from "../shared/logic";
 import { usePresenceOf } from "../status/hooks";
 import { useTasksToday } from "../task-manager/hooks";
 import { atWorkIds, type CardSeen, cardNow, stripAgents } from "./at-work";
+import { type AgentDoors, FaceDoor, useDoorActions } from "./FaceDoor";
 import type { TeamState } from "./team-list";
 import { WorkSteps } from "./WorkSteps";
 import { WorkWindow } from "./WorkWindow";
@@ -49,14 +50,6 @@ const LIVE_CARDS = 3;
 const CARD = 236;
 const CARD_GROWS = 1.4;
 const FACE = 36;
-
-/** What a card does besides opening its work: one object for all of them. */
-export interface WorkDoors {
-  /** The agent's own page. */
-  page: (agentId: string) => void;
-  /** Its menu, at the finger. */
-  hold: (agentId: string) => void;
-}
 
 /**
  * Who is at work now, on top of Agentes: a card each, with what it is on, a window on what it has open and its steps in
@@ -82,7 +75,7 @@ export function AtWorkStrip({
   afresh: boolean;
   /** Told whether this server has no task manager: then nothing leads to one. */
   onMissing: (missing: boolean) => void;
-  doors: WorkDoors;
+  doors: AgentDoors;
 }) {
   const { t } = useTranslation();
   const active = useAppActive();
@@ -143,6 +136,8 @@ interface OneCard {
   id: string;
   facts: WorkCardFacts;
   color: AgentColorName;
+  /** Its page is there for me to open. */
+  page: boolean;
 }
 
 /** What each card says now, the same object while nothing in it changes; each remembers its work for when it ends. */
@@ -173,7 +168,7 @@ function useWorkCards(
     const card = cardNow(id, state, view, seen);
     const next = workCardFacts(agent, card, { state, seen, own: presence.agent(id)?.line?.text ?? null }, ctx);
     const facts = before && samePlain(before.facts, next) ? before.facts : next;
-    return [{ id, facts, color: agentLook(agent).color, seen: cardSeen(card, facts, seen) }];
+    return [{ id, facts, color: agentLook(agent).color, page: opensDetails(agent), seen: cardSeen(card, facts, seen) }];
   });
   useLayoutEffect(() => {
     kept.current = new Map(cards.map(({ id, facts, seen }) => [id, { facts, seen }]));
@@ -190,7 +185,7 @@ function Cards({
   cards: readonly OneCard[];
   width: number;
   looked: boolean;
-  doors: WorkDoors;
+  doors: AgentDoors;
 }) {
   const moves = useReducedMotion() ? null : { entering: FADE_IN, exiting: LIFT_OUT, layout: CLOSES_UP };
   const onScreen = cards.filter(({ facts }) => facts.window.kind === "page" || facts.window.kind === "screen");
@@ -200,7 +195,7 @@ function Cards({
     // one, and then none leaves with its own.
     <LayoutAnimationConfig skipEntering skipExiting>
       <View collapsable={false} style={styles.cards}>
-        {cards.map(({ id, facts, color }, i) => (
+        {cards.map(({ id, facts, color, page }, i) => (
           <Animated.View key={id} {...moves}>
             <WorkCard
               agentId={id}
@@ -209,6 +204,7 @@ function Cards({
               width={width}
               live={i < LIVE_CARDS}
               pictured={looked && pictured.has(id)}
+              page={page}
               doors={doors}
             />
           </Animated.View>
@@ -226,6 +222,7 @@ const WorkCard = memo(function WorkCard({
   width,
   live,
   pictured,
+  page,
   doors,
 }: {
   agentId: string;
@@ -234,20 +231,19 @@ const WorkCard = memo(function WorkCard({
   width: number;
   live: boolean;
   pictured: boolean;
-  doors: WorkDoors;
+  page: boolean;
+  doors: AgentDoors;
 }) {
-  const { t } = useTranslation();
   const { colors: c, scheme } = useTheme();
   const line = textLineOf("small", useFontScale()).height;
-  const page = () => doors.page(agentId);
+  const actions = useDoorActions(agentId, doors, page);
   return (
     <PressScale
       onPress={() => router.push(facts.opens)}
       onLongPress={() => doors.hold(agentId)}
       accessibilityRole="button"
       accessibilityLabel={facts.said}
-      accessibilityActions={[{ name: "page", label: t("profile.viewProfile") }]}
-      onAccessibilityAction={page}
+      {...actions}
       style={[
         styles.card,
         { width, backgroundColor: scheme === "dark" ? c.raised : c.bg, boxShadow: `0px 0px 0px 0.5px ${c.line2}` },
@@ -255,10 +251,9 @@ const WorkCard = memo(function WorkCard({
       contentStyle={styles.inside}
     >
       <View style={styles.head}>
-        {/* The words of the card name the agent; a screen reader opens its page by the card's own action. */}
-        <Pressable accessible={false} onPress={page} hitSlop={SPACE[2]}>
+        <FaceDoor agentId={agentId} doors={doors} shut={!page}>
           <AgentFace agentId={agentId} size={FACE} mode={facts.on ? "run" : "idle"} live={live} />
-        </Pressable>
+        </FaceDoor>
         <View style={styles.who}>
           <Text variant="cardTitle" numberOfLines={1}>
             {facts.name}

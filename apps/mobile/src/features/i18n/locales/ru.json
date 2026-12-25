@@ -865,6 +865,19 @@
     "created": "{{name}} теперь в команде",
     "noGroupSection": "Без отдела",
     "workingSection": "Работают",
+    "filter": {
+      "label": "Каких агентов показывать",
+      "all": "Все",
+      "free": "Свободны",
+      "archived": "В архиве",
+      "noneFree": "Сейчас нет свободных агентов"
+    },
+    "order": {
+      "title": "Показывать агентов",
+      "sector": "По отделам",
+      "recent": "По последнему чату",
+      "name": "По имени"
+    },
     "teamSection": "Команда",
     "teamSectionPersonal": "Ваши агенты",
     "managerQuiet": "Ничего не выполняется",

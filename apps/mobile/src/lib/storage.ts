@@ -59,6 +59,8 @@ export const STORED = {
   threadsCollapsed: "threads-collapsed",
   /** Agentes' groups the person collapsed, in every workspace (JSON list of group ids). */
   agentGroupsCollapsed: "agent-groups-collapsed",
+  /** The order Agentes' list comes in (`TeamOrder`); nothing: by department where the team has some. */
+  agentsOrder: "agents-order",
   /** The task manager's folded sections the person opened ("Terminadas hoje" folds by default; JSON list). */
   taskManagerOpened: "task-manager-opened",
   /** An invitation opened before signing in: dealt with once the person is in (features/auth/invite.ts). */
