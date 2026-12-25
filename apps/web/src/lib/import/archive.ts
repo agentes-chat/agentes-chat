@@ -1,5 +1,6 @@
 import {
   ARCHIVE_PATH,
+  EXPORT_BUNDLE_FILE,
   IMPORT_TEXT_MAX_BYTES,
   ImportError,
   type ImportFile,
@@ -57,6 +58,19 @@ interface Read {
   junk: string[];
 }
 
+/**
+ * What is read of a workspace's own export, as a zip or the folder it was extracted to: its bundle alone, however large
+ * the wiki and the Drive beside it are. Anything else, whole.
+ */
+function withoutExtras<T extends { path: string }>(items: T[]): T[] {
+  const bundle = items.find(({ path }) => {
+    const [name, folder, ...deeper] = path.split("/").reverse();
+    const inside = folder === undefined ? "" : `${folder}/`;
+    return name === EXPORT_BUNDLE_FILE && deeper.length === 0 && items.every((i) => i.path.startsWith(inside));
+  });
+  return bundle ? [bundle] : items;
+}
+
 export async function readImportFiles(
   picked: readonly PickedFile[],
 ): Promise<{ files: ImportFile[]; root: string | null; junk: string[] }> {
@@ -69,7 +83,7 @@ export async function readImportFiles(
   if (items.length === 1 && only && ARCHIVE_PATH.test(only.path)) return readArchive(only.blob, only.path);
   const { wants, peeks } = budget();
   const read: Read = { files: [], junk: [] };
-  for (const { path, blob } of items) {
+  for (const { path, blob } of withoutExtras(items)) {
     if (JUNK.test(path)) read.junk.push(path);
     else if (wants(path, blob.size)) {
       read.files.push({ name: path, text: await blob.text(), size: blob.size, read: async () => blob });
@@ -160,12 +174,14 @@ async function fromZip(blob: Blob): Promise<Read> {
     throw new ImportError("corrupt");
   });
   const out: Read = { files: [], junk: [] };
-  const kept = entries.flatMap((entry) => {
-    const path = safePath(entry.name);
-    if (!JUNK.test(path)) return [{ entry, path }];
-    out.junk.push(path);
-    return [];
-  });
+  const kept = withoutExtras(
+    entries.flatMap((entry) => {
+      const path = safePath(entry.name);
+      if (!JUNK.test(path)) return [{ entry, path }];
+      out.junk.push(path);
+      return [];
+    }),
+  );
   // Declared sizes cost nothing here: an entry is read only when wanted, and never past its declared size.
   const declared = kept.reduce((sum, { entry }) => sum + entry.size, 0);
   keptWithin(kept.length, declared);
