@@ -8175,6 +8175,7 @@ export const ptBR = {
       budget: "Orçamento do mês",
     },
     duplicate: "Duplicar {{name}}",
+    duplicateLeft: "Ficou de fora da cópia: {{what}}.",
     copyHandle: "Copiar @{{handle}}",
     copied: "@{{handle}} copiado.",
     facts: {

@@ -1475,7 +1475,7 @@ export function useDuplicateAgent(orgId: string) {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: ({ agentId, name }: { agentId: string; name: string }) => api.agents.duplicate(orgId, agentId, name),
-    onSuccess: (copy) => {
+    onSuccess: ({ agent: copy }) => {
       qc.setQueryData<Agent[]>(keys.agents(orgId), (list) =>
         list?.some((a) => a.id === copy.id) ? list : list && [...list, copy],
       );

@@ -833,9 +833,11 @@ export function registerAgentTools(deps: AppsToolDeps, p: AppPrincipal, tool: Re
           }
           case "duplicate": {
             const from = await agentOf();
-            const made = await duplicateAgent(ev, p.userId, p.orgId, from.id, { name: need(a, "name", args.name) });
+            const { agent: made, left } = await duplicateAgent(ev, p.userId, p.orgId, from.id, {
+              name: need(a, "name", args.name),
+            });
             if (made.machineId) await publishMachineAgentsChanged(deps.pubsub, p.orgId);
-            return done(made.id, { agent: agentOut(made, false) });
+            return done(made.id, { agent: agentOut(made, false), left });
           }
           case "copy_setup": {
             const ids = await Promise.all(need(a, "agents", args.agents).map(async (r) => (await w.agentByRef(r)).id));

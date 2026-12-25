@@ -8553,6 +8553,8 @@ export const en = {
       budget: "Monthly budget",
     },
     duplicate: "Duplicate {{name}}",
+    /** What the person who copied the agent may not give the copy: "Mailbox and AI account". */
+    duplicateLeft: "Left out of the copy: {{what}}.",
     copyHandle: "Copy @{{handle}}",
     copied: "@{{handle}} copied.",
     /**

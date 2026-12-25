@@ -7464,6 +7464,7 @@
       "budget": "Aylık bütçe"
     },
     "duplicate": "{{name}} ajanını çoğalt",
+    "duplicateLeft": "Kopyaya dahil edilmedi: {{what}}.",
     "copyHandle": "@{{handle}} kopyala",
     "copied": "@{{handle}} kopyalandı.",
     "facts": {

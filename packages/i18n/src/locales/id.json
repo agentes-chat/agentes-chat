@@ -7220,6 +7220,7 @@
       "budget": "Anggaran bulanan"
     },
     "duplicate": "Duplikat {{name}}",
+    "duplicateLeft": "Tidak disertakan dalam salinan: {{what}}.",
     "copyHandle": "Salin @{{handle}}",
     "copied": "@{{handle}} disalin.",
     "facts": {

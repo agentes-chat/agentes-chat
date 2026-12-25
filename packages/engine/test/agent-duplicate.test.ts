@@ -1,21 +1,29 @@
 import { afterEach, expect, test } from "bun:test";
 import { ACCOUNTS_PROTOCOL } from "@agenteschat/adapters";
 import { and, eq, schema } from "@agenteschat/db";
+import { issuedBy } from "@agenteschat/db/testing";
 import {
   type Agent,
   createAgent,
   createAgentGroup,
   createRole,
+  currentAddress,
   duplicateAgent,
   ForbiddenError,
+  freshGrantedKeys,
   grantScopes,
   listAgentScopes,
   NEW_AGENT_DEFAULTS,
   rightHandId,
+  setAddressEnabled,
+  setAddressWriters,
   setAgentHold,
+  setAgentMailServer,
   setMemberRoles,
   setWorkspaceApprovalsLevel,
+  toolAccess,
 } from "../src";
+import { mailWorld } from "./agent-mail-fixtures";
 import { addMember, everyoneWithout, type Fixture, setup } from "./fixtures";
 import { pairMachine } from "./machine-fixtures";
 
@@ -23,6 +31,7 @@ let f: Fixture;
 afterEach(async () => {
   const current = f;
   f = undefined as unknown as Fixture;
+  setAgentMailServer(null);
   await current?.close();
 });
 
@@ -32,8 +41,9 @@ const one = <T>(rows: T[]): T => {
 };
 const change = async (id: string, values: Partial<typeof schema.agents.$inferInsert>) =>
   one(await f.db.update(schema.agents).set(values).where(eq(schema.agents.id, id)).returning());
-const copyAs = (userId: string, source: Pick<Agent, "id">, name = "Copy") =>
+const duplicateAs = (userId: string, source: Pick<Agent, "id">, name = "Copy") =>
   duplicateAgent({ db: f.db, pubsub: f.pubsub }, userId, f.org.id, source.id, { name });
+const copyAs = async (...args: Parameters<typeof duplicateAs>) => (await duplicateAs(...args)).agent;
 const agentOf = (userId: string, handle: string) =>
   createAgent(f.db, userId, f.org.id, { name: handle, handle }, NEW_AGENT_DEFAULTS, { noApps: true });
 const app = async (connector: string, ownerUserId: string | null = null) =>
@@ -229,7 +239,8 @@ test("a member's copy is no looser than a new agent of theirs, and no looser tha
     monthlyBudgetNanoUsd: 900_000_000_000,
     autonomyBrakes: { maxUnrequested: 20, maxPrsPerHour: 1, costly: "ask" },
   });
-  const loose = await copyAs(bia.id, source);
+  const { agent: loose, left } = await duplicateAs(bia.id, source);
+  expect(left).toEqual(["group", "database"]);
   expect(loose).toMatchObject({
     ownerUserId: bia.id,
     approvalsLevel: "risky",
@@ -248,7 +259,8 @@ test("a member's copy is no looser than a new agent of theirs, and no looser tha
   });
 
   // Who manages it gives the database again, with the tables it was kept to.
-  const managed = await copyAs(owner.id, source);
+  const { agent: managed, left: none } = await duplicateAs(owner.id, source);
+  expect(none).toEqual([]);
   expect(await scopesOf(managed.id)).toContain(`${database}|database:read`);
   const [policy] = await db.select().from(schema.dbAgentPolicies).where(eq(schema.dbAgentPolicies.agentId, managed.id));
   expect(policy?.tables).toEqual(["public.orders"]);
@@ -286,7 +298,9 @@ test("a mailbox goes along only when its owner copies the agent, and then every 
     sendWithoutAsking: true,
   });
   const mailOf = async (id: string) => (await scopesOf(id)).filter((s) => s.startsWith(mailbox)).length;
-  expect(await mailOf((await copyAs(caio.id, source)).id)).toBe(0);
+  const without = await duplicateAs(caio.id, source);
+  expect(await mailOf(without.agent.id)).toBe(0);
+  expect(without.left).toEqual(["mailbox"]);
   const copy = await copyAs(owner.id, source);
   expect(await mailOf(copy.id)).toBe(4);
   const [policy] = await db
@@ -355,7 +369,81 @@ test("its plan and computer go along where they may; a sign-in made for one agen
   await db.update(schema.agents).set({ brain: "model", brainAccountId: null }).where(eq(schema.agents.orgId, org.id));
   await db.update(schema.machineAccounts).set({ shared: false }).where(eq(schema.machineAccounts.id, account));
   await change(source.id, { brain: "claude_code", brainAccountId: account });
-  expect(await copyAs(owner.id, source)).toMatchObject({ machineId, brain: "model", brainAccountId: null });
+  expect(await duplicateAs(owner.id, source)).toMatchObject({
+    agent: { machineId, brain: "model", brainAccountId: null },
+    left: ["ai"],
+  });
   const [kept] = await db.select().from(schema.agents).where(eq(schema.agents.id, source.id));
   expect(kept?.brainAccountId).toBe(account);
+});
+
+test("the copy of an agent with no computer has none, though new agents start on the workspace's", async () => {
+  f = await setup();
+  const { db, org, owner } = f;
+  const bia = await addMember(db, org.id, "member", "bia");
+  const { machineId } = await pairMachine({ db, pubsub: f.pubsub }, owner.id, org.id, { name: "Box", exec: true });
+  await db.update(schema.machines).set({ kind: "managed" }).where(eq(schema.machines.id, machineId));
+  const source = await agentOf(bia.id, "ada");
+  expect(source.machineId).toBe(machineId);
+  await change(source.id, { machineId: null });
+  expect(await duplicateAs(bia.id, source)).toMatchObject({ agent: { machineId: null }, left: [] });
+});
+
+test("with every tool on, what the source may not use stays denied, and its plugin's account stays its own", async () => {
+  f = await setup();
+  const { db, org, owner } = f;
+  const source = await agentOf(owner.id, "ada");
+  const [crm, bot] = [await app("linear"), await app("telegram")];
+  await db
+    .insert(schema.agentPlugins)
+    .values({ orgId: org.id, agentId: source.id, plugin: "telegram", connectionId: bot });
+  await grantScopes(db, org.id, source.id, [
+    { connectionId: null, scope: "*" },
+    { connectionId: crm, scope: "deny:linear_create_issue" },
+    { connectionId: bot, scope: "connector:*" },
+    { connectionId: bot, scope: "deny:telegram_unlisted" },
+  ]);
+  const copy = await copyAs(owner.id, source);
+  const access = async (agentId: string) => {
+    const keys = await freshGrantedKeys(db, org.id, agentId);
+    return [
+      [crm, "linear_create_issue"],
+      [crm, "linear_list_issues"],
+      [bot, "telegram_send_message"],
+      [bot, "telegram_unlisted"],
+    ].map(([connectionId, name]) => toolAccess(keys, { name: name as string, scope: "x", connectionId }));
+  };
+  expect(await access(source.id)).toEqual(["denied", "inherited", "inherited", "denied"]);
+  expect(await access(copy.id)).toEqual(["denied", "inherited", "off", "denied"]);
+  // The rest of "every tool" goes along by name.
+  expect(await scopesOf(copy.id)).toContain("|issues:write");
+  await db.delete(schema.agentPlugins);
+  expect(await scopesOf((await copyAs(owner.id, source)).id)).toContain("|*");
+});
+
+test("its email is on or off as the source's and answers the same senders", async () => {
+  const w = await mailWorld();
+  f = w.f;
+  const { db, org, owner, agent: source } = f;
+  await setAddressWriters(db, source, { writers: "list", writerRules: ["boss@example.com"] });
+  const copy = await copyAs(owner.id, source);
+  await w.drain();
+  const address = await currentAddress(db, copy.id);
+  expect(address).toMatchObject({ enabled: true, writers: "list", writerRules: ["boss@example.com"] });
+  if (!address?.inboxId) throw new Error("no inbox");
+  const { item } = await w.arrives({}, { ...address, inboxId: address.inboxId });
+  expect(item).toMatchObject({ reason: "not_allowed", runId: null });
+
+  await setAddressEnabled(db, { id: source.id, orgId: org.id }, false);
+  const off = await copyAs(owner.id, source);
+  expect(await currentAddress(db, off.id)).toMatchObject({ enabled: false, writers: "list" });
+});
+
+test("where agents have email, the workspace's domain is held before the agent", async () => {
+  f = (await mailWorld()).f;
+  const issued = await issuedBy(() => copyAs(f.owner.id, f.agent));
+  // Whoever ends the domain holds it, then its agents: the other way round each would wait for the other.
+  const [domain, agent] = ["for share", "for no key update"].map((lock) => issued.findIndex((q) => q.includes(lock)));
+  expect(domain).toBeGreaterThanOrEqual(0);
+  expect(agent).toBeGreaterThan(domain as number);
 });

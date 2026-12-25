@@ -155,7 +155,7 @@ help everyone, and not in DMs. `talk_to_agents` covered both, so the only way to
 "Duplicar" makes a new agent with another's settings: instructions, AI, skills, apps, repositories, who talks to it and
 who edits it (`duplicateAgent`, `packages/engine/src/agent-duplicate.ts`). Its memories, chats, channels, routines,
 files, email address and "always approve" rules stay with the source, as does what someone gave to that one agent
-(Vault items, browser profiles, a plugin's account, its own keys).
+(Vault items, browser profiles, a plugin's account, its own keys). The copy gets an address of its own.
 
 1. **Who.** `create_agents`, and owning or managing the source. Never the right hand, nor an agent the server's
    operator holds.
@@ -163,7 +163,10 @@ files, email address and "always approve" rules stay with the source, as does wh
    holds its owner role) gets a copy of their own.
 3. **Never wider than its source, nor than a new agent of the copier's.** Without `manage_agents` the budget, the two
    counts among the brakes and the approvals level are the stricter of the two. The team's apps the source had go along;
-   another person's own connection doesn't, unless they copy the agent or own it.
+   another person's own connection doesn't, unless they copy the agent or own it. A denied tool stays denied, and
+   "all tools" doesn't reach a plugin's account of the source. Its email is on or off as the source's and answers the
+   same senders, and the copy of an agent with no computer has none.
 4. **What only some may give goes through the call that gives it by hand:** a department, a line, a database (who
    manages the agent), a mailbox (its owner alone, and sending asks again), a computer, a plan. A refusal leaves that
-   one thing out of the copy. A sign-in made for one agent stays with it, and the copy thinks through the API.
+   one thing out of the copy, and the answer names it (`left`). A sign-in made for one agent stays with it, and the
+   copy thinks through the API.

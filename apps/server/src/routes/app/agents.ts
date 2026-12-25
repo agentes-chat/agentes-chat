@@ -19,6 +19,7 @@ import {
   audienceMailLoss,
   audienceOf,
   budgetPercent,
+  COPY_LEFT,
   cameraScenes,
   cancelUsageQueue,
   canTalkTo,
@@ -1981,16 +1982,16 @@ export function agentRoutes(deps: AppDeps) {
       tags,
       security,
       summary:
-        "Duplicate an agent (its owner or who manages it, and may create agents): a new agent with its settings, never its memories, chats, channels, routines or files. What you may not give stays out of the copy",
+        "Duplicate an agent (its owner or who manages it, and may create agents): a new agent with its settings, never its memories, chats, channels, routines or files. What you may not give stays out of the copy, named in `left` (`ai`: the copy thinks through the API)",
       request: { params: AgentParams, body: body(AgentFields.pick({ name: true })) },
-      responses: { 201: json(Agent, "Created"), ...errors },
+      responses: { 201: json(z.object({ agent: Agent, left: z.array(z.enum(COPY_LEFT)) }), "Created"), ...errors },
     }),
     async (c) => {
       const { orgId, agentId } = c.req.valid("param");
       const userId = c.get("user").id;
       const { name } = c.req.valid("json");
-      const agent = await duplicateAgent({ db, pubsub: adapters.pubsub }, userId, orgId, agentId, { name });
-      return c.json(await madeAgent(agent, userId), 201);
+      const { agent, left } = await duplicateAgent({ db, pubsub: adapters.pubsub }, userId, orgId, agentId, { name });
+      return c.json({ agent: await madeAgent(agent, userId), left }, 201);
     },
   );
 
