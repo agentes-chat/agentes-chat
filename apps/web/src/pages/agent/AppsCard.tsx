@@ -84,7 +84,7 @@ import { ToolServersRow } from "./ToolServersRow";
 export function AppsCard({ overview }: { overview?: boolean }) {
   const { t } = useTranslation();
   const { org, me } = useOrg();
-  const { agent, viewer, draft, setLevel, can, changeOf, resources, accessState } = useAgentEdit();
+  const { agent, g, viewer, draft, setLevel, can, changeOf, resources, accessState } = useAgentEdit();
   const access = useAgentAccess(org.id, agent.id);
   const seesOthers = viewer !== "member" || orgCan(org, "manage_connectors");
   const others = useAgentAccess(org.id, agent.id, seesOthers, { others: true });
@@ -172,6 +172,8 @@ export function AppsCard({ overview }: { overview?: boolean }) {
   const failed =
     accessState === "unavailable" ? access : (mail.failed ?? data.failed ?? (kept.isError && !kept.data ? kept : null));
   const empty = shown.length + theirs.length + boxes.length + databases.length === 0;
+  // With no app yet, the empty place under the head has the button; on the overview that place is one quiet line.
+  const headAdds = overview || !empty;
   const nothingConnected = connectors.length + mail.boxes.length + data.databases.length === 0;
   const opened = connectors.find((r) => r.id === open);
   const openedTheirs = theirs.find((c) => `others:${c.connectionId}` === open);
@@ -196,7 +198,7 @@ export function AppsCard({ overview }: { overview?: boolean }) {
           icon={overview ? "plug" : undefined}
           title={isPersonal(org) ? t("agentPage.access.connectorsPersonal") : t("connectors.title")}
           action={
-            !loading && (changesAll || (adds && !empty)) ? (
+            !loading && (changesAll || (adds && headAdds)) ? (
               <span className="ac-acts">
                 {changesAll && (
                   <MoreMenu label={t("agentPage.access.setAll")}>
@@ -208,8 +210,7 @@ export function AppsCard({ overview }: { overview?: boolean }) {
                     ))}
                   </MoreMenu>
                 )}
-                {/* With no app yet, the empty place under it has the button. */}
-                {!empty && <AddApp free={free} />}
+                {headAdds && <AddApp free={free} />}
               </span>
             ) : (
               // A member reads who edits it once, over the cards.
@@ -222,15 +223,20 @@ export function AppsCard({ overview }: { overview?: boolean }) {
         ) : (
           <>
             {failed && <ErrorState error={failed.error} onRetry={() => void failed.refetch()} />}
-            {empty && !failed && nothingConnected && <NoConnectors look={lookOf(agent) ?? true} />}
-            {empty && !failed && !nothingConnected && (
-              <EmptyState
-                size="panel"
-                agent={lookOf(agent) ?? true}
-                title={t("agentPage.overview.noAppsTitle", { name: agent.name })}
-                actions={adds && <AddApp free={free} primary />}
-              />
-            )}
+            {empty &&
+              !failed &&
+              (overview ? (
+                <p className="muted">{t("agentPage.overview.noAppsTitle", g)}</p>
+              ) : nothingConnected ? (
+                <NoConnectors look={lookOf(agent) ?? true} />
+              ) : (
+                <EmptyState
+                  size="panel"
+                  agent={lookOf(agent) ?? true}
+                  title={t("agentPage.overview.noAppsTitle", g)}
+                  actions={adds && <AddApp free={free} primary />}
+                />
+              ))}
             {(!empty || overview) && (
               <SettingRows>
                 {shown.map((r) => {

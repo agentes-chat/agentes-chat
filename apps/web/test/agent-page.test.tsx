@@ -518,7 +518,7 @@ describe("agent page: quick edits on the overview", () => {
   test("no app yet: one way in, Adicionar app, with the workspace's apps and then the store", async () => {
     const { state } = await go();
     const apps = screen().getByRole("region", { name: "Aplicativos" });
-    expect(apps.textContent).toContain("Ada ainda não usa nenhum app");
+    expect(apps.textContent).toContain("A Ada ainda não usa nenhum app");
     const add = within(apps).getAllByRole("button", { name: "Adicionar app" });
     expect(add).toHaveLength(1);
     await act(async () => fireEvent.pointerDown(add[0] as HTMLElement, { button: 0, ctrlKey: false }));

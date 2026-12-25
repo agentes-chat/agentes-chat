@@ -103,7 +103,7 @@ export const BuiltInTools: StoryObj = screen(page, {
   },
 });
 
-/** The workspace has apps and she uses none: the empty place has the way in, her built-in tools under it. */
+/** The workspace has apps and she uses none: one line says it, over her built-in tools. */
 export const NoAppYet: StoryObj = { ...screen(page), tags: ["narrow"] };
 
 /** What she does, edited right there, with the way to the whole tab. */

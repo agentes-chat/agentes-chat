@@ -16149,6 +16149,15 @@ html:not([data-pointer]) .ac-setrow--open:focus-visible {
     margin-inline-start: var(--space-3);
   }
 }
+/* The narrowest phone: the state line beside a value broke word by word, so it takes a line of its own. */
+@container ac-marks (max-width: 299px) {
+  .ac-setrow--mark:has(> .ac-setrow__end > .ac-setrow__value) > .ac-setrow__text > .ac-setrow__status {
+    grid-area: 3 / 2 / auto / span 2;
+  }
+  .ac-setrow--mark:has(> .ac-setrow__end > .ac-setrow__value) > .ac-setrow__text > .ac-setrow__status::before {
+    content: none;
+  }
+}
 /* A list of settings with the same action on several rows. Only reserve space for logos and switches
    when present. The heading, disclosures and anything under a row still take the full width. */
 .ac-section--aligned {
