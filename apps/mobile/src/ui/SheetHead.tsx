@@ -29,7 +29,7 @@ import {
 } from "./tray";
 import { typeScale } from "./type-scale";
 
-/** The picture that may lead the head. */
+/** The picture that may lead the head: a face's, a logo's. A page may stand taller, and the × stays where it is. */
 const PICTURE = 44;
 /** The title's line, for its middle to sit on the buttons'. */
 const LINE = typeScale("ios").title2.lineHeight;
@@ -233,7 +233,8 @@ const styles = StyleSheet.create({
   words: { flex: 1, minWidth: 0 },
   // The first line's middle on the buttons', however many lines there are.
   alone: { paddingTop: (SOFT_BUTTON - LINE) / 2 },
-  byPicture: { minHeight: PICTURE, justifyContent: "center" },
+  // Centred on the picture, or as tall as they are beside it.
+  byPicture: { alignSelf: "stretch", justifyContent: "center" },
   beside: { paddingTop: (PICTURE - SOFT_BUTTON) / 2 },
   acts: { flexDirection: "row", alignItems: "center", gap: 8 },
 });

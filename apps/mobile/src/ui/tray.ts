@@ -11,7 +11,7 @@ export interface TrayHead {
   title?: string | undefined;
   /** A quieter line under it. */
   subtitle?: string | undefined;
-  /** A face, a logo or a small picture before it, 44 tall at most. */
+  /** A face or a logo before it, 44 tall, or a file's own small page. */
   leading?: ReactNode;
   /** Who it is from, at a name's size: the page leads with a title of its own under it (a request, an email). */
   from?: boolean | undefined;

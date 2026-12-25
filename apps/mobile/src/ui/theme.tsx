@@ -235,6 +235,20 @@ export function Paper({ sheet = false, children }: { sheet?: boolean; children: 
   return <ThemeContext.Provider value={value}>{children}</ThemeContext.Provider>;
 }
 
+/**
+ * A file's own page, shown small (ADR 0337): white paper and dark ink whatever the app's theme and whatever it lies on,
+ * since it pictures the file and is no part of the screen.
+ */
+export function Printed({ children }: { children: ReactNode }) {
+  const theme = useTheme();
+  const accent = skyAccent();
+  const value = useMemo<Theme>(() => {
+    const page = makeTheme("light", theme.reducedMotion, theme.moreContrast, theme.reducedTransparency);
+    return { ...theme, ...page, colors: withAccent(page.colors, "light", accent) };
+  }, [theme, accent]);
+  return <ThemeContext.Provider value={value}>{children}</ThemeContext.Provider>;
+}
+
 /** A fixed backdrop needs matching ink, elevations and native glass, even when the phone uses the other scheme. */
 export function ThemeSchemeOverride({ scheme, children }: { scheme: Scheme; children: ReactNode }) {
   const theme = useTheme();
