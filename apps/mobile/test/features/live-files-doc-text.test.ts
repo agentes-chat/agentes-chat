@@ -155,6 +155,21 @@ describe("marks on the words chosen", () => {
     });
     expect(runsOf(element)).toEqual([{ text: "Oi" }, { text: " todos", bold: true }, { text: "\n" }, { text: "fim" }]);
   });
+
+  test("words keep every mark the web gave them, their font and highlight too, as a block is split and joined", () => {
+    const styled: DocRun[] = [
+      { text: "Winter", highlight: "#ffe99a", weight: 600, caps: true },
+      { text: " menu", font: "heading", size: 24, tracking: 40, color: "#b3261e" },
+    ];
+    const { doc, element } = docWith([para([{ text: "The " }, ...styled])]);
+    const tail = runsSlice(runsOf(element), 4, 15);
+    expect(tail).toEqual(styled);
+    doc.transact(() => {
+      deleteRange(element, 4, 15);
+      appendRuns(element, tail);
+    });
+    expect(readDocument(doc)[0]).toMatchObject({ runs: [{ text: "The " }, ...styled] });
+  });
 });
 
 describe("two people in one block", () => {

@@ -1,5 +1,4 @@
-import type { DocRun } from "@agenteschat/live/document";
-import { isRichHref } from "@agenteschat/live/rich";
+import { type DocRun, docRunAttributes, docRunMarks, docRunOf } from "@agenteschat/live/document";
 import * as Y from "yjs";
 
 /**
@@ -82,22 +81,11 @@ export function placeAfter(element: Y.XmlElement, letters: number): { type: Y.Xm
 
 type DeltaOp = { insert?: unknown; attributes?: Marks };
 
-/** A stored insert's attributes as a run's marks. */
-function runOf(text: string, attributes: Marks | undefined): DocRun {
-  const run: DocRun = { text };
-  for (const [attribute, value] of Object.entries(attributes ?? {})) {
-    if (value === null || value === undefined) continue;
-    const name = markName(attribute);
-    if (name === "bold" || name === "italic" || name === "underline" || name === "strike" || name === "code")
-      run[name] = true;
-    else if (name === "link") {
-      const { href } = value as { href?: unknown };
-      if (isRichHref(href)) run.link = href;
-    } else if (name === "color" && typeof (value as { color?: unknown }).color === "string")
-      run.color = (value as { color: string }).color;
-  }
-  return run;
-}
+/** A stored insert's attributes as a run's marks, the ones a document may hold. */
+const runOf = (text: string, attributes: Marks | undefined): DocRun => ({
+  text,
+  ...docRunMarks(docRunOf(text, attributes)),
+});
 
 /** The block's words as runs with their marks, a line break as "\n": what the field draws. */
 export function runsOf(element: Y.XmlElement): DocRun[] {
@@ -263,19 +251,6 @@ export function formatRange(element: Y.XmlElement, from: number, to: number, att
   }
 }
 
-/** A run's marks as the document stores them (the words a joined block brings keep theirs). */
-export function runMarks(run: DocRun): Marks {
-  const marks: Marks = {};
-  if (run.bold) marks.bold = {};
-  if (run.italic) marks.italic = {};
-  if (run.underline) marks.underline = {};
-  if (run.strike) marks.strike = {};
-  if (run.code) marks.code = {};
-  if (run.color) marks.color = { color: run.color };
-  if (run.link) marks.link = { href: run.link };
-  return marks;
-}
-
 /** Whether marks carry `mark` (the format bar lights its button). */
 export const hasMark = (marks: Marks, mark: string) =>
   Object.entries(marks).some(([key, value]) => markName(key) === mark && value != null);
@@ -299,7 +274,7 @@ export function appendRuns(element: Y.XmlElement, runs: readonly DocRun[]): void
         at += 1;
       }
       if (part) {
-        insertAt(element, at, part, runMarks(run));
+        insertAt(element, at, part, docRunAttributes(run));
         at += part.length;
       }
     });
