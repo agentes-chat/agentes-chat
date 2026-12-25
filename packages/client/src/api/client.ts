@@ -1041,6 +1041,11 @@ export interface ApiClient {
       input: { agentId: string; fromChannelId: string | null; toChannelId: string; reason: string },
     ): Promise<{ channelId: string; messageId: string; rightHandId: string }>;
     create(orgId: string, input: AgentInput): Promise<Agent>;
+    /**
+     * A new agent with its settings, skills and apps, never its memories, chats, channels, routines or files
+     * (`duplicatesAgent`). What the person may not give stays out of the copy.
+     */
+    duplicate(orgId: string, agentId: string, name: string): Promise<Agent>;
     /** An agent's proposal of a new agent, by its card's message (ADR 0081). */
     proposal(orgId: string, messageId: string): Promise<AgentProposal>;
     /**
