@@ -33,7 +33,10 @@ export interface ConnectorTool {
    * `Co-Authored-By` and the person's credit when given.
    */
   sign?: { field: "body" | "message" | "commit_message"; always?: true };
-  /** A sensitive tool of ours that asks every time: no "Aprovar sempre" (it spends money or lets people in). */
+  /**
+   * A sensitive tool of ours that spends money or lets people in. "Aprovar sempre" is offered on it as on every tool
+   * that asks (ADR 0173 §11), but its rule is kept by the tool's listed name (`rememberedVerb`).
+   */
   askAlways?: true;
 }
 

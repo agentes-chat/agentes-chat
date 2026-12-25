@@ -691,6 +691,35 @@ describe("Aprovar sempre", () => {
     expect(await rules(f)).toEqual([]);
   });
 
+  test("the agent handed over, or set to always ask, while the page adds a rule: none is kept", async () => {
+    f = await setup();
+    const { serverId } = await world(f);
+    const member = await addMember(f.db, f.org.id, "member", "bia");
+    const own = eq(schema.agents.id, f.agent.id);
+    await f.db.update(schema.agents).set({ ownerUserId: member.id }).where(own);
+    // The change lands after everything read before the rule's own transaction.
+    const addWhile = (change: () => Promise<unknown>) => {
+      const db = new Proxy(f.db, {
+        get: (target, key) =>
+          key === "transaction"
+            ? async (run: Parameters<typeof target.transaction>[0]) => {
+                await change();
+                return target.transaction(run);
+              }
+            : Reflect.get(target, key, target),
+      });
+      return addAgentRule(db, member.id, f.org.id, f.agent.id, { connectionId: serverId, tool: "close_ticket" });
+    };
+    await expect(
+      addWhile(() => f.db.update(schema.agents).set({ approvalsLevel: "always" }).where(own)),
+    ).rejects.toMatchObject({ code: "approval.always_unavailable" });
+    await f.db.update(schema.agents).set({ approvalsLevel: "risky" }).where(own);
+    await expect(
+      addWhile(() => updateAgent(f.db, f.owner.id, f.org.id, f.agent.id, { ownerUserId: f.owner.id })),
+    ).rejects.toBeInstanceOf(ForbiddenError);
+    expect(await rules(f)).toEqual([]);
+  });
+
   test("on a personal connection only its person adds a rule, and takes it back without deciding the agent's", async () => {
     f = await setup();
     const { serverId } = await world(f);

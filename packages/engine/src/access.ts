@@ -711,20 +711,32 @@ export async function addAgentRule(
   input: { connectionId: string; tool: string },
 ) {
   await requirePermission(db, actorId, orgId, "read");
-  const agent = await getAgent(db, orgId, agentId);
-  if (!agent) throw new NotFoundError("Agent not found");
   const connection = (await orgToolCatalog(db, orgId, { viewer: actorId })).find(
     (c) => c.connectionId === input.connectionId,
   );
   if (!connection) throw new NotFoundError("Connection not found");
-  const may = connection.ownerUserId
-    ? connection.ownerUserId === actorId
-    : await decidesAgentApprovals(db, orgId, actorId, agent);
-  if (!may) throw new ForbiddenError("Only the agent's owner or an admin can change this");
   const known = connection.scopes.some((s) => s.tools.some((tool) => tool.rule === input.tool));
-  if (agent.approvalsLevel !== "risky" || !known)
-    throw new ConflictError("This action can't be approved for good", "approval.always_unavailable");
-  await keepAgentRule(db, actorId, { orgId, agentId, connectionId: input.connectionId }, input.tool);
+  await db.transaction(async (tx) => {
+    // Its owner and level stay as checked until the rule is in: a handover running now waits for it and drops it
+    // (`dropAgentRules`).
+    const [agent] = await tx
+      .select({
+        ownerUserId: agents.ownerUserId,
+        ownerRoleId: agents.ownerRoleId,
+        approvalsLevel: agents.approvalsLevel,
+      })
+      .from(agents)
+      .where(and(eq(agents.id, agentId), eq(agents.orgId, orgId), isNull(agents.deletedAt)))
+      .for("share");
+    if (!agent) throw new NotFoundError("Agent not found");
+    const may = connection.ownerUserId
+      ? connection.ownerUserId === actorId
+      : await decidesAgentApprovals(tx, orgId, actorId, agent);
+    if (!may) throw new ForbiddenError("Only the agent's owner or an admin can change this");
+    if (agent.approvalsLevel !== "risky" || !known)
+      throw new ConflictError("This action can't be approved for good", "approval.always_unavailable");
+    await keepAgentRule(tx, actorId, { orgId, agentId, connectionId: input.connectionId }, input.tool);
+  });
 }
 
 /** `GET …/agents/{id}/access`: the effective access as a tree. */

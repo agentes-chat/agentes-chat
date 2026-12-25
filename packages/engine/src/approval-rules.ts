@@ -297,17 +297,18 @@ export async function listApprovalRules(
     }));
 }
 
-/** Keeps one tool for good, asked for on the agent's page; one already kept stays as it is, with nothing to audit. */
-export async function keepAgentRule(db: Database, actorId: string, at: RuleScope, tool: string) {
-  await db.transaction(async (tx) => {
-    if ((await addApprovalRules(tx, at, { tool, actions: [] }, actorId)).length === 0) return;
-    await recordAudit(tx, {
-      orgId: at.orgId,
-      actor: { type: "person", id: actorId },
-      action: "agent.approval_rule_added",
-      target: { type: "agent", id: at.agentId },
-      details: { connectionId: at.connectionId, tool, action: "", ...personalOf(await personalOwners(tx, [at]), at) },
-    });
+/**
+ * Keeps one tool for good, asked for on the agent's page, in the transaction that locked the agent (`addAgentRule`);
+ * one already kept stays as it is, with nothing to audit.
+ */
+export async function keepAgentRule(tx: Executor, actorId: string, at: RuleScope, tool: string) {
+  if ((await addApprovalRules(tx, at, { tool, actions: [] }, actorId)).length === 0) return;
+  await recordAudit(tx, {
+    orgId: at.orgId,
+    actor: { type: "person", id: actorId },
+    action: "agent.approval_rule_added",
+    target: { type: "agent", id: at.agentId },
+    details: { connectionId: at.connectionId, tool, action: "", ...personalOf(await personalOwners(tx, [at]), at) },
   });
 }
 

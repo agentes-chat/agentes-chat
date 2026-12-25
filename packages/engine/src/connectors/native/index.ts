@@ -44,7 +44,8 @@ export async function nativeFailure(
 /**
  * The tools of our own connectors (ADR 0170), one set per live connection of a `native` catalog entry, built as the
  * git tools are: the connection's scope, label and prefix, usage `via: "native"`, the catalog's `sensitive` and
- * approval title. "Aprovar sempre" is offered on a sensitive tool unless its catalog entry says `askAlways`.
+ * approval title. "Aprovar sempre" is offered on every sensitive tool, its rule kept by `rememberedVerb`'s name, else by
+ * the listed one.
  */
 export function createNativeConnectorToolSource(
   deps: ConnectorDeps & {
