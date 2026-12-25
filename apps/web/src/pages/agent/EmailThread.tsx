@@ -417,8 +417,8 @@ function EmailFile({
   const name = sentWords(file.name) || t("live.conversation.untitled");
   const size = formatBytes(i18n.language, file.size);
   const words = (
-    <span>
-      <bdi>{name}</bdi> {size}
+    <span className="agp-mail__file">
+      <bdi>{name}</bdi> <span className="agp-mail__size">{size}</span>
     </span>
   );
   const { n } = file;
