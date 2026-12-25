@@ -55,11 +55,14 @@ const draw = ({ state, access, customConnectors }: Workspace, server?: (api: Api
     },
   });
 
-/** What stands between "Can use" and "Who can talk", in order. */
+/** What stands between "Can use" and "Thinks with", in order. */
 const section = () => {
   const all = controls();
   const from = all.findIndex((name) => name.startsWith("What it does")) + 1;
-  return all.slice(from, all.indexOf("Everyone in the workspace (off)"));
+  return all.slice(
+    from,
+    all.findIndex((name) => name.startsWith("Thinks with")),
+  );
 };
 const saves = (state: FakeState) => asked(state, "access.set");
 const BUILTIN = "Built-in tools, 2 of 5";

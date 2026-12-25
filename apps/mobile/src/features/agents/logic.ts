@@ -95,7 +95,10 @@ export const profileFormats = (locale: string) => ({
   month: dateFormat(locale, { month: "long", timeZone: "UTC" }),
 });
 
-/** The account and the month's usage each have a destination and the full text column on the profile. */
+/**
+ * What thinks for an agent and the month's use of it, as its profile's rows: the model and, on a plan, the account
+ * under it, read whole; the use a line for each thing that pays.
+ */
 export function profileAiRows(
   t: TFunction,
   { locale, money }: ReturnType<typeof profileFormats>,
@@ -134,11 +137,16 @@ export function profileAiRows(
   ]
     .filter(Boolean)
     .join("\n");
-  const row = (label: string, sub: string | null) => ({ label, labelLines: 0, ...(sub ? { sub, subLines: 0 } : {}) });
+  // The account is known even before the computer reports a usage window.
+  const account = brain?.account ? breaksAfterAt(brain.account) : null;
+  const model = brain?.account ? (isAuto(brain.model) ? t("brain.auto.label") : brain.model) : fallback;
   return {
-    // The account is known even before the computer reports a usage window.
-    thinks: row(t("mobile.intentAgents.thinks"), brain?.account ? breaksAfterAt(brain.account) : fallback),
-    usage: row(t("agentPage.tabs.usage"), usage),
+    thinks: {
+      label: t("mobile.intentAgents.thinks"),
+      ...(model ? { value: model, wholeValue: true } : {}),
+      ...(account ? { sub: account, subLines: 0 } : {}),
+    },
+    usage: { label: t("agentPage.tabs.usage"), ...(usage ? { value: usage, wholeValue: true } : {}) },
   };
 }
 

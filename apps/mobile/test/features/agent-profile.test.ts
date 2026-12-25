@@ -350,7 +350,7 @@ describe("Perfil: o mês, com os limites do plano (ADR 0063 §5)", () => {
       month: null,
       unpriced: false,
     });
-    expect(profile.usage.sub).toBe("semana 40% · 5h 12% usado");
+    expect(profile.usage.value).toBe("semana 40% · 5h 12% usado");
     const soon = new Date(NOW.getTime() + 90 * 60_000).toISOString();
     expect(planLine(usage([{ kind: "five_hour", usedPercent: 92, resetsAt: soon }]), pt, NOW.getTime())?.alert).toBe(
       "Quase no limite · renova às 16:30",
@@ -363,7 +363,7 @@ describe("Perfil: o mês, com os limites do plano (ADR 0063 §5)", () => {
     });
   });
 
-  test("the account and usage each get the whole text column, with the API budget below the plan", async () => {
+  test("the account has a line of its own under the model, and the API budget one below the plan's", async () => {
     const t = await translator("pt-BR");
     const account = "conta.equipe.de.pesquisa@example.com · Team";
     const brain = {
@@ -382,19 +382,23 @@ describe("Perfil: o mês, com os limites do plano (ADR 0063 §5)", () => {
       },
     });
     const wrapped = "conta.equipe.de.pesquisa@example.com · Team".replace(/[.@]/g, "$&\u200b");
-    expect(rows.thinks).toEqual({ label: "Pensa com", labelLines: 0, sub: wrapped, subLines: 0 });
-    expect(rows.usage).toMatchObject({ label: "Uso", subLines: 0 });
-    expect(rows.usage.sub?.replaceAll("\u00a0", " ")).toBe("semana 67% usado\nUS$ 0,58 de US$ 50,00");
-    expect(rows.usage).not.toHaveProperty("value");
+    expect([rows.thinks.value, rows.thinks.sub]).toEqual(["Sonnet", wrapped]);
+    expect(rows.usage.value?.replaceAll("\u00a0", " ")).toBe("semana 67% usado\nUS$ 0,58 de US$ 50,00");
     const planOnly = profileAiRows(t, formats, NOW.getTime(), { ...input, month: { budgetUsedPercent: 0 } });
-    expect(planOnly.usage.sub).toBe("semana 67% usado");
+    expect(planOnly.usage.value).toBe("semana 67% usado");
     const waiting = profileAiRows(t, formats, NOW.getTime(), {
       ...input,
       brain: { kind: "claude_code", model: "Sonnet", account },
       month: null,
     });
     expect(waiting.thinks.sub).toBe(wrapped);
-    expect(waiting.usage).not.toHaveProperty("sub");
+    expect(waiting.usage.value).toBeUndefined();
+    const auto = profileAiRows(t, formats, NOW.getTime(), {
+      ...input,
+      brain: { kind: "claude_code", model: "auto", account },
+      month: null,
+    });
+    expect(auto.thinks.value).toBe("Automático");
   });
 
   test("a refused plan keeps its alert, the API shows only the budget this viewer can read", async () => {
@@ -406,8 +410,8 @@ describe("Perfil: o mês, com os limites do plano (ADR 0063 §5)", () => {
       name: "Lia",
       unpriced: false,
     });
-    expect(rows.thinks.sub).toBe("ChatGPT");
-    expect(rows.usage.sub).toBe("No limite");
+    expect(rows.thinks.value).toBe("ChatGPT");
+    expect(rows.usage.value).toBe("No limite");
     const api = profileAiRows(t, formats, NOW.getTime(), {
       brain: { kind: "model", model: null },
       fallback: "Claude Sonnet",
@@ -415,8 +419,8 @@ describe("Perfil: o mês, com os limites do plano (ADR 0063 §5)", () => {
       name: "Lia",
       unpriced: true,
     });
-    expect(api.thinks.sub).toBe("Claude Sonnet");
-    expect(api.usage.sub).toBe(`<1% do orçamento do mês\n${t("endpoint.budgetUnpriced")}`);
+    expect(api.thinks.value).toBe("Claude Sonnet");
+    expect(api.usage.value).toBe(`<1% do orçamento do mês\n${t("endpoint.budgetUnpriced")}`);
   });
 });
 
