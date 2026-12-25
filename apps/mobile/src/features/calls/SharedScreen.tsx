@@ -5,7 +5,7 @@ import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { StyleSheet, View } from "react-native";
 import { INACTIVE_GRACE_MS, useAppActive } from "@/lib/useAppActive";
-import { LineIcon, PictureEdge, Text, useTheme } from "@/ui";
+import { CHROME_MAX_SCALE, LineIcon, PictureEdge, Text, TextCap, useTheme } from "@/ui";
 import { SPACE } from "@/ui/rhythm";
 import { Cover } from "../computer/Cover";
 import { ScreenWatch } from "../computer/ScreenWatch";
@@ -100,17 +100,19 @@ export function SharedScreen({
           </>
         )}
       </View>
-      <View style={styles.who} onLayout={(e) => setWords(e.nativeEvent.layout.height)}>
-        <Text variant="label" numberOfLines={2} style={styles.words}>
-          {name}
-        </Text>
-        <View style={styles.sharing}>
-          <LineIcon variant="caption" name={tile.controlledBy ? "person" : "laptop"} size={16} color={colors.muted} />
-          <Text variant="caption" tone="muted" style={styles.words}>
-            {chipText(t, { ...tile, chip: "sharing" }, viewer, (id) => dir.nameOf({ type: "person", id }))}
+      <TextCap max={CHROME_MAX_SCALE}>
+        <View style={styles.who} onLayout={(e) => setWords(e.nativeEvent.layout.height)}>
+          <Text variant="label" numberOfLines={2} style={styles.words}>
+            {name}
           </Text>
+          <View style={styles.sharing}>
+            <LineIcon variant="caption" name={tile.controlledBy ? "person" : "laptop"} size={16} color={colors.muted} />
+            <Text variant="caption" tone="muted" style={styles.words}>
+              {chipText(t, { ...tile, chip: "sharing" }, viewer, (id) => dir.nameOf({ type: "person", id }))}
+            </Text>
+          </View>
         </View>
-      </View>
+      </TextCap>
     </View>
   );
 }

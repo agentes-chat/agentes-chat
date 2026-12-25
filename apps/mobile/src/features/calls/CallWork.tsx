@@ -14,10 +14,11 @@ import { useQueryClient } from "@tanstack/react-query";
 import { useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { StyleSheet, View } from "react-native";
-import { ACT_LINE, Button, Icon, Text, useTheme } from "@/ui";
+import { ACT_LINE, Button, Icon, Text, TextCap, useTheme } from "@/ui";
 import { BUTTON_SIZES } from "@/ui/Button";
 import { router } from "@/ui/navigation";
 import { SPACE } from "@/ui/rhythm";
+import { CONTENT_MAX_SCALE } from "@/ui/type-scale";
 import { LIVE_ICON, liveRoute } from "../live-files/routes";
 import { setFollowing } from "../live-files/shared/follow";
 import { usePeerLook } from "../live-files/shared/peers";
@@ -84,17 +85,19 @@ function FileRow({ kind, title, onOpen }: { kind: CallWork["kind"]; title: strin
   const { t } = useTranslation();
   const { colors } = useTheme();
   return (
-    <View style={styles.head}>
-      <View style={styles.mark}>
-        <Icon name={LIVE_ICON[kind]} size={16} color={colors.ink} />
+    <TextCap max={CONTENT_MAX_SCALE}>
+      <View style={styles.head}>
+        <View style={styles.mark}>
+          <Icon name={LIVE_ICON[kind]} size={16} color={colors.ink} />
+        </View>
+        <View style={[ACT_LINE.row, styles.line]}>
+          <Text variant="title3" numberOfLines={2} style={[ACT_LINE.text, styles.title]}>
+            {title}
+          </Text>
+          <Button size="sm" variant="secondary" label={t("call.work.open")} onPress={onOpen} />
+        </View>
       </View>
-      <View style={[ACT_LINE.row, styles.line]}>
-        <Text variant="title3" numberOfLines={2} style={[ACT_LINE.text, styles.title]}>
-          {title}
-        </Text>
-        <Button size="sm" variant="secondary" label={t("call.work.open")} onPress={onOpen} />
-      </View>
-    </View>
+    </TextCap>
   );
 }
 
