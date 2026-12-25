@@ -5370,17 +5370,21 @@
     "kind": {
       "login": "ログイン",
       "key": "キー",
+      "certificate": "証明書",
       "contact": "連絡先",
       "loginText": "Webサイトのユーザー名とパスワード",
       "keyText": "エージェントがコマンドで使うキー",
+      "certificateText": "エージェントがコマンドで署名やログインに使うファイル",
       "contactText": "エージェントがフォームに入力する情報"
     },
     "kindPlural": {
       "login": "ログイン",
       "key": "キー",
+      "certificate": "証明書",
       "contact": "連絡先",
       "loginTitle": "ログイン",
       "keyTitle": "キー",
+      "certificateTitle": "証明書",
       "contactTitle": "連絡先"
     },
     "scope": {
@@ -5397,6 +5401,7 @@
       "loginPlaceholder": "会社のメール",
       "loginPlaceholderPersonal": "個人のメール",
       "keyPlaceholder": "決済のキー",
+      "certificatePlaceholder": "会社の証明書",
       "contactPlaceholder": "請求先情報",
       "website": "Webサイト",
       "websitePlaceholder": "app.example.com",
@@ -5408,11 +5413,16 @@
       "keyNameHelp": "エージェントはコマンドでこの名前を使ってキーを使います。",
       "keyNamePlaceholder": "ACME_API_KEY",
       "value": "値",
+      "certificateFile": "証明書ファイル",
+      "certificatePassword": "証明書のパスワード",
+      "certificatePasswordPlaceholder": "ある場合",
+      "certificateNameHelp": "エージェントはコマンドでこの名前を使って証明書を使います。使うたびに承認を待ちます（確認しない設定のエージェントを除く）。",
       "description": "エージェントへのメモ",
       "descriptionHelp": "いつ、何のために使うかを書きます。エージェントはこれを読んで正しいものを選びます。",
       "descriptionPlaceholder": {
         "login": "投稿の公開に使っているアカウント",
         "key": "決済サービス用、テストモード",
+        "certificate": "デスクトップアプリのリリース前の署名用",
         "contact": "会社の請求書に使う"
       }
     },
@@ -5443,6 +5453,7 @@
       "keyName": "大文字、数字、_を使い、英字で始めてください。例: `ACME_API_KEY`",
       "password": "パスワードを入力してください。",
       "value": "値を入力してください。",
+      "certificate": "証明書のファイルを選んでください。",
       "contact": "少なくとも1つの項目を入力してください。"
     },
     "item": {
@@ -6043,6 +6054,7 @@
     },
     "titles": {
       "run_code": "コマンドを実行",
+      "certificate": "証明書{{name}}を使う",
       "clone_coding_project": "プロジェクトをクローンして追加",
       "upload_file": "{{path}}をDriveに送信",
       "run_skill_script": "スキル {{skill}} を使う",
@@ -18261,6 +18273,9 @@
       "keyNameInvalid": "名前には大文字、数字、_を使ってください。例: `ACME_API_KEY`",
       "keyNameReserved": "この名前は予約されています。別の名前を選んでください。",
       "keyNameTaken": "この名前のキーはすでに保存されています。",
+      "certificatePasswordName": "{{name}}は証明書{{certificate}}のパスワードに使う名前です。両方をここに保存することはできません。別の名前にしてください。",
+      "certificateType": ".pfx、.p12、.pemのいずれかのファイルを選んでください。",
+      "certificateTooLarge": "このファイルは大きすぎます（最大32 KB）。",
       "contactEmpty": "少なくとも1つの項目を入力してください。",
       "teamNeedsPermission": "チームの項目を保存できるのは、認証情報を管理する人だけです。",
       "externalReadOnly": "これはパスワードマネージャーから来ています。そちらで変更してください。",

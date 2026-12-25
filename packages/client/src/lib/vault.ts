@@ -54,6 +54,24 @@ export const isReservedKeyName = (name: string) =>
     name.toUpperCase(),
   );
 
+/** A certificate's file, by its name, and the largest one (`CERTIFICATE_TYPES`, `MAX_CERTIFICATE_BYTES` there). */
+export const CERTIFICATE_FILE = /\.(pfx|p12|pem)$/i;
+export const CERTIFICATE_MAX_BYTES = 32 * 1024;
+/** Longest variable name of a certificate: its password's is this and `_PASSWORD`, 64 at most (`VAULT_KEY_NAME`). */
+export const CERTIFICATE_NAME_MAX = 55;
+
+/** The variable name a certificate starts with, from its file's name: `Acme signing (1).pfx` → `ACME_SIGNING_1`. */
+export const certificateNameOf = (fileName: string) =>
+  fileName
+    .replace(CERTIFICATE_FILE, "")
+    .normalize("NFD")
+    .replace(/\p{M}/gu, "")
+    .toUpperCase()
+    .replace(/[^A-Z0-9]+/g, "_")
+    .replace(/^[^A-Z]+/, "")
+    .slice(0, CERTIFICATE_NAME_MAX)
+    .replace(/_+$/, "") || "CERTIFICATE";
+
 /** The largest file an import reads, and the most keys one import saves (the server checks the same). */
 export const ENV_MAX_BYTES = 512 * 1024;
 export const ENV_MAX_KEYS = 200;
@@ -190,12 +208,11 @@ export interface EnvReviewRow extends EnvEntry {
   state: "new" | "exists" | "problem";
 }
 
-/** The names of the keys already kept in the Vault itself, in one scope, as this person sees them. */
+/** The names of the keys and certificates already kept in the Vault itself, in one scope, as this person sees them. */
 export function savedKeyNames(items: readonly VaultItem[], scope: VaultScope): Set<string> {
   const names = new Set<string>();
   for (const item of items)
-    if (item.kind === "key" && item.scope === scope && item.connectionId === null && item.keyName)
-      names.add(item.keyName);
+    if (item.scope === scope && item.connectionId === null && item.keyName) names.add(item.keyName);
   return names;
 }
 

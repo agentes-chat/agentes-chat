@@ -5555,17 +5555,21 @@
     "kind": {
       "login": "Giriş bilgisi",
       "key": "Anahtar",
+      "certificate": "Sertifika",
       "contact": "İletişim",
       "loginText": "Bir web sitesinin kullanıcı adı ve şifresi",
       "keyText": "Ajanlarınızın bir komutta kullandığı anahtar",
+      "certificateText": "Ajanların komutlarda imzalamak veya oturum açmak için kullandığı dosya",
       "contactText": "Ajanların formlara yazdığı bilgiler"
     },
     "kindPlural": {
       "login": "giriş bilgileri",
       "key": "anahtarlar",
+      "certificate": "sertifikalar",
       "contact": "iletişim bilgileri",
       "loginTitle": "Giriş bilgileri",
       "keyTitle": "Anahtarlar",
+      "certificateTitle": "Sertifikalar",
       "contactTitle": "İletişim bilgileri"
     },
     "scope": {
@@ -5582,6 +5586,7 @@
       "loginPlaceholder": "Şirket e-postası",
       "loginPlaceholderPersonal": "Kişisel e-posta",
       "keyPlaceholder": "Ödeme anahtarı",
+      "certificatePlaceholder": "Şirket sertifikası",
       "contactPlaceholder": "Fatura bilgileri",
       "website": "Web sitesi",
       "websitePlaceholder": "app.example.com",
@@ -5593,11 +5598,16 @@
       "keyNameHelp": "Ajanlarınız bir komutta anahtarı bu adla kullanır.",
       "keyNamePlaceholder": "ACME_API_KEY",
       "value": "Değer",
+      "certificateFile": "Sertifika dosyası",
+      "certificatePassword": "Sertifika şifresi",
+      "certificatePasswordPlaceholder": "Varsa",
+      "certificateNameHelp": "Ajanlarınız bir komutta sertifikayı bu adla kullanır. Ajan hiç sormayacak şekilde ayarlı değilse her kullanım onay bekler.",
       "description": "Ajanlarınız için not",
       "descriptionHelp": "Ne zaman ve ne için kullanılacağı. Ajanlar doğru olanı seçmek için bunu okur.",
       "descriptionPlaceholder": {
         "login": "Gönderi yayınlamak için kullandığımız hesap",
         "key": "Ödeme hizmeti için, test modu",
+        "certificate": "Masaüstü uygulamasını her sürümden önce imzalar",
         "contact": "Şirketin faturaları için kullanın"
       }
     },
@@ -5628,6 +5638,7 @@
       "keyName": "Harfle başlayarak büyük harf, rakam ve _ kullanın, örneğin `ACME_API_KEY`.",
       "password": "Şifreyi yazın.",
       "value": "Değeri yazın.",
+      "certificate": "Sertifikanın dosyasını seçin.",
       "contact": "En az bir alanı doldurun."
     },
     "item": {
@@ -6255,6 +6266,7 @@
     },
     "titles": {
       "run_code": "Bir komut çalıştırmak",
+      "certificate": "{{name}} sertifikasını kullanmak",
       "clone_coding_project": "Projeyi klonla ve ekle",
       "upload_file": "{{path}} dosyasını Drive'a gönder",
       "run_skill_script": "{{skill}} becerisini kullanmak",
@@ -18874,6 +18886,9 @@
       "keyNameInvalid": "Adda büyük harf, rakam ve _ kullanın, örneğin `ACME_API_KEY`.",
       "keyNameReserved": "Bu ad ayrılmış. Başka bir ad seçin.",
       "keyNameTaken": "Burada bu adla kayıtlı bir anahtar zaten var.",
+      "certificatePasswordName": "{{name}}, {{certificate}} sertifikasının şifresi için kullanılan addır. İkisi birden burada saklanamaz: başka bir ad kullanın.",
+      "certificateType": ".pfx, .p12 veya .pem dosyası seçin.",
+      "certificateTooLarge": "Bu dosya çok büyük (en fazla 32 KB).",
       "contactEmpty": "En az bir alanı doldurun.",
       "teamNeedsPermission": "Ekip öğelerini yalnızca kimlik bilgilerini yönetenler kaydedebilir.",
       "externalReadOnly": "Bu bir şifre yöneticisinden geliyor. Orada değiştirin.",

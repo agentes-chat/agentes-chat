@@ -5767,17 +5767,21 @@
     "kind": {
       "login": "Login",
       "key": "Chiave",
+      "certificate": "Certificato",
       "contact": "Contatto",
       "loginText": "Nome utente e password di un sito web",
       "keyText": "Una chiave che i tuoi agenti usano in un comando",
+      "certificateText": "Un file che gli agenti usano nei comandi per firmare o accedere",
       "contactText": "Dati che gli agenti digitano nei moduli"
     },
     "kindPlural": {
       "login": "login",
       "key": "chiavi",
+      "certificate": "certificati",
       "contact": "contatti",
       "loginTitle": "Login",
       "keyTitle": "Chiavi",
+      "certificateTitle": "Certificati",
       "contactTitle": "Contatti"
     },
     "scope": {
@@ -5794,6 +5798,7 @@
       "loginPlaceholder": "Email aziendale",
       "loginPlaceholderPersonal": "Email personale",
       "keyPlaceholder": "Chiave dei pagamenti",
+      "certificatePlaceholder": "Certificato dell'azienda",
       "contactPlaceholder": "Dati di fatturazione",
       "website": "Sito web",
       "websitePlaceholder": "app.example.com",
@@ -5805,11 +5810,16 @@
       "keyNameHelp": "I tuoi agenti usano la chiave con questo nome in un comando.",
       "keyNamePlaceholder": "ACME_API_KEY",
       "value": "Valore",
+      "certificateFile": "File del certificato",
+      "certificatePassword": "Password del certificato",
+      "certificatePasswordPlaceholder": "Se ne ha una",
+      "certificateNameHelp": "I tuoi agenti usano il certificato con questo nome in un comando. Ogni uso aspetta un sì, a meno che l'agente non chieda mai.",
       "description": "Nota per i tuoi agenti",
       "descriptionHelp": "Quando usarlo e a cosa serve. Gli agenti la leggono per scegliere quello giusto.",
       "descriptionPlaceholder": {
         "login": "L'account che usiamo per pubblicare i post",
         "key": "Per il servizio di pagamento, modalità di test",
+        "certificate": "Firma l'app desktop prima di ogni versione",
         "contact": "Usalo per le fatture dell'azienda"
       }
     },
@@ -5840,6 +5850,7 @@
       "keyName": "Usa lettere maiuscole, numeri e _, iniziando con una lettera, come `ACME_API_KEY`.",
       "password": "Digita la password.",
       "value": "Digita il valore.",
+      "certificate": "Scegli il file del certificato.",
       "contact": "Compila almeno un campo."
     },
     "item": {
@@ -6476,6 +6487,7 @@
     },
     "titles": {
       "run_code": "Eseguire un comando",
+      "certificate": "Usare il certificato {{name}}",
       "clone_coding_project": "Clona e aggiungi un progetto",
       "upload_file": "Invia {{path}} a Drive",
       "run_skill_script": "Usare la skill {{skill}}",
@@ -19598,6 +19610,9 @@
       "keyNameInvalid": "Usa lettere maiuscole, cifre e _ nel nome, come `ACME_API_KEY`.",
       "keyNameReserved": "Questo nome è riservato. Scegline un altro.",
       "keyNameTaken": "Qui c'è già una chiave salvata con questo nome.",
+      "certificatePasswordName": "{{name}} è il nome della password del certificato {{certificate}}. Non si possono salvare entrambi qui: usa un altro nome.",
+      "certificateType": "Scegli un file .pfx, .p12 o .pem.",
+      "certificateTooLarge": "Questo file è troppo grande (al massimo 32 KB).",
       "contactEmpty": "Compila almeno un campo.",
       "teamNeedsPermission": "Solo chi gestisce le credenziali può salvare elementi del team.",
       "externalReadOnly": "Questo viene da un gestore di password. Modificalo lì.",

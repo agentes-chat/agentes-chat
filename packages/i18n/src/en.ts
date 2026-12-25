@@ -6413,18 +6413,22 @@ export const en = {
     kind: {
       login: "Login",
       key: "Key",
+      certificate: "Certificate",
       contact: "Contact",
       loginText: "A website's username and password",
       keyText: "A key your agents use in a command",
+      certificateText: "A file agents use in commands to sign or sign in",
       contactText: "Details agents type in forms",
     },
     kindPlural: {
       /** Lowercase: listed in vault.connections.lead (“the logins and keys you keep in 1Password”). */
       login: "logins",
       key: "keys",
+      certificate: "certificates",
       contact: "contacts",
       loginTitle: "Logins",
       keyTitle: "Keys",
+      certificateTitle: "Certificates",
       contactTitle: "Contacts",
     },
     scope: {
@@ -6441,6 +6445,7 @@ export const en = {
       loginPlaceholder: "Company email",
       loginPlaceholderPersonal: "Personal email",
       keyPlaceholder: "Payments key",
+      certificatePlaceholder: "Company certificate",
       contactPlaceholder: "Billing details",
       website: "Website",
       websitePlaceholder: "app.example.com",
@@ -6452,11 +6457,18 @@ export const en = {
       keyNameHelp: "Your agents use the key by this name in a command.",
       keyNamePlaceholder: "ACME_API_KEY",
       value: "Value",
+      /** A certificate (.pfx, .p12, .pem): its file, the password that opens it, and its variable's ⓘ. */
+      certificateFile: "Certificate file",
+      certificatePassword: "Certificate password",
+      certificatePasswordPlaceholder: "If it has one",
+      certificateNameHelp:
+        "Your agents use the certificate by this name in a command. Each use waits for a yes, unless the agent never asks.",
       description: "Note for your agents",
       descriptionHelp: "When to use it and what it's for. Agents read this to pick the right one.",
       descriptionPlaceholder: {
         login: "The account we use to publish posts",
         key: "For the payments service, test mode",
+        certificate: "Signs the desktop app before a release",
         contact: "Use it for the company's invoices",
       },
     },
@@ -6487,6 +6499,7 @@ export const en = {
       keyName: "Use capital letters, numbers and _, starting with a letter, like `ACME_API_KEY`.",
       password: "Type the password.",
       value: "Type the value.",
+      certificate: "Choose the certificate's file.",
       contact: "Fill in at least one field.",
     },
     item: {
@@ -7207,6 +7220,8 @@ export const en = {
     },
     titles: {
       run_code: "Run a command",
+      /** A command that takes a certificate from the Vault. {{name}}: its variable (`ACME_SIGNING`), or several. */
+      certificate: "Use the certificate {{name}}",
       clone_coding_project: "Clone and add a project",
       upload_file: "Send {{path}} to the Drive",
       run_skill_script: "Use the {{skill}} skill",
@@ -20410,6 +20425,11 @@ export const en = {
       keyNameInvalid: "Use capital letters, digits and _ in the name, like `ACME_API_KEY`.",
       keyNameReserved: "This name is reserved. Pick another one.",
       keyNameTaken: "A key with this name is already saved here.",
+      /** {{name}}: a variable (`ACME_PASSWORD`). {{certificate}}: the certificate's own (`ACME`). */
+      certificatePasswordName:
+        "{{name}} is the name for the password of the certificate {{certificate}}. Both can't be saved here: use another name.",
+      certificateType: "Choose a .pfx, .p12 or .pem file.",
+      certificateTooLarge: "This file is too large (32 KB at most).",
       contactEmpty: "Fill in at least one field.",
       teamNeedsPermission: "Only people who manage credentials can save team items.",
       externalReadOnly: "This comes from a password manager. Change it there.",

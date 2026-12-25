@@ -13664,6 +13664,9 @@
   "vault.kind.key": {
     "value": "Key"
   },
+  "vault.kind.certificate": {
+    "value": "Certificate"
+  },
   "vault.kind.contact": {
     "value": "Contact"
   },
@@ -13672,6 +13675,9 @@
   },
   "vault.kind.keyText": {
     "value": "A key your agents use in a command"
+  },
+  "vault.kind.certificateText": {
+    "value": "A file agents use in commands to sign or sign in"
   },
   "vault.kind.contactText": {
     "value": "Details agents type in forms"
@@ -13682,6 +13688,9 @@
   "vault.kindPlural.key": {
     "value": "keys"
   },
+  "vault.kindPlural.certificate": {
+    "value": "certificates"
+  },
   "vault.kindPlural.contact": {
     "value": "contacts"
   },
@@ -13690,6 +13699,9 @@
   },
   "vault.kindPlural.keyTitle": {
     "value": "Keys"
+  },
+  "vault.kindPlural.certificateTitle": {
+    "value": "Certificates"
   },
   "vault.kindPlural.contactTitle": {
     "value": "Contacts"
@@ -13727,6 +13739,9 @@
   "vault.field.keyPlaceholder": {
     "value": "Payments key"
   },
+  "vault.field.certificatePlaceholder": {
+    "value": "Company certificate"
+  },
   "vault.field.contactPlaceholder": {
     "value": "Billing details"
   },
@@ -13760,6 +13775,18 @@
   "vault.field.value": {
     "value": "Value"
   },
+  "vault.field.certificateFile": {
+    "value": "Certificate file"
+  },
+  "vault.field.certificatePassword": {
+    "value": "Certificate password"
+  },
+  "vault.field.certificatePasswordPlaceholder": {
+    "value": "If it has one"
+  },
+  "vault.field.certificateNameHelp": {
+    "value": "Your agents use the certificate by this name in a command. Each use waits for a yes, unless the agent never asks."
+  },
   "vault.field.description": {
     "value": "Note for your agents"
   },
@@ -13771,6 +13798,9 @@
   },
   "vault.field.descriptionPlaceholder.key": {
     "value": "For the payments service, test mode"
+  },
+  "vault.field.descriptionPlaceholder.certificate": {
+    "value": "Signs the desktop app before a release"
   },
   "vault.field.descriptionPlaceholder.contact": {
     "value": "Use it for the company's invoices"
@@ -13840,6 +13870,9 @@
   },
   "vault.error.value": {
     "value": "Type the value."
+  },
+  "vault.error.certificate": {
+    "value": "Choose the certificate's file."
   },
   "vault.error.contact": {
     "value": "Fill in at least one field."
@@ -15385,6 +15418,9 @@
   },
   "approval.titles.run_code": {
     "value": "Run a command"
+  },
+  "approval.titles.certificate": {
+    "value": "Use the certificate {{name}}"
   },
   "approval.titles.clone_coding_project": {
     "value": "Clone and add a project"
@@ -46142,6 +46178,15 @@
   },
   "errors.vault.keyNameTaken": {
     "value": "A key with this name is already saved here."
+  },
+  "errors.vault.certificatePasswordName": {
+    "value": "{{name}} is the name for the password of the certificate {{certificate}}. Both can't be saved here: use another name."
+  },
+  "errors.vault.certificateType": {
+    "value": "Choose a .pfx, .p12 or .pem file."
+  },
+  "errors.vault.certificateTooLarge": {
+    "value": "This file is too large (32 KB at most)."
   },
   "errors.vault.contactEmpty": {
     "value": "Fill in at least one field."

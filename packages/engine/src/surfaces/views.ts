@@ -416,7 +416,10 @@ async function requestSecretView(
   let personalOnly = false;
   try {
     const kind = cleanKind(asked.kind);
-    if (kind === "contact") return refused("A contact is saved with vault_save: this page is for a password or a key.");
+    if (kind !== "login" && kind !== "key")
+      return refused(
+        "This page is for a password or a key: a contact is saved with vault_save, and a person adds a certificate in the Vault.",
+      );
     const website = kind === "login" ? cleanWebsite(str(asked.website)) : null;
     const keyName = kind === "key" ? cleanKeyName(str(asked.keyName)) : null;
     const username =

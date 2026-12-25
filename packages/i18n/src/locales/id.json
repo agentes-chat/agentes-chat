@@ -5387,17 +5387,21 @@
     "kind": {
       "login": "Login",
       "key": "Kunci",
+      "certificate": "Sertifikat",
       "contact": "Kontak",
       "loginText": "Nama pengguna dan kata sandi sebuah situs web",
       "keyText": "Kunci yang dipakai agenmu dalam perintah",
+      "certificateText": "File yang dipakai agen dalam perintah untuk menandatangani atau masuk",
       "contactText": "Data yang diketik agen di formulir"
     },
     "kindPlural": {
       "login": "login",
       "key": "kunci",
+      "certificate": "sertifikat",
       "contact": "kontak",
       "loginTitle": "Login",
       "keyTitle": "Kunci",
+      "certificateTitle": "Sertifikat",
       "contactTitle": "Kontak"
     },
     "scope": {
@@ -5414,6 +5418,7 @@
       "loginPlaceholder": "Email perusahaan",
       "loginPlaceholderPersonal": "Email pribadi",
       "keyPlaceholder": "Kunci pembayaran",
+      "certificatePlaceholder": "Sertifikat perusahaan",
       "contactPlaceholder": "Data penagihan",
       "website": "Situs web",
       "websitePlaceholder": "app.example.com",
@@ -5425,11 +5430,16 @@
       "keyNameHelp": "Agenmu memakai kunci dengan nama ini dalam perintah.",
       "keyNamePlaceholder": "ACME_API_KEY",
       "value": "Nilai",
+      "certificateFile": "File sertifikat",
+      "certificatePassword": "Kata sandi sertifikat",
+      "certificatePasswordPlaceholder": "Jika ada",
+      "certificateNameHelp": "Agenmu memakai sertifikat dengan nama ini dalam perintah. Setiap pemakaian menunggu persetujuan, kecuali agennya tidak pernah bertanya.",
       "description": "Catatan untuk agenmu",
       "descriptionHelp": "Kapan digunakan dan untuk apa. Agen membaca ini untuk memilih yang tepat.",
       "descriptionPlaceholder": {
         "login": "Akun yang kami pakai untuk menerbitkan postingan",
         "key": "Untuk layanan pembayaran, mode uji",
+        "certificate": "Menandatangani aplikasi desktop sebelum setiap rilis",
         "contact": "Gunakan untuk faktur perusahaan"
       }
     },
@@ -5460,6 +5470,7 @@
       "keyName": "Gunakan huruf kapital, angka, dan _, diawali huruf, misalnya `ACME_API_KEY`.",
       "password": "Ketik kata sandinya.",
       "value": "Ketik nilainya.",
+      "certificate": "Pilih file sertifikatnya.",
       "contact": "Isi setidaknya satu kolom."
     },
     "item": {
@@ -6060,6 +6071,7 @@
     },
     "titles": {
       "run_code": "Menjalankan perintah",
+      "certificate": "Memakai sertifikat {{name}}",
       "clone_coding_project": "Klon dan tambahkan proyek",
       "upload_file": "Kirim {{path}} ke Drive",
       "run_skill_script": "Memakai skill {{skill}}",
@@ -18316,6 +18328,9 @@
       "keyNameInvalid": "Gunakan huruf kapital, angka, dan _ pada nama, misalnya `ACME_API_KEY`.",
       "keyNameReserved": "Nama ini dicadangkan. Pilih nama lain.",
       "keyNameTaken": "Sudah ada kunci tersimpan dengan nama ini di sini.",
+      "certificatePasswordName": "{{name}} adalah nama untuk kata sandi sertifikat {{certificate}}. Keduanya tidak bisa disimpan di sini: pakai nama lain.",
+      "certificateType": "Pilih file .pfx, .p12, atau .pem.",
+      "certificateTooLarge": "File ini terlalu besar (paling besar 32 KB).",
       "contactEmpty": "Isi setidaknya satu kolom.",
       "teamNeedsPermission": "Hanya orang yang mengelola kredensial yang bisa menyimpan item tim.",
       "externalReadOnly": "Ini berasal dari pengelola kata sandi. Ubah di sana.",

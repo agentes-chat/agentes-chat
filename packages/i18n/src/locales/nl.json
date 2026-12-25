@@ -5579,17 +5579,21 @@
     "kind": {
       "login": "Login",
       "key": "Sleutel",
+      "certificate": "Certificaat",
       "contact": "Contact",
       "loginText": "De gebruikersnaam en het wachtwoord van een website",
       "keyText": "Een sleutel die je agenten in een opdracht gebruiken",
+      "certificateText": "Een bestand waarmee agenten in opdrachten ondertekenen of inloggen",
       "contactText": "Gegevens die agenten in formulieren typen"
     },
     "kindPlural": {
       "login": "logins",
       "key": "sleutels",
+      "certificate": "certificaten",
       "contact": "contacten",
       "loginTitle": "Logins",
       "keyTitle": "Sleutels",
+      "certificateTitle": "Certificaten",
       "contactTitle": "Contacten"
     },
     "scope": {
@@ -5606,6 +5610,7 @@
       "loginPlaceholder": "Zakelijk e-mailadres",
       "loginPlaceholderPersonal": "Persoonlijk e-mailadres",
       "keyPlaceholder": "Betaalsleutel",
+      "certificatePlaceholder": "Bedrijfscertificaat",
       "contactPlaceholder": "Factuurgegevens",
       "website": "Website",
       "websitePlaceholder": "app.example.com",
@@ -5617,11 +5622,16 @@
       "keyNameHelp": "Je agenten gebruiken de sleutel met deze naam in een opdracht.",
       "keyNamePlaceholder": "ACME_API_KEY",
       "value": "Waarde",
+      "certificateFile": "Certificaatbestand",
+      "certificatePassword": "Wachtwoord van het certificaat",
+      "certificatePasswordPlaceholder": "Als het er een heeft",
+      "certificateNameHelp": "Je agenten gebruiken het certificaat met deze naam in een opdracht. Elk gebruik wacht op een ja, tenzij de agent nooit iets vraagt.",
       "description": "Notitie voor je agenten",
       "descriptionHelp": "Wanneer je het gebruikt en waarvoor het is. Agenten lezen dit om de juiste te kiezen.",
       "descriptionPlaceholder": {
         "login": "Het account waarmee we berichten publiceren",
         "key": "Voor de betaaldienst, testmodus",
+        "certificate": "Ondertekent de desktop-app voor elke versie",
         "contact": "Gebruik dit voor de facturen van het bedrijf"
       }
     },
@@ -5652,6 +5662,7 @@
       "keyName": "Gebruik hoofdletters, cijfers en _, beginnend met een letter, zoals `ACME_API_KEY`.",
       "password": "Typ het wachtwoord.",
       "value": "Typ de waarde.",
+      "certificate": "Kies het bestand van het certificaat.",
       "contact": "Vul minstens één veld in."
     },
     "item": {
@@ -6280,6 +6291,7 @@
     },
     "titles": {
       "run_code": "Een opdracht uitvoeren",
+      "certificate": "Het certificaat {{name}} gebruiken",
       "clone_coding_project": "Een project klonen en toevoegen",
       "upload_file": "{{path}} naar Drive sturen",
       "run_skill_script": "De skill {{skill}} gebruiken",
@@ -19012,6 +19024,9 @@
       "keyNameInvalid": "Gebruik hoofdletters, cijfers en _ in de naam, zoals `ACME_API_KEY`.",
       "keyNameReserved": "Deze naam is gereserveerd. Kies een andere.",
       "keyNameTaken": "Er staat hier al een sleutel met deze naam.",
+      "certificatePasswordName": "{{name}} is de naam voor het wachtwoord van het certificaat {{certificate}}. Ze kunnen hier niet allebei staan: kies een andere naam.",
+      "certificateType": "Kies een .pfx-, .p12- of .pem-bestand.",
+      "certificateTooLarge": "Dit bestand is te groot (maximaal 32 KB).",
       "contactEmpty": "Vul minstens één veld in.",
       "teamNeedsPermission": "Alleen wie inloggegevens beheert, kan items van het team opslaan.",
       "externalReadOnly": "Dit komt uit een wachtwoordmanager. Wijzig het daar.",

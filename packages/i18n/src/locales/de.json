@@ -5583,17 +5583,21 @@
     "kind": {
       "login": "Login",
       "key": "Schlüssel",
+      "certificate": "Zertifikat",
       "contact": "Kontakt",
       "loginText": "Benutzername und Passwort einer Website",
       "keyText": "Ein Schlüssel, den deine Agenten in einem Befehl verwenden",
+      "certificateText": "Eine Datei, mit der Agenten in Befehlen signieren oder sich anmelden",
       "contactText": "Angaben, die Agenten in Formulare eintragen"
     },
     "kindPlural": {
       "login": "Logins",
       "key": "Schlüssel",
+      "certificate": "Zertifikate",
       "contact": "Kontakte",
       "loginTitle": "Logins",
       "keyTitle": "Schlüssel",
+      "certificateTitle": "Zertifikate",
       "contactTitle": "Kontakte"
     },
     "scope": {
@@ -5610,6 +5614,7 @@
       "loginPlaceholder": "Firmen-E-Mail",
       "loginPlaceholderPersonal": "Private E-Mail",
       "keyPlaceholder": "Zahlungsschlüssel",
+      "certificatePlaceholder": "Firmenzertifikat",
       "contactPlaceholder": "Rechnungsdaten",
       "website": "Website",
       "websitePlaceholder": "app.example.com",
@@ -5621,11 +5626,16 @@
       "keyNameHelp": "Deine Agenten verwenden den Schlüssel unter diesem Namen in einem Befehl.",
       "keyNamePlaceholder": "ACME_API_KEY",
       "value": "Wert",
+      "certificateFile": "Zertifikatsdatei",
+      "certificatePassword": "Passwort des Zertifikats",
+      "certificatePasswordPlaceholder": "Falls es eins hat",
+      "certificateNameHelp": "Deine Agenten verwenden das Zertifikat unter diesem Namen in einem Befehl. Jede Verwendung wartet auf ein Ja, außer der Agent fragt nie.",
       "description": "Notiz für deine Agenten",
       "descriptionHelp": "Wann er verwendet wird und wofür er ist. Agenten lesen das, um den richtigen zu wählen.",
       "descriptionPlaceholder": {
         "login": "Das Konto, mit dem wir Beiträge veröffentlichen",
         "key": "Für den Zahlungsdienst, Testmodus",
+        "certificate": "Signiert die Desktop-App vor jeder Version",
         "contact": "Für die Rechnungen der Firma verwenden"
       }
     },
@@ -5656,6 +5666,7 @@
       "keyName": "Verwende Großbuchstaben, Zahlen und _, beginnend mit einem Buchstaben, etwa `ACME_API_KEY`.",
       "password": "Gib das Passwort ein.",
       "value": "Gib den Wert ein.",
+      "certificate": "Wähl die Datei des Zertifikats aus.",
       "contact": "Füll mindestens ein Feld aus."
     },
     "item": {
@@ -6284,6 +6295,7 @@
     },
     "titles": {
       "run_code": "Einen Befehl ausführen",
+      "certificate": "Das Zertifikat {{name}} verwenden",
       "clone_coding_project": "Projekt klonen und hinzufügen",
       "upload_file": "{{path}} an Drive senden",
       "run_skill_script": "Den Skill {{skill}} nutzen",
@@ -18949,6 +18961,9 @@
       "keyNameInvalid": "Verwende Großbuchstaben, Ziffern und _ im Namen, etwa `ACME_API_KEY`.",
       "keyNameReserved": "Dieser Name ist reserviert. Wähl einen anderen.",
       "keyNameTaken": "Hier ist schon ein Schlüssel mit diesem Namen gespeichert.",
+      "certificatePasswordName": "{{name}} ist der Name für das Passwort des Zertifikats {{certificate}}. Beides lässt sich hier nicht speichern: Nimm einen anderen Namen.",
+      "certificateType": "Wähl eine .pfx-, .p12- oder .pem-Datei.",
+      "certificateTooLarge": "Diese Datei ist zu groß (höchstens 32 KB).",
       "contactEmpty": "Füll mindestens ein Feld aus.",
       "teamNeedsPermission": "Nur wer Zugangsdaten verwaltet, kann Team-Einträge speichern.",
       "externalReadOnly": "Das kommt aus einem Passwort-Manager. Ändere es dort.",

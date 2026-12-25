@@ -1,5 +1,6 @@
 import { afterEach, expect, test } from "bun:test";
 import {
+  CERTIFICATE_PROTOCOL,
   createMemoryRateLimiter,
   generateSecretKeyPair,
   LOCAL_MCP_PROTOCOL,
@@ -59,9 +60,11 @@ import {
   TOOL_CALL,
   type ToolContext,
   toolKind,
+  updateSandboxSettings,
   updateVaultItem,
   VAULT_KEY_EXPIRED,
   type VaultDeps,
+  type VaultItemInput,
   vaultListText,
   vaultTypingRefusal,
 } from "../src";
@@ -120,7 +123,7 @@ function fakeComputer(at: { machineId: string; orgId: string }) {
     keys.delete(keyId);
     if (!privateKey) throw new Error("key_expired");
     const value = await openSecret(privateKey, box, vaultAad({ keyId, agentId, use }));
-    opened.push({ use: use.kind === "fill" ? `fill:${use.rule}` : `env:${use.name}`, value });
+    opened.push({ use: use.kind === "fill" ? `fill:${use.rule}` : `${use.kind}:${use.name}`, value });
     return value;
   };
   const answer = async (agentId: string, command: string, args: string[]): Promise<Reply> => {
@@ -190,7 +193,7 @@ function fakeComputer(at: { machineId: string; orgId: string }) {
         case "exec": {
           if (s.execRefuses) throw s.execRefuses();
           for (const k of r.vault?.keys ?? []) {
-            await open(r.vault?.keyId ?? "", k.box, agentId, { kind: "env", name: k.name });
+            await open(r.vault?.keyId ?? "", k.box, agentId, { kind: k.file ? "cert" : "env", name: k.name });
           }
           if (s.execDrops) throw new Error("the connection to the computer dropped");
           return { exitCode: 0, stdout: "200 OK", stderr: "", timedOut: false } as never;
@@ -737,6 +740,143 @@ test("run_code gives saved keys to one command, sealed for the computer, and rec
     .where(and(eq(schema.auditLog.orgId, f.org.id), eq(schema.auditLog.action, "machine.exec")));
   expect(JSON.stringify(audit?.details)).toContain("ACME_API_KEY");
   expect(JSON.stringify(audit?.details)).not.toContain(KEY_VALUE);
+});
+
+/** The team's certificate ACME_SIGNING, open to every agent, on a computer that takes certificates. */
+async function withCertificate(over: Partial<VaultItemInput> = {}) {
+  const v = await vaultSetup();
+  v.computer.s.protocol = CERTIFICATE_PROTOCOL;
+  const file = Buffer.from("not a real certificate").toString("base64");
+  const certificate = await createVaultItem(v.vault, f.owner.id, f.org.id, {
+    kind: "certificate",
+    scope: "team",
+    title: "Acme signing",
+    keyName: "ACME_SIGNING",
+    certificate: { fileName: "acme-signing.pfx", file, password: "fake-cert-password" },
+    ...over,
+  });
+  const command = {
+    language: "bash",
+    code: 'sign --file "$ACME_SIGNING" --pass "$ACME_SIGNING_PASSWORD" app.exe',
+    keys: ["ACME_SIGNING"],
+  };
+  const level = (approvalsLevel: "always" | "risky" | "never") =>
+    f.db.update(schema.agents).set({ approvalsLevel }).where(eq(schema.agents.id, f.agent.id));
+  const invoke = (ctx: ToolContext, input: Record<string, unknown> = command) =>
+    f.tools?.invoke(ctx, { toolUseId: `tu_${crypto.randomUUID()}`, name: "run_code", input });
+  const opened = { use: "cert:ACME_SIGNING", value: JSON.stringify({ file, password: "fake-cert-password" }) };
+  return { ...v, certificate, command, level, invoke, file, opened };
+}
+
+test("a certificate asks before each command that takes it, with nothing to keep, then goes as a file", async () => {
+  const v = await withCertificate();
+  const ana = await v.runFor(f.owner.id);
+  await v.level("risky");
+  const listed = await v.call(ana, "vault_list", {});
+  expect(listed.content).toContain("ACME_SIGNING (team");
+  expect(listed.content).toContain("acme-signing.pfx");
+  expect(JSON.stringify(listed)).not.toContain(v.file);
+  const asked = await v.invoke(ana);
+  if (asked?.type !== "approval") throw new Error(`expected an approval, got ${JSON.stringify(asked)}`);
+  expect(asked.approval.title).toBe("Use the certificate ACME_SIGNING");
+  expect(asked.approval.detail).toContain(v.command.code);
+  expect(asked.approval.approveAlways ?? null).toBeNull();
+  expect(v.computer.calls.filter((c) => c.op === "vault.key" || c.op === "exec")).toEqual([]);
+  const done = await f.tools?.executeApproved(ana, {
+    ...asked.approval,
+    status: "approved",
+    decidedByUserId: f.owner.id,
+    executedAt: null,
+  });
+  expect(done?.isError).toBeFalsy();
+  const exec = v.computer.calls.find((c): c is Extract<MachineRequest, { op: "exec" }> => c.op === "exec");
+  expect(exec?.vault?.keys).toMatchObject([{ name: "ACME_SIGNING", file: "pfx" }]);
+  expect(v.computer.opened).toEqual([v.opened]);
+  expect(JSON.stringify(v.computer.calls)).not.toContain(v.file);
+  expect((await usesOf(v.certificate.id)).filter((u) => u.action === "key")).toHaveLength(1);
+  // The next one asks again, and so does an agent that always asks. A key alone doesn't.
+  expect((await v.invoke(ana))?.type).toBe("approval");
+  expect((await v.invoke(ana, { ...v.command, code: "true", keys: ["ACME_API_KEY"] }))?.type).toBe("result");
+  await v.level("always");
+  const always = { ...v.command, why: "The release needs its installer signed with the company's certificate." };
+  const asks = await v.invoke(ana, always);
+  expect(asks?.type === "approval" && asks.approval.title).toBe("Use the certificate ACME_SIGNING");
+});
+
+test("an Always approve on commands doesn't cover one that takes a certificate", async () => {
+  const v = await withCertificate();
+  await v.level("risky");
+  const ana = await v.runFor(f.owner.id);
+  await updateSandboxSettings(f.db, f.owner.id, f.org.id, { requireApproval: true });
+  await f.db
+    .insert(schema.approvalRules)
+    .values({ orgId: f.org.id, agentId: f.agent.id, tool: "run_code", createdByUserId: f.owner.id });
+  expect((await v.invoke(ana, { language: "python", code: "print(1)" }))?.type).toBe("result");
+  const asked = await v.invoke(ana, { language: "python", code: "print(1)", keys: ["ACME_SIGNING"] });
+  expect(asked?.type === "approval" && asked.approval.title).toBe("Use the certificate ACME_SIGNING");
+});
+
+test("an agent that never asks uses a certificate with no card", async () => {
+  const v = await withCertificate();
+  await v.level("never");
+  expect((await v.call(await v.runFor(f.owner.id), "run_code", v.command)).isError).toBeFalsy();
+  expect(v.computer.opened).toEqual([v.opened]);
+});
+
+test("a routine uses the certificate its creator listed, and asks for one they didn't", async () => {
+  const v = await withCertificate();
+  await v.level("risky");
+  const ctx = await routineCtx();
+  const asked = await v.invoke(ctx);
+  if (asked?.type !== "approval") throw new Error("no approval");
+  expect(asked.approval.title).toBe("Use the certificate ACME_SIGNING");
+  expect(asked.approval.approveAlways ?? null).toBeNull();
+  await f.db
+    .update(schema.routines)
+    .set({ ownActions: ["vault:ACME_SIGNING"] })
+    .where(eq(schema.routines.agentId, f.agent.id));
+  expect((await v.call(ctx, "run_code", v.command)).isError).toBeFalsy();
+  expect(v.computer.opened).toEqual([v.opened]);
+  await v.level("always");
+  const always = { ...v.command, why: "The weekly release needs its installer signed with the certificate." };
+  expect((await v.invoke(ctx, always))?.type).toBe("approval");
+});
+
+test("a certificate never goes to an older computer, nor beside a key that has its password's name", async () => {
+  const v = await withCertificate();
+  await v.level("never");
+  const ana = await v.runFor(f.owner.id);
+  v.computer.s.protocol = CERTIFICATE_PROTOCOL - 1;
+  const old = await v.call(ana, "run_code", v.command);
+  expect(old.isError).toBe(true);
+  expect(old.content).toContain("needs an update to use a certificate from the Vault");
+  v.computer.s.protocol = CERTIFICATE_PROTOCOL;
+  // Another scope may hold a key by the name of its password: the two don't fit one command.
+  await createVaultItem(v.vault, f.owner.id, f.org.id, {
+    kind: "key",
+    scope: "personal",
+    title: "",
+    keyName: "ACME_SIGNING_PASSWORD",
+    secret: KEY_VALUE,
+  });
+  const both = await v.call(ana, "run_code", { ...v.command, keys: ["ACME_SIGNING", "ACME_SIGNING_PASSWORD"] });
+  expect(both.isError).toBe(true);
+  expect(both.content).toContain("Leave ACME_SIGNING_PASSWORD out");
+  expect(v.computer.opened).toEqual([]);
+  // Anything but a command takes keys alone: there a certificate's name finds nothing.
+  const run = { orgId: f.org.id, agentId: f.agent.id, runId: ana.runId };
+  await expect(releaseVaultKeys(v.vault, run, ["ACME_SIGNING"])).rejects.toMatchObject({ code: "not_found" });
+});
+
+test("a certificate not shared with the agent sends it to a person, never to a request card", async () => {
+  const none = { everyone: true, roleIds: [], userIds: [], allAgents: false, agentIds: [] };
+  const v = await withCertificate({ access: none });
+  await v.level("risky");
+  const ana = await v.runFor(f.owner.id);
+  const refused = await v.call(ana, "run_code", v.command);
+  expect(refused.isError).toBe(true);
+  expect(refused.content).toContain("The certificate ACME_SIGNING");
+  expect(refused.content).toContain("request_secret never takes a certificate");
 });
 
 test("run_code refuses keys it can't give: unknown, reserved, someone else's, an old computer", async () => {
