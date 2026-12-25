@@ -163,7 +163,7 @@ import { ApprovalInline, QuestionCard, ThreadLink, ThreadReplyingLink } from "./
 import { ContactOfferRow, FeedbackOfferRow } from "./FeedbackOffer";
 import { ForwardedBlock, ForwardedFrom } from "./ForwardedBlock";
 import { type NativeView, useFlightTo, useHoldParts } from "./hold/store";
-import { HandedTaskChips, IssueWorkCard, ViewChips } from "./issue-work";
+import { HandedTaskRows, IssueWorkCard, ViewChips } from "./issue-work";
 import { keepOpen, keptOpen } from "./kept-sizes";
 import { LinkPreviews } from "./LinkPreviews";
 import { LocationCard } from "./LocationCard";
@@ -246,7 +246,7 @@ import { TeamChecks } from "./TeamChecks";
 import { keptWorkVia, SavedTools, savedWorkVia, TurnTools, WorkViaLine } from "./ToolCalls";
 import { ThreadBubbleVeil, ThreadRootMark, useLandingEntrance } from "./thread-open";
 import { keptTurn, stoppedOf, turnOpener } from "./turn";
-import { HandedWorkLines, MessageWorkLine, RoutineRunBubble } from "./WorkLine";
+import { HandedWorkLines, MessageWorkLine, RoutineRunRow } from "./WorkLine";
 
 /** A run's message asks whether a take over still holds its browser only this recently (older: events only). */
 const TRAIL_RECENT_MS = 12 * 60 * 60_000;
@@ -323,7 +323,7 @@ interface RowProps {
   /** The works its run handed over whose cards it draws, and its run's questions drawn elsewhere (`placeConsults`). */
   works?: readonly WorkView[] | undefined;
   elsewhere?: string | undefined;
-  /** Its tasks a hand-off card here follows, space-joined: they draw no chip (`chippedTasksOf`). */
+  /** Its tasks a hand-off card here follows, space-joined: they draw no row (`chippedTasksOf`). */
   linedTasks?: string | undefined;
   answeredChoiceId?: string | undefined;
   /** The exchanges right above that its first hand-off card stands for. */
@@ -1665,7 +1665,7 @@ function RowBody({
                   {receipts.length
                     ? cardAt(<Receipts message={m} list={receipts} onTap={onTap} onLongPress={press} />, 0)
                     : null}
-                  {tasks.length > 0 ? <HandedTaskChips tasks={tasks} /> : null}
+                  {tasks.length > 0 ? <HandedTaskRows messageId={m.id} tasks={tasks} /> : null}
                   {isAgent && viewRefsOf(meta).length > 0 ? <ViewChips message={m} /> : null}
                   {isAgent && teamChecksOf(meta, m.author.id).length > 0 ? <TeamChecks message={m} /> : null}
                   {isAgent && reachOf(meta).length > 0 ? <ReachLines message={m} /> : null}
@@ -1673,7 +1673,7 @@ function RowBody({
                   {isAgent && feedbackOfferOf(meta) ? <FeedbackOfferRow message={m} /> : null}
                   {isAgent && meta?.contactOffer ? <ContactOfferRow message={m} /> : null}
                   {work ? cardAt(<MessageWorkLine message={m} threaded={Boolean(thread)} />, workIndex) : null}
-                  {routines.map((ref, i) => cardAt(<RoutineRunBubble routineRef={ref} />, routineIndex + i, ref.runId))}
+                  {routines.map((ref, i) => cardAt(<RoutineRunRow routineRef={ref} />, routineIndex + i, ref.runId))}
                   {!m.local && works?.length ? <HandedWorkLines message={m} works={works} before={before} /> : null}
                   {captioned ? null : attachments}
                   {bareTime ? timeMark(mine, true, undefined, true) : null}

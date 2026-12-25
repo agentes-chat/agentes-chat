@@ -384,10 +384,6 @@ export const featureKeysPtBR = {
     followUpCancelTitle: "Cancelar o retorno do {{name}} {{when}}?",
     followUpCancelTitle_female: "Cancelar o retorno da {{name}} {{when}}?",
     someone: "Alguém",
-    handedTo: "Passado para o {{name}}",
-    handedTo_female: "Passado para a {{name}}",
-    /** The agent's own long work, as a bubble under the reply that started it. */
-    inBackground: "Em segundo plano",
     messageTo: "Mensagem para {{name}}",
     messageIn: "Mensagem em {{channel}}",
     reply: "Responder",

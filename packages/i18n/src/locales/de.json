@@ -22489,9 +22489,7 @@
       "asked": "Du hast um eine Aufgabe gebeten",
       "askedBy": "{{name}} hat um eine Aufgabe gebeten",
       "view": "Aufgabe ansehen",
-      "taken": "{{name}} hat die Aufgabe übernommen",
-      "agent": "Mit {{name}}",
-      "chipLabel": "Unterhaltung der Aufgabe #{{number}} öffnen, {{title}}"
+      "agent": "Mit {{name}}"
     },
     "body": {
       "autonomy_proposal": {

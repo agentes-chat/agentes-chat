@@ -23206,9 +23206,7 @@
       "asked": "Hai chiesto l'attività",
       "askedBy": "{{name}} ha chiesto l'attività",
       "view": "Vedi attività",
-      "taken": "{{name}} ha preso l'attività",
-      "agent": "Con {{name}}",
-      "chipLabel": "Apri la conversazione dell'attività #{{number}}, {{title}}"
+      "agent": "Con {{name}}"
     },
     "body": {
       "autonomy_proposal": {

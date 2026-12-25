@@ -36,7 +36,7 @@ import { toggleTask } from "@agenteschat/client/lib/wiki";
 import { shownSteps } from "@agenteschat/client/lib/work";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import type { TFunction } from "i18next";
-import { type ReactNode, useCallback, useEffect, useRef, useState } from "react";
+import { type ReactNode, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Linking, Pressable, ScrollView, StyleSheet, View } from "react-native";
 import Animated, { FadeIn, LayoutAnimationConfig, LinearTransition } from "react-native-reanimated";
@@ -97,11 +97,12 @@ import {
   dueDateOf,
   issueState,
   minutesSince,
-  taskConversationHref,
+  STAGE_ICON,
   workLines,
 } from "./logic";
 import { AssigneeFace, GithubChip, ProjectDot, PropChip, useColumnLabel, useStepText } from "./parts";
 import { firstAgentAdded, openTaskPick, type TaskPick } from "./pick";
+import { useOpenConversation } from "./useOpenConversation";
 import { useStartAgent } from "./useStartAgent";
 
 /**
@@ -200,27 +201,6 @@ function IssueView({ number, focusId }: { number: number; focusId: string | null
         </ScrollView>
       </FocusLive>
     </View>
-  );
-}
-
-/** Opens the task's conversation (ADR 0145), made on first use, at `messageId` when one is named. */
-function useOpenConversation() {
-  const { t } = useTranslation();
-  const orgId = useOrgId();
-  const api = useApi();
-  const toast = useToast();
-  return useCallback(
-    (i: Issue, messageId?: string | null) => {
-      void (async () => {
-        try {
-          const at = i.conversation ?? (await api.issues.conversation(orgId, i.id));
-          router.push(taskConversationHref(at, messageId));
-        } catch {
-          toast({ title: t("mobile.app.failed"), icon: "x" });
-        }
-      })();
-    },
-    [api, orgId, toast, t],
   );
 }
 
@@ -407,15 +387,6 @@ function Head({ issue: i }: { issue: Issue }) {
     </View>
   );
 }
-
-/** The stage's mark on the strip's Coluna. */
-const STAGE_ICON: Record<IssueStatus, IconName> = {
-  todo: "circle",
-  in_progress: "clock",
-  in_review: "code",
-  done: "checkc",
-  canceled: "x",
-};
 
 /** Pastes, changes or removes the task's GitHub link. */
 function GithubLinkForm({ issue: i }: { issue: Issue }) {

@@ -23913,9 +23913,7 @@
       "asked": "Twoja prośba o zadanie",
       "askedBy": "Prośba o zadanie od: {{name}}",
       "view": "Zobacz zadanie",
-      "taken": "Zadanie przejęte przez: {{name}}",
-      "agent": "Z {{name}}",
-      "chipLabel": "Otwórz rozmowę zadania #{{number}}, {{title}}"
+      "agent": "Z {{name}}"
     },
     "body": {
       "autonomy_proposal": {

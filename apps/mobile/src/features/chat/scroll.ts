@@ -83,6 +83,19 @@ export function afterLayout(
   frame(next);
 }
 
+/**
+ * How far a row stands off the room's edge: under the bar, one the list takes to the top of the room (a long reply's
+ * start, the "Novas" line); over the foot, a part that opened in place.
+ */
+export const BAND_GAP = 8;
+
+/**
+ * How far up the list goes to show a part that opened in place, by where it is in the room rows show in: what stands
+ * under the room's foot and the gap over it, never past the part's own top.
+ */
+export const upIntoView = (top: number, height: number, room: number) =>
+  Math.max(0, Math.min(top, top + height + BAND_GAP - room));
+
 /** How many frames a list opening at its end is waited for, and every how many it is taken there again. */
 const END_FRAMES = 12;
 const END_AGAIN = 3;

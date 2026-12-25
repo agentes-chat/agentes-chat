@@ -23642,10 +23642,7 @@ export const ptBR = {
       asked: "Você pediu a tarefa",
       askedBy: "{{name}} pediu a tarefa",
       view: "Ver tarefa",
-      taken: "{{name}} pegou a tarefa",
       agent: "Com {{name}}",
-      /** Uma tarefa que o braço direito passou adiante, como chip na resposta dele: abre a conversa da tarefa. */
-      chipLabel: "Abrir a conversa da tarefa #{{number}}, {{title}}",
     },
     body: {
       /** Os freios da autonomia (ADR 0131): o agente pede antes de trabalho caro que ninguém pediu, o resumo de ruído, a parada de repetição. */

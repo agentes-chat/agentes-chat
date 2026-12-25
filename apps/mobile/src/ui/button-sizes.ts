@@ -89,11 +89,14 @@ export const HALF_WORDS = 13;
 /** Letters as wide as two of the others (Chinese, Japanese, Korean). */
 const WIDE = /[\u1100-\u11ff\u2e80-\u9fff\uac00-\ud7af\uf900-\ufaff\uff00-\uff60]/g;
 
+/** How many letters wide some words are, before they are laid out. */
+export const lettersOf = (words: string) => words.length + (words.match(WIDE)?.length ?? 0);
+
 /**
  * Whether a decision's keys stand as two even halves (`DecisionRow`): their words are short enough for half the card
  * ("Recusar", "Aprovar tudo"). With longer ones ("Segure para aprovar") each key is as wide as its words and the two
  * share what is left, so they still stand side by side. Words nobody told (a part that draws its own button) are long.
  */
 export function evenHalves(words: readonly (string | undefined)[]): boolean {
-  return words.every((w) => w !== undefined && w.length + (w.match(WIDE)?.length ?? 0) <= HALF_WORDS);
+  return words.every((w) => w !== undefined && lettersOf(w) <= HALF_WORDS);
 }

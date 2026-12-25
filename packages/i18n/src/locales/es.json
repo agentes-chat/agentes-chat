@@ -23100,9 +23100,7 @@
       "asked": "Pediste la tarea",
       "askedBy": "{{name}} pidió la tarea",
       "view": "Ver tarea",
-      "taken": "{{name}} tomó la tarea",
-      "agent": "Con {{name}}",
-      "chipLabel": "Abrir la conversación de la tarea #{{number}}, {{title}}"
+      "agent": "Con {{name}}"
     },
     "body": {
       "autonomy_proposal": {

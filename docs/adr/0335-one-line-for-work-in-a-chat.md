@@ -5,7 +5,8 @@
 - Amends [0121](0121-long-work-takes-itself-home.md) (what a job's progress card shows, and its way in),
   [0137](0137-the-teams-right-hand.md) (the tasks handed on under a reply) and [0145](0145-task-conversations.md) (the
   line a taken task leaves in the chat)
-- Code: web `apps/web/src/components/BackgroundWork.tsx`, `IssueWork.tsx`, `Fold.tsx` and `InPlace.tsx`
+- Code: web `apps/web/src/components/BackgroundWork.tsx`, `IssueWork.tsx`, `Fold.tsx` and `InPlace.tsx`; phone
+  `apps/mobile/src/features/chat/TaskRow.tsx`, `WorkLine.tsx` and `issue-work.tsx`
 
 ## Context
 
@@ -23,8 +24,9 @@ Each is small. Together they ask a person to learn how the app stores work befor
 
 1. **A task an agent took or was handed is one line in the chat**: its number and title, the agent's face and name, the
    state of the work, and a chevron. The state is the work's own ("Working", "Waiting for your answer", "Done",
-   "Stopped"), not the board's. Only a wait on the reader has a colour. The line follows the work to its end. It is the
-   same line for one task, for several handed on at once and for one that is over.
+   "Stopped"), not the board's. Only a wait on the reader has a colour. The line follows the work to its end. While the
+   agent's run isn't tracked as work yet, the line says how that run stands, and before any run, the task's own stage. It
+   is the same line for one task, for several handed on at once and for one that is over.
 2. **The rest is one press away.** The line opens under itself: how long, the agent's last message or the question it
    asks, one way in, and Stop while it works. Every line starts closed, the waiting one too: with several tasks at once,
    details nobody asked for hide the one word that matters. The pressed line stays where it is, and moves up only by
@@ -38,7 +40,7 @@ Each is small. Together they ask a person to learn how the app stores work befor
 5. **The way in opens the conversation the work goes on in**, or the result once it is finished. When that is the
    task's conversation (ADR 0334) it opens over the chat, in the task's dialog. When the work goes on in another thread,
    that thread opens. What a job in the main timeline asked or answered opens there, since the task's conversation is
-   the thread under its card.
+   the thread under its card. For a reader who can't open that other conversation, the way in is the task.
 6. **Two agents talking keep their talk line** (ADR 0095). It is a conversation between them, not a task.
 
 ## Consequences
@@ -47,4 +49,8 @@ Each is small. Together they ask a person to learn how the app stores work befor
   anything.
 - Several tasks handed on at once take the height their chips did. A job takes less than its card did.
 - What an agent last said, and what it asks, takes one press.
-- The phone's cards take the button's new name and keep their layout: the line is still to follow there.
+- What a line says and where its way in leads are the same functions on the web and the phone
+  (`packages/client/src/lib/task-line.ts`).
+- On the phone the way in opens the conversation itself, since a task has no dialog there. Where a long state would leave
+  the title no words, that line takes two: the title, then who has it and the state. Where updates are posted stays in the
+  held message's menu.

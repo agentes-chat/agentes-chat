@@ -19,9 +19,10 @@ import {
   workWaitsOnPerson,
 } from "@agenteschat/client/lib/long-work";
 import { serverBody } from "@agenteschat/client/lib/message-body";
+import { jobQuestion, jobTitle, jobWay } from "@agenteschat/client/lib/task-line";
 import { barStep } from "@agenteschat/client/lib/work";
 import { workingNow } from "@agenteschat/client/lib/working";
-import { replyTalkFile, workBubbleText } from "../../src/features/chat/logic";
+import { replyTalkFile } from "../../src/features/chat/logic";
 import { message, translator } from "./fixtures";
 
 const NOW = new Date("2026-11-02T15:00:00.000Z");
@@ -165,42 +166,54 @@ test("Reply opens an ordinary file's comments but keeps a job, its report and th
   expect(replyTalkFile(true, { threadId: "root" }, file)).toBeNull();
 });
 
-describe("a work bubble in the conversation", () => {
-  test("names work in its own conversation and leaves hand-offs and older jobs recognizable", async () => {
+describe("a job's row in the conversation", () => {
+  const talk = { threadId: "root", homeThreadId: "root" };
+  const asks = { state: "waiting_input" as const, question: { messageId: "q1", text: "Publico hoje?" } };
+
+  test("names a job of its own conversation, or with a task, and leaves an older one recognizable", async () => {
     const t = await translator("pt-BR");
-    const flat = work({ threadId: null });
-    const own = { handedTo: null, pendingHere: false };
-    const bubble = (job: WorkView) => workBubbleText(t, job, workLine(t, job, ctx), own);
-    expect(bubble(flat)).toEqual({
-      title: flat.title,
-      detail: { text: "Esquema lido; migrando as tabelas.", asks: false },
-    });
-    expect(bubble(work({ threadId: "root", homeThreadId: "root" })).title).toBe(flat.title);
-    expect(bubble(work()).title).toBe("Em segundo plano");
-    expect(bubble({ ...flat, title: "" }).title).toBe("Em segundo plano");
-    expect(workBubbleText(t, flat, workLine(t, flat, ctx), { ...own, handedTo: "Bia" })).toEqual({
-      title: "Passado para a Bia",
-      detail: null,
-    });
+    const title = work().title;
+    expect(jobTitle(t, work({ threadId: null, issue: null }))).toBe(title);
+    expect(jobTitle(t, work({ ...talk, issue: null }))).toBe(title);
+    expect(jobTitle(t, work())).toBe(title);
+    expect(jobTitle(t, work({ issue: null }))).toBe("Em segundo plano");
+    expect(jobTitle(t, work({ threadId: null, title: "" }))).toBe("Em segundo plano");
   });
 
-  test("does not repeat a local question or approval, but still shows a question without a local card", async () => {
+  test("asks only what has no card right here", async () => {
     const t = await translator("pt-BR");
-    const job = work({ threadId: null, state: "waiting_input", question: { messageId: "q1", text: "Publico hoje?" } });
-    const view = workLine(t, job, ctx);
-    expect(workBubbleText(t, job, view, { handedTo: null, pendingHere: true }).detail).toBeNull();
-    expect(workBubbleText(t, job, view, { handedTo: null, pendingHere: false }).detail).toEqual({
-      text: "Publico hoje?",
-      asks: true,
+    const asked = (over: Partial<WorkView>, inThread = false) => {
+      const job = work({ ...asks, ...over });
+      return jobQuestion(job, workLine(t, job, ctx), inThread);
+    };
+    expect(asked({ threadId: null })).toBeNull();
+    expect(asked(talk, true)).toBeNull();
+    expect(asked(talk)).toBe("Publico hoje?");
+    expect(asked({ threadId: null, question: { messageId: null as never, text: "Publico hoje?" } })).toBe(
+      "Publico hoje?",
+    );
+    // The whole job went on in its thread.
+    expect(asked({ homeThreadId: "a1" })).toBeNull();
+  });
+
+  test("has one way in: its result, what waits here, its conversation, else its task", async () => {
+    const t = await translator("pt-BR");
+    const way = (over: Partial<WorkView>, at = {}) => {
+      const job = work(over);
+      return jobWay(job, workLine(t, job, ctx), { inThread: false, threaded: false, ...at });
+    };
+    expect(way({ status: "done", state: null, resultMessageId: "end" })).toMatchObject({
+      kind: "result",
+      messageId: "end",
+      label: "Ver resultado",
     });
-    const approval = work({
-      threadId: null,
-      state: "waiting_approval",
-      approval: { messageId: "a2", askedOf: ["me"] },
-    });
-    expect(
-      workBubbleText(t, approval, workLine(t, approval, ctx), { handedTo: null, pendingHere: true }).detail,
-    ).toBeNull();
+    expect(way({ ...asks, threadId: null })).toMatchObject({ kind: "pending", messageId: "q1" });
+    expect(way({ ...asks, ...talk }, { inThread: true })).toMatchObject({ kind: "pending", messageId: "q1" });
+    expect(way(talk)).toMatchObject({ kind: "talk", threadId: "root", messageId: null });
+    // The thread's own link is under it: only a wait needs another way there.
+    expect(way(talk, { threaded: true })).toMatchObject({ kind: "task", number: 42 });
+    expect(way({ ...asks, ...talk }, { threaded: true })).toMatchObject({ kind: "talk", messageId: "q1" });
+    expect(way({ issue: null, threadId: null })).toBeNull();
   });
 });
 

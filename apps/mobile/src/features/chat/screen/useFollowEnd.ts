@@ -9,6 +9,7 @@ import { lastPostedId } from "@agenteschat/client/lib/timeline";
 import { type ConversationWait, waitingOpen } from "@agenteschat/client/lib/waiting";
 import type { LegendListRef } from "@legendapp/list/react-native";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import type { ViewInstance } from "react-native";
 import type { useReanimatedKeyboardAnimation } from "react-native-keyboard-controller";
 import { useSharedValue } from "react-native-reanimated";
 import { useReducedMotion } from "@/ui";
@@ -30,6 +31,7 @@ import {
   type Unseen,
   unreadOnOpening,
   unseenBelow,
+  upIntoView,
 } from "../scroll";
 import { useSwipeTimePan } from "../swipe-time";
 import { FRESH_MS } from "./constants";
@@ -183,6 +185,29 @@ export function useFollowEnd({
     },
     [releaseAtEnd],
   );
+  const shows = useCallback<OpenedMessages["shows"]>(
+    (part) =>
+      // Once drawn at its new size, and the list as tall as it with it.
+      afterLayout(
+        aimed,
+        () => {
+          const list = listRef.current;
+          const room = roomNow();
+          const opened = part();
+          const frame = list?.getNativeScrollRef() as ViewInstance | null | undefined;
+          if (!list || !room || !opened || !frame) return;
+          frame.measureInWindow((_x, frameTop) =>
+            opened.measureInWindow((_px, partTop, _w, height) => {
+              const up = upIntoView(partTop - frameTop - room.top, height, room.height);
+              if (up <= 0) return;
+              void list.scrollToOffset({ offset: room.state.scroll + up, ...movement })?.then(releaseAtEnd);
+            }),
+          );
+        },
+        2,
+      ),
+    [roomNow, movement, releaseAtEnd],
+  );
   // The messages "Ver mais" opened in place: they stay open while the screen lives (rows unmount off screen), and while
   // the app runs (`shownWhole`), so a screen opened again starts with them.
   const [opened, setOpened] = useState<ReadonlySet<string>>(() => new Set(shownWhole));
@@ -206,8 +231,9 @@ export function useFollowEnd({
       },
       answer,
       grows,
+      shows,
     }),
-    [opened, answer, grows],
+    [opened, answer, grows, shows],
   );
   // The last row the person saw at the end, and the message posted last then (one posted since in a place above the
   // last row they saw, `PLACE_KEPT_MS`, is new to them too). Taken as the screen draws while it is at the end: set in

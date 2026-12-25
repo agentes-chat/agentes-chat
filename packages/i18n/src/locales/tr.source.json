@@ -55060,14 +55060,8 @@
   "chat.issueWork.view": {
     "value": "View task"
   },
-  "chat.issueWork.taken": {
-    "value": "{{name}} took task"
-  },
   "chat.issueWork.agent": {
     "value": "With {{name}}"
-  },
-  "chat.issueWork.chipLabel": {
-    "value": "Open the conversation of task #{{number}}, {{title}}"
   },
   "chat.body.autonomy_proposal.pr": {
     "value": "Nobody asked for this directly. May I open a pull request?"

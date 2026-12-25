@@ -339,9 +339,6 @@
   "chat": {
     "followUpCancelTitle": "取消 {{name}} {{when}} 的跟进？",
     "someone": "某人",
-    "handedTo": "已交给 {{name}}",
-    "handedTo_female": "已交给 {{name}}",
-    "inBackground": "后台进行中",
     "messageTo": "发消息给 {{name}}",
     "messageIn": "在 {{channel}} 发消息",
     "reply": "回复",

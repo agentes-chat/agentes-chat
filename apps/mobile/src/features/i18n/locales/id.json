@@ -339,9 +339,6 @@
   "chat": {
     "followUpCancelTitle": "Batalkan tindak lanjut {{name}} {{when}}?",
     "someone": "Seseorang",
-    "handedTo": "Diserahkan ke {{name}}",
-    "handedTo_female": "Diserahkan ke {{name}}",
-    "inBackground": "Di latar belakang",
     "messageTo": "Kirim pesan ke {{name}}",
     "messageIn": "Kirim pesan di {{channel}}",
     "reply": "Balas",

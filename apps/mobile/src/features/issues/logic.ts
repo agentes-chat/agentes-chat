@@ -4,6 +4,7 @@ import { BOARD, isAssignee, isOpen, STATUSES } from "@agenteschat/client/lib/iss
 import { codeAndBoldParts } from "@agenteschat/client/lib/markdown";
 import { foldSteps, stepPhrase } from "@agenteschat/client/lib/work";
 import type { TFunction } from "i18next";
+import type { IconName } from "@/ui/Icon";
 import { chatHref } from "../links/logic";
 
 /**
@@ -292,6 +293,15 @@ export function dueDateOf(choice: DueChoice, now = new Date()): string | null {
  */
 export const taskConversationHref = (at: IssueConversationRef, messageId?: string | null) =>
   chatHref(at.channelId, at.rootId, messageId ?? null);
+
+/** A stage's mark: on a task's strip, and on its row in a chat before its work starts. */
+export const STAGE_ICON: Record<IssueStatus, IconName> = {
+  todo: "circle",
+  in_progress: "clock",
+  in_review: "code",
+  done: "checkc",
+  canceled: "x",
+};
 
 /** The issue number from a route param ("134"); null when it isn't one. */
 export function issueNumberOf(raw: unknown): number | null {

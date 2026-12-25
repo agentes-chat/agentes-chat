@@ -347,9 +347,6 @@
   "chat": {
     "followUpCancelTitle": "De opvolging van {{name}} {{when}} annuleren?",
     "someone": "Iemand",
-    "handedTo": "Doorgegeven aan {{name}}",
-    "handedTo_female": "Doorgegeven aan {{name}}",
-    "inBackground": "Op de achtergrond",
     "messageTo": "Bericht aan {{name}}",
     "messageIn": "Bericht in {{channel}}",
     "reply": "Beantwoorden",

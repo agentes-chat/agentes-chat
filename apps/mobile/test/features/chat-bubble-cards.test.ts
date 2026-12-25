@@ -3,28 +3,29 @@ import {
   bareLineInset,
   bubbleFaceAt,
   CHAT_TEXT,
-  CHAT_TEXT_MAX_SCALE,
   chatQuietOf,
   chatTitleOf,
   PAGE_TEXT,
-  workCardTop,
+  taskRowStacks,
 } from "../../src/features/chat/logic";
 
-test("Stop stays on the first line with a full iOS and Android target across all chat text sizes", () => {
-  for (const text of Object.values(CHAT_TEXT)) {
-    for (const scale of [0.85, 1, 1.3, CHAT_TEXT_MAX_SCALE]) {
-      const line = chatTitleOf(text).lineHeight * scale;
-      for (const pad of [10, 12]) {
-        for (const target of [44, 48]) {
-          const top = workCardTop(line, pad, target);
-          expect(top.title + line / 2).toBeCloseTo(top.stop + target / 2);
-          expect(top.title).toBeGreaterThanOrEqual(pad - 0.001);
-          expect(top.stop).toBeGreaterThanOrEqual(0);
-        }
-        expect(workCardTop(line, pad, 0).title).toBeCloseTo(pad);
-      }
-    }
-  }
+test("a closed task row takes a second line only where the state would leave its title no words", () => {
+  const stacks = (room: number, state: string, more = {}) =>
+    taskRowStacks({ room, fontScale: 1, state, face: true, ...more });
+  // Inside a card in bubbles on a 390 phone, on a page there, and in bubbles on the smallest one.
+  const [bubble, page, small] = [270, 326, 200];
+  for (const room of [bubble, page, small]) expect(stacks(room, "Working")).toBe(false);
+  expect(stacks(page, "Waiting for your answer")).toBe(false);
+  expect(stacks(bubble, "Waiting for your answer")).toBe(true);
+  expect(stacks(bubble, "Wartet auf deine Antwort")).toBe(true);
+  // A job says no face, so its title keeps that room; larger text takes it back.
+  expect(stacks(page, "Wartet auf deine Antwort", { face: false })).toBe(false);
+  expect(stacks(page, "Wartet auf deine Antwort", { face: false, fontScale: 1.6 })).toBe(true);
+  // Letters as wide as two.
+  expect(stacks(bubble, "あなたの返信待ち")).toBe(false);
+  expect(stacks(small, "あなたの返信待ち")).toBe(true);
+  // Before its state is known.
+  expect(stacks(small, "")).toBe(false);
 });
 
 test("in bubbles, a stopped reply's line with no bubble behind it starts where the name does", () => {

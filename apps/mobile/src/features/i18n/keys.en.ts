@@ -402,11 +402,6 @@ export const featureKeysEn = {
     followUpCancelTitle: "Cancel {{name}}'s follow-up {{when}}?",
     followUpCancelTitle_female: "Cancel {{name}}'s follow-up {{when}}?",
     someone: "Someone",
-    /** A handed work's bubble under the reply that handed it: the agent that took it. */
-    handedTo: "Handed to {{name}}",
-    handedTo_female: "Handed to {{name}}",
-    /** The agent's own long work, as a bubble under the reply that started it. */
-    inBackground: "In the background",
     messageTo: "Message {{name}}",
     messageIn: "Message {{channel}}",
     reply: "Reply",

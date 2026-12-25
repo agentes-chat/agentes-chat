@@ -162,6 +162,14 @@ export function useLayoutKey(): string {
   return `${Math.round(width)}:${fontScale}:${style}:${faces ? 1 : 0}:${text?.fontSize ?? 0}`;
 }
 
+/** The width of a message's body in this conversation. */
+export function useBodyWidth(): number {
+  const { width } = useRowEnv();
+  const pane = usePane();
+  const { left, right } = rowBodyInset(useRowLook());
+  return (pane ? pane.width : width) - left - right;
+}
+
 /**
  * The width a part of a row has (its pictures' room), kept across the list's unmounts (`kept-sizes.ts`): a row coming
  * back lays out at its size from its first frame, never at a guess first. 0 until it is first measured.

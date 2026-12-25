@@ -22561,9 +22561,7 @@
       "asked": "Je vroeg om taak",
       "askedBy": "{{name}} vroeg om taak",
       "view": "Taak bekijken",
-      "taken": "{{name}} pakte taak op",
-      "agent": "Met {{name}}",
-      "chipLabel": "Gesprek van taak #{{number}} openen, {{title}}"
+      "agent": "Met {{name}}"
     },
     "body": {
       "autonomy_proposal": {

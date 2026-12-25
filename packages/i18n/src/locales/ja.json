@@ -21740,9 +21740,7 @@
       "asked": "タスクを依頼しました",
       "askedBy": "{{name}}がタスクを依頼しました",
       "view": "タスクを見る",
-      "taken": "{{name}}がタスクを引き受けました",
-      "agent": "担当: {{name}}",
-      "chipLabel": "タスク #{{number}} の会話を開く、{{title}}"
+      "agent": "担当: {{name}}"
     },
     "body": {
       "autonomy_proposal": {
