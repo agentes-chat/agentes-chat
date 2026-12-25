@@ -2855,7 +2855,14 @@ export async function listMessages(
       db
         .select()
         .from(messages)
-        .where(and(top, or(gt(messages.createdAt, at), and(eq(messages.createdAt, at), gt(messages.id, target.id)))))
+        .where(
+          and(
+            top,
+            // Postgres keeps microseconds, which `at` has lost: the target would come after itself.
+            ne(messages.id, target.id),
+            or(gt(messages.createdAt, at), and(eq(messages.createdAt, at), gt(messages.id, target.id))),
+          ),
+        )
         .orderBy(asc(messages.createdAt), asc(messages.id))
         .limit(Math.max(0, limit - half - 1)),
     ]);

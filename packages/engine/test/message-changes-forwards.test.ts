@@ -704,6 +704,24 @@ describe("passed on by a server from before the table that ties them", () => {
     expect(await saying("vender o abacaxi")).toEqual([]);
   });
 
+  test("one that can't be tied is told of at the end, and those after it are tied all the same", async () => {
+    const said = await post("vender o abacaxi");
+    const [bad, good] = [await pass(said.id), await pass(said.id)];
+    await untied();
+    const names = (source: string) =>
+      f.db.execute(
+        sql`update messages set meta = jsonb_set(meta, '{forwarded,messageId}', to_jsonb(${source}::text)) where id = ${bad.id}`,
+      );
+    await names("no id");
+    await expect(tie()).rejects.toThrow("1 forwarded messages weren't tied");
+    const tied = async () => (await f.db.select().from(schema.messageForwards)).map((row) => row.messageId);
+    expect(await tied()).toEqual([good.id]);
+    // The next start tries that one alone again.
+    await names(said.id);
+    expect(await tie()).toBe(1);
+    expect((await tied()).sort()).toEqual([bad.id, good.id].sort());
+  });
+
   test("its original deleted before that: the words go then, and what they reached; Undo brings them back", async () => {
     const said = await post("vender o abacaxi");
     const sent = await pass(said.id);
