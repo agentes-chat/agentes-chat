@@ -414,27 +414,31 @@ const CODING_TOOLS = new Set<string>(
 
 /**
  * A connected computer as someone who may not manage it reads it: its name, system, owner, state and rule, none of its
- * details (host name, hardware, versions, tools, when it was last seen).
+ * details (host name, hardware, versions, tools, when it was last seen), nor its phones', but of those `seen`.
  * A coding app agents open there stays for whoever may run commands on it: the connectors page names that computer.
  */
-const withoutDetails = (d: ComputerDevice): ComputerDevice => ({
+const withoutDetails = (d: ComputerDevice, seen: (x: ComputerDevice | PhoneDevice) => boolean): ComputerDevice => ({
   ...d,
-  hostname: "",
-  arch: "",
-  cpus: null,
-  cpuModel: null,
-  cores: null,
-  system: null,
-  model: null,
-  memoryGb: null,
-  toolchains: d.commandsAllowed
-    ? Object.fromEntries(Object.entries(d.toolchains).filter(([tool]) => CODING_TOOLS.has(tool)))
-    : {},
-  permissions: [],
-  lastSeenAt: null,
-  status: unseen(d.status),
+  ...(seen(d)
+    ? {}
+    : {
+        hostname: "",
+        arch: "",
+        cpus: null,
+        cpuModel: null,
+        cores: null,
+        system: null,
+        model: null,
+        memoryGb: null,
+        toolchains: d.commandsAllowed
+          ? Object.fromEntries(Object.entries(d.toolchains).filter(([tool]) => CODING_TOOLS.has(tool)))
+          : {},
+        permissions: [],
+        lastSeenAt: null,
+        status: unseen(d.status),
+      }),
   phones: d.phones.map((p) =>
-    p.mayManage ? p : { ...p, model: "", osVersion: "", lastSeenAt: null, status: unseen(p.status) },
+    seen(p) ? p : { ...p, model: "", osVersion: "", lastSeenAt: null, status: unseen(p.status) },
   ),
 });
 
@@ -543,15 +547,16 @@ function phoneStatus(
 /**
  * `GET …/devices`: the workspace's computers (the workspace's own first) with the phones they reach, as `viewerUserId`
  * sees them. Every member sees every device, its owner and status; a connected computer's details only who may manage
- * it (`withoutDetails`), unless `full`: an agent picks a computer by them. The workspace's own belongs to nobody, and
- * its size is its plan's: every member's to read. Join requests only their link's maker and admins.
+ * it (`withoutDetails`), or with `forAgent` who may use it too: an agent picks a computer by them. The workspace's own
+ * belongs to nobody, and its size is its plan's: every member's to read. Join requests only their link's maker and
+ * admins.
  */
 export async function listDevices(
   db: Database,
   orgId: string,
   viewerUserId: string,
   now = new Date(),
-  { full = false }: { full?: boolean } = {},
+  { forAgent = false }: { forAgent?: boolean } = {},
 ): Promise<DevicesList> {
   const membership = await requirePermission(db, viewerUserId, orgId, "read");
   const admin = can(membership, "configure");
@@ -724,7 +729,7 @@ export async function listDevices(
           };
         }),
     };
-    return full || managed || mayManage ? device : withoutDetails(device);
+    return managed || mayManage ? device : withoutDetails(device, (x) => x.mayManage || (forAgent && x.mayUse));
   });
 
   const asking = await db

@@ -231,7 +231,16 @@ server leaves them out of `GET …/machines` and `GET …/devices` (`withoutDeta
 fields stay, empty or null, for the apps already installed.
 
 - The workspace's own computer is left as it was: nobody owns it, and its size is the plan's.
-- An agent still picks a computer by its tools (`computer_status`, `listDevices` with `full`), so it can name them.
+- An agent still picks a computer by its tools: `computer_status` (`listDevices` with `forAgent`) says the details of a
+  computer or phone the person it works for may use, so it can name them. Of any other it says what that person reads
+  in the apps.
+- Where work waits on a computer or phone that is away, those the wait concerns still read since when: the card in the
+  conversation where an agent waits for it (`meta.deviceWait`, never on one that waits for its owner's yes), the notice
+  of a task it was running, the outages of whoever may move an agent that thinks there (`offlineSince`), and the check
+  of an agent's setup, for who may see that setup.
+- A problem report about a computer (a self-hosted server's "Send a report") still carries what finds the fault: its
+  architecture, runner version, last seen and scrubbed runner log. Whoever hits the problem reads them in the preview
+  before sending.
 - Whoever may run commands on a computer still reads which coding app is on it (ADR 0320), since the connectors
   page names the computer the app opens on.
 - `cliFetch` and `cliFetchable` stay everyone's: an agent's owner waits on that fetch, or asks for the program, on
