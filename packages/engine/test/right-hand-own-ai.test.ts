@@ -1012,6 +1012,8 @@ test("a routine of Lodi's that waits for an AI runs once its creator's own plan 
     target: { type: "channel", channelId: dm.id },
     trigger: { type: "schedule", phrase: "todo dia às 8h" },
   });
+  // A weekly routine's: only a slot that far away leaves one waiting.
+  await fx.db.update(schema.routines).set({ nextRunAt: new Date(Date.now() + 7 * 86_400_000) });
   const [waiting] = await fx.db
     .insert(schema.routineRuns)
     .values({
