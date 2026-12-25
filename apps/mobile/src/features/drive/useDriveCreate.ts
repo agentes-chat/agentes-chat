@@ -35,7 +35,7 @@ export function useDriveCreate({
       onPress: () => void maker.make(kind, { folderId }),
     })),
     { icon: "drive", sf: "folder.badge.plus", label: t("drive.newFolder"), onPress: () => void newFolder(folderId) },
-    { icon: "share", sf: "square.and.arrow.up", label: t("files.upload"), onPress: uploader.pick },
+    { icon: "upload", sf: "arrow.up.to.line", label: t("files.upload"), onPress: uploader.pick },
   ];
   const create = may
     ? {

@@ -106,7 +106,8 @@ const styles = StyleSheet.create({
     borderCurve: "continuous",
     borderBottomWidth: StyleSheet.hairlineWidth,
   },
-  foot: { paddingTop: SPACE[2], paddingBottom: SPACE[3], paddingHorizontal: SPACE[4] },
+  // The name stands under its page's own words, which begin as far from the card's edge.
+  foot: { paddingTop: SPACE[2], paddingBottom: SPACE[3], paddingHorizontal: SPACE[3] },
   // As tall with a face as without, so one card of a strip never stands taller than the next.
   by: { flexDirection: "row", alignItems: "center", gap: SPACE[1], minHeight: FACES },
   faces: { height: FACES, justifyContent: "center" },

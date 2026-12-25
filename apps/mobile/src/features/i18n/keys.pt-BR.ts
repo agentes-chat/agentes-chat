@@ -1520,7 +1520,7 @@ export const featureKeysPtBR = {
     search: "Buscar no Drive",
     type: {
       all: "Tudo",
-      documents: "Textos",
+      documents: "Docs",
       spreadsheets: "Planilhas",
       presentations: "Apresentações",
       canvases: "Quadros",

@@ -110,6 +110,7 @@ export const SF_SYMBOLS: Record<IconName, { sf: SFSymbolName; fill?: SFSymbolNam
   eye: { sf: "eye", fill: "eye.fill" },
   down: { sf: "arrow.down" },
   download: { sf: "arrow.down.to.line" },
+  upload: { sf: "arrow.up.to.line" },
   wifi: { sf: "wifi" },
   members: { sf: "person.2", fill: "person.2.fill" },
   person: { sf: "person", fill: "person.fill" },

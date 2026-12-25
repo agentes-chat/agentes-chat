@@ -107,6 +107,7 @@ export const MATERIAL_NAMES: Record<IconName, string | null> = {
   eye: "visibility",
   down: "arrow_downward",
   download: "download",
+  upload: "upload",
   wifi: "wifi",
   members: "group",
   person: "person",

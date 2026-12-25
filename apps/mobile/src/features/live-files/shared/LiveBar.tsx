@@ -86,7 +86,7 @@ export function LiveBar({
     ...(detail
       ? [
           {
-            icon: "down" as const,
+            icon: "download" as const,
             sf: "arrow.down.to.line" as const,
             label: t("artifacts.download"),
             onPress: () => void actions.download(),

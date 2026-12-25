@@ -4890,6 +4890,7 @@
       "coding.commit",
       "drive.kind.diff",
       "drive.type.diffs",
+      "drive.type.documents",
       "files.type.pdf",
       "invitePeople.ok",
       "me.account.save",
