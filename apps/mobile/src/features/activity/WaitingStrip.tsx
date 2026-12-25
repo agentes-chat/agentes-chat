@@ -83,16 +83,15 @@ function useSteadyRoom(cards: readonly WaitingOne[], of: string, afresh: boolean
 
 /**
  * What waits on you read down the page, each card whole and as wide as it. An agent with several requests has a card
- * over them that decides them all at once.
+ * over them that decides them all at once. `of`: one agent's cards alone, on its page.
  */
-export function WaitingColumn(props: CardsProps) {
-  const groups = approveAllByAgent(useApprovals(useOrgId()).data ?? []);
-  return (
-    <View style={styles.column}>
-      <Cards {...props} over={groups.map((group) => <AllOfAgent key={group.agentId} group={group} />)} />
-    </View>
-  );
+export function WaitingColumn({ of, ...cards }: CardsProps & { of?: string }) {
+  const groups = approveAllByAgent(useApprovals(useOrgId()).data ?? []).filter((g) => !of || g.agentId === of);
+  return <Cards {...cards} over={groups.map((group) => <AllOfAgent key={group.agentId} group={group} />)} />;
 }
+
+/** Where a card that isn't decided on itself is answered: asked for as the finger lands on it. */
+const answeredAt = ({ n, approval }: WaitingOne) => (!n || approval || isDeviceNotice(n.kind) ? null : waitingHref(n));
 
 /**
  * The cards alone, side by side in a strip (`width`), else one under the other, `over` before them. One that comes
@@ -116,8 +115,7 @@ function Cards({ cards, doors, width, over }: CardsProps & { width?: number; ove
             key={one.key}
             {...moves}
             style={width ? [styles.card, { width }] : null}
-            // What is answered on a screen of its own is asked for as the finger lands.
-            onTouchStart={one.approval || isDeviceNotice(one.n.kind) ? undefined : () => warm(waitingHref(one.n))}
+            onTouchStart={() => warm(answeredAt(one))}
           >
             <WaitingOneCard one={one} doors={doors} {...(width ? { width } : {})} />
           </Animated.View>
@@ -149,7 +147,6 @@ const styles = StyleSheet.create({
   // Its cards are as tall as the tallest: each stands in a row, which stretches the card itself.
   row: { flexDirection: "row", gap: STRIP_GAP },
   card: { flexDirection: "row" },
-  column: { paddingTop: SPACE[2], paddingBottom: SPACE[3], paddingHorizontal: PAGE_X },
   cards: { gap: STRIP_GAP },
   bones: {
     flexDirection: "row",

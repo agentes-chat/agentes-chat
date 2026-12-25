@@ -14,12 +14,11 @@ import { afterName, joinRequestLine, placeOf, waitingCardOf } from "./logic";
 /** How many the strip at the top holds. Past them, what waits is read down the page, in its own filter. */
 export const STRIP_MOST = 8;
 
-/** One card: a notification, with the request it is about once that is known. */
-export interface WaitingOne {
-  key: string;
-  n: AppNotification;
-  approval?: Approval;
-}
+/** One card: a notification, with the request it is about once that is known; or a request nobody told me of. */
+export type WaitingOne = { key: string } & (
+  | { n: AppNotification; approval?: Approval }
+  | { n?: undefined; approval: Approval }
+);
 
 const requestKey = (id: string) => `approval:${id}`;
 
@@ -52,6 +51,33 @@ export function waitingOnes(
     }
   }
   return [...ones.values()];
+}
+
+/**
+ * What one agent waits on me for, on its own page: the cards of what I was told about it, then its requests I may decide
+ * that nobody told me of. `asked`: the screen it asked for help on (a handoff's id), where its computer's card says so
+ * already.
+ */
+export function agentWaitingOnes(
+  agentId: string,
+  waiting: readonly AppNotification[],
+  known: ReadonlyMap<string, Approval>,
+  mine: readonly Approval[],
+  asked: string | null,
+  now = Date.now(),
+): WaitingOne[] {
+  const about = waiting.filter(
+    (n) =>
+      (n.source.agentId === agentId || n.actors.some((a) => a.type === "agent" && a.id === agentId)) &&
+      !(asked && n.source.handoffId === asked),
+  );
+  const its = mine.filter((a) => a.agentId === agentId);
+  const ones = waitingOnes(about, known, its, now);
+  const told = new Set(ones.map((one) => one.key));
+  const untold = its
+    .map((approval) => ({ key: requestKey(approval.id), approval }))
+    .filter(({ key }) => !told.has(key));
+  return [...ones, ...untold];
 }
 
 /**

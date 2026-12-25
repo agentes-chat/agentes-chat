@@ -1,6 +1,7 @@
 import { expect, test } from "bun:test";
 import type { Approval } from "@agenteschat/client";
 import {
+  agentWaitingOnes,
   steadyCards,
   steadyRoom,
   type WaitingOne,
@@ -25,7 +26,31 @@ test("requests that share a card in the conversation are a card each, for those 
   ];
   const waiting = [asks("n1", "merge"), asks("n2", "theirs"), asks("n3", "late"), notification({ id: "n4" })];
   const cards = waitingOnes(waiting, byId(known), known.slice(0, 2), NOW);
-  expect(cards.map((one) => one.approval?.id ?? one.n.id)).toEqual(["merge", "deploy", "theirs", "n4"]);
+  expect(cards.map((one) => one.approval?.id ?? one.n?.id)).toEqual(["merge", "deploy", "theirs", "n4"]);
+});
+
+test("an agent's page holds what that agent waits on me for, also a request nobody told me of", () => {
+  const ada = { type: "agent" as const, id: "ada" };
+  const mine = [
+    approval({ id: "merge", agentId: "ada", expiresAt: LATER }),
+    approval({ id: "untold", agentId: "ada", expiresAt: LATER }),
+    approval({ id: "other", agentId: "atlas", expiresAt: LATER }),
+  ];
+  const help = (id: string) =>
+    notification({ id, kind: "browser_handoff", actors: [ada], source: { agentId: "ada", handoffId: id } });
+  const waiting = [
+    asks("n1", "merge"),
+    asks("n2", "other"),
+    notification({ id: "question", kind: "agent_question", actors: [ada] }),
+    notification({ id: "someone" }),
+    help("login"),
+    help("bank"),
+  ].map((n) => (n.id === "n1" ? { ...n, source: { ...n.source, agentId: "ada" } } : n));
+  const said = (asked: string | null) =>
+    agentWaitingOnes("ada", waiting, byId(mine), mine, asked, NOW).map((one) => one.approval?.id ?? one.n?.id);
+  expect(said(null)).toEqual(["merge", "question", "login", "bank", "untold"]);
+  // The screen its computer's card already asks for help on is said there, once.
+  expect(said("login")).toEqual(["merge", "question", "bank", "untold"]);
 });
 
 test("a request read after its notification takes the very same card", () => {

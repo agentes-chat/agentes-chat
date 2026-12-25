@@ -19,6 +19,7 @@ import Animated, { LayoutAnimationConfig } from "react-native-reanimated";
 import { isSavedOnly } from "@/lib/snapshot";
 import {
   Button,
+  PAGE_X,
   Refreshing,
   SectionHeader,
   SkeletonList,
@@ -31,13 +32,12 @@ import { FADE_IN_LATE, FADE_OUT, LIFT_OUT, MOVES_WITH } from "@/ui/entrances";
 import { router } from "@/ui/navigation";
 import { SPACE } from "@/ui/rhythm";
 import { LIST_FIRST } from "../chats/logic";
-import { notificationHref, notificationWebPath, waitingHref } from "../links/logic";
+import { notificationHref } from "../links/logic";
 import { useWarm } from "../links/warm";
 import { BackClears } from "../shared/BackClears";
 import { LoadFailed, NoneHere } from "../shared/FirstUse";
 import { useGrowingList, useNextPage, useNow, useOrgId, usePullRefresh, useSavedTab } from "../shared/hooks";
 import { PlaceScreen } from "../shared/PlaceScreen";
-import { useLatest } from "../shared/parts";
 import { useWaitingApprovals } from "../shared/queries";
 import { RetryLine } from "../shared/TeamSkyEmpty";
 import { useInFront } from "../tabs/use-bar";
@@ -49,9 +49,8 @@ import { InboxImprovements } from "./InboxImprovements";
 import { type ActivityFilter, activityFilter, activitySections, type DayGroup, firstOf } from "./logic";
 import { NextRoutine } from "./NextRoutine";
 import { NothingWaits } from "./NothingWaits";
-import { openActivityLink } from "./open-link";
+import { useNoticeDoors } from "./useNoticeDoors";
 import { useWaitingCards } from "./useWaitingCards";
-import type { WaitingDoors } from "./WaitingCards";
 import { StripBones, WaitingColumn, WaitingStrip } from "./WaitingStrip";
 import { waitingOnes } from "./waiting-cards";
 
@@ -119,18 +118,9 @@ export function ActivityScreen() {
   const ai = useAiStatus(orgId, rows.some(ready)).data;
   // What a row opens is asked for as the finger lands on it (one function for every row).
   const warm = useWarm();
-  const read = useLatest((n: AppNotification) => {
-    if (!n.readAt) void act({ type: "read", item: n, read: true }).catch(() => {});
-  });
-  const leads = useLatest((n: AppNotification) => Boolean(waitingHref(n, ai) ?? notificationWebPath(n, orgId)));
-  const open = useLatest((n: AppNotification) => {
-    read(n);
-    const href = n.waiting ? waitingHref(n, ai) : notificationHref(n, ai);
-    openActivityLink(href, href ? null : notificationWebPath(n, orgId));
-  });
-  const doors = useMemo<WaitingDoors>(
-    () => ({ leads, open, read, whole: () => choose("waiting") }),
-    [leads, open, read, choose],
+  const doors = useNoticeDoors(
+    useCallback(() => choose("waiting"), [choose]),
+    ai,
   );
 
   const total = drawn === "waiting" ? cards.length : days.reduce((sum, [, group]) => sum + group.length, 0);
@@ -218,7 +208,7 @@ export function ActivityScreen() {
                   {/* Kept rows under a load that failed: the line says so, what loaded stays readable. */}
                   {list.isError ? <RetryLine onRetry={() => void list.refetch()} /> : null}
                   {drawn === "waiting" && cards.length > 0 ? (
-                    <Animated.View key="cards" exiting={leaves}>
+                    <Animated.View key="cards" exiting={leaves} style={styles.cards}>
                       <WaitingColumn cards={cards.slice(0, growing.rows)} doors={doors} />
                     </Animated.View>
                   ) : null}
@@ -259,7 +249,7 @@ export function ActivityScreen() {
           brief={brief}
           approvals={known}
           onWaiting={doors.whole}
-          onSelect={(n) => (n.waiting && !leads(n) ? doors.whole() : open(n))}
+          onSelect={(n) => (n.waiting && !doors.leads(n) ? doors.whole() : doors.open(n))}
         />
       ) : null}
     </PlaceScreen>
@@ -322,5 +312,6 @@ function Days({
 }
 
 const styles = StyleSheet.create({
+  cards: { paddingTop: SPACE[2], paddingBottom: SPACE[3], paddingHorizontal: PAGE_X },
   more: { alignItems: "center", paddingTop: SPACE[4], paddingBottom: SPACE[2] },
 });

@@ -45,7 +45,7 @@ interface NoticeProps {
  * they are answered.
  */
 export const WaitingOneCard = memo(function WaitingOneCard({
-  one: { n, approval },
+  one,
   width,
   doors,
 }: {
@@ -53,7 +53,9 @@ export const WaitingOneCard = memo(function WaitingOneCard({
   width?: number;
   doors: WaitingDoors;
 }) {
-  if (approval) return <RequestCard approval={approval} width={width} onOpen={() => doors.read(n)} />;
+  const { n } = one;
+  if (!n) return <RequestCard approval={one.approval} width={width} />;
+  if (one.approval) return <RequestCard approval={one.approval} width={width} onOpen={() => doors.read(n)} />;
   if (isDeviceNotice(n.kind))
     return <DeviceNoticeCard item={n} {...(width ? { strip: { width, onWhole: doors.whole } } : {})} />;
   const props = { n, width, onOpen: doors.leads(n) ? () => doors.open(n) : undefined };
