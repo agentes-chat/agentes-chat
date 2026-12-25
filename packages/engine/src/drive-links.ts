@@ -53,9 +53,9 @@ export class PublicLinkEndedError extends ForbiddenError {
   }
 }
 
-/** One at a time per file: replacing its link and ending it never cross. */
+/** One at a time per file: replacing its link and ending it never cross. An id sent in capitals is the same file's. */
 const lockFileLink = (tx: Executor, orgId: string, artifactId: string) =>
-  tx.execute(sql`select pg_advisory_xact_lock(hashtext(${`public:${orgId}:${artifactId}`}))`);
+  tx.execute(sql`select pg_advisory_xact_lock(hashtext(${`public:${orgId}:${artifactId}`.toLowerCase()}))`);
 
 const active = (orgId: string) =>
   and(eq(artifacts.orgId, orgId), eq(artifacts.inDrive, true), isNull(artifacts.deletedAt));
@@ -259,8 +259,10 @@ export async function setPublicLinkEnded(
     const found = await findPublicLink(tx, link);
     if (!found) return null;
     await lockFileLink(tx, found.orgId, found.artifactId);
-    const theLink = eq(links.id, found.linkId);
-    // Read again under the lock: a replacement, or whoever revoked it, may have come first.
+    // Read again under the lock, by what was asked: a replacement, or whoever revoked it, may have come first.
+    const now = await findPublicLink(tx, link);
+    if (!now) return null;
+    const theLink = eq(links.id, now.linkId);
     const [before] = await tx.select(OPERATOR_LINK).from(links).where(theLink).for("update");
     if (!before) return null;
     const [after] = await tx

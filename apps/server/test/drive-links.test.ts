@@ -1061,6 +1061,50 @@ test.skipIf(!process.env.TEST_DATABASE_URL)("ending a link waits for whoever is 
   expect(status).toBe(200);
 });
 
+test.skipIf(!process.env.TEST_DATABASE_URL)("a link replaced while it is ended by its file's id is ended", async () => {
+  const artifactId = await file("poster.png", "image/png", "poster");
+  await publish({ artifactId });
+  const { snapshot } = await review({ artifactId });
+  const replacing = async () =>
+    (await owner(path, { json: { artifactId, minutes: 60, snapshot } })).json() as Promise<Link>;
+  const ending = async () => (await operator().set({ link: artifactId, ended: true, reason: REASON })).status;
+  let both: Promise<[Link, number]> | undefined;
+  await t.db.transaction(async (tx) => {
+    // Both wait here, the replacement first.
+    await tx.execute(sql`select pg_advisory_xact_lock(hashtext(${`public:${orgId}:${artifactId}`}))`);
+    const replaced = replacing();
+    await Bun.sleep(300);
+    both = Promise.all([replaced, ending()]);
+    await Bun.sleep(300);
+  });
+  const [link, status] = (await both) ?? [];
+  expect(status).toBe(200);
+  expect((await visit(new URL(link?.url ?? "").pathname)).status).toBe(404);
+});
+
+test.skipIf(!process.env.TEST_DATABASE_URL)(
+  "ids sent in capitals wait for the end of a link as any do, and are refused",
+  async () => {
+    const artifactId = await file("poster.png", "image/png", "poster");
+    await publish({ artifactId });
+    const { snapshot } = await review({ artifactId });
+    let asked: Promise<number[]> | undefined;
+    await t.db.transaction(async (tx) => {
+      // As an end holds it, just before its commit.
+      await tx.execute(sql`select pg_advisory_xact_lock(hashtext(${`public:${orgId}:${artifactId}`}))`);
+      await tx.update(schema.drivePublicLinks).set({ endedAt: new Date(), endedReason: REASON });
+      const send = async (at: string, id: string) =>
+        (await owner(at, { json: { artifactId: id, minutes: 60, snapshot } })).status;
+      asked = Promise.all([
+        send(path, artifactId.toUpperCase()),
+        send(path.replace(orgId, orgId.toUpperCase()), artifactId),
+      ]);
+      await Bun.sleep(300);
+    });
+    expect(await asked).toEqual([403, 403]);
+  },
+);
+
 test("an ended link outlives its expiry, the cleanup and its file's time in the trash", async () => {
   const artifactId = await file("poster.png", "image/png", "poster");
   const expired = await publish({ artifactId }, 60);
