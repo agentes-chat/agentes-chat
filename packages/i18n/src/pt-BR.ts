@@ -5864,9 +5864,12 @@ export const ptBR = {
     notInChannel: "não está no canal",
     /** Under `@everyone` (this language's word) in the "@" list. */
     everyone: "Todo mundo desta conversa, pessoas e agentes",
-    offer: "{{name}} não está no canal e não vai ver a menção.",
+    offer: "{{name}} não está no canal.",
     add: "Adicionar ao canal",
     dismiss: "Agora não",
+    /** A button beside "Add to channel": the agent answers the message being written, and stays out of the channel. */
+    askOnce: "Perguntar uma vez",
+    askOnceOn: "{{name}} vai responder só a esta mensagem.",
     added: "{{name}} entrou no canal.",
   },
   /** "Pedir a um admin": what a person can't do here goes to whoever can, as an inbox row that does it. */
@@ -10695,12 +10698,9 @@ export const ptBR = {
     unreadElsewhere_other: "{{count}} tarefas com mensagens não lidas não aparecem aqui.",
     conversation: {
       button: "Conversa",
-      toggle_one: "Conversa, {{count}} mensagem",
-      toggle_other: "Conversa, {{count}} mensagens",
       title: "Conversa da tarefa",
       messages_one: "{{count}} mensagem",
       messages_other: "{{count}} mensagens",
-      open: "Abrir",
       start: "Conversar sobre a tarefa",
       close: "Fechar a conversa",
     },

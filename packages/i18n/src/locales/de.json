@@ -5393,9 +5393,11 @@
     "inWorkspace": "Im Workspace",
     "notInChannel": "nicht im Kanal",
     "everyone": "Alle in diesem Gespräch, Personen und Agenten",
-    "offer": "{{name}} ist nicht im Kanal und sieht die Erwähnung nicht.",
+    "offer": "{{name}} ist nicht im Kanal.",
     "add": "Zum Kanal hinzufügen",
     "dismiss": "Nicht jetzt",
+    "askOnce": "Einmal fragen",
+    "askOnceOn": "{{name}} antwortet nur auf diese Nachricht.",
     "added": "{{name}} ist dem Kanal beigetreten."
   },
   "adminAsk": {
@@ -9898,12 +9900,9 @@
     "unreadElsewhere_other": "{{count}} Aufgaben mit ungelesenen Nachrichten werden hier nicht angezeigt.",
     "conversation": {
       "button": "Unterhaltung",
-      "toggle_one": "Unterhaltung, {{count}} Nachricht",
-      "toggle_other": "Unterhaltung, {{count}} Nachrichten",
       "title": "Unterhaltung zur Aufgabe",
       "messages_one": "{{count}} Nachricht",
       "messages_other": "{{count}} Nachrichten",
-      "open": "Öffnen",
       "start": "Über die Aufgabe sprechen",
       "close": "Unterhaltung schließen"
     },

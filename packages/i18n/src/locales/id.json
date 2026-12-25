@@ -5209,9 +5209,11 @@
     "inWorkspace": "Di ruang kerja",
     "notInChannel": "tidak ada di kanal",
     "everyone": "Semua di percakapan ini, orang dan agen",
-    "offer": "{{name}} tidak ada di kanal dan tidak akan melihat sebutan ini.",
+    "offer": "{{name}} tidak ada di kanal ini.",
     "add": "Tambahkan ke kanal",
     "dismiss": "Nanti saja",
+    "askOnce": "Tanya sekali",
+    "askOnceOn": "{{name}} hanya akan membalas pesan ini.",
     "added": "{{name}} bergabung ke kanal."
   },
   "adminAsk": {
@@ -9563,10 +9565,8 @@
     "unreadElsewhere_other": "{{count}} tugas dengan pesan belum dibaca tidak tampil di sini.",
     "conversation": {
       "button": "Percakapan",
-      "toggle_other": "Percakapan, {{count}} pesan",
       "title": "Percakapan tugas",
       "messages_other": "{{count}} pesan",
-      "open": "Buka",
       "start": "Bicarakan tugas ini",
       "close": "Tutup percakapan"
     },
