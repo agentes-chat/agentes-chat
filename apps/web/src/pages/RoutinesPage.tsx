@@ -858,7 +858,7 @@ function useRoutineMenu(r: Routine, onDeleted?: () => void) {
   const controls = useRoutineControls(r);
   const action = controls.action;
   // The oldest at work: one queued behind it doesn't take its place in the question.
-  const atWork = r.recentRuns.findLast((x) => isRunAtWork(x.status))?.id ?? "";
+  const atWork = r.recentRuns.findLast((x) => isRunAtWork(x.status, x.code))?.id ?? "";
   const { askStop, dialog: stopDialog } = useStopRoutine(isStoppable(r) ? atWork : null);
   const [deleting, setDeleting] = useState(false);
   const openWidget = useOpenWidget();

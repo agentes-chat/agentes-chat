@@ -8,6 +8,7 @@ import {
   executeRoutineRun,
   expireApprovals,
   getRoutineView,
+  type MachineStatus,
   processOutbox,
   queueRoutineRun,
   reapRoutineRuns,
@@ -386,4 +387,54 @@ test("Run now with still no AI leaves the same wait behind, one at a time", asyn
   await aiBack();
   await look(waiting?.id ?? "");
   expect(["silent", "reported"]).toContain((await routineRunRow(f, waiting?.id ?? "")).status);
+});
+
+test("a look while the computer is away doesn't take a signed-out plan for one that is back", async () => {
+  f = await setup();
+  await computerAgent(f);
+  let away: Partial<MachineStatus> = {};
+  let loggedIn = false;
+  const machines = {
+    status: async (id: string) =>
+      statusOf(id, {
+        executors: { claude: { version: "2.1.300", loggedIn }, detectedAt: new Date().toISOString() },
+        ...away,
+      }),
+  };
+  const { brain, seen } = scriptedComputerBrain(() => [{ type: "done", text: "Nada novo." }]);
+  const handlers = createJobHandlers({
+    ...f.jobDeps,
+    brains: { claude_code: () => brain },
+    machines,
+  } as unknown as typeof f.jobDeps);
+  const routine = await channelRoutine(f);
+  await nextSlotIn(routine.id, 7);
+  await queueRoutineRun({ db: f.db }, await routineRow(f, routine.id), new Date(), "schedule");
+  await drainOutbox(f.db, handlers);
+  const waiting = await waitingOf(routine.id);
+  for (const how of [{ online: false }, { paused: { until: null } }, {}] as Partial<MachineStatus>[]) {
+    away = how;
+    await allDue();
+    await drainOutbox(f.db, handlers);
+    expect([how, (await routineRunRow(f, waiting.id)).status]).toEqual([how, "queued"]);
+  }
+  expect((await routineRow(f, routine.id)).failuresInRow).toBe(1);
+  loggedIn = true;
+  await allDue();
+  await drainOutbox(f.db, handlers);
+  expect((await routineRunRow(f, waiting.id)).status).toBe("silent");
+  expect(seen).toHaveLength(1);
+});
+
+test("a next slot moved nearer ends the wait: only the slot runs", async () => {
+  const routine = await failedSlot(7);
+  const waiting = await waitingOf(routine.id);
+  await f.db
+    .update(schema.routines)
+    .set({ nextRunAt: minutesFromNow(3) })
+    .where(eq(schema.routines.id, routine.id));
+  await aiBack();
+  await look(waiting.id);
+  expect(await routineRunRow(f, waiting.id)).toMatchObject({ status: "missed", code: "ai_late", agentRunId: null });
+  expect(await jobsOf(waiting.id)).toEqual([]);
 });

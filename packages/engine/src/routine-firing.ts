@@ -11,7 +11,7 @@ import { enqueue } from "./outbox";
 import { isRightHand } from "./right-hand";
 import { routineModelOf } from "./routine-brief";
 import { deferEventRun } from "./routine-events";
-import { endRoutineRun, enqueueAiLook } from "./routine-ledger";
+import { endRoutineRun, enqueueAiLook, ROUTINE_AI_WAIT_CLEAR_MS } from "./routine-ledger";
 import { routineThinker } from "./routine-model";
 import { endOpenRoutineRun, pauseRoutine, ROUTINE_CATCH_UP_MS, routineJobAlive } from "./routine-state";
 import { type AgentRun, waitsForComputer } from "./runs";
@@ -433,7 +433,9 @@ export async function holdForAi(
   if (!row || !waitsForAi(row.rr)) return false;
   const { rr, routine, agent } = row;
   const { waitingAi: _, ...event } = rr.event ?? {};
-  const until = new Date(String(rr.event?.waitingAi));
+  // The next slot may have been moved nearer since the wait began.
+  const clear = (routine.nextRunAt?.getTime() ?? Number.POSITIVE_INFINITY) - ROUTINE_AI_WAIT_CLEAR_MS;
+  const until = new Date(Math.min(Date.parse(String(rr.event?.waitingAi)), clear));
   if (until <= now) {
     const ref = { orgId: rr.orgId, routineId: rr.routineId, routineRunId: rr.id };
     await endRoutineRun(deps, ref, { status: "missed", code: "ai_late" });
@@ -441,7 +443,16 @@ export async function holdForAi(
   }
   // Paused or archived: the firing's own checks end it.
   if (deps.ai && routine.active && !agent.archivedAt) {
-    const ai = { ...deps.ai, db };
+    const { machines } = deps.ai;
+    // As if its computer were awake: one that is away would hide that its plan is signed out, and the run itself waits
+    // for a computer.
+    const awake = machines && {
+      status: async (id: string) => {
+        const status = await machines.status(id);
+        return status && { ...status, online: true, paused: null };
+      },
+    };
+    const ai = { ...deps.ai, db, machines: awake };
     const thinker = await routineThinker(db, agent, routineModelOf(routine.model));
     const { state } = isRightHand(agent)
       ? (await rightHandWorkAi(ai, thinker, [routine.createdByUserId])).ai
