@@ -279,11 +279,11 @@ const underTriage = sql<boolean>`exists (select 1 from ${messages} tm where tm.o
 export const takeInbox = async (db: Executor, runId: string, options: { awaitTriage?: boolean } = {}) =>
   (await takeUnread(db, runId, options)).ids;
 
-/** `takeInbox`, and with `changes`, in the same read, what changed of the messages the run read (`untoldChanges`). */
+/** `takeInbox`, and with `changes`, in the same read, what changed of the messages the run read (`untoldChanges`, `inContext`). */
 export async function takeUnread(
   db: Executor,
   runId: string,
-  options: { awaitTriage?: boolean; changes?: boolean } = {},
+  options: { awaitTriage?: boolean; changes?: boolean; inContext?: string[] } = {},
 ): Promise<{ ids: string[]; changes: MessageChange[] }> {
   const deadline = Date.now() + TRIAGE_GRACE_MS;
   for (;;) {
@@ -292,7 +292,7 @@ export async function takeUnread(
         .select({
           pending: agentRuns.pendingMessageIds,
           triaging: options.awaitTriage ? underTriage : sql`false`,
-          changes: options.changes ? untoldChanges : sql<MessageChange[]>`'[]'::json`,
+          changes: options.changes ? untoldChanges(options.inContext) : sql<MessageChange[]>`'[]'::json`,
         })
         .from(agentRuns)
         .where(eq(agentRuns.id, runId))

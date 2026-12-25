@@ -197,6 +197,11 @@ itself.
   earlier ones; a delete says when the message was sent, never what it said; a message deleted and back in between says
   nothing. The run's step `toldChanges` is the record, so it doesn't matter which process told it. A computer's turn
   that was told and then cut is told again when it is sent again (`cutTurnContext`).
+  It hears of at most 20 messages at once, and of the rest at its next step.
+- **What its history already has is no news**: a change made between the run and its first read of the conversation (a
+  typo fixed at once, the Undo that asked it) is recorded as told, with no words. Only one to a message its agent's run
+  before it read is still told, as a computer's session holds the old words. Any older message of the conversation counts as
+  read, also one past what the history holds: a summary, a search or an earlier run may have shown it.
 - **Where**: read in the same statement as the run's inbox, before each call to the model; and with the result of a
   computer's next call of one of our tools (`readAtToolBoundary`), as its turn may be the whole run.
 - **A run at work isn't stopped.** Told that what it was asked is gone, it stops by itself and says in one line what it

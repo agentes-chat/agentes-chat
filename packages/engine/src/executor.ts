@@ -210,6 +210,8 @@ import {
   triageSnapshot,
 } from "./catch-up-triage";
 import {
+  CHANGES_PAGE,
+  changedBefore,
   changesById,
   changesText,
   MESSAGE_DELETED,
@@ -1981,11 +1983,17 @@ async function executeRunInner(
   // Asked in the main timeline, the run answers there; asked in a thread, in that thread.
   // The trigger is read here, together with the channel, and reused below (a top-level one for the context too).
   const topLevel = run.threadRootId === run.triggerMessageId;
-  const [firstChannel, triggerAtClaim] = await Promise.all([
+  const [firstChannel, [triggerAtClaim]] = await Promise.all([
     getChannelCached(db, run.orgId, run.channelId),
-    getMessage(db, run.orgId, run.triggerMessageId),
+    db
+      .select({ message: messages, changed: changedBefore(run) })
+      .from(messages)
+      .where(and(eq(messages.id, run.triggerMessageId), eq(messages.orgId, run.orgId))),
   ]);
-  let claimedTrigger = triggerAtClaim;
+  let claimedTrigger = triggerAtClaim?.message ?? null;
+  /** Changes its history has already, when this claim is the one that reads it: said so with its first step. */
+  let inContext =
+    !run.transcript && claimedTrigger && !wordsGone(claimedTrigger) ? (triggerAtClaim?.changed ?? []) : [];
   // Work asked out loud in a call is answered there: like any other answer, on the agent's own AI (ADR 0298).
   if (
     deps.calls &&
@@ -4467,7 +4475,13 @@ async function executeRunInner(
    * first (`changesText`). Returns the text.
    */
   const deliverSteering = async (beforeStart: boolean): Promise<string | null> => {
-    const { ids, changes } = await takeUnread(db, run.id, { awaitTriage, changes: true });
+    const { ids, changes } = await takeUnread(db, run.id, { awaitTriage, changes: true, inContext });
+    // Past a page, what is left of them is asked for again.
+    if (inContext.length > 0 && changes.length < CHANGES_PAGE) {
+      const known = inContext.filter((id) => !changes.some((c) => c.id === id));
+      inContext = [];
+      if (known.length > 0) await addRunStep(db, run, "context", { toldChanges: known });
+    }
     if (ids.length === 0 && changes.length === 0) return null;
     for (const id of ids) readIds.add(id);
     // Rendered as live steering renders them mid-turn (`live-steer.ts`).

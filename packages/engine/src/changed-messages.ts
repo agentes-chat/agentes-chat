@@ -36,22 +36,36 @@ export const toldStep = (changes: MessageChange[], told: ToldChanges) => ({
 });
 
 /** Messages whose changes are told at once; the next step reads on. */
-const CHANGES_PAGE = 20;
+export const CHANGES_PAGE = 20;
 
 /** Spelled out: a one-table select renders its columns unqualified. */
 const own = sql`"agent_runs"`;
+
+const idList = (ids: string[]) => sql`${`{${ids.join(",")}}`}::uuid[]`;
+
+/**
+ * SQL, read beside a run's trigger, before its history: the changes since the run was made to what is there up to the
+ * trigger. The history read next has them, so they are no news to the run (`untoldChanges`, `inContext`).
+ */
+export const changedBefore = (run: Pick<AgentRun, "createdAt">) => sql<string[]>`array(
+  select v.id from ${messageVersions} v
+  where v.org_id = "messages".org_id and v.channel_id = "messages".channel_id
+    and v.created_at > ${run.createdAt.toISOString()}::timestamptz and v.message_created_at <= "messages".created_at)`;
 
 /**
  * SQL, read beside a run's inbox: the changes it hasn't been told of, oldest first. To messages of its conversation that
  * it read (there when it started, or read as they came), and those its agent's run here before it read and that changed
  * since; an earlier run that never had a turn read nothing. A message deleted before the run it was sent to read it is
- * read here once it is back.
+ * read here once it is back. `inContext`: made after the run, yet before it read its history (`changedBefore`), so only
+ * what the run before it had read is told of them.
  *
  * Read at every step, and almost always empty. The planner can't tell: it guesses a range on `created_at` that comes
  * from the run at a third of the table, and joins the whole of `messages` to it. So the channel's changes of the last
  * day come first (`offset 0` and the `limit`s keep each part apart), and all else is looked up by id for those alone.
  */
-export const untoldChanges = sql<MessageChange[]>`coalesce((
+export const untoldChanges = (inContext: string[] = []) => {
+  const before = sql`(v.created_at <= ${own}.created_at or v.id = any(${idList(inContext)}))`;
+  return sql<MessageChange[]>`coalesce((
   select json_agg(json_build_object('id', c.id, 'kind', c.kind, 'messageId', c.message_id, 'passedOn', c.passed_on)
       order by c.created_at, c.id)
   from (select * from (
@@ -66,10 +80,10 @@ export const untoldChanges = sql<MessageChange[]>`coalesce((
         and created_at >= v.message_created_at and created_at < v.message_created_at + interval '1 millisecond'
       limit 1) m
     cross join lateral (
-      select ${own}.id, ${own}.trigger_message_id, ${own}.created_at where v.created_at > ${own}.created_at
+      select ${own}.id, ${own}.trigger_message_id, ${own}.created_at where not ${before}
       union all
       (select p.id, p.trigger_message_id, p.created_at from ${agentRuns} p
-      where v.created_at <= ${own}.created_at and p.org_id = ${own}.org_id and p.agent_id = ${own}.agent_id
+      where ${before} and p.org_id = ${own}.org_id and p.agent_id = ${own}.agent_id
         and p.channel_id = ${own}.channel_id and p.created_at < ${own}.created_at and not p.background
         and p.turns > 0
         and case when ${inChannelRun(own)} then ${inChannelRun(sql`p`)} else p.thread_root_id = ${own}.thread_root_id end
@@ -81,9 +95,10 @@ export const untoldChanges = sql<MessageChange[]>`coalesce((
         or exists (select 1 from ${agentRunSteps} s where s.run_id = r.id and s.created_at < v.created_at
           and s.kind = 'context' and s.data->'steeredMessageIds' ? m.id::text)
         or (v.kind = 'restore' and not v.meta ? 'passedOn' and m.meta->'steeredRunIds' ? r.id::text))
-      and not exists (select 1 from ${agentRunSteps} s where s.run_id = r.id
+      and not exists (select 1 from ${agentRunSteps} s where s.run_id in (r.id, ${own}.id)
         and s.kind = 'context' and s.data->'toldChanges' ? v.id::text offset 0)
     ) told where nth <= ${CHANGES_PAGE}) c), '[]'::json)`;
+};
 
 /** The changes a step's `toldChanges` names. */
 export const changesById = (db: Executor, orgId: string, ids: string[]): Promise<MessageChange[]> =>
