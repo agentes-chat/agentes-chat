@@ -108,6 +108,18 @@
     margin-top: var(--space-1);
   }
 }
+/* On the narrowest phone the name has the row to itself: what comes next goes under the sentence. */
+@container calpage (max-width: 340px) {
+  .routine-row > button {
+    grid-template-columns: 28px minmax(0, 1fr);
+  }
+  .routine-row__next {
+    grid-area: 3 / 1 / auto / -1;
+    justify-content: flex-start;
+    font-size: var(--text-sm);
+    line-height: 18px;
+  }
+}
 
 /* The switch stays beside the bar's actions on both tabs. */
 .routine-page__live,
