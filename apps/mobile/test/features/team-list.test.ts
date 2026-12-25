@@ -174,8 +174,8 @@ describe("how an agent stands for me", () => {
 });
 
 describe("the team's list", () => {
-  const agents = [...team("Zoe", "Ana", "Bento", "Caio", "Davi", "Eva"), agent({ id: "lodi", name: "Lodi" })].map((a) =>
-    a.id === "lodi" ? { ...a, builtin: "right_hand" as const } : a,
+  const agents = [...team("Zoe", "Ana", "Bento", "Caio", "Davi", "Eva"), agent({ id: "lodi", name: "Lodi" })].map(
+    (a) => (a.id === "lodi" ? { ...a, builtin: "right_hand" as const } : a),
   );
   const groups = [
     { id: "g1", name: "Sales", agentIds: ["davi", "ana", "caio"] },
