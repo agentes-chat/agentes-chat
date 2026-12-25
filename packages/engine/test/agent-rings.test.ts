@@ -978,10 +978,11 @@ test("a routine on a schedule that read a page calls as one nobody asked for: th
   expect(await fire()).toEqual({ called: false, why: "person_off", left: true });
   // Nor does the work its report wakes, which read nothing itself.
   const { fires } = await routineOf(gil, prompt);
+  const runId = await fires();
   const report = await post(gil.dm.id, {
-    author: { type: "agent", agentId: f.agent.id },
+    author: { type: "agent", agentId: f.agent.id, runId, hop: 1 },
     body: "The status page changed",
-    meta: { notice: { kind: "routine_handoff", refs: { runId: await fires() } } },
+    meta: { notice: { kind: "routine_handoff", refs: { runId } } },
   });
   expect(await call(await runOn(report), gil, { askedWords: prompt })).toEqual({
     called: false,
