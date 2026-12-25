@@ -2111,7 +2111,7 @@ describe("pausing every agent", () => {
     const state = seedState({ taskManager: { ...busy(), paused: { at: ago(3), by } } });
     meWithRole(state, []);
     await open(state, "task-manager");
-    expect(row().textContent).toContain("João pausou · há 3 min");
+    expect(row().textContent).toContain(`João pausou · ${keepWhole("há 3 min")}`);
     expect(resumeButton()).toBeNull();
     cleanup();
     const working = seedState({ taskManager: { ...busy(), paused: null } });
@@ -2126,7 +2126,7 @@ describe("pausing every agent", () => {
     expect(pauseButton()).not.toBeNull();
     cleanup();
     await open(seedState({ taskManager: { ...none, paused: { at: ago(3), by: null } } }), "task-manager");
-    expect(row().textContent).toContain("há 3 min");
+    expect(row().textContent).toContain(keepWhole("há 3 min"));
     cleanup();
     await open(seedState({ taskManager: busy() }), "task-manager");
     expect(pauseButton()).toBeNull();

@@ -10,7 +10,7 @@ import { useCancelFollowUp, useContinueTasks, usePauseAgents, useTaskManager } f
 import { returnClock, returnWhen } from "@agenteschat/client/lib/agent-work";
 import { listsAgent } from "@agenteschat/client/lib/audience";
 import { errorText } from "@agenteschat/client/lib/errors";
-import { dayLabel, daysBetween, formatLineTime, timeAgo } from "@agenteschat/client/lib/format";
+import { dayLabel, daysBetween, formatLineTime, keepWhole, timeAgo } from "@agenteschat/client/lib/format";
 import { can } from "@agenteschat/client/lib/permissions";
 import {
   type AgentTasks,
@@ -54,6 +54,7 @@ import {
   type IconName,
   MenuItem,
   MoreMenu,
+  MorphRoom,
   PageHeader,
   PixelSpinner,
   PixelStop,
@@ -425,16 +426,19 @@ export function TaskManagerPage({
         />
 
         {view.data && (
-          <CapacityStrip
-            paused={view.data.paused ?? null}
-            onResume={mayPause ? () => pauseAll.mutate(false) : null}
-            resuming={pauseAll.isPending}
-            now={now}
-            causes={causes}
-            lined={lined}
-            computers={computers}
-            onQueue={setQueueOf}
-          />
+          // The list under it glides as a cause comes or goes: a press on Pause never makes it jump.
+          <MorphRoom pace="panel">
+            <CapacityStrip
+              paused={view.data.paused ?? null}
+              onResume={mayPause ? () => pauseAll.mutate(false) : null}
+              resuming={pauseAll.isPending}
+              now={now}
+              causes={causes}
+              lined={lined}
+              computers={computers}
+              onQueue={setQueueOf}
+            />
+          </MorphRoom>
         )}
 
         {view.isLoading && <LoadingList count={4} avatar={false} />}
@@ -707,7 +711,7 @@ function CapacityStrip({
   const openTask = useOpenTask();
   const count = causes.length + lined.length + (paused ? 1 : 0);
   if (count === 0) return null;
-  const ago = paused ? timeAgo(t, paused.at, now) : "";
+  const ago = paused ? keepWhole(timeAgo(t, paused.at, now)) : "";
   const row = (cause: WaitCause) => {
     const first = cause.tasks[0] as ManagedTask;
     const words = causeWords(t, i18n.language, cause, computers);
