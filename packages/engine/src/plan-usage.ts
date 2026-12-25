@@ -158,29 +158,34 @@ interface UsageRow extends Counts {
   plan: boolean;
   machineId: string | null;
   kind: string;
-  use: UseKind;
+  /** Null where the read didn't ask (`uses`). */
+  use: UseKind | null;
   model: string | null;
   costNano: number;
   /** `YYYY-MM-DD`, or `YYYY-MM-DDTHH` by hour (UTC). */
   bucket: string;
 }
 
-async function readUsage(
-  db: Database,
-  orgId: string,
-  since: Date,
-  opts: { agentId?: string; hourly?: boolean; planOnly?: boolean; until?: Date } = {},
-): Promise<UsageRow[]> {
+interface ReadOptions {
+  agentId?: string;
+  hourly?: boolean;
+  planOnly?: boolean;
+  until?: Date;
+  /** What each row was for (`UsageRow.use`), which looks up every row's run. */
+  uses?: boolean;
+}
+
+async function readUsage(db: Database, orgId: string, since: Date, opts: ReadOptions = {}): Promise<UsageRow[]> {
   // A literal, never a parameter: Postgres must see the same expression in the select and the group by.
   const fmt = sql.raw(opts.hourly ? `'YYYY-MM-DD"T"HH24'` : `'YYYY-MM-DD'`);
   const bucket = sql<string>`to_char(${usageRecords.createdAt} at time zone 'UTC', ${fmt})`;
   // Literals inline for the same reason as `fmt`. The join is on the runs' primary key, within the org, so only its runs are read.
-  const use = sql<UseKind>`case
+  const use = sql<UseKind | null>`case
     when ${usageRecords.runId} is null then 'people'
     when exists (select 1 from ${agentConsultations} where ${agentConsultations.targetRunId} = ${usageRecords.runId}) then 'handoffs'
     when ${agentRuns.background} and ${agentRuns.workId} is null then 'routines'
     else 'people' end`;
-  const rows = await db
+  const query = db
     .select({
       agentId: usageRecords.agentId,
       billedTo: usageRecords.billedTo,
@@ -189,7 +194,7 @@ async function readUsage(
       provider: usageRecords.provider,
       model: usageRecords.model,
       bucket,
-      use,
+      use: opts.uses ? use : sql<null>`null`,
       input: sql<string>`sum(${usageRecords.inputTokens})`,
       output: sql<string>`sum(${usageRecords.outputTokens})`,
       cacheRead: sql<string>`sum(${usageRecords.cacheReadTokens})`,
@@ -197,7 +202,9 @@ async function readUsage(
       cost: sql<string>`sum(${usageRecords.costNanoUsd})`,
     })
     .from(usageRecords)
-    .leftJoin(agentRuns, and(eq(agentRuns.orgId, orgId), eq(agentRuns.id, usageRecords.runId)))
+    .$dynamic();
+  if (opts.uses) query.leftJoin(agentRuns, and(eq(agentRuns.orgId, orgId), eq(agentRuns.id, usageRecords.runId)));
+  const rows = await query
     .where(
       and(
         eq(usageRecords.orgId, orgId),
@@ -220,7 +227,7 @@ async function readUsage(
       usageRecords.provider,
       usageRecords.model,
       bucket,
-      use,
+      ...(opts.uses ? [use] : []),
     );
   return rows.map((r) => {
     const plan = r.billedTo === "plan";
@@ -517,12 +524,43 @@ function partsOf(
     .sort((a, b) => b.percent - a.percent);
 }
 
-/** Plan rows by hour since the earliest of these windows started (at most a month back); none without windows. */
-async function hourlySince(db: Database, orgId: string, usages: (PlanUsage | null)[], now: Date) {
+/** When the earliest of these windows started (at most a month back); null without windows. */
+function earliestStart(usages: (PlanUsage | null)[], now: Date): number | null {
   const starts = usages.flatMap((u) => u?.windows.map((w) => windowStart(w, now.getTime()) ?? Infinity) ?? []);
   const earliest = Math.max(Math.min(...starts), now.getTime() - 32 * 86_400_000);
-  if (!Number.isFinite(earliest)) return [];
-  return readUsage(db, orgId, new Date(earliest), { hourly: true, planOnly: true });
+  return Number.isFinite(earliest) ? earliest : null;
+}
+
+/** Plan rows by hour since the earliest of these windows started; none without windows. */
+async function hourlySince(db: Database, orgId: string, usages: (PlanUsage | null)[], now: Date) {
+  const earliest = earliestStart(usages, now);
+  return earliest === null ? [] : readUsage(db, orgId, new Date(earliest), { hourly: true, planOnly: true });
+}
+
+/**
+ * The month's rows by day, and the plan rows by hour since the earliest of these windows started: one pass over the
+ * table, as the two are mostly the same rows.
+ */
+async function monthAndHourly(
+  db: Database,
+  orgId: string,
+  usages: (PlanUsage | null)[],
+  now: Date,
+  planOnly = false,
+): Promise<{ month: UsageRow[]; hourly: UsageRow[] }> {
+  const since = monthStartUtc(now);
+  const windows = earliestStart(usages, now) ?? Infinity;
+  const rows = await readUsage(db, orgId, new Date(Math.min(since.getTime(), windows)), {
+    hourly: true,
+    planOnly,
+    uses: true,
+  });
+  const day = since.toISOString().slice(0, 10);
+  const hour = windows === Infinity ? null : new Date(windows).toISOString().slice(0, 13);
+  return {
+    month: rows.flatMap((r) => (r.bucket >= day ? [{ ...r, bucket: r.bucket.slice(0, 10) }] : [])),
+    hourly: hour === null ? [] : rows.filter((r) => r.plan && r.bucket >= hour),
+  };
 }
 
 /**
@@ -568,7 +606,7 @@ function kindsOf(
   mayTalk: (agentId: string) => boolean,
 ): Pick<PlanAccountUsage, "kinds" | "hint"> {
   const parted = (usage?.windows ?? []).flatMap((w) => {
-    const parts = partsOf(w, key, hourly, now, (r) => r.use);
+    const parts = partsOf(w, key, hourly, now, (r) => r.use ?? "people");
     return parts && parts.length > 0 ? [{ w, parts }] : [];
   });
   const shown = parted.find((p) => p.w.kind === "seven_day") ?? parted[0] ?? null;
@@ -706,10 +744,21 @@ export async function orgPlanUsage(
 ): Promise<OrgPlanUsageView> {
   await requirePermission(db, userId, orgId, "read");
   const since = monthStartUtc(now);
-  const [ctx, money, month, budgets] = await Promise.all([
-    loadContext(db, orgId),
+  const context = loadContext(db, orgId);
+  const [ctx, money, { month, hourly }, budgets] = await Promise.all([
+    context,
     canViewCost(db, userId, orgId),
-    readUsage(db, orgId, since),
+    context.then(({ accounts, machines }) =>
+      monthAndHourly(
+        db,
+        orgId,
+        [
+          ...[...accounts.values()].map((a) => a.row.usage ?? null),
+          ...[...machines.values()].flatMap((m) => Object.values(m.own)),
+        ],
+        now,
+      ),
+    ),
     agentBudgetsThisMonth(db, orgId, now),
   ]);
   const keys = new Set<string>();
@@ -724,15 +773,7 @@ export async function orgPlanUsage(
     if (key) keys.add(key);
   }
   const found = [...keys].flatMap((k) => accountOf(ctx, k, userId) ?? []);
-  const [hourly, mayTalk] = await Promise.all([
-    hourlySince(
-      db,
-      orgId,
-      found.map((a) => a.usage),
-      now,
-    ),
-    talkableBy(db, orgId, ctx, userId),
-  ]);
+  const mayTalk = await talkableBy(db, orgId, ctx, userId);
   const accounts = found
     .map((a) => accountUsage(ctx, a, money, month, hourly, now, mayTalk))
     .sort(
@@ -897,9 +938,8 @@ export async function agentUsageFor(
   const found = curKey ? accountOf(ctx, curKey, viewer) : null;
   let current: PlanAccountUsage | null = null;
   if (found) {
-    const [month, hourly, mayTalk] = await Promise.all([
-      readUsage(db, orgId, since, { planOnly: true }),
-      hourlySince(db, orgId, [found.usage], now),
+    const [{ month, hourly }, mayTalk] = await Promise.all([
+      monthAndHourly(db, orgId, [found.usage], now, true),
       talkableBy(db, orgId, ctx, viewer),
     ]);
     current = accountUsage(ctx, found, money, month, hourly, now, mayTalk);
