@@ -1076,12 +1076,13 @@ export function createConnectorToolSource(
   }
 }
 
-const DRIVE_ID = /[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/i;
+/** With the format a file written here goes as, `<id>.docx`: `fileBytesOf` says which it takes. */
+const DRIVE_ID = /[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}(?:\.\w+)?/i;
 
 /**
  * A Composio action's file arguments (`composioFileArgs`), from the Drive file ids the agent gave to what the action
- * takes: each file the agent may read, sent to Composio's storage as it is. A string is the answer to show instead,
- * nothing having run: a path, an id that isn't a file it may read.
+ * takes: each file the agent may read, sent to Composio's storage (`fileBytesOf`). A string is the answer to show
+ * instead, nothing having run: a path, an id that isn't a file it may read.
  */
 export async function uploadComposioFiles(
   deps: { client: Pick<ComposioClient, "uploadFile">; artifacts?: ArtifactDeps },

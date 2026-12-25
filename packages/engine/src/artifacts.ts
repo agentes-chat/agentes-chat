@@ -2483,17 +2483,45 @@ export async function storedFileOfArtifact(
   };
 }
 
+/** What a file written here goes to another app as, when its id names no format. The other kinds don't go. */
+const SENT_AS: Partial<Record<ArtifactKind, ArtifactFileFormat>> = {
+  document: "pdf",
+  spreadsheet: "xlsx",
+  slides: "pptx",
+  table: "csv",
+};
+const SENT_ID = /^([0-9a-f-]{36})(?:\.(pdf|docx|md|xlsx|csv|pptx))?$/i;
+
 /**
- * An uploaded file's bytes as the actor reads it, for a connector that posts it elsewhere (ADR 0170). A voice clip's
- * id gives its recording.
+ * A file's bytes as the actor reads it, for a connector that posts it elsewhere (ADR 0170): an uploaded file's own, a
+ * voice clip's recording by the clip's id, and a file written here as its download, in the format its id ends with
+ * (`<id>.docx`) or its kind's (`SENT_AS`). Refused over `maxBytes`.
  */
-export async function fileBytesOf(deps: ArtifactDeps, actor: ArtifactActor, orgId: string, artifactId: string) {
-  if (!UUID.test(artifactId)) throw new ValidationError(`${artifactId} isn't a Drive file's id`);
-  const voice = await recordingFor(deps, actor, orgId, artifactId);
+export async function fileBytesOf(
+  deps: ArtifactDeps,
+  actor: ArtifactActor,
+  orgId: string,
+  fileId: string,
+  maxBytes: number = ARTIFACT_LIMITS.fileBytes,
+) {
+  const [, id = "", ext] = SENT_ID.exec(fileId) ?? [];
+  if (!UUID.test(id)) throw new ValidationError(`${fileId} isn't a Drive file's id`);
+  const format = ext?.toLowerCase() as ArtifactFileFormat | undefined;
+  const voice = format ? null : await recordingFor(deps, actor, orgId, id);
   if (voice) return { name: voice.name, contentType: voice.contentType, bytes: await voice.read() };
-  const a = await readable(deps, actor, orgId, artifactId);
+  const a = await readable(deps, actor, orgId, id);
+  const own = SENT_AS[a.kind];
+  if (own) {
+    const out = await downloadOf(deps, a, { format: format ?? own });
+    assertFileSize(out.body.byteLength, maxBytes);
+    // Its title as people read it: a download's name keeps only the letters A to Z.
+    const name = cleanFileName(`${a.title.replace(/[\\/]/g, "-")}.${extensionOf(out.filename)}`);
+    return { name, contentType: out.contentType, bytes: out.body };
+  }
   if (a.kind !== "file") throw new ValidationError(`this artifact is a ${a.kind}, not an uploaded file`);
+  if (format) throw new ValidationError("this file was uploaded and goes as it is: give its id alone");
   const v = await versionRow(deps.db, a);
+  assertFileSize(v.size, maxBytes);
   const { body } = await readVersion(deps, a, v);
   const name = v.fileName ?? "file";
   return { name, contentType: fileContentType(name, v.contentType), bytes: body };
@@ -4413,7 +4441,15 @@ export async function artifactFile(
   artifactId: string,
   options: { version?: number; format?: ArtifactFileFormat } = {},
 ): Promise<{ body: Uint8Array; contentType: string; filename: string }> {
-  const a = await readable(deps, { type: "person", userId }, orgId, artifactId);
+  return downloadOf(deps, await readable(deps, { type: "person", userId }, orgId, artifactId), options);
+}
+
+/** `artifactFile` of a file already checked for who reads it. */
+async function downloadOf(
+  deps: ArtifactDeps,
+  a: ArtifactRow,
+  options: { version?: number; format?: ArtifactFileFormat },
+): Promise<{ body: Uint8Array; contentType: string; filename: string }> {
   const v = await versionRow(deps.db, a, options.version);
   if (isLiveArtifactKind(a.kind)) return liveFile(deps, a, a.kind, v, options);
   if (a.kind === "file") {

@@ -1,6 +1,8 @@
 import { afterEach, describe, expect, test } from "bun:test";
 import { and, eq, schema } from "@agenteschat/db";
 import {
+  createArtifact,
+  createChannel,
   createFileArtifact,
   createSendFileToolSource,
   drainOutbox,
@@ -144,7 +146,70 @@ describe("send_file_to_url", () => {
       .set({ size: SEND_FILE_MAX_BYTES + 1 })
       .where(eq(schema.artifactVersions.artifactId, file.id));
     const big = await send(fakeFetch().fetcher, ctx, { file_id: file.id, url: UPLOAD });
-    expect(big.content).toContain("over 100 MB");
+    expect(big.content).toContain("max 100 MB");
+  });
+
+  test("a document written here goes as PDF or Word under its title, and only when the agent may read it", async () => {
+    f = await setup();
+    const ctx = await runCtx(`@dev here: ${UPLOAD}`);
+    const write = (channelId?: string) =>
+      createArtifact(f.artifactDeps, person(), f.org.id, {
+        title: "Relatório 日本 2/3",
+        content: { kind: "document", markdown: "# Results\n\nSales **grew**." },
+        channelId,
+      });
+    const { id } = await write(f.general.id);
+    const { calls, fetcher } = fakeFetch();
+    const word = "application/vnd.openxmlformats-officedocument.wordprocessingml.document";
+    for (const [file_id, ext, type, magic] of [
+      [id, "pdf", "application/pdf", "%PDF"],
+      [`${id}.pdf`, "pdf", "application/pdf", "%PDF"],
+      [`${id}.docx`, "docx", word, "PK"],
+    ] as const) {
+      const out = await send(fetcher, ctx, { file_id, url: UPLOAD });
+      expect(out.content).toContain(`Sent "Relatório 日本 2-3.${ext}"`);
+      const init = calls.at(-1)?.init;
+      expect(new Headers(init?.headers).get("content-type")).toBe(type);
+      expect(new TextDecoder("latin1").decode(init?.body as Uint8Array)).toStartWith(magic);
+    }
+    const audits = await f.db
+      .select({ target: schema.auditLog.targetId })
+      .from(schema.auditLog)
+      .where(and(eq(schema.auditLog.orgId, f.org.id), eq(schema.auditLog.action, "artifact.sent")));
+    expect(audits).toEqual([{ target: id }, { target: id }, { target: id }]);
+
+    const xlsx = await send(fetcher, ctx, { file_id: `${id}.xlsx`, url: UPLOAD });
+    expect(xlsx).toMatchObject({ isError: true, content: expect.stringContaining("not available for this file") });
+    const secret = await createChannel(f.db, f.owner.id, f.org.id, { name: "secret", visibility: "private" });
+    const elsewhere = await write(secret.id);
+    expect(await send(fetcher, ctx, { file_id: `${elsewhere.id}.pdf`, url: UPLOAD })).toMatchObject({ isError: true });
+    expect(calls).toHaveLength(3);
+  });
+
+  test("a table goes as CSV; an uploaded file takes no format, and a kind with no file of its own is refused", async () => {
+    f = await setup();
+    const ctx = await runCtx(`@dev here: ${UPLOAD}`);
+    const { calls, fetcher } = fakeFetch();
+    const table = await createArtifact(f.artifactDeps, person(), f.org.id, {
+      title: "Prices",
+      content: { kind: "table", columns: ["Item"], rows: [["Tea"]] },
+      channelId: f.general.id,
+    });
+    expect((await send(fetcher, ctx, { file_id: table.id, url: UPLOAD })).content).toContain('Sent "Prices.csv"');
+    const picture = await photo();
+    expect((await send(fetcher, ctx, { file_id: `${picture.id}.pdf`, url: UPLOAD })).content).toContain(
+      "give its id alone",
+    );
+    const diagram = await createArtifact(f.artifactDeps, person(), f.org.id, {
+      title: "Flow",
+      content: { kind: "diagram", mermaid: "graph TD; A-->B" },
+      channelId: f.general.id,
+    });
+    expect((await send(fetcher, ctx, { file_id: diagram.id, url: UPLOAD })).content).toContain("is a diagram");
+    expect((await send(fetcher, ctx, { file_id: `${table.id}.txt`, url: UPLOAD })).content).toContain(
+      "isn't a Drive file's id",
+    );
+    expect(calls).toHaveLength(1);
   });
 
   test("only the whole address: the start of a longer one is another host; a mailbox's answer is no app's", async () => {

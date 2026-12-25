@@ -27,6 +27,7 @@ import {
   connectCustomServer,
   connectorListing,
   createAgent,
+  createArtifact,
   createConnectorToolSource,
   createFileArtifact,
   createToolGateway,
@@ -673,13 +674,24 @@ describe("tools through Composio", () => {
         },
       },
     });
+    // A document written here goes as the format its id ends with; one it can't be is said, nothing sent.
+    const doc = await createArtifact(f.artifactDeps, { type: "person", userId: f.owner.id }, f.org.id, {
+      title: "Quarterly plan",
+      content: { kind: "document", markdown: "Grow." },
+      channelId: f.general.id,
+    });
+    const word = await call(gateway, ctx, "google_drive_upload_file", { file_to_upload: `file ${doc.id}.docx` });
+    expect(word).toMatchObject({ type: "result", output: { isError: false } });
+    expect(w.fake.state.uploads.at(-1)).toMatchObject({ name: "Quarterly plan.docx" });
+    const text = await call(gateway, ctx, "google_drive_upload_file", { file_to_upload: `${doc.id}.txt` });
+    expect(text).toMatchObject({ type: "result", output: { isError: true } });
     // A path on the computer, or anything that isn't a Drive file: said plainly, nothing sent.
     const path = await call(gateway, ctx, "google_drive_upload_file", {
       file_to_upload: "/workspace/out/relatorio.docx",
     });
     if (path.type !== "result") throw new Error(`expected a result, got ${path.type}`);
     expect(path.output).toMatchObject({ isError: true, content: expect.stringContaining("upload_file") });
-    expect(w.fake.state.uploads).toHaveLength(1);
+    expect(w.fake.state.uploads).toHaveLength(2);
   });
 
   test("a link anywhere in a file, under any key, is fetched only off our own network", async () => {

@@ -18,6 +18,7 @@ import {
   createChannel,
   createFileArtifact,
   exportLive,
+  fileBytesOf,
   getArtifact,
   type LiveDocs,
   listArtifactVersions,
@@ -278,7 +279,14 @@ describe("exporting a live file", () => {
     expect(readXlsx(v1.body).sheets).toHaveLength(1);
     const csv = await artifactFile(f.artifactDeps, f.owner.id, f.org.id, sheet.id, { version: 1, format: "csv" });
     expect(csv.contentType).toContain("text/csv");
+    // To another app: its Office file, or the format its id ends with; a canvas has none.
+    const sent = (id: string) => fileBytesOf(f.artifactDeps, personActor(f.owner.id), f.org.id, id);
+    expect(await sent(sheet.id)).toMatchObject({ name: "Budget.xlsx" });
+    expect(await sent(`${sheet.id}.csv`)).toMatchObject({ name: "Budget.csv" });
+    const deck = await makeLiveFile(f, "slides", { title: "Launch" });
+    expect(await sent(deck.id)).toMatchObject({ name: "Launch.pptx" });
     const canvas = await makeLiveFile(f, "canvas", { title: "Ideas" });
+    await expect(sent(canvas.id)).rejects.toThrow("not an uploaded file");
     const json = await artifactFile(f.artifactDeps, f.owner.id, f.org.id, canvas.id, {});
     expect(json.contentType).toBe("application/json");
     expect(JSON.parse(new TextDecoder().decode(json.body))).toEqual({ kind: "canvas", v: 1, bg: "dots", shapes: [] });

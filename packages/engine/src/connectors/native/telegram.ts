@@ -10,6 +10,7 @@ import {
   type NativeService,
   type NativeTool,
   pageSize,
+  SENT_DOCUMENT_HINT,
   str,
 } from "./types";
 
@@ -402,7 +403,7 @@ const tools: Record<string, NativeTool> = {
     input: {
       properties: {
         chat_id: chatInput,
-        file: { type: "string", description: "The Drive file's id." },
+        file: { type: "string", description: `The Drive file's id. ${SENT_DOCUMENT_HINT}` },
         caption: { type: "string", maxLength: 1024 },
       },
       required: ["chat_id", "file"],
