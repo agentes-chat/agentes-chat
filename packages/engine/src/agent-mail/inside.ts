@@ -18,12 +18,15 @@ const CLEAN_MESSAGE = sql`((m.author_type = 'app' and m.meta ? 'mail')
   or (m.author_type = 'agent' and m.meta->'notice'->>'kind' = 'follow_up'))`;
 
 /**
- * An email of the agent's that may say something from inside: a person approved it, or the run that sent it isn't the
- * one that was given the email it answers. A chat's run or a member's reads freely and often asks nobody before it
- * writes. An outsider's run that asked nobody held nothing (`holdsInside`).
+ * An email of the agent's that may say something from inside: every one but what an outsider's run answered an email it
+ * was given with, asking nobody, as such a run then held nothing (`holdsInside`). A chat's run or a member's reads
+ * freely and often asks nobody before it writes, whoever is outside by now. Of a run that is gone nobody can tell.
  */
 export const MAY_SAY_INSIDE = sql`(${agentMailItems.approvalId} is not null or not exists (select 1
-  from ${agentMailItems} q where q.id = ${agentMailItems.answersId} and q.run_id = ${agentMailItems.runId}))`;
+  from ${agentMailItems} q join ${agentRuns} r on r.id = q.run_id
+    join ${messages} m on m.org_id = r.org_id and m.id = r.trigger_message_id
+  where q.id = ${agentMailItems.answersId} and q.run_id = ${agentMailItems.runId}
+    and not coalesce(m.meta->'mail' ? 'memberId', false)))`;
 
 /**
  * Whether a run a stranger's email started (`strangerMail`) may hold something from inside the workspace, read from what
@@ -79,12 +82,12 @@ export async function holdsInside(
 }
 
 /**
- * Whether a run may read an email of the workspace's in its conversation that somebody outside who takes part in it did
- * not get. What they all got can't be led out by one of them, nor by an answer to any of them. The workspace's are:
- *
- * - what a member or a colleague agent wrote, the email it answers too, which only a run for one of them reads
- *   (`forWriterOf`): an answer that only a member got stands beside the email it answers;
- * - what the agent wrote that may say something from inside (`MAY_SAY_INSIDE`).
+ * Whether an email of the workspace's that a run may have read is kept from somebody outside who takes part in its
+ * conversation. What they all got can't be led out by one of them, nor by an answer to any of them. The workspace's are
+ * what a member or a colleague agent wrote, the email it answers too, and what the agent wrote that may say something
+ * from inside (`MAY_SAY_INSIDE`), in every conversation of the provider's thread, whatever became of it: a run is given
+ * emails by its room's history and above the one it answers, not by `mail_own_read` alone. The one thing taken for
+ * unread is what no outsider's run is ever given: the workspace's own words, unless to that person (`forWriterOf`).
  */
 async function keptFromSome(
   db: Executor,
@@ -102,7 +105,7 @@ async function keptFromSome(
   const { thread } = answered;
   const mine = given.filter((g) => g.thread.id === thread.id).map(({ item }) => item);
   const readsAll = mine.some((item) => item.verified && item.internal);
-  // Every conversation of the provider's thread: a run is given the last email to its writer from any of them.
+  const accounts = new Set(mine.flatMap(({ memberId }) => memberId ?? []));
   const emails = await db
     .select({
       threadId: agentMailItems.threadId,
@@ -112,35 +115,31 @@ async function keptFromSome(
       to: agentMailItems.toAddresses,
       cc: agentMailItems.ccAddresses,
       bcc: agentMailItems.bccAddresses,
-      own: sql<boolean>`(${agentMailItems.internal} or ${agentMailItems.memberId} is not null)`,
+      internal: agentMailItems.internal,
+      memberId: agentMailItems.memberId,
       maySay: sql<boolean>`${MAY_SAY_INSIDE}`,
     })
     .from(agentMailItems)
     .innerJoin(agentMailThreads, ofThread)
     .where(
       and(
-        eq(agentMailThreads.addressId, thread.addressId),
+        eq(agentMailThreads.agentId, thread.agentId),
         eq(agentMailThreads.providerThreadId, thread.providerThreadId),
         ne(agentMailItems.state, "held"),
       ),
     );
   type Email = (typeof emails)[number];
-  const on = ({ state, from, to, cc, bcc }: Email) =>
+  const got = ({ state, from, to, cc, bcc }: Email) =>
     state === "failed" ? [] : [from ?? "", ...to, ...cc, ...bcc].filter(Boolean);
-  const here = emails.filter((e) => e.threadId === thread.id).flatMap(on);
-  const { inside } = await teammatesAt(db, orgId, [...new Set(emails.flatMap(on))]);
-  const outsiders = [...new Set(here)].filter((address) => !inside.has(address));
-  const reads = (e: Email) =>
-    readsAll ||
-    (!e.own &&
-      e.state !== "failed" &&
-      (e.threadId === thread.id || mine.some((m) => on(e).includes(m.fromAddress ?? ""))));
+  const here = [...new Set(emails.filter((e) => e.threadId === thread.id).flatMap(got))];
+  const { inside } = await teammatesAt(db, orgId, here);
+  const outsiders = here.filter((address) => !inside.has(address));
   return emails.some(
     (e) =>
-      reads(e) &&
-      (e.direction === "in" ? e.own : e.maySay) &&
+      (e.direction === "in" ? e.internal : e.maySay) &&
+      (readsAll || !e.internal || accounts.has(e.memberId ?? "")) &&
       // Somebody outside took part whom no header names.
-      (outsiders.length === 0 ? thread.outsider : !outsiders.every((address) => on(e).includes(address))),
+      (outsiders.length === 0 ? thread.outsider : !outsiders.every((address) => got(e).includes(address))),
   );
 }
 

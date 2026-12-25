@@ -14,6 +14,7 @@ import {
   insertMessage,
   openAgentDm,
   postPersonMessage,
+  removeMember,
   runAuthorityById,
   setAgentMailServer,
   strangerMail,
@@ -307,6 +308,70 @@ describe("once it may hold something from inside, its answer waits for a person,
       await decided(rui.ctx, "mail_own_reply");
       await allDone();
       return next(rui, { from: "eve@example.org", cc: ["lia@example.net"] });
+    },
+    "what it told somebody in another conversation of the thread, once the two are in one": async () => {
+      const lia = await stranger({ from: "lia@example.net" });
+      await allDone();
+      const rui = await next(lia, { from: "rui@example.net" });
+      expect(rui.item.threadId).not.toBe(lia.item.threadId);
+      await setLevel("always");
+      await reply(rui.ctx, rui.id);
+      await decided(rui.ctx, "mail_own_reply");
+      await allDone();
+      await next(lia, { from: "lia@example.net", cc: ["rui@example.net"] });
+      await allDone();
+      expect((await next(lia, { from: "rui@example.net" })).item.threadId).toBe(lia.item.threadId);
+      await allDone();
+      return next(lia, { from: "lia@example.net" });
+    },
+    "what it told an outsider with an account here, once another one wrote": async () => {
+      const rui = await addMember(w.f.db, w.f.org.id, "member", `rui-${crypto.randomUUID().slice(0, 8)}`);
+      await w.f.db.update(schema.users).set({ emailVerified: false }).where(eq(schema.users.id, rui.id));
+      const his = await stranger({ from: rui.email, cc: ["lia@example.net"] });
+      expect(his.item).toMatchObject({ memberId: rui.id, internal: false });
+      await setLevel("always");
+      await reply(his.ctx, his.id);
+      await decided(his.ctx, "mail_own_reply");
+      await allDone();
+      await next(his, { from: "lia@example.net" });
+      await allDone();
+      return next(his, { from: rui.email });
+    },
+    "a member's private answer, once a colleague who was in copy left": async () => {
+      const ana = w.f.owner.email;
+      const bia = await addMember(w.f.db, w.f.org.id, "member", `bia-${crypto.randomUUID().slice(0, 8)}`);
+      await w.f.db.update(schema.users).set({ emailVerified: true });
+      const hers = await stranger({ from: ana, cc: [bia.email] });
+      expect(strangerMail(await runAuthorityById(w.f.db, w.f.org.id, hers.ctx.runId))).toBe(false);
+      await setLevel("never");
+      expect(await reply(hers.ctx, hers.id)).toMatchObject(leaves);
+      await allDone();
+      await removeMember(w.f.db, w.f.owner.id, w.f.org.id, bia.id);
+      await next(hers, { from: bia.email });
+      await allDone();
+      return next(hers, { from: ana, cc: [bia.email] });
+    },
+    "a private answer to a colleague who is an outside collaborator now, beside somebody else": async () => {
+      const bia = await addMember(w.f.db, w.f.org.id, "member", `bia-${crypto.randomUUID().slice(0, 8)}`);
+      await w.f.db.update(schema.users).set({ emailVerified: true });
+      const hers = await stranger({ from: bia.email });
+      await setLevel("never");
+      expect(await reply(hers.ctx, hers.id)).toMatchObject(leaves);
+      await allDone();
+      await w.f.db
+        .update(schema.organizationMembers)
+        .set({ outsideOf: "Prado Studio" })
+        .where(eq(schema.organizationMembers.userId, bia.id));
+      return next(hers, { from: bia.email, cc: ["lia@example.net"] });
+    },
+    "an approved answer that failed on its way": async () => {
+      const rui = await stranger({ from: "rui@example.net" });
+      await setLevel("always");
+      await reply(rui.ctx, rui.id);
+      await decided(rui.ctx, "mail_own_reply");
+      await w.f.db.update(agentMailItems).set({ state: "failed" }).where(eq(agentMailItems.direction, "out"));
+      await allDone();
+      return next(rui, { from: "rui@example.net" });
     },
     "an answer approved for another outsider of its conversation": async () => {
       const rui = await stranger({ from: "rui@example.net", cc: ["lia@example.net"] });
