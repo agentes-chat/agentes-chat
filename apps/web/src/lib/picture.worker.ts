@@ -32,9 +32,9 @@ let pages: Awaited<ReturnType<typeof tiffPages>> = [];
 
 async function answer(question: PictureQuestion): Promise<PictureAnswers[PictureQuestion["kind"]]> {
   if (question.kind === "page") {
-    const pixels = await pages[question.page]?.();
-    if (!pixels) throw new Error("No such page");
-    return pixels;
+    const read = pages.at(question.page);
+    if (!read) throw new Error("No such page");
+    return read();
   }
   const bytes = new Uint8Array(await question.file.arrayBuffer());
   if (question.kind === "psd") return psdPixels(bytes);
