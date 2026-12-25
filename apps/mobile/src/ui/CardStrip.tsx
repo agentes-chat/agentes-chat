@@ -35,6 +35,8 @@ export function CardStrip({ label, widths, room = UNDER_BAR, least = 0, children
       accessibilityLabel={label}
       snapToOffsets={stripStops(widths)}
       decelerationRate="fast"
+      // Cards run off the screen's edge whole: a fade there would paint the page's colour over the sky behind them.
+      fade={null}
       contentContainerStyle={[styles.strip, { paddingTop: room.top, paddingBottom: room.bottom, minHeight: least }]}
     >
       {children}
