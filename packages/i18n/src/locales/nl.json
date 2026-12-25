@@ -4683,6 +4683,7 @@
     "subtitleNoOwner": "{{role}} · eigenaar: de beheerders",
     "emptyAgent": "Vraag hem iets te onthouden, te vergeten of anders te werken.",
     "emptyAgent_female": "Vraag haar iets te onthouden, te vergeten of anders te werken.",
+    "onlyYou": "Alleen jij ziet deze chat.",
     "opening": "Het gesprek openen…",
     "title": "Direct bericht met {{name}}"
   },

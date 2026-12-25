@@ -4661,6 +4661,7 @@
     "subtitleNoOwner": "{{role}} · sahibi: yöneticiler",
     "emptyAgent": "Bir şeyi hatırlamasını, unutmasını ya da farklı çalışmasını isteyin.",
     "emptyAgent_female": "Bir şeyi hatırlamasını, unutmasını ya da farklı çalışmasını isteyin.",
+    "onlyYou": "Bu sohbeti yalnızca siz görüyorsunuz.",
     "opening": "Konuşma açılıyor…",
     "title": "{{name}} ile doğrudan mesaj"
   },

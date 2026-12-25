@@ -4838,6 +4838,7 @@
     "subtitleNoOwner": "{{role}} · de los administradores",
     "emptyAgent": "Pídele que recuerde, olvide o trabaje de otra forma.",
     "emptyAgent_female": "Pídele que recuerde, olvide o trabaje de otra forma.",
+    "onlyYou": "Solo tú ves este chat.",
     "opening": "Abriendo la conversación…",
     "title": "Mensaje directo con {{name}}"
   },

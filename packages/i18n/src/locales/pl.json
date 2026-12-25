@@ -5014,6 +5014,7 @@
     "subtitleNoOwner": "{{role}} · odpowiadają: administratorzy",
     "emptyAgent": "Poproś go, żeby coś zapamiętał, zapomniał albo pracował inaczej.",
     "emptyAgent_female": "Poproś ją, żeby coś zapamiętała, zapomniała albo pracowała inaczej.",
+    "onlyYou": "Tylko Ty widzisz ten czat.",
     "opening": "Otwieramy rozmowę…",
     "title": "Wiadomość bezpośrednia z: {{name}}"
   },

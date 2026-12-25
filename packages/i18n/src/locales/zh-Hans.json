@@ -4495,6 +4495,7 @@
     "subtitleNoOwner": "{{role}} · 负责人：管理员",
     "emptyAgent": "让他记住、忘记某些事，或换种方式工作。",
     "emptyAgent_female": "让她记住、忘记某些事，或换种方式工作。",
+    "onlyYou": "只有你能看到这个聊天。",
     "opening": "正在打开对话…",
     "title": "与 {{name}} 的私信"
   },

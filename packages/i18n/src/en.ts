@@ -5401,6 +5401,8 @@ export const en = {
     subtitleNoOwner: "{{role}} · owned by the admins",
     emptyAgent: "Ask him to remember, forget or work differently.",
     emptyAgent_female: "Ask her to remember, forget or work differently.",
+    /** Under it: nobody else in the workspace can open a person's conversation with an agent, admins neither. */
+    onlyYou: "Only you see this chat.",
     opening: "Opening the conversation…",
     title: "Direct message with {{name}}",
   },

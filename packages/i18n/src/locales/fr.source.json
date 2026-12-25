@@ -11401,6 +11401,9 @@
     "value": "Ask him to remember, forget or work differently.",
     "female": "Ask her to remember, forget or work differently."
   },
+  "dm.onlyYou": {
+    "value": "Only you see this chat."
+  },
   "dm.opening": {
     "value": "Opening the conversation…"
   },

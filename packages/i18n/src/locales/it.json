@@ -4852,6 +4852,7 @@
     "subtitleNoOwner": "{{role}} · degli amministratori",
     "emptyAgent": "Chiedigli di ricordare, dimenticare o lavorare in modo diverso.",
     "emptyAgent_female": "Chiedile di ricordare, dimenticare o lavorare in modo diverso.",
+    "onlyYou": "Solo tu vedi questa chat.",
     "opening": "Apertura della conversazione…",
     "title": "Messaggio diretto con {{name}}"
   },
