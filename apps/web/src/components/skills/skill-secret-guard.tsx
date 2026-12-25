@@ -1,4 +1,4 @@
-import { type FoundKey, findSecret, withoutSecret } from "@agenteschat/client/lib/api-key-text";
+import { type FoundKey, findSecret, readAfterRemoval, withoutSecret } from "@agenteschat/client/lib/api-key-text";
 import { useRef, useState } from "react";
 import { KeyGuardDialog } from "@/components/NoAi";
 
@@ -7,11 +7,11 @@ import { KeyGuardDialog } from "@/components/NoAi";
  * the person chooses. `onRemove` gets what takes the one asked about out of each text, which stays unsaved.
  */
 export function useSkillSecretGuard(onRemove: (out: (text: string) => string) => void) {
-  const [ask, setAsk] = useState<{ found: FoundKey; again: () => void } | null>(null);
+  const [ask, setAsk] = useState<{ found: FoundKey; text: string; again: () => void } | null>(null);
   const kept = useRef<string[]>([]);
   const guard = (text: string, save: () => void, passed: { saved?: string; told?: string } = {}) => {
     const found = findSecret(text, { ...passed, kept: kept.current });
-    if (found) setAsk({ found, again: () => guard(text, save, passed) });
+    if (found) setAsk({ found, text, again: () => guard(text, save, passed) });
     else save();
   };
   return {
@@ -33,6 +33,7 @@ export function useSkillSecretGuard(onRemove: (out: (text: string) => string) =>
         }}
         onRemove={() => {
           if (!ask) return;
+          kept.current.push(...readAfterRemoval(ask.text, ask.found));
           setAsk(null);
           onRemove((text) => withoutSecret(text, ask.found));
         }}

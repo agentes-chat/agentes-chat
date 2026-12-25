@@ -1229,7 +1229,10 @@ describe("agent skills", () => {
     await type(within(dialog).getByLabelText("Nome"), "Deploy seguro");
     await type(within(dialog).getByLabelText("Quando usar"), "Antes de qualquer deploy.");
     await type(within(dialog).getByLabelText("Instruções (Markdown)"), "# Deploy\n\n1. Confira o CI.");
-    await type(within(dialog).getByLabelText("Instruções (Markdown)"), "# Deploy\n\n1. A senha: pipa-azul-42");
+    await type(
+      within(dialog).getByLabelText("Instruções (Markdown)"),
+      "# Deploy\n\n1. A senha: pipa-azul-42\nloja-2024",
+    );
     await click(within(dialog).getByRole("button", { name: "Instalar" }));
     await settle(8);
     const guard = screen().getByRole("dialog", { name: "Isso parece uma chave ou senha" });
@@ -1241,7 +1244,8 @@ describe("agent skills", () => {
     expect(calls(state, "skills.create")).toHaveLength(1);
     expect(calls(state, "skills.create")[0]?.[0]).toMatchObject({
       name: "Deploy seguro",
-      body: "# Deploy\n\n1. A senha: ",
+      // The line after the password isn't asked about as the next one.
+      body: "# Deploy\n\n1. A senha: \nloja-2024",
     });
     expect(
       within(screen().getByRole("region", { name: /^Skills/ }))
