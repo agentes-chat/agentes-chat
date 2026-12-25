@@ -152,9 +152,9 @@ test("one request is divided before any agent starts: each reads who has what, a
 });
 
 test("what happens in every conversation reaches the open panel at once, until the browser's agents change", async () => {
-  const { owner, api, agentIds, paired, extension, say } = await setup(["Nina"]);
+  const { owner, api, agentIds, paired, extension, say, chat } = await setup(["Nina"]);
   const [dev = "", nina = ""] = agentIds;
-  await say("Hello");
+  const hello = await say("Hello");
   await say("Hello", {}, nina);
   const response = await extension("events");
   expect(response.headers.get("content-type")).toContain("text/event-stream");
@@ -175,6 +175,12 @@ test("what happens in every conversation reaches the open panel at once, until t
   await until("And that one");
   expect(text).toContain(`{"agentId":"${dev}","event":{"type":"message.created"`);
   expect(text).toContain(`{"agentId":"${nina}","event":{"type":"message.created"`);
+  // Deleted in the app, it leaves the panel, also where its thread goes on without it.
+  const reply = { body: "In its thread", threadId: hello.id };
+  expect((await owner(`${api}/channels/${hello.channelId}/messages`, { json: reply })).status).toBe(201);
+  expect((await owner(`${api}/messages/${hello.id}`, { method: "DELETE" })).status).toBe(204);
+  await until(`"messageId":"${hello.id}"`);
+  expect((await chat()).messages.map((m) => m.body)).toEqual(["And this one"]);
   await owner(`${api}/devices/browsers/${paired.id}`, { method: "PATCH", json: { agentIds: [] } });
   while (!(await reader.read()).done);
 }, 15_000);

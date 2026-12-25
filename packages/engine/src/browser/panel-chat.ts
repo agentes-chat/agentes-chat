@@ -78,7 +78,8 @@ export async function readPanelChat(
     listMessages(db, ownerUserId, orgId, channelId, { before: options.before, limit: options.limit ?? 40 }),
     activeRunsIn(db, orgId, channelId),
   ]);
-  const messages = all.filter((m) => shown(m.meta));
+  // A deleted one keeps its place only for its thread, which the panel doesn't open.
+  const messages = all.filter((m) => shown(m.meta) && !m.deleted);
   // By the card's message: a request made while a card waits joins it (`openApprovalCard`).
   const cards = messages.filter((m) => typeof m.meta?.approvalId === "string").map((m) => m.id);
   const asked = cards.length
@@ -257,6 +258,7 @@ export async function decidePanelApproval(
 /** What the panel draws live. The rest of a conversation's events are the app's. */
 const PANEL_EVENTS = new Set<ChannelEvent["type"]>([
   "message.created",
+  "message.deleted",
   "message.handled",
   "agent.run",
   "agent.thinking",
