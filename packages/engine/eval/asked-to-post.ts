@@ -1,6 +1,6 @@
 /**
  * Asked to post eval (ADR 0338): does Jev read in a person's own words that they asked for a post to go out
- * (`ASKED_TO_POST`, at `ASKED_TO_POST_SURE`)? Every case is made up: orders now and for later, in seven languages, and
+ * (`ASKED_TO_POST`, at `ASKED_TO_POST_SURE`)? Every case is made up: orders now and for later, in six languages, and
  * what only looks like one (a question, praise, a draft, a hold, a pasted order, another caption or network, a page's
  * text in the agent's own message). `asks`: the card must open. A post let out by mistake fails the run; one the card
  * asks for nothing is only counted. Then, of what they wrote after the order, whether it holds the post
