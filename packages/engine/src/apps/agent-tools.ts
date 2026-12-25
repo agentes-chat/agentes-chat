@@ -753,7 +753,7 @@ export function registerAgentTools(deps: AppsToolDeps, p: AppPrincipal, tool: Re
       scope: "manage",
       title: "Archive, delete and run agents",
       description:
-        "Agents' lifecycle, setup, runs, proposals, teams, departments and memory. delete: agent, confirm_name; duplicate: agent, name; copy_setup: agents, brain; setup_step: agent, step; stop_run, continue_run: run_id; *_proposal, *_team: message_id; use_team_template: template_id; department_*: name or department_id (+ into to merge); reports_to: agent, reports_to; memory_*: item_id; notebook: agent, page, text; others: agent. archive, department_delete/merge, memory_delete and undo_team need confirm: true.",
+        "Agents' lifecycle, setup, runs, proposals, teams, departments and memory. delete: agent, confirm_name; duplicate: agent, name; copy_setup: agents, brain; setup_step: agent, step; *_run: run_id; *_proposal, *_team: message_id; use_team_template: template_id; department_*: name or department_id (+ into to merge); reports_to: agent, reports_to; memory_*: item_id; notebook: agent, page, text; others: agent. archive, department_delete/merge, memory_delete and undo_team need confirm: true.",
       input: z
         .object({
           action: z.enum(LIFECYCLE),
