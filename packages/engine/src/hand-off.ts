@@ -714,7 +714,7 @@ const RECENT_QUESTIONS = 5;
  * What the run reads when a question is the same as, or nearly the same as, one it already asked (a withdrawn one may
  * come back): what came of the first, instead of a second card. Null: not asked yet.
  */
-export async function repeatedAsk(db: Executor, run: { id: string; orgId: string }, text: string) {
+export async function repeatedAsk(db: Executor, run: { id: string; orgId: string }, text: string, byEmail = false) {
   const asked = await db
     .select()
     .from(schema.agentQuestions)
@@ -731,8 +731,9 @@ export async function repeatedAsk(db: Executor, run: { id: string; orgId: string
   if (!same) return null;
   if (same.status === "open") return "Not asked: you already asked this and it is still open. Wait for the answer.";
   // Loaded here, as `questions.ts` loads this file.
-  const { questionResult } = await import("./questions");
-  return `Not asked: you already asked this in this run. ${questionResult(same).content}`;
+  const { mailQuestionResult, questionResult } = await import("./questions");
+  const said = byEmail ? mailQuestionResult(same) : questionResult(same);
+  return `Not asked: you already asked this in this run. ${said.content}`;
 }
 
 /**
@@ -787,7 +788,7 @@ export async function holdAsk(
   question: string,
   email?: "stranger" | "member",
 ): Promise<string | null> {
-  const repeated = await repeatedAsk(ctx.db, { id: ctx.runId, orgId: ctx.orgId }, question);
+  const repeated = await repeatedAsk(ctx.db, { id: ctx.runId, orgId: ctx.orgId }, question, email !== undefined);
   if (repeated) return repeated;
   if (!deps.judge) return saysNeedsNothing(question) ? (email ? MAIL_HELD.none : ASKS_NOTHING) : null;
   const { findableNudge } = await import("./continuation");

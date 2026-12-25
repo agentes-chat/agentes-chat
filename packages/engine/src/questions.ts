@@ -598,7 +598,7 @@ export async function releaseQuestionsOf(
       .set({
         requestedForUserId: null,
         expiresAt: sql`case when exists (select 1 from ${messages} m where m.org_id = ${agentQuestions.orgId}
-          and m.id = ${agentQuestions.messageId} and m.meta ? 'emailLine') then now() else ${agentQuestions.expiresAt} end`,
+          and m.id = ${agentQuestions.messageId} and m.meta ? 'emailLine') then now() - interval '1 minute' else ${agentQuestions.expiresAt} end`,
       })
       .where(
         and(

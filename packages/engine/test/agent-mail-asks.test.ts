@@ -430,6 +430,10 @@ describe("nobody answers", () => {
       expect(await cards()).toEqual([]);
       expect(await waiting()).toEqual([]);
       expect((await runOf(item.runId)).status).toBe("done");
+      // Asked again, it hears the same instead of asking twice.
+      const again = await w.call(await w.contextOf(item.runId), "ask_user", { question: QUESTION });
+      expect(again.text).toContain("Don't guess it");
+      expect(await questions()).toHaveLength(1);
     });
 });
 
