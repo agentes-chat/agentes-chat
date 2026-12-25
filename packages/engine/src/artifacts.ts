@@ -1006,7 +1006,7 @@ const fileToHandOnSql = () =>
     sql`not exists (select 1 from ${schema.confidentialThreads} ct join ${schema.messages} cm on cm.org_id = ct.org_id
       and cm.channel_id = ct.channel_id and (cm.id = ct.root_message_id or cm.thread_id = ct.root_message_id)
       where ct.org_id = ${artifactCol("org_id")}
-        and cm.meta->'artifacts' @> jsonb_build_array(jsonb_build_object('id', ${artifactCol("id")}::text)))`,
+        and cm.meta ? 'artifacts' and cm.meta->'artifacts' @> jsonb_build_array(jsonb_build_object('id', ${artifactCol("id")}::text)))`,
   ) as SQL;
 
 /**
