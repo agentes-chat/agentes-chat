@@ -55,6 +55,19 @@ test("connectors API: catalog, API-key connection (masked), agent scopes, OAuth 
     connectors: { connectionId: string; state: string }[];
   };
   expect(access.connectors.find((c) => c.connectionId === sentry.id)?.state).toBe("granted");
+  // Connected for the agents picked before: none here, and an id that isn't one is refused.
+  const linear = (initialAgentIds: string[]) =>
+    owner(`/api/app/organizations/${orgId}/connectors`, {
+      json: { connector: "linear", apiKey: "example-key", initialAgentIds },
+    });
+  expect((await linear(["ada"])).status).toBe(400);
+  const picked = await linear([]);
+  expect(picked.status).toBe(201);
+  const { id: linearId } = (await picked.json()) as { id: string };
+  const after = (await (await owner(`/api/app/organizations/${orgId}/agents/${agentId}/access`)).json()) as {
+    connectors: { connectionId: string; state: string }[];
+  };
+  expect(after.connectors.find((c) => c.connectionId === linearId)?.state).not.toBe("granted");
 
   const put = await owner(`/api/app/organizations/${orgId}/agents/${agentId}/scopes`, {
     method: "PUT",
@@ -88,6 +101,7 @@ test("connectors API: catalog, API-key connection (masked), agent scopes, OAuth 
   };
   expect(conns.connections.map((c) => [c.connector, c.authType]).sort()).toEqual([
     ["github", "oauth"],
+    ["linear", "api_key"],
     ["sentry", "api_key"],
   ]);
   // Replaying the callback (a reload, Back) fails and says why with a code: the state is used, so it lands on the start.

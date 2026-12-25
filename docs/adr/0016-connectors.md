@@ -154,3 +154,12 @@ exact letters typed, anywhere in a service's English text: "automacao" found not
 
 The phone's store ranks its search with the same function, services and plugins in one list; its search stays the
 system's field, so it has no suggestions under it: its results are the page as soon as something is typed.
+
+## Addendum (2026-12-25): who uses an app is picked before connecting
+
+A new connection was every agent's until its last step ("Quem usa", every agent checked), so an agent could use it before the person took it off. The pick can now come first, and nothing is given that wasn't picked.
+
+- **In the store.** A service's page says "Quem usa: Todos os agentes" with "Alterar" beside it, for who manages connectors and has agents to give it to. It opens the choice of the connection's own dialog ("Todos os agentes", "Agentes específicos") as a page of the service's, with every agent picked, so whoever doesn't care just connects. Nothing is saved there: the pick goes with the connect, through "Configurações avançadas" and a retry through the computer too, and each opening of the service starts with every agent again. An agent the person can't change keeps getting it, as on the last step.
+- **On the server.** `initialAgentIds` (up to 500, `[]` is no agent) is taken by every way in: a key, a sign-in by our own app, a server by address, a one-click server, a service behind Composio. It is kept with the sign-in's state and read again against the workspace's live agents (a personal connection's, its person's own) when the grants are made. It speaks of a first connection only: connecting again keeps who has it, and with `connectionId` it is refused.
+- **After.** With a pick made, connecting doesn't ask again: the notice says who can use it, with "Ajustar". With none, the last step stays.
+- **Not for GitHub's own app** (ADR 0156), which installs on GitHub and comes back with no connect of ours to carry a pick: there the last step asks, as before.

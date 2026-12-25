@@ -145,8 +145,8 @@ export function secretHeaders(secret: ConnectionSecret, serverUrl: string): Reco
  * A new connection starts at "Ler e escrever" (`connector:*`) for every agent: agents get the basics and people take
  * access away where they want. Sensitive tools still ask a person on every call, whatever the grant. Connecting is an
  * admin's call, as giving grants is; each agent's grant is an `agent.access_changed` audit row. A personal connection
- * goes on for its person's own agents only. A person connecting from a package can restrict that first grant
- * further. Always intersect the selection with the live org and ownership check. Runs in the caller's transaction,
+ * goes on for its person's own agents only. Who connects may narrow that first grant to `initialAgentIds` (`[]`: no
+ * agent). Always intersect the selection with the live org and ownership check. Runs in the caller's transaction,
  * which clears the org's scope cache once it commits.
  */
 export async function grantInitialAccess(
@@ -371,6 +371,8 @@ async function storeConnection(
     oauthScopes?: string | null;
     /** A personal connection's person; null or absent: the team's. */
     owner?: string | null;
+    /** The agents a first connection is for; every one when absent. One that replaces another keeps its grants. */
+    initialAgentIds?: string[] | null;
   },
 ): Promise<{ connection: ConnectorConnection; outcome: ConnectOutcome }> {
   const def = connectorDefinition(input.connector);
@@ -455,7 +457,8 @@ async function storeConnection(
       });
     }
     // A person's own git account goes on no agent: it has no tools (`isOwnGitAccount`).
-    if (!previous && !isOwnGitAccount(row)) await grantInitialAccess(tx, input.orgId, input.actorId, row);
+    if (!previous && !isOwnGitAccount(row))
+      await grantInitialAccess(tx, input.orgId, input.actorId, row, input.initialAgentIds);
     caches.connections.delete(`${input.orgId}:active`);
     caches.scopes.deletePrefix(`${input.orgId}:`);
     // Over GitHub through the app alone, an account is a first connection to people: never a "Reconectar".
@@ -485,7 +488,14 @@ export async function createApiKeyConnection(
   deps: ConnectorDeps,
   actorId: string,
   orgId: string,
-  input: { connector: string; apiKey?: string; label?: string; personal?: boolean; serverUrl?: string },
+  input: {
+    connector: string;
+    apiKey?: string;
+    label?: string;
+    personal?: boolean;
+    serverUrl?: string;
+    initialAgentIds?: string[];
+  },
 ) {
   await requireConnect(deps.db, actorId, orgId, input.personal === true);
   const def = connectorDefinition(input.connector);
@@ -507,6 +517,7 @@ export async function createApiKeyConnection(
     secret,
     ...(account ? { accountLabel: account.label, accountId: account.id } : {}),
     owner: input.personal ? actorId : null,
+    initialAgentIds: input.initialAgentIds,
   });
   return secret ? nativeConnected(deps, connection, secret) : connection;
 }
@@ -971,7 +982,7 @@ export async function startOAuth(
   orgId: string,
   connector: string,
   /** `viaComputer`: an MCP-native sign-in comes back through the person's desktop app (ADR 0299). */
-  options: { returnTo?: string; personal?: boolean; viaComputer?: boolean } = {},
+  options: { returnTo?: string; personal?: boolean; viaComputer?: boolean; initialAgentIds?: string[] } = {},
 ): Promise<{ authorizeUrl: string; state: string; via?: "computer"; pendingId?: string }> {
   const personal = options.personal === true;
   await requireConnect(deps.db, actorId, orgId, personal);
@@ -988,6 +999,7 @@ export async function startOAuth(
             returnTo: options.returnTo,
             personal,
             viaComputer: options.viaComputer,
+            initialAgentIds: options.initialAgentIds,
           })
         : null;
     if (native) return { ...native, state: "" };
@@ -1013,6 +1025,7 @@ export async function startOAuth(
     serverUrl,
     returnTo,
     personal,
+    initialAgentIds: options.initialAgentIds,
     expiresAt: new Date((deps.now?.() ?? new Date()).getTime() + OAUTH_STATE_TTL_MS),
   });
   const url = new URL(def.oauth.authorizeUrl);
@@ -1389,6 +1402,7 @@ export async function completeOAuth(
       (typeof token.scope === "string" ? token.scope.split(/[\s,]+/) : def.oauth.scopes).filter(Boolean).join(" ") ||
       null,
     owner: row.personal ? user.id : null,
+    initialAgentIds: row.initialAgentIds,
   });
   return { ...stored, returnTo: row.returnTo };
 }
@@ -1592,7 +1606,7 @@ async function nativeAuthorizeUrl(
   orgId: string,
   connector: string,
   serverUrl: string,
-  options: { returnTo?: string; personal?: boolean; viaComputer?: boolean },
+  options: { returnTo?: string; personal?: boolean; viaComputer?: boolean; initialAgentIds?: string[] },
 ) {
   // Its failures say their own cause (unreachable, an error status, unreadable OAuth details), not "no OAuth".
   const probe = await probeMcpServer(deps, serverUrl);
@@ -1606,6 +1620,7 @@ async function nativeAuthorizeUrl(
     returnTo: options.returnTo,
     personal: options.personal,
     viaComputer: options.viaComputer,
+    initialAgentIds: options.initialAgentIds,
   }).catch((error) => {
     // A server that also lets in without a sign-in: one it can't start is no OAuth, as before it was read.
     if (probe.optional && error instanceof ValidationError) return null;
@@ -1675,6 +1690,7 @@ async function completeMcpOAuth(
     oauthClientId: client.id,
     resource: row.resource,
     owner: row.personal ? user.id : null,
+    initialAgentIds: row.initialAgentIds,
   });
   return { ...stored, returnTo: row.returnTo };
 }

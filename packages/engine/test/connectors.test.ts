@@ -9,8 +9,10 @@ import {
   connectionHeaders,
   connectionView,
   connectorGrantValidator,
+  createAgent,
   createApiKeyConnection,
   createConnectorToolSource,
+  createOrganization,
   createToolGateway,
   decideApproval,
   drainOutbox,
@@ -509,6 +511,43 @@ describe("OAuth (state + PKCE)", () => {
     await expect(completeOAuth(deps, { id: ana.id }, { state, code: "good-code" })).rejects.toBeInstanceOf(
       ForbiddenError,
     );
+  });
+
+  test("a first connection goes to the agents picked before it alone; connecting again keeps who has it", async () => {
+    f = await setup();
+    const agentOf = (orgId: string) =>
+      createAgent(
+        f.db,
+        f.owner.id,
+        orgId,
+        { name: "Bia", handle: "bia", instructions: "Review the brief.", role: "Editor" },
+        { model: f.agent.model },
+      );
+    const bia = await agentOf(f.org.id);
+    const { organization: other } = await createOrganization(f.db, f.owner.id, { name: "Other" });
+    const theirs = await agentOf(other.id);
+    const token = tokenEndpoint();
+    const deps = depsOf(f, { http: token.http });
+    const holders = async (connectionId: string) =>
+      (await f.db.select().from(schema.agentScopes).where(eq(schema.agentScopes.connectionId, connectionId))).map(
+        (s) => s.agentId,
+      );
+    const signIn = async (initialAgentIds: string[]) => {
+      const { authorizeUrl, state } = await startOAuth(deps, f.owner.id, f.org.id, "github", { initialAgentIds });
+      expect(authorizeUrl).not.toContain(bia.id);
+      token.setChallenge(new URL(authorizeUrl).searchParams.get("code_challenge") ?? "");
+      return (await completeOAuth(deps, { id: f.owner.id }, { state, code: "good-code" })).connection;
+    };
+    // Another workspace's agent gets nothing.
+    expect(await holders((await signIn([bia.id, theirs.id])).id)).toEqual([bia.id]);
+    expect(await holders((await signIn([f.agent.id])).id)).toEqual([bia.id]);
+    // With a key, for nobody yet.
+    const sentry = await createApiKeyConnection(deps, f.owner.id, f.org.id, {
+      connector: "sentry",
+      apiKey: "example-key",
+      initialAgentIds: [],
+    });
+    expect(await holders(sentry.id)).toEqual([]);
   });
 
   test("a sign-in started as personal ends as its person's own connection", async () => {
