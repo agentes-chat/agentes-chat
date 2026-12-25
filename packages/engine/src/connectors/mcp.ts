@@ -1103,6 +1103,9 @@ export function createConnectorToolSource(
       const holdsPost = media !== null;
       const posts = !setToAsk && (holdsPost || (slug !== null && SCHEDULED_POSTS.has(slug)));
       const publishes = slug ? composio?.way.publishes?.[slug] : undefined;
+      const preparedArg = publishes?.id ?? (slug && composio?.way.parts?.[slug]);
+      const preparedIn = (input: Record<string, unknown>) =>
+        [(preparedArg && input[preparedArg]) || []].flat().map(String).filter(Boolean);
       const filesOf = (input: Record<string, unknown>) => postFiles.flatMap((arg) => driveIdsOf(input[arg]));
       const built: ToolDefinition = {
         name: exposedToolName(prefix, tool.name),
@@ -1133,7 +1136,8 @@ export function createConnectorToolSource(
                   connectionId: connection.id,
                   app: composio.preset.label,
                   input,
-                  prepared: publishes ? String(input[publishes.id] ?? "") || null : null,
+                  files: filesOf(input),
+                  prepared: preparedIn(input),
                   ...when,
                 }),
             }
@@ -1142,7 +1146,7 @@ export function createConnectorToolSource(
           ? {
               asksNobody: (input: Record<string, unknown>) => {
                 const files = filesOf(input);
-                if (!sensitive && files.length === 0) return true;
+                if (!sensitive && files.length === 0 && preparedIn(input).length === 0) return true;
                 if (!deps.askedMeansApproved) return false;
                 // With two accounts of the network in reach, which one it is counts too.
                 const several = run.connections.filter((c) => presetForServer(c.serverUrl)?.id === preset).length > 1;

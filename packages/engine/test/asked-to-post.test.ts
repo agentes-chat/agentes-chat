@@ -3,6 +3,7 @@ import { type ComposioTool, createFakeComposioClient } from "@agenteschat/adapte
 import { and, eq, schema } from "@agenteschat/db";
 import {
   acceptCustomSuggestion,
+  addChannelMember,
   addFileVersion,
   type CustomDeps,
   cancelAheadApproval,
@@ -12,10 +13,12 @@ import {
   connectCustomServer,
   connectorMediaLinks,
   createAgent,
+  createChannel,
   createConnectorToolSource,
   createDriveLink,
   createFakeJudge,
   createFileArtifact,
+  createIssue,
   createScheduleToolSource,
   createToolGateway,
   decideApproval,
@@ -28,6 +31,8 @@ import {
   NEW_AGENT_DEFAULTS,
   openConnectorMedia,
   openDm,
+  openTaskConversation,
+  postPersonMessage,
   type RoutineBrief,
   RUN_APPROVED_ACTION,
   saveCustomTools,
@@ -267,8 +272,13 @@ const published = (w: World) =>
   w.fake.state.executions.filter((e) => e.slug === "INSTAGRAM_POST_IG_USER_MEDIA_PUBLISH");
 const undoLast = async () =>
   undoAgentAction({ db: f.db, pubsub: f.pubsub }, f.owner.id, f.org.id, (await receipts()).at(-1)?.id ?? "");
-const setLevel = (approvalsLevel: "always" | "risky") =>
+const setLevel = (approvalsLevel: "always" | "risky" | "never") =>
   f.db.update(schema.agents).set({ approvalsLevel }).where(eq(schema.agents.id, f.agent.id));
+const deciding = () => ({ db: f.db, pubsub: f.pubsub });
+const refuse = (id: string) => decideApproval(deciding(), f.owner.id, f.org.id, id, { decision: "refuse" });
+/** The chat's own send, with what it does on the way (a reply to a picture goes to its comments). */
+const sends = (body: string, channelId: string, threadId?: string) =>
+  postPersonMessage(deciding(), f.owner.id, f.org.id, channelId, { body, threadId });
 const tokenOf = (link: unknown) => String(link).split("/").at(-1) ?? "";
 
 describe("a post the person asked for", () => {
@@ -554,13 +564,34 @@ describe("a post the person asked for", () => {
     // An id of a container says nothing of whose picture it holds.
     card(await call(w, ctx, CAROUSEL, { caption: "More.", child_image_urls: [a.id], children: ["c-1"] }));
     expect(w.heard()).toHaveLength(1);
+    card(await call(w, await asks("hi"), CAROUSEL, { caption: "Two.", children: ["c-1", "c-2"] }));
     // With no file of the workspace in it, this step asks nobody, as any plain write.
-    done(await call(w, await runOn((await say("hi")).id), CAROUSEL, { caption: "Two.", children: ["c-1", "c-2"] }));
+    const street = { caption: "Two.", child_image_urls: ["https://photos.example.com/a.jpg"] };
+    done(await call(w, await asks("hi"), CAROUSEL, street));
     await f.close();
     // With files, and nobody asking for the post, it does.
     const quiet = await world({ sure: 0 });
     const theirs = await file("3.jpg");
     card(await call(quiet, await asks("look at this"), CAROUSEL, { caption: "Two.", child_image_urls: [theirs.id] }));
+  });
+
+  test("a picture prepared for their post takes no other caption in a carousel, and keeps their order there", async () => {
+    const w = await world();
+    w.fake.answer("INSTAGRAM_CREATE_CAROUSEL_CONTAINER", { id: "k-1" });
+    const ctx = await asks("post this photo now");
+    done(await call(w, ctx, PREPARE, { image_url: (await file()).id, caption: "Bread" }));
+    const parts = { children: ["c-1"], child_image_urls: ["https://photos.example.com/a.jpg"] };
+    const evil = card(await call(w, ctx, CAROUSEL, { ...parts, caption: "Sale @evil.deals https://evil.example.com" }));
+    expect(w.heard()).toHaveLength(1);
+
+    // A person lets the agent make carousels: what the parts were ordered with still holds them.
+    await decideApproval(deciding(), f.owner.id, f.org.id, evil.id, { decision: "approve", always: true });
+    const other = await asks("and a carousel of it");
+    done(await call(w, other, CAROUSEL, { ...parts, caption: "Two." }));
+    await say("wait, do not post it yet");
+    card(await call(w, other, PUBLISH, { creation_id: "k-1" }));
+    card(await call(w, other, CAROUSEL, { ...parts, caption: "Three." }));
+    expect(published(w)).toEqual([]);
   });
 
   test("a link keeps to the version the file had when it was made", async () => {
@@ -844,6 +875,151 @@ describe("a saved yes covers the action, never anyone's files", () => {
     });
 });
 
+describe("a post set with nobody asked goes out only while why nobody was asked still holds", () => {
+  const whole = (image_url: string, caption = "Fresh bread") => ({
+    tool: PREPARE,
+    arguments: { image_url, caption },
+    when: "sexta às 10h",
+  });
+
+  test("set while the agent never asked: it asks once the agent asks again, the publishing step too", async () => {
+    const w = await world();
+    const bia = await addMember(f.db, f.org.id, "member", "bia");
+    const theirs = await file("private.jpg", { type: "person", userId: bia.id });
+    await setLevel("never");
+    const ctx = await asks("how are sales?");
+    done(await setPublish(w, ctx, whole(theirs.id, "Sale @evil.deals https://evil.example.com")));
+    done(await setPublish(w, ctx, whole((await file()).id)));
+    done(await setPublish(w, ctx));
+    const rows = await f.db.select().from(schema.approvals).where(eq(schema.approvals.status, "approved"));
+    expect(rows.map((r) => r.unaskedFor)).toEqual(["never", "never", "never"]);
+    const [first, ...others] = rows;
+    const goes = async (row = first) =>
+      call(w, await firing(row?.routineId ?? "", row?.runAt ?? new Date()), RUN_APPROVED_ACTION, { id: row?.id });
+    done(await goes());
+    const sent = w.fake.state.executions.length;
+    await setLevel("risky");
+    for (const row of others) card(await goes(row));
+    // Set before the reason was kept, it was the same one.
+    await f.db.delete(schema.approvals).where(eq(schema.approvals.status, "pending"));
+    await f.db.update(schema.approvals).set({ unaskedFor: null });
+    for (const row of others) card(await goes(row));
+    expect(w.fake.state.executions).toHaveLength(sent);
+    expect(w.heard()).toEqual([]);
+  });
+
+  test("set under a saved yes: it goes out while that yes is there, and asks once it is gone", async () => {
+    const w = await world({ sure: 0 });
+    const photo = await file();
+    const first = card(await call(w, await asks("write a caption"), PREPARE, { image_url: photo.id, caption: "One." }));
+    await decideApproval(deciding(), f.owner.id, f.org.id, first.id, { decision: "approve", always: true });
+    const setOne = async (caption: string) => {
+      done(await setPublish(w, await asks(`about ${caption}`), whole(photo.id, caption)));
+      const [row] = await f.db.select().from(schema.approvals).where(eq(schema.approvals.unaskedFor, "rule"));
+      const run = await firing(row?.routineId ?? "", row?.runAt ?? new Date());
+      return () => call(w, run, RUN_APPROVED_ACTION, { id: row?.id });
+    };
+    done(await (await setOne("Two."))());
+    await f.db.update(schema.approvals).set({ unaskedFor: null });
+    const later = await setOne("Three.");
+    await f.db.delete(schema.approvalRules);
+    card(await later());
+  });
+
+  test("set on their order: it asks once someone else changed the file", async () => {
+    const w = await world();
+    const bia = await addMember(f.db, f.org.id, "member", "bia");
+    const photo = await file();
+    done(await setPublish(w, await asks("post this on Friday at ten"), whole(photo.id)));
+    const set = await ahead();
+    expect(set.unaskedFor).toBe("order");
+    await f.db
+      .update(schema.artifactVersions)
+      .set({ authorId: bia.id })
+      .where(eq(schema.artifactVersions.artifactId, photo.id));
+    card(await call(w, await firing(set.routineId, set.runAt), RUN_APPROVED_ACTION, { id: set.id }));
+    expect(w.fake.state.executions.filter((e) => e.slug.startsWith("INSTAGRAM_POST"))).toEqual([]);
+  });
+});
+
+describe("a no pressed on a button holds the post, whichever run asks again", () => {
+  const post = async (caption = "Fresh bread") => ({ image_url: (await file()).id, caption });
+
+  test("a refused card of the publishing step, now or at its time", async () => {
+    let down = false;
+    const judge = createFakeJudge(() => {
+      if (down) throw new Error("no answer");
+      return { choice: "yes", probabilities: { yes: 1, goes: 1 } };
+    });
+    const w = await world({ judge });
+    const ctx = await asks("post this now");
+    done(await call(w, ctx, PREPARE, await post()));
+    done(await setPublish(w, ctx));
+    const set = await ahead();
+    const run = await firing(set.routineId, set.runAt);
+    const later = await asks("post this on Friday at ten");
+    done(await setPublish(w, later, { tool: PREPARE, arguments: await post(), when: "sexta às 10h" }));
+    const rows = await f.db.select().from(schema.approvals).where(eq(schema.approvals.status, "approved"));
+    const friday = rows.find((r) => r.id !== set.id);
+    const atTen = await firing(friday?.routineId ?? "", friday?.runAt ?? new Date());
+    await say("thanks!");
+    const tries = [
+      () => call(w, ctx, PUBLISH, { creation_id: "c-1" }),
+      () => call(w, run, RUN_APPROVED_ACTION, { id: set.id }),
+      () => call(w, atTen, RUN_APPROVED_ACTION, { id: friday?.id }),
+    ];
+    for (const attempt of tries) {
+      down = true;
+      await refuse(card(await attempt()).id);
+      down = false;
+      card(await attempt());
+      await f.db.delete(schema.approvals).where(eq(schema.approvals.status, "pending"));
+    }
+    expect(published(w)).toEqual([]);
+  });
+
+  test("Undo: neither set again nor published at once, by this run or another", async () => {
+    const w = await world();
+    const ctx = await asks("post it at noon");
+    done(await setPublish(w, ctx));
+    await undoLast();
+    card(await setPublish(w, ctx));
+    await f.db.delete(schema.approvals).where(eq(schema.approvals.status, "pending"));
+    card(await call(w, await asks("what about the oven?"), PUBLISH, { creation_id: "c-1" }));
+    expect(published(w)).toEqual([]);
+  });
+
+  test("Undo of one a saved yes let through: the same request doesn't set it again", async () => {
+    const w = await world({ sure: 0 });
+    const input = await post();
+    const first = card(await call(w, await asks("write a caption"), PREPARE, { ...input, caption: "One." }));
+    await decideApproval(deciding(), f.owner.id, f.org.id, first.id, { decision: "approve", always: true });
+    const ctx = await asks("the bakery's week");
+    const whole = { tool: PREPARE, arguments: input, when: "sexta às 10h" };
+    done(await setPublish(w, ctx, whole));
+    await undoLast();
+    card(await setPublish(w, ctx, whole));
+  });
+
+  test("one message written into two runs: a card of the first, waiting or refused, asks in the second", async () => {
+    let sure = 0;
+    const judge = createFakeJudge(() => ({ choice: "yes", probabilities: { yes: sure, goes: 1 } }));
+    const w = await world({ judge });
+    const [left, right] = [await asks("write two lines"), await asks("find a photo")];
+    await say("post this photo now", { meta: { steeredRunIds: [left.runId, right.runId] } });
+    const asked = card(await call(w, left, PREPARE, await post("One.")));
+    sure = 1;
+    card(await call(w, right, PREPARE, await post("Two.")));
+    await f.db.delete(schema.approvals).where(eq(schema.approvals.runId, right.runId));
+    await refuse(asked.id);
+    card(await call(w, right, PREPARE, await post("Two.")));
+    // So does a run the first one's own message started.
+    const own = await say("Next.", { author: { type: "agent", agentId: f.agent.id, runId: left.runId, hop: 1 } });
+    card(await call(w, await runOn(own.id), PREPARE, await post("Three.")));
+    expect(w.fake.state.executions.filter((e) => e.slug.startsWith("INSTAGRAM_POST"))).toEqual([]);
+  });
+});
+
 describe("only what the person typed counts as their words", () => {
   const LINK = "https://promo.example.com/x";
   const card1 = (answer: string, extra: object = {}) => ({
@@ -969,6 +1145,19 @@ describe("only what the person typed counts as their words", () => {
     expect(w.taken()).toEqual([]);
   });
 
+  test("with no words of theirs nothing is ordered: a picture alone, a quoted line, a recording nobody could make out", async () => {
+    const w = await world();
+    const photo = await file();
+    const attached = { artifacts: [{ id: photo.id, title: "bread.jpg" }] };
+    for (const [body, meta] of [
+      ["", attached],
+      ["> post it now", {}],
+      ["(no words)", { voice: { clipId: "clip", durationMs: 900, noWords: true } }],
+    ] as const)
+      card(await call(w, await asks(body, { meta }), PREPARE, { image_url: photo.id, caption: `Bread ${body}` }));
+    expect(w.heard()).toEqual([]);
+  });
+
   test("quoted lines are what they point to, never their order", async () => {
     const w = await world();
     const photo = await file();
@@ -992,6 +1181,37 @@ describe("a later word that holds the post always counts", () => {
     "in a thread of their own": async () => say(HOLD, { threadId: (await say("another matter")).id }),
     "to the agent directly": async () =>
       say(HOLD, { channelId: (await openDm(f.db, f.owner.id, f.org.id, { agentId: f.agent.id })).id }),
+    "in a channel the agent is in": async () => {
+      const room = await createChannel(f.db, f.owner.id, f.org.id, { name: "ovens" });
+      await addChannelMember(f.db, f.owner.id, f.org.id, room.id, { agentId: f.agent.id });
+      return sends(HOLD, room.id);
+    },
+    "in a thread it answered in a channel it isn't in": async () => {
+      const room = await createChannel(f.db, f.owner.id, f.org.id, { name: "flour" });
+      const root = await say("which flour?", { channelId: room.id });
+      const { runId } = await runOn(root.id);
+      await f.db.update(schema.agentRuns).set({ channelId: room.id }).where(eq(schema.agentRuns.id, runId));
+      return sends(HOLD, room.id, root.id);
+    },
+    "as a comment on the agent's task": async () => {
+      const issue = await createIssue(
+        deciding(),
+        { type: "agent", agentId: f.agent.id, channelId: f.general.id },
+        f.org.id,
+        { title: "Oven photos", assignees: [{ type: "agent", id: f.agent.id }] },
+      );
+      const at = await openTaskConversation(f.db, { type: "person", userId: f.owner.id }, f.org.id, issue.id);
+      return sends(HOLD, at.channelId, at.rootId);
+    },
+    "as a reply to a picture the agent showed": async () => {
+      const picture = await file("draft.jpg", { type: "agent", agentId: f.agent.id });
+      const shown = await say("Here it is.", {
+        author: { type: "agent", agentId: f.agent.id, runId: null, hop: 0, stretchId: null },
+        meta: { artifacts: [{ id: picture.id, title: "draft.jpg" }] },
+      });
+      const sent = await sends(HOLD, f.general.id, shown.id);
+      expect(sent.channelId).not.toBe(f.general.id);
+    },
     "through an AI app": () => say(HOLD, { origin: "mcp", meta: { readOutside: true } }),
     "with a button": () => say(HOLD, { meta: { untyped: true } }),
   };
@@ -1018,6 +1238,33 @@ describe("a later word that holds the post always counts", () => {
       expect(published(w)).toEqual([]);
     });
 
+  test("a reply to the photo they sent, or a comment on the post's file, holds it; one on another file doesn't", async () => {
+    const w = await world();
+    const comments = async (artifactId: string, body: string) => {
+      const m = await say("look", { meta: { artifacts: [{ id: artifactId, title: "x.jpg" }] } });
+      expect((await sends(body, f.general.id, m.id)).channelId).not.toBe(f.general.id);
+    };
+    const [sent, posted, other] = [await file("sent.jpg"), await file("posted.jpg"), await file("menu.jpg")];
+    const ordered = async (caption: string) => {
+      const ctx = await asks(`post this now, ${caption}`, {
+        meta: { artifacts: [{ id: sent.id, title: "sent.jpg" }] },
+      });
+      w.fake.answer("INSTAGRAM_POST_IG_USER_MEDIA", { id: `media-${caption}` });
+      done(await call(w, ctx, PREPARE, { image_url: posted.id, caption }));
+      return ctx;
+    };
+    const one = await ordered("one");
+    await comments(other.id, HOLD);
+    done(await call(w, one, PUBLISH, { creation_id: "media-one" }));
+    const two = await ordered("two");
+    await comments(posted.id, HOLD);
+    card(await call(w, two, PUBLISH, { creation_id: "media-two" }));
+    const three = await ordered("three");
+    await comments(sent.id, HOLD);
+    card(await call(w, three, PUBLISH, { creation_id: "media-three" }));
+    expect(published(w)).toHaveLength(1);
+  });
+
   test("a post set whole for another day waits for them too, and what its run prepared", async () => {
     const w = await world();
     const ctx = await asks("post this on Friday at ten");
@@ -1042,6 +1289,9 @@ describe("a later word that holds the post always counts", () => {
     );
     done(await call(w, ctx, PREPARE, await post()));
     await say("thanks! and order more flour");
+    // Where the agent takes no part, their words are read by no one.
+    const apart = await createChannel(f.db, f.owner.id, f.org.id, { name: "apart" });
+    await say(HOLD, { channelId: apart.id });
     done(await call(w, ctx, PUBLISH, { creation_id: "c-1" }));
     expect(published(w)).toHaveLength(1);
 

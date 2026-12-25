@@ -1505,7 +1505,8 @@ export function createScheduleToolSource(deps: Omit<RoutineDeps, "db">): ToolSou
           });
           if (!prepared.ok) return { content: prepared.message, isError: true };
           // Changed content or time: the earlier approval covers nothing any more.
-          if (replaced) await cancelAheadApproval(routineDeps(ctx), requester, ctx.orgId, replaced.id);
+          if (replaced)
+            await cancelAheadApproval(routineDeps(ctx), requester, ctx.orgId, replaced.id, prepared.approval.id);
           if (prepared.scheduled) {
             const { id: approvalId, routineId: id, runAt } = prepared.approval;
             const row = undoable && id && runAt ? await routineRow(ctx.db, ctx.orgId, id) : null;
