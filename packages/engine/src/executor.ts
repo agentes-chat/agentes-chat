@@ -2338,6 +2338,11 @@ async function executeRunInner(
       .for("share");
     return m !== undefined && wordsGone(m);
   };
+  /** An Undo reaches an agent that isn't in the channel only when it was asked from there (`askAgain`). */
+  const goneEnd = async () => ({
+    continuation: { outcome: "done", rule: MESSAGE_DELETED } as const,
+    ...((await askedFromOutside(db, run)) ? { askedOnce: true } : {}),
+  });
   /**
    * The person's message it answers was deleted before it did anything: it ends without a word (ADR 0336 §9), and an
    * Undo asks it again (`askAgain`). What else was sent to it gets a run of its own. False: it did something (its turn
@@ -2348,15 +2353,15 @@ async function executeRunInner(
     const began = run.turns > 0 || t?.executedCalls || t?.pending || t?.interruptedTurn || t?.continued || t?.reattach;
     if (began || run.background || run.workId || (await didWork(db, run.id))) return false;
     await deferred;
-    const end = { outcome: "done", rule: MESSAGE_DELETED } as const;
+    const end = await goneEnd();
     const over = await db.transaction(async (tx) => {
       if (!(await staysDeleted(tx))) return false;
       await unreadBeside(tx, run);
       if (!(await transitionRun(tx, run.id, "running", "done", { error: null }))) return false;
-      return addRunStep(tx, run, "context", { continuation: end, passed: { how: "deleted", silent: true } });
+      return addRunStep(tx, run, "context", { ...end, passed: { how: "deleted", silent: true } });
     });
     if (!over) return false;
-    turnEnd = end;
+    turnEnd = end.continuation;
     await publishChannelEvent(deps.pubsub, { type: "agent.passed", ...where });
     await publishChannelEvent(deps.pubsub, event("done"));
     await finished("done", undefined, undefined, undefined, true);
@@ -5242,10 +5247,10 @@ async function executeRunInner(
     let result: Message | null;
     if (how === "deleted" && !run.workId && triggerMessage?.authorType === "person") {
       // An Undo asks it again, as one that ended before it began (`endUnasked`).
-      const end = { outcome: "done", rule: MESSAGE_DELETED } as const;
+      const end = await goneEnd();
       const over = await db.transaction(async (tx) => {
         if (!(await staysDeleted(tx))) return null;
-        await addRunStep(tx, run, "context", { continuation: end, passed });
+        await addRunStep(tx, run, "context", { ...end, passed });
         return { result: await finishReply(tx, t, null) };
       });
       if (!over) {
@@ -5255,7 +5260,7 @@ async function executeRunInner(
         if (plan.kind !== "model") nextPrompt = ANSWER_NUDGE;
         return false;
       }
-      turnEnd = end;
+      turnEnd = end.continuation;
       result = over.result;
     } else {
       await addRunStep(db, run, "context", { passed });

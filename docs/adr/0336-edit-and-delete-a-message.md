@@ -207,7 +207,7 @@ itself.
   included: when it wakes, before anything is asked of either. One whose first turn did something, or still runs on its
   computer after its server went, has begun. What else was sent to it, read already or not, gets a run of its own.
 - **Undo within a day asks again** the agents whose run ended without a word because of the delete, if they are still in
-  the channel and the run did nothing: a new one takes its place. The run ends in one transaction that holds the
+  the channel, or the message asked them from outside it, and the run did nothing: a new one takes its place. The run ends in one transaction that holds the
   message, so an Undo at that moment either keeps it going or finds it ended.
 - **Earlier versions** open with `expand` and the message's id, masked as for people, only where the agent may read the
   message. An edited message's line in the history and in `read_conversation` says so, with that id. Of a deleted one,

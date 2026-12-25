@@ -492,7 +492,12 @@ export async function restoreMessage(
 const ASK_AGAIN_MS = 86_400_000;
 async function askAgain(tx: Executor, m: Message) {
   const ended = await tx
-    .select()
+    .select({
+      run: agentRuns,
+      // Spelled out: a one-table select renders its columns unqualified.
+      askedOnce: sql<boolean>`exists (select 1 from ${agentRunSteps} s where s.run_id = "agent_runs".id
+        and s.data ? 'askedOnce')`,
+    })
     .from(agentRuns)
     .where(
       and(
@@ -509,10 +514,10 @@ async function askAgain(tx: Executor, m: Message) {
     tx,
     m.orgId,
     m.channelId,
-    ended.map((r) => r.agentId),
-    { requesterUserId: m.authorUserId },
+    ended.map((r) => r.run.agentId),
+    { requesterUserId: m.authorUserId, askedOnce: ended.flatMap((r) => (r.askedOnce ? [r.run.agentId] : [])) },
   );
-  for (const old of ended) {
+  for (const { run: old } of ended) {
     if (!reached.some((a) => a.id === old.agentId) || (await didWork(tx, old.id, true))) continue;
     await tx.delete(agentRuns).where(eq(agentRuns.id, old.id));
     const next = await startOrJoinRun(tx, m, old.agentId, old.trigger, { after: old });

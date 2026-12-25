@@ -148,6 +148,22 @@ describe("deleted before the run begins", () => {
     expect(await said()).toEqual([]);
   });
 
+  test("asked once from outside the channel, an Undo asks that agent again", async () => {
+    const { read, reply } = reader();
+    f = await setup({ reply });
+    await f.db
+      .delete(schema.channelMembers)
+      .where(and(eq(schema.channelMembers.channelId, f.general.id), eq(schema.channelMembers.agentId, f.agent.id)));
+    const m = await post("@dev publica a nota", { askOnce: [f.agent.id] });
+    await remove(m.id);
+    await drain();
+    expect(read).toEqual([]);
+    await restore(m.id);
+    await drain();
+    expect(read[0]).toContain("publica a nota");
+    expect(await said()).toEqual(["Resposta 1"]);
+  });
+
   test("gone while the run gets ready, it ends the same", async () => {
     const { read, reply } = reader();
     let id = "";
