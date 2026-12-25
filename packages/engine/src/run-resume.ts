@@ -2,7 +2,6 @@ import type { PubSub } from "@agenteschat/adapters";
 import { and, type Database, type Executor, eq, inArray, isNotNull, or, schema, sql } from "@agenteschat/db";
 import { OWN_SIGN_IN } from "@agenteschat/providers/plans";
 import { routineBriefOfRun } from "./background";
-import { AI_WAIT_CODES } from "./brains/select";
 import type { BrainKind, ToolResult } from "./brains/types";
 import { threadIsConfidential } from "./confidential";
 import { deliverNotice, publishDelivery } from "./delivery";
@@ -314,6 +313,8 @@ export async function resumeRunsWaitingForMachine(
   options: { pubsub?: PubSub; now?: Date; ai?: { kind: BrainKind; accountId?: string; agentId?: string } } = {},
 ): Promise<string[]> {
   const { ai } = options;
+  // Imported on use: `brains/select.ts` first would load the engine's import cycle from the wrong side.
+  const aiCodes = ai ? [...(await import("./brains/select")).AI_WAIT_CODES] : [];
   const wait = sql`${runState}->'waitingForBrain'`;
   const rows = await db
     .select({
@@ -331,7 +332,7 @@ export async function resumeRunsWaitingForMachine(
         ai
           ? and(
               eq(agentRuns.waitingMachineId, machineId),
-              inArray(sql`${wait}->>'code'`, [...AI_WAIT_CODES]),
+              inArray(sql`${wait}->>'code'`, aiCodes),
               sql`${wait}->>'kind' = ${ai.kind}`,
               // Waits stored without their sign-in: the agent's own.
               sql`coalesce(${wait}->>'account', ${agents.brainAccountId}::text, ${OWN_SIGN_IN}) = ${ai.accountId ?? OWN_SIGN_IN}`,
