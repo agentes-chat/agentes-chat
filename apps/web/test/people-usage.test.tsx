@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, test } from "bun:test";
+import { afterEach, describe, expect, spyOn, test } from "bun:test";
 import { setupDom } from "@agenteschat/ui/testing/dom";
 
 setupDom();
@@ -21,6 +21,12 @@ const text = (el: Element | null | undefined) => (el?.textContent ?? "").replace
 const tab = async (name: string) => {
   await act(async () => fireEvent.mouseDown(screen().getByRole("tab", { name }), { button: 0 }));
   await settle(6);
+};
+const pickPeriod = async (name: string) => {
+  const select = screen().getByRole("combobox", { name: "Período" });
+  select.focus();
+  await act(async () => fireEvent.keyDown(select, { key: "Enter" }));
+  await click(screen().getByRole("option", { name }));
 };
 
 const people: PeopleUsage = {
@@ -204,6 +210,18 @@ describe("IA e uso › Pessoas", () => {
 
     await click(row("João"));
     expect(text(screen().getByRole("dialog", { name: "João" }))).toContain("≈ US$ 30,00 usados");
+  });
+
+  test("another period is read once, not again on every draw", async () => {
+    const state = seedState();
+    state.peopleUsage = people;
+    const api = createFakeApi(state);
+    const read = spyOn(api.orgs, "peopleUsage");
+    await renderApp(`/org/${ORG_ID}/settings/usage?tab=people`, { api });
+    await settle(5);
+    const before = read.mock.calls.length;
+    await pickPeriod("Últimos 7 dias");
+    expect(read.mock.calls.length).toBe(before + 1);
   });
 
   test("only API keys: amounts as they are, no ⓘ on the column", async () => {

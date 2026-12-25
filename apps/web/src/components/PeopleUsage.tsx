@@ -79,7 +79,7 @@ import {
 import { useQueryClient } from "@tanstack/react-query";
 import { Link, useNavigate } from "@tanstack/react-router";
 import type { TFunction } from "i18next";
-import { type CSSProperties, Fragment, type ReactNode, useEffect, useState } from "react";
+import { type CSSProperties, Fragment, type ReactNode, useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { ActorAvatar, AgentAvatar } from "@/components/AgentAvatar";
 import { AskAgentButton } from "@/components/AskAgentButton";
@@ -254,7 +254,8 @@ function PeopleView({ switcher, person, onLimits }: { switcher: ReactNode; perso
   useEffect(() => {
     if (person) setOpen(person);
   }, [person]);
-  const range = usagePeriod(period);
+  // Kept between draws: it starts so many days before now, and another now would be another read each time.
+  const range = useMemo(() => usagePeriod(period), [period]);
   const usage = usePeopleUsage(org.id, range);
   if (usage.isLoading) return <LoadingList count={6} avatar trailing />;
   if (!usage.data) return <ErrorState error={usage.error} onRetry={() => void usage.refetch()} />;
