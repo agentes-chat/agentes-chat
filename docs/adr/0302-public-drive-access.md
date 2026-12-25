@@ -1,6 +1,6 @@
 # 0302. Public Drive access
 
-- Status: Amended by [0309](0309-file-only-public-links.md) for file selection
+- Status: Amended by [0309](0309-file-only-public-links.md) for file selection, and on 2026-12-25 (below)
 - Date: 2026-12-13
 - Supersedes [0300](0300-temporary-drive-links.md)
 
@@ -38,3 +38,32 @@ records the lifetime. Requests already pending when this change ships retain the
 An unexpired URL can be forwarded. A link without a deadline may remain readable indefinitely.
 Revocation stops future reads at all its addresses. Recipients can keep copies they already saved.
 Reachability from outside a private network requires a publicly accessible host and routing.
+
+## Amendment, 2026-12-25: an address that serves nothing else
+
+What people and agents publish should never answer from the address people sign in on: a harmful file
+there costs the whole app its good name, and any site could embed its pictures. `DRIVE_PUBLIC_URL`
+used to change only the address written in a link, while every link kept working on the app's.
+
+- **Old links move.** With the setting on, a GET or HEAD of `/s/*` and `/api/public-drive/*` on any
+  other name (the app's, a registered host's) answers a 307 to the same path and query on the content
+  address, `no-store`. The target's origin is the setting's, never the request's.
+- **The content address serves nothing else.** The first middleware of the app answers a plain 404 to
+  every request there but public links, the viewer's built files, `/robots.txt` (disallow all), the
+  report form and a first page that says what the address is. WebSocket upgrades are refused too. It
+  holds whatever the web server in front sends. An address the app itself is opened at (`PUBLIC_URL`,
+  `EXTRA_TRUSTED_ORIGINS`) is never closed this way: set there, `DRIVE_PUBLIC_URL` only names links.
+- **A notice on top.** Every page of a link starts with "Made by a user or an agent. Not verified by
+  agentes.chat.", with no way to close it. The server writes it into the page's HTML, in the
+  browser's language. The product's logo is gone from the page, and its title is the file's alone.
+- **A person sees the page, a program the bytes.** `/s/<code>` and the direct file address no longer
+  answer a picture, a video or a sound to a browser's own navigation: it gets the viewer, under the
+  notice. An `<img>`, a connector or curl gets the bytes as before. `?download` always sends the file.
+- **Report.** With `CONTENT_REPORT_EMAIL` set and email on, the notice ends with Report: a form on the
+  same address that takes one JSON POST from its own page, with no session, limited by network and by
+  link. It becomes one email with the link, the choice, what was typed as inert text, and the ids of
+  the workspace, the file and the person who shared it. The link's code reaches the form after a `#`,
+  so no log keeps it.
+
+Without `DRIVE_PUBLIC_URL` links stay on the app's address, with the notice, the pages and Report.
+A direct file address given to a program still carries no warning, and neither does a download.
