@@ -72,6 +72,7 @@ export {
   GroupedRow,
   type GroupedRowProps,
   GroupedTextField,
+  ROW_ICON,
 } from "./Grouped";
 export { HoldButton, type HoldButtonProps, holdFree } from "./HoldButton";
 export { haptics } from "./haptics";
@@ -149,7 +150,7 @@ export { PullOrbit } from "./PullOrbit";
 export { PAGE_X } from "./page";
 export { type BadgePresence, badgeCell } from "./presence-badge";
 export { RefreshControl } from "./RefreshControl";
-export { RoleMark } from "./RoleMark";
+export { ROLE_MARK, RoleMark } from "./RoleMark";
 export { RoomyPage, useRowSize } from "./RoomyPage";
 export { Row, type RowProps } from "./Row";
 export { ROW_CARD_INSET, RowAction } from "./RowAction";

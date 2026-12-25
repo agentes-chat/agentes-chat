@@ -5,6 +5,7 @@ import { useTranslation } from "react-i18next";
 import { type LayoutChangeEvent, Platform, StyleSheet, View } from "react-native";
 import {
   createTray,
+  GROUPED_ROW,
   GroupedHeader,
   GroupedList,
   GroupedRow,
@@ -26,13 +27,14 @@ import { sectionsOf } from "./picker-sections";
 import { setSheetUp } from "./sheet-up";
 
 /**
- * What leads an option: a person's photo (or initial), an agent's living face, an icon's tile, a mark of the caller's
- * own (a widget kind's glyph), or nothing.
+ * What leads an option: a person's photo (or initial), an agent's living face, a line icon, a service's or a maker's
+ * logo in the icon's place, a mark of the caller's own (a widget kind's glyph), or nothing.
  */
 export type PickLeading =
   | { kind: "person"; userId: string }
   | { kind: "agent"; agentId: string }
   | { kind: "icon"; name: IconName }
+  | { kind: "logo"; logo: ReactNode }
   | { kind: "node"; node: ReactNode };
 
 export interface PickOption {
@@ -86,8 +88,6 @@ const LIVE_UP_TO = 12;
  */
 const SEARCH_DETENTS = [0.7, 1];
 const TYPING_DETENTS = [1];
-/** A person's or an agent's face before an option. */
-const FACE = 36;
 /** The check on the action in use. */
 const CHECK = 18;
 
@@ -358,10 +358,11 @@ function PickList({
                     {...(o.value ? { value: o.value } : {})}
                     {...(o.depth && !typed ? { depth: o.depth, labelLines: 0 } : {})}
                     {...(lead?.kind === "icon" ? { icon: lead.name } : {})}
+                    {...(lead?.kind === "logo" ? { logo: lead.logo } : {})}
                     {...(lead?.kind === "person"
-                      ? { leading: <Face who={{ type: "person", id: lead.userId }} size={FACE} /> }
+                      ? { leading: <Face who={{ type: "person", id: lead.userId }} size={GROUPED_ROW.lead} /> }
                       : lead?.kind === "agent"
-                        ? { leading: <AgentFace agentId={lead.agentId} size={FACE} framed live={live} /> }
+                        ? { leading: <AgentFace agentId={lead.agentId} size={GROUPED_ROW.lead} framed live={live} /> }
                         : lead?.kind === "node"
                           ? { leading: lead.node }
                           : {})}

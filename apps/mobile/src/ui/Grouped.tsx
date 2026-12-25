@@ -52,9 +52,9 @@ import { inlineFigure, leadBox, listTextLayout } from "./type-scale";
 const ANDROID = Platform.OS === "android";
 
 /**
- * What leads a row (ADR 0337): a line icon in the row's ink, 22 in a column of its own so the words start 52 in; in a
- * list where some row leads with a face or a mark, every icon stands in the face's column, so all the words of a list
- * start on one line (64 in).
+ * What leads a row (ADR 0337): a line icon in the row's ink or a service's own logo, 22 in a column of its own so the
+ * words start 52 in; in a list where some row leads with a face, every icon stands in the face's column, so all the
+ * words of a list start on one line (64 in).
  */
 const LEAD = GROUPED_ROW.lead;
 const ICON = 22;
@@ -114,8 +114,8 @@ const ROW_IN = FadeIn.duration(motion.fast);
 /** The side room of the sheet body a list lies in (`SheetLists`); null on a page. */
 const SheetInset = createContext<number | null>(null);
 /**
- * A list where a row leads with a face or a mark (`leading`): a line icon of another row stands in that wider column
- * too, so every row's words start at one place (the AIs and "More options", "Another AI").
+ * A list where a row leads with a face (`leading`): a line icon of another row stands in that wider column too, so every
+ * row's words start at one place (the people and "Add someone").
  */
 const WideLead = createContext(false);
 
@@ -138,7 +138,7 @@ const useRowSides = () => useContext(SheetInset) ?? GROUPED_ROW.padX;
  */
 export const RowFirstLine = createContext<((middle: number | null) => void) | null>(null);
 
-/** A line icon leading a row, inside its lead's column. */
+/** A line icon or a logo leading a row, inside its lead's column. */
 export const ROW_ICON = ICON;
 /** The lines under a row's label. */
 export const ROW_SMALL = SMALL_TEXT;
@@ -173,13 +173,13 @@ function useSheetBleed() {
  */
 function leads(props: unknown, depth = 0): boolean {
   if (!props || typeof props !== "object" || depth > 2) return false;
-  const p = props as { icon?: unknown; leading?: unknown; children?: unknown };
-  if (p.icon || p.leading) return true;
+  const p = props as { icon?: unknown; logo?: unknown; leading?: unknown; children?: unknown };
+  if (p.icon || p.logo || p.leading) return true;
   const inner = isValidElement(p.children) ? p.children.props : null;
   return inner ? leads(inner, depth + 1) : false;
 }
 
-/** Whether a row leads with a view of its own (a face, a mark), read off it as `leads` does. */
+/** Whether a row leads with a view of its own (a face), read off it as `leads` does. */
 function leadsWide(props: unknown, depth = 0): boolean {
   if (!props || typeof props !== "object" || depth > 2) return false;
   const p = props as { leading?: unknown; children?: unknown };
@@ -412,7 +412,12 @@ interface RowProps {
   icon?: IconName;
   /** In `icon`'s place: a brand's one-color logo at this address, in the icon's box and color. */
   mark?: string | null;
-  /** Anything else on the left (an organization's tile). */
+  /**
+   * In `icon`'s place and size: a service's or a maker's own logo, bare and in its own colors (`ProviderLogo` and
+   * `ConnectorIcon` at `size="row"`), so a list of apps stands on the line icons' column with no tile in it.
+   */
+  logo?: ReactNode;
+  /** Anything else on the left: who it is (a face), an organization's mark, a file's page. */
   leading?: ReactNode;
   /** What `leading` says when it is words (an account's place in an order): VoiceOver reads it before the label. */
   leadingSaid?: string;
@@ -527,6 +532,14 @@ export function GroupedRow({ hint, status, ...props }: GroupedRowProps) {
   return hint ? <HintedRow {...row} hint={hint} /> : <Row {...row} />;
 }
 
+/** A row's line icon, or the one-color logo that stands in its place. */
+const iconOf = (icon: IconName, mark: string | null | undefined, color: string) =>
+  mark ? (
+    <MarkIcon uri={mark} fallback={icon} size={ICON} color={color} />
+  ) : (
+    <Icon name={icon} size={ICON} color={color} />
+  );
+
 /** VoiceOver merges a button inside the row's button into it: the row reads the note out with its label. */
 function HintedRow({ hint, ...props }: RowProps & { hint: { name: string; text: string } }) {
   // Follows the label, or shares the controls' line when accessibility text needs the whole width.
@@ -552,6 +565,7 @@ function Row({
   belowText,
   icon,
   mark,
+  logo,
   leading,
   leadingSaid,
   value,
@@ -658,8 +672,10 @@ function Row({
           onPress();
         }
       : onPress;
+  // A line icon or a logo: one column, one size.
+  const glyph = logo ?? (icon ? iconOf(icon, mark, danger ? c.danger : c.ink2) : null);
   // What goes under the label goes under the lead too: the lead, the label and the end share one centred line.
-  const flat = media && Boolean(icon || leading);
+  const flat = media && Boolean(glyph || leading);
   const separate =
     fullWidth &&
     !tree &&
@@ -668,7 +684,7 @@ function Row({
     !actions &&
     !buttons &&
     !remove &&
-    (toggle !== undefined || (chevron && Boolean(icon)));
+    (toggle !== undefined || (chevron && Boolean(glyph)));
   const hasUnder = Boolean(summary || sub || below || belowText);
   // How many lines the label, the value under it and the small line took as laid out: one each until their text says
   // otherwise.
@@ -735,21 +751,12 @@ function Row({
   }, [tellLine, lineMiddle]);
   // A pressed row button: the sunken fill on iOS; Android's press is its ripple.
   const pressedFill = ANDROID ? null : { backgroundColor: c.sunken };
-  const iconColor = danger ? c.danger : c.ink2;
   // A level's guide runs down the middle of its row's lead.
   const guideX = sides + (leading || wideLead ? LEAD : ICON_COLUMN) / 2;
   const lead = (
     <>
       {/* A lone action's words stand alone in the middle of its row: no icon beside them. */}
-      {icon && !centered ? (
-        <View style={[wideLead ? styles.lead : styles.icon, iconOnLine, dim]}>
-          {mark ? (
-            <MarkIcon uri={mark} fallback={icon} size={ICON} color={iconColor} />
-          ) : (
-            <Icon name={icon} size={ICON} color={iconColor} />
-          )}
-        </View>
-      ) : null}
+      {glyph && !centered ? <View style={[wideLead ? styles.lead : styles.icon, iconOnLine, dim]}>{glyph}</View> : null}
       {leading ? <View style={[styles.lead, dim]}>{leading}</View> : null}
     </>
   );
@@ -1084,7 +1091,7 @@ function Row({
       ))}
       {separate ? (
         <>
-          {icon || leading ? (
+          {glyph || leading ? (
             <View style={styles.mediaHead}>
               {lead}
               <View style={styles.grow} />
@@ -1094,7 +1101,7 @@ function Row({
           ) : null}
           {labelText}
           {under}
-          {!icon && !leading ? (
+          {!glyph && !leading ? (
             <View style={styles.separateEnd}>
               {labelAfter}
               {end}
