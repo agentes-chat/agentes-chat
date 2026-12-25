@@ -46,7 +46,7 @@ import { ConflictError, ForbiddenError, NotFoundError, ValidationError } from ".
 import { publishChannelEvent, publishListChanged } from "./events";
 import { MODEL_FILE_READ_BYTES, type ModelFile, openForModel, tooBigToReadNote, transcriptKey } from "./file-reader";
 import { FontError, fontMediaType, readFont, sniffFont } from "./fonts/sfnt";
-import { andList, formatBytes, tableToCsv } from "./format";
+import { andList, cutText, formatBytes, tableToCsv } from "./format";
 import { imageSize, pictureSize, videoSize } from "./image-size";
 import { originOfActor } from "./live/access";
 import { type FileConversationSummary, fileConversationSummaries } from "./live/conversation";
@@ -733,18 +733,23 @@ export function fileContentType(name: string, given?: string | null): string {
   return plain ? g : "application/octet-stream";
 }
 
-/** The original file name, cleaned: no folders, no control characters, at most 255 characters (extension kept). */
-export function cleanFileName(raw: string): string {
+/**
+ * The original file name, cleaned: no folders, no control characters, at most 255 characters (extension kept).
+ * `untitled`: the name of one with nothing left, which is refused without it.
+ */
+export function cleanFileName(raw: string, untitled?: string): string {
   const base = (raw.split(/[\\/]/).at(-1) ?? "")
     // biome-ignore lint/suspicious/noControlCharactersInRegex: stripping them is the point
     .replace(/[\u0000-\u001f\u007f"]/g, "")
     .trim();
-  if (!base || base === "." || base === "..")
+  if (!base || base === "." || base === "..") {
+    if (untitled) return untitled;
     throw new ValidationError("the file needs a name", "artifact.file_name_required");
+  }
   const max = ARTIFACT_LIMITS.fileNameChars;
   if (base.length <= max) return base;
   const ext = extensionOf(base);
-  return ext && ext.length < 20 ? `${base.slice(0, max - ext.length - 1)}.${ext}` : base.slice(0, max);
+  return ext && ext.length < 20 ? `${cutText(base, max - ext.length - 1)}.${ext}` : cutText(base, max);
 }
 
 const isTextFile = (name: string, contentType: string) =>
@@ -2092,6 +2097,43 @@ async function savedFileContent(
   return storedFileContent(name, blob, (await store.get(blob.key))?.body ?? new Uint8Array(0));
 }
 
+/** The file the actor already keeps of these bytes in this very thread (another's may be erased with it, ADR 0190). */
+async function sameBytesHere(
+  db: Database,
+  actor: ArtifactActor,
+  orgId: string,
+  place: { channelId: string | null; threadId: string | null },
+  bytes: Uint8Array,
+) {
+  if (!place.channelId) return null;
+  const author = authorOf(actor);
+  const rows = await db
+    .select({ artifact: artifacts, version: artifactVersions })
+    .from(artifacts)
+    .innerJoin(
+      artifactVersions,
+      and(eq(artifactVersions.artifactId, artifacts.id), eq(artifactVersions.version, artifacts.currentVersion)),
+    )
+    .where(
+      and(
+        eq(artifacts.orgId, orgId),
+        eq(artifacts.channelId, place.channelId),
+        place.threadId ? eq(artifacts.threadId, place.threadId) : isNull(artifacts.threadId),
+        eq(artifacts.kind, "file"),
+        eq(artifacts.untrusted, true),
+        eq(artifacts.createdByType, author.type),
+        eq(artifacts.createdById, author.id),
+        isNull(artifacts.deletedAt),
+        eq(artifactVersions.sha256, sha256Hex(bytes)),
+      ),
+    )
+    .orderBy(desc(artifacts.updatedAt))
+    .limit(5);
+  // In the agents' DM, one made for another person isn't read here.
+  for (const row of rows) if (await canRead(db, actor, orgId, row.artifact)) return row;
+  return null;
+}
+
 /**
  * Stores any bytes as a `file` artifact (version 1), with the original name,
  * type, size and SHA-256 (ADR 0025). Always untrusted: downloaded as an
@@ -2112,11 +2154,23 @@ export async function createFileArtifact(
     folderId?: string | null;
     note?: string | null;
     author?: ArtifactAuthor;
-    /** What a tool brought back for the agent to work on, not saved for anyone: it stays in the run's conversation. */
+    /**
+     * What a tool brought back for the agent to work on, not saved for anyone: it stays in the run's conversation, and
+     * the same bytes brought again are the file already there.
+     */
     byProduct?: boolean;
   },
 ): Promise<ArtifactDetailView> {
   const place = await (input.byProduct ? placeNew : placeFile)(deps.db, actor, orgId, input);
+  const same = input.byProduct && input.bytes ? await sameBytesHere(deps.db, actor, orgId, place, input.bytes) : null;
+  if (same) {
+    const { artifact, version } = same;
+    return detail(
+      view(artifact, editableKind(artifact.kind)),
+      version.version,
+      fileContent(version, input.bytes ?? null),
+    );
+  }
   const file = fileInput(deps, input);
   const { artifact, blob } = await insertArtifact(deps, actor, orgId, {
     ...place,
