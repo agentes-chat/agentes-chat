@@ -97,7 +97,7 @@ export const MESSAGE_FILES = list(
   MAX_MESSAGE_ATTACHMENTS,
 )
   .optional()
-  .describe("Files to attach: file_id, or name with text or base64");
+  .describe("file_id, or name with text or base64");
 type MessageFiles = z.output<typeof MESSAGE_FILES>;
 
 /** Past this many characters of new files, a send answers at once: its whole request stays in memory until it does. */
