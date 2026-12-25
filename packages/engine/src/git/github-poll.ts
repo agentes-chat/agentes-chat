@@ -341,7 +341,8 @@ async function pollRepo(r: Round, repo: string, authored: number[]) {
       const opened = event === "issues" ? { issue: target } : { pull_request: { ...target, head } };
       await queue(event, { action: "opened", sender: i.user, ...opened });
     }
-    // Only an item an agent opened hears its close; who closed it is on the item alone (the app's own isn't news).
+    // Only an item an agent opened hears its close; who closed it is on the item alone (the app's
+    // own reaches only its tasks).
     if (i.state !== "closed" || !after(i.closed_at, since) || !authored.includes(Number(i.number))) continue;
     const closer = obj(obj(await readJson(r, repo, `issues/${Number(i.number)}`)).closed_by);
     if (typeof closer.id !== "number") continue;

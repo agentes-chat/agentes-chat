@@ -31,6 +31,7 @@ import {
   type RoutineBrief,
   searchVisible,
   setCriterion,
+  settleLinkedPull,
   type ToolContext,
   updateIssue,
   ValidationError,
@@ -765,6 +766,114 @@ describe("issues", () => {
         addPullRequest: { number: 4, url: "javascript:alert(1)" },
       }),
     ).rejects.toBeInstanceOf(ValidationError);
+  });
+
+  /** A task in review with these pull requests linked by the agent, and what a merge or a close of one leaves. */
+  async function inReview(numbers: number[], input: { criteria?: string[] } = {}) {
+    f = await setup();
+    const deps = { db: f.db, pubsub: f.pubsub };
+    const owner = person(f.owner.id);
+    const agent = { type: "agent" as const, agentId: f.agent.id, channelId: f.general.id, runId: crypto.randomUUID() };
+    const url = (n: number) => `https://github.com/acme/app/pull/${n}`;
+    const task = await createIssue(deps, owner, f.org.id, { title: "Fix the login", ...input });
+    for (const n of numbers) {
+      await updateIssue(deps, agent, f.org.id, task.id, { addPullRequest: { number: n, url: url(n) } });
+    }
+    return {
+      deps,
+      owner,
+      agent,
+      task,
+      url,
+      settle: (n: number, state: "merged" | "closed" = "merged", actor: WorkActor | null = null) =>
+        settleLinkedPull(deps, f.org.id, { url: url(n), state }, { actor, login: "octocat" }),
+      read: () => getIssue(f.db, owner, f.org.id, { id: task.id }),
+      /** The history's rows about merges and the move to done. */
+      said: async () =>
+        (await listIssueActivity(f.db, owner, f.org.id, task.id)).filter(
+          (a) => a.event?.startsWith("pr_merged") || a.textParams?.status === "done",
+        ),
+    };
+  }
+
+  test("a merged pull request closes its task in review once, and the history says who merged it", async () => {
+    const { deps, owner, task, settle, read, said } = await inReview([7]);
+    expect((await read()).status).toBe("in_review");
+    await settle(7, "merged", { type: "person", id: f.owner.id });
+    expect(await read()).toMatchObject({ status: "done", pullRequests: [{ number: 7, state: "merged" }] });
+    const author = { type: "person", id: f.owner.id };
+    expect(await said()).toMatchObject([
+      { textCode: "pr_merged", textParams: { number: "7" }, author },
+      { textCode: "status_changed", textParams: { status: "done" }, author, auto: true },
+    ]);
+    expect((await said())[0]?.textParams).not.toHaveProperty("login");
+
+    // The same merge told again leaves a task someone reopened as it is.
+    await updateIssue(deps, owner, f.org.id, task.id, { status: "in_review" });
+    await settle(7);
+    expect((await read()).status).toBe("in_review");
+    expect(await said()).toHaveLength(2);
+  });
+
+  test("merged by someone who is nobody's here: the history keeps their GitHub name beside who linked it", async () => {
+    const { settle, said } = await inReview([7]);
+    await settle(7);
+    const outside = { author: { type: "agent", id: f.agent.id }, textParams: { login: "octocat" } };
+    expect(await said()).toMatchObject([
+      { textCode: "pr_merged", text: "merged PR #7 (octocat on GitHub)", ...outside },
+      { textCode: "status_changed", ...outside },
+    ]);
+  });
+
+  test("a merge with a criterion or a sub-task still open leaves the task in review and says why", async () => {
+    const { deps, owner, task, settle, read, said } = await inReview([7, 8, 9], { criteria: ["Tests", "Docs"] });
+    const step = await createIssue(deps, owner, f.org.id, { title: "Step", parentIssueId: task.id });
+    const dropped = await createIssue(deps, owner, f.org.id, { title: "Dropped", parentIssueId: task.id });
+    await updateIssue(deps, owner, f.org.id, dropped.id, { status: "canceled" });
+    await settle(7);
+    for (const c of task.criteria) await setCriterion(deps, owner, f.org.id, task.id, c.id, true);
+    await settle(8);
+    expect((await read()).status).toBe("in_review");
+    expect(await said()).toMatchObject([
+      { textCode: "pr_merged_open_criteria", textParams: { number: "7", count: "2", status: "in_review" } },
+      { textCode: "pr_merged_open_steps", textParams: { number: "8", count: "1", status: "in_review" } },
+    ]);
+    await updateIssue(deps, owner, f.org.id, step.id, { status: "done" });
+    await settle(9);
+    expect((await read()).status).toBe("done");
+  });
+
+  test("another open pull request, or work stopped on something, keeps the task in review; a closed one doesn't", async () => {
+    const { task, settle, read, said } = await inReview([7, 8, 9, 10]);
+    await settle(7);
+    expect(await said()).toMatchObject([{ textCode: "pr_merged_open", textParams: { status: "in_review" } }]);
+    // Closed without merging: nothing said, and the task never closes for it.
+    await settle(8, "closed");
+    await settle(9, "closed");
+    expect(await said()).toHaveLength(1);
+    expect(await read()).toMatchObject({ status: "in_review", pullRequests: [{}, { state: "closed" }, {}, {}] });
+    await f.db
+      .update(schema.issues)
+      .set({ blocked: { reason: "paused", since: new Date().toISOString() } })
+      .where(eq(schema.issues.id, task.id));
+    await settle(10);
+    expect((await said()).at(-1)?.textCode).toBe("pr_merged_open");
+    // Closed, opened again and then merged.
+    await f.db.update(schema.issues).set({ blocked: null }).where(eq(schema.issues.id, task.id));
+    await settle(9);
+    expect((await read()).status).toBe("done");
+  });
+
+  test("a merge leaves a task that isn't in review where it is, and a link made again keeps that it merged", async () => {
+    const { deps, owner, agent, task, url, settle, read, said } = await inReview([7]);
+    await updateIssue(deps, owner, f.org.id, task.id, { status: "in_progress" });
+    await settle(7);
+    expect(await read()).toMatchObject({ status: "in_progress", pullRequests: [{ number: 7, state: "merged" }] });
+    expect(await said()).toEqual([]);
+    await updateIssue(deps, agent, f.org.id, task.id, { addPullRequest: { number: 7, url: url(7) } });
+    await updateIssue(deps, agent, f.org.id, task.id, { addPullRequest: { number: 8, url: url(8) } });
+    await settle(8);
+    expect((await read()).status).toBe("done");
   });
 
   test("a deleted message makes no task", async () => {

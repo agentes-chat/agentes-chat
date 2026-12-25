@@ -6,12 +6,13 @@ import { UUID } from "../authority";
 import { routineBriefOfRun } from "../background";
 import { requireChannelAccess } from "../channels";
 import { codeSessionOnBranch, codeSessionPrMerged, recordCodeSessionPr } from "../code-sessions";
+import { attributeSubject } from "../context/outcomes";
 import { deliverNotice, publishDelivery } from "../delivery";
 import { eligibleChannelAgents } from "../dispatch";
 import { isAgentOnlyDm, openPersonAgentDm } from "../dms";
 import { ConflictError, NotFoundError } from "../errors";
 import { cutText } from "../format";
-import { queueAfterMerged } from "../issues";
+import { queueAfterMerged, settleLinkedPull } from "../issues";
 import { inMillisecondOf } from "../message-place";
 import { getMessage } from "../messages";
 import type { Notice } from "../notices";
@@ -141,6 +142,10 @@ export interface GitHubItemEvent {
   mentioned: boolean;
   /** A pull request's own events: its head branch (an agent's own is a code session's, ADR 0215). */
   branch?: string;
+  /** A merged pull request: who merged it, when GitHub says (a merge queue's bot is the event's sender). */
+  mergedBy?: { id: number; login: string };
+  /** A pull request the app itself merged or closed: its tasks follow, and nobody is told, since an agent did it. */
+  own?: boolean;
   /** GitHub's `X-GitHub-Delivery`, set when queued: a job run twice brings it once. */
   delivery?: string;
 }
@@ -239,8 +244,9 @@ function failedCheckOf(
  * The event agents hear in what GitHub sent (`X-GitHub-Event` and its payload), null for any other: a comment, a
  * submitted review with something to read, the app's bot asked to review, a pull request, issue or discussion opened
  * naming the app, a pull request merged or closed, an issue closed. Bots' text and what our agents signed are left
- * out, and so is an item the app itself closed (an agent did it). On an agent's own branch (ADR 0215), also a check
- * that failed there and a pull request opened from it that isn't news (`pr_opened`, an agent's own included).
+ * out, and so is an issue the app itself closed (an agent did it); a pull request it merged or closed comes marked
+ * `own`, for its tasks only. On an agent's own branch (ADR 0215), also a check that failed there and a pull request
+ * opened from it that isn't news (`pr_opened`, an agent's own included).
  */
 export function githubAppEventOf(
   event: string | null,
@@ -305,7 +311,9 @@ export function githubAppEventOf(
   // Opened from an agent's own branch, and not news: only the code session working on that branch keeps it.
   if (what.action === "opened" && event === "pull_request" && isAgentBranch(branch) && !mentioned)
     return { ...found, action: "pr_opened", body: "", state: null, mentioned: false, branch };
-  if (own || (what.action === "opened" && !mentioned)) return null;
+  const ownPull = own && closing && event === "pull_request";
+  if ((own && !ownPull) || (what.action === "opened" && !mentioned)) return null;
+  const merger = obj(pr.merged_by);
   return {
     ...found,
     action: what.action,
@@ -313,6 +321,10 @@ export function githubAppEventOf(
     state: what.state ?? null,
     mentioned,
     ...(branch ? { branch } : {}),
+    ...(what.action === "merged" && typeof merger.id === "number"
+      ? { mergedBy: { id: merger.id, login: cutText(str(merger.login), 100) } }
+      : {}),
+    ...(ownPull ? { own: true } : {}),
   };
 }
 
@@ -462,14 +474,34 @@ async function rightHandConversation(db: Database, orgId: string, userId: string
 }
 
 /**
+ * What a merged or closed pull request changes in the tasks it is linked to. The app's own merge is the agent's whose
+ * tool call it was (its `pr_merged` outcome); one no call accounts for keeps the app's name.
+ */
+async function settlePullTasks(deps: { db: Database; pubsub?: PubSub }, orgId: string, e: GitHubItemEvent) {
+  const state = e.action === "merged" ? "merged" : "closed";
+  const who = e.mergedBy ?? e.sender;
+  const outcome = e.own ? await attributeSubject(deps.db, orgId, `${e.repo}#${e.number}`) : null;
+  const member = e.own ? null : await linkedMember(deps.db, orgId, who.id);
+  const actor = member
+    ? { type: "person" as const, id: member.id }
+    : outcome?.kind === "pr_merged" && outcome.agentId
+      ? { type: "agent" as const, id: outcome.agentId }
+      : null;
+  await settleLinkedPull(deps, orgId, { url: e.url, state }, { actor, login: who.login });
+  // A merge counts as its tasks done for the ones waiting on them ("Depois de"), also where one stays in review.
+  if (state === "merged") await queueAfterMerged(deps.db, orgId, e.url);
+}
+
+/**
  * Brings one GitHub event to its agent (job `github_app.event`): the item's agent in the conversation it came from
  * (a merge or a close only of an item the agent opened), else a mention of the app to the right hand, to hand on: in
  * the DM of the member who wrote it, or of whoever connected that GitHub account here for anyone else. A member who
  * may read that conversation and talk to the agent wakes it, behind the run; anyone else leaves a notice only
- * (`refs.outside`). A merge or a close wakes the agent whoever did it. A workspace closed to changes (suspended, or
- * being deleted) takes none. On an agent's own branch, a failed check goes to its code session (`deliverFailedCheck`)
- * and a pull request opened from it is kept there (ADR 0215), its opening and its merge told where the session was
- * opened from (`recordCodeSessionPr`, `codeSessionPrMerged`, ADR 0215 §8).
+ * (`refs.outside`). A merge or a close wakes the agent whoever did it, but the app's own (`own`), which only moves the
+ * tasks its pull request is linked to, as any other does first (`settlePullTasks`). A workspace closed to changes
+ * (suspended, or being deleted) takes none. On an agent's own branch, a failed check goes to its code session
+ * (`deliverFailedCheck`) and a pull request opened from it is kept there (ADR 0215), its opening and its merge told
+ * where the session was opened from (`recordCodeSessionPr`, `codeSessionPrMerged`, ADR 0215 §8).
  */
 export async function handleGitHubAppEvent(
   deps: { db: Database; pubsub?: PubSub },
@@ -479,6 +511,9 @@ export async function handleGitHubAppEvent(
   const { db } = deps;
   if (closedRefusal(await orgStanding(db, orgId))) return "ignored";
   if (e.action === "check_failed") return deliverFailedCheck(deps, orgId, e);
+  const closing = e.action === "merged" || e.action === "closed";
+  if (closing && e.item === "pull_request") await settlePullTasks(deps, orgId, e);
+  if (e.own) return "recorded";
   // A pull request from an agent's own branch: the code session working on that branch keeps it (ADR 0215). Not its
   // state: a merge only fills in one whose opening went unheard. The conversation the session was opened from is told
   // the opening and the merge, each once (ADR 0215 §8): an opening that went unheard is told as the merge.
@@ -489,8 +524,6 @@ export async function handleGitHubAppEvent(
     // A closed session's too (people merge after closing); never what holds the event up.
     if (e.action === "merged") await codeSessionPrMerged(deps, orgId, e.repo, e.branch, pr).catch(() => false);
   }
-  // A merge counts as its tasks done for the ones waiting on them ("Depois de"), whoever opened it.
-  if (e.action === "merged" && e.item === "pull_request") await queueAfterMerged(db, orgId, e.url);
   if (e.action === "pr_opened") return "recorded";
   const [item] = await db
     .select()
@@ -498,7 +531,6 @@ export async function handleGitHubAppEvent(
     .where(
       and(eq(githubItems.orgId, orgId), eq(githubItems.repo, e.repo.toLowerCase()), eq(githubItems.number, e.number)),
     );
-  const closing = e.action === "merged" || e.action === "closed";
   if (closing ? !item?.authored : !item && !e.mentioned) return "ignored";
   const member = await linkedMember(db, orgId, e.sender.id);
   const dmWith = item ? null : (member?.id ?? (await installerOf(db, orgId, e.installationId)));

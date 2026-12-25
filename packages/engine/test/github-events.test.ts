@@ -2,19 +2,26 @@ import { afterEach, describe, expect, test } from "bun:test";
 import { and, eq, schema, sql } from "@agenteschat/db";
 import {
   answerGitHubNotice,
+  createAgent,
+  createIssue,
   GITHUB_EVENT_JOB,
+  getIssue,
   githubAppEventOf,
   githubItemOfCall,
   insertMessage,
+  listIssueActivity,
+  NEW_AGENT_DEFAULTS,
   openAgentDm,
   queueGitHubAppEvent,
   RIGHT_HAND,
   recordGitHubItem,
+  recordOutcome,
   removeChannelMember,
   replyPolicyFor,
   runAuthorityById,
   signedBody,
   type ToolContext,
+  updateIssue,
 } from "../src";
 import { noticeText } from "../src/notices";
 import { runReadOutsideById } from "../src/outside";
@@ -431,8 +438,9 @@ describe("what happens on GitHub wakes the agent it concerns (ADR 0156)", () => 
       pull_request: { number, merged, html_url: `https://github.com/acme/app/pull/${number}` },
     });
     await deliver("pull_request", closed(13, true));
-    // The app itself closed it: an agent did, and knows.
-    expect(await deliver("pull_request", closed(12, true, { id: 9, login: `${SLUG}[bot]`, type: "Bot" }))).toBe(false);
+    // The app itself merged or closed it: an agent did, and knows. Only the tasks hear it.
+    await deliver("pull_request", closed(12, true, APP_BOT));
+    await deliver("pull_request", closed(12, false, APP_BOT));
     expect(await githubNotices()).toEqual([]);
 
     await deliver("pull_request", closed(12, true));
@@ -443,6 +451,68 @@ describe("what happens on GitHub wakes the agent it concerns (ADR 0156)", () => 
     const [run] = await runsOn(notice?.id ?? "");
     expect(run?.agentId).toBe(f.agent.id);
     expect((await runAuthorityById(f.db, f.org.id, run?.id ?? "")).kind).toBe("unattended");
+  });
+
+  /** A task in review whose pull request #12 the agent linked, and #12's end as GitHub tells it. */
+  async function linkedTask() {
+    await world();
+    const deps = { db: f.db, pubsub: f.pubsub };
+    const owner = { type: "person" as const, userId: f.owner.id };
+    const agent = { type: "agent" as const, agentId: f.agent.id, channelId: f.general.id, runId: crypto.randomUUID() };
+    const url = "https://github.com/acme/app/pull/12";
+    const task = await createIssue(deps, owner, f.org.id, { title: "Fix the login" });
+    await updateIssue(deps, agent, f.org.id, task.id, { addPullRequest: { number: 12, url } });
+    return {
+      end: (sender: Record<string, unknown>, pull: Record<string, unknown>) =>
+        deliver("pull_request", {
+          ...base(sender),
+          action: "closed",
+          pull_request: { number: 12, html_url: url, head: { ref: "fix/login" }, ...pull },
+        }),
+      read: () => getIssue(f.db, owner, f.org.id, { id: task.id }),
+      merged: async () =>
+        (await listIssueActivity(f.db, owner, f.org.id, task.id)).find((a) => a.event === "pr_merged"),
+      waiting: () => f.db.select().from(schema.outbox).where(eq(schema.outbox.kind, "issue.after_done")),
+    };
+  }
+
+  test("an agent's merge as the app closes the task in that agent's name, waking and telling nobody", async () => {
+    const { end, read, merged, waiting } = await linkedTask();
+    const reviewer = await createAgent(f.db, f.owner.id, f.org.id, { name: "Rui", handle: "rui" }, NEW_AGENT_DEFAULTS);
+    // As its call named it: GitHub's names don't tell case apart.
+    await recordOutcome(f.db, {
+      orgId: f.org.id,
+      kind: "pr_merged",
+      agentId: reviewer.id,
+      subject: "Acme/App#12",
+      source: "tool",
+    });
+    expect(await end(APP_BOT, { merged: true, merged_by: APP_BOT })).toBe(true);
+    expect((await read()).status).toBe("done");
+    expect(await merged()).toMatchObject({ author: { type: "agent", id: reviewer.id } });
+    expect((await merged())?.textParams).toEqual({ number: "12" });
+    // The tasks waiting on it start, from one job.
+    expect(await waiting()).toHaveLength(1);
+    expect(await githubNotices()).toEqual([]);
+    expect(await f.db.select().from(schema.agentRuns)).toEqual([]);
+  });
+
+  test("the app's merge no agent's call accounts for keeps the app's name, and its close only marks the link", async () => {
+    const { end, read, merged } = await linkedTask();
+    await end(APP_BOT, { merged: false });
+    expect(await read()).toMatchObject({ status: "in_review", pullRequests: [{ state: "closed" }] });
+    await end(APP_BOT, { merged: true, merged_by: APP_BOT });
+    expect((await read()).status).toBe("done");
+    expect((await merged())?.textParams).toEqual({ number: "12", login: `${SLUG}[bot]` });
+  });
+
+  test("a merge queue's bot sends the merge: the task's history names the member who merged it", async () => {
+    const { end, read, merged } = await linkedTask();
+    const queue = { id: 3, login: "github-merge-queue[bot]", type: "Bot" };
+    await end(queue, { merged: true, merged_by: MEMBER_GH });
+    expect((await read()).status).toBe("done");
+    expect(await merged()).toMatchObject({ author: { type: "person", id: f.owner.id } });
+    expect((await merged())?.textParams).toEqual({ number: "12" });
   });
 
   test("the PR a live work opened, merged meanwhile: the work reads it at its next step, no second run beside it", async () => {
@@ -633,6 +703,13 @@ describe("reading what GitHub sent", () => {
         item: "pull_request",
       },
     );
+    // Its own merge or close of a pull request is for its tasks only; of an issue, nothing.
+    const mine = { ...base(APP_BOT), action: "closed" };
+    expect(of("pull_request", { ...mine, pull_request: { number: 4, merged: true } })).toMatchObject({
+      action: "merged",
+      own: true,
+    });
+    expect(of("issues", { ...mine, issue: { number: 3 } })).toBeNull();
     expect(of("issues", { ...base(MEMBER_GH), action: "labeled", issue: { number: 3 } })).toBeNull();
     expect(of("push", { ...base(MEMBER_GH) })).toBeNull();
     expect(of("issue_comment", { ...commentOn(3, "x"), installation: undefined })).toBeNull();

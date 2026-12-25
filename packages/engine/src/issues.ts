@@ -136,7 +136,8 @@ export interface IssueView {
    * whoever sees this task sees that one too.
    */
   after: { id: string; number: number; title: string | null; status: IssueStatus } | null;
-  pullRequests: { number: number; url: string; openedBy: WorkActor | null }[];
+  /** `state`: how it ended on GitHub, once the server heard; none while it is open. */
+  pullRequests: { number: number; url: string; openedBy: WorkActor | null; state?: "merged" | "closed" }[];
   /** The GitHub issue or pull request it is about: only a link, nothing syncs. */
   githubUrl: string | null;
   artifacts: { id: string; title: string; createdBy: WorkActor }[];
@@ -854,7 +855,12 @@ function assignedIn(data: unknown): WorkActor | null {
 /** The code and params of an activity event, from its `event` and `data` (older rows lacking a param keep `text`). */
 function eventDetail(event: string | null, data: Record<string, unknown>) {
   const s = (v: unknown) => (typeof v === "string" || typeof v === "number" ? String(v) : null);
-  const out = (textCode: string, textParams: Record<string, string> = {}) => ({ textCode, textParams });
+  // `login`: the GitHub account that did it, for one that is nobody's here. Shown instead of the event's author.
+  const login = s(data.login);
+  const out = (textCode: string, textParams: Record<string, string> = {}) => ({
+    textCode,
+    textParams: login ? { ...textParams, login } : textParams,
+  });
   const titles = (list: unknown) =>
     (Array.isArray(list) ? (list as { title?: unknown }[]) : [])
       .flatMap((f) => (typeof f?.title === "string" ? [f.title] : []))
@@ -881,6 +887,18 @@ function eventDetail(event: string | null, data: Record<string, unknown>) {
       return s(data.dueDate) ? out("due_date_set", { date: s(data.dueDate) as string }) : out("due_date_removed");
     case "pr_linked":
       return s(data.number) ? out(event, { number: s(data.number) as string }) : {};
+    case "pr_merged":
+      return s(data.number) ? out(event, { number: s(data.number) as string }) : {};
+    case "pr_merged_open":
+    case "pr_merged_open_criteria":
+    case "pr_merged_open_steps":
+      return s(data.number)
+        ? out(event, {
+            number: s(data.number) as string,
+            status: "in_review",
+            ...(s(data.count) ? { count: s(data.count) as string } : {}),
+          })
+        : {};
     case "github_link":
       return out(s(data.url) ? "github_linked" : "github_unlinked");
     case "after_set":
@@ -1399,10 +1417,15 @@ export async function updateIssue(
     // People open this link from the issue page: only an https address, never javascript:, data: or the like.
     if (!isHttpsUrl(patch.addPullRequest.url))
       throw new ValidationError("The pull request URL must be an https:// address");
-    const prs = (current.pullRequests as unknown as IssueView["pullRequests"]).filter(
-      (p) => p.url !== patch.addPullRequest?.url,
-    );
-    const pr = { number: patch.addPullRequest.number, url: patch.addPullRequest.url, openedBy: author };
+    const linked = current.pullRequests as unknown as IssueView["pullRequests"];
+    const prs = linked.filter((p) => p.url !== patch.addPullRequest?.url);
+    const state = linked.find((p) => p.url === patch.addPullRequest?.url)?.state;
+    const pr = {
+      number: patch.addPullRequest.number,
+      url: patch.addPullRequest.url,
+      openedBy: author,
+      ...(state ? { state } : {}),
+    };
     set.pullRequests = [...prs, pr] as unknown as Record<string, unknown>[];
     events.push({ text: `linked PR #${pr.number}`, event: "pr_linked", data: { url: pr.url, number: pr.number } });
   }
@@ -1895,14 +1918,92 @@ export async function queueAfterDone(tx: Executor, issue: Pick<IssueRow, "id" | 
   });
 }
 
-/** A pull request merged: the tasks it is linked to count as done for the ones waiting on them. */
-export async function queueAfterMerged(tx: Executor, orgId: string, url: string) {
-  if (!url) return;
-  const linked = await tx
+/** The tasks a pull request is linked to. */
+const tasksOfPull = (db: Executor, orgId: string, url: string) =>
+  db
     .select({ id: issues.id })
     .from(issues)
     .where(and(eq(issues.orgId, orgId), sql`${issues.pullRequests} @> ${JSON.stringify([{ url }])}::jsonb`));
-  for (const l of linked) {
+
+/**
+ * A pull request was merged or closed on GitHub: each task it is linked to keeps that on the link, and a merge moves a
+ * task in review to done, or says in its history what is still open there and leaves it in review. Each end counts
+ * once per link, so a repeated event never closes a task someone reopened since. The tasks waiting on it are
+ * `queueAfterMerged`'s alone: a second job for the same merge could start one twice.
+ */
+export async function settleLinkedPull(
+  deps: IssueDeps,
+  orgId: string,
+  pull: { url: string; state: "merged" | "closed" },
+  /** Who did it: a member or an agent, else (`actor` null) only the name of the GitHub account. */
+  by: { actor: WorkActor | null; login: string },
+) {
+  if (!pull.url) return;
+  for (const { id } of await tasksOfPull(deps.db, orgId, pull.url)) {
+    const row = await deps.db.transaction(async (tx) => {
+      const [current] = await tx.select().from(issues).where(eq(issues.id, id)).for("update");
+      const pulls = (current?.pullRequests ?? []) as unknown as IssueView["pullRequests"];
+      const link = pulls.find((p) => p.url === pull.url);
+      if (!current || !link || link.state === pull.state) return null;
+      const pullRequests = pulls.map((p) => (p === link ? { ...p, state: pull.state } : p));
+      const set: Partial<typeof issues.$inferInsert> = {
+        pullRequests: pullRequests as unknown as Record<string, unknown>[],
+      };
+      if (pull.state === "closed" || current.status !== "in_review") {
+        await tx.update(issues).set(set).where(eq(issues.id, id));
+        return null;
+      }
+      const criteria = current.criteria.filter((c) => !c.done).length;
+      const steps = await tx.$count(
+        issues,
+        and(eq(issues.orgId, orgId), eq(issues.parentIssueId, id), notInArray(issues.status, ["done", "canceled"])),
+      );
+      const open = criteria
+        ? { event: "pr_merged_open_criteria", count: criteria, what: "acceptance criteria are not checked" }
+        : steps
+          ? { event: "pr_merged_open_steps", count: steps, what: "sub-tasks are not finished" }
+          : current.blocked || pullRequests.some((p) => !p.state)
+            ? { event: "pr_merged_open", what: "the work isn't finished" }
+            : null;
+      const author = by.actor ??
+        link.openedBy ?? { type: current.createdByType as WorkActor["type"], id: current.createdById };
+      const outside = by.actor ? {} : { login: by.login };
+      const [updated] = await tx
+        .update(issues)
+        .set({
+          ...set,
+          updatedAt: new Date(),
+          ...(open ? {} : { status: "done" as const, columnId: null, boardRank: topRank() }),
+        })
+        .where(eq(issues.id, id))
+        .returning();
+      if (!updated) return null;
+      await addActivity(tx, updated, {
+        kind: "event",
+        author,
+        text: `merged PR #${link.number}${by.actor ? "" : ` (${by.login} on GitHub)`}${open ? `, the task stays ${STATUS_WORDS.in_review}: ${open.what}` : ""}`,
+        event: open?.event ?? "pr_merged",
+        data: { number: link.number, url: link.url, ...(open?.count ? { count: open.count } : {}), ...outside },
+      });
+      if (open) return updated;
+      await addActivity(tx, updated, {
+        kind: "event",
+        author,
+        text: `changed the status to ${STATUS_WORDS.done} (automatic: its PR was merged)`,
+        event: "status_changed",
+        data: { from: current.status, to: "done", auto: true, ...outside },
+      });
+      await queueTaskEnd(tx, updated, author);
+      return updated;
+    });
+    if (row) await announce(deps, orgId, await one(deps.db, row), "issue.updated");
+  }
+}
+
+/** A pull request merged: the tasks it is linked to count as done for the ones waiting on them. */
+export async function queueAfterMerged(tx: Executor, orgId: string, url: string) {
+  if (!url) return;
+  for (const l of await tasksOfPull(tx, orgId, url)) {
     await enqueue(tx, {
       orgId,
       kind: TASK_AFTER_JOB,
