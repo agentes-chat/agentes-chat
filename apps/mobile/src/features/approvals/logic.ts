@@ -39,7 +39,7 @@ export interface AlwaysEntry {
 
 /**
  * "Aprovar sempre" in a request's ⋯ for this person (ADR 0273, addendum of 2026-12-16): offered, with what it covers
- * and where to undo it under its name; else faint with why it is off for them, never hidden from who decides it.
+ * under its name, waiting requests too; else faint with why it is off for them, never hidden from who decides it.
  * Nothing for who doesn't decide it, or once it's decided.
  */
 export function approveAlwaysEntry(t: TFunction, a: Approval, name: string): AlwaysEntry | null {

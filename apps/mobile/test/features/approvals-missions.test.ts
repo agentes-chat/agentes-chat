@@ -117,7 +117,7 @@ describe("Aprovar sempre on the phone", () => {
     expect(approveAlwaysOffered({ ...offered, tool: "deploy_production" })).toBe(true);
   });
 
-  test("under the button, before the tap: what it approves for good, with any values, and where to undo it", async () => {
+  test("under the button, before the tap: what it approves for good, with any values", async () => {
     expect(approveAlwaysHint(await translator("pt-BR"), offered, "Ada")).toBe(
       "Cobre Comentar numa issue (GitHub), de agora em diante, com qualquer valor.",
     );

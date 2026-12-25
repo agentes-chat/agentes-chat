@@ -24,7 +24,7 @@ import { useAgentsQueue, useOpenQueue } from "./QueueSheet";
 /**
  * Where "thinking" shows, at the end of the conversation, for a run that waits in line for its computer
  * (`conversationWaits`: one per run): its face and name, one line ("In line · starts soon", or
- * "In line, after Ada" behind another agent's waiting turn), "You go first" on my own request, and "See queue". It
+ * "In line · 3rd" with others ahead), "You go first" on my own request at the head of the line, and "See queue". It
  * lives as long as the receipts say the run waits.
  */
 export const QueueWaitRow = memo(function QueueWaitRow({
@@ -44,7 +44,7 @@ export const QueueWaitRow = memo(function QueueWaitRow({
   const { machineId, queue } = useAgentsQueue([agentId]);
   const name = (id: string) => dir.anyAgent(id)?.name;
   const w = waitingFor(queue, runId ? { runOf: { [agentId]: runId } } : undefined, agentId, channelId);
-  const first = w?.people && w.purpose.kind === "person" && w.purpose.userId === meId;
+  const first = w?.people && w.position === 1 && w.purpose.kind === "person" && w.purpose.userId === meId;
   const c = useColors();
   const who = name(agentId) ?? t("channel.unknownAgent");
   return (
