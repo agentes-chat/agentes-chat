@@ -32,12 +32,14 @@ mock.module("expo-file-system", () => ({
     delete = () => files?.delete(this.name);
     write(what: string | Uint8Array) {
       if (!files) throw new Error("no such folder");
+      if (full && this.name.endsWith(".png")) throw new Error("no space left");
       if (this.name === "index.json") kept.push(Object.keys(JSON.parse(String(what))).length);
       files.set(this.name, String(what));
     }
   },
 }));
 let kept: number[] = [];
+let full = false;
 let drawn: string[] = [];
 /** Runs as an agent's face is drawn. */
 let meanwhile: (id: string) => void = () => undefined;
@@ -97,6 +99,15 @@ test("an agent whose look can't be drawn isn't tried again until it changes", as
   drawn = [];
   await write("broken", "ada");
   expect(drawn).toEqual([]);
+});
+
+test("a face the phone had no room for is drawn again the next time", async () => {
+  full = true;
+  await write("ada");
+  full = false;
+  expect(files?.has("ada.png")).toBe(false);
+  await write("ada");
+  expect(files?.has("ada.png")).toBe(true);
 });
 
 test("signing out stops the drawing, and nothing of that account is saved after", async () => {

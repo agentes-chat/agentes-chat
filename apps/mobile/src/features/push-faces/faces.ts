@@ -111,7 +111,7 @@ async function write({ place, agents, people }: PushFacesInput): Promise<void> {
     if (look) await aTurn();
     const png = look ? agentPng(id, look) : photo ? await personPng(photo) : null;
     // One look that can't be drawn can't be the next time either; a photo may be there then.
-    if (look) drawn[id] = key;
+    if (look && !png) drawn[id] = key;
     if (!png || facesForgotten() !== since) continue;
     try {
       new File(folder, `${id}.png`).write(png);

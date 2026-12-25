@@ -8,6 +8,7 @@ import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.PendingIntent
 import android.app.Person
+import android.app.admin.DevicePolicyManager
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
@@ -434,7 +435,12 @@ internal object CallRings {
   fun reasonOf(context: Context, data: Map<String, String>, from: Sender): String? {
     if (!from.agent) return null
     val shows = hiddenWhenLocked(context) == null && runCatching {
-      Settings.Secure.getInt(context.contentResolver, "lock_screen_allow_private_notifications", 0) == 1
+      // "Don't show any notifications" leaves the second as it was, and a device policy leaves both.
+      fun on(name: String) = Settings.Secure.getInt(context.contentResolver, name, 0) == 1
+      val held = context.getSystemService(DevicePolicyManager::class.java).getKeyguardDisabledFeatures(null)
+      val hides = DevicePolicyManager.KEYGUARD_DISABLE_SECURE_NOTIFICATIONS or
+        DevicePolicyManager.KEYGUARD_DISABLE_UNREDACTED_NOTIFICATIONS
+      on("lock_screen_show_notifications") && on("lock_screen_allow_private_notifications") && (held and hides) == 0
     }.getOrDefault(false)
     if (!shows && keyguard(context).isKeyguardLocked) return null
     return data["message"]?.trim()?.takeIf { it.isNotEmpty() }

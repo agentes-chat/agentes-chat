@@ -5,7 +5,7 @@ import { type readRing, seatsAsked, sleep, whileItRings } from "./decline";
 import { JOIN_LIMIT_MS } from "./logic";
 import { isCapturing, liveRecordingOf } from "./recording";
 import { endRing } from "./rings";
-import { callLeft, callNow, joinCall } from "./session";
+import { callLeft, callNow, forgetCall, joinCall, leaveCall } from "./session";
 
 /**
  * Joins the call of a ring answered over the lock screen, by its id, on the server and as the account its push names,
@@ -38,6 +38,11 @@ export async function answerLocked(
     wait,
   );
   if (!found || left()) return;
+  // The call this phone is in goes first: Leave may be pressed while the server is told, and the seat is given back.
+  void leaveCall("left");
+  await callLeft();
+  if (left()) return;
+  forgetCall();
   seatsAsked.delete(callId);
   const { call, join } = found;
   const meId = placeAccounts()[place]?.id ?? push.user ?? "";
@@ -55,16 +60,18 @@ export function watchRecording(push: ReturnType<typeof readRing>, hear: (since: 
   if (!orgId || !callId || !place) return () => undefined;
   const calls = callsAt(place);
   let stopped = false;
-  const ask = () =>
-    void calls.get(orgId, callId).then(
-      (call) => {
-        const live = liveRecordingOf(call);
-        if (!stopped) hear(isCapturing(live) ? live.startedAt : null);
-      },
-      () => undefined,
-    );
-  ask();
-  const every = setInterval(ask, RECORDING_ASKED_MS);
+  let asking = false;
+  const ask = async () => {
+    if (asking) return;
+    asking = true;
+    const call = await answerWithin(calls.get(orgId, callId), JOIN_LIMIT_MS).catch(() => null);
+    asking = false;
+    if (!call || stopped) return;
+    const live = liveRecordingOf(call);
+    hear(isCapturing(live) ? live.startedAt : null);
+  };
+  void ask();
+  const every = setInterval(() => void ask(), RECORDING_ASKED_MS);
   return () => {
     stopped = true;
     clearInterval(every);

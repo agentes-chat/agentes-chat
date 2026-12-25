@@ -97,10 +97,12 @@ mock.module("better-auth/react", () => ({
 }));
 
 const { declineRing, readRing } = await import("../../src/features/calls/decline");
-const { answerLocked } = await import("../../src/features/calls/locked");
+const { answerLocked, watchRecording } = await import("../../src/features/calls/locked");
 const { LockedCall } = await import("../../src/features/calls/LockedCall");
 const { forgetRings, isRinging, startRing } = await import("../../src/features/calls/rings");
-const { callNow, forgetCall, isCallInFront, leaveCall, markActive } = await import("../../src/features/calls/session");
+const { callNow, forgetCall, isCallInFront, joinCall, leaveCall, markActive } = await import(
+  "../../src/features/calls/session"
+);
 const { markSignedIn, markSignedOut, placeKey, rememberAccount, forgetAccount, prefixOf, setServer } = await import(
   "../../src/lib/server"
 );
@@ -456,6 +458,66 @@ test("while it connects it says so, the microphone can be turned off and Leave l
   expect(left).toEqual(["leave"]);
   await settle();
   expect(callNow()?.end).toBe("left");
+});
+
+const OTHER = "0192f1a0-7c3e-7a11-9b2c-3d4e5f6000bb";
+for (const pageGoes of [true, false])
+  test(`Leave while the call this phone was in is still being left: the answered one never begins (page gone: ${pageGoes})`, async () => {
+    let letGo = () => {};
+    const other = { ...callsApiOf({} as never), leave: () => new Promise<void>((done) => (letGo = done)) };
+    await joinCall({
+      place: SECOND,
+      calls: other,
+      orgId: ORG_ID,
+      callId: OTHER,
+      channelId: "dm-2",
+      meId: "u-second",
+      join,
+      from: "ring",
+      micAllowed: true,
+    });
+    await settle();
+    expect(callNow()).toMatchObject({ callId: OTHER, status: "connected" });
+    answers = Array.from({ length: 9 }, () => (path: string) => Response.json(path.endsWith("/token") ? join : call));
+    await show(<LockedCall push={push()} name="Ada" caller="ada" agent />);
+    await settle();
+    expect(to()).toEqual(JOIN);
+    await press("Leave");
+    await settle();
+    if (pageGoes) leave();
+    letGo();
+    await settle();
+    expect(callNow()?.callId === CALL && callNow()?.status !== "ended").toBe(false);
+    expect(to()).toEqual([...JOIN, JOIN[0], LEAVE] as string[]);
+  }, 15_000);
+
+test("whether a call records is asked once at a time: a server that stopped answering gathers no asks", async () => {
+  const realEvery = globalThis.setInterval;
+  let again = () => {};
+  globalThis.setInterval = ((run: () => void) => {
+    again = run;
+    return 0;
+  }) as unknown as typeof setInterval;
+  try {
+    let answer = (_: Response) => {};
+    answers = [() => new Promise<Response>((done) => (answer = done)) as unknown as Response];
+    const heard: (string | null)[] = [];
+    const stop = watchRecording(readRing(push()), (since) => heard.push(since));
+    await settle();
+    again();
+    again();
+    await settle();
+    expect(asked).toHaveLength(1);
+    answer(Response.json({ ...call, recording: null }));
+    await settle();
+    expect(heard).toEqual([null]);
+    again();
+    await settle();
+    expect(asked).toHaveLength(2);
+    stop();
+  } finally {
+    globalThis.setInterval = realEvery;
+  }
 });
 
 test("a dropped call says so, and Couldn't reconnect has Try again", async () => {
