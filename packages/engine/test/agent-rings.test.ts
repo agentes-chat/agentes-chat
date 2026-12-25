@@ -8,12 +8,14 @@ import {
 } from "@agenteschat/adapters";
 import { and, eq, schema, sql } from "@agenteschat/db";
 import {
+  type AgentCallMark,
   applyVoiceEvents,
   type CallMissedLine,
   type CallsEngine,
   callMediaStep,
   callPresence,
   callsRinging,
+  closeAgentCall,
   createAgent,
   createCallPersonToolSource,
   createJobHandlers,
@@ -22,6 +24,7 @@ import {
   deliverPush,
   describeMessages,
   endCall,
+  failCallRecap,
   forgetVoiceConfig,
   insertMessage,
   inviteAgent,
@@ -29,6 +32,7 @@ import {
   listMessages,
   liveCalls,
   notifyMessage,
+  openCallRecap,
   openPersonAgentDm,
   RING_MS,
   readNoticePrefs,
@@ -553,6 +557,91 @@ test("a routine that says to call rings once a firing, three times a day at most
   expect(await call(await daily.fires(), nina, noon)).toMatchObject({ why: "already" });
   later(DAY - 5000);
   expect(await call(await daily.fires(), nina, noon)).toMatchObject({ called: true });
+});
+
+/** What each message the agent left them says of its call: whose it was, and whether they closed it. */
+const marks = async (who: Who) => (await left(who)).map((m) => (m.meta as { agentCall?: AgentCallMark })?.agentCall);
+
+test("Don't call me for this: a routine's calls end for good, undone or not, and no one else may close them", async () => {
+  const una = await person("una-closed");
+  const daily = await routineOf(una, "At noon, call me with the numbers.");
+  const words = { askedWords: "at noon, call me with the numbers" };
+  const first = callId(await call(await daily.fires(), una, words));
+  await agentIs(first);
+  await ringTimedOut(calls, first, una.id);
+  expect(await marks(una)).toEqual([{ callId: first, personId: una.id }]);
+  await expect(closeAgentCall(calls, f.owner.id, f.org.id, first, true)).rejects.toMatchObject({
+    code: "call.not_found",
+  });
+
+  const told: { type: string; [key: string]: unknown }[] = [];
+  f.pubsub.subscribe(channelTopic(una.dm.id), (e) => told.push(e as (typeof told)[number]));
+  await closeAgentCall(calls, una.id, f.org.id, first, true);
+  const closed = { callId: first, personId: una.id, closed: true } as const;
+  expect(await marks(una)).toEqual([closed]);
+  expect(told).toEqual([
+    {
+      type: "agent_call.updated",
+      channelId: una.dm.id,
+      threadId: null,
+      messageId: expect.any(String),
+      agentCall: closed,
+    },
+  ]);
+  // Days later, still in the routine's own words: written instead.
+  later(3 * DAY);
+  expect(await call(await daily.fires(), una, words)).toEqual({ called: false, why: "closed", left: true });
+  // Another routine of theirs, with a reason of its own or the same one, is what they asked for themselves.
+  const other = await routineOf(una, "Every Monday, call me with the numbers.");
+  await rang(await call(await other.fires(), una, { askedWords: "every monday, call me with the numbers" }), una);
+
+  await closeAgentCall(calls, una.id, f.org.id, first, false);
+  expect((await marks(una))[0]).toEqual({ callId: first, personId: una.id });
+  expect(await call(await daily.fires(), una, words)).toMatchObject({ called: true });
+});
+
+test("Don't call me for this: nor is the same reason urgent again in other work, from any agent, unless they ask", async () => {
+  const vic = await person("vic-closed");
+  const failing = (at: string) => ({ reason: `Payments failing since ${at}` });
+  const id = callId(await urgent(vic, failing("14:10")));
+  await rang({ called: true, callId: id }, vic);
+  await closeAgentCall(calls, vic.id, f.org.id, id, true);
+  later(5 * DAY);
+  expect(await urgent(vic, failing("09:32"))).toEqual({ called: false, why: "closed", left: true });
+  await rang(await urgent(vic, { reason: "Refunds failing since 09:40" }), vic);
+  await rang(await asked(vic, failing("10:05")), vic);
+});
+
+test("a call they answered leaves the same mark on its recap, kept as the recap is written", async () => {
+  const wil = await person("wil-recap");
+  const id = callId(await asked(wil));
+  await agentIs(id);
+  await startOrJoinCall(calls, wil.id, f.org.id, wil.dm.id);
+  await arrive(id, wil.id);
+  const says = (speaker: string, text: string, startMs: number) => ({ speaker, text, startMs, endMs: startMs + 900, lang: "en" });
+  await applyVoiceEvents(calls, [
+    {
+      id: crypto.randomUUID(),
+      type: "utterances",
+      callId: id,
+      items: [
+        says(`u:${wil.id}`, "Did the backup finish without any problem today?", 1000),
+        says(`a:${f.agent.id}`, "It did. All forty files are there and I checked each of them.", 4000),
+      ],
+    },
+  ]);
+  await leaveCall(calls, wil.id, f.org.id, id);
+  await openCallRecap(calls, id);
+  const recap = async () => {
+    const [message] = (await listMessages(f.db, wil.id, f.org.id, wil.dm.id)).filter(
+      (m) => (m.meta as { callRecap?: unknown })?.callRecap,
+    );
+    return message?.meta as { agentCall?: AgentCallMark; callRecap?: { state: string } } | undefined;
+  };
+  expect(await recap()).toMatchObject({ agentCall: { callId: id, personId: wil.id }, callRecap: { state: "writing" } });
+  await closeAgentCall(calls, wil.id, f.org.id, id, true);
+  await failCallRecap(calls, id);
+  expect(await recap()).toMatchObject({ agentCall: { closed: true }, callRecap: { state: "failed" } });
 });
 
 test("two agents at once: one rings and the other's words are left; nor is anyone rung in a call or while they are", async () => {

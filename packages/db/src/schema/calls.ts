@@ -46,6 +46,8 @@ export type AgentRing = {
   rungAt?: string;
   /** When its first words were given to the call to say; absent: they are still to be left written. */
   saidAt?: string;
+  /** When they asked not to be called for this again; absent: they didn't, or took it back. */
+  closedAt?: string;
 };
 
 /**

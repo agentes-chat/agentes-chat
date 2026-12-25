@@ -5,7 +5,7 @@ import { insertMessageWithRuns, type MessageView, messageView } from "../message
 import { pushStrings } from "../push/messages";
 import { personLocale } from "../requester";
 import { personName } from "./calls";
-import type { CallMissedLine } from "./types";
+import type { AgentCallMark, CallMissedLine } from "./types";
 
 const { agents, calls, callParticipants, channels, messages, users } = schema;
 
@@ -116,6 +116,20 @@ export async function writeAgentWords(
   return messageView(message);
 }
 
+/** What its message or recap says of a call an agent placed: nothing on any other call's. */
+export const agentCallMeta = (
+  call: Pick<typeof calls.$inferSelect, "id" | "agentRing">,
+): { agentCall?: AgentCallMark } =>
+  call.agentRing
+    ? {
+        agentCall: {
+          callId: call.id,
+          personId: call.agentRing.personId,
+          ...(call.agentRing.closedAt ? { closed: true } : {}),
+        },
+      }
+    : {};
+
 /** As a call an agent started ends without its first words given to it: they are left in the conversation, once. */
 export async function leaveAgentWords(
   db: Executor,
@@ -133,7 +147,7 @@ export async function leaveAgentWords(
   return writeAgentWords(
     db,
     { ...call, agentId },
-    ring,
+    how ? { ...ring, meta: { ...ring.meta, ...agentCallMeta(call) } } : ring,
     how && to
       ? {
           v: 1,

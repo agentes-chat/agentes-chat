@@ -22,6 +22,7 @@ import {
   voiceConfigUnread,
 } from "./calls";
 import { meetingPeople } from "./meeting-people";
+import { agentCallMeta } from "./missed-line";
 import { recapRecordings } from "./recordings";
 import { type CallOwner, type CallRecapCard, UTTERANCE_MARKS, type UtteranceMark } from "./types";
 import { type CannotWrite, type VoiceAiDeps, type WrittenAsk, writeOnOwnAi } from "./voice-ai";
@@ -219,10 +220,15 @@ function emptyCard(
 }
 
 /** A recap's message: one of an outside meeting tells what people from outside said, which no agent takes as orders. */
-const recapMeta = (card: CallRecapCard, bodyParams: { name: string }) => ({
+const recapMeta = (
+  card: CallRecapCard,
+  bodyParams: { name: string },
+  call: Pick<typeof calls.$inferSelect, "id" | "agentRing">,
+) => ({
   bodyCode: "call_recap",
   bodyParams,
   callRecap: card,
+  ...agentCallMeta(call),
   ...(card.outside ? { readOutside: true } : {}),
 });
 
@@ -282,7 +288,7 @@ export async function openCallRecap(
       channelId: call.channelId,
       author: { type: "agent", agentId: authorId, runId: null, hop: 1, stretchId: null },
       body: serverText(locale, "chat.body.call_recap", bodyParams),
-      meta: recapMeta(card, bodyParams),
+      meta: recapMeta(card, bodyParams, fresh),
       origin: "system",
     });
     await tx.update(calls).set({ recapMessageId: m.id }).where(eq(calls.id, callId));
@@ -548,7 +554,7 @@ export async function postCallRecap(deps: RecapDeps, callId: string): Promise<st
       channelId: call.channelId,
       author: { type: "agent", agentId: authorId, runId: null, hop: 1, stretchId: null },
       body: serverText(locale, "chat.body.call_recap", bodyParams),
-      meta: recapMeta(card, bodyParams),
+      meta: recapMeta(card, bodyParams, fresh),
       origin: "system",
     });
     await tx.update(calls).set({ recapMessageId: m.id }).where(eq(calls.id, callId));

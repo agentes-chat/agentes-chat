@@ -157,6 +157,13 @@ export type CallMissedLine = {
   words?: string;
 };
 
+/**
+ * `meta.agentCall` on what a call an agent placed left in its conversation (its message when nobody answered, else the
+ * call's recap): whom it called, and whether they asked not to be called for that again (`closeAgentCall`). Mirrors
+ * `AgentCallMark` in packages/client/src/calls/types.ts.
+ */
+export type AgentCallMark = { callId: string; personId: string; closed?: true };
+
 export type CallRecordingState = "starting" | "recording" | "processing" | "ready" | "failed";
 
 export type CallRecordingView = {

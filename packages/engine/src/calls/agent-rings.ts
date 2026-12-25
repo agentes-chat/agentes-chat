@@ -4,6 +4,7 @@ import { type AgentOwnerFields, agentOwnerIds } from "../audience";
 import { recordAudit } from "../audit";
 import { fedByRoutine, rootMessageId, runAuthorityById } from "../authority";
 import { autonomySettings } from "../autonomy-settings";
+import { signatureOf } from "../brakes";
 import { dmOrigin, personNames, textNames } from "../chat-tools";
 import { threadIsConfidential } from "../confidential";
 import { answersAgentsOnly } from "../consultations";
@@ -11,7 +12,7 @@ import { safeZone, zoneOf } from "../context";
 import { zonedParts, zonedTimeForward } from "../cron";
 import { openPersonAgentDm, personAgentDmKey } from "../dms";
 import { ConflictError, ForbiddenError, NotFoundError } from "../errors";
-import { publishMessageCreated } from "../events";
+import { publishChannelEvent, publishMessageCreated } from "../events";
 import { quotesWhole, splitAtRule } from "../format";
 import { ownTypedSql } from "../message-origin";
 import { noticeCategoryOn, noticeOn, readNoticePrefs } from "../notice-prefs";
@@ -38,7 +39,7 @@ import {
   seatAgent,
   voiceAgent,
 } from "./calls";
-import { agentRingLine, writeAgentWords } from "./missed-line";
+import { agentCallMeta, agentRingLine, writeAgentWords } from "./missed-line";
 import { JOIN_GRACE_MS, present } from "./seats";
 import { phoneJoinsCalls } from "./types";
 import { type VoiceAiDeps, voiceAi } from "./voice-ai";
@@ -72,7 +73,7 @@ const NIGHT = { from: 22, to: 8 };
  * words are with them. `together`: they are in a call with the agent now.
  * `off`: agents call nobody here. `person_off`, `agent_off`: they, or who manages the agent, turned off the calls
  * nobody asked for. `no_device`: nothing of theirs can ring. `busy`: in a call, or being rung. `already`: called about
- * this once (whatever came of it). `night`, `urgent_limit`, `day_limit`: as the limits above. `no_ai`: the agent's own
+ * this once (whatever came of it). `closed`: they asked not to be called for this again. `night`, `urgent_limit`, `day_limit`: as the limits above. `no_ai`: the agent's own
  * AI can't answer them now. `voice_limit`: the workspace's voice time is used up. `failed`: the voice service didn't
  * take the call.
  */
@@ -87,6 +88,7 @@ export type NotCalled =
   | "no_device"
   | "busy"
   | "already"
+  | "closed"
   | "night"
   | "urgent_limit"
   | "day_limit"
@@ -106,6 +108,9 @@ const nowOf = (deps: Pick<CallsDeps, "now">) => deps.now?.() ?? new Date();
 
 /** Whether a ring is about one of these (`matters`). */
 const aboutSql = (matters: string[]) => sql`${calls.agentRing}->'matters' ?| ${`{${matters.join(",")}}`}::text[]`;
+
+/** Whether they asked not to be called for a ring's matter again. */
+const closedSql = sql`${calls.agentRing} ? 'closedAt'`;
 
 /**
  * The newest message where `userId` typed those words to this agent, here or in their direct conversation, or said them
@@ -255,7 +260,7 @@ async function inCall(
 /** Why this person isn't rung now, whichever agent of whichever workspace of theirs asks; null: they may be. */
 async function heldBack(
   db: Executor,
-  ground: Ground,
+  ground: Ground & Pick<AgentRing, "reason">,
   personId: string,
   agentId: string,
   zone: string,
@@ -270,12 +275,17 @@ async function heldBack(
     .select({ ring: calls.agentRing, at: calls.startedAt, state: calls.state, seat: callParticipants.state })
     .from(calls)
     .leftJoin(callParticipants, and(eq(callParticipants.callId, calls.id), eq(callParticipants.userId, personId)))
-    .where(and(isNotNull(calls.agentRing), about, or(gte(calls.startedAt, back), aboutSql(ground.matters))));
+    .where(and(isNotNull(calls.agentRing), about, or(gte(calls.startedAt, back), aboutSql(ground.matters), closedSql)));
   // An agent is on its way in to ring them.
   if (rows.some((r) => r.state === "live")) return "busy";
   const rung = rows.flatMap((r) => (r.ring?.rungAt ? [{ ...r, ring: r.ring }] : []));
   const today = rung.filter((r) => r.at >= since);
   const alike = (r: { ring: AgentRing }) => r.ring.matters.some((m) => ground.matters.includes(m));
+  // Closed is closed: for its work and its routine whatever is quoted, and for the same reason come up in other work,
+  // unless they ask for a call again.
+  const why = ground.askedBy === personId ? null : signatureOf(ground.reason)?.key;
+  if (rung.some((r) => r.ring.closedAt && (alike(r) || (why && signatureOf(r.ring.reason)?.key === why))))
+    return "closed";
   const same = rung.filter(alike);
   if (ground.firing) {
     const sameDay = today.filter(alike);
@@ -402,7 +412,7 @@ export async function startAgentCall(
   if (!(await takesCalls(db, orgId, ring))) return leave("person_off");
   if (!ground.askedBy && !autonomySettings(agent.autonomyBrakes).callPeople) return leave("agent_off");
   const zone = safeZone(await zoneOf(db, orgId, personId));
-  const held = await heldBack(db, ground, personId, agent.id, zone, now);
+  const held = await heldBack(db, ring, personId, agent.id, zone, now);
   if (held) return leave(held);
   if (!(await canRing(deps, orgId, personId, now))) return leave("no_device");
   const id = crypto.randomUUID();
@@ -416,7 +426,7 @@ export async function startAgentCall(
   const call = await db.transaction(async (tx) => {
     // Two agents at once, of any workspace: one rings, the other finds them being called.
     await tx.execute(sql`select pg_advisory_xact_lock(hashtext(${`agent-ring:${personId}`}))`);
-    const late = await heldBack(tx, ground, personId, agent.id, zone, now);
+    const late = await heldBack(tx, ring, personId, agent.id, zone, now);
     if (late) return late;
     const [fresh] = await tx
       .insert(calls)
@@ -565,6 +575,60 @@ export async function sayAgentOpening(deps: CallsDeps, callId: string): Promise<
   const text = said ? post : ring.message;
   const view = text && (await writeAgentWords(db, { orgId, channelId, agentId }, { ...ring, message: text }));
   if (view && deps.pubsub) await publishMessageCreated(deps.pubsub, view);
+}
+
+/**
+ * "Don't call me for this", pressed by the person an agent called: no agent rings them about it again (`heldBack`), for
+ * good. `closed` false takes it back. What the call left in its conversation says so on every device.
+ */
+export async function closeAgentCall(
+  deps: Pick<CallsDeps, "db" | "pubsub" | "now">,
+  userId: string,
+  orgId: string,
+  callId: string,
+  closed: boolean,
+): Promise<void> {
+  const { db } = deps;
+  const membership = await getMembership(db, userId, orgId);
+  const mark = JSON.stringify({ closedAt: nowOf(deps).toISOString() });
+  const [call] = !membership
+    ? []
+    : await db
+        .update(calls)
+        .set({
+          agentRing: closed ? sql`${mark}::jsonb || ${calls.agentRing}` : sql`${calls.agentRing} - 'closedAt'`,
+        })
+        .where(
+          and(
+            eq(calls.orgId, orgId),
+            eq(calls.id, callId),
+            sql`${calls.agentRing}->>'personId' = ${userId}`,
+            sql`${calls.agentRing} ? 'rungAt'`,
+          ),
+        )
+        .returning();
+  const { agentCall } = call ? agentCallMeta(call) : {};
+  if (!call || !agentCall) throw new NotFoundError("No agent called you in this call", "call.not_found");
+  const told = await db
+    .update(messages)
+    .set({ meta: sql`jsonb_set(${messages.meta}, '{agentCall}', ${JSON.stringify(agentCall)}::jsonb)` })
+    .where(
+      and(
+        eq(messages.orgId, orgId),
+        eq(messages.channelId, call.channelId),
+        gte(messages.createdAt, call.startedAt),
+        sql`${messages.meta}->'agentCall'->>'callId' = ${callId}`,
+      ),
+    )
+    .returning({ id: messages.id, threadId: messages.threadId });
+  for (const { id, threadId } of told)
+    await publishChannelEvent(deps.pubsub, {
+      type: "agent_call.updated",
+      channelId: call.channelId,
+      threadId,
+      messageId: id,
+      agentCall,
+    });
 }
 
 /** What the agent is told with each answer in a call it started: it isn't who placed the words it hears itself say. */

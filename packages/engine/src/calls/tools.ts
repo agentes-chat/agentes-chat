@@ -583,6 +583,7 @@ const notCalledWhy = (why: NotCalled, name: string): string =>
     no_device: `nothing of ${name}'s can ring now`,
     busy: `${name} is in a call, or being called now`,
     already: `${name} was already called about this`,
+    closed: `${name} asked not to be called for this again`,
     night: `it is night where ${name} is`,
     urgent_limit: `agents already called ${name} as often today as they may without being asked to`,
     day_limit: `agents already called ${name} as often today as they may`,
