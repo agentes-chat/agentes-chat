@@ -2022,7 +2022,10 @@
     "openPage": "Abrir en página completa",
     "moveUp": "Subir",
     "moveDown": "Bajar",
-    "restoreOrder": "Restaurar el orden predeterminado"
+    "restoreOrder": "Restaurar el orden predeterminado",
+    "hideFromList": "Ocultar de esta lista",
+    "showInList": "Mostrar en mi lista",
+    "hiddenFromList": "Fuera de tu lista. Sigue en Equipo y en la búsqueda."
   },
   "install": {
     "frames": "Cómo instalar en {{system}}",
@@ -2341,7 +2344,9 @@
       "order": "Orden de las secciones",
       "orderHint": "Arrastra o usa las flechas. Agentes primero, por ejemplo.",
       "moveSection": "Arrastra para mover la sección {{name}} o haz clic para ver opciones",
-      "moveTool": "Arrastra para mover {{name}}"
+      "moveTool": "Arrastra para mover {{name}}",
+      "hiddenAgents": "Agentes ocultos",
+      "showAgent": "Mostrar"
     },
     "profileHint": "Nombre, foto y @",
     "email": {
@@ -4342,10 +4347,12 @@
     "title": "Esto parece una clave de API",
     "titleSecret": "Esto parece una clave o contraseña",
     "line": "Aún no se envió. Todos en esta conversación la leerían.",
+    "skillLine": "Aún no se guardó. Todos los que pueden abrir esta habilidad la leerían.",
     "vault": "Guardar en el Vault",
     "useAsAi": "Usar como clave de IA",
     "remove": "Quitar la clave",
     "send": "Enviar de todos modos",
+    "saveAnyway": "Guardar de todos modos",
     "saved": "Los agentes con acceso la usan con el nombre {{name}}."
   },
   "costlyCard": {
@@ -10239,6 +10246,14 @@
       "due_date_set": "puso la fecha límite el {{date}}",
       "due_date_removed": "quitó la fecha límite",
       "pr_linked": "vinculó el PR #{{number}}",
+      "pr_merged": "hizo merge del PR #{{number}}",
+      "pr_merged_open": "hizo merge del PR #{{number}}. El trabajo no ha terminado, así que la tarea sigue {{status}}",
+      "pr_merged_open_criteria_one": "hizo merge del PR #{{number}}. Queda {{count}} criterio abierto, así que la tarea sigue {{status}}",
+      "pr_merged_open_criteria_many": "hizo merge del PR #{{number}}. Quedan {{count}} criterios abiertos, así que la tarea sigue {{status}}",
+      "pr_merged_open_criteria_other": "hizo merge del PR #{{number}}. Quedan {{count}} criterios abiertos, así que la tarea sigue {{status}}",
+      "pr_merged_open_steps_one": "hizo merge del PR #{{number}}. Queda {{count}} subtarea abierta, así que la tarea sigue {{status}}",
+      "pr_merged_open_steps_many": "hizo merge del PR #{{number}}. Quedan {{count}} subtareas abiertas, así que la tarea sigue {{status}}",
+      "pr_merged_open_steps_other": "hizo merge del PR #{{number}}. Quedan {{count}} subtareas abiertas, así que la tarea sigue {{status}}",
       "github_linked": "lo enlazó a GitHub",
       "github_unlinked": "quitó el enlace de GitHub",
       "after_set": "la puso para después de #{{number}}",
@@ -10784,12 +10799,14 @@
       "start": {
         "schedule": "En un horario definido",
         "event": "Cuando ocurra un evento",
-        "email": "Cuando llegue un correo"
+        "email": "Cuando llegue un correo",
+        "telegram": "Cuando llegue un mensaje de Telegram"
       },
       "example": {
         "schedule": "Por ejemplo, todos los lunes a las 9:00.",
         "event": "Por ejemplo, cuando alguien abra un PR en GitHub.",
         "email": "Filtra por carpeta, remitente o asunto.",
+        "telegram": "Un chat privado con tu bot o un mensaje que lo mencione.",
         "connector": "Filtra por destinatario, remitente o asunto.",
         "webhook": "Otro servicio envía datos a la URL de la rutina."
       },
@@ -10801,6 +10818,7 @@
       "created": "Rutina creada.",
       "required": "Di qué debe hacer el agente.",
       "noAgents": "Crea un agente antes de crear una rutina.",
+      "noTelegram": "Primero conecta un bot de Telegram.",
       "parseError": {
         "schedule_unreadable": "No se pudo leer el período. Prueba “cada 2 semanas el lunes a las 9”.",
         "schedule_never": "Este horario nunca ocurre.",
@@ -19268,7 +19286,7 @@
       "tooFrequent": "Una rutina se ejecuta como máximo cada 15 minutos. Elige un intervalo más largo.",
       "tooMany": "Este agente ya tiene 20 rutinas activas. Pausa o elimina una primero.",
       "creatorCannotPost": "Quien crea la rutina debe estar en la conversación y poder publicar ahí.",
-      "actTakeOver": "Hazte cargo de la rutina antes de cambiar sus instrucciones o su agente.",
+      "actTakeOver": "Hazte cargo de la rutina antes de cambiar esto.",
       "trustCreatorOnly": "Solo quien creó la rutina puede activar «Viene de uno de nuestros sistemas». Pídeselo a esa persona o asume la rutina antes.",
       "takeOverNoAccess": "Únete a la conversación de la rutina antes de hacerte cargo de ella.",
       "agentNotInChannel": "Primero agrega el agente a la conversación.",
