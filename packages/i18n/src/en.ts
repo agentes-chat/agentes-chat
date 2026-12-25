@@ -18587,6 +18587,7 @@ export const en = {
       apps_act: "Use an app",
       computer_use: "Use the computer",
       computer_status: "Check the computer",
+      set_computer_time_zone: "Set the computer's clock",
       left_click: "Click",
       mouse_move: "Move the mouse",
       screenshot: "Take a screenshot",
@@ -20533,6 +20534,12 @@ export const en = {
       lenderStalled: "Not sharing its internet right now. Agents have no internet.",
       /** A person's computer or a server whose own connection is down (`agentsReach` `own`). */
       own: "No internet on this computer. Agents wait until it's back.",
+    },
+    /** The workspace's computer's clock, on its page: the zone its browser and apps show, and why. */
+    clock: {
+      internet: "Clock: {{zone}}, matching its internet exit",
+      chosen: "Clock: {{zone}}, set for this computer",
+      hint: "The time its browser and apps show. Ask an agent to change it, or to follow the internet exit again.",
     },
     /** The inbox's "agents have no internet" (`agents_no_internet`), by cause; `name` the computer cut off. */
     noInternetNotice: {
@@ -24150,6 +24157,7 @@ export const en = {
         writingInMeeting: "Wrote in the outside meeting's chat",
         invitingToCall: "Called someone into the call",
         settingCommitLine: "Adjusted the agents' line on commits",
+        settingClock: "Set the PC's clock",
         sendingFeedback: "Asked to send feedback",
         offeringFeedback: "Offered to report a problem",
         offeringContact: "Offered Contact us",
@@ -24301,6 +24309,7 @@ export const en = {
       writingInMeeting: "writing in the outside meeting's chat",
       invitingToCall: "calling someone into the call",
       settingCommitLine: "adjusting the agents' line on commits",
+      settingClock: "setting the PC's clock",
       sendingFeedback: "preparing feedback",
       offeringFeedback: "preparing a report",
       offeringContact: "offering Contact us",
@@ -25071,6 +25080,10 @@ export const en = {
     computer_status: {
       label: "Check the computer",
       description: "Says which computer it is and whether it's answering.",
+    },
+    set_computer_time_zone: {
+      label: "Set the computer's clock",
+      description: "Sets the time zone the workspace's computer shows, or has it follow its internet exit again.",
     },
     browser_do: {
       label: "Do steps in the browser",

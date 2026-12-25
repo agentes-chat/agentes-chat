@@ -18465,6 +18465,7 @@
       "apps_act": "Użyj aplikacji",
       "computer_use": "Użyj komputera",
       "computer_status": "Sprawdź komputer",
+      "set_computer_time_zone": "Ustaw zegar komputera",
       "left_click": "Kliknij",
       "mouse_move": "Przesuń mysz",
       "screenshot": "Zrób zrzut ekranu",
@@ -20343,6 +20344,11 @@
       "stalled": "Agenci nie mają internetu: {{name}} teraz nie udostępnia internetu",
       "lenderStalled": "Teraz nie udostępnia internetu. Agenci nie mają internetu.",
       "own": "Ten komputer nie ma internetu. Agenci czekają, aż wróci."
+    },
+    "clock": {
+      "internet": "Zegar: {{zone}}, zgodny z wyjściem do internetu",
+      "chosen": "Zegar: {{zone}}, ustawiony dla tego komputera",
+      "hint": "Czas, który pokazują jego przeglądarka i aplikacje. Poproś agenta, aby go zmienił albo znów podążał za wyjściem do internetu."
     },
     "noInternetNotice": {
       "lent_offline": "Agenci nie mają internetu. Korzystają tylko z internetu komputera {{name}}, który jest offline.",
@@ -23671,6 +23677,7 @@
         "writingInMeeting": "Napisał na czacie zewnętrznego spotkania",
         "invitingToCall": "Zaprosił kogoś do rozmowy",
         "settingCommitLine": "Dostosowano linię agentów w commitach",
+        "settingClock": "Ustawiono zegar komputera",
         "sendingFeedback": "Poproszono o wysłanie opinii",
         "offeringFeedback": "Zaproponowano zgłoszenie problemu",
         "offeringContact": "Zaproponował Kontakt",
@@ -23820,6 +23827,7 @@
       "writingInMeeting": "pisze na czacie zewnętrznego spotkania",
       "invitingToCall": "zaprasza kogoś do rozmowy",
       "settingCommitLine": "dostosowywanie linii agentów w commitach",
+      "settingClock": "ustawianie zegara komputera",
       "sendingFeedback": "przygotowywanie opinii",
       "offeringFeedback": "przygotowywanie zgłoszenia",
       "offeringContact": "proponuje Kontakt",
@@ -24461,6 +24469,10 @@
     "computer_status": {
       "label": "Sprawdź komputer",
       "description": "Mówi, który to komputer i czy odpowiada."
+    },
+    "set_computer_time_zone": {
+      "label": "Ustaw zegar komputera",
+      "description": "Ustawia strefę czasową, którą pokazuje komputer przestrzeni roboczej, albo każe jej znów podążać za wyjściem do internetu."
     },
     "browser_do": {
       "label": "Wykonaj kroki w przeglądarce",

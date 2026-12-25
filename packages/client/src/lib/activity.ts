@@ -135,6 +135,7 @@ export type ActivityKind =
   | "invitingToCall"
   | "callingPerson"
   | "settingCommitLine"
+  | "settingClock"
   | "sendingFeedback"
   | "offeringFeedback"
   | "offeringContact"
@@ -305,6 +306,7 @@ const BUILTIN: Record<string, ActivityKind> = {
   // A webhook routine run reads the call that started it.
   read_webhook_call: "listingRoutines",
   computer_status: "checkingComputer",
+  set_computer_time_zone: "settingClock",
   wait_for_device: "waitingForDevice",
   create_wiki_page: "writingWiki",
   update_wiki_page: "writingWiki",

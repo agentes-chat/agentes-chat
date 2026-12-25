@@ -16673,6 +16673,7 @@
       "apps_act": "使用应用",
       "computer_use": "使用电脑",
       "computer_status": "检查电脑状态",
+      "set_computer_time_zone": "设置电脑时钟",
       "left_click": "点击",
       "mouse_move": "移动鼠标",
       "screenshot": "截取屏幕",
@@ -18431,6 +18432,11 @@
       "stalled": "智能体无法上网：{{name}} 现在没有共享网络",
       "lenderStalled": "现在没有共享网络。智能体无法上网。",
       "own": "这台电脑没有网络。智能体会等到网络恢复。"
+    },
+    "clock": {
+      "internet": "时钟：{{zone}}，与网络出口一致",
+      "chosen": "时钟：{{zone}}，为这台电脑设定",
+      "hint": "浏览器和应用显示的时间。可以让智能体更改，或重新跟随网络出口。"
     },
     "noInternetNotice": {
       "lent_offline": "智能体没有网络。它们只使用 {{name}} 的网络，而它已离线。",
@@ -21580,6 +21586,7 @@
         "writingInMeeting": "在外部会议的聊天中发了消息",
         "invitingToCall": "邀请他人加入了通话",
         "settingCommitLine": "调整了提交中的智能体署名行",
+        "settingClock": "设置了电脑的时钟",
         "sendingFeedback": "请求发送反馈",
         "offeringFeedback": "提出报告一个问题",
         "offeringContact": "提供了联系我们",
@@ -21726,6 +21733,7 @@
       "writingInMeeting": "正在外部会议的聊天中发消息",
       "invitingToCall": "正在邀请他人加入通话",
       "settingCommitLine": "调整提交中的智能体署名行",
+      "settingClock": "设置电脑的时钟",
       "sendingFeedback": "准备反馈",
       "offeringFeedback": "准备报告",
       "offeringContact": "正在提供联系我们",
@@ -22358,6 +22366,10 @@
     "computer_status": {
       "label": "检查电脑",
       "description": "说明是哪台电脑，以及它是否有响应。"
+    },
+    "set_computer_time_zone": {
+      "label": "设置电脑时钟",
+      "description": "设置工作区电脑显示的时区，或让它重新跟随网络出口。"
     },
     "browser_do": {
       "label": "在浏览器中执行步骤",

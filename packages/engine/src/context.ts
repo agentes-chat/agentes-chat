@@ -19,6 +19,7 @@ import {
 import { type AppLocale, isAppLocale, localeInfo } from "@agenteschat/i18n/locale";
 import type { ModelMessage, SystemBlock } from "@agenteschat/providers";
 import { codingApps, isCodingApp } from "@agenteschat/providers/coding";
+import { offsetMinutes } from "@agenteschat/ui/timezones";
 import { UNDO_WINDOW_MS } from "./agent-actions";
 import { type MailMessage, mailNote, mailOf, mailPlace, mailText } from "./agent-mail/prompt";
 import { ownAddress } from "./agent-mail/self";
@@ -531,7 +532,7 @@ export interface ContextBlock extends SystemBlock {
    */
   found?: boolean;
   /** The "# Now" block's inputs, so each turn renders the time it runs at (`gapMs`: since the message before). */
-  now?: { zone: string; who: string | null; gapMs: number | null; elsewhere?: string[] };
+  now?: { zone: string; who: string | null; gapMs: number | null; elsewhere?: string[]; computer?: ComputerClock };
   /** The agents "# Your teammates now" lists, so a run that resumes reads how they are then (`teammatesNowAgain`). */
   teammates?: { id: string; handle: string }[];
   /** Where the agent's plan stands from 90% (ADR 0118): replaced on every claim of the run. */
@@ -743,6 +744,7 @@ export function thisTurnParts(
             b.now.gapMs === null ? null : new Date(now.getTime() - b.now.gapMs),
             now,
             b.now.elsewhere,
+            b.now.computer,
           )
         : b.text,
     ),
@@ -1737,14 +1739,18 @@ export async function buildRunContext(
   // The people here who live in another zone than the one "Now" is in (theirs, else the workspace's).
   const orgZone = routine ? null : await zoneOf(db, run.orgId, null);
   const elsewhere = orgZone ? zonesElsewhere(members, zone, orgZone, trigger.authorUserId) : [];
-  const nowFor: NonNullable<ContextBlock["now"]> = routine
-    ? { zone: routine.zone, who: null, gapMs: null }
-    : {
-        zone,
-        who: trigger.authorUserId ? requesterName : null,
-        gapMs: previous ? Math.max(0, Date.now() - previous.createdAt.getTime()) : null,
-        ...(elsewhere.length ? { elsewhere } : {}),
-      };
+  const clock = (await machineAccess)?.clock;
+  const nowFor: NonNullable<ContextBlock["now"]> = {
+    ...(routine
+      ? { zone: routine.zone, who: null, gapMs: null }
+      : {
+          zone,
+          who: trigger.authorUserId ? requesterName : null,
+          gapMs: previous ? Math.max(0, Date.now() - previous.createdAt.getTime()) : null,
+          ...(elsewhere.length ? { elsewhere } : {}),
+        }),
+    ...(clock ? { computer: clock } : {}),
+  };
 
   const late = { ...options, ...(await options.late) };
   const capabilities = await late.capabilities;
@@ -1895,6 +1901,7 @@ export async function buildRunContext(
         nowFor.gapMs === null ? null : new Date(Date.now() - nowFor.gapMs),
         new Date(),
         nowFor.elsewhere,
+        nowFor.computer,
       ),
       now: nowFor,
     },
@@ -2790,6 +2797,7 @@ export function nowLine(
   previousAt: Date | null,
   now = new Date(),
   elsewhere: readonly string[] = [],
+  computer?: ComputerClock,
 ) {
   const timeZone = safeZone(zone);
   // Date and time apart: how ICU joins them ("," or "at") changes between versions.
@@ -2806,7 +2814,32 @@ export function nowLine(
   const zones = elsewhere.length
     ? `\nOthers here live in other zones: ${elsewhere.join(", ")}. "Today" and any time you write are in ${timeZone}: name the zone beside them.`
     : "";
-  return `# Now\n${when}${who ? ` for ${who}` : ""} (${timeZone})${before}.${zones}`;
+  return `# Now\n${when}${who ? ` for ${who}` : ""} (${timeZone})${before}.${zones}${computer ? clockLine(computer, timeZone, who, now) : ""}`;
+}
+
+/** The agent's computer's clock (`machineAccessOf`): its zone, whether a person chose it, where its exit was seen. */
+export interface ComputerClock {
+  zone: string;
+  /** The workspace's own computer, whose clock follows its internet exit unless a person chose a zone. */
+  managed: boolean;
+  chosen: boolean;
+  /** The country its internet exit was last seen in ("United States"); null: unknown. */
+  exit: string | null;
+}
+
+/**
+ * Said only when the computer's clock reads another time than "Now"'s zone: its browser and apps show that time, so
+ * the agent names the zone whenever a time matters, and knows it can be changed.
+ */
+function clockLine(c: ComputerClock, timeZone: string, who: string | null, now: Date) {
+  const gap = (offsetMinutes(c.zone, now) - offsetMinutes(timeZone, now)) / 60;
+  if (gap === 0) return "";
+  const why = !c.managed
+    ? "its own setting"
+    : c.chosen
+      ? "a person chose it"
+      : `it follows its internet exit${c.exit ? ` in ${c.exit}` : ""}, so websites see a clock that matches the address they see`;
+  return `\nYour computer's clock is on ${c.zone}, ${Math.abs(gap)} h ${gap > 0 ? "ahead of" : "behind"} ${who ? `${who}'s` : "that"} time (${why}): its browser, apps and screenshots show that time. Whenever a time matters (one read on a screen, scheduling, "send at 9:00"), say which zone it is in.${c.managed ? " Asked to change it, use set_computer_time_zone." : ""}`;
 }
 
 /** Where `authorNames` keeps an agent's name alone, for its stickers (ADR 0091). */
@@ -3070,6 +3103,24 @@ export function ownFilesNote(meta: Message["meta"] | undefined): string {
   return list ? `[Files you attached to your message above: ${list}]` : "";
 }
 
+export function computerClock(m: {
+  clockZone: string | null;
+  chosenZone: string | null;
+  kind: string;
+  egress: { country?: string } | null;
+}): ComputerClock {
+  const managed = m.kind === "managed";
+  let exit: string | null = null;
+  try {
+    if (managed && m.egress?.country)
+      exit = new Intl.DisplayNames("en", { type: "region" }).of(m.egress.country) ?? null;
+  } catch {
+    // Not a region code.
+  }
+  // Chosen only once the clock took it: until then (or if the computer can't link it) it still follows its exit.
+  return { zone: m.clockZone ?? "UTC", managed, chosen: managed && m.chosenZone === m.clockZone, exit };
+}
+
 /** What the agent's computer allows it (protocol 10); null when it doesn't say (an older runner) or is gone. */
 async function machineAccessOf(db: Database, orgId: string, agent: { id: string; handle: string }, machineId: string) {
   const [m] = await db
@@ -3082,6 +3133,9 @@ async function machineAccessOf(db: Database, orgId: string, agent: { id: string;
       executors: schema.machines.executors,
       size: schema.machines.size,
       protocol: schema.machines.protocol,
+      clockZone: schema.machines.clockZone,
+      chosenZone: schema.machines.chosenZone,
+      egress: schema.machines.egress,
     })
     .from(schema.machines)
     .where(and(eq(schema.machines.orgId, orgId), eq(schema.machines.id, machineId), isNull(schema.machines.deletedAt)));
@@ -3100,6 +3154,7 @@ async function machineAccessOf(db: Database, orgId: string, agent: { id: string;
     size: m.size ? (m.size.limit ?? m.size) : null,
     // Each agent its own containers service there (ADR 0169).
     containers: system && Boolean(m.executors?.toolchains?.podman),
+    clock: m.clockZone ? computerClock(m) : null,
   };
 }
 

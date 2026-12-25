@@ -135,6 +135,8 @@ export interface ConnectionOptions {
   /** Protocol 23: the agents' browsers' last day of traffic, the same way. */
   browserTraffic?: () => BrowserTraffic | null;
   egress?: () => MachineEgress | null;
+  /** The computer's own clock zone: goes out on the first `pong` of a session and when it changes. */
+  clockZone?: () => string | null;
   /** Called after each `welcome` (frames sent from here on reach the server). */
   onWelcome?: (welcome: {
     machineId: string;
@@ -149,7 +151,11 @@ export interface ConnectionOptions {
     proxy: string | null;
     /** `EGRESS_ONLY_PROTOCOL`: its workspace uses only the lending computer's internet. */
     egressOnly: boolean;
+    /** The workspace's own computer: the zone a person chose for its clock; null: none, it follows its proxy. */
+    timeZone: string | null;
   }) => void;
+  /** The zone chosen for the computer's clock changed (`zone`; null: none chosen now). */
+  onZone?: (timeZone: unknown) => void;
   /** Protocol 9: the server's `agents` frame (the agents that use this machine). */
   onAgents?: (agents: unknown, deleted: unknown) => void;
   /** Protocol 12: a person's turn in an agent's browser started, changed or ended (`browser.handoff`). */
@@ -335,6 +341,7 @@ export class RunnerConnection {
       let sentLoad: MachineLoad | null = null;
       let sentTraffic: BrowserTraffic | null = null;
       let sentEgress: MachineEgress | null = null;
+      let sentZone: string | null = null;
       let observeEgress = false;
 
       const send = (frame: RunnerFrame) => {
@@ -419,6 +426,7 @@ export class RunnerConnection {
               egressProxy: frame.egressProxy === true,
               proxy: typeof frame.proxy === "string" ? frame.proxy : null,
               egressOnly: frame.egressOnly === true,
+              timeZone: typeof frame.timeZone === "string" ? frame.timeZone : null,
             });
             // First: a supervisor passes what this server does with a repeated call on to its workers' welcome.
             opts.mcp?.attach(send, { mcpOnce: frame.mcpOnce === true });
@@ -434,6 +442,9 @@ export class RunnerConnection {
           case "clis.pins":
             opts.onPins?.(frame.pins, frame.released);
             return;
+          case "zone":
+            opts.onZone?.(frame.timeZone);
+            return;
           case "mcp.result":
             opts.mcp?.result(frame);
             return;
@@ -447,13 +458,16 @@ export class RunnerConnection {
             const load = opts.load?.() ?? null;
             const traffic = opts.browserTraffic?.() ?? null;
             const egress = observeEgress ? (opts.egress?.() ?? null) : null;
+            const clockZone = opts.clockZone?.() ?? null;
             send({
               type: "pong",
               at: frame.at,
               ...(load && load !== sentLoad ? { load } : {}),
               ...(traffic && traffic !== sentTraffic ? { browserTraffic: traffic } : {}),
               ...(egress && egress !== sentEgress ? { egress } : {}),
+              ...(clockZone && clockZone !== sentZone ? { clockZone } : {}),
             });
+            sentZone = clockZone;
             sentLoad = load;
             sentTraffic = traffic;
             sentEgress = egress;

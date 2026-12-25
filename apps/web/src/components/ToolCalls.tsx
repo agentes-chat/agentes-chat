@@ -112,6 +112,7 @@ const KIND_ICON: Partial<Record<ActivityKind, IconName>> = {
   creatingImage: "image",
   creatingVideo: "video",
   checkingComputer: "computer",
+  settingClock: "clock",
   checkingUsage: "chart",
   findingAgent: "search",
   proposingMission: "flag",

@@ -16606,6 +16606,7 @@
       "apps_act": "アプリを使う",
       "computer_use": "コンピューターを操作",
       "computer_status": "コンピューターを確認",
+      "set_computer_time_zone": "コンピューターの時計を設定",
       "left_click": "クリック",
       "mouse_move": "マウスを移動",
       "screenshot": "スクリーンショットを撮影",
@@ -18364,6 +18365,11 @@
       "stalled": "エージェントはインターネットを使えません。{{name}} が今はインターネットを共有していません",
       "lenderStalled": "今はインターネットを共有していません。エージェントはインターネットを使えません。",
       "own": "このコンピューターはインターネットに接続できません。戻るまでエージェントは待機します。"
+    },
+    "clock": {
+      "internet": "時計: {{zone}}（インターネットの出口に合わせています）",
+      "chosen": "時計: {{zone}}（このコンピューター用に設定）",
+      "hint": "ブラウザーとアプリが表示する時刻です。変更や、インターネットの出口に合わせ直すことはエージェントに頼めます。"
     },
     "noInternetNotice": {
       "lent_offline": "エージェントがインターネットに接続できません。{{name}} のインターネットだけを使っていますが、オフラインです。",
@@ -21505,6 +21511,7 @@
         "writingInMeeting": "外部の会議のチャットに書き込みました",
         "invitingToCall": "通話に人を招待しました",
         "settingCommitLine": "コミットのエージェントの行を調整しました",
+        "settingClock": "PCの時計を設定しました",
         "sendingFeedback": "フィードバックの送信を依頼しました",
         "offeringFeedback": "問題の報告を提案しました",
         "offeringContact": "お問い合わせを案内しました",
@@ -21651,6 +21658,7 @@
       "writingInMeeting": "外部の会議のチャットに書き込んでいます",
       "invitingToCall": "通話に人を招待しています",
       "settingCommitLine": "コミットのエージェントの行を調整中",
+      "settingClock": "PCの時計を設定中",
       "sendingFeedback": "フィードバックを準備中",
       "offeringFeedback": "報告を準備中",
       "offeringContact": "お問い合わせを案内中",
@@ -22282,6 +22290,10 @@
     "computer_status": {
       "label": "コンピューターを確認",
       "description": "どのコンピューターか、応答しているかを伝えます。"
+    },
+    "set_computer_time_zone": {
+      "label": "コンピューターの時計を設定",
+      "description": "ワークスペースのコンピューターが表示するタイムゾーンを設定するか、インターネットの出口に合わせ直します。"
     },
     "browser_do": {
       "label": "ブラウザでステップを実行",

@@ -17179,6 +17179,7 @@
       "apps_act": "Bir uygulamayı kullan",
       "computer_use": "Bilgisayarı kullan",
       "computer_status": "Bilgisayarı kontrol et",
+      "set_computer_time_zone": "Bilgisayarın saatini ayarla",
       "left_click": "Tıkla",
       "mouse_move": "Fareyi taşı",
       "screenshot": "Ekran görüntüsü al",
@@ -18977,6 +18978,11 @@
       "stalled": "Ajanların interneti yok: {{name}} şu anda internetini paylaşmıyor",
       "lenderStalled": "Şu anda internetini paylaşmıyor. Ajanların interneti yok.",
       "own": "Bu bilgisayarda internet yok. Ajanlar geri gelene kadar bekler."
+    },
+    "clock": {
+      "internet": "Saat: {{zone}}, internet çıkışıyla aynı",
+      "chosen": "Saat: {{zone}}, bu bilgisayar için ayarlandı",
+      "hint": "Tarayıcısının ve uygulamalarının gösterdiği saat. Değiştirmesini ya da yeniden internet çıkışını izlemesini bir ajandan iste."
     },
     "noInternetNotice": {
       "lent_offline": "Ajanların interneti yok. Yalnızca {{name}} bilgisayarının internetini kullanıyorlar ve o çevrimdışı.",
@@ -22171,6 +22177,7 @@
         "writingInMeeting": "Dış toplantının sohbetine yazdı",
         "invitingToCall": "Görüşmeye birini davet etti",
         "settingCommitLine": "Commit'lerdeki ajan satırını ayarladı",
+        "settingClock": "Bilgisayarın saatini ayarladı",
         "sendingFeedback": "Geri bildirim göndermeyi istedi",
         "offeringFeedback": "Bir sorunu bildirmeyi önerdi",
         "offeringContact": "Bize ulaşın'ı önerdi",
@@ -22318,6 +22325,7 @@
       "writingInMeeting": "dış toplantının sohbetine yazıyor",
       "invitingToCall": "görüşmeye birini davet ediyor",
       "settingCommitLine": "commit'lerdeki ajan satırını ayarlıyor",
+      "settingClock": "bilgisayarın saatini ayarlıyor",
       "sendingFeedback": "geri bildirim hazırlıyor",
       "offeringFeedback": "bildirim hazırlıyor",
       "offeringContact": "Bize ulaşın'ı öneriyor",
@@ -22952,6 +22960,10 @@
     "computer_status": {
       "label": "Bilgisayarı kontrol et",
       "description": "Hangi bilgisayar olduğunu ve yanıt verip vermediğini söyler."
+    },
+    "set_computer_time_zone": {
+      "label": "Bilgisayarın saatini ayarla",
+      "description": "Çalışma alanı bilgisayarının gösterdiği saat dilimini ayarlar ya da yeniden internet çıkışını izlemesini sağlar."
     },
     "browser_do": {
       "label": "Tarayıcıda adımlar uygula",
