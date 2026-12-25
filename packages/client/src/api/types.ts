@@ -2962,6 +2962,8 @@ export interface Approval {
    * it faint with this reason, never hides it. Null or absent: offered where `approveAlways` is set.
    */
   approveAlwaysOff?: ApproveAlwaysOff | null;
+  /** Approved and not run yet, because an admin paused every agent: it runs once they go on. */
+  agentsPaused?: true;
   /** Approved ahead (`schedule_action`): when the routine's run does it by itself; null: it runs once approved. */
   runAt?: string | null;
   /** The routine whose run at `runAt` it is for. */
@@ -3625,7 +3627,15 @@ export interface WorkView {
   title: string;
   status: "queued" | "live" | "done" | "failed" | "canceled";
   /** While live: what its run does now. */
-  state: "working" | "waiting_approval" | "waiting_input" | "paused" | "waiting_computer" | "queued" | null;
+  state:
+    | "working"
+    | "waiting_approval"
+    | "waiting_input"
+    | "paused"
+    | "agents_paused"
+    | "waiting_computer"
+    | "queued"
+    | null;
   how: "agent" | "auto" | "handed";
   anchorMessageId: string;
   /** Where its updates are. */
@@ -3846,6 +3856,8 @@ export interface Run {
   threadId: string;
   trigger: string;
   status: string;
+  /** `waiting_input` because an admin paused every agent: it waits on nobody's answer (older servers: absent). */
+  paused?: boolean;
   error: string | null;
   /** The error as a code (`run.budget_exceeded`…) and its values, to say it in the person's language. */
   errorCode?: string;

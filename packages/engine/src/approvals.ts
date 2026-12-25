@@ -71,7 +71,7 @@ import { enqueue } from "./outbox";
 import { quietEnd, withMootRequest } from "./parked-asks";
 import { maySql, type RolePermission } from "./permissions";
 import { keysOfCall, routineOwnsActions } from "./routine-keys";
-import { accountInUse } from "./standing";
+import { accountInUse, pauseRefusal } from "./standing";
 import { fileConversationReaderSql, taskReaderSql } from "./task-access";
 import { shownInput } from "./tool-detail";
 import { AHEAD_GRACE_MS, type Approval, isSensitive, readsSqlOnly, routineCall, unaskedAtNever } from "./tools/gateway";
@@ -176,6 +176,8 @@ export interface ApprovalView {
    * (`alwaysOffOf`, ADR 0273 addendum of 2026-12-16). Null: offered to you, or not yours to decide.
    */
   approveAlwaysOff: ApproveAlwaysOff | null;
+  /** Approved and not run yet, because an admin paused every agent: it runs once they go on. */
+  agentsPaused?: true;
   /** Approved ahead: when the routine's run does it by itself (`routineId`); null: it runs once approved. */
   runAt: string | null;
   routineId: string | null;
@@ -635,10 +637,13 @@ async function viewsOf(
   trail = false,
   viewer?: string,
 ) {
-  const [contexts, cardThreads, routine] = await Promise.all([
+  const toRun = (r: Approval) => r.status === "approved" && !r.executedAt && !r.result;
+  const held = rows.find(toRun);
+  const [contexts, cardThreads, routine, paused] = await Promise.all([
     approvalContexts(db, rows, trail).catch(() => new Map<string, ApprovalContext>()),
     approvalCardThreads(db, rows).catch(() => new Map<string, string | null>()),
     routineIds(db, rows).catch(() => new Set<string>()),
+    held ? pauseRefusal(db, held.orgId).catch(() => null) : null,
   ]);
   return rows.map((r) => {
     const {
@@ -658,7 +663,13 @@ async function viewsOf(
       context.connectorAccount = own.account;
       if (view.title.startsWith(`${own.stored}: `)) view.title = own.label + view.title.slice(own.stored.length);
     }
-    return { ...view, threadId, ...context, ...(trail ? { trail: steps } : {}) };
+    return {
+      ...view,
+      threadId,
+      ...context,
+      ...(paused && toRun(r) ? { agentsPaused: true as const } : {}),
+      ...(trail ? { trail: steps } : {}),
+    };
   });
 }
 

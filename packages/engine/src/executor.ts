@@ -1510,6 +1510,10 @@ export const CUT_AT_OUTPUT_LIMIT =
 export const CONTINUE_AFTER_CUT =
   "Your output limit cut your reply off. Go on exactly where it stopped, without repeating anything or starting over.";
 
+/** What a computer's next turn is asked when its last one had ended and only what came in since is left. */
+const TURN_OVER =
+  "Your last turn ended. Go on with what came in since, without starting the request over. If nothing is left to do, end without text.";
+
 /** What cut a step short, as its calls' results say it. */
 const cutBy = (reason: unknown) => (isPause(reason) ? "pause of all agents" : "server restart");
 /** The result of a call in a step cut by a server restart or a pause that never started. */
@@ -2543,7 +2547,21 @@ async function executeRunInner(
       !run.background &&
       claimedTrigger?.authorType === "person" &&
       claimedTrigger.createdAt >= refusal.since;
-    return meanwhile ? fail(refusal.message) : parkForPause(refusal.since);
+    if (!meanwhile) return parkForPause(refusal.since);
+    // Written from an outside chat, which shows no receipt: it is said there in a message.
+    const { surfaceOfRun } = await import("./surfaces/deliveries");
+    if (await surfaceOfRun(db, run.orgId, run.id)) {
+      const locale = await lineLocale(db, run.orgId, claimedTrigger.authorUserId, run.id);
+      const said = await insertMessage(db, {
+        orgId: run.orgId,
+        channelId: run.channelId,
+        threadId: replyThreadId,
+        author: { type: "agent", agentId: run.agentId, runId: run.id, hop: run.hop },
+        body: serverText(locale, "standing.agentsPaused"),
+      });
+      await publishMessageCreated(deps.pubsub, messageView(said));
+    }
+    return fail(refusal.message);
   }
   if (refusal) {
     const kept =
@@ -4098,6 +4116,157 @@ async function executeRunInner(
     return true;
   };
 
+  /** The server is shutting down, or every agent was paused: the step ends cleanly, then the run is handed back. */
+  const handingBack = () => signal.aborted && (isShutdown(signal.reason) || isPause(signal.reason));
+  /** A person canceled it and this process heard so first (`rowCanceled` knows of one that came after a hand-back). */
+  const aborted = () => signal.aborted && !handingBack();
+  const rowCanceled = async () => {
+    const [row] = await db.select({ status: agentRuns.status }).from(agentRuns).where(eq(agentRuns.id, run.id));
+    return row?.status === "canceled";
+  };
+  /**
+   * Whether a person canceled the run (this process heard it, or the row says so). A server shutdown or a pause of all
+   * agents instead hands the run back to the outbox: resumed elsewhere, or parked at its next claim.
+   */
+  const isCanceled = async () => {
+    if (aborted() || (await rowCanceled())) return true;
+    if (handingBack()) throw new RunInterruptedError();
+    return false;
+  };
+  /**
+   * The run was canceled (the row is already `canceled`): post what the agent
+   * wrote so far, nothing lost, with "Stopped by …", and tell the channel.
+   * A background run posts nothing (ADR 0053 §5): its ledger says who stopped it.
+   * Stopped to read a message a person sent (`stoppedToSend`): what it wrote is posted as a plain message, placed
+   * before that message, and the run starts again from it.
+   */
+  /** `partial` goes on the transcript ("Continuar" reads on from it); `said`, what of it the stopped reply shows. */
+  const stopCanceled = async (partial: string, said = partial) => {
+    await deferred;
+    const t = transcript as Transcript;
+    const [row] = await db
+      .select({ error: agentRuns.error, workId: agentRuns.workId, how: schema.agentWorks.how })
+      .from(agentRuns)
+      .leftJoin(
+        schema.agentWorks,
+        and(eq(schema.agentWorks.orgId, run.orgId), eq(schema.agentWorks.id, agentRuns.workId)),
+      )
+      .where(and(eq(agentRuns.orgId, run.orgId), eq(agentRuns.id, run.id)));
+    // Who stopped it (`stopError`): a person, the right hand at their word, or the system's reason.
+    const stop = personStopOf(row?.error);
+    const by = stop?.userId ?? null;
+    const stopStep = { reason: "canceled", byUserId: by, ...(stop?.agentId ? { byAgentId: stop.agentId } : {}) };
+    if (run.background) {
+      if (partial.trim() && t.messages.at(-1)?.role !== "assistant")
+        t.messages.push({ role: "assistant", content: [{ type: "text", text: partial.trim() }] });
+      t.postedUpTo = t.messages.length;
+      await addRunStep(db, run, "error", stopStep);
+      await db
+        .update(agentRuns)
+        .set({ transcript: storedTranscript(t), updatedAt: new Date() })
+        .where(eq(agentRuns.id, run.id));
+      // Stopped by a person: "stopped" with who. Any other stop (a pause, a delete, the next slot) is
+      // closed by whoever stopped it, with its own reason.
+      if (by) await closeRoutine({ status: "canceled", code: "stopped", byUserId: by });
+      await publishChannelEvent(deps.pubsub, event("canceled"));
+      await finished("canceled");
+      return;
+    }
+    // Another agent took over the person's request before this one showed anything (`rerouteBurst`): nothing to say.
+    if (row?.error === REROUTED) {
+      await addRunStep(db, run, "error", stopStep);
+      await publishChannelEvent(deps.pubsub, event("canceled"));
+      await finished("canceled");
+      await redispatchPending("canceled");
+      return;
+    }
+    // Stopped to read a message the person sent ("Parar e mandar"): they stopped nothing, so nothing here says
+    // "stopped". What it wrote stays as its own message, and a run that wrote nothing posts nothing.
+    const sent = by ? await stoppedToSend(db, run) : null;
+    // The cancel endpoint and this worker can finish in either order. endWork owns the one public stop
+    // message. Keep the interrupted turn for Continue without publishing unfinished words beside it.
+    if (!sent && row?.workId && row.how !== "handed") {
+      if (partial.trim() && t.messages.at(-1)?.role !== "assistant")
+        t.messages.push({ role: "assistant", content: [{ type: "text", text: partial.trim() }] });
+      t.postedUpTo = t.messages.length;
+      delete t.workDraft;
+      await addRunStep(db, run, "error", stopStep);
+      await saveTranscript(db, t);
+      await publishChannelEvent(deps.pubsub, event("canceled"));
+      await finished("canceled");
+      if (!standingErrorDetail(row.error ?? "")) await redispatchPending("canceled");
+      return;
+    }
+    const [person] = by ? await db.select({ name: users.name }).from(users).where(eq(users.id, by)) : [];
+    const [stopper] = stop?.agentId
+      ? await db.select({ name: schema.agents.name }).from(schema.agents).where(eq(schema.agents.id, stop.agentId))
+      : [];
+    // Nobody stopped it: its cause, for the apps to say in the person's words (an archived agent, a closed workspace).
+    const cause = by ? null : runErrorDetail(row?.error);
+    // A reply held for its wording is a finished answer, nothing it held for what it says (`heldWording`).
+    const wrote = [
+      t.heldWording ?? "",
+      ...t.messages
+        .slice(t.postedUpTo)
+        // A step that called a tool wrote working text: it stays on the transcript and the run's activity.
+        .filter((m) => m.role === "assistant" && !hasToolUse(m))
+        .map((m) => stripSentinel(textOf(m.content))),
+      stripSentinel(said),
+    ]
+      .filter(Boolean)
+      .join("\n\n");
+    // Never the line it said on the way again (`say_now`): a cut turn's lines are only in the conversation yet.
+    const unsaid = withoutSaidNow(wrote, await linesSaid(db, run).catch(() => []));
+    // The apps show `canceled.text`, not the body: the right hand's is scrubbed here, before both (ADR 0137 §4).
+    const shown = isRightHand(agent) ? await scrubRightHandReply(db, run, unsaid) : unsaid;
+    // Cut mid-stream: what it was writing stays in the transcript too ("Continuar" picks up from there).
+    if (partial.trim() && t.messages.at(-1)?.role !== "assistant")
+      t.messages.push({ role: "assistant", content: [{ type: "text", text: partial.trim() }] });
+    const note = stopNote(await lineLocale(db, run.orgId, null, run.id), person?.name, stopper?.name);
+    const message = await db.transaction(async (tx) => {
+      // What rides on the reply (files, memory, its browser's trail).
+      const carried = takeMemoryUpdates(t);
+      // Written before the person's message, so it reads before it: after it, the cut text would pass for the answer.
+      const m = sent
+        ? shown || carried
+          ? await post(tx, replyThreadId, shown, carried, new Date(sent.createdAt.getTime() - 1))
+          : null
+        : await post(tx, replyThreadId, shown ? `${shown}\n\n${note}` : note, {
+            ...(carried ?? {}),
+            // `text`: what the agent wrote; the app adds who stopped it, or why, in the person's language.
+            canceled: {
+              byUserId: by,
+              ...(stop?.agentId ? { byAgentId: stop.agentId } : {}),
+              ...(cause ? { code: cause.errorCode } : {}),
+              text: shown,
+            },
+          });
+      t.postedUpTo = t.messages.length;
+      if (m) t.postedCount++;
+      await addRunStep(tx, run, "error", { ...stopStep, ...(m ? { messageId: m.id } : {}) });
+      await tx
+        .update(agentRuns)
+        .set({ ...(m ? { replyMessageId: m.id } : {}), transcript: storedTranscript(t), updatedAt: new Date() })
+        .where(eq(agentRuns.id, run.id));
+      return m;
+    });
+    const [view] = message ? await withWikiLinks(db, run.orgId, [messageView(message)]) : [];
+    if (view) await publishMessageCreated(deps.pubsub, view);
+    await publishChannelEvent(deps.pubsub, event("canceled"));
+    await finished("canceled");
+    // Stopped by a "Parar e mandar" (a computer brain): it starts again from that message (and takes
+    // the rest of its unread messages along). Its reply says no stop, so there is none to mark continued.
+    if (sent) {
+      const { restartAfterStopAndSend } = await import("./continue-run");
+      // Read by the turn just before the stop landed: gone from the inbox, and still owed its answer.
+      const read = readIds.has(sent.id) ? sent.id : undefined;
+      await restartAfterStopAndSend(deps, run.id, { id: null, threadId: replyThreadId, read }, t).catch(() => null);
+    }
+    // Anything else sent to it and not read gets a run of its own (the "stop" itself was dropped by `stopRun`),
+    // unless its workspace stopped it.
+    if (!standingErrorDetail(row?.error ?? "")) await redispatchPending("canceled");
+  };
+
   // Back from waiting for the computer: it is tried again below. Asking for room again ends no wait anyone reads.
   const backFromComputerWait = Boolean(transcript.waitingForBrain) && waitedOn !== AGENTS_PAUSED_WAIT;
   if (transcript.waitingForBrain) {
@@ -4134,6 +4303,11 @@ async function executeRunInner(
     let waitsAgain = false;
     const followUpQuestions: PauseRequests["questions"] = [];
     for (const call of transcript.pending.calls) {
+      // Paused, stopped or shut down while the one before it ran: this one doesn't start, and what ran is kept.
+      if (signal.aborted) {
+        await saveTranscript(db, transcript);
+        if (await isCanceled()) return stopCanceled("");
+      }
       let result = call.result;
       const mootText = moot[call.questionId ?? call.secretRequestId ?? call.waitId ?? call.approvalId ?? ""];
       if (!result && call.secretRequestId) {
@@ -4317,157 +4491,6 @@ async function executeRunInner(
     // What it starts from here counts from zero.
     if (byPerson) await rerootRun(db, run, Bun.randomUUIDv7());
   }
-
-  /** Whether a person canceled the run (this process heard it, or the row says so). */
-  /**
-   * True when a person canceled; a server shutdown or a pause of all agents instead hands the run back to the outbox
-   * (resumed elsewhere, or parked at its next claim).
-   */
-  const aborted = () => {
-    if (!signal.aborted) return false;
-    if (handingBack()) throw new RunInterruptedError();
-    return true;
-  };
-  /** The server is shutting down, or every agent was paused: the step ends cleanly, then the run is handed back. */
-  const handingBack = () => signal.aborted && (isShutdown(signal.reason) || isPause(signal.reason));
-  const isCanceled = async () => {
-    if (aborted()) return true;
-    const [row] = await db.select({ status: agentRuns.status }).from(agentRuns).where(eq(agentRuns.id, run.id));
-    return row?.status === "canceled";
-  };
-  /**
-   * The run was canceled (the row is already `canceled`): post what the agent
-   * wrote so far, nothing lost, with "Stopped by …", and tell the channel.
-   * A background run posts nothing (ADR 0053 §5): its ledger says who stopped it.
-   * Stopped to read a message a person sent (`stoppedToSend`): what it wrote is posted as a plain message, placed
-   * before that message, and the run starts again from it.
-   */
-  /** `partial` goes on the transcript ("Continuar" reads on from it); `said`, what of it the stopped reply shows. */
-  const stopCanceled = async (partial: string, said = partial) => {
-    await deferred;
-    const t = transcript as Transcript;
-    const [row] = await db
-      .select({ error: agentRuns.error, workId: agentRuns.workId, how: schema.agentWorks.how })
-      .from(agentRuns)
-      .leftJoin(
-        schema.agentWorks,
-        and(eq(schema.agentWorks.orgId, run.orgId), eq(schema.agentWorks.id, agentRuns.workId)),
-      )
-      .where(and(eq(agentRuns.orgId, run.orgId), eq(agentRuns.id, run.id)));
-    // Who stopped it (`stopError`): a person, the right hand at their word, or the system's reason.
-    const stop = personStopOf(row?.error);
-    const by = stop?.userId ?? null;
-    const stopStep = { reason: "canceled", byUserId: by, ...(stop?.agentId ? { byAgentId: stop.agentId } : {}) };
-    if (run.background) {
-      if (partial.trim() && t.messages.at(-1)?.role !== "assistant")
-        t.messages.push({ role: "assistant", content: [{ type: "text", text: partial.trim() }] });
-      t.postedUpTo = t.messages.length;
-      await addRunStep(db, run, "error", stopStep);
-      await db
-        .update(agentRuns)
-        .set({ transcript: storedTranscript(t), updatedAt: new Date() })
-        .where(eq(agentRuns.id, run.id));
-      // Stopped by a person: "stopped" with who. Any other stop (a pause, a delete, the next slot) is
-      // closed by whoever stopped it, with its own reason.
-      if (by) await closeRoutine({ status: "canceled", code: "stopped", byUserId: by });
-      await publishChannelEvent(deps.pubsub, event("canceled"));
-      await finished("canceled");
-      return;
-    }
-    // Another agent took over the person's request before this one showed anything (`rerouteBurst`): nothing to say.
-    if (row?.error === REROUTED) {
-      await addRunStep(db, run, "error", stopStep);
-      await publishChannelEvent(deps.pubsub, event("canceled"));
-      await finished("canceled");
-      await redispatchPending("canceled");
-      return;
-    }
-    // Stopped to read a message the person sent ("Parar e mandar"): they stopped nothing, so nothing here says
-    // "stopped". What it wrote stays as its own message, and a run that wrote nothing posts nothing.
-    const sent = by ? await stoppedToSend(db, run) : null;
-    // The cancel endpoint and this worker can finish in either order. endWork owns the one public stop
-    // message. Keep the interrupted turn for Continue without publishing unfinished words beside it.
-    if (!sent && row?.workId && row.how !== "handed") {
-      if (partial.trim() && t.messages.at(-1)?.role !== "assistant")
-        t.messages.push({ role: "assistant", content: [{ type: "text", text: partial.trim() }] });
-      t.postedUpTo = t.messages.length;
-      delete t.workDraft;
-      await addRunStep(db, run, "error", stopStep);
-      await saveTranscript(db, t);
-      await publishChannelEvent(deps.pubsub, event("canceled"));
-      await finished("canceled");
-      if (!standingErrorDetail(row.error ?? "")) await redispatchPending("canceled");
-      return;
-    }
-    const [person] = by ? await db.select({ name: users.name }).from(users).where(eq(users.id, by)) : [];
-    const [stopper] = stop?.agentId
-      ? await db.select({ name: schema.agents.name }).from(schema.agents).where(eq(schema.agents.id, stop.agentId))
-      : [];
-    // Nobody stopped it: its cause, for the apps to say in the person's words (an archived agent, a closed workspace).
-    const cause = by ? null : runErrorDetail(row?.error);
-    // A reply held for its wording is a finished answer, nothing it held for what it says (`heldWording`).
-    const wrote = [
-      t.heldWording ?? "",
-      ...t.messages
-        .slice(t.postedUpTo)
-        // A step that called a tool wrote working text: it stays on the transcript and the run's activity.
-        .filter((m) => m.role === "assistant" && !hasToolUse(m))
-        .map((m) => stripSentinel(textOf(m.content))),
-      stripSentinel(said),
-    ]
-      .filter(Boolean)
-      .join("\n\n");
-    // Never the line it said on the way again (`say_now`): a cut turn's lines are only in the conversation yet.
-    const unsaid = withoutSaidNow(wrote, await linesSaid(db, run).catch(() => []));
-    // The apps show `canceled.text`, not the body: the right hand's is scrubbed here, before both (ADR 0137 §4).
-    const shown = isRightHand(agent) ? await scrubRightHandReply(db, run, unsaid) : unsaid;
-    // Cut mid-stream: what it was writing stays in the transcript too ("Continuar" picks up from there).
-    if (partial.trim() && t.messages.at(-1)?.role !== "assistant")
-      t.messages.push({ role: "assistant", content: [{ type: "text", text: partial.trim() }] });
-    const note = stopNote(await lineLocale(db, run.orgId, null, run.id), person?.name, stopper?.name);
-    const message = await db.transaction(async (tx) => {
-      // What rides on the reply (files, memory, its browser's trail).
-      const carried = takeMemoryUpdates(t);
-      // Written before the person's message, so it reads before it: after it, the cut text would pass for the answer.
-      const m = sent
-        ? shown || carried
-          ? await post(tx, replyThreadId, shown, carried, new Date(sent.createdAt.getTime() - 1))
-          : null
-        : await post(tx, replyThreadId, shown ? `${shown}\n\n${note}` : note, {
-            ...(carried ?? {}),
-            // `text`: what the agent wrote; the app adds who stopped it, or why, in the person's language.
-            canceled: {
-              byUserId: by,
-              ...(stop?.agentId ? { byAgentId: stop.agentId } : {}),
-              ...(cause ? { code: cause.errorCode } : {}),
-              text: shown,
-            },
-          });
-      t.postedUpTo = t.messages.length;
-      if (m) t.postedCount++;
-      await addRunStep(tx, run, "error", { ...stopStep, ...(m ? { messageId: m.id } : {}) });
-      await tx
-        .update(agentRuns)
-        .set({ ...(m ? { replyMessageId: m.id } : {}), transcript: storedTranscript(t), updatedAt: new Date() })
-        .where(eq(agentRuns.id, run.id));
-      return m;
-    });
-    const [view] = message ? await withWikiLinks(db, run.orgId, [messageView(message)]) : [];
-    if (view) await publishMessageCreated(deps.pubsub, view);
-    await publishChannelEvent(deps.pubsub, event("canceled"));
-    await finished("canceled");
-    // Stopped by a "Parar e mandar" (a computer brain): it starts again from that message (and takes
-    // the rest of its unread messages along). Its reply says no stop, so there is none to mark continued.
-    if (sent) {
-      const { restartAfterStopAndSend } = await import("./continue-run");
-      // Read by the turn just before the stop landed: gone from the inbox, and still owed its answer.
-      const read = readIds.has(sent.id) ? sent.id : undefined;
-      await restartAfterStopAndSend(deps, run.id, { id: null, threadId: replyThreadId, read }, t).catch(() => null);
-    }
-    // Anything else sent to it and not read gets a run of its own (the "stop" itself was dropped by `stopRun`),
-    // unless its workspace stopped it.
-    if (!standingErrorDetail(row?.error ?? "")) await redispatchPending("canceled");
-  };
 
   /**
    * A person's message to this agent read during the run (between steps or live): the run owes them an
@@ -4874,8 +4897,8 @@ async function executeRunInner(
   /**
    * This server stops, or every agent was paused, and its cancel ended the turn on the computer (at a stop, one that
    * can't hand a turn over): sent again as a turn cut, told what ran in it and which calls nobody recorded an end of.
-   * The request itself again would be done twice. A turn that hadn't said or done anything goes again as it was, with
-   * what it was asked when that wasn't the request (what a person decided, a message it had taken from its inbox).
+   * The request itself again would be done twice. A turn that hadn't said or done anything goes again as it was
+   * (`keepNextPrompt`).
    */
   const turnCutHere = async (cut: {
     prompt: string;
@@ -4892,12 +4915,8 @@ async function executeRunInner(
     // Only some CLIs say a call as it starts: a pause that cuts any other may have cut one nobody heard of.
     const paused = !isShutdown(signal.reason);
     const blind = paused && !TELLS_EVERY_START.has(plan.kind);
-    if (executed.length === 0 && open.length === 0 && !cut.said && !blind) {
-      if (prev || cut.prompt === triggerText) return;
-      t.continued = { prompt: cut.prompt };
-      await saveWhileRunning(t);
-      return;
-    }
+    if (executed.length === 0 && open.length === 0 && !cut.said && !blind) return;
+    nextPrompt = null;
     const prompt = prev?.prompt ?? cut.prompt;
     t.interruptedTurn = {
       prompt: open.length > 0 ? `${prompt}\n\n${outcomeUnknown(open)}` : prompt,
@@ -5099,6 +5118,18 @@ async function executeRunInner(
   // Read once: a later pause of this run resumes with its own text.
   delete transcript.continued;
   let computerTurns = 0;
+  /**
+   * Handed back between two turns, or in one that did nothing: the claim that goes on asks its computer what this one
+   * was about to (what a person decided, a reply not sent, a message it took), never the request again.
+   */
+  const keepNextPrompt = async () => {
+    const t = transcript as Transcript;
+    if (plan.kind === "model" || t.reattach) return;
+    const prompt = nextPrompt ?? (computerTurns > 0 && !t.interruptedTurn ? TURN_OVER : null);
+    if (!prompt) return;
+    t.continued = { prompt };
+    await saveWhileRunning(t);
+  };
   /** The account a turn of this claim last ran with, marked used (a move changes it). */
   let touchedAccount: string | undefined;
   /** This run ranks first in its computer's line, a person waiting on it: every computer turn of the claim says so. */
@@ -8441,7 +8472,7 @@ async function executeRunInner(
 
       // Canceled while the model answered: its tool calls never run. A shutdown ends the step below instead: its
       // calls don't start and are saved as not run, a final answer is posted.
-      if (!handingBack() && aborted()) {
+      if (aborted()) {
         await saveTranscript(db, transcript);
         return stopCanceled("");
       }
@@ -9511,8 +9542,11 @@ async function executeRunInner(
     }
   } catch (error) {
     // Handed back, never failed: its last attempt isn't spent. A pause met outside a turn hands it back too.
-    if (error instanceof RunInterruptedError) throw error;
-    if (error instanceof AgentsPausedError) throw new RunInterruptedError();
+    if (error instanceof RunInterruptedError || error instanceof AgentsPausedError) {
+      if (await rowCanceled().catch(() => false)) return stopCanceled("");
+      await keepNextPrompt();
+      throw new RunInterruptedError();
+    }
     // A state change lost to a cancel (the final or suspend transition found `canceled`): end as canceled.
     if (await isCanceled().catch(() => false)) return stopCanceled("");
     // A value the database refuses fails every retry, and a last try has none left: the run fails now and says

@@ -288,8 +288,19 @@ export interface WorkView {
   channelId: string;
   title: string;
   status: WorkStatus;
-  /** While live, what its run does: works, waits on a person, its plan or its computer, or waits in line. */
-  state: "working" | "waiting_approval" | "waiting_input" | "paused" | "waiting_computer" | "queued" | null;
+  /**
+   * While live, what its run does: works, waits on a person, its plan (`paused`) or its computer, or waits in line;
+   * `agents_paused`: an admin paused every agent.
+   */
+  state:
+    | "working"
+    | "waiting_approval"
+    | "waiting_input"
+    | "paused"
+    | "agents_paused"
+    | "waiting_computer"
+    | "queued"
+    | null;
   how: "agent" | "auto" | "handed";
   anchorMessageId: string;
   /** Where to read updates. Null means the main timeline. */
@@ -584,13 +595,15 @@ export async function workViews(db: Executor, orgId: string, ids: string[]): Pro
       if (run.status === "waiting_approval") state = "waiting_approval";
       else if (run.status === "waiting_input") {
         state =
-          run.code === "work_queue" || run.code === AGENTS_PAUSED_WAIT
+          run.code === "work_queue"
             ? "queued"
-            : PAUSED_ON.has(run.code ?? "")
-              ? "paused"
-              : run.waitingMachineId || run.code
-                ? "waiting_computer"
-                : "waiting_input";
+            : run.code === AGENTS_PAUSED_WAIT
+              ? "agents_paused"
+              : PAUSED_ON.has(run.code ?? "")
+                ? "paused"
+                : run.waitingMachineId || run.code
+                  ? "waiting_computer"
+                  : "waiting_input";
       } else state = "working";
     }
     const mine = lines.filter((l) => l.agentId === w.agentId);

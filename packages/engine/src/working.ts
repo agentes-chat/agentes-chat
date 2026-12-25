@@ -3,7 +3,7 @@ import { anchorsSql } from "./agent-work";
 import { replyExcerpt } from "./messages";
 import { requirePermission } from "./organizations";
 import { pendingIds } from "./recovery";
-import { replyThreadOf } from "./runs";
+import { pausedRowSql, replyThreadOf } from "./runs";
 
 const { agentRuns, channels, channelMembers, threads } = schema;
 
@@ -44,7 +44,8 @@ export interface WorkingRun {
  * they are in, newest first. A run waiting for its computer to come back (a computer brain
  * offline, ADR 0032 §5) isn't working: it's left out. Only conversations they read: never someone
  * else's DM, a private channel they're not in, nor agents' own DMs: work one agent handed another there shows where
- * it was handed off (`anchorsSql`), with the agent it works for. No cost, no internals.
+ * it was handed off (`anchorsSql`), with the agent it works for. Paused with every other agent, a run reads as in line:
+ * it asks nobody anything. No cost, no internals.
  */
 export async function listWorkingRuns(db: Database, userId: string, orgId: string): Promise<WorkingRun[]> {
   await requirePermission(db, userId, orgId, "read");
@@ -71,7 +72,8 @@ export async function listWorkingRuns(db: Database, userId: string, orgId: strin
     anchor_message_id: string | null;
   }>(
     await db.execute(sql`with ${anchorsSql(orgId)}
-      select r.id, r.agent_id, a.channel_id, r.status, a.thread_root_id, a.trigger_message_id, a.reply_in_thread,
+      select r.id, r.agent_id, a.channel_id, case when ${pausedRowSql} then 'queued' else r.status::text end as status,
+        a.thread_root_id, a.trigger_message_id, a.reply_in_thread,
         r.started_at, r.created_at, c.kind, c.name, t.title,
         array_to_json(r.pending_message_ids || r.after_message_ids) as pending, r.background,
         w.id as work_id, w.title as work_title, w.plan as work_plan, w.started_at as work_started,

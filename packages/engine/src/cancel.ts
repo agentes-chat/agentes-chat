@@ -51,17 +51,21 @@ export const RUN_CANCEL_TOPIC = "system:run-cancel";
  */
 export const RUN_PAUSE_TOPIC = "system:run-pause";
 
-/** Runs executing in this process, by id: canceling aborts the model stream, tools and code. */
-const active = new Map<string, AbortController>();
+/**
+ * Runs executing in this process, by id: canceling aborts the model stream, tools and code. One controller a job: a
+ * second job of the same run (two decisions on one card) looks and leaves, and the first must still hear a stop.
+ */
+const active = new Map<string, Set<AbortController>>();
 
 export function registerRunAbort(runId: string) {
   const controller = new AbortController();
-  active.set(runId, controller);
+  active.set(runId, (active.get(runId) ?? new Set()).add(controller));
   return controller;
 }
 
 export function unregisterRunAbort(runId: string, controller: AbortController) {
-  if (active.get(runId) !== controller) return;
+  const mine = active.get(runId);
+  if (!mine?.delete(controller) || mine.size > 0) return;
   active.delete(runId);
   turns.delete(runId);
   missedInterrupts.delete(runId);
@@ -89,10 +93,8 @@ export async function withCallSignal<T>(runId: string, call: (signal: AbortSigna
 /** Aborts the run if it executes here, and its computer brain's tool calls served here. */
 export function abortLocalRun(runId: string) {
   for (const call of calls.get(runId) ?? []) call.abort(new Error("run canceled"));
-  const controller = active.get(runId);
-  if (!controller) return false;
-  controller.abort(new Error("run canceled"));
-  return true;
+  for (const controller of active.get(runId) ?? []) controller.abort(new Error("run canceled"));
+  return active.has(runId);
 }
 
 /**
@@ -132,10 +134,9 @@ export const isPause = (reason: unknown) => reason === PAUSE_REASON;
  * record as done, and what the run did is never repeated when it goes on.
  */
 export function pauseLocalRun(runId: string) {
-  const controller = active.get(runId);
-  if (!controller || controller.signal.aborted) return false;
-  controller.abort(PAUSE_REASON);
-  return true;
+  const working = [...(active.get(runId) ?? [])].filter((controller) => !controller.signal.aborted);
+  for (const controller of working) controller.abort(PAUSE_REASON);
+  return working.length > 0;
 }
 
 /**
@@ -161,7 +162,7 @@ export async function drainLocalRuns(ms: number, options: { graceMs?: number } =
   const deadline = Date.now() + ms;
   while (active.size > 0 && Date.now() < deadline) await Bun.sleep(100);
   const interrupted = [...active.keys()];
-  for (const controller of active.values()) controller.abort(SHUTDOWN_REASON);
+  for (const jobs of active.values()) for (const controller of jobs) controller.abort(SHUTDOWN_REASON);
   // Give them a moment to checkpoint and hand the job back.
   const grace = Date.now() + (options.graceMs ?? 5_000);
   while (active.size > 0 && Date.now() < grace) await Bun.sleep(50);

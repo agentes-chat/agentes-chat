@@ -1,12 +1,15 @@
 import { afterEach, describe, expect, test } from "bun:test";
-import { HELD_TURN_PROTOCOL, machineRpcTopic } from "@agenteschat/adapters";
+import { channelTopic, createMemoryRateLimiter, HELD_TURN_PROTOCOL, machineRpcTopic } from "@agenteschat/adapters";
 import { eq, schema, sql } from "@agenteschat/db";
 import type { FakeReply } from "@agenteschat/providers/testing";
 import {
   AgentsPausedError,
   answerNow,
+  type Brain,
   type BrainEvent,
   cancelRun,
+  claimLink,
+  confirmLink,
   consultationWait,
   continueTasks,
   createJobHandlers,
@@ -17,15 +20,24 @@ import {
   endLatePausedRuns,
   enqueue,
   executeRoutineRun,
+  executeToolForRun,
   holdsMessages,
+  listApprovals,
   listenForRunCancels,
   listRoutines,
+  listRuns,
+  listSurfaceDeliveries,
+  listWorkingRuns,
+  loadAgentStatuses,
   longWaitOf,
+  mintLinkCode,
+  noRunReason,
   openPersonAgentDm,
   PAUSE_RESUME_GAP_MS,
   PAUSED_RUN_MAX_MS,
   pauseAgents,
   pauseLocalRun,
+  postFromSurface,
   postPersonMessage,
   queueRoutineRun,
   RUN_STALE_MS,
@@ -34,14 +46,25 @@ import {
   resumeAgents,
   runErrorDetail,
   setOrgStanding,
+  setSurface,
   standingRefusal,
   stopOf,
   type ToolSource,
   taskManager,
   unregisterRunAbort,
+  WORK_IN_BACKGROUND_TOOL,
   withCallSignal,
+  workView,
 } from "../src";
-import { computerAgent, justBefore, post, readsOf, scriptedComputerBrain, statusOf } from "./engine-brains-fixtures";
+import {
+  computerAgent,
+  justBefore,
+  post,
+  readsOf,
+  scriptedComputerBrain,
+  statusOf,
+  timeline,
+} from "./engine-brains-fixtures";
 import { addMember, type Fixture, setup } from "./fixtures";
 import { channelRoutine, fire, routineDeps, routineRow, routineRunRow } from "./routine-fixtures";
 
@@ -78,7 +101,7 @@ async function notice(run: typeof schema.agentRuns.$inferSelect) {
 }
 
 /** Two tools: one that pauses every agent while it runs, and one that asks for an approval. */
-function tools() {
+function tools({ onLong, onDeploy }: { onLong?: () => Promise<unknown>; onDeploy?: () => Promise<unknown> } = {}) {
   const ran = { long_task: 0, deploy_app: 0 };
   const inputSchema = { type: "object" as const, properties: {}, additionalProperties: false };
   const source: ToolSource = {
@@ -90,7 +113,7 @@ function tools() {
         scope: "",
         inputSchema,
         async execute() {
-          if (++ran.long_task === 1) await pause();
+          if (++ran.long_task === 1) await (onLong ?? pause)();
           return { content: "task ok" };
         },
       },
@@ -99,16 +122,28 @@ function tools() {
         description: "Deploy the app",
         scope: "",
         sensitive: true,
-        inputSchema,
+        inputSchema: { type: "object" as const, properties: { to: { type: "string" } }, additionalProperties: false },
         describe: () => ({ title: "Deploy to production" }),
         async execute() {
-          ran.deploy_app++;
+          if (++ran.deploy_app === 1) await onDeploy?.();
           return { content: "deployed" };
         },
       },
     ],
   };
   return { source, ran };
+}
+
+const onComputer = (brain: Brain) =>
+  createJobHandlers({
+    ...f.jobDeps,
+    brains: { claude_code: () => brain },
+    machines: { status: async (id) => statusOf(id) },
+  });
+
+async function approveAll() {
+  for (const { id } of await f.db.select().from(schema.approvals))
+    await decideApproval(deps(), f.owner.id, f.org.id, id, { decision: "approve" });
 }
 
 const calling = (name: string): FakeReply => ({
@@ -269,6 +304,71 @@ describe("what is under way", () => {
     expect(seen[1]?.trigger).toContain("check what it did before running it again");
   });
 
+  /** Thinks on a computer; its first turn asks to deploy and ends, and `onDeploy` runs while the approved deploy does. */
+  async function deployingFromAComputer(onDeploy: () => Promise<unknown>) {
+    const sim = tools({ onDeploy });
+    f = await setup({ toolSources: [sim.source] });
+    off = listenForRunCancels(f.pubsub);
+    const machineId = await computerAgent(f);
+    const { brain, seen } = scriptedComputerBrain(async function* (n, turn): AsyncIterable<BrainEvent> {
+      if (n > 0) return yield { type: "done", text: "Deployed." };
+      const why = "Yesterday's deploy broke the sign-in for everyone.";
+      const run = { orgId: turn.orgId, agentId: turn.agentId, runId: turn.runId, machineId };
+      const executed = await executeToolForRun(f.jobDeps, run, { id: "c-1", name: "deploy_app", input: { why } });
+      yield { type: "tool_call", id: "c-1", name: "deploy_app", input: {}, executed };
+      yield { type: "done", text: "" };
+    });
+    return { ran: sim.ran, seen, handlers: onComputer(brain) };
+  }
+
+  for (const [name, stop] of [
+    ["a pause", () => pause()],
+    ["a server's stop", async () => void drainLocalRuns(0, { graceMs: 0 })],
+  ] as const)
+    test(`${name} while an approved action runs: its computer is told what ran, never asked the request again`, async () => {
+      const { ran, seen, handlers } = await deployingFromAComputer(stop);
+      await post(f, "@dev ship the release");
+      await drainOutbox(f.db, handlers);
+      await approveAll();
+      await drainOutbox(f.db, handlers);
+      await resume();
+      await drainOutbox(f.db, handlers, { now: new Date(Date.now() + 3600_000) });
+      expect((await runs())[0]?.status).toBe("done");
+      expect(ran.deploy_app).toBe(1);
+      expect(seen).toHaveLength(2);
+      expect(seen[1]?.trigger).toContain("What a person decided on your waiting call");
+      expect(seen[1]?.trigger).toContain("deploy_app: deployed");
+      expect(seen[1]?.trigger).not.toContain("ship the release");
+    });
+
+  for (const reply of [
+    "First part.",
+    `The release is out. ${"Every service answers and the checks passed. ".repeat(20)}`,
+  ])
+    test(`a pause as a computer's turn ends (${reply.length} characters said) sends on only what is left`, async () => {
+      await start();
+      await computerAgent(f);
+      const { brain, seen } = scriptedComputerBrain(async function* (n): AsyncIterable<BrainEvent> {
+        if (n > 0) return yield { type: "done", text: "The logs are clean." };
+        yield { type: "tool_call", id: "c-1", name: "Bash", input: { command: "make" }, executed: { content: "ok" } };
+        await post(f, "@dev also check the logs");
+        await pause();
+        yield { type: "done", text: reply };
+      });
+      const handlers = onComputer(brain);
+      await post(f, "@dev ship the release");
+      await drainOutbox(f.db, handlers);
+      expect(waitOf((await runs())[0] as never)).toMatchObject({ code: "agents_paused" });
+      await resume();
+      await drainOutbox(f.db, handlers, { now: new Date(Date.now() + 3600_000) });
+      expect((await runs())[0]?.status).toBe("done");
+      expect(seen).toHaveLength(2);
+      expect(seen[1]?.trigger).toContain("also check the logs");
+      expect(seen[1]?.trigger).not.toContain("ship the release");
+      if (reply === "First part.") expect(seen[1]?.trigger).toContain(reply);
+      else expect(seen[1]?.trigger).toContain("without starting the request over");
+    });
+
   test("everyone who reads the wait sees a run in line, never one waiting for an answer or a computer", async () => {
     await start("long_task");
     await post(f, "@dev do the long task");
@@ -280,6 +380,53 @@ describe("what is under way", () => {
     expect(await holdsMessages(f.db, run)).toBe(false);
     expect(longWaitOf(run)).toBeNull();
     expect(consultationWait({ ...run, code: "agents_paused" })).toBe("queued");
+  });
+
+  test("long work keeps its card in progress, says it is paused, and its agent's line says nothing", async () => {
+    const sim = tools();
+    f = await setup({
+      workTools: true,
+      toolSources: [sim.source],
+      reply: (_req, call) =>
+        call === 1
+          ? {
+              chunks: [],
+              toolUses: [
+                {
+                  name: WORK_IN_BACKGROUND_TOOL,
+                  input: {
+                    title: "Clean the list",
+                    say: "On it, in the background.",
+                    next_update_minutes: 10,
+                    card: true,
+                  },
+                },
+              ],
+            }
+          : call === 2
+            ? calling("long_task")
+            : { chunks: ["The list is clean."] },
+    });
+    off = listenForRunCancels(f.pubsub);
+    await post(f, "@dev clean the list");
+    await drainOutbox(f.db, f.handlers);
+    const card = async () => (await f.db.select().from(schema.issues))[0];
+    const moves = async () =>
+      (await f.db.select().from(schema.issueActivity)).filter((a) => a.event === "status_changed").length;
+    const moved = await moves();
+    const [run] = await runs();
+    expect(waitOf(run as never)).toMatchObject({ code: "agents_paused" });
+    expect(await card()).toMatchObject({ status: "in_progress", blocked: null });
+    expect((await workView(f.db, f.org.id, run?.workId ?? ""))?.state).toBe("agents_paused");
+    expect((await loadAgentStatuses(f.db, f.org.id)).find((s) => s.agentId === f.agent.id)?.status).toBeNull();
+    expect((await listRuns(f.db, f.owner.id, f.org.id))[0]).toMatchObject({ status: "waiting_input", paused: true });
+    expect((await listWorkingRuns(f.db, f.owner.id, f.org.id))[0]?.status).toBe("queued");
+
+    await resume();
+    await drainOutbox(f.db, f.handlers, { now: new Date(Date.now() + 60_000) });
+    expect((await runs())[0]?.status).toBe("done");
+    expect(await card()).toMatchObject({ status: "done" });
+    expect(await moves()).toBe(moved + 1);
   });
 
   test("Resume between a run's look and its park: it goes on by itself", async () => {
@@ -379,6 +526,48 @@ describe("a person's part", () => {
     expect((await runs()).at(-1)?.status).toBe("done");
   });
 
+  test("written from an outside chat, it is answered there", async () => {
+    f = await setup({ rightHand: true });
+    setSurface({ id: "example chat", name: "Example Chat", openUrl: "https://chat.example.com/open", only: null });
+    try {
+      const sender = "sender-1";
+      const { code } = await mintLinkCode(f.db, f.owner.id, f.org.id);
+      const from = { externalId: sender, display: "+1 555 0100", profileName: "Ana", code };
+      const { link } = await claimLink({ db: f.db }, from);
+      await confirmLink({ db: f.db }, f.owner.id, link.id);
+      await f.db.delete(schema.surfaceDeliveries);
+      await pause();
+      await postFromSurface(
+        {
+          ...deps(),
+          judge: f.context.judge,
+          artifacts: f.artifactDeps,
+          voice: null,
+          rateLimiter: createMemoryRateLimiter(),
+        },
+        { externalId: sender, inboundId: "in-1", files: [], text: "How did we sell today?" },
+      );
+      await drainOutbox(f.db, f.handlers);
+      const [run] = await runs();
+      expect(runErrorDetail(run?.error)?.errorCode).toBe("run.org_agents_paused");
+      const sent = await listSurfaceDeliveries(deps(), 10);
+      expect(sent.map((d) => [d.kind, d.text])).toEqual([["reply", "Um admin pausou todos os agentes."]]);
+    } finally {
+      setSurface(null);
+    }
+  });
+
+  test("one that names no agent starts nothing, and whoever asks why hears of the pause", async () => {
+    await start();
+    await pause();
+    const message = await post(f, "can anyone sum the sales?");
+    await drainOutbox(f.db, f.handlers);
+    expect(await runs()).toEqual([]);
+    expect(await noRunReason(f.db, { id: message.id, authorUserId: f.owner.id }, f.agent.id, f.owner.id)).toContain(
+      "An admin paused all the agents",
+    );
+  });
+
   test("written where a paused run waits, it gets its own answer and that run keeps its place", async () => {
     await start("long_task");
     const channel = await openPersonAgentDm(f.db, f.org.id, f.owner.id, f.agent.id);
@@ -415,6 +604,57 @@ describe("a person's part", () => {
     expect(runErrorDetail(told?.error)?.errorCode).toBe("run.org_agents_paused");
   });
 
+  for (const [name, on] of [
+    ["paused", pause],
+    ["stopped", async () => cancelRun(deps(), f.owner.id, f.org.id, (await runs())[0]?.id ?? "")],
+  ] as const)
+    test(`${name} while the first of two approved actions runs, the second doesn't start`, async () => {
+      const sim = tools({ onDeploy: on });
+      const why = "Yesterday's deploy broke the sign-in for everyone.";
+      f = await setup({
+        toolSources: [sim.source],
+        reply: (_req, call) =>
+          call === 1
+            ? {
+                chunks: [],
+                toolUses: ["staging", "production"].map((to) => ({ name: "deploy_app", input: { why, to } })),
+              }
+            : { chunks: ["Done."] },
+      });
+      off = listenForRunCancels(f.pubsub);
+      await post(f, "@dev deploy both");
+      await drainOutbox(f.db, f.handlers);
+      await approveAll();
+      await drainOutbox(f.db, f.handlers);
+      expect(sim.ran.deploy_app).toBe(1);
+      if (name === "stopped") return expect((await runs())[0]?.status).toBe("canceled");
+      await resume();
+      await drainAll();
+      expect((await runs())[0]?.status).toBe("done");
+      expect(sim.ran.deploy_app).toBe(2);
+    });
+
+  test("stopped once paused, before its step ended: it ends as any stop, said in the conversation", async () => {
+    const stopped = async () => {
+      await pause();
+      await cancelRun(deps(), f.owner.id, f.org.id, (await runs())[0]?.id ?? "");
+    };
+    const sim = tools({ onLong: stopped });
+    f = await setup({
+      toolSources: [sim.source],
+      reply: (_req, call) => (call === 1 ? calling("long_task") : { chunks: ["Done."] }),
+    });
+    off = listenForRunCancels(f.pubsub);
+    const events: string[] = [];
+    const unsubscribe = f.pubsub.subscribe(channelTopic(f.general.id), (e) => void events.push(String(e.type)));
+    await post(f, "@dev do the long task");
+    await drainOutbox(f.db, f.handlers);
+    unsubscribe();
+    expect((await runs())[0]?.status).toBe("canceled");
+    expect(events).toEqual(expect.arrayContaining(["agent.idle", "run.finished", "message.handled"]));
+    expect((await timeline(f)).at(-1)?.meta.canceled).toMatchObject({ byUserId: f.owner.id });
+  });
+
   test("a paused run can be stopped, and Resume leaves it alone", async () => {
     await start("long_task");
     await post(f, "@dev do the long task");
@@ -436,8 +676,11 @@ describe("a person's part", () => {
       await drainOutbox(f.db, f.handlers);
       expect(waitOf((await runs())[0] as never)).toMatchObject({ code: "agents_paused" });
       expect(ran.deploy_app).toBe(0);
+      const heldNow = async () => (await listApprovals(f.db, f.owner.id, f.org.id))[0]?.agentsPaused;
+      expect(await heldNow()).toBe(decision === "approve" ? true : undefined);
       await resume();
       await drainAll();
+      expect(await heldNow()).toBeUndefined();
       expect((await runs())[0]?.status).toBe("done");
       expect(ran.deploy_app).toBe(decision === "approve" ? 1 : 0);
     });
@@ -469,6 +712,23 @@ describe("routines", () => {
     expect(await resume(new Date(Date.now() + 13 * 3600_000))).toEqual({ resumed: 0 });
     expect(await routineRunRow(f, queued?.id ?? "")).toMatchObject({ status: "missed", code: "org_paused" });
     expect((await runs())[0]?.status).toBe("canceled");
+  });
+
+  test("one that had begun goes on after Resume, however old its slot, and holds a pause as long as any run", async () => {
+    const ran = await start("deploy_app");
+    const routine = await channelRoutine(f);
+    const slot = await fire(f, routine.id, new Date(Date.now() - 15 * 3600_000), "schedule");
+    await drainOutbox(f.db, f.handlers);
+    expect((await runs())[0]?.status).toBe("waiting_approval");
+    await pause();
+    await approveAll();
+    await drainOutbox(f.db, f.handlers);
+    expect(await endLatePausedRuns(deps(), { now: new Date(Date.now() + 13 * 3600_000) })).toBe(0);
+    expect(await resume()).toEqual({ resumed: 1 });
+    await drainAll();
+    expect((await runs())[0]?.status).toBe("done");
+    expect(ran.deploy_app).toBe(1);
+    expect((await routineRunRow(f, slot.id)).code).not.toBe("org_paused");
   });
 
   test("its run under way waits in line, and the next slot gives way to it", async () => {

@@ -325,7 +325,7 @@ export async function loadAgentStatuses(
       // Parked on a provider outage it waits on nobody: its line says the provider is down for as long as it is.
       status = waits.outage || ms - waits.updatedAt.getTime() < AGENT_WAIT_LINE_MS ? waitLine(waits) : null;
     }
-    const mine = works.get(a.id) ?? [];
+    const mine = (works.get(a.id) ?? []).filter((w) => w.state !== "agents_paused");
     // Precedence: its own words > its background works > a conversation run's line > what a run waits on.
     if (mine.length > 0 && stored?.line.by !== "self") status = workLine(mine, publicIds);
     const heavy =

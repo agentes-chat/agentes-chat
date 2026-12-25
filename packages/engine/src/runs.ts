@@ -44,6 +44,10 @@ export function outageParkedOf(run: Pick<AgentRun, "status" | "waitingMachineId"
 export const pausedByAdminSql = sql<boolean>`(${agentRuns.status} = 'waiting_input'
   and coalesce(${runState}->'waitingForBrain'->>'code' = ${AGENTS_PAUSED_WAIT}::text, false))`;
 
+/** `pausedByAdminSql` for a raw select over `agent_runs r`. */
+export const pausedRowSql = sql`(r.status = 'waiting_input'
+  and coalesce(coalesce(r.state, r.transcript)->'waitingForBrain'->>'code' = ${AGENTS_PAUSED_WAIT}::text, false))`;
+
 /**
  * For a select over `agent_runs`: it ended without answering, so its receipt reads "didn't reply": it passed and posted
  * nothing anywhere (the `passed` step is `silent`, `endQuietly`), or it was canceled before it started.

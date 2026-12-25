@@ -950,6 +950,10 @@ const unanswered = (ai: CallAiCode, say: string, forYou: boolean) =>
 /** The agent answers only people someone chose, and this one isn't among them. */
 export const notTheirs = (locale: AppLocale) => unanswered(NOT_THEM.code, serverText(locale, NOT_THEM.line.key), true);
 
+/** An admin paused every agent while it was in the call: it says so, or in an outside meeting that it can't answer. */
+export const pausedInCall = (locale: AppLocale, outside: boolean) =>
+  unanswered("failing", serverText(locale, outside ? "call.aiSay.outside" : "standing.agentsPaused"), false);
+
 // ── After the call ───────────────────────────────────────────────────────────
 
 /**

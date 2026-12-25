@@ -28,20 +28,29 @@ hold, which belongs to whoever runs the server and fails what is under way.
    saved, the job is handed back, and its next claim parks the run in `waiting_input` with the wait `agents_paused`. A
    turn on a computer does end there, unlike at a server's stop, and goes on in its session as a cut turn, told what it
    had done. A call our server was serving for that turn runs to its end, so it is on record. A queued run, or one back
-   from any other wait, parks at its claim the same way. No job wakes this wait.
+   from any other wait, parks at its claim the same way. No job wakes this wait. A computer whose turn had ended is asked
+   only what was left (what a person decided, a reply not sent yet, a new message), never the request again, and an
+   approved action that hadn't started yet waits too.
 5. **What a person writes meanwhile is answered at once**: the run fails with "An admin paused all agents.", and they
-   send it again ("Try again") after. Nothing of theirs waits without a word. What the system brings (a timer, a finished
-   command) waits in the inbox of the run parked in that conversation, so it doesn't pile up into runs.
+   send it again ("Try again") after. Written from an outside chat, which shows no such receipt, it is answered there in a
+   message. One that names no agent starts nothing and gets no answer: the operators' explanation and `why_no_answer` say
+   the pause. What the system brings (a timer, a finished command) waits in the inbox of the run parked in that
+   conversation, so it doesn't pile up into runs.
 6. **People keep their say over what waits.** A paused run can be stopped. An approval or a question can be answered or
-   refused: the decision is kept, and the run acts on it once, after Resume.
+   refused: the decision is kept, and the run acts on it once, after Resume. Until then an approved one reads as in line
+   (`agentsPaused` on the approval), never as running.
 7. **Routines skip their slots** (`org_paused`), as on a hold, and keep their schedules. None is replayed. The pause never
    touches a routine's own switch, so one a person paused stays paused.
 8. **Resume queues only what the pause parked**, the oldest first, `PAUSE_RESUME_GAP_MS` (2 s) apart. A run the pause held
-   for more than 7 days ends instead (`PAUSED_RUN_MAX_MS`), and a routine's is missed once its slot is 12 hours old, as
-   after its computer was away. The recovery sweep ends them on time without a Resume too, and wakes one left with no
+   for more than 7 days ends instead (`PAUSED_RUN_MAX_MS`). A routine's that hadn't begun is missed once its slot is 12
+   hours old, as after its computer was away; one that had begun finishes what it started, however old its slot. The
+   recovery sweep ends them on time without a Resume too, and wakes one left with no
    job once the pause is over.
 9. **Older apps** read a parked run as in line (`computer: queued`, `held: computer_busy`): it waits on nobody and goes on
-   by itself.
+   by itself. Long work has a state of its own (`agents_paused`): its card stays In progress, with no badge and nothing
+   in its history, and its agent's status says nothing.
+10. **Agents don't join calls.** Bringing one in, or calling it, is refused with the pause's words. One already in a call
+    says them instead of answering. Calls between people go on.
 
 ## Limits
 
@@ -49,5 +58,7 @@ hold, which belongs to whoever runs the server and fails what is under way.
   brings waits.
 - Summaries, learning and search indexing of the workspace go on: no agent acts in them.
 - A one-time routine or a reminder due during the pause is skipped, not sent late.
+- The receipt of a message sent before the pause says its agent is in line, the word every installed app has for a run
+  that goes on by itself.
 - The other processes hear of a pause through the pub/sub. One that misses it sees it within 20 s, at the run's next
   beat, or at its next model call.

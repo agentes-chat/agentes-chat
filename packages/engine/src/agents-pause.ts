@@ -20,10 +20,13 @@ const { agentRuns, channels, organizations, users } = schema;
  * - A run at work is checkpointed as at a server's stop and parked (`parkForPause` in the executor), and so is any
  *   other when its job comes: the wait `AGENTS_PAUSED_WAIT`, which no job ends.
  * - Resume queues those runs alone, the oldest first, `PAUSE_RESUME_GAP_MS` apart. A routine someone paused stays so.
- * - One parked longer than `PAUSED_RUN_MAX_MS`, or a routine's whose slot is too old to run, never runs.
+ * - One parked longer than `PAUSED_RUN_MAX_MS`, or a routine's that never began and whose slot is too old, never runs.
  */
 export const PAUSE_RESUME_GAP_MS = 2_000;
 export const PAUSED_RUN_MAX_MS = 7 * 24 * 3600_000;
+
+/** It had done something before the pause: a routine's then finishes it, however old its slot. */
+const begunSql = sql<boolean>`(${agentRuns.turns} > 0 or coalesce(${agentRuns.transcript} ? 'interruptedTurn', false))`;
 
 interface PauseDeps {
   db: Database;
@@ -135,7 +138,7 @@ export async function resumeAgents(
     .select({
       id: agentRuns.id,
       orgId: agentRuns.orgId,
-      background: agentRuns.background,
+      unbegun: sql<boolean>`${agentRuns.background} and not ${begunSql}`,
       waitId: sql<string>`${runState}->'waitingForBrain'->>'waitId'`,
     })
     .from(agentRuns)
@@ -143,8 +146,8 @@ export async function resumeAgents(
     .orderBy(asc(agentRuns.createdAt), asc(agentRuns.id));
   let resumed = 0;
   for (const run of parked) {
-    // A routine's slot too old to run is missed, as after its computer was away.
-    if (run.background && (await missStaleRoutineRun(deps, run.id, now, "org_paused"))) continue;
+    // A routine's slot too old to start is missed, as after its computer was away.
+    if (run.unbegun && (await missStaleRoutineRun(deps, run.id, now, "org_paused"))) continue;
     await wakePausedRun(db, run, run.waitId, new Date(now.getTime() + resumed * PAUSE_RESUME_GAP_MS));
     resumed++;
   }
@@ -152,8 +155,8 @@ export async function resumeAgents(
 }
 
 /**
- * Ends what a pause has held for too long: a routine's run past its slot is missed, any other older than
- * `PAUSED_RUN_MAX_MS` stops. On the sweeper's tick for every workspace, and at Resume before anything goes on. Returns
+ * Ends what a pause has held for too long: a routine's run that never began is missed once held as long as its slot is
+ * good for (`ROUTINE_CATCH_UP_MS`), any other stops past `PAUSED_RUN_MAX_MS`. On the sweeper's tick for every workspace, and at Resume before anything goes on. Returns
  * how many ended.
  */
 export async function endLatePausedRuns(
@@ -168,7 +171,7 @@ export async function endLatePausedRuns(
       and(
         orgId ? eq(agentRuns.orgId, orgId) : undefined,
         pausedByAdminSql,
-        sql`(${runState}->'waitingForBrain'->>'since')::bigint < (case when ${agentRuns.background}
+        sql`(${runState}->'waitingForBrain'->>'since')::bigint < (case when ${agentRuns.background} and not ${begunSql}
           then ${now.getTime() - ROUTINE_CATCH_UP_MS}::bigint else ${now.getTime() - PAUSED_RUN_MAX_MS}::bigint end)`,
       ),
     )

@@ -454,6 +454,9 @@ const Run = z
     threadId: z.uuid(),
     trigger: z.string(),
     status: z.string(),
+    paused: z.boolean().openapi({
+      description: "`waiting_input` because an admin paused every agent (ADR 0337): it waits on nobody's answer.",
+    }),
     error: z.string().nullable(),
     errorCode: z.string().optional().openapi({ description: "Stable code of `error` (translate with `errorParams`)." }),
     errorParams: z.record(z.string(), z.string()).optional(),

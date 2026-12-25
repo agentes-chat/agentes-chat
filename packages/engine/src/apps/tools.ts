@@ -41,7 +41,7 @@ import { getMembership } from "../organizations";
 import type { RoutineHookDeps } from "../routine-hooks";
 import type { RoutineDeps } from "../routines";
 import { AGENTS_PAUSED_WAIT } from "../run-state";
-import { outageParkedOf, usageWaitOf } from "../runs";
+import { outageParkedOf, pausedByAdminSql, type RunStatus, usageWaitOf } from "../runs";
 import type { Talker } from "../talker";
 import { noRunReason } from "../why-no-answer";
 import { listWorkingRuns } from "../working";
@@ -1103,7 +1103,8 @@ export function buildAppsMcpServer(deps: AppsToolDeps, p: AppPrincipal, version:
           agentId: appSends.agentId,
           channelId: appSends.channelId,
           sentAt: appSends.createdAt,
-          status: agentRuns.status,
+          // Paused with every other agent, it asks nothing: it goes on by itself (`taskState`).
+          status: sql<RunStatus | null>`case when ${pausedByAdminSql} then 'queued' else ${agentRuns.status}::text end`,
           finishedAt: agentRuns.finishedAt,
           channelName: channels.name,
           channelKind: channels.kind,
