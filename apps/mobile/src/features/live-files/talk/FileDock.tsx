@@ -51,6 +51,7 @@ import { useDirectory, useErrorToast, useMeId, useOrgId } from "../../shared/hoo
 import { agentLook } from "../../shared/logic";
 import { MentionCount, useLatest } from "../../shared/parts";
 import { useSheet } from "../../shared/SheetHost";
+import { useKeysGone } from "../shared/useKeysGone";
 import { dockLine, dockSend } from "./dock";
 import { type TalkFile, useFileAgent, useOpenFileTalk, useTalkMessages, useTalkRuns } from "./hooks";
 import { aboutWords, talkKindOf } from "./logic";
@@ -63,8 +64,6 @@ const LEAST = FIELD_COLUMNS.button + FIELD_COLUMNS.inset * 2;
 /** How long it says that the words went, and what didn't go, which one reads and may want to look into. */
 const SAID_MS = 3200;
 const MISSED_MS = 8000;
-/** By now a keyboard that was leaving as the glass opened has left, and one that is up is the glass's own. */
-const KEYS_SETTLE_MS = 600;
 
 type How = "sent" | "waits" | "refused";
 /** What the glass holds over the page's own: the place to write, then what became of the words. */
@@ -422,24 +421,7 @@ function Writes({
   const [text, setText] = useState(words);
   const [on, setOn] = useState(about);
   const typed = text.trim().length > 0;
-  // Android's Back puts the keyboard away and leaves the field its focus: writing ends with either.
-  useEffect(() => {
-    let up = false;
-    const shown = Keyboard.addListener("keyboardDidShow", () => {
-      up = true;
-    });
-    const hidden = Keyboard.addListener("keyboardDidHide", () => {
-      if (up) input.current?.blur();
-    });
-    const settled = setTimeout(() => {
-      up ||= Keyboard.isVisible();
-    }, KEYS_SETTLE_MS);
-    return () => {
-      shown.remove();
-      hidden.remove();
-      clearTimeout(settled);
-    };
-  }, []);
+  useKeysGone(() => input.current?.blur());
   return (
     <View style={styles.writes} onLayout={(e) => onHeight(Math.round(e.nativeEvent.layout.height))}>
       {on && kind ? (

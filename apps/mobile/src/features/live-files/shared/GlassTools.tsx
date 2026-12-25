@@ -1,0 +1,110 @@
+import type { ReactNode } from "react";
+import { StyleSheet, View } from "react-native";
+import { DOCK, type DockShape, Icon, type IconName, PressScale, useTheme } from "@/ui";
+import { SPACE } from "@/ui/rhythm";
+
+/** The glass while it holds tools: as tall as the conversation's field with one line in it. */
+export const TOOLS_H = 52;
+/** A tool, and what lights in it: two lit side by side stay two. */
+const TOOL = 42;
+const PLATE = 38;
+
+/**
+ * The glass at a file's foot (`Dock`, ADR 0339) holding tools for what is in one's hands, over the keyboard or alone.
+ * `key` says which tools: under another one, the glass turns into them where it stands.
+ */
+export const toolsShape = (key: string, content: ReactNode): DockShape => ({
+  key,
+  height: TOOLS_H,
+  side: DOCK.keys.side,
+  content,
+});
+
+/** The tools, along the whole glass. */
+export function GlassTools({ children }: { children: ReactNode }) {
+  return (
+    <View accessibilityRole="toolbar" style={styles.row}>
+      {children}
+    </View>
+  );
+}
+
+/** One tool: its mark in the middle, lit while it is in effect. `children`: a drawing of its own (letters, a face). */
+export function GlassTool({
+  icon,
+  label,
+  on = false,
+  onPress,
+  children,
+}: {
+  icon?: IconName;
+  label: string;
+  on?: boolean;
+  onPress: () => void;
+  children?: ReactNode;
+}) {
+  const { colors } = useTheme();
+  return (
+    <PressScale
+      to={0.9}
+      haptic={false}
+      // Nothing scrolls here: it answers as the finger lands.
+      unstable_pressDelay={0}
+      onPress={onPress}
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      accessibilityState={{ selected: on }}
+      hitSlop={SLOP}
+      style={styles.tool}
+      contentStyle={styles.middle}
+    >
+      {on ? <View style={[styles.plate, { backgroundColor: colors.tonal }]} /> : null}
+      {icon ? <Icon name={icon} size={22} color={colors.ink} /> : children}
+    </PressScale>
+  );
+}
+
+/** What ends it, in ink at the glass's end: the one strong button there. */
+export function GlassDone({ label, onPress }: { label: string; onPress: () => void }) {
+  const { colors } = useTheme();
+  return (
+    <PressScale
+      to={0.9}
+      haptic={false}
+      unstable_pressDelay={0}
+      onPress={onPress}
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      hitSlop={SLOP}
+      ripple={{ color: colors.bg }}
+      style={[styles.done, { backgroundColor: colors.ink }]}
+      contentStyle={styles.middle}
+    >
+      <Icon name="check" size={18} color={colors.bg} weight="semibold" />
+    </PressScale>
+  );
+}
+
+/** A tool reaches the glass's edges, up and down. */
+const SLOP = { top: (TOOLS_H - TOOL) / 2, bottom: (TOOLS_H - TOOL) / 2 };
+const styles = StyleSheet.create({
+  row: {
+    flex: 1,
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    paddingHorizontal: SPACE[2],
+  },
+  // On a narrow phone they give way together, never one of them past the edge.
+  tool: { flex: 1, maxWidth: TOOL, height: TOOL, borderRadius: TOOL / 2 },
+  middle: { alignItems: "center", justifyContent: "center" },
+  plate: {
+    position: "absolute",
+    top: (TOOL - PLATE) / 2,
+    alignSelf: "center",
+    width: PLATE,
+    height: PLATE,
+    borderRadius: PLATE / 2,
+  },
+  done: { width: PLATE, height: PLATE, borderRadius: PLATE / 2 },
+});
