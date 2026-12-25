@@ -1,7 +1,6 @@
 import type { ManagedTask } from "@agenteschat/client";
 import { capitalize, upperFirst } from "@agenteschat/client/lib/format";
 import { endedState, endedText, taskTitle } from "@agenteschat/client/lib/task-manager";
-import type { WorkItem } from "@agenteschat/client/lib/working";
 import type { TFunction } from "i18next";
 import { type AppHref, chatHref } from "../links/logic";
 import { saidOnce } from "../shared/logic";
@@ -46,9 +45,11 @@ export interface WorkCardContext {
 const NOT_STOPPING: ReadonlySet<string> = new Set();
 
 /** What an agent is on (`doingWords`; its work is named by its task first), else where it is. */
-function whatOf(t: TFunction, says: AgentSays | null, task: ManagedTask | null, work: WorkItem | null): string {
-  const named = (task && (task.label?.trim() || task.routine?.name || task.subject)) || null;
-  const doing = doingWords(says, named ?? (work?.what ? workTitle(t, work) : null));
+function whatOf(t: TFunction, says: AgentSays | null, task: ManagedTask | null, state: TeamState | undefined): string {
+  const work = state?.kind === "works" ? state.work : null;
+  const heard = state?.kind === "routine" ? state.what : work?.what ? workTitle(t, work) : null;
+  const named = (task && (task.label?.trim() || task.routine?.name || task.subject)) || heard;
+  const doing = doingWords(says, named);
   if (doing) return doing;
   if (task) return taskTitle(t, task);
   return work ? workTitle(t, work) : t("mobile.chats.working");
@@ -117,7 +118,7 @@ export function workCardFacts(
     stand.kind === "asks" && state?.kind === "asks" && state.title
       ? upperFirst(state.title, locale)
       : on || !seen
-        ? whatOf(t, on ? says : null, task, work)
+        ? whatOf(t, on ? says : null, task, state)
         : seen.what;
   const window = windowOf(task, seen?.page ?? null);
   const doing = capitalize(task ? taskDoing(t, task) : t("taskManager.program.thinking"), locale);

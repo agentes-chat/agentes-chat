@@ -45,7 +45,7 @@ describe("the strip's cards", () => {
   test("missions, then the newest runs, then work I don't read, routines last", () => {
     const items = [work("mia", 90, { kind: "mission", key: "m:1" }), work("ana", 1), work("bento", 9)];
     const states = new Map<string, TeamState>([
-      ["routine", { kind: "routine", since: at(1) }],
+      ["routine", { kind: "routine", since: at(1), what: null }],
       ["bento", works(items[2] as WorkItem)],
       ["unread", { kind: "works", work: null, since: at(0) }],
       ["ana", works(items[1] as WorkItem)],
@@ -85,7 +85,7 @@ describe("how a card's agent stands", () => {
     const mission = works(work("ana", 90, { kind: "mission", key: "m:1", threadId: "t1" }));
     expect(cardNow("ana", mission, { tasks: [other, inThread], ended: [] }, null).task?.runId).toBe("x");
     const routine = managedTask({ runId: "nightly", agentId: "ana", background: true, startedAt: at(20) });
-    const out: TeamState = { kind: "routine", since: at(20) };
+    const out: TeamState = { kind: "routine", since: at(20), what: null };
     expect(cardNow("ana", out, { tasks: [other, routine], ended: [] }, null).task?.runId).toBe("nightly");
     // Before the manager's first answer there is no task yet, and it is at work all the same.
     expect(cardNow("ana", works(run), undefined, null)).toEqual({
@@ -170,6 +170,12 @@ describe("what a card says", async () => {
     });
     // The line picked for its run says less than the task's name.
     expect(saying("Browsing the web", false).what).toBe("Check the prices");
+    // Out on a routine, its card says it before the task manager's first answer, as its row does.
+    const out: TeamState = { kind: "routine", since: at(3), what: "Low stock" };
+    const early = cardNow("ana", out, undefined, null);
+    expect(workCardFacts(ana, early, { state: out, seen: null, says: { text: "Coding", own: false } }, ctx).what).toBe(
+      "Low stock",
+    );
   });
 
   test("its run ends under one's eyes: the same words, how it went, and the press opens what it said", () => {

@@ -28,11 +28,17 @@ export type TeamState =
   /** At work, on what (`work`, null where I don't read the conversation it is in). */
   | { kind: "works"; work: WorkItem | null; since: string }
   /** Out on a routine: it works in the background, in no conversation. */
-  | { kind: "routine"; since: string }
+  | ({ kind: "routine" } & RoutineNow)
   /** It waits for its computer (offline, by name) or for its computer's internet. */
   | { kind: "away"; computer: string | null; internet: "offline" | "reconnecting" | null }
   /** No AI, out of office, its work waits on somebody else, a return it set, or nothing on. */
   | { kind: "noAi" | "out" | "waits" | "later" | "free" };
+
+/** A routine an agent is out on: since when, and what it is on (null: nothing says). */
+export interface RoutineNow {
+  since: string;
+  what: string | null;
+}
 
 /** What the screen reads once for the whole team. */
 export interface TeamReads {
@@ -40,8 +46,8 @@ export interface TeamReads {
   waiting: readonly WaitingItem[];
   /** Who works now where I read it, missions first, then the newest runs. */
   work: readonly WorkItem[];
-  /** The agents out on a routine, with since when (`routinesNow`). */
-  routines: ReadonlyMap<string, string>;
+  /** The agents out on a routine (`routinesNow`). */
+  routines: ReadonlyMap<string, RoutineNow>;
   /** Each agent's presence and its work for me, also where I don't read. */
   presence: Pick<PresenceOf, "agent">;
   /** Agents whose computer is offline while something of theirs waits for it. */
@@ -55,17 +61,21 @@ export interface TeamReads {
 /** Its work waits on someone or something: the run it has on isn't work, whatever the list of runs says. */
 const STOPPED: ReadonlySet<AgentWorkState> = new Set(["approval", "answer", "computer", "outage", "queued"]);
 
-/** The agents out on a routine now, with since when. A run still in line hasn't left yet. */
+/**
+ * The agents out on a routine now. One of several is out since the longest of them, on what the newest is, as its card
+ * says. A run still in line hasn't left yet.
+ */
 export function routinesNow(
-  runs: readonly Pick<WorkingRun, "agentId" | "background" | "status" | "startedAt" | "createdAt">[] | undefined,
-): ReadonlyMap<string, string> {
-  const out = new Map<string, string>();
-  for (const r of runs ?? []) {
-    if (!r.background || r.status !== "running") continue;
-    const at = r.startedAt ?? r.createdAt;
-    const before = out.get(r.agentId);
-    if (!before || at < before) out.set(r.agentId, at);
-  }
+  runs:
+    | readonly Pick<WorkingRun, "agentId" | "background" | "status" | "startedAt" | "createdAt" | "label">[]
+    | undefined,
+): ReadonlyMap<string, RoutineNow> {
+  const out = new Map<string, RoutineNow>();
+  const left = (runs ?? [])
+    .filter((r) => r.background && r.status === "running")
+    .map((r) => ({ id: r.agentId, since: r.startedAt ?? r.createdAt, what: r.label?.trim() || null }))
+    .sort((a, b) => latestFirst(a.since, b.since));
+  for (const { id, since, what } of left) out.set(id, { since, what: out.get(id)?.what ?? what });
   return out;
 }
 
@@ -96,8 +106,8 @@ export function teamStates(agents: readonly Pick<Agent, "id">[], reads: TeamRead
     if (work && (work.kind === "mission" || !job || !STOPPED.has(job.state)))
       return { kind: "works", work, since: work.since };
     if (job?.state === "working" && !job.routine) return { kind: "works", work: null, since: job.since };
-    const routine = reads.routines.get(id) ?? (job?.state === "working" ? job.since : undefined);
-    if (routine) return { kind: "routine", since: routine };
+    const routine = reads.routines.get(id) ?? (job?.state === "working" ? { since: job.since, what: null } : undefined);
+    if (routine) return { kind: "routine", ...routine };
     const internet = reads.cutOff.get(id);
     if (internet) return { kind: "away", computer: null, internet };
     if (reads.noAi(id)) return { kind: "noAi" };

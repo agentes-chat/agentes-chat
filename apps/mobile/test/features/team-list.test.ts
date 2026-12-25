@@ -102,7 +102,7 @@ describe("how an agent stands for me", () => {
       reads({
         waiting: [waits("ana"), waits("ana", { key: "q:1", kind: "question", title: "Which one?" })],
         work: [work("ana", 3), work("bento", 5), work("caio", 6), work("davi", 7)],
-        routines: new Map([["eva", at(12)]]),
+        routines: new Map([["eva", { since: at(12), what: null }]]),
         // Caio's run only waits for his computer.
         offline: new Map([["caio", { name: "MacBook Air" }]]),
         // Davi's waits on somebody else's ok: the list of runs still has it.
@@ -155,22 +155,23 @@ describe("how an agent stands for me", () => {
     expect(states.get("ana")?.kind).toBe("works");
   });
 
-  test("a routine still in line hasn't left yet, and the longest of an agent's says since when", () => {
+  test("a routine still in line hasn't left; of several, the longest says since when and the newest what", () => {
     const run = (agentId: string, minutes: number, over: object = {}) => ({
       agentId,
       background: true,
       status: "running" as const,
       startedAt: at(minutes),
       createdAt: at(minutes + 1),
+      label: null,
       ...over,
     });
     const out = routinesNow([
-      run("ana", 2),
-      run("ana", 8),
+      run("ana", 8, { label: "Low stock" }),
+      run("ana", 2, { label: "Morning report" }),
       run("bento", 1, { status: "queued", startedAt: null }),
       run("caio", 3, { background: false }),
     ]);
-    expect([...out]).toEqual([["ana", at(8)]]);
+    expect([...out]).toEqual([["ana", { since: at(8), what: "Morning report" }]]);
   });
 });
 
@@ -321,8 +322,11 @@ describe("what an agent's row says", async () => {
     expect(says(works).line).toEqual({ kind: "doing", text: "Checking the prices" });
     expect(says({ kind: "works", work: null, since: at(12) }).line).toMatchObject({ kind: "state", rest: " · 12 min" });
     expect(says(works).face).toBe("run");
-    // Out on a routine, its face is at work too.
-    expect(says({ kind: "routine", since: at(3) })).toMatchObject({ face: "run", line: { tone: "on" } });
+    // Out on a routine, its face is at work too, and the routine's name says more than the line picked for its run.
+    const out: TeamState = { kind: "routine", since: at(3), what: "Low stock" };
+    expect(says(out, saying("Coding", "auto"))).toMatchObject({ face: "run", line: { text: "Low stock" } });
+    expect(says(out, saying("Counting boxes", "self")).line).toMatchObject({ text: "Counting boxes" });
+    expect(says({ ...out, what: null }).line).toMatchObject({ kind: "state", tone: "on" });
   });
 
   test("no AI: a way to connect one only for who may", () => {

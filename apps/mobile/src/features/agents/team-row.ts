@@ -72,7 +72,6 @@ function whatItIs(agent: Agent, { t, talked }: TeamRowContext): string {
 function lineOf(agent: Agent, state: TeamState, ctx: TeamRowContext): RowLine | null {
   const { t, locale, now, presence } = ctx;
   const shown = presence.agent(agent.id);
-  const own = shown?.line?.text ?? null;
   const work = workLine(
     t,
     locale,
@@ -100,17 +99,15 @@ function lineOf(agent: Agent, state: TeamState, ctx: TeamRowContext): RowLine | 
   // In a call, that is what it does: said over its work, as every list does.
   const call = ctx.inCall(agent.id);
   if (call) return { kind: "call", text: call };
+  const at = (named: string | null, word: string, since: string): RowLine => {
+    const doing = doingWords(saysOf(shown), named);
+    return doing ? { kind: "doing", text: doing } : stands(word, "on", workTime(locale, since, now));
+  };
   switch (state.kind) {
-    case "works": {
-      const doing = doingWords(saysOf(shown), state.work?.what ? workTitle(t, state.work) : null);
-      return doing
-        ? { kind: "doing", text: doing }
-        : stands(t("agentWork.working"), "on", workTime(locale, state.since, now));
-    }
+    case "works":
+      return at(state.work?.what ? workTitle(t, state.work) : null, t("agentWork.working"), state.since);
     case "routine":
-      return own
-        ? { kind: "doing", text: own }
-        : stands(t("mobile.agents.state.routineShort"), "on", workTime(locale, state.since, now));
+      return at(state.what, t("mobile.agents.state.routineShort"), state.since);
     case "away":
       return {
         kind: "away",
@@ -123,7 +120,7 @@ function lineOf(agent: Agent, state: TeamState, ctx: TeamRowContext): RowLine | 
       return ctx.connects(agent) ? { kind: "link", text, act: t("mobile.agents.state.connect") } : quiet(text);
     }
     case "out":
-      return quiet(own ?? whatItIs(agent, ctx));
+      return quiet(shown?.line?.text ?? whatItIs(agent, ctx));
     case "waits":
     case "later":
       return work ? stands(work.text, "quiet", work.time) : quiet(whatItIs(agent, ctx));
