@@ -1,4 +1,18 @@
-import { and, arrayOverlaps, desc, eq, gte, inArray, isNull, lt, ne, or, schema, sql } from "@agenteschat/db";
+import {
+  and,
+  arrayOverlaps,
+  desc,
+  eq,
+  gte,
+  inArray,
+  isNotNull,
+  isNull,
+  lt,
+  ne,
+  or,
+  schema,
+  sql,
+} from "@agenteschat/db";
 import { getAgent } from "../agents";
 import { decidesAgentApprovals } from "../approval-rules";
 import { runAuthorityById, runChain } from "../authority";
@@ -17,7 +31,18 @@ import { approvalsLevelOf } from "../tools/run-policy";
 import type { AskedAlready, ToolContext } from "../tools/types";
 import { answeredProposal } from "./asked";
 
-const { agentQuestions, agentRuns, approvals, artifacts, artifactVersions, channels, messages } = schema;
+const {
+  agentQuestions,
+  agentRuns,
+  approvals,
+  artifacts,
+  artifactVersions,
+  channelMembers,
+  channels,
+  issueAssignees,
+  issues,
+  messages,
+} = schema;
 
 /** One step of a connected app that holds a post: its call, and the Drive files it takes. */
 export interface PostCall {
@@ -179,14 +204,20 @@ const filled = (v: unknown) => v !== undefined && v !== null && v !== "" && !(Ar
 
 const ordinal = (n: number) => `${n}${["th", "st", "nd", "rd"][n % 100 > 10 && n % 100 < 14 ? 0 : n % 10] ?? "th"}`;
 
+/** The runs at work a message was written into. */
+const steeredInto = (m: { meta: Record<string, unknown> }) =>
+  Array.isArray(m.meta.steeredRunIds) ? m.meta.steeredRunIds.map(String) : [];
+
 /**
  * What `person` wrote for the work of `runId`, whole. `request`: the message its chain began with and what they wrote
  * into its runs, up to `at` if given, with the questions of its agents they answered (`answers`). `since`: everything else under
- * their name after that first message, where these agents read them: its conversations, every thread there, their direct
- * conversations with them, and wherever they named one of them. `sealed`: part of it is in a confidential thread, which
- * no other model reads. Null when no person's message began it.
+ * their name after that first message, wherever these agents take part: the conversations they are in, their tasks', a
+ * thread one of them worked in, what started or joined one of its runs, wherever they were named, and the comments of
+ * the post's `files`, of the files attached to the order and of those these agents made (a reply to a picture goes to
+ * its comments). `sealed`: part of it is in a confidential thread, which no other model reads. Null when no person's
+ * message began it.
  */
-async function writtenFor(ctx: ToolContext, runId: string, person: string, at?: Date) {
+async function writtenFor(ctx: ToolContext, runId: string, person: string, files: string[], at?: Date) {
   const { db, orgId } = ctx;
   const chain = await runChain(db, orgId, runId);
   if (!chain?.rootMessageId) return null;
@@ -213,7 +244,38 @@ async function writtenFor(ctx: ToolContext, runId: string, person: string, at?: 
       ),
     );
   const places = [...new Set([root.channelId, ...runs.map((r) => r.channelId), ...dms.map((d) => d.id)])];
-  const rows = await db
+  const agentsSql = sql`${`{${agentIds.join(",")}}`}::uuid[]`;
+  const takesPart = or(
+    inArray(messages.channelId, places),
+    arrayOverlaps(messages.mentionedAgentIds, agentIds),
+    inArray(
+      messages.channelId,
+      db
+        .select({ id: channelMembers.channelId })
+        .from(channelMembers)
+        .where(and(eq(channelMembers.orgId, orgId), inArray(channelMembers.agentId, agentIds))),
+    ),
+    inArray(
+      messages.channelId,
+      db
+        .select({ id: issues.conversationChannelId })
+        .from(issues)
+        .innerJoin(issueAssignees, eq(issueAssignees.issueId, issues.id))
+        .where(
+          and(
+            eq(issueAssignees.orgId, orgId),
+            eq(issueAssignees.assigneeType, "agent"),
+            inArray(issueAssignees.assigneeId, agentIds),
+            isNotNull(issues.conversationChannelId),
+          ),
+        ),
+    ),
+    sql`exists (select 1 from ${agentRuns} r where r.trigger_message_id = ${messages.id} and r.agent_id = any(${agentsSql}))`,
+    sql`exists (select 1 from ${agentRuns} r where r.thread_root_id = ${messages.threadId} and r.agent_id = any(${agentsSql}))`,
+    sql`exists (select 1 from ${agentRuns} r where r.agent_id = any(${agentsSql})
+      and r.id = any(array(select jsonb_array_elements_text(${messages.meta} -> 'steeredRunIds')::uuid)))`,
+  );
+  const found = await db
     .select({
       id: messages.id,
       authorType: messages.authorType,
@@ -221,8 +283,12 @@ async function writtenFor(ctx: ToolContext, runId: string, person: string, at?: 
       meta: messages.meta,
       body: messages.body,
       createdAt: messages.createdAt,
+      here: sql<boolean>`coalesce(${takesPart}, false)`,
+      fileId: artifacts.id,
+      madeBy: artifacts.createdById,
     })
     .from(messages)
+    .leftJoin(artifacts, eq(artifacts.conversationChannelId, messages.channelId))
     .where(
       and(
         eq(messages.orgId, orgId),
@@ -231,10 +297,18 @@ async function writtenFor(ctx: ToolContext, runId: string, person: string, at?: 
         inArray(messages.origin, ["app", "mcp", "surface"]),
         isNull(messages.deletedAt),
         gte(messages.createdAt, root.createdAt),
-        or(inArray(messages.channelId, places), arrayOverlaps(messages.mentionedAgentIds, agentIds)),
+        or(takesPart, isNotNull(artifacts.id)),
       ),
     )
     .orderBy(messages.createdAt);
+  const byThen = (when: Date) => !at || when <= at;
+  const inRequest = (m: (typeof found)[number]) =>
+    byThen(m.createdAt) && (m.id === rootMessageId || steeredInto(m).some((id) => runIds.includes(id)));
+  const request = found.filter(inRequest);
+  const commented = new Set([...files, ...request.flatMap((m) => fileIdsOf(m.meta))]);
+  const rows = found.filter(
+    (m) => m.here || (m.fileId && commented.has(m.fileId)) || (m.madeBy && agentIds.includes(m.madeBy)),
+  );
   const asked = await db
     .select({
       id: agentQuestions.id,
@@ -263,17 +337,12 @@ async function writtenFor(ctx: ToolContext, runId: string, person: string, at?: 
     const answer = reply?.typed.trim() ?? whole;
     return [{ ...q, at, whole, answer, others: reply?.others === true, ...answeredWith(answer, choices ?? []) }];
   });
-  const byThen = (when: Date) => !at || when <= at;
-  const inRequest = (m: (typeof rows)[number]) =>
-    byThen(m.createdAt) &&
-    (m.id === rootMessageId ||
-      (Array.isArray(m.meta.steeredRunIds) && m.meta.steeredRunIds.some((id) => runIds.includes(id as string))));
   const answeredHere = (a: (typeof answers)[number]) => byThen(a.at) && runIds.includes(a.runId);
   return {
     runIds,
     agentIds,
     sealed: rows.some((m) => isConfidential(m.meta)),
-    request: rows.filter(inRequest),
+    request,
     answers: answers.filter(answeredHere),
     since: [
       ...rows
@@ -341,11 +410,12 @@ async function takenBack(
   }
 }
 
-/** A post that went on with no card: whose order it was, in which run, and until when their words were read. */
+/** A post that went on with no card: whose order it was, in which run, until when their words were read, its files. */
 export interface FreedPost {
   runId: string;
   person: string;
   at: Date;
+  files: string[];
 }
 
 /** Where what was prepared with no card is remembered, by the id its service gave it, until it is published. */
@@ -353,41 +423,58 @@ const preparedKey = (connectionId: string, id: string) => `asked_to_post_prepare
 
 /** Keeps whose order a prepared post was, by every id in the service's answer but those the call itself gave. */
 const keepPrepared =
-  (ctx: ToolContext, call: Pick<PostCall, "connectionId" | "input">, { runId, person, at }: FreedPost) =>
+  (ctx: ToolContext, call: Pick<PostCall, "connectionId" | "input">, { runId, person, at, files }: FreedPost) =>
   async (result: string) => {
-    const about = { runId, person, at: at.toISOString() };
+    const about = { runId, person, at: at.toISOString(), files };
     for (const [, id = ""] of result.matchAll(/"\w*id"\s*:\s*"?([\w-]{1,64})/gi))
-      if (!Object.values(call.input).includes(id))
+      if (!Object.values(call.input).flat().includes(id))
         await saidOnce(ctx.db, ctx.orgId, preparedKey(call.connectionId, id), about);
   };
 
 /**
- * Whether a post nobody was asked about may still go out: its person wrote nothing since that holds or changes it,
- * though the agent never read it. `set`: the post set for later, at its time; else the one `prepared` names, by its id
- * at the service. Yes for one a person approved. `goesOut`: when, if not now.
+ * Whether a post nobody was asked about may still go out: nobody refused, canceled or undid it, and its person wrote
+ * nothing since that holds or changes it, though the agent never read it. `set`: the post set for later, at its time;
+ * `prepared`: those the call names, by their ids at the service (what it publishes, the parts of a carousel). Yes for
+ * one a person approved. `goesOut`: when, if not now.
  */
 export async function stillAsked(
   judge: Judge | undefined,
   ctx: ToolContext,
-  post: Pick<PostCall, "connectionId" | "input" | "app"> & { prepared: string | null; goesOut?: Date; set?: FreedPost },
+  post: Pick<PostCall, "connectionId" | "input" | "app" | "files"> & {
+    prepared: string[];
+    goesOut?: Date;
+    set?: Omit<FreedPost, "files">;
+  },
 ): Promise<false | Pick<AskedAlready, "prepared">> {
   const at = new Date();
-  let freed = post.set;
-  if (!freed && post.prepared) {
-    const kept = await saidAbout(ctx.db, ctx.orgId, preparedKey(post.connectionId, post.prepared));
-    if (kept?.runId) freed = { runId: String(kept.runId), person: String(kept.person), at: new Date(String(kept.at)) };
+  if (await saidNoTo(ctx, post)) return false;
+  const kept: FreedPost[] = [];
+  for (const id of post.prepared) {
+    const about = await saidAbout(ctx.db, ctx.orgId, preparedKey(post.connectionId, id));
+    if (about?.runId)
+      kept.push({
+        runId: String(about.runId),
+        person: String(about.person),
+        at: new Date(String(about.at)),
+        files: Array.isArray(about.files) ? about.files.map(String) : [],
+      });
   }
-  if (!freed) return {};
-  const written = await writtenFor(ctx, freed.runId, freed.person, freed.at);
-  if (!written || written.sealed) return false;
-  const words = written.request.map((m) => wordsOf(m));
-  const order = [
-    ...words.flatMap((w) => [w.typed, ...w.answers.map((a) => a.answer)]),
-    ...written.answers.map((a) => a.answer),
-  ].filter((text) => text.trim());
-  const { app, goesOut } = post;
-  if (await takenBack(judge, ctx, freed.person, { app, order, since: written.since, goesOut })) return false;
-  return { prepared: keepPrepared(ctx, post, { ...freed, at }) };
+  const files = [...new Set([...post.files, ...kept.flatMap((k) => k.files)])];
+  const orders = post.set ? [{ ...post.set, files }] : kept;
+  for (const freed of orders) {
+    const written = await writtenFor(ctx, freed.runId, freed.person, files, freed.at);
+    if (!written || written.sealed) return false;
+    if (await decidedBefore(ctx, post, { ...written, runIds: [...written.runIds, ctx.runId] })) return false;
+    const words = written.request.map((m) => wordsOf(m));
+    const order = [
+      ...words.flatMap((w) => [w.typed, ...w.answers.map((a) => a.answer)]),
+      ...written.answers.map((a) => a.answer),
+    ].filter((text) => text.trim());
+    const { app, goesOut } = post;
+    if (await takenBack(judge, ctx, freed.person, { app, order, since: written.since, goesOut })) return false;
+  }
+  const [first] = orders;
+  return first ? { prepared: keepPrepared(ctx, post, { ...first, at, files }) } : {};
 }
 
 /**
@@ -410,12 +497,15 @@ export async function askedToPost(
   if (authority.kind !== "person" || authority.relayed || authority.answerOnly || authority.apart) return false;
   const person = authority.personId;
   const at = new Date();
-  const [agent, written] = await Promise.all([getAgent(db, orgId, agentId), writtenFor(ctx, runId, person)]);
+  const [agent, written] = await Promise.all([
+    getAgent(db, orgId, agentId),
+    writtenFor(ctx, runId, person, call.files),
+  ]);
   // Asked through another agent, the words were typed to that one: what this one was told is that agent's.
   if (!agent || !written || written.sealed || written.agentIds.some((id) => id !== agentId)) return false;
   if (!(await decidesAgentApprovals(db, orgId, person, agent)) || (await othersSpoke(db, orgId, person, runId)))
     return false;
-  if (await decidedBefore(ctx, call, written.runIds)) return false;
+  if (await decidedBefore(ctx, call, written, true)) return false;
 
   const other = Object.entries(call.input).some(
     ([name, value]) =>
@@ -450,6 +540,8 @@ export async function askedToPost(
     ...request.flatMap((m) => m.words.answers),
     ...answers.map(({ question, answer, picked }) => ({ question, answer, ...(picked ? { picked } : {}) })),
   ];
+  // A picture, a quoted line or a recording with no words asks for nothing by itself.
+  if (typed.length === 0 && answered.length === 0) return false;
   const earlier = await typedEarlier(ctx, person, request);
   const texts = TEXT_ARGS.map((name) => decoded(String(call.input[name] ?? "")).trim());
   const caption = texts[0] ?? "";
@@ -526,7 +618,7 @@ export async function askedToPost(
       return {
         sure,
         release,
-        prepared: keepPrepared(ctx, call, { runId, person, at }),
+        prepared: keepPrepared(ctx, call, { runId, person, at, files: call.files }),
       };
   } catch {
     // The card asks.
@@ -547,25 +639,88 @@ function answeredWith(answer: string, choices: readonly string[]): { typed: stri
 export const ownPostFiles = async (ctx: ToolContext, creator: string, files: string[]) =>
   files.length === 0 || (await theirFiles(ctx, creator, files)) !== null;
 
+/** A no to what was asked or set: a card refused, an action canceled or undone. One a newer request replaced is none. */
+const NO = ["refused", "canceled"];
+const notReplaced = isNull(approvals.supersededById);
+
 /**
- * Someone said no to this app in the same request, or took back what they were asked; or a card of the same request
- * already holds a post, waiting or approved, on whatever account. One whose call then failed held none.
+ * Someone said no to this very post: to what the service holds of it (`prepared`), whichever run asks now, or to the
+ * same call in this request. A card of it still waiting holds it too.
  */
-async function decidedBefore(ctx: ToolContext, { connectionId }: PostCall, runIds: string[]) {
-  const rows = await ctx.db
-    .select({ tool: approvals.tool, status: approvals.status, connectionId: approvals.connectionId })
+async function saidNoTo(
+  ctx: ToolContext,
+  { connectionId, input, prepared }: Pick<PostCall, "connectionId" | "input"> & { prepared: string[] },
+) {
+  const runIds = prepared.length || !ctx.runId ? [] : ((await runChain(ctx.db, ctx.orgId, ctx.runId))?.runIds ?? []);
+  if (prepared.length + runIds.length === 0) return false;
+  const [row] = await ctx.db
+    .select({ id: approvals.id })
     .from(approvals)
     .where(
       and(
         eq(approvals.orgId, ctx.orgId),
-        inArray(approvals.runId, runIds),
+        eq(approvals.agentId, ctx.agentId),
+        eq(approvals.connectionId, connectionId),
+        notReplaced,
+        prepared.length
+          ? and(
+              inArray(approvals.status, ["refused", "canceled", "pending"]),
+              or(...prepared.map((id) => sql`strpos(${approvals.params}::text, ${JSON.stringify(id)}) > 0`)),
+            )
+          : and(
+              inArray(approvals.status, ["refused", "canceled"]),
+              inArray(approvals.runId, runIds),
+              sql`${approvals.params} = ${JSON.stringify(input)}::jsonb`,
+            ),
+      ),
+    )
+    .limit(1);
+  return row !== undefined;
+}
+
+/**
+ * Someone said no to this app over the same order, or took back what they were asked; or, with `cards`, a card of it
+ * already holds a post, waiting or approved, on whatever account. One whose call then failed held none. The order is
+ * its messages: a run one of them started or was written into, or that an agent's own message started from there, is
+ * the same one.
+ */
+async function decidedBefore(
+  ctx: ToolContext,
+  { connectionId }: Pick<PostCall, "connectionId">,
+  order: Pick<NonNullable<Awaited<ReturnType<typeof writtenFor>>>, "agentIds" | "runIds" | "request">,
+  cards = false,
+) {
+  const [first] = order.request;
+  if (!first) return false;
+  const rows = await ctx.db
+    .select({
+      runId: approvals.runId,
+      tool: approvals.tool,
+      status: approvals.status,
+      connectionId: approvals.connectionId,
+    })
+    .from(approvals)
+    .where(
+      and(
+        eq(approvals.orgId, ctx.orgId),
+        inArray(approvals.agentId, order.agentIds),
         inArray(approvals.status, ["refused", "canceled", "pending", "approved"]),
+        gte(approvals.createdAt, first.createdAt),
+        notReplaced,
         sql`coalesce(${approvals.result} ->> 'isError', 'false') <> 'true'`,
       ),
     );
-  return rows.some(
-    (a) => preparesPost(a.tool) || (a.connectionId === connectionId && ["refused", "canceled"].includes(a.status)),
+  const asked = rows.filter(
+    (a) => (a.connectionId === connectionId && NO.includes(a.status)) || (cards && preparesPost(a.tool)),
   );
+  const ids = order.request.map((m) => m.id);
+  const runIds = new Set([...order.runIds, ...order.request.flatMap(steeredInto)]);
+  for (const runId of new Set(asked.flatMap((a) => a.runId ?? []))) {
+    if (runIds.has(runId)) return true;
+    const chain = await runChain(ctx.db, ctx.orgId, runId);
+    if (chain && (ids.includes(chain.rootMessageId ?? "") || chain.runIds.some((id) => runIds.has(id)))) return true;
+  }
+  return false;
 }
 
 /**

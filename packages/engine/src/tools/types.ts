@@ -376,8 +376,8 @@ export interface ToolDefinition {
   /** It publishes something the service keeps only this long (ms): never set for a time further away. */
   keptFor?: number;
   /**
-   * For a post nobody was asked about: whether it may still go out, its person having written nothing since that holds
-   * or changes it (`stillAsked`, in `context/asked-to-do.ts`). `set`: whose order one set for later was, at its time.
+   * For a post nobody was asked about: whether it may still go out, nobody having refused or undone it and its person
+   * having written nothing since that holds or changes it (`stillAsked`, in `context/asked-to-do.ts`). `set`: whose order one set for later was, at its time.
    * `goesOut`: when it will, if not now.
    */
   stillAsked?(

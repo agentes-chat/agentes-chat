@@ -32,7 +32,9 @@ If they asked for it, it gets done. A card opens only for what they didn't say.
    - a person typed the request to this agent, decides its approvals, and nobody else wrote into the run. Not work
      passed on by another agent, a relayed message, a confidential thread or an outside meeting;
    - every message of the request is in that person's own words (see "What counts as typed");
-   - nobody refused or took back a card for this app in the same request, and no card of it holds a post;
+   - they typed something, or picked an answer: a picture, a quoted line or a recording with no words orders nothing;
+   - nobody refused or took back a card for this app over the same order, and no card of it holds a post. The order is
+     its messages, so a card of another run they were written into, or that the agent's own message started, counts;
    - one order is one post, on whatever account: the request that freed one asks for the next, and so does another run
      the same message was written into, unless the call did nothing. An order more than a day old frees none;
    - every file was put here by that person or made by this agent. An uploaded file is always marked untrusted, so
@@ -48,28 +50,37 @@ If they asked for it, it gets done. A card opens only for what they didn't say.
    agent's reason or anyone else's words. It passes at 0.8. No answer in 5 seconds, an error, no model, or more than
    8,000 characters of words (never cut: a "wait" could be in the part left out) opens the card.
    A step that asked nobody before, a carousel's, asks the same way once it takes the workspace's files, whatever level
-   it was saved at. Only a person who sets the step to ask changes that, and it asks every time. With no file of the
-   workspace in it, a carousel of public addresses asks nobody, as before this decision, and so nobody is asked when
+   it was saved at. Only a person who sets the step to ask changes that, and it asks every time. So does one made of
+   posts already prepared (`ComposioWay.parts`): their ids say nothing of what they hold, and it brings its own text.
+   Where a saved yes covers it, their order goes on under the carousel's own id. With neither in it, a carousel of public
+   addresses asks nobody, as before this decision, and so nobody is asked when
    the step that publishes it is set for later: what it shows is on the internet already, and its post can be undone
    until its time.
 4. **The question sits on the step that shows the post**, not on the one that publishes it, which carries only an id.
    So where a card is needed there is one, and it shows the text and the files.
 5. **Setting a post for later asks only where posting it now would** (`SCHEDULED_POSTS`), and only when the person who
    asked decides the agent's approvals: otherwise its run would ask at that time and miss it. The level, the tool and
-   that right are read again then. An hour already past that day is asked about, never moved to the next. On a routine
+   that right are read again then, and so is why nobody was asked, kept with the action (`approvals.unasked_for`): their
+   order, while the files are still theirs or the agent's; a saved yes, while it still covers the call; an agent that
+   never asks, while it still never does. When that is gone a card opens, for the step that only publishes too. An hour already past that day is asked about, never moved to the next. On a routine
    that was there before, it keeps its card. Every other action set for later does too, an ad's budget included, even
    one a call now would do without asking.
 6. **One line with Undo** says what was set, in the reply, until it goes out. Undo takes back the stored action, and its
    one-off with it. Moved, changed or canceled anywhere, the line closes. Its run always tells how it went, a failure
    too: no card is left to hold that.
-7. **A later "wait" always counts.** Whatever the person wrote after the order, in its conversations and their threads,
-   in their direct conversation with the agent or wherever they named it, goes to a second question
+7. **A later "wait" always counts.** Whatever the person wrote after the order, wherever the agent takes part, goes to a
+   second question: every conversation it is in, their direct one, its tasks' comments, a thread it worked in, a message
+   that woke it or that it was given at work, wherever they named it, and the comments of the post's files, of those
+   attached to the order and of those it made (a reply to a picture goes to its comments). The question
    (`POST_TAKEN_BACK`): may it hold, stop or change this post? It is asked when the post is prepared, when it is
    published (any run of the agent may do that), when it is set for later, and again at its time. Under 0.8 that it may
    go, with no judge, or with any of it in a confidential thread, a card opens then: a post set for later doesn't go out
    on a "don't post it" its agent never acted on, and can be approved from that card. Nothing written since asks nobody
    anything. This question can only stop, so here everything under their name counts, whoever worded it. What others
    worded is read apart, so it never lets go of a post the person held.
+   A no pressed on a button counts the same, with no question: a card refused, or a set post undone or canceled, over
+   the same order or the same prepared post, opens a card whichever run asks again. One the agent moved or changed
+   itself (`replaces`) is no refusal.
 8. **For a day too far for a prepared post** (it waits a day at most), the step that prepares it is what is set for
    later, whole: the same call, judged the same way, and its run publishes it. Setting the publishing step for later
    than that is refused.
@@ -117,7 +128,9 @@ edits a message; a deleted one counts for nothing.
 
 - The apps say when a button sends words nobody typed (`untyped`). An app from before that sends them as typed.
 - What a person says out loud in a call with the agent is no order and no hold here.
-- A message to a colleague that sounds like a hold can open a card for nothing.
+- A message to a colleague that sounds like a hold can open a card for nothing, and so can one about other work in any
+  conversation the agent is in.
+- After an Undo, the same prepared post asks even when the person then orders it again.
 - A request for several posts asks from the second on, and so does a carousel whose pictures are prepared one by one.
 - With no Jev key and no small model, one card per post stays; the links' cards and the scheduling card still go away.
 - A server the internet can't reach can't hand files to Instagram, and says so.
