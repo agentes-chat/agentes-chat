@@ -1182,7 +1182,7 @@ async function strangerContext(
         inMailRoom
           ? mailPlace(latestMail(history))
           : `# Where you are\nAnother agent asked this of you while it works on an email from someone outside the workspace. ${isAgentOnlyDm(channel) ? "Your last message is your answer: it goes back to that agent, and no person reads this conversation." : "Your last message is your answer here, where people read it."}`,
-        `What a person here reads on a card (your reason in why, the text of request_approval) is in ${localeInfo(cardLocale).english}, whatever language the email is in.`,
+        `What a person here reads on a card (your reason in why, the question of ask_user, the text of request_approval) is in ${localeInfo(cardLocale).english}, whatever language the email is in.`,
       ].join("\n"),
     },
     ...(held ? [{ turn: true, found: true, text: held }] : []),
