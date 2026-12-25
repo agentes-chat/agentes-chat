@@ -30,17 +30,17 @@ import { createFakeHost, type FakeHost } from "../src/host/fake";
 import { createDesktopI18n } from "../src/i18n";
 import { ToastProvider } from "../src/ui/Toast";
 import { Popover } from "../src/windows/Popover";
+import { noRelease } from "./release";
 import { until } from "./until";
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
-// The menu checks agentes.chat for a desktop update: tests stay off the network, so no release yet. And
-// intersections come by hand (happy-dom reports none), to the observer watching inside a given root.
-const realFetch = globalThis.fetch;
+noRelease();
+
+// Intersections come by hand (happy-dom reports none), to the observer watching inside a given root.
 const realObserver = globalThis.IntersectionObserver;
 const observers: { root: unknown; callback: IntersectionObserverCallback }[] = [];
 beforeAll(() => {
-  globalThis.fetch = (async () => new Response(null, { status: 404 })) as unknown as typeof fetch;
   globalThis.IntersectionObserver = class {
     constructor(callback: IntersectionObserverCallback, options?: IntersectionObserverInit) {
       observers.push({ root: options?.root, callback });
@@ -51,7 +51,6 @@ beforeAll(() => {
   } as unknown as typeof IntersectionObserver;
 });
 afterAll(() => {
-  globalThis.fetch = realFetch;
   globalThis.IntersectionObserver = realObserver;
 });
 
