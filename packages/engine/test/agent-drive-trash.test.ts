@@ -172,7 +172,7 @@ describe("agents and the Drive's trash", () => {
   test("a search never quotes a file deleted a moment ago, nor one closed to the agent", async () => {
     await drive({ contextTools: true });
     const bia = await member("bia");
-    const docs = [];
+    const docs: string[] = [];
     for (const title of ["Kept", "Deleted", "Closed", "Closed but for it"]) {
       const doc = await createArtifact(f.artifactDeps, { type: "person", userId: bia.id }, f.org.id, {
         title,
