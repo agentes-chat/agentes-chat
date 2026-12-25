@@ -1,0 +1,116 @@
+import { describe, expect, test } from "bun:test";
+import { type DocBlock, documentBody, insertBlocks, readDocument, writeDocument } from "@agenteschat/live/document";
+import * as Y from "yjs";
+import { blockReader, caretOf, placeOf } from "../../src/features/live-files/document/blocks";
+import { caretAt, caretIn, type DrawnLine, roomOver } from "../../src/features/live-files/document/page";
+import { applyDiff, editableElement } from "../../src/features/live-files/document/text";
+
+const LINE = 26;
+/** Lines as a system draws them, 10 points a letter. */
+const drawn = (...texts: string[]): DrawnLine[] =>
+  texts.map((text, i) => ({ text, x: 0, y: i * LINE, width: text.trimEnd().length * 10, height: LINE }));
+
+describe("where a finger puts the caret, and where someone else's stands", () => {
+  const words = "Toast with orange syrup\nand cinnamon";
+  const lines = drawn("Toast with ", "orange syrup\n", "and cinnamon");
+  const wordAt = (x: number, line: number) => {
+    const at = caretAt(words, lines, x, line * LINE + 10);
+    return `${words.slice(0, at).split(/\s/).at(-1)}|${words.slice(at).split(/\s/)[0]}`;
+  };
+
+  test("at the nearest end of the word under it, on the line under it", () => {
+    expect(wordAt(2, 0)).toBe("|Toast");
+    expect(wordAt(44, 0)).toBe("Toast|");
+    expect(wordAt(8, 1)).toBe("|orange");
+    expect(wordAt(200, 1)).toBe("syrup|");
+    expect(wordAt(45, 2)).toBe("|cinnamon");
+    expect(caretAt(words, lines, 500, 500)).toBe(words.length);
+    // A block with nothing in it, and one not drawn yet.
+    expect([caretAt("", drawn(" "), 50, 10), caretAt("later", [], 50, 10)]).toEqual([0, 5]);
+  });
+
+  test("a system that leaves the break out of its line counts it all the same", () => {
+    const bare = drawn("Toast with ", "orange syrup", "and cinnamon");
+    expect(caretAt(words, bare, 0, 2 * LINE + 10)).toBe(words.indexOf("and"));
+  });
+
+  test("words written with no space between them take it at any letter", () => {
+    const at = caretAt("冬のメニュー", drawn("冬のメニュー"), 31, 10);
+    expect(at).toBe(3);
+  });
+
+  test("a caret stands on the line that holds its letter, and says whether that line goes on after it", () => {
+    const at = (letters: number | null) => {
+      const place = caretIn(words, lines, letters);
+      return place && [lines.indexOf(place.line), words.slice(place.from, place.to), place.ends];
+    };
+    expect(at(3)).toEqual([0, "Toa", false]);
+    expect(at(words.indexOf("orange"))).toEqual([1, "", false]);
+    expect(at(words.indexOf("\n"))).toEqual([1, "orange syrup", true]);
+    expect(at(null)).toEqual([2, "and cinnamon", true]);
+    expect(caretIn(words, [], null)).toBeNull();
+  });
+});
+
+/** A document of these blocks. */
+function docOf(...blocks: DocBlock[]) {
+  const doc = new Y.Doc();
+  writeDocument(doc, blocks, null);
+  return doc;
+}
+const words = (id: string, text: string): DocBlock => ({ type: "paragraph", id, runs: [{ text }] });
+const elementOf = (doc: Y.Doc, at: number) => {
+  const element = editableElement(documentBody(doc).get(at) as Y.XmlElement);
+  if (!element) throw new Error("nothing to write in");
+  return element;
+};
+
+test("a change draws only what it changed again: every other block is the one it was", () => {
+  const quote: DocBlock = { type: "blockquote", id: "q", blocks: [{ type: "paragraph", runs: [{ text: "Quoted" }] }] };
+  const doc = docOf(words("a", "One"), quote, words("c", "Three"));
+  const reader = blockReader(doc);
+  const before = reader.read();
+  expect(before).toEqual(readDocument(doc));
+  applyDiff(elementOf(doc, 1), { at: 0, remove: 0, insert: "Well " }, {});
+  const after = reader.read();
+  expect(after).toEqual(readDocument(doc));
+  expect(after.map((block, i) => block === before[i])).toEqual([true, false, true]);
+  insertBlocks(doc, [words("b", "Two")], { after: "a" }, null);
+  expect(reader.read().map((block) => after.includes(block))).toEqual([true, false, true, true]);
+  reader.stop();
+});
+
+test("a caret said by one app is found by another in the block and after the letters it stood at", () => {
+  const doc = docOf(words("a", "One"), {
+    type: "paragraph",
+    id: "b",
+    runs: [{ text: "Toast " }, { text: "with", bold: true }, { text: "\nsyrup" }],
+  });
+  const text = elementOf(doc, 1);
+  const user = { kind: "person", id: "u-ana" } as const;
+  const said = (letters: number) =>
+    placeOf(doc, { user, mode: "editing", cursorPm: caretOf(text, { start: 0, end: letters }) });
+  for (const letters of [0, 8, 10, 11, 16]) expect(said(letters)).toEqual({ block: "b", at: letters });
+  // Words that come before it move it along.
+  const cursorPm = caretOf(text, { start: 8, end: 8 });
+  applyDiff(text, { at: 0, remove: 0, insert: "French " }, {});
+  expect(placeOf(doc, { user, mode: "editing", cursorPm })).toEqual({ block: "b", at: 15 });
+  // In a block with nothing written, in one that went, and an agent that says only the blocks it is on.
+  const empty = docOf({ type: "paragraph", id: "e", runs: [] });
+  const inEmpty = caretOf(elementOf(empty, 0), { start: 0, end: 0 });
+  expect(placeOf(empty, { user, mode: "editing", cursorPm: inEmpty })).toEqual({ block: "e", at: 0 });
+  expect(placeOf(empty, { user, mode: "editing", cursorPm })).toBeNull();
+  const agent = { user: { kind: "agent", id: "flor" }, mode: "editing", sel: { document: ["a", "b"] } } as const;
+  expect(placeOf(doc, { ...agent, sel: { document: ["a", "b"] } })).toEqual({ block: "b", at: null });
+});
+
+test("a page's words keep a conversation's rhythm: a heading by what it opens, a list's items close together", () => {
+  const item: DocBlock = { type: "paragraph", list: "bullet", runs: [] };
+  const heading: DocBlock = { type: "heading", level: 2, runs: [] };
+  const plain = words("a", "One");
+  const rooms = [roomOver(undefined, plain), roomOver(plain, heading), roomOver(heading, plain), roomOver(plain, item)];
+  expect(rooms[0]).toBe(0);
+  expect(rooms[1]).toBeGreaterThan(roomOver(plain, plain));
+  expect(rooms[2]).toBeLessThan(roomOver(plain, plain));
+  expect(roomOver(item, item)).toBeLessThan(rooms[3] as number);
+});

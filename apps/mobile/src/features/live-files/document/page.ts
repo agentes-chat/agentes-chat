@@ -1,0 +1,150 @@
+import type { DocBlock } from "@agenteschat/live/document";
+import { type Weight, weights } from "../../../ui/type-scale";
+import { type Block, blockGap, PAGE_TEXT } from "../../chat/logic";
+import { blockStyle } from "./logic";
+
+/**
+ * A document as one reads it on the phone (ADR 0200, ADR 0339), the pure part: how large each block's words are and the
+ * room over it, the same as a conversation's words on a page, and where in its drawn lines a finger landed or someone's
+ * caret stands. The screen draws it; the tests read it.
+ */
+
+export interface WordsLook {
+  fontSize: number;
+  lineHeight: number;
+  fontWeight: Weight;
+}
+
+const heading = (fontSize: number, lineHeight: number): WordsLook => ({
+  fontSize,
+  lineHeight,
+  fontWeight: weights.bold,
+});
+const CODE: WordsLook = { fontSize: 14, lineHeight: 20, fontWeight: weights.regular };
+const WORDS: WordsLook = { ...PAGE_TEXT.md, fontWeight: weights.regular };
+/** A page's headings, under its title (28). */
+const HEADINGS = { h1: heading(22, 28), h2: heading(20, 26), h3: heading(17, 24) } as const;
+
+/** A block's words at the default text size: one look read and written, so a block that turns into a field moves none. */
+export function wordsLook(block: DocBlock): WordsLook {
+  const style = blockStyle(block);
+  if (style === "code") return CODE;
+  return style === "h1" || style === "h2" || style === "h3" ? HEADINGS[style] : WORDS;
+}
+
+/** What a block is in the rhythm of a page's words. */
+function kindOf(block: DocBlock): Block["kind"] {
+  switch (block.type) {
+    case "paragraph":
+      return block.list ? "bullet" : "paragraph";
+    case "heading":
+      return "heading";
+    case "blockquote":
+      return "quote";
+    case "code_block":
+      return "code";
+    default:
+      return "table";
+  }
+}
+
+/** The room over a block, by the one before it (none: the page's first). */
+export const roomOver = (before: DocBlock | undefined, block: DocBlock): number =>
+  blockGap(before && kindOf(before), kindOf(block), true);
+
+// ── Lines, as the system drew them ─────────────────────────────────────────────────────────────────────────────────
+
+/** One line of a text as it was drawn (`onTextLayout`), in points from the text's own corner. */
+export interface DrawnLine {
+  text: string;
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+}
+
+/** Letters by how wide they are beside the others of a font without serifs, in parts of its size. */
+const WIDTHS: readonly (readonly [RegExp, number])[] = [
+  [/[\u1100-\u11ff\u2e80-\ud7af\uf900-\ufaff\uff00-\uff60]|\p{Extended_Pictographic}/u, 1],
+  [/[ijlI|!.,:;'’‘`·]/u, 0.26],
+  [/[ftr()[\]{}\-/\\"“”\s]/u, 0.34],
+  [/[mwMW@%—–…&]/u, 0.86],
+  [/\p{Lu}/u, 0.66],
+];
+const letterWidth = (letter: string) => WIDTHS.find(([of]) => of.test(letter))?.[1] ?? 0.54;
+
+/** About how wide words are, in parts of their size: enough to tell which word a finger is on, or if a name fits. */
+export function widthOf(words: string): number {
+  let width = 0;
+  for (const letter of words) width += letterWidth(letter);
+  return width;
+}
+
+/** Where each line starts in the words. A line may hold the break that ends it, or not: each system does its own. */
+function startsOf(words: string, lines: readonly DrawnLine[]): number[] {
+  let at = 0;
+  return lines.map(({ text }) => {
+    const start = at;
+    at += text.length;
+    if (!text.endsWith("\n") && words[at] === "\n") at += 1;
+    return start;
+  });
+}
+
+/** Scripts that write no space between words: a caret goes between any two of their letters. */
+const NO_SPACES = /[\u2e80-\u9fff\uf900-\ufaff\u0e00-\u0eff\u1000-\u109f\u1780-\u17ff]/u;
+
+/**
+ * Where a finger on the words puts the caret: at the nearest end of the word under it, as the iPhone's own text does
+ * (nobody taps between two letters on purpose, and the field one is in then takes the next, finer touch).
+ */
+export function caretAt(words: string, lines: readonly DrawnLine[], x: number, y: number): number {
+  const index = Math.max(
+    0,
+    lines.findLastIndex((line) => line.y <= y),
+  );
+  const line = lines[index];
+  if (!line) return words.length;
+  const start = startsOf(words, lines)[index] ?? 0;
+  const said = line.text.trimEnd();
+  const letters = widthOf(said);
+  const scale = letters > 0 ? line.width / letters : 0;
+  let best = { at: 0, far: Math.abs(x - line.x) };
+  const look = (at: number) => {
+    const far = Math.abs(x - line.x - widthOf(said.slice(0, at)) * scale);
+    if (far < best.far) best = { at, far };
+  };
+  for (const { 0: word, index: from } of said.matchAll(/\S+/gu)) {
+    look(from);
+    let to = from;
+    for (const letter of word) {
+      to += letter.length;
+      if (NO_SPACES.test(letter)) look(to);
+    }
+    look(to);
+  }
+  return Math.min(words.length, start + best.at);
+}
+
+/** Where a caret stands: on which line, after which of its letters, and whether that line says nothing after it. */
+export interface CaretPlace {
+  line: DrawnLine;
+  /** The words from the line's start up to the caret, as places in the block's words. */
+  from: number;
+  to: number;
+  ends: boolean;
+}
+
+/** The place of a caret after `at` letters of a block's words (null: after the last). Null while no line is drawn. */
+export function caretIn(words: string, lines: readonly DrawnLine[], at: number | null): CaretPlace | null {
+  const starts = startsOf(words, lines);
+  const to = Math.min(words.length, at ?? words.length);
+  const index = Math.max(
+    0,
+    starts.findLastIndex((start) => start <= to),
+  );
+  const line = lines[index];
+  if (!line) return null;
+  const from = starts[index] ?? 0;
+  return { line, from, to, ends: !words.slice(to, starts[index + 1]).trim() };
+}

@@ -1,0 +1,88 @@
+import type { PeerState } from "@agenteschat/live/awareness";
+import { type DocBlock, documentBody, readBlockNode } from "@agenteschat/live/document";
+import * as Y from "yjs";
+import { editableElement, lettersBefore, placeAfter } from "./text";
+
+/**
+ * A document's blocks as the phone follows them (ADR 0200): each the same object until something in it changes, so only
+ * what changed is drawn again, and the places in them where the carets of the people and agents in the file stand.
+ */
+
+type Node = Y.AbstractType<unknown>;
+
+export interface BlockReader {
+  read: () => DocBlock[];
+  stop: () => void;
+}
+
+/** Reads the document's blocks, only what changed since the last time. */
+export function blockReader(doc: Y.Doc): BlockReader {
+  const body = documentBody(doc);
+  const known = new WeakMap<object, DocBlock | null>();
+  const forget = (events: { target: Node }[]) => {
+    for (const { target } of events)
+      for (let node: Node | null = target; node && node !== body; node = node.parent) known.delete(node);
+  };
+  body.observeDeep(forget as Parameters<typeof body.observeDeep>[0]);
+  const blockOf = (node: unknown): DocBlock | null => {
+    if (!(node instanceof Y.XmlElement || node instanceof Y.XmlText)) return null;
+    let block = known.get(node);
+    if (block === undefined) {
+      block = readBlockNode(node, true);
+      known.set(node, block);
+    }
+    return block;
+  };
+  return {
+    read: () =>
+      body
+        .toArray()
+        .map(blockOf)
+        .filter((block) => block !== null),
+    stop: () => body.unobserveDeep(forget as Parameters<typeof body.observeDeep>[0]),
+  };
+}
+
+/** Where someone is in a document: at a block, after how many of its letters (null: at its end). */
+export interface DocPlace {
+  block: string;
+  at: number | null;
+}
+
+/** The top-level block a node stands in, by its id. */
+function blockAround(doc: Y.Doc, node: Node | null): { element: Y.XmlElement; id: string } | null {
+  const body: unknown = documentBody(doc);
+  let at = node;
+  while (at && at.parent !== body) at = at.parent;
+  const id: unknown = at instanceof Y.XmlElement ? at.getAttribute("id") : null;
+  return at instanceof Y.XmlElement && typeof id === "string" ? { element: at, id } : null;
+}
+
+/**
+ * Where someone's presence says they are: a person's caret (`cursorPm`, y-prosemirror's relative positions, which the
+ * web sends), else the last block an agent says it is on, at whose end it writes.
+ */
+export function placeOf(doc: Y.Doc, { cursorPm, sel }: PeerState): DocPlace | null {
+  const head = (cursorPm as { head?: unknown } | null | undefined)?.head;
+  if (head) {
+    try {
+      const at = Y.createAbsolutePositionFromRelativePosition(Y.createRelativePositionFromJSON(head), doc);
+      const block = at && blockAround(doc, at.type);
+      const words = block && editableElement(block.element);
+      if (block) return { block: block.id, at: words && at ? lettersBefore(words, at.type, at.index) : null };
+    } catch {
+      // A place this document doesn't know (yet): the block they say, if any.
+    }
+  }
+  const block = sel?.document?.at(-1);
+  return block ? { block, at: null } : null;
+}
+
+/** This person's caret in a block's words, as the web's editor says and reads its own (`cursorPm`). */
+export function caretOf(words: Y.XmlElement, { start, end }: { start: number; end: number }) {
+  const place = (letters: number) => {
+    const { type, index } = placeAfter(words, letters);
+    return Y.relativePositionToJSON(Y.createRelativePositionFromTypeIndex(type as Y.AbstractType<unknown>, index));
+  };
+  return { anchor: place(start), head: place(end) };
+}

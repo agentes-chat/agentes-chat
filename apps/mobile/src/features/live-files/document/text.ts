@@ -60,6 +60,26 @@ function segmentsOf(element: Y.XmlElement): Segment[] {
   return out;
 }
 
+/** The letters before a place inside a block, which Yjs says as one of its texts (or the block itself) and an index. */
+export function lettersBefore(element: Y.XmlElement, type: unknown, index: number): number | null {
+  const segments = segmentsOf(element);
+  if (type === element) {
+    const next = segments.find((s) => s.index >= index);
+    const last = segments.at(-1);
+    return next ? next.start : last ? last.start + last.length : 0;
+  }
+  const text = segments.find((s) => s.text && s.node === type);
+  return text ? text.start + Math.min(index, text.length) : null;
+}
+
+/** The same place the other way: in which text of the block, or in the block itself where it has none there. */
+export function placeAfter(element: Y.XmlElement, letters: number): { type: Y.XmlText | Y.XmlElement; index: number } {
+  const segments = segmentsOf(element);
+  const text = segments.find((s) => s.text && s.start <= letters && letters <= s.start + s.length);
+  if (text) return { type: text.node, index: letters - text.start };
+  return { type: element, index: segments.find((s) => s.start >= letters)?.index ?? element.length };
+}
+
 type DeltaOp = { insert?: unknown; attributes?: Marks };
 
 /** A stored insert's attributes as a run's marks. */
