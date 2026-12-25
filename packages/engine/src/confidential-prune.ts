@@ -18,6 +18,7 @@ const {
   artifactVersions,
   confidentialThreads,
   contextItems,
+  messageForwards,
   messages,
   messageVersions,
   threads,
@@ -93,6 +94,14 @@ export async function pruneConfidential(
           ),
         )
         .returning({ meta: messageVersions.meta });
+      await tx
+        .delete(messageForwards)
+        .where(
+          and(
+            eq(messageForwards.orgId, thread.orgId),
+            inArray(messageForwards.messageId, tx.select({ id: messages.id }).from(messages).where(inThread)),
+          ),
+        );
       // Read before the words go: what its messages carried as files.
       const carried = await tx.select({ meta: messages.meta }).from(messages).where(kept);
       const attached = [...carried, ...versions].flatMap((m) =>

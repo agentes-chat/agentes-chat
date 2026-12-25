@@ -10,7 +10,7 @@ import { neutralizeUntrusted } from "./untrusted";
 const { agentRuns, agentRunSteps, messages, messageVersions, users } = schema;
 
 /**
- * What an agent is told of messages that changed after it read them (ADR 0336 §8). A run reads its conversation once and
+ * What an agent is told of messages that changed after it read them (ADR 0336 §9). A run reads its conversation once and
  * a computer's session goes on from one run to the next, so neither sees an edit, a delete or an Undo by itself. Each
  * change is told once: the step that keeps it (`toldChanges`) is what says so, whichever process told it.
  */

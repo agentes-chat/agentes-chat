@@ -103,6 +103,21 @@ doesn't ask for it, so there the ring is a plain notification with the same two 
 sets `ANDROID_RINGS_ALONE_SINCE` to its own Android version (`apps/mobile/versions.json`), in the server released with
 it.
 
+**The phone's call is its own, not a screen's** (`apps/mobile/src/features/calls/session.ts`). It carries the server and
+account it was joined as, its workspace and its name; its requests go there with that session, and it has a live
+connection of its own for as long as it lasts, whatever the app has on screen or in the background. Opened from anywhere
+(its notification, Android's chip, the line over the tabs), the app first goes to the call's workspace, account or
+server; until it is there, and where something not saved keeps the person, a small page shows what the call itself knows.
+Signing out of its account leaves it first. On Android a foreground service (`modules/call-service`) keeps the
+microphone, and a task of the app's code beside it keeps the timers: React Native stops them as the app's screen goes,
+and the heartbeat with them. Its notification has Mute and Hang up on the locked phone too, unless the person hid calls
+there. The service also keeps the processor awake, which a muted call would not. "Still here?" is a notification with a
+sound where the call's page isn't in front, and pressing it is the answer. A call that couldn't reconnect ends by itself
+a minute later, or then as the app goes behind, and says so: on Android alone, as an iPhone stops the app once the call's
+sound is closed. With nobody signed in on screen (adding an account), a line at the foot shows the call, with the way
+back to it and Leave. Its clock counts from this phone's connection, or from the
+pick-up of a call it placed.
+
 **On the web and in the desktop app** a browser is one device: a ring answered, declined or silenced in one tab ends in
 all of them and never starts again there, a reload included (`call-rings.ts` in `packages/client`, `ringsOver` in
 localStorage), and one tab sounds it (a Web Lock). Esc and a press outside only silence it; only Decline declines. Its
@@ -666,6 +681,17 @@ What is connected comes first, and the sound follows what is connected or taken 
 alone chooses the output (its audio session owns the phone's audio mode), and `modules/call-audio` reads back where the
 sound really is: a button shows that, never what was pressed. The app's own short sounds play as part of the call on
 Android, so at the ear they stay there.
+
+With nothing connected, a ring answered or a person called starts at the ear, a channel's call (joined from its page, the
+phone in the hand) and any call on a tablet on the loudspeaker. My camera or something opened full size takes it from the
+ear to the loudspeaker, unless the person chose where it sounds. At the ear the screen goes dark while something is close
+to it. A call that drops keeps its audio session until it is back or gives up, so the sound never leaves the ear, nor
+does the person's music start, in between.
+
+A phone call answered in the middle puts this one on hold (`CallSession.onHold`): my microphone is off for everyone and
+no voice or sound of this call plays, until the phone call ends and all is as it was. Android's own audio mode says it
+(asked every second before version 12, which tells nobody of a change). An iPhone says only that something took the
+audio, so there a ringing phone, an alarm or Siri holds the call too, for as long as they sound.
 
 **Realtime.** A call's roster goes only on its conversation's topic (`call.started`, `call.updated`, `call.ended`),
 where every subscriber passed the access check; rings on the callee's own topics; and the sidebar's lists hear an

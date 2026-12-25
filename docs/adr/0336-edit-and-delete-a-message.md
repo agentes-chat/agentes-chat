@@ -3,13 +3,14 @@
 - Status: Accepted
 - Date: 2026-12-25
 - Amends [0009](0009-messages-partitioning.md) (a trigger on `messages`), [0010](0010-realtime.md) (the event
-  `message.deleted`) and [0190](0190-confidential-results.md) §8 (the prune takes a message's versions)
+  `message.deleted`), [0190](0190-confidential-results.md) §8 (the prune takes a message's versions) and
+  [0337](0337-forwarding-a-message.md) (a deleted message's words leave what passed it on)
 - Code: `packages/engine/src/message-changes.ts`; the guard in migration `0541_message_versions`; the copies in
   `copiesOf` (`messages.ts`), `requoteNotifications` (`notifications.ts`), `forgetSummariesOf`
   (`context/summaries.ts`), `renewThreadTitle` and `renameRangesOf` (`threads.ts`), `rewriteAnswer` (`questions.ts`),
   `rewriteHandoffNotes` (`browser/handoff.ts`), `forgetProposals` (`context/proposals.ts`), `followThreadName`
-  (`threads.ts`: `relabelThread` and `rewriteMissionOrigin`), `renamedStop` (`run-stopped.ts`) and `renameSessionOf`
-  (`code-sessions.ts`); what agents are told in `changed-messages.ts`
+  (`threads.ts`: `relabelThread` and `rewriteMissionOrigin`), `renamedStop` (`run-stopped.ts`), `renameSessionOf`
+  (`code-sessions.ts`) and `followForwards` (`forward.ts`); what agents are told in `changed-messages.ts`
 
 ## Context
 
@@ -29,13 +30,15 @@ One row per change, holding the message as it was right before it: `edit`, `dele
 - **A delete** empties the row and moves everything it held into the version, for Undo. Nobody reads that version:
   not the conversation, not an administrator, not an operator's content read, which says `deleted` and no more.
 - **After 30 days** (the trash's own time) a daily job erases a deleted message for good: every version of it, its
-  earlier words included, and its recording. A workspace kept from deletion (a hold) keeps its own.
+  earlier words included, and its recording. It holds each message as Undo does, so one that came back keeps all of it. A workspace kept from deletion (a hold) keeps its own.
 
 ### 2. The database keeps a deleted row empty
 
 A trigger on `messages`, `messages_keep_deleted_empty`: an update that leaves `deleted_at` set also leaves the body
 and the people mentioned empty and `meta` with a short list of ids and marks. A list of what stays, so a new key never
-leaks. It holds for every writer there is and will be, which 60 checks in code would not.
+leaks. It holds for every writer there is and will be, which 60 checks in code would not. Words from outside beside its
+own (a post it answered, a forwarded one, ADR 0117) leave the mark `readOutside`, or deleting the message would lift from
+the run that read them what holds it back.
 
 A deleted message is also never published as a message (`publishMessageCreated`), or a late write to its row would put
 an empty one back on people's screens. An email of an agent's mailbox (ADR 0333) hidden while in Spam uses `deleted_at`
@@ -43,23 +46,26 @@ too and is no deleted message: the trigger passes it.
 
 ### 3. Who
 
+To someone who can't read the conversation, the message is one that doesn't exist, in all four calls.
+
 Only the person who wrote it, in one function (`mayDelete`). Not lines the server wrote in a person's name: the root
 that stands for a thread made from a range, a task, a file, a mission or a code session is neither edited nor deleted.
-Not editable either: a voice message, a GIF or files with no words, an answer given on a card (the card keeps its own
-copy) and anything in a confidential thread. An archived thread is read only for this too.
+Not editable either: a voice message, a GIF, files or a forwarded message with no words of its own, an answer given on
+a card (the card keeps its own copy) and anything in a confidential thread. An archived thread is read only for this too.
 
 ### 4. Nobody is asked or told again
 
 An edit starts no run and sends no notification, even when it names someone new. That person's unread count sees the
 mention; someone it stops naming loses the notification. A deleted message whose job is still waiting is routed to
-nobody. An agent whose run ended because the message was gone is the one exception: Undo asks it again (§8).
+nobody. An agent whose run ended because the message was gone is the one exception: Undo asks it again (§9).
 
 ### 5. What an earlier version may show
 
 People edit a message to take a password out. So an edit's version is stored with whatever our own detection knows as
 a credential masked: the shapes the composer warns about (`key-shapes`), those a tool's output is redacted by
-(`redactCredentials`) and those memory refuses (`maskSecrets`). It is masked again when shown, for what the detection learns later. Saving a proxy from a chat
-card (ADR 0262) hides its password in the versions too.
+(`redactCredentials`) and those memory refuses (`maskSecrets`). It is masked again when shown, for what the detection
+learns later. Saving a proxy from a chat card (ADR 0262) hides its password in the versions too, and in what passed that
+message on.
 
 ### 6. Copies are written again, not patched when read
 
@@ -83,7 +89,9 @@ Agents read `meta` from the row, so what a reply says of the message it answers 
 | An entity's profile | stays | loses the line this message gave it |
 | A change proposed from that memory, and the right hand's card that asks about it | stays | emptied, and nobody can apply it; one already applied stays, as the instructions or the context it is now |
 | The lesson left by refusing or undoing such a change | stays | the same as memory: it names the same messages |
-| Files | stay | an upload on no other message of the workspace, on no task and in no mission's delivery goes to the trash; in doubt it stays |
+| Files | stay | an upload on no other message of the workspace, on no task, in no mission's delivery and in no email an agent sent or waits to send goes to the trash; in doubt it stays |
+| Messages that passed it on elsewhere (§8) | stay as they were | lose its words, its author's name, its files and its GIF; the comment beside them stays |
+| A conversation summed up for one person (ADR 0017) | written again if it changed while the model wrote | the same; past a second change it is refused |
 | Wiki backlinks | read again | gone |
 
 What people copied themselves (a task's text, a wiki page, a reminder they set on it) is theirs and stays, and so does
@@ -106,10 +114,17 @@ alone; one that adds to the old text names both.
 
 **What is being written meanwhile.** A model may be reading a message as it is deleted. Whatever writes from it holds
 the messages it read in the same transaction and looks at them again: memory whose messages are all gone is refused
-(`requireLiveSources`), a title is asked for again, a summary is dropped (`stillAsRead`, `ThreadView.readAt`). What is
-written from memory read before (a new version, a copy, a skill, a proposal) looks at that memory again
-(`requireAsRead`), a search document at what it was built from, an inbox item at its message, and `mission.md` at the
-thread.
+(`requireLiveSources`), a title is asked for again, a summary is dropped (`stillAsRead`). It compares what each message
+says, never times: a delete's time is from before it commits. What is written from memory read before (a new version, a
+copy, a skill, a proposal) looks at that memory again (`requireAsRead`), and so does a summary written from an earlier
+one. The same goes for a copy made of the words themselves:
+
+- What an agent posts holds the request it quotes, the note of a stopped task holds the thread's name, and a thread made
+  from a range holds its first message.
+- A person's reply is read by a judge before it is written, which may take seconds. Once written, it holds the messages
+  it answers and quotes and looks at them again (`withFreshCopies`). The note of a browser help does the same with the
+  message that ended it, an inbox item with its message and its thread's name, and `mission.md` with the thread.
+- A search document looks at what it was built from.
 
 **An agent's own note.** An agent's `remember` with nothing a person said behind it, and its how-tos, stay. What its
 learning took from a person's words goes with them (`goesWithSources`), though both are written as the agent's.
@@ -129,7 +144,50 @@ the message in `changedMessage`, never in `message`: apps from before this add w
 and one older than the list would become its first row, hiding everything in between. They read the list again instead. The card of a question whose answer was deleted or came back goes the same way:
 `question.answered` says a run goes on, and those apps would show an old one at work.
 
-### 8. What an agent is told
+### 8. What was passed on elsewhere
+
+A forwarded message holds a copy of the words (`meta.forwarded`, ADR 0337) in a conversation its writer may not be in.
+
+- **An edit changes none of them**, or somebody could change words where they can't write. A forward is what its sender
+  saw, and is not marked as edited.
+- **A delete takes the words out of every one of them**, in the same transaction, with the author's name and id (the
+  apps find a name by it), the files and the GIF. The card stays with `deleted: true`, and the apps say it with a
+  reply's words for a message that is gone. The comment beside it is its sender's and stays. Everything that copied
+  those words from there (replies, inboxes, search, summaries, titles, memory) follows as for a message of its own, and
+  the apps hear of it as of an edited message (`changedMessage`), with no `editedAt`. A list, a thread or a reply of one
+  that only passed the message on treats it as deleted (`wordsGone`).
+- **Undo** writes all of it back.
+
+`message_forwards` finds them: one row for each forwarded message, written with it, with the messages whose words it
+carries (`source_ids`, by a GIN index) and where each one's begin (`starts`). There are several when a message is
+forwarded that quoted another under its comment:
+
+- Passed on again **with nothing added**, it still is the first message, by its first author, and follows that one
+  alone. Deleting the one in between changes nothing there.
+- Passed on again **with a comment**, it carries the comment and quotes what it had forwarded. It follows both: the
+  first deleted, the quote goes and the comment stays; the one with the comment deleted, all of it goes.
+
+What a delete takes out waits in that row (`kept`), whole, and the message is always written from there with what is
+left of its sources, never from what another delete took: two deleted and brought back in any order never bring each
+other's words. A source erased for good, or gone with its channel, leaves `kept` with the daily job.
+
+**Files.** One everybody there could open already went as it is: its link goes, and the file follows its own message. A
+copy made for the forward goes to the trash with the words and comes back with them, by the rule of a message's own
+files (§6), of any kind: used there since, or a document somebody wrote in, it stays in the Drive. This server moves it,
+not the person who deletes, who may not see it.
+
+**While it is being sent.** A forward holds its sources in the transaction that writes it. A delete that comes first
+leaves it nothing: it is refused as a message that isn't there, and the files copied for it go. One that comes after
+finds its row.
+
+**From before `message_forwards`.** Forwarding came before this table, so a server that upgrades has forwarded messages
+with no row, and its old process may write some during the deploy. Once per database, ten minutes after the start
+(`recordOldForwards`, a boot task), each gets one by the message its card names, and loses the words if that one was
+deleted meanwhile. The files copied for it are told by who made them, where and when. One that passed on, with a comment,
+a message that had itself forwarded another names only the one in between: deleting the first doesn't reach the words
+quoted there.
+
+### 9. What an agent is told
 
 A run reads its conversation once, and a computer's session goes on from one run to the next: neither sees a change by
 itself.
@@ -169,4 +227,8 @@ itself.
   is lost, except what an earlier version, from before that message, holds.
 - An entity's profile from before this names no message: its lines stay.
 - A profile written again while a message was deleted doesn't get its line back with Undo: the versions from before do.
-- Memory from two messages keeps the words of a deleted one while the other is there.
+- Memory from two messages keeps the words of a deleted one while the other is there, and so does memory from a message
+  that passed it on with a comment.
+- An app from before `forwarded.deleted` shows a forwarded message of nobody it knows, with nothing under it.
+- A channel deleted whole takes no words out of what was passed on from it: nobody deleted those messages.
+- Deleting a message passed on many times writes every copy in one transaction.

@@ -55,6 +55,7 @@ import { copiesPageSql } from "../src/message-changes";
 import { addMember, type Fixture, setup } from "./fixtures";
 import { pairMachine } from "./machine-fixtures";
 import { missionRunner, pairedMachine } from "./mission-helpers";
+import { besideUncommitted } from "./uncommitted";
 
 let f: Fixture;
 let ana: { id: string };
@@ -104,6 +105,23 @@ describe("who and what", () => {
       body: "pronto",
     });
     await expect(remove(agents.id)).rejects.toMatchObject({ code: "forbidden" });
+  });
+
+  test("to who can't read the conversation, the id of a message there is the id of nothing", async () => {
+    const room = await createChannel(f.db, f.owner.id, f.org.id, { name: "diretoria", visibility: "private" });
+    const [said, gone] = [await post("segredo", {}, f.owner.id, room.id), await post("outro", {}, f.owner.id, room.id)];
+    await remove(gone.id);
+    for (const ask of [
+      (id: string) => edit(id, "x", ana.id),
+      (id: string) => remove(id, ana.id),
+      (id: string) => restore(id, ana.id),
+      (id: string) => versions(id, ana.id),
+    ])
+      for (const id of [crypto.randomUUID(), said.id, gone.id])
+        await expect(ask(id)).rejects.toMatchObject({ code: "not_found", message: "Message not found" });
+    // A closed workspace still says that it is closed.
+    await f.db.update(schema.organizations).set({ standing: "suspended" }).where(eq(schema.organizations.id, f.org.id));
+    await expect(edit(said.id, "x", ana.id)).rejects.not.toMatchObject({ code: "not_found" });
   });
 
   test("a card's answer, a voice message, words with nothing typed and an empty edit are refused", async () => {
@@ -760,10 +778,11 @@ describe("delete", () => {
   test("a summary stands while nothing it covers changed; one that goes leaves the version before it to the next", async () => {
     await f.close();
     let n = 0;
-    f = await setup({ reply: () => ({ chunks: [`resumo ${++n}`] }) });
+    let change: (() => Promise<unknown>) | undefined;
+    f = await setup({ reply: () => ({ chunks: [`resumo ${++n}`], hold: change?.() }) });
     const root = await post("a raiz");
     const summarize = () => ensureThreadSummary(f.context, f.org.id, root.id, { force: true });
-    await post("o prazo é sexta", { threadId: root.id });
+    const due = await post("o prazo é sexta", { threadId: root.id });
     const first = await summarize();
     const second = await post("de acordo", { threadId: root.id });
     // Newer than what the summary covers: none of its words are in it.
@@ -780,6 +799,58 @@ describe("delete", () => {
     const read = JSON.stringify(f.provider.calls.at(-1)?.request.messages);
     expect(read).toContain("resumo 1");
     expect(read).not.toContain("resumo 2");
+    // One the earlier summary speaks for, past what is read again, changes while the next is written from it.
+    await f.db
+      .update(schema.contextItems)
+      .set({ content: "", status: "archived", coversUntil: null })
+      .where(eq(schema.contextItems.content, "resumo 3"));
+    change = () => edit(due.id, "o prazo é segunda");
+    expect(await summarize()).toBeNull();
+    expect(JSON.stringify(f.provider.calls.at(-1)?.request.messages)).toContain("resumo 1");
+    const kept = await f.db.select().from(schema.contextItems).where(sql`${schema.contextItems.content} <> ''`);
+    expect(kept).toEqual([]);
+  });
+
+  test("a summary written beside a delete that hasn't committed is not kept: the thread's own, the reflection's, the week's", async () => {
+    await f.close();
+    f = await setup({
+      reply: (request) => ({
+        chunks: [
+          request.outputSchema ? JSON.stringify({ summary: "vão de abacaxi", items: [], entities: [] }) : "de abacaxi",
+        ],
+      }),
+    });
+    const kept = async () =>
+      (await f.db.select().from(schema.contextItems)).filter((i) => i.content.includes("abacaxi"));
+    for (const write of [
+      (root: string) => ensureThreadSummary(f.context, f.org.id, root, { force: true }),
+      (root: string) => reflectThread(f.context, { orgId: f.org.id, threadRootId: root }),
+      () =>
+        ensurePeriodSummary(
+          f.context,
+          f.org.id,
+          f.general.id,
+          { from: daysAgo(7), to: new Date(Date.now() + 1000) },
+          { minMessages: 1 },
+        ),
+    ]) {
+      const root = await post("o que levar?");
+      const said = await post("abacaxi", { threadId: root.id });
+      await post("eu topo", { threadId: root.id });
+      await besideUncommitted(
+        f.db,
+        said.id,
+        () => remove(said.id),
+        (): Promise<unknown> => write(root.id),
+      );
+      expect(await kept()).toEqual([]);
+      expect(await currentThreadSummary(f.db, f.org.id, root.id)).toBeNull();
+    }
+    // With nothing changed, it is.
+    const root = await post("abacaxi");
+    await post("eu topo", { threadId: root.id });
+    await reflectThread(f.context, { orgId: f.org.id, threadRootId: root.id });
+    expect((await currentThreadSummary(f.db, f.org.id, root.id))?.content).toBe("vão de abacaxi");
   });
 
   test("a thread's summary written before an edit, a delete or an Undo stands for it no more", async () => {

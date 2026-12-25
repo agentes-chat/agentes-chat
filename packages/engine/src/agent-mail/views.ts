@@ -22,6 +22,7 @@ import { decodeCursor, encodeCursor } from "../cursor";
 import { ForbiddenError, NotFoundError, ValidationError } from "../errors";
 import { publishAgentsChanged } from "../events";
 import { pgSafeText } from "../format";
+import { fileAt } from "../mail/preview";
 import { normalizeAddressRule, oneLine } from "../mail/text";
 import { escapeLike } from "../notifications";
 import { micros, olderThan, UuidCursor } from "../operator-paging";
@@ -32,6 +33,7 @@ import {
   type AgentAddress,
   agentMailFor,
   giveAddress,
+  givesAddresses,
   holdAgents,
   inboxAt,
   provisionAgain,
@@ -157,7 +159,8 @@ export interface AgentEmailThread {
   files: number;
   /**
    * `waiting`: something in it waits for a person's approval. `held`: an email in it was set aside unread. `failed`:
-   * the last email the agent sent did not arrive. `not_answered`: the last one that came in got no answer.
+   * the last email the agent sent did not arrive. `not_answered`: the last one that came in got no answer. In `sent`,
+   * `failed` comes before the others: what waits or is held is said in another folder, and that is said in no other.
    */
   state: "waiting" | "held" | "not_answered" | "failed" | null;
   /** Why it is `held`, `not_answered` or `failed`, as a code. */
@@ -182,7 +185,11 @@ export interface AgentEmailItem {
   unread: boolean;
   /** Only while held: whether `releaseHeldEmail` can let it out. */
   releasable?: boolean;
-  attachments: { name: string; size: number }[];
+  /**
+   * One that came in has its place among the email's files (`n`), which opens it (`openEmailFile`), and one the agent
+   * attached the Drive's `id` and `version`.
+   */
+  attachments: { n?: number; id?: string; version?: number | null; name: string; size: number }[];
   /** Who let it out: the agent by itself, or the person who approved it. Null for one that came in. */
   sentBy: "itself" | { userId: string } | null;
 }
@@ -257,13 +264,12 @@ type ThreadRow = {
   held_reason: string | null;
 };
 
-function threadState(r: ThreadRow, waiting: boolean): Pick<AgentEmailThread, "state" | "reason"> {
+function threadState(r: ThreadRow, waiting: boolean, sent: boolean): Pick<AgentEmailThread, "state" | "reason"> {
+  const failed = r.last_direction === "out" && (r.last_state === "failed" || r.last_state === "bounced");
+  if (failed && (sent || !(waiting || r.held))) return { state: "failed", reason: r.last_reason ?? r.last_state };
   if (waiting) return { state: "waiting", reason: null };
   if (r.held) return { state: "held", reason: r.held_reason };
-  if (r.last_direction === "out")
-    return r.last_state === "failed" || r.last_state === "bounced"
-      ? { state: "failed", reason: r.last_reason ?? r.last_state }
-      : { state: null, reason: null };
+  if (r.last_direction === "out") return { state: null, reason: null };
   if (r.in_reason) return { state: "not_answered", reason: r.in_reason };
   return r.in_unanswered ? { state: "not_answered", reason: r.in_unanswered } : { state: null, reason: null };
 }
@@ -432,7 +438,7 @@ async function emailThreads(
       lastIsOurs: r.last_direction === "out",
       unread: r.unread,
       files: r.files,
-      ...threadState(r, waits.has(r.id)),
+      ...threadState(r, waits.has(r.id), folder === "sent"),
       ...(waits.has(r.id) ? { mine: decides.has(r.id) } : {}),
     })),
     nextCursor: rows.length > limit && last ? encodeCursor([last.at, last.item_id]) : null,
@@ -578,7 +584,13 @@ export async function readAgentEmailThread(
           reason: m.reason,
           unread: isNew || m.id === newestIn,
           ...(isHeld && { releasable: isReleasable(m, at) }),
-          attachments: isHeld ? [] : m.attachments.map(({ name, size }) => ({ name, size })),
+          attachments: isHeld
+            ? []
+            : m.attachments.map(({ id, pin, name, size }, n) => ({
+                ...(m.direction === "out" ? fileAt(id, pin) : { n }),
+                name,
+                size,
+              })),
           sentBy: m.direction === "in" ? null : decidedBy ? { userId: decidedBy } : "itself",
         };
       }),
@@ -618,11 +630,11 @@ export interface AgentEmailInput {
   writerRules?: string[];
 }
 
-/** `newAgents`: what an agent with no address yet gets when the sweep reaches it. */
-const settingsOf = (row: AgentAddress | null, newAgents: boolean, health: AgentEmailHealth): AgentEmailSettings => ({
+/** `coming`: an agent with no address yet gets one when the sweep reaches it. */
+const settingsOf = (row: AgentAddress | null, coming: boolean, health: AgentEmailHealth): AgentEmailSettings => ({
   address: row?.address ?? null,
-  enabled: row?.enabled ?? newAgents,
-  state: stateOf(row ?? { enabled: newAgents, state: "creating" }),
+  enabled: row?.enabled ?? coming,
+  state: stateOf(row ?? { enabled: coming, state: "creating" }),
   writers: row?.writers ?? "anyone",
   writerRules: row?.writerRules ?? [],
   health,
@@ -638,7 +650,8 @@ const workspaceSettings = async (db: Executor, orgId: string) => {
     .from(organizationSettings)
     .leftJoin(agentMailDomains, newAgentsDomain)
     .where(eq(organizationSettings.orgId, orgId));
-  return { slug: row?.slug ?? null, own: row?.own ?? null, newAgents: row?.newAgents ?? true };
+  const newAgents = row?.newAgents ?? true;
+  return { slug: row?.slug ?? null, own: row?.own ?? null, newAgents, coming: newAgents && givesAddresses() };
 };
 
 const currentOf = async (db: Executor, orgId: string, agentId: string) =>
@@ -651,8 +664,8 @@ const currentOf = async (db: Executor, orgId: string, agentId: string) =>
 
 const readSettings = async (db: Executor, orgId: string, agentId: string) => {
   const row = await currentOf(db, orgId, agentId);
-  const newAgents = row ? row.enabled : (await workspaceSettings(db, orgId)).newAgents;
-  return settingsOf(row, newAgents, await agentEmailHealth(db, orgId));
+  const coming = row ? row.enabled : (await workspaceSettings(db, orgId)).coming;
+  return settingsOf(row, coming, await agentEmailHealth(db, orgId));
 };
 
 export async function getAgentEmail(
@@ -739,7 +752,7 @@ export async function updateAgentEmail(
     // Its rules need an address to be kept on: the one the sweep would give it later. Not `addressForNewAgent`, which
     // hides a failure: the rules would be saved nowhere.
     else if (!(await currentOf(tx, orgId, agentId)))
-      await giveAddress(tx, agent, (await workspaceSettings(tx, orgId)).newAgents);
+      await giveAddress(tx, agent, (await workspaceSettings(tx, orgId)).coming);
     if (Object.keys(writers).length > 0) await setAddressWriters(tx, agent, writers);
     await recordAudit(tx, {
       orgId,
@@ -788,7 +801,7 @@ async function addressedAgents(db: Executor, orgId: string, actorId: string, mem
 
 /** Which of these agents' email is on, archived ones and those the person doesn't see too; one deleted is left out. */
 export async function emailSwitches(db: Executor, orgId: string, agentIds: string[]): Promise<Map<string, boolean>> {
-  const [{ newAgents }, rows] = await Promise.all([
+  const [{ coming }, rows] = await Promise.all([
     workspaceSettings(db, orgId),
     db
       .select({ id: agents.id, enabled: agentAddresses.enabled })
@@ -796,13 +809,13 @@ export async function emailSwitches(db: Executor, orgId: string, agentIds: strin
       .leftJoin(agentAddresses, and(eq(agentAddresses.agentId, agents.id), agentAddresses.isCurrent))
       .where(and(eq(agents.orgId, orgId), isNull(agents.deletedAt), inArray(agents.id, agentIds))),
   ]);
-  return new Map(rows.map((r) => [r.id, r.enabled ?? newAgents]));
+  return new Map(rows.map((r) => [r.id, r.enabled ?? coming]));
 }
 
 export async function getWorkspaceEmail(db: Database, actorId: string, orgId: string): Promise<WorkspaceEmail> {
   const membership = await requirePermission(db, actorId, orgId, "configure");
   const { domain } = requireAgentMail(orgId);
-  const [{ slug, own, newAgents }, rows, health] = await Promise.all([
+  const [{ slug, own, newAgents, coming }, rows, health] = await Promise.all([
     workspaceSettings(db, orgId),
     addressedAgents(db, orgId, actorId, membership),
     agentEmailHealth(db, orgId),
@@ -814,8 +827,8 @@ export async function getWorkspaceEmail(db: Database, actorId: string, orgId: st
     agents: rows.map(({ agent, row }) => ({
       agentId: agent.id,
       address: row?.address ?? null,
-      enabled: row?.enabled ?? newAgents,
-      state: stateOf(row ?? { enabled: newAgents, state: "creating" }),
+      enabled: row?.enabled ?? coming,
+      state: stateOf(row ?? { enabled: coming, state: "creating" }),
     })),
     health,
   };
@@ -860,8 +873,8 @@ export async function updateWorkspaceEmail(
       }
       const which = agentIds === "all" ? undefined : inArray(agents.id, agentIds);
       const done = await switchEmails(tx, orgId, enabled, which);
-      // One with no address yet was as new agents start.
-      moved = before.newAgents === enabled ? done.moved : [...done.moved, ...done.given];
+      // One with no address yet read as on only while one was coming.
+      moved = before.coming === enabled ? done.moved : [...done.moved, ...done.given];
     }
     await recordAudit(tx, {
       orgId,

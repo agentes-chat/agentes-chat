@@ -156,9 +156,16 @@ export const envVars = {
       .refine(isOrigin, "must be an http or https origin such as https://files.example.com, with no path")
       .optional(),
     description:
-      "Optional origin for anonymous Drive links, including direct file URLs for agents. Point this host at the same server's /api/public-drive/, /s/ and /assets/ without a sign-in gate. It grants no app access. Unset: use the workspace's registered host or PUBLIC_URL.",
+      "Optional origin for anonymous Drive links, including direct file URLs for agents: a separate domain, so what people and agents publish never answers from the app's. Point it at the same server without a sign-in gate. There the server answers those links, the page that opens them and the report form alone, and the app's own addresses send older links to it. An address the app itself is opened at (PUBLIC_URL, EXTRA_TRUSTED_ORIGINS) only names the links. Unset: use the workspace's registered host or PUBLIC_URL.",
     section: "Server",
     example: "https://files.example.com",
+  },
+  CONTENT_REPORT_EMAIL: {
+    schema: z.email().optional(),
+    description:
+      "Where reports of public Drive links go. Set, with email on (MILLIONSEND_API_KEY or SMTP_URL), every public link offers Report, a short form anyone can send without an account: one email per report, with the link and the ids of its workspace, file and author. Unset (default): no Report.",
+    section: "Server",
+    example: "abuse@example.com",
   },
   EXTRA_TRUSTED_ORIGINS: {
     schema: z
@@ -1311,6 +1318,15 @@ export const envVars = {
       "While you try it out: only the workspaces with these ids (separated by commas) have email addresses for agents. Unset (default): every workspace.",
     section: "Email for agents",
     example: "7eeb9517-aed7-40d7-ad65-500be42ed147",
+  },
+  AGENT_MAIL_NEW_ADDRESSES: {
+    schema: z
+      .stringbool()
+      .transform((on) => (on ? "on" : "off") as "on" | "off")
+      .default("on"),
+    description:
+      "Every agent gets an email address by itself. `off`: no agent does, new or old, until this is on again. Addresses there are keep working, and an agent whose email a person turns on still gets one. A copy of an agent made meanwhile has its email off until a person turns it on.",
+    section: "Email for agents",
   },
   AGENT_MAIL_OWN_DOMAIN_ORGS: {
     schema: commaList(

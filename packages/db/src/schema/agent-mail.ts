@@ -203,12 +203,17 @@ export type AgentMailItemState =
   | "complained"
   | "failed";
 
-/** What the row keeps of a received file: its bytes stay at the provider. */
+/**
+ * What the row keeps of a file: a received one's bytes stay at the provider, and one that was sent is a file of the
+ * Drive, its id with the format it went as (`<id>.pdf`).
+ */
 export interface AgentMailAttachment {
   id: string;
   name: string;
   size: number;
   contentType: string;
+  /** Only on a sent one: the state of the file that went (`SentFile.pin` in the engine). */
+  pin?: string;
 }
 
 /**
@@ -238,7 +243,7 @@ export const agentMailItems = pgTable(
       .notNull()
       .references(() => agents.id, { onDelete: "cascade" }),
     /**
-     * Null while the provider hasn't taken an outgoing email. Null with `address_id` on what is kept a while after its
+     * Null while a new outgoing email is on its way. Null with `address_id` on what is kept a while after its
      * agent is deleted: outgoing rows, blanked, so its bounces and complaints still count.
      */
     threadId: uuid().references(() => agentMailThreads.id, { onDelete: "set null" }),

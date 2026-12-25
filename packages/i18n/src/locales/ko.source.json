@@ -10647,6 +10647,9 @@
   "agentEmail.to": {
     "value": "to {{people}}"
   },
+  "agentEmail.downloadFile": {
+    "value": "Download {{name}}"
+  },
   "agentEmail.approvedBy": {
     "value": "Approved by {{person}}"
   },
@@ -11220,6 +11223,12 @@
   "usageCard.canceled": {
     "value": "Canceled. It won't run when the limit is back."
   },
+  "usageCard.tryNow": {
+    "value": "Try now"
+  },
+  "usageCard.trying": {
+    "value": "Trying now"
+  },
   "usageCard.dontRun": {
     "value": "Don't run it"
   },
@@ -11762,6 +11771,9 @@
   },
   "agentActions.routine.updated_resumed": {
     "value": "Resumed the routine <b>{{name}}</b>"
+  },
+  "agentActions.routine.updated_ended": {
+    "value": "Ended the routine <b>{{name}}</b>: its goal is met"
   },
   "agentActions.routine.deleted": {
     "value": "Deleted the routine <b>{{name}}</b>"
@@ -13176,13 +13188,19 @@
     "value": "Everyone in this conversation, people and agents"
   },
   "mentions.offer": {
-    "value": "{{name}} isn't in the channel and won't see the mention."
+    "value": "{{name}} isn't in the channel."
   },
   "mentions.add": {
     "value": "Add to channel"
   },
   "mentions.dismiss": {
     "value": "Not now"
+  },
+  "mentions.askOnce": {
+    "value": "Ask once"
+  },
+  "mentions.askOnceOn": {
+    "value": "{{name}} will answer this message only."
   },
   "mentions.added": {
     "value": "{{name}} joined the channel."
@@ -13560,7 +13578,7 @@
     "value": "Keep shared logins in one place"
   },
   "vault.list.teamEmptyText": {
-    "value": "Save a login, a key or contact details once, and choose which agents may use it."
+    "value": "Save a login, a key, a certificate or contact details once, and choose which agents may use it."
   },
   "vault.list.sharedEmpty": {
     "value": "Nothing shared with you yet"
@@ -13664,6 +13682,9 @@
   "vault.kind.key": {
     "value": "Key"
   },
+  "vault.kind.certificate": {
+    "value": "Certificate"
+  },
   "vault.kind.contact": {
     "value": "Contact"
   },
@@ -13672,6 +13693,9 @@
   },
   "vault.kind.keyText": {
     "value": "A key your agents use in a command"
+  },
+  "vault.kind.certificateText": {
+    "value": "A file agents use in commands to sign or sign in"
   },
   "vault.kind.contactText": {
     "value": "Details agents type in forms"
@@ -13682,6 +13706,9 @@
   "vault.kindPlural.key": {
     "value": "keys"
   },
+  "vault.kindPlural.certificate": {
+    "value": "certificates"
+  },
   "vault.kindPlural.contact": {
     "value": "contacts"
   },
@@ -13690,6 +13717,9 @@
   },
   "vault.kindPlural.keyTitle": {
     "value": "Keys"
+  },
+  "vault.kindPlural.certificateTitle": {
+    "value": "Certificates"
   },
   "vault.kindPlural.contactTitle": {
     "value": "Contacts"
@@ -13727,6 +13757,9 @@
   "vault.field.keyPlaceholder": {
     "value": "Payments key"
   },
+  "vault.field.certificatePlaceholder": {
+    "value": "Company certificate"
+  },
   "vault.field.contactPlaceholder": {
     "value": "Billing details"
   },
@@ -13760,6 +13793,18 @@
   "vault.field.value": {
     "value": "Value"
   },
+  "vault.field.certificateFile": {
+    "value": "Certificate file"
+  },
+  "vault.field.certificatePassword": {
+    "value": "Certificate password"
+  },
+  "vault.field.certificatePasswordPlaceholder": {
+    "value": "If it has one"
+  },
+  "vault.field.certificateNameHelp": {
+    "value": "Your agents use the certificate by this name in a command. Each use waits for a yes, unless the agent never asks."
+  },
   "vault.field.description": {
     "value": "Note for your agents"
   },
@@ -13771,6 +13816,9 @@
   },
   "vault.field.descriptionPlaceholder.key": {
     "value": "For the payments service, test mode"
+  },
+  "vault.field.descriptionPlaceholder.certificate": {
+    "value": "Signs the desktop app before a release"
   },
   "vault.field.descriptionPlaceholder.contact": {
     "value": "Use it for the company's invoices"
@@ -13841,6 +13889,9 @@
   "vault.error.value": {
     "value": "Type the value."
   },
+  "vault.error.certificate": {
+    "value": "Choose the certificate's file."
+  },
   "vault.error.contact": {
     "value": "Fill in at least one field."
   },
@@ -13857,7 +13908,7 @@
     "value": "This contact's details can't be read here. Whoever manages it can type them again and save."
   },
   "vault.item.ownFirst": {
-    "value": "There is more than one {{name}}. When agents work for you, they use your personal key."
+    "value": "There is more than one {{name}}. When agents work for you, they use your personal one."
   },
   "vault.item.hidden": {
     "value": "Hidden"
@@ -15386,6 +15437,9 @@
   "approval.titles.run_code": {
     "value": "Run a command"
   },
+  "approval.titles.certificate": {
+    "value": "Use the certificate {{name}}"
+  },
   "approval.titles.clone_coding_project": {
     "value": "Clone and add a project"
   },
@@ -16189,6 +16243,15 @@
   },
   "notifications.what.changeRequestAction": {
     "value": "<b>{{name}}</b> asks for a change in the workspace"
+  },
+  "notifications.what.changeRequestTeam": {
+    "value": {
+      "one": "<b>{{name}}</b> proposes a team of <b>{{count}} agent</b>",
+      "other": "<b>{{name}}</b> proposes a team of <b>{{count}} agents</b>"
+    }
+  },
+  "notifications.what.changeRequestSkill": {
+    "value": "<b>{{name}}</b> asks to install the skill <b>{{skill}}</b>"
   },
   "notifications.what.approvalCover": {
     "value": "<b>{{name}}</b> picked you in Who approves for me"
@@ -19811,6 +19874,9 @@
   "proposals.leftOut": {
     "value": "Left out"
   },
+  "proposals.reviewLine.noReviewLegacy": {
+    "value": "The change couldn't be reviewed at the time."
+  },
   "proposals.reviewLine.noAnswer": {
     "value": "The review gave no answer about it."
   },
@@ -23007,7 +23073,7 @@
     "value": "See the Vault"
   },
   "scopes.vault_read.description": {
-    "value": "See the logins, keys and contact details the Vault shares with it, and use them. It types saved passwords and uses saved keys without ever seeing them."
+    "value": "See the logins, keys, certificates and contact details the Vault shares with it, and use them. It types saved passwords and uses saved keys without ever seeing them."
   },
   "scopes.vault_write.label": {
     "value": "Edit Vault contacts"
@@ -23636,6 +23702,9 @@
   "issues.work.label": {
     "value": "{{name}}'s work"
   },
+  "issues.work.downstream": {
+    "value": "Delegated work"
+  },
   "issues.work.runningTitle": {
     "value": "{{name}} is working on it"
   },
@@ -23982,12 +24051,6 @@
   "issues.conversation.button": {
     "value": "Conversation"
   },
-  "issues.conversation.toggle": {
-    "value": {
-      "one": "Conversation, {{count}} message",
-      "other": "Conversation, {{count}} messages"
-    }
-  },
   "issues.conversation.title": {
     "value": "Task conversation"
   },
@@ -23996,9 +24059,6 @@
       "one": "{{count}} message",
       "other": "{{count}} messages"
     }
-  },
-  "issues.conversation.open": {
-    "value": "Open"
   },
   "issues.conversation.start": {
     "value": "Talk about the task"
@@ -25575,6 +25635,9 @@
   "routines.pausedReason.failing": {
     "value": "Paused: it didn't work 5 times in a row"
   },
+  "routines.pausedReason.done": {
+    "value": "Ended: its goal is met"
+  },
   "routines.fix.add_agent": {
     "value": "Add the agent to the channel"
   },
@@ -25663,6 +25726,9 @@
   "routines.outcome.waitingAi": {
     "value": "Waiting: the agent's AI can't run on the computer"
   },
+  "routines.outcome.waitingAiBack": {
+    "value": "Waiting: runs when the agent has AI again"
+  },
   "routines.outcome.waitingPlan": {
     "value": "Waiting on the plan"
   },
@@ -25719,6 +25785,9 @@
   },
   "routines.code.waiting_budget_late": {
     "value": "Missed its time: the budget renewed too late"
+  },
+  "routines.code.ai_late": {
+    "value": "Missed its time: the agent still had no AI"
   },
   "routines.code.stopped": {
     "value": "Stopped by someone"
@@ -38010,7 +38079,7 @@
     "value": "That link was already used. If it didn't connect, start again from Apps."
   },
   "oauthReturn.otherAccount": {
-    "value": "Finish with the account that started it. This browser is signed in with another one."
+    "value": "Start again with the account that started it. This browser is signed in with another one."
   },
   "oauthReturn.failed": {
     "value": "Couldn't connect. Try again in a moment."
@@ -44961,6 +45030,12 @@
   "errors.said.noAiYet": {
     "value": "There's still no AI connected."
   },
+  "errors.said.noSummaryAi": {
+    "value": "Summing up chats needs an API key. An admin can add one in the workspace settings."
+  },
+  "errors.said.nothingToSumUp": {
+    "value": "There's nothing to sum up here."
+  },
   "errors.said.filePurged": {
     "value": "This file was deleted more than 30 days ago and can't come back."
   },
@@ -45101,6 +45176,21 @@
   },
   "errors.agentEmail.heldGone": {
     "value": "This email is no longer kept, so it can't be opened."
+  },
+  "errors.agentEmail.fileGone": {
+    "value": "This file is no longer kept. Ask who sent it to send it again."
+  },
+  "errors.agentEmail.fileHeld": {
+    "value": "This email is held back now, so its files can't be opened."
+  },
+  "errors.agentEmail.fileVirus": {
+    "value": "This email has a virus, so its files can't be opened."
+  },
+  "errors.agentEmail.fileTooLarge": {
+    "value": "This file is over {{maxMb}} MB, too large to open here. Ask who sent it for a link to it."
+  },
+  "errors.agentEmail.serviceDown": {
+    "value": "The mail service isn't answering right now. Try again in a minute."
   },
   "errors.emailDomain.invalid": {
     "value": "Type a domain of yours, like example.com."
@@ -45329,6 +45419,15 @@
   },
   "errors.wiki.lockAdminsOnly": {
     "value": "Only admins lock pages."
+  },
+  "errors.forwardGone": {
+    "value": "This message isn't there anymore, or you can't see it."
+  },
+  "errors.forwardConfidential": {
+    "value": "Confidential messages can't be forwarded."
+  },
+  "errors.forwardNothing": {
+    "value": "There's nothing in this message to forward."
   },
   "errors.replyGone": {
     "value": "The message you were replying to isn't here anymore."
@@ -45719,6 +45818,9 @@
   },
   "errors.run.answerForbidden": {
     "value": "Only whoever asked, the agent's owner or an admin can do this."
+  },
+  "errors.run.retryMayCharge": {
+    "value": "Trying now could use the plan owner's paid usage. The work goes on when the limit resets."
   },
   "errors.artifact.fileTooLarge": {
     "value": "The file is over {{max}}, the limit per file."
@@ -46150,7 +46252,16 @@
     "value": "This name is reserved. Pick another one."
   },
   "errors.vault.keyNameTaken": {
-    "value": "A key with this name is already saved here."
+    "value": "This name is already used here."
+  },
+  "errors.vault.certificatePasswordName": {
+    "value": "{{name}} is the name for the password of the certificate {{certificate}}. Both can't be saved here: use another name."
+  },
+  "errors.vault.certificateType": {
+    "value": "Choose a .pfx, .p12 or .pem file."
+  },
+  "errors.vault.certificateTooLarge": {
+    "value": "This file is too large (32 KB at most)."
   },
   "errors.vault.contactEmpty": {
     "value": "Fill in at least one field."
@@ -50850,7 +50961,7 @@
     "value": "Each role adds permissions, channels and agents."
   },
   "settings.sectionText.vault": {
-    "value": "Your agents' passwords, keys and contacts. They never see a password."
+    "value": "Your agents' passwords, keys, certificates and contacts. They never see a password."
   },
   "settings.sectionText.access": {
     "value": "What each agent can use: one level per app."
@@ -52172,6 +52283,39 @@
   "usageOverview.empty": {
     "value": "No AI use in this period."
   },
+  "forward.action": {
+    "value": "Forward"
+  },
+  "forward.title": {
+    "value": "Forward message"
+  },
+  "forward.from": {
+    "value": "Forwarded from <who/>"
+  },
+  "forward.search": {
+    "value": "Person, agent or channel"
+  },
+  "forward.to": {
+    "value": "Where it goes"
+  },
+  "forward.comment": {
+    "value": "Write a comment"
+  },
+  "forward.most": {
+    "value": "Up to {{count}} conversations at a time."
+  },
+  "forward.sentTo": {
+    "value": "Forwarded to {{names}}"
+  },
+  "forward.sentToMany": {
+    "value": {
+      "one": "Forwarded to {{count}} conversation",
+      "other": "Forwarded to {{count}} conversations"
+    }
+  },
+  "forward.failed": {
+    "value": "Not forwarded to {{names}}. {{reason}}"
+  },
   "usageShare.title": {
     "value": "Share"
   },
@@ -53060,14 +53204,11 @@
   "work.failure.provider_unreachable": {
     "value": "The connection from our server to {{provider}} failed."
   },
-  "work.continueInThread": {
-    "value": "Continue in a thread"
+  "work.postInThread": {
+    "value": "Post updates in a thread"
   },
-  "work.continueInThisThread": {
-    "value": "Continue in this thread"
-  },
-  "work.backToMain": {
-    "value": "Continue in the main chat"
+  "work.postInMain": {
+    "value": "Post updates in the chat"
   },
   "work.moveFailed": {
     "value": "This task can't be moved right now."
@@ -53078,8 +53219,11 @@
   "work.viewApproval": {
     "value": "View request"
   },
-  "work.openThread": {
-    "value": "Open thread"
+  "work.lastSaid": {
+    "value": "Last message · {{time}}"
+  },
+  "work.openConversation": {
+    "value": "Open conversation"
   },
   "work.plan": {
     "value": "The agent's plan"
@@ -55520,7 +55664,7 @@
     "value": "Look in the Vault"
   },
   "builtinTools.vault_list.description": {
-    "value": "Lists the logins, keys and contacts shared with the agent, never a password or a key."
+    "value": "Lists the logins, keys, certificates and contacts shared with the agent, never a password or a key."
   },
   "builtinTools.vault_save.label": {
     "value": "Save to the Vault"
@@ -59060,6 +59204,9 @@
   "taskManager.ended.failed": {
     "value": "Couldn't finish"
   },
+  "taskManager.ended.noCredit": {
+    "value": "Stopped, no credit"
+  },
   "taskManager.ended.returnCanceled": {
     "value": "Follow-up canceled"
   },
@@ -60967,6 +61114,48 @@
   },
   "publicLink.noPreview": {
     "value": "Download the file to open it on your device."
+  },
+  "publicLink.notice": {
+    "value": "Made by a user or an agent. Not verified by {{product}}."
+  },
+  "publicLink.report": {
+    "value": "Report"
+  },
+  "publicLink.home": {
+    "value": "Files and apps shared by people and agents who use {{product}}. They aren't verified by {{product}}."
+  },
+  "publicLink.reportTitle": {
+    "value": "Report a link"
+  },
+  "publicLink.reportWhat": {
+    "value": "What's wrong?"
+  },
+  "publicLink.reportReasons.deceptive": {
+    "value": "It pretends to be someone else or asks for passwords"
+  },
+  "publicLink.reportReasons.malware": {
+    "value": "It is harmful software"
+  },
+  "publicLink.reportReasons.illegal": {
+    "value": "It shows something illegal"
+  },
+  "publicLink.reportReasons.other": {
+    "value": "Something else"
+  },
+  "publicLink.reportLink": {
+    "value": "Link"
+  },
+  "publicLink.reportDetails": {
+    "value": "Details (optional)"
+  },
+  "publicLink.reportEmail": {
+    "value": "Your email (optional)"
+  },
+  "publicLink.reportSend": {
+    "value": "Send report"
+  },
+  "publicLink.reportSent": {
+    "value": "Thanks. We'll look at it."
   },
   "publicLink.permission": {
     "value": "Anyone can open “{{name}}” without signing in for {{minutes}} min. Files included · {{total}}"

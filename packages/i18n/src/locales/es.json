@@ -4522,6 +4522,7 @@
     "showEarlier_other": "Mostrar {{count}} correos anteriores",
     "date": "Fecha",
     "to": "para {{people}}",
+    "downloadFile": "Descargar {{name}}",
     "approvedBy": "Aprobado por {{person}}",
     "approvedByGone": "Aprobado por alguien que ya no está",
     "answeredItself": "Respondido por su cuenta",
@@ -4757,6 +4758,8 @@
     "resumed": "{{agent}} retomó el trabajo",
     "ended": "Este trabajo terminó antes de retomarse",
     "canceled": "Cancelado. No se ejecutará cuando el límite se renueve.",
+    "tryNow": "Intentar ahora",
+    "trying": "Intentando ahora",
     "dontRun": "No ejecutar",
     "dontRunThese": "No ejecutar estas {{count}}",
     "dontRunHint": "Cancélalo: nada se ejecuta cuando el límite se renueve",
@@ -4990,6 +4993,7 @@
       "updated": "Cambié {{fields}} de la rutina <b>{{name}}</b>",
       "updated_paused": "Pausé la rutina <b>{{name}}</b>",
       "updated_resumed": "Reanudé la rutina <b>{{name}}</b>",
+      "updated_ended": "Terminé la rutina <b>{{name}}</b>: ya cumplió su objetivo",
       "deleted": "Eliminé la rutina <b>{{name}}</b>"
     },
     "channel": {
@@ -5549,9 +5553,11 @@
     "inWorkspace": "En el espacio de trabajo",
     "notInChannel": "no está en el canal",
     "everyone": "Todos en esta conversación, personas y agentes",
-    "offer": "{{name}} no está en el canal y no verá la mención.",
+    "offer": "{{name}} no está en el canal.",
     "add": "Añadir al canal",
     "dismiss": "Ahora no",
+    "askOnce": "Preguntar una vez",
+    "askOnceOn": "{{name}} responderá solo a este mensaje.",
     "added": "{{name}} se unió al canal."
   },
   "adminAsk": {
@@ -5704,7 +5710,7 @@
       "personalEmptyText": "Solo tú ves estos elementos, y tus agentes los usan solo cuando se lo pides.",
       "teamEmpty": "Comparte accesos sin pasar contraseñas",
       "teamEmptyPersonal": "Guarda los accesos compartidos en un solo lugar",
-      "teamEmptyText": "Guarda una vez un inicio de sesión, una clave o datos de contacto, y elige qué agentes pueden usarlo.",
+      "teamEmptyText": "Guarda una vez un inicio de sesión, una clave, un certificado o datos de contacto, y elige qué agentes pueden usarlo.",
       "sharedEmpty": "Nada compartido contigo todavía",
       "sharedEmptyText": "Cuando alguien comparta contigo un inicio de sesión o una clave del equipo, aparecerá aquí.",
       "sharedEmptyTextPersonal": "Cuando alguien de aquí comparta contigo un acceso o una clave, aparecerá aquí."
@@ -5754,17 +5760,21 @@
     "kind": {
       "login": "Inicio de sesión",
       "key": "Clave",
+      "certificate": "Certificado",
       "contact": "Contacto",
       "loginText": "El usuario y la contraseña de un sitio web",
       "keyText": "Una clave que tus agentes usan en un comando",
+      "certificateText": "Un archivo que los agentes usan en comandos para firmar o iniciar sesión",
       "contactText": "Datos que los agentes escriben en formularios"
     },
     "kindPlural": {
       "login": "inicios de sesión",
       "key": "claves",
+      "certificate": "certificados",
       "contact": "contactos",
       "loginTitle": "Inicios de sesión",
       "keyTitle": "Claves",
+      "certificateTitle": "Certificados",
       "contactTitle": "Contactos"
     },
     "scope": {
@@ -5781,6 +5791,7 @@
       "loginPlaceholder": "Correo de la empresa",
       "loginPlaceholderPersonal": "Correo personal",
       "keyPlaceholder": "Clave de pagos",
+      "certificatePlaceholder": "Certificado de la empresa",
       "contactPlaceholder": "Datos de facturación",
       "website": "Sitio web",
       "websitePlaceholder": "app.example.com",
@@ -5792,11 +5803,16 @@
       "keyNameHelp": "Tus agentes usan la clave con este nombre en un comando.",
       "keyNamePlaceholder": "ACME_API_KEY",
       "value": "Valor",
+      "certificateFile": "Archivo del certificado",
+      "certificatePassword": "Contraseña del certificado",
+      "certificatePasswordPlaceholder": "Si tiene",
+      "certificateNameHelp": "Tus agentes usan el certificado con este nombre en un comando. Cada uso espera un sí, salvo que el agente nunca pregunte.",
       "description": "Nota para tus agentes",
       "descriptionHelp": "Cuándo usarlo y para qué sirve. Los agentes leen esto para elegir el correcto.",
       "descriptionPlaceholder": {
         "login": "La cuenta que usamos para publicar posts",
         "key": "Para el servicio de pagos, modo de prueba",
+        "certificate": "Firma la app de escritorio antes de cada versión",
         "contact": "Úsalo para las facturas de la empresa"
       }
     },
@@ -5827,6 +5843,7 @@
       "keyName": "Usa mayúsculas, números y _, empezando con una letra, como `ACME_API_KEY`.",
       "password": "Escribe la contraseña.",
       "value": "Escribe el valor.",
+      "certificate": "Elige el archivo del certificado.",
       "contact": "Completa al menos un campo."
     },
     "item": {
@@ -5834,7 +5851,7 @@
       "missingText": "Ya no está en {{source}}. Los agentes no pueden usarlo hasta que vuelva.",
       "editIn": "Edítalo en {{source}}. Los cambios llegan aquí en la próxima sincronización.",
       "unreadable": "Los datos de este contacto no se pueden leer aquí. Quien lo gestiona puede escribirlos de nuevo y guardar.",
-      "ownFirst": "Hay más de una {{name}}. Cuando los agentes trabajan para ti, usan tu clave personal.",
+      "ownFirst": "Hay más de un elemento {{name}}. Cuando los agentes trabajan para ti, usan tu elemento personal.",
       "hidden": "Oculto",
       "endsIn": "termina en {{hint}}",
       "noValue": "Nada guardado",
@@ -6463,6 +6480,7 @@
     },
     "titles": {
       "run_code": "Ejecutar un comando",
+      "certificate": "Usar el certificado {{name}}",
       "clone_coding_project": "Clonar y añadir un proyecto",
       "upload_file": "Enviar {{path}} al Drive",
       "run_skill_script": "Usar el skill {{skill}}",
@@ -6826,6 +6844,10 @@
       "proposalAppliedAuto_other": "Se aplicaron {{count}} mejoras automáticamente",
       "changeRequestAgent": "<b>{{name}}</b> pide un agente nuevo: <b>{{agent}}</b>",
       "changeRequestAction": "<b>{{name}}</b> pide un cambio en el espacio de trabajo",
+      "changeRequestTeam_one": "<b>{{name}}</b> propone un equipo de <b>{{count}} agente</b>",
+      "changeRequestTeam_many": "<b>{{name}}</b> propone un equipo de <b>{{count}} agentes</b>",
+      "changeRequestTeam_other": "<b>{{name}}</b> propone un equipo de <b>{{count}} agentes</b>",
+      "changeRequestSkill": "<b>{{name}}</b> pide instalar la habilidad <b>{{skill}}</b>",
       "approvalCover": "<b>{{name}}</b> te eligió en Quién aprueba por mí",
       "approvalCoverDeclined": "<b>{{name}}</b> ya no aprobará por ti",
       "approvalCoverEnded": "<b>{{name}}</b> quitó a quien aprueba por ti",
@@ -8288,6 +8310,7 @@
     "leftOutBy_female": "Descartado por {{name}}",
     "leftOut": "Descartado",
     "reviewLine": {
+      "noReviewLegacy": "No se pudo revisar el cambio en ese momento.",
       "noAnswer": "La revisión no dio respuesta sobre esto.",
       "leftOut": "La revisión no vio motivo para aplicarlo ahora.",
       "ruleRefused": "La regla que añadiría fue rechazada por las comprobaciones de contenido.",
@@ -9737,7 +9760,7 @@
     },
     "vault_read": {
       "label": "Ver el Vault",
-      "description": "Ver los inicios de sesión, claves y datos de contacto que el Vault comparte con él, y usarlos. Escribe las contraseñas guardadas y usa las claves guardadas sin verlas nunca."
+      "description": "Ver los inicios de sesión, claves, certificados y datos de contacto que el Vault comparte con él, y usarlos. Escribe las contraseñas guardadas y usa las claves guardadas sin verlas nunca."
     },
     "vault_write": {
       "label": "Editar contactos del Vault",
@@ -10034,6 +10057,7 @@
     "work": {
       "label": "Trabajo de {{name}}",
       "label_female": "Trabajo de {{name}}",
+      "downstream": "Trabajo delegado",
       "runningTitle": "{{name}} está trabajando en ella",
       "runningTitle_female": "{{name}} está trabajando en ella",
       "waitingTitle": "{{name}} te está esperando",
@@ -10184,14 +10208,10 @@
     "unreadElsewhere_other": "{{count}} tareas con mensajes sin leer no aparecen aquí.",
     "conversation": {
       "button": "Conversación",
-      "toggle_one": "Conversación, {{count}} mensaje",
-      "toggle_many": "Conversación, {{count}} mensajes",
-      "toggle_other": "Conversación, {{count}} mensajes",
       "title": "Conversación de la tarea",
       "messages_one": "{{count}} mensaje",
       "messages_many": "{{count}} mensajes",
       "messages_other": "{{count}} mensajes",
-      "open": "Abrir",
       "start": "Hablar sobre la tarea",
       "close": "Cerrar la conversación"
     },
@@ -10873,7 +10893,8 @@
       "agent_archived": "En pausa: el agente se archivó",
       "agent_not_in_channel": "En pausa: el agente ya no está en el canal",
       "audience": "En pausa: quien la creó ya no puede hablar con el agente",
-      "failing": "En pausa: no funcionó 5 veces seguidas"
+      "failing": "En pausa: no funcionó 5 veces seguidas",
+      "done": "Terminada: ya cumplió su objetivo"
     },
     "fix": {
       "add_agent": "Agregar el agente al canal",
@@ -10921,6 +10942,7 @@
       "waitingApproval": "Esperando tu aprobación",
       "waitingComputer": "Esperando la computadora",
       "waitingAi": "Esperando: la IA del agente no puede ejecutarse en la computadora",
+      "waitingAiBack": "Esperando: se ejecuta cuando el agente vuelva a tener IA",
       "waitingPlan": "Esperando el plan",
       "waitingBudget": "Esperando que se renueve el presupuesto",
       "reported": "Contó lo que encontró",
@@ -10942,6 +10964,7 @@
       "stale": "Se le pasó la hora: la computadora volvió demasiado tarde",
       "waiting_plan_late": "Se le pasó la hora: el plan se renovó demasiado tarde",
       "waiting_budget_late": "Se le pasó la hora: el presupuesto se renovó demasiado tarde",
+      "ai_late": "Se le pasó la hora: el agente seguía sin IA",
       "stopped": "Alguien la detuvo",
       "stoppedBy": "Detenida por {{name}}",
       "declined": "No se ejecutó esta vez: el dueño del plan dijo que no",
@@ -16118,7 +16141,7 @@
     "cancelled": "Se canceló la conexión. No cambió nada.",
     "expired": "Ese enlace venció. Empieza de nuevo desde Aplicaciones.",
     "used": "Ese enlace ya se usó. Si no se conectó, empieza de nuevo desde Aplicaciones.",
-    "otherAccount": "Termina con la cuenta que lo empezó. Este navegador tiene la sesión iniciada con otra.",
+    "otherAccount": "Empieza de nuevo con la cuenta que lo inició. Este navegador tiene la sesión iniciada con otra.",
     "failed": "No se pudo conectar. Inténtalo de nuevo en un momento."
   },
   "repos": {
@@ -19020,6 +19043,8 @@
       "accountStart": "La computadora no pudo iniciar el inicio de sesión. Revisa que esté encendida e inténtalo de nuevo.",
       "accountInUse": "Esa cuenta ya piensa para otro agente.",
       "noAiYet": "Todavía no hay IA conectada.",
+      "noSummaryAi": "Para resumir chats hace falta una clave de API. Un admin puede agregarla en la configuración del espacio de trabajo.",
+      "nothingToSumUp": "No hay nada que resumir aquí.",
       "filePurged": "Este archivo se borró hace más de 30 días y no puede volver.",
       "looksSecret": "Eso parece una contraseña o una clave, y todos aquí la verían. Mejor pide al agente que te la pida en privado.",
       "blockSpec": "Este bloque tiene un error en sus partes o fórmulas, así que no se puede mostrar. Corrígelo e inténtalo de nuevo.",
@@ -19068,7 +19093,12 @@
     "agentEmail": {
       "stillHeld": "Sigue en spam. Todavía no es seguro dejarlo pasar.",
       "releaseOff": "Este agente no recibe correo ahora. Activa primero su correo.",
-      "heldGone": "Este correo ya no está guardado, así que no se puede abrir."
+      "heldGone": "Este correo ya no está guardado, así que no se puede abrir.",
+      "fileGone": "Este archivo ya no está guardado. Pide a quien lo envió que lo mande de nuevo.",
+      "fileHeld": "Este correo está retenido ahora, así que sus archivos no se pueden abrir.",
+      "fileVirus": "Este correo tiene un virus, así que sus archivos no se pueden abrir.",
+      "fileTooLarge": "Este archivo pasa de {{maxMb}} MB y es demasiado grande para abrirlo aquí. Pide un enlace a quien lo envió.",
+      "serviceDown": "El servicio de correo no responde ahora. Inténtalo de nuevo en un minuto."
     },
     "emailDomain": {
       "invalid": "Escribe un dominio tuyo, como example.com.",
@@ -19160,6 +19190,9 @@
       "titleNoLetters": "Un título necesita letras o números.",
       "lockAdminsOnly": "Solo los admins bloquean páginas."
     },
+    "forwardGone": "Este mensaje ya no está ahí o no puedes verlo.",
+    "forwardConfidential": "Los mensajes confidenciales no se pueden reenviar.",
+    "forwardNothing": "Este mensaje no tiene nada que reenviar.",
     "replyGone": "El mensaje al que respondías ya no está aquí.",
     "media": {
       "off": "Los GIF y stickers están desactivados en este espacio de trabajo.",
@@ -19324,7 +19357,8 @@
       "notRestartable": "Esta respuesta ya había empezado, así que no puede empezar de nuevo. Envía tu mensaje otra vez.",
       "notRestartableVoice": "Esta respuesta ya había empezado, así que no puede empezar de nuevo. Graba tu mensaje otra vez.",
       "cancelForbidden": "Solo quien lo pidió, el dueño del agente o un admin puede detenerlo.",
-      "answerForbidden": "Solo quien lo pidió, el dueño del agente o un admin puede hacer esto."
+      "answerForbidden": "Solo quien lo pidió, el dueño del agente o un admin puede hacer esto.",
+      "retryMayCharge": "Intentarlo ahora podría gastar el uso pagado del dueño del plan. El trabajo sigue cuando se reinicie el límite."
     },
     "artifact": {
       "fileTooLarge": "El archivo supera los {{max}}, el límite por archivo.",
@@ -19503,7 +19537,10 @@
       "notHttps": "Usa una dirección que empiece con https://",
       "keyNameInvalid": "Usa mayúsculas, dígitos y _ en el nombre, como `ACME_API_KEY`.",
       "keyNameReserved": "Este nombre está reservado. Elige otro.",
-      "keyNameTaken": "Ya hay una clave guardada con este nombre aquí.",
+      "keyNameTaken": "Este nombre ya se usa aquí.",
+      "certificatePasswordName": "{{name}} es el nombre de la contraseña del certificado {{certificate}}. No se pueden guardar los dos aquí: usa otro nombre.",
+      "certificateType": "Elige un archivo .pfx, .p12 o .pem.",
+      "certificateTooLarge": "Este archivo es demasiado grande (32 KB como máximo).",
       "contactEmpty": "Completa al menos un campo.",
       "teamNeedsPermission": "Solo quienes administran las credenciales pueden guardar elementos del equipo.",
       "externalReadOnly": "Esto viene de un gestor de contraseñas. Cámbialo allí.",
@@ -21411,7 +21448,7 @@
       "members": "Quién está en el espacio de trabajo.",
       "invites": "Quién puede entrar y qué recibe.",
       "roles": "Cada rol suma permisos, canales y agentes.",
-      "vault": "Contraseñas, claves y contactos de tus agentes. Nunca ven una contraseña.",
+      "vault": "Contraseñas, claves, certificados y contactos de tus agentes. Nunca ven una contraseña.",
       "access": "Lo que puede usar cada agente: un nivel por app.",
       "connectors": "Apps y servidores MCP, conectados para el equipo o solo para ti.",
       "skills": "Instrucciones que los agentes abren cuando las necesitan.",
@@ -21956,6 +21993,20 @@
     },
     "empty": "Sin uso de IA en este período."
   },
+  "forward": {
+    "action": "Reenviar",
+    "title": "Reenviar mensaje",
+    "from": "Reenviado de <who/>",
+    "search": "Persona, agente o canal",
+    "to": "A dónde va",
+    "comment": "Escribe un comentario",
+    "most": "Hasta {{count}} conversaciones a la vez.",
+    "sentTo": "Reenviado a {{names}}",
+    "sentToMany_one": "Reenviado a {{count}} conversación",
+    "sentToMany_many": "Reenviado a {{count}} de conversaciones",
+    "sentToMany_other": "Reenviado a {{count}} conversaciones",
+    "failed": "No se reenvió a {{names}}. {{reason}}"
+  },
   "usageShare": {
     "title": "Compartir",
     "picture": "Imagen",
@@ -22344,13 +22395,13 @@
       "provider_timeout": "Sin respuesta de {{provider}} a tiempo.",
       "provider_unreachable": "Falló la conexión de nuestro servidor con {{provider}}."
     },
-    "continueInThread": "Continuar en un hilo",
-    "continueInThisThread": "Continuar en este hilo",
-    "backToMain": "Continuar en el chat principal",
+    "postInThread": "Publicar el avance en un hilo",
+    "postInMain": "Publicar el avance en el chat",
     "moveFailed": "No se puede mover esta tarea ahora.",
     "viewQuestion": "Ver la pregunta",
+    "lastSaid": "Último mensaje · {{time}}",
     "viewApproval": "Ver la solicitud",
-    "openThread": "Abrir hilo",
+    "openConversation": "Abrir conversación",
     "plan": "El plan del agente",
     "planProgress": "{{done}} de {{total}}",
     "lastUpdate": "Última actualización",
@@ -23268,7 +23319,7 @@
     },
     "vault_list": {
       "label": "Buscar en el Vault",
-      "description": "Lista los inicios de sesión, claves y contactos compartidos con el agente, nunca una contraseña ni una clave."
+      "description": "Lista los inicios de sesión, claves, certificados y contactos compartidos con el agente, nunca una contraseña ni una clave."
     },
     "vault_save": {
       "label": "Guardar en el Vault",
@@ -24984,6 +25035,7 @@
       "stopped": "La detuviste",
       "stoppedBy": "{{name}} la detuvo",
       "failed": "No pudo terminar",
+      "noCredit": "Se detuvo, sin crédito",
       "returnCanceled": "Seguimiento cancelado",
       "returnCanceledYou": "Cancelaste el seguimiento",
       "returnCanceledBy": "Seguimiento cancelado por {{name}}"
@@ -25774,6 +25826,22 @@
     "unavailable": "Este enlace no está disponible",
     "unavailableText": "Puede haber caducado o haberse revocado. Pide otro enlace.",
     "noPreview": "Descarga el archivo para abrirlo en tu dispositivo.",
+    "notice": "Hecho por un usuario o un agente. No verificado por {{product}}.",
+    "report": "Denunciar",
+    "home": "Archivos y apps compartidos por personas y agentes que usan {{product}}. {{product}} no los verifica.",
+    "reportTitle": "Denunciar un enlace",
+    "reportWhat": "¿Qué está mal?",
+    "reportReasons": {
+      "deceptive": "Se hace pasar por otra persona o pide contraseñas",
+      "malware": "Es un programa malicioso",
+      "illegal": "Muestra algo ilegal",
+      "other": "Otra cosa"
+    },
+    "reportLink": "Enlace",
+    "reportDetails": "Detalles (opcional)",
+    "reportEmail": "Tu correo (opcional)",
+    "reportSend": "Enviar denuncia",
+    "reportSent": "Gracias. Lo revisaremos.",
     "permission": "Cualquiera podrá abrir «{{name}}» sin iniciar sesión durante {{minutes}} min. Archivos incluidos · {{total}}",
     "permissionPeriod": "{{duration}} · Cualquiera podrá abrir «{{name}}» sin iniciar sesión. Archivos incluidos · {{total}}",
     "permissionOne": "Cualquiera podrá abrir «{{name}}» sin iniciar sesión durante {{minutes}} min.",

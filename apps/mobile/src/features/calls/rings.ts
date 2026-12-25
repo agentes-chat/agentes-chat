@@ -160,6 +160,9 @@ export function holdRing(ring: () => RingHeard): () => void {
   };
 }
 
+/** This call's ring is drawn, on its way out too. */
+export const isRingDrawn = (callId: string) => [...drawn].some((ring) => ring.callId === callId);
+
 /** The app goes to this call's workspace, and the call's screen with it: a ring drawn here goes on there. */
 export function takeRingAlong(callId: string) {
   for (const ring of drawn) if (ring.callId === callId) ring.moves = true;

@@ -16,7 +16,18 @@ import {
 } from "./archive";
 import { fileContentType } from "./artifacts";
 import { MODEL_IMAGE_BYTES, sniffModelImage } from "./avatars";
-import { docText, emailText, epubText, isRtf, msgContents, odfText, pptText, rtfText } from "./document-text";
+import {
+  docText,
+  type EmailWords,
+  emailText,
+  epubText,
+  isRtf,
+  msgContents,
+  odfText,
+  pptText,
+  REST_UNREAD,
+  rtfText,
+} from "./document-text";
 import { ValidationError } from "./errors";
 import { decodeXmlEntities, formatBytes, tableToCsv, textOfBytes } from "./format";
 import { imageSize } from "./image-size";
@@ -132,7 +143,24 @@ const typeName = (contentType: string) =>
   /^[a-z]{1,20}\/[a-z0-9.+-]{1,80}(?=;|\s|$)/i.exec(contentType)?.[0] ?? "of no known type";
 
 const isZip = (b: Uint8Array) => b[0] === 0x50 && b[1] === 0x4b && (b[2] === 0x03 || b[2] === 0x05);
-const isPdf = (b: Uint8Array) => b[0] === 0x25 && b[1] === 0x50 && b[2] === 0x44 && b[3] === 0x46;
+export const isPdf = (b: Uint8Array) => b[0] === 0x25 && b[1] === 0x50 && b[2] === 0x44 && b[3] === 0x46;
+
+/** How the files people send begin, in hex: PDF, pictures, archives and Office, sound and video. */
+const FILE_START =
+  /^(25504446|89504e47|ffd8ff|47494638|52494646|504b0[35]|1f8b08|d0cf11e0|377abcaf|52617221|4f676753|494433|664c6143|1a45dfa3|.{8}66747970)/;
+
+/** Whether bytes are a file's by themselves, whatever name they came under: a known format, or clean UTF-8 text. */
+export function looksLikeFile({ name, contentType, bytes }: ReadFile): boolean {
+  const start = Buffer.from(bytes.subarray(0, 8)).toString("hex");
+  if (FILE_START.test(start) || isTar(bytes)) return true;
+  // An MP3 or AAC with no header of its own: two bytes other things begin with too.
+  if (/^fff[1-9ab]/.test(start) && isAudioFile(name, contentType)) return true;
+  try {
+    return !/[^\P{Cc}\t\n\f\r]/u.test(new TextDecoder("utf-8", { fatal: true }).decode(bytes));
+  } catch {
+    return false;
+  }
+}
 
 // Uploaded files are untrusted: every pattern here runs in linear time (no quantifier that can re-scan what another
 // start already scanned), so a crafted file can't stall the server.
@@ -400,7 +428,7 @@ async function openFile(file: ReadFile, inside: string | undefined, level: numbe
   }
   try {
     const document = documentOf(file, held, new Budget(OFFICE_LIMITS.unpackedBytes));
-    if (document) return { ...document, ...(held?.files.length ? { holdsFiles: true } : {}) };
+    if (document) return { ...withFiles(document, held), ...(held?.files.length ? { holdsFiles: true } : {}) };
   } catch (error) {
     return { note: unreadNote(error, size) };
   }
@@ -446,15 +474,15 @@ async function openPdf(file: ReadFile, read: ModelFile): Promise<ModelFile> {
 /** The files a zip, a tar or an email holds; an email's own words with them. */
 interface Held {
   files: InnerFile[];
-  email?: string;
+  email?: EmailWords;
 }
 
 async function filesIn({ name, contentType, bytes }: ReadFile): Promise<Held | null> {
   if (isZip(bytes)) return { files: apart(zipFiles(bytes)) };
   if (isTar(bytes)) return { files: apart(tarFiles(bytes)) };
   if (isCompoundFile(bytes) && extensionOf(name) === "msg") {
-    const { text, files } = msgContents(new CompoundFile(bytes));
-    return { files: apart(files), email: text };
+    const { email, files } = msgContents(new CompoundFile(bytes));
+    return { files: apart(files), email };
   }
   if (extensionOf(name) !== "eml" && !contentType.startsWith("message/rfc822")) return null;
   // One its parser refuses (too many parts, no such headers) is read as any other file.
@@ -468,7 +496,7 @@ async function filesIn({ name, contentType, bytes }: ReadFile): Promise<Held | n
         heldFile(a.filename || `attachment-${i + 1}`, a.bytes, { contentType: a.contentType }),
       ),
     ),
-    email: emailText({ ...mail, from: people(mail.from), to: people(mail.to), cc: people(mail.cc) }),
+    email: { ...mail, from: people(mail.from), to: people(mail.to), cc: people(mail.cc) },
   };
 }
 
@@ -489,18 +517,21 @@ function apart(files: InnerFile[]): InnerFile[] {
 /** Said in place of a sheet, a slide or a chapter that isn't there, is damaged, or doesn't fit in what is read. */
 const PART_UNREAD = "[Not read: it is damaged or missing, or past what is read of one file.]";
 
-/** A document as its text; null for a file that is none. */
+/** A document as an AI is shown it: its text, then the files it holds. */
+const withFiles = <T extends { text: string }>(document: T, held: Held | null): T => ({
+  ...document,
+  text: `${document.text || "(no text in it)"}${held ? filesLine(held) : ""}`,
+});
+
+/** A document as its text ("" when it has none); null for a file that is none. */
 function documentOf(
   { name, bytes }: ReadFile,
   held: Held | null,
   budget: Budget,
 ): { text: string; note: string } | null {
   const ext = extensionOf(name);
-  const said = (text: string, note: string) => ({
-    text: `${text || "(no text in it)"}${held ? filesLine(held) : ""}`,
-    note,
-  });
-  if (held?.email !== undefined) return said(held.email, "It is an email: its headers and its words follow.");
+  const said = (text: string, note: string) => ({ text, note });
+  if (held?.email) return said(emailText(held.email), "It is an email: its headers and its words follow.");
   if (isRtf(bytes)) return said(rtfText(bytes), "Its text, read out of the document, follows.");
   if (isCompoundFile(bytes)) return oldDocument(bytes, budget);
   if (!held || !isZip(bytes)) return null;
@@ -617,8 +648,9 @@ async function listingOf(files: InnerFile[], what: string, size?: string): Promi
         // The server's other work goes on between two documents.
         await new Promise((next) => setImmediate(next));
         const file = { name: f.path, contentType: f.contentType ?? "", bytes };
-        const read = documentOf(file, await filesIn(file), budget);
-        if (read) return read;
+        const inner = await filesIn(file);
+        const read = documentOf(file, inner, budget);
+        if (read) return withFiles(read, inner);
       }
       const text = textOfBytes(bytes);
       if (text === null) return { why: document ? UNREADABLE : "not plain text" };
@@ -815,6 +847,48 @@ export function xlsxText(
     })
     .concat(sheets.length > SHEETS_MAX ? [`[${sheets.length - SHEETS_MAX} more sheets, not shown.]`] : [])
     .join("\n\n");
+}
+
+/** A document's text without what is said to an AI, in English, of the parts left out: an ellipsis in its place. */
+const withoutOurWords = (text: string) =>
+  text
+    .replaceAll(PART_UNREAD, "…")
+    .replaceAll(REST_UNREAD, "…")
+    .replace(/^\[(?:Only the first \d+ rows are shown|\d+ more sheets, not shown)\.\]$/gm, "…");
+
+/** What a file the apps don't draw themselves holds, as a person is shown it (`readForPerson`). */
+export interface PersonFile {
+  /** An email: its files are the ones attached to it. */
+  email?: EmailWords;
+  /** A document's words, its headings and slides marked as Markdown marks headings. */
+  document?: string;
+  /** The text of a file that is plain text. */
+  text?: string;
+  /** What an archive or an email holds. */
+  files?: InnerFile[];
+}
+
+/**
+ * A document, an email or an archive for a person to look at: the same readers and limits an AI's reading has, with
+ * none of the words said to an AI. Null for a file that is none of them. `packed`: it came out of a gzip, whose own
+ * content isn't opened again (one can hold itself for ever).
+ */
+export async function readForPerson(file: ReadFile, packed = false): Promise<PersonFile | null> {
+  if (isGzip(file.bytes) && !packed) {
+    const max = OFFICE_LIMITS.unpackedBytes;
+    const inner = await gunzipped(file, max).catch((error: NodeJS.ErrnoException) => {
+      throw error.code === "ERR_BUFFER_TOO_LARGE" ? officeTooLarge("unpacked") : error;
+    });
+    const read = await readForPerson({ ...inner, contentType: fileContentType(inner.name) }, true);
+    return read ?? { files: [heldFile(inner.name, inner.bytes)] };
+  }
+  const held = await filesIn(file);
+  if (held?.email) return held;
+  const document = documentOf(file, held, new Budget(OFFICE_LIMITS.unpackedBytes));
+  if (document) return { document: withoutOurWords(document.text) };
+  if (held) return held;
+  const text = textOfBytes(file.bytes);
+  return text === null ? null : { text };
 }
 
 /** Where a file version's transcript is kept, beside its bytes: made once, gone with them. */
