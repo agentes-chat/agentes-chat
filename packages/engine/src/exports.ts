@@ -1,10 +1,15 @@
 import { and, arrayContained, asc, type Database, desc, eq, inArray, isNull, ne, or, schema } from "@agenteschat/db";
+import { EXPORT_BUNDLE_FILE } from "@agenteschat/tokens/files";
+import type { ArtifactDeps } from "./artifacts";
 import { managesAgent } from "./audience";
+import { openDrive } from "./drive-zip";
 import { type BundleRoutine, type BundleRule, IMPORT_LIMITS, type MigrationBundle, NOTE_KINDS } from "./imports";
 import { requirePermission } from "./organizations";
 import { RIGHT_HAND } from "./right-hand";
 import { WEBHOOK_EVENT } from "./routine-hooks";
 import type { RoutineTarget } from "./routines";
+import { wikiPageVisibleSql } from "./wiki-links";
+import { type ZipStreamEntry, zipPaths } from "./zip";
 
 const {
   organizations,
@@ -17,6 +22,7 @@ const {
   channelMembers,
   routines,
   contextItems,
+  wikiPages,
 } = schema;
 
 /** A stored skill as a `SKILL.md`: name, description and the rest of its frontmatter, then the body. */
@@ -282,4 +288,57 @@ export async function exportBundle(db: Database, actorId: string, orgId: string)
     todo: [],
     leftOut,
   };
+}
+
+/**
+ * The workspace's export with its wiki and its Drive (ADR 0055; `GET …/export/zip`): `exportBundle`'s JSON, which an
+ * import reads, each wiki page as Markdown and each file as it downloads alone, in their folders. Only what everyone in
+ * the workspace sees: a page or a file limited to some people stays, the pages listed in `leftOut`. Each entry is read,
+ * and checked again, as the archive reaches it.
+ */
+export async function exportEntries(deps: ArtifactDeps, actorId: string, orgId: string) {
+  const { db } = deps;
+  const bundle = await exportBundle(db, actorId, orgId);
+  const pages = (restricted: boolean) =>
+    and(eq(wikiPages.orgId, orgId), isNull(wikiPages.deletedAt), eq(wikiPages.restricted, restricted));
+  const limited = await db
+    .select({ title: wikiPages.title, folder: wikiPages.folder })
+    .from(wikiPages)
+    .where(and(pages(true), wikiPageVisibleSql(actorId)))
+    .orderBy(asc(wikiPages.id));
+  for (const p of limited) {
+    bundle.leftOut.push({ kind: "page", label: p.folder ? `${p.folder}/${p.title}` : p.title, reason: "limited_page" });
+  }
+
+  return (async function* (): AsyncGenerator<ZipStreamEntry> {
+    const encoder = new TextEncoder();
+    yield { path: EXPORT_BUNDLE_FILE, data: encoder.encode(JSON.stringify(bundle)) };
+
+    const place = zipPaths();
+    const folders = new Map([["", "wiki/"]]);
+    const folderOf = (folder: string): string => {
+      const known = folders.get(folder);
+      if (known) return known;
+      const cut = folder.lastIndexOf("/");
+      const path = `${place(folderOf(folder.slice(0, Math.max(cut, 0))), folder.slice(cut + 1))}/`;
+      folders.set(folder, path);
+      return path;
+    };
+    const ids = await db.select({ id: wikiPages.id }).from(wikiPages).where(pages(false)).orderBy(asc(wikiPages.id));
+    for (const { id } of ids) {
+      const [page] = await db
+        .select()
+        .from(wikiPages)
+        .where(and(eq(wikiPages.id, id), pages(false)));
+      if (!page) continue;
+      yield {
+        // The title, not the slug: the wiki's own Markdown import names a page after its file.
+        path: place(folderOf(page.folder), page.title, ".md"),
+        data: encoder.encode(page.body),
+        modified: page.updatedAt,
+      };
+    }
+
+    yield* openDrive(deps, actorId, orgId, place, "drive");
+  })();
 }
