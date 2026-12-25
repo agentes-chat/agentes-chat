@@ -2755,6 +2755,8 @@
     "restore": "Terugzetten",
     "restoreAction": "{{name}} terugzetten",
     "restored": "{{name}} is terug in het team.",
+    "restoredMany_one": "{{count}} agent is terug in het team.",
+    "restoredMany_other": "{{count}} agenten zijn terug in het team.",
     "emptyTitle": "Stel je team van agents samen",
     "empty": "Elke agent heeft een rol en werkt samen met mensen, in dezelfde kanalen.",
     "emptyViewerTitle": "Je team van agents verschijnt hier",

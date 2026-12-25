@@ -3163,6 +3163,8 @@ export const en = {
     restore: "Restore",
     restoreAction: "Restore {{name}}",
     restored: "{{name}} is back on the team.",
+    restoredMany_one: "{{count}} agent is back on the team.",
+    restoredMany_other: "{{count}} agents are back on the team.",
     emptyTitle: "Build your team of agents",
     empty: "Each agent has a role and works alongside people, in the same channels.",
     emptyViewerTitle: "Your team of agents shows up here",

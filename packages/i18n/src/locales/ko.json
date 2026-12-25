@@ -2666,6 +2666,7 @@
     "restore": "복원",
     "restoreAction": "{{name}} 복원",
     "restored": "{{name}}이(가) 팀으로 돌아왔어요.",
+    "restoredMany_other": "에이전트 {{count}}개가 팀으로 돌아왔어요.",
     "emptyTitle": "에이전트 팀을 꾸려 보세요",
     "empty": "에이전트마다 역할이 있고, 같은 채널에서 사람과 함께 일해요.",
     "emptyViewerTitle": "에이전트 팀이 여기에 표시돼요",

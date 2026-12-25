@@ -2666,6 +2666,7 @@
     "restore": "Pulihkan",
     "restoreAction": "Pulihkan {{name}}",
     "restored": "{{name}} kembali ke tim.",
+    "restoredMany_other": "{{count}} agen kembali ke tim.",
     "emptyTitle": "Bangun tim agenmu",
     "empty": "Setiap agen punya peran dan bekerja bersama orang-orang, di kanal yang sama.",
     "emptyViewerTitle": "Tim agenmu muncul di sini",

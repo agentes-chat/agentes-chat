@@ -1400,6 +1400,21 @@ export function useUnarchiveAgent(orgId: string) {
   });
 }
 
+/** Archived agents back in the team, one after the other (`changeEach`): each one's routines resume with it. */
+export function useUnarchiveAgents(orgId: string) {
+  const api = useApi();
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (agentIds: readonly string[]) => changeEach(agentIds, (id) => api.agents.unarchive(orgId, id)),
+    onSettled: () =>
+      Promise.all(
+        [keys.formerAgents(orgId), keys.agents(orgId), keys.team(orgId)].map((queryKey) =>
+          qc.invalidateQueries({ queryKey }),
+        ),
+      ),
+  });
+}
+
 /** The team screen: refetched every 30 s and on focus, so new consultations show up. */
 export const useTeam = (orgId: string) => {
   const api = useApi();
@@ -6320,27 +6335,31 @@ export function useMemoryAction(orgId: string, agentId: string) {
 }
 
 /**
- * Archives (or restores) many of an agent's memories, a few at a time: the ones that changed, the ones that didn't and
- * the first reason.
+ * The same change on many things, `atOnce` together: the ones that changed, the ones that didn't and the first reason.
+ * It never throws, so a refusal among them is the caller's to say.
  */
+async function changeEach(ids: readonly string[], change: (id: string) => Promise<unknown>, atOnce = 1) {
+  const done: string[] = [];
+  const failed: string[] = [];
+  let error: unknown;
+  for (let i = 0; i < ids.length; i += atOnce) {
+    const batch = ids.slice(i, i + atOnce);
+    const results = await Promise.allSettled(batch.map(change));
+    for (const [k, r] of results.entries()) {
+      (r.status === "fulfilled" ? done : failed).push(batch[k] as string);
+      if (r.status === "rejected") error ??= r.reason;
+    }
+  }
+  return { done, failed, error };
+}
+
+/** Archives (or restores) many of an agent's memories, a few at a time (`changeEach`). */
 export function useArchiveMemories(orgId: string, agentId: string) {
   const api = useApi();
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: async ({ ids, archived }: { ids: readonly string[]; archived: boolean }) => {
-      const done: string[] = [];
-      const failed: string[] = [];
-      let error: unknown;
-      for (let i = 0; i < ids.length; i += 10) {
-        const batch = ids.slice(i, i + 10);
-        const results = await Promise.allSettled(batch.map((id) => api.memory.setArchived(orgId, id, archived)));
-        for (const [k, r] of results.entries()) {
-          (r.status === "fulfilled" ? done : failed).push(batch[k] as string);
-          if (r.status === "rejected") error ??= r.reason;
-        }
-      }
-      return { done, failed, error };
-    },
+    mutationFn: ({ ids, archived }: { ids: readonly string[]; archived: boolean }) =>
+      changeEach(ids, (id) => api.memory.setArchived(orgId, id, archived), 10),
     onSettled: () =>
       Promise.all(
         [keys.memory(orgId, agentId), keys.orgMemories(orgId), keys.teamMemories(orgId)].map((queryKey) =>

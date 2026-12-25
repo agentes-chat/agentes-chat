@@ -2754,6 +2754,8 @@
     "restore": "Geri getir",
     "restoreAction": "{{name}} ajanını geri getir",
     "restored": "{{name}} ekibe geri döndü.",
+    "restoredMany_one": "{{count}} ajan ekibe geri döndü.",
+    "restoredMany_other": "{{count}} ajan ekibe geri döndü.",
     "emptyTitle": "Ajan ekibinizi kurun",
     "empty": "Her ajanın bir rolü vardır ve kişilerle aynı kanallarda birlikte çalışır.",
     "emptyViewerTitle": "Ajan ekibiniz burada görünür",

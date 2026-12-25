@@ -6714,6 +6714,12 @@
   "team.restored": {
     "value": "{{name}} is back on the team."
   },
+  "team.restoredMany": {
+    "value": {
+      "one": "{{count}} agent is back on the team.",
+      "other": "{{count}} agents are back on the team."
+    }
+  },
   "team.emptyTitle": {
     "value": "Build your team of agents"
   },

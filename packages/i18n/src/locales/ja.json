@@ -2666,6 +2666,7 @@
     "restore": "元に戻す",
     "restoreAction": "{{name}}を元に戻す",
     "restored": "{{name}}がチームに戻りました。",
+    "restoredMany_other": "{{count}} 体のエージェントがチームに戻りました。",
     "emptyTitle": "エージェントのチームを作りましょう",
     "empty": "エージェントはそれぞれ役割を持ち、同じチャンネルで人と一緒に働きます。",
     "emptyViewerTitle": "エージェントのチームはここに表示されます",

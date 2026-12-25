@@ -2758,6 +2758,8 @@
     "restore": "Wiederherstellen",
     "restoreAction": "{{name}} wiederherstellen",
     "restored": "{{name}} ist wieder im Team.",
+    "restoredMany_one": "{{count}} Agent ist wieder im Team.",
+    "restoredMany_other": "{{count}} Agenten sind wieder im Team.",
     "emptyTitle": "Stell dein Team aus Agenten zusammen",
     "empty": "Jeder Agent hat eine Rolle und arbeitet mit den Personen zusammen, in denselben Kanälen.",
     "emptyViewerTitle": "Dein Team aus Agenten erscheint hier",

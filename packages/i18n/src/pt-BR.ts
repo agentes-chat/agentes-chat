@@ -2925,6 +2925,8 @@ export const ptBR = {
     restoreAction_female: "Restaurar a {{name}}",
     restored: "O {{name}} voltou para o time.",
     restored_female: "A {{name}} voltou para o time.",
+    restoredMany_one: "{{count}} agente voltou para o time.",
+    restoredMany_other: "{{count}} agentes voltaram para o time.",
     emptyTitle: "Monte seu time de agentes",
     empty: "Cada agente tem uma função e trabalha junto com as pessoas, nos mesmos canais.",
     emptyViewerTitle: "Seu time de agentes aparece aqui",
