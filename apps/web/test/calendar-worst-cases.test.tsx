@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, test } from "bun:test";
+import { applyStyles, styleOf } from "@agenteschat/ui/testing";
 import { setupDom } from "@agenteschat/ui/testing/dom";
 
 setupDom();
@@ -8,6 +9,7 @@ import { addDays, startOfWeek } from "@agenteschat/client/lib/calendar";
 import { toYmd } from "@agenteschat/client/lib/format";
 import { PHONE_QUERY } from "@agenteschat/ui";
 import { act, cleanup, fireEvent, within } from "@testing-library/react";
+import { appCss } from "./app-css";
 import { pinFileClock } from "./clock";
 import { ADA_ID, ATLAS_ID, createFakeApi, ENG_ID, ORG_ID, seedState, withRightHand } from "./fake-api";
 import { fakeVoiceCalls } from "./fakes/calls";
@@ -23,16 +25,18 @@ afterEach(() => {
 });
 
 /**
- * The calendar with what breaks it (break-ui): a 63-character reminder, a reminder beside a meeting at its time,
- * reminders a quarter of an hour apart, long, non-Latin and right-to-left names, one with no spaces, faces with no
- * photo, an emoji first, 40 guests, a three-day bar, due dates with and without someone, six meetings at once, many
- * items on one day, a reminder at 23:50. CI's geometry check lays out every screen these tests reach, at 1280, 390
- * and 320.
+ * The calendar with what breaks it (break-ui): a 63-character reminder, one of several paragraphs, a reminder beside a
+ * meeting at its time, reminders a quarter of an hour apart, long, non-Latin and right-to-left names, one with no
+ * spaces, faces with no photo, an emoji first, 40 guests, a three-day bar, due dates with and without someone, six
+ * meetings at once, many items on one day, a reminder at 23:50. CI's geometry check lays out every screen these tests
+ * reach, at 1280, 390 and 320.
  */
 const monday = startOfWeek(new Date());
 const on = (day: number, h: number, m = 0) =>
   new Date(monday.getFullYear(), monday.getMonth(), monday.getDate() + day, h, m).toISOString();
 const LONG_REMINDER = "Conferir os boletos vencidos e mandar o resumo para a diretoria";
+const NOTES_LINK = "https://example.com/relatorios/mensal";
+const PARAGRAPHS = `Comparar o relatório do mês com o anterior.\nO modelo está em ${NOTES_LINK}\n\n${"Anotar o que mudou em cada categoria e a causa provável. ".repeat(10).trim()}`;
 const NO_SPACES = "Planejamento_trimestral_da_plataforma";
 const ARABIC = "مراجعة خطة الإطلاق مع فريق التصميم والتسويق";
 const MEET = "https://meet.google.com/abc-defg-hij";
@@ -195,6 +199,7 @@ const go = async (view: "agenda" | "week" | "month", { phone = false, day = 0 } 
         ...tuesday,
         reminderAt("rem-tue-9", "Ligar para o banco", FOX_ID, on(1, 9)),
         reminderAt("rem-long", LONG_REMINDER, FOX_ID, on(3, 7)),
+        reminderAt("rem-paragraphs", PARAGRAPHS, ADA_ID, on(3, 8)),
         reminderAt("rem-early", "Bom dia", ADA_ID, on(2, 9)),
         reminderAt("rem-quarter", "Fila do suporte", ATLAS_ID, on(2, 9, 15)),
         reminderAt("rem-monday", "Resumo da semana", ATLAS_ID, on(0, 9)),
@@ -301,6 +306,40 @@ describe("the calendar at its worst", () => {
     expect(screen().getByText(ARABIC).closest("li")?.querySelector(".cal-list__where")?.textContent).toBe(
       "Chamada, 1 h",
     );
+  });
+
+  for (const phone of [false, true])
+    test(`a reminder of several paragraphs: two lines in the list, the whole text in its card${phone ? " (phone)" : ""}`, async () => {
+      const unstyle = applyStyles(await appCss("pages/calendar.css"));
+      try {
+        await go("agenda", { phone, day: 3 });
+        const name = screen().getByText((_, el) => el?.textContent === PARAGRAPHS && el.children.length === 0);
+        expect(styleOf(name, "-webkit-line-clamp")).toBe("2");
+        await click(name.closest("button") as Element);
+        const card = within(screen().getByRole("region", { name: (n) => n.startsWith("Comparar o relatório") }));
+        const words = card.getByRole("heading", { level: 3 });
+        expect(words.textContent).toBe(PARAGRAPHS);
+        expect(styleOf(words, "white-space")).toBe("pre-line");
+        expect(styleOf(words, "font-weight")).toBe("400");
+        expect(card.getByRole("link", { name: NOTES_LINK }).getAttribute("href")).toBe(NOTES_LINK);
+      } finally {
+        unstyle();
+      }
+    });
+
+  test("month: a reminder of several paragraphs takes two lines of its day, in the list of all the day's too", async () => {
+    const unstyle = applyStyles(await appCss("pages/calendar.css"));
+    try {
+      await go("month");
+      const [block] = screen().getAllByRole("button", { name: /^Comparar o relatório/ });
+      const day = block?.closest(".cal-month__day") as HTMLElement;
+      await click(within(day).getByRole("button", { name: /^Mais \d/ }));
+      const inList = within(screen().getByRole("dialog")).getByRole("button", { name: /^Comparar o relatório/ });
+      for (const el of [block, inList])
+        expect(styleOf(el?.querySelector(".cal-ev__name") as Element, "-webkit-line-clamp")).toBe("2");
+    } finally {
+      unstyle();
+    }
   });
 
   for (const phone of [false, true])
