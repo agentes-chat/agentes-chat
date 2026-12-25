@@ -60,7 +60,7 @@ interface Read {
 
 /**
  * What is read of a workspace's own export, as a zip or the folder it was extracted to: its bundle alone, however large
- * the wiki and the Drive beside it are. Anything else, whole.
+ * the wiki and the Drive beside it are. Anything else is `items`, whole.
  */
 function withoutExtras<T extends { path: string }>(items: T[]): T[] {
   const bundle = items.find(({ path }) => {
@@ -97,14 +97,17 @@ export async function readImportFiles(
 }
 
 async function readArchive(blob: Blob, path: string) {
-  if (blob.size > ARCHIVE_LIMITS.bytes) {
-    throw new ImportError("tooLarge", { kind: "bytes", have: blob.size, max: ARCHIVE_LIMITS.bytes, name: path });
-  }
   const head = new Uint8Array(await blob.slice(0, 2).arrayBuffer());
   const zip = head[0] === 0x50 && head[1] === 0x4b;
   const gzip = head[0] === 0x1f && head[1] === 0x8b;
   if (/\.zip$/i.test(path) ? !zip : /\.(tar\.gz|tgz)$/i.test(path) && !gzip) throw new ImportError("corrupt");
-  return unwrap(zip ? await fromZip(blob) : await fromTar(blob, gzip), false);
+  return unwrap(zip ? await fromZip(blob, path) : await fromTar(blob, gzip, path), false);
+}
+
+function archiveWithin(blob: Blob, path: string) {
+  if (blob.size > ARCHIVE_LIMITS.bytes) {
+    throw new ImportError("tooLarge", { kind: "bytes", have: blob.size, max: ARCHIVE_LIMITS.bytes, name: path });
+  }
 }
 
 /**
@@ -169,19 +172,19 @@ function unwrap({ files, junk }: Read, folder: boolean) {
 
 const decoder = new TextDecoder();
 
-async function fromZip(blob: Blob): Promise<Read> {
+async function fromZip(blob: Blob, archive: string): Promise<Read> {
   const entries = await readZip(blob).catch(() => {
     throw new ImportError("corrupt");
   });
   const out: Read = { files: [], junk: [] };
-  const kept = withoutExtras(
-    entries.flatMap((entry) => {
-      const path = safePath(entry.name);
-      if (!JUNK.test(path)) return [{ entry, path }];
-      out.junk.push(path);
-      return [];
-    }),
-  );
+  const own = entries.flatMap((entry) => {
+    const path = safePath(entry.name);
+    if (!JUNK.test(path)) return [{ entry, path }];
+    out.junk.push(path);
+    return [];
+  });
+  const kept = withoutExtras(own);
+  if (kept === own) archiveWithin(blob, archive);
   // Declared sizes cost nothing here: an entry is read only when wanted, and never past its declared size.
   const declared = kept.reduce((sum, { entry }) => sum + entry.size, 0);
   keptWithin(kept.length, declared);
@@ -308,7 +311,8 @@ function numeric(block: Uint8Array, at: number, length: number): number {
  * are read later as a slice of the archive, unpacked again the first time a file of a .tar.gz is asked for, up to
  * where the last file ends.
  */
-async function fromTar(blob: Blob, gzip: boolean): Promise<Read> {
+async function fromTar(blob: Blob, gzip: boolean, archive: string): Promise<Read> {
+  archiveWithin(blob, archive);
   const unpack = () => blob.stream().pipeThrough(new DecompressionStream("gzip"));
   const stream = gzip ? unpack() : blob.stream();
   const bytes = new Bytes(stream.getReader(), blob.size);

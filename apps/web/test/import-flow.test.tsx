@@ -531,7 +531,7 @@ describe("Configurações → Importar e exportar", () => {
     const sheet = sheetOf("Trazer de outro workspace");
     expect([...sheet.querySelectorAll(".imp-do .ac-mediarow__head")].map((b) => b.textContent)).toEqual([
       "Baixe o arquivo do outro workspace",
-      "Solte aqui o .json",
+      "Solte aqui",
     ]);
     expect(sheet.textContent).toContain(
       "Lá, em Configurações\u00a0›\u00a0Importar e exportar\u00a0›\u00a0Baixar o arquivo.",

@@ -231,7 +231,7 @@ describe("archives", () => {
     };
     const names = async (read: ReturnType<typeof readImportFiles>) => (await read).files.map((f) => f.name);
     // Past the limits of any other archive.
-    await withLimits({ entries: 1, unpacked: padded.length }, async () => {
+    await withLimits({ entries: 1, unpacked: padded.length, bytes: 100 }, async () => {
       const { files } = await readImportFiles([archive(zip({ "agentes-chat.json": padded, ...beside }), "acme.zip")]);
       expect(files.map((f) => f.name)).toEqual(["agentes-chat.json"]);
       expect(parseImport(files)).toMatchObject({ agents: [{ name: "Ada" }], leftOut: [] });
