@@ -4,6 +4,7 @@ import { fileCards } from "@agenteschat/client/lib/card-files";
 import {
   extensionOf,
   fileIcon,
+  fitsMarkdown,
   formatBytes,
   isCodeName,
   isConvertedPicture,
@@ -14,13 +15,14 @@ import {
   isSvgFile,
   MAX_COLORED_CHARS,
   MAX_CONVERTED_BYTES,
+  MAX_FILE_PARTS,
   MAX_PREVIEW_BYTES,
   MAX_TEXT_PREVIEW_BYTES,
   previewKind,
   previewType,
   textOfBytes,
 } from "@agenteschat/client/lib/files";
-import { notebookParts } from "@agenteschat/client/lib/ipynb";
+import { type NotebookPart, notebookParts } from "@agenteschat/client/lib/ipynb";
 import { Button, Icon, KindMark, Spinner, Tip, VideoPlayer, type VideoPlayerLabels } from "@agenteschat/ui";
 import { type ReactNode, useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -31,6 +33,7 @@ import { useOrg } from "@/components/org-context";
 import { ownLetters } from "@/lib/font-letters";
 import { Markdown } from "@/lib/markdown";
 import { objectUrls } from "@/lib/object-urls";
+import { drawsTooMuch } from "@/lib/svg-size";
 import { useArtifactDownload } from "./ArtifactActions";
 import { FileAudio } from "./FileAudio";
 import { PageView } from "./HtmlFrame";
@@ -364,6 +367,17 @@ function FileRest({ content, artifactId, version, title, known }: FileParts & { 
   );
 }
 
+/** Under the pages, cells or cards of a file: how many more it has than are shown. */
+function NotShown({ left }: { left: number }) {
+  const { t } = useTranslation();
+  if (left <= 0) return null;
+  return (
+    <p className="small muted">
+      +{left} · {t("files.previewFailed")}
+    </p>
+  );
+}
+
 /** A picture most browsers can't draw, converted here once it is open: on the stage, or a scan's pages in a column. */
 function ConvertedPicture({
   content,
@@ -423,11 +437,7 @@ function ConvertedPicture({
             loading="lazy"
           />
         ))}
-        {left > 0 && (
-          <p className="small muted">
-            +{left} · {t("files.previewFailed")}
-          </p>
-        )}
+        <NotShown left={left} />
       </div>
     );
   const src = pages?.[0]?.url ?? null;
@@ -585,10 +595,11 @@ function FileSvg({
 }: Pick<Parameters<typeof FileView>[0], "content" | "artifactId" | "version" | "title" | "onSwipe">) {
   const { t } = useTranslation();
   const { text: svg, failed } = usePageText(content, artifactId, version, true);
+  const tooMuch = useMemo(() => svg !== null && drawsTooMuch(svg), [svg]);
   const src = useMemo(() => svg && `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`, [svg]);
   return (
     <div className="file-view file-view--image">
-      {failed ? (
+      {failed || tooMuch ? (
         <p className="small muted">{t("files.previewFailed")}</p>
       ) : (
         <ImageZoom src={src || null} alt={t("files.imageAlt", { title })} onSwipe={onSwipe} />
@@ -597,30 +608,49 @@ function FileSvg({
   );
 }
 
+/** A notebook's plot. One whose bytes are damaged says so: the browser would leave its place empty. */
+function Plot({ part, title }: { part: Extract<NotebookPart, { kind: "image" }>; title: string }) {
+  const { t } = useTranslation();
+  const [failed, setFailed] = useState(false);
+  if (failed) return <p className="small muted">{t("live.canvas.imageFailed")}</p>;
+  return (
+    <img
+      src={part.src}
+      width={part.width}
+      height={part.height}
+      alt={t("files.imageAlt", { title })}
+      onError={() => setFailed(true)}
+    />
+  );
+}
+
 /**
  * A text file's text: JSON formatted and code highlighted as a code block reads them, Markdown and a notebook's cells
  * drawn, a calendar's events and a contact file's people as what they say. A very long one is plain text, and so are
- * the cells of a notebook with that much to color or draw.
+ * the cells of a notebook with that much to color or draw. A notebook or a contact file with nothing to draw is the
+ * text it is.
  */
 function FileText({ content, text, title }: { content: ArtifactFileContent; text: string; title: string }) {
-  const { i18n } = useTranslation();
+  const { t, i18n } = useTranslation();
   const ext = extensionOf(content.name);
-  const parts = useMemo(() => (ext === "ipynb" ? notebookParts(text) : null), [ext, text]);
+  const parts = useMemo(() => (ext === "ipynb" && notebookParts(text)) || [], [ext, text]);
   const cards = useMemo(
     () => (["ics", "vcf"].includes(ext) ? fileCards(text, i18n.language) : []),
     [ext, text, i18n.language],
   );
-  const long = (parts ?? []).reduce((n, p) => n + ("text" in p && p.kind !== "output" ? p.text.length : 0), 0);
-  const plain = long > MAX_COLORED_CHARS;
-  if (parts)
+  const drawn = useMemo(
+    () => fitsMarkdown(parts.flatMap((p) => (p.kind === "markdown" || p.kind === "code" ? [p.text] : [])).join("\n")),
+    [parts],
+  );
+  if (!text.trim()) return <p className="small muted">{t("missions.files.empty")}</p>;
+  if (parts.length > 0)
     return (
       <div className="file-view__doc file-view__cells">
-        {parts.map((part, i) => {
+        {parts.slice(0, MAX_FILE_PARTS).map((part, i) => {
           // biome-ignore-start lint/suspicious/noArrayIndexKey: a file's parts never move
-          if (part.kind === "markdown" && !plain) return <Markdown key={i} source={part.text} title={title} />;
-          if (part.kind === "code" && !plain) return <CodeBlock key={i} lang={part.lang} text={part.text} />;
-          if (part.kind === "image")
-            return <img key={i} src={part.src} width={part.width} height={part.height} alt="" />;
+          if (part.kind === "markdown" && drawn) return <Markdown key={i} source={part.text} title={title} />;
+          if (part.kind === "code" && drawn) return <CodeBlock key={i} lang={part.lang} text={part.text} />;
+          if (part.kind === "image") return <Plot key={i} part={part} title={title} />;
           return (
             <pre key={i} className="file-view__text">
               <code>{part.text}</code>
@@ -628,21 +658,20 @@ function FileText({ content, text, title }: { content: ArtifactFileContent; text
           );
           // biome-ignore-end lint/suspicious/noArrayIndexKey: a file's parts never move
         })}
+        <NotShown left={parts.length - MAX_FILE_PARTS} />
       </div>
     );
   if (cards.length > 0)
     return (
       <div className="file-view__doc file-view__cells">
-        {cards.map((card, i) => (
+        {cards.slice(0, MAX_FILE_PARTS).map((card, i) => (
           // biome-ignore lint/suspicious/noArrayIndexKey: a file's cards never move
           <section key={i} className="file-view__card">
             <h3>{card.title || content.name}</h3>
-            {card.lines.map((line, n) => (
-              // biome-ignore lint/suspicious/noArrayIndexKey: a card's lines never move
-              <p key={n}>{line}</p>
-            ))}
+            {card.lines.length > 0 && <p>{card.lines.join("\n")}</p>}
           </section>
         ))}
+        <NotShown left={cards.length - MAX_FILE_PARTS} />
       </div>
     );
   if (text.length > MAX_COLORED_CHARS)
@@ -652,7 +681,7 @@ function FileText({ content, text, title }: { content: ArtifactFileContent; text
       </pre>
     );
   if (isJsonFile(content.name, content.contentType)) return <CodeBlock lang="json" text={text} />;
-  if (isMarkdownFile(content.name, content.contentType))
+  if (isMarkdownFile(content.name, content.contentType) && fitsMarkdown(text))
     return (
       <div className="file-view__doc">
         <Markdown source={text} title={title} />

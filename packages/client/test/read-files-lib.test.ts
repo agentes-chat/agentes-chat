@@ -85,6 +85,15 @@ describe("a notebook's parts", () => {
     ]);
   });
 
+  test("words in lists without end are no words, and never bring the page down", () => {
+    const deep = `${"[".repeat(100_000)}"a"${"]".repeat(100_000)}`;
+    const book = `{"cells":[{"cell_type":"code","source":["x",${deep}],"outputs":[{"traceback":[${deep},"no"]}]}]}`;
+    expect(notebookParts(book)).toEqual([
+      { kind: "code", text: "x", lang: "python" },
+      { kind: "output", text: "no" },
+    ]);
+  });
+
   test("anything else is none, however it is broken", () => {
     for (const text of ["", "[]", "null", "{", '{"cells":1}']) expect(notebookParts(text)).toBeNull();
     expect(notebookParts('{"cells":[null,{"cell_type":"code","source":5,"outputs":[1]}]}')).toEqual([]);
@@ -148,5 +157,15 @@ describe("calendar and contact files", () => {
       { title: "Bo", lines: ["Acme, Sales", "bo@example.com", "1 Main St, Springfield, 00000, USA"] },
     ]);
     expect(fileCards("just words", "en")).toEqual([]);
+    const fruit = "BEGIN:VCARD\nFN;ENCODING=QUOTED-PRINTABLE:abc=20=F0=9F=8D=8B 🍋 a=b\nEND:VCARD";
+    expect(fileCards(fruit, "en")).toEqual([{ title: "abc 🍋 🍋 a=b", lines: [] }]);
+  });
+
+  test("one card closed again and again takes its lines once", () => {
+    const n = 2_000;
+    const start = performance.now();
+    const cards = fileCards(`${"BEGIN:VCARD\n".repeat(n)}${"TEL:1\n".repeat(n)}${"END:VCARD\n".repeat(n)}`, "en");
+    expect(cards.reduce((all, card) => all + card.lines.length, 0)).toBe(n);
+    expect(performance.now() - start).toBeLessThan(1_000);
   });
 });

@@ -4,6 +4,7 @@ import {
   detailsAt,
   firstMentioned,
   headingOf,
+  INLINE,
   internalIds,
   parseMarkdown,
   readsAsPageTitle,
@@ -297,6 +298,9 @@ describe("long lines", () => {
     expect(tableAt(["a | b", `${blank}x`], 0)).toBeNull();
     expect(tableAt(["a | b", "--- | ---", `+${blank}x | 1`], 0)?.table.align).toEqual(["left", "right"]);
     parseMarkdown(`<details>\n<summary></summary>${"</summary>x".repeat(10_000)}\r`);
+    // Brackets and addresses nothing closes.
+    expect("[".repeat(100_000).match(INLINE)).toBeNull();
+    expect("[a](".repeat(25_000).match(INLINE)).toBeNull();
     // A line separator, as documents paste it, ends no line here.
     expect(parseMarkdown(`<details>${blank}x\u2028y`, { details: true })[0]?.type).toBe("details");
     expect(internalIds(`id${blank}x`)).toEqual([]);

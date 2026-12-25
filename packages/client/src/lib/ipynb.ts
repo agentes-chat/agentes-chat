@@ -5,8 +5,9 @@ export type NotebookPart =
   /** A plot: a `data:` address, only ever for a picture element. */
   | { kind: "image"; src: string; width?: number; height?: number };
 
-/** Notebooks keep a text whole or as its lines. */
-const joined = (v: unknown) => (Array.isArray(v) ? v.join("") : typeof v === "string" ? v : "");
+/** Notebooks keep a text whole or as its lines; anything else among them, a list in a list without end, is no words. */
+const joined = (v: unknown, by = "") =>
+  Array.isArray(v) ? v.filter((line) => typeof line === "string").join(by) : typeof v === "string" ? v : "";
 const record = (v: unknown) => (v && typeof v === "object" ? (v as Record<string, unknown>) : {});
 const list = (v: unknown) => (Array.isArray(v) ? v.map(record) : []);
 /** The colors a terminal's error text carries. */
@@ -44,10 +45,7 @@ export function notebookParts(text: string): NotebookPart[] | null {
     for (const out of list(cell.outputs)) {
       const data = record(out.data);
       const type = ["image/png", "image/jpeg"].find((t) => data[t]);
-      const said =
-        joined(out.text) ||
-        joined(data["text/plain"]) ||
-        (Array.isArray(out.traceback) ? out.traceback.join("\n") : joined(out.evalue));
+      const said = joined(out.text) || joined(data["text/plain"]) || joined(out.traceback, "\n") || joined(out.evalue);
       if (type) {
         const bytes = joined(data[type]).replace(/\s/g, "");
         parts.push({ kind: "image", src: `data:${type};base64,${bytes}`, ...pngSize(bytes) });

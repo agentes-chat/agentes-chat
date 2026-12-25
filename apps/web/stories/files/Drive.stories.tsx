@@ -436,7 +436,7 @@ export const ConvertedPhoto: StoryObj = openedFile(
   ".file-view--image img",
 );
 
-/** A notebook's cells, what they printed and an error. */
+/** A notebook's cells, what they printed, an error and a plot whose bytes are damaged. */
 export const Notebook: StoryObj = openedFile(
   "sales-by-month.ipynb",
   () =>
@@ -450,10 +450,14 @@ export const Notebook: StoryObj = openedFile(
           outputs: [{ output_type: "stream", text: "48210\n" }],
         },
         { cell_type: "code", source: "total / 0", outputs: [{ output_type: "error", evalue: "division by zero" }] },
+        { cell_type: "code", source: "plot(orders)", outputs: [{ data: { "image/png": "aGk=" } }] },
       ],
     }),
   ".file-view__cells .code-card",
 );
+
+/** A text file with no text in it. */
+export const EmptyText: StoryObj = openedFile("notes.txt", () => "\n", ".file-view > p");
 
 /** A calendar file's event, in its own words. */
 export const CalendarFile: StoryObj = openedFile(

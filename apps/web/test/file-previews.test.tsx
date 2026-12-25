@@ -3,7 +3,8 @@ import { setupDom } from "@agenteschat/ui/testing/dom";
 
 setupDom();
 
-import { cleanup, within } from "@testing-library/react";
+import { MAX_FILE_PARTS } from "@agenteschat/client/lib/files";
+import { cleanup, fireEvent, within } from "@testing-library/react";
 import { objectUrls } from "@/lib/object-urls";
 import type { DrawablePicture } from "@/lib/picture-file";
 import { createFakeApi, fakeLiveOf, ORG_ID, seedState } from "./fake-api";
@@ -96,6 +97,86 @@ test("a notebook with too much code to color is plain text, its plots still draw
   expect(dialog.querySelector(".code-card")).toBeNull();
   expect(dialog.querySelector(".file-view__cells > .file-view__text")?.textContent?.length).toBe(240_000);
   expect(dialog.querySelector(".file-view__cells > img")).not.toBeNull();
+});
+
+test("a notebook with nothing to draw shows its text, never an empty page", async () => {
+  const code = (outputs: unknown[]) => ({ cell_type: "code", source: "", metadata: {}, outputs });
+  for (const cells of [[], [code([])], [code([{ output_type: "display_data", data: { "text/html": "<b>12</b>" } }])]]) {
+    const text = JSON.stringify({ cells, metadata: {}, nbformat: 4, nbformat_minor: 5 });
+    const dialog = await opened("novo.ipynb", text);
+    expect(dialog.querySelector(".file-view__cells")).toBeNull();
+    expect(dialog.querySelector(".file-view__text")?.textContent).toBe(text);
+    cleanup();
+  }
+});
+
+test("a file with more cells or people than a page holds shows the first ones and how many are left", async () => {
+  const cells = Array.from({ length: MAX_FILE_PARTS + 7 }, () => ({ cell_type: "raw", source: "a" }));
+  let dialog = await opened("longo.ipynb", JSON.stringify({ cells }));
+  expect(dialog.querySelectorAll(".file-view__cells > .file-view__text")).toHaveLength(MAX_FILE_PARTS);
+  expect(dialog.querySelector(".file-view__cells > p")?.textContent).toStartWith("+7 · ");
+  cleanup();
+  dialog = await opened("todos.vcf", "BEGIN:VCARD\nFN:Bia\nEND:VCARD\n".repeat(MAX_FILE_PARTS + 1), "text/vcard");
+  expect(dialog.querySelectorAll(".file-view__card")).toHaveLength(MAX_FILE_PARTS);
+  expect(dialog.querySelector(".file-view__cells > p")?.textContent).toStartWith("+1 · ");
+}, 30_000);
+
+test("a notebook's damaged plot says so in words", async () => {
+  const book = { cells: [{ cell_type: "code", source: "", outputs: [{ data: { "image/png": PLOT } }] }] };
+  const dialog = await opened("vendas.ipynb", JSON.stringify(book));
+  const plot = dialog.querySelector(".file-view__cells > img") as HTMLImageElement;
+  expect(plot.alt).toBe("Imagem: vendas.ipynb");
+  fireEvent.error(plot);
+  expect(dialog.querySelector(".file-view__cells > img")).toBeNull();
+  expect(dialog.querySelector(".file-view__cells")?.textContent).toBe("A imagem não carregou");
+});
+
+test("an empty text file says it is empty", async () => {
+  for (const [name, body] of [
+    ["vazio.txt", " \n"],
+    ["vazio.md", "\n\n"],
+    ["vazio.ipynb", ""],
+  ] as const) {
+    const dialog = await opened(name, body, "text/plain");
+    expect(dialog.querySelector(".file-view")?.textContent).toBe("Ainda vazio.");
+    cleanup();
+  }
+});
+
+test("a text with more marks, lines or pieces than a page can lay out is the plain text it is", async () => {
+  const marks = "a\n\n".repeat(20_000);
+  let dialog = await opened("notas.md", marks);
+  expect(dialog.querySelector(".md")).toBeNull();
+  expect(dialog.querySelector(".file-view__text")?.textContent).toBe(marks);
+  cleanup();
+  // A list of numbers, one a line once formatted, and a script kept on one line.
+  dialog = await opened("numeros.json", `[${"1,".repeat(20_000)}1]`);
+  expect(dialog.querySelectorAll(".code-line")).toHaveLength(1);
+  expect(dialog.querySelector(".code-card__code")?.textContent).toStartWith("[\n  1,\n  1,");
+  cleanup();
+  dialog = await opened("app.min.js", "a(1);".repeat(2_000));
+  expect(dialog.querySelectorAll(".code-tok")).toHaveLength(0);
+  expect(dialog.querySelector(".code-card__code")?.textContent).toBe("a(1);".repeat(2_000));
+});
+
+test("a drawing of parts used by parts is never drawn past what a page can; an ordinary one is", async () => {
+  const drawing = (levels: number) =>
+    `<svg xmlns="http://www.w3.org/2000/svg"><g id="a0"><rect width="9" height="9"/></g>${Array.from(
+      { length: levels },
+      (_, i) => `<g id="a${i + 1}">${`<use href="#a${i}"/>`.repeat(10)}</g>`,
+    ).join("")}</svg>`;
+  let dialog = await opened("logo.svg", drawing(2), "image/svg+xml");
+  expect(dialog.querySelector(".file-view--image img")?.getAttribute("src")).toStartWith("data:image/svg+xml");
+  cleanup();
+  dialog = await opened("logo.svg", drawing(9), "image/svg+xml");
+  expect(dialog.querySelector(".file-view--image img")).toBeNull();
+  expect(dialog.querySelector(".file-view--image")?.textContent).toBe(
+    "Não deu para mostrar a prévia. Baixe o arquivo para abrir.",
+  );
+  cleanup();
+  // One that leads back to itself draws, as the browser leaves that use out.
+  dialog = await opened("logo.svg", '<svg xmlns="http://www.w3.org/2000/svg"><g id="a"><use href="#a"/></g></svg>');
+  expect(dialog.querySelector(".file-view--image img")).not.toBeNull();
 });
 
 test("a contact file reads as its people", async () => {

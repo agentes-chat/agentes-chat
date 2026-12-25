@@ -327,9 +327,10 @@ export function taskLines(source: string): number[] {
 }
 
 // Code, bold, italic (not inside words, so `snake_case` and URLs stay as typed), links, bare URLs,
-// wiki links, ~~strikethrough~~.
+// wiki links, ~~strikethrough~~. A link's words and address are bounded so that a run of "[" nothing closes doesn't
+// read the rest of the text from each one.
 export const INLINE =
-  /(`[^`]+`)|(\*\*[^*]+?\*\*|__[^_]+?__)|((?<![\w*])\*[^*\s][^*]*?\*(?![\w*])|(?<![\w_])_[^_\s][^_]*?_(?![\w_]))|(\[[^\]]+\]\([^)\s]+\))|(https?:\/\/[^\s<>()]*[^\s<>().,;:!?'"])|(\[\[[^[\]\n]+\]\])|(~~[^~\s](?:[^~]*?[^~\s])?~~)/;
+  /(`[^`]+`)|(\*\*[^*]+?\*\*|__[^_]+?__)|((?<![\w*])\*[^*\s][^*]*?\*(?![\w*])|(?<![\w_])_[^_\s][^_]*?_(?![\w_]))|(\[[^\]]{1,1000}\]\([^)\s]{1,4000}\))|(https?:\/\/[^\s<>()]*[^\s<>().,;:!?'"])|(\[\[[^[\]\n]+\]\])|(~~[^~\s](?:[^~]*?[^~\s])?~~)/;
 export const SAFE_URL = /^(https?:|mailto:)/i;
 
 /**

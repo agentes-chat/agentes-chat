@@ -23,6 +23,17 @@ export const MAX_PREVIEW_BYTES = 25 * 1024 * 1024;
 export const MAX_CONVERTED_BYTES = 100 * 1024 * 1024;
 /** Text shows with its code's colors, or drawn as Markdown, up to this many characters: past them a page stalls. */
 export const MAX_COLORED_CHARS = 200_000;
+/** A notebook's cells or a contact file's people shown, at most: each is a card of its own. */
+export const MAX_FILE_PARTS = 2_000;
+/** Lines and marks, each of them a piece of the page: a browser lays them out in time that grows with their square. */
+const MAX_MARKS = 30_000;
+/** Blocks in blocks are each read again by the one around them. */
+const MAX_DETAILS = 500;
+/** Whether a text is drawn as Markdown or left as the plain text it is: past so much to draw, a page stalls. */
+export const fitsMarkdown = (text: string) =>
+  text.length <= MAX_COLORED_CHARS &&
+  (text.match(/[\n*_`[|~]/g)?.length ?? 0) <= MAX_MARKS &&
+  (text.match(/<details/gi)?.length ?? 0) <= MAX_DETAILS;
 
 /**
  * How a file shows inline: from its bytes (`image`, `pdf`, `video`, `audio`, and `page`, an HTML file drawn as a page

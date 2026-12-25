@@ -18,8 +18,10 @@ const unquoted = (value: string) =>
   new TextDecoder().decode(
     Uint8Array.from(
       value
-        .match(/=[0-9A-F]{2}|[\s\S]/gi)
-        ?.flatMap((c) => (c.length === 3 ? [Number.parseInt(c.slice(1), 16)] : [...new TextEncoder().encode(c)])) ?? [],
+        .match(/=[0-9A-F]{2}|[^=]+|=/gi)
+        ?.flatMap((c) =>
+          c.length === 3 && c.startsWith("=") ? [Number.parseInt(c.slice(1), 16)] : [...new TextEncoder().encode(c)],
+        ) ?? [],
     ),
   );
 
@@ -124,7 +126,9 @@ export function fileCards(text: string, locale: string): FileCard[] {
           one("NOTE"),
         ].filter(Boolean),
       });
-    }
+    } else continue;
+    // One closed again and again around the same lines would copy them all each time.
+    props = [];
   }
   return cards;
 }
