@@ -1,6 +1,8 @@
 import type { ConnectorDef } from "@agenteschat/client";
 import {
   keys,
+  useAgentGroupAction,
+  useAgentGroups,
   useAgentProposal,
   useAiChoice,
   useAllAgents,
@@ -88,6 +90,7 @@ import { useConnectAi } from "@/components/connect-ai-context";
 import { MailIcon } from "@/components/MailConnect";
 import { useMediaQuery } from "@/components/NavDrawer";
 import { useOrg } from "@/components/org-context";
+import { SectorSelect } from "@/components/SectorSelect";
 import { agentCoverGround, agentCoverOptions, facePool } from "@/components/Sky";
 import { useTextLimit } from "@/hooks/useTextLimit";
 import { fullLook, lookOf } from "@/lib/look";
@@ -164,6 +167,8 @@ export interface Draft {
   name: string;
   /** Its role (the cargo under its name); unset, its starting point's. */
   role?: string;
+  /** Its department (`agent_groups`); unset, none. */
+  groupId?: string | null;
   /** What it does, in its own voice: its bubble on the card, its first message, its setup's `hello`. */
   what: string;
   look: Look;
@@ -267,6 +272,8 @@ export function NewAgentDialog({
   const dms = useDms(org.id);
   const library = useSkills(org.id);
   const create = useCreateAgent(org.id);
+  const sectors = useAgentGroups(org.id).data ?? [];
+  const groupAction = useAgentGroupAction(org.id);
   // "Edit first" on an agent's proposal: the list's place holds the proposal; it starts on the AI it suggests.
   const review = request.proposal ?? null;
   const proposed = review?.card.params.draft;
@@ -415,6 +422,8 @@ export function NewAgentDialog({
     };
   };
   const draft = drafts[sel] ?? fresh(sel);
+  // One deleted meanwhile is none.
+  const groupId = sectors.find((g) => g.id === draft.groupId)?.id ?? null;
   const update = (patch: Partial<Draft>) => setDrafts((all) => ({ ...all, [sel]: { ...draft, ...patch } }));
   const look: Look = preview ? { ...draft.look, ...preview } : draft.look;
   const name = draft.name.trim();
@@ -708,6 +717,8 @@ export function NewAgentDialog({
       // The rest one part at a time: what fails is said, and it still ends on the new agent.
       const failures: unknown[] = [];
       await savePart(failures, () => brain.apply(agent.id));
+      if (groupId)
+        await savePart(failures, () => groupAction.mutateAsync({ type: "move", agentId: agent.id, groupId }));
       // A proposal's channels as the card shows them (only where I may put an agent), and the one its routine reports in
       // while the routine stays.
       const joinIds = reviewing
@@ -1460,6 +1471,11 @@ export function NewAgentDialog({
       />
     </Field>
   );
+  const sectorField = managesAgents && sectors.length > 0 && (
+    <Field label={t("agentGroups.group")}>
+      <SectorSelect value={groupId} onChange={(id) => update({ groupId: id })} manage={false} />
+    </Field>
+  );
   // From scratch, while it has no name: three that fit what it will do, each tried on in its bubble when pointed at.
   const ideasLine = ideas.length > 0 && (
     <span className="nac__names">
@@ -1719,6 +1735,7 @@ export function NewAgentDialog({
                         {nameField}
                         {roleField}
                       </div>
+                      {sectorField}
                       {emailRow}
                       {ideasLine}
                       {sel !== "zero" && whatField}
