@@ -13,7 +13,7 @@ export async function crewOn(url: string, others: string[], options: Parameters<
   const port = Number(process.env.EXTENSION_TEST_PORT ?? 49784);
   const origin = `http://127.0.0.1:${port}`;
   const fixture = await browserFixture(others, { ...options, env: { PUBLIC_URL: origin, ...options.env } });
-  const { t, api, owner, agentIds, paired, working } = fixture;
+  const { t, api, owner, agentIds, paired, working, speakFrom } = fixture;
   const server = Bun.serve({ port, hostname: "127.0.0.1", idleTimeout: 120, fetch: (r) => t.app.fetch(r) });
   const ctx = await launch();
   const close = async () => {
@@ -28,7 +28,15 @@ export async function crewOn(url: string, others: string[], options: Parameters<
     const popup = await ctx.newPage();
     await popup.goto(`chrome-extension://${new URL(sw.url()).host}/panel.html`);
     const tell = <T>(message: object) => popup.evaluate<T>(`chrome.runtime.sendMessage(${JSON.stringify(message)})`);
-    const agents = await Promise.all(agentIds.map((agent) => working(agent, { team: agentIds })));
+    /** One request to all of them, as the panel sends it. What they were asked before is over by then. */
+    const request = () => {
+      const id = crypto.randomUUID();
+      return Promise.all(agentIds.map((agent, i) => working(agent, { team: agentIds, clientId: `${id}:${i}` })));
+    };
+    let agents = await request();
+    const again = async () => {
+      agents = await request();
+    };
     // This browser in place of the fixture's own.
     const { code } = (await (await owner(`${api}/devices/browsers`, { json: { agentIds } })).json()) as {
       code: string;
@@ -40,6 +48,8 @@ export async function crewOn(url: string, others: string[], options: Parameters<
       if (value?.online) break;
       await Bun.sleep(100);
     }
+    const credential = "chrome.storage.local.get('credential').then(({ credential }) => credential.token)";
+    speakFrom(await popup.evaluate<string>(credential));
     const tabId = await popup.evaluate<number>(
       `chrome.tabs.query({url:${JSON.stringify(`${url}*`)}}).then(([t])=>t.id)`,
     );
@@ -84,7 +94,7 @@ export async function crewOn(url: string, others: string[], options: Parameters<
         isError: isError || !!left,
       };
     };
-    return { page, popup, tell, tabId, agentIds, seen: shared.value.seen ?? {}, ask, close };
+    return { page, popup, tell, tabId, agentIds, seen: shared.value.seen ?? {}, ask, again, close };
   } catch (error) {
     await close();
     throw error;
