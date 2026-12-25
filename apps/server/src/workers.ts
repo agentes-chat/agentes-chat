@@ -750,7 +750,7 @@ export function startWorkers(deps: WorkerDeps) {
       { onError: (runId, error) => log.warn("a stale run couldn't be recovered", { runId, error: String(error) }) },
     );
     if (r.resumed.length + r.failed.length + r.requeued.length > 0) log.info("stale runs recovered", r);
-    // Held too long by a pause of all agents: it never runs (ADR 0339).
+    // Held too long by a pause of all agents: it never runs (ADR 0340).
     const late = await endLatePausedRuns({ db, pubsub: deps.pubsub });
     if (late > 0) log.info("runs paused for too long ended", { runs: late });
     // Long work whose run ended without closing it (a crash between the two) gets its end, once (ADR 0121 §7).

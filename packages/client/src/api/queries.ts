@@ -10941,7 +10941,7 @@ export function useContinueTasks(orgId: string) {
   });
 }
 
-/** Pauses every agent and routine of the workspace, or lets them go on (administrators, ADR 0339). */
+/** Pauses every agent and routine of the workspace, or lets them go on (administrators, ADR 0340). */
 export function usePauseAgents(orgId: string) {
   const api = useApi();
   const qc = useQueryClient();

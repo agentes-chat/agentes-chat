@@ -111,7 +111,7 @@ const Mission = z
     status: Status,
     agentsPaused: z.literal(true).optional().openapi({
       description:
-        "In a list, active with nothing running: an admin paused every agent (ADR 0339), so nobody works on it now.",
+        "In a list, active with nothing running: an admin paused every agent (ADR 0340), so nobody works on it now.",
     }),
     repoDir: z.string(),
     branch: z.string().nullable().openapi({

@@ -172,7 +172,7 @@ finish", with no reason and no way on.
 
 ## Addendum (2026-12-25): pausing every agent
 
-An admin pauses every agent and routine from this page, and resumes them (ADR 0339). `paused` in the read says since
+An admin pauses every agent and routine from this page, and resumes them (ADR 0340). `paused` in the read says since
 when and who; null while they work, absent on an older server. Paused, that is the first row of what holds the work,
 with Resume for admins. A task it parked has `wait.code` `agents_paused` and reads "Paused"; its `held` is
 `computer_busy`, so an app that doesn't know the pause says it waits its turn, never that someone must answer.

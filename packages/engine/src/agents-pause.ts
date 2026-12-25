@@ -14,7 +14,7 @@ import { AgentsPausedError, orgStanding, workRefusal } from "./standing";
 const { agentRuns, agentRunSteps, channels, organizations, users } = schema;
 
 /**
- * An admin's pause of every agent and routine of the workspace (ADR 0339), from the task manager. The people's own
+ * An admin's pause of every agent and routine of the workspace (ADR 0340), from the task manager. The people's own
  * switch, never the operator's hold (`standing.ts`): each has its columns, its words and who may lift it.
  *
  * - A run at work is checkpointed as at a server's stop and parked (`parkForPause` in the executor), and so is any

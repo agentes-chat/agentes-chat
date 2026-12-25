@@ -2723,7 +2723,7 @@ export interface ApiClient {
     taskSteps?(orgId: string, runId: string): Promise<TaskSteps>;
     /** Continues runs paused near a limit (`wait.canContinue`) or stopped for lack of credit (`canContinue`). */
     continueTasks?(orgId: string, runIds: string[]): Promise<{ continued: number }>;
-    /** Pauses every agent and routine of the workspace (administrators, ADR 0339). */
+    /** Pauses every agent and routine of the workspace (administrators, ADR 0340). */
     pauseAgents?(orgId: string): Promise<{ paused: AgentsPause | null }>;
     /** Lets them go on: only what that pause stopped. */
     resumeAgents?(orgId: string): Promise<{ resumed: number }>;
