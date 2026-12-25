@@ -8,10 +8,10 @@ import { FADE_IN } from "@/ui/entrances";
 import { SPACE } from "@/ui/rhythm";
 import { useDirectory } from "../shared/hooks";
 
-/** It comes up from this many points lower, at once, and takes this long to stand. */
-const RISES: [number, number, number] = [46, 0, 900];
+/** It comes up from this many points lower, once the card just answered is off its place, and takes this long to stand. */
+const RISES: [number, number, number] = [46, 140, 900];
 /** The words come once it is out of their way. */
-const WORDS_AFTER_MS = 360;
+const WORDS_AFTER_MS = 500;
 
 /**
  * At the inbox's head when nothing waits on you: the sun over the page's sky (the moon on a dark one) and two short

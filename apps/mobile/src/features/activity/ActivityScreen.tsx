@@ -27,7 +27,7 @@ import {
   useFirstLoad,
   useReducedMotion,
 } from "@/ui";
-import { CLOSES_UP, FADE_IN_LATE, FADE_OUT, LIFT_OUT } from "@/ui/entrances";
+import { CLOSES_UP, FADE_IN_LATE, FADE_OUT, LIFT_OUT, MOVES_WITH } from "@/ui/entrances";
 import { router } from "@/ui/navigation";
 import { SPACE } from "@/ui/rhythm";
 import { LIST_FIRST } from "../chats/logic";
@@ -178,8 +178,9 @@ export function ActivityScreen() {
           <NothingWaits key={orgId} cheer={cheer} />
         ) : null}
       </View>
-      {/* The words and their list go up as what is over them leaves, and down as it comes. */}
-      <Animated.View layout={reduced ? undefined : CLOSES_UP}>
+      {/* The words and their list go up as what is over them leaves, and down as it comes. By time and not on a spring,
+          which a slow frame holds back: what comes is timed to find its place free. */}
+      <Animated.View layout={reduced ? undefined : MOVES_WITH}>
         <InboxFilters
           value={filter}
           onChange={choose}
