@@ -2,7 +2,7 @@ import { callSeats } from "@agenteschat/client/lib/call-seat";
 import { light } from "@agenteschat/tokens";
 import { useSegments } from "expo-router";
 import { StatusBar } from "expo-status-bar";
-import { createContext, type ReactNode, useContext, useEffect, useMemo } from "react";
+import { createContext, type ReactNode, useContext, useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { StyleSheet, View } from "react-native";
 import { SafeAreaInsetsContext, useSafeAreaInsets } from "react-native-safe-area-context";
@@ -38,6 +38,9 @@ export function useCallOn(): CallSession | null {
 const GROUND = light.ok;
 const WORDS = "#ffffff";
 
+/** Longer than a screen takes to slide away. */
+const LEAVES_MS = 500;
+
 /** The bar is drawn above already, or this is over what it belongs under. */
 const Above = createContext(false);
 
@@ -58,7 +61,14 @@ export function CallTop({
 }) {
   const above = useContext(Above);
   const off = useCallBarOff();
-  const up = useInCall() && on && !off && !above;
+  // A page of no workspace slides away under it.
+  const [stays, setStays] = useState(on);
+  useEffect(() => {
+    if (on) return setStays(true);
+    const gone = setTimeout(() => setStays(false), LEAVES_MS);
+    return () => clearTimeout(gone);
+  }, [on]);
+  const up = useInCall() && (on || stays) && !off && !above;
   const insets = useSafeAreaInsets();
   const under = useMemo(() => (up ? { ...insets, top: 0 } : insets), [up, insets]);
   const edges = useContext(EdgeInsetApplicationContext);

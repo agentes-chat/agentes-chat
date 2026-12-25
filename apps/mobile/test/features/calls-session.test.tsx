@@ -445,12 +445,15 @@ test("the bar is over the pages while the call is on, which are laid out as unde
     return null;
   };
   let whole: (on: boolean) => void = () => undefined;
+  let outside: (on: boolean) => void = () => undefined;
   function App() {
     const [on, set] = useState(false);
+    const [out, setOut] = useState(false);
     whole = set;
+    outside = setOut;
     return (
       <SafeAreaInsetsContext.Provider value={{ top: 59, bottom: 34, left: 0, right: 0 }}>
-        <CallTop on={false}>
+        <CallTop on={out}>
           <CallTop inside>
             <Page />
             {on ? <Whole /> : null}
@@ -471,6 +474,11 @@ test("the bar is over the pages while the call is on, which are laid out as unde
   expect([bar(), words().includes("top 59")]).toEqual([0, true]);
   await act(async () => whole(false));
   expect(bar()).toBe(1);
+  // A page of no workspace over the app's own, then gone again: one bar all the way.
+  for (const out of [true, false, null]) {
+    await act(async () => (out === null ? Bun.sleep(550) : outside(out)));
+    expect([out, bar(), words().includes("top 0")]).toEqual([out, 1, true]);
+  }
   await act(async () => void leaveCall());
   await settle();
   expect([bar(), words().includes("top 59")]).toEqual([0, true]);
