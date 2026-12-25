@@ -437,6 +437,13 @@ const ACTS_FIRST = "claude-sonnet-5-5";
 const claudeModelId = (model: string | undefined) =>
   CLAUDE_CODE_MODELS.find((o) => o.value === model)?.modelId ?? model ?? null;
 
+/**
+ * Whether a run on `plan` acts before it thinks. Read instead of `plan.thinking`: a run may go on with another
+ * account's brain or another model than it started with (ADR 0041 §6), and neither works that way.
+ */
+export const actsFirst = (plan: Pick<BrainPlan, "kind" | "model" | "thinking">) =>
+  plan.thinking !== undefined && plan.kind === "claude_code" && claudeModelId(plan.model) === ACTS_FIRST;
+
 /** Per provider, the models a workspace chose for Automático's tiers (Settings, ADR 0087). */
 export type AutoModels = Record<string, Partial<Record<ModelTier, string>>>;
 

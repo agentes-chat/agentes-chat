@@ -3,6 +3,7 @@ import { MACHINE_PROTOCOL_VERSION } from "@agenteschat/adapters";
 import { eq, schema } from "@agenteschat/db";
 import {
   type Brain,
+  type BrainTurn,
   createFakeJudge,
   createJobHandlers,
   drainOutbox,
@@ -63,8 +64,11 @@ describe("a closing message", () => {
   });
 });
 
-/** An agent on the person's computer, on Automático, whose turn ends with `text`, asked from beside a shared page. */
-async function closesWith(text: string, page: "act" | "answer") {
+/**
+ * An agent on the person's computer, on Automático, whose turn ends with `text`, asked from beside a shared page.
+ * `limited`: its account is at its plan's limit, and the person's Codex account takes the run.
+ */
+async function closesWith(text: string, page: "act" | "answer", limited = false) {
   const judged = (kind: string, id: string, _: unknown, question: { instructions: unknown }) => {
     if (kind === "auto_model") return { tier: "medium", effort: "high", page }[id];
     if (kind === "follow_through") return "done";
@@ -87,12 +91,25 @@ async function closesWith(text: string, page: "act" | "answer") {
     .update(schema.agents)
     .set({ machineId, brain: "claude_code", brainModel: "auto", brainEffort: "auto" })
     .where(eq(schema.agents.id, f.agent.id));
-  const brain: Brain = {
-    kind: "claude_code",
-    async *run() {
+  if (limited) {
+    const [own, next] = [Bun.randomUUIDv7(), Bun.randomUUIDv7()];
+    const [at, resetsAt] = [new Date().toISOString(), new Date(Date.now() + 3600_000).toISOString()];
+    const usage = { windows: [{ kind: "five_hour", usedPercent: 100, resetsAt }], source: "turn", at };
+    const account = { orgId: f.org.id, machineId, status: "active", createdBy: f.owner.id, shared: true };
+    await f.db.insert(schema.machineAccounts).values([
+      { ...account, id: own, kind: "claude_code", label: "Claude", usage: usage as never },
+      { ...account, id: next, kind: "codex", label: "ChatGPT", email: "ada@example.com" },
+    ]);
+    await f.db.update(schema.agents).set({ brainAccountId: own }).where(eq(schema.agents.id, f.agent.id));
+  }
+  const turns: Array<Pick<BrainTurn, "thinking"> & { kind: Brain["kind"] }> = [];
+  const brain = (kind: Brain["kind"]) => (): Brain => ({
+    kind,
+    async *run(turn) {
+      turns.push({ kind, thinking: turn.thinking });
       yield { type: "done", text };
     },
-  };
+  });
   const status: MachineStatus = {
     id: machineId,
     orgId: f.org.id,
@@ -101,7 +118,11 @@ async function closesWith(text: string, page: "act" | "answer") {
     execAllowed: true,
     os: "darwin",
     protocol: MACHINE_PROTOCOL_VERSION,
-    executors: { claude: { version: "2.1.353", loggedIn: true }, detectedAt: new Date().toISOString() },
+    executors: {
+      claude: { version: "2.1.353", loggedIn: true },
+      codex: { version: "0.200.0" },
+      detectedAt: new Date().toISOString(),
+    },
   };
   await postPersonMessage({ db: f.db, pubsub: f.pubsub }, f.owner.id, f.org.id, f.general.id, {
     body: "@dev muda o horário da loja pra 9h às 18h",
@@ -111,20 +132,30 @@ async function closesWith(text: string, page: "act" | "answer") {
     f.db,
     createJobHandlers({
       ...f.jobDeps,
-      brains: { claude_code: () => brain },
+      brains: { claude_code: brain("claude_code"), codex: brain("codex") },
       machines: { status: async () => status },
     }),
   );
   const said = await listMessages(f.db, f.owner.id, f.org.id, f.general.id);
   const steps = await f.db.select().from(schema.agentRunSteps).where(eq(schema.agentRunSteps.kind, "model_call"));
-  return { reply: said.at(-1)?.body, narration: steps.map(({ data }) => data.narration) };
+  return { reply: said.at(-1)?.body, narration: steps.map(({ data }) => data.narration), turns };
 }
 
 test("the person gets the reply alone, and the notes are with the run's steps", async () => {
-  expect(await closesWith(`${NOTE}\n\n${REPLY}`, "act")).toEqual({ reply: REPLY, narration: [NOTE] });
+  expect(await closesWith(`${NOTE}\n\n${REPLY}`, "act")).toEqual({
+    reply: REPLY,
+    narration: [NOTE],
+    turns: [{ kind: "claude_code", thinking: "between_tools" }],
+  });
 });
 
 test("a turn that thinks before it writes has no notes: its message is all reply", async () => {
   const { reply } = await closesWith(`${NOTE}\n\n${REPLY}`, "answer");
+  expect(reply).toBe(`${NOTE}\n\n${REPLY}`);
+});
+
+test("at its plan's limit the run goes on with a ChatGPT account, which thinks as it always does: all of it is reply", async () => {
+  const { reply, turns } = await closesWith(`${NOTE}\n\n${REPLY}`, "act", true);
+  expect(turns).toEqual([{ kind: "codex", thinking: undefined }]);
   expect(reply).toBe(`${NOTE}\n\n${REPLY}`);
 });

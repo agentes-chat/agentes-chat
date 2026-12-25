@@ -93,6 +93,7 @@ import {
   type AutoLine,
   type AutoModelRecord,
   type AutoModels,
+  actsFirst,
   autoApplied,
   autoLine,
   autoModelFor,
@@ -4727,7 +4728,7 @@ async function executeRunInner(
       const chosen = {
         tier: choice.tier,
         effort: applied.effort ?? null,
-        ...(brainPlan.thinking ? { thinking: brainPlan.thinking } : {}),
+        ...(actsFirst(brainPlan) ? { thinking: brainPlan.thinking } : {}),
         brain: brainPlan.kind,
         model: (brainPlan.kind === "model" ? thinker.model : brainPlan.model) ?? null,
         reason: choice.reason,
@@ -4933,7 +4934,7 @@ async function executeRunInner(
     }).catch(() => "");
   /** What a turn that acts before it thinks wrote to the person, apart from its notes to itself (`closingNotes`). */
   const apartFromNotes = async (text: string) =>
-    plan.thinking
+    actsFirst(plan)
       ? closingNotes(judge, {
           orgId: run.orgId,
           agentId: run.agentId,
@@ -9745,7 +9746,7 @@ function brainTurnOf(
     ...(options.reattach ? { reattach: true as const } : {}),
     ...(plan.account ? { account: plan.account } : {}),
     ...(plan.effort ? { effort: plan.effort } : {}),
-    ...(plan.thinking ? { thinking: plan.thinking } : {}),
+    ...(actsFirst(plan) ? { thinking: plan.thinking } : {}),
     ...(speed ? { speed } : {}),
     ...(agent.contextTokens ? { contextTokens: agent.contextTokens } : {}),
     ...(plan.kind !== "model" && zone ? { timeZone: zone } : {}),
