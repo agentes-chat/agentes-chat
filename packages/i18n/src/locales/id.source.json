@@ -19811,6 +19811,9 @@
   "proposals.leftOut": {
     "value": "Left out"
   },
+  "proposals.reviewLine.noReviewLegacy": {
+    "value": "The change couldn't be reviewed at the time."
+  },
   "proposals.reviewLine.noAnswer": {
     "value": "The review gave no answer about it."
   },
@@ -23635,6 +23638,9 @@
   },
   "issues.work.label": {
     "value": "{{name}}'s work"
+  },
+  "issues.work.downstream": {
+    "value": "Delegated work"
   },
   "issues.work.runningTitle": {
     "value": "{{name}} is working on it"

@@ -8288,6 +8288,7 @@
     "leftOutBy_female": "Descartado por {{name}}",
     "leftOut": "Descartado",
     "reviewLine": {
+      "noReviewLegacy": "No se pudo revisar el cambio en ese momento.",
       "noAnswer": "La revisión no dio respuesta sobre esto.",
       "leftOut": "La revisión no vio motivo para aplicarlo ahora.",
       "ruleRefused": "La regla que añadiría fue rechazada por las comprobaciones de contenido.",
@@ -10034,6 +10035,7 @@
     "work": {
       "label": "Trabajo de {{name}}",
       "label_female": "Trabajo de {{name}}",
+      "downstream": "Trabajo delegado",
       "runningTitle": "{{name}} está trabajando en ella",
       "runningTitle_female": "{{name}} está trabajando en ella",
       "waitingTitle": "{{name}} te está esperando",
