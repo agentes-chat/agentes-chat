@@ -850,7 +850,7 @@ enum Launch {
     /// The main window on the server open now, hidden when started at login: its page runs as it does closed to the
     /// tray (conversations live, notifications, the badge), and opening the app shows it already loaded.
     Window { shown: bool },
-    /// After an update nobody asked for: the window as it was, on the page it was on.
+    /// After an update nobody asked for: the window as it was, on the page it was on, or on the first run.
     Back(Opens),
     /// The same with no server chosen yet and no window on screen.
     Nothing,
@@ -859,10 +859,10 @@ enum Launch {
 /// `back`: how the window was before an update nobody asked for.
 fn launch(chosen: bool, at_login: bool, back: Option<Opens>) -> Launch {
     match (chosen, back) {
-        (true, Some(opens)) => Launch::Back(opens),
-        (true, None) => Launch::Window { shown: !at_login },
         (false, Some(Opens::Hidden)) => Launch::Nothing,
-        (false, _) => Launch::FirstRun,
+        (_, Some(opens)) => Launch::Back(opens),
+        (true, None) => Launch::Window { shown: !at_login },
+        (false, None) => Launch::FirstRun,
     }
 }
 
@@ -1312,7 +1312,9 @@ mod tests {
                 assert_eq!(launch(true, at_login, Some(opens)), Launch::Back(opens));
             }
             assert_eq!(launch(false, at_login, Some(Opens::Hidden)), Launch::Nothing);
-            assert_eq!(launch(false, at_login, Some(Opens::Behind)), Launch::FirstRun);
+            for opens in [Opens::Behind, Opens::Minimized] {
+                assert_eq!(launch(false, at_login, Some(opens)), Launch::Back(opens));
+            }
         }
     }
 

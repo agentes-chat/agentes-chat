@@ -1,8 +1,8 @@
 //! The app updating itself while nobody uses the computer (ADR 0036 §9). The popover decides when (control/version.ts);
 //! here is what only this side can tell it of the moment (`update_moment`), and the main window coming back as it was
 //! once the new version opens: shown, minimized or closed to the tray, on its page, never in front and never with the
-//! keyboard. That goes through a small file: on Windows the installer opens the app again, and nothing more could be
-//! said to it than the arguments it had.
+//! keyboard (on Linux as far as X11 goes: on Wayland the desktop decides). That goes through a small file: on Windows the
+//! installer opens the app again, and nothing more could be said to it than the arguments it had.
 
 #[cfg(unix)]
 use std::path::Path;
@@ -42,6 +42,8 @@ pub enum Opens {
 #[derive(Debug, PartialEq, Serialize, Deserialize)]
 pub struct Back {
     at: u64,
+    /// The version that left it: still the one that runs, the install failed, and this start is the person's own.
+    from: String,
     pub window: Opens,
     page: Option<String>,
 }
@@ -63,7 +65,7 @@ pub fn keep(app: &AppHandle, by_itself: bool) {
     if let Some(dir) = path.parent() {
         let _ = std::fs::create_dir_all(dir);
     }
-    if let Ok(bytes) = serde_json::to_vec(&Back { at: now(), window, page }) {
+    if let Ok(bytes) = serde_json::to_vec(&Back { at: now(), from: version(app), window, page }) {
         let _ = std::fs::write(path, bytes);
     }
 }
@@ -75,16 +77,20 @@ pub fn forget(app: &AppHandle) {
     }
 }
 
-/// At the start, once: what the update that opened this version left, unless it is old.
+/// At the start, once: what the update that opened this version left, unless it is old or that version didn't come.
 pub fn take(app: &AppHandle) -> Option<Back> {
     let bytes = std::fs::read(file(app)?).ok()?;
     forget(app);
-    recent(&bytes, now())
+    left_by_another(&bytes, now(), &version(app))
 }
 
-fn recent(bytes: &[u8], now: u64) -> Option<Back> {
+fn version(app: &AppHandle) -> String {
+    app.package_info().version.to_string()
+}
+
+fn left_by_another(bytes: &[u8], now: u64, running: &str) -> Option<Back> {
     let back: Back = serde_json::from_slice(bytes).ok()?;
-    (back.at <= now && now - back.at <= WITHIN_SECS).then_some(back)
+    (back.from != running && back.at <= now && now - back.at <= WITHIN_SECS).then_some(back)
 }
 
 fn as_it_is(app: &AppHandle) -> Opens {
@@ -216,6 +222,21 @@ pub fn window_in_use() -> isize {
     unsafe { windows::Win32::UI::WindowsAndMessaging::GetForegroundWindow() }.0 as isize
 }
 
+/// Linux: our window, made hidden, shown under the others without asking for the keyboard, as X11 has it. Not with tao's
+/// `focused(false)`: that window takes no keyboard until it has drawn, so one minimized meanwhile opens without it. On
+/// Wayland a window can say neither.
+#[cfg(target_os = "linux")]
+pub fn show_behind(window: &tauri::Window) {
+    use gtk::prelude::*;
+    let Ok(native) = window.gtk_window() else { return };
+    native.set_focus_on_map(false);
+    native.show_all();
+    if let Some(surface) = native.window() {
+        surface.lower();
+    }
+    native.set_focus_on_map(true);
+}
+
 /// Windows shows a new window over the others, and a maximized one is activated as it shows: ours goes under the rest,
 /// and the keyboard back to the window that had it.
 #[cfg(target_os = "windows")]
@@ -240,16 +261,18 @@ mod tests {
     use super::*;
 
     #[test]
-    fn what_an_update_left_is_read_back_only_while_recent() {
+    fn what_an_update_left_is_read_back_only_while_recent_and_by_another_version() {
         let page = "https://chat.example.com/org/o1/c/c1";
-        let bytes = serde_json::to_vec(&Back { at: 1000, window: Opens::Minimized, page: Some(page.into()) }).unwrap();
-        let back = recent(&bytes, 1000 + WITHIN_SECS).unwrap();
+        let left = Back { at: 1000, from: "1.0.0".into(), window: Opens::Minimized, page: Some(page.into()) };
+        let bytes = serde_json::to_vec(&left).unwrap();
+        let back = left_by_another(&bytes, 1000 + WITHIN_SECS, "1.0.1").unwrap();
         assert_eq!(back.window, Opens::Minimized);
         assert_eq!(back.page().unwrap().as_str(), page);
-        assert_eq!(recent(&bytes, 1001 + WITHIN_SECS), None);
-        assert_eq!(recent(&bytes, 999), None, "the clock went back");
-        assert_eq!(recent(b"{}", 1000), None);
-        let odd = Back { at: 1000, window: Opens::Hidden, page: Some("not a page".into()) };
+        assert_eq!(left_by_another(&bytes, 1001 + WITHIN_SECS, "1.0.1"), None);
+        assert_eq!(left_by_another(&bytes, 999, "1.0.1"), None, "the clock went back");
+        assert_eq!(left_by_another(&bytes, 1000, "1.0.0"), None, "the install failed");
+        assert_eq!(left_by_another(b"{}", 1000, "1.0.1"), None);
+        let odd = Back { at: 1000, from: "1.0.0".into(), window: Opens::Hidden, page: Some("not a page".into()) };
         assert_eq!(odd.page(), None);
     }
 

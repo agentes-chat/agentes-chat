@@ -278,22 +278,28 @@ pub fn load_hidden(app: &AppHandle) -> Result<(), String> {
     come_back(app, Opens::Hidden, None)
 }
 
-/// The window as it was before the app updated itself (comeback.rs), on `page`: never in front, nor with the keyboard.
+/// The window as it was before the app updated itself (comeback.rs), on `page`, or on the first run with no server
+/// chosen yet: never in front, nor with the keyboard.
 pub fn come_back(app: &AppHandle, opens: Opens, page: Option<Url>) -> Result<(), String> {
     if app.get_webview(LABEL).is_some() {
         return Ok(());
     }
-    let site = site(app).ok_or("no server chosen yet")?;
-    let page = page.filter(|u| same_site(u, &site)).unwrap_or_else(|| site.clone());
+    let site = site(app);
+    let page = page.filter(|u| site.as_ref().is_some_and(|s| same_site(u, s))).or_else(|| site.clone());
     if opens == Opens::Hidden {
-        build(app, Some(page), opens)?;
+        build(app, page, opens)?;
     } else {
         #[cfg(target_os = "windows")]
         let in_use = crate::comeback::window_in_use();
         crate::background::showing(app);
-        build(app, Some(page), opens)?;
+        build(app, page, opens)?;
         OPENED.store(true, Ordering::Relaxed);
         let window = app.get_window(LABEL).ok_or("window not found")?;
+        #[cfg(target_os = "linux")]
+        crate::comeback::show_behind(&window);
+        if site.is_none() {
+            crate::app_layer::show_in_place(app, crate::app_layer::Route::first_run(None))?;
+        }
         // Made on screen and then minimized: none of the systems makes a window minimized.
         if opens == Opens::Minimized {
             let _ = window.minimize();
@@ -304,7 +310,7 @@ pub fn come_back(app: &AppHandle, opens: Opens, page: Option<Url>) -> Result<(),
         crate::comeback::settle_behind(&window, in_use);
     }
     // After it is made: before its cover is, a page on its way reads as one that is there.
-    if opens != Opens::Behind {
+    if let Some(site) = site.filter(|_| opens != Opens::Behind) {
         load_until_there(app, &site);
     }
     Ok(())
@@ -457,7 +463,8 @@ pub fn downloading() -> bool {
 }
 
 /// Makes the window, its site web view on `page` (blank when None), the cover and its bookkeeping; one that isn't
-/// `Front` never takes the keyboard, and a hidden one is out of sight until `front`.
+/// `Front` never takes the keyboard, and a hidden one is out of sight until `front`. On Linux only `Front` shows here
+/// (`comeback::show_behind`).
 fn build(app: &AppHandle, page: Option<Url>, opens: Opens) -> Result<(), String> {
     let splash = page.is_some();
     *MADE_ON.lock().unwrap_or_else(|e| e.into_inner()) = page.clone();
@@ -492,7 +499,7 @@ fn build(app: &AppHandle, page: Option<Url>, opens: Opens) -> Result<(), String>
         .unwrap_or(Theme::Light);
     let builder = WebviewWindowBuilder::new(app, LABEL, WebviewUrl::External(start))
         .title("agentes.chat")
-        .visible(opens != Opens::Hidden)
+        .visible(opens == Opens::Front || (opens != Opens::Hidden && !cfg!(target_os = "linux")))
         // Otherwise it takes no focus: wry brings the whole app forward on a Mac for a focused web view, over what the
         // person types in as they log in. On Linux the window manager would keep the keyboard from its first showing.
         .focused(opens == Opens::Front || cfg!(target_os = "linux"))
