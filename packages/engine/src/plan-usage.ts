@@ -11,13 +11,7 @@ import { modelLimitOf } from "@agenteschat/providers/plans";
 import { agentIdsWithDetails, canTalkTo, speakerFor } from "./audience";
 import { sha256 } from "./crypto";
 import { NotFoundError } from "./errors";
-import {
-  isDefaultAccountLabel,
-  LISTED_ACCOUNT_STATUSES,
-  type PlanServes,
-  servesOf,
-  usageFor,
-} from "./machine-accounts";
+import { isNamedAccount, LISTED_ACCOUNT_STATUSES, type PlanServes, servesOf, usageFor } from "./machine-accounts";
 import { requirePermission } from "./organizations";
 import { agentBudgetsThisMonth, budgetPercent, canViewCost, monthStartUtc } from "./usage";
 import { WEB_USAGE_PROVIDER } from "./web-tools";
@@ -69,7 +63,7 @@ export interface PlanAccountInfo {
   accountId: string | null;
   /** Null for the computer's own sign-in (the app names it). */
   label: string | null;
-  /** Its owner gave it its name (`isDefaultAccountLabel`); false for the computer's own sign-in. */
+  /** Its owner gave it its name (`isNamedAccount`); false for the computer's own sign-in. */
   named: boolean;
   plan: string | null;
   /** A key account's coding plan (`zai`, `kimi`…). */
@@ -258,9 +252,10 @@ interface Context {
       own: Partial<Record<AccountKind, PlanUsage>>;
       claudePlan: string | null;
       codexPlan: string | null;
-      claudeOut: boolean;
       /** The CLIs its runner says are signed in on their own there (`claude auth status`, Codex's `account/read`). */
       signedIn: AccountKind[];
+      /** The ones it says are signed out; in neither while it couldn't tell. */
+      signedOut: AccountKind[];
     }
   >;
   accounts: Map<string, { row: typeof machineAccounts.$inferSelect; ownerName: string | null }>;
@@ -280,6 +275,12 @@ interface Context {
     }
   >;
 }
+
+/** The CLIs whose own sign-in on the computer its runner says is `loggedIn`. */
+const ownSignInsOf = (executors: schema.MachineExecutors | null, loggedIn: boolean): AccountKind[] =>
+  (["claude_code", "codex"] as const).filter(
+    (k) => executors?.[k === "claude_code" ? "claude" : "codex"]?.loggedIn === loggedIn,
+  );
 
 async function loadContext(db: Database, orgId: string): Promise<Context> {
   const [machineRows, accountRows, agentRows] = await Promise.all([
@@ -332,10 +333,8 @@ async function loadContext(db: Database, orgId: string): Promise<Context> {
           own: m.executors?.ownUsage ?? {},
           claudePlan: m.executors?.claude?.plan ?? null,
           codexPlan: m.executors?.codex?.plan ?? null,
-          claudeOut: m.executors?.claude?.loggedIn === false,
-          signedIn: (["claude_code", "codex"] as const).filter(
-            (k) => m.executors?.[k === "claude_code" ? "claude" : "codex"]?.loggedIn === true,
-          ),
+          signedIn: ownSignInsOf(m.executors, true),
+          signedOut: ownSignInsOf(m.executors, false),
         },
       ]),
     ),
@@ -368,7 +367,11 @@ export interface UsageThinker {
   ownerUserId: string | null;
 }
 
-/** The account an agent thinks with today; null on the API, or on a computer's own sign-in that isn't its owner's. */
+/**
+ * The account an agent thinks with today; null on the API, or on a computer's own sign-in that isn't its owner's or is
+ * out: an agent taken off its last account is left there (`releaseAgents`), where often nobody ever signed in, and has
+ * no AI.
+ */
 function currentKey(ctx: Context, agentId: string, thinker?: UsageThinker): string | null {
   const stored = ctx.agents.get(agentId);
   const a =
@@ -383,8 +386,9 @@ function currentKey(ctx: Context, agentId: string, thinker?: UsageThinker): stri
       : stored;
   if (!a || a.archived || !a.machineId || !isAccountKind(a.brain)) return null;
   // A computer's own sign-in thinks only for the agents of the person who connected it (ADR 0059 §3).
-  const pairer = ctx.machines.get(a.machineId)?.pairer;
-  if (!a.accountId && (!pairer || pairer !== a.ownerId)) return null;
+  const machine = ctx.machines.get(a.machineId);
+  if (!a.accountId && (!machine?.pairer || machine.pairer !== a.ownerId || machine.signedOut.includes(a.brain)))
+    return null;
   return sourceKeyOf(a.machineId, a.brain, a.accountId);
 }
 
@@ -413,7 +417,7 @@ function accountOf(ctx: Context, key: string, viewerId: string | null): FoundAcc
         ownerName: machine.pairerName,
         mine: viewerId !== null && machine.pairer === viewerId,
         email: null,
-        signedOut: kind === "claude_code" && machine.claudeOut,
+        signedOut: machine.signedOut.includes(kind),
         serves: null,
         seat: null,
       },
@@ -432,7 +436,7 @@ function accountOf(ctx: Context, key: string, viewerId: string | null): FoundAcc
       kind,
       accountId: row.id,
       label: row.label,
-      named: !isDefaultAccountLabel(kind, row.label, row.provider),
+      named: isNamedAccount(row),
       plan: row.plan,
       provider: row.provider,
       ownerName,

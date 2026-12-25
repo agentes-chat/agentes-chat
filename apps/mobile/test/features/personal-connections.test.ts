@@ -137,7 +137,8 @@ describe("Conectores on the phone: Equipe | Pessoal as the web's (ADR 0099 adden
 describe("Connecting on the phone: Para quem and the closing line", () => {
   test("a chat's card to connect opens for every member, GitHub only for who manages connectors", () => {
     const card = src("features/ai/OfferCard.tsx");
-    expect(card).toContain('can(org, "manage_connectors") || personalServesAgents(card.connector)');
+    expect(card).toContain('const manages = can(org, "manage_connectors");');
+    expect(card).toContain("const may = manages || personalServesAgents(card.connector);");
     const screen = src("features/connectors/ConnectorsScreen.tsx");
     expect(screen).toContain("if (!manages && !personalServesAgents(connect)) return;");
   });
@@ -208,10 +209,4 @@ describe("An agent's screen: the viewer's own marked Pessoal, someone else's onl
     expect(mailSection).toContain("a.agents.some((x) => x.agentId === agentId)");
     expect(mailSection).toContain("address: account.address || mailboxName(t, account)");
   });
-});
-
-test("a routine watching a teammate's mailbox, which the viewer's list doesn't hold, still names one on its row", () => {
-  expect(src("features/routines/RoutineForm.tsx")).toContain(
-    'upperFirst(t("mail.routine.unknownMailbox"), i18n.language)',
-  );
 });

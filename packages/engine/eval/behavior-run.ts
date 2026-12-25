@@ -67,12 +67,12 @@ import {
   isNoReply,
   type Judge,
   type JudgeRequest,
+  listMembers,
   openDm,
   postPersonMessage,
   type ReplyRef,
   type RoutineBrief,
   startRoutineRun,
-  stretchCardOf,
   type ToolGateway,
   type ToolSource,
   withJudgeFallback,
@@ -138,7 +138,7 @@ export interface BehaviorCase {
     topic?: string;
     /** Channel only: everything after the first prior message (and the trigger) is a reply in its thread. */
     thread?: boolean;
-    prior?: CaseMessage[];
+    prior?: (Omit<CaseMessage, "body"> & { body: Line })[];
     trigger: Omit<CaseMessage, "body"> & { body: Line };
     /**
      * The trigger is a routine's firing (ADR 0053): its background run starts in the routine's room with
@@ -330,7 +330,6 @@ export interface RunOptions {
   apiKey: string;
   /** The real Anthropic provider, or the fake one in tests. */
   provider: ModelProvider;
-  maxToolTurns: number;
   /** Overrides every case's agent model. */
   agentModel?: string;
   /** TypeSafe key: the addressee classification uses Jev like production (the cheap model only without it). */
@@ -353,14 +352,16 @@ const TOGETHER = new Set(["note_reply", "follow_through", "mention_needs_nothing
 function inLanguage(
   conv: BehaviorCase["conversation"],
   lang?: string,
-): Omit<BehaviorCase["conversation"], "trigger" | "consultation" | "note"> & {
+): Omit<BehaviorCase["conversation"], "trigger" | "consultation" | "note" | "prior"> & {
   trigger: CaseMessage;
+  prior?: CaseMessage[];
   consultation?: { from: string; origin: string };
   note?: { from: string; origin: string };
 } {
   return {
     ...conv,
     trigger: { ...conv.trigger, body: lineIn(conv.trigger.body, lang) },
+    prior: conv.prior?.map((m) => ({ ...m, body: lineIn(m.body, lang) })),
     consultation: conv.consultation && { ...conv.consultation, origin: lineIn(conv.consultation.origin, lang) },
     note: conv.note && { ...conv.note, origin: lineIn(conv.note.origin, lang) },
   };
@@ -368,7 +369,7 @@ function inLanguage(
 
 /** Runs one case through the engine on a fresh in-memory database. */
 export async function runCase(c: BehaviorCase, options: RunOptions): Promise<CaseRun> {
-  const { apiKey, maxToolTurns } = options;
+  const { apiKey } = options;
   const { db, close } = await createTestDatabase();
   try {
     const keyWrapper = createLocalKeyWrapper(crypto.randomUUID().repeat(2));
@@ -379,12 +380,20 @@ export async function runCase(c: BehaviorCase, options: RunOptions): Promise<Cas
     const ownerName = conv.trigger.author !== "agent" ? conv.trigger.author : (personNames[0] ?? "Marina");
     const owner = await addPerson(db, ownerName);
     const { organization: org } = await createOrganization(db, owner.id, c.org);
+    // The cases expect sensitive actions to ask: the workspace asks for what is risky, not the new default `never`.
+    await db
+      .update(schema.organizationSettings)
+      .set({ approvalsLevel: "risky" })
+      .where(eq(schema.organizationSettings.orgId, org.id));
+    await db.update(schema.agents).set({ approvalsLevel: "risky" }).where(eq(schema.agents.orgId, org.id));
     const people = new Map([[ownerName, owner]]);
     for (const name of personNames.filter((n) => n !== ownerName)) {
       const p = await addPerson(db, name);
       await db.insert(schema.organizationMembers).values({ orgId: org.id, userId: p.id, role: "member" });
       people.set(name, p);
     }
+    // Joining gives a person their @handle; the rows above were written straight in.
+    await listMembers(db, org.id);
     const credential = await createCredential(db, keyWrapper, owner.id, org.id, {
       provider: "anthropic",
       label: "eval",
@@ -530,9 +539,8 @@ export async function runCase(c: BehaviorCase, options: RunOptions): Promise<Cas
       pubsub,
       maxOutputTokens: 16_000,
       contextMessages: 30,
-      // Production's depth backstop (`AGENT_MAX_HOPS`): the stretch limits bound agents that run on their own.
+      // Production's depth backstop (`AGENT_MAX_HOPS`).
       maxHops: 100,
-      maxToolTurns,
       tools,
       context,
       search,
@@ -1079,7 +1087,7 @@ export async function runCase(c: BehaviorCase, options: RunOptions): Promise<Cas
     // What the person reads as an agent's message: not a notice, a stretch's card or the line before slow work
     // (ADR 0207), which only starts a reply.
     const agentMessage = (m: (typeof here)[number]) =>
-      m.authorType === "agent" && !notice(m) && !stretchCardOf(m.meta) && !m.meta.sayNow && !returnedToRequest(m);
+      m.authorType === "agent" && !notice(m) && !m.meta.sayNow && !returnedToRequest(m);
     // Each line before slow work, and how long the person waited for it and for the reply after it.
     const saidNow = said.map((line) => {
       const from = startOf(line.runId);

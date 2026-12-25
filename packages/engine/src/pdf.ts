@@ -1,6 +1,7 @@
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { deflateSync } from "node:zlib";
+import { splitRow } from "@agenteschat/ui/markdown";
 import type { PdfImage } from "./office/pdf-images";
 import { parseTrueType, type TrueTypeFont } from "./ttf";
 
@@ -198,16 +199,24 @@ function wrap(runs: Run[], size: number, width: number): Run[][] {
       line = [];
       used = 0;
     }
-    // Never on an empty remainder: in a width below 0 not even that fits, and the loop would never end.
-    while (text && wWidth > width) {
-      let cut = text.length;
-      while (cut > 1 && textWidth(text.slice(0, cut), w.font, size) > width - used) cut--;
-      push(text.slice(0, cut), w.font);
-      lines.push(line);
-      line = [];
-      used = 0;
-      text = text.slice(cut);
-      wWidth = textWidth(text, w.font, size);
+    // Wider than a whole line: its letters fill one line after another, in one pass over them, so a long address or key
+    // takes no longer than the same letters in words.
+    if (wWidth > width) {
+      text = "";
+      let units = 0;
+      for (const ch of w.text) {
+        const own = charWidth(ch, w.font);
+        if (text && ((units + own) * size) / 1000 > width) {
+          push(text, w.font);
+          lines.push(line);
+          line = [];
+          text = "";
+          units = 0;
+        }
+        text += ch;
+        units += own;
+      }
+      wWidth = (units * size) / 1000;
     }
     push(text, w.font);
     used += wWidth;
@@ -228,13 +237,6 @@ export type MarkdownBlock =
   | { type: "code"; lines: string[] }
   | { type: "table"; rows: string[][] }
   | { type: "rule" };
-
-const cells = (line: string) =>
-  line
-    .trim()
-    .replace(/^\||\|$/g, "")
-    .split("|")
-    .map((c) => c.trim());
 
 /** Block-level Markdown, enough for reports and plans. */
 export function parseMarkdown(markdown: string): MarkdownBlock[] {
@@ -267,9 +269,9 @@ export function parseMarkdown(markdown: string): MarkdownBlock[] {
       continue;
     }
     if (line.trim().startsWith("|") && /^\s*\|?\s*:?-{2,}/.test(lines[i + 1] ?? "")) {
-      const rows = [cells(line)];
+      const rows = [splitRow(line)];
       i += 2;
-      while (i < lines.length && (lines[i] ?? "").trim().startsWith("|")) rows.push(cells(lines[i++] ?? ""));
+      while (i < lines.length && (lines[i] ?? "").trim().startsWith("|")) rows.push(splitRow(lines[i++] ?? ""));
       blocks.push({ type: "table", rows });
       continue;
     }

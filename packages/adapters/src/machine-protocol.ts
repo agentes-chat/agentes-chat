@@ -8,7 +8,7 @@ import type { PageLayout, PageLayoutRequest, PageSnapshot } from "./page-layout"
  */
 
 /** Bumped on breaking changes; the server refuses runners older than `MIN_RUNNER_PROTOCOL`. */
-export const MACHINE_PROTOCOL_VERSION = 123;
+export const MACHINE_PROTOCOL_VERSION = 126;
 export const MIN_RUNNER_PROTOCOL = 1;
 /** From this protocol on, requests carry `agent` and each agent works in its own folder. */
 export const AGENT_FOLDERS_PROTOCOL = 2;
@@ -324,7 +324,17 @@ export interface MachineSize {
   cores?: number;
   /** The system and its version (`macOS 26.1`, `Ubuntu 24.04`, `Windows 11`). Absent from an older runner. */
   system?: string;
+  /** Its maker's model (`Mac mini`, `ThinkPad X1 Carbon Gen 9`), where the firmware says one. Absent: older runner. */
+  model?: string;
+  /** What kind of box it is, from the model on a Mac and the firmware's chassis type elsewhere. Absent: unknown. */
+  formFactor?: FormFactor;
 }
+
+export const FORM_FACTORS = ["laptop", "desktop", "server"] as const;
+export type FormFactor = (typeof FORM_FACTORS)[number];
+
+/** The part of a computer's size that says which one it is (`runner.state.device`). */
+export type ReportedDevice = Pick<MachineSize, "model" | "formFactor">;
 
 /** A memory size as `MachineSize` says it: in GB (2^30 bytes), to 0.5. */
 export const halfGb = (bytes: number) => Math.round((bytes / 2 ** 30) * 2) / 2;
@@ -368,6 +378,11 @@ export interface MachineLoad {
    */
   diskParts?: DiskParts;
   /**
+   * What each agent's home holds, all kinds together (GB by agent id, one decimal, the largest `DISK_AGENTS_MAX`),
+   * measured with `diskParts`. Absent where it is, and from an older runner, as `oomKills`.
+   */
+  diskAgents?: Record<string, number>;
+  /**
    * What the agents' temporary folders hold in memory now (GB), ADR 0243: system mode on Linux. Absent from an older
    * runner: no protocol number, as `oomKills`.
    */
@@ -378,6 +393,9 @@ export interface MachineLoad {
 export const DISK_PARTS = ["projects", "apps", "agents", "caches", "system"] as const;
 export type DiskPart = (typeof DISK_PARTS)[number];
 export type DiskParts = Record<DiskPart, number>;
+
+/** The most agents `MachineLoad.diskAgents` names: the largest homes. */
+export const DISK_AGENTS_MAX = 200;
 
 /** How often the runner measures `diskParts`: `du` walks the whole disk. */
 export const DISK_PARTS_MS = 6 * 3600_000;
@@ -478,16 +496,32 @@ export interface BrowserSetup {
   queued?: number;
   desktop?: number;
   launch?: number;
+  /**
+   * What each command then took, in order, without those waits; the ones that shared a process are one
+   * (`click+wait+snapshot`). Names alone, never an argument. An older runner sends none.
+   */
+  commands?: { command: string; ms: number }[];
 }
+/** The steps of `BrowserSetup` a request waits on, before its commands. */
+export type BrowserWait = Exclude<keyof BrowserSetup, "commands">;
 
 /** A runner's `setup` as the server keeps it: the known steps, whole milliseconds up to an hour; null when none. */
 export function browserSetupOf(v: unknown): BrowserSetup | null {
   if (typeof v !== "object" || v === null) return null;
   const out: BrowserSetup = {};
+  const time = (ms: unknown): ms is number =>
+    typeof ms === "number" && Number.isInteger(ms) && ms >= 0 && ms <= 3_600_000;
   for (const key of ["worker", "install", "queued", "desktop", "launch"] as const) {
     const ms = (v as Record<string, unknown>)[key];
-    if (typeof ms === "number" && Number.isInteger(ms) && ms >= 0 && ms <= 3_600_000) out[key] = ms;
+    if (time(ms)) out[key] = ms;
   }
+  const { commands } = v as { commands?: unknown };
+  const ran = (Array.isArray(commands) ? commands.slice(0, BROWSER_LIMITS.batchCommands) : []).flatMap((c) =>
+    isObject(c) && typeof c.command === "string" && /^[a-z][\w:+-]{0,199}$/.test(c.command) && time(c.ms)
+      ? [{ command: c.command, ms: c.ms }]
+      : [],
+  );
+  if (ran.length > 0) out.commands = ran;
   return Object.keys(out).length > 0 ? out : null;
 }
 
@@ -883,6 +917,32 @@ export function parsePermissionNeeds(v: unknown): PermissionNeed[] {
   }
   return out;
 }
+/** At most this many agents are told of, and an error is cut to `WORKER_ERROR_CHARS`. */
+export const WORKER_FAILURES_MAX = 200;
+export const WORKER_ERROR_CHARS = 300;
+
+/** System mode: an agent whose worker can't start on this computer, so nothing it runs there starts (ADR 0096). */
+export interface WorkerFailure {
+  agentId: string;
+  /** When it first failed, since it last worked (ISO). */
+  since: string;
+  /** What the start said, for whoever takes care of the computer. */
+  error: string;
+}
+
+/** `hello.workersFailed` and `workers.changed`: one per agent. */
+export function parseWorkerFailures(v: unknown): WorkerFailure[] {
+  if (!Array.isArray(v)) return [];
+  const out = new Map<string, WorkerFailure>();
+  for (const f of v.slice(0, WORKER_FAILURES_MAX)) {
+    if (!isObject(f) || !isString(f.agentId) || !f.agentId || f.agentId.length > 64 || out.has(f.agentId)) continue;
+    if (!isString(f.since) || Number.isNaN(Date.parse(f.since))) continue;
+    const error = isString(f.error) ? f.error.slice(0, WORKER_ERROR_CHARS) : "";
+    out.set(f.agentId, { agentId: f.agentId, since: f.since, error });
+  }
+  return [...out.values()];
+}
+
 /**
  * From this protocol on, `access.pick`: someone who manages the computer asks, from the apps, for a folder to be
  * allowed there. The agentes.chat app on that computer shows who asks, and the person there picks the folder in the
@@ -1090,6 +1150,24 @@ export const CLI_RELEASES_PROTOCOL = 122;
  * runner reads the file whole and sends it in one request, so the server asks it for 256 MB at most.
  */
 export const PUSH_PARTS_PROTOCOL = 123;
+/**
+ * From this protocol on, `brain.turn` and `brain.warm` read `voice`: an agent's spoken answer in a call, by a process
+ * of its own that can use no tool. An older runner would run it as an ordinary turn, so the server never sends it one.
+ */
+export const VOICE_BRAIN_PROTOCOL = 124;
+/**
+ * From this protocol on, the runner reads `voice.yields`. An older one would close a process that speaks for one that
+ * decides, so the server never asks it to decide.
+ */
+export const VOICE_YIELDS_PROTOCOL = 125;
+/**
+ * From this protocol on, an `exec` sent with `hold` outlives a dropped link as a brain turn does (`HELD_TURN_PROTOCOL`):
+ * it runs on for `HELD_TURN_MS`, and an `exec` with the same `hold` on the next link takes it over. A runner starts one
+ * command per `hold`: asked again once it is gone, it answers `not_found`. A runner that restarted knows no `hold`, so
+ * the server says `reattach` whenever it asks again: that never starts anything. An older runner ignores both fields
+ * and would run the command again, so the server sends it no `reattach`.
+ */
+export const HELD_EXEC_PROTOCOL = 126;
 /** A form summary's bounds: its fields, its submit controls and one label, in characters. */
 export const CAPTCHA_FORM_LIMITS = { fields: 24, submits: 8, label: 120 } as const;
 /** The most UTF-8 bytes one serialized CAPTCHA challenge takes. */
@@ -1726,7 +1804,7 @@ export const USAGE_PROBE_KINDS: readonly AccountKind[] = ["claude_code", "codex"
 export const isAccountId = (v: unknown): v is string =>
   typeof v === "string" && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/.test(v);
 
-/** How hard a computer brain thinks (Claude Code `--effort`; Codex maps `xhigh`/`max` to `high`). */
+/** How hard a computer brain thinks (Claude Code `--effort`, Codex `model_reasoning_effort`). */
 export type BrainEffort = "low" | "medium" | "high" | "xhigh" | "max";
 export const BRAIN_EFFORTS: readonly BrainEffort[] = ["low", "medium", "high", "xhigh", "max"];
 export const isBrainEffort = (v: unknown): v is BrainEffort =>
@@ -2169,44 +2247,18 @@ export function browserTabsOf(v: unknown): BrowserTabs | undefined {
 /** Where people get Google Chrome, which agents' browsers run on (ADR 0133). */
 export const CHROME_DOWNLOAD_URL = "https://www.google.com/chrome/";
 
-/** What a runner's update or install says on a computer without Google Chrome (no root to install it). */
-export const CHROME_NEEDED = `This computer has no Google Chrome, so the agents' browser runs on Chrome for Testing, which agentes.chat fetches and which doesn't update itself. For a browser that does, install Google Chrome from ${CHROME_DOWNLOAD_URL}`;
+/** Google's own `.deb` of Google Chrome stable for a Debian architecture; installing it adds Google's apt repository. */
+export const googleChromeDebUrl = (arch: "amd64" | "arm64" | string) =>
+  `https://dl.google.com/linux/direct/google-chrome-stable_current_${arch}.deb`;
+
+/** The one command that installs Google Chrome on a Debian or Ubuntu computer, for a person with sudo. */
+export const CHROME_LINUX_COMMAND = `curl -fsSLo /tmp/google-chrome.deb ${googleChromeDebUrl("$(dpkg --print-architecture)")} && sudo apt-get install -y /tmp/google-chrome.deb`;
 
 /**
- * The Chrome for Testing build a runner outside system mode fetches into its home when the computer has no browser of
- * its own (ADR 0133, addendum 2026-12-03): one version, each system's zip checked against its SHA-256 before it is
- * unpacked. It never updates itself: the pin moves with the runner.
+ * What a runner's update or install says on a computer without Google Chrome that it can't install it on (Linux
+ * without root; the runner installs it itself elsewhere, ADR 0133 addendum 2026-12-22).
  */
-export const CHROME_FOR_TESTING_VERSION = "158.0.8127.107";
-/** Chrome for Testing's names for the systems it is built for (the zip is `chrome-<target>.zip`). */
-export type ChromeForTestingTarget = "linux-arm64" | "linux64" | "mac-arm64" | "mac-x64" | "win64";
-export const CHROME_FOR_TESTING_SHA256: Record<ChromeForTestingTarget, string> = {
-  "linux-arm64": "18368baabebfa6cef247752a0c2778f431ed03c3940f64befea8b8fe2cee6d10",
-  linux64: "6cd5523dce2a8fe69e1578f36602afcee2ddda3d89ca8030abe25d60929353f7",
-  "mac-arm64": "e4d6b2ed13ff288fc7500bb6e7398a20c173e74457f8514c0fb930811952f300",
-  "mac-x64": "49db2fdd120d18f9ca856ddffd1c99e4308ae839e52898c44e1652b0b65a686e",
-  win64: "d0a7815ae8a34213d3ebf1a212f012b19465d85d2d1518158e3fe27126214337",
-};
-export const chromeForTestingUrl = (target: ChromeForTestingTarget) =>
-  `https://storage.googleapis.com/chrome-for-testing-public/${CHROME_FOR_TESTING_VERSION}/${target}/chrome-${target}.zip`;
-
-/**
- * Linux on ARM, where Google makes no Chrome, runs the distribution's Chromium instead (ADR 0153): Debian's package
- * (`/usr/bin/chromium`), else Ubuntu's snap (`/snap/bin/chromium`), Ubuntu having no Chromium package of its own.
- */
-export const CHROMIUM_LINUX = ["/usr/bin/chromium", "/snap/bin/chromium"] as const;
-
-/** Whether this computer's agents' browser is Chromium (`CHROMIUM_LINUX`) rather than Google Chrome (ADR 0153). */
-export const usesChromium = (platform: string = process.platform, arch: string = process.arch) =>
-  platform === "linux" && arch === "arm64";
-
-/** `CHROME_NEEDED` on Linux on ARM (`usesChromium`). */
-export const CHROMIUM_NEEDED =
-  "The agents' browser needs Chromium, which this computer doesn't have (Google makes no Chrome for Linux on ARM): install it with sudo apt install chromium (Debian) or sudo snap install chromium (Ubuntu)";
-
-/** What a runner's update or install says on this computer without its browser (`CHROME_NEEDED`, `CHROMIUM_NEEDED`). */
-export const browserNeeded = (platform: string = process.platform, arch: string = process.arch) =>
-  usesChromium(platform, arch) ? CHROMIUM_NEEDED : CHROME_NEEDED;
+export const CHROME_NEEDED = `The agents' browser needs Google Chrome, which this computer doesn't have. Install it from ${CHROME_DOWNLOAD_URL}, or on Debian and Ubuntu with: ${CHROME_LINUX_COMMAND}`;
 
 /**
  * What the agent is told, in plain words, when the computer's Google Chrome fails it (a `browser_unavailable` error,
@@ -2217,9 +2269,6 @@ export const browserNeeded = (platform: string = process.platform, arch: string 
  */
 export const CHROME_FAILURES = {
   missing: "Google Chrome isn't installed on this computer. Install it from google.com/chrome, then try again.",
-  /** `missing` on Linux on ARM (`usesChromium`): the same start, so `chromeFailureKind` reads it as missing. */
-  missingChromium:
-    "Google Chrome isn't installed on this computer, and Google makes none for Linux on ARM: install Chromium on it (sudo apt install chromium on Debian, sudo snap install chromium on Ubuntu), then try again.",
   missingServer:
     "Google Chrome isn't installed on this computer. Its admin should run the agentes.chat installer on it again.",
   start: "Google Chrome didn't start on this computer.",
@@ -2290,7 +2339,10 @@ export interface RunnerBrowserInfo {
    * computer of the Cloud's). Absent from runners before ADR 0133, which fetched Chrome for Testing themselves.
    */
   chromeMissing?: true;
-  /** `chrome` is the runner's own Chrome for Testing, fetched since the computer has no browser of its own (protocol 101). */
+  /**
+   * `chrome` is a runner's own Chrome for Testing (protocol 101 to the addendum of 2026-12-22 to ADR 0133): only older
+   * runners say it; newer ones install Google Chrome instead.
+   */
   chromeForTesting?: true;
   /** Protocol 114: the private browser bridge serves `browser.captcha.detect` and `browser.captcha.apply`. */
   captcha?: true;
@@ -2341,7 +2393,11 @@ export const STREAM_LIMITS = {
   /** A viewer's frame, and how many bytes a second a viewer may send. */
   clientFrameMax: 1 << 20,
   clientBytesPerSecond: 512 << 10,
-  viewersPerDesktop: 4,
+  /** An agent's screen shared in a call is watched by everyone there. */
+  viewersPerDesktop: 50,
+  viewersPerPhone: 4,
+  /** A controlling person's moves go to the others at most this often, and so do their clicks. */
+  personPointerMs: 50,
   /** An agent's terminals; from `TERMINAL_GROUP_PROTOCOL` on, those in its own folder (`OWN_TERMINAL_GROUP`). */
   terminalsPerAgent: 3,
   /**
@@ -2360,6 +2416,8 @@ export const STREAM_LIMITS = {
   opensPerMinute: 30,
   /** The server checks this often that whoever has an open stream may still have it. */
   accessRecheckMs: 30_000,
+  /** The same for a desktop someone watches only while it is shared in a call: it closes this soon after that ends. */
+  callRecheckMs: 2_000,
   /** A terminal's size, inclusive. */
   cols: [20, 400],
   rows: [5, 200],
@@ -2435,8 +2493,15 @@ export type DesktopMode = "watch" | "control";
  * the stream on the data socket. `start` (a desktop): one that isn't running
  * starts first; without it the runner refuses `desktop_off`, as runners before
  * it did. The server leaves it out while the agent may start nothing (held).
+ * `inCall` (a desktop): the people of a live call watch it, so the agent's browser hides its tabs meanwhile. No protocol
+ * step: a runner that doesn't read it shows them.
  */
-export type StreamOpenRequest = StreamRequest & { streamId: string; start?: boolean; phone?: PhoneTarget };
+export type StreamOpenRequest = StreamRequest & {
+  streamId: string;
+  start?: boolean;
+  phone?: PhoneTarget;
+  inCall?: boolean;
+};
 
 /** One of an agent's terminals in a group, as `terminal.list` (`TERMINAL_GROUP_PROTOCOL`) answers it. */
 export interface TerminalListed {
@@ -2486,6 +2551,8 @@ export interface StreamHello {
   egress?: { host: string; port: number };
 }
 
+export type PersonPointerAct = "move" | "click";
+
 /**
  * Text frames on a stream once it is ready (binary frames are the bytes): a
  * terminal's new size (viewer → runner) and how its shell ended (runner →
@@ -2504,6 +2571,11 @@ export type StreamControl =
    */
   | { type: "cwd_ignored" }
   | { type: "mode"; mode: DesktopMode }
+  /**
+   * Viewer → server, never on to the runner: where the pointer of the person in control is, at fractions (0 to 1) of
+   * the desktop, for the others who watch it in the call.
+   */
+  | { type: "pointer"; x: number; y: number; act: PersonPointerAct }
   /** Protocol 49: a browser view's frame arrived (server → runner), or a phone's picture was drawn (viewer → runner). */
   | { type: "ack" }
   /** A person in control of a phone's screen (viewer → runner), at fractions (0 to 1) of its width and height. */
@@ -3046,7 +3118,10 @@ export interface CursorModelInfo {
    * at no cost (`cost_tier` "Free").
    */
   free?: boolean;
-  /** Devin (protocol 89): the levels its variants name (`DEVIN_LEVELS`), least thinking first. */
+  /**
+   * Devin (protocol 89): the levels its variants name (`DEVIN_LEVELS`), least thinking first. Codex: the efforts its
+   * `model/list` says the model takes (an older runner sends none: up to `high`).
+   */
   efforts?: string[];
   /** Devin: it has a faster variant (Fast mode, priority, Lightning) for Velocidade. */
   fast?: boolean;
@@ -3089,6 +3164,13 @@ export interface BrainTurnTimings {
    * model or effort), and on `warm_mismatch` the block of its system text (the server's to name, by `warmMismatchAt`).
    */
   changed?: string[];
+  /**
+   * Before the turn's own start, which every measure below counts from: how long the computer took to make room for it
+   * (idle CLIs closing; left out when it had room at once), and in all from the server's ask to that start (the room, the
+   * agent's worker coming up).
+   */
+  roomMs?: number;
+  beforeMs?: number;
   initMs?: number;
   /**
    * Until the turn was handed to its CLI: on a process already open, the runner's own waits before it (the process's
@@ -3160,6 +3242,8 @@ export type BrainColdCause = (typeof BRAIN_COLD_CAUSES)[number];
 
 /** The measures of `BrainTurnTimings` past `warm`, each a whole number from 0 up to a day. */
 export const BRAIN_TURN_MEASURES = [
+  "roomMs",
+  "beforeMs",
   "initMs",
   "sentMs",
   "firstEventMs",
@@ -3454,6 +3538,12 @@ export interface BrainTurnRequest {
    */
   personWaiting?: boolean;
   /**
+   * The turn is work asked for in a live call the agent is in: its processes come first among the agents' while it runs
+   * (`CallPriority`), and it never waits for another person's turn to settle. No protocol step: a runner that doesn't
+   * read it runs the turn like any other.
+   */
+  inCall?: boolean;
+  /**
    * The IANA zone the turn's "Now" is in (the person's, else the workspace's, a routine's own): the CLI runs with it as
    * its `TZ`, so its own clock, and the date its system prompt states, match the person's day. The computer's own
    * zone stays as its egress sets it. No protocol step: a runner that doesn't read it keeps the computer's zone.
@@ -3467,6 +3557,26 @@ export interface BrainTurnRequest {
   answers?: "each";
   /** `HELD_TURN_PROTOCOL`: take over the turn of this run held on the computer, never start one; `stop`: and end it. */
   reattach?: boolean | "stop";
+  /** `VOICE_BRAIN_PROTOCOL`: a spoken answer in a call, instead of `system` and `prompt`; `runId` is the answer's own. */
+  voice?: VoiceTurn;
+}
+
+/** What a spoken answer is made from (`BrainTurnRequest.voice`), sent whole each time: the runner keeps count of what is new. */
+export interface VoiceTurn {
+  callId: string;
+  /** Read once per process: another text starts a new one. */
+  system: string;
+  /** The conversation as people heard it, oldest first. */
+  messages: { role: "user" | "assistant"; content: string }[];
+  /** What holds for this answer only; every earlier turn's notes are over. */
+  notes: string;
+  /** What people show now, as base64; `name` says whose and what, and the CLI gets one only when it changed. */
+  pictures?: { name: string; mediaType: "image/png" | "image/jpeg"; data: string }[];
+  /**
+   * `VOICE_YIELDS_PROTOCOL`: it says nothing out loud, so its process never takes the place of another of the agent's,
+   * and gives its own up first.
+   */
+  yields?: true;
 }
 
 /**
@@ -3652,6 +3762,32 @@ export const CLI_FETCH_FAILURES: readonly CliFetchFailure[] = [
   "failed",
 ];
 
+/** The words a failed fetch reads as in the runner's log, a turn's error and a sign-in's. */
+export const CLI_FETCH_WORDS: Readonly<Record<CliFetchFailure, string>> = {
+  offline: "this computer couldn't reach the download",
+  hash_mismatch: "the download didn't match the vendor's build, so it wasn't used",
+  no_build: "there is no build of it for this computer's system",
+  disk_full: "the disk is full",
+  failed: "the download didn't finish",
+};
+
+/** How a runner's refusal of a sign-in whose CLI isn't there, or that shows no link, reads (`signInRefusal`). */
+export const CLI_NOT_INSTALLED = "is not installed on this computer.";
+export const CLI_NO_LINK = "didn't show a sign-in link.";
+
+/**
+ * Why a computer couldn't start an account's sign-in, told from its runner's refusal: its CLI is missing, couldn't be
+ * fetched (and why), or ran and gave no link. Null: something else. By its words, the same since runners that say
+ * `internal` for all of them, so an older one is understood too.
+ */
+export function signInRefusal(code: string, message: string): "missing" | "no_link" | CliFetchFailure | null {
+  if (code === "tool_missing") return "missing";
+  if (code !== "internal" && code !== "not_found") return null;
+  if (message.endsWith(CLI_NOT_INSTALLED)) return "missing";
+  if (message.includes(CLI_NO_LINK)) return "no_link";
+  return CLI_FETCH_FAILURES.find((why) => message.endsWith(`${CLI_FETCH_WORDS[why]}.`)) ?? null;
+}
+
 /** Where a runner's fetch of one CLI stands (`hello.clis.fetch`, the `cli.fetch` frame). `total`: null when unknown. */
 export type CliFetchState =
   | { state: "fetching"; version: string; done: number; total: number | null }
@@ -3689,6 +3825,8 @@ export type BrainWarmRequest = Pick<
 > & {
   /** The run it warms for: the server signs its commits as the turn's (`agent.author`); the runner ignores it. */
   runId?: string;
+  /** `VOICE_BRAIN_PROTOCOL`: opens the process that speaks for the agent in this call; `end`: closes it. */
+  voice?: { callId: string; system: string; yields?: true; end?: true };
 };
 
 /** `open`: the session has a CLI now; `started`: this request started it. */
@@ -3960,6 +4098,8 @@ export interface RunnerInfo {
   toolchains?: RunnerToolchains;
   /** `OS_PERMISSIONS_PROTOCOL`: the OS permissions its agents' work waits on now (absent: older runner). */
   permissions?: PermissionNeed[];
+  /** System mode: the agents whose worker can't start there now (absent: an older runner, or not system mode). */
+  workersFailed?: WorkerFailure[];
   /** Protocol 50: the methods a new Claude sign-in for all agents can use here (`claudeLoginMethodsOf`). */
   claudeLoginMethods?: AuthMethod[];
   /** Why this computer doesn't list `cli_login` for all agents though it was switched on (its self-check's answer). */
@@ -4152,6 +4292,10 @@ export type MachineRequest = (
       label?: string;
       /** `EXEC_BACKGROUND_PROTOCOL`: bytes kept per stream (head and tail), in place of the runner's default. */
       maxOutputBytes?: number;
+      /** `HELD_EXEC_PROTOCOL`: the server's own key for this one command, which then outlives its link. */
+      hold?: string;
+      /** `HELD_EXEC_PROTOCOL`: take over the command held under `hold`, never start one; `stop`: and end it. */
+      reattach?: true | "stop";
     }
   | { op: "read"; path: string; maxBytes: number }
   /** `internal`: the platform's own file (the script run_code writes before running it), kept out of the Activity. */
@@ -4303,7 +4447,8 @@ export type MachineRequest = (
   | { op: "desktop.session.start" }
   /** Protocol 18: ends the agent's desktop, and its browser on it. */
   | { op: "desktop.session.stop" }
-  | { op: "desktop.session.status" }
+  /** `windows`: the answer says `hasWindow` too. */
+  | { op: "desktop.session.status"; windows?: boolean }
   /** Protocol 18: answered once the data socket for `streamId` got `stream.ready`. */
   | ({ op: "stream.open" } & StreamOpenRequest)
   /**
@@ -4606,6 +4751,8 @@ export interface MachineReplies {
     /** Protocol 52: the page size its browser emulates (`agentes:viewport`) after the command; absent at its own. */
     emulated?: NonNullable<BrowserViewport>;
     tabs?: BrowserTabs;
+    /** Asked on the agent's desktop, its browser runs without a window for now: nobody who watches that desktop sees it. */
+    offDesktop?: true;
   };
   /** `false`: there was no session. */
   "browser.stop": { stopped: boolean };
@@ -4625,6 +4772,7 @@ export interface MachineReplies {
     /** As `browser.act`'s, after the batch. */
     emulated?: NonNullable<BrowserViewport>;
     tabs?: BrowserTabs;
+    offDesktop?: true;
   };
   /** `false`: nothing was started (it runs or starts already, a person has the browser, or no room). */
   "browser.warm": { started: boolean; setup?: BrowserSetup };
@@ -4683,8 +4831,17 @@ export interface MachineReplies {
   "desktop.session.start": { display: number; width: number; height: number; startedAt: string; started: boolean };
   /** `false`: it wasn't running. */
   "desktop.session.stop": { stopped: boolean };
-  /** `streams`: the agent's open desktop and terminal streams. */
-  "desktop.session.status": { running: boolean; startedAt?: string; lastUsedAt?: string; streams: number };
+  /**
+   * `streams`: the agent's open desktop and terminal streams. `hasWindow` (asked with `windows`): whether an
+   * app's window is open on it; absent when its computer can't tell, or is an older runner.
+   */
+  "desktop.session.status": {
+    running: boolean;
+    startedAt?: string;
+    lastUsedAt?: string;
+    streams: number;
+    hasWindow?: boolean;
+  };
   "stream.open": { opened: true };
   /** `TERMINAL_GROUP_PROTOCOL`: read it with `parseTerminalList`. */
   "terminal.list": TerminalList;
@@ -4974,6 +5131,8 @@ export type RunnerFrame =
       maxTasks?: number;
       /** `TASK_ROOM_PROTOCOL`: the room for tasks, sent when it changed. */
       room?: TaskRoomReport;
+      /** Its model and kind of box, when they were read after `hello` went out. An older server leaves them out. */
+      device?: ReportedDevice;
     }
   /** Protocol 10: what the machine allows changed (the person granted, removed, or turned a tool on or off). */
   | { type: "access.changed"; access: RunnerAccess }
@@ -4993,6 +5152,8 @@ export type RunnerFrame =
    * ones that just ended because the person allowed them, so the agents that waited go on. An older runner omits it.
    */
   | { type: "permissions.changed"; permissions: PermissionNeed[]; allowed?: OsPermission[] }
+  /** What `hello.workersFailed` said changed (an agent's worker can't start, or works again), whole. An older server drops it. */
+  | { type: "workers.changed"; failed: WorkerFailure[] }
   /** `CLI_COPIES_PROTOCOL`: a fetch of `cli` moved on (throttled), ended or failed. An older server drops it. */
   | { type: "cli.fetch"; cli: FetchName; fetch: CliFetchState }
   /** `PHONES_PROTOCOL`: the phones it reaches changed (one came or went, a state or a holder changed), whole. */
@@ -5227,7 +5388,7 @@ const denialList = (v: unknown): TaskDenial[] => {
   return out;
 };
 
-/** A Devin model's levels, its fast variant and its window (protocol 89), checked; its variants never travel. */
+/** A model's levels (Devin, Codex), its fast variant and its window (Devin), checked; variants never travel. */
 function devinModelFields(m: Record<string, unknown>): Pick<CursorModelInfo, "efforts" | "fast" | "contextWindow"> {
   const efforts = Array.isArray(m.efforts)
     ? [...new Set(m.efforts.filter((e): e is string => isString(e) && /^[a-z]{1,12}$/.test(e)))].slice(0, 10)
@@ -5713,6 +5874,7 @@ export function parseRunnerFrame(raw: string): RunnerFrame | null {
         ...(Array.isArray(f.phones) ? { phones: parsePhones(f.phones) } : {}),
         ...(isObject(f.toolchains) ? { toolchains: parseToolchains(f.toolchains) } : {}),
         ...(Array.isArray(f.permissions) ? { permissions: parsePermissionNeeds(f.permissions) } : {}),
+        ...(Array.isArray(f.workersFailed) ? { workersFailed: parseWorkerFailures(f.workersFailed) } : {}),
         ...(isObject(f.holds) ? { holds: parseHolds(f.holds) } : {}),
       };
     }
@@ -5784,11 +5946,13 @@ export function parseRunnerFrame(raw: string): RunnerFrame | null {
       const paused = parsePause(f.paused);
       if (!paused) return null;
       const room = parseTaskRoom(f.room);
+      const device = parseReportedDevice(f.device);
       return {
         type: "runner.state",
         paused,
         ...(taskLimit(f.maxTasks) ? { maxTasks: f.maxTasks } : {}),
         ...(room ? { room } : {}),
+        ...(device.model || device.formFactor ? { device } : {}),
       };
     }
     case "access.changed": {
@@ -5806,6 +5970,8 @@ export function parseRunnerFrame(raw: string): RunnerFrame | null {
       return isObject(f.toolchains) ? { type: "toolchains.changed", toolchains: parseToolchains(f.toolchains) } : null;
     case "browser.changed":
       return isObject(f.browser) ? { type: "browser.changed", browser: parseBrowserInfo(f.browser) } : null;
+    case "workers.changed":
+      return Array.isArray(f.failed) ? { type: "workers.changed", failed: parseWorkerFailures(f.failed) } : null;
     case "permissions.changed":
       return Array.isArray(f.permissions)
         ? {
@@ -6447,7 +6613,8 @@ export function parseAccess(v: unknown): RunnerAccess | undefined {
       ...(typeof t.devin === "boolean" ? { devin: t.devin } : {}),
       commands: t.commands === true,
       ...(t.browser === true ? { browser: true } : {}),
-      ...(t.desktop === true ? { desktop: true } : {}),
+      // Kept off too: absent means never chosen, which the runner turns on once its desktops run.
+      ...(typeof t.desktop === "boolean" ? { desktop: t.desktop } : {}),
       ...(t.terminal === true ? { terminal: true } : {}),
     },
   };
@@ -6524,10 +6691,19 @@ export function parseMachineSize(v: unknown): MachineSize | null {
     ...(cpuModel ? { cpuModel } : {}),
     ...(inRange(v.cores, [1, v.cpus]) ? { cores: v.cores } : {}),
     ...(system ? { system } : {}),
+    ...parseReportedDevice(v),
   };
 }
 
-/** `MachineSize.cpuModel` and `system`: one printable line of at most 80 characters, else none. */
+/** A computer's model and kind of box, each only when it is a sane one. */
+function parseReportedDevice(v: unknown): ReportedDevice {
+  if (!isObject(v)) return {};
+  const model = sizeName(v.model);
+  const formFactor = FORM_FACTORS.find((f) => f === v.formFactor);
+  return { ...(model ? { model } : {}), ...(formFactor ? { formFactor } : {}) };
+}
+
+/** `MachineSize.cpuModel`, `system` and `model`: one printable line of at most 80 characters, else none. */
 const sizeName = (v: unknown) => {
   const s = typeof v === "string" ? v.replace(/\s+/g, " ").trim().slice(0, 80) : "";
   return s && /^[\p{L}\p{N}\p{P}\p{Zs}+]+$/u.test(s) ? s : undefined;
@@ -6552,8 +6728,14 @@ export function parseMachineLoad(v: unknown): MachineLoad | null {
     ...(between(v.agentTmpRamGb, 0, 1e6) ? { agentTmpRamGb: v.agentTmpRamGb } : {}),
     ...(between(v.diskGb, 0, 1e6) ? { diskGb: v.diskGb } : {}),
     ...(isDiskParts(v.diskParts) ? { diskParts: pickDiskParts(v.diskParts) } : {}),
+    ...(isDiskAgents(v.diskAgents) ? { diskAgents: v.diskAgents } : {}),
   };
 }
+
+const isDiskAgents = (v: unknown): v is Record<string, number> =>
+  isObject(v) &&
+  Object.keys(v).length <= DISK_AGENTS_MAX &&
+  Object.entries(v).every(([id, gb]) => isAccountId(id) && between(gb, 0, 1e6));
 
 const isDiskParts = (v: unknown): v is DiskParts => isObject(v) && DISK_PARTS.every((k) => between(v[k], 0, 1e6));
 const pickDiskParts = (v: DiskParts) => Object.fromEntries(DISK_PARTS.map((k) => [k, v[k]])) as DiskParts;
@@ -6627,6 +6809,11 @@ export function parseStreamControl(raw: string): StreamControl | null {
   const f = smallJson(raw, PHONE_VIEW.text * 6 + 100);
   if (!isObject(f) || (f.type !== "text" && raw.length > 200)) return null;
   const share = (v: unknown): v is number => typeof v === "number" && Number.isFinite(v) && v >= 0 && v <= 1;
+  if (f.type === "pointer") {
+    return share(f.x) && share(f.y) && (f.act === "move" || f.act === "click")
+      ? { type: "pointer", x: f.x, y: f.y, act: f.act }
+      : null;
+  }
   if (f.type === "tap") return share(f.x) && share(f.y) ? { type: "tap", x: f.x, y: f.y } : null;
   if (f.type === "swipe") {
     const { x1, y1, x2, y2, ms } = f;

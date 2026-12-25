@@ -7,12 +7,15 @@ import {
   androidStackProps,
   androidTabBadge,
   contrastRatio,
+  endOnce,
   needsHeaderBlur,
+  onePerTap,
+  pushAnimation,
   pushOnce,
   TAB_BADGE,
   tabBadge,
 } from "../src/lib/nav";
-import { coverTransform, PARALLAX, progress } from "../src/lib/parallax";
+import { coverGone, coverTransform, PARALLAX, progress } from "../src/lib/parallax";
 import { ICONS } from "../src/ui/icons.data";
 import { appColors } from "../src/ui/palette";
 import { parseTabGlyphKey, TAB_GLYPHS, tabGlyphKey, tabGlyphSvg } from "../src/ui/tabGlyphs";
@@ -33,6 +36,13 @@ describe("native navigation helpers", () => {
     expect(needsHeaderBlur("ios", "27.1")).toBe(false);
     expect(needsHeaderBlur("android", 35)).toBe(false);
     expect(needsHeaderBlur("ios", "unknown")).toBe(false);
+  });
+
+  test("a pushed screen comes from the right on both systems, and fades in with less motion", () => {
+    expect(pushAnimation("ios", false)).toBe("slide_from_right");
+    expect(pushAnimation("android", false)).toBe("ios_from_right");
+    expect(pushAnimation("ios", true)).toBe("fade");
+    expect(pushAnimation("android", true)).toBe("fade");
   });
 
   test("contrast ratio: WCAG values", () => {
@@ -110,6 +120,17 @@ describe("cover parallax", () => {
     expect(top).toBeCloseTo(-pull, 6);
   });
 
+  test("the cover is gone once its last line has left by the top, later than the content's", () => {
+    expect(coverGone(0, 300)).toBe(false);
+    expect(coverGone(-80, 300)).toBe(false);
+    expect(coverGone(300, 300)).toBe(false);
+    expect(coverGone(449, 300)).toBe(false);
+    expect(coverGone(450, 300)).toBe(true);
+    expect(coverGone(5000, 300)).toBe(true);
+    // Not measured yet: nothing is gone.
+    expect(coverGone(500, 0)).toBe(false);
+  });
+
   test("no size or a bad offset: no transform", () => {
     expect(coverTransform(-50, 0)).toEqual({ translateY: 0, scale: 1 });
     expect(coverTransform(Number.NaN, 300)).toEqual({ translateY: 0, scale: 1 });
@@ -167,6 +188,17 @@ describe("tab glyphs", () => {
     expect(filled).not.toContain('fill="none"');
   });
 
+  test("Caixa: an inbox's tray, its lower half solid when selected", () => {
+    const outline = tabGlyphSvg("activity", false, "#000");
+    const filled = tabGlyphSvg("activity", true, "#000");
+    for (const svg of [outline, filled]) expect(svg.match(/<path /g)?.length).toBe(2);
+    expect(outline).not.toContain('fill="#000"');
+    // The same tray either way: only what is under the lip fills.
+    const body = outline.match(/ d="([^"]+)"/)?.[1] as string;
+    expect(filled).toContain(`d="${body}" fill="none"`);
+    expect(filled.match(/fill="#000"/g)?.length).toBe(1);
+  });
+
   test("Buscar: the magnifier, never filled, bolder when selected", () => {
     const outline = tabGlyphSvg("search", false, "#000");
     const bold = tabGlyphSvg("search", true, "#000");
@@ -210,6 +242,68 @@ describe("a quick double tap opens a screen once", () => {
     expect(pushed).toHaveLength(5);
   });
 
+  test("a screen that saves and closes takes one press until it is gone, and another only once a save failed", async () => {
+    let locked = false;
+    let saves = 0;
+    let closed = 0;
+    const end = endOnce((on) => {
+      locked = on;
+    });
+    const press = (went: boolean) =>
+      end(
+        async () => {
+          saves++;
+          return went;
+        },
+        () => {
+          closed++;
+        },
+      );
+    await press(false);
+    expect({ saves, closed, locked }).toEqual({ saves: 1, closed: 0, locked: false });
+    // Pressed twice as it saves, then again while a slow phone still shows it.
+    await Promise.all([press(true), press(true)]);
+    await press(true);
+    expect({ saves, closed, locked }).toEqual({ saves: 2, closed: 1, locked: true });
+  });
+
+  test("a tap that makes a file and opens it makes one, until its screen is in; what failed can be tried at once", async () => {
+    let rested = () => {};
+    const waits: number[] = [];
+    const once = onePerTap((ms) => {
+      waits.push(ms);
+      return new Promise((done) => {
+        rested = done;
+      });
+    });
+    const made: string[] = [];
+    let server = () => {};
+    const first = once(async () => {
+      await new Promise<void>((done) => {
+        server = done;
+      });
+      made.push("one");
+    });
+    // The second tap of a double tap, while the server makes the first.
+    await once(async () => void made.push("again"));
+    server();
+    await new Promise((done) => setTimeout(done));
+    expect(made).toEqual(["one"]);
+    // And as the file's screen comes in.
+    await once(async () => void made.push("again"));
+    expect(made).toEqual(["one"]);
+    expect(waits).toEqual([AGAIN_MS]);
+    rested();
+    await first;
+    // One that fails says so and holds nothing.
+    await expect(once(() => Promise.reject(new Error("offline")))).rejects.toThrow("offline");
+    const last = once(async () => void made.push("two"));
+    await new Promise((done) => setTimeout(done));
+    expect(made).toEqual(["one", "two"]);
+    rested();
+    await last;
+  });
+
   test("every screen navigates with the app's router, never expo-router's own (which pushes a double tap twice)", () => {
     const root = join(import.meta.dir, "..");
     const own = join(root, "src/ui/navigation.tsx");
@@ -229,7 +323,7 @@ describe("Android pushes from the native tabs", () => {
   const tabs = { name: "(tabs)", key: "root" };
   const chat = { name: "chat/[channelId]", key: "chat" };
   const next = { name: "chat/[channelId]", key: "next" };
-  const held = { stackPresentation: "transparentModal" };
+  const held = { stackPresentation: "transparentModal" } as const;
 
   test("opening a cold link keeps the native toolbar above the page, even as it changes tone", () => {
     expect(androidStackProps(false, [tabs], chat)).toEqual({});

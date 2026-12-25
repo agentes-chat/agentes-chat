@@ -273,7 +273,7 @@ describe("one device's media through the forwarding unit", () => {
     session.setState({ mic: true, camera: false, screen: false });
     await until(() => statuses.length > 0);
     await settle();
-    expect(statuses).toEqual(["ended"]);
+    expect(statuses).toEqual(["removed"]);
     expect(joins).toBe(0);
     expect(server.ops().filter((op) => op === "open")).toHaveLength(1);
   });
@@ -299,7 +299,17 @@ describe("one device's media through the forwarding unit", () => {
     server.failNext = { op: "state", code: "call.not_in" };
     beat();
     await settle();
-    expect(statuses.at(-1)).toBe("ended");
+    expect(statuses.at(-1)).toBe("removed");
+  });
+
+  test("a call that is over, or that answers there is none, ends: nobody is said to have been taken out", async () => {
+    for (const code of ["call.ended", "call.not_found"]) {
+      const { server, statuses, session } = await setup([], { mic: mic() });
+      server.failNext = { op: "state", code };
+      session.setState({ mic: true, camera: false, screen: false });
+      await until(() => statuses.length > 0);
+      expect(statuses).toEqual(["ended"]);
+    }
   });
 
   test("a track asked again is unsubscribed and subscribed anew", async () => {
@@ -425,6 +435,42 @@ describe("one device's media through the forwarding unit", () => {
     await settle();
     expect(statuses.at(-1)).toBe("ended");
     expect(server.ops().filter((op) => op === "open")).toHaveLength(2);
+  });
+});
+
+describe("how long a description waits for network routes", () => {
+  /** A join whose gathering never ends, as where a TURN address doesn't answer. */
+  const join = (gatherMs: number) => {
+    const server = fakeSfuServer([track("u:bo", "mic")]);
+    const peer = new FakePeer<Track>();
+    peer.iceGatheringState = "gathering";
+    const opened = openSfu<Track>(
+      { media: server.media, createPeer: () => peer, iceServers: [], identity: ME, gatherMs },
+      { mic: mic() },
+    );
+    return { server, peer, opened };
+  };
+
+  for (const typ of ["srflx", "relay"] as const)
+    test(`the first ${typ} route sends the offer, and the answer after it waits for nothing`, async () => {
+      const { server, peer, opened } = join(60_000);
+      await settle();
+      peer.foundRoute("host");
+      await settle();
+      expect(server.ops()).toEqual([]);
+      peer.foundRoute(typ);
+      await until(() => server.ops().includes("answer"));
+      expect(server.ops()).toEqual(["open", "subscribe", "answer"]);
+      expect(server.requests[0]).toMatchObject({ offer: { sdp: expect.stringContaining(`typ ${typ}`) } });
+      await (await opened).close();
+    });
+
+  test("with no route from outside, the offer still goes at the limit", async () => {
+    const { server, peer, opened } = join(5);
+    peer.foundRoute("host");
+    await until(() => server.ops().includes("open"));
+    expect(server.ops()[0]).toBe("open");
+    await (await opened).close();
   });
 });
 

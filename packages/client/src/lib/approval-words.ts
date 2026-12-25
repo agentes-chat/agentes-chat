@@ -36,6 +36,9 @@ const BRANCH_PUSH = "request_branch_push";
 const plainGitTool = (tool: string) =>
   tool.replace(/^(?:gitlab|bitbucket|gitserver)_(?=delete_branches$|request_branch_push$)/, "");
 
+/** Asking to push to someone else's branch, on any git host. */
+export const isBranchPush = (tool: string) => plainGitTool(tool) === BRANCH_PUSH;
+
 /** The app's own tools whose approval title it says in the person's language (`approval.titles.*`). */
 const OWN_TITLES = new Set([
   "run_code",
@@ -73,6 +76,19 @@ export function approvalTitle(t: TFunction, approval: TitledApproval): string {
   const title = wordedTitle(t, approval) ?? approval.title;
   return sentLine(namesAction(t, title) ? title : (carriedTitle(t, approval, true) ?? title));
 }
+
+/**
+ * The same title as it goes on from a lead ("Needs your OK: merge PR #42"): our own words start in lower case. The
+ * agent's and the server's stay as they were written, where the first word may be a name.
+ */
+export function approvalAsked(t: TFunction, approval: TitledApproval, locale: string): string {
+  const title = approvalTitle(t, approval);
+  const ours = asksInItsWords(approval) ? null : wordedTitle(t, approval);
+  return ours !== null && sentLine(ours) === title ? lowerFirst(title, locale) : title;
+}
+
+/** An agent's own request (ADR 0126) names no target: its title is the summary the agent wrote. */
+const asksInItsWords = ({ tool, params }: TitledApproval) => tool === "request_approval" && !say(params?.target).trim();
 
 /** The longest title a request's own words make (its details, its why): a card's two lines at most. */
 const CARRIED_MAX = 80;
@@ -244,8 +260,8 @@ function wordedTitle(t: TFunction, approval: TitledApproval): string | null {
       const action = ASKED_ACTIONS.has(say(p.action)) ? say(p.action) : "other";
       return t(`approval.titles.request_approval.${action}`, { target, defaultValue: approval.title });
     }
-    // The agent's own request (ADR 0126) names no target: its summary, written for the approvers in their language,
-    // says what is asked ("Approve {{target}}" with no target read only "Approve").
+    // The agent's own request (`asksInItsWords`): its summary, written for the approvers in their language, says what
+    // is asked ("Approve {{target}}" with no target read only "Approve").
     return oneLine(say(p.summary)) || null;
   }
   const own = ownToolName(approval);
@@ -319,6 +335,9 @@ export function digestLine(t: TFunction, counts: { waiting: number; routine: num
 function permissionLabel(t: TFunction, permission: string, title: string) {
   const fromServer = title.replace(/^Turn on: /, "");
   if (!permission || permission.startsWith("connector:")) return fromServer;
+  // The person's own browser, by the name the server quoted (`Your own browser "Work"`).
+  if (permission.startsWith("personal-browser:"))
+    return t("approval.personalBrowser", { name: /"(.*)"$/.exec(fromServer)?.[1] ?? "Chrome" });
   return (t as unknown as Tt)(`scopes.${permission.replace(/[^a-zA-Z0-9]/g, "_")}.label`, { defaultValue: fromServer });
 }
 
@@ -589,7 +608,7 @@ export function approveAlwaysWords(t: TFunction, approval: Pick<Approval, "appro
   if (!kind) return "";
   if (kind.routineId) return kind.actions.map((name) => ownActionName(t, name)).join(", ");
   if (kind.tool === COMMAND_RULE_TOOL) return kind.actions.join(", ");
-  if (plainGitTool(kind.tool) === BRANCH_PUSH) return kind.actions.map((target) => pushWords(t, target)).join(", ");
+  if (isBranchPush(kind.tool)) return kind.actions.map((target) => pushWords(t, target)).join(", ");
   const tool = toolName(t, partsOf(kind.tool), kind.tool);
   if (sqlReadsTarget(kind.actions[0]) !== null) return tool;
   return kind.actions.length > 0 ? kind.actions.map((slug) => actionName(t, slug)).join(", ") : tool;
@@ -616,8 +635,8 @@ export function alwaysRoutineName(t: TFunction, approval: Pick<Approval, "approv
 }
 
 /**
- * The line under "Aprovar sempre", on the card's face: exactly what approving for good covers (with any values, one
- * branch, or only the reads of one project) and where to undo it.
+ * Exactly what approving for good covers: with any values, one branch, or only the reads of one project. Says nothing of
+ * requests already waiting, which a card that only keeps the rule leaves waiting (`approveAlwaysMenuHint` adds them).
  */
 export function approveAlwaysHint(
   t: TFunction,
@@ -632,7 +651,7 @@ export function approveAlwaysHint(
       ? target
         ? "approval.always.noteReads"
         : "approval.always.noteReadsAll"
-      : plainGitTool(approval.approveAlways?.tool ?? "") === BRANCH_PUSH
+      : isBranchPush(approval.approveAlways?.tool ?? "")
         ? "approval.always.noteTarget"
         : approval.approveAlways?.tool === COMMAND_RULE_TOOL
           ? "approval.always.noteCommand"
@@ -640,12 +659,19 @@ export function approveAlwaysHint(
   return t(key, { ...agentGrammar(agentName), actions: approveAlwaysWords(t, approval), target: target ?? "" });
 }
 
+/** Under "Aprovar sempre" on a request, which also approves the agent's waiting ones it covers (engine `waitingCovered`). */
+export const approveAlwaysMenuHint = (
+  t: TFunction,
+  approval: Parameters<typeof approveAlwaysHint>[1],
+  agentName: string,
+) => t("approval.always.andWaiting", { note: approveAlwaysHint(t, approval, agentName) });
+
 /** Covers its kind with any values from now on, and no narrower: what "Aprovar sempre: <request>" can say in a line. */
 const coversAnyValue = (kind: Approval["approveAlways"]) =>
   !!kind &&
   !kind.routineId &&
   kind.tool !== COMMAND_RULE_TOOL &&
-  plainGitTool(kind.tool) !== BRANCH_PUSH &&
+  !isBranchPush(kind.tool) &&
   sqlReadsTarget(kind.actions[0]) === null;
 
 /**
@@ -661,7 +687,7 @@ export function approveAlwaysSeveralHint(
 ) {
   return coversAnyValue(approval.approveAlways)
     ? t("approval.always.several", { count: also + 1 })
-    : approveAlwaysHint(t, approval, agentName);
+    : approveAlwaysMenuHint(t, approval, agentName);
 }
 
 /**
@@ -681,6 +707,21 @@ export function approveAlwaysOffWhy(
   return t(`approval.always.off.${off}`, { name: agentName });
 }
 
+/**
+ * What a no does with its note, said under it: a lesson for the agent; on an email of the agent's own that teaches
+ * nothing (`Approval.learns`), another version, or none without a note. Null: nothing to say.
+ */
+export function refuseHelp(
+  t: TFunction,
+  a: Pick<Approval, "tool" | "connector" | "learns">,
+  agentName: string,
+): string | null {
+  if (a.learns !== false) return t("approvals.refuseLearn", agentGrammar(agentName));
+  return !a.connector && a.tool.startsWith("mail_own_")
+    ? t("approvals.refuseEmailHelp", agentGrammar(agentName))
+    : null;
+}
+
 /** Where a rule applies, for its list: the connection's name, or the agent's computer for a command. */
 export const approvalRuleServer = (t: TFunction, rule: Pick<ApprovalRule, "server">) =>
   rule.server ?? t("approval.always.computer");
@@ -695,7 +736,7 @@ export function approvalRuleWords(
     const words = t("approval.always.readsRule", { tool: rule.toolLabel });
     return target ? `${words} · ${target}` : words;
   }
-  if (plainGitTool(rule.tool) === BRANCH_PUSH && rule.action) return pushWords(t, rule.action);
+  if (isBranchPush(rule.tool) && rule.action) return pushWords(t, rule.action);
   if (rule.tool === COMMAND_RULE_TOOL && !rule.connectionId) return rule.action;
   if (rule.action) return actionName(t, rule.action);
   return labelIsName(rule.toolLabel, rule.tool) ? toolName(t, partsOf(rule.tool), rule.tool) : rule.toolLabel;
@@ -775,6 +816,18 @@ export function approvalGroupWaitsFor(items: Pick<Approval, "approvers" | "statu
   const names = new Set((waiting.length > 0 ? waiting : items).map((a) => approvalWaitsFor(a, ownerName)));
   return [...names].filter(Boolean).join(", ") || undefined;
 }
+
+/**
+ * Waiting on the person whose message the agent answers, with their own access (`approvers.askerOnly`: a public link to
+ * their file), and `meId` can't decide it: the card offers "Ask me instead", which asks the agent in the conversation
+ * to ask them, and its details say why.
+ */
+export const asksAnotherAsker = (a: Pick<Approval, "approvers" | "status" | "canDecide">, meId: string) =>
+  a.status === "pending" &&
+  !a.canDecide &&
+  a.approvers?.askerOnly === true &&
+  Boolean(a.approvers.requestedByUserId) &&
+  a.approvers.requestedByUserId !== meId;
 
 /**
  * The line saying the person whose request it is decides it too, as an approver by role (ADR 0126): while it waits

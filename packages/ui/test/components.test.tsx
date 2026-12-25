@@ -1,5 +1,5 @@
 import { describe, expect, spyOn, test } from "bun:test";
-import { applyStyles, finger, kitCss, px, seen } from "../testing";
+import { applyStyles, finger, hover, kitCss, px, seen, styleOf } from "../testing";
 import { setupDom } from "../testing/dom";
 
 setupDom();
@@ -1327,13 +1327,13 @@ describe("Message aside and foot", () => {
     );
     const undo = applyStyles(await kitCss(), { touch: true });
     try {
-      const target = px(getComputedStyle(document.documentElement).getPropertyValue("--touch-target"));
+      const target = px(styleOf(document.documentElement, "--touch-target"));
       expect(target).toBeGreaterThanOrEqual(44);
       const [first] = [...container.querySelectorAll("button")].map((button) => {
         expect([button.className, finger(button).height]).toEqual([button.className, target]);
         return button;
       });
-      const gap = px(getComputedStyle(container.querySelector(".ac-msg__actions") as Element).gap);
+      const gap = px(styleOf(container.querySelector(".ac-msg__actions") as Element, "gap"));
       expect(gap).toBeGreaterThanOrEqual(2 * finger(first as Element).side);
     } finally {
       undo();
@@ -1688,29 +1688,26 @@ describe("Message on touch", () => {
     const html = document.documentElement;
     const shows = (touch: boolean) => {
       const undo = applyStyles(css, { touch });
-      // A changed attribute has happy-dom match the bar again: it doesn't see what changed inside it.
-      bar.toggleAttribute("data-read");
       try {
-        const { opacity, pointerEvents } = getComputedStyle(bar);
-        return opacity === "1" && pointerEvents !== "none";
+        return styleOf(bar, "opacity") === "1" && styleOf(bar, "pointer-events") !== "none";
       } finally {
         undo();
       }
     };
     // The hover a tap leaves behind, and the focus a tap gives a field in the row.
     html.setAttribute("data-pointer", "");
-    row.setAttribute("data-hover", "");
+    const leave = hover(row);
     expect([shows(false), shows(true)]).toEqual([true, false]);
     row.querySelector("textarea")?.focus();
     expect(shows(true)).toBe(false);
-    row.removeAttribute("data-hover");
+    leave();
     html.removeAttribute("data-pointer");
     row.querySelector("button")?.focus();
     expect(shows(true)).toBe(true);
     (document.activeElement as HTMLElement).blur();
     expect(shows(true)).toBe(false);
     // A picker opened from the bar by a finger, then the dialog one opens.
-    row.setAttribute("data-hover", "");
+    const away = hover(row);
     html.setAttribute("data-pointer", "");
     bar.querySelector("button")?.setAttribute("aria-expanded", "true");
     expect(shows(true)).toBe(true);
@@ -1718,6 +1715,7 @@ describe("Message on touch", () => {
     expect(shows(true)).toBe(false);
     bar.setAttribute("data-open", "true");
     expect(shows(true)).toBe(true);
+    away();
     html.removeAttribute("data-pointer");
   });
 });
@@ -1777,6 +1775,41 @@ describe("text and faces that are never cut", () => {
     expect(agent?.getAttribute("data-kind")).toBe("agent");
     expect(agent?.classList.contains("ac-avatar--framed")).toBe(false);
     expect(initials?.classList.contains("ac-avatar--framed")).toBe(true);
+    // A `framed` stack leaves each agent as it stands alone: its tile, and the receipts' size with none.
+    const tiles = render(
+      <AvatarStack framed>
+        <Avatar name="Theo" size="sm" kind="agent" />
+        <Avatar name="Nina" size="xs" kind="agent" />
+      </AvatarStack>,
+    ).container;
+    expect(
+      Array.from(tiles.querySelectorAll(".ac-avatar"), (face) => face.classList.contains("ac-avatar--framed")),
+    ).toEqual([true, false]);
+    // At work, a face's aura is part of it: only the light counts, on both of its sides, and an idle face has none.
+    const undo = applyStyles(css);
+    try {
+      const mixed = render(
+        <AvatarStack>
+          <Avatar name="Nina" size="sm" kind="agent" running />
+          <Avatar name="Theo" size="sm" kind="agent" />
+          <Avatar name="Maya" size="sm" kind="agent" running />
+          <Avatar name="Otis" size="sm" kind="agent" running />
+        </AvatarStack>,
+      ).container;
+      const faces = [...mixed.querySelectorAll(".ac-avatar")];
+      const sides = faces.map((face) =>
+        ["start", "end"].map((side) => px(styleOf(face, `margin-inline-${side}`) || "0px")),
+      );
+      const light = px(styleOf(faces[0] as Element, "--aura-width"));
+      expect(sides).toEqual([
+        [0, light],
+        [-6, 0],
+        [light - 6, light],
+        [light - 6, 0],
+      ]);
+    } finally {
+      undo();
+    }
     const alone = render(<Avatar name="Marina Alves" size="sm" />).container;
     expect(alone.querySelector(".ac-avatar")?.textContent).toBe("MA");
   });

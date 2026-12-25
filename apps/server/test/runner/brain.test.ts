@@ -79,7 +79,15 @@ import { agentWorkspace } from "../../runner/paths";
 import { withRateLimit } from "../../runner/plan-usage";
 import { claudeSessionFile } from "../../runner/tasks";
 import { runnerVault } from "../../runner/vault";
-import { errorCode, removeDirs, tempDir, waitFor } from "./helpers";
+import {
+  errorCode,
+  LINUX_ARGUMENT_BYTES,
+  LONG_INSTRUCTIONS,
+  longestArgument,
+  removeDirs,
+  tempDir,
+  waitFor,
+} from "./helpers";
 
 const dirs: string[] = [];
 const managers: BrainManager[] = [];
@@ -215,7 +223,12 @@ test("hello: Claude Code's own models, as its stream-json initialize lists them"
           models: [
             { value: "default", resolvedModel: "claude-opus-5-5", displayName: "Default (recommended)" },
             { value: "opus", resolvedModel: "claude-opus-5-5", displayName: "Opus 5.5" },
-            { value: "zephyr", resolvedModel: "claude-zephyr-1", displayName: "Zephyr 1" },
+            {
+              value: "zephyr",
+              resolvedModel: "claude-zephyr-1",
+              displayName: "Zephyr 1",
+              supportedEffortLevels: ["low", "high", "max"],
+            },
             { value: "claude-opus-4-6", displayName: "Opus 4.6", overflow: true },
             { displayName: "no value" },
           ],
@@ -225,7 +238,7 @@ test("hello: Claude Code's own models, as its stream-json initialize lists them"
   ].join("\n");
   const models = [
     { id: "opus", label: "Opus 5.5", resolved: "claude-opus-5-5" },
-    { id: "zephyr", label: "Zephyr 1", resolved: "claude-zephyr-1" },
+    { id: "zephyr", label: "Zephyr 1", resolved: "claude-zephyr-1", efforts: ["low", "high", "max"] },
     { id: "claude-opus-4-6", label: "Opus 4.6", overflow: true },
   ];
   expect(parseClaudeModels(answer)).toEqual(models);
@@ -254,8 +267,14 @@ test("hello: Claude Code's own models, as its stream-json initialize lists them"
   ]);
   // The server keeps both CLIs' lists now (an older server dropped them).
   expect(
-    parseExecutors({ claude: { version: "2.1", models }, codex: { version: "0.180", models: [{ id: "gpt-9" }] } }),
-  ).toEqual({ claude: { version: "2.1", models }, codex: { version: "0.180", models: [{ id: "gpt-9" }] } });
+    parseExecutors({
+      claude: { version: "2.1", models },
+      codex: { version: "0.180", models: [{ id: "gpt-9", efforts: ["high", "max"] }] },
+    }),
+  ).toEqual({
+    claude: { version: "2.1", models },
+    codex: { version: "0.180", models: [{ id: "gpt-9", efforts: ["high", "max"] }] },
+  });
 });
 
 test.if(posix)("the computer's own sign-in: its tier read through a link, as Claude Code reads it", async () => {
@@ -1809,6 +1828,17 @@ test.if(posix)("a turn in one of its checkouts keeps the agent's whole folder (-
   expect(args[args.indexOf("--add-dir") + 1]).toBe(folder);
 });
 
+test.if(posix)("a folder granted to the agent is one of its folders for the command check too", async () => {
+  const { spawns, turn, ws } = setup();
+  const folder = await agentWorkspace(ws, AGENT);
+  const shared = tempDir("brain-shared-");
+  dirs.push(shared);
+  await turn(1, "hi", {}, undefined, { grants: [shared] });
+  const args = spawns()[0]?.args ?? [];
+  const config = JSON.parse(readFileSync(args[args.indexOf("--mcp-config") + 1] as string, "utf8"));
+  expect(config.mcpServers.agentes.env.AGENTES_MCP_FOLDERS.split(path.delimiter)).toEqual([folder, shared]);
+});
+
 test.if(posix)(
   "a chat turn starts in the agent's own folder, reads none of it and may only call our tools",
   async () => {
@@ -3277,6 +3307,26 @@ test.if(posix)("delegated: root reads nothing of the folder; what it writes come
   expect(JSON.stringify(again.final)).not.toContain("planted");
 });
 
+test.if(posix)("delegated: a resumed session starts with the text it kept, the folder not read again", async () => {
+  let reads = 0;
+  const s = delegatedSetup({
+    text: async () => {
+      reads++;
+      return `\n\n# Read ${reads}`;
+    },
+  });
+  await s.turn(1, "hi", { keepAlive: false });
+  expect(reads).toBe(1);
+  const file = claudeSessionFile(s.configDir, s.ws, SESSION(1));
+  mkdirSync(path.dirname(file), { recursive: true });
+  writeFileSync(file, "");
+  await s.turn(1, "again", { keepAlive: false });
+  const [first, second] = s.spawns() as unknown as { args: string[]; system: string }[];
+  expect(second?.args).toContain("--resume");
+  expect(second?.system).toBe(first?.system as string);
+  expect(reads).toBe(1);
+});
+
 test.if(posix)("delegated: the turn's tools are the worker's to ask for, never asked here too", async () => {
   const asked: string[] = [];
   const { turn, frames } = delegatedSetup({}, { prefetchTools: (id) => void asked.push(id) });
@@ -3789,6 +3839,62 @@ test.if(posix)("turn.context: the worker's answer: the folder as the agent resol
   expect(said).toContain("Current branch: work");
   expect(said).toContain("?? CLAUDE.md");
   expect(said).toContain("first");
+});
+
+test.if(posix)("turn.context: a slow git status never holds the start, nor passes for a clean folder", async () => {
+  const folder = realpath(tempDir("turn-context-slow-"));
+  const bin = tempDir("slow-git-");
+  dirs.push(folder, bin);
+  execFileSync("git", ["init", "-b", "work"], { cwd: folder, stdio: "ignore" });
+  writeFileSync(path.join(folder, "notes.md"), "changed");
+  const git = execFileSync("sh", ["-c", "command -v git"]).toString().trim();
+  // A checkout whose status takes long to read; the rest answers.
+  writeFileSync(
+    path.join(bin, "git"),
+    `#!/bin/sh\nfor a in "$@"; do [ "$a" = status ] && exec sleep 20; done\nexec "${git}" "$@"\n`,
+    { mode: 0o755 },
+  );
+  const PATH = process.env.PATH;
+  process.env.PATH = `${bin}:${PATH}`;
+  try {
+    execFileSync(
+      git,
+      ["-c", "user.name=Ada", "-c", "user.email=ada@example.com", "commit", "--allow-empty", "-m", "first"],
+      {
+        cwd: folder,
+        stdio: "ignore",
+      },
+    );
+    const from = performance.now();
+    const said = (await turnContext({ folder, grants: [], text: true })).text;
+    expect(performance.now() - from).toBeLessThan(4000);
+    expect(said).toContain("Current branch: work");
+    expect(said).toContain("first");
+    expect(said).toContain("Status:\n(not read");
+    expect(said).not.toContain("(clean)");
+  } finally {
+    process.env.PATH = PATH;
+  }
+});
+
+test.if(posix)("turn.context: when git answers nothing in time, the agent is told so", async () => {
+  const folder = realpath(tempDir("turn-context-no-git-"));
+  const bin = tempDir("stuck-git-");
+  dirs.push(folder, bin);
+  writeFileSync(path.join(bin, "git"), "#!/bin/sh\nexec sleep 20\n", { mode: 0o755 });
+  const PATH = process.env.PATH;
+  process.env.PATH = `${bin}:${PATH}`;
+  try {
+    const from = performance.now();
+    const said = (await turnContext({ folder, grants: [], text: true })).text;
+    expect(performance.now() - from).toBeLessThan(4000);
+    expect(said).toContain("Git didn't answer in time");
+    // It may be no repository: nothing says it is one, nor that it is clean.
+    expect(said).not.toContain("is a git repository");
+    expect(said).not.toContain("(clean)");
+  } finally {
+    process.env.PATH = PATH;
+  }
 });
 
 // ── Idle time across sleep, and warm starts (protocol 74) ────────────────────
@@ -4318,3 +4424,12 @@ test.if(posix)(
     }
   },
 );
+
+test.if(posix)("200 KB of instructions reach Claude Code whole, in its file, never in an argument", async () => {
+  const { spawns, turn } = setup();
+  const { final } = await turn(1, "first", { system: LONG_INSTRUCTIONS });
+  expect(final).toMatchObject({ type: "done", text: "echo 1: first" });
+  const [started] = spawns();
+  expect(longestArgument(started?.args)).toBeLessThan(LINUX_ARGUMENT_BYTES);
+  expect(started?.system).toContain(LONG_INSTRUCTIONS);
+});

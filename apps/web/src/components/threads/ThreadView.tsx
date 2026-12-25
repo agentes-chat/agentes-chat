@@ -31,6 +31,7 @@ import { publicOrigin } from "@/lib/public-origin";
 import { useToast } from "@/lib/toast";
 import { useFollowToggle, useThreadControls, useThreadFlows, useThreadWork } from "./ThreadBits";
 import "./threads.css";
+import { ErrorState } from "@/components/Loading";
 
 /**
  * The thread view's own parts: the header
@@ -213,13 +214,11 @@ export function ThreadHeader({
         {(!session || thread.state !== "open") && (
           <span className="channel__topic thread-head__place">
             {!session && <span className="thread-head__where">{where}</span>}
+            {!session && thread.state !== "open" && <span aria-hidden="true">·</span>}
             {thread.state !== "open" && (
-              <>
-                <span aria-hidden="true">·</span>
-                <span className={`thread-head__state thread-head__state--${thread.state}`}>
-                  {t(`threads.status.${thread.state}`)}
-                </span>
-              </>
+              <span className={`thread-head__state thread-head__state--${thread.state}`}>
+                {t(`threads.status.${thread.state}`)}
+              </span>
             )}
           </span>
         )}
@@ -405,6 +404,7 @@ export function ContextBlock({ thread }: { thread: ThreadInfo }) {
       {open && (
         <div className="thread-context__body" id={`thread-context-${thread.id}`}>
           {range.isLoading && <p className="thread-context__note">{t("common.loading")}</p>}
+          {range.isError && !range.data && <ErrorState error={range.error} onRetry={() => void range.refetch()} />}
           {list.map((m) => {
             const name = dir.authorName(m.author, m.meta);
             return (

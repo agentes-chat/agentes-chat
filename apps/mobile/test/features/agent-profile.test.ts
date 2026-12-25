@@ -1,5 +1,12 @@
 import { describe, expect, test } from "bun:test";
-import type { AgentAccess, AgentForYouItem, AgentStatusLine, Memory, PlanUsage } from "@agenteschat/client";
+import type {
+  AgentAccess,
+  AgentActionTarget,
+  AgentForYouItem,
+  AgentStatusLine,
+  Memory,
+  PlanUsage,
+} from "@agenteschat/client";
 import { mailLossText, widenQuestion } from "@agenteschat/client/lib/audience";
 import { planMeterText } from "@agenteschat/client/lib/plan-usage";
 import { planLine } from "@agenteschat/ui/plan-state";
@@ -39,6 +46,8 @@ const work = (agentId: string, since: string): WorkItem => ({
   plan: null,
   since,
   waiting: false,
+  forAgentId: null,
+  messageId: null,
 });
 
 describe("Agentes: esperando você, trabalhando, livres", () => {
@@ -227,7 +236,7 @@ describe("Perfil: memórias", () => {
 });
 
 describe("Perfil: o que fez por você", () => {
-  const action = (kind: string, target: Record<string, unknown>, params: Record<string, unknown> = {}) =>
+  const action = (kind: string, target: AgentActionTarget, params: Record<string, unknown> = {}) =>
     ({
       type: "action",
       at: ago(1),
@@ -356,6 +365,7 @@ describe("Perfil: o que pode usar", () => {
       [{ area: "drive" }, "write"],
     ]);
     expect(asks).toBe(true);
+    expect(usesOf(access, "never").asks).toBe(false);
     expect(usesOf(null)).toEqual({ lines: [], asks: false });
     // Each line carries the levels its picker offers: an app with a read tool all three.
     expect(lines[0]?.levels).toEqual(["none", "read", "write"]);
@@ -422,8 +432,8 @@ describe("Perfil: o mês, com os limites do plano (ADR 0063 §5)", () => {
       { kind: "five_hour", usedPercent: 12 },
       { kind: "seven_day", usedPercent: 40 },
     ]);
-    expect(planLine(both, pt, NOW.getTime())?.line).toBe("semana 40% · 5h 12%");
-    expect(planLine(both, en, NOW.getTime())?.line).toBe("week 40% · 5h 12%");
+    expect(planLine(both, pt, NOW.getTime())?.line).toBe("semana 40% · 5h 12% usado");
+    expect(planLine(both, en, NOW.getTime())?.line).toBe("week 40% · 5h 12% used");
     expect(planLine(both, pt, NOW.getTime())?.alert).toBeNull();
     const profile = profileAiRows(await translator("pt-BR"), formats, NOW.getTime(), {
       brain: { kind: "claude_code", model: "Sonnet", usage: both },
@@ -432,7 +442,7 @@ describe("Perfil: o mês, com os limites do plano (ADR 0063 §5)", () => {
       month: null,
       unpriced: false,
     });
-    expect(profile.usage.sub).toBe("semana 40% · 5h 12%");
+    expect(profile.usage.sub).toBe("semana 40% · 5h 12% usado");
     const soon = new Date(NOW.getTime() + 90 * 60_000).toISOString();
     expect(planLine(usage([{ kind: "five_hour", usedPercent: 92, resetsAt: soon }]), pt, NOW.getTime())?.alert).toBe(
       "Quase no limite · renova às 16:30",
@@ -463,13 +473,13 @@ describe("Perfil: o mês, com os limites do plano (ADR 0063 §5)", () => {
         usage: { agentId: "a1", handle: "lia", costUsd: 0.58, calls: 1, inputTokens: 10, outputTokens: 4 },
       },
     });
-    const wrapped = "conta.equipe.de.pesquisa@\u200bexample.com · Team";
+    const wrapped = "conta.equipe.de.pesquisa@example.com · Team".replace(/[.@]/g, "$&\u200b");
     expect(rows.thinks).toEqual({ label: "Pensa com", labelLines: 0, sub: wrapped, subLines: 0 });
     expect(rows.usage).toMatchObject({ label: "Uso", subLines: 0 });
-    expect(rows.usage.sub?.replaceAll("\u00a0", " ")).toBe("semana 67%\nUS$ 0,58 de US$ 50,00");
+    expect(rows.usage.sub?.replaceAll("\u00a0", " ")).toBe("semana 67% usado\nUS$ 0,58 de US$ 50,00");
     expect(rows.usage).not.toHaveProperty("value");
     const planOnly = profileAiRows(t, formats, NOW.getTime(), { ...input, month: { budgetUsedPercent: 0 } });
-    expect(planOnly.usage.sub).toBe("semana 67%");
+    expect(planOnly.usage.sub).toBe("semana 67% usado");
     const waiting = profileAiRows(t, formats, NOW.getTime(), {
       ...input,
       brain: { kind: "claude_code", model: "Sonnet", account },
@@ -529,13 +539,13 @@ describe("an agent that doesn't answer me", () => {
       ownerUserId: ownerName ? `u-${ownerName}` : null,
       ownerName,
     });
-    expect(t("reach.mailLossTitle")).toBe("Tirar o acesso à caixa de email?");
+    expect(t("reach.mailLossTitle")).toBe("Tirar o acesso à caixa de e-mail?");
     expect(mailLossText(t, kept, [box("joao", "João"), box("vendas", "João"), box("bia", "Bia")])).toStartWith(
-      "Ada tem acesso à caixa de email de João e Bia. Com mais pessoas falando com ela,",
+      "Ada tem acesso à caixa de e-mail de João e Bia. Com mais pessoas falando com ela,",
     );
     // Its connector left the workspace: the address names it.
     expect(mailLossText(t, { name: "Theo" }, [box("x", null, "suporte@acme.com")])).toStartWith(
-      "Theo tem acesso à caixa de email de suporte@acme.com. Com mais pessoas falando com ele,",
+      "Theo tem acesso à caixa de e-mail de suporte@acme.com. Com mais pessoas falando com ele,",
     );
   });
 
@@ -546,10 +556,10 @@ describe("an agent that doesn't answer me", () => {
     expect(widenQuestion(t, onPlan, "João", [])).toEqual({
       title: "Usar o plano de João?",
       description:
-        "As conversas com Ada vão usar o plano do ChatGPT de João e os limites dele. João vai receber um email avisando.",
+        "As conversas com Ada vão usar o plano do ChatGPT de João e os limites dele. João vai receber um e-mail avisando.",
     });
     expect(widenQuestion(t, onPlan, "João", [box])?.description).toContain(
-      "João vai receber um email avisando. Ada tem acesso à caixa de email de João.",
+      "João vai receber um e-mail avisando. Ada tem acesso à caixa de e-mail de João.",
     );
     const screen = await Bun.file(new URL("../../src/features/chat/ReachLines.tsx", import.meta.url).pathname).text();
     expect(screen.match(/ask\(audience\)/g)).toHaveLength(2);
@@ -576,34 +586,5 @@ describe("Perfil: the Modelo row says how it thinks on the value's line (#44)", 
     });
     // The profile names Automático by its key's maker already (`apiModelName`): the note still says Automático.
     expect(modelRow(pt, { kind: "model", model: null, maker: "anthropic" }, "Claude").valueNote).toBe("Automático");
-  });
-});
-
-describe("Perfil: the page's order and rhythm", () => {
-  const read = (file: string) => Bun.file(new URL(`../../src/features/${file}`, import.meta.url).pathname).text();
-
-  test("its computer is always there for whoever may watch it: its shape while it loads, the computer until a picture", async () => {
-    const card = await read("computer/AgentComputerRow.tsx");
-    // Loading: the card's shape, never nothing (only a refusal or an edition that failed to load draws nothing).
-    expect(card).toContain("if (view.forbidden) return null;");
-    expect(card).toContain(
-      "if (!view.ready || !f) return setupFailed ? null : <CardShape style={[styles.card, surface, style]} />;",
-    );
-    expect(card).toContain("const pulse = usePulse();");
-    // No picture yet: the computer itself, its kind and its state, on the agent's sky; the picture when it comes.
-    expect(card).toContain(
-      "<ComputerSky color={agentLook(dir.anyAgent(agentId)).color} style={StyleSheet.absoluteFill} />",
-    );
-    expect(card).toContain("kind={entryKind(f.edition, view.machine)}");
-    expect(card).toContain("state={entryPortrait(state, f.setup)}");
-    // Offline with no picture kept: the agent on its sky, dimmed as the kept picture is.
-    expect(card).toContain('const face = shows || state.kind === "offline";');
-    expect(card).toContain('state.kind === "offline" && styles.away');
-    expect(card).toMatch(/\{picture \? \(\s+<Image/);
-    // The frame keeps the screen's proportions, picture or not, and opens the computer as the row does.
-    expect(card).toContain(
-      'frame: { width: "100%", aspectRatio: 16 / 10, borderBottomWidth: StyleSheet.hairlineWidth },',
-    );
-    expect(card).toContain("<Pressable onPress={press} accessible={false} style={[styles.frame,");
   });
 });

@@ -13,11 +13,13 @@ import {
   type RunnerInfo,
   type RunnerToolchains,
   type RunnerTools,
+  type WorkerFailure,
 } from "@agenteschat/adapters";
 import { and, type Database, eq, isNull, lt, type SQL, schema, sql } from "@agenteschat/db";
 import { getAgentCached } from "./agents";
 import { recordAudit } from "./audit";
 import { publishDelivery } from "./delivery";
+import { endPermissionWaits } from "./device-waits";
 import { createAgentRuns, eligibleChannelAgents } from "./dispatch";
 import { ConflictError, ForbiddenError, NotFoundError, ValidationError } from "./errors";
 import { publishChannelEvent, publishMessageCreated } from "./events";
@@ -122,7 +124,8 @@ export function storedExecutors(stored: schema.MachineExecutors | null | undefin
 
 /**
  * `outSince` on Claude Code's and Codex's entries: when the computer's own sign-in of that CLI was first reported out,
- * kept for as long as it stays out (team watch's episode of a computer's own sign-in), dropped once it is back.
+ * kept for as long as it stays out (team watch's episode of a computer's own sign-in), dropped once it is back. A CLI
+ * whose first word is that it is out gets none: nobody had signed in to it there, so nothing ended.
  */
 export function stampSignOuts<T extends { claude?: object; codex?: object }>(
   prev: schema.MachineExecutors | null | undefined,
@@ -135,11 +138,8 @@ export function stampSignOuts<T extends { claude?: object; codex?: object }>(
     if (!entry) continue;
     const { outSince: _, ...rest } = entry;
     const before = prev?.[cli] as { loggedIn?: boolean; outSince?: string } | undefined;
-    out[cli] = (
-      entry.loggedIn === false
-        ? { ...rest, outSince: (before?.loggedIn === false && before.outSince) || now.toISOString() }
-        : rest
-    ) as T[typeof cli];
+    const since = before?.loggedIn === false ? before.outSince : before && now.toISOString();
+    out[cli] = (entry.loggedIn === false && since ? { ...rest, outSince: since } : rest) as T[typeof cli];
   }
   return out;
 }
@@ -213,6 +213,19 @@ export async function storeMachineBrowser(deps: AccessDeps, machineId: string, b
   return before?.executors?.browser ?? null;
 }
 
+/** `workers.changed`: the agents whose worker can't start there, replaced whole; the rest of `executors` stays. */
+export async function storeMachineWorkers(deps: AccessDeps, machineId: string, failed: WorkerFailure[]) {
+  const [row] = await deps.db
+    .update(machines)
+    .set({
+      executors: sql`coalesce(${machines.executors}, '{}'::jsonb) || jsonb_build_object('workersFailed', ${JSON.stringify(failed)}::jsonb)`,
+      updatedAt: new Date(),
+    })
+    .where(eq(machines.id, machineId))
+    .returning({ orgId: machines.orgId });
+  if (row) await publishMachineUpdated(deps.pubsub, row.orgId, machineId, { workers: true });
+}
+
 /** `permissions.changed`: the OS permissions the computer waits on, replaced whole; the rest of `executors` stays. */
 export async function storeMachinePermissions(
   deps: AccessDeps,
@@ -238,6 +251,8 @@ export async function storeMachinePermissions(
   if (!before) return;
   for (const permission of allowed) {
     const need = before.executors?.permissions?.find((n) => n.permission === permission && n.agentId);
+    // A run parked on its card (`startPermissionWait`) goes on from there; one that only read the wait is told.
+    if (await endPermissionWaits(deps, before.orgId, machineId, before.name, permission).catch(() => false)) continue;
     if (need?.agentId) await wakePermissionWaiter(deps, before.orgId, before.name, permission, need);
   }
 }

@@ -255,7 +255,14 @@ describe("work handed to another agent reports where the person asked (F1)", () 
       .update(schema.agentRuns)
       .set({ status: "running", startedAt: long, heartbeatAt: long })
       .where(eq(schema.agentRuns.id, c?.targetRunId ?? ""));
-    // Its job went with its worker.
+    // Its worker died in the middle of a tool, and its job went with it.
+    await f.db.insert(schema.agentRunSteps).values({
+      orgId: f.org.id,
+      runId: c?.targetRunId ?? "",
+      seq: 1,
+      kind: "tool_call",
+      data: { toolUseId: "toolu_cut", name: "long_task", input: {} },
+    });
     await f.db.update(schema.outbox).set({ status: "done" }).where(eq(schema.outbox.kind, "agent_run.execute"));
     expect((await recoverStaleRuns({ db: f.db, pubsub: f.pubsub })).failed).toEqual([c?.targetRunId ?? ""]);
     const [w] = await works();
@@ -996,7 +1003,7 @@ describe("the channel's responsible agent gets the turn when work a person asked
     expect(systemText(context.system)).toContain(WHY_GOING_ON);
   });
 
-  test("not when the judge reads no step, the lead waits to be mentioned, or people can continue that end", async () => {
+  test("not when the judge reads no step, or the lead waits to be mentioned", async () => {
     f = await setup({ judge: judging(0.1) });
     const first = await ownWorkEnds();
     expect(await tellChannelLead(leadDeps(), f.org.id, { workId: first.work.id, runId: first.run.id })).toBeNull();
@@ -1010,15 +1017,6 @@ describe("the channel's responsible agent gets the turn when work a person asked
     expect(
       await tellChannelLead(leadDeps(), f.org.id, { workId: mentioned.work.id, runId: mentioned.run.id }),
     ).toBeNull();
-    await f.close();
-    f = await setup({ judge: judging(0.9) });
-    const cut = await ownWorkEnds();
-    // Its step limit cut it short: Continuar goes on from that reply.
-    await f.db
-      .update(schema.messages)
-      .set({ meta: { ...cut.said.meta, stepLimit: true } })
-      .where(eq(schema.messages.id, cut.said.id));
-    expect(await tellChannelLead(leadDeps(), f.org.id, { workId: cut.work.id, runId: cut.run.id })).toBeNull();
   });
 
   test("work handed off queues nothing: it goes back to the agent that handed it", async () => {

@@ -25,7 +25,7 @@ const words = (lng: "pt-BR" | "en") => (key: string) => {
 const t = words("pt-BR");
 
 describe("settings found by name (Você's magnifier, the Buscar tab)", () => {
-  test("the AI charts open the usage overview for any member, including in a personal workspace", () => {
+  test("IA e uso opens on the accounts; the AI charts on how much was used, also in a personal workspace", () => {
     for (const mode of ["team", "personal"] as const) {
       const entries = settingsIndex({ org: org(["read"], { mode }), others: 0 });
       for (const [locale, q] of [
@@ -34,20 +34,29 @@ describe("settings found by name (Você's magnifier, the Buscar tab)", () => {
       ] as const) {
         expect(findSettings(q, prepareSettings(entries, words(locale)))[0]?.entry.href).toBe("/usage");
       }
+      const found = (q: string) => findSettings(q, prepareSettings(entries, t))[0];
+      expect([found("IA e uso")?.name, found("IA e uso")?.entry.href]).toEqual(["IA e uso", "/ai-accounts"]);
+      expect(found("contas de IA")?.entry.href).toBe("/ai-accounts");
+      expect(found("consumo")).toMatchObject({ name: "Consumo", entry: { href: "/usage" } });
     }
   });
 
   test("every name, place and word it reads exists in both languages", () => {
-    const everything = settingsIndex({
-      org: org([...ALL, "manage_roles"], {
-        start: "home",
-        showActivity: true,
-        chatPrefs: {},
-        agentStyle: "simple",
-      } as never),
-      appIcon: true,
-      about: true,
-    });
+    const everything = (["team", "personal"] as const).flatMap((mode) =>
+      settingsIndex({
+        org: org([...ALL, "manage_roles"], {
+          mode,
+          start: "home",
+          showActivity: true,
+          chatPrefs: {},
+          agentStyle: "simple",
+          agentMail: { domain: "agents.example.com", suffix: null, newAgents: true, ownDomain: false },
+        } as never),
+        appIcon: true,
+        about: true,
+      }),
+    );
+    expect(everything.filter((e) => e.id === "email")).toHaveLength(2);
     for (const lng of ["pt-BR", "en"] as const) {
       const say = words(lng);
       const keys = everything.flatMap((e) => [e.label, ...e.path, ...(e.words ? [e.words] : [])]);
@@ -63,7 +72,7 @@ describe("settings found by name (Você's magnifier, the Buscar tab)", () => {
     expect(member).not.toContain("roles");
     expect(member).not.toContain("audit");
     expect(member).toEqual(
-      expect.arrayContaining(["usage", "connectors", "vault", "aiAccounts", "language", "account"]),
+      expect.arrayContaining(["usage", "connectors", "vault", "aiAccounts", "aiUsage", "language", "account"]),
     );
     // Rows this phone or server doesn't offer.
     expect(member).toContain("start");

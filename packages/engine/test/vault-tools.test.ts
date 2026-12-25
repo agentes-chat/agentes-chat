@@ -357,9 +357,12 @@ test("vault_list shows what is shared with the agent for the person behind the r
   // A contact's fields are meant for the agent.
   expect(out.content).toContain("billing@acme.example");
   expect(out.content).toContain("Campinas");
-  // Not shared with Dev, and someone else's personal login: as if they didn't exist.
+  // A team login not shared with Dev that Ana sees: named apart, without its id, for request_secret to ask for it.
+  // Someone else's personal login: as if it didn't exist.
   expect(out.content).not.toContain(v.items.hidden.id);
-  expect(out.content).not.toContain("Payroll");
+  const [shared, unshared = ""] = out.content.split("Kept for the team but not shared with you");
+  expect(shared).not.toContain("Payroll");
+  expect(unshared).toContain('"Payroll"');
   expect(out.content).not.toContain("Bruno's mail");
   for (const value of [PASSWORD, KEY_VALUE, "payroll-secret-value", "bruno-mail-password"]) {
     expect(out.content).not.toContain(value);
@@ -379,6 +382,26 @@ test("vault_list shows what is shared with the agent for the person behind the r
   expect(keys.content).not.toContain(v.items.login.id);
   const elsewhere = await v.call(ana, "vault_list", { site: "github.com" });
   expect(elsewhere.content).toContain("Nothing in the Vault matches that");
+});
+
+test("a team's key behind the person's own of the same name says so, in that person's run alone", async () => {
+  const v = await vaultSetup();
+  const team = await createVaultItem(v.vault, f.owner.id, f.org.id, {
+    kind: "key",
+    scope: "team",
+    title: "Acme API, new",
+    keyName: "ACME_API_KEY",
+    secret: "fake-rotated-value",
+    access: { everyone: true, roleIds: [], userIds: [], allAgents: true, agentIds: [] },
+  });
+  const line = async (userId: string) =>
+    (await v.call(await v.runFor(userId), "vault_list", { kind: "key" })).content
+      .split("\n")
+      .find((l) => l.includes(team.id));
+  expect(await line(f.owner.id)).toContain("not the one a command gets: ana's own key of this name goes first");
+  const his = await line(v.bruno.id);
+  expect(his).toContain("ACME_API_KEY (team");
+  expect(his).not.toContain("goes first");
 });
 
 test("reading a contact is recorded once per run", async () => {
@@ -413,9 +436,10 @@ test("what each item says reaches the model as data: its own block, markers neut
   const ana = await v.runFor(f.owner.id);
   const out = await v.call(ana, "vault_list", {});
   expect(out.isError).toBeFalsy();
-  // Every item's text is in a block of its own, after the line the engine writes (id, scope, site).
+  // Every item's text is in a block of its own, after the line the engine writes (id, scope, site); the team login
+  // not shared with the agent too.
   const blocks = out.content.match(/<external_data source="vault item">/g) ?? [];
-  expect(blocks).toHaveLength(3);
+  expect(blocks).toHaveLength(4);
   expect(out.content).toContain(
     `- ${v.items.login.id} (team, kept in the Vault), anywhere on acme.example:\n<external_data source="vault item">`,
   );
@@ -428,6 +452,30 @@ test("what each item says reaches the model as data: its own block, markers neut
   const tools = await createVaultToolSource(v.vault).tools(ana);
   expect(tools.find((t) => t.name === "vault_list")?.readsOutside).toBe(true);
   expect(tools.find((t) => t.name === "vault_save")?.readsOutside).toBeUndefined();
+});
+
+test("kept for the team but not shared: named, never a value, and asked for with request_secret", () => {
+  const place = { name: "the Vault", connectionId: null, label: null, writes: "yes" as const };
+  const item = {
+    id: "i1",
+    kind: "key" as const,
+    scope: "team" as const,
+    title: "Search API",
+    description: "",
+    website: null,
+    match: "exact" as const,
+    username: null,
+    keyName: "SEARCH_API_KEY",
+    contact: null,
+    place,
+  };
+  const text = vaultListText([], { name: "Ana", manages: true }, false, [], [], [{ item, shares: true }]);
+  expect(text).toContain("Kept for the team but not shared with you");
+  expect(text).toContain("key SEARCH_API_KEY");
+  expect(text).toContain("in one press");
+  expect(vaultListText([], { name: "Ana", mayAsk: false }, false, [], [], [{ item, shares: true }])).not.toContain(
+    "Kept for the team",
+  );
 });
 
 test("nothing shared: the agent is told how a person adds something", () => {
@@ -1330,13 +1378,14 @@ test("an agent makes a password: kept in the Vault first, typed into both fields
   expect(made).toMatchObject({ rules: { length: 24, classes: ["lower", "digits"] } });
   const [login] = await madeLogins();
   if (!login) throw new Error("no login");
-  // Its own row: the team's, for this agent, for the site whatever the host.
+  // Its own row: the team's, for every agent as any new team item, for the site whatever the host.
   expect(login).toMatchObject({
     website: "https://accounts.acme.example",
     match: "site",
     ownerUserId: null,
     audienceEveryone: true,
-    agentIds: [f.agent.id],
+    allAgents: true,
+    agentIds: [],
     createdByAgentId: f.agent.id,
   });
   expect(await savedValue(v, login.id)).toBe(MADE);
@@ -1612,6 +1661,57 @@ test("the computer's side: a key made there, for commands, by its name", async (
   v.computer.s.made = ["replacing-the-saved-key"];
   await v.call(ana, "vault_make_password", { name: "ACME_API_KEY" });
   expect((await vaultRow(v.items.key.id)).keyHint).toBeNull();
+});
+
+test("a key an agent makes never replaces a team key it didn't make, another agent's or one typed by hand", async () => {
+  const v = await makerSetup();
+  const ana = await v.runFor(f.owner.id);
+  const make = (value: string) => {
+    v.computer.s.made = [value];
+    return v.call(ana, "vault_make_password", { name: "DB_PASSWORD" });
+  };
+  expect((await make("dev-first-value")).isError).toBeFalsy();
+  const [made] = await f.db.select().from(schema.vaultItems).where(eq(schema.vaultItems.keyName, "DB_PASSWORD"));
+  if (!made) throw new Error("no key");
+  // Its own: a new value under the same name.
+  expect((await make("dev-second-value")).isError).toBeFalsy();
+  expect(await savedValue(v, made.id)).toBe("dev-second-value");
+
+  const bia = await createAgent(
+    f.db,
+    f.owner.id,
+    f.org.id,
+    { name: "Bia", handle: "bia", credentialId: f.credential.id },
+    { model: "claude-sonnet-5-5" },
+  );
+  const everyAgent = { allAgents: true, agentIds: [] };
+  const biaAlone = { allAgents: false, agentIds: [bia.id] };
+  const taken = async (row: Partial<typeof schema.vaultItems.$inferInsert>) => {
+    await f.db.update(schema.vaultItems).set(row).where(eq(schema.vaultItems.id, made.id));
+    const out = await make("dev-other-value");
+    expect(out.isError).toBe(true);
+    expect(out.content).toContain("choose another name");
+  };
+  // One this run can't see counts too: the newest of a name is the one Bia's next command would get.
+  for (const access of [everyAgent, biaAlone])
+    for (const createdByAgentId of [bia.id, null]) {
+      await taken({ createdByAgentId, ...access });
+      expect(await savedValue(v, made.id)).toBe("dev-second-value");
+    }
+  const [manager] = await f.db
+    .insert(schema.vaultConnections)
+    .values({
+      orgId: f.org.id,
+      kind: "onepassword",
+      label: "Acme passwords",
+      secretCiphertext: "fake",
+      wrappedDataKey: "fake",
+      kekId: "fake",
+    })
+    .returning();
+  for (const access of [everyAgent, biaAlone])
+    await taken({ createdByAgentId: null, connectionId: manager?.id, externalRef: "db", ...access });
+  expect(await f.db.$count(schema.vaultItems, eq(schema.vaultItems.keyName, "DB_PASSWORD"))).toBe(1);
 });
 
 // ── What a request is called, and how it ends ────────────────────────────────

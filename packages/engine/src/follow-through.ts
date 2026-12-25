@@ -19,7 +19,7 @@ import {
 import { announceAgentStatus } from "./agent-status";
 import { agentsOnlyIn, viewerFacts } from "./agent-work";
 import { managesAgent, ownsAgent, REACH_COLUMNS } from "./audience";
-import { runAuthority } from "./authority";
+import { mailFed, mailWriterLeft, messageRoot, runAuthority, samePrincipal } from "./authority";
 import { askStillOpen, unrequested } from "./brakes";
 import { caches } from "./cache";
 import { requireChannelAccess } from "./channels";
@@ -37,11 +37,12 @@ import { getMessage, insertMessage, type Message, messageView } from "./messages
 import { isWithdrawnHandoff } from "./open-requests";
 import { can } from "./organizations";
 import { enqueue } from "./outbox";
+import { isMailRoomKey } from "./routine-brief";
 import { personCanPost } from "./routine-state";
 import { deliverNoticeToRun, lateNoticeSent } from "./run-resume";
 import { runColumns } from "./run-state";
 import { type AgentRun, replyThreadOf } from "./runs";
-import { refusedAtLimit, runStretchOf } from "./stretch";
+import { runStretchOf } from "./stretch";
 import { channelReaderSql } from "./task-access";
 import type { ToolContext, ToolDefinition, ToolOutput, ToolSource } from "./tools/types";
 import { handedHome, STEER_WORK_TOOL } from "./works";
@@ -513,7 +514,8 @@ async function conversationRun(ctx: ToolContext) {
  * agent handed work to, in an agents' DM no person reads, comes back where the person behind the hand-off asked
  * (`handedHome`), its agent taking part there; with no such place (nobody behind it, or its agent isn't there) it
  * comes back in the agents' DM itself, so its answer goes to the agent that asked instead of that agent polling.
- * `own`: it wakes this agent only, where its run answers (a routine's: where it reports), not to answer an agent.
+ * `own`: it wakes this agent only, where its run answers (a routine's: where it reports), not to answer an agent:
+ * only these merge with another naming the same thing (`twinFollowUp`).
  */
 async function returnPlaceOf(
   db: Database,
@@ -566,10 +568,6 @@ export function createFollowUpToolSource(deps: { pubsub?: PubSub }): ToolSource 
         const run = await conversationRun(ctx);
         if (!run) return notSet("Only a conversation's run can come back to it.");
         const place = await returnPlaceOf(ctx.db, run);
-        // Its wake is one more run this agent starts on its own (ADR 0089): past the stretch's limits it would be held.
-        // One that answers no agent (`own`) isn't held by agents waking each other; its own bounds still hold it.
-        const atLimit = await refusedAtLimit(ctx.db, run, run.agentId, place.own);
-        if (atLimit) return { ...atLimit, content: notSet(atLimit.content).content };
         const now = Date.now();
         const given = str(input.at).trim();
         // A time without its offset would be read in the server's zone, not the person's.
@@ -709,10 +707,14 @@ export function createFollowUpToolSource(deps: { pubsub?: PubSub }): ToolSource 
         if (!run) return refused("Only a conversation's run has follow-ups.");
         const id = str(input.id);
         const place = await returnPlaceOf(ctx.db, run);
-        const personId = place.personId ?? (await runAuthority(ctx.db, run)).personId;
-        const pending: { id: string }[] = (await pendingFollowUps(ctx.db, run, place, place.personId)).filter(
-          (p) => !id || p.id === id,
+        const authority = await runAuthority(ctx.db, run);
+        const personId = place.personId ?? authority.personId;
+        const waiting = (await pendingFollowUps(ctx.db, run, place, place.personId)).filter((p) => !id || p.id === id);
+        // An email's room holds a member's returns and a stranger's: each cancels its own.
+        const its = await Promise.all(
+          waiting.map((p) => !mailFed(authority) || samePrincipal(ctx.db, run.orgId, run.triggerMessageId, p.runId)),
         );
+        const pending: { id: string }[] = waiting.filter((_, i) => its[i]);
         // One of its returns in another conversation, for the same person: done or moot here, it ends there too.
         if (pending.length === 0 && id && personId && (await cancelsElsewhere(ctx.db, run, personId, id)))
           pending.push({ id });
@@ -804,11 +806,6 @@ export async function wakeFollowUp(deps: { db: Database; pubsub?: PubSub }, orgI
           about: refs.about ?? "",
           wake: "1",
           ...(asker ? { askerRunId: asker.runId } : {}),
-          // Its own check (`selfWakeOf`): agents waking each other don't hold it. Not once another agent posted where it
-          // answers since: two agents each on its own timer could talk on past the run limit.
-          ...(refs.own && !home && !asker && !(await otherAgentSpokeSince(tx, run, line.createdAt))
-            ? { own: "1" }
-            : {}),
         },
       },
       home ? { home } : {},
@@ -822,28 +819,6 @@ export async function wakeFollowUp(deps: { db: Database; pubsub?: PubSub }, orgI
   return woke.delivered?.message ?? null;
 }
 
-/** Another agent posted (a notice doesn't count) where `run` answers since `since`. */
-async function otherAgentSpokeSince(tx: Executor, run: AgentRun, since: Date) {
-  const thread = replyThreadOf(run);
-  const [spoke] = await tx
-    .select({ id: messages.id })
-    .from(messages)
-    .where(
-      and(
-        eq(messages.orgId, run.orgId),
-        eq(messages.channelId, run.channelId),
-        thread ? eq(messages.threadId, thread) : isNull(messages.threadId),
-        gt(messages.createdAt, since),
-        isNotNull(messages.authorAgentId),
-        sql`${messages.authorAgentId} <> ${run.agentId}`,
-        isNull(messages.deletedAt),
-        sql`${messages.meta}->'notice' is null`,
-      ),
-    )
-    .limit(1);
-  return Boolean(spoke);
-}
-
 /**
  * At a follow-up's time the agent is still in the conversation its line waits in and may answer the person behind
  * the run that set it, who can still post there: neither changed since (a removal doesn't cancel the line, its time
@@ -852,8 +827,12 @@ async function otherAgentSpokeSince(tx: Executor, run: AgentRun, since: Date) {
 async function stillHere(tx: Executor, run: AgentRun, channelId: string) {
   // An agents' DM no person reads (`returnPlaceOf`'s last place): its agent is all it needs.
   const channel = await getChannelCached(tx, run.orgId, channelId);
-  if (channel && isAgentOnlyDm(channel))
+  if (channel && isAgentOnlyDm(channel)) {
+    // In an email's room it comes back for who wrote: nobody, once that member left the workspace.
+    const root = isMailRoomKey(channel.dmKey) ? await messageRoot(tx, run.orgId, run.triggerMessageId) : null;
+    if (root?.kind === "app" && (await mailWriterLeft(tx, run.orgId, root))) return false;
     return (await eligibleChannelAgents(tx, run.orgId, channelId, [run.agentId])).length > 0;
+  }
   const personId = (await runAuthority(tx, run)).personId;
   const agents = await eligibleChannelAgents(
     tx,

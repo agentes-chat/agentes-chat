@@ -17,10 +17,11 @@ import {
 } from "@agenteschat/db";
 import { audienceSql } from "./audience";
 import { personOfMessage, routinePostRun, runAuthorityById, samePrincipal } from "./authority";
+import { callAskBehind } from "./calls/asked";
 import { agentLineRank, frontOfLine } from "./computer-queue";
-import { dmAgents, isAgentOnlyDm } from "./dms";
+import { dmAgents, inAgentOnlyDm, isAgentOnlyDm } from "./dms";
 import { getMessage, type Message } from "./messages";
-import { isSelfWake, selfWakeOf } from "./notices";
+import { callAskOf, isSelfWake } from "./notices";
 import { enqueue } from "./outbox";
 import { routineCreatorOf } from "./requester";
 import { rightHandReaches } from "./right-hand";
@@ -38,8 +39,8 @@ import {
   workTakesPersonMessage,
 } from "./run-scope";
 import { runState } from "./run-state";
-import type { AgentRun } from "./runs";
-import { holdOf, hopLimitReached, pauseStretch, personAskedLately, stretchOf, stretchStop } from "./stretch";
+import { type AgentRun, longWaitOf } from "./runs";
+import { hopLimitReached, personAskedLately, stretchOf } from "./stretch";
 
 const { agentConsultations, agents, agentWorks, channelMembers, channels, agentRuns, messages, outbox } = schema;
 
@@ -113,8 +114,8 @@ export interface StartRunOptions {
    */
   background?: boolean;
   /**
-   * A person let the work go on (Continuar on a stretch's pause card): the run starts at hop 1 in this fresh
-   * stretch, past the limits of the one that held it (ADR 0089).
+   * A person's click started it (a failed run started again): the run starts at hop 1 in this fresh stretch
+   * (ADR 0089).
    */
   granted?: string;
   /**
@@ -143,8 +144,7 @@ export interface StartRunOptions {
  * One agent and one message: the message joins the agent's active run in that conversation (read
  * at its next step; `joined`), or a run starts on it (`created`). `waits`: a message an agent wrote
  * waits instead for the end of the agent's background work there (`waitOnRun`). Null: nothing to do (a
- * redelivered event), or a run agents started on their own would pass its stretch's limits
- * (`stretchStop`): the wake-up is held for the pause card (ADR 0089). A run that ends between the
+ * redelivered event, or a wake-up parked in the agent's inbox). A run that ends between the
  * lookup and the append is never appended to: the message starts a run of its own instead.
  */
 export async function startOrJoinRun(
@@ -168,6 +168,13 @@ export async function startOrJoinRun(
       : place
         ? { main: "inline" }
         : mainArrival(message.authorUserId, Boolean(options.several), message.meta);
+  const callAsk = callAskOf(message.meta);
+  /** That, or a colleague's reply to work a live call asked for: what the agent does in one call it does in turn. */
+  const callWork = await callAskBehind(
+    tx,
+    { orgId: message.orgId, agentId, triggerMessageId: message.id },
+    message.meta,
+  );
   // One active run per agent and conversation (background runs hold no slot): the message goes to it, read at its next step, instead of a second run.
   if (!options.background) {
     // Several runs may be active (in the agents' DM one per person behind them; elsewhere a person's run
@@ -175,7 +182,7 @@ export async function startOrJoinRun(
     // (`mayJoin`). A run waiting on an approval, a secret or a mission's decision takes nothing new
     // (`holdsMessages`): the agent answers this in a run of its own meanwhile.
     // Its run in the channel waiting for its computer, its plan or its budget takes the message: one turn per agent
-    // there, not one per mention, each waiting for the same thing. Not a Continuar's: that starts a fresh stretch.
+    // there, not one per mention, each waiting for the same thing. Not a person's restart: that starts a fresh stretch.
     // Nor one that goes on only past `PARKED_JOIN_MS` (`parkedLong`): its own run may reach a sign-in with room.
     const waitingForComputer =
       !main || options.granted
@@ -201,6 +208,8 @@ export async function startOrJoinRun(
           eq(agentRuns.channelId, message.channelId),
           inArray(agentRuns.status, [...ACTIVE_RUN_STATUSES]),
           eq(agentRuns.background, false),
+          // One whose email went to Spam goes no further.
+          eq(agentRuns.mailSetAside, false),
           sql`not ${parkedLong(sql`${agentRuns}`)}`,
           // A person's message never goes to background work at work: a reply turn answers it. An agent's waits for
           // the end of one that leaves this conversation to the agent's other runs (below).
@@ -231,13 +240,25 @@ export async function startOrJoinRun(
       // A run at work takes it before background work it would wait for.
       .orderBy(sql`${keepsThread} desc`, sql`${agentRuns.createdAt} desc`)
       .limit(10);
+    const writer = active.length > 0 ? await writerFor(tx, message, agentId) : null;
+    /** Work asked out loud in the same call by someone else, under way (below). */
+    let ahead: string | null = null;
     for (const run of active) {
       if (
         run.triggerMessageId === message.id ||
-        (await holdsMessages(tx, run, message.authorUserId)) ||
+        (await holdsMessages(tx, run, writer)) ||
+        (callAsk && run.status === "waiting_input" && (await parkedOutsideCall(tx, run.id, callAsk.callId))) ||
         !(await mayJoin(tx, message, run.id))
-      )
+      ) {
+        if (
+          callWork &&
+          !ahead &&
+          (run.status === "queued" || run.status === "running") &&
+          (await callAskBehind(tx, { ...run, agentId }))?.callId === callWork.callId
+        )
+          ahead = run.id;
         continue;
+      }
       if (!run.keepsThread) {
         // Background work that leaves this conversation to the agent's other runs: an agent's message waits for its
         // end, then gets a run of its own that reads what the work did, instead of a second one working beside it. A
@@ -258,6 +279,10 @@ export async function startOrJoinRun(
         await frontOfLine(tx, run, message.id);
       return { joined: run.id };
     }
+    // Two people's asks never share a run, for each acts with its asker's rights, and two runs of the agent in one call
+    // would drive its one browser at once, on a screen everyone there watches: this one waits for the other's end.
+    // Only while it works: one that parked since it was read here has let its waiting asks go already.
+    if (ahead && (await waitOnRun(tx, ahead, message.id, ["queued", "running"]))) return { joined: ahead, waits: true };
   }
   if (options.park && message.authorAgentId && message.hop >= 1 && !options.granted && !options.background) {
     const inLine = await agentLineRank(tx, message.orgId, agentId);
@@ -276,22 +301,6 @@ export async function startOrJoinRun(
         dedupeKey: `${INBOX_JOB}:${agentId}:${message.id}:${options.park}`,
         runAt: new Date(Date.now() + INBOX_LOOK_MS),
       });
-      return null;
-    }
-  }
-  // Agents started it (its trigger is an agent's, hop 1 or more): within its stretch's limits. A routine's background
-  // run keeps its own.
-  if (!options.granted && !options.background && message.hop >= 1) {
-    const stop = await stretchStop(
-      tx,
-      message.orgId,
-      stretchOf(message),
-      agentId,
-      message.id,
-      selfWakeOf(message, agentId),
-    );
-    if (stop) {
-      await pauseStretch(tx, message.orgId, await holdOf(tx, message, agentId, trigger, stop, options.after));
       return null;
     }
   }
@@ -324,6 +333,40 @@ export async function startOrJoinRun(
     maxAttempts: 4,
   });
   return { created: run };
+}
+
+/**
+ * Who wrote a message, for a question put to one person (`holdsMessages`): another agent's message doesn't answer it
+ * either, except in the agents' own DMs, where what it asks waits its turn (null).
+ */
+export async function writerFor(
+  db: Executor,
+  message: Pick<Message, "orgId" | "channelId" | "authorUserId" | "authorAgentId">,
+  agentId: string,
+): Promise<string | null> {
+  if (message.authorUserId || !message.authorAgentId || message.authorAgentId === agentId) return message.authorUserId;
+  return (await inAgentOnlyDm({ db, orgId: message.orgId, channelId: message.channelId }))
+    ? null
+    : message.authorAgentId;
+}
+
+/**
+ * Whether a run is parked (`longWaitOf`) on something other than work asked in the call `callId`. Work asked out loud
+ * there never joins it: its answer would go to the chat, or to a call that ended. A run of its own is answered in the
+ * call, and finds what the parked one didn't have (another sign-in with room).
+ */
+async function parkedOutsideCall(tx: Executor, runId: string, callId: string) {
+  const [run] = await tx
+    .select({
+      status: agentRuns.status,
+      waitingMachineId: agentRuns.waitingMachineId,
+      transcript: sql<AgentRun["transcript"]>`${runState}`,
+      meta: messages.meta,
+    })
+    .from(agentRuns)
+    .innerJoin(messages, eq(messages.id, agentRuns.triggerMessageId))
+    .where(eq(agentRuns.id, runId));
+  return Boolean(run && longWaitOf(run) && callAskOf(run.meta)?.callId !== callId);
 }
 
 /**

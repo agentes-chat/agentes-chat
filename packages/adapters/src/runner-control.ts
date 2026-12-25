@@ -14,6 +14,7 @@ import type {
   AccountLoginState,
   CliInstall,
   CliName,
+  FormFactor,
   InstallableCli,
   OsPermission,
   PermissionNeed,
@@ -114,6 +115,8 @@ export interface ControlStatus {
    */
   org?: { id: string; name: string; logoEtag?: string };
   machine?: { id: string; name: string };
+  /** This computer's model and kind of box (`MachineSize.model`, `formFactor`), once read; absent: older runner. */
+  device?: { model: string; formFactor?: FormFactor };
   /**
    * `unpaired`: no config yet; `connecting`/`online`/`offline`: the socket;
    * `refused`: the server closed it for good (`refusedReason`); `outdated`:
@@ -143,6 +146,11 @@ export interface ControlStatus {
   permissions?: PermissionNeed[];
   /** The OS user agents' commands run as here (absent: older runner). */
   user?: string;
+  /**
+   * Something quitting would cut goes on here that is no job (a terminal, someone watching a screen, a sign-in, a
+   * program being installed or built): the app doesn't update itself meanwhile. As of this status, never sent on its own.
+   */
+  live?: true;
   /**
    * Grows by one for every status the runner reports (events and `status` replies alike), from 1
    * when the process starts; the app keeps the newest and drops anything older. Absent: older runner.

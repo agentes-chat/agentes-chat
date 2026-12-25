@@ -3,11 +3,11 @@ import { setupDom } from "@agenteschat/ui/testing/dom";
 
 setupDom();
 
+import { applyStyles, styleOf } from "@agenteschat/ui/testing";
 import { act, cleanup, fireEvent, within } from "@testing-library/react";
 import { ADA_ID, ATLAS_ID, createFakeApi, ENG_ID, ORG_ID, seedDm, seedState } from "./fake-api";
 import { read } from "./ratchet";
-import { renderApp, screen, settle } from "./render";
-import { declaredFor } from "./styles";
+import { renderApp, routineRow, screen, settle } from "./render";
 
 /**
  * The right click (and Shift+F10, the menu key) on the things that have their own menu, in the browser: one list of
@@ -298,7 +298,7 @@ describe("lists of things", () => {
 
   test("a routine: run, pause, then its … (edit, runs, duplicate, delete); the … lists the same", async () => {
     await go("routines");
-    await rightClick(screen().getByRole("article", { name: "Resumo da semana" }));
+    await rightClick(routineRow("Resumo da semana"));
     const fromRightClick = items();
     expect(fromRightClick).toEqual(
       expect.arrayContaining(["Rodar agora", "Pausar", "Editar", "Ver execuções", "Apagar"]),
@@ -402,13 +402,14 @@ describe("dragging in the sidebar", () => {
   test("in the desktop app a section's grip starts its drag, where any other button is held still", async () => {
     await go(`c/${ENG_ID}`, inSections());
     document.documentElement.dataset.desktop = "mac";
-    const drag = (el: Element | null) =>
-      declaredFor(el as Element, read("apps/web/src/desktop.css"), "-webkit-user-drag");
+    const unstyle = applyStyles(read("apps/web/src/desktop.css"));
+    const drag = (el: Element | null) => styleOf(el as Element, "-webkit-user-drag");
     const grips = nav().querySelectorAll(".sidebar__grip");
     expect(grips.length).toBeGreaterThan(0);
     for (const grip of grips) expect(drag(grip)).not.toBe("none");
     expect(drag(nav().querySelector('button:not([draggable="true"])'))).toBe("none");
     delete document.documentElement.dataset.desktop;
+    unstyle();
   });
 });
 

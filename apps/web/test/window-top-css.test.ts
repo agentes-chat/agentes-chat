@@ -1,9 +1,9 @@
 import { expect, test } from "bun:test";
 import { join } from "node:path";
-import { setupDom } from "@agenteschat/ui/testing/dom";
+import { applyStyles, setupDom, styleOf } from "@agenteschat/ui/testing";
+import { appCss } from "./app-css";
 import { atRule, declarations, rules, topLevel } from "./built-css";
 import { cssText, files } from "./ratchet";
-import { styleOf, withStyles } from "./styles";
 
 setupDom();
 
@@ -103,11 +103,7 @@ test("whatever is fixed to the window starts under the window's buttons and neve
 });
 
 test("the app's bar moves the floating panels down by its own height", async () => {
-  const unstyle = withStyles(
-    "apps/web/src/layout.css",
-    "apps/web/src/desktop.css",
-    "apps/web/src/components/threads/threads.css",
-  );
+  const unstyle = applyStyles(await appCss("desktop.css", "components/threads/threads.css"));
   const panel = document.createElement("aside");
   panel.className = "thread-panel";
   document.body.append(panel);
@@ -124,7 +120,7 @@ test("the app's bar moves the floating panels down by its own height", async () 
 test("sign-in: the logo, the language and the column start under a Mac window's buttons, never under its drag strip", async () => {
   const auth = await web("components/auth.css");
   const css = topLevel(auth);
-  const phone = atRule(auth, "@media (max-width: 560px)");
+  const phone = atRule(auth, "@media (max-width: 640px)");
   // One line for both: when only the logo moved under the buttons, the strip over the window's top took the
   // language select's clicks.
   expect(value(css, ".auth__lang", "top")).toEqual(value(css, ".auth__logo", "top"));

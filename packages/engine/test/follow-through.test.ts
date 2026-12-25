@@ -14,7 +14,6 @@ import {
   createAgentRuns,
   createFollowUpToolSource,
   createIssue,
-  createJobHandlers,
   createPassToolSource,
   createPlanJudge,
   createRole,
@@ -44,8 +43,6 @@ import {
   removeChannelMember,
   runAuthority,
   runReturns,
-  STRETCH,
-  STRETCH_JOB,
   saveAgentStyle,
   setMemberRoles,
   type ToolSource,
@@ -217,6 +214,129 @@ test("a long reply ending in a question stays done when the ask check fails: no 
   expect(await f.db.select().from(schema.agentQuestions)).toEqual([]);
   expect((await agentMessages(f)).map((m) => m.body)).toEqual([reply]);
   expect((await f.db.select().from(schema.agentRuns))[0]?.status).toBe("done");
+});
+
+/** A long message handing its review to another agent, its last question with no @ of its own. */
+const handedToBia = `@bia o relatório de custos ficou pronto e preciso da tua revisão. ${"Conferi os totais por área, os meses e a moeda de cada linha. ".repeat(8).trim()}\n\nOs números de novembro batem com os teus?`;
+/** The same length, naming her only for what she did. */
+const biaInPassing = `O relatório de custos ficou pronto, com os totais que @bia conferiu ontem. ${"Conferi também os meses e a moeda de cada linha da tabela. ".repeat(8).trim()}\n\nPosso enviar para a diretoria?`;
+
+/** Bia, another agent of the workspace, in the channel unless `here` is false. */
+async function addBia(fx: Fixture, { here = true } = {}) {
+  const [bia] = await fx.db
+    .insert(schema.agents)
+    .values({
+      orgId: fx.org.id,
+      name: "Bia",
+      handle: "bia",
+      instructions: "Você é a Bia.",
+      model: fx.agent.model,
+      credentialId: fx.agent.credentialId,
+    })
+    .returning();
+  if (!bia) throw new Error("no agent");
+  if (here)
+    await fx.db.insert(schema.channelMembers).values({ channelId: fx.general.id, agentId: bia.id, orgId: fx.org.id });
+  return bia;
+}
+
+for (const judged of ["done", "ask"] as const)
+  test(`a closing question for an agent mentioned earlier stays in the message, and no card holds the run (${judged})`, async () => {
+    f = await setup({
+      judge: (kind, _id, state) => {
+        // The mention hands Bia something: it wakes her.
+        if (kind === "mention_needs_nothing") return 0.1;
+        if (kind === "follow_through") return String(state.reply).startsWith("@bia") ? judged : "done";
+        if (kind !== "ask_check") return undefined;
+        // Told who the message mentions, with the words around it: the question alone shows no agent.
+        const [bia] = (state.agents ?? []) as string[];
+        return bia?.startsWith("@bia: @bia o relatório de custos ficou pronto e preciso da tua revisão.")
+          ? "agent"
+          : "person";
+      },
+      reply: (request) => ({
+        chunks: [systemText(request.system).includes("Você é a Bia.") ? "Batem, pode fechar." : handedToBia],
+      }),
+    });
+    const bia = await addBia(f);
+    await ask(f, "@dev fecha o relatório de custos");
+    await drainOutbox(f.db, f.handlers);
+
+    expect(await f.db.select().from(schema.agentQuestions)).toEqual([]);
+    const [asked] = (await agentMessages(f)).filter((m) => m.authorAgentId === f.agent.id);
+    expect(asked?.body.endsWith("Os números de novembro batem com os teus?")).toBe(true);
+    const runs = await f.db.select().from(schema.agentRuns);
+    expect(runs.find((r) => r.agentId === f.agent.id)?.status).toBe("done");
+    // Bia is woken by the message that holds the question.
+    expect(runs.find((r) => r.agentId === bia.id)?.triggerMessageId).toBe(asked?.id as string);
+  });
+
+test("a long reply that hands an agent work and closes with a question for the person is still the person's card", async () => {
+  const closing = "Posso enviar para a diretoria?";
+  const long = `@bia o relatório de custos ficou pronto e preciso da tua revisão. ${"Conferi os totais por área, os meses e a moeda de cada linha. ".repeat(20).trim()}\n\n${closing}`;
+  expect(long.length).toBeGreaterThan(1000);
+  const read: string[] = [];
+  f = await setup({
+    judge: (kind, _id, state) => {
+      if (kind === "mention_needs_nothing") return 0.1;
+      if (kind === "follow_through") return String(state.reply).startsWith("@bia") ? "ask" : "done";
+      if (kind !== "ask_check") return undefined;
+      read.push(String(state.question));
+      // The whole reply is cut before its closing question: all it shows is the work handed to Bia.
+      return state.question === closing ? "person" : "agent";
+    },
+    reply: (request) => ({
+      chunks: [systemText(request.system).includes("Você é a Bia.") ? "Vou revisar." : long],
+    }),
+  });
+  await addBia(f);
+  await ask(f, "@dev fecha o relatório de custos");
+  await drainOutbox(f.db, f.handlers);
+
+  expect(read[0]).not.toContain(closing);
+  expect(read).toContain(closing);
+  expect((await f.db.select().from(schema.agentQuestions)).map((q) => q.text)).toEqual([closing]);
+  const runs = await f.db.select().from(schema.agentRuns);
+  expect(runs.find((r) => r.agentId === f.agent.id)?.status).toBe("waiting_input");
+});
+
+test("a closing question for the person is still a card when the message only names an agent", async () => {
+  const offered: unknown[] = [];
+  f = await setup({
+    judge: (kind, _id, state) => {
+      if (kind === "follow_through") return "done";
+      if (kind !== "ask_check") return undefined;
+      offered.push(state.agents);
+      return "person";
+    },
+    reply: () => ({ chunks: [biaInPassing] }),
+  });
+  await addBia(f);
+  await ask(f, "@dev fecha o relatório de custos");
+  await drainOutbox(f.db, f.handlers);
+  expect((await f.db.select().from(schema.agentQuestions)).map((q) => q.text)).toContain(
+    "Posso enviar para a diretoria?",
+  );
+  expect(offered[0]).toHaveLength(1);
+});
+
+test("an agent the mention doesn't reach is never who a closing question is for: the person keeps the card", async () => {
+  const offered: unknown[] = [];
+  f = await setup({
+    judge: (kind, _id, state) => {
+      if (kind === "follow_through") return "done";
+      if (kind !== "ask_check") return undefined;
+      offered.push(state.agents);
+      return "person";
+    },
+    reply: () => ({ chunks: [handedToBia] }),
+  });
+  // In the workspace, not in the channel.
+  await addBia(f, { here: false });
+  await ask(f, "@dev fecha o relatório de custos");
+  await drainOutbox(f.db, f.handlers);
+  expect(offered).toEqual([undefined]);
+  expect((await f.db.select().from(schema.agentRuns))[0]?.status).toBe("waiting_input");
 });
 
 test("a reply that ends with an optional offer stays the answer: no card waits on it", async () => {
@@ -536,26 +656,6 @@ test("follow_up bounds: a day ahead at most, two per run, three per conversation
   if (!other) throw new Error("no run");
   expect((await call(other.id, { minutes: 5 })).result.isError).toBeUndefined();
   expect((await call(other.id, { minutes: 6 })).result.content).toContain("3 follow-ups already wait");
-
-  // Agents waking each other filled the stretch (ADR 0089): its own check here wakes no other agent, so that limit
-  // doesn't hold it, but its own bound still does, and the refusal says plainly that nothing is set.
-  await f.db.insert(schema.agentRuns).values(
-    Array.from({ length: STRETCH.runs }, () => ({
-      orgId: f.org.id,
-      agentId: f.agent.id,
-      channelId: f.general.id,
-      threadRootId: later.id,
-      triggerMessageId: Bun.randomUUIDv7(),
-      trigger: "mention" as const,
-      hop: 2,
-      stretchId: later.id,
-      status: "done" as const,
-    })),
-  );
-  const full = await call(other.id, { minutes: 5 });
-  expect(full.result).toMatchObject({ isError: true });
-  expect(full.result.content).toStartWith("Follow-up NOT set: 3 follow-ups already wait");
-  expect((await f.db.select().from(schema.outbox).where(eq(schema.outbox.kind, STRETCH_JOB))).length).toBe(0);
 
   // A routine's background work may set its own resume, for work it is blocked on (`routine-room.test.ts`).
   const tool = { name: FOLLOW_UP_TOOL, scope: "" };
@@ -1506,17 +1606,18 @@ describe("a reply that names its own tools to a person", () => {
     expect(await bodiesOf(f)).toEqual([NAMED]);
   });
 
-  test("held for its wording, it goes out before the step limit's line when the rewrite runs out of steps", async () => {
+  test("held for its wording, it goes out before the stuck line when the rewrite goes in circles", async () => {
     f = await setup({
       toolSources: [secrets],
+      judge: (kind) => (kind === "stuck_run" ? 0.9 : undefined),
       reply: (_request, call): FakeReply =>
         call === 1 ? { chunks: [NAMED] } : { chunks: [], toolUses: [{ name: "request_secret", input: {} }] },
     });
     await ask(f, "@dev entra no painel da Northwind");
-    await drainOutbox(f.db, createJobHandlers({ ...f.jobDeps, maxToolTurns: 3 }));
+    await drainOutbox(f.db, f.handlers);
     const messages = await agentMessages(f);
-    expect(messages.map((m) => m.body)).toEqual([NAMED, "I ran out of steps before finishing."]);
-    expect(messages[1]?.meta.stepLimit).toBeDefined();
+    expect(messages.map((m) => m.body)).toEqual([NAMED, "I got stuck and stopped before finishing."]);
+    expect(messages[1]?.meta.bodyCode).toBe("stuck");
   });
 
   test("held for its wording, it is part of what a run stopped during its rewrite wrote", async () => {
@@ -1784,17 +1885,6 @@ describe("a reply that names its own tools to a person", () => {
     await drainOutbox(f.db, f.handlers);
     expect(f.provider.calls.length).toBeGreaterThanOrEqual(2);
     expect((await agentMessages(f)).map((m) => m.body)).toEqual([answer]);
-  });
-
-  test("at the turn cap it has no turn left: the reply is posted as written", async () => {
-    const answer = "Me envie a senha do painel por `request_secret`.";
-    f = await setup({ toolSources: [secrets], reply: () => ({ chunks: [answer] }) });
-    await ask(f, "@dev entra no painel da Northwind");
-    await drainOutbox(f.db, createJobHandlers({ ...f.jobDeps, maxToolTurns: 1 }));
-    expect(f.provider.calls.length).toBe(1);
-    expect((await agentMessages(f)).map((m) => m.body)).toEqual([answer]);
-    const steps = await f.db.select().from(schema.agentRunSteps);
-    expect(steps.filter((s) => s.data.nudged === "tool_names")).toEqual([]);
   });
 
   test("between agents it is posted as it is: another agent can use the name", async () => {

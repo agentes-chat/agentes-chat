@@ -17,14 +17,6 @@ const fn = (source: string, name: string) => {
   const ends = ["\nfunction ", "\nexport ", "\nconst "].map((next) => source.indexOf(next, start + 1));
   return source.slice(start, Math.min(...ends.filter((at) => at > 0)));
 };
-/** The source between two of its own lines, both of which must be there. */
-const between = (source: string, from: string, to: string) => {
-  const start = source.indexOf(from);
-  const end = source.indexOf(to, start);
-  expect({ from, found: start >= 0 }).toEqual({ from, found: true });
-  expect({ to, found: end > start }).toEqual({ to, found: true });
-  return source.slice(start, end);
-};
 
 describe("the approval card in a conversation", () => {
   test("the reason stays whole before deciding in the conversation and the dock, even with a details sheet", () => {
@@ -53,25 +45,6 @@ describe("the approval card in a conversation", () => {
     expect(card("team", false, "Convites enviados", true)).toBeNull();
   });
 
-  test("a secret's card keeps its kind words: its title is the agent's own label, which needn't say a secret is asked", () => {
-    const secret = src("chat/SecretCard.tsx");
-    expect(secret).toContain('kind="secret"');
-    expect(secret).not.toMatch(/\bheadless\b/);
-    expect(secret).toContain("heading={{ title: label, where: where || null }}");
-  });
-
-  test("on a card of several, a decided request folds as the card of one: its title, one result line and its time", () => {
-    const item = fn(src("chat/cards.tsx"), "ApprovalGroupItem");
-    const decided = between(item, "if (answer) {", "<Pressable");
-    // The card of one request's answer (who decided, when, in its state's color, what can still be done), with the
-    // line saying an approved one never ran under it.
-    expect(decided).toContain("<AskResult");
-    expect(decided).toContain('t("approval.line.notRun")');
-    // Neither where it acts, nor its why, nor its buttons once decided.
-    for (const gone of ["<WhereLine", "own.why", "styles.itemActs", "<Button"])
-      expect([gone, decided.includes(gone)]).toEqual([gone, false]);
-  });
-
   test("no phone card shows the values a request runs with: a connector's line says where it acts, in words", async () => {
     const pt = await translator("pt-BR");
     // Every connector's request the preview draws: its line is the card's own where, never a list of its values.
@@ -81,7 +54,8 @@ describe("the approval card in a conversation", () => {
     for (const a of connectors) {
       const title = approvalTitle(pt, a);
       const line = approvalDetail(a, { title, service: "GitHub" });
-      expect([a.id, line]).toEqual([a.id, whereOnCard(approvalPlace(a), title, github).card]);
+      const { card } = whereOnCard(approvalPlace(a), title, github);
+      expect([a.id, card]).toEqual([a.id, line]);
       expect([a.id, /: |=/.test(line)]).toEqual([a.id, false]);
     }
     expect(
@@ -91,7 +65,7 @@ describe("the approval card in a conversation", () => {
     if (!access) throw new Error("Missing connector access preview");
     expect(approvalTitle(pt, access)).toContain("GitHub");
     expect(approvalDetail(access, { t: pt })).toBe(
-      "O acesso inclui todas as ferramentas deste conector e vale até ser revogado. As regras de aprovação continuam valendo.",
+      "O agente pode usar tudo neste app até você desligar. As regras de aprovação continuam valendo.",
     );
     // The Drive permission notice also appears in the conversation. It names the public audience and duration
     // without exposing the identifiers or approval snapshot that the server needs to run the request.

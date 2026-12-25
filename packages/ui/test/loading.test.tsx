@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, test } from "bun:test";
-import { applyStyles, kitCss } from "../testing";
+import { applyStyles, drawn, finger, kitCss, px, styleOf } from "../testing";
 import { setupDom } from "../testing/dom";
 
 setupDom();
@@ -101,9 +101,7 @@ describe("Button loading", () => {
   });
 
   test("the label's text never shows under the spinner, disabled or not, whatever the variant; the spinner does", async () => {
-    // The text fill inherits and wins over `color`; happy-dom reads it back only under a name of ours.
-    const css = (await kitCss()).replaceAll("-webkit-text-fill-color", "--text-fill");
-    const undo = applyStyles(css);
+    const undo = applyStyles(await kitCss());
     try {
       for (const variant of ["default", "primary", "agent", "danger", "ghost", "quiet", "well"] as const) {
         const { container, unmount } = render(
@@ -113,15 +111,15 @@ describe("Button loading", () => {
         );
         const button = container.querySelector("button") as HTMLButtonElement;
         const spinner = button.querySelector(".ac-btn__spinner") as HTMLElement;
-        const fill = (el: Element) =>
-          getComputedStyle(el).getPropertyValue("--text-fill") || getComputedStyle(el).color;
+        // The text fill wins over `color`.
+        const fill = (el: Element) => styleOf(el, "-webkit-text-fill-color") || styleOf(el, "color");
         for (const off of ["disabled", "aria-disabled", "neither"]) {
           button.disabled = off === "disabled";
           button.toggleAttribute("aria-disabled", false);
           if (off === "aria-disabled") button.setAttribute("aria-disabled", "true");
           expect([variant, off, fill(button)]).toEqual([variant, off, "transparent"]);
           expect(fill(spinner)).not.toBe("transparent");
-          expect(getComputedStyle(spinner).color).toMatch(/^#|^rgb/);
+          expect(styleOf(spinner, "color")).toMatch(/^#|^rgb/);
         }
         unmount();
       }
@@ -232,5 +230,33 @@ describe("PageHeader metaActions", () => {
     expect(line.querySelector(".ac-pagehead__metaacts")?.textContent).toBe("Tudo");
     // Not twice: the line moved out of the title's block.
     expect(head.querySelectorAll(".ac-pagehead__meta")).toHaveLength(1);
+  });
+
+  test("under a finger the title's button and the one right under it never take each other's presses", async () => {
+    render(
+      <div style={{ padding: 16 }}>
+        <PageHeader
+          title="Caixa de entrada"
+          meta="3 não lidas"
+          actions={<Button size="sm" iconOnly icon="checks" aria-label="Marcar tudo como lido" />}
+          metaActions={<Button size="sm">Tudo</Button>}
+        />
+      </div>,
+    );
+    const undo = applyStyles(await kitCss(), { touch: true, width: 390 });
+    try {
+      const [above, below] = ["Marcar tudo como lido", "Tudo"].map((name) => {
+        const button = body().getByRole("button", { name });
+        const { height } = finger(button);
+        expect(height).toBe(44);
+        const past = (height - px(styleOf(button, "height"))) / 2;
+        const moved = px(styleOf(drawn(button, "after"), "translate").replace(/^0(px)? /, ""));
+        return { top: past - moved, bottom: past + moved };
+      });
+      // How far each target reaches past its button's plate, on the side the other one is.
+      expect([above?.bottom, below?.top]).toEqual([0, 0]);
+    } finally {
+      undo();
+    }
   });
 });

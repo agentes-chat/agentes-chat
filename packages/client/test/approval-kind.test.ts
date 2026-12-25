@@ -21,6 +21,7 @@ import {
   actionName,
   aheadEndLine,
   alwaysRoutineName,
+  approvalAsked,
   approvalAskLine,
   approvalDoing,
   approvalGroupWaitsFor,
@@ -293,6 +294,29 @@ describe("an approval's title", () => {
         params: { method: "deploy", owner: "acme", repo: "app" },
       }),
     ).toBe("Rodar deploy em acme/app");
+    const edit = { tool: "github_update_pull_request", title: "GitHub: update_pull_request" };
+    const body = { owner: "acme", repo: "app", pull_number: 128, body: "What changes" };
+    expect(approvalTitle(pt, { ...merge, ...edit, params: body })).toBe("Atualizar a descrição do PR #128");
+    const code = { tool: "run_code", connector: null, title: "Run python code", params: { language: "python" } };
+    expect(approvalTitle(pt, { ...merge, ...code })).toBe("Executar um comando");
+  });
+
+  test("after a lead, our own words go on in lower case; the agent's and the server's stay as written", () => {
+    const merge = { tool: "github_merge_pull_request", connector: "github", email: null };
+    const params = { pullNumber: 42, owner: "acme", repo: "app" };
+    const asked = { ...merge, title: "Merge PR #42 in acme/app", params };
+    expect(approvalAsked(pt, asked, "pt-BR")).toBe("fazer merge do PR #42");
+    expect(approvalAsked(en, asked, "en")).toBe("merge PR #42");
+    // A mission's request, in our words around its target.
+    const own = { tool: "request_approval", email: null, connector: null };
+    const deploy = { ...own, title: "Deploy the shop", params: { action: "deploy", target: "the shop" } };
+    expect(approvalAsked(en, deploy, "en")).toBe("deploy the shop");
+    // The agent's own summary leads with a name.
+    const summary = "Bia Example gets the refund she asked for";
+    expect(approvalAsked(en, { ...own, title: summary, params: { summary } }, "en")).toBe(summary);
+    // A title only the server knows.
+    const server = { tool: "atlas_weekly", title: "Atlas weekly digest", params: {}, email: null, connector: null };
+    expect(approvalAsked(en, server, "en")).toBe(approvalTitle(en, server));
   });
 
   test("what the server named in English reads in the person's words", () => {
@@ -657,15 +681,15 @@ describe('"Sempre nesta rotina" on a routine\'s card', () => {
     origin: { kind: "routine", routineId: "r1", routineName: "Resumo da semana" },
   } as Pick<Approval, "status" | "canDecide" | "approveAlways" | "tool" | "scope" | "origin">;
 
-  test("its button, and what it covers and where it's undone, in the person's language", async () => {
+  test("its button, and what it covers, in the person's language", async () => {
     const pt = await routine("pt-BR");
     expect(approveAlwaysLabel(pt, card)).toBe("Sempre nesta rotina");
     expect(approveAlwaysHint(pt, card, "Ada")).toBe(
-      "Resumo da semana faz Enviar e-mail (Gmail) sozinha de agora em diante, com qualquer valor. Fora desta rotina continua pedindo. Para desfazer: configurações da rotina.",
+      "Resumo da semana faz Enviar e-mail (Gmail) sozinha de agora em diante, com qualquer valor. Fora desta rotina continua pedindo.",
     );
     const en = await routine("en");
     expect(approveAlwaysLabel(en, card)).toBe("Always in this routine");
-    expect(approveAlwaysHint(en, card, "Ada")).toContain("To undo: the routine's settings.");
+    expect(approveAlwaysHint(en, card, "Ada")).toContain("Outside this routine it still asks.");
   });
 
   test("a routine's name that isn't known reads as this routine; any other card has none", async () => {
@@ -749,7 +773,9 @@ describe("why Aprovar sempre is off for this person (ADR 0273, addendum of 2026-
       { approveAlways: { ...kind, routineId: "r1" } },
     ];
     for (const one of narrower) {
-      expect(approveAlwaysSeveralHint(pt, one, 1, "Theo")).toBe(approveAlwaysHint(pt, one, "Theo"));
+      expect(approveAlwaysSeveralHint(pt, one, 1, "Theo")).toBe(
+        `${approveAlwaysHint(pt, one, "Theo")} Também aprova os pedidos que cobre e já esperam.`,
+      );
     }
   });
 

@@ -184,7 +184,7 @@ export const agentRuns = pgTable(
      * analytics read it without decompressing the transcript; null on runs that ended before it existed.
      */
     profiles: jsonb().$type<unknown[]>(),
-    /** Model calls made so far (capped by AGENT_MAX_TOOL_TURNS, raised by it each time the run went on by itself). */
+    /** Model calls made so far (no cap: a run found stuck ends at its `stuck.endAt`). */
     turns: integer().notNull().default(0),
     /**
      * People's messages for this run that arrived while it was active (one
@@ -211,6 +211,11 @@ export const agentRuns = pgTable(
     browserProfileId: uuid(),
     browserProfileOwn: boolean(),
     browserProfileTurnAt: timestamp({ withTimezone: true }),
+    /**
+     * Another computer whose browser this run uses (`computer` on `browser_open` and `browser_do`), once the device
+     * check let it; null for the agent's own. A computer removed since makes the browser say so.
+     */
+    browserMachineId: uuid(),
     /** Bumped by the worker while it executes the run; a stale one means the worker died (recovered on boot). */
     heartbeatAt: timestamp({ withTimezone: true }),
     /**
@@ -255,6 +260,12 @@ export const agentRuns = pgTable(
      * work's thread and its end goes home; the newest run with this id is the work's current one.
      */
     workId: uuid().references((): AnyPgColumn => agentWorks.id, { onDelete: "set null" }),
+    /**
+     * A person moved the email it works on to Spam while it was at work (ADR 0333): it goes no further and asks nobody
+     * anything, also once the email is back, which a run of its own answers then. Written with the move, never by the
+     * run's own saves.
+     */
+    mailSetAside: boolean().notNull().default(false),
     createdAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
     startedAt: timestamp({ withTimezone: true }),
     finishedAt: timestamp({ withTimezone: true }),
@@ -272,7 +283,7 @@ export const agentRuns = pgTable(
     // The operator's work analytics read every workspace's runs in a range of dates.
     index().on(t.createdAt),
     index().on(t.issueId, t.createdAt),
-    // A stretch's runs, counted before an agent starts another (`stretchStop`).
+    // A stretch's runs, read by their stretch (`consultations.ts`).
     index().on(t.orgId, t.stretchId).where(sql`${t.stretchId} is not null`),
     // A computer brain's session's runs (`resolveBrain`, a cut tool call read back from an earlier run).
     index().on(t.orgId, t.brainSessionId).where(sql`${t.brainSessionId} is not null`),
@@ -736,7 +747,9 @@ export const approvals = pgTable(
     why: text().notNull().default(""),
     /**
      * Asked while nobody was watching (ADR 0053): `{ kind: "routine" | "unattended", routineId?,
-     * routineName? }`. The card and the notification say so. Null when a person was behind the run.
+     * routineName?, stranger?, inside? }`. The card and the notification say so. Null when a person was behind the
+     * run. `stranger`: a stranger's email started it, so a refusal teaches nothing. `inside`: it may hold something from
+     * inside the workspace, so approving it takes having read it whole.
      */
     origin: jsonb().$type<Record<string, unknown>>(),
     status: approvalStatusEnum().notNull().default("pending"),
@@ -1398,6 +1411,7 @@ export const machineTasks = pgTable(
     index().on(t.orgId, t.agentId, t.createdAt),
     index().on(t.orgId, t.channelId, t.threadRootId),
     index().on(t.missionId),
+    index().on(t.runId).where(sql`${t.runId} is not null`),
     // One live task per mission session: two resumes of the same session never run at once (ADR 0029).
     uniqueIndex("machine_tasks_live_session")
       .on(t.missionId, t.sessionId)
@@ -1440,6 +1454,7 @@ export const machineHolds = pgTable(
     foreignKey({ columns: [t.orgId, t.agentId], foreignColumns: [agents.orgId, agents.id] }).onDelete("cascade"),
     index().on(t.orgId, t.agentId, t.createdAt),
     index().on(t.machineId).where(sql`${t.endedAt} is null`),
+    index().on(t.runId).where(sql`${t.runId} is not null`),
   ],
 );
 
@@ -1485,6 +1500,7 @@ export const machineAccessRequests = pgTable(
     foreignKey({ columns: [t.orgId, t.agentId], foreignColumns: [agents.orgId, agents.id] }).onDelete("cascade"),
     index().on(t.machineId, t.status),
     index().on(t.orgId, t.agentId, t.createdAt),
+    index().on(t.runId).where(sql`${t.runId} is not null`),
   ],
 );
 

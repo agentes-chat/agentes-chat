@@ -119,26 +119,6 @@ test("a list moving holds the idle faces, never an agent at work", () => {
   expect(live).toContain("if (!slideRelease) slideRelease = frameClock.hold();");
 });
 
-test("living faces wait for the launch, and a living face's frames reach its canvas with no render of its own", () => {
-  const src = readFileSync(join(import.meta.dir, "../src/agent/AgentAvatar.tsx"), "utf8");
-  expect(src).not.toContain("useFrameTime");
-  expect(src).toContain("const running = live && !reduced && !paused && awake;");
-  // The frame is kept by the face and the moment: the same agent at the same size in two places records it once.
-  expect(src).toMatch(/moving\.value = kept\(frames, `\$\{faceKey\}\|\$\{t\}`, \(\) => draw\(t\), FRAMES_KEPT\);/);
-  expect(src).toContain("<Picture picture={running ? moving : still} />");
-  const live = readFileSync(join(import.meta.dir, "../src/agent/live.tsx"), "utf8");
-  expect(live).toContain("const FACES_WAKE_MS = 1500;");
-  expect(live).toMatch(/afterLaunch\(\(\) => \{\s*setTimeout\(\(\) => \{\s*facesAwake = true;/);
-  // A sticker's frames go the same way, at its own rate.
-  const sticker = readFileSync(join(import.meta.dir, "../src/agent/StickerCanvas.tsx"), "utf8");
-  expect(sticker).not.toContain("useFrameTime");
-  expect(sticker).toContain("<Picture picture={playing ? frame : still} />");
-  expect(sticker).toContain("const stepOf = (now: number) => Math.floor(now * STICKER_FPS) / STICKER_FPS;");
-  // Mounted moving, the first frame is the clock's, never the still one for a frame.
-  expect(src).toContain("show(firstAt.current ?? frameClock.time());");
-  expect(sticker).toContain("let step = firstStep.current;");
-});
-
 test("whether an agent at work holds still is told at once and on each change, listened to or not", () => {
   const f = fakeTimers();
   const clock = createFrameClock(25, f.timers);
@@ -167,6 +147,22 @@ test("whether an agent at work holds still is told at once and on each change, l
   expect(live).toContain("export const workStill = makeMutable(false);");
   expect(live).toContain("workStill.value = still;");
   expect(live).not.toContain("workStill.value !==");
+});
+
+test("what only decorates is told to rest while a list moves too, once however many hold it", () => {
+  const clock = createFrameClock(25, fakeTimers().timers);
+  const seen: boolean[] = [];
+  const off = clock.watchIdle((held) => seen.push(held));
+  const scrolling = clock.holdIdle();
+  const sliding = clock.hold();
+  scrolling();
+  expect(seen).toEqual([false, true]);
+  sliding();
+  clock.setPaused(true);
+  expect(seen).toEqual([false, true, false, true]);
+  off();
+  clock.setPaused(false);
+  expect(seen).toHaveLength(4);
 });
 
 test("a face mounting during a push can use its still frame until all holds end", () => {

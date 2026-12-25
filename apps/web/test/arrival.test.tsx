@@ -17,7 +17,7 @@ afterEach(() => {
 /** The welcome wizard's first step, named after the workspace and the person (ADR 0160, addendum of 2026-11-26). */
 const WELCOME = "Boas-vindas à Acme, Walter";
 const READY = "Tudo pronto para começar";
-const CONNECT = "Conecte uma IA para o seu time pensar";
+const CONNECT = "Conectar uma IA para o time";
 
 const click = (el: Element) => act(async () => fireEvent.click(el));
 const type = (el: Element, value: string) => act(async () => fireEvent.change(el, { target: { value } }));
@@ -63,8 +63,11 @@ const toLast = async () => {
 };
 
 describe("the welcome wizard, right after the onboarding", () => {
-  test("from the address once: its seven steps with Back and Next, then Connect an AI with its choices as cards", async () => {
-    const { router } = await open(withoutAi(), "?arrival=1");
+  test("from the address once: its seven steps with Back and Next, then Connect an AI for the team, its choices as cards", async () => {
+    const state = withoutAi();
+    // Walter made the workspace: its agents are his to wake.
+    for (const a of state.agents) a.ownerUserId = "u-walter";
+    const { router } = await open(state, "?arrival=1");
     expect(screen().getByRole("dialog", { name: WELCOME })).toBe(wizard());
     // The mark is dropped as it opens, and this browser keeps that it was shown here.
     expect(router.state.location.search).not.toHaveProperty("arrival");
@@ -100,11 +103,10 @@ describe("the welcome wizard, right after the onboarding", () => {
     await press(/^Próximo/);
     await press(/^Começar/, 6);
     const connect = screen().getByRole("dialog", { name: CONNECT });
-    expect(within(connect).getByText("O seu time está pronto")).toBeTruthy();
     // Every other dialog keeps the kit's plain scrim.
     expect(document.querySelector(".ac-dialog__scrim.wiz-scrim")).toBeNull();
     expect(document.querySelector(".ac-dialog__scrim")).not.toBeNull();
-    for (const name of ["Claude", "ChatGPT", "Outro plano", "Começar grátis"])
+    for (const name of ["Claude", "ChatGPT", "Outro plano", "Começar grátis com o OpenCode"])
       expect(within(connect).getByRole("button", { name: new RegExp(`^${name}`) })).toBeTruthy();
     // Not now: the dialog closes and nothing was connected.
     await click(within(connect).getByRole("button", { name: "Agora não" }));
@@ -159,15 +161,16 @@ describe("the welcome wizard, right after the onboarding", () => {
       { text: "2 pessoas no time", done: true, action: null },
       { text: "GitHub conectado", done: true, action: null },
     ]);
-    // What's left.
-    expect(wizard().querySelector(".wiz__text")?.textContent).toBe("Falta só uma coisa.");
+    // What's left is the title: never "all set" over an open row, and no line repeating it.
+    expect(title()).toBe("Falta uma coisa");
+    expect(wizard().querySelector(".wiz__text")).toBeNull();
     // Feedback on: where to send it.
     expect(wizard().querySelector(".wiz-betaline")?.textContent).toBe(
       "Conte o que faltar em Enviar feedback, no menu Ajuda (?) no canto inferior esquerdo.",
     );
     // A row's way there closes the wizard and opens its own place, never Connect after it.
     await press("Conectar", 8);
-    expect(screen().queryByRole("dialog", { name: READY })).toBeNull();
+    expect(screen().queryByRole("dialog", { name: "Falta uma coisa" })).toBeNull();
     expect(screen().getAllByRole("dialog")).toHaveLength(1);
   });
 
@@ -206,7 +209,7 @@ describe("the welcome wizard, right after the onboarding", () => {
     expect(rows).toEqual([{ text: "Conecte uma IA", done: false, action: "Conectar" }]);
     // Its Connect closes the wizard and opens the Connect dialog, never anything after it.
     await press("Conectar", 8);
-    expect(screen().queryByRole("dialog", { name: READY })).toBeNull();
+    expect(screen().queryByRole("dialog", { name: "Falta uma coisa" })).toBeNull();
     expect(screen().getAllByRole("dialog")).toHaveLength(1);
     cleanup();
     localStorage.clear();

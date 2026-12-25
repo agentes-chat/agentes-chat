@@ -14,7 +14,7 @@ afterEach(() => cleanup());
 const EXECUTOR = "COMPOSIO_MULTI_EXECUTE_TOOL";
 const TITLE = "Composio: GITHUB_CREATE_AN_ISSUE_COMMENT";
 const HINT =
-  "Cobre Comentar numa issue (GitHub), de agora em diante, com qualquer valor. Para desfazer: Aplicativos, na página da Ada.";
+  "Cobre Comentar numa issue (GitHub), de agora em diante, com qualquer valor. Também aprova os pedidos que cobre e já esperam.";
 
 /** The seed's first request (Ada's card in #eng) as one through Composio's executor, which offers "Aprovar sempre". */
 function withComposio(state = seedState()) {
@@ -41,6 +41,8 @@ const cardItems = (card: HTMLElement) => moreItems(cardFoot(card));
 const pickCard = (card: HTMLElement, name: string) => pickMore(cardFoot(card), name);
 /** The ⋯ entries' names inside `scope`. */
 const entries = async (scope: HTMLElement) => (await moreItems(scope)).map((e) => e.name);
+/** The open item's one ⋯: the request's entries, then the item's. */
+const openMenu = () => document.querySelector(".ib-read__top") as HTMLElement;
 /** A request waiting on me in the inbox, where requests are decided away from their conversation (ADR 0218). */
 const asked = (approvalId: string, agentId = ADA_ID) =>
   notification({
@@ -56,7 +58,7 @@ const approveCalls = (state: ReturnType<typeof seedState>) =>
   state.calls.filter((c) => c.method === "approvals.approve").map((c) => c.args);
 
 describe("Aprovar sempre on a request", () => {
-  test("in the conversation, in the ⋯ after Aprovar and Recusar: what it covers and where to undo it under its name", async () => {
+  test("in the conversation, in the ⋯ after Aprovar and Recusar: what it covers under its name", async () => {
     const state = withComposio();
     const { router } = await renderApp(`/org/${ORG_ID}/c/${ENG_ID}`, { api: createFakeApi(state) });
     await settle(4);
@@ -109,7 +111,7 @@ describe("Aprovar sempre on a request", () => {
     const [always] = await cardItems(card);
     expect(always?.name).toBe("Sempre nesta rotina");
     expect(always?.description).toContain(
-      "Fora desta rotina continua pedindo. Para desfazer: configurações da rotina.",
+      "Fora desta rotina continua pedindo. Também aprova os pedidos que cobre e já esperam.",
     );
     await pickCard(card, "Sempre nesta rotina");
     expect(approveCalls(state)).toEqual([[ORG_ID, first.id, undefined, true]]);
@@ -137,7 +139,7 @@ describe("Aprovar sempre on a request", () => {
     const [always] = await cardItems(card);
     expect(always?.name).toBe("Aprovar sempre leituras");
     expect(always?.description).toBe(
-      "Cobre só leituras de Rodar SQL, neste projeto (project_id=proj-a), de agora em diante. O que muda dados continua pedindo. Para desfazer: Aplicativos, na página da Ada.",
+      "Cobre só leituras de Rodar SQL, neste projeto (project_id=proj-a), de agora em diante. O que muda dados continua pedindo. Também aprova os pedidos que cobre e já esperam.",
     );
     await pickCard(card, "Aprovar sempre leituras");
     expect(approveCalls(state)).toEqual([[ORG_ID, "ap-merge", undefined, true]]);
@@ -259,18 +261,18 @@ describe("Aprovar sempre on a request", () => {
     // The deploy is high risk, and it may be approved for good like any other.
     await click(document.querySelector('.ib-row[data-n="n-ap-deploy"]') as HTMLElement);
     expect(within(opened()).getByRole("button", { name: /segure para confirmar/ })).toBeTruthy();
-    expect(await entries(opened())).toContain("Aprovar sempre");
+    expect(await entries(openMenu())).toContain("Aprovar sempre");
     await click(document.querySelector('.ib-row[data-n="n-ap-merge"]') as HTMLElement);
     const card = opened();
-    // After Approve and Refuse, its ⋯, in one row of buttons alone: what it covers is under its name there.
+    // Approve and Refuse alone in their row; what always approving covers is under its name in the item's ⋯.
     const foot = card.querySelector(".rqp__acts") as HTMLElement;
     expect(foot.querySelector(":scope > p")).toBeNull();
     const buttons = [...foot.querySelectorAll(":scope > button")];
     expect(buttons.map((b) => b.textContent)).toEqual(["Aprovar", "Recusar"]);
     expect(buttons[0]?.getAttribute("data-approve")).toBe("ap-merge");
-    expect(foot.lastElementChild?.matches(".ap-more")).toBe(true);
-    expect((await moreItems(foot))[0]).toEqual({ name: "Aprovar sempre", description: HINT, hint: null });
-    await pickMore(foot, "Aprovar sempre");
+    expect(foot.querySelector(".ap-more")).toBeNull();
+    expect((await moreItems(openMenu()))[0]).toEqual({ name: "Aprovar sempre", description: HINT, hint: null });
+    await pickMore(openMenu(), "Aprovar sempre");
     expect(approveCalls(state)).toEqual([[ORG_ID, "ap-merge", undefined, true]]);
   });
 
@@ -531,7 +533,7 @@ describe("a custom server's own tool, as Higgsfield's", () => {
     expect(card.querySelector(".rq__top-words")?.textContent).toBe("Gerar imagem");
     expect(card.textContent).not.toContain("generate_image");
     expect((await cardItems(card))[0]?.description).toBe(
-      "Cobre Gerar imagem, de agora em diante, com qualquer valor. Para desfazer: Aplicativos, na página da Ada.",
+      "Cobre Gerar imagem, de agora em diante, com qualquer valor. Também aprova os pedidos que cobre e já esperam.",
     );
     await pickCard(card, "Aprovar sempre");
     expect(approveCalls(state)).toEqual([[ORG_ID, "ap-merge", undefined, true]]);
@@ -594,7 +596,7 @@ describe("git requests", () => {
     const card = screen().getByRole("group", { name: "Pedido de aprovação" });
     expect(card.textContent).toContain("Enviar para ana/fix em acme/app (24 h, sem force push)");
     expect((await cardItems(card))[0]?.description).toBe(
-      "Cobre enviar para ana/fix em acme/app, de agora em diante. Para desfazer: Aplicativos, na página da Ada.",
+      "Cobre enviar para ana/fix em acme/app, de agora em diante. Também aprova os pedidos que cobre e já esperam.",
     );
     await pickCard(card, "Aprovar sempre");
     expect(approveCalls(state)).toEqual([[ORG_ID, "ap-merge", undefined, true]]);
@@ -610,7 +612,7 @@ describe("git requests", () => {
     await click(within(card).getByRole("button", { name: "Ver detalhes" }));
     expect(card.textContent).toContain("old-1, old-2, old-3");
     // Not offered: faint, with why (ADR 0273, addendum of 2026-12-16).
-    expect((await moreItems(card)).find((e) => e.name === "Aprovar sempre")?.faint).toBe(true);
+    expect((await moreItems(openMenu())).find((e) => e.name === "Aprovar sempre")?.faint).toBe(true);
     expect(within(card).getByRole("button", { name: "Aprovar exclusão: segure para confirmar" })).toBeTruthy();
   });
 

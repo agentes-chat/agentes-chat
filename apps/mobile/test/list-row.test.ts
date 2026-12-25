@@ -1,28 +1,47 @@
 import { describe, expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { LIST_ROW, type LineBox, listRowBand, listRowPlaces, pastTwoLines, ROOMY_ROW } from "../src/ui/list-row";
 import {
+  buttonUnder,
+  LIST_ROW,
+  type LineBox,
+  listRowBand,
+  listRowPlaces,
+  pastTwoLines,
+  ROOMY_ROW,
+  valueUnder,
+} from "../src/ui/list-row";
+import { PAGE_X } from "../src/ui/page";
+import {
+  CONTENT_MAX_SCALE,
   fullWidthRowText,
   leadBox,
   type OS,
   readingMiddle,
+  rowLines,
   type TextVariant,
   variantMetrics,
 } from "../src/ui/type-scale";
 
 const src = (path: string) => readFileSync(join(import.meta.dir, "../src", path), "utf8");
 
-test("recent conversations leave more room around a slightly larger face, including while loading", () => {
-  expect(ROOMY_ROW.avatar).toBe(44);
-  expect(ROOMY_ROW.inset).toBe(72);
+test("a conversation's row stands on the conversation's margins, its face a step over the other lists'", () => {
+  expect(ROOMY_ROW.row.paddingHorizontal).toBe(PAGE_X);
+  expect(ROOMY_ROW.avatar).toBe(50);
+  expect(ROOMY_ROW.inset).toBe(84);
+  // Its loading rows are drawn from the same numbers.
   expect(ROOMY_ROW.portrait.width).toBe(ROOMY_ROW.avatar);
-  expect(ROOMY_ROW.inset - LIST_ROW.inset).toBe(ROOMY_ROW.avatar - LIST_ROW.avatar);
-  expect(ROOMY_ROW.row.minHeight - ROOMY_ROW.avatar).toBeGreaterThan(LIST_ROW.row.minHeight - LIST_ROW.avatar);
+  // No hairline parts the rows: the air between two faces does.
+  expect(ROOMY_ROW.row.minHeight - ROOMY_ROW.avatar).toBe(26);
   for (const os of ["ios", "android"] as const) {
+    // Two lines of words, 44 tall, stand in the middle of the face.
     const band = listRowBand(os, ROOMY_ROW.avatar, { title: line(os, "title"), twoLine: 44, lines: 2 });
-    expect(listRowPlaces(ROOMY_ROW.avatar, 44, band)).toEqual({ lead: 0, words: 0, end: 22 });
+    expect(listRowPlaces(ROOMY_ROW.avatar, 44, band)).toEqual({ lead: 0, words: 3, end: 25 });
   }
+});
+
+test("the other lists keep their own row: a 40 face on the screen's margins", () => {
+  expect(LIST_ROW).toMatchObject({ avatar: 40, inset: 68, row: { minHeight: 72, paddingHorizontal: 16 } });
 });
 
 /** A line of a variant at the text size `k`, as `textLineOf` gives it (`lineHeight`: one set over the variant). */
@@ -156,6 +175,23 @@ describe("a list row's face, dot and chevron stand on its words' first line, nev
     expect(fullWidthRowText(874, 3.1)).toBe(false);
     expect(fullWidthRowText(768, 3.1)).toBe(false);
   });
+
+  test("a row's name and preview take a second line at the accessibility sizes, their words growing up to double", () => {
+    // iOS's largest ordinary size still says a line of each; its first accessibility one is 28/17.
+    expect([1, 1.35].map((k) => rowLines(k))).toEqual([1, 1]);
+    expect([28 / 17, CONTENT_MAX_SCALE].map((k) => rowLines(k))).toEqual([2, 2]);
+    // A row that gives them more keeps it, and one with no limit has none.
+    expect(rowLines(CONTENT_MAX_SCALE, 3)).toBe(3);
+    expect(rowLines(CONTENT_MAX_SCALE, 0)).toBe(0);
+    // Everyone can have the text at twice its size, and every scale Android has.
+    expect(CONTENT_MAX_SCALE).toBe(2);
+    // The widest name of a channel people use whole ("atendimento", 11 letters of about 0.56 em) fits the row beside
+    // its time on a 402 screen; at iOS's largest size it did not.
+    const room = 402 - 2 * PAGE_X - ROOMY_ROW.avatar - ROOMY_ROW.gap - 8;
+    const words = (k: number) => 11 * 17 * 0.56 * k + 5 * 13 * 0.55 * k;
+    expect(words(CONTENT_MAX_SCALE)).toBeLessThan(room);
+    expect(words(53 / 17)).toBeGreaterThan(room);
+  });
 });
 
 describe("the app's other rows keep what leads them on the first line of words that take more than two", () => {
@@ -206,4 +242,25 @@ describe("the app's other rows keep what leads them on the first line of words t
     expect(setup).toContain("<View style={top ? leadBox(line, ASK_ICON) : null}>");
     expect(setup).toContain('taskTop: { alignItems: "flex-start" },');
   });
+});
+
+test("a word button goes under the words it squeezes past two lines, and stays there while they are the same", () => {
+  expect(buttonUnder(null, "Conta do time", 1)).toBeNull();
+  expect(buttonUnder(null, "marina@example.com", 2)).toBeNull();
+  const long = "Conta reserva da equipe de atendimento";
+  expect(buttonUnder(null, long, 3)).toBe(long);
+  // The row's width back, it takes two lines: beside the button again, it would be squeezed again.
+  expect(buttonUnder(long, long, 2)).toBe(long);
+  // Another name, or another width, is measured beside the button anew.
+  expect(buttonUnder(long, "Conta do time", 1)).toBeNull();
+});
+
+test("a name asked whole goes under its label once the row's end would wrap it, and stays there", () => {
+  expect(valueUnder(null, "Conta do time", 1)).toBeNull();
+  const long = "Conta reserva da equipe de atendimento";
+  expect(valueUnder(null, long, 2)).toBe(long);
+  // Under the label it has the row's width and takes one line: back at the row's end, it would wrap again.
+  expect(valueUnder(long, long, 1)).toBe(long);
+  // Another account picked, or another width, is measured at the row's end anew.
+  expect(valueUnder(long, "Conta do time", 1)).toBeNull();
 });

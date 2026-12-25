@@ -51,7 +51,7 @@ export const ApprovalEmail = z
     cc: z.array(z.string()),
     bcc: z.array(z.string()),
     subject: z.string(),
-    body: z.string().openapi({ description: "The text, cut after 1500 characters." }),
+    body: z.string().openapi({ description: "The text: whole from an agent's own address, else its start." }),
     original: z
       .object({ subject: z.string(), from: z.string().nullable() })
       .nullable()
@@ -118,6 +118,13 @@ export const Approval = z
     origin: ApprovalOrigin.nullable().openapi({
       description: "Asked while nobody was watching: by a routine, or by unattended work.",
     }),
+    readFirst: z.boolean().openapi({
+      description:
+        "An outsider's email led to it and it may hold something from inside the workspace: approving it takes `read`, never several at once. Refusing it doesn't.",
+    }),
+    learns: z.boolean().openapi({
+      description: "Whether a refusal teaches the agent: not in work an outsider's email started.",
+    }),
     issue: z.object({ id: z.uuid(), number: z.number().int(), title: z.string() }).nullable(),
     trail: z
       .array(z.object({ text: z.string(), at: z.string() }))
@@ -129,6 +136,9 @@ export const Approval = z
         channelId: z.uuid(),
         threadId: z.uuid().nullable(),
         author: z.object({ type: z.enum(["person", "agent", "app"]), id: z.string().nullable() }),
+        from: z.string().optional().openapi({
+          description: "On an answer from the agent's own address: who wrote the email it answers. `messageId` is it.",
+        }),
         text: z.string().openapi({ description: "The start of its text." }),
         at: z.string(),
       })
@@ -173,6 +183,10 @@ export const Approval = z
         requesterDecides: z
           .boolean()
           .openapi({ description: "The requester approves by role, so they may decide it too." }),
+        askerOnly: z.boolean().openapi({
+          description:
+            "The action uses the access of the person whose message the run answers (a public link to their file): only they decide it; someone else asks the agent to ask them.",
+        }),
       })
       .nullable()
       .openapi({
@@ -250,6 +264,9 @@ const Approve = Decision.extend({
   everyone: z.boolean().optional().openapi({
     description:
       "On a plan ask (`answer_with_plan`) only: its plan answers everyone from now on (its owner or an admin), then this one is approved.",
+  }),
+  read: z.boolean().optional().openapi({
+    description: "The person was shown the whole request: `readFirst` takes it (else 409 `approval.read_first`).",
   }),
 });
 
@@ -331,7 +348,7 @@ export function approvalRoutes(deps: AppDeps) {
             approvals: z.array(Approval),
             skipped: z.array(z.uuid()).openapi({
               description:
-                "Not decided: already decided, not found, not yours to decide, or not `routine` with `only`.",
+                "Not decided: already decided, not found, not yours to decide, `readFirst` when approving, or not `routine` with `only`.",
             }),
           }),
         ),
@@ -369,7 +386,8 @@ export function approvalRoutes(deps: AppDeps) {
       }),
       async (c) => {
         const { orgId, approvalId } = c.req.valid("param");
-        const input: { reason?: string; always?: boolean; everyone?: boolean; via?: string } = c.req.valid("json");
+        const input: { reason?: string; always?: boolean; everyone?: boolean; via?: string; read?: boolean } =
+          c.req.valid("json");
         const view = await decideApproval(
           {
             db,
@@ -385,6 +403,7 @@ export function approvalRoutes(deps: AppDeps) {
             always: decision === "approve" && input.always === true,
             everyone: decision === "approve" && input.everyone === true,
             via: input.via,
+            read: input.read,
           },
         );
         deps.wakeWorkers?.();

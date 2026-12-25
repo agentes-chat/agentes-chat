@@ -234,6 +234,16 @@ describe("brain settings", () => {
     // A runner that lists nothing (older than protocol 110) shows the catalog's alone.
     expect(brainOptions(mac()).find((o) => o.kind === "codex")?.models).toEqual(brainModelOptions("codex"));
     expect(withListed(CLAUDE_CODE_MODELS)).toEqual([...CLAUDE_CODE_MODELS]);
+    // The levels the CLI lists for a model reach its picker, in the apps' words only.
+    expect(
+      withListed(CLAUDE_CODE_MODELS, [
+        { id: "opus", efforts: ["low", "max", "ultra"] },
+        { id: "zephyr", efforts: ["medium"] },
+      ]).filter((m) => m.value === "opus" || m.value === "zephyr"),
+    ).toEqual([
+      expect.objectContaining({ value: "opus", efforts: ["low", "max"] }),
+      { value: "zephyr", label: "zephyr", efforts: ["medium"] },
+    ]);
     // A listed model with no catalog row is picked and saved as is, and runs as is on Claude's own sign-in.
     expect(normalizeBrainModel("claude_code", "zephyr")).toBe("zephyr");
     expect(claudeCodeModel(undefined, "zephyr")).toBe("zephyr");
@@ -306,6 +316,25 @@ describe("brain settings", () => {
     expect(
       withListed(CLAUDE_CODE_MODELS, [{ id: "opus", label: "Fable 5.2", resolved: "claude-fable-5-2" }])[1],
     ).toEqual({ value: "opus", label: "Fable 5.2", modelId: "claude-fable-5-2" });
+  });
+
+  test("a Codex model offers the efforts its CLI lists for it, one the catalog has or not", () => {
+    const efforts = ["low", "medium", "high", "xhigh", "max", "ultra"];
+    const codex = {
+      version: "codex-cli 0.177.0",
+      models: [
+        { id: "gpt-6.2-sol", efforts },
+        { id: "gpt-9", efforts },
+      ],
+    };
+    const models = brainModelOptions("codex", { executors: { codex } });
+    const of = (value: string) => models.find((m) => m.value === value)?.efforts;
+    // Less one the apps have no name for.
+    expect(of("gpt-6.2-sol")).toEqual(["low", "medium", "high", "xhigh", "max"]);
+    expect(of("gpt-9")).toEqual(["low", "medium", "high", "xhigh", "max"]);
+    // One it doesn't list, and a runner that lists none.
+    expect(of("gpt-6-luna")).toBeUndefined();
+    expect(brainModelOptions("codex").some((m) => m.efforts)).toBe(false);
   });
 
   test("Claude Code: an alias is named by the model it runs on that computer's CLI, never by the alias alone", () => {

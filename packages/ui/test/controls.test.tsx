@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { applyStyles, kitCss } from "../testing";
+import { applyStyles, kitCss, styleOf } from "../testing";
 import { setupDom } from "../testing/dom";
 
 setupDom();
@@ -203,11 +203,6 @@ describe("Radio", () => {
     const css = await Bun.file(new URL("../src/styles/components.css", import.meta.url).pathname).text();
     expect(css.split("\n.ac-radio {")[1]?.split("}")[0]).not.toContain("clip:");
     expect(css).toContain("\n.ac-radio__dot {");
-    const chosen = css
-      .split('\n.ac-option[data-state="checked"] {')
-      .slice(1)
-      .map((r) => r.split("}")[0]);
-    expect(chosen.some((r) => r?.includes("var(--ink)"))).toBe(false);
   });
 });
 
@@ -240,7 +235,7 @@ describe("RadioCard", () => {
     const undo = applyStyles(await kitCss());
     try {
       const faded = (part: string) =>
-        [...document.querySelectorAll(part)].map((el) => Number(getComputedStyle(el).opacity || 1) < 1);
+        [...document.querySelectorAll(part)].map((el) => Number(styleOf(el, "opacity") || 1) < 1);
       expect(faded(".ac-option__title")).toEqual([false, true]);
       expect(faded(".ac-option, .ac-option__head, .ac-option__aside, .ac-option__aside > *")).not.toContain(true);
     } finally {

@@ -95,8 +95,8 @@ describe("tools/list", () => {
     const raw = await res.text();
     const names = (JSON.parse(raw) as { result: { tools: { name: string }[] } }).result.tools.map((x) => x.name);
     for (const name of AREA_TOOL_NAMES) expect(names).toContain(name);
-    // The whole list with every area tool of ADR 0119 addenda of 2026-12-08: the ceiling is mcp.test.ts's 60,086.
-    expect(raw.length).toBeLessThan(60_086);
+    // The whole list with every area tool of ADR 0119 addenda of 2026-12-08: the ceiling is mcp.test.ts's 60,897.
+    expect(raw.length).toBeLessThan(60_897);
     const reader = await connectApp(t, b, orgId, { access: "read", name: "Reader" });
     const read = (
       (await (await mcp(t, reader.access, { jsonrpc: "2.0", id: 2, method: "tools/list" })).json()) as {
@@ -144,6 +144,42 @@ describe("agents", () => {
       handle: "helper",
     });
     expect(data(await call("read_agent", { agent: "@helper" }))).toMatchObject({ department: "Support" });
+  });
+
+  test("read_agent gives someone who doesn't see an agent's details only what its page shows them", async () => {
+    const { b, orgId, agentId, call } = await setup();
+    const how = ["skills", "access", "scopes", "rules", "repositories", "merge_repositories", "browser", "plugins"];
+    const own = data(await call("read_agent", { agent: "@dev", memory: true })) as Record<string, unknown>;
+    expect(how.filter((k) => own[k] === null)).toEqual([]);
+    expect(own.memory).toEqual([]);
+
+    const member = await joinByInvitation(t, b, orgId, "member@example.com");
+    const memberId = ((await (await member("/api/app/me")).json()) as { user: { id: string } }).user.id;
+    await t.db.update(schema.agents).set({ ownerUserId: memberId }).where(eq(schema.agents.id, agentId));
+    const app = await connectApp(t, member, orgId, { access: "read", name: "Member" });
+    const other = await joinByInvitation(t, b, orgId, "other@example.com");
+    const admin = ((await (await b("/api/app/me")).json()) as { user: { id: string } }).user.id;
+    await t.db
+      .update(schema.agents)
+      .set({ audienceMode: "people", audienceUserIds: [memberId, admin], consultable: true })
+      .where(eq(schema.agents.id, agentId));
+    const theirs = await connectApp(t, other, orgId, { access: "read", name: "Other" });
+    const readAs = async (access: string) =>
+      (
+        (await (
+          await mcp(t, access, {
+            jsonrpc: "2.0",
+            id: 3,
+            method: "tools/call",
+            params: { name: "read_agent", arguments: { agent: "@dev", memory: true } },
+          })
+        ).json()) as { result: { structuredContent?: Record<string, unknown> } }
+      ).result;
+    expect((await readAs(app.access)).structuredContent?.skills).not.toBeNull();
+    const hidden = (await readAs(theirs.access)).structuredContent ?? {};
+    expect(hidden).toMatchObject({ handle: "dev", instructions: null });
+    expect(how.filter((k) => hidden[k] !== null)).toEqual([]);
+    expect(hidden.memory).toBeUndefined();
   });
 
   test("update_agent_instructions refuses with the version read before an edit made in the app", async () => {
@@ -467,6 +503,33 @@ describe("approvals", () => {
     const changed = await t.db.select().from(schema.auditLog).where(eq(schema.auditLog.action, "apps.updated"));
     expect(changed.length).toBeGreaterThan(0);
     expect(JSON.stringify(changed)).not.toContain(WHY);
+  });
+
+  test("one that has to be read first is refused through an app, with where to decide it", async () => {
+    const { ask, call } = await helpDesk();
+    const [first] = await ask("@dev close 1");
+    expect(first).toMatchObject({ read_first: false });
+    await t.db
+      .update(schema.approvals)
+      .set({ origin: { kind: "unattended", stranger: true, inside: true }, detail: "A long email. ".repeat(500) });
+    const pending = data(await call("read_approvals", {})) as { approvals: unknown[] };
+    // Why it asks is told however long what it would send is.
+    expect(pending.approvals).toMatchObject([
+      { id: first?.id, read_first: true, untrusted_text: expect.stringContaining(WHY) },
+    ]);
+    for (const action of [
+      { action: "approve", approval_ids: [first?.id] },
+      { action: "approve_for_good", approval_id: first?.id },
+    ]) {
+      const refused = await call("approvals", action);
+      expect(refused.isError).toBe(true);
+      expect(JSON.stringify(refused)).toContain("Open this request in agentes.chat and read all of it to approve it");
+    }
+    const other = (await ask("@dev close 2")).find((a) => a.id !== first?.id);
+    const both = data(await call("approvals", { action: "approve", approval_ids: [first?.id, other?.id] }));
+    expect(both).toMatchObject({ approvals: [{ id: other?.id }], skipped: [first?.id] });
+    expect(both).toMatchObject({ skipped_note: expect.stringContaining("approved only in agentes.chat") });
+    expect((await call("approvals", { action: "refuse", approval_ids: [first?.id] })).isError).toBeFalsy();
   });
 
   test("approve_for_good makes a rule the next call runs by; remove_rule takes it away", async () => {
