@@ -54382,6 +54382,9 @@
   "chat.work.step.settingCommitLine": {
     "value": "Adjusted the agents' line on commits"
   },
+  "chat.work.step.settingClock": {
+    "value": "Set the PC's clock"
+  },
   "chat.work.step.sendingFeedback": {
     "value": "Asked to send feedback"
   },
@@ -54807,6 +54810,9 @@
   },
   "chat.activity.settingCommitLine": {
     "value": "adjusting the agents' line on commits"
+  },
+  "chat.activity.settingClock": {
+    "value": "setting the PC's clock"
   },
   "chat.activity.sendingFeedback": {
     "value": "preparing feedback"

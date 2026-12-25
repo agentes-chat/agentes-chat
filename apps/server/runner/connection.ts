@@ -21,7 +21,6 @@ import {
 } from "@agenteschat/client/lib/backoff";
 import { type HandlerContext, HeldTurns, handleRequest, type RequestObserver, RequestRunner } from "./handlers";
 import type { McpBridge } from "./mcp";
-import { systemZone } from "./turn-zone";
 
 /** After the server says it is stopping (close 1001), the first dial goes out at a random point within this. */
 export const SERVER_STOP_SPREAD_MS = 30_000;
@@ -136,6 +135,8 @@ export interface ConnectionOptions {
   /** Protocol 23: the agents' browsers' last day of traffic, the same way. */
   browserTraffic?: () => BrowserTraffic | null;
   egress?: () => MachineEgress | null;
+  /** The computer's own clock zone: goes out on the first `pong` of a session and when it changes. */
+  clockZone?: () => string | null;
   /** Called after each `welcome` (frames sent from here on reach the server). */
   onWelcome?: (welcome: {
     machineId: string;
@@ -457,7 +458,7 @@ export class RunnerConnection {
             const load = opts.load?.() ?? null;
             const traffic = opts.browserTraffic?.() ?? null;
             const egress = observeEgress ? (opts.egress?.() ?? null) : null;
-            const clockZone = systemZone();
+            const clockZone = opts.clockZone?.() ?? null;
             send({
               type: "pong",
               at: frame.at,

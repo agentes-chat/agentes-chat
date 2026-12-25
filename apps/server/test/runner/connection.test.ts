@@ -234,6 +234,26 @@ test("protocol 23: the browsers' traffic rides on the next pong once per new sum
   await done;
 });
 
+test("the computer's clock zone rides on a session's first pong, and again only when it changes", async () => {
+  let zone: string | null = "America/New_York";
+  const { sockets, connection } = setup({ clockZone: () => zone });
+  const done = connection.run();
+  await waitFor(() => sockets.length === 1);
+  const s = sock(sockets, 0);
+  s.handlers.onOpen();
+  await waitFor(() => s.sent.length === 1);
+  s.frame({ type: "welcome", machineId: "m1", name: "Box", heartbeatMs: 25_000 });
+  s.frame({ type: "ping", at: 1 });
+  expect(s.sent.at(-1)).toEqual({ type: "pong", at: 1, clockZone: "America/New_York" });
+  s.frame({ type: "ping", at: 2 });
+  expect(s.sent.at(-1)).toEqual({ type: "pong", at: 2 });
+  zone = "America/Sao_Paulo";
+  s.frame({ type: "ping", at: 3 });
+  expect(s.sent.at(-1)).toEqual({ type: "pong", at: 3, clockZone: "America/Sao_Paulo" });
+  connection.stop();
+  await done;
+});
+
 test("the welcome says whether the server runs a task's call once: the MCP side hears it before the tasks", async () => {
   const heard: string[] = [];
   const { sockets, connection } = setup({

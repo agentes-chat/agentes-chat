@@ -233,7 +233,7 @@ import {
 import { roomNews, type SettledTask, TaskManager, type TaskRoomReading } from "./tasks";
 import { runnerTerminalUser, systemTerminalUser, Terminals, type TerminalUser } from "./terminal";
 import { cachedToolchains, quickToolchains, TOOLCHAINS_FILE, xcodeBlocked } from "./toolchains";
-import { turnZoneEnv } from "./turn-zone";
+import { systemZone, turnZoneEnv } from "./turn-zone";
 import { XcodeFixer, type XcodeFixOptions } from "./xcode-fix";
 
 /**
@@ -2195,6 +2195,7 @@ export class RunnerDaemon implements RequestObserver {
       load: () => this.load.summary(),
       browserTraffic: () => this.traffic.summary(),
       egress: () => this.egress.current,
+      clockZone: systemZone,
       context,
       // System mode: the agents' tasks and MCP calls are their workers'.
       ...(supervisor ? { tasks: supervisor, mcp: supervisor.mcp } : { mcp }),

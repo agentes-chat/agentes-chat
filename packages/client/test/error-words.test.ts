@@ -792,6 +792,9 @@ const PLAIN_LINE = new Set([
   "machine.device_not_found",
   "machine.host_none",
   "machine.move_no_agents",
+  // Only the agent's clock tool meets these (`set_computer_time_zone`), and it reads the sentence.
+  "machine.zone_not_managed",
+  "machine.zone_unknown",
   "mail.action",
   "mail.daily_send_cap",
   "mail.no_password",
