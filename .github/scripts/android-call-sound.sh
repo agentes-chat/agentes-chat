@@ -135,6 +135,19 @@ row 'after it: the sensor watches' "$(sensor)" -eq 1
 row 'after it: the same call all along' "$(lines open | wc -l | tr -d ' ')" -eq "$opened"
 shot sound-back
 
+# A server that stops answering: two minutes, then the phone is let go of, after Try again as before it.
+join ada_joao_rings_hangs20
+sleep 170
+shot sound-given-up
+row 'nobody answers: given up, the sensor let go' "$(sensor)" -eq 0
+press_words 'Try again'
+sleep 15
+shot sound-try-again
+row 'Try again: at the ear again' "$(sensor)" -eq 1
+sleep 160
+shot sound-given-up-again
+row 'Try again, nobody answers: given up, the sensor let go' "$(sensor)" -eq 0
+
 # A channel's call, joined from its page.
 adb shell am force-stop "$pkg"
 log_anew
@@ -144,7 +157,8 @@ call="north_${launch}_ada"
 open "call/$call"
 sleep 5
 press_words 'Join the call'
-sleep 12
+row "a channel's call, its first moments: no sensor" "$(for _ in $(seq 30); do sensor; sleep 0.3; done | sort -rn | head -1)" -eq 0
+sleep 5
 shot sound-channel
 row "a channel's call joined from its page: heard at" "$(heard_at)" = speaker
 row "a channel's call: no sensor" "$(sensor)" -eq 0
