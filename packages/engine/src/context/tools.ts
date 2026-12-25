@@ -503,7 +503,7 @@ export function createContextToolSource(deps: ContextDeps): ToolSource {
     {
       name: EXPAND_TOOL,
       description:
-        "Open a context item by id: its full content and the sources it came from (also archived items). Also a message of the conversation, or a tool call or result of this run, shown cut short, by the id its cut names; an edited message comes with its earlier versions.",
+        "Open a context item by id: its full content and the sources it came from (also archived items). Also a message of the conversation, or a tool call or result of this run, shown cut short, by the id its cut names.",
       scope: "context:read",
       inputSchema: {
         type: "object",
