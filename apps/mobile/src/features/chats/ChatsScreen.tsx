@@ -42,7 +42,7 @@ import { useRowMyHandle, useRowNamesComputers } from "../chat/row-data";
 import { useRowEnv } from "../chat/row-env";
 import { whenIdle } from "../chat/screen/reach";
 import { foldClock, useTellsDrawn, useTellsSky } from "../launch/fold";
-import { LOGO_LOOK, pageAt } from "../launch/logic";
+import { pageAt } from "../launch/logic";
 import { chatHref } from "../links/logic";
 import { useOpenStart } from "../me/useStart";
 import { useMenuFrame } from "../menu/PullToMenu";
@@ -53,7 +53,6 @@ import { RightHandAsk } from "../right-hand/Pin";
 import { teamArrivals } from "../right-hand/team-arrivals";
 import { FirstUse } from "../shared/FirstUse";
 import { useDirectory, useMeId, useOrgId, usePullRefresh } from "../shared/hooks";
-import { agentLook } from "../shared/logic";
 import { ChannelTile } from "../shared/parts";
 import { useHiddenAgents, useWorkingNow } from "../shared/queries";
 import { SheetHostProvider } from "../shared/SheetHost";
@@ -98,7 +97,7 @@ import {
   withoutQuietGeneral,
 } from "./logic";
 import { type PinnedItem, PinnedStrip } from "./PinnedStrip";
-import { PullAgent } from "./PullAgent";
+import { PullHand } from "./PullAgent";
 import { usePins } from "./pins";
 import { RecentPlaceRow } from "./RecentPlaceRow";
 import { firstChatOf, useChatOpener } from "./split";
@@ -412,8 +411,6 @@ function Home() {
 
   const ask = pinned.pin && !failed && !list.loading ? <RightHandAsk row={pinned.pin} onStart={startDm} /> : null;
   const bare = empty || failed;
-  // Pulled down, the right hand comes up for the news; before there is one, the app's own.
-  const puller = useMemo(() => (rightHand ? agentLook(rightHand) : LOGO_LOOK), [rightHand]);
   const came = pull.came && !old && !failed;
 
   const holdLabel = t("sidebarFavorites.add");
@@ -625,7 +622,7 @@ function Home() {
       below={bare ? undefined : <Greeting after={ask} room={layout.field && list.loading} />}
       moves={comesUp}
       pull={pull}
-      pullArt={(at: PullPlace) => <PullAgent at={at} look={puller} came={came} />}
+      pullArt={(at: PullPlace) => <PullHand at={at} came={came} />}
       frame={pullToMenu}
       of={orgId}
       shows={filter}
