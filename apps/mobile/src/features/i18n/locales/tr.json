@@ -881,6 +881,8 @@
     "owner": "sorumlu: {{name}}",
     "cantTalk": "Bu ajan sizinle çalışmıyor.",
     "now": "Şimdi",
+    "asleep": "Uyuyor",
+    "lastTime": "Son çalışma {{when}}",
     "does": "Ne yapar",
     "canUse": "Kullanabildikleri",
     "month": "Bu ay",

@@ -881,6 +881,8 @@
     "owner": "eigenaar: {{name}}",
     "cantTalk": "Deze agent werkt niet met jou.",
     "now": "Nu",
+    "asleep": "Slaapt",
+    "lastTime": "Laatst actief {{when}}",
     "does": "Wat hij doet",
     "canUse": "Kan gebruiken",
     "month": "Deze maand",

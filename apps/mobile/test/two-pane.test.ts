@@ -76,6 +76,8 @@ describe("the readable column on a large screen", () => {
     expect(read("features/shared/PushedLargeTitle.tsx")).toContain("<ReadableColumn>{children}</ReadableColumn>");
     expect(read("ui/LargeTitleScreen.tsx")).toContain("<ReadableColumn>{children}</ReadableColumn>");
     expect(read("features/settings/parts.tsx")).toContain("paddingHorizontal: BODY_SIDE + side");
-    expect(read("features/shared/SkyPage.tsx")).toContain("<View style={{ paddingHorizontal: side }}>{children}</View>");
+    expect(read("features/shared/SkyPage.tsx")).toContain(
+      "<View style={{ paddingHorizontal: side }}>{children}</View>",
+    );
   });
 });

@@ -101,7 +101,7 @@ import {
 import { router } from "@/ui/navigation";
 import { openPage } from "../ai/parts";
 import { SignedOutRows } from "../ai/SignedOutRows";
-import { openComputer } from "../computer/AgentComputerRow";
+import { openComputer } from "../computer/open";
 import { ComputerSection } from "../devices/ComputerSection";
 import { findDevice, statusView } from "../devices/logic";
 import { openProxy, useProxyWord } from "../devices/ProxySection";

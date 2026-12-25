@@ -51,7 +51,7 @@ import { router } from "@/ui/navigation";
 import { ToastAnchorInView } from "@/ui/Toast";
 import { openAgentEdit } from "../agents/AgentEditScreen";
 import { openAgentAi } from "../ai/AgentAiScreen";
-import { openComputer } from "../computer/AgentComputerRow";
+import { openComputer } from "../computer/open";
 import { HomeWidgetRow } from "../home-widgets/HomeWidgetRow";
 import { homeWidgets } from "../home-widgets/store";
 import { boardHref, routineHref } from "../links/logic";

@@ -945,6 +945,8 @@ export const featureKeysPtBR = {
     owner: "responsável: {{name}}",
     cantTalk: "Este agente não atende você.",
     now: "Agora",
+    asleep: "Dormindo",
+    lastTime: "Última vez {{when}}",
     does: "O que faz",
     canUse: "Pode usar",
     month: "Este mês",

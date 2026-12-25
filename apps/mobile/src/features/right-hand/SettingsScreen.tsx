@@ -56,7 +56,7 @@ import { BudgetField } from "../agents/BudgetSection";
 import { AiChoiceFields, addAiExtra } from "../ai/AiChoice";
 import { openConnectAi } from "../ai/NoAiCard";
 import { openPage, PlanHoldNote, usePlanHold } from "../ai/parts";
-import { openComputer } from "../computer/AgentComputerRow";
+import { openComputer } from "../computer/open";
 import { useAgentComputer } from "../computer/useAgentComputer";
 import { computerIcon } from "../outages/logic";
 import { useFailed } from "../routines/hooks";

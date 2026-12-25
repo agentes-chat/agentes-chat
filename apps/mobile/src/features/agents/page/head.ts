@@ -15,9 +15,9 @@ import { mayCreate } from "../../new/logic";
 export const ROOM = 172;
 export const ROOM_TOP = 8;
 /** Its body, in points across: the same for every agent, whatever it wears. */
-const BODY = 124;
-/** The avatar's box whose body is `BODY` across: what an agent wears takes room of its own in the box. */
-export const boxOf = (dressed: boolean) => Math.round(BODY / agentLayout(1, dressed).inner);
+export const BODY = 124;
+/** The avatar's box whose body is so many points across: what an agent wears takes room of its own in the box. */
+export const bodyBox = (body: number, dressed: boolean) => Math.round(body / agentLayout(1, dressed).inner);
 
 /** Its sky: how far under the bar it goes, and over how much of its foot it melts into the page. */
 export const SKY = { tall: 208, melt: 150 } as const;

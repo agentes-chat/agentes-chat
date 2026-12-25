@@ -909,6 +909,8 @@
     "owner": "proprietario: {{name}}",
     "cantTalk": "Questo agente non lavora con te.",
     "now": "Ora",
+    "asleep": "Dorme",
+    "lastTime": "Ultima volta {{when}}",
     "does": "Cosa fa",
     "canUse": "Può usare",
     "month": "Questo mese",

@@ -853,6 +853,8 @@
     "owner": "pemilik: {{name}}",
     "cantTalk": "Agen ini tidak bekerja denganmu.",
     "now": "Sekarang",
+    "asleep": "Tidur",
+    "lastTime": "Terakhir {{when}}",
     "does": "Apa yang dikerjakannya",
     "canUse": "Bisa memakai",
     "month": "Bulan ini",

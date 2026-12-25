@@ -853,6 +853,8 @@
     "owner": "소유자: {{name}}",
     "cantTalk": "이 에이전트는 나와 함께 일하지 않아요.",
     "now": "지금",
+    "asleep": "자는 중",
+    "lastTime": "마지막 작업 {{when}}",
     "does": "하는 일",
     "canUse": "사용할 수 있는 것",
     "month": "이번 달",

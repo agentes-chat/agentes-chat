@@ -937,6 +937,8 @@
     "owner": "właściciel: {{name}}",
     "cantTalk": "Ten agent nie pracuje z tobą.",
     "now": "Teraz",
+    "asleep": "Śpi",
+    "lastTime": "Ostatnio {{when}}",
     "does": "Czym się zajmuje",
     "canUse": "Może używać",
     "month": "W tym miesiącu",

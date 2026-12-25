@@ -52,7 +52,7 @@ import {
 import { BadgedBarButton } from "@/ui/headerActions";
 import { router } from "@/ui/navigation";
 import { useComputerSays, useWatchableComputer } from "../chat/DmComputerButton";
-import { openComputer } from "../computer/AgentComputerRow";
+import { openComputer } from "../computer/open";
 import { StatusLine } from "../devices/parts";
 import { useDeviceMutation, useDevices } from "../devices/queries";
 import { chooseAction } from "../settings/parts";

@@ -39,7 +39,7 @@ import {
 import { closeToHome, goBack, router } from "@/ui/navigation";
 import { SHEET_TOP, SPACE } from "@/ui/rhythm";
 import { RecordingBars } from "../chat/LiveRows";
-import { openComputer } from "../computer/AgentComputerRow";
+import { openComputer } from "../computer/open";
 import { Face } from "../shared/Face";
 import { LoadFailed } from "../shared/FirstUse";
 import { leaveHeldScreens } from "../shared/hold-screen";

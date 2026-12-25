@@ -987,6 +987,8 @@ export const featureKeysEn = {
     owner: "owner: {{name}}",
     cantTalk: "This agent doesn't work with you.",
     now: "Now",
+    asleep: "Asleep",
+    lastTime: "Last worked {{when}}",
     does: "What it does",
     canUse: "Can use",
     month: "This month",

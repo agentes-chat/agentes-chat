@@ -2072,6 +2072,12 @@
   "agent.now": {
     "value": "Now"
   },
+  "agent.asleep": {
+    "value": "Asleep"
+  },
+  "agent.lastTime": {
+    "value": "Last worked {{when}}"
+  },
   "agent.does": {
     "value": "What it does"
   },

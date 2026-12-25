@@ -1,7 +1,7 @@
 import { describe, expect, test } from "bun:test";
 import type { Agent, OrgSummary } from "@agenteschat/client";
 import { agentLayout } from "../../src/agent/poses";
-import { boxOf, doorsOf, ROOM, ROOM_TOP, standing, TAKES } from "../../src/features/agents/page/head";
+import { BODY, bodyBox, doorsOf, ROOM, ROOM_TOP, standing, TAKES } from "../../src/features/agents/page/head";
 
 describe("the agent at the head of its page", () => {
   const up = (y: number) => standing(y, false);
@@ -18,7 +18,7 @@ describe("the agent at the head of its page", () => {
     // It leaves in the bar, where its small face comes: from there on, the bar's own 44 points hold it.
     const feet = ROOM_TOP + ROOM - TAKES;
     expect(feet).toBeLessThan(0);
-    expect(feet - boxOf(true) * up(TAKES).scale).toBeGreaterThanOrEqual(-44);
+    expect(feet - bodyBox(BODY, true) * up(TAKES).scale).toBeGreaterThanOrEqual(-44);
   });
 
   test("a pull makes it a little larger and no more than that", () => {
@@ -31,7 +31,7 @@ describe("the agent at the head of its page", () => {
   });
 
   test("every agent has the same body, whatever it wears", () => {
-    const body = (dressed: boolean) => agentLayout(boxOf(dressed), dressed).inner;
+    const body = (dressed: boolean) => agentLayout(bodyBox(BODY, dressed), dressed).inner;
     expect(Math.abs(body(true) - body(false))).toBeLessThan(1.5);
   });
 });

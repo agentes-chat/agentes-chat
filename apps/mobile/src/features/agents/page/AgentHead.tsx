@@ -47,7 +47,7 @@ import { useWorkingNow } from "../../shared/queries";
 import { useAgentPresence, useAgentProfileStatus } from "../../status/hooks";
 import { useAgentRights } from "../rights";
 import { useAgentDm, useCallAgent } from "../useCallAgent";
-import { type AgentDoor, boxOf, doorsOf, ROOM, ROOM_TOP, SMILES, STARTLED, standing } from "./head";
+import { type AgentDoor, BODY, bodyBox, doorsOf, ROOM, ROOM_TOP, SMILES, STARTLED, standing } from "./head";
 
 /** Its name, from the team or, for one no longer on it, from its page's own read. */
 export function useAgentName(id: string): string {
@@ -174,7 +174,7 @@ function Standing({
         <Animated.View style={[styles.feet, hops]}>
           <AgentAvatar
             agent={look}
-            size={boxOf(Boolean(look.accessory && look.accessory !== "none"))}
+            size={bodyBox(BODY, Boolean(look.accessory && look.accessory !== "none"))}
             mode={mode}
             framed={false}
             {...(expression ? { expression } : {})}

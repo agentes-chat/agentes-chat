@@ -67,8 +67,8 @@ import {
   useToast,
 } from "@/ui";
 import { useRowDirectory, useRowMeId } from "../chat/row-data";
-import { openComputer } from "../computer/AgentComputerRow";
 import { LastPicture, LastPictureContext } from "../computer/Cover";
+import { openComputer } from "../computer/open";
 import { ScreenWatch, type ScreenWatchHandle } from "../computer/ScreenWatch";
 import { MachineToolButton } from "../devices/ToolOneClick";
 import { ReportProblemButton } from "../report/ReportProblemButton";

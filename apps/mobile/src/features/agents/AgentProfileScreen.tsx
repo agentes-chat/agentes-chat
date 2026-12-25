@@ -41,9 +41,6 @@ import { openConnectAi } from "../ai/NoAiCard";
 import { usePlanHold } from "../ai/parts";
 import { SignedOutRows } from "../ai/SignedOutRows";
 import { useInCallText } from "../calls/entry";
-import { AgentComputerCard } from "../computer/AgentComputerRow";
-import { KeptRunningList } from "../computer/KeptRunning";
-import { chatHref } from "../links/logic";
 import { UsageQueueSheet } from "../queue/UsageQueueSheet";
 import { RightHandMine } from "../right-hand/SettingsScreen";
 import { Face } from "../shared/Face";
@@ -61,14 +58,14 @@ import { openAgentEdit } from "./AgentEditScreen";
 import { openAgentEmail, useCopyAddress } from "./AgentEmailScreen";
 import { AgentFacts } from "./AgentFacts";
 import { AgentGate } from "./AgentGate";
-import { agoOf, didLines, modelRow, profileAiRows, profileFormats, statusCardShown } from "./logic";
+import { didLines, modelRow, profileAiRows, profileFormats, statusCardShown } from "./logic";
+import { AgentComputer } from "./page/AgentComputer";
 import { AgentHead, AgentHeadSmall } from "./page/AgentHead";
 import { SKY, TAKES } from "./page/head";
 import { useAgentPageMenu } from "./page/useAgentPageMenu";
 import { openAgentView } from "./view-link";
 import { AccessView } from "./views/AccessView";
 import { MemoryView } from "./views/MemoryView";
-import { agoShort, workTitle, workWhere } from "./work";
 
 /**
  * The row of the agent's own email address (ADR 0333), to copy; whoever edits the agent opens its email from it. One
@@ -253,26 +250,6 @@ function Profile({ id }: { id: string }) {
           </GroupedList>
         </View>
       ) : null}
-      {work.length > 0 ? (
-        <>
-          <GroupedHeader>{t("mobile.home.workingNow")}</GroupedHeader>
-          {/* Each piece of its work led by its face in its aura (ADR 0084 §26), not a spinner in its colour. */}
-          <GroupedList>
-            {work.map((w) => (
-              <GroupedRow
-                key={w.key}
-                leading={<Face who={{ type: "agent", id }} size={GROUPED_ROW.lead} mode="run" live={false} />}
-                label={workTitle(t, w)}
-                sub={[w.what ? workWhere(t, w) : null, agoShort(t, agoOf(w.since, now))].filter(Boolean).join(" · ")}
-                chevron
-                onPress={() =>
-                  w.missionId ? router.push(`/mission/${w.missionId}`) : router.push(chatHref(w.channelId, w.threadId))
-                }
-              />
-            ))}
-          </GroupedList>
-        </>
-      ) : null}
     </>
   );
 
@@ -288,9 +265,8 @@ function Profile({ id }: { id: string }) {
     >
       {rightHand && agent ? (
         <View style={styles.page}>
-          {/* Its computer as any agent's: the viewer's own seat there. */}
-          {details ? <AgentComputerCard agentId={id} style={styles.computer} /> : null}
           {nowBlock}
+          <AgentComputer agentId={id} watched={details} />
           <GroupedHeader>{t("rightHand.settings.mine")}</GroupedHeader>
           <RightHandMine agent={agent} />
           <GroupedHeader
@@ -348,10 +324,7 @@ function Profile({ id }: { id: string }) {
         // Details as rows that open their own screens.
         <View style={styles.page}>
           {nowBlock}
-          {/* Its computer right under what it is on, and what it keeps running there (ADR 0176); both only for
-                whoever may watch its computer. */}
-          <AgentComputerCard agentId={id} style={styles.computer} />
-          <KeptRunningList agentId={id} />
+          <AgentComputer agentId={id} watched />
           {agent ? <AudienceGroup agent={agent} /> : null}
           {owner ? (
             <View style={styles.apart}>
@@ -414,7 +387,10 @@ function Profile({ id }: { id: string }) {
           />
         </View>
       ) : (
-        <View style={styles.page}>{nowBlock}</View>
+        <View style={styles.page}>
+          {nowBlock}
+          <AgentComputer agentId={id} watched={false} />
+        </View>
       )}
     </SkyPage>
   );
@@ -493,7 +469,6 @@ function AudienceGroup({ agent }: { agent: Agent }) {
 
 const styles = StyleSheet.create({
   // The head, the computer, the views and the lists 24 apart: the same step between each block of the page.
-  computer: { marginTop: 24 },
   page: { paddingHorizontal: SCREEN_X },
   block: { marginTop: 16 },
   apart: { marginTop: 24 },

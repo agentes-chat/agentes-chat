@@ -853,6 +853,8 @@
     "owner": "所有者：{{name}}",
     "cantTalk": "此智能体不和你一起工作。",
     "now": "当前",
+    "asleep": "休息中",
+    "lastTime": "上次工作 {{when}}",
     "does": "它做什么",
     "canUse": "可以使用",
     "month": "本月",

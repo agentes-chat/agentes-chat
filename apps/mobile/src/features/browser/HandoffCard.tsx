@@ -18,7 +18,7 @@ import { useOrg } from "@/providers/org";
 import { Button, LineIcon, PressScale, Text } from "@/ui";
 import { AskButtons, AskCard, AskFoot, useAskStore } from "../chat/asks";
 import { useCardWell, useMessageCardFrame } from "../chat/look";
-import { openComputer } from "../computer/AgentComputerRow";
+import { openComputer } from "../computer/open";
 import { IconTile } from "../connectors/ConnectorIcon";
 import { useColors, useDirectory, useEdition, useErrorToast, useMeId, useOrgId, useWhen } from "../shared/hooks";
 import { agentLook, genderOf } from "../shared/logic";
