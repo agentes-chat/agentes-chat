@@ -207,7 +207,7 @@ test("a pull request open again on the list counts as open on its tasks, with no
   await poll(gh.http);
   const [task] = await f.db.select().from(schema.issues);
   expect(task).toMatchObject({ status: "in_review" });
-  expect(task?.pullRequests).toEqual([{ number: 12, url, openedBy: null }]);
+  expect(task?.pullRequests).toEqual([{ number: 12, url, openedBy: null, at }]);
   expect(await queuedKeys()).toEqual([]);
 });
 

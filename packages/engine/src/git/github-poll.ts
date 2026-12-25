@@ -344,7 +344,7 @@ async function pollRepo(r: Round, repo: string, authored: number[]) {
     }
     // The list tells no reopening apart from any other change, but one open now is open.
     if (i.pull_request && i.state === "open") {
-      await settleLinkedPull({ db: r.db }, r.orgId, { url: str(i.html_url), state: "open" });
+      await settleLinkedPull({ db: r.db }, r.orgId, { url: str(i.html_url), state: "open", at: str(i.updated_at) });
     }
     // Only an item an agent opened hears its close; who closed it is on the item alone (the app's
     // own reaches only its tasks).

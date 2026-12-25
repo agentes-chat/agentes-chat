@@ -4,6 +4,7 @@ import {
   answerGitHubNotice,
   createAgent,
   createIssue,
+  drainOutbox,
   GITHUB_EVENT_JOB,
   getIssue,
   githubAppEventOf,
@@ -21,6 +22,7 @@ import {
   runAuthorityById,
   signedBody,
   type ToolContext,
+  transitionRun,
   updateIssue,
 } from "../src";
 import { noticeText } from "../src/notices";
@@ -468,8 +470,8 @@ describe("what happens on GitHub wakes the agent it concerns (ADR 0156)", () => 
     await link(12);
     return {
       link,
-      /** The agent opened #12 through its GitHub tool, in a run on the task. */
-      opened: async () => {
+      /** The agent opened #12 through its GitHub tool, in a run on the task. Returns that run. */
+      opened: async (status: "done" | "running" = "done") => {
         const [run] = await f.db
           .insert(schema.agentRuns)
           .values({
@@ -480,17 +482,18 @@ describe("what happens on GitHub wakes the agent it concerns (ADR 0156)", () => 
             triggerMessageId: root.id,
             trigger: "mention",
             hop: 1,
-            status: "done",
+            status,
             issueId: task.id,
           })
           .returning();
         await recordGitHubItem({ ...ctx, runId: run?.id ?? "" }, { repo: "acme/app", number: 12, authored: true });
+        return run?.id ?? "";
       },
-      reopen: (number: number, sender: Record<string, unknown>) =>
+      reopen: (number: number, sender: Record<string, unknown>, at?: string) =>
         deliver("pull_request", {
           ...base(sender),
           action: "reopened",
-          pull_request: { number, html_url: `https://github.com/acme/app/pull/${number}` },
+          pull_request: { number, html_url: `https://github.com/acme/app/pull/${number}`, updated_at: at },
         }),
       end: (sender: Record<string, unknown>, pull: Record<string, unknown>) =>
         deliver("pull_request", {
@@ -551,6 +554,54 @@ describe("what happens on GitHub wakes the agent it concerns (ADR 0156)", () => 
     await clear.end(MEMBER_GH, { merged: true, merged_by: MEMBER_GH });
     expect((await clear.read()).status).toBe("done");
     expect(await told()).toContain("Your task #1 «Fix the login» is done already: nothing to move there.");
+    await f.close();
+
+    // Merged while the run that opened it is still at work: the task closes when that ends.
+    const going = await linkedTask();
+    const runId = await going.opened("running");
+    await going.end(MEMBER_GH, { merged: true, merged_by: MEMBER_GH });
+    expect((await going.read()).status).toBe("in_review");
+    expect(await told()).toContain(
+      "Your task #1 «Fix the login» stays in review while work on it is still going, and moves to done by itself",
+    );
+    await transitionRun(f.db, runId, "running", "done");
+    // The run the notice woke is asked elsewhere, and holds nothing.
+    const [job] = await f.db.select().from(schema.outbox).where(eq(schema.outbox.kind, "issue.work_ended"));
+    if (job) await f.handlers["issue.work_ended"]?.(job, { finalAttempt: false });
+    expect((await going.read()).status).toBe("done");
+  });
+
+  test("an agent's merge in its own run closes the task when that run ends, said once", async () => {
+    const { end, opened, read } = await linkedTask();
+    const runId = await opened("running");
+    await recordOutcome(f.db, {
+      orgId: f.org.id,
+      kind: "pr_merged",
+      agentId: f.agent.id,
+      runId,
+      subject: "acme/app#12",
+      source: "tool",
+    });
+    await end(APP_BOT, { merged: true, merged_by: APP_BOT });
+    expect((await read()).status).toBe("in_review");
+    await transitionRun(f.db, runId, "running", "done");
+    await drainOutbox(f.db, f.handlers);
+    expect((await read()).status).toBe("done");
+    const history = await listIssueActivity(f.db, { type: "person", userId: f.owner.id }, f.org.id, (await read()).id);
+    expect(history.slice(-2)).toMatchObject([
+      { textCode: "pr_merged_open", author: { type: "agent", id: f.agent.id } },
+      { textCode: "status_changed", textParams: { status: "done" }, author: { type: "agent", id: f.agent.id } },
+    ]);
+    expect(await githubNotices()).toEqual([]);
+  });
+
+  test("a reopening GitHub delivers before the close it undid leaves the pull request open", async () => {
+    const { end, read, reopen } = await linkedTask();
+    await reopen(12, MEMBER_GH, "2026-06-01T10:05:00Z");
+    await end(MEMBER_GH, { merged: false, closed_at: "2026-06-01T10:00:00Z", updated_at: "2026-06-01T10:00:00Z" });
+    expect((await read()).pullRequests[0]).not.toHaveProperty("state");
+    await end(MEMBER_GH, { merged: false, closed_at: "2026-06-01T10:10:00Z", updated_at: "2026-06-01T10:10:00Z" });
+    expect((await read()).pullRequests[0]).toMatchObject({ state: "closed" });
   });
 
   test("a pull request linked after it merged settles the task then, in the name of who merged it", async () => {

@@ -12,7 +12,7 @@ import { eligibleChannelAgents } from "../dispatch";
 import { isAgentOnlyDm, openPersonAgentDm } from "../dms";
 import { ConflictError, NotFoundError } from "../errors";
 import { cutText } from "../format";
-import { openOnTask, queueAfterMerged, settleLinkedPull } from "../issues";
+import { heldAtMerge, openOnTask, queueAfterMerged, settleLinkedPull } from "../issues";
 import { inMillisecondOf } from "../message-place";
 import { getMessage } from "../messages";
 import type { Notice } from "../notices";
@@ -146,6 +146,8 @@ export interface GitHubItemEvent {
   branch?: string;
   /** A merged pull request: who merged it, when GitHub says (a merge queue's bot is the event's sender). */
   mergedBy?: { id: number; login: string };
+  /** A pull request closed or opened again: when, by GitHub's clock. One heard late never undoes a newer one. */
+  at?: string;
   /** A pull request the app itself merged or closed: its tasks follow, and nobody is told, since an agent did it. */
   own?: boolean;
   /** GitHub's `X-GitHub-Delivery`, set when queued: a job run twice brings it once. */
@@ -316,7 +318,9 @@ export function githubAppEventOf(
   // Opened from an agent's own branch, and not news: only the code session working on that branch keeps it.
   if (what.action === "opened" && event === "pull_request" && isAgentBranch(branch) && !mentioned)
     return { ...found, action: "pr_opened", body: "", state: null, mentioned: false, branch };
-  if (what.action === "reopened") return { ...found, action: "reopened", body: "", state: null, mentioned: false };
+  const at = str(pr.closed_at) || str(pr.updated_at);
+  if (what.action === "reopened")
+    return { ...found, action: "reopened", body: "", state: null, mentioned: false, ...(at ? { at } : {}) };
   const ownPull = own && closing && event === "pull_request";
   if ((own && !ownPull) || (what.action === "opened" && !mentioned)) return null;
   const merger = obj(pr.merged_by);
@@ -330,6 +334,7 @@ export function githubAppEventOf(
     ...(what.action === "merged" && typeof merger.id === "number"
       ? { mergedBy: { id: merger.id, login: cutText(str(merger.login), 100) } }
       : {}),
+    ...(what.action === "closed" && at ? { at } : {}),
     ...(ownPull ? { own: true } : {}),
   };
 }
@@ -488,7 +493,7 @@ async function rightHandConversation(db: Database, orgId: string, userId: string
  */
 async function settlePullTasks(deps: { db: Database; pubsub?: PubSub }, orgId: string, e: GitHubItemEvent) {
   if (e.action !== "merged")
-    return settleLinkedPull(deps, orgId, { url: e.url, state: e.action === "closed" ? "closed" : "open" });
+    return settleLinkedPull(deps, orgId, { url: e.url, state: e.action === "closed" ? "closed" : "open", at: e.at });
   const who = e.mergedBy ?? e.sender;
   const subject = `${e.repo}#${e.number}`;
   const outcome = await attributeSubject(deps.db, orgId, subject, "pr_merged");
@@ -603,6 +608,7 @@ export async function handleGitHubAppEvent(
       : [];
   const task = worked?.issue;
   const open = task && e.action === "merged" ? await openOnTask(db, task) : null;
+  const closesItself = Boolean(task && open?.going && (await heldAtMerge(db, task.id)));
   const who = member?.name || e.sender.login;
   const notice: Notice = {
     kind: "github_event",
@@ -621,7 +627,7 @@ export async function handleGitHubAppEvent(
       ...(e.delivery ? { delivery: e.delivery } : {}),
       ...(e.state ? { state: e.state } : {}),
       ...(task ? { task: `#${task.number} «${cutText(task.title, 200)}»`, taskState: task.status } : {}),
-      ...(open ? { taskOpen: open.what } : {}),
+      ...(closesItself ? { taskGoing: "1" } : open ? { taskOpen: open.what } : {}),
       ...(behind ? { personId: behind.id } : closing ? {} : { outside: "1" }),
       ...(item ? {} : { unowned: "1" }),
     },

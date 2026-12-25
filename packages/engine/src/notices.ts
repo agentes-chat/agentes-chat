@@ -536,6 +536,8 @@ function closedPullTask(r: Record<string, string>) {
     return `Y${task} is ${r.taskState} already: nothing to move there.`;
   if (r.event === "closed")
     return `Bring y${task} in line with it (closed without merging: find out why when it isn't clear).`;
+  if (r.taskGoing)
+    return `Y${task} stays in review while work on it is still going, and moves to done by itself once that is finished and nothing else is open: nothing to move there.`;
   return r.taskOpen
     ? `Y${task} is not done yet: ${r.taskOpen}. Finish that first, and only then move it to done.`
     : `Bring y${task} in line with it (done when nothing on it is still open).`;

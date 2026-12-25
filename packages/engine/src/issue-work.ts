@@ -1,4 +1,5 @@
-import { and, type Executor, eq, inArray, isNull, schema } from "@agenteschat/db";
+import { and, type Executor, eq, inArray, isNull, or, schema } from "@agenteschat/db";
+import { enqueue } from "./outbox";
 
 const { issues, artifacts } = schema;
 
@@ -84,4 +85,35 @@ export async function issueWorkBrief(
   ]
     .filter(Boolean)
     .join("\n\n");
+}
+
+/** The job that looks at a task in review again once a run on it ended (`closeHeldTask`). */
+export const TASK_WORK_ENDED_JOB = "issue.work_ended";
+
+/**
+ * With the end of a run, in its transaction: a job for each task in review it worked on, linked to it or asked in the
+ * task's own conversation. Queued whether or not a merge left the task for it: one landing in the same instant can't be
+ * seen from here, while the job reads the task under its lock.
+ */
+export async function queueTaskWorkEnded(
+  tx: Executor,
+  run: Pick<typeof schema.agentRuns.$inferSelect, "id" | "orgId" | "agentId" | "channelId" | "issueId">,
+) {
+  const tasks = await tx
+    .select({ id: issues.id })
+    .from(issues)
+    .where(
+      and(
+        eq(issues.orgId, run.orgId),
+        eq(issues.status, "in_review"),
+        or(eq(issues.conversationChannelId, run.channelId), run.issueId ? eq(issues.id, run.issueId) : undefined),
+      ),
+    );
+  for (const { id } of tasks)
+    await enqueue(tx, {
+      orgId: run.orgId,
+      kind: TASK_WORK_ENDED_JOB,
+      payload: { issueId: id, agentId: run.agentId, runId: run.id },
+      dedupeKey: `${TASK_WORK_ENDED_JOB}:${id}:${run.id}`,
+    });
 }

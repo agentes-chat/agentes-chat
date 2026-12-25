@@ -27,6 +27,7 @@ import {
   NEW_AGENT_DEFAULTS,
   NotFoundError,
   openPersonAgentDm,
+  openTaskConversation,
   postPersonMessage,
   type RoutineBrief,
   searchVisible,
@@ -34,12 +35,13 @@ import {
   settleLinkedPull,
   setWorkIssueState,
   type ToolContext,
+  transitionRun,
   updateIssue,
   ValidationError,
   type WorkActor,
 } from "../src";
 import { openRoutineRoom } from "../src/routine-room";
-import { addMember, type Fixture, setup } from "./fixtures";
+import { addMember, type Fixture, insertRuns, setup } from "./fixtures";
 import { runContext } from "./mail-fixtures";
 
 let f: Fixture;
@@ -918,6 +920,102 @@ describe("issues", () => {
     // Put back in review by a person: more work ending there leaves it to them.
     await updateIssue(deps, owner, f.org.id, task.id, { status: "in_review" });
     expect(await end()).toBe("in_review");
+  });
+
+  test("a merge while the agent asked for the task still works on it: the task waits for the rest of that work", async () => {
+    const { deps, owner, agent, task, url, settle, read, said } = await inReview([]);
+    await askAgentToImplement(deps, f.owner.id, f.org.id, task.id, f.agent.id);
+    const [run] = await f.db.select().from(schema.agentRuns).where(eq(schema.agentRuns.issueId, task.id));
+    const runId = run?.id ?? "";
+    await transitionRun(f.db, runId, "queued", "running");
+    const link = (n: number) =>
+      updateIssue(deps, { ...agent, runId }, f.org.id, task.id, { addPullRequest: { number: n, url: url(n) } });
+    await link(12);
+    await settle(12, "merged", { type: "person", id: f.owner.id });
+    expect((await read()).status).toBe("in_review");
+    // Its second pull request, from the same run: still open when the run ends.
+    await link(13);
+    await transitionRun(f.db, runId, "running", "done");
+    await drainOutbox(f.db, f.handlers);
+    expect((await read()).status).toBe("in_review");
+    await settle(13, "merged", { type: "person", id: f.owner.id });
+    expect((await read()).status).toBe("done");
+    expect((await said()).map((a) => a.textCode)).toEqual(["pr_merged_open", "pr_merged", "status_changed"]);
+
+    // Put back in review by a person: a run that ends there leaves it to them.
+    await updateIssue(deps, owner, f.org.id, task.id, { status: "in_review" });
+    const [later] = await insertRuns(f, 1);
+    const laterId = later?.id ?? "";
+    await f.db
+      .update(schema.agentRuns)
+      .set({ issueId: task.id, status: "running" })
+      .where(eq(schema.agentRuns.id, laterId));
+    await transitionRun(f.db, laterId, "running", "done");
+    await drainOutbox(f.db, f.handlers);
+    expect((await read()).status).toBe("in_review");
+  });
+
+  test("a run still on the task at the merge closes it when it ends, once; one that failed or was stopped doesn't", async () => {
+    const { task, settle, read, said } = await inReview([1, 2, 3, 4]);
+    const conversation = await openTaskConversation(f.db, person(f.owner.id), f.org.id, task.id);
+    const [linked, asked, failed, stopped] = await insertRuns(f, 4);
+    if (!linked || !asked || !failed || !stopped) throw new Error("no runs");
+    const set = (id: string, values: Partial<typeof schema.agentRuns.$inferInsert>) =>
+      f.db.update(schema.agentRuns).set(values).where(eq(schema.agentRuns.id, id));
+    for (const r of [linked, failed, stopped]) await set(r.id, { issueId: task.id });
+    // Asked in the task's conversation, and not linked to the task until it starts.
+    await set(asked.id, { channelId: conversation.channelId });
+    const ends = async (id: string, to: "done" | "failed" | "canceled") => {
+      if (to !== "canceled") await set(id, { status: "running" });
+      await transitionRun(f.db, id, to === "canceled" ? "queued" : "running", to);
+      await drainOutbox(f.db, f.handlers);
+      return (await read()).status;
+    };
+    // Each way of being at work holds it.
+    await set(linked.id, { status: "waiting_approval" });
+    for (const n of [1, 2, 3]) await settle(n);
+    await ends(failed.id, "failed");
+    await ends(stopped.id, "canceled");
+    expect(await ends(linked.id, "done")).toBe("in_review");
+    await set(asked.id, { status: "waiting_input" });
+    await settle(4);
+    expect((await said()).map((a) => a.textCode)).toEqual(Array(4).fill("pr_merged_open"));
+    expect(await ends(asked.id, "done")).toBe("done");
+    expect((await said()).slice(4)).toMatchObject([
+      { textCode: "status_changed", auto: true, author: { type: "agent", id: f.agent.id } },
+    ]);
+
+    // Nothing else is left but what failed or was stopped: that ends no work, so the task waits for a person.
+    for (const to of ["failed", "canceled"] as const) {
+      await f.close();
+      const again = await inReview([1]);
+      const [run] = await insertRuns(f, 1);
+      await f.db.update(schema.agentRuns).set({ issueId: again.task.id });
+      await again.settle(1);
+      await transitionRun(f.db, run?.id ?? "", "queued", to);
+      await drainOutbox(f.db, f.handlers);
+      expect((await again.read()).status).toBe("in_review");
+    }
+  });
+
+  test("a close and a reopening told out of order leave the pull request as GitHub had it last", async () => {
+    const { deps, agent, task, url, read } = await inReview([7]);
+    const tell = async (state: "closed" | "open", at?: string) => {
+      await settleLinkedPull(deps, f.org.id, { url: url(7), state, at });
+      return (await read()).pullRequests[0]?.state;
+    };
+    // Reopened before its close was heard: that close is older.
+    expect(await tell("open", "2026-06-01T10:05:00Z")).toBeUndefined();
+    expect(await tell("closed", "2026-06-01T10:00:00Z")).toBeUndefined();
+    // Linked again, it still knows.
+    await updateIssue(deps, agent, f.org.id, task.id, { addPullRequest: { number: 7, url: url(7) } });
+    expect(await tell("closed", "2026-06-01T10:00:00Z")).toBeUndefined();
+    expect(await tell("closed", "2026-06-01T10:10:00Z")).toBe("closed");
+    expect(await tell("open", "2026-06-01T10:05:00Z")).toBe("closed");
+    // Within one second, or with no time told, what comes last counts.
+    expect(await tell("open", "2026-06-01T10:10:00Z")).toBeUndefined();
+    expect(await tell("closed")).toBe("closed");
+    expect((await read()).pullRequests[0]).not.toHaveProperty("at");
   });
 
   test("any address of a pull request is that pull request: linked once, closed by its merge", async () => {
