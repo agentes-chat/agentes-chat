@@ -574,6 +574,8 @@ export function groupsWithin(
 ): readonly string[] | null | undefined {
   if (presentTools(tools, sensitive, loaded).length <= max) return loaded;
   const groups = loaded && !loaded.includes(EVERY_TOOL) ? [...loaded] : deferrableGroups(tools).map((g) => g.key);
+  // The last to go: a run an email started answers with it.
+  groups.sort((a, b) => Number(b === OWN_MAIL_GROUP) - Number(a === OWN_MAIL_GROUP));
   while (groups.length > 0) {
     groups.pop();
     if (presentTools(tools, sensitive, groups).length <= max) return groups;

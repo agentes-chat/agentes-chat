@@ -1318,7 +1318,7 @@ export const envVars = {
       .transform((on) => (on ? "on" : "off") as "on" | "off")
       .default("on"),
     description:
-      "Every agent gets an email address by itself. `off`: no agent does, new or old, until this is on again. Addresses there are keep working, and an agent whose email a person turns on still gets one.",
+      "Every agent gets an email address by itself. `off`: no agent does, new or old, until this is on again. Addresses there are keep working, and an agent whose email a person turns on still gets one. A copy of an agent made meanwhile has its email off until a person turns it on.",
     section: "Email for agents",
   },
   AGENT_MAIL_OWN_DOMAIN_ORGS: {
