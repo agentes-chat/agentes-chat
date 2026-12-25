@@ -928,10 +928,11 @@ function opened(state: PageState, { opener, names }: Click, now: string[]): bool
     // What only shows it is the better way to it, for as long as that is there.
     if (opener.shows || !known?.shows || !drawnAgain(look(), known)) state.inside.set(key, opener);
   }
-  if (opener.shows && ofInterface(opener.kind, opener.label)) {
+  if (ofInterface(opener.kind, opener.label)) {
     const opens = counted(fresh.filter((name) => ofInterface(...controlOf(name))));
     // Many at once are another page, or data.
-    if (opens.length && opens.length <= 80) state.learned.push({ by: keyOf(opener), opens });
+    if (opens.length && opens.length <= 80)
+      state.learned.push({ by: keyOf(opener), opens, ...(opener.shows ? {} : { adds: true }) });
   }
   return fresh.length > 0;
 }
@@ -1184,7 +1185,7 @@ function read(
   const names = new Set(all.map((el) => controlKey(page.kind(el), page.label(el))));
   const inside = mapLines(site, names, seat.told);
   const map = inside.length
-    ? `\nWhat opens what here (not on the page now: name it, and what opens it is opened first):\n${inside.join("\n")}`
+    ? `\nNot on the page now, and what opens or brings it. Name what is opened, and what opens it is clicked first. What is brought comes with your own click:\n${inside.join("\n")}`
     : "";
   const where = whereabouts(state, seat);
   const room = whole - map.length - where.length;

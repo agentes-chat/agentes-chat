@@ -40,6 +40,18 @@ test("an agent is told once what the page's controls hold, and never what is on 
   expect(mapLines(map, present, told)).toEqual([]);
 });
 
+test("what comes with a click that may add something is told, and never clicked for an agent", () => {
+  const panel = [controlKey("text", "Title text"), button("Font")];
+  const unsure = learn({}, { by: button("Add title"), opens: panel, adds: true });
+  const present = new Set([button("Add title")]);
+  expect(mapLines(unsure, present, new Set())).toEqual(['button "Add title" brings: text "Title text"; button "Font"']);
+  expect(wayTo(unsure, present, "Font")).toBeUndefined();
+  // Once the page says that it only shows it, that holds, whatever one click more looked like.
+  const sure = learn(unsure, { by: button("Add title"), opens: panel });
+  expect(wayTo(sure, present, "Font")).toBe(button("Add title"));
+  expect(wayTo(learn(sure, { by: button("Add title"), opens: panel, adds: true }), present, "Font")).toBeDefined();
+});
+
 test("a table's rows, addresses and somebody's own words stay out of the map", () => {
   expect(counted(Array.from({ length: 742 }, (_, i) => button(`View ${i}`)))).toEqual([]);
   expect(counted([...steps("Kick", 16), button("Mute")])).toEqual([button("Kick, step {1-16}"), button("Mute")]);

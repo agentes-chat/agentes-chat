@@ -1,10 +1,11 @@
 /**
  * What each control of a site opens, learned from the agents' own clicks and kept in this browser (ADR 0335 §7): the
  * next one names what is inside a panel without opening it to look. A control is written as in the list the agents
- * read, `button "Text"`, and only words of the interface are kept.
+ * read, `button "Text"`, and only words of the interface are kept. `adds`: nothing says that it only shows what came
+ * with a click on it, as “Add title” brings the panel of a new title each time.
  */
-export type SiteMap = Record<string, { opens: string[]; at: number }>;
-export type Learned = { by: string; opens: string[] };
+export type SiteMap = Record<string, { opens: string[]; at: number; adds?: true }>;
+export type Learned = { by: string; opens: string[]; adds?: true };
 
 const LIMITS = { openers: 150, opens: 40, days: 60, name: 48, told: 3_500 };
 const ROW = 6;
@@ -39,10 +40,12 @@ export function counted(keys: string[]): string[] {
   });
 }
 
-export function learn(map: SiteMap, { by, opens }: Learned, now = Date.now()): SiteMap {
-  const before = map[by]?.opens ?? [];
-  const all = [...new Set([...opens, ...before])].slice(0, LIMITS.opens);
-  const next = { ...map, [by]: { opens: all, at: now } };
+export function learn(map: SiteMap, { by, opens, adds }: Learned, now = Date.now()): SiteMap {
+  const before = map[by];
+  // What is known to show it stays that: only this once nothing said so.
+  const unsure = adds && (!before || before.adds);
+  const all = [...new Set([...opens, ...(before?.opens ?? [])])].slice(0, LIMITS.opens);
+  const next: SiteMap = { ...map, [by]: { opens: all, at: now, ...(unsure ? { adds } : {}) } };
   const kept = Object.entries(next)
     .filter(([, { at }]) => now - at < LIMITS.days * 86_400_000)
     .sort(([, a], [, b]) => b.at - a.at)
@@ -67,8 +70,8 @@ function byKind(keys: string[]) {
 }
 
 /**
- * What the controls on the page open that isn't on it now, and what those open in turn. `told`: openers this agent
- * knows about, added to as they are said.
+ * What the controls on the page open or bring that isn't on it now, and what those do in turn. `told`: openers this
+ * agent knows about, added to as they are said.
  */
 export function mapLines(map: SiteMap, present: Set<string>, told: Set<string>): string[] {
   const lines: string[] = [];
@@ -83,7 +86,7 @@ export function mapLines(map: SiteMap, present: Set<string>, told: Set<string>):
       const known = map[key] ? key : Object.keys(map).find((k) => alike(k, key));
       const opens = known ? (map[known]?.opens.filter((k) => !present.has(k)) ?? []) : [];
       if (!known || !opens.length || said.has(known)) continue;
-      const group = JSON.stringify(opens);
+      const group = JSON.stringify([map[known]?.adds ? "brings" : "opens", opens]);
       same.set(group, [...(same.get(group) ?? []), known]);
       said.add(known);
       next.push(...opens);
@@ -94,7 +97,8 @@ export function mapLines(map: SiteMap, present: Set<string>, told: Set<string>):
       const [kind, label] = controlOf(first);
       const some = level.filter((key) => alike(first, key)).length > 1;
       const name = some ? `${kind} "${label.split(" ").slice(0, 2).join(" ")} …"` : first;
-      const line = `${name} opens: ${byKind(JSON.parse(group) as string[])}`;
+      const [does, names] = JSON.parse(group) as [string, string[]];
+      const line = `${name} ${does}: ${byKind(names)}`;
       if (line.length > room) continue;
       room -= line.length;
       for (const key of keys) told.add(key);
@@ -118,10 +122,10 @@ function names(key: string, wanted: string) {
 
 /**
  * What to click now to get to a control that isn't on the page: the one there that opens it, or that opens what does.
- * None when several could: which one is the agent's to say.
+ * None when several could, or when a click may add something: which one is the agent's to say.
  */
 export function wayTo(map: SiteMap, present: ReadonlySet<string>, name: string): string | undefined {
-  const known = Object.entries(map);
+  const known = Object.entries(map).filter(([, { adds }]) => !adds);
   let level = known.filter(([, { opens }]) => opens.some((key) => names(key, plain(name)))).map(([by]) => by);
   const tried = new Set<string>();
   for (let depth = 0; level.length && depth < 4; depth++) {
