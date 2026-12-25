@@ -273,7 +273,7 @@ export async function readAtToolBoundary(
     .from(agentRuns)
     .where(eq(agentRuns.id, runId));
   if (peek?.status !== "running") return null;
-  const changed = await changesAtBoundary(deps, peek, peek.changes);
+  const changed = peek.changes.length > 0 ? await changesAtBoundary(deps, peek) : null;
   const read = peek.pendingMessageIds.length > 0 ? await inboxAtBoundary(deps, peek, now) : null;
   return [changed, read].filter(Boolean).join("\n\n") || null;
 }
@@ -285,14 +285,25 @@ export async function readAtToolBoundary(
 async function changesAtBoundary(
   deps: { db: Database; pubsub?: PubSub },
   run: Pick<RunRow, "id" | "orgId" | "triggerMessageId" | "threadRootId">,
-  changes: MessageChange[],
 ) {
-  if (changes.length === 0) return null;
-  const { text } = await changesText(deps.db, run, changes);
-  await addRunStep(deps.db, run, "context", toldStep(changes));
-  if (!text) return null;
-  await deps.pubsub?.publish(steerTopic(run.id), { type: CHANGES_EVENT, runId: run.id, changes }).catch(() => {});
-  return newMessageBlock(text);
+  const told = await deps.db.transaction(async (tx) => {
+    const own = eq(agentRuns.id, run.id);
+    // Read once the lock is held: two calls that end together would both find the same change untold. Not `for update`,
+    // which a step being written beside this one waits for (its foreign key), as this one's number may wait for it.
+    await tx.select({ id: agentRuns.id }).from(agentRuns).where(own).for("no key update");
+    const [row] = await tx.select({ changes: untoldChanges }).from(agentRuns).where(own);
+    const changes = row?.changes ?? [];
+    if (changes.length === 0) return null;
+    const { text } = await changesText(tx, run, changes);
+    // `live`: only this turn read it, so a turn sent again in its place is told it again (`cutTurnContext`).
+    await addRunStep(tx, run, "context", { ...toldStep(changes), live: true });
+    return text ? { text, changes } : null;
+  });
+  if (!told) return null;
+  await deps.pubsub
+    ?.publish(steerTopic(run.id), { type: CHANGES_EVENT, runId: run.id, changes: told.changes })
+    .catch(() => {});
+  return newMessageBlock(told.text);
 }
 
 async function inboxAtBoundary(

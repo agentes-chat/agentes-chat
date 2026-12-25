@@ -39,7 +39,7 @@ import {
   restoreProposals,
 } from "./context/proposals";
 import { forgetSummariesOf } from "./context/summaries";
-import { startOrJoinRun } from "./dispatch";
+import { eligibleChannelAgents, startOrJoinRun } from "./dispatch";
 import { requireDmWriter } from "./dms";
 import { ConflictError, ForbiddenError, NotFoundError, ValidationError } from "./errors";
 import { publishChannelEvent, publishListChanged, publishMessageChanged, publishMessageCreated } from "./events";
@@ -65,7 +65,7 @@ import {
   threadRoot,
   withMessageDetails,
 } from "./messages";
-import { tellRestarted } from "./no-ai";
+import { didWork, tellRestarted } from "./no-ai";
 import type { Notice } from "./notices";
 import { requoteNotifications } from "./notifications";
 import { can } from "./organizations";
@@ -86,7 +86,6 @@ const {
   agentActions,
   agentRunSteps,
   agentRuns,
-  agents,
   artifacts,
   channelMembers,
   channels,
@@ -425,16 +424,15 @@ export async function restoreMessage(
 }
 
 /**
- * The agents whose run ended because the message was gone before they began (`MESSAGE_DELETED`) are asked again: that
- * run did nothing and gives its place to a new one, as one message starts one run per agent. Not a day later, when
- * nobody waits for that answer anymore.
+ * The agents whose run ended because the message was gone (`MESSAGE_DELETED`) are asked again: a run that did nothing
+ * gives its place to a new one, as one message starts one run per agent. Not one that did something, which would be done
+ * twice; nor an agent the person no longer reaches there; nor a day later, when nobody waits for that answer anymore.
  */
 const ASK_AGAIN_MS = 86_400_000;
 async function askAgain(tx: Executor, m: Message) {
   const ended = await tx
-    .select({ run: agentRuns })
+    .select()
     .from(agentRuns)
-    .innerJoin(agents, and(eq(agents.id, agentRuns.agentId), isNull(agents.archivedAt)))
     .where(
       and(
         eq(agentRuns.orgId, m.orgId),
@@ -446,7 +444,15 @@ async function askAgain(tx: Executor, m: Message) {
       ),
     );
   const asked: { old: AgentRun; runId: string; created: AgentRun | null }[] = [];
-  for (const { run: old } of ended) {
+  const reached = await eligibleChannelAgents(
+    tx,
+    m.orgId,
+    m.channelId,
+    ended.map((r) => r.agentId),
+    { requesterUserId: m.authorUserId },
+  );
+  for (const old of ended) {
+    if (!reached.some((a) => a.id === old.agentId) || (await didWork(tx, old.id, true))) continue;
     await tx.delete(agentRuns).where(eq(agentRuns.id, old.id));
     const next = await startOrJoinRun(tx, m, old.agentId, old.trigger, { after: old });
     if (!next) continue;

@@ -137,14 +137,20 @@ itself.
 - **Each change is told once** (`changed-messages.ts`): a run is told of the messages it read that changed since, and of
   those its agent's run before it here read that changed after that. An edit says the new words and how to open the
   earlier ones; a delete says when the message was sent, never what it said; a message deleted and back in between says
-  nothing. The run's step `toldChanges` is the record, so it doesn't matter which process told it.
+  nothing. The run's step `toldChanges` is the record, so it doesn't matter which process told it. A computer's turn
+  that was told and then cut is told again when it is sent again (`cutTurnContext`).
 - **Where**: read in the same statement as the run's inbox, before each call to the model; and with the result of a
   computer's next call of one of our tools (`readAtToolBoundary`), as its turn may be the whole run.
 - **A run at work isn't stopped.** Told that what it was asked is gone, it stops by itself and says in one line what it
-  had done, or ends without a word (`requestMoot`). Stopping it at once is the stop button's.
+  had done, or ends without a word. It may once every message people asked it with is deleted (`askTakenBack`, read from
+  the messages themselves, so a restart or an Undo changes nothing); background work ends so too, with no line that it
+  ended. While one of them stands, it owes that one its answer. Stopping it at once is the stop button's.
 - **A run that hasn't begun ends without a word** when its message is deleted, parked on its plan or its computer
-  included: when it wakes, before anything is asked of either. What else was sent to it gets a run of its own. Undo
-  within a day asks those agents again: their run did nothing, so a new one takes its place.
+  included: when it wakes, before anything is asked of either. One whose first turn did something, or still runs on its
+  computer after its server went, has begun. What else was sent to it, read already or not, gets a run of its own.
+- **Undo within a day asks again** the agents whose run ended without a word because of the delete, if they are still in
+  the channel and the run did nothing: a new one takes its place. The run ends in one transaction that holds the
+  message, so an Undo at that moment either keeps it going or finds it ended.
 - **Earlier versions** open with `expand` and the message's id, masked as for people, only where the agent may read the
   message. An edited message's line in the history and in `read_conversation` says so, with that id. Of a deleted one,
   `expand` says only that it is gone.

@@ -42,7 +42,7 @@ import { enqueue } from "./outbox";
 import { lineLocale } from "./requester";
 import { personCanPost } from "./routine-state";
 import { personQuestionOf } from "./run-hold";
-import { ACTIVE_RUN_STATUSES, appendToWorkInbox, markPassedOn, passedOnTo } from "./run-inbox";
+import { ACTIVE_RUN_STATUSES, appendToWorkInbox, askTakenBack, markPassedOn, passedOnTo } from "./run-inbox";
 import { deliverNoticeToRun } from "./run-resume";
 import { type RunRow, runColumns, runState } from "./run-state";
 import { type AgentRun, continuableEnd, isTerminal, personStopOf, replyThreadOf, runErrorDetail } from "./runs";
@@ -1424,7 +1424,7 @@ export async function workQueued(db: Executor, workId: string) {
  */
 export async function endWork(
   deps: { db: Database; pubsub?: PubSub; stoppedWhileRunning?: boolean },
-  run: Pick<AgentRun, "id" | "orgId" | "workId" | "error" | "replyMessageId" | "hop" | "transcript">,
+  run: Omit<AgentRun, "profiles">,
   runStatus: "done" | "failed" | "canceled",
   now = new Date(),
 ): Promise<WorkRow | null> {
@@ -1472,7 +1472,8 @@ export async function endWork(
       });
       resultId = end.id;
     }
-    if (!resultId) {
+    // Its request was deleted and it ended without a word: a line saying it ended would answer what nobody asks.
+    if (!resultId && !(status === "done" && (await askTakenBack(tx, run)))) {
       const detail = status === "failed" ? runErrorDetail(run.error) : null;
       const minutes = Math.max(1, Math.round((now.getTime() - work.startedAt.getTime()) / 60_000));
       const stop = personStopOf(run.error);

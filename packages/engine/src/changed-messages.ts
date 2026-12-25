@@ -28,7 +28,7 @@ export const MESSAGE_DELETED = "message_deleted";
 /** The step that says a run was told of these. */
 export const toldStep = (changes: MessageChange[]) => ({ toldChanges: changes.map((c) => c.id) });
 
-/** Changes told at once; the next step reads on. */
+/** Messages whose changes are told at once; the next step reads on. */
 const CHANGES_PAGE = 20;
 
 /** Spelled out: a one-table select renders its columns unqualified. */
@@ -46,8 +46,8 @@ const own = sql`"agent_runs"`;
  */
 export const untoldChanges = sql<MessageChange[]>`coalesce((
   select json_agg(json_build_object('id', c.id, 'kind', c.kind, 'messageId', c.message_id) order by c.created_at, c.id)
-  from (
-    select v.id, v.kind, v.message_id, v.created_at
+  from (select * from (
+    select v.id, v.kind, v.message_id, v.created_at, dense_rank() over (order by v.message_id) as nth
     from (select * from ${messageVersions} mv
       where mv.org_id = ${own}.org_id and mv.channel_id = ${own}.channel_id
         and mv.created_at > ${own}.created_at - interval '1 day'
@@ -74,13 +74,21 @@ export const untoldChanges = sql<MessageChange[]>`coalesce((
         or (v.kind = 'restore' and m.meta->'steeredRunIds' ? r.id::text))
       and not exists (select 1 from ${agentRunSteps} s where s.run_id = r.id
         and s.kind = 'context' and s.data->'toldChanges' ? v.id::text offset 0)
-    order by v.created_at, v.id limit ${CHANGES_PAGE}) c), '[]'::json)`;
+    ) told where nth <= ${CHANGES_PAGE}) c), '[]'::json)`;
+
+/** The changes a step's `toldChanges` names. */
+export const changesById = (db: Executor, orgId: string, ids: string[]): Promise<MessageChange[]> =>
+  db
+    .select({ id: messageVersions.id, kind: sql<MessageChange["kind"]>`kind`, messageId: messageVersions.messageId })
+    .from(messageVersions)
+    .where(and(eq(messageVersions.orgId, orgId), inArray(messageVersions.id, ids)))
+    .orderBy(messageVersions.createdAt, messageVersions.id);
 
 export interface ToldChanges {
   /** What the agent reads; null: nothing it needs to know. */
   text: string | null;
-  /** The message the run answers is gone, or back. */
-  trigger: "deleted" | "back" | null;
+  /** The message the run answers is gone. */
+  triggerGone: boolean;
 }
 
 const at = (d: Date) => `${d.toISOString().slice(0, 16).replace("T", " ")} UTC`;
@@ -94,7 +102,7 @@ export async function changesText(
   run: Pick<AgentRun, "id" | "orgId" | "triggerMessageId" | "threadRootId">,
   changes: MessageChange[],
 ): Promise<ToldChanges> {
-  const told: ToldChanges = { text: null, trigger: null };
+  const told: ToldChanges = { text: null, triggerGone: false };
   if (changes.length === 0) return told;
   const authority = await runAuthorityById(db, run.orgId, run.id);
   // What a stranger's run reads can be asked out of it, and these are the words of people here.
@@ -134,7 +142,7 @@ export async function changesText(
     const steered = m.meta.steeredRunIds;
     const asked = isTrigger || (Array.isArray(steered) && steered.includes(run.id));
     if (m.deletedAt) {
-      if (isTrigger) told.trigger = "deleted";
+      if (isTrigger) told.triggerGone = true;
       lines.push(
         `[${who} deleted ${asked ? "a message you were working on" : "a message of this conversation"}, sent ${at(m.createdAt)}. Don't act on it or repeat what it said.${asked ? STOP : ""}]`,
       );
@@ -143,7 +151,6 @@ export async function changesText(
     const back = kinds.has("restore") && !kinds.has("delete");
     // Deleted and back before it was told of either: nothing happened.
     if (!back && !kinds.has("edit")) continue;
-    if (back && isTrigger) told.trigger = "back";
     const words = cutText(stubOf(m).body, 1500);
     const text = relayedPersonMessage(m) ? neutralizeUntrusted(words) : words;
     lines.push(

@@ -1,26 +1,30 @@
 import { afterEach, describe, expect, test } from "bun:test";
-import { MACHINE_PROTOCOL_VERSION } from "@agenteschat/adapters";
-import { desc, eq, rowsOf, schema, sql } from "@agenteschat/db";
+import { channelTopic } from "@agenteschat/adapters";
+import { and, desc, eq, rowsOf, schema, sql } from "@agenteschat/db";
 import type { ModelRequest } from "@agenteschat/providers";
 import {
+  addRunStep,
+  createAgent,
   createContextToolSource,
   createJobHandlers,
+  createPassToolSource,
   deleteMessage,
   drainOutbox,
   editMessage,
   insertMessage,
-  type MachineStatus,
+  moveToBackground,
   postPersonMessage,
+  RUN_STALE_MS,
+  recoverStaleRuns,
   restoreMessage,
   type ToolContext,
   type ToolSource,
 } from "../src";
-import type { Brain, BrainTurn } from "../src/brains/types";
 import { changesText, untoldChanges } from "../src/changed-messages";
 import { readAtToolBoundary } from "../src/live-steer";
 import { releaseInbox } from "../src/run-inbox";
+import { computerAgent, justBefore, scriptedComputerBrain, statusOf } from "./engine-brains-fixtures";
 import { type Fixture, setup } from "./fixtures";
-import { pairMachine } from "./machine-fixtures";
 
 let f: Fixture;
 afterEach(() => f?.close());
@@ -107,6 +111,38 @@ describe("deleted before the run begins", () => {
     await restore(m.id);
     await drain();
     expect(read).toEqual([]);
+  });
+
+  test("back as the run ends, it is answered", async () => {
+    const { read, reply } = reader();
+    f = await setup({ reply });
+    const m = await post("@dev publica a nota");
+    await remove(m.id);
+    let back: Promise<unknown> | undefined;
+    const off = f.pubsub.subscribe(channelTopic(f.general.id), (e) => {
+      if (e.type === "agent.thinking") back ??= restore(m.id);
+    });
+    await drain();
+    off();
+    await back;
+    await drain();
+    expect(read[0]).toContain("publica a nota");
+    expect(await said()).toEqual(["Resposta 1"]);
+  });
+
+  test("back once the agent left the channel, it asks nobody", async () => {
+    const { read, reply } = reader();
+    f = await setup({ reply });
+    const m = await post("@dev publica a nota");
+    await remove(m.id);
+    await drain();
+    await f.db
+      .delete(schema.channelMembers)
+      .where(and(eq(schema.channelMembers.channelId, f.general.id), eq(schema.channelMembers.agentId, f.agent.id)));
+    await restore(m.id);
+    await drain();
+    expect(read).toEqual([]);
+    expect(await said()).toEqual([]);
   });
 
   test("gone while the run gets ready, it ends the same", async () => {
@@ -200,6 +236,86 @@ describe("a run at work", () => {
     expect((await runs())[0]?.status).toBe("done");
   });
 
+  test("whose messages were all deleted ends without a word, one that joined it included", async () => {
+    const ids: string[] = [];
+    const { read, reply } = reader((n) => (n < 3 ? "TOOL" : ""));
+    f = await setup({
+      reply,
+      toolSources: [
+        lookup(async () => {
+          if (ids.length === 1) ids.push((await post("@dev e avisa o time", { threadId: ids[0] })).id);
+          else for (const id of ids) await remove(id);
+        }),
+      ],
+    });
+    ids.push((await post("@dev publica a nota")).id);
+    await drain();
+    expect(read).toHaveLength(3);
+    expect(read[1]).toContain("e avisa o time");
+    expect(await said()).toEqual([]);
+    expect((await runs()).map((r) => [r.status, r.error])).toEqual([["done", null]]);
+  });
+
+  test("may pass once both its messages are gone, not while one of them waits", async () => {
+    const ids: string[] = [];
+    const { read, reply } = reader((n) => (n < 3 ? "TOOL" : n === 3 ? "" : "Avisei o time."));
+    const passes: string[] = [];
+    f = await setup({
+      reply,
+      toolSources: [
+        lookup(async () => {
+          const pass = async () => {
+            const [run] = await runs();
+            const ctx = { db: f.db, orgId: f.org.id, runId: run?.id ?? "" } as ToolContext;
+            // Not in this run's list, as a person named it: asked for all the same.
+            await f.db.update(schema.agentRuns).set({
+              transcript: sql`coalesce(${schema.agentRuns.transcript}, '{}'::jsonb) || '{"passListed":true}'::jsonb`,
+            });
+            const [tool] = await createPassToolSource().tools(ctx);
+            return JSON.stringify(await tool?.execute({}, ctx));
+          };
+          if (ids.length === 1) ids.push((await post("@dev e avisa o time", { threadId: ids[0] })).id);
+          else {
+            await remove(ids[0] as string);
+            passes.push(await pass());
+            await remove(ids[1] as string);
+            passes.push(await pass());
+            await restore(ids[1] as string);
+          }
+        }),
+      ],
+    });
+    ids.push((await post("@dev publica a nota")).id);
+    await drain();
+    expect(passes[0]).toContain("You were addressed directly");
+    expect(passes[1]).toContain("Passed: nothing is posted");
+    expect(read.length).toBeGreaterThan(3);
+    expect(await said()).toEqual(["Avisei o time."]);
+  });
+
+  test("in the background, its request deleted, ends without a word or a line that it ended", async () => {
+    let id = "";
+    const { read, reply } = reader((n) => (n < 3 ? "TOOL" : ""));
+    f = await setup({
+      reply,
+      toolSources: [
+        lookup(async () => {
+          const [run] = await runs();
+          if (!run?.workId)
+            await moveToBackground({ db: f.db, pubsub: f.pubsub }, run?.id as string, { how: "auto", title: "" });
+          else await remove(id);
+        }),
+      ],
+    });
+    id = (await post("@dev publica a nota")).id;
+    await drain();
+    expect(read).toHaveLength(3);
+    expect((await runs())[0]).toMatchObject({ status: "done", error: null });
+    expect(await f.db.select().from(schema.agentWorks)).toMatchObject([{ status: "done", resultMessageId: null }]);
+    const lines = await f.db.select().from(schema.messages);
+    expect(lines.filter((m) => m.meta.workEnd)).toEqual([]);
+  });
+
   test("deleted and back before it was told: nothing is said; back after it was told: it counts again", async () => {
     let id = "";
     let call = 0;
@@ -263,6 +379,21 @@ test("the next run here is told what changed since the last one read it, once", 
   expect(read[2]).not.toContain("deleted a message");
 });
 
+test("one message edited many times hides no other change", async () => {
+  const { read, reply } = reader();
+  f = await setup({ reply });
+  const kept = await post("a reunião é às 10h");
+  const gone = await post("o código é azul");
+  await post("@dev quando é a reunião?");
+  await drain();
+  for (let n = 0; n < 21; n++) await edit(kept.id, `a reunião é às ${n}h`);
+  await remove(gone.id);
+  await post("@dev e agora?");
+  await drain();
+  expect(read[1]).toContain("It now reads: a reunião é às 20h");
+  expect(read[1]).toContain("deleted a message of this conversation, sent ");
+});
+
 describe("whose words a run is told", () => {
   const change = (messageId: string, kind: "edit" | "restore" = "edit") => [
     { id: crypto.randomUUID(), kind, messageId },
@@ -317,66 +448,205 @@ describe("whose words a run is told", () => {
   });
 });
 
-test("a computer's turn reads it with the result of its next tool call, and the run keeps it", async () => {
-  f = await setup();
-  const paired = await pairMachine({ db: f.db, pubsub: f.pubsub }, f.owner.id, f.org.id, {
-    name: "MacBook",
-    hostname: "mac",
-    os: "darwin",
-    arch: "arm64",
-    version: "0.9.0",
-    protocol: MACHINE_PROTOCOL_VERSION,
-    workspace: "/Users/w/agentes",
-    exec: true,
-  });
-  await f.db
-    .update(schema.agents)
-    .set({ machineId: paired.machineId, brain: "claude_code" })
-    .where(eq(schema.agents.id, f.agent.id));
-  const status = (id: string): MachineStatus => ({
-    id,
-    orgId: f.org.id,
-    name: "MacBook",
-    online: true,
-    execAllowed: true,
-    os: "darwin",
-    protocol: MACHINE_PROTOCOL_VERSION,
-    executors: { claude: { version: "2.1.300", loggedIn: true }, detectedAt: new Date().toISOString() },
-  });
-  const [started, finish] = [Promise.withResolvers<void>(), Promise.withResolvers<void>()];
-  const turns: BrainTurn[] = [];
-  const brain: Brain = {
-    kind: "claude_code",
-    async *run(turn: BrainTurn) {
-      turns.push(turn);
+describe("on a computer", () => {
+  /** The agent thinks there with `script`; its jobs' handlers. */
+  async function onComputer(script: Parameters<typeof scriptedComputerBrain>[0]) {
+    const machineId = await computerAgent(f);
+    const { brain, seen } = scriptedComputerBrain(script);
+    const handlers = createJobHandlers({
+      ...f.jobDeps,
+      brains: { claude_code: () => brain },
+      machines: { status: async (id) => statusOf(id) },
+    });
+    return { machineId, seen, work: () => drainOutbox(f.db, handlers) };
+  }
+  /** Its first turn, with `kept` in its transcript, lost its worker minutes ago. */
+  async function lostItsWorker(kept: Record<string, unknown> = {}) {
+    const [run] = await runs();
+    if (!run) throw new Error("no run");
+    const beat = new Date(Date.now() - RUN_STALE_MS - 60_000);
+    const transcript = { system: [], messages: [], postedUpTo: 0, postedCount: 0, deltaSeq: 0, ...kept };
+    await f.db.update(schema.agentRuns).set({
+      status: "running",
+      brain: "claude_code",
+      brainSessionId: Bun.randomUUIDv7(),
+      startedAt: beat,
+      heartbeatAt: beat,
+      transcript: { turnPrompt: "publica a nota", ...transcript },
+    });
+    return run;
+  }
+  const takenOver = (machineId: string) => ({ reattach: { machineId, beat: new Date().toISOString() } });
+  const worked = async (run: { id: string; orgId: string }) => {
+    await addRunStep(f.db, run, "tool_call", { toolUseId: "c-1", name: "run_code", input: {} });
+    await addRunStep(f.db, run, "tool_result", { toolUseId: "c-1", name: "run_code", isError: false, content: "ok" });
+  };
+
+  test("a turn reads it with the result of its next tool call, once, and the run keeps it", async () => {
+    f = await setup();
+    const [started, finish] = [Promise.withResolvers<void>(), Promise.withResolvers<void>()];
+    const { seen, work } = await onComputer(async function* () {
       started.resolve();
       await finish.promise;
       yield { type: "done", text: "" };
-    },
-  };
-  const handlers = createJobHandlers({
-    ...f.jobDeps,
-    brains: { claude_code: () => brain },
-    machines: { status: async (id) => status(id) },
+    });
+    const m = await post("@dev publica a nota");
+    const drained = work();
+    await started.promise;
+    const [run] = await runs();
+    if (!run) throw new Error("no run");
+    expect(await readAtToolBoundary(deps(), run.id)).toBeNull();
+    await remove(m.id);
+    // Two calls that end together.
+    const heard = await Promise.all([readAtToolBoundary(deps(), run.id), readAtToolBoundary(deps(), run.id)]);
+    expect(heard.filter(Boolean)).toHaveLength(1);
+    expect(heard.join("")).toContain("<new_message>");
+    expect(heard.join("")).toContain("deleted a message you were working on");
+    finish.resolve();
+    await drained;
+    expect(seen).toHaveLength(1);
+    expect(await said()).toEqual([]);
+    const [ended] = await runs();
+    expect(ended?.status).toBe("done");
+    expect(JSON.stringify(ended?.transcript?.messages)).toContain("deleted a message you were working on");
   });
-  const m = await post("@dev publica a nota");
-  const drained = drainOutbox(f.db, handlers);
-  await started.promise;
-  const [run] = await runs();
-  if (!run) throw new Error("no run");
-  expect(await readAtToolBoundary(deps(), run.id)).toBeNull();
-  await remove(m.id);
-  const heard = await readAtToolBoundary(deps(), run.id);
-  expect(heard).toContain("<new_message>");
-  expect(heard).toContain("deleted a message you were working on");
-  expect(await readAtToolBoundary(deps(), run.id)).toBeNull();
-  finish.resolve();
-  await drained;
-  expect(turns).toHaveLength(1);
-  expect(await said()).toEqual([]);
-  const [ended] = await runs();
-  expect(ended?.status).toBe("done");
-  expect(JSON.stringify(ended?.transcript?.messages)).toContain("deleted a message you were working on");
+
+  test("a turn still at work there when its server went is taken over, and an Undo never does its work again", async () => {
+    f = await setup();
+    const { machineId, seen, work } = await onComputer(() => [{ type: "done", text: "Já tinha publicado a nota." }]);
+    const m = await post("@dev publica a nota");
+    const run = await lostItsWorker(takenOver(machineId));
+    await remove(m.id);
+    await work();
+    expect(seen.map((t) => t.reattach)).toEqual([true]);
+    expect(await said()).toEqual(["Já tinha publicado a nota."]);
+    await restore(m.id);
+    await work();
+    expect(seen).toHaveLength(1);
+    expect((await runs()).map((r) => r.id)).toEqual([run.id]);
+  });
+
+  test("a first turn that did something before it was lost doesn't end as one that never began", async () => {
+    f = await setup();
+    const { seen, work } = await onComputer(() => [{ type: "done", text: "Já tinha publicado a nota." }]);
+    const m = await post("@dev publica a nota");
+    await worked(await lostItsWorker());
+    await remove(m.id);
+    await work();
+    expect(seen).toHaveLength(1);
+    expect(await said()).toEqual(["Já tinha publicado a nota."]);
+  });
+
+  test("told, then its server went: the turn taken over may still end without a word", async () => {
+    f = await setup();
+    const { machineId, seen, work } = await onComputer(() => [{ type: "done", text: "" }]);
+    const m = await post("@dev publica a nota");
+    const run = await lostItsWorker(takenOver(machineId));
+    await remove(m.id);
+    expect(await readAtToolBoundary(deps(), run.id)).toContain("deleted a message");
+    await work();
+    expect(seen).toHaveLength(1);
+    expect((await runs())[0]).toMatchObject({ status: "done", error: null });
+  });
+
+  test("told, then the turn was cut: the turn sent again reads the change", async () => {
+    f = await setup();
+    const { seen, work } = await onComputer(() => [{ type: "done", text: "Publicada." }]);
+    const m = await post("@dev publica a nota na quinta");
+    const run = await lostItsWorker();
+    await worked(run);
+    await edit(m.id, "@dev publica a nota na sexta");
+    expect(await readAtToolBoundary(deps(), run.id)).toContain("na sexta");
+    await f.db
+      .update(schema.outbox)
+      .set({ status: "processing", lockedUntil: new Date(Date.now() + 600_000), lockedBy: "dead" })
+      .where(eq(schema.outbox.kind, "agent_run.execute"));
+    expect((await recoverStaleRuns({ db: f.db, pubsub: f.pubsub })).resumed).toEqual([run.id]);
+    await work();
+    expect(seen).toHaveLength(1);
+    expect(seen[0]?.trigger).toContain("cut off because the server restarted");
+    expect(seen[0]?.trigger).toContain("Go by the new words. It now reads: @dev publica a nota na sexta");
+  });
+
+  test("what it had read before it waited for room gets a run of its own", async () => {
+    f = await setup();
+    const { seen, work } = await onComputer((n) => [
+      n === 0
+        ? { type: "error", code: "busy", message: "The computer is busy.", retryable: true }
+        : { type: "done", text: "Conferido." },
+    ]);
+    const other = await createAgent(
+      f.db,
+      f.owner.id,
+      f.org.id,
+      { name: "Infra", handle: "infra", role: "Infra", instructions: "", credentialId: f.credential.id },
+      { model: "claude-sonnet-5-5" },
+    );
+    const m = await post("@dev publica a nota");
+    const [run] = await runs();
+    const asked = await insertMessage(f.db, {
+      orgId: f.org.id,
+      channelId: f.general.id,
+      author: { type: "agent", agentId: other.id, runId: null, hop: 1, stretchId: null },
+      body: "@dev confere o orçamento",
+    });
+    await f.db.update(schema.agentRuns).set({ pendingMessageIds: [asked.id] });
+    await work();
+    expect((await runs())[0]).toMatchObject({ status: "waiting_input", pendingMessageIds: [] });
+    await remove(m.id);
+    await f.db.update(schema.outbox).set({ nextAttemptAt: new Date() }).where(eq(schema.outbox.status, "pending"));
+    await work();
+    const all = await runs();
+    expect(all.find((r) => r.id === run?.id)?.status).toBe("done");
+    expect(all.find((r) => r.id !== run?.id)).toMatchObject({ triggerMessageId: asked.id, status: "done" });
+    expect(seen).toHaveLength(2);
+    expect(await said()).toContain("Conferido.");
+  });
+
+  test("deleted as its turn ends without a word, an Undo asks it again", async () => {
+    f = await setup();
+    let id = "";
+    const { seen, work } = await onComputer(async function* (n) {
+      if (n === 0) await remove(id);
+      yield { type: "done", text: n === 0 ? "" : "Publicada." };
+    });
+    id = (await post("@dev publica a nota")).id;
+    await work();
+    expect((await runs())[0]).toMatchObject({ status: "done", replyMessageId: null });
+    await restore(id);
+    await work();
+    expect(seen).toHaveLength(2);
+    expect(await said()).toEqual(["Publicada."]);
+  });
+
+  test("back in the moment its turn ends without a word, the same run is asked for its answer", async () => {
+    f = await setup();
+    let id = "";
+    let looked = false;
+    const { seen, work } = await onComputer(async function* (n) {
+      if (n === 0) {
+        await remove(id);
+        // After it was found deleted, before the run is ended for it.
+        const { messages: m } = schema;
+        justBefore(
+          (query) => {
+            const before = looked;
+            looked ||= query.includes("steeredMessageIds") && query.includes("any(array(");
+            return before;
+          },
+          () => f.db.transaction((tx) => tx.update(m).set({ deletedAt: null, body: "@dev oi" }).where(eq(m.id, id))),
+        );
+      }
+      yield { type: "done", text: n === 0 ? "" : "Publicada." };
+    });
+    id = (await post("@dev publica a nota")).id;
+    await work();
+    expect(looked).toBe(true);
+    expect(seen).toHaveLength(2);
+    expect(seen[1]?.trigger).toContain("answer the person");
+    expect(await said()).toEqual(["Publicada."]);
+    expect(await runs()).toHaveLength(1);
+  });
 });
 
 test("expand opens a message's earlier versions, and says of a deleted one only that it is gone", async () => {

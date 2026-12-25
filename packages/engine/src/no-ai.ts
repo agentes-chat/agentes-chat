@@ -389,7 +389,7 @@ const LOOKED_ONLY = sql`coalesce(${agentRunSteps.data}->>'name' like '%find_tool
   and ${agentRunSteps.data}->>'name' ~ ${"^(web_search|web_fetch|read_\\w+|list_\\w+|search_\\w+|notebook_read|load_skill|set_status|say_now)$"}), false)`;
 
 /** `redo`: the turn was thrown away whole (`plan_tools`), so a call that only looked doesn't count. */
-async function didWork(db: Executor, runId: string, redo = false) {
+export async function didWork(db: Executor, runId: string, redo = false) {
   const work = redo
     ? or(
         inArray(agentRunSteps.kind, ["message", "approval"]),
