@@ -23049,6 +23049,7 @@
       "meeting_invite": "{{name}} : invitation à une réunion",
       "call_voice_capped": "Le temps de voix de ce mois est épuisé. Les agents de cet appel continuent d'écouter, de prendre des notes et de répondre ici dans le chat. La voix revient le {{date}}.",
       "call_missed": "Appel manqué",
+      "call_answered": "Appel accepté",
       "routine_declined": "D’accord, je ne la lance pas cette fois. Elle repart {{when}}.",
       "routine_declinedNoNext": "D’accord, je ne la lance pas cette fois.",
       "lodi_slowed": "J’ai remarqué que les résumés quotidiens ne vous aident pas, alors j’écrirai moins souvent. Quand quelque chose a besoin de vous, je vous le dis quand même le jour même.",

@@ -1190,7 +1190,7 @@ export const MissedCallLine: StoryObj = missedCall("u-joao");
 export const NoAnswerLine: StoryObj = missedCall("u-walter");
 
 /** What a call Ada placed left in my conversation with her: its own line, over what she called to say. */
-const agentCallLeft = (how: "missed" | "declined", closed = false): StoryObj =>
+const agentCallLeft = (how: "missed" | "declined" | "answered", closed = false): StoryObj =>
   screen(`/org/${ORG_ID}/dm/agent/${ADA_ID}`, {
     state: (s) => {
       s.voiceCalls = fakeVoiceCalls();
@@ -1210,8 +1210,9 @@ const agentCallLeft = (how: "missed" | "declined", closed = false): StoryObj =>
             to: { kind: "person", id: "u-walter", name: "Walter" },
             how,
             reason: "The report is ready",
-            words: "Call me when the report is ready",
+            ...(how === "answered" ? {} : { words: "Call me when the report is ready" }),
           },
+          ...(how === "answered" ? { bodyCode: "call_answered", notice: { kind: "call_answered" } } : {}),
           agentCall: { callId: "call-ada", personId: "u-walter", closed },
         },
         createdAt: at(-2),
@@ -1226,6 +1227,9 @@ export const AgentCallMissed: StoryObj = agentCallLeft("missed");
 
 /** One I declined, after Don't call me for this: Undo in its place. */
 export const AgentCallClosed: StoryObj = agentCallLeft("declined", true);
+
+/** One I answered and ended in a word, so with no recap: its line alone. */
+export const AgentCallAnswered: StoryObj = agentCallLeft("answered");
 
 /** The recap opened whole, on its Transcript tab. */
 export const RecapTranscript: StoryObj = screen(ENG, {

@@ -24238,6 +24238,8 @@ export const en = {
        * reads it. The caller reads `call.missed.noAnswer` in its place.
        */
       call_missed: "Missed call",
+      /** A call an agent placed that the person answered, when too little was said for a recap. */
+      call_answered: "Answered call",
       /**
        * The agent, under the card asking to run a routine on someone's plan, once that person said No: only this firing
        * is skipped. {{when}}: when it runs next ("at 15:40", "Friday at 10:00", "on December 1").
@@ -30054,7 +30056,7 @@ export const en = {
       callBack: "Call back",
       /** A call an agent placed that I declined, in place of `chat.body.call_missed`. */
       declined: "Declined call",
-      /** {{said}}: "Missed call" or "Declined call". {{reason}}: why the agent called, one line it wrote. */
+      /** {{said}}: "Missed call", "Declined call" or "Answered call". {{reason}}: why the agent called, one line it wrote. */
       why: "{{said}}. {{reason}}",
       /** Over what the agent left: my own words that asked it to call. */
       asked: "You asked: “{{words}}”",

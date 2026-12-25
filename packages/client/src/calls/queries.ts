@@ -3,6 +3,8 @@ import { useEffect, useRef, useState } from "react";
 import { useApi } from "../api/context";
 import { keys } from "../api/keys";
 import { cacheMessageMeta } from "../api/queries";
+import type { Message } from "../api/types";
+import { agentCallOf } from "../lib/call-card";
 import type { AgentCallMark, CallParticipantKind, CallPresence, CallView, CallWork, MeetingPlatform } from "./types";
 
 /**
@@ -212,20 +214,48 @@ export function useMakeRecapTasks(orgId: string, channelId: string) {
 }
 
 /**
- * "Don't call me for this" and its Undo, on what an agent's call left in a conversation (`agentCallOf`): said on the
- * message at once, and as it was again if the server refuses.
+ * "Don't call me for this" and its Undo, on what an agent's call left in a conversation: said at once, and as it was
+ * again if the server refuses. Null on anything but a call an agent placed to `me` (`agentCallOf`).
  */
-export function useCloseAgentCall(orgId: string) {
+export function useCloseAgentCall(
+  orgId: string,
+  me: string | null,
+  message: Pick<Message, "id" | "channelId" | "meta">,
+) {
   const api = useApi();
   const qc = useQueryClient();
-  type Input = { channelId: string; messageId: string; call: AgentCallMark; closed: boolean };
-  const mark = ({ channelId, messageId, call }: Input, closed: boolean) =>
-    cacheMessageMeta(qc, orgId, channelId, messageId, () => ({ agentCall: { ...call, closed } }));
-  return useMutation({
-    mutationFn: (input: Input) => api.calls.closeAgentCall(orgId, input.call.callId, input.closed),
-    onMutate: (input) => mark(input, input.closed),
-    onError: (_error, input) => mark(input, !input.closed),
+  const call = agentCallOf(message.meta, me);
+  const said = call?.closed === true;
+  // No cache update reaches a page of older messages, which a screen holds by itself: what was pressed stands until the
+  // message says otherwise.
+  const [pressed, setPressed] = useState<boolean | null>(null);
+  const [was, setWas] = useState(said);
+  if (was !== said) {
+    setWas(said);
+    setPressed(null);
+  }
+  const mark = (agentCall: AgentCallMark) =>
+    cacheMessageMeta(qc, orgId, message.channelId, message.id, () => ({ agentCall }));
+  const close = useMutation({
+    mutationFn: (next: AgentCallMark) => api.calls.closeAgentCall(orgId, next.callId, next.closed === true),
+    onMutate: (next) => {
+      setPressed(next.closed === true);
+      mark(next);
+    },
+    onError: (_error, next) => {
+      setPressed(null);
+      mark({ ...next, closed: !next.closed });
+    },
   });
+  if (!call) return null;
+  const closed = pressed ?? said;
+  return {
+    call,
+    closed,
+    pending: close.isPending,
+    press: (options?: { onSuccess?: () => void; onError?: (error: Error) => void }) =>
+      close.mutate({ ...call, closed: !closed }, options),
+  };
 }
 
 /**

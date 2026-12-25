@@ -26,24 +26,36 @@ const click = async (el: HTMLElement) => {
 /** My conversation with Ada, ending in what a call of hers left there. */
 async function openLeft(
   meta: Record<string, unknown>,
-  { calls = true, body = "O relatório está pronto. Posso enviar?" }: { calls?: boolean; body?: string } = {},
+  {
+    calls = true,
+    body = "O relatório está pronto. Posso enviar?",
+    after = 0,
+  }: { calls?: boolean; body?: string; after?: number } = {},
 ) {
   const state = seedState();
   const channelId = seedDm(state, { type: "agent", id: ADA_ID });
   if (calls) state.voiceCalls = fakeVoiceCalls();
-  state.messages.push({
-    id: "m-left",
-    channelId,
-    threadId: null,
-    author: { type: "agent", id: ADA_ID },
-    body,
-    mentionedAgentIds: [],
-    agentRunId: null,
-    meta,
-    createdAt: AT,
-  } as Message);
+  const message = (id: string, more: Partial<Message>) =>
+    ({
+      id,
+      channelId,
+      threadId: null,
+      author: { type: "agent", id: ADA_ID },
+      body,
+      mentionedAgentIds: [],
+      agentRunId: null,
+      createdAt: AT,
+      ...more,
+    }) as Message;
+  const old = new Date(Date.parse(AT) - after * 60_000);
+  state.messages.push(message("m-left", { meta, createdAt: old.toISOString() }));
+  for (let n = 1; n <= after; n++)
+    state.messages.push(
+      message(`m-after-${n}`, { body: `Nota ${n}`, createdAt: new Date(old.getTime() + n * 60_000).toISOString() }),
+    );
   const api = createFakeApi(state);
-  const r = await renderApp(`/org/${ORG_ID}/dm/agent/${ADA_ID}`, { api });
+  // Opened from a link to the message, when it is on a page of older ones.
+  const r = await renderApp(`/org/${ORG_ID}/dm/agent/${ADA_ID}${after ? "?m=m-left" : ""}`, { api });
   await settle(8);
   const socket = r.sockets.sockets.find((s) => s.url.includes("/api/ws")) ?? r.sockets.last();
   await act(async () => socket.open());
@@ -102,6 +114,37 @@ test("Don't call me for this: one press, its Undo in the same place, and the oth
   expect(button("Desfazer")).toBeTruthy();
 });
 
+test("pressed on a page of older messages, which no cache update reaches, it stands there too", async () => {
+  const { state, line } = await openLeft(missed(), { after: 220 });
+  // A screen reader hears the words come in a region that was there before them.
+  const said = () => line().querySelector('[role="status"]')?.textContent;
+  expect(said()).toBe("");
+  await click(within(line()).getByRole("button", { name: "Não me ligue mais por isso" }));
+  expect(said()).toBe("Sem mais ligações sobre isso");
+  await click(within(line()).getByRole("button", { name: "Desfazer" }));
+  expect(said()).toBe("");
+  expect(state.calls.filter((c) => c.method === "calls.closeAgentCall").map((c) => c.args)).toEqual([
+    [CALL, true],
+    [CALL, false],
+  ]);
+});
+
+test("a call I answered that has no recap: a line of its own, with why, Call back and the same button", async () => {
+  const { callMissed, agentCall } = missed({ how: "answered" });
+  const { row } = await openLeft({
+    bodyCode: "call_answered",
+    notice: { kind: "call_answered" },
+    callMissed,
+    agentCall,
+  });
+  expect(row().classList.contains("ac-eventpill")).toBe(true);
+  expect(row().textContent).toBe(
+    `Chamada atendida. O relatório está pronto${formatTime("pt-BR", AT)}Ligar de voltaNão me ligue mais por isso`,
+  );
+  await click(within(row()).getByRole("button", { name: "Não me ligue mais por isso" }));
+  expect(within(row()).getByRole("button", { name: "Desfazer" })).toBeTruthy();
+});
+
 test("refused by the server, it is as it was and says why", async () => {
   const { api, line } = await openLeft(missed());
   api.calls.closeAgentCall = async () => {
@@ -152,7 +195,10 @@ test("after a call I answered, its recap has the same button", async () => {
     state: "posted",
   };
   const recap = { bodyCode: "call_recap", bodyParams: { name: "Ada" }, callRecap: card };
-  const { row } = await openLeft({ ...recap, agentCall: { callId: CALL, personId: ME } });
+  const reason = "O relatório está pronto";
+  const { row } = await openLeft({ ...recap, agentCall: { callId: CALL, personId: ME, reason } });
+  // What "this" is.
+  expect(row().textContent).toContain(reason);
   await click(within(row()).getByRole("button", { name: "Não me ligue mais por isso" }));
   expect(within(row()).getByRole("button", { name: "Desfazer" })).toBeTruthy();
   cleanup();
@@ -185,6 +231,9 @@ test("an agent rings: why it calls in place of where, and from another workspace
     const dialog = screen().getByRole("dialog", { name: /está ligando$/ });
     const said = [...dialog.querySelectorAll(".call-ring__words > *")].map((el) => el.textContent);
     const face = dialog.querySelector<HTMLElement>(".call-ring__face");
+    // The dialog takes the focus, so what it says as it comes is its name and this.
+    const read = document.getElementById(dialog.getAttribute("aria-describedby") ?? "")?.textContent;
+    expect(read).toBe(said.slice(1).join(". "));
     await click(within(dialog).getByRole("button", { name: "Recusar" }));
     return { said, face };
   };

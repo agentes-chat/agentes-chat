@@ -22438,6 +22438,7 @@
       "meeting_invite": "{{name}}: uitnodiging voor een vergadering",
       "call_voice_capped": "De spreektijd voor deze maand is op. De agents in dit gesprek luisteren verder, maken notities en antwoorden hier in de chat. De stem komt terug op {{date}}.",
       "call_missed": "Gemiste oproep",
+      "call_answered": "Beantwoorde oproep",
       "routine_declined": "Oké, deze keer voer ik hem niet uit. Hij draait weer {{when}}.",
       "routine_declinedNoNext": "Oké, deze keer voer ik hem niet uit.",
       "lodi_slowed": "Ik merkte dat de dagelijkse samenvattingen je niet helpen, dus ik schrijf minder vaak. Als er iets is dat jou nodig heeft, zeg ik het je nog steeds dezelfde dag.",

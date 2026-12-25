@@ -21626,6 +21626,7 @@
       "meeting_invite": "{{name}}: 회의 초대",
       "call_voice_capped": "이번 달 음성 시간을 모두 사용했어요. 이 통화의 에이전트는 계속 듣고, 메모하고, 여기 채팅에서 답해요. 음성은 {{date}}에 돌아와요.",
       "call_missed": "부재중 전화",
+      "call_answered": "받은 전화",
       "routine_declined": "알겠어요, 이번에는 실행하지 않을게요. 다음 실행은 {{when}}이에요.",
       "routine_declinedNoNext": "알겠어요, 이번에는 실행하지 않을게요.",
       "lodi_slowed": "일일 요약이 도움이 되지 않는 것 같아서 덜 자주 보낼게요. 당신이 필요한 일이 생기면 그날 바로 알려 드릴게요.",

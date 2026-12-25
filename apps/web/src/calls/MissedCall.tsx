@@ -1,5 +1,5 @@
 import { type CallMissedLine, type Message, useCloseAgentCall } from "@agenteschat/client";
-import { agentCallOf, agentMissedText, missedCallWords } from "@agenteschat/client/lib/call-card";
+import { agentMissedText, missedCallWords } from "@agenteschat/client/lib/call-card";
 import { errorText } from "@agenteschat/client/lib/errors";
 import { formatTime } from "@agenteschat/client/lib/format";
 import { can } from "@agenteschat/client/lib/permissions";
@@ -51,37 +51,38 @@ export function DontCall({ message }: { message: Pick<Message, "id" | "channelId
   const { t } = useTranslation();
   const { org, me } = useOrg();
   const toast = useToast();
-  const close = useCloseAgentCall(org.id);
-  const call = agentCallOf(message.meta, me.user.id);
-  if (!call) return null;
-  const closed = call.closed === true;
+  const dont = useCloseAgentCall(org.id, me.user.id, message);
+  if (!dont) return null;
   return (
-    <>
-      {closed && (
-        <span className="call-dont" role="status">
-          {t("call.dontCall.done")}
-        </span>
-      )}
-      <Button
-        size="sm"
-        variant="ghost"
-        disabled={close.isPending}
-        onClick={() =>
-          close.mutate(
-            { channelId: message.channelId, messageId: message.id, call, closed: !closed },
-            { onError: (error) => toast.show(errorText(t, error), "error") },
-          )
-        }
-      >
-        {t(closed ? "call.dontCall.undo" : "call.dontCall.ask")}
-      </Button>
-    </>
+    // One item of its row, so what it says and its Undo wrap together (an `.ac-acts` right inside another joins it).
+    <span>
+      {/* There before its words, so a screen reader says them as they come. */}
+      <span role="status" className="ac-visually-hidden">
+        {dont.closed && t("call.dontCall.done")}
+      </span>
+      <span className="ac-acts">
+        {dont.closed && (
+          <span className="call-dont" aria-hidden="true">
+            {t("call.dontCall.done")}
+          </span>
+        )}
+        <Button
+          size="sm"
+          variant="ghost"
+          disabled={dont.pending}
+          onClick={() => dont.press({ onError: (error) => toast.show(errorText(t, error), "error") })}
+        >
+          {t(dont.closed ? "call.dontCall.undo" : "call.dontCall.ask")}
+        </Button>
+      </span>
+    </span>
   );
 }
 
 /**
  * Over an agent's message, when it is what it called to say: how its call ended and why it called, with the way to call
- * back and to have no more calls for it. Whoever else reads the conversation sees the line alone.
+ * back and to have no more calls for it. Alone, for a call that was answered and has no recap. Whoever else reads the
+ * conversation sees the line without them.
  */
 export function AgentMissedCall({ message, line }: { message: Message; line: CallMissedLine }) {
   const { t, i18n } = useTranslation();
@@ -101,6 +102,7 @@ export function AgentMissedCall({ message, line }: { message: Message; line: Cal
           </>
         )
       }
+      data-message-id={line.how === "answered" ? message.id : undefined}
       {...{ [NO_QUOTE]: "" }}
     >
       {agentMissedText(t, line)}

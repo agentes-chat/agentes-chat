@@ -641,6 +641,8 @@ test("what an agent's call left: on its own message alone, and closed only by wh
   expect(agentCallOf(meta, "ana")).toEqual({ callId: "c1", personId: "ana", closed: true });
   expect(agentCallOf(meta, "bia")).toBeNull();
   expect(agentCallOf({ callMissed }, "ana")).toBeNull();
+  const why = { callId: "c1", personId: "ana", reason: "The report is ready" };
+  expect(agentCallOf({ agentCall: why }, "ana")).toEqual({ ...why, closed: false });
   const event = { type: "agent_call.updated", channelId: "d1", threadId: null, messageId: "m1" };
   expect(agentCallUpdateOf({ ...event, agentCall: { callId: "c1", personId: "ana" } } as { type: string })).toEqual({
     channelId: "d1",

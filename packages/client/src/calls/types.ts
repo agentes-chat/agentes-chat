@@ -305,16 +305,21 @@ export interface CallRecapCard {
 export interface CallMissedLine {
   from: { kind: CallParticipantKind; id: string };
   to?: { kind: CallParticipantKind; id: string };
-  /** An agent's call: how its ring ended, why it called (as the ring said it), and their own words that asked for it. */
-  how?: "missed" | "declined";
+  /**
+   * An agent's call: how its ring ended, why it called (as the ring said it), and their own words that asked for it.
+   * `answered`: the line stands alone, over no message.
+   */
+  how?: "missed" | "declined" | "answered";
   reason?: string;
   words?: string;
 }
 
-/** `meta.agentCall`: whom an agent called, and whether they asked not to be called for that again (`agentCallOf`). */
+/** `meta.agentCall`: whom an agent called and why, and whether they asked not to be called for that again (`agentCallOf`). */
 export interface AgentCallMark {
   callId: string;
   personId: string;
+  /** Absent from a server from before. */
+  reason?: string;
   closed?: boolean;
 }
 

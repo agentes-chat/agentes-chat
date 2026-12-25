@@ -7,6 +7,7 @@ import {
 } from "@agenteschat/client";
 import { recapWhy } from "@agenteschat/client/lib/call-ai";
 import {
+  agentCallOf,
   parseCallIdentity,
   recapCanMakeTasks,
   recapPeople,
@@ -282,6 +283,7 @@ export function RecapCard({
   const status = useAiStatus(org.id, card.ai?.code === "no_ai").data;
   const thinks = aiStateOf(status, card.ai?.agentId ?? "");
   const why = state === "failed" ? recapWhy(t, card, agent, me.user.id, org, thinks) : null;
+  const called = agentCallOf(message.meta, me.user.id);
   const facts = [
     ...(time ? [time] : []),
     ...(card.outside ? [t("callMeeting.outside")] : []),
@@ -310,6 +312,8 @@ export function RecapCard({
       )}
       <RecapRecordings card={card} />
       <MeetingGoogleOffer card={card} />
+      {/* What "Don't call me for this" is about. */}
+      {called?.reason && <p className="call-recap__state">{called.reason}</p>}
       <div className="ac-acts">
         {card.actionItems.length > 0 && (
           <Button

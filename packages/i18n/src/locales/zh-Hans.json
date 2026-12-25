@@ -21710,6 +21710,7 @@
       "meeting_invite": "{{name}}：会议邀请",
       "call_voice_capped": "本月的语音时间已用完。此通话中的智能体会继续倾听、记录，并在这里的聊天中回复。语音将于 {{date}} 恢复。",
       "call_missed": "未接来电",
+      "call_answered": "已接来电",
       "routine_declined": "好的，这次我不运行。下次运行时间：{{when}}。",
       "routine_declinedNoNext": "好的，这次我不运行。",
       "lodi_slowed": "我注意到每日摘要对你没什么帮助，所以我会少发一些。有需要你处理的事时，我仍会当天告诉你。",

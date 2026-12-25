@@ -373,6 +373,9 @@ function RingDialog() {
   const agent = ring.from.kind === "agent";
   // One of a workspace not on screen has the look its ring brought.
   const look = agent ? lookOf(dir.anyAgent(ring.from.id) ?? ring.from) : undefined;
+  // An agent's reason takes the place of where, but for a workspace not on screen.
+  const placed = !ring.why || elsewhere ? where : null;
+  const said = [ring.why, placed].filter(Boolean);
   const [top, bottom] = agentGradient(look?.color ?? "sky");
   return (
     <Dialog
@@ -380,6 +383,7 @@ function RingDialog() {
       onOpenChange={(o) => !o && calls.silenceRing()}
       ignoreOutside={ringCameToThem}
       title={title}
+      description={said.join(". ")}
       size="sm"
       bare
     >
@@ -397,11 +401,11 @@ function RingDialog() {
             <PersonAvatar id={ring.from.id} name={who} size="xl" />
           )}
         </div>
-        {/* The title again, seen: the dialog's own is for screen readers (`bare`). */}
-        <div className="call-ring__words">
-          <b aria-hidden="true">{title}</b>
+        {/* The title and description again, seen: the dialog's own are for screen readers (`bare`). */}
+        <div className="call-ring__words" aria-hidden="true">
+          <b>{title}</b>
           {ring.why && <p>{ring.why}</p>}
-          {(!ring.why || elsewhere) && <span>{where}</span>}
+          {placed && <span>{placed}</span>}
         </div>
       </div>
       <div className="call-ring__acts">

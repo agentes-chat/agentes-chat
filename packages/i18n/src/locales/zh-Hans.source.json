@@ -67472,5 +67472,8 @@
   },
   "call.dontCall.undo": {
     "value": "Undo"
+  },
+  "chat.body.call_answered": {
+    "value": "Answered call"
   }
 }

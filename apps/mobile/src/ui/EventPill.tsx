@@ -226,6 +226,8 @@ export interface EventPillActionProps {
   expanded?: boolean;
   /** What a request waiting for the viewer asks for ("Connect", "Try again"): the kit's small button, as on the web. */
   primary?: boolean;
+  /** Quieter than the action beside it (one that lasts, "Don't call me for this"): the muted color. */
+  muted?: boolean;
   /** Drawn as this glyph alone (the ⋯ that opens the rest), `label` its name for screen readers. */
   icon?: IconName;
   accessibilityHint?: string;
@@ -240,6 +242,7 @@ export function EventPillAction({
   loading = false,
   expanded,
   primary = false,
+  muted = false,
   icon,
   accessibilityHint,
 }: EventPillActionProps) {
@@ -301,7 +304,12 @@ export function EventPillAction({
           <Icon name={icon} size={16} color={c.ink2} />
         </View>
       ) : (
-        <Text variant="label" tone="ink2" numberOfLines={1} maxFontSizeMultiplier={CHROME_MAX_SCALE}>
+        <Text
+          variant="label"
+          tone={muted ? "muted" : "ink2"}
+          numberOfLines={1}
+          maxFontSizeMultiplier={CHROME_MAX_SCALE}
+        >
           {label}
         </Text>
       )}

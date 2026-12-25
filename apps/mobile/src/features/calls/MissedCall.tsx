@@ -1,9 +1,8 @@
 import { type CallMissedLine, type Message, useCloseAgentCall } from "@agenteschat/client";
-import { agentCallOf, agentMissedText, missedCallWords } from "@agenteschat/client/lib/call-card";
+import { agentMissedText, missedCallWords } from "@agenteschat/client/lib/call-card";
 import { errorText } from "@agenteschat/client/lib/errors";
-import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { StyleSheet, View } from "react-native";
+import { AccessibilityInfo, Platform, StyleSheet, View } from "react-native";
 import { Button, CHROME_MAX_SCALE, EventPill, EventPillAction, Text, useToast, weights } from "@/ui";
 import { SPACE } from "@/ui/rhythm";
 import { useMeId, useOrgId, useWhen } from "../shared/hooks";
@@ -42,34 +41,22 @@ type Left = Pick<Message, "id" | "channelId" | "meta">;
 function useDontCall(message: Left) {
   const { t, i18n } = useTranslation();
   const toast = useToast();
-  const close = useCloseAgentCall(useOrgId());
-  const call = agentCallOf(message.meta, useMeId());
-  const said = call?.closed === true;
-  // No cache update reaches a page of older messages: what was pressed stands until the message says otherwise.
-  const [pressed, setPressed] = useState<boolean | null>(null);
-  const [was, setWas] = useState(said);
-  if (was !== said) {
-    setWas(said);
-    setPressed(null);
-  }
-  if (!call) return null;
-  const closed = pressed ?? said;
+  const dont = useCloseAgentCall(useOrgId(), useMeId(), message);
+  if (!dont) return null;
+  const { closed } = dont;
   return {
     closed,
+    reason: dont.call.reason,
     label: t(closed ? "call.dontCall.undo" : "call.dontCall.ask"),
-    disabled: close.isPending,
-    onPress: () => {
-      setPressed(!closed);
-      close.mutate(
-        { channelId: message.channelId, messageId: message.id, call, closed: !closed },
-        {
-          onError: (error) => {
-            setPressed(null);
-            toast({ title: errorText(t, error, i18n.language), icon: "x" });
-          },
+    disabled: dont.pending,
+    onPress: () =>
+      dont.press({
+        // Android reads it from the live region (`NoMoreCalls`), which iOS doesn't have.
+        onSuccess: () => {
+          if (!closed && Platform.OS === "ios") AccessibilityInfo.announceForAccessibility(t("call.dontCall.done"));
         },
-      );
-    },
+        onError: (error) => toast({ title: errorText(t, error, i18n.language), icon: "x" }),
+      }),
   };
 }
 
@@ -89,23 +76,30 @@ function NoMoreCalls({ variant }: { variant: "label" | "subhead" }) {
   );
 }
 
-/** The same button under the recap of a call they answered, quiet, in the middle of the card. */
+/** The same button under the recap of a call they answered, quiet, in the middle of the card, under what it is about. */
 export function DontCall({ message }: { message: Left }) {
   const dont = useDontCall(message);
   if (!dont) return null;
-  const { closed, ...button } = dont;
+  const { closed, reason, ...button } = dont;
   return (
-    <View style={styles.under}>
-      {closed ? <NoMoreCalls variant="subhead" /> : null}
-      <Button variant="text" size="card" muted={!closed} {...button} />
+    <View>
+      {reason ? (
+        <Text variant="subhead" tone="muted" style={styles.why}>
+          {reason}
+        </Text>
+      ) : null}
+      <View style={styles.under}>
+        {closed ? <NoMoreCalls variant="subhead" /> : null}
+        <Button variant="text" size="card" muted={!closed} {...button} />
+      </View>
     </View>
   );
 }
 
 /**
  * Over an agent's message, when it is what it called to say (the web's `AgentMissedCall`): how its call ended and why it
- * called, with the way to call back and to have no more calls for it. Whoever else reads the conversation, and where it
- * is `readOnly`, sees the line alone.
+ * called, with the way to call back and to have no more calls for it. Alone, for a call that was answered and has no
+ * recap. Whoever else reads the conversation, and where it is `readOnly`, sees the line without them.
  */
 export function AgentMissedCall({
   message,
@@ -135,7 +129,12 @@ export function AgentMissedCall({
               // One action to the line: what it says and its Undo wrap together.
               <View style={styles.beside}>
                 {dont.closed ? <NoMoreCalls variant="label" /> : null}
-                <EventPillAction label={dont.label} disabled={dont.disabled} onPress={dont.onPress} />
+                <EventPillAction
+                  label={dont.label}
+                  muted={!dont.closed}
+                  disabled={dont.disabled}
+                  onPress={dont.onPress}
+                />
               </View>
             )}
           </>
@@ -148,6 +147,7 @@ export function AgentMissedCall({
 }
 
 const styles = StyleSheet.create({
+  why: { textAlign: "center" },
   under: {
     flexDirection: "row",
     flexWrap: "wrap",

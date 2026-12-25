@@ -11,6 +11,7 @@ import {
   controls,
   type FakeState,
   ORG_ID,
+  phone,
   press,
   pressable,
   seedState,
@@ -82,6 +83,8 @@ test("Don't call me for this: one press, its Undo in the same place, and the ser
   const state = await row(missed());
   await press(ASK);
   expect(words()).toContain(DONE);
+  // An iPhone has no live regions: it is told.
+  expect(phone.said).toEqual([DONE]);
   expect(pressable(ASK)).toBeNull();
   await press("Undo");
   expect(words()).not.toContain(DONE);
@@ -141,6 +144,24 @@ test("someone else's call, a conversation only read, an older server and calls o
   expect(offered()).toEqual([ASK]);
 });
 
+test("a call I answered that has no recap: a line of its own, with why, Call back and the same button", async () => {
+  const { EventLine } = await import("../../src/features/chat/EventLine");
+  const message = left({
+    bodyCode: "call_answered",
+    notice: { kind: "call_answered" },
+    ...missed({ how: "answered" }),
+  });
+  await show(<EventLine message={message} gap={0} canWrite />, {
+    state: withCalls(),
+    server: (api) => void Object.assign(api.calls, { addAgent: () => {} }),
+  });
+  expect(words()).toContain("Answered call. The report is ready");
+  expect(words()).not.toContain("Shall I send it?");
+  await until(() => expect(controls()).toEqual(["Call back", ASK]));
+  await press(ASK);
+  expect(words()).toContain(DONE);
+});
+
 test("after a call I answered, its recap has the same button", async () => {
   const { RecapCard } = await import("../../src/features/calls/RecapCard");
   const callRecap: CallRecapCard = {
@@ -160,7 +181,9 @@ test("after a call I answered, its recap has the same button", async () => {
     words: 40,
     state: "posted",
   };
-  await show(<RecapCard message={left({ callRecap, ...mark() })} />, { state: withCalls() });
+  const agentCall = { ...mark().agentCall, reason: "The sales are in" };
+  await show(<RecapCard message={left({ callRecap, agentCall })} />, { state: withCalls() });
+  expect(words()).toContain("The sales are in");
   await press(ASK);
   expect(words()).toContain(DONE);
   expect(pressable("Undo")).not.toBeNull();

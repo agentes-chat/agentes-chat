@@ -2,7 +2,7 @@ import { and, desc, type Executor, eq, gte, inArray, isNotNull, isNull, ne, or, 
 import { plainLine } from "@agenteschat/ui/markdown";
 import { type AgentOwnerFields, agentOwnerIds } from "../audience";
 import { recordAudit } from "../audit";
-import { fedByRoutine, rootMessageId, runAuthorityById } from "../authority";
+import { fedByRoutine, type RunAuthority, rootMessageId, runAuthorityById } from "../authority";
 import { autonomySettings } from "../autonomy-settings";
 import { signatureOf } from "../brakes";
 import { dmOrigin, personNames, textNames } from "../chat-tools";
@@ -97,7 +97,13 @@ export type NotCalled =
   | "failed";
 
 /** `left`: the message is in the agent's conversation with them, so there is nothing more to send. */
-export type AgentCall = { called: true; callId: string } | { called: false; why: NotCalled; left: boolean };
+export type AgentCall =
+  | { called: true; callId: string }
+  /** `closedOn`: the day of the call of this agent's whose line has the Undo of a `closed` one, on their calendar. */
+  | { called: false; why: NotCalled; left: boolean; closedOn?: string };
+
+/** Why someone isn't rung now; `closed`, by what they said on which call. */
+type Held = { why: NotCalled; closedBy?: { channelId: string; at: Date } };
 
 /** What a call rests on: who asked for it (null: urgent), in which words of theirs, and what it is about. */
 type Ground = Pick<AgentRing, "askedBy" | "matters"> & { words?: string; firing?: string };
@@ -265,40 +271,80 @@ async function heldBack(
   agentId: string,
   zone: string,
   now: Date,
-): Promise<NotCalled | null> {
+): Promise<Held | null> {
   const there = await inCall(db, personId, agentId, now);
-  if (there) return there;
+  if (there) return { why: there };
   const { since, night } = dayOf(now, zone);
   const back = night && night < since ? night : since;
   const about = sql`${calls.agentRing}->>'personId' = ${personId}`;
   const rows = await db
-    .select({ ring: calls.agentRing, at: calls.startedAt, state: calls.state, seat: callParticipants.state })
+    .select({
+      ring: calls.agentRing,
+      at: calls.startedAt,
+      state: calls.state,
+      seat: callParticipants.state,
+      channelId: calls.channelId,
+    })
     .from(calls)
     .leftJoin(callParticipants, and(eq(callParticipants.callId, calls.id), eq(callParticipants.userId, personId)))
     .where(and(isNotNull(calls.agentRing), about, or(gte(calls.startedAt, back), aboutSql(ground.matters), closedSql)));
   // An agent is on its way in to ring them.
-  if (rows.some((r) => r.state === "live")) return "busy";
+  if (rows.some((r) => r.state === "live")) return { why: "busy" };
   const rung = rows.flatMap((r) => (r.ring?.rungAt ? [{ ...r, ring: r.ring }] : []));
   const today = rung.filter((r) => r.at >= since);
   const alike = (r: { ring: AgentRing }) => r.ring.matters.some((m) => ground.matters.includes(m));
   // Closed is closed: for its work and its routine whatever is quoted, and for the same reason come up in other work,
   // unless they ask for a call again.
   const why = ground.askedBy === personId ? null : signatureOf(ground.reason)?.key;
-  if (rung.some((r) => r.ring.closedAt && (alike(r) || (why && signatureOf(r.ring.reason)?.key === why))))
-    return "closed";
+  const closedBy = rung.find((r) => r.ring.closedAt && (alike(r) || (why && signatureOf(r.ring.reason)?.key === why)));
+  if (closedBy) return { why: "closed", closedBy };
   const same = rung.filter(alike);
   if (ground.firing) {
     const sameDay = today.filter(alike);
     if (same.some((r) => r.ring.firing === ground.firing) || sameDay.some((r) => r.seat === "declined"))
-      return "already";
-    if (sameDay.length >= ROUTINE_RINGS) return "day_limit";
-  } else if (same.length) return "already";
+      return { why: "already" };
+    if (sameDay.length >= ROUTINE_RINGS) return { why: "day_limit" };
+  } else if (same.length) return { why: "already" };
   const unasked = (r: { ring: AgentRing }) => r.ring.askedBy !== personId;
   if (ground.askedBy !== personId) {
-    if (night && (ground.askedBy || rung.some((r) => r.at >= night && unasked(r)))) return "night";
-    if (today.filter(unasked).length >= UNASKED_RINGS) return "urgent_limit";
+    if (night && (ground.askedBy || rung.some((r) => r.at >= night && unasked(r)))) return { why: "night" };
+    if (today.filter(unasked).length >= UNASKED_RINGS) return { why: "urgent_limit" };
   }
-  return today.length >= DAY_RINGS ? "day_limit" : null;
+  return today.length >= DAY_RINGS ? { why: "day_limit" } : null;
+}
+
+/** How many closed matters the agent is told: the newest ones. */
+const CLOSED_TOLD = 10;
+
+/**
+ * What whoever this work may ring unasked closed of this agent's own calls ("Don't call me for this"), as each call
+ * said it, newest first: the server knows a matter again only by its work or the same words (`heldBack`), the agent
+ * also in others.
+ */
+export async function closedReasons(
+  db: Executor,
+  orgId: string,
+  agent: AgentOwnerFields & { id: string },
+  authority: RunAuthority | null,
+): Promise<string[]> {
+  const behind = authority && (authority.personId ?? routineCreatorOf(authority));
+  const people = behind ? [behind] : await agentOwnerIds(db, orgId, agent);
+  if (people.length === 0) return [];
+  const rows = await db
+    .select({ ring: calls.agentRing })
+    .from(calls)
+    .where(
+      and(
+        eq(calls.orgId, orgId),
+        eq(calls.startedByAgentId, agent.id),
+        isNotNull(calls.agentRing),
+        inArray(sql`${calls.agentRing}->>'personId'`, people),
+        closedSql,
+      ),
+    )
+    .orderBy(desc(calls.startedAt))
+    .limit(CLOSED_TOLD);
+  return [...new Set(rows.flatMap((r) => r.ring?.reason ?? []))];
 }
 
 /** Whether they take a call they didn't ask for themselves: their own switch, in this workspace. */
@@ -385,7 +431,8 @@ export async function startAgentCall(
       ...((await runReadOutsideById(db, orgId, run.id)) ? { readOutside: true } : {}),
     },
   };
-  const leave = async (why: NotCalled): Promise<AgentCall> => {
+  const zone = safeZone(await zoneOf(db, orgId, personId));
+  const leave = async (why: NotCalled, closedBy?: Held["closedBy"]): Promise<AgentCall> => {
     if (why === "together") return refused(why);
     const [before] = await db
       .select({ id: calls.id })
@@ -405,15 +452,18 @@ export async function startAgentCall(
     const view = await writeAgentWords(db, { orgId, channelId: channel.id, agentId: agent.id }, ring);
     if (view && deps.pubsub) await publishMessageCreated(deps.pubsub, view);
     deps.wake?.();
-    return { called: false, why, left: true };
+    const closedOn =
+      closedBy?.channelId === channel.id
+        ? new Intl.DateTimeFormat("en-US", { timeZone: zone, dateStyle: "long" }).format(closedBy.at)
+        : undefined;
+    return { called: false, why, left: true, ...(closedOn ? { closedOn } : {}) };
   };
 
   if (!(await agentCallsOn(deps, orgId))) return leave("off");
   if (!(await takesCalls(db, orgId, ring))) return leave("person_off");
   if (!ground.askedBy && !autonomySettings(agent.autonomyBrakes).callPeople) return leave("agent_off");
-  const zone = safeZone(await zoneOf(db, orgId, personId));
   const held = await heldBack(db, ring, personId, agent.id, zone, now);
-  if (held) return leave(held);
+  if (held) return leave(held.why, held.closedBy);
   if (!(await canRing(deps, orgId, personId, now))) return leave("no_device");
   const id = crypto.randomUUID();
   if (!(await voiceAi(deps, { id, orgId, channelId: channel.id }, agent.id, personId, true)).on) return leave("no_ai");
@@ -441,10 +491,10 @@ export async function startAgentCall(
       })
       .onConflictDoNothing()
       .returning();
-    return fresh ?? "busy";
+    return fresh ?? { why: "busy" as const };
   });
   // Nobody comes into the room made for it, which closes by itself.
-  if (typeof call === "string") return leave(call);
+  if ("why" in call) return leave(call.why, "closedBy" in call ? call.closedBy : undefined);
   // The agent isn't in by then: the sweep ends the call, and the message is left.
   await enqueue(db, {
     orgId: null,

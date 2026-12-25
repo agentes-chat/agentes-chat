@@ -27,7 +27,7 @@ import { router } from "@/ui/navigation";
 import { fullLook } from "../agents/edit";
 import { MeetingCard } from "../calls/MeetingCard";
 import { MeetingInviteCard } from "../calls/MeetingInviteCard";
-import { MissedCall } from "../calls/MissedCall";
+import { AgentMissedCall, MissedCall } from "../calls/MissedCall";
 import { RecapCard } from "../calls/RecapCard";
 import { RecordingCard } from "../calls/RecordingCard";
 import { callRecordingOf } from "../calls/recording";
@@ -234,7 +234,11 @@ function SystemLine({ message, gap, canWrite }: { message: Message; gap: number;
   if (missed)
     return (
       <View style={eventRowFrame(gap)}>
-        <MissedCall message={message} line={missed} canWrite={canWrite} />
+        {missed.from.kind === "agent" ? (
+          <AgentMissedCall message={message} line={missed} canWrite={canWrite} readOnly={!canWrite} />
+        ) : (
+          <MissedCall message={message} line={missed} canWrite={canWrite} />
+        )}
       </View>
     );
   return (
