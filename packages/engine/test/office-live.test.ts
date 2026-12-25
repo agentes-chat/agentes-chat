@@ -1,4 +1,5 @@
 import { afterAll, afterEach, beforeEach, describe, expect, test } from "bun:test";
+import { eq, schema } from "@agenteschat/db";
 import {
   documentSource,
   frozenOf,
@@ -280,18 +281,68 @@ describe("exporting a live file", () => {
     const csv = await artifactFile(f.artifactDeps, f.owner.id, f.org.id, sheet.id, { version: 1, format: "csv" });
     expect(csv.contentType).toContain("text/csv");
     // To another app: its Office file, or the format its id ends with; a canvas has none.
-    const sent = (id: string) => fileBytesOf(f.artifactDeps, personActor(f.owner.id), f.org.id, id);
+    const sent = (id: string, max: number | undefined = 1_000_000) =>
+      fileBytesOf(f.artifactDeps, personActor(f.owner.id), f.org.id, id, max);
     expect(await sent(sheet.id)).toMatchObject({ name: "Budget.xlsx" });
     expect(await sent(`${sheet.id}.csv`)).toMatchObject({ name: "Budget.csv" });
     const deck = await makeLiveFile(f, "slides", { title: "Launch" });
     expect(await sent(deck.id)).toMatchObject({ name: "Launch.pptx" });
     const canvas = await makeLiveFile(f, "canvas", { title: "Ideas" });
     await expect(sent(canvas.id)).rejects.toThrow("not an uploaded file");
+    // A caller that gives no limit takes only uploaded files.
+    await expect(fileBytesOf(f.artifactDeps, owner(), f.org.id, sheet.id)).rejects.toThrow("not an uploaded file");
+    await expect(sent(sheet.id, 10)).rejects.toMatchObject({ code: "artifact.file_too_large" });
     const json = await artifactFile(f.artifactDeps, f.owner.id, f.org.id, canvas.id, {});
     expect(json.contentType).toBe("application/json");
     expect(JSON.parse(new TextDecoder().decode(json.body))).toEqual({ kind: "canvas", v: 1, bg: "dots", shapes: [] });
     await expect(
       artifactFile(f.artifactDeps, f.owner.id, f.org.id, canvas.id, { format: "pdf" }),
     ).rejects.toMatchObject({ code: "artifact.format_unavailable" });
+  });
+
+  test("a file whose pictures pass the limit is refused before any is read; pictures it no longer shows don't count", async () => {
+    setLiveExporter(officeLiveExporter);
+    const MAX = 1_000_000;
+    let reads: string[] = [];
+    const { blobs } = f.artifactDeps;
+    const counting = {
+      ...f.artifactDeps,
+      blobs: {
+        ...blobs,
+        forConfig: async (...args: Parameters<typeof blobs.forConfig>) => {
+          const store = await blobs.forConfig(...args);
+          return Object.assign(Object.create(store) as typeof store, {
+            get: (key: string) => {
+              reads.push(key);
+              return store.get(key);
+            },
+          });
+        },
+      },
+    };
+    const { liveAssets } = schema;
+    for (const [name, bytes, formats] of [
+      ["plan.docx", docxDocument(), ["", ".docx", ".md"]],
+      ["review.pptx", pptxDeck(), ["", ".pdf"]],
+    ] as const) {
+      const live = await openAsLive(f.artifactDeps, owner(), f.org.id, (await upload(name, bytes)).id);
+      const [shown] = await f.db.select().from(liveAssets).where(eq(liveAssets.artifactId, live.id));
+      if (!shown) throw new Error("no picture");
+      const unused = { ...shown, id: Bun.randomUUIDv7(), sha256: "unused", size: MAX + 1 };
+      await f.db.insert(liveAssets).values(unused);
+      const send = (ending: string) => fileBytesOf(counting, owner(), f.org.id, `${live.id}${ending}`, MAX);
+      reads = [];
+      expect((await send("")).bytes.byteLength).toBeGreaterThan(0);
+      expect(reads).toContain(shown.blobKey);
+      await f.db
+        .update(liveAssets)
+        .set({ size: MAX + 1 })
+        .where(eq(liveAssets.id, shown.id));
+      for (const ending of formats) {
+        reads = [];
+        await expect(send(ending)).rejects.toMatchObject({ code: "artifact.file_too_large" });
+        expect(reads).not.toContain(shown.blobKey);
+      }
+    }
   });
 });

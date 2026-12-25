@@ -1110,7 +1110,7 @@ export async function uploadComposioFiles(
       return `${name} takes a file of the workspace's Drive by its id, and "${cutText(given, 80)}" isn't one. A file on your computer goes to the Drive first with upload_file, which answers with its id. Nothing was uploaded.`;
     let file: Awaited<ReturnType<typeof fileBytesOf>>;
     try {
-      file = await fileBytesOf({ ...deps.artifacts, db: ctx.db }, actor, ctx.orgId, id);
+      file = await fileBytesOf({ ...deps.artifacts, db: ctx.db }, actor, ctx.orgId, id, ARTIFACT_LIMITS.fileBytes);
     } catch (error) {
       return `File ${id} can't be uploaded: ${error instanceof Error ? error.message : "it isn't a file you can read"}. Nothing was uploaded.`;
     }

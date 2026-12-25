@@ -5,6 +5,7 @@ import {
   createAgent,
   createApiKeyConnection,
   createArtifact,
+  createFileArtifact,
   createNativeConnectorToolSource,
   createRoutine,
   createScheduleToolSource,
@@ -410,6 +411,20 @@ test("a document written here goes to a chat as the file its id ends with", asyn
   const sent = await call(ctx, "telegram_send_file", { chat_id: "5150", file: `${doc.id}.docx` });
   expect(sent.content).toBe("Sent Opening hours.docx (message 78).");
   expect(tg.calls.at(-1)).toMatchObject({ method: "sendDocument", body: { document: { name: "Opening hours.docx" } } });
+  // Over what Telegram takes from a bot: refused from its stored size.
+  const big = await createFileArtifact(f.artifactDeps, { type: "person", userId: f.owner.id }, f.org.id, {
+    title: "film.bin",
+    name: "film.bin",
+    bytes: new Uint8Array([1]),
+    channelId: f.general.id,
+  });
+  await f.db
+    .update(schema.artifactVersions)
+    .set({ size: 50 * 1024 * 1024 + 1 })
+    .where(eq(schema.artifactVersions.artifactId, big.id));
+  const refused = await call(ctx, "telegram_send_file", { chat_id: "5150", file: big.id });
+  expect(refused).toMatchObject({ isError: true, content: expect.stringContaining("max 50 MB") });
+  expect(tg.calls.filter((c) => c.method === "sendDocument")).toHaveLength(1);
 });
 
 test("a sensitive tool asks, and a token Telegram stops taking marks the bot to reconnect", async () => {

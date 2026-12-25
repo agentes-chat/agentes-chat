@@ -409,11 +409,8 @@ const tools: Record<string, NativeTool> = {
       required: ["chat_id", "file"],
     },
     async run(input, call) {
-      const file = await call.file(str(input.file));
+      const file = await call.file(str(input.file), FILE_MAX);
       const photo = file.contentType.startsWith("image/") && file.bytes.byteLength <= PHOTO_MAX;
-      if (file.bytes.byteLength > FILE_MAX) {
-        return { content: `${file.name} is over Telegram's 50 MB for bots: nothing was sent.`, isError: true };
-      }
       const form = new FormData();
       form.set("chat_id", str(input.chat_id));
       if (str(input.caption)) form.set("caption", str(input.caption));

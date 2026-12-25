@@ -674,6 +674,9 @@ describe("tools through Composio", () => {
         },
       },
     });
+    // The file's own ending after its id is the same file.
+    await call(gateway, ctx, "google_drive_upload_file", { file_to_upload: `${xlsx.id}.xlsx` });
+    expect(w.fake.state.uploads[1]).toMatchObject({ name: "consolidado.xlsx", data });
     // A document written here goes as the format its id ends with; one it can't be is said, nothing sent.
     const doc = await createArtifact(f.artifactDeps, { type: "person", userId: f.owner.id }, f.org.id, {
       title: "Quarterly plan",
@@ -691,7 +694,7 @@ describe("tools through Composio", () => {
     });
     if (path.type !== "result") throw new Error(`expected a result, got ${path.type}`);
     expect(path.output).toMatchObject({ isError: true, content: expect.stringContaining("upload_file") });
-    expect(w.fake.state.uploads).toHaveLength(2);
+    expect(w.fake.state.uploads).toHaveLength(3);
   });
 
   test("a link anywhere in a file, under any key, is fetched only off our own network", async () => {
