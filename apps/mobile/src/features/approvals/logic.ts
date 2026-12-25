@@ -5,8 +5,8 @@ import { type ApprovalChangeKind, approvalChange } from "@agenteschat/client/lib
 import {
   approvalLetter,
   approvalValues,
-  approveAlwaysHint,
   approveAlwaysLabel,
+  approveAlwaysMenuHint,
   approveAlwaysOffWhy,
   approveAlwaysSeveralHint,
 } from "@agenteschat/client/lib/approval-words";
@@ -47,7 +47,7 @@ export function approveAlwaysEntry(t: TFunction, a: Approval, name: string): Alw
   const offered = approveAlwaysOffered(a);
   const why = offered ? null : approveAlwaysOffWhy(t, a, name);
   if (!offered && !why) return null;
-  return { label: approveAlwaysLabel(t, a), sub: why ?? approveAlwaysHint(t, a, name), offered };
+  return { label: approveAlwaysLabel(t, a), sub: why ?? approveAlwaysMenuHint(t, a, name), offered };
 }
 
 /**

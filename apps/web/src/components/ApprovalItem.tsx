@@ -13,8 +13,8 @@ import {
 import {
   alwaysRoutineName,
   approvalTitle,
-  approveAlwaysHint,
   approveAlwaysLabel,
+  approveAlwaysMenuHint,
   approveAlwaysOffWhy,
   approveAlwaysSeveralHint,
   decisionOutcome,
@@ -178,7 +178,7 @@ export function ApprovalMore({
           <MenuItem
             icon={offered ? "check" : "lock"}
             disabled={!offered}
-            description={why ?? approveAlwaysHint(t, approval, forGood.name)}
+            description={why ?? approveAlwaysMenuHint(t, approval, forGood.name)}
             onSelect={() => forGood.run(approval, also, spot.current)}
           >
             {approveAlwaysLabel(t, approval)}
