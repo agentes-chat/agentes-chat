@@ -15,7 +15,7 @@ const TRAVEL = TRACK.width - 2 * TRACK.inset - KNOB.width;
 export const SWITCH_H = TRACK.height;
 
 /**
- * Our switch (never the native one), the same on both systems (ADR 0337): a white capsule on the soft track while off,
+ * Our switch (never the native one), the same on both systems (ADR 0339): a white capsule on the soft track while off,
  * on the ink while on. Only the track and the knob: the row that holds it (`GroupedRow`, a sheet's action) brings the
  * press, the label, `accessibilityRole="switch"` and the checked state.
  */

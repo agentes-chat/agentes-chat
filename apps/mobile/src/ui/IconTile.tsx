@@ -38,7 +38,7 @@ const TILE_COLORS: Record<TileTint, string> = {
 };
 
 /**
- * An icon in a rounded square. On a screen's paper (ADR 0337) color belongs to people, agents and files, so it is the
+ * An icon in a rounded square. On a screen's paper (ADR 0339) color belongs to people, agents and files, so it is the
  * line icon in ink on a soft plate. In a conversation it is the subject's color (`TILE_TINTS`, graphite where it has
  * none, red for a destructive row) in the agents' body dither, as a role's mark draws it (`RoleMark`, `ditherPaths`),
  * cornered like a face (30%), with our line icon in white over its one-point shadow.

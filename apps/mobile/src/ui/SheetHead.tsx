@@ -36,7 +36,7 @@ import { typeScale } from "./type-scale";
 const LINE = typeScale("ios").title2.lineHeight;
 
 /**
- * The head of every sheet (ADR 0337): what it is about at the start, large and whole, with a quieter line under it and
+ * The head of every sheet (ADR 0339): what it is about at the start, large and whole, with a quieter line under it and
  * a face or a logo before it when it is someone's; the × at the end, and the ‹ before the title on a page that opened
  * from another in the same sheet. One height, one size and one place for the ×, whatever the sheet.
  *

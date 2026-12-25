@@ -12,7 +12,7 @@ import { approvalTable } from "./logic";
 import { useConnectorNamer } from "./parts";
 
 /**
- * What a request is about to write, on a paper of its own in its tray (ADR 0273, ADR 0337): an email as it goes, a
+ * What a request is about to write, on a paper of its own in its tray (ADR 0273, ADR 0339): an email as it goes, a
  * message a connector sends, a description or a comment as the app draws one, or what an agent says it will do in its
  * own request. Nothing for an action that writes no text: its values are in the details.
  *

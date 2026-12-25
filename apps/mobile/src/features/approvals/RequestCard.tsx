@@ -28,7 +28,7 @@ import {
 import { RequestOutcome } from "./RequestOutcome";
 
 /**
- * A request waiting on me, decided where it stands in the inbox (ADR 0273, ADR 0337): its agent with where and when it
+ * A request waiting on me, decided where it stands in the inbox (ADR 0273, ADR 0339): its agent with where and when it
  * asked, what it would do, where it acts and why, then the conversation's two keys, with "Always approve" and the
  * details in its ⋯. A touch on its words opens it whole in its tray. Decided here, the key that did it says how it
  * went, and whoever holds the card takes it away after that (`DECISION_STAYS`).

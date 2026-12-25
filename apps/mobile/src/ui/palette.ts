@@ -14,7 +14,7 @@ import type { OS } from "./type-scale";
  * The phone app's colors (pure: no React Native import, so it is unit-tested). The design system's tokens, made native
  * in both themes (ADR 0035, addendum of 2026-12-22): a bare page, white in light and black in dark, as the screen's own
  * glass; what stands on it one quiet, cool step away; the ink a hair off pure black or white; and color left to faces,
- * to what is mine (`bubble`) and to links. Every ground is that one paper (ADR 0337): a conversation's, where a card is
+ * to what is mine (`bubble`) and to links. Every ground is that one paper (ADR 0339): a conversation's, where a card is
  * the page's own white inside a hairline, and a screen's, where a card is one soft step with no edge (`pageColors`); a
  * sheet is the same paper on glass (`sheetColors`). On Android, Material 3's roles where iOS's system colors and edges
  * would be (`appColors`, `appShadows` with the `os`).
@@ -231,7 +231,7 @@ export function paintSky(color: string | null) {
 }
 
 /**
- * What changes on a screen's paper (ADR 0337): one soft card, a step off the page and with no edge, where there is
+ * What changes on a screen's paper (ADR 0339): one soft card, a step off the page and with no edge, where there is
  * something to act on; what stands in it a step deeper (`sunken`); a hairline and a press that only tint what is under
  * them, the same on the page, on a card and on glass.
  */

@@ -123,6 +123,7 @@ import {
   forgetModelLimit,
   forgetPlanLimit,
   type ModelScope,
+  mayAskPlanAgain,
   movedSession,
   NO_AI_CODES,
   NO_INTERNET_CODES,
@@ -411,6 +412,7 @@ import { openRequestNudge, openRequestsOf, WITHDRAW_REQUEST_TOOL } from "./open-
 import { forgetRunReads, holdsRunReads } from "./outbound";
 import { enqueue, jobsOfRun, PermanentJobError } from "./outbox";
 import { type OutsideMemo, personWords, runReadOutside } from "./outside";
+import { askedFromOutside, readThreadOf } from "./outsider";
 import { assertPersonUnderLimit } from "./person-usage";
 import { placesNote } from "./places";
 import { welcomeSent } from "./product-events";
@@ -571,6 +573,7 @@ import {
 } from "./tool-loading";
 import {
   capTools,
+  EMAIL_RUN,
   EVERY_TOOL,
   groupsWithin,
   isCore,
@@ -580,6 +583,7 @@ import {
   listsEveryTool,
   ON_DEMAND_FIND,
   ON_DEMAND_USE,
+  OWN_MAIL_GROUP,
   presentTools,
   reachesTeammates,
   toolGroupKey,
@@ -594,6 +598,7 @@ import { slowMarks, type TurnTrace, turnRecorder } from "./turn-trace";
 import {
   budgetUsedPercent,
   continuesPastPlan,
+  dropPlanAsks,
   isLongWork,
   joinUsageNote,
   LINE_SAFETY_MS,
@@ -633,7 +638,7 @@ import {
 import { ownLook } from "./web-looks";
 import { WEB_READ_TOOLS } from "./web-tools";
 import { recordWikiReads, retrieveWikiForRun } from "./wiki";
-import { RESTRICTED_HERE, sendHeldToDm } from "./wiki-dm";
+import { RESTRICTED_HERE, RESTRICTED_NOT_HERE, sendHeldToDm } from "./wiki-dm";
 import { withWikiLinks } from "./wiki-links";
 import { lockWorkPlace } from "./work-thread";
 import { autoMovedNote, queuedNote, workMayStart, workStartsNote } from "./work-tools";
@@ -1054,8 +1059,10 @@ export interface Transcript {
   /**
    * Since when (ms) this run waits on usage, across its re-parks, and how far along the re-checks of an unknown
    * reset it is (`LIMIT_LADDER_MS`); `noticed`: its owner heard that the reset is still unknown. Gone once a turn runs.
+   * `asked`: a person asked it to try its plan again now (`resumePlanWaits`), whatever the plan's stored reading says.
+   * On the run, not its job, so it outlives a wait for room or for its computer; gone once its plan refuses.
    */
-  usageWait?: { since: number; step: number; noticed?: boolean; parkedAt?: number; resetsAt?: string };
+  usageWait?: { since: number; step: number; noticed?: boolean; parkedAt?: number; asked?: true };
   /**
    * The provider failed every attempt with a retryable error (I5): the run is parked on `OUTAGE_PARK`'s ladder
    * (`waitId`: the job that resumes it, at `at`) since `since` (ms), `n` times so far. Cleared by the next model call
@@ -2621,14 +2628,18 @@ async function executeRunInner(
     const offer = await scriptOffer(ctx, scheduled).catch(() => null);
     if (offer) await addRunStep(db, run, "context", { scriptOffer: offer }).catch(() => {});
   }
-  // Claude Code defers our tools itself (its ToolSearch): a new run lists every tool the agent has, the same in every
-  // run, instead of the groups a judge picks, so its cached prefix holds across runs and sessions (ADR 0043).
-  if (needsContext && deps.toolsOnDemand && agent && brainOf(agent.brain) === "claude_code") {
-    ctx.loadedGroups = [EVERY_TOOL];
-  }
-  const every = listsEveryTool(ctx);
   let behind: ReturnType<typeof runAuthority> | undefined;
   const authority = () => (behind ??= runAuthority(db, run, claimedTrigger ?? undefined));
+  if (needsContext && deps.toolsOnDemand && agent) {
+    // A person's own message has no email behind it: no read for it.
+    const byEmail = claimedTrigger?.authorType === "person" ? null : await authority();
+    if (strangerMail(byEmail)) ctx.loadedGroups = [EMAIL_RUN];
+    // Claude Code defers our tools itself (its ToolSearch): a new run lists every tool the agent has, the same in every
+    // run, instead of the groups a judge picks, so its cached prefix holds across runs and sessions (ADR 0043). Not in
+    // an email's run, whose locked turn (`turnLock`) has no ToolSearch: it would carry every tool whole on each call.
+    else if (brainOf(agent.brain) === "claude_code" && !mailFed(byEmail)) ctx.loadedGroups = [EVERY_TOOL];
+  }
+  const every = listsEveryTool(ctx);
   /** Read again each time: they may leave while it works. */
   const senderLeft = async () => {
     const now = await runAuthority(db, run, claimedTrigger ?? undefined);
@@ -2687,12 +2698,13 @@ async function executeRunInner(
   let tools = presentTools(granted, isSensitive, ctx.loadedGroups);
   /**
    * Only Claude Code defers our tools itself: a run that lists every tool and thinks with another brain (the model
-   * brain, a mission's Codex) lists the core tools instead, the rest behind `find_tools`.
+   * brain, a mission's Codex) lists the core tools instead, and an email's run its email tools, the rest behind
+   * `find_tools`.
    */
-  const onDemandForOtherBrain = (t: Transcript) => {
+  const onDemandForOtherBrain = async (t: Transcript) => {
     if (!listsEveryTool(ctx)) return;
-    ctx.loadedGroups = [];
-    t.toolGroups = [];
+    ctx.loadedGroups = mailFed(await authority()) ? [OWN_MAIL_GROUP] : [];
+    t.toolGroups = [...ctx.loadedGroups];
     tools = welcomeOnly(presentTools(granted, isSensitive, ctx.loadedGroups));
   };
   /** The groups this run lists since its tools were cut to a provider's cap (`fewerTools`); null: never cut. */
@@ -2777,7 +2789,7 @@ async function executeRunInner(
     return previousRead;
   };
   const autoEarly = needsContext && autoWanted(agent);
-  const groupsJudged = needsContext && deps.toolsOnDemand && judge && granted.length > 0 && !every;
+  const groupsJudged = needsContext && deps.toolsOnDemand && judge && granted.length > 0 && !ctx.loadedGroups;
   // The first run of a person's ask reads what kind of ask it is, for the operator's time per task (ADR 0254).
   const asksKind =
     needsContext &&
@@ -2881,12 +2893,13 @@ async function executeRunInner(
   const judging: Promise<void> | null =
     groupsJudged && judge
       ? (async () => {
-          const [recent, live, previous] = await Promise.all([
+          const [recent, live, previous, behindIt] = await Promise.all([
             recentMessages(),
             // Asked from inside a live file, one attached, or in a file's own conversation: its own tools come with
             // it (ADR 0196 §6, ADR 0199).
             carriesLiveFile(db, run.orgId, trigger?.meta, run.channelId).catch(() => false),
             previousHere(),
+            authority(),
           ]);
           const kept = keptToolGroups(previous, granted);
           // A picture's, a video's or a PDF's conversation sees the file with the Drive's tools too (ADR 0208).
@@ -2895,6 +2908,7 @@ async function executeRunInner(
             ...kept.used,
             ...kept.listed,
             ...(live ? [LIVE_FILES_GROUP, ...(media ? [toolGroupKey({ scope: "drive:read" })] : [])] : []),
+            ...(mailFed(behindIt) ? [OWN_MAIL_GROUP] : []),
           ];
           const choice = await chooseToolGroups(judge, {
             orgId: run.orgId,
@@ -3602,7 +3616,7 @@ async function executeRunInner(
                 // What its code sessions keep comes where everyone here reads the session too, never in background
                 // work (ADR 0215 §19).
                 withSessions: !run.background,
-                heardApart,
+                heardApart: heardApart || (await askedFromOutside(db, run)),
               }),
             )
             .catch(() => ({ text: "", itemIds: [] as string[], matchedIds: [] as string[] }))
@@ -3718,7 +3732,8 @@ async function executeRunInner(
           triggerMessageId: run.triggerMessageId,
         },
       ).catch(() => false);
-      if (held) system.push({ turn: true, found: true, text: `# Restricted content\n${RESTRICTED_HERE}` });
+      const line = held ? RESTRICTED_HERE : RESTRICTED_NOT_HERE;
+      system.push({ turn: true, found: true, text: `# Restricted content\n${line}` });
     }
     if (wikiPages.text) {
       const pageIds = wikiPages.pageIds;
@@ -3816,13 +3831,7 @@ async function executeRunInner(
       system: stableFirst(system),
       messages: context.messages,
       notesAt: context.messages.length - 1,
-      ...(capped
-        ? { toolGroups: [...capped] }
-        : toolChoice
-          ? { toolGroups: toolChoice.groups }
-          : every
-            ? { toolGroups: [EVERY_TOOL] }
-            : {}),
+      ...(ctx.loadedGroups ? { toolGroups: [...ctx.loadedGroups] } : {}),
       ...(tools.some((t) => t.name === PASS_TOOL) ? { passListed: true } : {}),
       sessionParts: sessionPartsKey(system),
       promptKey: sha256(JSON.stringify(keyParts.flatMap(([, value, spread]) => (spread ? value : [value])))),
@@ -4471,6 +4480,7 @@ async function executeRunInner(
       codeSession: ctx.codeSession ?? null,
       routineModel,
       noKey,
+      askedNow: kept.usageWait?.asked,
     });
   brainPlan = await planOfRun(transcript, transcript.standInRefused === true);
   /** The key stands in from this claim's start, and answered no turn of this run yet (`backToOwnBrain`). */
@@ -4549,6 +4559,7 @@ async function executeRunInner(
             moved.to,
             isRightHand(agent) ? await rightHandPerson(db, agent, run) : null,
             isRightHand(agent) ? null : await runAsker(db, agent, run),
+            transcript.usageWait?.asked,
           )
         : null;
     const cut = transcript.interruptedTurn;
@@ -4611,7 +4622,7 @@ async function executeRunInner(
   }
   /** What the run listed before the model brain's cut, for its own plan to take back (`backToOwnBrain`). */
   const listedAtStart = { toolGroups: transcript.toolGroups, loadedGroups: ctx.loadedGroups };
-  if (brainPlan.kind !== "claude_code") onDemandForOtherBrain(transcript);
+  if (brainPlan.kind !== "claude_code") await onDemandForOtherBrain(transcript);
   // The run's effective brain (ADR 0053 §10): shared code reads it, never the agent's stored brain.
   if (run.brain !== brainPlan.kind) {
     await recordRunBrain(db, run.id, brainPlan.kind, brainPlan.session?.machineId);
@@ -4989,7 +5000,9 @@ async function executeRunInner(
   // Brought in without being named: another agent may have answered the same message since (the context
   // stops at the trigger). It reads that before its first call, so it can pass instead of answering twice.
   if (needsContext && policy.mayPass && triggerMessage) {
-    const meanwhile = await repliesAfterTrigger(db, run, triggerMessage, replyThreadId).catch(() => null);
+    const meanwhile = await readThreadOf(db, { ...run, confidential: ctx.confidential })
+      .then((threadId) => repliesAfterTrigger(db, run, triggerMessage, threadId))
+      .catch(() => null);
     if (meanwhile) {
       appendUserText(transcript, meanwhile);
       if (plan.kind !== "model") nextPrompt = [nextPrompt ?? triggerText, meanwhile].join("\n\n");
@@ -5613,6 +5626,15 @@ async function executeRunInner(
       later(() => addRunStep(db, run, "context", { spillBack: { from: refused, code: u.code } }));
       return "moved";
     }
+    // Asked for past its reading and still at its limit: the ones asked for with it follow that, whatever this one does next.
+    if (u.code === "plan_limit" && t.usageWait?.asked) {
+      delete t.usageWait.asked;
+      const machineId = plan.session?.machineId ?? agent.machineId ?? "";
+      const key = usageWaitKey({ code: "plan_limit", machineId, kind: from, accountId: plan.account?.id });
+      // The right hand's start on each person's own plan.
+      const startsOn = t.accountMove || isRightHand(agent) ? null : run.agentId;
+      await dropPlanAsks(db, run.orgId, key, u.scope ? (plan.model ?? "") : null, startsOn);
+    }
     // The account's limit (not one model's), or it is signed out or held by its provider: the next account in the order takes the turn, the
     // right hand's too. An agent pinned to its account waits for it (`nextAccountPlan`). A sign-in a turn found ended
     // moves it once the runner's look after that refusal signs the account out (`signInLookedOut`).
@@ -5728,7 +5750,7 @@ async function executeRunInner(
         ...(autoEffort ? { effort: autoEffort } : {}),
       };
       brain = createBrain(deps, thinker, run, "model", turnToken, () => transcript as Transcript, refusedTools);
-      onDemandForOtherBrain(t);
+      await onDemandForOtherBrain(t);
       await saveTranscript(db, t);
       await recordRunBrain(db, run.id, "model");
       run = { ...run, brain: "model" };
@@ -6467,6 +6489,7 @@ async function executeRunInner(
     const paused = u.code === "usage_pause";
     const machineId = plan.session?.machineId ?? agent.machineId ?? "";
     const wait = t.usageWait ?? { since: now, step: 0 };
+    delete wait.asked;
     const key = budget
       ? usageWaitKey({ code: "budget", agentId: agent.id })
       : usageWaitKey({ code: "plan_limit", machineId, kind: plan.kind, accountId: plan.account?.id });
@@ -6523,10 +6546,7 @@ async function executeRunInner(
     // park after it a first one, open to the next look a minute later.
     const woken = Date.parse(waitedUntil ?? "") > now;
     const steady = woken && wait.parkedAt !== undefined && (waitedSteady || now - wait.parkedAt < REPARK_STEADY_MS);
-    const sameNote = steady && wait.resetsAt === resetsAt;
     wait.parkedAt = now;
-    if (resetsAt) wait.resetsAt = resetsAt;
-    else delete wait.resetsAt;
     t.usageWait = wait;
     const cut = t.interruptedTurn?.cause === "plan_limit";
     const name = planName(plan.kind, plan.account?.provider);
@@ -6612,9 +6632,9 @@ async function executeRunInner(
           return m;
         })
       : null;
-    // Parked again on the same wait, with no new note: its old one offers "Don't run it" again, with the new reset.
-    if (!note && !sameNote)
-      await usageWaitNoteEnded(deps, run, false, u.pause ? undefined : (resetsAt ?? null)).catch(() => {});
+    // Parked again on the same wait, with no new note: its old one, ended as the run went back to work, waits again,
+    // with the new reset.
+    if (!note) await usageWaitNoteEnded(deps, run, false, u.pause ? undefined : (resetsAt ?? null)).catch(() => {});
     t.postedUpTo = t.messages.length;
     if (!u.soon) t.brainNotice = u.code;
     delete t.roomWaitSince;
@@ -6871,6 +6891,11 @@ async function executeRunInner(
   // No count of model calls ends a run: it goes on while it makes progress. Found stuck again (`stuck.ts`) it ends at
   // `stuck.endAt`, after a couple of calls to say where it stands.
   let maxTurns = transcript.stuck?.endAt ?? Number.POSITIVE_INFINITY;
+  let askedPastFull =
+    transcript.usageWait?.asked === true &&
+    plan.kind !== "model" &&
+    storedPlanLimit(plan.usage) !== null &&
+    mayAskPlanAgain(plan.kind, plan.usage, await mayPay(await longNow()));
   let firstTurn = true;
   // Live steering (`live-steer.ts`): while a computer turn is in flight, a person's message goes to it
   // (read at its next tool boundary) instead of waiting for the turn's end; any other time, it waits.
@@ -7040,7 +7065,9 @@ async function executeRunInner(
       if (!taking && run.workId && (await workQueued(db, run.workId))) return parkInWorkQueue();
       if (run.workId && plan.kind === "model" && Date.now() - claimedAt > WORK_JOB_YIELD_MS) return yieldWorkJob();
       // Long work near its limit parks here, between steps: nothing is in flight and the next step reads on.
-      const pause = taking ? null : await longWorkPause();
+      // Asked for past a reading that says the plan is full, its first turn goes: that reading would only pause it again.
+      const pause = taking || askedPastFull ? null : await longWorkPause();
+      askedPastFull = false;
       // At the plan's pause line long work goes on with the next account under it: it pauses on the last one. A free
       // account comes before its owner's paid extra usage too.
       const nextAccount =

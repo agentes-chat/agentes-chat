@@ -1,7 +1,7 @@
 import { createContext, type ReactNode, useContext } from "react";
 
 /**
- * A tray (ADR 0337): one sheet, whose pages take each other's place. What opens from inside it is its next page, with
+ * A tray (ADR 0339): one sheet, whose pages take each other's place. What opens from inside it is its next page, with
  * a way back before its title, never a second sheet over it. Its head stands still over what scrolls, and is told from
  * inside the page (`SheetTitle`), so a page names itself wherever it is shown.
  */

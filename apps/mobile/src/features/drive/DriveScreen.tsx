@@ -51,7 +51,7 @@ import { useDriveView } from "./useDriveView";
 import { useFileDoors } from "./useFileDoors";
 
 /**
- * The Drive (ADR 0337): the workspace's files, each shown as its own page. Its top is a place of the app (`DrivePlace`);
+ * The Drive (ADR 0339): the workspace's files, each shown as its own page. Its top is a place of the app (`DrivePlace`);
  * a folder (`folderId`) is a page pushed over it, the system's back going up the path. `highlightId`: the file "View in
  * Drive" came from, which leads the strip and is marked in the list.
  */

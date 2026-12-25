@@ -73,7 +73,7 @@ export interface SheetProps {
 }
 
 /**
- * The bottom sheet (no dialogs on the phone), a tray (ADR 0337): the system's own, through TrueSheet (iOS's sheet
+ * The bottom sheet (no dialogs on the phone), a tray (ADR 0339): the system's own, through TrueSheet (iOS's sheet
  * presentation, Android's Material bottom sheet). The system draws it, its grabber and corners, dims the screen, drags
  * it, and lifts it over the keyboard; by default it takes its content's height, up to the screen's. Its content is on
  * the sheet's paper (`sheetColors`) and scrolls, and the lists in it lie straight on it from edge to edge

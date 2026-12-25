@@ -217,7 +217,7 @@ export function ThemeColorsOverride({ colors, children }: { colors: AppColors; c
 }
 
 /**
- * The paper a part of the app is drawn on (ADR 0337): a screen's or a sheet's. A card on it is one soft step with no
+ * The paper a part of the app is drawn on (ADR 0339): a screen's or a sheet's. A card on it is one soft step with no
  * edge and no shadow of its own, so the resting elevation (`e1`, and iOS's lit top edge) is none there; what floats
  * over it keeps its own (`e2`, `e3`). A conversation has neither: its cards are messages, on the page's own white.
  */

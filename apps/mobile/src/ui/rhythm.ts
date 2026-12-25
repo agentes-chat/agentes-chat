@@ -44,7 +44,7 @@ export const TOUCH_OF: Readonly<Record<OS, number>> = { ios: 44, android: 48 };
 /** The running system's `TOUCH_OF`. */
 export const TOUCH = TOUCH_OF[Platform.OS === "android" ? "android" : "ios"];
 /**
- * A row's measures in a screen's soft card (ADR 0337), the same on both systems: 54 tall with one line, 16 at the sides,
+ * A row's measures in a screen's soft card (ADR 0339), the same on both systems: 54 tall with one line, 16 at the sides,
  * 10 above and below. A label that wraps starts where a one-line row's sits, its line (22 on iOS, 24 on Android) centred
  * in the row's 54. A face or a mark that leads a row stands in a 36 column, so the words and the hairline over the row
  * start together at 64. Screens that build a row of their own on these (a field, an editor's row) follow.

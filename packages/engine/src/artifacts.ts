@@ -46,7 +46,7 @@ import { ConflictError, ForbiddenError, NotFoundError, ValidationError } from ".
 import { publishChannelEvent, publishListChanged } from "./events";
 import { MODEL_FILE_READ_BYTES, type ModelFile, openForModel, tooBigToReadNote, transcriptKey } from "./file-reader";
 import { FontError, fontMediaType, readFont, sniffFont } from "./fonts/sfnt";
-import { andList, formatBytes, tableToCsv } from "./format";
+import { andList, cutText, formatBytes, tableToCsv } from "./format";
 import { imageSize, pictureSize, videoSize } from "./image-size";
 import { originOfActor } from "./live/access";
 import { type FileConversationSummary, fileConversationSummaries } from "./live/conversation";
@@ -71,6 +71,7 @@ export { tableToCsv };
 import { assertStorageRoom } from "./limits";
 import { can, getMembership, requireActiveMembership } from "./organizations";
 import { runItselfReadOutside } from "./outside";
+import { askedFromOutside } from "./outsider";
 import { markdownToPdf } from "./pdf";
 import { maySql } from "./permissions";
 import { routineCreatorOf } from "./requester";
@@ -732,18 +733,23 @@ export function fileContentType(name: string, given?: string | null): string {
   return plain ? g : "application/octet-stream";
 }
 
-/** The original file name, cleaned: no folders, no control characters, at most 255 characters (extension kept). */
-export function cleanFileName(raw: string): string {
+/**
+ * The original file name, cleaned: no folders, no control characters, at most 255 characters (extension kept).
+ * `untitled`: the name of one with nothing left, which is refused without it.
+ */
+export function cleanFileName(raw: string, untitled?: string): string {
   const base = (raw.split(/[\\/]/).at(-1) ?? "")
     // biome-ignore lint/suspicious/noControlCharactersInRegex: stripping them is the point
     .replace(/[\u0000-\u001f\u007f"]/g, "")
     .trim();
-  if (!base || base === "." || base === "..")
+  if (!base || base === "." || base === "..") {
+    if (untitled) return untitled;
     throw new ValidationError("the file needs a name", "artifact.file_name_required");
+  }
   const max = ARTIFACT_LIMITS.fileNameChars;
   if (base.length <= max) return base;
   const ext = extensionOf(base);
-  return ext && ext.length < 20 ? `${base.slice(0, max - ext.length - 1)}.${ext}` : base.slice(0, max);
+  return ext && ext.length < 20 ? `${cutText(base, max - ext.length - 1)}.${ext}` : cutText(base, max);
 }
 
 const isTextFile = (name: string, contentType: string) =>
@@ -1430,6 +1436,32 @@ function fileClosedToAgent(agentId: string) {
   const named = sql`(${agentId}::uuid = any(${artifacts.agentViewIds}) or ${agentId}::uuid = any(${artifacts.agentEditIds}))`;
   return sql`(coalesce(${artifacts.agentBase}, '') = 'none' and not ${named}
     and (${artifacts.createdByType} <> 'agent' or ${artifacts.createdById} <> ${agentId}))`;
+}
+
+/**
+ * What a search over everything hands an agent, without the files it can't open: in the trash since (the index follows
+ * a moment later) or closed to it (the index doesn't know).
+ */
+export async function fileHitsForAgent<T extends { kind: string; sourceId: string }>(
+  db: Executor,
+  agent: { orgId: string; agentId: string },
+  hits: T[],
+): Promise<T[]> {
+  const ids = hits.filter((h) => h.kind === "file").map((h) => h.sourceId);
+  if (ids.length === 0) return hits;
+  const rows = await db
+    .select({ id: artifacts.id })
+    .from(artifacts)
+    .where(
+      and(
+        eq(artifacts.orgId, agent.orgId),
+        inArray(artifacts.id, ids),
+        isNull(artifacts.deletedAt),
+        not(fileClosedToAgent(agent.agentId)),
+      ),
+    );
+  const open = new Set(rows.map((r) => r.id));
+  return hits.filter((h) => h.kind !== "file" || open.has(h.sourceId));
 }
 
 /** Closed to agents by whoever shares it (ADR 0202), but for the agent that made it or one named on it. */
@@ -2446,6 +2478,12 @@ async function contentOf(deps: ArtifactDeps, a: ArtifactRow, v: VersionRow): Pro
   }
 }
 
+/** What an artifact holds and where it lives, for the server's own work on it (a poll's close): nobody's access is checked. */
+export async function artifactContent(deps: ArtifactDeps, orgId: string, artifactId: string) {
+  const a = await loadArtifact(deps.db, orgId, artifactId);
+  return a && { channelId: a.channelId, content: await contentOf(deps, a, await versionRow(deps.db, a)) };
+}
+
 /**
  * A block's parts at `version`, or null for a page or anything else: what the agent's context computes the block's
  * results from (`blockStateNotes`). The context only names blocks of messages the run already reads.
@@ -3006,8 +3044,10 @@ export async function artifactScope(db: Database, actor: ArtifactActor, orgId: s
     if (await agentRoom(db, orgId, actor.channelId)) ownRoom = madeInRoomSql(actor.channelId);
     if (filters.requesterUserId) {
       const shared = await requesterSharedChannels(db, orgId, actor.agentId, filters.requesterUserId);
-      // A run where the agent isn't a member (the right hand, called by name) still lists that conversation.
+      // A run where the agent isn't a member (the right hand, called by name) still lists that conversation, but not
+      // one asked from outside a channel: it opens a file its thread carries by id.
       const here =
+        !(await askedFromOutside(db, { orgId, agentId: actor.agentId, channelId: actor.channelId })) &&
         (await getMembership(db, filters.requesterUserId, orgId)) &&
         (await readsWhereItLives(db, filters.requesterUserId, orgId, actor.channelId));
       visible = [...new Set([...visible, ...shared, ...(here ? [actor.channelId] : [])])];
@@ -3327,6 +3367,67 @@ async function madeForAgentsOnly(db: Database, orgId: string, artifactId: string
 }
 
 /**
+ * A copy of a file as it is now, in `channelId` (an agent's: its run's conversation). A live file is copied whole: its
+ * document at its head and its pictures (ADR 0196 §8).
+ */
+async function copyArtifact(
+  deps: ArtifactDeps,
+  actor: ArtifactActor,
+  orgId: string,
+  a: ArtifactRow,
+  channelId: string | null,
+): Promise<ArtifactView> {
+  const kind = a.kind;
+  if (isLiveArtifactKind(kind)) return copyLiveArtifact(deps, actor, orgId, a, kind, { channelId });
+  const v = await versionRow(deps.db, a, undefined);
+  const body = (await readVersion(deps, a, v)).body;
+  if (kind !== "file") {
+    return createArtifact(deps, actor, orgId, { title: a.title, content: decode(kind, body), channelId });
+  }
+  return createFileArtifact(deps, actor, orgId, {
+    title: a.title,
+    name: v.fileName ?? "file",
+    bytes: body,
+    contentType: v.contentType,
+    channelId,
+  });
+}
+
+/**
+ * A file of a message a person forwards to `channelId` (ADR 0337): the same one when whoever reads there may open it
+ * already (it lives there, is shared with the workspace or lives in a public channel), else a copy placed there as the
+ * person's. Returns its id, or null for one that doesn't go: deleted, one they can't open, a poll or a choice card,
+ * which belong to the conversation that answers them.
+ */
+export async function bringArtifact(
+  deps: ArtifactDeps,
+  actor: Extract<ArtifactActor, { type: "person" }>,
+  orgId: string,
+  artifactId: string,
+  channelId: string,
+): Promise<string | null> {
+  const a = await loadArtifact(deps.db, orgId, artifactId);
+  if (!a || a.kind === "poll" || a.kind === "choices" || !(await canRead(deps.db, actor, orgId, a))) return null;
+  if (a.channelId === channelId || a.share === "everyone") return a.id;
+  const [origin] = a.channelId
+    ? await deps.db
+        .select({ kind: channels.kind, visibility: channels.visibility })
+        .from(channels)
+        .where(and(eq(channels.id, a.channelId), eq(channels.orgId, orgId)))
+    : [];
+  if (origin?.kind === "channel" && origin.visibility === "public") return a.id;
+  const copy = await copyArtifact(deps, actor, orgId, a, channelId);
+  await recordAudit(deps.db, {
+    orgId,
+    actor: { type: "person", id: actor.userId },
+    action: "artifact.shared",
+    target: { type: "artifact", id: a.id },
+    details: { fromChannelId: a.channelId, toChannelId: channelId, copyId: copy.id },
+  });
+  return copy.id;
+}
+
+/**
  * An agent brings an artifact into its run's conversation (`share_artifact`). Visible here already (same channel,
  * org-wide, shared with the workspace or a public channel, or already where a room's run saves its files): the same
  * file is attached. From a DM or a private channel: a copy is saved here, so the people here can open it, when the
@@ -3412,23 +3513,7 @@ export async function shareArtifact(
   let shared: ArtifactView = view(a, editableKind(a.kind));
   let copied = false;
   if (!openHere) {
-    const kind = a.kind;
-    if (isLiveArtifactKind(kind)) {
-      // A live file is copied whole: its document at its head and its pictures (ADR 0196 §8).
-      shared = await copyLiveArtifact(deps, actor, orgId, a, kind, {});
-    } else {
-      const v = await versionRow(db, a, undefined);
-      const body = (await readVersion(deps, a, v)).body;
-      shared =
-        kind === "file"
-          ? await createFileArtifact(deps, actor, orgId, {
-              title: a.title,
-              name: v.fileName ?? "file",
-              bytes: body,
-              contentType: v.contentType,
-            })
-          : await createArtifact(deps, actor, orgId, { title: a.title, content: decode(kind, body) });
-    }
+    shared = await copyArtifact(deps, actor, orgId, a, null);
     copied = true;
   }
   await recordAudit(db, {

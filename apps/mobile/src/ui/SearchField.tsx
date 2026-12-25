@@ -39,7 +39,7 @@ const AnimatedPressable = Animated.createAnimatedComponent(Pressable);
  */
 export const SEARCH_BAR = { height: 48, side: 16, gap: 12, icon: 22, slop: 13, ripple: 20 } as const;
 
-/** Its ends round, on both systems (ADR 0337): the shape a field to look for something has everywhere in the app. */
+/** Its ends round, on both systems (ADR 0339): the shape a field to look for something has everywhere in the app. */
 export const SEARCH_RADIUS = (ANDROID ? SEARCH_BAR.height : TOUCH) / 2;
 
 export interface SearchFieldProps extends Omit<TextInputProps, "style"> {

@@ -15,7 +15,7 @@ import type { SheetPreview } from "@agenteschat/live/spreadsheet";
 import { htmlLines } from "./html-words";
 
 /**
- * A file as its own page, drawn small (ADR 0337): the first lines of a document, the top of a sheet, a diff's first
+ * A file as its own page, drawn small (ADR 0339): the first lines of a document, the top of a sheet, a diff's first
  * changed lines, a deck's first slide, a board's map, and only for what can't be drawn its type's letters. Pure: what
  * the page shows, from the file's content at its version. `FilePreview` draws it, at any size.
  */

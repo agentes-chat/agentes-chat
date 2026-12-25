@@ -13,7 +13,7 @@ export interface ButtonMetrics {
 export type ButtonSize = "md" | "card" | "sm" | "bar" | "ask";
 
 /**
- * The one main button of a screen or of a sheet, on both systems (ADR 0337): 52 tall, its ends round. As wide as what
+ * The one main button of a screen or of a sheet, on both systems (ADR 0339): 52 tall, its ends round. As wide as what
  * holds it, it is the last thing the eye lands on.
  */
 const MAIN = { height: 52, radius: 26, padding: 24, text: "headline" } as const;

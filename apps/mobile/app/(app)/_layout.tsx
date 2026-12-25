@@ -236,6 +236,8 @@ function AppSheets() {
       {/* "New" over the tabs as the system's new message: two thirds at rest, the whole screen once typing. */}
       <Sheet.Screen name="new" options={o.newMessage} />
       <Sheet.Screen name="share-to" options={o.shareTo} />
+      {/* "Encaminhar" from a message's menu: the conversations a message goes to, found by typing. */}
+      <Sheet.Screen name="forward" options={full} />
       <Sheet.Screen name="switch-computer/[machineId]" options={auto} />
       <Sheet.Screen name="computer-setup" options={auto} />
       {/* The workspaces as a sheet, from a long press on the workspace's mark in the bar (ADR 0154). */}

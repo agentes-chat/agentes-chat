@@ -53,7 +53,7 @@ import { inlineFigure, leadBox, listTextLayout, weights } from "./type-scale";
 const ANDROID = Platform.OS === "android";
 
 /**
- * What leads a row (ADR 0337): a line icon in the row's ink or a service's own logo, 22 in a column of its own so the
+ * What leads a row (ADR 0339): a line icon in the row's ink or a service's own logo, 22 in a column of its own so the
  * words start 52 in; in a list where some row leads with a face, every icon stands in the face's column, so all the
  * words of a list start on one line (64 in).
  */
@@ -202,7 +202,7 @@ const nests = (props: unknown) => {
 export const RowGround = createContext<string | null>(null);
 
 /**
- * A group of rows (ADR 0337), the same on both systems: one soft card a step off the page, with no edge and no shadow,
+ * A group of rows (ADR 0339), the same on both systems: one soft card a step off the page, with no edge and no shadow,
  * its hairlines from the words' start to the card's own margin. On a sheet there is no card: the rows lie straight on it
  * (`SheetLists`). Its name stands over it (`GroupedHeader`), what needs saying under it (`GroupedFooter`). With no rows
  * it draws nothing, never an empty card. `moves`: on a page whose parts make room for each other, its rows do too.

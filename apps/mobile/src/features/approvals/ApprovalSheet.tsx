@@ -62,7 +62,7 @@ import { PlainWords, RequestPaper } from "./RequestPaper";
 
 /**
  * A request, from anywhere (deep link `approval/<id>`: the inbox, a card's "See the whole request", a push), in a tray
- * as tall as what it holds (ADR 0273, ADR 0337). It reads as someone asking: who and where from at its head; what they
+ * as tall as what it holds (ADR 0273, ADR 0339). It reads as someone asking: who and where from at its head; what they
  * will do, large, and why; what they are about to write, on its own paper; then a line for each thing to know before
  * saying yes, what can't be undone the last, over the two buttons. The rest is one touch away and comes back: the
  * values it runs with ("See details"), and in the ⋯ "Always approve" and when its agent asks. Nothing counts down here.

@@ -44,7 +44,7 @@ export interface MenuRow {
 }
 
 /**
- * The app's menu on Android (ADR 0337): Jetpack Compose's `DropdownMenu` through Expo UI, from the box it fills, which
+ * The app's menu on Android (ADR 0339): Jetpack Compose's `DropdownMenu` through Expo UI, from the box it fills, which
  * it takes no touch from. It drops under that box and stays on the screen (at the screen's end, its end on the box's),
  * white over the page and its cards (a step lighter than them in dark), its corners `ANDROID_MENU_CORNER`, with the rest
  * Compose's own (rows 112 to 280 wide): each row a 24-point icon or a face, and its words at the size a list's are. One

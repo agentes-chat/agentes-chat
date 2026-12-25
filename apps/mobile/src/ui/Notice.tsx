@@ -16,7 +16,7 @@ import { OnGlass, Rises, useFieldSurface } from "./useFieldSurface";
  * button's, on the content's edge. On a phone the action goes under the words, as wide as the notice, the primary:
  * the tonal fill vanished into the notice's own. On a wide screen it sits beside them while they fit on one line
  * (`ACT_LINE`), the icon and their first line on the button's middle. A quiet one is the soft card of a screen's paper
- * (ADR 0337); in a conversation it has no fill, a hairline on the page (a gray box read heavier than its one sentence).
+ * (ADR 0339); in a conversation it has no fill, a hairline on the page (a gray box read heavier than its one sentence).
  * A failure stands on its tint. Over a conversation (`floats`) it stands on the message field's glass, where the iPhone
  * has it: the messages pass under it and never through its words.
  */

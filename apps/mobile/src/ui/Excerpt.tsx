@@ -19,7 +19,7 @@ const SPARE = 40;
 const SHADOW = "0 6px 20px rgba(13, 20, 40, 0.09)";
 
 /**
- * What someone wrote, or is about to send, on a paper of its own (ADR 0337): the one thing in a tray that isn't the
+ * What someone wrote, or is about to send, on a paper of its own (ADR 0339): the one thing in a tray that isn't the
  * tray's own words. `head` says to whom, over a hairline. A long text is cut with a fade and `more` opens it whole
  * where it stands. Without `more` it is never cut: what has to be read whole.
  */

@@ -58,7 +58,7 @@ import { waitingOnes } from "./waiting-cards";
 const CARDS_FIRST = 8;
 
 /**
- * The inbox (ADR 0218, ADR 0337). What waits on you is at its top, as cards decided right there (`WaitingStrip`); the
+ * The inbox (ADR 0218, ADR 0339). What waits on you is at its top, as cards decided right there (`WaitingStrip`); the
  * last one gone, the sun comes up over "Nothing waiting for you". The words under them choose what the list shows
  * (`InboxFilters`), by day, in Conversas' own rows: a swipe to the right reads one, to the left it is done, a tap opens
  * where it happened. "Waiting for you" reads the cards down the page, each whole. The list opens with a screen of rows

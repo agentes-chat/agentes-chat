@@ -1,7 +1,7 @@
 import type { Artifact, LivePresent } from "@agenteschat/client";
 
 /**
- * The strip over the Drive (ADR 0337): its last files, whatever folder they are in, each as its own page. Pure: which
+ * The strip over the Drive (ADR 0339): its last files, whatever folder they are in, each as its own page. Pure: which
  * ones, in which order, and what stays put while someone looks.
  */
 

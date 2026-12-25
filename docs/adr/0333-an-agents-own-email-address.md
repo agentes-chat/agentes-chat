@@ -24,6 +24,9 @@ address is on for every agent.
    their email in. The server gives addresses when its operator sets `AGENT_MAIL_API_KEY`, `AGENT_MAIL_API_URL`,
    `AGENT_MAIL_WEBHOOK_SECRET` and `AGENT_MAIL_DOMAIN`, all four or none. Without them there is no address, tool, job
    or screen of it. `AGENT_MAIL_ONLY_ORGS` starts with some workspaces.
+   `AGENT_MAIL_NEW_ADDRESSES=off` stops giving them and touches nothing there is: taking a workspace off the list leaves
+   whoever wrote to its agents with no answer. Meanwhile a copy of an agent, and one whose senders somebody sets, are
+   stored as off and stay so once addresses are given again, until a person turns them on.
 2. **It is a module with its own tables, not a mailbox of ADR 0038.** A mailbox belongs to a person or to the whole
    workspace, and an agent is granted actions in it. Everything that lists, shares, hands over or reads mailboxes
    assumes that owner. An agent's address has none, so as a mailbox it would show up for every member, or in every
@@ -164,6 +167,12 @@ address is on for every agent.
     never the bytes, so one that waits for the provider reads them again and leaves with the same ones or not at all.
     A yes counts only from a place that names the files (`files` on the decision): an app older than them is refused
     with `approval.read_first`, and the watch sends the person to the phone.
+22. **A file of an email that came in opens for a person in the app, and is never kept here.** Each press asks MillionSend for it
+    again (10 MB at most) and hands it on as a download with no type, under its name without hidden characters. None of an
+    email that is held opens, by us or by MillionSend, also when it is put in Spam while the file is on its way.
+23. **In Sent, a conversation whose last sent email didn't arrive says so before anything else.** Its line has one mark. A
+    request that waits for the reader is in the inbox too, and held email in Spam, while this is said nowhere else. A
+    new email that never left has a conversation of its own there, which nobody can answer in.
 
 ## Consequences
 

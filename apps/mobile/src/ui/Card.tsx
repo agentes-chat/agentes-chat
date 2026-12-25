@@ -12,7 +12,7 @@ export interface CardProps {
 }
 
 /**
- * What holds something to act on. On a screen's paper (ADR 0337) one soft card with no edge and no shadow; in a
+ * What holds something to act on. On a screen's paper (ADR 0339) one soft card with no edge and no shadow; in a
  * conversation, white in its hairline, as everything a message carries. Rows placed directly inside get a hairline
  * between them, from where their words start.
  */

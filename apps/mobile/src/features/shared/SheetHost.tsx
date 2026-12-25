@@ -14,7 +14,7 @@ import { Keyboard, type ScrollViewInstance } from "react-native";
 import { createTray, type Tray, TrayBody, useSheetProps, useTrayEdges } from "@/ui";
 
 /**
- * One bottom sheet per screen, a tray (ADR 0337), opened from anywhere inside it (a card in a list row, a header
+ * One bottom sheet per screen, a tray (ADR 0339), opened from anywhere inside it (a card in a list row, a header
  * button): `open(content)` starts a sheet, `push(content)` puts the next step in its place with a way back in the head
  * (the conversation's options to its pins, a member's options), `back()` returns to the step before, and `close()`
  * takes the sheet away, as a flick down does from any step. Keeps sheets out of list cells, where they would be clipped

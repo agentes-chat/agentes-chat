@@ -35,7 +35,7 @@ export interface IconButtonProps {
   small?: boolean;
   /**
    * The round button of a sheet's head (its ×, its ‹) and of a card (its ⋯): one 34 circle in the quiet fill on both
-   * systems (ADR 0337), its target a finger's.
+   * systems (ADR 0339), its target a finger's.
    */
   soft?: boolean;
   disabled?: boolean;

@@ -4688,6 +4688,7 @@
     "showEarlier_other": "Pokaż {{count}} wcześniejszego e-maila",
     "date": "Data",
     "to": "do {{people}}",
+    "downloadFile": "Pobierz {{name}}",
     "approvedBy": "Zatwierdził(a) {{person}}",
     "approvedByGone": "Zatwierdzono przez osobę, której już tu nie ma",
     "answeredItself": "Odpowiedź wysłana samodzielnie",
@@ -4927,6 +4928,8 @@
     "resumed": "{{agent}} wraca do pracy",
     "ended": "Ta praca zakończyła się przed wznowieniem",
     "canceled": "Anulowano. Nie uruchomi się, gdy limit się odnowi.",
+    "tryNow": "Spróbuj teraz",
+    "trying": "Trwa próba",
     "dontRun": "Nie uruchamiaj",
     "dontRunThese": "Nie uruchamiaj tych {{count}}",
     "dontRunHint": "Anuluj: nic się nie uruchomi, gdy limit się odnowi",
@@ -5728,9 +5731,11 @@
     "inWorkspace": "W przestrzeni roboczej",
     "notInChannel": "spoza kanału",
     "everyone": "Wszyscy w tej rozmowie, osoby i agenci",
-    "offer": "{{name}} nie jest na kanale i nie zobaczy wzmianki.",
+    "offer": "{{name}} nie jest na tym kanale.",
     "add": "Dodaj do kanału",
     "dismiss": "Nie teraz",
+    "askOnce": "Zapytaj raz",
+    "askOnceOn": "{{name}} odpowie tylko na tę wiadomość.",
     "added": "{{name}} dołącza do kanału."
   },
   "adminAsk": {
@@ -5885,7 +5890,7 @@
       "personalEmptyText": "Te elementy widzisz tylko ty, a twoi agenci używają ich tylko wtedy, gdy o to poprosisz.",
       "teamEmpty": "Udostępniaj loginy bez przekazywania haseł",
       "teamEmptyPersonal": "Trzymaj wspólne loginy w jednym miejscu",
-      "teamEmptyText": "Zapisz raz login, klucz lub dane kontaktowe i wybierz, którzy agenci mogą tego używać.",
+      "teamEmptyText": "Zapisz raz login, klucz, certyfikat lub dane kontaktowe i wybierz, którzy agenci mogą tego używać.",
       "sharedEmpty": "Jeszcze nic ci nie udostępniono",
       "sharedEmptyText": "Gdy ktoś udostępni ci login lub klucz zespołu, pojawi się tutaj.",
       "sharedEmptyTextPersonal": "Gdy ktoś stąd udostępni ci login lub klucz, pojawi się tutaj."
@@ -5946,17 +5951,21 @@
     "kind": {
       "login": "Login",
       "key": "Klucz",
+      "certificate": "Certyfikat",
       "contact": "Kontakt",
       "loginText": "Nazwa użytkownika i hasło do strony internetowej",
       "keyText": "Klucz, którego twoi agenci używają w poleceniu",
+      "certificateText": "Plik, którym agenci podpisują lub logują się w poleceniach",
       "contactText": "Dane, które agenci wpisują w formularzach"
     },
     "kindPlural": {
       "login": "loginy",
       "key": "klucze",
+      "certificate": "certyfikaty",
       "contact": "kontakty",
       "loginTitle": "Loginy",
       "keyTitle": "Klucze",
+      "certificateTitle": "Certyfikaty",
       "contactTitle": "Kontakty"
     },
     "scope": {
@@ -5973,6 +5982,7 @@
       "loginPlaceholder": "Firmowy e-mail",
       "loginPlaceholderPersonal": "Prywatny e-mail",
       "keyPlaceholder": "Klucz płatności",
+      "certificatePlaceholder": "Certyfikat firmy",
       "contactPlaceholder": "Dane do faktury",
       "website": "Strona internetowa",
       "websitePlaceholder": "app.example.com",
@@ -5984,11 +5994,16 @@
       "keyNameHelp": "Twoi agenci używają klucza pod tą nazwą w poleceniu.",
       "keyNamePlaceholder": "ACME_API_KEY",
       "value": "Wartość",
+      "certificateFile": "Plik certyfikatu",
+      "certificatePassword": "Hasło certyfikatu",
+      "certificatePasswordPlaceholder": "Jeśli je ma",
+      "certificateNameHelp": "Twoi agenci używają certyfikatu pod tą nazwą w poleceniu. Każde użycie czeka na zgodę, chyba że agent nigdy nie pyta.",
       "description": "Notatka dla twoich agentów",
       "descriptionHelp": "Kiedy go używać i do czego służy. Agenci czytają to, aby wybrać właściwy.",
       "descriptionPlaceholder": {
         "login": "Konto, którego używamy do publikowania postów",
         "key": "Do usługi płatności, tryb testowy",
+        "certificate": "Podpisuje aplikację na komputer przed każdym wydaniem",
         "contact": "Do faktur firmy"
       }
     },
@@ -6019,6 +6034,7 @@
       "keyName": "Użyj wielkich liter, cyfr i _, zaczynając od litery, na przykład `ACME_API_KEY`.",
       "password": "Wpisz hasło.",
       "value": "Wpisz wartość.",
+      "certificate": "Wybierz plik certyfikatu.",
       "contact": "Wypełnij co najmniej jedno pole."
     },
     "item": {
@@ -6026,7 +6042,7 @@
       "missingText": "Nie ma go już w {{source}}. Agenci nie mogą go używać, dopóki nie wróci.",
       "editIn": "Edytuj go w {{source}}. Zmiany dotrą tutaj przy następnej synchronizacji.",
       "unreadable": "Nie można tu odczytać danych tego kontaktu. Osoba, która nim zarządza, może wpisać je ponownie i zapisać.",
-      "ownFirst": "Jest więcej niż jeden {{name}}. Gdy agenci pracują dla ciebie, używają twojego klucza osobistego.",
+      "ownFirst": "Jest więcej niż jeden element {{name}}. Gdy agenci pracują dla ciebie, używają twojego osobistego elementu.",
       "hidden": "Ukryte",
       "endsIn": "kończy się na {{hint}}",
       "noValue": "Nic nie zapisano",
@@ -6703,6 +6719,7 @@
     },
     "titles": {
       "run_code": "Uruchomić polecenie",
+      "certificate": "Użyć certyfikatu {{name}}",
       "clone_coding_project": "Sklonuj i dodaj projekt",
       "upload_file": "Wyślij {{path}} na Drive",
       "run_skill_script": "Użyć skilla {{skill}}",
@@ -7095,6 +7112,11 @@
       "proposalAppliedAuto_other": "Automatycznie zastosowano {{count}} ulepszenia",
       "changeRequestAgent": "<b>{{name}}</b> prosi o nowego agenta: <b>{{agent}}</b>",
       "changeRequestAction": "<b>{{name}}</b> prosi o zmianę w przestrzeni roboczej",
+      "changeRequestTeam_one": "<b>{{name}}</b> proponuje zespół: <b>{{count}} agent</b>",
+      "changeRequestTeam_few": "<b>{{name}}</b> proponuje zespół: <b>{{count}} agenci</b>",
+      "changeRequestTeam_many": "<b>{{name}}</b> proponuje zespół: <b>{{count}} agentów</b>",
+      "changeRequestTeam_other": "<b>{{name}}</b> proponuje zespół: <b>{{count}} agenta</b>",
+      "changeRequestSkill": "<b>{{name}}</b> prosi o zainstalowanie umiejętności <b>{{skill}}</b>",
       "approvalCover": "<b>{{name}}</b> wybrał(a) cię w Kto zatwierdza za mnie",
       "approvalCoverDeclined": "<b>{{name}}</b> nie będzie już zatwierdzać za ciebie",
       "approvalCoverEnded": "<b>{{name}}</b> zakończył(a) zastępstwo w zatwierdzaniu za ciebie",
@@ -10121,7 +10143,7 @@
     },
     "vault_read": {
       "label": "Wgląd w Vault",
-      "description": "Wgląd w loginy, klucze i dane kontaktowe, które Vault mu udostępnia, oraz korzystanie z nich. Wpisuje zapisane hasła i używa zapisanych kluczy, nigdy ich nie widząc."
+      "description": "Wgląd w loginy, klucze, certyfikaty i dane kontaktowe, które Vault mu udostępnia, oraz korzystanie z nich. Wpisuje zapisane hasła i używa zapisanych kluczy, nigdy ich nie widząc."
     },
     "vault_write": {
       "label": "Edycja kontaktów w Vault",
@@ -10574,16 +10596,11 @@
     "unreadElsewhere_other": "{{count}} zadania z nieprzeczytanymi wiadomościami tu nie widać.",
     "conversation": {
       "button": "Rozmowa",
-      "toggle_one": "Rozmowa, {{count}} wiadomość",
-      "toggle_few": "Rozmowa, {{count}} wiadomości",
-      "toggle_many": "Rozmowa, {{count}} wiadomości",
-      "toggle_other": "Rozmowa, {{count}} wiadomości",
       "title": "Rozmowa o zadaniu",
       "messages_one": "{{count}} wiadomość",
       "messages_few": "{{count}} wiadomości",
       "messages_many": "{{count}} wiadomości",
       "messages_other": "{{count}} wiadomości",
-      "open": "Otwórz",
       "start": "Porozmawiaj o zadaniu",
       "close": "Zamknij rozmowę"
     },
@@ -16800,7 +16817,7 @@
     "cancelled": "Połączenie anulowano. Nic się nie zmieniło.",
     "expired": "Ten link wygasł. Zacznij od nowa w Aplikacjach.",
     "used": "Ten link został już użyty. Jeśli połączenie się nie udało, zacznij od nowa w Aplikacjach.",
-    "otherAccount": "Dokończ na koncie, które to rozpoczęło. Ta przeglądarka jest zalogowana na inne.",
+    "otherAccount": "Zacznij od nowa na koncie, które to rozpoczęło. Ta przeglądarka jest zalogowana na inne.",
     "failed": "Nie udało się połączyć. Spróbuj ponownie za chwilę."
   },
   "repos": {
@@ -19750,6 +19767,8 @@
       "accountStart": "Komputer nie mógł rozpocząć logowania. Sprawdź, czy jest włączony, i spróbuj ponownie.",
       "accountInUse": "To konto myśli już dla innego agenta.",
       "noAiYet": "Nadal nie ma połączonej AI.",
+      "noSummaryAi": "Do podsumowywania czatów potrzebny jest klucz API. Administrator może go dodać w ustawieniach przestrzeni roboczej.",
+      "nothingToSumUp": "Nie ma tu nic do podsumowania.",
       "filePurged": "Ten plik usunięto ponad 30 dni temu i nie może wrócić.",
       "looksSecret": "To wygląda na hasło lub klucz, a wszyscy tutaj by to zobaczyli. Lepiej poproś agenta, żeby poprosił o to prywatnie.",
       "blockSpec": "Ten blok ma błąd w częściach lub formułach, więc nie można go pokazać. Popraw go i spróbuj ponownie.",
@@ -19797,7 +19816,12 @@
     "agentEmail": {
       "stillHeld": "Zostaje w spamie. Nadal nie jest bezpieczny.",
       "releaseOff": "Ten agent nie odbiera teraz e-maili. Najpierw włącz jego e-mail.",
-      "heldGone": "Ten e-mail nie jest już przechowywany, więc nie można go otworzyć."
+      "heldGone": "Ten e-mail nie jest już przechowywany, więc nie można go otworzyć.",
+      "fileGone": "Ten plik nie jest już przechowywany. Poproś nadawcę, aby wysłał go ponownie.",
+      "fileHeld": "Ten e-mail jest teraz wstrzymany, więc nie można otworzyć jego plików.",
+      "fileVirus": "Ten e-mail zawiera wirusa, więc nie można otworzyć jego plików.",
+      "fileTooLarge": "Ten plik ma ponad {{maxMb}} MB i jest za duży, aby go tu otworzyć. Poproś nadawcę o link.",
+      "serviceDown": "Usługa e-mail teraz nie odpowiada. Spróbuj ponownie za minutę."
     },
     "emailDomain": {
       "invalid": "Wpisz własną domenę, na przykład example.com.",
@@ -19889,6 +19913,9 @@
       "titleNoLetters": "Tytuł musi zawierać litery lub cyfry.",
       "lockAdminsOnly": "Tylko administratorzy blokują strony."
     },
+    "forwardGone": "Tej wiadomości już tam nie ma albo nie możesz jej zobaczyć.",
+    "forwardConfidential": "Poufnych wiadomości nie można przekazywać dalej.",
+    "forwardNothing": "W tej wiadomości nie ma nic do przekazania.",
     "replyGone": "Wiadomości, na którą odpowiadasz, już tu nie ma.",
     "media": {
       "off": "GIF-y i naklejki są wyłączone w tej przestrzeni roboczej.",
@@ -20053,7 +20080,8 @@
       "notRestartable": "Ta odpowiedź już się zaczęła, więc nie może zacząć się od nowa. Wyślij swoją wiadomość ponownie.",
       "notRestartableVoice": "Ta odpowiedź już się zaczęła, więc nie może zacząć się od nowa. Nagraj swoją wiadomość ponownie.",
       "cancelForbidden": "Zatrzymać może tylko osoba, która prosiła, właściciel agenta albo administrator.",
-      "answerForbidden": "Może to zrobić tylko osoba, która prosiła, właściciel agenta albo administrator."
+      "answerForbidden": "Może to zrobić tylko osoba, która prosiła, właściciel agenta albo administrator.",
+      "retryMayCharge": "Próba teraz mogłaby zużyć płatne użycie właściciela planu. Praca zostanie wznowiona po zresetowaniu limitu."
     },
     "artifact": {
       "fileTooLarge": "Plik przekracza {{max}}, czyli limit na plik.",
@@ -20233,7 +20261,10 @@
       "notHttps": "Użyj adresu zaczynającego się od https://",
       "keyNameInvalid": "Użyj w nazwie wielkich liter, cyfr i _, na przykład `ACME_API_KEY`.",
       "keyNameReserved": "Ta nazwa jest zarezerwowana. Wybierz inną.",
-      "keyNameTaken": "Klucz o tej nazwie jest tu już zapisany.",
+      "keyNameTaken": "Ta nazwa jest tu już używana.",
+      "certificatePasswordName": "{{name}} to nazwa hasła certyfikatu {{certificate}}. Nie można zapisać tu obu: użyj innej nazwy.",
+      "certificateType": "Wybierz plik .pfx, .p12 lub .pem.",
+      "certificateTooLarge": "Ten plik jest za duży (najwyżej 32 KB).",
       "contactEmpty": "Wypełnij co najmniej jedno pole.",
       "teamNeedsPermission": "Elementy zespołu mogą zapisywać tylko osoby, które zarządzają danymi uwierzytelniającymi.",
       "externalReadOnly": "To pochodzi z menedżera haseł. Zmień to tam.",
@@ -22170,7 +22201,7 @@
       "members": "Kto jest w przestrzeni roboczej.",
       "invites": "Kto może wejść i co dostaje.",
       "roles": "Każda rola dodaje uprawnienia, kanały i agentów.",
-      "vault": "Hasła, klucze i kontakty twoich agentów. Haseł nigdy nie widzą.",
+      "vault": "Hasła, klucze, certyfikaty i kontakty twoich agentów. Haseł nigdy nie widzą.",
       "access": "Z czego może korzystać każdy agent: jeden poziom na aplikację.",
       "connectors": "Aplikacje i serwery MCP, podłączone dla zespołu albo tylko dla ciebie.",
       "skills": "Instrukcje, które agenci otwierają, gdy ich potrzebują.",
@@ -22726,6 +22757,21 @@
       "cached": "{{percent}} tego, co przeczytały modele, pochodziło z cache."
     },
     "empty": "Brak użycia AI w tym okresie."
+  },
+  "forward": {
+    "action": "Przekaż dalej",
+    "title": "Przekaż wiadomość dalej",
+    "from": "Przekazano od: <who/>",
+    "search": "Osoba, agent lub kanał",
+    "to": "Dokąd trafi",
+    "comment": "Napisz komentarz",
+    "most": "Najwyżej {{count}} rozmów naraz.",
+    "sentTo": "Przekazano do: {{names}}",
+    "sentToMany_one": "Przekazano do {{count}} rozmowy",
+    "sentToMany_few": "Przekazano do {{count}} rozmów",
+    "sentToMany_many": "Przekazano do {{count}} rozmów",
+    "sentToMany_other": "Przekazano do {{count}} rozmowy",
+    "failed": "Nie przekazano do: {{names}}. {{reason}}"
   },
   "usageShare": {
     "title": "Udostępnij",
@@ -24071,7 +24117,7 @@
     },
     "vault_list": {
       "label": "Sprawdź Vault",
-      "description": "Wyświetla loginy, klucze i kontakty udostępnione agentowi, nigdy hasła ani klucza."
+      "description": "Wyświetla loginy, klucze, certyfikaty i kontakty udostępnione agentowi, nigdy hasła ani klucza."
     },
     "vault_save": {
       "label": "Zapisz w Vault",

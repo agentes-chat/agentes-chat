@@ -37,7 +37,7 @@ const COVERED_MS = 600;
 const TABS_ROUTE = "(tabs)";
 
 /**
- * The menu under the app's four places (ADR 0035, addendum of 2026-12-22; ADR 0337): the workspaces, the places of the
+ * The menu under the app's four places (ADR 0035, addendum of 2026-12-22; ADR 0339): the workspaces, the places of the
  * one you are in and you. The tabs lie over it and slide off to the right, under the finger that pulls the place in
  * front or at a tap on its name; a strip of it stays in sight, and a tap on that, a pull to the left or Android's back
  * brings it over again.

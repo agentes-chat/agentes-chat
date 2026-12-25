@@ -75,7 +75,7 @@ const SPLIT_OPTIONS = { headerShown: false };
 const LIST_OPTIONS = { headerShown: true };
 
 /**
- * Agentes (ADR 0337): the team, whoever is doing something first. Who is at work is at its top, a card each with what
+ * Agentes (ADR 0339): the team, whoever is doing something first. Who is at work is at its top, a card each with what
  * it is on (`AtWorkStrip`); under them the words that choose who shows (`AgentsFilters`), then everybody, in Conversas'
  * own rows: who waits on you, the right hand, and the rest by department, by your latest conversation or by name. A row
  * says one thing of its agent and a press opens it: our conversation, or where it waits on you; its face opens its page,

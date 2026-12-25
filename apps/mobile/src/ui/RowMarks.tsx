@@ -6,7 +6,7 @@ import { useTheme } from "./theme";
 const ANDROID = Platform.OS === "android";
 
 /**
- * The marks at a row's end, in points, the same three on both systems (ADR 0337): a chevron, a menu's up-down mark and
+ * The marks at a row's end, in points, the same three on both systems (ADR 0339): a chevron, a menu's up-down mark and
  * the chosen check. Google's glyphs a size up, as they fill less of their box.
  */
 export const ROW_MARK = ANDROID

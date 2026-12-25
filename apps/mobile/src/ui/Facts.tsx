@@ -14,7 +14,7 @@ import { useTheme } from "./theme";
 const GAP = SPACE[3];
 
 /**
- * What there is to know before deciding, one line each (ADR 0337): a tray's facts lie straight on it, a step lower and
+ * What there is to know before deciding, one line each (ADR 0339): a tray's facts lie straight on it, a step lower and
  * quieter than the rows of a list to choose from, their hairlines starting where their words do. Only `Fact`s inside,
  * and what isn't there leaves no line. As something over them opens in place, they go down with it.
  */

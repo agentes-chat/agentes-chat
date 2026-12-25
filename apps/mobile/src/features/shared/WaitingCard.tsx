@@ -53,7 +53,7 @@ export interface WaitingCardProps {
 }
 
 /**
- * One thing waiting on you, on a screen's paper (ADR 0337): a soft card of its own, in the shape and with the keys of
+ * One thing waiting on you, on a screen's paper (ADR 0339): a soft card of its own, in the shape and with the keys of
  * the conversation's request card (ADR 0273), whose corner is its keys' and the 8 they stand from its edges. Who asks
  * leads it, with where and when under the name and its ⋯ at the end. Then what it takes in words, the card's one strong
  * line, and why in muted. The answer is last, its main key the one strong button. A touch on the words opens it whole.

@@ -43,7 +43,7 @@ export function NoRequest({ query, rows }: { query: ReturnType<typeof useApprova
 }
 
 /**
- * "Request details", a page of the request's tray (ADR 0273, ADR 0337): what the agent will do, the service and each
+ * "Request details", a page of the request's tray (ADR 0273, ADR 0339): what the agent will do, the service and each
  * value it runs with in words, with the exact call under them (only this once, with these values); then where it came
  * from (when and where it was asked, a routine or nobody watching), who may decide while it waits and until when it
  * holds; for who manages its agent while it waits, when that agent asks (ADR 0173: the choice, what it does, and that

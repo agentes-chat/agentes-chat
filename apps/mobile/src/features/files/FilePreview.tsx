@@ -18,7 +18,7 @@ import { pictureFade, pictureKey, useRemoteFile, useTilePicture } from "./source
 import { VideoStill } from "./VideoPlayer";
 
 /*
- * A file as its own page, drawn small (ADR 0337): never an icon of its type. What it shows is `pageOf`'s; here it is
+ * A file as its own page, drawn small (ADR 0339): never an icon of its type. What it shows is `pageOf`'s; here it is
  * printed on white paper, at the size of the box it is given, from a card of the Drive to a picture before a name.
  */
 

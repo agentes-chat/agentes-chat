@@ -5,7 +5,7 @@ import { daysBetween } from "@agenteschat/client/lib/format";
 import type { FileRef } from "../files/logic";
 
 /**
- * The Drive on the phone (ADR 0337): its types and which of them have a word over the list, what it asks the server
+ * The Drive on the phone (ADR 0339): its types and which of them have a word over the list, what it asks the server
  * for, and its list's headings. Pure: the screen draws it.
  */
 

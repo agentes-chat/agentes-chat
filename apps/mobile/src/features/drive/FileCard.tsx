@@ -18,7 +18,7 @@ const PAGE = 120;
 const FACES = 18;
 
 /**
- * A file as a card (ADR 0337), over the Drive's list and in its grid: the top of its page as large as it reads, its
+ * A file as a card (ADR 0339), over the Drive's list and in its grid: the top of its page as large as it reads, its
  * name, and who changed it last or is changing it now. While an agent writes in a page that shows all of it, a caret in
  * the agent's colour stands after the last words.
  */

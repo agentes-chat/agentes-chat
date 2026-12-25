@@ -30,7 +30,7 @@ export function useBeat(on: boolean) {
 }
 
 /**
- * An agent's work as a row of pixels in its colour (ADR 0337: what lives is drawn in pixels): the steps done in its
+ * An agent's work as a row of pixels in its colour (ADR 0339: what lives is drawn in pixels): the steps done in its
  * deep tone, the one it is on beating in its light one, and what is left, where a plan says how much, in a quiet gray.
  * The words of the same thing are read aloud by what holds it. As tall with no step as with all of them.
  */

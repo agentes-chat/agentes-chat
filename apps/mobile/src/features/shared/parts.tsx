@@ -762,7 +762,7 @@ const styles = StyleSheet.create({
  * shadow (e2 for what asks for you: an approval) and lit top edge. The line keeps a white card's edge on the white
  * page, where the shadow alone left it to faint gray (a 1dp outline on Android, as its containers'). Under a message's
  * words in a conversation of bubbles, the bubbles' own gray with no hairline and no shadow (`BubblePartContext`): the
- * card is a bubble of that message (ADR 0259, addendum of 2026-12-14). On a screen's paper (ADR 0337), the one soft
+ * card is a bubble of that message (ADR 0259, addendum of 2026-12-14). On a screen's paper (ADR 0339), the one soft
  * card with its corner, no edge and no shadow (e1), or a plate that floats over the paper on its shadow alone (e2).
  */
 export function useSurface(elevation: "e1" | "e2" = "e1") {

@@ -34,7 +34,7 @@ import { FilePage } from "./FilePreview";
 import { type PublicLink, usePublicLink } from "./PublicLink";
 
 /**
- * Compartilhar on the phone (ADR 0157, 0202, 0337), in a tray led by the file's own small page: who sees it, opening on
+ * Compartilhar on the phone (ADR 0157, 0202, 0339), in a tray led by the file's own small page: who sees it, opening on
  * the levels (`FileAccessPage`), its public link as a switch (`usePublicLink`), and at the foot the one thing people
  * come for, its link, which says it was copied and goes. While the file has a public link, that is the one to copy.
  */

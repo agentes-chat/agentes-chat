@@ -33,7 +33,7 @@ const ANDROID = Platform.OS === "android";
 const THUMB_SHADOW = "0px 1px 3px rgba(0, 0, 0, 0.12)";
 
 /**
- * One choice among a few, the same capsule on both systems (ADR 0337): the choice slides along a soft track with round
+ * One choice among a few, the same capsule on both systems (ADR 0339): the choice slides along a soft track with round
  * ends. The corners stay the same as the choice changes, including while a finger is down.
  */
 export function Segmented({ items, value, onChange, wide = false, size }: SegmentedProps) {

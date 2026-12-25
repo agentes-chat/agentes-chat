@@ -20,7 +20,7 @@ export interface FileDoors {
 }
 
 /**
- * A file in the Drive's list (ADR 0337), in Conversas' own row: its page where a face would be, its name, and who
+ * A file in the Drive's list (ADR 0339), in Conversas' own row: its page where a face would be, its name, and who
  * changed it last or who is changing it now, by their faces. At its end a quiet lock on one not everyone sees (its
  * share page says who does) and who has it open. A tap opens it, a hold brings its menu.
  */
