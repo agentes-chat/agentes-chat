@@ -13,6 +13,8 @@ export const DEVICE_ACTIONS = [
   "fill",
   "select",
   "set",
+  "add",
+  "replace",
   "press",
   "wait",
   "say",
@@ -48,6 +50,10 @@ type BrowserStep =
   | { action: "mark"; tab: string; ref: string; to: string }
   /** `set`: whatever the control takes, a text, one of its options, a slider's number or a switch's on and off. */
   | { action: "fill" | "select" | "set"; tab: string; ref: string; text: string }
+  /** At the end of what a field or an editor holds: what others wrote there stays as it is. */
+  | { action: "add"; tab: string; ref: string; text: string }
+  /** In place of the words the step names, up to those of `to` if it has them, in a text. Its ref says nothing either. */
+  | { action: "replace"; tab: string; ref: string; to?: string; text: string }
   | { action: "press"; tab: string; ref: string; key: (typeof DEVICE_KEYS)[number] }
   | { action: "scroll"; tab: string; pixels: number }
   /** To one control, or the part of the page around it: of a long page, `read` fits only the first of them. */
@@ -272,9 +278,13 @@ function browserStep(input: unknown): BrowserStep | null {
     case "fill":
     case "select":
     case "set":
-      return handle(ref) && typeof text === "string" && text.length <= DEVICE_LIMITS.input
-        ? { action, tab, ref, text }
-        : null;
+    case "add":
+    case "replace": {
+      if (!handle(ref) || typeof text !== "string" || text.length > DEVICE_LIMITS.input) return null;
+      if (action !== "replace") return action === "add" && !text.trim() ? null : { action, tab, ref, text };
+      if (to !== undefined && (typeof to !== "string" || !to.trim() || to.length > 240)) return null;
+      return { action, tab, ref, text, ...(to === undefined ? {} : { to }) };
+    }
     default:
       return null;
   }
@@ -318,6 +328,8 @@ function names(on: string): string[] {
   }
   return all;
 }
+/** What names words of the page's text, and no control. */
+const QUOTES = new Set<BrowserAction>(["mark", "replace"]);
 /** A key pressed on nothing named goes to the control the step before it used, as after typing. */
 function onKeys(steps: PlanStep[]): PlanStep[] {
   const all: PlanStep[] = [];
@@ -336,7 +348,8 @@ function onKeys(steps: PlanStep[]): PlanStep[] {
  */
 export const spelledOut = (steps: PlanStep[]): PlanStep[] =>
   onKeys(steps).flatMap((step) => {
-    if (!named(step)) return [step];
+    // Words of a text are as they stand there, braces and all.
+    if (!named(step) || QUOTES.has(step.action)) return [step];
     const all = names(step.on ?? "").map((on) => ({ ...step, on }));
     // Words are said once, at the first of them.
     return step.action === "say" ? all.slice(0, 1) : all;
@@ -495,19 +508,26 @@ function folded(names: string[]): string[] {
     of && numbers.length > 1 ? of.replace("{}", () => `{${ranges(numbers)}}`) : name,
   );
 }
+/** Of a long text its beginning says which it is. */
+const LONG = 160;
+const inLine = (text: unknown) => {
+  const line = `${text}`.replaceAll("\n", "\\n");
+  return line.length > LONG ? `${line.slice(0, LONG)}…` : line;
+};
 /** Those a script has another word for. */
 const WRITTEN: Partial<Record<BrowserAction, string>> = { double_click: "double", mark: "select text" };
 /** Steps as their agent writes them, a row of them as one line. */
 export function scriptLines(steps: PlanStep[]): string[] {
   const all: { verb: string; rest: string; names: string[] }[] = [];
   for (const { action, on, in: among, ref, text, key, url, to } of steps) {
-    const words = action === "mark" ? `"${on}"` : on;
+    const words = QUOTES.has(action) ? `"${on}"` : on;
     const name = typeof words === "string" ? words : typeof ref === "string" ? ref : "";
     const press = typeof key === "string" ? `press ${key}` : "";
     const verb = press ? `${press}${name && " @"}` : (WRITTEN[action] ?? action);
-    const value =
-      action === "set" ? ` = ${text}` : action === "drag" ? ` to ${to}` : action === "mark" ? ` to "${to}"` : "";
-    const rest = `${among ? ` @ ${among}` : ""}${value}`;
+    const end = action === "drag" ? ` to ${to}` : QUOTES.has(action) && to ? ` to "${to}"` : "";
+    const value = ["set", "add", "replace"].includes(action) ? ` = ${inLine(text)}` : "";
+    const where = among ? ` @ ${among}` : "";
+    const rest = `${QUOTES.has(action) ? end + where : where + end}${value}`;
     const last = all.at(-1);
     if (action === "say" || !name) all.push({ verb: [verb, text ?? url ?? ""].join(" ").trim(), rest: "", names: [] });
     else if (last?.names.length && last.verb === verb && last.rest === rest) last.names.push(name);
@@ -561,7 +581,7 @@ export async function untilOver<T extends { over: boolean; most: number }>(
 const MANY_LEFT = 3;
 /** How often it is looked at whether the steps got past the one that has to be seen first. */
 const AHEAD_MS = 40;
-const SETS = new Set<BrowserAction>(["click", "set", "say"]);
+const SETS = new Set<BrowserAction>(["click", "set", "add", "say"]);
 /**
  * Not one that can only set what is in the tab the plan is on. Of the others the page tells. What comes after a
  * colleague's work is done to a page nobody has seen yet.

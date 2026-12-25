@@ -203,6 +203,8 @@ test("steps read back as the lines they were written in", () => {
     "read Tune",
     "drag Card {1,2} @ To do to Done",
     'select text "Good morning" to "all of you."',
+    "add Notes = Two lines\\nof {1,2}",
+    'replace "gain {1,2}" to "end" @ Song = gain 3',
     "click Clip 4",
     "click Clip 4",
     "click Save",

@@ -19,6 +19,8 @@ export interface BrowserScript {
 
 type Verb =
   | "set"
+  | "add"
+  | "replace"
   | "drag"
   | "press"
   | "wait"
@@ -46,6 +48,9 @@ const VERBS: Record<string, Verb> = {
   type: "set",
   select: "set",
   choose: "set",
+  add: "add",
+  append: "add",
+  replace: "replace",
   press: "press",
   key: "press",
   wait: "wait",
@@ -100,13 +105,38 @@ function passageIn(line: string): PlanStep | undefined {
   return first && last ? { action: "mark", on: first, to: last } : undefined;
 }
 
-/** The name and the value of `Name = value`. Values hold line breaks written as `\n`. */
-function pair(text: string): [name: string, value: string] | undefined {
-  const [sign] = [" = ", "=", ": ", " to "].filter((s) => text.includes(s));
+/** A value as it is written. It holds line breaks as `\n`. */
+const valueIn = (text: string) => unquoted(text.trim()).replaceAll("\\n", "\n");
+/** The name and the value of `Name = value`. */
+function pair(text: string, signs = [" = ", "=", ": ", " to "]): [name: string, value: string] | undefined {
+  const [sign] = signs.filter((s) => text.includes(s));
   if (!sign) return;
   const at = text.indexOf(sign);
   const name = text.slice(0, at).trim();
-  return name ? [name, unquoted(text.slice(at + sign.length).trim()).replaceAll("\\n", "\n")] : undefined;
+  return name ? [name, valueIn(text.slice(at + sign.length))] : undefined;
+}
+
+const QUOTED = '(?:"(.+?)"|“(.+?)”|`(.+?)`)';
+/** `replace "OLD WORDS" = new ones`: these alone, or from the first of them `to` the last, `@` the text they are in. */
+const REPLACE = new RegExp(
+  `^replace\\s+(?:text\\s+)?${QUOTED}(?:\\s+to\\s+${QUOTED})?(?:\\s+@\\s+([^=]+?))?\\s*(?:=|with\\b)(.*)$`,
+  "i",
+);
+/** Longer than this, words are told by how they begin and how they end. */
+const LONG = 120;
+function replaceIn(line: string): PlanStep | undefined {
+  const [, ...found] = REPLACE.exec(line) ?? [];
+  const [from, to] = [found.slice(0, 3), found.slice(3, 6)].map((ways) => ways.find(Boolean)?.replaceAll("\\n", "\n"));
+  if (!from) return;
+  const [where, value = ""] = found.slice(6);
+  const [on, end] = from.length > LONG ? [from.slice(0, LONG), to ?? from.slice(-LONG)] : [from, to];
+  const text = found[2]
+    ? value
+        .trim()
+        .replace(/^`(.*)`$/s, "$1")
+        .replaceAll("\\n", "\n")
+    : valueIn(value);
+  return { action: "replace", on, ...(end ? { to: end } : {}), ...(where ? { in: unquoted(where) } : {}), text };
 }
 
 /** `read page`, as models write it without being told to. */
@@ -128,6 +158,17 @@ function stepOf(verb: Verb | undefined, rest: string, line: string): PlanStep | 
           : { action: "click", ...control(line) };
       return { action: "set", ...control(name), text: value };
     }
+    case "add": {
+      // "Add item to cart" is a button's own name.
+      const [name, value] = pair(rest, [" = ", "="]) ?? [];
+      return name && value ? { action: "add", ...control(name), text: value } : { action: "click", ...control(line) };
+    }
+    case "replace":
+      // "Replace media" is one too.
+      if (!/["“`]|\\n/.test(rest)) return { action: "click", ...control(line) };
+      return (
+        replaceIn(line) ?? 'Write it as replace "OLD WORDS" = new words, or replace "FIRST WORDS" to "LAST WORDS" = ….'
+      );
     case "press": {
       const [, said = "", where] = /^(\S+)(?:\s+(?:@|in|on)\s+(.+))?$/.exec(rest) ?? [];
       const key = DEVICE_KEYS.find((k) => k.toLowerCase() === said.toLowerCase());

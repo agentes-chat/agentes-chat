@@ -68,6 +68,39 @@ select text tool`),
   ]);
 });
 
+test("more goes at the end of a text, and only the words that are quoted are changed in it", () => {
+  const code = `$bells: s("{sleigh}*4") // soft
+  .gain(.5)
+
+$bass: note("c2 = g2")`;
+  expect(
+    steps(`add Notes = Buy milk
+append editor @ Song = """
+${code}
+"""
+replace ".gain(.5)" = .gain(.35)
+replace “Good morning” @ Notes with Good evening
+replace "$bass: note" to "g2" @ editor = """$bass: note("c2")
+  .lpf(900)"""
+replace \`s("a = b")\` = \`s("c d")\`
+replace "all of it" =
+replace "${"A".repeat(200)}." = B`),
+  ).toEqual([
+    { action: "add", on: "Notes", text: "Buy milk" },
+    { action: "add", on: "editor", in: "Song", text: code },
+    { action: "replace", on: ".gain(.5)", text: ".gain(.35)" },
+    { action: "replace", on: "Good morning", in: "Notes", text: "Good evening" },
+    { action: "replace", on: "$bass: note", to: "g2", in: "editor", text: '$bass: note("c2")\n  .lpf(900)' },
+    { action: "replace", on: 's("a = b")', text: 's("c d")' },
+    { action: "replace", on: "all of it", text: "" },
+    { action: "replace", on: "A".repeat(120), to: `${"A".repeat(119)}.`, text: "B" },
+  ]);
+  expect(readScript('replace "Good morning"').bad?.why).toContain('replace "OLD WORDS" = new words');
+  // Buttons are called so too.
+  const names = ["Add item to cart", "Add to list: Friday", "Replace media"];
+  expect(steps(names.join("\n"))).toEqual(names.map((on) => ({ action: "click", on })));
+});
+
 test("a thing is dragged from one place to another, each a name, an edge or a point", () => {
   expect(
     steps(`drag Card 12 @ To do to Done
