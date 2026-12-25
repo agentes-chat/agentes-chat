@@ -78,6 +78,7 @@ import {
   removeCredentialCopies,
   requireAgentManager,
   requirePermission,
+  resumePlanWaits,
   reviewAgentPackage,
   revokeCredential,
   rightHandWidgetsReady,
@@ -102,6 +103,7 @@ import { contextWindowOf, nanoUsdToUsd, pricesAt, usdToNanoUsd } from "@agentesc
 import { learnedPlanModels } from "@agenteschat/providers/plans";
 import { isCameraScene } from "@agenteschat/ui/camera/catalog";
 import { createRoute, z } from "@hono/zod-openapi";
+import { apiError, errorResponse } from "../../http/errors";
 import { CallPace } from "./call-schemas";
 import {
   type AppDeps,
@@ -1750,6 +1752,35 @@ export function agentRoutes(deps: AppDeps) {
     async (c) => {
       const { orgId, agentId } = c.req.valid("param");
       return c.json(await cancelUsageQueue({ db, pubsub: adapters.pubsub }, c.get("user").id, orgId, agentId), 200);
+    },
+  );
+  app.openapi(
+    createRoute({
+      method: "post",
+      path: "/organizations/{orgId}/agents/{agentId}/usage-queue/retry",
+      tags,
+      security,
+      summary: "Ask the agent's plan again now for what waits on its limit (Try now)",
+      description:
+        "Every conversation, routine and long work waiting at the limit of the agent's plan goes on now, in line, in the conversations the caller reads and where they may (who asked, the agent's owner, an admin). The first asks the plan itself, whatever its last reading says, unless the turn could be charged past the plan. Still at the limit, they wait as before, with no new note. Work paused near a limit stays paused. `resumed`: how many go on; 403 `run.answer_forbidden` when none is the caller's to continue.",
+      request: { params: AgentParams },
+      responses: {
+        200: json(z.object({ resumed: z.number().int() })),
+        429: errorResponse("Too many requests"),
+        ...errors,
+      },
+    }),
+    async (c) => {
+      const { orgId, agentId } = c.req.valid("param");
+      const user = c.get("user");
+      // It sends the waiting messages again, in effect: the same limit as posting.
+      const limit = await adapters.rateLimiter.consume(`post:${user.id}`, { limit: 30, windowMs: 10_000 });
+      if (!limit.allowed) return apiError(c, 429, "rate_limited", "Slow down");
+      const resumed = await resumePlanWaits({ db, pubsub: adapters.pubsub }, user.id, orgId, agentId, Date.now(), {
+        limitsOnly: true,
+      });
+      deps.wakeWorkers?.();
+      return c.json({ resumed }, 200);
     },
   );
   app.openapi(

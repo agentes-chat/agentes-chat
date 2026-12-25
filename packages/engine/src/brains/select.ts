@@ -206,6 +206,14 @@ export const paidUsageOpen = (kind: BrainKind, usage: PlanUsage | null | undefin
 export const creditsUnknown = (kind: BrainKind, usage: PlanUsage | null | undefined) =>
   kind === "codex" && usage?.creditsOn === true && usage.credits === undefined;
 
+/**
+ * Whether a turn a person asks for now may be sent past a reading that says the plan is full. Not where its maker may
+ * charge for it: OpenAI spends a ChatGPT plan's credits by itself, whatever their switch here says, so only a reading
+ * that says there are none lets one through.
+ */
+export const mayAskPlanAgain = (kind: BrainKind, usage: PlanUsage | null | undefined) =>
+  !extraUsageLeft(usage) && (kind !== "codex" || usage?.credits?.left === false);
+
 /** A turn on this sign-in was refused for its limit, seen by this process, and that still holds. */
 export function planRefusedHere(machineId: string, kind: BrainKind, accountId?: string, now = Date.now()) {
   return limitSeen(limitKey(machineId, kind, accountId), now) !== null;
@@ -482,6 +490,8 @@ export function computerBrainUnavailable(
   model?: string,
   /** The turn may spend what the plan's owner pays past its windows (`paysExtraUsage`). */
   mayPay = false,
+  /** A person asked it to try again now (`resumePlanWaits`): the plan itself says whether it still has no room. */
+  askedNow = false,
 ): BrainUnavailability | null {
   if (kind === "model") return null;
   const name = BRAIN_NAMES[kind];
@@ -504,7 +514,10 @@ export function computerBrainUnavailable(
     };
   }
   const goesOn = mayPay && paidUsageOpen(kind, usage, now);
-  const limited = planLimitNow(limitKey(machineId, kind, account?.id), usage, now, goesOn);
+  const limited =
+    askedNow && mayAskPlanAgain(kind, usage)
+      ? null
+      : planLimitNow(limitKey(machineId, kind, account?.id), usage, now, goesOn);
   if (limited) {
     return {
       code: "plan_limit",
@@ -1102,6 +1115,8 @@ export async function resolveBrain(
     noKey?: boolean;
     /** A routine's own model (ADR 0331): `given` has it, and the right hand's is read again from its person's AI. */
     routineModel?: RoutineModel | null;
+    /** `computerBrainUnavailable`'s. */
+    askedNow?: boolean;
   } = {},
 ): Promise<BrainPlan> {
   const mission: MissionTurn | null = await missionTurnFor(deps.db, run).catch(() => null);
@@ -1158,6 +1173,7 @@ export async function resolveBrain(
           // "Automático" runs another model where the one it maps to is held (`autoPlanModel`).
           isAutoModel(runs) ? autoPlanModel(account?.provider, runs, usage) : runs,
           (await import("../usage-pause")).paysExtraUsage(agent, person),
+          options.askedNow,
         )) ??
     // Its computer's agents have no internet now (a lent one carries nothing, or ours reconnects): its CLI can't reach
     // its AI. A cut only its own CLI failing tells (`own`) isn't known before a turn.

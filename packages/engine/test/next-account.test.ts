@@ -1254,6 +1254,9 @@ test("only logins shared between agents take a run, never a one-agent login; its
   expect(back.plan?.account?.id).toBe(OWN1);
   // On resume a one-agent login no longer takes the run either.
   expect(await movedAccountPlan(deps, agent, on(OWN1), OWN2)).toBeNull();
+  // On the account it moved to too, a person may ask past a reading that says it is full.
+  expect((await movedAccountPlan(deps, agent, on(OWN1), OWN3))?.unavailable?.code).toBe("plan_limit");
+  expect((await movedAccountPlan(deps, agent, on(OWN1), OWN3, null, null, true))?.unavailable).toBeUndefined();
 });
 
 test("long work past the line on its owner's plan goes on with a free account before paying for extra usage", async () => {

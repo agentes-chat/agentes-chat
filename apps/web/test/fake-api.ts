@@ -3985,6 +3985,10 @@ export function createFakeHttpApi(state: FakeState): Omit<HttpApi, FakedParts> {
         if (q) q.rows = q.rows.filter((r) => r.state !== "queued");
         return { canceled, skipped: 0 };
       },
+      retryUsageQueue: async (orgId, agentId) => {
+        log("agents.retryUsageQueue", orgId, agentId);
+        return { resumed: 1 };
+      },
       importFromGithub: async (orgId, url) => {
         log("agents.importFromGithub", orgId, url);
         const files = state.githubFiles?.[url];

@@ -1176,8 +1176,11 @@ export async function continuePausedRuns(
 /**
  * A person asks for an agent held by its plan to go on (`continue_work`): its paused runs as Continuar agora
  * (`continuePausedRuns`), and those parked on the plan's limit ask the plan again now, in line order, 60 s apart, with
- * the refusal kept of it forgotten. One still at its limit parks again quietly. Only in conversations the person reads,
- * and for who may press Continuar agora (`mayContinuePause`); none of them theirs to continue, the refusal is thrown.
+ * the refusal kept of it forgotten. The first on each sign-in asks it whatever its stored reading says (`asked`,
+ * `mayAskPlanAgain`): a plan reset early reads full until a turn goes through. One still at its limit parks again
+ * quietly. Only in conversations the person reads, and for who may press Continuar agora (`mayContinuePause`); none of
+ * them theirs to continue, the refusal is thrown. `limitsOnly` ("Try now" on a limit's note): the paused runs stay
+ * paused, as going on would spend past the pause line.
  */
 export async function resumePlanWaits(
   deps: { db: Database; pubsub?: PubSub },
@@ -1185,6 +1188,7 @@ export async function resumePlanWaits(
   orgId: string,
   agentId: string,
   now = Date.now(),
+  options: { limitsOnly?: boolean } = {},
 ): Promise<number> {
   const { db } = deps;
   const membership = await requireActiveMembership(db, userId, orgId);
@@ -1192,7 +1196,7 @@ export async function resumePlanWaits(
     db,
     orgId,
     sql`${eq(schema.agentRuns.agentId, agentId)}
-      and ${runState}->'waitingForBrain'->>'code' in ('plan_limit', 'usage_pause')`,
+      and ${runState}->'waitingForBrain'->>'code' in ('plan_limit', ${options.limitsOnly ? "plan_limit" : "usage_pause"})`,
   );
   const rows: typeof found = [];
   for (const row of found)
@@ -1205,7 +1209,10 @@ export async function resumePlanWaits(
     else refused = true;
   }
   const line = limits.map((r) => ({ ...r, id: r.run.id, since: Number(r.since) })).sort(inLineOrder);
+  const askedKeys = new Set<string | undefined>();
   for (const [i, r] of line.entries()) {
+    const first = !askedKeys.has(r.wait.waitKey);
+    askedKeys.add(r.wait.waitKey);
     const plan = planOfWaitKey(r.wait.waitKey);
     if (plan?.machineId) forgetPlanLimit(plan.machineId, r.wait.kind, plan.accountId ?? undefined);
     if (plan?.accountId) {
@@ -1220,8 +1227,10 @@ export async function resumePlanWaits(
     await enqueue(db, {
       orgId,
       kind: "agent_run.execute",
-      payload: { runId: r.id, wait: r.waitId },
-      dedupeKey: `agent_run.execute:${r.id}:asked:${r.waitId}`,
+      payload: { runId: r.id, wait: r.waitId, ...(first ? { asked: true } : {}) },
+      // Keys of their own: refused, the first puts the ones behind it off to the reset (`retimeLine`), and one of those
+      // asked for later as the first must not find that job in its place.
+      dedupeKey: `agent_run.execute:${r.id}:${first ? "asked" : "asked_behind"}:${r.waitId}`,
       runAt: new Date(now + i * RESUME_GAP_MS),
       maxAttempts: 4,
     });
@@ -1230,7 +1239,7 @@ export async function resumePlanWaits(
       actor: { type: "person", id: userId },
       action: "usage.continued",
       target: { type: "agent_run", id: r.id },
-      details: { source: "plan", via: "chat" },
+      details: { source: "plan", ...(options.limitsOnly ? {} : { via: "chat" }) },
       channelId: r.run.channelId,
     });
   }
