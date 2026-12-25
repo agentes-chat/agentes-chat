@@ -243,11 +243,11 @@ export function AddApp({ free, primary }: { free: Addable[]; primary?: boolean }
  * Its browser is on, but its computer has no Google Chrome: the sentence that says so, said where the browser is turned
  * on; null while all is well.
  */
-export function useNoChrome(): string | null {
+export function useNoChrome(asked = true): string | null {
   const { t } = useTranslation();
   const { org } = useOrg();
   const { agent } = useAgentEdit();
-  const browser = useAgentBrowserSettings(org.id, agent.id).data;
+  const browser = useAgentBrowserSettings(org.id, agent.id, asked).data;
   return browser?.chromeMissing && browser.machine
     ? t("browser.chrome.notFound", { computer: computerNameOf(t, org.name, browser.machine.name, isPersonal(org)) })
     : null;
@@ -272,7 +272,7 @@ export function BuiltinsDialog({
   const toast = useToast();
   const { agent, g, saved, can, changeOf, revert } = useAgentEdit();
   const items = useConnectedById();
-  const noChrome = useNoChrome();
+  const noChrome = useNoChrome(open);
   const quick = useQuickLevels(org.id, agent.id);
   const [draft, setDraft] = useState<Record<string, Level>>({});
   const editable = can("levels");
