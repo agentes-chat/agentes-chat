@@ -14,7 +14,7 @@ export function WorkspacesSheet() {
   const { groups } = useWorkspacesAcross();
   const open = useOpenWorkspaceRow();
   return (
-    <SheetScreen>
+    <SheetScreen fit>
       <SheetTitle title={t("mobile.me.workspaces")} />
       <WorkspaceGroups groups={groups} onOpen={open} />
       <Gap />

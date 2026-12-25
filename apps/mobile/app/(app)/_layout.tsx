@@ -222,9 +222,6 @@ function AppSheets() {
       full: sheet([1]),
       newMessage: sheet(NEW_SHEET_DETENTS),
       shareTo: sheet([0.72, 1]),
-      switchComputer: sheet([0.8, 1]),
-      computerSetup: sheet([0.7, 1]),
-      workspaces: sheet([0.76, 1]),
       // A web view is no nested scroller on Android: a drag down its conversation would pull the sheet away.
       supportChat: Platform.OS === "android" ? { ...sheet([1]), draggable: false } : sheet([1]),
     }),
@@ -239,10 +236,10 @@ function AppSheets() {
       {/* "New" over the tabs as the system's new message: two thirds at rest, the whole screen once typing. */}
       <Sheet.Screen name="new" options={o.newMessage} />
       <Sheet.Screen name="share-to" options={o.shareTo} />
-      <Sheet.Screen name="switch-computer/[machineId]" options={o.switchComputer} />
-      <Sheet.Screen name="computer-setup" options={o.computerSetup} />
+      <Sheet.Screen name="switch-computer/[machineId]" options={auto} />
+      <Sheet.Screen name="computer-setup" options={auto} />
       {/* The workspaces as a sheet, from a long press on the workspace's mark in the bar (ADR 0154). */}
-      <Sheet.Screen name="workspaces-sheet" options={o.workspaces} />
+      <Sheet.Screen name="workspaces-sheet" options={auto} />
       {/* Another workspace (ADR 0154): a short sheet fitted to its rows. */}
       <Sheet.Screen name="me/add-workspace" options={auto} />
       <Sheet.Screen name="push-ask" options={auto} />

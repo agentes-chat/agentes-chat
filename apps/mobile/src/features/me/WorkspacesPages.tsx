@@ -22,6 +22,7 @@ import {
 import { serverOf } from "@/lib/server-choice";
 import { useOrg, useOrgMaybe } from "@/providers/org";
 import {
+  GROUPED_ROW,
   GroupedFooter,
   GroupedHeader,
   GroupedList,
@@ -151,7 +152,7 @@ export function useOpenWorkspaceRow() {
 export function WorkspaceMark({
   org,
   group,
-  size = 30,
+  size = GROUPED_ROW.lead,
 }: {
   org: Pick<OrgSummary, "mode" | "role" | "logo" | "accent">;
   /** The group it is listed in, which may be another server's or account's: the place the app is on by default. */
