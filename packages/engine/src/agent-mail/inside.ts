@@ -20,13 +20,14 @@ const CLEAN_MESSAGE = sql`((m.author_type = 'app' and m.meta ? 'mail')
 /**
  * An email of the agent's that may say something from inside: every one but what an outsider's run answered an email it
  * was given with, asking nobody, as such a run then held nothing (`holdsInside`). A chat's run or a member's reads
- * freely and often asks nobody before it writes, whoever is outside by now. Of a run that is gone nobody can tell.
+ * freely and often asks nobody before it writes, whoever is outside by now. Of a run that something else woke, a
+ * follow-up of either, or that is gone, nobody can tell.
  */
 export const MAY_SAY_INSIDE = sql`(${agentMailItems.approvalId} is not null or not exists (select 1
   from ${agentMailItems} q join ${agentRuns} r on r.id = q.run_id
     join ${messages} m on m.org_id = r.org_id and m.id = r.trigger_message_id
   where q.id = ${agentMailItems.answersId} and q.run_id = ${agentMailItems.runId}
-    and not coalesce(m.meta->'mail' ? 'memberId', false)))`;
+    and m.meta ? 'mail' and not (m.meta->'mail' ? 'memberId')))`;
 
 /**
  * Whether a run a stranger's email started (`strangerMail`) may hold something from inside the workspace, read from what
@@ -84,7 +85,8 @@ export async function holdsInside(
 /**
  * Whether an email of the workspace's that a run may have read is kept from somebody outside who takes part in its
  * conversation. What they all got can't be led out by one of them, nor by an answer to any of them. The workspace's are
- * what a member or a colleague agent wrote, the email it answers too, and what the agent wrote that may say something
+ * what a member or a colleague agent wrote, the email it answers too, in a run for one of them also what somebody else
+ * with an account wrote, which no other outsider ever sees (`forWriterOf`), and what the agent wrote that may say something
  * from inside (`MAY_SAY_INSIDE`), in every conversation of the provider's thread, whatever became of it: a run is given
  * emails by its room's history and above the one it answers, not by `mail_own_read` alone. The one thing taken for
  * unread is what no outsider's run is ever given: the workspace's own words, unless to that person (`forWriterOf`).
@@ -136,7 +138,7 @@ async function keptFromSome(
   const outsiders = here.filter((address) => !inside.has(address));
   return emails.some(
     (e) =>
-      (e.direction === "in" ? e.internal : e.maySay) &&
+      (e.direction === "in" ? e.internal || (readsAll && e.memberId !== null) : e.maySay) &&
       (readsAll || !e.internal || accounts.has(e.memberId ?? "")) &&
       // Somebody outside took part whom no header names.
       (outsiders.length === 0 ? thread.outsider : !outsiders.every((address) => got(e).includes(address))),

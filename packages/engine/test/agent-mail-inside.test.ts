@@ -4,6 +4,7 @@ import {
   type ApprovalsLevel,
   addRunStep,
   approvalViewLinks,
+  cleanAgentMail,
   createAgent,
   createApprovalRequestToolSource,
   createFollowUpToolSource,
@@ -21,6 +22,7 @@ import {
   type ToolContext,
   type ToolDefinition,
   updateAgent,
+  wakeFollowUp,
   whileHeld,
 } from "../src";
 import { holdsInside } from "../src/agent-mail/inside";
@@ -139,6 +141,22 @@ async function inChat() {
   return w.contextOf(run?.id);
 }
 const allDone = () => w.f.db.update(agentRuns).set({ status: "done" });
+/** Two conversations of one provider thread. What Rui was told in his reached the room of Lia's, where he is now too. */
+async function twoInOne() {
+  const lia = await stranger({ from: "lia@example.net" });
+  await allDone();
+  const rui = await next(lia, { from: "rui@example.net" });
+  expect(rui.item.threadId).not.toBe(lia.item.threadId);
+  await setLevel("always");
+  await reply(rui.ctx, rui.id);
+  await decided(rui.ctx, "mail_own_reply");
+  await allDone();
+  await next(lia, { from: "lia@example.net", cc: ["rui@example.net"] });
+  await allDone();
+  expect((await next(lia, { from: "rui@example.net" })).item.threadId).toBe(lia.item.threadId);
+  await allDone();
+  return { lia, rui };
+}
 /** The address of another agent of the workspace. */
 async function colleague() {
   const { db, org, owner } = w.f;
@@ -309,20 +327,24 @@ describe("once it may hold something from inside, its answer waits for a person,
       await allDone();
       return next(rui, { from: "eve@example.org", cc: ["lia@example.net"] });
     },
-    "what it told somebody in another conversation of the thread, once the two are in one": async () => {
-      const lia = await stranger({ from: "lia@example.net" });
-      await allDone();
-      const rui = await next(lia, { from: "rui@example.net" });
-      expect(rui.item.threadId).not.toBe(lia.item.threadId);
-      await setLevel("always");
-      await reply(rui.ctx, rui.id);
-      await decided(rui.ctx, "mail_own_reply");
-      await allDone();
-      await next(lia, { from: "lia@example.net", cc: ["rui@example.net"] });
-      await allDone();
-      expect((await next(lia, { from: "rui@example.net" })).item.threadId).toBe(lia.item.threadId);
-      await allDone();
+    "what it told somebody in another conversation of the thread, once the two are in one": async () =>
+      next((await twoInOne()).lia, { from: "lia@example.net" }),
+    "the same once that other conversation is past its time": async () => {
+      const { lia, rui } = await twoInOne();
+      await w.f.db
+        .update(schema.agentMailThreads)
+        .set({ lastAt: new Date(Date.now() - 200 * 24 * 3600_000) })
+        .where(eq(schema.agentMailThreads.id, rui.item.threadId ?? ""));
+      expect(await cleanAgentMail(w.f.db)).toBe(0);
       return next(lia, { from: "lia@example.net" });
+    },
+    "what an outside collaborator wrote to the agent, for a member beside somebody else": async () => {
+      const rui = await addMember(w.f.db, w.f.org.id, "member", `rui-${crypto.randomUUID().slice(0, 8)}`);
+      await w.f.db.update(schema.users).set({ emailVerified: false }).where(eq(schema.users.id, rui.id));
+      const ana = w.f.owner.email;
+      const his = await stranger({ from: rui.email, cc: [ana] });
+      await allDone();
+      return next(his, { from: ana, cc: [rui.email, "lia@example.net"] });
     },
     "what it told an outsider with an account here, once another one wrote": async () => {
       const rui = await addMember(w.f.db, w.f.org.id, "member", `rui-${crypto.randomUUID().slice(0, 8)}`);
@@ -345,6 +367,34 @@ describe("once it may hold something from inside, its answer waits for a person,
       expect(strangerMail(await runAuthorityById(w.f.db, w.f.org.id, hers.ctx.runId))).toBe(false);
       await setLevel("never");
       expect(await reply(hers.ctx, hers.id)).toMatchObject(leaves);
+      await allDone();
+      await removeMember(w.f.db, w.f.owner.id, w.f.org.id, bia.id);
+      await next(hers, { from: bia.email });
+      await allDone();
+      return next(hers, { from: ana, cc: [bia.email] });
+    },
+    "the same answer from a run that a follow-up of hers woke": async () => {
+      const ana = w.f.owner.email;
+      const bia = await addMember(w.f.db, w.f.org.id, "member", `bia-${crypto.randomUUID().slice(0, 8)}`);
+      await w.f.db.update(schema.users).set({ emailVerified: true });
+      const hers = await stranger({ from: ana, cc: [bia.email] });
+      await setLevel("never");
+      const later = { minutes: 30, note: "Look again.", about: "the order" };
+      expect(await w.call(hers.ctx, "follow_up", later)).toMatchObject(leaves);
+      const [line] = await w.f.db
+        .select()
+        .from(messages)
+        .where(and(eq(messages.channelId, hers.ctx.channelId), eq(messages.authorType, "agent")));
+      await allDone();
+      await wakeFollowUp(w.f, w.f.org.id, line?.id ?? "");
+      const again = await next(hers, { from: ana, cc: [bia.email] });
+      // Her email joined it: no email started it.
+      const [woke] = await w.f.db
+        .select()
+        .from(messages)
+        .where(eq(messages.id, again.ctx.triggerMessageId ?? ""));
+      expect(woke?.meta).not.toHaveProperty("mail");
+      expect(await reply(again.ctx, again.id)).toMatchObject(leaves);
       await allDone();
       await removeMember(w.f.db, w.f.owner.id, w.f.org.id, bia.id);
       await next(hers, { from: bia.email });
