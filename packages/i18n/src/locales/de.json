@@ -4262,11 +4262,6 @@
     "settings": "E-Mail-Einstellungen",
     "search": "E-Mails suchen",
     "show": "Anzeigen",
-    "filter": {
-      "all": "Alle",
-      "waiting": "Wartet",
-      "held": "Zurückgehalten"
-    },
     "folder": {
       "inbox": "Posteingang",
       "sent": "Gesendet",
@@ -4292,9 +4287,6 @@
       "text": "Alle können {{name}} unter dieser Adresse schreiben.",
       "textTeam": "Personen in {{org}} können {{name}} unter dieser Adresse schreiben.",
       "textList": "Wer auf deiner Liste steht, kann {{name}} unter dieser Adresse schreiben.",
-      "waiting": "Nichts wartet auf eine Freigabe",
-      "held": "Nichts wird zurückgehalten",
-      "heldText": "Verdächtige E-Mails bleiben hier, und {{name}} liest sie nie.",
       "inbox": "Nichts im Posteingang",
       "sent": "Noch nichts gesendet",
       "spam": "Kein Spam"
@@ -4302,7 +4294,6 @@
     "nobody": "Niemand kann {{name}} schreiben, bis du jemanden auf die Liste setzt.",
     "off": {
       "title": "Die E-Mail von {{name}} ist aus",
-      "text": "Schalte sie ein, damit Personen und Dienste an {{address}} schreiben können.",
       "textNew": "Schalte sie ein, damit Personen und Dienste an {{name}} schreiben können.",
       "turnOn": "E-Mail einschalten"
     },
@@ -4315,8 +4306,6 @@
       "text": "Wir versuchen es weiter. Du kannst es auch jetzt versuchen."
     },
     "waitingYou": "Wartet auf dich",
-    "notAnswered": "Nicht beantwortet",
-    "notDelivered": "Nicht zugestellt",
     "runFailed": "Beim Antworten von {{name}} ist etwas schiefgegangen.",
     "ask": "{{name}} dazu fragen",
     "askDraft": "Zu den E-Mails mit {{address}} ({{date}}): ",
@@ -4324,7 +4313,6 @@
     "answerDraft": "Beantworte die E-Mail von {{address}} ({{date}}).",
     "waits": "{{name}} braucht deine Freigabe, um weiterzumachen",
     "waitsOther": "{{name}} wartet auf eine Freigabe, um weiterzumachen.",
-    "seeRequest": "Anfrage ansehen",
     "pausedNotice": {
       "bounce": "Agenten können vorerst keine E-Mails senden: Zu viele ihrer E-Mails kamen zurück",
       "complaint": "Agenten können vorerst keine E-Mails senden: Empfänger haben sie als Spam markiert"
@@ -4339,15 +4327,7 @@
       "failed": "Noch nicht bereit"
     },
     "reason": {
-      "phishing": "Sieht nach Phishing aus",
-      "orders": "Versucht, dem Agenten Befehle zu geben",
-      "virus": "Enthält einen Virus",
-      "file": "Enthält eine riskante Datei",
       "sender": "Wir konnten den Absender nicht bestätigen",
-      "unchecked": "Wir konnten sie nicht auf Sicherheit prüfen",
-      "allowlist": "Nicht auf der Liste erlaubter Absender",
-      "unsafe": "Wirkt gefährlich",
-      "person": "Jemand hier hat sie in den Spam verschoben",
       "automatic": "Automatische E-Mail",
       "team": "Nur dein Team kann {{name}} schreiben",
       "list": "Nicht auf der Liste von {{name}}",
@@ -4381,15 +4361,12 @@
       "move": "In den Spam verschieben",
       "done": "In den Spam verschoben"
     },
-    "heldBack": "Zurückgehalten. {{reason}}. {{name}} liest sie nie.",
     "unanswered": "Nicht beantwortet. {{reason}}.",
-    "back": "Alle E-Mails",
     "earlier": "Frühere E-Mails werden nicht angezeigt.",
     "showEarlier_one": "{{count}} frühere E-Mail anzeigen",
     "showEarlier_other": "{{count}} frühere E-Mails anzeigen",
     "date": "Datum",
     "to": "an {{people}}",
-    "cc": "cc {{people}}",
     "approvedBy": "Freigegeben von {{person}}",
     "approvedByGone": "Freigegeben von jemandem, der nicht mehr da ist",
     "answeredItself": "Selbstständig beantwortet",
@@ -4416,7 +4393,6 @@
       "service": "Nicht gesendet. Der E-Mail-Dienst hat aufgegeben."
     },
     "notice": {
-      "plan": "{{name}} kann Personen außerhalb des Teams nicht antworten. Der genutzte KI-Tarif antwortet nur einigen Personen.",
       "outside": "{{name}} kann Personen außerhalb des Teams nicht antworten.",
       "outsideWhy": "Der genutzte KI-Tarif antwortet nur einigen Personen.",
       "why": "Warum?",

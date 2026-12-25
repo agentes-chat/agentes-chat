@@ -1,5 +1,5 @@
 import type { AgentAudience, BrainKind, Run } from "../api/types";
-import { EMAIL_FOLDERS, type EmailFolder } from "./agent-email";
+import { type EmailFolder, emailFolder } from "./agent-email";
 import type { EditorsValue } from "./audience";
 import { readBudget } from "./new-agent";
 import { sameSet } from "./sets";
@@ -102,7 +102,7 @@ export function agentSearch(search: Record<string, unknown>): {
     ...(sec === "brain" && isBrainLink(search.brain) ? { brain: search.brain } : {}),
     ...([search.computer, search.browser, search.desktop, search.terminal].some(on) ? { computer: 1 as const } : {}),
     ...(search.tab === "email" && typeof search.mail === "string" && /^[\w-]{1,64}$/.test(search.mail)
-      ? { mail: search.mail, folder: EMAIL_FOLDERS.find((folder) => folder === search.folder) }
+      ? { mail: search.mail, folder: emailFolder(search.folder) }
       : {}),
   };
 }

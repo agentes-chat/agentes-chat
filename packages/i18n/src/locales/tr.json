@@ -4238,11 +4238,6 @@
     "settings": "E-posta ayarları",
     "search": "E-posta ara",
     "show": "Göster",
-    "filter": {
-      "all": "Tümü",
-      "waiting": "Bekliyor",
-      "held": "Alıkonanlar"
-    },
     "folder": {
       "inbox": "Gelen",
       "sent": "Gönderilen",
@@ -4268,9 +4263,6 @@
       "text": "Herkes {{name}} ajanına bu adresten yazabilir.",
       "textTeam": "{{org}} üyeleri {{name}} ajanına bu adresten yazabilir.",
       "textList": "Listenizdekiler {{name}} ajanına bu adresten yazabilir.",
-      "waiting": "Onay bekleyen bir şey yok",
-      "held": "Alıkonan bir şey yok",
-      "heldText": "Şüpheli e-postalar burada kalır, {{name}} bunları hiç okumaz.",
       "inbox": "Gelen e-posta yok",
       "sent": "Henüz bir şey gönderilmedi",
       "spam": "Spam yok"
@@ -4278,7 +4270,6 @@
     "nobody": "Siz listeye birini ekleyene kadar {{name}} ajanına kimse yazamaz.",
     "off": {
       "title": "{{name}} e-postası kapalı",
-      "text": "Kişilerin ve hizmetlerin {{address}} adresine yazabilmesi için açın.",
       "textNew": "Kişilerin ve hizmetlerin {{name}} ajanına yazabilmesi için açın.",
       "turnOn": "E-postayı aç"
     },
@@ -4291,8 +4282,6 @@
       "text": "Denemeye devam ediyoruz. Şimdi siz de deneyebilirsiniz."
     },
     "waitingYou": "Sizi bekliyor",
-    "notAnswered": "Yanıtlanmadı",
-    "notDelivered": "Teslim edilmedi",
     "runFailed": "{{name}} yanıt verirken bir sorun oluştu.",
     "ask": "Bunu {{name}} ajanına sor",
     "askDraft": "{{address}} ile e-postalar hakkında ({{date}}): ",
@@ -4300,7 +4289,6 @@
     "answerDraft": "{{address}} adresinden gelen e-postayı yanıtla ({{date}}).",
     "waits": "{{name}} devam etmek için onayınızı bekliyor",
     "waitsOther": "{{name}} devam etmek için onay bekliyor.",
-    "seeRequest": "İsteği gör",
     "pausedNotice": {
       "bounce": "Ajanlar şimdilik e-posta gönderemiyor: çok fazla e-postaları geri döndü",
       "complaint": "Ajanlar şimdilik e-posta gönderemiyor: alıcılar e-postalarını spam olarak işaretledi"
@@ -4315,15 +4303,7 @@
       "failed": "Henüz hazır değil"
     },
     "reason": {
-      "phishing": "Kimlik avına benziyor",
-      "orders": "Ajana emir vermeye çalışıyor",
-      "virus": "Virüs içeriyor",
-      "file": "Riskli bir dosya içeriyor",
       "sender": "Kimin gönderdiğini doğrulayamadık",
-      "unchecked": "Güvenli olup olmadığını denetleyemedik",
-      "allowlist": "İzin verilen gönderenler listesinde değil",
-      "unsafe": "Güvenli görünmüyor",
-      "person": "Buradan biri spama taşıdı",
       "automatic": "Otomatik e-posta",
       "team": "{{name}} ajanına yalnızca ekibiniz yazabilir",
       "list": "{{name}} listesinde değil",
@@ -4357,15 +4337,12 @@
       "move": "Spama taşı",
       "done": "Spama taşındı"
     },
-    "heldBack": "Alıkondu. {{reason}}. {{name}} bunu hiç okumaz.",
     "unanswered": "Yanıtlanmadı. {{reason}}.",
-    "back": "Tüm e-postalar",
     "earlier": "Önceki e-postalar gösterilmiyor.",
     "showEarlier_one": "Önceki {{count}} e-postayı göster",
     "showEarlier_other": "Önceki {{count}} e-postayı göster",
     "date": "Tarih",
     "to": "alıcı: {{people}}",
-    "cc": "cc {{people}}",
     "approvedBy": "{{person}} onayladı",
     "approvedByGone": "Ayrılmış biri onayladı",
     "answeredItself": "Kendi başına yanıtladı",
@@ -4392,7 +4369,6 @@
       "service": "Gönderilmedi. E-posta hizmeti vazgeçti."
     },
     "notice": {
-      "plan": "{{name}} ekip dışındaki kişilere yanıt veremez. Kullandığı yapay zekâ planı yalnızca bazı kişilere yanıt verir.",
       "outside": "{{name}} ekip dışındaki kişilere yanıt veremez.",
       "outsideWhy": "Kullandığı yapay zekâ planı yalnızca bazı kişilere yanıt verir.",
       "why": "Neden?",

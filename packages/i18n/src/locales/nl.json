@@ -4260,11 +4260,6 @@
     "settings": "E-mailinstellingen",
     "search": "E-mail zoeken",
     "show": "Tonen",
-    "filter": {
-      "all": "Alle",
-      "waiting": "Wacht",
-      "held": "Tegengehouden"
-    },
     "folder": {
       "inbox": "Inbox",
       "sent": "Verzonden",
@@ -4290,9 +4285,6 @@
       "text": "Iedereen kan {{name}} mailen op dit adres.",
       "textTeam": "Mensen in {{org}} kunnen {{name}} mailen op dit adres.",
       "textList": "Wie op je lijst staat, kan {{name}} mailen op dit adres.",
-      "waiting": "Er wacht niets op goedkeuring",
-      "held": "Er is niets tegengehouden",
-      "heldText": "Verdachte e-mail blijft hier, en {{name}} leest die nooit.",
       "inbox": "Niets in de inbox",
       "sent": "Nog niets verzonden",
       "spam": "Geen spam"
@@ -4300,7 +4292,6 @@
     "nobody": "Niemand kan {{name}} mailen tot je iemand op de lijst zet.",
     "off": {
       "title": "De e-mail van {{name}} staat uit",
-      "text": "Zet hem aan zodat mensen en diensten kunnen mailen naar {{address}}.",
       "textNew": "Zet hem aan zodat mensen en diensten kunnen mailen naar {{name}}.",
       "turnOn": "E-mail aanzetten"
     },
@@ -4313,8 +4304,6 @@
       "text": "We blijven het proberen. Je kunt het ook nu proberen."
     },
     "waitingYou": "Wacht op jou",
-    "notAnswered": "Niet beantwoord",
-    "notDelivered": "Niet bezorgd",
     "runFailed": "Er ging iets mis terwijl {{name}} antwoordde.",
     "ask": "{{name}} hierover vragen",
     "askDraft": "Over de e-mails met {{address}} ({{date}}): ",
@@ -4322,7 +4311,6 @@
     "answerDraft": "Beantwoord de e-mail van {{address}} ({{date}}).",
     "waits": "{{name}} heeft je goedkeuring nodig om verder te gaan",
     "waitsOther": "{{name}} wacht op een goedkeuring om verder te gaan.",
-    "seeRequest": "Verzoek bekijken",
     "pausedNotice": {
       "bounce": "Agents kunnen voorlopig geen e-mail versturen: te veel van hun e-mails kwamen terug",
       "complaint": "Agents kunnen voorlopig geen e-mail versturen: ontvangers markeerden hun e-mails als spam"
@@ -4337,15 +4325,7 @@
       "failed": "Nog niet klaar"
     },
     "reason": {
-      "phishing": "Lijkt op phishing",
-      "orders": "Probeert de agent opdrachten te geven",
-      "virus": "Bevat een virus",
-      "file": "Bevat een riskant bestand",
       "sender": "We konden de afzender niet bevestigen",
-      "unchecked": "We konden niet controleren of het veilig is",
-      "allowlist": "Niet op de lijst van toegestane afzenders",
-      "unsafe": "Lijkt onveilig",
-      "person": "Iemand hier heeft het naar spam verplaatst",
       "automatic": "Automatische e-mail",
       "team": "Alleen je team kan {{name}} mailen",
       "list": "Niet op de lijst van {{name}}",
@@ -4379,15 +4359,12 @@
       "move": "Naar spam verplaatsen",
       "done": "Verplaatst naar spam"
     },
-    "heldBack": "Tegengehouden. {{reason}}. {{name}} leest dit nooit.",
     "unanswered": "Niet beantwoord. {{reason}}.",
-    "back": "Alle e-mail",
     "earlier": "Eerdere e-mails worden niet getoond.",
     "showEarlier_one": "{{count}} eerdere e-mail tonen",
     "showEarlier_other": "{{count}} eerdere e-mails tonen",
     "date": "Datum",
     "to": "aan {{people}}",
-    "cc": "cc {{people}}",
     "approvedBy": "Goedgekeurd door {{person}}",
     "approvedByGone": "Goedgekeurd door iemand die weg is",
     "answeredItself": "Zelfstandig beantwoord",
@@ -4414,7 +4391,6 @@
       "service": "Niet verstuurd. De e-maildienst gaf het op."
     },
     "notice": {
-      "plan": "{{name}} kan mensen buiten het team niet antwoorden. Het gebruikte AI-abonnement antwoordt alleen bepaalde mensen.",
       "outside": "{{name}} kan mensen buiten het team niet antwoorden.",
       "outsideWhy": "Het gebruikte AI-abonnement antwoordt alleen bepaalde mensen.",
       "why": "Waarom?",

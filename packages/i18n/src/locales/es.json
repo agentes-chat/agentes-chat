@@ -4406,11 +4406,6 @@
     "settings": "Configuración del correo",
     "search": "Buscar correos",
     "show": "Mostrar",
-    "filter": {
-      "all": "Todos",
-      "waiting": "En espera",
-      "held": "Retenidos"
-    },
     "folder": {
       "inbox": "Recibidos",
       "sent": "Enviados",
@@ -4437,9 +4432,6 @@
       "text": "Cualquiera puede escribir a {{name}} a esta dirección.",
       "textTeam": "Las personas de {{org}} pueden escribir a {{name}} a esta dirección.",
       "textList": "Quienes pusiste en la lista pueden escribir a {{name}} a esta dirección.",
-      "waiting": "No hay nada esperando aprobación",
-      "held": "No hay nada retenido",
-      "heldText": "Los correos sospechosos quedan aquí, y {{name}} nunca los lee.",
       "inbox": "Nada en recibidos",
       "sent": "Aún no se ha enviado nada",
       "spam": "No hay spam"
@@ -4447,7 +4439,6 @@
     "nobody": "Nadie puede escribir a {{name}} hasta que pongas a alguien en la lista.",
     "off": {
       "title": "El correo de {{name}} está desactivado",
-      "text": "Actívalo para que personas y servicios puedan escribir a {{address}}.",
       "textNew": "Actívalo para que personas y servicios puedan escribir a {{name}}.",
       "turnOn": "Activar correo"
     },
@@ -4460,8 +4451,6 @@
       "text": "Seguimos intentándolo. También puedes intentarlo ahora."
     },
     "waitingYou": "Esperándote",
-    "notAnswered": "Sin responder",
-    "notDelivered": "No entregado",
     "runFailed": "Algo salió mal mientras {{name}} respondía.",
     "ask": "Preguntar a {{name}} sobre esto",
     "askDraft": "Sobre los correos con {{address}} ({{date}}): ",
@@ -4469,7 +4458,6 @@
     "answerDraft": "Responde al correo de {{address}} ({{date}}).",
     "waits": "{{name}} necesita tu aprobación para seguir",
     "waitsOther": "{{name}} espera una aprobación para seguir.",
-    "seeRequest": "Ver la solicitud",
     "pausedNotice": {
       "bounce": "Por ahora los agentes no pueden enviar correos: demasiados fueron devueltos",
       "complaint": "Por ahora los agentes no pueden enviar correos: hubo quien los marcó como spam"
@@ -4484,15 +4472,7 @@
       "failed": "Aún no está listo"
     },
     "reason": {
-      "phishing": "Parece phishing",
-      "orders": "Intenta dar órdenes al agente",
-      "virus": "Tiene un virus",
-      "file": "Tiene un archivo peligroso",
       "sender": "No pudimos confirmar quién lo envió",
-      "unchecked": "No pudimos revisar si es seguro",
-      "allowlist": "No está en la lista de remitentes permitidos",
-      "unsafe": "Parece peligroso",
-      "person": "Alguien de aquí lo movió a spam",
       "automatic": "Correo automático",
       "team": "Solo tu equipo puede escribir a {{name}}",
       "list": "No está en la lista de {{name}}",
@@ -4526,16 +4506,13 @@
       "move": "Mover a spam",
       "done": "Movido a spam"
     },
-    "heldBack": "Retenido. {{reason}}. {{name}} nunca lo lee.",
     "unanswered": "Sin responder. {{reason}}.",
-    "back": "Todos los correos",
     "earlier": "Los correos anteriores no se muestran.",
     "showEarlier_one": "Mostrar {{count}} correo anterior",
     "showEarlier_many": "Mostrar {{count}} correos anteriores",
     "showEarlier_other": "Mostrar {{count}} correos anteriores",
     "date": "Fecha",
     "to": "para {{people}}",
-    "cc": "cc {{people}}",
     "approvedBy": "Aprobado por {{person}}",
     "approvedByGone": "Aprobado por alguien que ya no está",
     "answeredItself": "Respondido por su cuenta",
@@ -4562,7 +4539,6 @@
       "service": "No enviado. El servicio de correo desistió."
     },
     "notice": {
-      "plan": "{{name}} no puede responder a personas de fuera del equipo. El plan de IA que usa solo responde a algunas personas.",
       "outside": "{{name}} no puede responder a personas de fuera del equipo.",
       "outsideWhy": "El plan de IA que usa solo responde a algunas personas.",
       "why": "¿Por qué?",

@@ -1,6 +1,14 @@
 import type { TFunction } from "i18next";
 import { ApiError } from "../api/http";
-import type { AgentEmailHealth, AgentEmailItem, AgentEmailWriters, EmailDomain, EmailDomainRecord } from "../api/types";
+import type {
+  AgentEmailConversation,
+  AgentEmailFilter,
+  AgentEmailHealth,
+  AgentEmailItem,
+  AgentEmailWriters,
+  EmailDomain,
+  EmailDomainRecord,
+} from "../api/types";
 import { errorCode } from "./errors";
 import { formatShare, formatWeekdayTime } from "./format";
 import { agentGrammar } from "./grammar";
@@ -23,10 +31,7 @@ const HELD = {
 const heldKey = (reason: string | null) =>
   (reason && Object.hasOwn(HELD, reason) && HELD[reason as keyof typeof HELD]) || "unsafe";
 
-/** Why an email was set aside unread. One this build doesn't know: it wasn't found safe. */
-export const heldReason = (t: TFunction, reason: string | null) => t(`agentEmail.reason.${heldKey(reason)}`);
-
-/** The same as one sentence, over the email itself in Spam. */
+/** Why an email is in Spam, in one sentence. One this build doesn't know: it wasn't found safe. */
 export const heldLine = (t: TFunction, reason: string | null, agent: string) =>
   t(`agentEmail.spam.${heldKey(reason)}`, agentGrammar(agent));
 
@@ -57,6 +62,13 @@ export function emailWho(name: string | null, address: string, ours?: EmailNames
 /** The folders of an agent's email, as every mail app has them. */
 export const EMAIL_FOLDERS = ["inbox", "sent", "spam"] as const;
 export type EmailFolder = (typeof EMAIL_FOLDERS)[number];
+/** A folder named in an address; undefined for anything else. */
+export const emailFolder = (value: unknown): EmailFolder | undefined => EMAIL_FOLDERS.find((f) => f === value);
+/** Each folder as the server lists it. */
+export const EMAIL_FILTER = { inbox: "inbox", sent: "sent", spam: "held" } satisfies Record<
+  EmailFolder,
+  AgentEmailFilter
+>;
 
 type InFolder = Pick<AgentEmailItem, "direction" | "state">;
 
@@ -97,6 +109,13 @@ const UNANSWERED = {
   not_needed: "notNeeded",
 } as const;
 
+/** Whose email it is, for the sentences that name them. `writers`: absent until its settings are read. */
+export interface EmailOwner {
+  agent: string;
+  org: string;
+  writers: AgentEmailWriters | undefined;
+}
+
 /**
  * Why the last email that came in got no answer; null for a run that failed and for a reason this build doesn't know.
  * `writers`: who may write now, which may have changed since.
@@ -104,13 +123,29 @@ const UNANSWERED = {
 export function unansweredReason(
   t: TFunction,
   reason: string | null,
-  { agent, org, writers }: { agent: string; org: string; writers: AgentEmailWriters | undefined },
+  { agent, org, writers }: EmailOwner,
 ): string | null {
   const values = { ...agentGrammar(agent), org };
   if (reason === "not_allowed")
     return t(`agentEmail.reason.${writers === "list" || writers === "team" ? writers : "notAllowed"}`, values);
   if (!reason || !Object.hasOwn(UNANSWERED, reason)) return null;
   return t(`agentEmail.reason.${UNANSWERED[reason as keyof typeof UNANSWERED]}`, values);
+}
+
+/**
+ * What a conversation says of the email it left without an answer: a run that failed or an answer nobody let out is the
+ * conversation's to tell. Null when the email carries a reason of its own, or there is nothing to add.
+ */
+export function unansweredLine(
+  t: TFunction,
+  thread: Pick<AgentEmailConversation, "state" | "reason"> | undefined,
+  lastIn: Pick<AgentEmailItem, "reason"> | undefined,
+  owner: EmailOwner,
+): string | null {
+  if (thread?.state !== "not_answered" || lastIn?.reason) return null;
+  if (thread.reason === "run_failed") return t("agentEmail.runFailed", agentGrammar(owner.agent));
+  const reason = unansweredReason(t, thread.reason, owner);
+  return reason && t("agentEmail.unanswered", { reason });
 }
 
 const NOT_SENT = {
@@ -158,6 +193,41 @@ export function sentLine(
   if (item.state !== "failed") return null;
   const why = item.reason?.split(":")[0] ?? "";
   return t(`agentEmail.sent.${Object.hasOwn(NOT_SENT, why) ? NOT_SENT[why as keyof typeof NOT_SENT] : "failed"}`);
+}
+
+/**
+ * The one small line under an email: why one that came in got no answer, or who let one of the agent's out and what
+ * became of it. `answers`: something came in before it. `readAt`: when it was read from the server, in ms. `nameOf`: a
+ * member's name, none for who left.
+ */
+export function emailLine(
+  t: TFunction,
+  item: Pick<AgentEmailItem, "direction" | "state" | "reason" | "sentBy" | "at">,
+  { answers, readAt, nameOf }: { answers: boolean; readAt: number; nameOf: (userId: string) => string | undefined },
+  owner: EmailOwner,
+): { sign: "info" | "clock" | "alert" | "approve" | "reply"; text: string } | null {
+  if (item.state === "held") return null;
+  if (item.direction === "in") {
+    const reason = unansweredReason(t, item.reason, owner);
+    return reason ? { sign: "info", text: t("agentEmail.unanswered", { reason }) } : null;
+  }
+  const { state, sentBy } = item;
+  const sent = sentLine(t, item, readAt);
+  const by = sentBy && sentBy !== "itself" ? nameOf(sentBy.userId) : undefined;
+  const letOut = !sentBy
+    ? null
+    : sentBy !== "itself"
+      ? by
+        ? t("agentEmail.approvedBy", { person: by })
+        : t("agentEmail.approvedByGone")
+      : // One that never left was let out by nobody.
+        state === "sending" || state === "failed"
+        ? null
+        : t(answers ? "agentEmail.answeredItself" : "agentEmail.sentItself");
+  const text = [letOut, sent].filter(Boolean).join(" · ");
+  if (!text) return null;
+  if (sent) return { sign: state === "sending" || state === "sent" ? "clock" : "alert", text };
+  return { sign: sentBy === "itself" ? "reply" : "approve", text };
 }
 
 /** What the workspace has to know of how its agents' email fares; null while all is well. */
@@ -223,24 +293,18 @@ export function missingRecords(records: EmailDomainRecord[]): EmailDomainRecord[
   return missing.length > 0 ? missing : records;
 }
 
-/** The records as a person goes through them: another mail server's to remove, those still to add, then the found ones. */
-export function recordsInOrder(records: EmailDomainRecord[]): EmailDomainRecord[] {
-  const place = (r: EmailDomainRecord) => (r.conflict ? 0 : r.found ? 3 : r.optional ? 2 : 1);
-  return [...records].sort((a, b) => place(a) - place(b));
-}
-
-/** The records by what is left to do with them: another mail server's to remove, ours to add, ours that are there. */
+/**
+ * The records by what is left to do with them: another mail server's to remove, ours to add with the optional ones last,
+ * ours that are there.
+ */
 export function recordsLeft(records: EmailDomainRecord[]) {
   const ours: EmailDomainRecord[] = records.map(({ conflict: _, ...r }) => r);
   return {
     remove: records.filter((r) => r.conflict),
-    add: recordsInOrder(ours.filter((r) => !r.found)),
+    add: ours.filter((r) => !r.found).sort((a, b) => Number(a.optional) - Number(b.optional)),
     found: ours.filter((r) => r.found),
   };
 }
-
-/** Whether all that is left to do is to remove another mail server's record. */
-export const onlyConflict = (records: EmailDomainRecord[]) => missingRecords(records).every((r) => r.conflict);
 
 /** The name to use in place of one whose email goes somewhere else already, as the refusal gives it. */
 export const suggestedEmailDomain = (error: unknown): string | null =>

@@ -4081,11 +4081,6 @@
     "settings": "邮件设置",
     "search": "搜索邮件",
     "show": "显示",
-    "filter": {
-      "all": "全部",
-      "waiting": "等待中",
-      "held": "已拦下"
-    },
     "folder": {
       "inbox": "收件箱",
       "sent": "已发送",
@@ -4110,9 +4105,6 @@
       "text": "任何人都可以发邮件到这个地址联系 {{name}}。",
       "textTeam": "{{org}} 的成员可以发邮件到这个地址联系 {{name}}。",
       "textList": "你名单中的人可以发邮件到这个地址联系 {{name}}。",
-      "waiting": "没有等待批准的邮件",
-      "held": "没有被拦下的邮件",
-      "heldText": "可疑邮件会留在这里，{{name}} 不会读到。",
       "inbox": "收件箱里没有邮件",
       "sent": "还没有发送过邮件",
       "spam": "没有垃圾邮件"
@@ -4120,7 +4112,6 @@
     "nobody": "在你把人加入名单之前，没有人可以给 {{name}} 发邮件。",
     "off": {
       "title": "{{name}} 的邮件已关闭",
-      "text": "开启后，人和服务就可以发邮件到 {{address}}。",
       "textNew": "开启后，人和服务就可以给 {{name}} 发邮件。",
       "turnOn": "开启邮件"
     },
@@ -4133,8 +4124,6 @@
       "text": "我们会继续尝试。你也可以现在再试一次。"
     },
     "waitingYou": "等你处理",
-    "notAnswered": "未回复",
-    "notDelivered": "未送达",
     "runFailed": "{{name}} 回复时出了问题。",
     "ask": "就此询问 {{name}}",
     "askDraft": "关于与 {{address}} 的邮件（{{date}}）：",
@@ -4142,7 +4131,6 @@
     "answerDraft": "请回复来自 {{address}} 的邮件（{{date}}）。",
     "waits": "{{name}} 需要你的批准才能继续",
     "waitsOther": "{{name}} 正在等待批准才能继续。",
-    "seeRequest": "查看请求",
     "pausedNotice": {
       "bounce": "智能体暂时无法发送邮件：退回的邮件太多",
       "complaint": "智能体暂时无法发送邮件：有收件人把邮件标为垃圾邮件"
@@ -4157,15 +4145,7 @@
       "failed": "还没准备好"
     },
     "reason": {
-      "phishing": "疑似钓鱼邮件",
-      "orders": "试图向智能体下达命令",
-      "virus": "含有病毒",
-      "file": "含有危险文件",
       "sender": "我们无法确认发件人",
-      "unchecked": "我们无法检查它是否安全",
-      "allowlist": "不在允许的发件人名单中",
-      "unsafe": "看起来不安全",
-      "person": "这里有人把它移到了垃圾邮件",
       "automatic": "自动邮件",
       "team": "只有你的团队可以给 {{name}} 发邮件",
       "list": "不在 {{name}} 的名单中",
@@ -4199,14 +4179,11 @@
       "move": "移到垃圾邮件",
       "done": "已移到垃圾邮件"
     },
-    "heldBack": "已拦下。{{reason}}。{{name}} 不会读到。",
     "unanswered": "未回复。{{reason}}。",
-    "back": "所有邮件",
     "earlier": "更早的邮件未显示。",
     "showEarlier_other": "显示更早的 {{count}} 封邮件",
     "date": "日期",
     "to": "收件人：{{people}}",
-    "cc": "抄送：{{people}}",
     "approvedBy": "由 {{person}} 批准",
     "approvedByGone": "由已离开的人批准",
     "answeredItself": "自行回复",
@@ -4233,7 +4210,6 @@
       "service": "未发送。邮件服务放弃了发送。"
     },
     "notice": {
-      "plan": "{{name}} 无法回复团队以外的人。它使用的 AI 套餐只回复部分人。",
       "outside": "{{name}} 无法回复团队以外的人。",
       "outsideWhy": "它使用的 AI 套餐只回复部分人。",
       "why": "为什么？",

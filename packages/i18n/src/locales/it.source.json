@@ -10380,15 +10380,6 @@
   "agentEmail.show": {
     "value": "Show"
   },
-  "agentEmail.filter.all": {
-    "value": "All"
-  },
-  "agentEmail.filter.waiting": {
-    "value": "Waiting"
-  },
-  "agentEmail.filter.held": {
-    "value": "Held back"
-  },
   "agentEmail.folder.inbox": {
     "value": "Inbox"
   },
@@ -10443,15 +10434,6 @@
   "agentEmail.empty.textList": {
     "value": "Who you listed can write to {{name}} at this address."
   },
-  "agentEmail.empty.waiting": {
-    "value": "Nothing is waiting for approval"
-  },
-  "agentEmail.empty.held": {
-    "value": "Nothing is held back"
-  },
-  "agentEmail.empty.heldText": {
-    "value": "Suspicious email waits here, and {{name}} never reads it."
-  },
   "agentEmail.empty.inbox": {
     "value": "Nothing in the inbox"
   },
@@ -10466,9 +10448,6 @@
   },
   "agentEmail.off.title": {
     "value": "{{name}}'s email is off"
-  },
-  "agentEmail.off.text": {
-    "value": "Turn it on so people and services can write to {{address}}."
   },
   "agentEmail.off.textNew": {
     "value": "Turn it on so people and services can write to {{name}}."
@@ -10491,12 +10470,6 @@
   "agentEmail.waitingYou": {
     "value": "Waiting for you"
   },
-  "agentEmail.notAnswered": {
-    "value": "Not answered"
-  },
-  "agentEmail.notDelivered": {
-    "value": "Not delivered"
-  },
   "agentEmail.runFailed": {
     "value": "Something went wrong while {{name}} was answering."
   },
@@ -10517,9 +10490,6 @@
   },
   "agentEmail.waitsOther": {
     "value": "{{name}} is waiting for an approval to go on."
-  },
-  "agentEmail.seeRequest": {
-    "value": "See the request"
   },
   "agentEmail.pausedNotice.bounce": {
     "value": "Agents can't send email for now: too many of their emails came back"
@@ -10542,32 +10512,8 @@
   "agentEmail.state.failed": {
     "value": "Not ready yet"
   },
-  "agentEmail.reason.phishing": {
-    "value": "Looks like phishing"
-  },
-  "agentEmail.reason.orders": {
-    "value": "Tries to give the agent orders"
-  },
-  "agentEmail.reason.virus": {
-    "value": "Has a virus"
-  },
-  "agentEmail.reason.file": {
-    "value": "Has a risky file"
-  },
   "agentEmail.reason.sender": {
     "value": "We couldn't confirm who sent it"
-  },
-  "agentEmail.reason.unchecked": {
-    "value": "We couldn't check it for safety"
-  },
-  "agentEmail.reason.allowlist": {
-    "value": "Not on the list of allowed senders"
-  },
-  "agentEmail.reason.unsafe": {
-    "value": "Looks unsafe"
-  },
-  "agentEmail.reason.person": {
-    "value": "Someone here moved it to Spam"
   },
   "agentEmail.reason.automatic": {
     "value": "Automatic email"
@@ -10659,14 +10605,8 @@
   "agentEmail.spam.done": {
     "value": "Moved to Spam"
   },
-  "agentEmail.heldBack": {
-    "value": "Held back. {{reason}}. {{name}} never reads it."
-  },
   "agentEmail.unanswered": {
     "value": "Not answered. {{reason}}."
-  },
-  "agentEmail.back": {
-    "value": "All email"
   },
   "agentEmail.earlier": {
     "value": "Earlier emails aren't shown."
@@ -10682,9 +10622,6 @@
   },
   "agentEmail.to": {
     "value": "to {{people}}"
-  },
-  "agentEmail.cc": {
-    "value": "cc {{people}}"
   },
   "agentEmail.approvedBy": {
     "value": "Approved by {{person}}"
@@ -10754,9 +10691,6 @@
   },
   "agentEmail.sent.service": {
     "value": "Not sent. The mail service gave up on it."
-  },
-  "agentEmail.notice.plan": {
-    "value": "{{name}} can't answer people outside the team. The AI plan it uses only answers some people."
   },
   "agentEmail.notice.outside": {
     "value": "{{name}} can't answer people outside the team."

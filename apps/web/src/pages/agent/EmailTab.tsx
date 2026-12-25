@@ -1,5 +1,4 @@
 import {
-  type AgentEmailFilter,
   type AgentEmailThread,
   useAgentEmail,
   useAgentEmailActions,
@@ -7,6 +6,7 @@ import {
   useAgentEmailSettings,
 } from "@agenteschat/client";
 import {
+  EMAIL_FILTER,
   EMAIL_FOLDERS,
   EMAIL_SEARCH_MAX,
   EMAIL_START_MAX,
@@ -56,8 +56,6 @@ import { AgentEmailDialog } from "./EmailDialog";
 import { AddressWithIcon, AsksLine, EmailThread, useMoveToSpam } from "./EmailThread";
 import "./email.css";
 
-const FILTER = { inbox: "inbox", sent: "sent", spam: "held" } satisfies Record<EmailFolder, AgentEmailFilter>;
-
 /**
  * Email: the agent's own address and its conversations by it (ADR 0333), in the folders every mail app has, one open at
  * a time in the same place. A row says who, what about and when, and nothing else: the rest is in the conversation.
@@ -88,7 +86,7 @@ export function EmailTab({
   const [settingsOpen, setSettingsOpen] = useState(false);
   const copy = useCopy();
   const names = useEmailNames();
-  const list = useAgentEmail(org.id, agent.id, { filter: FILTER[folder], q: search });
+  const list = useAgentEmail(org.id, agent.id, { filter: EMAIL_FILTER[folder], q: search });
   const settings = useAgentEmailSettings(org.id, agent.id);
   const { update } = useAgentEmailMutations(org.id);
   const { markRead, markUnread, markAllRead } = useAgentEmailActions(org.id, agent.id);

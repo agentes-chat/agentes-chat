@@ -4573,11 +4573,6 @@
     "settings": "Ustawienia e-maila",
     "search": "Szukaj e-maili",
     "show": "Pokaż",
-    "filter": {
-      "all": "Wszystkie",
-      "waiting": "Czeka",
-      "held": "Zatrzymane"
-    },
     "folder": {
       "inbox": "Odebrane",
       "sent": "Wysłane",
@@ -4605,9 +4600,6 @@
       "text": "Każdy może napisać do {{name}} na ten adres.",
       "textTeam": "Osoby z {{org}} mogą napisać do {{name}} na ten adres.",
       "textList": "Osoby z twojej listy mogą napisać do {{name}} na ten adres.",
-      "waiting": "Nic nie czeka na zatwierdzenie",
-      "held": "Nic nie jest zatrzymane",
-      "heldText": "Podejrzane e-maile zostają tutaj, a {{name}} nigdy ich nie czyta.",
       "inbox": "Brak odebranych e-maili",
       "sent": "Nic jeszcze nie wysłano",
       "spam": "Brak spamu"
@@ -4615,7 +4607,6 @@
     "nobody": "Nikt nie może pisać do {{name}}, dopóki nie dodasz kogoś do listy.",
     "off": {
       "title": "E-mail agenta {{name}} jest wyłączony",
-      "text": "Włącz go, aby ludzie i usługi mogli pisać na {{address}}.",
       "textNew": "Włącz go, aby ludzie i usługi mogli pisać do {{name}}.",
       "turnOn": "Włącz e-mail"
     },
@@ -4628,8 +4619,6 @@
       "text": "Wciąż próbujemy. Możesz też spróbować teraz."
     },
     "waitingYou": "Czeka na ciebie",
-    "notAnswered": "Bez odpowiedzi",
-    "notDelivered": "Nie dostarczono",
     "runFailed": "Coś poszło nie tak podczas odpowiedzi agenta {{name}}.",
     "ask": "Zapytaj o to {{name}}",
     "askDraft": "O e-mailach z {{address}} ({{date}}): ",
@@ -4637,7 +4626,6 @@
     "answerDraft": "Odpowiedz na e-mail od {{address}} ({{date}}).",
     "waits": "{{name}} potrzebuje twojej zgody, aby kontynuować",
     "waitsOther": "{{name}} czeka na zatwierdzenie, aby kontynuować.",
-    "seeRequest": "Zobacz prośbę",
     "pausedNotice": {
       "bounce": "Agenci na razie nie mogą wysyłać e-maili: zbyt wiele z nich wróciło",
       "complaint": "Agenci na razie nie mogą wysyłać e-maili: odbiorcy oznaczyli je jako spam"
@@ -4652,15 +4640,7 @@
       "failed": "Jeszcze niegotowy"
     },
     "reason": {
-      "phishing": "Wygląda na phishing",
-      "orders": "Próbuje wydawać agentowi polecenia",
-      "virus": "Zawiera wirusa",
-      "file": "Zawiera ryzykowny plik",
       "sender": "Nie udało nam się potwierdzić nadawcy",
-      "unchecked": "Nie udało nam się sprawdzić, czy jest bezpieczny",
-      "allowlist": "Nie ma na liście dozwolonych nadawców",
-      "unsafe": "Wygląda niebezpiecznie",
-      "person": "Ktoś stąd przeniósł go do spamu",
       "automatic": "Automatyczny e-mail",
       "team": "Tylko twój zespół może pisać do {{name}}",
       "list": "Nie ma na liście agenta {{name}}",
@@ -4694,9 +4674,7 @@
       "move": "Przenieś do spamu",
       "done": "Przeniesiono do spamu"
     },
-    "heldBack": "Zatrzymano. {{reason}}. {{name}} nigdy go nie czyta.",
     "unanswered": "Bez odpowiedzi. {{reason}}.",
-    "back": "Wszystkie e-maile",
     "earlier": "Wcześniejsze e-maile nie są wyświetlane.",
     "showEarlier_one": "Pokaż {{count}} wcześniejszy e-mail",
     "showEarlier_few": "Pokaż {{count}} wcześniejsze e-maile",
@@ -4704,7 +4682,6 @@
     "showEarlier_other": "Pokaż {{count}} wcześniejszego e-maila",
     "date": "Data",
     "to": "do {{people}}",
-    "cc": "cc {{people}}",
     "approvedBy": "Zatwierdził(a) {{person}}",
     "approvedByGone": "Zatwierdzono przez osobę, której już tu nie ma",
     "answeredItself": "Odpowiedź wysłana samodzielnie",
@@ -4731,7 +4708,6 @@
       "service": "Nie wysłano. Usługa e-mail zrezygnowała."
     },
     "notice": {
-      "plan": "{{name}} nie może odpowiadać osobom spoza zespołu. Używany plan AI odpowiada tylko niektórym osobom.",
       "outside": "{{name}} nie może odpowiadać osobom spoza zespołu.",
       "outsideWhy": "Używany plan AI odpowiada tylko niektórym osobom.",
       "why": "Dlaczego?",

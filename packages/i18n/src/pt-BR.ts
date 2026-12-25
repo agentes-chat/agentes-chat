@@ -4649,7 +4649,6 @@ export const ptBR = {
     search: "Buscar e-mail",
     /** The three views' name to a screen reader. */
     show: "Mostrar",
-    filter: { all: "Todos", waiting: "Esperando", held: "Retidos" },
     folder: { inbox: "Entrada", sent: "Enviados", spam: "Spam" },
     searchIn: { inbox: "Buscar na entrada", sent: "Buscar nos enviados", spam: "Buscar no spam" },
     unread: "Não lido",
@@ -4668,9 +4667,6 @@ export const ptBR = {
       /** The same while only the workspace's people, or only who is on a list, can write. */
       textTeam: "As pessoas de {{org}} podem escrever para {{name}} neste endereço.",
       textList: "Quem está na sua lista pode escrever para {{name}} neste endereço.",
-      waiting: "Nada esperando aprovação",
-      held: "Nada retido",
-      heldText: "E-mail suspeito fica aqui, e {{name}} nunca lê.",
       inbox: "Nada na entrada",
       sent: "Nada enviado ainda",
       spam: "Nenhum spam",
@@ -4679,7 +4675,6 @@ export const ptBR = {
     nobody: "Ninguém pode escrever para {{name}} até você listar alguém.",
     off: {
       title: "O e-mail de {{name}} está desligado",
-      text: "Ligue para que pessoas e serviços possam escrever para {{address}}.",
       /** Before it ever had an address. */
       textNew: "Ligue para que pessoas e serviços possam escrever para {{name}}.",
       turnOn: "Ligar o e-mail",
@@ -4694,8 +4689,6 @@ export const ptBR = {
     },
     /** A conversation's state in the list, beside its subject. `waitingYou`: the person reading decides what waits. */
     waitingYou: "Esperando você",
-    notAnswered: "Sem resposta",
-    notDelivered: "Não entregue",
     runFailed: "Algo deu errado enquanto {{name}} respondia.",
     ask: "Perguntar a {{name}} sobre isto",
     /** What the message to the agent starts with. {{address}}: who the emails are with, {{date}}: the last one's. */
@@ -4705,7 +4698,6 @@ export const ptBR = {
     waits: "{{name}} precisa da sua aprovação para continuar",
     /** The same to who may not decide it. */
     waitsOther: "{{name}} espera uma aprovação para continuar.",
-    seeRequest: "Ver o pedido",
     /** The notification that the workspace's agents can't send, by why. */
     pausedNotice: {
       bounce: "Os agentes não podem enviar e-mail por enquanto: muitos e-mails deles voltaram",
@@ -4720,16 +4712,8 @@ export const ptBR = {
     state: { off: "Desligado", creating: "Preparando", failed: "Ainda não está pronto" },
     /** Why an email was held back, and why one got no answer. */
     reason: {
-      phishing: "Parece phishing",
-      orders: "Tenta dar ordens ao agente",
-      virus: "Tem vírus",
-      file: "Tem um arquivo arriscado",
       sender: "Não conseguimos confirmar quem enviou",
-      unchecked: "Não conseguimos verificar se é seguro",
       /** The mail service keeps a list of who may write to this address. */
-      allowlist: "Fora da lista de remetentes permitidos",
-      unsafe: "Parece perigoso",
-      person: "Alguém daqui moveu para o spam",
       automatic: "E-mail automático",
       team: "Só o seu time pode escrever para {{name}}",
       list: "Fora da lista de {{name}}",
@@ -4766,9 +4750,7 @@ export const ptBR = {
       done: "Movido para o spam",
     },
     /** On the email itself, {{reason}} from `reason`. */
-    heldBack: "Retido. {{reason}}. {{name}} nunca lê.",
     unanswered: "Sem resposta. {{reason}}.",
-    back: "Todos os e-mails",
     /** Over a very long conversation: only its newest emails are shown. */
     earlier: "E-mails anteriores não aparecem aqui.",
     showEarlier_one: "Mostrar {{count}} e-mail anterior",
@@ -4776,7 +4758,6 @@ export const ptBR = {
     date: "Data",
     /** Under a sender's name: who the email went to. {{people}}: their addresses. */
     to: "para {{people}}",
-    cc: "cc {{people}}",
     /** Under an email the agent sent: who let it out. The last two went with nobody's approval. */
     approvedBy: "Aprovado por {{person}}",
     approvedByGone: "Aprovado por alguém que saiu",
@@ -4806,7 +4787,6 @@ export const ptBR = {
       service: "Não enviado. O serviço de e-mail desistiu dele.",
     },
     notice: {
-      plan: "{{name}} não consegue responder a quem é de fora do time. O plano de IA que usa só responde a algumas pessoas.",
       outside: "{{name}} não consegue responder a quem é de fora do time.",
       outsideWhy: "O plano de IA que usa só responde a algumas pessoas.",
       why: "Por quê?",

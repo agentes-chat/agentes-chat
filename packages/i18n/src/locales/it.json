@@ -4420,11 +4420,6 @@
     "settings": "Impostazioni email",
     "search": "Cerca nelle email",
     "show": "Mostra",
-    "filter": {
-      "all": "Tutte",
-      "waiting": "In attesa",
-      "held": "Trattenute"
-    },
     "folder": {
       "inbox": "In arrivo",
       "sent": "Inviate",
@@ -4451,9 +4446,6 @@
       "text": "Chiunque può scrivere a {{name}} a questo indirizzo.",
       "textTeam": "Le persone di {{org}} possono scrivere a {{name}} a questo indirizzo.",
       "textList": "Chi hai messo nella lista può scrivere a {{name}} a questo indirizzo.",
-      "waiting": "Niente aspetta un'approvazione",
-      "held": "Niente è trattenuto",
-      "heldText": "Le email sospette restano qui, e {{name}} non le legge mai.",
       "inbox": "Nessuna email in arrivo",
       "sent": "Ancora niente di inviato",
       "spam": "Nessuno spam"
@@ -4461,7 +4453,6 @@
     "nobody": "Nessuno può scrivere a {{name}} finché non metti qualcuno nella lista.",
     "off": {
       "title": "L'email di {{name}} è disattivata",
-      "text": "Attivala perché persone e servizi possano scrivere a {{address}}.",
       "textNew": "Attivala perché persone e servizi possano scrivere a {{name}}.",
       "turnOn": "Attiva l'email"
     },
@@ -4474,8 +4465,6 @@
       "text": "Continuiamo a provare. Puoi anche provare ora."
     },
     "waitingYou": "Ti aspetta",
-    "notAnswered": "Senza risposta",
-    "notDelivered": "Non consegnata",
     "runFailed": "Qualcosa è andato storto mentre {{name}} rispondeva.",
     "ask": "Chiedi a {{name}} di questa email",
     "askDraft": "Sulle email con {{address}} ({{date}}): ",
@@ -4483,7 +4472,6 @@
     "answerDraft": "Rispondi all'email di {{address}} ({{date}}).",
     "waits": "{{name}} ha bisogno della tua approvazione per continuare",
     "waitsOther": "{{name}} aspetta un'approvazione per continuare.",
-    "seeRequest": "Vedi la richiesta",
     "pausedNotice": {
       "bounce": "Per ora gli agenti non possono inviare email: troppe delle loro email sono tornate indietro",
       "complaint": "Per ora gli agenti non possono inviare email: qualcuno le ha segnate come spam"
@@ -4498,15 +4486,7 @@
       "failed": "Non ancora pronta"
     },
     "reason": {
-      "phishing": "Sembra phishing",
-      "orders": "Prova a dare ordini all'agente",
-      "virus": "Contiene un virus",
-      "file": "Contiene un file rischioso",
       "sender": "Non abbiamo potuto confermare chi l'ha inviata",
-      "unchecked": "Non abbiamo potuto verificare se è sicura",
-      "allowlist": "Non è nella lista dei mittenti ammessi",
-      "unsafe": "Sembra pericolosa",
-      "person": "Qualcuno qui l'ha spostata nello spam",
       "automatic": "Email automatica",
       "team": "Solo il tuo team può scrivere a {{name}}",
       "list": "Non è nella lista di {{name}}",
@@ -4540,16 +4520,13 @@
       "move": "Sposta nello spam",
       "done": "Spostata nello spam"
     },
-    "heldBack": "Trattenuta. {{reason}}. {{name}} non la legge mai.",
     "unanswered": "Senza risposta. {{reason}}.",
-    "back": "Tutte le email",
     "earlier": "Le email precedenti non sono mostrate.",
     "showEarlier_one": "Mostra {{count}} email precedente",
     "showEarlier_many": "Mostra {{count}} email precedenti",
     "showEarlier_other": "Mostra {{count}} email precedenti",
     "date": "Data",
     "to": "a {{people}}",
-    "cc": "cc {{people}}",
     "approvedBy": "Approvata da {{person}}",
     "approvedByGone": "Approvata da qualcuno che non c'è più",
     "answeredItself": "Risposta inviata in autonomia",
@@ -4576,7 +4553,6 @@
       "service": "Non inviata. Il servizio email ha rinunciato."
     },
     "notice": {
-      "plan": "{{name}} non può rispondere a persone esterne al team. Il piano di IA che usa risponde solo ad alcune persone.",
       "outside": "{{name}} non può rispondere a persone esterne al team.",
       "outsideWhy": "Il piano di IA che usa risponde solo ad alcune persone.",
       "why": "Perché?",

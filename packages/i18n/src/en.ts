@@ -4919,9 +4919,8 @@ export const en = {
     copied: "Address copied",
     settings: "Email settings",
     search: "Search email",
-    /** The three views' name to a screen reader. */
+    /** The folders' name to a screen reader. */
     show: "Show",
-    filter: { all: "All", waiting: "Waiting", held: "Held back" },
     /** The folders of the agent's email, as every mail app names them. */
     folder: { inbox: "Inbox", sent: "Sent", spam: "Spam" },
     /** The search field, open over one of them. */
@@ -4947,9 +4946,6 @@ export const en = {
       /** The same while only the workspace's people, or only who is on a list, can write. */
       textTeam: "People in {{org}} can write to {{name}} at this address.",
       textList: "Who you listed can write to {{name}} at this address.",
-      waiting: "Nothing is waiting for approval",
-      held: "Nothing is held back",
-      heldText: "Suspicious email waits here, and {{name}} never reads it.",
       inbox: "Nothing in the inbox",
       sent: "Nothing sent yet",
       spam: "No spam",
@@ -4958,7 +4954,6 @@ export const en = {
     nobody: "Nobody can write to {{name}} until you list someone.",
     off: {
       title: "{{name}}'s email is off",
-      text: "Turn it on so people and services can write to {{address}}.",
       /** Before it ever had an address. */
       textNew: "Turn it on so people and services can write to {{name}}.",
       turnOn: "Turn on email",
@@ -4968,10 +4963,8 @@ export const en = {
       text: "This can take a while when many agents get one at once.",
     },
     failed: { title: "{{name}}'s address isn't ready yet", text: "We keep trying. You can also try now." },
-    /** A conversation's state in the list, beside its subject. `waitingYou`: the person reading decides what waits. */
+    /** The clock on a conversation in the list: the person reading decides what waits in it. */
     waitingYou: "Waiting for you",
-    notAnswered: "Not answered",
-    notDelivered: "Not delivered",
     runFailed: "Something went wrong while {{name}} was answering.",
     ask: "Ask {{name}} about this",
     /** What the message to the agent starts with. {{address}}: who the emails are with, {{date}}: the last one's. */
@@ -4982,7 +4975,6 @@ export const en = {
     waits: "{{name}} needs your approval to go on",
     /** The same to who may not decide it. */
     waitsOther: "{{name}} is waiting for an approval to go on.",
-    seeRequest: "See the request",
     /** The notification that the workspace's agents can't send, by why. */
     pausedNotice: {
       bounce: "Agents can't send email for now: too many of their emails came back",
@@ -4995,19 +4987,9 @@ export const en = {
     },
     /** Its state in a word or two, on the agent's overview, where its address stands while it works. */
     state: { off: "Off", creating: "Setting up", failed: "Not ready yet" },
-    /** Why an email was held back, and why one got no answer. */
+    /** Why an email got no answer. */
     reason: {
-      phishing: "Looks like phishing",
-      orders: "Tries to give the agent orders",
-      virus: "Has a virus",
-      file: "Has a risky file",
       sender: "We couldn't confirm who sent it",
-      unchecked: "We couldn't check it for safety",
-      /** The mail service keeps a list of who may write to this address. */
-      allowlist: "Not on the list of allowed senders",
-      unsafe: "Looks unsafe",
-      /** A person of the workspace moved it. */
-      person: "Someone here moved it to Spam",
       automatic: "Automatic email",
       team: "Only your team can write to {{name}}",
       list: "Not on {{name}}'s list",
@@ -5048,10 +5030,8 @@ export const en = {
       move: "Move to spam",
       done: "Moved to Spam",
     },
-    /** On the email itself, {{reason}} from `reason`. */
-    heldBack: "Held back. {{reason}}. {{name}} never reads it.",
+    /** Under the email. {{reason}} from `reason`. */
     unanswered: "Not answered. {{reason}}.",
-    back: "All email",
     /** Over a very long conversation: only its newest emails are shown. */
     earlier: "Earlier emails aren't shown.",
     /** The older emails of a long conversation, folded behind this. */
@@ -5061,7 +5041,6 @@ export const en = {
     date: "Date",
     /** Under a sender's name: who the email went to. {{people}}: their addresses. */
     to: "to {{people}}",
-    cc: "cc {{people}}",
     /** Under an email the agent sent: who let it out. The last two went with nobody's approval. */
     approvedBy: "Approved by {{person}}",
     approvedByGone: "Approved by someone who left",
@@ -5092,8 +5071,7 @@ export const en = {
       service: "Not sent. The mail service gave up on it.",
     },
     notice: {
-      plan: "{{name}} can't answer people outside the team. The AI plan it uses only answers some people.",
-      /** The same on one line, with the reason behind "Why?". */
+      /** On one line, with the reason behind "Why?". */
       outside: "{{name}} can't answer people outside the team.",
       outsideWhy: "The AI plan it uses only answers some people.",
       why: "Why?",

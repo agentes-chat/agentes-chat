@@ -10,11 +10,11 @@ import {
   type EmailFolder,
   type EmailNames,
   emailFolderOf,
+  emailLine,
   emailWho,
   firstShown,
   heldLine,
-  sentLine,
-  unansweredReason,
+  unansweredLine,
 } from "@agenteschat/client/lib/agent-email";
 import { formatBytes } from "@agenteschat/client/lib/files";
 import { clockAt, formatShortDate, formatTime } from "@agenteschat/client/lib/format";
@@ -146,20 +146,13 @@ export function EmailThread({
   const cameIn = items.findLast((item) => item.direction === "in");
   // The agent never reads one held back.
   const last = items.findLast((item) => item.state !== "held");
-  // What became of its answer is the conversation's to say: the email that waited for it carries no reason of its own.
-  const why = now && unansweredReason(t, now.reason, { agent: agent.name, org: org.name, writers });
   const names = useEmailNames();
   const nameOf = (address: string) => {
     const by = items.find((item) => item.direction === "in" && item.fromAddress === address);
     return emailWho(by?.fromName ?? null, address, names);
   };
-  const itsOwn = thread.data?.state === "not_answered" && !cameIn?.reason;
-  const runFailed = itsOwn && thread.data?.reason === "run_failed";
-  const unanswered = itsOwn
-    ? runFailed
-      ? t("agentEmail.runFailed", g)
-      : why && t("agentEmail.unanswered", { reason: why })
-    : null;
+  const unanswered = unansweredLine(t, thread.data, cameIn, { agent: agent.name, org: org.name, writers });
+  const runFailed = Boolean(unanswered) && thread.data?.reason === "run_failed";
   const other = last && (last.direction === "in" ? last.fromAddress : last.to[0]);
   const entries: MenuEntry[] = [];
   if (cameIn)
@@ -318,28 +311,12 @@ function EmailItem({
   const held = item.state === "held";
   const who = ours ? agent.name : emailWho(item.fromName, item.fromAddress, names);
   const [to, more] = [item.to[0], item.to.length + item.cc.length - 1];
-  const sent = ours ? sentLine(t, item, readAt) : null;
-  const unanswered =
-    !ours && !held ? unansweredReason(t, item.reason, { agent: agent.name, org: org.name, writers }) : null;
-  const approver = item.sentBy && item.sentBy !== "itself" ? item.sentBy.userId : null;
-  const left = item.state !== "sending" && item.state !== "failed";
-  const approverName = approver && dir.memberById.get(approver)?.name;
-  const letOut =
-    ours && item.sentBy && (approver || left)
-      ? approver
-        ? approverName
-          ? t("agentEmail.approvedBy", { person: approverName })
-          : t("agentEmail.approvedByGone")
-        : t(answers ? "agentEmail.answeredItself" : "agentEmail.sentItself")
-      : null;
-  const became = [letOut, sent].filter(Boolean).join(" · ");
-  const becameIcon = sent
-    ? item.state === "sending" || item.state === "sent"
-      ? "clock"
-      : "alert"
-    : approver
-      ? "approve"
-      : "reply";
+  const line = emailLine(
+    t,
+    item,
+    { answers, readAt, nameOf: (userId) => dir.memberById.get(userId)?.name },
+    { agent: agent.name, org: org.name, writers },
+  );
   const facts: [string, string][] = [
     [t("approval.email.from"), visibleText(item.fromAddress)],
     [t("approval.email.to"), item.to.map(visibleText).join(", ")],
@@ -408,8 +385,7 @@ function EmailItem({
             <bdi>{sentWords(file.name) || t("live.conversation.untitled")}</bdi> {formatBytes(i18n.language, file.size)}
           </FactLine>
         ))}
-        {became && <FactLine icon={becameIcon}>{became}</FactLine>}
-        {unanswered && <FactLine icon="info">{t("agentEmail.unanswered", { reason: unanswered })}</FactLine>}
+        {line && <FactLine icon={line.sign}>{line.text}</FactLine>}
       </div>
     </li>
   );

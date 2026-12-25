@@ -4096,11 +4096,6 @@
     "settings": "Pengaturan email",
     "search": "Cari email",
     "show": "Tampilkan",
-    "filter": {
-      "all": "Semua",
-      "waiting": "Menunggu",
-      "held": "Ditahan"
-    },
     "folder": {
       "inbox": "Masuk",
       "sent": "Terkirim",
@@ -4125,9 +4120,6 @@
       "text": "Siapa saja bisa menulis ke {{name}} di alamat ini.",
       "textTeam": "Orang di {{org}} bisa menulis ke {{name}} di alamat ini.",
       "textList": "Yang ada di daftarmu bisa menulis ke {{name}} di alamat ini.",
-      "waiting": "Tidak ada yang menunggu persetujuan",
-      "held": "Tidak ada yang ditahan",
-      "heldText": "Email mencurigakan tetap di sini, dan {{name}} tidak pernah membacanya.",
       "inbox": "Tidak ada email masuk",
       "sent": "Belum ada yang dikirim",
       "spam": "Tidak ada spam"
@@ -4135,7 +4127,6 @@
     "nobody": "Tidak ada yang bisa menulis ke {{name}} sampai kamu memasukkan seseorang ke daftar.",
     "off": {
       "title": "Email {{name}} nonaktif",
-      "text": "Aktifkan agar orang dan layanan bisa menulis ke {{address}}.",
       "textNew": "Aktifkan agar orang dan layanan bisa menulis ke {{name}}.",
       "turnOn": "Aktifkan email"
     },
@@ -4148,8 +4139,6 @@
       "text": "Kami terus mencoba. Kamu juga bisa mencoba sekarang."
     },
     "waitingYou": "Menunggumu",
-    "notAnswered": "Belum dijawab",
-    "notDelivered": "Tidak terkirim",
     "runFailed": "Terjadi masalah saat {{name}} menjawab.",
     "ask": "Tanya {{name}} soal ini",
     "askDraft": "Tentang email dengan {{address}} ({{date}}): ",
@@ -4157,7 +4146,6 @@
     "answerDraft": "Jawab email dari {{address}} ({{date}}).",
     "waits": "{{name}} butuh persetujuanmu untuk melanjutkan",
     "waitsOther": "{{name}} menunggu persetujuan untuk melanjutkan.",
-    "seeRequest": "Lihat permintaan",
     "pausedNotice": {
       "bounce": "Agen belum bisa mengirim email untuk saat ini: terlalu banyak email mereka yang kembali",
       "complaint": "Agen belum bisa mengirim email untuk saat ini: ada penerima yang menandainya sebagai spam"
@@ -4172,15 +4160,7 @@
       "failed": "Belum siap"
     },
     "reason": {
-      "phishing": "Terlihat seperti phishing",
-      "orders": "Mencoba memberi perintah kepada agen",
-      "virus": "Berisi virus",
-      "file": "Berisi file berisiko",
       "sender": "Kami tidak bisa memastikan siapa pengirimnya",
-      "unchecked": "Kami tidak bisa memeriksa keamanannya",
-      "allowlist": "Tidak ada di daftar pengirim yang diizinkan",
-      "unsafe": "Tampak tidak aman",
-      "person": "Seseorang di sini memindahkannya ke spam",
       "automatic": "Email otomatis",
       "team": "Hanya timmu yang bisa menulis ke {{name}}",
       "list": "Tidak ada di daftar {{name}}",
@@ -4214,14 +4194,11 @@
       "move": "Pindahkan ke spam",
       "done": "Dipindahkan ke spam"
     },
-    "heldBack": "Ditahan. {{reason}}. {{name}} tidak pernah membacanya.",
     "unanswered": "Belum dijawab. {{reason}}.",
-    "back": "Semua email",
     "earlier": "Email sebelumnya tidak ditampilkan.",
     "showEarlier_other": "Tampilkan {{count}} email sebelumnya",
     "date": "Tanggal",
     "to": "kepada {{people}}",
-    "cc": "cc {{people}}",
     "approvedBy": "Disetujui oleh {{person}}",
     "approvedByGone": "Disetujui oleh seseorang yang sudah pergi",
     "answeredItself": "Dijawab sendiri",
@@ -4248,7 +4225,6 @@
       "service": "Tidak dikirim. Layanan email menyerah."
     },
     "notice": {
-      "plan": "{{name}} tidak bisa menjawab orang di luar tim. Paket AI yang dipakai hanya menjawab orang tertentu.",
       "outside": "{{name}} tidak bisa menjawab orang di luar tim.",
       "outsideWhy": "Paket AI yang dipakai hanya menjawab orang tertentu.",
       "why": "Kenapa?",
