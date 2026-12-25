@@ -293,6 +293,7 @@ describe("findSecret", () => {
     // A pattern that goes back over the same run takes many seconds here, past the test's own limit.
     for (const text of [
       `senha${" ".repeat(200_000)}x`,
+      `password: A(${".0(".repeat(60_000)}!-)x!`,
       `| senha${" ".repeat(200_000)}x |`,
       "senha da loja ".repeat(15_000),
       `password: ${".,".repeat(1900)}a on `.repeat(50),
