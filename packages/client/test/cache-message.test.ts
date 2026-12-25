@@ -127,6 +127,38 @@ test("a late answer to an edit covers no newer words and brings back nothing del
   qc.clear();
 });
 
+test("a message whose forwarded original was deleted loses its words where it is and in the replies to it, until Undo", () => {
+  const qc = new QueryClient();
+  const main = keys.messages("org", "c1");
+  const card = (left: object) => ({ forwarded: { messageId: "far", author: { type: "person", id: "u2" }, ...left } });
+  const alone = msg({ id: "alone", body: "", meta: card({ authorName: "Bia", body: "the draft" }) });
+  const beside = { ...alone, id: "beside", body: "look at this" };
+  const replies = [alone, beside].map((m) =>
+    msg({ id: `to-${m.id}`, meta: { replyTo: replyTo(m.id, m.body || "the draft") } }),
+  );
+  qc.setQueryData(main, [alone, beside, ...replies]);
+  qc.setQueryData(keys.channels("org"), [{ id: "c1", name: "eng" }]);
+  const gone = card({ authorName: "", body: "", deleted: true });
+  for (const m of [alone, beside]) changeMessage(qc, "org", { ...m, meta: gone });
+  expect(qc.getQueryData<Message[]>(main)).toMatchObject([
+    { body: "", meta: { forwarded: { body: "", deleted: true } } },
+    { body: "look at this", meta: { forwarded: { body: "", deleted: true } } },
+    { meta: { replyTo: { excerpt: "", authorName: "", deleted: true } } },
+    { meta: { replyTo: { excerpt: "look at this", authorName: "Ana" } } },
+  ]);
+  // The thread of one with nothing left has a deleted first message.
+  expect(cachedThreadInfo(qc, "org", "alone")?.rootDeleted).toBe(true);
+  expect(cachedThreadInfo(qc, "org", "beside")?.rootDeleted).toBeUndefined();
+  // The answer to an edit asked before the original went carries its words still.
+  changeMessage(qc, "org", { ...beside, body: "look", editedAt: "2026-10-16T05:00:00.000Z" }, false);
+  expect(JSON.stringify(qc.getQueryData(main))).not.toContain("the draft");
+  changeMessage(qc, "org", alone);
+  expect(qc.getQueryData<Message[]>(main)?.[0]).toMatchObject({ meta: alone.meta });
+  // Only the server has the name its reply lost.
+  expect(qc.getQueryState(main)?.isInvalidated).toBe(true);
+  qc.clear();
+});
+
 test("a thread opened on a deleted root says so before the server's answer", () => {
   const qc = new QueryClient();
   qc.setQueryData(keys.channels("org"), [{ id: "c1", name: "eng" }]);

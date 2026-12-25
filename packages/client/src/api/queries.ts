@@ -59,6 +59,7 @@ import type { ForwardPlace } from "../lib/forward";
 import { ISSUES_VIEW_DEFAULT, type IssuesViewChange, withIssuesView } from "../lib/issues-view";
 import { CLI_INSTALL_POLL_MS, LoginReadError, loginReadPasses } from "../lib/machines";
 import { GIF_PAGE, isMediaAfterReply, messageMediaOf, postedMedia } from "../lib/media";
+import { lostForward, wordsGone } from "../lib/message-changes";
 import {
   allItems,
   matchesFilter,
@@ -74,7 +75,7 @@ import { learnPlanModels } from "../lib/plans";
 import { postedQuotes } from "../lib/quotes";
 import { setMyReaction } from "../lib/reactions";
 import { recentConversations } from "../lib/recent";
-import { quoteExcerpt, replyOf } from "../lib/reply";
+import { goneReply, quoteExcerpt, replyOf } from "../lib/reply";
 import { firstVisitOf, teamAnswered } from "../lib/right-hand";
 import { type LodiPrefs, type LodiPrefsPatch, legacyPatch } from "../lib/right-hand-prefs";
 import type { RoutineRunRef } from "../lib/routine-run-line";
@@ -2890,12 +2891,7 @@ function patchReplies(list: Message[], messageId: string, patch: (ref: ReplyRef)
 
 /** `list` without a deleted message: its row (`tombstone` in its place) and its words in the replies to it. */
 export function withoutMessage(list: Message[], e: Pick<MessageDeletedEvent, "messageId" | "tombstone">): Message[] {
-  const replies = patchReplies(list, e.messageId, ({ media: _, ...ref }) => ({
-    ...ref,
-    authorName: "",
-    excerpt: "",
-    deleted: true,
-  }));
+  const replies = patchReplies(list, e.messageId, goneReply);
   const { tombstone } = e;
   if (!replies.some((m) => m.id === e.messageId)) return replies;
   return tombstone
@@ -2905,14 +2901,17 @@ export function withoutMessage(list: Message[], e: Pick<MessageDeletedEvent, "me
 
 /**
  * `list` with a message its writer changed, where it holds it, and its new words in the replies to it. `back`: it may be
- * one brought back from a delete, which the answer to an edit is not, however late it lands.
+ * one brought back from a delete, which the answer to an edit is not, however late it lands: nor does that answer bring
+ * back what the message had passed on.
  */
 export function withChanged(list: Message[], message: Message, back = true): Message[] {
   const { id } = message;
   const held = list.find((m) => m.id === id);
-  if (held?.deleted ? !back : (held?.editedAt ?? "") > (message.editedAt ?? "")) return list;
+  const gone = held?.deleted || (lostForward(held?.meta) && !lostForward(message.meta));
+  if ((gone && !back) || (!held?.deleted && (held?.editedAt ?? "") > (message.editedAt ?? ""))) return list;
   // What a list says of it that the message alone doesn't (the works on a thread's root) stays.
   const own = held ? list.map((m) => (m.id === id ? { ...m, deleted: undefined, ...message } : m)) : list;
+  if (wordsGone(message)) return patchReplies(own, id, goneReply);
   return patchReplies(own, id, (ref) =>
     ref.deleted ? ref : { ...ref, excerpt: quoteExcerpt(listedText(message.body, message.meta)) || ref.excerpt },
   );
@@ -2984,7 +2983,7 @@ export function changeMessage(qc: QueryClient, orgId: string, message: Message, 
     queryKey: ["org", orgId, "channel", channelId],
     predicate: (q) => isMessageList(q.queryKey),
   });
-  for (const [queryKey, data] of said)
+  for (const [queryKey, data] of wordsGone(message) ? [] : said)
     if (Array.isArray(data) && data.some((m) => replyOf(m.meta)?.messageId === id && replyOf(m.meta)?.deleted))
       void qc.invalidateQueries({ queryKey, exact: true });
   rereadAround(qc, orgId, { channelId, messageId: id });
@@ -9385,7 +9384,7 @@ export function cachedThreadInfo(qc: QueryClient, orgId: string, threadId: strin
     channelKind: channel ? "channel" : "dm",
     title: null,
     rootText: listedText(root.body, root.meta).replace(/\s+/g, " ").trim(),
-    ...(root.deleted ? { rootDeleted: true as const } : {}),
+    ...(wordsGone(root) ? { rootDeleted: true as const } : {}),
     rootAuthor: author,
     state: "open",
     createdBy: null,

@@ -1,7 +1,8 @@
 import { expect, test } from "bun:test";
 import type { ChannelEvent, Message } from "../src/index";
 import { applyTypingEvent } from "../src/index";
-import { mayDelete, mayEdit } from "../src/lib/message-changes";
+import { mayDelete, mayEdit, wordsGone } from "../src/lib/message-changes";
+import { localMeta } from "../src/lib/reply";
 import { threadTitle } from "../src/lib/threads";
 import { buildTimeline } from "../src/lib/timeline";
 
@@ -48,6 +49,26 @@ test("a thread whose first message was deleted says so in the reader's words, un
 test("a reply shown away from its deleted root says the original is gone, never its English words", () => {
   const list = [
     msg({ id: "root", deleted: true, body: "Message deleted" }),
+    msg({ id: "other", createdAt: "2026-10-16T10:01:00.000Z" }),
+    msg({ id: "reply", threadId: "root", createdAt: "2026-10-16T10:02:00.000Z" }),
+  ];
+  const reply = buildTimeline(list, [], []).at(-1);
+  expect(reply?.kind === "message" && reply.context?.deleted).toBe(true);
+});
+
+test("a message that only passed on a deleted one reads as deleted in the replies to it; words or a file of its own stay", () => {
+  const forwarded = { messageId: "far", author: { type: "person", id: null }, authorName: "", body: "", deleted: true };
+  const alone = msg({ id: "root", body: "", meta: { forwarded } });
+  expect(wordsGone(alone)).toBe(true);
+  for (const over of [
+    { body: "Look at this" },
+    { meta: { forwarded, artifacts: [{ id: "a", version: 1, title: "totals.pdf" }] } },
+    { meta: { forwarded: { ...forwarded, body: "The totals", deleted: undefined } } },
+  ])
+    expect(wordsGone({ ...alone, ...over })).toBe(false);
+  expect(localMeta(alone, "Ana", []).replyTo).toMatchObject({ messageId: "root", authorName: "", deleted: true });
+  const list = [
+    alone,
     msg({ id: "other", createdAt: "2026-10-16T10:01:00.000Z" }),
     msg({ id: "reply", threadId: "root", createdAt: "2026-10-16T10:02:00.000Z" }),
   ];

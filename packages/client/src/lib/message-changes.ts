@@ -23,3 +23,14 @@ export const mayEdit = (m: Message, userId: string): boolean =>
   !voiceOf(m.meta) &&
   m.meta?.confidential !== true &&
   !has(m, NOT_TYPED);
+
+/** Whether the message it passed on was deleted since (`meta.forwarded`, ADR 0336). */
+export const lostForward = (meta: Message["meta"]): boolean =>
+  (meta?.forwarded as { deleted?: unknown } | undefined)?.deleted === true;
+
+/**
+ * Whether nothing it said is left, as the server tells it (`wordsGone` in packages/engine/src/forwarded.ts): it was
+ * deleted, or it only passed on a message that was.
+ */
+export const wordsGone = (m: Pick<Message, "body" | "meta" | "deleted">): boolean =>
+  Boolean(m.deleted) || (m.body === "" && lostForward(m.meta) && !m.meta?.artifacts && !m.meta?.media);
