@@ -8,6 +8,7 @@ const { AgentEditorsScreen } = await import("../../src/features/agents/AgentEdit
 const { AgentEditScreen } = await import("../../src/features/agents/AgentEditScreen");
 const { AgentMoreScreen } = await import("../../src/features/agents/AgentMoreScreen");
 const { AgentProfileScreen } = await import("../../src/features/agents/AgentProfileScreen");
+const { AgentViewScreen } = await import("../../src/features/agents/views/AgentViewScreen");
 const { AgentsScreen } = await import("../../src/features/agents/AgentsScreen");
 
 type State = ReturnType<typeof seedState>;
@@ -144,7 +145,7 @@ describe("what an agent does on its own, who it reports to, where it merges and 
     expect(LATER.filter(offers)).toEqual([]);
     await press("Advanced");
     expect(phone.opened).toEqual([`/agent-more/${ADA_ID}`]);
-    await show(<AgentProfileScreen id={ATLAS_ID} view="access" />, { state: workspace(mode) });
+    await show(<AgentViewScreen id={ATLAS_ID} view="access" />, { state: workspace(mode) });
     expect(words().includes(REPOS)).toBe(here);
     expect(offers("Advanced")).toBe(!here);
     if (!here) {

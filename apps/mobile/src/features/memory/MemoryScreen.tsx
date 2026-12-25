@@ -39,8 +39,8 @@ import {
   useToast,
 } from "@/ui";
 import { router } from "@/ui/navigation";
-import { MemoryFix } from "../agents/AgentProfileScreen";
 import { canEditMemories } from "../agents/logic";
+import { MemoryFix } from "../agents/MemoryFix";
 import { useMemoryOriginText } from "../agents/useMemoryOriginText";
 import { useOpenDm } from "../new/useOpenDm";
 import { useFailed } from "../routines/hooks";

@@ -47,7 +47,7 @@ import {
   useReducedMotion,
   useToast,
 } from "@/ui";
-import { openAgentView } from "../agents/AgentProfileScreen";
+import { openAgentView } from "../agents/view-link";
 import { openAgentAi, openAgentModel } from "../ai/AgentAiScreen";
 import { openConnectAi } from "../ai/NoAiCard";
 import { Note, OpenPage, usePlanHold } from "../ai/parts";

@@ -1,34 +1,18 @@
 import {
   type Agent,
   keys,
-  type Memory,
-  type NotebookPage,
-  useAgentAccess,
-  useAgentBrain,
-  useAgentBrowserSettings,
   useAgentDetail,
   useAgentForYou,
   useAiStatus,
   useApi,
-  useApprovalRules,
-  useCatalog,
-  useComputer,
   useDms,
-  useMemory,
-  useMemoryAboutMe,
-  useMemoryAction,
   useModelLabel,
   useModels,
-  useNotebook,
-  useRemoveApprovalRule,
   useRoles,
-  useSaveNotebook,
-  useTakeConnectionOffAgent,
   useUsage,
 } from "@agenteschat/client";
-import { levelWord } from "@agenteschat/client/lib/access-levels";
-import { hidesAgentPage, seesFactsOnly } from "@agenteschat/client/lib/agent-facts";
-import { approvalRuleServer, approvalRuleWords, approvalTitle } from "@agenteschat/client/lib/approval-words";
+import { seesFactsOnly } from "@agenteschat/client/lib/agent-facts";
+import { approvalTitle } from "@agenteschat/client/lib/approval-words";
 import {
   audienceOf,
   audienceSummary,
@@ -37,26 +21,17 @@ import {
   managesAgent,
   planKeepsOut,
   seesDetails,
-  startsDm,
   writesDm,
 } from "@agenteschat/client/lib/audience";
-import { agentThinks, runCodeNote } from "@agenteschat/client/lib/brain";
-import { effortLevel } from "@agenteschat/client/lib/brain-advanced";
-import { computerNameOf, ownMcpSummary } from "@agenteschat/client/lib/computer";
-import { personalOfText } from "@agenteschat/client/lib/connected";
+import { agentThinks } from "@agenteschat/client/lib/brain";
 import { modelUnpriced } from "@agenteschat/client/lib/endpoints";
-import { FIELD_LIMITS } from "@agenteschat/client/lib/field-limits";
 import { agentGrammar } from "@agenteschat/client/lib/grammar";
-import { aiStateOf, planLabel, planOfAccount } from "@agenteschat/client/lib/no-ai";
-import { notebookPages } from "@agenteschat/client/lib/notebook";
-import { can } from "@agenteschat/client/lib/permissions";
-import { memoryLine } from "@agenteschat/client/lib/proposals";
-import { apiModelName, autoMakerOf, isAuto } from "@agenteschat/client/lib/providers";
+import { aiStateOf } from "@agenteschat/client/lib/no-ai";
+import { apiModelName, autoMakerOf } from "@agenteschat/client/lib/providers";
 import { isRightHand, tellsNameStory } from "@agenteschat/client/lib/right-hand";
-import { isPersonal } from "@agenteschat/client/lib/workspace-mode";
 import { useQueryClient } from "@tanstack/react-query";
 import { HeaderHeightContext } from "expo-router/react-navigation";
-import { Children, Fragment, isValidElement, type ReactNode, useContext, useEffect, useRef, useState } from "react";
+import { useContext, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Platform, Pressable, StyleSheet, View } from "react-native";
 import Animated, {
@@ -76,8 +51,6 @@ import {
   type AgentLookInput,
   type BadgePresence,
   Button,
-  confirmAction,
-  EmptyState,
   GROUPED_ROW,
   GroupedFooter,
   GroupedHeader,
@@ -85,24 +58,14 @@ import {
   GroupedRow,
   type GroupedRowProps,
   haptics,
-  type IconName,
   LivePause,
-  Locked,
   ProviderLogo,
   ROW_ICON,
   RoleMark,
   SCREEN_X,
-  SHEET_GAP,
-  SheetFoot,
-  SheetTitle,
-  SkeletonOver,
   Sky,
-  SwipeRow,
   Text,
-  useFirstLoad,
-  useRevealCount,
   useTheme,
-  useToast,
   WithPresence,
 } from "@/ui";
 import { CoverBarBackdrop, CoverParallax, useCoverScroll, useScrollFade } from "@/ui/cover";
@@ -114,26 +77,19 @@ import { openConnectAi } from "../ai/NoAiCard";
 import { usePlanHold } from "../ai/parts";
 import { SignedOutRows } from "../ai/SignedOutRows";
 import { useInCallText } from "../calls/entry";
-import { VoiceSection } from "../calls/VoiceSection";
 import { AgentPlanOwnerOnly } from "../chat/PlanOwnerOnly";
 import { AgentNoDm, LetMeTalkButton } from "../chat/ReachLines";
-import { LandRow } from "../chats/HomeSection";
 import { AgentComputerCard } from "../computer/AgentComputerRow";
 import { KeptRunningList } from "../computer/KeptRunning";
-import { ConnectorIcon } from "../connectors/ConnectorIcon";
-import { openFile } from "../files/open";
 import { chatHref } from "../links/logic";
 import { UsageQueueSheet } from "../queue/UsageQueueSheet";
 import { openRightHandSettings, RightHandMine } from "../right-hand/SettingsScreen";
-import { useConnectedById } from "../settings/hooks";
 import { agentBadgeInset, Face } from "../shared/Face";
-import { LoadFailed } from "../shared/FirstUse";
 import {
   useColors,
   useDirectory,
   useErrorToast,
   useMeId,
-  useMyRoleIds,
   useNow,
   useOrgId,
   useOwnerRoles,
@@ -141,14 +97,11 @@ import {
   usePushEnded,
   useWhen,
 } from "../shared/hooks";
-import { useKeptText } from "../shared/kept-text";
-import { agentLook, genderOf } from "../shared/logic";
+import { agentLook } from "../shared/logic";
 import { changesAgentAi, ownerNameIn, ownerRoleOf } from "../shared/owner";
-import { PushedLargeTitle } from "../shared/PushedLargeTitle";
 import { PushedHeader } from "../shared/parts";
 import { useWaitingApprovals, useWorkingNow } from "../shared/queries";
-import { SheetHostProvider, useSheet } from "../shared/SheetHost";
-import { overLimit, TextArea } from "../shared/TextArea";
+import { useSheet } from "../shared/SheetHost";
 import { WaitingCard } from "../shared/WaitingCard";
 import { useAgentProfileStatus, usePresenceOf } from "../status/hooks";
 import { StatusCard } from "../status/StatusCard";
@@ -156,61 +109,15 @@ import { openAgentUsage } from "../usage/parts";
 import { openAgentEdit } from "./AgentEditScreen";
 import { openAgentEmail, useCopyAddress } from "./AgentEmailScreen";
 import { AgentFacts } from "./AgentFacts";
-import { useAgentMailboxes } from "./AgentMailSection";
-import { openAgentTools } from "./AgentToolServersScreen";
-import { useAppLevels } from "./AppLevels";
-import { ApprovalsLevelRow } from "./ApprovalsLevelRow";
-import { CodingSettings } from "./CodingSettings";
-import {
-  agoOf,
-  byPlaybook,
-  canEditMemories,
-  type DidLine,
-  didLines,
-  knownAboutMe,
-  modelRow,
-  othersPersonalOf,
-  plainRole,
-  profileAiRows,
-  profileFormats,
-  statusCardShown,
-  type UseLine,
-  usesOf,
-} from "./logic";
-import { MergeReposSection } from "./MergeReposSection";
-import { MonthPixels } from "./MonthPixels";
-import { openAgentMore } from "./more-link";
-import { PerformanceSection } from "./PerformanceSection";
-import { useMemoryRowOrigin } from "./useMemoryOriginText";
+import { AgentGate } from "./AgentGate";
+import { agoOf, didLines, modelRow, plainRole, profileAiRows, profileFormats, statusCardShown } from "./logic";
+import { openAgentView } from "./view-link";
+import { AccessView } from "./views/AccessView";
+import { MemoryView } from "./views/MemoryView";
 import { agoShort, workTitle, workWhere } from "./work";
 
 /** A row left open on its key closes as the page moves. */
 const onDrag = () => void closeWaitingRows();
-const MEMORY_LIMIT = { max: FIELD_LIMITS.memory };
-const NOTEBOOK_LIMIT = { max: FIELD_LIMITS.notebook };
-
-/** Built-in areas in "Can use": their tile. */
-const AREA_ICON: Record<string, IconName> = {
-  context: "brain",
-  drive: "drive",
-  issues: "issue",
-  calendar: "clock",
-  wiki: "doc",
-  skills: "sparkle",
-  schedule: "clock",
-  sandbox: "laptop",
-  browser: "globe",
-  setup: "pen",
-  desktop: "laptop",
-};
-
-/** The parts of the profile that open on a screen of their own: what it can reach, what it knows, what it did for you. */
-export type ProfileView = "access" | "memory" | "did";
-
-/** One part of an agent's profile on its own pushed screen (`agent-view/[id]?v=`), back to the profile. */
-export const openAgentView = (id: string, view: ProfileView) =>
-  router.push({ pathname: "/agent-view/[id]", params: { id, v: view } });
-
 /**
  * The row of the agent's own email address (ADR 0333), to copy; whoever edits the agent opens its email from it. One
  * that doesn't work says why in its address's place, to them alone: null to the rest.
@@ -239,47 +146,24 @@ function useAgentEmailRow(agent: Agent | undefined): GroupedRowProps | null {
  * last picture and what it does there); who may talk to it and who answers for it; then Details as rows that open
  * their own screens (`openAgentView`): what it thinks with and its month, Access (what it thinks with, what it can use,
  * what it runs without asking), Memory (what it knows about you and how it works, to correct or forget) and what it
- * did for you. The message field stays at the screen's foot and opens the conversation. Someone it doesn't answer sees
- * only what it is on now. A new agent's checklist is its DM's (ADR 0155 §2), never here: on its page it read as a to-do
- * list about the page's subject, between its head and what it is on. `view`: one of those parts, as its own screen.
+ * did for you. Someone it doesn't answer sees only what it is on now. A new agent's checklist is its DM's (ADR 0155 §2),
+ * never here: on its page it read as a to-do list about the page's subject, between its head and what it is on.
  */
-export function AgentProfileScreen({ id, view }: { id: string; view?: ProfileView }) {
-  const { t } = useTranslation();
-  const c = useColors();
-  const agent = useDirectory().anyAgent(id);
-  // No longer in the team (archived or deleted): its messages name it, it has no profile.
-  if (agent?.former) {
-    return (
-      <View style={[styles.screen, { backgroundColor: c.bg }]}>
-        <PushedHeader title={agent.name} solid={false} />
-        <EmptyState size="page" icon="agent" title={t("profile.former")} />
-      </View>
-    );
-  }
-  // A teammate's private agent whose page doesn't open for me: as on the web, and as the server answers its link.
-  if (hidesAgentPage(agent)) {
-    return (
-      <View style={[styles.screen, { backgroundColor: c.bg }]}>
-        <PushedHeader title="" solid={false} />
-        <EmptyState size="page" icon="agent" title={t("agent.notFound")} />
-      </View>
-    );
-  }
+export function AgentProfileScreen({ id }: { id: string }) {
   return (
-    <SheetHostProvider>
-      <Profile id={id} view={view} />
-    </SheetHostProvider>
+    <AgentGate id={id}>
+      <Profile id={id} />
+    </AgentGate>
   );
 }
 
-function Profile({ id, view }: { id: string; view?: ProfileView | undefined }) {
+function Profile({ id }: { id: string }) {
   const { t } = useTranslation();
   const orgId = useOrgId();
   const api = useApi();
   const qc = useQueryClient();
   const dir = useDirectory();
   const c = useColors();
-  const toast = useToast();
   const failed = useErrorToast();
   const sheet = useSheet();
   const when = useWhen();
@@ -316,27 +200,14 @@ function Profile({ id, view }: { id: string; view?: ProfileView | undefined }) {
   const facts = seesFactsOnly(agent);
   // The team's right hand (ADR 0137): what it is and how it works, its model, Configurar for who manages agents.
   const rightHand = isRightHand(agent);
-  // A personal workspace's agent (ADR 0159 §3): its rules, repositories and the rest in Advanced.
-  const personal = isPersonal(org);
   // The cover's sky and the face come alive once the push has ended: the slide has the threads to itself.
   const arrived = usePushEnded();
-  // A part's long list on its own screen (`view`): a screenful of rows while it slides in, the rest once it is in.
-  const reveal = useRevealCount();
   // A hello when its profile opens (a rare, small moment): it smiles once, unless it is at work.
   const hello = useHello(arrived);
   const modelLabel = useModelLabel();
   const detail = useAgentDetail(orgId, id);
-  const access = useAgentAccess(orgId, id, details);
-  // Its browser is on, but its computer has no Google Chrome: said on the browser's row.
-  const browserNow = useAgentBrowserSettings(orgId, id, details).data;
-  const noChromeOn =
-    browserNow?.chromeMissing && browserNow.machine
-      ? computerNameOf(t, org?.name ?? "", browserNow.machine.name, personal)
-      : null;
   const usage = useUsage(orgId);
   const forYou = useAgentForYou(orgId, id);
-  const knows = useMemoryAboutMe(orgId, id);
-  const mailboxes = useAgentMailboxes(id, details);
   const work = useWorkingNow().filter((w) => w.agentId === id);
   const asking = useWaitingApprovals().filter((a) => a.agentId === id);
   // On a billing hold an AI comes after the plan: no row to connect one.
@@ -348,20 +219,17 @@ function Profile({ id, view }: { id: string; view?: ProfileView | undefined }) {
   const waitingNow = asking[0];
   const look = agentLook(agent);
   const name = agent?.name ?? detail.data?.name ?? "";
-  const g = genderOf(name);
   // The person asked for access; a role that answers for it (ADR 0085, addendum of 2026-11-21) has nobody to write
   // to, and its name stands where the person's would.
   const ownerId = agent?.ownerUserId ?? null;
   const ownerRoles = useOwnerRoles();
   const ownerRole = ownerRoleOf(agent, ownerRoles);
   const owner = ownerNameIn(agent, dir.memberById, ownerRoles);
-  const myRoleIds = useMyRoleIds();
   const owns = useOwnsAgent();
   const mine = owns(agent);
   const roleName = (agent?.role || detail.data?.role || "").trim();
   const plain = plainRole(agent?.instructions || detail.data?.instructions);
   const busy = work.length > 0;
-  const editable = canEditMemories(agent, { id: meId, org, roleIds: myRoleIds });
   // Its presence (ADR 0084): the badge, and the card with what it does where nothing else here says it.
   const status = useAgentProfileStatus(id, name);
   const statusLine = usePresenceOf().agent(id)?.status?.status ?? null;
@@ -372,33 +240,6 @@ function Profile({ id, view }: { id: string; view?: ProfileView | undefined }) {
   const did = didLines(forYou.data?.items).filter(
     (l) => !(waitingNow && l.href?.kind === "approval" && l.href.id === waitingNow.id),
   );
-  const memories = knownAboutMe(knows.data);
-  const learned = byPlaybook(memories);
-  const uses = usesOf(access.data, agent?.approvalsLevel);
-  // Who manages it changes a level right in its row and adds an app, saved at once with Undo (the web's overview).
-  const apps = useAppLevels(agent, access.data);
-  // The MCP servers on its person's computer: a setting of their own, apart from Run code (ADR 0252 addendum).
-  const pc = useComputer(orgId, id, decides && details);
-  const ownMcp = pc.data?.target.kind === "machine" ? pc.data.ownMcp : null;
-  const ownMcpMachine = pc.data?.target.kind === "machine" ? pc.data.target.name : "";
-  const areaName = (area: string) => t(`mobile.intentAgents.uses.area.${area}`, { defaultValue: area });
-  // A built-in area's line: what its CLI's own shell and files do with "Run code" or "Files only", a browser with no
-  // Chrome on its computer, else what its level gives behind an ⓘ, as the web's row says them.
-  const areaHelp = (area: string, level: UseLine["level"]) => {
-    const note = runCodeNote(t, area, agent?.brain?.kind, level);
-    if (note) return { sub: note, subLines: 3 };
-    if (area === "browser" && noChromeOn) {
-      return { sub: t("browser.chrome.notFound", { computer: noChromeOn }), subLines: 2 };
-    }
-    // What each level means is the area's own screen's to say: the row is its name and its level.
-    return {};
-  };
-  const connected = useConnectedById();
-  // Other people's personal connections it holds: who manages connectors or agents and its owner may only turn them off.
-  const takesOff = details && (decides || can(org, "manage_connectors"));
-  const theirs = othersPersonalOf(useAgentAccess(orgId, id, takesOff, { others: true }).data, meId);
-  const catalog = useCatalog();
-  const takeOff = useTakeConnectionOffAgent(orgId);
   // A computer brain: its maker's mark and the model by the plan that pays for it ("Sonnet pelo plano do Claude"; its
   // computer only where it tells two apart).
   const aiSummary = agent
@@ -409,38 +250,7 @@ function Profile({ id, view }: { id: string; view?: ProfileView | undefined }) {
       })
     : null;
   const thinks = agent?.brain && agent.brain.kind !== "model" ? aiSummary : null;
-  // As the web's cell: the plan as the row's name ("Pensa com" › "Claude"), the model under it, and its effort for who
-  // sees it (its owner and admins) where the model is fixed (Automático picks the effort too).
-  const effortView = useAgentBrain(orgId, id, decides && thinks !== null).data;
-  const brainKind = agent?.brain?.kind;
-  const thinksPlan =
-    brainKind && brainKind !== "model"
-      ? planLabel(t, planOfAccount({ kind: brainKind, provider: agent?.brain?.provider ?? null }))
-      : null;
-  const thinksModel = isAuto(agent?.brain?.model) ? t("brain.auto.label") : (agent?.brain?.model ?? null);
-  const thinksEffort =
-    effortView && effortView.brain !== "model" && !isAuto(effortView.effectiveModel)
-      ? t("agentPage.work.cell.effort", {
-          level: t(`agentPage.work.brain.effortsLower.${effortLevel(effortView.effort)}`),
-        })
-      : null;
-  const thinksSpeed = agent?.brain?.speed ? t("agentPage.work.brain.speeds.fast") : null;
-  const thinksUnder = [thinksModel, thinksEffort, thinksSpeed].filter(Boolean).join(" · ");
   const formats = profileFormats(when.locale);
-  const rowOrigin = useMemoryRowOrigin();
-  // Forgetting is the list's swipe (as the system's lists delete), confirmed by a system alert that says what stays.
-  const memoryAct = useMemoryAction(orgId, id);
-  const forgetAsk = (m: Memory) =>
-    confirmAction({
-      title: t("mobile.intentAgents.knows.forgetTitle"),
-      text: t("mobile.intentAgents.knows.forgetBody", agentGrammar(name)),
-      action: t("mobile.intentAgents.knows.forget"),
-      onConfirm: () =>
-        void memoryAct
-          .mutateAsync({ type: "archive", id: m.id, archived: true })
-          .then(() => toast({ title: t("mobile.intentAgents.fix.forgotten"), agentId: id }), failed),
-    });
-
   // "Chat" and "Ask for access": a conversation already known here opens on the tap; else the server opens it while
   // the button spins, and a second tap meanwhile does nothing. Pushed over the profile, which back returns to (the
   // shared `useOpenDm` empties the stack first, for the New sheet).
@@ -468,52 +278,6 @@ function Profile({ id, view }: { id: string; view?: ProfileView | undefined }) {
       .finally(() => setOpening(false));
   };
 
-  const open = (href: DidLine["href"]) => {
-    if (!href) return;
-    if (href.kind === "issue") router.push(`/issues/${href.number}`);
-    else if (href.kind === "chat") router.push(chatHref(href.channelId, href.threadId));
-    else if (href.kind === "file") openFile({ id: href.id });
-    else router.push(`/approval/${href.id}`);
-  };
-
-  const memoryRow = (m: Memory) => {
-    const row = (
-      // What it knows at the row's full width, up to four lines (the memory's own page holds it whole): the same brain
-      // beside every row said nothing and squeezed the words into three lines and a cut.
-      <GroupedRow
-        label={m.summary ?? memoryLine(t, m)}
-        labelLines={4}
-        sub={rowOrigin(m)}
-        // The same screen Memória opens for it (one place to read, fix or forget a memory).
-        chevron
-        onPress={() => router.push(`/memory/${m.id}`)}
-      />
-    );
-    if (!editable) return <Fragment key={m.id}>{row}</Fragment>;
-    return (
-      <SwipeRow
-        key={m.id}
-        right={{
-          label: t("mobile.intentAgents.knows.forget"),
-          icon: "trash",
-          danger: true,
-          onAction: () => forgetAsk(m),
-        }}
-      >
-        {/* The swipe's key stands under the row, so the row is opaque, in the list's own white. */}
-        <View style={{ backgroundColor: c.raised }}>{row}</View>
-      </SwipeRow>
-    );
-  };
-
-  // A role is named even to who holds it: others answer for it too.
-  const ownerLine = rightHand
-    ? null
-    : mine && !agent?.ownerRoleId
-      ? t("mobile.intentAgents.ownerYou")
-      : owner
-        ? t("mobile.intentAgents.owner", { name: owner })
-        : null;
   // The right hand's one role name, as its row in Conversas and its conversation's header say it.
   const roleLine = rightHand
     ? t("rightHand.labelCapitalized")
@@ -525,8 +289,6 @@ function Profile({ id, view }: { id: string; view?: ProfileView | undefined }) {
       ]
         .filter(Boolean)
         .join(" · ");
-  // One fact under each line: when. What it was is in the line itself and in its tile.
-  const didSub = (l: DidLine) => when.short(l.at);
   const didHead = t("mobile.intentAgents.did.title", agentGrammar(name));
 
   const ai = profileAiRows(t, formats, now, {
@@ -630,316 +392,6 @@ function Profile({ id, view }: { id: string; view?: ProfileView | undefined }) {
       ) : null}
     </>
   );
-
-  // What it did for you, on its own screen: its month day by day in its own tones (the web's Activity tab), then every
-  // line. Its sections keep their place while its data loads the first time (`TabPage`).
-  const didView = (
-    <TabPage loading={forYou.isLoading} bones={2}>
-      {detail.data && detail.data.runsThisMonth > 0 ? (
-        <View style={styles.pixels}>
-          <MonthPixels
-            perDay={detail.data.runsByDay}
-            color={look.color}
-            label={t("agentPage.activity.chartLabel", {
-              count: detail.data.runsThisMonth,
-              month: formats.month.format(now),
-            })}
-          />
-          {/* What the strip is, in sight under it (a strip of pixels alone read as a picture that failed). */}
-          <Text variant="footnote" tone="muted" style={styles.pixelsCaption}>
-            {t("agentPage.activity.chartLabel", {
-              count: detail.data.runsThisMonth,
-              month: formats.month.format(now),
-            })}
-          </Text>
-        </View>
-      ) : null}
-      {forYou.data ? (
-        <>
-          <GroupedList>
-            {did.slice(0, reveal).map((l) => (
-              <GroupedRow
-                key={l.key}
-                icon={l.icon}
-                label={t(`mobile.intentAgents.did.${l.title.key}`, l.title.values)}
-                sub={didSub(l)}
-                {...(l.href ? { chevron: true, onPress: () => open(l.href) } : {})}
-              />
-            ))}
-          </GroupedList>
-          {did.length === 0 ? <GroupedFooter>{t(`mobile.intentAgents.did.empty${g}`, { name })}</GroupedFooter> : null}
-        </>
-      ) : forYou.isError ? (
-        // What didn't load is never "Nothing yet": what happened, and the way to ask again.
-        <LoadFailed error={forYou.error} onRetry={() => void forYou.refetch()} />
-      ) : null}
-      <PerformanceSection orgId={orgId} agentId={id} enabled={decides} />
-    </TabPage>
-  );
-
-  // Who approves is the Approvals row's and the owner's line below: only an empty list gets a line.
-  const usesNote = uses.lines.length === 0 && mailboxes.length === 0 ? t("mobile.intentAgents.uses.empty") : null;
-  // The right hand's AI is each person's, on its settings ("Sua IA"): its access shows only what it may use.
-  const accessView = (
-    <TabPage loading={access.isLoading} bones={2}>
-      {thinks && !rightHand ? (
-        <>
-          <GroupedHeader>{t("mobile.intentAgents.thinks")}</GroupedHeader>
-          <GroupedList>
-            {/* Its owner and admins change its AI and model on its AI page, pushed from here or the profile.
-                Anyone else reads it. */}
-            <GroupedRow
-              logo={thinks.mark ? <ProviderLogo id={thinks.mark} size="row" /> : undefined}
-              label={thinksPlan ?? thinks.text}
-              {...(thinksUnder ? { sub: thinksUnder, subLines: 2 } : {})}
-              {...(decides && agent ? { chevron: true, onPress: () => openAgentAi(agent.id) } : {})}
-            />
-          </GroupedList>
-        </>
-      ) : null}
-      {access.isError && !access.data ? (
-        <LoadFailed error={access.error} onRetry={() => void access.refetch()} />
-      ) : null}
-      {access.data || mailboxes.length > 0 ? (
-        <>
-          <GroupedHeader>{t("mobile.agent.canUse")}</GroupedHeader>
-          <GroupedList>
-            {uses.lines.map((line) => {
-              const rowName = "area" in line.label ? areaName(line.label.area) : line.label.text;
-              // A tap picks its level in the app's picker, for who manages it (the value's up-down mark).
-              const { line: u, press } = apps.row(line, rowName);
-              return "area" in u.label ? (
-                <GroupedRow
-                  key={u.key}
-                  icon={AREA_ICON[u.label.area] ?? "doc"}
-                  label={rowName}
-                  {...areaHelp(u.label.area, u.level)}
-                  value={
-                    u.level === "read" && levelWord(u.label.area, "read") === "files"
-                      ? t("access.level.files")
-                      : t(`mobile.intentAgents.uses.level.${u.level}`)
-                  }
-                  {...press}
-                />
-              ) : (
-                <GroupedRow
-                  key={u.key}
-                  logo={
-                    <ConnectorIcon
-                      def={(u.connectionId ? connected.get(u.connectionId)?.def : null) ?? null}
-                      image={u.connectionId ? connected.get(u.connectionId)?.image : null}
-                      label={rowName}
-                      size="row"
-                    />
-                  }
-                  label={rowName}
-                  {...(u.personal
-                    ? {
-                        status: t("vault.tab.personal"),
-                        hint: {
-                          name: t("common.about", { label: rowName }),
-                          text: t("connectors.personal.worksWhenAsked"),
-                        },
-                      }
-                    : {})}
-                  value={t(`mobile.intentAgents.uses.level.${u.level}`)}
-                  {...press}
-                />
-              );
-            })}
-            {/* Someone else's personal connection: whose it is and Desligar, never its tools or level. */}
-            {takesOff
-              ? theirs.map((c) => (
-                  <GroupedRow
-                    key={`theirs:${c.connectionId}`}
-                    logo={
-                      <ConnectorIcon
-                        def={catalog.data?.connectors.find((d) => d.id === c.connector) ?? null}
-                        label={c.label}
-                        size="row"
-                      />
-                    }
-                    label={c.label}
-                    labelLines={0}
-                    sub={personalOfText(t, dir.memberById.get(c.ownerUserId ?? "")?.name ?? t("channel.unknownPerson"))}
-                    subLines={0}
-                    // Its × takes it off this agent (gone while that save is on its way), as a mailbox's does.
-                    {...(takeOff.isPending
-                      ? {}
-                      : {
-                          remove: {
-                            label: t("connectors.personal.turnOff"),
-                            onPress: () =>
-                              takeOff.mutate(
-                                { connectionId: c.connectionId, agentId: id },
-                                {
-                                  onSuccess: () =>
-                                    toast({
-                                      title: t("connectors.personal.takenOff", { name: c.label, agent: name }),
-                                      agentId: id,
-                                    }),
-                                  onError: failed,
-                                },
-                              ),
-                          },
-                        })}
-                  />
-                ))
-              : null}
-            {/* Its mailboxes beside its apps (ADR 0038): a tap on one's own picks the level. */}
-            {mailboxes.map((m) => (
-              <GroupedRow
-                key={`mail:${m.id}`}
-                icon="mail"
-                label={m.address}
-                {...(m.sub ? { status: m.sub, subLines: 2 } : {})}
-                {...(m.hint ? { hint: m.hint } : {})}
-                value={m.level}
-                // The value changes in its row, through the app's picker: its mark, not a chevron to a screen.
-                {...(m.onPress ? { menu: true, onPress: m.onPress } : {})}
-                // Someone else's mailbox: its × takes the agent's access away (gone while that save is on its way).
-                {...(m.remove && !m.remove.busy
-                  ? { remove: { label: m.remove.label, onPress: m.remove.onPress } }
-                  : {})}
-              />
-            ))}
-            {ownMcp ? (
-              // Its own screen, beside the apps and the approvals level: what the agent can reach, in one place.
-              <GroupedRow
-                key="own-mcp"
-                icon="plug"
-                label={t("agentPage.toolServers.title", { machine: ownMcpMachine })}
-                status={ownMcpSummary(t, ownMcp)}
-                subLines={2}
-                chevron
-                onPress={() => openAgentTools(id)}
-              />
-            ) : null}
-            {apps.add ? (
-              // One of the workspace's apps it doesn't use yet, or the store, as the web overview's "Add an app".
-              <GroupedRow key="add" icon="plus" accent label={t("connectors.add")} onPress={apps.add} />
-            ) : decides ? (
-              // A new app for this agent starts in the app store (who uses it is chosen as it connects).
-              <GroupedRow
-                key="connect"
-                icon="plus"
-                label={t("connectors.add")}
-                chevron
-                onPress={() => router.push("/connectors/store")}
-              />
-            ) : null}
-          </GroupedList>
-          {usesNote ? <GroupedFooter>{usesNote}</GroupedFooter> : null}
-        </>
-      ) : null}
-      {agent ? (
-        <View style={styles.apart}>
-          <ApprovalsLevelRow agent={agent} />
-        </View>
-      ) : null}
-      {managesAgent(agent) ? (
-        <View style={styles.apart}>
-          <CodingSettings agentId={id} agentName={name} onChat={startsDm(org, agent) ? () => openDm() : undefined} />
-        </View>
-      ) : null}
-      {/* Its voice and how it reacts on camera, where the workspace has calls (ADR 0297). */}
-      {agent ? <VoiceSection agent={agent} /> : null}
-      {personal ? (
-        // A personal workspace keeps its rules, repositories and the rest in Advanced (ADR 0159 §3).
-        rightHand ? null : (
-          <View style={styles.apart}>
-            <GroupedList>
-              <GroupedRow icon="more" label={t("agentPage.tabs.advanced")} chevron onPress={() => openAgentMore(id)} />
-            </GroupedList>
-          </View>
-        )
-      ) : (
-        <>
-          <AlwaysApproved agentId={id} name={name} mayRemove={mine || can(org, "approve_actions")} />
-          <MergeReposSection agentId={id} mayEdit={decides} />
-          {ownerLine ? (
-            <View style={styles.apart}>
-              <GroupedList>
-                {/* A role that answers for it shows its mark, and under it who that means (ADR 0085, addendum of
-                    2026-11-21). */}
-                <GroupedRow
-                  {...(ownerRole
-                    ? { logo: <RoleMark color={ownerRole.color} icon={ownerRole.icon} size={ROW_ICON} /> }
-                    : { icon: "person" as const })}
-                  label={ownerLine}
-                />
-              </GroupedList>
-              {ownerRole ? (
-                <GroupedFooter>
-                  {t("newAgent.ownerRoleHelp", { ...agentGrammar(name), role: ownerRole.name })}
-                </GroupedFooter>
-              ) : null}
-            </View>
-          ) : null}
-        </>
-      )}
-    </TabPage>
-  );
-
-  // Who may correct what it knows, said once under the memories (a tap corrects, a swipe forgets).
-  const editFoot = editable
-    ? t("mobile.intentAgents.knows.footSwipe")
-    : ownerRole
-      ? t("mobile.intentAgents.knows.footOwnerRole", { role: ownerRole.name })
-      : owner
-        ? t("mobile.intentAgents.knows.footOwner", { name: owner })
-        : t("mobile.intentAgents.knows.footAdmins");
-  const memoryKnows = (
-    <>
-      <GroupedHeader>{t("mobile.intentAgents.knows.title", agentGrammar(name))}</GroupedHeader>
-      <GroupedList>{learned.people.slice(0, reveal).map(memoryRow)}</GroupedList>
-      <GroupedFooter>
-        {learned.people.length > 0 ? editFoot : t(`mobile.intentAgents.knows.empty${g}`, { name })}
-      </GroupedFooter>
-      {learned.playbook.length > 0 ? (
-        <>
-          <GroupedHeader
-            hint={{
-              name: t("common.about", { label: t("agentPage.memory.playbook", agentGrammar(name)) }),
-              text: t("agentPage.memory.playbookNote"),
-            }}
-          >
-            {t("agentPage.memory.playbook", agentGrammar(name))}
-          </GroupedHeader>
-          <GroupedList>{learned.playbook.slice(0, reveal).map(memoryRow)}</GroupedList>
-          {learned.people.length === 0 ? <GroupedFooter>{editFoot}</GroupedFooter> : null}
-        </>
-      ) : null}
-    </>
-  );
-  // What it knows that didn't load keeps its header and says so, with the way to ask again (it never just vanishes).
-  const memoryFailed = (
-    <>
-      <GroupedHeader>{t("mobile.intentAgents.knows.title", agentGrammar(name))}</GroupedHeader>
-      <LoadFailed error={knows.error} onRetry={() => void knows.refetch()} />
-    </>
-  );
-  const memoryView = (
-    <TabPage loading={knows.isLoading} bones={2}>
-      <Notebook agentId={id} name={name} />
-      {knows.data ? memoryKnows : knows.isError ? memoryFailed : null}
-      {/* What people told it to always do, under what it learned, as the web's Memória. */}
-      <GivenRules agentId={id} name={name} rightHand={rightHand} />
-    </TabPage>
-  );
-
-  // One part of the profile on its own screen (`openAgentView`), with the large title of the app's pushed lists.
-  if (view) {
-    const viewTitle =
-      view === "access" ? t("agentPage.tabs.access") : view === "memory" ? t("agentPage.tabs.memory") : didHead;
-    return (
-      <PushedLargeTitle title={viewTitle} grouped>
-        <View style={[styles.page, styles.viewPage]}>
-          {view === "access" ? accessView : view === "memory" ? memoryView : didView}
-        </View>
-      </PushedLargeTitle>
-    );
-  }
 
   // The page has no message field at its foot: a conversation with it opens from the conversations and its face in
   // them. Asking for access stays a button.
@@ -1071,9 +523,9 @@ function Profile({ id, view }: { id: string; view?: ProfileView | undefined }) {
               />
             </GroupedList>
             <GroupedFooter>{t("rightHand.profile.shared")}</GroupedFooter>
-            {details ? accessView : null}
+            {details ? <AccessView id={id} /> : null}
             {/* What it keeps for the viewer and the rules they gave it: theirs to see and take back. */}
-            {memoryView}
+            <MemoryView id={id} />
           </View>
         ) : details ? (
           // The web's card as the screen: what it is on, its computer, who may talk to it and who answers for it, then
@@ -1234,461 +686,6 @@ function CoverFace({
 }
 
 /**
- * One view of the profile (Today, Access, Memory), its sections as children. While its data loads the first time,
- * grouped lists stand in for them, so nothing pops in; then the stand-ins fade and the sections rise in, one after
- * the other. A view that opens with its data just shows, and so does a refetch.
- */
-function TabPage({ loading, bones, children }: { loading: boolean; bones: number; children: ReactNode }) {
-  const first = useFirstLoad(loading);
-  const sections = Children.toArray(children).filter(isValidElement);
-  return (
-    <View>
-      {first.skeleton ? (
-        <SkeletonOver leaving={first.landing}>
-          <GroupBones groups={bones} />
-        </SkeletonOver>
-      ) : null}
-      {loading
-        ? null
-        : sections.map((section, i) => (
-            // A section that grows moves the ones under it as its own rows move (`GroupedList`).
-            <LandRow key={section.key ?? i} land={first.landing} index={i} moves>
-              {section}
-            </LandRow>
-          ))}
-    </View>
-  );
-}
-
-/** Stand-ins shaped as grouped lists: a header's bar, then a group of one or two rows. */
-function GroupBones({ groups }: { groups: number }) {
-  const c = useColors();
-  const bone = { backgroundColor: c.sunken };
-  return (
-    <View>
-      {BONES.slice(0, groups).map((rows, g) => (
-        // biome-ignore lint/suspicious/noArrayIndexKey: fixed shapes, never reordered
-        <View key={g}>
-          <View style={styles.boneHead}>
-            <View style={[styles.boneBar, bone]} />
-          </View>
-          <View style={[styles.boneList, { backgroundColor: c.raised }]}>
-            {rows.map((width, i) => (
-              // biome-ignore lint/suspicious/noArrayIndexKey: fixed shapes, never reordered
-              <View key={i} style={styles.boneRow}>
-                <View style={[styles.boneTile, bone]} />
-                <View style={styles.grow}>
-                  <View style={[styles.boneLabel, bone, { width: `${width}%` }]} />
-                </View>
-              </View>
-            ))}
-          </View>
-        </View>
-      ))}
-    </View>
-  );
-}
-
-/** The stand-in groups: each one's rows, as the label's width in percent of its column. */
-const BONES: number[][] = [[52, 38], [44], [58, 36]];
-
-/**
- * "Aprovado sempre", as on the web's Aplicativos: what the agent runs without asking, approved for good
- * from a request, by whom and when. Its owner and whoever decides approvals take one back with its ×, at once.
- * Shown only when there is something.
- */
-export function AlwaysApproved({ agentId, name, mayRemove }: { agentId: string; name: string; mayRemove: boolean }) {
-  const { t } = useTranslation();
-  const orgId = useOrgId();
-  const toast = useToast();
-  const failed = useErrorToast();
-  const when = useWhen();
-  const dir = useDirectory();
-  const connected = useConnectedById();
-  const rules = useApprovalRules(orgId, agentId);
-  const remove = useRemoveApprovalRule(orgId, agentId);
-  const list = rules.data ?? [];
-  if (list.length === 0)
-    return rules.isError ? (
-      <>
-        <GroupedHeader>{t("agentPage.access.always.title")}</GroupedHeader>
-        <LoadFailed error={rules.error} onRetry={() => void rules.refetch()} />
-      </>
-    ) : null;
-  return (
-    <>
-      <GroupedHeader>{t("agentPage.access.always.title")}</GroupedHeader>
-      <GroupedList>
-        {list.map((rule) => {
-          const what = approvalRuleWords(t, rule);
-          const who = rule.createdByUserId ? dir.memberById.get(rule.createdByUserId)?.name : undefined;
-          const at = when.short(rule.createdAt);
-          return (
-            <GroupedRow
-              key={rule.id}
-              logo={
-                <ConnectorIcon
-                  def={(rule.connectionId && connected.get(rule.connectionId)?.def) || null}
-                  image={rule.connectionId ? connected.get(rule.connectionId)?.image : null}
-                  label={approvalRuleServer(t, rule)}
-                  size="row"
-                />
-              }
-              label={what}
-              sub={
-                who
-                  ? t("agentPage.access.always.by", { name: who, when: at })
-                  : t("agentPage.access.always.byNobody", { when: at })
-              }
-              subLines={2}
-              // Its × takes it back at once (gone while a removal is on its way).
-              {...(mayRemove && !remove.isPending
-                ? {
-                    remove: {
-                      label: t("agentPage.access.always.remove", { what }),
-                      onPress: () =>
-                        remove.mutate(rule.id, {
-                          onSuccess: () => toast({ title: t("agentPage.access.always.removed", { name }), agentId }),
-                          onError: failed,
-                        }),
-                    },
-                  }
-                : {})}
-            />
-          );
-        })}
-      </GroupedList>
-      <GroupedFooter>{t("agentPage.access.always.help")}</GroupedFooter>
-    </>
-  );
-}
-
-/**
- * "Regras que as pessoas deram", as on the web's Memória: what people told it to always do, by whom and when. Its
- * giver, the agent's owner and admins take one back with a swipe, confirmed by a system alert (never a bare × that
- * deletes on the tap). Shown only when there is something.
- */
-function GivenRules({ agentId, name, rightHand }: { agentId: string; name: string; rightHand: boolean }) {
-  const { t } = useTranslation();
-  const c = useColors();
-  const orgId = useOrgId();
-  const toast = useToast();
-  const failed = useErrorToast();
-  const when = useWhen();
-  const memory = useMemory(orgId, agentId);
-  const remove = useMemoryAction(orgId, agentId);
-  const list = (memory.data ?? []).filter((m) => m.kind === "rule" && !m.archived);
-  if (list.length === 0)
-    return memory.isError && !memory.data ? (
-      <>
-        <GroupedHeader>{t("agentPage.memory.rules")}</GroupedHeader>
-        <LoadFailed error={memory.error} onRetry={() => void memory.refetch()} />
-      </>
-    ) : null;
-  const ask = (m: Memory) =>
-    confirmAction({
-      title: t("mobile.intentAgents.knows.ruleTitle"),
-      text: t("mobile.intentAgents.knows.ruleBody", agentGrammar(name)),
-      action: t("mobile.intentAgents.knows.ruleRemove"),
-      onConfirm: () =>
-        void remove
-          .mutateAsync({ type: "archive", id: m.id, archived: true })
-          .then(() => toast({ title: t("agentPage.memory.ruleRemoved"), agentId }), failed),
-    });
-  return (
-    <>
-      <GroupedHeader
-        hint={{
-          name: t("common.about", { label: t("agentPage.memory.rules") }),
-          text: t(rightHand ? "agentPage.memory.rulesNoteRightHand" : "agentPage.memory.rulesNote"),
-        }}
-      >
-        {t("agentPage.memory.rules")}
-      </GroupedHeader>
-      <GroupedList>
-        {list.map((m) => {
-          const row = (
-            <GroupedRow
-              icon="flag"
-              label={m.text}
-              labelLines={3}
-              sub={t("agentPage.memory.ruleBy", {
-                name: m.origin?.name ?? t("memory.origin.someone"),
-                date: when.short(m.origin?.at ?? m.updatedAt),
-              })}
-              {...(m.removable
-                ? { swiped: { label: t("mobile.intentAgents.knows.ruleRemove"), onPress: () => ask(m) } }
-                : {})}
-            />
-          );
-          if (!m.removable) return <Fragment key={m.id}>{row}</Fragment>;
-          return (
-            <SwipeRow
-              key={m.id}
-              right={{
-                label: t("mobile.intentAgents.knows.ruleRemove"),
-                icon: "trash",
-                danger: true,
-                onAction: () => ask(m),
-              }}
-            >
-              <View style={{ backgroundColor: c.raised }}>{row}</View>
-            </SwipeRow>
-          );
-        })}
-      </GroupedList>
-    </>
-  );
-}
-
-/**
- * Caderno (ADR 0167, addendum of 2026-12-02), as the web's Memória: the page every conversation of the agent reads, for
- * who edits it, and what it noted in the viewer's own DM. A tap edits a page in a sheet. Nothing to show: nothing.
- */
-function Notebook({ agentId, name }: { agentId: string; name: string }) {
-  const { t } = useTranslation();
-  const orgId = useOrgId();
-  const sheet = useSheet();
-  const when = useWhen();
-  const notebook = useNotebook(orgId, agentId);
-  const g = agentGrammar(name);
-  const title = t("agentPage.memory.notebook.title");
-  if (notebook.isError && !notebook.data)
-    return (
-      <>
-        <GroupedHeader>{title}</GroupedHeader>
-        <LoadFailed error={notebook.error} onRetry={() => void notebook.refetch()} />
-      </>
-    );
-  const pages = notebookPages(notebook.data);
-  if (pages.length === 0) return null;
-  const byLine = (page: NotebookPage) => {
-    const date = page.updatedAt ? when.short(page.updatedAt) : "";
-    if (!page.by) return "";
-    return page.by.kind === "person"
-      ? t("agentPage.memory.notebook.byPerson", { name: page.by.name, date })
-      : t("agentPage.memory.notebook.byAgent", { ...g, date });
-  };
-  return (
-    <>
-      <GroupedHeader hint={{ name: t("common.about", { label: title }), text: t("agentPage.memory.notebook.hint", g) }}>
-        {title}
-      </GroupedHeader>
-      <GroupedList>
-        {pages.map(({ which, page }) => (
-          <GroupedRow
-            key={which}
-            icon="note"
-            media
-            label={page.content || t("agentPage.memory.notebook.empty")}
-            labelLines={4}
-            faint={!page.content}
-            sub={[which === "mine" ? t("agentPage.memory.notebook.fromYourDm") : "", byLine(page)]
-              .filter(Boolean)
-              .join(" · ")}
-            subLines={2}
-            belowText={page.fromOutside ? t("agentPage.memory.notebook.fromOutside") : undefined}
-            onPress={() =>
-              sheet.open(
-                <NotebookEdit agentId={agentId} which={which} page={page} title={title} onDone={() => sheet.close()} />,
-              )
-            }
-          />
-        ))}
-      </GroupedList>
-    </>
-  );
-}
-
-/** A notebook page's text in a sheet: Salvar keeps it as a new version (the agent reads it next run). */
-function NotebookEdit({
-  agentId,
-  which,
-  page,
-  title,
-  onDone,
-}: {
-  agentId: string;
-  which: "shared" | "mine";
-  page: NotebookPage;
-  title: string;
-  onDone: () => void;
-}) {
-  const { t } = useTranslation();
-  const orgId = useOrgId();
-  const toast = useToast();
-  const failed = useErrorToast();
-  const save = useSaveNotebook(orgId, agentId);
-  const { text, write, kept, forget } = useKeptText(`notebook:${agentId}:${which}`, page.content);
-  const changed = text.trim() !== page.content.trim() && !overLimit(text, NOTEBOOK_LIMIT);
-  return (
-    <>
-      <SheetTitle title={title} />
-      <Locked when={save.isPending}>
-        <TextArea value={text} onChangeText={write} accessibilityLabel={title} autoFocus limit={NOTEBOOK_LIMIT} />
-      </Locked>
-      <SheetFoot>
-        <Button
-          variant="primary"
-          wide
-          label={t("agentPage.memory.save")}
-          loading={save.isPending}
-          disabled={!changed}
-          onPress={() =>
-            save.mutate(
-              { page: which, content: text },
-              {
-                onSuccess: () => {
-                  toast({ title: t("agentPage.memory.notebook.saved"), agentId });
-                  forget();
-                  onDone();
-                },
-                onError: failed,
-              },
-            )
-          }
-        />
-        {kept ? (
-          <Button
-            variant="secondary"
-            wide
-            label={t("mobile.agentEdit.discard")}
-            disabled={save.isPending}
-            onPress={() => {
-              forget();
-              onDone();
-            }}
-          />
-        ) : null}
-      </SheetFoot>
-    </>
-  );
-}
-
-/** "Corrigir uma memória": edit the text (the old one stays in the history) or forget it (archived). */
-export function MemoryFix({
-  memory: m,
-  agentId,
-  agentName,
-  g,
-  source,
-  onSee,
-  onDone,
-  title: named,
-}: {
-  memory: Memory;
-  agentId: string;
-  agentName: string;
-  g: string;
-  source: string;
-  onSee: (() => void) | undefined;
-  onDone: () => void;
-  /** In place of "Corrigir a memória de…" (the team's memory, ADR 0167). */
-  title?: string;
-}) {
-  const { t } = useTranslation();
-  const orgId = useOrgId();
-  const toast = useToast();
-  const action = useMemoryAction(orgId, agentId);
-  const { text, write, kept, forget: drop } = useKeptText(`memory:${m.id}`, m.text);
-  const title = useKeptText(`memory-title:${m.id}`, m.summary ?? "");
-  const dropAll = () => {
-    drop();
-    title.forget();
-  };
-  const heading = named ?? t(`mobile.intentAgents.fix.title${g}`, { name: agentName });
-  const changed =
-    text.trim() !== "" &&
-    (text.trim() !== m.text.trim() || title.text.trim() !== (m.summary ?? "")) &&
-    !overLimit(text, MEMORY_LIMIT);
-  const failed = useErrorToast();
-  const save = () =>
-    action.mutate(
-      { type: "edit", id: m.id, text: text.trim(), title: title.text.trim() },
-      {
-        onSuccess: () => {
-          toast({ title: t("mobile.intentAgents.fix.saved"), agentId });
-          dropAll();
-          onDone();
-        },
-        onError: failed,
-      },
-    );
-  // Asked first, as the profile's swipe asks: the agent stops using it at once.
-  const forget = () =>
-    confirmAction({
-      title: t("mobile.intentAgents.knows.forgetTitle"),
-      text: t("mobile.intentAgents.knows.forgetBody", agentGrammar(agentName)),
-      action: t("mobile.intentAgents.knows.forget"),
-      onConfirm: () =>
-        action.mutate(
-          { type: "archive", id: m.id, archived: true },
-          {
-            onSuccess: () => {
-              toast({ title: t("mobile.intentAgents.fix.forgotten"), agentId });
-              onDone();
-            },
-            onError: failed,
-          },
-        ),
-    });
-  return (
-    <>
-      <SheetTitle title={heading} />
-      <Locked when={action.isPending} style={styles.fixFields}>
-        <TextArea
-          value={title.text}
-          onChangeText={title.write}
-          placeholder={t("wiki.form.title")}
-          accessibilityLabel={t("wiki.form.title")}
-          minHeight={44}
-          maxLength={300}
-          submitBehavior="blurAndSubmit"
-        />
-        <TextArea value={text} onChangeText={write} accessibilityLabel={heading} autoFocus limit={MEMORY_LIMIT} />
-      </Locked>
-      <GroupedList>
-        <GroupedRow
-          icon="chat"
-          label={source}
-          {...(onSee
-            ? { action: { label: t("mobile.intentAgents.fix.see"), onPress: onSee, disabled: action.isPending } }
-            : {})}
-        />
-        {kept || title.kept ? (
-          <GroupedRow
-            icon="undo"
-            label={t("mobile.agentEdit.discard")}
-            disabled={action.isPending}
-            onPress={() => {
-              dropAll();
-              onDone();
-            }}
-          />
-        ) : null}
-        <GroupedRow
-          icon="trash"
-          label={t("mobile.intentAgents.fix.forget")}
-          danger
-          disabled={action.isPending}
-          onPress={forget}
-        />
-      </GroupedList>
-      <SheetFoot>
-        <Button
-          variant="primary"
-          wide
-          label={t("mobile.intentAgents.fix.save")}
-          loading={action.isPending}
-          disabled={!changed}
-          onPress={save}
-        />
-      </SheetFoot>
-    </>
-  );
-}
-
-/**
  * "Who can talk" as the web's card says it: everyone in the workspace or only who answers for it in one row, or its
  * roles and people one row each, with who answers for it (who always may) said under them.
  */
@@ -1801,30 +798,10 @@ const styles = StyleSheet.create({
   center: { textAlign: "center" },
   // Chat alone, centered under the words at its own width; 16 under them (8 of `prof` and 8 here).
   acts: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8, marginTop: 8 },
-  grow: { flex: 1, minWidth: 0 },
   // The head, the computer, the views and the lists 24 apart: the same step between each block of the page.
   computer: { marginTop: 24 },
   page: { paddingHorizontal: SCREEN_X },
-  // One part on its own screen: its first block a step under the large title.
-  viewPage: { paddingTop: 8 },
   block: { marginTop: 16 },
-  pixels: { marginBottom: 12 },
-  pixelsCaption: { marginTop: 8 },
   beforeAct: { marginBottom: 8 },
   apart: { marginTop: 24 },
-  fixFields: { gap: SHEET_GAP },
-  // A grouped header's room (20 above its 18 line, 8 under), the bar in the line's middle.
-  boneHead: { height: 46, paddingTop: 24, paddingHorizontal: GROUPED_ROW.padX },
-  boneBar: { width: 96, height: 10, borderRadius: 5 },
-  boneLabel: { height: 12, borderRadius: 6 },
-  // As `GroupedList`'s card.
-  boneList: { borderRadius: 14, overflow: "hidden" },
-  boneRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 12,
-    minHeight: GROUPED_ROW.minHeight,
-    paddingHorizontal: GROUPED_ROW.padX,
-  },
-  boneTile: { width: 28, height: 28, borderRadius: 8 },
 });

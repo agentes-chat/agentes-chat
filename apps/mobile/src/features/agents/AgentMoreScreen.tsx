@@ -9,7 +9,7 @@ import { GroupedList, GroupedRow } from "@/ui";
 import { Gap, SettingsPage } from "../settings/parts";
 import { useDirectory, useOwnsAgent } from "../shared/hooks";
 import { AgentMissing } from "./AgentMissing";
-import { AlwaysApproved } from "./AgentProfileScreen";
+import { AlwaysApproved } from "./AlwaysApproved";
 import { BrakesSection } from "./BrakesSection";
 import { openAgentDelete } from "./DeleteAgentScreen";
 import { MergeReposSection } from "./MergeReposSection";

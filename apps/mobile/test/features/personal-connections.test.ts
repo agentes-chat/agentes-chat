@@ -196,7 +196,7 @@ describe("An agent's screen: the viewer's own marked Pessoal, someone else's onl
     } as AgentAccess;
     expect(othersPersonalOf(withOthers, "bia").map((c) => c.connectionId)).toEqual(["c-joao"]);
     expect(othersPersonalOf(null, "bia")).toEqual([]);
-    const screen = src("features/agents/AgentProfileScreen.tsx");
+    const screen = src("features/agents/views/AccessView.tsx");
     expect(screen).toContain('const takesOff = details && (decides || can(org, "manage_connectors"));');
     expect(screen).toContain("useAgentAccess(orgId, id, takesOff, { others: true })");
     expect(screen).toContain('t("connectors.personal.turnOff")');

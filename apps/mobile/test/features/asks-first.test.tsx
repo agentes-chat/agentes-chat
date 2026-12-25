@@ -16,7 +16,7 @@ import { fakeDevicesOf, fakeMachinesOf } from "../../../web/test/fake-api";
 import { ADA_ID, controls, ENG_ID, type FakeState, meWithRole, on, press, seedState, show, words } from "../render";
 import { longWork, managedTask, message, notification } from "./fixtures";
 
-const { MemoryFix } = await import("../../src/features/agents/AgentProfileScreen");
+const { MemoryFix } = await import("../../src/features/agents/MemoryFix");
 const { UsagePauseCard } = await import("../../src/features/ai/UsagePauseCard");
 const { RowPartContext } = await import("../../src/features/chat/look");
 const { MessageWorkLine, RoutineRunBubble } = await import("../../src/features/chat/WorkLine");

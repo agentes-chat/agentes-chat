@@ -450,7 +450,7 @@ describe("viewer", () => {
       "features/search/SearchResults.tsx",
       "features/chat/FileRefText.tsx",
       "features/issues/IssueScreen.tsx",
-      "features/agents/AgentProfileScreen.tsx",
+      "features/agents/open-did.ts",
     ]) {
       const source = src(file);
       // `openFile`, or `useOpenFile` where only a name is known (its details come first when the name says nothing),

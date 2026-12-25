@@ -34,8 +34,8 @@ import {
   useToast,
 } from "@/ui";
 import { router } from "@/ui/navigation";
-import { MemoryFix } from "../agents/AgentProfileScreen";
 import { WorkspaceApprovalsRow } from "../agents/ApprovalsLevelRow";
+import { MemoryFix } from "../agents/MemoryFix";
 import { useMemoryOriginText, useMemoryRowOrigin } from "../agents/useMemoryOriginText";
 import { ZoneList } from "../me/AccountPage";
 import { PHOTO_MAX_BASE64, photoContentType } from "../me/logic";

@@ -32,7 +32,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { ComputerPortrait } from "@/computer/ComputerPortrait";
 import { useOrg } from "@/providers/org";
 import { type IconName, LineIcon, Text, useToast } from "@/ui";
-import { openAgentView } from "../agents/AgentProfileScreen";
+import { openAgentView } from "../agents/view-link";
 import { BrowserCard } from "../browser/BrowserCard";
 import { HeaderPill } from "../chat/HeaderPill";
 import { PILL } from "../chat/pill-room";

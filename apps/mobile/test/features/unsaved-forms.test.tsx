@@ -28,7 +28,8 @@ import {
 
 const { QuestionScreen } = await import("../../src/features/activity/QuestionScreen");
 const { AgentEditScreen } = await import("../../src/features/agents/AgentEditScreen");
-const { AgentProfileScreen, MemoryFix } = await import("../../src/features/agents/AgentProfileScreen");
+const { MemoryFix } = await import("../../src/features/agents/MemoryFix");
+const { AgentViewScreen } = await import("../../src/features/agents/views/AgentViewScreen");
 const { NewAgentImportPreviewScreen, NewAgentImportScreen } = await import("../../src/features/agents/NewAgentScreen");
 const { useAgentImport } = await import("../../src/features/agents/useAgentImport");
 const { AgentEditorsScreen } = await import("../../src/features/agents/AgentEditorsScreen");
@@ -380,7 +381,7 @@ const SHEETS = [
     "Notebook",
     async (saved: string, state = seedState()) => {
       state.notebooks = { [ADA_ID]: { shared: notebookPage(saved), mine: notebookPage("") } } as never;
-      await show(<AgentProfileScreen id={ADA_ID} view="memory" />, { state });
+      await show(<AgentViewScreen id={ADA_ID} view="memory" />, { state });
       await press(saved);
       return state;
     },

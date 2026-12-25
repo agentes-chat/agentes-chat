@@ -75,7 +75,7 @@ import {
   TOUCH,
   useReducedMotion,
 } from "@/ui";
-import { openAgentView } from "../agents/AgentProfileScreen";
+import { openAgentView } from "../agents/view-link";
 import { ConnectorIcon, IconTile } from "../connectors/ConnectorIcon";
 import { LoadFailed } from "../shared/FirstUse";
 import { useColors, useOrgId } from "../shared/hooks";
