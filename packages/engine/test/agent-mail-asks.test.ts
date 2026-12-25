@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, test } from "bun:test";
 import { MACHINE_PROTOCOL_VERSION } from "@agenteschat/adapters";
 import { and, desc, eq, isNull, schema } from "@agenteschat/db";
-import type { ModelRequest } from "@agenteschat/providers";
+import { type ModelRequest, systemText } from "@agenteschat/providers";
 import {
   type ApprovalsLevel,
   answerQuestion,
@@ -521,8 +521,8 @@ test("while it waits, their next email has a run of its own, which knows the oth
   expect(next.item.runId).not.toBe(item.runId);
   await w.drain();
   expect(w.ms.sent).toHaveLength(1);
-  const { systemText } = await import("@agenteschat/providers");
-  expect(systemText(w.f.provider.calls.at(-1)?.request.system)).toContain("another run of yours has it and waits");
+  const last = w.f.provider.calls.at(-1)?.request;
+  expect(systemText(last?.system ?? "")).toContain("another run of yours has it and waits");
   expect((await runOf(item.runId)).status).toBe("waiting_input");
 });
 

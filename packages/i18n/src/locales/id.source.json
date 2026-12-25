@@ -10428,6 +10428,15 @@
       "other": "{{name}} needs your approval on {{count}} emails"
     }
   },
+  "agentEmail.asksAnswer": {
+    "value": "{{name}} has a question for you: {{subject}}"
+  },
+  "agentEmail.asksAny": {
+    "value": {
+      "one": "{{name}} needs you on {{count}} email",
+      "other": "{{name}} needs you on {{count}} emails"
+    }
+  },
   "agentEmail.sentTo": {
     "value": "To: {{name}}"
   },
@@ -10506,8 +10515,11 @@
   "agentEmail.waits": {
     "value": "{{name}} needs your approval to go on"
   },
+  "agentEmail.waitsAnswer": {
+    "value": "{{name}} has a question for you"
+  },
   "agentEmail.waitsOther": {
-    "value": "{{name}} is waiting for an approval to go on."
+    "value": "{{name}} is waiting for someone else here."
   },
   "agentEmail.pausedNotice.bounce": {
     "value": "Agents can't send email for now: too many of their emails came back"
