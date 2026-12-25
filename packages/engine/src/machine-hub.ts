@@ -2761,7 +2761,7 @@ export function createMachineHub(deps: MachineHubDeps) {
       const how = stopping ? SERVER_STOP_CLOSE : (close ?? { code: 1005, reason: "" });
       await markOffline(conn, serverStop, how).catch(() => undefined);
     }
-    await kept;
+    if (kept) await kept;
   }
 
   /** Closes a computer's link from this side, its row and jobs written before this resolves. */
