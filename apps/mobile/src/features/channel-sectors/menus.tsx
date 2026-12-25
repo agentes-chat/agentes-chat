@@ -13,7 +13,7 @@ import { modeKey } from "@agenteschat/client/lib/workspace-mode";
 import { useCallback, useMemo, useRef } from "react";
 import { useTranslation } from "react-i18next";
 import { useOrg } from "@/providers/org";
-import { SheetTitle, useToast } from "@/ui";
+import { useToast } from "@/ui";
 import { router } from "@/ui/navigation";
 import { ArchiveAgentSheet } from "../agents/ArchiveAgentSheet";
 import { openAgentDelete } from "../agents/DeleteAgentScreen";
@@ -21,15 +21,18 @@ import { channelMembersHrefs } from "../chat/members";
 import { type ConversationRow, hasUnreadMark } from "../chats/logic";
 import { usePins } from "../chats/pins";
 import { chatHref } from "../links/logic";
+import { chooseAction } from "../settings/parts";
 import { useDirectory, useErrorToast, useMeId, useOrgId } from "../shared/hooks";
-import { ActionList, ChannelTile } from "../shared/parts";
 import { useSheet } from "../shared/SheetHost";
 import { readAction, sectorHref } from "./logic";
+
+/** What is done with the row comes first; these start what is about the channel itself, and what takes an agent away. */
+const KINDS_START: ReadonlySet<RowAction["key"]> = new Set(["members", "archive"]);
 
 const NO_CHANNELS: never[] = [];
 const NO_DMS: never[] = [];
 
-/** One of a row's long press actions: the app's sheet shows `icon`, iOS's own menu the SF Symbol `symbol`. */
+/** One of a row's long press actions: the menu at the finger shows `icon`, the one under a preview the SF Symbol `symbol`. */
 export interface RowAction {
   key: "read" | "pin" | "mute" | "members" | "move" | "duplicate" | "archive" | "delete";
   icon: "read" | "unread" | "star" | "mute" | "sound" | "members" | "list" | "copy" | "archive" | "trash";
@@ -46,14 +49,14 @@ export interface RowAction {
     | "archivebox"
     | "trash";
   label: string;
-  /** Red, in the sheet and in iOS's menu: Apagar agente. */
+  /** Red, in both menus: Apagar agente. */
   danger?: boolean;
   run: () => void;
 }
 
 /**
- * The long press of a conversation on the home (its row, or its face on the strip of Favoritos), as a short sheet:
- * "Marcar como lida" while unread, "Marcar como não lida" once read when someone else wrote last, as the web's right
+ * The long press of a conversation on the home (its row, or its face on the strip of Favoritos), as a menu at the
+ * finger: "Marcar como lida" while unread, "Marcar como não lida" once read when someone else wrote last, as the web's right
  * click; "Adicionar aos favoritos" or "Tirar dos favoritos" (a channel, an agent's or a person's DM), a channel's
  * "Mute" or "Unmute", who is in it ("Membros": its picture holds only four), its "Mover para a seção", the person's own
  * sections (ADR 0260), "Duplicar canal" for who manages it, and an agent's "Arquivar agente" (with Desfazer) and "Apagar
@@ -211,25 +214,16 @@ export function useRowMenus() {
     const actions = rowActions(r);
     if (actions.length === 0) return;
     const channel = r.kind === "channel" ? channelsById.get(r.channelId) : undefined;
-    sheet.open(
-      <>
-        <SheetTitle
-          {...(channel ? { leading: <ChannelTile channelId={channel.id} size={40} /> } : {})}
-          title={channel ? `#${channel.name}` : r.kind === "dm" ? dir.nameOf(r.with) : ""}
-        />
-        <ActionList
-          items={actions.map((a) => ({
-            key: a.key,
-            icon: a.icon,
-            label: a.label,
-            ...(a.danger ? { danger: true } : {}),
-            onPress: () => {
-              sheet.close();
-              a.run();
-            },
-          }))}
-        />
-      </>,
+    chooseAction(
+      channel ? `#${channel.name}` : r.kind === "dm" ? dir.nameOf(r.with) : "",
+      actions.map(({ key, icon, label, danger = false, run }) => ({
+        icon,
+        label,
+        destructive: danger,
+        starts: KINDS_START.has(key),
+        onPress: run,
+      })),
+      t("common.cancel"),
     );
   };
   // One function for every render (the rows are memoized), always running the latest menu.

@@ -64,7 +64,7 @@ export interface ConversationItemProps {
   fresh?: boolean;
   /** Told when the row opens its conversation. */
   onOpen?: () => void;
-  /** The long press's actions for iOS's own menu under the preview (`onHold`'s sheet elsewhere). */
+  /** The long press's actions for iOS's own menu under the preview (`onHold`'s at the finger elsewhere). */
   holdActions?: (row: ConversationRow) => RowAction[];
   /** A small pin at its end: one of Favoritos leading Recentes while their strip is hidden. */
   pinned?: boolean;
