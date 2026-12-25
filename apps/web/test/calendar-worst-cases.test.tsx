@@ -28,8 +28,8 @@ afterEach(() => {
  * The calendar with what breaks it (break-ui): a 63-character reminder, one of several paragraphs, a reminder beside a
  * meeting at its time, reminders a quarter of an hour apart, long, non-Latin and right-to-left names, one with no
  * spaces, faces with no photo, an emoji first, 40 guests, a three-day bar, due dates with and without someone, six
- * meetings at once, many items on one day, a reminder at 23:50. CI's geometry check lays out every screen these tests
- * reach, at 1280, 390 and 320.
+ * meetings at once, many items on one day, a reminder at 23:50, a place with no spaces, a time proposed by an agent
+ * with a long name. CI's geometry check lays out every screen these tests reach, at 1280, 390 and 320.
  */
 const monday = startOfWeek(new Date());
 const on = (day: number, h: number, m = 0) =>
@@ -42,6 +42,8 @@ const ARABIC = "مراجعة خطة الإطلاق مع فريق التصميم 
 const MEET = "https://meet.google.com/abc-defg-hij";
 const LONG_PERSON = "Aleksandra Wiśniewska-Kowalczyk";
 const FOX_ID = "00000000-0000-4000-8000-0000000000f0";
+const LONG_AGENT_ID = "00000000-0000-4000-8000-0000000000f1";
+const LONG_AGENT = "Assistente de conciliação bancária, faturamento e cobrança de fornecedores";
 
 const person = (userId: string, name: string): Member => ({
   userId,
@@ -138,6 +140,7 @@ const go = async (view: "agenda" | "week" | "month", { phone = false, day = 0 } 
     role: "Financeiro",
     appearance: { color: "amber" },
   });
+  state.agents.push({ ...ada, id: LONG_AGENT_ID, name: LONG_AGENT, handle: "conciliacao" });
   state.members.push(...PEOPLE, ...CROWD);
   const api = createFakeApi(state);
   const range = api.calendar.range;
@@ -182,7 +185,10 @@ const go = async (view: "agenda" | "week" | "month", { phone = false, day = 0 } 
           id: "u-dora",
         }),
         event("ev-enzo", "Café", on(2, 15), on(2, 16), { type: "person", id: "u-enzo" }),
-        event("ev-fe", "Entrevista", on(4, 10), on(4, 11), { type: "person", id: "u-fe" }),
+        {
+          ...event("ev-fe", "Entrevista", on(4, 10), on(4, 11), { type: "person", id: "u-fe" }),
+          location: NO_SPACES.repeat(4),
+        },
         // Six meetings at once on Saturday: two are drawn abreast, the last with how many more there are.
         ...SIX.map(([title, from, to, by], i) => event(`ev-six-${i}`, title, on(5, ...from), on(5, ...to), by)),
         event(
@@ -220,6 +226,19 @@ const go = async (view: "agenda" | "week" | "month", { phone = false, day = 0 } 
           title: "Revisar o contrato de 2027",
           date: toYmd(addDays(monday, 1)),
           assignees: [{ type: "person", id: "u-ale" }],
+        },
+      ],
+      proposals: [
+        {
+          id: "prop-long",
+          agentId: LONG_AGENT_ID,
+          requesterUserId: "u-walter",
+          title: "Fechamento",
+          start: on(4, 15),
+          end: on(4, 16),
+          participants: [],
+          note: null,
+          status: "pending",
         },
       ],
     };
@@ -326,6 +345,20 @@ describe("the calendar at its worst", () => {
         unstyle();
       }
     });
+
+  test("agenda: a place with no spaces and a long agent's name take two lines at most, inside their column", async () => {
+    const unstyle = applyStyles(await appCss("pages/calendar.css"));
+    try {
+      await go("agenda", { day: 4 });
+      for (const words of [new RegExp(`^${NO_SPACES}`), new RegExp(LONG_AGENT)]) {
+        const where = within(document.querySelector(".cal-list") as HTMLElement).getByText(words);
+        expect(styleOf(where, "-webkit-line-clamp")).toBe("2");
+        expect(styleOf(where.closest(".cal-list__where") as Element, "overflow-wrap")).toBe("anywhere");
+      }
+    } finally {
+      unstyle();
+    }
+  });
 
   test("month: a reminder of several paragraphs takes two lines of its day, in the list of all the day's too", async () => {
     const unstyle = applyStyles(await appCss("pages/calendar.css"));

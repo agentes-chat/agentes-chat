@@ -261,7 +261,7 @@
 .cal-list__where {
   gap: var(--space-1);
   color: var(--muted);
-  overflow-wrap: break-word;
+  overflow-wrap: anywhere;
 }
 .cal-list li[data-state="past"] :is(.cal-list__at, .cal-list__name, .cal-list__where) {
   color: var(--muted);
@@ -794,6 +794,14 @@
   font-size: inherit;
   line-height: inherit;
   font-weight: 400;
+}
+.cal-card :is(h3[data-long], .cal-card__notes) {
+  hyphens: auto;
+  hyphenate-limit-chars: 10 4 4;
+}
+/* A hyphen the browser adds in an address or in code reads as part of it. */
+.cal-card :is(a, code, .md-run) {
+  hyphens: manual;
 }
 .cal-card__more {
   flex: none;
