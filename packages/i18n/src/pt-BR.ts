@@ -8070,9 +8070,6 @@ export const ptBR = {
       advanced: "Avançado",
     },
     /** A personal workspace's Advanced tab: the tabs its bar leaves out, then the hard settings and tools. */
-    advanced: {
-      tools: "Ferramentas e regras",
-    },
     /** The overview's two lists of rows: how it works, then who it works with. */
     ficha: {
       with: "Com quem o {{name}} trabalha",
@@ -8232,15 +8229,14 @@ export const ptBR = {
       diff: "O que mudou nas instruções",
     },
     access: {
-      search: "Buscar app ou área",
-      filter: "Filtrar",
-      filters: { all: "Todos", on: "Com acesso", ask: "Pedem aprovação" },
+      asksBefore_one: "Pergunta antes de {{count}} ação",
+      asksBefore_other: "Pergunta antes de {{count}} ações",
+      approves_one: "Roda {{count}} ação sem perguntar",
+      approves_other: "Roda {{count}} ações sem perguntar",
       /** Opens the three levels, for every connector at once. */
       setAll: "Mudar todos",
       connectorsPersonal: "Os seus apps",
-      builtin: "Nativos do agentes",
-      noneHere: "Nada neste filtro",
-      fineTune: "O ajuste fino, ferramenta por ferramenta, fica em Aplicativos. Aqui é um nível por app.",
+      builtin: "Ferramentas nativas",
       always: {
         title: "Aprovado sempre",
         help: "Roda sem pedir, com qualquer valor.",
@@ -18737,9 +18733,7 @@ export const ptBR = {
       seconds_other: "{{count}} segundos",
     },
     agent: {
-      title: "Bancos de dados",
       levelText: "Consulta as tabelas que as regras deixam, só leitura.",
-      rulesOf: "Regras em {{name}}",
       saved: "Acesso de {{name}} ao banco salvo.",
       allDatabases: "Todos os bancos de {{name}}",
       someDatabases_one: "{{count}} banco de {{name}}",
@@ -18866,25 +18860,16 @@ export const ptBR = {
       saved: "Endereços de {{address}} salvos.",
     },
     agent: {
-      title: "E-mail",
-      none: "A {{org}} ainda não conectou nenhum e-mail.",
       canDelete: "Pode apagar e-mails",
       canDeleteHelp: "Mesmo ligado, cada exclusão pede aprovação, a não ser que o agente nunca pergunte.",
       rules: "Regras",
-      rulesOf: "Regras de {{address}}",
-      rulesCount_one: "{{count}} regra",
-      rulesCount_other: "{{count}} regras",
       save: "Salvar",
       saved: "E-mail de {{name}} salvo.",
-      unsaved: "Alterações não salvas",
       warning: "Lê e-mails de qualquer pessoa e envia sem pedir: um e-mail malicioso pode tentar enganar o agente.",
-      pending: "Ainda não terminou de conectar.",
       needsReconnect: "Os agentes só usam depois de reconectar.",
       ownerOnly: "Só {{name}} dá acesso a esta caixa.",
       ownerOnlyUnknown: "Só quem conectou esta caixa pode dar acesso.",
       onlyYou: "{{name}} só usa esta caixa para você, na sua DM.",
-      /** The same, said once over a list of mailboxes. */
-      onlyYouAll: "{{name}} só usa as suas caixas para você, na sua DM.",
       remove: "Remover acesso",
       removed: "{{name}} não tem mais acesso a {{address}}.",
       saveError: {
