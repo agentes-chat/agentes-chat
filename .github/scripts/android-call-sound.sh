@@ -19,7 +19,11 @@ heard_for() {
     sleep 1
   done | sort -u | tr '\n' ' ' | sed 's/ $//'
 }
-mode() { adb shell dumpsys audio | grep -E 'mAudioModeOwner|mMode *=' | grep -oE 'MODE_[A-Z_]+' | head -1; }
+# The phone's audio mode now, or, on an older Android, the one last chosen.
+mode() {
+  dump=$(adb shell dumpsys audio)
+  { grep mAudioModeOwner <<< "$dump" || grep -oE 'selected mode=[A-Z_]+' <<< "$dump"; } | tail -1 | grep -oE 'MODE_[A-Z_]+'
+}
 sensor() { adb shell dumpsys power | grep -c 'PROXIMITY_SCREEN_OFF_WAKE_LOCK.*agentes:ear' || true; }
 display() { adb shell dumpsys display | grep -oE 'mActualState=[A-Z]+' | head -1 | cut -d= -f2; }
 # What the media was last told of my microphone.
@@ -87,8 +91,7 @@ near
 row 'hung up, something close: the display' "$(display)" = ON
 far
 row 'hung up: the phone in a call' "$(mode)" != MODE_IN_COMMUNICATION
-adb shell locksettings clear --old 1234 > /dev/null
-adb shell wm dismiss-keyguard
+unlocked
 
 # The network gone for a while, the phone at the ear.
 join ada_rings

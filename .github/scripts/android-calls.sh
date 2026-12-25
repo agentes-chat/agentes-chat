@@ -119,6 +119,11 @@ press_words() {
   set -- "$1" $at
   if [ $# = 5 ]; then adb shell input tap $((($2 + $4) / 2)) $((($3 + $5) / 2)); else echo "no \"$1\" to press" >> "$said"; fi
 }
+# The phone with no PIN again. Android 10 may never answer one of these, though it does it.
+unlocked() {
+  timeout 20 adb shell locksettings clear --old 1234 > /dev/null
+  timeout 20 adb shell wm dismiss-keyguard
+}
 # The call $call rings on the locked phone, and Answer is pressed there.
 answer_locked() {
   adb shell "am start -a android.intent.action.VIEW -d 'agentesring://start?after=6&name=Ada&kind=agent&org=$north&call=$call'" > /dev/null
@@ -292,9 +297,8 @@ sleep 8
 shot answered-app
 row 'unlocked, its notification pressed: the call on screen' "$(reads)" -gt "$was"
 row 'answered once' "$(lines open | wc -l | tr -d ' ')" -eq 1
-adb shell locksettings clear --old 1234 > /dev/null
+unlocked
 adb shell settings put secure lock_screen_allow_private_notifications 1
-adb shell wm dismiss-keyguard
 
 # It never comes back: two minutes of trying, one more for the person, then it ends and says so.
 join ada_rings_lost20
