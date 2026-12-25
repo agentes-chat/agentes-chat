@@ -116,6 +116,7 @@ export const phone = {
   picks: [] as { uri: string; name: string; size?: number }[],
   /** The window's width: a phone's held upright; a large screen's shows two panes. */
   width: 390,
+  height: 844,
   /** The system's text size, 1 at its default. */
   fontScale: 1,
   /** The screen's address parameters (`useLocalSearchParams`). */
@@ -209,6 +210,7 @@ export function resetPhone() {
     noSheets: false,
     picks: [],
     width: 390,
+    height: 844,
     fontScale: 1,
     params: {},
   });
@@ -341,6 +343,8 @@ function useSpokenActions(own: RefObject<Any>, p: Props) {
 }
 
 function View({ ref, children, ...p }: Props) {
+  const bare = [children].flat().find((c) => (typeof c === "string" && c !== "") || typeof c === "number");
+  if (bare !== undefined) throw new Error(`words in a View, which draws none: put "${bare}" in a Text`);
   const own = useNative(ref, p);
   useSpokenActions(own, p);
   // A part pressed by a gesture (a toast's Undo) says so to screen readers: their double tap is its press here.
@@ -502,13 +506,19 @@ const WINDOW = {
   get width() {
     return phone.width;
   },
-  height: 844,
+  get height() {
+    return phone.height;
+  },
   scale: 3,
   get fontScale() {
     return phone.fontScale;
   },
 };
 const listener = () => ({ remove: noop });
+/** Who hears Android's Back, the last to ask first. */
+const backs: (() => boolean | null | undefined)[] = [];
+/** Android's Back pressed; false: nobody took it. */
+export const pressBack = () => [...backs].reverse().some((hears) => hears());
 
 const system = only("Platform", {
   OS: "ios",
@@ -601,7 +611,13 @@ standIn("react-native", () => ({
     addEventListener: hear,
     sendAccessibilityEvent: (to: HTMLElement, what: string) => void phone.said.push(`${what}: ${to.textContent}`),
   }),
-  BackHandler: { addEventListener: listener, exitApp: noop },
+  BackHandler: {
+    addEventListener: (_event: string, hears: (typeof backs)[number]) => {
+      backs.push(hears);
+      return { remove: () => void (backs.includes(hears) && backs.splice(backs.indexOf(hears), 1)) };
+    },
+    exitApp: noop,
+  },
   Dimensions: only("Dimensions", { get: () => WINDOW, addEventListener: listener }),
   PixelRatio: only("PixelRatio", {
     get: () => 3,
