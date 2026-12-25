@@ -387,7 +387,7 @@ const styles = StyleSheet.create({
   actionIcon: { width: ACTION_H, paddingHorizontal: 0, justifyContent: "center" },
   // A word under the sentence: no plate of its own but the press, 16 between two.
   actionUnder: { paddingHorizontal: 0, minHeight: ACTION_UNDER_H, borderRadius: 6 },
-  slotUnder: { flexDirection: "row", marginHorizontal: UNDER_SLOP_X },
+  slotUnder: { flexDirection: "row", flexShrink: 1, marginHorizontal: UNDER_SLOP_X },
   // The button beside the sentence keeps the line's middle, and under it stands a step off the sentence.
   primary: { justifyContent: "center", paddingLeft: 4 },
   primaryUnder: { justifyContent: "center", paddingTop: 4, paddingBottom: 8 },
