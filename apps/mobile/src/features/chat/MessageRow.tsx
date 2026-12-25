@@ -25,6 +25,7 @@ import {
   type WorkView,
 } from "@agenteschat/client";
 import { actionCardOf, agentProposalOf, costlyProposalOf, teamProposalOf } from "@agenteschat/client/lib/action-cards";
+import { wentOnOf } from "@agenteschat/client/lib/ai-accounts";
 import { APP_BRANDS } from "@agenteschat/client/lib/apps";
 import { artifactRefs, talkFileOf } from "@agenteschat/client/lib/artifacts";
 import { managesAgent } from "@agenteschat/client/lib/audience";
@@ -46,6 +47,7 @@ import {
 } from "@agenteschat/client/lib/errors";
 import { feedbackOfferOf } from "@agenteschat/client/lib/feedback-offer";
 import { formatPercent } from "@agenteschat/client/lib/format";
+import { forwardedOf } from "@agenteschat/client/lib/forward";
 import { agentGrammar } from "@agenteschat/client/lib/grammar";
 import { chippedTasksOf, issueWorkOf } from "@agenteschat/client/lib/issues";
 import { failedContinuable, inWorkThread, workIsOver, workRequester } from "@agenteschat/client/lib/long-work";
@@ -160,6 +162,7 @@ import { ClippedMessage, OpenedMessagesContext, useRowGrows } from "./ClippedMes
 import { ConsultPairRow, useRunConsults } from "./ConsultGroup";
 import { ApprovalInline, QuestionCard, ThreadLink, ThreadReplyingLink } from "./cards";
 import { ContactOfferRow, FeedbackOfferRow } from "./FeedbackOffer";
+import { ForwardedBlock, ForwardedFrom } from "./ForwardedBlock";
 import { type NativeView, useFlightTo, useHoldParts } from "./hold/store";
 import { HandedTaskChips, IssueWorkCard, ViewChips } from "./issue-work";
 import { keepOpen, keptOpen } from "./kept-sizes";
@@ -236,7 +239,7 @@ import { useCachedReactions, useRowReactionToggle } from "./row-reactions";
 import { rowMentionsMe, rowTalkOf, rowWideOf, rowWordsOf } from "./row-text";
 import { SecretCard } from "./SecretCard";
 import { SecretItemsCard } from "./SecretItemsCard";
-import { ModelStandInLine, SpeedFallbackLine, SpilledLine, StopPill } from "./StoppedLine";
+import { ModelStandInLine, SpeedFallbackLine, SpilledLine, StopPill, WentOnLine } from "./StoppedLine";
 import { useStopMovedOn, useStoppedRun } from "./stopped-runs";
 import { RowLanes, SwipeSlide, SwipeTime } from "./swipe-time";
 import { TalkAskLines } from "./TalkAsks";
@@ -424,6 +427,7 @@ function RowBody({
   }
   const org = useRowOrgSummary();
   const spilled = isAgent ? spilledText(t, meta, org) : null;
+  const wentOn = isAgent ? wentOnOf(meta) : null;
   const shows = useShowsWork(org);
   const report = answeredReport(qc, orgId, m);
   // A plain reminder: the agent's own message (the server's prefix dropped), "Lembrete" and whom it is for on its name's
@@ -463,6 +467,11 @@ function RowBody({
   const body = reminding && rowBody ? reminderWords(rowBody) : rowBody;
   const workOver = Boolean(m.longWork && workIsOver(m.longWork));
   // The person's picks on a choice card (ADR 0124): compact lines, not a bubble.
+  // Another's message it passes on (ADR 0337): its words a part of this one's, on a plate; a photo or a GIF alone is
+  // this message's own, under whose it was.
+  const passedOn = forwardedOf(meta);
+  const passedWords = passedOn?.body.trim() ? passedOn : null;
+  const passedFrom = passedOn && !passedWords ? passedOn : null;
   const choiceReply = meta?.choiceReply && body ? <ChoiceReply body={body} meta={meta} /> : null;
   const consulted = isAgent && m.author.id ? consultationsOf(meta) : [];
   // A long message from one agent to another (ADR 0034): its first paragraph and "Ver mais", which opens the rest in
@@ -631,7 +640,7 @@ function RowBody({
     ? Math.max(SPACE[2], rhythm.part)
     : rowGapOf(look.style, { grouped, card: cardRow, mine: onRight });
   const plateGap = rowGap < rhythm.turn || runAt === "start" || runAt === "mid" ? rhythm.part : rhythm.turn;
-  const cardTop = body || media ? cardGap - rhythm.part : 0;
+  const cardTop = body || passedWords || media ? cardGap - rhythm.part : 0;
   // Where it browsed, or what it did on its desktop, after the run (as on the web): the steps' card.
   // Step summaries, no picture: activity, so the person's setting hides them like the tool block.
   const trails =
@@ -692,6 +701,7 @@ function RowBody({
   const captioned =
     bubbled &&
     Boolean(body) &&
+    !passedOn &&
     !media &&
     !choiceReply &&
     !quote &&
@@ -860,16 +870,16 @@ function RowBody({
 
   // A voice message keeps its player and its words together in one bubble, under the byline.
   const voiced = bubbled && Boolean(voiceOf(meta)) && !brainWait && !deviceWait && !choiceReply;
-  const inBubble = (bubbled && Boolean(body) && !brainWait && !deviceWait && !choiceReply) || voiced;
+  const inBubble = (bubbled && Boolean(body || passedWords) && !brainWait && !deviceWait && !choiceReply) || voiced;
   // On a page a quote opens the message that answers it, under its writer's name.
   const quoteAbove = Boolean(quote && !inBubble && !page);
   // In bubbles the time is the bubble's, after its words with the receipt beside it (where a phone's chat puts it),
   // always seen: in every bubble whose typed words end it. On their last line when they keep its room (`endsInWords`),
-  // that line's height up; else on a line of its own. A picture, a GIF, a sticker or a file someone else sent with no
+  // that line's height up; else on a line of its own (and under the message it passes on, `passedStamp`). A picture, a GIF, a sticker or a file someone else sent with no
   // words holds its own under it (`bareTime`). Anything else (a card, a voice message) keeps the pull.
   const stamped =
     bubbled &&
-    Boolean(body) &&
+    Boolean(body || passedWords) &&
     !voiceOf(meta) &&
     !brainWait &&
     !deviceWait &&
@@ -877,8 +887,11 @@ function RowBody({
     !(isAgent && meta?.bodyCode === "no_internet") &&
     m.local !== "failed";
   const stampLift =
-    stamped && endsInWords(body) ? (look.text?.lineHeight ?? 24) * Math.min(fontScale, CHAT_TEXT_MAX_SCALE) : 0;
-  const stampWords = stamped ? { time: when.time(m.createdAt), marks: Boolean(receipt || seenBy || mine) } : undefined;
+    stamped && !passedWords && endsInWords(body)
+      ? (look.text?.lineHeight ?? 24) * Math.min(fontScale, CHAT_TEXT_MAX_SCALE)
+      : 0;
+  const stampWords =
+    stamped && !passedWords ? { time: when.time(m.createdAt), marks: Boolean(receipt || seenBy || mine) } : undefined;
   const timeMark = (ownRow: boolean, spoken: boolean, ink?: string, alone = false) => (
     <View style={[styles.stamp, alone && styles.stampAlone]}>
       <Text
@@ -898,7 +911,15 @@ function RowBody({
   );
   // The words' room (`MessageText`'s `stamp`) is text a screen reader reads with them: the time shown is then not read.
   const stampOf = (ownRow: boolean, ink?: string) =>
-    stamped ? (spoken: boolean) => timeMark(ownRow, spoken, ink) : undefined;
+    stamped && !passedWords ? (spoken: boolean) => timeMark(ownRow, spoken, ink) : undefined;
+  // The message it passes on, the last thing in the bubble but its time.
+  const passed = (on: string, under: boolean, ink?: string) =>
+    passedWords ? (
+      <>
+        <ForwardedBlock id={m.id} forwarded={passedWords} on={on} ink={ink} under={under} accent={accent} />
+        {stamped ? <View style={styles.passedStamp}>{timeMark(mine, true, ink)}</View> : null}
+      </>
+    ) : null;
   // The gap above the row, empty: its hold lifts the message without it (ADR 0310). Someone's mention of me has a
   // plate reaching into its lower half, and a consultation's line stands a turn under what is above.
   const plated = !onRight && tintsMe && !inBubble && !quoteAbove && liveRef === null;
@@ -942,7 +963,7 @@ function RowBody({
     // A choice's answer or my bubble. Media and files keep their own place even when there are no typed words.
     const lead = choiceReply ? (
       <View style={styles.meFiles}>{choiceReply}</View>
-    ) : body || player ? (
+    ) : body || player || passedWords ? (
       <View
         ref={holdParts?.bubble}
         style={[
@@ -972,6 +993,7 @@ function RowBody({
           </ClippedMessage>
         ) : null}
         {player}
+        {passed(myFill, Boolean(body || player || quote), solidInk)}
       </View>
     ) : null;
     return shaking(
@@ -1011,7 +1033,7 @@ function RowBody({
               ) : null}
               {liveRef ? <MessageAbout liveRef={liveRef} messageId={m.id} end /> : null}
               {/* With no words there is no bubble to hold it. */}
-              {quote && ((!body && !player) || choiceReply) ? (
+              {quote && ((!body && !player && !passedWords) || choiceReply) ? (
                 <View style={styles.meEnd}>
                   {page ? (
                     <QuoteLine block reply={quote} onJump={onQuote} />
@@ -1024,6 +1046,11 @@ function RowBody({
               {lead}
               {body && !m.local && HTTPS_LINK_RE.test(body) ? (
                 <LinkPreviews body={body} messageId={m.id} align="end" />
+              ) : null}
+              {passedFrom ? (
+                <View style={styles.meEnd}>
+                  <ForwardedFrom forwarded={passedFrom} />
+                </View>
               ) : null}
               {media ? (
                 <View style={styles.meFiles}>
@@ -1264,7 +1291,7 @@ function RowBody({
       behind={behindWords}
       lead={talk ? saying(talk.lead) : undefined}
       // In a bubble, where its words end keeps the bubble no taller than them (`useBubbleCap`).
-      onEnd={bubbled && !voiceOf(meta) ? bubbleCap.onEnd : undefined}
+      onEnd={bubbled && !voiceOf(meta) && !passedWords ? bubbleCap.onEnd : undefined}
       stamp={stampOf(mine)}
       lift={stampLift}
     >
@@ -1272,6 +1299,7 @@ function RowBody({
     </ClippedMessage>
   ) : null;
   const words = said ? <WordsSurfaceContext.Provider value={wordsSurface}>{said}</WordsSurfaceContext.Provider> : null;
+  const passedPart = passed(wordsSurface, Boolean(words));
   // What a message is says itself on its name's line, quiet (a routine it answers, a reminder, an app, who asked it):
   // a DM's bubbles, which name nobody, show that line for it.
   const tagged = Boolean(
@@ -1394,6 +1422,7 @@ function RowBody({
     !inBubble &&
     !quoteUnder &&
     !words &&
+    !passedOn &&
     !pinLine &&
     !reportOpened &&
     !opener &&
@@ -1403,7 +1432,8 @@ function RowBody({
     !(bubbled && viaFoot) &&
     !(voiceOf(meta) && !voiced) &&
     !(isAgent && (meta?.speedFallback === true || standIn)) &&
-    !spilled;
+    !spilled &&
+    !wentOn;
   // On a page a DM's row says nothing over its words but what they need (a routine, the work done): with none of it
   // there is no line, not an empty one.
   const headed =
@@ -1420,7 +1450,7 @@ function RowBody({
         named={named && m.author.type !== "agent"}
         // A report's first line has its own room under the name.
         over={
-          Boolean(words || opener || reportOpened || quoteUnder) &&
+          Boolean(words || passedPart || opener || reportOpened || quoteUnder) &&
           !foldUnderName &&
           (earlier.length === 0 || Boolean(opener || reportOpened || quoteUnder))
         }
@@ -1431,7 +1461,7 @@ function RowBody({
   // In Bolhas that line, with no bubble behind it, starts where the name does (a grouped row's where its turn's words do).
   const stopInset = bubbled && stopFirst ? bareLineInset(placement, BUBBLE_X) : 0;
   const nameOrWords = Boolean(
-    inBubble || (headed && !bubbled) || pinLine || reportOpened || opener || quoteUnder || words,
+    inBubble || (headed && !bubbled) || pinLine || reportOpened || opener || quoteUnder || words || passedPart,
   );
   return (
     <>
@@ -1547,13 +1577,14 @@ function RowBody({
                               textShape,
                               { backgroundColor: otherBubble },
                               bubbleEdge,
-                              !voiced && bubbleCap.capStyle,
+                              !voiced && !passedWords && bubbleCap.capStyle,
                             ]}
                           >
                             <ThreadBubbleVeil corners={textShape} />
                             {quote ? <QuotePlate reply={quote} onJump={onQuote} /> : null}
                             {opener}
                             {words}
+                            {passedPart}
                             {voiced ? (
                               <VoiceMessage
                                 message={m}
@@ -1574,6 +1605,7 @@ function RowBody({
                           {reportOpened}
                           {openerPart}
                           {reportOpened || opener ? words : null}
+                          {passedPart}
                         </>
                       ) : (
                         <>
@@ -1582,7 +1614,8 @@ function RowBody({
                             <View
                               style={{
                                 marginTop: rhythm.part,
-                                marginBottom: reportOpened || opener || quoteUnder || words ? rhythm.part : 0,
+                                marginBottom:
+                                  reportOpened || opener || quoteUnder || words || passedPart ? rhythm.part : 0,
                               }}
                             >
                               {workFold}
@@ -1590,15 +1623,19 @@ function RowBody({
                           ) : null}
                           {pinLine}
                           {quoteUnder ? (
-                            <View style={words || opener || reportOpened ? styles.quoteOver : null}>{quoteUnder}</View>
+                            <View style={words || passedPart || opener || reportOpened ? styles.quoteOver : null}>
+                              {quoteUnder}
+                            </View>
                           ) : null}
                           {reportOpened}
                           {openerPart}
                           {words}
+                          {passedPart}
                         </>
                       )}
                     </View>
                   ) : null}
+                  {passedFrom ? <ForwardedFrom forwarded={passedFrom} /> : null}
                   {media ? <ChatMedia media={media} liveId={m.id} /> : null}
                   {bubbled && viaFoot ? <ViaLine via={viaFoot} /> : null}
                   {body && words && !m.local && HTTPS_LINK_RE.test(body) ? (
@@ -1608,6 +1645,7 @@ function RowBody({
                   {isAgent && meta?.speedFallback === true ? <SpeedFallbackLine message={m} /> : null}
                   {isAgent && standIn ? <ModelStandInLine message={m} text={standIn} /> : null}
                   {spilled ? <SpilledLine text={spilled} /> : null}
+                  {wentOn ? <WentOnLine account={wentOn} /> : null}
                   {(stopped || providerCut) && m.agentRunId ? (
                     <EventPillUnderName.Provider
                       value={stopUnderName ? (bubbled ? 0 : rhythm.part - PAGE_UNDER_NAME) : null}
@@ -1638,12 +1676,7 @@ function RowBody({
                   {m.author.type === "person" && m.mentionedAgentIds.length > 0 ? <TalkAskLines message={m} /> : null}
                   {isAgent && feedbackOfferOf(meta) ? <FeedbackOfferRow message={m} /> : null}
                   {isAgent && meta?.contactOffer ? <ContactOfferRow message={m} /> : null}
-                  {work
-                    ? cardAt(
-                        <MessageWorkLine message={m} threaded={Boolean(thread)} canMove={canReply && !readOnly} />,
-                        workIndex,
-                      )
-                    : null}
+                  {work ? cardAt(<MessageWorkLine message={m} threaded={Boolean(thread)} />, workIndex) : null}
                   {routines.map((ref, i) => cardAt(<RoutineRunBubble routineRef={ref} />, routineIndex + i, ref.runId))}
                   {!m.local && works?.length ? <HandedWorkLines message={m} works={works} before={before} /> : null}
                   {captioned ? null : attachments}
@@ -2379,6 +2412,8 @@ const styles = StyleSheet.create({
   meSlide: { alignSelf: "stretch" },
   // The bubble's time, at its end after the words: 8 off them, its receipt 4 after it, on the line's foot.
   stamp: { flexDirection: "row", alignItems: "flex-end", alignSelf: "flex-end", gap: 4, marginLeft: 8 },
+  // The bubble's time under the message it passes on.
+  passedStamp: { marginTop: SPACE[1] },
   // Under a picture or a file with no bubble to hold it, where they start, nearer to it than to the turn's next row.
   stampAlone: { alignSelf: "flex-start", marginLeft: 0, marginVertical: SPACE[1] },
   meTime: {

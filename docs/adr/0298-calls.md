@@ -89,19 +89,39 @@ quieter, no sound, their own sound, no vibration). What they chose to hide on a 
 ring reads it: hidden there, it never shows in full. `calls` stays, for servers that push again and again. In front, the
 app's ring screen sounds instead, and each side gives the ring to the other as the app comes and goes. Decline ends it
 on the phone at once, then runs the app's code with no screen, on the push's own server and account, until the server
-takes it or the ring's time is up; an Answer on a locked phone is tried again as long. Over the lock screen go two
+takes it or the ring's time is up; an Answer on a locked phone is tried again as long, and one given up before its call
+began is told by the same task: a seat it asked for is given back, a ring still going is declined. Over the lock screen go two
 activities alone: the ring's, and `LockedCallActivity`, a root with the answered call and nothing else. The app's own
 activity never does, so Android keeps the rest behind the lock. React Native isn't told of the locked call's activity,
 so the app behind it stays in the background: it marks nothing read, opens no socket, shows no dialog there, and loses
 none of its open sheets as the call ends. The ring over the lock screen is the open app's ring screen (`RingPage`) drawn
 again in Android's views (`RingScene`), as none of the app's code runs yet: the same sky, face, sizes and icons. What it
 can't work out there the app saves ahead beside the push faces: an agent's drawings, as numbers for the drawer the app's
-faces use, and the app's own light or dark. The answered call keeps that sky, face and name, and the app's code draws
-only what is under them. Full screen needs `USE_FULL_SCREEN_INTENT`, which Google Play wants declared:
-`RINGS_FULL_SCREEN` in `app.config.ts` gives it to the preview app only. Android throws at a call style from an app that
-doesn't ask for it, so there the ring is a plain notification with the same two buttons. The release that brings this
-sets `ANDROID_RINGS_ALONE_SINCE` to its own Android version (`apps/mobile/versions.json`), in the server released with
-it.
+faces use, the app's own light or dark, and its words in its language. Why an agent calls shows there only where the
+phone lets notifications show what they say on the lock screen. The answered call keeps that sky, face and name, and the
+app's code draws only what is under them: what happens to the call, or its clock, or that the caller speaks or thinks,
+the workspace and how many are in it, never who. Once the phone is unlocked with that page in front, and the call
+connected, the app's own page of the call takes over; behind (Home, Back), nothing comes up. The open app is told that a
+call records on its connection, which the lock closes: there the call is asked every 10 s. Full screen needs
+`USE_FULL_SCREEN_INTENT`, which Google Play wants declared: `RINGS_FULL_SCREEN` in `app.config.ts` gives it to the
+preview app only. Android throws at a call style from an app that doesn't ask for it, so there the ring is a plain
+notification with the same two buttons. The release that brings this sets `ANDROID_RINGS_ALONE_SINCE` to its own Android
+version (`apps/mobile/versions.json`), in the server released with it.
+
+**The phone's call is its own, not a screen's** (`apps/mobile/src/features/calls/session.ts`). It carries the server and
+account it was joined as, its workspace and its name; its requests go there with that session, and it has a live
+connection of its own for as long as it lasts, whatever the app has on screen or in the background. Opened from anywhere
+(its notification, Android's chip, the line over the tabs), the app first goes to the call's workspace, account or
+server; until it is there, and where something not saved keeps the person, a small page shows what the call itself knows.
+Signing out of its account leaves it first. On Android a foreground service (`modules/call-service`) keeps the
+microphone, and a task of the app's code beside it keeps the timers: React Native stops them as the app's screen goes,
+and the heartbeat with them. Its notification has Mute and Hang up on the locked phone too, unless the person hid calls
+there. The service also keeps the processor awake, which a muted call would not. "Still here?" is a notification with a
+sound where the call's page isn't in front, and pressing it is the answer. A call that couldn't reconnect ends by itself
+a minute later, or then as the app goes behind, and says so: on Android alone, as an iPhone stops the app once the call's
+sound is closed. With nobody signed in on screen (adding an account), a line at the foot shows the call, with the way
+back to it and Leave. Its clock counts from this phone's connection, or from the
+pick-up of a call it placed.
 
 **On the web and in the desktop app** a browser is one device: a ring answered, declined or silenced in one tab ends in
 all of them and never starts again there, a reload included (`call-rings.ts` in `packages/client`, `ringsOver` in
@@ -142,6 +162,12 @@ call (`calls.agent_ring`), which `started_by_agent_id` names.
 - **The tool** is `call_person`, for every agent: two cases to call in, else it writes. It answers what happened and
   whether its words are left, so nothing is sent twice. An agent that always asks has a card first (ADR 0173). With
   `stop`, who the work is for turns off the calls they didn't ask for, at once and for themselves alone.
+- **Asked means called.** A piece of work and a call with its result are two asks, and a small model at low effort takes the
+  answer it wrote for both. So a run that has the tool holds it from its first round, on Claude Code too (`upFront`, never behind
+  its tool search); reads one line on it (`CALL_WHEN_ASKED_LINE`, with the conversation, outside the text agents share, told again to a session already going when it comes or goes):
+  the work, then the ring, what is written being no call, and what it sets for later (a follow-up's note, a routine's
+  prompt) saying who asked, in their words; and the judgment at its turn's end reads whether a call is due and wasn't
+  made (`uncalled`, ADR 0097). No list of phrases anywhere: the model and the judge read any language.
 - **The switches.** A person's (`agentCalls`, with their notifications in that workspace) and an agent's
   (`callPeople`, with its brakes, ADR 0131), both on. Off, a call the person asked for still rings, unless the work read
   something from outside, and anything else is left as a message. The agent's leaves alone what somebody asked for
@@ -666,6 +692,17 @@ What is connected comes first, and the sound follows what is connected or taken 
 alone chooses the output (its audio session owns the phone's audio mode), and `modules/call-audio` reads back where the
 sound really is: a button shows that, never what was pressed. The app's own short sounds play as part of the call on
 Android, so at the ear they stay there.
+
+With nothing connected, a ring answered or a person called starts at the ear, a channel's call (joined from its page, the
+phone in the hand) and any call on a tablet on the loudspeaker. My camera or something opened full size takes it from the
+ear to the loudspeaker, unless the person chose where it sounds. At the ear the screen goes dark while something is close
+to it. A call that drops keeps its audio session until it is back or gives up, so the sound never leaves the ear, nor
+does the person's music start, in between.
+
+A phone call answered in the middle puts this one on hold (`CallSession.onHold`): my microphone is off for everyone and
+no voice or sound of this call plays, until the phone call ends and all is as it was. Android's own audio mode says it
+(asked every second before version 12, which tells nobody of a change). An iPhone says only that something took the
+audio, so there a ringing phone, an alarm or Siri holds the call too, for as long as they sound.
 
 **Realtime.** A call's roster goes only on its conversation's topic (`call.started`, `call.updated`, `call.ended`),
 where every subscriber passed the access check; rings on the callee's own topics; and the sidebar's lists hear an

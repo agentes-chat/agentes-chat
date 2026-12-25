@@ -16,6 +16,7 @@ import {
   schema,
   sql,
 } from "@agenteschat/db";
+import type { ArtifactDeps } from "../artifacts";
 import { publishListChanged } from "../events";
 import { type EnqueueInput, enqueueBatch } from "../outbox";
 import { claimSweep } from "../server-tasks";
@@ -24,7 +25,7 @@ import { type AgentAddress, agentMailServer, FIRST_ID, giveAddress, provisionAga
 import { AGENT_MAIL_RECEIVED_JOB, BY_PERSON } from "./ingest";
 import { mailJobError } from "./jobs";
 import { HELD_LOOKED_AT_MS } from "./limits";
-import { deliver } from "./send";
+import { deliver, readAgain } from "./send";
 import { setSentStatus } from "./status";
 
 const { agentAddresses, agentMailDomains, agentMailItems, organizations } = schema;
@@ -43,7 +44,8 @@ export const BACKFILL_PAGES = 4;
  * The sweep of agents' addresses, a turn a minute: inboxes whose job gave up are asked for again, and agents without
  * an address (made before the feature, or outside `createAgent`) get one, `INBOXES_PER_TURN` in all. It walks the
  * agents by id, a few pages a turn, once for workspaces at work this week and then for all: finding who has none costs
- * the same on any number of agents. Where it stopped is this process's memory; starting over only looks again.
+ * the same on any number of agents. Where it stopped is this process's memory; starting over only looks again. While
+ * agents get no address by themselves (`givesAddresses`), only the first half runs.
  */
 export function createAgentMailSweep(db: Database) {
   let after = FIRST_ID;
@@ -55,7 +57,7 @@ export function createAgentMailSweep(db: Database) {
     const { onlyOrgs } = server;
     let left = INBOXES_PER_TURN - (await retryInboxes(db, onlyOrgs, now));
     const failures: unknown[] = [];
-    for (let page = 0; page < BACKFILL_PAGES && left > 0; page++) {
+    for (let page = 0; server.automatic && page < BACKFILL_PAGES && left > 0; page++) {
       const rows = await agentsAfter(db, after, { activeOnly, onlyOrgs });
       for (const row of rows) {
         if (row.lacks && left === 0) break;
@@ -165,7 +167,11 @@ async function throwOnceAnHour(db: Database, failure: unknown) {
 }
 
 /** Goes on with emails that couldn't leave when they were written. Returns how many it tried. */
-export async function finishSends(db: Database, now = new Date(), pubsub?: PubSub): Promise<number> {
+export async function finishSends(
+  db: Database,
+  now = new Date(),
+  { pubsub, artifacts }: { pubsub?: PubSub; artifacts?: ArtifactDeps } = {},
+): Promise<number> {
   const started = Date.now();
   const waiting = (at: Date) =>
     and(
@@ -193,7 +199,7 @@ export async function finishSends(db: Database, now = new Date(), pubsub?: PubSu
       .returning();
     if (!item) continue;
     tried++;
-    await deliver(db, item, at).then(
+    await deliver(db, item, readAgain(artifacts), at).then(
       () => publishListChanged(pubsub, item.orgId, "email"),
       (error) => failures.push(error),
     );

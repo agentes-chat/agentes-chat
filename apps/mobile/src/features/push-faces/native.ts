@@ -1,5 +1,5 @@
 import { requireOptionalNativeModule } from "expo";
-import { Directory } from "expo-file-system";
+import { Directory, File } from "expo-file-system";
 
 /**
  * Where the faces of the app's pushes are saved (ADR 0071, addendum of 2026-12-10), through modules/push-faces: the
@@ -29,8 +29,20 @@ export function pushFacesFolder(): Directory | null {
   }
 }
 
+/** The saved face of this agent or person, a file's address; null without one. */
+export function pushFace(id: string): string | null {
+  const folder = id ? pushFacesFolder() : null;
+  const file = folder && new File(folder, `${id}.png`);
+  return file?.exists ? file.uri : null;
+}
+
+let forgotten = 0;
+/** How often the faces were forgotten: a writer still at work since stops, or it would save the last account's again. */
+export const facesForgotten = () => forgotten;
+
 /** Signing out: the faces go with the account (the next one's are saved anew). */
 export async function forgetPushFaces(): Promise<void> {
+  forgotten++;
   try {
     const folder = pushFacesFolder();
     if (folder?.exists) folder.delete();

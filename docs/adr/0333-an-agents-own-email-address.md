@@ -24,6 +24,9 @@ address is on for every agent.
    their email in. The server gives addresses when its operator sets `AGENT_MAIL_API_KEY`, `AGENT_MAIL_API_URL`,
    `AGENT_MAIL_WEBHOOK_SECRET` and `AGENT_MAIL_DOMAIN`, all four or none. Without them there is no address, tool, job
    or screen of it. `AGENT_MAIL_ONLY_ORGS` starts with some workspaces.
+   `AGENT_MAIL_NEW_ADDRESSES=off` stops giving them and touches nothing there is: taking a workspace off the list leaves
+   whoever wrote to its agents with no answer. Meanwhile a copy of an agent, and one whose senders somebody sets, are
+   stored as off and stay so once addresses are given again, until a person turns them on.
 2. **It is a module with its own tables, not a mailbox of ADR 0038.** A mailbox belongs to a person or to the whole
    workspace, and an agent is granted actions in it. Everything that lists, shares, hands over or reads mailboxes
    assumes that owner. An agent's address has none, so as a mailbox it would show up for every member, or in every
@@ -75,6 +78,8 @@ address is on for every agent.
    What the agent wrote in the room is not in it, nor what its cards ask for, and no other run's computer session is
    taken up. It is told which earlier emails of the writer have no answer and whether that waits, was refused or ran
    out. That one bit for each email is accepted.
+   What it doesn't know but someone here would (opening hours, a price), it asks a person: left to itself a model tells
+   the outsider that it passed the question on, or to contact the team they just wrote to, and nobody here hears of it.
 9. **A member's run reads freely.** What it sends or changes asks at "risky" and "always", and not at "never". The rest
    is as strict as an outsider's: a locked turn, none of the owner's own servers, no saved credential. A colleague's
    email often carries somebody else's words.
@@ -153,6 +158,23 @@ address is on for every agent.
     taken in from what we keep of it, if anything, and not answered. Only a person in the app reads a held email's text,
     asked for each time and on record in the audit log: no tool, prompt, search or notification of an agent's has it, nor a
     program connected over `/mcp`.
+21. **Files of the Drive go on an email only by a person's yes**, unless the agent never asks. `file_ids` on
+    `mail_own_send` and `mail_own_reply` takes up to 10, 10 MB in all, each read as the agent; a document goes in the
+    format its id ends with (ADR 0200). No rule about who the email is for lets one go by itself, and in a stranger's run
+    it always asks, on a card to read whole: whether the run holds something from inside is read from its words
+    (`holdsInside`), which say nothing of what a file holds. So does an email with files that run sends from a connected
+    mailbox, whose card then has all of its text. That run hears nothing of a file it may not have on its own address,
+    not even why. The card names each file with its size, and its line there keeps the version it names: a yes sends that
+    version under that name, and a document changed or renamed since is not sent. The email's row keeps the file ids,
+    never the bytes, so one that waits for the provider reads them again and leaves with the same ones or not at all.
+    A yes counts only from a place that names the files (`files` on the decision): an app older than them is refused
+    with `approval.read_first`, and the watch sends the person to the phone.
+22. **A file of an email that came in opens for a person in the app, and is never kept here.** Each press asks MillionSend for it
+    again (10 MB at most) and hands it on as a download with no type, under its name without hidden characters. None of an
+    email that is held opens, by us or by MillionSend, also when it is put in Spam while the file is on its way.
+23. **In Sent, a conversation whose last sent email didn't arrive says so before anything else.** Its line has one mark. A
+    request that waits for the reader is in the inbox too, and held email in Spam, while this is said nowhere else. A
+    new email that never left has a conversation of its own there, which nobody can answer in.
 
 ## Consequences
 
@@ -193,6 +215,9 @@ address is on for every agent.
 - Migration 0538 adds `agent_mail_reads` and `agent_mail_spam_senders`, `stored_at` and `set_aside` on `agent_mail_items`,
   `mail_set_aside` on `agent_runs`, and `name_servers` on `agent_mail_domains`: who hosts the DNS of a workspace's domain,
   so its records are shown the way that host takes them. Every app of the workspace hears that some email of an agent's changed, never whose.
+- A request's title names every file its email carries (`approvalTitle`): on the phone's cards, in the email of what
+  waits and on an outside chat; a push says as much of it as fits. The web lists them under the title instead. A phone
+  app built before that can't approve an email with files, only refuse it.
 
 ## Alternatives considered
 

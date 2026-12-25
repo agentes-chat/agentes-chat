@@ -81,7 +81,7 @@ import { withGitBash } from "./cli-install";
 import { codexLoginStatusOf } from "./codex-sign-in";
 import { ConsoleDecoder } from "./console-text";
 import { prepareDevinHome } from "./devin-home";
-import { egressProxyEnv } from "./egress-relay";
+import { egressProxyEnv, hasOwnProxy } from "./egress-relay";
 import { errnoCode, RunnerError } from "./errors";
 import { endTree, killTree } from "./exec";
 import {
@@ -1034,8 +1034,9 @@ export function accountSettingsEnv(
   for (const k of CLOUD_ENV) env[k] = own ? (runner[k] ?? "") : "";
   // ADR 0237: a borrowing computer's proxy, for the CLI's own commands; its endpoint keeps the computer's own way.
   const endpoint = URL.parse(env.ANTHROPIC_BASE_URL ?? "")?.hostname;
-  const proxy = egressProxyEnv(endpoint ? [endpoint] : []);
-  for (const k of NETWORK_ENV) env[k] = runner[k] ?? proxy[k] ?? "";
+  // Our proxy keeps our `NO_PROXY`: an operator's own, set without a proxy, would send this server's address through it.
+  const proxy = hasOwnProxy(runner) ? {} : egressProxyEnv(endpoint ? [endpoint] : []);
+  for (const k of NETWORK_ENV) env[k] = proxy[k] ?? runner[k] ?? "";
   if (!plan) {
     // The computer's own API key on Anthropic's API: its conversation stays cached for an hour between messages, as a
     // subscription's does by default (Claude Code 2.1.242 and later read it), unless its owner chose a TTL.
@@ -1962,7 +1963,7 @@ export class AccountManager {
   /** An account's folder for a brain turn; null when it isn't here (or is still signing in). */
   accountDir(kind: AccountKind, id: string): string | null {
     if (!isAccountKind(kind) || !isAccountId(id)) return null;
-    if (this.logins.get(id)?.state === "waiting") return null;
+    if (this.starting.has(id) || this.logins.get(id)?.state === "waiting") return null;
     const dir = this.dirOf(kind, id);
     try {
       return statSync(dir).isDirectory() ? dir : null;
@@ -3550,9 +3551,15 @@ export class AccountManager {
   async lendTo(kind: AccountKind, id: string, uid: number): Promise<boolean> {
     const chown = this.opts.lending?.chown;
     if (!chown || !Number.isInteger(uid) || uid <= 0) return false;
-    const dir = this.accountDir(kind, id);
-    if (!dir || this.isShared(kind, id) || (await lstat(path.join(dir, SIGNING_IN)).catch(() => null))) return false;
+    const dir = this.dirOf(kind, id);
+    const lendable = async () =>
+      this.accountDir(kind, id) !== null &&
+      !this.isShared(kind, id) &&
+      !(await lstat(path.join(dir, SIGNING_IN)).catch(() => null));
+    if (!(await lendable())) return false;
     return this.serial(id, async () => {
+      // Asked again in the folder's own turn: a sign-in may have begun, or ended for all agents, while this waited.
+      if (!(await lendable())) return false;
       const now = this.lentTo(kind, id);
       if (now === uid) return true;
       if (now) await this.reclaimNow(kind, id);

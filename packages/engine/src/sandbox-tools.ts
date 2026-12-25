@@ -5,6 +5,7 @@ import {
   approvalMessage,
   badActorCode,
   badActorRefusal,
+  CERTIFICATE_PROTOCOL,
   ELEVATION_HELD,
   type ExecAnswers,
   type ExecRequest,
@@ -12,6 +13,7 @@ import {
   elevationOnly,
   isReservedSecretName,
   KEEP_RUNNING_PROTOCOL,
+  MAX_CERTIFICATE_BOX_BYTES,
   MAX_INLINE_FILE_BYTES,
   type MachineRequest,
   PASSWORD_CLASSES,
@@ -72,7 +74,7 @@ import { publishChannelEvent } from "./events";
 import { copyToComputer } from "./file-pulls";
 import { openForModel } from "./file-reader";
 import { syntaxError } from "./file-syntax";
-import { clockOf, cutText, formatBytes, textOfBytes } from "./format";
+import { clockOf, cutMarked, cutText, formatBytes, textOfBytes } from "./format";
 import { mergeReposOfCall } from "./git/repos";
 import { saveTable, saveVersion } from "./live/create";
 import type { LiveDocs } from "./live/docs";
@@ -518,7 +520,7 @@ export function claudeCodeSentence(sessionId: string, tasks = false, managed = f
   }
   const run = `If Claude Code (\`claude\`) is installed there and the work suits it, run it non-interactively from your workspace with one session per conversation, so it remembers earlier turns: the first time \`claude -p --session-id ${sessionId} "<task>"\`, afterwards \`claude -p --resume ${sessionId} "<follow-up>"\` (if it says there's no such conversation, start it with --session-id). Add \`--permission-mode acceptEdits\` so it can edit files; never add --dangerously-skip-permissions unless the person asks.`;
   return tasks
-    ? `${run} For anything that takes more than a couple of minutes (building a feature, a refactor, a long test run), use start_task with executor "claude" instead: it runs in the background in the same session, survives the connection dropping, and you are woken here when it finishes. Keep run_code for short commands and quick questions.`
+    ? `${run} For anything that takes more than a couple of minutes (building a feature, a refactor, a long test run), use start_task with executor "claude" instead: it runs in the background in a session of its own, survives the connection dropping, and you are woken here when it finishes. Keep run_code for short commands and quick questions.`
     : `${run} Give it a long timeout_seconds (real tasks take minutes) and pass on what it reports.`;
 }
 
@@ -942,9 +944,10 @@ export function createSandboxToolSource(
   /**
    * Vault keys for one command (ADR 0144): released for the person behind the run, then sealed, each bound to its
    * variable, to a one-use key the computer just made. The values are in this process only while they are sealed;
-   * the runner opens them into that one command's environment and redacts them from what it prints. A run a routine
-   * feeds gets only the keys that routine's creator listed for it (ADR 0144 §2; ADR 0053 §3: a command holding a key
-   * could send it anywhere, so no other key goes where what woke the run may come from outside).
+   * the runner opens them into that one command's environment and redacts them from what it prints. A certificate
+   * goes the same way, as a file it deletes when the command ends. A run a routine feeds gets only the keys that
+   * routine's creator listed for it (ADR 0144 §2; ADR 0053 §3: a command holding a key could send it anywhere, so no
+   * other key goes where what woke the run may come from outside).
    */
   const vaultKeysFor = async (ctx: ToolContext, computer: ComputerHandle, names: string[], code: string) => {
     const vault = deps.vault;
@@ -981,17 +984,23 @@ export function createSandboxToolSource(
     // Set only by a person's approval on the card, never by a rule or a held command run the approved way.
     const byCard = ctx.approvedBy !== undefined;
     const approvedBy = byCard && code.length <= VAULT_APPROVED_CODE_MAX ? (ctx.approvedBy ?? null) : null;
-    const released = await releaseVaultKeys(vault, run, names, { approvedBy, byCard });
+    // Looked for again now: what a name finds may have changed since the card, or be the approver's own.
+    const certificates = byCard ? (ctx.certificatesApproved ?? []) : true;
+    const released = await releaseVaultKeys(vault, run, names, { approvedBy, byCard, certificates });
+    if (released.some((k) => k.file) && status.protocol < CERTIFICATE_PROTOCOL)
+      throw new Error(vaultUpdateText(status, "use a certificate from the Vault"));
     // The computer opens a value as who it takes the agent for: the right hand's seat there (ADR 0175).
     const scope = await machineScope(hub, ctx, computer.machineId);
     const key = await requestVaultKey(hub, computer.machineId, scope, "use Vault keys", ctx.signal);
     const keys = await Promise.all(
       released.map(async (k) => ({
         name: k.name,
+        ...(k.file ? { file: k.file } : {}),
         box: await sealSecret(
           key.publicKey,
           k.value,
-          vaultAad({ keyId: key.keyId, agentId: scope.id, use: { kind: "env", name: k.name } }),
+          vaultAad({ keyId: key.keyId, agentId: scope.id, use: { kind: k.file ? "cert" : "env", name: k.name } }),
+          k.file ? MAX_CERTIFICATE_BOX_BYTES : undefined,
         ).catch(() => {
           // Never the sealing's own words: they could name the value's size.
           throw new Error(`${k.name} couldn't be prepared for your computer.`);
@@ -1130,7 +1139,7 @@ export function createSandboxToolSource(
     `${bin} ${/^[\w./-]+$/.test(file) ? file : quote(file)}${args ? ` ${args}` : ""}`;
 
   const runCodeSays = (info: ComputerInfo, execTimeout: number, maxTimeout: number, sessionId?: string) =>
-    `Run Python, Node.js or bash code. ${computerSentence(info)}${info.kind === "machine" && info.execAllowed && sessionId ? ` ${claudeCodeSentence(sessionId, tasksOn(info), info.managed)}` : ""}${info.kind === "machine" && info.execAllowed && !tasksOn(info) ? ` Its agentes.chat program is too old for background tasks. ${runnerUpdateWay({ kind: info.managed ? "managed" : null })}` : ""} To read code, use read_file, list_files and search_files instead of commands (cat, grep, ls): in a run a webhook started (a customer's message a support desk relays), every run_code call waits for a person's approval and they don't. Returns exit code, stdout and stderr. Start a server or anything else that keeps running in the background with its output in a log file (\`cmd > app.log 2>&1 &\`)${tasksOn(info) ? ", or with start_task" : ""}: the call returns while it runs. Default timeout ${execTimeout} s, at most ${maxTimeout} s.${deps.vault ? " With `keys`, saved Vault keys (their variable names, from vault_list) are set as environment variables of this one command only: use them as `$NAME` (bash) or `os.environ` / `process.env`, never print them (output shows them as [secret:NAME]). Whatever such a command leaves running in the background is stopped when it ends. A routine's own run uses the keys its creator allowed and asks a person for any other; a run started by what a routine read gets none." : ""}`;
+    `Run Python, Node.js or bash code. ${computerSentence(info)}${info.kind === "machine" && info.execAllowed && sessionId ? ` ${claudeCodeSentence(sessionId, tasksOn(info), info.managed)}` : ""}${info.kind === "machine" && info.execAllowed && !tasksOn(info) ? ` Its agentes.chat program is too old for background tasks. ${runnerUpdateWay({ kind: info.managed ? "managed" : null })}` : ""} To read code, use read_file, list_files and search_files instead of commands (cat, grep, ls): in a run a webhook started (a customer's message a support desk relays), every run_code call waits for a person's approval and they don't. Returns exit code, stdout and stderr. Start a server or anything else that keeps running in the background with its output in a log file (\`cmd > app.log 2>&1 &\`)${tasksOn(info) ? ", or with start_task" : ""}: the call returns while it runs. Default timeout ${execTimeout} s, at most ${maxTimeout} s.${deps.vault ? " With `keys`, saved Vault keys (their variable names, from vault_list) are set as environment variables of this one command only: use them as `$NAME` (bash) or `os.environ` / `process.env`, never print them (output shows them as [secret:NAME]). A certificate goes there too: $NAME is then the path of its file and $NAME_PASSWORD its password. Whatever such a command leaves running in the background is stopped when it ends. A routine's own run uses the keys its creator allowed and asks a person for any other; a run started by what a routine read gets none." : ""}`;
 
   const baseTools = (
     requireApproval: boolean,
@@ -1162,7 +1171,7 @@ export function createSandboxToolSource(
                   maxItems: MAX_RUN_KEYS,
                   items: { type: "string", maxLength: 64 },
                   description:
-                    "Vault keys this command uses, by variable name (`OPENAI_API_KEY`, as vault_list shows them): set in its environment only, never saved on the computer.",
+                    "Vault keys and certificates this command uses, by variable name (`OPENAI_API_KEY`, as vault_list shows them): set in its environment only, never saved on the computer.",
                 },
               }
             : {}),
@@ -1176,7 +1185,7 @@ export function createSandboxToolSource(
         const keyed = Array.isArray(keys) && keys.length > 0;
         const title = `Run ${str(input.language)} code${keyed ? ` with ${keys.join(", ")}` : ""}`;
         const code = str(input.code);
-        if (!keyed || code.length > VAULT_APPROVED_CODE_MAX) return { title, detail: code.slice(0, 500) };
+        if (!keyed || code.length > VAULT_APPROVED_CODE_MAX) return { title, detail: cutMarked(code, 500) };
         // Approving may lend the approver's own key (`releaseVaultKeys`): the card says so and shows the code whole.
         const lends = `Approving puts your own personal Vault key in this one command for any of ${keys.join(", ")} this run has none of.`;
         return { title, detail: `${lends}\n\n${code}` };
@@ -2043,7 +2052,7 @@ export function createSandboxToolSource(
   };
 
   const startTaskSays = (name: string) =>
-    `Start a detached command or a parallel CLI job on the computer${name} (a build, a dev server, a second Claude Code or Codex on its own task) and return at once with its id. To step out of this conversation while you keep working yourself, use work_in_background instead. With a prompt and no executor, your own CLI works on it (Codex when you think with Codex, else Claude Code). With executor "claude" Claude Code works on \`prompt\` in your folder, in this conversation's session (it remembers earlier turns), editing files on its own; "codex" runs Codex the same way; "shell" runs \`command\`. With \`branch\` it works in its own git worktree on that new branch; when your folder isn't a git repository, claude and codex work in their own subfolder work/<branch>/ instead (no branch; shell needs a repository). A claude or codex task can use your connections (Notion, GitHub and the rest you have) and your other tools through the agentes MCP server, with your access (on a computer whose agentes.chat is up to date); nobody can approve anything from inside it, so an action that needs a person's approval is refused there and it says so in its result: ask for it then. A shell command has none of your tools. It keeps running if the connection drops. If the computer itself restarts or moves, once it's back a "claude" task resumes where it stopped and a "shell" command starts again in its folder (unless resuming is turned off on that computer); "codex" tasks stop, and you are woken to tell the people. You are woken in this conversation when it finishes, with its result: don't poll it with task_status, don't wait; tell the people it started and end your turn. Use run_code for short commands.`;
+    `Start a detached command or a parallel CLI job on the computer${name} (a build, a dev server, a second Claude Code or Codex on its own task) and return at once with its id. To step out of this conversation while you keep working yourself, use work_in_background instead. With a prompt and no executor, your own CLI works on it (Codex when you think with Codex, else Claude Code). With executor "claude" Claude Code works on \`prompt\` in your folder, in a new session of its own (it sees neither this conversation nor your other tasks, so put everything it needs in \`prompt\`), editing files on its own; "codex" runs Codex the same way; "shell" runs \`command\`. With \`branch\` it works in its own git worktree on that new branch; when your folder isn't a git repository, claude and codex work in their own subfolder work/<branch>/ instead (no branch; shell needs a repository). A claude or codex task can use your connections (Notion, GitHub and the rest you have) and your other tools through the agentes MCP server, with your access (on a computer whose agentes.chat is up to date); nobody can approve anything from inside it, so an action that needs a person's approval is refused there and it says so in its result: ask for it then. A shell command has none of your tools. It keeps running if the connection drops. If the computer itself restarts or moves, once it's back a "claude" task resumes where it stopped and a "shell" command starts again in its folder (unless resuming is turned off on that computer); "codex" tasks stop, and you are woken to tell the people. You are woken in this conversation when it finishes, with its result: don't poll it with task_status, don't wait; tell the people it started and end your turn. Use run_code for short commands.`;
 
   /** Background tasks on a connected computer (ADR 0029): start, list, look at, cancel. */
   const taskTools = (
@@ -2135,21 +2144,6 @@ export function createSandboxToolSource(
               where = status?.name ?? info.name;
               if (computer.machineId !== info.machineId) device = status;
               const agent = await getAgentCached(ctx.db, ctx.orgId, ctx.agentId);
-              // One session per conversation for Claude Code and Codex (the runner maps Codex's own thread id).
-              const session = executor === "claude" || executor === "codex" ? ctx.threadRootId : null;
-              const [before] = session
-                ? await ctx.db
-                    .select({ id: schema.machineTasks.id })
-                    .from(schema.machineTasks)
-                    .where(
-                      and(
-                        eq(schema.machineTasks.orgId, ctx.orgId),
-                        eq(schema.machineTasks.agentId, ctx.agentId),
-                        eq(schema.machineTasks.sessionId, session),
-                      ),
-                    )
-                    .limit(1)
-                : [];
               const folder = sessionFolder(ctx, computer);
               const start: StartTaskInput = {
                 orgId: ctx.orgId,
@@ -2164,9 +2158,9 @@ export function createSandboxToolSource(
                 requestedByUserId: await taskRequester(ctx),
                 title: str(input.title),
                 executor,
-                ...(executor === "shell" ? { command } : { prompt }),
-                sessionId: session,
-                resume: Boolean(before),
+                // Claude Code and Codex in a new session of their own: tasks started together, or while another
+                // runs, never load each other's transcript, nor this conversation's (ADR 0029, addendum 2026-12-11).
+                ...(executor === "shell" ? { command } : { prompt, ownSession: true }),
                 branch: str(input.branch).trim() || null,
                 ...(folder ? { cwd: folder } : {}),
                 ...(pushHarder ? { pushHarder: true } : {}),

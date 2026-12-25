@@ -18,17 +18,20 @@ import {
   sql,
 } from "@agenteschat/db";
 import { decidableBySql } from "./approvals";
+import { isConfidential } from "./confidential";
 import { NotFoundError, ValidationError } from "./errors";
 import { publishUserEvent } from "./events";
+import { wordsGone } from "./forwarded";
 import { queueLiveActivity } from "./live-activity-queue";
-import { type PreviewMeta, snippetOf } from "./message-preview";
+import { type PreviewMeta, readableBody, snippetOf } from "./message-preview";
+import type { Message } from "./messages";
 import { noticeOn, noticePrefsOf, readNoticePrefs } from "./notice-prefs";
 import { listMemberships, requirePermission } from "./organizations";
 import { enqueuePush, planResetAhead } from "./push";
 import { routinePlanWaits } from "./routine-plan-waits";
 import type { ApprovalOrigin } from "./tools/run-policy";
 
-const { notifications, organizationMembers, routines } = schema;
+const { channels, messages, notifications, organizationMembers, routines, threads } = schema;
 
 /**
  * In-app notifications: one inbox per person per organization.
@@ -259,7 +262,9 @@ export const NOTIFICATION_KINDS = [
    * Someone asked the team's right hand for a change only others may decide, and sent it to them ("Pedir a um
    * admin", ADR 0137): each person who may decide it, one row per proposal (`source.proposalId`, or `source.messageId`
    * for a new agent's card), `source.agentId` and its name in `label` the agent it changes, `latest.text` why.
-   * Waiting; done once someone decides it.
+   * Waiting; done once someone decides it. Also a card an agent posted, for who may answer it (`notifyCardWaits`): a
+   * team, an app to connect or a skill to install names its kind in `source.action`, and the app or the skill in `label`
+   * or how many agents in `latest.agents`.
    */
   "change_request",
   /**
@@ -427,7 +432,7 @@ export interface NotificationSource {
   screen?: ScreenKind;
   /** `change_request`: the proposed change to decide (ADR 0137). */
   proposalId?: string;
-  /** `change_request` of a right hand's catalog card (`messageId`): the action's id. */
+  /** `change_request` of a card (`messageId`): a right hand's catalog action, else the card's kind (`cardAskGroup`). */
   action?: string;
   /** `agent_unreached`: the routine's creator, whom the agent's owner may let talk to `agentId`. */
   userId?: string;
@@ -557,6 +562,8 @@ export interface NotificationLatest {
   limitFrom?: string;
   /** `usage_limit`: this month's requests; `computer_down`, `computer_back`: the runs that waited for the computer. */
   runs?: number;
+  /** `change_request` of a team's card: how many agents it proposes. */
+  agents?: number;
   /** `usage_limit`: the share of the requests made with the agent in `title`. */
   share?: number;
   /** A reminder of what was left unread (`remindUnread`): how many things still wait on the person, this one included. */
@@ -1316,6 +1323,122 @@ export async function clearIssueNotifications(deps: NotificationDeps, orgId: str
   for (const r of rows)
     await publishUserEvent(deps.pubsub, orgId, r.userId, { type: "notification.removed", id: r.id });
   for (const userId of new Set(rows.map((r) => r.userId))) await publishCounts(deps, orgId, userId);
+}
+
+/**
+ * A message was edited or deleted: what people's inboxes quote of it says what it says now, the done ones too. Deleted:
+ * the items about it alone go, and one that stands for several messages keeps its place without the words. Edited: the
+ * mention of who it no longer names goes. Never news: nothing is counted or pushed again.
+ */
+export async function requoteNotifications(
+  deps: NotificationDeps,
+  message: Pick<
+    Message,
+    "id" | "orgId" | "channelId" | "threadId" | "body" | "meta" | "deletedAt" | "mentionedUserIds"
+  >,
+): Promise<void> {
+  const { id, orgId } = message;
+  const words = wordsGone(message) ? null : readableBody(message.body, message.meta);
+  const mentions = [`mention:${id}`, `mention:issue-comment:${id}`];
+  const alone = [...mentions, `dm:${id}`, `reaction:${id}`];
+  // By group key alone, which has an index; a merged item's is its thread's or its task's.
+  const keys = sql`${notifications.groupKey} in (select unnest(${`{${[...alone, `thread:${message.threadId ?? id}`].join(",")}}`}::text[])
+    union all select 'issue-comments:' || i.id from ${schema.issues} i
+      where i.org_id = ${orgId}::uuid and i.conversation_channel_id = ${message.channelId}::uuid)`;
+  const rows = await deps.db
+    .select()
+    .from(notifications)
+    .where(and(eq(notifications.orgId, orgId), keys, sql`${notifications.source}->>'messageId' = ${id}`));
+  const counted = new Set<string>();
+  for (const r of rows) {
+    const gone =
+      words === null
+        ? alone.includes(r.groupKey) || r.count <= 1
+        : mentions.includes(r.groupKey) && !message.mentionedUserIds.includes(r.userId);
+    if (gone) {
+      await deps.db.delete(notifications).where(eq(notifications.id, r.id));
+      await publishUserEvent(deps.pubsub, orgId, r.userId, { type: "notification.removed", id: r.id });
+      counted.add(r.userId);
+      continue;
+    }
+    const { text: _, quote: __, media, meta, ...rest } = r.latest;
+    const latest =
+      words === null
+        ? rest
+        : r.kind === "reaction"
+          ? { ...r.latest, quote: notificationSnippet(words, 140) }
+          : { ...rest, media, meta, text: notificationSnippet(words) };
+    const [row] = await deps.db
+      .update(notifications)
+      .set({ latest: compact(latest) })
+      .where(eq(notifications.id, r.id))
+      .returning();
+    if (row && !row.doneAt) await publishRow(deps, row);
+  }
+  for (const userId of counted) await publishCounts(deps, orgId, userId);
+}
+
+/**
+ * What a thread's items call it: its title, else its first message's words. Undefined: it has neither, or they are
+ * sealed. `hold`: a change of its name that isn't committed yet is waited for, and in a transaction one that comes now
+ * waits for it.
+ */
+export async function threadLabel(
+  db: Executor,
+  orgId: string,
+  rootId: string,
+  { hold = false }: { hold?: boolean } = {},
+): Promise<string | undefined> {
+  const named = db
+    .select({ title: threads.title })
+    .from(threads)
+    .where(and(eq(threads.orgId, orgId), eq(threads.rootMessageId, rootId)));
+  const [t] = await (hold ? named.for("share") : named);
+  if (t?.title) return t.title;
+  const first = db
+    .select({ body: messages.body, meta: messages.meta })
+    .from(messages)
+    .where(and(eq(messages.orgId, orgId), eq(messages.id, rootId)));
+  const [root] = await (hold ? first.for("share") : first);
+  return root && !isConfidential(root.meta)
+    ? notificationSnippet(readableBody(root.body, root.meta), 80) || undefined
+    : undefined;
+}
+
+/** The items of a thread, the done ones too, call it what it is called now, by the rule of a new one. */
+export async function relabelThread(
+  deps: NotificationDeps,
+  { orgId, channelId, id }: Pick<Message, "orgId" | "channelId" | "id">,
+): Promise<void> {
+  const [channel] = await deps.db
+    .select({ kind: channels.kind, name: channels.name })
+    .from(channels)
+    .where(eq(channels.id, channelId));
+  const label = (await threadLabel(deps.db, orgId, id)) ?? (channel?.kind === "channel" ? channel.name : undefined);
+  await relabelNotifications(
+    deps,
+    orgId,
+    sql`${notifications.groupKey} in (select ${`thread:${id}`} union all select 'mention:' || r.id from ${messages} r
+        where r.org_id = ${orgId}::uuid and r.thread_id = ${id}::uuid and cardinality(r.mentioned_user_ids) > 0)
+      and ${notifications.source}->>'artifactId' is null`,
+    label,
+  );
+}
+
+/** Names what the matching items are in; nothing is counted or pushed again. */
+export async function relabelNotifications(deps: NotificationDeps, orgId: string, which: SQL, label?: string) {
+  const rows = await deps.db
+    .update(notifications)
+    .set({ source: sql`(${notifications.source} - 'label') || ${JSON.stringify(label ? { label } : {})}::jsonb` })
+    .where(
+      and(
+        eq(notifications.orgId, orgId),
+        which,
+        sql`${notifications.source}->>'label' is distinct from ${label ?? null}::text`,
+      ),
+    )
+    .returning();
+  for (const row of rows) if (!row.doneAt) await publishRow(deps, row);
 }
 
 /**

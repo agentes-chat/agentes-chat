@@ -4191,6 +4191,7 @@
     "showEarlier_other": "显示更早的 {{count}} 封邮件",
     "date": "日期",
     "to": "收件人：{{people}}",
+    "downloadFile": "下载 {{name}}",
     "approvedBy": "由 {{person}} 批准",
     "approvedByGone": "由已离开的人批准",
     "answeredItself": "自行回复",
@@ -4418,6 +4419,8 @@
     "resumed": "{{agent}} 已重新开始工作",
     "ended": "这项工作在继续之前就已结束",
     "canceled": "已取消。限额重置后不会运行。",
+    "tryNow": "立即重试",
+    "trying": "正在重试",
     "dontRun": "不运行",
     "dontRunThese": "不运行这 {{count}} 个",
     "dontRunHint": "取消后，限额重置时不会运行任何内容",
@@ -4635,6 +4638,7 @@
       "updated": "修改了例行工作 <b>{{name}}</b> 的{{fields}}",
       "updated_paused": "暂停了例行工作 <b>{{name}}</b>",
       "updated_resumed": "恢复了例行工作 <b>{{name}}</b>",
+      "updated_ended": "结束了例行工作 <b>{{name}}</b>：目标已达成",
       "deleted": "删除了例行工作 <b>{{name}}</b>"
     },
     "channel": {
@@ -5187,9 +5191,11 @@
     "inWorkspace": "在工作区中",
     "notInChannel": "不在频道中",
     "everyone": "此对话中的所有人，包括成员和智能体",
-    "offer": "{{name}} 不在这个频道中，看不到这次提及。",
+    "offer": "{{name}} 不在这个频道中。",
     "add": "添加到频道",
     "dismiss": "暂不",
+    "askOnce": "只问一次",
+    "askOnceOn": "{{name}} 只会回复这条消息。",
     "added": "{{name}} 已加入频道。"
   },
   "adminAsk": {
@@ -5210,7 +5216,8 @@
     "extra": "因 <from/> 账号将进入付费额外用量，改用 <to/> 账号继续",
     "busy": "<from/> 账号已在同时回复它能承担的最多对话，因此改用 <to/> 账号继续",
     "signed_out": "因 <from/> 账号已退出登录，改用 <to/> 账号继续",
-    "not_shared": "因 <from/> 账号不回复提问的人，改用 <to/> 账号继续"
+    "not_shared": "因 <from/> 账号不回复提问的人，改用 <to/> 账号继续",
+    "wentOn": "改用 <to></to> 继续"
   },
   "channelRefs": {
     "list": "频道",
@@ -5338,7 +5345,7 @@
       "personalEmptyText": "只有你能看到这些项目，你的智能体只在你要求时使用它们。",
       "teamEmpty": "共享登录信息，不用到处传密码",
       "teamEmptyPersonal": "把共享的登录信息放在一处",
-      "teamEmptyText": "只需保存一次登录信息、密钥或联系信息，然后选择哪些智能体可以使用。",
+      "teamEmptyText": "只需保存一次登录信息、密钥、证书或联系信息，然后选择哪些智能体可以使用。",
       "sharedEmpty": "还没有与你共享的内容",
       "sharedEmptyText": "有人与你共享团队的登录信息或密钥时，会显示在这里。",
       "sharedEmptyTextPersonal": "当这里有人和你共享登录信息或密钥时，会显示在这里。"
@@ -5369,17 +5376,21 @@
     "kind": {
       "login": "登录信息",
       "key": "密钥",
+      "certificate": "证书",
       "contact": "联系信息",
       "loginText": "网站的用户名和密码",
       "keyText": "你的智能体在命令中使用的密钥",
+      "certificateText": "智能体在命令中用来签名或登录的文件",
       "contactText": "智能体在表单中填写的信息"
     },
     "kindPlural": {
       "login": "登录信息",
       "key": "密钥",
+      "certificate": "证书",
       "contact": "联系信息",
       "loginTitle": "登录信息",
       "keyTitle": "密钥",
+      "certificateTitle": "证书",
       "contactTitle": "联系信息"
     },
     "scope": {
@@ -5396,6 +5407,7 @@
       "loginPlaceholder": "公司邮箱",
       "loginPlaceholderPersonal": "个人邮箱",
       "keyPlaceholder": "支付密钥",
+      "certificatePlaceholder": "公司证书",
       "contactPlaceholder": "账单信息",
       "website": "网站",
       "websitePlaceholder": "app.example.com",
@@ -5407,11 +5419,16 @@
       "keyNameHelp": "你的智能体在命令中按这个名称使用密钥。",
       "keyNamePlaceholder": "ACME_API_KEY",
       "value": "值",
+      "certificateFile": "证书文件",
+      "certificatePassword": "证书密码",
+      "certificatePasswordPlaceholder": "如果有",
+      "certificateNameHelp": "你的智能体在命令中按这个名称使用证书。每次使用都会等待批准，除非智能体设为从不询问。",
       "description": "给智能体的备注",
       "descriptionHelp": "何时使用、用来做什么。智能体会读这段内容来选对项目。",
       "descriptionPlaceholder": {
         "login": "我们用来发布帖子的账号",
         "key": "用于支付服务，测试模式",
+        "certificate": "每次发布前为桌面应用签名",
         "contact": "用于公司的发票"
       }
     },
@@ -5442,6 +5459,7 @@
       "keyName": "请使用大写字母、数字和 _，并以字母开头，例如 `ACME_API_KEY`。",
       "password": "请输入密码。",
       "value": "请输入值。",
+      "certificate": "请选择证书文件。",
       "contact": "请至少填写一项。"
     },
     "item": {
@@ -5449,7 +5467,7 @@
       "missingText": "它已不在 {{source}} 中。在它回来之前，智能体无法使用它。",
       "editIn": "请在 {{source}} 中编辑。更改会在下次同步时出现在这里。",
       "unreadable": "此处无法读取该联系人的信息。管理它的人可以重新输入并保存。",
-      "ownFirst": "有多个 {{name}}。智能体为你工作时，使用你的个人密钥。",
+      "ownFirst": "有多个 {{name}}。智能体为你工作时，使用你个人的那一个。",
       "hidden": "已隐藏",
       "endsIn": "结尾为 {{hint}}",
       "noValue": "未保存任何内容",
@@ -6042,6 +6060,7 @@
     },
     "titles": {
       "run_code": "运行一条命令",
+      "certificate": "使用证书 {{name}}",
       "clone_coding_project": "克隆并添加项目",
       "upload_file": "将 {{path}} 发送到 Drive",
       "run_skill_script": "使用技能 {{skill}}",
@@ -6339,6 +6358,8 @@
       "proposalAppliedAuto_other": "已自动应用 {{count}} 项改进",
       "changeRequestAgent": "<b>{{name}}</b> 请求新的智能体：<b>{{agent}}</b>",
       "changeRequestAction": "<b>{{name}}</b> 请求在工作区做一项更改",
+      "changeRequestTeam_other": "<b>{{name}}</b> 提议了一个由 <b>{{count}} 个智能体</b>组成的团队",
+      "changeRequestSkill": "<b>{{name}}</b> 请求安装技能 <b>{{skill}}</b>",
       "approvalCover": "<b>{{name}}</b> 在“谁替我审批”中选了你",
       "approvalCoverDeclined": "<b>{{name}}</b> 不再替你审批",
       "approvalCoverEnded": "<b>{{name}}</b> 取消了替你审批的人",
@@ -6878,7 +6899,8 @@
           "waits": "达到限额时，等账号重置。",
           "now": "在此期间改用 {{account}} 继续。",
           "waitsNow": "等账号重置。",
-          "ownFirst": "先用此电脑的账号"
+          "ownFirst": "先用此电脑的账号",
+          "otherMaker": "{{account}}（{{maker}}）"
         },
         "pinned": "仅此账号",
         "pinnedHint": "达到限额时，等这个账号重置，而不是改用下一个。",
@@ -7754,6 +7776,7 @@
     "leftOutBy_female": "{{name}} 决定不应用",
     "leftOut": "未应用",
     "reviewLine": {
+      "noReviewLegacy": "当时无法审核这项更改。",
       "noAnswer": "审核没有就此给出答复。",
       "leftOut": "审核认为现在没有理由应用它。",
       "ruleRefused": "它要添加的规则被内容检查拒绝了。",
@@ -9134,7 +9157,7 @@
     },
     "vault_read": {
       "label": "查看 Vault",
-      "description": "查看 Vault 与它共享的登录信息、密钥和联系信息，并使用它们。它会输入已保存的密码、使用已保存的密钥，但从不看到它们。"
+      "description": "查看 Vault 与它共享的登录信息、密钥、证书和联系信息，并使用它们。它会输入已保存的密码、使用已保存的密钥，但从不看到它们。"
     },
     "vault_write": {
       "label": "编辑 Vault 联系信息",
@@ -9419,6 +9442,7 @@
     "work": {
       "label": "{{name}} 的工作",
       "label_female": "{{name}} 的工作",
+      "downstream": "已委派的工作",
       "runningTitle": "{{name}} 正在处理",
       "runningTitle_female": "{{name}} 正在处理",
       "waitingTitle": "{{name}} 在等你",
@@ -9559,10 +9583,8 @@
     "unreadElsewhere_other": "有 {{count}} 个含未读消息的任务未在此处显示。",
     "conversation": {
       "button": "对话",
-      "toggle_other": "对话，{{count}} 条消息",
       "title": "任务对话",
       "messages_other": "{{count}} 条消息",
-      "open": "打开",
       "start": "讨论这个任务",
       "close": "关闭对话"
     },
@@ -10224,7 +10246,8 @@
       "agent_archived": "已暂停：智能体已归档",
       "agent_not_in_channel": "已暂停：智能体已不在该频道中",
       "audience": "已暂停：创建者已无法与该智能体对话",
-      "failing": "已暂停：连续 5 次运行失败"
+      "failing": "已暂停：连续 5 次运行失败",
+      "done": "已结束：目标已达成"
     },
     "fix": {
       "add_agent": "将智能体添加到频道",
@@ -10262,6 +10285,7 @@
       "waitingApproval": "等待你审批",
       "waitingComputer": "等待电脑",
       "waitingAi": "等待中：智能体的 AI 无法在电脑上运行",
+      "waitingAiBack": "等待中：智能体重新有 AI 后运行",
       "waitingPlan": "正在等待套餐",
       "waitingBudget": "等待预算更新",
       "reported": "已告知发现的内容",
@@ -10283,6 +10307,7 @@
       "stale": "错过了时间：电脑恢复得太晚",
       "waiting_plan_late": "错过了时间：套餐重置得太晚",
       "waiting_budget_late": "错过了时间：预算更新得太晚",
+      "ai_late": "错过了时间：智能体仍然没有 AI",
       "stopped": "被人停止",
       "stoppedBy": "被 {{name}} 停止",
       "declined": "本次未运行：套餐所有者拒绝了",
@@ -11974,7 +11999,9 @@
       "held": "已暂停 · 跳过",
       "oneAgents": "仅一个智能体使用 · 跳过",
       "fallback": "所有套餐都达到上限时继续使用 API 密钥",
-      "fallbackHint": "关闭：智能体等待第一个套餐恢复。开启：它们继续使用工作区按用量付费的 API 密钥。任务从不继续。"
+      "fallbackHint": "关闭：智能体等待第一个套餐恢复。开启：它们继续使用工作区按用量付费的 API 密钥。任务从不继续。",
+      "allMakers": "所有提供商",
+      "allMakersHint": "达到限额时，智能体会改用下一个还有余量的账号，不论是哪个提供商，第一个账号重置后再换回来。智能体绝不会从一个 Gemini 账号换到另一个，因为 Google 不允许。"
     },
     "credits": {
       "label": "达到上限后使用 ChatGPT 额度",
@@ -15055,7 +15082,7 @@
     "cancelled": "连接已取消。没有任何改动。",
     "expired": "该链接已过期。请从“应用”重新开始。",
     "used": "该链接已被使用过。如果没有连接成功，请从“应用”重新开始。",
-    "otherAccount": "请用发起连接的账号完成操作。此浏览器登录的是另一个账号。",
+    "otherAccount": "请用发起连接的账号重新开始。此浏览器登录的是另一个账号。",
     "failed": "无法连接。请稍后再试。"
   },
   "repos": {
@@ -17849,6 +17876,8 @@
       "accountStart": "电脑无法开始登录。请确认电脑已开机后重试。",
       "accountInUse": "这个账号已在为另一个智能体思考。",
       "noAiYet": "还没有连接 AI。",
+      "noSummaryAi": "总结聊天内容需要 API 密钥。管理员可以在工作区设置中添加。",
+      "nothingToSumUp": "这里没有可总结的内容。",
       "filePurged": "这个文件已删除超过 30 天，无法恢复。",
       "looksSecret": "这看起来像密码或密钥，这里的所有人都会看到。请让智能体改为私下向你请求。",
       "blockSpec": "此区块的组成部分或公式有误，因此无法显示。请修正后重试。",
@@ -17860,6 +17889,7 @@
       "generalRename": "#general 无法重命名。",
       "generalStays": "所有人都留在 #general。",
       "dmFixed": "私信不能像频道那样修改。",
+      "messageFixed": "此消息无法修改。",
       "rolesPrivate": "只有私密频道才能限定给角色。请先将它设为私密。",
       "rolesUnknown": "其中一个角色已不在工作区中。",
       "rolesMax": "一个频道最多只能限定给 {{max}} 个角色。",
@@ -17896,7 +17926,12 @@
     "agentEmail": {
       "stillHeld": "它仍在垃圾邮件中，目前还不安全。",
       "releaseOff": "这个智能体现在不接收邮件。请先开启它的邮件。",
-      "heldGone": "这封邮件已不再保存，无法打开。"
+      "heldGone": "这封邮件已不再保存，无法打开。",
+      "fileGone": "这个文件已不再保存。请让发件人重新发送。",
+      "fileHeld": "这封邮件目前被拦截，无法打开其中的文件。",
+      "fileVirus": "这封邮件带有病毒，无法打开其中的文件。",
+      "fileTooLarge": "这个文件超过 {{maxMb}} MB，太大了，无法在这里打开。请向发件人要一个链接。",
+      "serviceDown": "邮件服务暂时没有响应。请一分钟后再试。"
     },
     "emailDomain": {
       "invalid": "请输入你自己的域名，例如 example.com。",
@@ -17988,6 +18023,9 @@
       "titleNoLetters": "标题需要包含字母或数字。",
       "lockAdminsOnly": "只有管理员可以锁定页面。"
     },
+    "forwardGone": "这条消息已不存在，或者你无法查看。",
+    "forwardConfidential": "机密消息无法转发。",
+    "forwardNothing": "这条消息没有可转发的内容。",
     "replyGone": "你正在回复的消息已不存在。",
     "media": {
       "off": "此工作区已关闭 GIF 和贴纸。",
@@ -18152,7 +18190,8 @@
       "notRestartable": "这个回答已经开始，无法重新开始。请重新发送你的消息。",
       "notRestartableVoice": "这个回答已经开始，无法重新开始。请重新录制你的消息。",
       "cancelForbidden": "只有提问者、智能体负责人或管理员可以停止它。",
-      "answerForbidden": "只有提问者、智能体负责人或管理员可以执行此操作。"
+      "answerForbidden": "只有提问者、智能体负责人或管理员可以执行此操作。",
+      "retryMayCharge": "现在重试可能会消耗套餐所有者的付费用量。额度重置后，工作会继续。"
     },
     "artifact": {
       "fileTooLarge": "文件超过 {{max}}，这是单个文件的上限。",
@@ -18329,7 +18368,10 @@
       "notHttps": "请使用以 https:// 开头的地址",
       "keyNameInvalid": "名称中请使用大写字母、数字和 _，例如 `ACME_API_KEY`。",
       "keyNameReserved": "此名称已被保留。请换一个。",
-      "keyNameTaken": "这里已保存了同名的密钥。",
+      "keyNameTaken": "此名称在这里已被使用。",
+      "certificatePasswordName": "{{name}} 是证书 {{certificate}} 的密码所用的名称。两者不能同时保存在这里，请换一个名称。",
+      "certificateType": "请选择 .pfx、.p12 或 .pem 文件。",
+      "certificateTooLarge": "此文件太大（最大 32 KB）。",
       "contactEmpty": "请至少填写一项。",
       "teamNeedsPermission": "只有管理凭据的人才能保存团队项目。",
       "externalReadOnly": "这来自密码管理器。请在那里修改。",
@@ -19940,6 +19982,8 @@
       "approvalRuleAdded": "始终批准了智能体的一项操作",
       "approvalRuleRemoved": "让智能体的一项操作重新请求批准",
       "accentChanged": "更改了工作区的强调色",
+      "publicLinkEnded": "某个文件的公开链接已被停用",
+      "publicLinkRestored": "某个文件可以重新拥有公开链接",
       "routineScriptUndone": "把一个例行工作交回给了它的智能体",
       "pattern": "{{verb}}{{area}}",
       "approval": {
@@ -20181,7 +20225,7 @@
       "members": "工作区里有谁。",
       "invites": "谁可以加入，以及会得到什么。",
       "roles": "每个角色都会增加权限、频道和智能体。",
-      "vault": "你的智能体的密码、密钥和联系人。它们永远看不到密码。",
+      "vault": "你的智能体的密码、密钥、证书和联系人。它们永远看不到密码。",
       "access": "每个智能体可以使用什么：每个应用一个级别。",
       "connectors": "为团队或只为你连接的应用和 MCP 服务器。",
       "skills": "智能体在需要时打开的指令。",
@@ -20700,6 +20744,18 @@
     },
     "empty": "这段时间没有使用 AI。"
   },
+  "forward": {
+    "action": "转发",
+    "title": "转发消息",
+    "from": "转发自 <who/>",
+    "search": "成员、智能体或频道",
+    "to": "发送到",
+    "comment": "写评论",
+    "most": "一次最多 {{count}} 个对话。",
+    "sentTo": "已转发给 {{names}}",
+    "sentToMany_other": "已转发到 {{count}} 个对话",
+    "failed": "未能转发给 {{names}}。{{reason}}"
+  },
   "usageShare": {
     "title": "分享",
     "picture": "图片",
@@ -21058,13 +21114,13 @@
       "provider_timeout": "{{provider}} 没有及时响应。",
       "provider_unreachable": "我们的服务器连接 {{provider}} 失败。"
     },
-    "continueInThread": "在话题中继续",
-    "continueInThisThread": "在此话题中继续",
-    "backToMain": "在主聊天中继续",
+    "postInThread": "在话题中发布进展",
+    "postInMain": "在聊天中发布进展",
     "moveFailed": "暂时无法移动此任务。",
     "viewQuestion": "查看问题",
     "viewApproval": "查看请求",
-    "openThread": "打开话题",
+    "openConversation": "打开对话",
+    "lastSaid": "最后一条消息 · {{time}}",
     "plan": "智能体的计划",
     "planProgress": "{{done}}/{{total}}",
     "lastUpdate": "最近更新",
@@ -21979,7 +22035,7 @@
     },
     "vault_list": {
       "label": "查看 Vault",
-      "description": "列出与该智能体共享的登录信息、密钥和联系信息，从不包含密码或密钥。"
+      "description": "列出与该智能体共享的登录信息、密钥、证书和联系信息，从不包含密码或密钥。"
     },
     "vault_save": {
       "label": "保存到 Vault",
@@ -23697,6 +23753,7 @@
       "stopped": "被你停止",
       "stoppedBy": "被 {{name}} 停止",
       "failed": "未能完成",
+      "noCredit": "余额不足，已停止",
       "returnCanceled": "跟进已取消",
       "returnCanceledYou": "你取消了跟进",
       "returnCanceledBy": "{{name}} 取消了跟进"
@@ -24451,6 +24508,7 @@
     "revokeTitle": "撤销公开链接？",
     "revokeText": "持有此链接的人将无法再打开文件。新链接会使用另一个地址。",
     "revoked": "链接已撤销",
+    "ended": "此文件的公开链接已被停用：{{reason}}",
     "created": "已创建公开链接",
     "expiry": "{{when}} 到期",
     "never": "永不过期",
@@ -24462,6 +24520,22 @@
     "unavailable": "此链接不可用",
     "unavailableText": "链接可能已过期或已撤销。请索取新链接。",
     "noPreview": "请下载文件以在设备上打开。",
+    "notice": "由用户或智能体制作，未经 {{product}} 核实。",
+    "report": "举报",
+    "home": "使用 {{product}} 的人和智能体分享的文件和应用，未经 {{product}} 核实。",
+    "reportTitle": "举报链接",
+    "reportWhat": "有什么问题？",
+    "reportReasons": {
+      "deceptive": "冒充他人或索要密码",
+      "malware": "是有害软件",
+      "illegal": "展示违法内容",
+      "other": "其他问题"
+    },
+    "reportLink": "链接",
+    "reportDetails": "详细说明（可选）",
+    "reportEmail": "你的邮箱（可选）",
+    "reportSend": "提交举报",
+    "reportSent": "谢谢，我们会查看。",
     "permission": "任何人均可在 {{minutes}} 分钟内免登录打开“{{name}}”。包含文件 · {{total}} 个",
     "permissionPeriod": "{{duration}} · 任何人均可免登录打开“{{name}}”。包含文件 · {{total}} 个",
     "permissionOne": "任何人均可在 {{minutes}} 分钟内免登录打开“{{name}}”。",

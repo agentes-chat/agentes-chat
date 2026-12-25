@@ -30,11 +30,12 @@ import type { ContextDeps } from "../context/summaries";
 import { sha256 } from "../crypto";
 import { listDms, openDm } from "../dms";
 import { ConflictError, ForbiddenError, NotFoundError, TooManyError, ValidationError } from "../errors";
+import { withForwarded } from "../forwarded";
 import { type IntegrationPrincipal, isIntegrationPrincipal } from "../integrations/apps";
 import { buildIntegrationMcpServer } from "../integrations/mcp";
 import type { Judge } from "../judge";
 import type { MachineCaller } from "../machine-hub";
-import { getMessage, listMessages, type MessageView } from "../messages";
+import { getMessage, listMessages, type MessageView, threadRoot } from "../messages";
 import { isAgentOnlyNotice, missedCallText } from "../notices";
 import { quietForPeople } from "../notification-producers";
 import { getMembership } from "../organizations";
@@ -554,7 +555,9 @@ async function taskOutput(
 /** A task the person can read: their channel access is checked, never just the id. */
 async function readableTask(deps: AppsToolDeps, p: AppPrincipal, taskId: string) {
   const message = await getMessage(deps.db, p.orgId, taskId);
-  if (!message || message.deletedAt) throw new NotFoundError("No task with this id");
+  // A deleted message whose thread goes on still names it.
+  if (!message || (message.deletedAt && !(await threadRoot(deps.db, p.orgId, taskId))))
+    throw new NotFoundError("No task with this id");
   try {
     await requireChannelAccess(deps.db, p.userId, p.orgId, message.channelId);
   } catch (error) {
@@ -1034,8 +1037,9 @@ export function buildAppsMcpServer(deps: AppsToolDeps, p: AppPrincipal, version:
       const names = await namesOf(deps.db, p.orgId, list);
       let budget = CONVERSATION_BUDGET;
       const out = [...list].reverse().map((m, i) => {
+        const words = missedCallText(m.meta) ?? withForwarded(m);
         const cap = i === 0 ? Math.min(REPLY_CHARS * 6, budget) : Math.min(OLDER_MESSAGE_CHARS, budget);
-        const { text, truncated } = cleanUntrusted(missedCallText(m.meta) ?? m.body, Math.max(cap, 0));
+        const { text, truncated } = cleanUntrusted(words, Math.max(cap, 0));
         budget -= text.length;
         const via = m.meta?.via as { name?: unknown } | undefined;
         return {
@@ -1043,7 +1047,7 @@ export function buildAppsMcpServer(deps: AppsToolDeps, p: AppPrincipal, version:
           author: { kind: m.author.type, name: (m.author.id && names.get(m.author.id)) || "unknown" },
           sent_at: m.createdAt,
           untrusted_text: text,
-          truncated: truncated || (i > 0 && m.body.length > OLDER_MESSAGE_CHARS),
+          truncated: truncated || (i > 0 && words.length > OLDER_MESSAGE_CHARS),
           ...codingReference(m.meta),
           attachments: attachmentsOf(deps, p.orgId, { meta: m.meta, channelId: m.channelId, id: m.id }),
           ...(via && typeof via.name === "string" ? { via: via.name } : {}),

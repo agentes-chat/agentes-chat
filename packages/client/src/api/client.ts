@@ -293,6 +293,7 @@ import type {
   MessageCard,
   MessageCards,
   MessagePin,
+  MessageVersion,
   Mission,
   MissionBrain,
   MissionCommand,
@@ -1172,6 +1173,8 @@ export interface ApiClient {
     usageQueue(orgId: string, agentId: string): Promise<UsageQueue>;
     /** "Don't run any": nothing waiting on its plan or budget runs (the agent's owner and admins). */
     cancelUsageQueue(orgId: string, agentId: string): Promise<{ canceled: number; skipped: number }>;
+    /** "Try now": what waits at its plan's limit asks the plan again; still there, it waits as before (`mayContinueUsage`). */
+    retryUsageQueue(orgId: string, agentId: string): Promise<{ resumed: number }>;
     /** The team file / agent definitions behind a GitHub link, read by the backend (onboarding import; nothing saved). */
     importFromGithub(
       orgId: string,
@@ -1368,6 +1371,8 @@ export interface ApiClient {
         attachments?: string[];
         /** Sent from the thread panel ("Responder"), with `threadId`: the thread gets `openedByReplyAt`. */
         openThread?: boolean;
+        /** Agents `body` names that aren't in the channel, to answer this one message without joining it. */
+        askOnce?: string[];
         /** "Parar e mandar": an agent working here stops its current step and reads this now. */
         steer?: "now";
         /**
@@ -1383,15 +1388,35 @@ export interface ApiClient {
         liveRef?: LiveRefInput;
         /** "Citar": the passages quoted in `body`, in order, each with its message or file. Stored as `meta.quotes`. */
         quotes?: { text: string; messageId?: string; artifactId?: string }[];
+        /**
+         * "Encaminhar" (ADR 0337): a message I can read, passed on here with `body` as my comment (may be empty). The
+         * server stores `meta.forwarded` and brings its files. 404 `message.forward_not_found`, 403
+         * `message.forward_confidential`, 400 `message.forward_nothing`.
+         */
+        forward?: string;
         /** Coding sessions of mine `body` names as `#handle`. The server stores the ones it links in `meta.codingRefs`. */
         codingRefs?: { handle: string; connectionId: string; sessionId: string }[];
       },
     ): Promise<Message>;
+    /** Changes the words of a message I wrote. 409 `message.not_editable`: a voice message, a card's answer… */
+    editMessage(orgId: string, messageId: string, body: string): Promise<Message>;
+    /** Deletes a message I wrote; `restoreMessage` brings it back for 30 days. */
+    deleteMessage(orgId: string, messageId: string): Promise<void>;
+    /** Undo of `deleteMessage`. 404 `message.erased` once its words were erased. */
+    restoreMessage(orgId: string, messageId: string): Promise<Message>;
+    /** What a message said: its words now first, then each earlier one, newest first. */
+    messageVersions(orgId: string, messageId: string): Promise<MessageVersion[]>;
     reactions(orgId: string, messageId: string): Promise<ReactionCount[]>;
     react(orgId: string, messageId: string, reaction: string): Promise<ReactionCount[]>;
     unreact(orgId: string, messageId: string, reaction: string): Promise<ReactionCount[]>;
     /** Corrects an agent's reply: it becomes a lesson for that agent. */
     correct(orgId: string, messageId: string, body: string): Promise<void>;
+    /**
+     * The conversation, or one thread of it, summed up for me alone: nothing is posted or stored. `text` is Markdown;
+     * `agentId` is the agent to show it from (null: none here I may talk to). 409 `summary.no_model` (its
+     * `params.agentId` is that agent, to ask them instead) or `summary.nothing`; 5 a minute.
+     */
+    summary(orgId: string, channelId: string, threadId?: string): Promise<{ text: string; agentId: string | null }>;
     /**
      * "Responder agora" once an AI is connected: the agent answers what it couldn't. `messageId` is its
      * no-AI card or the person's message. 409 `ai.still_missing` while there's still no AI.
@@ -2704,7 +2729,7 @@ export interface ApiClient {
     taskManager?(orgId: string, since?: string, doneToday?: boolean): Promise<TaskManagerView>;
     /** A task's steps for "Ver passos", to whoever sees it in the task manager (no inputs, no outputs). */
     taskSteps?(orgId: string, runId: string): Promise<TaskSteps>;
-    /** Continuar agora on runs paused near a limit (`wait.canContinue`). */
+    /** Continues runs paused near a limit (`wait.canContinue`) or stopped for lack of credit (`canContinue`). */
     continueTasks?(orgId: string, runIds: string[]): Promise<{ continued: number }>;
   };
   /** People's mailboxes for agents (ADR 0038): Gmail/Outlook through Composio, the rest by IMAP/SMTP. */
@@ -2839,6 +2864,11 @@ export interface ApiClient {
     /** The text of an email held as spam, asked for by a person. 410 `agent_mail.held_gone`. */
     heldText(orgId: string, agentId: string, threadId: string, itemId: string): Promise<{ text: string }>;
     /**
+     * A file of an email that came in, `n` as the conversation says it. 400 `agent_mail.file_too_large`, 409
+     * `agent_mail.file_held` and `agent_mail.file_virus`, 410 `agent_mail.file_gone`, 503 `agent_mail.service_down`.
+     */
+    file(orgId: string, agentId: string, threadId: string, itemId: string, n: number): Promise<Uint8Array<ArrayBuffer>>;
+    /**
      * "Not spam": out of Spam, for the agent to read and answer. One that is out already answers the same. 409 `agent_mail.still_held` (the mail service holds it
      * all the same), `agent_mail.release_off` (the agent takes no email now); 410 `agent_mail.held_gone`.
      */
@@ -2925,9 +2955,9 @@ export interface ApiClient {
     finishXSignIn(orgId: string, search: string): Promise<PluginInstall>;
   };
   /**
-   * The Vault (ADR 0144): logins, keys and contacts agents use without seeing a password or a key. No answer carries
-   * a value: once saved, it never comes back to an app (§2). Personal items are their owner's alone; team items take
-   * `manage_credentials` to create and edit. Optional so older fakes type-check (`createHttpApi` has it).
+   * The Vault (ADR 0144): logins, keys, certificates and contacts agents use without seeing a password or a key. No
+   * answer carries a value: once saved, it never comes back to an app (§2). Personal items are their owner's alone;
+   * team items take `manage_credentials` to create and edit. Optional so older fakes type-check (`createHttpApi` has it).
    */
   vault?: {
     overview(orgId: string): Promise<VaultOverview>;
