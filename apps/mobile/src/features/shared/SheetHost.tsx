@@ -1,5 +1,15 @@
 import { TrueSheet } from "@lodev09/react-native-true-sheet";
-import { createContext, Fragment, type ReactNode, useCallback, useContext, useMemo, useRef, useState } from "react";
+import {
+  createContext,
+  Fragment,
+  type ReactNode,
+  useCallback,
+  useContext,
+  useMemo,
+  useRef,
+  useState,
+  useSyncExternalStore,
+} from "react";
 import { Keyboard, type ScrollViewInstance } from "react-native";
 import { createTray, type Tray, TrayBody, useSheetProps, useTrayEdges } from "@/ui";
 
@@ -158,11 +168,14 @@ function HostedSheet({
   const scroll = useRef<ScrollViewInstance>(null);
   const isOpen = useRef(open);
   isOpen.current = open;
-  const edges = useTrayEdges(up.tray, onClose);
+  const { tray } = up;
+  const close = () => tray.leave(onClose);
+  const edges = useTrayEdges(tray, close);
+  const held = useSyncExternalStore(tray.subscribe, tray.held, tray.held);
   const props = useSheetProps({ open, onClose, onGone: () => onGone(up.key), ref, presentOnMount: true });
   return (
-    <TrueSheet ref={ref} {...props} {...edges} scrollableRef={scroll}>
-      <TrayBody tray={up.tray} onClose={onClose} leaving={() => !isOpen.current} scroll={scroll}>
+    <TrueSheet ref={ref} {...props} {...edges} scrollableRef={scroll} dismissible={!held} onDismissAttempt={close}>
+      <TrayBody tray={tray} onClose={close} leaving={() => !isOpen.current} scroll={scroll}>
         <Fragment key={up.turn}>{up.content}</Fragment>
       </TrayBody>
     </TrueSheet>

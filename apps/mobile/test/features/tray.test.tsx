@@ -1,10 +1,11 @@
 import { describe, expect, test } from "bun:test";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { act } from "../../../../packages/ui/node_modules/@testing-library/react";
 import { flickDown } from "../native";
 import { controls, field, on, press, settle, show, type } from "../render";
 
 const { pickOne, showActionSheet } = await import("../../src/features/shared/PickerSheet");
+const { SheetHostProvider, useSheet } = await import("../../src/features/shared/SheetHost");
 const { useUnsavedGuard } = await import("../../src/features/settings/parts");
 const { Button, SearchField, Sheet, SheetFoot, SheetTitle, TextField, useSheetWay } = await import("../../src/ui");
 
@@ -59,6 +60,18 @@ function Screen() {
   );
 }
 
+/** The same form in the one sheet a screen opens from anywhere in it. */
+function Opened() {
+  const { open } = useSheet();
+  useEffect(() => open(<Form />), [open]);
+  return null;
+}
+const hosted = (
+  <SheetHostProvider>
+    <Opened />
+  </SheetHostProvider>
+);
+
 const FORM = ["Close", "Folder", "More", "Help", "Who sees it", "Create"];
 
 describe("what opens from inside a sheet is its next page", () => {
@@ -100,11 +113,13 @@ describe("what opens from inside a sheet is its next page", () => {
     await settle();
   };
   test.each([
-    ["its ‹", () => press("Back"), FORM],
-    ["the ×", () => press("Close"), []],
-    ["a flick down", flick, []],
-  ])("with something not saved, %s asks first, and takes the page only when told to", async (_, go, after) => {
-    await show(<Screen />);
+    ["its ‹", () => press("Back"), FORM, <Screen key="own" />],
+    ["the ×", () => press("Close"), [], <Screen key="own" />],
+    ["a flick down", flick, [], <Screen key="own" />],
+    ["the × of a screen's sheet", () => press("Close"), [], hosted],
+    ["a flick down of a screen's sheet", flick, [], hosted],
+  ])("with something not saved, %s asks first, and takes the page only when told to", async (_, go, after, ui) => {
+    await show(ui);
     await press("Who sees it");
     await press("Everyone");
     await go();
