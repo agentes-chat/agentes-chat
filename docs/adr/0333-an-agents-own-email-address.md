@@ -153,6 +153,11 @@ address is on for every agent.
     taken in from what we keep of it, if anything, and not answered. Only a person in the app reads a held email's text,
     asked for each time and on record in the audit log: no tool, prompt, search or notification of an agent's has it, nor a
     program connected over `/mcp`.
+21. **A file of an email opens for a person in the app, and is kept by neither side of us.** Each press asks MillionSend for it
+    again (10 MB at most) and hands it on as a download with no type, under its name without hidden characters. None of an
+    email that is held opens, by us or by MillionSend, also when it is put in Spam while the file is on its way.
+22. **In Sent, a conversation whose last sent email didn't arrive says so before anything else.** Its line has one mark. A
+    request that waits for the reader is in the inbox too, and held email in Spam, while this is said nowhere else.
 
 ## Consequences
 

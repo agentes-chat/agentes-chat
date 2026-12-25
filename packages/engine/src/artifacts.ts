@@ -715,14 +715,19 @@ export function fileContentType(name: string, given?: string | null): string {
   return plain ? g : "application/octet-stream";
 }
 
-/** The original file name, cleaned: no folders, no control characters, at most 255 characters (extension kept). */
-export function cleanFileName(raw: string): string {
+/**
+ * The original file name, cleaned: no folders, no control characters, at most 255 characters (extension kept).
+ * `untitled`: the name of one with nothing left, which is refused without it.
+ */
+export function cleanFileName(raw: string, untitled?: string): string {
   const base = (raw.split(/[\\/]/).at(-1) ?? "")
     // biome-ignore lint/suspicious/noControlCharactersInRegex: stripping them is the point
     .replace(/[\u0000-\u001f\u007f"]/g, "")
     .trim();
-  if (!base || base === "." || base === "..")
+  if (!base || base === "." || base === "..") {
+    if (untitled) return untitled;
     throw new ValidationError("the file needs a name", "artifact.file_name_required");
+  }
   const max = ARTIFACT_LIMITS.fileNameChars;
   if (base.length <= max) return base;
   const ext = extensionOf(base);

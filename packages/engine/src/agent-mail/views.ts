@@ -157,7 +157,8 @@ export interface AgentEmailThread {
   files: number;
   /**
    * `waiting`: something in it waits for a person's approval. `held`: an email in it was set aside unread. `failed`:
-   * the last email the agent sent did not arrive. `not_answered`: the last one that came in got no answer.
+   * the last email the agent sent did not arrive. `not_answered`: the last one that came in got no answer. In `sent`,
+   * `failed` comes before the others: what waits or is held is said in another folder, and that is said in no other.
    */
   state: "waiting" | "held" | "not_answered" | "failed" | null;
   /** Why it is `held`, `not_answered` or `failed`, as a code. */
@@ -182,7 +183,8 @@ export interface AgentEmailItem {
   unread: boolean;
   /** Only while held: whether `releaseHeldEmail` can let it out. */
   releasable?: boolean;
-  attachments: { name: string; size: number }[];
+  /** `n`: its place among the email's files, which opens it (`openEmailFile`). */
+  attachments: { n: number; name: string; size: number }[];
   /** Who let it out: the agent by itself, or the person who approved it. Null for one that came in. */
   sentBy: "itself" | { userId: string } | null;
 }
@@ -257,13 +259,12 @@ type ThreadRow = {
   held_reason: string | null;
 };
 
-function threadState(r: ThreadRow, waiting: boolean): Pick<AgentEmailThread, "state" | "reason"> {
+function threadState(r: ThreadRow, waiting: boolean, sent: boolean): Pick<AgentEmailThread, "state" | "reason"> {
+  const failed = r.last_direction === "out" && (r.last_state === "failed" || r.last_state === "bounced");
+  if (failed && (sent || !(waiting || r.held))) return { state: "failed", reason: r.last_reason ?? r.last_state };
   if (waiting) return { state: "waiting", reason: null };
   if (r.held) return { state: "held", reason: r.held_reason };
-  if (r.last_direction === "out")
-    return r.last_state === "failed" || r.last_state === "bounced"
-      ? { state: "failed", reason: r.last_reason ?? r.last_state }
-      : { state: null, reason: null };
+  if (r.last_direction === "out") return { state: null, reason: null };
   if (r.in_reason) return { state: "not_answered", reason: r.in_reason };
   return r.in_unanswered ? { state: "not_answered", reason: r.in_unanswered } : { state: null, reason: null };
 }
@@ -432,7 +433,7 @@ async function emailThreads(
       lastIsOurs: r.last_direction === "out",
       unread: r.unread,
       files: r.files,
-      ...threadState(r, waits.has(r.id)),
+      ...threadState(r, waits.has(r.id), folder === "sent"),
       ...(waits.has(r.id) ? { mine: decides.has(r.id) } : {}),
     })),
     nextCursor: rows.length > limit && last ? encodeCursor([last.at, last.item_id]) : null,
@@ -578,7 +579,7 @@ export async function readAgentEmailThread(
           reason: m.reason,
           unread: isNew || m.id === newestIn,
           ...(isHeld && { releasable: isReleasable(m, at) }),
-          attachments: isHeld ? [] : m.attachments.map(({ name, size }) => ({ name, size })),
+          attachments: isHeld ? [] : m.attachments.map(({ name, size }, n) => ({ n, name, size })),
           sentBy: m.direction === "in" ? null : decidedBy ? { userId: decidedBy } : "itself",
         };
       }),
