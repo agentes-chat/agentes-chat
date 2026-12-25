@@ -423,7 +423,8 @@ export function NewAgentDialog({
   };
   const draft = drafts[sel] ?? fresh(sel);
   // One deleted meanwhile is none.
-  const groupId = sectors.find((g) => g.id === draft.groupId)?.id ?? null;
+  const sector = sectors.find((g) => g.id === draft.groupId);
+  const groupId = sector?.id ?? null;
   const update = (patch: Partial<Draft>) => setDrafts((all) => ({ ...all, [sel]: { ...draft, ...patch } }));
   const look: Look = preview ? { ...draft.look, ...preview } : draft.look;
   const name = draft.name.trim();
@@ -892,6 +893,8 @@ export function NewAgentDialog({
       change("role", <Icon name="flag" size={16} />, t("agent.roleLabel"), `${roleName} → ${roleShown || "…"}`, {
         role: undefined,
       });
+    if (sector)
+      change("sector", <Icon name="members" size={16} />, t("agentGroups.group"), sector.name, { groupId: null });
     if (draft.what.trim() !== was.what.trim())
       change("what", <Icon name="message" size={16} />, t("newAgentCard.what"), changed, { what: was.what });
     if (JSON.stringify(draft.look) !== JSON.stringify(was.look))
@@ -1471,10 +1474,23 @@ export function NewAgentDialog({
       />
     </Field>
   );
-  const sectorField = managesAgents && sectors.length > 0 && (
-    <Field label={t("agentGroups.group")}>
-      <SectorSelect value={groupId} onChange={(id) => update({ groupId: id })} manage={false} />
-    </Field>
+  const sectorSelect = managesAgents && sectors.length > 0 && (
+    <SectorSelect
+      id={reviewing ? "nac-sector" : undefined}
+      value={groupId}
+      onChange={(id) => update({ groupId: id })}
+      manage={false}
+    />
+  );
+  const sectorField = sectorSelect && <Field label={t("agentGroups.group")}>{sectorSelect}</Field>;
+  // On a proposal's card, a section like the ones around it.
+  const sectorSection = sectorSelect && (
+    <section className="nac__sec" aria-label={t("agentGroups.group")}>
+      <label className="nac__label" htmlFor="nac-sector">
+        {t("agentGroups.group")}
+      </label>
+      {sectorSelect}
+    </section>
   );
   // From scratch, while it has no name: three that fit what it will do, each tried on in its bubble when pointed at.
   const ideasLine = ideas.length > 0 && (
@@ -1692,6 +1708,7 @@ export function NewAgentDialog({
                       {handleLine}
                       {brainSection}
                       {roleSection}
+                      {sectorSection}
                       {appsSection}
                       {skillsSection}
                       {proposalChannelsSection}

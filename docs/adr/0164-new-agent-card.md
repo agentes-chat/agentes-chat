@@ -219,4 +219,4 @@ starts at its AI and apps; a proposal (`?proposal=`) opens one card with all of 
 
 ## Addendum (2026-12-25): its department
 
-Once the workspace has departments (ADR 0083), the last step has a Department field under the name and role, for who manages agents: none to begin with, and the agent is moved there right after it is made. Its list leaves out "Manage departments", which would leave the form. The full page has it beside the channels it joins.
+Once the workspace has departments (ADR 0083), the last step has a Department field under the name and role, for who manages agents: none to begin with, and the agent is moved there right after it is made. Its list leaves out "Manage departments", which would leave the form. The full page has it beside the channels it joins. A proposal's card has it under the role, none to begin with too, and the one picked is listed with the other changes, with its Undo.
