@@ -13,6 +13,7 @@ import {
   storedArtifactFile,
 } from "./artifacts";
 import { recordAudit } from "./audit";
+import { UUID } from "./authority";
 import { driveLinkToken, sha256 } from "./crypto";
 import { inertText } from "./email/inert";
 import { ConflictError, ForbiddenError, NotFoundError, ValidationError } from "./errors";
@@ -223,21 +224,31 @@ const OPERATOR_LINK = {
   reason: links.endedReason,
 };
 
-/** For the operator API alone: whose link this is, in ids. An expired one answers until a cleanup a few hours later. */
+/**
+ * For the operator API alone: whose link this is, in ids. An expired one answers until a cleanup a few hours later. By
+ * its file's id, the link the file has now: the one reported may have been replaced since.
+ */
 export async function findPublicLink(db: Executor, link: string) {
   const code = driveLinkCode(link);
-  if (!code) return null;
+  const file = link.trim();
+  if (!code && !UUID.test(file)) return null;
   const [row] = await db
     .select(OPERATOR_LINK)
     .from(links)
-    .where(and(eq(links.tokenHash, sha256(code)), isNotNull(links.artifactId), isNull(links.folderId)));
+    .where(
+      and(
+        code ? eq(links.tokenHash, sha256(code)) : eq(links.artifactId, file),
+        isNotNull(links.artifactId),
+        isNull(links.folderId),
+      ),
+    );
   return row ?? null;
 }
 
 /**
  * Ends one public link, or undoes that (the operator API). Ended, it reads as a link that never was, and its file gets
- * no other. What changes goes into the workspace's audit log with the reason, setting it again doesn't. Null when no
- * link has this code.
+ * no other. What changes goes into the workspace's audit log with the reason, setting it again doesn't. Null when there
+ * is no such link.
  */
 export async function setPublicLinkEnded(
   db: Database,
