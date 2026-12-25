@@ -573,6 +573,10 @@ const KNOWN = {
   // GIFs and stickers (ADR 0091): off in the workspace (or no GIF search on this server), a GIF gone, or the GIF
   // search not answering.
   "message.reply_not_found": "errors.replyGone",
+  // Editing, deleting and bringing back a message (ADR 0334).
+  "message.not_editable": "errors.said.messageFixed",
+  "message.not_deletable": "errors.said.messageFixed",
+  "message.erased": "errors.said.tooLateUndo",
   "message.media_off": "errors.media.off",
   "message.media_not_found": "errors.media.notFound",
   "gifs.off": "errors.media.gifsOff",

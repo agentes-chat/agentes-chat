@@ -76,6 +76,7 @@ import type {
   MemberStatus,
   Memory,
   Message,
+  MessageVersion,
   Model,
   ModelTier,
   MySuggestion,
@@ -869,6 +870,10 @@ export interface FakeState {
   limits?: WorkspaceLimits;
   /** `agents.aiStatus`; unset = every agent ready. */
   aiStatus?: AiStatus;
+  /** What each edited message said before, newest first (`chat.messageVersions`). */
+  messageVersions?: Record<string, MessageVersion[]>;
+  /** What `chat.deleteMessage` took, for `chat.restoreMessage`. */
+  deletedMessages?: Message[];
   /** Make `chat.answerNow` fail with this error (`ai.still_missing`…). */
   answerNowError?: ApiError;
   /** What `chat.answerNow` says answers the message (default none). */
@@ -1844,6 +1849,11 @@ function presenceOf(state: FakeState, userId: string): Pick<Person, "online" | "
 export function createFakeHttpApi(state: FakeState): Omit<HttpApi, FakedParts> {
   const log = (method: string, ...args: unknown[]): void => {
     state.calls.push({ method, args });
+  };
+  const messageOf = (id: string) => {
+    const m = state.messages.find((x) => x.id === id);
+    if (!m) throw new ApiError(404, "not_found", "Message not found");
+    return m;
   };
   /**
    * A waiting request as the server reads it now (`alwaysOffOf`): one that offers "Aprovar sempre" is off with `level`
@@ -4709,6 +4719,33 @@ export function createFakeHttpApi(state: FakeState): Omit<HttpApi, FakedParts> {
       },
       correct: async (orgId, messageId, body) => {
         log("chat.correct", orgId, messageId, body);
+      },
+      editMessage: async (orgId, messageId, body) => {
+        log("chat.editMessage", orgId, messageId, body);
+        const m = messageOf(messageId);
+        state.messageVersions = {
+          ...state.messageVersions,
+          [messageId]: [{ body: m.body, at: m.editedAt ?? m.createdAt }, ...(state.messageVersions?.[messageId] ?? [])],
+        };
+        Object.assign(m, { body, editedAt: new Date().toISOString() });
+        return structuredClone(m);
+      },
+      deleteMessage: async (orgId, messageId) => {
+        log("chat.deleteMessage", orgId, messageId);
+        state.deletedMessages = [...(state.deletedMessages ?? []), messageOf(messageId)];
+        state.messages = state.messages.filter((m) => m.id !== messageId);
+      },
+      restoreMessage: async (orgId, messageId) => {
+        log("chat.restoreMessage", orgId, messageId);
+        const m = state.deletedMessages?.find((d) => d.id === messageId);
+        if (!m) throw new ApiError(404, "message.erased", "This message can't come back");
+        state.messages = [...state.messages, m];
+        return structuredClone(m);
+      },
+      messageVersions: async (orgId, messageId) => {
+        log("chat.messageVersions", orgId, messageId);
+        const m = messageOf(messageId);
+        return [{ body: m.body, at: m.editedAt ?? m.createdAt }, ...(state.messageVersions?.[messageId] ?? [])];
       },
       answerNow: async (orgId, messageId) => {
         log("chat.answerNow", orgId, messageId);
