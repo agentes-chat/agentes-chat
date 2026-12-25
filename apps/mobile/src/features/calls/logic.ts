@@ -550,17 +550,22 @@ export const callDropOf = (status: string): "trying" | "lost" | undefined =>
   status === "reconnecting" ? "trying" : status === "lost" ? "lost" : undefined;
 
 /**
- * What the call's bar says instead of the clock: a call still joining or dropped never reads as one going on as
- * usual. The words' key, or null for the clock.
+ * What the call's bar says instead of the clock: a call still joining, dropped, or waiting while the phone is on another
+ * one never reads as one going on as usual. The words' key, or null for the clock.
  */
-export const callDropWords = (status: string): "call.voice.connecting" | "call.drop.title" | "call.drop.lost" | null =>
-  status === "connecting"
-    ? "call.voice.connecting"
-    : status === "reconnecting"
-      ? "call.drop.title"
-      : status === "lost"
-        ? "call.drop.lost"
-        : null;
+export const callDropWords = (
+  status: string,
+  onHold = false,
+): "mobile.phoneCall.otherCall" | "call.voice.connecting" | "call.drop.title" | "call.drop.lost" | null =>
+  onHold
+    ? "mobile.phoneCall.otherCall"
+    : status === "connecting"
+      ? "call.voice.connecting"
+      : status === "reconnecting"
+        ? "call.drop.title"
+        : status === "lost"
+          ? "call.drop.lost"
+          : null;
 
 /** Minutes a call lasted, at least one. */
 export const callMinutes = (ms: number) => Math.max(1, Math.round(ms / 60_000));

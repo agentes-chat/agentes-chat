@@ -49,6 +49,16 @@ mock.module("../../src/features/calls/room-sfu", () => ({
     return connects();
   },
 }));
+/** The phone takes another call, or is back from it. */
+let otherCall: (on: boolean) => void = () => undefined;
+const phoneAudio = await import("../../src/lib/call-audio");
+mock.module("../../src/lib/call-audio", () => ({
+  ...phoneAudio,
+  watchOtherCall: (hear: typeof otherCall) => {
+    otherCall = hear;
+    return () => undefined;
+  },
+}));
 /** What each agent's screen says of itself, by agent. */
 const watching = new Map<string, (state: DesktopViewState) => void>();
 mock.module("../../src/features/computer/ScreenWatch", () => ({
@@ -325,6 +335,7 @@ async function inCall(answers?: (api: ApiClient) => void, more: ReactNode = null
     disconnect: async () => void closed++,
     setFacing: async () => undefined,
     setMic: async () => undefined,
+    setVolume: () => undefined,
     videoOf: (who: string, name?: string) => (sends.has(`${who}/${name}`) ? { streamURL: `${who}/${name}` } : null),
     watch: () => () => undefined,
   });
@@ -401,6 +412,19 @@ test("what the call does is said aloud as it changes, never its clock", async ()
   room?.onStatus("reconnecting");
   await settle();
   expect(phone.said.filter((said) => /call|onnect/.test(said)).slice(-2)).toEqual(["2 in the call", "Reconnecting"]);
+});
+
+test("on a phone call, the page and the bar say so in place of the clock", async () => {
+  await inCall(undefined, <CallTop inside>{null}</CallTop>);
+  room?.onMembers([there(`u:${ME}`), there("u:u-joao")]);
+  await settle();
+  expect(words()).not.toContain("another call");
+  await act(async () => otherCall(true));
+  await settle();
+  expect(words().match(/You're on another call/g)).toHaveLength(2);
+  await act(async () => otherCall(false));
+  await settle();
+  expect(words()).not.toContain("another call");
 });
 
 test("an ordinary end closes its page by itself, one the person has to know of stays", async () => {

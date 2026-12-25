@@ -20,6 +20,7 @@ import {
 } from "@/ui";
 import { goBack } from "@/ui/navigation";
 import { useNoCallBar } from "../../calls/bar";
+import { holdFullSize } from "../../calls/session";
 import { useSideways } from "../../computer/useSideways";
 import { liveClosed } from "../logic";
 import { LiveUnavailable } from "../shared/LiveBar";
@@ -43,6 +44,7 @@ export function ShowScreen({ id, at, follow }: { id: string; at: string | null; 
   const closed = liveClosed(live);
   const sideways = useSideways(true);
   useNoCallBar(true);
+  useEffect(holdFullSize, []);
   // biome-ignore lint/correctness/useExhaustiveDependencies: once, as the screen opens.
   useEffect(() => {
     sideways.lieDown();

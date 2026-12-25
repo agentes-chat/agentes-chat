@@ -894,15 +894,17 @@ function Stage({ session, call }: { session: CallSession; call: CallView | undef
       office={offices.get(tile.identity) ?? null}
     />
   );
-  const drop = joining
-    ? t("mobile.phoneCall.connecting")
-    : session.status === "reconnecting"
-      ? t("mobile.phoneCall.reconnecting")
-      : session.status === "lost"
-        ? t("call.drop.lost")
-        : line.ringing
-          ? t("call.ringing")
-          : null;
+  const drop = session.onHold
+    ? t("mobile.phoneCall.otherCall")
+    : joining
+      ? t("mobile.phoneCall.connecting")
+      : session.status === "reconnecting"
+        ? t("mobile.phoneCall.reconnecting")
+        : session.status === "lost"
+          ? t("call.drop.lost")
+          : line.ringing
+            ? t("call.ringing")
+            : null;
   const count = t("call.people", { count: seated.length });
   useSaid(drop ?? count);
   const clock = <Clock from={clockStart(line, session.startedAt)} />;

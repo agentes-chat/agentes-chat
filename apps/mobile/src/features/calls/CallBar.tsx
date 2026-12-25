@@ -193,7 +193,7 @@ function HereTime({ session }: { session: CallSession }) {
 function Time({ session, from, ringing = false }: { session: CallSession; from: number; ringing?: boolean }) {
   const { t } = useTranslation();
   // A dropped call says so in place of its clock: the bar never looks like a call going on as usual.
-  const drop = callDropWords(session.status);
+  const drop = callDropWords(session.status, session.onHold);
   return (
     <Text variant="subhead" numberOfLines={1} style={styles.clock}>
       {drop ? t(drop) : ringing ? t("call.ringing") : <Clock from={from} />}

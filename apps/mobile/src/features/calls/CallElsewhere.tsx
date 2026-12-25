@@ -50,7 +50,7 @@ export function CallElsewhere({ session, goes }: { session: CallSession; goes: b
   const insets = useSafeAreaInsets();
   const [height, setHeight] = useState(0);
   const [faceAt, setFaceAt] = useState<number | null>(null);
-  const drop = callDropWords(session.status);
+  const drop = callDropWords(session.status, session.onHold);
   return (
     <SheetSurface>
       <View
