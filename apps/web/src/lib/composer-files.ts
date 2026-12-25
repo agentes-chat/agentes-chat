@@ -17,6 +17,8 @@ export interface PendingFile {
   /** The share sent so far, 0 to 1, once the upload reports it. */
   progress?: number;
   ref?: ArtifactRef;
+  /** Its conversation's draft has it (not where the browser refuses to store): a reload brings it back. */
+  kept?: boolean;
   /** The file itself until it is uploaded, to send it again after a failure. */
   file?: File;
 }

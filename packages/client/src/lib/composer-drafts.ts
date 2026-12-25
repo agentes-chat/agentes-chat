@@ -62,16 +62,36 @@ export function withDraft(book: DraftBook, key: string, text: string, now: numbe
   return withEntry(book, key, text, book[key]?.files ?? [], now);
 }
 
-/** The book with `key`'s files set, its text kept; trimmed to the most recent `MAX_DRAFTS`. */
-export function withDraftFiles(book: DraftBook, key: string, files: readonly DraftFile[], now: number): DraftBook {
-  return withEntry(book, key, book[key]?.text ?? "", files, now);
+/**
+ * The book once `key`'s composer went from the files `before` to `after`, its text kept. Another tab may have the same
+ * conversation open: only what this composer added or took out changes. Only a file added makes the draft younger.
+ */
+export function withDraftFiles(
+  book: DraftBook,
+  key: string,
+  before: readonly DraftFile[],
+  after: readonly DraftFile[],
+  now: number,
+): DraftBook {
+  const saved = book[key]?.files ?? [];
+  const added = filesNotIn(after, before);
+  const files = [
+    ...filesNotIn(filesNotIn(saved, before), after),
+    ...after.filter((f) => added.includes(f) || saved.some((s) => s.id === f.id)),
+  ];
+  const at = added.length > 0 ? now : (book[key]?.at ?? now);
+  return withEntry(book, key, book[key]?.text ?? "", files, at);
 }
 
+/** The files of `list` that `other` doesn't have. */
+export const filesNotIn = <F extends { id: string }>(list: readonly F[], other: readonly { id: string }[]): F[] =>
+  list.filter((f) => !other.some((o) => o.id === f.id));
+
 /** An entry with a blank text and no files is removed. */
-function withEntry(book: DraftBook, key: string, text: string, files: readonly DraftFile[], now: number): DraftBook {
+function withEntry(book: DraftBook, key: string, text: string, files: readonly DraftFile[], at: number): DraftBook {
   const next: DraftBook = { ...book };
-  if (files.length > 0) next[key] = { text, files: [...files], at: now };
-  else if (text.trim()) next[key] = { text, at: now };
+  if (files.length > 0) next[key] = { text, files: [...files], at };
+  else if (text.trim()) next[key] = { text, at };
   else delete next[key];
   const keys = Object.keys(next);
   if (keys.length <= MAX_DRAFTS) return next;

@@ -1,7 +1,7 @@
-import { ApiError, useMaxFileBytes } from "@agenteschat/client";
-import type { DraftFile } from "@agenteschat/client/lib/composer-drafts";
+import { ApiError, SEND_ANSWER_MS, useMaxFileBytes } from "@agenteschat/client";
+import { type DraftFile, filesNotIn } from "@agenteschat/client/lib/composer-drafts";
 import { createDraftFiles } from "@agenteschat/client/lib/draft-files";
-import { isGone, withServerTries } from "@agenteschat/client/lib/errors";
+import { answerWithin, isGone, withServerTries } from "@agenteschat/client/lib/errors";
 import {
   byPercent,
   fileIcon,
@@ -71,14 +71,21 @@ export function useComposerFiles(
   const store = draft ? boxes : own;
   const box = draft ? `${draft.userId}:${draft.key}` : "";
   const files = store.use(box);
+  const saved = () => (draft && readComposerDraft(draft.userId, draft.key)?.files) || [];
   const setFiles = (next: (now: readonly PendingFile[]) => readonly PendingFile[]) => {
     const before = uploaded(store.get(box));
     store.set(box, next);
     if (!draft) return;
     // Here and not in an effect: an upload may end with another conversation on screen.
     const after = uploaded(store.get(box));
-    if (after.length !== before.length || after.some((f, i) => f.id !== before[i]?.id))
-      writeComposerDraftFiles(draft.userId, draft.key, after);
+    const added = filesNotIn(after, before);
+    if (added.length === 0 && after.length === before.length) return;
+    writeComposerDraftFiles(draft.userId, draft.key, before, after);
+    if (added.length === 0) return;
+    // Read back: the browser may have refused to store it.
+    const has = (list: readonly DraftFile[], f: PendingFile) => list.some((x) => x.id === f.ref?.id);
+    const inDraft = saved();
+    store.set(box, (now) => now.map((f) => (has(added, f) ? { ...f, kept: has(inDraft, f) } : f)));
   };
   const update = (key: string, patch: Partial<PendingFile>) =>
     setFiles((prev) => prev.map((f) => (f.key === key ? { ...f, ...patch } : f)));
@@ -95,12 +102,14 @@ export function useComposerFiles(
   /** A file the draft kept may be deleted or out of reach by now: it can go once the server still gives it. */
   const check = async (key: string, id: string) => {
     try {
-      const saved = await withServerTries(() => api.artifacts.get(org.id, id));
-      update(key, { status: "done", ref: { id, version: saved.version, title: saved.title } });
-      const { content } = saved;
+      const { version, title, content } = await answerWithin(
+        withServerTries(() => api.artifacts.get(org.id, id)),
+        SEND_ANSWER_MS,
+      );
+      update(key, { status: "done", ref: { id, version, title } });
       if (content.kind !== "file" || !isPreviewImage(content)) return;
       // Without its bytes the card keeps the file's paper.
-      const bytes = await api.artifacts.fileBlob(org.id, id, saved.version).catch(() => null);
+      const bytes = await api.artifacts.fileBlob(org.id, id, version).catch(() => null);
       if (!bytes || !store.get(box).some((f) => f.key === key)) return;
       update(key, { preview: objectUrls.create(new Blob([bytes], { type: content.contentType })) ?? undefined });
     } catch (error) {
@@ -108,23 +117,39 @@ export function useComposerFiles(
       else update(key, { status: "failed" });
     }
   };
-  // After a reload the box is empty and the draft isn't. Before the first paint: the field never moves as they come.
+  // Before the first paint: the field never moves as they come.
   // biome-ignore lint/correctness/useExhaustiveDependencies: once per conversation opened
   useLayoutEffect(() => {
-    if (!draft || store.get(box).length > 0) return;
-    const kept = readComposerDraft(draft.userId, draft.key)?.files ?? [];
-    // Not `setFiles`: reading a draft must not make it younger.
-    store.set(box, () =>
-      kept.map(({ id, name, size }) => ({
-        key: id,
-        name,
-        icon: fileIcon(name),
-        size,
-        status: "uploading",
-        ref: { id },
-      })),
-    );
-    for (const { id } of kept) void check(id, id);
+    if (!draft) return;
+    // Another tab sent or took out a file this box had too. Not `setFiles`: the draft is already right.
+    const follow = () => {
+      const now = saved();
+      const gone = (f: PendingFile) => f.kept === true && !now.some((s) => s.id === f.ref?.id);
+      const left = store.get(box).filter(gone);
+      if (left.length === 0) return;
+      for (const f of left) freeLooks(f);
+      store.set(box, (files) => files.filter((f) => !gone(f)));
+    };
+    follow();
+    // After a reload the box is empty and the draft isn't.
+    if (store.get(box).length === 0) {
+      const back = saved().slice(0, MAX_ATTACHMENTS);
+      store.set(box, () =>
+        back.map(({ id, name, size }) => ({
+          key: id,
+          name,
+          icon: fileIcon(name),
+          size,
+          status: "uploading",
+          ref: { id },
+          kept: true,
+        })),
+      );
+      for (const { id } of back) void check(id, id);
+    }
+    // Fires only for what other tabs write.
+    window.addEventListener("storage", follow);
+    return () => window.removeEventListener("storage", follow);
   }, [box]);
   const send = (key: string, file: File) => {
     const stop = new AbortController();
@@ -216,8 +241,8 @@ export function useComposerFiles(
                 status={f.status}
                 progress={f.progress}
                 statusLabel={
-                  f.status === "uploading" && !f.ref
-                    ? t("channel.fileUploading")
+                  f.status === "uploading"
+                    ? t(f.ref ? "common.loading" : "channel.fileUploading")
                     : f.status === "failed"
                       ? t("channel.fileNotSent")
                       : undefined

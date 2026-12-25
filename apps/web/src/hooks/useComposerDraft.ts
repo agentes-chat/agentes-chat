@@ -26,9 +26,14 @@ export function writeComposerDraft(userId: string, key: string, text: string) {
   changeBook(userId, (book, now) => withDraft(book, key, text, now));
 }
 
-/** Writes (or, none, removes) the uploaded files waiting in one conversation's composer; its text stays. */
-export function writeComposerDraftFiles(userId: string, key: string, files: readonly DraftFile[]) {
-  changeBook(userId, (book, now) => withDraftFiles(book, key, files, now));
+/** Writes what one conversation's composer added to its uploaded files or took out (`withDraftFiles`); its text stays. */
+export function writeComposerDraftFiles(
+  userId: string,
+  key: string,
+  before: readonly DraftFile[],
+  after: readonly DraftFile[],
+) {
+  changeBook(userId, (book, now) => withDraftFiles(book, key, before, after, now));
 }
 
 function changeBook(userId: string, change: (book: DraftBook, now: number) => DraftBook) {
