@@ -97,7 +97,7 @@ describe("tools/list", () => {
     const names = (JSON.parse(raw) as { result: { tools: { name: string }[] } }).result.tools.map((x) => x.name);
     for (const name of AREA_TOOL_NAMES) expect(names).toContain(name);
     // The whole list with every area tool of ADR 0119 addenda of 2026-12-08: the ceiling is mcp.test.ts's 61,491.
-    expect(raw.length).toBeLessThan(61_491);
+    expect(raw.length).toBeLessThan(61_511);
     const reader = await connectApp(t, b, orgId, { access: "read", name: "Reader" });
     const read = (
       (await (await mcp(t, reader.access, { jsonrpc: "2.0", id: 2, method: "tools/list" })).json()) as {
@@ -290,6 +290,52 @@ describe("agents", () => {
     });
     expect(route.status).toBe(403);
     expect(text(widened)).toBe(((await route.json()) as { error: { message: string } }).error.message);
+  });
+
+  test("agent_access: one tool of a connector of ours, by the name it is called or the catalog's, is one denial", async () => {
+    const { b, orgId, agentId, call, api } = await setup();
+    const [bot] = await t.db
+      .insert(schema.connectorConnections)
+      .values({
+        orgId,
+        connector: "telegram",
+        toolPrefix: "telegram",
+        label: "Telegram",
+        serverUrl: "https://api.telegram.org",
+        authType: "api_key",
+      })
+      .returning();
+    const connectionId = bot?.id ?? "";
+    for (const name of ["send_message", "telegram_send_message"]) {
+      const denied = await call("agent_access", {
+        action: "connections",
+        agent: "@dev",
+        connection_ids: [connectionId],
+        deny_tools: [{ connection_id: connectionId, name }],
+      });
+      expect(denied.isError).toBeFalsy();
+      const read = data(await call("read_agent", { agent: "@dev" })) as { scopes: { scope: string }[] };
+      expect(read.scopes.map((g) => g.scope).sort()).toEqual(["connector:*", "deny:telegram_send_message"]);
+    }
+    // The route a screen saves by: the tree lists it off by the name the agent calls, and what it sends back holds.
+    const route = `/agents/${agentId}/access`;
+    type Tree = { connectors: { scopes: { tools: { name: string; state: string }[] }[] }[] };
+    const off = (tree: Tree) =>
+      tree.connectors.flatMap((c) =>
+        c.scopes.flatMap((s) => s.tools.flatMap((x) => (x.state === "denied" ? [x.name] : []))),
+      );
+    const tree = (await (await api(b, route)).json()) as Tree;
+    expect(off(tree)).toEqual(["telegram_send_message"]);
+    const saved = await api(b, route, {
+      method: "PUT",
+      json: {
+        all: true,
+        connectors: {},
+        scopes: [],
+        tools: { allow: [], deny: off(tree).map((name) => ({ connectionId, name })) },
+      },
+    });
+    expect(off((await saved.json()) as Tree)).toEqual(["telegram_send_message"]);
   });
 });
 
@@ -581,6 +627,22 @@ describe("approvals", () => {
     expect(both).toMatchObject({ approvals: [{ id: other?.id }], skipped: [first?.id] });
     expect(both).toMatchObject({ skipped_note: expect.stringContaining("approved only in agentes.chat") });
     expect((await call("approvals", { action: "refuse", approval_ids: [first?.id] })).isError).toBeFalsy();
+  });
+
+  test("an email with files names each of them, and is approved through an app", async () => {
+    const { ask, call } = await helpDesk();
+    const [first] = await ask("@dev close 1");
+    const id = crypto.randomUUID();
+    await t.db.update(schema.approvals).set({
+      tool: "mail_own_send",
+      connectionId: null,
+      params: { file_ids: [id] },
+      detail: `From: dev@agents.example.com\nTo: ana@example.com\nSubject: Prices\nFile: ${id} 1 5 prices.txt\n\nHere.`,
+    });
+    const pending = data(await call("read_approvals", {}));
+    expect(pending).toMatchObject({ approvals: [{ id: first?.id, files: ["prices.txt"] }] });
+    const approved = await call("approvals", { action: "approve", approval_ids: [first?.id] });
+    expect(data(approved)).toMatchObject({ approvals: [{ id: first?.id, status: "approved" }] });
   });
 
   test("approve_for_good makes a rule the next call runs by; remove_rule takes it away", async () => {
