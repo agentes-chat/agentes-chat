@@ -225,6 +225,11 @@ describe("a routine's state and its one-tap fix", () => {
     expect(atWorkWords({ recentRuns: [run({ status: "running" })] }).key).toBe("routines.runningNow");
   });
 
+  test("a run that waits for its agent's AI says so, and so does one whose wait ended", () => {
+    expect(runOutcome(run({ status: "queued", code: "waiting_ai_back" })).key).toBe("routines.outcome.waitingAiBack");
+    expect(runOutcome(run({ status: "missed", code: "ai_late" })).key).toBe("routines.code.ai_late");
+  });
+
   test("a run paused near its limit is stopped with Parar, and the list is read again at its reset", () => {
     expect(isStoppable({ state: "usage_paused" })).toBe(true);
     expect(isStoppable({ state: "running" })).toBe(true);

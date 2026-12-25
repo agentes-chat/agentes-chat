@@ -203,6 +203,59 @@ async function retryOutsideFailure(
   });
 }
 
+/** A scheduled run that found no AI waits for it only when its next slot is at least this far (weekly, monthly). */
+export const ROUTINE_AI_WAIT_GAP_MS = 6 * 86_400_000;
+/** The longest it waits, when the next slot is farther still. */
+export const ROUTINE_AI_WAIT_MAX_MS = 14 * 86_400_000;
+/** How often it looks whether its agent can think again. */
+export const ROUTINE_AI_WAIT_POLL_MS = 3600_000;
+
+/** The next look of a run that waits for its agent's AI, never past the end of its wait. */
+export async function enqueueAiLook(tx: Executor, run: { id: string; orgId: string }, until: Date, now: Date) {
+  await enqueue(tx, {
+    orgId: run.orgId,
+    kind: "routine.run",
+    payload: { routineRunId: run.id },
+    dedupeKey: `routine.run:${run.id}:ai:${now.getTime()}`,
+    runAt: new Date(Math.min(now.getTime() + ROUTINE_AI_WAIT_POLL_MS, until.getTime())),
+    maxAttempts: 3,
+  });
+}
+
+/**
+ * A scheduled run found no AI and its next slot is days away: beside its failure, one run waits (`event.waitingAi`:
+ * until when) and starts once the agent can think again (`holdForAi`). Once per slot, so a sign-in that comes and
+ * goes never starts it over and over.
+ */
+async function waitForAi(deps: LedgerDeps, ended: RoutineRunRef, now = new Date()) {
+  const [row] = await deps.db
+    .select({ at: routineRuns.at, trigger: routineRuns.trigger, routine: routines })
+    .from(routineRuns)
+    .innerJoin(routines, eq(routines.id, routineRuns.routineId))
+    .where(and(eq(routineRuns.id, ended.routineRunId), eq(routineRuns.orgId, ended.orgId)));
+  const next = row?.routine.nextRunAt?.getTime();
+  if (!row || !next || row.trigger !== "schedule" || row.routine.triggerType !== "schedule") return;
+  const slot = row.at.getTime();
+  if (next - slot < ROUTINE_AI_WAIT_GAP_MS) return;
+  const until = new Date(Math.min(next, slot + ROUTINE_AI_WAIT_MAX_MS));
+  if (until <= now) return;
+  await deps.db.transaction(async (tx) => {
+    if (!(await saidOnce(tx, ended.orgId, `routine_ai_wait:${ended.routineId}:${next}`))) return;
+    const [run] = await tx
+      .insert(routineRuns)
+      .values({
+        orgId: ended.orgId,
+        routineId: ended.routineId,
+        at: now,
+        trigger: "schedule",
+        event: { waitingAi: until.toISOString() },
+      })
+      .onConflictDoNothing()
+      .returning();
+    if (run) await enqueueAiLook(tx, run, until, now);
+  });
+}
+
 /**
  * Whether a routine's failure is told now. The first of a streak is, unless the right hand tries it once more first
  * (`retryOutsideFailure`). A failure held back so is told at the streak's next one, whichever run that is (the
@@ -454,6 +507,7 @@ export async function afterRoutineRunEnded(
         }).catch(() => {});
       }
       if (r?.active && r.failures >= ROUTINE_FATIGUE_LIMIT) await pauseRoutine(deps, r, "failing");
+      else if (r?.active && !widget && ended.code === "no_ai") await waitForAi(deps, ended).catch(() => {});
     } else if (status === "missed" && ended.code === "waiting_plan_late" && !widget) {
       // Its plan reset too late for its slot: told once, where its wait on the plan stayed in the inbox.
       await notifyRoutineFailed(deps, {

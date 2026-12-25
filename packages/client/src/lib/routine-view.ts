@@ -90,6 +90,7 @@ export const RUN_CODES = [
   "stale",
   "waiting_plan_late",
   "waiting_budget_late",
+  "ai_late",
   "stopped",
   "declined",
   "stalled",
@@ -154,6 +155,8 @@ export function runOutcome(
   // In line behind another routine of the same agent: which one it waits for.
   if (run.status === "queued" && run.code === "waiting_routine" && run.codeParams?.routine)
     return { key: "routines.outcome.queuedBehind", values: { name: run.codeParams.routine } };
+  if (run.status === "queued" && run.code === "waiting_ai_back")
+    return { key: "routines.outcome.waitingAiBack", values: {} };
   const fallback = `routines.outcome.${run.status}`;
   // A run that told people says so, whatever its code (`auto_report`: its final text became the report).
   if (!run.code || isRunAtWork(run.status) || run.status === "reported" || run.status === "silent")
