@@ -312,10 +312,18 @@ export function GroupedHeader({ children, note, aside, hint, oneLine = false }: 
         <HeaderNote note={note} />
       </Text>
       {aside ? (
-        <View style={[bleed ? styles.sheetAside : styles.headerAside, { paddingRight: sides }]}>{aside}</View>
+        <View style={[bleed ? styles.sheetAside : styles.headerAside, { paddingRight: sides }]}>
+          <HeaderAside>{aside}</HeaderAside>
+        </View>
       ) : null}
     </View>
   );
+}
+
+/** The heading's action, on the heading's own line: a button taller than that line stands out of it above and below. */
+function HeaderAside({ children }: { children: ReactNode }) {
+  const { height } = textLineOf("section", useFontScale());
+  return <View style={[styles.asideLine, { height }]}>{children}</View>;
 }
 
 /** In the header's own words, so it wraps with them and is heard with them; an en space (8 points) after them. */
@@ -341,7 +349,7 @@ function HintedHeader({ children, note, aside, hint }: GroupedHeaderProps & { hi
           </Text>
           {info.button}
         </View>
-        {aside}
+        {aside ? <HeaderAside>{aside}</HeaderAside> : null}
       </View>
       {info.text}
     </View>
@@ -1357,6 +1365,7 @@ const styles = StyleSheet.create({
   headerWords: { flexDirection: "row", alignItems: "flex-start", gap: 6 },
   headerRow: { flexDirection: "row", alignItems: "flex-end", justifyContent: "space-between" },
   headerAside: { paddingBottom: SPACE[2] },
+  asideLine: { justifyContent: "center" },
   note: { fontWeight: weights.regular },
   sheetAside: { paddingBottom: SPACE[1] },
   footer: { paddingTop: SPACE[2] },
