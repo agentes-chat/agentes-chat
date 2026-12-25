@@ -4,6 +4,7 @@ import { upperFirst } from "@agenteschat/client/lib/format";
 import { briefQuestion } from "@agenteschat/client/lib/inbox-brief";
 import { usageLimitLine } from "@agenteschat/client/lib/person-usage";
 import type { TFunction } from "i18next";
+import { PAGE_X } from "@/ui/page";
 import { dashboardWaitingCard } from "../dashboards/logic";
 import { joinRequestLine, placeOf, waitingCardOf } from "./logic";
 
@@ -57,7 +58,8 @@ export function waitingOnes(
 /**
  * The cards in the order they stand while they are on screen. Each keeps its place among those already `drawn`: a request
  * that comes as the finger goes down for "Approve" must not take the place under it, so what came since stands after
- * them. One gone from what waits (`next`) stays where it is as long as `stays` gives it back.
+ * them. One gone from what waits (`next`) stays where it is as long as `stays` gives it back. One with nothing new is
+ * the very same card, so it isn't drawn again.
  */
 export function steadyCards(
   drawn: readonly WaitingOne[],
@@ -68,10 +70,39 @@ export function steadyCards(
   const kept: WaitingOne[] = [];
   for (const was of drawn) {
     const one = left.get(was.key) ?? stays(was);
-    if (one) kept.push(one);
+    if (one) kept.push(one.n === was.n && one.approval === was.approval ? was : one);
     left.delete(was.key);
   }
   return [...kept, ...left.values()];
+}
+
+/** How wide a card stands beside others, how much of the page it leaves for the next one to peek in, and a lone one's most. */
+const CARD = 330;
+const PEEK = 72;
+const ALONE = 480;
+
+/** How wide a card of the strip is on a page `page` wide: beside others (`several`), or alone. */
+export const stripCardWidth = (page: number, several: boolean): number =>
+  several ? Math.min(CARD, page - PEEK) : Math.min(ALONE, page - 2 * PAGE_X);
+
+/** The room a strip keeps while one goes through its cards. */
+export interface StripRoom {
+  keys: readonly string[];
+  /** The least it is tall. */
+  least: number;
+  /** Whether its cards stand as wide as several do, the next one peeking past the edge. */
+  several: boolean;
+}
+
+/**
+ * A strip's room with the cards it holds now (`keys`), from what it was (`was`; null as it starts, or starts over). One
+ * answered and gone, the next one's keys come in right where the finger still is: the strip stays as tall as it was
+ * drawn with it (`tall`), and the last of them as wide as it stood beside the others.
+ */
+export function steadyRoom(was: StripRoom | null, keys: readonly string[], tall: number): StripRoom {
+  if (!was) return { keys, least: 0, several: keys.length > 1 };
+  const gone = was.keys.some((key) => !keys.includes(key));
+  return { keys, least: gone ? Math.max(was.least, tall) : was.least, several: was.several || keys.length > 1 };
 }
 
 /** What waits, as its card says it. */

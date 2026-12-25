@@ -38,6 +38,15 @@ export const POP_IN = new Keyframe({
 /** Fades out, quicker than it came. */
 export const FADE_OUT = FadeOut.duration(motion.fast);
 
+/** Lifts off, a little smaller, as it fades: a card just answered, out of the way of the one that takes its place. */
+export const LIFT_OUT = new Keyframe({
+  0: { opacity: 1, transform: [{ translateY: 0 }, { scale: 1 }] },
+  100: { opacity: 0, transform: [{ translateY: -14 }, { scale: 0.97 }], easing: motion.easeOut },
+}).duration(motion.panel);
+
+/** What stays travels to its new place, on the app's own spring: nothing past it, nothing jumps. */
+export const CLOSES_UP = LinearTransition.springify().damping(motion.nav.damping).stiffness(motion.nav.stiffness);
+
 /**
  * What opens in place grows to its new height, and what stands under it goes down with it, as the sheet they are in
  * grows to what it holds.

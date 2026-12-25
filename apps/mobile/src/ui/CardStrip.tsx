@@ -16,6 +16,8 @@ export interface CardStripProps {
   widths: readonly number[];
   /** The room over the cards and under them. */
   room?: { top: number; bottom: number };
+  /** The least it is tall, that room included: what keeps it steady while cards leave it. */
+  least?: number;
   children: ReactNode;
 }
 
@@ -27,13 +29,13 @@ const UNDER_BAR = { top: SPACE[2], bottom: SPACE[3] } as const;
  * who works now, the last files. The next one peeks past the screen's edge, so it reads as one that goes on; the cards
  * are as tall as the tallest of them. It ends on round buttons (`StripButton`) when there is more to do with them.
  */
-export function CardStrip({ label, widths, room = UNDER_BAR, children }: CardStripProps) {
+export function CardStrip({ label, widths, room = UNDER_BAR, least = 0, children }: CardStripProps) {
   return (
     <SideScroll
       accessibilityLabel={label}
       snapToOffsets={stripStops(widths)}
       decelerationRate="fast"
-      contentContainerStyle={[styles.strip, { paddingTop: room.top, paddingBottom: room.bottom }]}
+      contentContainerStyle={[styles.strip, { paddingTop: room.top, paddingBottom: room.bottom, minHeight: least }]}
     >
       {children}
     </SideScroll>

@@ -1,6 +1,12 @@
 import { expect, test } from "bun:test";
 import type { Approval } from "@agenteschat/client";
-import { steadyCards, type WaitingOne, waitingOnes, waitingWords } from "../src/features/activity/waiting-cards";
+import {
+  steadyCards,
+  steadyRoom,
+  type WaitingOne,
+  waitingOnes,
+  waitingWords,
+} from "../src/features/activity/waiting-cards";
 import { approval, notification, translator } from "./features/fixtures";
 
 const NOW = Date.parse("2026-12-20T12:00:00Z");
@@ -38,6 +44,18 @@ test("nothing takes the place of a card on screen: what comes stands after it, a
   // "a" just came and leads the list; "c" was decided here, "d" somewhere else.
   const next = [one("a"), one("b")];
   expect(keys(steadyCards(drawn, next, (was) => (was.key === "c" ? was : null)))).toEqual(["b", "c", "a"]);
+});
+
+test("answered one by one, the keys of the next card come in where the last ones were", () => {
+  const two = steadyRoom(null, ["merge", "deploy"], 0);
+  expect(two).toMatchObject({ least: 0, several: true });
+  // The taller one goes: the strip stays as tall as it stood, and the one left as wide.
+  const last = steadyRoom(two, ["deploy"], 240);
+  expect(last).toMatchObject({ least: 240, several: true });
+  // What is drawn since, taller or not, and one more that comes don't shrink it.
+  expect(steadyRoom(last, ["deploy", "email"], 180)).toMatchObject({ least: 240, several: true });
+  // Come back to, it takes its own size again.
+  expect(steadyRoom(null, ["deploy"], 240)).toMatchObject({ least: 0, several: false });
 });
 
 test("a card says who asks at its head and what they want as its title, each thing once", async () => {
