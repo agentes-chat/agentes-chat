@@ -22,6 +22,7 @@ export function EmailFiles({ files }: { files: ApprovalEmailFile[] | undefined }
   return (
     // biome-ignore lint/a11y/useSemanticElements: a fieldset is for a form's fields
     <div className="artifact-cards email-files" role="group" aria-label={t("issues.files.title")}>
+      {files.length > 1 && <span className="email-files__count">{t("artifacts.files", { count: files.length })}</span>}
       {files.map((file, i) => (
         // biome-ignore lint/suspicious/noArrayIndexKey: an email's files never change, and two may have one name
         <EmailFile key={i} file={file} />

@@ -15,6 +15,14 @@
   .artifact-cards.email-files > .artifact-item {
     width: 100%;
   }
+  /* How many, over them: in the dock the buttons may cover all but the first. */
+  .email-files__count {
+    margin-bottom: calc(-1 * var(--cards-gap));
+    padding: var(--space-1) var(--space-2) 0;
+    font-size: var(--text-sm);
+    line-height: 18px;
+    color: var(--muted);
+  }
   .rq__item > .artifact-cards.email-files {
     margin-top: 0;
   }

@@ -171,6 +171,9 @@ describe("the files that leave with an email", () => {
     const approve = within(card).getByRole("button", { name: /Aprovar/ });
     expect(files.compareDocumentPosition(approve) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     expect(files.textContent).toContain("TXT · 2 kB");
+    // How many, for a card whose end is out of sight; the title doesn't repeat them.
+    expect(files.textContent).toStartWith("3 arquivos");
+    expect(card.textContent?.split("precos.txt")).toHaveLength(2);
     await click(within(card).getByRole("button", { name: "Ver detalhes" }));
     expect(listed(card)).toEqual(NAMES);
     expect(card.querySelectorAll(".email-letter .artifact-item")).toHaveLength(3);

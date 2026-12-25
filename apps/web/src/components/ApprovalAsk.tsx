@@ -98,7 +98,9 @@ export function useApprovalGlance(approval: Approval) {
   const { t } = useTranslation();
   const { org } = useOrg();
   const via = useApprovalVia(approval);
-  const title = approvalTitle(t, approval);
+  const { email } = approval;
+  // The cards list an email's files under this title (`EmailFiles`).
+  const title = approvalTitle(t, email ? { ...approval, email: { ...email, files: undefined } } : approval);
   if (
     approval.tool === "request_public_link" ||
     (approval.tool === "request_permission" && approval.status === "pending")
