@@ -64,7 +64,12 @@ async function notAskedAgain<T extends Stop>(db: Database, orgId: string, stops:
         isNull(messages.deletedAt),
       ),
     );
-  const again = Map.groupBy(later, askKey);
+  const again = new Map<string, typeof later>();
+  for (const message of later) {
+    const same = again.get(askKey(message));
+    if (same) same.push(message);
+    else again.set(askKey(message), [message]);
+  }
   return stops.filter((s) => !again.get(askKey(s))?.some((m) => m.id !== s.askId && m.at.getTime() > ended(s)));
 }
 
