@@ -836,6 +836,7 @@ interface BarItem {
   label?: string;
   subtitle?: string;
   accessibilityLabel?: string;
+  labelStyle?: object;
   disabled?: boolean;
   onPress?: () => void;
   element?: ReactNode;
@@ -855,7 +856,15 @@ function BarItems({ items, role }: { items: BarItem[]; role?: string }) {
         </Menu>
       );
     return (
-      <button key={key} type="button" role={role} disabled={item.disabled} onClick={() => item.onPress?.()}>
+      // One whose words have a color of their own is off for whoever looks at it: the system isn't told, so it is pressed.
+      <button
+        key={key}
+        type="button"
+        role={role}
+        disabled={item.disabled}
+        {...(item.labelStyle ? { "aria-disabled": true } : {})}
+        onClick={() => item.onPress?.()}
+      >
         {name}
         {item.subtitle}
       </button>

@@ -5,6 +5,7 @@ import { useTranslation } from "react-i18next";
 import { Platform, StyleSheet, View } from "react-native";
 import { ScrollToTopGuard } from "react-native-screens/experimental";
 import { needsHeaderBlur } from "@/lib/nav";
+import { useScreenReaderOn } from "@/lib/screen-reader";
 import { ComposeMenu } from "./ComposeMenu";
 import { Icon } from "./Icon";
 import { IconButton } from "./IconButton";
@@ -250,15 +251,18 @@ export function useHeaderActionOptions({
     }));
   const signature = JSON.stringify([describe(right), describe(leftActions)]);
   // A word that can't be pressed yet ("Save" before anything changed) is quiet but still read: over the bar's glass the
-  // system's own dimming left it a shade off the page.
+  // system dims one it has off to a shade off the page, whatever its color. So it stays on there and does nothing here,
+  // but where a screen reader has to say it is off.
   const off = colors.faint;
+  const reader = useScreenReaderOn();
   return useMemo<NativeStackNavigationOptions>(() => {
     const [actions, lefts] = JSON.parse(signature) as Described[][];
     // The system's own bar hears its buttons' taps (iOS), and its menus their rows' (both): what those open grows from
     // no part of ours.
     const press = (i: number) => () => {
       if (IOS) forgetTouch();
-      latest.current?.[i]?.onPress();
+      const action = latest.current?.[i];
+      if (!action?.disabled) action?.onPress();
     };
     // The row at that place in the latest menu: the same row as long as the menu keeps its rows in their places.
     const pick = (i: number, j: number) => () => {
@@ -327,9 +331,9 @@ export function useHeaderActionOptions({
                       type: "button" as const,
                       label: a.label,
                       accessibilityLabel: a.accessibilityLabel ?? a.label,
-                      ...(a.text ? (a.disabled ? { labelStyle: { color: off } } : {}) : { icon: barIcon(a) }),
+                      ...(a.text ? {} : { icon: barIcon(a) }),
                       ...itemExtras(a),
-                      disabled: a.disabled,
+                      ...(a.text && a.disabled && !reader ? { labelStyle: { color: off } } : { disabled: a.disabled }),
                       onPress: press(i),
                     },
               ),
@@ -440,7 +444,7 @@ export function useHeaderActionOptions({
           : undefined;
     }
     return options;
-  }, [signature, hasLeft, leftSlot, hasLead, leadSlot, hasTail, tailSlot, colors.ink, off]);
+  }, [signature, hasLeft, leftSlot, hasLead, leadSlot, hasTail, tailSlot, colors.ink, off, reader]);
 }
 
 /**
