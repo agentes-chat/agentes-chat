@@ -9,6 +9,7 @@ import {
   fileReach,
 } from "../../artifacts";
 import { UUID } from "../../authority";
+import { hearsTelegramBot } from "../../connector-triggers";
 import { NotFoundError, TooManyError } from "../../errors";
 import { cutText } from "../../format";
 import { connectorBudgetLeft } from "../../limits";
@@ -16,7 +17,7 @@ import { fireRoutineEvent } from "../../routines";
 import { replyThreadOf } from "../../runs";
 import type { ToolContext, ToolDefinition, ToolOutput, ToolSource } from "../../tools/types";
 import { untrustedBlock } from "../../untrusted";
-import { CONNECTOR_CATALOG, connectorScope, fillTitle } from "../catalog";
+import { CONNECTOR_CATALOG, connectorScope, fillTitle, rememberedVerb } from "../catalog";
 import {
   activeConnections,
   type ConnectorConnection,
@@ -24,8 +25,8 @@ import {
   connectionSecret,
   dropVendorAccount,
   markToReconnect,
+  nativeToolPrefix,
   openConnectionSecret,
-  toolPrefixOfConnection,
 } from "../connections";
 import { exposedToolName } from "../mcp";
 import { auditLabel, personalTool, usableConnections } from "../personal";
@@ -53,7 +54,8 @@ export async function nativeFailure(
 /**
  * The tools of our own connectors (ADR 0170), one set per live connection of a `native` catalog entry, built as the
  * git tools are: the connection's scope, label and prefix, usage `via: "native"`, the catalog's `sensitive` and
- * approval title. "Aprovar sempre" is offered on a sensitive tool unless its catalog entry says `askAlways`.
+ * approval title. "Aprovar sempre" is offered on every sensitive tool, its rule kept by `rememberedVerb`'s name, else by
+ * the listed one.
  */
 export function createNativeConnectorToolSource(
   deps: ConnectorDeps & {
@@ -68,22 +70,23 @@ export function createNativeConnectorToolSource(
   const artifacts = deps.artifacts;
   return {
     name: "native-connectors",
-    async tools(ctx) {
+    async tools(ctx, listed) {
       const all = await activeConnections(ctx.db, ctx.orgId);
       const run = await usableConnections(
         ctx,
         all.filter((c) => CONNECTOR_CATALOG[c.connector]?.native && c.status !== "needs_reconnect"),
+        listed,
       );
       return run.connections.flatMap((connection) => {
         const def = CONNECTOR_CATALOG[connection.connector];
         const service = NATIVE_SERVICES[connection.connector];
         if (!def || !service) return [];
-        // `meta-ads_…` would read as two words to the model: tool names take underscores only.
-        const prefix = toolPrefixOfConnection(connection).replace(/-/g, "_");
+        const prefix = nativeToolPrefix(connection);
         const named = auditLabel(connection);
         return Object.entries(service.tools).flatMap(([verb, tool]) => {
           const mapped = def.tools[verb];
           if (!mapped) return [];
+          const rememberAs = rememberedVerb(def, verb);
           const built: ToolDefinition = {
             name: exposedToolName(prefix, verb),
             description: `[${named}${connection.accountLabel ? ` ${connection.accountLabel}` : ""}] ${tool.description}`,
@@ -100,7 +103,7 @@ export function createNativeConnectorToolSource(
             service: def.id,
             toolPrefix: prefix,
             sensitive: mapped.sensitive === true,
-            ...(mapped.sensitive && !mapped.askAlways ? { rememberAs: verb } : {}),
+            ...(rememberAs ? { rememberAs } : {}),
             ahead: true,
             ...(tool.external ? { external: true } : {}),
             describe: (input) => ({
@@ -156,13 +159,14 @@ export function createNativeConnectorToolSource(
         http,
         db: ctx.db,
         ctx,
-        file: async (id) => {
+        file: async (id, maxBytes) => {
           if (!deps.artifacts) throw new NativeError("connector.failed", "The Drive isn't available on this server.");
-          return fileBytesOf({ ...deps.artifacts, db: ctx.db }, actor, ctx.orgId, id);
+          return fileBytesOf({ ...deps.artifacts, db: ctx.db }, actor, ctx.orgId, id, maxBytes);
         },
         mediaLink: async (id) => {
           await call.file(id);
-          return deps.media ? deps.media(ctx.orgId, id) : null;
+          // The id may carry the file's ending (`<id>.png`); the link is signed for the id.
+          return deps.media ? deps.media(ctx.orgId, id.slice(0, 36)) : null;
         },
         ...(artifacts
           ? { keep: (file: NativeFile, from: string) => keepFile({ ...artifacts, db: ctx.db }, actor, ctx, file, from) }
@@ -224,7 +228,7 @@ async function callsThisMonth(db: Database, connection: ConnectorConnection) {
 
 const { connectorConnections } = schema;
 
-/** The messages to the bot fire the routines listening to `telegram.message`, each once. */
+/** The messages to the bot fire the routines listening to `telegram.message` that may hear it, each once. */
 async function fireTelegramRoutines(
   db: Database,
   connection: ConnectorConnection,
@@ -245,7 +249,7 @@ async function fireTelegramRoutines(
         message_id: m.messageId,
         ...(m.file ? { file: m.file } : {}),
       },
-      { dedupeKey: `telegram:${connection.id}:${m.updateId}` },
+      { dedupeKey: `telegram:${connection.id}:${m.updateId}`, hears: (r) => hearsTelegramBot(db, connection, r) },
     );
   }
   return fired;

@@ -132,7 +132,7 @@ describe("/desktop/handover", () => {
       window.history.pushState(null, "", url);
       await renderApp(url, { api: createFakeApi(seedState({ me: null })), auth });
       await settle(6);
-      expect(screen().getByRole("heading").textContent).toBe("GitHub não terminou");
+      expect(screen().getByRole("heading").textContent).toBe("GitHub não terminou.");
       expect(screen().getByText("O servidor não respondeu.")).toBeTruthy();
       await act(async () => fireEvent.click(screen().getByRole("button", { name: "Voltar" })));
       expect(back).toHaveBeenCalledTimes(1);
@@ -168,7 +168,7 @@ describe("/desktop/handover", () => {
       await act(async () => fireEvent.click(screen().getByRole("button", { name: "Cancelar" })));
       expect(back).toHaveBeenCalledTimes(1);
       await act(async () => waits.at(-1)?.());
-      expect(screen().getByRole("heading").textContent).toBe("GitHub não terminou");
+      expect(screen().getByRole("heading").textContent).toBe("GitHub não terminou.");
       expect(screen().getByText("Nada voltou em 3 minutos.")).toBeTruthy();
       // Signed in already: Try again goes on to GitHub's page once more.
       await act(async () => fireEvent.click(screen().getByRole("button", { name: "Tentar de novo" })));
@@ -283,6 +283,23 @@ describe("the desktop app's notifications", () => {
       title: "An agent is using Pixel 8",
       body: "For Rui",
     });
+  });
+
+  test("a call ringing me: who calls, a click opens its conversation, and the app keeps ringing (ADR 0298)", () => {
+    const ringing = n({
+      kind: "call_incoming",
+      waiting: true,
+      actors: [{ type: "user", id: "u_ana" }],
+      source: { channelId: "c1" },
+      latest: {},
+    });
+    expect(desktopNotice(t, "o1", ringing, undefined, (id) => (id === "u_ana" ? "Ana" : undefined))).toEqual({
+      title: "Ana is calling",
+      body: "Voice call",
+      path: "/org/o1/c/c1",
+      ring: true,
+    });
+    expect(desktopNotice(t, "o1", ringing)?.title).toBe("Incoming call");
   });
 
   test("merged into one already shown, read, done, or not worth a notification: none", () => {

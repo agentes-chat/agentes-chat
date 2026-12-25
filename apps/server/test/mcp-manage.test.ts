@@ -95,7 +95,7 @@ describe("scopes", () => {
       ...APP_FIRST_AGENT_TOOL_NAMES,
     ]);
     const [grant] = await t.db.select().from(schema.appGrants).where(eq(schema.appGrants.displayName, "Claude"));
-    expect(grant?.scopes).toEqual(["read", "write", "manage"]);
+    expect(grant?.scopes).toEqual(["read", "write", "manage", "files"]);
   });
 
   test("Settings shows manage access, and whether apps on the internet can reach the server", async () => {
@@ -488,7 +488,9 @@ describe("rate limit", () => {
       key.startsWith("mcp:manage:") ? { allowed: false, remaining: 0, resetAt: new Date() } : real(key, rule);
     const res = await callTool(t, app.access, "create_agent", { name: "Overflow" });
     expect(res.isError).toBe(true);
-    expect((res.content as { text: string }[])[0]?.text).toContain("Too many items created from apps.");
+    expect((res.content as { text: string }[])[0]?.text).toContain(
+      "Too many items created from apps: at most 30 in 1 min.",
+    );
     expect(await t.db.select().from(schema.agents).where(eq(schema.agents.name, "Overflow"))).toHaveLength(0);
   });
 });

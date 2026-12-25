@@ -1,5 +1,5 @@
 {
-  "id": "febf92da-a356-4e0d-8828-8ce92ebd5e8b",
+  "id": "30338928-b212-4051-9a24-5b9ac841487f",
   "prevId": "66a8115f-b048-474e-82eb-4145d005e4b1",
   "version": "7",
   "dialect": "postgresql",
@@ -8047,30 +8047,6 @@
         "status": {
           "name": "status",
           "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "file_id": {
-          "name": "file_id",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "file_name": {
-          "name": "file_name",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "file_type": {
-          "name": "file_type",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "file_size": {
-          "name": "file_size",
-          "type": "bigint",
           "primaryKey": false,
           "notNull": false
         },
@@ -24056,6 +24032,12 @@
         "error": {
           "name": "error",
           "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "dropped": {
+          "name": "dropped",
+          "type": "jsonb",
           "primaryKey": false,
           "notNull": false
         },

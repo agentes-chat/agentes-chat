@@ -246,6 +246,16 @@ test("a sheet opens in the anonymous viewer with tabs and cells. An expired or u
   expect((await owner(`${path}/${id}`, { method: "PATCH", json: { minutes: 60 } })).status).toBe(404);
 });
 
+test("a letter the server reads out opens in the anonymous viewer as a page, its markup as text", async () => {
+  const artifactId = await file("letter.rtf", "application/rtf", "{\\rtf1 Dear Ana, <b>hello</b>}");
+  const { api } = await publish({ artifactId });
+  const data = (await (await t.app.request(api)).json()) as { files: { key: string; preview: boolean }[] };
+  expect(data.files[0]?.preview).toBe(true);
+  const preview = await (await t.app.request(`${api}/${data.files[0]?.key}/preview`)).json();
+  expect(preview).toMatchObject({ kind: "document" });
+  expect((preview as { html: string }).html).toContain("Dear Ana, &lt;b&gt;hello&lt;/b&gt;");
+});
+
 test("even the owner must choose one file to inspect or publish, with no folder or Drive fallback", async () => {
   const { artifactId, folderId } = await posterInFolder();
   const { snapshot, count } = await review({ artifactId });
@@ -349,6 +359,8 @@ test("even at never ask, a person must confirm each agent request. Declined and 
       canDecide: true,
       tool: "request_public_link",
       params: { file_id: artifactId, minutes: 15, snapshot: { count: 1 } },
+      // With the asker's own access: someone else is offered "Ask me instead", never the decision.
+      approvers: { askerOnly: true },
     });
     expect((await review({ artifactId })).link).toBeNull();
     return approvals[0]?.id;

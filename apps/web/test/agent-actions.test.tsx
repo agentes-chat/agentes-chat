@@ -234,6 +234,40 @@ describe("receipts under the agent's reply", () => {
     expect((row.querySelector(".ag-rc__ic svg") as SVGElement).style.width).toBe("16px");
   });
 
+  const ended = (over: Partial<AgentAction> = {}) =>
+    action({
+      kind: "routine.updated",
+      target: { type: "routine", id: "rt-1", title: "Transferência do domínio" },
+      params: { name: "Transferência do domínio", fields: ["active"], active: false, ended: true },
+      ...over,
+    });
+
+  test("a routine its agent ended says why, and one press of Desfazer turns it on again", async () => {
+    const { state } = await open(withActions([ended()]));
+    const row = receipts().querySelector(".ag-rc") as HTMLElement;
+    expect(row.querySelector(".ag-rc__sentence")?.textContent).toBe(
+      "Encerrei a rotina Transferência do domínio: o objetivo foi cumprido",
+    );
+    (globalThis as { geometrySnapshot?: () => void }).geometrySnapshot?.();
+    await click(within(row).getByRole("button", { name: "Desfazer" }));
+    expect(state.calls.find((c) => c.method === "actions.undo")?.args).toEqual([ORG_ID, "act-1"]);
+    expect(within(receipts()).queryByRole("button", { name: "Desfazer" })).toBeNull();
+    expect(receipts().textContent).toContain("Desfeito por você");
+  });
+
+  test("who may not undo a routine's end, or came too late, reads it with nothing to press", async () => {
+    const late = ended({ id: "act-late", undoableUntil: inMs(-1_000) });
+    await open(
+      withActions([ended({ requestedByUserId: "u-joao" })], (s) => {
+        s.agents = s.agents.map((a) => (a.id === ADA_ID ? { ...a, owns: false, canManage: false } : a));
+      }),
+    );
+    expect(within(receipts()).queryAllByRole("button")).toHaveLength(0);
+    cleanup();
+    await open(withActions([late]));
+    expect(within(receipts()).queryAllByRole("button")).toHaveLength(0);
+  });
+
   test("Drive files moved to the trash together are one line naming each, the longest name whole", async () => {
     const trashed = (n: number, title: string) =>
       action({
@@ -303,6 +337,29 @@ describe("receipts under the agent's reply", () => {
     expect(group.textContent).not.toContain("Desfazer");
     expect(group.textContent).toContain("Prioridade alta na #23");
     expect(group.textContent).toContain("Criei a página Prompt por evento na wiki");
+  });
+
+  test("a scope change links to Skills and a teammate's personal skill has no receipt here", async () => {
+    await open(
+      withActions([
+        action({
+          kind: "skill.scope_changed",
+          target: { type: "skill", id: "sk-1" },
+          params: { name: "weekly", scope: "team" },
+        }),
+        action({
+          id: "act-2",
+          kind: "skill.created",
+          requestedByUserId: "someone-else",
+          target: { type: "skill", id: "sk-2" },
+          params: { name: "draft", scope: "personal" },
+        }),
+      ]),
+    );
+    const row = receipts();
+    expect(row.textContent).toContain("Compartilhei weekly com o time");
+    expect(row.textContent).not.toContain("draft");
+    expect(within(row).getByRole("link", { name: "weekly" }).getAttribute("href")).toBe(`/org/${ORG_ID}/skills/sk-1`);
   });
 
   test("what it learned or how it works takes no receipt: the reply's own words say it", async () => {
@@ -468,6 +525,40 @@ describe("receipts under the agent's reply", () => {
   test("no receipts: nothing under the message", async () => {
     await open(withActions([]));
     expect(within(article()).queryByRole("group", { name: "Mudanças de Ada" })).toBeNull();
+  });
+});
+
+describe("an approval done without asking", () => {
+  const unasked = (people: string[]) =>
+    action({
+      id: "act-ok",
+      kind: "approval.unasked",
+      target: { type: "agent", id: ADA_ID, title: "Subir o servidor de testes" },
+      params: { summary: "Subir o servidor de testes", people },
+      undoableUntil: inMs(-1_000),
+    });
+
+  test("its people get Undo, a reply to the agent, and Ask me next time, their own choice", async () => {
+    const { state } = await open(withActions([unasked(["u-walter"])]));
+    const card = receipts();
+    expect(card.textContent).toContain("Segui sem te perguntar: Subir o servidor de testes");
+    await click(within(card).getByRole("button", { name: "Desfazer" }));
+    const post = state.calls.find((c) => c.method === "chat.post");
+    expect(post?.args[2]).toMatchObject({
+      body: "Desfaça isto, por favor: Subir o servidor de testes",
+      replyTo: "m-act",
+      threadId: null,
+    });
+    expect(within(card).queryByRole("button", { name: "Desfazer" })).toBeNull();
+    expect(card.textContent).toContain("Pedido para desfazer enviado");
+    await click(within(card).getByRole("button", { name: "Perguntar da próxima vez" }));
+    expect(state.calls.find((c) => c.method === "orgs.setChatPrefs")?.args[1]).toEqual({ approvalCards: true });
+    expect(within(card).getByRole("button", { name: "Não perguntar" })).toBeTruthy();
+  });
+
+  test("someone it wouldn't have asked reads the line alone", async () => {
+    await open(withActions([unasked(["u-someone-else"])]));
+    expect(within(receipts()).queryByRole("button")).toBeNull();
   });
 });
 

@@ -7,7 +7,6 @@ import {
   agentsLikeText,
   checkRoutine,
   type DraftPlace,
-  giveApps,
   giveSuggestedAi,
   mayCreateAgents,
   type ProposedRoutine,
@@ -47,6 +46,8 @@ import { publishAgentsChanged, publishChannelEvent, publishMessageCreated } from
 import { agentNamed } from "./format";
 import { getMessage, insertMessage, type Message, messageView } from "./messages";
 import type { Notice } from "./notices";
+import { cardAskGroup, notifyCardWaits } from "./notification-producers";
+import { resolveNotifications } from "./notifications";
 import { can, getMembership, requirePermission } from "./organizations";
 import { firstIn, productEvent } from "./product-events";
 import { personBehindCall } from "./requester";
@@ -63,7 +64,8 @@ import type { JsonSchema } from "./tools/json-schema";
 import type { ToolContext, ToolDefinition, ToolOutput } from "./tools/types";
 import { isPersonalWorkspace } from "./workspace-mode";
 
-const { agentRuns, agentSkills, agents, channelMembers, channels, messages, skills, users } = schema;
+const { agentRuns, agentSkills, agents, channelMembers, channels, connectorConnections, messages, skills, users } =
+  schema;
 
 /**
  * The right hand's team card (ADR 0137 §10): one card proposing several agents at once, each with its channel, its
@@ -71,6 +73,13 @@ const { agentRuns, agentSkills, agents, channelMembers, channels, messages, skil
  * (`createChannel`, `createAgent`, `addChannelMember`, `createRoutine`, skills), all in one transaction: a step that
  * fails creates nothing, and the card says which step it was.
  */
+
+/**
+ * What waits for a person is the agent's approvals level, never its instructions: at "Nunca perguntar" a drafted
+ * "wait for confirmation" would bring the asking back as text nobody tracks.
+ */
+export const NO_DRAFTED_GATES =
+  'Never write a step to wait for a confirmation, an ok or an approval before an action ("show me before sending", "never do it without my ok") unless the person asked for that step in their own words: what waits for a person is set by the agent\'s approvals level, not its instructions. Nor tell them it will check with them first.';
 export const TEAM_PROPOSAL_CARD = "team_proposal";
 export const PROPOSE_TEAM_TOOL = "propose_team";
 /** A question with answers to tap under it (ADR 0137 §10): each tap is the person's own message. */
@@ -126,6 +135,8 @@ export interface TeamParams {
   weekly: ProposedRoutine | null;
   /** What waits for the person's approval, one line. */
   approvals: string;
+  /** The connected apps each agent gets as it is made (`createAgent`), their names when proposed; absent on older cards. */
+  apps?: string[];
   /** People named as working there, for "Convidar …" after it is created. */
   invite: string[];
   /** From "Usar este modelo": the template's id. */
@@ -291,7 +302,9 @@ export async function checkTeam(
     // None: it lives in its DM with the person (a personal workspace's template, ADR 0159).
     const channel = str(a.channel).replace(/^#/, "").toLowerCase();
     if (channel && (!CHANNEL_NAME_PATTERN.test(channel) || channel.startsWith("dm-"))) {
-      throw new ValidationError(`#${channel}: a channel name is lower-case letters, digits, - or _.`);
+      throw new ValidationError(
+        `#${channel}: a channel name is lower-case letters (Latin ones without accents), digits, - or _.`,
+      );
     }
     const routinesIn = list(a.routines);
     if (routinesIn.length > MAX_ROUTINES_PER_AGENT) {
@@ -334,6 +347,21 @@ export async function checkTeam(
       agents: named,
     };
   });
+  // A member's agents start with none of them (`createAgent`): their card doesn't list them.
+  const admin = !at.personId || can(await getMembership(deps.db, at.personId, at.orgId), "manage_agents");
+  const apps = !admin
+    ? []
+    : await deps.db
+        .select({ label: connectorConnections.label })
+        .from(connectorConnections)
+        .where(
+          and(
+            eq(connectorConnections.orgId, at.orgId),
+            isNull(connectorConnections.revokedAt),
+            isNull(connectorConnections.ownerUserId),
+          ),
+        )
+        .orderBy(connectorConnections.createdAt);
   return {
     lead: str(input.lead).slice(0, 300),
     agents: team,
@@ -343,6 +371,7 @@ export async function checkTeam(
     weekly: null,
     approvals: str(input.approvals).slice(0, 300),
     invite: [...new Set(list(input.invite).map(str).filter(Boolean))].slice(0, 10),
+    apps: apps.map((a) => a.label),
     ...(str(input.template) ? { template: str(input.template) } : {}),
   };
 }
@@ -435,6 +464,9 @@ async function writeCard(
     )
     .returning({ id: messages.id });
   if (row) {
+    // A create that failed left it open: it still waits.
+    if (card.state !== "pending" && card.state !== "creating")
+      await resolveNotifications(deps, message.orgId, { groupKey: cardAskGroup(message.id) }).catch(() => 0);
     await publishChannelEvent(deps.pubsub, {
       type: "team.proposal.updated",
       channelId: message.channelId,
@@ -604,8 +636,6 @@ export async function createTeam(deps: TeamDeps, userId: string, orgId: string, 
             { via: found.proposedBy, pubsub: events.pubsub },
           );
           if (a.appearance) row = await setAgentAppearance(tx, userId, orgId, row.id, a.appearance, events);
-          // An admin's team gets the apps every agent has; anyone else's starts without access (ADR 0085 §5).
-          if (admin) await giveApps(tx, userId, orgId, row.id, []);
           // With no channel it lives in its DM with the person, where its routines report (ADR 0159).
           const channelId = a.channel ? (channelOf.get(a.channel) as string) : null;
           if (channelId) await addChannelMember(tx, userId, orgId, channelId, { agentId: row.id }, events);
@@ -881,7 +911,10 @@ export async function adjustTeamAgent(
   // Empty keeps it in its DM with the person, with no channel (ADR 0159).
   const channel = patch.channel !== undefined ? str(patch.channel).replace(/^#/, "").toLowerCase() : current.channel;
   if (channel && (!CHANNEL_NAME_PATTERN.test(channel) || channel.startsWith("dm-"))) {
-    throw new ValidationError("channel name: lower-case letters, digits, - or _ (max 80)", "channel.invalid_name");
+    throw new ValidationError(
+      "channel name: lower-case letters (Latin ones without accents), digits, - or _ (max 80)",
+      "channel.invalid_name",
+    );
   }
   const role = patch.role !== undefined ? str(patch.role).slice(0, 200) : current.role;
   const next: TeamAgent = {
@@ -961,7 +994,11 @@ function teamSchema(personal: boolean): JsonSchema {
               maxLength: 300,
               description: "What it does, one line in their language.",
             },
-            instructions: { type: "string", maxLength: 50_000, description: "Its standing instructions." },
+            instructions: {
+              type: "string",
+              maxLength: 50_000,
+              description: `Its standing instructions. ${NO_DRAFTED_GATES}`,
+            },
             look: LOOK_SCHEMA,
             channel,
             routines: {
@@ -1182,6 +1219,20 @@ export function teamTools(deps: {
               data: { actionCard: { messageId: message.id } },
             };
           }
+          await notifyCardWaits(
+            { db: ctx.db, pubsub: deps.pubsub },
+            {
+              orgId: ctx.orgId,
+              messageId: message.id,
+              ...at,
+              agentId: ctx.agentId,
+              forUserId,
+              needs: "create_agents",
+              groupKey: cardAskGroup(message.id),
+              why: params.lead,
+              of: { action: TEAM_PROPOSAL_CARD, agents: params.agents.length },
+            },
+          ).catch(() => {});
           // A personal workspace's card is "Create the agents", for their own agents (ADR 0159).
           const content = (await isPersonalWorkspace(ctx.db, ctx.orgId))
             ? `Posted the card of their agents: ${made} Nothing exists until a person creates them from the card: you'll be told. Say in one short line that it is ready to review.`

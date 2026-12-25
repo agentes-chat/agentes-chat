@@ -17,6 +17,7 @@ import { createQueryClient } from "@/app/query-client";
 import type { RouterContext } from "@/app/router-context";
 import { backToSignIn } from "@/app/unauthorized";
 import type { AuthClient } from "@/auth/client";
+import type { ConnectCallMedia } from "@/calls/media";
 import { OrgProvider } from "@/components/org-context";
 import { forgetComposerDrafts } from "@/hooks/useComposerDraft";
 import { createI18n, type LocaleCode, setLocale } from "@/i18n";
@@ -65,6 +66,16 @@ export const afterSealing = (check: () => void) => waitFor(check, { timeout: 10_
 
 export const screen = () => within(document.body);
 
+/** A routine's row, by its name. */
+export const routineRow = (name: string) =>
+  screen().getByText(name, { selector: ".routine-row__name > span" }).closest("li") as HTMLElement;
+/** Opens a row, and hands back the details. */
+export async function openRoutine(name: string) {
+  fireEvent.click(within(routineRow(name)).getByRole("button"));
+  await settle(4);
+  return screen().getByRole("dialog", { name });
+}
+
 /** Opens the ⋯ ("Mais opções") inside `scope` from the keyboard, as Radix menus open in a test, and returns the menu. */
 export async function openMore(scope: HTMLElement) {
   const trigger = within(scope).getByRole("button", { name: "Mais opções" });
@@ -104,6 +115,38 @@ export async function pickMore(scope: HTMLElement, name: string) {
   if (!item) throw new Error(`no "${name}" in the menu`);
   await act(async () => fireEvent.click(item));
   await settle(4);
+}
+
+/** A row of an agent's Apps tab (an app, a mailbox, a database, Approvals…), by its name; null when it isn't there. */
+export const agentAppRow = (name: string): HTMLElement | null =>
+  [...document.querySelectorAll<HTMLElement>(".ac-setrow--mark")].find(
+    (row) => row.querySelector(".ac-setrow__title")?.textContent === name,
+  ) ?? null;
+
+const topDialog = () => screen().getAllByRole("dialog").at(-1) as HTMLElement;
+
+/** Opens that row, and hands back its dialog. */
+export async function openAgentApp(name: string) {
+  const row = agentAppRow(name);
+  if (!row) throw new Error(`no "${name}" on the Apps tab`);
+  await act(async () => fireEvent.click(row));
+  await settle(6);
+  return topDialog();
+}
+
+/** Gives the agent an app it doesn't use yet, from "Adicionar app", and hands back the dialog it opens. */
+export async function addAgentApp(name: string) {
+  const trigger = screen().getByRole("button", { name: "Adicionar app" });
+  trigger.focus();
+  await act(async () => fireEvent.keyDown(trigger, { key: "Enter" }));
+  await settle(4);
+  const item = within(screen().getByRole("menu"))
+    .getAllByRole("menuitem")
+    .find((i) => entryName(i) === name);
+  if (!item) throw new Error(`no "${name}" to add`);
+  await act(async () => fireEvent.click(item));
+  await settle(6);
+  return topDialog();
 }
 
 /**
@@ -165,7 +208,15 @@ export function talkState(line: Element | null | undefined) {
  * never answers): what streams only while on screen, like the browser card in the conversation, streams. Returns
  * the undo.
  */
-export function onScreen(selector: string) {
+export const onScreen = (selector: string) => observedAs(selector, true);
+
+/**
+ * Elements matching `selector` are out of view once observed: a request waiting for you (`[data-ask-id]`) is then
+ * one the activity bar speaks for. Returns the undo.
+ */
+export const offScreen = (selector: string) => observedAs(selector, false);
+
+function observedAs(selector: string, isIntersecting: boolean) {
   const native = globalThis.IntersectionObserver;
   globalThis.IntersectionObserver = class {
     answer: IntersectionObserverCallback;
@@ -174,7 +225,7 @@ export function onScreen(selector: string) {
     }
     observe(target: Element) {
       if (target.matches(selector))
-        this.answer([{ isIntersecting: true, target } as IntersectionObserverEntry], this as never);
+        this.answer([{ isIntersecting, target } as IntersectionObserverEntry], this as never);
     }
     unobserve() {}
     disconnect() {}
@@ -265,6 +316,8 @@ export async function renderApp(
     strict?: boolean;
     /** A reload of the same browser: keep what this browser wrote down (unsent composer text). */
     reload?: boolean;
+    /** Calls' media, when the test brings its own. */
+    connectCall?: ConnectCallMedia;
   },
 ) {
   // Unsent composer text lives in localStorage, a flow's way back in sessionStorage: an app starts like a fresh
@@ -283,6 +336,7 @@ export async function renderApp(
   const services: AppServices = makeServices(options.api, options.auth, options.createSocket ?? sockets.factory, () =>
     backToSignIn({ router, ...services }),
   );
+  if (options.connectCall) services.connectCall = options.connectCall;
   const router = createRouter({
     routeTree,
     history: createMemoryHistory({ initialEntries: [path] }),

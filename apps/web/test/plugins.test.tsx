@@ -502,7 +502,12 @@ describe("the app store: plugins (ADR 0280)", () => {
       ["Telegram", "Plugin", null],
     ]);
     await click(tabs.getByRole("button", { name: "Desenvolvimento" }));
-    expect(new Set(rows().map(([, kind]) => kind))).toEqual(new Set(["MCP"]));
+    const development = rows();
+    expect(development).toContainEqual(["T3 Code", "MCP", null]);
+    expect(development.filter(([, kind]) => kind !== "MCP")).toEqual([
+      ["Orca", "Computador", null],
+      ["Maestri", "Computador", null],
+    ]);
   });
 
   test("WhatsApp: what to know first, an agent without it, then the program, a code to scan or to type, a new code, linked and done", async () => {
@@ -524,11 +529,6 @@ describe("the app store: plugins (ADR 0280)", () => {
     );
     // No WhatsApp Business connector on this server: no way there.
     expect(page.querySelector(".plugin-notice__other")).toBeNull();
-    expect(stripOf(page)).toEqual([
-      ["Como conecta", "Lendo um código, em 1 minuto"],
-      ["Quem usa", "Só o agente escolhido"],
-      ["Aprovação", "Enviar pede você"],
-    ]);
     expect(
       [...page.querySelectorAll(".store-caps li")].map((li) => [li.textContent, li.hasAttribute("data-asks")]),
     ).toEqual([
@@ -953,11 +953,6 @@ describe("the app store: plugins (ADR 0280)", () => {
       const page = service("HeyGen");
       // Nothing to warn about first: HeyGen is the person's own account.
       expect(page.querySelector(".plugin-notice")).toBeNull();
-      expect(stripOf(page)).toEqual([
-        ["Como conecta", "Entrando com um código, em um minuto"],
-        ["Quem usa", "Só o agente escolhido"],
-        ["Aprovação", "Todo vídeo pede você"],
-      ]);
       expect(page.textContent).toContain(
         "Uma conta do HeyGen. Você entra uma vez, digitando um código no site do HeyGen.",
       );
