@@ -186,6 +186,8 @@ test("a drawing of parts used by parts is never drawn past what a page can; an o
   for (const crafted of [
     parts("a", again),
     parts("%61"),
+    drawing(9).replaceAll('id="a', 'id="a%z').replaceAll('"#a', '"#%61%z'),
+    drawing(9).replaceAll('"#a', '"#a&#10;'),
     ...[")", " ", "&apos;", "("].map((c) => drawing(9).replaceAll('"a', `"l${c}`).replaceAll('"#a', `"#l${c}`)),
     loops,
     drawing(9).replace(/<use href="(#a\d)"\/>/g, '<use><set attributeName="href" to="$1"/></use>'),
@@ -196,6 +198,11 @@ test("a drawing of parts used by parts is never drawn past what a page can; an o
     expect(dialog.querySelector(".file-view--image img")).toBeNull();
     cleanup();
   }
+  // As diagram programs write one: the drawing's own id begins the id of every part it uses.
+  const diagram = `<svg id="d" xmlns="http://www.w3.org/2000/svg"><marker id="d_end"><path/></marker>${'<path marker-end="url(#d_end)" style="marker-start:url(\'#d_end\');fill:#d"/>'.repeat(300)}</svg>`;
+  dialog = await opened("flow.svg", diagram, "image/svg+xml");
+  expect(dialog.querySelector(".file-view--image img")).not.toBeNull();
+  cleanup();
   // A map holds more than that by itself, and colors name no part.
   const map = `<svg xmlns="http://www.w3.org/2000/svg"><g id="pin"/><use href="#pin"/>${'<g fill="#pin"/>'.repeat(100_001)}</svg>`;
   dialog = await opened("map.svg", map, "image/svg+xml");
