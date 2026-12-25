@@ -26,6 +26,7 @@ import {
   LONG_JOB_KINDS,
   type MachineStatus,
   openDm,
+  openPersonAgentDm,
   postPauseCards,
   queueOnRun,
   type RoutineBrief,
@@ -1029,7 +1030,7 @@ describe("the outbox", () => {
 
 test("a program its run kept is started again, after a restart, where the routine reports; paused, in the owner's DM", async () => {
   f = await setup({ machines: true });
-  const { run, room, routine } = await backgroundRun({ ownRoom: true });
+  const { run, routine } = await backgroundRun({ ownRoom: true });
   await f.db.update(schema.agentRuns).set({ status: "done" }).where(eq(schema.agentRuns.id, run.id));
   await f.db.update(schema.agents).set({ ownerUserId: f.owner.id }).where(eq(schema.agents.id, f.agent.id));
   const { machineId } = await pairMachine(f, f.owner.id, f.org.id);
@@ -1055,7 +1056,8 @@ test("a program its run kept is started again, after a restart, where the routin
   expect(woke?.runs).toMatchObject([{ channelId: f.general.id, background: false }]);
 
   await f.db.update(schema.routines).set({ active: false }).where(eq(schema.routines.id, routine.id));
+  const dm = await openPersonAgentDm(f.db, f.org.id, f.owner.id, f.agent.id);
   const paused = await restarted(2);
-  expect([f.general.id, room.id]).not.toContain(paused?.message.channelId as string);
+  expect(paused?.message.channelId).toBe(dm.id);
   expect(paused?.runs).toHaveLength(1);
 });

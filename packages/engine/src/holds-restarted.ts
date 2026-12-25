@@ -1,45 +1,58 @@
 import type { PubSub } from "@agenteschat/adapters";
-import { and, type Database, desc, eq, gt, inArray, isNotNull, lte, or, schema, sql } from "@agenteschat/db";
+import {
+  and,
+  type Database,
+  desc,
+  eq,
+  gt,
+  gte,
+  inArray,
+  isNotNull,
+  isNull,
+  lte,
+  or,
+  schema,
+  sql,
+} from "@agenteschat/db";
 import { getAgentCached } from "./agents";
 import { routineBriefOfRun } from "./background";
 import { deliverNotice, publishDelivery } from "./delivery";
-import { openPersonAgentDm } from "./dms";
+import { personAgentDmKey } from "./dms";
 import { stillHere } from "./follow-through";
 import { routineDeliveryBlock } from "./hand-off";
-import type { HoldRow } from "./machine-holds";
+import { type HoldRow, notKeptAgain } from "./machine-holds";
 import { getMachineById } from "./machines";
 import type { Notice } from "./notices";
 import { deliverNoticeToRun, lateNoticeSent } from "./run-resume";
 
-const { agentRuns, machineHolds } = schema;
+const { agentRuns, channelMembers, channels, machineHolds } = schema;
 
 /** Restarts in a day that wake an agent: past them (a computer that keeps restarting) its next turn reads it instead. */
 const MAX_RESTART_WAKES_A_DAY = 3;
 const DAY_MS = 24 * 3600_000;
 
-/** What the agent reads: only it does (`AGENT_ONLY_NOTICES`). */
+/**
+ * What the agent reads: only it does (`AGENT_ONLY_NOTICES`), but the message is served to every reader of its
+ * conversation, so a program's command is never in it: `keep_running` gives it.
+ */
 function restartedText(computer: string, holds: HoldRow[]) {
   const lines = holds.map((h) => {
     const until = h.until ? `, until ${h.until.toISOString()}` : "";
-    const how = h.browser
-      ? "your browser, on the page it showed"
-      : h.restart
-        ? `start it again with: ${h.restart}`
-        : "no command was kept, find how you started it";
-    return `- "${h.what}" (${h.why})${until}: ${how}`;
+    return `- "${h.what}" (${h.why})${until}${h.browser ? ": your browser, on the page it showed" : ""}`;
   });
   return [
     `"${computer}" restarted, and what you kept running on it stopped:`,
     ...lines,
-    "Look first at what already runs there: a service may have brought it back. Start again what doesn't, then keep each one with `keep_running` again, with its `restart`. Leave out what is no longer needed, and all of it if you no longer work on that computer. Say nothing of this to anyone unless one doesn't start.",
+    "First call `keep_running` with no arguments: it lists what you keep now and the command that starts each of these again (none: find how you started it). Look too at what already runs there: a service may have brought it back. Start again what doesn't run, then keep each one with `keep_running` again, with its `restart`. Leave out what is no longer needed, and all of it if you no longer work on that computer. Say nothing of this to anyone unless one doesn't start.",
   ].join("\n");
 }
 
 /**
  * Job `machine.holds_restarted` (ADR 0176): the agent whose programs, or browser, ended with a restart of its computer
  * is woken once to start them again, in the conversation of the run that last kept one (a routine's: where it
- * reports), for whoever is behind that run. When the agent can't answer there any more, in its DM with its owner, for
- * nobody. People see nothing of it unless the agent writes.
+ * reports), for whoever is behind that run. When the agent can't answer there any more, in the DM it has with its
+ * owner, for nobody; none is opened for it, since the owner would see an empty one, and its next turn reads it instead.
+ * What it kept again by itself meanwhile is left out. People see nothing of it unless the agent writes.
  */
 export async function wakeForRestartedHolds(
   deps: { db: Database; pubsub?: PubSub },
@@ -75,14 +88,26 @@ export async function wakeForRestartedHolds(
       ),
     );
   if ((day?.restarts ?? 0) > MAX_RESTART_WAKES_A_DAY) return null;
+  const since = await db
+    .select()
+    .from(machineHolds)
+    .where(
+      and(
+        eq(machineHolds.orgId, orgId),
+        eq(machineHolds.agentId, agentId),
+        gte(machineHolds.createdAt, newest.endedAt),
+      ),
+    );
+  const stopped = notKeptAgain(holds, since);
+  if (stopped.length === 0) return null;
   const machine = await getMachineById(db, newest.machineId);
   const notice: Notice = {
     kind: "wait_result",
     from: "The computer's restart",
-    text: restartedText(machine?.name ?? "Your computer", holds),
+    text: restartedText(machine?.name ?? "Your computer", stopped),
     refs: { waitId: newest.id },
   };
-  const keptBy = holds.find((h) => h.runId)?.runId;
+  const keptBy = stopped.find((h) => h.runId)?.runId;
   const delivered = await db.transaction(async (tx) => {
     const [run] = keptBy
       ? await tx
@@ -107,7 +132,21 @@ export async function wakeForRestartedHolds(
       );
     }
     if (!agent.ownerUserId) return null;
-    const dm = await openPersonAgentDm(tx, orgId, agent.ownerUserId, agentId);
+    const [dm] = await tx
+      .select({ id: channels.id })
+      .from(channels)
+      .innerJoin(
+        channelMembers,
+        and(eq(channelMembers.channelId, channels.id), eq(channelMembers.userId, agent.ownerUserId)),
+      )
+      .where(
+        and(
+          eq(channels.orgId, orgId),
+          eq(channels.dmKey, personAgentDmKey(agent.ownerUserId, agentId)),
+          isNull(channels.archivedAt),
+        ),
+      );
+    if (!dm) return null;
     if (await lateNoticeSent(tx, { orgId, agentId, channelId: dm.id }, newest.id)) return null;
     return deliverNotice(tx, {
       orgId,

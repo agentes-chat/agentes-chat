@@ -155,13 +155,17 @@ A program or browser hold ends with a restart of the computer, and its agent onl
 off until somebody wrote to it.
 
 - `keep_running` takes `restart` (up to 1000 characters), the command that starts the program again, kept on the hold
-  (`machine_holds.restart`) with credentials masked. Changing a hold keeps it unless a new one is given. People don't
-  see it.
+  (`machine_holds.restart`) with what looks like a credential masked (`redactCredentials`). Changing a hold keeps it
+  unless a new one is given. No message carries it: the agent gets it from `keep_running`, which says when a part is
+  masked.
 - At the hello after a restart, each agent whose program or browser holds ended `restarted` gets one job
   (`machine.holds_restarted`), due within the next two minutes at random, since a host's reboot brings many computers
-  back at once. It wakes the agent with what stopped, why it ran and its command (`wakeForRestartedHolds`), in the
-  conversation of the run that last kept one of them (a routine's: where it reports), for whoever is behind that run. An
-  agent that can't answer there any more is woken in its DM with its owner, for nobody; without an owner, not at all.
+  back at once. It wakes the agent with what stopped and why it ran (`wakeForRestartedHolds`), in the conversation of
+  the run that last kept one of them (a routine's: where it reports), for whoever is behind that run. An agent that can't
+  answer there any more is woken in the DM it has with its owner, for nobody; with none, not at all, since a new DM
+  would show up empty in the owner's list.
+- The job is queued in the transaction that ends the holds. It leaves out what the agent kept again meanwhile, by its
+  command or its name, and wakes nobody when nothing is left.
 - The server runs nothing by itself: the agent does, under its own approvals level, after looking at what already runs
   (a service may have brought the program back).
 - The notice is a `wait_result`, which only its agent reads, and the turn may end in silence. People hear of it only when

@@ -1,6 +1,6 @@
 import { afterEach, expect, test } from "bun:test";
 import { CODEX_WINDOWS_PROTOCOL, orgTopic } from "@agenteschat/adapters";
-import { and, eq, isNotNull, schema } from "@agenteschat/db";
+import { and, eq, isNotNull, isNull, schema, sql } from "@agenteschat/db";
 import {
   agentHoldsFor,
   createAgentRuns,
@@ -8,10 +8,13 @@ import {
   HOLDS_RESTARTED_JOB,
   insertMessage,
   KEEP_RUNNING_GUIDANCE,
+  listDms,
+  listMessages,
   MAX_HOLDS_PER_AGENT,
   type MachineHub,
   type OutboxJob,
   openPersonAgentDm,
+  reconcileHolds,
   replyPolicyFor,
   stopAgentHold,
   type ToolContext,
@@ -369,7 +372,12 @@ test("a restart wakes the agent once to start its programs again, where it kept 
   if (!notice) throw new Error("not told");
   const { text, refs } = notice.meta.notice as { text: string; refs: Record<string, string> };
   expect(refs.runId).toBe(t.ctx.runId);
-  expect(text).toContain(`"${BOT.what}" (${BOT.why}): start it again with: ${command}`);
+  expect(text).toContain(`"${BOT.what}" (${BOT.why})`);
+  // The message is served to whoever reads the conversation: the command is the agent's alone.
+  const served = JSON.stringify(await listMessages(f.db, f.owner.id, f.org.id, f.general.id, { includeReplies: true }));
+  expect(served).toContain(notice.id);
+  expect(served).not.toContain("run.sh");
+  expect((await t.keep({})).content).toContain(`start it again with: ${command}`);
   expect(text).toContain('"The dashboard"');
   // A time's hold was taken again: nothing to start.
   expect(text).not.toContain("Weekend campaign");
@@ -422,7 +430,7 @@ test("a computer that keeps restarting wakes the agent three times a day, then l
   expect(await notices()).toHaveLength(4);
 });
 
-test("out of the conversation by then, the agent is woken in its DM with its owner; archived, or past its end, never", async () => {
+test("out of the conversation by then, the agent is woken in the DM it has with its owner; archived, or past its end, never", async () => {
   const t = await holdsSetup();
   await t.keep({ ...BOT, pid: 4242 });
   await endRuns();
@@ -432,6 +440,10 @@ test("out of the conversation by then, the agent is woken in its DM with its own
   await f.db.update(schema.agents).set({ ownerUserId: f.owner.id }).where(eq(schema.agents.id, f.agent.id));
   const [job] = await restart(t);
   const input = job?.payload as { agentId: string; holdIds: string[] };
+  // They never talked: no empty conversation shows up in the owner's list.
+  expect(await wakeForRestartedHolds({ db: f.db }, f.org.id, input)).toBeNull();
+  expect(await listDms(f.db, f.owner.id, f.org.id)).toEqual([]);
+  const dm = await openPersonAgentDm(f.db, f.org.id, f.owner.id, f.agent.id);
 
   await f.db.update(schema.machineHolds).set({ until: new Date(Date.now() - 1000) });
   expect(await wakeForRestartedHolds({ db: f.db }, f.org.id, input)).toBeNull();
@@ -441,11 +453,56 @@ test("out of the conversation by then, the agent is woken in its DM with its own
   await f.db.update(schema.agents).set({ archivedAt: null }).where(eq(schema.agents.id, f.agent.id));
 
   const woke = await wakeForRestartedHolds({ db: f.db }, f.org.id, input);
-  const dm = await openPersonAgentDm(f.db, f.org.id, f.owner.id, f.agent.id);
   expect(woke?.message.channelId).toBe(dm.id);
   // Nobody is behind it there: the owner didn't ask for what that other run did.
   expect(woke?.message.meta.notice).not.toHaveProperty("refs.runId");
   expect(woke?.runs).toHaveLength(1);
+});
+
+test("what the agent kept again before its wake is left out; with nothing left, nobody is woken", async () => {
+  const t = await holdsSetup();
+  await endRuns();
+  const lines = async () => (await t.keep({})).content.split("\n").filter((l) => l.includes("start it again with"));
+  // Two programs under one name, and one kept again with another command.
+  await t.keep({ ...BOT, pid: 10, restart: "./a.sh" });
+  await t.keep({ ...BOT, pid: 11, restart: "./b.sh" });
+  await t.keep({ what: "Tunnel", why: "calls come in", pid: 12, restart: "./tunnel.sh" });
+  const [first] = await restart(t);
+  await t.keep({ ...BOT, pid: 21, restart: "./b.sh" });
+  await t.keep({ what: "Tunnel", why: "calls come in", pid: 22, restart: "./tunnel.sh --port 81" });
+  expect(await lines()).toEqual([expect.stringContaining("./a.sh")]);
+  await runJob(first);
+  const [notice] = await notices();
+  if (!notice) throw new Error("not told");
+  const { text } = notice.meta.notice as { text: string };
+  expect(text.split(`"${BOT.what}"`)).toHaveLength(2);
+  expect(text).not.toContain("Tunnel");
+
+  await endRuns();
+  const second = (await restart(t)).at(-1);
+  await t.keep({ ...BOT, pid: 31, restart: "./b.sh" });
+  await t.keep({ what: "Tunnel", why: "calls come in", pid: 32, restart: "./tunnel.sh --port 81" });
+  await runJob(second);
+  expect(await notices()).toHaveLength(1);
+});
+
+test("a restart's wakes are queued with the ends themselves, before any wait on the computer", async () => {
+  const t = await holdsSetup();
+  await t.keep({ what: "Weekend campaign", why: "posts on schedule", until: inDays(1) });
+  await t.keep({ ...BOT, pid: 4242 });
+  const live = () => f.db.select().from(schema.machineHolds).where(isNull(schema.machineHolds.endedAt));
+  const hello = () =>
+    reconcileHolds({ db: f.db, call: () => new Promise<never>(() => {}) }, t.paired.machineId, { live: [], ended: [] });
+  // Not queued, not ended: the next hello finds it again.
+  await f.db.execute(sql`alter table outbox rename to outbox_away`);
+  await expect(hello()).rejects.toThrow();
+  expect(await live()).toHaveLength(2);
+  await f.db.execute(sql`alter table outbox_away rename to outbox`);
+  // The computer never answers for the time's hold.
+  void hello();
+  for (let i = 0; i < 100 && (await live()).length > 1; i++) await Bun.sleep(10);
+  expect(await live()).toHaveLength(1);
+  expect(await wakeJobs()).toHaveLength(1);
 });
 
 test("a hold keeps its restart command when it changes, with no secret in it", async () => {
@@ -455,10 +512,25 @@ test("a hold keeps its restart command when it changes, with no secret in it", a
   const [row] = await t.holds();
   expect(row?.restart).toContain("./run.sh");
   expect(row?.restart).not.toContain(key);
+  for (const secret of [
+    "BOT_TOKEN=FAKE-fake-0001 ./run.sh",
+    "./run.sh --password FAKE-fake-0001",
+    "DATABASE_URL=postgres://ada:FAKE-fake-0001@db.example.com/app ./run.sh",
+  ]) {
+    await t.keep({ ...BOT, pid: 5000, restart: secret });
+    const kept = (await t.holds()).find((h) => h.pid === 5000);
+    expect(kept?.restart).toContain("./run.sh");
+    expect(kept?.restart).not.toContain("FAKE-fake-0001");
+  }
   await t.keep({ hold: row?.id, until: inDays(1) });
-  expect((await t.holds())[0]?.restart).toBe(row?.restart as string);
+  expect((await t.holds()).find((h) => h.id === row?.id)?.restart).toBe(row?.restart as string);
   await t.keep({ hold: row?.id, restart: "./other.sh" });
-  expect((await t.holds())[0]?.restart).toBe("./other.sh");
+  expect((await t.holds()).find((h) => h.id === row?.id)?.restart).toBe("./other.sh");
+  await restart(t);
+  // The agent is told that a part is missing, only where one is.
+  const { content } = await t.keep({});
+  expect(content).toMatch(/run\.sh \(the masked part was a secret/);
+  expect(content).toMatch(/other\.sh$/m);
 });
 
 test("only on a Linux computer whose runner knows it, each agent its own user; its line says nothing of sleep", async () => {

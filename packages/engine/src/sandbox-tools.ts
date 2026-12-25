@@ -2515,7 +2515,7 @@ export function createSandboxToolSource(
           minLength: 1,
           maxLength: 1000,
           description:
-            "The command that starts the program again, from any folder, leaving it running. No secret in it: it is kept masked",
+            "The command that starts the program again, from any folder, leaving it running. No secret in it: what looks like one is kept masked",
         },
         until: { type: "string", maxLength: 40, description: "When it ends at the latest, ISO (2026-11-20T18:00:00Z)" },
         hold: {
