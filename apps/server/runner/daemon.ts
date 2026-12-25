@@ -3135,6 +3135,8 @@ export class RunnerDaemon implements RequestObserver {
       this.pairing !== null ||
       this.installer?.state()?.state === "running" ||
       this.iphone?.downloading === true ||
+      this.phones?.buildingHelper() === true ||
+      s?.browser.installingChrome() === true ||
       fix === "asking" ||
       fix === "running"
     );

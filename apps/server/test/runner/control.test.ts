@@ -9,6 +9,7 @@ import {
   type ServerFrame,
 } from "@agenteschat/adapters/machine-protocol";
 import { CONTROL_PROTOCOL_VERSION, type ControlEvent, type ControlOut } from "@agenteschat/adapters/runner-control";
+import { BrowserManager } from "../../runner/browser";
 import { windowsCodexSandbox } from "../../runner/codex-windows";
 import { configPath, readStoredConfig, type StoredConfig, writeConfig } from "../../runner/config";
 import type { Dial, Socket, SocketHandlers } from "../../runner/connection";
@@ -18,6 +19,7 @@ import { RUNNER_VERSION } from "../../runner/errors";
 import type { MachineDevice } from "../../runner/model";
 import { logoDataUrl, ORG_LOGO_MAX_BYTES, orgLogoPath } from "../../runner/org-logo";
 import type { FetchFn } from "../../runner/pairing";
+import { PhoneManager } from "../../runner/phones";
 import { askStandby, standbyAcked, standbyAnswer } from "../../runner/standby";
 import { Terminals } from "../../runner/terminal";
 import { removeDirs, tempDir, waitFor } from "./helpers";
@@ -836,6 +838,7 @@ test("the status says what quitting would cut besides the jobs: an agent between
   const c = control(home, {
     now: () => Date.now() + ahead,
     cliInstall: { fetch: () => new Promise<void>((done) => (installed = done)) },
+    phones: { env: { PATH: "" }, platform: "linux", home, dirs: [], adbServer: async () => null },
   });
   const s = await c.connect();
   const live = async () => (await c.data<{ live?: true }>({ type: "status" })).live;
@@ -852,9 +855,16 @@ test("the status says what quitting would cut besides the jobs: an agent between
   installed();
   for (let i = 0; i < 100 && (await live()); i++) await Bun.sleep(5);
   expect(await live()).toBeUndefined();
-  const terminals = spyOn(Terminals.prototype, "count").mockReturnValue(1);
-  expect(await live()).toBe(true);
-  terminals.mockRestore();
+  for (const spy of [
+    () => spyOn(Terminals.prototype, "count").mockReturnValue(1),
+    () => spyOn(PhoneManager.prototype, "buildingHelper").mockReturnValue(true),
+    () => spyOn(BrowserManager.prototype, "installingChrome").mockReturnValue(true),
+  ]) {
+    const going = spy();
+    expect(await live()).toBe(true);
+    going.mockRestore();
+    expect(await live()).toBeUndefined();
+  }
 });
 
 test.skipIf(process.platform === "win32")("agents' work goes behind the person's own programs", async () => {

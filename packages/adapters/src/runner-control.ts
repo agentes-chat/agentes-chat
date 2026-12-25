@@ -148,7 +148,7 @@ export interface ControlStatus {
   user?: string;
   /**
    * Something quitting would cut goes on here that is no job (a terminal, someone watching a screen, a sign-in, a
-   * program being installed): the app doesn't update itself meanwhile. As of this status, never sent on its own.
+   * program being installed or built): the app doesn't update itself meanwhile. As of this status, never sent on its own.
    */
   live?: true;
   /**
