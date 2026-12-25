@@ -36,6 +36,7 @@ import {
   needsAutoChoice,
   normalizeBrainModel,
   operatorRunTrace,
+  playsFirst,
   postPersonMessage,
   QUICK_TURN_NOTE,
   updateAgent,
@@ -233,6 +234,16 @@ describe("chooseAutoModel", () => {
     const judge = page("act", { act: 1 });
     expect((await chooseAutoModel(judge, input)).acts).toBeUndefined();
     expect(Object.keys(judge.calls[0]?.questions ?? {})).not.toContain("page");
+  });
+
+  test("with no judge to ask, it acts first on a page that is an instrument and thinks as usual on any other", () => {
+    const piano = 'Controls:\ne1 button "Save"\n\nInstrument: a keyboard of 84 keys, C1 to B7.';
+    for (const source of ["none", "error", "timeout"] as const) {
+      expect(playsFirst(fallbackChoice(source), piano)).toMatchObject({ tier: "medium", effort: "low", acts: true });
+      expect(playsFirst(fallbackChoice(source), "Text:\nInstruments: how to choose one").acts).toBeUndefined();
+    }
+    // A judge that answered is believed: "what is this page for?" is asked beside a piano too.
+    expect(playsFirst({ ...fallbackChoice("none"), source: "judge" }, piano).acts).toBeUndefined();
   });
 
   test("never blocks the run: a timeout, a failure or an answer off the list is medium/medium, and says why", async () => {

@@ -96,6 +96,7 @@ import {
   keptAutoChoice,
   needsAutoChoice,
   orgAutoModels,
+  playsFirst,
   withAuto,
 } from "./auto-model";
 import { routineOfRun } from "./background";
@@ -2742,7 +2743,8 @@ async function executeRunInner(
     contextBuilt = resolve;
   });
   const askAuto = (): Promise<AutoChoice> => {
-    if (!judge) return Promise.resolve(fallbackChoice("none"));
+    const playing = async (choice: AutoChoice) => playsFirst(choice, await openPage);
+    if (!judge) return playing(fallbackChoice("none"));
     const message = trigger?.body ?? topTrigger?.body ?? "";
     const computer = brainOf(agent.brain) !== "model";
     const hasTools = granted.length > 0;
@@ -2774,7 +2776,7 @@ async function executeRunInner(
         }),
       )
       .catch(() => fallbackChoice("error"))
-      .then(async (choice) => keptAutoChoice(choice, await previousHere()));
+      .then(async (choice) => keptAutoChoice(await playing(choice), await previousHere()));
   };
   const autoAsked = autoEarly ? askAuto() : null;
   /** The computer that said this run's CLI is open (`warmAtClaim`): its first turn there starts no process. */
