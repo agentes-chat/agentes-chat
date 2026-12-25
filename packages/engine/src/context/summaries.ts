@@ -22,7 +22,7 @@ import { requireChannelAccess } from "../channels";
 import { confidentialRoots, isConfidential, threadIsConfidential } from "../confidential";
 import { ConflictError } from "../errors";
 import { cutText, cutTextEnd, languageName } from "../format";
-import { forwardedOf, withForwarded } from "../forwarded";
+import { forwardedOf, withForwarded, wordsStamp } from "../forwarded";
 import type { ModelGateway } from "../gateway";
 import type { IntentWriter } from "../intent-line";
 import { createLlmJudge, type Judge } from "../judge";
@@ -222,11 +222,14 @@ const SUMMARY_SYSTEM_PERSONAL = [
 const summarySystem = async (db: Database, orgId: string) =>
   (await isPersonalWorkspace(db, orgId)) ? SUMMARY_SYSTEM_PERSONAL : SUMMARY_SYSTEM;
 
-/** SQL: a message of the thread was edited or deleted after `at`, among those up to `until` (null: all of them). */
+/**
+ * SQL: a message of the thread was edited or deleted after `at`, or one it passes on was deleted (ADR 0336), among those
+ * up to `until` (null: all of them).
+ */
 const changedAfter = (orgId: string, root: string, at: SQL, until: SQL) =>
   sql`exists (select 1 from ${messages} m
     where m.org_id = ${orgId}::uuid and (m.thread_id = ${root}::uuid or m.id = ${root}::uuid)
-      and greatest(m.edited_at, m.deleted_at) > ${at}
+      and greatest(m.edited_at, m.deleted_at, (m.meta->'forwarded'->>'changedAt')::timestamptz) > ${at}
       -- What a summary covers ends at a date of the app's, cut to the millisecond.
       and (${until} is null or date_trunc('milliseconds', m.created_at) <= ${until}))`;
 
@@ -563,7 +566,8 @@ const readerSummarySystem = (language: string) =>
  * A conversation summed up for one person who reads it (a channel's or DM's latest messages, or one thread's), in
  * their language. No words of it are stored or posted, only what the call cost. `agentId`: the agent the app shows it
  * from (the channel's lead, else the first one there this person may talk to), also in the `summary.no_model` refusal,
- * so the app can offer to ask that agent.
+ * so the app can offer to ask that agent. One of its messages edited or deleted while the model wrote (`stillAsRead`):
+ * written once more from what is there, and past that refused, never shown with words that are gone.
  */
 export async function summarizeForReader(
   deps: ContextDeps,
@@ -571,6 +575,7 @@ export async function summarizeForReader(
   orgId: string,
   channelId: string,
   threadId?: string | null,
+  again = false,
 ): Promise<{ text: string; agentId: string | null }> {
   const { db } = deps;
   const { channel } = await requireChannelAccess(db, userId, orgId, channelId);
@@ -655,7 +660,9 @@ export async function summarizeForReader(
   });
   const text = result.text.trim();
   if (!text || result.stopReason !== "end_turn") throw new ProviderError("the summary came back incomplete", true);
-  return { text, agentId };
+  if (await stillAsRead(db, orgId, read)) return { text, agentId };
+  if (again) throw new ProviderError("the conversation kept changing while it was summed up", true);
+  return summarizeForReader(deps, userId, orgId, channelId, threadId, true);
 }
 
 /**
@@ -666,12 +673,12 @@ export async function summarizeForReader(
 export async function stillAsRead(
   tx: Executor,
   orgId: string,
-  read: Pick<Message, "id" | "createdAt" | "editedAt" | "deletedAt">[],
+  read: Pick<Message, "id" | "createdAt" | "editedAt" | "deletedAt" | "meta">[],
 ): Promise<boolean> {
   if (read.length === 0) return true;
   const times = read.map((m) => m.createdAt.getTime());
   const now = await tx
-    .select({ id: messages.id, editedAt: messages.editedAt, deletedAt: messages.deletedAt })
+    .select({ id: messages.id, editedAt: messages.editedAt, deletedAt: messages.deletedAt, meta: messages.meta })
     .from(messages)
     .where(
       and(
@@ -685,9 +692,8 @@ export async function stillAsRead(
       ),
     )
     .for("share");
-  const stamp = (m: Pick<Message, "editedAt" | "deletedAt">) => `${m.editedAt?.getTime()}:${m.deletedAt?.getTime()}`;
-  const stamps = new Map(now.map((m) => [m.id, stamp(m)]));
-  return read.every((m) => stamps.get(m.id) === stamp(m));
+  const stamps = new Map(now.map((m) => [m.id, wordsStamp(m)]));
+  return read.every((m) => stamps.get(m.id) === wordsStamp(m));
 }
 
 /**

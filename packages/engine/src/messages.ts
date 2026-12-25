@@ -44,8 +44,8 @@ import {
   publishUserEvent,
 } from "./events";
 import { cutText, cutTextEnd, inertLinks, splitMarkdown } from "./format";
-import { forwardParts } from "./forward";
-import { forwardedOf } from "./forwarded";
+import { dropForwardCopies, forwardParts, insertForwarding } from "./forward";
+import { forwardedOf, wordsGone } from "./forwarded";
 import { pictureSize } from "./image-size";
 import {
   appAuthorOf,
@@ -1976,10 +1976,15 @@ export async function postPersonMessage(
           parseMentionHandles(input.body),
         )
       : null;
-  const posted = pickup
-    ? await deps.db.transaction(async (tx) => {
-        const handled = { startRuns: false, deliver: false, handled: true };
-        const post = await insertMessageWithRuns(tx, sent, handled);
+  const handled = { startRuns: false, deliver: false, handled: true };
+  const insert = (tx: Executor, options: Parameters<typeof insertMessageWithRuns>[2]) =>
+    passed
+      ? insertForwarding(tx, orgId, passed, () => insertMessageWithRuns(tx, sent, options))
+      : insertMessageWithRuns(tx, sent, options);
+  const plain = input.quiet ? handled : { startRuns: true };
+  const posting = pickup
+    ? deps.db.transaction(async (tx) => {
+        const post = await insert(tx, handled);
         if (post.duplicate) return { ...post, card: null };
         const answer = await insertMessageWithRuns(
           tx,
@@ -1996,14 +2001,14 @@ export async function postPersonMessage(
         );
         return { ...post, card: answer.message };
       })
-    : {
-        ...(await insertMessageWithRuns(
-          deps.db,
-          sent,
-          input.quiet ? { startRuns: false, deliver: false, handled: true } : { startRuns: true },
-        )),
+    : (passed ? deps.db.transaction((tx) => insert(tx, plain)) : insert(deps.db, plain)).then((post) => ({
+        ...post,
         card: null,
-      };
+      }));
+  const posted = await posting.catch(async (error: unknown) => {
+    if (passed && deps.files) await dropForwardCopies(deps.files, orgId, passed);
+    throw error;
+  });
   const { message, runs, blocked, steered, answered, reopened, duplicate } = posted;
   if (duplicate) return resendView(deps, orgId, message);
   void wakeForRuns(deps.db, orgId, message.id, runs);
@@ -2498,7 +2503,7 @@ export async function workRequest(db: Executor, orgId: string, channelId: string
 function replyRefOf(row: QuotedRow): ReplyRef {
   const media = mediaOf(row.meta);
   const voice = voiceOf(row.meta);
-  return {
+  const ref: ReplyRef = {
     messageId: row.id,
     threadId: row.threadId,
     ...quotedAuthor(row),
@@ -2507,6 +2512,7 @@ function replyRefOf(row: QuotedRow): ReplyRef {
     // A voice message with typed text is quoted by that text (`readableBody`), else named as one.
     ...(voice ? (voice.text ? {} : { mediaKind: "voice" as const }) : media ? { mediaKind: media.kind } : {}),
   };
+  return wordsGone(row) ? goneReply(ref) : ref;
 }
 
 /** `meta.quotes` ("Citar"): the passages a message quotes, in order, each with where it came from. */
@@ -2556,7 +2562,7 @@ export function copiesOf(
   sourceId: string,
   source: QuotedRow | null | undefined,
 ): { replyTo?: ReplyRef; quotes?: QuoteRef[] } | undefined {
-  const live = source && !source.deletedAt ? source : null;
+  const live = source && !wordsGone(source) ? source : null;
   const reply = meta.replyTo as ReplyRef | null | undefined;
   const quotes = Array.isArray(meta.quotes) ? (meta.quotes as QuoteRef[]) : [];
   const next: { replyTo?: ReplyRef; quotes?: QuoteRef[] } = {};

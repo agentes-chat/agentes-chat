@@ -20,6 +20,7 @@ import { agentIdsSeen, isPlaybook, ownsAgent, readsPlaybook, seesAgentDetails } 
 import { caches, rulesPresenceKey } from "../cache";
 import { isAgentOnlyDm, personAgentDmKey } from "../dms";
 import { ConflictError, ForbiddenError, NotFoundError, ValidationError } from "../errors";
+import { wordsGone } from "../forwarded";
 import { type Judge, triesToChangePermissions } from "../judge";
 import { can, getMembership, type Membership, requirePermission } from "../organizations";
 import { enqueue } from "../outbox";
@@ -218,11 +219,11 @@ export async function requireLiveSources(
   const ids = [...new Set(input.sourceIds ?? [])];
   if (ids.length === 0 || !goesWithSources(input)) return;
   const sources = await tx
-    .select({ deletedAt: messages.deletedAt })
+    .select({ body: messages.body, meta: messages.meta, deletedAt: messages.deletedAt })
     .from(messages)
     .where(and(eq(messages.orgId, input.orgId), inArray(messages.id, ids)))
     .for("share");
-  if (sources.length === ids.length && sources.every((m) => m.deletedAt))
+  if (sources.length === ids.length && sources.every(wordsGone))
     throw new ConflictError("Not saved: the message this came from was deleted");
 }
 

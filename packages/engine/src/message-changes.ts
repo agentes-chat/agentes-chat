@@ -41,6 +41,8 @@ import { forgetSummariesOf } from "./context/summaries";
 import { requireDmWriter } from "./dms";
 import { ConflictError, ForbiddenError, NotFoundError, ValidationError } from "./errors";
 import { publishChannelEvent, publishListChanged, publishMessageChanged, publishMessageCreated } from "./events";
+import { eraseForwards, type Followed, followForwards, followSources, noteTrashed } from "./forward";
+import { forwardedOf, wordsGone, wordsGoneSql } from "./forwarded";
 import { inMillisecondOf, PLACE_KEPT_MS } from "./message-place";
 import { voiceOf } from "./message-preview";
 import {
@@ -80,15 +82,19 @@ import { keptOrg } from "./workspace-deletion";
 
 const {
   agentActions,
+  agentMailItems,
   agentRuns,
+  approvals,
   artifacts,
   channelMembers,
   channels,
   contextItems,
   issues,
+  liveDocs,
   messages,
   messageVersions,
   missionDeliveries,
+  messageForwards,
   missionReviews,
   organizations,
 } = schema;
@@ -97,8 +103,8 @@ const {
  * Editing, deleting and bringing back a message (ADR 0336). The row in `messages` always says what the message says
  * now; what it said before is in `message_versions`, and a deleted row holds no words at all (the database's own
  * trigger, `messages_keep_deleted_empty`). Everything that copied its words is written again in the same transaction:
- * the replies and quotes, the inboxes, the search index, the summaries and what was remembered from it alone. Neither
- * starts a run or tells anybody anew.
+ * the replies and quotes, the inboxes, the search index, the summaries and what was remembered from it alone. A
+ * message that passed it on elsewhere follows a delete, never an edit. Neither starts a run or tells anybody anew.
  */
 
 /** How long a deleted message waits for Undo before its words are erased: as long as a file in the trash. */
@@ -211,7 +217,8 @@ export async function editMessage(
     throw new ConflictError("This message can't be edited", "message.not_editable");
   }
   const body = input.body.trim();
-  if (body === "" && fileIdsOf(message.meta).length === 0) throw new ValidationError("Message is empty");
+  if (body === "" && fileIdsOf(message.meta).length === 0 && !forwardedOf(message.meta))
+    throw new ValidationError("Message is empty");
   if (body.length > MAX_MESSAGE_LENGTH) {
     throw new ValidationError(`Message is longer than ${MAX_MESSAGE_LENGTH} characters`, "message.too_long", {
       length: body.length,
@@ -317,7 +324,6 @@ export async function deleteMessage(deps: MessageChangeDeps, userId: string, org
     const before = await locked(tx, message);
     if (before.deletedAt) return null;
     const held = { db: tx, pubsub: events.pubsub };
-    const fileIds = deps.artifacts ? await filesOfItsOwn(tx, before) : [];
     const [after] = await tx
       .update(messages)
       .set({ deletedAt: NOW })
@@ -325,6 +331,17 @@ export async function deleteMessage(deps: MessageChangeDeps, userId: string, org
       .returning();
     if (!after) throw new NotFoundError("Message not found");
     const { learned, proposals } = await forgetLearned(held, before);
+    const passedOn = await followForwards(tx, before);
+    const renamed = await settle(held, before, after);
+    for (const copy of passedOn) {
+      renamed.push(copy.after, ...(await settle(held, copy.before, copy.after)));
+      if (!wordsGone(copy.after)) continue;
+      const its = await forgetLearned(held, copy.after);
+      learned.push(...its.learned);
+      proposals.push(...its.proposals);
+    }
+    // Once no message that passed it on shows its files anymore.
+    const fileIds = deps.artifacts ? await filesOfItsOwn(tx, before) : [];
     const undo: DeletedWith = {
       mentionedUserIds: before.mentionedUserIds,
       learned,
@@ -333,9 +350,11 @@ export async function deleteMessage(deps: MessageChangeDeps, userId: string, org
     await tx
       .insert(messageVersions)
       .values({ ...versionOf(before, "delete", userId), body: before.body, meta: { ...before.meta, undo } });
-    const renamed = await settle(held, before, after);
-    for (const id of fileIds)
-      if (deps.artifacts) await deleteArtifact({ ...deps.artifacts, ...held }, userId, orgId, id);
+    if (deps.artifacts) {
+      const files = { ...deps.artifacts, ...held };
+      for (const id of fileIds) await deleteArtifact(files, userId, orgId, id);
+      for (const copy of passedOn) await trashCopies(files, copy);
+    }
     if (learned.length > 0) await publishListChanged(events.pubsub, orgId, "memory");
     await recordAudit(tx, {
       orgId,
@@ -381,7 +400,7 @@ export async function restoreMessage(
     const sealed = !kept?.meta.confidential && (await threadIsConfidential(tx, orgId, before.threadId ?? before.id));
     if (!kept || sealed) throw new NotFoundError("This message can't come back", "message.erased");
     const { undo, ...meta } = kept.meta as Record<string, unknown> & { undo: DeletedWith };
-    const [after] = await tx
+    const [restored] = await tx
       .update(messages)
       .set({
         deletedAt: null,
@@ -391,12 +410,19 @@ export async function restoreMessage(
       })
       .where(and(eq(messages.id, before.id), inMillisecondOf(messages.createdAt, before.createdAt)))
       .returning();
-    if (!after) throw new NotFoundError("Message not found");
+    if (!restored) throw new NotFoundError("Message not found");
+    // What it passes on may be gone meanwhile.
+    const own = await followSources(tx, restored, undo.fileIds);
+    const after = own?.after ?? restored;
     // That it was deleted and came back stays on record; its words are in the row again.
     await tx.update(messageVersions).set({ body: "", meta: {} }).where(eq(messageVersions.id, kept.id));
     await tx.insert(messageVersions).values(versionOf(before, "restore", userId));
     const held = { db: tx, pubsub: events.pubsub };
     const renamed = await settle(held, before, after);
+    const passedOn = await followForwards(tx, after);
+    for (const copy of passedOn) renamed.push(copy.after, ...(await settle(held, copy.before, copy.after)));
+    const files = deps.artifacts && { ...deps.artifacts, ...held };
+    if (files) for (const copy of [...(own ? [own] : []), ...passedOn]) await trashCopies(files, copy);
     const { proposals, cards } = await rememberAgain(held, orgId, undo.learned);
     if (undo.learned.length > 0) await publishListChanged(events.pubsub, orgId, "memory");
     await recordAudit(tx, {
@@ -406,15 +432,25 @@ export async function restoreMessage(
       target: { type: "message", id: before.id },
       details: { channelId: before.channelId },
     });
-    return { after, fileIds: undo.fileIds, changed: [...renamed, ...cards], proposals };
+    const shown = new Set(fileIdsOf(after.meta));
+    return {
+      after,
+      fileIds: undo.fileIds.filter((id) => shown.has(id)),
+      copies: [own, ...passedOn].flatMap((copy) => copy?.back ?? []),
+      changed: [...renamed, ...cards],
+      proposals,
+    };
   });
   await events.flush();
   for (const m of back?.changed ?? []) await tell(deps, m, true);
   if (back) await proposalsBack(deps, back.proposals).catch(() => {});
   // One that can't come back (deleted for good meanwhile, no storage left) says so on the message, as any removed file.
-  if (deps.artifacts)
+  if (deps.artifacts) {
     for (const id of back?.fileIds ?? [])
       await restoreArtifact(deps.artifacts, userId, orgId, id).catch(() => undefined);
+    // Of whoever passed it on, who may not be here to open them anymore.
+    for (const id of back?.copies ?? []) await restoreArtifact(deps.artifacts, null, orgId, id).catch(() => undefined);
+  }
   return tell(deps, back?.after ?? message, back !== null);
 }
 
@@ -486,7 +522,7 @@ async function settle(deps: { db: Database; pubsub: PubSub }, before: Message, a
   await rewriteAnswers(deps, before, after);
   await renameSessionOf(deps, before, after);
   // Brought back, a message has no news to give again: its items went with it.
-  if (!before.deletedAt) await requoteNotifications(deps, after);
+  if (!wordsGone(before)) await requoteNotifications(deps, after);
   await followThreadName(deps, { ...after, id: after.threadId ?? id });
   const renamed: Message[] = [];
   for (const root of await renameRangesOf(tx, before, after))
@@ -630,7 +666,7 @@ async function forgetLearned(deps: { db: Database; pubsub: PubSub }, m: Message)
         eq(contextItems.orgId, orgId),
         inArray(contextItems.id, [...new Set([...learned, ...profiles].map((i) => i.id))]),
         sql`not exists (select 1 from unnest(${contextItems.sourceIds}) as s(id) where not exists (
-          select 1 from ${messages} g where g.org_id = ${orgId}::uuid and g.id = s.id and g.deleted_at is not null))`,
+          select 1 from ${messages} g where g.org_id = ${orgId}::uuid and g.id = s.id and ${wordsGoneSql(sql`g`)}))`,
       ),
     );
   const gone = new Set(nothingLeft.map((i) => i.id));
@@ -728,6 +764,12 @@ async function forgetLearned(deps: { db: Database; pubsub: PubSub }, m: Message)
   for (const { sourceIds, kept } of forgotten) {
     const others = sourceIds.filter((id) => id !== m.id);
     if (others.length === 0) continue;
+    // One that only passed a deleted message on has no version of its own: that one's Undo brings it back.
+    const passed = await tx
+      .select({ ids: messageForwards.sourceIds })
+      .from(messageForwards)
+      .where(and(eq(messageForwards.orgId, orgId), inArray(messageForwards.messageId, others)));
+    others.push(...passed.flatMap((f) => f.ids).filter((id) => id !== m.id));
     await tx
       .update(messageVersions)
       .set({
@@ -849,11 +891,11 @@ const FILE_SEARCH = 5_000;
 
 /**
  * The files uploaded for this message and used nowhere else: its writer's, in this conversation, never filed in a
- * folder, changed, shared or talked about, on no other message of the workspace, on no task and in no mission's
- * delivery. In doubt it stays: it is still theirs to delete in the Drive.
+ * folder, changed, shared or talked about, on no other message of the workspace, on no task, in no mission's delivery
+ * and in no email an agent sent or waits to send (ADR 0333). In doubt it stays: it is still theirs to delete in the
+ * Drive. `ids`: only these of them.
  */
-async function filesOfItsOwn(tx: Executor, m: Message): Promise<string[]> {
-  const ids = fileIdsOf(m.meta);
+async function filesOfItsOwn(tx: Executor, m: Message, ids = fileIdsOf(m.meta)): Promise<string[]> {
   if (ids.length === 0 || !m.authorUserId) return [];
   const [task] = await tx
     .select({ id: issues.id })
@@ -868,7 +910,10 @@ async function filesOfItsOwn(tx: Executor, m: Message): Promise<string[]> {
       and(
         eq(artifacts.orgId, m.orgId),
         inArray(artifacts.id, ids),
-        eq(artifacts.kind, "file"),
+        // A copy made to pass a message on may be of any kind: a live file nobody has written in since.
+        sql`(${artifacts.kind} = 'file' or (exists (select 1 from ${messageForwards} f where f.message_id = ${m.id}::uuid
+            and f.brought->'files' @> jsonb_build_array(jsonb_build_object('id', ${artifacts.id}, 'copied', true)))
+          and not exists (select 1 from ${liveDocs} d where d.artifact_id = ${artifacts.id} and d.edited_at > d.created_at)))`,
         eq(artifacts.channelId, m.channelId),
         eq(artifacts.createdByType, "person"),
         eq(artifacts.createdById, m.authorUserId),
@@ -880,6 +925,11 @@ async function filesOfItsOwn(tx: Executor, m: Message): Promise<string[]> {
         sql`${artifacts.createdAt} > ${new Date(m.createdAt.getTime() - DRAFT_MS).toISOString()}::timestamptz`,
       ),
     );
+  const emailed = (file: { id: string; createdAt: Date }) => sql`exists (select 1 from ${agentMailItems} e
+      where e.org_id = ${m.orgId}::uuid and e.direction = 'out' and e.at >= ${file.createdAt.toISOString()}::timestamptz
+        and strpos(e.attachments::text, ${file.id}) > 0)
+    or exists (select 1 from ${approvals} p where p.org_id = ${m.orgId}::uuid and p.status = 'pending'
+      and strpos(p.params::text, ${file.id}) > 0)`;
   const own: string[] = [];
   for (const file of files) {
     const attached = (t: typeof issues | typeof missionReviews | typeof missionDeliveries) =>
@@ -887,7 +937,7 @@ async function filesOfItsOwn(tx: Executor, m: Message): Promise<string[]> {
     // Channel by channel, in the order of its index: no index leads to a workspace's messages by date.
     const [seen] = rowsOf<{ n: number; used: boolean | null }>(
       await tx.execute(sql`select count(*)::int as n, bool_or(x.files @> ${JSON.stringify([{ id: file.id }])}::jsonb)
-          or ${attached(issues)} or ${attached(missionReviews)} or ${attached(missionDeliveries)} as used
+          or ${attached(issues)} or ${attached(missionReviews)} or ${attached(missionDeliveries)} or ${emailed(file)} as used
         from (select o.files from ${channels} c cross join lateral (
             select o.meta->'artifacts' as files from ${messages} o
             where o.org_id = ${m.orgId}::uuid and o.channel_id = c.id
@@ -899,6 +949,17 @@ async function filesOfItsOwn(tx: Executor, m: Message): Promise<string[]> {
     if (Number(seen?.n ?? 0) <= FILE_SEARCH && !seen?.used) own.push(file.id);
   }
   return own;
+}
+
+/**
+ * The copies made for a message that passed a deleted one on go to the trash with its words, by the rule of a message's
+ * own files. By this server: who passed it on may not be here anymore.
+ */
+async function trashCopies(files: ArtifactDeps, { before, hidden }: Followed) {
+  if (hidden.length === 0) return;
+  const ids = await filesOfItsOwn(files.db, before, hidden);
+  for (const id of ids) await deleteArtifact(files, null, before.orgId, id);
+  if (ids.length > 0) await noteTrashed(files.db, before.id, ids);
 }
 
 // ── Erasing ──────────────────────────────────────────────────────────────────
@@ -932,8 +993,11 @@ export async function pruneMessageVersions(
       await db
         .delete(messageVersions)
         .where(gone ? eq(messageVersions.messageId, v.messageId) : eq(messageVersions.id, v.id));
+      if (gone) await db.delete(messageForwards).where(eq(messageForwards.messageId, v.messageId));
       if (gone) erased++;
     }
-    if (due.length < PRUNE_PAGE) return erased;
+    if (due.length < PRUNE_PAGE) break;
   }
+  await eraseForwards(db);
+  return erased;
 }

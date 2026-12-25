@@ -21,6 +21,7 @@ import { decidableBySql } from "./approvals";
 import { isConfidential } from "./confidential";
 import { NotFoundError, ValidationError } from "./errors";
 import { publishUserEvent } from "./events";
+import { wordsGone } from "./forwarded";
 import { queueLiveActivity } from "./live-activity-queue";
 import { type PreviewMeta, readableBody, snippetOf } from "./message-preview";
 import type { Message } from "./messages";
@@ -1337,7 +1338,7 @@ export async function requoteNotifications(
   >,
 ): Promise<void> {
   const { id, orgId } = message;
-  const words = message.deletedAt ? null : readableBody(message.body, message.meta);
+  const words = wordsGone(message) ? null : readableBody(message.body, message.meta);
   const mentions = [`mention:${id}`, `mention:issue-comment:${id}`];
   const alone = [...mentions, `dm:${id}`, `reaction:${id}`];
   // By group key alone, which has an index; a merged item's is its thread's or its task's.

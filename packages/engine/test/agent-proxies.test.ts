@@ -3,10 +3,12 @@ import { CUSTOM_PROXY_PROTOCOL } from "@agenteschat/adapters/machine-protocol";
 import { eq, schema } from "@agenteschat/db";
 import {
   type AgentProxyDeps,
+  createChannel,
   createSetupToolSource,
   createToolGateway,
   insertMessage,
   listAgentProxies,
+  postPersonMessage,
   proxiesIn,
   proxyForMachine,
   removeAgentProxy,
@@ -163,6 +165,15 @@ test("from the chat: the card holds no password; saving reads it from the messag
     })
     .returning();
   if (!noted) throw new Error("no summary");
+  // Whoever passed it on in another conversation, and what waits there for an Undo.
+  const { id: away } = await createChannel(f.db, f.owner.id, f.org.id, { name: "away", visibility: "private" });
+  const passed = await postPersonMessage({ db: f.db, pubsub: f.pubsub }, f.owner.id, f.org.id, away, {
+    body: "",
+    forward: said.id,
+  });
+  await f.db
+    .update(schema.messageForwards)
+    .set({ kept: { at: 0, forwarded: passed.meta.forwarded as Record<string, unknown>, artifacts: [], trashed: [] } });
   // What an edit or a delete kept of the address: earlier words in the body, a sealed body in the meta.
   await f.db.insert(schema.messageVersions).values({
     orgId: f.org.id,
@@ -216,6 +227,11 @@ test("from the chat: the card holds no password; saving reads it from the messag
   const [echo] = await f.db.select().from(schema.messages).where(eq(schema.messages.id, echoed.id));
   expect(echo?.body).toBe("Saving socks5://ana:•••@proxy.example.com:1080 now");
   expect(JSON.stringify(await f.db.select().from(schema.notifications))).not.toContain("s3cret");
+  const [on] = await f.db.select().from(schema.messages).where(eq(schema.messages.id, passed.id));
+  expect(on?.meta.forwarded).toMatchObject({ body: hidden?.body });
+  expect(await f.db.select().from(schema.messageForwards)).toMatchObject([
+    { kept: { forwarded: { body: hidden?.body } } },
+  ]);
   const clean = "Saved socks5://ana:•••@proxy.example.com:1080";
   expect(await f.db.select().from(schema.messageVersions)).toMatchObject([
     { body: clean, meta: { sealedBody: clean } },

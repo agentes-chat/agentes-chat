@@ -24,6 +24,7 @@ import { ConflictError, ForbiddenError, NotFoundError, ValidationError } from ".
 import { publishChannelEvent, publishMessageCreated, publishPlaceVisited, publishUserEvent } from "./events";
 import { pendingReturns } from "./follow-through";
 import { followsThreadSql, threadReadAtSql } from "./follows";
+import { wordsGone } from "./forwarded";
 import { authorIdOf } from "./integrations/author";
 import { landedAfterSql, PLACE_KEPT_MS } from "./message-place";
 import { type PreviewMeta, previewMeta, readableBody } from "./message-preview";
@@ -1568,14 +1569,16 @@ function toView(
   isAdmin: boolean,
 ): ThreadInfo {
   const last = extras.latest.get(r.id);
+  // Deleted, or it only passed on a message that was.
+  const gone = Boolean(r.deleted_at) || wordsGone({ body: r.body, meta: r.root_meta ?? {}, deletedAt: null });
   return {
     id: r.id,
     channelId: r.channel_id,
     channelName: r.channel_name,
     channelKind: r.channel_kind,
     title: r.title,
-    rootText: r.deleted_at ? DELETED_TEXT : replyExcerpt(readableBody(r.body, r.root_meta)),
-    ...(r.deleted_at ? { rootDeleted: true as const } : {}),
+    rootText: gone ? DELETED_TEXT : replyExcerpt(readableBody(r.body, r.root_meta)),
+    ...(gone ? { rootDeleted: true as const } : {}),
     rootAuthor: { type: r.author_type, id: r.author_type === "person" ? r.author_user_id : r.author_agent_id },
     state: r.state ?? "open",
     openedByReplyAt: isoOrNull(r.opened_by_reply_at ?? null),

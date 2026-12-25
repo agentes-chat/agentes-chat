@@ -14,6 +14,7 @@ import { codeSessionOfChannel } from "./code-sessions";
 import { confidentialThreadSql, isConfidential } from "./confidential";
 import { followThread, threadFollowChoices } from "./follows";
 import { cutMarked } from "./format";
+import { wordsStamp } from "./forwarded";
 import { type Assignee, assigneesOfIssue } from "./issue-assignees";
 import { fileOfConversation } from "./live/conversation";
 import { type TaskEnd, taskEndLine } from "./machine-task-text";
@@ -176,8 +177,7 @@ export async function notifyMessage(deps: NotificationDeps, orgId: string, messa
     .select()
     .from(messages)
     .where(and(eq(messages.id, message.id), inMillisecondOf(messages.createdAt, message.createdAt)));
-  if (now && (now.deletedAt || now.editedAt?.getTime() !== message.editedAt?.getTime()))
-    await requoteNotifications(deps, now);
+  if (now && wordsStamp(now) !== wordsStamp(message)) await requoteNotifications(deps, now);
   if (thread && message.threadId && thread.label !== (await threadLabel(db, orgId, message.threadId)))
     await relabelThread(deps, { orgId, channelId: message.channelId, id: message.threadId });
 }

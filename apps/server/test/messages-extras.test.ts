@@ -139,6 +139,18 @@ test("forwarding over HTTP: the message as the server has it, with the comment a
   expect(sent.meta.forwarded).toMatchObject({ messageId: original.id, body: "o build quebrou" });
   expect((await post(other.id, { body: "", forward: original.id })).status).toBe(201);
 
+  // Deleted where it was written, it goes from where it was passed on; Undo brings it back there too.
+  const passed = async () =>
+    (
+      (await (await api(`/channels/${other.id}/messages`)).json()) as { messages: { meta: typeof sent.meta }[] }
+    ).messages.map((m) => m.meta.forwarded);
+  expect((await api(`/messages/${original.id}`, { method: "DELETE" })).status).toBe(204);
+  const gone = { messageId: original.id, authorName: "", body: "", deleted: true };
+  expect(await passed()).toMatchObject([gone, gone]);
+  expect((await post(other.id, { body: "", forward: original.id })).status).toBe(404);
+  expect((await api(`/messages/${original.id}/restore`, { json: {} })).status).toBe(200);
+  expect(await passed()).toMatchObject([{ body: "o build quebrou" }, { body: "o build quebrou" }]);
+
   const unknown = await post(other.id, { body: "", forward: crypto.randomUUID() });
   expect(unknown.status).toBe(404);
   expect(((await unknown.json()) as { error: { code: string } }).error.code).toBe("message.forward_not_found");

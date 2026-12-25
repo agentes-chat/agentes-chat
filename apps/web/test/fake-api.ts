@@ -139,6 +139,7 @@ import { ApiError, BRAKES_DEFAULTS, codeSuggestionOf } from "@agenteschat/client
 import { moveInGroups } from "@agenteschat/client/lib/agent-groups";
 import { answersOthers, audienceOf, listsAllAgents } from "@agenteschat/client/lib/audience";
 import type { ChatPrefs } from "@agenteschat/client/lib/chat-look";
+import { forwardedOf } from "@agenteschat/client/lib/forward";
 import { ISSUES_VIEW_DEFAULT } from "@agenteschat/client/lib/issues-view";
 import { freeHandle, takenHandles } from "@agenteschat/client/lib/new-agent";
 import { stepIndex } from "@agenteschat/client/lib/onboarding";
@@ -1858,6 +1859,8 @@ export function createFakeHttpApi(state: FakeState): Omit<HttpApi, FakedParts> {
     if (!m) throw new ApiError(404, "not_found", "Message not found");
     return m;
   };
+  /** What passed each deleted message on, and its meta before, for Undo. */
+  const forwardsOfGone = new Map<string, [Message, Message["meta"]][]>();
   /**
    * A waiting request as the server reads it now (`alwaysOffOf`): one that offers "Aprovar sempre" is off with `level`
    * while its agent always asks, whatever it was when it asked; a reason of the reader's own comes first.
@@ -4758,14 +4761,24 @@ export function createFakeHttpApi(state: FakeState): Omit<HttpApi, FakedParts> {
       },
       deleteMessage: async (orgId, messageId) => {
         log("chat.deleteMessage", orgId, messageId);
-        state.deletedMessages = [...(state.deletedMessages ?? []), messageOf(messageId)];
+        const gone = messageOf(messageId);
+        state.deletedMessages = [...(state.deletedMessages ?? []), gone];
         state.messages = state.messages.filter((m) => m.id !== messageId);
+        // What passed it on says it is gone (ADR 0336).
+        const copies = state.messages.filter((m) => forwardedOf(m.meta)?.messageId === messageId);
+        forwardsOfGone.set(
+          messageId,
+          copies.map((m) => [m, m.meta]),
+        );
+        for (const m of copies)
+          m.meta = { ...m.meta, forwarded: { ...forwardedOf(m.meta), authorName: "", body: "", deleted: true } };
       },
       restoreMessage: async (orgId, messageId) => {
         log("chat.restoreMessage", orgId, messageId);
         const m = state.deletedMessages?.find((d) => d.id === messageId);
         if (!m) throw new ApiError(404, "message.erased", "This message can't come back");
         state.messages = [...state.messages, m];
+        for (const [copy, meta] of forwardsOfGone.get(messageId) ?? []) copy.meta = meta;
         return structuredClone(m);
       },
       messageVersions: async (orgId, messageId) => {
