@@ -11,6 +11,7 @@ import {
   postPersonMessage,
   setIssueAudience,
 } from "../src";
+import { codeSession } from "./code-session-helpers";
 import { addMember, type Fixture, setup } from "./fixtures";
 import { workHelpers } from "./work-fixtures";
 
@@ -93,6 +94,26 @@ describe("a task's conversation is where its work goes on (ADR 0334)", () => {
     await setIssueAudience(deps(), person(f.owner.id), f.org.id, issueId, { mode: "everyone" });
     expect((await seenBy(ana.id, issueId)).conversation?.rootId).not.toBe(root);
     expect((await openTaskConversation(f.db, person(ana.id), f.org.id, issueId)).channelId).not.toBe(secret.id);
+  });
+
+  test("a card tied to another conversation keeps its own: who reads the two isn't the same", async () => {
+    const { root, issueId } = await workInThread();
+    const secret = await createChannel(f.db, f.owner.id, f.org.id, { name: "financeiro", visibility: "private" });
+    await f.db.update(schema.issues).set({ channelId: secret.id }).where(eq(schema.issues.id, issueId));
+    expect((await seenBy(f.owner.id, issueId)).conversation?.rootId).not.toBe(root);
+    expect((await openTaskConversation(f.db, person(f.owner.id), f.org.id, issueId)).channelId).not.toBe(f.general.id);
+  });
+
+  test("a code session's thread opens to who is in the session, never to an administrator outside it", async () => {
+    const { issueId } = await workInThread();
+    const session = await codeSession(f, { machineId: null });
+    await f.db.update(schema.issues).set({ channelId: session.channelId }).where(eq(schema.issues.id, issueId));
+    await f.db.update(schema.agentWorks).set({ channelId: session.channelId, homeThreadId: session.rootMessageId });
+    const ana = await addMember(f.db, f.org.id, "admin", "Ana");
+    const at = { channelId: session.channelId, rootId: session.rootMessageId };
+    expect(await openTaskConversation(f.db, person(f.owner.id), f.org.id, issueId)).toEqual(at);
+    expect((await seenBy(ana.id, issueId)).conversation?.channelId).not.toBe(session.channelId);
+    expect((await openTaskConversation(f.db, person(ana.id), f.org.id, issueId)).channelId).not.toBe(session.channelId);
   });
 
   test("what the agent answers in the thread is there already: no copy of it is posted", async () => {

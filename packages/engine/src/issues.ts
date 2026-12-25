@@ -868,14 +868,14 @@ async function backgroundWorksOf(
     const task = l.issueId ? taskOf.get(l.issueId) : undefined;
     if (!v || !task) continue;
     // A card shown to everyone reaches past its work's conversation: what the work asks in there stays in there. So
-    // does a DM's for an administrator, who sees the task and never the DM.
+    // does a DM's or a code session's for an administrator, who sees the task and never the conversation.
     const asks = task.channelId === v.channelId && !closed.has(v.channelId);
     works.set(task.id, asks ? v : { ...v, question: null, approval: null, threadId: v.homeThreadId });
     // A task limited to some people keeps its own conversation (the channel has others), as one whose channel was
-    // archived does (nobody writes there anymore).
-    // One that goes on in the main timeline is read at its progress card.
+    // archived does (nobody writes there anymore), and one tied to another conversation, whose readers aren't the
+    // work's. One that goes on in the main timeline is read at its progress card.
     const rootId = updatesThreadOf(l) ?? (l.how === "handed" ? null : l.anchorMessageId);
-    if (rootId && !l.archived && !task.restricted && (asks || l.everyone))
+    if (rootId && !l.archived && !task.restricted && (asks || (l.everyone && task.channelId === null)))
       threads.set(task.id, { channelId: v.channelId, rootId, working: v.state === "working" });
   }
   return { works, threads };
@@ -893,14 +893,14 @@ async function conversationFor(db: Database, actor: IssueActor, issue: IssueRow)
   return at ? { channelId: at.channelId, rootId: at.rootId } : ensureTaskConversation(db, issue.id);
 }
 
-/** Of `channelIds`, the DMs `reader` isn't in; with no reader, every DM. */
+/** Of `channelIds`, the DMs and code sessions `reader` isn't in (only members read them); with no reader, all of them. */
 async function dmsClosedTo(db: Database, reader: string | undefined, channelIds: string[]) {
   if (channelIds.length === 0) return new Set<string>();
   const found = await db
     .select({ id: channels.id })
     .from(channels)
     .leftJoin(channelMembers, and(eq(channelMembers.channelId, channels.id), eq(channelMembers.userId, reader ?? "")))
-    .where(and(inArray(channels.id, channelIds), eq(channels.kind, "dm"), isNull(channelMembers.id)));
+    .where(and(inArray(channels.id, channelIds), inArray(channels.kind, ["dm", "code"]), isNull(channelMembers.id)));
   return new Set(found.map((c) => c.id));
 }
 
