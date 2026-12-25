@@ -2,7 +2,7 @@ import type { ReactElement } from "react";
 import { Platform, StyleSheet, View } from "react-native";
 import { Icon } from "./Icon";
 import type { IconName } from "./icons.data";
-import { ANDROID_MENU_CORNER, SPACE } from "./rhythm";
+import { ANDROID_MENU_CORNER } from "./rhythm";
 import { useTheme } from "./theme";
 
 /**
@@ -48,8 +48,8 @@ export interface MenuRow {
  * it takes no touch from. It drops under that box and stays on the screen (at the screen's end, its end on the box's),
  * white over the page and its cards (a step lighter than them in dark), its corners `ANDROID_MENU_CORNER`, with the rest
  * Compose's own (rows 112 to 280 wide): each row a 24-point icon or a face, and its words at the size a list's are. One
- * of several ways has a check before it, as the iPhone's menus do, and is read as selected. A destructive one is in the
- * danger color.
+ * of several ways has a check before its words, or at its end where a picture leads it, so the pictures of a menu stand
+ * in one column; it is read as selected. A destructive one is in the danger color.
  */
 export function ComposeMenu({
   open,
@@ -73,13 +73,10 @@ export function ComposeMenu({
   const lead = (r: MenuRow) =>
     r.lead ??
     (r.icon ? <Icon name={r.icon} size={MENU_ICON} color={r.destructive ? colors.danger : colors.ink2} /> : null);
-  // A choice's check leads its row, over the same room in the rows with none, then its own picture.
-  const marked = (r: MenuRow, picture: ReactElement | null) => (
-    <View style={styles.marked}>
-      <View style={styles.mark}>
-        {r.checked ? <Icon name="check" size={20} color={r.destructive ? colors.danger : colors.ink} /> : null}
-      </View>
-      {picture}
+  // A choice's check, over the same room in the rows with none.
+  const mark = (r: MenuRow) => (
+    <View style={styles.mark}>
+      {r.checked ? <Icon name="check" size={20} color={r.destructive ? colors.danger : colors.ink} /> : null}
     </View>
   );
   // A row's words (Compose's text takes no style from the row: it is set here), its second line under them in Body
@@ -112,6 +109,7 @@ export function ComposeMenu({
         </DropdownMenuItem>
       );
     const Row = SelectableDropdownMenuItem;
+    const first = hosted(before ?? mark(r));
     return (
       <Row
         key={r.key}
@@ -121,11 +119,12 @@ export function ComposeMenu({
         colors={{ containerColor: colors.lift, selectedContainerColor: colors.lift }}
       >
         {r.checked ? (
-          <Row.SelectedLeadingIcon>{hosted(marked(r, before))}</Row.SelectedLeadingIcon>
+          <Row.SelectedLeadingIcon>{first}</Row.SelectedLeadingIcon>
         ) : (
-          <Row.LeadingIcon>{hosted(marked(r, before))}</Row.LeadingIcon>
+          <Row.LeadingIcon>{first}</Row.LeadingIcon>
         )}
         <Row.Text>{words(r)}</Row.Text>
+        {before ? <Row.TrailingContent>{hosted(mark(r))}</Row.TrailingContent> : null}
       </Row>
     );
   };
@@ -174,6 +173,5 @@ export function ComposeMenu({
 }
 
 const styles = StyleSheet.create({
-  marked: { flexDirection: "row", alignItems: "center", gap: SPACE[3] },
   mark: { width: MENU_ICON, height: MENU_ICON, alignItems: "center", justifyContent: "center" },
 });

@@ -17,7 +17,7 @@ const IN_ROW: ReadonlySet<ActivityFilter> = new Set<ActivityFilter>(["all", "men
 
 /** Each of the others' mark in the menu. */
 const MARKS: Partial<Record<ActivityFilter, Pick<RowMenuItem, "icon" | "sf">>> = {
-  waiting: { icon: "wait", sf: "hourglass" },
+  waiting: { icon: "clock", sf: "hourglass" },
   unread: { icon: "unread" },
   requests: { icon: "shield" },
   proposals: { icon: "bulb" },
