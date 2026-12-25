@@ -109,8 +109,9 @@ call (`calls.agent_ring`), which `started_by_agent_id` names.
 - **Text from outside.** The server finds that the words exist, not that they ask for a call, so such text could have the
   agent quote any line. Once the work read some, only words of that work count (the message it began with, or one written
   into it), and a routine its webhook or mailbox feeds needs a sentence of its own instructions. Even so a call to the
-  person the work is for, or to a routine's maker, also one on a schedule that read a page, is held as one nobody asked
-  for: under the switches, the three a day and the one a night, though not said to be urgent.
+  person the work is for, or to a routine's maker, also one on a schedule that read a page, or from what a routine's
+  report woke (it may tell of a page), is held as one nobody asked for: under the switches, the three a day and the one a
+  night, though not said to be urgent.
 - **The tool** is `call_person`, for every agent: two cases to call in, else it writes. It answers what happened and
   whether its words are left, so nothing is sent twice. An agent that always asks has a card first (ADR 0173). With
   `stop`, who the work is for turns off the calls they didn't ask for, at once and for themselves alone.

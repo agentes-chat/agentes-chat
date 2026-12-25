@@ -976,6 +976,18 @@ test("a routine on a schedule that read a page calls as one nobody asked for: th
   };
   await setNoticePref(f.db, f.org.id, gil.id, "agentCalls", false);
   expect(await fire()).toEqual({ called: false, why: "person_off", left: true });
+  // Nor does the work its report wakes, which read nothing itself.
+  const { fires } = await routineOf(gil, prompt);
+  const report = await post(gil.dm.id, {
+    author: { type: "agent", agentId: f.agent.id },
+    body: "The status page changed",
+    meta: { notice: { kind: "routine_handoff", refs: { runId: await fires() } } },
+  });
+  expect(await call(await runOn(report), gil, { askedWords: prompt })).toEqual({
+    called: false,
+    why: "person_off",
+    left: true,
+  });
   await setNoticePref(f.db, f.org.id, gil.id, "agentCalls", true);
   clock = new Date("2026-12-15T03:00:00Z");
   await rang(await fire(), gil);
