@@ -858,7 +858,7 @@ export interface ApiClient {
      * Absent from fakes; an older server answers 404 and each list is read on its own.
      */
     boot?(orgId: string, parts?: readonly WorkspaceBootPart[]): Promise<WorkspaceBoot>;
-    /** Replaces my sidebar view here; answers with what the server kept. */
+    /** Changes the parts given of my sidebar view here, a part left out stays; answers with what the server kept. */
     setSidebarView(orgId: string, view: SidebarView): Promise<SidebarView>;
     /** My profile photo: a square image (JSON only: base64), already cropped. */
     /** `portrait`: the recipe of a portrait drawn in the app; it comes back on the address as a `#px=` fragment. */
@@ -1172,6 +1172,8 @@ export interface ApiClient {
     usageQueue(orgId: string, agentId: string): Promise<UsageQueue>;
     /** "Don't run any": nothing waiting on its plan or budget runs (the agent's owner and admins). */
     cancelUsageQueue(orgId: string, agentId: string): Promise<{ canceled: number; skipped: number }>;
+    /** "Try now": what waits at its plan's limit asks the plan again; still there, it waits as before (`mayContinueUsage`). */
+    retryUsageQueue(orgId: string, agentId: string): Promise<{ resumed: number }>;
     /** The team file / agent definitions behind a GitHub link, read by the backend (onboarding import; nothing saved). */
     importFromGithub(
       orgId: string,
@@ -1248,7 +1250,12 @@ export interface ApiClient {
      * folder is never overwritten (`exists`); a credential store is refused (`import.secret_file`).
      */
     copyFile(orgId: string, input: ImportFileInput): Promise<ImportedFile>;
-    /** Same-origin URL that downloads this workspace as a bundle (`.json`). */
+    /**
+     * This workspace as a zip (its bundle, the wiki and the Drive): asks whether it can be downloaded (429
+     * `rate_limited`) and gives the address that does.
+     */
+    exportZip(orgId: string): Promise<{ url: string; name: string }>;
+    /** Same-origin URL that downloads this workspace as a bundle (`.json`), with no wiki and no files. */
     exportUrl(orgId: string): string;
   };
   /**
@@ -1441,7 +1448,9 @@ export interface ApiClient {
     ): Promise<{ approvals: Approval[]; skipped: string[] }>;
     /** What the agent runs without asking ("Aprovar sempre"), oldest first. */
     rules(orgId: string, agentId: string): Promise<ApprovalRule[]>;
-    /** The agent asks again for that kind (admins and the agent's owner). */
+    /** Approves a connected app's tool for good before it asks (`AccessTool.rule`); what already waits stays. */
+    addRule(orgId: string, agentId: string, input: { connectionId: string; tool: string }): Promise<void>;
+    /** The agent asks again for that kind (admins, the agent's owner, a personal connection's person). */
     removeRule(orgId: string, agentId: string, ruleId: string): Promise<void>;
     /** Who approves for me, and whom I approve for (ADR 0139). */
     covers(orgId: string): Promise<ApprovalCovers>;
@@ -2699,7 +2708,7 @@ export interface ApiClient {
     taskManager?(orgId: string, since?: string, doneToday?: boolean): Promise<TaskManagerView>;
     /** A task's steps for "Ver passos", to whoever sees it in the task manager (no inputs, no outputs). */
     taskSteps?(orgId: string, runId: string): Promise<TaskSteps>;
-    /** Continuar agora on runs paused near a limit (`wait.canContinue`). */
+    /** Continues runs paused near a limit (`wait.canContinue`) or stopped for lack of credit (`canContinue`). */
     continueTasks?(orgId: string, runIds: string[]): Promise<{ continued: number }>;
   };
   /** People's mailboxes for agents (ADR 0038): Gmail/Outlook through Composio, the rest by IMAP/SMTP. */

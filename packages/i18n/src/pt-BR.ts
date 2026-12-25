@@ -1163,7 +1163,7 @@ export const ptBR = {
           download: "Baixe o arquivo do outro workspace",
           where: "Lá, em Configurações\u00a0›\u00a0Importar e exportar\u00a0›\u00a0Baixar o arquivo.",
           open: "Abrir {{org}} numa aba nova",
-          drop: "Solte aqui o .json",
+          drop: "Solte aqui",
         },
         lead: "O seu assistente lê o {{app}} neste computador e grava um arquivo onde você escolher. Você confere tudo antes de criar.",
         leadCommand:
@@ -1227,7 +1227,7 @@ export const ptBR = {
           "Arraste a pasta `~/.openclaw` inteira (ela traz todos os agentes) ou só um workspace. No Mac, ⌘⇧. mostra as pastas ocultas na janela de escolher.",
         paperclip: "Arraste a pasta do pacote (a que tem o COMPANY.md), solte um .zip dela ou cole o link do GitHub.",
         agenteschat:
-          "No outro workspace: Configurações → Importar e exportar → Baixar o arquivo. Depois é só soltar o .json aqui.",
+          "No outro workspace: Configurações → Importar e exportar → Baixar o arquivo. Depois é só soltar aqui.",
       },
       request: {
         "grok-bot": {
@@ -5028,6 +5028,8 @@ export const ptBR = {
     resumed: "{{agent}} retomou o trabalho",
     ended: "Este trabalho terminou antes de retomar",
     canceled: "Cancelado. Não vai rodar quando o limite voltar.",
+    tryNow: "Tentar agora",
+    trying: "Tentando agora",
     dontRun: "Não rodar",
     dontRunThese: "Não rodar estas {{count}}",
     dontRunHint: "Cancelar: nada roda quando o limite voltar",
@@ -5270,6 +5272,7 @@ export const ptBR = {
       updated: "Mudei {{fields}} da rotina <b>{{name}}</b>",
       updated_paused: "Pausei a rotina <b>{{name}}</b>",
       updated_resumed: "Retomei a rotina <b>{{name}}</b>",
+      updated_ended: "Encerrei a rotina <b>{{name}}</b>: o objetivo foi cumprido",
       deleted: "Apaguei a rotina <b>{{name}}</b>",
     },
     channel: {
@@ -7137,6 +7140,9 @@ export const ptBR = {
       /** The agent's model left its plan's list (`plan_model_dropped`): `runs` the model it uses now. */
       planModelDropped:
         "O {{model}} saiu do {{plan}}. <b>{{name}}</b> está usando o {{runs}} até você escolher outro modelo.",
+      /** A plan almost at its limit (`plan_near_limit`): `plan` the account's name ("ana@example.com · Max"). */
+      planNearWeekly: "<b>{{plan}}</b> usou {{percent}}% do limite semanal",
+      planNearMonthly: "<b>{{plan}}</b> usou {{percent}}% do limite mensal",
       /** Someone else's plan left the agent (`audience_narrowed`): its owner's own plan answers only them. */
       audienceNarrowed:
         "Só você fala com <b>{{name}}</b> agora: o plano de outra pessoa saiu, e o seu só responde a você.",
@@ -8089,10 +8095,6 @@ export const ptBR = {
       /** A personal workspace's tab with what one person rarely needs. */
       advanced: "Avançado",
     },
-    /** A personal workspace's Advanced tab: the tabs its bar leaves out, then the hard settings and tools. */
-    advanced: {
-      tools: "Ferramentas e regras",
-    },
     /** The overview's two lists of rows: how it works, then who it works with. */
     ficha: {
       with: "Com quem o {{name}} trabalha",
@@ -8254,15 +8256,14 @@ export const ptBR = {
       diff: "O que mudou nas instruções",
     },
     access: {
-      search: "Buscar app ou área",
-      filter: "Filtrar",
-      filters: { all: "Todos", on: "Com acesso", ask: "Pedem aprovação" },
+      asksBefore_one: "Pergunta antes de {{count}} ação",
+      asksBefore_other: "Pergunta antes de {{count}} ações",
+      approves_one: "Roda {{count}} ação sem perguntar",
+      approves_other: "Roda {{count}} ações sem perguntar",
       /** Opens the three levels, for every connector at once. */
       setAll: "Mudar todos",
       connectorsPersonal: "Os seus apps",
-      builtin: "Nativos do agentes",
-      noneHere: "Nada neste filtro",
-      fineTune: "O ajuste fino, ferramenta por ferramenta, fica em Aplicativos. Aqui é um nível por app.",
+      builtin: "Ferramentas nativas",
       always: {
         title: "Aprovado sempre",
         help: "Roda sem pedir, com qualquer valor.",
@@ -8772,6 +8773,7 @@ export const ptBR = {
     leftOutBy_female: "Não aplicado pela {{name}}",
     leftOut: "Não aplicado",
     reviewLine: {
+      noReviewLegacy: "Não foi possível revisar a alteração naquele momento.",
       noAnswer: "A revisão não respondeu sobre isso.",
       leftOut: "A revisão não viu motivo para aplicar agora.",
       ruleRefused: "A regra que isso adicionaria foi recusada pelas verificações de conteúdo.",
@@ -10560,6 +10562,7 @@ export const ptBR = {
       waitingTitle_female: "A {{name}} espera você",
       stalledTitle: "O {{name}} parou {{when}}",
       stalledTitle_female: "A {{name}} parou {{when}}",
+      downstream: "Trabalho delegado",
       stalledText: "A tarefa segue com o {{name}}, mas nenhuma execução está rodando.",
       stalledText_female: "A tarefa segue com a {{name}}, mas nenhuma execução está rodando.",
       started: "começou {{when}}",
@@ -11385,6 +11388,7 @@ export const ptBR = {
       agent_not_in_channel: "Pausada: o agente não está mais no canal",
       audience: "Pausada: quem criou não pode mais falar com o agente",
       failing: "Pausada: não deu certo 5 vezes seguidas",
+      done: "Encerrada: o objetivo foi cumprido",
     },
     fix: {
       add_agent: "Adicionar agente ao canal",
@@ -11430,6 +11434,7 @@ export const ptBR = {
       waitingApproval: "Esperando sua aprovação",
       waitingComputer: "Esperando o computador",
       waitingAi: "Esperando: a IA do agente não consegue rodar no computador",
+      waitingAiBack: "Esperando: roda quando o agente tiver IA de novo",
       waitingPlan: "Esperando o plano",
       waitingBudget: "Esperando o orçamento renovar",
       reported: "Contou o que achou",
@@ -11451,6 +11456,7 @@ export const ptBR = {
       stale: "Perdeu o horário: o computador voltou tarde demais",
       waiting_plan_late: "Perdeu o horário: o plano renovou tarde demais",
       waiting_budget_late: "Perdeu o horário: o orçamento renovou tarde demais",
+      ai_late: "Perdeu o horário: o agente continuava sem IA",
       stopped: "Parada por alguém",
       stoppedBy: "Parada por {{name}}",
       declined: "Não rodou desta vez: o dono do plano disse não",
@@ -18813,9 +18819,7 @@ export const ptBR = {
       seconds_other: "{{count}} segundos",
     },
     agent: {
-      title: "Bancos de dados",
       levelText: "Consulta as tabelas que as regras deixam, só leitura.",
-      rulesOf: "Regras em {{name}}",
       saved: "Acesso de {{name}} ao banco salvo.",
       allDatabases: "Todos os bancos de {{name}}",
       someDatabases_one: "{{count}} banco de {{name}}",
@@ -18942,25 +18946,16 @@ export const ptBR = {
       saved: "Endereços de {{address}} salvos.",
     },
     agent: {
-      title: "E-mail",
-      none: "A {{org}} ainda não conectou nenhum e-mail.",
       canDelete: "Pode apagar e-mails",
       canDeleteHelp: "Mesmo ligado, cada exclusão pede aprovação, a não ser que o agente nunca pergunte.",
       rules: "Regras",
-      rulesOf: "Regras de {{address}}",
-      rulesCount_one: "{{count}} regra",
-      rulesCount_other: "{{count}} regras",
       save: "Salvar",
       saved: "E-mail de {{name}} salvo.",
-      unsaved: "Alterações não salvas",
       warning: "Lê e-mails de qualquer pessoa e envia sem pedir: um e-mail malicioso pode tentar enganar o agente.",
-      pending: "Ainda não terminou de conectar.",
       needsReconnect: "Os agentes só usam depois de reconectar.",
       ownerOnly: "Só {{name}} dá acesso a esta caixa.",
       ownerOnlyUnknown: "Só quem conectou esta caixa pode dar acesso.",
       onlyYou: "{{name}} só usa esta caixa para você, na sua DM.",
-      /** The same, said once over a list of mailboxes. */
-      onlyYouAll: "{{name}} só usa as suas caixas para você, na sua DM.",
       remove: "Remover acesso",
       removed: "{{name}} não tem mais acesso a {{address}}.",
       saveError: {
@@ -19680,6 +19675,8 @@ export const ptBR = {
       notRestartableVoice: "Esta resposta já tinha começado, então não dá para recomeçar. Grave a mensagem de novo.",
       cancelForbidden: "Só quem pediu, o dono do agente ou um admin pode parar.",
       answerForbidden: "Só quem pediu, o dono do agente ou um admin pode fazer isso.",
+      retryMayCharge:
+        "Tentar agora poderia gastar o uso pago do dono do plano. O trabalho continua quando o limite renovar.",
     },
     artifact: {
       fileTooLarge: "O arquivo passa de {{max}}, o limite por arquivo.",
@@ -21449,11 +21446,11 @@ export const ptBR = {
       workspace: "Workspace",
       paused: "{{name}} (pausado)",
       write: "Ler e mandar tarefas aos agentes",
-      writeHelp: "Manda mensagens em seu nome e lê as respostas.",
+      writeHelp: "Manda mensagens e arquivos em seu nome e lê as respostas.",
       manage: "Tudo o que você pode fazer",
       manageHelp: "Também muda agentes, rotinas, canais e configurações por você, só onde as suas permissões deixam.",
       read: "Só ler",
-      readHelp: "Vê agentes, canais, páginas da wiki e respostas, sem mandar nada.",
+      readHelp: "Vê agentes, canais, páginas da wiki, arquivos e respostas, sem mandar nada.",
       never: "Ele nunca pode fazer mais do que você.",
       neverLine:
         "Nunca mais do que você mesmo pode fazer: não decide uma aprovação que você não poderia decidir, não muda o que as suas permissões não deixam e não vê o que você não vê.",
@@ -21586,6 +21583,8 @@ export const ptBR = {
     },
     change: {
       mergedWithoutAsking: "Fez o merge em {{repo}} sem perguntar",
+      approvalRuleAdded: "Aprovou para sempre uma ação de um agente",
+      approvalRuleRemoved: "Fez uma ação de um agente voltar a pedir aprovação",
       accentChanged: "Mudou a cor de destaque do workspace",
       routineScriptUndone: "Devolveu uma rotina ao agente",
       pattern: "{{verb}} {{area}}",
@@ -21612,7 +21611,7 @@ export const ptBR = {
       },
       apps: {
         connected: "Conectou o {{app}}",
-        scopes_changed: "Deixou o {{app}} mandar tarefas",
+        scopes_changed: "Deu mais acesso ao {{app}}",
         disconnected: "Desconectou o {{app}}",
         token_created: "Criou o token pessoal {{app}}",
         token_revoked: "Revogou o token pessoal {{app}}",
@@ -22067,6 +22066,8 @@ export const ptBR = {
       title: "Importar",
       exportTitle: "Exportar",
       download: "Baixar o arquivo",
+      holdsLine: "Leva a wiki e os arquivos. Nunca chaves, senhas, logins nem conversas.",
+      missingFiles: "Não deu para ler estes arquivos no armazenamento, então eles não estão neste .zip:",
       neverLine: "Nunca leva chaves, senhas, logins nem conversas.",
       whatsIn: "O que vai no arquivo",
     },
@@ -22760,9 +22761,8 @@ export const ptBR = {
       provider_timeout: "Sem resposta de {{provider}} a tempo.",
       provider_unreachable: "A conexão do nosso servidor com {{provider}} falhou.",
     },
-    continueInThread: "Continuar em uma thread",
-    continueInThisThread: "Continuar nesta thread",
-    backToMain: "Continuar no chat principal",
+    postInThread: "Postar o andamento em uma thread",
+    postInMain: "Postar o andamento no chat",
     moveFailed: "Não foi possível mover esta tarefa agora.",
     viewQuestion: "Ver pergunta",
     viewApproval: "Ver pedido",
@@ -24917,7 +24917,7 @@ export const ptBR = {
     undo: "Qualquer dono pode restaurar até {{date}} às {{time}}. Depois disso, não tem volta.",
     /** `<export>` is the link that downloads the export. */
     export:
-      "Quer guardar os agentes? <export>Exporte antes</export>. O arquivo tem agentes, skills e rotinas, sem conversas nem arquivos.",
+      "Quer guardar os agentes? <export>Exporte antes</export>. O arquivo tem agentes, skills, rotinas, páginas da wiki e arquivos compartilhados, sem conversas.",
     bucket: "Os arquivos no seu próprio armazenamento continuam lá.",
     github: "O app do GitHub continua instalado lá. Remova pelo GitHub.",
     plan: "O plano dele para de renovar. Nada é reembolsado.",
@@ -25796,6 +25796,7 @@ export const ptBR = {
       stopped: "Você parou",
       stoppedBy: "{{name}} parou",
       failed: "Não conseguiu",
+      noCredit: "Parou, sem crédito",
       /** A return that won't come: canceled by its time (the agent or the person left), by you, by someone. */
       returnCanceled: "Retorno cancelado",
       returnCanceledYou: "Você cancelou o retorno",

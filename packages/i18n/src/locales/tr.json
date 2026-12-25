@@ -1106,7 +1106,7 @@
           "download": "Diğer çalışma alanının dosyasını indirin",
           "where": "Orada: Ayarlar › İçe ve dışa aktarma › Dosyayı indir.",
           "open": "{{org}} çalışma alanını yeni sekmede aç",
-          "drop": ".json dosyasını buraya bırakın"
+          "drop": "Buraya bırakın"
         },
         "lead": "Asistanınız bu bilgisayardaki {{app}} verilerini okur ve seçtiğiniz yere bir dosya yazar. Bir şey oluşturulmadan önce her şeyi kontrol edersiniz.",
         "leadCommand": "Komut, bu bilgisayardaki {{app}} verilerini okur ve seçtiğiniz yere bir dosya yazar. Bir şey oluşturulmadan önce her şeyi kontrol edersiniz.",
@@ -1169,7 +1169,7 @@
         "hermes": "Bir terminalde profilin adıyla `hermes profile export` komutunu çalıştırın ve .tar.gz dosyasını buraya bırakın. Ya da tüm profilleri getirmek için `~/.hermes` klasörünü sürükleyin.",
         "openclaw": "`~/.openclaw` klasörünün tamamını (tüm ajanları getirir) ya da yalnızca bir çalışma alanını sürükleyin. Mac'te ⌘⇧. dosya seçicide gizli klasörleri gösterir.",
         "paperclip": "Paket klasörünü (COMPANY.md dosyasının olduğu) sürükleyin, .zip halini bırakın ya da GitHub bağlantısını yapıştırın.",
-        "agenteschat": "Diğer çalışma alanında: Ayarlar → İçe ve dışa aktarma → Dosyayı indir. Sonra .json dosyasını buraya bırakın."
+        "agenteschat": "Diğer çalışma alanında: Ayarlar → İçe ve dışa aktarma → Dosyayı indir. Sonra buraya bırakın."
       },
       "request": {
         "grok-bot": {
@@ -4582,6 +4582,8 @@
     "resumed": "{{agent}} işe yeniden başladı",
     "ended": "Bu iş, yeniden başlamadan önce sona erdi",
     "canceled": "İptal edildi. Sınır sıfırlanınca çalışmayacak.",
+    "tryNow": "Şimdi dene",
+    "trying": "Şimdi deneniyor",
     "dontRun": "Çalıştırma",
     "dontRunThese": "Bu {{count}} tanesini çalıştırma",
     "dontRunHint": "İptal edin, sınır sıfırlanınca hiçbir şey çalışmaz",
@@ -4806,6 +4808,7 @@
       "updated": "<b>{{name}}</b> rutininde {{fields}} değiştirdim",
       "updated_paused": "<b>{{name}}</b> rutinini duraklattım",
       "updated_resumed": "<b>{{name}}</b> rutinini sürdürdüm",
+      "updated_ended": "<b>{{name}}</b> rutinini sonlandırdım: amacına ulaştı",
       "deleted": "<b>{{name}}</b> rutinini sildim"
     },
     "channel": {
@@ -6551,6 +6554,8 @@
       "browserProfileRequest": "<b>{{name}}</b>, <b>{{agent}}</b> için bir tarayıcı profili daha istiyor",
       "desktopTaken": "<b>{{name}}</b>, <b>{{agent}}</b> ajanının bilgisayar ekranını devraldı",
       "planLent": "<b>{{name}}</b>, {{plan}} planını <b>{{agent}}</b> ajanına bağladı",
+      "planNearWeekly": "<b>{{plan}}</b> haftalık limitinin %{{percent}} kadarını kullandı",
+      "planNearMonthly": "<b>{{plan}}</b> aylık limitinin %{{percent}} kadarını kullandı",
       "planServes": "{{plan}} artık tüm workspace'e hizmet ediyor",
       "planModelDropped": "{{model}}, {{plan}} listesinden çıktı. Başka bir model seçene kadar <b>{{name}}</b> {{runs}} kullanıyor.",
       "audienceNarrowed": "Artık <b>{{name}}</b> ile yalnızca sen konuşabilirsin: başka birinin planı ayrıldı ve senin planın yalnızca sana yanıt veriyor.",
@@ -7396,9 +7401,6 @@
       "more": "Diğer",
       "advanced": "Gelişmiş"
     },
-    "advanced": {
-      "tools": "Araçlar ve kurallar"
-    },
     "ficha": {
       "with": "{{name}} kimlerle çalışıyor",
       "computer": "Bilgisayar"
@@ -7533,18 +7535,13 @@
       "diff": "Talimatlarda neler değişti"
     },
     "access": {
-      "search": "Uygulama veya alan ara",
-      "filter": "Filtrele",
-      "filters": {
-        "all": "Tümü",
-        "on": "Erişimi olan",
-        "ask": "Onay isteyen"
-      },
+      "asksBefore_one": "{{count}} işlemden önce sorar",
+      "asksBefore_other": "{{count}} işlemden önce sorar",
+      "approves_one": "{{count}} işlemi sormadan yapar",
+      "approves_other": "{{count}} işlemi sormadan yapar",
       "setAll": "Tümünü değiştir",
       "connectorsPersonal": "Uygulamalarınız",
-      "builtin": "agentes içinde yerleşik",
-      "noneHere": "Bu filtrede bir şey yok",
-      "fineTune": "Araç araç ince ayar Uygulamalar bölümünde yapılır. Burada uygulama başına tek düzey var.",
+      "builtin": "Yerleşik araçlar",
       "always": {
         "title": "Her zaman onaylı",
         "help": "Hangi değerlerle olursa olsun sormadan çalışır.",
@@ -8006,6 +8003,7 @@
     "leftOutBy_female": "{{name}} uygulamadı",
     "leftOut": "Uygulanmadı",
     "reviewLine": {
+      "noReviewLegacy": "Değişiklik o sırada incelenemedi.",
       "noAnswer": "İnceleme bu konuda yanıt vermedi.",
       "leftOut": "İnceleme bunu şimdi uygulamak için bir neden görmedi.",
       "ruleRefused": "Ekleyeceği kural içerik denetimleri tarafından reddedildi.",
@@ -9708,6 +9706,7 @@
     },
     "work": {
       "label": "{{name}} çalışması",
+      "downstream": "Devredilen işler",
       "runningTitle": "{{name}} bunun üzerinde çalışıyor",
       "waitingTitle": "{{name}} sizi bekliyor",
       "finishedTitle": "{{name}} bitirdi",
@@ -10522,7 +10521,8 @@
       "agent_archived": "Duraklatıldı: ajan arşivlendi",
       "agent_not_in_channel": "Duraklatıldı: ajan artık kanalda değil",
       "audience": "Duraklatıldı: oluşturan kişi artık ajanla konuşamıyor",
-      "failing": "Duraklatıldı: art arda 5 kez çalışmadı"
+      "failing": "Duraklatıldı: art arda 5 kez çalışmadı",
+      "done": "Sona erdi: amacına ulaştı"
     },
     "fix": {
       "add_agent": "Ajanı kanala ekle",
@@ -10565,6 +10565,7 @@
       "waitingApproval": "Onayınız bekleniyor",
       "waitingComputer": "Bilgisayar bekleniyor",
       "waitingAi": "Bekliyor: ajanın yapay zekası bilgisayarda çalışamıyor",
+      "waitingAiBack": "Bekliyor: ajanın yeniden yapay zekâsı olunca çalışır",
       "waitingPlan": "Planı bekliyor",
       "waitingBudget": "Bütçenin yenilenmesi bekleniyor",
       "reported": "Bulduklarını bildirdi",
@@ -10586,6 +10587,7 @@
       "stale": "Zamanını kaçırdı: bilgisayar çok geç geri geldi",
       "waiting_plan_late": "Zamanını kaçırdı: plan çok geç sıfırlandı",
       "waiting_budget_late": "Zamanını kaçırdı: bütçe çok geç yenilendi",
+      "ai_late": "Zamanını kaçırdı: ajanın hâlâ yapay zekâsı yoktu",
       "stopped": "Biri tarafından durduruldu",
       "stoppedBy": "{{name}} durdurdu",
       "declined": "Bu sefer çalışmadı: planın sahibi hayır dedi",
@@ -17855,9 +17857,7 @@
       "seconds_other": "{{count}} saniye"
     },
     "agent": {
-      "title": "Veritabanları",
       "levelText": "Kuralların izin verdiği tabloları salt okunur olarak sorgular.",
-      "rulesOf": "{{name}} kuralları",
       "saved": "{{name}} için veritabanı erişimi kaydedildi.",
       "allDatabases": "{{name}} içindeki tüm veritabanları",
       "someDatabases_one": "{{name}} içinde {{count}} veritabanı",
@@ -18024,24 +18024,16 @@
       "saved": "{{address}} adresleri kaydedildi."
     },
     "agent": {
-      "title": "E-posta",
-      "none": "{{org}} henüz hiç e-posta bağlamadı.",
       "canDelete": "E-posta silebilir",
       "canDeleteHelp": "Açıkken bile, ajan hiç sormayacak şekilde ayarlı değilse her silme onay ister.",
       "rules": "Kurallar",
-      "rulesOf": "Kurallar: {{address}}",
-      "rulesCount_one": "{{count}} kural",
-      "rulesCount_other": "{{count}} kural",
       "save": "Kaydet",
       "saved": "E-posta ayarları kaydedildi: {{name}}.",
-      "unsaved": "Kaydedilmemiş değişiklikler",
       "warning": "Herkesten gelen e-postayı okur ve sormadan gönderir: kötü niyetli bir e-posta ajanı kandırmaya çalışabilir.",
-      "pending": "Bağlanması henüz bitmedi.",
       "needsReconnect": "Yeniden bağlanana kadar ajanlar kullanamaz.",
       "ownerOnly": "Bu posta kutusuna erişimi yalnızca {{name}} verir.",
       "ownerOnlyUnknown": "Erişimi yalnızca bu posta kutusunu bağlayan kişi verebilir.",
       "onlyYou": "{{name}} bu posta kutusunu yalnızca senin için, DM'inde kullanır.",
-      "onlyYouAll": "{{name}}, posta kutularınızı yalnızca sizin için, DM'inizde kullanır.",
       "remove": "Erişimi kaldır",
       "removed": "{{name}} artık {{address}} adresine erişemiyor.",
       "saveError": {
@@ -18715,7 +18707,8 @@
       "notRestartable": "Bu yanıt zaten başlamıştı, yeniden başlayamaz. Mesajınızı tekrar gönderin.",
       "notRestartableVoice": "Bu yanıt zaten başlamıştı, yeniden başlayamaz. Mesajınızı tekrar kaydedin.",
       "cancelForbidden": "Bunu yalnızca isteyen kişi, ajanın sahibi veya bir yönetici durdurabilir.",
-      "answerForbidden": "Bunu yalnızca isteyen kişi, ajanın sahibi veya bir yönetici yapabilir."
+      "answerForbidden": "Bunu yalnızca isteyen kişi, ajanın sahibi veya bir yönetici yapabilir.",
+      "retryMayCharge": "Şimdi denemek plan sahibinin ücretli kullanımından harcayabilir. İş, limit sıfırlanınca devam eder."
     },
     "artifact": {
       "fileTooLarge": "Dosya, dosya başına sınır olan {{max}} değerini aşıyor.",
@@ -20394,11 +20387,11 @@
       "workspace": "Çalışma alanı",
       "paused": "{{name}} (duraklatıldı)",
       "write": "Ajanlara görev gönderme ve okuma",
-      "writeHelp": "Sizin adınıza mesaj gönderir ve yanıtları okur.",
+      "writeHelp": "Sizin adınıza mesaj ve dosya gönderir ve yanıtları okur.",
       "manage": "Yapabileceğiniz her şey",
       "manageHelp": "Ayrıca yalnızca izinlerinizin izin verdiği yerlerde sizin için ajanları, rutinleri, kanalları ve ayarları değiştirir.",
       "read": "Yalnızca okuma",
-      "readHelp": "Hiçbir şey göndermeden ajanları, kanalları, wiki sayfalarını ve yanıtları görür.",
+      "readHelp": "Hiçbir şey göndermeden ajanları, kanalları, wiki sayfalarını, dosyaları ve yanıtları görür.",
       "never": "Asla sizden fazlasını yapamaz.",
       "neverLine": "Asla kendi yapabileceğinizden fazlasını yapmaz: sizin karar veremeyeceğiniz bir onaya karar vermez, izinlerinizin izin vermediğini değiştirmez ve sizin göremediğinizi görmez.",
       "startedNow": "Yalnızca bu bağlantıyı az önce siz başlattıysanız devam edin.",
@@ -20526,6 +20519,8 @@
     },
     "change": {
       "mergedWithoutAsking": "{{repo}} içinde sormadan birleştirdi",
+      "approvalRuleAdded": "Bir ajanın işlemini kalıcı olarak onayladı",
+      "approvalRuleRemoved": "Bir ajanın işleminin yeniden onay istemesini sağladı",
       "accentChanged": "Çalışma alanının vurgu rengini değiştirdi",
       "routineScriptUndone": "Bir rutini ajanına geri verdi",
       "pattern": "{{verb}}: {{area}}",
@@ -20551,7 +20546,7 @@
       },
       "apps": {
         "connected": "{{app}} bağladı",
-        "scopes_changed": "{{app}} uygulamasının görev göndermesine izin verdi",
+        "scopes_changed": "{{app}} uygulamasına daha fazla erişim verdi",
         "disconnected": "{{app}} bağlantısını kesti",
         "token_created": "{{app}} kişisel tokenını oluşturdu",
         "token_revoked": "{{app}} kişisel tokenını iptal etti",
@@ -20991,6 +20986,8 @@
       "title": "İçe aktar",
       "exportTitle": "Dışa aktar",
       "download": "Dosyayı indir",
+      "holdsLine": "Wiki ve dosyaları içerir. Asla anahtar, şifre, oturum bilgisi ya da konuşma içermez.",
+      "missingFiles": "Bu dosyalar depolama alanından okunamadı, bu yüzden bu .zip dosyasında yoklar:",
       "neverLine": "Asla anahtar, şifre, oturum bilgisi ya da konuşma içermez.",
       "whatsIn": "Dosyada neler var"
     },
@@ -21672,9 +21669,8 @@
       "provider_timeout": "{{provider}} zamanında yanıt vermedi.",
       "provider_unreachable": "Sunucumuzun {{provider}} bağlantısı başarısız oldu."
     },
-    "continueInThread": "Bir ileti dizisinde devam et",
-    "continueInThisThread": "Bu ileti dizisinde devam et",
-    "backToMain": "Ana sohbette devam et",
+    "postInThread": "Gelişmeleri ileti dizisinde paylaş",
+    "postInMain": "Gelişmeleri sohbette paylaş",
     "moveFailed": "Bu görev şu anda taşınamıyor.",
     "viewQuestion": "Soruyu gör",
     "viewApproval": "İsteği gör",
@@ -23525,7 +23521,7 @@
       "connectors": "Uygulamaların ve posta kutularının bağlantısı kesilir"
     },
     "undo": "Herhangi bir sahip onu {{date}}, saat {{time}} öncesine kadar geri yükleyebilir. Ondan sonra geri alınamaz.",
-    "export": "Ajanlarını saklamak mı istiyorsunuz? <export>Önce dışa aktarın</export>. Dosyada ajanlar, beceriler ve rutinler bulunur, konuşmalar veya dosyalar bulunmaz.",
+    "export": "Ajanlarını saklamak mı istiyorsunuz? <export>Önce dışa aktarın</export>. Dosyada ajanlar, beceriler, rutinler, wiki sayfaları ve paylaşılan dosyalar bulunur, konuşmalar bulunmaz.",
     "bucket": "Kendi depolama alanınızdaki dosyalar orada kalır.",
     "github": "GitHub uygulaması GitHub'da yüklü kalır. Onu oradan kaldırın.",
     "plan": "Planı yenilenmez. Para iadesi yapılmaz.",
@@ -24228,6 +24224,7 @@
       "stopped": "Siz durdurdunuz",
       "stoppedBy": "{{name}} durdurdu",
       "failed": "Bitirilemedi",
+      "noCredit": "Durdu, kredi bitti",
       "returnCanceled": "Takip iptal edildi",
       "returnCanceledYou": "Takibi iptal ettiniz",
       "returnCanceledBy": "Takibi {{name}} iptal etti"

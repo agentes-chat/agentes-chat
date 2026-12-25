@@ -221,7 +221,8 @@ describe("HTTP client: approvals, connectors, scopes (phases 2 and 3)", () => {
     expect((await api.approvals.approve("o1", "a1")).status).toBe("approved");
     const refused = await api.approvals.refuse("o1", "a1", "Precisa de revisão").catch((e) => e);
     expect(refused).toMatchObject({ status: 409, code: "conflict" });
-    expect(calls[1]?.init.body).toBe("{}");
+    // This client's request titles name an email's files.
+    expect(calls[1]?.init.body).toBe('{"files":true}');
     expect(calls[2]?.init.body).toBe('{"reason":"Precisa de revisão"}');
   });
 
@@ -234,7 +235,7 @@ describe("HTTP client: approvals, connectors, scopes (phases 2 and 3)", () => {
     });
     const api = createHttpApi({ fetch });
     await api.approvals.approve("o1", "a1", undefined, true);
-    expect(calls[0]?.init.body).toBe('{"always":true}');
+    expect(calls[0]?.init.body).toBe('{"always":true,"files":true}');
     expect(await api.approvals.rules("o1", "ag")).toEqual([rule] as never);
     expect(await api.approvals.removeRule("o1", "ag", "r1")).toBeUndefined();
     expect(calls[2]?.init.method).toBe("DELETE");
@@ -420,6 +421,13 @@ describe("HTTP client: drive, storage, issues, routines, calendar, custom MCP, i
     const refused = await api.artifacts.zip("o1", { files: ids(101), folders: ids(100) }).catch((e) => e);
     expect(refused).toMatchObject({ status: 400, code: "drive.zip_too_big" });
     expect(calls).toHaveLength(1);
+  });
+
+  test("the workspace's zip is asked about first and comes with its address", async () => {
+    const path = `${org}/export/zip`;
+    const body = { name: "agentes-chat-2026-12-25.zip" };
+    const { fetch } = fakeFetch({ [`${path}?check=1`]: { status: 200, body } });
+    expect(await createHttpApi({ fetch }).imports.exportZip("o1")).toEqual({ ...body, url: path });
   });
 
   test("connected computers: the device code, desktop release and access reduce (ADR 0036)", async () => {

@@ -3994,6 +3994,16 @@ export const useApprovalRules = (orgId: string, agentId: string) => {
   });
 };
 
+/** "Aprovar sempre" from the agent's page; pending until the rules read back have it. */
+export function useAddApprovalRule(orgId: string, agentId: string) {
+  const api = useApi();
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (input: { connectionId: string; tool: string }) => api.approvals.addRule(orgId, agentId, input),
+    onSettled: () => qc.invalidateQueries({ queryKey: keys.approvalRules(orgId, agentId) }),
+  });
+}
+
 export function useRemoveApprovalRule(orgId: string, agentId: string) {
   const api = useApi();
   const qc = useQueryClient();
@@ -5047,6 +5057,16 @@ export function useCancelUsageQueue(orgId: string, agentId: string) {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: () => api.agents.cancelUsageQueue(orgId, agentId),
+    onSettled: () => qc.invalidateQueries({ queryKey: keys.agentStatus(orgId) }),
+  });
+}
+
+/** "Try now" on a plan limit's note: what the agent has waiting there asks the plan again. */
+export function useRetryUsageQueue(orgId: string, agentId: string) {
+  const api = useApi();
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: () => api.agents.retryUsageQueue(orgId, agentId),
     onSettled: () => qc.invalidateQueries({ queryKey: keys.agentStatus(orgId) }),
   });
 }
@@ -7233,7 +7253,12 @@ export const useIssue = (orgId: string, number: number, enabled = true) => {
     enabled,
     queryKey: keys.issue(orgId, number),
     queryFn: () => api.issues.get(orgId, number),
-    refetchInterval: (query) => (query.state.data?.work && query.state.data.work.state !== "stalled" ? 10_000 : false),
+    refetchInterval: (query) =>
+      query.state.data?.work && query.state.data.work.state !== "stalled"
+        ? 10_000
+        : query.state.data?.downstream?.length
+          ? 30_000
+          : false,
   });
 };
 
@@ -9656,9 +9681,10 @@ export const useSidebarView = (orgId: string, enabled = true): SidebarView =>
   useSidebarViewQuery(orgId, enabled).data ?? SIDEBAR_VIEW_DEFAULT;
 
 /**
- * Changes my sidebar view: the sidebar changes at once and the whole view goes to the server, one request at a time,
- * so the last change is what stays. Each change starts from the latest view on screen, so two quick ones never undo
- * each other; a refusal brings back what the server keeps.
+ * Changes my sidebar view: the sidebar changes at once and what changed goes to the server, one request at a time, so
+ * the last change is what stays. Each change starts from the latest view on screen, so two quick ones never undo each
+ * other; a refusal brings back what the server keeps. The parts I didn't touch aren't sent: this window's copy of them
+ * may be older than what I changed on another device.
  */
 export function useSetSidebarView(orgId: string) {
   const api = useApi();
@@ -9679,9 +9705,12 @@ export function useSetSidebarView(orgId: string) {
   });
   return (change: (now: SidebarView) => SidebarView) => {
     void qc.cancelQueries({ queryKey: key });
-    const next = change(qc.getQueryData<SidebarView>(key) ?? SIDEBAR_VIEW_DEFAULT);
+    const now = qc.getQueryData<SidebarView>(key) ?? SIDEBAR_VIEW_DEFAULT;
+    const next = change(now);
     qc.setQueryData(key, next);
-    save.mutate(next);
+    const changed = Object.entries(next).filter(([part, value]) => value !== now[part as keyof SidebarView]);
+    // Servers of before the other parts ask for these two in every save.
+    save.mutate({ agentSort: next.agentSort, pins: next.pins, ...Object.fromEntries(changed) });
   };
 }
 
@@ -10853,7 +10882,7 @@ export function useStopTasks(orgId: string) {
   });
 }
 
-/** Continuar agora on runs paused near a limit (the task manager's line over them). */
+/** Continues runs paused near a limit (the task manager's line over them) or stopped for lack of credit. */
 export function useContinueTasks(orgId: string) {
   const api = useApi();
   const qc = useQueryClient();
