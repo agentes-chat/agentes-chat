@@ -572,6 +572,9 @@ describe("Rotinas: a routine's details", () => {
     expect(within(panel).queryByRole("button", { name: "Parar" })).toBeNull();
     await runsTab(panel);
     expect(panel.textContent).toContain("Esperando: roda quando o agente tiver IA de novo");
+    // Drawn as waiting, never as the run at work.
+    expect(panel.querySelector(".routine-runs__node--running")).toBeNull();
+    expect(panel.querySelector(".routine-runs__node--waiting")).not.toBeNull();
     expect(panel.textContent).toContain("O agente estava sem uma IA disponível");
   });
 

@@ -1,6 +1,6 @@
 import type { PubSub } from "@agenteschat/adapters";
 import { COMMAND_MAX_SECONDS } from "@agenteschat/adapters/call-time";
-import { and, type Database, desc, eq, inArray, isNull, lt, ne, schema, sql } from "@agenteschat/db";
+import { and, type Database, desc, eq, inArray, isNull, lt, ne, or, schema, sql } from "@agenteschat/db";
 import { asksPlanOwner } from "./ai-accounts/plan-ask";
 import { type AiStatusDeps, backgroundAiState, rightHandWorkAi } from "./ai-status";
 import { stopRun } from "./cancel";
@@ -414,7 +414,9 @@ export const waitsForAi = (run: Pick<RunRow, "status" | "event">) =>
 /**
  * The job of a run that waits for its agent's AI (`waitForAi` in the ledger), before anything claims it: a look
  * leaves it in line, so a newer run finds it waiting, never at work. Past its wait it ends `missed` (`ai_late`);
- * still no AI, it looks again later; else it is due now, as any scheduled run. Returns whether it stays or ended.
+ * still no AI, it looks again later; else it is due now, as any scheduled run, one at a time per agent: slots of many
+ * days come due together when an AI is back, so the others wait for as long as another routine of the agent works,
+ * past `AGENT_QUEUE_MS` too. Returns whether it stays or ended.
  */
 export async function holdForAi(
   deps: FiringDeps & { ai?: Omit<AiStatusDeps, "db"> },
@@ -430,6 +432,7 @@ export async function holdForAi(
     .where(eq(routineRuns.id, routineRunId));
   if (!row || !waitsForAi(row.rr)) return false;
   const { rr, routine, agent } = row;
+  const { waitingAi: _, ...event } = rr.event ?? {};
   const until = new Date(String(rr.event?.waitingAi));
   if (until <= now) {
     const ref = { orgId: rr.orgId, routineId: rr.routineId, routineRunId: rr.id };
@@ -448,12 +451,42 @@ export async function holdForAi(
       return true;
     }
   }
-  // `(routine_id, at)` is unique: another run at this very millisecond makes the job try again.
-  await db
-    .update(routineRuns)
-    .set({ at: now, event: null })
-    .where(and(eq(routineRuns.id, rr.id), eq(routineRuns.status, "queued")));
-  return false;
+  return db.transaction(async (tx) => {
+    // Two looks at once would each find the agent free.
+    await tx.execute(sql`select pg_advisory_xact_lock(hashtext(${`routine-ai-wait:${agent.id}`}))`);
+    const [busy] = await tx
+      .select({ id: routineRuns.id })
+      .from(routineRuns)
+      .innerJoin(routines, eq(routines.id, routineRuns.routineId))
+      .leftJoin(agentRuns, eq(agentRuns.id, routineRuns.agentRunId))
+      .where(
+        and(
+          eq(routines.agentId, agent.id),
+          ne(routineRuns.routineId, routine.id),
+          isNull(routineRuns.finishedAt),
+          or(
+            eq(routineRuns.status, "starting"),
+            // Let go by its own look, not started yet.
+            and(
+              eq(routineRuns.status, "queued"),
+              sql`${routineRuns.event}->>'waitedSince' is not null and ${routineRuns.event}->>'waitingAi' is null`,
+            ),
+            and(eq(routineRuns.status, "started"), inArray(agentRuns.status, ["queued", "running", "waiting_input"])),
+          ),
+        ),
+      )
+      .limit(1);
+    if (busy) {
+      await enqueueAiLook(tx, rr, until, now, AGENT_QUEUE_POLL_MS);
+      return true;
+    }
+    // `(routine_id, at)` is unique: another run at this very millisecond makes the job try again.
+    await tx
+      .update(routineRuns)
+      .set({ at: now, event })
+      .where(and(eq(routineRuns.id, rr.id), eq(routineRuns.status, "queued")));
+    return false;
+  });
 }
 
 /** A routine no longer on a schedule has no slot to make up for: its run that waits for the AI ends. */

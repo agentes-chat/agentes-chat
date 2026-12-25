@@ -1917,12 +1917,13 @@ function RunItem({ run: x, routine: r }: { run: RoutineRun; routine: Routine }) 
   const actors = useActors();
   const say = useSay();
   const pixel = runPixelStatus(x.status);
+  const atWork = isRunAtWork(x.status, x.code);
   const outcome = say(runOutcome(x, (id) => actors.dir.memberById.get(id)?.name ?? null));
   const words = r.canSeeDetails && (x.status === "reported" || x.status === "silent") ? x.summary.trim() : "";
   return (
     <li className="routine-runs__item">
-      <span className={`routine-runs__node routine-runs__node--${pixel ?? "running"}`}>
-        <Icon name={pixel ? RUN_NODE_ICON[pixel] : isRunAtWork(x.status) ? "play" : "dash"} size={14} />
+      <span className={`routine-runs__node routine-runs__node--${pixel ?? (atWork ? "running" : "waiting")}`}>
+        <Icon name={pixel ? RUN_NODE_ICON[pixel] : atWork ? "play" : "clock"} size={14} />
       </span>
       <div>
         {x.status === "waiting" && x.approvalId ? (

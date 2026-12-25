@@ -117,7 +117,7 @@ import {
   WEBHOOK_EVENT,
 } from "./routine-hooks";
 import { inboundOfRun } from "./routine-inbound";
-import { afterRoutineRunEnded, endRoutineRun } from "./routine-ledger";
+import { afterRoutineRunEnded, endRoutineRun, slotOf } from "./routine-ledger";
 import { normalizeRoutineModel, type RoutineModelView, routineModelShown, routineModelView } from "./routine-model";
 import { startRoutineRun } from "./routine-room";
 import { hasPreparedAction, scriptWork } from "./routine-scripts/guards";
@@ -3158,7 +3158,7 @@ async function fireClaimedRun(deps: RoutineDeps, run: RunRow) {
     trigger: run.trigger,
     ...(run.event?.type === WEBHOOK_EVENT && !hook?.source && !hook?.trusted ? { webhook: true as const } : {}),
     ...(inbound ? { inbound: true as const } : {}),
-    dueAt: run.at.toISOString(),
+    dueAt: slotOf(run).toISOString(),
     ...(widget ? { widget } : {}),
     ...(aiUserId !== undefined ? { aiUserId } : {}),
     ...(model ? { model } : {}),
@@ -3168,7 +3168,7 @@ async function fireClaimedRun(deps: RoutineDeps, run: RunRow) {
     ...(report === ownReport &&
     routine.scriptsAllowed &&
     scriptableKind(routine) &&
-    !(await hasPreparedAction(deps.db, routine.orgId, routine.id, run.at))
+    !(await hasPreparedAction(deps.db, routine.orgId, routine.id, slotOf(run)))
       ? { scripts: true as const, scriptWork: scriptWork(routine) }
       : {}),
   };

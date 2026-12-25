@@ -11826,7 +11826,7 @@ export const en = {
       stale: "Missed its time: the computer came back too late",
       waiting_plan_late: "Missed its time: the plan reset too late",
       waiting_budget_late: "Missed its time: the budget renewed too late",
-      /** It waited for the agent to have AI again, until its next run or for 14 days. */
+      /** It waited for the agent to have AI again, until the day before its next run or for 14 days. */
       ai_late: "Missed its time: the agent still had no AI",
       stopped: "Stopped by someone",
       stoppedBy: "Stopped by {{name}}",

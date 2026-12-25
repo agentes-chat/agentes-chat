@@ -3,16 +3,20 @@ import { and, eq, schema, sql } from "@agenteschat/db";
 import {
   closeRoutineRun,
   createCredential,
+  createJobHandlers,
   drainOutbox,
   executeRoutineRun,
+  expireApprovals,
   getRoutineView,
+  processOutbox,
   queueRoutineRun,
   reapRoutineRuns,
   runRoutineNow,
   setRoutineActive,
   updateRoutine,
 } from "../src";
-import { type Fixture, setup } from "./fixtures";
+import { computerAgent, scriptedComputerBrain, statusOf } from "./engine-brains-fixtures";
+import { addMember, type Fixture, setup } from "./fixtures";
 import {
   agentRunRow,
   channelRoutine,
@@ -88,6 +92,7 @@ test("a weekly slot that found no AI fails as before, and one run waits and runs
   const routine = await failedSlot(7);
   expect(await notificationsOf(f, "routine_failed")).toHaveLength(1);
   const waiting = await waitingOf(routine.id);
+  const slotAt = (await runsOf(routine.id))[0]?.at.toISOString();
   const [job] = await jobsOf(waiting.id);
   expect((job?.nextAttemptAt.getTime() ?? 0) - Date.now()).toBeGreaterThan(55 * 60_000);
 
@@ -109,8 +114,7 @@ test("a weekly slot that found no AI fails as before, and one run waits and runs
   await look(waiting.id);
   const ran = await routineRunRow(f, waiting.id);
   expect(["silent", "reported"]).toContain(ran.status);
-  // Its context never shows the wait as what fired it, and it isn't told it is late.
-  expect(ran.event).toBeNull();
+  expect(ran.event).toEqual({ waitedSince: slotAt });
   expect(ran.at.getTime()).toBeGreaterThan(waiting.at.getTime());
   expect(await runsOf(routine.id)).toHaveLength(2);
   expect((await notificationsOf(f, "routine_failed"))[0]?.doneAt).not.toBeNull();
@@ -136,10 +140,11 @@ test("a daily or weekday slot, a run by hand and any other failure leave nothing
   expect(await queuedOf(routine.id)).toEqual([]);
 });
 
-test("it waits until the next slot, at most 14 days, then ends as missed without a second notice", async () => {
+test("it waits until the day before the next slot, at most 14 days, then ends as missed without a second notice", async () => {
   const weekly = await failedSlot(7);
   const next = (await routineRow(f, weekly.id)).nextRunAt;
-  expect((await waitingOf(weekly.id)).event).toEqual({ waitingAi: next?.toISOString() });
+  const until = new Date((next?.getTime() ?? 0) - DAY * 60_000).toISOString();
+  expect((await waitingOf(weekly.id)).event).toMatchObject({ waitingAi: until });
   await f.close();
 
   const monthly = await failedSlot(30);
@@ -228,4 +233,157 @@ test("pausing the routine, or taking it off its schedule, ends the wait", async 
     trigger: { type: "event", event: "issue.created" },
   });
   expect(await routineRunRow(f, second.id)).toMatchObject({ status: "superseded" });
+});
+
+/** Every look and every start still queued comes now. */
+const allDue = () =>
+  f.db.update(schema.outbox).set({ nextAttemptAt: new Date() }).where(eq(schema.outbox.status, "pending"));
+
+test("a run that did something before it lost its AI leaves nothing waiting: starting over would do it twice", async () => {
+  const work: ((runId: string) => Promise<unknown>)[] = [
+    (runId) =>
+      f.db
+        .insert(schema.agentRunSteps)
+        .values({ orgId: f.org.id, runId, seq: 900, kind: "tool_call", data: { name: "send_email" } }),
+    // A computer brain's own commands leave no step.
+    (runId) =>
+      f.db
+        .update(schema.agentRuns)
+        .set({ transcript: { executedCalls: 1 } })
+        .where(eq(schema.agentRuns.id, runId)),
+    // Its context alone is no work.
+    (runId) =>
+      f.db.insert(schema.agentRunSteps).values({ orgId: f.org.id, runId, seq: 900, kind: "context", data: {} }),
+  ];
+  const waits: number[] = [];
+  for (const did of work) {
+    f = await setup();
+    const routine = await channelRoutine(f);
+    await nextSlotIn(routine.id, 7);
+    const run = await agentRunRow(f, (await fire(f, routine.id, new Date(), "schedule")).agentRunId);
+    await did(run.id);
+    await f.db.update(schema.agentRuns).set({ status: "failed" }).where(eq(schema.agentRuns.id, run.id));
+    await closeRoutineRun({ db: f.db, pubsub: f.pubsub }, run, { status: "failed", code: "no_ai" });
+    waits.push((await queuedOf(routine.id)).length);
+    await f.close();
+  }
+  f = undefined as unknown as Fixture;
+  expect(waits).toEqual([0, 0, 1]);
+});
+
+test("many waiting routines of one agent run one after the other when the AI is back, however long each takes", async () => {
+  f = await setup();
+  await noAi();
+  for (let i = 0; i < 4; i++) {
+    const routine = await channelRoutine(f, { name: `Semanal ${i}` });
+    await nextSlotIn(routine.id, 7);
+    await slot(routine.id);
+  }
+  await aiBack();
+  const late = async () => (await f.db.select().from(schema.routineRuns)).filter((r) => r.code !== "no_ai");
+  // The runs start and don't end by themselves.
+  const handlers = { ...f.handlers, "agent_run.execute": async () => {} };
+  for (let ended = 0; ended < 4; ended++) {
+    await allDue();
+    await processOutbox(f.db, handlers, { workerId: "w" });
+    const working = (await late()).filter((r) => r.status === "started");
+    expect(working).toHaveLength(1);
+    // Parked on its plan or its computer, it is still the one at work.
+    if (ended === 1)
+      await f.db
+        .update(schema.agentRuns)
+        .set({ status: "waiting_input" })
+        .where(eq(schema.agentRuns.id, working[0]?.agentRunId ?? ""));
+    // Past the 30 minutes a slot waits behind another routine, the others still wait.
+    await f.db
+      .update(schema.routineRuns)
+      .set({ at: minutesFromNow(-31) })
+      .where(eq(schema.routineRuns.id, working[0]?.id ?? ""));
+    await allDue();
+    await processOutbox(f.db, handlers, { workerId: "w" });
+    expect((await late()).filter((r) => r.status === "started")).toHaveLength(1);
+    const run = await agentRunRow(f, working[0]?.agentRunId ?? null);
+    await f.db.update(schema.agentRuns).set({ status: "done" }).where(eq(schema.agentRuns.id, run.id));
+    await closeRoutineRun({ db: f.db, pubsub: f.pubsub }, run, { status: "done", text: "Nada novo." });
+  }
+  expect((await late()).map((r) => r.status)).toEqual(["silent", "silent", "silent", "silent"]);
+});
+
+test("a plan that isn't the agent's owner's is still no AI for the look, as for the run", async () => {
+  f = await setup();
+  await computerAgent(f);
+  const bia = await addMember(f.db, f.org.id, "member", "bia");
+  const machines = { status: async (id: string) => statusOf(id) };
+  const { brain, seen } = scriptedComputerBrain(() => [{ type: "done", text: "Nada novo." }]);
+  const handlers = createJobHandlers({
+    ...f.jobDeps,
+    brains: { claude_code: () => brain },
+    machines,
+  } as unknown as typeof f.jobDeps);
+  const routine = await channelRoutine(f);
+  await nextSlotIn(routine.id, 7);
+  const owned = (userId: string) =>
+    f.db.update(schema.agents).set({ ownerUserId: userId }).where(eq(schema.agents.id, f.agent.id));
+  await owned(bia.id);
+  await queueRoutineRun({ db: f.db }, await routineRow(f, routine.id), new Date(), "schedule");
+  await drainOutbox(f.db, handlers);
+  const waiting = await waitingOf(routine.id);
+  await allDue();
+  await drainOutbox(f.db, handlers);
+  expect((await routineRunRow(f, waiting.id)).status).toBe("queued");
+  expect((await routineRow(f, routine.id)).failuresInRow).toBe(1);
+  await owned(f.owner.id);
+  await allDue();
+  await drainOutbox(f.db, handlers);
+  expect((await routineRunRow(f, waiting.id)).status).toBe("silent");
+  expect(seen).toHaveLength(1);
+});
+
+test("the late run works for its slot: it reads how late it is and the action prepared for that time", async () => {
+  f = await setup();
+  const routine = await channelRoutine(f);
+  await nextSlotIn(routine.id, 5);
+  const at = minutesFromNow(-2 * DAY);
+  await noAi();
+  await f.db.insert(schema.approvals).values({
+    orgId: f.org.id,
+    threadRootId: crypto.randomUUID(),
+    agentId: f.agent.id,
+    channelId: f.general.id,
+    toolUseId: "ahead",
+    tool: "social_post",
+    scope: "social:post",
+    params: {},
+    actionHash: "hash",
+    title: "Publicar o resumo da semana",
+    status: "approved",
+    routineId: routine.id,
+    runAt: at,
+    expiresAt: minutesFromNow(600),
+  });
+  await slot(routine.id, at);
+  await expireApprovals({ db: f.db, pubsub: f.pubsub });
+  await aiBack();
+  await look((await waitingOf(routine.id)).id);
+  const prompt = JSON.stringify(f.provider.calls);
+  expect(prompt).toContain("2 days late");
+  expect(prompt).toContain("Publicar o resumo da semana");
+  // Its wait is no event that fired it.
+  expect(prompt).not.toContain("waitedSince");
+});
+
+test("Run now with still no AI leaves the same wait behind, one at a time", async () => {
+  const routine = await failedSlot(7);
+  const first = await waitingOf(routine.id);
+  for (let i = 0; i < 2; i++) {
+    await runRoutineNow(routineDeps(f), f.owner.id, f.org.id, routine.id);
+    await drainOutbox(f.db, f.handlers);
+  }
+  expect((await routineRunRow(f, first.id)).status).toBe("superseded");
+  const [waiting, ...others] = await queuedOf(routine.id);
+  expect(others).toEqual([]);
+  expect(waiting?.event).toEqual(first.event);
+  await aiBack();
+  await look(waiting?.id ?? "");
+  expect(["silent", "reported"]).toContain((await routineRunRow(f, waiting?.id ?? "")).status);
 });

@@ -29,9 +29,9 @@ export interface Words {
 
 // ── Runs ─────────────────────────────────────────────────────────────────────
 
-/** A run still at work: queued, running, or waiting for a person or the computer. */
-export const isRunAtWork = (status: RoutineRunStatus) =>
-  status === "queued" || status === "running" || status === "waiting";
+/** A run still at work: queued, running, or waiting for a person or the computer; not one waiting days for an AI. */
+export const isRunAtWork = (status: RoutineRunStatus, code?: string | null) =>
+  (status === "queued" && code !== "waiting_ai_back") || status === "running" || status === "waiting";
 
 /** Parar, not "Rodar agora": a run working now, or one waiting on its plan or budget (it picks up again by itself). */
 export const isStoppable = (r: Pick<Routine, "state">) => r.state === "running" || r.state === "usage_paused";
