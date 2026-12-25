@@ -2933,12 +2933,11 @@ function ChannelView({
   }, [inPanel]);
 
   // Files for the next message: uploaded to the Drive (this channel) right away; sending waits for them. Unsent, they
-  // wait here as the text does while another conversation is open.
-  const composerFiles = useComposerFiles(
-    channel.id,
-    () => composer.current?.focus(),
-    `${me.user.id}:${draftKeyOf(channel.id, thread?.id)}`,
-  );
+  // wait here as the text does while another conversation is open, and come back with it after a reload.
+  const composerFiles = useComposerFiles(channel.id, () => composer.current?.focus(), {
+    userId: me.user.id,
+    key: draftKeyOf(channel.id, thread?.id),
+  });
   const files = composerFiles.items;
   const addFiles = composerFiles.onFiles;
   const dropFiles = composerFiles.drop;

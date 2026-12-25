@@ -21,7 +21,10 @@ export interface PendingFile {
   file?: File;
 }
 
-/** The files of each composer (`useComposerFiles`): a conversation's wait here, as its unsent text does. */
+/**
+ * The files of each composer (`useComposerFiles`): a conversation's wait here, as its unsent text does. The uploaded
+ * ones are also in its draft (`writeComposerDraftFiles`), which a reload reads.
+ */
 export const boxes = createDraftFiles<PendingFile>();
 
 /** What is on its way, by its key: a file taken out of its box stops going up. */
