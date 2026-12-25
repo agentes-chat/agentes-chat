@@ -13,7 +13,7 @@ import type { RoomMember } from "../../src/features/calls/logic";
 import type { RoomHandlers } from "../../src/features/calls/room-sfu";
 import type { CallsApi } from "../../src/features/calls/routes";
 import type { CallParticipant, CallView, MediaRequest } from "../../src/features/calls/types";
-import { goTo } from "../native";
+import { given, goTo, styleOf } from "../native";
 import {
   ADA_ID,
   ATLAS_ID,
@@ -204,7 +204,7 @@ test("a join that fails says so with Try again, which waits for the leave before
   await joining;
   await callLeft();
   await show(<CallScreen callId="call" />);
-  expect(controls()).toEqual(["Try again", "Close"]);
+  expect(controls()).toEqual(["Close", "Try again"]);
 });
 
 test("left once this phone has the seat, though its media never came: the server is told at once", async () => {
@@ -1291,6 +1291,66 @@ test("hung up while it still rang: the call has no length", async () => {
   expect(words()).toContain("Call ended");
   expect(words()).not.toContain("It lasted");
   expect(words()).not.toContain("didn't pick up");
+});
+
+/** The nearest view around `text` that has `prop`. */
+const around = (text: string, prop: string) => {
+  let view: Element | null = on().getByText(text);
+  while (view && !given.get(view)?.[prop]) view = view.parentElement;
+  return view as Element;
+};
+/** How far down the page's words begin. */
+const wordsFrom = (text: string) =>
+  Object.assign({}, ...[given.get(around(text, "contentContainerStyle"))?.contentContainerStyle].flat()).paddingTop;
+
+test("a call that ends keeps its page: who it was with where their face was, why under their name, and what can be done", async () => {
+  for (const [end, why, buttons] of [
+    ["failed", "The call didn't connect", ["Close", "Try again"]],
+    ["moved", "You joined this call on another device.", ["Close", "Join here"]],
+    ["removed", "You were removed from the call.", ["Close"]],
+    ["idle", "The call ended after a quiet while.", ["Close"]],
+    ["left", "Call ended", ["Close"]],
+  ] as const) {
+    const { says } = await placed("dm", [ada("in", new Date().toISOString())]);
+    await says([ada("in", new Date().toISOString())], [there(`a:${ADA_ID}`)]);
+    const main = around("Ada", "contentContainerStyle").parentElement as Element;
+    const lay = (view: Element, y: number, height: number) =>
+      act(async () => given.get(view)?.onLayout({ nativeEvent: { layout: { x: 0, y, width: 390, height } } }));
+    await lay(main, 60, 560);
+    await lay(around("Ada", "onLayout"), 150, 230);
+    await act(async () => void leaveCall(end));
+    await settle(4);
+    expect([end, words().startsWith(`Ada${why}`)]).toEqual([end, true]);
+    expect(controls().slice(0, buttons.length)).toEqual([...buttons]);
+    // 60 to the page's main part and 150 to the column whose first part is the face, 16 under its top.
+    expect(wordsFrom("Ada")).toBe(60 + 150);
+    forgetCall();
+  }
+});
+
+test("where a call rings and where it ended, the buttons clear the system's own bar as the call's do", async () => {
+  const { SafeAreaInsetsContext } = await import("react-native-safe-area-context");
+  const { RingPage } = await import("../../src/features/calls/RingPage");
+  await show(
+    <SafeAreaInsetsContext.Provider value={{ top: 0, left: 0, right: 0, bottom: 34 }}>
+      <RingPage agent={false} face={null} actions={<p>Answer</p>}>
+        {null}
+      </RingPage>
+    </SafeAreaInsetsContext.Provider>,
+  );
+  expect(styleOf(on().getByText("Answer").parentElement as Element).paddingBottom).toBe(34 + 32);
+});
+
+test("a call of several that ends is told by its own name, in the middle of its page", async () => {
+  const joao: CallParticipant = { kind: "person", id: "u-joao", state: "in", voice: null };
+  const both = [joao, ada("in", new Date().toISOString())];
+  const { says } = await placed("channel", both);
+  await says(both, [there("u:u-joao"), there(`a:${ADA_ID}`)]);
+  noteOngoing("#launch", 0);
+  await act(async () => void leaveCall("removed"));
+  await settle(4);
+  expect(words()).toMatch(/^#launchYou were removed from the call\./);
+  expect(wordsFrom("#launch")).toBeUndefined();
 });
 
 test("a server from before joinedAt: the agent rings, its clock is this phone's own", async () => {

@@ -1,6 +1,7 @@
 import type { AgentColorName } from "@agenteschat/ui/agent/engine";
 import { type ReactNode, useState } from "react";
 import { ScrollView, StyleSheet, useWindowDimensions, View } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { CallerSky } from "@/sky/Sky";
 import { SheetSurface, useTheme } from "@/ui";
 import { SPACE } from "@/ui/rhythm";
@@ -9,6 +10,19 @@ import { RingingFace } from "./parts";
 
 /** Under this the caller's face gives its room to who calls and why, and to what an answered call asks. */
 const SHORT_PHONE = 700;
+const FACE_AIR = SPACE[4];
+
+/** The side of the face that fills a call's page: smaller where the words need its room (`crowded`). */
+export function useBigFace(crowded = false): number {
+  return useWindowDimensions().height < SHORT_PHONE || crowded ? RING_FACE * 0.6 : RING_FACE;
+}
+
+/** Where a page of the call had its face: its side, its middle from the page's top, and that as a part of the page. */
+export interface FaceAt {
+  size: number;
+  middle: number;
+  glow: number;
+}
 
 /** The round controls of a wide screen stay together. */
 export const BUTTONS_WIDE = 420;
@@ -16,12 +30,15 @@ export const BUTTONS_WIDE = 420;
 /**
  * Where a call rings: the caller standing in their sky (an agent's in its own color), the rings going out from their
  * face, who and where under it (`children`), Decline and Answer at the foot. An Android phone whose app is closed
- * draws the same place by itself: `RingScene.kt` in modules/push-faces takes every change made here.
+ * draws the same place by itself: `RingScene.kt` in modules/push-faces takes every change made here. How a call ended
+ * is told here too (`rings` false), the face kept where the call's page had it (`at`).
  */
 export function RingPage({
   agent,
   color,
   face,
+  rings = true,
+  at,
   actions,
   children,
 }: {
@@ -30,33 +47,43 @@ export function RingPage({
   color?: AgentColorName | undefined;
   /** The caller at that size; null while nobody is known to call. */
   face: ((size: number) => ReactNode) | null;
+  rings?: boolean;
+  at?: FaceAt | null | undefined;
   actions: ReactNode;
   children: ReactNode;
 }) {
   const { colors, scheme } = useTheme();
   // An outline's gray is all but the tone of the sky behind it.
   const ring = scheme === "dark" ? colors.ink : colors.muted;
-  const size = useWindowDimensions().height < SHORT_PHONE ? RING_FACE * 0.6 : RING_FACE;
+  const insets = useSafeAreaInsets();
+  const big = useBigFace();
+  const size = at?.size ?? big;
   const [height, setHeight] = useState(0);
   const [top, setTop] = useState<number | null>(null);
+  const glow = height > 0 && top !== null ? (top + size / 2) / height : at?.glow;
   return (
     <SheetSurface>
       <View style={styles.page} onLayout={(e) => setHeight(e.nativeEvent.layout.height)}>
-        {height > 0 && top !== null ? (
-          <CallerSky glow={(top + size / 2) / height} color={color} style={StyleSheet.absoluteFill} />
-        ) : null}
+        {glow === undefined ? null : <CallerSky glow={glow} color={color} style={StyleSheet.absoluteFill} />}
         {/* On a small phone with the largest text, a long name and a long reason are taller than the room over the keys. */}
-        <ScrollView alwaysBounceVertical={false} contentContainerStyle={styles.words}>
+        <ScrollView
+          alwaysBounceVertical={false}
+          contentContainerStyle={[
+            styles.words,
+            at && { justifyContent: "flex-start", paddingTop: Math.max(0, at.middle - at.size / 2 - FACE_AIR) },
+          ]}
+        >
           {face ? (
             <View style={styles.face} onLayout={(e) => setTop(e.nativeEvent.layout.y)}>
-              <RingingFace agent={agent} size={size} color={ring}>
+              <RingingFace agent={agent} size={size} color={ring} rings={rings}>
                 {face(size)}
               </RingingFace>
             </View>
           ) : null}
           {children}
         </ScrollView>
-        <View style={styles.actions}>{actions}</View>
+        {/* As the call's own controls stand (`CallScreen`), so the face stays where it is as Answer is pressed. */}
+        <View style={[styles.actions, { paddingBottom: insets.bottom + SPACE[8] }]}>{actions}</View>
       </View>
     </SheetSurface>
   );
@@ -65,13 +92,12 @@ export function RingPage({
 const styles = StyleSheet.create({
   page: { flex: 1 },
   words: { flexGrow: 1, alignItems: "center", justifyContent: "center", gap: SPACE[4], padding: SPACE[6] },
-  face: { marginVertical: SPACE[4] },
+  face: { marginVertical: FACE_AIR },
   actions: {
     flexDirection: "row",
     justifyContent: "space-around",
     alignSelf: "center",
     width: "100%",
     maxWidth: BUTTONS_WIDE,
-    paddingBottom: SPACE[8],
   },
 });

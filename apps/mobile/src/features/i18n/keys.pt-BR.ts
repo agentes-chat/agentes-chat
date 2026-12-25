@@ -3576,7 +3576,6 @@ export const featureKeysPtBR = {
     endedIdle: "A chamada terminou depois de um tempo em silêncio.",
     endedLength: "Durou {{time}}.",
     endedOther: "Todos saíram da chamada.",
-    movedTitle: "Em outro dispositivo",
     movedText: "Você entrou nesta chamada em outro dispositivo.",
     joinHere: "Entrar aqui",
     failedTitle: "A chamada não conectou",

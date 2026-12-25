@@ -15,7 +15,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { useKeepAwake } from "expo-keep-awake";
 import { LinearGradient } from "expo-linear-gradient";
 import { useIsFocused } from "expo-router";
-import { type ComponentProps, type ReactNode, useEffect, useMemo, useRef, useState } from "react";
+import { type ComponentProps, type ReactNode, type RefObject, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import {
   AccessibilityInfo,
@@ -55,8 +55,7 @@ import { SHEET_TOP } from "@/ui/Sheet";
 import { ThemeSchemeOverride } from "@/ui/theme";
 import { CONTENT_MAX_SCALE } from "@/ui/type-scale";
 import { openComputer } from "../computer/AgentComputerRow";
-import { RING_FACE } from "../push-faces/ring-frames";
-import { Face } from "../shared/Face";
+import { AgentFace, Face } from "../shared/Face";
 import { LoadFailed } from "../shared/FirstUse";
 import { leaveHeldScreens } from "../shared/hold-screen";
 import { useDirectory, useMeId, useOrgId } from "../shared/hooks";
@@ -70,6 +69,7 @@ import { CallWorkRow, CallWorkView, useStageWork } from "./CallWork";
 import { CAPTIONS_H, Captions } from "./Captions";
 import { useCallElsewhere, useCallPlace, useCallRing, useJoinCall, useStartCall } from "./entry";
 import {
+  CALL_END_WORDS,
   callClock,
   callDropOf,
   callDropWords,
@@ -88,10 +88,10 @@ import {
   walksKey,
 } from "./logic";
 import { callPageCloses } from "./page";
-import { CallControls, CallPerson, CallTile, CallVideo, Clock, MicControl, RoundControl } from "./parts";
+import { CallControls, CallMark, CallPerson, CallTile, CallVideo, Clock, MicControl, RoundControl } from "./parts";
 import { findWorkspace, useCall, useCalls, useCallsTakeGuests } from "./queries";
 import { RecordingMark, useRecordingControl, useRecordingJoinNotice } from "./RecordingMark";
-import { RingPage } from "./RingPage";
+import { type FaceAt, RingPage, useBigFace } from "./RingPage";
 import { isCapturing, liveRecordingOf } from "./recording";
 import { endRing, holdRing, isRinging, type RingHeard, takeRingAlong, useRing } from "./rings";
 import { ScreenAgain, SharedScreen } from "./SharedScreen";
@@ -125,8 +125,6 @@ const STRIP_FROM = 240;
 
 /** A face on the stage's "+N" tile. */
 const MORE_FACE = 28;
-/** Under this window's height the face that fills the page gives its room to the words (`RingPage`). */
-const SHORT_PHONE = 600;
 /** A page at least this tall has room for the captions under the words, where they move nothing. */
 const TALL_PAGE = 620;
 /** My own camera beside whoever fills the page. */
@@ -166,6 +164,8 @@ export function CallScreen({ callId, answer = 0 }: { callId: string; answer?: nu
   /** Answer was pressed on this ring's notification, also once put away here: never the answer to the call's next ring. */
   const answers = useRef(false);
   const pressed = useRef(0);
+  /** Whom the call's page last showed alone, for the page of its end. */
+  const alone = useRef<Alone | null>(null);
   if (answer !== pressed.current) {
     pressed.current = answer;
     answers.current = answer > 0;
@@ -188,7 +188,7 @@ export function CallScreen({ callId, answer = 0 }: { callId: string; answer?: nu
           rightHandId={dir.agents.find(isRightHand)?.id}
           dm={call.data?.kind === "dm"}
         >
-          <Stage session={mine} call={call.data} />
+          <Stage session={mine} call={call.data} alone={alone} />
         </ConversationSeat>
       </LivePause>
     );
@@ -196,7 +196,7 @@ export function CallScreen({ callId, answer = 0 }: { callId: string; answer?: nu
   rang.current ||= rings || (answers.current && called);
   if (ring && rang.current)
     return <Ring ring={ring} over={!rings} there={there} answer={answers.current ? answer : 0} onOver={closePage} />;
-  if (mine) return <Ended session={mine} call={call.data} elsewhere={elsewhere} />;
+  if (mine) return <Ended session={mine} call={call.data} elsewhere={elsewhere} alone={alone.current} />;
   if (call.isPending) return <SheetSurface>{null}</SheetSurface>;
   // Not mine to see (any more): a guest taken out while it rang, or whose call ended. The last answer stays in the cache.
   if (call.isError && rejoinIsOver(call.error)) return <Ended session={null} call={undefined} />;
@@ -442,23 +442,35 @@ function Join({ call }: { call: CallView }) {
   );
 }
 
-/** `elsewhere`: the call was of another workspace or account than the one on screen, which can't join or start it. */
+/** The one other person or agent who fills the call's page, and where their face is while it is drawn. */
+interface Alone {
+  kind: "person" | "agent";
+  id: string;
+  at: FaceAt | null;
+}
+
+/**
+ * How the call ended, on the page it had: whom it was with where they were, why under their name, and what can be done
+ * where its buttons stood. `elsewhere`: the call was of another workspace or account than the one on screen, which knows
+ * nobody of it and can't join or start it.
+ */
 function Ended({
   session,
   call,
   elsewhere = false,
+  alone = null,
 }: {
   session: CallSession | null;
   call: CallView | undefined;
   elsewhere?: boolean;
+  alone?: Alone | null;
 }) {
   const { t } = useTranslation();
   const { join, pending: joining } = useJoinCall();
   const { start, pending: starting } = useStartCall();
-  const failed = session?.end === "failed";
-  const moved = session?.end === "moved";
-  // The call goes on without me: never "Call ended" over it.
-  const removed = session?.end === "removed";
+  const end = session?.end ?? "ended";
+  const failed = end === "failed";
+  const moved = end === "moved";
   const dir = useDirectory();
   const meId = useMeId() ?? "";
   const { since } = callSeats(call, null, meId);
@@ -467,70 +479,102 @@ function Ended({
   const rang = whoDidNotPickUp(call, meId);
   // Call again is what the line is for: a guest nobody can ring any more isn't named.
   const takesGuests = useCallsTakeGuests();
-  const noAnswer = session?.end === "ended" && !(rang?.guest && !takesGuests) ? rang : null;
+  const noAnswer = session && end === "ended" && !(rang?.guest && !takesGuests) ? rang : null;
   // An ordinary end says so and goes. What failed, or what the person has to know or may do something about, stays.
   const focused = useIsFocused();
-  const goes = focused && !noAnswer && (session?.end === "left" || session?.end === "ended");
+  const ordinary = end === "left" || end === "ended";
+  const goes = focused && !noAnswer && session !== null && ordinary;
   useEffect(() => {
     if (!goes) return;
     const gone = setTimeout(closePage, ENDED_MS);
     return () => clearTimeout(gone);
   }, [goes]);
+  const others = (call?.participants ?? []).filter((x) => x.kind !== "person" || x.id !== meId);
+  const who = elsewhere ? null : (noAnswer ?? alone ?? (others.length === 1 ? others[0] : null));
+  const agent = who?.kind === "agent";
+  const place = useCallPlace(elsewhere ? undefined : (session ?? call)?.channelId, (session ?? call)?.guest);
+  const name = (who && dir.nameOf({ type: who.kind, id: who.id })) || place || session?.name;
+  const why = noAnswer
+    ? t("call.ended.noAnswer", { name: dir.nameOf({ type: noAnswer.kind, id: noAnswer.id }) })
+    : t(CALL_END_WORDS[end]);
+  const more = failed
+    ? t("mobile.phoneCall.failedText")
+    : // Hung up while it rang: it had no length to tell.
+      !ordinary || noAnswer || (rang && !since && end === "left")
+      ? null
+      : length
+        ? t("mobile.phoneCall.endedLength", { time: length })
+        : t("mobile.phoneCall.endedOther");
+  const pending = joining || starting;
+  const says = pending ? t("mobile.phoneCall.connecting") : why;
+  useSaid(says);
   return (
-    <SheetSurface>
-      <View style={styles.centre}>
+    <RingPage
+      agent={agent}
+      color={agent ? agentLook(dir.anyAgent(who.id)).color : undefined}
+      rings={false}
+      at={alone?.at}
+      face={(size) =>
+        !who ? (
+          <CallMark face={session?.face} size={size} />
+        ) : agent ? (
+          <AgentFace agentId={who.id} size={size} mode="idle" aura={false} />
+        ) : (
+          <Face who={{ type: "person", id: who.id }} size={size} />
+        )
+      }
+      actions={
+        <>
+          <RoundControl icon="x" label={t("mobile.phoneCall.close")} onPress={closePage} />
+          {(moved || failed || noAnswer) && session && !elsewhere ? (
+            <RoundControl
+              icon="call"
+              label={t(noAnswer ? "call.ended.again" : moved ? "mobile.phoneCall.joinHere" : "call.problem.tryAgain")}
+              on
+              disabled={pending}
+              // The one I started ended as I left it, alone in it: trying again starts it again.
+              onPress={() =>
+                void (noAnswer || (failed && session.started)
+                  ? start(session.channelId, noAnswer?.guest ? noAnswer.id : undefined)
+                  : join(session.callId, session.channelId))
+              }
+            />
+          ) : null}
+        </>
+      }
+    >
+      {name ? (
         <Text variant="display2" style={styles.centred}>
-          {noAnswer
-            ? t("call.ended.noAnswer", { name: dir.nameOf({ type: noAnswer.kind, id: noAnswer.id }) })
-            : t(
-                failed
-                  ? "mobile.phoneCall.failedTitle"
-                  : moved
-                    ? "mobile.phoneCall.movedTitle"
-                    : removed
-                      ? "mobile.phoneCall.endedRemoved"
-                      : "mobile.phoneCall.endedTitle",
-              )}
+          {name}
         </Text>
-        {/* Hung up while it rang: it had no length to tell. */}
-        {noAnswer || removed || (rang && !since && session?.end === "left") ? null : (
-          <Text variant="callout" tone="muted" style={styles.centred}>
-            {failed
-              ? t("mobile.phoneCall.failedText")
-              : moved
-                ? t("mobile.phoneCall.movedText")
-                : session?.end === "idle" || session?.end === "lost"
-                  ? t(session.end === "lost" ? "call.drop.lost" : "mobile.phoneCall.endedIdle")
-                  : length
-                    ? t("mobile.phoneCall.endedLength", { time: length })
-                    : t("mobile.phoneCall.endedOther")}
+      ) : null}
+      <View style={styles.why}>
+        <Text variant={name ? "callout" : "display2"} tone={name ? "muted" : undefined} style={styles.centred}>
+          {says}
+        </Text>
+        {more && !pending ? (
+          <Text variant="subhead" tone="muted" style={styles.centred}>
+            {more}
           </Text>
-        )}
-        {(moved || failed || noAnswer) && session && !elsewhere && (
-          <Button
-            variant="primary"
-            wide
-            label={t(noAnswer ? "call.ended.again" : moved ? "mobile.phoneCall.joinHere" : "call.problem.tryAgain")}
-            loading={joining || starting}
-            // The one I started ended as I left it, alone in it: trying again starts it again.
-            onPress={() =>
-              void (noAnswer || (failed && session.started)
-                ? start(session.channelId, noAnswer?.guest ? noAnswer.id : undefined)
-                : join(session.callId, session.channelId))
-            }
-          />
-        )}
-        <Button variant="secondary" wide label={t("mobile.phoneCall.close")} onPress={closePage} />
+        ) : null}
       </View>
-    </SheetSurface>
+    </RingPage>
   );
 }
 
 /** The call this phone is in: who is there, captions, "Still here?", and the controls. */
-function Stage({ session, call }: { session: CallSession; call: CallView | undefined }) {
+function Stage({
+  session,
+  call,
+  alone,
+}: {
+  session: CallSession;
+  call: CallView | undefined;
+  alone: RefObject<Alone | null>;
+}) {
   const { t, i18n } = useTranslation();
   const { colors, scheme } = useTheme();
-  const { height: windowHeight, fontScale } = useWindowDimensions();
+  const { fontScale } = useWindowDimensions();
   const insets = useSafeAreaInsets();
   const reduced = useReducedMotion();
   const dir = useDirectory();
@@ -618,6 +662,8 @@ function Stage({ session, call }: { session: CallSession; call: CallView | undef
   const [mainTop, setMainTop] = useState(SHEET_TOP + ICON_BUTTON_SIZE + SPACE[3]);
   const [mainTall, setMainTall] = useState(STRIP_FROM);
   const [faceAt, setFaceAt] = useState<number | null>(null);
+  /** The face itself is drawn: a page short of room keeps the words alone. */
+  const [faced, setFaced] = useState(true);
   const { org } = useOrg();
   /** No camera, nor what More offers, until the call connects. */
   const joining = session.status === "connecting";
@@ -907,8 +953,19 @@ function Stage({ session, call }: { session: CallSession; call: CallView | undef
   const captionsBox = captionsShown ? <Captions lines={captions} /> : null;
   // Under the words where the page is tall enough, so the face never moves as somebody is first quoted.
   const captionsUnder = one && page.height >= TALL_PAGE * fontScale;
-  const crowded = windowHeight < SHORT_PHONE || (captionsShown && !captionsUnder);
-  const faceSize = crowded ? RING_FACE * 0.6 : RING_FACE;
+  const faceSize = useBigFace(captionsShown && !captionsUnder);
+  const middle = !filmed && faced && faceAt !== null ? mainTop + faceAt : null;
+  const { kind, id } = person ?? {};
+  useEffect(() => {
+    if (!kind || !id) alone.current = null;
+    // The last one gone, nobody is left to show but me, a moment before the call ends.
+    else if (id !== meId)
+      alone.current = {
+        kind,
+        id,
+        at: middle !== null && page.height > 0 ? { size: faceSize, middle, glow: middle / page.height } : null,
+      };
+  }, [alone, kind, id, meId, middle, faceSize, page.height]);
   const color = person?.kind === "agent" ? agentLook(dir.anyAgent(person.id)).color : undefined;
   const troubles = [
     session.status === "reconnecting" ? (
@@ -1084,7 +1141,10 @@ function Stage({ session, call }: { session: CallSession; call: CallView | undef
                     // As much under them as there is over them: on the page's own middle, where the ring's stand,
                     // whatever is said at its top meanwhile.
                     room={mainTop - SPACE[3]}
-                    onFace={setFaceAt}
+                    onFace={(y, drawn) => {
+                      setFaceAt(y);
+                      setFaced(drawn);
+                    }}
                     onWhy={explain}
                     onMenu={() => tileMenu(person)}
                     onWatch={watch}
@@ -1235,6 +1295,7 @@ function Panel({ title, children }: { title: string; children: ReactNode }) {
 const styles = StyleSheet.create({
   centre: { flex: 1, alignItems: "center", justifyContent: "center", gap: SPACE[4], padding: SPACE[6] },
   centred: { textAlign: "center" },
+  why: { gap: SPACE[1] },
   // The sheet's grabber (Android's handle band) sits over the top: the title starts below it.
   stage: { flex: 1, paddingTop: SHEET_TOP, paddingHorizontal: SPACE[4], gap: SPACE[3] },
   head: { flexDirection: "row", alignItems: "center", gap: SPACE[2] },

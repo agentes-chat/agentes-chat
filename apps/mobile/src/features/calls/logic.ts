@@ -69,6 +69,17 @@ export const JOIN_LIMIT_MS = 30_000;
  */
 export type CallEnd = "left" | "idle" | "ended" | "failed" | "moved" | "removed" | "lost";
 
+/** What the app's page and the one over the lock screen say of it, where the call's state stood. */
+export const CALL_END_WORDS = {
+  left: "mobile.phoneCall.endedTitle",
+  ended: "mobile.phoneCall.endedTitle",
+  idle: "mobile.phoneCall.endedIdle",
+  moved: "mobile.phoneCall.movedText",
+  removed: "mobile.phoneCall.endedRemoved",
+  failed: "mobile.phoneCall.failedTitle",
+  lost: "call.drop.lost",
+} as const satisfies Record<CallEnd, string>;
+
 /** Whether ending tells the server: not when it ended the call, nor when the person's other device has the seat now. */
 export const endTellsServer = (end: CallEnd) => end !== "ended" && end !== "moved" && end !== "removed";
 

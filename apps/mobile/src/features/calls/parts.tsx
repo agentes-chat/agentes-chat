@@ -3,6 +3,7 @@ import { CALL_AI_ICON, callAiSilent } from "@agenteschat/client/lib/call-ai";
 import { NAME_WAIT_MS } from "@agenteschat/client/lib/call-card";
 import { cameraSceneMeta } from "@agenteschat/ui/camera/catalog";
 import type { OfficeView } from "@agenteschat/ui/camera/office";
+import { Image } from "expo-image";
 import type { TFunction } from "i18next";
 import { type ReactNode, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -176,6 +177,22 @@ export function RoundControl({
 
 /** The call's controls, in their one place on every page of it: no farther apart than a thumb goes, on a wide one too. */
 export const CallControls = ({ children }: { children: ReactNode }) => <View style={styles.controls}>{children}</View>;
+
+/** The face of a call that has no one other's to show: the one it saved of whom it is with, or the call's own mark. */
+export function CallMark({ face, size }: { face?: string | undefined; size: number }) {
+  const { colors } = useTheme();
+  return (
+    <View
+      style={[styles.callMark, { width: size, height: size, borderRadius: size * 0.3, backgroundColor: colors.tonal }]}
+    >
+      {face ? (
+        <Image source={face} style={StyleSheet.absoluteFill} />
+      ) : (
+        <Icon name="call" size={size * 0.4} color={colors.ink} />
+      )}
+    </View>
+  );
+}
 
 /** My microphone, which turns off and on from the first moment, connected or not. */
 export function MicControl({ session: { mic, micBlocked } }: { session: CallSession }) {
@@ -528,8 +545,8 @@ export function CallPerson({
   room: number;
   /** Their camera is the page: their name at its foot, clear of what else stands there, and no face over the picture. */
   filmed: false | { paddingRight: number; paddingBottom: number };
-  /** Where the middle of the face is, from this view's top. */
-  onFace: (y: number) => void;
+  /** Where the middle of the face is, or of the words where they have no room for it (`drawn`), from this view's top. */
+  onFace: (y: number, drawn: boolean) => void;
 }) {
   const { t } = useTranslation();
   const { tile, handPlace, onWhy, onWatch } = seen;
@@ -589,7 +606,7 @@ export function CallPerson({
         onLayout={({ nativeEvent: { layout } }) => {
           setTall(layout.height);
           setWords(layout.height - (face ? faced : 0));
-          onFace(layout.y + (face ? SPACE[4] + size / 2 : layout.height / 2));
+          onFace(layout.y + (face ? SPACE[4] + size / 2 : layout.height / 2), face);
         }}
         style={styles.who}
       >
@@ -655,6 +672,7 @@ const styles = StyleSheet.create({
   circle: { width: CONTROL, height: CONTROL, borderRadius: CONTROL / 2, overflow: "hidden" },
   center: { alignItems: "center", justifyContent: "center" },
   controlLabel: { textAlign: "center" },
+  callMark: { overflow: "hidden", alignItems: "center", justifyContent: "center" },
   tile: {
     borderRadius: SPACE[4],
     // Always 2 wide, only its colour changes: a tile never moves as someone starts speaking.

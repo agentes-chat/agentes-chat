@@ -3547,7 +3547,6 @@
     "endedIdle": "La chiamata è terminata dopo un po' di silenzio.",
     "endedLength": "È durata {{time}}.",
     "endedOther": "Sono usciti tutti dalla chiamata.",
-    "movedTitle": "Su un altro dispositivo",
     "movedText": "Sei entrato in questa chiamata da un altro dispositivo.",
     "joinHere": "Partecipa da qui",
     "failedTitle": "La chiamata non si è connessa",

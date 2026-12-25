@@ -8248,9 +8248,6 @@
   "phoneCall.endedOther": {
     "value": "Everyone left the call."
   },
-  "phoneCall.movedTitle": {
-    "value": "On another device"
-  },
   "phoneCall.movedText": {
     "value": "You joined this call on another device."
   },

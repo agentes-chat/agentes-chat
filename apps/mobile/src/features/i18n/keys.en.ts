@@ -3832,7 +3832,6 @@ export const featureKeysEn = {
     endedLength: "It lasted {{time}}.",
     endedOther: "Everyone left the call.",
     /** This phone's seat went to the same person's other device (one device per person in a call). */
-    movedTitle: "On another device",
     movedText: "You joined this call on another device.",
     /** Takes the call back to this phone. */
     joinHere: "Join here",
