@@ -93,6 +93,11 @@ describe("a routine the agent started from the conversation", () => {
     expect(card.querySelector(".work-card__state")?.textContent).toContain("Trabalhando · 3\u00a0min");
     expect(card.dataset.tone).toBe("working");
     await act(async () => fireEvent.click(within(card).getByRole("button", { name: "Parar: Erros do Sentry" })));
+    // Asked first: this run can't be continued.
+    const ask = within(document.body).getByRole("dialog", { name: "Parar “Erros do Sentry”?" });
+    expect(ask.textContent).toContain("A Ada para agora. Esta execução não pode ser continuada.");
+    expect(calls).toEqual([]);
+    await act(async () => fireEvent.click(within(ask).getByRole("button", { name: "Parar" })));
     await settle(2);
     expect(calls).toEqual([`stop:${ROUTINE_ID}`]);
   });

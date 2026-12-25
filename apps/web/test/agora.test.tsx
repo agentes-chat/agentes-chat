@@ -345,6 +345,25 @@ describe("the list", () => {
     expect(router.state.location.search).toMatchObject({ task: "r-pr" });
   });
 
+  test("a routine's run: Parar asks in the routines' own question, over the list", async () => {
+    const view = busy();
+    view.tasks = view.tasks.map((x) => (x.background ? { ...x, canStop: true } : x));
+    const state = seedState({ taskManager: view });
+    await go(state);
+    await click(agora());
+    await openMenu(rowOf("Ada esperando o plano"));
+    await click(within(screen().getByRole("menu")).getByRole("menuitem", { name: "Parar" }));
+    await settle(2);
+    expect(screen().queryByRole("alertdialog")).toBeNull();
+    // It waits on its plan: stopping it is not running it.
+    await click(
+      within(screen().getByRole("dialog", { name: "Parar “Backups”?" })).getByRole("button", { name: "Não rodar" }),
+    );
+    await settle(4);
+    expect(state.calls.some((c) => c.method === "agents.cancelRun" && c.args[1] === "r-backup")).toBe(true);
+    expect(list()).toBeTruthy();
+  });
+
   test("nothing on: it says so, and the task manager is one click away", async () => {
     await go(
       seedState({

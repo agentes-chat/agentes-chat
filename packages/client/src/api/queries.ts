@@ -7742,6 +7742,20 @@ export function useRoutineAction(orgId: string) {
   });
 }
 
+/** Many routines paused, resumed or deleted, one after the other (`changeEach`). */
+export function useRoutinesBulk(orgId: string) {
+  const api = useApi();
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: ({ ids, to }: { ids: readonly string[]; to: "paused" | "resumed" | "deleted" }) =>
+      changeEach(ids, (id) =>
+        to === "deleted" ? api.routines.remove(orgId, id) : api.routines.setActive(orgId, id, to === "resumed"),
+      ),
+    onSettled: () =>
+      Promise.all([keys.routines(orgId), keys.calendar(orgId)].map((queryKey) => qc.invalidateQueries({ queryKey }))),
+  });
+}
+
 // ── Calendar ─────────────────────────────────────────────────────────────────
 
 export const useCalendar = (orgId: string, from: string, to: string, enabled = true) => {

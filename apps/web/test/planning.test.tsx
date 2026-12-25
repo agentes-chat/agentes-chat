@@ -911,6 +911,10 @@ describe("Rotinas", () => {
     await menu("Rodar agora");
     expect(weekly().dataset.state).toBe("running");
     await menu("Parar");
+    expect(weekly().dataset.state).toBe("running");
+    const ask = screen().getByRole("dialog", { name: "Parar “Resumo da semana”?" });
+    await click(within(ask).getByRole("button", { name: "Parar" }));
+    await settle(5);
     expect(screen().getByText("Execução parada.")).toBeTruthy();
     expect(weekly().dataset.state).toBe("active");
     // Straight to its runs, in plain words.

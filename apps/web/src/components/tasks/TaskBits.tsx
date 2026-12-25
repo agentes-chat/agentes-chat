@@ -12,6 +12,7 @@ import {
   taskProgram,
   taskSince,
   taskState,
+  taskTitle,
   taskWaitGroups,
   taskWaitGroupText,
   taskWaitWords,
@@ -48,6 +49,7 @@ import { useTranslation } from "react-i18next";
 import { WorkingFace } from "@/components/AgentAvatar";
 import { useOrg } from "@/components/org-context";
 import { WaitMark } from "@/components/RequestCard";
+import { useStopRoutine } from "@/components/StopRoutineDialog";
 import { useCallLogo } from "@/components/ToolCalls";
 import { useDirectory } from "@/hooks/useDirectory";
 import { useNow } from "@/hooks/useNow";
@@ -71,7 +73,8 @@ export const taskAge = (task: Pick<ManagedTask, "startedAt" | "createdAt">, now:
 
 /**
  * Stops tasks (one at once, several from a confirmation): the stop sound, "Parando…" on them here and on their live
- * block in a conversation, and a toast when some of several couldn't be stopped.
+ * block in a conversation, and a toast when some of several couldn't be stopped. `stopTask` is one task's Parar, with
+ * the agents it asked: a routine's run asks first (render `dialog`), anything else stops at once.
  */
 export function useTaskStop() {
   const { t } = useTranslation();
@@ -79,6 +82,7 @@ export function useTaskStop() {
   const live = useLiveStore();
   const toast = useToast();
   const mutation = useStopTasks(org.id);
+  const { askStop, dialog } = useStopRoutine();
   const [stopping, setStopping] = useState<ReadonlySet<string>>(() => new Set());
   // The reason said with a stop, by task: what its panel shows once it stopped.
   const [said, setSaid] = useState<ReadonlyMap<string, string>>(() => new Map());
@@ -113,7 +117,17 @@ export function useTaskStop() {
       },
     );
   };
-  return { stop, stopping, said };
+  const stopTask = (task: ManagedTask) => {
+    const go = () => stop([task.runId], undefined, Boolean(task.helpers));
+    if (!task.background) return go();
+    askStop({
+      title: task.routine?.name ?? taskTitle(t, task),
+      agentId: task.agentId,
+      atLimit: task.held === "plan" || task.held === "budget",
+      onStop: go,
+    });
+  };
+  return { stop, stopTask, askStop, dialog, stopping, said };
 }
 
 /**

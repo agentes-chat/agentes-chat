@@ -10663,6 +10663,23 @@
     "openInChat": "Openen in het gesprek",
     "stop": "Stoppen",
     "stoppedToast": "Run gestopt.",
+    "stopTitle": "“{{title}}” stoppen?",
+    "stopTitleUnnamed": "De run van deze routine stoppen?",
+    "stopBody": "{{name}} stopt nu. Deze run kan niet worden hervat.",
+    "bulk": {
+      "deleteTitle_one": "{{count}} routine verwijderen?",
+      "deleteTitle_other": "{{count}} routines verwijderen?",
+      "deleteBody": "Ze stoppen met draaien en verdwijnen uit de lijst. Eerdere runs blijven in de geschiedenis.",
+      "paused_one": "{{count}} routine gepauzeerd.",
+      "paused_other": "{{count}} routines gepauzeerd.",
+      "resumed_one": "{{count}} routine hervat.",
+      "resumed_other": "{{count}} routines hervat.",
+      "deleted_one": "{{count}} routine verwijderd.",
+      "deleted_other": "{{count}} routines verwijderd.",
+      "failed_one": "{{count}} routine is niet veranderd.",
+      "failed_other": "{{count}} routines zijn niet veranderd.",
+      "runsStopped": "Lopende runs zijn ook gestopt."
+    },
     "usagePause": {
       "line": "Hij gaat vanzelf verder als de limiet opnieuw begint. Er wordt niets in het gesprek gepost.",
       "lineLimit": "Hij draait vanzelf als de limiet opnieuw begint. Er wordt niets in het gesprek gepost.",

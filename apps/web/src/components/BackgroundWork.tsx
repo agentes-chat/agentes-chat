@@ -43,6 +43,7 @@ import { useChannelActions } from "@/components/channel-actions";
 import { OpenDetailsContext } from "@/components/details-link";
 import { useNow } from "@/components/missions/MissionBits";
 import { useOrg } from "@/components/org-context";
+import { useStopRoutine } from "@/components/StopRoutineDialog";
 import { StopTaskButton } from "@/components/tasks/TaskBits";
 import { useDirectory } from "@/hooks/useDirectory";
 import { useToast } from "@/lib/toast";
@@ -439,6 +440,7 @@ function RoutineRunCard({ routineRef, channelId }: { routineRef: RoutineRunRef; 
   const openDetails = useContext(OpenDetailsContext);
   const { routine, run } = useRoutineRun(org.id, routineRef);
   const stop = useRoutineAction(org.id);
+  const { askStop, dialog } = useStopRoutine();
   const toast = useToast();
   const atWork = run ? isRunAtWork(run.status) : false;
   // A run at work moves its minutes every half minute.
@@ -478,28 +480,35 @@ function RoutineRunCard({ routineRef, channelId }: { routineRef: RoutineRunRef; 
       {t("channel.routineTagTip")}
     </WorkLineAction>,
   ].filter(Boolean);
+  const stopRun = () =>
+    stop.mutate({ type: "stop", id: routine.id }, { onError: () => toast.show(t("work.stopFailed"), "error") });
   return (
-    <WorkCard
-      tone={line.tone}
-      title={t("channel.routineTag", { name: routine.name })}
-      state={upperFirst(line.state, i18n.language)}
-      facts={line.facts.join(" · ")}
-      ways={ways}
-      stop={
-        line.atWork && routine.canManage
-          ? {
-              label: t("work.stop"),
-              title: routine.name,
-              stopping: stop.isPending,
-              onStop: () =>
-                stop.mutate(
-                  { type: "stop", id: routine.id },
-                  { onError: () => toast.show(t("work.stopFailed"), "error") },
-                ),
-            }
-          : null
-      }
-    />
+    <>
+      <WorkCard
+        tone={line.tone}
+        title={t("channel.routineTag", { name: routine.name })}
+        state={upperFirst(line.state, i18n.language)}
+        facts={line.facts.join(" · ")}
+        ways={ways}
+        stop={
+          line.atWork && routine.canManage
+            ? {
+                label: t("work.stop"),
+                title: routine.name,
+                stopping: stop.isPending,
+                onStop: () =>
+                  askStop({
+                    title: routine.name,
+                    agentId: routine.agentId,
+                    atLimit: routine.state === "usage_paused",
+                    onStop: stopRun,
+                  }),
+              }
+            : null
+        }
+      />
+      {dialog}
+    </>
   );
 }
 

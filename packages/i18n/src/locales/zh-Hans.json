@@ -10285,6 +10285,18 @@
     "openInChat": "在对话中打开",
     "stop": "停止",
     "stoppedToast": "运行已停止。",
+    "stopTitle": "停止“{{title}}”？",
+    "stopTitleUnnamed": "停止这项例行工作的运行？",
+    "stopBody": "{{name}} 会立即停止。此次运行无法继续。",
+    "bulk": {
+      "deleteTitle_other": "删除 {{count}} 个例行工作？",
+      "deleteBody": "它们将停止运行并从列表中移除。过去的运行记录会保留在历史中。",
+      "paused_other": "已暂停 {{count}} 个例行工作。",
+      "resumed_other": "已恢复 {{count}} 个例行工作。",
+      "deleted_other": "已删除 {{count}} 个例行工作。",
+      "failed_other": "{{count}} 个例行工作没有变化。",
+      "runsStopped": "正在进行的运行也已停止。"
+    },
     "usagePause": {
       "line": "限额重置后会自动继续。不会在对话中发布任何内容。",
       "lineLimit": "限额重置后会自动运行。不会在对话中发布任何内容。",

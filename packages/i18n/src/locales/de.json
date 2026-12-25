@@ -10624,6 +10624,23 @@
     "openInChat": "In der Unterhaltung öffnen",
     "stop": "Stoppen",
     "stoppedToast": "Ausführung gestoppt.",
+    "stopTitle": "„{{title}}“ stoppen?",
+    "stopTitleUnnamed": "Diese Ausführung der Routine stoppen?",
+    "stopBody": "{{name}} stoppt sofort. Diese Ausführung lässt sich nicht fortsetzen.",
+    "bulk": {
+      "deleteTitle_one": "{{count}} Routine löschen?",
+      "deleteTitle_other": "{{count}} Routinen löschen?",
+      "deleteBody": "Sie laufen nicht mehr und verschwinden aus der Liste. Frühere Ausführungen bleiben im Verlauf.",
+      "paused_one": "{{count}} Routine pausiert.",
+      "paused_other": "{{count}} Routinen pausiert.",
+      "resumed_one": "{{count}} Routine fortgesetzt.",
+      "resumed_other": "{{count}} Routinen fortgesetzt.",
+      "deleted_one": "{{count}} Routine gelöscht.",
+      "deleted_other": "{{count}} Routinen gelöscht.",
+      "failed_one": "{{count}} Routine ist unverändert.",
+      "failed_other": "{{count}} Routinen sind unverändert.",
+      "runsStopped": "Laufende Ausführungen wurden auch gestoppt."
+    },
     "usagePause": {
       "line": "Sie macht von selbst weiter, wenn sich das Limit zurücksetzt. In der Unterhaltung wird nichts gepostet.",
       "lineLimit": "Sie läuft von selbst, wenn das Limit zurückgesetzt ist. In der Unterhaltung wird nichts gepostet.",

@@ -10569,6 +10569,23 @@
     "openInChat": "Konuşmada aç",
     "stop": "Durdur",
     "stoppedToast": "Çalıştırma durduruldu.",
+    "stopTitle": "“{{title}}” durdurulsun mu?",
+    "stopTitleUnnamed": "Bu rutinin çalıştırması durdurulsun mu?",
+    "stopBody": "{{name}} hemen durur. Bu çalıştırma sürdürülemez.",
+    "bulk": {
+      "deleteTitle_one": "{{count}} rutin silinsin mi?",
+      "deleteTitle_other": "{{count}} rutin silinsin mi?",
+      "deleteBody": "Çalışmayı bırakır ve listeden çıkarlar. Geçmiş çalıştırmalar geçmişte kalır.",
+      "paused_one": "{{count}} rutin duraklatıldı.",
+      "paused_other": "{{count}} rutin duraklatıldı.",
+      "resumed_one": "{{count}} rutin sürdürüldü.",
+      "resumed_other": "{{count}} rutin sürdürüldü.",
+      "deleted_one": "{{count}} rutin silindi.",
+      "deleted_other": "{{count}} rutin silindi.",
+      "failed_one": "{{count}} rutin değişmedi.",
+      "failed_other": "{{count}} rutin değişmedi.",
+      "runsStopped": "Süren çalıştırmalar da durdu."
+    },
     "usagePause": {
       "line": "Sınır sıfırlanınca kendi kendine devam eder. Konuşmaya hiçbir şey yazılmaz.",
       "lineLimit": "Sınır sıfırlanınca kendi kendine çalışır. Konuşmaya hiçbir şey yazılmaz.",
