@@ -28,6 +28,7 @@ import { MAX_MESSAGE_LENGTH, type MessageView, postPersonMessage } from "./messa
 import type { Notice } from "./notices";
 import { can } from "./organizations";
 import { enqueue } from "./outbox";
+import { runReadOutsideById } from "./outside";
 import { deliverNoticeToRun } from "./run-resume";
 import { replyThreadOf } from "./runs";
 import type { Talker } from "./talker";
@@ -290,14 +291,24 @@ export async function replyToBlock(
   userId: string,
   orgId: string,
   artifactId: string,
-  input: { text: string; clientId?: string | null },
+  input: { text: string; clientId?: string | null } & AnsweredFrom,
 ): Promise<MessageView> {
   const a = await getArtifact(deps, { type: "person", userId }, orgId, artifactId);
   if (a.kind !== "block" || !a.channelId) throw new NotFoundError("Block not found");
   const text = input.text.trim();
   if (!text) throw new ValidationError("Nothing to send");
   if (text.length > BLOCK_REPLY_CHARS) throw new ValidationError("That is too long to send");
-  return replyAsPerson(deps, userId, orgId, a, text, { blockReply: { id: a.id, title: a.title } }, input.clientId);
+  const meta = { blockReply: { id: a.id, title: a.title }, ...input.meta };
+  return replyAsPerson(deps, userId, orgId, a, text, { meta, clientId: input.clientId, origin: input.origin });
+}
+
+/**
+ * Where a card was answered from, when not in our apps: `meta.via`, and with it whose words that makes the answer
+ * (`appWordsMeta`).
+ */
+interface AnsweredFrom {
+  origin?: "mcp";
+  meta?: Record<string, unknown>;
 }
 
 /** The person's own message to the agent that made `a`, where `a` is: in a channel it names the agent. */
@@ -307,10 +318,7 @@ async function replyAsPerson(
   orgId: string,
   a: { id: string; channelId: string | null; threadId: string | null; createdBy: { type: string; id: string } },
   text: string,
-  meta: Record<string, unknown>,
-  clientId?: string | null,
-  quiet?: boolean,
-  replyTo?: string | null,
+  message: Omit<Parameters<typeof postPersonMessage>[4], "body" | "threadId">,
 ): Promise<MessageView> {
   if (!a.channelId) throw new NotFoundError("Not in a conversation");
   const byAgent = a.createdBy.type === "agent" && UUID.test(a.createdBy.id);
@@ -349,7 +357,7 @@ async function replyAsPerson(
       );
     if (report) threadId = null;
   }
-  return postPersonMessage(deps, userId, orgId, a.channelId, { body, threadId, clientId, meta, quiet, replyTo });
+  return postPersonMessage(deps, userId, orgId, a.channelId, { ...message, body, threadId });
 }
 
 /**
@@ -498,12 +506,22 @@ async function reportOfCard(db: Database, orgId: string, artifactId: string) {
   return { quote: later ? report.id : null, outside: report.outside };
 }
 
+/** Whether the run that wrote a card had read outside: its questions may repeat what it read. */
+async function cardReadOutside(db: Database, orgId: string, artifactId: string) {
+  const [made] = await db
+    .select({ runId: artifactVersions.runId })
+    .from(artifactVersions)
+    .where(and(eq(artifactVersions.orgId, orgId), eq(artifactVersions.artifactId, artifactId)))
+    .limit(1);
+  return made?.runId ? runReadOutsideById(db, orgId, made.runId) : false;
+}
+
 /**
  * A person picks on a choice card (ADR 0124): one option per question, or a written answer ("Outra resposta": the
  * pick past its last option, the text in `others` at its place), once, the first answer in. It goes to the agent as
  * that person's own message (`meta.choiceReply`, which keeps what was written), and the card shows the answer to
- * everyone. A pick on a routine's card keeps its report's outside mark (`meta.readOutside`): picking it decides,
- * but its words are not the person's.
+ * everyone. Only the answers are the person's words, never the questions (`ownBody`). Any answer on a routine's card
+ * keeps its report's outside mark (`meta.readOutside`): it decides, but nothing in the message is their own words.
  */
 export async function answerChoices(
   deps: ReplyDeps,
@@ -514,9 +532,7 @@ export async function answerChoices(
     picks: number[];
     others?: (string | null)[] | null;
     clientId?: string | null;
-    /** Where the person answered from (`meta.via`): a tap on the outside chat surface keeps its reply there. */
-    via?: Record<string, unknown>;
-  },
+  } & AnsweredFrom,
 ): Promise<{ choices: ChoicesView; message: MessageView }> {
   const a = await getArtifact(deps, { type: "person", userId }, orgId, artifactId);
   if (a.kind !== "choices" || a.content.kind !== "choices" || !a.channelId)
@@ -547,26 +563,24 @@ export async function answerChoices(
   const post = async () => {
     await requireAnswered(deps.db, userId, orgId, a);
     const report = await reportOfCard(deps.db, orgId, artifactId);
-    return replyAsPerson(
-      deps,
-      userId,
-      orgId,
-      a,
-      choiceReplyText(questions, picks, others),
-      {
+    const outside = report ? report.outside : await cardReadOutside(deps.db, orgId, artifactId);
+    return replyAsPerson(deps, userId, orgId, a, choiceReplyText(questions, picks, others), {
+      meta: {
         choiceReply: {
           id: a.id,
           title: a.title,
           answers: choiceReplyAnswers(questions, picks, others),
           ...(wrote ? { others } : {}),
+          ...(outside ? { outside } : {}),
         },
-        ...(input.via ? { via: input.via } : {}),
-        ...(report?.outside && others.some((o) => o === null) ? { readOutside: true } : {}),
+        ...input.meta,
+        ...(report && outside ? { readOutside: true } : {}),
       },
-      input.clientId,
-      confirms,
-      report?.quote,
-    );
+      clientId: input.clientId,
+      origin: input.origin,
+      quiet: confirms,
+      replyTo: report?.quote,
+    });
   };
   const message = await post().catch(async (error: unknown) => {
     // Not sent: the card stays open for another try.

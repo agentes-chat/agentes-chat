@@ -381,7 +381,7 @@ import { computerBackSoon, type MachineCaller } from "./machine-hub";
 import { TASK_OFFLINE_GRACE_MS } from "./machine-tasks";
 import { wakeForRuns } from "./machine-wake";
 import { getMachine, platformRecovering, reconnectEnds, reconnectedWithin } from "./machines";
-import { ownTypedSql } from "./message-origin";
+import { asksAsPersonSql } from "./message-origin";
 import { PLACE_KEPT_MS } from "./message-place";
 import {
   getMessage,
@@ -10565,8 +10565,7 @@ async function lastPersonAmong(
     .select({
       userId: messages.authorUserId,
       messageId: messages.id,
-      // As `messageRoot` reads a pick on a card.
-      typed: sql<boolean>`(${ownTypedSql()} or ${messages.meta} ? 'choiceReply')`,
+      typed: asksAsPersonSql(),
     })
     .from(messages)
     .where(

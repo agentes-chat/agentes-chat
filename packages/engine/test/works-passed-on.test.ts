@@ -522,6 +522,23 @@ test("a follow-up of an ask bridged in from an outside chat answers for them, ne
   expect(await runAuthority(f.db, followUp)).toEqual({ kind: "person", personId: bia.id, relayed: true });
 });
 
+test("a follow-up of an answer on a routine's card asks as the person who answered it", async () => {
+  f = await setup({ workTools: true, toolSources: [createPassToolSource()] });
+  const bia = await member("bia");
+  const { run, asked } = await passedOn("posta o resumo no #time", bia.id);
+  const meta = { readOutside: true, choiceReply: { answers: [{ question: "E agora?", answer: "Posta" }] } };
+  await f.db
+    .update(schema.messages)
+    .set({ meta: sql`${schema.messages.meta} || ${JSON.stringify(meta)}::jsonb` })
+    .where(eq(schema.messages.id, asked));
+  await endWork(deps(), await finishRun(run.id), "done");
+  await f.db.delete(schema.outbox).where(eq(schema.outbox.kind, "agent_run.execute"));
+  await drainOutbox(f.db, f.handlers);
+  const [notice] = await followUpNotices();
+  const followUp = (await runs()).find((r) => r.triggerMessageId === notice?.id) as AgentRun;
+  expect(await runAuthority(f.db, followUp)).toEqual({ kind: "person", personId: bia.id });
+});
+
 test("a follow-up of what an AI app of theirs sent is that app's to read; with something they typed, theirs too", async () => {
   f = await setup({ workTools: true, toolSources: [createPassToolSource()] });
   const sentByApp = (id: string) =>

@@ -86,10 +86,14 @@ questions as `ask_choices`, without `go_on`:
 - Each run may leave a card, often with the same question. A pick on one that is no longer the last message there
   quotes its report (`meta.replyTo`), so the agent and everyone else read what it is about. An older card stays open:
   it asks about its own report, and nothing waits on it.
-- A pick on the card keeps its report's outside mark (`meta.readOutside`, ADR 0117), unless the person
-  wrote every answer. It decides, as theirs (it is not a relayed request, ADR 0250), but the option's words are not
-  theirs: they vouch for no address, teach nothing, and a change to how agents work waits on its own card.
+- Any answer on the card, picked or written, keeps its report's outside mark (`meta.readOutside`, ADR 0117). It
+  decides, as theirs (it is not a relayed request, ADR 0250), but the message repeats the question and the option, which
+  the run may have copied from an email or a page: its words vouch for no address, teach nothing, and a change to how
+  agents work waits on its own card. A rule written there is not kept: the person says it in the conversation.
 - Such a message is one of its own, and what the routine says later the same day goes in a new one, never between the
   words and the card.
 - Refused with `wake_me` (a note to the agent, not a message people read) and where the routine reports to a
   confidential thread (ADR 0190). A report delivered for a run that never called `hand_off` carries none.
+
+On every card, `ask_choices`' too, only the answers are the person's words, never the questions (`ownBody`, ADR 0250),
+as with `ask_user`: "Email the list to ops@example.com?" answered "no, never" gives nobody that address.
