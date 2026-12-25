@@ -293,6 +293,8 @@ test("a ring answered as its time runs out starts at the ear; put away and joine
   await pass(620);
   await act(async () => router.push(`/call/${CALL}`));
   await pass();
+  expect(words()).toMatch(/A call is on here with \d/);
+  expect(controls()).toEqual(["Close", "Join the call"]);
   await press("Join the call");
   await pass();
   expect(callNow()?.callId).toBe(CALL);

@@ -414,31 +414,62 @@ function Ring({
  */
 const RING_VIBRATION = [0, 1000, 1000];
 
+/** Who a call this phone is out of is with, or was, where that is one other. */
+const otherOf = (call: CallView | undefined, meId: string) => {
+  const others = (call?.participants ?? []).filter((x) => x.kind !== "person" || x.id !== meId);
+  return others.length === 1 ? (others[0] ?? null) : null;
+};
+
+/** What fills the page of a call this phone isn't in: the one other's face in their sky, or the call's own mark. */
+function useWhole(who: { kind: "person" | "agent"; id: string } | null, saved?: string) {
+  const dir = useDirectory();
+  const agent = who?.kind === "agent";
+  return {
+    agent,
+    color: agent ? agentLook(dir.anyAgent(who.id)).color : undefined,
+    rings: false,
+    face: (size: number) =>
+      !who ? (
+        <CallMark face={saved} size={size} />
+      ) : agent ? (
+        <AgentFace agentId={who.id} size={size} mode="idle" aura={false} />
+      ) : (
+        <Face who={{ type: "person", id: who.id }} size={size} />
+      ),
+  };
+}
+
 function Join({ call }: { call: CallView }) {
   const { t } = useTranslation();
   const place = useCallPlace(call.channelId, call.guest);
   const { join, pending } = useJoinCall();
-  const count = seatedIn(call, useMeId() ?? "").length;
+  const meId = useMeId() ?? "";
+  const count = seatedIn(call, meId).length;
   const recording = liveRecordingOf(call);
   return (
-    <SheetSurface>
-      <View style={styles.centre}>
-        <Text variant="display2" numberOfLines={2} style={styles.centred}>
-          {place}
-        </Text>
-        <Text variant="callout" tone="muted" style={styles.centred}>
-          {t("mobile.phoneCall.liveHere", { count })}
-        </Text>
-        {isCapturing(recording) ? <RecordingMark startedAt={recording.startedAt} /> : null}
-        <Button
-          variant="primary"
-          wide
-          label={t("mobile.phoneCall.joinCall")}
-          loading={pending}
-          onPress={() => void join(call.id, call.channelId)}
-        />
-      </View>
-    </SheetSurface>
+    <RingPage
+      {...useWhole(call.kind === "dm" ? otherOf(call, meId) : null)}
+      actions={
+        <>
+          <RoundControl icon="x" label={t("mobile.phoneCall.close")} onPress={closePage} />
+          <RoundControl
+            icon="call"
+            label={t("mobile.phoneCall.joinCall")}
+            on
+            disabled={pending}
+            onPress={() => void join(call.id, call.channelId)}
+          />
+        </>
+      }
+    >
+      <Text variant="display2" numberOfLines={2} style={styles.centred}>
+        {place}
+      </Text>
+      <Text variant="callout" tone="muted" style={styles.centred}>
+        {pending ? t("mobile.phoneCall.connecting") : t("mobile.phoneCall.liveHere", { count })}
+      </Text>
+      {isCapturing(recording) ? <RecordingMark startedAt={recording.startedAt} /> : null}
+    </RingPage>
   );
 }
 
@@ -489,9 +520,8 @@ function Ended({
     const gone = setTimeout(closePage, ENDED_MS);
     return () => clearTimeout(gone);
   }, [goes]);
-  const others = (call?.participants ?? []).filter((x) => x.kind !== "person" || x.id !== meId);
-  const who = elsewhere ? null : (noAnswer ?? alone ?? (others.length === 1 ? others[0] : null));
-  const agent = who?.kind === "agent";
+  const who = elsewhere ? null : (noAnswer ?? alone ?? otherOf(call, meId));
+  const whole = useWhole(who, session?.face);
   const place = useCallPlace(elsewhere ? undefined : (session ?? call)?.channelId, (session ?? call)?.guest);
   const name = (who && dir.nameOf({ type: who.kind, id: who.id })) || place || session?.name;
   const why = noAnswer
@@ -510,19 +540,8 @@ function Ended({
   useSaid(says);
   return (
     <RingPage
-      agent={agent}
-      color={agent ? agentLook(dir.anyAgent(who.id)).color : undefined}
-      rings={false}
+      {...whole}
       at={alone?.at}
-      face={(size) =>
-        !who ? (
-          <CallMark face={session?.face} size={size} />
-        ) : agent ? (
-          <AgentFace agentId={who.id} size={size} mode="idle" aura={false} />
-        ) : (
-          <Face who={{ type: "person", id: who.id }} size={size} />
-        )
-      }
       actions={
         <>
           <RoundControl icon="x" label={t("mobile.phoneCall.close")} onPress={closePage} />
@@ -1293,7 +1312,6 @@ function Panel({ title, children }: { title: string; children: ReactNode }) {
 }
 
 const styles = StyleSheet.create({
-  centre: { flex: 1, alignItems: "center", justifyContent: "center", gap: SPACE[4], padding: SPACE[6] },
   centred: { textAlign: "center" },
   why: { gap: SPACE[1] },
   // The sheet's grabber (Android's handle band) sits over the top: the title starts below it.

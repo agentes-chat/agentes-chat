@@ -183,7 +183,7 @@ export function CallMark({ face, size }: { face?: string | undefined; size: numb
   const { colors } = useTheme();
   return (
     <View
-      style={[styles.callMark, { width: size, height: size, borderRadius: size * 0.3, backgroundColor: colors.tonal }]}
+      style={[styles.callMark, { width: size, height: size, borderRadius: size * 0.3, backgroundColor: colors.raised }]}
     >
       {face ? (
         <Image source={face} style={StyleSheet.absoluteFill} />
