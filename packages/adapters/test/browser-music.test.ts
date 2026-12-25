@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { isMusic, noteName, noteOf, readBars, readTempo } from "../src/browser-music";
+import { isMusic, keyboardIn, keyboardLine, noteName, noteOf, readBars, readTempo } from "../src/browser-music";
 
 /** The bars as their notes, each with its beat and how long it lasts. */
 function bars(text: string, beats?: number) {
@@ -68,4 +68,11 @@ test("a tempo is beats a minute, with the beats of a bar when they aren't four",
     { tempo: 72.5 },
   ]);
   expect(["", "fast", "5", "900", "120 0/4", "100%"].map(readTempo)).toEqual(Array(6).fill(undefined));
+});
+
+test("a page's keyboard is found again in what an agent reads of that page", () => {
+  const page = (line: string) => `Controls:\ne1 button "Save"\n\n${line} Play it in time.`;
+  expect(keyboardIn(page(keyboardLine([48, 49, 50, 83])))).toEqual({ low: 48, high: 83 });
+  expect(keyboardIn(page(keyboardLine([22, 24, 106])))).toEqual({ low: 22, high: 106 });
+  expect(keyboardIn("Text:\nInstruments: how to choose one")).toBeUndefined();
 });

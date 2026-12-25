@@ -20,9 +20,6 @@ export interface Tempo {
   beats?: number;
 }
 
-/** What the line about a page's instrument begins with, in what an agent reads of that page. */
-export const INSTRUMENT = "Instrument: ";
-
 const HOW = "Write it as play 1: C4 E4 G4:2 | C4+E4+G4:3 -";
 const NAMES = ["C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"];
 /** The octave of a note that names none: the one in the middle of a piano. */
@@ -42,6 +39,16 @@ export function noteOf(name: string): number | undefined {
   return key >= 0 && key < 128 ? key : undefined;
 }
 export const noteName = (key: number) => `${NAMES[key % 12]}${Math.floor(key / 12) - 1}`;
+
+/** A page's instrument, in what an agent reads of that page. */
+export const keyboardLine = (keys: number[]) =>
+  `Instrument: a keyboard of ${keys.length} keys, ${noteName(Math.min(...keys))} to ${noteName(Math.max(...keys))}.`;
+/** Its lowest and highest keys, read there. None: the page is no instrument. */
+export function keyboardIn(page: string): { low: number; high: number } | undefined {
+  const [, from = "", to = ""] = /^Instrument: a keyboard of \d+ keys, (\S+) to (\S+)\./m.exec(page) ?? [];
+  const [low, high] = [noteOf(from), noteOf(to)];
+  return low === undefined || high === undefined ? undefined : { low, high };
+}
 
 /** The bar a line begins at, as in `5:`, `bar 5:` or `5-8:`. */
 const FROM = /^\s*(?:bars?\s*)?(\d{1,4})(?:\s*[-–]\s*\d{1,4})?\s*:\s*/i;

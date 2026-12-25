@@ -1,4 +1,4 @@
-import { INSTRUMENT } from "@agenteschat/adapters/browser-music";
+import { keyboardIn } from "@agenteschat/adapters/browser-music";
 import { and, type Database, desc, type Executor, eq, isNull, schema } from "@agenteschat/db";
 import {
   endpointModelId,
@@ -131,14 +131,13 @@ export const PAGE_CRITERIA = {
 /** It acts first only when the judge is this sure of it. */
 export const ACTS_P = 0.6;
 
-const PLAYED = new RegExp(`^${INSTRUMENT}`, "m");
 /**
  * With no judge to say it (none on this server, or no answer in time), a page that is an instrument does: what is asked
  * there is to play, and whatever goes before the notes is heard as silence. So no thinking first, and little effort, at
  * which it writes fewer words to itself. `page`: what the agent reads of it as its run opens.
  */
 export const playsFirst = (choice: AutoChoice, page: string): AutoChoice =>
-  choice.source === "judge" || !PLAYED.test(page)
+  choice.source === "judge" || !keyboardIn(page)
     ? choice
     : { ...choice, effort: "low", acts: true, reason: "No judge: the page is an instrument, so it plays first." };
 

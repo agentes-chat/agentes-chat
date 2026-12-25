@@ -7,7 +7,7 @@ import {
   ranges,
   seriesOf,
 } from "@agenteschat/adapters/browser-device";
-import { INSTRUMENT, noteName, readBars } from "@agenteschat/adapters/browser-music";
+import { keyboardLine, noteName, readBars } from "@agenteschat/adapters/browser-music";
 import type { Side } from "@agenteschat/adapters/browser-script";
 import { Band } from "./band";
 import { type Gesture, pageCursor } from "./cursor";
@@ -734,10 +734,6 @@ play 1: C4 E4 G4:2
 play 2: C4+E4+G4:3 -
 play 3: F#4:1.5 A4:.5 G4:2 | C4:4
 A bar has 4 beats (tempo 90 3/4: 3), and | parts those of one line. A note lasts 1 beat, or as many as after its :, + is together, - is silence, and the number is the bar the line begins at. A second line for the same bars sounds with the first, as two hands do. What you write plays by itself: all on one request begin together, each at its bar, and a later request is a new piece that follows without a gap. tempo alone changes the speed of what is being played, and stop playing ends your part.`;
-const instrumentLine = (notes: Map<number, HTMLElement>) => {
-  const [low = 0, high = 0] = [[...notes.keys()][0], [...notes.keys()].at(-1)];
-  return `${INSTRUMENT}a keyboard of ${notes.size} keys, ${noteName(low)} to ${noteName(high)}.`;
-};
 function musicLine({ band }: PageState): string {
   const now = band.playing();
   if (!now) return "";
@@ -1400,7 +1396,7 @@ function read(
   const drew = drawings.map(lineOfDrawing);
   const keys = instrument(state, page, all);
   const played = new Set(keys?.values());
-  const [plays, music] = [keys && instrumentLine(keys), musicLine(state)];
+  const [plays, music] = [keys && keyboardLine([...keys.keys()]), musicLine(state)];
   const sounds = plays ? `\n${[`${plays} ${HOW}`, music].filter(Boolean).join("\n")}` : "";
   const grids = drew.length
     ? `\nDrawings, with no controls in them. A cell is COLUMN,ROW from the top left: click 3,5 @ NAME, or set {1-3,7},5 @ NAME = on or off:\n${drew.join("\n")}`
