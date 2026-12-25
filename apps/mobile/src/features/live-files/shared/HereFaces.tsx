@@ -124,12 +124,15 @@ export const PresentFaces = memo(function PresentFaces({
   present,
   ring,
   said = false,
+  worded = false,
 }: {
   present: readonly LivePresent[] | undefined;
   /** The color behind the faces. */
   ring: string;
   /** Inside a control, which is read as one by its own name and never what is in it: that name says who is in. */
   said?: boolean;
+  /** The words beside them say who edits: the faces alone, from the line's own start, with no ring in their color. */
+  worded?: boolean;
 }) {
   const inItNow = useInItNow(present);
   const look = usePeerLook();
@@ -139,7 +142,7 @@ export const PresentFaces = memo(function PresentFaces({
   const more = present.length - shown.length;
   return (
     <View
-      style={styles.row}
+      style={[styles.row, worded && styles.worded]}
       accessible={!said}
       aria-hidden={said}
       accessibilityRole="image"
@@ -148,6 +151,8 @@ export const PresentFaces = memo(function PresentFaces({
       {shown.map((p, i) => {
         const agent = p.kind === "agent";
         const editing = p.mode === "editing";
+        // The first of them overlaps nobody.
+        const apart = worded && i === 0 ? "transparent" : ring;
         return (
           <View
             key={`${p.kind}:${p.id}`}
@@ -155,7 +160,7 @@ export const PresentFaces = memo(function PresentFaces({
               styles.face,
               i > 0 && styles.overlap,
               agent ? styles.cardTile : styles.cardRound,
-              { borderColor: editing ? look({ kind: p.kind, id: p.id }).tint : ring },
+              { borderColor: editing && !worded ? look({ kind: p.kind, id: p.id }).tint : apart },
             ]}
           >
             <Face
@@ -183,6 +188,8 @@ const styles = StyleSheet.create({
   // The bar's faces (inside their press: `contentStyle`), and a card's.
   rowIn: { flexDirection: "row", alignItems: "center" },
   row: { flexDirection: "row", alignItems: "center" },
+  // Its ring's room goes past the line's start and end, where nothing of it is drawn.
+  worded: { marginHorizontal: -RING },
   face: { borderWidth: RING },
   overlap: { marginLeft: -6 },
   round: { borderRadius: (FACE + RING * 2) / 2, overflow: "hidden" },

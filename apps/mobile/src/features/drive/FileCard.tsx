@@ -14,6 +14,8 @@ import { useFileSays } from "./file-says";
 
 /** How much of its page a card shows. */
 const PAGE = 120;
+/** How tall the faces of who writes in it stand on their line. */
+const FACES = 18;
 
 /**
  * A file as a card (ADR 0337), over the Drive's list and in its grid: the top of its page as large as it reads, its
@@ -75,7 +77,7 @@ export const FileCard = memo(function FileCard({
         <View style={styles.by}>
           {says.editing.length > 0 ? (
             <View style={styles.faces}>
-              <PresentFaces present={says.editing} ring={scheme === "dark" ? c.raised : c.bg} said />
+              <PresentFaces present={says.editing} ring={scheme === "dark" ? c.raised : c.bg} said worded />
             </View>
           ) : null}
           <Text
@@ -105,7 +107,8 @@ const styles = StyleSheet.create({
     borderBottomWidth: StyleSheet.hairlineWidth,
   },
   foot: { paddingTop: SPACE[2], paddingBottom: SPACE[3], paddingHorizontal: SPACE[4] },
-  by: { flexDirection: "row", alignItems: "center", gap: SPACE[1] },
-  faces: { height: 18, justifyContent: "center" },
+  // As tall with a face as without, so one card of a strip never stands taller than the next.
+  by: { flexDirection: "row", alignItems: "center", gap: SPACE[1], minHeight: FACES },
+  faces: { height: FACES, justifyContent: "center" },
   words: { flexShrink: 1 },
 });

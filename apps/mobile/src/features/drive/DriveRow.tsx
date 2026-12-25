@@ -55,7 +55,7 @@ export const DriveRow = memo(function DriveRow({
         says.editing.length > 0 ? (
           <View style={styles.writes}>
             <View style={styles.faces}>
-              <PresentFaces present={says.editing} ring={c.bg} said />
+              <PresentFaces present={says.editing} ring={c.bg} said worded />
             </View>
             <Text variant="small" tone="ink2" numberOfLines={1} style={[LIST_PREVIEW, styles.words]}>
               {says.line}
