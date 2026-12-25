@@ -35,8 +35,8 @@ private final class MenuAnchor: UIButton {
   /// Who waits for the answer; none once it was given.
   var promise: Promise?
   var onEnd: (() -> Void)?
-  /// What opens once this menu is gone.
-  var next: (() -> Void)?
+  /// What opens once this menu is gone (`next` is UIKit's own word for a view's next responder).
+  var follow: (() -> Void)?
 
   func answer() {
     promise?.resolve(picked)
@@ -94,7 +94,7 @@ public final class FingerMenuModule: Module {
     }
     .runOnQueue(.main)
 
-    AsyncFunction("show") { (ask: MenuAsk, promise: Promise) -> Void in
+    AsyncFunction("show") { [weak self] (ask: MenuAsk, promise: Promise) -> Void in
       let open: () -> Void = { [weak self] in
         guard let self else {
           promise.resolve(nil)
@@ -103,8 +103,8 @@ public final class FingerMenuModule: Module {
         self.open(ask, promise)
       }
       // One at a time: the one still up, or still on its way out, goes first.
-      if let last = self.anchor, last.shown {
-        last.next = open
+      if let last = self?.anchor, last.shown {
+        last.follow = open
         last.contextMenuInteraction?.dismissMenu()
       } else {
         open()
@@ -142,7 +142,7 @@ public final class FingerMenuModule: Module {
       // The pick's own handler can come a turn later than the menu's end.
       DispatchQueue.main.async {
         button.answer()
-        button.next?()
+        button.follow?()
       }
     }
     button.performPrimaryAction()
