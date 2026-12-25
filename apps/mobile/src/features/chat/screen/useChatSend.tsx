@@ -14,7 +14,7 @@ import {
   usePostMessage,
   useSettings,
 } from "@agenteschat/client";
-import { type FoundKey, looksLikeApiKey, withoutApiKeys } from "@agenteschat/client/lib/api-key-text";
+import { type FoundKey, looksLikeApiKey } from "@agenteschat/client/lib/api-key-text";
 import { canTalk } from "@agenteschat/client/lib/audience";
 import { draftKeyOf } from "@agenteschat/client/lib/composer-drafts";
 import { createDraftFiles } from "@agenteschat/client/lib/draft-files";
@@ -47,8 +47,6 @@ import { Linking, Platform } from "react-native";
 import { voiceSetupSeen } from "@/lib/storage";
 import type { ComposerProps, SendHow, useToast } from "@/ui";
 import { router } from "@/ui/navigation";
-import { handKeyToConnectAi } from "../../ai/connect-flow";
-import { openConnectAi } from "../../ai/NoAiCard";
 import { LOCAL_FILES, type LocalFile, localFilesOf, uploadMessageFiles, withSentFiles } from "../../files/local-files";
 import { canCancelUpload, cancelUpload, uploadEnded, uploadStarts } from "../../files/upload-progress";
 import { chatHref } from "../../links/logic";
@@ -60,15 +58,12 @@ import { suggestAgent } from "../../share/suggestions";
 import type { useDirectory } from "../../shared/hooks";
 import { agentLook, previewOf } from "../../shared/logic";
 import type { useSheet } from "../../shared/SheetHost";
-import { vaultHref } from "../../vault/logic";
 import { discardVoice, retryVoice } from "../../voice/outbox";
 import { useSayVoiceRefusal } from "../../voice/useVoiceTake";
 import { VoiceSetupSheet } from "../../voice/VoiceSetupSheet";
 import { AttachmentStrip, MAX_PENDING, type PendingFile } from "../AttachmentStrip";
 import { useAttachLink } from "../attach/useAttachPanel";
 import { ChannelPicker } from "../ChannelPicker";
-import { KeyGuardSheet } from "../KeyGuardSheet";
-import { handKeyToVault } from "../key-guard";
 import { parseSlash, runInConversation } from "../logic";
 import { MediaPickerSheet } from "../MediaPickerSheet";
 import { MentionPicker } from "../MentionPicker";
@@ -78,6 +73,7 @@ import { uploadLocalFile } from "../send-files";
 import { datedBehind } from "../send-order";
 import { MissionSummaryView, PlusActions, type PlusPick } from "../sheets";
 import { lockedIn, TalkComposerHint } from "../TalkAsks";
+import { useKeyGuard } from "../useKeyGuard";
 import { useLatest } from "./hooks";
 import type { ChatData } from "./useChatData";
 
@@ -135,27 +131,13 @@ export function useChatSend({
     | "mentionMembers"
     | "mission"
     | "org"
-    | "planHeld"
     | "roster"
     | "sendIntent"
     | "sendTyping"
   >;
 }) {
-  const {
-    channel,
-    dm,
-    dmAgentId,
-    isThread,
-    list,
-    live,
-    mentionMembers,
-    mission,
-    org,
-    planHeld,
-    roster,
-    sendIntent,
-    sendTyping,
-  } = data;
+  const { channel, dm, dmAgentId, isThread, list, live, mentionMembers, mission, org, roster, sendIntent, sendTyping } =
+    data;
   // ── Sending ──
   // Without a connection (no internet, or the server restarting) a message isn't "failed": it waits with a
   // clock and goes by itself when the connection is back, from whatever screen is open (`useSendWaiting`).
@@ -379,37 +361,14 @@ export function useChatSend({
     else sendText(t("mobile.chat.summaryMessage"));
   };
 
-  /**
-   * A key in the words (`KeyGuardSheet`, the web's `KeyGuardDialog`): the field already let them go, so nothing is sent
-   * until the person picks, and the words come back to the field unless they send them as typed.
-   */
-  const guardKey = (text: string, found: FoundKey, sendAnyway: () => void) => {
-    let picked = false;
-    const back = (words: string) => {
-      if (words) setCaptionBack({ text: words, at: Date.now(), join: true });
-    };
-    sheet.open(
-      <KeyGuardSheet
-        found={found}
-        managesKeys={can(org, "manage_credentials") && !planHeld}
-        onPick={(choice) => {
-          picked = true;
-          sheet.close(() => {
-            if (choice === "send") return sendAnyway();
-            back(withoutApiKeys(text));
-            if (choice === "vault") {
-              handKeyToVault(found);
-              router.push(vaultHref.create("personal") as never);
-            } else if (choice === "ai") {
-              handKeyToConnectAi(found.key);
-              openConnectAi({ intent: "api_key" });
-            }
-          });
-        }}
-      />,
-      { onClose: () => !picked && back(text) },
-    );
-  };
+  const askAboutKey = useKeyGuard(sheet);
+  const guardKey = (text: string, found: FoundKey, sendAnyway: () => void) =>
+    askAboutKey(text, found, {
+      back: (words) => {
+        if (words) setCaptionBack({ text: words, at: Date.now(), join: true });
+      },
+      send: sendAnyway,
+    });
 
   // Sending always goes to the end. While an agent works, "Parar e mandar" makes it read this one now.
   const onSend = (raw: string, how: SendHow = "join", keyChecked = false) => {
