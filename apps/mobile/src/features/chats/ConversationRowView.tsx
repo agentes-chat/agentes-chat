@@ -28,6 +28,7 @@ import { AgentFace, Face } from "../shared/Face";
 import { GroupFace } from "../shared/GroupFace";
 import { useColors, useOrgId } from "../shared/hooks";
 import { ChannelTile, PickMark } from "../shared/parts";
+import { CHOSEN_TINT } from "../shared/SplitPanes";
 import type { ConversationRow } from "./logic";
 import { chatPress, openChatRow, startChatPush } from "./push";
 import type { RowFacts } from "./rowFacts";
@@ -35,8 +36,6 @@ import { SecondLine } from "./SecondLine";
 import { chatOfRow, useChatOpener, useIsChosen } from "./split";
 import { useOwnWords } from "./useOwnWords";
 
-/** The open conversation's row beside the list (ADR 0212): the ink this faint over the page, in both themes. */
-const CHOSEN_TINT = 0.08;
 /**
  * How tall the conversation shows in the iPhone's press preview: its last messages, over its actions. As tall as the
  * screen, which is what the system asks for by itself, a short one stood at the foot of an empty plate.

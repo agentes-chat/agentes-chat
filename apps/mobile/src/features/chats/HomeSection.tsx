@@ -1,4 +1,4 @@
-import type { ComponentRef, ReactNode, RefObject } from "react";
+import type { ComponentProps, ComponentRef, ReactNode, RefObject } from "react";
 import { useCallback, useEffect, useState } from "react";
 import { StyleSheet, View } from "react-native";
 import Animated, {
@@ -31,6 +31,7 @@ import {
   useReducedMotion,
   useTheme,
 } from "@/ui";
+import { FADE_IN, FADE_OUT } from "@/ui/entrances";
 import { heldTouch } from "@/ui/held-touch";
 import { HAS_SYSTEM_MENU, type MenuSymbol, SystemMenu, SystemMenuActions } from "@/ui/SystemMenu";
 import { useColors } from "../shared/hooks";
@@ -86,6 +87,7 @@ export function LandRow({
   fresh = false,
   index = 0,
   moves = false,
+  folds = false,
   unread = null,
   children,
 }: {
@@ -94,6 +96,8 @@ export function LandRow({
   fresh?: boolean;
   index?: number;
   moves?: boolean;
+  /** It stands under a heading that folds, beside it in the list: it fades in as that opens and out as it closes. */
+  folds?: boolean;
   /** The conversation's key while it carries an unread mark, or `WORDS`: what the hint over the list finds. */
   unread?: Unread | null;
   children: ReactNode;
@@ -107,15 +111,18 @@ export function LandRow({
   // from nothing, as it fades in from nothing anyway. Once landing, it stays so (it never draws again for it).
   const [lands, setLands] = useState(arrives || comes);
   if (comes && !lands) setLands(true);
-  const layout = moves && !reduced ? LIST_MOVE : undefined;
+  const motions = {
+    layout: moves && !reduced ? LIST_MOVE : undefined,
+    ...(folds && !reduced ? { entering: FADE_IN, exiting: FADE_OUT } : {}),
+  };
   if (lands)
     return (
-      <LandingRow spot={spot} arrives={arrives} comes={comes} index={index} layout={layout}>
+      <LandingRow spot={spot} arrives={arrives} comes={comes} index={index} motions={motions}>
         {children}
       </LandingRow>
     );
   return (
-    <Animated.View ref={spot} collapsable={false} layout={layout}>
+    <Animated.View ref={spot} collapsable={false} {...motions}>
       {children}
     </Animated.View>
   );
@@ -127,14 +134,14 @@ function LandingRow({
   arrives,
   comes,
   index,
-  layout,
+  motions,
   children,
 }: {
   spot: RefObject<ComponentRef<typeof View> | null>;
   arrives: boolean;
   comes: boolean;
   index: number;
-  layout: typeof LIST_MOVE | undefined;
+  motions: Pick<ComponentProps<typeof Animated.View>, "layout" | "entering" | "exiting">;
   children: ReactNode;
 }) {
   const [delay] = useState(Math.min(index, LAND_ROWS) * LAND_GAP);
@@ -150,7 +157,7 @@ function LandingRow({
   }, [comes, delay, shown]);
   const look = useAnimatedStyle(() => ({ opacity: shown.get() }));
   return (
-    <Animated.View ref={spot} collapsable={false} layout={layout} style={look}>
+    <Animated.View ref={spot} collapsable={false} {...motions} style={look}>
       {children}
     </Animated.View>
   );
@@ -180,7 +187,8 @@ export interface SectionHold {
  * after it: the names are what the list is read by, and a heading a step over them on every group spoke louder than
  * any conversation. On the app's other lists (`Paper`) it is in the ink, as every heading there. What says by itself
  * what it is (the widgets' cards, the favorites' faces) needs no title while it is open (`bare`): one closed before
- * keeps its title, which opens it again.
+ * keeps its title, which opens it again. Without `children` it is its header alone: its rows stand beside it in the
+ * list, where one of them can travel to another section (`LandRow`'s `folds`).
  */
 export function CollapsibleSection({
   title,
@@ -219,7 +227,7 @@ export function CollapsibleSection({
    * the app's sheet.
    */
   hold?: SectionHold;
-  children: ReactNode;
+  children?: ReactNode;
 }) {
   const { colors: c, paper } = useTheme();
   const quiet = roomy && !paper;
@@ -312,18 +320,20 @@ export function CollapsibleSection({
           out where they were while what is under the section comes up. Going with the section itself (another workspace
           comes) they go at once: left fading, they stood over the new one's list. Always one child: several get a
           wrapper each, and a row left alone was drawn all over. */}
-      <LayoutAnimationConfig skipEntering skipExiting>
-        {collapsed ? (
-          <View>{kept}</View>
-        ) : (
-          <Animated.View
-            entering={reduced ? undefined : FadeIn.duration(160)}
-            exiting={reduced ? undefined : FadeOut.duration(150)}
-          >
-            {children}
-          </Animated.View>
-        )}
-      </LayoutAnimationConfig>
+      {children === undefined ? null : (
+        <LayoutAnimationConfig skipEntering skipExiting>
+          {collapsed ? (
+            <View>{kept}</View>
+          ) : (
+            <Animated.View
+              entering={reduced ? undefined : FadeIn.duration(160)}
+              exiting={reduced ? undefined : FadeOut.duration(150)}
+            >
+              {children}
+            </Animated.View>
+          )}
+        </LayoutAnimationConfig>
+      )}
     </Animated.View>
   );
 }
@@ -360,8 +370,8 @@ const styles = StyleSheet.create({
   quietTitle: { fontWeight: "500" },
   pressed: { opacity: 0.6 },
   title: { fontWeight: "600", flexShrink: 1 },
-  // The toolbar's 32 over the title's 25-point line: the header keeps its height.
-  menu: { marginVertical: -4 },
+  // The button overhangs the quiet title's 20-point line: the header is as tall with it as without.
+  menu: { height: 20, justifyContent: "center" },
   grow: { flex: 1 },
   more: {
     flexDirection: "row",
