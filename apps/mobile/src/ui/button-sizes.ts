@@ -88,6 +88,8 @@ export const BUTTON_SIZES_OF: Readonly<Record<OS, Readonly<Record<ButtonSize, Bu
 export const HALF_WORDS = 13;
 /** Letters as wide as two of the others (Chinese, Japanese, Korean). */
 const WIDE = /[\u1100-\u11ff\u2e80-\u9fff\uac00-\ud7af\uf900-\ufaff\uff00-\uff60]/g;
+/** How many letters wide words are, for what settles their room before they are drawn. */
+export const lettersOf = (words: string) => words.length + (words.match(WIDE)?.length ?? 0);
 
 /**
  * Whether a decision's keys stand as two even halves (`DecisionRow`): their words are short enough for half the card
@@ -95,5 +97,5 @@ const WIDE = /[\u1100-\u11ff\u2e80-\u9fff\uac00-\ud7af\uf900-\ufaff\uff00-\uff60
  * share what is left, so they still stand side by side. Words nobody told (a part that draws its own button) are long.
  */
 export function evenHalves(words: readonly (string | undefined)[]): boolean {
-  return words.every((w) => w !== undefined && w.length + (w.match(WIDE)?.length ?? 0) <= HALF_WORDS);
+  return words.every((w) => w !== undefined && lettersOf(w) <= HALF_WORDS);
 }

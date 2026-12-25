@@ -19,7 +19,7 @@ import { type AgentOwnerLike, ownsAgentAs } from "@agenteschat/client/lib/agent-
 import { computerEdition } from "@agenteschat/client/lib/computer";
 import { formerById } from "@agenteschat/client/lib/directory";
 import { errorText } from "@agenteschat/client/lib/errors";
-import { clockHour, formatShortDate, upperFirst } from "@agenteschat/client/lib/format";
+import { clockHour, formatShortDate, relativeTime, upperFirst } from "@agenteschat/client/lib/format";
 import { namesComputers } from "@agenteschat/client/lib/machines";
 import { onlineManager } from "@tanstack/react-query";
 import { useFocusEffect } from "expo-router";
@@ -281,6 +281,13 @@ export function useWhen() {
   const { t, i18n } = useTranslation();
   const locale = i18n.language || "en";
   return useMemo(() => whenOf(t, locale), [t, locale]);
+}
+
+/** How long ago something was asked, as a request says it ("2 min ago", "yesterday"), kept right as time passes. */
+export function useSince(): (iso: string) => string {
+  const { t, i18n } = useTranslation();
+  const now = useNow();
+  return (iso) => relativeTime(t, i18n.language, iso, new Date(now));
 }
 
 /** Whether the app is in use: not in the background, nor behind the system's app switcher or control center. */

@@ -278,7 +278,7 @@ export function ActivityScreen() {
                     {isDeviceNotice(n.kind) ? (
                       // A device's notice is decided on its own card (allow once, always, no): it keeps it.
                       <View style={styles.cards}>
-                        <DeviceNoticeCard item={n} first={i === 0} />
+                        <DeviceNoticeCard item={n} />
                       </View>
                     ) : (
                       <WaitingRow item={n} divider={i > 0 && !isDeviceNotice(waiting[i - 1]?.kind ?? "")} />
