@@ -219,6 +219,7 @@ export function buildTimeline(messages: Message[], approvals: Approval[], runs: 
             author: root.author,
             authorName: "",
             excerpt: quoteExcerpt(listedText(root.body, root.meta)),
+            ...(root.deleted ? { deleted: true } : {}),
             ...(rootMedia ? { media: rootMedia } : {}),
           }
         : undefined;

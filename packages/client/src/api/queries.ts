@@ -2853,21 +2853,36 @@ function patchReplies(list: Message[], messageId: string, patch: (ref: ReplyRef)
   });
 }
 
-/** What leaves the screen with a deleted message: its row (`tombstone` in its place) and its words in the replies to it. */
+/** `list` without a deleted message: its row (`tombstone` in its place) and its words in the replies to it. */
+export function withoutMessage(list: Message[], e: Pick<MessageDeletedEvent, "messageId" | "tombstone">): Message[] {
+  const replies = patchReplies(list, e.messageId, ({ media: _, ...ref }) => ({
+    ...ref,
+    authorName: "",
+    excerpt: "",
+    deleted: true,
+  }));
+  const { tombstone } = e;
+  if (!replies.some((m) => m.id === e.messageId)) return replies;
+  return tombstone
+    ? replies.map((m) => (m.id === e.messageId ? tombstone : m))
+    : replies.filter((m) => m.id !== e.messageId);
+}
+
+/** `list` with a message its writer changed, where it holds it, and its new words in the replies to it. */
+export function withChanged(list: Message[], message: Message): Message[] {
+  const { id } = message;
+  // What a list says of it that the message alone doesn't (the works on a thread's root) stays.
+  const own = list.some((m) => m.id === id)
+    ? list.map((m) => (m.id === id ? { ...m, deleted: undefined, ...message } : m))
+    : list;
+  return patchReplies(own, id, (ref) =>
+    ref.deleted ? ref : { ...ref, excerpt: quoteExcerpt(listedText(message.body, message.meta)) || ref.excerpt },
+  );
+}
+
+/** What leaves the screen with a deleted message: `withoutMessage` in every list, and its pin. */
 const deletedEdits = (orgId: string, e: Omit<MessageDeletedEvent, "type">): CacheEdit[] => [
-  ...editLists(orgId, e.channelId, (list) => {
-    const replies = patchReplies(list, e.messageId, ({ media: _, ...ref }) => ({
-      ...ref,
-      authorName: "",
-      excerpt: "",
-      deleted: true,
-    }));
-    const { tombstone } = e;
-    if (!replies.some((m) => m.id === e.messageId)) return replies;
-    return tombstone
-      ? replies.map((m) => (m.id === e.messageId ? tombstone : m))
-      : replies.filter((m) => m.id !== e.messageId);
-  }),
+  ...editLists(orgId, e.channelId, (list) => withoutMessage(list, e)),
   edit<MessagePin[]>(keys.pins(orgId, e.channelId), (pins) => pins.filter((p) => p.messageId !== e.messageId)),
 ];
 
@@ -2923,15 +2938,7 @@ export function changeMessage(qc: QueryClient, orgId: string, message: Message) 
   const { id, channelId } = message;
   applyEdits(
     qc,
-    editLists(orgId, channelId, (list) => {
-      // What a list says of it that the message alone doesn't (the works on a thread's root) stays.
-      const own = list.some((m) => m.id === id)
-        ? list.map((m) => (m.id === id ? { ...m, deleted: undefined, ...message } : m))
-        : list;
-      return patchReplies(own, id, (ref) =>
-        ref.deleted ? ref : { ...ref, excerpt: quoteExcerpt(listedText(message.body, message.meta)) || ref.excerpt },
-      );
-    }),
+    editLists(orgId, channelId, (list) => withChanged(list, message)),
   );
   placeMessage(qc, orgId, message);
   // A reply that said it was gone lost its author's name with it: only the server has it.
@@ -2964,9 +2971,11 @@ export function useDeleteMessage(orgId: string) {
     mutationFn: ({ id }: Message) => api.chat.deleteMessage(orgId, id),
     ...optimistic(qc, (m: Message) => {
       const { id: messageId, channelId, threadId } = m;
-      const replied = (qc.getQueryData<Message[]>(keys.thread(orgId, channelId, messageId)) ?? []).some(
-        (r) => r.threadId === messageId,
-      );
+      const replied =
+        Boolean(cachedThreadInfo(qc, orgId, messageId)?.replyCount) ||
+        (qc.getQueryData<Message[]>(keys.thread(orgId, channelId, messageId)) ?? []).some(
+          (r) => r.threadId === messageId,
+        );
       const tombstone = replied ? { ...m, body: "", meta: {}, deleted: true as const } : undefined;
       return deletedEdits(orgId, { channelId, threadId, messageId, tombstone });
     }),
@@ -9310,6 +9319,7 @@ export function cachedThreadInfo(qc: QueryClient, orgId: string, threadId: strin
     channelKind: channel ? "channel" : "dm",
     title: null,
     rootText: listedText(root.body, root.meta).replace(/\s+/g, " ").trim(),
+    ...(root.deleted ? { rootDeleted: true as const } : {}),
     rootAuthor: author,
     state: "open",
     createdBy: null,
