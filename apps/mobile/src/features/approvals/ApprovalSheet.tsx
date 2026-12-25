@@ -21,7 +21,6 @@ import {
   Fact,
   Facts,
   IconButton,
-  LineIcon,
   Locked,
   SHEET_PICTURE,
   SheetFoot,
@@ -35,11 +34,11 @@ import { router } from "@/ui/navigation";
 import { SPACE } from "@/ui/rhythm";
 import type { AskAnswer } from "../chat/asks";
 import { useApprovalAnswer } from "../chat/cards";
-import { markedParts, parseInline } from "../chat/logic";
+import { parseInline } from "../chat/logic";
 import { Spans } from "../chat/MessageSpans";
 import { chatHref } from "../links/logic";
 import { AgentFace } from "../shared/Face";
-import { useColors, useDirectory, useMeId, useNow, useOrgId, useOwnerRoles } from "../shared/hooks";
+import { useDirectory, useMeId, useNow, useOrgId, useOwnerRoles } from "../shared/hooks";
 import { useKeptText } from "../shared/kept-text";
 import { approvalOwnerOf, ownerNameIn } from "../shared/owner";
 import { showActionSheet } from "../shared/PickerSheet";
@@ -58,6 +57,7 @@ import {
   useRefuseApproval,
 } from "./parts";
 import { NoRequest, RequestDetailsPage } from "./RequestDetails";
+import { RequestOutcome } from "./RequestOutcome";
 import { PlainWords, RequestPaper } from "./RequestPaper";
 
 /**
@@ -207,7 +207,7 @@ function Request({ approval: a }: { approval: Approval }) {
         />
       </DecisionMade.Provider>
     ) : answer ? (
-      <Outcome answer={answer} />
+      <RequestOutcome answer={answer} />
     ) : (
       <WhoDecides approval={a} />
     );
@@ -336,38 +336,6 @@ function WhoDecides({ approval: a }: { approval: Approval }) {
   );
 }
 
-/**
- * How it ended, where the buttons were: its mark, who decided and when; then the quiet line under it (when one approved
- * ahead goes out, the reason) and what can still be done about it (Cancel, the request it waits for).
- */
-function Outcome({ answer }: { answer: AskAnswer }) {
-  const c = useColors();
-  const words = markedParts(answer.words)
-    .map((p) => p.text)
-    .join("");
-  return (
-    <View style={styles.outcome}>
-      <View style={styles.ended}>
-        <LineIcon
-          variant="subhead"
-          name={answer.done ? "check" : answer.refused ? "x" : "clock"}
-          size={FACT_MARK}
-          color={answer.done ? c.ok : answer.refused ? c.danger : c.muted}
-        />
-        <Text variant="subhead" style={styles.grow}>
-          {answer.time ? `${words} · ${answer.time}` : words}
-        </Text>
-      </View>
-      {answer.note ? (
-        <Text variant="subhead" tone="muted">
-          {answer.note}
-        </Text>
-      ) : null}
-      {answer.actions}
-    </View>
-  );
-}
-
 /** Why it is refused, for its agent to make something of: optional, and kept while the tray is away. */
 function Refusal({ approval, first = false }: { approval: Approval; first?: boolean }) {
   const { t, i18n } = useTranslation();
@@ -417,7 +385,7 @@ function Refusal({ approval, first = false }: { approval: Approval; first?: bool
           </DecisionMade.Provider>
         ) : (
           // Decided by someone else meanwhile.
-          <Outcome answer={answer} />
+          <RequestOutcome answer={answer} />
         )}
       </SheetFoot>
     </>
@@ -429,7 +397,4 @@ const styles = StyleSheet.create({
   asks: { gap: SPACE[2], paddingTop: SPACE[1] },
   // As far under the last word as a foot's buttons stand under its hairline.
   atEnd: { paddingTop: SPACE[2] },
-  outcome: { gap: SPACE[2] },
-  ended: { flexDirection: "row", alignItems: "flex-start", gap: SPACE[3] },
-  grow: { flex: 1, minWidth: 0 },
 });

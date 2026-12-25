@@ -724,7 +724,7 @@ function AskForMe({ items }: { items: Approval[] }) {
  * A plan ask's answers (`planAskOf`), one decision of two lines: answer this person once beside No, then always for them
  * (where the plan's audience can take one more person: `approveAlways`) beside Everyone.
  */
-function PlanAskButtons({ approval: a, ask }: { approval: Approval; ask: PlanAsk }) {
+export function PlanAskButtons({ approval: a, ask }: { approval: Approval; ask: PlanAsk }) {
   const { t } = useTranslation();
   const orgId = useOrgId();
   const failed = useErrorToast();
