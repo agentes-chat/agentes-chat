@@ -938,6 +938,43 @@ test("while the reset is ahead no device or open app is told; overdue, only if a
   expect((await overdue()).sent).toBe(0);
 });
 
+test("an overdue push that goes while the routine's next slot asks the plan looks again later, and is never lost", async () => {
+  f = await setup({ reply: () => ({ chunks: ["pela API"] }) });
+  await computerAgent(f);
+  const resetsAt = later(3600_000).toISOString();
+  const late = Date.parse(resetsAt) + ROUTINE_PLAN_LATE_MS;
+  const push = createFakePushSender();
+  let asking: ReturnType<typeof deliverPush> | undefined;
+  const deliverAt = async (at: number) => {
+    const [row] = await planWaitRows();
+    return deliverPush({ db: f.db, push, now: () => new Date(at) }, row?.id ?? "");
+  };
+  const refused: BrainEvent = { type: "error", code: "plan_limit", message: "You've hit your limit", worked: false };
+  const { brain } = scripted(() => {
+    if (Date.now() < Date.parse(resetsAt)) return [{ type: "limit", resetsAt }, refused];
+    if (Date.now() < late) return [refused];
+    // The slot took the parked run's place, and nothing says yet that it waits too.
+    asking ??= deliverAt(late);
+    return [refused];
+  });
+  await registerPushDevice(f.db, f.owner.id, { token: "ExponentPushToken[test-0005]", platform: "ios", locale: "en" });
+  const handlers = handlersWith(f, brain);
+  const { fire } = await firedRoutine("Deploys", handlers);
+  // Asked again after the reset, the plan refuses without saying until when: its next look is not due at the slot.
+  for (const at of [Date.parse(resetsAt) + RESUME_AFTER_MS + 1000, late - 60_000]) {
+    setSystemTime(new Date(at));
+    await drainOutbox(f.db, handlers);
+  }
+  setSystemTime(new Date(late));
+  await fire();
+  expect((await asking)?.sent).toBe(0);
+  expect((await runs(f)).map((run) => run.status)).toEqual(["canceled", "waiting_input"]);
+  expect((await planWaitRows()).map((n) => [n.count, n.doneAt, n.readAt])).toEqual([[1, null, null]]);
+  const queued = await f.db.select().from(schema.outbox).where(eq(schema.outbox.kind, "push.send"));
+  expect(queued.map((j) => j.nextAttemptAt.getTime())).toContain(late + ROUTINE_PLAN_LATE_MS);
+  expect((await deliverAt(late + ROUTINE_PLAN_LATE_MS)).sent).toBe(1);
+});
+
 test("a parked run its routine's next firing replaces still says what it waited on, and what stopped it", async () => {
   f = await setup({ reply: () => ({ chunks: ["pela API"] }) });
   const machineId = await computerAgent(f);

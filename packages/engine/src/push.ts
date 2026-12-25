@@ -40,7 +40,7 @@ import { type NoticeCategory, type NoticePrefs, noticeCategoryOf, noticeOn, read
 import type { NotificationActor, NotificationLatest, NotificationSource } from "./notifications";
 import { enqueue } from "./outbox";
 import { type PushLocale, type PushTextInput, pushLocale, renderPush } from "./push-messages";
-import { routinePlanWaits } from "./routine-plan-waits";
+import { routinePlanWaits, routineRunsOpen } from "./routine-plan-waits";
 import { accountClosed } from "./standing";
 import { isPersonalWorkspace } from "./workspace-mode";
 
@@ -109,15 +109,15 @@ function pushRunAt(row: NotificationRow, now: Date): Date | undefined {
 
 /**
  * Whether the push of routines waiting on a plan goes now. Not while its reset isn't overdue (the row may name a later
- * one since the push was queued) nor while the ones it lists are asking the plan again: it is queued once more, and
- * their row's end drops it. With none of them waiting it never goes.
+ * one since the push was queued) nor while the ones it lists are asking the plan again, or their next slot is about to:
+ * it is queued once more, and their row's end drops it. With no run of theirs open it never goes.
  */
 async function planPushDue(db: Database, row: NotificationRow, now: Date): Promise<boolean> {
   const listed = (row.latest as NotificationLatest).routineIds ?? [];
   const waits = (await routinePlanWaits(db, row.orgId)).filter(
     (w) => listed.includes(w.routineId) && (w.group === null || w.group === row.groupKey),
   );
-  if (waits.length === 0) return false;
+  if (waits.length === 0 && !(await routineRunsOpen(db, row.orgId, listed))) return false;
   const notYet = planLateAt(row) > now.getTime();
   if (!notYet && waits.some((w) => w.group !== null)) return true;
   const at = notYet ? planLateAt(row) : now.getTime() + ROUTINE_PLAN_LATE_MS;

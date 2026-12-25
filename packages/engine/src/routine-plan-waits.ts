@@ -35,3 +35,20 @@ export async function routinePlanWaits(db: Executor, orgId: string, routineId?: 
     group: parked ? routinePlanWaitGroup(waitKey ?? "") : null,
   }));
 }
+
+/** Whether a run of one of these routines is open, waiting or not: a slot that just replaced a parked one says nothing yet. */
+export async function routineRunsOpen(db: Executor, orgId: string, routineIds: string[]) {
+  if (routineIds.length === 0) return false;
+  const [row] = await db
+    .select({ id: routineRuns.id })
+    .from(routineRuns)
+    .where(
+      and(
+        eq(routineRuns.orgId, orgId),
+        inArray(routineRuns.routineId, routineIds),
+        inArray(routineRuns.status, ["queued", "starting", "started"]),
+      ),
+    )
+    .limit(1);
+  return Boolean(row);
+}
