@@ -1,6 +1,7 @@
 {
   "app": {
     "pt-BR": [
+      "channel.original",
       "connectors.store.apps",
       "call.page.chat",
       "agentPage.voice.looks.natural",
@@ -396,6 +397,7 @@
       "settings.section.email"
     ],
     "es": [
+      "channel.original",
       "meetingInvite.answer.no",
       "approval.planAsk.no",
       "call.page.chat",
@@ -730,6 +732,7 @@
       "agentEmail.folder.spam"
     ],
     "fr": [
+      "channel.original",
       "call.voice.noise.standard",
       "connectors.store.suggestions",
       "call.page.chat",
