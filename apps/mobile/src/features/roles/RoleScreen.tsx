@@ -124,7 +124,7 @@ function CargoPage({ role, people }: { role: OrgRole; people: Person[] }) {
       ? [
           {
             label: t("mobile.roles.inviteWith"),
-            icon: "person" as const,
+            icon: "personAdd" as const,
             sf: "person.badge.plus" as const,
             onPress: () => router.push({ pathname: "/invite-people", params: { role: role.id } }),
           },

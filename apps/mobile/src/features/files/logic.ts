@@ -838,7 +838,7 @@ const FILE_ACTIONS = {
   sendCopy: { label: "mobile.files.sendCopy", icon: "share", section: "keep" },
   show: { label: "mobile.files.showInChat", icon: "message", section: "where" },
   drive: { label: "mobile.files.drive", icon: "drive", section: "where" },
-  share: { label: "share.button", icon: "person", section: "who" },
+  share: { label: "share.button", icon: "personAdd", section: "who" },
   rename: { label: "drive.rename", icon: "pen", section: "change" },
   move: { label: "drive.moveToMenu", icon: "drive", section: "change" },
   delete: { label: "artifacts.delete", icon: "trash", section: "change" },

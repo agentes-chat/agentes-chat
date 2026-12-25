@@ -422,7 +422,13 @@ export function moreAction(
         title,
         items
           .filter((i) => !i.disabled)
-          .map((i) => ({ label: i.label, icon: i.icon, destructive: i.destructive, onPress: i.onPress })),
+          .map((i, at, all) => ({
+            label: i.label,
+            icon: i.icon,
+            destructive: i.destructive,
+            starts: at > 0 && i.section !== all[at - 1]?.section,
+            onPress: i.onPress,
+          })),
         words.cancel,
       ),
   };
