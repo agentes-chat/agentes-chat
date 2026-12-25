@@ -1,5 +1,5 @@
 import { useIsFocused, useLocalSearchParams, useNavigation, useRoute } from "expo-router";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { CallScreen } from "@/features/calls/CallScreen";
 import { callPageCloses, callPageCovers, holdCallPage } from "@/features/calls/page";
 
@@ -16,7 +16,8 @@ export default function CallRoute() {
   const [again, setAgain] = useState(0);
   const now = useRef({ callId, answer, covered: false });
   now.current = { callId, answer, covered: !useIsFocused() };
-  useEffect(
+  // Before anything it draws asks for a call: a page that opens on another workspace's goes there at once.
+  useLayoutEffect(
     () =>
       holdCallPage((params) => {
         const { covered, ...shown } = now.current;

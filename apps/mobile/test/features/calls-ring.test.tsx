@@ -66,7 +66,7 @@ mock.module("../../src/agent/AgentAvatar", () => ({
 }));
 const { default: CallRoute } = await import("../../app/(app)/call/[callId]");
 const { CallTop } = await import("../../src/features/calls/CallBar");
-const { useCallRings } = await import("../../src/features/calls/entry");
+const { CallAskedEarly, useCallRings } = await import("../../src/features/calls/entry");
 const { redirectSystemPath } = await import("../../app/+native-intent");
 const { forgetRings, isRinging, pushRings } = await import("../../src/features/calls/rings");
 const { callNow, forgetCall, isCallInFront, leaveCall, noteOngoing } = await import("../../src/features/calls/session");
@@ -74,7 +74,7 @@ const { markShown } = await import("../../src/features/launch/launched");
 const { useHoldScreen } = await import("../../src/features/shared/hold-screen");
 const { PushProvider } = await import("../../src/providers/push");
 const { RealtimeProvider } = await import("../../src/providers/realtime");
-const { markSignedIn, orgValueName, placeKey, setServer } = await import("../../src/lib/server");
+const { markSignedIn, markSignedOut, orgValueName, placeKey, setServer } = await import("../../src/lib/server");
 const { readValueSync, writeValue } = await import("../../src/lib/storage");
 const { useOrg } = await import("../../src/providers/org");
 const { router } = await import("../../src/ui/navigation");
@@ -801,6 +801,77 @@ async function awayFromCall() {
   phone.opened = [];
   read = [];
 }
+/** The app starts, on `starts` where a link opened it. */
+async function start(starts: string[] = []) {
+  const state = seedState();
+  const [acme] = state.me?.organizations ?? [];
+  if (acme) state.me?.organizations.push({ ...acme, id: NORTH, name: "Northwind" });
+  const first = (
+    <>
+      <Home />
+      <CallAskedEarly />
+    </>
+  );
+  await show(
+    <PushProvider>
+      <RealtimeProvider>
+        <Stacked first={first} starts={starts} screens={{ "/call/[callId]": CallRoute }} />
+      </RealtimeProvider>
+    </PushProvider>,
+    { state },
+  );
+  await pass();
+}
+const follows = (path: string, initial = false) => redirectSystemPath({ path, initial });
+
+test("the call's link starts the app on another workspace: its page goes there, and there is one", async () => {
+  await awayFromCall();
+  markSignedIn(placeKey());
+  const link = `agenteschat://call/${CALL}`;
+  expect(follows(link, true)).toBe(link);
+  await start([`/call/${CALL}`]);
+  expect(readValueSync(orgValueName(placeKey()))).toBe(NORTH);
+  expect(opened()).toEqual([]);
+  expect(controls()).toEqual(expect.arrayContaining(["Microphone", "Leave"]));
+  await act(async () => router.back());
+  expect(words()).toBe("Home");
+});
+
+test("asked for again while the app starts, a call opens once, in the page that comes or as the app's screens are up", async () => {
+  await awayFromCall();
+  markSignedIn(placeKey());
+  // By its link, and by its Answer meanwhile.
+  follows(`agenteschat://call/${CALL}`, true);
+  await Bun.sleep(5);
+  const usual = Date.now();
+  setSystemTime(usual + 10_000);
+  expect(follows(`agenteschat://call/${CALL}?answer=1`)).toBe("");
+  setSystemTime();
+  await start([`/call/${CALL}`]);
+  expect(opened()).toEqual([]);
+  await act(async () => router.back());
+  await act(async () => leaveCall());
+
+  // By its icon, and by a call's link meanwhile.
+  follows("agenteschat:///", true);
+  expect(follows(`agenteschat://call/${CALL}`)).toBe("");
+  await start();
+  expect(opened()).toEqual([`/call/${CALL}`]);
+  await act(async () => router.back());
+  await pass(620);
+  await act(async () => router.push(`/call/${CALL}`));
+  expect(opened()).toHaveLength(2);
+});
+
+test("signed out, a call's link is the sign-in's: nothing waits for it", async () => {
+  await open();
+  markSignedOut(placeKey());
+  expect(follows(`agenteschat://call/${CALL}`)).toContain(CALL);
+  await pass(2_050);
+  await start();
+  expect(opened()).toEqual([]);
+});
+
 /** What Android's chip, the ongoing notification and the bar all open. */
 const openCall = async () => {
   await act(async () => router.push(`/call/${CALL}`));

@@ -636,6 +636,8 @@ type Href = string | { pathname: string; params?: Record<string, string | number
 /** What `Stacked` holds over its first screen, the top one last, and how it draws them; none: a screen on its own. */
 let over: Href[] = [];
 let stack: ((over: Href[]) => void) | null = null;
+/** Its first screens are up. */
+let up = true;
 /** The routes `Stacked` draws. */
 let routes: string[] = [];
 const put = (next: Href[]) => {
@@ -715,18 +717,32 @@ function routed(to: Href, routes: string[]) {
 }
 /**
  * A flow's screens as the phone stacks them: what one pushes covers it, its state kept, and back uncovers it. `screens`:
- * each by its route's path; one that isn't there is only told (`phone.opened`).
+ * each by its route's path; one that isn't there is only told (`phone.opened`). `starts`: the app starts with these
+ * over the first, and its router says that nothing can be dismissed until they are up.
  */
-export function Stacked({ first, screens }: { first: ReactNode; screens: Record<string, ComponentType> }) {
-  const [links, setLinks] = useState<Href[]>([]);
-  useEffect(() => {
+export function Stacked({
+  first,
+  screens,
+  starts = [],
+}: {
+  first: ReactNode;
+  screens: Record<string, ComponentType>;
+  starts?: Href[];
+}) {
+  const [links, setLinks] = useState(starts);
+  useLayoutEffect(() => {
     stack = setLinks;
     routes = Object.keys(screens);
+    over = starts;
+    up = starts.length === 0;
     return () => {
       stack = null;
       routes = [];
       over = [];
     };
+  }, []);
+  useEffect(() => {
+    up = true;
   }, []);
   const drawn = links.flatMap((to, i) => {
     const { route, params } = routed(to, Object.keys(screens)) ?? {};
@@ -749,7 +765,7 @@ const router = only("router", {
   dismiss: (screens = 1) => back(screens),
   dismissAll: () => back(over.length || 1),
   canGoBack: () => true,
-  canDismiss: () => true,
+  canDismiss: () => up,
   setParams,
 });
 

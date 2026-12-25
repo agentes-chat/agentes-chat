@@ -15,6 +15,7 @@ import { rejoinIsOver } from "@agenteschat/client/lib/call-reconnect";
 import { callSeats, seatedIn } from "@agenteschat/client/lib/call-seat";
 import { answerWithin, errorText } from "@agenteschat/client/lib/errors";
 import { useQueryClient } from "@tanstack/react-query";
+import { type Href, usePathname } from "expo-router";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { StyleSheet, View } from "react-native";
@@ -44,7 +45,7 @@ import {
   roomIdentities,
   stripFaces,
 } from "./logic";
-import { useCallPageUp } from "./page";
+import { callPageStarts, useCallPageUp } from "./page";
 import { callKeys, useCall, useCallPresence, useCalls, useCallsAvailable, useLiveCalls } from "./queries";
 import { RecordingDotSaid } from "./RecordingMark";
 import { isCapturing, liveRecordingOf } from "./recording";
@@ -455,6 +456,17 @@ export function useCallRing(
   }, [data, gone, said, ring, readAt]);
   const called = said !== null;
   return { ring: ring ?? said, rings: ring ? !ring.over : called, called };
+}
+
+/** A call the system asked for before the app had screens to show it on, opened as they come up. */
+export function CallAskedEarly() {
+  const here = usePathname().startsWith("/call/");
+  // biome-ignore lint/correctness/useExhaustiveDependencies: once, as the app's screens come up.
+  useEffect(() => {
+    const asked = callPageStarts(here);
+    if (asked) router.push(asked as Href, { withAnchor: true });
+  }, []);
+  return null;
 }
 
 /** The call to open once the app is where it is: another server or account draws the whole app anew. */

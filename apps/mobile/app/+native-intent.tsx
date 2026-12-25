@@ -6,6 +6,7 @@ import { rememberLink } from "@/features/links/pending";
 import { goesTo } from "@/features/links/place-asked";
 import { firstRunReturn, onboardingNow } from "@/features/onboarding/draft";
 import { SHARE_ROUTE } from "@/features/share/inbox";
+import { placeKey, signedInServers } from "@/lib/server";
 
 /**
  * Every URL the system opens the app with (a universal link / App Link to the website, or `agenteschat://`), before
@@ -16,8 +17,9 @@ import { SHARE_ROUTE } from "@/features/share/inbox";
  */
 export function redirectSystemPath(asked: { path: string; initial: boolean }): string {
   const screen = screenOf(asked);
-  // A call, with the call page up: it shows it.
-  if (!asked.initial && callPageTakes(screen)) return "";
+  const starting = workspaceOnScreen() === null && signedInServers().includes(placeKey());
+  // A call, with the call page up, or coming with the app's first screens: that one shows it.
+  if ((starting || !asked.initial) && callPageTakes(screen, starting) && !asked.initial) return "";
   // The place in front, asked for under the open search: no root would come to the front to put the search away.
   if (screen && !asked.initial) goesTo(screen);
   return screen;

@@ -13,7 +13,7 @@ import { useTranslation } from "react-i18next";
 import { Platform, StyleSheet, View } from "react-native";
 import { useArrival } from "@/features/arrival/useArrival";
 import { usePlanTurnedOn } from "@/features/billing/PaidMoment";
-import { CallerRing, ControlTakenOver, OngoingCallNotice, useCallRings } from "@/features/calls/entry";
+import { CallAskedEarly, CallerRing, ControlTakenOver, OngoingCallNotice, useCallRings } from "@/features/calls/entry";
 import { useCallRecordingSignals } from "@/features/calls/RecordingMark";
 import { HoldBehind, HoldMenu } from "@/features/chat/hold/HoldMenu";
 import { readyLocalFiles } from "@/features/chat/send-files";
@@ -80,6 +80,7 @@ export default function AppLayout() {
       </HoldBehind>
       <AppWork />
       <ArrivalWork />
+      <CallAskedEarly />
       <CallerRing />
       <OngoingCallNotice />
       <ControlTakenOver />

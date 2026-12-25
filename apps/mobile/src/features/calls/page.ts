@@ -11,8 +11,11 @@ export type CallPageParams = { callId: string; answer?: string };
 const COMES_MS = 2_000;
 
 let page: { show: (params: CallPageParams) => void } | null = null;
-/** Asked for, and not drawn yet: it opens on the last call asked for. */
-let coming: { params: CallPageParams; at: number } | null = null;
+/**
+ * Asked for, and not drawn yet: it opens on the last call asked for. `at` is null from before the app had screens to
+ * open it on, however long these take (`callPageStarts`).
+ */
+let coming: { params: CallPageParams; at: number | null } | null = null;
 /** It is wholly over the pages: not on its way up or down. */
 let covers = false;
 const listeners = new Set<() => void>();
@@ -22,7 +25,12 @@ const set = (up: typeof page, next: typeof coming) => {
   covers &&= up !== null;
   for (const l of listeners) l();
 };
-const comes = () => (coming && Date.now() - coming.at < COMES_MS ? coming : null);
+const comes = () => (coming && (coming.at === null || Date.now() - coming.at < COMES_MS) ? coming : null);
+/** From now on it has `COMES_MS` to come. Never came: whoever waits for it hears so. */
+const awaits = (params: CallPageParams) => {
+  set(page, { params, at: Date.now() });
+  setTimeout(() => set(page, comes()), COMES_MS);
+};
 
 /** The call page is up, and shows another call when told. The function returned says it is gone. */
 export function holdCallPage(show: (params: CallPageParams) => void): () => void {
@@ -55,14 +63,15 @@ export const useCallPageCovers = () => useSyncExternalStore(subscribe, isOver);
 
 /**
  * Whether `href` is a call's, shown in the page that is up or on its way: the app's own, or the link the system opens it
- * with. Not taken, it opens the page.
+ * with. Not taken, it opens the page. `starting`: the app is signed in and has no screens yet, where a screen opened
+ * would bring a second app over the first. The link it starts with is drawn with them, any other call waits for them.
  */
-export function callPageTakes(href: unknown): boolean {
+export function callPageTakes(href: unknown, starting = false): boolean {
   const link = typeof href === "string" ? href : "";
   const id = /^(?:\/|[\w.-]+:\/\/\/?)call\/([^/?#]+)/.exec(link)?.[1];
   // Something else was asked for since: a page still on its way may never come.
   if (!id) {
-    coming = null;
+    if (coming?.at !== null) coming = null;
     return false;
   }
   const params = { callId: decodeURIComponent(id), ...(/[?&]answer=1(?:&|$)/.test(link) ? { answer: "1" } : {}) };
@@ -70,9 +79,24 @@ export function callPageTakes(href: unknown): boolean {
     page.show(params);
     return true;
   }
-  const taken = comes() !== null;
-  set(null, { params, at: Date.now() });
-  // Never came: whoever waits for it hears so.
-  setTimeout(() => set(page, comes()), COMES_MS);
-  return taken;
+  const before = comes();
+  if (starting || before?.at === null) set(null, { params, at: null });
+  else awaits(params);
+  return starting || before !== null;
+}
+
+/**
+ * The app's screens are up, one of them a call's (`here`) or none: the call asked for before them that they don't bring,
+ * to open now.
+ */
+export function callPageStarts(here: boolean): string | null {
+  const asked = coming;
+  if (asked?.at !== null) return null;
+  if (here) {
+    awaits(asked.params);
+    return null;
+  }
+  set(page, null);
+  const { callId, answer } = asked.params;
+  return `/call/${encodeURIComponent(callId)}${answer ? "?answer=1" : ""}`;
 }
