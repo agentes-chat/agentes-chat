@@ -87,6 +87,26 @@ What is made is what was judged: the file's saved version, at the address links 
 gives the link in its reply, with when it ends and that it can be turned off in Share. The cases are in
 `packages/engine/eval/asked-for-link.ts`.
 
+## Silent measuring
+
+Every other action of a connected app keeps its card. Which kind comes next is chosen by numbers, not by a guess: with
+`ASKED_MEASURE` on, a card that opens for such an action, on a person's own run at the level that asks only for what is
+risky, is also read by Jev (`context/asked-measure.ts`).
+
+- The card is open before anything is asked, and never waits. A judge that fails or is slow leaves no trace.
+- Three wide questions (`ASKED_FOR_ACTION`): did their words ask for this, what harm the action itself does, and whether
+  it differs from what they named. They decide nothing. A kind is freed only with a narrow question of its own, tested.
+- Kept, in the audit row the card already writes (`details.measured`): the probabilities, and the first rule in code that
+  would have kept the card anyway (`AskedRule`). No word of anyone's. A workspace's audit log leaves them out.
+- Nothing in a confidential thread, and nothing asked where a rule leaves no words to read: nobody typed it, someone else
+  wrote into the run, the words or the call are too long to read whole, the call carries a credential.
+- At most five cards a minute per workspace, and only Jev, on the server's key. The workspace's small model gives no real
+  probabilities, and the workspace would pay for it.
+- Off by default: a self-hosted server's key would pay for a count it may not want.
+- An action set for later isn't measured: its card is `schedule_action`'s.
+- `bun run report:asked` counts, by the verb in the action's name, how many would have gone without a card, which rules
+  kept the others, and what people pressed. What they pressed proves little: most cards are approved, asked for or not.
+
 ## What the judge can't do
 
 The judge lifts one card, once. It can't lift a refusal, change a level or keep a rule. Each call that went without its

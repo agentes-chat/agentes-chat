@@ -35,13 +35,13 @@ export interface PostCall {
 
 /** How sure the judge must be that they asked for the post. */
 export const ASKED_TO_POST_SURE = 0.8;
-const JUDGE_MS = 5000;
+export const JUDGE_MS = 5000;
 /** Everything they typed and the agent showed them goes whole: a "wait" could be in the part a cut leaves out. */
-const WORDS_CHARS = 8000;
+export const WORDS_CHARS = 8000;
 const EARLIER_MS = 24 * 3_600_000;
 /** How many of the agent's last messages may hold the option they picked. */
 const SHOWN_MESSAGES = 10;
-const POINTED_MESSAGES = 3;
+export const POINTED_MESSAGES = 3;
 
 /**
  * A post's arguments that say nothing to who reads it. Any other that isn't told to the judge asks (a tag, a place).
@@ -89,7 +89,13 @@ interface Answered {
 }
 
 /** Their words as every question reads them: what is empty is left out. */
-const saidState = (s: { now: string; typed: string[]; earlier?: string; answered?: Answered[]; shown?: string }) => ({
+export const saidState = (s: {
+  now: string;
+  typed: string[];
+  earlier?: string;
+  answered?: Answered[];
+  shown?: string;
+}) => ({
   now: s.now,
   typed: s.typed,
   ...(s.earlier ? { earlier: s.earlier } : {}),
@@ -143,7 +149,7 @@ export const shownText = (bodies: string[]) =>
         .join("\n\n");
 
 /** A text as it is compared: the same words, however they were spaced, quoted or marked. */
-const plain = (text: string) =>
+export const plain = (text: string) =>
   text
     .normalize("NFKC")
     .toLowerCase()
@@ -374,7 +380,7 @@ export async function askedForLink(
  * The person whose request this run does, when they typed it to this agent, it is at one of `levels` and nobody else
  * wrote into the run. Null: the card.
  */
-async function orderOf(ctx: ToolContext, levels: ApprovalsLevel[]) {
+export async function orderOf(ctx: ToolContext, levels: ApprovalsLevel[]) {
   const { db, orgId, agentId, runId } = ctx;
   if (!runId || ctx.confidential || isConfidentialRun(runId)) return null;
   if (!levels.includes(await approvalsLevelOf(db, orgId, agentId))) return null;
@@ -388,7 +394,7 @@ async function orderOf(ctx: ToolContext, levels: ApprovalsLevel[]) {
 }
 
 /** What they typed for this request, in order, with what it answers. Null with nothing typed in the last day. */
-async function theirWords(
+export async function theirWords(
   ctx: ToolContext,
   person: string,
   request: NonNullable<Awaited<ReturnType<typeof requestOf>>>,
@@ -413,7 +419,7 @@ async function theirWords(
   return { messagesTyped, typed, answered, earlier, shown };
 }
 
-const tooLong = (words: { typed: string[]; earlier: string; answered: Answered[] }, shown: string) =>
+export const tooLong = (words: { typed: string[]; earlier: string; answered: Answered[] }, shown: string) =>
   [...words.typed, words.earlier, shown, ...words.answered.map((a) => a.question)].join("").length > WORDS_CHARS;
 
 /** The judge's yes to one call, at `bar`. `once`: the request it is spent on, which `release` gives back. */
@@ -485,7 +491,7 @@ async function decidedBefore(ctx: ToolContext, runIds: string[], which: SQL, hol
 }
 
 /** The names of the files they attached to what they typed. */
-async function attachedNames(ctx: ToolContext, ids: string[]) {
+export async function attachedNames(ctx: ToolContext, ids: string[]) {
   if (ids.length === 0) return [];
   const rows = await ctx.db
     .select({ title: artifacts.title })
@@ -595,7 +601,7 @@ async function shownBefore(ctx: ToolContext, messageId: string | null, at: Date)
 }
 
 /** "Friday 2027-01-15 10:31 (the person's time)". */
-async function theirTime(ctx: ToolContext, person: string, at = new Date()) {
+export async function theirTime(ctx: ToolContext, person: string, at = new Date()) {
   const timeZone = await routineTimezone(ctx.db, person, ctx.orgId);
   // Swedish writes a date and time as ISO does.
   return `${at.toLocaleDateString("en-US", { weekday: "long", timeZone })} ${at.toLocaleString("sv-SE", { timeZone }).slice(0, 16)} (the person's time)`;

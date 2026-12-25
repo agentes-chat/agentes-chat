@@ -924,6 +924,7 @@ export function createConnectorToolSource(
         serviceIcon: connection.icon ?? undefined,
         toolPrefix: prefix,
         sensitive: sensitive || holdsPost,
+        ...(setToAsk ? { setToAsk } : {}),
         // Its exact call may be approved ahead, except a tool that runs whatever its input says.
         ahead: !COMPOSIO_ANY_ACTION.has(tool.name),
         ...(!setToAsk && (holdsPost || (slug && SCHEDULED_POSTS.has(slug))) ? { posts: true as const } : {}),

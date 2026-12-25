@@ -513,6 +513,12 @@ export const envVars = {
       "At the level that asks only for what is risky, a social post a person already asked for in their own typed words goes out, now or at the time they set, without a card asking them again. So does a public link to a Drive file, at the level that never asks too. Whether they asked is read by Jev or the workspace's small model; with neither, or in any doubt, the card opens. Off = every such post and link asks.",
     section: "Agents",
   },
+  ASKED_MEASURE: {
+    schema: z.stringbool().default(false),
+    description:
+      "For whoever tunes when agents ask. When a card opens for a connected app's action on a person's request, at the level that asks only for what is risky, Jev is also asked whether their own words had already asked for it: at most 5 cards a minute per workspace, never in a confidential thread. The card opens as always and waits for nothing. Only the answers, as numbers, and the rule that would have kept the card are stored, beside the card in the audit log. Jev reads the person's words and the action, on this server's key (`TYPESAFE_API_KEY`): without one, only the rule is kept. `bun run report:asked` counts them by kind of action.",
+    section: "Agents",
+  },
   ROUTER_ENABLED: {
     schema: z.stringbool().default(true),
     description:

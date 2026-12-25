@@ -171,6 +171,7 @@ export * from "./connectors/request-headers";
 export * from "./connectors/server-icon";
 export * from "./consultations";
 export * from "./context";
+export * from "./context/asked-measure";
 export * from "./context/backfill";
 export * from "./context/consolidate";
 export * from "./context/feedback";
