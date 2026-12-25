@@ -351,7 +351,7 @@ export function registerWorkTools(deps: AppsToolDeps, p: AppPrincipal, tool: Reg
           return listed(await listArtifacts(deps.db, person, p.orgId, { q: args.query, limit: 500 }), args, key);
         case "file": {
           const file = await getArtifact(svc().artifacts(), person, p.orgId, needArgs(args, "file", "id").id);
-          const opened = await openedFile(deps, p, file, args.inside);
+          const opened = await openedFile(deps, p, file, args.inside, args.cursor);
           return {
             ...fileOut(opened.file, args.cursor),
             ...(opened.note ? { note: opened.note } : {}),

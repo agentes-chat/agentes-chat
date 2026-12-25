@@ -81,6 +81,14 @@ export async function authenticateAppBearer(db: Database, header: string | undef
   return row;
 }
 
+/** What a bearer token may do: the connection's own access, within the grant's. */
+export const scopesHeld = ({ grant, tokenScopes }: NonNullable<Awaited<ReturnType<typeof authenticateAppBearer>>>) =>
+  (tokenScopes ?? grant.scopes).filter((s) => grant.scopes.includes(s)) as AppPrincipal["scopes"];
+
+/** Whether a connection with these scopes has any use for a body of files: on a message, or as an upload (`knowledge`). */
+export const bringsFiles = (scopes: AppPrincipal["scopes"]) =>
+  scopes.includes("manage") || (scopes.includes("write") && scopes.includes(APP_FILES_SCOPE));
+
 /** The second half of the gate, after the rate limit: membership and standing. Null = 401 (grant revoked). */
 export async function appPrincipal(
   db: Database,
@@ -124,8 +132,7 @@ export async function appPrincipal(
     orgName: org?.name ?? "",
     userId: grant.userId,
     personName: row.personName,
-    // The connection's own access, within the grant's.
-    scopes: (row.tokenScopes ?? grant.scopes).filter((s) => grant.scopes.includes(s)) as AppPrincipal["scopes"],
+    scopes: scopesHeld(row),
     app: { name: grant.displayName, brand: grant.brand, host: grant.displayHost, kind: grant.displayKind },
     refusal,
     ...(stillOpen.length > 0 ? { stillOpen } : {}),

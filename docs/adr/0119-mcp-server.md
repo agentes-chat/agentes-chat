@@ -295,18 +295,23 @@ An app got the name of a file and a link that needs the person's browser, and pu
    level: not in the metadata, not in what an app may ask for, and left out of the token answer's `scope`. A connection
    from before doesn't hold it, its refreshes neither, and its tools say to connect again; the app's older connections
    on other computers keep what they were allowed. Connecting again widens the grant, which is audited and emailed.
+   A personal token from before is told to make a new one: it has no page to allow again.
 2. **Opening.** `read_workspace` `file` reads what an agent reads (`fileForModel`): text, code, Office and OpenDocument
    files, RTF, books, emails and archives as text, a recording as its words, `inside` for one file in another. A
    picture comes as an MCP `image`, a PDF as its text and an embedded `resource`, once, beside the first part of the
    text. `noteForApp` takes the agents' own tools out of the reader's notes. 60 files per person and workspace every 10
-   minutes. `attachments` carry each file's id.
+   minutes; the later parts of a long text (`cursor`) count apart, 600 of them. `attachments` carry each file's id.
 3. **Sending.** `send_message` and `send_to_agent` take `files`, 10 at most: a `file_id`, or a name with text or
    base64, stored in the conversation as the composer's uploads are, under the composer's own rule (a file the person
    uploaded, or one of that conversation). A refused message leaves none behind and a repeated key stores none twice.
-4. **Size.** A request whose declared length is past 128 KiB is read only for a person's live connection, checked first,
-   up to 15 MB (about 11 MB of files), 60 of them per person every 10 minutes. With no such connection it gets the 401
+4. **Size.** A request whose declared length is past 128 KiB is read only for a person's live connection that can bring
+   files (`files` with `write`, or `manage`, which uploads to the Drive), checked first, up to 15 MB (about 11 MB of
+   files), 60 of them per person every 10 minutes. It takes four times its size of the room all uploads share
+   (`withUploadRoom`), since its text, its JSON and its files are copies in memory; past it, it waits up to 30 s, then
+   gets 503. `send_to_agent` with more than 100,000 characters of new files answers `still_running` at once, so no
+   request that large is held while an agent works. With no such connection it gets the 401
    challenge unread, so an app whose token ran out refreshes it. Integration apps (ADR 0251) and a request that declares
    no length keep 128 KiB.
 5. **Confidential threads** (ADR 0190). `file` refuses a file made in one or on one of its messages, for every
-   connection.
+   connection, and `send_message` and `send_to_agent` refuse its `file_id`: a message shows its files' names.
 6. **Budget.** `tools/list` grew by 594 characters.

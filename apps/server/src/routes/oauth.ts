@@ -7,6 +7,7 @@ import {
   appsUrls,
   authenticateAppBearer,
   authenticateIntegrationApp,
+  bringsFiles,
   CONNECTOR_CLIENT_PATH,
   connectorClientDocument,
   consumeIntegrationCall,
@@ -21,6 +22,7 @@ import {
   refreshTokens,
   registerApp,
   revokeToken,
+  scopesHeld,
   startAuthorization,
   TooManyError,
   touchGrant,
@@ -29,6 +31,7 @@ import type { OpenAPIHono } from "@hono/zod-openapi";
 import type { Context } from "hono";
 import { bodyLimit } from "hono/body-limit";
 import { cors } from "hono/cors";
+import { withUploadRoom } from "../http/body-limit";
 import { requestLimitIp } from "../http/client-ip";
 import { actionCardDeps } from "./app/actions";
 import { endpointNet } from "./app/agents";
@@ -51,6 +54,8 @@ import { vaultDepsOf } from "./app/vault";
 export const MCP_MAX_BODY = 128 * 1024;
 /** The largest from a person's connection: files in base64, about 11 MB of them. The proxies' own cap is 16 MB. */
 export const MCP_MAX_FILES_BODY = 15 * 1024 * 1024;
+/** What a files body takes of the uploads' room, times its size: its text, its JSON and each file decoded are copies. */
+const MCP_BODY_COPIES = 4;
 const REGISTER_MAX_BODY = 16 * 1024;
 /** A token or revocation form: a few short fields, read before anything says who is asking. */
 const FORM_MAX_BODY = 64 * 1024;
@@ -191,12 +196,9 @@ export function registerAppsRoot(app: OpenAPIHono, deps: AppDeps, options: AppsR
       429,
       { "retry-after": String(hit.retryAfter) },
     );
-  const bodyUpTo = (maxSize: number) =>
-    bodyLimit({
-      maxSize,
-      onError: (c) =>
-        c.json({ jsonrpc: "2.0", id: null, error: { code: -32600, message: "Request body too large" } }, 413),
-    });
+  const tooLarge = (c: Context, why = "") =>
+    c.json({ jsonrpc: "2.0", id: null, error: { code: -32600, message: `Request body too large${why}` } }, 413);
+  const bodyUpTo = (maxSize: number) => bodyLimit({ maxSize, onError: (c) => tooLarge(c) });
   const smallBody = bodyUpTo(MCP_MAX_BODY);
   const filesBody = bodyUpTo(MCP_MAX_FILES_BODY);
 
@@ -210,16 +212,34 @@ export function registerAppsRoot(app: OpenAPIHono, deps: AppDeps, options: AppsR
     );
     app.post(
       path,
-      // A larger body is read only for a person's live connection, checked before a byte of it is.
+      // A larger body is read only for a person's live connection that may bring files, checked before a byte of it is.
       async (c, next) => {
         const bearer = c.req.header("authorization");
         if (!(Number(c.req.header("content-length")) > MCP_MAX_BODY) || isIntegrationBearer(bearer))
           return smallBody(c, next);
         const row = await authenticateAppBearer(deps.db, bearer);
         if (!row) return unauthorized(c, null);
+        if (!bringsFiles(scopesHeld(row)))
+          return tooLarge(
+            c,
+            ": this connection can't send files. Connect the app again with an access that sends, or make a new personal token.",
+          );
         const taken = await deps.adapters.rateLimiter.consume(`mcp:big:${row.grant.userId}`, LIMITS.mcpFiles);
         if (!taken.allowed) return tooMany(c, null, limitHit(LIMITS.mcpFiles, taken.resetAt));
-        return filesBody(c, next);
+        return filesBody(c, () =>
+          withUploadRoom(c, next, {
+            bytes: Number(c.req.header("content-length")) * MCP_BODY_COPIES,
+            full: () =>
+              c.json(
+                {
+                  jsonrpc: "2.0",
+                  id: null,
+                  error: { code: -32000, message: "Too many uploads at once here. Try again in a moment." },
+                },
+                503,
+              ),
+          }),
+        );
       },
       async (c) => {
         const text = await c.req.text();
@@ -288,10 +308,11 @@ export function registerAppsRoot(app: OpenAPIHono, deps: AppDeps, options: AppsR
         const request = new Request(c.req.url, {
           method: "POST",
           headers: mcpRequestHeaders(c.req.raw.headers, parsed),
-          body: text,
+          // Files may be in it: read once, from what is parsed already.
+          body: parsed === null ? text : undefined,
           signal: c.req.raw.signal,
         });
-        const res = await serve(request, principal);
+        const res = await serve(request, principal, parsed ?? undefined);
         await touchGrant(deps.db, principal.grantId);
         // Buffered: ChatGPT refuses a chunked JSON answer, so it goes with a Content-Length.
         const body = await res.arrayBuffer();

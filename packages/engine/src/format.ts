@@ -685,8 +685,11 @@ export function splitAtRule(text: string): [string, string] {
   return [text.slice(0, line.index).trim(), text.slice(line.index + line[0].length).trim()];
 }
 
-/** Bytes from base64 as AIs and browsers send it, a `data:` address or lines included; null when it is anything else. */
+/**
+ * Bytes from base64 as AIs and browsers send it, a `data:` address, lines or the URL-safe alphabet included; null when
+ * it is anything else.
+ */
 export function base64Bytes(text: string): Uint8Array | null {
   const clean = text.replace(/^data:[^,]{0,200};base64,/, "").replace(/\s+/g, "");
-  return /^[A-Za-z0-9+/]*={0,2}$/.test(clean) ? new Uint8Array(Buffer.from(clean, "base64")) : null;
+  return /^[A-Za-z0-9+/_-]*={0,2}$/.test(clean) ? new Uint8Array(Buffer.from(clean, "base64")) : null;
 }

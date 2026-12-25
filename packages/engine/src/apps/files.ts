@@ -30,8 +30,16 @@ export type Shown = CallToolResult["content"];
 
 /** Files opened, per person and workspace: each may read and unpack up to 50 MB, or be a recording to transcribe. */
 const OPEN_LIMITS = [{ limit: 60, windowMs: 600_000 }];
+/** The later parts of a long file's text, apart from the openings: each reads the file again. */
+const PART_LIMITS = [{ limit: 600, windowMs: 600_000 }];
 
 const opensFiles = (p: AppPrincipal) => p.scopes.includes(APP_FILES_SCOPE);
+
+/** Why an app from before files were part of a connection can't `act`, and its way out: a token has no page to allow. */
+const fromBefore = (p: AppPrincipal, act: string, again: string) =>
+  p.app.kind === "token"
+    ? `The token ${p.app.name} was made before apps could ${act} files. Make a new personal token to ${again}`
+    : `${p.app.name} was connected before apps could ${act} files. Connect it again to ${again}`;
 
 /**
  * A file as an app reads it: what `fileForModel` reads for an agent, its text in the content and its pictures and PDFs
@@ -42,16 +50,18 @@ export async function openedFile(
   p: AppPrincipal,
   file: ArtifactDetailView,
   inside: string | undefined,
+  cursor: string | undefined,
 ): Promise<{ file: ArtifactDetailView; note?: string; shown?: Shown }> {
-  if (await fileIsConfidential(deps.db, p.orgId, file))
+  if (await fileIsConfidential(deps.db, p.orgId, file.id))
     throw new ForbiddenError("This file is in a confidential conversation. It opens only in agentes.chat.");
   const { content } = file;
   if (content.kind !== "file") return { file };
   if (!opensFiles(p))
-    return content.text === undefined
-      ? { file, note: `${p.app.name} was connected before apps could open files. Connect it again to open this one.` }
-      : { file };
-  await takeOrRefuse(deps.rateLimiter, `mcp:files:${p.userId}:${p.orgId}`, OPEN_LIMITS, "Too many files opened");
+    return content.text === undefined ? { file, note: fromBefore(p, "open", "open this one.") } : { file };
+  const who = `${p.userId}:${p.orgId}`;
+  if (Number(cursor ?? 0) === 0)
+    await takeOrRefuse(deps.rateLimiter, `mcp:files:${who}`, OPEN_LIMITS, "Too many files opened");
+  else await takeOrRefuse(deps.rateLimiter, `mcp:file-parts:${who}`, PART_LIMITS, "Too many parts of files read");
   const person = { type: "person" as const, userId: p.userId };
   const artifacts = services(deps).artifacts();
   const opened = await fileForModel(artifacts, person, p.orgId, file.id, file.shownVersion, inside);
@@ -90,6 +100,11 @@ export const MESSAGE_FILES = list(
   .describe("Files to attach: file_id, or name with text or base64");
 type MessageFiles = z.output<typeof MESSAGE_FILES>;
 
+/** Past this many characters of new files, a send answers at once: its whole request stays in memory until it does. */
+const WAITS_UNDER_CHARS = 100_000;
+export const tooBigToWait = (files: MessageFiles) =>
+  (files ?? []).reduce((sum, f) => sum + (f.base64 ?? f.text ?? "").length, 0) > WAITS_UNDER_CHARS;
+
 /** Each file as given: one that is here, or a new one's bytes. Everything is checked before anything is stored. */
 const filesGiven = (files: NonNullable<MessageFiles>) =>
   files.map((f) => {
@@ -114,12 +129,14 @@ export async function postFromApp(
 ): Promise<MessageView> {
   const { files = [], threadId, ...message } = input;
   if (files.length > 0 && !opensFiles(p))
-    throw new ForbiddenError(
-      `${p.app.name} was connected before apps could send files. Connect it again to send them, or send the message without files.`,
-    );
+    throw new ForbiddenError(fromBefore(p, "send", "send them, or send the message without files."));
   // Sent already, and only the answer was lost: its files are there too.
   const again = files.length > 0 && (await sentWithClientId(deps.db, p.orgId, p.userId, input.clientId));
   const given = again ? [] : filesGiven(files);
+  // A message shows its files' names wherever it goes, and an app could take one out of its thread by its id alone.
+  for (const file of given)
+    if (file.id !== undefined && (await fileIsConfidential(deps.db, p.orgId, file.id)))
+      throw new ForbiddenError("A file of a confidential conversation is sent only in agentes.chat.");
   const attachments: string[] = [];
   const stored: string[] = [];
   /** Files stored here that no message shows: of a refused one, or of a resend that lost the race to the first. */

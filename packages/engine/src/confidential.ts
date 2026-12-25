@@ -2,8 +2,16 @@ import { and, type Executor, eq, inArray, or, rowsOf, type SQL, schema, sql } fr
 import { TtlCache } from "./cache";
 import { enqueue } from "./outbox";
 
-const { agentPictures, agentRuns, confidentialThreads, contextItems, messages, notifications, searchDocuments } =
-  schema;
+const {
+  agentPictures,
+  agentRuns,
+  artifacts,
+  confidentialThreads,
+  contextItems,
+  messages,
+  notifications,
+  searchDocuments,
+} = schema;
 
 /**
  * Confidential results (ADR 0190). A server the operator vouches for (`MCP_CALLER_IDENTITY`) marks a tool result as
@@ -63,17 +71,14 @@ export const threadIsConfidential = async (db: Executor, orgId: string, rootId: 
   (await confidentialThread(db, orgId, rootId)) !== null;
 
 /** Whether a file belongs to a confidential thread: made in it, or on one of its messages. */
-export async function fileIsConfidential(
-  db: Executor,
-  orgId: string,
-  file: { id: string; threadId: string | null },
-): Promise<boolean> {
+export async function fileIsConfidential(db: Executor, orgId: string, fileId: string): Promise<boolean> {
   const rows = rowsOf(
     await db.execute(sql`select 1 from ${confidentialThreads} ct
-      where ct.org_id = ${orgId}::uuid and (ct.root_message_id = ${file.threadId}::uuid
+      where ct.org_id = ${orgId}::uuid and (ct.root_message_id = (select a.thread_id from ${artifacts} a
+          where a.org_id = ${orgId}::uuid and a.id = ${fileId}::uuid)
         or exists (select 1 from ${messages} m
           where m.channel_id = ct.channel_id and (m.id = ct.root_message_id or m.thread_id = ct.root_message_id)
-            and m.meta->'artifacts' @> ${JSON.stringify([{ id: file.id }])}::jsonb))
+            and m.meta->'artifacts' @> ${JSON.stringify([{ id: fileId }])}::jsonb))
       limit 1`),
   );
   return rows.length > 0;

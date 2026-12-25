@@ -1,6 +1,8 @@
 import { afterEach, beforeEach, describe, expect, test } from "bun:test";
 import { eq, schema, sql } from "@agenteschat/db";
 import { markdownToDocx, markdownToPdf, zip } from "@agenteschat/engine";
+import type { Context } from "hono";
+import { UPLOAD_BUDGET_BYTES, withUploadRoom } from "../src/http/body-limit";
 import { callTool, connectApp, mcp, token } from "./ai-apps";
 import { browser, createTestServer, seedOrg, signUp, type TestServer } from "./harness";
 
@@ -117,6 +119,55 @@ describe("files", () => {
     expect(bad.isError).toBe(true);
   }, 30_000);
 
+  test("URL-safe base64, padded or not, is stored whole: on a message and by an upload", async () => {
+    const { b, orgId, channelId } = await setup();
+    const app = await connectApp(t, b, orgId, { access: "manage", scope: "read write manage" });
+    const text = "¿Ripe? ÿþý ~~~ pears";
+    const base64 = Buffer.from(text).toString("base64url");
+    expect(base64).toMatch(/[-_]/);
+    const uploaded = data(
+      await callTool(t, app.access, "knowledge", {
+        action: "file_upload",
+        fields: { name: "a.txt", base64, channel_id: channelId },
+        idempotency_key: "up",
+      }),
+    );
+    const sent = await callTool(t, app.access, "send_message", {
+      channel_id: channelId,
+      text: "x",
+      idempotency_key: "1",
+      files: [
+        { name: "b.txt", base64: Buffer.from(text).toString("base64").replaceAll("+", "-").replaceAll("/", "_") },
+      ],
+    });
+    expect(sent.isError).toBeFalsy();
+    const files = await t.db.select().from(schema.artifacts);
+    expect(files.map((f) => f.id)).toContain(uploaded.id);
+    expect(files.length).toBe(2);
+    for (const { id } of files) expect(data(await open(app.access, id)).file.content.text.untrusted_text).toBe(text);
+  }, 30_000);
+
+  test("send_to_agent with a large new file answers at once: its request isn't held while the agent works", async () => {
+    const { b, orgId, agentId } = await setup();
+    const app = await connectApp(t, b, orgId);
+    const send = (key: string, chars: number, more: Record<string, unknown> = {}) =>
+      callTool(t, app.access, "send_to_agent", {
+        agent: agentId,
+        message: "Read this",
+        idempotency_key: key,
+        files: [{ name: "log.txt", text: "x".repeat(chars) }],
+        ...more,
+      });
+    // Nothing runs the agents here, so a send that waits does it to its deadline.
+    const timed = async (run: Promise<unknown>) => {
+      const at = Date.now();
+      await run;
+      return Date.now() - at;
+    };
+    expect(await timed(send("small", 10, { wait_seconds: 3 }))).toBeGreaterThan(2_500);
+    expect(await timed(send("large", 100_001, { wait_seconds: 20 }))).toBeLessThan(15_000);
+  }, 40_000);
+
   test("send_to_agent: the file is stored once per key, in the conversation with the agent", async () => {
     const { b, orgId, agentId } = await setup();
     const app = await connectApp(t, b, orgId);
@@ -183,6 +234,11 @@ describe("files", () => {
       expect(sent.content[0]?.text).toContain("Connect it again");
     };
     await old(app.access);
+    // A token has no page to allow again: its way out is a new one.
+    await t.db.update(schema.appGrants).set({ displayKind: "token" });
+    expect(data(await open(app.access, file?.id ?? "")).note).toContain("Make a new personal token to open this one.");
+    expect((await send(app.access, "3")).content[0]?.text).toContain("Make a new personal token to send them");
+    await t.db.update(schema.appGrants).set({ displayKind: "loopback" });
 
     const anew = await connectApp(t, b, orgId, { clientId: app.clientId });
     const audit = await t.db.select().from(schema.auditLog).where(eq(schema.auditLog.action, "apps.scopes_changed"));
@@ -238,6 +294,13 @@ describe("files", () => {
     const past = await open(app.access, file?.id ?? "");
     expect(past.isError).toBe(true);
     expect(past.content[0]?.text).toContain("Too many files opened: at most 60 in 10 min");
+    // Going on with a file already open isn't another opening, and has a limit of its own.
+    expect((await open(app.access, file?.id ?? "", { cursor: "1" })).isError).toBeFalsy();
+    const parts = { limit: 600, windowMs: 600_000 };
+    for (let i = 0; i < 599; i++)
+      await t.adapters.rateLimiter.consume(`mcp:file-parts:${grant?.userId}:${orgId}:${parts.windowMs}`, parts);
+    const last = await open(app.access, file?.id ?? "", { cursor: "1" });
+    expect(last.content[0]?.text).toContain("Too many parts of files read: at most 600 in 10 min");
   }, 30_000);
 });
 
@@ -285,6 +348,41 @@ describe("the size of a request", () => {
     }
     // An integration app sends text alone.
     expect((await post("agi_unknown", upload(channelId, 200_000))).status).toBe(413);
+  }, 30_000);
+
+  test("a connection that can't send files gets none of it read, and is told what to do", async () => {
+    const { b, orgId, channelId } = await setup();
+    const reader = await connectApp(t, b, orgId, { access: "read" });
+    const writer = await connectApp(t, b, orgId, { name: "Writer" });
+    const manager = await connectApp(t, b, orgId, { name: "Manager", access: "manage", scope: "read write manage" });
+    await fromBefore();
+    for (const { access } of [reader, writer]) {
+      const res = await post(access, upload(channelId, 200_000));
+      expect([res.status, await res.text()]).toEqual([413, expect.stringContaining("Connect the app again")]);
+    }
+    // One with `manage` uploads to the Drive, whenever it was made.
+    expect((await post(manager.access, upload(channelId, 200_000))).status).toBe(200);
+  }, 30_000);
+
+  test("large bodies share the uploads' room: past it one waits, and goes on when there is some", async () => {
+    const { b, orgId, channelId } = await setup();
+    const app = await connectApp(t, b, orgId);
+    let release = () => {};
+    const held = withUploadRoom({} as Context, () => new Promise<void>((resolve) => (release = resolve)), {
+      bytes: UPLOAD_BUDGET_BYTES,
+      full: () => new Response(),
+    });
+    let status = 0;
+    const waiting = post(app.access, upload(channelId, 200_000)).then((res) => {
+      status = res.status;
+    });
+    // A small call never waits.
+    expect((await callTool(t, app.access, "list_agents", {})).isError).toBeFalsy();
+    await Bun.sleep(300);
+    expect(status).toBe(0);
+    release();
+    await Promise.all([held, waiting]);
+    expect(status).toBe(200);
   }, 30_000);
 
   test("large bodies are limited per person before they are read", async () => {

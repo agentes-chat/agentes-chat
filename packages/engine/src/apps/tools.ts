@@ -45,7 +45,7 @@ import type { Talker } from "../talker";
 import { noRunReason } from "../why-no-answer";
 import { listWorkingRuns } from "../working";
 import { type AreaToolName, registerAreaTools } from "./areas";
-import { MESSAGE_FILES, postFromApp, SHOWN, type Shown } from "./files";
+import { MESSAGE_FILES, postFromApp, SHOWN, type Shown, tooBigToWait } from "./files";
 import { type APP_FIRST_AGENT_TOOL_NAMES, registerFirstAgentTools } from "./first-agents-tool";
 import type { AppPrincipal } from "./grants";
 import { type APP_MANAGE_TOOL_NAMES, registerManageTools } from "./manage-tools";
@@ -834,7 +834,8 @@ export function buildAppsMcpServer(deps: AppsToolDeps, p: AppPrincipal, version:
       }
       deps.wakeWorkers?.();
       const stored = (await getMessage(deps.db, p.orgId, message.id)) as Message;
-      const state = await waitForTask(deps, p, stored, agent.id, args.wait_seconds ?? 30, signal);
+      const seconds = tooBigToWait(args.files) ? 0 : (args.wait_seconds ?? 30);
+      const state = await waitForTask(deps, p, stored, agent.id, seconds, signal);
       return taskOutput(deps, p, stored, agent, state);
     },
   );
@@ -1187,7 +1188,8 @@ export function mcpRequestHeaders(headers: Headers, body: unknown): Headers {
 /**
  * Serves one MCP request as `principal` (stateless: a fresh server per request, no session): the 2026 protocol
  * through the SDK's handler, the 2025 one (`initialize` first) through a stateless transport. Both answer JSON,
- * never a stream (no progress events in v1).
+ * never a stream (no progress events in v1). `parsedBody`: the request's body when the caller has parsed it; without
+ * it the SDK reads and parses the request twice, which a body of files makes costly.
  */
 export function createAppsMcpHandler(deps: AppsToolDeps, options: { version: string; maxBodyBytes: number }) {
   const build = (authInfo: AuthInfo | undefined) => {
@@ -1203,12 +1205,16 @@ export function createAppsMcpHandler(deps: AppsToolDeps, options: { version: str
     maxRequestBodySize: options.maxBodyBytes,
     onerror: (error) => deps.onRefused?.(error),
   });
-  return async (request: Request, principal: AppPrincipal | IntegrationPrincipal): Promise<Response> => {
+  return async (
+    request: Request,
+    principal: AppPrincipal | IntegrationPrincipal,
+    parsedBody?: unknown,
+  ): Promise<Response> => {
     const authInfo: AuthInfo = isIntegrationPrincipal(principal)
       ? { token: principal.appId, clientId: principal.appId, scopes: [], extra: { principal } }
       : { token: principal.grantId, clientId: principal.grantId, scopes: principal.scopes, extra: { principal } };
-    if (!(await isLegacyRequest(request, undefined, { maxRequestBodySize: options.maxBodyBytes })))
-      return modern.fetch(request, { authInfo });
+    if (!(await isLegacyRequest(request, parsedBody, { maxRequestBodySize: options.maxBodyBytes })))
+      return modern.fetch(request, { authInfo, parsedBody });
     const server = build(authInfo);
     const transport = new WebStandardStreamableHTTPServerTransport({
       sessionIdGenerator: undefined,
@@ -1217,7 +1223,7 @@ export function createAppsMcpHandler(deps: AppsToolDeps, options: { version: str
     });
     await server.connect(transport);
     try {
-      return await transport.handleRequest(request, { authInfo });
+      return await transport.handleRequest(request, { authInfo, parsedBody });
     } finally {
       transport.close().catch(() => {});
       server.close().catch(() => {});
