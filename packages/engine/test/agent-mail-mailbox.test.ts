@@ -2,6 +2,7 @@ import { afterEach, describe, expect, test } from "bun:test";
 import { MACHINE_PROTOCOL_VERSION, userTopic } from "@agenteschat/adapters";
 import { eq, rowsOf, schema, sql } from "@agenteschat/db";
 import {
+  anchoredThreadSummary,
   createAgentMailCatchUp,
   createJobHandlers,
   decideApproval,
@@ -11,6 +12,7 @@ import {
   enqueue,
   enqueueIndex,
   ensurePeriodSummary,
+  ensureThreadSummary,
   insertContextItem,
   listAgentEmail,
   mailEventJob,
@@ -460,16 +462,23 @@ describe("moved to Spam", () => {
     for (const id of [summary?.id, memory.id])
       await enqueueIndex(w.f.db, { orgId: w.f.org.id, kind: "context_item", sourceId: id ?? "" });
     await w.drain();
+    const forget = (id: string) => w.f.db.delete(schema.contextItems).where(eq(schema.contextItems.id, id));
     const reads = async (runId: string | null | undefined) => {
       const ctx = await w.contextOf(runId);
       const found = await w.call(ctx, "search_context", { query: "harbour gate" });
       const opened = await w.call(ctx, "expand", { item_id: memory.id });
       expect(opened.text).toContain("They write about a gate.");
-      return `${found.text}\n${opened.text}`;
+      const summed = await w.call(ctx, "expand", { item_id: summary?.id });
+      return `${found.text}\n${opened.text}\n${summed.text}`;
     };
     expect((await reads(first.item.runId)).match(/4471/g)?.length).toBeGreaterThan(2);
+    // Its first line is what later runs there are shown of it.
+    const summed = await w.call(await w.contextOf(first.item.runId), "get_summary", {});
+    expect(summed.text.split("\n")[0]).toContain("4471");
 
     await spam(first.item.threadId);
+    // At once, not when the index's job gets to it.
+    expect(await reads(first.item.runId)).not.toContain("4471");
     const statusOf = async (id = "") =>
       (await w.f.db.select().from(schema.contextItems).where(eq(schema.contextItems.id, id)))[0]?.status;
     expect([await statusOf(summary?.id), await statusOf(memory.id)]).toEqual(["archived", "active"]);
@@ -479,13 +488,19 @@ describe("moved to Spam", () => {
     const calls = w.f.provider.calls.length;
     await w.drain();
     expect(JSON.stringify(w.f.provider.calls.slice(calls))).toContain("Is it settled?");
+    expect(JSON.stringify(w.f.provider.calls.slice(calls))).toContain("get_summary → (read outside text, not shown)");
     expect(JSON.stringify(w.f.provider.calls.slice(calls))).not.toContain("4471");
     expect(await reads(next.item.runId)).not.toContain("4471");
     expect(JSON.stringify(await w.f.db.select().from(schema.searchDocuments))).not.toContain("4471");
 
-    // Back, the next summary is written again. One the model was writing as the email moved is not kept.
+    // Back, the next summary is written again, and no emptied version stands in for it. One the model was writing as the email moved is not kept.
     await spam(first.item.threadId, false);
     expect(await statusOf((await summarize())?.id)).toBe("active");
+    const thread = await ensureThreadSummary(w.f.context, w.f.org.id, run?.threadRootId ?? "", { force: true });
+    if (!thread) throw new Error("no summary");
+    expect(thread.version).toBeGreaterThan(1);
+    expect(await anchoredThreadSummary(w.f.db, thread, new Date(0))).toMatchObject({ id: thread.id });
+    await forget(thread.id);
     await w.arrives({ from, threadId: first.threadId, text: "And now?" });
     meanwhile = Bun.sleep(1).then(() => spam(first.item.threadId));
     expect(await summarize()).toBeNull();

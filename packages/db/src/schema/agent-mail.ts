@@ -220,6 +220,8 @@ export interface AgentMailSetAside {
   attachments: AgentMailAttachment[];
   /** What had become of it before; absent on one that was held as it came in, which nothing has read yet. */
   was?: { reason: string | null };
+  /** The runs whose work on it a move to Spam ended (ADR 0333): once it is back, one of its own goes on with it. */
+  owedBy?: string[];
 }
 
 /** One email in or out of an agent's address (ADR 0333). A held one has no text and no attachments. */

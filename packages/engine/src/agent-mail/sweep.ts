@@ -168,7 +168,13 @@ async function throwOnceAnHour(db: Database, failure: unknown) {
 export async function finishSends(db: Database, now = new Date(), pubsub?: PubSub): Promise<number> {
   const started = Date.now();
   const waiting = (at: Date) =>
-    and(eq(agentMailItems.state, "sending"), lt(agentMailItems.checkedAt, new Date(at.getTime() - SEND_AGAIN_MS)));
+    and(
+      eq(agentMailItems.state, "sending"),
+      lt(agentMailItems.checkedAt, new Date(at.getTime() - SEND_AGAIN_MS)),
+      // An answer to what a person put in Spam since waits there with it.
+      sql`not exists (select 1 from agent_mail_items q
+        where q.id = ${agentMailItems.answersId} and q.state = 'held')`,
+    );
   const due = await db
     .select({ id: agentMailItems.id })
     .from(agentMailItems)

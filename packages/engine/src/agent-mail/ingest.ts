@@ -409,6 +409,7 @@ async function answer(
   item: AgentMailItem,
   memberId: string | null,
   now: Date,
+  insteadOf?: string[],
 ): Promise<{ reason: NotAnswered } | { runId: string | null; reason: null }> {
   const { orgId, agentId } = address;
   const from = item.fromAddress ?? "";
@@ -450,6 +451,7 @@ async function answer(
           flags: item.flags,
           ...(subject && { subject }),
           ...(memberId ? { memberId } : writerMark(item)),
+          ...(insteadOf && { insteadOf }),
         },
       },
     },
@@ -461,10 +463,11 @@ async function answer(
 }
 
 /**
- * Starts the run of an email again, its first one ended before it answered. Under `lockAgentMail`. With the rights the
- * first had at most, and as who may write to the agent is set now.
+ * Starts the run of an email again, its first ones (`insteadOf`) ended before they were done with it: what they left to
+ * come back to is over by that (`mailSetAside`). Under `lockAgentMail`. With the rights the first had at most, and as
+ * who may write to the agent is set now.
  */
-export async function answerAgain(tx: Executor, item: AgentMailItem, now: Date): Promise<void> {
+export async function answerAgain(tx: Executor, item: AgentMailItem, insteadOf: string[], now: Date): Promise<void> {
   const settings = item.addressId ? await mailSettings(tx, { id: item.addressId }) : null;
   const [thread] = await tx
     .select()
@@ -489,7 +492,7 @@ export async function answerAgain(tx: Executor, item: AgentMailItem, now: Date):
   // The first one counts for nothing in the limits of a day.
   await tx.update(agentMailItems).set({ runId: null }).where(eq(agentMailItems.id, item.id));
   const result = mayWrite(settings, sender)
-    ? await answer(tx, settings, thread, item, thread.outsider ? null : (said?.memberId ?? null), now)
+    ? await answer(tx, settings, thread, item, thread.outsider ? null : (said?.memberId ?? null), now, insteadOf)
     : { reason: "not_allowed" as const };
   await tx.update(agentMailItems).set(result).where(eq(agentMailItems.id, item.id));
 }

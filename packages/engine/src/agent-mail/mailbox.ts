@@ -1,4 +1,4 @@
-import type { PubSub, ReceivedMail } from "@agenteschat/adapters";
+import type { PubSub, ReceivedMail, SearchKind } from "@agenteschat/adapters";
 import {
   and,
   arrayContains,
@@ -18,7 +18,7 @@ import { ConflictError, GoneError } from "../errors";
 import { publishListChanged, publishUserEvent } from "../events";
 import { enqueueIndex } from "../search";
 import { type AgentAddress, agentMailFor } from "./addresses";
-import { cutWork, UNANSWERED } from "./cut";
+import { cutWork } from "./cut";
 import { type AgentMailItem, answerAgain, BY_PERSON, fileReceived, type NotAnswered, STORED_NOW } from "./ingest";
 import { lockAgentMail } from "./limits";
 import {
@@ -42,9 +42,9 @@ const {
   agentMailReads,
   agentMailSpamSenders,
   agentMailThreads,
-  agentRuns,
   contextItems,
   messages,
+  searchDocuments,
 } = schema;
 
 type Deps = { db: Database; pubsub?: PubSub };
@@ -139,34 +139,60 @@ async function hideInRoom(tx: Executor, orgId: string, roomId: string | null, it
       ),
     )
     .returning({ id: messages.id });
-  for (const { id } of said) await enqueueIndex(tx, { orgId, kind: "message", sourceId: id });
+  await indexAgain(
+    tx,
+    orgId,
+    "message",
+    said.map((m) => m.id),
+    hidden,
+  );
+}
+
+/** `gone`: out of the index with the move, not after it. The jobs see to an index kept elsewhere. */
+async function indexAgain(tx: Executor, orgId: string, kind: SearchKind, ids: string[], gone: boolean) {
+  if (gone && ids.length > 0)
+    await tx.delete(searchDocuments).where(and(eq(searchDocuments.kind, kind), inArray(searchDocuments.sourceId, ids)));
+  for (const id of ids) await enqueueIndex(tx, { orgId, kind, sourceId: id });
 }
 
 /**
- * Archives the summaries of a room, which hold the words of all it had: what archives them takes them out of what
- * agents are handed and find. The weekly one is written again from what is left there.
+ * Archives the summaries of a room, which hold the words of all it had, and empties every version there is: an agent
+ * opens an archived one by its id (`expand`). They cover nothing then, or an empty one could stand in for a later one
+ * (`anchoredThreadSummary`). The weekly one is written again from what is left there.
  */
 async function forgetSummaries(tx: Executor, orgId: string, roomId: string) {
   const forgotten = await tx
     .update(contextItems)
-    .set({ status: "archived", updatedAt: new Date() })
+    .set({ status: "archived", title: "", content: "", coversUntil: null, updatedAt: new Date() })
     .where(
       and(
         eq(contextItems.orgId, orgId),
-        eq(contextItems.status, "active"),
+        ne(contextItems.content, ""),
         inArray(contextItems.kind, ["thread_summary", "period_summary"]),
         arrayContains(contextItems.channelIds, [roomId]),
       ),
     )
     .returning({ id: contextItems.id });
-  for (const { id } of forgotten) await enqueueIndex(tx, { orgId, kind: "context_item", sourceId: id });
+  await indexAgain(
+    tx,
+    orgId,
+    "context_item",
+    forgotten.map((i) => i.id),
+    true,
+  );
 }
 
 /**
- * Puts back emails that were in Spam for a person, as they were. One that has no answer and whose run a move to Spam
- * ended (`cutWork`), by now or at its next turn, is answered anew: nobody else will. No other starts a run.
+ * Puts back emails that were in Spam for a person, as they were. One whose work a move to Spam ended (`cutWork`) is
+ * given to a run of its own, whether the ended one is over by now or not: nobody else will go on with it. No other
+ * starts a run.
  */
 async function putBack(tx: Executor, orgId: string, roomId: string | null, which: SQL, more: object = {}) {
+  const owed = await tx
+    .select({ id: agentMailItems.id, by: sql<string[]>`${agentMailItems.setAside}->'owedBy'` })
+    .from(agentMailItems)
+    .where(and(which, heldByPerson, sql`${agentMailItems.setAside} ? 'owedBy'`))
+    .orderBy(agentMailItems.at, agentMailItems.id);
   const back = await tx
     .update(agentMailItems)
     .set({
@@ -180,24 +206,9 @@ async function putBack(tx: Executor, orgId: string, roomId: string | null, which
     .where(and(which, heldByPerson))
     .returning();
   if (back.length === 0) return 0;
-  const cut = await tx
-    .select({ id: agentMailItems.id })
-    .from(agentMailItems)
-    .innerJoin(agentRuns, eq(agentRuns.id, agentMailItems.runId))
-    .where(
-      and(
-        inArray(
-          agentMailItems.id,
-          back.map((i) => i.id),
-        ),
-        agentRuns.mailSetAside,
-        UNANSWERED,
-      ),
-    )
-    .orderBy(agentMailItems.at, agentMailItems.id);
-  for (const { id } of cut) {
+  for (const { id, by } of owed) {
     const item = back.find((i) => i.id === id);
-    if (item) await answerAgain(tx, item, new Date());
+    if (item) await answerAgain(tx, item, by, new Date());
   }
   await hideInRoom(
     tx,

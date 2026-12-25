@@ -7,6 +7,7 @@ import {
   createAgentMailCatchUp,
   createFollowUpToolSource,
   decideApproval,
+  finishSends,
   insertMessage,
   listAgentEmail,
   mailSetAside,
@@ -18,6 +19,7 @@ import {
   setAgentMailServer,
   startOrJoinRun,
   suspendRunForTool,
+  sweepEndedInboxes,
   type ToolContext,
   transitionRun,
   updateAgent,
@@ -71,7 +73,7 @@ const BACK = {
 const runs = () => w.f.db.select().from(agentRuns).orderBy(agentRuns.createdAt);
 const runOf = async (id: string | null | undefined) => (await runs()).find((r) => r.id === id);
 const itemOf = async ({ id }: Email) => (await w.items()).find((i) => i.id === id);
-const asked = (status: "pending" | "canceled" = "pending") =>
+const asked = (status: "pending" | "approved" | "canceled" = "pending") =>
   w.f.db.select().from(approvals).where(eq(approvals.status, status));
 /** Whoever decides says yes to all that waits. */
 async function approveAll() {
@@ -379,6 +381,172 @@ describe("work that comes back to an email", () => {
       await w.f.close();
     }
     w = undefined as unknown as MailWorld;
+  });
+});
+
+describe("two emails of one run, the first answered", () => {
+  /** `notes`: the follow-ups it set, all about the second. `wake` brings one back, and gives the run it woke. */
+  async function firstAnswered(level: ApprovalsLevel, member = false) {
+    await world(level, { toolSources: [createFollowUpToolSource({})] });
+    const from = member ? w.f.owner.email : "rui@example.net";
+    const first = await w.arrives({ from });
+    const second = await w.arrives({ from, threadId: first.threadId, text: "And on Sunday?" });
+    expect(second.item.runId).toBe(first.item.runId);
+    const ctx = await w.contextOf(first.item.runId);
+    expect(await w.call(ctx, "mail_own_reply", answer(first.item.id).input)).toMatchObject({ asked: false });
+    const later = async (about: string) => {
+      const set = await w.call(ctx, "follow_up", { minutes: 30, note: `Look at ${about}.`, about });
+      expect(set).toMatchObject({ asked: false, isError: false });
+    };
+    const wake = async (about: string) => {
+      const before = (await runs()).map((r) => r.id);
+      const lines = await w.f.db.select().from(messages).where(eq(messages.authorType, "agent"));
+      await wakeFollowUp(deps(), w.f.org.id, lines.find((l) => l.body.includes(about))?.id ?? "");
+      return (await runs()).find((r) => !before.includes(r.id));
+    };
+    /** `unread`: it ended without its second email read, and nobody has handed that on yet. */
+    const ends = (unread = false) =>
+      w.f.db.update(agentRuns).set({ status: "done", ...(unread ? {} : { pendingMessageIds: [] }) });
+    return { both: [first.item, second.item] as const, later, wake, ends };
+  }
+
+  test("the second is answered anew when the move ended the follow-up that was about it", async () => {
+    const { both, later, wake, ends } = await firstAnswered("risky");
+    await later("Sunday");
+    await ends();
+    const woken = await wake("Sunday");
+    await spam(both[0]);
+    await spam(both[0], false);
+    await w.drain();
+    expect(await runOf(woken?.id)).toMatchObject(CUT);
+    expect(await answersTo(...both)).toEqual([1, 1]);
+  });
+
+  test("a follow-up of the ended run doesn't answer the second again after the run that took it", async () => {
+    const { both, later, wake } = await firstAnswered("never", true);
+    await later("Sunday");
+    await spam(both[0]);
+    await spam(both[0], false);
+    await w.drain();
+    expect(await answersTo(...both)).toEqual([1, 1]);
+    const turns = w.f.provider.calls.length;
+    const woken = await wake("Sunday");
+    await w.drain();
+    expect(await runOf(woken?.id)).toMatchObject(CUT);
+    expect(w.f.provider.calls).toHaveLength(turns);
+  });
+
+  test("nor does the other one of two follow-ups, the first woken while they were in Spam", async () => {
+    const { both, later, wake, ends } = await firstAnswered("risky");
+    await later("Sunday");
+    await later("Monday");
+    await ends();
+    await spam(both[0]);
+    await wake("Sunday");
+    await w.drain();
+    await spam(both[0], false);
+    await w.drain();
+    expect(await answersTo(...both)).toEqual([1, 1]);
+    const turns = w.f.provider.calls.length;
+    const woken = await wake("Monday");
+    await w.drain();
+    expect(await runOf(woken?.id)).toMatchObject(CUT);
+    expect(w.f.provider.calls).toHaveLength(turns);
+  });
+
+  test("only the second is, there and back twice before the ended run took its turn", async () => {
+    const { both } = await firstAnswered("risky");
+    for (const on of [true, false, true, false]) await spam(both[0], on);
+    expect(await itemOf(both[0])).toMatchObject({ state: "received", runId: both[0].runId });
+    await w.drain();
+    expect(await answersTo(...both)).toEqual([1, 1]);
+  });
+
+  test("one let out alone is not answered again, nor either of them on a second move", async () => {
+    const { both } = await firstAnswered("risky");
+    await spam(both[0]);
+    await BACK["not spam"](both[0]);
+    await w.drain();
+    expect(await runs()).toHaveLength(1);
+    await BACK["not spam"](both[1]);
+    await w.drain();
+    expect(await answersTo(...both)).toEqual([1, 1]);
+    await spam(both[0]);
+    await spam(both[0], false);
+    await w.drain();
+    expect(await runs()).toHaveLength(2);
+  });
+
+  test("the second, never read by the run before it ended, is answered once it is back", async () => {
+    const { both, ends } = await firstAnswered("risky");
+    await ends(true);
+    await spam(both[0]);
+    await sweepEndedInboxes(deps(), { graceMs: -1000 });
+    await spam(both[0], false);
+    await w.drain();
+    expect(await answersTo(...both)).toEqual([1, 1]);
+    expect(await runs()).toHaveLength(2);
+  });
+});
+
+describe("one email with a first short answer", () => {
+  test("the answer that waited for a yes is asked for anew, and a later email with its answer is left alone", async () => {
+    await world("always");
+    const { item, threadId } = await w.arrives();
+    const { item: later } = await w.arrives({ threadId, text: "And on Sunday?" });
+    const ctx = await w.contextOf(item.runId);
+    const says = async (email_id: string, body: string) =>
+      expect(await w.call(ctx, "mail_own_reply", { email_id, body })).toMatchObject({ asked: true });
+    for (const [id, body] of [
+      [item.id, "I'll check and write again."],
+      [later.id, `Sure. ${later.id}`],
+    ] as const) {
+      await says(id, body);
+      const [card] = await asked();
+      await decideApproval(deps(), w.f.owner.id, w.f.org.id, card?.id ?? "", { decision: "approve", read: true });
+      const approved = (await asked("approved")).find((a) => a.id === card?.id);
+      if (approved) await w.f.tools?.executeApproved(ctx, approved);
+    }
+    expect(await answersTo(item, later)).toEqual([1, 1]);
+    await says(item.id, "It ships on Monday.");
+    await spam(item);
+    await spam(item, false);
+    expect(await itemOf(later)).toMatchObject({ state: "received", runId: item.runId });
+    await w.drain();
+    expect(await runOf(item.runId)).toMatchObject(CUT);
+    expect((await asked()).map((a) => a.params.email_id)).toEqual([item.id]);
+    await approveAll();
+    expect(await answersTo(item, later)).toEqual([2, 1]);
+  });
+
+  test("a run still at work on the rest is followed by one that knows what was sent", async () => {
+    await world("risky");
+    const { item } = await w.arrives();
+    const ctx = await w.contextOf(item.runId);
+    await w.call(ctx, "mail_own_reply", { email_id: item.id, body: "I'll check and write again." });
+    await spam(item);
+    await spam(item, false);
+    await w.drain();
+    expect(JSON.stringify(w.f.provider.calls)).toContain("I'll check and write again.");
+    expect(await answersTo(item)).toEqual([2]);
+  });
+
+  test("one the mail service hasn't taken yet waits in Spam with its email, and is the one answer after it", async () => {
+    await world("risky");
+    const { item } = await w.arrives();
+    const ctx = await w.contextOf(item.runId);
+    w.ms.next("/reply", "unreachable");
+    await w.call(ctx, "mail_own_reply", answer(item.id).input);
+    await spam(item);
+    await w.drain();
+    const soon = new Date(Date.now() + 180_000);
+    expect(await finishSends(w.f.db, soon)).toBe(0);
+    expect(w.ms.sent).toEqual([]);
+    await spam(item, false);
+    await w.drain();
+    expect(await finishSends(w.f.db, soon)).toBe(1);
+    expect(await answersTo(item)).toEqual([1]);
+    expect(await runs()).toHaveLength(1);
   });
 });
 
