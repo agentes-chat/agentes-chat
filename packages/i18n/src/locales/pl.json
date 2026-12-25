@@ -6419,6 +6419,16 @@
         "draft": "Zapisać wersję roboczą"
       },
       "deleteNamed": "Usuń {{target}}",
+      "personal_browser": {
+        "payment": "Potwierdź tę płatność",
+        "paymentNamed": "Potwierdź „{{target}}”",
+        "access": "Zmień, kto ma dostęp",
+        "accessNamed": "Zmień dostęp przez „{{target}}”",
+        "destruction": "Usuń na zawsze",
+        "destructionNamed": "Potwierdź „{{target}}”, bez możliwości cofnięcia",
+        "disclosure": "Wyślij prywatne dane",
+        "disclosureNamed": "Wyślij prywatne dane przez „{{target}}”"
+      },
       "vault_make_password": "Utwórz hasło",
       "answer_with_plan": "Odpowiedz {{person}} z planem należącym do {{owner}}",
       "answer_with_plan_routine": "Uruchom rutynę „{{routine}}” dla {{person}} z planem należącym do {{owner}}",

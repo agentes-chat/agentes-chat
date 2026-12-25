@@ -5997,6 +5997,16 @@
         "draft": "Einen Entwurf speichern"
       },
       "deleteNamed": "{{target}} löschen",
+      "personal_browser": {
+        "payment": "Diese Zahlung bestätigen",
+        "paymentNamed": "„{{target}}“ bestätigen",
+        "access": "Ändern, wer Zugriff hat",
+        "accessNamed": "Zugriff mit „{{target}}“ ändern",
+        "destruction": "Endgültig löschen",
+        "destructionNamed": "„{{target}}“ bestätigen, ohne Weg zurück",
+        "disclosure": "Private Daten senden",
+        "disclosureNamed": "Private Daten mit „{{target}}“ senden"
+      },
       "vault_make_password": "Ein Passwort erstellen",
       "answer_with_plan": "{{person}} mit dem Abo von {{owner}} antworten",
       "answer_with_plan_routine": "Routine „{{routine}}“ für {{person}} mit dem Abo von {{owner}} ausführen",

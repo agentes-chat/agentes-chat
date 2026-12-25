@@ -5993,6 +5993,16 @@
         "draft": "Een concept opslaan"
       },
       "deleteNamed": "{{target}} verwijderen",
+      "personal_browser": {
+        "payment": "Deze betaling bevestigen",
+        "paymentNamed": "“{{target}}” bevestigen",
+        "access": "Wijzigen wie toegang heeft",
+        "accessNamed": "Toegang wijzigen met “{{target}}”",
+        "destruction": "Definitief verwijderen",
+        "destructionNamed": "“{{target}}” bevestigen, zonder weg terug",
+        "disclosure": "Privégegevens verzenden",
+        "disclosureNamed": "Privégegevens verzenden met “{{target}}”"
+      },
       "vault_make_password": "Een wachtwoord maken",
       "answer_with_plan": "{{person}} antwoorden met het abonnement van {{owner}}",
       "answer_with_plan_routine": "Routine “{{routine}}” voor {{person}} uitvoeren met het abonnement van {{owner}}",

@@ -5754,6 +5754,16 @@
         "draft": "초안 저장"
       },
       "deleteNamed": "{{target}} 삭제",
+      "personal_browser": {
+        "payment": "이 결제 확인",
+        "paymentNamed": "“{{target}}” 확인",
+        "access": "접근 권한이 있는 사람 변경",
+        "accessNamed": "“{{target}}”(으)로 접근 권한 변경",
+        "destruction": "영구 삭제",
+        "destructionNamed": "“{{target}}” 확인, 되돌릴 수 없음",
+        "disclosure": "비공개 데이터 보내기",
+        "disclosureNamed": "“{{target}}”(으)로 비공개 데이터 보내기"
+      },
       "vault_make_password": "비밀번호 만들기",
       "answer_with_plan": "{{owner}}님의 플랜으로 {{person}}님에게 답하기",
       "answer_with_plan_routine": "{{owner}}님의 플랜으로 {{person}}님의 루틴 “{{routine}}” 실행하기",

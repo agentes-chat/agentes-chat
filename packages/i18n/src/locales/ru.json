@@ -6413,6 +6413,16 @@
         "draft": "Сохранить черновик"
       },
       "deleteNamed": "Удалить {{target}}",
+      "personal_browser": {
+        "payment": "Подтвердить этот платёж",
+        "paymentNamed": "Подтвердить «{{target}}»",
+        "access": "Изменить, у кого есть доступ",
+        "accessNamed": "Изменить доступ через «{{target}}»",
+        "destruction": "Удалить навсегда",
+        "destructionNamed": "Подтвердить «{{target}}» без возможности отмены",
+        "disclosure": "Отправить личные данные",
+        "disclosureNamed": "Отправить личные данные через «{{target}}»"
+      },
       "vault_make_password": "Создать пароль",
       "answer_with_plan": "Ответить {{person}} с планом, который принадлежит {{owner}}",
       "answer_with_plan_routine": "Запустить регулярную задачу «{{routine}}» для {{person}} с планом, который принадлежит {{owner}}",

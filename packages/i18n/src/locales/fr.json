@@ -6182,6 +6182,16 @@
         "draft": "Enregistrer un brouillon"
       },
       "deleteNamed": "Supprimer {{target}}",
+      "personal_browser": {
+        "payment": "Confirmer ce paiement",
+        "paymentNamed": "Confirmer « {{target}} »",
+        "access": "Changer qui a accès",
+        "accessNamed": "Changer l'accès avec « {{target}} »",
+        "destruction": "Supprimer définitivement",
+        "destructionNamed": "Confirmer « {{target}} », sans retour possible",
+        "disclosure": "Envoyer des données privées",
+        "disclosureNamed": "Envoyer des données privées avec « {{target}} »"
+      },
       "vault_make_password": "Créer un mot de passe",
       "answer_with_plan": "Répondre à {{person}} avec le forfait de {{owner}}",
       "answer_with_plan_routine": "Lancer la routine « {{routine}} » pour {{person}} avec le forfait de {{owner}}",
