@@ -1405,6 +1405,8 @@ describe("agentes.chat bundle", () => {
     expect(read(" Marketing ")?.department).toBe("Marketing");
     expect(read("token: fake-token-for-tests")?.department).toBe("token [redacted]");
     for (const none of [null, undefined, "", {}]) expect("department" in (read(none) ?? {})).toBe(false);
+    // A paragraph there is cut to what the server takes: one agent's can't refuse the whole import.
+    expect(read("Marketing and sales. ".repeat(200))?.department?.length).toBeLessThanOrEqual(1000);
     expect(EXPORT_PROMPT).toContain('"department"');
   });
 

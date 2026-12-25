@@ -3,7 +3,7 @@ import { and, type Database, eq, inArray, isNull, like, or, schema, sql } from "
 import { isCustomModel, isKnownModel, isOpenRouterModel } from "@agenteschat/providers";
 import { ROUTINE_PROMPT_MAX } from "@agenteschat/tokens/routines";
 import { driveFolder, isIdHandle, isSecretFile } from "@agenteschat/ui/names";
-import { agentGroupViews, createAgentGroup, moveAgentToGroup } from "./agent-groups";
+import { createAgentGroup, MAX_GROUPS, moveAgentToGroup } from "./agent-groups";
 import { createAgent, freeHandle, HANDLE_PATTERN, updateAgent } from "./agents";
 import { type AgentAppearance, setAgentAppearance, validateAppearance } from "./appearance";
 import { ARTIFACT_LIMITS, type ArtifactDeps, createFileArtifact } from "./artifacts";
@@ -343,7 +343,8 @@ function triggerProblem(trigger: BundleTrigger, now: Date): ImportSkipReason | n
  * channel that exists is joined (`update` with `exists`); text that looks
  * like a credential is never brought; fields are cut to our limits
  * (`trimmed`). A new agent goes to the department of the bundle's name, whatever
- * its case; two of that name here can't be told apart, so it goes to none.
+ * its case; two of that name here can't be told apart, or no room for one more
+ * department: it goes to none.
  * Items come in dependency order: skills, agents, channels,
  * routines, notes.
  */
@@ -442,10 +443,11 @@ export function planImport(input: ImportInput, state: ImportState): { items: Pla
   const departments = new Map<string, string | undefined>();
   for (const name of state.departments)
     departments.set(sameName(name), departments.has(sameName(name)) ? undefined : name);
+  let room = MAX_GROUPS - state.departments.length;
   const departmentOf = (wanted = "") => {
     const name = wanted.trim().slice(0, FIELD.department).trim();
     if (!name || secret(name)) return undefined;
-    if (!departments.has(sameName(name))) departments.set(sameName(name), name);
+    if (!departments.has(sameName(name))) departments.set(sameName(name), room-- > 0 ? name : undefined);
     return departments.get(sameName(name));
   };
   for (const a of bundle.agents) {
@@ -766,11 +768,10 @@ function failure(error: unknown): ImportSkipReason {
 /**
  * Plans the bundle (`dryRun`: only that, nothing is written) or applies the
  * picked items through the usual create functions, in dependency order:
- * skills, agents (look, skills turned on), channels (agents and auto-reply),
- * routines (active, like one made by hand), notes, then the new agents'
- * departments. Each item stands alone (a failure is
- * reported and the rest goes on) and leaves a provenance row as soon as it
- * exists, so running it again picks up where it stopped. One audit entry,
+ * skills, agents (department, look, skills turned on), channels (agents and
+ * auto-reply), routines (active, like one made by hand), notes. Each item
+ * stands alone (a failure is reported and the rest goes on) and leaves a
+ * provenance row as soon as it exists, so running it again picks up where it stopped. One audit entry,
  * `import.applied`. Admins only (`manage_agents`); never brings chat history.
  */
 export async function applyImport(
@@ -834,6 +835,26 @@ export async function applyImport(
         set: { targetId, hash: item.hash, adopted, updatedAt: new Date() },
       });
   };
+  /**
+   * A new agent's department, made with it when there is none of that name. Read each time: another agent of this
+   * import, or a person meanwhile, may have made it. One that can't be made leaves the agent in none.
+   */
+  const joinDepartment = async (item: PlannedItem, agentId: string) => {
+    const name = item.department;
+    if (!name) return;
+    const here = await db
+      .select({ id: agentGroups.id, name: agentGroups.name })
+      .from(agentGroups)
+      .where(eq(agentGroups.orgId, orgId));
+    const group = here.find((g) => sameName(g.name) === sameName(name));
+    try {
+      if (group) await moveAgentToGroup({ db, pubsub }, actorId, orgId, agentId, { groupId: group.id });
+      else await createAgentGroup({ db, pubsub }, actorId, orgId, { name, agentIds: [agentId] });
+    } catch (error) {
+      if (!(error instanceof ValidationError || error instanceof ConflictError)) throw error;
+      delete item.department;
+    }
+  };
   /** A routine posts only where its agent is: it joins quietly (mentions only) when it isn't there yet. */
   const joinQuietly = async (channelId: string, agentId: string) => {
     const [member] = await db
@@ -880,6 +901,8 @@ export async function applyImport(
           agentId = (await createAgent(db, actorId, orgId, input, defaults, { pubsub, asksAlways })).id;
         } else await updateAgent(db, actorId, orgId, agentId, fields, { pubsub });
         await remember(item, agentId);
+        // Right after its row: a retry finds the agent unchanged and gives it no department.
+        await joinDepartment(item, agentId);
         if (work.look) await setAgentAppearance(db, actorId, orgId, agentId, work.look, { pubsub });
         return;
       }
@@ -989,24 +1012,6 @@ export async function applyImport(
           off.map((skillId) => ({ skillId, enabled: true })),
         );
       }
-    }
-  }
-
-  // The new agents' departments, one made only with an agent in it. One that can't be (the workspace is at its limit)
-  // leaves its agents in none, and the result says so.
-  const byDepartment = new Map<string, PlannedItem[]>();
-  for (const i of plan.items)
-    if (i.department && i.action === "create" && i.targetId)
-      byDepartment.set(i.department, [...(byDepartment.get(i.department) ?? []), i]);
-  const groups = byDepartment.size > 0 ? await agentGroupViews(db, orgId) : [];
-  for (const [name, items] of byDepartment) {
-    const agentIds = items.map((i) => i.targetId as string);
-    const group = groups.find((g) => g.name === name);
-    try {
-      if (!group) await createAgentGroup({ db, pubsub }, actorId, orgId, { name, agentIds });
-      else for (const id of agentIds) await moveAgentToGroup({ db, pubsub }, actorId, orgId, id, { groupId: group.id });
-    } catch {
-      for (const i of items) delete i.department;
     }
   }
 

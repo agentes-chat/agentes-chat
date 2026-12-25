@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, test } from "bun:test";
+import { afterEach, describe, expect, spyOn, test } from "bun:test";
 import { and, eq, inArray, schema } from "@agenteschat/db";
 import { runMigration } from "@agenteschat/db/testing";
 import {
@@ -619,6 +619,15 @@ describe("the department an agent had", () => {
     expect(await groups()).toEqual([]);
   });
 
+  test("room for one more only: the first new one of the import takes it", async () => {
+    f = await setup();
+    await f.db
+      .insert(schema.agentGroups)
+      .values(Array.from({ length: 49 }, (_, i) => ({ orgId: f.org.id, name: `Setor ${i}`, position: i })));
+    expect(planned(await run({ bundle: inDepartments("Suporte", "Vendas") }))).toEqual(["Suporte", undefined]);
+    expect((await groups()).filter(([, ids]) => ids?.length)).toHaveLength(1);
+  });
+
   test("who makes agents without managing them brings none", async () => {
     f = await setup();
     const member = await addPerson(f.db, f.org.id, "member");
@@ -639,11 +648,35 @@ describe("the department an agent had", () => {
     expect(planned(await dry("sk-ant-fake-key-for-tests-0000", "  "))).toEqual([undefined, undefined]);
   });
 
-  test("a workspace with no room for one more still gets the agents, in none, and the result says so", async () => {
+  test("cut short after its agents, it has already put them there", async () => {
+    f = await setup();
+    const select = f.db.select.bind(f.db);
+    let cut = true;
+    // What turns the imported skills on for their agents: the first read after every item.
+    const spy = spyOn(f.db, "select").mockImplementation(((fields?: Record<string, unknown>) => {
+      if (cut && fields && Object.keys(fields).join() === "agentId,skillId") {
+        cut = false;
+        throw new Error("connection lost");
+      }
+      return fields ? select(fields as never) : select();
+    }) as typeof f.db.select);
+    await expect(run({ bundle: inDepartments("Suporte", "Suporte") })).rejects.toThrow("connection lost");
+    const again = await run({ bundle: inDepartments("Suporte", "Suporte") });
+    spy.mockRestore();
+    expect(cut).toBe(false);
+    expect(again.items.filter((i) => i.kind === "agent").map((i) => i.action)).toEqual(["unchanged", "unchanged"]);
+    expect(await groups()).toEqual([["Suporte", [agentId(again, "scout"), agentId(again, "closer")]]]);
+  });
+
+  test("a workspace with no room for one more still gets the agents, in none, and the plan says so before", async () => {
     f = await setup();
     await f.db
       .insert(schema.agentGroups)
       .values(Array.from({ length: 50 }, (_, i) => ({ orgId: f.org.id, name: `Setor ${i}`, position: i })));
+    expect(planned(await run({ bundle: inDepartments("Suporte", "Setor 7"), dryRun: true }))).toEqual([
+      undefined,
+      "Setor 7",
+    ]);
     const plan = await run({ bundle: inDepartments("Suporte", "Setor 7") });
     expect(plan.items.filter((i) => i.kind === "agent").map((i) => i.action)).toEqual(["create", "create"]);
     expect(planned(plan)).toEqual([undefined, "Setor 7"]);
