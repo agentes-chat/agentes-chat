@@ -24,7 +24,7 @@ import { queueLiveActivity } from "./live-activity-queue";
 import { type PreviewMeta, snippetOf } from "./message-preview";
 import { noticeOn, noticePrefsOf, readNoticePrefs } from "./notice-prefs";
 import { listMemberships, requirePermission } from "./organizations";
-import { enqueuePush } from "./push";
+import { enqueuePush, planResetAhead } from "./push";
 import type { ApprovalOrigin } from "./tools/run-policy";
 
 const { notifications, organizationMembers } = schema;
@@ -85,7 +85,7 @@ export const NOTIFICATION_KINDS = [
   "agent_unreached",
   /**
    * Routines' runs wait for their agents' plan to reset: one row per plan sign-in (`routinePlanWaitGroup`), its count the
-   * runs that parked, `latest.plan` and `latest.resetsAt` when known. Done when the plan answers a turn again.
+   * routines (`latest.routineIds`), `latest.plan` and `latest.resetsAt` when known. Done when none of them waits there.
    */
   "routine_waiting_plan",
   /**
@@ -533,6 +533,8 @@ export interface NotificationLatest {
   plan?: string;
   /** `routine_waiting_plan`: when the plan's limit resets (ISO), when the plan said. */
   resetsAt?: string;
+  /** `routine_waiting_plan`: the routines that wait on it, which `count` counts. */
+  routineIds?: string[];
   /** `plan_model_dropped`: the model the agent's turns run now. */
   nowModel?: string;
   /** `usage_limit`: the share of the person's limit used. */
@@ -613,7 +615,7 @@ const MERGING: ReadonlySet<NotificationKind> = new Set([
   "proposal_applied",
   // One per person, read or not, until nothing waits on them.
   "proposal_waiting",
-  // One per plan sign-in, read or not, counting the routine runs that wait on it.
+  // One per plan sign-in, read or not, counting the routines that wait on it.
   "routine_waiting_plan",
 ]);
 /**
@@ -675,6 +677,8 @@ function mergeLatest(next: Record<string, unknown>, before: Record<string, unkno
     for (const [kind, n] of Object.entries(next.created as Record<string, number>)) sum[kind] = (sum[kind] ?? 0) + n;
     return { ...next, created: sum };
   }
+  if (Array.isArray(next.routineIds) && Array.isArray(before.routineIds))
+    return { ...next, routineIds: [...new Set([...before.routineIds, ...next.routineIds])] };
   if (!Array.isArray(next.names) || !Array.isArray(before.names)) return next;
   return { ...next, names: [...new Set([...before.names, ...next.names])].slice(0, MAX_NAMES) };
 }
@@ -748,7 +752,7 @@ export async function notify(deps: NotificationDeps, input: NotifyInput): Promis
       await publishUserEvent(deps.pubsub, input.orgId, userId, {
         type: "notification.upserted",
         notification: view,
-        alert: !input.quiet && !callQuiet && noticeOn(prefs, row),
+        alert: !input.quiet && !callQuiet && !planResetAhead(row, nowOf(deps)) && noticeOn(prefs, row),
       });
     await publishCounts(deps, input.orgId, userId);
     // Their phone and browsers too (ADR 0035, 0071), through the outbox; never undoes the notification. A group pushes
@@ -880,21 +884,24 @@ async function writeNotice(db: Executor, input: NotifyInput, userId: string, now
       .orderBy(sql`${notifications.readAt} is not null`, desc(notifications.updatedAt))
       .limit(1);
     if (open) {
+      const merged = Object.keys(latest).length ? mergeLatest(latest, open.latest) : open.latest;
+      const routineIds = (merged as NotificationLatest).routineIds;
+      // A routine the row already counts is no news: only what it says is freshened.
+      const counted = routineIds && routineIds.length === (open.latest as NotificationLatest).routineIds?.length;
       try {
         // Optimistic: only if nobody merged into it meanwhile (else read it again).
         const [row] = await db
           .update(notifications)
           .set({
             actors: mergeActors(input.actor, open.actors),
-            count: sql`${notifications.count} + 1`,
-            latest: Object.keys(latest).length ? mergeLatest(latest, open.latest) : open.latest,
+            count: routineIds ? routineIds.length : sql`${notifications.count} + 1`,
+            latest: merged,
             source: compact({ ...open.source, ...input.source }),
-            readAt: null,
-            updatedAt: now,
+            ...(counted ? {} : { readAt: null, updatedAt: now }),
           })
           .where(and(eq(notifications.id, open.id), eq(notifications.updatedAt, open.updatedAt)))
           .returning();
-        if (row) return row;
+        if (row) return counted ? null : row;
       } catch {
         // A concurrent unread row of the same group appeared: read again.
       }
@@ -1154,6 +1161,35 @@ export async function dropRunFailure(deps: NotificationDeps, orgId: string, key:
       if (row) await publishRow(d, row);
     });
   }
+}
+
+/** The routines a `routine_waiting_plan` row still speaks for; with none it is done. No news, so no alert. */
+export async function keepWaitingRoutines(
+  deps: NotificationDeps,
+  orgId: string,
+  seen: { id: string; count: number },
+  routineIds: string[],
+) {
+  if (routineIds.length === seen.count) return;
+  if (routineIds.length === 0) {
+    await resolveNotifications(deps, orgId, { ids: [seen.id] });
+    return;
+  }
+  const [row] = await deps.db
+    .update(notifications)
+    .set({
+      count: routineIds.length,
+      latest: sql`${notifications.latest} || ${JSON.stringify({ routineIds })}::jsonb`,
+    })
+    // One that joined meanwhile stays: the next ending settles the row.
+    .where(and(eq(notifications.id, seen.id), isNull(notifications.doneAt), eq(notifications.count, seen.count)))
+    .returning();
+  if (!row) return;
+  await publishUserEvent(deps.pubsub, orgId, row.userId, {
+    type: "notification.upserted",
+    notification: notificationView(row),
+    alert: false,
+  });
 }
 
 /**

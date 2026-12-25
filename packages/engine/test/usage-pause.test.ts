@@ -1,5 +1,12 @@
 import { afterEach, describe, expect, setSystemTime, test } from "bun:test";
-import { channelTopic, MACHINE_PROTOCOL_VERSION, orgTopic, type PlanUsage } from "@agenteschat/adapters";
+import {
+  channelTopic,
+  createFakePushSender,
+  MACHINE_PROTOCOL_VERSION,
+  orgTopic,
+  type PlanUsage,
+  userTopic,
+} from "@agenteschat/adapters";
 import { and, eq, schema } from "@agenteschat/db";
 import { autoPlanModel, CODING_PLANS, learnPlanModels } from "@agenteschat/providers/plans";
 import {
@@ -21,6 +28,7 @@ import {
   createFakeJudge,
   createJobHandlers,
   createRoutine,
+  deliverPush,
   drainOutbox,
   type Judge,
   LINE_SAFETY_MS,
@@ -48,6 +56,7 @@ import {
   resumePlanWaits,
   runRoutineNow,
   setAgentBrain,
+  settleRoutinePlanWaits,
   stopRun,
   storedPlanLimit,
   UNKNOWN_LIMIT_MS,
@@ -58,6 +67,7 @@ import {
   wakeNextInLine,
   wakePlanWaits,
 } from "../src";
+import { haltRoutineRuns } from "../src/routine-firing";
 import { addMember, type Fixture, setup } from "./fixtures";
 import { pairMachine } from "./machine-fixtures";
 
@@ -686,6 +696,134 @@ test("routines waiting on one plan with a known reset: one row counting them, pu
   setSystemTime(back);
   await drainOutbox(f.db, handlers, { now: back });
   expect((await heard())[0]?.doneAt).toBeInstanceOf(Date);
+});
+
+/** A routine of the fixture's agent, fired by hand and drained: what a slot of it does. */
+async function firedRoutine(name: string, handlers: ReturnType<typeof handlersWith>) {
+  const deps = { db: f.db, pubsub: f.pubsub, context: f.context };
+  const routine = await createRoutine(deps, f.owner.id, f.org.id, {
+    name,
+    agentId: f.agent.id,
+    prompt: `Check the ${name.toLowerCase()}.`,
+    target: { type: "channel", channelId: f.general.id },
+    trigger: { type: "schedule", phrase: "todo dia às 8h" },
+  });
+  const fire = async () => {
+    await runRoutineNow(deps, f.owner.id, f.org.id, routine.id);
+    await drainOutbox(f.db, handlers);
+  };
+  await fire();
+  return { routine, fire };
+}
+const planWaitRows = () =>
+  f.db.select().from(schema.notifications).where(eq(schema.notifications.kind, "routine_waiting_plan"));
+
+/** Whether each update of that row told the open apps (`alert`), from now on. */
+function planWaitAlerts() {
+  const alerts: unknown[] = [];
+  f.pubsub.subscribe(userTopic(f.org.id, f.owner.id), (e) => {
+    const event = e as { type: string; alert?: boolean; notification?: { kind: string } };
+    if (event.type === "notification.upserted" && event.notification?.kind === "routine_waiting_plan")
+      alerts.push(event.alert);
+  });
+  return alerts;
+}
+
+test("a routine whose next slots replace the parked one is one routine in the row, pushed once", async () => {
+  f = await setup({ reply: () => ({ chunks: ["pela API"] }) });
+  await computerAgent(f);
+  // The plan never says when it comes back: the push goes at once.
+  const { brain } = scripted(() => [
+    { type: "error", code: "plan_limit", message: "You've hit your session limit", worked: false },
+  ]);
+  const handlers = handlersWith(f, brain);
+  await registerPushDevice(f.db, f.owner.id, { token: "ExponentPushToken[test-0002]", platform: "ios", locale: "en" });
+  const alerts = planWaitAlerts();
+  const deploys = await firedRoutine("Deploys", handlers);
+  await f.db.update(schema.notifications).set({ readAt: new Date() });
+  await deploys.fire();
+  await deploys.fire();
+  expect((await runs(f)).map((r) => r.status)).toEqual(["canceled", "canceled", "waiting_input"]);
+  expect((await planWaitRows()).map((n) => [n.count, n.doneAt])).toEqual([[1, null]]);
+  expect((await planWaitRows())[0]?.readAt).toBeInstanceOf(Date);
+  expect(alerts).toEqual([true]);
+  await firedRoutine("Invoices", handlers);
+  await deploys.fire();
+  expect((await planWaitRows()).map((n) => [n.count, n.doneAt])).toEqual([[2, null]]);
+  expect(await f.db.select().from(schema.outbox).where(eq(schema.outbox.kind, "push.send"))).toHaveLength(1);
+});
+
+test("a routine stopped while it waits on the plan leaves the row, which goes on for the others", async () => {
+  f = await setup({ reply: () => ({ chunks: ["pela API"] }) });
+  await computerAgent(f);
+  const { brain } = scripted(() => [
+    { type: "limit", resetsAt: later(3600_000).toISOString() },
+    { type: "error", code: "plan_limit", message: "You've hit your session limit", worked: false },
+  ]);
+  const handlers = handlersWith(f, brain);
+  const deploys = await firedRoutine("Deploys", handlers);
+  const invoices = await firedRoutine("Invoices", handlers);
+  const deps = { db: f.db, pubsub: f.pubsub };
+  await haltRoutineRuns(deps, f.org.id, deploys.routine.id, { code: "stopped", byUserId: f.owner.id });
+  const [row] = await planWaitRows();
+  expect([row?.count, row?.latest.routineIds, row?.doneAt]).toEqual([1, [invoices.routine.id], null]);
+  await haltRoutineRuns(deps, f.org.id, invoices.routine.id, { code: "stopped", byUserId: f.owner.id });
+  expect((await planWaitRows()).map((n) => n.doneAt)).toEqual([expect.any(Date)]);
+});
+
+test("a plan that answers one model goes on holding the routine parked on another's limit in the row", async () => {
+  f = await setup({ reply: () => ({ chunks: ["pela API"] }) });
+  const machineId = await computerAgent(f);
+  const { brain } = scripted(() => [
+    { type: "limit", resetsAt: later(3600_000).toISOString() },
+    { type: "error", code: "plan_limit", message: "You've hit your session limit", worked: false },
+  ]);
+  const handlers = handlersWith(f, brain);
+  await firedRoutine("Deploys", handlers);
+  const invoices = await firedRoutine("Invoices", handlers);
+  const [deploysRun, invoicesRun] = await runs(f);
+  for (const [run, model] of [
+    [deploysRun, "sonnet"],
+    [invoicesRun, "opus"],
+  ] as const) {
+    const t = run?.transcript as { waitingForBrain: { model: string | null } };
+    t.waitingForBrain.model = model;
+    await f.db
+      .update(schema.agentRuns)
+      .set({ transcript: t as never })
+      .where(eq(schema.agentRuns.id, run?.id ?? ""));
+  }
+  const waitKey = usageWaitKey({ code: "plan_limit", machineId, kind: "claude_code" });
+  const answered = (model: string) =>
+    settleRoutinePlanWaits({ db: f.db, pubsub: f.pubsub }, f.org.id, { runId: null, answered: { waitKey, model } });
+  await answered("sonnet");
+  const [row] = await planWaitRows();
+  expect([row?.count, row?.latest.routineIds, row?.doneAt]).toEqual([1, [invoices.routine.id], null]);
+  await answered("opus");
+  expect((await planWaitRows()).map((n) => n.doneAt)).toEqual([expect.any(Date)]);
+});
+
+test("while the reset is ahead no device or open app is told; overdue, only if a routine is still parked", async () => {
+  f = await setup({ reply: () => ({ chunks: ["pela API"] }) });
+  await computerAgent(f);
+  const resetsAt = later(3600_000).toISOString();
+  const { brain } = scripted(() => [
+    { type: "limit", resetsAt },
+    { type: "error", code: "plan_limit", message: "You've hit your session limit", worked: false },
+  ]);
+  const alerts = planWaitAlerts();
+  await registerPushDevice(f.db, f.owner.id, { token: "ExponentPushToken[test-0003]", platform: "ios", locale: "en" });
+  await firedRoutine("Deploys", handlersWith(f, brain));
+  expect(alerts).toEqual([false]);
+
+  const [row] = await planWaitRows();
+  const push = createFakePushSender();
+  const overdue = () =>
+    deliverPush({ db: f.db, push, now: () => new Date(Date.parse(resetsAt) + ROUTINE_PLAN_LATE_MS) }, row?.id ?? "");
+  expect((await overdue()).sent).toBe(1);
+  // Woken and at work on a long turn: its row is open until the turn ends, and nothing waits.
+  await f.db.update(schema.agentRuns).set({ status: "running" });
+  expect((await overdue()).sent).toBe(0);
 });
 
 test("a parked run its routine's next firing replaces still says what it waited on, and what stopped it", async () => {

@@ -405,8 +405,8 @@ import {
   notifyCatchUpClosedAsker,
   notifyPlanModelDropped,
   notifyPlanResetUnknown,
-  resolveRoutinePlanWait,
   resolveRunFailed,
+  settleRoutinePlanWaits,
 } from "./notification-producers";
 import { openRequestNudge, openRequestsOf, WITHDRAW_REQUEST_TOOL } from "./open-requests";
 import { forgetRunReads, holdsRunReads } from "./outbound";
@@ -6636,7 +6636,7 @@ async function executeRunInner(
       await tellBudgetPause(deps, run, agent, u.pause?.used ?? 100, !(run.background || viaRoutine !== null)).catch(
         () => {},
       );
-    // A routine's run says nothing in the conversation: its people hear it once per outage instead, and a widget's
+    // A routine's run says nothing in the conversation: its people hear it in the plan's one row instead, and a widget's
     // refresh says on its widget what it waits for.
     if (firstPark && !budget)
       await routineRunWaitingForPlan({ db, pubsub: deps.pubsub }, run, { key, plan: name, resetsAt }).catch(() => {});
@@ -7596,9 +7596,13 @@ async function executeRunInner(
               accountId: account?.id,
             });
             later(async () => {
-              await wakePlanWaits(db, run.orgId, key, turnPlan.model ?? null);
-              // A routine's turn got through: the routines' row for this plan is done (their runs go on now).
-              if (run.background) await resolveRoutinePlanWait({ db, pubsub: deps.pubsub }, run.orgId, key);
+              const model = turnPlan.model ?? null;
+              await wakePlanWaits(db, run.orgId, key, model);
+              if (run.background)
+                await settleRoutinePlanWaits({ db, pubsub: deps.pubsub }, run.orgId, {
+                  runId: run.id,
+                  answered: { waitKey: key, model },
+                });
             });
             if (!wokeElsewhere) {
               wokeElsewhere = true;

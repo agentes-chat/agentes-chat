@@ -23,6 +23,7 @@ import { isQuietNotice } from "./notices";
 import {
   dropRunFailure,
   joinRunFailure,
+  keepWaitingRoutines,
   type NotificationActor,
   type NotificationDeps,
   type NotificationSource,
@@ -34,7 +35,7 @@ import {
   unaskedGroup,
 } from "./notifications";
 import { maySql, type RolePermission } from "./permissions";
-import { runState } from "./run-state";
+import { routinePlanWaitGroup, routinePlanWaits } from "./routine-plan-waits";
 import { replyThreadOf } from "./runs";
 import { secretLabelOf } from "./secrets";
 import { adminChannelSql, fileConversationReaderSql, taskReadersAmong } from "./task-access";
@@ -1111,14 +1112,11 @@ export async function notifyRoutineStalled(
   });
 }
 
-/** The inbox row of the routines waiting on one plan sign-in (`usageWaitKey`). */
-export const routinePlanWaitGroup = (waitKey: string) => `routine_waiting_plan:${waitKey}`;
-
 /**
  * A routine's run waits for its agent's plan to reset: its creator and the agent's owner hear it in one row per plan
- * sign-in, whatever routine parks on it, its count going up (no row per routine: a plan at its limit parks every
- * routine that fires). A known reset pushes nothing until it is overdue (`ROUTINE_PLAN_LATE_MS`). Done when the plan
- * answers again (`resolveRoutinePlanWait`).
+ * sign-in, whatever routine parks on it, counting the routines (no row per routine: a plan at its limit parks every
+ * one that fires). A routine the row already lists says nothing new: its next slot took the parked one's place. A
+ * known reset stays in the inbox until it is overdue (`ROUTINE_PLAN_LATE_MS`). `settleRoutinePlanWaits` ends it.
  */
 export async function notifyRoutineWaitingPlan(
   deps: NotificationDeps,
@@ -1133,34 +1131,51 @@ export async function notifyRoutineWaitingPlan(
     groupKey: routinePlanWaitGroup(input.waitKey),
     actor: agent(r.agentId),
     source: { routineId: input.routineId, label: r.name },
-    latest: { title: r.name, plan: input.plan, resetsAt: input.resetsAt },
+    latest: { title: r.name, plan: input.plan, resetsAt: input.resetsAt, routineIds: [input.routineId] },
   });
 }
 
-/** A plan answered a turn again: the routines that waited on it go on, and their row is done. */
-export async function resolveRoutinePlanWait(deps: NotificationDeps, orgId: string, waitKey: string) {
-  await resolveNotifications(deps, orgId, { groupKey: routinePlanWaitGroup(waitKey), kind: "routine_waiting_plan" });
-}
-
-/** A routine's run ended, wherever it ran: the rows of the plans no other routine's run still waits on are done. */
-export async function resolveIdlePlanWaits(deps: NotificationDeps, orgId: string, endedRunId: string | null) {
-  const { agentRuns, notifications } = schema;
-  const idle = await deps.db
-    .selectDistinct({ groupKey: notifications.groupKey })
+/**
+ * Routines no longer waiting on a plan leave its row (`routine_waiting_plan`), and a row left with none is done. Called
+ * when a routine's run ended, wherever it ran, and when a plan answered a routine's turn (`answered`): that run's own
+ * wait is over, and so are the ones `wakePlanWaits` sends on by the same rule. Another model's limit still holds its.
+ */
+export async function settleRoutinePlanWaits(
+  deps: NotificationDeps,
+  orgId: string,
+  over: { runId: string | null; answered?: { waitKey: string; model: string | null } },
+) {
+  const { notifications } = schema;
+  const open = await deps.db
+    .select({
+      id: notifications.id,
+      count: notifications.count,
+      groupKey: notifications.groupKey,
+      latest: notifications.latest,
+    })
     .from(notifications)
     .where(
       and(
         eq(notifications.orgId, orgId),
         eq(notifications.kind, "routine_waiting_plan"),
         isNull(notifications.doneAt),
-        sql`not exists (select 1 from ${agentRuns} where ${agentRuns.orgId} = ${orgId} and ${agentRuns.background}
-          and ${agentRuns.id} is distinct from ${endedRunId}::uuid
-          and ((${agentRuns.status} = 'waiting_input'
-              and 'routine_waiting_plan:' || (${runState}->'waitingForBrain'->>'waitKey') = ${notifications.groupKey})
-            or (${agentRuns.status} in ('queued', 'running') and ${runState} ? 'usageWait')))`,
+        // Rows without it are from before one row spoke for a plan: `resolveRoutineTrouble` ends them.
+        sql`${notifications.latest} ? 'routineIds'`,
       ),
     );
-  for (const { groupKey } of idle) await resolveNotifications(deps, orgId, { groupKey, kind: "routine_waiting_plan" });
+  if (open.length === 0) return;
+  const { answered } = over;
+  const sentOn = (w: Awaited<ReturnType<typeof routinePlanWaits>>[number]) =>
+    answered !== undefined &&
+    w.group === routinePlanWaitGroup(answered.waitKey) &&
+    w.code === "plan_limit" &&
+    (w.model === null || w.model === answered.model);
+  const waits = (await routinePlanWaits(deps.db, orgId)).filter((w) => w.runId !== over.runId && !sentOn(w));
+  for (const row of open) {
+    const still = new Set(waits.filter((w) => w.group === null || w.group === row.groupKey).map((w) => w.routineId));
+    const left = (row.latest.routineIds as string[]).filter((id) => still.has(id));
+    await keepWaitingRoutines(deps, orgId, row, left);
+  }
 }
 
 /**

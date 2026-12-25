@@ -12,8 +12,8 @@ import {
   notifyRoutineFailed,
   notifyRoutineFinished,
   notifyRoutineScriptActive,
-  resolveIdlePlanWaits,
   resolveRoutineTrouble,
+  settleRoutinePlanWaits,
 } from "./notification-producers";
 import { enqueue } from "./outbox";
 import { lodiFor, lodiSwitches, saidKey, saidOnce } from "./right-hand-proactive";
@@ -473,7 +473,9 @@ export async function afterRoutineRunEnded(
       await releaseHookCalls(deps, ended.routineRunId, ended);
     }
   } finally {
-    await resolveIdlePlanWaits(deps, ended.orgId, ended.line?.agentRunId ?? null).catch(() => {});
+    // One that gave way to the next slot leaves its routine waiting: that slot's run goes on from there.
+    if (ended.status !== "superseded")
+      await settleRoutinePlanWaits(deps, ended.orgId, { runId: ended.line?.agentRunId ?? null }).catch(() => {});
     await startGatheredRun(deps, ended.routineId).catch(() => false);
     await publishRoutineRuns(deps.pubsub, ended.orgId, ended.routineId);
   }

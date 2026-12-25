@@ -40,6 +40,7 @@ import { type NoticeCategory, type NoticePrefs, noticeCategoryOf, noticeOn, read
 import type { NotificationActor, NotificationLatest, NotificationSource } from "./notifications";
 import { enqueue } from "./outbox";
 import { type PushLocale, type PushTextInput, pushLocale, renderPush } from "./push-messages";
+import { routinePlanWaits } from "./routine-plan-waits";
 import { accountClosed } from "./standing";
 import { isPersonalWorkspace } from "./workspace-mode";
 
@@ -90,12 +91,17 @@ export const ROUTINE_STALLED_GATHER_MS = 60_000;
  */
 export const ROUTINE_PLAN_LATE_MS = 30 * 60_000;
 
+type Waiting = Pick<NotificationRow, "kind" | "latest">;
+const planResetOf = (row: Waiting) =>
+  row.kind === "routine_waiting_plan" ? Date.parse((row.latest as NotificationLatest).resetsAt ?? "") : Number.NaN;
+
+/** Routines wait on a plan that said when it comes back, still ahead: the inbox alone says so, on no device yet. */
+export const planResetAhead = (row: Waiting, now: Date) => planResetOf(row) > now.getTime();
+
 /** When a row's push may go: a stalled computer's after its gather window, a known plan reset's once it is overdue. */
 function pushRunAt(row: NotificationRow, now: Date): Date | undefined {
   if (row.kind === "routine_stalled") return new Date(now.getTime() + ROUTINE_STALLED_GATHER_MS);
-  const reset =
-    row.kind === "routine_waiting_plan" ? Date.parse((row.latest as NotificationLatest).resetsAt ?? "") : NaN;
-  return reset > now.getTime() ? new Date(reset + ROUTINE_PLAN_LATE_MS) : undefined;
+  return planResetAhead(row, now) ? new Date(planResetOf(row) + ROUTINE_PLAN_LATE_MS) : undefined;
 }
 
 /** How long a browser's push service keeps a push while the browser is away. */
@@ -778,6 +784,12 @@ export async function deliverPush(
   const ringLeft = ringEnds === null ? null : Math.ceil((ringEnds - now.getTime()) / 1000);
   const stalled = row.kind === "routine_stalled" ? await stalledRoutines(db, row) : null;
   if (stalled?.quiet) return none;
+  // The plan is back and its routines are at work: their row stays open until a turn gets through, which can take long.
+  if (
+    row.kind === "routine_waiting_plan" &&
+    !(await routinePlanWaits(db, row.orgId)).some((w) => w.group === row.groupKey)
+  )
+    return none;
   const targets = await pushTargets(db, row.userId, now);
   // A browser whose session is over hears nothing more (ADR 0071); signing in there again subscribes it anew.
   if (targets.ended.length > 0) {

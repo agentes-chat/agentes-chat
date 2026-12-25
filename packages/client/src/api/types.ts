@@ -9288,6 +9288,8 @@ export interface NotificationLatest {
   plan?: string;
   /** `routine_waiting_plan`: when the plan's limit resets (ISO), when the plan said. */
   resetsAt?: string;
+  /** `routine_waiting_plan`: the routines that wait, which `count` counts. */
+  routineIds?: string[];
   /** `plan_model_dropped`: the model the agent's turns run now. */
   nowModel?: string;
   /** `usage_limit`: the share of the person's limit used. */

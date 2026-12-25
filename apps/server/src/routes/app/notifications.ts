@@ -161,6 +161,10 @@ const Notification = z
         .string()
         .optional()
         .openapi({ description: "`routine_waiting_plan`: when the plan's limit resets (ISO), when the plan said." }),
+      routineIds: z
+        .array(z.string())
+        .optional()
+        .openapi({ description: "`routine_waiting_plan`: the routines that wait, which `count` counts." }),
       nowModel: z.string().optional().openapi({
         description: "`plan_model_dropped`: the model the agent's turns run now (`title`: the one that left).",
       }),
