@@ -56,6 +56,7 @@ import { StyleSheet, View } from "react-native";
 import { useOrg } from "@/providers/org";
 import {
   EmptyState,
+  GROUPED_ROW,
   GroupedFooter,
   GroupedHeader,
   GroupedList,
@@ -73,6 +74,7 @@ import { openTemplatesAfterAbout } from "../../right-hand/FirstRun";
 import { useFailed } from "../../routines/hooks";
 import { resourceName, useConnectedById, useSetLevels } from "../../settings/hooks";
 import { Gap, SettingsPage, useUnsavedGuard } from "../../settings/parts";
+import { Face } from "../../shared/Face";
 import { LoadFailed } from "../../shared/FirstUse";
 import { useDirectory, useMeId, useOwnsAgent } from "../../shared/hooks";
 import { ownerRoleOf } from "../../shared/owner";
@@ -99,14 +101,21 @@ export const openSetupStep = (agentId: string, step: SetupStep, text?: string | 
     params: { id: agentId, step, ...(text ? { text: text.slice(0, 500) } : {}) },
   });
 
+/** Opens who talks to an agent, at one of its choices. */
+export const openAudience = (agentId: string, mode?: AudienceMode) =>
+  router.push({ pathname: "/agent-step/[id]", params: { id: agentId, step: "who", ...(mode ? { mode } : {}) } });
+
 export function SetupStepScreen({
   agentId,
   step,
   text,
+  mode,
 }: {
   agentId: string;
   step: string | undefined;
   text?: string | undefined;
+  /** Who talks to it opens at this choice, instead of the one it has. */
+  mode?: string | undefined;
 }) {
   const { t } = useTranslation();
   const { org } = useOrg();
@@ -117,7 +126,9 @@ export function SetupStepScreen({
   // The right hand's first run has its own screens for apps, and in a personal workspace (ADR 0159) for what the person
   // wants help with (ADR 0155 §6); a new agent's checklist, the other four.
   const firstRunScreen = known === "apps" || (known === "about" && isPersonal(org));
-  if (!agent?.setup || !known || (firstRun ? !firstRunScreen : known === "about")) {
+  // Who talks to an agent also opens from its page, long after its checklist.
+  const inChecklist = Boolean(agent?.setup) || known === "who";
+  if (!agent || !inChecklist || !known || (firstRun ? !firstRunScreen : known === "about")) {
     return (
       <SettingsPage title={t("agentSetup.title")}>
         {agent ? <EmptyState icon="agent" title={t("mobile.agentEdit.missing")} /> : <AgentMissing />}
@@ -132,7 +143,7 @@ export function SetupStepScreen({
     case "where":
       return <WhereStep agent={agent} />;
     case "who":
-      return <WhoStep agent={agent} />;
+      return <WhoStep agent={agent} mode={MODES.find((m) => m === mode)} />;
     default:
       return <HowStep agent={agent} />;
   }
@@ -310,7 +321,7 @@ function useStepSave(agent: Agent, step: SetupStep, typed = false) {
     try {
       // `false`: the person said no to a question on the way (a wider audience); nothing is confirmed.
       if ((await save()) === false) return;
-      await confirm.mutateAsync(step);
+      if (agent.setup) await confirm.mutateAsync(step);
       successHaptic();
       leave();
       goBack();
@@ -515,8 +526,9 @@ const MODES: AudienceMode[] = ["everyone", "people", "owner"];
  * "Who talks to Leo": everyone, some people and roles, or only its owner; on a plan, whether it serves others. A
  * personal workspace (ADR 0159) says it in plain words and a family picks people: its roles come into sight only when
  * one is picked already or one exists besides the base and admin ones (`rolePicksInSight`). The choice is the same.
+ * From the agent's page it may open at another choice than the saved one (`mode`): leaving it as it opened asks nothing.
  */
-function WhoStep({ agent }: { agent: Agent }) {
+function WhoStep({ agent, mode: at }: { agent: Agent; mode: AudienceMode | undefined }) {
   const { t } = useTranslation();
   const { orgId, org } = useOrg();
   const api = useApi();
@@ -526,13 +538,15 @@ function WhoStep({ agent }: { agent: Agent }) {
   const roles = useRoles(orgId);
   const widen = useWidenAudience(orgId, agent.id);
   const ask = useWidenAsk(agent);
-  const { busy, run } = useStepSave(agent, "who");
   const g = agentGrammar(agent.name);
   const planKind = agent.brain && agent.brain.kind !== "model" ? agent.brain.kind : null;
   const brain = useAgentBrain(orgId, agent.id, planKind !== null).data;
   const saved = audienceOf(agent);
-  const [audience, setAudience] = useState<AgentAudience>(saved);
+  const [opened] = useState<AgentAudience>(at ? { ...saved, mode: at } : saved);
+  const [audience, setAudience] = useState(opened);
   const [share, setShare] = useState<boolean | null>(null);
+  const planChanged = Boolean(brain && share !== null && share === brain.onlyOwner);
+  const { busy, run } = useStepSave(agent, "who", planChanged || !sameAudience(audience, opened));
   const owner = agent.ownerUserId;
   const ownerName = owner ? dir.memberById.get(owner)?.name : undefined;
   const ownerIsMe = Boolean(meId && owner === meId);
@@ -585,7 +599,7 @@ function WhoStep({ agent }: { agent: Agent }) {
         const next = audiencePatch(audience);
         if (!(await widen.saveAsync(next, ask(next)))) return false;
       }
-      if (planKind && brain && share !== null && share === brain.onlyOwner) {
+      if (planChanged) {
         await api.agents.setBrain(orgId, agent.id, { onlyOwner: !share });
         await qc.invalidateQueries({ queryKey: keys.agentBrain(orgId, agent.id) });
       }
@@ -634,7 +648,7 @@ function WhoStep({ agent }: { agent: Agent }) {
             {people.map((m) => (
               <GroupedRow
                 key={m.userId}
-                icon="person"
+                leading={<Face who={{ type: "person", id: m.userId }} size={GROUPED_ROW.lead} live={false} />}
                 label={m.name}
                 checked={pickedPeople.has(m.userId)}
                 many
