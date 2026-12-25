@@ -3,7 +3,7 @@ import { setupDom } from "@agenteschat/ui/testing/dom";
 
 setupDom();
 
-import type { Issue, IssuesView } from "@agenteschat/client";
+import { type Issue, type IssuesView, keys } from "@agenteschat/client";
 import { ISSUES_VIEW_DEFAULT } from "@agenteschat/client/lib/issues-view";
 import { box, place } from "@agenteschat/ui/testing";
 import { act, cleanup, fireEvent, within } from "@testing-library/react";
@@ -683,10 +683,50 @@ describe("tasks nobody touched for a month", () => {
     expect(document.querySelector(".issues-unread")).toBeNull();
   });
 
-  test("none idle: no count, and a link to them opens the whole board", async () => {
-    await renderApp(`/org/${ORG_ID}/issues?idle=1`, { api: createFakeApi(seedState()) });
+  /** The page opened with only the idle ones, and what an event about a task makes it read again. */
+  async function onlyIdle(api: ReturnType<typeof idleApi>, search = "") {
+    const { router, services } = await renderApp(`/org/${ORG_ID}/issues?idle=1${search}`, { api });
     await settle(8);
+    const changed = async () => {
+      await act(() => services.queryClient.invalidateQueries({ queryKey: keys.issues(ORG_ID) }));
+      await settle(6);
+    };
+    return { router, changed };
+  }
+
+  test("none idle: no count, and a link to them opens the whole board", async () => {
+    const { router } = await onlyIdle(createFakeApi(seedState()));
     expect(count()).toBeNull();
     expect(cards()).toContain("131");
+    expect(router.state.location.search).toEqual({});
+  });
+
+  test("with none left the whole board is back, and the next one idle doesn't narrow it by itself", async () => {
+    const days: Record<number, number> = { 131: 47 };
+    const { changed } = await onlyIdle(idleApi(seedState(), days));
+    expect(cards()).toEqual(["131"]);
+    delete days[131];
+    await changed();
+    const whole = cards();
+    expect(whole.length).toBeGreaterThan(2);
+    days[132] = 31;
+    await changed();
+    expect(count()?.getAttribute("aria-pressed")).toBe("false");
+    expect(cards()).toEqual(whole);
+  });
+
+  test("an open task past the board's cap keeps its dialog when it stops being idle", async () => {
+    const days: Record<number, number> = { 131: 47, 132: 63 };
+    const api = idleApi(seedState(), days);
+    const { list } = api.issues;
+    api.issues.list = async (orgId, filters) =>
+      (await list(orgId, filters)).filter((i) => filters?.idle || i.number !== 131);
+    const { changed } = await onlyIdle(api, "&open=131");
+    const dialog = screen().getByRole("dialog");
+    delete days[131];
+    await changed();
+    expect(cards()).toEqual(["132"]);
+    expect(dialog.isConnected).toBe(true);
+    expect(screen().getByRole("dialog")).toBe(dialog);
   });
 });

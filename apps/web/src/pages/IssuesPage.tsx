@@ -201,14 +201,20 @@ export function IssuesPage() {
   // Only the tasks nobody touched for a month (`?idle=1`), asked of the server, which knows the ones past the list's
   // cap. With none left the whole board is back.
   const [idleParam, setIdleParam] = useOpenParam("idle");
-  const idleCount = useIdleTaskCount(org.id, projectParam).data;
+  const idleQuery = useIdleTaskCount(org.id, projectParam);
+  const idleCount = idleQuery.data;
   const idleOnly = idleParam !== null && idleCount !== 0;
+  // Out of the URL too, or the next task to become idle would narrow the board with nobody asking.
+  const noneIdle = idleParam !== null && idleCount === 0 && !idleQuery.isFetching;
+  useEffect(() => {
+    if (noneIdle) setIdleParam(null);
+  }, [noneIdle, setIdleParam]);
   const issues = useIssues(org.id, search, projectParam, { idle: idleOnly });
   const columnsQuery = useIssueColumns(org.id);
   const columns = columnsQuery.data;
   const all = board.data ?? [];
   const loaded = issues.data ?? [];
-  // The idle ones show whole, as many as their count says: the view's filters are for the board.
+  // The idle ones show whole, up to what one list reads: the view's filters are for the board.
   const unfiltered = idleOnly && !issues.isPlaceholderData;
   const filtered = unfiltered ? loaded : loaded.filter((i) => issueInView(i, issueAssigneeKeys(i), view));
   const noIssues = board.isSuccess && all.length === 0 && !search && !projectParam;
@@ -222,7 +228,17 @@ export function IssuesPage() {
   const listed = [...loaded, ...all].find((i) => i.number === openNumber) ?? null;
   // A task that isn't among the ones loaded still opens: a link on a project's board, or one past the list's cap.
   const outside = useIssue(org.id, openNumber ?? 0, openNumber !== null && issues.isSuccess && !listed);
-  const opened = listed ?? (outside.data?.number === openNumber ? outside.data : null);
+  // An edit or a reply can take the open task off the list: it stays as it was until its own read answers, or its
+  // dialog would close and another open in the middle of it.
+  const [seen, setSeen] = useState(listed);
+  if (listed && listed !== seen) setSeen(listed);
+  const opened =
+    listed ??
+    (outside.data?.number === openNumber
+      ? outside.data
+      : outside.isPending && seen?.number === openNumber
+        ? seen
+        : null);
   // What the sidebar's count stands for and this board doesn't show, once it is all here (a search, or only the idle
   // tasks, hides on purpose).
   const unreadTasks = useUnreadTasks(org.id).data;
