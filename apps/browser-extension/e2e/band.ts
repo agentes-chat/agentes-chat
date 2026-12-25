@@ -5,7 +5,8 @@ import { crewOn, show } from "./crew";
 
 /**
  * Five agents play a piano that the page draws. Each writes its bars when it has them, and the page plays them all in
- * time: they begin together, and what they are asked next comes in as the last bar ends.
+ * time: they begin together, and what they are asked next comes in as the last bar ends. With one that has the tune,
+ * the others play by its chords.
  */
 const site = Bun.serve({
   port: 0,
@@ -101,9 +102,28 @@ try {
     "a key was left down",
   );
 
+  // Two go along with a tune that comes after theirs, by the chords the page hears in it.
+  await again();
+  const [bass, rhythm, tune] = await Promise.all([
+    ask(0, "# Bass\nplay all: R2:2 V2:2\nwait team"),
+    ask(1, "# Rhythm\nplay all: - X4 - X4\nwait team"),
+    Bun.sleep(900).then(() => ask(2, "# Tune\ntempo 300 4/4\nplay: E5 E5 E5:2 | F5 F5 F5:2\nplay: G5 F5 D5 B4 | C5:4")),
+  ]);
+  show("who goes along", rhythm);
+  assert(![bass, rhythm, tune].some(({ isError }) => isError), `${bass.content}\n${rhythm.content}\n${tune.content}`);
+  const together = await listen(all.length);
+  const under = [
+    "C3 0, G3 2, C4 1, E4 1, G4 1, C4 3, E4 3, G4 3",
+    "F3 4, C3 6, C4 5, F4 5, A4 5, C4 7, F4 7, A4 7",
+    "G3 8, D3 10, D4 9, F4 9, G4 9, B4 9, D4 11, F4 11, G4 11",
+    "C3 12, G3 14, C4 13, E4 13, G4 13, C4 15, E4 15, G4 15",
+  ];
+  const over = "E5 0, E5 1, E5 2, F5 4, F5 5, F5 6, G5 8, F5 9, D5 10, B4 11, C5 12";
+  sounds(together, [over, ...under].join(", "));
+
   // One ends its part, another is stopped by the person, and a third goes on alone.
   await again();
-  const from = all.length;
+  const from = all.length + together.length;
   const three = await Promise.all(
     [0, 1, 2].map((i) => ask(i, `tempo 300\nplay 1: ${["E5", "C3", "C4"][i]}${" | C5".repeat(9)}`)),
   );

@@ -501,6 +501,8 @@ function sharedPage(takeOver: string): PageState {
           const key = state.keys?.notes.get(note);
           if (key?.isConnected) finger(key, down);
         },
+        near: (note) =>
+          [0, 12, -12, 24, -24, 36, -36].map((by) => note + by).find((there) => state.keys?.notes.has(there)),
         beat: ({ cursor }) => cursor.bob(),
         rest: ({ cursor }) => cursor.played(),
       },
@@ -728,12 +730,14 @@ function instrument(state: PageState, page?: Look, all?: HTMLElement[]) {
   return notes;
 }
 /** How an agent plays it. Told where the page is, for no other has any use for it. */
-const HOW = `Play it in time, a bar a line, and begin with the call itself: any word before it is heard as silence.
-tempo 120
-play 1: C4 E4 G4:2
-play 2: C4+E4+G4:3 -
-play 3: F#4:1.5 A4:.5 G4:2 | C4:4
-A bar has 4 beats (tempo 90 3/4: 3), and | parts those of one line. A note lasts 1 beat, or as many as after its :, + is together, - is silence, and the number is the bar the line begins at. A second line for the same bars sounds with the first, as two hands do. What you write plays by itself: all on one request begin together, each at its bar, and a later request is a new piece that follows without a gap. tempo alone changes the speed of what is being played, and stop playing ends your part.`;
+const HOW = `Play it in time, and begin with the call itself: any word before it is heard as silence.
+tempo 120 4/4
+play: C4 E4 G4:2 | C4+E4+G4:3 -
+play: F#4:1.5 A4:.5 G4:2 | C4:4
+play 1: C2:2 G2:2 | C2:4
+play all: R2:2 V2 X3
+The tempo ends with the beats of a bar (90 3/4 for three), and | parts bars. A note lasts 1 beat, or as many as after its :, + is together and - is silence. A line goes on where your last one ended, or begins at the bar it names: what is in the same bar sounds together, as two hands do. play all goes on under every bar there is, as who goes along with a tune does, without knowing it: R, T, V and S with an octave are the root, third, fifth and seventh of the chord that the page hears in that bar's notes, and X is all of it.
+What you write plays by itself: all on one request begin together, and a later request is a new piece that follows without a gap. tempo alone changes the speed of what is being played, and stop playing ends your part.`;
 function musicLine({ band }: PageState): string {
   const now = band.playing();
   if (!now) return "";
@@ -767,17 +771,20 @@ function plays(
   const bars = line.bars.map((bar) =>
     bar.flatMap(({ keys, ...press }) => {
       const there = keys.filter((key) => notes.has(key) || !beyond.add(key));
-      return there.length ? [{ ...press, keys: there }] : [];
+      return there.length || press.tones ? [{ ...press, keys: there }] : [];
     }),
   );
   const all = band.flatMap((handle) => state.seats.get(handle) ?? []);
-  const { from, to, next } = state.band.write(seat, { piece, band: all, from: line.from, bars, tempo, beats });
-  const these = `Bars “${from === to ? from : `${from}-${to}`}”`;
-  if (to < next) return success(`${these} came too late: bar ${next} of this piece is being played already.`);
+  const { from, to, next, over } = state.band.write(seat, { ...line, piece, band: all, bars, tempo, beats });
+  const these = `Bars “${line.all ? "all" : from === to ? from : `${from}-${to}`}”`;
+  if (over) return success(`${these} came too late: this piece is over already.`);
+  if (!line.all && to < next)
+    return success(`${these} came too late: bar ${next} of this piece is being played already.`);
   const left = beyond.size ? ` The keyboard has no ${[...beyond].map(noteName).join(", ")}: left out.` : "";
   const hushed = !state.hushed && navigator.userActivation?.hasBeenActive === false;
   if (hushed) state.hushed = true;
-  return success(`${these} play by themselves, in time with the others.${left}${hushed ? HUSHED : ""}`);
+  const long = line.all ? ", again and again to the end of the piece" : "";
+  return success(`${these} play by themselves${long}, in time with the others.${left}${hushed ? HUSHED : ""}`);
 }
 
 /** The cursors come back by then, whatever became of the picture. */

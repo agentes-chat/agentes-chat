@@ -280,8 +280,9 @@ const kinds: [RegExp, readonly [string, string, string, string]][] = [
 const other = ["Working", "Done", "Trabalhando", "Feito"] as const;
 /** A cell of a grid that the page draws, as an agent names it: its column, then its row. */
 const CELL = /^([1-9]\d{0,2}),([1-9]\d{0,2})$/;
-/** `5-8`: which bars of a piece an agent wrote. */
+/** `5-8`: which bars of a piece an agent wrote. `all`: what goes on under every bar the others have. */
 function barsSaid(bars: string) {
+  if (bars === "all") return pt ? "o acompanhamento" : "the accompaniment";
   const many = bars.includes("-");
   return `${pt ? (many ? "os compassos" : "o compasso") : many ? "bars" : "bar"} ${bars}`;
 }

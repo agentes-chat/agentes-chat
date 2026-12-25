@@ -7,8 +7,11 @@ Object.defineProperty(navigator, "language", { value: "en-US", configurable: tru
 const { doing } = await import("../src/words");
 
 test("what an agent does with an instrument is told by its bars, its tempo and the end of its part", () => {
-  const told = (["5-8", "16", "120 bpm", undefined] as const).map((on) => doing("play", "done", on));
-  expect(told).toEqual(["Wrote bars 5-8", "Wrote bar 16", "Changed the tempo to 120 bpm", "Stopped playing"]);
+  const told = (["5-8", "16", "all", "120 bpm", undefined] as const).map((on) => doing("play", "done", on));
+  expect(told).toEqual([
+    ...["Wrote bars 5-8", "Wrote bar 16", "Wrote the accompaniment"],
+    ...["Changed the tempo to 120 bpm", "Stopped playing"],
+  ]);
   // While it is at it, nobody knows which of them it is.
   expect(doing("play", "working")).toBe("Writing");
 });

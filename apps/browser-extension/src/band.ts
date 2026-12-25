@@ -1,4 +1,5 @@
-import type { Bars, Press, Tempo } from "@agenteschat/adapters/browser-music";
+import type { Bars, Chord, Press, Tempo, Tone } from "@agenteschat/adapters/browser-music";
+import { chordsUnder } from "./harmony";
 
 /** What the players do with their hands, and the keys with it. */
 export interface Hands<P> {
@@ -7,6 +8,8 @@ export interface Hands<P> {
   /** It lands on them. */
   strike(player: P, keys: number[]): void;
   key(key: number, down: boolean): void;
+  /** This key, or the same note where the keyboard has it. */
+  near(key: number): number | undefined;
   /** One beat of the count before the first bar. */
   beat(player: P): void;
   /** It has nothing left to play. */
@@ -25,8 +28,10 @@ export interface Lines<P> extends Bars, Partial<Tempo> {
 
 /** One that hasn't written a bar yet is waited for this long, from the first line on. Of a piece that ended before, less. */
 const GATHER_MS = { first: 3_000, again: 700 };
+/** And whoever has the tune this long, by those who only go along with it. */
+const TUNE_MS = 10_000;
 /** The count is one bar, or two beats where that takes longer than this. */
-const COUNT_MS = 2_000;
+const COUNT_MS = 1_500;
 /** A bar is laid out so long before it begins: a tempo or a line that comes until then is still for it. */
 const AHEAD_MS = 350;
 /** A hand leaps for as long as it has between two notes, and no longer than this. */
@@ -40,18 +45,40 @@ const DOWN_MS = 30;
 /** A finger is on the key already: it is let go for so long, and struck again. */
 const AGAIN_MS = 15;
 const USUAL = { tempo: 120, beats: 4 };
+/** With no tune under way, those who go along play so many bars, over the chords half of all songs have. */
+const ALONE = 16;
+const CHORDS: Chord[] = [
+  [0, 4, 7],
+  [9, 0, 4],
+  [5, 9, 0],
+  [7, 11, 2, 5],
+];
+const TONES: Tone["of"][] = ["R", "T", "V", "S"];
 
+type Named = { at: number; chord: Chord }[];
+interface Part {
+  bars: Map<number, Press[]>;
+  /** The last bar it wrote: a line that names none goes on after it. */
+  last: number;
+  /** What it plays again and again, for as long as the others have bars. */
+  loops: Pick<Bars, "bars" | "chords">[];
+}
 interface Piece<P> {
   id: string;
-  parts: Map<P, Map<number, Press[]>>;
+  parts: Map<P, Part>;
+  /** The chords somebody wrote for a bar, and those the tune is heard to have. */
+  named: Map<number, Named>;
+  heard?: Map<number, Named>;
   /** Whoever was the first to write a tempo sets it for all: from which bar on it goes how fast. */
   leader?: P;
   paces: Map<number, Tempo>;
   /** How fast all that is still to be played of it goes, since somebody asked for that while it was. */
   tempo?: number;
-  /** Who is on the request and hasn't written yet, and until when they are waited for. */
+  /** Who is on the request and hasn't written yet, and since when they are waited for. */
   awaited: Set<P>;
-  until: number;
+  since: number;
+  /** Its first bar. When it ended before all of it was written, the first of the rest. */
+  from: number;
 }
 interface Laid<P> {
   piece: Piece<P>;
@@ -63,11 +90,47 @@ interface Laid<P> {
 
 const firstOf = (bars: Iterable<number>) => Math.min(...bars);
 const lastOf = (bars: Iterable<number>) => Math.max(...bars);
-const barsOf = <P>({ parts }: Piece<P>) => [...parts.values()].flatMap((part) => [...part.keys()]);
+const written = <P>({ parts }: Piece<P>) => [...parts.values()].flatMap(({ bars }) => [...bars.keys()]);
+/** All the bars it has. Who goes along with a tune plays those that this leaves out too: before it begins, and inside. */
+function barsOf<P>(piece: Piece<P>): number[] {
+  const bars = written(piece);
+  if (![...piece.parts.values()].some(({ loops }) => loops.length)) return bars;
+  const [first, last] = [firstOf([piece.from, ...bars]), bars.length ? lastOf(bars) : ALONE];
+  return Array.from({ length: last - first + 1 }, (_, i) => first + i);
+}
+/** Which of so many bars that go on again and again a bar has. The one before the first has the last. */
+const turn = (bar: number, of: number) => (((bar - 1) % of) + of) % of;
+const again = <T>(bars: T[], bar: number) => bars[turn(bar, bars.length)];
+const lastBy = (named: Named | undefined, beat: number) => named?.findLast(({ at }) => at <= beat)?.chord;
+/** How fast a bar goes. Those before a tune begins go as it does. */
 function paceOf<P>({ paces, tempo }: Piece<P>, bar: number) {
-  const from = [...paces.keys()].filter((at) => at <= bar);
-  const { beats = USUAL.beats, ...pace } = (from.length && paces.get(lastOf(from))) || USUAL;
+  const all = [...paces.keys()];
+  const until = all.filter((from) => from <= bar);
+  const { beats = USUAL.beats, ...pace } = paces.get(until.length ? lastOf(until) : firstOf(all)) ?? USUAL;
   return { beats, tempo: tempo ?? pace.tempo };
+}
+/** The chord at a beat: the one somebody wrote there, what the tune is heard to have, or what those who loop go by. */
+function chordAt<P>(piece: Piece<P>, bar: number, beat: number): Chord {
+  const said = lastBy(piece.named.get(bar), beat);
+  if (said) return said;
+  if (!piece.heard) {
+    const tune = new Map<number, Press[]>();
+    for (const { bars } of piece.parts.values())
+      for (const [at, presses] of bars) {
+        const own = presses.filter(({ keys }) => keys.length);
+        if (own.length) tune.set(at, [...(tune.get(at) ?? []), ...own]);
+      }
+    piece.heard = tune.size ? chordsUnder(tune, paceOf(piece, bar).beats) : new Map();
+  }
+  const heard = lastBy(piece.heard.get(bar), beat);
+  if (heard) return heard;
+  for (const { loops } of piece.parts.values())
+    for (const { bars, chords = [] } of loops) {
+      const loop = chords.filter((one) => one.bar === turn(bar, bars.length));
+      const named = lastBy(loop, beat);
+      if (named) return named;
+    }
+  return again(CHORDS, bar) as Chord;
 }
 
 /**
@@ -82,7 +145,8 @@ export class Band<P> {
   private next?: { at: number; bar: number };
   private laid: Laid<P>[] = [];
   private wakes?: () => void;
-  private ended = new Set<string>();
+  /** The pieces that are over: up to which bar, and who goes on in it when more of one comes. */
+  private ended = new Map<string, { last: number; parts: Map<P, Part> }>();
   /** The last tempo asked for while they played, and in which request. */
   private paced?: { piece: string; tempo: number };
   /** What each still has to do, what it has pressed, and when it presses last. */
@@ -97,34 +161,62 @@ export class Band<P> {
 
   /**
    * A line of somebody's. What it wrote for the same bars before sounds with it, as two hands do. It says which bars
-   * these are by their numbers, and the first that can still be played, when some of its piece are over.
+   * these are by their numbers, and the first that can still be played, when some of its piece are `over` or all are.
    */
   write(
     player: P,
-    { piece: id, band, from, bars, tempo, beats }: Lines<P>,
-  ): { from: number; to: number; next: number } {
+    { piece: id, band, from, all, bars, chords = [], tempo, beats }: Lines<P>,
+  ): { from: number; to: number; next: number; over?: boolean } {
     const now = this.clock.now();
+    const over = this.ended.get(id);
     let piece = this.pieces.find((one) => one.id === id);
+    const its = piece?.parts.get(player) ?? over?.parts.get(player);
+    const part: Part = its ?? { bars: new Map(), last: 0, loops: [] };
+    const first = all ? 1 : (from ?? part.last + 1);
+    const to = first + bars.length - 1;
+    if (all) part.loops.push({ bars, chords });
+    else part.last = to;
     if (!piece) {
-      const until = now + (this.ended.has(id) ? GATHER_MS.again : GATHER_MS.first);
-      piece = { id, parts: new Map(), paces: new Map(), awaited: new Set([...band, player]), until };
+      // Played after the others, it would be all by itself.
+      if (over && (all || to <= over.last)) {
+        over.parts.set(player, part);
+        return { from: first, to, next: over.last + 1, over: true };
+      }
+      const parts = new Map([...(over?.parts ?? [])].filter(([, { loops }]) => loops.length));
+      const awaited = new Set([...band, player].filter((one) => !parts.has(one)));
+      piece = { id, parts, named: new Map(), paces: new Map(), awaited, since: now, from: (over?.last ?? 0) + 1 };
       this.pieces.push(piece);
     }
-    const part = piece.parts.get(player) ?? new Map<number, Press[]>();
-    const first = from ?? (part.size ? lastOf(part.keys()) + 1 : 1);
+    // Who goes along with a tune takes its tempo too.
+    const led = piece.leader === undefined || (!all && !piece.parts.get(piece.leader)?.bars.size);
+    if (tempo && led && piece.leader !== player) {
+      piece.leader = player;
+      piece.paces.clear();
+    }
+    if (tempo && piece.leader === player) piece.paces.set(first, { tempo, beats });
+    /** Those who go along with this tune couldn't wait for it any longer: what they played until now leads to it. */
+    const enters = !all && !!this.next && piece === this.pieces[0] && !written(piece).length;
     piece.parts.set(player, part);
     piece.awaited.delete(player);
-    if (tempo) piece.leader ??= player;
-    if (tempo && piece.leader === player) piece.paces.set(first, { tempo, beats });
-    for (const [i, bar] of bars.entries()) part.set(first + i, [...(part.get(first + i) ?? []), ...bar]);
+    piece.heard = undefined;
+    if (!all) {
+      for (const [i, bar] of bars.entries())
+        if (!over || first + i > over.last) part.bars.set(first + i, [...(part.bars.get(first + i) ?? []), ...bar]);
+      for (const { bar, ...one } of chords)
+        piece.named.set(first + bar, [...(piece.named.get(first + bar) ?? []), one]);
+    }
     // It takes its place while the others are waited for.
-    const [keys] = this.opening(part);
+    const [keys] = this.opening(piece, player);
     if (!this.next && piece === this.pieces[0] && keys) this.hands.reach(player, keys, LEAP_MS);
-    for (const laid of this.laid) if (laid.piece === piece) this.perform(player, bars[laid.bar - first] ?? [], laid);
+    if (enters && this.next) this.next = { ...this.next, bar: first };
+    else
+      for (const laid of this.laid)
+        if (laid.piece === piece)
+          this.perform(player, (all ? again(bars, laid.bar) : bars[laid.bar - first]) ?? [], laid);
     const sounds = this.laid.find(({ ends }) => ends > now);
-    const next = sounds?.piece === piece ? sounds.bar : 0;
+    const next = sounds?.piece === piece && !enters ? sounds.bar : 0;
     this.goOn();
-    return { from: first, to: first + bars.length - 1, next };
+    return { from: first, to, next };
   }
 
   /** Until the end of what there is to play, from the next bar on. The first of a request says it for all of them. */
@@ -140,6 +232,7 @@ export class Band<P> {
   /** It plays no more of what it wrote. False: it had nothing left. */
   leaves(player: P): boolean {
     let plays = !!this.due.get(player)?.size;
+    for (const { parts } of this.ended.values()) parts.delete(player);
     for (const { parts, awaited } of this.pieces) {
       awaited.delete(player);
       plays = parts.delete(player) || plays;
@@ -169,10 +262,31 @@ export class Band<P> {
     return { bar, last: lastOf(barsOf(piece)), tempo: paceOf(piece, bar).tempo, players: [...piece.parts.keys()] };
   }
 
+  /** All one plays in a bar. */
+  private presses(piece: Piece<P>, player: P, bar: number): Press[] {
+    const { bars, loops = [] } = piece.parts.get(player) ?? {};
+    return [...(bars?.get(bar) ?? []), ...loops.flatMap((loop) => again(loop.bars, bar) ?? [])];
+  }
+  /** The keys of a press, once the bar's chord is known. */
+  private keysOf(piece: Piece<P>, bar: number, { keys, tones = [], at }: Press): number[] {
+    if (!tones.length) return keys;
+    const chord = chordAt(piece, bar, at);
+    const names = ({ of }: Tone) => (of === "X" ? chord : [chord[TONES.indexOf(of)] ?? (chord[0] as number)]);
+    const found = tones.flatMap((tone) =>
+      names(tone).flatMap((name) => this.hands.near(12 * (tone.octave + 1) + name) ?? []),
+    );
+    return [...new Set([...keys, ...found])];
+  }
   /** The first keys somebody presses, from this bar on. */
-  private opening(part: Map<number, Press[]>, from = 0) {
-    const bars = [...part].filter(([bar, presses]) => bar >= from && presses.length).sort(([a], [b]) => a - b);
-    return bars.flatMap(([, [first]]) => (first ? [first.keys] : []));
+  private opening(piece: Piece<P>, player: P, from = 1): number[][] {
+    const all = barsOf(piece)
+      .filter((bar) => bar >= from)
+      .sort((a, b) => a - b);
+    for (const bar of new Set(all)) {
+      const [first] = this.presses(piece, player, bar).sort((a, b) => a.at - b.at);
+      if (first) return [this.keysOf(piece, bar, first)];
+    }
+    return [];
   }
 
   /** Lays out what is near, and looks again when the next bar is. */
@@ -184,7 +298,8 @@ export class Band<P> {
     while (this.pieces[0]) {
       const [piece, after] = this.pieces;
       if (!this.next) {
-        if (piece.awaited.size && piece.until > now) return this.wake(piece.until);
+        const until = piece.since + (written(piece).length ? GATHER_MS[piece.from > 1 ? "again" : "first"] : TUNE_MS);
+        if (piece.awaited.size && until > now) return this.wake(until);
         const bars = barsOf(piece);
         // Everybody left before it began.
         if (!bars.length) {
@@ -202,12 +317,14 @@ export class Band<P> {
         const beat = 60_000 / tempo;
         const laid = { piece, bar, at: next.at, beat, ends: next.at + beat * beats };
         this.laid.push(laid);
-        for (const [player, part] of piece.parts) this.perform(player, part.get(bar) ?? [], laid);
+        for (const player of piece.parts.keys()) this.perform(player, this.presses(piece, player, bar), laid);
         this.next = { bar: bar + 1, at: laid.ends };
         continue;
       }
       if (!after && next.at > now) return this.wake(next.at);
-      this.ended.add(piece.id);
+      const bars = written(piece);
+      const parts = new Map([...piece.parts].map(([player, part]) => [player, { ...part, bars: new Map() }]));
+      this.ended.set(piece.id, { last: bars.length ? lastOf(bars) : 0, parts });
       this.pieces.shift();
       this.next = after && { bar: firstOf(barsOf(after)), at: next.at };
       for (const player of piece.parts.keys())
@@ -225,8 +342,8 @@ export class Band<P> {
     const { tempo, beats } = paceOf(piece, bar);
     const beat = 60_000 / tempo;
     const all = beats * beat > COUNT_MS ? Math.min(2, beats) : beats;
-    for (const [player, part] of piece.parts) {
-      const [keys] = this.opening(part, bar);
+    for (const player of piece.parts.keys()) {
+      const [keys] = this.opening(piece, player, bar);
       if (keys) this.hands.reach(player, keys, Math.min(LEAP_MS, beat));
       for (let i = 0; i < all; i++) this.later(player, now + i * beat, () => this.hands.beat(player));
     }
@@ -234,11 +351,14 @@ export class Band<P> {
   }
 
   /** One's notes in a bar, each at its time. What is past already isn't played after the others. */
-  private perform(player: P, presses: Press[], { at, beat }: Laid<P>) {
+  private perform(player: P, all: Press[], { piece, bar, at, beat }: Laid<P>) {
     const now = this.clock.now();
+    const { beats } = paceOf(piece, bar);
+    const presses = all.map((press) => ({ ...press, keys: this.keysOf(piece, bar, press) }));
     for (const on of [...new Set(presses.map((press) => press.at))].sort((a, b) => a - b)) {
       const time = at + on * beat;
-      if (time < now) continue;
+      // Four beats that go along with a tune in three end with its bar.
+      if (time < now || on >= beats) continue;
       const both = presses.filter((press) => press.at === on);
       const keys = [...new Set(both.flatMap((press) => press.keys))].sort((a, b) => a - b);
       const leap = Math.max(0, Math.min(LEAP_MS, (time - (this.pressed.get(player) ?? 0)) * 0.8));
