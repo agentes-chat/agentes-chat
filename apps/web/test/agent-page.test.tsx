@@ -498,6 +498,25 @@ describe("agent page: quick edits on the overview", () => {
     expect(level("GitHub")).toBe("Ler");
   });
 
+  test("an app whose tools were picked one by one reads Personalizado, and its dialog has the four choices", async () => {
+    const api = createFakeApi(seedState());
+    await api.access.set(ORG_ID, ADA_ID, {
+      all: false,
+      connectors: { "conn-gh": true },
+      scopes: [],
+      tools: { allow: [], deny: [{ connectionId: "conn-gh", name: "github_merge_pull_request" }] },
+    });
+    await renderApp(`/org/${ORG_ID}/agents/${ADA_ID}`, { api });
+    await settle(8);
+    expect(level("GitHub")).toBe("Personalizado");
+    const github = await openAgentApp("GitHub");
+    expect(
+      within(github)
+        .getAllByRole("radio")
+        .map((r) => r.textContent),
+    ).toEqual(["Sem acesso", "Ler", "Ler e escrever", "Personalizado"]);
+  });
+
   test("GitHub's repositories are chosen without leaving the overview", async () => {
     await withGitHub();
     const github = await openAgentApp("GitHub");
