@@ -437,9 +437,11 @@ const withoutDetails = (d: ComputerDevice, seen: (x: ComputerDevice | PhoneDevic
         lastSeenAt: null,
         status: unseen(d.status),
       }),
-  phones: d.phones.map((p) =>
-    seen(p) ? p : { ...p, model: "", osVersion: "", lastSeenAt: null, status: unseen(p.status) },
-  ),
+  phones: d.phones.map((p) => {
+    if (!seen(p)) return { ...p, model: "", osVersion: "", lastSeenAt: null, status: unseen(p.status) };
+    // Offline with its computer, it says when the computer was last seen (`phoneStatus`).
+    return p.status.kind === "offline" && p.status.withHost && !seen(d) ? { ...p, status: unseen(p.status) } : p;
+  }),
 });
 
 /** The holder a phone op runs for. */

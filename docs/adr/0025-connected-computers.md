@@ -238,6 +238,8 @@ fields stay, empty or null, for the apps already installed.
   conversation where an agent waits for it (`meta.deviceWait`, never on one that waits for its owner's yes), the notice
   of a task it was running, the outages of whoever may move an agent that thinks there (`offlineSince`), and the check
   of an agent's setup, for who may see that setup.
+- Whoever may use only a phone of a computer isn't told when the computer was last seen: not by `computer_status`, nor
+  by a phone tool that finds the computer offline. A card that waits for the phone says when the phone was.
 - A problem report about a computer (a self-hosted server's "Send a report") still carries what finds the fault: its
   architecture, runner version, last seen and scrubbed runner log. Whoever hits the problem reads them in the preview
   before sending.

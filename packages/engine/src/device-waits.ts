@@ -170,7 +170,7 @@ export async function startDeviceWait(
     requestId: input.requestId ?? null,
     lastSeenAt:
       input.reason === "offline" || input.reason === "missing"
-        ? (((target.kind === "phone" ? target.phone.lastSeenAt : null) ?? host?.lastSeenAt)?.toISOString() ?? null)
+        ? ((target.kind === "phone" ? target.phone : target.computer).lastSeenAt?.toISOString() ?? null)
         : null,
     holder: input.holder ?? null,
     note: input.note?.trim() || null,

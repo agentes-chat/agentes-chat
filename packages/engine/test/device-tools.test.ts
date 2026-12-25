@@ -358,6 +358,9 @@ describe("computer on someone else's device", () => {
     expect(await mac()).toBe(
       `- "Sam's MacBook" (Linux; Sam's): offline.\n  Phone "Sam's phone" (Android): offline with its computer.\n${refused}`,
     );
+    // Its phone shared again: when that was last seen is the computer's own time.
+    await f.db.update(schema.machinePhones).set({ audienceMode: "everyone" }).where(phone);
+    expect(await mac()).toContain("(Pixel 8, Android 15): offline with its computer.\n");
   });
 
   test('computers free to help: listed by computer_status, and start_task\'s "auto" goes there only when its own has no room', async () => {
@@ -523,7 +526,10 @@ describe("phone tools", () => {
       .set({ online: false, lastSeenAt: new Date(Date.now() - 10 * 60_000) })
       .where(eq(schema.machines.id, w.mac.machineId));
     const offline = await call(ctx, "phone_record", { phone: "Pixel 8", seconds: 10 });
-    expect(offline.content).toStartWith(
+    // Only its phone is shared with Ana: nothing says when the computer was last seen.
+    expect(offline.content).toStartWith("Sam's MacBook is offline, so Pixel 8 on it can't be reached.");
+    await f.db.update(schema.machines).set({ audienceMode: "everyone" }).where(eq(schema.machines.id, w.mac.machineId));
+    expect((await call(ctx, "phone_record", { phone: "Pixel 8", seconds: 10 })).content).toStartWith(
       "Sam's MacBook is offline (last seen 10 min ago), so Pixel 8 on it can't be reached.",
     );
   });
