@@ -21619,6 +21619,8 @@ export const ptBR = {
       accentChanged: "Mudou a cor de destaque do workspace",
       agentsPaused: "Pausou todos os agentes e rotinas",
       agentsResumed: "Retomou todos os agentes e rotinas",
+      publicLinkEnded: "O link público de um arquivo foi encerrado",
+      publicLinkRestored: "Um arquivo pode ter link público de novo",
       routineScriptUndone: "Devolveu uma rotina ao agente",
       pattern: "{{verb}} {{area}}",
       approval: {
@@ -26598,6 +26600,7 @@ export const ptBR = {
     revokeTitle: "Revogar o link público?",
     revokeText: "Quem tem o link não abre mais o arquivo. Um link novo tem outro endereço.",
     revoked: "Link revogado",
+    ended: "O link público deste arquivo foi encerrado: {{reason}}",
     created: "Link público criado",
     expiry: "Expira em {{when}}",
     never: "Sem expiração",

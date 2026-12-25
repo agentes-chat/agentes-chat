@@ -19968,6 +19968,8 @@
       "accentChanged": "Mengubah warna aksen ruang kerja",
       "agentsPaused": "Menjeda semua agen dan rutinitas",
       "agentsResumed": "Melanjutkan semua agen dan rutinitas",
+      "publicLinkEnded": "Tautan publik sebuah file dihentikan",
+      "publicLinkRestored": "Sebuah file bisa punya tautan publik lagi",
       "routineScriptUndone": "Mengembalikan rutinitas ke agennya",
       "pattern": "{{verb}} {{area}}",
       "approval": {
@@ -24432,6 +24434,7 @@
     "revokeTitle": "Cabut tautan publik?",
     "revokeText": "Siapa pun yang memilikinya tidak bisa lagi membuka file. Tautan baru punya alamat lain.",
     "revoked": "Tautan dicabut",
+    "ended": "Tautan publik file ini dihentikan: {{reason}}",
     "created": "Tautan publik dibuat",
     "expiry": "Kedaluwarsa {{when}}",
     "never": "Tanpa kedaluwarsa",

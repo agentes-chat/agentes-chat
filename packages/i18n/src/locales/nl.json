@@ -20689,6 +20689,8 @@
       "accentChanged": "Heeft de accentkleur van de werkruimte gewijzigd",
       "agentsPaused": "Heeft alle agents en routines gepauzeerd",
       "agentsResumed": "Heeft alle agents en routines hervat",
+      "publicLinkEnded": "De openbare link van een bestand is beëindigd",
+      "publicLinkRestored": "Een bestand kan weer een openbare link krijgen",
       "routineScriptUndone": "Heeft een routine teruggegeven aan de agent",
       "pattern": "{{verb}}: {{area}}",
       "approval": {
@@ -25304,6 +25306,7 @@
     "revokeTitle": "Openbare link intrekken?",
     "revokeText": "Wie hem heeft, kan het bestand niet meer openen. Een nieuwe link krijgt een ander adres.",
     "revoked": "Link ingetrokken",
+    "ended": "De openbare link van dit bestand is beëindigd: {{reason}}",
     "created": "Openbare link gemaakt",
     "expiry": "Verloopt op {{when}}",
     "never": "Verloopt niet",

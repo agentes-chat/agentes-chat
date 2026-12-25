@@ -21203,6 +21203,8 @@
       "accentChanged": "Cambió el color de acento del espacio de trabajo",
       "agentsPaused": "Pausó todos los agentes y rutinas",
       "agentsResumed": "Reanudó todos los agentes y rutinas",
+      "publicLinkEnded": "Se dio de baja el enlace público de un archivo",
+      "publicLinkRestored": "Un archivo puede volver a tener enlace público",
       "routineScriptUndone": "Devolvió una rutina a su agente",
       "pattern": "{{verb}} {{area}}",
       "approval": {
@@ -25826,6 +25828,7 @@
     "revokeTitle": "¿Revocar el enlace público?",
     "revokeText": "Quien lo tenga ya no podrá abrir el archivo. Un enlace nuevo tendrá otra dirección.",
     "revoked": "Enlace revocado",
+    "ended": "El enlace público de este archivo se dio de baja: {{reason}}",
     "created": "Enlace público creado",
     "expiry": "Caduca el {{when}}",
     "never": "Sin caducidad",

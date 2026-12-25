@@ -19913,6 +19913,8 @@
       "accentChanged": "ワークスペースのアクセントカラーを変更",
       "agentsPaused": "すべてのエージェントとルーティンを一時停止",
       "agentsResumed": "すべてのエージェントとルーティンを再開",
+      "publicLinkEnded": "ファイルの公開リンクが停止されました",
+      "publicLinkRestored": "ファイルに再び公開リンクを作成できるようになりました",
       "routineScriptUndone": "ルーティンをエージェントに戻しました",
       "pattern": "{{verb}}: {{area}}",
       "approval": {
@@ -24331,6 +24333,7 @@
     "revokeTitle": "公開リンクを無効にしますか？",
     "revokeText": "リンクを知っている人もファイルを開けなくなります。新しいリンクは別のアドレスになります。",
     "revoked": "リンクを無効にしました",
+    "ended": "このファイルの公開リンクは停止されました: {{reason}}",
     "created": "公開リンクを作成しました",
     "expiry": "有効期限 {{when}}",
     "never": "有効期限なし",

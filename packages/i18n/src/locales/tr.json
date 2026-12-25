@@ -20551,6 +20551,8 @@
       "accentChanged": "Çalışma alanının vurgu rengini değiştirdi",
       "agentsPaused": "Tüm ajanları ve rutinleri duraklattı",
       "agentsResumed": "Tüm ajanları ve rutinleri sürdürdü",
+      "publicLinkEnded": "Bir dosyanın herkese açık bağlantısı kapatıldı",
+      "publicLinkRestored": "Bir dosyanın yeniden herkese açık bağlantısı olabilir",
       "routineScriptUndone": "Bir rutini ajanına geri verdi",
       "pattern": "{{verb}}: {{area}}",
       "approval": {
@@ -25045,6 +25047,7 @@
     "revokeTitle": "Herkese açık bağlantı iptal edilsin mi?",
     "revokeText": "Bağlantıya sahip olanlar dosyayı artık açamaz. Yeni bağlantının adresi farklı olur.",
     "revoked": "Bağlantı iptal edildi",
+    "ended": "Bu dosyanın herkese açık bağlantısı kapatıldı: {{reason}}",
     "created": "Açık bağlantı oluşturuldu",
     "expiry": "Bitiş zamanı {{when}}",
     "never": "Süresiz",

@@ -1,5 +1,5 @@
 {
-  "id": "f9a35ba3-5f80-4d84-bb9b-330d10afb17c",
+  "id": "6712a570-7569-4c48-a8d6-efabd6b794f3",
   "prevId": "fb6a3544-48d5-4f90-98c9-3c348944b512",
   "version": "7",
   "dialect": "postgresql",
@@ -32039,6 +32039,18 @@
           "primaryKey": false,
           "notNull": true,
           "default": "now()"
+        },
+        "ended_at": {
+          "name": "ended_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "ended_reason": {
+          "name": "ended_reason",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
         }
       },
       "indexes": {
@@ -35477,18 +35489,6 @@
           "primaryKey": false,
           "notNull": false
         },
-        "agents_paused_at": {
-          "name": "agents_paused_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "agents_paused_by_user_id": {
-          "name": "agents_paused_by_user_id",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
         "reset_requested_at": {
           "name": "reset_requested_at",
           "type": "timestamp with time zone",
@@ -35517,19 +35517,6 @@
           "tableTo": "users",
           "columnsFrom": [
             "deletion_requested_by"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "set null",
-          "onUpdate": "no action"
-        },
-        "organizations_agents_paused_by_user_id_users_id_fk": {
-          "name": "organizations_agents_paused_by_user_id_users_id_fk",
-          "tableFrom": "organizations",
-          "tableTo": "users",
-          "columnsFrom": [
-            "agents_paused_by_user_id"
           ],
           "columnsTo": [
             "id"
