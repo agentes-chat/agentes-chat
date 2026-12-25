@@ -1181,7 +1181,7 @@ export async function postPauseCards(tx: Executor, run: RunRow, requests: PauseR
       : null;
   const asked = origin ? { channelId: origin.channelId, threadId: origin.threadId } : home;
   // The email itself stays in a room nobody opens: a question's card says whose it is, as an approval's does.
-  const email = origin?.apart ? await emailLine(tx, run.orgId, await authorityOfRun(tx, run)) : null;
+  const email = origin?.apart ? inertLinks(await emailLine(tx, run.orgId, await authorityOfRun(tx, run))) : null;
   // Whoever wrote it can steer the agent's words on the card: no address in them is a link.
   const shown = (text: string) => (email === null ? text : inertLinks(text));
   // Several works may ask in the same timeline, out of order. Each card points back to its own request.

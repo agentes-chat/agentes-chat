@@ -139,8 +139,11 @@ const CHANGES = [
   tool("send_dm"),
   tool("ask_agent"),
 ];
+/** Speaks here for any other run: an email's asks it of a person in their own conversation with the agent. */
+const ASK = tool("ask_user");
 const NOBODY_HERE = [
-  tool("ask_user"),
+  tool("ask_location"),
+  tool("ask_choices"),
   tool("propose_agent"),
   tool("offer_connect_app"),
   tool("react"),
@@ -154,7 +157,7 @@ const REFUSED = [
   tool("complete_mission"),
   tool("tool_nobody_knows"),
 ];
-const EVERY = [...WEB, ...THREAD_READS, ANSWER, ...READS, ...CHANGES, ...NOBODY_HERE, ...REFUSED];
+const EVERY = [...WEB, ...THREAD_READS, ANSWER, ASK, ...READS, ...CHANGES, ...NOBODY_HERE, ...REFUSED];
 const source: ToolSource = { name: "apps", tools: async () => EVERY };
 
 async function world(level: ApprovalsLevel = "risky", options: Parameters<typeof setup>[0] = {}) {
@@ -362,7 +365,8 @@ describe("a stranger's email", () => {
       const authority = await runAuthorityById(f.db, f.org.id, ctx.runId);
       expect(strangerMail(authority)).toBe(true);
       expect(fromApp(authority)).toBe(true);
-      expect(await outcomes(ctx, [...WEB, ...THREAD_READS])).toEqual(all([...WEB, ...THREAD_READS], "ran"));
+      const free = [...WEB, ...THREAD_READS, ASK];
+      expect(await outcomes(ctx, free)).toEqual(all(free, "ran"));
       expect(await outcome(ctx, ANSWER)).toBe(level === "always" ? "asked" : "ran");
       ran.length = 0;
       expect(await outcomes(ctx, [...READS, ...CHANGES])).toEqual(all([...READS, ...CHANGES], "asked"));
@@ -699,7 +703,7 @@ describe("a member's email", () => {
       const authority = await runAuthorityById(f.db, f.org.id, ctx.runId);
       expect(authority).toMatchObject({ kind: "unattended", personId: null, memberId: f.owner.id });
       expect(mailFed(authority) && !strangerMail(authority) && !fromApp(authority)).toBe(true);
-      const free = [...READS, ...THREAD_READS, ...WEB.filter((t) => t.name !== "web_fetch")];
+      const free = [ASK, ...READS, ...THREAD_READS, ...WEB.filter((t) => t.name !== "web_fetch")];
       expect(await outcomes(ctx, free)).toEqual(all(free, "ran"));
       expect(await outcome(ctx, ANSWER)).toBe(level === "always" ? "asked" : "ran");
       const asks = [tool("web_fetch"), ...CHANGES];

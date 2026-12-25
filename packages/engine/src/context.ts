@@ -984,6 +984,8 @@ export const NOT_IN_EMAIL_RUNS = [
   "- What you made goes with your reply as itself",
   "- Numbers you compare",
   "- Data people keep editing",
+  // What `ask_user` is there for is in its own description and in "Where you are".
+  "- When a request is still ambiguous",
   "- To point people to a channel",
   "- Name what the data names",
   "- You work in several conversations",
