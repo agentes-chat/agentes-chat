@@ -1,7 +1,11 @@
-import { memo, type ReactNode, useMemo } from "react";
+import { type ComponentRef, memo, type ReactNode, type RefObject, useMemo } from "react";
 import { StyleSheet, useWindowDimensions, View } from "react-native";
 import Animated, { useAnimatedStyle } from "react-native-reanimated";
-import { cloudSize, FROM_LEFT, SKY_CELL, SkyCloud, SkyField, SkyStars, useSkyLook, useSkyMoves } from "@/sky/PixelSky";
+import type { ArtPlace } from "@/ui";
+import { BAR_FADE } from "@/ui/bar-fade";
+import { useContentWidth } from "@/ui/pane";
+import { useReducedMotion } from "@/ui/theme";
+import { cloudSize, FROM_LEFT, SKY_CELL, SkyCloud, SkyField, SkyStars, useSkyLook, useSkyMoves } from "./PixelSky";
 import {
   BAR_CLOUDS,
   barCloudAt,
@@ -16,25 +20,33 @@ import {
   type SkyPlace,
   smooth,
   uncovered,
-} from "@/sky/pixel-sky";
-import type { ArtPlace } from "@/ui";
-import { BAR_FADE } from "@/ui/bar-fade";
-import { useContentWidth } from "@/ui/pane";
-import { useReducedMotion } from "@/ui/theme";
-import { useTellsSky } from "../launch/fold";
+} from "./pixel-sky";
 
 /** As much of the screen's height as a pull ever uncovers, which stands drawn over the bar. */
 const PULLED_OPEN = 0.36;
 const DEPTHS = ["far", "mid", "near"] as const;
 
+/** Where a place's sky stands. */
+export interface PlaceSkyProps {
+  at: ArtPlace;
+  /**
+   * How far under what the bar holds the sky goes on where nothing of the head stands there (a strip of cards is the
+   * list's own, and scrolls over it): with it every place has the same sky, Conversas' field under the bar or not.
+   */
+  under?: number;
+}
+
 /**
- * The sky behind Conversas' bar and the right hand's field: a field that goes with the page and melts under it, with
- * clouds at three depths that a pull and the scroll leave behind one another. Pulled down, more of the sky comes from
- * over the screen. The home draws again at every message and step, and none of this with it. As the app opens, the
- * whole screen's sky folds into this one (`LaunchSplash`).
+ * The sky behind a place's bar (Conversas, Drive, Agentes, Caixa) and what stands first under it: a field that goes with
+ * the page and melts under it, with clouds at three depths that a pull and the scroll leave behind one another. Pulled
+ * down, more of the sky comes from over the screen. A place draws again at every message and step, and none of this with
+ * it. `root` is the view it is drawn in, whose corner is the screen's while the page rests.
  */
-export const HomeSky = memo(function HomeSky({ at }: { at: ArtPlace }) {
-  const root = useTellsSky(at);
+export const PlaceSky = memo(function PlaceSky({
+  at,
+  under = 0,
+  root,
+}: PlaceSkyProps & { root?: RefObject<ComponentRef<typeof View> | null> }) {
   const look = useSkyLook();
   const moving = useSkyMoves();
   const width = useContentWidth();
@@ -51,7 +63,7 @@ export const HomeSky = memo(function HomeSky({ at }: { at: ArtPlace }) {
       pointerEvents="none"
       accessibilityElementsHidden
       importantForAccessibility="no-hide-descendants"
-      style={[StyleSheet.absoluteFill, FROM_LEFT]}
+      style={[StyleSheet.absoluteFill, FROM_LEFT, { bottom: -under }]}
     >
       <SkyField look={look} width={width} height={tall} melt={SKY_MELT} style={styles.field} />
       {DEPTHS.map((depth) => (
@@ -103,10 +115,10 @@ const BAR_LIFT = 34;
 const BAR_OVER = 96;
 
 /**
- * What Conversas' bar stands on once the list goes under it: the sky's own foot, which the header's comes up to and
- * stops at. Its clouds go up with the list, far slower than it, and come in again from under the bar.
+ * What a place's bar stands on once the list goes under it: the sky's own foot, which the header's comes up to and stops
+ * at. Its clouds go up with the list, far slower than it, and come in again from under the bar.
  */
-export const HomeSkyBar = memo(function HomeSkyBar({ at }: { at: ArtPlace }) {
+export const PlaceSkyBar = memo(function PlaceSkyBar({ at, under = 0 }: PlaceSkyProps) {
   const look = useSkyLook();
   const moving = useSkyMoves();
   const width = useContentWidth();
@@ -119,7 +131,7 @@ export const HomeSkyBar = memo(function HomeSkyBar({ at }: { at: ArtPlace }) {
     const gone = Math.max(0, y.value);
     return {
       opacity: smooth(FOLDS.from, FOLDS.to, gone),
-      transform: [{ translateY: Math.max(0, head.value + SKY_FOOT - BAR_FADE - gone) }],
+      transform: [{ translateY: Math.max(0, head.value + under + SKY_FOOT - BAR_FADE - gone) }],
     };
   });
   const height = BAR_OVER + bar + BAR_FADE;

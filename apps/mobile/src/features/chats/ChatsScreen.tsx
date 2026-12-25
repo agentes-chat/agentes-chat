@@ -17,6 +17,7 @@ import { hydrateSavedChat, hydrateSavedTab } from "@/lib/snapshot";
 import { STORED } from "@/lib/storage";
 import { useOrg } from "@/providers/org";
 import { useRealtime } from "@/providers/realtime";
+import { PlaceSky, PlaceSkyBar } from "@/sky/PlaceSky";
 import {
   type ArtPlace,
   LargeTitleScreen,
@@ -40,7 +41,7 @@ import { betweenGestures, prepareRecent, prepareScreen } from "../chat/prepare-s
 import { useRowMyHandle, useRowNamesComputers } from "../chat/row-data";
 import { useRowEnv } from "../chat/row-env";
 import { whenIdle } from "../chat/screen/reach";
-import { foldClock, useTellsDrawn } from "../launch/fold";
+import { foldClock, useTellsDrawn, useTellsSky } from "../launch/fold";
 import { LOGO_LOOK, pageAt } from "../launch/logic";
 import { chatHref } from "../links/logic";
 import { useOpenStart } from "../me/useStart";
@@ -76,7 +77,6 @@ import {
   useCollapsedSections,
 } from "./HomeSection";
 import { HomeServerError, HomeServerNotice } from "./HomeServerError";
-import { HomeSky, HomeSkyBar } from "./HomeSky";
 import { HomeWidgets } from "./HomeWidgets";
 import { type HidablePart, type HomePart, LAST_PART, setShown, shows } from "./home-layout";
 import { holdChatsHome } from "./home-push";
@@ -131,9 +131,12 @@ const ACCESSORY = alongInAccessory(Platform.OS, Platform.Version);
 const NO_FAVORITES: readonly string[] = [];
 /** The bar's title: the workspace you are in, which the list's scroll folds (one function, so the bar stays as it is). */
 const workspaceTitle = (y: SharedValue<number>) => <WorkspaceTitle y={y} />;
-/** The sky behind the bar, and what of it the bar stands on once the list goes under it. */
+/** The sky behind the bar, which the opening's folds into, and what of it the bar stands on once the list goes under. */
+function HomeSky({ at }: { at: ArtPlace }) {
+  return <PlaceSky at={at} root={useTellsSky(at)} />;
+}
 const sky = (at: ArtPlace) => <HomeSky at={at} />;
-const skyBar = (at: ArtPlace) => <HomeSkyBar at={at} />;
+const skyBar = (at: ArtPlace) => <PlaceSkyBar at={at} />;
 
 /** The list's "See all", pushed: every conversation of the ones it shows. */
 const openWhole = (show: ListFilter) =>
