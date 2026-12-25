@@ -1956,7 +1956,10 @@
     "openPage": "Ganze Seite öffnen",
     "moveUp": "Nach oben",
     "moveDown": "Nach unten",
-    "restoreOrder": "Standardreihenfolge wiederherstellen"
+    "restoreOrder": "Standardreihenfolge wiederherstellen",
+    "hideFromList": "Aus dieser Liste ausblenden",
+    "showInList": "In meiner Liste anzeigen",
+    "hiddenFromList": "Aus deiner Liste ausgeblendet. Im Team und in der Suche weiterhin zu finden."
   },
   "install": {
     "frames": "So installierst du es auf {{system}}",
@@ -2275,7 +2278,9 @@
       "order": "Reihenfolge der Bereiche",
       "orderHint": "Zieh oder nutze die Pfeile. Zum Beispiel Agenten zuerst.",
       "moveSection": "Ziehen, um den Bereich {{name}} zu verschieben, oder klicken für Optionen",
-      "moveTool": "Ziehen, um {{name}} zu verschieben"
+      "moveTool": "Ziehen, um {{name}} zu verschieben",
+      "hiddenAgents": "Ausgeblendete Agenten",
+      "showAgent": "Anzeigen"
     },
     "profileHint": "Name, Foto und @",
     "email": {
@@ -4198,10 +4203,12 @@
     "title": "Das sieht nach einem API-Schlüssel aus",
     "titleSecret": "Das sieht nach einem Schlüssel oder Passwort aus",
     "line": "Er wurde noch nicht gesendet. Alle in dieser Unterhaltung würden ihn lesen.",
+    "skillLine": "Es ist noch nicht gespeichert. Alle, die diesen Skill öffnen können, würden es lesen.",
     "vault": "Im Vault speichern",
     "useAsAi": "Als KI-Schlüssel verwenden",
     "remove": "Entfernen",
     "send": "Trotzdem senden",
+    "saveAnyway": "Trotzdem speichern",
     "saved": "Agenten mit Zugriff verwenden ihn unter dem Namen {{name}}."
   },
   "costlyCard": {
@@ -9948,6 +9955,12 @@
       "due_date_set": "hat das Fälligkeitsdatum auf {{date}} gesetzt",
       "due_date_removed": "hat das Fälligkeitsdatum entfernt",
       "pr_linked": "hat PR #{{number}} verknüpft",
+      "pr_merged": "hat PR #{{number}} gemergt",
+      "pr_merged_open": "hat PR #{{number}} gemergt. Die Arbeit ist noch nicht fertig, deshalb bleibt die Aufgabe {{status}}",
+      "pr_merged_open_criteria_one": "hat PR #{{number}} gemergt. {{count}} Kriterium ist noch offen, deshalb bleibt die Aufgabe {{status}}",
+      "pr_merged_open_criteria_other": "hat PR #{{number}} gemergt. {{count}} Kriterien sind noch offen, deshalb bleibt die Aufgabe {{status}}",
+      "pr_merged_open_steps_one": "hat PR #{{number}} gemergt. {{count}} Unteraufgabe ist noch offen, deshalb bleibt die Aufgabe {{status}}",
+      "pr_merged_open_steps_other": "hat PR #{{number}} gemergt. {{count}} Unteraufgaben sind noch offen, deshalb bleibt die Aufgabe {{status}}",
       "github_linked": "hat es mit GitHub verknüpft",
       "github_unlinked": "hat den GitHub-Link entfernt",
       "after_set": "hat sie nach #{{number}} eingeplant",
@@ -10488,12 +10501,14 @@
       "start": {
         "schedule": "Nach Zeitplan",
         "event": "Bei einem Ereignis",
-        "email": "Beim Eingang einer E-Mail"
+        "email": "Beim Eingang einer E-Mail",
+        "telegram": "Beim Eingang einer Telegram-Nachricht"
       },
       "example": {
         "schedule": "Zum Beispiel jeden Montag um 9 Uhr.",
         "event": "Zum Beispiel, wenn jemand einen Pull Request auf GitHub öffnet.",
         "email": "Nach Ordner, Absender oder Betreff filtern.",
+        "telegram": "Ein privater Chat mit deinem Bot oder eine Nachricht, die ihn erwähnt.",
         "connector": "Nach Empfänger, Absender oder Betreff filtern.",
         "webhook": "Ein anderer Dienst sendet Daten an die URL der Routine."
       },
@@ -10505,6 +10520,7 @@
       "created": "Routine erstellt.",
       "required": "Sag, was der Agent tun soll.",
       "noAgents": "Erstelle einen Agenten, bevor du eine Routine erstellst.",
+      "noTelegram": "Verbinde zuerst einen Telegram-Bot.",
       "parseError": {
         "schedule_unreadable": "Der Zeitraum ließ sich nicht lesen. Versuch „alle 2 Wochen montags um 9 Uhr“.",
         "schedule_never": "Dieser Zeitplan tritt nie ein.",
@@ -18723,7 +18739,7 @@
       "tooFrequent": "Eine Routine läuft höchstens alle 15 Minuten. Wähl ein längeres Intervall.",
       "tooMany": "Dieser Agent hat schon 20 aktive Routinen. Pausier oder lösch zuerst eine.",
       "creatorCannotPost": "Wer die Routine erstellt, muss in der Unterhaltung sein und dort posten dürfen.",
-      "actTakeOver": "Übernimm die Routine, bevor du ihre Anweisungen oder ihren Agent änderst.",
+      "actTakeOver": "Übernimm die Routine, bevor du das änderst.",
       "trustCreatorOnly": "Nur wer die Routine erstellt hat, kann „Kommt aus einem unserer Systeme“ einschalten. Bitte diese Person darum oder übernimm die Routine zuerst.",
       "takeOverNoAccess": "Tritt der Unterhaltung der Routine bei, bevor du sie übernimmst.",
       "agentNotInChannel": "Füg den Agent zuerst zur Unterhaltung hinzu.",

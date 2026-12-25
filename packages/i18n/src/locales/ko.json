@@ -1884,7 +1884,10 @@
     "openPage": "전체 페이지 열기",
     "moveUp": "위로 이동",
     "moveDown": "아래로 이동",
-    "restoreOrder": "기본 순서로 되돌리기"
+    "restoreOrder": "기본 순서로 되돌리기",
+    "hideFromList": "이 목록에서 숨기기",
+    "showInList": "내 목록에 표시",
+    "hiddenFromList": "내 목록에서 숨겼습니다. 팀과 검색에는 그대로 표시됩니다."
   },
   "install": {
     "frames": "{{system}}에 설치하는 방법",
@@ -2203,7 +2206,9 @@
       "order": "섹션 순서",
       "orderHint": "드래그하거나 화살표를 사용하세요. 예를 들어 에이전트를 맨 위로 올릴 수 있어요.",
       "moveSection": "드래그하여 {{name}} 섹션을 옮기거나 클릭하여 옵션 보기",
-      "moveTool": "드래그하여 {{name}} 옮기기"
+      "moveTool": "드래그하여 {{name}} 옮기기",
+      "hiddenAgents": "숨긴 에이전트",
+      "showAgent": "표시"
     },
     "profileHint": "이름, 사진, @",
     "email": {
@@ -4014,10 +4019,12 @@
     "title": "API 키처럼 보여요",
     "titleSecret": "키나 비밀번호처럼 보여요",
     "line": "아직 보내지 않았습니다. 보내면 이 대화의 모든 사람이 볼 수 있습니다.",
+    "skillLine": "아직 저장하지 않았습니다. 저장하면 이 스킬을 열 수 있는 모든 사람이 볼 수 있습니다.",
     "vault": "Vault에 저장",
     "useAsAi": "AI 키로 사용",
     "remove": "지우기",
     "send": "그래도 보내기",
+    "saveAnyway": "그래도 저장",
     "saved": "접근 권한이 있는 에이전트는 {{name}} 이름으로 사용해요."
   },
   "costlyCard": {
@@ -9572,6 +9579,10 @@
       "due_date_set": "마감일을 {{date}}(으)로 정했어요",
       "due_date_removed": "마감일을 없앴어요",
       "pr_linked": "PR #{{number}}을(를) 연결했어요",
+      "pr_merged": "PR #{{number}}을(를) 병합했어요",
+      "pr_merged_open": "PR #{{number}}을(를) 병합했어요. 일이 아직 끝나지 않아서 작업은 {{status}} 상태로 남아요",
+      "pr_merged_open_criteria_other": "PR #{{number}}을(를) 병합했어요. 아직 남은 조건이 {{count}}개 있어서 작업은 {{status}} 상태로 남아요",
+      "pr_merged_open_steps_other": "PR #{{number}}을(를) 병합했어요. 아직 남은 하위 작업이 {{count}}개 있어서 작업은 {{status}} 상태로 남아요",
       "github_linked": "GitHub에 연결했습니다",
       "github_unlinked": "GitHub 링크를 삭제했습니다",
       "after_set": "#{{number}} 다음으로 정했어요",
@@ -10107,12 +10118,14 @@
       "start": {
         "schedule": "정해진 일정에 따라",
         "event": "이벤트가 발생할 때",
-        "email": "이메일을 받을 때"
+        "email": "이메일을 받을 때",
+        "telegram": "Telegram 메시지를 받을 때"
       },
       "example": {
         "schedule": "예를 들어 매주 월요일 오전 9시에 실행합니다.",
         "event": "예를 들어 GitHub에서 풀 리퀘스트가 열리면 실행합니다.",
         "email": "폴더, 보낸 사람 또는 제목으로 필터링하세요.",
+        "telegram": "봇과의 개인 채팅 또는 봇을 멘션한 메시지예요.",
         "connector": "받는 사람, 보낸 사람 또는 제목으로 필터링하세요.",
         "webhook": "다른 서비스가 루틴의 URL로 데이터를 보냅니다."
       },
@@ -10124,6 +10137,7 @@
       "created": "루틴을 만들었어요.",
       "required": "에이전트가 할 일을 적어 주세요.",
       "noAgents": "루틴을 만들기 전에 에이전트를 먼저 만드세요.",
+      "noTelegram": "먼저 Telegram 봇을 연결하세요.",
       "parseError": {
         "schedule_unreadable": "기간을 이해하지 못했어요. “2주마다 월요일 오전 9시”처럼 입력해 보세요.",
         "schedule_never": "이 일정은 절대 실행되지 않아요.",
@@ -18036,7 +18050,7 @@
       "tooFrequent": "루틴은 최대 15분마다 한 번 실행돼요. 더 긴 간격을 고르세요.",
       "tooMany": "이 에이전트에게는 이미 활성 루틴이 20개 있어요. 먼저 하나를 일시 중지하거나 삭제하세요.",
       "creatorCannotPost": "루틴을 만드는 사람은 대화에 참여하고 있고 그곳에 글을 올릴 수 있어야 해요.",
-      "actTakeOver": "지시나 에이전트를 바꾸려면 먼저 루틴을 넘겨받으세요.",
+      "actTakeOver": "이것을 바꾸려면 먼저 루틴을 넘겨받으세요.",
       "trustCreatorOnly": "\"우리 시스템에서 온 호출\"은 루틴을 만든 사람만 켤 수 있어요. 그 사람에게 요청하거나 먼저 루틴을 넘겨받으세요.",
       "takeOverNoAccess": "루틴을 넘겨받으려면 먼저 루틴의 대화에 참여하세요.",
       "agentNotInChannel": "먼저 에이전트를 대화에 추가하세요.",
