@@ -208,7 +208,14 @@ import {
   triageRecordOf,
   triageSnapshot,
 } from "./catch-up-triage";
-import { changesById, changesText, MESSAGE_DELETED, type ToldChanges, toldStep } from "./changed-messages";
+import {
+  changesById,
+  changesText,
+  MESSAGE_DELETED,
+  type ToldChanges,
+  type ToldRun,
+  toldStep,
+} from "./changed-messages";
 import { REACT_TOOL } from "./chat-tools";
 import {
   type CliToolStep,
@@ -352,6 +359,7 @@ import type { ContactOffer } from "./feedback-tools";
 import { deliverySummary } from "./first-delivery";
 import { cancelRunReturns, comesBackHere, FOLLOW_UP_TOOL, runReturns, wakesLater } from "./follow-through";
 import { cutMarked, cutText, dropRestated, hasQuestionMark, isJsonObject, withoutShown } from "./format";
+import { wordsGone } from "./forwarded";
 import { type ModelGateway, ownKeysOnly } from "./gateway";
 import { type CodeSetup, codeStart } from "./git/machine";
 import { agentRepositoryList, repositoriesPrompt } from "./git/repos";
@@ -2318,16 +2326,17 @@ async function executeRunInner(
    */
   const redispatchPending = (reason: ReleaseReason) => releaseInbox(db, deps.pubsub, run, { reason }).catch(() => null);
   /**
-   * The message it answers is deleted still, and stays so until `tx` ends: an Undo at the same moment either comes first
-   * and the run goes on, or finds the run ended and asks it again (`askAgain`).
+   * The message it answers is gone still (`wordsGone`: it was deleted, or all it had was one it passed on that was), and
+   * stays so until `tx` ends: an Undo at the same moment either comes first and the run goes on, or finds the run ended
+   * and asks it again (`askAgain`).
    */
   const staysDeleted = async (tx: Executor) => {
     const [m] = await tx
-      .select({ deletedAt: messages.deletedAt })
+      .select({ body: messages.body, meta: messages.meta, deletedAt: messages.deletedAt })
       .from(messages)
       .where(and(eq(messages.orgId, run.orgId), eq(messages.id, run.triggerMessageId)))
       .for("share");
-    return Boolean(m?.deletedAt);
+    return m !== undefined && wordsGone(m);
   };
   /**
    * The person's message it answers was deleted before it did anything: it ends without a word (ADR 0336 §9), and an
@@ -2354,7 +2363,7 @@ async function executeRunInner(
     await redispatchPending("done");
     return true;
   };
-  if (claimedTrigger?.deletedAt && claimedTrigger.authorType === "person") {
+  if (claimedTrigger?.authorType === "person" && wordsGone(claimedTrigger)) {
     if (await endUnasked()) return;
     // It may be back, with its words.
     claimedTrigger = await getMessage(db, run.orgId, run.triggerMessageId);
@@ -4483,7 +4492,7 @@ async function executeRunInner(
       );
     }
     await saveTranscript(db, t);
-    if (changes.length > 0) await addRunStep(db, run, "context", toldStep(changes));
+    if (changes.length > 0) await addRunStep(db, run, "context", toldStep(changes, told));
     if (rows.length === 0) return told.text;
     // Awaited, not `later`: the Tool Gateway reads it to take a routine's own actions from the run (`readJoined`).
     await addRunStep(db, run, "context", { steeredMessageIds: rows.map((m) => m.id) });
@@ -10186,10 +10195,7 @@ const CUT_RESULT_CHARS = 300;
  * died with the turn), and a posted line is a promise people still wait on. A result from outside (a page, a mail) or
  * of a confidential thread is never written back into the prompt.
  */
-async function cutTurnContext(
-  db: Executor,
-  run: Pick<AgentRun, "id" | "orgId" | "workId" | "triggerMessageId" | "threadRootId">,
-): Promise<CutTurnContext> {
+async function cutTurnContext(db: Executor, run: ToldRun & Pick<AgentRun, "workId">): Promise<CutTurnContext> {
   const steps = schema.agentRunSteps;
   const [last] = await db
     .select({ seq: sql<number | null>`max(${steps.seq})` })

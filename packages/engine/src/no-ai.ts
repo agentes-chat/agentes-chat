@@ -470,15 +470,14 @@ async function restartFailedRun(
     return { runId, created: "created" in next ? next.created : null };
   });
   if (!started) return current(deps.db, failed);
-  await tellRestarted(deps, failed, trigger.id, started);
+  await tellRestarted(deps, failed, started);
   return { agentId: failed.agentId, runId: started.runId };
 }
 
 /** `announceRestart`, or that the message went into the agent's task already at work: said as one sent into it is. */
 export async function tellRestarted(
   deps: { db: Database; pubsub?: PubSub },
-  old: Pick<AgentRun, "orgId" | "agentId">,
-  messageId: string,
+  old: Pick<AgentRun, "orgId" | "agentId" | "triggerMessageId">,
   started: { runId: string; created: AgentRun | null },
 ) {
   if (started.created) await announceRestart(deps.pubsub, started.created);
@@ -498,7 +497,7 @@ export async function tellRestarted(
         type: "agent.run.steered",
         channelId: task.channelId,
         threadId: replyThreadOf(task),
-        messageId,
+        messageId: old.triggerMessageId,
         agentId: old.agentId,
         runId: started.runId,
       });

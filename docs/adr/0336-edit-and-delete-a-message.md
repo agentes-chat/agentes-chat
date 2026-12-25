@@ -212,7 +212,15 @@ itself.
 - **Earlier versions** open with `expand` and the message's id, masked as for people, only where the agent may read the
   message. An edited message's line in the history and in `read_conversation` says so, with that id. Of a deleted one,
   `expand` says only that it is gone.
-- A run started by a stranger's email is told nothing: those are the words of people here.
+- A run started by a stranger's email is told nothing: those are the words of people here. An agent asked from outside
+  the channel hears of its own thread alone, as that is all it reads.
+- **What was passed on to it** (§8) and lost its original has no change of its own, so a row in `message_versions` with
+  `meta.passedOn` and no words says that it lost some or got them back. With nothing left (`wordsGone`) the message is
+  as deleted, for the agent too: the same note, naming who passed it on and not who deleted it, the same quiet end, and
+  the original's Undo asks again. With a comment beside it, or words of another message left, it is told which went and
+  what stands, and what was asked there still waits for its answer.
+- A message sent to a run and deleted before the run read it is read when it comes back: the step says so
+  (`steeredMessageIds`), so what it holds from outside counts and a later change to it is told.
 
 ## Consequences
 

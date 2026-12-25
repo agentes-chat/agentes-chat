@@ -1,7 +1,6 @@
 import { and, asc, type Executor, eq, gt, isNull, ne, schema, sql } from "@agenteschat/db";
 import { cutText, trimEdges } from "./format";
 import type { Message } from "./messages";
-import { askTakenBack } from "./run-inbox";
 import { runColumns, runState } from "./run-state";
 import type { AgentRun } from "./runs";
 import type { ToolDefinition, ToolSource } from "./tools/types";
@@ -394,6 +393,8 @@ export function createPassToolSource(): ToolSource {
     async execute(input, ctx) {
       const policy = await loadReplyPolicy(ctx.db, ctx.orgId, ctx.runId);
       if (!policy?.mayPass) {
+        // Loaded late: `run-inbox.ts` imports this module.
+        const { askTakenBack } = await import("./run-inbox");
         const [run] = await ctx.db.select(runColumns).from(agentRuns).where(eq(agentRuns.id, ctx.runId));
         if (run && (await askTakenBack(ctx.db, run))) return passed(input);
         return { content: "You were addressed directly: answer the person instead.", isError: true };

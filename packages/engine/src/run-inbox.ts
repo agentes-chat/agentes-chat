@@ -29,6 +29,7 @@ import { mayJoin, type RunTrigger, startOrJoinRun, writerFor } from "./dispatch"
 import { isAgentOnlyDm } from "./dms";
 import { publishChannelEvent } from "./events";
 import { cutText } from "./format";
+import { wordsGone } from "./forwarded";
 import type { Message } from "./messages";
 import { callAskOf } from "./notices";
 import { readThreadOf } from "./outsider";
@@ -771,8 +772,9 @@ export const saidToAgent = (agentId: string) => {
 };
 
 /**
- * Whether people deleted what they asked of the run and nobody else waits for its answer: it may end without a word,
- * whatever it owed them. Read from the messages as they are now, so it holds after a restart and an Undo.
+ * Whether what people asked of the run was deleted (`wordsGone`) and nobody else waits for its answer: it may end
+ * without a word, whatever it owed them. Read from the messages as they are now, so it holds after a restart and an
+ * Undo.
  */
 export async function askTakenBack(
   db: Executor,
@@ -783,6 +785,7 @@ export async function askTakenBack(
       id: messages.id,
       authorType: messages.authorType,
       authorAgentId: messages.authorAgentId,
+      body: messages.body,
       meta: messages.meta,
       deletedAt: messages.deletedAt,
     })
@@ -795,7 +798,7 @@ export async function askTakenBack(
       ),
     );
   const people = asked.filter((m) => m.authorType === "person");
-  if (!people.some((m) => m.deletedAt) || people.some((m) => !m.deletedAt)) return false;
+  if (people.length === 0 || !people.every(wordsGone)) return false;
   const trigger = asked.find((m) => m.id === run.triggerMessageId);
   if (trigger?.authorType === "person") return true;
   const own = replyPolicyFor(run, trigger);

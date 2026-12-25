@@ -448,7 +448,9 @@ export async function restoreMessage(
     const files = deps.artifacts && { ...deps.artifacts, ...held };
     if (files) for (const copy of [...(own ? [own] : []), ...passedOn]) await trashCopies(files, copy);
     const { proposals, cards } = await rememberAgain(held, orgId, undo.learned);
-    const asked = await askAgain(tx, after);
+    const asked: Awaited<ReturnType<typeof askAgain>> = [];
+    for (const m of [after, ...passedOn.map((copy) => copy.after)])
+      if (!wordsGone(m)) asked.push(...(await askAgain(tx, m)));
     if (undo.learned.length > 0) await publishListChanged(events.pubsub, orgId, "memory");
     await recordAudit(tx, {
       orgId,
@@ -478,7 +480,7 @@ export async function restoreMessage(
     for (const id of back?.copies ?? []) await restoreArtifact(deps.artifacts, null, orgId, id).catch(() => undefined);
   }
   const view = await tell(deps, back?.after ?? message, back !== null);
-  for (const { old, ...started } of back?.asked ?? []) await tellRestarted(deps, old, messageId, started);
+  for (const { old, ...started } of back?.asked ?? []) await tellRestarted(deps, old, started);
   return view;
 }
 

@@ -583,14 +583,12 @@ export function createContextToolSource(deps: ContextDeps): ToolSource {
           const edited = message.authorType === "person" && message.editedAt && !isConfidential(message.meta);
           const [, ...earlier] = edited ? await versionsOf(ctx.db, message) : [];
           const body = [
-            said(message.body),
+            [said(message.body), forwardedNote(message)].filter(Boolean).join("\n"),
             ...(earlier.length > 0 ? ["Earlier versions, newest first:"] : []),
             ...earlier.map((v) => `[${v.at.slice(0, 16).replace("T", " ")} UTC]: ${said(v.body)}`),
           ].join("\n\n");
           // The posts first, cut to their starts: the result's own limit then falls on the body, never inside one.
-          const content =
-            only ??
-            [outsideContextNote(message.meta, { cutFor: id }), body, forwardedNote(message)].filter(Boolean).join("\n");
+          const content = only ?? [outsideContextNote(message.meta, { cutFor: id }), body].filter(Boolean).join("\n");
           return {
             content: `${from([message.channelId])}${content}`,
             ...(carriesOutside(message.meta) ? { outside: true as const } : {}),

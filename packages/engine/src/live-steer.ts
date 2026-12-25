@@ -3,7 +3,7 @@ import type { PubSub } from "@agenteschat/adapters";
 import { and, type Database, type Executor, eq, inArray, isNull, lt, ne, or, schema, sql } from "@agenteschat/db";
 import { mailNote, mailOf, mailText } from "./agent-mail/prompt";
 import type { SteerMessage, SteerReply } from "./brains/types";
-import { changesText, type MessageChange, toldStep, untoldChanges } from "./changed-messages";
+import { changesText, type MessageChange, type ToldRun, toldStep, untoldChanges } from "./changed-messages";
 import { confidentialThread, isConfidential, stubOf, thinksAsThread, unsealed } from "./confidential";
 import { appWho, attachedLine, taskNotice } from "./context";
 import { publishChannelEvent } from "./events";
@@ -269,6 +269,8 @@ export async function readAtToolBoundary(
       status: agentRuns.status,
       triggerMessageId: agentRuns.triggerMessageId,
       threadRootId: agentRuns.threadRootId,
+      agentId: agentRuns.agentId,
+      channelId: agentRuns.channelId,
       pendingMessageIds: agentRuns.pendingMessageIds,
       changes: untoldChanges,
     })
@@ -284,10 +286,7 @@ export async function readAtToolBoundary(
  * What changed of the messages the turn already read (`untoldChanges`), whatever the brain: a live turn is handed new
  * messages only. The executing instance hears of it to keep the same words in the run's transcript.
  */
-async function changesAtBoundary(
-  deps: { db: Database; pubsub?: PubSub },
-  run: Pick<RunRow, "id" | "orgId" | "triggerMessageId" | "threadRootId">,
-) {
+async function changesAtBoundary(deps: { db: Database; pubsub?: PubSub }, run: ToldRun) {
   const told = await deps.db.transaction(async (tx) => {
     const own = eq(agentRuns.id, run.id);
     // Read once the lock is held: two calls that end together would both find the same change untold. Not `for update`,
@@ -296,10 +295,10 @@ async function changesAtBoundary(
     const [row] = await tx.select({ changes: untoldChanges }).from(agentRuns).where(own);
     const changes = row?.changes ?? [];
     if (changes.length === 0) return null;
-    const { text } = await changesText(tx, run, changes);
+    const told = await changesText(tx, run, changes);
     // `live`: only this turn read it, so a turn sent again in its place is told it again (`cutTurnContext`).
-    await addRunStep(tx, run, "context", { ...toldStep(changes), live: true });
-    return text ? { text, changes } : null;
+    await addRunStep(tx, run, "context", { ...toldStep(changes, told), live: true });
+    return told.text ? { text: told.text, changes } : null;
   });
   if (!told) return null;
   await deps.pubsub

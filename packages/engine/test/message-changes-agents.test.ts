@@ -5,6 +5,7 @@ import type { ModelRequest } from "@agenteschat/providers";
 import {
   addRunStep,
   createAgent,
+  createChannel,
   createContextToolSource,
   createJobHandlers,
   createPassToolSource,
@@ -13,6 +14,7 @@ import {
   editMessage,
   insertMessage,
   moveToBackground,
+  openDm,
   postPersonMessage,
   RUN_STALE_MS,
   recoverStaleRuns,
@@ -22,6 +24,7 @@ import {
 } from "../src";
 import { changesText, untoldChanges } from "../src/changed-messages";
 import { readAtToolBoundary } from "../src/live-steer";
+import { runItselfReadOutside } from "../src/outside";
 import { releaseInbox } from "../src/run-inbox";
 import { computerAgent, justBefore, scriptedComputerBrain, statusOf } from "./engine-brains-fixtures";
 import { type Fixture, setup } from "./fixtures";
@@ -379,6 +382,179 @@ test("the next run here is told what changed since the last one read it, once", 
   expect(read[2]).not.toContain("deleted a message");
 });
 
+describe("a message forwarded to it whose original is deleted", () => {
+  /** A place the agent isn't in. */
+  const elsewhere = async () =>
+    (await createChannel(f.db, f.owner.id, f.org.id, { name: "diretoria", visibility: "private" })).id;
+  const write = (channelId: string, body: string, extra: Extra = {}) =>
+    postPersonMessage({ db: f.db, pubsub: f.pubsub, files: f.artifactDeps }, f.owner.id, f.org.id, channelId, {
+      body,
+      ...extra,
+    });
+  const ownDm = async () => (await openDm(f.db, f.owner.id, f.org.id, { agentId: f.agent.id })).id;
+
+  test("with nothing added: told once as of a deleted message, with none of its words, and it may end without one", async () => {
+    let source = "";
+    const { read, reply } = reader((n) => (n < 3 ? "TOOL" : ""));
+    f = await setup({
+      reply,
+      toolSources: [
+        lookup(async () => {
+          if (source) await remove(source);
+          source = "";
+        }),
+      ],
+    });
+    source = (await write(await elsewhere(), "o preço do abacaxi")).id;
+    await write(await ownDm(), "", { forward: source });
+    await drain();
+    expect(read).toHaveLength(3);
+    expect(read[0]).toContain("o preço do abacaxi");
+    const [, note] = read[1]?.split("[What ") ?? [];
+    expect(note).toMatch(
+      /^\S.* forwarded in a message you were working on, sent .* UTC, was deleted since\. Don't act on it/,
+    );
+    expect(note).toContain("Stop what it asked for");
+    expect(note).not.toContain("abacaxi");
+    expect(read[2]?.split("was deleted since")).toHaveLength(2);
+    expect(await said()).toEqual([]);
+    expect((await runs()).map((r) => [r.status, r.error])).toEqual([["done", null]]);
+  });
+
+  test("before its run begins: it ends without a word or a call to the model, and the original's Undo asks it again", async () => {
+    const { read, reply } = reader();
+    f = await setup({ reply });
+    const source = await write(await elsewhere(), "o preço do abacaxi");
+    await write(await ownDm(), "", { forward: source.id });
+    await remove(source.id);
+    await drain();
+    expect(read).toEqual([]);
+    expect(await said()).toEqual([]);
+    const [quiet] = await runs();
+    expect(quiet).toMatchObject({ status: "done", error: null, replyMessageId: null });
+    expect(await steps(quiet?.id as string)).toHaveLength(1);
+    await restore(source.id);
+    await drain();
+    expect(read).toHaveLength(1);
+    expect(read[0]).toContain("o preço do abacaxi");
+    expect(await said()).toEqual(["Resposta 1"]);
+    expect(await runs()).toHaveLength(1);
+  });
+
+  test("with a comment: what was asked beside it still waits for its answer; back, it is told so", async () => {
+    let source = "";
+    let call = 0;
+    const { read, reply } = reader((n) => (n < 4 ? "TOOL" : n === 4 ? "" : "Resumi."));
+    f = await setup({
+      reply,
+      toolSources: [
+        lookup(async () => {
+          call++;
+          // Gone; back; gone and back before it is told of either.
+          if (call !== 2) await remove(source);
+          if (call !== 1) await restore(source);
+        }),
+      ],
+    });
+    source = (await write(await elsewhere(), "o preço do abacaxi")).id;
+    await write(await ownDm(), "resume isso", { forward: source });
+    await drain();
+    expect(read[1]).toMatch(
+      /\[What \S.* forwarded in a message you were working on \(id .*\) was deleted since\. Don't act on that or repeat what it said\. The rest stands, and now reads: resume isso/,
+    );
+    expect(read[1]).not.toContain("Stop what it asked for");
+    expect(read[2]?.split("was deleted, and is back. It reads: resume isso")).toHaveLength(2);
+    expect(read[2]?.split("is back. It reads")[1]).toContain("o preço do abacaxi");
+    expect(read[3]?.split("forwarded in a message")).toHaveLength(read[2]?.split("forwarded in a message").length ?? 0);
+    // It ended its turn without a word: asked for the answer it owes.
+    expect(await said()).toEqual(["Resumi."]);
+  });
+
+  test("only the one quoted in it: told of that part, and what is left", async () => {
+    f = await setup();
+    const secret = await elsewhere();
+    const first = await write(secret, "o preço do abacaxi");
+    const middle = await write(secret, "olha a tabela", { forward: first.id });
+    const last = await write(await ownDm(), "resume isso", { forward: middle.id });
+    const [run] = await runs();
+    if (!run) throw new Error("no run");
+    await remove(first.id);
+    const [found] = await f.db.select({ changes: untoldChanges }).from(schema.agentRuns);
+    expect(found?.changes).toMatchObject([{ kind: "delete", messageId: last.id, passedOn: true }]);
+    const { text, triggerGone } = await changesText(f.db, run, found?.changes ?? []);
+    expect(triggerGone).toBe(false);
+    expect(text).toContain("[Part of what ");
+    expect(text).toContain("olha a tabela");
+    expect(text).not.toContain("abacaxi");
+  });
+
+  test("the next run here is told, once", async () => {
+    const { read, reply } = reader();
+    f = await setup({ reply });
+    const source = await write(await elsewhere(), "o preço do abacaxi");
+    const dm = await ownDm();
+    await write(dm, "guarda isso", { forward: source.id });
+    await drain();
+    await remove(source.id);
+    await write(dm, "e agora?");
+    await drain();
+    expect(read[1]).toContain("forwarded in a message of this conversation (id ");
+    expect(read[1]).not.toContain("abacaxi");
+    await write(dm, "obrigado");
+    await drain();
+    expect(read[2]).not.toContain("forwarded in a message of this conversation");
+  });
+});
+
+test("one that joined a run and was deleted unread counts as read once it is back, outside words included", async () => {
+  const ids: string[] = [];
+  let call = 0;
+  const { read, reply } = reader((n) => (n < 4 ? "TOOL" : "Pronto."));
+  f = await setup({
+    reply,
+    toolSources: [
+      lookup(async () => {
+        call++;
+        if (call === 1) {
+          ids.push((await post("@dev vê isso", { threadId: ids[0], meta: { readOutside: true } })).id);
+          await remove(ids[1] as string);
+        } else if (call === 2) await restore(ids[1] as string);
+        else if (call === 3) await remove(ids[1] as string);
+      }),
+    ],
+  });
+  ids.push((await post("@dev publica a nota")).id);
+  await drain();
+  expect(read[1]).not.toContain("vê isso");
+  expect(read[2]).toContain("brought back a message");
+  expect(read[3]).toContain("deleted a message you were working on");
+  const [run] = await runs();
+  if (!run) throw new Error("no run");
+  expect((await steps(run.id)).flatMap((s) => (s.data.steeredMessageIds as string[]) ?? [])).toEqual(ids.slice(1));
+  expect(await runItselfReadOutside(f.db, f.org.id, run.id)).toBe(true);
+});
+
+test("asked from outside the channel, it is told of its own thread alone", async () => {
+  f = await setup();
+  const other = await post("o aluguel vence dia 5");
+  const m = await post("@dev oi");
+  const [run] = await runs();
+  if (!run) throw new Error("no run");
+  const change = [other, m].map(({ id: messageId }) => ({
+    id: crypto.randomUUID(),
+    kind: "edit" as const,
+    messageId,
+    passedOn: false,
+  }));
+  expect((await changesText(f.db, run, change)).text).toContain("aluguel");
+  await f.db
+    .delete(schema.channelMembers)
+    .where(and(eq(schema.channelMembers.channelId, f.general.id), eq(schema.channelMembers.agentId, f.agent.id)));
+  const { text } = await changesText(f.db, run, change);
+  expect(text).toContain("@dev oi");
+  expect(text).not.toContain("aluguel");
+});
+
 test("one message edited many times hides no other change", async () => {
   const { read, reply } = reader();
   f = await setup({ reply });
@@ -396,7 +572,7 @@ test("one message edited many times hides no other change", async () => {
 
 describe("whose words a run is told", () => {
   const change = (messageId: string, kind: "edit" | "restore" = "edit") => [
-    { id: crypto.randomUUID(), kind, messageId },
+    { id: crypto.randomUUID(), kind, messageId, passedOn: false },
   ];
   /** A run started by a message like this one, in its own place. */
   const startedBy = async (message: Pick<Parameters<typeof insertMessage>[1], "author" | "meta">) => {
@@ -672,6 +848,11 @@ test("expand opens a message's earlier versions, and says of a deleted one only 
   );
   expect(opened).not.toContain("tr0ub4dor");
   expect(await call("read_conversation", {})).toContain(`, edited (before: expand ${m.id}) `);
+  const passed = await post("olha", { forward: m.id });
+  await edit(passed.id, "olha isso");
+  expect(await call("expand", { item_id: passed.id })).toMatch(
+    /^olha isso\n\[They forwarded a message[\s\S]*às 11h[\s\S]*\n\nEarlier versions, newest first:\n\n\[.* UTC\]: olha$/,
+  );
   await remove(m.id);
   const gone = await call("expand", { item_id: m.id });
   expect(gone).toContain("deleted by who wrote it");
