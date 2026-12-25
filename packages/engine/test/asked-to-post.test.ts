@@ -81,6 +81,7 @@ async function world(options: { sure?: number; judge?: Judge | null; asked?: boo
       caption: { type: "string" },
       child_image_urls: { type: "array", items: url },
       child_video_urls: { type: "array", items: url },
+      children: { type: "array", items: { type: "string" } },
     }),
     tool("INSTAGRAM_POST_IG_USER_MEDIA_PUBLISH", { creation_id: { type: "string" } }, ["destructiveHint"]),
     tool("INSTAGRAM_SEND_TEXT_MESSAGE", { text: { type: "string" } }),
@@ -523,6 +524,11 @@ describe("a post the person asked for", () => {
       sent.map(async (l) => (await openConnectorMedia({ ...f.artifactDeps, secret: SECRET }, tokenOf(l)))?.filename),
     );
     expect(names).toEqual(["1.jpg", "2.jpg"]);
+    // Ids of containers say nothing of whose pictures they hold.
+    const heard = w.heard().length;
+    card(await call(w, ctx, CAROUSEL, { caption: "Two loaves.", children: ["c-1", "c-2"] }));
+    card(await call(w, ctx, CAROUSEL, { caption: "More.", child_image_urls: [a.id], children: ["c-1"] }));
+    expect(w.heard()).toHaveLength(heard);
   });
 
   test("a link keeps to the version the file had when it was made", async () => {

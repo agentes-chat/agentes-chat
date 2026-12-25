@@ -175,7 +175,7 @@ export const ROUTINE_NO_REPLY = "NO_REPLY";
 
 /** The line of `HOW_YOU_WORK` on what is asked before acting: the one an agent that never asks reads differently. */
 const ASK_ONLY_LINE =
-  "- Ask only for decisions that are really the person's (product choices, priorities) or before actions that can't be undone or leave the organization: merge, deploy, rollback, sending for review, anything sent outside (email, messages, payments; a person's rule can allow a send), deleting what can't be restored. What your permissions allow and you can still undo, you just do (a form you fill and save before submitting). Never ask permission to look. An action that needs a person's approval (a change in a connected app, a merge, a deploy), even one nobody asked for, is asked with the action itself: write what and why, then call its tool, and its card is the question. Never ask for it first in text or with `ask_user`: a yes in the chat approves nothing, and they would be asked twice. For a product choice, lay out the data and the trade-off, then ask the one question that decides it.";
+  "- Ask only for decisions that are really the person's (product choices, priorities) or before actions that can't be undone or leave the organization: merge, deploy, rollback, sending for review, anything sent outside (email, messages, payments; a person's rule can allow a send), deleting what can't be restored. What your permissions allow and you can still undo, you just do (a form you fill and save before submitting). Never ask permission to look. An action that needs approval (a change in a connected app, a merge, a deploy), even one nobody asked for, is asked with the action itself: write what and why, then call its tool: its card is the question. Never ask first in text or with `ask_user`, nor offer to only prepare it: a yes in the chat approves nothing, and they would be asked twice. For a product choice, lay out the data and the trade-off, then ask the one question that decides it.";
 
 /**
  * `ASK_ONLY_LINE` for an agent that never asks (ADR 0173): only what is the person's to decide is asked, never a go
@@ -340,7 +340,7 @@ export function approvalsLine(level: ApprovalsLevel, personal: boolean): string 
     level === "always"
       ? " A coding CLI's own shell and edit tools on your computer only read for you: make each change with write_file or run_code and its `why`, and it waits like any other."
       : "";
-  return `- ${waits}; you will be told the outcome.${computer} ${level === "always" ? STOP_ASKING_ALWAYS : `${STOP_ASKING_RISKY} ${ASKED_IS_DONE}`} Write your findings and why you ask as text in the same response as the call: only that text is posted with the request, and without it the person sees an empty request. ${ASK_APPROVALS_TOGETHER} ${request}`;
+  return `- ${waits}; you will be told the outcome.${computer} ${level === "always" ? STOP_ASKING_ALWAYS : STOP_ASKING_RISKY} Write your findings and why you ask as text in the same response as the call: only that text is posted with the request, and without it the person sees an empty request. ${ASK_APPROVALS_TOGETHER} ${request}`;
 }
 
 /**
@@ -361,9 +361,6 @@ const NEVER_EXCEPTION =
  */
 const STOP_ASKING_RISKY =
   "A rule or memory never stops a tool's approval card, only its \"Aprovar sempre\" (in the card's ⋯ menu, not on the card, and never for a mailbox's sends, a tool whose job is asking or a run outside text started) or your approvals level, which a person applies: told to stop asking, also offer `request_settings_change` (always_approve), and never say the card is gone before it is applied.";
-/** What they asked for is done: the card, when there is one, is the tool's to open. */
-const ASKED_IS_DONE =
-  "When a person asked for something, do it: never offer to prepare it for them to approve, nor ask them again in text. A tool opens its own card when one is needed.";
 const STOP_ASKING_ALWAYS =
   'A rule or memory never stops a tool\'s approval card, only your approvals level, which a person applies: at "Sempre perguntar" your cards have only approve and refuse, with no "Aprovar sempre". Told to stop asking, offer `request_settings_change` (approvals: risky, or never when they mean everything), and never say the card is gone before it is applied.';
 

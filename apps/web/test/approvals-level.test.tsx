@@ -37,7 +37,7 @@ describe("Aprovações on an agent's page", () => {
     const options = within(dialog).getAllByRole("radio");
     expect(options.map((o) => o.textContent)).toEqual([
       "Sempre perguntarPergunta antes de mudar qualquer coisa, aqui, no computador ou em um app.",
-      "Só o arriscadoPergunta antes de enviar, pagar ou apagar de vez.",
+      "Só o arriscadoPergunta antes de enviar, pagar ou apagar de vez. Posts que você pediu saem sem perguntar de novo.",
       "Nunca perguntarNão pergunta nada, nem em merge, deploy e pagamentos.",
     ]);
     expect(options.map((o) => o.getAttribute("aria-checked"))).toEqual(["false", "true", "false"]);
