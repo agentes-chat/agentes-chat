@@ -3,6 +3,7 @@ import { and, type Database, eq, inArray, isNull, like, or, schema, sql } from "
 import { isCustomModel, isKnownModel, isOpenRouterModel } from "@agenteschat/providers";
 import { ROUTINE_PROMPT_MAX } from "@agenteschat/tokens/routines";
 import { driveFolder, isIdHandle, isSecretFile } from "@agenteschat/ui/names";
+import { agentGroupViews, createAgentGroup, moveAgentToGroup } from "./agent-groups";
 import { createAgent, freeHandle, HANDLE_PATTERN, updateAgent } from "./agents";
 import { type AgentAppearance, setAgentAppearance, validateAppearance } from "./appearance";
 import { ARTIFACT_LIMITS, type ArtifactDeps, createFileArtifact } from "./artifacts";
@@ -22,7 +23,17 @@ import { localDate, nextOccurrence, normalizeRule, type ScheduleRule } from "./r
 import { type ParsedSkill, parseSkillMarkdown, saveSkill, setAgentSkills } from "./skills";
 import { canonicalJson } from "./tools/json-schema";
 
-const { importItems, agents, skills, channels, channelMembers, routines, contextItems, organizationMembers } = schema;
+const {
+  importItems,
+  agentGroups,
+  agents,
+  skills,
+  channels,
+  channelMembers,
+  routines,
+  contextItems,
+  organizationMembers,
+} = schema;
 
 // The bundle (ADR 0055). Mirrors `MigrationBundle` in packages/client/src/api/types.ts; the route validates it.
 
@@ -62,6 +73,8 @@ export interface BundleAgent {
    * make an agent stricter, never wider.
    */
   approvals?: "always" | "never";
+  /** Its department's name there: set when it is made, never by a later import, and out of its hash like the model. */
+  department?: string;
 }
 
 export interface BundleSkill {
@@ -145,6 +158,8 @@ export interface ImportItemResult {
   targetId?: string;
   /** A new agent's own approvals level from the bundle; none: it follows the workspace's. */
   approvals?: "always" | "never";
+  /** The department a new agent goes to: the workspace's own of that name, else one made with it. */
+  department?: string;
 }
 
 export interface ImportInput {
@@ -175,6 +190,7 @@ const FIELD = {
   agentName: 80,
   role: 200,
   instructions: 50_000,
+  department: 80,
   channelName: 80,
   topic: 500,
   routineName: 120,
@@ -210,7 +226,9 @@ export interface ImportState {
   /** This workspace's right hand (ADR 0137), where a bundle's right hand lands. */
   rightHand: string | null;
   now: Date;
-  /** The importer manages agents: only then does a bundle's `never` (no approvals) land. */
+  /** The names of the workspace's departments. */
+  departments: string[];
+  /** The importer manages agents: only then do a bundle's `never` (no approvals) and its departments land. */
   manageAgents?: boolean;
 }
 
@@ -249,6 +267,9 @@ function fit(text: string, max: number, field: string, trimmed: string[]) {
   trimmed.push(field);
   return text.slice(0, max);
 }
+
+/** Two departments with this in common have one name (`requireNameFree` in agent-groups.ts). */
+const sameName = (name: string) => name.trim().toLowerCase();
 
 /** What OpenBot.run calls an agent nobody named. */
 const UNNAMED = /^new agent$/i;
@@ -321,7 +342,9 @@ function triggerProblem(trigger: BundleTrigger, now: Date): ImportSkipReason | n
  * free one, given over every agent of the bundle, picked or not; a public
  * channel that exists is joined (`update` with `exists`); text that looks
  * like a credential is never brought; fields are cut to our limits
- * (`trimmed`). Items come in dependency order: skills, agents, channels,
+ * (`trimmed`). A new agent goes to the department of the bundle's name, whatever
+ * its case; two of that name here can't be told apart, so it goes to none.
+ * Items come in dependency order: skills, agents, channels,
  * routines, notes.
  */
 export function planImport(input: ImportInput, state: ImportState): { items: PlannedItem[] } {
@@ -416,6 +439,15 @@ export function planImport(input: ImportInput, state: ImportState): { items: Pla
       newHandles.set(key, handle);
     }
   }
+  const departments = new Map<string, string | undefined>();
+  for (const name of state.departments)
+    departments.set(sameName(name), departments.has(sameName(name)) ? undefined : name);
+  const departmentOf = (wanted = "") => {
+    const name = wanted.trim().slice(0, FIELD.department).trim();
+    if (!name || secret(name)) return undefined;
+    if (!departments.has(sameName(name))) departments.set(sameName(name), name);
+    return departments.get(sameName(name));
+  };
   for (const a of bundle.agents) {
     // Every workspace has its own right hand: an import never makes one, it brings its routines and notes to this one.
     if (a.builtin === "right_hand") {
@@ -427,9 +459,9 @@ export function planImport(input: ImportInput, state: ImportState): { items: Pla
     }
     const r = read.get(a.key);
     if (!r || !take("agent", a.key)) continue;
-    // The model and how much it asks are chosen here when the agent is created (onboarding picks a model the
-    // workspace's key runs): never a change at the source.
-    const { approvals: wantedApprovals, ...hashed } = a;
+    // The model, how much it asks and its department are chosen here when the agent is created (onboarding picks a
+    // model the workspace's key runs): never a change at the source.
+    const { approvals: wantedApprovals, department: wantedDepartment, ...hashed } = a;
     const hash = digest({ ...hashed, model: null });
     const item = { kind: "agent" as const, key: a.key, label: r.name || a.handle || a.key, hash };
     if (!r.name) {
@@ -460,12 +492,14 @@ export function planImport(input: ImportInput, state: ImportState): { items: Pla
       step.action === "create" && (wantedApprovals === "always" || (wantedApprovals === "never" && state.manageAgents))
         ? wantedApprovals
         : undefined;
+    const department = step.action === "create" && state.manageAgents ? departmentOf(wantedDepartment) : undefined;
     add({
       ...item,
       ...step,
       ...(step.action === "create" && a.model && !model ? { reason: "model_not_in_catalog" as const } : {}),
       ...(handle !== r.wanted ? { renamedTo: handle } : {}),
       ...(approvals ? { approvals } : {}),
+      ...(department ? { department } : {}),
       trimmed,
       work: { kind: "agent", name, handle, role, instructions, model, look, skills: a.skills, approvals },
     });
@@ -614,7 +648,7 @@ export async function loadImportState(
       a.updatedAt.getTime() - b.updatedAt.getTime(),
   );
   const targets = (kind: ImportItemKind) => rows.filter((r) => r.kind === kind).map((r) => r.targetId);
-  const [agentRows, skillRows, channelRows, routineRows, noteRows, people] = await Promise.all([
+  const [agentRows, skillRows, channelRows, routineRows, noteRows, people, departments] = await Promise.all([
     db
       .select({
         id: agents.id,
@@ -655,6 +689,7 @@ export async function loadImportState(
       .select({ handle: organizationMembers.handle })
       .from(organizationMembers)
       .where(eq(organizationMembers.orgId, orgId)),
+    db.select({ name: agentGroups.name }).from(agentGroups).where(eq(agentGroups.orgId, orgId)),
   ]);
   const agentById = new Map(agentRows.map((a) => [a.id, a]));
   // A note merged or archived by memory upkeep still counts as there; only a deleted one is gone.
@@ -700,6 +735,7 @@ export async function loadImportState(
       ]),
     ),
     rightHand: agentRows.find((a) => a.builtin === "right_hand")?.id ?? null,
+    departments: departments.map((d) => d.name),
     now,
   };
 }
@@ -731,7 +767,8 @@ function failure(error: unknown): ImportSkipReason {
  * Plans the bundle (`dryRun`: only that, nothing is written) or applies the
  * picked items through the usual create functions, in dependency order:
  * skills, agents (look, skills turned on), channels (agents and auto-reply),
- * routines (active, like one made by hand), notes. Each item stands alone (a failure is
+ * routines (active, like one made by hand), notes, then the new agents'
+ * departments. Each item stands alone (a failure is
  * reported and the rest goes on) and leaves a provenance row as soon as it
  * exists, so running it again picks up where it stopped. One audit entry,
  * `import.applied`. Admins only (`manage_agents`); never brings chat history.
@@ -952,6 +989,24 @@ export async function applyImport(
           off.map((skillId) => ({ skillId, enabled: true })),
         );
       }
+    }
+  }
+
+  // The new agents' departments, one made only with an agent in it. One that can't be (the workspace is at its limit)
+  // leaves its agents in none, and the result says so.
+  const byDepartment = new Map<string, PlannedItem[]>();
+  for (const i of plan.items)
+    if (i.department && i.action === "create" && i.targetId)
+      byDepartment.set(i.department, [...(byDepartment.get(i.department) ?? []), i]);
+  const groups = byDepartment.size > 0 ? await agentGroupViews(db, orgId) : [];
+  for (const [name, items] of byDepartment) {
+    const agentIds = items.map((i) => i.targetId as string);
+    const group = groups.find((g) => g.name === name);
+    try {
+      if (!group) await createAgentGroup({ db, pubsub }, actorId, orgId, { name, agentIds });
+      else for (const id of agentIds) await moveAgentToGroup({ db, pubsub }, actorId, orgId, id, { groupId: group.id });
+    } catch {
+      for (const i of items) delete i.department;
     }
   }
 
