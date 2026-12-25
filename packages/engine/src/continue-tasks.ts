@@ -1,20 +1,25 @@
-import { and, eq, inArray, schema } from "@agenteschat/db";
+import { and, eq, inArray, schema, sql } from "@agenteschat/db";
 import { recordAudit } from "./audit";
 import { forgetOrgReads } from "./cache";
+import { requireChannelAccess } from "./channels";
 import { continueRun } from "./continue-run";
-import { creditStops } from "./credit-stops";
+import { creditStops, routineMayRunAgain } from "./credit-stops";
 import { startOrJoinRun } from "./dispatch";
 import { ConflictError } from "./errors";
 import { continuedTranscript, type Transcript } from "./executor";
 import { getMessage, insertMessage } from "./messages";
 import { type AnswerNowDeps, announceRestart, answerable, restartRuns } from "./no-ai";
 import { requireActiveMembership } from "./organizations";
-import { type AgentRun, addRunStep, replyThreadOf } from "./runs";
+import { type AgentRun, addRunStep, replyThreadOf, wentOnSql } from "./runs";
 import { standingRefusal } from "./standing";
 import { runStretchOf } from "./stretch";
 import { continuePausedRuns } from "./usage-pause";
 
 const { agentRuns, users } = schema;
+
+/** `creditStops` is read from a cache: what went on since, another press's work included, isn't started a second time. */
+const stillStopped = () => sql`not ${wentOnSql(sql`agent_runs.id`)}
+  and (not agent_runs.background or ${routineMayRunAgain()})`;
 
 /**
  * "Continue" on several tasks (the task manager): runs paused near a limit go on (`continuePausedRuns`), and those that
@@ -48,12 +53,15 @@ export async function continueTasks(
   if (hold) refused = hold;
   else if (ids.length > 0) {
     const rows = await answerable(db)
-      .where(and(eq(agentRuns.orgId, orgId), inArray(agentRuns.id, ids), eq(agentRuns.status, "failed")))
+      .where(
+        and(eq(agentRuns.orgId, orgId), inArray(agentRuns.id, ids), eq(agentRuns.status, "failed"), stillStopped()),
+      )
       .orderBy(agentRuns.createdAt);
     for (const row of rows)
       await attempt(async () => {
         if (row.run.background) return runRoutineOf(deps, userId, row.run);
         if (row.run.workId) return (await continueRun(deps, userId, orgId, row.run.id)) ? 1 : 0;
+        await requireChannelAccess(db, userId, orgId, row.run.channelId);
         const { runs, worked } = await restartRuns(deps, userId, orgId, membership, [row], { goesOn: true });
         for (const run of worked) if (await goOnFrom(deps, userId, run)) return 1;
         return runs.length;
@@ -99,7 +107,7 @@ async function goOnFrom(deps: AnswerNowDeps, userId: string, stopped: AgentRun):
     const [moved] = await tx
       .update(agentRuns)
       .set({ triggerMessageId: stopped.id })
-      .where(and(own, eq(agentRuns.triggerMessageId, trigger.id)))
+      .where(and(own, eq(agentRuns.triggerMessageId, trigger.id), sql`not ${wentOnSql(sql`agent_runs.id`)}`))
       .returning({ id: agentRuns.id });
     if (!moved) return null;
     // Nobody brings it in this time: a person asked for it.

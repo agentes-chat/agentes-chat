@@ -380,7 +380,7 @@ const notRestartable = () =>
  * from another's conversation had worked before its first step: the steps are on the run it goes on from.
  */
 async function didWork(db: Executor, run: AgentRun, redo = false) {
-  if ((run.transcript as { request?: string } | null)?.request !== undefined) return true;
+  if ((run.transcript as { goesOn?: true } | null)?.goesOn) return true;
   const [step] = await db
     .select({ id: agentRunSteps.id })
     .from(agentRunSteps)

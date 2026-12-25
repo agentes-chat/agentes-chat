@@ -13,12 +13,13 @@ const CREDIT_STOPS_MAX = 500;
 /**
  * A routine's run goes on as "Run now", from the start: only the latest firing, and only when it had done nothing that
  * would be done twice (what a CLI did in its session leaves no step). An event's firing can't be repeated: its event
- * went with it.
+ * went with it. One a person turned off since stays off; a one-time routine is off once it fired.
  */
-const routineMayRunAgain = () => sql`(agent_runs.brain_session_id is null
+export const routineMayRunAgain = () => sql`(agent_runs.brain_session_id is null
   and not exists (select 1 from ${agentRunSteps} where ${agentRunSteps.runId} = agent_runs.id and ${workStep(false)})
   and exists (
     select 1 from routine_runs rr join routines rt on rt.id = rr.routine_id and rt.deleted_at is null
+      and (rt.active or rt.paused_reason is not null or rt.trigger_type = 'once')
     where rr.agent_run_id = agent_runs.id and rr.trigger <> 'event' and rr.status not in ('reported', 'silent')
       and not exists (select 1 from routine_runs nx where nx.routine_id = rr.routine_id and nx.at > rr.at
         and (nx.agent_run_id is not null or nx.status = 'queued'))))`;

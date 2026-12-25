@@ -11,17 +11,21 @@ import {
   createAgent,
   createIssue,
   drainOutbox,
+  enableCaches,
   endWork,
   ForbiddenError,
   moveToBackground,
   openPersonAgentDm,
   postPersonMessage,
+  removeChannelMember,
   runAuthorityById,
   sendNote,
   setOrgStanding,
   type ToolSource,
   taskManager,
 } from "../src";
+import { caches } from "../src/cache";
+import { creditStops } from "../src/credit-stops";
 import { addMember, type Fixture, setup } from "./fixtures";
 import { channelRoutine, fire } from "./routine-fixtures";
 
@@ -31,7 +35,10 @@ import { channelRoutine, fire } from "./routine-fixtures";
  */
 
 let f: Fixture;
-afterEach(() => f?.close());
+afterEach(() => {
+  enableCaches(false);
+  return f?.close();
+});
 
 const NO_CREDIT = "provider_error: no_credit@Claude: Your credit balance is too low";
 const deps = () => ({ db: f.db, pubsub: f.pubsub, gateway: f.gateway });
@@ -233,6 +240,13 @@ test("a routine's run goes on as Run now, the latest only; one an event started 
   expect(fired.map((r) => r.trigger).sort()).toEqual(["manual", "schedule", "schedule"]);
   expect(await go([second.agentRunId])).toEqual({ continued: 0 });
 
+  // Turned off by a person since: it stays off. Off by itself, after failures: a press may still run it.
+  await f.db.delete(schema.routineRuns).where(eq(schema.routineRuns.trigger, "manual"));
+  await f.db.update(schema.routines).set({ active: false });
+  expect(await offered()).toEqual([]);
+  await f.db.update(schema.routines).set({ pausedReason: "failures" });
+  expect(await offered()).toEqual([second.agentRunId]);
+
   await f.db.delete(schema.routineRuns).where(eq(schema.routineRuns.trigger, "manual"));
   await f.db.update(schema.routineRuns).set({ trigger: "event" }).where(eq(schema.routineRuns.id, second.id));
   expect((await view()).ended.some((e) => e.canContinue)).toBe(false);
@@ -296,6 +310,62 @@ test("several of one conversation: the oldest starts, a later ask joins it", asy
   const left = await runs();
   expect(left).toMatchObject([{ triggerMessageId: first.triggerMessageId, status: "queued" }]);
   expect(left[0]?.pendingMessageIds).toEqual([second?.triggerMessageId ?? ""]);
+});
+
+test("Answer now starts over a run that read two messages in a row and did nothing", async () => {
+  let broke = true;
+  f = await setup({ reply: () => (broke ? noCredit() : { chunks: ["ok"] }) });
+  const dm = await openPersonAgentDm(f.db, f.org.id, f.owner.id, f.agent.id);
+  const first = await ask("write the release notes", dm.id);
+  await ask("and the summary", dm.id);
+  await drainOutbox(f.db, f.handlers);
+  const [failed] = await runs();
+  // The rest of the burst widened what it was asked.
+  expect((failed?.transcript as { request?: string } | null)?.request).toContain("and the summary");
+  broke = false;
+  expect((await answerNow(deps(), f.owner.id, f.org.id, first.id)).runs).toHaveLength(1);
+  await drainOutbox(f.db, f.handlers);
+  expect((await runs()).map((r) => r.status)).toEqual(["done"]);
+});
+
+test("a press on a list read moments ago starts nothing that went on since", async () => {
+  made = 0;
+  let broke = true;
+  f = await setup({
+    toolSources: [orders],
+    reply: ({ messages }) => {
+      if (!JSON.stringify(messages).includes("Order 7 created.")) return order;
+      return broke ? noCredit() : { chunks: ["Order 7 is ready."] };
+    },
+  });
+  await ask("@dev order the chairs");
+  await drainOutbox(f.db, f.handlers);
+  const [stopped] = await runs();
+  if (!stopped) throw new Error("no run");
+  broke = false;
+  // The list is kept a few seconds; what the press did isn't told to it here.
+  enableCaches();
+  const old = await creditStops(f.db, f.org.id);
+  expect(old).toEqual([stopped.id]);
+  expect(await go([stopped.id])).toEqual({ continued: 1 });
+  await drainOutbox(f.db, f.handlers);
+  caches.orgReads.set(`${f.org.id}:credit-stops`, old);
+  expect(await go([stopped.id])).toEqual({ continued: 0 });
+  expect(await runs()).toHaveLength(2);
+  expect(made).toBe(1);
+});
+
+test("who can no longer read the conversation continues nothing there", async () => {
+  f = await setup({ reply: () => noCredit() });
+  const bia = await addMember(f.db, f.org.id, "member", "bia");
+  await addChannelMember(f.db, f.owner.id, f.org.id, f.general.id, { userId: bia.id });
+  await f.db.update(schema.channels).set({ visibility: "private" }).where(eq(schema.channels.id, f.general.id));
+  await postPersonMessage({ db: f.db, pubsub: f.pubsub }, bia.id, f.org.id, f.general.id, { body: "@dev hi" });
+  await drainOutbox(f.db, f.handlers);
+  const [stopped] = await runs();
+  await removeChannelMember(f.db, f.owner.id, f.org.id, f.general.id, { userId: bia.id });
+  await expect(go([stopped?.id ?? ""], bia.id)).rejects.toBeInstanceOf(ForbiddenError);
+  expect(await runs()).toHaveLength(1);
 });
 
 test("continued while the account is still empty, it still goes on from what it had done, here and in Answer now", async () => {
