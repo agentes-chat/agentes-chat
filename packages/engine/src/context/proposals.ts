@@ -402,7 +402,7 @@ export async function offerTextChange(
 /** A proposal whose memory was forgotten holds no words: nobody is shown it, and it waits for the Undo of its message. */
 const forgottenSql = sql`(${contextProposals.status} = 'stale' and ${contextProposals.proposedText} = '' and cardinality(${contextProposals.itemIds}) > 0)`;
 
-/** What a proposal said and where it stood, for the Undo of the message its memory came from (ADR 0334). */
+/** What a proposal said and where it stood, for the Undo of the message its memory came from (ADR 0336). */
 export type ForgottenProposal = Pick<Proposal, "id" | "status" | "proposedText" | "diff" | "review">;
 
 /**

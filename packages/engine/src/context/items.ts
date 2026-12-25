@@ -193,7 +193,7 @@ export const personSaid = (i: Pick<ContextItem, "createdByKind" | "evidence">) =
 // ── The messages it came from ────────────────────────────────────────────────
 
 /**
- * Whether an item goes when the messages it came from are deleted (ADR 0334). What an agent noted on its own stays; what
+ * Whether an item goes when the messages it came from are deleted (ADR 0336). What an agent noted on its own stays; what
  * its learning took from a person's words, with nothing else behind it, goes with them.
  */
 export const goesWithSources = (

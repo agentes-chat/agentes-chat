@@ -17,7 +17,7 @@ ALTER TABLE "message_versions" ADD CONSTRAINT "message_versions_org_id_channel_i
 CREATE INDEX "message_versions_message_id_created_at_index" ON "message_versions" USING btree ("message_id","created_at");--> statement-breakpoint
 CREATE INDEX "message_versions_channel_id_created_at_index" ON "message_versions" USING btree ("channel_id","created_at");--> statement-breakpoint
 CREATE INDEX "message_versions_due" ON "message_versions" USING btree ("created_at") WHERE "message_versions"."kind" <> 'edit';--> statement-breakpoint
--- A deleted message holds no words, whatever writes its row later (ADR 0334): a run still finishing its work or a card's
+-- A deleted message holds no words, whatever writes its row later (ADR 0336): a run still finishing its work or a card's
 -- job updates by id alone, and a reader that forgets `deleted_at` must find nothing. A list of what stays, so a new key
 -- of `meta` never leaks: ids and marks that runs, threads and their authority go on needing, never text (of a
 -- notice, its kind and whose it is). Undo clears `deleted_at` in the same update, so it passes. An email of an agent's mailbox (`meta.mail`) is not

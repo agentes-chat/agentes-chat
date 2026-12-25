@@ -121,7 +121,7 @@ export interface ThreadInfo {
   title: string | null;
   /** The root message's text, on one line (≤ 200 chars). */
   rootText: string;
-  /** The root was deleted and the thread goes on (ADR 0334): `rootText` only says so. */
+  /** The root was deleted and the thread goes on (ADR 0336): `rootText` only says so. */
   rootDeleted?: true;
   rootAuthor: Actor;
   state: ThreadState;

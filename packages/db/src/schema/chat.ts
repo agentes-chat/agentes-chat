@@ -405,7 +405,7 @@ export const messagePins = pgTable(
 );
 
 /**
- * What a message said before its writer edited or deleted it, and when (ADR 0334): one row per change, holding the
+ * What a message said before its writer edited or deleted it, and when (ADR 0336): one row per change, holding the
  * message as it was right before it. `edit`: the earlier words, with whatever looks like a credential masked, shown to
  * whoever reads the conversation. `delete`: everything the row held (`meta.undo`: what else went with it), for Undo and
  * nobody's to read. `restore`: only that it came back. Deleted words are erased after 30 days

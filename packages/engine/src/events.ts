@@ -753,7 +753,7 @@ export type ChannelEvent =
   /** A message was unpinned. */
   | { type: "message.unpinned"; channelId: string; messageId: string }
   /**
-   * Its writer deleted a message (ADR 0334): it leaves every list, its pin with it, and what quotes it says it is gone.
+   * Its writer deleted a message (ADR 0336): it leaves every list, its pin with it, and what quotes it says it is gone.
    * `tombstone`: its thread goes on, so this stands in its place. Undo publishes `message.created` with `changed`.
    */
   | {

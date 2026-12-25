@@ -1,4 +1,4 @@
-# 0334. A message can be edited, deleted and brought back by who wrote it
+# 0336. A message can be edited, deleted and brought back by who wrote it
 
 - Status: Accepted
 - Date: 2026-12-25

@@ -177,7 +177,7 @@ export interface MessageView {
    * day was added to (`hand_off`). Null: as it was posted.
    */
   editedAt: string | null;
-  /** It was deleted and its thread goes on (ADR 0334): no words and nothing it carried, only who wrote it and when. */
+  /** It was deleted and its thread goes on (ADR 0336): no words and nothing it carried, only who wrote it and when. */
   deleted?: true;
 }
 
@@ -261,7 +261,7 @@ export interface MessagePayer {
 /** What a deleted message says where an app has no words of its own for `deleted`. */
 export const DELETED_TEXT = "Message deleted";
 
-/** A deleted message (ADR 0334), shown only where its thread goes on without it: who wrote it and when, no more. */
+/** A deleted message (ADR 0336), shown only where its thread goes on without it: who wrote it and when, no more. */
 const deletedView = (m: Message): MessageView => ({
   id: m.id,
   channelId: m.channelId,
@@ -286,7 +286,7 @@ export const hasRepliesSql = (orgId: string, id: SQL | typeof messages.id) =>
   sql`(select true from ${messages} lr where lr.org_id = ${orgId}::uuid and lr.thread_id = ${id}
     and lr.deleted_at is null limit 1) is not null`;
 
-/** SQL: this row of `messages` still holds a thread: it is there, or it was deleted and its thread goes on (ADR 0334). */
+/** SQL: this row of `messages` still holds a thread: it is there, or it was deleted and its thread goes on (ADR 0336). */
 export const holdsThreadSql = (orgId: string) =>
   sql`(${messages.deletedAt} is null or ${hasRepliesSql(orgId, messages.id)})`;
 

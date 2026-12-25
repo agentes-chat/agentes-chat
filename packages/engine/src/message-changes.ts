@@ -94,7 +94,7 @@ const {
 } = schema;
 
 /**
- * Editing, deleting and bringing back a message (ADR 0334). The row in `messages` always says what the message says
+ * Editing, deleting and bringing back a message (ADR 0336). The row in `messages` always says what the message says
  * now; what it said before is in `message_versions`, and a deleted row holds no words at all (the database's own
  * trigger, `messages_keep_deleted_empty`). Everything that copied its words is written again in the same transaction:
  * the replies and quotes, the inboxes, the search index, the summaries and what was remembered from it alone. Neither
