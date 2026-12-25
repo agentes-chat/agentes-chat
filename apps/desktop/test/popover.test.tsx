@@ -289,6 +289,25 @@ describe("the menu's banners say only what matters there", () => {
         expect((await tries(did.at(-1), [{}], end, host)).did).toEqual([...did]);
       }
     });
+    test("a runner that stopped while something went on there: nothing is left to cut", async () => {
+      const host = createFakeHost("popover", "here", { macReady: true });
+      const tell: Parameters<FakeHost["onRunnerState"]>[0][] = [];
+      const listen = host.onRunnerState;
+      host.onRunnerState = (cb) => {
+        tell.push(cb);
+        return listen(cb);
+      };
+      const stops = () => {
+        for (const runner of host.runners.values()) runner.endJobs(true);
+        const look = host.updateMoment;
+        host.updateMoment = async () => {
+          for (const homeId of host.runners.keys())
+            for (const cb of tell) cb({ homeId, running: false, removed: false });
+          return look();
+        };
+      };
+      expect((await tries("install", [{}], stops, host)).did).toEqual(["look", "fetch", "look", "install"]);
+    });
   });
 
   test("a new version: its title and See what's new, with or without agents working here", () =>

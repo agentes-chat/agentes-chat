@@ -286,7 +286,8 @@ export function Popover() {
       const running = store.getSnapshot().homes.filter((h) => h.running);
       await Promise.all(running.map((h) => store.refresh(h.homeId)));
       const moment = await host.updateMoment();
-      const busy = moment.busy || store.getSnapshot().homes.some((h) => h.jobs.length > 0 || h.status?.live);
+      const busy =
+        moment.busy || store.getSnapshot().homes.some((h) => h.jobs.length > 0 || (h.running && h.status?.live));
       return quietMoment({ ...moment, busy }, new Date());
     };
     const wait = (ms: number) => writePref(UPDATE_TRY_PREF, { version: newer, next: Date.now() + ms });
