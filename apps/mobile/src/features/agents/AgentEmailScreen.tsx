@@ -46,6 +46,7 @@ import {
   Segmented,
   SkeletonList,
   Text,
+  textLineOf,
   useFontScale,
   useToast,
 } from "@/ui";
@@ -192,8 +193,7 @@ export function AgentEmailScreen({ id, from = "inbox" }: { id: string; from?: Em
   const [folder, setFolder] = useState<EmailFolder>(from);
   const [searching, setSearching] = useState(false);
   const [q, setQ] = useState("");
-  const typed = useSettled(q, SEARCH_AFTER_MS).trim();
-  const search = q.trim() ? typed : "";
+  const search = useSettled(q, SEARCH_AFTER_MS).trim();
   const list = useAgentEmail(orgId, id, { filter: EMAIL_FILTER[folder], q: search, enabled: reads });
   useRefetchOnReturn(list.refetch);
   const pull = usePullRefresh(() => Promise.allSettled([settings.refetch(), list.refetch()]));
@@ -512,7 +512,8 @@ function ThreadRow({
   const { t } = useTranslation();
   const c = useColors();
   const when = useWhen();
-  const lines = rowLines(useFontScale());
+  const fontScale = useFontScale();
+  const lines = rowLines(fontScale);
   const unread = Boolean(thread.unread) && !sent;
   const waits = thread.state === "waiting" && thread.mine === true;
   const who = emailWho(thread.name, thread.address, names);
@@ -522,6 +523,7 @@ function ThreadRow({
   // A mark, not "Ada:", which a stranger's own words could start with. In Sent they are always the agent's.
   const ours = Boolean(start) && thread.lastIsOurs && !sent;
   const time = when.short(thread.at);
+  const nameMiddle = textLineOf("body", fontScale).middle;
   return (
     <RowPressable
       style={styles.row}
@@ -546,7 +548,7 @@ function ThreadRow({
           }
         : {})}
     >
-      {unread ? <View style={[styles.dot, { backgroundColor: c.info }]} /> : null}
+      {unread ? <View style={[styles.dot, { backgroundColor: c.info, top: DOT_TOP + nameMiddle }]} /> : null}
       <View style={styles.top}>
         <Text variant="body" numberOfLines={lines} style={[styles.grow, unread ? styles.unread : null]}>
           {name}
@@ -572,6 +574,8 @@ function ThreadRow({
 
 /** The dot's room at a row's start, there for a read one too: nothing moves when it goes. */
 const DOT = SPACE[2];
+/** From the row's top to the dot's, less the middle of the name's first line. */
+const DOT_TOP = SPACE[3] - DOT / 2;
 const TEXT_X = SCREEN_X + DOT + SPACE[2];
 
 const styles = StyleSheet.create({
@@ -586,7 +590,7 @@ const styles = StyleSheet.create({
   line: { columnGap: SPACE[4] },
   grow: { flex: 1, minWidth: 0 },
   row: { paddingLeft: TEXT_X, paddingRight: SCREEN_X, paddingVertical: SPACE[3] },
-  dot: { position: "absolute", left: SCREEN_X, top: SPACE[3] + 7, width: DOT, height: DOT, borderRadius: DOT / 2 },
+  dot: { position: "absolute", left: SCREEN_X, width: DOT, height: DOT, borderRadius: DOT / 2 },
   top: { flexDirection: "row", alignItems: "baseline", gap: SPACE[3] },
   unread: { fontWeight: "700" },
   more: { alignItems: "center", paddingTop: SPACE[4] },
