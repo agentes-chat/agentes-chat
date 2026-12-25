@@ -102,7 +102,7 @@ jobs:
             runner: windows-latest
             build: desktop-windows-x64
           - system: linux
-            runner: ubuntu-22.04
+            runner: ubuntu-24.04
             build: desktop-linux-x64
     runs-on: ${{ matrix.runner }}
     timeout-minutes: 60
