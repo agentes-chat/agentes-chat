@@ -1451,6 +1451,32 @@ describe("work agents asked of each other", () => {
     expect(stopCalls(state)).toEqual([["r-boss", undefined, "chain"]]);
   });
 
+  test("a routine's run with helpers: one question from its row, toolbar and steps, naming them and what is lost", async () => {
+    const view = chain();
+    view.tasks = view.tasks.map((x) =>
+      x.runId === "r-boss" ? { ...x, background: true, routine: { id: "rt-1", name: "Triagem" } } : x,
+    );
+    const state = seedState({ taskManager: view });
+    await open(state, "task-manager");
+    const ask = () => screen().getByRole("dialog", { name: "Parar Atlas e 1 ajudante?" });
+    const cancel = async () => {
+      expect(ask().textContent).toContain("Esta execução não pode ser continuada.");
+      await click(within(ask()).getByRole("button", { name: "Cancelar" }));
+    };
+    await pressIn(rowOf("Olhar os bugs"), "Parar todas");
+    await cancel();
+    await click(rowOf("Olhar os bugs").querySelector(".tm-hit") as HTMLElement);
+    await click(screen().getByRole("button", { name: "Parar todas" }));
+    await cancel();
+    await pressIn(rowOf("Olhar os bugs"), "Ver passos");
+    await settle(4);
+    await click(within(document.querySelector(".tm-panel") as HTMLElement).getByRole("button", { name: /^Parar/ }));
+    fireEvent.change(within(ask()).getByRole("textbox"), { target: { value: "já resolvido" } });
+    await click(within(ask()).getByRole("button", { name: "Parar 2" }));
+    await settle(4);
+    expect(stopCalls(state)).toEqual([["r-boss", "já resolvido", "chain"]]);
+  });
+
   test("an agent's Parar 2 takes what its tasks asked of others with them", async () => {
     const view = chain();
     view.tasks.push(task({ runId: "r-boss2", agentId: ATLAS_ID, label: "Ver o deploy", requester: null }));

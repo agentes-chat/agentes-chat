@@ -11802,6 +11802,10 @@ export const en = {
       deleteTitle_one: "Delete {{count}} routine?",
       deleteTitle_other: "Delete {{count}} routines?",
       deleteBody: "They stop running and leave the list. Past runs stay in the history.",
+      pauseTitle_one: "Pause {{count}} routine?",
+      pauseTitle_other: "Pause {{count}} routines?",
+      /** In the question before they are paused or deleted, when some are running. */
+      runsStop: "Runs in progress stop too, and can't be continued.",
       paused_one: "{{count}} routine paused.",
       paused_other: "{{count}} routines paused.",
       resumed_one: "{{count}} routine resumed.",

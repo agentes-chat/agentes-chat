@@ -118,9 +118,9 @@ function withRoutines(
 
 const open = async (list: Routine[], runs?: Record<string, RoutineRun[]>, state?: FakeState, refused?: string) => {
   const r = withRoutines(list, runs, state, refused);
-  await renderApp(`/org/${ORG_ID}/routines`, { api: r.api });
+  const view = await renderApp(`/org/${ORG_ID}/routines`, { api: r.api });
   await settle(8);
-  return r;
+  return { ...r, view };
 };
 /** Rotinas in a workspace with these computers (`GET …/machines`); on the Cloud, its own one. */
 const openOn = async (list: Routine[], computers: string[], runs?: Record<string, RoutineRun[]>, cloud = false) => {
@@ -671,11 +671,43 @@ describe("Rotinas: a run at work, whatever the routine says", () => {
   });
 });
 
+describe("Rotinas: the question before a run stops", () => {
+  const run = (id: string, over: Partial<RoutineRun> = {}) =>
+    routineRun({ id, at: ago(3), status: "running", finishedAt: null, ...over });
+  const asked = () => screen().queryByRole("dialog", { name: "Parar “Resumo”?" });
+
+  test("one more run in the line leaves it; its run ending closes it, with the next one already at work", async () => {
+    const list = [routine({ id: "rt-a", name: "Resumo", state: "running", recentRuns: [run("first")] })];
+    const { calls, view } = await open(list);
+    const reload = async (recentRuns: RoutineRun[]) => {
+      list[0] = { ...(list[0] as Routine), recentRuns };
+      await act(() => view.services.queryClient.invalidateQueries());
+      await settle(4);
+    };
+    await click(within(await openRoutine("Resumo")).getByRole("button", { name: "Parar" }));
+    await reload([run("second", { status: "queued" }), run("first")]);
+    expect(asked()).toBeTruthy();
+    await reload([run("second"), run("first", { status: "silent", finishedAt: ago(0) })]);
+    expect(asked()).toBeNull();
+    expect(calls).toEqual([]);
+  });
+
+  test("Apagar on one waiting for a person says its run stops too", async () => {
+    await open([routine({ id: "rt-a", name: "Resumo", state: "waiting_person" })]);
+    fireEvent.contextMenu(routineRow("Resumo"));
+    await settle(4);
+    await click(within(screen().getByRole("menu")).getByRole("menuitem", { name: "Apagar" }));
+    expect(screen().getByRole("dialog", { name: "Apagar a rotina “Resumo”?" }).textContent).toContain(
+      "a execução em andamento também para",
+    );
+  });
+});
+
 describe("Rotinas: several at once", () => {
   const box = (name: string) => screen().getByRole("checkbox", { name: `Selecionar ${name}` });
   const bar = () => within(screen().getByRole("toolbar", { name: "Seleção" }));
 
-  test("picked: Pausar leaves the ones already paused alone and says runs stopped; all paused, it reads Retomar", async () => {
+  test("picked: Pausar asks when it ends a run and leaves the ones already paused alone; all paused, it reads Retomar", async () => {
     const { calls } = await open([
       routine({ id: "rt-a", name: "Resumo", state: "running" }),
       routine({ id: "rt-b", name: "Backups" }),
@@ -688,6 +720,10 @@ describe("Rotinas: several at once", () => {
     for (const name of ["Resumo", "Backups", "Relatório"]) await click(box(name));
     expect(bar().getByText("3 rotinas")).toBeTruthy();
     await click(bar().getByRole("button", { name: "Pausar" }));
+    const ask = screen().getByRole("dialog", { name: "Pausar 2 rotinas?" });
+    expect(ask.textContent).toContain("As execuções em andamento também param e não podem ser continuadas.");
+    expect(calls).toEqual([]);
+    await click(within(ask).getByRole("button", { name: "Pausar" }));
     await settle(6);
     expect(calls.sort()).toEqual(["active:rt-a:false", "active:rt-b:false"]);
     expect(screen().getByText("2 rotinas pausadas. As execuções em andamento também pararam.")).toBeTruthy();
@@ -699,6 +735,12 @@ describe("Rotinas: several at once", () => {
     await settle(6);
     expect(calls.at(-1)).toBe("active:rt-b:true");
     expect(screen().getByText("1 rotina retomada.")).toBeTruthy();
+
+    // No run to end: nothing is asked.
+    await click(box("Backups"));
+    await click(bar().getByRole("button", { name: "Pausar" }));
+    await settle(6);
+    expect(calls.at(-1)).toBe("active:rt-b:false");
   });
 
   test("Apagar asks once for all of them; one refused stays, still picked, with why", async () => {
@@ -716,6 +758,7 @@ describe("Rotinas: several at once", () => {
     await click(bar().getByRole("checkbox", { name: /^Selecionar/ }));
     await click(bar().getByRole("button", { name: "Apagar" }));
     const ask = screen().getByRole("dialog", { name: "Apagar 3 rotinas?" });
+    expect(ask.textContent).not.toContain("em andamento");
     expect(calls).toEqual([]);
     await click(within(ask).getByRole("button", { name: "Apagar" }));
     await settle(8);
@@ -725,6 +768,15 @@ describe("Rotinas: several at once", () => {
     expect(screen().getByText("1 rotina não mudou.")).toBeTruthy();
     expect(box("Backups").getAttribute("aria-checked")).toBe("true");
     expect(screen().queryByText("Resumo")).toBeNull();
+  });
+
+  test("Apagar says the runs in progress stop too", async () => {
+    await open([routine({ id: "rt-a", name: "Resumo", state: "running" }), routine({ id: "rt-b", name: "Backups" })]);
+    for (const name of ["Resumo", "Backups"]) await click(box(name));
+    await click(bar().getByRole("button", { name: "Apagar" }));
+    expect(screen().getByRole("dialog", { name: "Apagar 2 rotinas?" }).textContent).toContain(
+      "As execuções em andamento também param e não podem ser continuadas. Não dá para desfazer.",
+    );
   });
 
   test("a one-off already done can only be deleted", async () => {

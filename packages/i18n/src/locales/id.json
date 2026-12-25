@@ -10290,6 +10290,8 @@
     "bulk": {
       "deleteTitle_other": "Hapus {{count}} rutinitas?",
       "deleteBody": "Semuanya berhenti berjalan dan hilang dari daftar. Jalannya yang lalu tetap ada di riwayat.",
+      "pauseTitle_other": "Jeda {{count}} rutinitas?",
+      "runsStop": "Proses yang sedang berjalan juga dihentikan dan tidak bisa dilanjutkan.",
       "paused_other": "{{count}} rutinitas dijeda.",
       "resumed_other": "{{count}} rutinitas dilanjutkan.",
       "deleted_other": "{{count}} rutinitas dihapus.",

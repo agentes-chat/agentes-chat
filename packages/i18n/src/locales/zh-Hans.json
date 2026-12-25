@@ -10291,6 +10291,8 @@
     "bulk": {
       "deleteTitle_other": "删除 {{count}} 个例行工作？",
       "deleteBody": "它们将停止运行并从列表中移除。过去的运行记录会保留在历史中。",
+      "pauseTitle_other": "暂停 {{count}} 个例行工作？",
+      "runsStop": "正在进行的运行也会停止，且无法继续。",
       "paused_other": "已暂停 {{count}} 个例行工作。",
       "resumed_other": "已恢复 {{count}} 个例行工作。",
       "deleted_other": "已删除 {{count}} 个例行工作。",

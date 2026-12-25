@@ -440,9 +440,9 @@ function RoutineRunCard({ routineRef, channelId }: { routineRef: RoutineRunRef; 
   const openDetails = useContext(OpenDetailsContext);
   const { routine, run } = useRoutineRun(org.id, routineRef);
   const stop = useRoutineAction(org.id);
-  const { askStop, dialog } = useStopRoutine();
   const toast = useToast();
   const atWork = run ? isRunAtWork(run.status) : false;
+  const { askStop, dialog } = useStopRoutine(atWork ? routineRef.runId : null);
   // A run at work moves its minutes every half minute.
   const now = useNow(atWork, 30_000);
   if (!routine || !run) return null;

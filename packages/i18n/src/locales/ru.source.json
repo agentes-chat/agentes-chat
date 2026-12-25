@@ -25708,6 +25708,15 @@
   "routines.bulk.deleteBody": {
     "value": "They stop running and leave the list. Past runs stay in the history."
   },
+  "routines.bulk.pauseTitle": {
+    "value": {
+      "one": "Pause {{count}} routine?",
+      "other": "Pause {{count}} routines?"
+    }
+  },
+  "routines.bulk.runsStop": {
+    "value": "Runs in progress stop too, and can't be continued."
+  },
   "routines.bulk.paused": {
     "value": {
       "one": "{{count}} routine paused.",

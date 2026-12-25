@@ -17,11 +17,16 @@ interface RoutineStop {
 
 /**
  * The question before a routine's run stops, the same wherever one can be stopped: unlike an answer in a chat, which
- * Continue picks up again, that run is over. Render `dialog`; `askStop` opens it.
+ * Continue picks up again, that run is over. Render `dialog`; `askStop` opens it. `run`: the run at work now, null for
+ * none, where Stop ends whatever the routine runs by then: the question leaves with the run it was asked about.
  */
-export function useStopRoutine() {
-  const [asked, setAsked] = useState<RoutineStop | null>(null);
-  return { askStop: setAsked, dialog: asked && <StopRoutineDialog {...asked} onClose={() => setAsked(null)} /> };
+export function useStopRoutine(run?: string | null) {
+  const [asked, setAsked] = useState<(RoutineStop & { run?: string | null }) | null>(null);
+  if (asked && asked.run !== run) setAsked(null);
+  return {
+    askStop: (stop: RoutineStop) => setAsked({ ...stop, run }),
+    dialog: asked && <StopRoutineDialog {...asked} onClose={() => setAsked(null)} />,
+  };
 }
 
 function StopRoutineDialog({ title, agentId, atLimit, onStop, onClose }: RoutineStop & { onClose: () => void }) {

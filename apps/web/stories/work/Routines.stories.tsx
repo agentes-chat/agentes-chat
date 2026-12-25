@@ -72,13 +72,27 @@ export const BulkDelete: StoryObj = screen(path, {
   },
 });
 
+const running: NonNullable<Parameters<typeof screen>[1]>["prepare"] = (api) => {
+  const list = api.routines.list;
+  api.routines.list = async (orgId) => (await list(orgId)).map((r) => ({ ...r, state: "running" as const }));
+};
+
+/** Pause pressed on some at work: asked first, their runs end too. */
+export const BulkPauseAsks: StoryObj = screen(path, {
+  prepare: running,
+  play: async (context) => {
+    const { t } = storyI18n(context);
+    const boxes = await page().findAllByRole("checkbox", {}, { timeout: 5000 });
+    for (const box of boxes.slice(0, 2)) await userEvent.click(box);
+    await userEvent.click(await page().findByRole("button", { name: t("routines.pause") }, { timeout: 5000 }));
+    await expect(await page().findByRole("dialog", {}, { timeout: 5000 })).toBeVisible();
+  },
+});
+
 /** Stop on a run at work, asked first: that run can't be continued. */
 export const StopAsks: StoryObj = {
   ...screen(path, {
-    prepare: (api) => {
-      const list = api.routines.list;
-      api.routines.list = async (orgId) => (await list(orgId)).map((r) => ({ ...r, state: "running" as const }));
-    },
+    prepare: running,
     play: async (context) => {
       const { t } = storyI18n(context);
       await openWeekly();

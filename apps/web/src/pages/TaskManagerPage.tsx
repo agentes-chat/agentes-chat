@@ -216,7 +216,9 @@ export function TaskManagerPage({
     });
   /** The stop of a task that asked other agents: it and they, after a confirmation. */
   const stopChain = (task: ManagedTask) =>
-    setConfirm({ agentId: task.agentId, runIds: [task.runId], helpers: task.helpers, told: true });
+    task.background
+      ? stopTask(task)
+      : setConfirm({ agentId: task.agentId, runIds: [task.runId], helpers: task.helpers, told: true });
 
   const row = (task: ManagedTask, look: "grouped" | "flat" | "agent") => (
     <TaskRow

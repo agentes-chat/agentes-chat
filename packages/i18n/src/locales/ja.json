@@ -10250,6 +10250,8 @@
     "bulk": {
       "deleteTitle_other": "ルーティン{{count}}件を削除しますか？",
       "deleteBody": "実行が止まり、リストから消えます。過去の実行は履歴に残ります。",
+      "pauseTitle_other": "ルーティン{{count}}件を一時停止しますか？",
+      "runsStop": "実行中の処理も停止し、続きから再開できません。",
       "paused_other": "ルーティン{{count}}件を一時停止しました。",
       "resumed_other": "ルーティン{{count}}件を再開しました。",
       "deleted_other": "ルーティン{{count}}件を削除しました。",

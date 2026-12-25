@@ -466,8 +466,8 @@ export function RoutinesPage() {
 }
 
 /**
- * The routines picked: Pause (Resume once every one is paused) and Delete, asked once. One already done is only deleted.
- * The ones that didn't change stay picked, to try again.
+ * The routines picked: Pause (Resume once every one is paused), asked first when it ends a run, and Delete, asked once.
+ * One already done is only deleted. The ones that didn't change stay picked, to try again.
  */
 function RoutinesBulkBar({
   routines,
@@ -484,13 +484,15 @@ function RoutinesBulkBar({
   const { t, i18n } = useTranslation();
   const toast = useToast();
   // The ones asked about, as they were: they leave the list while they are being deleted.
-  const [deleting, setDeleting] = useState<Routine[] | null>(null);
+  const [asked, setAsked] = useState<{ to: "paused" | "deleted"; some: Routine[]; running: boolean } | null>(null);
+  const ask = (to: "paused" | "deleted", some: Routine[]) => setAsked({ to, some, running: some.some(isAtWork) });
+  const pausing = asked?.to === "paused";
   const live = routines.filter((r) => !hasFired(r));
   const active = live.filter((r) => r.active);
   const change = (to: "paused" | "resumed" | "deleted", some: Routine[]) =>
     // Once every one is deleted this bar is gone: the toast doesn't hang on it.
     void bulk.mutateAsync({ ids: some.map((r) => r.id), to }).then(({ done, failed, error }) => {
-      setDeleting(null);
+      setAsked(null);
       picks.set(failed);
       const said = t(`routines.bulk.${to}`, { count: done.length });
       const stopped = to === "paused" && some.some((r) => done.includes(r.id) && isAtWork(r));
@@ -522,9 +524,13 @@ function RoutinesBulkBar({
             size="sm"
             variant="ghost"
             icon={active.length > 0 ? "pause" : "play"}
-            loading={bulk.isPending && !deleting}
+            loading={bulk.isPending && !asked}
             disabled={bulk.isPending}
-            onClick={() => (active.length > 0 ? change("paused", active) : change("resumed", live))}
+            onClick={() => {
+              if (active.length === 0) change("resumed", live);
+              else if (active.some(isAtWork)) ask("paused", active);
+              else change("paused", active);
+            }}
           >
             {t(active.length > 0 ? "routines.pause" : "routines.resume")}
           </Button>
@@ -535,27 +541,38 @@ function RoutinesBulkBar({
           icon="trash"
           className="ac-btn--danger"
           disabled={bulk.isPending}
-          onClick={() => setDeleting(routines)}
+          onClick={() => ask("deleted", routines)}
         >
           {t("routines.delete")}
         </Button>
       </BulkBar>
-      <Dialog
-        open={deleting !== null}
-        onOpenChange={(o) => !o && !bulk.isPending && setDeleting(null)}
-        title={t("routines.bulk.deleteTitle", { count: deleting?.length ?? 0 })}
-        description={t("common.joinSentences", { a: t("routines.bulk.deleteBody"), b: t("common.cantUndo") })}
-        closeLabel={t("common.close")}
-        closeDisabled={bulk.isPending}
-        size="sm"
-      >
-        <DialogFooter>
-          <Button onClick={() => setDeleting(null)}>{t("common.cancel")}</Button>
-          <Button variant="danger" loading={bulk.isPending} onClick={() => deleting && change("deleted", deleting)}>
-            {t("routines.delete")}
-          </Button>
-        </DialogFooter>
-      </Dialog>
+      {asked && (
+        <Dialog
+          open
+          onOpenChange={(o) => !o && !bulk.isPending && setAsked(null)}
+          title={t(pausing ? "routines.bulk.pauseTitle" : "routines.bulk.deleteTitle", { count: asked.some.length })}
+          description={
+            pausing
+              ? t("routines.bulk.runsStop")
+              : t("common.joinSentences", {
+                  a: asked.running
+                    ? t("common.joinSentences", { a: t("routines.bulk.deleteBody"), b: t("routines.bulk.runsStop") })
+                    : t("routines.bulk.deleteBody"),
+                  b: t("common.cantUndo"),
+                })
+          }
+          closeLabel={t("common.close")}
+          closeDisabled={bulk.isPending}
+          size="sm"
+        >
+          <DialogFooter>
+            <Button onClick={() => setAsked(null)}>{t("common.cancel")}</Button>
+            <Button variant="danger" loading={bulk.isPending} onClick={() => change(asked.to, asked.some)}>
+              {t(pausing ? "routines.pause" : "routines.delete")}
+            </Button>
+          </DialogFooter>
+        </Dialog>
+      )}
     </>
   );
 }
@@ -654,7 +671,7 @@ export function useRoutineControls(r: Routine) {
   const actors = useActors();
   const toast = useToast();
   const action = useRoutineAction(org.id);
-  const running = isRunning(r);
+  const running = isAtWork(r);
   return {
     action,
     setActive: (active: boolean, onDone?: () => void) =>
@@ -799,7 +816,9 @@ function useRoutineMenu(r: Routine, onDeleted?: () => void) {
   const toast = useToast();
   const controls = useRoutineControls(r);
   const action = controls.action;
-  const { askStop, dialog: stopDialog } = useStopRoutine();
+  // The oldest at work: one queued behind it doesn't take its place in the question.
+  const atWork = r.recentRuns.findLast((x) => isRunAtWork(x.status))?.id ?? "";
+  const { askStop, dialog: stopDialog } = useStopRoutine(isStoppable(r) ? atWork : null);
   const [deleting, setDeleting] = useState(false);
   const openWidget = useOpenWidget();
   const widget = isWidgetRoutine(r) ? r.widget : null;
@@ -870,7 +889,7 @@ function useRoutineMenu(r: Routine, onDeleted?: () => void) {
         onOpenChange={(o) => !o && setDeleting(false)}
         title={t("routines.deleteTitle", { name: title })}
         description={t("common.joinSentences", {
-          a: isRunning(r) ? t("routines.deleteBodyRunning") : t("routines.deleteBody"),
+          a: isAtWork(r) ? t("routines.deleteBodyRunning") : t("routines.deleteBody"),
           b: t("common.cantUndo"),
         })}
         closeLabel={t("common.close")}

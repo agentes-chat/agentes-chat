@@ -364,6 +364,26 @@ describe("the list", () => {
     expect(list()).toBeTruthy();
   });
 
+  test("a routine's run that asked other agents: its question counts them and takes a reason", async () => {
+    const view = busy();
+    view.tasks = view.tasks.map((x) => (x.background ? { ...x, canStop: true, helpers: 2 } : x));
+    const state = seedState({ taskManager: view });
+    await go(state);
+    await click(agora());
+    await openMenu(rowOf("Ada esperando o plano"));
+    await click(within(screen().getByRole("menu")).getByRole("menuitem", { name: "Parar" }));
+    await settle(2);
+    const ask = screen().getByRole("dialog", { name: "Parar Ada e 2 ajudantes?" });
+    fireEvent.change(within(ask).getByRole("textbox"), { target: { value: "já resolvido" } });
+    await click(within(ask).getByRole("button", { name: "Parar 3" }));
+    await settle(4);
+    expect(state.calls.find((c) => c.method === "agents.cancelRun")?.args.slice(1)).toEqual([
+      "r-backup",
+      "já resolvido",
+      "chain",
+    ]);
+  });
+
   test("nothing on: it says so, and the task manager is one click away", async () => {
     await go(
       seedState({

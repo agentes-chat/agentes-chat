@@ -96,6 +96,13 @@ export function TeamPage({ view: asked }: { view?: string } = {}) {
   // The table's picks and the archived ones: starting one ends the other, so one bar shows at a time.
   const [pickedIds, setPickedIds] = useState<ReadonlySet<string>>(() => new Set());
   const archivedPicks = useSelection(archived.map((a) => a.id));
+  const clearArchived = archivedPicks.clear;
+  // Another view shows neither list: nothing stays picked unseen.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: `view` is what clears them.
+  useEffect(() => {
+    setPickedIds(new Set());
+    clearArchived();
+  }, [view, clearArchived]);
   const restoreMany = useUnarchiveAgents(org.id);
   const restorePicked = () => {
     const names = new Map(archived.map((a) => [a.id, a.name]));

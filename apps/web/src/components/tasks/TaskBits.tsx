@@ -2,6 +2,7 @@ import type { ManagedTask } from "@agenteschat/client";
 import { useCatalog, useContinueTasks, useStopTasks } from "@agenteschat/client";
 import { activityVerb, appLabel } from "@agenteschat/client/lib/activity";
 import { capitalize, joinNames } from "@agenteschat/client/lib/format";
+import { agentGrammar } from "@agenteschat/client/lib/grammar";
 import { brainName } from "@agenteschat/client/lib/outages";
 import { playSound } from "@agenteschat/client/lib/sounds";
 import {
@@ -46,7 +47,7 @@ import {
   useState,
 } from "react";
 import { useTranslation } from "react-i18next";
-import { WorkingFace } from "@/components/AgentAvatar";
+import { WorkingFace, withAgentFace } from "@/components/AgentAvatar";
 import { useOrg } from "@/components/org-context";
 import { WaitMark } from "@/components/RequestCard";
 import { useStopRoutine } from "@/components/StopRoutineDialog";
@@ -82,7 +83,9 @@ export function useTaskStop() {
   const live = useLiveStore();
   const toast = useToast();
   const mutation = useStopTasks(org.id);
-  const { askStop, dialog } = useStopRoutine();
+  const { askStop, dialog: routineDialog } = useStopRoutine();
+  // A routine's run that asked other agents: they stop with it, so its question counts them.
+  const [chain, setChain] = useState<ManagedTask | null>(null);
   const [stopping, setStopping] = useState<ReadonlySet<string>>(() => new Set());
   // The reason said with a stop, by task: what its panel shows once it stopped.
   const [said, setSaid] = useState<ReadonlyMap<string, string>>(() => new Map());
@@ -120,6 +123,7 @@ export function useTaskStop() {
   const stopTask = (task: ManagedTask) => {
     const go = () => stop([task.runId], undefined, Boolean(task.helpers));
     if (!task.background) return go();
+    if (task.helpers) return setChain(task);
     askStop({
       title: task.routine?.name ?? taskTitle(t, task),
       agentId: task.agentId,
@@ -127,6 +131,18 @@ export function useTaskStop() {
       onStop: go,
     });
   };
+  const dialog = chain ? (
+    <StopAllConfirm
+      agentId={chain.agentId}
+      runIds={[chain.runId]}
+      helpers={chain.helpers}
+      final
+      onClose={() => setChain(null)}
+      onStop={(reason) => stop([chain.runId], reason, true)}
+    />
+  ) : (
+    routineDialog
+  );
   return { stop, stopTask, askStop, dialog, stopping, said };
 }
 
@@ -574,18 +590,20 @@ function ReasonInput({
 /**
  * "Parar tudo de Dev": what happens ("O que já foi feito fica guardado, e Dev fica sabendo"), an optional reason the
  * agent reads, Cancelar and "Parar 3". `helpers`: one task and the agents it asked, stopped together ("Parar Dev e 3
- * ajudantes?").
+ * ajudantes?"). `final`: that task is a routine's run, which can't be continued.
  */
 export function StopAllConfirm({
   agentId,
   runIds,
   helpers = 0,
+  final = false,
   onClose,
   onStop,
 }: {
   agentId: string;
   runIds: string[];
   helpers?: number;
+  final?: boolean;
   onClose: () => void;
   onStop: (reason: string) => void;
 }) {
@@ -608,7 +626,13 @@ export function StopAllConfirm({
           ? t("taskManager.confirm.chainTitle", { count: helpers, name })
           : t("taskManager.confirm.title", { count, name })
       }
-      description={helpers ? t("taskManager.confirm.chainBody") : t("taskManager.confirm.body", { name })}
+      description={
+        final
+          ? withAgentFace(t("routines.stopBody", agentGrammar(name)), name, agentId)
+          : helpers
+            ? t("taskManager.confirm.chainBody")
+            : t("taskManager.confirm.body", { name })
+      }
       closeLabel={t("common.close")}
       size="sm"
     >

@@ -10247,6 +10247,8 @@
     "bulk": {
       "deleteTitle_other": "루틴 {{count}}개를 삭제할까요?",
       "deleteBody": "더 이상 실행되지 않고 목록에서 사라져요. 지난 실행 기록은 그대로 남아요.",
+      "pauseTitle_other": "루틴 {{count}}개를 일시 중지할까요?",
+      "runsStop": "진행 중인 실행도 중지되며 이어서 할 수 없어요.",
       "paused_other": "루틴 {{count}}개를 일시 중지했어요.",
       "resumed_other": "루틴 {{count}}개를 재개했어요.",
       "deleted_other": "루틴 {{count}}개를 삭제했어요.",

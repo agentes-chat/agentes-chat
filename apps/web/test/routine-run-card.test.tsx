@@ -102,6 +102,21 @@ describe("a routine the agent started from the conversation", () => {
     expect(calls).toEqual([`stop:${ROUTINE_ID}`]);
   });
 
+  test("its question leaves with the run it asked about: Stop would end the next one", async () => {
+    const running = routineRun({ id: RUN_ID, at: ago(3), finishedAt: null, status: "running" });
+    const list = [routine([running])];
+    const { card, calls, view } = await open(list);
+    if (!card) throw new Error("no card");
+    await act(async () => fireEvent.click(within(card).getByRole("button", { name: "Parar: Erros do Sentry" })));
+    expect(within(document.body).getByRole("dialog", { name: "Parar “Erros do Sentry”?" })).toBeTruthy();
+    const next = routineRun({ id: "next", at: ago(0), finishedAt: null, status: "running" });
+    list[0] = routine([next, { ...running, status: "silent", finishedAt: ago(0) }]);
+    await act(() => view.services.queryClient.invalidateQueries());
+    await settle(4);
+    expect(within(document.body).queryByRole("dialog")).toBeNull();
+    expect(calls).toEqual([]);
+  });
+
   test("once it reported elsewhere: done, and See the result opens it there", async () => {
     const link = { channelId: GENERAL_ID, threadId: null, messageId: "found" };
     const run = routineRun({ id: RUN_ID, at: ago(5), finishedAt: ago(1), status: "reported", link });

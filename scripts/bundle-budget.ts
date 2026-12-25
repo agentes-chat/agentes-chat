@@ -57,9 +57,10 @@ export const BUDGET = {
    * can't run anything, its line, its page's notice and what to do, ADR 0096; 400: the agents' own email, its page,
    * settings, notices and a domain's records with each way they can fail, ADR 0333; 401: what an app's connection, a
    * long read and a file say when they stop, four sentences on words that already filled 400; 402: a coding session in
-   * the chat, its card, steps, files, review and merge, and naming one with #, ADR 0320.
+   * the chat, its card, steps, files, review and merge, and naming one with #, ADR 0320; 403: the questions before a
+   * routine's run stops and before several routines are paused or deleted, on words that already filled 402.
    */
-  locale: 402,
+  locale: 403,
 } as const;
 
 const kib = (bytes: number) => Math.round(bytes / 1024);

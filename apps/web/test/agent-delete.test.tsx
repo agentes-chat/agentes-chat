@@ -168,6 +168,19 @@ describe("deleting an agent (ADR 0082)", () => {
     expect(screen().getByRole("checkbox", { name: "Selecionar Ada" }).getAttribute("aria-checked")).toBe("false");
     await pickAgent("Ada");
     expect(screen().getByRole("checkbox", { name: "Selecionar Nico" }).getAttribute("aria-checked")).toBe("false");
+    // Another view shows neither list: what was picked in either is let go.
+    const show = async (view: string) => {
+      await act(async () => fireEvent.mouseDown(screen().getByRole("tab", { name: view }), { button: 0 }));
+      await settle(4);
+    };
+    for (const name of ["Ada", "Nico"]) {
+      if (name === "Nico") await pickAgent(name);
+      expect(bars()).toHaveLength(1);
+      await show("Organograma");
+      await show("Lista");
+      expect(bars()).toHaveLength(0);
+    }
+    await click(screen().getByRole("heading", { name: "Arquivados" }));
     for (const name of ["Nico", "Opal", "Remy"]) await pickAgent(name);
     const bar = within(bars()[0] as HTMLElement);
     expect(bar.getByText("3 agentes")).toBeTruthy();
