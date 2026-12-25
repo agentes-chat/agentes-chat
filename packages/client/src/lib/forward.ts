@@ -1,7 +1,9 @@
+import type { TFunction } from "i18next";
 import type { Agent, Channel, DirectMessage, Member, Message, OrgSummary } from "../api/types";
 import { artifactRefs } from "./artifacts";
 import { startsDm, writesDm } from "./audience";
-import { messageMediaOf } from "./media";
+import { messageMediaOf, textOrMedia } from "./media";
+import { quoteExcerpt } from "./reply";
 import { norm } from "./tool-review";
 import { voiceOf } from "./voice";
 
@@ -81,6 +83,16 @@ export function canForward(m: Pick<Message, "body" | "meta" | "local">): boolean
     voiceOf(meta) !== null
   );
 }
+
+/** Whose words go when `m` is passed on: of one that only passes another on, whoever wrote that one first. */
+export function forwardAuthor(m: Pick<Message, "author" | "body" | "meta">) {
+  const carried = m.body.trim() ? null : forwardedOf(m.meta);
+  return { author: carried?.author ?? m.author, name: carried?.authorName ?? "" };
+}
+
+/** What goes, in one line: its words, or what it is (a photo's name, "GIF", a voice message). */
+export const forwardExcerpt = (t: TFunction, m: Pick<Message, "body" | "meta">) =>
+  quoteExcerpt(textOrMedia(t, m.body, m.meta) || (artifactRefs(m.meta).find((f) => !f.deleted)?.title ?? ""));
 
 /** A conversation a message can go to; one with somebody not talked to yet has no `channelId` until it is sent. */
 export interface ForwardPlace {
