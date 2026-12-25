@@ -10678,6 +10678,12 @@ export const ptBR = {
     activity: "Atividade",
     noActivity: "Nada ainda.",
     discussion: "Discussão",
+    idle: {
+      chip_one: "Sem movimento há {{count}} dia",
+      chip_other: "Sem movimento há {{count}} dias",
+      count_one: "{{count}} sem movimento",
+      count_other: "{{count}} sem movimento",
+    },
     unreadElsewhere_one: "{{count}} tarefa com mensagens não lidas não aparece aqui.",
     unreadElsewhere_other: "{{count}} tarefas com mensagens não lidas não aparecem aqui.",
     conversation: {
@@ -12667,6 +12673,7 @@ export const ptBR = {
     delete: "Apagar",
     saved: "Evento salvo.",
     grid: "Grade do calendário",
+    external: { open: "Abrir no Google Calendar", reconnect: "Reconectar o Google Calendar" },
     location: "Local",
     series: {
       editTitle: "Alterar evento recorrente",
@@ -17820,6 +17827,7 @@ export const ptBR = {
       list_calendars: "Listar agendas",
       events_list: "Listar eventos",
       list_events: "Listar eventos",
+      get_event: "Ver evento",
       find_event: "Encontrar evento",
       events_get: "Ver evento",
       find_free_slots: "Encontrar horários livres",
@@ -24050,6 +24058,10 @@ export const ptBR = {
     list_events: {
       label: "Ver agenda",
       description: "Lista eventos.",
+    },
+    get_event: {
+      label: "Ver evento",
+      description: "Lê o local ou link da reunião e a descrição de um evento.",
     },
     find_free_time: {
       label: "Achar horário livre",

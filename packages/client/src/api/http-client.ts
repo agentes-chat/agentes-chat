@@ -155,6 +155,7 @@ import type {
   EmailDomain,
   EndpointCheck,
   EndpointModel,
+  ExternalCalendar,
   FeedbackFile,
   FeedbackOffer,
   FileConversationRef,
@@ -2164,9 +2165,11 @@ export function createHttpApi(options: TransportOptions = {}): HttpApi {
       list: async (orgId, filters = {}) =>
         (
           await request<{ issues: Issue[] }>(`${org(orgId)}/issues`, {
-            query: { q: filters.q, projectId: filters.projectId },
+            query: { q: filters.q, projectId: filters.projectId, idle: filters.idle ? "true" : undefined },
           })
         ).issues,
+      idleCount: async (orgId, projectId) =>
+        (await request<{ count: number }>(`${org(orgId)}/issues/idle`, { query: { projectId } })).count,
       get: (orgId, number) => request<Issue>(`${org(orgId)}/issues/by-number/${number}`),
       create: (orgId, input) => request<Issue>(`${org(orgId)}/issues`, { json: input }),
       update: (orgId, id, patch) => request<Issue>(`${org(orgId)}/issues/${enc(id)}`, { method: "PATCH", json: patch }),
@@ -2497,6 +2500,8 @@ export function createHttpApi(options: TransportOptions = {}): HttpApi {
     },
     calendar: {
       range: (orgId, from, to) => request<CalendarRange>(`${org(orgId)}/calendar`, { query: { from, to } }),
+      external: (orgId, from, to) =>
+        request<ExternalCalendar>(`${org(orgId)}/calendar/external`, { query: { from, to } }),
       create: (orgId, input) => request<CalendarEvent>(`${org(orgId)}/calendar/events`, { json: input }),
       confirmProposal: (orgId, id) =>
         request<CalendarEvent>(`${org(orgId)}/calendar/proposals/${enc(id)}/confirm`, { json: {} }),

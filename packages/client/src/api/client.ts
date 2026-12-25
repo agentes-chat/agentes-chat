@@ -204,6 +204,7 @@ import type {
   EndpointCheck,
   EndpointModel,
   EndpointStyle,
+  ExternalCalendar,
   FeedbackFile,
   FeedbackInput,
   FeedbackOffer,
@@ -2034,8 +2035,10 @@ export interface ApiClient {
     ): Promise<SecretRequest>;
   };
   issues: {
-    /** `projectId`: only that project's tasks, or `none` for the ones with no project. */
-    list(orgId: string, filters?: { q?: string; projectId?: string }): Promise<Issue[]>;
+    /** `projectId`: only that project's tasks, or `none` for the ones with no project. `idle`: only the idle ones. */
+    list(orgId: string, filters?: { q?: string; projectId?: string; idle?: boolean }): Promise<Issue[]>;
+    /** How many tasks nobody touched for a month, those past the list's cap too. */
+    idleCount(orgId: string, projectId?: string): Promise<number>;
     get(orgId: string, number: number): Promise<Issue>;
     create(orgId: string, input: IssueInput): Promise<Issue>;
     update(orgId: string, id: string, patch: IssuePatch): Promise<Issue>;
@@ -2392,6 +2395,8 @@ export interface ApiClient {
   calendar: {
     /** Events, routine runs, reminders, issue deadlines and proposals between `from` and `to` (ISO). */
     range(orgId: string, from: string, to: string): Promise<CalendarRange>;
+    /** The viewer's own Google Calendar between `from` and `to` (ISO, at most two months). */
+    external(orgId: string, from: string, to: string): Promise<ExternalCalendar>;
     create(orgId: string, input: CalendarEventInput): Promise<CalendarEvent>;
     /** Confirms an agent's proposal: creates the event and invites the people. */
     confirmProposal(orgId: string, id: string): Promise<CalendarEvent>;

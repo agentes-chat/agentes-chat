@@ -1,5 +1,5 @@
 {
-  "id": "d659d461-2592-4d2d-b28c-84be7951f8a8",
+  "id": "d7d95f61-9082-4ac4-ab7d-cd02805eba7d",
   "prevId": "d530b6de-3779-4908-854e-3f12cda8f1be",
   "version": "7",
   "dialect": "postgresql",
@@ -10513,6 +10513,12 @@
           "primaryKey": false,
           "notNull": false
         },
+        "signed_in_by_user_id": {
+          "name": "signed_in_by_user_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
         "owner_user_id": {
           "name": "owner_user_id",
           "type": "text",
@@ -10670,6 +10676,19 @@
           "tableTo": "users",
           "columnsFrom": [
             "created_by_user_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "set null",
+          "onUpdate": "no action"
+        },
+        "connector_connections_signed_in_by_user_id_users_id_fk": {
+          "name": "connector_connections_signed_in_by_user_id_users_id_fk",
+          "tableFrom": "connector_connections",
+          "tableTo": "users",
+          "columnsFrom": [
+            "signed_in_by_user_id"
           ],
           "columnsTo": [
             "id"
@@ -27004,12 +27023,6 @@
           "primaryKey": false,
           "notNull": true,
           "default": false
-        },
-        "restart": {
-          "name": "restart",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
         },
         "until": {
           "name": "until",
