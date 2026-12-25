@@ -8,6 +8,19 @@ import { usePeerLook } from "../live-files/shared/peers";
 import { useMeId, useWhen } from "../shared/hooks";
 import { kindKey } from "./logic";
 
+/** Who changed a file last, and when ("Nilo · 13:20"). */
+export function useLastChange() {
+  const { t } = useTranslation();
+  const dir = useRowDirectory();
+  const me = useMeId() ?? "";
+  const when = useWhen();
+  return ({ updatedBy: by, updatedAt }: Pick<Artifact, "updatedBy" | "updatedAt">) => {
+    const name = by.type === "person" && by.id === me ? t("sideColumn.you") : dir.nameOf(by);
+    const time = when.short(updatedAt);
+    return name ? t("mobile.drive.by", { name, when: time }) : time;
+  };
+}
+
 /**
  * What a file says under its name, on its row and on its card: who is changing it now, else who changed it last and
  * when. And what only its page shows or nothing on it says, for who hears it: what it is, who may see it, who is in it.
@@ -16,14 +29,10 @@ export function useFileSays(a: Artifact, present: readonly LivePresent[] | undef
   const { t } = useTranslation();
   const dir = useRowDirectory();
   const me = useMeId() ?? "";
-  const when = useWhen();
   const look = usePeerLook();
   const inItNow = useInItNow(present);
   const editing = present?.filter((one) => one.mode === "editing") ?? [];
-  const by = a.updatedBy;
-  const name = by.type === "person" && by.id === me ? t("sideColumn.you") : dir.nameOf(by);
-  const time = when.short(a.updatedAt);
-  const last = name ? t("mobile.drive.by", { name, when: time }) : time;
+  const last = useLastChange()(a);
   /** Who sees a private one; null for the workspace's. */
   const whose = whoSees(t, a, dir.nameOf, me);
   const names = joinNames(
