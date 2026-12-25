@@ -1,8 +1,8 @@
 import { extensionOf, isRawPicture } from "@agenteschat/client/lib/files";
 
 /**
- * Pictures most browsers can't draw (`isConvertedPicture`), as ones they can. The browser goes first: Safari and the
- * Mac app draw most of them. Then an iPhone's HEIC through libheif and a TIFF through UTIF, each loaded only when such
+ * Pictures most browsers can't draw (`isConvertedPicture`), as ones they can. The browser goes first (but for a TIFF of
+ * many pages): Safari and the Mac app draw most of them. Then an iPhone's HEIC through libheif and a TIFF through UTIF, each loaded only when such
  * a file is opened; a Photoshop file from the flat picture it keeps; a camera's raw file from the JPEG the camera put
  * in it.
  */
