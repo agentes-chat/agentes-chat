@@ -397,6 +397,20 @@ export const withAlpha = (hex: string, alpha: number) =>
     .toString(16)
     .padStart(2, "0")}`;
 
+/** A see-through fill ("rgba(…)") over an opaque ground as the one color it reads as; an opaque fill as it is. */
+export function solidOver(fill: string, ground: string): string {
+  if (fill.startsWith("#")) return fill;
+  const [r = 0, g = 0, b = 0, a = 1] = (fill.match(/[\d.]+/g) ?? []).map(Number);
+  const under = [1, 3, 5].map((i) => Number.parseInt(ground.slice(i, i + 2), 16));
+  return `#${[r, g, b]
+    .map((c, i) =>
+      Math.round(c * a + (under[i] ?? 0) * (1 - a))
+        .toString(16)
+        .padStart(2, "0"),
+    )
+    .join("")}`;
+}
+
 /**
  * Words that keep their room and aren't drawn (a button's while it works, a bubble's time at the end of its last line).
  * Never "transparent": all zeros, which a text on Android reads as no color of its own, so it drew them in black, or in

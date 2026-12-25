@@ -1,7 +1,10 @@
 import type { ReactNode } from "react";
 import { StyleSheet, View } from "react-native";
+import Animated, { LayoutAnimationConfig } from "react-native-reanimated";
+import { AMONG_OTHERS } from "./entrances";
 import { PressScale } from "./PressScale";
 import { PAGE_X } from "./page";
+import { solidOver } from "./palette";
 import { useReadableSide } from "./pane";
 import { SPACE, TOUCH } from "./rhythm";
 import { SideScroll } from "./SideScroll";
@@ -30,7 +33,7 @@ export interface PageChipProps {
  * it is for, "Present". They stand in a strip of one line (`PageChips`).
  */
 export function PageChip({ label, leading, strong = false, onPress, said }: PageChipProps) {
-  const { colors } = useTheme();
+  const { colors, reducedMotion } = useTheme();
   const color = strong ? colors.bg : colors.ink;
   const height = strong ? STRONG : CHIP;
   const look = [
@@ -51,25 +54,33 @@ export function PageChip({ label, leading, strong = false, onPress, said }: Page
       </Text>
     </>
   );
-  if (!onPress)
-    return (
-      <View accessible accessibilityRole="text" accessibilityLabel={said ?? label} style={look}>
-        {inside}
-      </View>
-    );
   return (
-    <PressScale
-      onPress={onPress}
-      accessibilityRole="button"
-      accessibilityLabel={said ?? label}
-      hitSlop={{ top: (TOUCH - height) / 2, bottom: (TOUCH - height) / 2 }}
-      {...(strong ? { ripple: { color: colors.bg } } : {})}
-      style={{ borderRadius: height / 2 }}
-      contentStyle={look}
-    >
-      {inside}
-    </PressScale>
+    <Animated.View {...(reducedMotion ? null : AMONG_OTHERS)}>
+      {onPress ? (
+        <PressScale
+          onPress={onPress}
+          accessibilityRole="button"
+          accessibilityLabel={said ?? label}
+          hitSlop={{ top: (TOUCH - height) / 2, bottom: (TOUCH - height) / 2 }}
+          {...(strong ? { ripple: { color: colors.bg } } : {})}
+          style={{ borderRadius: height / 2 }}
+          contentStyle={look}
+        >
+          {inside}
+        </PressScale>
+      ) : (
+        <View accessible accessibilityRole="text" accessibilityLabel={said ?? label} style={look}>
+          {inside}
+        </View>
+      )}
+    </Animated.View>
   );
+}
+
+/** What a chip's fill reads as on its page, as one solid color: what parts faces that stand one over the other on it. */
+export function useChipGround(): string {
+  const { colors } = useTheme();
+  return solidOver(colors.tonal, colors.bg);
 }
 
 /**
@@ -79,8 +90,12 @@ export function PageChip({ label, leading, strong = false, onPress, said }: Page
 export function PageChips({ children }: { children: ReactNode }) {
   const side = PAGE_X + useReadableSide();
   return (
-    <SideScroll keyboardShouldPersistTaps="handled" contentContainerStyle={[styles.strip, { paddingHorizontal: side }]}>
-      {children}
+    <SideScroll keyboardShouldPersistTaps="handled" contentContainerStyle={{ paddingHorizontal: side }}>
+      <LayoutAnimationConfig skipEntering>
+        <View collapsable={false} style={styles.strip}>
+          {children}
+        </View>
+      </LayoutAnimationConfig>
     </SideScroll>
   );
 }
@@ -97,5 +112,5 @@ const styles = StyleSheet.create({
   },
   strong: { paddingHorizontal: SPACE[4] },
   words: { fontWeight: "500" },
-  strip: { minHeight: STRONG, alignItems: "center", gap: SPACE[2] },
+  strip: { flexDirection: "row", minHeight: STRONG, alignItems: "center", gap: SPACE[2] },
 });

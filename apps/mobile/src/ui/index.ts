@@ -143,7 +143,7 @@ export {
 } from "./navigation";
 export { OptionTile } from "./OptionTile";
 export { OPTION_ROW } from "./option-row";
-export { PageChip, type PageChipProps, PageChips } from "./PageChip";
+export { PageChip, type PageChipProps, PageChips, useChipGround } from "./PageChip";
 export { PictureCarousel, type PictureCarouselProps } from "./PictureCarousel";
 export { PictureEdge } from "./PictureEdge";
 export { PresenceBadge, type PresenceBadgeProps, WithPresence } from "./PresenceBadge";
