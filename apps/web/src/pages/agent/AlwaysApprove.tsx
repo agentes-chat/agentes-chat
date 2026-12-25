@@ -59,6 +59,8 @@ export function AlwaysApprove({
         title={label}
         // The section's own words are the bold ones.
         nested
+        // Kept, but not read at this level: the switch alone would say it runs unasked.
+        status={switches && level === "always" ? t("connectorUse.use.ask") : undefined}
         value={
           switches
             ? undefined

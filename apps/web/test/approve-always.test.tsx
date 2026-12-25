@@ -575,8 +575,8 @@ describe("Aplicativos: Aprovar sempre in an app's dialog", () => {
       expect(slack()).toBe(approvalsLevel === "always" ? "Pergunta antes de 3 ações" : undefined);
       const dialog = await openAgentApp("Slack");
       expect(switches(dialog)).toEqual([["Enviar mensagem", "true"]]);
-      // What "always" asks before is named, with nothing to press.
-      for (const name of ["Arquivar canal", "Apagar mensagem"])
+      // What "always" asks before is named, the approved one too: its rule isn't read.
+      for (const name of ["Enviar mensagem", "Arquivar canal", "Apagar mensagem"])
         expect(dialog.textContent?.includes(`${name}Pede aprovação`)).toBe(approvalsLevel === "always");
       await flip(dialog, "Enviar mensagem");
       expect(within(dialog).queryByRole("switch")).toBeNull();
