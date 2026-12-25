@@ -1,6 +1,6 @@
 import { afterEach, expect, setSystemTime, test } from "bun:test";
 import { MACHINE_PROTOCOL_VERSION } from "@agenteschat/adapters";
-import { and, eq, schema } from "@agenteschat/db";
+import { and, eq, schema, sql } from "@agenteschat/db";
 import { ProviderError } from "@agenteschat/providers";
 import {
   ACCOUNT_OPENED_JOB,
@@ -1961,6 +1961,120 @@ test("Lodi at its person's limit with no other account of theirs: a plan that se
   expect(said.filter((m) => m.meta.bodyCode === "plan_account_moved")).toEqual([]);
   // Another Claude plan answering is the usual failover, at no extra cost: nothing to say under the reply.
   expect(said.filter((m) => m.meta.bodyCode === STAND_IN_LINE)).toEqual([]);
+});
+
+/** Lodi on its owner's one account (`used` percent of it), asked in their DM, with the workspace's API key there. */
+async function lodiWorld(used: number) {
+  f = await setup({ rightHand: true });
+  const fx = f;
+  const { machineId } = await pairMachine({ db: fx.db, pubsub: fx.pubsub }, fx.owner.id, fx.org.id, {
+    name: "Mac",
+    protocol: MACHINE_PROTOCOL_VERSION,
+    exec: true,
+  });
+  await fx.db.update(schema.machines).set({ online: true, lastSeenAt: new Date() });
+  const account = (id: string, createdBy: string, usedPercent = 0) =>
+    fx.db.insert(schema.machineAccounts).values({
+      id,
+      orgId: fx.org.id,
+      machineId,
+      kind: "claude_code",
+      label: id.slice(-4),
+      status: "active",
+      createdBy,
+      shared: true,
+      ...(usedPercent ? { usage: reading(usedPercent, iso(3 * 24 * 3600_000)) as never } : {}),
+    });
+  await account(OWN1, fx.owner.id, used);
+  const [lodi] = await fx.db
+    .select()
+    .from(schema.agents)
+    .where(and(eq(schema.agents.orgId, fx.org.id), eq(schema.agents.builtin, "right_hand")));
+  if (!lodi) throw new Error("no right hand");
+  await setAgentBrain({ db: fx.db }, fx.owner.id, fx.org.id, lodi.id, { brain: "claude_code", account: OWN1 });
+  const agent = async () => (await fx.db.select().from(schema.agents).where(eq(schema.agents.id, lodi.id)))[0] ?? lodi;
+  const dm = await openPersonAgentDm(fx.db, fx.org.id, fx.owner.id, lodi.id);
+  const say = (body = "oi") =>
+    postPersonMessage({ db: fx.db, pubsub: fx.pubsub }, fx.owner.id, fx.org.id, dm.id, { body });
+  const run = async () => (await fx.db.select().from(schema.agentRuns).where(eq(schema.agentRuns.agentId, lodi.id)))[0];
+  const codes = async () =>
+    (await listMessages(fx.db, fx.owner.id, fx.org.id, dm.id)).flatMap((m) =>
+      m.meta.bodyCode ? [String(m.meta.bodyCode)] : [],
+    );
+  return { fx, agent, account, say, run, codes };
+}
+
+test("Lodi at its plan's limit with a key and the switch off waits for the plan, as any agent, then answers", async () => {
+  const { fx, agent, say, run, codes } = await lodiWorld(100);
+  const { brain, seen } = scripted(() => answers);
+  const handlers = handlersWith(fx, brain);
+  await say();
+  await drainOutbox(fx.db, handlers);
+  expect(seen).toHaveLength(0);
+  expect(await run()).toMatchObject({ status: "waiting_input", error: null, brain: "claude_code" });
+  expect(await codes()).toEqual(["plan_limit_wait"]);
+  // The plan is back: the same message is answered, with nothing sent again.
+  await fx.db.update(schema.machineAccounts).set({ usage: reading(5) as never });
+  await wakeAgentUsageWaits(fx.db, fx.org.id, (await agent()).id);
+  await drainOutbox(fx.db, handlers);
+  expect(seen.map((t) => t.account?.id)).toEqual([OWN1]);
+  expect((await run())?.status).toBe("done");
+});
+
+test("Lodi at its plan's limit with the switch on answers on the workspace's key, saying so", async () => {
+  const { fx, say, run, codes } = await lodiWorld(100);
+  await setPlanKeyFallback(fx.db, fx.owner.id, fx.org.id, true);
+  const { brain, seen } = scripted(() => answers);
+  await say();
+  await drainOutbox(fx.db, handlersWith(fx, brain));
+  expect(seen).toHaveLength(0);
+  expect(await run()).toMatchObject({ status: "done", brain: "model" });
+  expect(await codes()).toEqual([STAND_IN_LINE]);
+});
+
+test("Lodi's turn refused at the plan's limit goes by the switch too, and its background work isn't out of AI", async () => {
+  const refuses: BrainEvent[] = [
+    { type: "limit", resetsAt: iso(3600_000) },
+    { type: "error", code: "plan_limit", message: "limit", retryable: true },
+  ];
+  for (const on of [false, true]) {
+    const { fx, agent, say, run, codes } = await lodiWorld(0);
+    if (on) await setPlanKeyFallback(fx.db, fx.owner.id, fx.org.id, true);
+    const { brain, seen } = scripted(() => refuses);
+    await say();
+    await drainOutbox(fx.db, handlersWith(fx, brain));
+    expect(seen).toHaveLength(1);
+    expect(await run()).toMatchObject(on ? { status: "done", brain: "model" } : { status: "waiting_input" });
+    expect(await codes()).not.toContain("no_ai");
+    const deps = { db: fx.db, gateway: fx.gateway, machines: { status: async (id: string) => statusOf(id) } };
+    const ai = await agentAiState(deps, await agent(), undefined, fx.owner.id, true);
+    expect(ai.state).toBe(on ? "ready" : "waiting");
+    if (!on) await fx.close();
+    clearPlanLimits();
+  }
+});
+
+test("Lodi parked at its plan's limit goes on with another plan that serves its person once one has room", async () => {
+  const { fx, account, say, run } = await lodiWorld(100);
+  const { brain, seen } = scripted(() => answers);
+  const handlers = handlersWith(fx, brain);
+  await say();
+  await drainOutbox(fx.db, handlers);
+  expect(await wakeParkedWithRoom(fx.db)).toEqual([]);
+  const walter = await addMember(fx.db, fx.org.id, "member", "walter");
+  await account(WALTER_ONLY, walter.id);
+  await setAccountServes({ db: fx.db }, walter.id, fx.org.id, WALTER_ONLY, "owner");
+  expect(await wakeParkedWithRoom(fx.db)).toEqual([]);
+  await account(WALTER_ALL, walter.id);
+  // A turn its plan cut stays with its own session.
+  const { transcript } = schema.agentRuns;
+  await fx.db.update(schema.agentRuns).set({ transcript: sql`${transcript} || '{"interruptedTurn": {}}'::jsonb` });
+  expect(await wakeParkedWithRoom(fx.db)).toEqual([]);
+  await fx.db.update(schema.agentRuns).set({ transcript: sql`${transcript} - 'interruptedTurn'` });
+  expect(await wakeParkedWithRoom(fx.db)).toEqual([(await run())?.id ?? ""]);
+  await drainOutbox(fx.db, handlers);
+  expect(seen.map((t) => t.account?.id)).toEqual([WALTER_ALL]);
+  expect((await run())?.status).toBe("done");
 });
 
 test("Lodi's long work on its person's other account it moved to stops at that plan's line, though its paid extra usage is open", async () => {

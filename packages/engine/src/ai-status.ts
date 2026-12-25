@@ -216,10 +216,10 @@ export async function agentAiState(
         ...(signedOut ? { signedOut } : {}),
       }
     );
-  // The right hand never waits for its plan (ADR 0137 §7): its background work has no AI while that plan can't think,
-  // unless its run waits for the computer first (`computerBackSoon`): one in standby, which it wakes, or one still
-  // reconnecting (`reconnectEnds`: its runner dialing again). The codes left here are never `plan_hold` or
-  // `plan_unattended`.
+  // The right hand's background work has no AI while its plan can't think (ADR 0137 §7), except at that plan's limit,
+  // which its run waits out as any agent's, or when its run waits for the computer first (`computerBackSoon`): one in
+  // standby, which it wakes, or one still reconnecting (`reconnectEnds`: its runner dialing again). The codes left here
+  // are never `plan_hold` or `plan_unattended`.
   const backSoon =
     status?.standby ||
     (unavailable.code === "machine_offline" && status !== null && Date.now() < reconnectEnds(status));
@@ -230,7 +230,8 @@ export async function agentAiState(
     // maintenance) and for the workspace's own computer, which only our own work takes away and which comes back by
     // itself: as the executor's run does (`waitsQuietly`).
     const ours = unavailable.code === "machine_offline" && (status?.moving === true || status?.kind === "managed");
-    if (background && !ours) return { state: "no_ai", reason: rightHandNoAiReason(unavailable.code) as NoAiReason };
+    if (background && !ours && unavailable.code !== "plan_limit")
+      return { state: "no_ai", reason: rightHandNoAiReason(unavailable.code) as NoAiReason };
   }
   return { state: "waiting" };
 }

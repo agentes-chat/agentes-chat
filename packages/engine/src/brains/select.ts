@@ -1191,7 +1191,8 @@ export async function resolveBrain(
       ).plan,
     );
   if (unavailable && isRightHand(agent) && !mission && !options.thinker && !backSoon && !movesOn) {
-    let standIn = await rightHandStandIn(deps, agent, person, unavailable.code).catch(() => null);
+    const { scope }: BrainUnavailability = unavailable;
+    let standIn = await rightHandStandIn(deps, agent, person, unavailable.code, { scope }).catch(() => null);
     if (standIn?.brainAccountId) {
       const thinker: Agent = {
         ...agent,
@@ -1207,7 +1208,9 @@ export async function resolveBrain(
       const there = await resolveBrain(deps, given, run, conversation, { ...options, thinker });
       if (!there.unavailable) return { ...there, standIn };
       // That plan can't think either (a runner too old there, say): only the key is left.
-      standIn = await rightHandStandIn(deps, agent, person, unavailable.code, { keyOnly: true }).catch(() => null);
+      standIn = await rightHandStandIn(deps, agent, person, unavailable.code, { keyOnly: true, scope }).catch(
+        () => null,
+      );
     }
     if (standIn?.brain === "model") return { kind: "model", standIn };
   }
