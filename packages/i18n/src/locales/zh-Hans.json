@@ -10287,6 +10287,8 @@
     "stoppedToast": "运行已停止。",
     "stopTitle": "停止“{{title}}”？",
     "stopTitleUnnamed": "停止这项例行工作的运行？",
+    "pauseRunningTitle": "暂停“{{title}}”？",
+    "pauseRunningBody": "正在进行的运行也会停止，且无法继续。",
     "stopBody": "{{name}} 会立即停止。此次运行无法继续。",
     "bulk": {
       "deleteTitle_other": "删除 {{count}} 个例行工作？",

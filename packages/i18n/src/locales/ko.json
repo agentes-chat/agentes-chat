@@ -10243,6 +10243,8 @@
     "stoppedToast": "실행을 중지했어요.",
     "stopTitle": "“{{title}}”을(를) 중지할까요?",
     "stopTitleUnnamed": "이 루틴의 실행을 중지할까요?",
+    "pauseRunningTitle": "“{{title}}”을(를) 일시 중지할까요?",
+    "pauseRunningBody": "진행 중인 실행도 중지되며 이어서 할 수 없어요.",
     "stopBody": "{{name}}이(가) 지금 멈춰요. 이 실행은 이어서 할 수 없어요.",
     "bulk": {
       "deleteTitle_other": "루틴 {{count}}개를 삭제할까요?",

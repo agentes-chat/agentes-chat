@@ -11319,6 +11319,8 @@
     "stoppedToast": "Uruchomienie zatrzymane.",
     "stopTitle": "Zatrzymać „{{title}}”?",
     "stopTitleUnnamed": "Zatrzymać uruchomienie tej rutyny?",
+    "pauseRunningTitle": "Wstrzymać „{{title}}”?",
+    "pauseRunningBody": "Trwające uruchomienie też się zatrzyma i nie da się go wznowić.",
     "stopBody": "{{name}} zatrzymuje się teraz. Tego uruchomienia nie da się wznowić.",
     "bulk": {
       "deleteTitle_one": "Usunąć {{count}} rutynę?",

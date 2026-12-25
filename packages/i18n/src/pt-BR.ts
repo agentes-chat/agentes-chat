@@ -11446,6 +11446,8 @@ export const ptBR = {
     stoppedToast: "Execução parada.",
     stopTitle: "Parar “{{title}}”?",
     stopTitleUnnamed: "Parar a execução desta rotina?",
+    pauseRunningTitle: "Pausar “{{title}}”?",
+    pauseRunningBody: "A execução em andamento também para, e não pode ser continuada.",
     stopBody: "O {{name}} para agora. Esta execução não pode ser continuada.",
     stopBody_female: "A {{name}} para agora. Esta execução não pode ser continuada.",
     bulk: {

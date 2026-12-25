@@ -25696,6 +25696,12 @@
   "routines.stopTitleUnnamed": {
     "value": "Stop this routine's run?"
   },
+  "routines.pauseRunningTitle": {
+    "value": "Pause “{{title}}”?"
+  },
+  "routines.pauseRunningBody": {
+    "value": "The run in progress stops too, and can't be continued."
+  },
   "routines.stopBody": {
     "value": "{{name}} stops now. This run can't be continued."
   },

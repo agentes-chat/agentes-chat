@@ -10665,6 +10665,8 @@
     "stoppedToast": "Run gestopt.",
     "stopTitle": "“{{title}}” stoppen?",
     "stopTitleUnnamed": "De run van deze routine stoppen?",
+    "pauseRunningTitle": "“{{title}}” pauzeren?",
+    "pauseRunningBody": "De lopende run stopt ook en kan niet worden hervat.",
     "stopBody": "{{name}} stopt nu. Deze run kan niet worden hervat.",
     "bulk": {
       "deleteTitle_one": "{{count}} routine verwijderen?",

@@ -10286,6 +10286,8 @@
     "stoppedToast": "Proses dihentikan.",
     "stopTitle": "Hentikan “{{title}}”?",
     "stopTitleUnnamed": "Hentikan jalannya rutinitas ini?",
+    "pauseRunningTitle": "Jeda “{{title}}”?",
+    "pauseRunningBody": "Proses yang sedang berjalan juga dihentikan dan tidak bisa dilanjutkan.",
     "stopBody": "{{name}} berhenti sekarang. Proses ini tidak bisa dilanjutkan.",
     "bulk": {
       "deleteTitle_other": "Hapus {{count}} rutinitas?",

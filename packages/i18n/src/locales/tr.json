@@ -10571,6 +10571,8 @@
     "stoppedToast": "Çalıştırma durduruldu.",
     "stopTitle": "“{{title}}” durdurulsun mu?",
     "stopTitleUnnamed": "Bu rutinin çalıştırması durdurulsun mu?",
+    "pauseRunningTitle": "“{{title}}” duraklatılsın mı?",
+    "pauseRunningBody": "Süren çalıştırma da durur ve sürdürülemez.",
     "stopBody": "{{name}} hemen durur. Bu çalıştırma sürdürülemez.",
     "bulk": {
       "deleteTitle_one": "{{count}} rutin silinsin mi?",

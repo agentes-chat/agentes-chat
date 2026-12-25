@@ -10924,6 +10924,8 @@
     "stoppedToast": "Ejecución detenida.",
     "stopTitle": "¿Detener “{{title}}”?",
     "stopTitleUnnamed": "¿Detener la ejecución de esta rutina?",
+    "pauseRunningTitle": "¿Pausar “{{title}}”?",
+    "pauseRunningBody": "La ejecución en curso también se detiene y no se puede continuar.",
     "stopBody": "{{name}} se detiene ahora. Esta ejecución no se puede continuar.",
     "bulk": {
       "deleteTitle_one": "¿Eliminar {{count}} rutina?",

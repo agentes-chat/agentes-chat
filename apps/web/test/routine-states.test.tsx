@@ -692,6 +692,36 @@ describe("Rotinas: the question before a run stops", () => {
     expect(calls).toEqual([]);
   });
 
+  test("pausing one at work asks first, from its menu and its switch; one that isn't running pauses at once", async () => {
+    const { calls } = await open([
+      routine({ id: "rt-a", name: "Resumo", state: "running" }),
+      routine({ id: "rt-b", name: "Outro" }),
+    ]);
+    const pause = async (name: string) => {
+      fireEvent.contextMenu(routineRow(name));
+      await settle(4);
+      await click(within(screen().getByRole("menu")).getByRole("menuitem", { name: "Pausar" }));
+      await settle(4);
+    };
+    const question = () => screen().queryByRole("dialog", { name: "Pausar “Resumo”?" });
+    await pause("Outro");
+    expect(question()).toBeNull();
+    expect(calls).toEqual(["active:rt-b:false"]);
+    const before = calls.length;
+    await pause("Resumo");
+    expect(question()?.textContent).toContain("A execução em andamento também para");
+    await click(within(question() as HTMLElement).getByRole("button", { name: "Cancelar" }));
+    expect(question()).toBeNull();
+    expect(calls).toHaveLength(before);
+    const panel = await openRoutine("Resumo");
+    await click(within(panel).getByRole("switch"));
+    expect(calls).toHaveLength(before);
+    await click(within(question() as HTMLElement).getByRole("button", { name: "Pausar" }));
+    await settle(4);
+    expect(question()).toBeNull();
+    expect(calls.at(-1)).toBe("active:rt-a:false");
+  });
+
   test("Apagar on one waiting for a person says its run stops too", async () => {
     await open([routine({ id: "rt-a", name: "Resumo", state: "waiting_person" })]);
     fireEvent.contextMenu(routineRow("Resumo"));

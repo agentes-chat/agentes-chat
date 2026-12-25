@@ -10972,6 +10972,8 @@
     "stoppedToast": "Exécution arrêtée.",
     "stopTitle": "Arrêter « {{title}} » ?",
     "stopTitleUnnamed": "Arrêter l'exécution de cette routine ?",
+    "pauseRunningTitle": "Mettre « {{title}} » en pause ?",
+    "pauseRunningBody": "L’exécution en cours s’arrête aussi et ne peut pas être reprise.",
     "stopBody": "{{name}} s'arrête maintenant. Cette exécution ne pourra pas être reprise.",
     "bulk": {
       "deleteTitle_one": "Supprimer {{count}} routine ?",

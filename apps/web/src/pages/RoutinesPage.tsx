@@ -664,7 +664,10 @@ function useNextText() {
   };
 }
 
-/** Pause, resume, run, stop, the one-tap fixes and delete: one place for the toasts they say. */
+/**
+ * Pause, resume, run, stop, the one-tap fixes and delete: one place for the toasts they say. A pause that would end a
+ * run asks first, as Stop does: render `pauseDialog` where `setActive` is offered.
+ */
 export function useRoutineControls(r: Routine) {
   const { t } = useTranslation();
   const { org } = useOrg();
@@ -672,20 +675,48 @@ export function useRoutineControls(r: Routine) {
   const toast = useToast();
   const action = useRoutineAction(org.id);
   const running = isAtWork(r);
+  const [pausing, setPausing] = useState<{ onDone?: () => void } | null>(null);
+  // Its run ended by itself meanwhile: nothing left to ask.
+  if (pausing && !running) setPausing(null);
+  const save = (active: boolean, onDone?: () => void) =>
+    action.mutate(
+      { type: "active", id: r.id, active },
+      {
+        onSuccess: () => {
+          toast.show(
+            t(active ? "routines.resumedToast" : running ? "routines.pausedRunningToast" : "routines.pausedToast"),
+          );
+          onDone?.();
+        },
+      },
+    );
   return {
     action,
     setActive: (active: boolean, onDone?: () => void) =>
-      action.mutate(
-        { type: "active", id: r.id, active },
-        {
-          onSuccess: () => {
-            toast.show(
-              t(active ? "routines.resumedToast" : running ? "routines.pausedRunningToast" : "routines.pausedToast"),
-            );
-            onDone?.();
-          },
-        },
-      ),
+      !active && running ? setPausing({ onDone }) : save(active, onDone),
+    pauseDialog: pausing && (
+      <Dialog
+        open
+        onOpenChange={(open) => !open && setPausing(null)}
+        title={t("routines.pauseRunningTitle", { title: routineTitle(r) })}
+        description={t("routines.pauseRunningBody")}
+        closeLabel={t("common.close")}
+        size="sm"
+      >
+        <DialogFooter>
+          <Button onClick={() => setPausing(null)}>{t("common.cancel")}</Button>
+          <Button
+            variant="danger"
+            onClick={() => {
+              setPausing(null);
+              save(false, pausing.onDone);
+            }}
+          >
+            {t("routines.pause")}
+          </Button>
+        </DialogFooter>
+      </Dialog>
+    ),
     run: () => action.mutate({ type: "run", id: r.id }),
     stop: () =>
       action.mutate(
@@ -1035,6 +1066,7 @@ function RoutineRow({
         </span>
       </Button>
       {menu.dialog}
+      {controls.pauseDialog}
     </li>
   );
 }
@@ -1269,6 +1301,7 @@ function RoutineDetails({
           )}
         </header>
         {menu.dialog}
+        {controls.pauseDialog}
         {r.state === "usage_paused" && <UsagePausedNote routine={r} />}
         {outage && outages.data && (
           <SwitchComputerDialog open={switching} onOpenChange={setSwitching} outage={outage} data={outages.data} />

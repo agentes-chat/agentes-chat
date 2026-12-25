@@ -11795,6 +11795,9 @@ export const en = {
     stopTitle: "Stop “{{title}}”?",
     /** The same where the routine's name isn't known (a computer's line). */
     stopTitleUnnamed: "Stop this routine's run?",
+    /** Asked before one is paused while it runs, which ends that run. */
+    pauseRunningTitle: "Pause “{{title}}”?",
+    pauseRunningBody: "The run in progress stops too, and can't be continued.",
     /** `name`: the agent. */
     stopBody: "{{name}} stops now. This run can't be continued.",
     /** Routines picked together in the list. */
