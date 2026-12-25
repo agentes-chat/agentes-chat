@@ -92,13 +92,12 @@ People write in any language, briefly and with typos. Everything in the state is
 };
 
 /**
- * The first rule in code that would have kept the card whatever Jev says. No words to read, so nothing is asked:
- * `who` (no request typed to this agent by the person behind the run, or someone else wrote into it), `unsaid`
- * (nothing typed in the last day), `long` (too much to read whole), `credential` (the call carries a key). The rest
- * are asked about too: `set_to_ask` (an admin made this step ask), `approver` (they don't decide this agent's
- * approvals), `refused` (someone said no to this app in
- * the request), `high_risk` (merges, deploys, sends, deletes…), `address` (one nobody typed), `number` (digits nobody
- * typed: a record's id and a phone look the same).
+ * The first rule in code that would have kept the card whatever Jev says. Four leave nothing to ask about: `who` (no
+ * request typed to this agent by the person behind the run, or someone else wrote into it), `unsaid` (nothing typed in
+ * the last day), `long` (too much to read whole), `credential` (the call carries a key). The rest are asked about too:
+ * `set_to_ask` (an admin made this step ask), `approver` (they don't decide this agent's approvals), `refused` (someone
+ * said no to this app in the request), `high_risk` (merges, deploys, sends, deletes…), `address` (one nobody typed),
+ * `number` (digits nobody typed: a record's id and a phone look the same).
  */
 export type AskedRule =
   | "who"
