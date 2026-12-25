@@ -30,6 +30,7 @@ import { StyleSheet, View } from "react-native";
 import { useOrg } from "@/providers/org";
 import {
   Button,
+  confirmAction,
   EmptyState,
   GROUPED_ROW,
   GroupedHeader,
@@ -81,7 +82,7 @@ export const listedParams = (key: string, from: string, to: string) =>
  * held with who is in the call, and Join; "Are you going?" for who is invited (the answer saved at once); who else
  * takes part, each person's answer in its color, and the switch that sends the coordinator to an outside meeting; the
  * description; the task or the conversation it belongs to. The bar's menu has Edit (the form of Novo evento, filled in)
- * and Delete, asked first. A change of a recurring event asks which occurrences it reaches, in the app's own menu.
+ * and Delete, asked first. A change of a recurring event asks which occurrences it reaches, in the app's own sheet.
  */
 export function EventScreen() {
   const { t, i18n } = useTranslation();
@@ -136,6 +137,7 @@ export function EventScreen() {
         onPress: () => run(scope),
       })),
       t("common.cancel"),
+      { question: true },
     );
   };
   const remove = () => {
@@ -147,12 +149,7 @@ export function EventScreen() {
       goBack(BACK);
     };
     if (isSeries(event)) askScope(t("calendar.series.deleteTitle"), run, true);
-    else
-      chooseAction(
-        t("mobile.calendar.deleteAsk"),
-        [{ label: t("calendar.delete"), destructive: true, onPress: () => run() }],
-        t("common.cancel"),
-      );
+    else confirmAction({ title: t("mobile.calendar.deleteAsk"), action: t("calendar.delete"), onConfirm: () => run() });
   };
   const menu = [
     { label: t("calendar.edit"), icon: "pen" as const, sf: "pencil" as const, onPress: edit },

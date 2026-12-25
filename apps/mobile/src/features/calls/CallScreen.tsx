@@ -664,7 +664,7 @@ function Stage({ session, call }: { session: CallSession; call: CallView | undef
       },
     };
     const actions = tileActions(tile, may).map((action) => offer[action]);
-    showActionSheet(name || t("mobile.phoneCall.more"), actions, tile.guest ? t("call.guestMark") : undefined);
+    showActionSheet(name || t("mobile.phoneCall.more"), actions, tile.guest ? { note: t("call.guestMark") } : {});
   };
   /** Who is in the call, raised hands first in the order raised; a pick opens what can be done to them. */
   const people = async () => {

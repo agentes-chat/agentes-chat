@@ -904,6 +904,7 @@ function ProfilesSection({ machine: m }: { machine: Machine }) {
           },
         ],
         t("common.cancel"),
+        { question: true },
       );
     if (off?.oneClick?.kind === "ask") {
       const name = firstName(off.oneClick.ownerName);
@@ -920,12 +921,15 @@ function ProfilesSection({ machine: m }: { machine: Machine }) {
           },
         ],
         t("common.cancel"),
+        { question: true },
       );
     }
     if (off?.oneClick?.kind === "outdated")
       return toast({ title, subtitle: t("machines.oneClick.outdated", { machine: off.machineName }), icon: "x" });
     if (profileUnavailable(err))
-      return chooseAction(title, [{ label: t("common.retry"), onPress: () => login(profileId) }], t("common.cancel"));
+      return chooseAction(title, [{ label: t("common.retry"), onPress: () => login(profileId) }], t("common.cancel"), {
+        question: true,
+      });
     toast({ title, icon: "x" });
   };
   const login = (profileId: string) =>

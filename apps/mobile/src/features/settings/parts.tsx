@@ -359,13 +359,19 @@ export interface ActionChoice {
 }
 
 /**
- * A short menu of actions (the web's "…" menus: Sair / Apagar conta, Tirar foto / Escolher da galeria): the app's own
- * sheet on every system, a title and a list as a conversation's "…" is, never the system's action sheet (a floating
- * stack of buttons that looks like no other part of the app). Picking a value (a person, a level, a language, a
- * time) is `pickOne`'s, with faces, checks and a search.
+ * A short menu of actions (the web's "…" menus: Sair / Apagar conta, Tirar foto / Escolher da galeria), from what the
+ * finger pressed or on the app's own sheet (`showActionSheet`), never the system's action sheet (a floating stack of
+ * buttons that looks like no other part of the app). A title that asks or explains something says so (`question`): a
+ * menu shows none. Picking a value (a person, a level, a language, a time) is `pickOne`'s, with faces, checks and a
+ * search.
  */
-export function chooseAction(title: string, options: ActionChoice[], cancel: string) {
-  if (showActionSheet(title, options)) return;
+export function chooseAction(
+  title: string,
+  options: ActionChoice[],
+  cancel: string,
+  { question }: { question?: boolean } = {},
+) {
+  if (showActionSheet(title, options, { question })) return;
   // No host mounted (it is at the app's root, so only before the app is up): the system's own.
   if (Platform.OS === "ios") {
     const destructive = options.findIndex((o) => o.destructive);

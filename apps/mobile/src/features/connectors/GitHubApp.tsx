@@ -147,6 +147,7 @@ function useCallbackFix() {
             : []),
       ],
       t("common.cancel"),
+      { question: true },
     );
   };
 }

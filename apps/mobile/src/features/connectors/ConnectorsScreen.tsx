@@ -597,6 +597,7 @@ function OthersPersonal({
           ),
       })),
       t("common.cancel"),
+      { question: true },
     );
   const actions = (item: ConnectedItem) => {
     const name = itemName(t, item);

@@ -152,16 +152,7 @@ test("a file's ⋯ and a long press on it offer its actions, those that change i
   const { state } = await drive("reports");
   const file = await pressable(/^costs\.csv/);
   await press(file as HTMLElement, { hold: 1 });
-  expect(controls()).toEqual([
-    "Close",
-    "Open",
-    "Download",
-    "Send a copy",
-    "Share",
-    "Rename",
-    "Move to",
-    "Move to trash",
-  ]);
+  expect(controls()).toEqual(["Open", "Download", "Send a copy", "Share", "Rename", "Move to", "Move to trash"]);
   await press("Share");
   expect(phone.opened).toEqual([{ pathname: "/file-share", params: { id: expect.any(String) } }]);
   await press("More actions for costs.csv");
@@ -183,7 +174,7 @@ test("a long press on a folder offers its actions, and it never moves into itsel
   const { state } = await drive(null);
   expect(controls()).toContain("More actions for Reports");
   await press("Reports", { hold: 1 });
-  expect(controls()).toEqual(["Close", "Open", "Rename", "Move to", "Delete folder"]);
+  expect(controls()).toEqual(["Open", "Rename", "Move to", "Delete folder"]);
   await press("Move to");
   expect(controls()).toEqual(["Close", "Drive", "Contracts"]);
   await press("Contracts");
@@ -192,7 +183,7 @@ test("a long press on a folder offers its actions, and it never moves into itsel
   await drive(null, { state: reader });
   expect(controls()).not.toContain("More actions for Reports");
   await press("Reports", { hold: 1 });
-  expect(controls()).toEqual(["Close", "Open"]);
+  expect(controls()).toEqual(["Open"]);
 });
 
 test("a file shown in the Drive from its viewer leaves the viewer and is the one marked there", async () => {

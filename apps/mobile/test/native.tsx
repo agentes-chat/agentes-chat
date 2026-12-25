@@ -110,6 +110,8 @@ export const phone = {
   vibrating: false,
   back: 0,
   noSheets: false,
+  /** The system opens no menu at the finger. */
+  noMenus: false,
   /** What the system's files picker hands over: none, the person closed it. */
   picks: [] as { uri: string; name: string; size?: number }[],
   /** The window's width: a phone's held upright; a large screen's shows two panes. */
@@ -146,6 +148,27 @@ const hideKeyboard = () => {
   now.keyboard = false;
 };
 
+/** What the system itself holds over the app. */
+function overTheApp<T>(first: T) {
+  let held = first;
+  const changed = new Set<() => void>();
+  return {
+    get: () => held,
+    set(next: T) {
+      held = next;
+      for (const tell of changed) tell();
+    },
+    use: () =>
+      useSyncExternalStore(
+        (tell) => {
+          changed.add(tell);
+          return () => void changed.delete(tell);
+        },
+        () => held,
+      ),
+  };
+}
+
 interface SystemAlert {
   title: string;
   text?: string | undefined;
@@ -154,22 +177,11 @@ interface SystemAlert {
   field?: boolean;
 }
 /** The alerts up: one that comes over another leaves it to answer after. */
-let alerts: SystemAlert[] = [];
-const alertChanged = new Set<() => void>();
-const setAlerts = (next: SystemAlert[]) => {
-  alerts = next;
-  for (const tell of alertChanged) tell();
-};
+const alerts = overTheApp<SystemAlert[]>([]);
 
 /** The system's alert, over the screen until a button is pressed. */
 export function SystemAlerts() {
-  const shown = useSyncExternalStore(
-    (tell) => {
-      alertChanged.add(tell);
-      return () => void alertChanged.delete(tell);
-    },
-    () => alerts.at(-1),
-  );
+  const shown = alerts.use().at(-1);
   const typed = useRef("");
   if (!shown) return null;
   const buttons = shown.buttons.length ? shown.buttons : [{ text: "OK" }];
@@ -182,7 +194,7 @@ export function SystemAlerts() {
           key={b.text}
           type="button"
           onClick={() => {
-            setAlerts(alerts.filter((other) => other !== shown));
+            alerts.set(alerts.get().filter((other) => other !== shown));
             b.onPress?.(shown.field ? typed.current : undefined);
           }}
         >
@@ -190,6 +202,55 @@ export function SystemAlerts() {
         </button>
       ))}
     </div>
+  );
+}
+
+interface MenuEntry {
+  id: string;
+  title: string;
+  subtitle?: string;
+  on?: boolean;
+  disabled?: boolean;
+  /** The words over the group it opens. */
+  section?: string;
+}
+/** The system's menu up over the app: iOS's at the finger, or Compose's. */
+const systemMenu = overTheApp<{ rows: ReactNode; leave: () => void } | null>(null);
+export function SystemMenu() {
+  const up = systemMenu.use();
+  return up ? <div role="menu">{up.rows}</div> : null;
+}
+/** The person taps outside the menu up: it goes, with no pick. */
+export const leaveMenu = () => systemMenu.get()?.leave();
+/** iOS's (`modules/finger-menu`), answered with the row picked, or none. */
+const FINGER_MENU = {
+  available: true,
+  place: async () => ({ x: 0, y: 0, width: 44, height: 44 }),
+  show: async ({ entries }: { entries: MenuEntry[] }) => {
+    if (phone.noMenus) throw new Error("no menu showed");
+    return new Promise<string | null>((done) => {
+      const answer = (id: string | null) => {
+        systemMenu.set(null);
+        done(id);
+      };
+      const rows = entries.map(({ id, title, subtitle, section, ...row }) => (
+        <React.Fragment key={id}>
+          {section ? <p>{section}</p> : null}
+          <MenuRow {...row} said={subtitle ? `${title}, ${subtitle}` : title} onPick={() => answer(id)} />
+        </React.Fragment>
+      ));
+      systemMenu.set({ rows, leave: () => answer(null) });
+    });
+  },
+  close: async () => leaveMenu(),
+};
+/** A row of a system's menu: one of several ways, one of them in effect, or something it does. */
+function MenuRow({ said, on, disabled, onPick, children }: Props) {
+  const way = on === undefined ? { role: "menuitem" } : { role: "menuitemradio", "aria-checked": on };
+  return (
+    <button type="button" {...way} aria-label={said} disabled={disabled} onClick={onPick}>
+      {children ?? said}
+    </button>
   );
 }
 
@@ -205,6 +266,7 @@ export function resetPhone() {
     vibrating: false,
     back: 0,
     noSheets: false,
+    noMenus: false,
     picks: [],
     width: 390,
     fontScale: 1,
@@ -229,7 +291,8 @@ export function resetPhone() {
   keyboard.height.set(0);
   keyboard.progress.set(0);
   scrolled.length = 0;
-  setAlerts([]);
+  alerts.set([]);
+  systemMenu.set(null);
 }
 
 // ---------------------------------------------------------------- views
@@ -281,10 +344,16 @@ function aria(p: Props): Props {
 export const finger = { time: 0 };
 /** A finger's event, this far across and down the page. */
 const press = (x = 0, y = 0) => ({
-  nativeEvent: { locationX: 0, locationY: 0, pageX: x, pageY: y, timestamp: finger.time },
+  nativeEvent: { identifier: 1, locationX: 0, locationY: 0, pageX: x, pageY: y, timestamp: finger.time },
   stopPropagation: noop,
   preventDefault: noop,
 });
+/** Its landing, as every part under it hears it, the innermost first: one event, told of each part it reaches. */
+let landing: { of: Event | null; told: ReturnType<typeof press> } = { of: null, told: press() };
+const lands = (e: { nativeEvent: Event }, part: HTMLElement) => {
+  if (landing.of !== e.nativeEvent) landing = { of: e.nativeEvent, told: press() };
+  return { ...landing.told, currentTarget: native(part) };
+};
 
 /**
  * Where a view stands and how tall it is each time the app measures it, where a test says so. Any other is 44 tall at
@@ -314,7 +383,7 @@ const native = (el: HTMLElement | null) =>
     flashScrollIndicators: noop,
   });
 
-/** What the app gave each view it drew: its style, its `onLayout` (a test says the sizes). */
+/** What the app gave each view it drew: its style, its `onLayout` (a test says the sizes), a button's `onPress`. */
 export const given = new WeakMap<Element, Props>();
 function useNative(ref: Any, p: Props) {
   const own = useRef<HTMLElement | null>(null);
@@ -371,7 +440,7 @@ function Text({ ref, children, onPress, ...p }: Props) {
       ref={useNative(ref, p)}
       {...aria(p)}
       data-selectable={p.selectable ? "" : undefined}
-      onTouchStart={onPress ? () => p.onResponderGrant?.(press()) : undefined}
+      onTouchStart={onPress ? (e) => p.onResponderGrant?.(lands(e, e.currentTarget)) : undefined}
       onClick={onPress && !p.disabled ? pressed : undefined}
     >
       {children}
@@ -385,7 +454,7 @@ function Text({ ref, children, onPress, ...p }: Props) {
  */
 function Pressable({ ref, children, onPress, onPressIn, onPressOut, onLongPress, ...given }: Props) {
   const p: Props = typeof given.style === "function" ? { ...given, style: given.style({ pressed: false }) } : given;
-  const own = useNative(ref, p);
+  const own = useNative(ref, { ...p, onPress });
   const saidOff = p["aria-disabled"] ?? p.accessibilityState?.disabled;
   if (saidOff && p.disabled == null && (onPress || onPressIn || onLongPress))
     throw new Error(`"${p["aria-label"] ?? p.accessibilityLabel}" is said to be off and can be pressed: set disabled`);
@@ -400,7 +469,7 @@ function Pressable({ ref, children, onPress, onPressIn, onPressOut, onLongPress,
     <div
       ref={own}
       {...aria(p)}
-      onTouchStart={p.onTouchStart ? () => p.onTouchStart(press()) : undefined}
+      onTouchStart={p.onTouchStart ? (e) => p.onTouchStart(lands(e, e.currentTarget)) : undefined}
       onMouseDown={finger(onPressIn)}
       onMouseUp={finger(onPressOut)}
       onClick={finger(onPress)}
@@ -559,9 +628,9 @@ standIn("react-native", () => ({
   Platform: system,
   Alert: {
     alert: (title: string, text?: string, buttons: SystemAlert["buttons"] = []) =>
-      setAlerts([...alerts, { title, text, buttons }]),
+      alerts.set([...alerts.get(), { title, text, buttons }]),
     prompt: (title: string, text?: string, buttons: SystemAlert["buttons"] = []) =>
-      setAlerts([...alerts, { title, text, buttons, field: true }]),
+      alerts.set([...alerts.get(), { title, text, buttons, field: true }]),
   },
   Linking: only("Linking", {
     openURL: async (url: string) => void phone.links.push(url),
@@ -963,16 +1032,41 @@ standIn("@expo/ui/swift-ui", () => ({
   Menu: (p: Props) => <Menu name={modified(p).accessibilityLabel}>{p.children}</Menu>,
 }));
 
-/** Compose's (Android): the bar's menu, closed. Opening it takes a stand-in that draws its rows. */
-const MENU_PARTS = { Items: View, LeadingIcon: View, SelectedLeadingIcon: View, Text: View };
+/** Compose's menu (Android): its rows are there while it is open. */
+const inside = ({ children }: Props) => <>{children}</>;
+const MENU_PARTS = {
+  Items: inside,
+  LeadingIcon: nothing,
+  SelectedLeadingIcon: nothing,
+  Text: inside,
+  TrailingContent: nothing,
+};
+/** A window of its own over the app, from where it stands. */
+function ComposeMenu({ expanded, onDismissRequest, children }: Props) {
+  useEffect(() => {
+    if (!expanded) return;
+    systemMenu.set({ rows: children, leave: onDismissRequest });
+    return () => systemMenu.set(null);
+  });
+  return null;
+}
+const ComposeRow = ({ enabled, selected, onClick, children }: Props) => (
+  <MenuRow on={selected} disabled={enabled === false} onPick={onClick}>
+    {children}
+  </MenuRow>
+);
 standIn("@expo/ui/jetpack-compose", () => ({
   Host: View,
-  DropdownMenu: Object.assign((p: Props) => {
-    if (p.expanded) throw new Error("An open Compose menu has no stand-in. Add one to apps/mobile/test/native.tsx");
-    return null;
-  }, MENU_PARTS),
-  DropdownMenuItem: Object.assign(() => null, MENU_PARTS),
-  SelectableDropdownMenuItem: Object.assign(() => null, MENU_PARTS),
+  // A row's name and the line under it, said as a list's row says them.
+  Column: ({ children }: Props) => (
+    <>{React.Children.toArray(children).flatMap((line, i) => (i > 0 ? [", ", line] : [line]))}</>
+  ),
+  HorizontalDivider: nothing,
+  RNHostView: nothing,
+  Text: ({ children }: Props) => <span>{children}</span>,
+  DropdownMenu: Object.assign(ComposeMenu, MENU_PARTS),
+  DropdownMenuItem: Object.assign(ComposeRow, MENU_PARTS),
+  SelectableDropdownMenuItem: Object.assign((p: Props) => <ComposeRow {...p} />, MENU_PARTS),
 }));
 standIn("@expo/ui/jetpack-compose/modifiers", () => ({ fillMaxSize: () => ({}), padding: () => ({}) }));
 
@@ -1390,7 +1484,7 @@ standIn("react-native-screens/experimental", () => ({ ScrollToTopGuard: View }))
 // ---------------------------------------------------------------- the phone's own services
 
 standIn("expo", () => ({
-  requireOptionalNativeModule: () => null,
+  requireOptionalNativeModule: (name: string) => (name === "FingerMenu" ? FINGER_MENU : null),
   requireNativeView: () => View,
   useEventListener: noop,
 }));

@@ -23,7 +23,8 @@ const PLACES = [
 function Form() {
   const [name, setName] = useState("");
   const { push } = useSheetWay();
-  const where = async () => void answers.push(await pickOne({ title: "Where", options: PLACES }));
+  const where = async () =>
+    void answers.push(await pickOne({ title: "Where does it go?", question: true, options: PLACES }));
   return (
     <>
       <SheetTitle title="New file" />
@@ -98,10 +99,11 @@ describe("what opens from inside a sheet is its next page", () => {
     expect([sheets(), answers]).toEqual([0, [null]]);
   });
 
-  test("what an action of a menu asks next takes the menu's place: back from it is the page the menu opened from", async () => {
+  test("a menu opens over the sheet from what was pressed, and what its action asks next is the sheet's next page", async () => {
     answers = [];
     await show(<Screen />);
     await press("More");
+    expect([sheets(), controls()]).toEqual([1, ["Move to"]]);
     await press("Move to");
     expect(controls()).toEqual(["Back", "Close", "Reports", "Contracts"]);
     await press("Back");

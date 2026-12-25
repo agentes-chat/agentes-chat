@@ -1,10 +1,15 @@
 import { markTerms } from "@agenteschat/client/lib/search-filters";
 import { matchesWords } from "@agenteschat/ui/search";
+import { ImageFormat } from "@shopify/react-native-skia";
 import { Fragment, type ReactNode, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { type LayoutChangeEvent, Platform, StyleSheet, View } from "react-native";
 import {
+  closeFingerMenu,
   createTray,
+  FingerMenuHost,
+  type FingerMenuRow,
+  forgetTouch,
   GROUPED_ROW,
   GroupedHeader,
   GroupedList,
@@ -12,17 +17,25 @@ import {
   haptics,
   Icon,
   type IconName,
+  openFingerMenu,
   SearchField,
   SHEET_GAP,
   Sheet,
   SheetTitle,
   Text,
+  type Touch,
   type Tray,
+  takeTouch,
   trayInFront,
+  useTheme,
 } from "@/ui";
+import { useRowDirectory } from "../chat/row-data";
+import { faceKey, stillFace } from "../live-activity/faces";
 import { AgentFace, Face } from "./Face";
 import { useColors } from "./hooks";
-import { ActionList } from "./parts";
+import { agentLook } from "./logic";
+import { ActionList, useLatest } from "./parts";
+import { menuOf } from "./picker-menu";
 import { sectionsOf } from "./picker-sections";
 import { setSheetUp } from "./sheet-up";
 
@@ -74,6 +87,8 @@ export interface PickAsk {
   toggle?: { label: string; onChange: (on: boolean) => void } | undefined;
   /** The one in use lit and in semibold instead of a check (the AI choice's selects: no column of checks). */
   lit?: boolean | undefined;
+  /** The title asks something of its own, more than the name of what was pressed: a sheet, never a menu, which has none. */
+  question?: boolean | undefined;
 }
 
 const ANDROID = Platform.OS === "android";
@@ -93,22 +108,29 @@ const CHECK = 18;
 
 /**
  * A pick, felt: iOS ticks as an option is chosen; Android's lists give a pick no vibration (its press is the row's
- * ripple).
+ * ripple). What it asks next is a sheet of its own: the row pressed is leaving.
  */
-const pickTick = () => {
+const pickMade = () => {
   if (!ANDROID) haptics.selection();
+  forgetTouch();
 };
+
+/** A face in a menu: Android's row draws the app's own at this side; iOS's is a picture, drawn once for each look. */
+const MENU_FACE = 28;
+const MENU_FACE_PX = 84;
+const facesDrawn = new Map<string, string | undefined>();
 
 type Pending = PickAsk & { mode: "pick" | "actions"; done: (key: string | null) => void };
 
 let present: ((ask: Pending) => void) | null = null;
 
 /**
- * One choice in the app's own sheet (never the system's alert list): the title in the sheet's head, an optional line
- * under it and a search field when the list is long, then the options, where each shows who or what it is (a face, a
- * photo, an icon), a quieter line, and the check on the one in use. Asked from inside a sheet it is that sheet's next
- * page, with a way back. Resolves with the chosen key, or null when the person goes back or closes it. The row's value
- * changes at once: the promise resolves on the pick, while the list goes.
+ * One choice. A few short ones open as the system's menu, grown from what the finger pressed (`menuOf`). Anything else
+ * is the app's own sheet: the title in the sheet's head, an optional line under it and a search field when the list is
+ * long, then the options, where each shows who or what it is (a face, a photo, an icon), a quieter line, and the check
+ * on the one in use. Asked from inside a sheet it is that sheet's next page, with a way back. Resolves with the chosen
+ * key, or null when the person goes back or closes it. The row's value changes at once: the promise resolves on the
+ * pick, while the list goes.
  */
 export function pickOne(ask: PickAsk): Promise<string | null> {
   return new Promise((resolve) => {
@@ -121,11 +143,11 @@ export function pickOne(ask: PickAsk): Promise<string | null> {
 }
 
 /**
- * A short menu of actions in the app's own sheet, on every system (never the system's action sheet or an alert's
- * buttons): the title, then the actions as a list, each with its icon when the caller gives one, as a
- * conversation's "…" is. Asked from inside a sheet it is that sheet's next page. The action runs once the menu is gone,
- * so what it presents next (an alert, the photo library) never lands under it. False when no host is mounted, and the
- * caller keeps its own fallback.
+ * A short menu of actions, each with its icon when the caller gives one, as a conversation's "…" is: the system's menu
+ * from what the finger pressed, and the app's own sheet where that doesn't fit (`menuOf`) or where no finger pressed
+ * (a screen reader, an ask of the app's own); never the system's action sheet or an alert's buttons. Asked from inside
+ * a sheet that sheet is its next page. The action runs once the menu is gone, so what it presents next (an alert, the
+ * photo library) never lands under it. False when no host is mounted, and the caller keeps its own fallback.
  */
 export function showActionSheet(
   title: string,
@@ -140,8 +162,8 @@ export function showActionSheet(
     disabled?: boolean | undefined;
     onPress: () => void;
   }[],
-  /** One quiet line under the title. */
-  note?: string,
+  /** One quiet line under the title; whether the title asks something of its own (`PickAsk`). */
+  { note, question }: Pick<PickAsk, "note" | "question"> = {},
 ): boolean {
   if (!present) return false;
   const options = actions.map((a, i) => ({
@@ -156,6 +178,7 @@ export function showActionSheet(
   present({
     title,
     note,
+    question,
     options,
     value: checkedAt >= 0 ? String(checkedAt) : null,
     mode: "actions",
@@ -194,35 +217,81 @@ export function PickerHost() {
   const [open, setOpen] = useState(false);
   const [typing, setTyping] = useState(false);
   const [tray] = useState(createTray);
+  // The menu up at the finger, if any.
+  const [menu, setMenu] = useState<Pending | null>(null);
   // What happens once the sheet is gone: an action menu's action, or a cancelled pick's null.
   const after = useRef<(() => void) | null>(null);
   const current = useRef<Pending | null>(null);
+  const dir = useRowDirectory();
+  const { scheme } = useTheme();
+
+  /** What leads a row of a menu: its icon, or the agent's face. The system's menu draws no other. */
+  const leadOf = useLatest((lead: PickLeading | undefined): Pick<FingerMenuRow, "icon" | "lead" | "image"> | null => {
+    if (!lead) return {};
+    if (lead.kind === "icon") return { icon: lead.name };
+    if (lead.kind !== "agent") return null;
+    if (ANDROID) return { lead: <AgentFace agentId={lead.agentId} size={MENU_FACE} framed live={false} /> };
+    const look = agentLook(dir.anyAgent(lead.agentId));
+    const key = `${lead.agentId}|${scheme}|${faceKey(look)}`;
+    if (!facesDrawn.has(key)) {
+      const png = stillFace(lead.agentId, look, MENU_FACE_PX, false, scheme === "dark");
+      facesDrawn.set(key, png ? `data:image/png;base64,${png.encodeToBase64(ImageFormat.PNG, 100)}` : undefined);
+    }
+    return { image: facesDrawn.get(key) };
+  });
 
   useEffect(() => {
-    present = (next) => {
+    /** The app's sheet: the next page of the one in front, or the picker's own. */
+    const openSheet = (next: Pending) => {
       const front = trayInFront();
       if (front && front !== tray) {
         askIn(front, next);
         return;
       }
-      // A second ask while one shows: the first one is cancelled; an action still waiting for the last sheet to leave
-      // runs now rather than under the new one.
-      current.current?.done(null);
-      const waiting = after.current;
-      after.current = null;
-      waiting?.();
       current.current = next;
       setTyping(false);
       setAsk(next);
       setTurn((n) => n + 1);
       setOpen(true);
     };
+    const openMenu = async (next: Pending, touch: Touch, rows: FingerMenuRow[]) => {
+      current.current = next;
+      setMenu(next);
+      let key: string | null = null;
+      let shown = true;
+      try {
+        key = await openFingerMenu(touch, rows, { choice: next.mode === "pick" });
+      } catch {
+        shown = false;
+      }
+      setMenu((was) => (was === next ? null : was));
+      // Another ask came meanwhile: this one was answered then.
+      if (current.current !== next) return;
+      current.current = null;
+      if (shown) next.done(key);
+      else openSheet(next);
+    };
+    present = (next) => {
+      const touch = takeTouch();
+      const rows = touch && menuOf(next, leadOf);
+      // A second ask while one shows: the first one is cancelled; an action still waiting for the last sheet to leave
+      // runs now rather than under the new one.
+      const last = current.current;
+      current.current = null;
+      if (last) closeFingerMenu();
+      last?.done(null);
+      const waiting = after.current;
+      after.current = null;
+      waiting?.();
+      if (touch && rows) void openMenu(next, touch, rows);
+      else openSheet(next);
+    };
     return () => {
       present = null;
     };
-  }, [tray]);
+  }, [tray, leadOf]);
 
-  useEffect(() => setSheetUp(open), [open]);
+  useEffect(() => setSheetUp(open || menu !== null), [open, menu]);
 
   const finish = (key: string | null) => {
     const pending = current.current;
@@ -235,21 +304,24 @@ export function PickerHost() {
   };
 
   return (
-    <Sheet
-      open={open}
-      onClose={() => finish(null)}
-      tray={tray}
-      {...(ask && searchedOf(ask) ? { detents: typing ? TYPING_DETENTS : SEARCH_DETENTS } : {})}
-      onGone={() => {
-        const run = after.current;
-        after.current = null;
-        // A new ask may have come while this one left: it keeps its list.
-        if (!current.current) setAsk(null);
-        run?.();
-      }}
-    >
-      {ask ? <PickList key={turn} ask={ask} onPick={finish} onTyping={setTyping} /> : null}
-    </Sheet>
+    <>
+      <Sheet
+        open={open}
+        onClose={() => finish(null)}
+        tray={tray}
+        {...(ask && searchedOf(ask) ? { detents: typing ? TYPING_DETENTS : SEARCH_DETENTS } : {})}
+        onGone={() => {
+          const run = after.current;
+          after.current = null;
+          // A new ask may have come while this one left: it keeps its list.
+          if (!current.current) setAsk(null);
+          run?.();
+        }}
+      >
+        {ask ? <PickList key={turn} ask={ask} onPick={finish} onTyping={setTyping} /> : null}
+      </Sheet>
+      <FingerMenuHost />
+    </>
   );
 }
 
@@ -319,7 +391,7 @@ function PickList({
               ? { trailing: <Icon name="check" size={CHECK} color={c.ink} /> }
               : {}),
             onPress: () => {
-              pickTick();
+              pickMade();
               onPick(o.key);
             },
           }))}
@@ -371,7 +443,7 @@ function PickList({
                     faint={Boolean(o.disabled)}
                     disabled={Boolean(o.disabled)}
                     onPress={() => {
-                      pickTick();
+                      pickMade();
                       onPick(o.key);
                     }}
                   />

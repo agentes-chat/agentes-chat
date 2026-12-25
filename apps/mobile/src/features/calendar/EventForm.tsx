@@ -185,6 +185,7 @@ export function EventForm({ event, day }: { event: CalendarEvent | null; day: Da
           onPress: () => run(scope),
         })),
         t("common.cancel"),
+        { question: true },
       );
     else run();
   };
