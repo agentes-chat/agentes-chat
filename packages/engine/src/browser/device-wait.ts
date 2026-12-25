@@ -54,9 +54,9 @@ function waitedFor({ action, text }: PlanStep, team: Colleague[]): PlanStep["tea
 }
 
 /** The steps with those that wait for colleagues marked (`PlanStep.team`). */
-export async function withWaits(run: Run, all: PlanStep[]): Promise<PlanStep[]> {
+export async function withWaits(all: PlanStep[], shared: () => Promise<Shared | undefined>): Promise<PlanStep[]> {
   if (!all.some((step) => step.action === "wait")) return all;
-  const request = await sharedRequest(run);
+  const request = await shared();
   return all.map((step) => {
     const team = request && waitedFor(step, request.team);
     return team ? { ...step, team } : step;

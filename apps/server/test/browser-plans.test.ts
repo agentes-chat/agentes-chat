@@ -721,6 +721,37 @@ test("an agent that would ask a colleague on its page elsewhere is told to say i
   expect(await t.db.select().from(schema.agentConsultations)).toEqual([]);
 }, 30_000);
 
+test("what agents write to be played is marked as of the request they all got, and one alone plays by itself", async () => {
+  const { agentIds, working, answer, next } = await setup(["Nina"]);
+  const [dev = "", nina = ""] = agentIds;
+  const piece = crypto.randomUUID();
+  const asked = { team: agentIds };
+  const both = await Promise.all(agentIds.map((id, i) => working(id, { ...asked, clientId: `${piece}:${i}` })));
+  /** What the browser was sent of a script, and what its agent then reads. */
+  const plays = async (agent: (typeof both)[number] | undefined, script: string) => {
+    const said = agent?.invoke({ do: script });
+    const { id, plan } = await next();
+    await answer(id, { ok: true, text: "Bars “1” play by themselves" });
+    return { steps: plan.steps, said: JSON.stringify(await said) };
+  };
+  const melody = await plays(both[0], "tempo 200\nplay 1: E5 E5 E5:2\nclick Save");
+  expect(melody.steps).toEqual([
+    { action: "play", text: "1: E5 E5 E5:2", tempo: 200, piece, band: [dev, nina] },
+    { action: "click", on: "Save" },
+  ]);
+  // It would listen to itself for as long as the music goes on.
+  expect(melody.said).toContain("Never wait for it");
+  const bass = await plays(both[1], "play 1: C3:4\ntempo 90");
+  expect(bass.steps).toEqual([
+    { action: "play", text: "1: C3:4", piece, band: [nina, dev] },
+    { action: "play", tempo: 90, piece, band: [nina, dev] },
+  ]);
+  expect((await plays(both[1], "stop playing")).said).not.toContain("Never wait for it");
+  const alone = await working(dev);
+  const solo = await plays(alone, "play C4 E4");
+  expect(solo.steps).toEqual([{ action: "play", text: "C4 E4", piece: alone.ctx.runId, band: [dev] }]);
+}, 30_000);
+
 test("asked of one agent alone, the team it waits for is a word on the page", async () => {
   const { working, answer, next } = await setup();
   const { invoke } = await working();

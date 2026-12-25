@@ -43,7 +43,12 @@ export async function browserFixture(alsoAgents: string[] = [], options: Paramet
   const { token, browser: paired } = await read<{ token: string; browser: PairedBrowser }>(
     await call("pair", { code, name: "Work" }),
   );
-  const extension = (path: string, input?: unknown, signal?: AbortSignal) => call(path, input, token, signal);
+  let bearer = token;
+  const extension = (path: string, input?: unknown, signal?: AbortSignal) => call(path, input, bearer, signal);
+  /** What is said and polled from now on comes from another browser of theirs. */
+  const speakFrom = (other: string) => {
+    bearer = other;
+  };
   const chat = async (id = agentId) => read<PanelChatView>(await extension(`chat/${id}`));
   const say = async (body: string, extra: object = {}, id = agentId) =>
     read<MessageView>(await extension(`chat/${id}`, { body, ...extra }), 201);
@@ -53,11 +58,15 @@ export async function browserFixture(alsoAgents: string[] = [], options: Paramet
   const answer = (id: string, reply: object) => extension("answer", { id, answer: reply });
   /** The agent at work on what its owner said beside the page, to several of them with a `team` in `extra`. */
   const working = async (id = agentId, extra: object = {}, body = "Do this on the page") => {
-    await say(body, extra, id);
+    const { agentRuns: runs } = schema;
+    // What it did before is over: said to an agent at work, this would go into that run.
+    const before = and(eq(runs.orgId, orgId), eq(runs.agentId, id));
+    await t.db.update(runs).set({ status: "done" }).where(before);
+    const said = await say(body, extra, id);
     const [run] = await t.db
-      .update(schema.agentRuns)
+      .update(runs)
       .set({ status: "running" })
-      .where(and(eq(schema.agentRuns.orgId, orgId), eq(schema.agentRuns.agentId, id)))
+      .where(and(eq(runs.orgId, orgId), eq(runs.triggerMessageId, said.id)))
       .returning();
     if (!run) throw new Error("the message started no run");
     const ctx: ToolContext = {
@@ -84,6 +93,7 @@ export async function browserFixture(alsoAgents: string[] = [], options: Paramet
     token,
     paired,
     extension,
+    speakFrom,
     chat,
     say,
     poll,

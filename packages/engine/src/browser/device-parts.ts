@@ -1,3 +1,4 @@
+import type { PlanStep } from "@agenteschat/adapters/browser-device";
 import { readScript } from "@agenteschat/adapters/browser-script";
 import { and, eq, inArray, isNotNull, or, schema, sql } from "@agenteschat/db";
 import type { Judge } from "../judge";
@@ -45,7 +46,24 @@ export async function sharedRequest({ db, orgId, runId }: Pick<ToolContext, "db"
     eq(messages.body, own.body),
     sql`${messages.createdAt} between ${own.at}::timestamptz - interval '1 minute' and ${own.at}::timestamptz + interval '1 minute'`,
   );
-  return { body: own.body, team, same, given: typeof given === "string" ? given : undefined };
+  /** The panel sends one request to each of them, under an id of its own and their place after it. */
+  const [id] = typeof own.meta?.clientId === "string" ? own.meta.clientId.split(":") : [];
+  return { body: own.body, team, same, id, given: typeof given === "string" ? given : undefined };
+}
+
+/**
+ * The steps with what is played (`play`) marked as of this request, and for whom it is: the page has all of them begin
+ * together. One alone plays by its run.
+ */
+export async function withBand(
+  { agentId, runId }: Pick<ToolContext, "agentId" | "runId">,
+  all: PlanStep[],
+  shared: () => ReturnType<typeof sharedRequest>,
+): Promise<PlanStep[]> {
+  if (!all.some(({ action }) => action === "play")) return all;
+  const { id, team = [] } = (await shared()) ?? {};
+  const whose = { piece: id || runId, band: [agentId, ...(id ? team.map((one) => one.id) : [])] };
+  return all.map((step) => (step.action === "play" ? { ...step, ...whose } : step));
 }
 
 /**

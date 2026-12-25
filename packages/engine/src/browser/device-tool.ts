@@ -18,7 +18,7 @@ import { ownerApprovers } from "../personal-use";
 import type { ToolContext, ToolDefinition, ToolOutput, ToolSource } from "../tools/types";
 import { untrustedBlock } from "../untrusted";
 import { browsersForRun, callPersonalBrowser, leftInBrowser, type RunBrowser, siteAllowed } from "./device-link";
-import { partLines, takePart } from "./device-parts";
+import { partLines, sharedRequest, takePart, withBand } from "./device-parts";
 import { asItStands, steppedDriver } from "./device-plan";
 import { pastHearing, toldMeanwhile } from "./device-told";
 import { leftWaitingFor, lookForColleagues, waited, withWaits } from "./device-wait";
@@ -71,6 +71,8 @@ const DONE = `You had your look at the whole. Unless something in it is wrong, e
 /** Said when it waited for these by name and they weren't done by then. */
 const LATER = (names: string) =>
   `${names} will take a while yet. Whatever of yours can be made without that, make now, all of it in this next call. Write wait ${names} only before what can't.`;
+/** Said when it wrote something to be played. */
+const PLAYS = `What you wrote plays by itself, in time with the others. Never wait for it, read or take a screenshot of it, nor write any of it again. Once all of yours is written, end with ${REPLY}.`;
 /** Said after either, when some of its own steps are among what is still being done. */
 const SURE =
   "What is still being done is sure to be, and counts as done: never write it again, nor wait for it. To take one of those back, set NAME = off.";
@@ -220,11 +222,18 @@ export function createPersonalBrowserToolSource(options: {
           const plans = picked.device.protocol >= BROWSER_PROTOCOL;
           // An extension from before plans is told one step at a time: it starts once they are all there.
           if (!plans) await until(() => false);
+          let request: ReturnType<typeof sharedRequest> | undefined;
+          /** Who else is on it stays the same while the lines come. */
+          const shared = () => {
+            request ??= sharedRequest(call);
+            return request;
+          };
           /** All that is there by now. */
           const written = async () => {
             const [from, open] = [live?.input ?? input, !!live?.open];
             const { steps, stop } = runnable(readScript(textOf(from), open), picked.domains);
-            return { steps: await withWaits(call, steps), stop, from, open: open && !stop };
+            const marked = await withBand(call, await withWaits(steps, shared), shared);
+            return { steps: marked, stop, from, open: open && !stop };
           };
           let asked = await written();
           const feed = new PlanFeed(asked.steps.slice(decided ? decided.step + 1 : 0), asked.open);
@@ -294,6 +303,7 @@ export function createPersonalBrowserToolSource(options: {
             answer.ok ? [] : leftWaitingFor(call),
           ]);
           const next = now || before ? [before ? DONE : TOGETHER, answer.going && SURE] : [answer.going && GOING];
+          if (answer.ok && feed.steps.some(({ action, stop }) => action === "play" && !stop)) next.push(PLAYS);
           if (late.length) next.push(LATER(late.join(", ")));
           if (past.length)
             next.push(
