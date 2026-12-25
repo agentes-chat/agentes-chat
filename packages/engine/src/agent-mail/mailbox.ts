@@ -1,11 +1,24 @@
 import type { PubSub, ReceivedMail } from "@agenteschat/adapters";
-import { and, type Database, type Executor, eq, inArray, ne, rowsOf, type SQL, schema, sql } from "@agenteschat/db";
+import {
+  and,
+  arrayContains,
+  type Database,
+  type Executor,
+  eq,
+  inArray,
+  ne,
+  rowsOf,
+  type SQL,
+  schema,
+  sql,
+} from "@agenteschat/db";
 import { cancelAgentApprovals, publishApproval } from "../approvals";
 import { recordAudit } from "../audit";
 import { ConflictError, GoneError } from "../errors";
 import { publishListChanged, publishUserEvent } from "../events";
 import { enqueueIndex } from "../search";
 import { type AgentAddress, agentMailFor } from "./addresses";
+import { cutWork, UNANSWERED } from "./cut";
 import { type AgentMailItem, answerAgain, BY_PERSON, fileReceived, type NotAnswered, STORED_NOW } from "./ingest";
 import { lockAgentMail } from "./limits";
 import {
@@ -23,8 +36,16 @@ import {
  * words leave here for a person's screen alone.
  */
 
-const { agentAddresses, agentMailItems, agentMailReads, agentMailSpamSenders, agentMailThreads, agentRuns, messages } =
-  schema;
+const {
+  agentAddresses,
+  agentMailItems,
+  agentMailReads,
+  agentMailSpamSenders,
+  agentMailThreads,
+  agentRuns,
+  contextItems,
+  messages,
+} = schema;
 
 type Deps = { db: Database; pubsub?: PubSub };
 type Conversation = { orgId: string; agentId: string; threadId: string };
@@ -122,8 +143,28 @@ async function hideInRoom(tx: Executor, orgId: string, roomId: string | null, it
 }
 
 /**
- * Puts back emails that were in Spam for a person, as they were. One whose run that move had ended before it answered
- * is answered now: nobody else will. No other starts a run.
+ * Archives the summaries of a room, which hold the words of all it had: what archives them takes them out of what
+ * agents are handed and find. The weekly one is written again from what is left there.
+ */
+async function forgetSummaries(tx: Executor, orgId: string, roomId: string) {
+  const forgotten = await tx
+    .update(contextItems)
+    .set({ status: "archived", updatedAt: new Date() })
+    .where(
+      and(
+        eq(contextItems.orgId, orgId),
+        eq(contextItems.status, "active"),
+        inArray(contextItems.kind, ["thread_summary", "period_summary"]),
+        arrayContains(contextItems.channelIds, [roomId]),
+      ),
+    )
+    .returning({ id: contextItems.id });
+  for (const { id } of forgotten) await enqueueIndex(tx, { orgId, kind: "context_item", sourceId: id });
+}
+
+/**
+ * Puts back emails that were in Spam for a person, as they were. One that has no answer and whose run a move to Spam
+ * ended (`cutWork`), by now or at its next turn, is answered anew: nobody else will. No other starts a run.
  */
 async function putBack(tx: Executor, orgId: string, roomId: string | null, which: SQL, more: object = {}) {
   const back = await tx
@@ -149,9 +190,8 @@ async function putBack(tx: Executor, orgId: string, roomId: string | null, which
           agentMailItems.id,
           back.map((i) => i.id),
         ),
-        eq(agentRuns.status, "failed"),
-        eq(agentRuns.error, "mail_set_aside"),
-        sql`not exists (select 1 from agent_mail_items o where o.answers_id = ${agentMailItems.id} and o.state <> 'failed')`,
+        agentRuns.mailSetAside,
+        UNANSWERED,
       ),
     )
     .orderBy(agentMailItems.at, agentMailItems.id);
@@ -169,7 +209,8 @@ async function putBack(tx: Executor, orgId: string, roomId: string | null, which
   return back.length;
 }
 
-const forgetSenders = (tx: Executor, agentId: string, addresses: (string | null)[]) =>
+/** Lets the senders of a conversation in again, but for those another one that a person moved to Spam holds too. */
+const forgetSenders = (tx: Executor, { agentId, threadId }: Conversation, addresses: (string | null)[]) =>
   tx.delete(agentMailSpamSenders).where(
     and(
       eq(agentMailSpamSenders.agentId, agentId),
@@ -177,14 +218,26 @@ const forgetSenders = (tx: Executor, agentId: string, addresses: (string | null)
         agentMailSpamSenders.address,
         addresses.flatMap((a) => a ?? []),
       ),
+      sql`${agentMailSpamSenders.address} not in (${tx
+        .select({ from: sql`coalesce(${agentMailItems.fromAddress}, '')` })
+        .from(agentMailItems)
+        .where(
+          and(
+            eq(agentMailItems.agentId, agentId),
+            ne(agentMailItems.threadId, threadId),
+            heldByPerson,
+            TAKEN_IN_ONCE,
+            BLOCKS_SENDER,
+          ),
+        )})`,
     ),
   );
 
 /**
  * Moves what came in a conversation to Spam, and with it later email from who wrote it, or undoes that. Their words go
- * where nothing that reads emails looks (`AgentMailSetAside`), and out of the room its runs work in. A run at work on
- * one ends by its next step (`mailSetAside`), its answer refused meanwhile, and what it asked a person is off. Back, each email is as it was, and one that
- * was held as it came in stays there.
+ * where nothing that reads emails looks (`AgentMailSetAside`), and out of the room its runs work in. A run at work there
+ * ends by its next turn (`cutWork`), its answers and requests refused meanwhile, and what it asked a person is off. Back,
+ * each email is as it was, and one that was held as it came in stays there.
  */
 export async function setAgentEmailSpam(
   deps: Deps,
@@ -198,7 +251,9 @@ export async function setAgentEmailSpam(
     await lockAgentMail(tx, at);
     const roomId = await roomOf(tx, at);
     const its = and(eq(agentMailItems.threadId, threadId), eq(agentMailItems.direction, "in")) as SQL;
-    const n = spam ? await toSpam(tx, actorId, at, roomId, its) : await outOfSpam(tx, at, roomId, its);
+    const { n, work } = spam
+      ? await toSpam(tx, actorId, at, roomId, its)
+      : { n: await outOfSpam(tx, at, roomId, its), work: [] };
     if (n > 0)
       await recordAudit(tx, {
         orgId,
@@ -207,8 +262,8 @@ export async function setAgentEmailSpam(
         target: { type: "agent", id: agentId },
         details: { threadId, spam, emails: n },
       });
-    // Once its emails are held: a run that waits for an answer goes on, and ends there.
-    const off = spam && n > 0 && roomId ? await cancelAgentApprovals(tx, orgId, agentId, actorId, roomId) : [];
+    // Once its runs are marked: one that waits for a person goes on, and ends there.
+    const off = work.length > 0 ? await cancelAgentApprovals(tx, orgId, { runIds: work }, actorId) : [];
     return { moved: n, canceled: off };
   });
   for (const row of canceled) await publishApproval(deps, row, "approval.decided").catch(() => {});
@@ -216,13 +271,14 @@ export async function setAgentEmailSpam(
   return readAgentEmailThread(deps.db, actorId, orgId, agentId, threadId);
 }
 
+/** `work`: every run that worked on them. */
 async function toSpam(
   tx: Executor,
   actorId: string,
   { orgId, agentId }: Conversation,
   roomId: string | null,
   its: SQL,
-) {
+): Promise<{ n: number; work: string[] }> {
   const moved = await tx
     .update(agentMailItems)
     .set({
@@ -248,38 +304,22 @@ async function toSpam(
     moved.map((i) => i.id),
     true,
   );
-  return moved.length;
+  if (!roomId || moved.length === 0) return { n: moved.length, work: [] };
+  await forgetSummaries(tx, orgId, roomId);
+  return { n: moved.length, work: await cutWork(tx, orgId, roomId) };
 }
 
-async function outOfSpam(tx: Executor, { orgId, agentId, threadId }: Conversation, roomId: string | null, its: SQL) {
-  // Not one that another conversation in Spam holds too.
+async function outOfSpam(tx: Executor, at: Conversation, roomId: string | null, its: SQL) {
   const senders = await tx
     .selectDistinct({ from: agentMailItems.fromAddress })
     .from(agentMailItems)
-    .where(
-      and(
-        its,
-        heldByPerson,
-        sql`${agentMailItems.fromAddress} not in (${tx
-          .select({ from: sql`coalesce(${agentMailItems.fromAddress}, '')` })
-          .from(agentMailItems)
-          .where(
-            and(
-              eq(agentMailItems.agentId, agentId),
-              ne(agentMailItems.threadId, threadId),
-              heldByPerson,
-              TAKEN_IN_ONCE,
-              BLOCKS_SENDER,
-            ),
-          )})`,
-      ),
-    );
+    .where(and(its, heldByPerson));
   await forgetSenders(
     tx,
-    agentId,
+    at,
     senders.map((s) => s.from),
   );
-  return putBack(tx, orgId, roomId, and(its, TAKEN_IN_ONCE) as SQL);
+  return putBack(tx, at.orgId, roomId, and(its, TAKEN_IN_ONCE) as SQL);
 }
 
 async function roomOf(tx: Executor, { orgId, agentId, threadId }: Conversation) {
@@ -384,7 +424,7 @@ export async function releaseHeldEmail(deps: Deps, actorId: string, at: Email): 
         // Whoever wrote it isn't of the workspace, as far as can be told now.
         if (back > 0 && !item.setAside?.was)
           await tx.update(agentMailThreads).set({ outsider: true }).where(eq(agentMailThreads.id, threadId));
-        await forgetSenders(tx, agentId, [item.fromAddress]);
+        await forgetSenders(tx, at, [item.fromAddress]);
         const { address } = found;
         // Its address was turned off, or it was moved to Spam again, while the provider was asked.
         if (back === 0 && !(there && address && (await fileReceived(tx, address, there.email, new Date(), true))))

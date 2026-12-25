@@ -29,4 +29,6 @@ CREATE INDEX "agent_mail_spam_senders_org_id_index" ON "agent_mail_spam_senders"
 CREATE INDEX "agent_mail_items_unread" ON "agent_mail_items" USING btree ("agent_id","stored_at","thread_id","state") WHERE "agent_mail_items"."stored_at" is not null;--> statement-breakpoint
 CREATE INDEX "agent_mail_items_run_id_index" ON "agent_mail_items" USING btree ("run_id") WHERE "agent_mail_items"."run_id" is not null;--> statement-breakpoint
 CREATE INDEX "agent_mail_items_newest" ON "agent_mail_items" USING btree ("agent_id","at","id") WHERE "agent_mail_items"."state" <> 'held';--> statement-breakpoint
-CREATE INDEX "agent_mail_items_held" ON "agent_mail_items" USING btree ("agent_id","at") WHERE "agent_mail_items"."state" = 'held';
+CREATE INDEX "agent_mail_items_held" ON "agent_mail_items" USING btree ("agent_id","at") WHERE "agent_mail_items"."state" = 'held';--> statement-breakpoint
+-- Last: nobody reads or writes a run while this transaction holds the table.
+ALTER TABLE "agent_runs" ADD COLUMN "mail_set_aside" boolean DEFAULT false NOT NULL;

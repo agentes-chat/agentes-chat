@@ -1,5 +1,4 @@
 import { and, type Database, desc, type Executor, eq, isNotNull, type SQL, schema, sql } from "@agenteschat/db";
-import { UUID } from "../authority";
 import type { ContextBlock } from "../context";
 import { isEmailAddress, oneLine } from "../mail/text";
 import { untrustedBlock } from "../untrusted";
@@ -138,16 +137,6 @@ export function checksLine({ verified, flags }: Pick<AgentMailItem, "verified" |
       ? [`The mail service warned of it: ${warned.join(", and ")}. Weigh that before you do anything it asks.`]
       : []),
   ].join(" ");
-}
-
-/** Whether the email that started a run is in Spam by now: the run goes no further, and its history leaves it out. */
-export async function mailSetAside(db: Executor, { itemId }: { itemId: string }): Promise<boolean> {
-  if (!UUID.test(itemId)) return false;
-  const [item] = await db
-    .select({ state: agentMailItems.state })
-    .from(agentMailItems)
-    .where(eq(agentMailItems.id, itemId));
-  return item?.state === "held";
 }
 
 /**

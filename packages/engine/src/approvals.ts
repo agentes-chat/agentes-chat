@@ -1187,16 +1187,15 @@ export async function cancelMailboxApprovals(tx: Executor, orgId: string, userId
 export const AGENT_ARCHIVED_REASON = "The agent was archived";
 
 /**
- * `agentId` was archived, or (`roomId`) the email it works on in that room was moved to Spam: what it asked that may
- * still run (waiting for a person, or approved and not run) never runs, and a run waiting on one hears it. In the
- * transaction of that; then `publishApproval` each row returned.
+ * An agent was archived, or the email these runs work on was moved to Spam: what was asked that may still run (waiting
+ * for a person, or approved and not run) never runs, and a run waiting on one hears it. In the transaction of that; then
+ * `publishApproval` each row returned.
  */
 export async function cancelAgentApprovals(
   tx: Executor,
   orgId: string,
-  agentId: string,
+  of: { agentId: string } | { runIds: string[] },
   actorId: string,
-  roomId?: string,
 ) {
   const rows = await tx
     .update(approvals)
@@ -1204,17 +1203,14 @@ export async function cancelAgentApprovals(
       status: "canceled",
       decidedByUserId: actorId,
       decidedAt: new Date(),
-      ...(!roomId && { reason: AGENT_ARCHIVED_REASON }),
+      ...("agentId" in of && { reason: AGENT_ARCHIVED_REASON }),
     })
     .where(
       and(
         eq(approvals.orgId, orgId),
-        eq(approvals.agentId, agentId),
+        "agentId" in of ? eq(approvals.agentId, of.agentId) : inArray(approvals.runId, of.runIds),
         isNull(approvals.executedAt),
         inArray(approvals.status, ["pending", "approved"]),
-        roomId
-          ? sql`${approvals.runId} in (select r.id from ${agentRuns} r where r.channel_id = ${roomId}::uuid)`
-          : undefined,
       ),
     )
     .returning();

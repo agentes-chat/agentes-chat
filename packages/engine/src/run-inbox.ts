@@ -17,6 +17,7 @@ import {
   sql,
 } from "@agenteschat/db";
 import { earlierEmails } from "./agent-mail/inside";
+import { lockWorkspaceMail } from "./agent-mail/limits";
 import { readsOfRun } from "./agents-dm-reads";
 import { scalarParams } from "./approvals";
 import { mailFed, runAuthorityById, strangerMail } from "./authority";
@@ -761,6 +762,8 @@ async function handOn(
   if (!last) return null;
   const trigger = await triggerFor(db, run, last);
   const started = await db.transaction(async (tx) => {
+    // Before any run: a move to Spam holds an email's row first and then its run's, and this takes them the other way.
+    if (rows.some((m) => m.meta.mail)) await lockWorkspaceMail(tx, run.orgId);
     // A question or note from another agent (ADR 0095), or an email, is answered by the run that has it now.
     const adopt = async (runId: string, adopted: Message[]) => {
       await tx

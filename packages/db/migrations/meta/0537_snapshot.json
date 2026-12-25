@@ -1,5 +1,5 @@
 {
-  "id": "a2d2ec07-c753-4818-b61a-5fd2a37f9f7c",
+  "id": "962a115f-d7c8-414b-8cfa-399fd90b05ff",
   "prevId": "a70f63a1-0ba2-4203-a1ea-2a46535193cf",
   "version": "7",
   "dialect": "postgresql",
@@ -24716,6 +24716,13 @@
           "type": "uuid",
           "primaryKey": false,
           "notNull": false
+        },
+        "mail_set_aside": {
+          "name": "mail_set_aside",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "default": false
         },
         "created_at": {
           "name": "created_at",

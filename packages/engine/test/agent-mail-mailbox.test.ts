@@ -9,6 +9,9 @@ import {
   drainOutbox,
   EMAIL_THREADS_PAGE,
   enqueue,
+  enqueueIndex,
+  ensurePeriodSummary,
+  insertContextItem,
   listAgentEmail,
   mailEventJob,
   markAgentEmailRead,
@@ -426,6 +429,70 @@ describe("moved to Spam", () => {
     expect(JSON.stringify(audited)).not.toContain("harbour");
   });
 
+  test("a summary of its room, and a memory's source, hold its words no more", async () => {
+    const PERIOD = () => ({ from: new Date(Date.now() - 86_400_000), to: new Date(Date.now() + 60_000) });
+    /** What the summary model is asked meanwhile. */
+    let meanwhile: Promise<unknown> | undefined;
+    w = await mailWorld({
+      contextTools: true,
+      reply: (request) =>
+        JSON.stringify(request.system).includes("You write short summaries")
+          ? { chunks: [`They wrote: ${SECRET}`], hold: meanwhile }
+          : { chunks: ["ok"] },
+    });
+    const from = w.f.owner.email;
+    const first = await w.arrives({ from, text: SECRET });
+    await w.drain();
+    const [run] = await runs();
+    const roomId = run?.channelId ?? "";
+    const summarize = () => ensurePeriodSummary(w.f.context, w.f.org.id, roomId, PERIOD(), { minMessages: 1 });
+    const summary = await summarize();
+    const memory = await insertContextItem(w.f.db, {
+      orgId: w.f.org.id,
+      kind: "note",
+      scopeType: "agent",
+      scopeId: w.f.agent.id,
+      agentId: w.f.agent.id,
+      content: "They write about a gate.",
+      sourceIds: [run?.triggerMessageId ?? ""],
+      channelIds: [roomId],
+    });
+    for (const id of [summary?.id, memory.id])
+      await enqueueIndex(w.f.db, { orgId: w.f.org.id, kind: "context_item", sourceId: id ?? "" });
+    await w.drain();
+    const reads = async (runId: string | null | undefined) => {
+      const ctx = await w.contextOf(runId);
+      const found = await w.call(ctx, "search_context", { query: "harbour gate" });
+      const opened = await w.call(ctx, "expand", { item_id: memory.id });
+      expect(opened.text).toContain("They write about a gate.");
+      return `${found.text}\n${opened.text}`;
+    };
+    expect((await reads(first.item.runId)).match(/4471/g)?.length).toBeGreaterThan(2);
+
+    await spam(first.item.threadId);
+    const statusOf = async (id = "") =>
+      (await w.f.db.select().from(schema.contextItems).where(eq(schema.contextItems.id, id)))[0]?.status;
+    expect([await statusOf(summary?.id), await statusOf(memory.id)]).toEqual(["archived", "active"]);
+    // A colleague's email is never held, so a run starts in that room.
+    const next = await w.arrives({ from, threadId: first.threadId, text: "Is it settled?" });
+    expect(next.item).toMatchObject({ threadId: first.item.threadId, state: "received" });
+    const calls = w.f.provider.calls.length;
+    await w.drain();
+    expect(JSON.stringify(w.f.provider.calls.slice(calls))).toContain("Is it settled?");
+    expect(JSON.stringify(w.f.provider.calls.slice(calls))).not.toContain("4471");
+    expect(await reads(next.item.runId)).not.toContain("4471");
+    expect(JSON.stringify(await w.f.db.select().from(schema.searchDocuments))).not.toContain("4471");
+
+    // Back, the next summary is written again. One the model was writing as the email moved is not kept.
+    await spam(first.item.threadId, false);
+    expect(await statusOf((await summarize())?.id)).toBe("active");
+    await w.arrives({ from, threadId: first.threadId, text: "And now?" });
+    meanwhile = Bun.sleep(1).then(() => spam(first.item.threadId));
+    expect(await summarize()).toBeNull();
+    const active = await w.f.db.select().from(schema.contextItems).where(eq(schema.contextItems.status, "active"));
+    expect(active.map((i) => i.id)).toEqual([memory.id]);
+  });
+
   test("a reason it had is back too, and one the mail service held stays held", async () => {
     w = await mailWorld();
     const auto = await w.arrives({ headers: { "auto-submitted": "auto-replied" } });
@@ -592,17 +659,17 @@ describe("moved to Spam", () => {
       brains: { claude_code: () => brain },
       machines: { status: async (id) => statusOf(id, { protocol: MACHINE_PROTOCOL_VERSION }) },
     });
-    const first = await w.arrives({ text: SECRET, from: "eva@example.com" });
+    // A member's: a stranger's run takes up no session at all.
+    const from = f.owner.email;
+    const first = await w.arrives({ text: SECRET, from });
     await drainOutbox(f.db, handlers);
     const next = async () => {
-      await w.arrives({ threadId: first.threadId, text: "Any news?", from: "eva@example.com" });
+      await w.arrives({ threadId: first.threadId, text: "Any news?", from });
       await drainOutbox(f.db, handlers);
       return (seen.at(-1) as { session?: { resume?: boolean } } | undefined)?.session?.resume;
     };
     expect(await next()).toBe(true);
-    // The first one alone: the others of its sender would be held too.
     await spam(first.item.threadId);
-    await f.db.delete(agentMailSpamSenders);
     expect(await next()).toBe(false);
     expect(JSON.stringify(seen.at(-1))).not.toContain("harbour");
     expect(await next()).toBe(true);
@@ -713,20 +780,19 @@ describe("Not spam", () => {
     expect(await runs()).toEqual([]);
   });
 
-  test("one a person had moved goes back with its run, and its sender is let in again", async () => {
+  test("its sender is let in again once no other conversation of theirs that a person moved is in Spam", async () => {
     w = await mailWorld();
     const first = await w.arrives();
     await spam(first.item.threadId);
     const later = await w.arrives({ subject: "Again" });
     expect(later.item.reason).toBe("person");
-    const started = (await runs()).length;
-    await release(first.item);
-    expect(await itemOf(first.item.id)).toMatchObject({ state: "received", runId: first.item.runId });
-    expect(await runs()).toHaveLength(started);
-    // Nothing had read the later one: let out, it is answered. It joins the first one's run, which hasn't begun.
+    // Nothing had read the later one: let out, it is answered. Its sender stays held by the conversation a person moved.
     await release(later.item);
     expect(await itemOf(later.item.id)).toMatchObject({ state: "received", flags: [], runId: expect.any(String) });
-    expect((await w.arrives({ subject: "Third" })).item.state).toBe("received");
+    expect((await w.arrives({ subject: "Third" })).item).toMatchObject({ state: "held", reason: "person" });
+    await release(first.item);
+    expect(await itemOf(first.item.id)).toMatchObject({ state: "received", text: "Hello there." });
+    expect((await w.arrives({ subject: "Fourth" })).item.state).toBe("received");
   });
 
   test("one held as it came in is let out of our own row once the mail service has deleted it", async () => {
@@ -741,7 +807,6 @@ describe("Not spam", () => {
     expect(now.items).toMatchObject([{ state: "received", text: "The spare key is under the mat.", unread: false }]);
     expect(await itemOf(item.id)).toMatchObject({ verified: false, setAside: null });
     expect(await runs()).toHaveLength(before);
-    expect((await w.arrives({ subject: "Third" })).item.state).toBe("received");
   });
 
   test("is for who edits the agent, one person as another, and never for a wrong address", async () => {

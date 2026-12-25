@@ -284,7 +284,10 @@ export const agentMailItems = pgTable(
     internal: boolean().notNull().default(false),
     /** Out: the email it answers. No foreign key: that one may be deleted first. */
     answersId: uuid(),
-    /** In: the run it started or joined. Out: the run that sent it. No foreign key: runs go before their emails. */
+    /**
+     * In: the run it started or joined, or the later one at work on it that a move to Spam ended. Out: the run that sent
+     * it. No foreign key: runs go before their emails.
+     */
     runId: uuid(),
     /** Out: the approval a person gave it. */
     approvalId: uuid(),
