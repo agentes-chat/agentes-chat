@@ -4,7 +4,7 @@ import { runAuthority } from "./authority";
 import { cancelRun } from "./cancel";
 import { andList } from "./format";
 import { type RunRow, runColumns } from "./run-state";
-import { listsEveryTool } from "./tools/directory";
+import { listsTheSame } from "./tools/directory";
 import type { ToolContext, ToolDefinition, ToolOutput, ToolSource } from "./tools/types";
 import {
   cleanPlan,
@@ -262,8 +262,8 @@ export function createWorkToolSource(deps: { pubsub?: PubSub }): ToolSource {
   return {
     name: "work",
     async tools(ctx, listed) {
-      // A run that lists every tool has both whatever the run is: each says why when it doesn't apply.
-      const every = listsEveryTool(ctx);
+      // A run whose list is its agent's has both whatever the run is: each says why when it doesn't apply.
+      const every = listsTheSame(ctx);
       const run = await runOf(ctx, listed?.claimed);
       if (!run) return every ? [move, update] : [];
       const out: ToolDefinition[] = [];

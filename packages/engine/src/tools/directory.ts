@@ -337,7 +337,7 @@ export function presentTools(
       tools.filter(
         keep.has(EMAIL_RUN)
           ? (t) => !t.connectionId && EMAIL_RUN_TOOLS.has(t.name)
-          : (t) => isCore(t) || keep.has(toolGroupKey(t)),
+          : (t) => isCore(t) || keep.has(toolGroupKey(t)) || keep.has(upFrontTool(t.name)),
       ),
     );
     const later = tools.filter((t) => !now.has(t));
@@ -345,7 +345,7 @@ export function presentTools(
     if (later.length === 0) return shown;
     const taken = new Set(shown.map((t) => t.name));
     if (taken.has(ON_DEMAND_FIND) || taken.has(ON_DEMAND_USE)) return [...shown, ...later];
-    return [...shown, ...onDemandTools(later, sensitive, shown, blocked)];
+    return [...shown, ...onDemandTools(later, sensitive, shown, blocked, undefined, keep.has(LOCKED_RUN))];
   }
   const byConnection = new Map<string, ToolDefinition[]>();
   for (const t of tools) {
@@ -585,9 +585,23 @@ const EMAIL_RUN_TOOLS: ReadonlySet<string> = new Set([
   PASS_TOOL,
 ]);
 
-/** Whether the run lists every tool (`EVERY_TOOL`): tools that don't apply to it are listed anyway, and refuse. */
-export const listsEveryTool = (ctx: { loadedGroups?: readonly string[] | null }) =>
-  ctx.loadedGroups?.includes(EVERY_TOOL) === true;
+/**
+ * In the tool groups of a run whose Claude Code turns are locked to our tools (`turnLock` `chat`): no ToolSearch holds
+ * a listed tool back there, so it lists the core tools and what its agent always starts with (`lockedToolGroups`), the
+ * rest behind `find_tools`. The same in every run of the agent, like `EVERY_TOOL`: the tools come first in the
+ * provider's cache, so a choice made per message would write the whole conversation again.
+ */
+export const LOCKED_RUN = "locked_run";
+
+/** A run's tool groups name a single tool this way, beside whole groups. */
+export const upFrontTool = (name: string) => `tool:${name}`;
+
+/**
+ * Whether the run's list is its agent's, whatever the run is for (`EVERY_TOOL`, `LOCKED_RUN`): tools that don't apply to
+ * it are listed anyway, and refuse.
+ */
+export const listsTheSame = (ctx: { loadedGroups?: readonly string[] | null }) =>
+  ctx.loadedGroups?.some((g) => g === EVERY_TOOL || g === LOCKED_RUN) === true;
 
 /**
  * The groups a run lists so its tools fit `max`, a provider's cap on tools per request: `loaded` itself when they fit
@@ -639,13 +653,15 @@ function onDemandTools(
   blocked?: BlockedTools | null,
   /** Every tool is listed (`EVERY_TOOL`): the groups the agent has, named the same in every run. */
   every?: string[],
+  /** The groups named without how many tools each has: a tool more or less in one leaves the cached list as it is. */
+  uncounted = false,
 ): ToolDefinition[] {
   const groups = deferrableGroups(tools);
   // Core tools wait here only in a stranger's email run (`EMAIL_RUN`).
   const core = tools.filter(isCore).length;
   const areas = [
     ...(core > 0 ? [`Messages to people and agents, memory, skills and the Vault (${core})`] : []),
-    ...groups.map((g) => `${g.label} (${g.tools.length})`),
+    ...groups.map((g) => (uncounted ? g.label : `${g.label} (${g.tools.length})`)),
   ];
   const label = "other";
   // Its search lists a person's own connection's tools (only ever in that person's runs): its call is theirs to read.

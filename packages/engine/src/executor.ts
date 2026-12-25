@@ -431,6 +431,8 @@ import {
 import { lineLocale, routineCreatorOf, wikiPersonOf } from "./requester";
 import {
   isRightHand,
+  lockAtStart,
+  lockedToolGroups,
   locksTurn,
   RIGHT_HAND_AUTO,
   type RightHandStandIn,
@@ -580,7 +582,7 @@ import {
   isStableTool,
   LIVE_FILE_TOOLS,
   LIVE_FILES_GROUP,
-  listsEveryTool,
+  listsTheSame,
   ON_DEMAND_FIND,
   ON_DEMAND_USE,
   OWN_MAIL_GROUP,
@@ -2635,11 +2637,11 @@ async function executeRunInner(
     const byEmail = claimedTrigger?.authorType === "person" ? null : await authority();
     if (strangerMail(byEmail)) ctx.loadedGroups = [EMAIL_RUN];
     // Claude Code defers our tools itself (its ToolSearch): a new run lists every tool the agent has, the same in every
-    // run, instead of the groups a judge picks, so its cached prefix holds across runs and sessions (ADR 0043). Not in
-    // an email's run, whose locked turn (`turnLock`) has no ToolSearch: it would carry every tool whole on each call.
+    // run, instead of the groups a judge picks, so its cached prefix holds across runs and sessions (ADR 0043). A turn
+    // locked to our tools has no ToolSearch: its run takes `lockedToolGroups` below, a member's email the judge's.
     else if (brainOf(agent.brain) === "claude_code" && !mailFed(byEmail)) ctx.loadedGroups = [EVERY_TOOL];
   }
-  const every = listsEveryTool(ctx);
+  const every = listsTheSame(ctx);
   /** Read again each time: they may leave while it works. */
   const senderLeft = async () => {
     const now = await runAuthority(db, run, claimedTrigger ?? undefined);
@@ -2679,7 +2681,7 @@ async function executeRunInner(
   const unlisted = new Map<string, UnlistedWhy>();
   ctx.unlistedConnection = (connectionId, why) => unlisted.set(connectionId, why);
   // Independent reads together: the trigger, the tools it may use, and whether a new run's agent can think.
-  const [triggerRows, granted, ai] = await Promise.all([
+  const [triggerRows, granted, ai, lock] = await Promise.all([
     !needsContext
       ? Promise.resolve([])
       : topTrigger
@@ -2693,16 +2695,19 @@ async function executeRunInner(
     needsContext && agent && !agent.archivedAt
       ? agentAiState({ db, gateway: deps.gateway, machines: deps.machines }, agent, run)
       : null,
+    needsContext && every && agent ? lockAtStart({ db, machines: deps.machines }, agent, authority) : null,
   ]);
+  // The tools granted are the same either way (`listsTheSame`): only which of them are listed changes.
+  if (lock === "chat" && agent) ctx.loadedGroups = lockedToolGroups(agent);
   prof.part("tools_granted");
   let tools = presentTools(granted, isSensitive, ctx.loadedGroups);
   /**
-   * Only Claude Code defers our tools itself: a run that lists every tool and thinks with another brain (the model
-   * brain, a mission's Codex) lists the core tools instead, and an email's run its email tools, the rest behind
+   * Only Claude Code defers our tools itself: a run listed for it (`listsTheSame`) that thinks with another brain (the
+   * model brain, a mission's Codex) lists the core tools instead, and an email's run its email tools, the rest behind
    * `find_tools`.
    */
   const onDemandForOtherBrain = async (t: Transcript) => {
-    if (!listsEveryTool(ctx)) return;
+    if (!listsTheSame(ctx)) return;
     ctx.loadedGroups = mailFed(await authority()) ? [OWN_MAIL_GROUP] : [];
     t.toolGroups = [...ctx.loadedGroups];
     tools = welcomeOnly(presentTools(granted, isSensitive, ctx.loadedGroups));

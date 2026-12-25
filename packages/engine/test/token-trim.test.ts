@@ -724,6 +724,8 @@ test("Claude Code: two sessions of one agent list the same tools, every one it h
     kind === "tool_groups" && JSON.stringify(q.instructions).includes("Issues") ? issues : 0,
   );
   await grantScopes(f.db, f.org.id, f.agent.id, [
+    // Its own shell, and ToolSearch with it: a turn locked to our tools lists few (`LOCKED_RUN`).
+    { connectionId: null, scope: "sandbox:run" },
     { connectionId: null, scope: "issues:read" },
     { connectionId: null, scope: "issues:write" },
     { connectionId: null, scope: "drive:read" },

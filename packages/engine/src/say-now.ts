@@ -17,7 +17,7 @@ import { type RunRow, runColumns } from "./run-state";
 import { type AgentRun, isTerminal, replyThreadOf } from "./runs";
 import { runStretchOf } from "./stretch";
 import { maskCredentials, scrubSignIns } from "./tool-detail";
-import { listsEveryTool } from "./tools/directory";
+import { listsTheSame } from "./tools/directory";
 import type { ToolContext, ToolDefinition, ToolOutput, ToolSource } from "./tools/types";
 import { withWikiLinks } from "./wiki-links";
 import { movableRun } from "./works";
@@ -310,7 +310,7 @@ export function createSayNowToolSource(deps: { pubsub?: PubSub }): ToolSource {
       // The same list in every run but a background one or one between agents: where it doesn't apply, it says why.
       // A run answering an agent's question never has it, even where every tool is listed.
       if (!ctx.runId || ctx.background) return [];
-      return (listsEveryTool(ctx) ? !(await answersQuestion(ctx)) : !(await inAgentOnlyDm(ctx))) ? [tool] : [];
+      return (listsTheSame(ctx) ? !(await answersQuestion(ctx)) : !(await inAgentOnlyDm(ctx))) ? [tool] : [];
     },
   };
 }

@@ -9,7 +9,14 @@ import { planKeyFallbackOn } from "./ai-accounts/fallback";
 import { accountDisplayName, accountNameColumns } from "./ai-accounts/name";
 import { accountServesSql } from "./ai-accounts/serves";
 import { recordAudit } from "./audit";
-import { accountablePerson, fedByRoutine, fedByWebhook, personOfMessage, runAuthorityById } from "./authority";
+import {
+  accountablePerson,
+  fedByRoutine,
+  fedByWebhook,
+  personOfMessage,
+  type RunAuthority,
+  runAuthorityById,
+} from "./authority";
 import type { BrainUnavailability, ModelScope } from "./brains/select";
 import { isComputerBrain } from "./brains/types";
 import { caches } from "./cache";
@@ -23,7 +30,9 @@ import { runnerUpdateWay } from "./runner-update";
 import { type AgentRun, isCliFailure } from "./runs";
 import { SANDBOX_FILES_SCOPE, SANDBOX_SCOPE } from "./sandbox-scope";
 import { scrubSignIns } from "./tool-detail";
+import { LOCKED_RUN, upFrontTool } from "./tools/directory";
 import { outsideFed } from "./tools/run-policy";
+import { grantedScopeKeys, grantKey } from "./tools/scopes";
 import type { ToolContext } from "./tools/types";
 
 const {
@@ -438,10 +447,56 @@ export async function turnLock(
           .where(and(eq(schema.machines.orgId, turn.orgId), eq(schema.machines.id, machineId)))
       : [],
   ]);
-  if (machine?.access?.tools.commands === false) return "chat";
-  if (!isComputerBrain(agent.brain) || grants.some((g) => g.scope === SANDBOX_SCOPE)) return null;
-  return grants.length > 0 ? "files" : "chat";
+  const has = (scope: string) => grants.some((g) => g.scope === scope);
+  return switchesLock(agent.brain, has, machine?.access?.tools.commands);
 }
+
+/** The lock an agent's own switches put on its computer turn: its Run code and Files, and its computer's Commands. */
+function switchesLock(
+  brain: string | null | undefined,
+  has: (scope: string) => boolean,
+  commands: boolean | undefined,
+): TurnLock {
+  if (commands === false) return "chat";
+  if (!isComputerBrain(brain) || has(SANDBOX_SCOPE)) return null;
+  return has(SANDBOX_FILES_SCOPE) ? "files" : "chat";
+}
+
+/**
+ * `turnLock` as a run's start reads it, only to pick the tools it lists (`lockedToolGroups`): from the reads the start
+ * makes anyway (who is behind the run, the cached grants, its computer's status). Each turn's own lock is still read
+ * fresh, so a switch changed in between makes one run's list longer or shorter than it could be, never what it may do.
+ */
+export async function lockAtStart(
+  deps: { db: Executor; machines?: { status(machineId: string): Promise<MachineStatus | null> } | null },
+  agent: Pick<Agent, "orgId" | "id" | "builtin" | "brain" | "machineId">,
+  authority: () => Promise<RunAuthority>,
+): Promise<TurnLock> {
+  if (isRightHand(agent)) return "chat";
+  const [behind, keys, computer] = await Promise.all([
+    authority(),
+    grantedScopeKeys(deps.db, agent.orgId, agent.id),
+    agent.machineId ? deps.machines?.status(agent.machineId).catch(() => null) : null,
+  ]);
+  if (outsideFed(behind)) return "chat";
+  return switchesLock(agent.brain, (scope) => keys.has(grantKey(null, scope)), computer?.access?.tools.commands);
+}
+
+/**
+ * Tools the right hand's own prompt sends it to by name, outside the core and the setup tools: in hand from its first
+ * round, as its cards are.
+ */
+const RIGHT_HAND_UP_FRONT = [
+  "create_issue",
+  "read_agent",
+  "propose_instruction_change",
+  "schedule_reminder",
+  "cancel_reminder",
+] as const;
+
+/** The tool groups of a run whose Claude Code turns are locked to our tools (`LOCKED_RUN`). */
+export const lockedToolGroups = (agent: Pick<Agent, "builtin">): string[] =>
+  isRightHand(agent) ? [LOCKED_RUN, "setup", ...RIGHT_HAND_UP_FRONT.map(upFrontTool)] : [LOCKED_RUN];
 
 /** Whether a computer turn has no shell of its own (`turnLock`: `chat` or `files`). */
 export const locksTurn = async (...args: Parameters<typeof turnLock>) => (await turnLock(...args)) !== null;
