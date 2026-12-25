@@ -2124,6 +2124,10 @@
         "title": "智能体的提及和消息",
         "help": "智能体提及你或主动给你发消息时，包括提醒"
       },
+      "agentCalls": {
+        "title": "紧急时智能体可以给我打电话",
+        "help": "关闭后，只有你要求时才会打给你"
+      },
       "threads": {
         "title": "你关注的话题",
         "help": "你发过言或关注的话题中有新回复"
@@ -3734,6 +3738,7 @@
       "plan_unattended": "{{name}} 没有回复：这个请求不是由人发出的，而工作区的套餐只回复其所有者。",
       "runner_outdated": "{{name}} 现在无法回复：套餐所在电脑上的程序需要更新。",
       "plan_tools": "{{name}} 停下了：套餐的 AI 试图使用 agentes.chat 之外的工具。",
+      "plan_toolsWhy": "{{name}} 停下了：套餐的 AI 试图使用 agentes.chat 之外的工具（{{why}}）。",
       "model_limit": "{{name}} 现在无法回答：{{model}} 已达到它在套餐中的自身上限。套餐中的其他模型仍可使用。",
       "model_region": "{{name}} 无法回答：{{model}} 需要在 OpenCode 中开启 Global 区域（Settings › Privacy）。",
       "model_off": "{{name}} 无法回复：OpenCode 拒绝了用这个密钥调用 {{model}}。请在 OpenCode 中开启该模型或账号，或选择其他模型。",
@@ -16586,6 +16591,7 @@
       "mouse_move": "移动鼠标",
       "screenshot": "截取屏幕",
       "send_dm": "发送私信",
+      "call_person": "给某人打电话",
       "read_conversation": "读取对话",
       "read_call_transcript": "读取通话记录",
       "add_agent_to_channel": "向频道添加智能体",
@@ -21473,6 +21479,7 @@
         "deletingBranches": "删除了分支",
         "postingMessage": "发布了一条消息",
         "sendingDm": "发送了一条私信",
+        "callingPerson": "给某人打了电话",
         "settingStatus": "更新了自己的状态",
         "settingReplyStyle": "调整了回复方式",
         "settingVoice": "换了声音",
@@ -21618,6 +21625,7 @@
       "deletingBranches": "删除分支",
       "postingMessage": "发布消息",
       "sendingDm": "发送私信",
+      "callingPerson": "正在给某人打电话",
       "settingStatus": "更新自己的状态",
       "settingReplyStyle": "调整回复方式",
       "settingVoice": "正在换声音",
@@ -21804,6 +21812,7 @@
       "no_ai_plan_unattended": "我没有回复：这个请求不是由人发出的，而工作区的套餐只回复其所有者。",
       "no_ai_runner_outdated": "我现在无法回复：我的套餐所在电脑上的程序需要更新。",
       "no_ai_plan_tools": "我停下了：我套餐的 AI 试图使用 agentes.chat 之外的工具。",
+      "no_ai_plan_toolsWhy": "我停下了：我套餐的 AI 试图使用 agentes.chat 之外的工具（{{why}}）。",
       "no_ai_model_limit": "我现在无法回答：{{model}} 已达到它在我套餐中的自身上限。",
       "no_ai_model_region": "我无法回答：{{model}} 需要在 OpenCode 中开启 Global 区域（Settings › Privacy）。",
       "no_ai_model_off": "我无法回复：OpenCode 拒绝了用我的密钥调用 {{model}}。请在 OpenCode 中开启该模型或账号，或更换我的模型。",

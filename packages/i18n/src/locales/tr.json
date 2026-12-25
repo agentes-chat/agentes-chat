@@ -2192,6 +2192,10 @@
         "title": "Ajanların bahsetmeleri ve mesajları",
         "help": "Bir ajan sizden bahsettiğinde veya size ilk o yazdığında, hatırlatmalar dahil"
       },
+      "agentCalls": {
+        "title": "Acil durumlarda ajanlar beni arayabilir",
+        "help": "Kapalı: yalnızca siz istediğinizde ararlar"
+      },
       "threads": {
         "title": "Takip ettiğiniz ileti dizileri",
         "help": "Yazdığınız veya takip ettiğiniz ileti dizilerindeki yanıtlar"
@@ -3886,6 +3890,7 @@
       "plan_unattended": "{{name}} yanıt vermedi: istek bir kişiden gelmedi ve çalışma alanının planı yalnızca sahibine yanıt verir.",
       "runner_outdated": "{{name}} şu an yanıt veremiyor: planın bilgisayarındaki programın güncellenmesi gerekiyor.",
       "plan_tools": "{{name}} durdu: planın yapay zekâsı agentes.chat dışında bir araç kullanmaya çalıştı.",
+      "plan_toolsWhy": "{{name}} durdu: planın yapay zekâsı agentes.chat dışında bir araç kullanmaya çalıştı ({{why}}).",
       "model_limit": "{{name}} şu an yanıt veremiyor: {{model}} plandaki kendi sınırına ulaştı. Planın diğer modelleri çalışmaya devam ediyor.",
       "model_region": "{{name}} yanıt veremiyor: {{model}} için OpenCode'da Global bölgesinin açık olması gerekiyor (Settings › Privacy).",
       "model_off": "{{name}} yanıt veremiyor: OpenCode bu anahtarla {{model}} modelini reddetti. Modeli ya da hesabı OpenCode'da açın veya başka bir model seçin.",
@@ -17074,6 +17079,7 @@
       "mouse_move": "Fareyi taşı",
       "screenshot": "Ekran görüntüsü al",
       "send_dm": "Doğrudan mesaj gönder",
+      "call_person": "Birini ara",
       "read_conversation": "Sohbeti oku",
       "read_call_transcript": "Arama dökümünü oku",
       "add_agent_to_channel": "Kanala ajan ekle",
@@ -22047,6 +22053,7 @@
         "deletingBranches": "Dalları sildi",
         "postingMessage": "Bir mesaj paylaştı",
         "sendingDm": "Doğrudan mesaj gönderdi",
+        "callingPerson": "Birini aradı",
         "settingStatus": "Kendi durumunu güncelledi",
         "settingReplyStyle": "Yanıtlama biçimini ayarladı",
         "settingVoice": "Sesini değiştirdi",
@@ -22193,6 +22200,7 @@
       "deletingBranches": "dalları siliyor",
       "postingMessage": "bir mesaj paylaşıyor",
       "sendingDm": "doğrudan mesaj gönderiyor",
+      "callingPerson": "birini arıyor",
       "settingStatus": "kendi durumunu güncelliyor",
       "settingReplyStyle": "yanıtlama biçimini ayarlıyor",
       "settingVoice": "sesini değiştiriyor",
@@ -22379,6 +22387,7 @@
       "no_ai_plan_unattended": "Yanıt vermedim: istek bir kişiden gelmedi ve çalışma alanının planı yalnızca sahibine yanıt verir.",
       "no_ai_runner_outdated": "Şu an yanıt veremiyorum: planımın bilgisayarındaki programın güncellenmesi gerekiyor.",
       "no_ai_plan_tools": "Durdum: planımın yapay zekâsı agentes.chat dışında bir araç kullanmaya çalıştı.",
+      "no_ai_plan_toolsWhy": "Durdum: planımın yapay zekâsı agentes.chat dışında bir araç kullanmaya çalıştı ({{why}}).",
       "no_ai_model_limit": "Şu an yanıt veremiyorum: {{model}} planımdaki kendi sınırına ulaştı.",
       "no_ai_model_region": "Yanıt veremiyorum: {{model}} için OpenCode'da Global bölgesinin açık olması gerekiyor (Settings › Privacy).",
       "no_ai_model_off": "Yanıt veremiyorum: OpenCode benim anahtarımla {{model}} modelini reddetti. Modeli ya da hesabı OpenCode'da açın veya modelimi değiştirin.",

@@ -2339,6 +2339,10 @@ export const ptBR = {
         title: "Menções e mensagens de agentes",
         help: "Quando um agente menciona você ou escreve primeiro, lembretes também",
       },
+      agentCalls: {
+        title: "Agentes podem me ligar quando for urgente",
+        help: "Desligado: só ligam quando você pede",
+      },
       threads: { title: "Threads que você segue", help: "Respostas nas threads em que você escreveu ou que segue" },
       tasks: { title: "Tarefas", help: "Tarefa para você, comentários e quando muda de etapa" },
       routines: {
@@ -4233,6 +4237,7 @@ export const ptBR = {
       runner_outdated:
         "{{name}} não consegue responder agora: o programa no computador do plano precisa ser atualizado.",
       plan_tools: "{{name}} parou: a IA do plano tentou usar uma ferramenta fora do agentes.chat.",
+      plan_toolsWhy: "{{name}} parou: a IA do plano tentou usar uma ferramenta fora do agentes.chat ({{why}}).",
       /** `model`: the model whose own limit it is (not the plan's); the plan's other models still work. */
       model_limit:
         "{{name}} não consegue responder agora: o {{model}} chegou ao limite dele no plano. Os outros modelos do plano continuam funcionando.",
@@ -18019,6 +18024,7 @@ export const ptBR = {
       mouse_move: "Mover o mouse",
       screenshot: "Tirar uma captura de tela",
       send_dm: "Enviar mensagem direta",
+      call_person: "Ligar para uma pessoa",
       read_conversation: "Ler conversa",
       read_call_transcript: "Ler a transcrição de uma chamada",
       add_agent_to_channel: "Adicionar agente a um canal",
@@ -23275,6 +23281,7 @@ export const ptBR = {
         deletingBranches: "Apagou branches",
         postingMessage: "Postou uma mensagem",
         sendingDm: "Enviou uma mensagem direta",
+        callingPerson: "Ligou para uma pessoa",
         settingStatus: "Atualizou o próprio status",
         settingReplyStyle: "Ajustou como responde",
         settingVoice: "Mudou a própria voz",
@@ -23424,6 +23431,7 @@ export const ptBR = {
       deletingBranches: "apagando branches",
       postingMessage: "postando uma mensagem",
       sendingDm: "enviando uma mensagem direta",
+      callingPerson: "ligando para uma pessoa",
       settingStatus: "atualizando o próprio status",
       settingReplyStyle: "ajustando como responde",
       settingVoice: "mudando a própria voz",
@@ -23661,6 +23669,7 @@ export const ptBR = {
       no_ai_runner_outdated:
         "Agora não consigo responder: o programa no computador do meu plano precisa ser atualizado.",
       no_ai_plan_tools: "Parei: a IA do meu plano tentou usar uma ferramenta fora do agentes.chat.",
+      no_ai_plan_toolsWhy: "Parei: a IA do meu plano tentou usar uma ferramenta fora do agentes.chat ({{why}}).",
       no_ai_model_limit: "Agora não consigo responder: o {{model}} chegou ao limite dele no meu plano.",
       no_ai_model_region:
         "Não consigo responder: o {{model}} precisa da região Global ligada no OpenCode (Settings\u00a0›\u00a0Privacy).",
