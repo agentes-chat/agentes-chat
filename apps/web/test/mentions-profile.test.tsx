@@ -17,6 +17,7 @@ import {
   seedState,
   withRightHand,
 } from "./fake-api";
+import { fakeVoiceCalls } from "./fakes/calls";
 import { renderApp, screen, settle } from "./render";
 
 afterEach(() => cleanup());
@@ -199,6 +200,48 @@ describe("@mention autocomplete", () => {
     expect(composer().value).toBe("@atlas ");
     expect(document.querySelector(".mention-offer")).toBeNull();
     expect(state.calls.some((c) => c.method === "chat.addMember")).toBe(false);
+  });
+
+  test("in a thread of a DM too: nothing to ask once or to add", async () => {
+    const state = seedState();
+    const dm = seedDm(state, { type: "agent", id: ADA_ID });
+    state.messages.push({
+      id: "dm-root",
+      channelId: dm,
+      threadId: null,
+      author: { type: "agent", id: ADA_ID },
+      body: "Oi",
+      mentionedAgentIds: [],
+      agentRunId: null,
+      meta: {},
+      createdAt: new Date().toISOString(),
+    });
+    await go(`dm/agent/${ADA_ID}?thread=dm-root`, state);
+    await settle(8);
+    const reply = screen().getByRole("combobox", { name: "Responder na thread" }) as HTMLTextAreaElement;
+    await typeIn(reply, "@atl");
+    const list = screen().getByRole("listbox", { name: "Pessoas e agentes" });
+    expect(list.textContent).not.toContain("não está no canal");
+    await click(within(list).getByRole("option", { name: /Atlas/ }));
+    expect(reply.value).toBe("@atlas ");
+    expect(document.querySelector(".mention-offer")).toBeNull();
+  });
+
+  test("in the chat beside a DM's call too", async () => {
+    const state = seedState();
+    seedDm(state, { type: "agent", id: ADA_ID });
+    state.voiceCalls = fakeVoiceCalls({ ownAi: true });
+    await go(`dm/agent/${ADA_ID}`, state);
+    await click(screen().getByRole("button", { name: "Ligar para Ada" }));
+    await settle(8);
+    const page = within(document.querySelector("main.call-page") as HTMLElement);
+    if (!page.queryByRole("complementary")) await click(page.getByRole("button", { name: "Chat" }));
+    await settle(8);
+    const box = page.getByRole("combobox", { name: /Mensagem para/ }) as HTMLTextAreaElement;
+    await typeIn(box, "@atl");
+    await click(screen().getByRole("option", { name: /Atlas/ }));
+    expect(box.value).toBe("@atlas ");
+    expect(document.querySelector(".mention-offer")).toBeNull();
   });
 
   test("the right hand is in every channel: no note, and picking it offers nothing to add", async () => {

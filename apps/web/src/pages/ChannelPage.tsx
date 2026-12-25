@@ -1479,14 +1479,15 @@ function ChannelView({
   const [offer, setOffer] = useState<string | null>(null);
   const [askOnce, setAskOnce] = useState<string[]>([]);
   const dropAsk = (id: string) => setAskOnce((ids) => ids.filter((x) => x !== id));
+  const dmRead = useDms(org.id).data?.find((d) => d.channelId === channel.id);
+  // A DM, its threads and the chat beside its call.
+  const isDm = Boolean(chrome?.dmAgentId || chrome?.dmPersonId || thread?.channelKind === "dm" || dmRead);
   // A thread of a DM tells whose it is by who is in it.
-  const peopleOnly =
-    Boolean(chrome?.dmPersonId) ||
-    (thread?.channelKind === "dm" && members.data?.some((m) => m.type === "agent") === false);
+  const peopleOnly = Boolean(chrome?.dmPersonId) || (isDm && members.data?.some((m) => m.type === "agent") === false);
   const mentionSearch = useMentionSearch(
     chrome?.task ? undefined : members.data,
-    peopleOnly ? "people" : chrome?.dmAgentId ? "dm" : "channel",
-    offersEveryone(org, Boolean(chrome?.dmAgentId || chrome?.dmPersonId)),
+    peopleOnly ? "people" : isDm ? "dm" : "channel",
+    offersEveryone(org, isDm),
   );
   const channelSearch = useChannelSearch();
   const composer = useRef<HTMLTextAreaElement>(null);
@@ -1991,7 +1992,6 @@ function ChannelView({
   const datePill = useRef<DatePillHandle>(null);
   // "Última mensagem lida" with something unread: it opens at the "Novas" line, kept as it was on opening because
   // reading moves it. Threads open at their end. Re-evaluated when a pooled `<Activity>` conversation re-activates.
-  const dmRead = useDms(org.id).data?.find((d) => d.channelId === channel.id);
   const computeReadFrom = () => {
     if (thread || focusMessageId || adjustThreadId) return null;
     // Activity reconnects layout effects before a sleeping query observer catches up. Use the latest
