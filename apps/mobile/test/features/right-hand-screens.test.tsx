@@ -212,13 +212,14 @@ describe("the AI that answers me", () => {
 describe("the right hand's page", () => {
   const page = <AgentProfileScreen id={LODI_ID} />;
 
-  test("its instructions open to who may change them, and nobody else is shown the row", async () => {
-    await show(page, { state: team([]) });
+  test("what it does is there for who may change it, and nobody else", async () => {
+    const told = { instructions: "Answers for the team." };
+    await show(page, { state: team([], told) });
     expect(words()).toContain("How it works");
-    expect(words()).not.toContain("What Lodi does");
-    await show(page, { state: team([], { canEdit: true }) });
-    await press("What Lodi does");
-    expect(phone.opened).toEqual([{ pathname: "/agent-edit", params: { id: LODI_ID } }]);
+    expect(words()).not.toContain("What it does");
+    await show(page, { state: team([], { ...told, canEdit: true }) });
+    await press(/^What it does, Answers for the team/);
+    expect(field("What Lodi does").disabled).toBe(false);
     await show(<AgentEditScreen id={LODI_ID} />, { state: team([], { canEdit: true }) });
     expect(field("Instructions").disabled).toBe(false);
   });

@@ -36,12 +36,15 @@ export function TextArea({
   minHeight = 84,
   maxHeight,
   limit,
+  plain = false,
   ref,
   ...props
 }: Omit<TextInputProps, "ref"> & {
   minHeight?: number;
   maxHeight?: number;
   limit?: TextLimit;
+  /** A sheet that is this text alone: no box around it, its words on the sheet's own edge. */
+  plain?: boolean;
   ref?: Ref<TextInputInstance | null>;
 }) {
   const c = useColors();
@@ -52,6 +55,7 @@ export function TextArea({
   const over = overLimit(props.value, limit);
   const face = useFieldFace(over);
   const near = limit !== undefined && length >= limit.max * LIMIT_NEAR;
+  const line = plain ? null : styles.line;
   const overLine =
     limit && over
       ? limit.fix
@@ -67,8 +71,7 @@ export function TextArea({
         placeholderTextColor={c.faint}
         {...props}
         style={[
-          styles.field,
-          face,
+          plain ? styles.plain : [styles.field, face],
           words,
           {
             minHeight,
@@ -79,11 +82,11 @@ export function TextArea({
         ]}
       />
       {overLine ? (
-        <Text variant="footnote" tone="danger" accessibilityLiveRegion="polite" style={styles.line}>
+        <Text variant="footnote" tone="danger" accessibilityLiveRegion="polite" style={line}>
           {overLine}
         </Text>
       ) : near && limit ? (
-        <Text variant="footnote" style={[styles.line, styles.count]}>
+        <Text variant="footnote" style={[line, styles.count]}>
           {formatInt(i18n.language, length)} / {formatInt(i18n.language, limit.max)}
         </Text>
       ) : null}
@@ -99,6 +102,8 @@ const styles = StyleSheet.create({
     paddingTop: 12,
     paddingBottom: 12,
   },
+  // Android's field has room of its own around its words.
+  plain: { padding: 0 },
   // Under the field's words, as far in as they are.
   line: { paddingHorizontal: 16 },
   count: { alignSelf: "flex-end", fontVariant: ["tabular-nums"] },

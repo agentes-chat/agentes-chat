@@ -1,17 +1,17 @@
-import { isWaitingHandoff, PICTURE_IDLE_MS, useBrowserHandoffActions, useLastPicture } from "@agenteschat/client";
 import {
-  type EntryState,
-  entryKind,
-  entryLine,
-  entryPortrait,
-  entryState,
-  surfaceOf,
-} from "@agenteschat/client/lib/agent-computer";
+  isWaitingHandoff,
+  PICTURE_IDLE_MS,
+  useAgentHolds,
+  useBrowserHandoffActions,
+  useLastPicture,
+} from "@agenteschat/client";
+import { entryKind, entryLine, entryPortrait, entryState, surfaceOf } from "@agenteschat/client/lib/agent-computer";
 import { computerName } from "@agenteschat/client/lib/computer";
 import { lowerFirst } from "@agenteschat/client/lib/format";
 import { isPersonal } from "@agenteschat/client/lib/workspace-mode";
 import type { AgentColorName } from "@agenteschat/ui/agent/engine";
 import { useIsFocused } from "expo-router";
+import type { TFunction } from "i18next";
 import { type ComponentProps, type ReactNode, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { StyleSheet, View } from "react-native";
@@ -29,8 +29,10 @@ import {
   Pressable,
   PressScale,
   SCREEN_X,
+  TakesOver,
   Text,
   textLineOf,
+  useChanges,
   useFontScale,
   usePulse,
   useReducedMotion,
@@ -50,7 +52,7 @@ import { chatHref } from "../../links/logic";
 import { REQUEST_RADIUS } from "../../shared/bubble-part";
 import { Face } from "../../shared/Face";
 import { LoadFailed } from "../../shared/FirstUse";
-import { useColors, useDirectory, useNow } from "../../shared/hooks";
+import { useColors, useDirectory, useNow, useOrgId } from "../../shared/hooks";
 import { agentLook, saidOnce } from "../../shared/logic";
 import { useWorkingNow } from "../../shared/queries";
 import { useAgentPresence } from "../../status/hooks";
@@ -61,6 +63,7 @@ import { agoShort, workTitle, workWhere } from "../work";
 import type { WorkCardFacts } from "../work-card";
 import { AgentNight } from "./AgentNight";
 import { computerShown, restWords } from "./computer-card";
+import { Part } from "./Part";
 import { useAgentWork } from "./useAgentWork";
 
 /** The frame's height for its width: a screen seen from its top, wide and low. */
@@ -84,7 +87,7 @@ export function AgentComputer({ agentId, watched }: { agentId: string; watched: 
     <>
       {watched ? <Watched agentId={agentId} work={work} /> : work ? <Working agentId={agentId} work={work} /> : null}
       <OtherJobs agentId={agentId} but={work ? key : null} />
-      {watched ? <KeptRunningList agentId={agentId} /> : null}
+      {watched ? <Kept agentId={agentId} /> : null}
     </>
   );
 }
@@ -108,7 +111,8 @@ function Watched({ agentId, work }: { agentId: string; work: WorkCardFacts | nul
   const activeAt = useAgentPresence(agentId)?.status?.activeAt ?? null;
   const size = useFrameSize();
   const look = agentLook(dir.anyAgent(agentId));
-  if (view.forbidden || (view.failed && work)) return work ? <Working agentId={agentId} work={work} /> : null;
+  if (view.forbidden || (view.failed && work))
+    return work ? <Card {...workCard(t, { work, color: look.color })} /> : null;
   if (view.failed) return <Failed error={view.failed.error} again={() => void view.failed?.refetch()} />;
 
   const now = wait.now ?? minute;
@@ -144,20 +148,13 @@ function Watched({ agentId, work }: { agentId: string; work: WorkCardFacts | nul
 
   // Its work, as soon as it is known: what the computer says never changes its words.
   if (work && (!shown || shown.says === "work")) {
-    if (shown && !shown.computer) return <WorkCard work={work} color={look.color} frame={frame} />;
-    const live = lowerFirst(t("browser.watch.live"), locale);
-    return (
-      <WorkCard
-        work={work}
-        color={look.color}
-        frame={frame}
-        computer={{ heading, note: shown?.live ? live : undefined, open }}
-      />
-    );
+    const live = shown?.live ? lowerFirst(t("browser.watch.live"), locale) : undefined;
+    const computer = shown && !shown.computer ? undefined : { heading, note: live, open };
+    return <Card {...workCard(t, { work, color: look.color, frame, computer })} />;
   }
   if (!shown || !known)
     return (
-      <Card heading={heading} frame={frame}>
+      <Card heading={heading} frame={frame} says="bones">
         <WordsBone />
       </Card>
     );
@@ -182,9 +179,10 @@ function Watched({ agentId, work }: { agentId: string; work: WorkCardFacts | nul
     <Card
       heading={heading}
       frame={frame}
+      says="rest"
       away={shown.away}
       press={{ go: open, said: saidOnce(heading, line, when) }}
-      foot={<Help agentId={agentId} state={known.state} />}
+      foot={known.state.kind === "needsYou" ? <Help agentId={agentId} handoffId={known.state.handoff.id} /> : null}
     >
       <Pressable onPress={open} accessible={false} style={({ pressed }) => (pressed ? styles.pressed : null)}>
         <View
@@ -202,89 +200,97 @@ function Watched({ agentId, work }: { agentId: string; work: WorkCardFacts | nul
   );
 }
 
-/** What the agent is on where no computer of its own is there to open: the card says the work, and opens it. */
+/** What the agent is on, for who has no computer of its to open: the card says the work, and opens it. */
 function Working({ agentId, work }: { agentId: string; work: WorkCardFacts }) {
+  const { t } = useTranslation();
   const { color } = agentLook(useDirectory().anyAgent(agentId));
-  return <WorkCard work={work} color={color} frame={workShown({ ...work, color }, null)} />;
+  return <Card {...workCard(t, { work, color })} />;
 }
 
 /**
- * What the agent is on: what it has open, then the work in words and its steps, or how it went once it is over. With its
- * computer to open (`computer`) the frame opens that; else both open the work.
+ * The card of what the agent is on: what it has open, then the work in words and its steps, or how it went once it is
+ * over. With its computer to open (`computer`) the frame opens that; else both open the work.
  */
-function WorkCard({
-  work,
-  color,
-  frame,
-  computer,
-}: {
-  work: WorkCardFacts;
-  color: AgentColorName;
-  frame: InWindow;
-  computer?: { heading: string; note: string | undefined; open: () => void };
-}) {
-  const { t } = useTranslation();
-  const line = textLineOf("small", useFontScale()).height;
+function workCard(
+  t: TFunction,
+  {
+    work,
+    color,
+    frame = workShown({ ...work, color }, null),
+    computer,
+  }: {
+    work: WorkCardFacts;
+    color: AgentColorName;
+    /** What its frame shows, where that isn't the drawing of what it has open. */
+    frame?: InWindow;
+    computer?: { heading: string; note: string | undefined; open: () => void } | undefined;
+  },
+): CardProps {
   const go = () => router.push(work.opens);
+  return {
+    heading: computer?.heading ?? t("mobile.agent.now"),
+    note: computer?.note,
+    frame,
+    says: "work",
+    press: computer ? { go: computer.open, said: saidOnce(computer.heading, computer.note) } : { go, said: null },
+    children: <WorkWords work={work} color={color} go={go} />,
+  };
+}
+
+function WorkWords({ work, color, go }: { work: WorkCardFacts; color: AgentColorName; go: () => void }) {
+  const line = textLineOf("small", useFontScale()).height;
   return (
-    <Card
-      heading={computer?.heading ?? t("mobile.agent.now")}
-      note={computer?.note}
-      frame={frame}
-      press={computer ? { go: computer.open, said: saidOnce(computer.heading, computer.note) } : { go, said: null }}
+    <Pressable
+      onPress={go}
+      accessibilityRole="button"
+      accessibilityLabel={work.said}
+      style={({ pressed }) => [styles.words, pressed && styles.pressed]}
     >
-      <Pressable
-        onPress={go}
-        accessibilityRole="button"
-        accessibilityLabel={work.said}
-        style={({ pressed }) => [styles.words, pressed && styles.pressed]}
-      >
-        <View style={styles.what}>
-          <Text variant="title" numberOfLines={2} style={styles.grow}>
-            {work.what}
+      <View style={styles.what}>
+        <Text variant="title" numberOfLines={2} style={styles.grow}>
+          {work.what}
+        </Text>
+        <Disclosure />
+      </View>
+      <View style={[styles.under, { height: line }]}>
+        {work.on ? (
+          <WorkSteps color={color} steps={work.steps} size={STEP} />
+        ) : (
+          <Text variant="small" numberOfLines={1}>
+            {work.stands}
           </Text>
-          <Disclosure />
-        </View>
-        <View style={[styles.under, { height: line }]}>
-          {work.on ? (
-            <WorkSteps color={color} steps={work.steps} size={STEP} />
-          ) : (
-            <Text variant="small" numberOfLines={1}>
-              {work.stands}
-            </Text>
-          )}
-        </View>
-      </Pressable>
-    </Card>
+        )}
+      </View>
+    </Pressable>
   );
 }
 
-/** The card's drawing: a frame with what is on the computer, the words under it, and a button at its foot. */
-function Card({
-  heading,
-  note,
-  frame: [what, is],
-  away = false,
-  press,
-  foot,
-  children,
-}: {
+interface CardProps {
   heading: string;
   note?: string | undefined;
   frame: InWindow;
+  /** Which words stand under the frame: others take their place. */
+  says: "work" | "rest" | "bones";
   away?: boolean;
   /** What the frame opens, and what a screen reader hears of it (null: the words under it open the same). */
   press?: { go: () => void; said: string | null };
   foot?: ReactNode;
   children: ReactNode;
-}) {
+}
+
+/**
+ * The card's drawing: a frame with what is on the computer, the words under it, and a button at its foot. It is the
+ * same card at rest and at work, so its picture stays where it is when work starts or ends.
+ */
+function Card({ heading, note, frame: [what, is], says, away = false, press, foot, children }: CardProps) {
   const c = useColors();
   const reduced = useReducedMotion();
   const { height } = useFrameSize();
+  const changes = useChanges(says);
   // Its button's corner and the 8 it stands from the card's, as a request's card.
   const corner = foot ? REQUEST_RADIUS : SOFT_RADIUS;
   return (
-    <>
+    <Part>
       <GroupedHeader note={note}>{heading}</GroupedHeader>
       <Animated.View
         layout={reduced ? undefined : MOVES_WITH}
@@ -304,10 +310,10 @@ function Card({
             <View style={[styles.fill, away && styles.away]}>{what}</View>
           </Window>
         </PressScale>
-        {children}
+        {changes === 0 ? children : <TakesOver key={changes}>{children}</TakesOver>}
         {foot}
       </Animated.View>
-    </>
+    </Part>
   );
 }
 
@@ -318,16 +324,15 @@ function useFrameSize() {
 }
 
 /** The agent asked this person to do something on its screen: take it over, and help. */
-function Help({ agentId, state }: { agentId: string; state: EntryState }) {
+function Help({ agentId, handoffId }: { agentId: string; handoffId: string }) {
   const { t } = useTranslation();
   const { orgId } = useOrg();
   const toast = useToast();
   const { takeControl } = useBrowserHandoffActions(orgId);
   const [helping, setHelping] = useState(false);
-  if (state.kind !== "needsYou") return null;
   const help = () => {
     setHelping(true);
-    void takeControl(state.handoff.id)
+    void takeControl(handoffId)
       .then(
         () => openComputer(agentId),
         (err: { status?: number }) =>
@@ -379,12 +384,12 @@ function Failed({ error, again }: { error: unknown; again: () => void }) {
   const { t } = useTranslation();
   const c = useColors();
   return (
-    <>
+    <Part>
       <GroupedHeader>{t("agentComputer.button")}</GroupedHeader>
       <View style={[styles.card, { backgroundColor: c.raised, borderRadius: SOFT_RADIUS }]}>
         <LoadFailed size="inline" error={error} onRetry={again} />
       </View>
-    </>
+    </Part>
   );
 }
 
@@ -395,7 +400,7 @@ function OtherJobs({ agentId, but }: { agentId: string; but: string | null }) {
   const jobs = useWorkingNow().filter((w) => w.agentId === agentId && w.key !== but);
   if (jobs.length === 0) return null;
   return (
-    <>
+    <Part>
       <GroupedHeader>{t("mobile.home.workingNow")}</GroupedHeader>
       {/* Each led by its face in its aura (ADR 0084 §26), not a spinner in its colour. */}
       <GroupedList>
@@ -410,8 +415,18 @@ function OtherJobs({ agentId, but }: { agentId: string; but: string | null }) {
           />
         ))}
       </GroupedList>
-    </>
+    </Part>
   );
+}
+
+/** What it keeps running there, while there is any. */
+function Kept({ agentId }: { agentId: string }) {
+  const holds = useAgentHolds(useOrgId(), agentId).data?.holds.length ?? 0;
+  return holds > 0 ? (
+    <Part>
+      <KeptRunningList agentId={agentId} />
+    </Part>
+  ) : null;
 }
 
 const styles = StyleSheet.create({

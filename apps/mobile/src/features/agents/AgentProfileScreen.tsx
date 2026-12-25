@@ -9,12 +9,10 @@ import {
   useUsage,
 } from "@agenteschat/client";
 import { seesFactsOnly } from "@agenteschat/client/lib/agent-facts";
-import { approvalTitle } from "@agenteschat/client/lib/approval-words";
-import { audienceOf, audienceSummary, editsAgent, managesAgent, seesDetails } from "@agenteschat/client/lib/audience";
+import { audienceOf, audienceSummary, editsAgent, seesDetails } from "@agenteschat/client/lib/audience";
 import { agentThinks } from "@agenteschat/client/lib/brain";
 import { modelUnpriced } from "@agenteschat/client/lib/endpoints";
 import { agentGrammar } from "@agenteschat/client/lib/grammar";
-import { aiStateOf } from "@agenteschat/client/lib/no-ai";
 import { apiModelName, autoMakerOf } from "@agenteschat/client/lib/providers";
 import { isRightHand, tellsNameStory } from "@agenteschat/client/lib/right-hand";
 import { useCallback } from "react";
@@ -33,35 +31,27 @@ import {
   ProviderLogo,
   ROW_ICON,
   RoleMark,
-  SCREEN_X,
 } from "@/ui";
-import { router } from "@/ui/navigation";
 import { openAgentAi } from "../ai/AgentAiScreen";
-import { openConnectAi } from "../ai/NoAiCard";
-import { usePlanHold } from "../ai/parts";
-import { SignedOutRows } from "../ai/SignedOutRows";
-import { useInCallText } from "../calls/entry";
-import { UsageQueueSheet } from "../queue/UsageQueueSheet";
 import { RightHandMine } from "../right-hand/SettingsScreen";
 import { Face } from "../shared/Face";
-import { useDirectory, useMeId, useNow, useOrgId, useOwnerRoles, useOwnsAgent, useWhen } from "../shared/hooks";
+import { useDirectory, useMeId, useNow, useOrgId, useOwnerRoles, useWhen } from "../shared/hooks";
 import { agentLook } from "../shared/logic";
 import { changesAgentAi, ownerNameIn, ownerRoleOf } from "../shared/owner";
-import { useWaitingApprovals, useWorkingNow } from "../shared/queries";
-import { useSheet } from "../shared/SheetHost";
+import { useWaitingApprovals } from "../shared/queries";
 import { SkyPage } from "../shared/SkyPage";
-import { WaitingCard } from "../shared/WaitingCard";
-import { useAgentProfileStatus, usePresenceOf } from "../status/hooks";
-import { StatusCard } from "../status/StatusCard";
 import { openAgentUsage } from "../usage/parts";
-import { openAgentEdit } from "./AgentEditScreen";
 import { openAgentEmail, useCopyAddress } from "./AgentEmailScreen";
 import { AgentFacts } from "./AgentFacts";
 import { AgentGate } from "./AgentGate";
-import { didLines, modelRow, profileAiRows, profileFormats, statusCardShown } from "./logic";
+import { didLines, modelRow, profileAiRows, profileFormats } from "./logic";
 import { AgentComputer } from "./page/AgentComputer";
+import { AgentDoes } from "./page/AgentDoes";
 import { AgentHead, AgentHeadSmall } from "./page/AgentHead";
+import { AgentNow } from "./page/AgentNow";
+import { AgentWaiting } from "./page/AgentWaiting";
 import { SKY, TAKES } from "./page/head";
+import { Parts } from "./page/Part";
 import { useAgentPageMenu } from "./page/useAgentPageMenu";
 import { openAgentView } from "./view-link";
 import { AccessView } from "./views/AccessView";
@@ -110,10 +100,8 @@ function Profile({ id }: { id: string }) {
   const { t } = useTranslation();
   const orgId = useOrgId();
   const dir = useDirectory();
-  const sheet = useSheet();
   const when = useWhen();
   const meId = useMeId();
-  const org = useOrg().org;
   const now = useNow();
   const agent = dir.agentById.get(id);
   const emailRow = useAgentEmailRow(agent);
@@ -128,15 +116,8 @@ function Profile({ id }: { id: string }) {
   const detail = useAgentDetail(orgId, id);
   const usage = useUsage(orgId);
   const forYou = useAgentForYou(orgId, id);
-  const work = useWorkingNow().filter((w) => w.agentId === id);
-  const asking = useWaitingApprovals().filter((a) => a.agentId === id);
-  // On a billing hold an AI comes after the plan: no row to connect one.
-  const held = usePlanHold(orgId, org) !== null;
+  const waiting = new Set(useWaitingApprovals().map((a) => a.id));
   const aiStatus = useAiStatus(orgId);
-  const noAi = !held && aiStateOf(aiStatus.data, id) === "no_ai";
-  // Its own account signed out: said with the account's name, and whether another one thinks for it meanwhile.
-  const signedOut = !held && aiStatus.data?.agents.some((a) => a.agentId === id && a.signedOut);
-  const waitingNow = asking[0];
   const sky = useAgentSky(agentLook(agent).color);
   const actions = useAgentPageMenu(id);
   const head = useCallback((at: ArtPlace, arrived: boolean) => <AgentHead id={id} at={at} arrived={arrived} />, [id]);
@@ -145,19 +126,8 @@ function Profile({ id }: { id: string }) {
   const ownerRoles = useOwnerRoles();
   const ownerRole = ownerRoleOf(agent, ownerRoles);
   const owner = ownerNameIn(agent, dir.memberById, ownerRoles);
-  const owns = useOwnsAgent();
-  const mine = owns(agent);
-  const busy = work.length > 0;
-  // Its presence (ADR 0084): the badge, and the card with what it does where nothing else here says it.
-  const status = useAgentProfileStatus(id, name);
-  const statusLine = usePresenceOf().agent(id)?.status?.status ?? null;
-  const inCall = useInCallText("agent", id);
-  // Its owner or who manages it (the server's `canManage`: "Editar qualquer agente" where it reaches).
-  const decides = mine || managesAgent(agent);
-  // The request in the card above leaves the list, so it is said once.
-  const did = didLines(forYou.data?.items).filter(
-    (l) => !(waitingNow && l.href?.kind === "approval" && l.href.id === waitingNow.id),
-  );
+  // What waits on me has its card above: said once.
+  const did = didLines(forYou.data?.items).filter(({ href }) => !(href?.kind === "approval" && waiting.has(href.id)));
   // A computer brain: its maker's mark and the model by the plan that pays for it ("Sonnet pelo plano do Claude"; its
   // computer only where it tells two apart).
   const aiSummary = agent
@@ -187,72 +157,6 @@ function Profile({ id }: { id: string }) {
   });
   const maker = aiSummary?.mark;
 
-  // What it is on now, each thing said once: the request waiting on you as its card (it leaves "What it did for
-  // you"), its status card only where no job row or request says it, then the jobs themselves.
-  const review = () => {
-    if (waitingNow) router.push(`/approval/${waitingNow.id}`);
-  };
-  const showsStatus =
-    Boolean(status?.card) && statusCardShown(statusLine, { working: busy, asking: asking.length > 0 });
-  const nowBlock = (
-    <>
-      {signedOut ? (
-        <View style={styles.block}>
-          <SignedOutRows agentIds={[id]} />
-        </View>
-      ) : noAi ? (
-        <View style={styles.block}>
-          <GroupedList>
-            <GroupedRow
-              icon="bolt"
-              label={t("noAi.agent", agentGrammar(agent?.name ?? ""))}
-              labelLines={3}
-              chevron
-              onPress={() => openConnectAi({ agentId: id })}
-            />
-          </GroupedList>
-        </View>
-      ) : null}
-      {waitingNow ? (
-        <View style={styles.block}>
-          <WaitingCard
-            agentId={id}
-            // No kind line, as the conversation's card: its title says what it asks, and its name is right above the
-            // card, so its title leads it. A screen reader still hears what it is first (its label).
-            title={approvalTitle(t, waitingNow)}
-            // No deadline counts down on an approval (ADR 0273).
-            action={{ label: t("mobile.chats.wait.review"), onPress: review }}
-            onPress={review}
-            accessibilityLabel={[t("ask.kind.approval"), approvalTitle(t, waitingNow)].join(", ")}
-          />
-        </View>
-      ) : null}
-      {inCall ? (
-        <View style={styles.block}>
-          <StatusCard icon="call" text={inCall} />
-        </View>
-      ) : null}
-      {showsStatus && status?.card ? (
-        <View style={styles.block}>
-          <StatusCard icon={status.card.icon} text={status.card.text} note={status.card.note} />
-        </View>
-      ) : null}
-      {status?.waiting ? (
-        // Its place in the line, a row of the page as everything else here (it opens the line's sheet).
-        <View style={styles.block}>
-          <GroupedList>
-            <GroupedRow
-              icon="wait"
-              label={t("queue.see")}
-              more
-              onPress={() => sheet.open(<UsageQueueSheet agentId={id} />)}
-            />
-          </GroupedList>
-        </View>
-      ) : null}
-    </>
-  );
-
   return (
     <SkyPage
       look={sky}
@@ -264,9 +168,11 @@ function Profile({ id }: { id: string }) {
       actions={actions}
     >
       {rightHand && agent ? (
-        <View style={styles.page}>
-          {nowBlock}
+        <Parts>
+          <AgentNow agentId={id} />
           <AgentComputer agentId={id} watched={details} />
+          <AgentWaiting agentId={id} watched={details} />
+          <AgentDoes agentId={id} />
           <GroupedHeader>{t("rightHand.settings.mine")}</GroupedHeader>
           <RightHandMine agent={agent} />
           <GroupedHeader
@@ -282,15 +188,6 @@ function Profile({ id }: { id: string }) {
             {t("rightHand.profile.how")}
           </GroupedHeader>
           <GroupedList>
-            {/* Its instructions, as any agent's: on "Editar", for whoever may change them. */}
-            {decides || editsAgent(agent) ? (
-              <GroupedRow
-                icon="doc"
-                label={t("agentPage.overview.does", agentGrammar(name))}
-                chevron
-                onPress={() => openAgentEdit(id)}
-              />
-            ) : null}
             {emailRow ? <GroupedRow {...emailRow} /> : null}
             <GroupedRow
               icon="shield"
@@ -318,13 +215,15 @@ function Profile({ id }: { id: string }) {
           {details ? <AccessView id={id} /> : null}
           {/* What it keeps for the viewer and the rules they gave it: theirs to see and take back. */}
           <MemoryView id={id} />
-        </View>
+        </Parts>
       ) : details ? (
         // The web's card as the screen: what it is on, its computer, who may talk to it and who answers for it, then
         // Details as rows that open their own screens.
-        <View style={styles.page}>
-          {nowBlock}
+        <Parts>
+          <AgentNow agentId={id} />
           <AgentComputer agentId={id} watched />
+          <AgentWaiting agentId={id} watched />
+          <AgentDoes agentId={id} />
           {agent ? <AudienceGroup agent={agent} /> : null}
           {owner ? (
             <View style={styles.apart}>
@@ -376,21 +275,22 @@ function Profile({ id }: { id: string }) {
               onPress={() => openAgentView(id, "did")}
             />
           </GroupedList>
-        </View>
+        </Parts>
       ) : facts && agent ? (
-        <View style={styles.page}>
+        <Parts>
           <AgentFacts
             agent={agent}
             detail={detail.data}
             owner={owner ?? null}
             thinks={thinks?.text ?? modelLabel(agent.model)}
           />
-        </View>
+        </Parts>
       ) : (
-        <View style={styles.page}>
-          {nowBlock}
+        <Parts>
+          <AgentNow agentId={id} />
           <AgentComputer agentId={id} watched={false} />
-        </View>
+          <AgentWaiting agentId={id} watched={false} />
+        </Parts>
       )}
     </SkyPage>
   );
@@ -467,9 +367,4 @@ function AudienceGroup({ agent }: { agent: Agent }) {
   );
 }
 
-const styles = StyleSheet.create({
-  // The head, the computer, the views and the lists 24 apart: the same step between each block of the page.
-  page: { paddingHorizontal: SCREEN_X },
-  block: { marginTop: 16 },
-  apart: { marginTop: 24 },
-});
+const styles = StyleSheet.create({ apart: { marginTop: 24 } });
