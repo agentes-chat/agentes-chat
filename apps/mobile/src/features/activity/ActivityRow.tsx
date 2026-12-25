@@ -5,7 +5,7 @@ import { computerOutageLine, isComputerOutage } from "@agenteschat/client/lib/co
 import { restrictionLine } from "@agenteschat/client/lib/errors";
 import { mediaWord } from "@agenteschat/client/lib/media";
 import { latestText } from "@agenteschat/client/lib/message-body";
-import { workspaceHeadline } from "@agenteschat/client/lib/notifications";
+import { isCardAsk, workspaceHeadline } from "@agenteschat/client/lib/notifications";
 import { usageLimitLine } from "@agenteschat/client/lib/person-usage";
 import { memo } from "react";
 import { useTranslation } from "react-i18next";
@@ -208,8 +208,9 @@ export const ActivityRow = memo(function ActivityRow({
           />
         </View>
       </SwipeRow>
-      {/* A change someone sent with "Pedir a um admin" (ADR 0137): decided on its card, here. */}
-      {n.kind === "change_request" ? (
+      {/* A change someone sent with "Pedir a um admin" (ADR 0137): decided on its card, here. A team, an app or a skill is
+          answered on the card its agent posted, which the row opens. */}
+      {n.kind === "change_request" && !isCardAsk(n) ? (
         <View style={change}>
           <ChangeRequestCard n={n} />
         </View>

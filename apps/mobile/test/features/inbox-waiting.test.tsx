@@ -107,6 +107,43 @@ describe("what waits on you, at the top of the inbox", () => {
     expect(phone.params).toEqual({ filter: "waiting" });
   });
 
+  test("a team, an app and a skill an agent offers say what they are, and open where they are answered", async () => {
+    const offered = (id: string, action: string, label: string | undefined, over: Partial<AppNotification> = {}) =>
+      notification({
+        id,
+        kind: "change_request",
+        waiting: true,
+        actors: [{ type: "agent", id: ADA_ID }],
+        source: { channelId: ENG_ID, messageId: `m-${id}`, agentId: ADA_ID, action, ...(label ? { label } : {}) },
+        latest: { text: `Why of ${id}.`, ...(label ? {} : { agents: 4 }) },
+        ...over,
+      });
+    const cards = [
+      offered("team", "team_proposal", undefined),
+      offered("app", "connect_app", "Notion"),
+      offered("skill", "install_skill", "release-notes"),
+    ];
+    const state = inbox();
+    state.notifications = cards;
+    await show(<ActivityScreen />, { state });
+    for (const said of [
+      "Proposes a team of 4 agents",
+      "Asks you to connect Notion",
+      "Asks to install the skill release-notes",
+    ])
+      expect(words()).toContain(said);
+    await press(on().getByText("Asks you to connect Notion"));
+    expect(phone.opened).toEqual([`/chat/${ENG_ID}?m=m-app`]);
+    // Answered, it is a line of what is done, with no card of its own under it that the server has none for.
+    state.notifications = [
+      offered("app", "connect_app", "Notion", { waiting: false, doneAt: new Date().toISOString() }),
+    ];
+    await show(<ActivityScreen />, { state, params: { filter: "done" } });
+    expect(words()).toContain("Asks you to connect Notion · Why of app.");
+    await settle(6);
+    expect(controls()).not.toContain("Try again");
+  });
+
   test("another workspace opens with none of the last one's requests, however long its own take", async () => {
     let enter = (_orgId: string) => {};
     function Workspaces() {

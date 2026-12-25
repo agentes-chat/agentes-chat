@@ -3,8 +3,9 @@ import { appCreatedLine } from "@agenteschat/client/lib/apps";
 import { newSignInLine } from "@agenteschat/client/lib/devices";
 import { formatUsd, upperFirst } from "@agenteschat/client/lib/format";
 import { agentGrammar } from "@agenteschat/client/lib/grammar";
-import { headlineName, restrictionOf, workspaceHeadline } from "@agenteschat/client/lib/notifications";
+import { headlineName, isCardAsk, restrictionOf, workspaceHeadline } from "@agenteschat/client/lib/notifications";
 import { teamWatchLine } from "@agenteschat/client/lib/team-watch";
+import type { TFunction } from "i18next";
 import { useTranslation } from "react-i18next";
 import { useOrg } from "@/providers/org";
 import { useRowDirectory } from "../chat/row-data";
@@ -22,6 +23,23 @@ const NAMES = "⁣names⁣";
  */
 const proposalAppliedKind = (who: { first: string; second: string | null }) =>
   !who.first ? "proposal_applied_auto" : who.second ? "proposal_applied_agents" : "proposal_applied";
+
+/**
+ * What a card an agent posted waits for (`isCardAsk`): its team, the app to connect or the skill to install, in the
+ * web's own sentence. Null for any other notice.
+ */
+function cardAskLine(t: TFunction, n: AppNotification): string | null {
+  if (!isCardAsk(n)) return null;
+  const name = NAMES;
+  const label = n.source.label ?? "";
+  const sentence =
+    n.source.action === "team_proposal"
+      ? t("notifications.what.changeRequestTeam", { name, count: n.latest.agents ?? 0 })
+      : n.source.action === "connect_app"
+        ? t("notifications.what.adminAskConnector", { name, service: label })
+        : t("notifications.what.changeRequestSkill", { name, skill: label });
+  return sentence.replace(/<\/?b>/g, "");
+}
 
 /**
  * Who did what, as Atividade and the island (ADR 0071 §9) say it: the sentence's pieces around the names (drawn
@@ -65,6 +83,7 @@ export function useNoticeTitle(n: AppNotification) {
   // An agent's work paused on its monthly budget: its pause line, the agent's name bold.
   const said =
     problem ??
+    cardAskLine(t, n) ??
     (n.kind === "budget_paused"
       ? t("chat.body.usage_paused_budget", { agent: NAMES, percent: n.latest.percent ?? 0 })
       : n.kind === "new_sign_in"
