@@ -1,6 +1,6 @@
 import { afterEach, expect, test } from "bun:test";
 import { randomUUID } from "node:crypto";
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, utimesSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import {
   CERTIFICATE_PROTOCOL,
@@ -23,6 +23,7 @@ import {
   vaultAad,
 } from "@agenteschat/adapters/secret-box";
 import { describeRequest, handleRequest, NEW_WORK_OPS, OP_ROUTES, type RequestScope } from "../../runner/handlers";
+import { bootId } from "../../runner/lock";
 import { agentSecrets, handleSecret, secretValue } from "../../runner/secrets";
 import {
   ARMED_TTL_MS,
@@ -726,6 +727,11 @@ test.if(posix)("a .pem's lines never leave in a command's output", async () => {
   const { exec } = await sealCertificate("pem", `Bag Attributes\n${line}\n${line.toLowerCase()}==\n`, "");
   const ran = await exec('cat "$ACME_SIGNING"; echo "[$ACME_SIGNING_PASSWORD]"');
   expect(ran.stdout).toBe("Bag Attributes\n[secret:ACME_SIGNING]\n[secret:ACME_SIGNING]\n[]\n");
+  // The last line of a block is its key too, however short.
+  const block = await sealCertificate("pem", `-----BEGIN FAKE-----\n${line}\nRkFLRQ==\n-----END FAKE-----\n`, "");
+  expect((await block.exec('cat "$ACME_SIGNING"')).stdout).toBe(
+    "-----BEGIN FAKE-----\n[secret:ACME_SIGNING]\n[secret:ACME_SIGNING]\n-----END FAKE-----\n",
+  );
 });
 
 test.if(posix)("a certificate sealed as a plain key doesn't open, and nothing runs", async () => {
@@ -734,23 +740,66 @@ test.if(posix)("a certificate sealed as a plain key doesn't open, and nothing ru
   expect(existsSync(path.join(out, "ran.txt"))).toBe(false);
 });
 
-test.if(posix && process.getuid?.() !== 0)(
-  "a certificate a killed process left behind goes at the next start",
-  async () => {
-    const tmp = tempDir("vault-tmp-");
-    dirs.push(tmp);
-    const dead = Bun.spawnSync(["true"]).pid;
-    const running = process.ppid;
-    for (const name of [`agentes-cert-${dead}-aaaa`, `agentes-cert-${running}-bbbb`, "agentes-other-1-cccc"]) {
-      mkdirSync(path.join(tmp, name));
-      writeFileSync(path.join(tmp, name, "acme.pfx"), "fake");
-    }
-    await sweepCertificates(tmp);
-    expect(existsSync(path.join(tmp, `agentes-cert-${dead}-aaaa`))).toBe(false);
-    expect(existsSync(path.join(tmp, `agentes-cert-${running}-bbbb`))).toBe(true);
-    expect(existsSync(path.join(tmp, "agentes-other-1-cccc"))).toBe(true);
-  },
-);
+test.if(posix)("a certificate goes with the runner when it stops, though its command won't end", async () => {
+  const tmp = tempDir("vault-stop-");
+  dirs.push(tmp);
+  // A process of its own, that ends as the runner does: its command ignores the request to stop.
+  const script = `
+    import { existsSync, readFileSync } from "node:fs";
+    import { sealSecret, vaultAad } from "@agenteschat/adapters";
+    import { openExecKeys, parseExecVault, runnerVault } from ${JSON.stringify(path.join(import.meta.dir, "../../runner/vault.ts"))};
+    import { runCommand } from ${JSON.stringify(path.join(import.meta.dir, "../../runner/exec.ts"))};
+    const { keyId, publicKey } = await runnerVault.issueKey("agent");
+    const aad = vaultAad({ keyId, agentId: "agent", use: { kind: "cert", name: "ACME" } });
+    const box = await sealSecret(publicKey, JSON.stringify({ file: "ZmFrZQ==", password: "" }), aad);
+    const keys = await openExecKeys(runnerVault, "agent", parseExecVault({ keyId, keys: [{ name: "ACME", file: "pfx", box }] }));
+    const stop = new AbortController();
+    const at = process.env.TMPDIR + "/pid";
+    const command = 'trap "" TERM; echo $$ > "$TMPDIR/pid.new"; mv "$TMPDIR/pid.new" "$TMPDIR/pid"; while :; do sleep 0.1; done';
+    void runCommand({ command, cwd: process.env.TMPDIR, timeoutSeconds: 60, env: keys.env, signal: stop.signal, endGroup: true })
+      .finally(keys.close);
+    while (!existsSync(at)) await Bun.sleep(20);
+    stop.abort();
+    console.log(JSON.stringify({ file: keys.env.ACME, there: existsSync(keys.env.ACME), pid: Number(readFileSync(at, "utf8")) }));
+    process.exit(0);
+  `;
+  const ran = Bun.spawnSync([process.execPath, "-e", script], {
+    cwd: import.meta.dir,
+    env: { ...process.env, TMPDIR: tmp },
+  });
+  const said = ran.stdout.toString();
+  if (!said) throw new Error(ran.stderr.toString());
+  const { file, there, pid } = JSON.parse(said) as { file: string; there: boolean; pid: number };
+  process.kill(-pid, "SIGKILL");
+  expect(file).toStartWith(tmp);
+  expect(there).toBe(true);
+  expect(existsSync(path.dirname(file))).toBe(false);
+});
+
+test.if(posix)("a certificate a killed process left behind goes at the next start", async () => {
+  const tmp = tempDir("vault-tmp-");
+  dirs.push(tmp);
+  const dead = Bun.spawnSync(["true"]).pid;
+  const running = process.ppid;
+  const left = {
+    dead: `agentes-cert-${dead}-${bootId()}-aaaa`,
+    running: `agentes-cert-${running}-${bootId()}-bbbb`,
+    // Its pid is another program's since the computer restarted.
+    earlierBoot: `agentes-cert-${running}-00000000-0000-4000-8000-000000000000-cccc`,
+    // No boot named, as on Windows: older than this boot, and not.
+    old: `agentes-cert-${running}--dddd`,
+    recent: `agentes-cert-${running}--eeee`,
+    other: "agentes-other-1-ffff",
+  };
+  for (const name of Object.values(left)) {
+    mkdirSync(path.join(tmp, name));
+    writeFileSync(path.join(tmp, name, "acme.pfx"), "fake");
+  }
+  utimesSync(path.join(tmp, left.old), new Date(1000), new Date(1000));
+  await sweepCertificates(tmp);
+  const kept = Object.entries(left).filter(([, name]) => existsSync(path.join(tmp, name)));
+  expect(kept.map(([what]) => what)).toEqual(["running", "recent", "other"]);
+});
 
 test("an error's text leaves redacted like an answer", async () => {
   const value = "hunter2-in-an-error";

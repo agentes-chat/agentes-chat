@@ -1,5 +1,6 @@
 import { randomBytes, randomInt, randomUUID } from "node:crypto";
-import { mkdtemp, readdir, rm, writeFile } from "node:fs/promises";
+import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { lstat, readdir, rm } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 import {
@@ -33,7 +34,7 @@ import {
 } from "@agenteschat/adapters/secret-box";
 import { parseVaultRule, type VaultOriginRule } from "@agenteschat/adapters/vault/site";
 import { RunnerError } from "./errors";
-import { pidAlive } from "./lock";
+import { bootId, pidAlive } from "./lock";
 
 /**
  * What the Vault leaves on a computer (ADR 0144), all of it in this process's memory, never on disk (but a
@@ -386,23 +387,46 @@ function certificateHides(name: string, type: CertificateType, value: string): {
   const lines = type === "pem" ? Buffer.from(file, "base64").toString("latin1").split(/\s+/) : [];
   return [
     { name: certificatePasswordName(name), value: password },
-    // Shorter ones could be ordinary words.
-    ...lines.filter((line) => /^[A-Za-z0-9+/=]{16,}$/.test(line)).map((line) => ({ name, value: line })),
+    // Shorter ones could be ordinary words, but a block's last line, which is as long as what is left.
+    ...lines
+      .filter((line, i) => /^[A-Za-z0-9+/=]+$/.test(line) && (line.length >= 16 || lines[i + 1] === "-----END"))
+      .map((line) => ({ name, value: line })),
   ];
 }
 
-const CERTIFICATE_DIR = /^agentes-cert-(\d+)-/;
+/** A certificate's folder: the process that wrote it, and the boot of the computer it ran in ("" where unknown). */
+const CERTIFICATE_DIR = /^agentes-cert-(\d+)-([\w-]*)-\w+$/;
+const certificateDir = () => `agentes-cert-${process.pid}-${bootId()}-`;
+
+/** The folders of commands still running: a process that ends before they do deletes them on its way out. */
+const openDirs = new Set<string>();
+process.on("exit", () => {
+  for (const dir of openDirs) {
+    try {
+      rmSync(dir, { recursive: true, force: true });
+    } catch {
+      // The next start's sweep.
+    }
+  }
+});
 
 /**
  * Deletes the certificates that commands of a process now gone left behind (it was killed while one ran). Called as a
- * process starts, before any command of its own. Never as root: the folders are agents', who could swap one for a link.
+ * process starts, before any command of its own. Only this user's own folders: run as root, an agent's could be
+ * swapped for a link.
  */
 export async function sweepCertificates(tmp = os.tmpdir()): Promise<void> {
-  if (process.getuid?.() === 0) return;
+  const uid = process.getuid?.();
   for (const name of await readdir(tmp).catch(() => [])) {
-    const pid = Number(CERTIFICATE_DIR.exec(name)?.[1]);
-    if (pid && (pid === process.pid || !pidAlive(pid)))
-      await rm(path.join(tmp, name), { recursive: true, force: true }).catch(() => {});
+    const [, pid, boot] = CERTIFICATE_DIR.exec(name) ?? [];
+    if (!pid) continue;
+    const dir = path.join(tmp, name);
+    const at = await lstat(dir).catch(() => null);
+    if (!at || (uid !== undefined && at.uid !== uid)) continue;
+    // A pid of an earlier boot is any program's now. Windows doesn't name its boots: the folder's age says.
+    const earlier = boot ? boot !== bootId() : at.mtimeMs < Date.now() - os.uptime() * 1000;
+    if (earlier || Number(pid) === process.pid || !pidAlive(Number(pid)))
+      await rm(dir, { recursive: true, force: true }).catch(() => {});
   }
 }
 
@@ -421,7 +445,12 @@ export async function openExecKeys(
   let dir: string | null = null;
   // Windows keeps a file open a moment after its program ended.
   const close = async () => {
-    if (dir) await rm(dir, { recursive: true, force: true, maxRetries: 5 }).catch(() => {});
+    const made = dir;
+    if (!made) return;
+    await rm(made, { recursive: true, force: true, maxRetries: 5 }).then(
+      () => openDirs.delete(made),
+      () => {},
+    );
   };
   try {
     for (const { name, box, file } of parsed.keys) {
@@ -431,10 +460,14 @@ export async function openExecKeys(
       }
       const hides = (value: string) => certificateHides(name, file, value);
       const certificate = certificateOf(await opening.open(parsed.keyId, box, { kind: "cert", name }, name, hides));
-      dir ??= await mkdtemp(path.join(os.tmpdir(), `agentes-cert-${process.pid}-`));
+      // Synchronous, so the process never ends between a folder's making and its place in `openDirs`.
+      if (!dir) {
+        dir = mkdtempSync(path.join(os.tmpdir(), certificateDir()));
+        openDirs.add(dir);
+      }
       env[name] = path.join(dir, `${name.toLowerCase()}.${file}`);
       env[certificatePasswordName(name)] = certificate.password;
-      await writeFile(env[name], Buffer.from(certificate.file, "base64"), { mode: 0o600 });
+      writeFileSync(env[name], Buffer.from(certificate.file, "base64"), { mode: 0o600 });
     }
     return { env, close };
   } catch (err) {
