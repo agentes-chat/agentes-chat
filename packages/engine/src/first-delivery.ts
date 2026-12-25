@@ -536,7 +536,7 @@ export async function enqueueFirstDeliveryChecks(db: Database, now = new Date())
 /** Markdown as plain text: code, headings, pictures, links, emphasis, quotes, lists and tables' bars gone. */
 function plainText(text: string) {
   return (
-    withoutEmbedded(text)
+    text
       .replace(/```[\s\S]*?(```|$)/g, "\n\n")
       .replace(/!\[[^\]]{0,1000}\]\([^)]{0,4000}\)/g, "")
       .replace(/\[([^\]]{1,1000})\]\([^)]{0,4000}\)/g, "$1")
@@ -566,7 +566,7 @@ const SUMMARY_MAX = 140;
  * characters with "…". Null when nothing is left.
  */
 export function deliverySummary(text: string): string | null {
-  const paragraphs = plainText(text)
+  const paragraphs = plainText(withoutEmbedded(text))
     .split(/\n\s*\n/)
     .map((p) => p.replace(/\s+/g, " ").trim())
     .filter(Boolean);
