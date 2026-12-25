@@ -59,7 +59,16 @@ import { useColors, useDirectory, useMeId, useNow, useOrgId, useWhen } from "../
 import { type ActionItem, ActionList } from "../shared/parts";
 import { useWaitingApprovals } from "../shared/queries";
 import { useSheet } from "../shared/SheetHost";
-import { busyComputers, type LineTone, type RowState, rowState, taskLine, taskSection, tasksByState } from "./logic";
+import {
+  busyComputers,
+  type LineTone,
+  type RowState,
+  rowState,
+  taskLine,
+  taskScreenHref,
+  taskSection,
+  tasksByState,
+} from "./logic";
 import { useAgentColor, WaitLines } from "./parts";
 
 /**
@@ -69,9 +78,6 @@ import { useAgentColor, WaitLines } from "./parts";
  * hoje" folded until opened (remembered). Each row is two lines: its agent's face, the title and its time, a chevron;
  * under them how it stands, in its color.
  */
-
-/** A task's own screen. */
-export const taskScreenHref = (runId: string) => `/task-manager/${runId}` as const;
 
 /** Rows whose agent moves (a long list stays light). */
 const LIVE_ROWS = 8;
