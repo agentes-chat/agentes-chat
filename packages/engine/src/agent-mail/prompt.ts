@@ -66,11 +66,11 @@ const whatItIs = (mail: MailMessage): string =>
  * them to the team they wrote to, and nobody here ever hears of it. A member is somebody here.
  */
 const withoutAnswer = (member: boolean) =>
-  `If only a person here would know what they ask (opening hours, a price, where an order is), call ask_user, and say in the question who asks and what they want to know: a person answers in words and you go on. If a person must say yes or no to something, call request_approval.${
+  `If only a person here would know what they ask (opening hours, a price, where an order is), call ask_user, and say in the question who asks and what they want to know: a person answers in words and you go on. If a person must say yes or no to something, call request_approval: their decision tells you no facts.${
     member
       ? ""
-      : " Don't answer that you can't help, or send them to look elsewhere, before you asked: to them, you are who they wrote to. No one here hears of this email unless you ask with a tool."
-  } Never write that you told, asked or passed it on to anyone, or that someone will answer, unless a tool did that in this turn, nor that you will check or write again unless you asked a person for it or set a follow_up.`;
+      : " Don't answer that you can't help, or send them to look elsewhere, before you asked: to them, you are who they wrote to. No one here hears of this email unless you ask with a tool. What you still don't have after that, say you don't have, and never make it up."
+  } Never write that someone will answer unless a person here told you so, nor that you told, asked or passed it on to anyone, or will check or write again, unless you did it here with a tool (a question or a request you made, a follow_up you set).`;
 
 /** "Where you are" in an email's room. `latest`: the newest email the run reads there. */
 export const mailPlace = (latest: MailMessage | null): string =>

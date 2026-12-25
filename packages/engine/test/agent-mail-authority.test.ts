@@ -1092,9 +1092,10 @@ describe("what the run reads", () => {
     expect(text).toContain(
       "If only a person here would know what they ask (opening hours, a price, where an order is), call ask_user",
     );
-    expect(text).toContain("If a person must say yes or no to something, call request_approval.");
+    expect(text).toContain("yes or no to something, call request_approval: their decision tells you no facts.");
     expect(text).toContain("No one here hears of this email unless you ask with a tool.");
-    expect(text).toContain("Never write that you told, asked or passed it on to anyone");
+    expect(text).toContain("What you still don't have after that, say you don't have, and never make it up.");
+    expect(text).toContain("nor that you told, asked or passed it on to anyone");
     expect(text).toContain("the question of ask_user, the text of request_approval) is in Polish");
     expect(text).toContain("the text of request_approval) is in Polish, whatever language the email is in");
     expect(text).not.toContain("Wilma");
@@ -1106,7 +1107,7 @@ describe("what the run reads", () => {
     await drainOutbox(f.db, f.handlers);
     expect(prompt()).not.toContain("You have no set role here");
     expect(prompt()).not.toContain("No one here hears of this email");
-    expect(prompt()).toContain("Never write that you told, asked or passed it on to anyone");
+    expect(prompt()).toContain("nor that you told, asked or passed it on to anyone");
   });
 
   test("a member writing where someone outside takes part has a stranger's limits and a conversation of their own", async () => {
