@@ -1957,6 +1957,7 @@ function standsBy(seat: Seat, page: Look, found: HTMLElement[], words: string, o
 
 /** “2nd” or “last”: which one of a name, as they stand on the page from the top and from the left. */
 const NTH = /^(?:(\d{1,3})(?:st|nd|rd|th)|first|last)$/i;
+const HANDLE = /^e\d+$/;
 function nthOf(found: HTMLElement[], words: string): HTMLElement[] {
   const [, n = "1"] = NTH.exec(words) ?? [];
   const boxes = found.map((el) => ({ el, box: el.getBoundingClientRect() })).sort((a, b) => a.box.top - b.box.top);
@@ -1974,6 +1975,10 @@ function nthOf(found: HTMLElement[], words: string): HTMLElement[] {
 /** Of the controls a name fits, those it can mean: one alone, once something tells. */
 function meant(seat: Seat, page: Look, found: HTMLElement[], on: string, among?: string): HTMLElement[] {
   if (among && NTH.test(among)) return nthOf(found, among);
+  // `Clip @ e12`: that one itself, or the one that stands by it.
+  const entry = among && HANDLE.test(among) ? seat.refs.get(among) : undefined;
+  const by = entry && drawnAgain(page, entry);
+  if (by) return found.includes(by) ? [by] : beside(found, by);
   // Words that told one row from the others hold for the steps after it: it is still at that row.
   if (among) seat.among = among;
   if (among) return standsBy(seat, page, found, among, on);
