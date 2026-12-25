@@ -32,6 +32,7 @@ import {
   type CallRingOverEvent,
   publishChannelEvent,
   publishListChanged,
+  publishMessageCreated,
   publishPersonEvent,
   publishUserEvent,
 } from "../events";
@@ -46,6 +47,7 @@ import { isRightHand, RIGHT_HAND_AUTO, RIGHT_HAND_DEFAULTS } from "../right-hand
 import { closedRefusal, standingRefusal } from "../standing";
 import { officeGroups } from "./camera";
 import { callControls } from "./control";
+import { writeMissedLine } from "./missed-line";
 import { openCallRecap } from "./recap";
 import { liveRecordingOf, type RecordingDeps, stopCallRecording } from "./recordings";
 import { isGuest, JOIN_GRACE_MS, present, REJOIN_GRACE_MS } from "./seats";
@@ -128,9 +130,10 @@ export async function outsideMeetingOf(db: Executor, call: Pick<CallRow, "id" | 
       id: callMeetings.id,
       agentId: callMeetings.agentId,
       byUserId: callMeetings.byUserId,
+      platform: callMeetings.platform,
       state: callMeetings.state,
       /** Its page says who is there: its voice service tells speakers apart. */
-      seesPeople: sql<boolean>`${callMeetings.people} is not null`,
+      seesPeople: sql<boolean>`${callMeetings.people}->'total' is not null`,
     })
     .from(callMeetings)
     .where(and(eq(callMeetings.orgId, call.orgId), eq(callMeetings.callId, call.id)));
@@ -1908,7 +1911,10 @@ export async function endCall(
         maxAttempts: 4,
       });
     }
-    return { call, missed };
+    // A savepoint: a line that can't be written never keeps the call from ending.
+    const line =
+      reason === "deleted" ? null : await tx.transaction((inner) => writeMissedLine(inner, call)).catch(() => null);
+    return { call, missed, line };
   });
   if (!ended) return false;
   // Before anything that may wait on the voice service: their devices would ring on for a call that is over.
@@ -1938,6 +1944,7 @@ export async function endCall(
     )
     .catch(() => []);
   for (const { userId } of answering) await stopRinging(deps, ended.call, userId, "ended");
+  if (ended.line) await publishMessageCreated(deps.pubsub, ended.line).catch(() => {});
   await handBack(deps, callId, null);
   deps.wake?.();
   // The recap's card shows at once, "writing", before the room closes and its last words come in.
