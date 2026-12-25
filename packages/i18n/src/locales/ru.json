@@ -12739,6 +12739,10 @@
     "delete": "Удалить",
     "saved": "Событие сохранено.",
     "grid": "Сетка календаря",
+    "external": {
+      "open": "Открыть в Google Calendar",
+      "reconnect": "Подключить Google Calendar снова"
+    },
     "location": "Место",
     "series": {
       "editTitle": "Изменить повторяющееся событие",

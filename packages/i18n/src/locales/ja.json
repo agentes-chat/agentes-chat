@@ -11413,6 +11413,10 @@
     "delete": "削除",
     "saved": "予定を保存しました。",
     "grid": "カレンダーのグリッド",
+    "external": {
+      "open": "Google Calendarで開く",
+      "reconnect": "Google Calendarを再接続"
+    },
     "location": "場所",
     "series": {
       "editTitle": "繰り返しの予定を変更",

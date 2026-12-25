@@ -11901,6 +11901,10 @@
     "delete": "Löschen",
     "saved": "Termin gespeichert.",
     "grid": "Kalenderraster",
+    "external": {
+      "open": "In Google Calendar öffnen",
+      "reconnect": "Google Calendar neu verbinden"
+    },
     "location": "Ort",
     "series": {
       "editTitle": "Wiederkehrenden Termin ändern",

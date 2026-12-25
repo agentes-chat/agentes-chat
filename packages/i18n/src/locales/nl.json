@@ -11940,6 +11940,10 @@
     "delete": "Verwijderen",
     "saved": "Afspraak opgeslagen.",
     "grid": "Agendaraster",
+    "external": {
+      "open": "Openen in Google Calendar",
+      "reconnect": "Google Calendar opnieuw verbinden"
+    },
     "location": "Locatie",
     "series": {
       "editTitle": "Terugkerende afspraak wijzigen",

@@ -12659,6 +12659,7 @@ export const ptBR = {
     delete: "Apagar",
     saved: "Evento salvo.",
     grid: "Grade do calendário",
+    external: { open: "Abrir no Google Calendar", reconnect: "Reconectar o Google Calendar" },
     location: "Local",
     series: {
       editTitle: "Alterar evento recorrente",

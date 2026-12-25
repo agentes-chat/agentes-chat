@@ -13066,6 +13066,8 @@ export const en = {
     delete: "Delete",
     saved: "Event saved.",
     grid: "Calendar grid",
+    /** The reader's own Google Calendar, shown among the events: Google changes it, never this app. */
+    external: { open: "Open in Google Calendar", reconnect: "Reconnect Google Calendar" },
     location: "Location",
     series: {
       editTitle: "Change recurring event",

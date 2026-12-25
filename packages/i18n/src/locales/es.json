@@ -12285,6 +12285,10 @@
     "delete": "Eliminar",
     "saved": "Evento guardado.",
     "grid": "Cuadrícula del calendario",
+    "external": {
+      "open": "Abrir en Google Calendar",
+      "reconnect": "Reconectar Google Calendar"
+    },
     "location": "Lugar",
     "series": {
       "editTitle": "Cambiar evento recurrente",

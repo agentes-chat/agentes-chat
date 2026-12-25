@@ -11407,6 +11407,10 @@
     "delete": "삭제",
     "saved": "일정을 저장했어요.",
     "grid": "캘린더 그리드",
+    "external": {
+      "open": "Google Calendar에서 열기",
+      "reconnect": "Google Calendar 다시 연결"
+    },
     "location": "장소",
     "series": {
       "editTitle": "반복 일정 변경",

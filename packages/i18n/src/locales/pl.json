@@ -12777,6 +12777,10 @@
     "delete": "Usuń",
     "saved": "Zapisano wydarzenie.",
     "grid": "Siatka kalendarza",
+    "external": {
+      "open": "Otwórz w Google Calendar",
+      "reconnect": "Połącz ponownie Google Calendar"
+    },
     "location": "Miejsce",
     "series": {
       "editTitle": "Zmień wydarzenie cykliczne",

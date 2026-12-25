@@ -12360,6 +12360,10 @@
     "delete": "Elimina",
     "saved": "Evento salvato.",
     "grid": "Griglia del calendario",
+    "external": {
+      "open": "Apri in Google Calendar",
+      "reconnect": "Ricollega Google Calendar"
+    },
     "location": "Luogo",
     "series": {
       "editTitle": "Modifica evento ricorrente",

@@ -11454,6 +11454,10 @@
     "delete": "删除",
     "saved": "日程已保存。",
     "grid": "日历网格",
+    "external": {
+      "open": "在 Google Calendar 中打开",
+      "reconnect": "重新连接 Google Calendar"
+    },
     "location": "地点",
     "series": {
       "editTitle": "修改重复日程",

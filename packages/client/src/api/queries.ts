@@ -7804,6 +7804,18 @@ export const useCalendar = (orgId: string, from: string, to: string, enabled = t
   });
 };
 
+/** The viewer's own Google Calendar, read after the calendar so it never waits; any failure shows as none. */
+export const useExternalCalendar = (orgId: string, from: string, to: string) => {
+  const api = useApi();
+  return useQuery({
+    queryKey: keys.externalCalendar(orgId, from, to),
+    queryFn: () => api.calendar.external(orgId, from, to),
+    placeholderData: (prev) => prev,
+    staleTime: 5 * 60_000,
+    retry: false,
+  });
+};
+
 type CalendarChange =
   | { type: "create"; input: CalendarEventInput }
   | { type: "confirm" | "dismiss"; id: string }

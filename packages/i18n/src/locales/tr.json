@@ -11835,6 +11835,10 @@
     "delete": "Sil",
     "saved": "Etkinlik kaydedildi.",
     "grid": "Takvim ızgarası",
+    "external": {
+      "open": "Google Calendar'da aç",
+      "reconnect": "Google Calendar'ı yeniden bağla"
+    },
     "location": "Konum",
     "series": {
       "editTitle": "Yinelenen etkinliği değiştir",

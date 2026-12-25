@@ -12333,6 +12333,10 @@
     "delete": "Supprimer",
     "saved": "Événement enregistré.",
     "grid": "Grille de l'agenda",
+    "external": {
+      "open": "Ouvrir dans Google Calendar",
+      "reconnect": "Reconnecter Google Calendar"
+    },
     "location": "Lieu",
     "series": {
       "editTitle": "Modifier l'événement récurrent",

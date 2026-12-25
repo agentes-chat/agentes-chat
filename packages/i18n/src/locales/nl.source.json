@@ -28870,6 +28870,12 @@
   "calendar.grid": {
     "value": "Calendar grid"
   },
+  "calendar.external.open": {
+    "value": "Open in Google Calendar"
+  },
+  "calendar.external.reconnect": {
+    "value": "Reconnect Google Calendar"
+  },
   "calendar.location": {
     "value": "Location"
   },

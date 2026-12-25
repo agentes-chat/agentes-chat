@@ -11464,6 +11464,10 @@
     "delete": "Hapus",
     "saved": "Acara disimpan.",
     "grid": "Kisi kalender",
+    "external": {
+      "open": "Buka di Google Calendar",
+      "reconnect": "Hubungkan ulang Google Calendar"
+    },
     "location": "Lokasi",
     "series": {
       "editTitle": "Ubah acara berulang",
