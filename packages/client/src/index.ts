@@ -460,6 +460,7 @@ export {
   useBrowserScreen,
   useDesktopPicture,
   useDesktopStatus,
+  useLastPicture,
   useStopHold,
 } from "./desktop";
 export {
