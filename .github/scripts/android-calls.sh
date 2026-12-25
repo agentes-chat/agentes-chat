@@ -134,6 +134,9 @@ unlocked() {
 }
 # The call $call rings on the locked phone, and Answer is pressed there.
 answer_locked() {
+  # With the screen off, Android lets the link start nothing.
+  key 224
+  sleep 1
   adb shell "am start -a android.intent.action.VIEW -d 'agentesring://start?after=6&name=Ada&kind=agent&id=$ada&org=$north&call=$call'" > /dev/null
   sleep 2
   key 223
