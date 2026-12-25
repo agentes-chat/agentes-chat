@@ -2508,7 +2508,7 @@ export interface ApiClient {
     deleteFolder(orgId: string, id: string): Promise<{ trashed: number; kept: number }>;
     /**
      * Folders, with all inside them, and files as one zip: asks whether it can be downloaded (400 `drive.zip_too_big`)
-     * and gives the address that does, at most `DRIVE_ZIP_IDS` of each.
+     * and gives the address that does, at most `DRIVE_ZIP_IDS` ids in all.
      */
     zip(
       orgId: string,

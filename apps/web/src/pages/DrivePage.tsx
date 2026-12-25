@@ -144,7 +144,6 @@ export function DrivePage({
     setSelectedFolders(new Set());
     setSelecting(false);
   };
-  const [downloading, setDownloading] = useState(false);
   const anchor = useRef<string | null>(null);
   const [uploadsHidden, setUploadsHidden] = useState(false);
 
@@ -359,11 +358,9 @@ export function DrivePage({
   const asZip = pickedCount > 1 || pickedFolders.length > 0;
   const downloadPicked = async () => {
     const [one] = picked;
-    setDownloading(true);
     if (asZip) await downloads.saveZip({ files: picked.map((a) => a.id), folders: pickedFolders.map((f) => f.id) });
     // A live file as it is now: its versions are checkpoints behind it (ADR 0196 §7).
     else if (one) await downloads.save(one, undefined, isLiveFileKind(one.kind) ? undefined : one.version);
-    setDownloading(false);
   };
   const copyLinks = () => {
     const links = picked.map((a) => artifactLink(publicOrigin(), org.id, a.id)).join("\n");
@@ -400,6 +397,7 @@ export function DrivePage({
             id: "download",
             label: t("skills.one.download"),
             icon: "download",
+            disabled: downloads.zipping,
             run: () => void downloadPicked(),
           },
           ...(uploads
@@ -841,7 +839,7 @@ export function DrivePage({
                     size="sm"
                     variant="ghost"
                     icon="download"
-                    loading={downloading}
+                    loading={downloads.zipping}
                     onClick={() => void downloadPicked()}
                   >
                     {t(asZip ? "skills.one.download" : "artifacts.download")}

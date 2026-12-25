@@ -225,6 +225,17 @@ describe("Drive downloads", () => {
   const bar = () => within(screen().getByRole("toolbar", { name: "Seleção" }));
   const zips = (state: FakeState) => state.calls.filter((c) => c.method === "artifacts.zip").map((c) => c.args[0]);
 
+  test("a folder's menu can't ask for its zip again while it is being checked", async () => {
+    const { api } = await goDrive();
+    await newFolder("Contratos");
+    api.artifacts.zip = () => new Promise(() => {});
+    const entry = () => within(menu()).getByRole("menuitem", { name: "Baixar" });
+    await rightClick(screen().getByRole("button", { name: "Contratos" }));
+    await click(entry());
+    await rightClick(screen().getByRole("button", { name: "Contratos" }));
+    expect(entry().getAttribute("aria-disabled")).toBe("true");
+  });
+
   test("a folder's menu downloads it as one zip", async () => {
     const { state, api } = await goDrive();
     await newFolder("Contratos");
@@ -265,6 +276,13 @@ describe("Drive downloads", () => {
     const download = bar().getByRole("button", { name: "Baixar .zip" });
     await click(download);
     expect(download.getAttribute("aria-busy")).toBe("true");
+    // Nor does the selection's right-click menu ask again meanwhile.
+    await click(screen().getByRole("checkbox", { name: `Selecionar ${names()[0]}` }));
+    await rightClick(screen().getByRole("button", { name: "Contratos" }));
+    const entry = within(menu()).getByRole("menuitem", { name: "Baixar .zip" });
+    expect(entry.getAttribute("aria-disabled")).toBe("true");
+    await act(async () => fireEvent.keyDown(menu(), { key: "Escape" }));
+    await settle(2);
     await act(async () => refuse(new ApiError(400, "drive.zip_too_big", "Too much for one download")));
     await settle(2);
     expect(screen().getByText("Grande demais para um download só. Escolha menos.")).toBeTruthy();

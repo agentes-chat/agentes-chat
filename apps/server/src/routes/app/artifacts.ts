@@ -1364,7 +1364,7 @@ export function artifactRoutes(deps: AppDeps) {
       security,
       summary: "Drive folders, with all inside them, and files as one zip: what I see of them",
       description:
-        "Ask with `check=1` first: a browser saves a refused download as a file. 400 `drive.zip_too_big` past 5,000 files or 2 GiB.",
+        "Ask with `check=1` first: a browser saves a refused download as a file. At most 200 ids in all. 400 `drive.zip_too_big` past them, 5,000 files, 2 GiB, or folders nested deeper than a computer can extract.",
       request: {
         params: OrgParams,
         query: z.object({
@@ -1397,6 +1397,9 @@ export function artifactRoutes(deps: AppDeps) {
     async (c) => {
       const { orgId } = c.req.valid("param");
       const { files = [], folders = [], check } = c.req.valid("query");
+      if (files.length + folders.length > DRIVE_ZIP_IDS) {
+        throw new ValidationError("Too much for one download", "drive.zip_too_big");
+      }
       const userId = c.get("user").id;
       // Counted apart, so the check is what refuses: the download that follows one it let through always goes.
       const key = `drive-zip${check ? "-check" : ""}:${userId}`;

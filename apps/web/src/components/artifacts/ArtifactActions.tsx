@@ -154,7 +154,9 @@ export function useArtifactDownload() {
     );
   };
   /** Folders, with all inside them, and files as one zip, asked about first so a refusal is said here. */
+  const [zipping, setZipping] = useState(false);
   const saveZip = async (picked: { files?: string[]; folders?: string[] }) => {
+    setZipping(true);
     try {
       const zip = await api.artifacts.zip(org.id, picked);
       toast.show(t("artifacts.downloading"), "info", undefined, undefined, "download");
@@ -162,6 +164,7 @@ export function useArtifactDownload() {
     } catch (err) {
       toast.show(errorText(t, err), "error");
     }
+    setZipping(false);
   };
   /** What a kind can be saved as ("Original" for all but tables, whose original is the CSV). */
   const formats = (kind: ArtifactKind): { key: string; format?: DownloadFormat; icon: IconName; label: string }[] => [
@@ -194,7 +197,7 @@ export function useArtifactDownload() {
       ? [{ key: "original", icon: "download" as const, label: t("artifacts.formatOriginal") }]
       : []),
   ];
-  return { save, saveZip, formats };
+  return { save, saveZip, zipping, formats };
 }
 
 /**

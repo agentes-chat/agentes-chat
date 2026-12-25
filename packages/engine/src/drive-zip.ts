@@ -11,9 +11,13 @@ import { type FolderView, listFolders } from "./drive-folders";
 import { NotFoundError, ValidationError } from "./errors";
 import { type ZipStreamEntry, zipPaths } from "./zip";
 
-const { artifacts, artifactVersions } = schema;
+const { artifacts, artifactVersions, liveAssets } = schema;
 
-export const DRIVE_ZIP_LIMITS = { files: 5000, bytes: 2 * 1024 ** 3 };
+/**
+ * `folderPath`, in UTF-8 bytes: with a file's name (255) and where it is extracted, a path stays under the 1,024 macOS
+ * takes. Past those its `ditto` extracts nothing at all.
+ */
+export const DRIVE_ZIP_LIMITS = { files: 5000, bytes: 2 * 1024 ** 3, folderPath: 640 };
 
 /** What is stored as our own JSON goes in as what other apps open; the rest as it downloads alone. */
 const FORMATS: Partial<Record<string, ArtifactFileFormat>> = { table: "csv", diff: "patch" };
@@ -24,7 +28,8 @@ const PACKED = /^(image\/(?!svg|bmp)|video\/|audio\/(?!wav|x-wav)|application\/(
 /**
  * Drive folders and files as one zip (ADR 0019): the folders with everything inside them, their names kept, and the
  * files picked beside them. Only what the person sees in the Drive: the rest is left out without a word, as its lists
- * do. Past `DRIVE_ZIP_LIMITS` it is refused before anything is read. `bytes` is what is stored, before compression.
+ * do. Past `DRIVE_ZIP_LIMITS` it is refused before anything is read. `bytes` is what is stored, a live file's pictures
+ * included, before compression.
  */
 export async function driveZip(
   deps: ArtifactDeps,
@@ -53,10 +58,13 @@ export async function driveZip(
   };
   picked.folders.forEach(enter);
 
+  const tooBig = () => new ValidationError("Too much for one download", "drive.zip_too_big");
   const place = zipPaths();
   const paths = new Map<string, string>();
   const add = (f: FolderView, parent: string) => {
     const path = place(parent, f.name);
+    // Before the folders inside: each holds the whole path again, so a deep chain of them fills the memory.
+    if (Buffer.byteLength(path) > DRIVE_ZIP_LIMITS.folderPath) throw tooBig();
     paths.set(f.id, path);
     for (const child of children.get(f.id) ?? []) add(child, `${path}/`);
   };
@@ -78,7 +86,9 @@ export async function driveZip(
             title: artifacts.title,
             folderId: artifacts.folderId,
             updatedAt: artifacts.updatedAt,
-            size: artifactVersions.size,
+            size: sql<number>`${artifactVersions.size} + (select coalesce(sum(${liveAssets.size}), 0) from ${liveAssets} where ${liveAssets.artifactId} = ${artifacts.id})`.mapWith(
+              Number,
+            ),
           })
           .from(artifacts)
           .innerJoin(
@@ -91,7 +101,7 @@ export async function driveZip(
   if (rows.length === 0 && paths.size === 0) throw new NotFoundError("Nothing here to download");
   const bytes = rows.reduce((n, a) => n + a.size, 0);
   if (rows.length > DRIVE_ZIP_LIMITS.files || bytes > DRIVE_ZIP_LIMITS.bytes) {
-    throw new ValidationError("Too much for one download", "drive.zip_too_big");
+    throw tooBig();
   }
 
   /** A file as it downloads alone, checked again when the archive reaches it; null when it is gone by then. */

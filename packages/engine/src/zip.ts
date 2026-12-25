@@ -243,7 +243,10 @@ function dosTime(at: Date) {
   };
 }
 
-async function* zipChunks(entries: Iterable<ZipStreamEntry> | AsyncIterable<ZipStreamEntry>) {
+async function* zipChunks(
+  entries: Iterable<ZipStreamEntry> | AsyncIterable<ZipStreamEntry>,
+  reading: { source?: { cancel(): Promise<void> } },
+) {
   const centrals: Uint8Array[] = [];
   let count = 0;
   let offset = 0;
@@ -255,6 +258,7 @@ async function* zipChunks(entries: Iterable<ZipStreamEntry> | AsyncIterable<ZipS
     try {
       const at = offset;
       const name = new TextEncoder().encode(data ? path : `${path}/`);
+      if (name.length > MAX16) throw new Error("A path is longer than a zip can hold");
       const big = expected >= BIG_ENTRY;
       // UTF-8 names; a file's sizes and checksum follow its bytes, known only then.
       const flags = data ? 0x0808 : 0x0800;
@@ -287,15 +291,18 @@ async function* zipChunks(entries: Iterable<ZipStreamEntry> | AsyncIterable<ZipS
       let size = 0;
       let compressed = 0;
       if (data) {
+        const source = data instanceof Uint8Array ? undefined : data.getReader();
+        reading.source = source;
+        const next = async () => (await source?.read())?.value;
         const read = async function* () {
-          for await (const chunk of data instanceof Uint8Array ? [data] : data) {
+          for (let chunk = data instanceof Uint8Array ? data : await next(); chunk; chunk = await next()) {
             crc = runningCrc32(chunk, crc);
             size += chunk.length;
             yield chunk;
           }
         };
         const deflate = createDeflateRaw({ level: packed ? 0 : 1, chunkSize: 64 * 1024 });
-        // Its failure destroys `deflate`, which throws it below; leaving the loop stops the read the same way.
+        // Its failure destroys `deflate`, which throws it below.
         pipeline(read, deflate, () => {});
         for await (const chunk of deflate as AsyncIterable<Uint8Array>) {
           compressed += chunk.length;
@@ -330,7 +337,9 @@ async function* zipChunks(entries: Iterable<ZipStreamEntry> | AsyncIterable<ZipS
       );
       if (wide) centrals.push(record([1, 2], [24, 2], [size, 8], [compressed, 8], [at, 8]));
     } finally {
-      if (data instanceof ReadableStream && !data.locked) await data.cancel();
+      // Not waited for, nor its failure heard: a source that stopped answering may never say it stopped.
+      if (data instanceof ReadableStream) (reading.source ?? data).cancel().catch(() => {});
+      reading.source = undefined;
     }
   }
 
@@ -371,7 +380,8 @@ async function* zipChunks(entries: Iterable<ZipStreamEntry> | AsyncIterable<ZipS
 export function zipStream(
   entries: Iterable<ZipStreamEntry> | AsyncIterable<ZipStreamEntry>,
 ): ReadableStream<Uint8Array> {
-  const chunks = zipChunks(entries);
+  const reading: Parameters<typeof zipChunks>[1] = {};
+  const chunks = zipChunks(entries, reading);
   return new ReadableStream<Uint8Array>(
     {
       async pull(controller) {
@@ -380,31 +390,51 @@ export function zipStream(
         else controller.enqueue(next.value);
       },
       async cancel() {
-        await chunks.return();
+        // A generator hears `return` only once its pending read answers: the read itself is what is canceled.
+        await Promise.all([reading.source?.cancel().catch(() => {}), chunks.return()]);
       },
     },
     { highWaterMark: 0 },
   );
 }
 
+/** The longest name Linux, macOS and Windows all take, in UTF-8 bytes; what is kept of it for " (2)" and its like. */
+const NAME_BYTES = 255;
+const NUMBER_BYTES = 10;
+/** Past this, what follows a name's last dot is no extension to keep whole. */
+const EXTENSION_BYTES = 40;
+/** Devices to Windows, with any extension. */
+const RESERVED = /^(con|prn|aux|nul|com[0-9\u00b9\u00b2\u00b3]|lpt[0-9\u00b9\u00b2\u00b3]|conin\$|conout\$) *(\.|$)/i;
+
 /**
  * Names the entries of one archive: `place("Reports/", "March", ".docx")`. What a computer can't have in a name becomes
- * "-", so a title never makes or leaves a folder, and a name already taken in its folder (in any case, as Windows and
- * macOS compare them) gets " (2)".
+ * "-", so a title never makes or leaves a folder, a name too long is cut before its extension, and one already taken in
+ * its folder (in any case, as Windows and macOS compare them) gets " (2)". How deep folders go is the caller's to limit.
  */
 export function zipPaths() {
-  const taken = new Set<string>();
+  /** Each path taken, and the number to try next for another of its name. */
+  const taken = new Map<string, number>();
   return (folder: string, title: string, extension = "") => {
     const clean = (part: string) => part.replace(/[\p{Cc}<>:"/\\|?*]/gu, "-");
     // Windows drops a name's last dots and spaces, and "." and ".." are folders.
-    const name = clean(title).trim();
-    const stem = (extension ? name : name.replace(/[. ]+$/, "")) || "-";
-    for (let n = 1; ; n++) {
-      const path = `${folder}${stem}${n > 1 ? ` (${n})` : ""}${clean(extension)}`;
-      const key = path.normalize("NFC").toLowerCase();
-      if (taken.has(key)) continue;
-      taken.add(key);
-      return path;
+    const trimEnd = (part: string) => part.replace(/[. ]+$/, "");
+    let end = trimEnd(clean(extension));
+    let stem = clean(title).trim();
+    if (Buffer.byteLength(end) > EXTENSION_BYTES) {
+      stem += end;
+      end = "";
     }
+    const room = new Uint8Array(NAME_BYTES - NUMBER_BYTES - Buffer.byteLength(end));
+    // `encodeInto` stops at the last whole character that fits.
+    stem = stem.slice(0, new TextEncoder().encodeInto(stem, room).read);
+    if (!end) stem = trimEnd(stem);
+    if (RESERVED.test(stem + end)) stem = stem.replace(/^[^.]*/, "$&-");
+    const path = (n: number) => `${folder}${stem || "-"}${n > 1 ? ` (${n})` : ""}${end}`;
+    const key = (n: number) => path(n).normalize("NFC").toLowerCase();
+    let n = taken.get(key(1)) ?? 1;
+    while (taken.has(key(n))) n++;
+    taken.set(key(n), 2);
+    taken.set(key(1), n + 1);
+    return path(n);
   };
 }

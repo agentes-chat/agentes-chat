@@ -83,6 +83,10 @@ test("a folder downloads as a zip: checked first, streamed with its name, for wh
   expect(new TextDecoder().decode(inflateZipEntry(bytes, entry))).toBe("hello");
 
   expect((await owner(`${base}/drive-zip`)).status).toBe(404);
+  const ids = (n: number) => Array.from({ length: n }, () => crypto.randomUUID()).join(",");
+  const tooMany = await owner(`${base}/drive-zip?files=${ids(101)}&folders=${ids(100)}`);
+  expect(tooMany.status).toBe(400);
+  expect(await tooMany.json()).toMatchObject({ error: { code: "drive.zip_too_big" } });
   expect((await browser(t)(zip)).status).toBe(401);
 
   for (let i = 1; i < 20; i++) expect((await owner(`${zip}&check=1`)).status).toBe(200);

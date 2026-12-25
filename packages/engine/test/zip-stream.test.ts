@@ -89,6 +89,31 @@ describe("zipStream", () => {
     expect(stopped).toBe(true);
   });
 
+  test("a cancel reaches a source that stopped answering, whose read would never end by itself", async () => {
+    let stopped = false;
+    const silent = new ReadableStream<Uint8Array>({
+      start: (c) => c.enqueue(crypto.getRandomValues(new Uint8Array(200_000))),
+      pull: () => new Promise(() => {}),
+      cancel: () => {
+        stopped = true;
+      },
+    });
+    const reader = zipStream([{ path: "a", data: silent, packed: true }]).getReader();
+    for (let bytes = 0; bytes < 100_000; ) bytes += (await reader.read()).value?.length ?? 0;
+    // Left waiting for bytes that never come, as a download is.
+    const waiting = (async () => {
+      while (!(await reader.read()).done);
+    })();
+    await Bun.sleep(5);
+    await reader.cancel();
+    await waiting;
+    expect(stopped).toBe(true);
+  });
+
+  test("a path longer than its 16-bit length breaks the download off, never wraps around", async () => {
+    await expect(collect([{ path: "a/".repeat(32_768), data: enc.encode("a") }])).rejects.toThrow("longer than a zip");
+  });
+
   test("a file that fails halfway breaks the download off instead of ending it", async () => {
     let n = 0;
     const failing = new ReadableStream<Uint8Array>({
@@ -107,4 +132,28 @@ test("zipPaths: a title never makes or leaves a folder, and equal names in one f
   expect(place("Team/", "PLAN", ".docx")).toBe("Team/PLAN (2).docx");
   expect(place("Team/", "Plan", ".docx")).toBe("Team/Plan (3).docx");
   expect(place("Other/", "Plan", ".docx")).toBe("Other/Plan.docx");
+});
+
+test("zipPaths: names Windows keeps for devices, or cuts the end of, are changed", () => {
+  const place = zipPaths();
+  expect(place("", "CON", ".txt")).toBe("CON-.txt");
+  expect(place("", "nul")).toBe("nul-");
+  expect(place("", "aux.tar", ".gz")).toBe("aux-.tar.gz");
+  expect(place("", "Console", ".txt")).toBe("Console.txt");
+  expect(place("", "report", ".")).toBe("report");
+  expect(place("", "report")).toBe("report (2)");
+  expect(place("", "notes", ".txt. ")).toBe("notes.txt");
+});
+
+test("zipPaths: a name is at most 255 bytes, cut between characters, its extension and number kept", () => {
+  const place = zipPaths();
+  const names = [
+    place("", "写".repeat(200), ".docx"),
+    place("", "写".repeat(200), ".docx"),
+    place("", `a.${"b".repeat(300)}`),
+  ];
+  for (const name of names) expect(enc.encode(name).length).toBeLessThanOrEqual(255);
+  expect(names[0]).toMatch(/^写{80}\.docx$/);
+  expect(names[1]).toMatch(/^写{80} \(2\)\.docx$/);
+  expect(enc.encode(place("", "a", `.${"b".repeat(300)}`)).length).toBeLessThanOrEqual(255);
 });

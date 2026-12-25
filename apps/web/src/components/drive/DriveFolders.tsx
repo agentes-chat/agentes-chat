@@ -419,6 +419,7 @@ export function useFolderActions() {
     dialogs,
     move,
     download: (folder: DriveFolder) => downloads.saveZip({ folders: [folder.id] }),
+    downloading: downloads.zipping,
     newFolder: (parentId: string | null) => setNaming({ kind: "new", parentId }),
     renameFolder: (folder: DriveFolder) => setNaming({ kind: "folder", folder }),
     renameFile: (file: Artifact) => setNaming({ kind: "file", file }),
@@ -447,6 +448,7 @@ function folderEntries(
       id: "download",
       label: t("artifacts.download"),
       icon: "download",
+      disabled: actions.downloading,
       run: () => void actions.download(folder),
     },
     ...(may

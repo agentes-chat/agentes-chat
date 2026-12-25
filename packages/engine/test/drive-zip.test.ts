@@ -137,6 +137,41 @@ describe("driveZip", () => {
     expect(listZip(zip).map((e) => e.path)).toEqual(["a.txt"]);
   });
 
+  test("names a computer can't have are changed", async () => {
+    f = await setup();
+    const files = [await file("CON.txt", "c", null), await file("report.", "r", null)];
+    expect((await unzipped({ files: files.map((a) => a.id) })).paths).toEqual(["CON-.txt", "report"]);
+  });
+
+  test("folders nested past the path a computer can extract are refused; from further in, they download", async () => {
+    f = await setup();
+    const chain: string[] = [];
+    for (let i = 0; i < 7; i++) chain.push(await folder(String(i).repeat(100), chain.at(-1) ?? null));
+    const [top = "", inner = ""] = chain;
+    await file("deep.txt", "deep", chain.at(-1) ?? null);
+    await expect(unzipped({ folders: [top] })).rejects.toMatchObject({ code: "drive.zip_too_big" });
+    expect((await unzipped({ folders: [inner] })).paths).toEqual([
+      `${[1, 2, 3, 4, 5, 6].map((n) => String(n).repeat(100)).join("/")}/deep.txt`,
+    ]);
+  });
+
+  test("a live file's pictures count toward the size", async () => {
+    f = await setup();
+    const doc = await createArtifact(f.artifactDeps, me(), f.org.id, {
+      title: "Plan",
+      content: { kind: "document", markdown: "Hi" },
+    });
+    const before = (await unzipped({ files: [doc.id] })).bytes;
+    const picture = { orgId: f.org.id, artifactId: doc.id, contentType: "image/png", sha256: "x", source: "upload" };
+    await f.db.insert(schema.liveAssets).values([
+      { ...picture, blobKey: "one", size: 700 },
+      { ...picture, blobKey: "two", size: 300 },
+    ]);
+    expect((await unzipped({ files: [doc.id] })).bytes).toBe(before + 1000);
+    await f.db.update(schema.liveAssets).set({ size: DRIVE_ZIP_LIMITS.bytes / 2 });
+    await expect(unzipped({ files: [doc.id] })).rejects.toMatchObject({ code: "drive.zip_too_big" });
+  });
+
   test("more than one download may hold is refused, by its size and by its count", async () => {
     f = await setup();
     const a = await file("a.txt", "a", null);

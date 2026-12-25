@@ -10,7 +10,7 @@ const UPLOAD_MAX_PARTS = 10_000;
 export const uploadPartBytes = (size: number) =>
   Math.max(UPLOAD_PART_BYTES, Math.ceil(size / UPLOAD_MAX_PARTS / MIB) * MIB);
 
-/** The most files and folders one zip is asked for by id: they go in its address. A folder counts as one. */
+/** The most files and folders, together, one zip is asked for by id: they go in its address, which servers limit. */
 export const DRIVE_ZIP_IDS = 200;
 
 /** Public Drive links last one day from creation or renewal unless a different duration was requested. */

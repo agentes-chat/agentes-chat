@@ -410,14 +410,14 @@ describe("HTTP client: drive, storage, issues, routines, calendar, custom MCP, i
     expect(await (await api.artifacts.fileBlob("o1", "a1", 1)).text()).toBe('{"raw":true}');
   });
 
-  test("a zip of the Drive is asked about first and comes with its address; past 200 files nothing is asked", async () => {
+  test("a zip of the Drive is asked about first and comes with its address; past 200 ids in all nothing is asked", async () => {
     const path = `${org}/drive-zip?files=a1%2Ca2&folders=f1`;
     const body = { name: "agentes-chat-files.zip", files: 3, bytes: 9 };
     const { fetch, calls } = fakeFetch({ [`${path}&check=1`]: { status: 200, body } });
     const api = createHttpApi({ fetch });
     expect(await api.artifacts.zip("o1", { files: ["a1", "a2"], folders: ["f1"] })).toEqual({ ...body, url: path });
-    const tooMany = Array.from({ length: 201 }, (_, i) => `a${i}`);
-    const refused = await api.artifacts.zip("o1", { files: tooMany }).catch((e) => e);
+    const ids = (n: number) => Array.from({ length: n }, (_, i) => `a${i}`);
+    const refused = await api.artifacts.zip("o1", { files: ids(101), folders: ids(100) }).catch((e) => e);
     expect(refused).toMatchObject({ status: 400, code: "drive.zip_too_big" });
     expect(calls).toHaveLength(1);
   });

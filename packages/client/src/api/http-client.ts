@@ -2141,7 +2141,7 @@ export function createHttpApi(options: TransportOptions = {}): HttpApi {
         request<{ trashed: number; kept: number }>(`${org(orgId)}/drive-folders/${enc(id)}`, { method: "DELETE" }),
       zip: async (orgId, { files = [], folders = [] }) => {
         // Past this the address is longer than servers take: refused here in the server's own words.
-        if (Math.max(files.length, folders.length) > DRIVE_ZIP_IDS) {
+        if (files.length + folders.length > DRIVE_ZIP_IDS) {
           throw new ApiError(400, "drive.zip_too_big", "Too much for one download");
         }
         const query = new URLSearchParams({ files: files.join(","), folders: folders.join(",") });
