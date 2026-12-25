@@ -166,6 +166,7 @@ describe("one-click MCP connectors", () => {
       ["hex", "https://app.hex.tech/mcp", "data"],
       ["clickhouse", "https://mcp.clickhouse.cloud/mcp", "data"],
       ["motherduck", "https://api.motherduck.com/mcp", "data"],
+      ["valorbrain", "https://mcpbrain.valor.digital/mcp?profile=team", "docs"],
     ];
     for (const cloud of [true, false]) {
       const listed = connectorListing({ oauthApps: {}, cloud });
