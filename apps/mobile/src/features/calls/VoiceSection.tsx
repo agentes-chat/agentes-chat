@@ -14,7 +14,6 @@ import {
   Button,
   EmptyState,
   GroupedFooter,
-  GroupedHeader,
   GroupedList,
   GroupedRow,
   PictureCarousel,
@@ -56,8 +55,9 @@ function voiceName(t: TFunction, label: { word: string; nth: number | null }) {
 }
 
 /**
- * "Voice and calls" on an agent's page (ADR 0297), where calls are on: its voice (picked, with a sample of each, on a
- * screen of its own), how fast it speaks and how it reacts on camera (calm, natural, expressive). Who manages the agent changes them.
+ * An agent's "Voice and calls" (ADR 0297), a screen of its own from its page's menu, where calls are on: its voice
+ * (picked, with a sample of each, on another screen), how fast it speaks and how it reacts on camera (calm, natural,
+ * expressive). Who manages the agent changes them.
  */
 export function VoiceSection({ agent }: { agent: Agent }) {
   const { t } = useTranslation();
@@ -90,7 +90,6 @@ export function VoiceSection({ agent }: { agent: Agent }) {
     });
   return (
     <>
-      <GroupedHeader>{t("mobile.phoneCall.voice.title")}</GroupedHeader>
       <GroupedList>
         <GroupedRow
           icon="sound"

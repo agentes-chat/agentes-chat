@@ -34,7 +34,6 @@ import {
 import { router } from "@/ui/navigation";
 import { SPACE } from "@/ui/rhythm";
 import { openAgentAi } from "../../ai/AgentAiScreen";
-import { VoiceSection } from "../../calls/VoiceSection";
 import { ConnectorIcon } from "../../connectors/ConnectorIcon";
 import { useOpenDm } from "../../new/useOpenDm";
 import { useConnectedById } from "../../settings/hooks";
@@ -69,7 +68,7 @@ const AREA_ICON: Record<string, IconName> = {
 
 /**
  * What an agent can reach, on its own screen: what it thinks with, what it can use and how much of it, what it runs
- * without asking, its voice and the repositories it merges in.
+ * without asking and the repositories it merges in.
  */
 export function AccessView({ id }: { id: string }) {
   const { t } = useTranslation();
@@ -320,8 +319,6 @@ export function AccessView({ id }: { id: string }) {
           />
         </View>
       ) : null}
-      {/* Its voice and how it reacts on camera, where the workspace has calls (ADR 0297). */}
-      {agent ? <VoiceSection agent={agent} /> : null}
       {personal ? (
         // A personal workspace keeps its rules, repositories and the rest in Advanced (ADR 0159 §3).
         rightHand ? null : (
