@@ -2188,6 +2188,12 @@ export const en = {
     moveUp: "Move up",
     moveDown: "Move down",
     restoreOrder: "Restore default order",
+    /** An agent's row in the sidebar: off this person's own list only. */
+    hideFromList: "Hide from this list",
+    /** A hidden agent's menu wherever they are reached (their conversation, their card). */
+    showInList: "Show in my list",
+    /** After hiding, with Undo: "They" is the agent. */
+    hiddenFromList: "Hidden from your list. They stay in Team and in search.",
   },
   /** Installing the desktop app the first time (ADR 0036 §10): the steps under every download and the `/download` page. */
   install: {
@@ -2516,6 +2522,9 @@ export const en = {
       orderHint: "Drag or use the arrows. Agents first, for example.",
       moveSection: "Drag to move the {{name}} section, or click for options",
       moveTool: "Drag to move {{name}}",
+      /** Over the agents this person hid from their list, each with the button that brings it back. */
+      hiddenAgents: "Hidden agents",
+      showAgent: "Show",
     },
     profileHint: "Name, photo and @",
     email: {
@@ -4831,10 +4840,14 @@ export const en = {
     title: "This looks like an API key",
     titleSecret: "This looks like a key or password",
     line: "It wasn't sent yet. Everyone in this conversation would read it.",
+    /** In place of `line`, before a skill with a key or a password in its text is saved. */
+    skillLine: "It isn't saved yet. Everyone who can open this skill would read it.",
     vault: "Save in the Vault",
     useAsAi: "Use as AI key",
     remove: "Remove it",
     send: "Send anyway",
+    /** In place of `send`, for a skill. */
+    saveAnyway: "Save anyway",
     /** After "Save in the Vault", under the toast's "Saved in the Vault". */
     saved: "Agents with access use it by the name {{name}}.",
   },
@@ -11111,6 +11124,16 @@ export const en = {
       due_date_set: "set the due date to {{date}}",
       due_date_removed: "removed the due date",
       pr_linked: "linked PR #{{number}}",
+      pr_merged: "merged PR #{{number}}",
+      /** The merge didn't finish the task. `status`: In review, in the board's words. */
+      pr_merged_open: "merged PR #{{number}}. The work isn't finished, so the task stays {{status}}",
+      pr_merged_open_criteria_one:
+        "merged PR #{{number}}. {{count}} criterion is still open, so the task stays {{status}}",
+      pr_merged_open_criteria_other:
+        "merged PR #{{number}}. {{count}} criteria are still open, so the task stays {{status}}",
+      pr_merged_open_steps_one: "merged PR #{{number}}. {{count}} sub-task is still open, so the task stays {{status}}",
+      pr_merged_open_steps_other:
+        "merged PR #{{number}}. {{count}} sub-tasks are still open, so the task stays {{status}}",
       github_linked: "linked it to GitHub",
       github_unlinked: "removed the GitHub link",
       after_set: "set it to start after #{{number}}",
@@ -11666,11 +11689,13 @@ export const en = {
         schedule: "On a schedule",
         event: "When an event happens",
         email: "When an email arrives",
+        telegram: "When a Telegram message arrives",
       },
       example: {
         schedule: "For example, every Monday at 9 AM.",
         event: "For example, when someone opens a pull request on GitHub.",
         email: "Filter by folder, sender or subject.",
+        telegram: "A private chat with your bot, or a message that mentions it.",
         connector: "Filter by recipient, sender or subject.",
         webhook: "Another service sends data to the routine’s URL.",
       },
@@ -11682,6 +11707,7 @@ export const en = {
       created: "Routine created.",
       required: "Say what the agent should do.",
       noAgents: "Create an agent before creating a routine.",
+      noTelegram: "Connect a Telegram bot first.",
       parseError: {
         schedule_unreadable: "Couldn't read the period. Try “every 2 weeks on Monday at 9am”.",
         schedule_never: "This schedule never happens.",
@@ -20126,7 +20152,7 @@ export const en = {
       tooFrequent: "A routine runs at most every 15 minutes. Pick a longer interval.",
       tooMany: "This agent already has 20 active routines. Pause or delete one first.",
       creatorCannotPost: "Whoever creates the routine must be in the conversation and able to post there.",
-      actTakeOver: "Take the routine over before changing its instructions or agent.",
+      actTakeOver: "Take the routine over before changing this.",
       trustCreatorOnly:
         'Only the routine\'s creator can turn on "Comes from one of our systems". Ask them, or take the routine over first.',
       takeOverNoAccess: "Join the routine's conversation before taking it over.",
