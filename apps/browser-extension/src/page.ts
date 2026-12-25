@@ -48,9 +48,22 @@ import { beside, drawnAgain, type Entry, entryOf, fingerprint, mayBe, placed } f
 import { controlRisk } from "./risk";
 import { controlKey, controlOf, counted, type Learned, mapLines, ofInterface, type SiteMap, wayTo } from "./site-map";
 import { type Actor, type Control, familyOf, newActor, type Piece, type Shown, Stage } from "./stage";
+import {
+  append,
+  caretIn,
+  endOf as endIn,
+  isText,
+  lineOf,
+  placeOf,
+  placesOf,
+  rewrite,
+  textOf,
+  wordsOf,
+} from "./writing";
 
 type Marks = Extract<BrowserCommand, { action: "mark" }>;
-type OnControl = Exclude<Extract<BrowserCommand, { ref: string }>, Marks>;
+type Rewrites = Extract<BrowserCommand, { action: "replace" }>;
+type OnControl = Exclude<Extract<BrowserCommand, { ref: string }>, Marks | Rewrites>;
 type Reviewed = { risk?: BrowserRisk; link?: string };
 /** Where on a control: one of its edges, or the point of the window that says which control it is. */
 type Spot = { side?: Side; at?: Point };
@@ -60,7 +73,7 @@ type Spot = { side?: Side; at?: Point };
  */
 type Act = {
   kind: "do";
-  command: OnControl | Marks;
+  command: OnControl | Marks | Rewrites;
   on?: string;
   among?: string;
   spot?: Spot;
@@ -237,6 +250,8 @@ type Seat = {
   sets?: { el: HTMLElement; name: string; text: string };
   /** What it wrote in each field, or found there as it was to write it, and the key it pressed then. */
   puts: WeakMap<HTMLElement, { text: string; key?: string }>;
+  /** The lines it put in a text since it was last shown the page. */
+  lines: Set<string>;
   /** What it put in a field for all and had yet to use when somebody else wrote there: it writes that again first. */
   over?: { entry: Entry; text: string; key?: string };
   held?: Found & { id: string };
@@ -597,6 +612,7 @@ function sit(task: Extract<PageTask, { kind: "show" }>): PageResult {
       looked: 0,
       told: new Set(),
       puts: new WeakMap(),
+      lines: new Set(),
       next: from,
     });
   }
@@ -1031,8 +1047,19 @@ function isMuch(page: Look, part: HTMLElement) {
   }
   return isLong(each(), PART.lines);
 }
+/** Of a text that is written in, this much is told at once. The list of controls has only how it begins. */
+const WRITTEN = 5_500;
+const isWriting = (el: HTMLElement) => isText(el) && (clean(textOf(el)).length >= 120 || /\S\n+\S/.test(textOf(el)));
 /** The part of the page a control or a heading stands in: as much around it as says what it belongs to. */
 function readAround(seat: Seat, page: Look, el: HTMLElement, others: HTMLElement[] = [], name = page.label(el)) {
+  if (!others.length && isWriting(el)) {
+    void seat.cursor.skim([el]);
+    const [all, ref] = [textOf(el), refFor(seat, page, el)];
+    seat.saw.set(el, { name: `${page.kind(el)} ${page.label(el)}`, holds: page.holds(el) });
+    const more = all.length - WRITTEN;
+    const cut = more > 0 ? `\n… and ${more} characters more` : "";
+    return success(`${say(name)} (${ref}) holds:\n${all.slice(0, WRITTEN)}${cut}`, { next: seat.next });
+  }
   let part: HTMLElement = el;
   while (part.parentElement && part !== document.body && !others.every((o) => part.contains(o)))
     part = part.parentElement;
@@ -1199,8 +1226,19 @@ function read(
     controls.set(key, line);
     used += line.length + 1;
   }
-  const text = page.pageText(Math.max(500, room - used - 300), false).split("\n");
+  const left = Math.max(500, room - used - 300);
+  // What is written in a text of its own is as much of the page as what stands beside it.
+  const writings = all.filter(isWriting).flatMap((el) => {
+    const lines = textOf(el)
+      .slice(0, Math.min(WRITTEN, left / 2))
+      .split("\n");
+    return [`${say(page.label(el))} holds:`, ...lines.filter((line) => line.trim())];
+  });
+  const others = page.pageText(Math.max(500, left - writings.join("\n").length), false);
+  const text = [...writings, ...others.split("\n")];
   const before = seat.seen;
+  const { lines: mine } = seat;
+  seat.lines = new Set();
   seat.seen = { href: here(), controls, text };
   const next = seat.next;
   const place = `${where}${location.origin} | ${clean(document.title)}`;
@@ -1214,7 +1252,7 @@ function read(
     const gone = [...before.controls.keys()].filter((ref) => !controls.has(ref));
     const old = new Set(before.text);
     const kept = new Set(text);
-    const added = text.filter((line) => !old.has(line));
+    const added = text.filter((line) => !old.has(line) && !mine.has(clean(line)));
     const lost = before.text.filter((line) => !kept.has(line));
     void seat.cursor.skim(own ?? elements(drawn.map(([ref]) => ref)));
     const parts = [
@@ -1570,6 +1608,7 @@ function concrete(command: OnControl, el: HTMLElement): OnControl {
 function onlySets({ stage }: PageState, page: Look, command: OnControl, el: HTMLElement): boolean {
   const does = concrete(command, el);
   const way = takes(el);
+  if (does.action === "add") return way === "text";
   if (!way || way === "list" || (does.action === "click" ? way !== "switch" : command.action !== "set")) return false;
   const piece = pieceOf(page, el);
   if (piece.place && !stage.isPlain(piece)) return false;
@@ -1582,7 +1621,7 @@ function unsure(state: PageState, seat: Seat, steps: Coming[]): number {
   const copy = { ...seat };
   return steps.findIndex(({ action, on, among, ref = "", text = "" }) => {
     if (action === "say") return false;
-    if (action === "mark") return true;
+    if (action === "mark" || action === "replace") return true;
     const entry = seat.refs.get(ref);
     const [el, ...others] = on
       ? meant(copy, page, named(page, action, on), on, among)
@@ -1622,6 +1661,7 @@ function weigh(state: PageState, seat: Seat, page: Look, step: Step, task: Act, 
     return success("Pressed Escape.", { next: seat.next, busy: busy() });
   }
   if (command.action === "mark") return marks(state, seat, page, step, task, command.to);
+  if (command.action === "replace") return rewrites(state, seat, page, task, command);
   const found = locate(state, seat, page, step, task, again);
   if (!("entry" in found)) return found;
   const { ref, entry } = found;
@@ -1674,6 +1714,7 @@ function weigh(state: PageState, seat: Seat, page: Look, step: Step, task: Act, 
   const already = () => {
     if (step.list) return;
     if (step.picks) return isSet(el) ? `${say(step.picks)} is ${name.slice(0, 80)} already.` : undefined;
+    if (does.action === "add") return hasIt(el, does.text) ? `${which} has that text already.` : undefined;
     if (task.stood !== undefined && isSet(el) !== task.stood) return `${which} turned.`;
     if (text !== undefined) return holdsJust(el, text) ? `${which} is ${clean(text).slice(0, 80)} already.` : undefined;
     if (command.action === "set") {
@@ -1697,7 +1738,7 @@ function weigh(state: PageState, seat: Seat, page: Look, step: Step, task: Act, 
     }
     return so === null ? success("", { asks: true }) : so ? done(so, true) : undefined;
   };
-  const writes = does.action === "fill" || does.action === "select" || does.action === "press";
+  const writes = ["fill", "select", "press", "add"].includes(does.action);
   if (!reviewed) {
     const lost = stage.lost(actor, piece);
     if (lost && untried(state, seat, step, lost.el) && harmless(page, lost.el))
@@ -1725,7 +1766,7 @@ function weigh(state: PageState, seat: Seat, page: Look, step: Step, task: Act, 
   // What is dragged is only moved. What it is let go on may do more with it.
   const risk = !end ? riskFor(page, does, el) : "el" in end ? riskFor(page, CLICK, end.el) : undefined;
   const link = linkFor(does, el);
-  const gesture = does.action === "fill" || does.action === "press" ? "type" : "click";
+  const gesture = ["fill", "press", "add"].includes(does.action) ? "type" : "click";
   if (reviewed) {
     const same =
       risk === reviewed.risk && link === reviewed.link && (!entry.review || reviewSnapshot(page, el) === entry.review);
@@ -1744,7 +1785,9 @@ function weigh(state: PageState, seat: Seat, page: Look, step: Step, task: Act, 
       return success(name, { needs: { ref, ...(risk ? { risk } : {}), ...(link ? { link } : {}) } });
     }
   }
-  const other = "text" in does && !holdsJust(el, does.text) ? movedOn(state, seat, page, piece) : undefined;
+  // More goes in it whatever others wrote there, unless they selected something else that it is of.
+  const changed = does.action === "add" ? stage.turned(actor, piece, seat.looked) : text !== undefined;
+  const other = changed && !(text && holdsJust(el, text)) ? movedOn(state, seat, page, piece) : undefined;
   if (other) return reject(other);
   // Somebody else is about to give it the same.
   if (text !== undefined && !step.list) {
@@ -1776,6 +1819,19 @@ function weigh(state: PageState, seat: Seat, page: Look, step: Step, task: Act, 
       return done(`Dragged ${spot.side ? `the ${spot.side} edge of ` : ""}${which} to ${does.to}${taken}`);
     };
     return { el, gesture, at: () => holdOf(el, spot), act };
+  }
+  if (does.action === "add") {
+    // In the line it ends with now.
+    const at = () => {
+      reveal(state, seat, lineOf(endIn(el)), true);
+      return placeOf(endIn(el));
+    };
+    const lines = does.text.trim().split("\n");
+    const what = lines.length > 1 ? `Added ${lines.length} lines to` : "Added to";
+    const act = async () =>
+      (await puts(state, seat, page, el, does.text, () => append(el, does.text))) ??
+      done(`${what} ${which}: ${clip(lines[0])}.`);
+    return { el, gesture, at, act };
   }
   return {
     el,
@@ -1866,6 +1922,85 @@ function wrote(state: PageState, seat: Seat, page: Look, el: HTMLElement, text?:
   state.wrote.set(el, { seat, at: now });
   if (text === undefined) seat.puts.delete(el);
   else seat.puts.set(el, { text });
+}
+/** The beginning of a text, as others are told of it. */
+const clip = (text = "") => say(text.trim());
+/** A text of its own is there already: a call that was cut short is often sent once more. */
+const hasIt = (el: HTMLElement, text: string) => loose(text).length > 40 && loose(textOf(el)).includes(loose(text));
+/**
+ * Words put in a text that others write in too. It is nobody's place, and what each of them wrote stays. Only while it
+ * takes them does nobody else touch the page: there is one caret.
+ */
+async function puts(
+  state: PageState,
+  seat: Seat,
+  page: Look,
+  el: HTMLElement,
+  text: string,
+  writes: () => Promise<string | undefined>,
+) {
+  const [saw, held] = [seat.saw.get(el), page.holds(el)];
+  state.carries = seat;
+  doing(state, true);
+  try {
+    const failed = await writes();
+    if (failed) return reject(failed);
+  } finally {
+    state.carries = undefined;
+    doing(state, true);
+  }
+  // Nobody's words of before are written there again over these.
+  for (const { puts } of state.seats.values()) puts.delete(el);
+  // Its own are no news to it. A colleague's from before them still are.
+  if (saw?.holds === held) seat.saw.set(el, { ...saw, holds: page.holds(el) });
+  for (const line of text.split("\n")) seat.lines.add(clean(line));
+  const caret = caretIn(el);
+  if (caret) seat.cursor.carry(caret);
+}
+/** Other words in place of those of a text, wherever on the page it is that they can be written in. */
+function rewrites(
+  state: PageState,
+  seat: Seat,
+  page: Look,
+  { on = "", among, rest = 0, looks, behind, reviewed }: Act,
+  { to, text, ref, risk }: Rewrites,
+): Aim | PageResult {
+  const { stage } = state;
+  const { actor } = seat;
+  if (!on) return replaced();
+  const own = seat.refs.get(ref)?.element;
+  const fields = own
+    ? [own].filter(page.usable)
+    : among
+      ? named(page, "add", among)
+      : page.all().filter((el) => fits("add", el));
+  const [place, ...others] = placesOf(fields, on, to);
+  const what = to ? `${say(on)} to ${say(to)}` : say(on);
+  const done = (el: HTMLElement, said: string, already = false) => {
+    const now = performance.now();
+    stage.goesOn(actor, now, rest, looks, undefined, !!behind);
+    seat.last = { entry: entryOf(page, el), name: page.label(el), at: now };
+    return success(said, { next: seat.next, busy: busy(), ...(already ? { already } : {}) });
+  };
+  if (!place) {
+    const [so, more] = text.trim() ? placesOf(fields, text) : [];
+    if (so && !more) return done(so.el, `${say(page.label(so.el))} says ${clip(text)} already.`, true);
+    return missing(`No text that can be written in${among ? ` called ${say(among)}` : ""} holds ${what}.`);
+  }
+  if (others.length)
+    return reject(`${others.length + 1} places hold ${what}. Write more of the words around the one you mean.`);
+  const { el } = place;
+  if (wordsOf(place) === text) return done(el, `${say(page.label(el))} says ${clip(text)} already.`, true);
+  if (stage.waits(actor, pieceOf(page, el), "write", performance.now())) return waiting();
+  if (risk && !reviewed) return success(page.label(el), { needs: { ref: refFor(seat, page, el), risk } });
+  const at = () => {
+    reveal(state, seat, lineOf(place), true);
+    return placeOf(place);
+  };
+  const act = async () =>
+    (await puts(state, seat, page, el, text, () => rewrite(place, text))) ??
+    done(el, `Replaced ${what} in ${say(page.label(el))}${text.trim() ? ` with ${clip(text)}` : ""}.`);
+  return { el, gesture: "type", at, act };
 }
 /** What it wrote for what it does next, once somebody else wrote over that: a title goes where the playhead is. */
 function overwritten(state: PageState, seat: Seat, page: Look): Aim | PageResult | undefined {
@@ -2231,10 +2366,15 @@ function movedOn(state: PageState, seat: Seat, page: Look, piece: Piece<HTMLElem
   // Drawn again for what is selected now, it is another element. One called the same elsewhere is another field.
   const drawn = [...seat.saw].find(([old, was]) => was.name === name && !old.isConnected && mayBe(el, old));
   const [saw, now] = [(seat.saw.get(el) ?? drawn?.[1])?.holds, page.holds(el)];
-  if (saw === undefined || saw === now || state.seats.size < 2 || stage.isShared(piece)) return;
+  if (saw === undefined || saw === now || state.seats.size < 2) return;
+  const turned = stage.turned(seat.actor, piece, seat.looked);
+  if (isText(el) && saw && !turned) {
+    seat.saw.clear();
+    return `${say(page.label(el))} holds other words than when you looked, and set would take them away. Nothing was written. Use add to put yours at its end, or replace to change just the words you mean.`;
+  }
   const last = wrote.get(el);
   const theirs = last && last.seat !== seat && last.at > seat.looked;
-  if (theirs && !stage.turned(seat.actor, piece, seat.looked)) return;
+  if (stage.isShared(piece) || (theirs && !turned)) return;
   seat.saw.clear();
   const own = stage.own(seat.actor);
   const mine = own && page.usable(own) && say(page.label(own));

@@ -975,7 +975,7 @@ export class Tabs {
         } else {
           const reads = command.action === "read";
           const most = reads ? PART_MS : row === "absent" ? 0 : this.shares(grant) ? SHARED_FIND_MS : FIND_MS;
-          const named = on && !looks && command.action !== "mark";
+          const named = on && !looks && command.action !== "mark" && command.action !== "replace";
           const ask = named && offer.command.action === "plan" && offer.command.ask ? find : undefined;
           const first = ask ? Math.min(ASK_MS, most) : most;
           const result = await this.patiently(grant, first, active, () => send()).catch(async (error) => {

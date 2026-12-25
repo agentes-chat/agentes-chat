@@ -90,7 +90,7 @@ export const takes = (el: HTMLElement): Takes | undefined =>
 /** Whether an action can be done to a control of this kind. */
 export function fits(action: BrowserAction, el: HTMLElement): boolean {
   const how = takes(el);
-  if (action === "fill") return how === "text";
+  if (action === "fill" || action === "add") return how === "text";
   if (action === "select") return how === "option" || how === "list";
   return action !== "set" || !!how;
 }

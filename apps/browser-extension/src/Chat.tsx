@@ -985,7 +985,7 @@ export function ChatPanel({
           sendBlocked={files.some((f) => f.file.size > FILE_MAX)}
           notice={tools.picking ? t(tools.picking === "value" ? "pickValue" : "pointing") : undefined}
           add={{
-            button: t("add"),
+            button: t("include"),
             mention: agents.length > 1 ? t("callAgent") : undefined,
             items: page && (
               <>
