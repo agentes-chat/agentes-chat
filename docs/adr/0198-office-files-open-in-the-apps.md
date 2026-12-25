@@ -66,12 +66,20 @@ tens of megabytes, and the page is written out again for every reader of a publi
 
 What the browser can do is done there, with nothing sent to the server: text of any name up to 2 MB, notebooks,
 calendar and contact files, fonts, and the pictures most browsers don't draw. Of those, HEIC goes through libheif
-(`libheif-js`, LGPL-3.0) and TIFF through `utif2` (MIT), each a file of its own loaded when such a picture is opened
-and the browser can't draw it; a Photoshop file shows its flat picture and a camera's raw file the JPEG inside it, read
-by our own code (`apps/web/src/lib/picture-file.ts`). They are converted in the viewer only: a list or a conversation
-keeps the file's row. `utif2` also counts a TIFF's pages where the browser draws TIFFs, and decodes one of many: an `<img>`
-draws the first page alone; the pages past what is decoded are counted under the others. The new types take no comments (ADR 0208): a message that carried one before would lose its
-thread.
+(`libheif-js`, LGPL-3.0) and TIFF through `utif2` (MIT); a Photoshop file shows its flat picture and a camera's raw file
+the JPEG inside it, read by our own code (`apps/web/src/lib/picture-decode.ts`). They are converted in the viewer only: a
+list or a conversation keeps the file's row. `utif2` also counts a TIFF's pages where the browser draws TIFFs, and
+decodes one of many: an `<img>` draws the first page alone; the pages past what is decoded are counted under the others.
+The new types take no comments (ADR 0208): a message that carried one before would lose its thread.
+
+A file may be made to stop whoever opens it: a few dozen bytes that declare billions of values, or a small packed one
+that comes to gigabytes. What can't be true is refused before a library sees it: a TIFF's counts against the size of the
+file, its strips and tiles against the sides of the page, what one unpacks to against what it should hold, and none of
+the directories inside a page. The rest is the worker's (`picture.worker.ts`), one script for all four, loaded when such
+a picture is opened, with libheif's WebAssembly apart: it is ended when one picture takes more than 15 seconds, and the
+page never waits for it. What the page draws itself is bounded by what a browser lays out in about a second: characters,
+lines and marks of colored code and Markdown, a notebook's cells, a contact file's people, and the parts an SVG uses
+again and again. Past them a text is plain text, a list says how many are left, and an SVG says it can't be shown.
 
 Left as a download: formats whose readers cost more than they are asked for (7z, RAR, XZ, DWG, 3D models, Parquet,
 SQLite) and videos and sounds no browser plays (AVI, WMV, AMR), which would need transcoding.

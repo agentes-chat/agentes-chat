@@ -1,14 +1,27 @@
-import { afterEach, expect, test } from "bun:test";
+import { afterEach, expect, mock, test } from "bun:test";
+import { deflateSync } from "node:zlib";
 import { ownLetters } from "../src/lib/font-letters";
-import {
-  drawablePictures,
-  heicPixels,
-  psdPixels,
-  rawJpeg,
-  tiffOrientation,
-  tiffPages,
-  turned,
-} from "../src/lib/picture-file";
+import { heicPixels, psdPixels, rawJpeg, tiffOrientation, tiffPages, turned } from "../src/lib/picture-decode";
+
+/** The worker itself, on a thread of its own as in the app; counted. */
+let workers = 0;
+let ended = 0;
+mock.module("../src/lib/picture.worker?worker", () => ({
+  default: class extends Worker {
+    constructor() {
+      super(new URL("../src/lib/picture.worker.ts", import.meta.url));
+      workers++;
+    }
+    override terminate() {
+      ended++;
+      return super.terminate();
+    }
+  },
+}));
+mock.module("libheif-js/libheif-wasm/libheif.wasm?url", () => ({
+  default: import.meta.resolve("libheif-js/libheif-wasm/libheif.wasm"),
+}));
+const { drawablePictures } = await import("../src/lib/picture-file");
 
 const fixture = async (name: string) =>
   new Uint8Array(await Bun.file(new URL(`fixtures/pictures/${name}`, import.meta.url)).arrayBuffer());
@@ -37,7 +50,7 @@ test("an iPhone's HEIC decodes to its colors", async () => {
 test("a TIFF gives its pages; one that says it is huge is refused", async () => {
   const pages = await tiffPages(await fixture("four-colors.tiff"));
   expect(pages).toHaveLength(1);
-  expect(quarters(pages[0]?.() as Picture)).toEqual(COLORS);
+  expect(quarters((await pages[0]?.()) as Picture)).toEqual(COLORS);
   const huge = new Uint8Array(await fixture("four-colors.tiff"));
   const view = new DataView(huge.buffer);
   const little = huge[0] === 0x49;
@@ -49,43 +62,114 @@ test("a TIFF gives its pages; one that says it is huge is refused", async () => 
       view.setUint32(at + 8, 60_000, little);
     }
   const [page] = await tiffPages(huge);
-  expect(page).toThrow("Not a picture we draw");
+  await expect(page?.()).rejects.toThrow("Not a picture we draw");
 });
 
-/** A TIFF of 2 × 1 pixels a page, each page its own tags over an ordinary RGB one's; `loop`: the last leads back. */
-function tiff(pages: Record<number, number>[], loop = false) {
-  const TAGS = 9;
-  const size = 2 + TAGS * 12 + 4 + 6;
-  const bytes = new Uint8Array(8 + pages.length * size);
-  const view = new DataView(bytes.buffer);
-  bytes.set([0x49, 0x49, 42, 0, 8, 0, 0, 0]);
-  for (const [i, own] of pages.entries()) {
-    const at = 8 + i * size;
-    const pixels = at + size - 6;
-    const plain = { 256: 2, 257: 1, 258: 8, 259: 1, 262: 2, 273: pixels, 277: 3, 279: 6, 284: 1 };
-    view.setUint16(at, TAGS, true);
-    for (const [n, [tag, value]] of Object.entries({ ...plain, ...own }).entries()) {
-      view.setUint16(at + 2 + n * 12, Number(tag), true);
-      view.setUint16(at + 4 + n * 12, 4, true);
-      view.setUint32(at + 6 + n * 12, 1, true);
-      view.setUint32(at + 10 + n * 12, value, true);
+const PLAIN = { 256: 2, 257: 1, 258: 8, 259: 1, 262: 2, 273: 0, 277: 3, 279: 6, 284: 1 };
+/**
+ * A TIFF of 2 × 1 pixels a page, each page its own tags over an ordinary RGB one's: a number, numbers or bytes.
+ * `packed`: a page's strips (its tiles, when it has their sides), in place of its plain one. `loop`: the last page
+ * leads back to the first.
+ */
+function tiff(
+  pages: Record<number, number | number[] | Uint8Array>[],
+  { loop = false, big = false, packed = [] as Uint8Array[][] } = {},
+) {
+  const blocks: Uint8Array[] = [];
+  const full = pages.map((own, i) => {
+    const [starts, sizes] = own[322] ? [324, 325] : [273, 279];
+    return { ...PLAIN, ...(packed[i] && { [starts]: [0], [sizes]: packed[i].map((p) => p.length) }), ...own, starts };
+  });
+  const head = full.reduce((all, own) => all + 2 + 12 * (Object.keys(own).length - 1) + 4 + 6, 8);
+  const later = (block: Uint8Array) => head + Buffer.concat(blocks).length + 0 * blocks.push(block);
+  const longs = (list: number[]) => {
+    const view = new DataView(new ArrayBuffer(list.length * 4));
+    for (const [i, n] of list.entries()) view.setUint32(i * 4, n, !big);
+    return new Uint8Array(view.buffer);
+  };
+  const view = new DataView(new ArrayBuffer(head));
+  const bytes = new Uint8Array(view.buffer);
+  bytes.set(big ? [0x4d, 0x4d, 0, 42, 0, 0, 0, 8] : [0x49, 0x49, 42, 0, 8, 0, 0, 0]);
+  let at = 8;
+  for (const [i, { starts, ...own }] of full.entries()) {
+    const tags = Object.entries(own);
+    const pixels = at + 2 + tags.length * 12 + 4;
+    view.setUint16(at, tags.length, !big);
+    for (const [n, [tag, said]] of tags.entries()) {
+      const own = packed[i] && Number(tag) === starts ? packed[i].map(later) : said;
+      const value = typeof own === "number" ? [own] : own;
+      const entry = at + 2 + n * 12;
+      view.setUint16(entry, Number(tag), !big);
+      view.setUint16(entry + 2, value instanceof Uint8Array ? 7 : 4, !big);
+      view.setUint32(entry + 4, value.length, !big);
+      const inside = value.length === 1 ? value[0] : later(value instanceof Uint8Array ? value : longs(value));
+      view.setUint32(entry + 8, (tag === "273" && inside) || (tag === "273" ? pixels : (inside ?? 0)), !big);
     }
-    view.setUint32(pixels - 4, i + 1 < pages.length ? at + size : loop ? 8 : 0, true);
     bytes.set([10 + i, 20, 30, 40, 50, 60], pixels);
+    at = pixels + 6;
+    view.setUint32(pixels - 4, i + 1 < pages.length ? at : loop ? 8 : 0, !big);
   }
-  return bytes;
+  return new Uint8Array(Buffer.concat([bytes, ...blocks]));
 }
+const firstPage = async (bytes: Uint8Array) => {
+  const [page] = await tiffPages(bytes);
+  if (!page) throw new Error("No page");
+  return page();
+};
 
 test("a TIFF UTIF would leave black, empty or in the wrong colors is refused, and one with no end", async () => {
-  const first = async (tags: Record<number, number>) => (await tiffPages(tiff([tags])))[0] as () => Picture;
-  expect(colorAt((await first({}))(), 1, 0)).toEqual([40, 50, 60]);
+  const first = (tags: Record<number, number>) => firstPage(tiff([tags]));
+  expect(colorAt(await first({}), 1, 0)).toEqual([40, 50, 60]);
   // JPEG 2000, Zstd, WebP, LERC and JBIG; a Lab picture; one stored a plane at a time; one whose pixels aren't there.
   for (const packing of [34712, 50000, 50001, 34887, 34661])
-    expect(await first({ 259: packing })).toThrow("don't draw");
-  for (const colors of [8, 9, 10]) expect(await first({ 262: colors })).toThrow("don't draw");
-  expect(await first({ 284: 2 })).toThrow("don't draw");
-  expect(await first({ 273: 1_000_000 })).toThrow("don't draw");
-  await expect(tiffPages(tiff([{}, {}], true))).rejects.toThrow("no end");
+    await expect(first({ 259: packing })).rejects.toThrow("don't draw");
+  for (const colors of [8, 9, 10]) await expect(first({ 262: colors })).rejects.toThrow("don't draw");
+  await expect(first({ 284: 2 })).rejects.toThrow("don't draw");
+  await expect(first({ 273: 1_000_000 })).rejects.toThrow("don't draw");
+  await expect(tiffPages(tiff([{}, {}], { loop: true }))).rejects.toThrow("no end");
+});
+
+test("a deflated TIFF draws, in strips, in tiles and in either order of bytes; a strip that holds more is refused", async () => {
+  // Three rows in strips of two, each value the difference from the one before it.
+  const rows = [
+    [1, 2, 3, 1, 1, 1],
+    [4, 5, 6, 2, 2, 2],
+    [7, 8, 9, 3, 3, 3],
+  ];
+  const strips = [rows.slice(0, 2), rows.slice(2)].map((r) => deflateSync(Uint8Array.from(r.flat())));
+  const striped = await firstPage(tiff([{ 257: 3, 259: 8, 278: 2, 317: 2 }], { packed: [strips] }));
+  expect([colorAt(striped, 1, 0), colorAt(striped, 1, 1), colorAt(striped, 1, 2)]).toEqual([
+    [2, 3, 4],
+    [6, 7, 8],
+    [10, 11, 12],
+  ]);
+  const tile = new Uint8Array(16 * 16 * 3);
+  tile.set([1, 2, 3, 4, 5, 6]);
+  const inTiles = tiff([{ 259: 32946, 322: 16, 323: 16 }], { packed: [[deflateSync(tile)]] });
+  expect(colorAt(await firstPage(inTiles), 1, 0)).toEqual([4, 5, 6]);
+  // 16 bits a color, the high byte first.
+  const deep = deflateSync(Uint8Array.from([1, 0, 2, 0, 3, 0, 4, 0, 5, 0, 6, 0]));
+  const motorola = tiff([{ 258: 16, 259: 8 }], { big: true, packed: [[deep]] });
+  expect(colorAt(await firstPage(motorola), 1, 0)).toEqual([4, 5, 6]);
+
+  const bomb = deflateSync(new Uint8Array(20_000_000));
+  await expect(firstPage(tiff([{ 259: 8 }], { packed: [[bomb]] }))).rejects.toThrow("too_large");
+});
+
+test("a TIFF of JPEG strips draws; one whose JPEG says it is larger than the page is refused", async () => {
+  const jpeg = await fixture("four-colors.jpg");
+  const sides = { 256: 64, 257: 48, 259: 7, 262: 6 };
+  const drawn = await firstPage(tiff([sides], { packed: [[jpeg]] }));
+  for (const [i, color] of quarters(drawn).entries())
+    for (const [n, v] of color.entries()) expect(Math.abs(v - (COLORS[i]?.[n] ?? 0))).toBeLessThan(6);
+  const huge = Uint8Array.from(jpeg);
+  const frame = Buffer.from(huge).indexOf(Uint8Array.from([0xff, 0xc0]));
+  huge.set([0xff, 0xff, 0xff, 0xff], frame + 5);
+  for (const packing of [6, 7])
+    await expect(firstPage(tiff([{ ...sides, 259: packing }], { packed: [[huge]] }))).rejects.toThrow("don't draw");
+  // The same in the tables its strips share, which are read before them.
+  const tables = huge.slice(0, frame + 19);
+  await expect(firstPage(tiff([{ ...sides, 347: tables }], { packed: [[jpeg]] }))).rejects.toThrow("don't draw");
 });
 
 const real = { Image: globalThis.Image, ImageData: globalThis.ImageData, document: globalThis.document };
@@ -130,6 +214,133 @@ test("a scan keeps the pages already drawn when one can't be, and stops once nob
   browser(false, (page) => page === 2 && closed.abort());
   const { pictures } = await drawablePictures(new Blob([tiff([{}, {}, {}, {}])]), "scan.tif", closed.signal);
   expect(pictures).toHaveLength(2);
+});
+
+/** A TIFF of one directory as its entries are given: tag, type, count, value. */
+function entries(list: number[][]) {
+  const view = new DataView(new ArrayBuffer(8 + 2 + list.length * 12 + 4));
+  view.setUint32(0, 0x49492a00);
+  view.setUint32(4, 8, true);
+  view.setUint16(8, list.length, true);
+  for (const [i, [tag = 0, type = 0, count = 0, value = 0]] of list.entries()) {
+    view.setUint16(10 + i * 12, tag, true);
+    view.setUint16(12 + i * 12, type, true);
+    view.setUint32(14 + i * 12, count, true);
+    view.setUint32(18 + i * 12, value, true);
+  }
+  return new Uint8Array(view.buffer);
+}
+
+// Each of these kept a thread busy for ever, or for far longer than a test may take, once a library read it.
+test("a TIFF whose counts can't be true is refused at once", async () => {
+  browser(false);
+  const crafted = [
+    entries([
+      [256, 4, 0xffffffff, 0],
+      [257, 4, 1, 1],
+    ]),
+    entries([
+      [256, 4, 1, 1],
+      [257, 4, 1, 1],
+      [700, 1, 300_000_000, 0],
+    ]),
+    // Each count fits in the file, all of them together thousands of times over.
+    entries([[256, 4, 1, 1], [257, 4, 1, 1], ...Array.from({ length: 65_000 }, () => [273, 4, 190_000, 8])]),
+  ];
+  expect(crafted.slice(0, 2).map((c) => c.length)).toEqual([38, 50]);
+  for (const bytes of crafted) {
+    // In the worker first: with no check it is ended there, where this thread would never be.
+    const start = performance.now();
+    await expect(drawablePictures(new Blob([bytes]), "scan.tif")).rejects.toThrow("No picture in this .tif file");
+    expect(performance.now() - start).toBeLessThan(5_000);
+    await expect(tiffPages(bytes)).rejects.toThrow("holds more than it does");
+  }
+});
+
+test("the directories inside a TIFF's page are never followed: the page still draws", async () => {
+  const LEVELS = 40;
+  const base = tiff([{ 330: [0, 0] }]).length;
+  // Each directory leads twice to the next one, so each level doubles the work.
+  const tree = Array.from({ length: LEVELS }, (_, i) => {
+    const at = base + i * 26;
+    const view = new DataView(new ArrayBuffer(26));
+    view.setUint16(0, i + 1 < LEVELS ? 1 : 0, true);
+    view.setUint16(2, 330, true);
+    view.setUint16(4, 4, true);
+    view.setUint32(6, 2, true);
+    view.setUint32(10, at + 18, true);
+    view.setUint32(18, at + 26, true);
+    view.setUint32(22, at + 26, true);
+    return new Uint8Array(view.buffer);
+  });
+  const bytes = new Uint8Array(Buffer.concat([tiff([{ 330: [base, base] }]), ...tree]));
+  browser(false);
+  expect((await drawablePictures(new Blob([bytes]), "scan.tif")).pictures).toHaveLength(1);
+  expect(colorAt(await firstPage(bytes), 1, 0)).toEqual([40, 50, 60]);
+});
+
+test("a TIFF is read in as many strips as its sides ask for, each no longer than the file", async () => {
+  // 20,000 empty strips after the real one, each of which would go over the whole page again.
+  const starts = [8, ...Array.from({ length: 20_000 }, () => 8)];
+  const page = { 256: 6_000, 257: 4_000, 258: 1, 259: 32773, 262: 1, 277: 1, 317: 2 };
+  const many = tiff([{ ...page, 273: starts, 279: starts.map((_, i) => (i ? 0 : 8)) }]);
+  browser(false);
+  expect((await drawablePictures(new Blob([many]), "scan.tif")).pictures).toHaveLength(1);
+  // Two strips of 4 GB each, plain.
+  const long = tiff([{ 257: 2, 278: 1, 273: [8, 14], 279: [0xffffffff, 0xffffffff] }]);
+  await expect(firstPage(long)).rejects.toThrow("don't draw");
+  await expect(firstPage(tiff([{ 322: 0, 323: 0, 324: 8, 325: 6 }]))).rejects.toThrow("Not a picture we draw");
+  // Tiles of 60,000 a side for a picture of 2 × 1.
+  await expect(firstPage(tiff([{ 322: 60_000, 323: 60_000, 324: 8, 325: 6 }]))).rejects.toThrow(
+    "Not a picture we draw",
+  );
+});
+
+test("what no check foresees ends with the worker: the pages already drawn stay", async () => {
+  browser(false);
+  const real = globalThis.setTimeout;
+  // The seconds a picture has, none of which this file needs to wait for.
+  globalThis.setTimeout = ((run: () => void, ms: number) => real(run, ms > 10_000 ? 300 : ms)) as typeof setTimeout;
+  try {
+    // A fax of nothing but zeros, a code UTIF goes on reading, from its start again at each bit.
+    const fax = { 258: 1, 259: 4, 262: 0, 277: 1 };
+    const zeros = new Uint8Array(200_000);
+    const before = [workers, ended];
+    await expect(drawablePictures(new Blob([tiff([fax], { packed: [[zeros]] })]), "fax.tif")).rejects.toThrow(
+      "takes too long",
+    );
+    expect([workers, ended]).toEqual([(before[0] ?? 0) + 1, workers]);
+    const scan = new Blob([tiff([{}, fax, {}], { packed: [[Uint8Array.of(1, 2, 3, 4, 5, 6)], [zeros]] })]);
+    const { pictures, left } = await drawablePictures(scan, "fax.tif");
+    expect([pictures.length, left]).toEqual([1, 2]);
+  } finally {
+    globalThis.setTimeout = real;
+  }
+});
+
+test("a scan shows a thousand pages at most, and how many are left", async () => {
+  browser(false);
+  const scan = new Blob([tiff(Array.from({ length: 1_200 }, () => ({})))]);
+  const { pictures, left } = await drawablePictures(scan, "scan.tif");
+  expect([pictures.length, left]).toEqual([1_000, 200]);
+});
+
+test("each kind of file is decoded by the worker, a CMYK scan and an iPhone's photo too", async () => {
+  browser(false);
+  const cmyk = tiff([{ 262: 5, 277: 4 }], { packed: [[Uint8Array.of(0, 0, 0, 0, 0, 0, 0, 255)]] });
+  for (const [name, bytes] of [
+    ["print.tif", cmyk],
+    ["IMG_1.HEIC", await fixture("four-colors.heic")],
+    ["poster.psd", psd(3, 3, [0, 0, 10, 20, 30, 40, 50, 60])],
+  ] as const) {
+    const { pictures } = await drawablePictures(new Blob([bytes as Uint8Array<ArrayBuffer>]), name);
+    expect(pictures).toHaveLength(1);
+  }
+  browser(true);
+  // What the browser draws itself never starts one.
+  const before = workers;
+  await drawablePictures(new Blob([await fixture("four-colors.heic")]), "IMG_1.HEIC");
+  expect(workers).toBe(before);
 });
 
 test("a font's own characters are told from the ones the browser fills in", () => {
@@ -190,6 +401,14 @@ test("a Photoshop file shows the flat picture it keeps, plain or packed, and say
   expect(() => psdPixels(psd(3, 3, [0, 0, 10, 20, 30, 40, 50]))).toThrow("cut short");
   expect(() => psdPixels(psd(3, 3, [0, 1]))).toThrow("cut short");
   expect(() => psdPixels(psd(3, 3, [0, 1, 0, 0, 0, 0, 0, 0]))).toThrow("cut short");
+});
+
+test("a Photoshop file whose resource says a size past 2 GB is never read backwards", async () => {
+  browser(false);
+  const crafted = psd(3, 3, [0, 0, 10, 20, 30, 40, 50, 60]);
+  // As 32 signed bits, a step back to the start of the resource itself.
+  new DataView(crafted.buffer).setUint32(Buffer.from(crafted).indexOf("8BIM") + 8, 0xfffffff4);
+  expect((await drawablePictures(new Blob([crafted]), "poster.psd")).pictures).toHaveLength(1);
 });
 
 test("a raw file's largest ordinary JPEG is found, never the sensor's own data", async () => {

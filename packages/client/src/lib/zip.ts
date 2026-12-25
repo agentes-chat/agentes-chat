@@ -25,8 +25,12 @@ const CENTRAL = 0x02014b50;
 const MAX32 = 0xffffffff;
 
 /** Inflates `data`, stopping as soon as it passes `max` bytes (a zip bomb declares a small size). */
-async function inflate(data: Blob, max: number): Promise<Uint8Array> {
-  const reader = data.stream().pipeThrough(new DecompressionStream("deflate-raw")).getReader();
+export async function inflate(
+  data: Blob,
+  max: number,
+  format: "deflate-raw" | "deflate" = "deflate-raw",
+): Promise<Uint8Array> {
+  const reader = data.stream().pipeThrough(new DecompressionStream(format)).getReader();
   const parts: Uint8Array[] = [];
   let size = 0;
   for (;;) {
