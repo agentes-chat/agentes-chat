@@ -34,7 +34,7 @@ export const MAX_HOLDS_PER_AGENT = 10;
 /** How far ahead a hold may end at most: a time's hold must end, and a week covers a weekend or a campaign. */
 export const HOLD_MAX_MS = 7 * 24 * 3600_000;
 /** How long an ended hold is still told to its agent, in its tool's description. */
-const ENDED_TOLD_MS = 7 * 24 * 3600_000;
+export const ENDED_TOLD_MS = 7 * 24 * 3600_000;
 /** The outbox job that wakes an agent whose programs ended with a restart (`wakeForRestartedHolds`). */
 export const HOLDS_RESTARTED_JOB = "machine.holds_restarted";
 /** Agents are woken spread over this long: a host's reboot brings back many computers at once. */
@@ -293,19 +293,23 @@ export async function releaseHold(
  * The computer said hello: each live hold here it doesn't hold any more ended there (the reason it gives), or with a
  * restart; a time's hold is taken again for its time left; one it holds that ended here ends there too, and a person's
  * Stop while it was away stops its program or browser then. A runner before `KEEP_RUNNING_PROTOCOL` (no `call`) holds
- * none. Each agent whose program or browser ended with a restart is woken to start it again.
+ * none. Each agent whose program or browser ended with a restart is woken to start it again. `heardAt`: when the hello
+ * came. A hold taken since isn't in it, and lives.
  */
 export async function reconcileHolds(
   deps: Deps & { call: Call | null },
   machineId: string,
   reported: RunnerHolds | undefined,
+  heardAt = new Date(),
 ): Promise<void> {
   const { call } = deps;
   await expire(deps, eq(machineHolds.machineId, machineId));
   const live = await deps.db
     .select()
     .from(machineHolds)
-    .where(and(eq(machineHolds.machineId, machineId), isNull(machineHolds.endedAt)));
+    .where(
+      and(eq(machineHolds.machineId, machineId), isNull(machineHolds.endedAt), lte(machineHolds.updatedAt, heardAt)),
+    );
   const held = new Set(reported?.live ?? []);
   const ended = new Map((reported?.ended ?? []).map((e) => [e.id, e.reason]));
   for (const row of live) {

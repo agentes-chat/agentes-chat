@@ -164,6 +164,11 @@ off until somebody wrote to it.
   the run that last kept one of them (a routine's: where it reports), for whoever is behind that run. An agent that can't
   answer there any more is woken in the DM it has with its owner, for nobody; with none, not at all, since a new DM
   would show up empty in the owner's list.
+- The notice's message is served to whoever reads that conversation, so it names only what was kept in it and counts the
+  rest, which `keep_running` lists.
+- A computer that went away again is looked for from a minute to an hour apart, for the seven days an ended hold is told
+  to its agent: its next hello has nothing live to end, so it would queue no wake.
+- A hold taken after the hello came isn't in it, and isn't ended by it.
 - The job is queued in the transaction that ends the holds. It leaves out what the agent kept again meanwhile, by its
   command or its name, and wakes nobody when nothing is left.
 - The server runs nothing by itself: the agent does, under its own approvals level, after looking at what already runs

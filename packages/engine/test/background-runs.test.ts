@@ -1034,6 +1034,7 @@ test("a program its run kept is started again, after a restart, where the routin
   await f.db.update(schema.agentRuns).set({ status: "done" }).where(eq(schema.agentRuns.id, run.id));
   await f.db.update(schema.agents).set({ ownerUserId: f.owner.id }).where(eq(schema.agents.id, f.agent.id));
   const { machineId } = await pairMachine(f, f.owner.id, f.org.id);
+  await f.db.update(schema.machines).set({ online: true, lastSeenAt: new Date() });
   const restarted = async (pid: number) => {
     const [hold] = await f.db
       .insert(schema.machineHolds)
