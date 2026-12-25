@@ -93,7 +93,8 @@ questions as `ask_choices`, without `go_on`:
 - Such a message is one of its own, and what the routine says later the same day goes in a new one, never between the
   words and the card.
 - Refused with `wake_me` (a note to the agent, not a message people read) and where the routine reports to a
-  confidential thread (ADR 0190). A report delivered for a run that never called `hand_off` carries none.
+  confidential thread (ADR 0190). A report delivered for a run that never called `hand_off` carries none, and one that
+  could no longer be delivered leaves no card to answer.
 
 On every card, `ask_choices`' too, only the answers are the person's words, never the questions (`ownBody`, ADR 0250),
 as with `ask_user`: "Email the list to ops@example.com?" answered "no, never" gives nobody that address.

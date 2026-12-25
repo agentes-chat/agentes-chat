@@ -2295,7 +2295,7 @@ export async function updateRoutine(
   const row = await db.transaction(async (tx) => {
     const [updated] = await tx
       .update(routines)
-      .set({ ...set, updatedAt: new Date() })
+      .set({ ...set, ...(patch.active === false ? { pausedReason: pausedByThem() } : {}), updatedAt: new Date() })
       .where(and(eq(routines.id, current.id), eq(routines.orgId, orgId)))
       .returning();
     if (!updated) throw new NotFoundError("Routine not found");
@@ -2491,6 +2491,12 @@ export async function setRoutineActive(
   return view as RoutineView;
 }
 
+/**
+ * A pause by a person or an operator is theirs from then on, also of a routine its agent had ended (`done`): that end's
+ * Undo no longer turns it on. Read at the write: the end may come between.
+ */
+const pausedByThem = () => sql`nullif(${routines.pausedReason}, 'done')`;
+
 /** A pause or resume once it is allowed: `actorId` is who did it, null for an operator. */
 async function switchRoutine(deps: RoutineDeps, current: RoutineRow, active: boolean, actorId: string | null) {
   const { orgId, id } = current;
@@ -2501,7 +2507,12 @@ async function switchRoutine(deps: RoutineDeps, current: RoutineRow, active: boo
   const nextRunAt = active && current.triggerType === "schedule" ? nextRoutineTime(current, new Date()) : null;
   const [row] = await deps.db
     .update(routines)
-    .set({ active, nextRunAt, updatedAt: new Date(), ...(active ? { pausedReason: null, failuresInRow: 0 } : {}) })
+    .set({
+      active,
+      nextRunAt,
+      updatedAt: new Date(),
+      ...(active ? { pausedReason: null, failuresInRow: 0 } : { pausedReason: pausedByThem() }),
+    })
     .where(eq(routines.id, id))
     .returning();
   if (!active) {
@@ -2550,7 +2561,7 @@ export async function setRoutinePausedByOperator(deps: RoutineDeps, orgId: strin
     .from(routines)
     .where(and(eq(routines.id, id), eq(routines.orgId, orgId), isNull(routines.deletedAt)));
   if (!current) return null;
-  if (current.active === paused) {
+  if (current.active === paused || (paused && current.pausedReason === "done")) {
     await switchRoutine(deps, current, !paused, null);
     await recordAudit(deps.db, {
       orgId,

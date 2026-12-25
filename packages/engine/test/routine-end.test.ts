@@ -13,12 +13,16 @@ import {
   getArtifact,
   getRoutineView,
   isTrustedMessage,
+  listDeletedArtifacts,
+  NotFoundError,
   postPersonMessage,
   type RoutineInput,
   receiveRoutineHook,
   redoAgentAction,
   setRoutineActive,
+  setRoutinePausedByOperator,
   undoAgentAction,
+  updateRoutine,
 } from "../src";
 import { runAuthorityById } from "../src/authority";
 import { typedFor } from "../src/context/asked";
@@ -224,6 +228,20 @@ describe("choices", () => {
     expect(await messagesIn(f, f.general.id)).toEqual([]);
   });
 
+  test("a message that couldn't go leaves no card to answer", async () => {
+    const results = await handingOff([{ message: LATE, choices: CHOICES }]);
+    const routine = await channelRoutine(f);
+    await fire(f, routine.id, new Date(), "schedule");
+    // Off, in the moment before its run is stopped.
+    await f.db.update(schema.routines).set({ active: false }).where(eq(schema.routines.id, routine.id));
+    await drainOutbox(f.db, f.handlers);
+    expect(results[0]).toContain("the routine was paused");
+    const [card] = await cards();
+    await expect(pick(f.owner.id, card?.id, { picks: [0] })).rejects.toThrow(NotFoundError);
+    expect(await listDeletedArtifacts(f.db, f.owner.id, f.org.id)).toEqual([]);
+    expect(await messagesIn(f, f.general.id)).toEqual([]);
+  });
+
   test("a confidential conversation takes no card", async () => {
     const results = await handingOff([{ message: LATE, choices: CHOICES }]);
     const root = await postPersonMessage({ db: f.db, pubsub: f.pubsub }, f.owner.id, f.org.id, f.general.id, {
@@ -328,7 +346,8 @@ describe("end_routine", () => {
     await run(routine.id);
     const [receipt] = await f.db.select().from(schema.agentActions);
     const deps = { db: f.db, pubsub: f.pubsub, services: { routines: routineDeps(f) } };
-    const undo = () => undoAgentAction(deps, f.owner.id, f.org.id, receipt?.id ?? "");
+    const undo = (id = receipt?.id ?? "", now = new Date()) =>
+      undoAgentAction({ ...deps, now: () => now }, f.owner.id, f.org.id, id);
     const redo = () => redoAgentAction(deps, f.owner.id, f.org.id, receipt?.id ?? "");
     return { routine, undo, redo };
   };
@@ -339,6 +358,56 @@ describe("end_routine", () => {
     await setRoutineActive(routineDeps(f), f.owner.id, f.org.id, routine.id, false);
     await expect(undo()).rejects.toMatchObject({ code: "action.changed_since" });
     expect((await routineRow(f, routine.id)).active).toBe(false);
+  });
+
+  test.each([
+    ["pressed", (id: string) => setRoutineActive(routineDeps(f), f.owner.id, f.org.id, id, false)],
+    ["asked as a change", (id: string) => updateRoutine(routineDeps(f), f.owner.id, f.org.id, id, { active: false })],
+    ["of an operator", (id: string) => setRoutinePausedByOperator(routineDeps(f), f.org.id, id, true)],
+  ])("a pause %s on a routine that already ended holds: Undo is refused", async (_, pause) => {
+    const { routine, undo } = await ended();
+    await pause(routine.id);
+    expect(await routineRow(f, routine.id)).toMatchObject({ active: false, pausedReason: null });
+    await expect(undo()).rejects.toMatchObject({ code: "action.changed_since" });
+    expect((await routineRow(f, routine.id)).active).toBe(false);
+  });
+
+  test("a pause leaves any other reason a routine is off", async () => {
+    const { routine } = await ended();
+    await f.db.update(schema.routines).set({ pausedReason: "failing" }).where(eq(schema.routines.id, routine.id));
+    await setRoutineActive(routineDeps(f), f.owner.id, f.org.id, routine.id, false);
+    expect((await routineRow(f, routine.id)).pausedReason).toBe("failing");
+  });
+
+  test("ended again, only the newer receipt undoes it", async () => {
+    const { routine, undo } = await ended([{ message: DONE, end_routine: true }]);
+    await setRoutineActive(routineDeps(f), f.owner.id, f.org.id, routine.id, true);
+    await run(routine.id);
+    const receipts = await f.db.select().from(schema.agentActions).orderBy(schema.agentActions.createdAt);
+    expect(receipts).toHaveLength(2);
+    await expect(undo(receipts[0]?.id)).rejects.toMatchObject({ code: "action.changed_since" });
+    expect((await routineRow(f, routine.id)).active).toBe(false);
+    await undo(receipts[1]?.id);
+    expect((await routineRow(f, routine.id)).active).toBe(true);
+  });
+
+  test("an end redone after a newer one is the one to undo", async () => {
+    const { routine, undo, redo } = await ended([{ message: DONE, end_routine: true }]);
+    await undo();
+    await run(routine.id);
+    const receipts = await f.db.select().from(schema.agentActions).orderBy(schema.agentActions.createdAt);
+    await undo(receipts[1]?.id);
+    await redo();
+    await undo();
+    expect((await routineRow(f, routine.id)).active).toBe(true);
+  });
+
+  test("a redone end keeps its days of Undo", async () => {
+    const { routine, undo, redo } = await ended();
+    await undo();
+    await redo();
+    await undo(undefined, new Date(Date.now() + 6 * 24 * 3600_000));
+    expect((await routineRow(f, routine.id)).active).toBe(true);
   });
 
   test("undone, ended again and undone again; what it says once back is a message of its own", async () => {
@@ -352,58 +421,75 @@ describe("end_routine", () => {
     expect((await messagesIn(f, f.general.id)).map((m) => m.body)).toEqual([DONE, "Back again.\n\nAnd again."]);
   });
 
-  test.each(["works on", "speaks at the same moment"])(
-    "a call of another group whose run %s is kept, and runs once the routine is back on",
-    async (when) => {
-      const other = { message: "Group 8 is done." };
-      await handingOff([{ message: DONE, end_routine: true }, other, other]);
-      const hooks = { publicUrl: "https://agentes.test", secret: SECRET };
-      const deps = { ...routineDeps(f), hooks };
-      const routine = await createRoutine(deps, f.owner.id, f.org.id, {
-        name: "Transfers",
-        agentId: f.agent.id,
-        prompt: "Say when each one finishes.",
-        target: { type: "channel", channelId: f.general.id },
-        trigger: { type: "webhook", groupBy: "id" },
-      });
-      const view = await getRoutineView(f.db, f.owner.id, f.org.id, routine.id, hooks);
-      const token = (view.trigger.type === "webhook" ? view.trigger.url : null)?.split("/api/hooks/")[1] ?? "";
-      for (const id of [7, 8]) {
-        const answer = await receiveRoutineHook(
-          { db: f.db, hooks, keyWrappers: [f.keyWrapper], rateLimiter: createMemoryRateLimiter() },
-          {
-            token,
-            headers: new Headers({ "content-type": "application/json" }),
-            read: async () => new TextEncoder().encode(JSON.stringify({ id })),
-          },
-        );
-        if (answer.status !== 202 || !answer.runId) throw new Error("not taken");
-        await executeRoutineRun(deps, answer.runId);
-      }
-      const jobs = await f.db.select().from(schema.outbox).where(eq(schema.outbox.kind, "agent_run.execute"));
-      if (when === "works on")
-        await f.db
-          .update(schema.outbox)
-          .set({ nextAttemptAt: new Date(Date.now() + 3600_000) })
-          .where(eq(schema.outbox.id, jobs[1]?.id ?? ""));
-      await drainOutbox(f.db, f.handlers);
-      const ended = (await f.db.select().from(schema.routineRuns)).map((r) => [
-        r.status,
-        r.code,
-        r.event?.held === true,
-      ]);
-      expect(ended.sort()).toEqual([
-        ["canceled", "paused", false],
-        ["queued", null, true],
-        ["reported", null, false],
-      ]);
-      const working = await f.db.select().from(schema.agentRuns).where(eq(schema.agentRuns.status, "queued"));
-      expect(working).toEqual([]);
-      await setRoutineActive(deps, f.owner.id, f.org.id, routine.id, true);
-      await drainOutbox(f.db, f.handlers);
-      expect((await messagesIn(f, f.general.id)).map((m) => m.body)).toEqual([DONE, "Group 8 is done."]);
-    },
-  );
+  /** A webhook routine called for 7, then for 8, both runs started; `groupBy`: each call is a group of its own. */
+  const called = async (inputs: Record<string, unknown>[], groupBy: string | null) => {
+    const results = await handingOff(inputs);
+    const hooks = { publicUrl: "https://agentes.test", secret: SECRET };
+    const deps = { ...routineDeps(f), hooks };
+    const routine = await createRoutine(deps, f.owner.id, f.org.id, {
+      name: "Transfers",
+      agentId: f.agent.id,
+      prompt: "Say when each one finishes.",
+      target: { type: "channel", channelId: f.general.id },
+      trigger: { type: "webhook", groupBy },
+    });
+    const view = await getRoutineView(f.db, f.owner.id, f.org.id, routine.id, hooks);
+    const token = (view.trigger.type === "webhook" ? view.trigger.url : null)?.split("/api/hooks/")[1] ?? "";
+    for (const id of [7, 8]) {
+      const answer = await receiveRoutineHook(
+        { db: f.db, hooks, keyWrappers: [f.keyWrapper], rateLimiter: createMemoryRateLimiter() },
+        {
+          token,
+          headers: new Headers({ "content-type": "application/json" }),
+          read: async () => new TextEncoder().encode(JSON.stringify({ id })),
+        },
+      );
+      if (answer.status !== 202 || !answer.runId) throw new Error("not taken");
+      await executeRoutineRun(deps, answer.runId);
+    }
+    const ends = async () =>
+      (await f.db.select().from(schema.routineRuns))
+        .map((r) => [r.status, r.code, r.event?.held === true])
+        .sort((a, b) => String(a[0]).localeCompare(String(b[0])));
+    return { results, routine, deps, ends };
+  };
+  const NEXT = { message: "Transfer 8 is done." };
+
+  test("a routine that groups its webhook's calls isn't ended by one group's run, which is told why", async () => {
+    const { results, routine } = await called([{ message: DONE, end_routine: true }, NEXT], "id");
+    await drainOutbox(f.db, f.handlers);
+    expect(results.filter((r) => r.includes("ending it would end it for every group"))).toHaveLength(1);
+    expect(await routineRow(f, routine.id)).toMatchObject({ active: true, pausedReason: null });
+    expect(await f.db.select().from(schema.agentActions)).toEqual([]);
+    expect((await messagesIn(f, f.general.id)).map((m) => m.body)).toEqual([NEXT.message]);
+  });
+
+  test("a call that waited behind the run that ended the routine is kept, and runs once it is back on", async () => {
+    const { routine, deps, ends } = await called([{ message: DONE, end_routine: true }, NEXT], null);
+    await drainOutbox(f.db, f.handlers);
+    expect(await ends()).toEqual([
+      ["canceled", "paused", false],
+      ["queued", null, true],
+      ["reported", null, false],
+    ]);
+    await setRoutineActive(deps, f.owner.id, f.org.id, routine.id, true);
+    await drainOutbox(f.db, f.handlers);
+    expect((await messagesIn(f, f.general.id)).map((m) => m.body)).toEqual([DONE, NEXT.message]);
+  });
+
+  test("a run that speaks in the instant after a pause keeps its calls for the resume", async () => {
+    const { routine, deps, ends } = await called([NEXT, NEXT, NEXT, NEXT], "id");
+    await f.db.update(schema.routines).set({ active: false }).where(eq(schema.routines.id, routine.id));
+    await drainOutbox(f.db, f.handlers);
+    expect((await ends()).filter(([status]) => status === "canceled")).toEqual([
+      ["canceled", "paused", false],
+      ["canceled", "paused", false],
+    ]);
+    expect(await messagesIn(f, f.general.id)).toEqual([]);
+    await setRoutineActive(deps, f.owner.id, f.org.id, routine.id, true);
+    await drainOutbox(f.db, f.handlers);
+    expect((await messagesIn(f, f.general.id)).map((m) => m.body).join()).toContain(NEXT.message);
+  });
 
   test("a paused routine run by hand and a one-off have nothing to end: only the message goes", async () => {
     const paused = { message: "Finished.", end_routine: true };

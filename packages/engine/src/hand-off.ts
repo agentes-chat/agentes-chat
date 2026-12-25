@@ -1,5 +1,5 @@
 import type { PubSub } from "@agenteschat/adapters";
-import { and, desc, type Executor, eq, gte, inArray, isNull, ne, schema, sql } from "@agenteschat/db";
+import { and, desc, type Executor, eq, gte, inArray, isNotNull, isNull, ne, schema, sql } from "@agenteschat/db";
 import type { SystemBlock } from "@agenteschat/providers";
 import { publishMessageActions, ROUTINE_END_UNDO_MS, recordAgentActions } from "./agent-actions";
 import {
@@ -33,6 +33,7 @@ import { runReadOutsideById } from "./outside";
 import { holdPastedError } from "./pasted-errors";
 import { locksTurn } from "./right-hand";
 import type { RoutineBrief } from "./routine-brief";
+import { WEBHOOK_EVENT } from "./routine-hooks";
 import { commitScriptReport, lockScriptDelivery } from "./routine-scripts/guards";
 import { personCanPost, type RoutinePausedReason } from "./routine-state";
 import type { RoutineDeps } from "./routines";
@@ -49,7 +50,7 @@ export const HAND_OFF_TOOL = "hand_off";
 /** A report, not a transcript: long enough for findings, why and what next. */
 export const MAX_HAND_OFF = 8000;
 
-const { agentActions, agentRuns, messages, routines, routineRuns } = schema;
+const { agentActions, agentRuns, artifacts, messages, routineHooks, routines, routineRuns } = schema;
 
 /** How long a routine's post grows with what it says again the same day: past it, the next goes as a new message. */
 export const ROUTINE_POST_MAX = MAX_HAND_OFF * 4;
@@ -408,6 +409,32 @@ async function handOffCard(
     if (error instanceof ValidationError) return { error: `The card can't be made: ${error.message}.` };
     throw error;
   }
+}
+
+/** Nobody was shown this card, so nobody answers it or finds it in the trash: the purge takes it next. */
+const dropCard = (db: Executor, orgId: string, card: ReportCard) =>
+  db
+    .update(artifacts)
+    .set({ deletedAt: new Date(0) })
+    .where(and(eq(artifacts.orgId, orgId), eq(artifacts.id, card.id)));
+
+/** Whether the run's routine is a webhook's that groups its calls: each group waits for its own thing. */
+async function servesGroups(ctx: ToolContext) {
+  const brief = await routineBriefOfRun(ctx.db, ctx);
+  if (!brief) return false;
+  const [grouped] = await ctx.db
+    .select({ id: routines.id })
+    .from(routines)
+    .innerJoin(routineHooks, eq(routineHooks.routineId, routines.id))
+    .where(
+      and(
+        eq(routines.orgId, ctx.orgId),
+        eq(routines.id, brief.routineId),
+        eq(routines.event, WEBHOOK_EVENT),
+        isNotNull(routineHooks.groupBy),
+      ),
+    );
+  return Boolean(grouped);
 }
 
 /** `hand_off`'s GIF (ADR 0091 addendum 2026-11-09), listed only when the agent may send one. */
@@ -814,7 +841,7 @@ export function createHandOffToolSource(deps: HandOffDeps): ToolSource {
         end_routine: {
           type: "boolean",
           description:
-            "True only when this routine was made to wait for one thing (a transfer to finish, an answer to arrive) and the message says it happened: the routine ends with it, and people can turn it back on. Never for a digest, a summary, a reminder or a watch with no end. Not with `wake_me`.",
+            "True only when this routine was made to wait for one thing (a transfer to finish, an answer to arrive) and the message says it happened: the routine ends with it, and people can turn it back on. Never for a digest, a summary, a reminder or a watch with no end. Not with `wake_me`, nor in a routine that groups its webhook's calls.",
         },
       },
       required: ["message"],
@@ -840,6 +867,13 @@ export function createHandOffToolSource(deps: HandOffDeps): ToolSource {
         return {
           content:
             "Choices and ending the routine go only with a message posted as-is: hand off without them, or without `wake_me`.",
+          isError: true,
+        };
+      }
+      if (ends && (await servesGroups(ctx))) {
+        return {
+          content:
+            "Not posted: this routine groups its webhook's calls, and ending it would end it for every group, not only this one. Hand off without `end_routine`. If the whole routine is over, say so in the message: people can pause it in Routines.",
           isError: true,
         };
       }
@@ -919,12 +953,14 @@ export function createHandOffToolSource(deps: HandOffDeps): ToolSource {
           { status: "canceled", code: "paused" },
         );
       }
-      if ("refused" in handed)
+      if ("refused" in handed) {
+        if (card) await dropCard(ctx.db, ctx.orgId, card);
         return {
           content: handed.refused ?? "",
           isError: true,
           ...("stale" in handed ? { data: { staleScript: true } } : {}),
         };
+      }
       await publishDelivery(deps.pubsub, handed.delivered);
       if (handed.ended) {
         await publishMessageActions({ db: ctx.db, pubsub: deps.pubsub }, ctx.orgId, handed.delivered.message.id);

@@ -1,6 +1,13 @@
 import type { PubSub } from "@agenteschat/adapters";
 import { and, type Database, desc, eq, gt, gte, isNull, ne, or, schema, sql } from "@agenteschat/db";
-import { actionsFor, actionView, noteOnMessage, publishMessageActions, UNDO_WINDOW_MS } from "./agent-actions";
+import {
+  actionsFor,
+  actionView,
+  noteOnMessage,
+  publishMessageActions,
+  ROUTINE_END_UNDO_MS,
+  UNDO_WINDOW_MS,
+} from "./agent-actions";
 import { getAgent } from "./agents";
 import { editsAgent, managesAgent, ownsAgent } from "./audience";
 import { recordAudit } from "./audit";
@@ -311,6 +318,27 @@ async function knownWikiVersion(db: Database, a: Row) {
   return v;
 }
 
+/** A receipt of a routine its agent ended (`hand_off`'s `end_routine`). */
+const endsRoutine = (a: Row) => a.kind === "routine.updated" && obj(a.params).ended === true;
+
+/** Whether the routine ended again after this receipt's end (or its Redo). */
+async function endedSince(db: Database, a: Row) {
+  const [last] = await db
+    .select({ id: agentActions.id })
+    .from(agentActions)
+    .where(
+      and(
+        eq(agentActions.orgId, a.orgId),
+        eq(agentActions.kind, a.kind),
+        eq(agentActions.targetId, a.targetId),
+        sql`${agentActions.params}->>'ended' = 'true'`,
+      ),
+    )
+    .orderBy(desc(sql`coalesce(${agentActions.redoneAt}, ${agentActions.createdAt})`))
+    .limit(1);
+  return last?.id !== a.id;
+}
+
 const handlers: Record<string, Handler> = {
   async "issue.created"(deps, a, userId, direction) {
     const actor = { type: "person" as const, userId };
@@ -426,9 +454,11 @@ const handlers: Record<string, Handler> = {
   async "routine.updated"(deps, a, userId, direction) {
     const row = await routineRow(deps.db, a.orgId, a.targetId);
     if (!row || row.deletedAt) throw new NotFoundError("The routine is gone", "action.target_gone");
-    // Turned on again and paused since: that pause is someone's own, not the end this receipt undoes.
-    const ended = obj(a.params).ended === true;
-    if (ended && direction === "undo" && row.pausedReason !== "done") throw changedSince();
+    // Turned on again and paused since: that pause is someone's own, not the end this receipt undoes. Ended again
+    // since: that end is its own receipt's.
+    const ended = endsRoutine(a);
+    if (ended && direction === "undo" && (row.pausedReason !== "done" || (await endedSince(deps.db, a))))
+      throw changedSince();
     const [from, to] = direction === "undo" ? [obj(a.after), obj(a.before)] : [obj(a.before), obj(a.after)];
     // The methods its webhook address answers, its grouping and its trust are kept with the address, not on the routine.
     const { methods: fromMethods, groupBy: fromGroupBy, trusted: fromTrusted, ...fromRow } = from;
@@ -725,7 +755,8 @@ async function toggle(deps: AgentUndoDeps, userId: string, orgId: string, id: st
   const handler = handlers[a.kind];
   if (!handler) throw new ConflictError("This can't be undone", "action.not_undoable");
   // Claim first: two clicks never invert twice.
-  const until = new Date(now.getTime() + UNDO_WINDOW_MS);
+  const window = direction === "redo" && endsRoutine(a) ? ROUTINE_END_UNDO_MS : UNDO_WINDOW_MS;
+  const until = new Date(now.getTime() + window);
   const claimed = await deps.db
     .update(agentActions)
     .set(
