@@ -1,4 +1,7 @@
 import { randomBytes, randomInt, randomUUID } from "node:crypto";
+import { mkdtemp, readdir, rm, writeFile } from "node:fs/promises";
+import os from "node:os";
+import path from "node:path";
 import {
   type ExecVault,
   PASSWORD_CLASSES,
@@ -10,8 +13,13 @@ import {
   type VaultTypeRefusal,
 } from "@agenteschat/adapters/machine-protocol";
 import {
+  CERTIFICATE_TYPES,
+  type CertificateType,
+  type CertificateValue,
+  certificatePasswordName,
   generateSecretKeyPair,
   isReservedSecretName,
+  MAX_CERTIFICATE_BOX_BYTES,
   madePasswordAad,
   openSecret,
   parseSecretBox,
@@ -25,10 +33,11 @@ import {
 } from "@agenteschat/adapters/secret-box";
 import { parseVaultRule, type VaultOriginRule } from "@agenteschat/adapters/vault/site";
 import { RunnerError } from "./errors";
+import { pidAlive } from "./lock";
 
 /**
- * What the Vault leaves on a computer (ADR 0144), all of it in this process's memory, never on disk, never in a
- * log, an argument list or an error:
+ * What the Vault leaves on a computer (ADR 0144), all of it in this process's memory, never on disk (but a
+ * certificate's file, while its one command runs: `openExecKeys`), never in a log, an argument list or an error:
  *
  * - One-use keys (`vault.key`): the server seals a login's password or a key's value to one, for one agent and one
  *   use (`vaultAad`). A key opens for two minutes and goes at its first use, whether the box opens or not; an agent
@@ -239,7 +248,14 @@ export class VaultOpening {
     private readonly alsoArm: string[] = [],
   ) {}
 
-  async open(keyId: string, box: SecretBox, use: VaultUse, label: string): Promise<string> {
+  /** `hides`: what of the value is redacted when it isn't the value as it is (a certificate's parts). */
+  async open(
+    keyId: string,
+    box: SecretBox,
+    use: VaultUse,
+    label: string,
+    hides = (value: string) => [{ name: label, value }],
+  ): Promise<string> {
     const purpose = vaultUsePurpose(use);
     const id = `${keyId}|${purpose}|${box.epk}|${box.iv}|${box.ct}`;
     const known = this.values.get(id);
@@ -256,7 +272,8 @@ export class VaultOpening {
       throw new RunnerError("bad_request", BOX_MISMATCH);
     }
     this.values.set(id, value);
-    for (const agent of [this.agentId, ...this.alsoArm]) this.vault.arm(agent, label, value);
+    for (const agent of [this.agentId, ...this.alsoArm])
+      for (const part of hides(value)) this.vault.arm(agent, part.name, part.value);
     return value;
   }
 
@@ -324,7 +341,10 @@ export async function sealMadePassword(
 // ── Commands: keys for one `exec` ──────────────────────────────────────────
 
 /** `exec`'s `vault`, checked whole before anything opens: the key, and each name once, none reserved. */
-export function parseExecVault(raw: unknown): { keyId: string; keys: { name: string; box: SecretBox }[] } {
+export function parseExecVault(raw: unknown): {
+  keyId: string;
+  keys: { name: string; box: SecretBox; file?: CertificateType }[];
+} {
   const bad = (why: string) => new RunnerError("bad_request", `Vault keys for this command: ${why}`);
   if (typeof raw !== "object" || raw === null) throw bad("expected { keyId, keys }");
   const v = raw as Partial<ExecVault>;
@@ -337,30 +357,88 @@ export function parseExecVault(raw: unknown): { keyId: string; keys: { name: str
     const name = typeof k?.name === "string" ? k.name : "";
     if (!SECRET_NAME.test(name)) throw bad(`${name.slice(0, 64) || "a key"} isn't a variable name (UPPER_SNAKE)`);
     if (isReservedSecretName(name)) throw bad(`${name} is a name a key can't have`);
-    if (seen.has(name)) throw bad(`${name} is there twice`);
-    seen.add(name);
-    const box = parseSecretBox(k?.box);
+    const file = k.file === undefined ? undefined : CERTIFICATE_TYPES.find((type) => type === k.file);
+    if (k.file !== undefined && !file) throw bad(`${name} is a kind of file this computer doesn't know`);
+    for (const taken of file ? [name, certificatePasswordName(name)] : [name]) {
+      if (seen.has(taken)) throw bad(`${taken} is there twice`);
+      seen.add(taken);
+    }
+    const box = parseSecretBox(k?.box, file ? MAX_CERTIFICATE_BOX_BYTES : undefined);
     if (!box) throw bad(`${name}'s sealed value is malformed`);
-    return { name, box };
+    return { name, box, ...(file ? { file } : {}) };
   });
   return { keyId: v.keyId, keys };
 }
 
-/** Opens a command's keys with its agent's one-use key; each value goes into that command's environment only. */
+function certificateOf(value: string): CertificateValue {
+  try {
+    const { file, password } = JSON.parse(value) as CertificateValue;
+    return { file: String(file), password: String(password ?? "") };
+  } catch {
+    // Never the parser's own words: they quote the value.
+    throw new RunnerError("bad_request", BOX_MISMATCH);
+  }
+}
+
+/** What a command's output may not show of a certificate: its password, and a .pem's lines, which are its key. */
+function certificateHides(name: string, type: CertificateType, value: string): { name: string; value: string }[] {
+  const { file, password } = certificateOf(value);
+  const lines = type === "pem" ? Buffer.from(file, "base64").toString("latin1").split(/\s+/) : [];
+  return [
+    { name: certificatePasswordName(name), value: password },
+    // Shorter ones could be ordinary words.
+    ...lines.filter((line) => /^[A-Za-z0-9+/=]{16,}$/.test(line)).map((line) => ({ name, value: line })),
+  ];
+}
+
+const CERTIFICATE_DIR = /^agentes-cert-(\d+)-/;
+
+/**
+ * Deletes the certificates that commands of a process now gone left behind (it was killed while one ran). Called as a
+ * process starts, before any command of its own. Never as root: the folders are agents', who could swap one for a link.
+ */
+export async function sweepCertificates(tmp = os.tmpdir()): Promise<void> {
+  if (process.getuid?.() === 0) return;
+  for (const name of await readdir(tmp).catch(() => [])) {
+    const pid = Number(CERTIFICATE_DIR.exec(name)?.[1]);
+    if (pid && (pid === process.pid || !pidAlive(pid)))
+      await rm(path.join(tmp, name), { recursive: true, force: true }).catch(() => {});
+  }
+}
+
+/**
+ * Opens a command's keys with its agent's one-use key; each value goes into that command's environment only. A
+ * certificate is a file, so it is written for this command, in a folder only the agent's user reads: `close` deletes
+ * it, and the caller always calls it once the command ended, however it did.
+ */
 export async function openExecKeys(
   vault: RunnerVault,
   agentId: string,
   parsed: ReturnType<typeof parseExecVault>,
-): Promise<{ name: string; value: string }[]> {
+): Promise<{ env: Record<string, string>; close: () => Promise<void> }> {
   const opening = new VaultOpening(vault, agentId);
+  const env: Record<string, string> = {};
+  let dir: string | null = null;
+  // Windows keeps a file open a moment after its program ended.
+  const close = async () => {
+    if (dir) await rm(dir, { recursive: true, force: true, maxRetries: 5 }).catch(() => {});
+  };
   try {
-    const out: { name: string; value: string }[] = [];
-    for (const k of parsed.keys) {
-      const value = await opening.open(parsed.keyId, k.box, { kind: "env", name: k.name }, k.name);
-      out.push({ name: k.name, value });
+    for (const { name, box, file } of parsed.keys) {
+      if (!file) {
+        env[name] = await opening.open(parsed.keyId, box, { kind: "env", name }, name);
+        continue;
+      }
+      const hides = (value: string) => certificateHides(name, file, value);
+      const certificate = certificateOf(await opening.open(parsed.keyId, box, { kind: "cert", name }, name, hides));
+      dir ??= await mkdtemp(path.join(os.tmpdir(), `agentes-cert-${process.pid}-`));
+      env[name] = path.join(dir, `${name.toLowerCase()}.${file}`);
+      env[certificatePasswordName(name)] = certificate.password;
+      await writeFile(env[name], Buffer.from(certificate.file, "base64"), { mode: 0o600 });
     }
-    return out;
+    return { env, close };
   } catch (err) {
+    await close();
     if (err instanceof VaultRefusal) throw new RunnerError("not_found", err.message);
     throw err;
   } finally {
