@@ -615,3 +615,78 @@ describe("Tarefas: moving a card", () => {
     expect((await api.issues.get(ORG_ID, 131)).priority).toBe("normal");
   });
 });
+
+describe("tasks nobody touched for a month", () => {
+  const daysAgo = (n: number) => new Date(Date.now() - n * 86_400_000 - 60_000).toISOString();
+  const count = () => document.querySelector<HTMLElement>(".issues-countlink[aria-pressed]");
+  const stateOf = (n: number) => cardOf(n)?.querySelector(".issue-card__state");
+  const cards = () => [...document.querySelectorAll<HTMLElement>("[data-card]")].map((c) => c.dataset.card).sort();
+  /** These tasks idle for these many days. */
+  function idleApi(state: ReturnType<typeof seedState>, days: Record<number, number>, over: Partial<Issue> = {}) {
+    const api = createFakeApi(state);
+    const { list } = api.issues;
+    api.issues.list = async (orgId, { idle, ...filters } = {}) =>
+      (await list(orgId, filters))
+        .map((i) => (days[i.number] ? { ...i, ...over, idleSince: daysAgo(days[i.number] ?? 0) } : i))
+        .filter((i) => !idle || i.idleSince);
+    api.issues.idleCount = async () => Object.keys(days).length;
+    return api;
+  }
+  const idle = (state = seedState()) => go(state, idleApi(state, { 131: 47, 132: 63 }));
+
+  test("each says for how long after who has it, in quiet words; the list and the link's name too", async () => {
+    await idle();
+    expect(stateOf(131)?.textContent).toBe("Sem movimento há 47 dias");
+    expect(stateOf(131)?.getAttribute("data-tone")).toBe("rest");
+    expect(stateOf(131)?.previousElementSibling?.classList.contains("ac-who")).toBe(true);
+    expect(cardOf(131).getAttribute("aria-label")).toEndWith(", Sem movimento há 47 dias");
+    expect(stateOf(128)).toBeNull();
+    cleanup();
+    await idle(seedState({ issuesView: view({ layout: "list" }) }));
+    expect(stateOf(132)?.textContent).toBe("Sem movimento há 63 dias");
+  });
+
+  test("what an agent does on it is said instead", async () => {
+    const state = seedState();
+    const work = { agentId: ADA_ID, runId: "run-1", state: "running" as const, since: daysAgo(0), steps: [] };
+    await go(state, idleApi(state, { 129: 47 }, { work }));
+    expect(stateOf(129)?.textContent).toBe("Trabalhando");
+  });
+
+  test("the count shows only them, past the view's filters, and gives the board back; the view stays as it was", async () => {
+    const state = seedState({ issuesView: view({ priorities: ["low"] }) });
+    await idle(state);
+    expect(count()?.textContent?.trim()).toBe("2 sem movimento");
+    expect(cards()).not.toContain("131");
+    expect(screen().queryByText("Prioridade: Baixa")).not.toBeNull();
+    const before = document.querySelector(".ac-pagehead__count")?.textContent;
+    await click(count() as HTMLElement);
+    await settle(6);
+    expect(cards()).toEqual(["131", "132"]);
+    expect(count()?.getAttribute("aria-pressed")).toBe("true");
+    expect(document.querySelector(".ac-pagehead__count")?.textContent).toBe(before ?? "");
+    expect(screen().queryByText("Prioridade: Baixa")).toBeNull();
+    expect(state.issuesView?.priorities).toEqual(["low"]);
+    await click(count() as HTMLElement);
+    await settle(6);
+    expect(cards()).not.toContain("131");
+    expect(count()?.getAttribute("aria-pressed")).toBe("false");
+  });
+
+  test("with only them on screen, the unread tasks left out aren't announced", async () => {
+    const state = seedState();
+    state.unreadTasks = [{ issueId: "gone", number: 901, title: "Outra", unread: 1, mentions: 0 }];
+    await idle(state);
+    expect(document.querySelector(".issues-unread")).not.toBeNull();
+    await click(count() as HTMLElement);
+    await settle(6);
+    expect(document.querySelector(".issues-unread")).toBeNull();
+  });
+
+  test("none idle: no count, and a link to them opens the whole board", async () => {
+    await renderApp(`/org/${ORG_ID}/issues?idle=1`, { api: createFakeApi(seedState()) });
+    await settle(8);
+    expect(count()).toBeNull();
+    expect(cards()).toContain("131");
+  });
+});
