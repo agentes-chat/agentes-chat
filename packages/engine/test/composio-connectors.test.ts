@@ -105,6 +105,8 @@ async function world(options: { cap?: number } = {}) {
         type: "object",
         properties: {
           fileId: { type: "string" },
+          addParents: { type: "string" },
+          removeParents: { type: "string" },
           file_to_upload: {
             type: "object",
             file_uploadable: true,
@@ -745,6 +747,29 @@ describe("tools through Composio", () => {
       { slug: "GOOGLEDRIVE_TRASH_FILE" },
       { slug: "GOOGLEDRIVE_UNTRASH_FILE" },
     ]);
+  });
+
+  test("a replace can't move the file: its folders are no arguments of an agent's, and a call with one is refused", async () => {
+    const w = await world();
+    await w.connect("ana@acme.com");
+    const source = createConnectorToolSource({ ...w.deps, artifacts: f.artifactDeps });
+    const ctx = await runOf(f);
+    const tools = new Map((await source.tools(ctx)).map((t) => [t.name, t.inputSchema]));
+    const replace = tools.get("google_drive_upload_update_file");
+    expect(Object.keys(replace?.properties as object)).toEqual(["fileId", "file_to_upload"]);
+    expect(replace?.required).toEqual(["fileId", "file_to_upload"]);
+    // Any other action keeps what Composio says it takes.
+    expect(tools.get("google_drive_move_file")).toEqual(tool("GOOGLEDRIVE_MOVE_FILE").inputSchema);
+
+    await updateAgent(f.db, f.owner.id, f.org.id, f.agent.id, { approvalsLevel: "never" });
+    const gateway = createToolGateway({ sources: [source] });
+    for (const extra of [{ addParents: "p9" }, { removeParents: "p1" }]) {
+      const input = { fileId: "g1", file_to_upload: "file x", why: WHY, ...extra };
+      const refused = await call(gateway, await runOf(f), "google_drive_upload_update_file", input);
+      expect(refused).toMatchObject({ type: "result", output: { isError: true } });
+      expect(JSON.stringify(refused)).toContain(`input.${Object.keys(extra)[0]}: not allowed`);
+    }
+    expect(w.fake.state.executions.filter((e) => e.slug === "GOOGLEDRIVE_UPLOAD_UPDATE_FILE")).toEqual([]);
   });
 
   test("a card that replaces or trashes a Drive file names it, and still asks when its name can't be read", async () => {

@@ -124,6 +124,11 @@ export interface ComposioWay {
   actions: readonly string[];
   /** Actions that always ask a person, whatever their words say (they publish, spend or invite). */
   ask?: readonly string[];
+  /**
+   * Arguments agents don't get, by action: each would make the call do something its name and card don't say. One sent
+   * anyway is refused.
+   */
+  without?: Readonly<Record<string, readonly string[]>>;
   /** What the actions start with when it isn't the toolkit in capitals. */
   prefix?: string;
 }
@@ -209,6 +214,8 @@ export const MCP_PRESETS: readonly McpPreset[] = [
       ],
       // A replace is an upload by its words, and "untrash" is no word of ours. The trash asks by its own.
       ask: ["GOOGLEDRIVE_UPLOAD_UPDATE_FILE", "GOOGLEDRIVE_UNTRASH_FILE", "GOOGLEDRIVE_CREATE_PERMISSION"],
+      // They move the file to other folders, and so to who those are shared with.
+      without: { GOOGLEDRIVE_UPLOAD_UPDATE_FILE: ["addParents", "removeParents"] },
     },
   },
   {
