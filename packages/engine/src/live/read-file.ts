@@ -98,8 +98,9 @@ function emailHtml(mail: NonNullable<PersonFile["email"]>): string {
     [mail.from, people].filter(Boolean).join(" → "),
     mail.date ? `${mail.date.toISOString().slice(0, 16).replace("T", " ")} UTC` : "",
   ].filter(Boolean);
-  const subject = mail.subject ? `<h1>${shown(mail.subject, NAME_CHARS)}</h1>` : "";
-  return `<header>${subject}<p>${shown(lines.join("\n"))}</p></header><p>${shown(mail.text)}</p>`;
+  const subject = mail.subject.trim() && `<h1>${shown(mail.subject, NAME_CHARS)}</h1>`;
+  const about = subject + (lines.length > 0 ? `<p>${shown(lines.join("\n"))}</p>` : "");
+  return (about && `<header>${about}</header>`) + (mail.text.trim() && `<p>${shown(mail.text)}</p>`);
 }
 
 /** The picture a design file carries, inlined; null when it carries none we show. */
@@ -130,7 +131,7 @@ export async function readFileHtml(file: ReadFile): Promise<string> {
   const body = [
     read?.email && emailHtml(read.email),
     read?.document && wordsHtml(read.document),
-    read?.text && `<pre>${shown(read.text)}</pre>`,
+    read?.text?.trim() && `<pre>${shown(read.text)}</pre>`,
     read?.files && filesHtml(read.files),
   ]
     .filter(Boolean)

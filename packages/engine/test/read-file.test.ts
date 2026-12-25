@@ -136,6 +136,19 @@ describe("files read out as a page", () => {
     expect(await read("download.zip", book)).toEndWith("<h2>Costs</h2>\n<p>7\n…</p>");
   });
 
+  test("a file with no words is unreadable, never an empty page", async () => {
+    const nothing = [
+      ["blank.eml", bytesOf("\r\n\r\n \r\n")],
+      ["blank.log.gz", new Uint8Array(gzipSync("  \n\t\n"))],
+      ["blank.rtf", bytesOf("{\\rtf1 }")],
+    ] as const;
+    for (const [name, bytes] of nothing)
+      await expect(read(name, bytes)).rejects.toMatchObject({ code: "office.unreadable" });
+    // One with a subject alone shows it, and no more.
+    const subject = await read("short.eml", bytesOf("Subject: Lunch?\r\n\r\n"));
+    expect(subject).toEndWith("<header><h1>Lunch?</h1></header>");
+  });
+
   test("a file that is none of what its name says is unreadable", async () => {
     await expect(read("old.doc", new Uint8Array([0, 1, 2, 3]))).rejects.toMatchObject({ code: "office.unreadable" });
   });
