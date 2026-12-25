@@ -199,7 +199,7 @@ const minutesAgo = (m: number) => new Date(NOW.getTime() - m * 60_000).toISOStri
 const hoursFromNow = (h: number) => new Date(Date.now() + h * 3_600_000).toISOString();
 
 /** The MacBook's own Claude Code sign-in, shared by Ada and Atlas (the usage views, ADR 0063). */
-function fakePlanAccount(money: boolean): PlanAccountUsage {
+function fakePlanAccount(): PlanAccountUsage {
   const machineId = "00000000-0000-4000-8000-0000000000d1";
   return {
     key: `${machineId}:claude_code:computer`,
@@ -240,7 +240,6 @@ function fakePlanAccount(money: boolean): PlanAccountUsage {
       { agentId: ATLAS_ID, name: "Atlas", tokens: 600_000, now: true },
     ],
     monthTokens: 5_100_000,
-    ...(money ? { equivalentUsd: 92 } : {}),
   };
 }
 
@@ -280,7 +279,7 @@ export function fakeSteps(
 }
 
 export function fakeUsageOverview(money: boolean, period: UsageOverview["period"] = "month"): UsageOverview {
-  const { usage, agents: _a, monthTokens: _m, equivalentUsd: _e, ...account } = fakePlanAccount(money);
+  const { usage, agents: _a, monthTokens: _m, ...account } = fakePlanAccount();
   const now = Date.now();
   // Only the current month has days left to project.
   const dayMs = 86_400_000;
@@ -335,21 +334,21 @@ export function fakeUsageOverview(money: boolean, period: UsageOverview["period"
     },
     responses: 40 * days.length,
     before: Math.round((opus + sonnet) * 0.86),
-    ...(money ? { usd: 77, billedUsd: 1 } : {}),
+    ...(money ? { usd: 1, billedUsd: 1 } : {}),
     models: [
       {
         key: "claude-opus-5-5",
         label: "Claude Opus 5.5",
         provider: "anthropic",
         tokens: opus,
-        ...(money ? { usd: 60, estimate: true } : {}),
+        ...(money ? { usd: null } : {}),
       },
       {
         key: "claude-sonnet-5-5",
         label: "Claude Sonnet 5.5",
         provider: "anthropic",
         tokens: sonnet,
-        ...(money ? { usd: 17, estimate: true } : {}),
+        ...(money ? { usd: 1 } : {}),
       },
     ],
     agents: [
@@ -357,13 +356,13 @@ export function fakeUsageOverview(money: boolean, period: UsageOverview["period"
         agentId: ADA_ID,
         name: "Ada",
         tokens: Math.round((opus + sonnet) * 0.8),
-        ...(money ? { usd: 62, estimate: true } : {}),
+        ...(money ? { usd: 0.8 } : {}),
       },
       {
         agentId: ATLAS_ID,
         name: "Atlas",
         tokens: Math.round((opus + sonnet) * 0.2),
-        ...(money ? { usd: 15, estimate: true } : {}),
+        ...(money ? { usd: 0.2 } : {}),
       },
     ],
     outlook: {
@@ -396,7 +395,6 @@ export function fakeUsageOverview(money: boolean, period: UsageOverview["period"
         { agentId: ATLAS_ID, name: "Atlas" },
       ],
       usage,
-      ...(money ? { usd: 76 } : {}),
     },
     { api: true, share: 0.04, ...(money ? { usd: 1 } : {}) },
     {
@@ -443,7 +441,7 @@ export interface FakeSource {
   usage?: UsageOverviewSource["usage"];
   budget?: UsageOverviewSource["budget"];
   logins?: number;
-  /** What it cost, when the share of the period's isn't it (the API's own charge). */
+  /** What the API keys charged: a plan has none. */
   usd?: number;
 }
 
@@ -454,7 +452,6 @@ export interface FakeSource {
 export function withSources(view: UsageOverview, list: readonly FakeSource[]): UsageOverview {
   const sources = list.map((f): UsageOverviewSource & { share: number } => {
     const type = f.api ? "api" : "plan";
-    const usd = f.usd ?? (view.usd === undefined || view.usd === null ? null : view.usd * f.share);
     return {
       key: f.api ? "api" : (f.account?.key ?? f.key ?? "plan:claude_code"),
       type,
@@ -467,7 +464,7 @@ export function withSources(view: UsageOverview, list: readonly FakeSource[]): U
       budget: f.budget ?? null,
       tokens: Math.round(view.tokens * f.share),
       responses: Math.round(view.responses * f.share),
-      ...(view.money ? { usd: f.share > 0 ? usd : null, estimate: type === "plan" && f.share > 0 } : {}),
+      ...(view.money ? { usd: f.usd ?? null } : {}),
       share: f.share,
     };
   });
@@ -533,8 +530,7 @@ export function narrowView(view: UsageOverview, key: string): UsageOverview {
   const source = view.sources?.find((s) => s.key === key);
   const share = source && view.tokens > 0 ? source.tokens / view.tokens : 0;
   const scale = (n: number) => Math.round(n * share);
-  const priced = (usd: number | null | undefined) =>
-    usd === undefined ? {} : { usd: usd === null ? null : usd * share };
+  const priced = (usd: number | null | undefined) => (usd === undefined ? {} : { usd: key === "api" ? usd : null });
   const kinds = (k: UsageOverview["kinds"]) => ({
     input: scale(k.input),
     output: scale(k.output),
@@ -2947,11 +2943,14 @@ export function createFakeHttpApi(state: FakeState): Omit<HttpApi, FakedParts> {
         state.sidebarToolOrder = order ? [...order] : undefined;
         return [...(order ?? sidebarItemOrder(personalOrg(orgId)))];
       },
-      sidebarView: async () => structuredClone(state.sidebarView ?? { agentSort: "workspace", pins: null }),
+      // Like the server, the answer always says who is hidden, and a save without it keeps them.
+      sidebarView: async () =>
+        structuredClone({ hiddenAgents: [], ...(state.sidebarView ?? { agentSort: "workspace", pins: null }) }),
       setSidebarView: async (orgId, view) => {
         log("orgs.setSidebarView", orgId, view);
-        state.sidebarView = structuredClone(view);
-        return structuredClone(view);
+        const hiddenAgents = view.hiddenAgents ?? state.sidebarView?.hiddenAgents ?? [];
+        state.sidebarView = structuredClone({ ...view, hiddenAgents });
+        return structuredClone(state.sidebarView);
       },
       setAvatar: async (orgId, input) => {
         log("orgs.setAvatar", orgId, { contentType: input.contentType, bytes: input.imageBase64.length });
@@ -3198,6 +3197,7 @@ export function createFakeHttpApi(state: FakeState): Omit<HttpApi, FakedParts> {
           since: new Date().toISOString(),
           until: new Date().toISOString(),
           totalUsd: 0,
+          totalPaidUsd: 0,
           plansOnly: false,
           limitsOn: false,
           people: [],
@@ -3259,7 +3259,7 @@ export function createFakeHttpApi(state: FakeState): Omit<HttpApi, FakedParts> {
         state.planUsage?.(seesCost()) ?? {
           month: new Date().toISOString().slice(0, 7),
           money: seesCost(),
-          accounts: [fakePlanAccount(seesCost())],
+          accounts: [fakePlanAccount()],
           api: [
             {
               agentId: ATLAS_ID,
@@ -3390,8 +3390,8 @@ export function createFakeHttpApi(state: FakeState): Omit<HttpApi, FakedParts> {
       }),
       planUsage: async (_orgId, agentId) => {
         const money = seesCost();
-        const account = fakePlanAccount(money);
-        const { usage: _u, agents: _a, monthTokens: _m, equivalentUsd: _e, ...info } = account;
+        const account = fakePlanAccount();
+        const { usage: _u, agents: _a, monthTokens: _m, ...info } = account;
         // Opening an agent from the overview should show the same month, now split by source.
         const month = fakeUsageOverview(money);
         const agent = month.agents.find((a) => a.agentId === agentId);
@@ -3404,14 +3404,11 @@ export function createFakeHttpApi(state: FakeState): Omit<HttpApi, FakedParts> {
         });
         const apiTokens = days.reduce((sum, d) => sum + d.tokens.api, 0);
         const today = month.today;
-        // The overview includes paid API calls. The agent's estimate covers only its plan.
         const costUsd = (month.billedUsd ?? 0) * fraction;
-        const equivalentUsd = (agent?.usd ?? 0) - costUsd;
         return {
           month: today.slice(0, 7),
           money,
           tokens,
-          ...(money ? { equivalentUsd } : {}),
           sources: tokens
             ? [
                 {
@@ -3424,7 +3421,6 @@ export function createFakeHttpApi(state: FakeState): Omit<HttpApi, FakedParts> {
                   share: 97.4,
                   lastDay: today,
                   now: true,
-                  ...(money ? { equivalentUsd } : {}),
                 },
                 {
                   key: "api",
@@ -4273,7 +4269,13 @@ export function createFakeHttpApi(state: FakeState): Omit<HttpApi, FakedParts> {
           let handle = a.handle;
           for (let i = 2; taken.has(handle); i++) handle = `${a.handle}${i}`;
           taken.add(handle);
-          add("agent", a.key, a.name, handle === a.handle ? {} : { renamedTo: handle });
+          const wanted = a.department?.toLowerCase();
+          const department =
+            (state.agentGroups ?? []).find((g) => g.name.toLowerCase() === wanted)?.name ?? a.department;
+          add("agent", a.key, a.name, {
+            ...(handle === a.handle ? {} : { renamedTo: handle }),
+            ...(department ? { department } : {}),
+          });
           const created = items.at(-1);
           if (input.dryRun || created?.kind !== "agent" || created.key !== a.key) continue;
           state.agents.push({
@@ -5740,6 +5742,8 @@ export function createFakeApi(state: FakeState = seedState(), options: { seed?: 
   const agentIds = async (orgId: string) => (await http.agents.list(orgId)).map((a) => a.id);
   const ownAgentIds = async (orgId: string) =>
     (await http.agents.list(orgId)).filter((a) => a.ownerUserId === state.me?.user.id).map((a) => a.id);
+  const picked = (eligible: string[], initialAgentIds?: string[]) =>
+    initialAgentIds ? eligible.filter((id) => initialAgentIds.includes(id)) : eligible;
   const customConnectors = createMockCustomConnectors(
     ctx,
     (method, ...args) => state.calls.push({ method, args }),
@@ -5747,7 +5751,7 @@ export function createFakeApi(state: FakeState = seedState(), options: { seed?: 
       // A personal account goes on for its person's own agents, a team one for every agent.
       const server = (await customConnectors.list(orgId)).find((x) => x.id === serverId);
       const eligible = server?.ownerUserId ? await ownAgentIds(orgId) : await agentIds(orgId);
-      access.connected(serverId, initialAgentIds ? eligible.filter((id) => initialAgentIds.includes(id)) : eligible);
+      access.connected(serverId, picked(eligible, initialAgentIds));
     },
     () => state.me?.user.id ?? null,
   );
@@ -5878,7 +5882,8 @@ export function createFakeApi(state: FakeState = seedState(), options: { seed?: 
           (c) => c.connector === input.connector && !c.ownerUserId === !input.personal,
         );
         const connection = await http.connectors.connectWithKey(orgId, input);
-        if (first) access.connected(connection.id, input.personal ? await ownAgentIds(orgId) : await agentIds(orgId));
+        const eligible = input.personal ? await ownAgentIds(orgId) : await agentIds(orgId);
+        if (first) access.connected(connection.id, picked(eligible, input.initialAgentIds));
         return connection;
       },
     },

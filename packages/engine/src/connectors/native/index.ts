@@ -2,6 +2,7 @@ import { createHash, createHmac, timingSafeEqual } from "node:crypto";
 import { and, type Database, eq, gte, isNull, schema, sql } from "@agenteschat/db";
 import { type ArtifactDeps, fileBytesOf } from "../../artifacts";
 import { UUID } from "../../authority";
+import { hearsTelegramBot } from "../../connector-triggers";
 import { NotFoundError, TooManyError } from "../../errors";
 import { connectorBudgetLeft } from "../../limits";
 import { fireRoutineEvent } from "../../routines";
@@ -147,13 +148,14 @@ export function createNativeConnectorToolSource(
         http,
         db: ctx.db,
         ctx,
-        file: async (id) => {
+        file: async (id, maxBytes) => {
           if (!deps.artifacts) throw new NativeError("connector.failed", "The Drive isn't available on this server.");
-          return fileBytesOf({ ...deps.artifacts, db: ctx.db }, actor, ctx.orgId, id);
+          return fileBytesOf({ ...deps.artifacts, db: ctx.db }, actor, ctx.orgId, id, maxBytes);
         },
         mediaLink: async (id) => {
           await call.file(id);
-          return deps.media ? deps.media(ctx.orgId, id) : null;
+          // The id may carry the file's ending (`<id>.png`); the link is signed for the id.
+          return deps.media ? deps.media(ctx.orgId, id.slice(0, 36)) : null;
         },
       };
       const out = await tool.run(input, call);
@@ -179,7 +181,7 @@ async function callsThisMonth(db: Database, connection: ConnectorConnection) {
 
 const { connectorConnections } = schema;
 
-/** The messages to the bot fire the routines listening to `telegram.message`, each once. */
+/** The messages to the bot fire the routines listening to `telegram.message` that may hear it, each once. */
 async function fireTelegramRoutines(
   db: Database,
   connection: ConnectorConnection,
@@ -199,7 +201,7 @@ async function fireTelegramRoutines(
         text: m.text,
         message_id: m.messageId,
       },
-      { dedupeKey: `telegram:${connection.id}:${m.updateId}` },
+      { dedupeKey: `telegram:${connection.id}:${m.updateId}`, hears: (r) => hearsTelegramBot(db, connection, r) },
     );
   }
   return fired;

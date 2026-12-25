@@ -10,6 +10,7 @@ import {
   usePushedOptions,
   useScrollUnderPushedOptions,
 } from "@/ui/navigation";
+import { sheetColors } from "@/ui/palette";
 import { Paper, useTheme } from "@/ui/theme";
 
 /**
@@ -27,7 +28,7 @@ const screenLayout = ({ route, children }: { route: { name: string }; children: 
   TALK.has(route.name) ? children : <Paper>{children}</Paper>;
 
 function KitStack() {
-  const { colors } = useTheme();
+  const { colors, scheme } = useTheme();
   const large = useLargeTitleOptions();
   const pushed = usePushedOptions();
   const scrollUnder = useScrollUnderPushedOptions();
@@ -39,6 +40,10 @@ function KitStack() {
       ...scrollUnder,
     }),
     [colors, pushed, scrollUnder],
+  );
+  const sheet = useMemo(
+    () => ({ headerShown: false, contentStyle: { backgroundColor: sheetColors(colors, scheme).bg } }),
+    [colors, scheme],
   );
   const chat = useMemo(() => ({ ...pushed, ...chatBarOptions }), [pushed]);
   // A page over a full-bleed cover, as the app's stack pushes You and an agent's page: the pushed bar, clear.
@@ -67,6 +72,7 @@ function KitStack() {
         <Stack.Screen name="team-week" options={page} />
         <Stack.Screen name="rows" options={page} />
         <Stack.Screen name="me" options={cover} />
+        <Stack.Screen name="ring" options={sheet} />
       </Stack>
     </PreviewOrg>
   );

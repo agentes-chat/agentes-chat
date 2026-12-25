@@ -1952,7 +1952,10 @@
     "openPage": "Volledige pagina openen",
     "moveUp": "Omhoog",
     "moveDown": "Omlaag",
-    "restoreOrder": "Standaardvolgorde herstellen"
+    "restoreOrder": "Standaardvolgorde herstellen",
+    "hideFromList": "Verbergen in deze lijst",
+    "showInList": "Tonen in mijn lijst",
+    "hiddenFromList": "Verborgen in je lijst. Nog steeds te vinden in Team en via zoeken."
   },
   "install": {
     "frames": "Zo installeer je het op {{system}}",
@@ -2271,7 +2274,9 @@
       "order": "Volgorde van de onderdelen",
       "orderHint": "Sleep of gebruik de pijlen. Bijvoorbeeld agents eerst.",
       "moveSection": "Sleep om de sectie {{name}} te verplaatsen of klik voor opties",
-      "moveTool": "Sleep om {{name}} te verplaatsen"
+      "moveTool": "Sleep om {{name}} te verplaatsen",
+      "hiddenAgents": "Verborgen agents",
+      "showAgent": "Tonen"
     },
     "profileHint": "Naam, foto en @",
     "email": {
@@ -2754,6 +2759,8 @@
     "restore": "Terugzetten",
     "restoreAction": "{{name}} terugzetten",
     "restored": "{{name}} is terug in het team.",
+    "restoredMany_one": "{{count}} agent is terug in het team.",
+    "restoredMany_other": "{{count}} agenten zijn terug in het team.",
     "emptyTitle": "Stel je team van agents samen",
     "empty": "Elke agent heeft een rol en werkt samen met mensen, in dezelfde kanalen.",
     "emptyViewerTitle": "Je team van agents verschijnt hier",
@@ -4190,10 +4197,12 @@
     "title": "Dit lijkt op een API-sleutel",
     "titleSecret": "Dit lijkt op een sleutel of wachtwoord",
     "line": "Hij is nog niet verstuurd. Iedereen in dit gesprek zou hem lezen.",
+    "skillLine": "Dit is nog niet opgeslagen. Iedereen die deze skill kan openen, zou het lezen.",
     "vault": "Opslaan in de Vault",
     "useAsAi": "Gebruiken als AI-sleutel",
     "remove": "Verwijderen",
     "send": "Toch versturen",
+    "saveAnyway": "Toch opslaan",
     "saved": "Agenten met toegang gebruiken hem onder de naam {{name}}."
   },
   "costlyCard": {
@@ -6292,6 +6301,12 @@
         "draft": "Een concept opslaan"
       },
       "deleteNamed": "{{target}} verwijderen",
+      "replaceNamed": "{{target}} vervangen",
+      "replaceNamedWith": "{{target}} vervangen door {{source}}",
+      "replaceWith": "Een bestand vervangen door {{source}}",
+      "trashNamed": "{{target}} naar de prullenbak verplaatsen",
+      "trashFolderNamed": "De map {{target}} naar de prullenbak verplaatsen",
+      "restoreNamed": "{{target}} uit de prullenbak terugzetten",
       "vault_make_password": "Een wachtwoord maken",
       "answer_with_plan": "{{person}} antwoorden met het abonnement van {{owner}}",
       "answer_with_plan_routine": "Routine “{{routine}}” voor {{person}} uitvoeren met het abonnement van {{owner}}",
@@ -6560,6 +6575,8 @@
       "planModelDropped": "{{model}} is uit {{plan}} gehaald. <b>{{name}}</b> gebruikt {{runs}} tot je een ander model kiest.",
       "audienceNarrowed": "Alleen jij kunt nu met <b>{{name}}</b> praten: het abonnement van iemand anders is weg, en dat van jou antwoordt alleen jou.",
       "routineWaitingPlan": "<b>{{name}}</b> wacht tot zijn abonnement wordt gereset om een routine uit te voeren",
+      "routineWaitingPlanAt_one": "{{count}} routine wacht tot {{plan}} {{when}} terug is",
+      "routineWaitingPlanAt_other": "{{count}} routines wachten tot {{plan}} {{when}} terug is",
       "planResetUnknown": "{{plan}} heeft niet gezegd wanneer de limiet wordt gereset. Het werk van <b>{{name}}</b> wacht nog.",
       "catchUpClosed_one": "<b>{{name}}</b> is terug en heeft {{count}} gesprek overgeslagen dat geen antwoord nodig had",
       "catchUpClosed_other": "<b>{{name}}</b> is terug en heeft {{count}} gesprekken overgeslagen die geen antwoord nodig hadden",
@@ -9903,6 +9920,12 @@
     "activity": "Activiteit",
     "noActivity": "Nog niets.",
     "discussion": "Gesprek",
+    "idle": {
+      "chip_one": "{{count}} dag inactief",
+      "chip_other": "{{count}} dagen inactief",
+      "count_one": "{{count}} inactief",
+      "count_other": "{{count}} inactief"
+    },
     "unreadElsewhere_one": "{{count}} taak met ongelezen berichten staat hier niet.",
     "unreadElsewhere_other": "{{count}} taken met ongelezen berichten staan hier niet.",
     "conversation": {
@@ -9981,6 +10004,12 @@
       "due_date_set": "heeft de deadline op {{date}} gezet",
       "due_date_removed": "heeft de deadline verwijderd",
       "pr_linked": "heeft PR #{{number}} gekoppeld",
+      "pr_merged": "heeft PR #{{number}} gemerged",
+      "pr_merged_open": "heeft PR #{{number}} gemerged. Het werk is nog niet klaar, dus de taak blijft {{status}}",
+      "pr_merged_open_criteria_one": "heeft PR #{{number}} gemerged. {{count}} criterium staat nog open, dus de taak blijft {{status}}",
+      "pr_merged_open_criteria_other": "heeft PR #{{number}} gemerged. {{count}} criteria staan nog open, dus de taak blijft {{status}}",
+      "pr_merged_open_steps_one": "heeft PR #{{number}} gemerged. {{count}} subtaak staat nog open, dus de taak blijft {{status}}",
+      "pr_merged_open_steps_other": "heeft PR #{{number}} gemerged. {{count}} subtaken staan nog open, dus de taak blijft {{status}}",
       "github_linked": "heeft het aan GitHub gekoppeld",
       "github_unlinked": "heeft de GitHub-link verwijderd",
       "after_set": "heeft hem na #{{number}} gezet",
@@ -10517,12 +10546,14 @@
       "start": {
         "schedule": "Volgens een schema",
         "event": "Bij een gebeurtenis",
-        "email": "Bij ontvangst van een e-mail"
+        "email": "Bij ontvangst van een e-mail",
+        "telegram": "Bij ontvangst van een Telegram-bericht"
       },
       "example": {
         "schedule": "Bijvoorbeeld elke maandag om 9.00 uur.",
         "event": "Bijvoorbeeld wanneer iemand een pull request opent op GitHub.",
         "email": "Filter op map, afzender of onderwerp.",
+        "telegram": "Een privéchat met je bot, of een bericht waarin die wordt genoemd.",
         "connector": "Filter op ontvanger, afzender of onderwerp.",
         "webhook": "Een andere dienst stuurt gegevens naar de URL van de routine."
       },
@@ -10534,6 +10565,7 @@
       "created": "Routine gemaakt.",
       "required": "Zeg wat de agent moet doen.",
       "noAgents": "Maak een agent voordat je een routine maakt.",
+      "noTelegram": "Koppel eerst een Telegram-bot.",
       "parseError": {
         "schedule_unreadable": "Kon de periode niet lezen. Probeer “om de 2 weken op maandag om 9:00”.",
         "schedule_never": "Dit schema komt nooit voor.",
@@ -10685,6 +10717,28 @@
     "openInChat": "Openen in het gesprek",
     "stop": "Stoppen",
     "stoppedToast": "Run gestopt.",
+    "stopTitle": "“{{title}}” stoppen?",
+    "stopTitleUnnamed": "De run van deze routine stoppen?",
+    "pauseRunningTitle": "“{{title}}” pauzeren?",
+    "pauseRunningBody": "De lopende run stopt ook en kan niet worden hervat.",
+    "stopBody": "{{name}} stopt nu. Deze run kan niet worden hervat.",
+    "bulk": {
+      "deleteTitle_one": "{{count}} routine verwijderen?",
+      "deleteTitle_other": "{{count}} routines verwijderen?",
+      "deleteBody": "Ze stoppen met draaien en verdwijnen uit de lijst. Eerdere runs blijven in de geschiedenis.",
+      "pauseTitle_one": "{{count}} routine pauzeren?",
+      "pauseTitle_other": "{{count}} routines pauzeren?",
+      "runsStop": "Lopende runs stoppen ook en kunnen niet worden hervat.",
+      "paused_one": "{{count}} routine gepauzeerd.",
+      "paused_other": "{{count}} routines gepauzeerd.",
+      "resumed_one": "{{count}} routine hervat.",
+      "resumed_other": "{{count}} routines hervat.",
+      "deleted_one": "{{count}} routine verwijderd.",
+      "deleted_other": "{{count}} routines verwijderd.",
+      "failed_one": "{{count}} routine is niet veranderd.",
+      "failed_other": "{{count}} routines zijn niet veranderd.",
+      "runsStopped": "Lopende runs zijn ook gestopt."
+    },
     "usagePause": {
       "line": "Hij gaat vanzelf verder als de limiet opnieuw begint. Er wordt niets in het gesprek gepost.",
       "lineLimit": "Hij draait vanzelf als de limiet opnieuw begint. Er wordt niets in het gesprek gepost.",
@@ -11892,6 +11946,10 @@
     "delete": "Verwijderen",
     "saved": "Afspraak opgeslagen.",
     "grid": "Agendaraster",
+    "external": {
+      "open": "Openen in Google Calendar",
+      "reconnect": "Google Calendar opnieuw verbinden"
+    },
     "location": "Locatie",
     "series": {
       "editTitle": "Terugkerende afspraak wijzigen",
@@ -14260,6 +14318,7 @@
     "audienceRoles": "Rollen",
     "audienceRoleDetail": "Rol",
     "audienceAgentDetail": "Agent",
+    "audienceWriter": "Heeft de meeste van deze pagina's geschreven",
     "audiencePeople": "Mensen",
     "audienceSaved": "Toegang bijgewerkt.",
     "audienceOpened": "Iedereen kan hem zien en bewerken.",
@@ -16902,6 +16961,9 @@
       "move_file": "Bestand verplaatsen",
       "move_item": "Bestand verplaatsen",
       "move_file_or_folder": "Bestand verplaatsen",
+      "upload_update_file": "Bestand vervangen",
+      "trash_file": "Naar prullenbak",
+      "untrash_file": "Uit de prullenbak terugzetten",
       "copy_item": "Bestand kopiëren",
       "copy_file_or_folder": "Bestand kopiëren",
       "create_permission": "Bestand delen",
@@ -16959,6 +17021,7 @@
       "list_calendars": "Agenda's weergeven",
       "events_list": "Events weergeven",
       "list_events": "Events weergeven",
+      "get_event": "Event bekijken",
       "find_event": "Event vinden",
       "events_get": "Event bekijken",
       "find_free_slots": "Vrije tijd vinden",
@@ -17516,7 +17579,10 @@
       "picked_other": "{{count}} agents gekozen",
       "done": "Klaar",
       "levelOf": "Toegang van {{name}}",
-      "all": "Alles selecteren"
+      "all": "Alles selecteren",
+      "every": "Alle",
+      "allLevel": "Toegang van alle gekozen agents",
+      "mixed": "Gemengd"
     },
     "adjust": "Aanpassen",
     "opening": "Pagina van {{name}} wordt geopend…",
@@ -18747,7 +18813,7 @@
       "tooFrequent": "Een routine draait hooguit elke 15 minuten. Kies een langere tussentijd.",
       "tooMany": "Deze agent heeft al 20 actieve routines. Pauzeer of verwijder er eerst een.",
       "creatorCannotPost": "Wie de routine maakt, moet in het gesprek zitten en daar kunnen posten.",
-      "actTakeOver": "Neem de routine over voordat je de instructies of de agent wijzigt.",
+      "actTakeOver": "Neem de routine over voordat je dit wijzigt.",
       "trustCreatorOnly": "Alleen wie de routine heeft gemaakt, kan ‘Komt van een van onze systemen’ aanzetten. Vraag het die persoon, of neem de routine eerst over.",
       "takeOverNoAccess": "Ga in het gesprek van de routine zitten voordat je hem overneemt.",
       "agentNotInChannel": "Voeg de agent eerst toe aan het gesprek.",
@@ -18790,7 +18856,8 @@
       "accessInvalid": "Deze toegang kon niet worden opgeslagen. Controleer wie het ziet en wie het bewerkt en probeer het opnieuw."
     },
     "drive": {
-      "folderIntoItself": "Een map kan niet in zichzelf of in een map daarin."
+      "folderIntoItself": "Een map kan niet in zichzelf of in een map daarin.",
+      "zipTooBig": "Te veel voor één download. Kies er minder."
     },
     "live": {
       "readOnly": "Dit bestand is nu alleen-lezen en kan dus niet worden gewijzigd.",
@@ -21297,6 +21364,7 @@
       "label": "Tokens per dag en per model",
       "byAccount": "Tokens per dag en per account",
       "byAgent": "Tokens per dag en per agent",
+      "byDepartment": "Tokens per dag en per afdeling",
       "today": "vandaag",
       "soFar": "tot nu toe"
     },
@@ -21337,9 +21405,7 @@
       "night": "Middernacht tot 7 uur",
       "each": "Per antwoord",
       "tokens": "{{n}} tokens",
-      "price": "API-prijs",
-      "billed": "Kosten via de API",
-      "keys": "{{billed}} betaald via de sleutel"
+      "billed": "Betaald via de sleutel"
     },
     "when": {
       "title": "Wanneer het team werkt",
@@ -21421,7 +21487,6 @@
     },
     "title": "Gebruik per persoon",
     "about": "Je ziet hoeveel iedereen gebruikt en met welke agents. Wat er in privégesprekken staat, verschijnt hier nooit.",
-    "plansAbout": "Het abonnement is al betaald. Dit bedrag vergelijkt alleen het gebruik tussen personen.",
     "sub_one": "{{month}} · {{count}} persoon · {{amount}} aan AI",
     "sub_other": "{{month}} · {{count}} personen · {{amount}} aan AI",
     "subPlans_one": "{{month}} · {{count}} persoon · {{amount}}",
@@ -21468,6 +21533,8 @@
     "meter": {
       "of": "van {{limit}}",
       "noLimit": "· zonder limiet",
+      "ofLimit": "<b>{{percent}}</b> van de limiet",
+      "ofTotal": "<b>{{percent}}</b> van het totaal",
       "estimate": "≈ {{amount}} tegen API-prijzen",
       "approx": "≈ {{amount}}"
     },
@@ -21533,8 +21600,7 @@
       "noLimit": "Je hebt deze maand geen gebruikslimiet",
       "renews": "Hij wordt vernieuwd op {{date}}.",
       "near": "Bijna aan de limiet, vraag een admin om meer.",
-      "recent": "Wat je onlangs deed",
-      "ofLimit": "{{percent}}% van de limiet"
+      "recent": "Wat je onlangs deed"
     },
     "card": {
       "title": "Je hebt je gebruikslimiet voor deze maand bereikt",
@@ -22835,6 +22901,10 @@
     "list_events": {
       "label": "Agenda bekijken",
       "description": "Toont afspraken."
+    },
+    "get_event": {
+      "label": "Afspraak bekijken",
+      "description": "Leest de plek of vergaderlink en de beschrijving van een afspraak."
     },
     "find_free_time": {
       "label": "Vrije tijd zoeken",
