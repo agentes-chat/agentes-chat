@@ -1265,7 +1265,9 @@ export async function buildRunContext(
       : workBrief(db, run, triggerRows[0]).catch(() => null);
   // Its returns for this person wherever they wait: one this run makes moot ends here, not at its time.
   const returns =
-    options.followUp && !options.routine && !run.background ? returnsBrief(db, run).catch(() => null) : null;
+    options.followUp && !options.routine && !run.background && !outsider
+      ? returnsBrief(db, run).catch(() => null)
+      : null;
   const trigger = triggerRows[0];
   if (!org || !channel || !trigger) throw new Error("run context is incomplete (org, channel or trigger missing)");
   const requester = trigger.authorUserId;
@@ -2086,7 +2088,8 @@ async function actionsRead(
   trigger: Message,
   /**
    * `flat`: it answers in the main timeline. `workedFor`: whose other conversations with it count. `outsider`: asked
-   * from outside the channel, it reads its thread's alone, not what the run behind a message it quotes did.
+   * from outside the channel, it reads its thread's alone, not what the run behind a message it quotes did, nor its own
+   * other runs of the channel, which are no work "elsewhere" either.
    */
   input: { flat: boolean; agentsDm: boolean; routine: boolean; workedFor: string | null; outsider: boolean },
 ): Promise<ActionRow[]> {
@@ -2124,7 +2127,7 @@ async function actionsRead(
         where r.org_id = ${run.orgId}::uuid and r.agent_id = ${agent.id}::uuid
           and r.created_at > now() - interval '14 days'
           and not (r.channel_id = ${run.channelId}::uuid
-            ${separateThreads ? sql`and ${sameConversation}` : sql``})
+            ${separateThreads && !input.outsider ? sql`and ${sameConversation}` : sql``})
           and exists (select 1 from channel_members m
             where m.channel_id = r.channel_id and m.user_id = ${workedFor ?? ""})
           ${

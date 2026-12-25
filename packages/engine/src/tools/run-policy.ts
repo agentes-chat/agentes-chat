@@ -175,7 +175,7 @@ const SELF_WORK = new Set(["work_in_background", "post_update", "steer_work", "s
  */
 const MAIL_SELF = new Set([...SELF_WORK, "request_approval", "withdraw_request"]);
 
-/** Work whose result wakes the agent later, in a run of its own, where it was started. */
+/** What wakes the agent later, in a run of its own: the end of work it started, or a person's answer to its card. */
 const COMES_BACK = new Set([
   "ask_agent",
   "tell_agent",
@@ -183,7 +183,21 @@ const COMES_BACK = new Set([
   "work_in_background",
   "start_task",
   "start_coding_task",
+  "send_coding_message",
+  "write_to_coding_session",
+  "generate_video",
   "request_folder_access",
+  "ask_choices",
+  "offer_answers",
+  "show_block",
+  "start_poll",
+  "suggest_code_session",
+  "offer_connect_app",
+  "offer_install_skill",
+  "offer_proxy",
+  "propose_agent",
+  "propose_team",
+  "propose_mission",
 ]);
 export const comesBackLater = (tool: PolicyTool): boolean =>
   !tool.connectionId && COMES_BACK.has(codingToolBaseName(tool.name));

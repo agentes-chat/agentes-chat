@@ -9,6 +9,7 @@ import {
   createChannel,
   createFileArtifact,
   createThreadFromRange,
+  deliverNoticeToRun,
   drainOutbox,
   ForbiddenError,
   insertMessage,
@@ -185,6 +186,85 @@ describe("an agent asked once from outside the channel", () => {
     expect(read().text).not.toContain("STEP-SECRET");
   });
 
+  /** A tool's result in a run of hers. */
+  const did = (runId: string, content: string) =>
+    f.db.insert(schema.agentRunSteps).values({
+      orgId: f.org.id,
+      runId,
+      seq: 900,
+      kind: "tool_result",
+      data: { name: "send_email", content, isError: false },
+    });
+
+  test("her own other runs in the channel stay out too: another's ask, or her time as a member", async () => {
+    await start();
+    const bia = await addMember(f.db, f.org.id, "admin", "bia");
+    await addChannelMember(f.db, f.owner.id, f.org.id, f.general.id, { userId: bia.id }).catch(() => {});
+    await ask({}, bia.id);
+    await settled();
+    await did((await adasRun()).id, "BIA-SECRET");
+    await addChannelMember(f.db, f.owner.id, f.org.id, f.general.id, { agentId: ada.id });
+    await post({ body: "@ada send it" });
+    await settled();
+    await did((await adasRun()).id, "MEMBER-SECRET");
+    await post({ body: "@ada delete the page" });
+    const held = await adasRun();
+    await f.db.insert(schema.approvals).values({
+      orgId: f.org.id,
+      agentId: ada.id,
+      runId: held.id,
+      channelId: f.general.id,
+      threadRootId: held.threadRootId,
+      toolUseId: "tu_1",
+      tool: "delete_page",
+      scope: "",
+      params: {},
+      actionHash: "hash",
+      title: "HELD-SECRET",
+      status: "pending",
+      expiresAt: new Date(Date.now() + 3_600_000),
+    });
+    await f.db.update(schema.agentRuns).set({ status: "waiting_approval" }).where(eq(schema.agentRuns.id, held.id));
+    const prompt = async (run: typeof held) => {
+      const context = await buildRunContext(f.db, run, ada, { maxMessages: 30, toolsAvailable: true });
+      return JSON.stringify(context);
+    };
+    await ask();
+    const asMember = await adasRun();
+    expect(asMember.id).not.toBe(held.id);
+    const member = await prompt(asMember);
+    for (const own of ["MEMBER", "HELD"]) expect(member).toContain(`${own}-SECRET`);
+    await removeChannelMember(f.db, f.owner.id, f.org.id, f.general.id, { agentId: ada.id });
+    const outside = await prompt(asMember);
+    for (const own of ["BIA", "MEMBER", "HELD"]) expect(outside).not.toContain(`${own}-SECRET`);
+  });
+
+  test("asked again while she works, she answers each message in a run of its own, with the replies under it", async () => {
+    await start();
+    const first = await ask();
+    const second = await ask({ body: "@ada and the shop page?" });
+    const runs = await adasRuns();
+    expect(runs.map((r) => r.triggerMessageId).sort()).toEqual([first.id, second.id].sort());
+    const reply = await post({ body: "only on phones", threadId: second.id });
+    const pending = async (id: string) => (await adasRuns()).find((r) => r.triggerMessageId === id)?.pendingMessageIds;
+    expect(await pending(second.id)).toEqual([reply.id]);
+    expect(await pending(first.id)).toEqual([]);
+  });
+
+  test("what comes of her run after it ended wakes no other one", async () => {
+    await start();
+    await ask();
+    await settled();
+    const notice = { kind: "proposal_result" as const, from: "Your card", text: "Go on with it.", refs: {} };
+    const run = await adasRun();
+    const told = () => f.db.transaction((tx) => deliverNoticeToRun(tx, run, notice));
+    expect((await told()).runs).toEqual([]);
+    expect(await adasRuns()).toHaveLength(1);
+    // In the channel, she goes on with it.
+    await addChannelMember(f.db, f.owner.id, f.org.id, f.general.id, { agentId: ada.id });
+    expect((await told()).runs).toHaveLength(1);
+  });
+
   test("a later message there never reaches her while she works, a reply under hers does", async () => {
     await start();
     const asked = await ask();
@@ -239,12 +319,12 @@ describe("an agent asked once from outside the channel", () => {
   });
 
   test("she isn't given tools whose result would come back to her later", async () => {
-    await start({ followUps: true, workTools: true, askAgent: true, contextTools: true });
+    await start({ followUps: true, workTools: true, askAgent: true, contextTools: true, blockTools: true });
     await ask();
     await post({ body: "@dev and you?" });
     await settled();
     const names = toolNames(read().request);
-    const later = ["ask_agent", "follow_up", "tell_agent", "work_in_background"];
+    const later = "ask_agent ask_choices follow_up show_block start_poll tell_agent work_in_background".split(" ");
     expect(names).toContain("search_context");
     expect(names.filter((n) => later.includes(n))).toEqual([]);
     const devs = f.provider.calls.map((c) => c.request).find((r) => systemText(r.system).includes("Answer briefly."));
@@ -328,6 +408,26 @@ describe("who may ask once, and where", () => {
     await expect(
       post({ body: "@ada why is this page slow?", askOnce: [ada.id] }, f.owner.id, dm.id),
     ).rejects.toBeInstanceOf(ValidationError);
+  });
+
+  test("a reply under a message of one picture goes to its comments, where the ask counts for nothing", async () => {
+    await start();
+    const room = await createChannel(f.db, f.owner.id, f.org.id, { name: "launch", visibility: "private" });
+    const picture = await createFileArtifact(f.artifactDeps, { type: "person", userId: f.owner.id }, f.org.id, {
+      channelId: room.id,
+      title: "page.png",
+      name: "page.png",
+      bytes: new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]),
+      contentType: "image/png",
+    });
+    const root = await post({ body: "", attachments: [picture.id] }, f.owner.id, room.id);
+    const sent = await post(
+      { body: "@ada why is this page slow?", askOnce: [ada.id], threadId: root.id },
+      f.owner.id,
+      room.id,
+    );
+    expect(sent.channelId).not.toBe(room.id);
+    expect(await adasRuns()).toEqual([]);
   });
 
   test("an agent the message doesn't name, or one of the channel, is no ask", async () => {

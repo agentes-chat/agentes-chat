@@ -505,10 +505,12 @@ export async function passedOnTo(db: Executor, orgId: string, workId: string, id
 }
 
 /** Another run's requests of the agent, asked in this one's conversation and not settled yet. */
-const heldHereWhere = (
+const heldHereWhere = async (
+  db: Executor,
   run: Pick<AgentRun, "id" | "orgId" | "agentId" | "channelId" | "threadRootId" | "triggerMessageId" | "replyInThread">,
-) =>
-  and(
+) => {
+  const threadId = await readThreadOf(db, run);
+  return and(
     eq(approvals.orgId, run.orgId),
     eq(approvals.agentId, run.agentId),
     // Waiting for a person, or approved and waiting its turn behind a request asked before it (ADR 0182).
@@ -518,8 +520,9 @@ const heldHereWhere = (
     ),
     ne(agentRuns.id, run.id),
     inArray(agentRuns.status, ["waiting_approval", "waiting_input"]),
-    or(eq(agentRuns.threadRootId, run.threadRootId), replyThreadOf(run) ? undefined : inChannelRun(sql`${agentRuns}`)),
+    or(eq(agentRuns.threadRootId, run.threadRootId), threadId ? undefined : inChannelRun(sql`${agentRuns}`)),
   );
+};
 
 /** Of those requests, the ones made for whom this run works for, in a room the agent shares with nobody (`readsOfRun`). */
 async function forSameReader<T extends { runId: string | null }>(
@@ -557,7 +560,9 @@ export async function heldHereIds(
     .select({ id: approvals.id, runId: approvals.runId })
     .from(approvals)
     .innerJoin(agentRuns, eq(agentRuns.id, approvals.runId))
-    .where(and(heldHereWhere(run), eq(approvals.channelId, run.channelId), lt(approvals.createdAt, run.createdAt)))
+    .where(
+      and(await heldHereWhere(db, run), eq(approvals.channelId, run.channelId), lt(approvals.createdAt, run.createdAt)),
+    )
     .limit(50);
   return (await forSameReader(db, run, rows)).map((r) => r.id);
 }
@@ -584,7 +589,12 @@ export async function heldHere(
     .from(approvals)
     .innerJoin(agentRuns, eq(agentRuns.id, approvals.runId))
     // The card of a run in a room no person opens is in the DM of who decides.
-    .where(and(heldHereWhere(run), or(eq(approvals.channelId, run.channelId), eq(agentRuns.channelId, run.channelId))))
+    .where(
+      and(
+        await heldHereWhere(db, run),
+        or(eq(approvals.channelId, run.channelId), eq(agentRuns.channelId, run.channelId)),
+      ),
+    )
     .orderBy(asc(approvals.createdAt))
     .limit(50);
   const rows = (await forSameReader(db, run, held)).slice(0, 10);

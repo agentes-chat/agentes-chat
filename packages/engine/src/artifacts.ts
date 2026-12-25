@@ -2430,6 +2430,12 @@ async function contentOf(deps: ArtifactDeps, a: ArtifactRow, v: VersionRow): Pro
   }
 }
 
+/** What an artifact holds and where it lives, for the server's own work on it (a poll's close): nobody's access is checked. */
+export async function artifactContent(deps: ArtifactDeps, orgId: string, artifactId: string) {
+  const a = await loadArtifact(deps.db, orgId, artifactId);
+  return a && { channelId: a.channelId, content: await contentOf(deps, a, await versionRow(deps.db, a)) };
+}
+
 /**
  * A block's parts at `version`, or null for a page or anything else: what the agent's context computes the block's
  * results from (`blockStateNotes`). The context only names blocks of messages the run already reads.

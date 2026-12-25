@@ -1397,6 +1397,9 @@ export async function insertMessageWithRuns(
           and r.agent_id not in (select agent_id from answered)
           and r.agent_id not in (select agent_id from muted)
           and r.agent_id <> all(${referenced}::uuid[])
+          -- Each ask from outside the channel is a run under its own message, the only one whose replies reach it.
+          and (r.agent_id <> all(${askOnce}::uuid[])
+            or ${joinsRun(sql`r`, { thread: sql`coalesce(${threadId}::uuid, ${id}::uuid)` })})
           and (
             (r.agent_id in (select agent_id from answering)
               and (${joinsRun(sql`r`, { thread: sql`coalesce(${threadId}::uuid, ${id}::uuid)` })}
@@ -1789,6 +1792,8 @@ export async function postPersonMessage(
         threadId: at.rootId,
         replyTo: null,
         openThread: false,
+        // An agent named there comes in by the file's own rules (`admitFileAgents`).
+        askOnce: undefined,
       });
     }
   }
