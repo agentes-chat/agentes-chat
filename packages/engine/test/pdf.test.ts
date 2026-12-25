@@ -77,7 +77,7 @@ test("a valid PDF with Portuguese text, standard fonts (the fallback), and pages
 test("a link and code inside bold or italic read as they do outside; underscores inside words stay", () => {
   const pdf = latin1(
     markdownToPdf(
-      "**See [plan](https://example.com/a) run `bun` my_file_name** then *open [notes](https://example.com/b)*",
+      "**See [plan](https://example.com/a) run `bun` my_file_name até_já_é** then *open [notes](https://example.com/b)*",
       { fonts: "standard" },
     ),
   );
@@ -87,7 +87,7 @@ test("a link and code inside bold or italic read as they do outside; underscores
       .filter(([f]) => f === font)
       .map(([, words]) => words)
       .join("");
-  expect(said("F2")).toBe("See plan (https://example.com/a) run my_file_name ");
+  expect(said("F2")).toBe("See plan (https://example.com/a) run my_file_name até_já_é ");
   expect(said("F3")).toBe("bun ");
   expect(said("F4")).toBe("open notes (https://example.com/b)");
 });

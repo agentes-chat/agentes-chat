@@ -143,7 +143,7 @@ const textWidth = (text: string, font: FontKey, size: number) =>
 function inlineRuns(text: string, base: FontKey = "F1"): Run[] {
   const runs: Run[] = [];
   const re =
-    /(\*\*[^*]+\*\*|`[^`]+`|\*[^*\s][^*]*\*|(?<!\w)_[^_\s][^_]*_(?!\w)|!\[[^\]]*\]\([^)]+\)|\[[^\]]+\]\([^)]+\))/g;
+    /(\*\*[^*]+\*\*|`[^`]+`|\*[^*\s][^*]*\*|(?<![\p{L}\p{M}\p{N}_])_[^_\s][^_]*_(?![\p{L}\p{M}\p{N}_])|!\[[^\]]*\]\([^)]+\)|\[[^\]]+\]\([^)]+\))/gu;
   let last = 0;
   for (const m of text.matchAll(re)) {
     const token = m[0];

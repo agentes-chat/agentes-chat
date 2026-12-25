@@ -81,7 +81,7 @@ test("markdown becomes a Word document: headings, inline styles, links, lists, q
 test("a link and code inside bold or italic keep both marks; an unsafe address and underscores in words stay typed", () => {
   const p = parts(
     markdownToDocx(
-      "**See [plan](https://example.com/a), run `bun`, not [this](javascript:x) my_file_name** and *open [notes](https://example.com/b)*",
+      "**See [plan](https://example.com/a), run `bun`, not [this](javascript:x) my_file_name até_já_é** and *open [notes](https://example.com/b)*",
     ),
   );
   const doc = p["word/document.xml"] ?? "";
@@ -94,8 +94,8 @@ test("a link and code inside bold or italic keep both marks; an unsafe address a
   expect(doc).toMatch(
     /<w:b\/><w:rFonts w:ascii="Martian Mono"[^>]*\/><w:sz w:val="19"\/><\/w:rPr><w:t xml:space="preserve">bun</,
   );
-  expect(doc.replace(/<[^>]+>/g, "").trim()).toBe(
-    "See plan, run bun, not [this](javascript:x) my_file_name and open notes",
+  expect([...doc.matchAll(/<w:t [^>]*>([^<]*)<\/w:t>/g)].map((m) => m[1]).join("")).toBe(
+    "See plan, run bun, not [this](javascript:x) my_file_name até_já_é and open notes",
   );
   expect(p["word/_rels/document.xml.rels"]).toContain('Id="rLink2"');
   expect(p["word/_rels/document.xml.rels"]).not.toContain("javascript");

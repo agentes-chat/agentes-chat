@@ -73,7 +73,7 @@ function inline(text: string, links: string[], around: Pick<Inline, "bold" | "it
 }
 
 const isSpace = (ch: string) => /\s/.test(ch);
-const isWord = (ch: string) => /\w/.test(ch);
+const isWord = (ch: string) => /[\p{L}\p{M}\p{N}_]/u.test(ch);
 
 /**
  * The first index at or after `from` whose character `stops`, or the text's length. Searches whose `from` only grows
@@ -96,7 +96,7 @@ function scanner(text: string, stops: (ch: string) => boolean) {
 /**
  * The inline marks of `text` as `[start, end)`, where this pattern finds them, the first of its forms that fits at
  * each place, then on past it:
- *   /\*\*[^*]+\*\*|`[^`]+`|\*[^*\s][^*]*\*|(?<!\w)_[^_\s][^_]*_(?!\w)|\[[^\]]+\]\([^)\s]+\)/g
+ *   /\*\*[^*]+\*\*|`[^`]+`|\*[^*\s][^*]*\*|(?<![\p{L}\p{M}\p{N}_])_[^_\s][^_]*_(?![\p{L}\p{M}\p{N}_])|\[[^\]]+\]\([^)\s]+\)/gu
  * By index, each closing character looked for from a place that only moves forward: the pattern reads the rest of
  * the text again from each `[`, `*`, `` ` `` or `_` that nothing closes, quadratic in the text's length.
  */
