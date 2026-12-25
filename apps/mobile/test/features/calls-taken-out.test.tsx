@@ -14,6 +14,9 @@ mock.module("../../src/features/calls/audio-route", () => ({
   startCallAudioSession: async () => undefined,
   stopCallAudioSession: async () => undefined,
   routeToSpeaker: async () => undefined,
+  chooseInSystemList: () => undefined,
+  chooseSound: async () => undefined,
+  useSound: () => ({ outputs: [{ kind: "speaker" }], now: "speaker" }),
 }));
 mock.module("../../src/features/calls/call-service", () => ({
   startCallService: () => undefined,

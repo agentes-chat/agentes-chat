@@ -8125,12 +8125,6 @@
   "phoneCall.unmute": {
     "value": "Unmute"
   },
-  "phoneCall.cameraOn": {
-    "value": "Camera"
-  },
-  "phoneCall.cameraOff": {
-    "value": "Stop camera"
-  },
   "phoneCall.microphone": {
     "value": "Microphone"
   },

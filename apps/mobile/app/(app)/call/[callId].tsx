@@ -1,11 +1,31 @@
-import { useLocalSearchParams } from "expo-router";
+import { useIsFocused, useLocalSearchParams, useNavigation, useRoute } from "expo-router";
+import { useEffect, useRef } from "react";
 import { CallScreen } from "@/features/calls/CallScreen";
+import { callPageCloses, callPageCovers, holdCallPage } from "@/features/calls/page";
 
 /**
- * A call over every screen (ADR 0297): it rings, it is on, or it ended. A ringing call's push opens it here, and its
- * Answer button with `answer=1`: answered as it opens.
+ * A call over every screen (ADR 0298): it rings, it is on, or it ended. A ringing call's push opens it here, and its
+ * Answer button with `answer=1`: answered as it opens. There is one of these at most (`holdCallPage`): another call
+ * asked for meanwhile takes its place in here, and what lies over it goes.
  */
 export default function CallRoute() {
-  const { callId, answer } = useLocalSearchParams<{ callId: string; answer?: string }>();
-  return <CallScreen callId={callId ?? ""} answer={answer === "1"} />;
+  const { callId = "", answer } = useLocalSearchParams<{ callId: string; answer?: string }>();
+  const navigation = useNavigation();
+  const { name } = useRoute();
+  const now = useRef({ callId, answer, covered: false });
+  now.current = { callId, answer, covered: !useIsFocused() };
+  useEffect(
+    () =>
+      holdCallPage((params) => {
+        const { covered, ...shown } = now.current;
+        if (covered) navigation.dispatch({ type: "POP_TO", payload: { name } });
+        if (params.callId !== shown.callId || params.answer !== shown.answer)
+          navigation.setParams({ answer: undefined, ...params } as never);
+      }),
+    [navigation, name],
+  );
+  useEffect(() => navigation.addListener("sheetDidPresent" as never, callPageCovers), [navigation]);
+  // Put away by a swipe or Android's back: gone in a moment.
+  useEffect(() => navigation.addListener("sheetWillDismiss" as never, callPageCloses), [navigation]);
+  return <CallScreen key={callId} callId={callId} answer={answer === "1"} />;
 }

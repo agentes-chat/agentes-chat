@@ -247,7 +247,8 @@ export function tilesOf(call: CallView | undefined, room: readonly RoomMember[],
     const called = seat === "calling" ? "ringing" : seat === "connecting" ? "connecting" : null;
     // In the room before they hear, they still look like anyone being called.
     const member = called ? undefined : byIdentity.get(identity);
-    if (kind === "person" && !member && !me && !called) return;
+    // Until this phone hears the room, the server's word is all there is.
+    if (kind === "person" && room.length > 0 && !member && !me && !called) return;
     seen.add(identity);
     const voice = member?.attributes.voice ?? p?.voice ?? null;
     const ai = kind === "agent" && member && seat !== "back" ? callAiFor(p?.ai, meId) : null;
@@ -549,7 +550,7 @@ export const callDropOf = (status: string): "trying" | "lost" | undefined =>
   status === "reconnecting" ? "trying" : status === "lost" ? "lost" : undefined;
 
 /**
- * What the line over the tabs says instead of the clock: a call still joining or dropped never reads as one going on as
+ * What the call's bar says instead of the clock: a call still joining or dropped never reads as one going on as
  * usual. The words' key, or null for the clock.
  */
 export const callDropWords = (status: string): "call.voice.connecting" | "call.drop.title" | "call.drop.lost" | null =>

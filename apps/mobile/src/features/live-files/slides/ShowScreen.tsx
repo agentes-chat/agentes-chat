@@ -19,6 +19,7 @@ import {
   useReducedMotion,
 } from "@/ui";
 import { goBack } from "@/ui/navigation";
+import { useNoCallBar } from "../../calls/bar";
 import { useSideways } from "../../computer/useSideways";
 import { liveClosed } from "../logic";
 import { LiveUnavailable } from "../shared/LiveBar";
@@ -41,6 +42,7 @@ export function ShowScreen({ id, at, follow }: { id: string; at: string | null; 
   const live = useLiveDoc(id, { kind: "slides" });
   const closed = liveClosed(live);
   const sideways = useSideways(true);
+  useNoCallBar(true);
   // biome-ignore lint/correctness/useExhaustiveDependencies: once, as the screen opens.
   useEffect(() => {
     sideways.lieDown();

@@ -190,18 +190,19 @@ row 'ended by the other side, away: no notification' "$(service)" -eq 0
 row 'ended by the other side, away: the microphone closed' "$(recording)" -eq 0
 row 'ended by the other side, away: the phone may sleep' "$(awake)" -eq 0
 
-# Adding an account: nobody is signed in on screen, and the call has its line at the foot.
+# Adding an account: nobody is signed in on screen, and the call has its bar at the top.
 join ada_rings_adds25
 sleep 25
 shot outside
 was=$(reads)
 size=$(adb shell wm size | tail -1 | grep -oE '[0-9]+x[0-9]+')
 density=$(adb shell wm density | tail -1 | grep -oE '[0-9]+')
-# In the line whichever of Android's two navigation bars is under it.
-adb shell input tap $((${size%x*} / 4)) $((${size#*x} - 54 * density / 160))
+# In the bar, whose middle is 24 dp under the status bar.
+under=$(adb shell dumpsys window | grep -oE 'type=statusBars[^]]*\]\[[0-9]+,[0-9]+\]' | head -1 | grep -oE '[0-9]+\]$' | tr -d ']')
+adb shell input tap $((${size%x*} / 4)) $((${under:-120} + 24 * density / 160))
 sleep 10
 shot outside-back
-row 'adding an account, its line pressed: the call in its own' "$(reads)" -gt "$was"
+row 'adding an account, its bar pressed: the call in its own' "$(reads)" -gt "$was"
 row 'and joined once' "$(lines open | wc -l | tr -d ' ')" -eq 1
 
 # Another workspace on screen.

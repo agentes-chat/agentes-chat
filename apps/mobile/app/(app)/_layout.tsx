@@ -269,7 +269,7 @@ function AppSheets() {
       <Sheet.Screen name="feedback" options={auto} />
       <Sheet.Screen name="code" options={full} />
       <Sheet.Screen name="chart" options={full} />
-      {/* A call (ADR 0297): the whole screen; pulled down, it goes on in the line over the tabs. */}
+      {/* A call (ADR 0297): the whole screen; pulled down, its bar over the pages has it. */}
       <Sheet.Screen name="call/[callId]" options={full} />
     </Sheet>
   );

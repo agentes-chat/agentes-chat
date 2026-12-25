@@ -97,7 +97,7 @@ export function RecordingMark({ startedAt }: { startedAt: string }) {
   );
 }
 
-/** The dot alone, where a line has no room for the word (the call's line over the tabs, the strip in the chat). */
+/** The dot alone, where a line has no room for the word (the call's bar, the strip in the chat). */
 export function RecordingDotSaid() {
   const { t } = useTranslation();
   return (

@@ -3532,8 +3532,6 @@ export const featureKeysPtBR = {
     openChat: "Abrir o chat",
     mute: "Silenciar",
     unmute: "Ativar som",
-    cameraOn: "Câmera",
-    cameraOff: "Desligar câmera",
     microphone: "Microfone",
     camera: "Câmera",
     speaker: "Viva-voz",

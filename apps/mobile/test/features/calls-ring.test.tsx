@@ -61,9 +61,10 @@ mock.module("../../src/agent/AgentAvatar", () => ({
   ...avatar,
   AgentAvatar: ({ agent }: { agent: unknown }) => void faces.push(agent),
 }));
-const { CallScreen } = await import("../../src/features/calls/CallScreen");
-const { CallLineOutside } = await import("../../src/features/calls/CallLine");
+const { default: CallRoute } = await import("../../app/(app)/call/[callId]");
+const { CallTop } = await import("../../src/features/calls/CallBar");
 const { useCallRings } = await import("../../src/features/calls/entry");
+const { redirectSystemPath } = await import("../../app/+native-intent");
 const { forgetRings, isRinging, pushRings } = await import("../../src/features/calls/rings");
 const { callNow, forgetCall, isCallInFront, leaveCall, noteOngoing } = await import("../../src/features/calls/session");
 const { markShown } = await import("../../src/features/launch/launched");
@@ -74,7 +75,6 @@ const { markSignedIn, orgValueName, placeKey, setServer } = await import("../../
 const { readValueSync, writeValue } = await import("../../src/lib/storage");
 const { useOrg } = await import("../../src/providers/org");
 const { router } = await import("../../src/ui/navigation");
-const { useLocalSearchParams } = await import("expo-router");
 
 // The app is open, its screens drawn.
 markShown();
@@ -137,10 +137,6 @@ const view = (): CallView =>
     ],
   }) as CallView;
 
-function CallRoute() {
-  const { callId, answer } = useLocalSearchParams<{ callId: string; answer?: string }>();
-  return <CallScreen callId={callId ?? ""} answer={answer === "1"} />;
-}
 /** Another workspace picked in the app's list of them. */
 let goToOrg: (orgId: string) => void = () => undefined;
 function Home() {
@@ -475,8 +471,10 @@ test("under one identifier, the ring, Answer on it pushed again and its missed c
   await pressNotice(r, "open", { line });
   await pressNotice(r, "open", { line });
   expect(opened()).toHaveLength(1);
+  // In the page that is up, never a second one.
   await pressNotice(r, "answer", { line });
-  expect(opened()).toHaveLength(2);
+  expect(opened()).toHaveLength(1);
+  expect(asked).toContainEqual(["token", ORG_ID, CALL]);
   phone.opened = [];
   await pressNotice(r, "open", missed);
   expect(phone.opened).toHaveLength(1);
@@ -543,7 +541,9 @@ test("in a call, another workspace's ring is left to its push, with no sound, an
   now = { rings: [r], over: null };
   await act(async () => leaveCall());
   await pass();
-  expect(opened()).toEqual([`/call/${r.callId}`]);
+  // In the ended call's own page.
+  expect(opened()).toEqual([]);
+  expect(controls()).toEqual(RINGING);
   expect(pushRings({ ...pushed, orgId: NORTH })).toBeNull();
 });
 
@@ -591,17 +591,60 @@ test("its notification answered in a workspace that can't be found, the ring giv
   expect(asked).toEqual([["decline", NORTH, CALL]]);
 });
 
-test("two rings up, one answered: the other's screen under the call makes no sound", async () => {
+test("two rings up: the page has the first, then the other once that one is declined, and none in a call", async () => {
   await open();
-  await says(ring({ orgId: ORG_ID, channelId: "dm-1", callId: "0192f1a0-7c3e-7a11-9b2c-3d4e5f600003" }));
+  const other = "0192f1a0-7c3e-7a11-9b2c-3d4e5f600003";
+  const rita = { kind: "person" as const, id: "u-rita", name: "Rita Alves", image: null };
+  await says(ring());
+  await says(ring({ callId: other, from: { ...rita, name: "Bia Lemos" } }));
+  expect(opened()).toEqual([`/call/${CALL}`]);
+  expect(words()).toContain("Rita Alves");
+  await press("Decline");
+  await pass();
+  expect(opened()).toEqual([`/call/${CALL}`, `/call/${other}`]);
+  expect(words()).toContain("Bia Lemos");
+
+  await press("Decline");
+  await pass(620);
+  act(forgetRings);
   await says(ring({ orgId: ORG_ID, channelId: "dm-1" }));
+  await says(ring({ orgId: ORG_ID, channelId: "dm-1", callId: other }));
   await press("Answer");
   await pass();
   expect(callNow()?.callId).toBe(CALL);
   sounds = [];
+  phone.opened = [];
   await act(async () => router.back());
   await pass(620);
+  expect(opened()).toEqual([]);
   expect(sounds).not.toContain("ring");
+});
+
+test("whatever asks for a call finds one page: the one up, or the one on its way", async () => {
+  await open();
+  await act(async () => {
+    router.push(`/call/${CALL}`);
+    router.push(`/call/${CALL}?answer=1`);
+  });
+  await pass();
+  expect(opened()).toEqual([`/call/${CALL}`]);
+  expect(callNow()?.callId).toBe(CALL);
+  expect(redirectSystemPath({ path: `agenteschat://call/${CALL}`, initial: false })).toBe("");
+  await act(async () => router.push(`/call/${CALL}`));
+  await act(async () => router.back());
+  expect(words()).toBe("Home");
+  // Put away, the next one opens.
+  expect(redirectSystemPath({ path: `agenteschat://call/${CALL}`, initial: false })).toContain(`/call/${CALL}`);
+});
+
+test("Answer pressed, the page says Connecting before the server has said anything", async () => {
+  await open();
+  token = () => new Promise(() => undefined);
+  await says(ring({ orgId: ORG_ID, channelId: "dm-1" }));
+  expect(words()).not.toContain("Connecting");
+  await press("Answer");
+  expect(words()).toContain("Connecting");
+  expect(words()).not.toContain("Calling you");
 });
 
 test("the end of an older ring, heard after the call's next one began, leaves that one ringing", async () => {
@@ -688,7 +731,7 @@ async function awayFromCall() {
   phone.opened = [];
   read = [];
 }
-/** What Android's chip, the ongoing notification and the line over the tabs all open. */
+/** What Android's chip, the ongoing notification and the bar all open. */
 const openCall = async () => {
   await act(async () => router.push(`/call/${CALL}`));
   await pass();
@@ -699,7 +742,7 @@ test("the call opened from another workspace opens in its own, which alone is as
   await openCall();
   expect(readValueSync(orgValueName(placeKey()))).toBe(NORTH);
   expect(opened()).toEqual([`/call/${CALL}`, `/call/${CALL}?moved=1`]);
-  expect(controls()).toEqual(expect.arrayContaining(["Mute (off)", "Leave"]));
+  expect(controls()).toEqual(expect.arrayContaining(["Microphone", "Leave"]));
   expect(new Set(read)).toEqual(new Set([NORTH]));
 });
 
@@ -721,7 +764,7 @@ test("opened over something not saved, the call shows what it knows and its cont
   await act(async () => router.push("/form" as never));
   await openCall();
   expect(words()).toMatch(/Rita Alves\s*Connecting/);
-  expect(controls()).toEqual(expect.arrayContaining(["Mute", "Speaker (off)", "Leave"]));
+  expect(controls()).toEqual(expect.arrayContaining(["Microphone", "Speaker (off)", "Leave"]));
   expect(read).toEqual([]);
   expect(readValueSync(orgValueName(placeKey()))).toBe(ORG_ID);
   await act(async () => letGo());
@@ -801,7 +844,7 @@ async function heldElsewhere() {
   await awayFromCall();
   await act(async () => router.push("/form" as never));
   await openCall();
-  expect(controls()).toEqual(expect.arrayContaining(["Mute", "Leave"]));
+  expect(controls()).toEqual(expect.arrayContaining(["Microphone", "Leave"]));
   asked = [];
 }
 
@@ -830,14 +873,14 @@ test("a call that ends on its small page offers nothing the workspace on screen 
   expect(controls()).toEqual(["Close"]);
 });
 
-test("with nobody signed in on screen the call has its line, with Leave and the way back to its account", async () => {
+test("with nobody signed in on screen the call has its bar, with Leave and the way back to its account", async () => {
   await awayFromCall();
   await act(async () => noteOngoing("Rita Alves", 0));
   const mine = placeKey();
   markSignedIn(mine);
   await act(async () => setServer(`${mine}#new`));
-  await show(<CallLineOutside />);
-  expect(words()).toMatch(/^Rita Alves · Connecting/);
+  await show(<CallTop>The sign-in</CallTop>, { state: { ...seedState(), me: null } });
+  expect(words()).toMatch(/^Rita AlvesConnecting/);
   await press("Back to the call in Rita Alves");
   await pass();
   expect([placeKey(), readValueSync(orgValueName(mine))]).toEqual([mine, NORTH]);
@@ -845,5 +888,5 @@ test("with nobody signed in on screen the call has its line, with Leave and the 
   expect(pressable("Back to the call in Rita Alves")).toBeNull();
   await press("Leave");
   expect(callNow()?.status).toBe("ended");
-  expect(words()).toBe("");
+  expect(words()).toBe("The sign-in");
 });

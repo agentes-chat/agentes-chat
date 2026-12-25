@@ -109,6 +109,8 @@ export const phone = {
   /** It vibrates over and over until told to stop. */
   vibrating: false,
   back: 0,
+  /** How many views keep the screen on. */
+  awake: 0,
   noSheets: false,
   /** What the system's files picker hands over: none, the person closed it. */
   picks: [] as { uri: string; name: string; size?: number }[],
@@ -670,14 +672,16 @@ const useParams = () => {
   );
   return React.useContext(Placed)?.params ?? first;
 };
-/** Changes the parameters of the screen on top. */
-const setParams = (params: Record<string, string>) => {
+/** Changes the parameters of the screen on top, those of its path too. */
+const setParams = (params: Record<string, string | undefined>) => {
   const top = over.at(-1);
   if (top) {
-    const now = Object.fromEntries(new URLSearchParams(resolveHref(top).split("?")[1]));
-    return put([...over.slice(0, -1), { pathname: pathOf(top), params: { ...now, ...params } }]);
+    const is = routed(top, routes);
+    const now = is?.params ?? Object.fromEntries(new URLSearchParams(resolveHref(top).split("?")[1]));
+    const next: Record<string, string> = JSON.parse(JSON.stringify({ ...now, ...params }));
+    return put([...over.slice(0, -1), { pathname: is?.route ?? pathOf(top), params: next }]);
   }
-  phone.params = { ...phone.params, ...params };
+  phone.params = JSON.parse(JSON.stringify({ ...phone.params, ...params }));
   tell("params");
 };
 const pathOf = (to: Href) => resolveHref(to).split("?")[0] as string;
@@ -822,6 +826,7 @@ const navigation = only("navigation", {
   },
   dispatchSync: noop,
   goBack: router.back,
+  setParams,
   getParent: () => undefined,
   getState: () => ({ routes: [{ key: "under", name: "under" }], index: 0 }),
   isFocused: () => true,
@@ -1293,9 +1298,12 @@ standIn("expo-glass-effect", () => ({ GlassView, isLiquidGlassAvailable: () => t
 
 // ---------------------------------------------------------------- the window and the keyboard
 
+/** The status bar and the home indicator: none, unless what is drawn takes some of it for itself. */
+const SafeAreaInsetsContext = React.createContext({ top: 0, bottom: 0, left: 0, right: 0 });
 standIn("react-native-safe-area-context", () => ({
   SafeAreaProvider: View,
-  useSafeAreaInsets: () => ({ top: 0, bottom: 0, left: 0, right: 0 }),
+  SafeAreaInsetsContext,
+  useSafeAreaInsets: () => React.useContext(SafeAreaInsetsContext),
   useSafeAreaFrame: () => ({ x: 0, y: 0, width: WINDOW.width, height: WINDOW.height }),
 }));
 /** The keyboard as its library follows it: how high it stands (negative while up) and how far along its way. */
@@ -1398,6 +1406,14 @@ standIn("expo-crypto", () => ({
   randomUUID: () => crypto.randomUUID(),
   getRandomBytes: (n: number) => crypto.getRandomValues(new Uint8Array(n)),
   getRandomValues: (a: Uint8Array<ArrayBuffer>) => crypto.getRandomValues(a),
+}));
+/** The screen is kept on while something asks for it. */
+standIn("expo-keep-awake", () => ({
+  useKeepAwake: () =>
+    useEffect(() => {
+      phone.awake++;
+      return () => void phone.awake--;
+    }, []),
 }));
 standIn("expo-status-bar", () => ({ StatusBar: () => null }));
 standIn("expo-screen-orientation", () => ({

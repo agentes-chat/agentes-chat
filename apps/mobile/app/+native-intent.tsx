@@ -1,3 +1,4 @@
+import { callPageTakes } from "@/features/calls/page";
 import { appLinkFromUrl, liveActivityLinkHref } from "@/features/links/app-links";
 import { workspaceOnScreen } from "@/features/links/on-screen";
 import { openOwnPage } from "@/features/links/own-page";
@@ -15,6 +16,8 @@ import { SHARE_ROUTE } from "@/features/share/inbox";
  */
 export function redirectSystemPath(asked: { path: string; initial: boolean }): string {
   const screen = screenOf(asked);
+  // A call, with the call page up: it shows it.
+  if (!asked.initial && callPageTakes(screen)) return "";
   // The place in front, asked for under the open search: no root would come to the front to put the search away.
   if (screen && !asked.initial) goesTo(screen);
   return screen;
