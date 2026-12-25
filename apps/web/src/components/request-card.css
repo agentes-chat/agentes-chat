@@ -312,8 +312,11 @@
   padding: 0;
   overflow-wrap: anywhere;
 }
-.rq-post p {
+.rq-post .rq-change > p {
   margin: 0;
+  font-size: var(--text-md);
+  line-height: 21px;
+  color: var(--ink2);
 }
 .rq-post .rq-change .md {
   display: -webkit-box;
