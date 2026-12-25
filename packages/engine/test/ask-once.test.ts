@@ -42,7 +42,13 @@ async function start(options: Parameters<typeof setup>[0] = {}) {
     f.db,
     f.owner.id,
     f.org.id,
-    { name: "Ada", handle: "ada", role: "Speed", instructions: "Answer.", credentialId: f.credential.id },
+    {
+      name: "Ada",
+      handle: "ada",
+      role: "Speed",
+      instructions: "ADA-ONLY: watch page speed.",
+      credentialId: f.credential.id,
+    },
     { model: "claude-sonnet-5-5" },
   );
 }
@@ -63,11 +69,11 @@ const adasRun = async () => {
   return run;
 };
 const settled = () => drainOutbox(f.db, f.handlers);
-/** All the model read in its last call that names Ada as the agent. */
+/** All the model read in Ada's last call: her own instructions are in no other agent's prompt. */
 const read = () => {
   const request = f.provider.calls
     .map((c) => c.request)
-    .filter((r) => systemText(r.system).includes("Ada"))
+    .filter((r) => systemText(r.system).includes("ADA-ONLY"))
     .at(-1);
   if (!request) throw new Error("Ada read nothing");
   return { text: `${systemText(request.system)}\n${JSON.stringify(request.messages)}`, request };
@@ -241,7 +247,7 @@ describe("an agent asked once from outside the channel", () => {
     const later = ["ask_agent", "follow_up", "tell_agent", "work_in_background"];
     expect(names).toContain("search_context");
     expect(names.filter((n) => later.includes(n))).toEqual([]);
-    const devs = f.provider.calls.map((c) => c.request).find((r) => systemText(r.system).includes("Developer"));
+    const devs = f.provider.calls.map((c) => c.request).find((r) => systemText(r.system).includes("Answer briefly."));
     expect(toolNames(devs as ModelRequest).filter((n) => later.includes(n))).toEqual(later);
   });
 
