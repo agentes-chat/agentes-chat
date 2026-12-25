@@ -3287,20 +3287,9 @@ export class BrainManager {
       const ms = this.opts.controlReplyMs ?? CONTROL_REPLY_MS;
       const said =
         model === live.model ? "ok" : await live.proc.control({ subtype: "set_model", model: model ?? null }, ms);
-      const appliedEffort =
-        said !== "ok" || effort === live.effort
-          ? said
-          : await live.proc.control({ subtype: "apply_flag_settings", settings: { effortLevel: effort ?? null } }, ms);
-      // A CLI whose `--effort` outranks the flag layer still says success: only `get_settings` shows the effort in force.
-      const saidEffort =
-        appliedEffort !== "ok" || effort === live.effort
-          ? appliedEffort
-          : await live.proc.control({ subtype: "get_settings" }, ms, (r) =>
-              isObj(r.applied) ? r.applied.effort === effort : false,
-            );
+      const saidEffort = said === "ok" ? await this.setEffort(live, effort, ms) : said;
       if (saidEffort === "ok") {
         live.model = model;
-        live.effort = effort;
         // One that can't be told to act first thinks as usual; one that can't be told to think again starts over.
         if (acts === live.acts || (await this.setActing(live, acts, ms)) || acts) return true;
       }
@@ -3312,6 +3301,24 @@ export class BrainManager {
     } finally {
       live.busy = false;
     }
+  }
+
+  /** An open process's next requests at this effort, once it says it is the one in force. */
+  private async setEffort(
+    live: Live,
+    effort: BrainEffort | undefined,
+    ms = this.opts.controlReplyMs ?? CONTROL_REPLY_MS,
+  ) {
+    if (effort === live.effort) return "ok";
+    const settings = { effortLevel: effort ?? null };
+    const said = await live.proc.control({ subtype: "apply_flag_settings", settings }, ms);
+    if (said !== "ok") return said;
+    // A CLI whose `--effort` outranks the flag layer still says success: only `get_settings` shows the effort in force.
+    const applied = await live.proc.control({ subtype: "get_settings" }, ms, (r) =>
+      isObj(r.applied) ? r.applied.effort === effort : false,
+    );
+    if (applied === "ok") live.effort = effort;
+    return applied;
   }
 
   /** This turn acts first (`actsFirst`), on a CLI and an API that never refused it. */
@@ -3483,13 +3490,15 @@ export class BrainManager {
       const refused = REFUSED_ACTING.test(said);
       if (refused || STOPPED_ACTING.test(said)) {
         const by = refused ? "the API refused" : "the model's safeguards stopped";
-        this.log(`[${ctx.agent.handle}] ${by} a turn that acts first; sending it again, thinking`);
+        this.log(`[${ctx.agent.handle}] ${by} a turn that acts first; sending it again, thinking a little`);
         // The API's no is to every such turn, the safeguards' to this one.
         if (refused) this.refusedActing = true;
         if (!(await this.setActing(live, false))) {
           this.drop(live, "settings");
           return { died: true };
         }
+        // A person is watching the page it acts on: at the effort of hard work it thinks for minutes first.
+        await this.setEffort(live, "low");
         const again = [live.proc.parser.worked ? STOPPED_NOTE : "", text, ...(out.heard ?? [])];
         out = await runTurnOnProcess(live.proc, again.filter(Boolean).join("\n\n"), opts);
       }

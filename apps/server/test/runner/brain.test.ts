@@ -2233,7 +2233,7 @@ test.if(posix)(
 );
 
 test.if(posix)(
-  "a turn that acts first and is stopped by the model's safeguards is sent again whole, once, thinking",
+  "a turn that acts first and is stopped by the model's safeguards is sent again whole, once, thinking a little",
   async () => {
     const { spawns, turn } = setup();
     const { final, events } = await turn(1, "WORKSOUT a song", ACTS);
@@ -2241,6 +2241,10 @@ test.if(posix)(
     expect(JSON.stringify(events)).not.toContain("safeguards");
     // One turn was stopped, not every one that acts first.
     expect((await turn(2, "ECHOBODY", ACTS)).final).toMatchObject({ text: `body ${BODY}` });
+    // Somebody waits for it by the page: it thinks little, and the next one as its own effort says.
+    const { final: brief } = await turn(4, "WORKSOUT ECHOMODEL", ACTS);
+    expect(brief).toMatchObject({ text: "model sonnet effort low" });
+    expect((await turn(5, "ECHOMODEL", ACTS)).final).toMatchObject({ text: "model sonnet effort high" });
     // Stopped thinking too, that is its answer.
     const again = await turn(3, "WORKSOUTALWAYS", ACTS);
     expect(again.final).toMatchObject({ type: "error", code: "claude_failed", retryable: false });
