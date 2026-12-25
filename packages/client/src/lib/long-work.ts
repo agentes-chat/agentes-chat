@@ -349,7 +349,7 @@ export function workDestination(w: WorkView, inside = false) {
     messageId: pending ?? (w.threadId ? null : w.anchorMessageId),
     label:
       w.threadId && !inside
-        ? "work.openThread"
+        ? "work.openConversation"
         : question
           ? "work.viewQuestion"
           : approval
