@@ -58,7 +58,6 @@ import { MAX_UPLOAD_BYTES } from "../lib/files";
 import { ISSUES_VIEW_DEFAULT, type IssuesViewChange, withIssuesView } from "../lib/issues-view";
 import { CLI_INSTALL_POLL_MS, LoginReadError, loginReadPasses } from "../lib/machines";
 import { GIF_PAGE, isMediaAfterReply, messageMediaOf, postedMedia } from "../lib/media";
-import { isMissedCall } from "../lib/notices";
 import {
   allItems,
   matchesFilter,
@@ -2702,10 +2701,10 @@ export function cacheMessage(qc: ReturnType<typeof useQueryClient>, orgId: strin
   // While that read is on its way, the root stands in as `useThreadMessages` shows it.
   const root = message.threadId ? cachedTopLevel(qc, orgId, message.threadId, message.channelId) : undefined;
   qc.setQueryData<Message[]>(key, (list) => {
-    // A missed call stands where it was missed, which can be above a full page: as its first row, the page above would
-    // be read from there and what came in between never show. The page above brings it.
-    const top = list && list.length >= MESSAGES_PAGE ? list[0] : undefined;
-    if (top && isMissedCall(message.meta) && message.createdAt < top.createdAt) return list;
+    // One older than a full page (a missed call stands where it was missed, an old message changed): as its first row,
+    // the page above would be read from there and what came in between never show. The page above brings it.
+    const top = !message.threadId && list && list.length >= MESSAGES_PAGE ? list[0] : undefined;
+    if (top && message.createdAt < top.createdAt) return list;
     const next = upsertMessage(withoutLocal(list) ?? (root && [root]), message);
     // The lines move under the run's newest message: one place each.
     return handed && next
@@ -2849,19 +2848,48 @@ function rereadAround(qc: QueryClient, orgId: string, m: { channelId: string; me
   void qc.invalidateQueries({ queryKey: ["org", orgId, "message", m.messageId] });
 }
 
+/**
+ * `message` where the conversation's loaded lists reach and don't have it: one brought back, or the place a deleted one
+ * keeps for its thread. Older than all of them, it comes with its page: as the first row of a list, the page above
+ * would be read from there and what came in between never show.
+ */
+function placeMessage(qc: QueryClient, orgId: string, message: Message) {
+  const { id, channelId, threadId, createdAt } = message;
+  const key = threadId ? keys.thread(orgId, channelId, threadId) : keys.messages(orgId, channelId);
+  const list = qc.getQueryData<Message[]>(key);
+  if (!list || list.some((m) => m.id === id)) return;
+  const first = threadId ? list[1] : list[0];
+  if (!first || first.createdAt < createdAt) {
+    cacheMessage(qc, orgId, message);
+    return;
+  }
+  // A short list is the whole conversation, or a full page that lost a row: only the server knows.
+  if (list.length < MESSAGES_PAGE) void qc.invalidateQueries({ queryKey: key, exact: true });
+  if (threadId) return;
+  qc.setQueryData<{ pages: Message[]; done?: boolean }>(keys.olderPages(orgId, channelId), (older) => {
+    const oldest = older?.pages[0];
+    if (!older || !oldest || older.pages.some((m) => m.id === id)) return older;
+    return older.done || oldest.createdAt < createdAt
+      ? { ...older, pages: upsertMessage(older.pages, message) }
+      : older;
+  });
+}
+
 /** `message.deleted`: the message leaves every cached list. */
 export function removeMessage(qc: QueryClient, orgId: string, event: Omit<MessageDeletedEvent, "type">) {
   applyEdits(qc, deletedEdits(orgId, event));
+  // Gone from here already, by who deleted it without knowing that it had replies.
+  if (event.tombstone) placeMessage(qc, orgId, event.tombstone);
   rereadAround(qc, orgId, event);
 }
 
 /**
- * A message its writer edited or brought back (`message.created` with `changed`): its new words wherever it is cached
+ * A message its writer edited or brought back (`changedMessage` of `message.created`): its new words wherever it is cached
  * and in the replies to it. One brought back goes in its place in the lists that reach that far back; an older one
  * comes with its page.
  */
 export function changeMessage(qc: QueryClient, orgId: string, message: Message) {
-  const { id, channelId, threadId } = message;
+  const { id, channelId } = message;
   applyEdits(
     qc,
     editLists(orgId, channelId, (list) => {
@@ -2874,15 +2902,7 @@ export function changeMessage(qc: QueryClient, orgId: string, message: Message) 
       );
     }),
   );
-  const key = threadId ? keys.thread(orgId, channelId, threadId) : keys.messages(orgId, channelId);
-  const list = qc.getQueryData<Message[]>(key);
-  const first = threadId ? list?.[1] : list?.[0];
-  if (
-    list &&
-    !list.some((m) => m.id === id) &&
-    (list.length < MESSAGES_PAGE || !first || first.createdAt < message.createdAt)
-  )
-    cacheMessage(qc, orgId, message);
+  placeMessage(qc, orgId, message);
   // A reply that said it was gone lost its author's name with it: only the server has it.
   const said = qc.getQueriesData<Message[]>({
     queryKey: ["org", orgId, "channel", channelId],

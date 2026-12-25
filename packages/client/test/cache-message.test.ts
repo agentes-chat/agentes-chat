@@ -102,6 +102,48 @@ test("an edited message says its new words where it is and in the replies to it,
   qc.clear();
 });
 
+test("a deleted root this client took out without knowing of its replies gets its place back, in the page it belongs to", () => {
+  const qc = new QueryClient();
+  const main = keys.messages("org", "c1");
+  const older = keys.olderPages("org", "c1");
+  const at = (minute: number) => new Date(Date.UTC(2026, 9, 17, 0, minute)).toISOString();
+  const ids = (key: readonly unknown[]) => {
+    const data = qc.getQueryData<Message[] | { pages: Message[] }>(key);
+    return (Array.isArray(data) ? data : (data?.pages ?? [])).map((m) => m.id);
+  };
+  const page = Array.from({ length: MESSAGES_PAGE }, (_, i) => msg({ id: `p${i}`, createdAt: at(100 + i) }));
+  qc.setQueryData(main, page);
+  qc.setQueryData(older, {
+    pages: [msg({ id: "o1", createdAt: at(1) }), msg({ id: "o2", createdAt: at(3) })],
+    done: false,
+  });
+  const gone = (id: string, minute: number) => {
+    const tombstone = msg({ id, createdAt: at(minute), body: "Message deleted", deleted: true });
+    removeMessage(qc, "org", { channelId: "c1", threadId: null, messageId: id });
+    removeMessage(qc, "org", { channelId: "c1", threadId: null, messageId: id, tombstone });
+  };
+  gone("p5", 105);
+  expect(ids(main)[5]).toBe("p5");
+  expect(ids(main)).toHaveLength(MESSAGES_PAGE);
+  gone("mid", 2);
+  expect(ids(older)).toEqual(["o1", "mid", "o2"]);
+  // Undo of one in an older page.
+  removeMessage(qc, "org", { channelId: "c1", threadId: null, messageId: "o2" });
+  changeMessage(qc, "org", msg({ id: "o2", createdAt: at(3) }));
+  expect(ids(older)).toEqual(["o1", "mid", "o2"]);
+  // Older than all that is loaded: on top of a list it would hide everything in between.
+  gone("ancient", 0);
+  changeMessage(qc, "org", msg({ id: "ancient", createdAt: at(0) }));
+  cacheMessage(qc, "org", msg({ id: "ancient", createdAt: at(0) }));
+  expect([ids(older)[0], ids(main)[0]]).toEqual(["o1", "p0"]);
+  // A page that lost a row is still a page: only the server knows what comes before it.
+  removeMessage(qc, "org", { channelId: "c1", threadId: null, messageId: "p7" });
+  changeMessage(qc, "org", msg({ id: "ancient", createdAt: at(0) }));
+  expect(ids(main)[0]).toBe("p0");
+  expect(qc.getQueryState(main)?.isInvalidated).toBe(true);
+  qc.clear();
+});
+
 test("a move evicts only the old copy of each pending card before a refetch or a saved chat can replay it", () => {
   const qc = new QueryClient();
   const main = keys.messages("org", "c1");
