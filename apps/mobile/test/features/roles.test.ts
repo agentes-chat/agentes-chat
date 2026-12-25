@@ -713,7 +713,7 @@ describe("RoleMark: the web's mark on the phone", () => {
     // Every caller draws the kit's mark with its role's icon, none the old square.
     for (const file of [
       "features/dashboards/ShareScreen.tsx",
-      "features/files/ShareSheet.tsx",
+      "features/files/FileAccess.tsx",
       "features/devices/AudienceScreen.tsx",
       "features/agents/setup/SetupStepScreen.tsx",
       "features/roles/parts.tsx",

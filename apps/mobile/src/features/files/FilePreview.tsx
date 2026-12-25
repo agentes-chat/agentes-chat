@@ -61,8 +61,8 @@ export const FilePage = memo(function FilePage({ artifact, width, height }: File
   return (
     <View
       accessible={false}
+      accessibilityElementsHidden
       importantForAccessibility="no-hide-descendants"
-      aria-hidden
       style={[
         styles.page,
         { width, height, borderColor: colors.separator, boxShadow: dark || Platform.OS === "android" ? "" : SHADOW },
