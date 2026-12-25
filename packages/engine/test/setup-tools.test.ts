@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, test } from "bun:test";
-import { eq, schema } from "@agenteschat/db";
+import { eq, schema, sql } from "@agenteschat/db";
 import {
   type ActionCard,
   ADD_MCP_CARD,
@@ -14,6 +14,7 @@ import {
   createSetupToolSource,
   createToolGateway,
   DEFAULT_AGENT_SCOPES,
+  decideWorkspaceAction,
   deferrableGroups,
   INVITE_CARD,
   type InviteCard,
@@ -207,6 +208,58 @@ describe("workspace_action, as every agent has it", () => {
     expect((await cards(f)).map((m) => m.meta.actionCard)).toMatchObject([
       { kind: "workspace_action", forUserId: bia.id, params: { action: "department" }, state: "pending" },
     ]);
+  });
+
+  test("another department made at the same moment is never taken for this one: not by its lead, its receipt or Undo", async () => {
+    f = await setup();
+    // Another replica's insert, landing between this call's own reads.
+    await f.db.execute(sql`create function other_department() returns trigger language plpgsql as $$ begin
+      insert into agent_groups (org_id, name, position) values (new.org_id, 'Sales', 0); return new; end $$`);
+    await f.db.execute(sql`create trigger other_department before insert on agent_groups for each row
+      when (new.name = 'Support') execute function other_department()`);
+    const ctx = await runFor(f, f.owner.id, "create the Support department, I lead it");
+    const owner = (await f.db.select().from(schema.users).where(eq(schema.users.id, f.owner.id)))[0]?.name ?? "";
+    const made = await call(f, ctx, "workspace_action", { ...support, input: { ...support.input, lead: owner } });
+    expect(made.content).toContain(`name: Support, variant: create, lead: ${owner}`);
+    const leads = Object.fromEntries((await departments(f)).map((g) => [g.name, g.leadUserId]));
+    expect(leads).toEqual({ Sales: null, Support: f.owner.id });
+    const [receipt] = await f.db.select().from(schema.agentActions).where(eq(schema.agentActions.runId, ctx.runId));
+    expect(receipt?.target).toMatchObject({ title: "Support" });
+    await undoAgentAction({ db: f.db, pubsub: f.pubsub }, f.owner.id, f.org.id, receipt?.id ?? "");
+    expect((await departments(f)).map((g) => g.name)).toEqual(["Sales"]);
+  });
+
+  test("the card keeps the lead, the substitute and the mark it will set, by name", async () => {
+    f = await setup();
+    const bia = await addMember(f.db, f.org.id, "member", "bia");
+    const input = { ...support.input, lead: "bia", color: "rose" };
+    await call(f, await runFor(f, bia.id, "create Support, I lead it"), "workspace_action", { ...support, input });
+    const [card] = await cards(f);
+    expect(card?.meta.actionCard).toMatchObject({
+      params: {
+        input: { leadUserId: bia.id, color: "rose" },
+        words: { name: "Support", variant: "create", lead: bia.name, color: "rose", icon: "person" },
+      },
+    });
+    expect(card?.body).toContain(`lead: ${bia.name}`);
+  });
+
+  test("an agent that always asks: its card is the one question, for who may and who may not", async () => {
+    f = await setup();
+    await f.db.update(schema.agents).set({ approvalsLevel: "always" }).where(eq(schema.agents.id, f.agent.id));
+    const bia = await addMember(f.db, f.org.id, "member", "bia");
+    for (const [person, says] of [
+      [f.owner.id, "They apply it there."],
+      [bia.id, "They can't make this change"],
+    ] as const) {
+      const out = await call(f, await runFor(f, person, "create Support"), "workspace_action", support);
+      expect(out.content).toContain(says);
+    }
+    expect(await departments(f)).toEqual([]);
+    expect(await f.db.select().from(schema.approvals)).toEqual([]);
+    const [card] = await cards(f);
+    await decideWorkspaceAction({ db: f.db, pubsub: f.pubsub }, f.owner.id, f.org.id, card?.id ?? "", "apply");
+    expect((await departments(f)).map((g) => g.name)).toEqual(["Support"]);
   });
 
   test("nothing else of the catalog runs, even for the owner", async () => {

@@ -45,12 +45,16 @@ const groupLook = (g: GroupRow) => ({
   backupUserId: g.backupUserId,
 });
 
+/** The department of this name: a name is one department's alone from the moment it is made (`createAgentGroup`). */
+const groupNamed = async (db: ToolContext["db"], orgId: string, name: string) =>
+  (await groupsOf(db, orgId)).find((g) => g.name.trim().toLowerCase() === name.trim().toLowerCase());
+
 /** The person a department names as its lead or backup (`id` null: none), or why not. */
 async function leadOf(ctx: Pick<ToolContext, "db" | "orgId">, who: unknown) {
   if (typeof who !== "string") return undefined;
-  if (!who.trim()) return { id: null };
+  if (!who.trim()) return { id: null, name: "" };
   const person = await personNamed(ctx, who);
-  return typeof person === "string" ? person : { id: person.userId };
+  return typeof person === "string" ? person : { id: person.userId, name: person.name };
 }
 
 /** What a department is made with, and what a change to one may set. */
@@ -79,6 +83,7 @@ const departmentAction: WorkspaceAction = {
   mode: "now",
   cardOps: ["merge", "delete"],
   needs: "manage_agents",
+  makes: (input) => input.op === "create",
   async resolve(ctx, _person, input) {
     const op = str(input.op);
     const lead = await leadOf(ctx, input.lead);
@@ -92,6 +97,12 @@ const departmentAction: WorkspaceAction = {
       ...(lead ? { leadUserId: lead.id } : {}),
       ...(backup ? { backupUserId: backup.id } : {}),
     };
+    // The rest of what its card shows: who leads and covers, and the mark it ends with.
+    const more = (now = { color: "graphite", icon: "person" }) => ({
+      ...(lead ? { lead: lead.name } : {}),
+      ...(backup ? { backup: backup.name } : {}),
+      ...(look.color || look.icon ? { color: look.color ?? now.color, icon: look.icon ?? now.icon } : {}),
+    });
     const groups = await groupsOf(ctx.db, ctx.orgId);
     const taken = (name: string | undefined, self?: string) =>
       groups.find((g) => g.id !== self && g.name.trim().toLowerCase() === name?.trim().toLowerCase());
@@ -99,7 +110,7 @@ const departmentAction: WorkspaceAction = {
       if (!look.name) return "Say its name.";
       const same = taken(look.name);
       if (same) return `There is already a department called ${same.name}: use it.`;
-      return { input: { op, ...look }, words: words({ name: look.name, variant: "create" }) };
+      return { input: { op, ...look }, words: words({ name: look.name, variant: "create", ...more() }) };
     }
     const named = (name: string) => groups.filter((g) => g.name.trim().toLowerCase() === name.trim().toLowerCase());
     const twins = named(str(input.department));
@@ -133,16 +144,15 @@ const departmentAction: WorkspaceAction = {
     if (op === "delete")
       return { input: { op, groupId: group.id }, words: words({ name: group.name, variant: "delete" }) };
     if (Object.keys(look).length === 0) return "Say what changes: its name, color, icon, lead or backup.";
-    return { input: { op, groupId: group.id, ...look }, words: words({ name: group.name }) };
+    return { input: { op, groupId: group.id, ...look }, words: words({ name: group.name, ...more(group) }) };
   },
   async run(deps, actorId, orgId, input) {
     const op = str(input.op);
     const { op: _, groupId: __, ...look } = input;
     if (op === "create") {
-      const before = new Set((await groupsOf(deps.db, orgId)).map((g) => g.id));
-      const { name, color, icon, ...people } = look as Record<string, string>;
-      await createAgentGroup(deps, actorId, orgId, { name: name ?? "", color, icon });
-      const made = (await groupsOf(deps.db, orgId)).find((g) => !before.has(g.id));
+      const { name = "", color, icon, ...people } = look as Record<string, string>;
+      await createAgentGroup(deps, actorId, orgId, { name, color, icon });
+      const made = await groupNamed(deps.db, orgId, name);
       if (!made) throw new Error("department insert returned nothing");
       if (Object.keys(people).length) await updateAgentGroup(deps, actorId, orgId, made.id, people);
       return {
@@ -186,10 +196,9 @@ const departmentAction: WorkspaceAction = {
     const group = groups.find((g) => g.id === (str(obj(a.state).groupId) || a.targetId));
     if (obj(a.params).variant === "create") {
       if (direction === "redo") {
-        const before = new Set(groups.map((g) => g.id));
-        const { name, color, icon, ...people } = obj(a.after) as Record<string, string>;
-        await createAgentGroup(deps, actorId, a.orgId, { name: name ?? "", color, icon });
-        const made = (await groupsOf(deps.db, a.orgId)).find((g) => !before.has(g.id));
+        const { name = "", color, icon, ...people } = obj(a.after) as Record<string, string>;
+        await createAgentGroup(deps, actorId, a.orgId, { name, color, icon });
+        const made = await groupNamed(deps.db, a.orgId, name);
         if (made && Object.keys(people).length) await updateAgentGroup(deps, actorId, a.orgId, made.id, people);
         return { groupId: made?.id };
       }
@@ -244,6 +253,7 @@ const duplicateChannelAction: WorkspaceAction = {
   },
   mode: "now",
   needs: "manage_channels",
+  makes: () => true,
   async resolve(ctx, person, input) {
     const channel = await channelNamed(ctx, person, str(input.channel));
     if (typeof channel === "string") return channel;

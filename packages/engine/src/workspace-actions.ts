@@ -43,6 +43,7 @@ import { ownReadsBlockOwnWords, ownWords } from "./context/learn";
 import type { ContextDeps } from "./context/summaries";
 import { continueRun } from "./continue-run";
 import { deleteCredential, listCredentials } from "./credentials";
+import { publishDelivery } from "./delivery";
 import { updateComputerDevice } from "./devices";
 import { personAgentDmKey } from "./dms";
 import { queueInvitationEmail } from "./email";
@@ -121,13 +122,14 @@ import {
 } from "./roles";
 import type { RoutineHookDeps } from "./routine-hooks";
 import type { RoutineDeps } from "./routines";
+import { deliverNoticeToRun } from "./run-resume";
 import { bodyCode } from "./run-tools";
 import { AgentHeldError, OrgDeletingError, OrgPausedError } from "./standing";
 import { CREATED_AGENT_ACTION, CREATED_TEAM_ACTION } from "./surfaces/config";
 import { undoTeam } from "./team-proposals";
 import { rankTools } from "./tools/directory";
 import { type JsonSchema, validateJson } from "./tools/json-schema";
-import { APPROVALS_LEVELS, type ApprovalsLevel } from "./tools/run-policy";
+import { APPROVALS_LEVELS, type ApprovalsLevel, approvalsLevelOf } from "./tools/run-policy";
 import type { ToolContext, ToolDefinition, ToolOutput } from "./tools/types";
 import { resumePlanWaits } from "./usage-pause";
 import { setWorkspaceApprovalsLevel, workspaceApprovalsLevel } from "./workspace-approvals";
@@ -250,6 +252,11 @@ export interface WorkspaceAction {
   /** It changes whoever runs it (their status…): on a card, only the person it was for applies it. */
   self?: true;
   /**
+   * Whether `input` makes something the rest of the request may name (a department to move into): made after the turn,
+   * the agent is woken to go on (`goOnWith`), since any call that named it before was refused.
+   */
+  makes?(input: Input): boolean;
+  /**
    * Its card names everything it does (every address and role, the key), and only an app that says so may apply it:
    * one that doesn't know the action reads "a change in the workspace", so its click is refused (`knows`).
    */
@@ -348,6 +355,7 @@ const createRoleAction: WorkspaceAction = {
   },
   mode: "now",
   needs: "manage_roles",
+  makes: () => true,
   async resolve(_ctx, _person, input) {
     return { input, words: { name: str(input.name) } };
   },
@@ -2675,6 +2683,38 @@ export async function actNow(
   }
 }
 
+/** What the agent hears with a change that `makes` something and isn't made yet. */
+const WOKEN_ONCE_MADE =
+  " You are woken when it is made: whatever else they asked that needs it (moving into it, giving it) waits until then. Don't try that now, and don't ask for this again.";
+
+/**
+ * Wakes the run's agent once what it asked for is made after its turn (`WorkspaceAction.makes`), to go on with it.
+ * Callers swallow its failure: the change is made already, and failing the job or the tap would make it twice.
+ */
+async function goOnWith(
+  deps: { db: Database; pubsub?: PubSub },
+  orgId: string,
+  runId: string | null,
+  a: WorkspaceAction,
+  input: Input,
+  words: Record<string, string>,
+) {
+  if (!runId || !a.makes?.(input)) return;
+  const [run] = await deps.db
+    .select()
+    .from(agentRuns)
+    .where(and(eq(agentRuns.orgId, orgId), eq(agentRuns.id, runId)));
+  if (!run) return;
+  const notice = {
+    kind: "proposal_result" as const,
+    from: `Your change in the workspace, ${a.id} (${describe(words)})`,
+    text: "It is made now, and they already see that. Go on with what else they asked that needed it. Nothing left: pass.",
+    refs: { runId },
+  };
+  const delivered = await deps.db.transaction((tx) => deliverNoticeToRun(tx, run, notice));
+  await publishDelivery(deps.pubsub, delivered).catch(() => {});
+}
+
 /** The tool's card tools (`cardsLeft`, `hopOf`), passed in as `teamTools` takes them. */
 export interface CardTools {
   cardsLeft: (ctx: ToolContext, asks?: boolean) => Promise<ToolOutput | null>;
@@ -2744,12 +2784,16 @@ export function workspaceActionTool(
         let refused = "";
         // The input as the agent wrote it: the card's words leave some of it out (a role's permissions).
         const change = `${a.id} ${JSON.stringify(given)} (${describe(resolved.words)})`;
+        // With no scope the policy puts no approval before it (`ASKS_ITSELF`): at "always", its card is the question.
+        const always = only && !ctx.approved && (await approvalsLevelOf(ctx.db, ctx.orgId, ctx.agentId)) === "always";
         const asked =
-          modeOf(a, resolved.input) === "now" ? await askedFor(deps.context, ctx, person, change, change) : "no";
+          modeOf(a, resolved.input) === "now" && !always
+            ? await askedFor(deps.context, ctx, person, change, change)
+            : "no";
         if (asked === "busy") {
           await askedActionLater(ctx, person, { id: a.id, ...resolved, why: str(raw.why), change });
           return {
-            content: `Being changed: ${a.id} takes effect right after your reply, and one line${a.revert ? " with Undo" : ""} shows it. Say you are changing it now, never that it is already done.`,
+            content: `Being changed: ${a.id} takes effect right after your reply, and one line${a.revert ? " with Undo" : ""} shows it. Say you are changing it now, never that it is already done.${a.makes?.(resolved.input) ? WOKEN_ONCE_MADE : ""}`,
           };
         }
         // Tried even without the key: the screen's own rules decide (a channel's creator manages it too).
@@ -2759,7 +2803,7 @@ export function workspaceActionTool(
           const done = await actNow(deps, ctx, person, a, resolved.input);
           if (!("refused" in done))
             return {
-              content: `Done at once${a.revert && !done.final ? ", with Undo under your reply" : " (it can't be undone)"}: ${a.id} (${describe(done.words)}). Say it is done.`,
+              content: `Done at once${a.revert && !done.final ? ", with Undo under your reply" : " (it can't be undone)"}: ${a.id} (${describe({ ...resolved.words, ...done.words })}). Say it is done.`,
             };
           // Refused by the engine's own rules (a role above theirs, a key they don't hold): someone who may decides.
           refused = done.refused;
@@ -2777,7 +2821,7 @@ export function workspaceActionTool(
  * it, else (or when its screen refuses them) its card.
  */
 export async function actOrOffer(
-  deps: { pubsub?: PubSub; services?: ActionServices },
+  deps: { db: Database; pubsub?: PubSub; services?: ActionServices },
   ctx: ToolContext,
   person: string,
   action: { id: string; input: Input; words: Record<string, string>; why: string },
@@ -2788,7 +2832,7 @@ export async function actOrOffer(
   let refused = "";
   if (asked) {
     const done = await actNow(deps, ctx, person, a, action.input).catch(() => ({ refused: "" }));
-    if (!("refused" in done)) return;
+    if (!("refused" in done)) return goOnWith(deps, ctx.orgId, ctx.runId, a, action.input, done.words).catch(() => {});
     refused = done.refused;
   }
   const { cardsLeft, hopOf } = await import("./setup-tools");
@@ -2850,7 +2894,7 @@ export async function offerWorkspaceAction(
       may
         ? "They apply it there."
         : `They can't make this change${refused ? ` (the app says: ${refused})` : ""}: the card lets them send it to whoever may. Say so.`
-    } Nothing has changed yet.`,
+    } Nothing has changed yet.${a.makes?.(resolved.input) ? WOKEN_ONCE_MADE : ""}`,
     data: { actionCard: { messageId: message } },
   };
 }
@@ -3067,6 +3111,8 @@ export async function decideWorkspaceAction(
   await resolveNotifications(deps, orgId, { groupKey: `${ASK_GROUP}${messageId}` }).catch(() => 0);
   await announceCard(deps, { ...found.message }, next);
   if (decision === "apply") await publishMessageActions(deps, orgId, messageId);
+  if (next.state === "applied")
+    await goOnWith(deps, orgId, found.message.agentRunId, a, next.params.input, next.params.words).catch(() => {});
   // Their own tap's answer, and only it, carries the words kept from the conversation.
   return { ...next, params: { ...next.params, words: { ...next.params.words, ...own } } };
 }

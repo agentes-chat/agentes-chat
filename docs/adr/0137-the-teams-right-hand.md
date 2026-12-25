@@ -844,5 +844,13 @@ refuses any other action or `op`, `find` included. Everything else is the entry'
 Changing, merging and deleting a department stay with the right hand and the app.
 
 It has no scope, as `request_settings_change`, and its definition waits with the conversation's rarer tools
-(`RARE_TOOLS`). The right hand's whole catalog keeps loading with its setup tools. A routine's run, and one its report
-started, can't use it, as any tool the run policy doesn't name.
+(`RARE_TOOLS`). The right hand's whole catalog keeps loading with its setup tools. The run policy names it beside
+`request_settings_change`: a routine's run, and one its report started, can't use it, and on an agent that always asks
+its card is the one question, with no approval before it.
+
+What makes something the rest of the request may name (`makes`: a department, a role, a channel's copy), for the right
+hand too, wakes the agent once it is made after the turn, by the check or by whoever applied its card: a call that named
+it before was refused, and "create it and move into it" would stop halfway.
+
+A department's card shows its lead, substitute and color, and is drawn with its mark. Its name is set under a lock per
+workspace, so two made at the same moment never share one.
