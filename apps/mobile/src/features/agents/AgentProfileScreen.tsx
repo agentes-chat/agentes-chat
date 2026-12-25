@@ -41,14 +41,17 @@ export function AgentProfileScreen({ id }: { id: string }) {
 function Profile({ id }: { id: string }) {
   const { agent, details, facts, rightHand } = useAgentRights(id);
   const sky = useAgentSky(agentLook(agent).color);
-  const dress = useAgentLook(id);
+  const { dress, trying } = useAgentLook(id);
   const [dressed, setDressed] = useState(0);
   // It is dressed where it stands large: the page goes back up to it.
   const actions = useAgentPageMenu(id, (it) => {
     setDressed((n) => n + 1);
     dress(it);
   });
-  const head = useCallback((at: ArtPlace, arrived: boolean) => <AgentHead id={id} at={at} arrived={arrived} />, [id]);
+  const head = useCallback(
+    (at: ArtPlace, arrived: boolean) => <AgentHead id={id} at={at} arrived={arrived} trying={trying} />,
+    [id, trying],
+  );
   // The right hand answers everyone: its own page never keeps to what it is on now.
   const whole = details || rightHand;
   return (

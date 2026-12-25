@@ -47,7 +47,7 @@ import { useWorkingNow } from "../../shared/queries";
 import { useAgentPresence, useAgentProfileStatus } from "../../status/hooks";
 import { useAgentRights } from "../rights";
 import { useAgentDm, useCallAgent } from "../useCallAgent";
-import { type AgentDoor, BODY, bodyBox, doorsOf, ROOM, ROOM_TOP, SMILES, STARTLED, standing } from "./head";
+import { type AgentDoor, BODY, bodyBox, bodyMode, doorsOf, ROOM, ROOM_TOP, SMILES, STARTLED, standing } from "./head";
 
 /** Its name, from the team or, for one no longer on it, from its page's own read. */
 export function useAgentName(id: string): string {
@@ -65,11 +65,14 @@ export const AgentHead = memo(function AgentHead({
   id,
   at,
   arrived,
+  trying,
 }: {
   id: string;
   at: ArtPlace;
   /** The page's slide has ended: it says hello. */
   arrived: boolean;
+  /** Its looks are being tried on it. */
+  trying: boolean;
 }) {
   const { t } = useTranslation();
   const { agent, org, facts, rightHand } = useAgentRights(id);
@@ -90,7 +93,7 @@ export const AgentHead = memo(function AgentHead({
       <View style={styles.room}>
         <Standing
           look={agentLook(agent)}
-          mode={busy ? "run" : out ? "sleep" : "idle"}
+          mode={bodyMode({ trying, busy, out })}
           said={said}
           at={at}
           arrived={arrived}

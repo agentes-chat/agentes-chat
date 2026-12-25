@@ -1,6 +1,6 @@
 import type { Agent, OrgSummary } from "@agenteschat/client";
 import { canTalk, createsRoutinesFor, planKeepsOut, startsDm } from "@agenteschat/client/lib/audience";
-import { agentLayout } from "@/agent/poses";
+import { type AgentMode, agentLayout } from "@/agent/poses";
 import { progress } from "@/lib/parallax";
 import { smooth } from "@/sky/pixel-sky";
 import { offersCall } from "../../calls/logic";
@@ -42,6 +42,13 @@ export function standing(y: number, less: boolean): { scale: number; opacity: nu
   const k = progress(y, 0, SHRINKS);
   return { scale: less ? 1 : 1 - (1 - LEAST) * k, opacity: 1 - smooth(LEAVES, 1, k) };
 }
+
+/**
+ * How it stands: at work, asleep while out of office, else at rest. While its looks are tried on it, always at rest: an
+ * agent at work or asleep shows other eyes than its own, and the ones just picked would be nowhere to be seen.
+ */
+export const bodyMode = ({ trying, busy, out }: { trying: boolean; busy: boolean; out: boolean }): AgentMode =>
+  trying ? "idle" : busy ? "run" : out ? "sleep" : "idle";
 
 /** Startled for a moment as it is touched, then smiling a while, and back to itself: milliseconds. */
 export const STARTLED = 280;

@@ -1,7 +1,7 @@
 import { describe, expect, test } from "bun:test";
 import type { Agent, OrgSummary } from "@agenteschat/client";
 import { agentLayout } from "../../src/agent/poses";
-import { BODY, bodyBox, doorsOf, ROOM, ROOM_TOP, standing, TAKES } from "../../src/features/agents/page/head";
+import { BODY, bodyBox, bodyMode, doorsOf, ROOM, ROOM_TOP, standing, TAKES } from "../../src/features/agents/page/head";
 
 describe("the agent at the head of its page", () => {
   const up = (y: number) => standing(y, false);
@@ -33,6 +33,15 @@ describe("the agent at the head of its page", () => {
   test("every agent has the same body, whatever it wears", () => {
     const body = (dressed: boolean) => agentLayout(bodyBox(BODY, dressed), dressed).inner;
     expect(Math.abs(body(true) - body(false))).toBeLessThan(1.5);
+  });
+
+  test("one at work or asleep shows its own eyes while its looks are tried on it", () => {
+    const how = { trying: false, busy: true, out: true };
+    expect([bodyMode(how), bodyMode({ ...how, busy: false })]).toEqual(["run", "sleep"]);
+    expect([bodyMode({ ...how, trying: true }), bodyMode({ trying: true, busy: false, out: true })]).toEqual([
+      "idle",
+      "idle",
+    ]);
   });
 });
 
