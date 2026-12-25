@@ -96,3 +96,14 @@ What fires again by itself still counts, as before: a webhook's or an integratio
 The addendum of 2026-12-16 told a hand-off by an `@handle` in the question itself. A message that hands an agent its work at the top ("@bia, the report is ready for your review…") and closes with a question for that agent, without its @ again, was split: the question became the person's card, the run waited on them, and the agent was woken by a message without its question.
 
 When a message mentions agents its mention reaches (`mentionedHere`), the ask check (`askVerdict`) also gets them, each with the words around its mention, and one more answer: `agent`, the question is for one of them. Then the turn is done, the message goes out whole and the mention wakes the agent with its question (rule `asks_agent` where the turn was on its way to a card or to a nudge to ask). A reply too long for a card is the agent's only when its closing question, read by itself with the rest as what led to it, is too: one that hands an agent work at the top may still close with a question for the person. An agent named only in passing changes nothing: the question is still the person's card. Neither does one the mention doesn't reach, since nobody would read the question.
+
+## Addendum 2026-12-25: a 👍 on the question is its yes
+
+§1 waits for the person's answer, and a 👍 on the question was only feedback. Now it is a yes (`goAheadOn`, `go-ahead.ts`): the agent gets a notice only it reads (`thumbs_up`) and a run for the person who reacted, with their permissions, answering beside the question. It holds only when:
+
+- the message ends asking (`endsAsking`, which also reads "？" and "؟") and is no card (`asksPerson`): a 👍 never decides an approval, a question card, a secret or a choice, and what the run then does still asks for the approvals it needs;
+- the person is who was asked: the person of the agent's DM; elsewhere the people the message names, or, when it names nobody, the person the agent was answering. A message that names only agents asks them;
+- the question is still open: neither that person nor the agent posted there since, the thread under it included;
+- they may post there and talk to that agent, as for a message of theirs.
+
+Once per question: `meta.goAheadBy` is written on it in the transaction that saves the reaction and starts the work, so taking the 👍 away and giving it again, or a second person asked, starts nothing more. From the app and the outside chat (ADR 0187 §14) alone: a connected AI app reacting in someone's name gives no go. Taking the 👍 away stops nothing already started. The 👍 is still feedback on the reply (ADR 0017).

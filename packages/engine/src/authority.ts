@@ -376,12 +376,14 @@ async function walkRoot(
     // What happened on GitHub (`git/github-events.ts`): the member whose linked account wrote it, or who asked the
     // agent to answer it; nobody for anyone else. What a person passed on to a work that ended (`followUpWork`): that
     // person, not who asked for the work. A first delivery (`first-delivery.ts`, ADR 0264 addendum): the person who
-    // asked for it as they set the agent up on the onboarding. Work asked out loud in a call (ADR 0298): who said it.
+    // asked for it as they set the agent up on the onboarding. Work asked out loud in a call (ADR 0298): who said it. A 👍
+    // on a question of the agent's (`go-ahead.ts`): who gave it.
     if (
       notice?.kind === "github_event" ||
       notice?.kind === "work_follow_up" ||
       notice?.kind === "first_delivery" ||
-      notice?.kind === "call_ask"
+      notice?.kind === "call_ask" ||
+      notice?.kind === "thumbs_up"
     ) {
       const personId = notice.refs?.personId;
       if (typeof personId !== "string" || !personId) return { kind: "agent", at };
