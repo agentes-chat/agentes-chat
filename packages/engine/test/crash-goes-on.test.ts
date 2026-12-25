@@ -1,16 +1,31 @@
 import { afterEach, expect, test } from "bun:test";
-import { eq, schema } from "@agenteschat/db";
+import { eq, schema, sql } from "@agenteschat/db";
 import {
   addRunStep,
   type BrainEvent,
   type BrainTurn,
+  cancelRun,
   continueRun,
   createJobHandlers,
+  drainLocalRuns,
   drainOutbox,
+  handleMissionMcpCall,
   issueRunToolToken,
+  revokeRunToolTokens,
+  suspendRunForTool,
+  type ToolSource,
   verifyRunToolToken,
 } from "../src";
-import { computerAgent, post, scriptedComputerBrain, statusOf, timeline } from "./engine-brains-fixtures";
+import { runColumns } from "../src/run-state";
+import {
+  computerAgent,
+  justBefore,
+  opening,
+  post,
+  scriptedComputerBrain,
+  statusOf,
+  timeline,
+} from "./engine-brains-fixtures";
 import { type Fixture, setup } from "./fixtures";
 
 /**
@@ -35,10 +50,15 @@ const crash: BrainEvent = {
 
 async function scene(
   script: Parameters<typeof scriptedComputerBrain>[0],
-  over: { kind?: "claude_code" | "cursor"; protocol?: number; before?: (machineId: string) => Promise<void> } = {},
+  over: {
+    kind?: "claude_code" | "cursor";
+    protocol?: number;
+    before?: (machineId: string) => Promise<void>;
+    toolSources?: ToolSource[];
+  } = {},
 ) {
-  const { kind = "claude_code", protocol = 999, before } = over;
-  f = await setup({ reply: () => ({ chunks: ["From the API."] }) });
+  const { kind = "claude_code", protocol = 999, before, toolSources } = over;
+  f = await setup({ reply: () => ({ chunks: ["From the API."] }), ...(toolSources ? { toolSources } : {}) });
   const machineId = await computerAgent(f, { brain: kind });
   const { brain, seen } = scriptedComputerBrain(script);
   const statuses: string[] = [];
@@ -327,6 +347,300 @@ test("the stopped turn's tool token is dead while the turn sent on runs", async 
   );
 
   expect(stillGood).toBe(false);
+});
+
+/**
+ * `pay_invoice`, one of our tools, which the program calls through the bridge. `list`: what a bridged call waits for
+ * while its tools are listed, before it is on record. `run`: what the payment waits for.
+ */
+function invoices(wait: { list?: () => Promise<unknown>; run?: () => Promise<unknown> } = {}) {
+  const paid: string[] = [];
+  const source: ToolSource = {
+    name: "invoices",
+    tools: async (ctx) => {
+      if (ctx.bridge) await wait.list?.();
+      return [
+        {
+          name: "pay_invoice",
+          description: "Pays an invoice",
+          scope: "",
+          inputSchema: { type: "object", properties: {} },
+          execute: async (_input, { toolUseId }) => {
+            paid.push(toolUseId ?? "");
+            await wait.run?.();
+            return { content: "Paid." };
+          },
+        },
+      ];
+    },
+  };
+  /** The call as the runner sends it, with a token of the turn. */
+  const pay = async (turn: BrainTurn) => {
+    const machineId = turn.session?.machineId ?? "";
+    const { orgId, agentId, runId } = turn;
+    const token = await issueRunToolToken(f.db, { orgId, agentId, machineId, runId });
+    const deps = { ...f.missionDeps, tools: f.tools };
+    const frame = { type: "mcp.call" as const, callId: "pay-1", taskId: "run", tool: "pay_invoice", args: {}, token };
+    return () => handleMissionMcpCall(deps, machineId, frame);
+  };
+  return { paid, source, pay };
+}
+
+const endOf = (steps: (typeof schema.agentRunSteps.$inferSelect)[], callId = "pay-1") =>
+  steps.find((s) => s.kind === "tool_result" && s.data.toolUseId === callId)?.data;
+
+test.each([
+  [0, 0],
+  [0, 5],
+  [5, 0],
+  [5, 5],
+  [80, 0],
+  [80, 5],
+])(
+  "a call of ours whose tools take %d ms to list, sent %d ms before the program stopped: never made without a word",
+  async (ms, sentBefore) => {
+    const { paid, source, pay } = invoices({ list: () => Bun.sleep(ms) });
+    let answer: Promise<unknown> | undefined;
+    const { seen, lines } = await scene(
+      async function* (n, turn) {
+        if (n > 0) return yield { type: "done", text: "Three are overdue." };
+        yield* ran("b-1", "send-reminder 12");
+        const send = await pay(turn);
+        answer = send();
+        if (sentBefore > 0) await Bun.sleep(sentBefore);
+        yield crash;
+      },
+      { toolSources: [source] },
+    );
+    await answer;
+
+    // Paid: a person was told that nobody knows its end, or the turn sent on that it was done. Else it never happened.
+    const end = lines.at(-1)?.meta.brainInterrupted as { open?: string[] } | undefined;
+    const told = end ? end.open?.includes("pay_invoice") : seen[1]?.trigger?.includes("pay_invoice");
+    expect(paid.length === 1).toBe(told === true);
+  },
+);
+
+test("a call still on its way when the work went on is refused, and a second stop doesn't list it as open", async () => {
+  const listed = opening();
+  const { paid, source, pay } = invoices({ list: () => listed.promise });
+  let answer: Promise<unknown> | undefined;
+  const { run, seen, lines } = await scene(
+    async function* (n, turn) {
+      if (n === 0) {
+        yield* ran("b-1", "send-reminder 12");
+        answer = (await pay(turn))();
+        yield crash;
+        return;
+      }
+      listed.open();
+      await answer;
+      yield crash;
+    },
+    { toolSources: [source] },
+  );
+
+  expect(await answer).toMatchObject({ ok: false, error: { code: "bridge.run_ended" } });
+  expect(paid).toEqual([]);
+  expect(seen).toHaveLength(2);
+  const steps = await f.db
+    .select()
+    .from(schema.agentRunSteps)
+    .where(eq(schema.agentRunSteps.runId, run?.id ?? ""));
+  expect(endOf(steps)).toMatchObject({ name: "pay_invoice", isError: true });
+  const end = lines.at(-1)?.meta.brainInterrupted;
+  expect(end).toMatchObject({ tools: ["Bash"], continuable: true });
+  expect(end).not.toHaveProperty("open");
+});
+
+test("a call already being made when the program stops: made once, and a person is told nobody knows its end", async () => {
+  const [begun, done] = [opening(), opening()];
+  const { paid, source, pay } = invoices({
+    run: () => {
+      begun.open();
+      return done.promise;
+    },
+  });
+  let answer: Promise<unknown> | undefined;
+  const { seen, lines } = await scene(
+    async function* (_n, turn) {
+      yield* ran("b-1", "send-reminder 12");
+      answer = (await pay(turn))();
+      await begun.promise;
+      yield crash;
+    },
+    { toolSources: [source] },
+  );
+  done.open();
+
+  expect(await answer).toMatchObject({ ok: true });
+  expect(paid).toEqual(["pay-1"]);
+  expect(seen).toHaveLength(1);
+  expect(lines.at(-1)?.meta.brainInterrupted).toMatchObject({ open: ["pay_invoice"], continuable: true });
+});
+
+test("a call that ends while the crash is looked at is told as done, never left out", async () => {
+  const step = (runId: string, kind: "tool_call" | "tool_result", more: object = {}) =>
+    f.db.transaction((tx) =>
+      addRunStep(tx, { id: runId, orgId: f.org.id }, kind, { toolUseId: "pay-1", name: "pay_invoice", ...more }),
+    );
+  const { seen } = await scene(async function* (n, turn) {
+    if (n > 0) return yield { type: "done", text: "Three are overdue." };
+    yield* ran("b-1", "send-reminder 12");
+    await step(turn.runId, "tool_call", { input: {} });
+    // From a connected app: the turn sent on never reads its words, so only the list of what ran names it.
+    justBefore(
+      (query) => /from "agent_run_steps".* order by "agent_run_steps"\."seq" desc limit/.test(query),
+      () => step(turn.runId, "tool_result", { isError: false, content: "Paid.", external: true }),
+    );
+    yield crash;
+  });
+
+  expect(seen).toHaveLength(2);
+  expect(seen[1]?.trigger).toContain("do not repeat: pay_invoice, Bash (send-reminder 12)");
+});
+
+const goingOn = (query: string, params: string) =>
+  query.startsWith('update "agent_runs"') && params.includes("routineResumed");
+
+/** The run paused by a call of the turn that stopped, as the bridge does it. */
+const pauseRun = async (runId: string, tokenId?: string) => {
+  const [run] = await f.db.select(runColumns).from(schema.agentRuns).where(eq(schema.agentRuns.id, runId));
+  if (!run) throw new Error("no run");
+  const call = { id: "ask-1", name: "ask_decision", ...(tokenId ? { tokenId } : {}) };
+  return () =>
+    suspendRunForTool({ db: f.db, pubsub: f.pubsub, tools: null }, run, call, {
+      type: "wait",
+      id: "decision-1",
+      content: "Asked.",
+    });
+};
+
+test("paused for a person while the crash is handled: it waits with that call, and no second turn starts", async () => {
+  const { run, seen } = await scene(async function* (n, turn) {
+    if (n > 0) return yield { type: "done", text: "Three are overdue." };
+    yield* ran("b-1", "send-reminder 12");
+    justBefore(goingOn, await pauseRun(turn.runId));
+    yield crash;
+  });
+
+  expect(seen).toHaveLength(1);
+  expect(run?.status).toBe("waiting_input");
+  expect(run?.transcript).toMatchObject({ pending: { calls: [{ toolUseId: "ask-1", waitId: "decision-1" }] } });
+});
+
+test("stopped by a person while the crash is handled: it ends there, with what it had said", async () => {
+  const { run, seen, lines } = await scene(async function* (n, turn) {
+    if (n > 0) return yield { type: "done", text: "Three are overdue." };
+    yield* ran("b-1", "send-reminder 12");
+    yield { type: "text_delta", text: "One reminder is out." };
+    justBefore(goingOn, () =>
+      f.db.transaction((tx) =>
+        tx.update(schema.agentRuns).set({ status: "canceled" }).where(eq(schema.agentRuns.id, turn.runId)),
+      ),
+    );
+    yield crash;
+  });
+
+  expect(seen).toHaveLength(1);
+  expect(run?.status).toBe("canceled");
+  expect(lines.at(-1)?.meta.canceled).toMatchObject({ text: "One reminder is out." });
+});
+
+test("a call of a turn that ended asks nobody: the run goes on without its card", async () => {
+  let answer: unknown;
+  const { run, seen } = await scene(async function* (n, turn) {
+    if (n === 0) {
+      yield* ran("b-1", "send-reminder 12");
+      yield crash;
+      return;
+    }
+    const [dead] = await f.db.select().from(schema.runToolTokens).orderBy(schema.runToolTokens.createdAt).limit(1);
+    answer = await (await pauseRun(turn.runId, dead?.id))();
+    yield { type: "done", text: "Three are overdue." };
+  });
+
+  expect(answer).toMatchObject({ isError: true });
+  expect(seen).toHaveLength(2);
+  expect(run?.status).toBe("done");
+  expect(run?.transcript).not.toHaveProperty("pending");
+});
+
+test("a bridged call's step holds the call's token until it is on record, and says whether it still stood", async () => {
+  await scene(() => [{ type: "done", text: "Three are overdue." }]);
+  const [run] = await f.db.select().from(schema.agentRuns);
+  if (!run) throw new Error("no run");
+  const machineId = (await f.db.select().from(schema.machines))[0]?.id ?? "";
+  await f.db.delete(schema.runToolTokens);
+  await issueRunToolToken(f.db, { orgId: run.orgId, agentId: run.agentId, machineId, runId: run.id });
+  const token = async () => {
+    const [row] = await f.db
+      .select({ id: schema.runToolTokens.id, lockedBy: sql<string>`${sql.identifier("xmax")}::text` })
+      .from(schema.runToolTokens);
+    return row ?? { id: "", lockedBy: "" };
+  };
+  const { id, lockedBy } = await token();
+  expect(lockedBy).toBe("0");
+
+  expect(await addRunStep(f.db, run, "tool_call", { toolUseId: "c-1", name: "pay_invoice" }, id)).toBe(true);
+  // The mark the step's row lock leaves: with none, a revocation and a read of the steps would both fit in between.
+  expect((await token()).lockedBy).not.toBe("0");
+  await revokeRunToolTokens(f.db, { runId: run.id });
+  expect(await addRunStep(f.db, run, "tool_call", { toolUseId: "c-2", name: "pay_invoice" }, id)).toBe(false);
+  const steps = await f.db.select().from(schema.agentRunSteps).where(eq(schema.agentRunSteps.runId, run.id));
+  expect(steps.filter((s) => s.kind === "tool_call").map((s) => s.data.toolUseId)).toEqual(["c-1", "c-2"]);
+});
+
+test("a person stops the run while a call is on its way: it is never made", async () => {
+  const [asked, listed] = [opening(), opening()];
+  const { paid, source, pay } = invoices({
+    list: () => {
+      asked.open();
+      return listed.promise;
+    },
+  });
+  let answer: Promise<unknown> | undefined;
+  const { run } = await scene(
+    async function* (_n, turn) {
+      answer = (await pay(turn))();
+      await asked.promise;
+      await cancelRun({ db: f.db, pubsub: f.pubsub }, f.owner.id, f.org.id, turn.runId);
+      listed.open();
+      await answer;
+      yield crash;
+    },
+    { toolSources: [source] },
+  );
+
+  expect(await answer).toMatchObject({ ok: false, error: { code: "bridge.run_ended" } });
+  expect(paid).toEqual([]);
+  expect(run?.status).toBe("canceled");
+});
+
+test("the server stops and ends the turn there while a call is on its way: the next worker's turn, not that call, does it", async () => {
+  const listed = opening();
+  const { paid, source, pay } = invoices({ list: () => listed.promise });
+  let answer: Promise<unknown> | undefined;
+  const { seen } = await scene(
+    async function* (n, turn) {
+      if (n === 0) {
+        yield* ran("b-1", "send-reminder 12");
+        answer = (await pay(turn))();
+        void drainLocalRuns(0, { graceMs: 0 });
+        yield { type: "error", code: "canceled", message: "The turn was canceled." };
+        return;
+      }
+      listed.open();
+      await answer;
+      yield { type: "done", text: "Three are overdue." };
+    },
+    { toolSources: [source] },
+  );
+
+  expect(seen).toHaveLength(2);
+  expect(seen[1]?.trigger).toContain("cut off because the server restarted");
+  expect(await answer).toMatchObject({ ok: false, error: { code: "bridge.run_ended" } });
+  expect(paid).toEqual([]);
 });
 
 test("its provider never comes back after it went on: the end still says what the first turn did", async () => {
