@@ -74,6 +74,18 @@ test("a valid PDF with Portuguese text, standard fonts (the fallback), and pages
   checkXref(many);
 });
 
+test("a word longer than a line goes on over the next ones, none of it lost, in the time its letters take", () => {
+  const letters = "abcdefghijklmnopqrstuvwxyz0123456789".repeat(10);
+  const pdf = latin1(markdownToPdf(`Key: ${letters} end`, { fonts: "standard" }));
+  const drawn = [...pdf.matchAll(/\(([^()]*)\) Tj/g)].map((m) => m[1]);
+  expect(drawn.join("")).toContain(letters);
+  expect(drawn.filter((text) => text && letters.includes(text)).length).toBeGreaterThan(2);
+
+  const started = performance.now();
+  markdownToPdf(`${"a".repeat(20_000)}\n\n| a |\n| --- |\n| ${"b".repeat(20_000)} |`);
+  expect(performance.now() - started).toBeLessThan(5000);
+});
+
 test("pictures on their own line are drawn as images; one not given shows its alt text", () => {
   const image = pdfImage(DOC_PICTURE);
   if (!image) throw new Error("fixture picture not decoded");
