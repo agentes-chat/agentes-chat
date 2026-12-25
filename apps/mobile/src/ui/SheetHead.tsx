@@ -1,4 +1,6 @@
 import {
+  Children,
+  isValidElement,
   type ReactElement,
   type ReactNode,
   useContext,
@@ -12,9 +14,10 @@ import {
 import { useTranslation } from "react-i18next";
 import { StyleSheet, View } from "react-native";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
+import { DecisionRow } from "./Decision";
 import { IconButton, SOFT_BUTTON } from "./IconButton";
 import { InfoHint } from "./InfoHint";
-import { SHEET_GAP, SHEET_TOP, SHEET_X } from "./rhythm";
+import { SHEET_GAP, SHEET_PICTURE, SHEET_TOP, SHEET_X } from "./rhythm";
 import { OnSheet, useSheetBody } from "./SheetContent";
 import { TakesOver } from "./TakesOver";
 import { Text } from "./Text";
@@ -29,8 +32,6 @@ import {
 } from "./tray";
 import { typeScale } from "./type-scale";
 
-/** The picture that may lead the head: a face's, a logo's. A page may stand taller, and the × stays where it is. */
-const PICTURE = 44;
 /** The title's line, for its middle to sit on the buttons'. */
 const LINE = typeScale("ios").title2.lineHeight;
 
@@ -133,11 +134,14 @@ function useSaid<K extends keyof TraySlots>(part: K, value: TraySlots[K] extends
 
 /**
  * The last word of a page of a sheet: its one or two buttons, which stay at the sheet's foot while what is over them
- * scrolls, and over the keyboard while something is typed.
+ * scrolls, and over the keyboard while something is typed. Of two, the main one first in the code: it stands at the
+ * end of their row, and on top where their words don't fit one (`DecisionRow`).
  */
 export function SheetFoot({ children }: { children: ReactNode }) {
-  const pinned = useSaid("foot", children);
-  return pinned ? null : children;
+  const [main, ...other] = Children.toArray(children).filter(isValidElement);
+  const foot = other.length > 0 ? <DecisionRow main={main} other={other} /> : (main ?? null);
+  const pinned = useSaid("foot", foot);
+  return pinned ? null : foot;
 }
 
 /** The sheet's own edges round its foot, out of what scrolls (`useSheetBody`, for the content). */
@@ -229,12 +233,13 @@ const styles = StyleSheet.create({
   pinned: { paddingTop: SHEET_TOP, paddingHorizontal: SHEET_X, paddingBottom: SHEET_GAP },
   head: { gap: SHEET_GAP },
   row: { flexDirection: "row", alignItems: "flex-start", gap: SHEET_GAP, minHeight: SOFT_BUTTON },
-  picture: { minHeight: PICTURE, justifyContent: "center" },
+  // A file's page stands taller, and the × stays where it is.
+  picture: { minHeight: SHEET_PICTURE, justifyContent: "center" },
   words: { flex: 1, minWidth: 0 },
   // The first line's middle on the buttons', however many lines there are.
   alone: { paddingTop: (SOFT_BUTTON - LINE) / 2 },
   // Centred on the picture, or as tall as they are beside it.
   byPicture: { alignSelf: "stretch", justifyContent: "center" },
-  beside: { paddingTop: (PICTURE - SOFT_BUTTON) / 2 },
+  beside: { paddingTop: (SHEET_PICTURE - SOFT_BUTTON) / 2 },
   acts: { flexDirection: "row", alignItems: "center", gap: 8 },
 });

@@ -72,3 +72,5 @@ export const ANDROID_MENU_CORNER = 16;
 export const SHEET_X = 20;
 export const SHEET_GAP = 12;
 export const SHEET_TOP = 24;
+/** The picture that may lead a sheet's head, one size for all of them: a face, an app's logo. */
+export const SHEET_PICTURE = 44;

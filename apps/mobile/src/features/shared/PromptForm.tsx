@@ -1,6 +1,6 @@
 import { type ReactNode, useState } from "react";
 import { StyleSheet } from "react-native";
-import { Button, type IconName, Locked, SheetTitle, Text } from "@/ui";
+import { Button, type IconName, Locked, SheetFoot, SheetTitle, Text } from "@/ui";
 import { useKeptText } from "./kept-text";
 import { overLimit, TextArea, type TextLimit } from "./TextArea";
 
@@ -88,24 +88,26 @@ export function PromptForm({
           </Text>
         ) : null}
       </Locked>
-      {warned && confirm.instead ? (
+      <SheetFoot>
+        {warned && confirm.instead ? (
+          <Button
+            variant="primary"
+            wide
+            label={confirm.instead.label}
+            disabled={busy}
+            onPress={() => confirm.instead?.onPress(text.trim())}
+          />
+        ) : null}
         <Button
-          variant="primary"
+          variant={warned && confirm.instead ? "secondary" : "primary"}
           wide
-          label={confirm.instead.label}
-          disabled={busy}
-          onPress={() => confirm.instead?.onPress(text.trim())}
+          {...(icon && !warned ? { icon } : {})}
+          label={warned ? confirm.sendLabel : submitLabel}
+          loading={busy}
+          disabled={(!allowEmpty && !text.trim()) || overLimit(text, limit)}
+          onPress={() => void submit()}
         />
-      ) : null}
-      <Button
-        variant={warned && confirm.instead ? "secondary" : "primary"}
-        wide
-        {...(icon && !warned ? { icon } : {})}
-        label={warned ? confirm.sendLabel : submitLabel}
-        loading={busy}
-        disabled={(!allowEmpty && !text.trim()) || overLimit(text, limit)}
-        onPress={() => void submit()}
-      />
+      </SheetFoot>
     </>
   );
 }

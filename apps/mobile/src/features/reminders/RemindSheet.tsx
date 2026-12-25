@@ -3,13 +3,25 @@ import { textOrMedia } from "@agenteschat/client/lib/media";
 import { useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { StyleSheet, View } from "react-native";
-import { Button, Card, Disclosure, Filters, IconButton, type IconName, Locked, SheetTitle, Text, useToast } from "@/ui";
+import {
+  Button,
+  Card,
+  Disclosure,
+  Filters,
+  IconButton,
+  type IconName,
+  Locked,
+  SheetFoot,
+  SheetTitle,
+  Text,
+  useToast,
+} from "@/ui";
 import { DayPick } from "../calendar/DayPick";
 import { Face } from "../shared/Face";
 import { useOrgId, useWhen } from "../shared/hooks";
 import { useKeptText } from "../shared/kept-text";
 import { previewOf } from "../shared/logic";
-import { ActionList, successHaptic, Tile, useSurface } from "../shared/parts";
+import { ActionList, successHaptic, useSurface } from "../shared/parts";
 import { useSheet } from "../shared/SheetHost";
 import { TextArea } from "../shared/TextArea";
 import {
@@ -98,9 +110,8 @@ function useCreateReminder({
 
 /**
  * "Lembrar": what (a message, or a line of text from the composer; the person taps the field, the keyboard never
- * comes up on its own) and when: a quick time, or "Escolher horário…", the next step as a sheet over this one (a
- * flick down comes back), never this sheet's content swapped in place. An agent of the conversation posts the
- * reminder where it was asked.
+ * comes up on its own) and when: a quick time, or "Escolher horário…", the tray's next page. An agent of the
+ * conversation posts the reminder where it was asked.
  */
 export function RemindSheet({
   channelId,
@@ -135,7 +146,7 @@ export function RemindSheet({
 
   return (
     <>
-      <SheetTitle leading={<Tile icon="clock" />} title={t("mobile.remind.title")} subtitle={t("mobile.remind.sub")} />
+      <SheetTitle title={t("mobile.remind.title")} subtitle={t("mobile.remind.sub")} />
       {message ? (
         <View style={[styles.preview, surface]}>
           <Face who={message.author} size={24} live={false} />
@@ -242,7 +253,7 @@ function RemindAt({
   const moveTime = (minutes: number) => setCustom((cur) => ({ ...cur, time: stepTime(cur.time, minutes) }));
   return (
     <>
-      <SheetTitle leading={<Tile icon="clock" />} title={t("mobile.remind.title")} subtitle={what || undefined} />
+      <SheetTitle title={t("mobile.remind.title")} subtitle={what || undefined} />
       <Locked when={remind.pending} style={styles.custom}>
         <Filters
           items={[
@@ -297,15 +308,16 @@ function RemindAt({
       <Text variant="small" tone={check === "ok" ? "muted" : "danger"} style={styles.center}>
         {check === "ok" ? whenLabel(at, now) : t(`mobile.remind.error.${check}`)}
       </Text>
-      <Button
-        variant="primary"
-        wide
-        icon="clock"
-        label={t("mobile.remind.submit")}
-        loading={remind.pending}
-        disabled={check !== "ok"}
-        onPress={() => remind.submit(at, text, onDone)}
-      />
+      <SheetFoot>
+        <Button
+          variant="primary"
+          wide
+          label={t("mobile.remind.submit")}
+          loading={remind.pending}
+          disabled={check !== "ok"}
+          onPress={() => remind.submit(at, text, onDone)}
+        />
+      </SheetFoot>
     </>
   );
 }
