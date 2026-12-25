@@ -125,6 +125,7 @@ export const MATERIAL_NAMES: Record<IconName, string | null> = {
   unread: "mark_chat_unread",
   plug: "power",
   apps: "dashboard_customize",
+  grid: "grid_view",
   audienceEveryone: "groups",
   audienceOwner: "admin_panel_settings",
   spreadsheet: "table_chart",

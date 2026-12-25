@@ -12,7 +12,7 @@ const ORDER_MARK = {
 } as const satisfies Record<DriveSort, Pick<HeaderMenuItem, "icon" | "sf">>;
 const LOOK_MARK = {
   list: { icon: "list", sf: "list.bullet" },
-  grid: { icon: "apps", sf: "square.grid.2x2" },
+  grid: { icon: "grid", sf: "square.grid.2x2" },
 } as const satisfies Record<DriveView, Pick<HeaderMenuItem, "icon" | "sf">>;
 const LOOK_WORD = { list: "drive.viewList", grid: "drive.viewGrid" } as const satisfies Record<DriveView, string>;
 

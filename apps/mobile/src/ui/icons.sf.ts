@@ -128,6 +128,7 @@ export const SF_SYMBOLS: Record<IconName, { sf: SFSymbolName; fill?: SFSymbolNam
   unread: { sf: "message.badge", fill: "message.badge.filled.fill" },
   plug: { sf: "powerplug", fill: "powerplug.fill" },
   apps: { sf: "square.grid.2x2", fill: "square.grid.2x2.fill" },
+  grid: { sf: "square.grid.2x2", fill: "square.grid.2x2.fill" },
   audienceEveryone: { sf: "person.3", fill: "person.3.fill" },
   audienceOwner: { sf: "person.badge.key", fill: "person.badge.key.fill" },
   // Live files and their tools (ADR 0196).

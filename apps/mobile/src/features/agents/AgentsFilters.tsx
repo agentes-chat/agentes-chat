@@ -5,7 +5,7 @@ import { PlaceFilters } from "../shared/PlaceFilters";
 import type { TeamFilter, TeamOrder } from "./team-list";
 
 /** Each order's mark in the menu. */
-const ORDER_ICON: Record<TeamOrder, IconName> = { sector: "apps", recent: "clock", name: "textTool" };
+const ORDER_ICON: Record<TeamOrder, IconName> = { sector: "grid", recent: "clock", name: "textTool" };
 
 /**
  * The words over the team: all of it, who is at work (how many), who can take something new; and at the row's end the
