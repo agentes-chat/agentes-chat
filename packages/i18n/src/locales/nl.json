@@ -5388,9 +5388,11 @@
     "inWorkspace": "In de werkruimte",
     "notInChannel": "niet in het kanaal",
     "everyone": "Iedereen in dit gesprek, mensen en agents",
-    "offer": "{{name}} zit niet in het kanaal en ziet de vermelding niet.",
+    "offer": "{{name}} zit niet in het kanaal.",
     "add": "Toevoegen aan kanaal",
     "dismiss": "Niet nu",
+    "askOnce": "Eén keer vragen",
+    "askOnceOn": "{{name}} beantwoordt alleen dit bericht.",
     "added": "{{name}} is bij het kanaal gekomen."
   },
   "adminAsk": {
@@ -9937,12 +9939,9 @@
     "unreadElsewhere_other": "{{count}} taken met ongelezen berichten staan hier niet.",
     "conversation": {
       "button": "Gesprek",
-      "toggle_one": "Gesprek, {{count}} bericht",
-      "toggle_other": "Gesprek, {{count}} berichten",
       "title": "Gesprek over de taak",
       "messages_one": "{{count}} bericht",
       "messages_other": "{{count}} berichten",
-      "open": "Openen",
       "start": "Praat over de taak",
       "close": "Gesprek sluiten"
     },
