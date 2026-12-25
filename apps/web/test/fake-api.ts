@@ -4751,14 +4751,18 @@ export function createFakeHttpApi(state: FakeState): Omit<HttpApi, FakedParts> {
       },
       deleteMessage: async (orgId, messageId) => {
         log("chat.deleteMessage", orgId, messageId);
-        state.deletedMessages = [...(state.deletedMessages ?? []), messageOf(messageId)];
-        state.messages = state.messages.filter((m) => m.id !== messageId);
+        const m = messageOf(messageId);
+        state.deletedMessages = [...(state.deletedMessages ?? []), m];
+        const gone = state.messages.some((r) => r.threadId === messageId)
+          ? [{ ...m, body: "Message deleted", meta: {}, editedAt: null, deleted: true as const }]
+          : [];
+        state.messages = state.messages.flatMap((r) => (r.id === messageId ? gone : [r]));
       },
       restoreMessage: async (orgId, messageId) => {
         log("chat.restoreMessage", orgId, messageId);
         const m = state.deletedMessages?.find((d) => d.id === messageId);
         if (!m) throw new ApiError(404, "message.erased", "This message can't come back");
-        state.messages = [...state.messages, m];
+        state.messages = [...state.messages.filter((r) => r.id !== messageId), m];
         return structuredClone(m);
       },
       messageVersions: async (orgId, messageId) => {

@@ -4,7 +4,6 @@
 
 import type {
   Agent,
-  AgentQuestion,
   Channel,
   CodingRoot,
   DirectMessage,
@@ -73,6 +72,7 @@ import {
   useChatApprovalCard,
   useConsultations,
   useCreateMission,
+  useDeleteMessage,
   useDmReads,
   useDms,
   useFollowUps,
@@ -85,6 +85,7 @@ import {
   useModels,
   usePlaceChannel,
   usePostMessage,
+  useRestoreMessage,
   useRoster,
   useSendVoice,
   useSettings,
@@ -99,6 +100,8 @@ import {
   useWaiting,
   useWikiTree,
   type WaitingItem,
+  withChanged,
+  withoutMessage,
 } from "@agenteschat/client";
 import { actionCardOf } from "@agenteschat/client/lib/action-cards";
 import {
@@ -113,6 +116,7 @@ import {
   waitsForWords,
 } from "@agenteschat/client/lib/activity";
 import type { AgentTab } from "@agenteschat/client/lib/agent-edit";
+import { isQuestion } from "@agenteschat/client/lib/agent-questions";
 import { foldTalk, TALK_LINE_CHARS, talksToAgent } from "@agenteschat/client/lib/agent-talk";
 import { returnsHere } from "@agenteschat/client/lib/agent-work";
 import { type FoundKey, looksLikeApiKey, withoutApiKeys } from "@agenteschat/client/lib/api-key-text";
@@ -222,7 +226,13 @@ import { skillsInRun } from "@agenteschat/client/lib/skills";
 import { type TalkNotice, talkFolds, talkSides } from "@agenteschat/client/lib/talk-line";
 import { hiddenCount, tasksOf, todayStart } from "@agenteschat/client/lib/task-manager";
 import { closedByItself, hiddenByThreads, rangeCandidates, threadStartOf } from "@agenteschat/client/lib/threads";
-import { buildTimeline, lastPostedId, mergeTimeline, type TimelineItem } from "@agenteschat/client/lib/timeline";
+import {
+  buildTimeline,
+  lastPostedId,
+  mergeTimeline,
+  type TimelineItem,
+  upsertMessage,
+} from "@agenteschat/client/lib/timeline";
 import { usageWaitOf } from "@agenteschat/client/lib/usage-pause";
 import { appAuthor, appVia, askedBy, surfaceVia } from "@agenteschat/client/lib/via";
 import { listedText, micShown, voiceOf } from "@agenteschat/client/lib/voice";
@@ -544,6 +554,7 @@ import { useEscAgain } from "@/hooks/useEscAgain";
 import { useFileDrop } from "@/hooks/useFileDrop";
 import { useDmSidebar, useMembersColumn } from "@/hooks/useMembersColumn";
 import { useMentionSearch } from "@/hooks/useMentionSearch";
+import { useMessageEdit } from "@/hooks/useMessageEdit";
 import { usePrefersReducedMotion } from "@/hooks/usePrefersReducedMotion";
 import { useAgentLines } from "@/hooks/usePresence";
 import { useRightHandLook } from "@/hooks/useRightHandLook";
@@ -579,6 +590,7 @@ import { useToast } from "@/lib/toast";
 import { onInView } from "@/lib/unseen";
 import { useValueStore, type ValueStore } from "@/lib/value-store";
 import {
+  useChannelEvents,
   useChannelRealtime,
   useDismissRun,
   useIntentSender,
@@ -592,6 +604,9 @@ import { ThreadPage } from "./ThreadPage";
 
 /** A live file beside the conversation: its editors come when one first opens (or in the background before). */
 const FilePanel = lazyDialog(() => import("@/components/live/FilePanel").then((m) => m.FilePanel));
+const MessageHistoryDialog = lazyDialog(() =>
+  import("@/chat/MessageHistoryDialog").then((m) => m.MessageHistoryDialog),
+);
 
 /** A conversation's threads, and where a live file clicked in it opens (`FilePanelContext`). */
 function ThreadsAndFiles({
@@ -773,6 +788,7 @@ function DraftComposer({
   silent,
   header,
   escAgain,
+  edit,
   channels,
   onSend,
   ...props
@@ -788,6 +804,8 @@ function DraftComposer({
   silent: string | undefined;
   /** Esc was pressed once: what the second press does, over everything else while the box is empty. */
   escAgain: ReactNode;
+  /** The box holds a message being edited: only its words change, so nothing else goes in and no agent is reached. */
+  edit: Partial<ComposerProps> | null;
 }) {
   const text = useDraftText(draft);
   const untold = nobodyAnswersSeen.useFresh(silent ?? "") && silent !== undefined;
@@ -818,22 +836,32 @@ function DraftComposer({
       value={text}
       onChange={(v) => {
         draft.set(v);
-        onTyped(v);
+        if (!edit) onTyped(v);
       }}
       sendBlocked={uploading || tooLong}
       notice={tooLong ? longNotice(text) : undefined}
+      {...edit}
     />
   );
 }
 
-/** "Respondendo a Ana" on top of the composer; its × or Esc drops it. Marked so Esc goes here before the panel. */
-function QuoteBar({ name, onCancel }: { name: string; onCancel: () => void }) {
+/**
+ * On top of the composer, what is in it: "Respondendo a Ana", or a message of mine being edited (`name` absent); its ×
+ * or Esc drops it. Marked so Esc goes here before the panel.
+ */
+function QuoteBar({ name, onCancel }: { name?: string; onCancel: () => void }) {
   const { t } = useTranslation();
+  const editing = name === undefined;
   return (
     <div className="composer-quote ac-iconline" data-esc-layer="">
-      <Icon name="reply" size={16} />
-      <span className="composer-quote__who">{t("channel.replyingTo", { name })}</span>
-      <button type="button" className="composer-reply__close" aria-label={t("channel.cancelReply")} onClick={onCancel}>
+      <Icon name={editing ? "edit" : "reply"} size={16} />
+      <span className="composer-quote__who">{editing ? t("channel.editing") : t("channel.replyingTo", { name })}</span>
+      <button
+        type="button"
+        className="composer-reply__close"
+        aria-label={t(editing ? "common.cancel" : "channel.cancelReply")}
+        onClick={onCancel}
+      >
         <Icon name="close" size={14} />
       </button>
     </div>
@@ -1237,21 +1265,29 @@ function ChannelView({
   const [panel, setPanel] = useThreadPanel(!thread);
   // "Responder" in a thread view: the next message from here answers this one (`meta.replyTo`).
   const [quote, setQuote] = useState<MessageType | null>(null);
+  const composer = useRef<HTMLTextAreaElement>(null);
+  const edit = useMessageEdit(org.id, composer);
+  // What the box shows: the message being edited, else what I was writing.
+  const box = edit.draft ?? draft;
+  const stopEdit = useRef(edit.stop);
+  stopEdit.current = edit.stop;
+  const editing = edit.message !== null;
   // Before the panel's Esc, whose close the bar holds back (`data-esc-layer`), and before the composer's, which stops
   // an agent: spent here, they see it taken.
   useEffect(() => {
-    if (!quote) return;
+    if (!quote && !editing) return;
     const onKey = (e: KeyboardEvent) => {
       if (e.key !== "Escape" || e.defaultPrevented) return;
       if (document.querySelector(OPEN_LAYER)) return;
       // The composer's Esc lets go of the reply first; another field's (the search, a card's answer) is that field's.
       if (typingInField(e.target) && !(e.target as Element).closest('[id^="composer-"]')) return;
       e.preventDefault();
-      setQuote(null);
+      if (editing) stopEdit.current();
+      else setQuote(null);
     };
     window.addEventListener("keydown", onKey, true);
     return () => window.removeEventListener("keydown", onKey, true);
-  }, [quote]);
+  }, [quote, editing]);
   // The header search's results, in the same panel (one panel at a time; a thread a hit opened goes over them).
   const [searchOpen, setSearchOpen] = useState(Boolean(carried));
   // The thread a hit opened: it goes over the results, where any other thread takes their place.
@@ -1471,7 +1507,6 @@ function ChannelView({
     offersEveryone(org, Boolean(chrome?.dmAgentId || chrome?.dmPersonId)),
   );
   const channelSearch = useChannelSearch();
-  const composer = useRef<HTMLTextAreaElement>(null);
   // The live file beside its own conversation (ADR 0199): what is selected there rides on the next message, and its
   // buttons ("Pedir ao Atlas") put their words in this composer.
   const fileTalk = useFileTalk();
@@ -1753,6 +1788,23 @@ function ChannelView({
     setOlder(page);
     setAroundPage(true);
   };
+  const deleteMessage = useDeleteMessage(org.id);
+  const restoreMessage = useRestoreMessage(org.id);
+  /** What a message above the latest page says now; one back from a delete, or the place it keeps, goes where it was. */
+  const changeOlder = (message: MessageType) =>
+    setOlder((list) => {
+      const next = withChanged(list, message);
+      const [first, last] = [next[0], next.at(-1)];
+      if (message.threadId || !first || !last || next.some((m) => m.id === message.id)) return next;
+      const reached = olderState === "done" || first.createdAt < message.createdAt;
+      return reached && (!gap || message.createdAt < last.createdAt) ? upsertMessage(next, message) : next;
+    });
+  useChannelEvents(channel.id, readable && older.length > 0, (event) => {
+    if (event.type === "message.created" && event.changedMessage) changeOlder(event.changedMessage);
+    if (event.type !== "message.deleted") return;
+    setOlder((list) => withoutMessage(list, event));
+    if (event.tombstone) changeOlder(event.tombstone);
+  });
   const loadNewer = () => {
     const newest = older.at(-1);
     if (!gap || newerLoading || !newest) return;
@@ -2933,7 +2985,8 @@ function ChannelView({
     !chrome?.composerReplacement &&
     !chrome?.locked &&
     channel.can?.post !== false;
-  const fileDrop = useFileDrop(addFiles, canAttach);
+  const takesFiles = canAttach && !editing;
+  const fileDrop = useFileDrop(addFiles, takesFiles);
   // The composer's "+": its tip names what its menu holds here ("Anexar, emoji, agente ou comando").
   const addTip = useMemo(() => {
     const words = [
@@ -2951,7 +3004,7 @@ function ChannelView({
   // A picture pasted after a click in the history (focus on the page, not the box) still joins the draft. The
   // composer's own paste runs first and takes its files.
   useEffect(() => {
-    if (!canAttach) return;
+    if (!takesFiles) return;
     const paste = (e: globalThis.ClipboardEvent) => {
       const target = e.target;
       if (e.defaultPrevented || !(target instanceof Element) || inTextField(target)) return;
@@ -2963,7 +3016,7 @@ function ChannelView({
     };
     document.addEventListener("paste", paste);
     return () => document.removeEventListener("paste", paste);
-  }, [canAttach]);
+  }, [takesFiles]);
   // A draft past the length limit goes as a text file instead, which agents open like any other.
   const draftAsFile = () => {
     addFiles([new File([draft.get()], t("channel.tooLong.fileName"), { type: "text/plain" })]);
@@ -2974,10 +3027,14 @@ function ChannelView({
   // A key pasted in the message: nothing goes out until the person chooses (`KeyGuardDialog`).
   const [keyAsk, setKeyAsk] = useState<{ text: string; found: FoundKey; interrupt?: boolean } | null>(null);
   const onSend = (text: string, opts?: { interrupt?: boolean; keyChecked?: boolean }) => {
-    if (uploading || (!text && attached.length === 0)) return;
+    if (!editing && (uploading || (!text && attached.length === 0))) return;
     const found = opts?.keyChecked ? null : looksLikeApiKey(text);
     if (found) {
       setKeyAsk({ text, found, interrupt: opts?.interrupt });
+      return;
+    }
+    if (editing) {
+      edit.save(text, changeOlder);
       return;
     }
     if (attached.length === 0 && parseMissionCommand(text)) {
@@ -3332,25 +3389,25 @@ function ChannelView({
   latestActions.current = {
     canMoveWork: canAttach,
     insertMention: (handle) => {
-      setDraft((d) => `${d.trim() ? `${d.trim()} ` : ""}@${handle} `);
+      box.set((d) => `${d.trim() ? `${d.trim()} ` : ""}@${handle} `);
       composer.current?.focus();
     },
     quote: (passage, source) => {
-      const box = composer.current;
-      if (!box) return;
-      const now = draft.get();
+      const field = composer.current;
+      if (!field) return;
+      const now = box.get();
       if (draftQuotes(quoteKey, now).length >= MAX_QUOTES) {
         toast.show(t("channel.quoteFull", { max: MAX_QUOTES }), "error");
         return;
       }
       // At the caret the box kept; a box never typed in (its caret at 0 with words) takes it at the end.
-      const caret = box.selectionEnd === 0 && now ? now.length : box.selectionEnd;
+      const caret = field.selectionEnd === 0 && now ? now.length : field.selectionEnd;
       const next = insertQuote(now, caret, passage);
       rememberQuote(quoteKey, passage, source);
-      setDraft(next.text);
+      box.set(next.text);
       requestAnimationFrame(() => {
-        box.focus({ preventScroll: true });
-        box.setSelectionRange(next.caret, next.caret);
+        field.focus({ preventScroll: true });
+        field.setSelectionRange(next.caret, next.caret);
       });
     },
     retry: (local) => {
@@ -3377,12 +3434,14 @@ function ChannelView({
       qc.setQueryData<MessageType[]>(keys.messages(org.id, channel.id), (list) =>
         list?.filter((m) => m.id !== local.id),
       );
+      edit.stop();
       setDraft((now) => joinDrafts(local.body, now));
       composer.current?.focus();
     },
     resend: (body) => send(body),
     focusComposer: () => composer.current?.focus(),
     fillComposer: (text) => {
+      edit.stop();
       setDraft(text);
       composer.current?.focus();
     },
@@ -3396,6 +3455,7 @@ function ChannelView({
     reply: (message, mode) => {
       if (thread || (mode !== "thread" && replyToWorkHere(message))) {
         setMissionReply(null);
+        edit.stop();
         setQuote(message);
         composer.current?.focus();
         return;
@@ -3433,13 +3493,29 @@ function ChannelView({
       );
     },
     jumpTo,
+    edit: (message) => edit.start(message),
+    remove: (message) => {
+      if (edit.message?.id === message.id) edit.stop();
+      // Undo only once it is deleted: asked before, the delete would land after it.
+      void deleteMessage.mutateAsync(message).then(
+        () =>
+          toast.show(t("channel.deleted"), "info", {
+            label: t("channelCategories.undo"),
+            run: () => restoreMessage.mutate(message.id, { onSuccess: changeOlder }),
+          }),
+        () => undefined,
+      );
+    },
     replyToMission: (missionId, label) => {
+      edit.stop();
       setQuote(null);
       setMissionReply({ missionId, label });
       composer.current?.focus();
     },
   };
   const inThread = Boolean(thread);
+  const canEdit = canAttach && can(org, "post");
+  const canRemove = isMember && !org.deletion && thread?.state !== "archived";
   // A thread with no composer (archived, read only here) has nothing for "Responder" to do.
   const replies =
     !thread || !(chrome?.composerReplacement || chrome?.locked || channel.can?.post === false || org.deletion);
@@ -3467,8 +3543,10 @@ function ChannelView({
       requestCorrection: (message, text) => now().requestCorrection(message, text),
       jumpTo: (messageId) => now().jumpTo(messageId),
       replyToMission: (missionId, label) => now().replyToMission(missionId, label),
+      edit: canEdit ? (message) => now().edit(message) : undefined,
+      remove: canRemove ? (message) => now().remove(message) : undefined,
     };
-  }, [channelAgents, channel.name, inThread, replies, canAttach]);
+  }, [channelAgents, channel.name, inThread, replies, canAttach, canEdit, canRemove]);
 
   // A DM with an agent (not one of its threads): its side column.
   const agentDm = Boolean(chrome?.dmAgentId) && !thread;
@@ -3999,9 +4077,29 @@ function ChannelView({
                               )}
                               <div data-docked-field="">
                                 <DraftComposer
-                                  draft={draft}
+                                  key={edit.message?.id ?? ""}
+                                  draft={box}
+                                  edit={
+                                    editing
+                                      ? {
+                                          header: <QuoteBar onCancel={edit.stop} />,
+                                          canSendEmpty: artifactRefs(edit.message?.meta).length > 0,
+                                          disabled: edit.saving,
+                                          sendLabel: t("common.save"),
+                                          sendText: t("common.save"),
+                                          attachments: undefined,
+                                          onFiles: undefined,
+                                          commands: undefined,
+                                          emoji: emojiLabels,
+                                          pickerTabs: undefined,
+                                          voice: undefined,
+                                          working: null,
+                                          agentBusy: false,
+                                        }
+                                      : null
+                                  }
                                   handed={handed}
-                                  uploading={uploading}
+                                  uploading={uploading && !editing}
                                   finishingHint={
                                     <div className="composer-quote ac-iconline" role="note">
                                       <Icon name="edit" size={16} />
@@ -4012,7 +4110,9 @@ function ChannelView({
                                     <LongDraftNotice
                                       length={text.trim().length}
                                       onAsFile={
-                                        chrome?.locked || files.length >= MAX_ATTACHMENTS ? undefined : draftAsFile
+                                        chrome?.locked || editing || files.length >= MAX_ATTACHMENTS
+                                          ? undefined
+                                          : draftAsFile
                                       }
                                     />
                                   )}
@@ -4099,6 +4199,8 @@ function ChannelView({
                                     search: mentionSearch,
                                     listLabel: t("mentions.list"),
                                     onPick: (item) => {
+                                      // An edit calls nobody.
+                                      if (editing) return;
                                       if (item.key.startsWith("agent:")) sendIntent("mention", item.key.slice(6));
                                       // Only a channel's list carries the note (a DM takes no new member).
                                       if (item.note && item.key.startsWith("agent:")) setOffer(item.key.slice(6));
@@ -4123,7 +4225,7 @@ function ChannelView({
                                 }}
                                 onRemove={() => {
                                   setKeyAsk(null);
-                                  if (keyAsk) setDraft(withoutApiKeys(keyAsk.text));
+                                  if (keyAsk) box.set(withoutApiKeys(keyAsk.text));
                                   composer.current?.focus();
                                 }}
                               />
@@ -5653,10 +5755,11 @@ export const TimelineMessage = memo(function TimelineMessage({
   const inChannel = useChannelThread((view) => view !== null);
   const ownThread = useChannelThread((view) => view?.byId.get(m.id));
   const [active, setActive] = useState(false);
+  const [historyOpen, setHistoryOpen] = useState(false);
   const agent = m.author.type === "agent" ? dir.agentById.get(m.author.id ?? "") : undefined;
   const person = m.author.type === "person" ? dir.memberById.get(m.author.id ?? "") : undefined;
   // An agent's message that mentions agents has one too: whom it handed work to, and who it only mentioned (ADR 0089).
-  const receipted = (m.author.type === "person" || m.mentionedAgentIds.length > 0) && !m.local;
+  const receipted = (m.author.type === "person" || m.mentionedAgentIds.length > 0) && !m.local && !m.deleted;
   // Mine in a DM between people: the slot of their face, from the moment it is sent, so it never rewraps a line.
   const own = m.author.type === "person" && m.author.id === me.user.id;
   const seenSlot = dmPersonId !== undefined && own;
@@ -5680,7 +5783,7 @@ export const TimelineMessage = memo(function TimelineMessage({
     [t, m.body, m.meta, i18n.language],
   );
   // A voice message's own text is what was typed beside its recording: its words are in the player.
-  const said = reminderBody(listedText(stopped.body, m.meta), m.meta);
+  const said = m.deleted ? t("channel.deleted") : reminderBody(listedText(stopped.body, m.meta), m.meta);
   // A long work's anchor once it's over: no promise left, and dimmed (its line says how it ended).
   const body = m.longWork ? workAnchorBody(said, m.longWork) : said;
   const workOver = Boolean(m.longWork && workIsOver(m.longWork));
@@ -5918,7 +6021,7 @@ export const TimelineMessage = memo(function TimelineMessage({
     agentName: agent?.name ?? t("channel.unknownAgent"),
   });
   // A row with a bar has the same actions in a menu a long press opens on touch (an agent's sticker gets a person's).
-  const personBar = (m.author.type === "person" || mediaAfter) && !m.local;
+  const personBar = (m.author.type === "person" || mediaAfter) && !m.local && !m.deleted;
   const clockWords = formatTime(i18n.language, m.createdAt);
   const barred = !readOnly && (feedback || personBar);
   // Watched live here: the steps it took stay in the block, folded ("3 passos"), instead of the summary.
@@ -6193,6 +6296,12 @@ export const TimelineMessage = memo(function TimelineMessage({
             </>
           ) : undefined
         }
+        edited={
+          // A routine's post of the day is added to by its run: nobody rewrote it.
+          m.author.type === "person" && m.editedAt && !m.deleted
+            ? { label: t("channel.edited"), onOpen: () => setHistoryOpen(true) }
+            : undefined
+        }
         foot={
           receipted ? (
             <>
@@ -6271,7 +6380,7 @@ export const TimelineMessage = memo(function TimelineMessage({
                     <ClippedBody id={m.id} addressed={answer || mentionsMe} lead={talk?.lead}>
                       {(clip, lead) => (
                         <MessageBody
-                          className={clip}
+                          className={cx(clip, m.deleted && "msg-gone")}
                           body={lead ?? shownBody}
                           resolveMention={dir.mentionName}
                           mentionTone={dir.mentionTone}
@@ -6453,7 +6562,7 @@ export const TimelineMessage = memo(function TimelineMessage({
               {m.author.type === "agent" && !m.local && m.meta?.routineRuns ? <RoutineRunLines message={m} /> : null}
               {laterBubble && <MessageBubbleEnd />}
               {/* Everyone's reactions (👍/👎 on an agent's reply are its feedback, in the same pills). */}
-              {!m.local && !readOnly && <MessageReactions reactions={reactions} />}
+              {!m.local && !m.deleted && !readOnly && <MessageReactions reactions={reactions} />}
               {/* A "Responder" thread went on from here: its line (opens the panel). */}
               {acknowledgement && inChannel && (
                 <>
@@ -6489,6 +6598,11 @@ export const TimelineMessage = memo(function TimelineMessage({
                 <PersonMessageActions message={m} authorName={name} reactions={reactions} more={menu.more} />
               )}
               {menu.dialog}
+              {historyOpen && (
+                <Suspense fallback={null}>
+                  <MessageHistoryDialog message={m} onClose={() => setHistoryOpen(false)} />
+                </Suspense>
+              )}
             </Parts>
           </RequestAloneContext.Provider>
         )}
@@ -6507,12 +6621,6 @@ function isSecretRequest(v: unknown): v is SecretRequest {
   if (!v || typeof v !== "object") return false;
   const o = v as Record<string, unknown>;
   return typeof o.id === "string" && typeof o.name === "string" && typeof o.requestedForUserId === "string";
-}
-
-function isQuestion(v: unknown): v is AgentQuestion {
-  if (!v || typeof v !== "object") return false;
-  const o = v as Record<string, unknown>;
-  return typeof o.id === "string" && typeof o.text === "string" && typeof o.agentId === "string";
 }
 
 function isMemoryUpdate(v: unknown): v is MemoryUpdate {

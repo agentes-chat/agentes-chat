@@ -3,7 +3,7 @@ import { setupDom } from "@agenteschat/ui/testing/dom";
 
 setupDom();
 
-import { keys, type Message } from "@agenteschat/client";
+import { type ChannelEvent, keys, type Message } from "@agenteschat/client";
 import { act, cleanup, fireEvent, waitFor } from "@testing-library/react";
 import { JUMP_TO_MESSAGE } from "@/components/NotificationOpen";
 import { createFakeApi, ENG_ID, GENERAL_ID, ORG_ID, seedState } from "./fake-api";
@@ -158,6 +158,37 @@ describe("older pages above a latest page read whole", () => {
     for (let i = 0; i < 4; i++) await down(list);
     expect(shown()).toEqual([200, 549]);
   }, 15_000);
+
+  test("a message edited, deleted or brought back up there changes where it stands", async () => {
+    const c = longChannel(160);
+    const { sockets } = await renderApp(`/org/${ORG_ID}/c/${GENERAL_ID}`, { api: c.api });
+    await settle(10);
+    const socket = sockets.last();
+    await act(async () => socket.open());
+    await act(async () => socket.push({ type: "subscribed", channelId: GENERAL_ID }));
+    await up(layout());
+    expect(shown()).toEqual([10, 159]);
+    const hear = async (event: ChannelEvent) => {
+      await act(async () => socket.push({ type: "event", channelId: GENERAL_ID, event }));
+      await settle(4);
+    };
+    const changed = (message: Message): ChannelEvent => ({
+      type: "message.created",
+      channelId: GENERAL_ID,
+      messageId: message.id,
+      changed: true,
+      changedMessage: message,
+    });
+    await hear(changed({ ...far(20), body: "Outras palavras" }));
+    expect(row("far-20")?.textContent).toContain("Outras palavras");
+    await hear({ type: "message.deleted", channelId: GENERAL_ID, threadId: null, messageId: "far-30" });
+    expect(row("far-30")).toBeNull();
+    await hear(changed(far(30)));
+    expect(shown()).toEqual([10, 159]);
+    // Older than every page read: it comes with its own.
+    await hear(changed(far(2)));
+    expect(shown()).toEqual([10, 159]);
+  }, 30_000);
 
   test("a thread opened at a reply beside them: the latest page read whole leaves the thread as it was", async () => {
     const c = longChannel(400);
