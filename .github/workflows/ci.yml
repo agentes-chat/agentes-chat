@@ -907,10 +907,12 @@ jobs:
           (env.SHARED == 'true' || env.WEB == 'true' || env.MOBILE == 'true' || env.DESKTOP == 'true')
         timeout-minutes: 5
         run: |
-          # Only the apps whose code changed (shared packages change both). The guard on what their tests may pin lives
-          # with the web's tests, which a change to one app alone does not run: it runs here too. So do the phone tests
-          # that hold it to the kit's icons, the kit's tokens.css and the engine's role icons, which change without it.
+          # Only the apps whose code changed (shared packages change both). The guards on their words and on what their
+          # tests may pin live with the web's tests, which a change to one app alone does not run: they run here too. So do
+          # the phone tests that hold it to the kit's icons, the kit's tokens.css and the engine's role icons, which change
+          # without it.
           paths=(
+            apps/web/test/i18n-guard.test.ts
             apps/web/test/text-pin-ratchet.test.ts
             apps/mobile/test/status-icons.test.ts
             apps/mobile/test/features/card-corners.test.ts
