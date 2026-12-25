@@ -4762,6 +4762,8 @@
     "resumed": "{{agent}} a repris le travail",
     "ended": "Ce travail s'est terminé avant de reprendre",
     "canceled": "Annulé. Ça ne s'exécutera pas quand la limite se renouvellera.",
+    "tryNow": "Réessayer maintenant",
+    "trying": "Nouvelle tentative en cours",
     "dontRun": "Ne pas exécuter",
     "dontRunThese": "Ne pas exécuter ces {{count}}",
     "dontRunHint": "Annuler, rien ne s'exécutera quand la limite se renouvellera",
@@ -4995,6 +4997,7 @@
       "updated": "A modifié {{fields}} de la routine <b>{{name}}</b>",
       "updated_paused": "A mis en pause la routine <b>{{name}}</b>",
       "updated_resumed": "A relancé la routine <b>{{name}}</b>",
+      "updated_ended": "A terminé la routine <b>{{name}}</b> : son objectif est atteint",
       "deleted": "A supprimé la routine <b>{{name}}</b>"
     },
     "channel": {
@@ -5554,9 +5557,11 @@
     "inWorkspace": "Dans l'espace de travail",
     "notInChannel": "pas dans le canal",
     "everyone": "Tout le monde dans cette conversation, personnes et agents",
-    "offer": "{{name}} n'est pas dans le canal et ne verra pas la mention.",
+    "offer": "{{name}} n'est pas dans le canal.",
     "add": "Ajouter au canal",
     "dismiss": "Pas maintenant",
+    "askOnce": "Demander une fois",
+    "askOnceOn": "{{name}} répondra uniquement à ce message.",
     "added": "{{name}} a rejoint le canal."
   },
   "adminAsk": {
@@ -6832,6 +6837,10 @@
       "proposalAppliedAuto_other": "{{count}} améliorations ont été appliquées automatiquement",
       "changeRequestAgent": "<b>{{name}}</b> demande un nouvel agent : <b>{{agent}}</b>",
       "changeRequestAction": "<b>{{name}}</b> demande une modification dans l'espace de travail",
+      "changeRequestTeam_one": "<b>{{name}}</b> propose une équipe de <b>{{count}} agent</b>",
+      "changeRequestTeam_many": "<b>{{name}}</b> propose une équipe de <b>{{count}} agents</b>",
+      "changeRequestTeam_other": "<b>{{name}}</b> propose une équipe de <b>{{count}} agents</b>",
+      "changeRequestSkill": "<b>{{name}}</b> demande d'installer la compétence <b>{{skill}}</b>",
       "approvalCover": "<b>{{name}}</b> vous a choisi dans Qui approuve pour moi",
       "approvalCoverDeclined": "<b>{{name}}</b> n’approuvera plus pour vous",
       "approvalCoverEnded": "<b>{{name}}</b> a retiré la personne qui approuve pour vous",
@@ -8337,6 +8346,7 @@
     "leftOutBy_female": "Écarté par {{name}}",
     "leftOut": "Écarté",
     "reviewLine": {
+      "noReviewLegacy": "La modification n’a pas pu être examinée à ce moment-là.",
       "noAnswer": "L'examen n'a donné aucune réponse à ce sujet.",
       "leftOut": "L'examen n'a vu aucune raison de l'appliquer maintenant.",
       "ruleRefused": "La règle qu'il ajouterait a été refusée par les vérifications de contenu.",
@@ -10082,6 +10092,7 @@
     "work": {
       "label": "Travail de {{name}}",
       "label_female": "Travail de {{name}}",
+      "downstream": "Travail délégué",
       "runningTitle": "{{name}} y travaille",
       "runningTitle_female": "{{name}} y travaille",
       "waitingTitle": "{{name}} vous attend",
@@ -10232,14 +10243,10 @@
     "unreadElsewhere_other": "{{count}} tâches avec des messages non lus n'apparaissent pas ici.",
     "conversation": {
       "button": "Conversation",
-      "toggle_one": "Conversation, {{count}} message",
-      "toggle_many": "Conversation, {{count}} messages",
-      "toggle_other": "Conversation, {{count}} messages",
       "title": "Conversation de la tâche",
       "messages_one": "{{count}} message",
       "messages_many": "{{count}} messages",
       "messages_other": "{{count}} messages",
-      "open": "Ouvrir",
       "start": "Parler de la tâche",
       "close": "Fermer la conversation"
     },
@@ -10921,7 +10928,8 @@
       "agent_archived": "En pause : l'agent a été archivé",
       "agent_not_in_channel": "En pause : l'agent n'est plus dans le canal",
       "audience": "En pause : la personne qui l'a créée ne peut plus parler à l'agent",
-      "failing": "En pause : elle a échoué 5 fois de suite"
+      "failing": "En pause : elle a échoué 5 fois de suite",
+      "done": "Terminée : son objectif est atteint"
     },
     "fix": {
       "add_agent": "Ajouter l'agent au canal",
@@ -19096,6 +19104,8 @@
       "accountStart": "L'ordinateur n'a pas pu lancer la connexion. Vérifiez qu'il est allumé et réessayez.",
       "accountInUse": "Ce compte pense déjà pour un autre agent.",
       "noAiYet": "Aucune IA n'est encore connectée.",
+      "noSummaryAi": "Pour résumer les discussions, il faut une clé API. Un admin peut en ajouter une dans les paramètres de l'espace de travail.",
+      "nothingToSumUp": "Il n'y a rien à résumer ici.",
       "filePurged": "Ce fichier a été supprimé il y a plus de 30 jours et ne peut pas revenir.",
       "looksSecret": "Cela ressemble à un mot de passe ou à une clé, et tout le monde ici le verrait. Demandez plutôt à l'agent de vous le demander en privé.",
       "blockSpec": "Ce bloc contient une erreur dans ses éléments ou ses formules, il ne peut donc pas être affiché. Corrigez-le et réessayez.",
@@ -19402,7 +19412,8 @@
       "notRestartable": "Cette réponse avait déjà commencé, elle ne peut donc pas repartir de zéro. Renvoyez votre message.",
       "notRestartableVoice": "Cette réponse avait déjà commencé, elle ne peut donc pas repartir de zéro. Enregistrez à nouveau votre message.",
       "cancelForbidden": "Seuls la personne qui a demandé, le responsable de l'agent ou un admin peuvent l'arrêter.",
-      "answerForbidden": "Seuls la personne qui a demandé, le responsable de l'agent ou un admin peuvent faire cela."
+      "answerForbidden": "Seuls la personne qui a demandé, le responsable de l'agent ou un admin peuvent faire cela.",
+      "retryMayCharge": "Réessayer maintenant pourrait consommer l'usage payant du titulaire de l'abonnement. Le travail reprendra à la réinitialisation de la limite."
     },
     "artifact": {
       "fileTooLarge": "Le fichier dépasse {{max}}, la limite par fichier.",
@@ -22436,9 +22447,8 @@
       "provider_timeout": "Pas de réponse de {{provider}} à temps.",
       "provider_unreachable": "La connexion de notre serveur à {{provider}} a échoué."
     },
-    "continueInThread": "Continuer dans un fil",
-    "continueInThisThread": "Continuer dans ce fil",
-    "backToMain": "Continuer dans la discussion principale",
+    "postInThread": "Publier l’avancement dans un fil",
+    "postInMain": "Publier l’avancement dans la discussion",
     "moveFailed": "Impossible de déplacer cette tâche pour le moment.",
     "viewQuestion": "Voir la question",
     "viewApproval": "Voir la demande",
@@ -25151,6 +25161,7 @@
       "stopped": "Vous l'avez arrêtée",
       "stoppedBy": "{{name}} l'a arrêtée",
       "failed": "N'a pas abouti",
+      "noCredit": "Arrêtée, plus de crédit",
       "returnCanceled": "Suivi annulé",
       "returnCanceledYou": "Vous avez annulé le suivi",
       "returnCanceledBy": "Suivi annulé par {{name}}"

@@ -11220,6 +11220,12 @@
   "usageCard.canceled": {
     "value": "Canceled. It won't run when the limit is back."
   },
+  "usageCard.tryNow": {
+    "value": "Try now"
+  },
+  "usageCard.trying": {
+    "value": "Trying now"
+  },
   "usageCard.dontRun": {
     "value": "Don't run it"
   },
@@ -11762,6 +11768,9 @@
   },
   "agentActions.routine.updated_resumed": {
     "value": "Resumed the routine <b>{{name}}</b>"
+  },
+  "agentActions.routine.updated_ended": {
+    "value": "Ended the routine <b>{{name}}</b>: its goal is met"
   },
   "agentActions.routine.deleted": {
     "value": "Deleted the routine <b>{{name}}</b>"
@@ -13176,13 +13185,19 @@
     "value": "Everyone in this conversation, people and agents"
   },
   "mentions.offer": {
-    "value": "{{name}} isn't in the channel and won't see the mention."
+    "value": "{{name}} isn't in the channel."
   },
   "mentions.add": {
     "value": "Add to channel"
   },
   "mentions.dismiss": {
     "value": "Not now"
+  },
+  "mentions.askOnce": {
+    "value": "Ask once"
+  },
+  "mentions.askOnceOn": {
+    "value": "{{name}} will answer this message only."
   },
   "mentions.added": {
     "value": "{{name}} joined the channel."
@@ -16189,6 +16204,15 @@
   },
   "notifications.what.changeRequestAction": {
     "value": "<b>{{name}}</b> asks for a change in the workspace"
+  },
+  "notifications.what.changeRequestTeam": {
+    "value": {
+      "one": "<b>{{name}}</b> proposes a team of <b>{{count}} agent</b>",
+      "other": "<b>{{name}}</b> proposes a team of <b>{{count}} agents</b>"
+    }
+  },
+  "notifications.what.changeRequestSkill": {
+    "value": "<b>{{name}}</b> asks to install the skill <b>{{skill}}</b>"
   },
   "notifications.what.approvalCover": {
     "value": "<b>{{name}}</b> picked you in Who approves for me"
@@ -19810,6 +19834,9 @@
   },
   "proposals.leftOut": {
     "value": "Left out"
+  },
+  "proposals.reviewLine.noReviewLegacy": {
+    "value": "The change couldn't be reviewed at the time."
   },
   "proposals.reviewLine.noAnswer": {
     "value": "The review gave no answer about it."
@@ -23636,6 +23663,9 @@
   "issues.work.label": {
     "value": "{{name}}'s work"
   },
+  "issues.work.downstream": {
+    "value": "Delegated work"
+  },
   "issues.work.runningTitle": {
     "value": "{{name}} is working on it"
   },
@@ -23982,12 +24012,6 @@
   "issues.conversation.button": {
     "value": "Conversation"
   },
-  "issues.conversation.toggle": {
-    "value": {
-      "one": "Conversation, {{count}} message",
-      "other": "Conversation, {{count}} messages"
-    }
-  },
   "issues.conversation.title": {
     "value": "Task conversation"
   },
@@ -23996,9 +24020,6 @@
       "one": "{{count}} message",
       "other": "{{count}} messages"
     }
-  },
-  "issues.conversation.open": {
-    "value": "Open"
   },
   "issues.conversation.start": {
     "value": "Talk about the task"
@@ -25574,6 +25595,9 @@
   },
   "routines.pausedReason.failing": {
     "value": "Paused: it didn't work 5 times in a row"
+  },
+  "routines.pausedReason.done": {
+    "value": "Ended: its goal is met"
   },
   "routines.fix.add_agent": {
     "value": "Add the agent to the channel"
@@ -44967,6 +44991,12 @@
   "errors.said.noAiYet": {
     "value": "There's still no AI connected."
   },
+  "errors.said.noSummaryAi": {
+    "value": "Summing up chats needs an API key. An admin can add one in the workspace settings."
+  },
+  "errors.said.nothingToSumUp": {
+    "value": "There's nothing to sum up here."
+  },
   "errors.said.filePurged": {
     "value": "This file was deleted more than 30 days ago and can't come back."
   },
@@ -45731,6 +45761,9 @@
   },
   "errors.run.answerForbidden": {
     "value": "Only whoever asked, the agent's owner or an admin can do this."
+  },
+  "errors.run.retryMayCharge": {
+    "value": "Trying now could use the plan owner's paid usage. The work goes on when the limit resets."
   },
   "errors.artifact.fileTooLarge": {
     "value": "The file is over {{max}}, the limit per file."
@@ -53105,14 +53138,11 @@
   "work.failure.provider_unreachable": {
     "value": "The connection from our server to {{provider}} failed."
   },
-  "work.continueInThread": {
-    "value": "Continue in a thread"
+  "work.postInThread": {
+    "value": "Post updates in a thread"
   },
-  "work.continueInThisThread": {
-    "value": "Continue in this thread"
-  },
-  "work.backToMain": {
-    "value": "Continue in the main chat"
+  "work.postInMain": {
+    "value": "Post updates in the chat"
   },
   "work.moveFailed": {
     "value": "This task can't be moved right now."
@@ -59104,6 +59134,9 @@
   },
   "taskManager.ended.failed": {
     "value": "Couldn't finish"
+  },
+  "taskManager.ended.noCredit": {
+    "value": "Stopped, no credit"
   },
   "taskManager.ended.returnCanceled": {
     "value": "Follow-up canceled"
