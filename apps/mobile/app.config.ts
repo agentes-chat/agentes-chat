@@ -124,7 +124,8 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
   icon: `${ICONS}/sky/ios.png`,
   userInterfaceStyle: "automatic",
   ios: {
-    bundleIdentifier: `chat.agentes.app${suffix}`,
+    // An id nothing else will ever want: Apple keeps an uploaded build's id for good, and moves only released apps.
+    bundleIdentifier: "chat.agentes.ringtrial",
     ...(process.env.APPLE_TEAM_ID ? { appleTeamId: process.env.APPLE_TEAM_ID } : {}),
     ...(process.env.IOS_BUILD_NUMBER ? { buildNumber: process.env.IOS_BUILD_NUMBER } : {}),
     // Not the real app's icon: the two stand side by side on one phone.
