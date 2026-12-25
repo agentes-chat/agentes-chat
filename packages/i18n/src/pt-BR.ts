@@ -15217,6 +15217,7 @@ export const ptBR = {
     audienceRoles: "Cargos",
     audienceRoleDetail: "Cargo",
     audienceAgentDetail: "Agente",
+    audienceWriter: "Escreveu a maioria destas páginas",
     audiencePeople: "Pessoas",
     audienceSaved: "Acesso atualizado.",
     audienceOpened: "Todos podem ver e editar.",
