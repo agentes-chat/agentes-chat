@@ -10,7 +10,7 @@ import { HOVER_OPEN_MS } from "@/components/ProfileCard";
 import { runContext } from "@/components/StopRun";
 import { createI18n } from "@/i18n";
 import { requestAgentPanel } from "@/lib/agent-panel-ask";
-import { ADA_ID, createFakeApi, ENG_ID, ORG_ID, seedState } from "./fake-api";
+import { ADA_ID, createFakeApi, ENG_ID, GENERAL_ID, ORG_ID, seedState } from "./fake-api";
 import { headerSearchBox, renderApp, screen, settle } from "./render";
 
 afterEach(() => cleanup());
@@ -27,7 +27,7 @@ const open = async (configure?: (s: ReturnType<typeof seedState>) => void) => {
   await settle(2);
   const ev = (event: Record<string, unknown>) =>
     act(async () => socket.push({ type: "event", channelId: ENG_ID, event: { channelId: ENG_ID, ...event } }));
-  return { state, ev };
+  return { state, ev, router: r.router };
 };
 const cancels = (state: ReturnType<typeof seedState>) => state.calls.filter((c) => c.method === "agents.cancelRun");
 const esc = (from: Element | Window = window, init: KeyboardEventInit = {}) =>
@@ -106,6 +106,45 @@ describe("Parar is immediate", () => {
     await esc();
     expect(again()).not.toBeNull();
     expect(cancels(state)).toHaveLength(0);
+  });
+
+  test("the first Esc is forgotten with the conversation left: back in it, one press stops nothing", async () => {
+    const { state, ev, router } = await open();
+    await ev({ type: "agent.run", ...ids, status: "running" });
+    await settle(2);
+    await esc();
+    expect(again()).not.toBeNull();
+    const go = async (channelId: string) => {
+      await act(() => router.navigate({ to: "/org/$orgId/c/$channelId", params: { orgId: ORG_ID, channelId } }));
+      await settle(5);
+    };
+    await go(GENERAL_ID);
+    await go(ENG_ID);
+    // Listening again, the page hears of the run that still goes.
+    await ev({ type: "agent.run", ...ids, status: "running" });
+    await settle(2);
+    expect(screen().getByRole("button", { name: "Parar a Ada" })).toBeTruthy();
+    expect(again()).toBeNull();
+    await esc();
+    await settle(2);
+    expect(cancels(state)).toHaveLength(0);
+  });
+
+  test("where I only read, with no message box, the first Esc says so in its place and the second stops", async () => {
+    const { state, ev } = await open((s) => {
+      const eng = s.channels.find((c) => c.id === ENG_ID);
+      if (eng) eng.can = { post: false, callAgents: true, manage: false };
+    });
+    await ev({ type: "agent.run", ...ids, status: "running" });
+    await settle(2);
+    expect(document.querySelector(".ac-composer")).toBeNull();
+    await esc();
+    expect(again()?.closest("[role=status]")?.querySelector(".ac-avatar--agent")).toBeTruthy();
+    expect(cancels(state)).toHaveLength(0);
+    await esc();
+    await settle(2);
+    expect(cancels(state)).toHaveLength(1);
+    expect(again()).toBeNull();
   });
 
   test("the first Esc was for one run: the next one that starts takes two of its own", async () => {

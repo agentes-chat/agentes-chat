@@ -3151,6 +3151,16 @@ function ChannelView({
         confirmEsc: escAgain.press,
       }
     : null;
+  // What stands where the message box would has no header for the line over the field: it goes right above it.
+  const boxless = Boolean(
+    adjustThreadId || org.deletion || chrome?.composerReplacement || !isMember || channel.can?.post === false,
+  );
+  const escLine = escAgain.armed && stopTarget && (
+    <div className={cx("composer-hint ac-iconline", boxless && "channel__notice")} role="status">
+      <AgentAvatar agentId={stopTarget.agentId} name={stopName} size="xs" />
+      <span>{t("run.escAgain", stopGrammar)}</span>
+    </div>
+  );
   // The round button's count (red for a mention of me), and its label: how many, who spoke, who is writing now.
   const myHandle = dir.memberById.get(me.user.id)?.handle?.toLowerCase();
   const unseenSummary = useMemo(
@@ -3946,6 +3956,7 @@ function ChannelView({
                           {dockOn || (isMember && approvalsAway.length > 0) ? (
                             <RequestDockHost dock={requestDock} />
                           ) : null}
+                          {boxless && escLine}
                           {adjustThreadId ? (
                             <RangeBar adjust={adjust} />
                           ) : org.deletion ? (
@@ -4010,14 +4021,7 @@ function ChannelView({
                                   }}
                                   silent={!chrome && !thread && silence ? `${me.user.id}.${channel.id}` : undefined}
                                   onFocus={() => sendIntent("focus")}
-                                  escAgain={
-                                    escAgain.armed && stopTarget ? (
-                                      <div className="composer-hint ac-iconline" role="status">
-                                        <AgentAvatar agentId={stopTarget.agentId} name={stopName} size="xs" />
-                                        <span>{t("run.escAgain", stopGrammar)}</span>
-                                      </div>
-                                    ) : null
-                                  }
+                                  escAgain={escLine}
                                   header={
                                     quote ? (
                                       <>

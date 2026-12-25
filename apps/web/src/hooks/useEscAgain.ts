@@ -13,6 +13,8 @@ export function useEscAgain(key: string | undefined) {
     const timer = setTimeout(() => setAt(undefined), ESC_AGAIN_MS);
     return () => clearTimeout(timer);
   }, [at]);
+  // A conversation left keeps its state while hidden, but not its timer: back in it, a press is the first again.
+  useEffect(() => () => setAt(undefined), []);
   const armed = key !== undefined && at === key;
   return {
     armed,
