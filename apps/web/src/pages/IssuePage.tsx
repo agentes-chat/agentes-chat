@@ -728,7 +728,7 @@ function WorkBox({ issue: i }: { issue: Issue }) {
     onSettled: () => void qc.invalidateQueries({ queryKey: keys.issues(org.id) }),
   });
   const w = i.work;
-  const { askStop, dialog: stopDialog } = useStopRoutine(w?.runId);
+  const { askStop, dialog: stopDialog } = useStopRoutine(w?.state === "stalled" ? null : w?.runId);
   const handed = i.backgroundWork?.how === "handed" ? i.backgroundWork : null;
   if (!w) return handed && handedFinished(i) ? <HandedDoneBox issue={i} work={handed} /> : null;
   const name = actors.name({ type: "agent", id: w.agentId });

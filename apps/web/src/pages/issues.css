@@ -1548,7 +1548,6 @@ html:not([data-pointer]) .issues-dest:focus-visible {
 }
 .issue-work__tail {
   flex: none;
-  margin-inline-start: auto;
   display: flex;
   align-items: center;
   height: 22px;
