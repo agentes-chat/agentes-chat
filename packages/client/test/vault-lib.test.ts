@@ -177,7 +177,10 @@ test("a person's own key goes before the team's of the same name, only while age
   expect(ownKeyFirst(team, [team, { ...team, id: "team-2" }])).toBe(false);
   expect(ownKeyFirst(team, [team, { ...own, keyName: "OTHER_KEY" }])).toBe(false);
   expect(ownKeyFirst(team, [team, { ...own, access: { ...access, allAgents: false } }])).toBe(false);
-  expect(ownKeyFirst(item({ kind: "login" }), [team, own])).toBe(false);
+  expect(ownKeyFirst(item({ kind: "login", keyName: null }), [team, own])).toBe(false);
+  const certificate: VaultItem = { ...team, id: "certificate", kind: "certificate" };
+  expect(ownKeyFirst(certificate, [certificate, own])).toBe(true);
+  expect(ownKeyFirst(certificate, [certificate, { ...certificate, id: "mine", scope: "personal" }])).toBe(true);
 });
 
 describe("the review list", () => {
@@ -190,7 +193,7 @@ describe("the review list", () => {
   ];
 
   test("which names are already saved depends on where they go, and a password manager's never count", () => {
-    expect([...savedKeyNames(items, "team")]).toEqual(["TEAM_KEY", "ACME_SIGNING"]);
+    expect([...savedKeyNames(items, "team")]).toEqual(["TEAM_KEY", "ACME_SIGNING", "ACME_SIGNING_PASSWORD"]);
     expect([...savedKeyNames(items, "personal")]).toEqual(["MY_KEY"]);
   });
 

@@ -5709,7 +5709,7 @@
       "personalEmptyText": "Vous seul voyez ces éléments, et vos agents les utilisent seulement quand vous le demandez.",
       "teamEmpty": "Partagez des accès sans faire circuler de mots de passe",
       "teamEmptyPersonal": "Gardez les accès partagés au même endroit",
-      "teamEmptyText": "Enregistrez une fois un identifiant, une clé ou des coordonnées, et choisissez quels agents peuvent l'utiliser.",
+      "teamEmptyText": "Enregistrez une fois un identifiant, une clé, un certificat ou des coordonnées, et choisissez quels agents peuvent l'utiliser.",
       "sharedEmpty": "Rien de partagé avec vous pour l'instant",
       "sharedEmptyText": "Quand quelqu'un partage avec vous un identifiant ou une clé de l'équipe, il apparaît ici.",
       "sharedEmptyTextPersonal": "Quand quelqu'un d'ici partage un accès ou une clé avec vous, il apparaît ici."
@@ -5850,7 +5850,7 @@
       "missingText": "Il n'est plus dans {{source}}. Les agents ne peuvent pas l'utiliser tant qu'il n'est pas revenu.",
       "editIn": "Modifiez-le dans {{source}}. Les changements arrivent ici à la prochaine synchronisation.",
       "unreadable": "Les coordonnées de ce contact ne peuvent pas être lues ici. La personne qui le gère peut les saisir à nouveau et enregistrer.",
-      "ownFirst": "Il existe plusieurs {{name}}. Quand les agents travaillent pour vous, ils utilisent votre clé personnelle.",
+      "ownFirst": "Il existe plusieurs éléments {{name}}. Quand les agents travaillent pour vous, ils utilisent votre élément personnel.",
       "hidden": "Masqué",
       "endsIn": "se termine par {{hint}}",
       "noValue": "Rien d'enregistré",
@@ -9795,7 +9795,7 @@
     },
     "vault_read": {
       "label": "Voir le Vault",
-      "description": "Voir les identifiants, clés et coordonnées que le Vault partage avec lui, et les utiliser. Il saisit les mots de passe enregistrés et utilise les clés enregistrées sans jamais les voir."
+      "description": "Voir les identifiants, clés, certificats et coordonnées que le Vault partage avec lui, et les utiliser. Il saisit les mots de passe enregistrés et utilise les clés enregistrées sans jamais les voir."
     },
     "vault_write": {
       "label": "Modifier les coordonnées du Vault",
@@ -19586,7 +19586,7 @@
       "notHttps": "Utilisez une adresse qui commence par https://",
       "keyNameInvalid": "Utilisez des majuscules, des chiffres et _ dans le nom, comme `ACME_API_KEY`.",
       "keyNameReserved": "Ce nom est réservé. Choisissez-en un autre.",
-      "keyNameTaken": "Une clé porte déjà ce nom ici.",
+      "keyNameTaken": "Ce nom est déjà utilisé ici.",
       "certificatePasswordName": "{{name}} est le nom du mot de passe du certificat {{certificate}}. Les deux ne peuvent pas être enregistrés ici : prenez un autre nom.",
       "certificateType": "Choisissez un fichier .pfx, .p12 ou .pem.",
       "certificateTooLarge": "Ce fichier est trop volumineux (32 Ko au maximum).",
@@ -21497,7 +21497,7 @@
       "members": "Qui fait partie de l'espace de travail.",
       "invites": "Qui peut entrer et ce que la personne reçoit.",
       "roles": "Chaque rôle ajoute des autorisations, des canaux et des agents.",
-      "vault": "Mots de passe, clés et contacts de vos agents. Ils ne voient jamais un mot de passe.",
+      "vault": "Mots de passe, clés, certificats et contacts de vos agents. Ils ne voient jamais un mot de passe.",
       "access": "Ce que chaque agent peut utiliser : un niveau par app.",
       "connectors": "Apps et serveurs MCP, connectés pour l'équipe ou rien que pour vous.",
       "skills": "Instructions que les agents ouvrent quand ils en ont besoin.",
@@ -23369,7 +23369,7 @@
     },
     "vault_list": {
       "label": "Chercher dans le Vault",
-      "description": "Liste les identifiants, clés et coordonnées partagés avec l'agent, jamais un mot de passe ni une clé."
+      "description": "Liste les identifiants, clés, certificats et coordonnées partagés avec l'agent, jamais un mot de passe ni une clé."
     },
     "vault_save": {
       "label": "Enregistrer dans le Vault",

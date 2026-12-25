@@ -99,6 +99,7 @@ function itemLine(item: VaultItemForAgent, owner: string): string {
       ? [`earlier values kept: ${item.earlier}, if this one fails: \`undo\` of the make password tool`]
       : []),
   ];
+  const at = `${scope}, id ${item.id}${item.behindOwn ? `; not the one a command gets: ${owner}'s own of this name goes first, so if that one is refused, ${owner} updates or deletes it in the Vault` : ""}`;
   switch (item.kind) {
     case "login":
       return `- ${item.id} (${scope}), ${siteText(item)}:\n${itemBlock([
@@ -107,9 +108,9 @@ function itemLine(item: VaultItemForAgent, owner: string): string {
       ])}`;
     case "key":
       // The variable name goes in run_code's `keys`; the id in vault_save, to change its description.
-      return `- ${item.keyName ?? "(no variable name)"} (${scope}, id ${item.id}${item.behindOwn ? `; not the one a command gets: ${owner}'s own key of this name goes first, so if that one is refused, ${owner} updates or deletes it in the Vault` : ""}):\n${itemBlock([quoted(item.title), ...about])}`;
+      return `- ${item.keyName ?? "(no variable name)"} (${at}):\n${itemBlock([quoted(item.title), ...about])}`;
     case "certificate":
-      return `- ${item.keyName} (${scope}, id ${item.id}):\n${itemBlock([
+      return `- ${item.keyName} (${at}):\n${itemBlock([
         `${quoted(item.title)}, file ${quoted(item.fileName ?? "")}`,
         ...about,
       ])}`;

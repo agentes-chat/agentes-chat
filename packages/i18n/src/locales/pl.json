@@ -5888,7 +5888,7 @@
       "personalEmptyText": "Te elementy widzisz tylko ty, a twoi agenci używają ich tylko wtedy, gdy o to poprosisz.",
       "teamEmpty": "Udostępniaj loginy bez przekazywania haseł",
       "teamEmptyPersonal": "Trzymaj wspólne loginy w jednym miejscu",
-      "teamEmptyText": "Zapisz raz login, klucz lub dane kontaktowe i wybierz, którzy agenci mogą tego używać.",
+      "teamEmptyText": "Zapisz raz login, klucz, certyfikat lub dane kontaktowe i wybierz, którzy agenci mogą tego używać.",
       "sharedEmpty": "Jeszcze nic ci nie udostępniono",
       "sharedEmptyText": "Gdy ktoś udostępni ci login lub klucz zespołu, pojawi się tutaj.",
       "sharedEmptyTextPersonal": "Gdy ktoś stąd udostępni ci login lub klucz, pojawi się tutaj."
@@ -6040,7 +6040,7 @@
       "missingText": "Nie ma go już w {{source}}. Agenci nie mogą go używać, dopóki nie wróci.",
       "editIn": "Edytuj go w {{source}}. Zmiany dotrą tutaj przy następnej synchronizacji.",
       "unreadable": "Nie można tu odczytać danych tego kontaktu. Osoba, która nim zarządza, może wpisać je ponownie i zapisać.",
-      "ownFirst": "Jest więcej niż jeden {{name}}. Gdy agenci pracują dla ciebie, używają twojego klucza osobistego.",
+      "ownFirst": "Jest więcej niż jeden element {{name}}. Gdy agenci pracują dla ciebie, używają twojego osobistego elementu.",
       "hidden": "Ukryte",
       "endsIn": "kończy się na {{hint}}",
       "noValue": "Nic nie zapisano",
@@ -10135,7 +10135,7 @@
     },
     "vault_read": {
       "label": "Wgląd w Vault",
-      "description": "Wgląd w loginy, klucze i dane kontaktowe, które Vault mu udostępnia, oraz korzystanie z nich. Wpisuje zapisane hasła i używa zapisanych kluczy, nigdy ich nie widząc."
+      "description": "Wgląd w loginy, klucze, certyfikaty i dane kontaktowe, które Vault mu udostępnia, oraz korzystanie z nich. Wpisuje zapisane hasła i używa zapisanych kluczy, nigdy ich nie widząc."
     },
     "vault_write": {
       "label": "Edycja kontaktów w Vault",
@@ -20251,7 +20251,7 @@
       "notHttps": "Użyj adresu zaczynającego się od https://",
       "keyNameInvalid": "Użyj w nazwie wielkich liter, cyfr i _, na przykład `ACME_API_KEY`.",
       "keyNameReserved": "Ta nazwa jest zarezerwowana. Wybierz inną.",
-      "keyNameTaken": "Klucz o tej nazwie jest tu już zapisany.",
+      "keyNameTaken": "Ta nazwa jest tu już używana.",
       "certificatePasswordName": "{{name}} to nazwa hasła certyfikatu {{certificate}}. Nie można zapisać tu obu: użyj innej nazwy.",
       "certificateType": "Wybierz plik .pfx, .p12 lub .pem.",
       "certificateTooLarge": "Ten plik jest za duży (najwyżej 32 KB).",
@@ -22191,7 +22191,7 @@
       "members": "Kto jest w przestrzeni roboczej.",
       "invites": "Kto może wejść i co dostaje.",
       "roles": "Każda rola dodaje uprawnienia, kanały i agentów.",
-      "vault": "Hasła, klucze i kontakty twoich agentów. Haseł nigdy nie widzą.",
+      "vault": "Hasła, klucze, certyfikaty i kontakty twoich agentów. Haseł nigdy nie widzą.",
       "access": "Z czego może korzystać każdy agent: jeden poziom na aplikację.",
       "connectors": "Aplikacje i serwery MCP, podłączone dla zespołu albo tylko dla ciebie.",
       "skills": "Instrukcje, które agenci otwierają, gdy ich potrzebują.",
@@ -24095,7 +24095,7 @@
     },
     "vault_list": {
       "label": "Sprawdź Vault",
-      "description": "Wyświetla loginy, klucze i kontakty udostępnione agentowi, nigdy hasła ani klucza."
+      "description": "Wyświetla loginy, klucze, certyfikaty i kontakty udostępnione agentowi, nigdy hasła ani klucza."
     },
     "vault_save": {
       "label": "Zapisz w Vault",

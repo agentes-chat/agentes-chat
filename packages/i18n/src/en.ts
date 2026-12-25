@@ -6370,7 +6370,7 @@ export const en = {
       personalEmptyText: "Only you see these, and your agents use them only when you ask.",
       teamEmpty: "Share logins without passing passwords around",
       teamEmptyPersonal: "Keep shared logins in one place",
-      teamEmptyText: "Save a login, a key or contact details once, and choose which agents may use it.",
+      teamEmptyText: "Save a login, a key, a certificate or contact details once, and choose which agents may use it.",
       sharedEmpty: "Nothing shared with you yet",
       sharedEmptyText: "When someone shares a team login or key with you, it shows here.",
       sharedEmptyTextPersonal: "When someone here shares a login or key with you, it shows here.",
@@ -6509,7 +6509,7 @@ export const en = {
       /** A contact whose saved details don't open here (its key is gone): someone who manages it types them again. */
       unreadable: "This contact's details can't be read here. Whoever manages it can type them again and save.",
       /** On a key, the person's own or the team's, when both have the same name: whose value agents get. */
-      ownFirst: "There is more than one {{name}}. When agents work for you, they use your personal key.",
+      ownFirst: "There is more than one {{name}}. When agents work for you, they use your personal one.",
       hidden: "Hidden",
       /** Next to a hidden key: the last characters it ends with. */
       endsIn: "ends in {{hint}}",
@@ -10649,7 +10649,7 @@ export const en = {
     vault_read: {
       label: "See the Vault",
       description:
-        "See the logins, keys and contact details the Vault shares with it, and use them. It types saved passwords and uses saved keys without ever seeing them.",
+        "See the logins, keys, certificates and contact details the Vault shares with it, and use them. It types saved passwords and uses saved keys without ever seeing them.",
     },
     vault_write: {
       label: "Edit Vault contacts",
@@ -20424,7 +20424,7 @@ export const en = {
       notHttps: "Use an address that starts with https://",
       keyNameInvalid: "Use capital letters, digits and _ in the name, like `ACME_API_KEY`.",
       keyNameReserved: "This name is reserved. Pick another one.",
-      keyNameTaken: "A key with this name is already saved here.",
+      keyNameTaken: "This name is already used here.",
       /** {{name}}: a variable (`ACME_PASSWORD`). {{certificate}}: the certificate's own (`ACME`). */
       certificatePasswordName:
         "{{name}} is the name for the password of the certificate {{certificate}}. Both can't be saved here: use another name.",
@@ -22560,7 +22560,7 @@ export const en = {
       members: "Who is in the workspace.",
       invites: "Who can come in and what they get.",
       roles: "Each role adds permissions, channels and agents.",
-      vault: "Your agents' passwords, keys and contacts. They never see a password.",
+      vault: "Your agents' passwords, keys, certificates and contacts. They never see a password.",
       access: "What each agent can use: one level per app.",
       connectors: "Apps and MCP servers, connected for the team or just for you.",
       skills: "Instructions agents open when they need them.",
@@ -24706,7 +24706,8 @@ export const en = {
     },
     vault_list: {
       label: "Look in the Vault",
-      description: "Lists the logins, keys and contacts shared with the agent, never a password or a key.",
+      description:
+        "Lists the logins, keys, certificates and contacts shared with the agent, never a password or a key.",
     },
     vault_save: {
       label: "Save to the Vault",

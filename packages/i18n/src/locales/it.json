@@ -5717,7 +5717,7 @@
       "personalEmptyText": "Solo tu vedi questi elementi, e i tuoi agenti li usano solo quando glielo chiedi.",
       "teamEmpty": "Condividi gli accessi senza passarti le password",
       "teamEmptyPersonal": "Tieni gli accessi condivisi in un solo posto",
-      "teamEmptyText": "Salva una volta un login, una chiave o dei contatti, e scegli quali agenti possono usarli.",
+      "teamEmptyText": "Salva una volta un login, una chiave, un certificato o dei contatti, e scegli quali agenti possono usarli.",
       "sharedEmpty": "Ancora niente di condiviso con te",
       "sharedEmptyText": "Quando qualcuno condivide con te un login o una chiave del team, compare qui.",
       "sharedEmptyTextPersonal": "Quando qualcuno qui condivide con te un accesso o una chiave, compare qui."
@@ -5858,7 +5858,7 @@
       "missingText": "Non è più in {{source}}. Gli agenti non possono usarlo finché non torna.",
       "editIn": "Modificalo in {{source}}. Le modifiche arrivano qui alla prossima sincronizzazione.",
       "unreadable": "I dati di questo contatto non si possono leggere qui. Chi lo gestisce può inserirli di nuovo e salvare.",
-      "ownFirst": "C'è più di una {{name}}. Quando gli agenti lavorano per te, usano la tua chiave personale.",
+      "ownFirst": "C'è più di un elemento {{name}}. Quando gli agenti lavorano per te, usano il tuo elemento personale.",
       "hidden": "Nascosto",
       "endsIn": "termina con {{hint}}",
       "noValue": "Niente di salvato",
@@ -9813,7 +9813,7 @@
     },
     "vault_read": {
       "label": "Vedere il Vault",
-      "description": "Vedere i login, le chiavi e i contatti che il Vault condivide con lui, e usarli. Digita le password salvate e usa le chiavi salvate senza mai vederle."
+      "description": "Vedere i login, le chiavi, i certificati e i contatti che il Vault condivide con lui, e usarli. Digita le password salvate e usa le chiavi salvate senza mai vederle."
     },
     "vault_write": {
       "label": "Modificare i contatti del Vault",
@@ -19609,7 +19609,7 @@
       "notHttps": "Usa un indirizzo che inizia con https://",
       "keyNameInvalid": "Usa lettere maiuscole, cifre e _ nel nome, come `ACME_API_KEY`.",
       "keyNameReserved": "Questo nome è riservato. Scegline un altro.",
-      "keyNameTaken": "Qui c'è già una chiave salvata con questo nome.",
+      "keyNameTaken": "Questo nome è già in uso qui.",
       "certificatePasswordName": "{{name}} è il nome della password del certificato {{certificate}}. Non si possono salvare entrambi qui: usa un altro nome.",
       "certificateType": "Scegli un file .pfx, .p12 o .pem.",
       "certificateTooLarge": "Questo file è troppo grande (al massimo 32 KB).",
@@ -21520,7 +21520,7 @@
       "members": "Chi fa parte dello spazio di lavoro.",
       "invites": "Chi può entrare e cosa riceve.",
       "roles": "Ogni ruolo aggiunge permessi, canali e agenti.",
-      "vault": "Password, chiavi e contatti dei tuoi agenti. Non vedono mai una password.",
+      "vault": "Password, chiavi, certificati e contatti dei tuoi agenti. Non vedono mai una password.",
       "access": "Cosa può usare ogni agente: un livello per app.",
       "connectors": "App e server MCP, collegati per il team o solo per te.",
       "skills": "Istruzioni che gli agenti aprono quando ne hanno bisogno.",
@@ -23386,7 +23386,7 @@
     },
     "vault_list": {
       "label": "Cercare nel Vault",
-      "description": "Elenca i login, le chiavi e i contatti condivisi con l'agente, mai una password o una chiave."
+      "description": "Elenca i login, le chiavi, i certificati e i contatti condivisi con l'agente, mai una password o una chiave."
     },
     "vault_save": {
       "label": "Salva nel Vault",

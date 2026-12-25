@@ -15,6 +15,7 @@ import {
   cleanScope,
   cleanSecret,
   keyHintOf,
+  passwordNameOf,
   teamNeedsPermission,
   vaultViewer,
 } from "./items";
@@ -70,8 +71,9 @@ export async function importVaultKeys(
   let skipped = 0;
   for (const [keyName, { secret, replace }] of wanted) {
     const item = saved.get(keyName);
-    // A certificate keeps its name: a line of text never takes its place.
-    if (item && (!replace || item.kind !== "key")) skipped++;
+    // A certificate keeps its name and its password's: a line of text never takes its place.
+    const reserved = saved.get(passwordNameOf(keyName) ?? "")?.kind === "certificate";
+    if (item ? !replace || item.kind !== "key" : reserved) skipped++;
     else if (item) {
       const sealed = await sealItemValue(deps, item, item.secretVersion + 1, secret);
       replaced.push({ item, set: { ...sealed, keyHint: keyHintOf(secret), previousSecrets: [], updatedAt: now } });

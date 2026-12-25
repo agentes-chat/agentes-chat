@@ -531,6 +531,8 @@ const cardDetailOf = async (
 
 /** The title of a command's card that takes certificates; the apps read the names off it (`approvalTitle`). */
 const certificateTitle = (names: string[]) => `Use the certificate ${names.join(", ")}`;
+export const takesCertificate = (a: Pick<Approval, "tool" | "title">) =>
+  a.tool === RUN_CODE_TOOL && a.title.startsWith(certificateTitle([]));
 
 /** How much of a call's `describe().detail` an approval card keeps. */
 export const APPROVAL_DETAIL_CHARS = 2000;

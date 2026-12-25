@@ -32,6 +32,7 @@ export function CertificateFields({
   const [refused, setRefused] = useState<string | null>(null);
   const pick = async (file: File) => {
     if (!CERTIFICATE_FILE.test(file.name)) return setRefused(t("errors.vault.certificateType"));
+    if (file.size === 0) return setRefused(t("vault.import.unreadable"));
     if (file.size > CERTIFICATE_MAX_BYTES) return setRefused(t("errors.vault.certificateTooLarge"));
     try {
       const bytes = await file.arrayBuffer();

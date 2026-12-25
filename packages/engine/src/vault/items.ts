@@ -21,6 +21,7 @@ import { recordAudit } from "../audit";
 import { UUID } from "../authority";
 import { ConflictError, ForbiddenError, NotFoundError, ValidationError } from "../errors";
 import { publishVaultChanged } from "../events";
+import { cutMarked } from "../format";
 import { can, requireActiveMembership } from "../organizations";
 import {
   type AccessColumns,
@@ -179,9 +180,12 @@ export function certificateType(fileName: string): CertificateType | null {
  * this server doesn't know, is still good where it is used.
  */
 export function cleanCertificate(input: VaultCertificateInput | undefined | null): { value: string; fileName: string } {
-  const fileName = cleanText(input?.fileName, VAULT_LIMITS.title, "fileName");
-  if (!certificateType(fileName))
-    throw new ValidationError("A certificate is a .pfx, .p12 or .pem file", "vault.certificate_type");
+  let fileName = (input?.fileName ?? "").trim();
+  const type = certificateType(fileName);
+  if (!type) throw new ValidationError("A certificate is a .pfx, .p12 or .pem file", "vault.certificate_type");
+  // Only a label, and nobody types it: a long one is cut before its ending.
+  if (fileName.length > VAULT_LIMITS.title)
+    fileName = `${cutMarked(fileName.slice(0, -type.length - 1), VAULT_LIMITS.title - type.length - 1)}.${type}`;
   const file = input?.file ?? "";
   const bytes = Buffer.from(file, "base64");
   if (bytes.length === 0) throw new ValidationError("Nothing to save", "vault.no_value");
@@ -236,7 +240,7 @@ export async function assertRoom(db: Executor, orgId: string, more = 1) {
 const ownerIs = (ownerUserId: string | null) =>
   ownerUserId ? eq(vaultItems.ownerUserId, ownerUserId) : isNull(vaultItems.ownerUserId);
 
-const nameTaken = () => new ConflictError("A key with this name is already saved here", "vault.key_name_taken");
+const nameTaken = () => new ConflictError("This name is already used here", "vault.key_name_taken");
 
 const itemsNamed = (db: Executor, orgId: string, ownerUserId: string | null, names: string[]) =>
   db
@@ -253,23 +257,29 @@ const itemsNamed = (db: Executor, orgId: string, ownerUserId: string | null, nam
 
 /**
  * A built-in key with this name in the same scope, whose value a new one replaces (one name per scope, so a command
- * gets the one it asked for). A certificate there is never replaced by a key: refused.
+ * gets the one it asked for). A certificate's name, or its password's, never goes to a key: refused.
  */
 export async function keyWithName(db: Executor, orgId: string, ownerUserId: string | null, keyName: string) {
   const [row] = await itemsNamed(db, orgId, ownerUserId, [keyName]);
-  if (row && row.kind !== "key") throw nameTaken();
-  return row;
+  if (row?.kind === "key") return row;
+  await assertKeyNameFree(db, { orgId, ownerUserId, kind: "key", keyName });
+  return undefined;
 }
 
-/** A name free in its scope, the variable of a certificate's password included (`certificatePasswordName`). */
-async function assertKeyNameFree(
+/** The name of the certificate whose password would have this variable (`certificatePasswordName`), if one does. */
+export function passwordNameOf(keyName: string): string | null {
+  const suffix = certificatePasswordName("");
+  return keyName.endsWith(suffix) ? keyName.slice(0, -suffix.length) : null;
+}
+
+/** A name free in its scope, the variable of a certificate's password included. */
+export async function assertKeyNameFree(
   db: Executor,
   item: { orgId: string; ownerUserId: string | null; kind: string; keyName: string },
-  exceptId: string | null,
+  exceptId: string | null = null,
 ) {
   const { orgId, ownerUserId, kind, keyName } = item;
-  const suffix = certificatePasswordName("");
-  const passwordOf = keyName.endsWith(suffix) ? keyName.slice(0, -suffix.length) : null;
+  const passwordOf = passwordNameOf(keyName);
   const names = [keyName, certificatePasswordName(keyName), ...(passwordOf ? [passwordOf] : [])];
   const others = (await itemsNamed(db, orgId, ownerUserId, names)).filter((row) => row.id !== exceptId);
   if (others.some((row) => row.keyName === keyName)) throw nameTaken();
@@ -420,7 +430,7 @@ export async function createVaultItem(
   const title = titleFor(input.title, { website, keyName, contact });
   const access = await cleanAccess(db, orgId, scope, input.access);
   await assertRoom(db, orgId);
-  if (keyName) await assertKeyNameFree(db, { orgId, ownerUserId, kind, keyName }, null);
+  if (keyName) await assertKeyNameFree(db, { orgId, ownerUserId, kind, keyName });
 
   const id = Bun.randomUUIDv7();
   const sealed = plaintext ? await sealItemValue(deps, { orgId, id, ownerUserId }, 1, plaintext) : null;

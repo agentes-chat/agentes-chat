@@ -157,7 +157,7 @@ export const VaultItem = z
       .boolean()
       .openapi({ description: "Login, key or certificate: a value is saved. The value itself never is here." }),
     contact: VaultContactFields.nullable().openapi({
-      description: "A contact's fields, only in one item's details: null in the list, and for logins and keys.",
+      description: "A contact's fields, only in one item's details: null in the list, and for every other kind.",
     }),
     connectionId: z.uuid().nullable().openapi({ description: "Null: kept here (built-in)." }),
     sourceName: z.string().nullable().openapi({ description: "The source's brand name when external (`1Password`)." }),
@@ -530,9 +530,9 @@ export function vaultRoutes(deps: AppDeps) {
       path: "/organizations/{orgId}/vault/items",
       tags,
       security,
-      summary: "Save a login, a key or a contact",
+      summary: "Save a login, a key, a certificate or a contact",
       description:
-        "Any member saves personal items; team items take `manage_credentials` (403 `vault.team_needs_permission`). 400 `vault.not_https` for a website that isn't HTTPS, `vault.key_name_reserved`, `vault.audience_invalid`, `vault.agents_invalid`; 409 `vault.key_name_taken`, `vault.too_many_items`.",
+        "Any member saves personal items; team items take `manage_credentials` (403 `vault.team_needs_permission`). 400 `vault.not_https` for a website that isn't HTTPS, `vault.key_name_reserved`, `vault.certificate_type`, `vault.certificate_too_large`, `vault.audience_invalid`, `vault.agents_invalid`; 409 `vault.key_name_taken`, `vault.certificate_password_name`, `vault.too_many_items`.",
       request: { params: OrgParams, body: body(ItemInput) },
       responses: { 201: json(VaultItem), ...errors },
     }),
@@ -648,7 +648,7 @@ export function vaultRoutes(deps: AppDeps) {
       security,
       summary: "Save several keys at once (what an imported .env file becomes)",
       description:
-        "All or none, each checked as a single key is: personal for any member, the team's with `manage_credentials` (403 `vault.team_needs_permission`). A name already saved in the scope is left unless `replace`, and then only its value changes. 400 `vault.key_name_invalid`, `vault.key_name_reserved`, `vault.too_many_keys`, `vault.agents_invalid`; 409 `vault.too_many_items`. 10 a minute per person.",
+        "All or none, each checked as a single key is: personal for any member, the team's with `manage_credentials` (403 `vault.team_needs_permission`). A name already saved in the scope is left unless `replace`, and then only its value changes; a certificate's name, or its password's, is always left. 400 `vault.key_name_invalid`, `vault.key_name_reserved`, `vault.too_many_keys`, `vault.agents_invalid`; 409 `vault.too_many_items`. 10 a minute per person.",
       request: { params: OrgParams, body: body(KeysImportInput) },
       responses: { 200: json(KeysImportResult), ...errors, ...tooMany },
     }),
@@ -668,7 +668,7 @@ export function vaultRoutes(deps: AppDeps) {
       security,
       summary: "Move an item between Personal and Team",
       description:
-        "Only an item kept here (400 `vault.external_read_only` for a password manager's), by who edits it and holds `manage_credentials` (403 otherwise). To `personal` it becomes the mover's own. Its agents stay; a team item starts seen by everyone. 409 `vault.key_name_taken` when a key of that name is already there, `vault.unreadable` when its saved value doesn't open on this server.",
+        "Only an item kept here (400 `vault.external_read_only` for a password manager's), by who edits it and holds `manage_credentials` (403 otherwise). To `personal` it becomes the mover's own. Its agents stay; a team item starts seen by everyone. 409 `vault.key_name_taken` or `vault.certificate_password_name` when that name is used there, `vault.unreadable` when its saved value doesn't open on this server.",
       request: { params: ItemParams, body: body(MoveInput) },
       responses: { 200: json(VaultItem), ...errors },
     }),

@@ -5538,7 +5538,7 @@
       "personalEmptyText": "Alleen jij ziet deze items, en je agenten gebruiken ze alleen als je erom vraagt.",
       "teamEmpty": "Deel logins zonder wachtwoorden door te geven",
       "teamEmptyPersonal": "Bewaar gedeelde logins op één plek",
-      "teamEmptyText": "Sla een login, een sleutel of contactgegevens één keer op en kies welke agenten het mogen gebruiken.",
+      "teamEmptyText": "Sla een login, een sleutel, een certificaat of contactgegevens één keer op en kies welke agenten het mogen gebruiken.",
       "sharedEmpty": "Nog niets met je gedeeld",
       "sharedEmptyText": "Als iemand een login of sleutel van het team met je deelt, verschijnt die hier.",
       "sharedEmptyTextPersonal": "Als iemand hier een login of sleutel met je deelt, staat die hier."
@@ -5670,7 +5670,7 @@
       "missingText": "Het staat niet meer in {{source}}. Agenten kunnen het niet gebruiken tot het terug is.",
       "editIn": "Bewerk het in {{source}}. Wijzigingen komen hier binnen bij de volgende synchronisatie.",
       "unreadable": "De gegevens van dit contact kunnen hier niet worden gelezen. Wie het beheert, kan ze opnieuw invullen en opslaan.",
-      "ownFirst": "Er is meer dan één {{name}}. Als agents voor jou werken, gebruiken ze je persoonlijke sleutel.",
+      "ownFirst": "{{name}} staat er meer dan één keer. Als agents voor jou werken, gebruiken ze je persoonlijke item.",
       "hidden": "Verborgen",
       "endsIn": "eindigt op {{hint}}",
       "noValue": "Niets opgeslagen",
@@ -9506,7 +9506,7 @@
     },
     "vault_read": {
       "label": "De Vault bekijken",
-      "description": "De logins, sleutels en contactgegevens bekijken die de Vault met hem deelt, en ze gebruiken. Hij typt opgeslagen wachtwoorden en gebruikt opgeslagen sleutels zonder ze ooit te zien."
+      "description": "De logins, sleutels, certificaten en contactgegevens bekijken die de Vault met hem deelt, en ze gebruiken. Hij typt opgeslagen wachtwoorden en gebruikt opgeslagen sleutels zonder ze ooit te zien."
     },
     "vault_write": {
       "label": "Contacten in de Vault bewerken",
@@ -19023,7 +19023,7 @@
       "notHttps": "Gebruik een adres dat begint met https://",
       "keyNameInvalid": "Gebruik hoofdletters, cijfers en _ in de naam, zoals `ACME_API_KEY`.",
       "keyNameReserved": "Deze naam is gereserveerd. Kies een andere.",
-      "keyNameTaken": "Er staat hier al een sleutel met deze naam.",
+      "keyNameTaken": "Deze naam wordt hier al gebruikt.",
       "certificatePasswordName": "{{name}} is de naam voor het wachtwoord van het certificaat {{certificate}}. Ze kunnen hier niet allebei staan: kies een andere naam.",
       "certificateType": "Kies een .pfx-, .p12- of .pem-bestand.",
       "certificateTooLarge": "Dit bestand is te groot (maximaal 32 KB).",
@@ -20906,7 +20906,7 @@
       "members": "Wie er in de werkruimte zit.",
       "invites": "Wie erin kan en wat diegene krijgt.",
       "roles": "Elke rol voegt rechten, kanalen en agents toe.",
-      "vault": "Wachtwoorden, sleutels en contacten van je agents. Wachtwoorden zien ze nooit.",
+      "vault": "Wachtwoorden, sleutels, certificaten en contacten van je agents. Wachtwoorden zien ze nooit.",
       "access": "Wat elke agent kan gebruiken: één niveau per app.",
       "connectors": "Apps en MCP-servers, gekoppeld voor het team of alleen voor jou.",
       "skills": "Instructies die agents openen als ze ze nodig hebben.",
@@ -22739,7 +22739,7 @@
     },
     "vault_list": {
       "label": "In de Vault kijken",
-      "description": "Toont de logins, sleutels en contacten die met de agent gedeeld zijn, nooit een wachtwoord of sleutel."
+      "description": "Toont de logins, sleutels, certificaten en contacten die met de agent gedeeld zijn, nooit een wachtwoord of sleutel."
     },
     "vault_save": {
       "label": "Opslaan in de Vault",

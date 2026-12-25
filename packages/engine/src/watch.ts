@@ -15,6 +15,7 @@ import { isQuietNotice } from "./notices";
 import { listMembers, listMemberships } from "./organizations";
 import type { PushLocale } from "./push-messages";
 import { accountClosed } from "./standing";
+import { takesCertificate } from "./tools/gateway";
 
 const { agents, approvals, channels, users } = schema;
 
@@ -124,7 +125,8 @@ export interface WatchItem {
   look: WatchLook;
   /**
    * An approval waiting on the person: what to decide, so the watch decides it on the spot. Null on one that has to be
-   * read first (`readFirst`), which the wrist can't show whole: with none, the watch sends the person to the iPhone.
+   * read first (`readFirst`, or a command that takes a certificate: it could copy it), which the wrist can't show
+   * whole: with none, the watch sends the person to the iPhone.
    */
   approval: WatchApproval | null;
 }
@@ -204,6 +206,7 @@ async function approvalsOf(db: Database, items: LiveActivityItem[]): Promise<Map
       agentId: approvals.agentId,
       channelId: approvals.channelId,
       messageId: approvals.messageId,
+      tool: approvals.tool,
       title: approvals.title,
       why: approvals.why,
       detail: approvals.detail,
@@ -226,7 +229,7 @@ async function approvalsOf(db: Database, items: LiveActivityItem[]): Promise<Map
     const row =
       rows.find((r) => item.messageId !== null && r.messageId === item.messageId) ??
       rows.find((r) => r.agentId === item.agentId && (item.channelId === null || r.channelId === item.channelId));
-    if (!row || readFirst(row)) continue;
+    if (!row || readFirst(row) || takesCertificate(row)) continue;
     out.set(item, {
       id: row.id,
       title: clip(row.title, 160),

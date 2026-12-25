@@ -29,6 +29,7 @@ import {
   createVaultItem,
   createVaultToolSource,
   declineSecret,
+  deleteVaultItem,
   deliverSecret,
   executeRoutineRun,
   fireRoutineEvent,
@@ -52,6 +53,7 @@ import {
   releaseVaultKeys,
   runnerFailureText,
   savedForSecretRequest,
+  saveMadePassword,
   saveSecretRequestToVault,
   secretLabelOf,
   secretRequestView,
@@ -401,7 +403,7 @@ test("a team's key behind the person's own of the same name says so, in that per
     (await v.call(await v.runFor(userId), "vault_list", { kind: "key" })).content
       .split("\n")
       .find((l) => l.includes(team.id));
-  expect(await line(f.owner.id)).toContain("not the one a command gets: ana's own key of this name goes first");
+  expect(await line(f.owner.id)).toContain("not the one a command gets: ana's own of this name goes first");
   const his = await line(v.bruno.id);
   expect(his).toContain("ACME_API_KEY (team");
   expect(his).not.toContain("goes first");
@@ -801,6 +803,39 @@ test("a certificate asks before each command that takes it, with nothing to keep
   const always = { ...v.command, why: "The release needs its installer signed with the company's certificate." };
   const asks = await v.invoke(ana, always);
   expect(asks?.type === "approval" && asks.approval.title).toBe("Use the certificate ACME_SIGNING");
+});
+
+test("a personal item of a certificate's name goes first: the list and the ask say what the command gets", async () => {
+  const v = await withCertificate();
+  await v.level("risky");
+  const mine = await createVaultItem(v.vault, f.owner.id, f.org.id, {
+    kind: "key",
+    scope: "personal",
+    title: "",
+    keyName: "ACME_SIGNING",
+    secret: KEY_VALUE,
+  });
+  const ana = await v.runFor(f.owner.id);
+  const line = async (ctx: ToolContext) =>
+    (await v.call(ctx, "vault_list", { kind: "certificate" })).content
+      .split("\n")
+      .find((l) => l.includes(v.certificate.id));
+  expect(await line(ana)).toContain("not the one a command gets: ana's own of this name goes first");
+  expect(await line(await v.runFor(v.bruno.id))).not.toContain("goes first");
+  // A key's use, with a key's rules: no card that names a certificate nobody uses.
+  expect((await v.call(ana, "run_code", v.command)).isError).toBeFalsy();
+  expect(v.computer.opened).toEqual([{ use: "env:ACME_SIGNING", value: KEY_VALUE }]);
+  await deleteVaultItem(v.vault, f.owner.id, f.org.id, mine.id);
+  const asked = await v.invoke(ana);
+  expect(asked?.type === "approval" && asked.approval.title).toBe("Use the certificate ACME_SIGNING");
+});
+
+test("an agent's own key never takes the name of a certificate's password", async () => {
+  const v = await withCertificate();
+  const run = { orgId: f.org.id, agentId: f.agent.id, runId: (await v.runFor(f.owner.id)).runId };
+  const save = (keyName: string) => saveMadePassword(v.vault, run, { keyName, title: "" }, KEY_VALUE);
+  await expect(save("ACME_SIGNING_PASSWORD")).rejects.toThrow("the password of the certificate ACME_SIGNING");
+  expect((await save("ACME_OTHER_PASSWORD")).outcome).toBe("created");
 });
 
 test("an Always approve on commands doesn't cover one that takes a certificate", async () => {

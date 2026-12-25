@@ -564,20 +564,24 @@ describe("many items at once (ADR 0144)", () => {
     expect(rows()).toHaveLength(0);
   });
 
-  test("a team's key with a personal one of the same name says whose agents use", async () => {
-    const mine = vaultItem({
-      ...KEY,
-      id: "vi-mine",
-      title: "Mine",
-      scope: "personal",
-      access: access({ allAgents: true }),
-    });
-    const team = { ...KEY, access: access({ allAgents: true }) };
-    const { t } = await openVault(seedState(), overviewOf({ items: [team, mine] }));
-    await click(rows()[0] as HTMLElement);
-    await settle(3);
-    expect(screen().getByRole("dialog").textContent).toContain(t("vault.item.ownFirst", { name: "ACME_API_KEY" }));
-  });
+  test.each([KEY, CERTIFICATE])(
+    "a team's $kind with a personal key of its name says whose agents use",
+    async (item) => {
+      const mine = vaultItem({
+        ...KEY,
+        keyName: item.keyName,
+        id: "vi-mine",
+        title: "Mine",
+        scope: "personal",
+        access: access({ allAgents: true }),
+      });
+      const team = { ...item, access: access({ allAgents: true }) };
+      const { t } = await openVault(seedState(), overviewOf({ items: [team, mine] }));
+      await click(rows()[0] as HTMLElement);
+      await settle(3);
+      expect(screen().getByRole("dialog").textContent).toContain(t("vault.item.ownFirst", { name: item.keyName }));
+    },
+  );
 
   test("a role offered access says how many people hold it", async () => {
     const { t } = await openVault();
@@ -787,12 +791,15 @@ describe("Import .env and moving an item (ADR 0144 §11)", () => {
     expect(dialog.textContent).toContain(t("errors.vault.certificateType"));
     await pick([new Uint8Array(32 * 1024 + 1)], "acme.pfx");
     expect(dialog.textContent).toContain(t("errors.vault.certificateTooLarge"));
+    await pick([], "empty.pfx");
+    expect(dialog.textContent).toContain(t("vault.import.unreadable"));
+    expect(dialog.textContent).not.toContain(t("vault.error.certificate"));
     expect(name.value).toBe("");
     await pick(["first"], "Old.p12");
     expect(name.value).toBe("OLD");
     await pick(["not a real certificate"], "Acme signing (1).pfx");
     expect(name.value).toBe("ACME_SIGNING_1");
-    expect(dialog.textContent).not.toContain(t("errors.vault.certificateTooLarge"));
+    expect(dialog.textContent).not.toContain(t("vault.import.unreadable"));
     // A name the person typed stays when they change the file.
     await type(name, "ACME_SIGNING");
     await pick(["not a real certificate"], "renewed.pfx");

@@ -187,6 +187,18 @@ describe("saving", () => {
     }
   });
 
+  test("a certificate's long file name is cut before its ending", async () => {
+    v = await vaultSetup();
+    const save = async (fileName: string, keyName: string) => {
+      const certificate = { fileName, file: "aGk=" };
+      const input = { kind: "certificate", scope: "team", title: "", keyName, certificate } as const;
+      return (await createVaultItem(v.deps, v.carla.id, v.f.org.id, input)).keyHint;
+    };
+    const whole = `${"a".repeat(116)}.pfx`;
+    expect(await save(whole, "WHOLE")).toBe(whole);
+    expect(await save(`${"a".repeat(251)}.PFX`, "CUT")).toBe(`${"a".repeat(115)}….pfx`);
+  });
+
   test("a certificate that isn't saved: another kind of file, too large, empty, not base64, a name with no room", async () => {
     v = await vaultSetup();
     const save = (over: Partial<VaultItemInput>) =>
@@ -258,11 +270,14 @@ describe("saving", () => {
     await expect(moveVaultItem(v.deps, userId, orgId, mine.id, "team")).rejects.toMatchObject(taken);
     // Nothing that saves a key by its name puts it in the certificate's place.
     await expect(keyWithName(v.f.db, orgId, null, "ACME")).rejects.toMatchObject(taken);
+    await expect(keyWithName(v.f.db, orgId, null, "ACME_PASSWORD")).rejects.toMatchObject(passwordName);
+    expect((await keyWithName(v.f.db, orgId, null, "OTHER_PASSWORD"))?.keyName).toBe("OTHER_PASSWORD");
+    expect(await keyWithName(v.f.db, orgId, null, "FREE_PASSWORD")).toBeUndefined();
     const imported = await importVaultKeys(v.deps, userId, orgId, {
       scope: "team",
-      keys: [{ keyName: "ACME", secret: KEY, replace: true }],
+      keys: ["ACME", "ACME_PASSWORD", "FREE_PASSWORD"].map((keyName) => ({ keyName, secret: KEY, replace: true })),
     });
-    expect(imported).toEqual({ added: 0, replaced: 0, skipped: 1 });
+    expect(imported).toEqual({ added: 1, replaced: 0, skipped: 2 });
     expect((await rowOf(cert.id)).secretVersion).toBe(1);
   });
 

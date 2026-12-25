@@ -6021,7 +6021,8 @@ export const ptBR = {
       personalEmptyText: "Só você vê estes itens, e seus agentes só usam quando você pede.",
       teamEmpty: "Compartilhe logins sem passar senha",
       teamEmptyPersonal: "Guarde os logins compartilhados num lugar só",
-      teamEmptyText: "Salve um login, uma chave ou dados de contato uma vez e escolha quais agentes podem usar.",
+      teamEmptyText:
+        "Salve um login, uma chave, um certificado ou dados de contato uma vez e escolha quais agentes podem usar.",
       sharedEmpty: "Nada compartilhado com você ainda",
       sharedEmptyText: "Quando alguém compartilhar com você um login ou uma chave da equipe, aparece aqui.",
       sharedEmptyTextPersonal: "Quando alguém daqui compartilhar com você um login ou uma chave, aparece aqui.",
@@ -6155,7 +6156,7 @@ export const ptBR = {
       editIn: "Edite no {{source}}. As mudanças chegam aqui na próxima sincronização.",
       unreadable:
         "Os dados deste contato não podem ser lidos aqui. Quem gerencia o contato pode digitá-los de novo e salvar.",
-      ownFirst: "Existe mais de uma {{name}}. Quando agentes trabalham para você, eles usam a sua chave pessoal.",
+      ownFirst: "Existe mais de um item {{name}}. Quando agentes trabalham para você, eles usam o seu item pessoal.",
       hidden: "Oculto",
       endsIn: "termina em {{hint}}",
       noValue: "Nada salvo",
@@ -10266,7 +10267,7 @@ export const ptBR = {
     vault_read: {
       label: "Ver o Cofre",
       description:
-        "Ver os logins, chaves e contatos que o Cofre compartilha com ele, e usá-los. Ele digita senhas salvas e usa chaves salvas sem nunca vê-las.",
+        "Ver os logins, chaves, certificados e contatos que o Cofre compartilha com ele, e usá-los. Ele digita senhas salvas e usa chaves salvas sem nunca vê-las.",
     },
     vault_write: {
       label: "Editar contatos do Cofre",
@@ -19873,7 +19874,7 @@ export const ptBR = {
       notHttps: "Use um endereço que comece com https://",
       keyNameInvalid: "Use letras maiúsculas, números e _ no nome, como `ACME_API_KEY`.",
       keyNameReserved: "Este nome é reservado. Escolha outro.",
-      keyNameTaken: "Já existe uma chave com este nome aqui.",
+      keyNameTaken: "Este nome já está em uso aqui.",
       certificatePasswordName:
         "{{name}} é o nome da senha do certificado {{certificate}}. Os dois não cabem aqui: use outro nome.",
       certificateType: "Escolha um arquivo .pfx, .p12 ou .pem.",
@@ -21833,7 +21834,7 @@ export const ptBR = {
       members: "Quem está no workspace.",
       invites: "Quem pode entrar e o que recebe.",
       roles: "Cada cargo soma permissões, canais e agentes.",
-      vault: "Senhas, chaves e contatos dos agentes. Senhas eles nunca veem.",
+      vault: "Senhas, chaves, certificados e contatos dos agentes. Senhas eles nunca veem.",
       access: "O que cada agente pode usar: um nível por app.",
       connectors: "Apps e servidores MCP, conectados para a equipe ou só para você.",
       skills: "Instruções que os agentes abrem quando precisam.",
@@ -23883,7 +23884,8 @@ export const ptBR = {
     },
     vault_list: {
       label: "Olhar no Cofre",
-      description: "Lista os logins, chaves e contatos compartilhados com o agente, nunca uma senha ou chave.",
+      description:
+        "Lista os logins, chaves, certificados e contatos compartilhados com o agente, nunca uma senha ou chave.",
     },
     vault_save: {
       label: "Salvar no Cofre",

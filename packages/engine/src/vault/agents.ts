@@ -43,6 +43,7 @@ import {
   vaultPersonOfRun,
 } from "./access";
 import {
+  assertKeyNameFree,
   assertRoom,
   certificateType,
   cleanContact,
@@ -471,17 +472,35 @@ export interface VaultReleasedKey {
   file?: CertificateType;
 }
 
+/** The items of a name this run may use, the one a command gets first (`keyOrder`), and whether its place takes one. */
+function readyFor(
+  state: VaultState,
+  name: string,
+  person: VaultRunPerson,
+  agentId: string,
+  place: VaultBrowserProfile | null,
+) {
+  const ready = state.items
+    .filter((item) => item.keyName === name && usable(item, connectionOf(state, item), person, agentId))
+    .sort(keyOrder(person.personId));
+  const fits = (item: ItemRow) => !place || !sharedPlaceRefusal(item, connectionOf(state, item), place);
+  return { ready, fits };
+}
+
 /**
- * Which of these names a command of this run would get a certificate for: each of its uses asks a person first, unlike
- * a key's. A name both a certificate and a key answer counts: which one goes is settled when it is released.
+ * Which of these names a command of this run would get a certificate for, the one `releaseVaultKeys` picks among
+ * several of a name: each of its uses asks a person first, unlike a key's.
  */
 export async function certificatesAsked(db: Executor, run: VaultRun, names: string[]): Promise<string[]> {
   if (names.length === 0) return [];
-  const state = await keysNamed(db, run.orgId, names, ["certificate"]);
-  if (state.items.length === 0) return [];
+  const state = await keysNamed(db, run.orgId, names, ["key", "certificate"]);
+  if (!state.items.some((item) => item.kind === "certificate")) return [];
   const person = await vaultPersonOfRun(db, run);
-  const found = state.items.filter((item) => usable(item, connectionOf(state, item), person, run.agentId));
-  return names.filter((name) => found.some((item) => item.keyName === name));
+  const place = await sharedPlaceOf(db, run, null);
+  return names.filter((name) => {
+    const { ready, fits } = readyFor(state, name, person, run.agentId, place);
+    return ready.find(fits)?.kind === "certificate";
+  });
 }
 
 /**
@@ -524,9 +543,7 @@ export async function releaseVaultKeys(
     const keys = state.items.filter((item) => item.keyName === name);
     const access = (item: ItemRow) =>
       runAccess(item.ownerUserId, effectiveColumns(item, connectionOf(state, item)), person, run.agentId);
-    const ready = keys.filter((item) => usable(item, connectionOf(state, item), person, run.agentId));
-    ready.sort(keyOrder(person.personId));
-    const fits = (key: ItemRow) => !place || !sharedPlaceRefusal(key, connectionOf(state, key), place);
+    const { ready, fits } = readyFor(state, name, person, run.agentId, place);
     const ownersKey = (key: ItemRow) =>
       approver !== null &&
       key.ownerUserId === approver.personId &&
@@ -1009,7 +1026,11 @@ export async function saveMadePassword(
       why = `${vaultPlaceName(placeOf(deps.sources, destination.connection))} turned out to be read-only (its token can only read; someone who manages that connection can reconnect it with one that also writes)`;
     }
   }
-  await asRefusal(() => assertRoom(db, run.orgId));
+  await asRefusal(async () => {
+    const { kind, keyName } = fields;
+    if (keyName) await assertKeyNameFree(db, { orgId: run.orgId, ownerUserId: null, kind, keyName });
+    await assertRoom(db, run.orgId);
+  });
   const id = Bun.randomUUIDv7();
   const sealed = await sealItemValue(deps, { orgId: run.orgId, id, ownerUserId: null }, 1, value);
   const access = await cleanAccess(db, run.orgId, "team", undefined);

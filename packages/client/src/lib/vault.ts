@@ -31,11 +31,11 @@ export const vaultNoAgents = (access: Pick<VaultAccess, "allAgents" | "agentIds"
   !access.allAgents && access.agentIds.length === 0;
 
 /**
- * Whether a key is one of several with its name where the viewer's own goes first (`keyOrder` in the engine's
- * `vault/agents.ts`): agents working for them get theirs, whatever the team's holds. `items`: all the viewer sees.
+ * Whether a key or certificate is one of several with its name where the viewer's own goes first (`keyOrder` in the
+ * engine's `vault/agents.ts`): agents working for them get theirs, whatever the team's holds. `items`: all the viewer sees.
  */
-export const ownKeyFirst = (item: Pick<VaultItem, "kind" | "keyName">, items: readonly VaultItem[]) => {
-  if (item.kind !== "key" || !item.keyName) return false;
+export const ownKeyFirst = (item: Pick<VaultItem, "keyName">, items: readonly VaultItem[]) => {
+  if (!item.keyName) return false;
   const named = items.filter(
     (i) => i.keyName === item.keyName && i.hasSecret && !i.missing && !vaultNoAgents(i.access),
   );
@@ -208,11 +208,17 @@ export interface EnvReviewRow extends EnvEntry {
   state: "new" | "exists" | "problem";
 }
 
-/** The names of the keys and certificates already kept in the Vault itself, in one scope, as this person sees them. */
+/**
+ * The names of the keys and certificates already kept in the Vault itself, in one scope, as this person sees them. A
+ * certificate's password has one too (`certificatePasswordName` in `packages/adapters/src/secret-box.ts`).
+ */
 export function savedKeyNames(items: readonly VaultItem[], scope: VaultScope): Set<string> {
   const names = new Set<string>();
-  for (const item of items)
-    if (item.scope === scope && item.connectionId === null && item.keyName) names.add(item.keyName);
+  for (const item of items) {
+    if (item.scope !== scope || item.connectionId !== null || !item.keyName) continue;
+    names.add(item.keyName);
+    if (item.kind === "certificate") names.add(`${item.keyName}_PASSWORD`);
+  }
   return names;
 }
 

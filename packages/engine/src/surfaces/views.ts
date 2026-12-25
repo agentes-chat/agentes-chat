@@ -16,6 +16,7 @@ import { personLocale } from "../requester";
 import { isRightHand } from "../right-hand";
 import type { SecretRequestView } from "../secrets";
 import { billingHold } from "../standing";
+import { takesCertificate } from "../tools/gateway";
 import type { ToolContext, ToolDefinition, ToolOutput, ToolSource } from "../tools/types";
 import { VAULT_LIMITS, type VaultScope } from "../vault/service";
 import { SEND_VIEW_LINK_TOOL, surfaceAllowed, surfaceOn } from "./config";
@@ -222,8 +223,10 @@ async function subjectOf(
   }
   if (grant.kind === "approval") {
     const approval = await getApproval(db, grant.userId, grant.orgId, grant.targetId);
-    // The page draws a card, not all that one to read first holds: it is decided in the app.
-    if (approval.status !== "pending" || !approval.canDecide || approval.readFirst) throw new NotFoundError();
+    // The page draws a card, not all that one to read first holds, nor all of a long command, which could copy the
+    // certificate it takes: those are decided in the app.
+    if (approval.status !== "pending" || !approval.canDecide || approval.readFirst || takesCertificate(approval))
+      throw new NotFoundError();
     return { kind: "approval", approval };
   }
   if (grant.kind === "secret") return secretSubject(db, grant);

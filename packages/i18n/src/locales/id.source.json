@@ -13560,7 +13560,7 @@
     "value": "Keep shared logins in one place"
   },
   "vault.list.teamEmptyText": {
-    "value": "Save a login, a key or contact details once, and choose which agents may use it."
+    "value": "Save a login, a key, a certificate or contact details once, and choose which agents may use it."
   },
   "vault.list.sharedEmpty": {
     "value": "Nothing shared with you yet"
@@ -13890,7 +13890,7 @@
     "value": "This contact's details can't be read here. Whoever manages it can type them again and save."
   },
   "vault.item.ownFirst": {
-    "value": "There is more than one {{name}}. When agents work for you, they use your personal key."
+    "value": "There is more than one {{name}}. When agents work for you, they use your personal one."
   },
   "vault.item.hidden": {
     "value": "Hidden"
@@ -23037,7 +23037,7 @@
     "value": "See the Vault"
   },
   "scopes.vault_read.description": {
-    "value": "See the logins, keys and contact details the Vault shares with it, and use them. It types saved passwords and uses saved keys without ever seeing them."
+    "value": "See the logins, keys, certificates and contact details the Vault shares with it, and use them. It types saved passwords and uses saved keys without ever seeing them."
   },
   "scopes.vault_write.label": {
     "value": "Edit Vault contacts"
@@ -46177,7 +46177,7 @@
     "value": "This name is reserved. Pick another one."
   },
   "errors.vault.keyNameTaken": {
-    "value": "A key with this name is already saved here."
+    "value": "This name is already used here."
   },
   "errors.vault.certificatePasswordName": {
     "value": "{{name}} is the name for the password of the certificate {{certificate}}. Both can't be saved here: use another name."
@@ -50886,7 +50886,7 @@
     "value": "Each role adds permissions, channels and agents."
   },
   "settings.sectionText.vault": {
-    "value": "Your agents' passwords, keys and contacts. They never see a password."
+    "value": "Your agents' passwords, keys, certificates and contacts. They never see a password."
   },
   "settings.sectionText.access": {
     "value": "What each agent can use: one level per app."
@@ -55556,7 +55556,7 @@
     "value": "Look in the Vault"
   },
   "builtinTools.vault_list.description": {
-    "value": "Lists the logins, keys and contacts shared with the agent, never a password or a key."
+    "value": "Lists the logins, keys, certificates and contacts shared with the agent, never a password or a key."
   },
   "builtinTools.vault_save.label": {
     "value": "Save to the Vault"
