@@ -1,11 +1,14 @@
 import { afterEach, expect, test } from "bun:test";
 import { and, eq, schema } from "@agenteschat/db";
 import {
+  addChannelMember,
   askAdmins,
   type ConnectAppCard,
   createSetupToolSource,
   createToolGateway,
+  expireCardAsks,
   insertMessage,
+  listWaiting,
   type ServerProbe,
   settleConnectCards,
   type ToolContext,
@@ -78,6 +81,8 @@ const connection = async (fx: Fixture, values: { connector: string; serverUrl: s
   if (!row) throw new Error("no connection");
   return row;
 };
+
+const waiting = async (fx: Fixture, userId: string) => (await listWaiting({ db: fx.db }, userId, fx.org.id)).items;
 
 const noticesFor = async (fx: Fixture, messageId: string) =>
   (await fx.db.select().from(schema.messages).where(eq(schema.messages.orgId, fx.org.id))).filter(
@@ -185,4 +190,54 @@ test("a person's own git account settles no GitHub card: GitHub is the team's", 
   });
   expect(await settleConnectCards(f, own)).toBe(0);
   expect(await noticesFor(f, card.id)).toHaveLength(0);
+});
+
+test("a card waits in the inbox of who can answer it, quietly, and leaves once it is connected", async () => {
+  f = await setup();
+  const why = "To read Acme's tickets.";
+  const url = "https://mcp.acme.example.com/mcp";
+  const first = await offer(f, await runFor(f, f.owner.id, "connect it"), { url, why });
+  expect(await waiting(f, f.owner.id)).toMatchObject([
+    {
+      kind: "change_request",
+      question: why,
+      source: { messageId: first.id, action: "connect_app", label: "mcp.acme.example.com" },
+    },
+  ]);
+  expect(await f.db.select().from(schema.outbox).where(eq(schema.outbox.kind, "push.send"))).toEqual([]);
+  // Offered again here: one row, the newest card's.
+  const again = await offer(f, await runFor(f, f.owner.id, "again"), { url, why });
+  expect((await waiting(f, f.owner.id)).map((w) => w.source.messageId)).toEqual([again.id]);
+  await settleConnectCards(f, await connection(f, { connector: `custom:${crypto.randomUUID()}`, serverUrl: url }));
+  expect(await waiting(f, f.owner.id)).toEqual([]);
+});
+
+test("who can't connect it doesn't get the row: whoever here may does, until the person asks them", async () => {
+  f = await setup();
+  const bia = await addMember(f.db, f.org.id, "member", "Bia Rocha");
+  await addChannelMember(f.db, f.owner.id, f.org.id, f.general.id, { userId: bia.id });
+  const card = await offer(f, await runFor(f, bia.id, "connect GitHub"), { app: "GitHub", why: "To read the code." });
+  expect(await waiting(f, bia.id)).toEqual([]);
+  expect(await waiting(f, f.owner.id)).toMatchObject([{ source: { messageId: card.id, label: "GitHub" } }]);
+  await askAdmins({ db: f.db }, bia.id, f.org.id, { what: "connector", messageId: card.id });
+  expect(await waiting(f, f.owner.id)).toEqual([]);
+  // One they can connect as their own waits on them alone.
+  await offer(f, await runFor(f, bia.id, "connect Linear"), { app: "Linear", why: "To read the issues." });
+  expect(await waiting(f, bia.id)).toMatchObject([{ source: { label: "Linear" } }]);
+  expect(await waiting(f, f.owner.id)).toEqual([]);
+});
+
+test("a card nobody answered leaves the inbox after a week, and at once when its message is deleted", async () => {
+  f = await setup();
+  const why = "To read the issues.";
+  const linear = await offer(f, await runFor(f, f.owner.id, "Linear"), { app: "Linear", why });
+  await offer(f, await runFor(f, f.owner.id, "Sentry"), { app: "Sentry", why });
+  expect(await expireCardAsks({ db: f.db })).toBe(0);
+  await f.db.update(schema.messages).set({ deletedAt: new Date() }).where(eq(schema.messages.id, linear.id));
+  expect(await expireCardAsks({ db: f.db })).toBe(1);
+  expect((await waiting(f, f.owner.id)).map((w) => w.source.label)).toEqual(["Sentry"]);
+  const day = 24 * 3600_000;
+  expect(await expireCardAsks({ db: f.db, now: () => new Date(Date.now() + 6 * day) })).toBe(0);
+  expect(await expireCardAsks({ db: f.db, now: () => new Date(Date.now() + 7 * day) })).toBe(1);
+  expect(await waiting(f, f.owner.id)).toEqual([]);
 });

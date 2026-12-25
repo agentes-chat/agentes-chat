@@ -47,7 +47,8 @@ export const NotificationSource = z.object({
     .optional()
     .openapi({ description: "`change_request`: the proposal to decide (`POST …/proposals/{id}/accept`)." }),
   action: z.string().optional().openapi({
-    description: "`change_request` of a right hand's card (`messageId`, `GET …/action-cards/{messageId}`): its action.",
+    description:
+      "`change_request` of a right hand's card (`messageId`, `GET …/action-cards/{messageId}`): its action. `team_proposal`, `connect_app` and `install_skill` are answered on the card in the conversation; `label` is how many agents, the app or the skill.",
   }),
   screen: z.enum(SCREEN_KINDS).optional(),
   agentId: z

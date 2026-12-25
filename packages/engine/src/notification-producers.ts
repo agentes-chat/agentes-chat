@@ -426,10 +426,17 @@ export async function notifyReaction(
 
 // ── Agent questions ───────────────────────────────────────────────────────────
 
+const CARD_ASK_GROUP = "change_request:card:";
+/** The group of a team, connect-app or install-skill card's inbox row, which opens the card in its conversation. */
+export const cardAskGroup = (messageId: string) => `${CARD_ASK_GROUP}${messageId}`;
+
+/** How long a Connect or install card waits: past this, the agent's task is long over. */
+export const CARD_WAITS_MS = 7 * 24 * 3600_000;
+
 /**
- * An agent posted a card its person decides (a workspace change, a new agent): it waits in their inbox as well, quietly,
- * since the agent's reply already tells them. It is a `change_request`, which draws the card itself, under the group
- * the card's own flow resolves when it is decided, sent on, replaced or expires.
+ * An agent posted a card its person decides (a workspace change, a new agent, a team, an app to connect, a skill to
+ * install): it waits in their inbox as well, quietly, since the agent's reply already tells them. It is a
+ * `change_request` under the group the card's own flow resolves when it is decided, sent on, replaced or expires.
  */
 export async function notifyCardWaits(
   deps: NotificationDeps,
@@ -440,15 +447,23 @@ export async function notifyCardWaits(
     threadId: string | null;
     agentId: string;
     forUserId: string | null;
+    /** What answering it takes: without that right in `forUserId`, it waits on whoever here has it. */
+    needs?: RolePermission;
     groupKey: string;
     why: string;
-    /** What it opens: a catalog action's id, or the new agent's name. */
-    of: { action: string } | { label: string };
+    /**
+     * What it opens: a catalog action's id, the new agent's name, or (`cardAskGroup`) the card's kind and what it is
+     * about: how many agents, the app, the skill.
+     */
+    of: { action: string } | { label: string } | { action: string; label: string };
   },
 ) {
+  const may = card.needs ? await adminsOf(deps, card.orgId, card.needs) : null;
+  const theirs = card.forUserId && (!may || may.includes(card.forUserId)) ? [card.forUserId] : (may ?? []);
+  const [channel] = await deps.db.select({ kind: channels.kind }).from(channels).where(eq(channels.id, card.channelId));
   await notify(deps, {
     orgId: card.orgId,
-    userIds: await inChannel(deps, card.channelId, card.forUserId ? [card.forUserId] : []),
+    userIds: await inChannel(deps, card.channelId, theirs),
     kind: "change_request",
     groupKey: card.groupKey,
     waiting: true,
@@ -458,11 +473,60 @@ export async function notifyCardWaits(
       channelId: card.channelId,
       ...(card.threadId ? { threadId: card.threadId } : {}),
       messageId: card.messageId,
+      ...(channel?.kind === "dm" ? { dmId: card.channelId } : {}),
       agentId: card.agentId,
       ...card.of,
     },
     latest: { text: notificationSnippet(card.why) },
   });
+  if (!("action" in card.of && "label" in card.of)) return;
+  // The same thing offered again here (a routine that needs an app every day): only the newest card waits.
+  const { notifications } = schema;
+  const same = JSON.stringify({ channelId: card.channelId, agentId: card.agentId, ...card.of });
+  const older = await deps.db
+    .select({ id: notifications.id })
+    .from(notifications)
+    .where(
+      and(
+        eq(notifications.orgId, card.orgId),
+        eq(notifications.kind, "change_request"),
+        isNull(notifications.doneAt),
+        ne(notifications.groupKey, card.groupKey),
+        sql`${notifications.source} @> ${same}::jsonb`,
+      ),
+    );
+  await resolveNotifications(deps, card.orgId, { ids: older.map((n) => n.id) });
+}
+
+/**
+ * Closes the inbox rows of team, connect-app and install-skill cards nobody can answer any more: ran out (a team's own
+ * time, `CARD_WAITS_MS` for the rest), deleted, or answered somewhere that didn't close them (a skill installed from
+ * another link or .zip reads as done on the card too, `installSkillDone` in the client).
+ */
+export async function expireCardAsks(deps: NotificationDeps): Promise<number> {
+  const now = deps.now?.() ?? new Date();
+  const waits = sql`${new Date(now.getTime() - CARD_WAITS_MS).toISOString()}::timestamptz`;
+  const card = sql`m.meta->'actionCard'`;
+  const theirSkill = sql`k.org_id = n.org_id and k.deleted_at is null
+    and (k.owner_user_id is null or k.owner_user_id = n.user_id)`;
+  const over = rowsOf<{ id: string; org_id: string }>(
+    await deps.db.execute(sql`select n.id, n.org_id from ${schema.notifications} n
+      left join ${messages} m on m.id = (n.source->>'messageId')::uuid and m.org_id = n.org_id
+        and m.created_at > ${waits} - interval '1 day'
+      where n.kind = 'change_request' and n.done_at is null and n.group_key like ${`${CARD_ASK_GROUP}%`}
+        and (n.created_at <= ${waits} or m.id is null or m.deleted_at is not null
+          or ${card}->>'state' not in ('pending', 'creating')
+          or (${card}->>'expiresAt')::timestamptz <= ${now.toISOString()}::timestamptz
+          or ${card} ? 'connectedAt'
+          or (${card}->>'kind' = 'install_skill' and (
+            exists (select 1 from ${schema.skills} k where ${theirSkill} and k.source_url = ${card}->'params'->>'url')
+            or (${card}->'params'->'skills' <> '[]'::jsonb and ${card}->'params'->'skills'
+              <@ (select jsonb_agg(k.name) from ${schema.skills} k where ${theirSkill})))))
+      order by n.created_at limit 500`),
+  );
+  for (const orgId of new Set(over.map((r) => r.org_id)))
+    await resolveNotifications(deps, orgId, { ids: over.flatMap((r) => (r.org_id === orgId ? [r.id] : [])) });
+  return over.length;
 }
 
 /** An agent asked (`ask_user`) and waits: the person it is for, else the person behind the run, else the agent's owner. */

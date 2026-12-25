@@ -145,3 +145,17 @@ The row is `quiet` (`NotifyInput`): counted and listed, never pushed, rung or sh
 
 Cards that keep no state on the server (connect an app, install a skill, invite from another agent) write none: nothing
 would take their row away when they are ignored. The team card writes none either: no inbox row draws it.
+
+## Addendum (2026-12-25). A team, an app to connect and a skill to install wait here too
+
+Those three cards write the same quiet row (`notifyCardWaits`, group `change_request:card:<messageId>`), with the card's
+kind in `source.action` and how many agents, the app or the skill in `source.label`. The inbox doesn't draw the card: the
+row opens it in its conversation.
+
+- **Whose:** the person who asked, when they may answer it (anyone may connect an app as their own, GitHub aside); else
+  whoever may and reads that conversation.
+- **Leaves:** when the team is created, dismissed or replaced; when the app is connected (`settleConnectCards`) or an
+  admin is asked for it (`admin_ask` takes its place); when a skill is installed from that link or .zip, from the card or
+  Settings. The same thing offered again in the same place keeps only the newest row.
+- **At most:** a team's own 24 hours, seven days for the other two. `expireCardAsks` closes those each minute, with rows
+  whose message was deleted and skills that got here another way.
