@@ -68,9 +68,9 @@ export async function writeMissedLine(
 }
 
 /** Why an agent calls someone, in their language: said to be urgent, for whoever asked it to, or just why. */
-export async function agentRingLine(db: Executor, ring: Pick<AgentRing, "personId" | "askedBy" | "reason">) {
-  const { personId, askedBy, reason } = ring;
-  if (askedBy === personId) return reason;
+export async function agentRingLine(db: Executor, ring: Pick<AgentRing, "personId" | "askedBy" | "reason" | "words">) {
+  const { personId, askedBy, reason, words } = ring;
+  if (askedBy === personId || (!askedBy && words)) return reason;
   const strings = pushStrings(await personLocale(db, personId));
   if (!askedBy) return strings.callUrgent(reason);
   const by = await personName(db, askedBy);

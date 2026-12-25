@@ -29,8 +29,8 @@ export type AgentRing = {
   /** What it says first, or leaves written when nobody hears it. */
   message: string;
   /**
-   * Who asked for the call in their own words; null: nobody did, the agent says it is urgent, or a routine text from
-   * outside feeds says to call.
+   * Who asked for the call in their own words; null: nobody did, and the agent says it is urgent, or text from outside may
+   * have picked the words (`words`), so the limits of a call nobody asked for hold.
    */
   askedBy: string | null;
   /** Those words, only when they are the called person's own. */
@@ -46,6 +46,10 @@ export type AgentRing = {
   rungAt?: string;
   /** When its first words were given to the call to say; absent: they are still to be left written. */
   saidAt?: string;
+  /** Just before the voice service got them: from then on they may have been heard, so they are never given again. */
+  givenAt?: string;
+  /** What had to be written of them is in the conversation, or nothing had to. */
+  leftAt?: string;
 };
 
 /**

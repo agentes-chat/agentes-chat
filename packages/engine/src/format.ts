@@ -59,9 +59,10 @@ export const plainWords = (s: string) =>
  * part of one, which may say the opposite ("don't call me"). A `@name` a line opens with may be left out.
  */
 export function quotesWhole(text: string, quote: string): boolean {
+  // A match starts only where a run of marks does: tried from each mark of a long run, it takes quadratic time.
   const sentences = (s: string) =>
     s
-      .split(/[.!?…]+["'”’»)\]]*(?=\s|$)|[。！？\n]/u)
+      .split(/(?<![.!?…])[.!?…]+["'”’»)\]]*(?=\s|$)|[。！？\n]/u)
       .map((part) => plainWords(part.replace(/^[\s"'“‘«]*(?:@[\p{L}\p{N}_.-]+[\s,:]*)+/u, "")))
       .filter(Boolean);
   const said = sentences(quote);

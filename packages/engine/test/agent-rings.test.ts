@@ -35,6 +35,7 @@ import {
   registerPushDevice,
   ring,
   ringTimedOut,
+  sayAgentOpening,
   setNoticePref,
   startAgentCall,
   startOrJoinCall,
@@ -724,6 +725,27 @@ test("first words the call can't take are written in the conversation instead, o
   expect((await left(wes)).map((m) => m.body)).toEqual([WORDS.message]);
 });
 
+test("the job of the first words run again after a restart says nothing twice: words that may have been heard are written", async () => {
+  const ivy = await person("ivy-restart");
+  const id = callId(await urgent(ivy, { message: "The backup is done.\n---\nhttps://example.com/log" }));
+  await agentIs(id);
+  await startOrJoinCall(calls, ivy.id, f.org.id, ivy.dm.id);
+  await (await hears(id, ivy.id))();
+  // The server stops as the voice service has them, and again once all is written.
+  const { say } = voice;
+  const write = f.db.transaction;
+  voice.say = async (...words) => {
+    await say.apply(voice, words);
+    f.db.transaction = () => Promise.reject(new Error("the server stopped"));
+  };
+  await expect(sayAgentOpening(calls, id).finally(() => Object.assign(f.db, { transaction: write }))).rejects.toThrow(
+    "the server stopped",
+  );
+  for (let run = 0; run < 2; run++) await sayAgentOpening(calls, id);
+  expect(voice.said).toHaveLength(1);
+  expect((await left(ivy)).map((m) => m.body)).toEqual(["The backup is done.\n\nhttps://example.com/log"]);
+});
+
 test("they hang up before the voice service got its first words: they are written, not lost", async () => {
   const xan = await person("xan-quick");
   const id = callId(await urgent(xan));
@@ -899,7 +921,30 @@ test("once the work read something from outside, only words of that work count",
     data: { data: { outside: true } },
   });
   expect(await call(run, flo, { askedWords: "call me about the lift" })).toMatchObject({ why: "not_asked" });
-  expect(await call(run, flo, { askedWords: "call me once you did" })).toMatchObject({ called: true });
+  // What it read may have picked the words: their switch, the agent's, the night and the day's limit hold.
+  const again = async () => {
+    const next = await runOn(await writes(flo, flo.dm.id, "Read this page. Call me once you did."));
+    await f.db.insert(schema.agentRunSteps).values({
+      orgId: f.org.id,
+      runId: next,
+      seq: 1,
+      kind: "tool_result",
+      data: { data: { outside: true } },
+    });
+    return call(next, flo, { askedWords: "call me once you did" });
+  };
+  await setNoticePref(f.db, f.org.id, flo.id, "agentCalls", false);
+  expect(await again()).toEqual({ called: false, why: "person_off", left: true });
+  await setNoticePref(f.db, f.org.id, flo.id, "agentCalls", true);
+  const id = callId(await call(run, flo, { askedWords: "call me once you did" }));
+  await agentIs(id);
+  // Asked for all the same, so it isn't said to be urgent.
+  expect((await callsRinging(calls, flo.id)).rings).toMatchObject([{ reason: WORDS.reason }]);
+  await declineCall(calls, flo.id, f.org.id, id);
+  clock = new Date("2026-12-15T03:00:00Z");
+  await rang(await again(), flo);
+  later(60_000);
+  expect(await again()).toEqual({ called: false, why: "night", left: true });
 });
 
 /** A routine of theirs, and its firings: each a background run on its own brief. */
