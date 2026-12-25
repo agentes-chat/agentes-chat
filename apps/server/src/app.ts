@@ -33,6 +33,8 @@ import { accessRoutes } from "./routes/app/access";
 import { accountRoutes } from "./routes/app/account";
 import { actionRoutes } from "./routes/app/actions";
 import { agentImportRoutes } from "./routes/app/agent-imports";
+import { agentMailRoutes } from "./routes/app/agent-mail";
+import { agentMailDomainRoutes } from "./routes/app/agent-mail-domain";
 import { agentProxyRoutes } from "./routes/app/agent-proxies";
 import { agentRoutes } from "./routes/app/agents";
 import { approvalRoutes } from "./routes/app/approvals";
@@ -59,6 +61,7 @@ import { desktopRoutes } from "./routes/app/desktop";
 import { deviceWaitRoutes } from "./routes/app/device-waits";
 import { dmRoutes } from "./routes/app/dms";
 import { feedbackRoutes, registerFeedbackFiles, registerFeedbackInbox } from "./routes/app/feedback";
+import { fileUploadRoutes } from "./routes/app/file-uploads";
 import { firstAgentRoutes } from "./routes/app/first-agents";
 import { gifKeyRoutes } from "./routes/app/gif-key";
 import { gifRoutes } from "./routes/app/gifs";
@@ -73,6 +76,8 @@ import { liveRoutes } from "./routes/app/live";
 import { machineAccountRoutes } from "./routes/app/machine-accounts";
 import { mailRoutes } from "./routes/app/mail";
 import { managementRoutes } from "./routes/app/management";
+import { meetingGoogleRoutes } from "./routes/app/meeting-google";
+import { meetingRoutes } from "./routes/app/meetings";
 import { memoryRoutes } from "./routes/app/memory";
 import { missionRoutes } from "./routes/app/missions";
 import { notificationRoutes } from "./routes/app/notifications";
@@ -111,7 +116,7 @@ import {
   registerNativeRoutes,
 } from "./routes/desktop";
 import { deviceAppRoutes, registerConnectLinkInfo, registerConnectScripts } from "./routes/devices";
-import { driveLinkRoutes, registerDriveShortLinks } from "./routes/drive-links";
+import { contentHostGate, driveLinkRoutes, registerDriveShortLinks } from "./routes/drive-links";
 import { registerFonts } from "./routes/fonts";
 import { registerGitProxy } from "./routes/git";
 import { githubAppRoutes, registerGitHubAppWebhook } from "./routes/github-app";
@@ -120,6 +125,7 @@ import { registerHelpGuide } from "./routes/help-guide";
 import { registerInstance } from "./routes/instance";
 import { registerIntegrationApi } from "./routes/integration-api";
 import { machineAppRoutes, registerMachinePublicRoutes } from "./routes/machines";
+import { registerMeetingRoutes } from "./routes/meeting-view";
 import { type AppsRouteOptions, registerAppsRoot, registerOauthRoutes } from "./routes/oauth";
 import { registerPluginTokens } from "./routes/plugin-tokens";
 import { pushRelayRoutes } from "./routes/push-relay";
@@ -177,6 +183,8 @@ export interface AppOptions {
  * - `/api/push-relay/v1/*` other installations' phone pushes, server to server (only with PUSH_RELAY_SERVE, ADR 0152)
  * - `/mcp`                AI apps' MCP endpoint, bearer tokens only (ADR 0119); `/.well-known/oauth-*` its discovery
  * - `/oauth/connector-client` public: our client ID metadata document as a client of other MCP servers (ADR 0297)
+ * - `/s/*`, `/api/public-drive/*` public Drive links, `/report` their report form; with `DRIVE_PUBLIC_URL`, that origin
+ *                         answers these alone and the others redirect the links there (ADR 0302)
  * - `/api/ws`             WebSocket (real-time)
  * - `/api/live`           WebSocket: one live file, a spreadsheet, presentation or canvas (ADR 0196)
  * - `/api/openapi.json`   OpenAPI 3.1 document
@@ -259,6 +267,8 @@ export function createApp(options: AppOptions) {
     api.route("/app", customConnectorRoutes(deps));
     api.route("/app", connectorRoutes(deps));
     api.route("/app", mailRoutes(deps, log));
+    // The agents' own email addresses (ADR 0333).
+    api.route("/app", agentMailRoutes(deps));
     api.route("/app", databaseRoutes(deps));
     api.route("/app", managementRoutes(deps));
     api.route("/app", captchaRoutes(deps));
@@ -268,6 +278,7 @@ export function createApp(options: AppOptions) {
     api.route("/app", questionRoutes(deps));
     api.route("/app", browserRoutes(deps));
     api.route("/app", browserProfileRoutes(deps));
+    api.route("/app", agentMailDomainRoutes(deps));
     api.route("/app", agentProxyRoutes(deps));
     api.route("/app", desktopRoutes(deps));
     api.route("/app", notificationRoutes(deps));
@@ -287,6 +298,7 @@ export function createApp(options: AppOptions) {
     api.route("/app", referralRoutes(deps));
     api.route("/app", supportChatRoutes(deps));
     api.route("/app", artifactRoutes(deps));
+    api.route("/app", fileUploadRoutes(deps));
     api.route("/app", driveLinkRoutes(deps));
     api.route("/app", thumbRoutes(deps));
     api.route("/app", liveRoutes(deps));
@@ -325,6 +337,8 @@ export function createApp(options: AppOptions) {
     api.route("/app", speechKeyRoutes(deps));
     api.route("/app", voiceRoutes(deps));
     api.route("/app", callRoutes(deps));
+    api.route("/app", meetingRoutes(deps));
+    api.route("/app", meetingGoogleRoutes(deps));
     api.route("/app", surfaceRoutes(deps));
     api.route("/app", viewRoutes(deps));
     api.route("/app", webhookAdminRoutes(deps));
@@ -341,6 +355,8 @@ export function createApp(options: AppOptions) {
     registerPluginTokens(api, deps);
     // A call's hidden recording viewer: its own secret, its own routes.
     registerRecorderRoutes(api, deps);
+    // The page an agent plays into an outside meeting as a guest: its own secret, its own routes.
+    registerMeetingRoutes(api, deps);
     registerConnectLinkInfo(api, deps);
     registerDesktopRoutes(
       api,
@@ -441,6 +457,9 @@ export function createApp(options: AppOptions) {
     }
     return apiError(c, 500, "internal_error", "Something went wrong on our side");
   });
+  // Before anything else reads the request: on the content origin only public links answer, and everywhere else those
+  // links are sent there (ADR 0302).
+  if (options.services) app.use("*", contentHostGate({ log, ...options.services }));
   // Ties a request's failure in the log to its report, and to what the client saw (`X-Request-Id`).
   app.use("/api/*", requestId());
   // Each route's p95 and SQL statements over the minute, on the operator's `GET /vitals` (`route-times.ts`,

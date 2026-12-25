@@ -5,7 +5,6 @@ import {
   beginAccountLogin,
   can,
   cancelAccountLogin,
-  cycleProvidersOn,
   getMachineAccounts,
   getMembership,
   keepSignedInAccount,
@@ -24,7 +23,6 @@ import {
   setAccountCredits,
   setAccountPermissions,
   setAccountServes,
-  setCycleProviders,
   setOwnCredits,
   setPlanKeyFallback,
   takeBackPlan,
@@ -34,6 +32,7 @@ import { createRoute, z } from "@hono/zod-openapi";
 import { apiError, errorResponse } from "../../http/errors";
 import {
   type AppDeps,
+  aiCheckOf,
   body,
   createAppRouter,
   errors,
@@ -48,6 +47,7 @@ import {
   AccountKind,
   AccountPermissions,
   AccountRights,
+  AgentSetupBefore,
   BrainUnavailable,
   Credential,
   MachineAccount,
@@ -113,8 +113,7 @@ const AccountOrderGroup = z
     ),
   })
   .openapi("AccountOrderGroup", {
-    description:
-      "One computer's accounts of one kind, first to last; of every maker with `cycleProviders` on (`kind`: the first's).",
+    description: "One computer's accounts, first to last, whatever their maker (`kind`: the first's).",
   });
 
 const AiHub = z
@@ -136,10 +135,6 @@ const AiHub = z
     keyFallback: z.boolean().openapi({
       description:
         "With every plan account of a run's order at its limit, the run goes on with the workspace's API key (off by default).",
-    }),
-    cycleProviders: z.boolean().openapi({
-      description:
-        "At a plan's limit a run goes on with the next account of its computer's order whatever its maker, not only the same maker's (on by default).",
     }),
     canManageKeys: z.boolean().openapi({ description: "The caller adds and removes keys (`manage_credentials`)." }),
     canConfigure: z.boolean().openapi({
@@ -626,10 +621,6 @@ export function machineAccountRoutes(deps: AppDeps) {
             keyFallback: z.boolean().optional().openapi({
               description: '"Continuar com a chave de API quando todos os planos estiverem no limite", off by default.',
             }),
-            cycleProviders: z.boolean().optional().openapi({
-              description:
-                "The order goes across makers (on by default): one group per computer, Gemini's accounts included.",
-            }),
             canConfigure: z
               .boolean()
               .optional()
@@ -642,32 +633,12 @@ export function machineAccountRoutes(deps: AppDeps) {
     async (c) => {
       const userId = c.get("user").id;
       const { orgId } = c.req.valid("param");
-      const [groups, keyFallback, cycleProviders, canConfigure] = await Promise.all([
+      const [groups, keyFallback, canConfigure] = await Promise.all([
         listAccountOrder({ db }, userId, orgId),
         planKeyFallbackOn(db, orgId),
-        cycleProvidersOn(db, orgId),
         getMembership(db, userId, orgId).then((m) => can(m, "configure")),
       ]);
-      return c.json({ groups, keyFallback, cycleProviders, canConfigure }, 200);
-    },
-  );
-
-  app.openapi(
-    createRoute({
-      method: "put",
-      path: "/organizations/{orgId}/ai-accounts/cycle-providers",
-      tags,
-      security,
-      summary: "Turn on or off going on with other makers' accounts in the order at a plan's limit (admins)",
-      description:
-        "On by default: a run at its plan's limit goes on with the next account of its computer's order whatever its maker. Never from one Gemini account to another. Needs `configure`. Audited as `ai.cycle_providers`.",
-      request: { params: OrgParams, body: body(z.object({ on: z.boolean() })) },
-      responses: { 200: json(z.object({ on: z.boolean() })), ...errors },
-    }),
-    async (c) => {
-      const { orgId } = c.req.valid("param");
-      const on = await setCycleProviders(db, c.get("user").id, orgId, c.req.valid("json").on);
-      return c.json({ on }, 200);
+      return c.json({ groups, keyFallback, canConfigure }, 200);
     },
   );
 
@@ -737,7 +708,7 @@ export function machineAccountRoutes(deps: AppDeps) {
       security,
       summary: "Take agents off an AI account (its Agentes page)",
       description:
-        "Each agent goes where it would if the account were removed (`to`): another account of the same owner, kind and computer, first in the order of use, else its computer's own sign-in, else the API. Whoever manages the account takes any agent off it; anyone else only the agents they own or manage (else `skipped` with `not_allowed`). One not on the account: `skipped` with `not_on_account`. `preview`: what would happen, nothing changed. Audited per agent as `agent.brain` (`via: account`).",
+        "Each agent goes where it would if the account were removed (`to`): another account of the same owner, kind and computer, first in the order of use, else its computer's own sign-in, else the API; `none` when that leaves it with no AI (the computer is signed out, no key). Whoever manages the account takes any agent off it; anyone else only the agents they own or manage (else `skipped` with `not_allowed`). One not on the account: `skipped` with `not_on_account`. `preview`: what would happen, nothing changed. Audited per agent as `agent.brain` (`via: account`).",
       request: {
         params: PlanParams,
         body: body(
@@ -760,8 +731,12 @@ export function machineAccountRoutes(deps: AppDeps) {
                     z.object({ kind: z.literal("account"), accountId: z.uuid(), name: z.string() }),
                     z.object({ kind: z.literal("own") }),
                     z.object({ kind: z.literal("api") }),
+                    z.object({ kind: z.literal("none") }),
                   ])
                   .optional(),
+                before: AgentSetupBefore.optional().openapi({
+                  description: "Moved: what it thought with before, a setup that puts it back (`remember: false`).",
+                }),
               }),
             ),
           }),
@@ -771,8 +746,9 @@ export function machineAccountRoutes(deps: AppDeps) {
     }),
     async (c) => {
       const { orgId, accountId } = c.req.valid("param");
+      const ai = aiCheckOf(deps);
       const results = await releaseAccountAgents(
-        { db, pubsub },
+        { db, pubsub, ...(ai ? { ai } : {}) },
         c.get("user").id,
         orgId,
         accountId,

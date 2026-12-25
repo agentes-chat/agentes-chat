@@ -21,7 +21,7 @@ import { useStoppedRun } from "./stopped-runs";
  * A stopped task as one pill (ADR 0128): "You stopped Ada" only for who stopped it, "Ana stopped Ada" for anyone else,
  * "Lodi stopped Ada" when the right hand did at someone's word (with the reason given with the stop), the stop's time,
  * and Continue (`cont`, where the task can pick up again).
- * `fallback`: its words when no person stopped it (the step limit, stuck, its cause) or nobody is known. Under the
+ * `fallback`: its words when no person stopped it (its cause) or nobody is known. Under the
  * stopped reply when it is in the conversation, else in the notice's place (`StoppedLine`).
  */
 export function StopPill({
@@ -119,7 +119,7 @@ export function SpilledLine({ text }: { text: string }) {
 export function WentOnLine({ account }: { account: RunAccount }) {
   return (
     <EventPill mark="swap">
-      <Trans i18nKey="chat.wentOn" components={{ to: <AccountRefText account={account} /> }} />
+      <Trans i18nKey="accountSwitch.wentOn" components={{ to: <AccountRefText account={account} /> }} />
     </EventPill>
   );
 }

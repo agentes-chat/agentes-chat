@@ -1,4 +1,4 @@
-import type { PubSub } from "@agenteschat/adapters";
+import type { PubSub, SearchHit } from "@agenteschat/adapters";
 import {
   and,
   arrayContained,
@@ -22,25 +22,28 @@ import { accessLevelNote, accessLinesAt, resolveApps } from "../access";
 import { recordAgentActions } from "../agent-actions";
 import { agentsByHandle, handleOf } from "../agents";
 import { type AgentsDmReads, agentsDmReads, readerOfMessage, readerOfRun } from "../agents-dm-reads";
+import { fileHitsForAgent } from "../artifacts";
 import { runAuthorityById, UUID } from "../authority";
 import { caches } from "../cache";
 import { callTranscriptTool } from "../calls/tools";
-import { isChannelMember, onlyReaderOf, peopleAllIn, personReach } from "../channels";
+import { isChannelMember, onlyReaderOf, peopleAllIn, personReach, publicChannelIds } from "../channels";
 import { cliStepOf, cliWorkLine, cliWorkSql } from "../cli-work";
 import { sessionChannelsReadByAll } from "../code-session-readers";
 import { codeSessionOf } from "../code-sessions";
-import { CONFIDENTIAL_STUB, confidentialThreadSql, isConfidential } from "../confidential";
+import { CONFIDENTIAL_STUB, confidentialThreadSql, isConfidential, stubOf } from "../confidential";
 import { agentsDmsOf, consultationOrigin } from "../consultations";
 import { personAgentDmKey } from "../dms";
 import type { MemoryUpdate } from "../events";
-import { cutText } from "../format";
+import { cutExpandable, cutMarked, cutText } from "../format";
+import { forwardedNote } from "../forwarded";
 import { type DescribedMessage, describeMessages, messageIdOf } from "../message-links";
 import { announceMessageMemories } from "../message-memories";
-import { ownTyped, ownTypedSql } from "../message-origin";
-import { quietNoticeSql } from "../notices";
+import { ownBodySql, ownTyped, ownTypedSql } from "../message-origin";
+import { noticeAsRead, readByAgentsSql } from "../notices";
 import { can, getMembership } from "../organizations";
 import { carriesOutside, personWords, runReadOutsideById, UNASKED_DESTINATION, unaskedDestination } from "../outside";
 import {
+  callAuthority,
   personBehindCall,
   relayedRefusal,
   relayedRequest,
@@ -54,6 +57,7 @@ import {
   agentVisibleChannels,
   indexSource,
   MIN_TEXT_RANK,
+  openHits,
   type QueryEmbedding,
   searchForUser,
   searchVisible,
@@ -84,6 +88,7 @@ import {
   isQuote,
   isTeamWide,
   learnedQuietly,
+  MAX_ITEM_CHARS,
   mayEditItem,
   memoryLink,
   personMayRead,
@@ -213,13 +218,18 @@ export function createContextToolSource(deps: ContextDeps): ToolSource {
   /**
    * The right hand in a person's DM reads what they may (ADR 0137 §13); anywhere else, the rule above, the agent's code
    * sessions everyone here also reads (ADR 0215 §19; never in a background run, whose work goes on to conversations
-   * other people read) and the asker's own DM with this agent (`askerDm`). `own`: without that DM.
+   * other people read) and the asker's own DM with this agent (`askerDm`). `own`: without that DM. Work heard apart
+   * from its conversation (`RunAuthority`) reads nothing of it.
    */
   const recallScope = async (ctx: ToolContext) => {
     const reader = await rightHandReader(ctx);
-    if (reader) return { channels: await personReach(ctx.db, ctx.orgId, reader), own: null, asker: null };
+    if (reader) {
+      const reach = await personReach(ctx.db, ctx.orgId, reader);
+      const apart = (await callAuthority(ctx))?.apart;
+      return { channels: apart ? reach.filter((id) => id !== ctx.channelId) : reach, own: null, asker: null };
+    }
     const [searched, sessions, asker] = await Promise.all([
-      agentSearchChannels(ctx.db, ctx.orgId, ctx.agentId, ctx.channelId),
+      agentSearchChannels(ctx.db, ctx.orgId, ctx.agentId, ctx.channelId, ctx.runId),
       ctx.background ? [] : sessionChannelsReadByAll(ctx.db, ctx.orgId, ctx.agentId, ctx.channelId),
       askerDm(ctx),
     ]);
@@ -268,23 +278,24 @@ export function createContextToolSource(deps: ContextDeps): ToolSource {
         // over the retrieval floor, so one different word doesn't end in "No results". That retry ranks by words
         // alone: past the floor a vector only reorders, not worth a second embedding.
         const anyWords = withoutKindWords(str(input.query));
-        const search = async (anyWord: boolean) => {
+        const search = async (anyWord: boolean, limit: number) => {
           const words = anyWord
             ? { text: anyWords, kinds, limit, wordsOnly: true }
             : { text: str(input.query), kinds, limit, wordsOnly };
           const match = anyWord ? ({ match: "any", minTextRank: MIN_TEXT_RANK } as const) : {};
-          const found = await (reader
+          return reader
             ? searchForUser(deps, reader, ctx.orgId, { ...words, ...match, reach: channels })
             : searchVisible(deps, {
                 ...words,
                 ...match,
                 orgId: ctx.orgId,
                 visibleChannelIds: theirDm && !channels.includes(theirDm) ? [...channels, theirDm] : channels,
-              }));
-          return wikiHitsForAgent(ctx.db, await wikiActorOfCall(ctx), found);
+              });
         };
+        const openTo = async (hits: SearchHit[]) =>
+          fileHitsForAgent(ctx.db, ctx, await wikiHitsForAgent(ctx.db, await wikiActorOfCall(ctx), hits));
         const [allWords, steps, handedHits] = await Promise.all([
-          search(false),
+          openHits(limit, (most) => search(false, most), openTo),
           kinds
             ? []
             : ownPastSteps(ctx.db, ctx.orgId, ctx.agentId, ctx.runId, ownScope ?? channels, str(input.query), dm),
@@ -294,7 +305,7 @@ export function createContextToolSource(deps: ContextDeps): ToolSource {
         ]);
         const usual =
           allWords.length === 0 && steps.length === 0 && handedHits.length === 0 && anyWords
-            ? await search(true)
+            ? await openHits(limit, (most) => search(true, most), openTo)
             : allWords;
         const usualIds = new Set(usual.map((h) => h.sourceId));
         const found = [...usual, ...handedHits.filter((h) => !usualIds.has(h.sourceId))];
@@ -324,7 +335,7 @@ export function createContextToolSource(deps: ContextDeps): ToolSource {
           reader || !found.some((h) => h.kind === "file")
             ? null
             : new Set([
-                ...(await agentSearchChannels(ctx.db, ctx.orgId, ctx.agentId, ctx.channelId)),
+                ...(await agentSearchChannels(ctx.db, ctx.orgId, ctx.agentId, ctx.channelId, ctx.runId)),
                 ...(theirDm ? [theirDm] : []),
               ]);
         const hits = found.filter(
@@ -540,29 +551,32 @@ export function createContextToolSource(deps: ContextDeps): ToolSource {
           if (text !== null) return { content: text };
         }
         const { channels: allowed, asker } = await recallScope(ctx);
-        if (!/^[0-9a-f-]{36}$/i.test(id)) return { content: "Not found.", isError: true };
+        if (!/^[0-9a-f-]{36}$/i.test(id)) return nothingToExpand;
         const from = (channelIds: string[]) =>
           asker && channelIds.includes(asker.channelId) ? `From ${privateFrom(asker.name)}:\n` : "";
         const [item] = await getContextItems(ctx.db, ctx.orgId, [id]);
         const dm = await agentsDmReads(ctx.db, ctx.orgId, ctx.channelId, () => readerOfCall(ctx));
         if (!item) {
           // A long old message the history showed cut short (token-trim B9): whole, where the agent may read.
-          const [message] = await ctx.db
+          const [stored] = await ctx.db
             .select({ body: messages.body, channelId: messages.channelId, meta: messages.meta })
             .from(messages)
             .where(and(eq(messages.orgId, ctx.orgId), eq(messages.id, id), isNull(messages.deletedAt)));
+          const message = stored && stubOf(stored);
           if (
             !message ||
             !allowed.includes(message.channelId) ||
             (dm && message.channelId === dm.channelId && !(await dm.ofMessages([id])))
           ) {
-            return { content: "Not found.", isError: true };
+            return nothingToExpand;
           }
           const only = post ? outsideContextNote(message.meta, { only: Number(post) }) : null;
-          if (only === "") return { content: "Not found.", isError: true };
+          if (only === "") return nothingToExpand;
           const body = message.meta?.readOutside === true ? neutralizeUntrusted(message.body) : message.body;
           // The posts first, cut to their starts: the result's own limit then falls on the body, never inside one.
-          const content = only ?? [outsideContextNote(message.meta, { cutFor: id }), body].filter(Boolean).join("\n");
+          const content =
+            only ??
+            [outsideContextNote(message.meta, { cutFor: id }), body, forwardedNote(message)].filter(Boolean).join("\n");
           return {
             content: `${from([message.channelId])}${content}`,
             ...(carriesOutside(message.meta) ? { outside: true as const } : {}),
@@ -574,7 +588,7 @@ export function createContextToolSource(deps: ContextDeps): ToolSource {
           !personMayRead(item, person, ctx.agentId) ||
           (dm && !(await dm.item(item)))
         ) {
-          return { content: "Not found.", isError: true };
+          return nothingToExpand;
         }
         // Opened is used (ADR 0167): it counts, like an item that matched the request.
         if (UUID.test(ctx.runId)) await recordContextUse(ctx.db, ctx.orgId, ctx.runId, [item.id]).catch(() => {});
@@ -587,7 +601,9 @@ export function createContextToolSource(deps: ContextDeps): ToolSource {
                 createdAt: messages.createdAt,
               })
               .from(messages)
-              .where(and(eq(messages.orgId, ctx.orgId), inArray(messages.id, item.sourceIds)))
+              .where(
+                and(eq(messages.orgId, ctx.orgId), inArray(messages.id, item.sourceIds), isNull(messages.deletedAt)),
+              )
           : [];
         const srcOutcomes = item.sourceIds.length
           ? await ctx.db
@@ -627,6 +643,26 @@ export function createContextToolSource(deps: ContextDeps): ToolSource {
       },
       async execute(input, ctx) {
         const notFound = { content: "Not found, or not a conversation you can read.", isError: true };
+        /** A public channel's name is everyone's in the workspace, so only there the answer says what is missing. */
+        const unreadable = async (channelId: string) => {
+          const [open] = await ctx.db
+            .select({ name: schema.channels.name })
+            .from(schema.channels)
+            .where(
+              and(
+                inArray(schema.channels.id, [...(await publicChannelIds(ctx.db, ctx.orgId, [channelId]))]),
+                // A routine's room is never one to join; a channel it is in is out of reach here for another reason.
+                isNull(schema.channels.dmKey),
+                sql`not exists (select 1 from ${schema.channelMembers} m where m.channel_id = ${channelId}::uuid and m.agent_id = ${ctx.agentId}::uuid)`,
+              ),
+            );
+          return open
+            ? {
+                content: `You aren't in #${open.name}, so you can't read it. It is a public channel: your owner or an administrator can add you to it. Tell the people so, in your reply or your report.`,
+                isError: true,
+              }
+            : notFound;
+        };
         if ([input.message, input.channel, input.thread_id].filter((v) => str(v).trim()).length > 1) {
           return { content: "Give only one of message, channel or thread_id.", isError: true };
         }
@@ -645,8 +681,8 @@ export function createContextToolSource(deps: ContextDeps): ToolSource {
           // conversation a code session was opened from, read around it by the session's agent (ADR 0215 §11).
           if (!allowed.includes(m.channelId)) {
             const readable = await originReadable(ctx, m);
-            if (!readable) return notFound;
-            if (readable === "message") return { content: conversationText([m], m.id) };
+            if (!readable) return unreadable(m.channelId);
+            if (readable === "message") return { content: conversationText([m], { focus: m.id }) };
           }
           place = { channelId: m.channelId, threadId: m.threadId };
           pivot = m.createdAt;
@@ -663,23 +699,30 @@ export function createContextToolSource(deps: ContextDeps): ToolSource {
                 eq(schema.channels.kind, "channel"),
               ),
             );
-          if (!found || !allowed.includes(found.id)) return notFound;
+          if (!found) return notFound;
+          if (!allowed.includes(found.id)) return unreadable(found.id);
           place = { channelId: found.id, threadId: null };
         } else if (str(input.thread_id)) {
+          const id = str(input.thread_id).trim();
           const [root] = await describeMessages(
             ctx.db,
             ctx.orgId,
-            [str(input.thread_id)].filter((v) => UUID.test(v)),
+            [id].filter((v) => UUID.test(v)),
           );
-          if (!root || (!allowed.includes(root.channelId) && (await originReadable(ctx, root)) !== "conversation"))
-            return notFound;
-          place = { channelId: root.channelId, threadId: root.threadId ?? root.id };
+          if (root) {
+            if (!allowed.includes(root.channelId) && (await originReadable(ctx, root)) !== "conversation")
+              return unreadable(root.channelId);
+            place = { channelId: root.channelId, threadId: root.threadId ?? root.id };
+          }
+          // A conversation's own id (a DM has no name to ask for it by).
+          else if (allowed.includes(id)) place = { channelId: id, threadId: null };
+          else return notFound;
         } else if (!allowed.includes(ctx.channelId)) return notFound;
         const scope = and(
           eq(messages.orgId, ctx.orgId),
           eq(messages.channelId, place.channelId),
           isNull(messages.deletedAt),
-          sql`not ${quietNoticeSql(sql`${messages.meta}`)}`,
+          readByAgentsSql(sql`${messages.meta}`),
           place.threadId
             ? or(eq(messages.id, place.threadId), eq(messages.threadId, place.threadId))
             : isNull(messages.threadId),
@@ -714,7 +757,8 @@ export function createContextToolSource(deps: ContextDeps): ToolSource {
         if (asker && place.channelId === asker.channelId) {
           rows = rows.map((m) => ({ ...m, where: privateFrom(asker.name) }));
         }
-        return rows.length ? { content: conversationText(rows, focus) } : { content: "No messages there." };
+        if (rows.length === 0) return { content: "No messages there." };
+        return { content: conversationText(rows, { focus, pivot, opens: allowed.includes(place.channelId) }) };
       },
     },
     {
@@ -783,9 +827,11 @@ export function createContextToolSource(deps: ContextDeps): ToolSource {
           // that read outside content, where only text the person wrote or agreed to is kept (`vouchedText`).
           const vouched =
             said && outside && person ? await vouchedText(ctx, person, author?.body ?? "", content) : null;
-          if (vouched === "neither") return { content: NOT_VOUCHED, isError: true };
-          const quote = vouched === "theirs" || vouched === "message";
-          const text = vouched === "message" ? quoteOf(author?.body ?? "") : content;
+          if (vouched?.verdict === "neither") return { content: NOT_VOUCHED, isError: true };
+          const quote = vouched?.verdict === "theirs" || vouched?.verdict === "message";
+          const text = vouched?.verdict === "message" ? quoteOf(author?.body ?? "") : content;
+          // The quote the person vouched with, when that is where the words are: it is the memory's source.
+          const sourceId = vouched?.sourceId ?? ctx.triggerMessageId;
           // Another agent's words carry no person's (ADR 0167): a copy kept here would hold only in this DM.
           if (!said && input.basis !== "found" && (await triggerFromAgent(ctx)))
             return { content: RELAYED_SAVE, isError: true };
@@ -801,6 +847,7 @@ export function createContextToolSource(deps: ContextDeps): ToolSource {
               quoted: quote,
               everywhere: input.everywhere !== false,
               words: author?.body ?? "",
+              sourceId,
             });
             return { ...team, content: `${team.content}${note}` };
           }
@@ -818,7 +865,7 @@ export function createContextToolSource(deps: ContextDeps): ToolSource {
               subject: str(input.key).trim() || str(input.title) || content.slice(0, 120),
               content: text,
               link,
-              sourceIds: [ctx.triggerMessageId],
+              sourceIds: [sourceId],
               // A rule about the agent's own conduct holds in every conversation: no channel keeps it out of a run.
               // Only when a person said it. What the right hand keeps for a person stays in their DM with it.
               // Its rule too: it holds by its giver, not by channel (`rulesForPerson`), and lists only to who reads there.
@@ -828,7 +875,7 @@ export function createContextToolSource(deps: ContextDeps): ToolSource {
                 ? [
                     {
                       type: "human",
-                      ref: ctx.triggerMessageId,
+                      ref: sourceId,
                       at: new Date().toISOString(),
                       ...(quote ? { quote: true } : {}),
                     },
@@ -914,16 +961,23 @@ export function createContextToolSource(deps: ContextDeps): ToolSource {
             author && author.id === requester
               ? await vouchedText(ctx, requester, author.body, str(input.content))
               : null;
-          if (vouched === "neither") return { content: NOT_VOUCHED, isError: true };
-          const quote = vouched === "theirs" || vouched === "message";
+          if (vouched?.verdict === "neither") return { content: NOT_VOUCHED, isError: true };
+          const quote = vouched?.verdict === "theirs" || vouched?.verdict === "message";
+          // The quote the person vouched with, when that is where the words are: it is the change's source.
+          const sourceId = vouched?.sourceId ?? ctx.triggerMessageId;
           // Their whole message after the old text, when that was a person's words too: a change reads with what it
           // changes.
-          const said = author && vouched === "message" ? quoteOf(author.body) : null;
+          const said = author && vouched?.verdict === "message" ? quoteOf(author.body) : null;
           const text = said
             ? item.trust === "high" && personSaid(item)
               ? `${item.content}\n${said}`
               : said
             : str(input.content);
+          if (text.length > MAX_ITEM_CHARS)
+            return {
+              content: `Not changed: with their message added this memory would pass ${MAX_ITEM_CHARS} characters, and its end would be lost. Save their message as a memory of its own (remember).`,
+              isError: true,
+            };
           const next = await ctx.db.transaction(async (tx) => {
             const row = await supersede(tx, item, {
               orgId: ctx.orgId,
@@ -936,14 +990,14 @@ export function createContextToolSource(deps: ContextDeps): ToolSource {
               title: quote ? str(input.title).trim() || cutText(str(input.content), 200) : str(input.title).trim(),
               content: text,
               link: input.link === undefined ? item.link : str(input.link),
-              sourceIds: [...item.sourceIds, ctx.triggerMessageId],
+              sourceIds: [...new Set([...item.sourceIds, sourceId])],
               channelIds: item.kind === "rule" ? [] : [...new Set([...item.channelIds, ctx.channelId])],
               trust,
               evidence: requester
                 ? [
                     {
                       type: "human",
-                      ref: ctx.triggerMessageId,
+                      ref: sourceId,
                       at: new Date().toISOString(),
                       ...(quote ? { quote: true } : {}),
                     },
@@ -971,7 +1025,10 @@ export function createContextToolSource(deps: ContextDeps): ToolSource {
           });
           await indexSource(deps, { orgId: ctx.orgId, kind: "context_item", sourceId: next.id }).catch(() => {});
           await announceMessageMemories({ db: ctx.db, pubsub: deps.pubsub }, ctx.orgId, next).catch(() => {});
-          return { content: `Updated (${next.id}).` };
+          const cut = said && author && author.body.trim().length > said.length;
+          return {
+            content: `Updated (${next.id}).${cut ? " Their message is long: only its first part was kept. Say so to them." : ""}`,
+          };
         } catch (error) {
           return { content: error instanceof Error ? error.message : "Could not update", isError: true };
         }
@@ -1186,14 +1243,41 @@ export const GET_SUMMARY_TOOL = "get_summary";
 const CONVERSATION_MAX = 40;
 const CONVERSATION_MESSAGE_CHARS = 1500;
 
-/** `read_conversation`'s lines: who, where, when and the link above each text; `focus` marked. */
-function conversationText(rows: DescribedMessage[], focus: string | null) {
-  const lines = rows.map((m) => {
+const CONVERSATION_CHARS = 16_000;
+
+/**
+ * `read_conversation`'s lines: who, where, when and the link above each text; `focus` marked. Past
+ * `CONVERSATION_CHARS` the messages farthest from `pivot` (none: from the latest) are left out, and it says so.
+ * `opens`: `expand` opens these messages, so one cut short says how to read it whole.
+ */
+function conversationText(
+  rows: DescribedMessage[],
+  { focus = null, pivot = null, opens = false }: { focus?: string | null; pivot?: Date | null; opens?: boolean },
+) {
+  const lineOf = (m: DescribedMessage) => {
     const reply = m.threadId && m.threadId !== m.id ? ", in a thread" : "";
     const at = `${m.createdAt.toISOString().slice(0, 16).replace("T", " ")} UTC`;
-    return `${m.id === focus ? "→ " : ""}${m.who} in ${m.where}${reply}, ${at} ${m.link}\n${cutText(m.body, CONVERSATION_MESSAGE_CHARS)}`;
+    // One message alone has the whole room.
+    const cap = rows.length === 1 ? CONVERSATION_CHARS - 1000 : CONVERSATION_MESSAGE_CHARS;
+    const { who, body } = noticeAsRead(m.meta, m.who) ?? m;
+    const text = cutMarked(body, cap);
+    const more = opens && body.length > cap ? ` [cut: expand ${m.id} opens it whole]` : "";
+    return `${m.id === focus ? "→ " : ""}${who} in ${m.where}${reply}, ${at} ${m.link}\n${text}${more}`;
+  };
+  const from = (pivot ?? rows.at(-1)?.createdAt ?? new Date()).getTime();
+  const near = rows
+    .map((m, i) => ({ i, line: lineOf(m), away: m.id === focus ? -1 : Math.abs(m.createdAt.getTime() - from) }))
+    .sort((a, b) => a.away - b.away || b.i - a.i);
+  let used = 0;
+  const over = near.findIndex(({ line }) => {
+    used += line.length + 2;
+    return used > CONVERSATION_CHARS;
   });
-  return untrustedBlock("workspace messages", lines.join("\n\n"), 16_000);
+  const kept = (over < 0 ? near : near.slice(0, Math.max(1, over))).sort((a, b) => a.i - b.i);
+  const [before, after] = [kept[0]?.i ?? 0, rows.length - 1 - (kept.at(-1)?.i ?? 0)];
+  const left = [before && `${before} earlier`, after && `${after} later`].filter(Boolean).join(" and ");
+  const note = left ? `\n[${left} left out for length: read them with \`around\` their time]` : "";
+  return `${untrustedBlock("workspace messages", kept.map((k) => k.line).join("\n\n"), 2 * CONVERSATION_CHARS)}${note}`;
 }
 
 /**
@@ -1370,9 +1454,13 @@ const notRequested = {
   isError: true,
 };
 
+/** A person's message without its Markdown quote lines ("Citar"): those are someone else's words, not theirs. */
+const ownLines = (body: string) => body.replace(/^[ \t]*>.*$/gm, "");
+
 /**
  * In a run that read outside content, what vouches for the text to keep (ADR 0167): `theirs` when the person's own
- * message says it in whole sentences (`saysSentences`), `agreed` when the message of this agent's they answered (the
+ * message says it in whole sentences (`saysSentences`), or when the same person's own message that this one quotes
+ * (`meta.replyTo`) does (`sourceId`: that quoted message), `agreed` when the message of this agent's they answered (the
  * one they quoted, else the one right before theirs) or a card of this run they said yes to (`agreedOnCard`) proposed
  * it, `theirs` too when one of their own recent messages here says it in whole sentences (`saidEarlier`: a rule they
  * wrote before asking why it wasn't kept), `message` when their whole message is to be kept as their words instead, and
@@ -1385,14 +1473,21 @@ async function vouchedText(
   person: string,
   words: string,
   text: string,
-): Promise<"theirs" | "agreed" | "message" | "neither"> {
-  if (saysSentences(words, text)) return "theirs";
-  const answered = await answeredProposal(ctx);
-  if (saysWords(answered.body, text)) return "agreed";
-  if (await agreedOnCard(ctx, person, text)) return "agreed";
-  if (await saidEarlier(ctx, person, text)) return "theirs";
+): Promise<{ verdict: "theirs" | "agreed" | "message" | "neither"; sourceId?: string }> {
+  if (saysSentences(words, text)) return { verdict: "theirs" };
+  const answered = await answeredProposal(ctx, person);
+  if (answered.sourceId && saysSentences(ownLines(answered.body), text))
+    return { verdict: "theirs", sourceId: answered.sourceId };
+  // A person's own quote is read like their own message, whole sentences only; never as an agent's proposal.
+  if (!answered.sourceId && saysWords(answered.body, text)) return { verdict: "agreed" };
+  if (await agreedOnCard(ctx, person, text)) return { verdict: "agreed" };
+  if (await saidEarlier(ctx, person, text)) return { verdict: "theirs" };
+  // Only an agent's quote is its proposal: the person's own quote was read above as theirs.
   // ponytail: word count tells a confirmation from a statement; a model judging the reply would catch more.
-  return answered.quoted || wordList(words).length < wordList(text).length ? "neither" : "message";
+  return {
+    verdict:
+      (answered.quoted && !answered.sourceId) || wordList(words).length < wordList(text).length ? "neither" : "message",
+  };
 }
 
 /**
@@ -1456,7 +1551,7 @@ const EARLIER_OWN_MS = 24 * 60 * 60 * 1000;
  */
 async function saidEarlier(ctx: ToolContext, person: string, text: string) {
   const rows = await ctx.db
-    .select({ body: messages.body })
+    .select({ body: ownBodySql() })
     .from(messages)
     .where(
       and(
@@ -1470,15 +1565,14 @@ async function saidEarlier(ctx: ToolContext, person: string, text: string) {
     )
     .orderBy(desc(messages.createdAt))
     .limit(EARLIER_OWN_MESSAGES);
-  // Markdown quote lines ("Citar") are someone else's words, not theirs.
-  return rows.some((r) => saysSentences(r.body.replace(/^[ \t]*>.*$/gm, ""), text));
+  return rows.some((r) => saysSentences(ownLines(r.body), text));
 }
 
 /** A person's message as a memory's text (ADR 0167): their words as written, within an item's length. */
 const quoteOf = (body: string) => cutText(body.trim(), 2000);
 
 const NOT_VOUCHED =
-  "Not saved: this conversation read outside content, so a memory keeps only text the person wrote or agreed to, and this text is not in their message, in their own messages in this channel from the last day, or in the message of yours they answered. Copy whole sentences to keep exactly as they wrote them in one of their own messages here, or show them the exact text you would save and save it once they agree.";
+  "Not saved: this conversation read outside content, so a memory keeps only text the person wrote or agreed to, and this text is not in their message, in a message of theirs they quoted, in their own messages in this channel from the last day, or in the message of yours they answered. Copy whole sentences to keep exactly as they wrote them in one of their own messages here, or show them the exact text you would save and save it once they agree.";
 
 /** The message this run answers is another agent's (`tell_agent`, `ask_agent`, a mention). */
 async function triggerFromAgent(ctx: ToolContext) {
@@ -1559,6 +1653,8 @@ async function saveForTeam(
     everywhere: boolean;
     /** The person's message it is saved from. */
     words: string;
+    /** Their message the words are in: the trigger's, or the live one it quotes. */
+    sourceId: string;
   },
 ) {
   const membership = await getMembership(ctx.db, input.person, ctx.orgId);
@@ -1591,13 +1687,13 @@ async function saveForTeam(
       subject: input.subject,
       content: input.content,
       link: input.link,
-      sourceIds: [ctx.triggerMessageId],
+      sourceIds: [input.sourceId],
       channelIds: input.everywhere ? [] : [ctx.channelId],
       trust: "high",
       evidence: [
         {
           type: "human",
-          ref: ctx.triggerMessageId,
+          ref: input.sourceId,
           at: new Date().toISOString(),
           ...(input.quoted ? { quote: true } : {}),
         },
@@ -1655,23 +1751,33 @@ async function recordSave(ctx: ToolContext, res: ConsolidateResult) {
   ]);
 }
 
+/** The same words for an id that doesn't exist and one this run may not know of. */
+const NO_MEMORY =
+  "No memory with that id that you can change here. search_context gives the ids of the ones you can; don't try this one again.";
+
+/** `expand`'s answer to an id it can't open, whatever the reason: it never tells a hidden item from a missing one. */
+const nothingToExpand: ToolOutput = {
+  content:
+    "Nothing you can open here has that id, and trying it again won't change that. expand takes the id of a memory item, of a message, or of a tool call of this run that was cut short. For what was said or done before, use read_conversation or search_context.",
+  isError: true,
+};
+
 /**
  * An item this run may change: visible here, active, and either this agent's own memory or a shared item the
  * requester administers. With no person behind the run, only what the agent or its learning wrote itself (ADR 0120).
  */
 async function changeableItem(ctx: ToolContext, id: string, requester: string | null): Promise<ContextItem | string> {
-  if (!/^[0-9a-f-]{36}$/i.test(id)) return "Not found.";
+  if (!/^[0-9a-f-]{36}$/i.test(id)) return NO_MEMORY;
   const kept = await rightHandKeeps(ctx);
   if ("refused" in kept) return kept.refused;
   const [item] = await getContextItems(ctx.db, ctx.orgId, [id]);
   const allowed = await agentVisibleChannels(ctx.db, ctx.orgId, ctx.agentId);
   if (item?.status !== "active" || item.supersededBy || !item.channelIds.every((c) => allowed.includes(c))) {
-    return "Not found.";
+    return NO_MEMORY;
   }
   if (item.agentId && item.agentId !== ctx.agentId) return "That memory belongs to another agent.";
   // The right hand is in every person's DM: of its own memory, only this person's is theirs to change.
-  if (kept.person && item.agentId && !(item.scopeType === "person" && item.scopeId === kept.person))
-    return "Not found.";
+  if (kept.person && item.agentId && !(item.scopeType === "person" && item.scopeId === kept.person)) return NO_MEMORY;
   // A rule's authority: the person who wrote this run's message, and one who may change it (`requireEdit`).
   if (item.kind === "rule") {
     const author = (await triggerPerson(ctx))?.id;
@@ -1774,13 +1880,14 @@ async function injectableChannels(
   orgId: string,
   agentId: string,
   channelId: string,
-  options: { sessions?: boolean } = {},
+  options: { sessions?: boolean; heardApart?: boolean } = {},
 ) {
   const [searched, sessions] = await Promise.all([
     agentSearchChannels(db, orgId, agentId, channelId),
     options.sessions ? sessionChannelsReadByAll(db, orgId, agentId, channelId) : [],
   ]);
-  return [...new Set([channelId, ...searched, ...sessions])];
+  const all = [...new Set([channelId, ...searched, ...sessions])];
+  return options.heardApart ? all.filter((id) => id !== channelId) : all;
 }
 
 /** How many top hits bring their linked items along, and how many each brings. */
@@ -1858,12 +1965,15 @@ export async function retrieveForRun(
      * default, and never for a background run, whose work goes on (`hand_off`) to conversations other people read.
      */
     withSessions?: boolean;
+    /** Its answer is heard apart from `channelId` (`RunAuthority`): nothing kept from there. */
+    heardApart?: boolean;
   },
 ): Promise<{ text: string; itemIds: string[]; matchedIds: string[] }> {
   const { db } = deps;
   if (!(await orgHasMemory(db, input.orgId))) return { text: "", itemIds: [], matchedIds: [] };
   const allowed = await injectableChannels(db, input.orgId, input.agentId, input.channelId, {
-    sessions: input.withSessions === true,
+    sessions: input.withSessions === true && !input.heardApart,
+    heardApart: input.heardApart,
   });
   const people = [...new Set(input.personIds ?? [])];
   // In the agents' DM nobody writes in their own name: the one person a run there is for is the one behind it.
@@ -1989,6 +2099,7 @@ export async function retrieveForRun(
   const budget = input.budgetChars ?? MEMORY_BUDGET_CHARS;
   // The fixed core first and never cut: what people said and pinned. Then what matched this request, before who
   // holds which access: the budget goes to what the run is about (ADR 0167).
+  const saidIds = new Set(said.map((i) => i.id));
   const core = new Set([...team, ...pinned, ...personal, ...said].map((i) => i.id));
   const candidates = [...team, ...pinned, ...personal, ...said, ...searched, ...own, ...holders];
   const fromDm = dm ? await Promise.all(candidates.map((i) => dm.item(i))) : null;
@@ -2003,15 +2114,15 @@ export async function retrieveForRun(
   let used = 0;
   for (const item of picked) {
     // Context on demand (ADR 0043): a long item goes in cut short; `expand` opens it in full by its id.
-    // A how-to's method is the point: it gets the room a pinned item does.
-    const room = item.pinned || isHowTo(item) ? 600 : MEMORY_ITEM_CHARS;
-    const content = item.content.replace(/\s+/g, " ");
-    const shown = content.length > room ? `${cutText(content, room)}… [more with expand]` : content;
+    // A how-to's method is the point, and so is all of what a person asked for: the room a pinned item gets.
+    const room = item.pinned || isHowTo(item) || saidIds.has(item.id) ? 600 : MEMORY_ITEM_CHARS;
+    const shown = cutExpandable(item.content.replace(/\s+/g, " "), room);
     const line = `- ${itemLabel(item, speakers.get(item.id))}${item.pinned ? " (pinned)" : ""} ${itemText(item, shown)} (id ${item.id})`;
     if (used + line.length > budget && !core.has(item.id)) continue;
     seen.add(item.id);
     lines.push(line);
-    used += line.length;
+    // What people asked for takes no room from what this request matched.
+    if (!saidIds.has(item.id)) used += line.length;
   }
   const rest = (dm ? await filterAsync(often, (i) => dm.item(i)) : often)
     .filter((i) => !seen.has(i.id))
@@ -2037,7 +2148,7 @@ const orgHasMemory = async (db: Database, orgId: string) =>
 /**
  * "# Team memory" for every run's cached prompt, under the org's context (ADR 0167): the team's rules and preferences
  * for the whole workspace, in their givers' words with who and when, the oldest first so a new one only adds to the
- * end; past `TEAM_PROMPT_CHARS` the rest by title. "" when the team keeps none.
+ * end; past `TEAM_PROMPT_CHARS` the older ones by title. "" when the team keeps none.
  */
 export async function teamMemoryForPrompt(db: Database, orgId: string): Promise<string> {
   if (!(await orgHasMemory(db, orgId))) return "";
@@ -2052,7 +2163,7 @@ export async function teamMemoryForPrompt(db: Database, orgId: string): Promise<
         teamWideSql(),
       ),
     )
-    .orderBy(asc(contextItems.createdAt))
+    .orderBy(desc(contextItems.createdAt))
     .limit(60);
   if (items.length === 0) return "";
   const speakers = await speakersOf(db, items);
@@ -2060,10 +2171,10 @@ export async function teamMemoryForPrompt(db: Database, orgId: string): Promise<
   const rest: ContextItem[] = [];
   let used = 0;
   for (const item of items) {
-    const line = `- ${itemLabel(item, speakers.get(item.id))} ${itemText(item, cutText(item.content.replace(/\s+/g, " "), 600))} (id ${item.id})`;
-    if (used + line.length > TEAM_PROMPT_CHARS) rest.push(item);
+    const line = `- ${itemLabel(item, speakers.get(item.id))} ${itemText(item, cutExpandable(item.content.replace(/\s+/g, " "), 600))} (id ${item.id})`;
+    if (used + line.length > TEAM_PROMPT_CHARS) rest.unshift(item);
     else {
-      lines.push(line);
+      lines.unshift(line);
       used += line.length;
     }
   }
@@ -2078,7 +2189,7 @@ export async function teamMemoryForPrompt(db: Database, orgId: string): Promise<
 }
 
 /** The team's memory in the cached prompt, at most (characters); the rest is named by title. */
-const TEAM_PROMPT_CHARS = 1500;
+const TEAM_PROMPT_CHARS = 6000;
 
 /** An item named in one line: its title, or a quote's own words (`isQuote`: its title is the agent's, for people). */
 const nameOf = (i: ContextItem) => (isQuote(i) ? i.content : i.title || i.content).replace(/\s+/g, " ");
@@ -2089,7 +2200,7 @@ const filterAsync = async <T>(list: T[], keep: (item: T) => Promise<boolean>) =>
 };
 
 /** A person's preferences for the agent every run reads, the newest first. */
-const SAID_IN_PROMPT = 5;
+const SAID_IN_PROMPT = 12;
 /** Its own items named by title in the "Also in your memory" line, at most. */
 const ALSO_SHOWN = 5;
 
@@ -2097,7 +2208,7 @@ const ALSO_SHOWN = 5;
 const ACCESS_IN_PROMPT = 8;
 /** Memory in a run's prompt, at most (characters), pinned items aside. */
 export const MEMORY_BUDGET_CHARS = 3500;
-/** One item's content in the prompt, at most (pinned ones: 600). */
+/** One item's content in the prompt, at most (pinned ones, how-tos and people's preferences: 600). */
 const MEMORY_ITEM_CHARS = 240;
 
 /** Two items of the same family that share this much (`overlap`) say the same thing: only the newest goes in. */
@@ -2168,7 +2279,7 @@ const STEPS_SHOWN = 5;
  * task before (the command, the address, the script), with whether the call worked. Words, not meaning: a call's
  * input is code and addresses, which full text and embeddings miss. A computer brain's own calls in a code session
  * count too, one line of work each (`cliWorkSql`, ADR 0215 §7), matched on their tool, target and what they were for.
- * ponytail: ILIKE over the agent's last 90 days of steps (bounded by its runs); index the steps if it gets slow.
+ * ponytail: ILIKE over the calls of the agent's last 90 days (bounded by its runs); a text index on them if it gets slow.
  */
 async function ownPastSteps(
   db: Database,
@@ -2203,8 +2314,20 @@ async function ownPastSteps(
           else (select (x.data->>'isError')::boolean from agent_run_steps x
             where x.run_id = s.run_id and x.kind = 'tool_result' and x.data->>'toolUseId' = s.data->>'toolUseId'
             limit 1) end as failed
-      from agent_run_steps s
-      join agent_runs r on r.id = s.run_id
+      from agent_runs r
+      -- Two reads, each by its kind's own index: an "or" of the two reads every step of every run, outputs and all.
+      cross join lateral (
+        select s.* from agent_run_steps s where s.run_id = r.id and s.kind = 'tool_call'
+          -- A call in a person's own connection, input and all, is theirs alone: never another run's to read.
+          and coalesce(s.data->>'personal', '') <> 'true'
+          and coalesce(s.data->>'name', '') not in (${sql.join(
+            STEP_NOISE.map((n) => sql`${n}`),
+            sql`, `,
+          )})
+        union all
+        -- A computer brain's own line of work: never a read, a search or its plan.
+        select s.* from agent_run_steps s where s.run_id = r.id and ${cliWorkSql("s")}
+      ) s
       where r.org_id = ${orgId}::uuid and r.agent_id = ${agentId}::uuid and r.id is distinct from ${runId || null}::uuid
         and r.channel_id in (${sql.join(
           channelIds.map((c) => sql`${c}::uuid`),
@@ -2213,15 +2336,6 @@ async function ownPastSteps(
         and r.created_at > now() - make_interval(days => ${STEP_DAYS})
         -- What a run of a confidential thread called may repeat what it read there (ADR 0190).
         and not ${confidentialThreadSql(sql`r.org_id`, sql`r.thread_root_id`)}
-        and ((s.kind = 'tool_call'
-          -- A call in a person's own connection, input and all, is theirs alone: never another run's to read.
-          and coalesce(s.data->>'personal', '') <> 'true'
-          and coalesce(s.data->>'name', '') not in (${sql.join(
-            STEP_NOISE.map((n) => sql`${n}`),
-            sql`, `,
-          )}))
-          -- A computer brain's own line of work: never a read, a search or its plan.
-          or ${cliWorkSql("s")})
         and ${score} >= ${Math.min(2, words.length)}
       -- More of the query's words first, then the newest.
       order by ${score} desc, s.created_at desc

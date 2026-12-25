@@ -1,4 +1,5 @@
 import { type Message, usePinMessage } from "@agenteschat/client";
+import { canForward } from "@agenteschat/client/lib/forward";
 import { messagePath } from "@agenteschat/client/lib/message-links";
 import { can } from "@agenteschat/client/lib/permissions";
 import { listedText } from "@agenteschat/client/lib/voice";
@@ -21,10 +22,13 @@ import {
 } from "@/lib/context-menu";
 import { publicOrigin } from "@/lib/public-origin";
 import { useToast } from "@/lib/toast";
+import { ForwardDialog } from "./ForwardDialog";
 import { CorrectionDialog } from "./MessageFeedback";
 import { selectionSource } from "./QuoteSelection";
 import { DOWN, type MessageReactionState, ReactButton, reactionOf } from "./Reactions";
 import { SaveToWikiDialog } from "./SaveToWiki";
+import { useFollowToggle } from "./threads/ThreadBits";
+import { useChannelThread } from "./threads/ThreadLines";
 
 /** A message's address (`messagePath`): its conversation, or a reply's thread, with `?m=` (it scrolls to it). */
 export const messageLink = (
@@ -90,11 +94,11 @@ export function PersonMessageActions({
 
 /**
  * A message's menu (lib/context-menu.ts), one list for its right click and its "…" (`more`): reactions with every
- * emoji, Responder, Copiar texto, Copiar link, Fixar mensagem, Salvar na wiki. With text selected in it, the
- * selection's own menu (Copiar, Citar, Responder; Salvar na wiki saves the selection). `touch` is the same menu for a long press on
- * touch, where it stands in for the bar, so an agent's reply (`feedback`) also has the bar's Não ajudou and Corrigir
- * resposta. `dialog` goes with the message. Fixar needs `post` (the server's rule) and a conversation that isn't
- * read only.
+ * emoji, Responder, Encaminhar, Seguir thread (on a thread's root), Copiar texto, Copiar link, Fixar mensagem, Salvar na wiki. With
+ * text selected in it, the selection's own menu (Copiar, Citar, Responder; Salvar na wiki saves the selection). `touch`
+ * is the same menu for a long press on touch, where it stands in for the bar, so an agent's reply (`feedback`) also has
+ * the bar's Não ajudou and Corrigir resposta. `dialog` goes with the message. Fixar needs `post` (the server's rule)
+ * and a conversation that isn't read only.
  */
 export function useMessageMenu(
   message: Message,
@@ -116,7 +120,11 @@ export function useMessageMenu(
   const [saving, setSaving] = useState<string | null>(null);
   const [correcting, setCorrecting] = useState(false);
   const [picking, setPicking] = useState(false);
+  const [forwarding, setForwarding] = useState(false);
   const pin = usePinMessage(org.id);
+  // A thread's root in the channel: whether I follow its thread (undefined: no thread under it).
+  const following = useChannelThread((view) => view?.byId.get(message.id)?.following);
+  const setFollowing = useFollowToggle();
   // An agent's chart can go on a board as a widget (ADR 0135): the first one the message has that reads as one.
   // Fast guard: skip markdown fence scanning on the ~99% of messages that contain no fenced code block.
   const chart = useMemo(
@@ -159,6 +167,29 @@ export function useMessageMenu(
         icon: "reply",
         run: () => actions.reply?.(message, "thread"),
       });
+    const forward: MenuEntry[] = canForward(message)
+      ? [
+          {
+            kind: "item",
+            id: "forward",
+            label: t("forward.action"),
+            icon: "forward",
+            run: () => setForwarding(true),
+          },
+        ]
+      : [];
+    const follow: MenuEntry[] =
+      following === undefined
+        ? []
+        : [
+            {
+              kind: "item",
+              id: "follow",
+              label: t(following ? "threads.actions.unfollow" : "threads.actions.follow"),
+              icon: "bell",
+              run: () => setFollowing(message.id, !following),
+            },
+          ];
     const copyLink: MenuEntry = {
       kind: "item",
       id: "copy-link",
@@ -224,6 +255,8 @@ export function useMessageMenu(
         more: { label: t("reactions.add"), run: () => setPicking(true) },
       },
       ...reply,
+      ...follow,
+      ...forward,
       ...(touch && options.feedback
         ? ([
             {
@@ -271,6 +304,7 @@ export function useMessageMenu(
           from={t("wiki.fromMessage", { channel: channelName })}
         />
       )}
+      {forwarding && <ForwardDialog message={message} onClose={() => setForwarding(false)} />}
       {pinningChart && chart && message.author.id && (
         <PinToDashboard
           orgId={org.id}

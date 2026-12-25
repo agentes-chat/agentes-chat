@@ -1,5 +1,5 @@
 import { and, eq, inArray, isNull, type SQL, schema, sql } from "@agenteschat/db";
-import { CYCLE_KINDS } from "@agenteschat/providers/plans";
+import { NEXT_ACCOUNT_KINDS } from "@agenteschat/providers/plans";
 import { accountServesSql, planAnswersSql } from "./serves";
 
 const { machineAccounts } = schema;
@@ -23,7 +23,7 @@ export function accountOrderSql(person: string | null): SQL[] {
  * the token). Which of those kinds a given run may take is `nextAccountKinds`'.
  */
 export const movableKindSql = and(
-  inArray(machineAccounts.kind, [...CYCLE_KINDS]),
+  inArray(machineAccounts.kind, [...NEXT_ACCOUNT_KINDS]),
   isNull(machineAccounts.provider),
   sql`${machineAccounts.authMethod} is distinct from 'api_key'`,
 ) as SQL;

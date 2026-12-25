@@ -4,6 +4,7 @@ import type { Database } from "@agenteschat/db";
 import {
   type ActionServices,
   type AiStatusDeps,
+  attachmentDisposition,
   baseUrlFor,
   type ConnectorTriggerDeps,
   closedRefusal,
@@ -99,6 +100,7 @@ export const actionServices = (deps: AppDeps): ActionServices => {
     },
     ...(deps.extras?.artifacts ? { artifacts: deps.extras.artifacts } : {}),
     hub: deps.extras?.sandbox?.machines?.hub ?? null,
+    calls: deps.extras?.calls,
   };
 };
 
@@ -199,6 +201,8 @@ export const MULTIPART_PATHS = [
   /\/organizations\/[^/]+\/channels\/[^/]+\/voice$/,
   /\/feedback\/files$/,
 ];
+/** One part of a file uploaded in parts (ADR 0328): its bytes as they are, which no page of another site can send. */
+export const FILE_PART_PATH = /\/organizations\/[^/]+\/uploads\/[^/]+\/parts\/\d+$/;
 /** Multipart overhead allowed on top of an uploaded file itself. */
 export const MULTIPART_SLACK_BYTES = 64 * 1024;
 
@@ -219,7 +223,8 @@ export function createAppRouter(deps: AppDeps) {
       c.req.method === "POST" &&
       type.startsWith("multipart/form-data") &&
       MULTIPART_PATHS.some((p) => p.test(c.req.path));
-    if (c.req.method !== "DELETE" && !type.startsWith("application/json") && !upload) {
+    const part = c.req.method === "PUT" && type === "application/octet-stream" && FILE_PART_PATH.test(c.req.path);
+    if (c.req.method !== "DELETE" && !type.startsWith("application/json") && !upload && !part) {
       return apiError(c, 415, "unsupported_media_type", "Send JSON");
     }
     return next();
@@ -376,6 +381,20 @@ export const body = <T extends z.ZodType>(schema: T) => ({
 });
 export const OrgParams = z.object({ orgId: z.uuid().openapi({ param: { name: "orgId", in: "path" } }) });
 export const noContent = { 204: { description: "Done" } };
+
+/** A download's headers: always an attachment, never sniffed as another type, never run as a page. */
+export const attachmentHeaders = (file: { contentType: string; filename: string }) => ({
+  "content-type": file.contentType,
+  "content-disposition": attachmentDisposition(file.filename),
+  "x-content-type-options": "nosniff",
+  "content-security-policy": "sandbox",
+});
+
+/** A zip's headers, for one made as it is sent: kept nowhere, its bytes left as they are. */
+export const zipHeaders = (filename: string) => ({
+  ...attachmentHeaders({ contentType: "application/zip", filename }),
+  "cache-control": "private, no-store, no-transform",
+});
 
 export const iso = (d: Date | null) => (d ? d.toISOString() : null);
 

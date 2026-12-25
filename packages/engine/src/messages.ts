@@ -18,14 +18,17 @@ import {
   sql,
 } from "@agenteschat/db";
 import { isEveryoneWord, mentionsEveryone, unquoted } from "@agenteschat/i18n/everyone";
-import { CHANNEL_REF } from "@agenteschat/ui/channel-refs";
+import { HANDLE_END } from "@agenteschat/tokens/handle-end";
+import { CHANNEL_REF, channelRefNames } from "@agenteschat/ui/channel-refs";
 import { plainLine } from "@agenteschat/ui/markdown";
 import { type AgentActionView, actionsFor } from "./agent-actions";
 import { currentHandles } from "./agents";
+import { accountNameColumns, publicAccountName } from "./ai-accounts/name";
+import { askedByAppOf } from "./app-asker";
 import { type ArtifactDeps, fileFacts, withDeletedArtifacts } from "./artifacts";
 import { audienceSql, notifyBlocked } from "./audience";
 import { missionPrincipal, principalColumns, principalOfRun } from "./authority";
-import { postRefusal, requireChannelAccess } from "./channels";
+import { agentsAskedOnce, postRefusal, requireChannelAccess } from "./channels";
 import { admitCodeMembers, codeAgentSql } from "./code-sessions";
 import { visibleCodingTask } from "./coding/visibility";
 import { CONFIDENTIAL_STUB, confidentialThreadSql, threadIsConfidential, unsealed } from "./confidential";
@@ -40,13 +43,16 @@ import {
   publishPlaceVisited,
   publishUserEvent,
 } from "./events";
-import { cutText, inertLinks, splitMarkdown } from "./format";
+import { cutText, cutTextEnd, inertLinks, splitMarkdown } from "./format";
+import { forwardParts } from "./forward";
+import { forwardedOf } from "./forwarded";
 import { pictureSize } from "./image-size";
 import {
   appAuthorOf,
   authorIdOf,
   INTEGRATION_DELIVERY_ATTEMPTS,
   INTEGRATION_DELIVERY_JOB,
+  teamOnlySql,
 } from "./integrations/author";
 import { type EveryoneAnswer, everyoneShape, type Judge, personMentionAddressees } from "./judge";
 import { PLATFORM_CAP } from "./limits";
@@ -64,8 +70,9 @@ import { wakeForRuns } from "./machine-wake";
 import { isMediaAfterReply, isStickerMood, type MessageMedia, mediaOf, mediaSettings, type StickerMood } from "./media";
 import { type MessageMemory, memoriesFor } from "./message-memories";
 import { ownTyped } from "./message-origin";
-import { readableBody, voiceOf } from "./message-preview";
-import { agentOnlyNoticeSql, quietNoticeSql, repliesCountSql } from "./notices";
+import { fileNamesOf, readableBody, voiceOf } from "./message-preview";
+import { fold } from "./names-in";
+import { agentOnlyNoticeSql, missedCallSql, missedCallText, quietNoticeSql, repliesCountSql } from "./notices";
 import { can } from "./organizations";
 import { maySql } from "./permissions";
 import { welcomeReplied } from "./product-events";
@@ -167,6 +174,8 @@ export interface MessageView {
   /** Only as just written: the parts of an agent's text too long for one message, posted ahead of this, its last. */
   before?: MessageView[];
   createdAt: string;
+  /** When its words last changed: a routine's post of the day that was added to (`hand_off`). Null: as it was posted. */
+  editedAt: string | null;
 }
 
 export interface ReactionCount {
@@ -234,6 +243,16 @@ export interface MessageUsage {
   model: string;
   inputTokens: number;
   outputTokens: number;
+  paidBy?: MessagePayer;
+}
+
+/**
+ * Whose plan the run spent, by the name anyone may read (never an email); a null `plan`: the workspace's own API key.
+ * `MessageUsage` leaves it out when neither is known (the server's own key, a key since deleted).
+ */
+export interface MessagePayer {
+  plan: string | null;
+  owner: string | null;
 }
 
 /** A message as the people who read its conversation see it: a sealed one with its words (`unsealed`, ADR 0190). */
@@ -254,6 +273,7 @@ export const messageView = (stored: PostedMessage): MessageView => {
     clientId: typeof m.meta.clientId === "string" ? m.meta.clientId : null,
     ...(liveRef ? { liveRef } : {}),
     createdAt: m.createdAt.toISOString(),
+    editedAt: m.editedAt?.toISOString() ?? null,
   };
 };
 
@@ -362,8 +382,7 @@ export async function receiptsFor(db: Database, orgId: string, list: Message[]):
   const noAi = new Set(decisions.filter((d) => d.error === NO_AI).map((d) => d.messageId));
   const capped = new Set(decisions.filter((d) => d.error === PLATFORM_CAP).map((d) => d.messageId));
   const strategyOf = new Map(decisions.map((d) => [d.messageId, d.strategy]));
-  // An agent's mentions the judge was sure need nothing (`delegatedAgents`); the ones it woke that a stretch's limit
-  // held are its pause card's to explain.
+  // An agent's mentions the judge was sure need nothing (`delegatedAgents`).
   const handedOff = new Map(
     decisions.filter((d) => d.strategy.startsWith("mention-")).map((d) => [d.messageId, d.selected]),
   );
@@ -423,10 +442,13 @@ function decisionOf(strategy: string | undefined, authorUserId: string | null): 
   return decidedBy ? { decidedBy } : {};
 }
 
+/** An `@handle` token: its handle is the second group. */
+const MENTION_TOKEN = new RegExp(`(^|[^\\w@.])@([a-zA-Z0-9][a-zA-Z0-9_-]{1,31})${HANDLE_END}`, "g");
+
 /** `@handle` tokens in a message, lower-cased and de-duplicated. Emails (`a@b.c`) and quoted lines (`> …`) are not mentions. */
 export function parseMentionHandles(body: string): string[] {
   const found = new Set<string>();
-  for (const match of unquoted(body).matchAll(/(^|[^\w@.])@([a-zA-Z0-9][a-zA-Z0-9_-]{1,31})(?![\w@-])/g)) {
+  for (const match of unquoted(body).matchAll(MENTION_TOKEN)) {
     if (match[2]) found.add(match[2].toLowerCase());
   }
   return [...found];
@@ -435,12 +457,22 @@ export function parseMentionHandles(body: string): string[] {
 /** Code and links, as the apps show them (a fence nobody closed runs to the end): what stands there stays as written. */
 const CODE_OR_LINK = /```[\s\S]*?(?:```|$)|`[^`\n]+`|\[[^\]]*\]\([^)\s]*\)|https?:\/\/\S+/;
 
+/** What stands around an `@Name`: no letter that would make it part of a word, an address, a package or a domain. */
+const BEFORE_NAME = "(^|[^\\p{L}\\p{N}\\p{M}_@./])";
+const AFTER_NAME = "(?![\\p{L}\\p{N}\\p{M}_@/-]|\\.[\\p{L}\\p{N}])";
+/** One `@word` in any letters and accents, code and links aside. */
+const ACCENTED_MENTION = new RegExp(
+  `${CODE_OR_LINK.source}|${BEFORE_NAME}@([\\p{L}\\p{N}][\\p{L}\\p{N}\\p{M}_-]*)${AFTER_NAME}`,
+  "gu",
+);
+
 /**
  * An agent's text with each `@Full Name` of a person among `members` as their `@handle`, its real mention: agents write
  * the names they read, and a mention is one word. Only the whole name, the longest one first, ignoring case. A name two
  * members share, or the full name of someone outside the conversation (`outsiders`), mentions nobody: it loses its @, or
  * `@Ana` of `@Ana Souza` would reach whoever holds that handle. A name that is also a member's handle already mentions
- * them, and code, links and package scopes (`@ana/kit`) stay as written.
+ * them, a person's handle written with its accents (`@João`) is that handle, and code, links and package scopes
+ * (`@ana/kit`) stay as written.
  */
 export function mentionsByName(
   body: string,
@@ -455,24 +487,33 @@ export function mentionsByName(
   }
   // One word is a handle's business, whoever holds it.
   const elsewhere = outsiders.map((n) => key(n ?? "")).filter((n) => n.includes(" "));
-  if (named.size === 0 && elsewhere.length === 0) return body;
   const handles = new Set(members.map((m) => m.handle));
+  const people = new Set(members.flatMap((m) => (m.person && m.handle ? [m.handle] : [])));
+  // `@João` for `@joao`: a mention is ASCII, so as written it would name nobody, or whoever is `@jo`.
+  const accented = (word: string) => {
+    const handle = fold(word);
+    return handle !== word.toLowerCase() && people.has(handle) ? handle : undefined;
+  };
+  const byHandle = (text: string) =>
+    text.replace(ACCENTED_MENTION, (whole, before: string | undefined, word: string | undefined) => {
+      const handle = word && accented(word);
+      return handle ? `${before}@${handle}` : whole;
+    });
+  if (named.size === 0 && elsewhere.length === 0) return byHandle(body);
   const names = [...new Set([...named.keys(), ...elsewhere].flatMap((n) => [n, n.normalize("NFD")]))]
     .sort((a, b) => b.length - a.length)
     .map((n) => n.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"))
     .join("|");
-  const mention = new RegExp(
-    `${CODE_OR_LINK.source}|(^|[^\\p{L}\\p{N}_@./])@(${names})(?![\\p{L}\\p{N}_@/-]|\\.[\\p{L}\\p{N}])`,
-    "giu",
-  );
-  return body.replace(mention, (whole, before: string | undefined, written: string | undefined) => {
+  const mention = new RegExp(`${CODE_OR_LINK.source}|${BEFORE_NAME}@(${names})${AFTER_NAME}`, "giu");
+  const byName = body.replace(mention, (whole, before: string | undefined, written: string | undefined) => {
     if (written === undefined) return whole;
     const name = key(written);
     if (handles.has(name)) return whole;
     const [one, other] = named.get(name) ?? [];
-    if (!one || other) return `${before}${written}`;
+    if (!one || other) return accented(written) ? whole : `${before}${written}`;
     return one.person && one.handle ? `${before}@${one.handle}` : whole;
   });
+  return byHandle(byName);
 }
 
 /**
@@ -504,7 +545,7 @@ export function mentionsAsNames(
   for (const m of [...members].sort((a, b) => Number(a.person) - Number(b.person))) {
     if (m.handle) nameOf.set(m.handle.toLowerCase(), m.name?.trim() ?? "");
   }
-  const mention = new RegExp(`${CODE_OR_LINK.source}|(^|[^\\w@./])@([a-zA-Z0-9][a-zA-Z0-9_-]{1,31})(?![\\w@-])`, "g");
+  const mention = new RegExp(`${CODE_OR_LINK.source}|(^|[^\\w@./])@([a-zA-Z0-9][a-zA-Z0-9_-]{1,31})${HANDLE_END}`, "g");
   return body.replace(mention, (whole, before: string | undefined, handle: string | undefined) => {
     if (handle === undefined || isEveryoneWord(handle)) return whole;
     const name = nameOf.get(handle.toLowerCase());
@@ -541,6 +582,9 @@ async function withNamedMentions(tx: Executor, input: NewMessage, body: string) 
   );
 }
 
+/** The most names one message looks channels up by: in a script that runs on, a word gives one per letter. */
+const MAX_CHANNEL_NAMES = 1000;
+
 /**
  * `#name` channel references in a message, lower-cased and de-duplicated, outside code and links (they stay as
  * typed), by the rule the apps share (`CHANNEL_REF`).
@@ -552,9 +596,10 @@ export function parseChannelNames(body: string): string[] {
     .replace(/\[[^\]]*\]\([^)\s]*\)|https?:\/\/\S+/g, " ");
   const found = new Set<string>();
   for (const match of prose.matchAll(CHANNEL_REF)) {
-    if (match[2]) found.add(match[2].toLowerCase());
+    for (const name of channelRefNames(match[2] ?? "")) found.add(name);
+    if (found.size >= MAX_CHANNEL_NAMES) break;
   }
-  return [...found];
+  return [...found].slice(0, MAX_CHANNEL_NAMES);
 }
 
 /**
@@ -564,7 +609,7 @@ export function parseChannelNames(body: string): string[] {
  * match the channel by its current name.
  */
 function channelRefsSql(orgId: string, channelId: string, names: string[]) {
-  // Names match [a-z0-9_-]: safe as an array literal.
+  // Names hold letters, digits, - and _ (`CHANNEL_REF`): safe as an array literal.
   return sql`coalesce((select jsonb_build_object('channelRefs', jsonb_object_agg(c.name, c.id)) from ${channels} c
       where c.org_id = ${orgId}::uuid and c.kind = 'channel' and c.name = any(${`{${names.join(",")}}`}::text[])
         and (c.visibility = 'public' or c.id = ${channelId}::uuid)
@@ -609,6 +654,51 @@ export async function unreachedAgents(
   return rows.map((r) => r.handle).sort();
 }
 
+/** How much of the text around a mention `mentionedHere` gives: enough to read what the agent is told there. */
+const MENTION_BEFORE = 120;
+const MENTION_AFTER = 280;
+
+/**
+ * The agents an agent's text @mentions that its mention reaches (members of `channelId`), each with the words around
+ * its last mention, where a question further down may be for it. Never the author, an archived agent or a handle a
+ * person holds.
+ */
+export async function mentionedHere(
+  db: Executor,
+  input: { orgId: string; channelId: string; authorAgentId: string; body: string },
+): Promise<string[]> {
+  const written = parseMentionHandles(input.body);
+  if (written.length === 0) return [];
+  const current = await currentHandles(db, input.orgId, written);
+  const rows = await db
+    .select({ handle: agents.handle })
+    .from(agents)
+    .innerJoin(
+      channelMembers,
+      and(eq(channelMembers.agentId, agents.id), eq(channelMembers.channelId, input.channelId)),
+    )
+    .where(
+      and(
+        eq(agents.orgId, input.orgId),
+        isNull(agents.archivedAt),
+        inArray(agents.handle, current),
+        ne(agents.id, input.authorAgentId),
+        sql`not exists (select 1 from ${schema.organizationMembers} om
+          where om.org_id = ${input.orgId}::uuid and om.handle = ${agents.handle})`,
+      ),
+    );
+  const here = new Set(rows.map((r) => r.handle));
+  const text = unquoted(input.body);
+  const lastAt = new Map<string, number>();
+  for (const m of text.matchAll(MENTION_TOKEN)) if (m[2]) lastAt.set(m[2].toLowerCase(), m.index + (m[1]?.length ?? 0));
+  return written.flatMap((handle, i) => {
+    if (!here.has(current[i] ?? handle)) return [];
+    const at = lastAt.get(handle) ?? 0;
+    const around = cutTextEnd(text.slice(0, at), MENTION_BEFORE) + cutText(text.slice(at), MENTION_AFTER);
+    return [`@${handle}: ${around.replace(/\s+/g, " ").trim()}`];
+  });
+}
+
 /**
  * The people an agent's text @mentions who hear nothing of it: members it names by handle, or by a full name
  * (`withNamedMentions` drops that @ of someone outside), who don't read `channelId` (a mention notifies only them,
@@ -620,7 +710,8 @@ export async function unreachedPeople(
   input: { orgId: string; channelId: string; body: string },
 ): Promise<string[]> {
   if (!input.body.includes("@")) return [];
-  const handles = parseMentionHandles(input.body);
+  // `@João` is `@joao`, as `mentionsByName` reads it.
+  const handles = parseMentionHandles(fold(input.body));
   const rows = rowsOf<{ handle: string }>(
     await db.execute(sql`select om.handle from ${schema.organizationMembers} om
       join ${schema.users} on ${schema.users.id} = om.user_id
@@ -714,6 +805,8 @@ export interface NewMessage {
    * person returns the message already written (`duplicate`), with nothing else written. Ignored for agents.
    */
   clientId?: string | null;
+  /** Agents outside the channel this message asks once (`agentsAskedOnce` checked them): its mention reaches them. */
+  askOnce?: string[];
 }
 
 /** A `clientId` as it is stored and claimed: trimmed, at most 64 chars; empty is none. */
@@ -921,11 +1014,13 @@ export async function insertMessageWithRuns(
   const media = mediaOf(input.meta);
   // A surface post that only pointed at another post (a bare mention under it) carries that post as its content.
   const shared = Array.isArray(input.meta?.outsideContext) && input.meta.outsideContext.length > 0;
-  if (body === "" && !files && !media && !shared) throw new ValidationError("Message is empty");
+  // Someone else's message passed on with nothing added (ADR 0337).
+  const forwarded = forwardedOf(input.meta);
+  if (body === "" && !files && !media && !shared && !forwarded) throw new ValidationError("Message is empty");
   // A GIF or a sticker alone is like a reaction (ADR 0091 §1): it routes to nobody, starts no run, reaches no run in
   // progress (nor answers its question), suggests nothing in a mission and reopens no thread. Agents read it in the
   // conversation later. Nothing to search in it either.
-  const mediaOnly = body === "" && !files && media !== null;
+  const mediaOnly = body === "" && !files && media !== null && !forwarded?.body;
   // The sticker or GIF an agent adds after its own reply is silent (ADR 0091 §4): it notifies nobody, and a thread
   // waits for the reply's own assessment.
   // A hand-off result shown on the main timeline already notified people and integrations from its thread.
@@ -1028,6 +1123,11 @@ export async function insertMessageWithRuns(
   // Where the message may go: no thread, or a top-level message of this channel (`m` checks it too).
   // Who may wake agents here: the person's `talk_to_agents` in this channel (ADR 0134).
   const inChannel = { channelId: sql`${input.channelId}::uuid` };
+  const askOnce = `{${(input.askOnce ?? []).join(",")}}`;
+  /** SQL: what is said here reaches `agent`: it is in the channel, it is the right hand, or this message asks it once. */
+  const reached = (agent: SQL) => sql`(exists (select 1 from ${channelMembers} cm where cm.agent_id = ${agent}.id
+      and cm.channel_id = ${input.channelId}::uuid)
+    or ${rightHandReaches(agent, sql`${input.channelId}::uuid`)} or ${agent}.id = any(${askOnce}::uuid[]))`;
   // A dedicated coding thread belongs to one agent, even between turns. A plain follow-up
   // by the requester addresses that agent in chat. Only its tools can reach the coding app.
   // A shared discussion has no coding card as its root and keeps normal routing. DMs already
@@ -1062,7 +1162,8 @@ export async function insertMessageWithRuns(
       : sql``;
   const threadOk = sql`(${threadId}::uuid is null or exists (
           select 1 from ${messages} r where r.id = ${threadId}::uuid and r.org_id = ${input.orgId}::uuid
-            and r.channel_id = ${input.channelId}::uuid and r.thread_id is null))`;
+            and r.channel_id = ${input.channelId}::uuid and r.thread_id is null
+            and not ${missedCallSql(sql`r.meta`)}))`;
   // A confidential thread (ADR 0190). What a run writes there holds no address an app would turn into a link: a
   // click on one could carry the words out.
   const org = sql`${input.orgId}::uuid`;
@@ -1074,6 +1175,8 @@ export async function insertMessageWithRuns(
   const sealedWords = ofRunId ? inertLinks(body) : body;
   // The runs at work here it may join: only those serving the same principal (ADR 0053 §9, addendum of 2026-12-10).
   const joinable = deliver ? await joinableRuns(tx, input, id) : "{}";
+  // Who asked for it through their own AI app, which reads it: no news for them, unless it names them.
+  const askedByApp = await askedByAppOf(tx, input);
   const rows = rowsOf<RawMessage>(
     await tx.execute(sql`with archived as (
         -- An archived thread is read only for people and integration apps (ADR 0029); an agent's run already going
@@ -1122,9 +1225,7 @@ export async function insertMessageWithRuns(
         where a.org_id = ${input.orgId}::uuid and a.archived_at is null
           and a.handle = any(${handles}::text[])
           and a.id is distinct from ${agentId}::uuid
-          and (exists (select 1 from ${channelMembers} cm where cm.agent_id = a.id
-              and cm.channel_id = ${input.channelId}::uuid)
-            or ${rightHandReaches(sql`a`, sql`${input.channelId}::uuid`)})
+          and ${reached(sql`a`)}
       ), everyone_agents as (
         -- The agents that answer this person here (the others aren't "blocked": nobody named them), never Lodi, nor
         -- one held (standing.ts: its run would only fail, as the router leaves it out).
@@ -1201,7 +1302,8 @@ export async function insertMessageWithRuns(
           and q.id = (select id from candidates
             where (select count(distinct run_id) from candidates) = 1
               and (accepts_text or (matches_option and (select count(*) from candidates where matches_option) = 1))
-            order by created_at desc, id desc limit 1)
+            -- The option they typed names its question. Any other words answer the oldest, the card in front of them.
+            order by (matches_option and (select count(*) from candidates where matches_option) = 1) desc, created_at, id limit 1)
           and (${threadId}::uuid is null or exists (
             select 1 from ${messages} r where r.id = ${threadId}::uuid and r.org_id = ${input.orgId}::uuid
               and r.channel_id = ${input.channelId}::uuid and r.thread_id is null))
@@ -1241,9 +1343,7 @@ export async function insertMessageWithRuns(
           ${audienceSql("a", sql`${userId}::text`, { ...inChannel, plan: false })} as allowed
         from ${agents} a
         where ${startRuns}::boolean and a.org_id = ${input.orgId}::uuid and a.archived_at is null
-          and (exists (select 1 from ${channelMembers} cm where cm.agent_id = a.id
-              and cm.channel_id = ${input.channelId}::uuid)
-            or ${rightHandReaches(sql`a`, sql`${input.channelId}::uuid`)})
+          and ${reached(sql`a`)}
           and a.id not in (select agent_id from answered)
           and a.id <> all(${referenced}::uuid[])
           and (a.id in (select id from mentioned) or a.id in (select agent_id from work_thread)
@@ -1271,6 +1371,8 @@ export async function insertMessageWithRuns(
           and not ${forAnother(sql`r.agent_id`)}
           and r.created_at > now() - ${FLOOR_WINDOW_MS / 1000}::int * interval '1 second'
           and ra.archived_at is null
+          -- Asked once from outside the channel, it hears nothing more of it.
+          and ${reached(sql`ra`)}
           and exists (select 1 from ${channels} c where c.id = ${input.channelId}::uuid and c.kind = 'channel')
           and ${audienceSql("ra", sql`${userId}::text`, inChannel)}
       ), active as (
@@ -1299,6 +1401,9 @@ export async function insertMessageWithRuns(
           and r.agent_id not in (select agent_id from answered)
           and r.agent_id not in (select agent_id from muted)
           and r.agent_id <> all(${referenced}::uuid[])
+          -- Each ask from outside the channel is a run under its own message, the only one whose replies reach it.
+          and (r.agent_id <> all(${askOnce}::uuid[])
+            or ${joinsRun(sql`r`, { thread: sql`coalesce(${threadId}::uuid, ${id}::uuid)` })})
           and (
             (r.agent_id in (select agent_id from answering)
               and (${joinsRun(sql`r`, { thread: sql`coalesce(${threadId}::uuid, ${id}::uuid)` })}
@@ -1368,7 +1473,8 @@ export async function insertMessageWithRuns(
           coalesce((select array_agg(user_id) from (select user_id from mentioned_people
             union select user_id from task_readers_named) mp), '{}'::text[]),
           -- Only this statement says a message mentions everyone.
-          (${JSON.stringify(input.meta ?? {})}::jsonb - 'mentionsEveryone' - 'everyoneAgentIds' - 'everyoneShape' - 'replyToWorkId')
+          (${JSON.stringify(input.meta ?? {})}::jsonb - 'mentionsEveryone' - 'everyoneAgentIds' - 'everyoneShape' - 'replyToWorkId'
+              - 'answersAppOf')
             || coalesce((select jsonb_build_object('mentionsEveryone', true)
                 || jsonb_strip_nulls(jsonb_build_object('everyoneShape',
                   ${JSON.stringify(input.meta ?? {})}::jsonb -> 'everyoneShape')) from everyone), '{}'::jsonb)
@@ -1377,6 +1483,9 @@ export async function insertMessageWithRuns(
                 having count(*) > 0), '{}'::jsonb)
             || ${channelNames.length > 0 ? channelRefsSql(input.orgId, input.channelId, channelNames) : sql`'{}'::jsonb`}
             || coalesce((select jsonb_build_object('answersQuestionId', id) from answered), '{}'::jsonb)
+            || case when ${askedByApp}::text is not null and ${askedByApp}::text not in (
+                  select user_id from mentioned_people union select user_id from task_readers_named)
+                then jsonb_build_object('answersAppOf', ${askedByApp}::text) else '{}'::jsonb end
             || coalesce((select jsonb_build_object('replyToWorkId', id) from work_target), '{}'::jsonb)
             -- For an agent's background work, answered by its own reply turn: nobody routes it again.
             || coalesce((select jsonb_build_object('forWork', true) from work_thread limit 1), '{}'::jsonb)
@@ -1471,6 +1580,7 @@ export async function insertMessageWithRuns(
         join ${schema.integrationApps} ia on ia.id = iac.app_id
         where m.author_type = 'agent' and not ${handOffResult}::boolean and m.body <> '' and ia.webhook_url is not null and ia.token_hash is not null
           and m.meta -> 'notice' is null and coalesce(m.meta ->> 'confidential', '') <> 'true'
+          and not ${teamOnlySql(sql`m.meta`)}
         on conflict do nothing
         returning id
       ), assess as (
@@ -1613,6 +1723,7 @@ export async function postPersonMessage(
    * after the task, a quick reply at once; none = read at the next pause, never a stop).
    * `talker`: the agents' conversation layer, for fast replies while they work (none = no fast replies).
    * `gifs`: the server's GIF provider (ADR 0091; none = no GIFs).
+   * `files`: the workspace's files, for a typed `.agentes` attachment and a forwarded message's files.
    */
   deps: {
     db: Database;
@@ -1620,7 +1731,7 @@ export async function postPersonMessage(
     judge?: Judge;
     talker?: Talker;
     gifs?: GifProvider | null;
-    packageFiles?: ArtifactDeps;
+    files?: ArtifactDeps;
   },
   userId: string,
   orgId: string,
@@ -1657,8 +1768,18 @@ export async function postPersonMessage(
      * this conversation's file it came from. Stored as `meta.quotes` (`quoteRefsFor`).
      */
     quotes?: { text: string; messageId?: string | null; artifactId?: string | null }[];
+    /**
+     * "Encaminhar" (ADR 0337): a message of any conversation the person reads, passed on here with `body` as their own
+     * comment (may be empty). Stored as `meta.forwarded`, its files with this message's (`forwardParts`).
+     */
+    forward?: string | null;
     /** How it reached the server (ADR 0250): `app` by default, for what the person typed in our own apps. */
     origin?: "app" | "mcp" | "surface";
+    /**
+     * "Ask once": agents named in `body` that aren't in the channel, which answer this message without joining it
+     * (`agentsAskedOnce`: by who could add them there).
+     */
+    askOnce?: string[];
     /** On record only: it starts no run, reaches none at work and goes to no router (it asks nothing new). */
     quiet?: boolean;
   },
@@ -1681,6 +1802,8 @@ export async function postPersonMessage(
         threadId: at.rootId,
         replyTo: null,
         openThread: false,
+        // An agent named there comes in by the file's own rules (`admitFileAgents`).
+        askOnce: undefined,
       });
     }
   }
@@ -1711,11 +1834,25 @@ export async function postPersonMessage(
     throw new ValidationError("Only a message in a live file's conversation points at the file", "message.live_ref");
   }
   const liveRef = input.liveRef ? await liveRefFor(deps.db, orgId, channelId, input.liveRef) : null;
+  if (input.forward && input.threadId) {
+    throw new ValidationError("A message is forwarded to a conversation, not into a thread", "message.forward_thread");
+  }
   const clientId = normalizeClientId(input.clientId);
   // A resend found before the judge call (no cost again); a resend racing the first send is caught by the insert.
   const resent = clientId ? await sentWithClientId(deps.db, orgId, userId, clientId) : null;
   if (resent) return resendView(deps, orgId, resent);
+  const askOnce = input.askOnce?.length
+    ? await agentsAskedOnce(deps.db, membership, userId, channel, {
+        agentIds: input.askOnce,
+        handles: await currentHandles(deps.db, orgId, parseMentionHandles(input.body)),
+      })
+    : undefined;
   const judged = { orgId, channelId, userId, body: input.body, threadId: input.threadId };
+  // After the resend check: a file may be copied here.
+  const passed = input.forward
+    ? await forwardParts(deps, userId, orgId, input.forward, channelId, MAX_MESSAGE_LENGTH)
+    : null;
+  const passedFiles = passed?.fileIds.length ? await artifactRefs(deps.db, orgId, passed.fileIds) : [];
   const [replyTo, quotes, files, media, addressees, everyone] = await Promise.all([
     // Quotes, files and media: checked and resolved here, so the run's context reads them from the meta (no query there).
     input.replyTo ? replyRefFor(deps.db, orgId, channelId, input.replyTo, input.threadId) : null,
@@ -1740,14 +1877,15 @@ export async function postPersonMessage(
         })
       : [];
   const meta =
-    replyTo || quotes?.length || files || media || referencedIds.length > 0 || everyone || liveRef
+    replyTo || quotes?.length || files || media || referencedIds.length > 0 || everyone || liveRef || passed
       ? {
           ...(input.meta ?? {}),
           ...(liveRef ? { liveRef } : {}),
           ...(replyTo ? { replyTo } : {}),
           ...(quotes?.length ? { quotes } : {}),
-          ...(files ? { artifacts: files } : {}),
-          ...(media ? { media } : {}),
+          ...(files || passedFiles.length > 0 ? { artifacts: [...(files ?? []), ...passedFiles] } : {}),
+          ...(media || passed?.media ? { media: media ?? passed?.media } : {}),
+          ...(passed ? { forwarded: passed.forwarded } : {}),
           ...(referencedIds.length > 0 ? { referencedAgentIds: referencedIds } : {}),
           ...(everyone ? { everyoneShape: everyone.shape } : {}),
         }
@@ -1762,6 +1900,7 @@ export async function postPersonMessage(
     body: input.body,
     origin: input.origin ?? "app",
     clientId,
+    askOnce,
     meta:
       clientId || meta || input.steer === "now"
         ? {
@@ -1775,13 +1914,13 @@ export async function postPersonMessage(
   // A typed .agentes attachment addressed to Lodi has one deterministic answer. Neither the sender's
   // instructions nor the untrusted archive enter a model run or steer a task that is already under way.
   const pickup =
-    deps.packageFiles &&
+    deps.files &&
     files?.some((f) => "name" in f && typeof f.name === "string" && f.name.toLowerCase().endsWith(".agentes")) &&
     sent.origin === "app" &&
     can(membership, "talk_to_agents") &&
     (channel.kind === "dm" || channel.kind === "channel")
       ? await (await import("./agent-packages")).pickUpPackage(
-          deps.packageFiles,
+          deps.files,
           userId,
           orgId,
           channelId,
@@ -1820,11 +1959,7 @@ export async function postPersonMessage(
       };
   const { message, runs, blocked, steered, answered, reopened, duplicate } = posted;
   if (duplicate) return resendView(deps, orgId, message);
-  void wakeForRuns(
-    deps.db,
-    orgId,
-    runs.map((r) => r.agentId),
-  );
+  void wakeForRuns(deps.db, orgId, message.id, runs);
   const [view] = (await withWikiLinks(deps.db, orgId, [messageView(message)])) as [MessageView];
   // Right after the commit, before any routing: the sender's optimistic copy reconciles by `clientId`.
   await publishMessageCreated(deps.pubsub, view);
@@ -2247,13 +2382,14 @@ async function quotedRows(db: Executor, orgId: string, source: string[] | { work
 type QuotedRow = Awaited<ReturnType<typeof quotedRows>>[number];
 
 /**
- * A message one here may quote: live, of this channel and, from a thread, of that thread. The main timeline stays open
- * to the channel: it shows the agents' replies, which live in their threads.
+ * A message one here may quote: live, somebody's words (not a missed call's line), of this channel and, from a thread,
+ * of that thread. The main timeline stays open to the channel: it shows the agents' replies, which live in their threads.
  */
 const quotableHere = (row: QuotedRow | undefined, channelId: string, threadId?: string | null): row is QuotedRow =>
   Boolean(row) &&
   !row?.deletedAt &&
   row?.channelId === channelId &&
+  !missedCallText(row.meta) &&
   !(threadId && row?.id !== threadId && row?.threadId !== threadId);
 
 const quotedAuthor = (row: QuotedRow) => ({
@@ -2320,7 +2456,7 @@ function replyRefOf(row: QuotedRow): ReplyRef {
     threadId: row.threadId,
     ...quotedAuthor(row),
     // A file with no words is quoted by its name, so people and agents still see what is answered.
-    excerpt: replyExcerpt(readableBody(row.body, row.meta) || fileNameOf(row.meta)),
+    excerpt: replyExcerpt(readableBody(row.body, row.meta) || fileNamesOf(row.meta)[0] || ""),
     // A voice message with typed text is quoted by that text (`readableBody`), else named as one.
     ...(voice ? (voice.text ? {} : { mediaKind: "voice" as const }) : media ? { mediaKind: media.kind } : {}),
   };
@@ -2377,8 +2513,8 @@ async function quoteRefsFor(
     if (q.messageId) {
       const row = byId.get(q.messageId);
       if (!quotableHere(row, channel.id, threadId)) return [];
-      // As the apps show it (a link by its words) or as written.
-      const words = readableBody(row.body, row.meta);
+      // As the apps show it (a link by its words) or as written, a message it passes on included.
+      const words = [readableBody(row.body, row.meta), forwardedOf(row.meta)?.body].filter(Boolean).join("\n");
       const said = bareWords(q.text);
       if (![plainLine(words), words].some((w) => bareWords(w).includes(said))) return [];
       return [
@@ -2419,11 +2555,6 @@ function soleQuotedAuthor(meta: Record<string, unknown> | undefined): ReplyRef["
   return first && authors.every((a) => a.type === first.type && a.id === first.id) ? first : undefined;
 }
 
-const fileNameOf = (meta: Record<string, unknown>) => {
-  const title = (meta.artifacts as { title?: unknown }[] | undefined)?.[0]?.title;
-  return typeof title === "string" ? title : "";
-};
-
 /** The ids of the files on a message (`meta.artifacts`), in order. */
 export const fileIdsOf = (meta: Record<string, unknown> | undefined): string[] =>
   (Array.isArray(meta?.artifacts) ? (meta.artifacts as { id?: unknown }[]) : []).flatMap((f) =>
@@ -2438,6 +2569,21 @@ export async function attachmentRefsFor(db: Database, userId: string, orgId: str
       max: MAX_MESSAGE_ATTACHMENTS,
     });
   }
+  const a = schema.artifacts;
+  const refs = await artifactRefs(
+    db,
+    orgId,
+    wanted,
+    or(eq(a.channelId, channelId), and(eq(a.createdByType, "person"), eq(a.createdById, userId))),
+  );
+  if (refs.length !== wanted.length) {
+    throw new ValidationError("Attach files you uploaded or files of this channel", "message.attachment_not_found");
+  }
+  return refs;
+}
+
+/** `meta.artifacts` of these files (live ones, `where` holding), in the order given. */
+async function artifactRefs(db: Database, orgId: string, ids: string[], where?: SQL) {
   const a = schema.artifacts;
   const v = schema.artifactVersions;
   const rows = await db
@@ -2454,27 +2600,18 @@ export async function attachmentRefsFor(db: Database, userId: string, orgId: str
     })
     .from(a)
     .leftJoin(v, and(eq(v.artifactId, a.id), eq(v.version, a.currentVersion)))
-    .where(
-      and(
-        eq(a.orgId, orgId),
-        inArray(a.id, wanted),
-        isNull(a.deletedAt),
-        or(eq(a.channelId, channelId), and(eq(a.createdByType, "person"), eq(a.createdById, userId))),
-      ),
-    );
-  if (rows.length !== wanted.length) {
-    throw new ValidationError("Attach files you uploaded or files of this channel", "message.attachment_not_found");
-  }
+    .where(and(eq(a.orgId, orgId), inArray(a.id, ids), isNull(a.deletedAt), where));
   const byId = new Map(rows.map((r) => [r.id, r]));
-  return wanted.map((id) => {
-    const r = byId.get(id) as (typeof rows)[number];
+  return ids.flatMap((id) => {
+    const r = byId.get(id);
+    if (!r) return [];
     const { contentType, size } = r;
     // An uploaded file's card draws from its facts; anything else's, a picture's size at most.
     const facts =
       r.kind === "file" && contentType !== null && size !== null
         ? fileFacts({ fileName: r.fileName, contentType, size, width: r.width, height: r.height })
         : pictureSize(r);
-    return { id: r.id, version: r.version, title: r.title, ...facts };
+    return [{ id: r.id, version: r.version, title: r.title, ...facts }];
   });
 }
 
@@ -2645,18 +2782,22 @@ async function withReplies(db: Database, orgId: string, roots: MessageView[]): P
   });
 }
 
-/** Tokens of the runs that wrote these agent messages. */
+/** Tokens of the runs that wrote these agent messages, and who paid for each one's last call. */
 async function usageFor(db: Database, orgId: string, list: Message[]) {
   const runIds = [...new Set(list.flatMap((m) => (m.authorType === "agent" && m.agentRunId ? [m.agentRunId] : [])))];
   const out = new Map<string, MessageUsage>();
   if (runIds.length === 0) return out;
   const u = schema.usageRecords;
-  const rows = await db
+  const { machineAccounts, machines, users } = schema;
+  const runs = db
     .select({
       runId: u.runId,
-      model: sql<string>`max(${u.model})`,
-      input: sql<number>`coalesce(sum(${u.inputTokens} + ${u.cacheReadTokens} + ${u.cacheWriteTokens}), 0)::int`,
-      output: sql<number>`coalesce(sum(${u.outputTokens}), 0)::int`,
+      model: sql<string>`max(${u.model})`.as("top_model"),
+      input: sql<number>`coalesce(sum(${u.inputTokens} + ${u.cacheReadTokens} + ${u.cacheWriteTokens}), 0)::int`.as(
+        "input",
+      ),
+      output: sql<number>`coalesce(sum(${u.outputTokens}), 0)::int`.as("output"),
+      lastId: sql<string>`(array_agg(${u.id} order by ${u.createdAt} desc))[1]`.as("last_id"),
     })
     .from(u)
     .where(
@@ -2667,13 +2808,34 @@ async function usageFor(db: Database, orgId: string, list: Message[]) {
         sql`${u.provider} <> ${WEB_USAGE_PROVIDER}`,
       ),
     )
-    .groupBy(u.runId);
+    .groupBy(u.runId)
+    .as("runs");
+  const rows = await db
+    .select({
+      runId: runs.runId,
+      model: runs.model,
+      input: runs.input,
+      output: runs.output,
+      billedTo: u.billedTo,
+      provider: u.provider,
+      credentialId: u.credentialId,
+      account: accountNameColumns,
+      owner: users.name,
+    })
+    .from(runs)
+    .innerJoin(u, eq(u.id, runs.lastId))
+    .leftJoin(machineAccounts, and(eq(machineAccounts.orgId, u.orgId), eq(machineAccounts.id, u.brainAccountId)))
+    // With no account it was the computer's own sign-in: its person's.
+    .leftJoin(machines, and(eq(machines.id, u.machineId), isNull(u.brainAccountId)))
+    .leftJoin(users, eq(users.id, sql`coalesce(${machineAccounts.createdBy}, ${machines.pairedByUserId})`));
   for (const r of rows) {
     if (!r.runId) continue;
+    const plan = r.billedTo === "plan" ? publicAccountName(r.account, r.provider) : null;
     out.set(r.runId, {
       model: r.model,
       inputTokens: Number(r.input),
       outputTokens: Number(r.output),
+      ...(plan !== null || r.credentialId ? { paidBy: { plan, owner: plan === null ? null : r.owner } } : {}),
     });
   }
   return out;

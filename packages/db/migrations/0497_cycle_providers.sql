@@ -1,1 +1,0 @@
-ALTER TABLE "organization_settings" ADD COLUMN "cycle_providers" boolean DEFAULT true NOT NULL;

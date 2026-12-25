@@ -1,8 +1,17 @@
 import { createMemoryPubSub } from "@agenteschat/adapters";
 import { and, eq, inArray, isNull, schema } from "@agenteschat/db";
 import { LOCALE_CODES } from "@agenteschat/i18n/locale";
+import { ownDomainAllowed } from "../agent-mail/addresses";
+import {
+  addOwnDomain,
+  checkNewDomain,
+  checkOwnDomain,
+  getOwnDomain,
+  removeOwnDomain,
+  setOwnDomainInUse,
+} from "../agent-mail/domains";
 import { releaseAccountAgents } from "../ai-accounts/agents";
-import { cycleProvidersOn, planKeyFallbackOn, setCycleProviders, setPlanKeyFallback } from "../ai-accounts/fallback";
+import { planKeyFallbackOn, setPlanKeyFallback } from "../ai-accounts/fallback";
 import { endCover, getMyCovers, setMyCover } from "../approval-covers";
 import { cancelAheadApproval, runApprovalNow } from "../approvals";
 import { setOrgAccent } from "../avatars";
@@ -125,11 +134,11 @@ const servesOf = async (deps: Pick<ActionDeps, "db">, orgId: string, id: string)
 
 const planSettingsAction: WorkspaceAction = {
   id: "plan_settings",
-  does: "An AI plan's settings. serves: whether the person's own plan thinks for everyone's agents or only theirs. take_back: take their plan back from the agents someone else gave it to. release: take agents off their plan. key_fallback: whether agents on a plan that hits its limit go on with the workspace's API key (admins). cycle_providers: whether a run at its plan's limit goes on with the next account of its computer's order whatever its maker, not only the same maker's (admins).",
+  does: "An AI plan's settings. serves: whether the person's own plan thinks for everyone's agents or only theirs. take_back: take their plan back from the agents someone else gave it to. release: take agents off their plan. key_fallback: whether agents on a plan that hits its limit go on with the workspace's API key (admins).",
   input: {
     type: "object",
     properties: {
-      op: { enum: ["serves", "take_back", "release", "key_fallback", "cycle_providers"] },
+      op: { enum: ["serves", "take_back", "release", "key_fallback"] },
       plan: { type: "string", maxLength: 200, description: "Its email or name, as AI shows it (leave out with one)." },
       serves: { enum: ["everyone", "owner"] },
       agents: {
@@ -138,7 +147,7 @@ const planSettingsAction: WorkspaceAction = {
         maxItems: 50,
         description: "@handles (release).",
       },
-      on: { type: "boolean", description: "key_fallback, cycle_providers." },
+      on: { type: "boolean", description: "key_fallback." },
     },
     required: ["op"],
     additionalProperties: false,
@@ -151,10 +160,6 @@ const planSettingsAction: WorkspaceAction = {
     if (op === "key_fallback") {
       if (typeof input.on !== "boolean") return "Say on or off.";
       return { input: { op, on: input.on }, words: words({ variant: `fallback_${input.on ? "on" : "off"}` }) };
-    }
-    if (op === "cycle_providers") {
-      if (typeof input.on !== "boolean") return "Say on or off.";
-      return { input: { op, on: input.on }, words: words({ variant: `cycle_${input.on ? "on" : "off"}` }) };
     }
     const plan = await myPlan(ctx, person, str(input.plan));
     if (typeof plan === "string") return plan;
@@ -201,17 +206,6 @@ const planSettingsAction: WorkspaceAction = {
         after: { on: input.on },
       };
     }
-    if (op === "cycle_providers") {
-      const before = await cycleProvidersOn(deps.db, orgId);
-      if (before === input.on) throw new AlreadySoError("It already is like that");
-      await setCycleProviders(deps.db, actorId, orgId, input.on);
-      return {
-        target: { type: "workspace", id: orgId, title: await orgName(deps, orgId) },
-        words: words({ variant: `cycle_${input.on ? "on" : "off"}` }),
-        before: { cycle: before },
-        after: { cycle: input.on },
-      };
-    }
     const id = str(input.accountId);
     const [row] = await deps.db
       .select({ label: machineAccounts.label, email: machineAccounts.email })
@@ -243,11 +237,6 @@ const planSettingsAction: WorkspaceAction = {
     if ("on" in from) {
       if ((await planKeyFallbackOn(deps.db, a.orgId)) !== from.on) throw changedSince();
       await setPlanKeyFallback(deps.db, actorId, a.orgId, to.on);
-      return undefined;
-    }
-    if ("cycle" in from) {
-      if ((await cycleProvidersOn(deps.db, a.orgId)) !== from.cycle) throw changedSince();
-      await setCycleProviders(deps.db, actorId, a.orgId, to.cycle);
       return undefined;
     }
     if ((await servesOf(deps, a.orgId, a.targetId)) !== from.serves) throw changedSince();
@@ -653,6 +642,78 @@ const sandboxAction: WorkspaceAction = {
   },
 };
 
+// ── Email ────────────────────────────────────────────────────────────────────
+
+/** What an email domain's receipt compares: which domain, and whether the agents are on it. */
+const emailDomainNow = async (deps: Pick<ActionDeps, "db">, actorId: string, orgId: string) => {
+  const own = await getOwnDomain(deps.db, actorId, orgId);
+  return { domain: own?.domain ?? null, inUse: own?.inUse ?? false };
+};
+
+const emailDomainAction: WorkspaceAction = {
+  id: "set_email_domain",
+  does: "The workspace's own domain for its agents' email addresses (ada@example.com in place of the address they came with). show: it with the DNS records it needs, and which are there. check: look for the records now. add: ask for a domain; show then gives the records to add where it is managed (in a minute at most). use: put every agent's address on it, once it is ready. stop: back to the addresses they came with. remove: let it go (its inboxes are deleted).",
+  input: {
+    type: "object",
+    properties: {
+      op: { enum: ["show", "check", "add", "use", "stop", "remove"] },
+      domain: { type: "string", minLength: 1, maxLength: 300, description: "Such as example.com (add)." },
+    },
+    required: ["op"],
+    additionalProperties: false,
+  },
+  mode: "now",
+  cardOps: ["remove"],
+  needs: "configure",
+  here: ownDomainAllowed,
+  async look(ctx, person, input) {
+    if (input.op !== "show" && input.op !== "check") return null;
+    const own = await getOwnDomain(ctx.db, person, ctx.orgId);
+    if (!own) return "This workspace has no domain of its own for its agents' email.";
+    return JSON.stringify(input.op === "check" ? await checkOwnDomain(ctx.db, person, ctx.orgId) : own);
+  },
+  async resolve(ctx, _person, input) {
+    if (!ownDomainAllowed(ctx.orgId)) return "This server gives this workspace no email domain of its own.";
+    const op = str(input.op);
+    const [row] = await ctx.db
+      .select({ domain: schema.agentMailDomains.domain })
+      .from(schema.agentMailDomains)
+      .where(eq(schema.agentMailDomains.orgId, ctx.orgId));
+    const domain = op === "add" ? str(input.domain) : row?.domain;
+    if (!domain) return op === "add" ? "Say which domain." : "This workspace has no domain of its own.";
+    if (op === "add") await checkNewDomain(domain);
+    return { input: { op, domain }, words: words({ name: domain, variant: op }) };
+  },
+  async run(deps, actorId, orgId, input) {
+    const [op, domain] = [str(input.op), str(input.domain)];
+    const before = await emailDomainNow(deps, actorId, orgId);
+    // A card may wait for days: it never touches a domain that took this one's place.
+    if (op !== "add" && before.domain !== domain) {
+      throw new NotFoundError("That domain is not the workspace's any more", "action.target_gone");
+    }
+    if (op === "add") await addOwnDomain(deps.db, actorId, orgId, domain, { later: true });
+    else if (op === "remove") await removeOwnDomain(deps.db, actorId, orgId);
+    else await setOwnDomainInUse(deps.db, actorId, orgId, op === "use");
+    const after = await emailDomainNow(deps, actorId, orgId);
+    if (same(before, after)) throw new AlreadySoError("It already is like that");
+    return {
+      target: { type: "workspace", id: orgId, title: await orgName(deps, orgId) },
+      words: words({ name: after.domain ?? domain, variant: op }),
+      before,
+      after,
+      ...(op === "remove" ? { final: true } : {}),
+    };
+  },
+  async revert(deps, actorId, a, direction, changedSince) {
+    const [from, to] = fromTo(a, direction);
+    if (!same(await emailDomainNow(deps, actorId, a.orgId), from)) throw changedSince();
+    if (!to.domain) await removeOwnDomain(deps.db, actorId, a.orgId);
+    else if (!from.domain) await addOwnDomain(deps.db, actorId, a.orgId, str(to.domain), { later: true });
+    else await setOwnDomainInUse(deps.db, actorId, a.orgId, to.inUse === true);
+    return undefined;
+  },
+};
+
 // ── Computers ────────────────────────────────────────────────────────────────
 
 const computerAction: WorkspaceAction = {
@@ -817,6 +878,7 @@ export const WORKSPACE_ADMIN_ACTIONS: readonly WorkspaceAction[] = [
   accentAction,
   usageLimitsAction,
   sandboxAction,
+  emailDomainAction,
   computerAction,
   myProfileAction,
 ];

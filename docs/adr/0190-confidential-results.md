@@ -45,6 +45,9 @@ broker), comes back from the connector source with `confidential: true`, and the
 `data.confidential: true` on its step, beside `outside`. From any other server the key changes nothing: a connected
 server must not be able to lock a run.
 
+The files in such a result are read for the agent and not kept in the Drive (ADR 0016): the thread is marked only once
+the result is recorded, so a file stored before that would sit outside it.
+
 ### 2. The thread, and the seal
 
 The step and its thread's mark are written in one transaction (`markedStep`): a row in `confidential_threads`, keyed
@@ -77,7 +80,8 @@ is not locked, so it is handed the stub like any other.
 A person's connected AI app (ADR 0119) is no such reader. Its tools act as the person, but what they answer is read
 by the app's model, which is outside every thread: `read_conversation` and the reply that `send_to_agent` and
 `wait_for_reply` carry hand a confidential message out as the stub, with no file's name, and leave out the error of
-a failed run of such a thread (`stubOf`).
+a failed run of such a thread (`stubOf`). `read_workspace` refuses a file made in such a thread or on one of its
+messages, and an app can't put it on a message (`fileIsConfidential`).
 
 **One provider reads a thread.** The words stay with what first read them. A run that thinks through another
 provider than the row's `thinks_with` (another agent named in the thread, the same agent after its model changed)

@@ -2,7 +2,13 @@ import type { Agent, Message, RunAccount } from "@agenteschat/client";
 import { useSurfaceLinks } from "@agenteschat/client";
 import { APP_BRANDS } from "@agenteschat/client/lib/apps";
 import { seesDetails } from "@agenteschat/client/lib/audience";
-import { callRecapOf, callRecordingOf } from "@agenteschat/client/lib/call-card";
+import {
+  callMeetingOf,
+  callMissedOf,
+  callRecapOf,
+  callRecordingOf,
+  meetingInviteOf,
+} from "@agenteschat/client/lib/call-card";
 import type { TalkMention } from "@agenteschat/client/lib/consult-group";
 import { errorText } from "@agenteschat/client/lib/errors";
 import { formatTime, joinNames } from "@agenteschat/client/lib/format";
@@ -39,8 +45,11 @@ import {
   WAVE_SECONDS,
 } from "@agenteschat/ui";
 import { createContext, type ReactNode, useContext, useRef, useState } from "react";
-import { Trans, useTranslation } from "react-i18next";
+import { useTranslation } from "react-i18next";
 import { useApi } from "@/api/context";
+import { MeetingCard } from "@/calls/MeetingCard";
+import { MeetingInvite } from "@/calls/MeetingInvite";
+import { AgentMissedCall, MissedCall } from "@/calls/MissedCall";
 import { RecapCard } from "@/calls/RecapCard";
 import { RecordingCard } from "@/calls/RecordingCard";
 import { AccountRef } from "@/chat/AccountRef";
@@ -54,6 +63,7 @@ import { useOrg } from "@/components/org-context";
 import { SurfaceMark } from "@/components/SurfaceLink";
 import { useDirectory } from "@/hooks/useDirectory";
 import { useOpenConversation } from "@/hooks/useOpenConversation";
+import { Trans } from "@/i18n/Trans";
 import { lookOf } from "@/lib/look";
 import { useToast } from "@/lib/toast";
 import "./chat-notices.css";
@@ -90,7 +100,7 @@ function EventLine({ message, kind, view }: { message: Message; kind: string; vi
         <MessageBody body={text} resolveMention={dir.mentionName} mentionTone={dir.mentionTone} />
       </div>
     ) : null;
-  if (github && (text || answer)) {
+  if (github) {
     // A quiet word and its chevron, as every event's: never a plated button beside the sentence.
     const more = text && (
       <EventPillMore className="cn-github__more" open={open} onClick={toggle}>
@@ -169,10 +179,13 @@ function GitHubEventCard({
             {!action && clock}
             {label}
             {action && (
-              <span className="cn-github__end">
-                {clock}
-                {action}
-              </span>
+              <>
+                {" "}
+                <span className="cn-github__end">
+                  {clock}
+                  {action}
+                </span>
+              </>
             )}
           </div>
         )}
@@ -240,7 +253,8 @@ function MentionTalkLine({ talk, mention, messageId }: { talk: TalkNotice; menti
 
 /**
  * A line the workspace posts itself (`isSystemLine`): no face, name or time header, whoever it is stored as. A call's
- * recap is its card, its time in the card's facts; the month's voice time used up is a pill with its time.
+ * recap is its card, its time in the card's facts, and so are its recording, an outside meeting and an invitation to
+ * one; a missed call and the month's voice time used up are pills with their time.
  */
 export function SystemLine({ message }: { message: Message }) {
   const { t, i18n } = useTranslation();
@@ -259,6 +273,25 @@ export function SystemLine({ message }: { message: Message }) {
         <RecordingCard message={message} card={recording} time={time} />
       </div>
     );
+  const meeting = callMeetingOf(message.meta);
+  if (meeting)
+    return (
+      <div className="cn-system" data-message-id={message.id}>
+        <MeetingCard message={message} card={meeting} time={time} />
+      </div>
+    );
+  const invite = meetingInviteOf(message.meta);
+  if (invite)
+    return (
+      <div className="cn-system" data-message-id={message.id}>
+        <MeetingInvite message={message} card={invite} time={time} />
+      </div>
+    );
+  const missed = callMissedOf(message.meta);
+  if (missed) {
+    const Line = missed.from.kind === "agent" ? AgentMissedCall : MissedCall;
+    return <Line message={message} line={missed} />;
+  }
   return (
     <EventPill className="cn-pill" mark={<Icon name="micOff" size={14} />} time={time} data-message-id={message.id}>
       {serverBody(t, message.body, message.meta, i18n.language)}
@@ -356,7 +389,7 @@ export function SpilledLine({ text }: { text: string }) {
 export function WentOnLine({ account }: { account: RunAccount }) {
   return (
     <EventPill className="cn-pill cn-pill--part cn-pill--account" mark={<Icon name="layers" size={14} />}>
-      <Trans i18nKey="chat.wentOn" components={{ to: <AccountRef account={account} /> }} />
+      <Trans i18nKey="accountSwitch.wentOn" components={{ to: <AccountRef account={account} /> }} />
     </EventPill>
   );
 }

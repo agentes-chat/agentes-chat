@@ -54,6 +54,11 @@ const runFor = async (messageId: string, options: { background?: boolean } = {})
     createAgentRuns(tx, message as never, [f.agent.id], "mention", options.background ? { background: true } : {}),
   );
   if (!run) throw new Error("no run");
+  // It ends with what it writes: the next message of a chain starts a run of its own instead of joining this turn.
+  await f.db
+    .update(schema.agentRuns)
+    .set({ status: "done", finishedAt: new Date() })
+    .where(eq(schema.agentRuns.id, run.id));
   return run;
 };
 const brief = (over: Partial<RoutineBrief> = {}): RoutineBrief => ({
@@ -260,8 +265,8 @@ describe("who is behind a run", () => {
     const next = await runFor((await byAgent("Ainda rodando, volto já.", run.id)).id);
     const { result, queries } = await countQueries(() => runAuthority(f.db, next));
     expect(result).toEqual({ kind: "person", personId: f.owner.id });
-    // Its message and its run; the rest of the chain is remembered.
-    expect(queries).toBe(2);
+    // Its message alone: writing it read the run it goes back to, and the rest of the chain is remembered.
+    expect(queries).toBe(1);
   });
 
   test("an agent's own message with no run belongs to nobody", async () => {
