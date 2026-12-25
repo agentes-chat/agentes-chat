@@ -137,7 +137,7 @@ export function queueStartText(
 }
 
 /** A waiting turn's one line: "In line · 3rd" with others ahead of it, else "In line · starts soon". */
-export const queueWaitText = (t: TFunction, locale: string, w: QueueWaiting | null) =>
+export const queueWaitText = (t: TFunction, locale: string, w: Pick<QueueWaiting, "position"> | null) =>
   w && w.position > 1 ? t("queue.waitingPlace", { place: nthText(t, locale, w.position) }) : t("queue.waiting");
 
 /**
