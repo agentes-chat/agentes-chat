@@ -6583,6 +6583,8 @@
       "planModelDropped": "{{model}} ist nicht mehr bei {{plan}}. <b>{{name}}</b> nutzt {{runs}}, bis du ein anderes Modell wählst.",
       "audienceNarrowed": "Nur du kannst jetzt mit <b>{{name}}</b> sprechen: Der Tarif einer anderen Person ist weg, und dein eigener antwortet nur dir.",
       "routineWaitingPlan": "<b>{{name}}</b> wartet, bis sein Abo zurückgesetzt wird, um eine Routine auszuführen",
+      "routineWaitingPlanAt_one": "{{count}} Routine wartet, bis {{plan}} {{when}} wieder verfügbar ist",
+      "routineWaitingPlanAt_other": "{{count}} Routinen warten, bis {{plan}} {{when}} wieder verfügbar ist",
       "planResetUnknown": "{{plan}} hat nicht gesagt, wann das Limit zurückgesetzt wird. Die Arbeit von <b>{{name}}</b> wartet noch.",
       "catchUpClosed_one": "<b>{{name}}</b> ist zurück und hat {{count}} Unterhaltung übersprungen, die keine Antwort brauchte",
       "catchUpClosed_other": "<b>{{name}}</b> ist zurück und hat {{count}} Unterhaltungen übersprungen, die keine Antwort brauchten",
@@ -9883,6 +9885,12 @@
     "activity": "Aktivität",
     "noActivity": "Noch nichts.",
     "discussion": "Diskussion",
+    "idle": {
+      "chip_one": "Seit {{count}} Tag inaktiv",
+      "chip_other": "Seit {{count}} Tagen inaktiv",
+      "count_one": "{{count}} inaktiv",
+      "count_other": "{{count}} inaktiv"
+    },
     "unreadElsewhere_one": "{{count}} Aufgabe mit ungelesenen Nachrichten wird hier nicht angezeigt.",
     "unreadElsewhere_other": "{{count}} Aufgaben mit ungelesenen Nachrichten werden hier nicht angezeigt.",
     "conversation": {
@@ -17514,7 +17522,10 @@
       "picked_other": "{{count}} Agenten ausgewählt",
       "done": "Fertig",
       "levelOf": "Zugriff von {{name}}",
-      "all": "Alle auswählen"
+      "all": "Alle auswählen",
+      "every": "Alle",
+      "allLevel": "Zugriff aller Ausgewählten",
+      "mixed": "Gemischt"
     },
     "adjust": "Anpassen",
     "opening": "Seite von {{name}} wird geöffnet…",
@@ -18791,7 +18802,8 @@
       "accessInvalid": "Dieser Zugriff ließ sich nicht speichern. Prüfe, wer sie sieht und wer sie bearbeitet, und versuche es erneut."
     },
     "drive": {
-      "folderIntoItself": "Ein Ordner kann nicht in sich selbst oder in einen Ordner darin verschoben werden."
+      "folderIntoItself": "Ein Ordner kann nicht in sich selbst oder in einen Ordner darin verschoben werden.",
+      "zipTooBig": "Zu viel für einen Download. Wähle weniger aus."
     },
     "live": {
       "readOnly": "Diese Datei ist jetzt schreibgeschützt und kann nicht geändert werden.",

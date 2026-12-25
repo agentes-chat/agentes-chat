@@ -7138,6 +7138,8 @@ export const ptBR = {
       audienceNarrowed:
         "Só você fala com <b>{{name}}</b> agora: o plano de outra pessoa saiu, e o seu só responde a você.",
       routineWaitingPlan: "<b>{{name}}</b> espera o plano renovar para rodar uma rotina",
+      routineWaitingPlanAt_one: "{{count}} rotina espera o {{plan}} voltar {{when}}",
+      routineWaitingPlanAt_other: "{{count}} rotinas esperam o {{plan}} voltar {{when}}",
       planResetUnknown: "O {{plan}} não disse quando o limite renova. O trabalho de <b>{{name}}</b> segue esperando.",
       catchUpClosed_one: "<b>{{name}}</b> retomou e pulou {{count}} conversa que não precisava de resposta",
       catchUpClosed_other: "<b>{{name}}</b> retomou e pulou {{count}} conversas que não precisavam de resposta",
@@ -10676,6 +10678,12 @@ export const ptBR = {
     activity: "Atividade",
     noActivity: "Nada ainda.",
     discussion: "Discussão",
+    idle: {
+      chip_one: "Sem movimento há {{count}} dia",
+      chip_other: "Sem movimento há {{count}} dias",
+      count_one: "{{count}} sem movimento",
+      count_other: "{{count}} sem movimento",
+    },
     unreadElsewhere_one: "{{count}} tarefa com mensagens não lidas não aparece aqui.",
     unreadElsewhere_other: "{{count}} tarefas com mensagens não lidas não aparecem aqui.",
     conversation: {
@@ -18369,6 +18377,12 @@ export const ptBR = {
       levelOf: "Acesso de {{name}}",
       /** The check over "Escolher agentes"' list: every agent shown, on or off at once. */
       all: "Selecionar todos",
+      /** Over the agents picked: the row whose level is one for all of them. */
+      every: "Todos",
+      /** The name of that row's level menu. */
+      allLevel: "Acesso de todos os escolhidos",
+      /** Its words while the agents picked have different levels. */
+      mixed: "Vários",
     },
     adjust: "Ajustar",
     opening: "Abrindo a página do {{name}}…",
@@ -19680,6 +19694,7 @@ export const ptBR = {
     },
     drive: {
       folderIntoItself: "Uma pasta não pode ir para dentro dela mesma nem de uma pasta dentro dela.",
+      zipTooBig: "Grande demais para um download só. Escolha menos.",
     },
     live: {
       readOnly: "Este arquivo está só para leitura agora e não pode ser alterado.",
