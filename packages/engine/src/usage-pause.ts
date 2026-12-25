@@ -195,8 +195,16 @@ export async function retimeLine(db: Executor, runIds: string[], at: (i: number)
 /**
  * A run a person asked for (`usageWait.asked`) found the plan of `key` still at its limit: the others asked for with it
  * go by its reading again. `model`: only the waits on that model, whose own limit it was (null: the account's).
+ * `startsOn`: the agent, when that plan is the one its runs start on. A wait keeps the key of the last account that
+ * refused it, so with several in the agent's order those that start there too wait under another's.
  */
-export async function dropPlanAsks(db: Executor, orgId: string, key: string, model: string | null) {
+export async function dropPlanAsks(
+  db: Executor,
+  orgId: string,
+  key: string,
+  model: string | null,
+  startsOn: string | null,
+) {
   const { agentRuns } = schema;
   await db
     .update(agentRuns)
@@ -205,7 +213,10 @@ export async function dropPlanAsks(db: Executor, orgId: string, key: string, mod
       and(
         eq(agentRuns.orgId, orgId),
         eq(agentRuns.status, "waiting_input"),
-        sql`${runState}->'waitingForBrain'->>'waitKey' = ${key}`,
+        or(
+          sql`${runState}->'waitingForBrain'->>'waitKey' = ${key}`,
+          startsOn ? and(eq(agentRuns.agentId, startsOn), sql`${runState}->'accountMove' is null`) : undefined,
+        ),
         sql`${runState}->'usageWait' ? 'asked'`,
         ...(model === null ? [] : [sql`${waitModelSql} = ${model}`]),
       ),

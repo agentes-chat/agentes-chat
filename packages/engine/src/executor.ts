@@ -5605,7 +5605,9 @@ async function executeRunInner(
       delete t.usageWait.asked;
       const machineId = plan.session?.machineId ?? agent.machineId ?? "";
       const key = usageWaitKey({ code: "plan_limit", machineId, kind: from, accountId: plan.account?.id });
-      await dropPlanAsks(db, run.orgId, key, u.scope ? (plan.model ?? "") : null);
+      // The right hand's start on each person's own plan.
+      const startsOn = t.accountMove || isRightHand(agent) ? null : run.agentId;
+      await dropPlanAsks(db, run.orgId, key, u.scope ? (plan.model ?? "") : null, startsOn);
     }
     // The account's limit (not one model's), or it is signed out or held by its provider: the next account in the order takes the turn, the
     // right hand's too. An agent pinned to its account waits for it (`nextAccountPlan`). A sign-in a turn found ended
