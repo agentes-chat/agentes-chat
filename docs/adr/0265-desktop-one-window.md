@@ -1,6 +1,7 @@
 # 0265. The desktop app in one window
 
 - Status: Proposed (in progress: built in steps on one branch; this record says what is built as each part lands)
+- Superseded by [0311](0311-local-install-access.md) for the local setup screens and access confirmation in §§3–4
 - Date: 2026-11-26
 - Amends: ADR 0036 (desktop app: its windows and Preferences), ADR 0066 §1 (the first run) and §7 (agentes.chat on
   this computer: reach through Tailscale)
@@ -65,6 +66,26 @@ cover, General, Servers and Updates, and some of it can be skipped once and neve
 - Waiting on the person elsewhere (installing Tailscale and signing in to it, its HTTPS approval) has no time limit:
   the screen says what is left in plain words ("one click left") and goes on by itself.
 
+#### Optional programs for agents (2026-12-18)
+
+The three questions decide where the server runs and who can reach it. On a fresh install, before starting the
+server, the desktop app also looks for the agents' programs. It offers only what's missing, with a choice of browser,
+Claude Code, Codex, developer tools (Git, ripgrep, Python 3, Node.js) and the Linux virtual desktop (TigerVNC and
+XFCE). Each choice is optional. Folders and tools offers the same installation before and after pairing, with the other
+coding programs there too. Permissions stay separate from downloads. Workspace controls appear after pairing.
+
+Only the app's local layer can ask the bundled runner for a named program (`app-programs`). The runner chooses the
+packages and executables. It uses Homebrew, WinGet or the system's graphical authorization for APT. It checks the
+result on disk and offers a retry for the remaining programs. Continuing during a download leaves that one running
+and skips the queue. An incomplete computer sync, including a refused host token, fails the computer step. A newly
+created owner with no workspaces yet is a valid sync.
+
+The app's copies of the coding programs and Chrome for Testing live under `~/.agentes-runner/programs`, outside
+workspace folders. Only executable files are reused. Accounts and browser profiles stay with their workspaces.
+In app mode the runner uses the pinned builds and checksums shipped with the app, including for a later sign-in or
+turn. A server the person connects can't supply a different download. Standalone services continue to accept their
+server's pin list (ADR 0228 §6).
+
 ### 4. How the phone and the team reach it: the person's choice
 
 - The app carries no network software of its own. Reach is one of two ways, chosen in the first run's third step and
@@ -122,8 +143,8 @@ cover, General, Servers and Updates, and some of it can be skipped once and neve
 
 ### 7. The essentials stay on, and say when they fall
 
-- Open at login, the macOS permissions agents need, reach, the nightly backup, installing updates at night and staying
-  awake while serving are on by default; starting after a power failure and signing in by itself after a restart are
+- Open at login, the macOS permissions agents need, reach, the nightly backup, installing updates by itself (ADR 0036
+  §9) and staying awake while serving are on by default; starting after a power failure and signing in by itself after a restart are
   macOS's own settings, a button away.
 - They are read when the app opens and whenever its window comes back. One that fell is "1 thing needs you" in the
   popover and beside Overview, and a system notification, each with the one action that fixes it.
@@ -154,3 +175,90 @@ and the desktop window loaded it again and again with no explanation.
   (`cover_moved`; the redirect itself, while the cover is up, is never sent to the browser); something other than
   agentes.chat at the address is said with a way out (another server, Try again), never loaded again and again. The
   phone moves every place, session and account on the old address to the new one when its server check finds the move.
+
+## Addendum 2026-12-18: another computer's code, and the site's language
+
+Someone opening the server here from a second computer met the sign-in page's "Type the code" with nowhere to find
+it: the code lived three pages deep in the site's account settings, and the server's page on the computer that runs it
+showed only the phone's QR code.
+
+- The server's page says how to use it elsewhere in three tabs: the phone (the QR code and the app's stores), another
+  computer (the code its sign-in page asks for under "Have a code?", with the sign-in link to copy) and someone from the
+  team (an invitation, and this computer shared in Tailscale). Each tab makes its own one-time sign-in when it first
+  shows and keeps it while another tab shows; `local_server.rs` passes the server's code along with its link.
+- The site's account menu opens "Open on another device" in one click, and the sign-in page's words say where it is:
+  click your name, then Open on another device › Computer (or Phone, on the phone).
+- The app's own windows speak the language the site shows. The site says it with `this_mac` `locale`, only to an app
+  that says `locale` and only as one of the app's languages (`APP_LOCALES` in `main_window.rs`); the popover keeps it
+  for every window (`agentes.desktop.siteLocale`), and each window follows it while no language is picked in the app's
+  settings (`systemLocale`: the pick, else the site's, else the system's).
+
+## Addendum 2026-12-22: Accessibility in Prepare
+
+- Prepare asks four things: notifications, Screen Recording, Full Disk Access and Accessibility (for the person's apps, ADR 0258). Accessibility is read without a prompt (`accessibility_access`, `AXIsProcessTrusted`) and, like Full Disk Access, its Allow opens its System Settings pane; it applies without Quit & Reopen. It isn't one of the essentials Overview watches.
+- The pairing card names five things agents get: their own browser (and that the person can connect their own Chrome in Devices), the person's apps, commands and coding tools, folders with the person's OK, and opening at login.
+
+## Addendum 2026-12-24: started at login, the page runs hidden
+
+Started at login, the app made no main window until the person opened it, so no page ran: no notification, no sound
+and no ring, while the tray icon made it look like the app was listening.
+
+- Started at login, the app makes the main window on the server open now, hidden (`main_window::load_hidden`, `launch`
+  in `lib.rs`). Its page runs as it does closed to the tray: conversations live, notifications, the badge, the other
+  servers' news. The popover and the tray are as before, a Mac keeps the app out of the Dock, and the window takes no
+  focus as it is made. Opening the app shows the page already loaded.
+- At login the network is often not up yet. Until the page is there, the server is asked every 5 s and the page loads
+  again (`load_until_there`): at once when the server answers after it didn't, else after 15 s, then twice as long each
+  time. The server here says itself when it is up. A click on a notification of a page that runs out of sight goes to
+  its conversation in the page, without loading it again: a call it rings goes on.
+- Out of sight nothing is read: the site marks the open conversation or thread read only when the window can be seen
+  (`onInView`). On Windows the page of a hidden window says it is visible, so there it counts as out of sight until the
+  app says otherwise (`followWindowSeen`, ADR 0228), from the page's first moment.
+- A call's notification skips the 3 s gap between notifications, and counts toward the 60 an hour.
+- A window made hidden marks its opening (`cover::opening`) when it first shows, unless its page painted before: out of
+  sight a page may never paint (macOS and Linux draw nothing for a window that isn't on screen), and the mark would
+  have the next opening clear the web cache and, on Linux, give up the graphics card. On Linux, a page that arrived
+  from its server on the graphics card before the window showed is marked arrived (`cover::window_shown`), so a window
+  that then stays black still falls back at the next opening. Not with the app's settings over it, where it can't paint.
+- Memory: from login on, the app holds the site's web view processes (WebKit's web content process on macOS and Linux,
+  WebView2's renderers on Windows), the same as a window opened once and closed to the tray. Before, that memory was
+  spent only from the first opening. The window's vitals report it (`webview_bytes`); it was not measured for this change.
+
+## Addendum 2026-12-24: a ringing call brings the window in front, without the keyboard
+
+A call ringing someone whose window was closed to the tray, minimized or behind other windows had a sound, a
+notification gone in seconds and a bouncing icon: Answer was in a window nobody saw.
+
+- **The rule: the window may come in front by itself for a ringing call, and for nothing else. It never takes the
+  keyboard.** What the person types goes on to the app they type in, until they click in the window or open it.
+- The page tells the app of its ring (`this_mac` `ring`: `on`, then `over`, `declined` or `answered`), and the app moves
+  its main window (`ring.rs`): shown on the desktop in use, in front of the ordinary windows, not above them for good.
+  The page's own dialog rings, so there is no other window, page or permission.
+- A ring that ends without an answer here puts the window back: closed to the tray, minimized, or behind the same
+  windows. A press on Decline gives the window the keyboard, and gives it back to the app it came from. Answered, or
+  opened or clicked by the person meanwhile, the window stays, also when they are back in another app by then. A page
+  that loads again in a ring ends it, and one that dies is put back after 75 s. Another call in the ring's place moves
+  nothing.
+- **A click meant for the app in use is no answer.** The window can appear under the pointer of someone clicking. When
+  the page didn't have the focus as the call began to ring, it takes no press for the half second after the window came,
+  and a press beside the ring dialog never silences the ring (`ringCameToThem`), as it does for someone who was there.
+- **How each system does it.** macOS: `orderFrontRegardless`, which also brings a minimized window out of the Dock and
+  leaves the app in use active. A Mac spends the first click on another app's window on activating it, so while it rings,
+  and only then, the site's web view takes that click too: one click on Answer is enough. Windows: the "no activate"
+  forms of `ShowWindow` and `SetWindowPos`. A process that isn't in use may not go over the window in use by
+  `HWND_TOP`, so the window is put on top of all and off it at once. Linux: on X11 the window appears asking for no focus,
+  and the window manager may leave it behind. On Wayland a window can ask for neither, and one that appears may be handed
+  the keyboard, so it stays where it is. On X11 the order of the windows isn't kept: a window that was behind others goes
+  below them all when the ring ends, and stays in front after Decline.
+- **When it doesn't come,** and the ring keeps its sound, notification and icon: the app's notifications are off, its
+  settings cover the page, the window is full screen on another desktop or floats for another call, or the system says
+  not to interrupt. On Windows that is `SHQueryUserNotificationState` (a full-screen app, a presentation) and Do Not
+  Disturb; on Linux, GNOME's and Plasma's Do Not Disturb. On a Mac another app's full screen shows no window of ours,
+  and the app doesn't ask to, so a window that didn't reach the desktop in use isn't moved at the end either. macOS
+  doesn't tell an app that a Focus is on and holds back notifications alone, so there the window comes, as the ring
+  sounds.
+- Out in front for a ring is not read: until the window has the focus, the open conversation keeps its unread mark
+  (`onInView`).
+- An older app refuses `ring`, and an older page never says it: both keep the notification and the bouncing icon.
+- Not done: a window that was on another desktop of a Mac goes behind the windows of the one in use, since macOS has no
+  public call to send it back.

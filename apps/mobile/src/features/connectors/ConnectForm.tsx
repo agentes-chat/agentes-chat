@@ -10,7 +10,14 @@ import { brandLook } from "@agenteschat/client/lib/brand-look";
 import { composioConnectText } from "@agenteschat/client/lib/composio";
 import { connectedItems, itemName, personalAllowed } from "@agenteschat/client/lib/connected";
 import { MCP_ICON, signInUnreachable } from "@agenteschat/client/lib/connector-use";
-import { KEY_GUIDES, type KeyGuideId, keyGuideOf, sameServer } from "@agenteschat/client/lib/custom-tools";
+import {
+  isGitHostAddress,
+  KEY_GUIDES,
+  type KeyGuideId,
+  keyGuideOf,
+  keyPageOf,
+  sameServer,
+} from "@agenteschat/client/lib/custom-tools";
 import { can } from "@agenteschat/client/lib/permissions";
 import {
   BLANK_HEADER,
@@ -22,6 +29,7 @@ import {
   savedHeadersUnreadable,
 } from "@agenteschat/client/lib/request-headers";
 import { connectorBrand, connectorName } from "@agenteschat/client/lib/scopes";
+import { siteHost } from "@agenteschat/client/lib/secret-requests";
 import { modeKey } from "@agenteschat/client/lib/workspace-mode";
 import * as Clipboard from "expo-clipboard";
 import * as WebBrowser from "expo-web-browser";
@@ -256,6 +264,7 @@ function Form({
   const gitHost = def?.id === "gitlab" || def?.id === "bitbucket" || def?.id === "git" ? def.id : null;
   const keyGuide = keyGuideOf(def?.kind === "remote_mcp" ? def.id : null);
   const typedAddress = def?.address ? address.trim() : "";
+  const keyPage = keyPageOf(def?.id, typedAddress);
   const keyLabel = ownToken
     ? t(`connectFlow.${ownToken}.token`)
     : gitHost
@@ -344,8 +353,8 @@ function Form({
     if (canHeaders && connectsWithoutKey(headers, savedHeaders) && key.trim() === "") return signIn();
     setError(null);
     setRefused(null);
-    if (def?.address && (typedAddress ? !isHttpsUrl(typedAddress) : def.address === "required")) {
-      return oops(t("mobile.connectors.addressInvalid"));
+    if (def?.address && (typedAddress ? !isGitHostAddress(typedAddress) : def.address === "required")) {
+      return oops(t("connectFlow.git.addressInvalid"));
     }
     if (key.trim().length < 8) return oops(t("mobile.connectors.keyShort"));
     if (byAddress) {
@@ -398,6 +407,16 @@ function Form({
         ) : null}
         <KeyField value={key} onChange={setKey} label={keyLabel} onSubmit={() => void submitKey()} />
       </GroupedList>
+      {keyPage ? (
+        <View style={styles.guide}>
+          <Button
+            variant="text"
+            size="card"
+            label={t("secret.items.help", { host: siteHost(keyPage) })}
+            onPress={() => void WebBrowser.openBrowserAsync(keyPage)}
+          />
+        </View>
+      ) : null}
       {keyHelp ? <GroupedFooter>{keyHelp}</GroupedFooter> : null}
     </>
   ) : way === "own" ? (

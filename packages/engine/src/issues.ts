@@ -1,4 +1,5 @@
 import { PERMISSION_TOOL, type PubSub } from "@agenteschat/adapters";
+import { cutAtWord } from "@agenteschat/adapters/redact";
 import {
   and,
   asc,
@@ -8,6 +9,7 @@ import {
   eq,
   inArray,
   isNull,
+  notInArray,
   or,
   rowsOf,
   type SQL,
@@ -20,6 +22,7 @@ import { audienceError, canTalkTo, speakerFor } from "./audience";
 import { recordAudit } from "./audit";
 import { runAuthorityById, runPerson, UUID } from "./authority";
 import { requireChannelAccess } from "./channels";
+import { traceHandOff } from "./consultations";
 import { ForbiddenError, NotFoundError, ValidationError } from "./errors";
 import {
   publishChannelEvent,
@@ -43,13 +46,22 @@ import {
 import { boardColumns, columnForMove, columnOf, topRank } from "./issue-columns";
 import { type IssueProjectRef, projectForTask, projectsById } from "./issue-projects";
 import type { IssueWorkMeta } from "./issue-work";
-import { fileIdsOf, getMessage, insertMessage, type MessageView, messageView, postPersonMessage } from "./messages";
+import {
+  fileIdsOf,
+  getMessage,
+  insertMessage,
+  type Message,
+  type MessageView,
+  messageView,
+  postPersonMessage,
+} from "./messages";
 import { enqueueRunJob } from "./mission-runs";
 import { notifyIssueChanged } from "./notification-producers";
 import { can, getMembership, requireActiveMembership } from "./organizations";
 import { enqueue } from "./outbox";
 import { runReadOutsideById } from "./outside";
 import { membersWhoMaySql } from "./permissions";
+import { routineCreatorReader } from "./right-hand";
 import { queueTaskCheck, queueTaskEnd, tellTaskEnd } from "./right-hand-follow";
 import { fireRoutineEvent } from "./routines";
 import { agentSearchChannels, enqueueIndex, registerDocumentBuilder } from "./search";
@@ -423,7 +435,8 @@ async function agentReaches(db: Database, actor: AgentActor, orgId: string, t: T
     return row?.yes === true || row?.yes === "t";
   }
   const channelId = t.channelId as string;
-  if ((await agentSearchChannels(db, orgId, actor.agentId, actor.channelId)).includes(channelId)) return true;
+  if ((await agentSearchChannels(db, orgId, actor.agentId, actor.channelId, actor.runId)).includes(channelId))
+    return true;
   // In a task's conversation, an agent of the place it's tied to reads what's tied there (a step made here). One
   // assigned from outside reaches its own task only.
   const [sibling] = await db
@@ -439,11 +452,22 @@ async function agentReaches(db: Database, actor: AgentActor, orgId: string, t: T
   return row?.yes === true || row?.yes === "t";
 }
 
+/**
+ * The person an agent's run reads tasks for (ADR 0151): the one behind it, else the creator of a routine that reports
+ * to their own DM with this agent alone (`routineCreatorReader`), while they are still a member.
+ */
+async function runReader(db: Database, orgId: string, actor: AgentActor) {
+  const person = await runPerson(db, orgId, actor.runId);
+  if (person) return person;
+  const creator = await routineCreatorReader(db, orgId, actor.agentId, actor.runId);
+  return creator && (await getMembership(db, creator, orgId)) ? creator : null;
+}
+
 /** By id, an agent working for a person also reaches what that person reaches (ADR 0151). */
 export async function canSee(db: Database, actor: IssueActor, orgId: string, t: TaskRef) {
   if (actor.type === "person") return personSees(db, actor.userId, orgId, t);
   if (await agentReaches(db, actor, orgId, t)) return true;
-  const person = await runPerson(db, orgId, actor.runId);
+  const person = await runReader(db, orgId, actor);
   return person !== null && personSees(db, person, orgId, t);
 }
 
@@ -760,7 +784,7 @@ async function backgroundWorksOf(db: Database, rows: IssueRow[], reader?: string
     // A card shown to everyone reaches past its work's conversation: what the work asks in there stays in there. So
     // does a DM's for an administrator, who sees the task and never the DM.
     const asks = channelOf.get(l.issueId) === v.channelId && !closed.has(v.channelId);
-    out.set(l.issueId, asks ? v : { ...v, question: null });
+    out.set(l.issueId, asks ? v : { ...v, question: null, approval: null, threadId: v.homeThreadId });
   }
   return out;
 }
@@ -987,6 +1011,8 @@ export async function createIssue(
   const author = actorOf(actor);
   const source: IssueSource =
     input.source ?? (actor.type === "agent" ? { type: "agent", agentId: actor.agentId } : { type: "manual" });
+  // Before the transaction: on PGlite's one connection a query on `db` inside it would wait on it forever.
+  const afterBy = after ? await orderedFor(db, actor, orgId) : null;
   const row = await db.transaction(async (tx) => {
     const [counter] = await tx
       .insert(issueCounters)
@@ -1013,7 +1039,7 @@ export async function createIssue(
         restricted: scope.restricted,
         audienceUserIds: scope.audienceUserIds,
         parentIssueId: input.parentIssueId ?? null,
-        ...(after ? { afterIssueId: after.id, afterBy: await orderedFor(db, actor, orgId) } : {}),
+        ...(after ? { afterIssueId: after.id, afterBy } : {}),
         ...(files.length ? { artifactIds: files.map((f) => f.id) } : {}),
         createdByType: author.type,
         createdById: author.id,
@@ -1048,12 +1074,7 @@ export async function createIssue(
   // Routines on `issue.created` (ADR 0053 §6.5): never for an issue a routine or an unattended run created
   // (a routine would trigger itself), only for routines whose creator can see the issue, and with its id,
   // not its title (the run reads it with its own tools).
-  const origin =
-    actor.type === "person"
-      ? "person"
-      : actor.runId
-        ? (await runAuthorityById(db, orgId, actor.runId).catch(() => null))?.kind
-        : "unattended";
+  const origin = (await changeOrigin(db, orgId, actor)).kind;
   if (origin === "person") {
     await fireRoutineEvent(
       deps,
@@ -1068,6 +1089,17 @@ export async function createIssue(
   }
   return view;
 }
+
+/** Who is behind a change to a task, for the routines it may start, and the routine whose work made it, if any. */
+async function changeOrigin(db: Database, orgId: string, actor: IssueActor) {
+  if (actor.type === "person") return { kind: "person", routineId: null };
+  const authority = actor.runId ? await runAuthorityById(db, orgId, actor.runId).catch(() => null) : null;
+  const brief = authority && authority.kind !== "person" ? authority.brief : null;
+  return { kind: authority?.kind ?? "unattended", routineId: brief?.routineId ?? null };
+}
+
+/** Runs a day a routine may get from other routines' changes to tasks: two that change each other's can't loop for good. */
+const CHAINED_RUNS_PER_DAY = 20;
 
 export async function findVisible(
   db: Database,
@@ -1130,25 +1162,52 @@ export async function getIssueDetail(
   return { ...view, subIssues };
 }
 
+export interface IssueFilters {
+  q?: string;
+  /** Only the open tasks with this title, whatever its case, accents and punctuation. */
+  openTitle?: string;
+  status?: IssueStatus;
+  columnId?: string;
+  /** Only the tasks this person or agent is on, alone or with others. */
+  assignee?: WorkActor;
+  parentIssueId?: string;
+  /** Only that project's tasks; `none`: the ones with no project. */
+  projectId?: string;
+  limit?: number;
+}
+
+const foldedTitle = (title: SQL) =>
+  sql`btrim(regexp_replace(lower(search_fold(${title})), '[[:punct:][:space:]]+', ' ', 'g'))`;
+
+/** The most tasks one list reads. */
+const MAX_LISTED = 500;
+
 /** Issues the actor can see, open first then by most recent update. */
-export async function listIssues(
+export async function listIssues(db: Database, actor: IssueActor, orgId: string, filters: IssueFilters = {}) {
+  return views(db, (await visibleIssues(db, actor, orgId, filters)).rows, readerOf(actor));
+}
+
+/** `size` of those from `offset`, with how many there are in all (`more`: past what one list reads). */
+export async function pageOfIssues(
   db: Database,
   actor: IssueActor,
   orgId: string,
-  filters: {
-    q?: string;
-    status?: IssueStatus;
-    columnId?: string;
-    /** Only the tasks this person or agent is on, alone or with others. */
-    assignee?: WorkActor;
-    parentIssueId?: string;
-    /** Only that project's tasks; `none`: the ones with no project. */
-    projectId?: string;
-    limit?: number;
-  } = {},
-): Promise<IssueView[]> {
+  filters: IssueFilters,
+  { offset, size }: { offset: number; size: number },
+) {
+  const { rows, more } = await visibleIssues(db, actor, orgId, { ...filters, limit: MAX_LISTED });
+  return { list: await views(db, rows.slice(offset, offset + size), readerOf(actor)), total: rows.length, more };
+}
+
+async function visibleIssues(
+  db: Database,
+  actor: IssueActor,
+  orgId: string,
+  filters: IssueFilters,
+): Promise<{ rows: IssueRow[]; more: boolean }> {
   await requireOrgMember(db, actor, orgId);
   const q = filters.q?.trim();
+  const limit = Math.min(MAX_LISTED, filters.limit ?? 200);
   const columns = filters.columnId ? await boardColumns(db, orgId) : [];
   const column = columns.find((c) => c.id === filters.columnId);
   if (filters.columnId && !column) throw new ValidationError("That column does not exist");
@@ -1182,12 +1241,19 @@ export async function listIssues(
               /^#?\d+$/.test(q) ? eq(issues.number, Number(q.replace("#", ""))) : undefined,
             )
           : undefined,
+        filters.openTitle
+          ? and(
+              notInArray(issues.status, ["done", "canceled"]),
+              sql`${foldedTitle(sql`${issues.title}`)} = ${foldedTitle(sql`${filters.openTitle}::text`)}`,
+            )
+          : undefined,
       ),
     )
-    .orderBy(sql`${issues.status} in ('done', 'canceled')`, desc(issues.updatedAt))
-    .limit(Math.min(500, filters.limit ?? 200));
-  if (actor.type === "person") return views(db, rows, actor.userId);
-  const person = await runPerson(db, orgId, actor.runId);
+    .orderBy(sql`${issues.status} in ('done', 'canceled')`, desc(issues.updatedAt), desc(issues.number))
+    .limit(limit);
+  const more = rows.length === limit;
+  if (actor.type === "person") return { rows, more };
+  const person = await runReader(db, orgId, actor);
   const shared = person
     ? await seenByConversation(
         db,
@@ -1198,7 +1264,7 @@ export async function listIssues(
     : new Set<string>();
   const visible: IssueRow[] = [];
   for (const r of rows) if (shared.has(r.id) || (await agentReaches(db, actor, orgId, r))) visible.push(r);
-  return views(db, visible);
+  return { rows: visible, more };
 }
 
 /** Mirrors `GITHUB_LINK`, packages/client/src/lib/github-link.ts. */
@@ -1410,6 +1476,30 @@ export async function updateIssue(
   }
   // After the inbox, so the row of this change is there to be done for them. Its job tells it if this fails.
   if (ended) await tellTaskEnd(deps, orgId, ended).catch(() => {});
+  // Routines on `issue.updated`, with the id and what changed, never the text: a person's change, or a routine's work
+  // (one routine starts the next when it saves a task), which never starts that same routine and starts another at
+  // most `CHAINED_RUNS_PER_DAY` times a day.
+  const by = events.length > 0 ? await changeOrigin(db, orgId, actor) : null;
+  if (by && (by.kind === "person" || by.routineId)) {
+    const changes = [...new Set(events.map((e) => e.event))];
+    await fireRoutineEvent(
+      deps,
+      orgId,
+      "issue.updated",
+      {
+        summary: `Task #${view.number} (id ${view.id}) changed: ${changes.join(", ")}`,
+        issueId: view.id,
+        number: view.number,
+        changes,
+        origin: by.kind,
+      },
+      {
+        dedupeKey: `issue-updated:${row.id}:${row.updatedAt.getTime()}`,
+        visibleTo: (userId) => personSees(db, userId, orgId, row),
+        ...(by.routineId ? { exceptRoutineId: by.routineId, dailyCap: CHAINED_RUNS_PER_DAY } : {}),
+      },
+    ).catch(() => 0);
+  }
   return view;
 }
 
@@ -1751,7 +1841,7 @@ export async function issueFromMessage(
     });
   const firstLine = plainLines(message.body)[0] ?? plainLine(message.body);
   return createIssue(deps, actor, orgId, {
-    title: input.title?.trim() || firstLine.slice(0, 120) || "New issue",
+    title: input.title?.trim() || cutAtWord(firstLine, 120) || "New issue",
     description: message.body,
     source: { type: "message", channelId: message.channelId, messageId: message.id },
     channelId: made.tiedTo,
@@ -1890,7 +1980,7 @@ export async function askAgentToImplement(
   await admitTaskAgents(db, orgId, conversation.channelId, { ids: [agentId] });
   const card: IssueWorkMeta = { issueId: issue.id, number: issue.number, title: issue.title, agentId };
   const author: WorkActor = by ? { type: "agent", id: by.agentId } : { type: "person", id: userId };
-  const { start, runId, consultationId } = await db.transaction(async (tx) => {
+  const { start, runId, consultationId, trace } = await db.transaction(async (tx) => {
     const consultationId = Bun.randomUUIDv7();
     // What starts the run, in the conversation: short and human (shown in the person's language).
     const start = await insertMessage(tx, {
@@ -1910,30 +2000,37 @@ export async function askAgentToImplement(
     });
     const { run, steered } = await enqueueRunJob(tx, start, agentId);
     const targetRunId = run?.id ?? steered;
+    let trace: Message | null = null;
     if (by) {
-      await tx.insert(agentConsultations).values({
-        id: consultationId,
-        orgId,
-        kind: "note",
-        askerRunId: by.runId,
-        askerAgentId: by.agentId,
-        targetAgentId: agentId,
-        channelId: conversation.channelId,
-        messageId: start.id,
-        targetRunId,
-        waitId: `async:${Bun.randomUUIDv7()}`,
-        question: `Work on task #${issue.number}: ${issue.title}`.slice(0, 2_000),
-        chain: [by.agentId],
-        expiresAt: new Date(Date.now() + TASK_HAND_OFF_TTL_MS),
-        forUserId: (await runAuthorityById(tx, orgId, by.runId)).personId,
-        askerReadOutside: await runReadOutsideById(tx, orgId, by.runId),
-      });
+      const [row] = await tx
+        .insert(agentConsultations)
+        .values({
+          id: consultationId,
+          orgId,
+          kind: "note",
+          askerRunId: by.runId,
+          askerAgentId: by.agentId,
+          targetAgentId: agentId,
+          channelId: conversation.channelId,
+          messageId: start.id,
+          targetRunId,
+          waitId: `async:${Bun.randomUUIDv7()}`,
+          question: `Work on task #${issue.number}: ${issue.title}`.slice(0, 2_000),
+          chain: [by.agentId],
+          expiresAt: new Date(Date.now() + TASK_HAND_OFF_TTL_MS),
+          forUserId: (await runAuthorityById(tx, orgId, by.runId)).personId,
+          askerReadOutside: await runReadOutsideById(tx, orgId, by.runId),
+        })
+        .returning();
+      // The person's DM with the agent shows the hand-off, as any other agent's request (`traceHandOff`).
+      trace = row ? await traceHandOff(tx, row) : null;
       // The right hand looks at it again a day later, for the person it handed it over for.
       await queueTaskCheck(tx, orgId, consultationId);
     }
-    return { start, runId: run?.id ?? null, consultationId: by ? consultationId : null };
+    return { start, runId: run?.id ?? null, consultationId: by ? consultationId : null, trace };
   });
   await publishMessageCreated(pubsub, messageView(start));
+  if (trace) await publishMessageCreated(pubsub, messageView(trace)).catch(() => {});
   if (runId) {
     await publishChannelEvent(pubsub, {
       type: "agent.thinking",

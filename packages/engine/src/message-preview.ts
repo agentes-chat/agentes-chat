@@ -1,16 +1,14 @@
+import { cutAtWord } from "@agenteschat/adapters/redact";
 import { plainLine } from "@agenteschat/ui/markdown";
-import { cutText } from "./format";
 import { appAuthorOf } from "./integrations/author";
 import { type MessageMedia, mediaOf } from "./media";
 
 /** Length of a channel's last-message preview (plain text). */
 export const CHANNEL_PREVIEW_LENGTH = 140;
 
-/** Plain text for a card or a preview (`plainLine`), at most `max` chars. `@mentions` stay. */
+/** Plain text for a card or a preview (`plainLine`), at most `max` chars, cut at a word with "…". `@mentions` stay. */
 export function snippetOf(text: string | null | undefined, max: number): string {
-  if (!text) return "";
-  const plain = plainLine(text, max);
-  return plain.length > max ? `${cutText(plain, max - 1).trimEnd()}…` : plain;
+  return text ? cutAtWord(plainLine(text, max), max) : "";
 }
 
 /** `meta.voice` of a message (ADR 0100): all the apps need to draw and play it. */
@@ -94,6 +92,8 @@ export interface PreviewMeta {
   voice?: { durationMs: number };
   /** An integration app's message (ADR 0251): the line names the app, which no directory lists. */
   app?: { name: string };
+  /** A plain reminder (`meta.reminder`): the apps lead its words with their own "Reminder" label, not the server's. */
+  reminder?: true;
 }
 
 /**
@@ -120,6 +120,7 @@ export function previewMeta(meta: Record<string, unknown> | null | undefined): P
   if (voice && !voice.text) out.voice = { durationMs: voice.durationMs };
   const app = appAuthorOf(meta);
   if (app) out.app = { name: app.name };
+  if (meta.reminder === true) out.reminder = true;
   if (meta.bodyParams && typeof meta.bodyParams === "object") {
     out.bodyParams = meta.bodyParams as Record<string, unknown>;
   }

@@ -19,6 +19,7 @@ import {
   repoExists,
   repoListOf,
   repoName,
+  reposText,
   toggleRepo,
 } from "@agenteschat/client/lib/repos";
 import {
@@ -37,7 +38,8 @@ import {
 } from "@agenteschat/ui";
 import { type ReactNode, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { LoadingLine } from "@/components/Loading";
+import { AppOnlyRepos } from "@/components/AppOnlyRepos";
+import { ErrorState, LoadingLine } from "@/components/Loading";
 import { useOrg } from "@/components/org-context";
 import { navigateAway } from "@/lib/navigate";
 import { ChangedTag, useAgentEdit, WasLine } from "./context";
@@ -98,7 +100,7 @@ function RepoEntry({
           {t("repos.makeFirst")}
         </MenuItem>
       )}
-      <MenuItem icon="close" onSelect={onRemove}>
+      <MenuItem icon="close" description={gone ? tip : undefined} onSelect={onRemove}>
         {t("repos.remove")}
       </MenuItem>
     </Menu>
@@ -266,7 +268,9 @@ function MergeRepoDialog({ chosen, onClose }: { chosen: string[]; onClose: () =>
           <LoadingLine width={220} />
         </div>
       ) : listing.isError ? (
-        <p className="ac-dialog__empty">{t("repos.unavailable")}</p>
+        <div className="ac-dialog__body">
+          <ErrorState message={t("repos.unavailable")} onRetry={() => void listing.refetch()} />
+        </div>
       ) : (
         <Locked when={save.isPending}>
           <DialogSearchList
@@ -276,7 +280,12 @@ function MergeRepoDialog({ chosen, onClose }: { chosen: string[]; onClose: () =>
             searchPlaceholder={t("repos.search")}
             listLabel={t("repos.merge.label")}
             isEmpty={shown.length === 0}
-            emptyText={query ? t("repos.noMatch", { q }) : t("repos.none")}
+            emptyText={
+              <span className="agp-repodialog__empty">
+                {query ? t("common.noMatch", { q }) : t("repos.none")}
+                <AppOnlyRepos />
+              </span>
+            }
           >
             {shown.map((name) => (
               <label key={name} htmlFor={id(name)} className="scope-row">
@@ -291,6 +300,7 @@ function MergeRepoDialog({ chosen, onClose }: { chosen: string[]; onClose: () =>
                 </span>
               </label>
             ))}
+            <AppOnlyRepos />
           </DialogSearchList>
         </Locked>
       )}
@@ -439,7 +449,9 @@ export function RepoDialog({
           <LoadingLine width={220} />
         </div>
       ) : listing.isError ? (
-        <p className="ac-dialog__empty">{t("repos.unavailable")}</p>
+        <div className="ac-dialog__body">
+          <ErrorState message={t("repos.unavailable")} onRetry={() => void listing.refetch()} />
+        </div>
       ) : (
         <DialogSearchList
           query={q}
@@ -450,7 +462,7 @@ export function RepoDialog({
           isEmpty={!matches}
           emptyText={
             <span className="agp-repodialog__empty">
-              <b>{query ? t("repos.noMatch", { q }) : t("repos.none")}</b>
+              <b>{query ? t("common.noMatch", { q }) : t("repos.none")}</b>
               <span className="small muted">{t("repos.noMatchHelp")}</span>
               {canInstall && (
                 <Button
@@ -466,6 +478,7 @@ export function RepoDialog({
                   {t("repos.installOther")}
                 </Button>
               )}
+              <AppOnlyRepos />
             </span>
           }
         >
@@ -480,6 +493,7 @@ export function RepoDialog({
             />
           ))}
           {listing.data?.truncated && <p className="small muted">{t("repos.truncated")}</p>}
+          <AppOnlyRepos />
         </DialogSearchList>
       )}
       <DialogFooter bar note={note}>
@@ -500,11 +514,11 @@ export function RepoDialog({
   );
 }
 
-/** "· 2 repositórios" / "· todos os repositórios" after GitHub's level in Visão geral. */
-export function useRepoSuffix() {
+/** GitHub's repositories under its name in Visão geral: "Todos os repositórios", "2 repositórios", "Nenhum repositório". */
+export function useRepoWords(): string | null {
   const { t } = useTranslation();
   const { saved } = useAgentEdit();
   const r = saved.repos;
-  if (!r) return "";
-  return ` · ${r.mode === "all" ? t("repos.allLower") : t("repos.count", { count: r.list.length })}`;
+  if (!r) return null;
+  return r.mode === "some" && r.list.length > 0 ? t("repos.count", { count: r.list.length }) : reposText(t, r);
 }

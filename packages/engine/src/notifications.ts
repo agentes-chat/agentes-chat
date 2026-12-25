@@ -3,6 +3,7 @@ import {
   and,
   type Database,
   desc,
+  type Executor,
   eq,
   gt,
   gte,
@@ -70,6 +71,11 @@ export const NOTIFICATION_KINDS = [
   "run_failed",
   /** A routine paused itself (its reason in `latest.reason`), ADR 0053. */
   "routine_paused",
+  /**
+   * A routine's script, written and proved by its agent, now does its scheduled firings (ADR 0317): the routine's
+   * creator, once per script, `latest.text` what it does. Inbox only, opening the routine.
+   */
+  "routine_script",
   /** A routine waits for its computer (once per outage), ADR 0053. */
   "routine_stalled",
   /**
@@ -132,6 +138,13 @@ export const NOTIFICATION_KINDS = [
    */
   "composio_limit",
   /**
+   * Past its platform AI for the month, the workspace's own AI key refused the small model that decides in its place
+   * (ADR 0079 amendment of 2026-12-16): who manages billing or AI keys hears it once that month, the model in
+   * `source.label`, the month in `latest.title`, the provider's reason in `latest.text`. Inbox only (no category, so
+   * never a push).
+   */
+  "platform_ai_refused",
+  /**
    * An agent's owner asks for one more browser profile for it (ADR 0110): the people who can grant profiles
    * (`manage_connectors`), one row per agent, `source.agentId` and its name in `source.label`. Waiting until seen.
    */
@@ -191,6 +204,13 @@ export const NOTIFICATION_KINDS = [
    * `latest.nowModel`. Inbox only, with "Escolher outro modelo"; done once its model changes.
    */
   "plan_model_dropped",
+  /**
+   * An agent lost the plan someone else gave it (it left the computer, or its owner took it back) and thinks with its
+   * owner's own sign-in again, which answers only its owner (ADR 0059 §3), so who may talk to it narrowed to its owner:
+   * the agent's owner, one row per agent while unread (`audienceNarrowedGroup`), the agent as actor, `source.agentId`
+   * and its name in `source.label`. Inbox only, opening its "Quem pode falar", so the change is never silent.
+   */
+  "audience_narrowed",
   /**
    * An AI app connected as the person created agents, routines, skills, memories or channels for them (ADR 0119):
    * one row per connection merging while unread, `latest.title` the app's name and `latest.created` how many of each
@@ -351,6 +371,19 @@ export const NOTIFICATION_KINDS = [
   "call_incoming",
   /** A call rang and nobody answered on any device (ADR 0298): one row per call, opening its conversation. */
   "call_missed",
+  /**
+   * Too many emails from the workspace's agents came back or were reported as spam, so none leaves for now (ADR 0333):
+   * who configures the workspace, one row per pause, `latest.reason` `bounce` or `complaint` and `latest.percent` the
+   * share. Done once sending is back.
+   */
+  "mail_paused",
+  /**
+   * The workspace's own domain for its agents' email, named in `latest.title` (ADR 0333), to who configures the
+   * workspace. `latest.reason` `broken`: its DNS records are gone, so email from its addresses waits. `given_up`: they
+   * stayed gone for 30 days and the server let the domain go, its agents back on the server's own addresses. One row
+   * for each; done once the domain works again or is removed.
+   */
+  "mail_domain",
 ] as const;
 export type NotificationKind = (typeof NOTIFICATION_KINDS)[number];
 
@@ -438,12 +471,15 @@ export interface NotificationLatest {
   billingHold?: string;
   steps?: { done: number; total: number; failedAt?: number };
   suggestions?: string[];
+  /** `agent_question`: the message its run posted just before asking, as written (markdown, ≤ 1,500 chars). */
+  context?: string;
   expiresAt?: string;
   round?: number;
   rounds?: number;
   /**
-   * `routine_paused`: why it paused itself; `routine_failed`: its failed run's code (coded reasons the app
-   * translates).
+   * `routine_paused`: why it paused itself; `routine_failed`: its failed run's code; `routine_stalled`: `waiting_ai`
+   * when its computer is there and the agent's AI can't run on it (coded reasons the app translates).
+   * `call_incoming`: how its ring ended (`CallRingEndedEvent.reason`), for `callsRinging`.
    */
   reason?: string;
   /**
@@ -487,7 +523,7 @@ export interface NotificationLatest {
   reminder?: boolean;
   /** `run_failed`: every run it stands for (`joinRunFailure`), one per agent and conversation. */
   failures?: RunFailure[];
-  /** `run_failed` on a computer brain: the plan's name its cause may name ("the Claude account was disconnected"). */
+  /** `run_failed` on a computer brain: the plan's name its cause may name ("the Claude account was signed out"). */
   plan?: string;
   /** `plan_model_dropped`: the model the agent's turns run now. */
   nowModel?: string;
@@ -659,6 +695,8 @@ export interface NotifyInput {
   latest?: NotificationLatest;
   /** Never to their devices: these recipients were pushed this already (a cap the caller keeps). */
   noPush?: Iterable<string>;
+  /** In the inbox and its counts only: no banner, sound or push. */
+  quiet?: boolean;
 }
 
 /**
@@ -677,10 +715,20 @@ export async function notify(deps: NotificationDeps, input: NotifyInput): Promis
     .where(and(eq(organizationMembers.orgId, input.orgId), inArray(organizationMembers.userId, wanted)));
   const out: NotificationView[] = [];
   const noPush = new Set(input.noPush ?? []);
+  const inCall = await liveCallChannels(
+    deps.db,
+    input.orgId,
+    members.map((m) => m.userId),
+  );
   for (const member of members) {
     const { userId } = member;
     const row = await upsertOne(deps, input, userId);
     if (!row) continue;
+    // Someone in a live call isn't interrupted by what isn't about that call: no banner, no push. It waits in Activity.
+    // What waits on them (an approval, a question) still reaches them, or an agent sits blocked until the call ends.
+    // So does a missed call: it takes its ring's place on their devices, which would go on saying someone is calling.
+    const callQuiet =
+      !row.waiting && row.kind !== "call_missed" && inCall.has(userId) && inCall.get(userId) !== input.source.channelId;
     const view = notificationView(row);
     out.push(view);
     // Whether it reaches their devices as a notification (ADR 0071 §8): the desktop app's banner reads `alert`.
@@ -690,19 +738,65 @@ export async function notify(deps: NotificationDeps, input: NotifyInput): Promis
       await publishUserEvent(deps.pubsub, input.orgId, userId, {
         type: "notification.upserted",
         notification: view,
-        alert: noticeOn(prefs, row.kind, row.waiting),
+        alert: !input.quiet && !callQuiet && noticeOn(prefs, row),
       });
     await publishCounts(deps, input.orgId, userId);
     // Their phone and browsers too (ADR 0035, 0071), through the outbox; never undoes the notification. A group pushes
-    // once while unread: only the event that opened its row.
-    if (row.count === 1 && !noPush.has(userId)) await enqueuePush(deps.db, row, nowOf(deps), prefs).catch(() => false);
+    // once while unread: only the event that opened its row. A row that is news again (a call missed twice) has that push
+    // under its first name already.
+    const again = row.updatedAt > row.createdAt ? `push.send:${row.id}:${row.updatedAt.getTime()}` : undefined;
+    if (row.count === 1 && !input.quiet && !noPush.has(userId) && !callQuiet)
+      await enqueuePush(deps.db, row, nowOf(deps), prefs, again).catch(() => false);
   }
   return out;
+}
+
+/** The people among `userIds` who are in a live call of the workspace, with that call's channel. */
+async function liveCallChannels(db: Executor, orgId: string, userIds: string[]): Promise<Map<string, string>> {
+  if (userIds.length === 0) return new Map();
+  const { calls, callParticipants } = schema;
+  const rows = await db
+    .select({ userId: callParticipants.userId, channelId: calls.channelId })
+    .from(calls)
+    .innerJoin(callParticipants, eq(callParticipants.callId, calls.id))
+    .where(
+      and(
+        eq(calls.orgId, orgId),
+        eq(calls.state, "live"),
+        eq(callParticipants.state, "in"),
+        inArray(callParticipants.userId, userIds),
+      ),
+    );
+  return new Map(rows.flatMap((r) => (r.userId ? [[r.userId, r.channelId] as const] : [])));
 }
 
 async function upsertOne(deps: NotificationDeps, input: NotifyInput, userId: string): Promise<Row | null> {
   const { db } = deps;
   const now = nowOf(deps);
+  const { messageId, channelId } = input.source;
+  if (
+    input.waiting &&
+    messageId &&
+    channelId &&
+    ["agent_question", "secret_request", "approval"].includes(input.kind)
+  ) {
+    // The post-commit notifier may still hold the old address of a work card. A move either
+    // retargets the saved notice or finishes before this read. Never publish a second notice.
+    return db.transaction(async (tx) => {
+      const { messages } = schema;
+      const [card] = await tx
+        .select({ threadId: messages.threadId })
+        .from(messages)
+        .where(and(eq(messages.orgId, input.orgId), eq(messages.channelId, channelId), eq(messages.id, messageId)))
+        .for("share");
+      const source = card ? { ...input.source, threadId: card.threadId ?? undefined } : input.source;
+      return writeNotice(tx, { ...input, source }, userId, now);
+    });
+  }
+  return writeNotice(db, input, userId, now);
+}
+
+async function writeNotice(db: Executor, input: NotifyInput, userId: string, now: Date): Promise<Row | null> {
   const source = compact(input.source) as Record<string, unknown>;
   const latest = compact(input.latest ?? {}) as Record<string, unknown>;
   const fresh = () =>
@@ -732,6 +826,23 @@ async function upsertOne(deps: NotificationDeps, input: NotifyInput, userId: str
   if (!MERGING.has(input.kind)) {
     // One row per event: the same key again (a retried job) changes nothing.
     const [seen] = await db.select({ id: notifications.id }).from(notifications).where(sameGroup).limit(1);
+    if (seen && input.kind === "call_missed") {
+      // Except a call missed again, which says so once per ring missed: its one line is news again.
+      const [again] = await db
+        .update(notifications)
+        .set({
+          actors: mergeActors(input.actor, []),
+          source,
+          readAt: null,
+          doneAt: null,
+          doneByUser: false,
+          snoozedUntil: null,
+          updatedAt: now,
+        })
+        .where(eq(notifications.id, seen.id))
+        .returning();
+      return again ?? null;
+    }
     if (seen) return null;
     const [row] = await fresh();
     return row ?? null;
@@ -767,7 +878,7 @@ async function upsertOne(deps: NotificationDeps, input: NotifyInput, userId: str
             actors: mergeActors(input.actor, open.actors),
             count: sql`${notifications.count} + 1`,
             latest: Object.keys(latest).length ? mergeLatest(latest, open.latest) : open.latest,
-            source: { ...open.source, ...source },
+            source: compact({ ...open.source, ...input.source }),
             readAt: null,
             updatedAt: now,
           })
@@ -798,12 +909,16 @@ export async function resolveNotifications(
     ids?: string[];
     userIds?: string[];
     kind?: NotificationKind;
-    /** Rows about this conversation (`source.channelId`, and `source.threadId` when given), whatever their group. */
-    place?: { channelId: string; threadId?: string };
+    /**
+     * Rows about this conversation (`source.channelId`, and `source.threadId` when given; `threadId: null`: outside
+     * its threads), whatever their group.
+     */
+    place?: { channelId: string; threadId?: string | null };
   },
 ): Promise<number> {
   if (!match.groupKey && !match.groupKeyPrefix && !match.ids?.length && !match.place) return 0;
   if (match.userIds && match.userIds.length === 0) return 0;
+  const threadId = sql`${notifications.source}->>'threadId'`;
   const rows = await deps.db
     .update(notifications)
     .set({ doneAt: nowOf(deps) })
@@ -817,7 +932,8 @@ export async function resolveNotifications(
         match.userIds ? inArray(notifications.userId, match.userIds) : undefined,
         match.kind ? eq(notifications.kind, match.kind) : undefined,
         match.place ? sql`${notifications.source}->>'channelId' = ${match.place.channelId}` : undefined,
-        match.place?.threadId ? sql`${notifications.source}->>'threadId' = ${match.place.threadId}` : undefined,
+        match.place?.threadId ? sql`${threadId} = ${match.place.threadId}` : undefined,
+        match.place?.threadId === null ? sql`${threadId} is null` : undefined,
       ),
     )
     .returning({ id: notifications.id, userId: notifications.userId });
@@ -884,7 +1000,7 @@ export async function readConversationNotifications(
 
 /**
  * Runs failing for one cause this close together (a signed-out account, a computer refusing turns) share one
- * `run_failed` row while it is open: "15 agents couldn't go on: the Claude account was disconnected".
+ * `run_failed` row while it is open: "15 agents couldn't go on: the Claude account was signed out".
  */
 export const RUN_FAILED_GROUP_MS = 15 * 60_000;
 /** How many runs a row lists (`count` goes on counting). */
@@ -1138,7 +1254,7 @@ export async function remindNotifications(
       await publishUserEvent(deps.pubsub, orgId, row.userId, {
         type: "notification.upserted",
         notification: notificationView(row),
-        alert: noticeOn(prefs, row.kind, row.waiting),
+        alert: noticeOn(prefs, row),
       });
     await publishCounts(deps, orgId, row.userId);
     await enqueuePush(deps.db, row, now, prefs, `push.send:${row.id}:${key}`).catch(() => false);
@@ -1168,7 +1284,7 @@ export async function rewriteNotification(
   if (row) await publishRow(deps, row);
 }
 
-const escapeLike = (s: string) => s.replace(/[\\%_]/g, (c) => `\\${c}`);
+export const escapeLike = (s: string) => s.replace(/[\\%_]/g, (c) => `\\${c}`);
 
 /**
  * Snoozed notifications whose time came (worker, every 30 s): back in the inbox on top and unread, as "Volto a avisar"
@@ -1198,7 +1314,7 @@ export async function wakeSnoozedNotifications(deps: NotificationDeps): Promise<
     await publishUserEvent(deps.pubsub, r.orgId, r.userId, {
       type: "notification.upserted",
       notification: notificationView(r),
-      alert: noticeOn(prefs, r.kind, r.waiting),
+      alert: noticeOn(prefs, r),
     });
     await enqueuePush(deps.db, r, now, prefs, `push.send:${r.id}:woke:${now.getTime()}`).catch(() => false);
   }

@@ -1,5 +1,7 @@
 import type { PubSub } from "@agenteschat/adapters";
+import { COMMAND_MAX_SECONDS } from "@agenteschat/adapters/call-time";
 import { and, type Database, desc, eq, inArray, isNull, lt, ne, schema, sql } from "@agenteschat/db";
+import { asksPlanOwner } from "./ai-accounts/plan-ask";
 import { stopRun } from "./cancel";
 import { widgetRoutineHeld } from "./dashboards/refresh-ledger";
 import { notifyRoutineStalled, notifyRoutineWaitingPlan } from "./notification-producers";
@@ -7,7 +9,7 @@ import { enqueue } from "./outbox";
 import { deferEventRun } from "./routine-events";
 import { endRoutineRun } from "./routine-ledger";
 import { endOpenRoutineRun, pauseRoutine, ROUTINE_CATCH_UP_MS, routineJobAlive } from "./routine-state";
-import type { AgentRun } from "./runs";
+import { type AgentRun, waitsForComputer } from "./runs";
 
 const { routines, routineRuns, agentRuns, agentRunSteps, machines } = schema;
 
@@ -27,12 +29,19 @@ const ACTIVE_RUN: AgentRunRow["status"][] = ["queued", "running", "waiting_appro
  * A routine run that has shown nothing for this long is let go (§6.3): its work stopped in a call that
  * never came back, or it handed off and the turn left over it (its own record) never ended. It must stay above
  * the hub's `BRAIN_IDLE_TIMEOUT_MS` (15 minutes): a computer's turn can be silent that long, and its events
- * don't always write a step, so a live turn is never let go before the hub itself would fail it.
+ * don't always write a step, so a live turn is never let go before the hub itself would fail it. A command that runs
+ * longer than that is at work until its own time is up (`lastWork`).
  */
 export const ROUTINE_STALL_MS = 20 * 60_000;
 
-/** A working run's last sign of work: its row's change, or its newest step (a tool call, a turn's save). */
-const lastWork = sql`greatest(${agentRuns.updatedAt}, coalesce((select max(${agentRunSteps.createdAt}) from ${agentRunSteps} where ${agentRunSteps.runId} = ${agentRuns.id}), ${agentRuns.updatedAt}))`;
+/** A call's own time (`timeout_seconds`), in seconds: a command may run that long with nothing to show. */
+const ownSeconds = sql`case when jsonb_typeof(${agentRunSteps.data}->'input'->'timeout_seconds') = 'number' then least((${agentRunSteps.data}->'input'->>'timeout_seconds')::numeric, ${COMMAND_MAX_SECONDS}) else 0 end`;
+
+/**
+ * A working run's last sign of work: its row's change, or its newest step (a tool call, a turn's save). A call with no
+ * result yet is at work until its own time is up.
+ */
+const lastWork = sql`greatest(${agentRuns.updatedAt}, (select max(${agentRunSteps.createdAt}) from ${agentRunSteps} where ${agentRunSteps.runId} = ${agentRuns.id}), (select max(${agentRunSteps.createdAt} + ${ownSeconds} * interval '1 second') from ${agentRunSteps} where ${agentRunSteps.runId} = ${agentRuns.id} and ${agentRunSteps.kind} = 'tool_call' and not exists (select 1 from ${agentRunSteps} answered where answered.run_id = ${agentRuns.id} and answered.kind = 'tool_result' and answered.data->>'toolUseId' = ${agentRunSteps.data}->>'toolUseId')))`;
 
 /** Whether nothing moved in a run since `now` minus `ROUTINE_STALL_MS` (a timestamp, read as the driver gives it). */
 const goneQuiet = (work: unknown, now: Date) => {
@@ -94,7 +103,7 @@ async function endWithRun(
   deps: FiringDeps,
   rr: Pick<RunRow, "id" | "orgId" | "routineId">,
   seen: AgentRunRow | null,
-  end: { status: "canceled" | "superseded" | "missed"; code: string; byUserId?: string | null },
+  end: { status: "canceled" | "superseded" | "missed" | "failed"; code: string; byUserId?: string | null },
 ) {
   await endRoutineRun(deps, { orgId: rr.orgId, routineId: rr.routineId, routineRunId: rr.id }, end);
   const ar = seen ?? (await agentRunOfRoutineRun(deps.db, rr.id));
@@ -122,13 +131,21 @@ async function agentRunOfRoutineRun(db: Database, routineRunId: string): Promise
  * fails on its own), whatever the computer does meanwhile: one that is online but can't take the turn
  * (an old runner, its plan's limit, signed out) stays connected, and must not notify every slot.
  */
-async function stalled(deps: FiringDeps, routineId: string, orgId: string, machineId: string) {
+async function stalled(
+  deps: FiringDeps,
+  routineId: string,
+  orgId: string,
+  machineId: string,
+  /** The wait's code (`waitsForComputer`). */
+  code: string | undefined,
+) {
   const [m] = await deps.db.select({ name: machines.name }).from(machines).where(eq(machines.id, machineId));
   await notifyRoutineStalled(deps, {
     orgId,
     routineId,
     machineId,
     machineName: m?.name ?? "",
+    ai: !waitsForComputer(code),
     outageKey: await outageKey(deps, routineId),
   }).catch(() => {});
 }
@@ -167,26 +184,30 @@ export async function routineRunWaitingForComputer(
   deps: FiringDeps,
   run: Pick<AgentRun, "id" | "orgId" | "background">,
   machineId: string,
+  code: string,
 ) {
   if (!run.background) return;
   const [rr] = await deps.db
     .select({ routineId: routineRuns.routineId })
     .from(routineRuns)
     .where(and(eq(routineRuns.orgId, run.orgId), eq(routineRuns.agentRunId, run.id)));
-  if (rr) await stalled(deps, rr.routineId, run.orgId, machineId);
+  if (rr) await stalled(deps, rr.routineId, run.orgId, machineId, code);
 }
 
 /**
  * One run at a time per routine (§6.3, §6.4), checked when a slot starts. Earlier runs still open:
  * - queued with a live job, or being started, or working: the slot is `skipped` (`previous_running`);
- * - waiting for the agent's computer: it gives way (`superseded`, `waiting_computer`), the freshest
- *   slot is the one that runs when the computer is back, and the routine's people hear it once;
+ * - waiting for the agent's computer: it gives way (`superseded`, `waiting_computer`, or `waiting_ai` when
+ *   the computer is there and the agent's AI couldn't run on it), the freshest slot is the one that runs
+ *   when the wait ends, and the routine's people hear it once;
  * - waiting for a person (an approval, an answer) since before the previous slot: it gives way
- *   (`superseded`; its approvals expire); a newer wait keeps it and the slot is `previous_waiting`;
+ *   (`superseded`; its approvals expire); a newer wait keeps it and the slot is `previous_waiting`,
+ *   as does a wait on its plan's owner (`insertPlanAsk`) however old: that ask expires on its own;
  * - handed off already: its report is out, so the turn left of it holds nothing, and neither does a
  *   run that stopped moving (`ROUTINE_STALL_MS`: it is let go as `stalled`).
  * An event run never replaces another: it waits for the one working to end (gathered again). It only
  * waits on its own line (`event.line`, ADR 0106's grouped calls): other lines run beside it.
+ * A slot that replaces a run a person started by hand becomes one itself (`run.trigger`): its answer is still owed.
  * Returns null when the run may start, else the code it was skipped with (or `gathered`).
  */
 export async function makeWayForRun(
@@ -218,6 +239,19 @@ export async function makeWayForRun(
     await deferEventRun(deps, run);
     return "gathered";
   };
+  // A run a person started by hand still owes its answer: the one it gives way to answers for it (a widget's refresh
+  // says nothing in a conversation). Kept on the row, so it passes on again if that one gives way too.
+  const giveWay = async (rr: RunRow, ar: AgentRunRow, code: string) => {
+    if (
+      rr.trigger === "manual" &&
+      run.trigger !== "manual" &&
+      (routine.target as { type?: unknown } | null)?.type !== "widget"
+    ) {
+      await db.update(routineRuns).set({ trigger: "manual" }).where(eq(routineRuns.id, run.id));
+      run.trigger = "manual";
+    }
+    await endWithRun(deps, rr, ar, { status: "superseded", code });
+  };
   for (const { rr, ar, alive, work } of earlier) {
     if (rr.status === "queued") {
       // Waiting to start has no job on purpose; a queued run whose job died is the reaper's.
@@ -232,7 +266,7 @@ export async function makeWayForRun(
     if (!ar || !ACTIVE_RUN.includes(ar.status)) continue;
     // Working, but nothing has moved in it for `ROUTINE_STALL_MS`: it is let go and this slot runs.
     if (ar.status === "running" && goneQuiet(work, now)) {
-      await endWithRun(deps, rr, ar, { status: "canceled", code: "stalled" });
+      await endWithRun(deps, rr, ar, { status: "failed", code: "stalled" });
       continue;
     }
     if (ar.status === "queued" || ar.status === "running") return blocked("previous_running");
@@ -245,19 +279,20 @@ export async function makeWayForRun(
       ar.status === "waiting_input" &&
       (usageCode === "plan_limit" || usageCode === "plan" || usageCode === "budget")
     ) {
-      await endWithRun(deps, rr, ar, {
-        status: "superseded",
-        code: usageCode === "budget" ? "waiting_budget" : "waiting_plan",
-      });
+      await giveWay(rr, ar, usageCode === "budget" ? "waiting_budget" : "waiting_plan");
       continue;
     }
     // In line for room on an online computer: it keeps its place and this slot gives way.
     if (ar.status === "waiting_input" && usageWait?.code === "busy") return blocked("previous_waiting");
     if (ar.status === "waiting_input" && ar.waitingMachineId) {
-      await endWithRun(deps, rr, ar, { status: "superseded", code: "waiting_computer" });
-      await stalled(deps, routine.id, routine.orgId, ar.waitingMachineId);
+      const code = waitsForComputer(usageWait?.code) ? "waiting_computer" : "waiting_ai";
+      await giveWay(rr, ar, code);
+      await stalled(deps, routine.id, routine.orgId, ar.waitingMachineId, usageWait?.code);
       continue;
     }
+    // Waiting on its plan's owner (`insertPlanAsk`): it keeps its place until they answer or the ask expires, else a
+    // frequent routine would post that owner a new card every other slot.
+    if (ar.status === "waiting_approval" && (await asksPlanOwner(db, ar.id))) return blocked("previous_waiting");
     // Waiting for a person: since before the slot before this one, it gives way.
     const [previousSlot] = await db
       .select({ at: routineRuns.at })
@@ -266,7 +301,7 @@ export async function makeWayForRun(
       .orderBy(desc(routineRuns.at))
       .limit(1);
     if (previousSlot && ar.updatedAt.getTime() < previousSlot.at.getTime()) {
-      await endWithRun(deps, rr, ar, { status: "superseded", code: "superseded" });
+      await giveWay(rr, ar, "superseded");
       continue;
     }
     return blocked("previous_waiting");
@@ -355,7 +390,8 @@ export async function releaseStalledRoutineRuns(deps: FiringDeps, now = new Date
     )
     .limit(100);
   for (const { rr, ar } of rows) {
-    await endWithRun(deps, rr, ar, { status: "canceled", code: "stalled" }).catch(() => {});
+    // A failure like any other: a person hears it, and the fifth in a row pauses the routine.
+    await endWithRun(deps, rr, ar, { status: "failed", code: "stalled" }).catch(() => {});
   }
   return rows.length;
 }

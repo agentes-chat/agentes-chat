@@ -37,7 +37,7 @@ function checkXref(pdf: string) {
 
 test("markdown blocks: headings, lists, code, tables, quotes, rules", () => {
   const blocks = parseMarkdown(
-    "# Título\n\nUm parágrafo\ncontinua aqui.\n\n- um\n- dois\n\n1. primeiro\n2. segundo\n\n```\nconst x = 1;\n```\n\n| a | b |\n|---|---|\n| 1 | 2 |\n\n> citação\n\n---",
+    "# Título\n\nUm parágrafo\ncontinua aqui.\n\n- um\n- dois\n\n1. primeiro\n2. segundo\n\n```\nconst x = 1;\n```\n\n| a | b |\n|---|---|\n| 1 | 2 \\| 3 |\n\n> citação\n\n---",
   );
   expect(blocks.map((b) => b.type)).toEqual(["heading", "paragraph", "list", "list", "code", "table", "quote", "rule"]);
   expect(blocks[1]).toEqual({ type: "paragraph", text: "Um parágrafo continua aqui." });
@@ -46,7 +46,7 @@ test("markdown blocks: headings, lists, code, tables, quotes, rules", () => {
     type: "table",
     rows: [
       ["a", "b"],
-      ["1", "2"],
+      ["1", "2 | 3"],
     ],
   });
 });
@@ -127,6 +127,18 @@ test("a table wider than the page goes on in tables below it: 61 and 100 columns
     checkXref(pdf);
   });
 }, 20_000);
+
+test("a word longer than a line goes on over the next ones, none of it lost, in the time its letters take", () => {
+  const letters = "abcdefghijklmnopqrstuvwxyz0123456789".repeat(10);
+  const pdf = latin1(markdownToPdf(`Key: ${letters} end`, { fonts: "standard" }));
+  const drawn = [...pdf.matchAll(/\(([^()]*)\) Tj/g)].map((m) => m[1]);
+  expect(drawn.join("")).toContain(letters);
+  expect(drawn.filter((text) => text && letters.includes(text)).length).toBeGreaterThan(2);
+
+  const started = performance.now();
+  markdownToPdf(`${"a".repeat(20_000)}\n\n| a |\n| --- |\n| ${"b".repeat(20_000)} |`);
+  expect(performance.now() - started).toBeLessThan(5000);
+});
 
 test("a document artifact downloads as PDF; tables too; other kinds can't", async () => {
   f = await setup();

@@ -34,7 +34,7 @@ use std::net::{SocketAddr, TcpStream};
 use std::path::{Path, PathBuf};
 use std::process::{Child, Command, Stdio};
 use std::sync::atomic::{AtomicBool, Ordering::SeqCst};
-use std::sync::Mutex;
+use std::sync::{Mutex, TryLockError};
 use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
 use serde::{Deserialize, Serialize};
@@ -50,7 +50,8 @@ const PORTS: std::ops::RangeInclusive<u16> = 4310..=4329;
 /// Starts in a row that don't answer `/api/health` in this long, all together, failed: no more tries (a first
 /// start migrates a new database).
 const ANSWER_WITHIN: Duration = Duration::from_secs(180);
-/// How long the server gets to drain on a stop before it is killed (it drains in 20 s itself).
+/// How long the server gets to drain on a stop before it is killed (as `INSTALL_MODE=desktop` it gives runs 2 s, then
+/// 5 s to checkpoint; a person's own `SHUTDOWN_RUN_DRAIN_MS` up to 20 s still fits).
 const STOP_GRACE: Duration = Duration::from_secs(25);
 /// Starts in a row that never answered before the app stops trying (and an update goes back).
 const MAX_FAILED_STARTS: u32 = 3;
@@ -73,6 +74,7 @@ mod exit {
     pub const LOCKED: i32 = 3;
     pub const UPGRADE: i32 = 4;
     pub const PORT: i32 = 5;
+    pub const MISMATCH: i32 = 6;
 }
 
 // ───────────────────────────── the folder ─────────────────────────────
@@ -123,6 +125,15 @@ impl Folder {
     }
     fn lock(&self) -> PathBuf {
         self.0.join("server.lock")
+    }
+    /// The web page of the copy of the server that ran last.
+    fn page(&self) -> Option<PathBuf> {
+        current_version(self).map(|v| self.copy(&v).join("web").join("index.html"))
+    }
+    /// The web pages of the copies of the server there, the one that ran last included.
+    fn pages(&self) -> Vec<PathBuf> {
+        let Ok(copies) = fs::read_dir(self.apps()) else { return Vec::new() };
+        copies.flatten().map(|copy| copy.path().join("web").join("index.html")).collect()
     }
     /// The server's entry in a version's copy (`scripts/native-package.ts`).
     pub fn entry(&self, version: &str) -> PathBuf {
@@ -230,7 +241,7 @@ fn write_env(folder: &Folder, entries: &[(&str, String)]) -> io::Result<()> {
     write_private(&folder.env(), next.as_bytes(), true)
 }
 
-const ENV_HEADER: &str = "# agentes.chat on this computer, run by the agentes.chat app. Help:\n\
+pub(crate) const ENV_HEADER: &str = "# agentes.chat on this computer, run by the agentes.chat app. Help:\n\
 # https://agentes.chat/docs/run-on-your-computer. AGENTES_SECRET encrypts the keys stored in the database: it\n\
 # travels with the folder in a backup, and changing it makes them unreadable.\n";
 
@@ -372,6 +383,14 @@ fn telemetry_on(value: Option<&str>) -> bool {
 /// The first port of the range nothing listens on.
 pub fn free_port() -> Option<u16> {
     PORTS.into_iter().find(|p| port_free(*p))
+}
+
+/// The port a new folder takes, or a server whose port is taken moves to: a free one that no connection left on this
+/// computer names. Another app's server that ran there would otherwise share its address with this one: its agents'
+/// connections, and what its pages kept in the window.
+fn new_port(app: &AppHandle) -> Option<u16> {
+    let left = crate::runners::host_ports(app);
+    PORTS.into_iter().find(|p| !left.contains(p) && port_free(*p)).or_else(free_port)
 }
 
 /// Free as the server judges it (it exits 5 when something answers on 127.0.0.1 there), and bindable. A bind alone
@@ -654,25 +673,7 @@ pub struct Launch {
 
 impl Launch {
     fn command(&self, args: &[&str]) -> Command {
-        let mut command = Command::new(&self.bun);
-        crate::no_console(&mut command)
-            .arg(self.folder.entry(&self.version))
-            .args(args)
-            .arg("--data")
-            .arg(&self.folder.0)
-            .stdin(Stdio::null())
-            .stdout(Stdio::null())
-            .stderr(Stdio::piped())
-            // Only what the server needs: the person's shell may set PORT or DATABASE_URL, which would win
-            // over the folder's own settings.
-            .env_clear()
-            .env("BUN_BE_BUN", "1");
-        for key in ["HOME", "PATH", "USER", "LOGNAME", "LANG", "LC_ALL", "TMPDIR", "TZ"].iter().chain(WINDOWS_ENV) {
-            if let Ok(value) = std::env::var(key) {
-                command.env(key, value);
-            }
-        }
-        command
+        server_command(&self.bun, &self.folder.entry(&self.version), &self.folder, args)
     }
 
     /// `agentes-server <args> --data <folder>` to its end (migrate, db dump/restore), at most `wait` and until
@@ -695,6 +696,29 @@ impl Launch {
             Ok(child)
         }
     }
+}
+
+/// `agentes-server <args> --data <folder>` from `entry` (a version's copy, or the app's own files).
+fn server_command(bun: &Path, entry: &Path, folder: &Folder, args: &[&str]) -> Command {
+    let mut command = Command::new(bun);
+    crate::no_console(&mut command)
+        .arg(entry)
+        .args(args)
+        .arg("--data")
+        .arg(&folder.0)
+        .stdin(Stdio::null())
+        .stdout(Stdio::null())
+        .stderr(Stdio::piped())
+        // Only what the server needs: the person's shell may set PORT or DATABASE_URL, which would win
+        // over the folder's own settings.
+        .env_clear()
+        .env("BUN_BE_BUN", "1");
+    for key in ["HOME", "PATH", "USER", "LOGNAME", "LANG", "LC_ALL", "TMPDIR", "TZ"].iter().chain(WINDOWS_ENV) {
+        if let Ok(value) = std::env::var(key) {
+            command.env(key, value);
+        }
+    }
+    command
 }
 
 /// What Windows itself needs in a program's environment (Bun finds the system, the person's folders and a
@@ -878,6 +902,8 @@ pub enum Next {
     GoBack { to: String },
     /// Starts keep failing: stop trying (the person can try again).
     GiveUp,
+    /// The folder's database was migrated by another app or build: starting again can't help, the person chooses.
+    Foreign,
 }
 
 /// The supervisor's rule. `failed`: starts in a row that never answered, this one included when `answered`
@@ -886,6 +912,14 @@ pub enum Next {
 pub fn next_after(on_purpose: bool, code: Option<i32>, answered: bool, failed: u32, update_from: Option<&str>) -> Next {
     if on_purpose {
         return Next::Nothing;
+    }
+    // Mid-update the previous version ran on this database (its copy before the update comes back), and an app put
+    // back to an older version than the database's goes forward again that way; else the person chooses.
+    if !answered && code == Some(exit::MISMATCH) {
+        return match update_from {
+            Some(to) => Next::GoBack { to: to.to_string() },
+            None => Next::Foreign,
+        };
     }
     if !answered && code == Some(exit::UPGRADE) {
         return Next::Upgrade { from: update_from.map(str::to_string) };
@@ -930,6 +964,10 @@ pub enum Phase {
     Restarting,
     /// Starts keep failing.
     Failing,
+    /// Its folder is another app's (`others`), or its database was migrated by another app or build
+    /// (`exit::MISMATCH`): nothing in it was changed, and the person chooses a new folder (`local_server_new_folder`),
+    /// to use what is there where this build can read it (`local_server_keep_folder`), or to quit.
+    Foreign,
 }
 
 /// The app's record (`local-server.json`): whether it runs the server here, whether its owner was made, and an
@@ -958,6 +996,9 @@ struct HereFile {
     /// uses it.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     way: Option<Way>,
+    /// The data folder when it isn't `~/.agentes`: chosen after another app's database was found there (`Phase::Foreign`).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    dir: Option<String>,
     /// An earlier build's choice of Tailscale (`"system"`, or `"app"`: one the app carried): read as the Tailscale
     /// way (`read_here`), never written again.
     #[serde(default, skip_serializing, rename = "tailnet")]
@@ -1055,8 +1096,13 @@ pub struct LocalServer {
     cancel: AtomicBool,
     /// The person stopped waiting for HTTPS to be allowed in their tailnet.
     reach_stop: AtomicBool,
+    /// The person chose to use the data another app left in the folder: this app's from its next start.
+    keep: AtomicBool,
     /// "Erase and start over" runs: nothing starts the server on the folder it is moving.
     erasing: AtomicBool,
+    /// The data folder when it isn't `~/.agentes` (`HereFile::dir`), behind a lock of its own: `folder` is read while
+    /// `inner` is held.
+    dir: Mutex<Option<PathBuf>>,
 }
 
 fn state(app: &AppHandle) -> std::sync::MutexGuard<'_, Inner> {
@@ -1081,7 +1127,36 @@ fn erasing(app: &AppHandle) -> bool {
 }
 
 pub fn folder(app: &AppHandle) -> Option<Folder> {
-    app.path().home_dir().ok().map(|h| Folder(h.join(FOLDER)))
+    let chosen = app.state::<LocalServer>().dir.lock().unwrap_or_else(|e| e.into_inner()).clone();
+    chosen.or_else(|| app.path().home_dir().ok().map(|h| h.join(FOLDER))).map(Folder)
+}
+
+/// The folder "Start with a new database" moves to: the app's own data folder, named by its identifier, which another
+/// app built on agentes.chat doesn't share the way it may share `~/.agentes`.
+fn new_folder(app: &AppHandle) -> Option<PathBuf> {
+    app.path().app_data_dir().ok().map(|d| d.join("server"))
+}
+
+/// Whether the folder holds another app's data, which nothing here opens until the person says to use it.
+fn others(app: &AppHandle, folder: &Folder) -> bool {
+    let id = &app.config().identifier;
+    !app.state::<LocalServer>().keep.load(SeqCst)
+        && folder.db().is_dir()
+        && crate::ownership::others_server(&folder.0, &folder.env(), folder.page().as_deref(), &folder.pages(), id)
+}
+
+/// The app's version of the server in the folder, which is this app's from here on. Data another app left, and the
+/// person chose to use, never runs with that app's copy of the server, not even one of the same version.
+fn take_folder(app: &AppHandle, folder: &Folder, bundle: &Path, version: &str) -> io::Result<Copied> {
+    let keep = &app.state::<LocalServer>().keep;
+    if keep.load(SeqCst) && folder.copy(version).exists() {
+        not_held(folder)?;
+        fs::remove_dir_all(folder.copy(version))?;
+    }
+    let copied = install_version(folder, bundle, version)?;
+    crate::ownership::stamp(&folder.0, &app.config().identifier)?;
+    keep.store(false, SeqCst);
+    Ok(copied)
 }
 
 /// The app's copy of the server's files (its resources); None in a build without them.
@@ -1108,6 +1183,15 @@ fn save_here(app: &AppHandle, here: &HereFile) {
     if let Ok(text) = serde_json::to_string_pretty(here) {
         let _ = fs::write(path, text);
     }
+}
+
+/// Quitting now would cut something short in it: a setup, a backup, a restore, a start still moving its files.
+pub fn busy(app: &AppHandle) -> bool {
+    if matches!(app.state::<LocalServer>().busy.try_lock(), Err(TryLockError::WouldBlock)) {
+        return true;
+    }
+    let inner = state(app);
+    inner.setting_up.is_some() || files_moving(inner.launching, inner.pid, inner.phase)
 }
 
 /// Whether the app runs the server here.
@@ -1257,6 +1341,8 @@ pub struct Status {
     run: bool,
     owner: bool,
     phase: Phase,
+    /// `Phase::Foreign` over data another app left that this build may read: the person can choose to use it.
+    keepable: bool,
     /// Its loopback address (a terminal install's too, from its `server.json`).
     url: Option<String>,
     /// The address the window on this computer opens: the app's own server's loopback one (ADR 0265 §5).
@@ -1436,13 +1522,14 @@ pub fn status(app: &AppHandle, welcome: bool) -> Status {
         run,
         owner: here.owner,
         phase,
+        keepable: phase == Phase::Foreign && folder.as_ref().is_some_and(|f| others(app, f)),
         url: port.map(loopback_url).or_else(|| ready.as_ref().and_then(|r| r["url"].as_str().map(str::to_string))),
         local_url: port.filter(|_| run).map(loopback_url),
         reach,
         public_url: public.filter(|_| reach),
         way,
         // Before any setup (no `.env` yet), the port a setup would take now, for the tunnel to point at.
-        port: port.or_else(|| (installed == Installed::None).then(free_port).flatten()),
+        port: port.or_else(|| (installed == Installed::None).then(|| new_port(app)).flatten()),
         reach_health: health,
         usage: telemetry_on(env_get(&env, "TELEMETRY").as_deref()),
         installed_version,
@@ -1501,6 +1588,13 @@ fn failed(app: &AppHandle) {
     crate::cover::over_server_here(app);
 }
 
+/// Its folder isn't this app's to open: it doesn't start, and the cover offers what to do.
+fn foreign(app: &AppHandle) {
+    set_phase(app, Phase::Foreign);
+    notify(app, "hereFailing", "hereFailingBody", None);
+    crate::cover::over_server_here(app);
+}
+
 fn note(app: &AppHandle, line: String) {
     let mut inner = state(app);
     if inner.lines.len() >= STDERR_LINES {
@@ -1539,11 +1633,17 @@ pub fn start(app: &AppHandle) {
 
 fn start_now(app: &AppHandle) -> Result<(), String> {
     let folder = folder(app).ok_or("no home folder")?;
+    if others(app, &folder) {
+        note(app, format!("{} holds another app's data", folder.0.display()));
+        foreign(app);
+        return Ok(());
+    }
+    let kept = app.state::<LocalServer>().keep.load(SeqCst);
     let version = app.package_info().version.to_string();
     let current = current_version(&folder);
     // This version's server didn't start before, and it went back: it stays back until the next version.
     let skipped = state(app).here.skip.as_deref() == Some(version.as_str());
-    if let Some(back) = current.clone().filter(|c| skipped && *c != version && folder.entry(c).is_file()) {
+    if let Some(back) = current.clone().filter(|c| skipped && !kept && *c != version && folder.entry(c).is_file()) {
         state(app).back_to = Some(back);
         set_phase(app, Phase::Starting);
         stop_leftover(app, &folder);
@@ -1555,9 +1655,14 @@ fn start_now(app: &AppHandle) -> Result<(), String> {
     // Before the database is copied aside: never while a server runs on it.
     stop_leftover(app, &folder);
     let bundle = bundle(app).ok_or("this build doesn't carry the server")?;
-    let copied = install_version(&folder, &bundle, &version).map_err(|e| e.to_string())?;
+    let copied = take_folder(app, &folder, &bundle, &version).map_err(|e| e.to_string())?;
     let saved = state(app).here.updating_from.clone();
-    let from = update_from_after(&copied, saved.as_deref(), &version, |v| folder.entry(v).is_file());
+    // Never back to another app's copy of the server: its database was copied aside all the same.
+    let from = if kept {
+        None
+    } else {
+        update_from_after(&copied, saved.as_deref(), &version, |v| folder.entry(v).is_file())
+    };
     set_update_from(app, from.clone());
     spawn(app, if from.is_some() { Phase::Updating } else { Phase::Starting })
 }
@@ -1687,7 +1792,7 @@ fn watch(app: &AppHandle, mut child: Child, generation: u64, port: u16, folder: 
         }
         let next = next_after(inner.on_purpose, code, answered, inner.failed, inner.update_from.as_deref());
         // Starting again by itself is never "stopped": nobody has to start it.
-        if !matches!(next, Next::Nothing | Next::GiveUp) {
+        if !matches!(next, Next::Nothing | Next::GiveUp | Next::Foreign) {
             inner.phase = Some(Phase::Restarting);
         }
         (next, answered)
@@ -1763,6 +1868,7 @@ fn watch(app: &AppHandle, mut child: Child, generation: u64, port: u16, folder: 
         Next::GiveUp => {
             failed(app);
         }
+        Next::Foreign => foreign(app),
     }
 }
 
@@ -1793,7 +1899,7 @@ fn upgrade(app: &AppHandle, from: Option<&str>) -> Result<(), String> {
 
 /// Its port `old` is taken by something else: the next free one, and the address with it.
 fn move_port(app: &AppHandle, folder: &Folder, old: u16) -> Result<u16, String> {
-    let port = free_port().ok_or("no free port between 4310 and 4329")?;
+    let port = new_port(app).ok_or("no free port between 4310 and 4329")?;
     let reach = reached(app);
     let mut entries = vec![("PORT", port.to_string())];
     if !reach {
@@ -2014,7 +2120,7 @@ fn wait_running(app: &AppHandle) -> Phase {
     let deadline = Instant::now() + ANSWER_WITHIN + Duration::from_secs(30);
     loop {
         let phase = state(app).phase.unwrap_or(Phase::Stopped);
-        if matches!(phase, Phase::Running | Phase::Failing) || Instant::now() > deadline || cancelled(app) {
+        if matches!(phase, Phase::Running | Phase::Failing | Phase::Foreign) || Instant::now() > deadline || cancelled(app) {
             return phase;
         }
         std::thread::sleep(Duration::from_millis(200));
@@ -2029,6 +2135,9 @@ fn fresh_start(app: &AppHandle) {
 }
 
 fn restart(app: &AppHandle) -> Result<(), String> {
+    if folder(app).is_some_and(|f| others(app, &f)) {
+        return Err("another app's data".into());
+    }
     stop(app, false);
     fresh_start(app);
     spawn(app, Phase::Starting)?;
@@ -2043,6 +2152,7 @@ pub fn load(app: &AppHandle) {
     let here: HereFile =
         here_path(app).and_then(|p| fs::read_to_string(p).ok()).and_then(|t| read_here(&t)).unwrap_or_default();
     let hold = here.hold;
+    *app.state::<LocalServer>().dir.lock().unwrap_or_else(|e| e.into_inner()) = here.dir.as_ref().map(PathBuf::from);
     state(app).here = here;
     nightly(app);
     if !runs(app) {
@@ -2301,10 +2411,37 @@ fn install(app: &AppHandle, choice: &Choice) -> Result<(), String> {
     let version = app.package_info().version.to_string();
     let bundle = bundle(app).ok_or_else(|| fail("database", "this build doesn't carry the server".into()))?;
     let bun = runner_binary().ok_or_else(|| fail("database", "the app's runner binary isn't there".into()))?;
+    // Data another app left here (uninstalling it doesn't take the folder) may well open in this build: signing the
+    // person in there would show them that app's workspaces as if they were this one's.
+    if others(app, &folder) {
+        let failed = fail("database", format!("{} holds another app's data", folder.0.display()));
+        return Err(if failed == "cancelled" { failed } else { "otherApp".into() });
+    }
     // A setup that never finished (a crash, a power cut) left its database: it goes first.
     discard_unowned(&folder);
-    let first = prepare(&folder, choice.usage, free_port)
-        .and_then(|_| install_version(&folder, &bundle, &version))
+    // A database another app (one built on agentes.chat) or another build migrated in this folder is never written
+    // to: not even its settings. Asked with the app's own files, before anything here is copied or changed.
+    if folder.db().is_dir() {
+        let entry = bundle.join("server").join("native.js");
+        let mut check = server_command(&bun, &entry, &folder, &["db", "check"]);
+        let ran = crate::run_program(&mut check, ANSWER_WITHIN, &|| cancelled(app))
+            .map_err(|e| fail("database", format!("db check: {e}")))?;
+        if ran.code == Some(exit::MISMATCH) {
+            let why = format!("{} holds a database another app or build migrated: {}", folder.0.display(), ran.err.trim());
+            // "cancelled" when Cancel came meanwhile, as every step's failure.
+            let failed = fail("database", why);
+            return Err(if failed == "cancelled" { failed } else { "foreign".into() });
+        }
+        // Another app's server runs on this folder now: its settings aren't rewritten and it isn't stopped (the
+        // start's `stop_leftover` would). The app's own server, or one it left running, goes on as before.
+        if ran.code == Some(exit::LOCKED) {
+            if let Some((pid, _)) = live_server(&folder.lock()).filter(|(_, line)| !line.contains(&*bun.to_string_lossy())) {
+                return Err(fail("database", format!("another app's agentes-server (pid {pid}) uses {}", folder.0.display())));
+            }
+        }
+    }
+    let first = prepare(&folder, choice.usage, || new_port(app))
+        .and_then(|_| take_folder(app, &folder, &bundle, &version))
         .map_err(|e| fail("database", format!("setting up {}: {e}", folder.0.display())))?;
     if first == Copied::First || !folder.db().is_dir() {
         if !folder.db().is_dir() {
@@ -2343,7 +2480,7 @@ fn install(app: &AppHandle, choice: &Choice) -> Result<(), String> {
     open_window_here(app, port, token);
 
     step(app, "computer", "active");
-    crate::host_sync::sync_now(app, &[]);
+    crate::host_sync::sync_now(app, &[]).map_err(|why| fail("computer", why))?;
     go_on(app)?;
     step(app, "computer", "done");
 
@@ -2733,7 +2870,7 @@ pub fn nightly(app: &AppHandle) {
         std::thread::sleep(Duration::from_secs(60));
         let wanted = {
             let inner = state(&app);
-            inner.here.nightly.unwrap_or(true) && inner.setting_up.is_none()
+            inner.here.nightly.unwrap_or(true) && inner.setting_up.is_none() && inner.phase != Some(Phase::Foreign)
         };
         if !wanted || !runs(&app) {
             continue;
@@ -2764,6 +2901,9 @@ pub fn nightly(app: &AppHandle) {
 /// backup that doesn't start puts the folder back as it was. Its address and port stay this computer's.
 fn restore(app: &AppHandle, file: &str) -> Result<(), String> {
     let folder = folder(app).ok_or("no folder")?;
+    if others(app, &folder) {
+        return Err("another app's data".into());
+    }
     let file = PathBuf::from(file);
     if !backup_files(&folder.backups()).iter().any(|(_, p)| *p == file) {
         return Err("not one of its backups".into());
@@ -2963,6 +3103,21 @@ fn addresses(app: &AppHandle) -> Vec<String> {
     all
 }
 
+/// The addresses of a folder the app no longer runs leave the list: nothing answers there, so a setup left halfway
+/// would open the window on a refused page at the next start instead of on the first run. A window that was on one of
+/// them loads the server open now, under whatever screen of the app's is over it.
+fn leave_addresses(app: &AppHandle, addresses: &[String]) {
+    let before = crate::servers::current(app);
+    for origin in addresses {
+        crate::servers::remove(app, origin);
+    }
+    crate::workspaces::trigger(app);
+    let now = crate::servers::current(app);
+    if let (true, Some(url), Some(page)) = (now != before, now, app.get_webview(crate::main_window::LABEL)) {
+        let _ = page.navigate(url);
+    }
+}
+
 /// The server here's addresses leave the list, and the main window goes to the server open now, or hides when none is
 /// left.
 fn leave_list(app: &AppHandle, addresses: &[String]) {
@@ -3036,7 +3191,8 @@ fn erase(app: &AppHandle) -> Result<String, String> {
             leave_list(app, &addresses);
             {
                 let mut inner = state(app);
-                inner.here = HereFile::default();
+                // A folder chosen away from another app's database stays the one: the next setup makes it again.
+                inner.here = HereFile { dir: inner.here.dir.take(), ..HereFile::default() };
                 inner.phase = None;
                 inner.failed = 0;
                 inner.back_to = None;
@@ -3046,7 +3202,8 @@ fn erase(app: &AppHandle) -> Result<String, String> {
                 inner.address_misses = 0;
                 inner.backup_problem = None;
             }
-            save_here(app, &HereFile::default());
+            let here = state(app).here.clone();
+            save_here(app, &here);
         },
     );
     match result {
@@ -3123,7 +3280,8 @@ fn set_up(app: &AppHandle, choice: &Choice) -> Result<(), String> {
     state(app).setting_up = Some(Instant::now());
     let result = install(app, choice);
     if result.is_err() {
-        let pending = folder.pending().is_file();
+        // Another app's unfinished setup isn't this one's to undo.
+        let pending = folder.pending().is_file() && !others(app, &folder);
         if pending {
             // Its owner lived in that database.
             state(app).here.owner = false;
@@ -3258,6 +3416,67 @@ pub async fn local_server_stop(
     .map_err(|e| e.to_string())
 }
 
+/// "Start with a new database" after another app's database was found in the data folder (`Phase::Foreign`): from now
+/// on the app keeps its server in a folder of its own (`new_folder`), and the first run sets it up there. The other
+/// folder isn't touched. Its new folder.
+#[tauri::command]
+pub async fn local_server_new_folder(app: AppHandle, webview: tauri::Webview) -> Result<String, String> {
+    app_window(&webview, ANY)?;
+    tauri::async_runtime::spawn_blocking(move || {
+        let server = app.state::<LocalServer>();
+        let _busy = server.busy.lock().unwrap_or_else(|e| e.into_inner());
+        if setting_up(&app) {
+            return Err("setting up".to_string());
+        }
+        let dir = new_folder(&app).ok_or("no app data folder")?;
+        // Read while its folder is still the server here's: they live in its `.env`.
+        let left = addresses(&app);
+        // Nothing of the other folder's server runs here any more: no start, no Tailscale share, no homes.
+        stop_by_hand(&app, true);
+        server.keep.store(false, SeqCst);
+        *server.dir.lock().unwrap_or_else(|e| e.into_inner()) = Some(dir.clone());
+        let here = {
+            let mut inner = state(&app);
+            let way = inner.here.way.take();
+            inner.here = HereFile { dir: Some(dir.to_string_lossy().into_owned()), way, ..HereFile::default() };
+            inner.phase = None;
+            inner.failed = 0;
+            inner.back_to = None;
+            inner.update_from = None;
+            inner.here.clone()
+        };
+        save_here(&app, &here);
+        note(&app, format!("a new data folder: {}", dir.display()));
+        leave_addresses(&app, &left);
+        emit_status(&app);
+        Ok(dir.to_string_lossy().into_owned())
+    })
+    .await
+    .map_err(|e| e.to_string())?
+}
+
+/// "Use this data" after another app's was found in the folder (`others`): the folder is this app's from here on. The
+/// server starts on it now when the app runs it here; in a setup, the person's next try goes on with it.
+#[tauri::command]
+pub async fn local_server_keep_folder(app: AppHandle, webview: tauri::Webview) -> Result<(), String> {
+    app_window(&webview, ANY)?;
+    tauri::async_runtime::spawn_blocking(move || {
+        if setting_up(&app) || erasing(&app) {
+            return Err("busy".to_string());
+        }
+        if !folder(&app).is_some_and(|f| others(&app, &f)) {
+            return Err("not another app's data".into());
+        }
+        app.state::<LocalServer>().keep.store(true, SeqCst);
+        if runs(&app) {
+            start(&app);
+        }
+        Ok(())
+    })
+    .await
+    .map_err(|e| e.to_string())?
+}
+
 /// "Erase and start over": where its data went, or `move` when its folder couldn't move (it stays stopped, its data
 /// where it was).
 #[tauri::command]
@@ -3316,12 +3535,12 @@ pub async fn local_server_reach(
     .map_err(|e| e.to_string())?
 }
 
-/// The phone's QR code (ADR 0265 §3): a one-time sign-in for the phone app, made with the window's own session at the
-/// loopback address (`POST /api/app/phone-sign-in`, as the phone asks: no `Origin`, `X-Agentes-Client: mobile`), so
-/// it is tied to that session and its rate limit, and gone once it signs out. `{ link, server, expiresIn }`, with the
-/// address for people in the link. Refused while Tailscale doesn't share it (`not_served`: no phone reaches it), and
-/// with `signed_out` when the window isn't signed in there. The token lasts a few minutes: the screen asks again
-/// while its code is shown.
+/// The phone's QR code and another computer's code (ADR 0265 §3): a one-time sign-in for another device of the same
+/// person, made with the window's own session at the loopback address (`POST /api/app/phone-sign-in`, as the phone
+/// asks: no `Origin`, `X-Agentes-Client: mobile`), so it is tied to that session and its rate limit, and gone once it
+/// signs out. `{ link, signIn, code, server, expiresIn }` (`phone_link_of`), with the address for people in the links.
+/// Refused while Tailscale doesn't share it (`not_served`: no other device reaches it), and with `signed_out` when the
+/// window isn't signed in there. The token lasts a few minutes: the screen asks again while its code is shown.
 pub fn phone_link(app: &AppHandle) -> Result<Value, String> {
     if !is_running(app) {
         return Err("not_running".into());
@@ -3341,8 +3560,11 @@ pub fn phone_link(app: &AppHandle) -> Result<Value, String> {
     phone_link_of(&answer.body).ok_or_else(|| "not an answer".into())
 }
 
-/// The link the phone opens from `POST /api/app/phone-sign-in`'s answer (`agenteschat://connect?server=…&token=…`,
-/// packages/client lib/server.ts `connectLink`). Only an https server and a plain token pass.
+/// What another device signs in with, from `POST /api/app/phone-sign-in`'s answer: the link the phone opens
+/// (`link`, `agenteschat://connect?server=…&token=…`, packages/client lib/server.ts `connectLink`), the link that signs
+/// a browser in (`signIn`, `…/desktop/handover#token=…`, lib/server.ts `signInLink`: the token stays in the fragment)
+/// and the code typed on the sign-in page (`code`, `ABCD-EFGH`). One sign-in: spending one spends the others. Only an
+/// https server and a plain token pass; a code of another shape is left out.
 pub fn phone_link_of(body: &str) -> Option<Value> {
     let answer: Value = serde_json::from_str(body).ok()?;
     let server = answer["server"].as_str().and_then(crate::servers::origin_of).filter(|s| s.starts_with("https://"))?;
@@ -3352,7 +3574,22 @@ pub fn phone_link_of(body: &str) -> Option<Value> {
     let expires_in = answer["expiresIn"].as_u64().unwrap_or(180);
     let mut link = Url::parse("agenteschat://connect").ok()?;
     link.query_pairs_mut().append_pair("server", &server).append_pair("token", token);
-    Some(json!({ "link": link.as_str(), "server": server, "expiresIn": expires_in }))
+    let mut sign_in = Url::parse(&server).ok()?;
+    sign_in.set_path("/desktop/handover");
+    sign_in.set_fragment(Some(&format!("token={token}")));
+    let mut out = json!({ "link": link.as_str(), "signIn": sign_in.as_str(), "server": server, "expiresIn": expires_in });
+    if let Some(code) = answer["code"].as_str().filter(|c| is_sign_in_code(c)) {
+        out["code"] = json!(code);
+    }
+    Some(out)
+}
+
+/// The shape of the server's sign-in code (`generateConnectCode`, packages/engine device-links.ts): two groups of four
+/// capital letters and digits.
+fn is_sign_in_code(code: &str) -> bool {
+    let bytes = code.as_bytes();
+    let plain = |b: &u8| b.is_ascii_uppercase() || b.is_ascii_digit();
+    bytes.len() == 9 && bytes[4] == b'-' && bytes[..4].iter().all(plain) && bytes[5..].iter().all(plain)
 }
 
 #[tauri::command]
@@ -3550,7 +3787,7 @@ pub struct ReportParts {
 
 #[tauri::command]
 pub async fn problem_report_parts(app: AppHandle, webview: tauri::Webview) -> Result<ReportParts, String> {
-    app_window(&webview, &["main-cover"])?;
+    app_window(&webview, &["main-cover", "main-app"])?;
     tauri::async_runtime::spawn_blocking(move || {
         let status = status(&app, false);
         let server_log_tail = folder(&app).and_then(|f| tail(&f.log(), 64 * 1024)).unwrap_or_default();
@@ -3591,7 +3828,7 @@ pub async fn local_server_sync(app: AppHandle, webview: tauri::Webview, rotate: 
     }
     tauri::async_runtime::spawn_blocking(move || crate::host_sync::sync_now(&app, &rotate))
         .await
-        .map_err(|e| e.to_string())
+        .map_err(|e| e.to_string())?
 }
 
 #[cfg(test)]
@@ -4030,6 +4267,12 @@ mod tests {
         assert_eq!(next_after(false, Some(5), false, MAX_FAILED_STARTS, None), Next::GiveUp);
         assert_eq!(next_after(false, Some(5), false, MAX_FAILED_STARTS, Some("0.6.0")), Next::GiveUp);
         assert_eq!(next_after(false, Some(3), false, MAX_FAILED_STARTS, Some("0.6.0")), Next::GiveUp);
+        // Another app's or build's database: the person chooses, at the first exit. Mid-update (an app put back to an
+        // older version included) the previous version comes back at once instead.
+        assert_eq!(next_after(false, Some(6), false, 1, None), Next::Foreign);
+        assert_eq!(next_after(false, Some(6), false, MAX_FAILED_STARTS, None), Next::Foreign);
+        assert_eq!(next_after(false, Some(6), false, 1, Some("0.6.0")), Next::GoBack { to: "0.6.0".into() });
+        assert_eq!(next_after(true, Some(6), false, 1, None), Next::Nothing);
     }
 
     #[test]
@@ -4216,18 +4459,29 @@ mod tests {
     #[test]
     fn the_phone_s_link_from_the_server_s_answer() {
         let token = "a".repeat(43);
-        let body = json!({ "token": token, "server": "https://agentes.tail1234.ts.net", "expiresIn": 180 }).to_string();
+        let server = "https://agentes.tail1234.ts.net";
+        let body = json!({ "token": token, "code": "K7QM-2XPA", "server": server, "expiresIn": 180 }).to_string();
         let link = phone_link_of(&body).unwrap();
         assert_eq!(
             link["link"],
             json!(format!("agenteschat://connect?server=https%3A%2F%2Fagentes.tail1234.ts.net&token={token}"))
         );
+        // Another computer's: the browser's link keeps the token in the fragment, and the code typed on the sign-in page.
+        assert_eq!(link["signIn"], json!(format!("https://agentes.tail1234.ts.net/desktop/handover#token={token}")));
+        assert_eq!(link["code"], json!("K7QM-2XPA"));
         assert_eq!(link["server"], json!("https://agentes.tail1234.ts.net"));
         assert_eq!(link["expiresIn"], json!(180));
         // Only an https server the phone can reach, and a plain token.
         assert!(phone_link_of(&json!({ "token": token, "server": "http://127.0.0.1:4310" }).to_string()).is_none());
         assert!(phone_link_of(&json!({ "token": "x&y=z", "server": "https://agentes.tail1234.ts.net" }).to_string()).is_none());
         assert!(phone_link_of("not json").is_none());
+        // A code of another shape is left out; the links stay.
+        for code in [json!("k7qm-2xpa"), json!("K7QM2XPA"), json!("K7QM-2XPA\n"), json!("<b>-1234"), json!(12345678)] {
+            let body = json!({ "token": token, "code": code, "server": "https://agentes.tail1234.ts.net" }).to_string();
+            let link = phone_link_of(&body).unwrap();
+            assert!(link.get("code").is_none(), "{code}");
+            assert!(link["signIn"].as_str().unwrap().ends_with(&format!("#token={token}")));
+        }
     }
 
     #[test]

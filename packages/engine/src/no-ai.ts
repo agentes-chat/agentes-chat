@@ -1,5 +1,6 @@
 import type { PubSub } from "@agenteschat/adapters";
 import { and, type Database, desc, type Executor, eq, gt, inArray, isNull, or, schema, sql } from "@agenteschat/db";
+import { planOnlyOwnerNameSql } from "./ai-accounts/reply";
 import { aiConnectIntent, type ConnectIntent } from "./ai-intent";
 import { type AgentAi, type AiStatusDeps, agentAiState, NO_AI_REASONS, orgHasAi } from "./ai-status";
 import { audienceError, canTalkTo, type Speaker, speakerFor } from "./audience";
@@ -19,9 +20,9 @@ import { type RightHandStandIn, type StandInWhy, standInWhy } from "./right-hand
 import { type RouterDeps, routeMessage } from "./router";
 import { inChannelRun } from "./run-scope";
 import { bodyCode } from "./run-tools";
-import { type AgentRun, NO_AI, replyThreadOf } from "./runs";
+import { type AgentRun, NO_AI, replyThreadOf, runErrorDetail } from "./runs";
 import { assertCanWork, billingHold } from "./standing";
-import { continueStretch, stretchCardOf } from "./stretch";
+import { redactCredentials } from "./tool-detail";
 import { continueUsagePause, usagePauseCardOf } from "./usage-pause";
 import { withWikiLinks } from "./wiki-links";
 
@@ -32,7 +33,7 @@ const { agentRunSteps, agentRuns, agents, messages, routingDecisions } = schema;
  * `no_ai_not_signed_in` for the computer's own sign-in that isn't there).
  */
 export const NO_AI_TEXT = "I can't answer yet: I have no AI connected.";
-const NO_AI_SIGNED_OUT_TEXT = "I can't answer yet: my AI is disconnected.";
+const NO_AI_SIGNED_OUT_TEXT = "I can't answer yet: my AI is signed out.";
 const noAiNotSignedInText = (own: NonNullable<AgentAi["own"]>, computer?: string) =>
   `I can't answer yet: ${BRAIN_NAMES[own]} isn't signed in on ${computer ?? "my computer"}.`;
 /**
@@ -63,8 +64,13 @@ const REASON_TEXT: Partial<Record<NoAiCardReason, string>> = {
   account_on_hold: "I can't answer yet: Claude put the account I think with on hold.",
   plan_hold: "I kept your message. I'll answer here once the workspace has an agentes.chat plan and an AI connected.",
 };
+/** `plan_not_shared` naming whom the plan answers (`NoAiCard.owner`). */
+const planNotSharedText = (owner: string) =>
+  `I think with ${owner}'s plan, which answers only ${owner}. ${owner} or an admin can turn on "Answers other people" on my page, or connect your own plan and I'll answer.`;
 /** `cli_failed` with what the plan's CLI said (`NoAiCard.why`). */
 const cliFailedText = (why: string) => `I can't answer now: my plan's AI stopped with an error (${why}).`;
+/** `plan_tools` with the tool the plan's AI reached for (`NoAiCard.why`). */
+const planToolsText = (why: string) => `I stopped: my plan's AI tried to use a tool outside agentes.chat (${why}).`;
 
 /**
  * `plan_hold`: no word on its AI: a billing hold stopped the run, and the card keeps the message for after the plan.
@@ -88,9 +94,15 @@ export interface NoAiCard extends ConnectIntent {
   computer?: string;
   /** With `model_limit`, `model_region` and `model_off`: the model's name the line says ("Kimi K2"). */
   model?: string;
-  /** With `cli_failed`: what the plan's CLI said (`cliWords`), the cause the line names. */
+  /**
+   * The cause the line names. With `cli_failed`: what the plan's CLI said (`cliWords`). With `plan_tools`: the tool it
+   * reached for (`stoppedForTools`).
+   */
   why?: string;
-  /** With `plans_not_yours`: whose the workspace's plans are, and what they are ("Claude"). */
+  /**
+   * With `plans_not_yours`: whose the workspace's plans are, and what they are ("Claude"). With `plan_not_shared`:
+   * whom the plan answers alone (`planOnlyOwnerNameSql`); absent where that names no one.
+   */
   owner?: string;
   plan?: string;
   /** The run that couldn't think (deleted when "Responder agora" starts it again). */
@@ -103,6 +115,14 @@ export const noAiCardOf = (m: Pick<Message, "authorType" | "meta">): NoAiCard | 
   const card = m.meta.noAi as Partial<NoAiCard> | undefined;
   return m.authorType === "agent" && card && typeof card.agentId === "string" ? (card as NoAiCard) : null;
 };
+
+async function agentOwnerName(db: Executor, run: Pick<AgentRun, "orgId" | "agentId">) {
+  const [row] = await db
+    .select({ name: planOnlyOwnerNameSql("agents") })
+    .from(agents)
+    .where(and(eq(agents.orgId, run.orgId), eq(agents.id, run.agentId)));
+  return row?.name ?? undefined;
+}
 
 async function agentComputerName(db: Executor, run: Pick<AgentRun, "orgId" | "agentId">) {
   const { agents, machines } = schema;
@@ -140,9 +160,10 @@ async function cardsPosted(
 /**
  * The agent says it can't answer for want of an AI, where the run replies, with Connect (`meta.noAi`): a routine's
  * run (but a widget's, which its widget says) where the routine reports. Once per agent and conversation every 6
- * hours, and once per conversation while the whole organization has no AI; a message from the outside chat kept on a
- * billing hold, every time. A person's message is read by Jev for the
- * Connect step it asks for, outside the transaction (a slow call must not hold its lock). Null when it wasn't repeated.
+ * hours, and once per conversation while the whole organization has no AI; every time for a message from the outside
+ * chat kept on a billing hold and for a routine's run a person started by hand (they wait for its answer). A person's
+ * message is read by Jev for the Connect step it asks for, outside the transaction (a slow call must not hold its
+ * lock). Null when it wasn't repeated.
  */
 export async function postNoAiCard(
   deps: AiStatusDeps & { db: Database; pubsub: PubSub; judge?: Judge | null },
@@ -170,10 +191,10 @@ export async function postNoAiCard(
   // the card is the only way to them, and its view link is short-lived (`planViewLinks`, `connectAiViewLinks`), so a
   // missed one is never 6 hours of silence.
   const { surfaceNoAiReason, surfaceOfRun } = await import("./surfaces/deliveries");
-  const everyTime =
-    (reason === "plan_hold" || surfaceNoAiReason({ reason, own }) !== null) &&
-    !brief &&
-    (await surfaceOfRun(db, run.orgId, run.id)) !== null;
+  const everyTime = brief
+    ? brief.trigger === "manual"
+    : (reason === "plan_hold" || surfaceNoAiReason({ reason, own }) !== null) &&
+      (await surfaceOfRun(db, run.orgId, run.id)) !== null;
   const posted = everyTime ? [] : await cardsPosted(db, run, threadId);
   if (posted.includes(run.agentId)) return null;
   const orgHasNoAi = !everyTime && !(await orgHasAi(deps, run.orgId));
@@ -192,6 +213,7 @@ export async function postNoAiCard(
     await tx.execute(sql`select pg_advisory_xact_lock(hashtext(${`no-ai-card:${run.channelId}:${threadId ?? ""}`}))`);
     if (!everyTime && repeated(await cardsPosted(tx, run, threadId))) return null;
     const computer = own ? await agentComputerName(tx, run) : undefined;
+    const planOwner = reason === "plan_not_shared" ? await agentOwnerName(tx, run) : undefined;
     const noAi: NoAiCard = {
       agentId: run.agentId,
       forUserId,
@@ -199,8 +221,9 @@ export async function postNoAiCard(
       ...(own ? { own } : {}),
       ...(computer ? { computer } : {}),
       ...(model ? { model } : {}),
-      ...(why && reason === "cli_failed" ? { why } : {}),
+      ...(why && (reason === "cli_failed" || reason === "plan_tools") ? { why } : {}),
       ...(reason === "plans_not_yours" && notYours?.owner ? { owner: notYours.owner, plan: notYours.plan } : {}),
+      ...(planOwner ? { owner: planOwner } : {}),
       ...intent,
       runId: run.id,
       ...(brief ? { routineId: brief.routineId } : {}),
@@ -213,8 +236,10 @@ export async function postNoAiCard(
       body: own
         ? noAiNotSignedInText(own, computer)
         : noAi.why
-          ? cliFailedText(noAi.why)
-          : (REASON_TEXT[reason] ?? (reason === "not_signed_in" ? NO_AI_SIGNED_OUT_TEXT : NO_AI_TEXT)),
+          ? (reason === "plan_tools" ? planToolsText : cliFailedText)(noAi.why)
+          : planOwner
+            ? planNotSharedText(planOwner)
+            : (REASON_TEXT[reason] ?? (reason === "not_signed_in" ? NO_AI_SIGNED_OUT_TEXT : NO_AI_TEXT)),
       meta: { ...bodyCode(NO_AI), noAi },
     });
   });
@@ -380,10 +405,11 @@ async function didWork(db: Executor, runId: string, redo = false) {
 }
 
 /**
- * Starts a failed run again on the person's own message, in one transaction: the old run is deleted (it
- * did nothing; its steps go with it, its usage records stay), so `(trigger_message_id, agent_id)` stays
- * unique and the requester, authority, hop and budget checks are the normal ones. When another call got
- * there first, the run it started (null if none); `worked` when the run had done something, and stays.
+ * Starts a failed run again on the person's own message, in one transaction: the old run is deleted (it did nothing;
+ * its steps go with it, its usage records stay, and its error code and masked text stay in the audit's details), so
+ * `(trigger_message_id, agent_id)` stays unique and the requester, authority, hop and budget checks are the normal
+ * ones. When another call got there first, the run it started (null if none); `worked` when the run had done
+ * something, and stays.
  */
 async function restartFailedRun(deps: AnswerNowDeps, userId: string, failed: AgentRun, redo = false) {
   const trigger = await getMessage(deps.db, failed.orgId, failed.triggerMessageId);
@@ -409,7 +435,17 @@ async function restartFailedRun(deps: AnswerNowDeps, userId: string, failed: Age
       actor: { type: "person", id: userId },
       action: failed.error === NO_AI ? "run.answered_after_connect" : "run.retried",
       target: { type: "agent_run", id: runId },
-      details: { oldRunId: failed.id, agentId: failed.agentId, messageId: trigger.id },
+      details: {
+        oldRunId: failed.id,
+        agentId: failed.agentId,
+        messageId: trigger.id,
+        ...(failed.error
+          ? {
+              errorCode: runErrorDetail(failed.error)?.errorCode ?? null,
+              error: redactCredentials(failed.error).slice(0, 1000),
+            }
+          : {}),
+      },
     });
     return { runId, created: "created" in next ? next.created : null };
   });
@@ -517,7 +553,7 @@ async function runRoutineAgain(deps: AnswerNowDeps, userId: string, orgId: strin
  * copy of the message); a failed one it can't restart (long work, background) isn't returned. The
  * same people as "Continuar" (`mayStopRun`). 409 `ai.still_missing` while there's still none;
  * 403 `audience.*` when the agent no longer answers who asked; pressed again, it returns what answers the
- * message. On a stretch's pause card it is that card's Continuar (`continueStretch`, ADR 0089).
+ * message.
  */
 export async function answerNow(
   deps: AnswerNowDeps,
@@ -536,8 +572,6 @@ export async function answerNow(
     : (await requireChannelAccess(deps.db, userId, orgId, message.channelId)).membership;
   // Refused here, first: a key saved earlier reads as ready, and the restarted run would only be refused again.
   await assertCanWork(deps.db, orgId);
-  const paused = message.authorType === "agent" ? stretchCardOf(message.meta) : null;
-  if (paused) return continueStretch(deps, userId, membership, message, paused);
   if (usage) return continueUsagePause(deps, userId, membership, message, usage);
   const card = noAiCardOf(message);
   if (card?.routineId) return runRoutineAgain(deps, userId, orgId, card);

@@ -14,6 +14,7 @@ const meta = {
       files: [
         "pages/DrivePage.tsx",
         "components/drive/DriveTrash.tsx",
+        "components/drive/DriveUploads.tsx",
         "components/live/NewFile.tsx",
         "components/artifacts/ArtifactViewer.tsx",
         "components/artifacts/ArtifactActions.tsx",
@@ -108,7 +109,7 @@ const privateFiles = {
   },
   // Any language: the long-text stories take German pictures too.
   play: async () => {
-    await waitFor(() => expect(document.querySelector(".drive-who")).not.toBeNull(), { timeout: 5000 });
+    await waitFor(() => expect(document.querySelectorAll(".drive-group").length).toBeGreaterThan(1), { timeout: 5000 });
     [...document.querySelectorAll(".drive-group")].at(-1)?.scrollIntoView({ block: "start" });
   },
 };
@@ -186,9 +187,23 @@ export const FolderEmpty: StoryObj = screen(drive, {
   },
 });
 
+/** Select, from the header's menu: every file and folder shows its box, and only then. */
+export const Selecting: StoryObj = screen(drive, {
+  prepare: async (api) => {
+    await api.artifacts.createFolder(ORG_ID, { name: "Reports", parentId: null });
+  },
+  play: async () => {
+    await openHeadMenu();
+    await press("Select", "menuitem");
+    await page().findAllByRole("checkbox", {}, { timeout: 5000 });
+  },
+});
+
 /** Two files selected: the selection bar. */
 export const Selection: StoryObj = screen(drive, {
   play: async () => {
+    await openHeadMenu();
+    await press("Select", "menuitem");
     const boxes = await page().findAllByRole("checkbox", {}, { timeout: 5000 });
     await userEvent.click(boxes[0] as HTMLElement);
     await userEvent.click(boxes[1] as HTMLElement);
@@ -206,6 +221,19 @@ export const Trash: StoryObj = screen(drive, {
     await openHeadMenu();
     await press("Trash", "menuitem");
     await page().findByRole("button", { name: "Back to Drive" }, { timeout: 5000 });
+  },
+});
+
+/** The trash with everything in it picked: restored or deleted together, as the wiki's. */
+export const TrashSelected: StoryObj = screen(drive, {
+  prepare: async (api) => {
+    for (const a of (await api.artifacts.list(ORG_ID)).slice(0, 3)) await api.artifacts.remove(ORG_ID, a.id);
+  },
+  play: async () => {
+    await openHeadMenu();
+    await press("Trash", "menuitem");
+    await page().findByRole("button", { name: "Back to Drive" }, { timeout: 5000 });
+    for (const box of await page().findAllByRole("checkbox", {}, { timeout: 5000 })) await userEvent.click(box);
   },
 });
 
@@ -236,15 +264,12 @@ export const FolderMenu: StoryObj = screen(drive, {
   },
 });
 
-/** The viewer's name opening its menu on a table: what else can be done with the file. */
+/** The viewer's ⋯ on a table: what else can be done with the file. */
 export const ViewerMenu: StoryObj = screen(drive, {
   play: async () => {
     await press("Most asked for in reviews");
     const viewer = await dialogOpen();
-    // The file's name opens its menu, as a channel's name opens the channel's.
-    await userEvent.click(
-      await within(viewer).findByRole("button", { name: "Most asked for in reviews" }, { timeout: 5000 }),
-    );
+    await userEvent.click(await within(viewer).findByRole("button", { name: /^More actions: / }, { timeout: 5000 }));
     await page().findByRole("menu", {}, { timeout: 5000 });
   },
 });
@@ -277,8 +302,13 @@ const showSharing = async () => {
   const name = "Most asked for in reviews";
   await press(name);
   const viewer = await dialogOpen(name);
-  await userEvent.click(await within(viewer).findByRole("button", { name }));
-  await press("Share", "menuitem");
+  // On a phone Share is in the ⋯, beside a narrow title.
+  const share = within(viewer).queryByRole("button", { name: "Share" });
+  if (share) await userEvent.click(share);
+  else {
+    await userEvent.click(await within(viewer).findByRole("button", { name: /^More actions: / }, { timeout: 5000 }));
+    await press("Share", "menuitem");
+  }
   return within(await dialogOpen(`Share “${name}”`));
 };
 
@@ -331,3 +361,54 @@ export const PublicFileUntilRevoked: StoryObj = screen(drive, {
     await sheet.findByRole("button", { name: "Revoke link" });
   },
 });
+
+/** Revoking asks first: the link never comes back. */
+export const RevokePublicLink: StoryObj = screen(drive, {
+  prepare: published(null),
+  play: async () => {
+    const sheet = await showSharing();
+    await userEvent.click(await sheet.findByRole("button", { name: "Revoke link" }));
+    await dialogOpen("Revoke the public link?");
+  },
+});
+
+/** Two files picked, the first with a long name; `upload` is what becomes of each. */
+const picked = (upload: ApiClient["artifacts"]["upload"], writes = 0) => ({
+  writes,
+  prepare: (api: ApiClient) => {
+    api.artifacts.upload = upload;
+  },
+  play: async () => {
+    await waitFor(() => expect(document.querySelector("input[data-upload-input]")).not.toBeNull(), { timeout: 5000 });
+    const input = document.querySelector("input[data-upload-input]") as HTMLInputElement;
+    const names = ["quarterly-all-hands-recording-with-the-leadership-team_final-cut.mp4", "site-photos.zip"];
+    await userEvent.upload(
+      input,
+      names.map((name) => new File(["x"], name)),
+    );
+    await waitFor(() => expect(document.querySelector(".drive-uploads__row")).not.toBeNull(), { timeout: 5000 });
+  },
+});
+
+/** Files on their way: how much of the one going up went, the next waiting, each with an × that stops it. */
+export const Uploading: StoryObj = {
+  ...screen(
+    drive,
+    picked((_org, _file, _options, upload) => {
+      upload?.onProgress?.(0.42);
+      return new Promise(() => {});
+    }, 1),
+  ),
+  tags: ["long-text"],
+};
+
+/** Files that didn't go: each says so and goes again. */
+export const UploadsFailed: StoryObj = {
+  ...screen(
+    drive,
+    picked(async () => {
+      throw new ApiError(500, "internal", "Server fallback");
+    }),
+  ),
+  tags: ["long-text"],
+};

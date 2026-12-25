@@ -2,7 +2,7 @@ import { useChannelsPick } from "@agenteschat/client";
 import { groupFaceOf } from "@agenteschat/client/lib/group-conversations";
 import * as Clipboard from "expo-clipboard";
 import { type NativeStackNavigationOptions, Stack, useIsFocused } from "expo-router";
-import { memo, type ReactNode, useCallback, useContext, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { memo, type ReactNode, useCallback, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Platform, StyleSheet, type TextLayoutEvent, useWindowDimensions, View } from "react-native";
 import Animated, { FadeIn } from "react-native-reanimated";
@@ -25,7 +25,6 @@ import {
   IconTile,
   LivePause,
   RowPressable,
-  SheetClose,
   Text,
   ToggleSwitch,
   textLineOf,
@@ -82,7 +81,7 @@ export function ChannelTile({ channelId, icon, size = 36 }: { channelId?: string
     const channel = channelId ? list.find((ch) => ch.id === channelId) : undefined;
     return channel ? groupFaceOf(channel) : null;
   });
-  if (face) return <GroupFace agentIds={face.agentIds} personIds={face.personIds} count={face.count} size={size} />;
+  if (face) return <GroupFace agentIds={face.agentIds} personIds={face.personIds} size={size} />;
   return (
     <View
       style={[
@@ -200,6 +199,8 @@ const ActionRow = memo(function ActionRow({ item: it }: { item: ActionItem; lead
   const firstLine = !ANDROID && !tall && labelLines + (it.hint ? 1 : 0) > 2;
   const onLine = (size: number) => (tall || firstLine ? leadBox(line, size) : null);
   const press = it.onPress;
+  // Off, as a grouped row: its marks fade and its words go faint, never fainter, so the hint saying why stays readable.
+  const off = it.disabled ? styles.actionOff : null;
   return (
     <RowPressable
       // A switch answers the finger as it flips (and with its switch, not a lit row), as `GroupedRow`'s does.
@@ -224,20 +225,19 @@ const ActionRow = memo(function ActionRow({ item: it }: { item: ActionItem; lead
         ANDROID && { minHeight: it.hint ? 72 : 56 },
         tall && (ANDROID ? styles.actionMaterialTall : styles.actionTall),
         firstLine && styles.actionFirstLine,
-        it.disabled && { opacity: 0.4 },
       ]}
     >
       {leading ? (
         // Android: a lead as large as an avatar in the list's avatar column (`GROUPED_ROW.lead`, 40), any other in its
         // 24 icon column.
-        <View style={[styles.actionLead, ANDROID && !it.avatar && { width: ACTION_GLYPH }]}>
+        <View style={[styles.actionLead, ANDROID && !it.avatar && { width: ACTION_GLYPH }, off]}>
           {(tall || firstLine) && !it.leading ? <View style={onLine(ACTION_GLYPH)}>{leading}</View> : leading}
         </View>
       ) : null}
       <View style={styles.actionText}>
         <Text
           variant="body"
-          tone={it.danger ? "danger" : "ink"}
+          tone={it.disabled ? "faint" : it.danger ? "danger" : "ink"}
           {...(it.oneLine ? { numberOfLines: 1 } : {})}
           {...(countsLines
             ? {
@@ -251,7 +251,12 @@ const ActionRow = memo(function ActionRow({ item: it }: { item: ActionItem; lead
           {it.label}
         </Text>
         {it.hint ? (
-          <Text variant={ACTION_HINT.variant} tone={ACTION_HINT.tone} {...(it.oneLine ? { numberOfLines: 1 } : {})}>
+          <Text
+            variant={ACTION_HINT.variant}
+            // Faint with its label: Android's darker hint would stand over the label it explains.
+            tone={it.disabled ? "faint" : ACTION_HINT.tone}
+            {...(it.oneLine ? { numberOfLines: 1 } : {})}
+          >
             {it.hint}
           </Text>
         ) : null}
@@ -262,16 +267,17 @@ const ActionRow = memo(function ActionRow({ item: it }: { item: ActionItem; lead
         </View>
       ) : null}
       {it.trailing ? (
-        <View style={tall || firstLine ? [styles.onLine, { minHeight: line.height }] : null}>{it.trailing}</View>
+        <View style={[tall || firstLine ? [styles.onLine, { minHeight: line.height }] : null, off]}>{it.trailing}</View>
       ) : null}
       {it.checked === undefined ? null : (
         // Taller than the label's line: its middle on the line's, as `GroupedRow`'s switch.
         <View
-          style={
+          style={[
             tall || firstLine
               ? { marginTop: line.middle - SWITCH_HALF, marginBottom: line.height - line.middle - SWITCH_HALF }
-              : null
-          }
+              : null,
+            off,
+          ]}
         >
           <ToggleSwitch value={it.checked} />
         </View>
@@ -310,6 +316,11 @@ export interface PushedHeaderProps {
   /** Over a sky cover: a clear bar, the back button over the art. */
   plate?: boolean;
   solid?: boolean;
+  /**
+   * iOS: what the system's back button says beside its arrow (a conversation's: how many others have something new);
+   * null: the arrow alone.
+   */
+  back?: string | null;
   /** The screen sits on the grouped gray (the bar matches it where it is opaque: Android). */
   grouped?: boolean;
   /**
@@ -385,6 +396,7 @@ function NativeHeader({
   action,
   plate = false,
   solid = true,
+  back,
   grouped = false,
   largeTitle = false,
   actions,
@@ -393,6 +405,8 @@ function NativeHeader({
   subtitleColor,
 }: PushedHeaderProps) {
   const { colors } = useTheme();
+  const { t } = useTranslation();
+  const backWord = t("mobile.common.back");
   const scrollUnder = useScrollUnderPushedOptions();
   const barTone = grouped && Platform.OS === "android" ? colors.grouped : null;
   const text = typeof title === "string" ? title : "";
@@ -416,9 +430,7 @@ function NativeHeader({
   const wordOpens = action?.opens ?? false;
   const wordBusy = action?.busy ?? false;
   const actionOptions = useHeaderActionOptions({ right: actions, lead });
-  // A sheet's first screen has its close on the bar's leading side (`SheetClose`), set with the buttons' options.
-  const closes = useContext(SheetClose) !== null;
-  const hasActions = (actions?.length ?? 0) > 0 || lead != null || closes;
+  const hasActions = (actions?.length ?? 0) > 0 || lead != null;
   // Stable options: `setOptions` runs when the title or the presence of actions change, not on
   // every render of the screen (a conversation re-renders while agents stream).
   const options = useMemo<NativeStackNavigationOptions>(
@@ -428,6 +440,10 @@ function NativeHeader({
       // Said either way: the screen's options merge, so one set without it kept the large title an earlier render
       // turned on (an empty band over a view that draws none, a search that never folded the title away).
       ...(IOS ? { headerLargeTitleEnabled: largeTitle } : null),
+      // Said either way too, once a screen says what its back button carries.
+      ...(IOS && back !== undefined
+        ? { headerBackTitle: back ?? backWord, headerBackButtonDisplayMode: back ? "default" : "minimal" }
+        : null),
       ...(largeTitle && IOS
         ? { headerLargeTitleShadowVisible: false, headerLargeTitleStyle: { color: colors.ink } }
         : null),
@@ -497,6 +513,8 @@ function NativeHeader({
       scrollUnder,
       barTone,
       largeTitle,
+      back,
+      backWord,
       colors.ink,
       text,
       custom,
@@ -780,6 +798,8 @@ const styles = StyleSheet.create({
   onLine: { justifyContent: "center" },
   // GroupedRow's leading column: the text starts where GroupedList's hairline does.
   actionLead: { width: GROUPED_ROW.lead, alignItems: "center", justifyContent: "center" },
+  // A grouped row's off marks (`GroupedRow`).
+  actionOff: { opacity: 0.4 },
   actionText: { flex: 1, minWidth: 0 },
   mono: { fontFamily: MONO, fontSize: 13 },
   headerTitle: { alignItems: Platform.OS === "ios" ? "center" : "flex-start", minWidth: 0 },

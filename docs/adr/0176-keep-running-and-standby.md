@@ -54,7 +54,7 @@ systemd-run --scope --unit=agentes-keep-<hold id> --slice=agents-<uid>.slice -- 
   the computer's own files through `/proc/<pid>/root`. The agent can't end the lock itself.
 - `<wait>` ends with what the hold binds to: the program's `/proc/<pid>/stat` gone, a zombie, or with another start
   time than when it was held (as root, `kill -0` would go on holding a pid used again by another process), looked at
-  once a second; its browser's slice (`agents-<uid>-browser.slice`) empty three looks in a row, two seconds apart (a
+  every five seconds; its browser's slice (`agents-<uid>-browser.slice`) empty two looks in a row, five seconds apart (a
   Chrome moving to the desktop isn't a close); or `sleep` for the time. The runner also ends a hold at its `until`.
   The program's name in its stat file is the agent's to choose, so root's shell cuts everything up to the last `) `,
   globs nothing, and runs its tools by absolute path.
@@ -146,3 +146,5 @@ desktops, their programs and holds. `resume` dials at once.
 ## Addendum (2026-11-27): no standby while an agent's turn runs (protocol 93)
 
 A standby drops the link, and the guard asks for it before its last census, so a pause asked while an agent's turn ran cut that turn even when the census then called the pause off. From `HELD_TURN_PROTOCOL` the runner turns a new ask down while a turn runs there (`refusesStandby`): `standby-ack.json` carries `refused` with why, `agentes-runner standby` prints it and exits 1, and the guard reads that as a refused pause (`sleepBlocked`). That ask stays void after the turn ends; the next pause asks again. A renewal while in standby and a resume are as before.
+
+Amended 2026-12-24: a command that outlives its link (`HELD_EXEC_PROTOCOL`, ADR 0025 §5e) refuses it the same way.

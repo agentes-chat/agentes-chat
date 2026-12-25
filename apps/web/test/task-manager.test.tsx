@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, test } from "bun:test";
+import { afterEach, describe, expect, spyOn, test } from "bun:test";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { setupDom } from "@agenteschat/ui/testing/dom";
@@ -21,9 +21,11 @@ import type {
   WorkingRun,
 } from "@agenteschat/client";
 import { keys, TASK_MANAGER_POLL_MS } from "@agenteschat/client";
-import { formatTime } from "@agenteschat/client/lib/format";
+import { formatTime, keepWhole } from "@agenteschat/client/lib/format";
 import { usageWhenShort } from "@agenteschat/client/lib/plan-usage";
+import { applyStyles, seen, styleOf } from "@agenteschat/ui/testing";
 import { act, cleanup, fireEvent, within } from "@testing-library/react";
+import { appCss } from "./app-css";
 import {
   ADA_ID,
   ATLAS_ID,
@@ -444,7 +446,7 @@ describe("the task manager page", () => {
     const state = seedState({ taskManager: busy() });
     await open(state, "task-manager");
     expect(screen().getByRole("heading", { level: 1 }).textContent).toBe("Gerenciador de tarefas");
-    expect(document.querySelector(".tm-sum")?.textContent).toBe("3 trabalhando1 espera você");
+    expect(document.querySelector(".tm-sum")?.textContent).toBe("3 trabalhando");
     const calls = state.calls.filter((c) => c.method === "working.taskManager");
     expect(calls.length).toBeGreaterThan(0);
     // No today's count on the page: no call asks for one.
@@ -795,7 +797,7 @@ describe("the task manager page", () => {
     await type(search, "");
     expect(agentToggle("Atlas").getAttribute("aria-expanded")).toBe("false");
     await type(search, "nada disso");
-    expect(document.body.textContent).toContain("Nenhuma tarefa com essa busca.");
+    expect(document.body.textContent).toContain("Nada encontrado com “");
   });
 
   test("nothing at work and nothing ended: the calm state alone, no fold that opens on nothing", async () => {
@@ -930,9 +932,10 @@ describe("the task manager page", () => {
     expect(tipOf(rowOf("Conciliação diária das cobranças internacionais"))).toContain(
       "Navegador · loja.example/checkout/pedidos/2026/11/confirmacao-de-pagamento-pendente-de-revisao",
     );
-    // A routine's run waiting for your ok, its agent's face first: its state keeps a mark for no room (the square).
+    // A routine's run waiting for your ok, its agent's face first: the square leads its state's words where there is no
+    // room for the columns.
     const routineOk = rowOf("Revisão semanal das devoluções internacionais pendentes de aprovação");
-    expect(routineOk.querySelector(".tm-cell--state > .tm-mark .rq-wait")).not.toBeNull();
+    expect(routineOk.querySelector(".tm-hit__state > .tm-mark .rq-wait")).not.toBeNull();
     // The agent's long name on its row, how it stands in its tip.
     expect(tipOf(agentRowOf(NOVA_NAME, asked()))).toMatch(/^1 tarefa\. Trabalhando\. Claude Code · Terminal · bun/);
     const refund = rows.find((r) => r.textContent?.includes("reembolso em dobro")) as HTMLElement;
@@ -1102,7 +1105,7 @@ describe("an agent's tasks beside its DM", () => {
     expect(calls.every((c) => c.args[2] === false)).toBe(true);
     expect(pill.closest(".channel__header")).toBeTruthy();
     expect(pill.getAttribute("aria-expanded")).toBe("false");
-    // The words on a computer; on a phone (tasks.css) the counts alone, so her name keeps the header's room.
+    // The words on a computer; on a phone, or in a header short of room, the counts alone (its `data-form`).
     expect(pill.querySelector(".tm-pill__words")?.textContent).toBe(PILL);
     expect(pill.querySelector(".tm-pill__count")?.textContent).toBe("31");
     await click(pill);
@@ -1138,6 +1141,47 @@ describe("an agent's tasks beside its DM", () => {
     await act(async () => fireEvent.keyDown(window, { key: "Escape" }));
     expect(screen().queryByRole("complementary", { name: "Tarefas de Ada" })).toBeNull();
     expect(stopCalls(state)).toEqual([]);
+  });
+
+  test("a header short of room: the AI's button says its model, then its mark, then the pill its counts", async () => {
+    const onPlan = () => {
+      const state = withDm({ taskManager: busy() });
+      const ada = state.agents.find((a) => a.id === ADA_ID);
+      if (ada) ada.brain = { kind: "claude_code", model: "Sonnet", computer: "MacBook" };
+      return state;
+    };
+    // No layout here: the glyphs share the name's row only in the form `room` says (a header's width, made up).
+    let room = (line: Element) => line.querySelector(".channel__brain")?.getAttribute("data-form") === "model";
+    const box = (top: number, height: number) =>
+      ({ top, bottom: top + height, left: 0, right: 300, width: 300, height, x: 0, y: top, toJSON() {} }) as DOMRect;
+    const rect = spyOn(HTMLElement.prototype, "getBoundingClientRect").mockImplementation(function (this: HTMLElement) {
+      const line = this.parentElement;
+      if (!line?.classList.contains("channel__line")) return box(0, 0);
+      return this.classList.contains("dm-who") ? box(0, 44) : box(room(line) ? 6 : 52, 32);
+    });
+    try {
+      await open(onPlan(), `dm/agent/${ADA_ID}`);
+      const brain = () => document.querySelector(".channel__header .channel__brain") as HTMLElement;
+      const words = () => brain().querySelector(".mp-label__text") as HTMLElement;
+      // The model alone, the whole line in its tip.
+      expect(brain().getAttribute("data-form")).toBe("model");
+      expect(words().textContent).toBe("Sonnet");
+      expect(words().getAttribute("data-tip-whole")).toBe("Sonnet pelo plano do Claude");
+      expect(words().hasAttribute("data-tip-cut")).toBe(true);
+      cleanup();
+
+      room = (line) => line.querySelector(".tm-pill")?.getAttribute("data-form") === "counts";
+      await open(onPlan(), `dm/agent/${ADA_ID}`);
+      // Its maker's mark alone, its words still there for a screen reader; the pill's counts, named by its words.
+      expect(brain().getAttribute("data-form")).toBe("mark");
+      expect(words().textContent).toBe("Sonnet pelo plano do Claude");
+      expect(words().hasAttribute("data-tip-cut")).toBe(true);
+      const pill = screen().getByRole("button", { name: PILL });
+      expect(pill.getAttribute("data-form")).toBe("counts");
+      expect(pill.querySelector(".tm-pill__count")?.getAttribute("data-tip-whole")).toBe(PILL);
+    } finally {
+      rect.mockRestore();
+    }
   });
 
   test("a card: Passos opens its steps in place, Parar stops it; Parar todas confirms in the foot", async () => {
@@ -1238,7 +1282,7 @@ describe("a computer's line", () => {
     const report = rowOf("Gerar o relatório");
     expect(stateOf(report)).toEqual(["Na fila · começa em seguida"]);
     expect(report.querySelector(".tm-cell--use")?.textContent).toBe("—");
-    expect(document.querySelector(".tm-sum")?.textContent).toBe("3 trabalhando1 espera você");
+    expect(document.querySelector(".tm-sum")?.textContent).toBe("3 trabalhando");
   });
 
   test("a computer with a line is a row of what holds the work; Ver fila opens its line in its dialog", async () => {
@@ -1247,7 +1291,7 @@ describe("a computer's line", () => {
     await open(seedState({ taskManager: view }), "task-manager", queue);
     // One block for what holds the work: no second "Computadores" list.
     expect(screen().queryByRole("region", { name: "Computadores" })).toBeNull();
-    const list = screen().getByRole("region", { name: "O que segura as tarefas" });
+    const list = screen().getByRole("region", { name: "Esperando" });
     const rows = [...list.querySelectorAll(".tm-computer__text")].map((r) => r.textContent);
     expect(rows).toContain("MacBook3 na fila · 1 trabalhando");
     // With room and nothing waiting on it, a computer isn't on the page.
@@ -1267,7 +1311,7 @@ describe("a computer's line", () => {
     await settle(4);
     const dialog = screen().getByRole("dialog", { name: "Fila de MacBook" });
     const text = dialog.textContent ?? "";
-    expect(text).toContain("Na fila · começa em seguida");
+    expect(text).not.toContain("começa em seguida");
     expect(text).toContain("Trabalhando agora · 1");
     expect(text).toContain("faltam ~3 min");
     expect(text).toContain("Na fila · 3");
@@ -1286,7 +1330,7 @@ describe("a computer's line", () => {
     expect(within(link).queryByRole("button", { name: /^Ver fila/ })).toBeNull();
     expect(link.textContent).not.toContain("MacBook");
     expect(
-      within(screen().getByRole("region", { name: "O que segura as tarefas" })).getByRole("button", {
+      within(screen().getByRole("region", { name: "Esperando" })).getByRole("button", {
         name: "Ver fila: MacBook",
       }),
     ).toBeTruthy();
@@ -1529,7 +1573,7 @@ describe("what holds the waiting work", () => {
     await settle(6);
     return r;
   };
-  const strip = () => screen().queryByRole("region", { name: "O que segura as tarefas" });
+  const strip = () => screen().queryByRole("region", { name: "Esperando" });
   const causes = () =>
     [...(strip()?.querySelectorAll(".tm-cause") ?? [])].map((row) =>
       [
@@ -1548,7 +1592,7 @@ describe("what holds the waiting work", () => {
   test("today's count, then the causes, the most held first, each with its count and one way out", async () => {
     await openStrip(full());
     // Its heading and how many causes, no "today" line.
-    expect(strip()?.querySelector(".ac-grouphead")?.textContent).toBe("O que segura as tarefas3");
+    expect(strip()?.querySelector(".ac-grouphead")?.textContent).toBe("Esperando3");
     expect(strip()?.textContent).not.toContain("Hoje");
     const rows = causes();
     expect(rows).toHaveLength(3);
@@ -1600,7 +1644,7 @@ describe("what holds the waiting work", () => {
     expect(screen().getAllByRole("button", { name: "Ver fila: MacBook" })).toHaveLength(1);
   });
 
-  test("Ver uso opens Uso; Ver fila opens the computer's line in place", async () => {
+  test("Ver uso opens Consumo; Ver fila opens the computer's line in place", async () => {
     const { router } = await openStrip(full());
     const region = strip() as HTMLElement;
     await click(within(region).getByRole("button", { name: "Ver fila: MacBook" }));
@@ -1610,6 +1654,7 @@ describe("what holds the waiting work", () => {
     await settle(3);
     await click(within(region).getByRole("button", { name: "Ver uso: Plano do Claude no limite" }));
     expect(router.state.location.pathname).toBe(`/org/${ORG_ID}/settings/usage`);
+    expect(router.state.location.search).toMatchObject({ tab: "usage" });
   });
 
   test("a plan that isn't mine says the same words; a person's ok opens its conversation", async () => {
@@ -1708,7 +1753,7 @@ describe("why a task waits", () => {
       }),
       "task-manager",
     );
-    const back = `Volta ${when}`;
+    const back = `Volta ${keepWhole(when)}`;
     expect(stateOf(rowOf("Pausa do plano"))).toEqual(["Pausada: plano a 95% da semana", back]);
     expect(stateOf(rowOf("Pausa do orçamento"))).toEqual(["Pausada: orçamento a 96% do mês", back]);
     expect(stateOf(rowOf("Limite do plano"))).toEqual(["Plano do Claude no limite", back]);
@@ -1769,34 +1814,54 @@ describe("why a task waits", () => {
     expect(document.querySelector(".ac-tip.tm-tip")?.textContent).toContain("Pausa do plano");
   });
 
-  test("a row its agent's face leads keeps how it stands as a mark when the columns don't fit", async () => {
+  test("a row says how it stands in words, a wait's square before them, when the columns don't fit", async () => {
     const routine = { id: "rt-send", name: "Envio semanal" };
     await open(
       seedState({
         taskManager: view([
           waiting("r1", "Aprovar o envio do relatório", undefined, null, { status: "waiting_approval", routine }),
           waiting("r2", "Montar o relatório da semana", undefined, null, { status: "running", routine }),
+          waiting("r3", "Ler os e-mails da manhã", undefined, null, { status: "waiting_approval", background: false }),
         ]),
       }),
       "task-manager",
     );
     const asks = rowOf("Aprovar o envio do relatório");
     const works = rowOf("Montar o relatório da semana");
+    await act(async () => fireEvent.click(agentToggle("Ada")));
+    const alone = rowOf("Ler os e-mails da manhã");
     for (const row of [asks, works]) {
       expect(row.dataset.look).toBe("flat");
-      expect(row.querySelector(".tm-cell--name .tm-mark")).toBeNull();
+      expect(row.querySelector(".tm-cell--name > .tm-mark")).toBeNull();
     }
     // A wait on you and work under way read apart: the waiting square; at work, the face leading the row wears its
     // aura and no mark repeats it (ADR 0084 §26).
-    expect(asks.querySelector(".tm-cell--state > .tm-mark .rq-wait")).not.toBeNull();
-    expect(works.querySelector(".tm-cell--state > .tm-mark")).toBeNull();
+    const line = (row: HTMLElement) => row.querySelector(".tm-hit__state") as HTMLElement;
+    expect(line(asks).querySelector(".tm-mark .rq-wait")).not.toBeNull();
+    expect(line(works).querySelector(".tm-mark")).toBeNull();
     expect(works.querySelector(".tm-cell--name .ac-avatar--running")).not.toBeNull();
-    const css = readFileSync(join(import.meta.dir, "../src/pages/task-manager.css"), "utf8");
-    const narrow = css.slice(css.indexOf("@container tm (max-width: 760px)"));
-    expect(narrow).toContain('.tm-row:not(.tm-row--agent, .tm-row--ended, [data-look="flat"]) > .tm-cell--state,');
-    expect(narrow).toMatch(
-      /\.tm-row\[data-look="flat"\] \{\s*grid-template-columns: minmax\(0, 1fr\) auto auto var\(--tm-act\);/,
-    );
+    // With room for the columns it is Estado's own; with none, a line under the row's words.
+    const css = await appCss("components/tasks/tasks.css", "pages/task-manager.css");
+    const takesRoom = (el: Element) => {
+      const room = styleOf(el, "display") !== "none";
+      expect(seen(el)).toBe(room);
+      return room;
+    };
+    const rows = [asks, works, alone];
+    const states = () => rows.map((row) => takesRoom(row.querySelector(".tm-cell--state") as Element));
+    const lines = () => rows.map((row) => takesRoom(line(row)));
+    const wide = applyStyles(css, { container: 1000 });
+    expect([states(), lines()]).toEqual([
+      [true, true, true],
+      [false, false, false],
+    ]);
+    wide();
+    const narrow = applyStyles(css, { container: 760 });
+    expect([states(), lines()]).toEqual([
+      [false, false, false],
+      [true, true, true],
+    ]);
+    narrow();
   });
 
   test("a paused conversation says how long it has been paused, never a clock of days", async () => {

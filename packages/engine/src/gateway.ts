@@ -2,6 +2,7 @@ import type { ErrorReporter, KeyWrapper, PlatformCredentials, PubSub, SearchKind
 import { and, type Database, desc, type Executor, eq, gt, isNull, lt, rowsOf, schema, sql } from "@agenteschat/db";
 import {
   costNanoUsd,
+  currentImageModelId,
   customModelId,
   customModelOf,
   customModelsOf,
@@ -67,7 +68,13 @@ import {
 import { type Agent, getAgent } from "./agents";
 import { agentOwnerIds } from "./audience";
 import { caches } from "./cache";
-import { decryptCredential, loadListedModels, modelInfoFor, usableCredentialRow } from "./credentials";
+import {
+  decryptCredential,
+  loadLearnedModels,
+  loadListedModels,
+  modelInfoFor,
+  usableCredentialRow,
+} from "./credentials";
 import { loadEndpointModels } from "./endpoints";
 import { BudgetExceededError, MissingCredentialError, NotFoundError, ValidationError } from "./errors";
 import { publishUserEvent } from "./events";
@@ -112,6 +119,11 @@ export interface ModelGatewayDeps {
 export interface GatewayEmbeddings {
   provider: EmbeddingProvider;
   apiKey: string;
+  /**
+   * A second server of the same model, asked for a query's vector when the first is slow (`EMBED_QUERY_HEDGE_MS`) or
+   * fails (`EMBEDDINGS_FALLBACK_URL`). Documents never go to it: their job tries the first again.
+   */
+  fallback?: { provider: EmbeddingProvider; apiKey: string };
   /** The kinds of documents that get vectors (`EMBEDDINGS_KINDS`); absent: every kind. */
   kinds?: readonly SearchKind[];
   /** How long a query's vector may take before search goes on with words (`EMBEDDINGS_QUERY_TIMEOUT_MS`). */
@@ -132,9 +144,10 @@ export const EMBED_QUERY_CALL_WAITS = 4;
 export const EMBED_SLOW_SPELL_MS = 60_000;
 export const EMBED_SLOW_SPELL_WAIT_MS = 400;
 /**
- * A query's call still unanswered after this sends the same request again, and the first answer of the two is the
- * vector. The hosted model's slow answers are mostly one call's, not a spell's (production, 2026-11: a query after a
- * slow one was slow 1 time in 4, after a quick one 1 in 9), so a second call is nearly always quick.
+ * A query's call still unanswered after this sends the same request again (to the second server, when there is one),
+ * and the first answer of the two is the vector. The hosted model's slow answers are mostly one call's, not a spell's
+ * (production, 2026-11: a query after a slow one was slow 1 time in 4, after a quick one 1 in 9), so a second call is
+ * nearly always quick.
  */
 export const EMBED_QUERY_HEDGE_MS = 500;
 /** How long a query's vector is kept for the same words, and how many are kept. */
@@ -179,7 +192,19 @@ export interface GatewayCall {
   /** A note the model wrote between its calls, apart from its text (`StreamOptions.onNote`). */
   onNote?(text: string): void;
   signal?: AbortSignal;
+  /** `voice`: a spoken answer in a call on the agent's own AI (ADR 0298), recorded apart; absent: `agent`. */
+  kind?: "agent" | "voice";
+  /** Only the workspace's own keys: with none for the model, no AI, and never the platform's key. */
+  ownKeyOnly?: boolean;
+  outputSchema?: ModelRequest["outputSchema"];
 }
+
+/** The same gateway for a run or a call that may spend the workspace's own keys alone (`GatewayCall.ownKeyOnly`). */
+export const ownKeysOnly = <G extends Pick<ModelGateway, "hasModelCredential" | "stream">>(gateway: G): G => ({
+  ...gateway,
+  hasModelCredential: (agent) => gateway.hasModelCredential(agent, true),
+  stream: (call) => gateway.stream({ ...call, ownKeyOnly: true }),
+});
 
 /**
  * A model call made for the organization (router, summaries): billed to the
@@ -188,7 +213,10 @@ export interface GatewayCall {
  */
 export interface OrgCall {
   orgId: string;
-  /** `voice`: an agent's spoken answer in a call (ADR 0298), recorded with the agent and never held to its budget. */
+  /**
+   * `voice`: an agent's spoken answer in a call on the server's key (ADR 0298), recorded with the agent and never held
+   * to its budget.
+   */
   kind: "router" | "summary" | "voice";
   model: string;
   system: SystemPrompt;
@@ -362,18 +390,19 @@ const masked = (
 export function createModelGateway(deps: ModelGatewayDeps) {
   const now = deps.now ?? (() => new Date());
   const { db } = deps;
-  let embedFailures = 0;
+  /** Failures in a row of each embeddings server: one that answers never hides that the other is down. */
+  const embedFailures = new Map<EmbeddingProvider, number>();
   /** Query vectors by organization and words, while their call runs and for `QUERY_VECTOR_TTL_MS` after. */
   const queryVectors = new Map<string, { at: number; result: Promise<EmbeddingResult> }>();
   /** Until when the embeddings server is in a slow spell (`EMBED_SLOW_SPELL_MS`). */
   let slowSpellUntil = 0;
-  /** One call to the embeddings provider, its usage recorded; its failures in a row counted and reported. */
+  /** One call to an embeddings provider, its usage recorded; its failures in a row counted and reported. */
   const embedCall = async (
-    embeddings: GatewayEmbeddings,
+    { provider, apiKey }: Pick<GatewayEmbeddings, "provider" | "apiKey">,
     call: { orgId: string; texts: string[]; inputType: "document" | "query" },
     timeoutMs: number,
   ): Promise<EmbeddingResult> => {
-    const { provider, apiKey } = embeddings;
+    const servedAs = provider.servedAs ?? provider.model;
     let result: EmbeddingResult;
     try {
       result = await provider.embed(call.texts, {
@@ -382,12 +411,14 @@ export function createModelGateway(deps: ModelGatewayDeps) {
         signal: AbortSignal.timeout(timeoutMs),
       });
     } catch (error) {
-      if (++embedFailures === EMBED_FAILURES_REPORTED) {
+      const failures = (embedFailures.get(provider) ?? 0) + 1;
+      embedFailures.set(provider, failures);
+      if (failures === EMBED_FAILURES_REPORTED) {
         try {
           deps.errors?.capture(error, {
             cause: "embeddings",
             provider: provider.id,
-            model: provider.model,
+            model: servedAs,
             input_type: call.inputType,
           });
         } catch {
@@ -396,7 +427,7 @@ export function createModelGateway(deps: ModelGatewayDeps) {
       }
       throw error;
     }
-    embedFailures = 0;
+    embedFailures.delete(provider);
     const cost = embeddingCostNanoUsd(result.model, result.tokens);
     await db.insert(usageRecords).values({
       orgId: call.orgId,
@@ -405,7 +436,7 @@ export function createModelGateway(deps: ModelGatewayDeps) {
       credentialId: null,
       provider: provider.id,
       model: result.model,
-      requestedModel: provider.model,
+      requestedModel: servedAs,
       inputTokens: result.tokens,
       outputTokens: 0,
       costNanoUsd: cost,
@@ -452,7 +483,12 @@ export function createModelGateway(deps: ModelGatewayDeps) {
    * that provider, else the org's newest key of that provider) → the platform
    * key for that provider, only if configured. Never a silent failure.
    */
-  async function resolveKey(orgId: string, provider: string, agentCredentialId?: string | null): Promise<Key> {
+  async function resolveKey(
+    orgId: string,
+    provider: string,
+    agentCredentialId?: string | null,
+    ownKeyOnly = false,
+  ): Promise<Key> {
     if (agentCredentialId) {
       const credential = await decryptCredential(db, deps.keyWrappers, orgId, agentCredentialId);
       if (!credential) {
@@ -470,7 +506,7 @@ export function createModelGateway(deps: ModelGatewayDeps) {
       const credential = await decryptCredential(db, deps.keyWrappers, orgId, defaultId);
       if (credential && credential.provider === provider) return keyOf(credential, defaultId) as Key;
     }
-    const platform = await deps.platformCredentials.resolve(orgId, provider);
+    const platform = ownKeyOnly ? null : await deps.platformCredentials.resolve(orgId, provider);
     if (!platform) throw noKey(provider);
     return { apiKey: platform.apiKey, workspaceId: platform.workspaceId, credentialId: null };
   }
@@ -514,16 +550,19 @@ export function createModelGateway(deps: ModelGatewayDeps) {
 
   /** A workspace endpoint's model names its own credential (ADR 0146): that key, whatever the agent's. */
   const pinnedKey = (model: string) => parseCustomModel(model)?.credentialId ?? null;
-  const agentKey = (agent: Agent, provider: string) =>
-    resolveKey(agent.orgId, provider, pinnedKey(agent.model) ?? agent.credentialId);
+  const agentKey = (agent: Agent, provider: string, ownKeyOnly?: boolean) =>
+    resolveKey(agent.orgId, provider, pinnedKey(agent.model) ?? agent.credentialId, ownKeyOnly);
   const orgKey = (orgId: string, provider: string, model: string) => resolveKey(orgId, provider, pinnedKey(model));
 
-  /** A model's provider; one only the workspace's keys list (estimated) is looked up in their lists first. */
+  /**
+   * A model's provider; one this process doesn't know yet (learned by another, or only the workspace's keys list it)
+   * is looked up after loading those first.
+   */
   async function providerOf(orgId: string, model: string) {
     const known = modelProvider(model);
     if (known) return known;
     await loadListedModels(db, orgId);
-    return estimatedModelOf(orgId, model)?.provider;
+    return modelProvider(model) ?? estimatedModelOf(orgId, model)?.provider;
   }
 
   /**
@@ -536,6 +575,15 @@ export function createModelGateway(deps: ModelGatewayDeps) {
     const error = new ProviderError(`${model} is not in the catalog or in what this workspace's keys list`, false, 404);
     error.provider = label(gone);
     return error;
+  }
+
+  /**
+   * A model's entry, a learned one as `learned_models` holds it now: another process may have withdrawn it, and its
+   * cache entry is cleared on every process at once (30 s at most when that notice is lost).
+   */
+  async function freshInfo(model: string) {
+    if (modelInfo(model)?.learned) await loadLearnedModels(db);
+    return modelInfo(model);
   }
 
   /**
@@ -552,10 +600,13 @@ export function createModelGateway(deps: ModelGatewayDeps) {
       );
     }
     if (isOpenRouterModel(model)) await ensureOpenRouterModels(model);
-    const info = modelInfo(model);
+    const info = await freshInfo(model);
     if (info && !info.estimated) return info;
     if (!isOpenRouterModel(model)) {
       await loadListedModels(db, orgId);
+      // Learned by another process since this one last loaded (`loadLearnedModels`).
+      const learned = modelInfo(model);
+      if (learned?.learned) return learned;
       const listed = estimatedModelOf(orgId, model);
       if (!listed) throw unknownModel(model);
       if (key.credentialId === null)
@@ -915,10 +966,10 @@ export function createModelGateway(deps: ModelGatewayDeps) {
     usage: ModelUsage;
     reportedCost?: number;
     /**
-     * `image`: pictures (ADR 0197) and `video`: clips (ADR 0293), recorded at the model asked for; absent: a model call
-     * (`agent`).
+     * `image`: pictures (ADR 0197) and `video`: clips (ADR 0293), recorded at the model asked for; `voice`: a spoken
+     * answer; absent: a model call (`agent`).
      */
-    kind?: "agent" | "image" | "video";
+    kind?: "agent" | "image" | "video" | "voice";
     requestedModel?: string;
   }) {
     const { agent, usage } = input;
@@ -1096,9 +1147,12 @@ export function createModelGateway(deps: ModelGatewayDeps) {
      * own, neither of them "no AI". Used by the computer brains' fallback
      * (ADR 0032 §5 "Fallback, by what exists") and the AI status (`ai-status.ts`).
      * No call is made and no key is decrypted: a page load must not unwrap every
-     * key (a network call per key with a KMS wrapper).
+     * key (a network call per key with a KMS wrapper). `ownKeyOnly`: as the call's, never the platform's key.
      */
-    async hasModelCredential(agent: Pick<Agent, "orgId" | "model" | "credentialId">): Promise<boolean> {
+    async hasModelCredential(
+      agent: Pick<Agent, "orgId" | "model" | "credentialId">,
+      ownKeyOnly = false,
+    ): Promise<boolean> {
       const provider = await providerOf(agent.orgId, agent.model).catch(() => undefined);
       if (!provider || !deps.providers[provider]) return false;
       const usable = async (id: string) => (await usableCredentialRow(db, agent.orgId, id))?.provider === provider;
@@ -1107,7 +1161,9 @@ export function createModelGateway(deps: ModelGatewayDeps) {
         if (own) return await usable(own);
         const defaultId = await orgDefaultCredentialId(agent.orgId, provider);
         if (defaultId && (await usable(defaultId))) return true;
-        // An estimated model never runs on the platform's key (`infoFor`).
+        if (ownKeyOnly) return false;
+        // An estimated model never runs on the platform's key (`infoFor`), nor a learned one since withdrawn.
+        await freshInfo(agent.model);
         if (!isKnownModel(agent.model) && !isOpenRouterModel(agent.model)) return false;
         const platform = deps.platformCredentials;
         return platform.available
@@ -1131,7 +1187,7 @@ export function createModelGateway(deps: ModelGatewayDeps) {
       const providerId = await providerOf(agent.orgId, agent.model);
       if (!providerId) throw unknownModel(agent.model);
       const provider = providerFor(providerId);
-      const key = await agentKey(agent, providerId);
+      const key = await agentKey(agent, providerId, call.ownKeyOnly);
       const info = await infoFor(agent.orgId, agent.model, key);
 
       const request: ModelRequest = {
@@ -1143,6 +1199,7 @@ export function createModelGateway(deps: ModelGatewayDeps) {
         ...(call.effort ? { effort: call.effort } : {}),
         ...(call.cacheTtl ? { cacheTtl: call.cacheTtl } : {}),
         ...(call.notes ? { notes: call.notes } : {}),
+        ...(call.outputSchema ? { outputSchema: call.outputSchema } : {}),
         signal: call.signal,
       };
       // Conservative prompt estimate (3 chars/token) so the reservation is an upper bound in practice.
@@ -1192,7 +1249,7 @@ export function createModelGateway(deps: ModelGatewayDeps) {
             const record = await recordUsage(tx, {
               orgId: call.orgId,
               agentId: agent.id,
-              kind: "agent",
+              kind: call.kind ?? "agent",
               runId: call.runId,
               personId,
               credentialId: key.credentialId,
@@ -1214,6 +1271,7 @@ export function createModelGateway(deps: ModelGatewayDeps) {
       const { record, spent, personSpent } = await settleCall({
         agent,
         reservation,
+        ...(call.kind ? { kind: call.kind } : {}),
         runId: call.runId,
         personId,
         credentialId: key.credentialId,
@@ -1251,7 +1309,7 @@ export function createModelGateway(deps: ModelGatewayDeps) {
      */
     async generateImages(call: ImageCall): Promise<ImageGatewayResult> {
       await assertCanWork(db, call.orgId, call.agentId);
-      const model = call.request.model;
+      const model = currentImageModelId(call.request.model);
       const info = imageModelInfo(model);
       if (!info) throw new ValidationError(`Image model ${model} is not in the catalog`, "images.model_unavailable");
       let endpointPrices: { input: number; output: number } | undefined;
@@ -1579,12 +1637,18 @@ export function createModelGateway(deps: ModelGatewayDeps) {
      * recorded like every call, with its kind and provider, billed to the server's own key (`platform`).
      */
     async recordExternalUsage(input: {
+      /** The row's own id, given by a caller that may report the same usage twice: the second is a no-op. */
+      id?: string;
       orgId: string;
       /** The agent and run the call was for (recorded, not billed to its budget). */
       agentId?: string | null;
       runId?: string;
-      /** `agent`: a tool's own service for an agent's run (web search), never billed to its budget. */
-      kind: "router" | "agent";
+      /**
+       * `agent`: a tool's own service for an agent's run (web search), never billed to its budget. `voice`: a call's
+       * hosted voice, billed to the workspace like its spoken answers and counted by the voice service's own cap,
+       * never by the platform AI's.
+       */
+      kind: "router" | "agent" | "voice";
       provider: string;
       model: string;
       /** What was asked for, when it isn't the model: a Jev call's judgment (`auto_model`), so spend per judgment shows. */
@@ -1596,6 +1660,7 @@ export function createModelGateway(deps: ModelGatewayDeps) {
       const [row] = await db
         .insert(usageRecords)
         .values({
+          ...(input.id ? { id: input.id } : {}),
           orgId: input.orgId,
           agentId: input.agentId ?? null,
           runId: input.runId,
@@ -1607,9 +1672,10 @@ export function createModelGateway(deps: ModelGatewayDeps) {
           inputTokens: input.inputTokens,
           outputTokens: input.outputTokens,
           costNanoUsd: input.costNanoUsd,
-          billedTo: "platform",
+          billedTo: input.kind === "voice" ? "org" : "platform",
           createdAt: now(),
         })
+        .onConflictDoNothing({ target: usageRecords.id })
         .returning({ id: usageRecords.id });
       return row?.id ?? null;
     },
@@ -1622,8 +1688,8 @@ export function createModelGateway(deps: ModelGatewayDeps) {
      * short, a run waits on it. Null when no embedding provider is configured, when none of `kinds` gets vectors (the
      * kinds the texts are, or that a query searches; absent: any), or on a workspace that may not work. Throws when
      * the provider fails or a query's wait ends first, and callers go on with words alone; the failure that makes
-     * `EMBED_FAILURES_REPORTED` in a row is reported. The same words of a query share one call: asked early (a run
-     * asks when it reads its trigger), its vector is often there when memory and the wiki search.
+     * `EMBED_FAILURES_REPORTED` in a row of one server is reported. The same words of a query share one call: asked
+     * early (a run asks when it reads its trigger), its vector is often there when memory and the wiki search.
      */
     async embed(call: {
       orgId: string;
@@ -1645,26 +1711,31 @@ export function createModelGateway(deps: ModelGatewayDeps) {
       const askedAt = Date.now();
       const wait = askedAt < slowSpellUntil ? Math.min(waitMs, EMBED_SLOW_SPELL_WAIT_MS) : waitMs;
       if (!kept || Date.now() - kept.at > QUERY_VECTOR_TTL_MS) {
-        const once = () => embedCall(embeddings, call, waitMs * EMBED_QUERY_CALL_WAITS);
-        const first = once();
+        const { fallback } = embeddings;
+        const ask = (server: Pick<GatewayEmbeddings, "provider" | "apiKey">) =>
+          embedCall(server, call, waitMs * EMBED_QUERY_CALL_WAITS);
+        const first = ask(embeddings);
         const result =
-          EMBED_QUERY_HEDGE_MS >= waitMs
+          !fallback && EMBED_QUERY_HEDGE_MS >= waitMs
             ? first
             : Promise.any([
                 first,
                 new Promise<EmbeddingResult>((resolve, reject) => {
                   let sent = false;
-                  const hedge = setTimeout(() => {
+                  const second = () => {
                     sent = true;
-                    once().then(resolve, reject);
-                  }, EMBED_QUERY_HEDGE_MS);
-                  // Answered, or failed before the hedge: no second call (a failure is the query's at once).
+                    ask(fallback ?? embeddings).then(resolve, reject);
+                  };
+                  const hedge = setTimeout(second, EMBED_QUERY_HEDGE_MS);
+                  // Answered before the hedge: no second call. Failed before it: the second server is asked at once;
+                  // without one, the failure is the query's at once.
                   first.then(
                     () => clearTimeout(hedge),
                     (error) => {
                       if (sent) return;
                       clearTimeout(hedge);
-                      reject(error);
+                      if (fallback) second();
+                      else reject(error);
                     },
                   );
                 }),

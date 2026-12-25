@@ -1,8 +1,11 @@
-import { DRIVE_FILE_BYTES } from "@agenteschat/tokens/files";
+import { DRIVE_FILE_BYTES, UPLOAD_PART_BYTES } from "@agenteschat/tokens/files";
 import { SKILL_ASSET_BYTES, SKILL_TEXT_BYTES, SKILL_ZIP_BYTES } from "@agenteschat/tokens/skills";
 import { numberFormat } from "./format";
 
-/** Same limit as the server (`ARTIFACT_LIMITS.fileBytes`), per file version. */
+/**
+ * The most a file sent in one request, or read whole, may have. A file sent by a person may be larger, up to what the
+ * server says (`useMaxFileBytes`); a server too old to say takes this.
+ */
 export const MAX_UPLOAD_BYTES = DRIVE_FILE_BYTES;
 export const MAX_UPLOAD_MB = MAX_UPLOAD_BYTES / 1024 / 1024;
 /** The text and scripts, and the images and other files, a skill keeps, in MB. */
@@ -36,7 +39,7 @@ export const isOfficePreview = (kind: PreviewKind | null | undefined): kind is O
  * media player straight from the download (in parts), never as a page; HTML as a
  * page, only in the isolated frame (no `allow-same-origin`, no network) an agent's
  * page runs in (ADR 0019); and Office files the server reads for the apps to draw
- * (ADR 0198). SVG and the rest are download-only.
+ * (ADR 0198). An SVG is none of them (`isSvgFile`); the rest are download-only.
  */
 const PREVIEW: Record<string, PreviewKind> = {
   "image/png": "image",
@@ -214,6 +217,10 @@ export const isCodeName = (name: string) => CODE_EXT.has(extensionOf(name));
 export const isMarkdownFile = (name: string, contentType = "") =>
   ["md", "markdown", "mdx"].includes(extensionOf(name)) || previewType(contentType) === "text/markdown";
 
+/** An SVG, by its name or its type: a picture that may carry scripts, so never a blob of the app's (`previewKind`). */
+export const isSvgFile = (name: string, contentType = "") =>
+  extensionOf(name) === "svg" || previewType(contentType) === "image/svg+xml";
+
 /** A JSON file, by its name or its type (`application/json`, `…+json`): the viewers show it formatted. */
 export const isJsonFile = (name: string, contentType = "") =>
   extensionOf(name) === "json" || /^application\/(?:[\w.-]+\+)?json$/.test(previewType(contentType));
@@ -254,8 +261,22 @@ export function formatBytes(locale: string, bytes: number) {
   }).format(rounded);
 }
 
-/** Within the upload limit (checked before sending; the server checks again). */
-export const fitsUpload = (file: { size: number }) => file.size <= MAX_UPLOAD_BYTES;
+/** Within the upload limit (`useMaxFileBytes`), checked before sending; the server checks again. */
+export const fitsUpload = (file: { size: number }, maxBytes: number) => file.size <= maxBytes;
+
+/** Files this large go up in parts (ADR 0328); a smaller one is a single request. */
+export const goesInParts = (file: { size: number }) => file.size > UPLOAD_PART_BYTES;
+
+/** `onChange` once per whole percent of an upload's progress (0 to 1), not on every packet. */
+export function byPercent(onChange: (share: number) => void) {
+  let last = -1;
+  return (share: number) => {
+    const percent = Math.floor(share * 100);
+    if (percent === last) return;
+    last = percent;
+    onChange(share);
+  };
+}
 
 /**
  * A picture's or a video's width over its height, when the server read both (`width`/`height` on the file's content or
