@@ -1,5 +1,6 @@
 import { and, asc, type Database, type Executor, eq, inArray, isNotNull, isNull, or, schema } from "@agenteschat/db";
 import { getAgent } from "./agents";
+import { decidesAgentApprovals, keepAgentRule } from "./approval-rules";
 import { managesAgent, ownsAgent, REACH_COLUMNS } from "./audience";
 import { recordAudit } from "./audit";
 import {
@@ -11,15 +12,15 @@ import {
   PERSONAL_BROWSER,
 } from "./browser/types";
 import { caches } from "./cache";
-import { CONNECTOR_CATALOG } from "./connectors/catalog";
-import { connectorGrantValidator, toolPrefixOfConnection } from "./connectors/connections";
-import { classifiedTools, customScope, isCustom, type ToolAccess } from "./connectors/custom";
+import { CONNECTOR_CATALOG, rememberedVerb } from "./connectors/catalog";
+import { connectorGrantValidator, nativeToolPrefix, toolPrefixOfConnection } from "./connectors/connections";
+import { COMPOSIO_EXECUTOR, classifiedTools, customScope, isCustom, type ToolAccess } from "./connectors/custom";
 import { exposedToolName } from "./connectors/mcp";
 import { auditLabel, othersLabel, othersPersonal, seesOthersOnAgent } from "./connectors/personal";
 import { activeService } from "./connectors/transport";
 import { sha256 } from "./crypto";
 import { APPS_TOOLS } from "./desktop/person-apps";
-import { ForbiddenError, NotFoundError, ValidationError } from "./errors";
+import { ConflictError, ForbiddenError, NotFoundError, ValidationError } from "./errors";
 import { requirePermission } from "./organizations";
 import { place } from "./places";
 import { isRightHand, isRightHandId, RIGHT_HAND_COMPUTER_GRANTS, RIGHT_HAND_GRANTS } from "./right-hand";
@@ -210,6 +211,11 @@ export interface AccessTool {
   sensitive: boolean;
   /** Only reads (built-in `:read` scopes, MCP `readOnlyHint` or classified as read, catalog read scopes). */
   readOnly: boolean;
+  /**
+   * The name an "Aprovar sempre" rule keeps this tool by, as the gateway reads it (`rememberKinds`). Absent: it never
+   * asks, or it runs other actions and is kept by each of them, so there is nothing to approve ahead of its card.
+   */
+  rule?: string;
   state: AccessState;
 }
 
@@ -466,7 +472,7 @@ const humanize = (name: string) => {
   return words.charAt(0).toUpperCase() + words.slice(1);
 };
 
-type CatalogTool = { name: string; label: string; description: string; sensitive: boolean; readOnly: boolean };
+type CatalogTool = Pick<AccessTool, "name" | "label" | "description" | "sensitive" | "readOnly" | "rule">;
 
 export interface AccessScope {
   scope: string;
@@ -535,6 +541,7 @@ export async function orgToolCatalog(db: Database, orgId: string, options: { vie
           description: t.description,
           sensitive: t.access === "approval",
           readOnly: t.access === "read" || t.readOnlyHint === true,
+          ...(t.access === "approval" && t.name !== COMPOSIO_EXECUTOR ? { rule: t.name } : {}),
         });
         byScope.set(scope, list);
       }
@@ -567,12 +574,15 @@ export async function orgToolCatalog(db: Database, orgId: string, options: { vie
           .filter(([, t]) => t.scope === id)
           .map(([name, t]) => {
             const exposed = t.ours ? name : exposedToolName(toolPrefixOfConnection(c), name);
+            const sensitive = isSensitive({ name: exposed, scope: "", sensitive: t.sensitive });
+            const listed = def.native ? exposedToolName(nativeToolPrefix(c), name) : exposed;
             return {
               name: exposed,
               label: humanize(name),
               description: s.description,
-              sensitive: isSensitive({ name: exposed, scope: "", sensitive: t.sensitive }),
+              sensitive,
               readOnly: id.endsWith(".read"),
+              ...(sensitive ? { rule: rememberedVerb(def, name) ?? listed } : {}),
             };
           }),
       })),
@@ -686,6 +696,35 @@ async function treeAs(
     (c) => !othersPersonal(c, actorId) || (others && holdsConnection(granted, c.connectionId)),
   );
   return treeFor(granted, catalog, isRightHand(agent));
+}
+
+/**
+ * "Aprovar sempre" for one tool of a connected app before it ever asks (`POST …/agents/{id}/approval-rules`): the rule
+ * its approval card would keep, for who decides the agent's approvals; on a personal connection, for its person alone,
+ * as on its card. Only at "Só o arriscado", the level that reads rules. Requests already waiting stay.
+ */
+export async function addAgentRule(
+  db: Database,
+  actorId: string,
+  orgId: string,
+  agentId: string,
+  input: { connectionId: string; tool: string },
+) {
+  await requirePermission(db, actorId, orgId, "read");
+  const agent = await getAgent(db, orgId, agentId);
+  if (!agent) throw new NotFoundError("Agent not found");
+  const connection = (await orgToolCatalog(db, orgId, { viewer: actorId })).find(
+    (c) => c.connectionId === input.connectionId,
+  );
+  if (!connection) throw new NotFoundError("Connection not found");
+  const may = connection.ownerUserId
+    ? connection.ownerUserId === actorId
+    : await decidesAgentApprovals(db, orgId, actorId, agent);
+  if (!may) throw new ForbiddenError("Only the agent's owner or an admin can change this");
+  const known = connection.scopes.some((s) => s.tools.some((tool) => tool.rule === input.tool));
+  if (agent.approvalsLevel !== "risky" || !known)
+    throw new ConflictError("This action can't be approved for good", "approval.always_unavailable");
+  await keepAgentRule(db, actorId, { orgId, agentId, connectionId: input.connectionId }, input.tool);
 }
 
 /** `GET …/agents/{id}/access`: the effective access as a tree. */

@@ -37,6 +37,15 @@ export interface ConnectorTool {
   askAlways?: true;
 }
 
+/**
+ * The name "Aprovar sempre" keeps a tool of our own connectors by (`ToolDefinition.rememberAs`), so its rules outlive a
+ * renamed connection. Undefined: by the name the tool is listed as, as every other catalog tool.
+ */
+export function rememberedVerb(def: Pick<ConnectorDefinition, "native" | "tools">, verb: string): string | undefined {
+  const tool = def.tools[verb];
+  return def.native && tool?.sensitive && !tool.askAlways ? verb : undefined;
+}
+
 /** Catalog groups (the app translates them, `connectors.category.*`): development, product, docs, data (analytics), payments, sales, support, marketing, automation, social. */
 export type ConnectorCategory =
   | "dev"
