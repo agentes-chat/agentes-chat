@@ -134,9 +134,10 @@ const zoneLabel = (zone: string, locale: string) =>
 
 /**
  * Name, instructions and their settings in one form. An existing routine shows its trigger in one line
- * until the person asks to adjust it. The native bar saves only what changed and guards a back swipe.
+ * until the person asks to adjust it. The native bar saves only what changed and guards a back swipe. `forAgent`: a new
+ * one begun on that agent's page is that agent's until the person picks another.
  */
-export function RoutineForm({ editId }: { editId: string | null }) {
+export function RoutineForm({ editId, forAgent = null }: { editId: string | null; forAgent?: string | null }) {
   const { t } = useTranslation();
   const routines = useRoutines(useOrgId());
   const routine = editId ? routines.data?.find((r) => r.id === editId) : undefined;
@@ -149,10 +150,10 @@ export function RoutineForm({ editId }: { editId: string | null }) {
         gone={t("mobile.notFound.subtitle")}
       />
     );
-  return <Form key={routine?.id ?? "new"} routine={routine} />;
+  return <Form key={routine?.id ?? "new"} routine={routine} forAgent={forAgent} />;
 }
 
-function Form({ routine }: { routine: Routine | undefined }) {
+function Form({ routine, forAgent }: { routine: Routine | undefined; forAgent: string | null }) {
   const { t, i18n } = useTranslation();
   const c = useColors();
   const orgId = useOrgId();
@@ -248,11 +249,11 @@ function Form({ routine }: { routine: Routine | undefined }) {
     router.push("/routines/zone");
   };
 
-  // The first agent and channel until the person picks.
+  // The agent it was begun for, or the first, and the first channel until the person picks.
   useEffect(() => {
-    const first = agents[0];
+    const first = agents.find((a) => a.id === forAgent) ?? agents[0];
     if (!d.agentId && first) setD((x) => ({ ...x, agentId: first.id }));
-  }, [d.agentId, agents]);
+  }, [d.agentId, agents, forAgent]);
   useEffect(() => {
     const first = channels.data?.[0];
     if (!d.target && first) setD((x) => ({ ...x, target: first.id }));
