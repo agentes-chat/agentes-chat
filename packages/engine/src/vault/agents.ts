@@ -31,6 +31,7 @@ import { secretLabelOf } from "../secrets";
 import { isPersonalWorkspace } from "../workspace-mode";
 import {
   type ConnectionRow,
+  cleanAccess,
   effectiveColumns,
   type ItemRow,
   runAccess,
@@ -874,10 +875,9 @@ function destinationFor(
  * access, as every item read from it does; one that turns out to read only is remembered so, and the login goes to
  * the Vault unless that place was asked for. A key is always the Vault's.
  *
- * A new one in the Vault is the team's, open to everyone, for this agent (with `profile`, for every agent of that
- * shared browser profile, or it couldn't be typed there): the session it opens stays in the agent's browser for all
- * its work (§5), so its next run needs it whoever asked. Only its site, username and name show; the value comes back
- * to nobody.
+ * A new one in the Vault is the team's, with a new team item's own access (everyone, every agent, so a shared browser
+ * profile takes it too): the session it opens stays in the agent's browser for all its work (§5), so its next run
+ * needs it whoever asked. Only its site, username and name show; the value comes back to nobody.
  */
 export async function saveMadePassword(
   deps: VaultDeps,
@@ -965,6 +965,7 @@ export async function saveMadePassword(
   await asRefusal(() => assertRoom(db, run.orgId));
   const id = Bun.randomUUIDv7();
   const sealed = await sealItemValue(deps, { orgId: run.orgId, id, ownerUserId: null }, 1, value);
+  const access = await cleanAccess(db, run.orgId, "team", undefined);
   const row = await db.transaction(async (tx) => {
     const [created] = await tx
       .insert(vaultItems)
@@ -976,8 +977,7 @@ export async function saveMadePassword(
         // Sign-up and sign-in are often on different hosts of one site (the rule falls back to exact when it has none).
         match: "website" in target ? "site" : "exact",
         ...sealed,
-        audienceEveryone: true,
-        agentIds: [...new Set([run.agentId, ...(profile?.agentIds ?? [])])],
+        ...access,
         createdByAgentId: run.agentId,
       })
       .returning();

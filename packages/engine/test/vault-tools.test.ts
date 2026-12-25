@@ -1378,13 +1378,14 @@ test("an agent makes a password: kept in the Vault first, typed into both fields
   expect(made).toMatchObject({ rules: { length: 24, classes: ["lower", "digits"] } });
   const [login] = await madeLogins();
   if (!login) throw new Error("no login");
-  // Its own row: the team's, for this agent, for the site whatever the host.
+  // Its own row: the team's, for every agent as any new team item, for the site whatever the host.
   expect(login).toMatchObject({
     website: "https://accounts.acme.example",
     match: "site",
     ownerUserId: null,
     audienceEveryone: true,
-    agentIds: [f.agent.id],
+    allAgents: true,
+    agentIds: [],
     createdByAgentId: f.agent.id,
   });
   expect(await savedValue(v, login.id)).toBe(MADE);

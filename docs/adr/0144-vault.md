@@ -61,7 +61,8 @@ An agent may use an item in a run when:
 
 The check runs at every use, with no cache: someone who leaves a role or the workspace stops counting at once. A
 person who leaves takes their personal items and connections with them. New team items start open to everyone and
-to every agent (amended 2026-12-25, addendum below); an item saved from a request card starts with the agent that asked.
+to every agent (amended 2026-12-25, addendum below); an item saved from a request card, or from the
+page an agent sends to an outside chat (ADR 0187), starts with the agents that card or page names.
 
 **A saved value never comes back to a person.** Once a password or a key is saved, no answer carries it to anyone:
 not its owner, not the people who manage credentials. An item's page says one is saved (a key, by its last four
@@ -286,11 +287,11 @@ an item has some. A person's new value clears them.
 
 What it makes: for a login, the page's own origin with `match: site`, since sign-up and sign-in are often on different
 hosts of one site, and the `username` it must give. The same login again (the person's own first, then the team's) takes the
-new value, on the terms of §2, and an agent may always change what it made. A new one is the team's, open to everyone,
-for this agent, or for every agent of the shared browser profile it is made in: the session it opens stays in the
-agent's browser for all its work (§5), so the agent's next run needs it whoever asked. It shows in Settings, Vault with
-its site and username, where people replace it as any other, and the value comes back to nobody (§2). Every step is in
-the audit log, never with the value. Desktop apps stay out: nothing types a password there.
+new value, on the terms of §2, and an agent may always change what it made. A new one is the team's, open to everyone
+and to every agent as any new team item (amended 2026-12-25), so a shared browser profile takes it too: the session it
+opens stays in the agent's browser for all its work (§5), so the agent's next run needs it whoever asked. It shows in
+Settings, Vault with its site and username, where people replace it as any other, and the value comes back to nobody
+(§2). Every step is in the audit log, never with the value. Desktop apps stay out: nothing types a password there.
 
 ### 9. Logins agents save in a connected password manager
 
@@ -521,6 +522,6 @@ manager, then sync). Choosing a collection instead of a folder is still left for
 
 A team password, key or contact used to start shared with no agent, while a personal item and a connection (§10) started with every one. The person saved a key, asked an agent to use it, and the agent couldn't, until someone opened the item and picked.
 
-- **One default for all of them.** `DEFAULT_ACCESS` is `allAgents` for both scopes, and a connection uses it too. It holds wherever an access isn't given: the API, an imported passwords file (§12) and an imported `.env` (§11). The web's forms start from `defaultAccess` (`packages/client/src/lib/vault.ts`), its mirror, and show it before saving, so whoever saves can narrow it there.
+- **One default for all of them.** `DEFAULT_ACCESS` is `allAgents` for both scopes, and a connection uses it too. It holds wherever an access isn't given: the API, a login or key an agent makes (§8), an imported passwords file (§12) and an imported `.env` (§11). The web's forms start from `defaultAccess` (`packages/client/src/lib/vault.ts`), its mirror, and show it before saving, so whoever saves can narrow it there.
 - **What it lets through.** A team item open to everyone is also used by runs nobody is behind (§2), as "all agents" already meant when picked by hand. One that shouldn't be is narrowed to some agents or to some people.
-- **Unchanged.** Items already saved keep their access. An item saved from a request card starts with the agent that asked, and a plugin's key with the agent the plugin was installed for, or with none when only the server signs with it.
+- **Unchanged.** Items already saved keep their access. An item saved from a request card starts with the agent that asked, one saved from the page an agent sends to an outside chat with the agents that page names, and a plugin's key with the agent the plugin was installed for, or with none when only the server signs with it.
