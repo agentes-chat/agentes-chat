@@ -198,13 +198,15 @@ try {
   if (script.indexOf("Cena 3") < script.indexOf("Cena 2")) scenes.reverse();
   assert.equal(script.trim(), ["Abertura: a praia ao amanhecer.", ...scenes].join("\n"));
   assert.equal(notes, "A trilha é da casa.\nFalta o preço.");
-  // Written whole, it would lose what they put there since this one looked.
+  // Written whole, it would lose what one of them put there since this one looked.
+  await ask(2, 'replace "a trilha entra" = entra a trilha');
+  const now = await page.evaluate<string[]>(texts);
   const whole = await ask(1, "set Roteiro = Só a praia");
   assert(whole.isError && whole.content.includes("replace"), whole.content);
-  assert.deepEqual(await page.evaluate(texts), [script, notes]);
+  assert.deepEqual(await page.evaluate(texts), now);
   // It reads as it is written, line by line.
   const reads = await ask(0, "read Roteiro");
-  assert(reads.content.includes(`holds:\n${script.trim()}`), reads.content);
+  assert(reads.content.includes(`holds:\n${now[0]?.trim()}`), reads.content);
   // Words of it are told with their lines, to the letter, and words that aren't there with what is.
   const [there, near] = [await ask(1, 'read "só o mar"'), await ask(1, 'replace "Som: só o vento" = Som: nada')];
   assert(there.content.includes("here:\n") && there.content.includes("\nSom: só o mar.\n"), there.content);
