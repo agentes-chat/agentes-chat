@@ -98,7 +98,10 @@ export interface McpCallResult {
   images?: ToolImage[];
   /** The result's `audio` blocks and embedded files, which `openMcpFiles` reads for the model. */
   files?: McpFile[];
-  /** The blocks `content` joins, for `openMcpFiles` to find the files in them; absent: `content` is one block. */
+  /**
+   * The blocks `content` joins, for `openMcpFiles` to find the files in them; absent: `content` is one block, or the
+   * answer is an error, whose words `connectOverHttp` masks in `content` alone.
+   */
   parts?: McpPart[];
   /** A Composio action's answer as Composio gave it (files and all), for `keepComposioFiles`. */
   data?: unknown;
@@ -467,7 +470,7 @@ export async function mcpSessionOver(transport: Transport): Promise<McpSession> 
         parts.push({ text: JSON.stringify(res.structuredContent) });
       return {
         content: parts.map((p) => p.text).join("\n"),
-        parts,
+        ...(res.isError !== true && (parts.length > 1 || parts[0]?.file) ? { parts } : {}),
         isError: res.isError === true,
         ...(res.structuredContent !== undefined ? { structuredContent: res.structuredContent } : {}),
         ...(pictures.images.length > 0 ? { images: pictures.images } : {}),
