@@ -1134,8 +1134,9 @@ describe("a plan almost at its weekly or monthly limit", () => {
     // Already renewed: nothing promises it again.
     expect(said("n-month")).toEqual(["Cursor usou 91% do limite mensal", undefined]);
     expect(row("n-month").querySelector(".ac-brand")?.getAttribute("data-mark")).toBe("cursor");
-    // Nobody is behind it: its own words name it to a screen reader, never an empty label.
+    // Nobody is behind it: its own words name it to a screen reader, never an empty label, and say it is unread.
     expect(row("n-week").getAttribute("aria-label")).toBeNull();
+    expect(row("n-week").querySelector(".ac-visually-hidden")?.textContent).toBe("Não lida");
     await open("n-week");
     await click(within(read()).getByRole("button", { name: "Abrir" }));
     await settle(8);

@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, expect, test } from "bun:test";
 import type { PlanUsage, PlanWindow, RunnerAccountInfo } from "@agenteschat/adapters";
 import { and, eq, isNull, schema } from "@agenteschat/db";
-import { storeOwnUsage, syncMachineAccounts } from "../src/machine-accounts";
+import { settlePlanNearLimits, storeOwnUsage, syncMachineAccounts } from "../src/machine-accounts";
 import { noticeCategoryOf } from "../src/notice-prefs";
 import { addMember, type Fixture, setup } from "./fixtures";
 import { pairMachine } from "./machine-fixtures";
@@ -16,6 +16,7 @@ afterEach(() => f.close());
 
 const FIRST = "0193eeee-0000-4000-8000-000000000001";
 const SECOND = "0193eeee-0000-4000-8000-000000000002";
+const THIRD = "0193eeee-0000-4000-8000-000000000003";
 const DAY = 86_400_000;
 /** At midnight UTC: a second before it is another day. */
 const FRIDAY = Math.floor(Date.now() / DAY) * DAY + 3 * DAY;
@@ -108,7 +109,7 @@ test("one account signed in on two computers is told once; another account has i
   await sync(here, account(reading(window(91))));
   await sync(there, account(reading(window(91)), SECOND));
   expect(await rows()).toHaveLength(1);
-  await sync(there, account(reading(window(91)), "0193eeee-0000-4000-8000-000000000003", "work@example.com"));
+  await sync(there, account(reading(window(91)), THIRD, "work@example.com"));
   expect(await rows()).toHaveLength(2);
 });
 
@@ -123,4 +124,95 @@ test("a computer's own sign-in tells whoever connected the computer, while they 
   await f.db.delete(schema.organizationMembers).where(eq(schema.organizationMembers.userId, caio.id));
   await storeOwnUsage(deps(), f.org.id, machineId, { claude_code: reading(window(95)) });
   expect(await rows()).toHaveLength(1);
+});
+
+const said = async () => (await open()).map((r) => [r.latest.window, r.latest.percent]);
+const markDone = () => f.db.update(schema.notifications).set({ doneAt: new Date(), doneByUser: true });
+
+test("a computer whose last reading is of a week now over doesn't close this week's row", async () => {
+  const [here, laptop] = [await pair(), await pair(f.owner.id, "Laptop")];
+  await sync(laptop, account(reading(window(92, "seven_day", FRIDAY - 7 * DAY)), SECOND));
+  await sync(here, account(reading(window(91))));
+  await sync(laptop, account(reading(window(93)), SECOND));
+  expect(await said()).toEqual([["seven_day", 91]]);
+});
+
+test("a turn that names only some limits says nothing of the others", async () => {
+  const machineId = await pair();
+  await sync(machineId, account(reading(window(40), window(92, "seven_day_opus"))));
+  await sync(machineId, account(reading(window(40))));
+  expect(await said()).toEqual([["seven_day_opus", 92]]);
+  await sync(machineId, account(reading(window(41), window(94, "seven_day_opus"))));
+  expect(await rows()).toHaveLength(1);
+});
+
+test("a limit that had room for a moment brings its row back, unless its person marked it done", async () => {
+  const machineId = await pair();
+  for (const used of [90, 89]) await sync(machineId, account(reading(window(used))));
+  expect(await open()).toHaveLength(0);
+  await sync(machineId, account(reading(window(95))));
+  expect(await said()).toEqual([["seven_day", 95]]);
+  await markDone();
+  for (const used of [89, 96]) await sync(machineId, account(reading(window(used))));
+  expect(await open()).toHaveLength(0);
+  expect(await rows()).toHaveLength(1);
+});
+
+test("the whole plan's week is told after a model's, and takes its place", async () => {
+  const machineId = await pair();
+  await sync(machineId, account(reading(window(60), window(91, "seven_day_opus"))));
+  await sync(machineId, account(reading(window(97), window(100, "seven_day_opus"))));
+  expect(await said()).toEqual([["seven_day", 97]]);
+});
+
+test("the row stays the account's as its logins come and go, and a reset a second off elsewhere is the same one", async () => {
+  const [here, there, third] = [await pair(), await pair(f.owner.id, "Laptop"), await pair(f.owner.id, "Third")];
+  await sync(here, account(reading(window(50))));
+  await sync(there, account(reading(window(91)), SECOND));
+  await sync(here);
+  await sync(third, account(reading(window(92, "seven_day", FRIDAY - 1000)), THIRD));
+  expect(await rows()).toHaveLength(1);
+  await sync(there, account(reading(window(2, "seven_day", FRIDAY + 7 * DAY)), SECOND));
+  expect(await open()).toHaveLength(0);
+});
+
+test("one own sign-in on several computers, and as an account, is one row; another plan, by its reset, has its own", async () => {
+  const [here, there, third] = [await pair(), await pair(f.owner.id, "Laptop"), await pair(f.owner.id, "Third")];
+  await storeOwnUsage(deps(), f.org.id, here, { claude_code: reading(window(91)) });
+  await storeOwnUsage(deps(), f.org.id, there, { claude_code: reading(window(92, "seven_day", FRIDAY - 1000)) });
+  await sync(here, account(reading(window(91))));
+  expect(await rows()).toHaveLength(1);
+  await storeOwnUsage(deps(), f.org.id, third, { claude_code: reading(window(91, "seven_day", FRIDAY + DAY / 4)) });
+  expect(await rows()).toHaveLength(2);
+});
+
+test("an account told first covers the same plan as a computer's own sign-in", async () => {
+  const machineId = await pair();
+  await sync(machineId, account(reading(window(91))));
+  await storeOwnUsage(deps(), f.org.id, machineId, { claude_code: reading(window(91)) });
+  expect(await rows()).toHaveLength(1);
+});
+
+test("the row is done once its reset passes with no new reading, or the plan is on no computer anymore", async () => {
+  const [here, there] = [await pair(), await pair(f.owner.id, "Laptop")];
+  await sync(here, account(reading(window(91))));
+  await sync(there, account(reading(window(91)), SECOND));
+  await storeOwnUsage(deps(), f.org.id, there, { codex: reading(window(92)) });
+  expect(await settlePlanNearLimits(deps())).toBe(0);
+  await sync(here);
+  expect(await settlePlanNearLimits(deps())).toBe(0);
+  await sync(there);
+  expect(await settlePlanNearLimits(deps())).toBe(1);
+  expect((await open()).map((r) => r.latest.plan)).toEqual(["ChatGPT"]);
+  // Signed in again with the limit still almost full.
+  await sync(there, account(reading(window(93)), SECOND));
+  expect(await open()).toHaveLength(2);
+  await f.db.update(schema.machines).set({ deletedAt: new Date() });
+  expect(await settlePlanNearLimits(deps())).toBe(2);
+  // The same account on this computer paired again: its row moves here with the reading it had.
+  const again = await pair(f.owner.id, "Laptop again");
+  await sync(again, account(reading(window(93)), SECOND));
+  expect(await open()).toHaveLength(1);
+  expect(await settlePlanNearLimits(deps(), new Date(FRIDAY + 1000))).toBe(1);
+  expect(await open()).toHaveLength(0);
 });

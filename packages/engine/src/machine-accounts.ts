@@ -105,10 +105,11 @@ import { claudeAuthMethodFor, claudeAuthPolicy } from "./claude-auth-policy";
 import { ConflictError, ForbiddenError, NotFoundError, ValidationError } from "./errors";
 import { type MachineCaller, MachineRequestError, requireAwakeForPerson } from "./machine-hub";
 import { getMachine, MACHINE_CONTROL_TOPIC, type MachineRow, publishMachineUpdated } from "./machines";
+import { resolveNotifications } from "./notifications";
 import { recordAccountFailure } from "./operator-events";
 import { can, requirePermission } from "./organizations";
 import { enqueue } from "./outbox";
-import { noticePlanNearLimit } from "./plan-near-limit";
+import { noticePlanNearLimit, ownPlanKey, PLAN_NEAR_LIMIT_GROUP } from "./plan-near-limit";
 import { firstIn, productEvent } from "./product-events";
 import { runState } from "./run-state";
 import { runnerUpdateWay } from "./runner-update";
@@ -800,9 +801,9 @@ type AccountIdentity = { email?: string | null; keyHint?: string | null; provide
  * The logins of one account on this computer, its owner's: the same CLI, plan and email, or for a key account
  * the same key's last 4 (the key never leaves the computer). Never the label, which any rename can repeat.
  * One email may be in several of Claude's organizations: where both logins know theirs, it must be the same one.
- * Undefined while neither is known. `anyComputer`: on every computer of the workspace.
+ * Undefined while neither is known.
  */
-function sameAccountWhere(row: AccountKey, same: AccountIdentity, anyComputer = false) {
+function sameAccountWhere(row: AccountKey, same: AccountIdentity) {
   // ponytail: a key account is told apart by its last 4 only; a fingerprint from the runner if two keys ever share them.
   const match = row.provider
     ? same.keyHint
@@ -819,7 +820,7 @@ function sameAccountWhere(row: AccountKey, same: AccountIdentity, anyComputer = 
   if (!match) return undefined;
   return and(
     eq(machineAccounts.orgId, row.orgId),
-    anyComputer ? undefined : eq(machineAccounts.machineId, row.machineId),
+    eq(machineAccounts.machineId, row.machineId),
     eq(machineAccounts.kind, row.kind),
     row.createdBy ? eq(machineAccounts.createdBy, row.createdBy) : isNull(machineAccounts.createdBy),
     row.provider ? eq(machineAccounts.provider, row.provider) : isNull(machineAccounts.provider),
@@ -857,6 +858,14 @@ export const sameLogins = (db: Executor, row: MachineAccountRow) =>
     .orderBy(machineAccounts.createdAt, machineAccounts.id);
 
 /**
+ * What names an account in the keys of its near-limit rows, the same for all its logins, whatever their computer: its
+ * CLI, plan and email, or a key's last 4, else the login itself (as `sameAccountWhere` tells accounts apart).
+ */
+const nearLimitName = sql<string>`concat_ws(':', ${machineAccounts.kind}, ${machineAccounts.provider}, coalesce(case when ${machineAccounts.provider} is null then lower(${machineAccounts.email}) else ${machineAccounts.keyHint} end, ${machineAccounts.id}::text))`;
+/** With Claude's organization where it is known: one email may be in several, each a plan of its own. */
+const nearLimitKey = sql<string>`concat_ws(':', ${nearLimitName}, ${machineAccounts.providerOrgId})`;
+
+/**
  * An account's reading changed from `was` to what `row` holds: its owner hears when it is almost at its limit
  * (`noticePlanNearLimit`), once for all its logins, whatever their computer: they share its limits. Never inside a
  * transaction, which it would tell people of before it is committed. Best effort.
@@ -871,43 +880,109 @@ const accountNearLimit = (deps: MachineAccountDeps, row: MachineAccountRow, was:
       provider: row.provider ?? row.kind,
       machineId: row.machineId,
       accountId: row.id,
-      key: async () => {
-        const where = sameAccountWhere(row, row, true);
-        if (!where) return row.id;
-        const [first] = await deps.db
-          .select({ id: machineAccounts.id })
+      keys: async () => {
+        const rows = await deps.db
+          .select({ key: nearLimitKey })
           .from(machineAccounts)
-          .where(where)
-          .orderBy(machineAccounts.createdAt, machineAccounts.id)
-          .limit(1);
-        return first?.id ?? row.id;
+          .where(and(eq(machineAccounts.orgId, row.orgId), eq(machineAccounts.id, row.id)));
+        return rows.flatMap((r) => (row.provider ? [r.key] : [r.key, ownPlanKey(row.kind)]));
       },
     },
     was,
     row.usage,
   ).catch(() => undefined);
 
-/** `accountNearLimit` for a computer's own sign-ins: whoever connected the computer hears it. */
+/**
+ * `accountNearLimit` for a computer's own sign-ins: whoever connected the computer hears it, once where the same plan
+ * is signed in on several of their computers, or as an account too.
+ */
 export async function ownNearLimit(
   deps: MachineAccountDeps,
   machine: Pick<MachineRow, "id" | "orgId" | "pairedByUserId">,
   was: OwnPlanUsage,
   next: OwnPlanUsage,
 ) {
+  const { orgId, pairedByUserId: userId } = machine;
+  if (!userId) return;
   for (const kind of ACCOUNT_KINDS)
     await noticePlanNearLimit(
       deps,
       {
-        orgId: machine.orgId,
-        userId: machine.pairedByUserId,
+        orgId,
+        userId,
         name: planName(kind),
         provider: kind,
         machineId: machine.id,
-        key: async () => `${machine.id}:${kind}`,
+        keys: async () => {
+          const accounts = await deps.db
+            .selectDistinct({ key: nearLimitKey })
+            .from(machineAccounts)
+            .where(
+              and(
+                eq(machineAccounts.orgId, orgId),
+                eq(machineAccounts.createdBy, userId),
+                eq(machineAccounts.kind, kind),
+                isNull(machineAccounts.provider),
+                inArray(machineAccounts.status, LISTED_ACCOUNT_STATUSES),
+              ),
+            );
+          return [ownPlanKey(kind), ...accounts.map((a) => a.key)];
+        },
       },
       was[kind],
       next[kind],
     ).catch(() => undefined);
+}
+
+/**
+ * Near-limit rows with nothing left to say: the limit's reset passed with no reading since, or its person has the plan
+ * on no computer of the workspace anymore. The number closed.
+ */
+export async function settlePlanNearLimits(deps: MachineAccountDeps, now = new Date()) {
+  const { notifications: n } = schema;
+  const account = deps.db
+    .select({ id: machineAccounts.id })
+    .from(machineAccounts)
+    .innerJoin(machines, eq(machines.id, machineAccounts.machineId))
+    .where(
+      and(
+        eq(machineAccounts.orgId, n.orgId),
+        eq(machineAccounts.createdBy, n.userId),
+        inArray(machineAccounts.status, LISTED_ACCOUNT_STATUSES),
+        isNull(machines.deletedAt),
+        sql`starts_with(${n.groupKey}, ${PLAN_NEAR_LIMIT_GROUP}::text || ${nearLimitName} || ':')`,
+      ),
+    );
+  const provider = sql`(${n.latest}->>'provider')`;
+  const own = deps.db
+    .select({ id: machines.id })
+    .from(machines)
+    .where(
+      and(
+        eq(machines.orgId, n.orgId),
+        eq(machines.pairedByUserId, n.userId),
+        isNull(machines.deletedAt),
+        sql`${machines.executors}->'ownUsage'->${provider} is not null`,
+        sql`starts_with(${n.groupKey}, ${PLAN_NEAR_LIMIT_GROUP + ownPlanKey("")}::text || ${provider} || ':')`,
+      ),
+    );
+  const rows = await deps.db
+    .select({ id: n.id, orgId: n.orgId })
+    .from(n)
+    .where(
+      and(
+        isNull(n.doneAt),
+        eq(n.kind, "plan_near_limit"),
+        or(
+          sql`(${n.latest}->>'resetsAt')::timestamptz <= ${now.toISOString()}::timestamptz`,
+          and(sql`not exists ${account}`, sql`not exists ${own}`),
+        ),
+      ),
+    )
+    .limit(500);
+  for (const orgId of new Set(rows.map((r) => r.orgId)))
+    await resolveNotifications(deps, orgId, { ids: rows.filter((r) => r.orgId === orgId).map((r) => r.id) });
+  return rows.length;
 }
 
 /** Another login of the same account (`sameAccountWhere`), the oldest; `forAll`: only one made for all agents. */
@@ -1332,7 +1407,8 @@ export async function syncMachineAccounts(
           ),
         )
         .returning();
-      if (moved) read.push({ row: moved, was: elsewhere.usage });
+      // Its near-limit row closed with the computer it left: null, so a limit still almost full brings it back.
+      if (moved) read.push({ row: moved, was: null });
       if (moved?.status === "removing") remove.push({ kind: a.kind, id: a.id });
       else if (moved) changed = true;
     }

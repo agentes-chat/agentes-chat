@@ -774,7 +774,7 @@ function InboxRow({
       )}
       data-n={n.id}
       aria-current={s.cur || undefined}
-      // With nobody behind it and no subject, the row's own words are its name.
+      // With nobody behind it and no subject, the row's own words are its name, "unread" among them.
       aria-label={accessible ? (unread ? t("notifications.unreadItem", { name: accessible }) : accessible) : undefined}
       onClick={(e) => {
         if (e.metaKey || e.ctrlKey) h.onOpenNew(n);
@@ -806,6 +806,7 @@ function InboxRow({
       <span className="ib-row__end">
         {clock ? formatTime(i18n.language, n.updatedAt) : whenText(t, i18n.language, n.updatedAt)}
       </span>
+      {unread && !accessible && <span className="ac-visually-hidden">{t("shell.unreadMark")}</span>}
     </Button>
   );
 }

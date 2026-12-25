@@ -211,7 +211,8 @@ export const NOTIFICATION_KINDS = [
   /**
    * A plan's weekly or monthly limit is almost full (`noticePlanNearLimit`): who connected it, once per limit and
    * renewal, the plan's name in `latest.plan`, its mark in `latest.provider`, and `latest.percent`, `latest.window` and
-   * `latest.resetsAt`. Inbox only, opening their AI accounts; done once that limit has room again.
+   * `latest.resetsAt`. Inbox only, opening their AI accounts; done once that limit has room again, its reset passed or
+   * the plan is gone (`settlePlanNearLimits`).
    */
   "plan_near_limit",
   /**
@@ -860,7 +861,20 @@ async function writeNotice(db: Executor, input: NotifyInput, userId: string, now
 
   if (!MERGING.has(input.kind)) {
     // One row per event: the same key again (a retried job) changes nothing.
-    const [seen] = await db.select({ id: notifications.id }).from(notifications).where(sameGroup).limit(1);
+    const [seen] = await db
+      .select({ id: notifications.id, doneAt: notifications.doneAt, doneByUser: notifications.doneByUser })
+      .from(notifications)
+      .where(sameGroup)
+      .limit(1);
+    if (seen?.doneAt && !seen.doneByUser && input.kind === "plan_near_limit") {
+      // A limit that had room again and filled once more: the row comes back as its person left it, read or not.
+      const [back] = await db
+        .update(notifications)
+        .set({ source, latest, doneAt: null, updatedAt: now })
+        .where(eq(notifications.id, seen.id))
+        .returning();
+      return back ? { row: back, news: true } : null;
+    }
     if (seen && input.kind === "call_missed") {
       // Except a call missed again, which says so once per ring missed: its one line is news again.
       const [again] = await db

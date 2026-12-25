@@ -1831,6 +1831,23 @@ test("plan usage: a computer's own sign-in found almost at its limit as it conne
   expect(told.map((n) => [n.userId, n.latest.plan, n.latest.percent])).toEqual([[f.owner.id, "Claude", 92]]);
 });
 
+test("plan usage: an account almost at its limit as its sign-in ends is told, once", async () => {
+  f = await setup();
+  const { machineId } = await ownedMachine();
+  const windows = [
+    { kind: "seven_day" as const, usedPercent: 92, resetsAt: new Date(Date.now() + 3 * 86_400_000).toISOString() },
+  ];
+  const runner = signingRunner(machineId, () => ({
+    loggedIn: true,
+    email: "ana@example.com",
+    usage: { ...usage(0), windows },
+  }));
+  const { login } = await signIn(runner, f.owner.id, machineId);
+  await accountLoginStatus(runner.deps, f.owner.id, f.org.id, machineId, login.loginId);
+  const told = await f.db.select().from(schema.notifications).where(eq(schema.notifications.kind, "plan_near_limit"));
+  expect(told.map((n) => [n.userId, n.latest.percent])).toEqual([[f.owner.id, 92]]);
+});
+
 test("plan usage: another plan or key on the account drops the old plan's reading until the runner reads the new one", async () => {
   f = await setup();
   const hub = createMachineHub({ db: f.db, pubsub: f.pubsub, replicaId: "replica-a" });
