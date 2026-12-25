@@ -85,7 +85,6 @@ import {
   GroupedRow,
   type GroupedRowProps,
   haptics,
-  Icon,
   type IconName,
   LivePause,
   Locked,
@@ -94,6 +93,7 @@ import {
   RoleMark,
   SCREEN_X,
   SHEET_GAP,
+  SheetFoot,
   SheetTitle,
   SkeletonOver,
   Sky,
@@ -126,7 +126,6 @@ import { chatHref } from "../links/logic";
 import { UsageQueueSheet } from "../queue/UsageQueueSheet";
 import { openRightHandSettings, RightHandMine } from "../right-hand/SettingsScreen";
 import { useConnectedById } from "../settings/hooks";
-import { Gap } from "../settings/parts";
 import { agentBadgeInset, Face } from "../shared/Face";
 import { LoadFailed } from "../shared/FirstUse";
 import {
@@ -1528,38 +1527,40 @@ function NotebookEdit({
       <Locked when={save.isPending}>
         <TextArea value={text} onChangeText={write} accessibilityLabel={title} autoFocus limit={NOTEBOOK_LIMIT} />
       </Locked>
-      <Button
-        variant="primary"
-        wide
-        icon="check"
-        label={t("agentPage.memory.save")}
-        disabled={!changed || save.isPending}
-        onPress={() =>
-          save.mutate(
-            { page: which, content: text },
-            {
-              onSuccess: () => {
-                toast({ title: t("agentPage.memory.notebook.saved"), agentId });
-                forget();
-                onDone();
-              },
-              onError: failed,
-            },
-          )
-        }
-      />
-      {kept ? (
+      <SheetFoot>
         <Button
-          variant="ghost"
+          variant="primary"
           wide
-          label={t("mobile.agentEdit.discard")}
-          disabled={save.isPending}
-          onPress={() => {
-            forget();
-            onDone();
-          }}
+          label={t("agentPage.memory.save")}
+          loading={save.isPending}
+          disabled={!changed}
+          onPress={() =>
+            save.mutate(
+              { page: which, content: text },
+              {
+                onSuccess: () => {
+                  toast({ title: t("agentPage.memory.notebook.saved"), agentId });
+                  forget();
+                  onDone();
+                },
+                onError: failed,
+              },
+            )
+          }
         />
-      ) : null}
+        {kept ? (
+          <Button
+            variant="secondary"
+            wide
+            label={t("mobile.agentEdit.discard")}
+            disabled={save.isPending}
+            onPress={() => {
+              forget();
+              onDone();
+            }}
+          />
+        ) : null}
+      </SheetFoot>
     </>
   );
 }
@@ -1587,7 +1588,6 @@ export function MemoryFix({
 }) {
   const { t } = useTranslation();
   const orgId = useOrgId();
-  const c = useColors();
   const toast = useToast();
   const action = useMemoryAction(orgId, agentId);
   const { text, write, kept, forget: drop } = useKeptText(`memory:${m.id}`, m.text);
@@ -1647,53 +1647,43 @@ export function MemoryFix({
         />
         <TextArea value={text} onChangeText={write} accessibilityLabel={heading} autoFocus limit={MEMORY_LIMIT} />
       </Locked>
-      <View style={styles.src}>
-        <Icon name="chat" size={15} color={c.muted} />
-        <Text variant="small" tone="muted" numberOfLines={1} style={styles.grow}>
-          {source}
-        </Text>
-        {onSee ? (
-          <Pressable
-            onPress={onSee}
-            accessibilityRole="link"
-            hitSlop={12}
-            style={({ pressed }) => (pressed ? styles.pressed : null)}
-          >
-            <Text variant="small" tone="ink2" style={styles.bold}>
-              {t("mobile.intentAgents.fix.see")}
-            </Text>
-          </Pressable>
-        ) : null}
-      </View>
-      <Button
-        variant="primary"
-        wide
-        icon="check"
-        label={t("mobile.intentAgents.fix.save")}
-        disabled={!changed || action.isPending}
-        onPress={save}
-      />
-      {kept || title.kept ? (
-        <Button
-          variant="ghost"
-          wide
-          label={t("mobile.agentEdit.discard")}
-          disabled={action.isPending}
-          onPress={() => {
-            dropAll();
-            onDone();
-          }}
+      <GroupedList>
+        <GroupedRow
+          icon="chat"
+          label={source}
+          {...(onSee
+            ? { action: { label: t("mobile.intentAgents.fix.see"), onPress: onSee, disabled: action.isPending } }
+            : {})}
         />
-      ) : null}
-      <Gap />
-      <Button
-        variant="ghost"
-        danger
-        wide
-        label={t("mobile.intentAgents.fix.forget")}
-        disabled={action.isPending}
-        onPress={forget}
-      />
+        {kept || title.kept ? (
+          <GroupedRow
+            icon="undo"
+            label={t("mobile.agentEdit.discard")}
+            disabled={action.isPending}
+            onPress={() => {
+              dropAll();
+              onDone();
+            }}
+          />
+        ) : null}
+        <GroupedRow
+          icon="trash"
+          label={t("mobile.intentAgents.fix.forget")}
+          danger
+          disabled={action.isPending}
+          onPress={forget}
+        />
+      </GroupedList>
+      <SheetFoot>
+        <Button
+          variant="primary"
+          wide
+          label={t("mobile.intentAgents.fix.save")}
+          loading={action.isPending}
+          disabled={!changed}
+          onPress={save}
+        />
+      </SheetFoot>
     </>
   );
 }
@@ -1812,8 +1802,6 @@ const styles = StyleSheet.create({
   // Chat alone, centered under the words at its own width; 16 under them (8 of `prof` and 8 here).
   acts: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8, marginTop: 8 },
   grow: { flex: 1, minWidth: 0 },
-  bold: { fontWeight: "600" },
-  pressed: { opacity: 0.6 },
   // The head, the computer, the views and the lists 24 apart: the same step between each block of the page.
   computer: { marginTop: 24 },
   page: { paddingHorizontal: SCREEN_X },
@@ -1824,7 +1812,6 @@ const styles = StyleSheet.create({
   pixelsCaption: { marginTop: 8 },
   beforeAct: { marginBottom: 8 },
   apart: { marginTop: 24 },
-  src: { flexDirection: "row", alignItems: "center", gap: 6 },
   fixFields: { gap: SHEET_GAP },
   // A grouped header's room (20 above its 18 line, 8 under), the bar in the line's middle.
   boneHead: { height: 46, paddingTop: 24, paddingHorizontal: GROUPED_ROW.padX },

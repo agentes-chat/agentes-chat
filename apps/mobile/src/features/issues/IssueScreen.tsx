@@ -58,6 +58,7 @@ import {
   RefreshControl,
   RowPressable,
   SCREEN_X,
+  SheetFoot,
   SheetTitle,
   SkeletonList,
   slopOf,
@@ -467,16 +468,18 @@ function GithubLinkForm({ issue: i }: { issue: Issue }) {
           {t("issues.github.invalid")}
         </Text>
       ) : null}
-      <Button variant="primary" wide label={t("common.save")} loading={action.isPending} onPress={submit} />
-      {i.githubUrl ? (
-        <Button
-          variant="ghost"
-          wide
-          label={t("issues.github.remove")}
-          disabled={action.isPending}
-          onPress={() => save(null)}
-        />
-      ) : null}
+      <SheetFoot>
+        <Button variant="primary" wide label={t("common.save")} loading={action.isPending} onPress={submit} />
+        {i.githubUrl ? (
+          <Button
+            variant="secondary"
+            wide
+            label={t("issues.github.remove")}
+            disabled={action.isPending}
+            onPress={() => save(null)}
+          />
+        ) : null}
+      </SheetFoot>
     </>
   );
 }

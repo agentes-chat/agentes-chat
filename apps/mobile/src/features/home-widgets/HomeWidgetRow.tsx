@@ -4,7 +4,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { useTranslation } from "react-i18next";
 import { Platform } from "react-native";
-import { Button, GroupedRow, Sheet, SheetTitle, Text } from "@/ui";
+import { Button, GroupedList, GroupedRow, Sheet, SheetFoot, SheetTitle, Text } from "@/ui";
 import { useDirectory } from "../shared/hooks";
 import { successHaptic } from "../shared/parts";
 import { cardLook } from "./appearance";
@@ -93,7 +93,9 @@ export function HomeWidgetRow({ store, widget }: { store: HomeStore; widget: Wid
         <SheetTitle title={title} />
         {guide ? (
           <>
-            <Text>{t(android ? "mobile.dashboards.widget.screenAndroid" : "mobile.dashboards.widget.screenIos")}</Text>
+            <Text variant="body" tone="ink2">
+              {t(android ? "mobile.dashboards.widget.screenAndroid" : "mobile.dashboards.widget.screenIos")}
+            </Text>
             {!android ? (
               <Text tone="muted">
                 {t(canChoose ? "mobile.dashboards.widget.screenChoose" : "mobile.dashboards.widget.screenLatest")}
@@ -101,32 +103,36 @@ export function HomeWidgetRow({ store, widget }: { store: HomeStore; widget: Wid
             ) : null}
           </>
         ) : (
-          <Text>{t("mobile.dashboards.widget.screenPrivacy")}</Text>
+          <Text variant="body" tone="ink2">
+            {t("mobile.dashboards.widget.screenPrivacy")}
+          </Text>
         )}
         {failed ? <Text tone="danger">{failed}</Text> : null}
-        {guide ? (
-          <Button variant="primary" wide label={t("mobile.common.done")} onPress={close} />
-        ) : (
-          <Button
-            variant="primary"
-            wide
-            wrap
-            label={choice ? place : t("mobile.dashboards.widget.screenAllow")}
-            loading={pending}
-            onPress={add}
-          />
-        )}
         {choice ? (
-          <Button
-            variant="text"
-            danger
-            wide
-            wrap
-            label={t("mobile.dashboards.widget.screenStop")}
-            disabled={pending}
-            onPress={withdraw}
-          />
+          <GroupedList>
+            <GroupedRow
+              label={t("mobile.dashboards.widget.screenStop")}
+              labelLines={0}
+              danger
+              disabled={pending}
+              onPress={withdraw}
+            />
+          </GroupedList>
         ) : null}
+        <SheetFoot>
+          {guide ? (
+            <Button variant="primary" wide label={t("mobile.common.done")} onPress={close} />
+          ) : (
+            <Button
+              variant="primary"
+              wide
+              wrap
+              label={choice ? place : t("mobile.dashboards.widget.screenAllow")}
+              loading={pending}
+              onPress={add}
+            />
+          )}
+        </SheetFoot>
       </Sheet>
     </>
   );

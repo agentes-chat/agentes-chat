@@ -5,7 +5,7 @@ import { excerpt } from "@agenteschat/client/lib/text";
 import { useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { View } from "react-native";
-import { Button, Row, SectionHeader, Sheet, SheetTitle } from "@/ui";
+import { Button, GroupedHeader, GroupedList, GroupedRow, Row, Sheet, SheetFoot, SheetTitle, Text } from "@/ui";
 import { useOrgId } from "../shared/hooks";
 import { approvalDoingLine, joinRequestLine } from "./logic";
 import { useNoticeTitle } from "./noticeTitle";
@@ -37,7 +37,7 @@ function SummaryItem({
       : join
         ? item.source.label
         : undefined;
-  return <Row title={subject} titleLines={0} subtitle={context} subtitleLines={0} chevron onPress={onPress} />;
+  return <GroupedRow label={subject} labelLines={0} sub={context} subLines={0} chevron onPress={onPress} />;
 }
 
 /** A read-only overview. Close the native sheet before pushing a question or presenting an approval sheet. */
@@ -82,38 +82,41 @@ export function ActivitySummary({
       <Sheet open={open} onClose={close} onGone={onGone}>
         <SheetTitle title={title} />
         {first ? (
-          <Button
-            variant="primary"
-            label={t("notifications.brief.review")}
-            onPress={() => visit(() => onSelect(first))}
-          />
+          <SheetFoot>
+            <Button
+              variant="primary"
+              wide
+              label={t("notifications.brief.review")}
+              onPress={() => visit(() => onSelect(first))}
+            />
+            {brief.hasMoreWaiting ? (
+              <Button variant="secondary" wide label={t("notifications.more")} onPress={() => visit(onWaiting)} />
+            ) : null}
+          </SheetFoot>
         ) : (
-          <SectionHeader title={t("notifications.noneWaiting")} />
+          <Text variant="body" tone="ink2">
+            {t("notifications.noneWaiting")}
+          </Text>
         )}
         {Array.from(brief.groups, ([key, items]) => {
           const channel = channels.data?.find((c) => c.id === key);
           return (
             <View key={key}>
-              <SectionHeader
-                title={
-                  key === "join"
-                    ? t("notifications.brief.workspace")
-                    : channel
-                      ? t("notifications.source.channel", { name: channel.name })
-                      : t("notifications.wait.title")
-                }
-              />
-              {items.map(row)}
+              <GroupedHeader>
+                {key === "join"
+                  ? t("notifications.brief.workspace")
+                  : channel
+                    ? t("notifications.source.channel", { name: channel.name })
+                    : t("notifications.wait.title")}
+              </GroupedHeader>
+              <GroupedList>{items.map(row)}</GroupedList>
             </View>
           );
         })}
-        {brief.hasMoreWaiting ? (
-          <Button label={t("notifications.more")} variant="secondary" onPress={() => visit(onWaiting)} />
-        ) : null}
         {brief.updates.length ? (
           <View>
-            <SectionHeader title={t("notifications.brief.follow")} />
-            {brief.updates.map(row)}
+            <GroupedHeader>{t("notifications.brief.follow")}</GroupedHeader>
+            <GroupedList>{brief.updates.map(row)}</GroupedList>
           </View>
         ) : null}
       </Sheet>

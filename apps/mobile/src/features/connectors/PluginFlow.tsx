@@ -28,7 +28,20 @@ import * as WebBrowser from "expo-web-browser";
 import { type ReactNode, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { ActivityIndicator, Linking, StyleSheet, View } from "react-native";
-import { Button, CODE_INPUT, Icon, type IconName, SheetTitle, Text, TextField, useToast } from "@/ui";
+import {
+  Button,
+  CODE_INPUT,
+  Icon,
+  type IconName,
+  SHEET_PICTURE,
+  SheetFoot,
+  SheetTitle,
+  SkeletonList,
+  Text,
+  TextField,
+  type TextVariant,
+  useToast,
+} from "@/ui";
 import { boldParts } from "../auth/links";
 import { AgentFace } from "../shared/Face";
 import { LoadFailed } from "../shared/FirstUse";
@@ -62,14 +75,20 @@ export function PluginSheet({
   installId?: string | null;
   fromPackage?: string;
 }) {
+  const { t } = useTranslation();
   const orgId = useOrgId();
   const catalog = usePluginCatalog(orgId);
   const recipe = catalog.data?.plugins.find((r) => r.id === plugin);
   if (!recipe)
-    return catalog.isError ? (
-      <LoadFailed size="panel" error={catalog.error} onRetry={() => void catalog.refetch()} />
-    ) : (
-      <Spinning />
+    return (
+      <>
+        <SheetTitle title={pluginName(t, plugin)} />
+        {catalog.isError ? (
+          <LoadFailed size="panel" error={catalog.error} onRetry={() => void catalog.refetch()} />
+        ) : (
+          <SkeletonList rows={2} />
+        )}
+      </>
     );
   return (
     <Flow
@@ -159,8 +178,9 @@ function Flow({
     body = sentError ? (
       <>
         <Problem key={sentError} text={sentError} />
-        <Button variant="primary" wide label={t("plugins.flow.tryAgain")} onPress={retry} />
-        <Button variant="text" wide label={t("common.cancel")} onPress={sheet.close} />
+        <SheetFoot>
+          <Button variant="primary" wide label={t("plugins.flow.tryAgain")} onPress={retry} />
+        </SheetFoot>
       </>
     ) : (
       <Waiting recipe={recipe} agentId={agentId} step={drivenSteps(recipe)[0] ?? "program"} />
@@ -200,7 +220,7 @@ function Flow({
   return (
     <View style={styles.body}>
       <SheetTitle
-        leading={<ConnectorIcon def={pluginMarkOf(recipe)} label={name} size={52} check={done} />}
+        leading={<ConnectorIcon def={pluginMarkOf(recipe)} label={name} size={SHEET_PICTURE} />}
         title={title}
       />
       {body}
@@ -208,13 +228,17 @@ function Flow({
   );
 }
 
-/** The catalog on its way: the sheet's place held. */
-function Spinning() {
-  const c = useColors();
+/**
+ * The foot of an install under way: what the step asks for, when it asks for something, and Cancelar, which undoes what
+ * was put on the computer so far (the × leaves it going).
+ */
+function Acts({ children, onCancel }: { children?: ReactNode; onCancel: () => void }) {
+  const { t } = useTranslation();
   return (
-    <View style={styles.spinning}>
-      <ActivityIndicator color={c.muted} />
-    </View>
+    <SheetFoot>
+      {children}
+      <Button variant="secondary" wide label={t("common.cancel")} onPress={onCancel} />
+    </SheetFoot>
   );
 }
 
@@ -274,7 +298,7 @@ function Waiting({
   );
 }
 
-/** A line under the step's actions: what happens next, by itself. */
+/** A step's last line: what happens next, by itself. */
 function After({ text }: { text: string }) {
   return (
     <Text variant="footnote" tone="faint" style={styles.center}>
@@ -297,14 +321,14 @@ function NumberedSteps({ lines }: { lines: string[] }) {
   );
 }
 
-/** A sentence with its bold parts drawn bold. */
-function Bolded({ text }: { text: string }) {
+/** A sentence with its bold parts drawn bold, in the words' own size (`variant`). */
+function Bolded({ text, variant = "small" }: { text: string; variant?: TextVariant }) {
   return (
     <>
       {boldParts(text).map((part, i) =>
         part.bold ? (
           // biome-ignore lint/suspicious/noArrayIndexKey: the parts of one fixed sentence, in order
-          <Text key={i} variant="small" style={styles.bold}>
+          <Text key={i} variant={variant} style={styles.bold}>
             {part.text}
           </Text>
         ) : (
@@ -363,8 +387,8 @@ function Underway({
           </View>
         ) : null}
       </Waiting>
-      <Button variant="text" wide label={t("common.cancel")} onPress={onCancel} />
       <After text={beforeCode ? t("plugins.flow.codeSoon") : t("plugins.flow.goesOn")} />
+      <Acts onCancel={onCancel} />
     </>
   );
 }
@@ -385,27 +409,23 @@ function PhoneCode({ row, onCancel }: { row: PluginInstall; onCancel: () => void
   if (row.detail.expired) {
     return (
       <>
-        <Text variant="body">{t("plugins.whatsappFlow.expired")}</Text>
-        <Button
-          variant="primary"
-          wide
-          label={t("plugins.whatsappFlow.newCode")}
-          loading={restart.isPending}
-          onPress={() => again(phone)}
-        />
-        <Button variant="text" wide label={t("common.cancel")} onPress={onCancel} />
+        <Text variant="body" tone="ink2">
+          {t("plugins.whatsappFlow.expired")}
+        </Text>
         {error ? <Problem key={error} text={error} /> : null}
+        <Acts onCancel={onCancel}>
+          <Button
+            variant="primary"
+            wide
+            label={t("plugins.whatsappFlow.newCode")}
+            loading={restart.isPending}
+            onPress={() => again(phone)}
+          />
+        </Acts>
       </>
     );
   }
-  if (!phone) {
-    return (
-      <>
-        <PhoneForm busy={restart.isPending} error={error} onSend={again} />
-        <Button variant="text" wide label={t("common.cancel")} onPress={onCancel} />
-      </>
-    );
-  }
+  if (!phone) return <PhoneForm busy={restart.isPending} error={error} onSend={again} onCancel={onCancel} />;
   const code = pairingCode(row.detail.code);
   if (!code) {
     return (
@@ -416,7 +436,7 @@ function PhoneCode({ row, onCancel }: { row: PluginInstall; onCancel: () => void
             {t("plugins.flow.step.scan")}
           </Text>
         </View>
-        <Button variant="text" wide label={t("common.cancel")} onPress={onCancel} />
+        <Acts onCancel={onCancel} />
       </>
     );
   }
@@ -424,22 +444,42 @@ function PhoneCode({ row, onCancel }: { row: PluginInstall; onCancel: () => void
     <>
       <CodeShown code={code} label={t("plugins.whatsappFlow.codeLabel")} />
       <NumberedSteps lines={[t("plugins.whatsappFlow.codeStep1"), t("plugins.whatsappFlow.codeStep2")]} />
-      <Button variant="text" wide label={t("common.cancel")} onPress={onCancel} />
       <After text={t("plugins.flow.whenAccepted")} />
+      <Acts onCancel={onCancel} />
     </>
   );
 }
 
-/** WhatsApp's number, to make the code to type there. */
-function PhoneForm({ busy, error, onSend }: { busy: boolean; error: string | null; onSend: (phone: string) => void }) {
+/** WhatsApp's number, to make the code to type there. `onCancel`: there is an install already, to undo. */
+function PhoneForm({
+  busy,
+  error,
+  onSend,
+  onCancel,
+}: {
+  busy: boolean;
+  error: string | null;
+  onSend: (phone: string) => void;
+  onCancel?: () => void;
+}) {
   const { t } = useTranslation();
   const [phone, setPhone] = useState("");
   const send = () => {
     if (phone.trim() && !busy) onSend(phone.trim());
   };
+  const make = (
+    <Button
+      variant="primary"
+      wide
+      label={t("plugins.whatsappFlow.makeCode")}
+      loading={busy}
+      disabled={!phone.trim()}
+      onPress={send}
+    />
+  );
   return (
     <>
-      <Text variant="small" tone="muted">
+      <Text variant="body" tone="ink2">
         {t("plugins.whatsappFlow.phoneText")}
       </Text>
       <TextField
@@ -454,14 +494,7 @@ function PhoneForm({ busy, error, onSend }: { busy: boolean; error: string | nul
         onSubmitEditing={send}
       />
       {error ? <Problem key={error} text={error} /> : null}
-      <Button
-        variant="primary"
-        wide
-        label={t("plugins.whatsappFlow.makeCode")}
-        loading={busy}
-        disabled={!phone.trim()}
-        onPress={send}
-      />
+      {onCancel ? <Acts onCancel={onCancel}>{make}</Acts> : <SheetFoot>{make}</SheetFoot>}
     </>
   );
 }
@@ -475,7 +508,7 @@ function CodeShown({ code, label, copy = code }: { code: string; label: string; 
   const c = useColors();
   const toast = useToast();
   return (
-    <View style={[styles.code, { borderColor: c.line, backgroundColor: c.raised }]}>
+    <View style={[styles.code, { backgroundColor: c.raised }]}>
       <Text
         variant="title"
         style={styles.codeText}
@@ -549,16 +582,19 @@ function SignIn({
   if (row.detail.expired) {
     return (
       <>
-        <Text variant="body">{t("plugins.xFlow.expired")}</Text>
-        <Button
-          variant="primary"
-          wide
-          label={t("plugins.xFlow.again")}
-          loading={restart.isPending}
-          onPress={() => restart.mutate({ id: row.id }, { onError: () => errorHaptic() })}
-        />
-        <Button variant="text" wide label={t("common.cancel")} onPress={onCancel} />
+        <Text variant="body" tone="ink2">
+          {t("plugins.xFlow.expired")}
+        </Text>
         {error ? <Problem key={error} text={error} /> : null}
+        <Acts onCancel={onCancel}>
+          <Button
+            variant="primary"
+            wide
+            label={t("plugins.xFlow.again")}
+            loading={restart.isPending}
+            onPress={() => restart.mutate({ id: row.id }, { onError: () => errorHaptic() })}
+          />
+        </Acts>
       </>
     );
   }
@@ -566,26 +602,27 @@ function SignIn({
     return (
       <>
         <Waiting recipe={recipe} agentId={agentId} step="signIn" />
-        <Button variant="text" wide label={t("common.cancel")} onPress={onCancel} />
         <After text={t("plugins.flow.goesOn")} />
+        <Acts onCancel={onCancel} />
       </>
     );
   }
   return (
     <>
-      <Text variant="small" tone="muted">
+      <Text variant="body" tone="ink2">
         {t("plugins.xFlow.signInText")}
       </Text>
-      <Button
-        variant="primary"
-        wide
-        label={t("plugins.xFlow.continue")}
-        loading={open || finish.isPending}
-        onPress={() => void signIn()}
-      />
-      <Button variant="text" wide label={t("common.cancel")} onPress={onCancel} />
       <After text={t("plugins.flow.whenAllowed")} />
       {error ? <Problem key={error} text={error} /> : null}
+      <Acts onCancel={onCancel}>
+        <Button
+          variant="primary"
+          wide
+          label={t("plugins.xFlow.continue")}
+          loading={open || finish.isPending}
+          onPress={() => void signIn()}
+        />
+      </Acts>
     </>
   );
 }
@@ -612,7 +649,7 @@ function Invite({
     <>
       {api ? (
         <>
-          <Text variant="small" tone="muted">
+          <Text variant="body" tone="ink2">
             {t("plugins.playFlow.apiText")}
           </Text>
           {apiLink ? (
@@ -634,8 +671,8 @@ function Invite({
         </Text>
       </View>
       <LockLine recipe={recipe} agentName={agentName} />
-      <Button variant="text" wide label={t("common.cancel")} onPress={onCancel} />
       <After text={t(api ? "plugins.flow.whenApiOn" : "plugins.flow.whenInvited")} />
+      <Acts onCancel={onCancel} />
     </>
   );
 }
@@ -668,16 +705,19 @@ function DeviceSignIn({
   if (stage === "expired") {
     return (
       <>
-        <Text variant="body">{t("plugins.deviceFlow.expired")}</Text>
-        <Button
-          variant="primary"
-          wide
-          label={t("plugins.deviceFlow.newCode")}
-          loading={restart.isPending}
-          onPress={() => restart.mutate({ id: row.id }, { onError: () => errorHaptic() })}
-        />
-        <Button variant="text" wide label={t("common.cancel")} onPress={onCancel} />
+        <Text variant="body" tone="ink2">
+          {t("plugins.deviceFlow.expired")}
+        </Text>
         {error ? <Problem key={error} text={error} /> : null}
+        <Acts onCancel={onCancel}>
+          <Button
+            variant="primary"
+            wide
+            label={t("plugins.deviceFlow.newCode")}
+            loading={restart.isPending}
+            onPress={() => restart.mutate({ id: row.id }, { onError: () => errorHaptic() })}
+          />
+        </Acts>
       </>
     );
   }
@@ -685,8 +725,8 @@ function DeviceSignIn({
     return (
       <>
         <Waiting recipe={recipe} agentId={agentId} step="device" />
-        <Button variant="text" wide label={t("common.cancel")} onPress={onCancel} />
         <After text={t("plugins.flow.codeSoon")} />
+        <Acts onCancel={onCancel} />
       </>
     );
   }
@@ -694,23 +734,24 @@ function DeviceSignIn({
   const url = row.detail.url;
   return (
     <>
-      <Text variant="small" tone="muted">
+      <Text variant="body" tone="ink2">
         {t("plugins.deviceFlow.text", { ...agentGrammar(agentName), plugin })}
       </Text>
       <CodeShown code={pairingCode(written)} copy={written} label={t("plugins.deviceFlow.code", { plugin })} />
-      {url ? (
-        <Button
-          variant="primary"
-          wide
-          label={t("plugins.deviceFlow.open", { plugin })}
-          onPress={() => {
-            void copyText(written, { sensitive: true });
-            void WebBrowser.openBrowserAsync(url);
-          }}
-        />
-      ) : null}
-      <Button variant="text" wide label={t("common.cancel")} onPress={onCancel} />
       <After text={t("plugins.flow.whenTyped")} />
+      <Acts onCancel={onCancel}>
+        {url ? (
+          <Button
+            variant="primary"
+            wide
+            label={t("plugins.deviceFlow.open", { plugin })}
+            onPress={() => {
+              void copyText(written, { sensitive: true });
+              void WebBrowser.openBrowserAsync(url);
+            }}
+          />
+        ) : null}
+      </Acts>
     </>
   );
 }
@@ -735,7 +776,7 @@ function CopyLine({ value }: { value: string }) {
   const c = useColors();
   const toast = useToast();
   return (
-    <View style={[styles.copy, { borderColor: c.line, backgroundColor: c.raised }]}>
+    <View style={[styles.copy, { backgroundColor: c.raised }]}>
       <Text variant="small" numberOfLines={1} ellipsizeMode="middle" selectable style={styles.grow}>
         {value}
       </Text>
@@ -806,7 +847,7 @@ function PluginForm({
     <>
       {words === "xApi" ? (
         <>
-          <Text variant="small" tone="muted">
+          <Text variant="body" tone="ink2">
             {t("plugins.xFlow.text")}
           </Text>
           <Field label={t("plugins.xFlow.callback")}>
@@ -816,7 +857,7 @@ function PluginForm({
       ) : null}
       {words === "telegram" ? (
         <>
-          <Text variant="small" tone="muted">
+          <Text variant="body" tone="ink2">
             {t("plugins.telegramFlow.text")}
           </Text>
           <NumberedSteps
@@ -831,12 +872,12 @@ function PluginForm({
         </>
       ) : null}
       {words === "appStoreConnect" ? (
-        <Text variant="small" tone="muted">
-          <Bolded text={t("plugins.ascFlow.text")} />
+        <Text variant="body" tone="ink2">
+          <Bolded text={t("plugins.ascFlow.text")} variant="body" />
         </Text>
       ) : null}
       {words === "googlePlay" ? (
-        <Text variant="small" tone="muted">
+        <Text variant="body" tone="ink2">
           {t("plugins.playFlow.text")}
         </Text>
       ) : null}
@@ -872,20 +913,22 @@ function PluginForm({
       <LockLine recipe={recipe} agentName={agentName} />
       {fileError ? <Problem key={fileError} text={fileError} /> : null}
       {error ? <Problem key={error} text={error} /> : null}
-      <Button
-        variant="primary"
-        wide
-        label={
-          words === "xApi"
-            ? t("plugins.xFlow.continue")
-            : words === "googlePlay"
-              ? t("plugins.flow.continue")
-              : t("plugins.flow.connect")
-        }
-        loading={busy}
-        disabled={!ready}
-        onPress={submit}
-      />
+      <SheetFoot>
+        <Button
+          variant="primary"
+          wide
+          label={
+            words === "xApi"
+              ? t("plugins.xFlow.continue")
+              : words === "googlePlay"
+                ? t("plugins.flow.continue")
+                : t("plugins.flow.connect")
+          }
+          loading={busy}
+          disabled={!ready}
+          onPress={submit}
+        />
+      </SheetFoot>
     </>
   );
 }
@@ -932,7 +975,7 @@ function KeyFileField({
   return (
     <Field label={label}>
       {file ? (
-        <View style={[styles.copy, { borderColor: c.line, backgroundColor: c.raised }]}>
+        <View style={[styles.copy, { backgroundColor: c.raised }]}>
           <Icon name="file" size={16} color={c.muted} />
           <Text variant="small" numberOfLines={1} ellipsizeMode="middle" style={styles.grow}>
             {file.name}
@@ -964,7 +1007,9 @@ function Stopped({ row, onRetry }: { row: PluginInstall; onRetry: () => void }) 
           ) : null}
         </>
       ) : null}
-      <Button variant="primary" wide label={t("plugins.flow.tryAgain")} onPress={onRetry} />
+      <SheetFoot>
+        <Button variant="primary" wide label={t("plugins.flow.tryAgain")} onPress={onRetry} />
+      </SheetFoot>
     </>
   );
 }
@@ -987,13 +1032,17 @@ function Done({
   const link = row.detail.link;
   return (
     <>
-      <Text variant="body">{t(`plugins.${words}.done`, { ...agentGrammar(agentName), account })}</Text>
+      <Text variant="body" tone="ink2">
+        {t(`plugins.${words}.done`, { ...agentGrammar(agentName), account })}
+      </Text>
       {link ? (
         <Field label={t("plugins.telegramFlow.link")}>
           <CopyLine value={link} />
         </Field>
       ) : null}
-      <Button variant="primary" wide label={t("plugins.flow.done")} onPress={onClose} />
+      <SheetFoot>
+        <Button variant="primary" wide label={t("plugins.flow.done")} onPress={onClose} />
+      </SheetFoot>
     </>
   );
 }
@@ -1010,7 +1059,6 @@ export const noticeIcon = (notice: "paid" | "unofficial") => ICONS[notice];
 const styles = StyleSheet.create({
   body: { gap: 16 },
   stack: { gap: 16, alignItems: "stretch" },
-  spinning: { minHeight: 160, alignItems: "center", justifyContent: "center" },
   grow: { flex: 1, minWidth: 0 },
   bold: { fontWeight: "600" },
   center: { textAlign: "center" },
@@ -1026,8 +1074,7 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     gap: 8,
-    borderRadius: 14,
-    borderWidth: StyleSheet.hairlineWidth,
+    borderRadius: 16,
     paddingLeft: 12,
     paddingRight: 4,
     paddingVertical: 4,
@@ -1037,8 +1084,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "space-between",
     gap: 12,
-    borderRadius: 14,
-    borderWidth: StyleSheet.hairlineWidth,
+    borderRadius: 16,
     paddingLeft: 16,
     paddingRight: 8,
     paddingVertical: 12,

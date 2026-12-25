@@ -22,6 +22,7 @@ import {
   GroupedRow,
   Locked,
   ProviderLogo,
+  SheetFoot,
   SheetTitle,
   SkeletonList,
   Text,
@@ -281,24 +282,22 @@ function CodingEditor({
           </Text>
         ) : null}
       </Locked>
-      {changed ? (
-        <Button
-          variant="primary"
-          wide
-          loading={save.isPending}
-          disabled={!editor.canSave}
-          label={t("common.save")}
-          onPress={() => save.mutate(undefined, { onSuccess: () => sheet.close(onSaved) })}
-        />
-      ) : example && onChat ? (
-        <Button variant="primary" wide label={t("coding.startChat")} onPress={() => sheet.close(onChat)} />
+      {changed || (example && onChat) ? (
+        <SheetFoot>
+          {changed ? (
+            <Button
+              variant="primary"
+              wide
+              loading={save.isPending}
+              disabled={!editor.canSave}
+              label={t("common.save")}
+              onPress={() => save.mutate(undefined, { onSuccess: () => sheet.close(onSaved) })}
+            />
+          ) : (
+            <Button variant="primary" wide label={t("coding.startChat")} onPress={() => sheet.close(onChat)} />
+          )}
+        </SheetFoot>
       ) : null}
-      <Button
-        variant="ghost"
-        wide
-        label={t(changed ? "common.cancel" : "common.close")}
-        onPress={() => sheet.close()}
-      />
     </>
   );
 }

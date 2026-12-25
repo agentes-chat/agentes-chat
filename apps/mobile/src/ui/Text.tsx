@@ -110,6 +110,8 @@ export function variantStyle(variant: TextVariant): TextStyle {
 const MAX_SCALE: Partial<Record<TextVariant, number>> = {
   display: CHROME_MAX_SCALE,
   display2: CHROME_MAX_SCALE,
+  // Pinned over the sheet's content: at twice its size it left the content no room.
+  sheetTitle: CHROME_MAX_SCALE,
   caption: CHROME_MAX_SCALE,
 };
 

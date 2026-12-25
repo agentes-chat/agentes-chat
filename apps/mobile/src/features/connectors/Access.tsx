@@ -31,6 +31,7 @@ import {
   GroupedList,
   GroupedRow,
   SearchField,
+  SheetFoot,
   SheetTitle,
   SkeletonList,
   Text,
@@ -555,8 +556,8 @@ export function DisconnectSheet({
   return (
     <View style={styles.sheet}>
       <SheetTitle title={t("connectors.disconnectTitle", { name })} />
-      {using.length > 0 ? <AgentFaces agents={using} size={36} ground={c.grouped} max={5} /> : null}
-      <Text variant="body">
+      {using.length > 0 ? <AgentFaces agents={using} size={GROUPED_ROW.lead} ground={c.grouped} max={5} /> : null}
+      <Text variant="body" tone="ink2">
         {losesText(
           t,
           using.map((a) => a.name),
@@ -572,8 +573,9 @@ export function DisconnectSheet({
           {githubNote}
         </Text>
       ) : null}
-      <Button variant="secondary" danger wide label={t("connectors.disconnect")} loading={pending} onPress={run} />
-      <Button variant="text" wide label={t("common.cancel")} disabled={pending} onPress={sheet.close} />
+      <SheetFoot>
+        <Button variant="secondary" danger wide label={t("connectors.disconnect")} loading={pending} onPress={run} />
+      </SheetFoot>
     </View>
   );
 }

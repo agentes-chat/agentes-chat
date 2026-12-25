@@ -9,7 +9,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { type ReactElement, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useOrg } from "@/providers/org";
-import { Button, confirmAction, GroupedRow, Locked, ProviderLogo, SheetTitle, Text, useToast } from "@/ui";
+import { Button, confirmAction, GroupedRow, Locked, ProviderLogo, SheetFoot, SheetTitle, Text, useToast } from "@/ui";
 import { chooseAction } from "../settings/parts";
 import { useDirectory } from "../shared/hooks";
 import { errorHaptic, successHaptic } from "../shared/parts";
@@ -177,7 +177,7 @@ export function useKeyRows({ theirs, uses }: { theirs: readonly AiHubKey[]; uses
 
 /**
  * One key asked in a sheet, as `PromptForm` asks one text: the title, a line of help, the key (hidden, with Paste while
- * the field is empty) and one button that waits for the save. Anything shorter than a key never goes.
+ * the field is empty) and one button at the foot that waits for the save. Anything shorter than a key never goes.
  */
 function KeyPrompt({
   title,
@@ -205,7 +205,7 @@ function KeyPrompt({
   return (
     <>
       <SheetTitle title={title} />
-      <Text variant="body" tone="muted">
+      <Text variant="body" tone="ink2">
         {intro}
       </Text>
       <Locked when={busy}>
@@ -218,14 +218,16 @@ function KeyPrompt({
           onSubmit={() => void submit()}
         />
       </Locked>
-      <Button
-        variant="primary"
-        wide
-        label={submitLabel}
-        loading={busy}
-        disabled={!ready}
-        onPress={() => void submit()}
-      />
+      <SheetFoot>
+        <Button
+          variant="primary"
+          wide
+          label={submitLabel}
+          loading={busy}
+          disabled={!ready}
+          onPress={() => void submit()}
+        />
+      </SheetFoot>
     </>
   );
 }

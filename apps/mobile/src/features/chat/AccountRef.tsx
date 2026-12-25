@@ -66,7 +66,7 @@ function AccountCardSheet({ account }: { account: RunAccount }) {
   return (
     <>
       <SheetTitle
-        leading={<ProviderLogo id={accountMark(a)} size="sm" />}
+        leading={<ProviderLogo id={accountMark(a)} size="head" />}
         title={name}
         subtitle={accountCardFacts(t, a, found.computer, name).join(" · ")}
       />

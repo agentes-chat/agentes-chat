@@ -42,8 +42,8 @@ function Option({ hosting, on, onPress }: { hosting: Hosting; on: boolean; onPre
         <Text variant="callout" style={styles.optionName}>
           {t(`hosting.${hosting}.name`)}
         </Text>
-        <View style={[styles.pill, { backgroundColor: cloud ? colors.agentSoft : colors.chip }]}>
-          <Text variant="caption" style={[styles.pillText, { color: cloud ? colors.agent : colors.muted }]}>
+        <View style={[styles.pill, { backgroundColor: colors.chip }]}>
+          <Text variant="caption" tone={cloud ? "ink" : "muted"} style={styles.pillText}>
             {t(cloud ? "hosting.recommended" : "hosting.free")}
           </Text>
         </View>

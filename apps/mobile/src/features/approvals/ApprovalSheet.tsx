@@ -20,6 +20,7 @@ import {
   IconButton,
   LineIcon,
   Locked,
+  SHEET_PICTURE,
   SheetFoot,
   SheetScreen,
   SheetTitle,
@@ -188,7 +189,7 @@ function Request({ approval: a }: { approval: Approval }) {
     <>
       <SheetTitle
         from
-        leading={<AgentFace agentId={a.agentId} size={FACE} live={false} />}
+        leading={<AgentFace agentId={a.agentId} size={SHEET_PICTURE} live={false} />}
         title={name}
         subtitle={from}
         label={`${t(`mobile.approval.sheet.${asks}`, { name })}, ${from}`}
@@ -383,9 +384,6 @@ function Refusal({ approval, first = false }: { approval: Approval; first?: bool
     </>
   );
 }
-
-/** Whoever asks, at the size of a head's picture. */
-const FACE = 44;
 
 const styles = StyleSheet.create({
   // What it does and why, a step further from who asks than from what follows.

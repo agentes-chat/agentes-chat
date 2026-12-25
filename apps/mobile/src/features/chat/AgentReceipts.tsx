@@ -41,6 +41,7 @@ import {
   type IconName,
   InfoHint,
   Pressable,
+  SheetFoot,
   SheetTitle,
   Text,
   useReducedMotion,
@@ -606,12 +607,14 @@ function ReceiptsSheet({
       {planRefusal ? <Note icon="info">{runErrorText(t, planRefusal.code, planRefusal.params)}</Note> : null}
       <Note icon="clock">{sentAtLine(t, language, m.createdAt)}</Note>
       {action ? (
-        <Button
-          variant={action === "connect" ? "primary" : "secondary"}
-          wide
-          label={action === "retry" ? t("receipts.retry") : t("connectAi.title.any")}
-          onPress={onAction}
-        />
+        <SheetFoot>
+          <Button
+            variant="primary"
+            wide
+            label={action === "retry" ? t("receipts.retry") : t("connectAi.title.any")}
+            onPress={onAction}
+          />
+        </SheetFoot>
       ) : null}
     </>
   );

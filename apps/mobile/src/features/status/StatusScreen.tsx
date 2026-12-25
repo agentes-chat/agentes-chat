@@ -27,7 +27,7 @@ import {
 } from "@/ui";
 import { chooseAction, Gap, SettingsPage } from "../settings/parts";
 import { useErrorToast, useMeId, useOrgId } from "../shared/hooks";
-import { ActionList, successHaptic, tapHaptic } from "../shared/parts";
+import { successHaptic, tapHaptic } from "../shared/parts";
 import { SheetHostProvider, useSheet } from "../shared/SheetHost";
 import { useLeavePage } from "../shared/SplitPanes";
 import { useMyPerson } from "./hooks";
@@ -90,42 +90,13 @@ function StatusEditor() {
 
   const pickEmoji = () =>
     sheet.open(
-      <>
-        <SheetTitle title={t("presence.emoji")} />
-        <View style={styles.emojis}>
-          {STATUS_EMOJIS.map((e) => (
-            <Pressable
-              key={e}
-              onPress={() => {
-                tapHaptic();
-                edit({ emoji: e });
-                sheet.close();
-              }}
-              accessibilityRole="button"
-              accessibilityLabel={e}
-              accessibilityState={{ selected: d.emoji === e }}
-              style={({ pressed }) => [styles.emojiCell, (pressed || d.emoji === e) && { backgroundColor: c.sunken }]}
-            >
-              <Text style={styles.emojiText}>{e}</Text>
-            </Pressable>
-          ))}
-        </View>
-        {d.emoji ? (
-          <ActionList
-            items={[
-              {
-                key: "none",
-                icon: "x",
-                label: t("mobile.status.noEmoji"),
-                onPress: () => {
-                  edit({ emoji: null });
-                  sheet.close();
-                },
-              },
-            ]}
-          />
-        ) : null}
-      </>,
+      <EmojiGrid
+        value={d.emoji}
+        onPick={(emoji) => {
+          edit({ emoji });
+          sheet.close();
+        }}
+      />,
     );
 
   // A short fixed list: the app's menu, the one in use checked. The end the saved line already has stays offered,
@@ -254,6 +225,39 @@ function StatusEditor() {
         </>
       ) : null}
     </SettingsPage>
+  );
+}
+
+/** The emojis a status takes, the one in use on its plate, and the way back to none. */
+function EmojiGrid({ value, onPick }: { value: string | null; onPick: (emoji: string | null) => void }) {
+  const { t } = useTranslation();
+  const { colors: c } = useTheme();
+  return (
+    <>
+      <SheetTitle title={t("presence.emoji")} />
+      <View style={styles.emojis}>
+        {STATUS_EMOJIS.map((e) => (
+          <Pressable
+            key={e}
+            onPress={() => {
+              tapHaptic();
+              onPick(e);
+            }}
+            accessibilityRole="button"
+            accessibilityLabel={e}
+            accessibilityState={{ selected: value === e }}
+            style={({ pressed }) => [styles.emojiCell, (pressed || value === e) && { backgroundColor: c.sunken }]}
+          >
+            <Text style={styles.emojiText}>{e}</Text>
+          </Pressable>
+        ))}
+      </View>
+      {value ? (
+        <GroupedList>
+          <GroupedRow icon="x" label={t("mobile.status.noEmoji")} onPress={() => onPick(null)} />
+        </GroupedList>
+      ) : null}
+    </>
   );
 }
 

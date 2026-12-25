@@ -22,6 +22,7 @@ import {
   Segmented,
   SHEET_X,
   Sheet,
+  SheetFoot,
   SheetTitle,
   Text,
   useReducedMotion,
@@ -150,7 +151,22 @@ function Choices({
         value={format}
         onChange={(key) => setFormat(key as PosterFormat)}
       />
-      <View style={styles.acts}>
+      <GroupedList>
+        <GroupedRow
+          label={t("usageShare.dark")}
+          toggle={dark}
+          disabled={id === "night"}
+          onPress={() => setNight((v) => !v)}
+        />
+        <GroupedRow label={t("usageShare.workspace")} toggle={workspace} onPress={() => setWorkspace((v) => !v)} />
+        {data.agents.length > 0 ? (
+          <GroupedRow label={t("usageShare.names")} toggle={names} onPress={() => setNames((v) => !v)} />
+        ) : null}
+        {data.words.cost ? (
+          <GroupedRow label={t("usageShare.cost")} toggle={cost} onPress={() => setCost((v) => !v)} />
+        ) : null}
+      </GroupedList>
+      <SheetFoot>
         <Button
           variant="primary"
           wide
@@ -167,22 +183,7 @@ function Choices({
           disabled={busy !== null}
           onPress={() => void send()}
         />
-      </View>
-      <GroupedList>
-        <GroupedRow
-          label={t("usageShare.dark")}
-          toggle={dark}
-          disabled={id === "night"}
-          onPress={() => setNight((v) => !v)}
-        />
-        <GroupedRow label={t("usageShare.workspace")} toggle={workspace} onPress={() => setWorkspace((v) => !v)} />
-        {data.agents.length > 0 ? (
-          <GroupedRow label={t("usageShare.names")} toggle={names} onPress={() => setNames((v) => !v)} />
-        ) : null}
-        {data.words.cost ? (
-          <GroupedRow label={t("usageShare.cost")} toggle={cost} onPress={() => setCost((v) => !v)} />
-        ) : null}
-      </GroupedList>
+      </SheetFoot>
     </View>
   );
 }
@@ -290,5 +291,4 @@ const styles = StyleSheet.create({
   smallContent: { alignItems: "center", gap: 4, padding: 4 },
   thumb: { ...SMALL, borderRadius: 8, overflow: "hidden" },
   picked: { fontWeight: "600" },
-  acts: { gap: 8 },
 });

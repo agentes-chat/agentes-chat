@@ -7,7 +7,7 @@ import { StyleSheet, View } from "react-native";
 import { GestureDetector, usePanGesture } from "react-native-gesture-handler";
 import Animated, { useAnimatedStyle, useDerivedValue, useSharedValue } from "react-native-reanimated";
 import { scheduleOnRN } from "react-native-worklets";
-import { Button, CODE_INPUT, Sheet, SheetTitle, TextField, TOUCH } from "@/ui";
+import { Button, CODE_INPUT, Sheet, SheetFoot, SheetTitle, TextField, TOUCH } from "@/ui";
 import { hsvRgb, rgbHex, tileOf } from "./color-pick";
 
 const clamp01 = (n: number) => Math.min(1, Math.max(0, n));
@@ -235,7 +235,9 @@ export function ColorSheet({
             style={styles.hex}
           />
         </View>
-        <Button variant="primary" wide label={t("look.useColor")} onPress={done} />
+        <SheetFoot>
+          <Button variant="primary" wide label={t("look.useColor")} onPress={done} />
+        </SheetFoot>
       </View>
     </Sheet>
   );
@@ -246,7 +248,7 @@ const BAR_ROOM = (TOUCH - BAR) / 2;
 
 const styles = StyleSheet.create({
   // The sheet already gives its sides: the color sheet's title and area line up with every other sheet's.
-  wrap: { gap: 14 },
+  wrap: { gap: 16 },
   area: { height: 180, borderRadius: 18, borderCurve: "continuous", overflow: "hidden" },
   // At the area's corner, moved to its point by `translate` (`left`/`top` would lay the sheet out every frame).
   thumb: {
