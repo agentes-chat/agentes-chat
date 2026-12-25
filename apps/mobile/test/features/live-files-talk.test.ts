@@ -26,6 +26,7 @@ import {
   toggledQuote,
 } from "../../src/features/live-files/document/logic";
 import { talkIcon } from "../../src/features/live-files/routes";
+import { dockLine, dockSend } from "../../src/features/live-files/talk/dock";
 import {
   aboutParts,
   aboutWords,
@@ -553,4 +554,23 @@ describe("links and notices open a file at its conversation's message", () => {
     expect(notificationHref({ kind: "thread_reply", source: { artifactId: "f1" } })).toBe("/file/f1");
     expect(hrefForPush({ kind: "mention", ...source })).toBe("/file/f1?m=m1");
   });
+});
+
+test("a file's glass says my own words first, then who works there, then what I haven't read", () => {
+  const working = { agentId: "ada", text: "Ada is writing…" };
+  const unread = { name: "Rita", text: "**Look** at this" };
+  expect(dockLine({ draft: " cut\nthis ", working, unread })).toEqual({ kind: "draft", text: "cut this" });
+  expect(dockLine({ draft: " ", working, unread })).toEqual({ kind: "working", ...working });
+  expect(dockLine({ draft: "", working: null, unread })).toEqual({ kind: "unread", text: "Rita: Look at this" });
+  expect(dockLine({ draft: "", working: null, unread: null })).toEqual({ kind: "hint" });
+});
+
+test("words written in a file's glass call its agent, unless they name someone", () => {
+  const ada = { handle: "ada" };
+  expect(dockSend(" shorter ", ada)).toEqual({ body: "@ada shorter", called: true });
+  // An address names nobody.
+  expect(dockSend("write to me@example.com", ada).called).toBe(true);
+  expect(dockSend("ask @Rita-1 first", ada)).toEqual({ body: "ask @Rita-1 first", called: false });
+  expect(dockSend("@rita, or @Ada?", ada)).toEqual({ body: "@rita, or @Ada?", called: true });
+  expect(dockSend("shorter", null)).toEqual({ body: "shorter", called: false });
 });

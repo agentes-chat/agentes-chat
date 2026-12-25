@@ -48,7 +48,7 @@ import {
   talkPins,
   withSending,
 } from "./logic";
-import { dropTalkAbout, revealOnOpen, setTalkAbout, takeReveal, useRevealFor } from "./store";
+import { dropTalkAbout, revealOnOpen, setTalkAbout, takeReveal, useRevealFor, wordsToTalk } from "./store";
 
 /*
  * A live file's own conversation on the phone (ADR 0199): opening it from the file (made on first use), what it holds
@@ -60,7 +60,7 @@ import { dropTalkAbout, revealOnOpen, setTalkAbout, takeReveal, useRevealFor } f
  */
 
 /** A file with a conversation: a live file, or a picture, a video or a PDF (its `content` says which). */
-type TalkFile = Pick<Artifact, "id" | "kind" | "title" | "conversation" | "createdBy"> & {
+export type TalkFile = Pick<Artifact, "id" | "kind" | "title" | "conversation" | "createdBy"> & {
   content?: ArtifactDetail["content"];
 };
 
@@ -92,6 +92,7 @@ export async function openFileTalkOf(
   const known = qc.getQueryData<Artifact>(keys.artifact(orgId, fileId))?.conversation;
   const at: FileConversationRef = known ?? (await api.artifacts.conversation(orgId, fileId));
   if (!known) void qc.invalidateQueries({ queryKey: keys.artifact(orgId, fileId), exact: true });
+  wordsToTalk(fileId, at);
   router.push(chatHref(at.channelId, at.rootId));
 }
 
@@ -116,6 +117,7 @@ export function useOpenFileTalk(file: TalkFile | undefined) {
           const at: FileConversationRef = file.conversation ?? (await api.artifacts.conversation(orgId, file.id));
           // Made just now: the file's head says so (its line, its count).
           if (!file.conversation) void qc.invalidateQueries({ queryKey: keys.artifact(orgId, file.id), exact: true });
+          wordsToTalk(file.id, at);
           if (open.selection)
             setTalkAbout(at.channelId, { artifactId: file.id, kind, title: file.title, selection: open.selection });
           else if (open.selection === null) dropTalkAbout(at.channelId);
