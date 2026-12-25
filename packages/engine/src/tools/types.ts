@@ -45,6 +45,8 @@ export type UnlistedWhy = "sign_in" | "github_app" | "unreachable";
 export interface LiveInput {
   readonly input: Record<string, unknown>;
   readonly open: boolean;
+  /** It ended before its agent had written all of it. */
+  readonly lost: boolean;
   /** Settles when more came, or its end. */
   changed(): Promise<void>;
 }

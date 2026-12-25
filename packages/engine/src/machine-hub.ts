@@ -592,6 +592,8 @@ export interface MachineHubDeps {
   taskOfflineGraceMs?: number;
   /** A repeated `mcp.call` whose first run is in another process waits this long for its answer (default 30 s). */
   mcpRepeatWaitMs?: number;
+  /** A call still being written waits this long for its computer to come back (default `LIVE_BACK_MS`). */
+  liveBackMs?: number;
   /** How long the process running a turn has to say it took a frame handed to it (default `MCP_TAKE_MS`). */
   mcpTakeMs?: number;
   /** A brain turn with no frame of its own (event, tool call) for this long fails (default `BRAIN_IDLE_TIMEOUT_MS`). */
@@ -785,6 +787,12 @@ export const MCP_CALL_KEEP_MS = 10 * 60_000;
 const MCP_REPEAT_WAIT_MS = 30_000;
 
 /**
+ * A call its model is still writing goes on over the computer's next link, which comes within seconds. Past this it
+ * ends with what it had, while a copy sent to another process still waits for its answer (`MCP_REPEAT_WAIT_MS`).
+ */
+const LIVE_BACK_MS = 15_000;
+
+/**
  * How long the process running a turn has to answer a frame handed to it, or say it works on it: past it, the frame
  * is served where the socket is. It says so every two thirds of this; three times this in silence means it is gone.
  */
@@ -810,6 +818,7 @@ const MCP_CUT_OFF =
 const CUT_OFF = { ok: false as const, error: { code: "bridge.cut_off", message: MCP_CUT_OFF } };
 
 type McpCall = Extract<RunnerFrame, { type: "mcp.call" }>;
+type McpMore = Extract<RunnerFrame, { type: "mcp.more" }>;
 type McpList = Extract<RunnerFrame, { type: "mcp.list" }>;
 interface McpHow {
   /** The process that asked reads the answer from its row, the only way it gets there. */
@@ -999,6 +1008,7 @@ export function createMachineHub(deps: MachineHubDeps) {
   });
   const taskOfflineGraceMs = deps.taskOfflineGraceMs ?? TASK_OFFLINE_GRACE_MS;
   const mcpRepeatWaitMs = deps.mcpRepeatWaitMs ?? MCP_REPEAT_WAIT_MS;
+  const liveBackMs = deps.liveBackMs ?? LIVE_BACK_MS;
   const brainIdleMs = deps.brainIdleMs ?? BRAIN_IDLE_TIMEOUT_MS;
   const rpcLivenessMs = deps.rpcLivenessMs ?? 5000;
   // The holder closes a silent socket by four heartbeats; its last write may be a heartbeat and a write's gap older.
@@ -1013,6 +1023,10 @@ export function createMachineHub(deps: MachineHubDeps) {
   const mcpElsewhere = new Map<string, Promise<McpOutcome>>();
   /** Calls their model is still writing, by machine and `callId`, and the socket the rest comes over. */
   const liveCalls = new Map<string, { conn: MachineConnection; live: ReturnType<typeof liveInput> }>();
+  /** No more of these comes: each ends with what it has. */
+  const loseCalls = (of: (conn: MachineConnection) => boolean) => {
+    for (const { conn, live } of liveCalls.values()) if (of(conn)) live.lose();
+  };
   /** Frames handed over and not over yet: who hears what the other process says of each. */
   const handed = new Map<string, (told: McpTold) => void>();
   const passedOver = new TtlCache<true>(MCP_PASS_OVER_MS);
@@ -1657,8 +1671,12 @@ export function createMachineHub(deps: MachineHubDeps) {
     const orgId = conn.orgId as string;
     const machineId = conn.machineId as string;
     const id = `${machineId}:${frame.callId}`;
-    const live = frame.open && !mcpCalls.has(id) ? liveInput(frame.args) : undefined;
+    const going = liveCalls.get(id);
+    // Sent again after a drop, with all there is of it by now.
+    if (going) going.conn = conn;
+    const live = (frame.open || frame.cut) && !going && !mcpCalls.has(id) ? liveInput(frame.args) : undefined;
     if (live) liveCalls.set(id, { conn, live });
+    writeOn(conn, frame);
     // The rest of a call that is still being written comes over this socket: it is answered here too.
     const to = live || mcpCalls.has(id) ? null : turnProcess(conn, frame);
     const answer =
@@ -1672,6 +1690,13 @@ export function createMachineHub(deps: MachineHubDeps) {
       if (live) liveCalls.delete(id);
       send(conn, mcpResultFrame(frame.callId, out, conn.protocol));
     });
+  }
+
+  /** What there is by now of a call that is being written. */
+  function writeOn(conn: MachineConnection, { callId, args, open, cut }: McpCall | McpMore) {
+    const live = liveCalls.get(`${conn.machineId}:${callId}`)?.live;
+    if (cut) live?.lose(args);
+    else live?.write(args, open === true);
   }
 
   /** A turn waiting on a tool of ours says nothing until it answers: no silence of its own, for as long as it may take. */
@@ -2750,11 +2775,13 @@ export function createMachineHub(deps: MachineHubDeps) {
     conn.closed = true;
     if (conn.helloTimer) clearTimeout(conn.helloTimer);
     if (conn.pingTimer) clearInterval(conn.pingTimer);
-    // No more of these comes: each ends with what it has.
-    for (const { conn: from, live } of liveCalls.values()) if (from === conn) live.write(live.input, false);
-    // Sent and not answered: the runner aborts what still runs, but it may already have had effects.
     // `serverStop`: this server is stopping (a restart) or hands the link over, not the computer or its network.
     const serverStop = stopping || close === SERVER_HANDOVER_CLOSE;
+    // What is still being written comes over the next link, here unless this server let go of it.
+    const lose = () => loseCalls((from) => from === conn);
+    if (serverStop) lose();
+    else setTimeout(lose, liveBackMs).unref?.();
+    // Sent and not answered: the runner aborts what still runs, but it may already have had effects.
     const lost = [...conn.pending.values()];
     for (const p of lost) p.fail(new MachineDroppedError(conn.name || "computer", { serverStop }));
     conn.pending.clear();
@@ -2798,8 +2825,10 @@ export function createMachineHub(deps: MachineHubDeps) {
     return closed;
   }
 
-  /** In the middle of a request that a closed link would cut. */
-  const busy = (conn: MachineConnection) => [...conn.pending.values()].some((p) => !p.outlives);
+  /** In the middle of a request, or of a call still being written, that a closed link would cut. */
+  const busy = (conn: MachineConnection) =>
+    [...conn.pending.values()].some((p) => !p.outlives) ||
+    [...liveCalls.values()].some((call) => call.conn === conn && call.live.open);
 
   /**
    * Another process wants a computer's link, for a live view opened there (`bringHere`). Refused where it would cut
@@ -2845,6 +2874,8 @@ export function createMachineHub(deps: MachineHubDeps) {
       if (event.type === "machine.connected" && typeof event.machineId === "string") {
         statusRows.delete(event.machineId);
         if (event.replicaId === replicaId) return;
+        // It sends its calls again there, where each waits for the answer it gets here.
+        loseCalls((conn) => conn.machineId === event.machineId);
         const conn = local.get(event.machineId);
         if (!conn || conn.connectionId === event.connectionId) return;
         // The runner came back on another replica: this socket is a stale one (outside the publisher's call stack).
@@ -2975,7 +3006,7 @@ export function createMachineHub(deps: MachineHubDeps) {
         if (frame.token) touchBrain(conn, (b) => ofTurn(b, frame));
         mcpCall(conn, frame);
       } else if (frame.type === "mcp.more") {
-        liveCalls.get(`${conn.machineId}:${frame.callId}`)?.live.write(frame.args, frame.open === true);
+        writeOn(conn, frame);
       } else if (frame.type === "mcp.list") {
         touchBrain(conn, (b) => ofTurn(b, frame));
         void mcpList(conn, frame);
