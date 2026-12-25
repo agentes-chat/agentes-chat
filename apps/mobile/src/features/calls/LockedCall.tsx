@@ -44,6 +44,8 @@ const ENDED_MS = 3_000;
 
 /** What "Still here?" and the buttons take under the words, at the system's own text size, with all it says. */
 const ASKING_ROOM = 300;
+/** And the least they take, whatever the size of the text: with less, one line stays under the name. */
+const ASKING_ROOM_MIN = 250;
 
 const ENDED = {
   left: "mobile.phoneCall.endedTitle",
@@ -144,8 +146,10 @@ function Call({ push, name = "", caller = "", agent = false, workspace }: Locked
   const grows = asks ? CHROME_MAX_SCALE : undefined;
   const { fontScale } = useWindowDimensions();
   const [tall, setTall] = useState({ page: 0, words: 0 });
-  // Known before it asks, so what it asks comes as it stays.
-  const short = tall.page > 0 && tall.page - tall.words < ASKING_ROOM * Math.min(fontScale, CHROME_MAX_SCALE);
+  // Measured while nothing is asked, so what it asks comes as it stays.
+  const room = tall.page > 0 ? tall.page - tall.words : Number.POSITIVE_INFINITY;
+  const short = room < ASKING_ROOM * Math.min(fontScale, CHROME_MAX_SCALE);
+  const oneLine = asks && room < ASKING_ROOM_MIN;
   const state =
     failed ??
     (over
@@ -170,7 +174,7 @@ function Call({ push, name = "", caller = "", agent = false, workspace }: Locked
         alwaysBounceVertical={false}
         focusable={false}
         contentContainerStyle={styles.words}
-        onContentSizeChange={(_, words) => setTall((was) => ({ ...was, words }))}
+        onContentSizeChange={(_, words) => (asks ? undefined : setTall((was) => ({ ...was, words })))}
       >
         <View>
           {/* Read out as they change, which the clock would be each second, and who speaks over their own voice. */}
@@ -181,18 +185,18 @@ function Call({ push, name = "", caller = "", agent = false, workspace }: Locked
               </Text>
             ) : null}
           </View>
-          {state ? null : (
+          {state || (oneLine && recordingSince) ? null : (
             <Text variant="callout" tone="muted" maxFontSizeMultiplier={grows} style={[styles.centred, styles.figures]}>
               {does ? t(`mobile.phoneCall.${does}`, { name }) : <Clock from={startedAt} />}
             </Text>
           )}
         </View>
-        {place && !over ? (
+        {place && !over && !oneLine ? (
           <Text variant="subhead" tone="muted" maxFontSizeMultiplier={grows} style={styles.centred}>
             {place}
           </Text>
         ) : null}
-        {recordingSince && !over ? <RecordingMark startedAt={recordingSince} /> : null}
+        {recordingSince && !over ? <RecordingMark startedAt={recordingSince} maxFontSizeMultiplier={grows} /> : null}
       </ScrollView>
       {/* By the buttons, whole whatever the size of the text: on a small phone the words over it give their room. */}
       <View style={styles.asks}>
@@ -233,7 +237,9 @@ function Call({ push, name = "", caller = "", agent = false, workspace }: Locked
             action={{ label: t("call.problem.tryAgain"), onPress: reconnectCall }}
             style={styles.notice}
           >
-            {t(`call.micTrouble.${mine.micTrouble}`)}
+            <Text variant="small" tone="ink2" maxFontSizeMultiplier={CHROME_MAX_SCALE}>
+              {t(`call.micTrouble.${mine.micTrouble}`)}
+            </Text>
           </Notice>
         ) : null}
       </View>

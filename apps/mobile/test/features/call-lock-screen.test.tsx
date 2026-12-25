@@ -529,6 +529,18 @@ test("on a small phone Still here? keeps to one line, the rest heard, so who cal
   expect(title).toContain("Still here? The call ends in a minute if nothing happens.");
 }, 15_000);
 
+test("where a small phone has room for one line under the name, a call that asks keeps the recording's", async () => {
+  await answered({
+    height: 200,
+    recording: { id: "r1", state: "recording", startedAt: new Date().toISOString() },
+  });
+  await until(() => expect(said()).toBe("0:00NorthwindRecording0:00"));
+  await tell(() => room?.onMicTrouble("silent"));
+  expect(said()).toBe("Recording0:00We can't hear your microphone.Try again");
+  await tell(() => room?.onStatus("reconnecting"));
+  expect(said()).toContain("Reconnecting");
+});
+
 test("the end says why, then the page goes", async () => {
   const why: [CallEnd, string][] = [
     ["ended", "Call ended"],
