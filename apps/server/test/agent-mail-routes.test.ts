@@ -249,7 +249,7 @@ describe("routes", () => {
     const { emailId } = ms.deliver({
       from: "Rui <rui@example.com>",
       to: "dev@acme.agents.example.com",
-      attachments: [{ name: 'plano"\r\né.html', contentType: "text/html", data: new TextEncoder().encode(page) }],
+      attachments: [{ name: 'plano"\r\né.htm', contentType: "text/html", data: new TextEncoder().encode(page) }],
     });
     await receiveMail(t.db, { inboxId, emailId });
     const [item] = await t.db.select().from(schema.agentMailItems);
@@ -258,7 +258,7 @@ describe("routes", () => {
     expect([file.status, await file.text()]).toEqual([200, page]);
     expect(Object.fromEntries(file.headers)).toMatchObject({
       "content-type": "application/octet-stream",
-      "content-disposition": `attachment; filename="plano _.html"; filename*=UTF-8''plano%20%C3%A9.html`,
+      "content-disposition": `attachment; filename="plano _.htm"; filename*=UTF-8''plano%20%C3%A9.htm`,
       "x-content-type-options": "nosniff",
       "content-security-policy": expect.stringContaining("sandbox"),
       "cache-control": expect.stringContaining("no-store"),

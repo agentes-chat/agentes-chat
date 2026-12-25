@@ -6,6 +6,7 @@ import {
   useAgentEmailActions,
   useAgentEmailSettings,
   useAgentEmailThread,
+  useArtifact,
 } from "@agenteschat/client";
 import {
   type EmailFolder,
@@ -50,6 +51,7 @@ import {
 } from "@/ui";
 import { goBack, router, useListUnder } from "@/ui/navigation";
 import { SPACE } from "@/ui/rhythm";
+import { useOpenFile } from "../files/open";
 import { shareMade } from "../files/source";
 import { useOpenDm } from "../new/useOpenDm";
 import { useFailed } from "../routines/hooks";
@@ -401,8 +403,8 @@ function EmailCard({
 }
 
 /**
- * The files of an email: pressed, one goes out by the share sheet, one at a time. From a server older than that, a line
- * each.
+ * The files of an email. One that came in goes out by the share sheet when pressed, one at a time, and one the agent
+ * attached opens as the Drive's do. From a server older than that, a line each.
  */
 function EmailFiles({ threadId, item, agentId }: { threadId: string; item: AgentEmailItem; agentId: string }) {
   const { t, i18n } = useTranslation();
@@ -420,10 +422,11 @@ function EmailFiles({ threadId, item, agentId }: { threadId: string; item: Agent
       setSending(null);
     }
   };
-  return item.attachments.map(({ n, name: given, size }, i) => {
+  return item.attachments.map(({ n, id, version, name: given, size }, i) => {
     const name = sentLine(given) || t("live.conversation.untitled");
     const label = `${isolate(name)} ${formatBytes(i18n.language, size)}`;
     const key = `${i}`;
+    if (id) return <SentFile key={key} file={{ id, name, version: version ?? null }} label={label} />;
     if (n === undefined)
       return (
         <FactLine key={key} icon="file">
@@ -444,6 +447,22 @@ function EmailFiles({ threadId, item, agentId }: { threadId: string; item: Agent
       />
     );
   });
+}
+
+/** A file the agent attached, which opens for whoever sees it in the Drive. */
+function SentFile({ file, label }: { file: { id: string; name: string; version: number | null }; label: string }) {
+  const seen = useArtifact(useOrg().orgId, file.id).data;
+  const open = useOpenFile();
+  if (!seen) return <FactLine icon="file">{label}</FactLine>;
+  return (
+    <Button
+      variant="secondary"
+      size="sm"
+      wrap
+      label={label}
+      onPress={() => void open({ id: file.id, title: file.name, ...(file.version ? { version: file.version } : {}) })}
+    />
+  );
 }
 
 /** An email in Spam: why, its text only when the person asks, then the way out, which lets the agent at it. */

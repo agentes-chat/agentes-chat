@@ -28,6 +28,7 @@ import { AskAgentButton } from "@/components/AskAgentButton";
 import { saveBlob } from "@/components/artifacts/fileSaver";
 import { MenuEntries } from "@/components/DesktopMenus";
 import { DetailsLink } from "@/components/details-link";
+import { useOpenEmailFile } from "@/components/EmailFiles";
 import { ErrorState, LoadingList } from "@/components/Loading";
 import { useOrg } from "@/components/org-context";
 import { useDirectory } from "@/hooks/useDirectory";
@@ -275,6 +276,19 @@ export function EmailThread({
   );
 }
 
+/** The name of a file the agent attached, which opens it for whoever sees it in the Drive. */
+function SentFile({ file }: { file: { id: string; version?: number | null; name: string } }) {
+  const open = useOpenEmailFile({ id: file.id, version: file.version ?? null });
+  const name = <bdi>{sentWords(file.name)}</bdi>;
+  return open ? (
+    <Button variant="link" onClick={open}>
+      {name}
+    </Button>
+  ) : (
+    name
+  );
+}
+
 const FactLine = ({ icon, children }: { icon: IconName; children: ReactNode }) => (
   <p className="agp-mail__fact ac-iconline">
     <Icon name={icon} size={14} />
@@ -384,31 +398,56 @@ function EmailItem({
             </p>
           )
         )}
-        {item.attachments.length > 0 && (
-          <span className="ac-acts agp-mail__acts">
-            {item.attachments.map((file, i) => (
-              // biome-ignore lint/suspicious/noArrayIndexKey: two files of one email may have one name
-              <EmailFile key={i} email={{ threadId, itemId: item.id }} file={file} agentId={agent.id} />
-            ))}
-          </span>
-        )}
+        <EmailFiles email={{ threadId, itemId: item.id }} files={item.attachments} agentId={agent.id} />
         {line && <FactLine icon={line.sign}>{line.text}</FactLine>}
       </div>
     </li>
   );
 }
 
-/**
- * A file of an email: pressed, it is saved on the person's device, never opened here, under the name they read. From a
- * server older than that, a line.
- */
-function EmailFile({
+type EmailFileOf = AgentEmailItem["attachments"][number];
+
+/** The files of an email: buttons for the ones that came in, a line each for the agent's own. */
+function EmailFiles({
+  email,
+  files,
+  agentId,
+}: {
+  email: { threadId: string; itemId: string };
+  files: EmailFileOf[];
+  agentId: string;
+}) {
+  const { t, i18n } = useTranslation();
+  const received = files.flatMap((file) => (file.n === undefined ? [] : [{ ...file, n: file.n }]));
+  if (received.length > 0)
+    return (
+      <span className="ac-acts agp-mail__acts">
+        {received.map((file) => (
+          <ReceivedFile key={file.n} email={email} file={file} agentId={agentId} />
+        ))}
+      </span>
+    );
+  return files.map((file, i) => (
+    // biome-ignore lint/suspicious/noArrayIndexKey: two files of one email may have one name
+    <FactLine key={i} icon="file">
+      {file.id ? (
+        <SentFile file={{ ...file, id: file.id }} />
+      ) : (
+        <bdi>{sentWords(file.name) || t("live.conversation.untitled")}</bdi>
+      )}{" "}
+      {formatBytes(i18n.language, file.size)}
+    </FactLine>
+  ));
+}
+
+/** Pressed, it is saved on the person's device, never opened here, under the name they read. */
+function ReceivedFile({
   email,
   file,
   agentId,
 }: {
   email: { threadId: string; itemId: string };
-  file: AgentEmailItem["attachments"][number];
+  file: EmailFileOf & { n: number };
   agentId: string;
 }) {
   const { t, i18n } = useTranslation();
@@ -416,13 +455,6 @@ function EmailFile({
   const { file: get } = useAgentEmailActions(org.id, agentId);
   const name = sentWords(file.name) || t("live.conversation.untitled");
   const size = formatBytes(i18n.language, file.size);
-  const words = (
-    <span className="agp-mail__file">
-      <bdi>{name}</bdi> <span className="agp-mail__size">{size}</span>
-    </span>
-  );
-  const { n } = file;
-  if (n === undefined) return <FactLine icon="file">{words}</FactLine>;
   return (
     <Button
       size="sm"
@@ -432,13 +464,15 @@ function EmailFile({
       aria-label={t("agentEmail.downloadFile", { name: `\u2068${name}\u2069 ${size}` })}
       onClick={() =>
         // Not in the call's own callbacks, which go with the screen that made it. A failure is said by itself.
-        void get.mutateAsync({ ...email, n }).then(
+        void get.mutateAsync({ ...email, n: file.n }).then(
           (bytes) => saveBlob(new Blob([bytes], { type: "application/octet-stream" }), name),
           () => {},
         )
       }
     >
-      {words}
+      <span className="agp-mail__file">
+        <bdi>{name}</bdi> <span className="agp-mail__size">{size}</span>
+      </span>
     </Button>
   );
 }

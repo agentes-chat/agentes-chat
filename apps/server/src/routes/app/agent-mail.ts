@@ -99,7 +99,13 @@ const Item = z
     reason: z.string().nullable(),
     attachments: z.array(
       z.object({
-        n: z.number().int().openapi({ description: "Which of the email's files it is, for `files/{n}`." }),
+        n: z.number().int().optional().openapi({
+          description: "On a file that came in: which of the email's files it is, for `files/{n}`.",
+        }),
+        id: z.uuid().optional().openapi({ description: "The Drive's, on a file the agent attached." }),
+        version: z.number().int().nullable().optional().openapi({
+          description: "The version that went; null for a file people edit live.",
+        }),
         name: z.string(),
         size: z.number().int(),
       }),

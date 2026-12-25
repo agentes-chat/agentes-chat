@@ -12,6 +12,7 @@ import {
   field,
   meAsAdmin,
   meWithRole,
+  ORG_ID,
   on,
   phone,
   press,
@@ -482,6 +483,28 @@ describe("a conversation", () => {
     await press(FILE);
     expect(words()).toContain("This file is no longer kept. Ask who sent it to send it again.");
     expect(phone.shared).toHaveLength(before + 1);
+  });
+
+  test("a file the agent attached opens for who sees it in the Drive, and is a line for anybody else", async () => {
+    const attached = (id: string) =>
+      item({ direction: "out", state: "sent", attachments: [{ id, version: 1, name: "prices.txt", size: 5 }] });
+    await open([attached("not-mine")]);
+    expect(words()).toContain("prices.txt");
+    expect(pressable(/prices\.txt/)).toBeNull();
+    await show(<AgentEmailThreadScreen id={ADA_ID} thread="th-1" folder="sent" />, {
+      server: (api) => {
+        const { get } = api.artifacts;
+        const up = api.artifacts.upload(ORG_ID, new File(["Tea 4"], "prices.txt", { type: "text/plain" }));
+        api.artifacts.get = async (orgId) => ({ ...(await get(orgId, (await up).id)), id: "mine" });
+        withMail((mail) =>
+          mail.conversations.set("th-1", { id: "th-1", subject: "Prices", items: [attached("mine")], more: false }),
+        )(api);
+      },
+    });
+    const opened = phone.opened.length;
+    await press(/prices\.txt/);
+    expect(phone.opened.length).toBe(opened + 1);
+    expect(JSON.stringify(phone.opened.at(-1))).toContain("mine");
   });
 
   test("one of the agent's own that hasn't arrived says so after five minutes, one that has says nothing", async () => {

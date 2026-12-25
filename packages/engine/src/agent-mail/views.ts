@@ -22,6 +22,7 @@ import { decodeCursor, encodeCursor } from "../cursor";
 import { ForbiddenError, NotFoundError, ValidationError } from "../errors";
 import { publishAgentsChanged } from "../events";
 import { pgSafeText } from "../format";
+import { fileAt } from "../mail/preview";
 import { normalizeAddressRule, oneLine } from "../mail/text";
 import { escapeLike } from "../notifications";
 import { micros, olderThan, UuidCursor } from "../operator-paging";
@@ -183,8 +184,11 @@ export interface AgentEmailItem {
   unread: boolean;
   /** Only while held: whether `releaseHeldEmail` can let it out. */
   releasable?: boolean;
-  /** `n`: its place among the email's files, which opens it (`openEmailFile`). */
-  attachments: { n: number; name: string; size: number }[];
+  /**
+   * One that came in has its place among the email's files (`n`), which opens it (`openEmailFile`), and one the agent
+   * attached the Drive's `id` and `version`.
+   */
+  attachments: { n?: number; id?: string; version?: number | null; name: string; size: number }[];
   /** Who let it out: the agent by itself, or the person who approved it. Null for one that came in. */
   sentBy: "itself" | { userId: string } | null;
 }
@@ -579,7 +583,13 @@ export async function readAgentEmailThread(
           reason: m.reason,
           unread: isNew || m.id === newestIn,
           ...(isHeld && { releasable: isReleasable(m, at) }),
-          attachments: isHeld ? [] : m.attachments.map(({ name, size }, n) => ({ n, name, size })),
+          attachments: isHeld
+            ? []
+            : m.attachments.map(({ id, pin, name, size }, n) => ({
+                ...(m.direction === "out" ? fileAt(id, pin) : { n }),
+                name,
+                size,
+              })),
           sentBy: m.direction === "in" ? null : decidedBy ? { userId: decidedBy } : "itself",
         };
       }),
