@@ -62,6 +62,23 @@ export async function confidentialThread(
 export const threadIsConfidential = async (db: Executor, orgId: string, rootId: string): Promise<boolean> =>
   (await confidentialThread(db, orgId, rootId)) !== null;
 
+/** Whether a file belongs to a confidential thread: made in it, or on one of its messages. */
+export async function fileIsConfidential(
+  db: Executor,
+  orgId: string,
+  file: { id: string; threadId: string | null },
+): Promise<boolean> {
+  const rows = rowsOf(
+    await db.execute(sql`select 1 from ${confidentialThreads} ct
+      where ct.org_id = ${orgId}::uuid and (ct.root_message_id = ${file.threadId}::uuid
+        or exists (select 1 from ${messages} m
+          where m.channel_id = ct.channel_id and (m.id = ct.root_message_id or m.thread_id = ct.root_message_id)
+            and m.meta->'artifacts' @> ${JSON.stringify([{ id: file.id }])}::jsonb))
+      limit 1`),
+  );
+  return rows.length > 0;
+}
+
 /**
  * Whether what thinks for a run (`ToolContext.thinksWith`) is what a confidential thread's words stay with: one
  * provider reads them, so another agent named there, or the same one after its model changed, is handed the stub.

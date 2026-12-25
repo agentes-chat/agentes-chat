@@ -20,6 +20,7 @@ import { drawBlock, setBlockState } from "../block-state";
 import { revertSkillChange } from "../context/learned-skills";
 import { createFolder, deleteFolder, updateFolder } from "../drive-folders";
 import { TooManyError, ValidationError } from "../errors";
+import { base64Bytes } from "../format";
 import { askAgentAbout } from "../live/ask";
 import { openFileConversation } from "../live/conversation";
 import { createLiveFile } from "../live/create";
@@ -277,11 +278,11 @@ export function registerKnowledgeTools(deps: AppsToolDeps, p: AppPrincipal, tool
         args.editors === undefined && args.agent_editor_ids === undefined
           ? undefined
           : { editors: args.editors ?? null, agentEditorIds: args.agent_editor_ids ?? null };
-      const upload = () => ({
-        name: args.name ?? args.title ?? "file",
-        bytes: new Uint8Array(Buffer.from(needArgs(args, a, "base64").base64, "base64")),
-        contentType: args.mime ?? null,
-      });
+      const upload = () => {
+        const bytes = base64Bytes(needArgs(args, a, "base64").base64);
+        if (!bytes) throw new ValidationError("base64 isn't base64.");
+        return { name: args.name ?? args.title ?? "file", bytes, contentType: args.mime ?? null };
+      };
       const kind = a.startsWith("wiki_")
         ? "wiki"
         : a.startsWith("skill_")

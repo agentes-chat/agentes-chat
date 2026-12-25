@@ -1,0 +1,300 @@
+import { afterEach, beforeEach, describe, expect, test } from "bun:test";
+import { eq, schema, sql } from "@agenteschat/db";
+import { markdownToDocx, markdownToPdf, zip } from "@agenteschat/engine";
+import { callTool, connectApp, mcp, token } from "./ai-apps";
+import { browser, createTestServer, seedOrg, signUp, type TestServer } from "./harness";
+
+/** Files through a connected AI app (ADR 0119 addendum of 2026-12-25): opened, and put on the messages it sends. */
+
+let t: TestServer;
+beforeEach(async () => {
+  t = await createTestServer({ reply: () => ({ chunks: ["ok"] }) });
+});
+afterEach(() => t.close());
+
+async function setup() {
+  const b = browser(t);
+  await signUp(b, "owner@example.com");
+  return { b, ...(await seedOrg(b)) };
+}
+
+const PNG = "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==";
+const PDF = markdownToPdf("# Harvest\n\nThe pears are ripe.", { fonts: "standard" });
+const b64 = (bytes: Uint8Array | string) => Buffer.from(bytes).toString("base64");
+
+// biome-ignore lint/suspicious/noExplicitAny: tool results are JSON read by the assertions.
+type Json = any;
+const data = (r: Awaited<ReturnType<typeof callTool>>) => r.structuredContent as Json;
+const open = (bearer: string, id: string, more: Record<string, unknown> = {}) =>
+  callTool(t, bearer, "read_workspace", { what: "file", id, ...more });
+
+/** What the connection and its tokens hold when they were made before files were part of one. */
+async function fromBefore() {
+  await t.db.update(schema.appGrants).set({ scopes: sql`array_remove(${schema.appGrants.scopes}, 'files')` });
+  await t.db.update(schema.appTokens).set({ scopes: sql`array_remove(${schema.appTokens.scopes}, 'files')` });
+}
+
+describe("files", () => {
+  test("a message with a PDF, a Word file, a picture, a zip and a note: each opens again by its id", async () => {
+    const { b, orgId, channelId } = await setup();
+    const app = await connectApp(t, b, orgId);
+    const archive = zip([
+      ["docs/harvest.pdf", PDF],
+      ["notes.txt", "Pick on Monday."],
+    ]);
+    const sent = await callTool(t, app.access, "send_message", {
+      channel_id: channelId,
+      text: "The orchard's papers",
+      idempotency_key: "papers",
+      files: [
+        { name: "harvest.pdf", base64: b64(PDF) },
+        { name: "plan.docx", base64: b64(markdownToDocx("Ladders are in the barn.")) },
+        // As a browser's canvas and many AIs write it.
+        { name: "pear.png", base64: `data:image/png;base64,${PNG}` },
+        { name: "all.zip", base64: b64(archive) },
+        { name: "note.md", text: "Bring gloves." },
+      ],
+    });
+    expect(sent.isError).toBeFalsy();
+    const read = data(await callTool(t, app.access, "read_conversation", { channel_id: channelId }));
+    const files = read.messages.at(-1).attachments as { id: string; name: string; url: string }[];
+    expect(files.map((f) => f.name)).toEqual(["harvest.pdf", "plan.docx", "pear.png", "all.zip", "note.md"]);
+    const [pdf, docx, png, all, note] = files.map((f) => f.id) as [string, string, string, string, string];
+
+    const asPdf = await open(app.access, pdf);
+    expect(data(asPdf).file.content.text.untrusted_text).toContain("The pears are ripe.");
+    expect(data(asPdf).note).toContain("It is a PDF (1 page)");
+    expect(asPdf.content.slice(1) as Json).toEqual([
+      {
+        type: "resource",
+        resource: { uri: "agentes://file/harvest.pdf", mimeType: "application/pdf", blob: b64(PDF) },
+      },
+    ]);
+    expect(data(await open(app.access, docx)).file.content.text.untrusted_text).toContain("Ladders are in the barn.");
+    expect((await open(app.access, png)).content.slice(1) as Json).toEqual([
+      { type: "image", data: PNG, mimeType: "image/png" },
+    ]);
+    expect(data(await open(app.access, note)).file.content.text.untrusted_text).toBe("Bring gloves.");
+
+    const list = data(await open(app.access, all));
+    expect(list.file.content.text.untrusted_text).toContain("Pick on Monday.");
+    // The words around a file name no tool the app doesn't have.
+    expect(list.note).toContain("read it again with the same id and `inside`");
+    expect(list.note).not.toMatch(/read_artifact|import_file|review_media/);
+    const held = await open(app.access, all, { inside: "docs/harvest.pdf" });
+    expect(data(held).file.content.text.untrusted_text).toContain("The pears are ripe.");
+    expect(held.content.length).toBe(2);
+
+    // A file already here goes on another message by its id.
+    const again = await callTool(t, app.access, "send_message", {
+      channel_id: channelId,
+      text: "Again",
+      idempotency_key: "again",
+      files: [{ file_id: pdf }],
+    });
+    expect(again.isError).toBeFalsy();
+    expect((await t.db.select().from(schema.artifacts)).length).toBe(5);
+  }, 30_000);
+
+  test("a video says it can't be shown, without naming a tool the app doesn't have", async () => {
+    const { b, orgId, channelId } = await setup();
+    const app = await connectApp(t, b, orgId, { access: "manage", scope: "read write manage" });
+    const made = data(
+      await callTool(t, app.access, "knowledge", {
+        action: "file_upload",
+        fields: { name: "clip.mp4", base64: b64(new Uint8Array([0, 0, 0, 24, 255, 254, 0, 1])), channel_id: channelId },
+        idempotency_key: "clip",
+      }),
+    );
+    const { note } = data(await open(app.access, made.id));
+    expect(note).toStartWith("It is a video");
+    expect(note).not.toMatch(/import_file|review_media/);
+    const bad = await callTool(t, app.access, "knowledge", {
+      action: "file_upload",
+      fields: { name: "clip.mp4", base64: "not base64!" },
+      idempotency_key: "bad",
+    });
+    expect(bad.isError).toBe(true);
+  }, 30_000);
+
+  test("send_to_agent: the file is stored once per key, in the conversation with the agent", async () => {
+    const { b, orgId, agentId } = await setup();
+    const app = await connectApp(t, b, orgId);
+    const send = () =>
+      callTool(t, app.access, "send_to_agent", {
+        agent: agentId,
+        message: "Read this",
+        wait_seconds: 0,
+        idempotency_key: "once",
+        files: [{ name: "harvest.pdf", base64: b64(PDF) }],
+      });
+    const first = data(await send());
+    expect(data(await send()).task_id).toBe(first.task_id);
+    const stored = await t.db.select().from(schema.artifacts);
+    expect(stored.map((a) => [a.title, a.channelId])).toEqual([["harvest.pdf", first.channel.id]]);
+  }, 30_000);
+
+  test("a refused message leaves no file behind; a file given two ways or none stores nothing", async () => {
+    const { b, orgId, channelId } = await setup();
+    const app = await connectApp(t, b, orgId);
+    const send = (key: string, files: Record<string, unknown>[], more: Record<string, unknown> = {}) =>
+      callTool(t, app.access, "send_message", {
+        channel_id: channelId,
+        text: "x",
+        idempotency_key: key,
+        files,
+        ...more,
+      });
+    const nobodys = Bun.randomUUIDv7();
+    const refused = await send("1", [{ name: "a.txt", text: "a" }, { file_id: nobodys }]);
+    expect(refused.isError).toBe(true);
+    expect(refused.content[0]?.text).toContain("files you uploaded or files of this channel");
+    const live = () => t.db.select().from(schema.artifacts).where(sql`${schema.artifacts.deletedAt} is null`);
+    expect(await live()).toEqual([]);
+    for (const [i, file] of [
+      { name: "a.txt" },
+      { text: "no name" },
+      { name: "a.txt", text: "a", base64: "YQ==" },
+      { name: "a.pdf", base64: "not base64!" },
+      { name: "a.pdf", base64: "" },
+    ].entries())
+      expect((await send(`bad-${i}`, [{ name: "fine.txt", text: "fine" }, file])).isError).toBe(true);
+    expect((await t.db.select().from(schema.artifacts)).length).toBe(1);
+    const many = Array.from({ length: 11 }, (_, i) => ({ name: `${i}.txt`, text: "x" }));
+    expect((await send("many", many)).isError).toBe(true);
+  }, 30_000);
+
+  test("a connection made before: no contents and no files sent, until the app is connected again", async () => {
+    const { b, orgId, channelId } = await setup();
+    const app = await connectApp(t, b, orgId);
+    const files = [{ name: "harvest.pdf", base64: b64(PDF) }];
+    const send = (bearer: string, key: string) =>
+      callTool(t, bearer, "send_message", { channel_id: channelId, text: "x", idempotency_key: key, files });
+    await send(app.access, "1");
+    const [file] = await t.db.select().from(schema.artifacts);
+    await fromBefore();
+    const old = async (bearer: string) => {
+      const read = await open(bearer, file?.id ?? "");
+      expect(read.content.length).toBe(1);
+      expect(data(read).file.content.text).toBeUndefined();
+      expect(data(read).note).toContain("Connect it again");
+      const sent = await send(bearer, `2-${bearer}`);
+      expect(sent.isError).toBe(true);
+      expect(sent.content[0]?.text).toContain("Connect it again");
+    };
+    await old(app.access);
+
+    const anew = await connectApp(t, b, orgId, { clientId: app.clientId });
+    const audit = await t.db.select().from(schema.auditLog).where(eq(schema.auditLog.action, "apps.scopes_changed"));
+    expect(audit.length).toBe(1);
+    expect((await open(anew.access, file?.id ?? "")).content.length).toBe(2);
+    // The connection made before keeps what its person agreed to, its refreshes too.
+    await old(app.access);
+    const refreshed = await token(t, {
+      grant_type: "refresh_token",
+      refresh_token: app.refresh,
+      client_id: app.clientId,
+    });
+    await old(String(refreshed.json.access_token));
+    const kept = await token(t, { grant_type: "refresh_token", refresh_token: anew.refresh, client_id: app.clientId });
+    // An app is answered the access it asked for, never a scope it doesn't know.
+    expect(kept.json.scope).toBe("read write");
+    expect((await open(String(kept.json.access_token), file?.id ?? "")).content.length).toBe(2);
+    expect((await t.db.select().from(schema.artifacts)).length).toBe(1);
+  }, 30_000);
+
+  test("a read-only connection opens files; a personal token does too", async () => {
+    const { b, orgId, channelId } = await setup();
+    const writer = await connectApp(t, b, orgId, { name: "Writer" });
+    await callTool(t, writer.access, "send_message", {
+      channel_id: channelId,
+      text: "x",
+      idempotency_key: "1",
+      files: [{ name: "harvest.pdf", base64: b64(PDF) }],
+    });
+    const [file] = await t.db.select().from(schema.artifacts);
+    const reader = await connectApp(t, b, orgId, { access: "read" });
+    const made = await b(`/api/app/organizations/${orgId}/tokens`, {
+      json: { name: "Script", access: "read", expiresInDays: 30 },
+    });
+    const { secret } = (await made.json()) as { secret: string };
+    for (const bearer of [reader.access, secret]) expect((await open(bearer, file?.id ?? "")).content.length).toBe(2);
+  }, 30_000);
+
+  test("opening is limited per person: past 60 in 10 minutes, a refusal that says when", async () => {
+    const { b, orgId, channelId } = await setup();
+    const app = await connectApp(t, b, orgId);
+    await callTool(t, app.access, "send_message", {
+      channel_id: channelId,
+      text: "x",
+      idempotency_key: "1",
+      files: [{ name: "a.txt", text: "a" }],
+    });
+    const [file] = await t.db.select().from(schema.artifacts);
+    const [grant] = await t.db.select().from(schema.appGrants);
+    const rule = { limit: 60, windowMs: 600_000 };
+    for (let i = 0; i < 60; i++)
+      await t.adapters.rateLimiter.consume(`mcp:files:${grant?.userId}:${orgId}:${rule.windowMs}`, rule);
+    const past = await open(app.access, file?.id ?? "");
+    expect(past.isError).toBe(true);
+    expect(past.content[0]?.text).toContain("Too many files opened: at most 60 in 10 min");
+  }, 30_000);
+});
+
+describe("the size of a request", () => {
+  /** A call whose length is declared, as every client's is. */
+  const post = (bearer: string | null, body: string) =>
+    mcp(t, bearer, body, { "content-length": String(Buffer.byteLength(body)) });
+  const upload = (channelId: string, bytes: number) =>
+    JSON.stringify({
+      jsonrpc: "2.0",
+      id: 1,
+      method: "tools/call",
+      params: {
+        name: "send_message",
+        arguments: {
+          channel_id: channelId,
+          text: "Big",
+          idempotency_key: "big",
+          files: [{ name: "big.bin", base64: b64(new Uint8Array(bytes).fill(200)) }],
+        },
+      },
+    });
+
+  test("a signed-in connection sends a file past 128 KB whole; past 15 MB it is refused", async () => {
+    const { b, orgId, channelId } = await setup();
+    const app = await connectApp(t, b, orgId);
+    const size = 2_000_000;
+    const res = await post(app.access, upload(channelId, size));
+    expect(res.status).toBe(200);
+    const [file] = await t.db.select().from(schema.artifacts);
+    const [version] = await t.db
+      .select()
+      .from(schema.artifactVersions)
+      .where(eq(schema.artifactVersions.artifactId, file?.id ?? ""));
+    expect(version?.size).toBe(size);
+    expect((await post(app.access, "x".repeat(15 * 1024 * 1024 + 1))).status).toBe(413);
+  }, 30_000);
+
+  test("without a live connection it isn't read: the sign-in challenge, so an expired token is refreshed", async () => {
+    const { channelId } = await setup();
+    for (const bearer of [null, "aga_unknown"]) {
+      const res = await post(bearer, upload(channelId, 200_000));
+      expect(res.status).toBe(401);
+      expect(res.headers.get("www-authenticate")).toContain("resource_metadata=");
+    }
+    // An integration app sends text alone.
+    expect((await post("agi_unknown", upload(channelId, 200_000))).status).toBe(413);
+  }, 30_000);
+
+  test("large bodies are limited per person before they are read", async () => {
+    const { b, orgId, channelId } = await setup();
+    const app = await connectApp(t, b, orgId);
+    const [grant] = await t.db.select().from(schema.appGrants);
+    const rule = { limit: 60, windowMs: 600_000 };
+    for (let i = 0; i < 60; i++) await t.adapters.rateLimiter.consume(`mcp:big:${grant?.userId}`, rule);
+    const res = await post(app.access, upload(channelId, 200_000));
+    expect([res.status, Number(res.headers.get("retry-after")) > 0]).toEqual([429, true]);
+    expect((await callTool(t, app.access, "list_agents", {})).isError).toBeFalsy();
+  }, 30_000);
+});

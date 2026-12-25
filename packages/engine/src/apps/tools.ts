@@ -34,8 +34,7 @@ import { type IntegrationPrincipal, isIntegrationPrincipal } from "../integratio
 import { buildIntegrationMcpServer } from "../integrations/mcp";
 import type { Judge } from "../judge";
 import type { MachineCaller } from "../machine-hub";
-import { appWordsMeta } from "../message-origin";
-import { getMessage, listMessages, type MessageView, postPersonMessage } from "../messages";
+import { getMessage, listMessages, type MessageView } from "../messages";
 import { isAgentOnlyNotice, missedCallText } from "../notices";
 import { quietForPeople } from "../notification-producers";
 import { getMembership } from "../organizations";
@@ -46,6 +45,7 @@ import type { Talker } from "../talker";
 import { noRunReason } from "../why-no-answer";
 import { listWorkingRuns } from "../working";
 import { type AreaToolName, registerAreaTools } from "./areas";
+import { MESSAGE_FILES, postFromApp, SHOWN, type Shown } from "./files";
 import { type APP_FIRST_AGENT_TOOL_NAMES, registerFirstAgentTools } from "./first-agents-tool";
 import type { AppPrincipal } from "./grants";
 import { type APP_MANAGE_TOOL_NAMES, registerManageTools } from "./manage-tools";
@@ -134,9 +134,11 @@ const breakFences = (text: string) => text.replace(/\b(BEGIN|END)(\s+)MESSAGE\b/
 
 /**
  * The tool result: `structuredContent` with the data, and a text block that carries the same data with each
- * `untrusted_text` moved below it between `BEGIN MESSAGE <nonce>` and `END MESSAGE <nonce>` fences.
+ * `untrusted_text` moved below it between `BEGIN MESSAGE <nonce>` and `END MESSAGE <nonce>` fences. Pictures and files
+ * (`SHOWN`) follow it.
  */
-export function toolResult(data: Record<string, unknown>): CallToolResult {
+export function toolResult(out: Record<string, unknown> & { [SHOWN]?: Shown }): CallToolResult {
+  const { [SHOWN]: shown = [], ...data } = out;
   const nonce = randomBytes(6).toString("hex");
   const blocks: string[] = [];
   const strip = (value: unknown): unknown => {
@@ -160,6 +162,7 @@ export function toolResult(data: Record<string, unknown>): CallToolResult {
         type: "text",
         text: [blocks.length > 0 ? UNTRUSTED_NOTICE : "", summary, ...blocks].filter(Boolean).join("\n\n"),
       },
+      ...shown,
     ],
     structuredContent: withNotice,
   };
@@ -343,8 +346,9 @@ async function repliesOf(deps: AppsToolDeps, orgId: string, message: Message, ru
 }
 
 function attachmentsOf(deps: AppsToolDeps, orgId: string, m: Pick<Message, "meta" | "channelId" | "id">) {
-  const files = Array.isArray(m.meta?.artifacts) ? (m.meta.artifacts as { title?: unknown }[]) : [];
+  const files = Array.isArray(m.meta?.artifacts) ? (m.meta.artifacts as { id?: unknown; title?: unknown }[]) : [];
   return files.map((f) => ({
+    ...(typeof f.id === "string" ? { id: f.id } : {}),
     name: cleanUntrusted(typeof f.title === "string" ? f.title : "file", 200).text,
     url: linkTo(deps, orgId, m.channelId, m.id),
   }));
@@ -657,6 +661,7 @@ const sendInput = z
       .max(WAIT_MAX_S)
       .optional()
       .describe("Seconds to wait for the reply, 0 to 45 (default 30)"),
+    files: MESSAGE_FILES,
     idempotency_key: text(64).optional().describe("The same key sends the message once"),
   })
   .strict();
@@ -799,24 +804,12 @@ export function buildAppsMcpServer(deps: AppsToolDeps, p: AppPrincipal, version:
         channelId = (await openDm(deps.db, p.userId, p.orgId, { agentId: agent.id })).id;
       }
       const key = args.idempotency_key ?? randomBytes(12).toString("hex");
-      const message = await postPersonMessage(
-        { db: deps.db, pubsub: deps.pubsub, judge: deps.judge, talker: deps.talker, gifs: deps.gifs },
-        p.userId,
-        p.orgId,
-        channelId,
-        {
-          body,
-          threadId: args.thread_id ?? null,
-          clientId: `app:${sha256(`${p.grantId}:${key}`).slice(0, 40)}`,
-          origin: "mcp",
-          // The person's request, written by their AI: their own words when the connection holds `manage`, else
-          // relayed (`appWordsMeta`, ADR 0250 addendum of 2026-12-13). `via` keeps the "sent through" mark.
-          meta: {
-            via: { kind: "app", grantId: p.grantId, name: p.app.name, brand: p.app.brand, host: p.app.host },
-            ...appWordsMeta(p.scopes),
-          },
-        },
-      );
+      const message = await postFromApp(deps, p, channelId, {
+        body,
+        threadId: args.thread_id ?? null,
+        clientId: `app:${sha256(`${p.grantId}:${key}`).slice(0, 40)}`,
+        files: args.files,
+      });
       const [already] = await deps.db
         .select({ id: appSends.id })
         .from(appSends)

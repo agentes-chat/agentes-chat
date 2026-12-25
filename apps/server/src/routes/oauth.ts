@@ -47,8 +47,10 @@ import { vaultDepsOf } from "./app/vault";
  * `Authorization` on a cross-host redirect.
  */
 
-/** The largest MCP request body. */
+/** The largest MCP request body read before anything says who is asking. */
 export const MCP_MAX_BODY = 128 * 1024;
+/** The largest from a person's connection: files in base64, about 11 MB of them. The proxies' own cap is 16 MB. */
+export const MCP_MAX_FILES_BODY = 15 * 1024 * 1024;
 const REGISTER_MAX_BODY = 16 * 1024;
 /** A token or revocation form: a few short fields, read before anything says who is asking. */
 const FORM_MAX_BODY = 64 * 1024;
@@ -64,6 +66,8 @@ const LIMITS = {
   tokenFailures: { limit: 30, windowMs: 60_000 },
   refreshes: { limit: 60, windowMs: 3600_000 },
   mcpMinute: { limit: 120, windowMs: 60_000 },
+  /** Bodies past `MCP_MAX_BODY`, per person: each is held in memory whole. */
+  mcpFiles: { limit: 60, windowMs: 600_000 },
 };
 /**
  * The connection's second window. Ten minutes, never a day: a burst that runs past it waits minutes at most, where a
@@ -153,6 +157,48 @@ export function registerAppsRoot(app: OpenAPIHono, deps: AppDeps, options: AppsR
 
   const challenge = `Bearer resource_metadata="${urls.resourceMetadata}", scope="${APP_SCOPES.join(" ")}"`;
   const serve = mcpHandler(deps, options.version);
+  const unauthorized = (c: Context, id: unknown) =>
+    c.json(
+      {
+        jsonrpc: "2.0",
+        id,
+        error: {
+          code: -32010,
+          message: "Authorization required",
+          data: { www_authenticate: challenge },
+          _meta: { "mcp/www_authenticate": challenge },
+        },
+      },
+      401,
+      { "www-authenticate": challenge },
+    );
+  /** Which limit was hit and when it resets, in the message and in `data`, so a client waits the right time. */
+  const tooMany = (
+    c: Context,
+    id: unknown,
+    hit: { retryAfter: number; words?: string; data?: Record<string, unknown> },
+  ) =>
+    c.json(
+      {
+        jsonrpc: "2.0",
+        id,
+        error: {
+          code: -32013,
+          message: `Too many requests${hit.words ? `: at most ${hit.words}` : ""}. Try again in ${hit.retryAfter} s.`,
+          data: hit.data ?? { retry_after: hit.retryAfter },
+        },
+      },
+      429,
+      { "retry-after": String(hit.retryAfter) },
+    );
+  const bodyUpTo = (maxSize: number) =>
+    bodyLimit({
+      maxSize,
+      onError: (c) =>
+        c.json({ jsonrpc: "2.0", id: null, error: { code: -32600, message: "Request body too large" } }, 413),
+    });
+  const smallBody = bodyUpTo(MCP_MAX_BODY);
+  const filesBody = bodyUpTo(MCP_MAX_FILES_BODY);
 
   // With and without the trailing slash people paste: the resource matching accepts both.
   for (const path of ["/mcp", "/mcp/"]) {
@@ -164,11 +210,17 @@ export function registerAppsRoot(app: OpenAPIHono, deps: AppDeps, options: AppsR
     );
     app.post(
       path,
-      bodyLimit({
-        maxSize: MCP_MAX_BODY,
-        onError: (c) =>
-          c.json({ jsonrpc: "2.0", id: null, error: { code: -32600, message: "Request body too large" } }, 413),
-      }),
+      // A larger body is read only for a person's live connection, checked before a byte of it is.
+      async (c, next) => {
+        const bearer = c.req.header("authorization");
+        if (!(Number(c.req.header("content-length")) > MCP_MAX_BODY) || isIntegrationBearer(bearer))
+          return smallBody(c, next);
+        const row = await authenticateAppBearer(deps.db, bearer);
+        if (!row) return unauthorized(c, null);
+        const taken = await deps.adapters.rateLimiter.consume(`mcp:big:${row.grant.userId}`, LIMITS.mcpFiles);
+        if (!taken.allowed) return tooMany(c, null, limitHit(LIMITS.mcpFiles, taken.resetAt));
+        return filesBody(c, next);
+      },
       async (c) => {
         const text = await c.req.text();
         let parsed: unknown = null;
@@ -182,21 +234,6 @@ export function registerAppsRoot(app: OpenAPIHono, deps: AppDeps, options: AppsR
             400,
           );
         const id = parsed && typeof parsed === "object" ? ((parsed as { id?: unknown }).id ?? null) : null;
-        /** Which limit was hit and when it resets, in the message and in `data`, so a client waits the right time. */
-        const tooMany = (hit: { retryAfter: number; words?: string; data?: Record<string, unknown> }) =>
-          c.json(
-            {
-              jsonrpc: "2.0",
-              id,
-              error: {
-                code: -32013,
-                message: `Too many requests${hit.words ? `: at most ${hit.words}` : ""}. Try again in ${hit.retryAfter} s.`,
-                data: hit.data ?? { retry_after: hit.retryAfter },
-              },
-            },
-            429,
-            { "retry-after": String(hit.retryAfter) },
-          );
         // An integration app's token (ADR 0251): its own three tools as itself, never a person's grant.
         if (isIntegrationBearer(c.req.header("authorization"))) {
           const app = await authenticateIntegrationApp(deps.db, c.req.header("authorization"));
@@ -205,7 +242,7 @@ export function registerAppsRoot(app: OpenAPIHono, deps: AppDeps, options: AppsR
               `integration:bad-token:${requestLimitIp(c.req.raw.headers, deps.config.TRUSTED_PROXIES)}`,
               INTEGRATION_RATE.badTokenMinute,
             );
-            if (!bad.allowed) return tooMany(limitHit(INTEGRATION_RATE.badTokenMinute, bad.resetAt));
+            if (!bad.allowed) return tooMany(c, id, limitHit(INTEGRATION_RATE.badTokenMinute, bad.resetAt));
             return c.json({ jsonrpc: "2.0", id, error: { code: -32010, message: "Invalid app token" } }, 401, {
               "www-authenticate": 'Bearer error="invalid_token"',
             });
@@ -214,7 +251,7 @@ export function registerAppsRoot(app: OpenAPIHono, deps: AppDeps, options: AppsR
             await consumeIntegrationCall(deps.adapters.rateLimiter, app.appId);
           } catch (error) {
             if (error instanceof TooManyError)
-              return tooMany({
+              return tooMany(c, id, {
                 retryAfter: Number(error.params?.retryAfter ?? 60),
                 words: error.params?.words === undefined ? undefined : String(error.params.words),
               });
@@ -234,22 +271,7 @@ export function registerAppsRoot(app: OpenAPIHono, deps: AppDeps, options: AppsR
           return new Response(out, { status: res.status, headers });
         }
         const row = await authenticateAppBearer(deps.db, c.req.header("authorization"));
-        const unauthorized = () =>
-          c.json(
-            {
-              jsonrpc: "2.0",
-              id,
-              error: {
-                code: -32010,
-                message: "Authorization required",
-                data: { www_authenticate: challenge },
-                _meta: { "mcp/www_authenticate": challenge },
-              },
-            },
-            401,
-            { "www-authenticate": challenge },
-          );
-        if (!row) return unauthorized();
+        if (!row) return unauthorized(c, id);
         const tenMinutes = {
           limit: row.mcpCallsPer10Min ?? deps.config.APPS_MCP_CALLS_PER_10_MIN,
           windowMs: MCP_WINDOW_MS,
@@ -259,10 +281,10 @@ export function registerAppsRoot(app: OpenAPIHono, deps: AppDeps, options: AppsR
           ["t", tenMinutes],
         ] as const) {
           const r = await deps.adapters.rateLimiter.consume(`mcp:${suffix}:${row.grant.id}`, rule);
-          if (!r.allowed) return tooMany(limitHit(rule, r.resetAt));
+          if (!r.allowed) return tooMany(c, id, limitHit(rule, r.resetAt));
         }
         const principal = await appPrincipal(deps.db, row);
-        if (!principal) return unauthorized();
+        if (!principal) return unauthorized(c, id);
         const request = new Request(c.req.url, {
           method: "POST",
           headers: mcpRequestHeaders(c.req.raw.headers, parsed),
@@ -311,7 +333,7 @@ function mcpHandler(deps: AppDeps, version: string) {
       onRefused: (error) => deps.log?.warn("mcp request refused", { error }),
       services: appsServices(deps),
     },
-    { version, maxBodyBytes: MCP_MAX_BODY },
+    { version, maxBodyBytes: MCP_MAX_FILES_BODY },
   );
 }
 
