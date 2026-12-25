@@ -206,8 +206,11 @@ const RECENT_MS = 30_000;
 
 /** The control what was done says it was done to. */
 const nameIn = (did: string) => /“(.*?)”/s.exec(did)?.[1];
-/** `Bass: roots on 1 and 3, bars 1-16` is `Bass` beside a cursor. Its colleagues read it whole. */
-const partName = (part: string) => /^([^:]{2,24}): /.exec(part)?.[1] ?? part;
+/** `Bass: roots on 1 and 3, bars 1-16` is `Bass` beside a cursor, which has its agent's name. The others read it whole. */
+function partName(part: string, { name }: BrowserAgent): string {
+  const words = part.startsWith(`${name}: `) ? part.slice(name.length + 2) : part;
+  return /^([^:]{2,24}): /.exec(words)?.[1] ?? words;
+}
 
 /** `said`: words of its own, and none of what it did. `run`: the turn it was in. */
 type News = { by: string; name: string; text: string; said?: string; run?: string; at: number };
@@ -597,7 +600,7 @@ export class Tabs {
     if (first?.agentId === agentId) {
       first.called = Date.now();
       work.handle = first.handle;
-      if (command.part) void this.begin(first.tabId, agentId, partName(command.part));
+      if (command.part) void this.begin(first.tabId, agentId, partName(command.part, first.agent));
     }
     const earlier = turn.ends;
     turn.ends = undefined;

@@ -283,3 +283,19 @@ test("music an agent wrote plays by itself: nobody is waited for, its colleagues
   expect((await plan([plays("2: D4")], agent, () => working)).state).toBe("stopped");
   expect(tasks.at(-1)).toMatchObject({ kind: "quiet", handle: mine?.handle });
 });
+
+test("beside an agent's cursor stands its part alone, with neither its own name nor what more it says of it", async () => {
+  const labels: (string | undefined)[] = [];
+  const onPage = (task: PageTask) => {
+    if (task.kind === "say" && task.start) labels.push(task.words);
+    return { text: "Orders" };
+  };
+  fakeChrome({ id: 1, windowId: 9, active: true, status: "complete", url: page, incognito: false }, onPage);
+  const tabs = new Tabs(server, indicators, () => {});
+  await tabs.share(1, "https://shop.example.com", [agent], () => true);
+  for (const part of ["The bass", "Bass: roots on 1 and 3", "Dev: the bass", "Dev: Bass: roots on 1 and 3"]) {
+    const steps: PlanStep[] = [{ action: "read" }];
+    await run(tabs, { action: "plan", steps, part }, new PlanFeed(steps));
+  }
+  expect(labels.filter((words) => words !== undefined)).toEqual(["The bass", "Bass", "the bass", "Bass"]);
+});
