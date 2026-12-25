@@ -114,6 +114,8 @@ export interface ComposerWorking {
   /** The stop button's tooltip ("Parar o Theo · Esc"). */
   stopText?: ReactNode;
   onStop: () => void;
+  /** Asked before Esc stops it (the button never asks): false, not yet. Without it, Esc stops right away. */
+  confirmEsc?: () => boolean;
 }
 
 /**
@@ -977,11 +979,11 @@ export function Composer({
       setAsking(true);
       return;
     }
-    // Esc in an empty box while an agent works: stop it right away.
+    // Esc in an empty box while an agent works stops it. A held key repeats: it is one press.
     if (e.key === "Escape" && stopMode) {
       e.preventDefault();
       e.stopPropagation();
-      stop();
+      if (!e.repeat && (working?.confirmEsc?.() ?? true)) stop();
       return;
     }
     if (e.key === "Enter" && (e.shiftKey || onScreenKeyboard()) && !e.metaKey && !e.ctrlKey && !e.altKey) {

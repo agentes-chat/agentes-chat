@@ -35051,6 +35051,9 @@
   "run.stopAgent": {
     "value": "Stop {{name}}"
   },
+  "run.escAgain": {
+    "value": "Press Esc again to stop {{name}}"
+  },
   "run.stopped": {
     "value": "Stopped here"
   },

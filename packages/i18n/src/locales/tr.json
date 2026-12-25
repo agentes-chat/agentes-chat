@@ -14373,6 +14373,7 @@
     "elapsedSeconds": "{{n}} sn",
     "elapsedMinutes": "{{m}} dk {{s}} sn",
     "stopAgent": "{{name}} durdur",
+    "escAgain": "{{name}} ajanını durdurmak için yeniden Esc'ye basın",
     "stopped": "Burada durdu",
     "continueRun": "Devam et",
     "steer": {

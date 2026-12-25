@@ -13859,6 +13859,7 @@
     "elapsedMinutes": "{{m}}분 {{s}}초",
     "stopAgent": "{{name}} 중지",
     "stopAgent_female": "{{name}} 중지",
+    "escAgain": "Esc를 한 번 더 누르면 {{name}} 작업을 중지해요",
     "stopped": "여기서 멈춤",
     "continueRun": "계속",
     "steer": {

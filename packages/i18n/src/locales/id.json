@@ -13919,6 +13919,7 @@
     "elapsedMinutes": "{{m}} mnt {{s}} dtk",
     "stopAgent": "Hentikan {{name}}",
     "stopAgent_female": "Hentikan {{name}}",
+    "escAgain": "Tekan Esc sekali lagi untuk menghentikan {{name}}",
     "stopped": "Berhenti di sini",
     "continueRun": "Lanjutkan",
     "steer": {

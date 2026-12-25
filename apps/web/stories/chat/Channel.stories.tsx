@@ -663,6 +663,33 @@ export const BackgroundWorkFurtherUp: StoryObj = {
   }),
 };
 
+/** Esc pressed once while an agent works: the line in the composer says a second press stops it. */
+export const PressEscAgain: StoryObj = {
+  ...screen(`/org/${ORG_ID}/c/${ENG_ID}`, {
+    play: async (context) => {
+      const run = { type: "agent.run", threadId: null, runId: "stops", agentId: ADA_ID, status: "running" };
+      await waitFor(
+        () => {
+          channelHears(context, ENG_ID, run);
+          if (!document.querySelector('.ac-composer [data-mode="stop"]')) throw new Error("Missing the stop button");
+        },
+        { timeout: 5000 },
+      );
+      // The line leaves after two seconds: the timer the press starts never runs, so it stays for the picture.
+      const later = window.setTimeout;
+      window.setTimeout = ((then: () => void, ms?: number) =>
+        ms === 2000 ? 0 : later(then, ms)) as typeof window.setTimeout;
+      try {
+        window.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true, cancelable: true }));
+        await within(document.body).findByText(storyI18n(context).t("run.escAgain", { name: "Ada" }));
+      } finally {
+        window.setTimeout = later;
+      }
+    },
+  }),
+  tags: ["narrow", "long-text"],
+};
+
 /** More sites than the row names, one that didn't open and an address wider than a phone: what wraps and is counted. */
 const READ = [
   "www.guide.example",

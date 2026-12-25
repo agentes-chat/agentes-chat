@@ -14508,6 +14508,7 @@
     "elapsedSeconds": "{{n}}s",
     "elapsedMinutes": "{{m}}m {{s}}s",
     "stopAgent": "{{name}} stoppen",
+    "escAgain": "Druk nog eens op Esc om {{name}} te stoppen",
     "stopped": "Hier gestopt",
     "continueRun": "Doorgaan",
     "steer": {

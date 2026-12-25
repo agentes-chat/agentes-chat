@@ -30,7 +30,10 @@ const open = async (configure?: (s: ReturnType<typeof seedState>) => void) => {
   return { state, ev };
 };
 const cancels = (state: ReturnType<typeof seedState>) => state.calls.filter((c) => c.method === "agents.cancelRun");
-const esc = () => act(async () => fireEvent.keyDown(window, { key: "Escape" }));
+const esc = (from: Element | Window = window, init: KeyboardEventInit = {}) =>
+  act(async () => fireEvent.keyDown(from, { key: "Escape", ...init }));
+/** The line in the composer after a first Esc. */
+const again = () => screen().queryByText("Aperte Esc de novo para parar a Ada");
 
 describe("Parar is immediate", () => {
   test("the conversation's last row: its face in its aura, name and step, no stop of its own; the composer stops it", async () => {
@@ -71,17 +74,55 @@ describe("Parar is immediate", () => {
     expect(cancels(state)).toHaveLength(1);
   });
 
-  test("Esc with an empty composer stops right away", async () => {
+  for (const [where, from] of [
+    ["the page", () => window],
+    ["the composer", () => screen().getByRole("combobox", { name: /Mensagem para/ })],
+  ] as const)
+    test(`Esc from ${where}: the first says so beside its face, a held key is still one press, the second stops`, async () => {
+      const { state, ev } = await open();
+      await ev({ type: "agent.run", ...ids, status: "running" });
+      await settle(2);
+      const el = from();
+      if (el instanceof HTMLElement) el.focus();
+      await esc(el);
+      await esc(el, { repeat: true });
+      await settle(2);
+      expect(again()?.closest(".ac-composer")?.querySelector("[role=status] .ac-avatar--agent")).toBeTruthy();
+      expect(cancels(state)).toHaveLength(0);
+      await esc(el);
+      await settle(2);
+      expect(screen().queryByRole("dialog")).toBeNull();
+      expect(cancels(state)).toHaveLength(1);
+      expect(again()).toBeNull();
+    });
+
+  test("two seconds after the first Esc the line is gone, and the next press only says it again", async () => {
     const { state, ev } = await open();
     await ev({ type: "agent.run", ...ids, status: "running" });
     await settle(2);
     await esc();
-    await settle(2);
-    expect(screen().queryByRole("dialog")).toBeNull();
-    expect(cancels(state)).toHaveLength(1);
+    await act(() => new Promise((r) => setTimeout(r, 2100)));
+    expect(again()).toBeNull();
+    await esc();
+    expect(again()).not.toBeNull();
+    expect(cancels(state)).toHaveLength(0);
   });
 
-  test("Esc that closes a card opened under the pointer stops nothing and goes no further; the next one stops", async () => {
+  test("the first Esc was for one run: the next one that starts takes two of its own", async () => {
+    const { state, ev } = await open();
+    await ev({ type: "agent.run", ...ids, status: "running" });
+    await settle(2);
+    await esc();
+    await ev({ type: "agent.run", ...ids, runId: "r-next", status: "running" });
+    await settle(2);
+    await esc();
+    expect(cancels(state)).toHaveLength(0);
+    await esc();
+    await settle(2);
+    expect(cancels(state).map((c) => c.args[1])).toEqual(["r-next"]);
+  });
+
+  test("Esc that closes a card opened under the pointer stops nothing and goes no further; the next two stop", async () => {
     const { state, ev } = await open();
     await ev({ type: "agent.run", ...ids, status: "running" });
     await settle(2);
@@ -107,7 +148,10 @@ describe("Parar is immediate", () => {
     } finally {
       window.removeEventListener("keydown", onKey);
     }
-    await act(async () => fireEvent.keyDown(box, { key: "Escape" }));
+    await esc(box);
+    await settle(2);
+    expect(cancels(state)).toHaveLength(0);
+    await esc(box);
     await settle(2);
     expect(cancels(state)).toHaveLength(1);
   });
@@ -127,6 +171,7 @@ describe("Parar is immediate", () => {
     expect(cancels(state)).toHaveLength(0);
     // From the page itself, Esc still stops it.
     search.blur();
+    await esc();
     await esc();
     await settle(2);
     expect(cancels(state)).toHaveLength(1);
@@ -179,6 +224,7 @@ describe("Parar is immediate", () => {
     await settle(3);
     const posts = state.calls.filter((c) => c.method === "chat.post").map((c) => c.args[2] as { steer?: string });
     expect(posts.at(-1)?.steer).toBe("now");
+    await esc();
     await esc();
     await settle(2);
     expect(cancels(state)).toHaveLength(0);

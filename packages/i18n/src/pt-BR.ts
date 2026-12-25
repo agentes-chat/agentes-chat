@@ -15454,6 +15454,8 @@ export const ptBR = {
     elapsedMinutes: "{{m}} min {{s}} s",
     stopAgent: "Parar o {{name}}",
     stopAgent_female: "Parar a {{name}}",
+    escAgain: "Aperte Esc de novo para parar o {{name}}",
+    escAgain_female: "Aperte Esc de novo para parar a {{name}}",
     stopped: "Parou aqui",
     continueRun: "Continuar",
     steer: {

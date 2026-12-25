@@ -15518,6 +15518,7 @@
     "elapsedSeconds": "{{n}} s",
     "elapsedMinutes": "{{m}} min {{s}} s",
     "stopAgent": "Zatrzymaj {{name}}",
+    "escAgain": "Naciśnij Esc jeszcze raz, aby zatrzymać {{name}}",
     "stopped": "Zatrzymano tutaj",
     "continueRun": "Kontynuuj",
     "steer": {

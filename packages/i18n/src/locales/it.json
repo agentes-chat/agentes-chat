@@ -14993,6 +14993,7 @@
     "elapsedSeconds": "{{n}}s",
     "elapsedMinutes": "{{m}}m {{s}}s",
     "stopAgent": "Ferma {{name}}",
+    "escAgain": "Premi di nuovo Esc per fermare {{name}}",
     "stopped": "Fermato qui",
     "continueRun": "Continua",
     "steer": {

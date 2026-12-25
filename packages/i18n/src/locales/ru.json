@@ -15457,6 +15457,7 @@
     "elapsedSeconds": "{{n}} с",
     "elapsedMinutes": "{{m}} мин {{s}} с",
     "stopAgent": "Остановить {{name}}",
+    "escAgain": "Нажмите Esc ещё раз, чтобы остановить {{name}}",
     "stopped": "Остановлено здесь",
     "continueRun": "Продолжить",
     "steer": {

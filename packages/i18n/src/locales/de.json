@@ -14444,6 +14444,7 @@
     "elapsedMinutes": "{{m}} min {{s}} s",
     "stopAgent": "{{name}} stoppen",
     "stopAgent_female": "{{name}} stoppen",
+    "escAgain": "Drück noch einmal Esc, um {{name}} zu stoppen",
     "stopped": "Hier gestoppt",
     "continueRun": "Weiter",
     "steer": {
