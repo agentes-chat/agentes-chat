@@ -1,5 +1,4 @@
 import { type AppNotification, type NotificationActor, useApprovals } from "@agenteschat/client";
-import { returnWhen } from "@agenteschat/client/lib/agent-work";
 import { approvalDoing } from "@agenteschat/client/lib/approval-words";
 import { appCreatedLine } from "@agenteschat/client/lib/apps";
 import { WORKSPACE_COMPUTER_KIND } from "@agenteschat/client/lib/computer";
@@ -15,6 +14,7 @@ import {
   widgetNoticeOf,
   workspaceHeadline,
 } from "@agenteschat/client/lib/notifications";
+import { usageWhen } from "@agenteschat/client/lib/plan-usage";
 import type { Words } from "@agenteschat/client/lib/routine-view";
 import { teamWatchLine } from "@agenteschat/client/lib/team-watch";
 import { isPersonal } from "@agenteschat/client/lib/workspace-mode";
@@ -398,10 +398,9 @@ export function Headline({
     case "audience_narrowed":
       return k("audienceNarrowed", { name });
     case "routine_waiting_plan": {
-      // One row per plan sign-in: how many routines wait on it, and when it comes back.
       const { plan, resetsAt } = n.latest;
-      return plan && resetsAt
-        ? k("routineWaitingPlanAt", { count: n.count, plan, when: returnWhen(t, i18n.language, resetsAt) })
+      return plan && resetsAt && Date.parse(resetsAt) > Date.now()
+        ? k("routineWaitingPlanAt", { count: n.count, plan, when: usageWhen(t, i18n.language, resetsAt) })
         : k("routineWaitingPlan", { name });
     }
     case "plan_reset_unknown":
