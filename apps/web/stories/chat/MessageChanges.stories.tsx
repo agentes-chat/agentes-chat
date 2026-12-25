@@ -4,7 +4,7 @@ import { userEvent, within } from "storybook/test";
 import { withChatPrefs } from "../../test/fake-api";
 import { openThreads, withMessageChanges } from "../../test/fakes/message-changes";
 import { ENG_ID, ORG_ID, screen, storyI18n } from "../app";
-import { dialogOpen, onPage, rightClick } from "../plays";
+import { dialogOpen, messageMenu, onPage } from "../plays";
 
 const meta = {
   title: "Web/Chat/Message changes",
@@ -25,7 +25,7 @@ const changed = { state: withMessageChanges, prepare: (api: ApiClient) => openTh
 
 type Context = { loaded: Record<string, unknown> };
 const choose = async (context: Context, id: string, key: "contextMenu.edit" | "contextMenu.delete") => {
-  await rightClick(await words(id));
+  await messageMenu(await words(id));
   const item = await page().findByRole("menuitem", { name: storyI18n(context).t(key) }, { timeout: 5000 });
   await userEvent.click(item);
 };
@@ -58,7 +58,7 @@ export const Compact: StoryObj = screen(ENG, {
 export const Menu: StoryObj = screen(ENG, {
   ...changed,
   play: async (context) => {
-    await rightClick(await words("mine"));
+    await messageMenu(await words("mine"));
     await page().findByRole("menuitem", { name: storyI18n(context).t("contextMenu.delete") }, { timeout: 5000 });
   },
 });

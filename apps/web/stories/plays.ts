@@ -96,6 +96,23 @@ export async function rightClick(element: Element) {
   );
 }
 
+/** Opens the menu of a message (`element`, in its row): a right click, or a phone's long press on a touch screen. */
+export async function messageMenu(element: Element) {
+  if (matchMedia("(pointer: coarse)").matches) {
+    const box = element.getBoundingClientRect();
+    element.dispatchEvent(
+      new PointerEvent("pointerdown", {
+        bubbles: true,
+        pointerType: "touch",
+        isPrimary: true,
+        clientX: box.left + box.width / 2,
+        clientY: box.top + box.height / 2,
+      }),
+    );
+  }
+  await rightClick(element);
+}
+
 /**
  * `openMenu` for a trigger a phone's window may not reach: brought to the window's middle first, so the menu shows.
  * `block: "nearest"` for one in a bar that slides sideways (a toolbar): only the bar moves, the page stays.
