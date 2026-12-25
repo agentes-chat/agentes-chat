@@ -8562,6 +8562,9 @@ export const en = {
       of: "of {{amount}}",
       budget: "Monthly budget",
     },
+    duplicate: "Duplicate {{name}}",
+    /** What the person who copied the agent may not give the copy: "Mailbox and AI account". */
+    duplicateLeft: "Left out of the copy: {{what}}.",
     copyHandle: "Copy @{{handle}}",
     copied: "@{{handle}} copied.",
     /**
@@ -11055,6 +11058,13 @@ export const en = {
     activity: "Activity",
     noActivity: "Nothing yet.",
     discussion: "Discussion",
+    /** An open task nobody touched for a month: beside who has it, and how many there are, in the page's counts. */
+    idle: {
+      chip_one: "Idle for {{count}} day",
+      chip_other: "Idle for {{count}} days",
+      count_one: "{{count}} idle",
+      count_other: "{{count}} idle",
+    },
     /** Over the board: tasks the sidebar's count stands for that the board doesn't show; a button for each follows. */
     unreadElsewhere_one: "{{count}} task with unread messages isn't shown here.",
     unreadElsewhere_other: "{{count}} tasks with unread messages aren't shown here.",
@@ -13080,6 +13090,8 @@ export const en = {
     delete: "Delete",
     saved: "Event saved.",
     grid: "Calendar grid",
+    /** The reader's own Google Calendar, shown among the events: Google changes it, never this app. */
+    external: { open: "Open in Google Calendar", reconnect: "Reconnect Google Calendar" },
     location: "Location",
     series: {
       editTitle: "Change recurring event",
@@ -18281,6 +18293,7 @@ export const en = {
       list_calendars: "List calendars",
       events_list: "List events",
       list_events: "List events",
+      get_event: "See event",
       find_event: "Find event",
       events_get: "See event",
       find_free_slots: "Find free time",
@@ -24864,6 +24877,10 @@ export const en = {
     list_events: {
       label: "View calendar",
       description: "Lists events.",
+    },
+    get_event: {
+      label: "View event",
+      description: "Reads an event's place or meeting link and description.",
     },
     find_free_time: {
       label: "Find free time",
