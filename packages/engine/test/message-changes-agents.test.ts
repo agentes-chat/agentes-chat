@@ -216,7 +216,7 @@ describe("a run at work", () => {
     });
     id = (await post("@dev publica a nota")).id;
     await drain();
-    expect(read[1]).not.toContain("deleted a message");
+    expect(read[1]).not.toMatch(/(deleted|edited|brought back) a message/);
     expect(read[2]).toContain("deleted a message you were working on");
     expect(read[3]).toContain("It counts again: do what it asks. It reads: @dev publica a nota");
     expect(await said()).toEqual(["Pronto."]);
