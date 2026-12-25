@@ -102,6 +102,11 @@ try {
   );
   const third = await ask(2, "click Selecionar título Reserve pelo site @ 3rd");
   assert(third.isError && third.content.includes("no 3rd"), third.content);
+  // One more like many that stay as they were: only that one is new, and how many there are now is told with it.
+  await ask(2, Array(6).fill("click Clipe\nclick Duplicar").join("\n"));
+  const more = await ask(2, "click Clipe\nclick Duplicar");
+  show("one more", more);
+  assert(more.content.includes('button "Selecionar título Até já": 8 in all, 7 there before'), more.content);
   // What a button shows is told when its name says something else, and it is found by that.
   const captions = await ask(3, "read");
   assert(captions.content.includes('button "Editar legenda 1" showing "0:00 Bom dia, pessoal."'), captions.content);

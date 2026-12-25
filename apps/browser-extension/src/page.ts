@@ -1215,8 +1215,12 @@ function read(
   const controls = new Map<string, string>();
   let used = 0;
   let more = all.length > LISTED;
-  const names = new Set(all.map((el) => controlKey(page.kind(el), page.label(el))));
-  const inside = mapLines(site, names, seat.told);
+  const names = new Map<string, number>();
+  for (const el of all) {
+    const name = controlKey(page.kind(el), page.label(el));
+    names.set(name, (names.get(name) ?? 0) + 1);
+  }
+  const inside = mapLines(site, new Set(names.keys()), seat.told);
   const map = inside.length
     ? `\nNot on the page now, and what opens or brings it. Name what is opened, and what opens it is clicked first. What is brought comes with your own click:\n${inside.join("\n")}`
     : "";
@@ -1259,8 +1263,19 @@ function read(
     const added = text.filter((line) => !old.has(line) && !mine.has(clean(line)));
     const lost = before.text.filter((line) => !kept.has(line));
     void seat.cursor.skim(own ?? elements(drawn.map(([ref]) => ref)));
+    // What is new says nothing of how many there are, with others of its name that stayed as they were.
+    const called = (rows: typeof drawn) =>
+      rows.flatMap(([ref]) => {
+        const entry = seat.refs.get(ref);
+        return entry ? [keyOf(entry)] : [];
+      });
+    const told = called(drawn);
+    const counts = [...new Set(called(drawn.filter(([ref]) => !before.controls.has(ref))))].flatMap((name) => {
+      const [of = 0, here] = [names.get(name), told.filter((one) => one === name).length];
+      return of > here ? [`${name}: ${of} in all, ${of - here} there before`] : [];
+    });
     const parts = [
-      drawn.length && `Controls new or changed:\n${drawn.map(([, line]) => line).join("\n")}`,
+      drawn.length && `Controls new or changed:\n${[...drawn.map(([, line]) => line), ...counts].join("\n")}`,
       gone.length && `Controls gone: ${gone.slice(0, 40).join(" ")}${gone.length > 40 ? " and more" : ""}`,
       added.length && `Text added:\n${added.join("\n")}`,
       lost.length && `Text gone:\n${lost.slice(0, 12).join("\n").slice(0, 600)}`,
