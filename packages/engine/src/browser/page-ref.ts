@@ -92,7 +92,7 @@ export function teamLine(meta: Record<string, unknown> | null | undefined): stri
   const { team, own, names } = sharedWith(meta);
   if (!names) return "";
   const sent = `the person sent this same request, at the same time, to you and to ${names}, each in their own conversation.`;
-  const takes = `Your first call is # and that piece, then the lines that do all of it, from opening its place to its last detail, and wait team as its last line. The browser tells you at once if a colleague has that piece, and what each of them is on.`;
+  const takes = `Your first call is # and the name of that piece alone, in at most four words of the person's language, then the lines that do all of it, from opening its place to its last detail, and wait team as its last line. The browser tells you at once if a colleague has that piece, and what each of them is on.`;
   const divided = own.part || team.some(({ part }) => part);
   if (!divided)
     return `\n(${sent} You all start now, and nobody divides the work for you: the finished result needs several pieces, from its beginning to its end. Take one piece, the one that fits what you do, that you can do without waiting for a colleague's, and leave the others theirs: never two joined together. ${takes} ${TOGETHER})`;
