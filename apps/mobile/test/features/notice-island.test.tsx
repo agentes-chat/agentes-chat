@@ -2,7 +2,7 @@ import { afterEach, expect, test } from "bun:test";
 import { ISLAND_LIFE_MS } from "@agenteschat/client/lib/island";
 import { act } from "react";
 import { notification } from "../../../web/test/fakes/notifications";
-import { ADA_ID, ENG_ID, on, settle, show, words } from "../render";
+import { ADA_ID, ENG_ID, settle, show, words } from "../render";
 
 const { given, goTo } = await import("../native");
 const { CALL_BAR, holdCallBar } = await import("../../src/features/calls/bar");
@@ -41,13 +41,18 @@ test("over a call what waits on me shows for its seconds, then rests out of sigh
   expect(document.querySelector("[role=button]")).toBeNull();
 });
 
-test("a notice stands under the bar of a call, never on its microphone and Leave", async () => {
-  await show(<NoticeIsland />);
+test("a notice stands under the bar of a call, never on its microphone and Leave, nor small beside the camera", async () => {
+  const { SafeAreaInsetsContext } = await import("react-native-safe-area-context");
+  await show(
+    <SafeAreaInsetsContext.Provider value={{ top: 59, bottom: 34, left: 0, right: 0 }}>
+      <NoticeIsland />
+    </SafeAreaInsetsContext.Provider>,
+  );
   await path("/");
   await act(async () => island.arrive(question));
   await settle();
   const top = () => {
-    let at: Element | null = on().getByText(/Which color/);
+    let at: Element | null = document.querySelector("[role=button]");
     for (; at; at = at.parentElement) {
       const style = StyleSheet.flatten(given.get(at)?.style) ?? {};
       if (style.zIndex) return style.top;
@@ -61,4 +66,12 @@ test("a notice stands under the bar of a call, never on its microphone and Leave
   expect(top()).toBe(alone + CALL_BAR);
   await act(async () => gone());
   expect(top()).toBe(alone);
+  await act(async () => island.tick(ISLAND_LIFE_MS));
+  // Beside the camera, over the status bar, whose colors a call's bar changes.
+  expect(top()).toBeLessThan(59);
+  await act(async () => {
+    gone = holdCallBar();
+  });
+  expect(top()).toBeGreaterThanOrEqual(59 + CALL_BAR);
+  await act(async () => gone());
 });

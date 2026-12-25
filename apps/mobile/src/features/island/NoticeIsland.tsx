@@ -143,14 +143,14 @@ export function NoticeIsland() {
     if (snap.items.length) haptics.medium();
   }, [snap.seq, snap.items.length]);
 
-  const camera = os === "ios" && insets.top >= CAMERA_INSET;
+  // Never on the call's own buttons, nor on its green beside the camera: with a call on, all of it is under its bar.
+  const call = useCallBarRoom();
+  const camera = os === "ios" && insets.top >= CAMERA_INSET && call === 0;
   // A folded phone keeps the whole overlay on one side of the hinge (ADR 0212). Only a waiting reminder
   // shares a line with the camera. The preview and actions always start below the safe area.
   const room = camera ? null : foldRoom;
   const width = windowWidth - (room ? room.left + room.right : 0);
   const shape: IslandShape = open ? "open" : small ? "small" : "pill";
-  // Never on the call's own buttons: with a call on, the island starts under its bar.
-  const call = useCallBarRoom();
   const top = islandTop(shape, insets.top + call, camera, os);
   // Open, it stops above the bottom edge, or above the keyboard while one is up, and scrolls inside: long choices and
   // a reply's field never run off the screen or under the keys.
