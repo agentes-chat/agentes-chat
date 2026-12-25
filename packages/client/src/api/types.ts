@@ -2951,7 +2951,10 @@ export interface Approval {
   email?: ApprovalEmail | null;
   /** Why it asks (ADR 0053 §8): what the agent found and why this action. Shown above the action. */
   why?: string | null;
-  /** Asked while nobody watched: by a routine (its name) or by an unattended run. Null: a person was there. */
+  /**
+   * Asked while nobody watched: by a routine (its name) or by an unattended run. Null: a person was there, or an email
+   * is behind it, which its card shows.
+   */
   origin?: ApprovalOrigin | null;
   /**
    * An outsider's email led to it and it may hold something from inside the workspace: it is approved only where all of
@@ -3049,6 +3052,18 @@ export interface ApprovalEmail {
   body: string;
   /** The message it answers or forwards (its sender may be unknown). */
   original: { subject: string; from: string | null } | null;
+  /** The files that leave with it; absent from an older server. */
+  files?: ApprovalEmailFile[];
+}
+
+export interface ApprovalEmailFile {
+  /** The Drive's, which whoever reads the card may not see; null: one the forwarded message came with. */
+  id: string | null;
+  /** The version that leaves; null for a file people edit live, which opens as it is now. */
+  version: number | null;
+  /** As it is attached, its extension included. */
+  name: string;
+  size: number;
 }
 
 /** Who asked when nobody was watching (`approvals.origin`). */
@@ -5408,6 +5423,13 @@ export interface Issue {
   /** The GitHub issue or pull request it is about: only a link, nothing syncs. */
   githubUrl: string | null;
   artifacts: { id: string; title: string; createdBy: Actor }[];
+  /** Visible open work linked to this task by a handoff or a child assignment. */
+  downstream?: {
+    number: number;
+    title: string;
+    agentId: string;
+    state: "running" | "waiting_approval" | "waiting_input" | "in_review";
+  }[];
   work?: IssueWork | null;
   /** Background work stopped on something (ADR 0121): a badge, the card stays in its stage. */
   blocked?: { reason: string; since: string; text?: string } | null;
@@ -5745,14 +5767,16 @@ export type RoutineState =
   | "failing"
   | "needs_webhook";
 
-/** Why the server paused a routine (the app says it, with its one-tap fix); null: a person paused it. */
+/** Why a routine paused with no person pausing it (the app says it, with its one-tap fix); null: a person did. */
 export type RoutinePausedReason =
   | "creator_left"
   | "creator_no_access"
   | "agent_archived"
   | "agent_not_in_channel"
   | "audience"
-  | "failing";
+  | "failing"
+  /** Its agent ended it: the one thing it waited for happened. */
+  | "done";
 
 export interface Routine {
   id: string;
@@ -9150,7 +9174,9 @@ export type NotificationKind =
   /**
    * ADR 0137: someone asked the right hand for a change only others decide and sent it ("Pedir a um admin"). Waiting;
    * `source.proposalId` (or `source.messageId` for a new agent's card), `source.agentId` and `label` the agent,
-   * `latest.text` why. Done once someone decides.
+   * `latest.text` why. Done once someone decides. Also a card an agent posted, quietly, for who may answer it: a team,
+   * an app to connect or a skill to install (`source.action` `team_proposal`, `connect_app`, `install_skill`), `label`
+   * the app or the skill, `latest.agents` how many agents, answered at `source.messageId` (`isCardAsk`).
    */
   | "change_request"
   | "proposal_waiting"
@@ -9290,7 +9316,7 @@ export interface NotificationSource {
   handoffId?: string;
   /** `change_request`: the proposal to decide. */
   proposalId?: string;
-  /** `change_request` of a right hand's card of a workspace change (`messageId`): the action. */
+  /** `change_request` of a right hand's card of a workspace change (`messageId`): the action; else the card's kind. */
   action?: string;
   /** `browser_handoff`: the agent's screen it is on, when not its browser (ADR 0058: `desktop`). */
   screen?: ScreenKind;
@@ -9388,6 +9414,8 @@ export interface NotificationLatest {
   limitFrom?: string;
   /** `usage_limit`: this month's requests; `computer_down`, `computer_back`: the runs that waited for the computer. */
   runs?: number;
+  /** `change_request` of a team's card: how many agents it proposes. */
+  agents?: number;
   /** `usage_limit`: the share of the requests made with the agent named in `title`. */
   share?: number;
   /** A reminder of what was left unread: how many things still wait on the person, this one included. */
@@ -9875,6 +9903,10 @@ export interface EndedTask {
   finishedAt: string;
   /** Stopped by a person: who, and the agent that stopped it at their word (the right hand). */
   stoppedBy: { userId: string; name: string; agentId?: string } | null;
+  /** It stopped for lack of credit (absent on an older server). */
+  stopped?: "credit" | null;
+  /** You may continue it (`working.continueTasks`); false too for one that Continue can't take on. */
+  canContinue?: boolean;
 }
 
 /** A task's steps (`GET …/task-manager/{runId}/steps`): the chat chip's fields per call, how each ended. */
@@ -9895,6 +9927,11 @@ export interface HiddenTasks {
 export interface TaskManagerView {
   tasks: ManagedTask[];
   ended: EndedTask[];
+  /**
+   * What stopped for lack of credit that you may continue and `ended` leaves out: before `since`, or past its maximum
+   * (absent on an older server).
+   */
+  stoppedEarlier?: EndedTask[];
   /** Absent on an older server. */
   hidden?: HiddenTasks;
   /** Computers with turns running or waiting for room (absent on an older server). */
@@ -11305,7 +11342,8 @@ export interface AgentEmailItem {
   releasable?: boolean;
   /** It came in and I haven't opened its conversation since. */
   unread?: boolean;
-  attachments: { name: string; size: number }[];
+  /** `id` and `version` (null: open it as it is now): the Drive's, on what the agent attached. */
+  attachments: { id?: string; version?: number | null; name: string; size: number }[];
   /** The person who approved it, or `itself`; null for one that came in. */
   sentBy: "itself" | { userId: string } | null;
 }

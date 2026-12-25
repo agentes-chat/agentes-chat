@@ -4417,6 +4417,8 @@
     "resumed": "{{agent}}が作業を再開しました",
     "ended": "この作業は再開前に終了しました",
     "canceled": "キャンセルしました。上限がリセットされても実行されません。",
+    "tryNow": "今すぐ試す",
+    "trying": "試しています",
     "dontRun": "実行しない",
     "dontRunThese": "この{{count}}件を実行しない",
     "dontRunHint": "キャンセルします。上限がリセットされても何も実行されません",
@@ -4636,6 +4638,7 @@
       "updated": "ルーティン<b>{{name}}</b>の{{fields}}を変更しました",
       "updated_paused": "ルーティン<b>{{name}}</b>を一時停止しました",
       "updated_resumed": "ルーティン<b>{{name}}</b>を再開しました",
+      "updated_ended": "ルーティン<b>{{name}}</b>を終了しました: 目的を達成しました",
       "deleted": "ルーティン<b>{{name}}</b>を削除しました"
     },
     "channel": {
@@ -5188,9 +5191,11 @@
     "inWorkspace": "ワークスペース内",
     "notInChannel": "チャンネル外",
     "everyone": "この会話の全員（人とエージェント）",
-    "offer": "{{name}}はチャンネルにいないため、メンションが届きません。",
+    "offer": "{{name}}はこのチャンネルにいません。",
     "add": "チャンネルに追加",
     "dismiss": "今はしない",
+    "askOnce": "一度だけ聞く",
+    "askOnceOn": "{{name}}はこのメッセージにだけ返信します。",
     "added": "{{name}}がチャンネルに参加しました。"
   },
   "adminAsk": {
@@ -5339,7 +5344,7 @@
       "personalEmptyText": "これらの項目はあなただけに表示され、エージェントはあなたが頼んだときだけ使います。",
       "teamEmpty": "パスワードを回さずにログインを共有",
       "teamEmptyPersonal": "共有ログインを一か所にまとめましょう",
-      "teamEmptyText": "ログイン、キー、連絡先を一度保存し、使えるエージェントを選びましょう。",
+      "teamEmptyText": "ログイン、キー、証明書、連絡先を一度保存し、使えるエージェントを選びましょう。",
       "sharedEmpty": "あなたと共有されたものはまだありません",
       "sharedEmptyText": "誰かがチームのログインやキーをあなたと共有すると、ここに表示されます。",
       "sharedEmptyTextPersonal": "ここにいる誰かがログインやキーをあなたと共有すると、ここに表示されます。"
@@ -5370,17 +5375,21 @@
     "kind": {
       "login": "ログイン",
       "key": "キー",
+      "certificate": "証明書",
       "contact": "連絡先",
       "loginText": "Webサイトのユーザー名とパスワード",
       "keyText": "エージェントがコマンドで使うキー",
+      "certificateText": "エージェントがコマンドで署名やログインに使うファイル",
       "contactText": "エージェントがフォームに入力する情報"
     },
     "kindPlural": {
       "login": "ログイン",
       "key": "キー",
+      "certificate": "証明書",
       "contact": "連絡先",
       "loginTitle": "ログイン",
       "keyTitle": "キー",
+      "certificateTitle": "証明書",
       "contactTitle": "連絡先"
     },
     "scope": {
@@ -5397,6 +5406,7 @@
       "loginPlaceholder": "会社のメール",
       "loginPlaceholderPersonal": "個人のメール",
       "keyPlaceholder": "決済のキー",
+      "certificatePlaceholder": "会社の証明書",
       "contactPlaceholder": "請求先情報",
       "website": "Webサイト",
       "websitePlaceholder": "app.example.com",
@@ -5408,11 +5418,16 @@
       "keyNameHelp": "エージェントはコマンドでこの名前を使ってキーを使います。",
       "keyNamePlaceholder": "ACME_API_KEY",
       "value": "値",
+      "certificateFile": "証明書ファイル",
+      "certificatePassword": "証明書のパスワード",
+      "certificatePasswordPlaceholder": "ある場合",
+      "certificateNameHelp": "エージェントはコマンドでこの名前を使って証明書を使います。使うたびに承認を待ちます（確認しない設定のエージェントを除く）。",
       "description": "エージェントへのメモ",
       "descriptionHelp": "いつ、何のために使うかを書きます。エージェントはこれを読んで正しいものを選びます。",
       "descriptionPlaceholder": {
         "login": "投稿の公開に使っているアカウント",
         "key": "決済サービス用、テストモード",
+        "certificate": "デスクトップアプリのリリース前の署名用",
         "contact": "会社の請求書に使う"
       }
     },
@@ -5443,6 +5458,7 @@
       "keyName": "大文字、数字、_を使い、英字で始めてください。例: `ACME_API_KEY`",
       "password": "パスワードを入力してください。",
       "value": "値を入力してください。",
+      "certificate": "証明書のファイルを選んでください。",
       "contact": "少なくとも1つの項目を入力してください。"
     },
     "item": {
@@ -5450,7 +5466,7 @@
       "missingText": "{{source}}にもうありません。戻るまでエージェントは使えません。",
       "editIn": "{{source}}で編集してください。変更は次回の同期でここに反映されます。",
       "unreadable": "この連絡先の情報はここでは読み取れません。管理している人がもう一度入力して保存できます。",
-      "ownFirst": "{{name}} が複数あります。エージェントがあなたのために作業するときは、あなたの個人用キーを使います。",
+      "ownFirst": "{{name}} が複数あります。エージェントがあなたのために作業するときは、あなたの個人用のものを使います。",
       "hidden": "非表示",
       "endsIn": "末尾{{hint}}",
       "noValue": "保存されていません",
@@ -6043,6 +6059,7 @@
     },
     "titles": {
       "run_code": "コマンドを実行",
+      "certificate": "証明書{{name}}を使う",
       "clone_coding_project": "プロジェクトをクローンして追加",
       "upload_file": "{{path}}をDriveに送信",
       "run_skill_script": "スキル {{skill}} を使う",
@@ -6338,6 +6355,8 @@
       "proposalAppliedAuto_other": "{{count}}件の改善が自動で適用されました",
       "changeRequestAgent": "<b>{{name}}</b>が新しいエージェントを依頼しています：<b>{{agent}}</b>",
       "changeRequestAction": "<b>{{name}}</b>がワークスペースの変更を依頼しています",
+      "changeRequestTeam_other": "<b>{{name}}</b>が<b>エージェント{{count}}体</b>のチームを提案しています",
+      "changeRequestSkill": "<b>{{name}}</b>がスキル<b>{{skill}}</b>のインストールを依頼しています",
       "approvalCover": "<b>{{name}}</b>が「代わりに承認する人」にあなたを選びました",
       "approvalCoverDeclined": "<b>{{name}}</b>はあなたの代わりに承認しなくなりました",
       "approvalCoverEnded": "<b>{{name}}</b>があなたの代わりに承認する人を解除しました",
@@ -7716,6 +7735,7 @@
     "leftOutBy_female": "{{name}}が見送り",
     "leftOut": "見送り",
     "reviewLine": {
+      "noReviewLegacy": "その時点では変更内容を確認できませんでした。",
       "noAnswer": "確認からこの件についての回答がありませんでした。",
       "leftOut": "確認の結果、今は適用する理由がないと判断されました。",
       "ruleRefused": "追加されるはずのルールは、内容のチェックで拒否されました。",
@@ -9099,7 +9119,7 @@
     },
     "vault_read": {
       "label": "Vaultを見る",
-      "description": "Vaultが共有しているログイン、キー、連絡先を見て使います。保存されたパスワードを入力し、保存されたキーを使いますが、どちらも見ることはありません。"
+      "description": "Vaultが共有しているログイン、キー、証明書、連絡先を見て使います。保存されたパスワードを入力し、保存されたキーを使いますが、どちらも見ることはありません。"
     },
     "vault_write": {
       "label": "Vaultの連絡先を編集",
@@ -9383,6 +9403,7 @@
     },
     "work": {
       "label": "{{name}}の作業",
+      "downstream": "委任した作業",
       "runningTitle": "{{name}}が作業中です",
       "waitingTitle": "{{name}}があなたを待っています",
       "finishedTitle": "{{name}}が完了しました",
@@ -9516,10 +9537,8 @@
     "unreadElsewhere_other": "未読メッセージのあるタスク{{count}}件は、ここに表示されていません。",
     "conversation": {
       "button": "会話",
-      "toggle_other": "会話、{{count}} 件のメッセージ",
       "title": "タスクの会話",
       "messages_other": "{{count}} 件のメッセージ",
-      "open": "開く",
       "start": "タスクについて話す",
       "close": "会話を閉じる"
     },
@@ -10183,7 +10202,8 @@
       "agent_archived": "一時停止: エージェントがアーカイブされました",
       "agent_not_in_channel": "一時停止: エージェントがチャンネルにいなくなりました",
       "audience": "一時停止: 作成した人がエージェントに話しかけられなくなりました",
-      "failing": "一時停止: 5回連続で失敗しました"
+      "failing": "一時停止: 5回連続で失敗しました",
+      "done": "終了: 目的を達成しました"
     },
     "fix": {
       "add_agent": "エージェントをチャンネルに追加",
@@ -10221,6 +10241,7 @@
       "waitingApproval": "あなたの承認待ち",
       "waitingComputer": "コンピューターを待機中",
       "waitingAi": "待機中: エージェントのAIがコンピューターで動作できません",
+      "waitingAiBack": "待機中: エージェントがAIを再び使えるようになったら実行します",
       "waitingPlan": "プランを待っています",
       "waitingBudget": "予算の更新を待っています",
       "reported": "見つけたことを報告しました",
@@ -10242,6 +10263,7 @@
       "stale": "予定時刻を過ぎました: コンピューターの復帰が遅すぎました",
       "waiting_plan_late": "予定時刻を過ぎました: プランのリセットが遅すぎました",
       "waiting_budget_late": "予定時刻を過ぎました: 予算の更新が遅すぎました",
+      "ai_late": "予定時刻を過ぎました: エージェントに使えるAIがないままでした",
       "stopped": "誰かが停止しました",
       "stoppedBy": "{{name}}が停止しました",
       "declined": "今回は実行しませんでした：プランの持ち主が「いいえ」と答えました",
@@ -14984,7 +15006,7 @@
     "cancelled": "接続はキャンセルされました。何も変更されていません。",
     "expired": "このリンクは期限切れです。「アプリ」からやり直してください。",
     "used": "このリンクはすでに使われています。接続されなかった場合は、「アプリ」からやり直してください。",
-    "otherAccount": "開始したアカウントで完了してください。このブラウザは別のアカウントでログインしています。",
+    "otherAccount": "開始したアカウントでやり直してください。このブラウザは別のアカウントでログインしています。",
     "failed": "接続できませんでした。しばらくしてからもう一度お試しください。"
   },
   "repos": {
@@ -17782,6 +17804,8 @@
       "accountStart": "コンピューターがログインを開始できませんでした。電源が入っているか確認して、もう一度お試しください。",
       "accountInUse": "そのアカウントはすでに別のエージェントのために考えています。",
       "noAiYet": "まだAIが接続されていません。",
+      "noSummaryAi": "チャットの要約にはAPIキーが必要です。管理者がワークスペースの設定で追加できます。",
+      "nothingToSumUp": "ここには要約する内容がありません。",
       "filePurged": "このファイルは30日以上前に削除されたため、元に戻せません。",
       "looksSecret": "パスワードかキーのようです。ここにいる全員に見えてしまいます。代わりに、非公開でリクエストするようエージェントに頼んでください。",
       "blockSpec": "このブロックのパーツか数式に誤りがあるため、表示できません。直してからもう一度お試しください。",
@@ -17922,6 +17946,9 @@
       "titleNoLetters": "タイトルには文字か数字が必要です。",
       "lockAdminsOnly": "ページをロックできるのは管理者だけです。"
     },
+    "forwardGone": "このメッセージはもうないか、表示する権限がありません。",
+    "forwardConfidential": "機密メッセージは転送できません。",
+    "forwardNothing": "このメッセージには転送できる内容がありません。",
     "replyGone": "返信先のメッセージはもうありません。",
     "media": {
       "off": "このワークスペースではGIFとステッカーがオフになっています。",
@@ -18086,7 +18113,8 @@
       "notRestartable": "この回答はすでに始まっていたため、やり直せません。メッセージをもう一度送ってください。",
       "notRestartableVoice": "この回答はすでに始まっていたため、やり直せません。メッセージをもう一度録音してください。",
       "cancelForbidden": "止められるのは、依頼した人、エージェントのオーナー、または管理者だけです。",
-      "answerForbidden": "これができるのは、依頼した人、エージェントのオーナー、または管理者だけです。"
+      "answerForbidden": "これができるのは、依頼した人、エージェントのオーナー、または管理者だけです。",
+      "retryMayCharge": "今試すと、プランの持ち主の有料利用分を使う可能性があります。作業は上限がリセットされると再開します。"
     },
     "artifact": {
       "fileTooLarge": "ファイルが1ファイルあたりの上限{{max}}を超えています。",
@@ -18263,7 +18291,10 @@
       "notHttps": "https://で始まるアドレスを使ってください",
       "keyNameInvalid": "名前には大文字、数字、_を使ってください。例: `ACME_API_KEY`",
       "keyNameReserved": "この名前は予約されています。別の名前を選んでください。",
-      "keyNameTaken": "この名前のキーはすでに保存されています。",
+      "keyNameTaken": "この名前はここですでに使われています。",
+      "certificatePasswordName": "{{name}}は証明書{{certificate}}のパスワードに使う名前です。両方をここに保存することはできません。別の名前にしてください。",
+      "certificateType": ".pfx、.p12、.pemのいずれかのファイルを選んでください。",
+      "certificateTooLarge": "このファイルは大きすぎます（最大32 KB）。",
       "contactEmpty": "少なくとも1つの項目を入力してください。",
       "teamNeedsPermission": "チームの項目を保存できるのは、認証情報を管理する人だけです。",
       "externalReadOnly": "これはパスワードマネージャーから来ています。そちらで変更してください。",
@@ -20115,7 +20146,7 @@
       "members": "ワークスペースにいる人。",
       "invites": "誰が参加でき、何を受け取るか。",
       "roles": "各ロールは権限、チャンネル、エージェントを追加します。",
-      "vault": "エージェントのパスワード、キー、連絡先。パスワードを見ることはありません。",
+      "vault": "エージェントのパスワード、キー、証明書、連絡先。パスワードを見ることはありません。",
       "access": "各エージェントが使えるもの。アプリごとに1つのレベル。",
       "connectors": "チーム用、またはあなた専用に接続するアプリとMCPサーバー。",
       "skills": "エージェントが必要なときに開く指示。",
@@ -20634,6 +20665,18 @@
     },
     "empty": "この期間のAI利用はありません。"
   },
+  "forward": {
+    "action": "転送",
+    "title": "メッセージを転送",
+    "from": "<who/> から転送",
+    "search": "メンバー、エージェント、チャンネル",
+    "to": "転送先",
+    "comment": "コメントを書く",
+    "most": "一度に転送できるのは {{count}} 件の会話までです。",
+    "sentTo": "{{names}} に転送しました",
+    "sentToMany_other": "{{count}} 件の会話に転送しました",
+    "failed": "{{names}} には転送できませんでした。{{reason}}"
+  },
   "usageShare": {
     "title": "共有",
     "picture": "画像",
@@ -20998,9 +21041,8 @@
       "provider_timeout": "{{provider}}から時間内に応答がありませんでした。",
       "provider_unreachable": "こちらのサーバーから{{provider}}への接続に失敗しました。"
     },
-    "continueInThread": "スレッドで続ける",
-    "continueInThisThread": "このスレッドで続ける",
-    "backToMain": "メインチャットで続ける",
+    "postInThread": "進捗をスレッドに投稿",
+    "postInMain": "進捗をチャットに投稿",
     "moveFailed": "現在、このタスクは移動できません。",
     "viewQuestion": "質問を見る",
     "viewApproval": "リクエストを見る",
@@ -21904,7 +21946,7 @@
     },
     "vault_list": {
       "label": "Vaultを確認",
-      "description": "エージェントと共有されているログイン、キー、連絡先を一覧にします。パスワードやキーは含みません。"
+      "description": "エージェントと共有されているログイン、キー、証明書、連絡先を一覧にします。パスワードやキーは含みません。"
     },
     "vault_save": {
       "label": "Vaultに保存",
@@ -23516,6 +23558,7 @@
       "stopped": "あなたが停止",
       "stoppedBy": "{{name}}が停止",
       "failed": "完了できませんでした",
+      "noCredit": "クレジット切れで停止",
       "returnCanceled": "フォローアップを取り消し済み",
       "returnCanceledYou": "あなたがフォローアップを取り消しました",
       "returnCanceledBy": "{{name}}がフォローアップを取り消しました"

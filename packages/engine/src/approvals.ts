@@ -58,7 +58,8 @@ import type { MemoryJudging } from "./context/items";
 import { ConflictError, ForbiddenError, NotFoundError } from "./errors";
 import { publishChannelEvent, publishUserEvent } from "./events";
 import { cutMarked } from "./format";
-import { type MailPreview, parseMailDetail, withoutReplyPrefix } from "./mail/preview";
+import { fileIdsOf } from "./mail/files";
+import { fileAt, type MailPreview, parseMailDetail, withoutReplyPrefix } from "./mail/preview";
 import { formatAddress } from "./mail/text";
 import {
   notifyApproval,
@@ -70,7 +71,7 @@ import { can, type Membership, requirePermission } from "./organizations";
 import { enqueue } from "./outbox";
 import { quietEnd, withMootRequest } from "./parked-asks";
 import { maySql, type RolePermission } from "./permissions";
-import { keysOfCall, routineOwnsActions } from "./routine-keys";
+import { keysOfCall, RUN_CODE_TOOL, routineOwnsActions } from "./routine-keys";
 import { accountInUse } from "./standing";
 import { fileConversationReaderSql, taskReaderSql } from "./task-access";
 import { shownInput } from "./tool-detail";
@@ -100,11 +101,13 @@ const {
 } = schema;
 
 /** The email a mail approval would write (a draft, a send, a reply or a forward), as its card shows it. */
-export interface ApprovalEmail extends MailPreview {
+export interface ApprovalEmail extends Omit<MailPreview, "files"> {
   verb: "draft" | "send" | "reply" | "forward";
   /** The mailbox it goes through, and its provider's name ("iCloud", "Gmail"; null: unknown). */
   mailbox: string;
   provider: string | null;
+  /** The files that leave with it. `id`: the Drive's; null: one the message it forwards came with. */
+  files?: { id: string | null; version: number | null; name: string; size: number }[];
 }
 
 export interface ApprovalView {
@@ -227,7 +230,8 @@ interface ApprovalContext {
 
 /** The stored origin (`approvals.origin`), read safely: its card and its notification say it. */
 export function approvalOriginOf(value: Approval["origin"]): ApprovalOrigin | null {
-  if (value?.kind === "unattended") return { kind: "unattended" };
+  // An email behind it is on the card itself, in its own words: that nobody watched says nothing more.
+  if (value?.kind === "unattended") return value.stranger || value.mail ? null : { kind: "unattended" };
   if (value?.kind === "routine" && typeof value.routineId === "string") {
     return {
       kind: "routine",
@@ -243,6 +247,22 @@ export function approvalOriginOf(value: Approval["origin"]): ApprovalOrigin | nu
  * yes counts only from a place that showed all of it.
  */
 export const readFirst = (a: Pick<Approval, "origin">) => a.origin?.inside === true;
+
+/** An email with files of the Drive: approving it takes a place that names them (`files`), which an older app doesn't. */
+export const carriesFiles = (a: Pick<Approval, "tool" | "params">) =>
+  a.tool.startsWith("mail_") && fileIdsOf(a.params).length > 0;
+
+/**
+ * The title of a command's card that takes certificates; the apps read the names off it (`approvalTitle`). A yes to one
+ * is given where its command is shown whole: never on the watch, on an outside chat's page or with others at once.
+ * Mirror: `takesCertificate` in packages/client approval-card.ts.
+ */
+export const certificateTitle = (names: string[]) => `Use the certificate ${names.join(", ")}`;
+export const takesCertificate = (a: Pick<Approval, "tool" | "title">) =>
+  a.tool === RUN_CODE_TOOL && a.title.startsWith(certificateTitle([]));
+/** The certificates that card named: a yes to it releases these, and no other its command asks for. */
+export const certificatesNamed = (a: Pick<Approval, "tool" | "title">): string[] =>
+  takesCertificate(a) ? a.title.slice(certificateTitle([]).length).split(", ") : [];
 
 /** The longest reason a person gives with a decision. Mirror: `APPROVAL_REASON_MAX` in packages/client approval-card.ts. */
 export const APPROVAL_REASON_MAX = 1000;
@@ -490,8 +510,16 @@ export function approvalEmail(
 ): ApprovalEmail | null {
   const verb = MAIL_VERBS.find((v) => row.tool.startsWith("mail_") && row.tool.endsWith(`_${v}`));
   if (!verb) return null;
-  const preview = parseMailDetail(row.detail) ?? previewFromParams(row.params, mailbox.address, verb);
-  return preview ? { ...preview, verb, mailbox: mailbox.address, provider: mailProviderName(mailbox) } : null;
+  const preview: MailPreview | null =
+    parseMailDetail(row.detail) ?? previewFromParams(row.params, mailbox.address, verb);
+  if (!preview) return null;
+  const files = preview.files?.map(({ id, pin, name, size }) => ({
+    ...(id === null ? { id, version: null } : fileAt(id, pin)),
+    name,
+    size,
+  }));
+  const letter = { ...preview, verb, mailbox: mailbox.address, provider: mailProviderName(mailbox) };
+  return { ...letter, files };
 }
 
 function previewFromParams(params: Record<string, unknown>, address: string, verb: ApprovalEmail["verb"]) {
@@ -1426,6 +1454,8 @@ export async function decideApproval(
     app?: string;
     /** They were shown the whole request, which approving one that is `readFirst` takes. */
     read?: boolean;
+    /** The files an email carries are named where they decided, which approving one with files takes (`carriesFiles`). */
+    files?: boolean;
   },
 ): Promise<ApprovalView> {
   const { db } = deps;
@@ -1453,7 +1483,11 @@ export async function decideApproval(
     );
   }
   // Checked here, so no place that decides can forget it: an older app, an outside chat's page, an AI app.
-  if (input.decision === "approve" && current.status === "pending" && readFirst(current) && !input.read)
+  if (
+    input.decision === "approve" &&
+    current.status === "pending" &&
+    ((readFirst(current) && !input.read) || (carriesFiles(current) && !input.files))
+  )
     throw new ConflictError(
       "Open this request in agentes.chat and read all of it to approve it",
       "approval.read_first",
@@ -1559,7 +1593,12 @@ export async function decideApproval(
   if (kind) {
     const ids = await waitingCovered(db, actorId, membership, outcome.row, kind, at).catch(() => []);
     if (ids.length > 0)
-      await decideApprovals(deps, actorId, orgId, { ids, decision: "approve", app: input.app }).catch(() => null);
+      await decideApprovals(deps, actorId, orgId, {
+        ids,
+        decision: "approve",
+        app: input.app,
+        files: input.files,
+      }).catch(() => null);
   }
   // A refusal (with its reason) becomes an outcome and a lesson for the agent.
   if (outcome.row.status === "refused" && outcome.row.tool !== PLAN_ANSWER_TOOL)
@@ -1618,7 +1657,8 @@ async function waitingCovered(
  * this person may decide are decided (`decides`, per item); the rest come back in `skipped`. Each run that
  * asked resumes once, after all of its items here are decided in the same transaction. `only: "routine"` (the right
  * hand's digest) decides the plain ones among them (`routineIds`) and leaves every other waiting, in `skipped` too. One
- * that has to be read first (`readFirst`) is never approved here: a list proves nobody read it.
+ * that has to be read first (`readFirst`), or takes a certificate, is never approved here: a list proves nobody read it.
+ * Nor an email with files where they aren't named (`files`).
  */
 export async function decideApprovals(
   deps: { db: Database; pubsub: PubSub; now?: () => Date; memory?: MemoryJudging },
@@ -1631,6 +1671,7 @@ export async function decideApprovals(
     via?: string;
     only?: "routine";
     app?: string;
+    files?: boolean;
   },
 ): Promise<{ approvals: ApprovalView[]; skipped: string[] }> {
   const { db } = deps;
@@ -1661,7 +1702,10 @@ export async function decideApprovals(
     asking = await askingAgents(tx, orgId, rows);
     const mine = rows.filter(allowed);
     theirs = rows.length > 0 && mine.length === 0;
-    const decidable = input.decision === "approve" ? mine.filter((r) => !readFirst(r)) : mine;
+    const decidable =
+      input.decision === "approve"
+        ? mine.filter((r) => !readFirst(r) && !takesCertificate(r) && (input.files || !carriesFiles(r)))
+        : mine;
     const routine = input.only ? await routineIds(tx, decidable) : null;
     for (const row of routine ? decidable.filter((r) => routine.has(r.id)) : decidable) {
       const expired = row.expiresAt <= at;

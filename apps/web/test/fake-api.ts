@@ -840,6 +840,8 @@ export interface FakeState {
   notifications?: AppNotification[];
   /** "Pedir para falar" asks (`notifications.talkAsks`), as the server lists them to me. */
   talkAsks?: TalkAsk[];
+  /** `agents.retryUsageQueue` fails with this error. */
+  retryUsageError?: ApiError;
   /** `actions.undo`/`redo`/`undoMessage` fail for these receipt ids with this error (`action.changed_since`…). */
   actionErrors?: Record<string, ApiError>;
   /** Set by `createFakeApi`: `chat.post` with `openThread` marks the thread (the threads fake). */
@@ -3996,6 +3998,11 @@ export function createFakeHttpApi(state: FakeState): Omit<HttpApi, FakedParts> {
         if (q) q.rows = q.rows.filter((r) => r.state !== "queued");
         return { canceled, skipped: 0 };
       },
+      retryUsageQueue: async (orgId, agentId) => {
+        log("agents.retryUsageQueue", orgId, agentId);
+        if (state.retryUsageError) throw state.retryUsageError;
+        return { resumed: 1 };
+      },
       importFromGithub: async (orgId, url) => {
         log("agents.importFromGithub", orgId, url);
         const files = state.githubFiles?.[url];
@@ -4766,6 +4773,10 @@ export function createFakeHttpApi(state: FakeState): Omit<HttpApi, FakedParts> {
         const m = messageOf(messageId);
         return [{ body: m.body, at: m.editedAt ?? m.createdAt }, ...(state.messageVersions?.[messageId] ?? [])];
       },
+      summary: async (orgId, channelId, threadId) => {
+        log("chat.summary", orgId, channelId, threadId);
+        return { text: "", agentId: null };
+      },
       answerNow: async (orgId, messageId) => {
         log("chat.answerNow", orgId, messageId);
         if (state.answerNowError) throw state.answerNowError;
@@ -4899,6 +4910,24 @@ export function createFakeHttpApi(state: FakeState): Omit<HttpApi, FakedParts> {
             authorName: who ?? "",
             excerpt: quoted.body.replace(/\s+/g, " ").trim().slice(0, 200),
           };
+        }
+        // Like the server (ADR 0337): the other message's words with who wrote it, its files and its picture.
+        if (input.forward) {
+          const passed = state.messages.find((m) => m.id === input.forward);
+          if (!passed) throw new ApiError(404, "message.forward_not_found", "Message not found");
+          const carried = passed.body.trim() ? undefined : passed.meta?.forwarded;
+          meta.forwarded = carried ?? {
+            messageId: passed.id,
+            author: passed.author,
+            authorName:
+              passed.author.type === "agent"
+                ? (state.agents.find((a) => a.id === passed.author.id)?.name ?? "")
+                : (state.members.find((m) => m.userId === passed.author.id)?.name ?? ""),
+            body: passed.body,
+            createdAt: passed.createdAt,
+          };
+          if (passed.meta?.artifacts) meta.artifacts = structuredClone(passed.meta.artifacts);
+          if (passed.meta?.media) meta.media = structuredClone(passed.meta.media);
         }
         if (input.attachments?.length) meta.artifacts = input.attachments.map((a) => ({ id: a, version: 1 }));
         // Like the server (ADR 0091): a GIF looked up again (its size and title are the provider's), a sticker as sent.

@@ -5327,6 +5327,9 @@ export const en = {
     resumed: "{{agent}} picked the work back up",
     ended: "This work ended before it picked up",
     canceled: "Canceled. It won't run when the limit is back.",
+    /** In the ⋯ of a plan limit's wait note: the agent asks the plan again before its reset. */
+    tryNow: "Try now",
+    trying: "Trying now",
     dontRun: "Don't run it",
     /** The note speaks for later turns in its conversation too: it stops them all. */
     dontRunThese: "Don't run these {{count}}",
@@ -5588,6 +5591,8 @@ export const en = {
       updated: "Changed {{fields}} of the routine <b>{{name}}</b>",
       updated_paused: "Paused the routine <b>{{name}}</b>",
       updated_resumed: "Resumed the routine <b>{{name}}</b>",
+      /** What it waited for happened, so the agent ended it. */
+      updated_ended: "Ended the routine <b>{{name}}</b>: its goal is met",
       deleted: "Deleted the routine <b>{{name}}</b>",
     },
     channel: {
@@ -6200,9 +6205,12 @@ export const en = {
     notInChannel: "not in the channel",
     /** Under `@everyone` (this language's word) in the "@" list. */
     everyone: "Everyone in this conversation, people and agents",
-    offer: "{{name}} isn't in the channel and won't see the mention.",
+    offer: "{{name}} isn't in the channel.",
     add: "Add to channel",
     dismiss: "Not now",
+    /** A button beside "Add to channel": the agent answers the message being written, and stays out of the channel. */
+    askOnce: "Ask once",
+    askOnceOn: "{{name}} will answer this message only.",
     added: "{{name}} joined the channel.",
   },
   /** "Pedir a um admin": what a person can't do here goes to whoever can, as an inbox row that does it. */
@@ -6370,7 +6378,7 @@ export const en = {
       personalEmptyText: "Only you see these, and your agents use them only when you ask.",
       teamEmpty: "Share logins without passing passwords around",
       teamEmptyPersonal: "Keep shared logins in one place",
-      teamEmptyText: "Save a login, a key or contact details once, and choose which agents may use it.",
+      teamEmptyText: "Save a login, a key, a certificate or contact details once, and choose which agents may use it.",
       sharedEmpty: "Nothing shared with you yet",
       sharedEmptyText: "When someone shares a team login or key with you, it shows here.",
       sharedEmptyTextPersonal: "When someone here shares a login or key with you, it shows here.",
@@ -6413,18 +6421,22 @@ export const en = {
     kind: {
       login: "Login",
       key: "Key",
+      certificate: "Certificate",
       contact: "Contact",
       loginText: "A website's username and password",
       keyText: "A key your agents use in a command",
+      certificateText: "A file agents use in commands to sign or sign in",
       contactText: "Details agents type in forms",
     },
     kindPlural: {
       /** Lowercase: listed in vault.connections.lead (“the logins and keys you keep in 1Password”). */
       login: "logins",
       key: "keys",
+      certificate: "certificates",
       contact: "contacts",
       loginTitle: "Logins",
       keyTitle: "Keys",
+      certificateTitle: "Certificates",
       contactTitle: "Contacts",
     },
     scope: {
@@ -6441,6 +6453,7 @@ export const en = {
       loginPlaceholder: "Company email",
       loginPlaceholderPersonal: "Personal email",
       keyPlaceholder: "Payments key",
+      certificatePlaceholder: "Company certificate",
       contactPlaceholder: "Billing details",
       website: "Website",
       websitePlaceholder: "app.example.com",
@@ -6452,11 +6465,18 @@ export const en = {
       keyNameHelp: "Your agents use the key by this name in a command.",
       keyNamePlaceholder: "ACME_API_KEY",
       value: "Value",
+      /** A certificate (.pfx, .p12, .pem): its file, the password that opens it, and its variable's ⓘ. */
+      certificateFile: "Certificate file",
+      certificatePassword: "Certificate password",
+      certificatePasswordPlaceholder: "If it has one",
+      certificateNameHelp:
+        "Your agents use the certificate by this name in a command. Each use waits for a yes, unless the agent never asks.",
       description: "Note for your agents",
       descriptionHelp: "When to use it and what it's for. Agents read this to pick the right one.",
       descriptionPlaceholder: {
         login: "The account we use to publish posts",
         key: "For the payments service, test mode",
+        certificate: "Signs the desktop app before a release",
         contact: "Use it for the company's invoices",
       },
     },
@@ -6487,6 +6507,7 @@ export const en = {
       keyName: "Use capital letters, numbers and _, starting with a letter, like `ACME_API_KEY`.",
       password: "Type the password.",
       value: "Type the value.",
+      certificate: "Choose the certificate's file.",
       contact: "Fill in at least one field.",
     },
     item: {
@@ -6496,7 +6517,7 @@ export const en = {
       /** A contact whose saved details don't open here (its key is gone): someone who manages it types them again. */
       unreadable: "This contact's details can't be read here. Whoever manages it can type them again and save.",
       /** On a key, the person's own or the team's, when both have the same name: whose value agents get. */
-      ownFirst: "There is more than one {{name}}. When agents work for you, they use your personal key.",
+      ownFirst: "There is more than one {{name}}. When agents work for you, they use your personal one.",
       hidden: "Hidden",
       /** Next to a hidden key: the last characters it ends with. */
       endsIn: "ends in {{hint}}",
@@ -7207,6 +7228,8 @@ export const en = {
     },
     titles: {
       run_code: "Run a command",
+      /** A command that takes a certificate from the Vault. {{name}}: its variable (`ACME_SIGNING`), or several. */
+      certificate: "Use the certificate {{name}}",
       clone_coding_project: "Clone and add a project",
       upload_file: "Send {{path}} to the Drive",
       run_skill_script: "Use the {{skill}} skill",
@@ -7568,6 +7591,10 @@ export const en = {
       changeRequestAgent: "<b>{{name}}</b> asks for a new agent: <b>{{agent}}</b>",
       /** A card of a workspace change (an invite, a role, a channel) sent on to who may apply it. */
       changeRequestAction: "<b>{{name}}</b> asks for a change in the workspace",
+      /** Cards an agent posted that wait for an answer in their conversation: a team, a skill to install. */
+      changeRequestTeam_one: "<b>{{name}}</b> proposes a team of <b>{{count}} agent</b>",
+      changeRequestTeam_other: "<b>{{name}}</b> proposes a team of <b>{{count}} agents</b>",
+      changeRequestSkill: "<b>{{name}}</b> asks to install the skill <b>{{skill}}</b>",
       approvalCover: "<b>{{name}}</b> picked you in Who approves for me",
       approvalCoverDeclined: "<b>{{name}}</b> won't approve for you any more",
       approvalCoverEnded: "<b>{{name}}</b> ended who approves for you",
@@ -9181,6 +9208,7 @@ export const en = {
      * refused or didn't fit, nobody may make the change, or it couldn't be made as proposed.
      */
     reviewLine: {
+      noReviewLegacy: "The change couldn't be reviewed at the time.",
       noAnswer: "The review gave no answer about it.",
       leftOut: "The review saw no reason to apply it now.",
       ruleRefused: "The rule it would add was refused by the content checks.",
@@ -10637,7 +10665,7 @@ export const en = {
     vault_read: {
       label: "See the Vault",
       description:
-        "See the logins, keys and contact details the Vault shares with it, and use them. It types saved passwords and uses saved keys without ever seeing them.",
+        "See the logins, keys, certificates and contact details the Vault shares with it, and use them. It types saved passwords and uses saved keys without ever seeing them.",
     },
     vault_write: {
       label: "Edit Vault contacts",
@@ -10938,6 +10966,7 @@ export const en = {
       finishedMeta: "{{when}} · handed by {{name}}",
       answer: "Answer",
       stalledTitle: "{{name}} stopped {{when}}",
+      downstream: "Delegated work",
       stalledText: "The task is still with {{name}}, but no run is going.",
       started: "started {{when}}",
       starting: "Starting…",
@@ -11066,18 +11095,15 @@ export const en = {
     /** Over the board: tasks the sidebar's count stands for that the board doesn't show; a button for each follows. */
     unreadElsewhere_one: "{{count}} task with unread messages isn't shown here.",
     unreadElsewhere_other: "{{count}} tasks with unread messages aren't shown here.",
-    /** A task's conversation (ADR 0145): a chat thread of its own, beside the task's details. */
+    /** A task's conversation (ADR 0145): the chat thread its work goes on in. */
     conversation: {
-      /** The dialog's top bar button and the section's title. */
+      /** The first tab of the task's details. */
       button: "Conversation",
-      toggle_one: "Conversation, {{count}} message",
-      toggle_other: "Conversation, {{count}} messages",
-      /** The panel's title. */
+      /** The thread's own title. */
       title: "Task conversation",
       messages_one: "{{count}} message",
       messages_other: "{{count}} messages",
-      open: "Open",
-      /** The summary line of a task nobody wrote in yet. */
+      /** The line of a task nobody wrote in yet. */
       start: "Talk about the task",
       close: "Close the conversation",
     },
@@ -11764,6 +11790,7 @@ export const en = {
       agent_not_in_channel: "Paused: the agent is no longer in the channel",
       audience: "Paused: whoever created it can no longer talk to the agent",
       failing: "Paused: it didn't work 5 times in a row",
+      done: "Ended: its goal is met",
     },
     fix: {
       add_agent: "Add the agent to the channel",
@@ -11810,6 +11837,8 @@ export const en = {
       waitingComputer: "Waiting for the computer",
       /** The computer is on, but the agent's AI can't work there now (signed out, turned off or out of date). */
       waitingAi: "Waiting: the agent's AI can't run on the computer",
+      /** A weekly or monthly run found no AI: it waits and runs once the agent has one again. */
+      waitingAiBack: "Waiting: runs when the agent has AI again",
       waitingPlan: "Waiting on the plan",
       waitingBudget: "Waiting for the budget to renew",
       reported: "Told what it found",
@@ -11832,6 +11861,8 @@ export const en = {
       stale: "Missed its time: the computer came back too late",
       waiting_plan_late: "Missed its time: the plan reset too late",
       waiting_budget_late: "Missed its time: the budget renewed too late",
+      /** It waited for the agent to have AI again, until the day before its next run or for 14 days. */
+      ai_late: "Missed its time: the agent still had no AI",
       stopped: "Stopped by someone",
       stoppedBy: "Stopped by {{name}}",
       /** The plan's owner said No to the card asking to run this one firing on their plan; the routine keeps its schedule. */
@@ -17159,7 +17190,7 @@ export const en = {
     cancelled: "The connection was cancelled. Nothing changed.",
     expired: "That link expired. Start again from Apps.",
     used: "That link was already used. If it didn't connect, start again from Apps.",
-    otherAccount: "Finish with the account that started it. This browser is signed in with another one.",
+    otherAccount: "Start again with the account that started it. This browser is signed in with another one.",
     failed: "Couldn't connect. Try again in a moment.",
   },
   repos: {
@@ -19821,6 +19852,8 @@ export const en = {
       accountStart: "The computer couldn't start the sign-in. Check that it's on and try again.",
       accountInUse: "That account already thinks for another agent.",
       noAiYet: "There's still no AI connected.",
+      noSummaryAi: "Summing up chats needs an API key. An admin can add one in the workspace settings.",
+      nothingToSumUp: "There's nothing to sum up here.",
       filePurged: "This file was deleted more than 30 days ago and can't come back.",
       looksSecret:
         "That looks like a password or a key, and everyone here would see it. Ask the agent to request it privately instead.",
@@ -20014,6 +20047,9 @@ export const en = {
       titleNoLetters: "A title needs letters or numbers.",
       lockAdminsOnly: "Only admins lock pages.",
     },
+    forwardGone: "This message isn't there anymore, or you can't see it.",
+    forwardConfidential: "Confidential messages can't be forwarded.",
+    forwardNothing: "There's nothing in this message to forward.",
     replyGone: "The message you were replying to isn't here anymore.",
     media: {
       off: "GIFs and stickers are off in this workspace.",
@@ -20199,6 +20235,7 @@ export const en = {
       notRestartableVoice: "This answer had already started, so it can't start over. Record your message again.",
       cancelForbidden: "Only whoever asked, the agent's owner or an admin can stop it.",
       answerForbidden: "Only whoever asked, the agent's owner or an admin can do this.",
+      retryMayCharge: "Trying now could use the plan owner's paid usage. The work goes on when the limit resets.",
     },
     artifact: {
       fileTooLarge: "The file is over {{max}}, the limit per file.",
@@ -20414,7 +20451,12 @@ export const en = {
       notHttps: "Use an address that starts with https://",
       keyNameInvalid: "Use capital letters, digits and _ in the name, like `ACME_API_KEY`.",
       keyNameReserved: "This name is reserved. Pick another one.",
-      keyNameTaken: "A key with this name is already saved here.",
+      keyNameTaken: "This name is already used here.",
+      /** {{name}}: a variable (`ACME_PASSWORD`). {{certificate}}: the certificate's own (`ACME`). */
+      certificatePasswordName:
+        "{{name}} is the name for the password of the certificate {{certificate}}. Both can't be saved here: use another name.",
+      certificateType: "Choose a .pfx, .p12 or .pem file.",
+      certificateTooLarge: "This file is too large (32 KB at most).",
       contactEmpty: "Fill in at least one field.",
       teamNeedsPermission: "Only people who manage credentials can save team items.",
       externalReadOnly: "This comes from a password manager. Change it there.",
@@ -22545,7 +22587,7 @@ export const en = {
       members: "Who is in the workspace.",
       invites: "Who can come in and what they get.",
       roles: "Each role adds permissions, channels and agents.",
-      vault: "Your agents' passwords, keys and contacts. They never see a password.",
+      vault: "Your agents' passwords, keys, certificates and contacts. They never see a password.",
       access: "What each agent can use: one level per app.",
       connectors: "Apps and MCP servers, connected for the team or just for you.",
       skills: "Instructions agents open when they need them.",
@@ -23120,6 +23162,25 @@ export const en = {
     empty: "No AI use in this period.",
   },
   /** The pictures of the usage people share, and the month told as a story (ADR 0296). */
+  /** Passing a message on to other conversations. */
+  forward: {
+    /** In a message's menu, and the dialog's button. */
+    action: "Forward",
+    title: "Forward message",
+    /** Over the message someone passed on: `<who/>` is its author's face and name. */
+    from: "Forwarded from <who/>",
+    /** The search field over people, agents and channels. */
+    search: "Person, agent or channel",
+    to: "Where it goes",
+    comment: "Write a comment",
+    most: "Up to {{count}} conversations at a time.",
+    /** `{{names}}`: one or two conversations ("Ana and #eng"). */
+    sentTo: "Forwarded to {{names}}",
+    sentToMany_one: "Forwarded to {{count}} conversation",
+    sentToMany_other: "Forwarded to {{count}} conversations",
+    /** Some or all didn't go; `{{reason}}` is a whole sentence. */
+    failed: "Not forwarded to {{names}}. {{reason}}",
+  },
   usageShare: {
     title: "Share",
     picture: "Picture",
@@ -23493,9 +23554,8 @@ export const en = {
       provider_timeout: "No answer from {{provider}} in time.",
       provider_unreachable: "The connection from our server to {{provider}} failed.",
     },
-    continueInThread: "Continue in a thread",
-    continueInThisThread: "Continue in this thread",
-    backToMain: "Continue in the main chat",
+    postInThread: "Post updates in a thread",
+    postInMain: "Post updates in the chat",
     moveFailed: "This task can't be moved right now.",
     viewQuestion: "View question",
     viewApproval: "View request",
@@ -24691,7 +24751,8 @@ export const en = {
     },
     vault_list: {
       label: "Look in the Vault",
-      description: "Lists the logins, keys and contacts shared with the agent, never a password or a key.",
+      description:
+        "Lists the logins, keys, certificates and contacts shared with the agent, never a password or a key.",
     },
     vault_save: {
       label: "Save to the Vault",
@@ -26546,6 +26607,7 @@ export const en = {
       stopped: "You stopped it",
       stoppedBy: "{{name}} stopped it",
       failed: "Couldn't finish",
+      noCredit: "Stopped, no credit",
       /** A follow-up that won't come: canceled by its time (the agent or the person left), by you, by someone. */
       returnCanceled: "Follow-up canceled",
       returnCanceledYou: "You canceled the follow-up",

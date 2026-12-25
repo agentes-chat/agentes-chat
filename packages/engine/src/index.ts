@@ -187,7 +187,9 @@ export * from "./context/scorecard";
 export * from "./context/summaries";
 export * from "./context/tools";
 export * from "./continue-run";
+export * from "./continue-tasks";
 export * from "./credentials";
+export * from "./credit-stops";
 export * from "./cron";
 export * from "./crypto";
 export * from "./dashboards";
@@ -248,6 +250,7 @@ export {
 } from "./fonts/library";
 export { FONT_MAX_BYTES, FontError, fontMediaType, readFont, sniffFont } from "./fonts/sfnt";
 export { parseNumber, percentile } from "./format";
+export * from "./forwarded";
 export * from "./gateway";
 export * from "./gif-key";
 export * from "./git/branches";

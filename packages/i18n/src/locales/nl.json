@@ -4604,6 +4604,8 @@
     "resumed": "{{agent}} heeft het werk weer opgepakt",
     "ended": "Dit werk is beëindigd voordat het werd opgepakt",
     "canceled": "Geannuleerd. Het draait niet als de limiet opnieuw begint.",
+    "tryNow": "Nu proberen",
+    "trying": "Wordt nu geprobeerd",
     "dontRun": "Niet uitvoeren",
     "dontRunThese": "Deze {{count}} niet uitvoeren",
     "dontRunHint": "Annuleren: er draait niets als de limiet opnieuw begint",
@@ -4829,6 +4831,7 @@
       "updated": "{{fields}} van routine <b>{{name}}</b> gewijzigd",
       "updated_paused": "Routine <b>{{name}}</b> gepauzeerd",
       "updated_resumed": "Routine <b>{{name}}</b> hervat",
+      "updated_ended": "Routine <b>{{name}}</b> beëindigd: het doel is bereikt",
       "deleted": "Routine <b>{{name}}</b> verwijderd"
     },
     "channel": {
@@ -5385,9 +5388,11 @@
     "inWorkspace": "In de werkruimte",
     "notInChannel": "niet in het kanaal",
     "everyone": "Iedereen in dit gesprek, mensen en agents",
-    "offer": "{{name}} zit niet in het kanaal en ziet de vermelding niet.",
+    "offer": "{{name}} zit niet in het kanaal.",
     "add": "Toevoegen aan kanaal",
     "dismiss": "Niet nu",
+    "askOnce": "Eén keer vragen",
+    "askOnceOn": "{{name}} beantwoordt alleen dit bericht.",
     "added": "{{name}} is bij het kanaal gekomen."
   },
   "adminAsk": {
@@ -5538,7 +5543,7 @@
       "personalEmptyText": "Alleen jij ziet deze items, en je agenten gebruiken ze alleen als je erom vraagt.",
       "teamEmpty": "Deel logins zonder wachtwoorden door te geven",
       "teamEmptyPersonal": "Bewaar gedeelde logins op één plek",
-      "teamEmptyText": "Sla een login, een sleutel of contactgegevens één keer op en kies welke agenten het mogen gebruiken.",
+      "teamEmptyText": "Sla een login, een sleutel, een certificaat of contactgegevens één keer op en kies welke agenten het mogen gebruiken.",
       "sharedEmpty": "Nog niets met je gedeeld",
       "sharedEmptyText": "Als iemand een login of sleutel van het team met je deelt, verschijnt die hier.",
       "sharedEmptyTextPersonal": "Als iemand hier een login of sleutel met je deelt, staat die hier."
@@ -5579,17 +5584,21 @@
     "kind": {
       "login": "Login",
       "key": "Sleutel",
+      "certificate": "Certificaat",
       "contact": "Contact",
       "loginText": "De gebruikersnaam en het wachtwoord van een website",
       "keyText": "Een sleutel die je agenten in een opdracht gebruiken",
+      "certificateText": "Een bestand waarmee agenten in opdrachten ondertekenen of inloggen",
       "contactText": "Gegevens die agenten in formulieren typen"
     },
     "kindPlural": {
       "login": "logins",
       "key": "sleutels",
+      "certificate": "certificaten",
       "contact": "contacten",
       "loginTitle": "Logins",
       "keyTitle": "Sleutels",
+      "certificateTitle": "Certificaten",
       "contactTitle": "Contacten"
     },
     "scope": {
@@ -5606,6 +5615,7 @@
       "loginPlaceholder": "Zakelijk e-mailadres",
       "loginPlaceholderPersonal": "Persoonlijk e-mailadres",
       "keyPlaceholder": "Betaalsleutel",
+      "certificatePlaceholder": "Bedrijfscertificaat",
       "contactPlaceholder": "Factuurgegevens",
       "website": "Website",
       "websitePlaceholder": "app.example.com",
@@ -5617,11 +5627,16 @@
       "keyNameHelp": "Je agenten gebruiken de sleutel met deze naam in een opdracht.",
       "keyNamePlaceholder": "ACME_API_KEY",
       "value": "Waarde",
+      "certificateFile": "Certificaatbestand",
+      "certificatePassword": "Wachtwoord van het certificaat",
+      "certificatePasswordPlaceholder": "Als het er een heeft",
+      "certificateNameHelp": "Je agenten gebruiken het certificaat met deze naam in een opdracht. Elk gebruik wacht op een ja, tenzij de agent nooit iets vraagt.",
       "description": "Notitie voor je agenten",
       "descriptionHelp": "Wanneer je het gebruikt en waarvoor het is. Agenten lezen dit om de juiste te kiezen.",
       "descriptionPlaceholder": {
         "login": "Het account waarmee we berichten publiceren",
         "key": "Voor de betaaldienst, testmodus",
+        "certificate": "Ondertekent de desktop-app voor elke versie",
         "contact": "Gebruik dit voor de facturen van het bedrijf"
       }
     },
@@ -5652,6 +5667,7 @@
       "keyName": "Gebruik hoofdletters, cijfers en _, beginnend met een letter, zoals `ACME_API_KEY`.",
       "password": "Typ het wachtwoord.",
       "value": "Typ de waarde.",
+      "certificate": "Kies het bestand van het certificaat.",
       "contact": "Vul minstens één veld in."
     },
     "item": {
@@ -5659,7 +5675,7 @@
       "missingText": "Het staat niet meer in {{source}}. Agenten kunnen het niet gebruiken tot het terug is.",
       "editIn": "Bewerk het in {{source}}. Wijzigingen komen hier binnen bij de volgende synchronisatie.",
       "unreadable": "De gegevens van dit contact kunnen hier niet worden gelezen. Wie het beheert, kan ze opnieuw invullen en opslaan.",
-      "ownFirst": "Er is meer dan één {{name}}. Als agents voor jou werken, gebruiken ze je persoonlijke sleutel.",
+      "ownFirst": "{{name}} staat er meer dan één keer. Als agents voor jou werken, gebruiken ze je persoonlijke item.",
       "hidden": "Verborgen",
       "endsIn": "eindigt op {{hint}}",
       "noValue": "Niets opgeslagen",
@@ -6280,6 +6296,7 @@
     },
     "titles": {
       "run_code": "Een opdracht uitvoeren",
+      "certificate": "Het certificaat {{name}} gebruiken",
       "clone_coding_project": "Een project klonen en toevoegen",
       "upload_file": "{{path}} naar Drive sturen",
       "run_skill_script": "De skill {{skill}} gebruiken",
@@ -6611,6 +6628,9 @@
       "proposalAppliedAuto_other": "Er zijn automatisch {{count}} verbeteringen toegepast",
       "changeRequestAgent": "<b>{{name}}</b> vraagt een nieuwe agent: <b>{{agent}}</b>",
       "changeRequestAction": "<b>{{name}}</b> vraagt een wijziging in de werkruimte",
+      "changeRequestTeam_one": "<b>{{name}}</b> stelt een team van <b>{{count}} agent</b> voor",
+      "changeRequestTeam_other": "<b>{{name}}</b> stelt een team van <b>{{count}} agents</b> voor",
+      "changeRequestSkill": "<b>{{name}}</b> vraagt de skill <b>{{skill}}</b> te installeren",
       "approvalCover": "<b>{{name}}</b> koos je bij Wie keurt voor mij goed",
       "approvalCoverDeclined": "<b>{{name}}</b> keurt niet meer voor je goed",
       "approvalCoverEnded": "<b>{{name}}</b> heeft gestopt wie voor je goedkeurt",
@@ -8075,6 +8095,7 @@
     "leftOutBy_female": "Niet toegepast door {{name}}",
     "leftOut": "Niet toegepast",
     "reviewLine": {
+      "noReviewLegacy": "De wijziging kon op dat moment niet worden beoordeeld.",
       "noAnswer": "De beoordeling gaf hierover geen antwoord.",
       "leftOut": "De beoordeling zag geen reden om het nu toe te passen.",
       "ruleRefused": "De regel die het zou toevoegen, werd door de inhoudscontroles geweigerd.",
@@ -9496,7 +9517,7 @@
     },
     "vault_read": {
       "label": "De Vault bekijken",
-      "description": "De logins, sleutels en contactgegevens bekijken die de Vault met hem deelt, en ze gebruiken. Hij typt opgeslagen wachtwoorden en gebruikt opgeslagen sleutels zonder ze ooit te zien."
+      "description": "De logins, sleutels, certificaten en contactgegevens bekijken die de Vault met hem deelt, en ze gebruiken. Hij typt opgeslagen wachtwoorden en gebruikt opgeslagen sleutels zonder ze ooit te zien."
     },
     "vault_write": {
       "label": "Contacten in de Vault bewerken",
@@ -9787,6 +9808,7 @@
     "work": {
       "label": "Werk van {{name}}",
       "label_female": "Werk van {{name}}",
+      "downstream": "Gedelegeerd werk",
       "runningTitle": "{{name}} werkt eraan",
       "runningTitle_female": "{{name}} werkt eraan",
       "waitingTitle": "{{name}} wacht op jou",
@@ -9932,12 +9954,9 @@
     "unreadElsewhere_other": "{{count}} taken met ongelezen berichten staan hier niet.",
     "conversation": {
       "button": "Gesprek",
-      "toggle_one": "Gesprek, {{count}} bericht",
-      "toggle_other": "Gesprek, {{count}} berichten",
       "title": "Gesprek over de taak",
       "messages_one": "{{count}} bericht",
       "messages_other": "{{count}} berichten",
-      "open": "Openen",
       "start": "Praat over de taak",
       "close": "Gesprek sluiten"
     },
@@ -10608,7 +10627,8 @@
       "agent_archived": "Gepauzeerd: de agent is gearchiveerd",
       "agent_not_in_channel": "Gepauzeerd: de agent zit niet meer in het kanaal",
       "audience": "Gepauzeerd: wie hem maakte, kan niet meer met de agent praten",
-      "failing": "Gepauzeerd: het werkte 5 keer op rij niet"
+      "failing": "Gepauzeerd: het werkte 5 keer op rij niet",
+      "done": "Beëindigd: het doel is bereikt"
     },
     "fix": {
       "add_agent": "De agent aan het kanaal toevoegen",
@@ -10651,6 +10671,7 @@
       "waitingApproval": "Wacht op jouw goedkeuring",
       "waitingComputer": "Wacht op de computer",
       "waitingAi": "Wacht: de AI van de agent kan niet op de computer draaien",
+      "waitingAiBack": "Wacht: draait zodra de agent weer AI heeft",
       "waitingPlan": "Wacht op het abonnement",
       "waitingBudget": "Wacht tot het budget vernieuwt",
       "reported": "Heeft gemeld wat hij vond",
@@ -10672,6 +10693,7 @@
       "stale": "Zijn moment gemist: de computer kwam te laat terug",
       "waiting_plan_late": "Zijn moment gemist: het abonnement begon te laat opnieuw",
       "waiting_budget_late": "Zijn moment gemist: het budget werd te laat vernieuwd",
+      "ai_late": "Zijn moment gemist: de agent had nog steeds geen AI",
       "stopped": "Door iemand gestopt",
       "stoppedBy": "Gestopt door {{name}}",
       "declined": "Deze keer niet uitgevoerd: de eigenaar van het abonnement zei nee",
@@ -15685,7 +15707,7 @@
     "cancelled": "Het koppelen is geannuleerd. Er is niets veranderd.",
     "expired": "Die link is verlopen. Begin opnieuw bij Apps.",
     "used": "Die link is al gebruikt. Is er niets gekoppeld, begin dan opnieuw bij Apps.",
-    "otherAccount": "Rond het af met het account waarmee je begon. Deze browser is ingelogd met een ander account.",
+    "otherAccount": "Begin opnieuw met het account waarmee je begon. Deze browser is ingelogd met een ander account.",
     "failed": "Kon niet koppelen. Probeer het zo opnieuw."
   },
   "repos": {
@@ -18532,6 +18554,8 @@
       "accountStart": "De computer kon het inloggen niet starten. Controleer of hij aanstaat en probeer het opnieuw.",
       "accountInUse": "Dat account denkt al voor een andere agent.",
       "noAiYet": "Er is nog geen AI verbonden.",
+      "noSummaryAi": "Voor het samenvatten van chats is een API-sleutel nodig. Een beheerder kan er een toevoegen in de instellingen van de werkruimte.",
+      "nothingToSumUp": "Er valt hier niets samen te vatten.",
       "filePurged": "Dit bestand is meer dan 30 dagen geleden verwijderd en kan niet terugkomen.",
       "looksSecret": "Dat lijkt op een wachtwoord of sleutel, en iedereen hier zou het zien. Laat de agent er liever privé om vragen.",
       "blockSpec": "Dit blok bevat een fout in de onderdelen of formules, dus het kan niet worden getoond. Verbeter het en probeer het opnieuw.",
@@ -18672,6 +18696,9 @@
       "titleNoLetters": "Een titel heeft letters of cijfers nodig.",
       "lockAdminsOnly": "Alleen beheerders vergrendelen pagina's."
     },
+    "forwardGone": "Dit bericht is er niet meer, of je kunt het niet zien.",
+    "forwardConfidential": "Vertrouwelijke berichten kun je niet doorsturen.",
+    "forwardNothing": "Er is niets in dit bericht om door te sturen.",
     "replyGone": "Het bericht waarop je reageerde is er niet meer.",
     "media": {
       "off": "GIF's en stickers staan uit in deze werkruimte.",
@@ -18836,7 +18863,8 @@
       "notRestartable": "Dit antwoord was al begonnen, dus het kan niet opnieuw beginnen. Stuur je bericht opnieuw.",
       "notRestartableVoice": "Dit antwoord was al begonnen, dus het kan niet opnieuw beginnen. Neem je bericht opnieuw op.",
       "cancelForbidden": "Alleen wie het vroeg, de eigenaar van de agent of een beheerder kan het stoppen.",
-      "answerForbidden": "Alleen wie het vroeg, de eigenaar van de agent of een beheerder kan dit doen."
+      "answerForbidden": "Alleen wie het vroeg, de eigenaar van de agent of een beheerder kan dit doen.",
+      "retryMayCharge": "Nu proberen kan betaald gebruik van de eigenaar van het abonnement kosten. Het werk gaat verder als de limiet is gereset."
     },
     "artifact": {
       "fileTooLarge": "Het bestand is groter dan {{max}}, de limiet per bestand.",
@@ -19014,7 +19042,10 @@
       "notHttps": "Gebruik een adres dat begint met https://",
       "keyNameInvalid": "Gebruik hoofdletters, cijfers en _ in de naam, zoals `ACME_API_KEY`.",
       "keyNameReserved": "Deze naam is gereserveerd. Kies een andere.",
-      "keyNameTaken": "Er staat hier al een sleutel met deze naam.",
+      "keyNameTaken": "Deze naam wordt hier al gebruikt.",
+      "certificatePasswordName": "{{name}} is de naam voor het wachtwoord van het certificaat {{certificate}}. Ze kunnen hier niet allebei staan: kies een andere naam.",
+      "certificateType": "Kies een .pfx-, .p12- of .pem-bestand.",
+      "certificateTooLarge": "Dit bestand is te groot (maximaal 32 KB).",
       "contactEmpty": "Vul minstens één veld in.",
       "teamNeedsPermission": "Alleen wie inloggegevens beheert, kan items van het team opslaan.",
       "externalReadOnly": "Dit komt uit een wachtwoordmanager. Wijzig het daar.",
@@ -20894,7 +20925,7 @@
       "members": "Wie er in de werkruimte zit.",
       "invites": "Wie erin kan en wat diegene krijgt.",
       "roles": "Elke rol voegt rechten, kanalen en agents toe.",
-      "vault": "Wachtwoorden, sleutels en contacten van je agents. Wachtwoorden zien ze nooit.",
+      "vault": "Wachtwoorden, sleutels, certificaten en contacten van je agents. Wachtwoorden zien ze nooit.",
       "access": "Wat elke agent kan gebruiken: één niveau per app.",
       "connectors": "Apps en MCP-servers, gekoppeld voor het team of alleen voor jou.",
       "skills": "Instructies die agents openen als ze ze nodig hebben.",
@@ -21426,6 +21457,19 @@
     },
     "empty": "Geen AI-gebruik in deze periode."
   },
+  "forward": {
+    "action": "Doorsturen",
+    "title": "Bericht doorsturen",
+    "from": "Doorgestuurd van <who/>",
+    "search": "Persoon, agent of kanaal",
+    "to": "Waar het heen gaat",
+    "comment": "Schrijf een opmerking",
+    "most": "Maximaal {{count}} gesprekken tegelijk.",
+    "sentTo": "Doorgestuurd naar {{names}}",
+    "sentToMany_one": "Doorgestuurd naar {{count}} gesprek",
+    "sentToMany_other": "Doorgestuurd naar {{count}} gesprekken",
+    "failed": "Niet doorgestuurd naar {{names}}. {{reason}}"
+  },
   "usageShare": {
     "title": "Delen",
     "picture": "Afbeelding",
@@ -21797,9 +21841,8 @@
       "provider_timeout": "Geen tijdig antwoord van {{provider}}.",
       "provider_unreachable": "De verbinding van onze server met {{provider}} is mislukt."
     },
-    "continueInThread": "Doorgaan in een thread",
-    "continueInThisThread": "Doorgaan in deze thread",
-    "backToMain": "Doorgaan in de hoofdchat",
+    "postInThread": "Voortgang in een thread plaatsen",
+    "postInMain": "Voortgang in de chat plaatsen",
     "moveFailed": "Deze taak kan nu niet worden verplaatst.",
     "viewQuestion": "Vraag bekijken",
     "viewApproval": "Verzoek bekijken",
@@ -22727,7 +22770,7 @@
     },
     "vault_list": {
       "label": "In de Vault kijken",
-      "description": "Toont de logins, sleutels en contacten die met de agent gedeeld zijn, nooit een wachtwoord of sleutel."
+      "description": "Toont de logins, sleutels, certificaten en contacten die met de agent gedeeld zijn, nooit een wachtwoord of sleutel."
     },
     "vault_save": {
       "label": "Opslaan in de Vault",
@@ -24474,6 +24517,7 @@
       "stopped": "Door jou gestopt",
       "stoppedBy": "Door {{name}} gestopt",
       "failed": "Niet afgemaakt",
+      "noCredit": "Gestopt, tegoed op",
       "returnCanceled": "Opvolging geannuleerd",
       "returnCanceledYou": "Je hebt de opvolging geannuleerd",
       "returnCanceledBy": "Opvolging geannuleerd door {{name}}"

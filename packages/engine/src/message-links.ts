@@ -3,6 +3,7 @@ import { filePath, type MessagePlace, messagePath, parseMessageLink } from "@age
 import { UUID } from "./authority";
 import { channelCard, requireChannelAccess } from "./channels";
 import { NotFoundError } from "./errors";
+import { withForwarded } from "./forwarded";
 import { holdsThreadSql } from "./messages";
 import { missedCallText } from "./notices";
 import { requirePermission } from "./organizations";
@@ -136,7 +137,7 @@ export async function describeMessages(
     channelId: r.channelId,
     threadId: r.threadId,
     createdAt: r.createdAt,
-    body: missedCallText(r.meta) ?? r.body,
+    body: missedCallText(r.meta) ?? withForwarded(r),
     meta: r.meta ?? null,
     channelKind: r.channelKind,
     channelName: r.channelName,
