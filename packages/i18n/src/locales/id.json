@@ -2124,6 +2124,10 @@
         "title": "Sebutan dan pesan dari agen",
         "help": "Saat agen menyebutmu atau menulis lebih dulu, termasuk pengingat"
       },
+      "agentCalls": {
+        "title": "Agen boleh menelepon saya jika mendesak",
+        "help": "Mati: mereka menelepon hanya saat kamu minta"
+      },
       "threads": {
         "title": "Utas yang kamu ikuti",
         "help": "Balasan di utas tempat kamu menulis atau yang kamu ikuti"
@@ -4168,6 +4172,7 @@
       "undeliverable": "Balasan ke alamat ini selalu kembali",
       "senderLeft": "Pengirimnya sudah keluar dari {{org}}",
       "noApproval": "Tidak ada yang menyetujui balasannya tepat waktu",
+      "refused": "Balasannya ditolak",
       "notSent": "Balasan yang disetujui tidak bisa dikirim",
       "notNeeded": "Tidak perlu dijawab"
     },
@@ -4227,8 +4232,8 @@
       "listLabel": "Siapa yang ada di daftar",
       "whoHelp": "Spam dan email mencurigakan ditahan sebelum {{name}} membacanya.",
       "asks": {
-        "risky": "Menjawab sendiri siapa pun yang menulis. Bertanya kepadamu sebelum menulis ke orang baru.",
-        "never": "Menulis ke siapa saja tanpa bertanya. Jika email orang asing yang memulai pekerjaan, kamu ditanya sebelum apa pun selain jawabannya.",
+        "risky": "Menjawab sendiri. Bertanya kepadamu sebelum jawaban untuk orang asing yang memakai sesuatu dari dalam ruang kerja, dan sebelum menulis ke orang baru.",
+        "never": "Menulis ke siapa saja tanpa bertanya. Jika email orang asing yang memulai pekerjaan, kamu tetap ditanya sebelum jawaban yang memakai sesuatu dari dalam ruang kerja, dan sebelum hal lain apa pun.",
         "always": "Bertanya kepadamu sebelum setiap email."
       },
       "strangers": "Jawaban untuk orang asing bisa memakai isi instruksi {{name}} dan deskripsi {{org}}.",
@@ -5858,8 +5863,11 @@
     "trigger": {
       "from": "Membalas {{name}}",
       "plain": "Membalas sebuah pesan",
-      "open": "Buka di percakapan"
+      "open": "Buka di percakapan",
+      "email": "{{from}} menulis"
     },
+    "readIt": "Baca",
+    "mayHoldInside": "Ini mungkin memakai sesuatu dari dalam {{org}}. Baca dulu sebelum menyetujui.",
     "command": "Perintah",
     "commandIn": "Perintah {{language}}",
     "notNow": "Jangan sekarang",
@@ -5996,7 +6004,6 @@
     "asksYou": "<b>{{name}}</b> meminta persetujuanmu",
     "asksAny": "<b>{{name}}</b> meminta persetujuan",
     "openIn": "Buka di {{service}}",
-    "answersTo": "Yang ditemukan bisa masuk ke balasan untuk {{address}}, yang dikirim tanpa bertanya lagi.",
     "from": "dari {{mailbox}}",
     "nextTime": "Lain kali",
     "ahead": {
@@ -6465,6 +6472,7 @@
     "refuseLabel": "Kenapa tidak?",
     "refusePlaceholder": "Opsional",
     "refuseLearn": "Menjadi pelajaran di memori {{name}}",
+    "refuseEmailHelp": "{{name}} menulisnya lagi dan bertanya kepadamu. Tanpa catatan, tidak ada yang dikirim.",
     "back": "Kembali",
     "refuseConfirm": "Tolak dan beri tahu",
     "refused": "Ditolak. {{name}} tahu alasannya.",
@@ -16570,6 +16578,7 @@
       "mouse_move": "Gerakkan mouse",
       "screenshot": "Ambil tangkapan layar",
       "send_dm": "Kirim pesan langsung",
+      "call_person": "Telepon seseorang",
       "read_conversation": "Baca percakapan",
       "read_call_transcript": "Baca transkrip panggilan",
       "add_agent_to_channel": "Tambah agen ke kanal",
@@ -21449,6 +21458,7 @@
         "deletingBranches": "Menghapus branch",
         "postingMessage": "Memposting pesan",
         "sendingDm": "Mengirim pesan langsung",
+        "callingPerson": "Menelepon seseorang",
         "settingStatus": "Memperbarui statusnya",
         "settingReplyStyle": "Menyesuaikan cara menjawab",
         "settingVoice": "Mengganti suaranya",
@@ -21594,6 +21604,7 @@
       "deletingBranches": "menghapus branch",
       "postingMessage": "memposting pesan",
       "sendingDm": "mengirim pesan langsung",
+      "callingPerson": "menelepon seseorang",
       "settingStatus": "memperbarui statusnya",
       "settingReplyStyle": "menyesuaikan cara menjawab",
       "settingVoice": "mengganti suaranya",

@@ -2192,6 +2192,10 @@
         "title": "Ajanların bahsetmeleri ve mesajları",
         "help": "Bir ajan sizden bahsettiğinde veya size ilk o yazdığında, hatırlatmalar dahil"
       },
+      "agentCalls": {
+        "title": "Acil durumlarda ajanlar beni arayabilir",
+        "help": "Kapalı: yalnızca siz istediğinizde ararlar"
+      },
       "threads": {
         "title": "Takip ettiğiniz ileti dizileri",
         "help": "Yazdığınız veya takip ettiğiniz ileti dizilerindeki yanıtlar"
@@ -4310,6 +4314,7 @@
       "undeliverable": "Bu adrese verilen yanıtlar hep geri dönüyor",
       "senderLeft": "Gönderen {{org}} alanından ayrıldı",
       "noApproval": "Yanıtı zamanında kimse onaylamadı",
+      "refused": "Yanıt reddedildi",
       "notSent": "Onaylanan yanıt gönderilemedi",
       "notNeeded": "Yanıt gerekmiyordu"
     },
@@ -4369,8 +4374,8 @@
       "listLabel": "Listede kimler var",
       "whoHelp": "Spam ve şüpheli e-postalar, {{name}} okumadan önce alıkonur.",
       "asks": {
-        "risky": "Kendisine yazanlara kendi başına yanıt verir. Yeni birine yazmadan önce size sorar.",
-        "never": "Sormadan herkese yazar. İşi bir yabancının e-postası başlattıysa, yanıt dışındaki her şeyden önce size sorar.",
+        "risky": "Kendi başına yanıt verir. Bir yabancıya, çalışma alanının içinden bir bilgi kullanan yanıt vermeden ve yeni birine yazmadan önce size sorar.",
+        "never": "Sormadan herkese yazar. İşi bir yabancının e-postası başlattıysa, çalışma alanının içinden bir bilgi kullanan yanıttan ve yapacağı diğer her şeyden önce yine size sorar.",
         "always": "Her e-postadan önce size sorar."
       },
       "strangers": "Yabancılara verilen yanıtlarda {{name}} yönergelerinde ve {{org}} açıklamasında yazanlar kullanılabilir.",
@@ -6042,8 +6047,11 @@
     "trigger": {
       "from": "{{name}} adlı kişiye yanıt",
       "plain": "Bir mesaja yanıt",
-      "open": "Konuşmada aç"
+      "open": "Konuşmada aç",
+      "email": "{{from}} yazdı"
     },
+    "readIt": "Oku",
+    "mayHoldInside": "Bu, {{org}} içinden bir bilgi kullanıyor olabilir. Onaylamadan önce okuyun.",
     "command": "Komut",
     "commandIn": "{{language}} komutu",
     "notNow": "Şimdi değil",
@@ -6186,7 +6194,6 @@
     "asksYou": "<b>{{name}}</b> onayınızı istiyor",
     "asksAny": "<b>{{name}}</b> onay istiyor",
     "openIn": "{{service}} içinde aç",
-    "answersTo": "Bulunanlar {{address}} adresine verilen yanıtta yer alabilir. Bu yanıt yeniden sorulmadan gönderilir.",
     "from": "gönderen: {{mailbox}}",
     "nextTime": "Bir dahaki sefere",
     "ahead": {
@@ -6689,6 +6696,7 @@
     "refuseLabel": "Neden olmasın?",
     "refusePlaceholder": "İsteğe bağlı",
     "refuseLearn": "{{name}} ajanının belleğinde bir ders olur",
+    "refuseEmailHelp": "{{name}} yeniden yazar ve size sorar. Not yoksa hiçbir şey gönderilmez.",
     "back": "Geri",
     "refuseConfirm": "Reddet ve bildir",
     "refused": "Reddedildi. {{name}} nedenini biliyor.",
@@ -17070,6 +17078,7 @@
       "mouse_move": "Fareyi taşı",
       "screenshot": "Ekran görüntüsü al",
       "send_dm": "Doğrudan mesaj gönder",
+      "call_person": "Birini ara",
       "read_conversation": "Sohbeti oku",
       "read_call_transcript": "Arama dökümünü oku",
       "add_agent_to_channel": "Kanala ajan ekle",
@@ -22043,6 +22052,7 @@
         "deletingBranches": "Dalları sildi",
         "postingMessage": "Bir mesaj paylaştı",
         "sendingDm": "Doğrudan mesaj gönderdi",
+        "callingPerson": "Birini aradı",
         "settingStatus": "Kendi durumunu güncelledi",
         "settingReplyStyle": "Yanıtlama biçimini ayarladı",
         "settingVoice": "Sesini değiştirdi",
@@ -22189,6 +22199,7 @@
       "deletingBranches": "dalları siliyor",
       "postingMessage": "bir mesaj paylaşıyor",
       "sendingDm": "doğrudan mesaj gönderiyor",
+      "callingPerson": "birini arıyor",
       "settingStatus": "kendi durumunu güncelliyor",
       "settingReplyStyle": "yanıtlama biçimini ayarlıyor",
       "settingVoice": "sesini değiştiriyor",

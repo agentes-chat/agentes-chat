@@ -2339,6 +2339,10 @@ export const ptBR = {
         title: "Menções e mensagens de agentes",
         help: "Quando um agente menciona você ou escreve primeiro, lembretes também",
       },
+      agentCalls: {
+        title: "Agentes podem me ligar quando for urgente",
+        help: "Desligado: só ligam quando você pede",
+      },
       threads: { title: "Threads que você segue", help: "Respostas nas threads em que você escreveu ou que segue" },
       tasks: { title: "Tarefas", help: "Tarefa para você, comentários e quando muda de etapa" },
       routines: {
@@ -4725,6 +4729,7 @@ export const ptBR = {
       undeliverable: "As respostas para este endereço sempre voltam",
       senderLeft: "Quem enviou saiu de {{org}}",
       noApproval: "Ninguém aprovou a resposta a tempo",
+      refused: "A resposta foi recusada",
       notSent: "A resposta aprovada não pôde ser enviada",
       notNeeded: "Não precisava de resposta",
     },
@@ -4797,9 +4802,10 @@ export const ptBR = {
       whoHelp: "Spam e e-mails suspeitos são retidos antes de {{name}} ler.",
       /** What it does by itself, after how much it asks before acting (`approvalsLevel`). */
       asks: {
-        risky: "Responde por conta própria a quem escreveu. Pergunta a você antes de escrever para alguém novo.",
+        risky:
+          "Responde por conta própria. Pergunta a você antes de uma resposta a alguém de fora que use algo de dentro do workspace, e antes de escrever para alguém novo.",
         never:
-          "Escreve para qualquer pessoa sem perguntar. Quando o trabalho começa com o e-mail de alguém de fora, pergunta a você antes de tudo que não for a resposta.",
+          "Escreve para qualquer pessoa sem perguntar. Quando o trabalho começa com o e-mail de alguém de fora, ainda pergunta a você antes de uma resposta que use algo de dentro do workspace, e antes de qualquer outra coisa que fizer.",
         always: "Pergunta a você antes de cada e-mail.",
       },
       strangers:
@@ -6595,7 +6601,10 @@ export const ptBR = {
       /** Its author has no name to show (an app, or someone no longer here). */
       plain: "Em resposta a uma mensagem",
       open: "Abrir na conversa",
+      email: "{{from}} escreveu",
     },
+    readIt: "Ler",
+    mayHoldInside: "Isto pode usar algo de dentro de {{org}}. Leia antes de aprovar.",
     /** Over the command a request runs, in its details. */
     command: "Comando",
     commandIn: "Comando em {{language}}",
@@ -6766,7 +6775,6 @@ export const ptBR = {
     asksYou: "<b>{{name}}</b> pede sua aprovação",
     asksAny: "<b>{{name}}</b> pede uma aprovação",
     openIn: "Abrir no {{service}}",
-    answersTo: "O que for encontrado pode entrar na resposta para {{address}}, enviada sem perguntar de novo.",
     /** Where an email goes out from, under its title. */
     from: "de {{mailbox}}",
     nextTime: "Da próxima vez",
@@ -7294,6 +7302,7 @@ export const ptBR = {
     refusePlaceholder: "Opcional",
     refuseLearn: "Vira uma lição na memória do {{name}}",
     refuseLearn_female: "Vira uma lição na memória da {{name}}",
+    refuseEmailHelp: "{{name}} escreve de novo e pergunta a você. Sem explicação, nada é enviado.",
     back: "Voltar",
     refuseConfirm: "Recusar e avisar",
     refused: "Recusado. {{name}} já sabe o motivo.",
@@ -18014,6 +18023,7 @@ export const ptBR = {
       mouse_move: "Mover o mouse",
       screenshot: "Tirar uma captura de tela",
       send_dm: "Enviar mensagem direta",
+      call_person: "Ligar para uma pessoa",
       read_conversation: "Ler conversa",
       read_call_transcript: "Ler a transcrição de uma chamada",
       add_agent_to_channel: "Adicionar agente a um canal",
@@ -23270,6 +23280,7 @@ export const ptBR = {
         deletingBranches: "Apagou branches",
         postingMessage: "Postou uma mensagem",
         sendingDm: "Enviou uma mensagem direta",
+        callingPerson: "Ligou para uma pessoa",
         settingStatus: "Atualizou o próprio status",
         settingReplyStyle: "Ajustou como responde",
         settingVoice: "Mudou a própria voz",
@@ -23419,6 +23430,7 @@ export const ptBR = {
       deletingBranches: "apagando branches",
       postingMessage: "postando uma mensagem",
       sendingDm: "enviando uma mensagem direta",
+      callingPerson: "ligando para uma pessoa",
       settingStatus: "atualizando o próprio status",
       settingReplyStyle: "ajustando como responde",
       settingVoice: "mudando a própria voz",

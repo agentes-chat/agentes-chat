@@ -2332,6 +2332,10 @@
         "title": "Wzmianki i wiadomości od agentów",
         "help": "Gdy agent o tobie wspomni lub napisze do ciebie pierwszy, także przypomnienia"
       },
+      "agentCalls": {
+        "title": "Agenci mogą do mnie dzwonić w pilnych sprawach",
+        "help": "Wyłączone: dzwonią tylko wtedy, gdy o to poprosisz"
+      },
       "threads": {
         "title": "Obserwowane wątki",
         "help": "Odpowiedzi w wątkach, w których piszesz lub które obserwujesz"
@@ -4645,6 +4649,7 @@
       "undeliverable": "Odpowiedzi na ten adres ciągle wracają",
       "senderLeft": "Nadawca nie należy już do {{org}}",
       "noApproval": "Nikt nie zatwierdził odpowiedzi na czas",
+      "refused": "Odpowiedź została odrzucona",
       "notSent": "Zatwierdzonej odpowiedzi nie udało się wysłać",
       "notNeeded": "Odpowiedź nie była potrzebna"
     },
@@ -4704,8 +4709,8 @@
       "listLabel": "Kto jest na liście",
       "whoHelp": "Spam i podejrzane e-maile są zatrzymywane, zanim {{name}} je przeczyta.",
       "asks": {
-        "risky": "Samodzielnie odpowiada każdemu, kto napisał. Pyta cię, zanim napisze do kogoś nowego.",
-        "never": "Pisze do każdego bez pytania. Gdy pracę zaczyna e-mail od nieznajomego, pyta cię o wszystko poza samą odpowiedzią.",
+        "risky": "Odpowiada samodzielnie. Pyta cię przed odpowiedzią do nieznajomego, która korzysta z czegoś wewnętrznego z przestrzeni roboczej, i zanim napisze do kogoś nowego.",
+        "never": "Pisze do każdego bez pytania. Gdy pracę zaczyna e-mail od nieznajomego, nadal pyta cię przed odpowiedzią, która korzysta z czegoś wewnętrznego z przestrzeni roboczej, i przed wszystkim innym, co robi.",
         "always": "Pyta cię przed każdym e-mailem."
       },
       "strangers": "Odpowiedzi do nieznajomych mogą korzystać z instrukcji agenta {{name}} i opisu {{org}}.",
@@ -6470,8 +6475,11 @@
     "trigger": {
       "from": "W odpowiedzi do {{name}}",
       "plain": "W odpowiedzi na wiadomość",
-      "open": "Otwórz w rozmowie"
+      "open": "Otwórz w rozmowie",
+      "email": "E-mail od {{from}}"
     },
+    "readIt": "Przeczytaj",
+    "mayHoldInside": "Może tu być coś wewnętrznego z {{org}}. Przeczytaj, zanim zatwierdzisz.",
     "command": "Polecenie",
     "commandIn": "Polecenie w {{language}}",
     "notNow": "Nie teraz",
@@ -6627,7 +6635,6 @@
     "asksYou": "<b>{{name}}</b> prosi o twoje zatwierdzenie",
     "asksAny": "<b>{{name}}</b> prosi o zatwierdzenie",
     "openIn": "Otwórz w {{service}}",
-    "answersTo": "To, co zostanie znalezione, może trafić do odpowiedzi dla {{address}}, wysyłanej bez ponownego pytania.",
     "from": "z {{mailbox}}",
     "nextTime": "Następnym razem",
     "ahead": {
@@ -7208,6 +7215,7 @@
     "refusePlaceholder": "Opcjonalnie",
     "refuseLearn": "Stanie się lekcją w pamięci agenta {{name}}",
     "refuseLearn_female": "Stanie się lekcją w pamięci agentki {{name}}",
+    "refuseEmailHelp": "{{name}} napisze to jeszcze raz i zapyta cię. Bez notatki nic nie zostanie wysłane.",
     "back": "Wstecz",
     "refuseConfirm": "Odrzuć i poinformuj",
     "refused": "Odrzucono. {{name}} wie dlaczego.",
@@ -18319,6 +18327,7 @@
       "mouse_move": "Przesuń mysz",
       "screenshot": "Zrób zrzut ekranu",
       "send_dm": "Wyślij wiadomość bezpośrednią",
+      "call_person": "Zadzwoń do osoby",
       "read_conversation": "Przeczytaj rozmowę",
       "read_call_transcript": "Przeczytaj transkrypcję rozmowy",
       "add_agent_to_channel": "Dodaj agenta do kanału",
@@ -23508,6 +23517,7 @@
         "deletingBranches": "Usunięto gałęzie",
         "postingMessage": "Opublikowano wiadomość",
         "sendingDm": "Wysłano wiadomość bezpośrednią",
+        "callingPerson": "Zadzwonił do osoby",
         "settingStatus": "Zaktualizowano własny status",
         "settingReplyStyle": "Dostosowano sposób odpowiadania",
         "settingVoice": "Zmienił swój głos",
@@ -23656,6 +23666,7 @@
       "deletingBranches": "usuwanie gałęzi",
       "postingMessage": "publikowanie wiadomości",
       "sendingDm": "wysyłanie wiadomości bezpośredniej",
+      "callingPerson": "dzwoni do osoby",
       "settingStatus": "aktualizowanie własnego statusu",
       "settingReplyStyle": "dostosowywanie sposobu odpowiadania",
       "settingVoice": "zmienia swój głos",
