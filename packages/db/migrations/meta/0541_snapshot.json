@@ -1,5 +1,5 @@
 {
-  "id": "3cb3bf40-ccc4-4d3b-923a-ca83e012ea97",
+  "id": "6712a570-7569-4c48-a8d6-efabd6b794f3",
   "prevId": "fb6a3544-48d5-4f90-98c9-3c348944b512",
   "version": "7",
   "dialect": "postgresql",
@@ -26167,12 +26167,6 @@
           "primaryKey": false,
           "notNull": false
         },
-        "unasked_for": {
-          "name": "unasked_for",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
         "approvers": {
           "name": "approvers",
           "type": "jsonb",
@@ -32045,6 +32039,18 @@
           "primaryKey": false,
           "notNull": true,
           "default": "now()"
+        },
+        "ended_at": {
+          "name": "ended_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "ended_reason": {
+          "name": "ended_reason",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
         }
       },
       "indexes": {
