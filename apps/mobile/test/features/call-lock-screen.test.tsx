@@ -705,3 +705,30 @@ test("deleting the account forgets the faces its rings and pushes showed, as sig
   expect(facesForgotten()).toBe(was + 1);
   await setServer(before);
 });
+
+for (const when of ["call", "seat"])
+  test(`the app joins this very call while the page waits for its ${when}: it is never left`, async () => {
+    const answer = await answering();
+    if (when === "seat") await answer(Response.json(call));
+    const left: string[] = [];
+    const calls = { ...callsApiOf({} as never), leave: async (_org: string, id: string) => void left.push(id) };
+    await joinCall({
+      place: SECOND,
+      calls,
+      orgId: ORG_ID,
+      callId: CALL,
+      channelId: "dm-1",
+      meId: "u-second",
+      join,
+      from: "ring",
+      micAllowed: true,
+    });
+    await settle();
+    expect(callNow()).toMatchObject({ callId: CALL, status: "connected" });
+    if (when === "call") await answer(Response.json(call));
+    await answer(Response.json(join));
+    await settle();
+    await settle();
+    expect(left).toEqual([]);
+    expect(callNow()).toMatchObject({ callId: CALL, status: "connected" });
+  }, 15_000);

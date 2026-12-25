@@ -211,7 +211,12 @@ function Call({ push, name = "", caller = "", agent = false, workspace }: Locked
               variant="title"
               maxFontSizeMultiplier={CHROME_MAX_SCALE}
               accessibilityLabel={
-                short ? `${t("mobile.phoneCall.stillHereTitle")} ${t("mobile.phoneCall.stillHereText")}` : undefined
+                short
+                  ? t("common.joinSentences", {
+                      a: t("mobile.phoneCall.stillHereTitle"),
+                      b: t("mobile.phoneCall.stillHereText"),
+                    })
+                  : undefined
               }
               style={short && ACT_LINE.text}
             >

@@ -39,7 +39,7 @@ export async function answerLocked(
   );
   if (!found || left()) return;
   // The call this phone is in goes first: Leave may be pressed while the server is told, and the seat is given back.
-  void leaveCall("left");
+  if (callNow()?.callId !== callId) void leaveCall("left");
   await callLeft();
   if (left()) return;
   forgetCall();
