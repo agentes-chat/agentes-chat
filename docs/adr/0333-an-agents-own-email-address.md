@@ -132,15 +132,21 @@ address is on for every agent.
     wrote it, before any run. Only from a sender the email proved and who isn't of the workspace: a forged From would
     otherwise have somebody else's email held. What such an email says leaves the columns that hold email text and is kept
     in one of its own (`set_aside`), so no reader of emails can show it because it forgot to leave held ones out. Its message
-    leaves the room its runs read, the search index too, the room's summaries are archived, and a kept computer session that
-    read it isn't picked up again. What the agent itself wrote stays, in the room and elsewhere, also where it quotes the
-    email, and so does a file it saved from it.
+    leaves the room its runs read and the search index, the room's summaries are emptied, and later runs there aren't shown
+    what an earlier one found in a search or a summary. A kept computer session of that room isn't picked up again. What
+    the agent itself wrote stays, in the room and elsewhere, also where it quotes the email, and so does a file it saved
+    from it. A chat, or another conversation of the agent's, in which it opened the email keeps what it read there, its
+    computer session too.
     The move decides which runs it ends, in its own transaction: every one at work on the conversation, begun or not,
-    waiting for a person or woken by a follow-up, and a colleague's it had asked. It marks them (`mail_set_aside` on the
-    run, which nothing else writes), and what they had asked a person is off. A marked run ends at its next turn, whether
-    or not the email is back by then, and until it does it sends nothing, asks nobody and takes in no other email. One
-    woken while the email is in Spam is marked as it ends. An email with no answer whose run is marked gets a run of its
-    own once it is back, either way: nobody else would answer it. What its first run had set to come back to is over then.
+    waiting for a person or woken by a follow-up, a colleague's it had asked, and one that is over with emails it never
+    read. It marks them (`mail_set_aside` on the run, which nothing else writes), and what they had asked a person is off.
+    A marked run ends at its next turn, whether or not the email is back by then, and until it does it sends nothing, asks
+    nobody and takes in no other email. One woken while the email is in Spam is marked as it ends. An answer the provider
+    hasn't taken yet waits with its email, and goes out as the one answer once that is back within a day.
+    Which emails lost their work is written on them as their run is marked: those with no answer, those with one more that
+    waited for a yes, and, when all were answered and the run was still at work, the last one. Back, either way, each goes
+    to a run of its own, which is told what was sent before: nobody else would go on with it. What the ended runs had set
+    to come back to is over then, and while nothing took their place it still comes.
     Undone, all the rest is as it was, but for a sender whom another conversation that a person moved holds too, which
     "Not spam" leaves held as well. "Not spam" lets one email out: from MillionSend's quarantine first, where that is what holds it,
     and only then is it taken in, with the limits of any other email of its sender's. One MillionSend has deleted by then is
