@@ -406,7 +406,6 @@ import {
   notifyPlanModelDropped,
   notifyPlanResetUnknown,
   resolveRunFailed,
-  settleRoutinePlanWaits,
 } from "./notification-producers";
 import { openRequestNudge, openRequestsOf, WITHDRAW_REQUEST_TOOL } from "./open-requests";
 import { forgetRunReads, holdsRunReads } from "./outbound";
@@ -443,7 +442,12 @@ import {
 import { seatPlace } from "./right-hand-seats";
 import { createPlanJudge, PLAN_CHECK_BUDGET_MS, withPlanCheck } from "./router-plan";
 import { routineBriefOf } from "./routine-brief";
-import { missStaleRoutineRun, routineRunWaitingForComputer, routineRunWaitingForPlan } from "./routine-firing";
+import {
+  missStaleRoutineRun,
+  routineRunAnswered,
+  routineRunWaitingForComputer,
+  routineRunWaitingForPlan,
+} from "./routine-firing";
 import {
   closeRoutineRun,
   endRoutineRun,
@@ -6638,8 +6642,11 @@ async function executeRunInner(
       );
     // A routine's run says nothing in the conversation: its people hear it in the plan's one row instead, and a widget's
     // refresh says on its widget what it waits for.
-    if (firstPark && !budget)
-      await routineRunWaitingForPlan({ db, pubsub: deps.pubsub }, run, { key, plan: name, resetsAt }).catch(() => {});
+    await routineRunWaitingForPlan(
+      { db, pubsub: deps.pubsub },
+      run,
+      budget ? null : { key, plan: name, resetsAt },
+    ).catch(() => {});
     await widgetRunWaitChanged({ db, pubsub: deps.pubsub }, run).catch(() => {});
     if (tellOwner) {
       await notifyPlanResetUnknown(
@@ -7595,18 +7602,11 @@ async function executeRunInner(
               kind: turnPlan.kind,
               accountId: account?.id,
             });
-            later(async () => {
-              const model = turnPlan.model ?? null;
-              await wakePlanWaits(db, run.orgId, key, model);
-              if (run.background)
-                await settleRoutinePlanWaits({ db, pubsub: deps.pubsub }, run.orgId, {
-                  runId: run.id,
-                  answered: { waitKey: key, model },
-                });
-            });
+            later(() => wakePlanWaits(db, run.orgId, key, turnPlan.model ?? null));
             if (!wokeElsewhere) {
               wokeElsewhere = true;
               later(() => wakeLimitWaitsElsewhere(db, run.orgId, agent.id, key));
+              later(() => routineRunAnswered({ db, pubsub: deps.pubsub }, run));
             }
           }
           turnLimited = false;

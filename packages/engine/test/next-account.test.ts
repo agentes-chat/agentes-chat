@@ -3053,6 +3053,38 @@ test("a parked routine that ends on another account closes the row of the plan i
   expect((await planWaitRows(fx)).map((r) => r.doneAt)).toEqual([expect.any(Date)]);
 });
 
+test("a parked routine refused again on another account leaves the first plan's row for that one's", async () => {
+  const { fx, account, usage } = await world();
+  await usage(OWN1, 100, iso(3600_000));
+  const { brain } = scripted(() => answers);
+  const handlers = handlersWith(fx, brain);
+  await scheduledSlot(fx);
+  await drainOutbox(fx.db, handlers);
+  await account(OWN2, fx.owner.id);
+  await usage(OWN2, 100, iso(4 * 3600_000));
+  await fx.db.update(schema.agents).set({ brainAccountId: OWN2 }).where(eq(schema.agents.id, fx.agent.id));
+  await drainOutbox(fx.db, handlers, { now: later(3600_000 + 120_000), maxBatches: 5 });
+  expect((await runs(fx)).map((r) => r.status)).toEqual(["waiting_input"]);
+  const rows = await planWaitRows(fx);
+  expect(rows.map((r) => [r.groupKey.includes(OWN1), r.groupKey.includes(OWN2), r.doneAt !== null]).sort()).toEqual([
+    [false, true, false],
+    [true, false, true],
+  ]);
+});
+
+test("a parked routine that then waits for its computer leaves the plan's row", async () => {
+  const { fx, usage } = await world();
+  await usage(OWN1, 100, iso(3600_000));
+  const { brain } = scripted(() => answers);
+  await scheduledSlot(fx);
+  await drainOutbox(fx.db, handlersWith(fx, brain));
+  await usage(OWN1, 10);
+  await drainOutbox(fx.db, handlersWith(fx, brain, false), { now: later(3600_000 + 120_000), maxBatches: 5 });
+  const [run] = await runs(fx);
+  expect([run?.status, run?.waitingMachineId !== null]).toEqual(["waiting_input", true]);
+  expect((await planWaitRows(fx)).map((r) => r.doneAt)).toEqual([expect.any(Date)]);
+});
+
 test("a routine that ends on another account leaves the row open while another agent's still waits for that plan", async () => {
   const { fx, machineId, account, usage } = await world();
   await usage(OWN1, 100, iso(3600_000));

@@ -13,8 +13,8 @@ import {
   notifyRoutineFinished,
   notifyRoutineScriptActive,
   resolveRoutineTrouble,
-  settleRoutinePlanWaits,
 } from "./notification-producers";
+import { settleRoutinePlanWaits } from "./notifications";
 import { enqueue } from "./outbox";
 import { lodiFor, lodiSwitches, saidKey, saidOnce } from "./right-hand-proactive";
 import { startGatheredRun } from "./routine-events";
@@ -475,7 +475,7 @@ export async function afterRoutineRunEnded(
   } finally {
     // One that gave way to the next slot leaves its routine waiting: that slot's run goes on from there.
     if (ended.status !== "superseded")
-      await settleRoutinePlanWaits(deps, ended.orgId, { runId: ended.line?.agentRunId ?? null }).catch(() => {});
+      await settleRoutinePlanWaits(deps, ended.orgId, ended.routineId, ended.line?.agentRunId).catch(() => {});
     await startGatheredRun(deps, ended.routineId).catch(() => false);
     await publishRoutineRuns(deps.pubsub, ended.orgId, ended.routineId);
   }

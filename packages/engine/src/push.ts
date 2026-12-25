@@ -95,13 +95,41 @@ type Waiting = Pick<NotificationRow, "kind" | "latest">;
 const planResetOf = (row: Waiting) =>
   row.kind === "routine_waiting_plan" ? Date.parse((row.latest as NotificationLatest).resetsAt ?? "") : Number.NaN;
 
+/** When that reset is overdue (NaN: the plan never said). */
+const planLateAt = (row: Waiting) => planResetOf(row) + ROUTINE_PLAN_LATE_MS;
+
 /** Routines wait on a plan that said when it comes back, still ahead: the inbox alone says so, on no device yet. */
 export const planResetAhead = (row: Waiting, now: Date) => planResetOf(row) > now.getTime();
 
 /** When a row's push may go: a stalled computer's after its gather window, a known plan reset's once it is overdue. */
 function pushRunAt(row: NotificationRow, now: Date): Date | undefined {
   if (row.kind === "routine_stalled") return new Date(now.getTime() + ROUTINE_STALLED_GATHER_MS);
-  return planResetAhead(row, now) ? new Date(planResetOf(row) + ROUTINE_PLAN_LATE_MS) : undefined;
+  return planLateAt(row) > now.getTime() ? new Date(planLateAt(row)) : undefined;
+}
+
+/**
+ * Whether the push of routines waiting on a plan goes now. Not while its reset isn't overdue (the row may name a later
+ * one since the push was queued) nor while the ones it lists are asking the plan again: it is queued once more, and
+ * their row's end drops it. With none of them waiting it never goes.
+ */
+async function planPushDue(db: Database, row: NotificationRow, now: Date): Promise<boolean> {
+  const listed = (row.latest as NotificationLatest).routineIds ?? [];
+  const waits = (await routinePlanWaits(db, row.orgId)).filter(
+    (w) => listed.includes(w.routineId) && (w.group === null || w.group === row.groupKey),
+  );
+  if (waits.length === 0) return false;
+  const notYet = planLateAt(row) > now.getTime();
+  if (!notYet && waits.some((w) => w.group !== null)) return true;
+  const at = notYet ? planLateAt(row) : now.getTime() + ROUTINE_PLAN_LATE_MS;
+  await enqueue(db, {
+    orgId: row.orgId,
+    kind: "push.send",
+    payload: { notificationId: row.id },
+    dedupeKey: `push.send:${row.id}:late:${at}`,
+    runAt: new Date(at),
+    maxAttempts: 4,
+  });
+  return false;
 }
 
 /** How long a browser's push service keeps a push while the browser is away. */
@@ -784,12 +812,7 @@ export async function deliverPush(
   const ringLeft = ringEnds === null ? null : Math.ceil((ringEnds - now.getTime()) / 1000);
   const stalled = row.kind === "routine_stalled" ? await stalledRoutines(db, row) : null;
   if (stalled?.quiet) return none;
-  // The plan is back and its routines are at work: their row stays open until a turn gets through, which can take long.
-  if (
-    row.kind === "routine_waiting_plan" &&
-    !(await routinePlanWaits(db, row.orgId)).some((w) => w.group === row.groupKey)
-  )
-    return none;
+  if (row.kind === "routine_waiting_plan" && !(await planPushDue(db, row, now))) return none;
   const targets = await pushTargets(db, row.userId, now);
   // A browser whose session is over hears nothing more (ADR 0071); signing in there again subscribes it anew.
   if (targets.ended.length > 0) {
@@ -898,7 +921,8 @@ export async function deliverPush(
     reason: typeof latest.reason === "string" ? latest.reason : null,
     // Read once for every device: only the words change (ADR 0159), never who is told or when.
     personal,
-    routines: stalled?.count ?? null,
+    routines: stalled?.count ?? (row.kind === "routine_waiting_plan" ? row.count : null),
+    overdue: Boolean(latest.resetsAt),
     computerIn: computer ? (locale) => machineNameIn(computer, computer.orgName, locale, personal) : null,
   };
 
