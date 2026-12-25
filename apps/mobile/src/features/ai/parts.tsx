@@ -107,7 +107,7 @@ export function AiRow({
   const { t } = useTranslation();
   return (
     <GroupedRow
-      leading={<ProviderLogo id={row.mark} size="row" off={row.off} />}
+      logo={<ProviderLogo id={row.mark} size="row" off={row.off} />}
       label={row.label}
       labelLines={0}
       faint={row.unnamed === true}

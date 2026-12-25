@@ -56,7 +56,7 @@ export function useKeyRows({ theirs, uses }: { theirs: readonly AiHubKey[]; uses
     const rows = theirs.map((k) => (
       <GroupedRow
         key={k.id}
-        leading={<ProviderLogo id={k.provider} size="row" />}
+        logo={<ProviderLogo id={k.provider} size="row" />}
         label={k.label}
         labelLines={0}
         sub={keyFacts(t, k, k.isDefault)}
@@ -158,7 +158,7 @@ export function useKeyRows({ theirs, uses }: { theirs: readonly AiHubKey[]; uses
     return (
       <GroupedRow
         key={k.id}
-        leading={<ProviderLogo id={k.provider} size="row" />}
+        logo={<ProviderLogo id={k.provider} size="row" />}
         label={k.label}
         labelLines={0}
         // Beside the button there is room for what it is; the rest runs on under both.

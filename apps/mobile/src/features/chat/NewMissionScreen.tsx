@@ -3,7 +3,7 @@ import { modeKey } from "@agenteschat/client/lib/workspace-mode";
 import type { TFunction } from "i18next";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { GroupedFooter, GroupedHeader, GroupedList, GroupedRow, OPTION_ROW, SkeletonList, useToast } from "@/ui";
+import { GROUPED_ROW, GroupedFooter, GroupedHeader, GroupedList, GroupedRow, SkeletonList, useToast } from "@/ui";
 import { router } from "@/ui/navigation";
 import { chatHref } from "../links/logic";
 import { missionComputerText } from "../missions/logic";
@@ -93,7 +93,7 @@ export function NewMissionScreen({
             return (
               <GroupedRow
                 key={a.agentId}
-                leading={<AgentFace agentId={a.agentId} size={OPTION_ROW.face} live={false} />}
+                leading={<AgentFace agentId={a.agentId} size={GROUPED_ROW.lead} live={false} />}
                 label={a.name}
                 {...(why ? { sub: why, subLines: 0 } : {})}
                 checked={a.agentId === chosen}

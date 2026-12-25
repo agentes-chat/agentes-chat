@@ -119,7 +119,7 @@ function Choices({
           leading:
             s.type === "api"
               ? ({ kind: "icon", name: "key" } as const)
-              : ({ kind: "node", node: <SourceLogo source={s} size="row" /> } as const),
+              : ({ kind: "logo", logo: <SourceLogo source={s} size="row" /> } as const),
         })),
       ],
     }).then((key) => {

@@ -690,8 +690,8 @@ function CardBody({ d, part }: { d: NewAgentDraft; part: CardPart }) {
         label: appName(i),
         sub: i.account ?? undefined,
         leading: {
-          kind: "node" as const,
-          node: <ConnectorIcon def={i.def} image={i.image} label={appName(i)} size={28} />,
+          kind: "logo" as const,
+          logo: <ConnectorIcon def={i.def} image={i.image} label={appName(i)} size="row" />,
         },
       })),
     });
@@ -971,7 +971,7 @@ function CardBody({ d, part }: { d: NewAgentDraft; part: CardPart }) {
           return (
             <GroupedRow
               key={i.id}
-              leading={<ConnectorIcon def={i.def} image={i.image} label={app} size={32} />}
+              logo={<ConnectorIcon def={i.def} image={i.image} label={app} size="row" />}
               label={app}
               {...(i.account ? { sub: i.account } : {})}
               value={levelText(level)}

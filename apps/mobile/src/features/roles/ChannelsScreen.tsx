@@ -304,7 +304,7 @@ export function ChannelWhoScreen({ roleId, channelId }: { roleId: string; channe
               return (
                 <GroupedRow
                   key={r.id}
-                  leading={<CargoMark role={r} size={30} />}
+                  leading={<CargoMark role={r} />}
                   label={r.name}
                   labelLines={0}
                   sub={count ? t("rolesPage.people", { count }) : t("mobile.roles.nobody")}

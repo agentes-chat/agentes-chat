@@ -7,7 +7,7 @@ import { useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Alert, StyleSheet, View } from "react-native";
 import { useOrg } from "@/providers/org";
-import { GroupedHeader, GroupedList, RoleMark, RowBones, Text, useToast } from "@/ui";
+import { GroupedHeader, GroupedList, ROLE_MARK, RoleMark, RowBones, Text, useToast } from "@/ui";
 import { Note } from "../ai/parts";
 import { SettingsPage } from "../settings/parts";
 import { LoadFailed } from "../shared/FirstUse";
@@ -147,7 +147,13 @@ export function useSetCargo() {
 }
 
 /** A cargo's mark: its color and icon (Todos' are its own), the owners' violet. */
-export function CargoMark({ role, size }: { role: Pick<OrgRole, "color" | "icon"> | "owner"; size: number }) {
+export function CargoMark({
+  role,
+  size = ROLE_MARK,
+}: {
+  role: Pick<OrgRole, "color" | "icon"> | "owner";
+  size?: number;
+}) {
   const look = role === OWNER_ROLE ? OWNER_MARK : role;
   return <RoleMark color={look.color} icon={look.icon} size={size} />;
 }

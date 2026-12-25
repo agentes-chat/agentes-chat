@@ -16,9 +16,6 @@ import { columnChoices, stageCustomized } from "./logic";
 import { ProjectDot, useColumnLabel } from "./parts";
 import { closeTaskPick, sameActor, type TaskPick, taskPickNow, toggleActor } from "./pick";
 
-/** A face filling the rows' leading column (36 on iOS, Android's 40), as the "Nobody" tile beside it does. */
-const FACE = GROUPED_ROW.lead;
-
 /**
  * A task's field, pushed from where it is set (ADR 0135: screens, never a list opened in place): who does it, its
  * project, its column, who sees it, or Tarefas' project filter. A single choice goes back on its tap with the check on
@@ -75,7 +72,7 @@ function WhoPick({ pick }: { pick: Extract<TaskPick, { what: "who" }> }) {
   const row = (who: Actor | null, label: string, sub?: string | null) => (
     <GroupedRow
       key={who ? `${who.type}:${who.id}` : "nobody"}
-      {...(who ? { leading: <Face who={who} size={FACE} live={false} /> } : { icon: "circle" as const })}
+      {...(who ? { leading: <Face who={who} size={GROUPED_ROW.lead} live={false} /> } : { icon: "circle" as const })}
       label={label}
       {...(sub ? { sub } : {})}
       checked={who ? list.some((a) => sameActor(a, who)) : list.length === 0}

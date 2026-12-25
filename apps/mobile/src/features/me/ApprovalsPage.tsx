@@ -6,7 +6,7 @@ import { rightHandOf } from "@agenteschat/client/lib/right-hand";
 import { useTranslation } from "react-i18next";
 import { StyleSheet, View } from "react-native";
 import { useOrg } from "@/providers/org";
-import { GroupedFooter, GroupedHeader, GroupedList, GroupedRow, SkeletonList, useToast } from "@/ui";
+import { GROUPED_ROW, GroupedFooter, GroupedHeader, GroupedList, GroupedRow, SkeletonList, useToast } from "@/ui";
 import { DUE_CHOICES, dueDateOf } from "../issues/logic";
 import { openRightHandSettings } from "../right-hand/SettingsScreen";
 import { usePersonalView } from "../settings/hooks";
@@ -169,7 +169,7 @@ export function ApprovalsPage() {
           <Gap />
           <GroupedList>
             <GroupedRow
-              leading={<AgentFace agentId={rightHand.id} size={28} live={false} />}
+              leading={<AgentFace agentId={rightHand.id} size={GROUPED_ROW.lead} live={false} />}
               label={t("rightHandApprovals.title", { name: rightHand.name })}
               chevron
               onPress={openRightHandSettings}
@@ -184,7 +184,7 @@ export function ApprovalsPage() {
             <View key={c.userId} style={styles.covering}>
               <GroupedList>
                 <GroupedRow
-                  leading={<Face who={{ type: "person", id: c.userId }} size={28} />}
+                  leading={<Face who={{ type: "person", id: c.userId }} size={GROUPED_ROW.lead} />}
                   label={dir.memberById.get(c.userId)?.name ?? ""}
                   sub={coveringLine(t, i18n.language, c)}
                 />

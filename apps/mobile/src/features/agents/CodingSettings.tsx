@@ -93,7 +93,7 @@ export function CodingSettings({ agentId, agentName, onChat }: Props) {
         label={t("coding.app")}
         labelLines={0}
         {...(current.provider
-          ? { value: codingAppLabel(current.provider), leading: <ProviderLogo id={current.provider} size="row" /> }
+          ? { value: codingAppLabel(current.provider), logo: <ProviderLogo id={current.provider} size="row" /> }
           : {
               value: t("coding.autoApp"),
               icon: "terminal" as const,
@@ -183,12 +183,12 @@ function CodingEditor({
           />
           {editor.apps.map(({ value, label, disabled }) => {
             const info = codingApps[value];
-            const leading = <ProviderLogo id={value} size="row" />;
+            const logo = <ProviderLogo id={value} size="row" />;
             if (info.target === "mcp" && !codingTargets(current, value).length) {
               return (
                 <GroupedRow
                   key={value}
-                  leading={leading}
+                  logo={logo}
                   label={canConnect ? t("connectFlow.connectTitle", { name: label }) : label}
                   labelLines={0}
                   {...(canConnect
@@ -203,7 +203,7 @@ function CodingEditor({
             return (
               <GroupedRow
                 key={value}
-                leading={leading}
+                logo={logo}
                 label={label}
                 disabled={disabled}
                 checked={provider === value}

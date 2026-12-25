@@ -29,6 +29,7 @@ import {
   GroupedRow,
   Icon,
   ProviderLogo,
+  ROW_ICON,
   SHEET_SKY_OVERLAP,
   SheetSky,
   Text,
@@ -91,7 +92,11 @@ export function AiMark({
   return client.mark ? (
     <ProviderLogo id={client.mark} size={size} />
   ) : (
-    <Icon name="plug" size={size === "sm" || size === "row" ? 18 : 14} color={c.muted} />
+    <Icon
+      name="plug"
+      size={size === "row" ? ROW_ICON : size === "sm" ? 18 : 14}
+      color={size === "row" ? c.ink2 : c.muted}
+    />
   );
 }
 
@@ -156,7 +161,7 @@ export function AskListView({
           {ais.map((c) => (
             <GroupedRow
               key={c.id}
-              leading={<AiMark client={c} size="row" />}
+              logo={<AiMark client={c} size="row" />}
               label={c.name ?? ""}
               chevron
               onPress={() => onAi(c)}
@@ -171,7 +176,7 @@ export function AskListView({
           {NAMED_APPS.map((a) => (
             <GroupedRow
               key={a.card}
-              leading={<AppLogo card={a.card} />}
+              logo={<AppLogo card={a.card} size={ROW_ICON} />}
               label={a.name}
               chevron
               onPress={() => onApp(a.card)}
@@ -196,7 +201,7 @@ export function MoreAisView({ onAi }: { onAi: (client: AppClient) => void }) {
         {otherAis().map((c) => (
           <GroupedRow
             key={c.id}
-            leading={<AiMark client={c} size="row" />}
+            logo={<AiMark client={c} size="row" />}
             label={c.name ?? t("apps.dialog.client.other")}
             chevron
             onPress={() => onAi(c)}

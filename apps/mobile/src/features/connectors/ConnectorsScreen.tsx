@@ -94,8 +94,6 @@ type StoreMark = Pick<ConnectorDef, "id" | "iconUrl" | "brandColor">;
 /** A catalog row's mark; the text column starts after it, where its hairline does. */
 const LOCKUP_MARK = 44;
 const LOCKUP_GAP = 12;
-/** A connected row's mark, the grouped list's leading size. */
-const ROW_MARK = 30;
 /** Between a shelf's columns, and how much of the next one shows past the screen's edge (the shelf slides on). */
 const SHELF_GAP = 16;
 const SHELF_PEEK = 78;
@@ -325,7 +323,7 @@ function Apps() {
   const mailRow = (a: (typeof mailboxes)[number]) => (
     <GroupedRow
       key={a.id}
-      leading={<ConnectorIcon def={MAIL_BRANDS[choiceOf(a)] ?? null} label={a.label} size={ROW_MARK} />}
+      logo={<ConnectorIcon def={MAIL_BRANDS[choiceOf(a)] ?? null} label={a.label} size="row" />}
       label={a.label}
       {...(a.status === "needs_reconnect"
         ? { sub: t("connectors.composio.needsReconnect"), subTone: "amber" as const }
@@ -448,7 +446,7 @@ function Apps() {
                   computerApp.targets.map((device) => (
                     <GroupedRow
                       key={`${computerApp.id}:${device.id}`}
-                      leading={<ConnectorIcon def={computerApp} label={computerApp.label} size={ROW_MARK} />}
+                      logo={<ConnectorIcon def={computerApp} label={computerApp.label} size="row" />}
                       label={computerApp.label}
                       sub={device.name}
                       chevron
@@ -662,7 +660,7 @@ function OthersPersonal({
           {items.map((item) => (
             <GroupedRow
               key={item.id}
-              leading={<ConnectorIcon def={item.def} image={item.image} label={itemName(t, item)} size={30} />}
+              logo={<ConnectorIcon def={item.def} image={item.image} label={itemName(t, item)} size="row" />}
               label={itemName(t, item)}
               sub={ownerOf(item.ownerUserId)}
               labelLines={0}
@@ -742,7 +740,7 @@ function ConnectedRow({ item, onPress }: { item: ConnectedItem; onPress: () => v
   const fact = item.account ?? (item.tools > 0 ? t("connectors.toolsCount", { count: item.tools }) : null);
   return (
     <GroupedRow
-      leading={<ConnectorIcon def={connectionBrand(item)} image={item.image} label={name} size={ROW_MARK} />}
+      logo={<ConnectorIcon def={connectionBrand(item)} image={item.image} label={name} size="row" />}
       label={name}
       {...(why ? { sub: why, subTone: "amber" as const } : fact ? { sub: fact } : {})}
       chevron

@@ -26,6 +26,7 @@ import {
   Button,
   EmptyState,
   FacePile,
+  GROUPED_ROW,
   GroupedFooter,
   GroupedList,
   GroupedRow,
@@ -55,9 +56,6 @@ import {
   whoShown,
 } from "./logic";
 import { pickLevel } from "./pick-level";
-
-/** A face in the rows' 36 pt leading column, as the other pickers'. */
-const FACE = 36;
 
 /** The agents that have a connection now, read from their access trees, and how many the team has. */
 export function useConnectionUsers(item: ConnectedItem | undefined) {
@@ -213,7 +211,7 @@ function AgentRow({
   const line = agentUseLine(t, level, agent.role);
   return (
     <GroupedRow
-      leading={<AgentFace agentId={agent.id} size={FACE} live={false} />}
+      leading={<AgentFace agentId={agent.id} size={GROUPED_ROW.lead} live={false} />}
       label={agent.name}
       {...(line ? { sub: line } : {})}
       many
@@ -248,7 +246,7 @@ function AgentLevelRow({
     });
   return (
     <GroupedRow
-      leading={<AgentFace agentId={agent.id} size={FACE} live={false} />}
+      leading={<AgentFace agentId={agent.id} size={GROUPED_ROW.lead} live={false} />}
       label={agent.name}
       {...(agent.role ? { sub: agent.role } : {})}
       {...(choices.length > 0

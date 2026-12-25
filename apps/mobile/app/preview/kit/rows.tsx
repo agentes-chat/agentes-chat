@@ -42,6 +42,7 @@ import { useOrgId } from "@/providers/org";
 import {
   Card,
   Count,
+  GROUPED_ROW,
   GroupedHeader,
   GroupedList,
   GroupedRow,
@@ -389,7 +390,7 @@ function OtherRows() {
             onPress={() => {}}
           />
           <GroupedRow
-            leading={<Face who={{ type: "person", id: "preview-person" }} size={30} live={false} />}
+            leading={<Face who={{ type: "person", id: "preview-person" }} size={GROUPED_ROW.lead} live={false} />}
             label="Bia"
             sub="bia@example.com"
             more
@@ -525,7 +526,7 @@ function PeopleRows() {
       <GroupedHeader>Mensagens fixadas</GroupedHeader>
       <GroupedList>
         <GroupedRow
-          leading={<Face who={{ type: "agent", id: "preview-agent-leo" }} size={30} live={false} />}
+          leading={<Face who={{ type: "agent", id: "preview-agent-leo" }} size={GROUPED_ROW.lead} live={false} />}
           label="Leo"
           sub="Seis pacotes pra três pessoas dá 2 pra cada um."
           value="9:41"
@@ -577,7 +578,7 @@ function OrderRows() {
       <GroupedHeader>Contas</GroupedHeader>
       <GroupedList>
         <GroupedRow
-          leading={<ProviderLogo id="anthropic" size="row" />}
+          logo={<ProviderLogo id="anthropic" size="row" />}
           label="Trabalho"
           labelLines={2}
           sub="Claude Max · Mac do estúdio"

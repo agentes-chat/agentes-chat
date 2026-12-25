@@ -247,7 +247,7 @@ export function ServerAppStep({ def }: { def: ConnectorDef | null }) {
       <GroupedHeader>{t("connectors.setUpFilter")}</GroupedHeader>
       <GroupedList>
         <GroupedRow
-          leading={<ConnectorIcon def={def} label="GitHub" size={30} />}
+          logo={<ConnectorIcon def={def} label="GitHub" size="row" />}
           label={name}
           labelLines={0}
           {...(need ? { sub: need, subTone: "amber" as const, subLines: 0 } : {})}

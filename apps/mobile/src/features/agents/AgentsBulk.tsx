@@ -19,7 +19,7 @@ import { managesAgent } from "@agenteschat/client/lib/audience";
 import { createContext, useCallback, useContext } from "react";
 import { useTranslation } from "react-i18next";
 import { StyleSheet, View } from "react-native";
-import { Button, RoleMark, Text, useToast } from "@/ui";
+import { Button, GROUPED_ROW, RoleMark, Text, useToast } from "@/ui";
 import { router } from "@/ui/navigation";
 import { openAgentAi } from "../ai/AgentAiScreen";
 import { openAgentsAi } from "../ai/AgentSetupScreen";
@@ -127,13 +127,13 @@ export function useAgentsChange(groups: AgentGroup[]) {
         const roleOptions: PickChoice[] = ownerRoles(roles ?? []).map((r) => ({
           key: roleOwnerValue(r.id),
           label: r.name,
-          leading: <RoleMark color={r.color} icon={r.icon} size={32} />,
+          leading: <RoleMark color={r.color} icon={r.icon} />,
           group: t("audience.roles"),
         }));
         const people: PickChoice[] = [...dir.memberById.values()].map((m) => ({
           key: m.userId,
           label: m.userId === meId ? t("newAgent.you", { name: m.name }) : m.name,
-          leading: <Face who={{ type: "person", id: m.userId }} size={32} live={false} />,
+          leading: <Face who={{ type: "person", id: m.userId }} size={GROUPED_ROW.lead} live={false} />,
           ...(roleOptions.length > 0 ? { group: t("audience.people") } : {}),
         }));
         openOptionPick({

@@ -15,7 +15,7 @@ import { isEveryone, sortRoles } from "@agenteschat/client/lib/roles";
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useOrg } from "@/providers/org";
-import { GroupedFooter, GroupedHeader, GroupedList, GroupedRow, RoleMark } from "@/ui";
+import { GROUPED_ROW, GroupedFooter, GroupedHeader, GroupedList, GroupedRow, RoleMark } from "@/ui";
 import { router } from "@/ui/navigation";
 import { useFailed } from "../routines/hooks";
 import { usePersonalView } from "../settings/hooks";
@@ -155,7 +155,7 @@ function EditorsForm({ agent }: { agent: Agent }) {
           {roleList.map((r) => (
             <GroupedRow
               key={r.id}
-              leading={<RoleMark color={r.color} icon={r.icon} size={22} />}
+              leading={<RoleMark color={r.color} icon={r.icon} />}
               label={r.name}
               checked={draft.roleIds.includes(r.id)}
               many
@@ -175,7 +175,7 @@ function EditorsForm({ agent }: { agent: Agent }) {
           {people.map((m) => (
             <GroupedRow
               key={m.userId}
-              leading={<Face who={{ type: "person", id: m.userId }} size={26} live={false} />}
+              leading={<Face who={{ type: "person", id: m.userId }} size={GROUPED_ROW.lead} live={false} />}
               label={m.name}
               checked={draft.userIds.includes(m.userId)}
               many

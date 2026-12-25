@@ -140,16 +140,16 @@ export function OlderAccounts({ keyRows }: { keyRows: KeyRowsView }) {
     return (
       <GroupedRow
         key={a.id}
-        leading={
-          n !== undefined ? (
-            <Text variant="callout" tone="muted" style={styles.place}>
-              {n ?? ""}
-            </Text>
-          ) : (
-            <ProviderLogo id={a.provider ?? a.kind} size="row" off={off} />
-          )
-        }
-        leadingSaid={n?.toString()}
+        {...(n !== undefined
+          ? {
+              leading: (
+                <Text variant="callout" tone="muted" style={styles.place}>
+                  {n ?? ""}
+                </Text>
+              ),
+              leadingSaid: n?.toString(),
+            }
+          : { logo: <ProviderLogo id={a.provider ?? a.kind} size="row" off={off} /> })}
         label={accountTitle(t, a)}
         labelLines={0}
         faint={unnamedAccount(a)}
@@ -181,7 +181,7 @@ export function OlderAccounts({ keyRows }: { keyRows: KeyRowsView }) {
   const ownRows = own.map((o) => (
     <GroupedRow
       key={o.key}
-      leading={<ProviderLogo id={o.kind} size="row" />}
+      logo={<ProviderLogo id={o.kind} size="row" />}
       label={ownSignInTitle(t, o)}
       labelLines={0}
       sub={t("aiAccounts.page.ownOn", { computer: o.computer })}

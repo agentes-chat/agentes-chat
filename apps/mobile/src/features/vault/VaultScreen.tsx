@@ -17,15 +17,15 @@ import {
   GroupedList,
   GroupedRow,
   type HeaderMenuItem,
+  Icon,
   type IconName,
-  IconTile,
+  ROW_ICON,
   SearchField,
   Segmented,
   SkeletonList,
   Text,
   useToast,
 } from "@/ui";
-import { ROW_TILE } from "@/ui/IconTile";
 import { router } from "@/ui/navigation";
 import { openPage } from "../ai/parts";
 import { chooseAction, Gap, SettingsPage } from "../settings/parts";
@@ -393,7 +393,11 @@ function ItemRow({
   return (
     <GroupedRow
       {...(host
-        ? { leading: <SiteIcon host={host} size={ROW_TILE} tile fallback={<IconTile icon={icon} />} /> }
+        ? {
+            logo: (
+              <SiteIcon host={host} size={ROW_ICON} fallback={<Icon name={icon} size={ROW_ICON} color={c.ink2} />} />
+            ),
+          }
         : { icon })}
       label={item.title}
       {...(line ? { sub: line } : {})}

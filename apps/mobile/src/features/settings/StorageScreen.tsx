@@ -26,6 +26,7 @@ import {
   Button,
   confirmAction,
   fieldText,
+  GROUPED_ROW,
   GroupedField,
   GroupedFooter,
   GroupedHeader,
@@ -263,7 +264,7 @@ function ComputerAgents() {
         {(all ? rows : rows.slice(0, DISK_AGENTS_INLINE)).map(({ agent, gb }) => (
           <GroupedRow
             key={agent.id}
-            leading={<AgentFace agentId={agent.id} size={30} live={false} />}
+            leading={<AgentFace agentId={agent.id} size={GROUPED_ROW.lead} live={false} />}
             label={agent.name}
             value={formatBytes(i18n.language, gb * 2 ** 30)}
           />

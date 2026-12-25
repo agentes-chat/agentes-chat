@@ -32,6 +32,7 @@ import Animated, { FadeIn } from "react-native-reanimated";
 import {
   Button,
   fieldText,
+  GROUPED_ROW,
   GroupedField,
   GroupedFooter,
   GroupedList,
@@ -560,7 +561,7 @@ export function NewWidgetScreen({ dashboardId }: { dashboardId: string }) {
         <GroupedList>
           <GroupedRow
             key="who"
-            {...(agentId ? { leading: <AgentFace agentId={agentId} size={30} live={false} /> } : {})}
+            {...(agentId ? { leading: <AgentFace agentId={agentId} size={GROUPED_ROW.lead} live={false} /> } : {})}
             label={t("dashboards.newWidget.who")}
             value={look.name || t("dashboards.newWidget.theAgent")}
             chevron

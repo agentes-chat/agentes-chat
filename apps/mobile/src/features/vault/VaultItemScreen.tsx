@@ -14,7 +14,16 @@ import { canMoveVaultItem, ownKeyFirst } from "@agenteschat/client/lib/vault";
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { StyleSheet, View } from "react-native";
-import { confirmAction, GroupedFooter, GroupedHeader, GroupedList, GroupedRow, SkeletonList, useToast } from "@/ui";
+import {
+  confirmAction,
+  GROUPED_ROW,
+  GroupedFooter,
+  GroupedHeader,
+  GroupedList,
+  GroupedRow,
+  SkeletonList,
+  useToast,
+} from "@/ui";
 import { router } from "@/ui/navigation";
 import { Note } from "../ai/parts";
 import { Gap, NEXT_FIELD, SettingsPage, useUnsavedGuard } from "../settings/parts";
@@ -344,7 +353,7 @@ function ItemPage({ item }: { item: VaultItemDetail }) {
                 leading={
                   <Face
                     who={use.agentId ? { type: "agent", id: use.agentId } : { type: "person", id: use.userId }}
-                    size={32}
+                    size={GROUPED_ROW.lead}
                     live={false}
                   />
                 }

@@ -32,6 +32,7 @@ import { useOrg } from "@/providers/org";
 import {
   Button,
   FacePile,
+  GROUPED_ROW,
   GroupedHeader,
   GroupedList,
   GroupedRow,
@@ -562,7 +563,7 @@ function ReceiptsSheet({
         {rows.map((r) => (
           <GroupedRow
             key={r.agentId}
-            leading={<AgentFace agentId={r.agentId} size={30} live={false} />}
+            leading={<AgentFace agentId={r.agentId} size={GROUPED_ROW.lead} live={false} />}
             label={name(r.agentId)}
             sub={t(phaseKey(r.phase, held))}
           />
@@ -584,7 +585,7 @@ function ReceiptsSheet({
             {callable.map((c) => (
               <GroupedRow
                 key={c.agentId}
-                leading={<AgentFace agentId={c.agentId} size={30} live={false} />}
+                leading={<AgentFace agentId={c.agentId} size={GROUPED_ROW.lead} live={false} />}
                 label={name(c.agentId)}
                 sub={`@${c.handle}`}
                 onPress={() => {

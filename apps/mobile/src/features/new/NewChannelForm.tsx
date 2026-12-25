@@ -176,7 +176,7 @@ export function NewChannelForm() {
               {roles.map((r) => (
                 <GroupedRow
                   key={r.id}
-                  leading={<RoleMark color={r.color} icon={r.icon} size={GROUPED_ROW.lead} />}
+                  leading={<RoleMark color={r.color} icon={r.icon} />}
                   label={r.name}
                   checked={access.roleIds.includes(r.id)}
                   many

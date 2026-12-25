@@ -82,8 +82,8 @@ export function useAppLevels(agent: Agent | undefined, access: AgentAccess | und
             label: app.name,
             section: t("agentPage.overview.addFromWorkspace"),
             leading: {
-              kind: "node" as const,
-              node: <ConnectorIcon def={item?.def ?? null} image={item?.image} label={app.name} size={28} />,
+              kind: "logo" as const,
+              logo: <ConnectorIcon def={item?.def ?? null} image={item?.image} label={app.name} size="row" />,
             },
           };
         }),

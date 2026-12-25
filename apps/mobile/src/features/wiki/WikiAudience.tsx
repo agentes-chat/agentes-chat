@@ -218,7 +218,7 @@ function Form({
         levelName={levelName}
         rows={roleList.map((r) => ({
           ...row("roles", draft.people, wikiRowCap(cap.people, cap.roles[r.id]), r.id, "shield", r.name),
-          leading: <RoleMark color={r.color} icon={r.icon} size={24} />,
+          leading: <RoleMark color={r.color} icon={r.icon} />,
         }))}
       />
       {roles.isError && !roles.data ? <LoadFailed error={roles.error} onRetry={() => void roles.refetch()} /> : null}

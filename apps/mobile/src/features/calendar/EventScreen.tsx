@@ -320,7 +320,7 @@ export function EventScreen() {
               {others.map((p) => (
                 <GroupedRow
                   key={`${p.type}:${p.id}`}
-                  leading={<Face who={p} size={FACE} live={false} />}
+                  leading={<Face who={p} size={GROUPED_ROW.lead} live={false} />}
                   label={dir.nameOf(p)}
                   {...(p.type === "person" ? answerOf(p) : {})}
                 />
@@ -328,7 +328,7 @@ export function EventScreen() {
               {lodiSwitch ? (
                 <GroupedRow
                   key="lodi"
-                  leading={<Face who={{ type: "agent", id: lodiSwitch.id }} size={FACE} live={false} />}
+                  leading={<Face who={{ type: "agent", id: lodiSwitch.id }} size={GROUPED_ROW.lead} live={false} />}
                   label={t("mobile.calendar.lodiJoins", { name: lodiSwitch.name })}
                   toggle={lodiIn}
                   disabled={action.isPending}

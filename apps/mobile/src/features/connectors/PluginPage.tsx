@@ -196,7 +196,7 @@ function Page({ plugin, g }: { plugin: PluginTile; g: ReturnType<typeof useGalle
               />
               {other ? (
                 <GroupedRow
-                  leading={<ConnectorIcon def={other} label="" size={30} />}
+                  logo={<ConnectorIcon def={other} label="" size="row" />}
                   label={t(`plugins.${words}.notice.other`)}
                   labelLines={0}
                   chevron

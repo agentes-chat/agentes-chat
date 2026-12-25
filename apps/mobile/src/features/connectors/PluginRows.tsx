@@ -31,9 +31,6 @@ import { connectorsHref } from "./nav";
 import { PluginSheet } from "./PluginFlow";
 import { installLine, installOpens, pluginMarkOf } from "./plugins";
 
-/** A row's mark, as the connected services' rows. */
-const ROW_MARK = 30;
-
 /** An installed plugin's own screen (its agent, computer and version; Remove). */
 export const openInstalledPlugin = (id: string) =>
   router.push(connectorsHref(`/installed/${encodeURIComponent(id)}`) as never);
@@ -85,7 +82,7 @@ export function InstalledPlugins({
           return (
             <GroupedRow
               key={p.id}
-              leading={<ConnectorIcon def={pluginMarkOf(recipe)} label={name} size={ROW_MARK} />}
+              logo={<ConnectorIcon def={pluginMarkOf(recipe)} label={name} size="row" />}
               label={`${name} · ${agent}`}
               sub={said.text}
               {...(said.amber ? { subTone: "amber" as const } : {})}

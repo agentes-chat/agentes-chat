@@ -20,6 +20,7 @@ import {
   Button,
   confirmAction,
   EmptyState,
+  GROUPED_ROW,
   GroupedFooter,
   GroupedHeader,
   GroupedList,
@@ -148,7 +149,7 @@ function AgentToggles({
         <GroupedRow
           key={a.id}
           label={a.name}
-          leading={<Face who={{ type: "agent", id: a.id }} size={26} live={false} />}
+          leading={<Face who={{ type: "agent", id: a.id }} size={GROUPED_ROW.lead} live={false} />}
           toggle={allowed.includes(a.id)}
           onPress={() => onChange(allowed.includes(a.id) ? allowed.filter((id) => id !== a.id) : [...allowed, a.id])}
         />

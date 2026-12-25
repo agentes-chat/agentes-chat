@@ -43,7 +43,7 @@ export function RoleLookScreen({ roleId }: { roleId: string }) {
       <GroupedHeader>{t("rolesPage.name")}</GroupedHeader>
       <GroupedList>
         <GroupedRow
-          leading={<CargoMark role={role} size={30} />}
+          leading={<CargoMark role={role} />}
           label={roleName(t, role)}
           labelLines={0}
           media
@@ -263,7 +263,7 @@ export function NewRoleScreen() {
     ...copies.map((r) => ({
       key: `copy:${r.id}`,
       label: t("rolesPage.templates.copyOf", { name: r.name }),
-      leading: { kind: "node" as const, node: <CargoMark role={r} size={24} /> },
+      leading: { kind: "node" as const, node: <CargoMark role={r} /> },
     })),
   ];
   const chosen = choices.find((x) => x.key === from) ?? choices[0];

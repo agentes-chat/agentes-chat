@@ -26,6 +26,7 @@ import { useOrg } from "@/providers/org";
 import { WorkspaceSky } from "@/sky/Sky";
 import {
   confirmAction,
+  GROUPED_ROW,
   GroupedFooter,
   GroupedHeader,
   GroupedList,
@@ -40,7 +41,6 @@ import {
   WithPresence,
 } from "@/ui";
 import { CoverBarBackdrop, CoverParallax, useCoverScroll } from "@/ui/cover";
-import { ROW_TILE } from "@/ui/IconTile";
 import { router } from "@/ui/navigation";
 import { useReadableSide } from "@/ui/pane";
 import { openPage } from "../ai/parts";
@@ -498,8 +498,7 @@ function MePage() {
             {org.org ? (
               <GroupedRow
                 key="workspace"
-                // The size of the other rows' tiles, so the workspace's mark lines up with them.
-                leading={<WorkspaceMark org={org.org} size={ROW_TILE} />}
+                leading={<WorkspaceMark org={org.org} />}
                 label={org.org.name}
                 sub={workspaceSub}
                 // What's unread in the other workspaces (ADR 0154).
@@ -707,7 +706,7 @@ function AgentRow({ agentId, name, role }: { agentId: string; name: string; role
   const working = atWork && shown?.line ? shown.line.text : null;
   return (
     <GroupedRow
-      leading={<AgentFace agentId={agentId} size={36} mode={atWork ? "run" : "idle"} />}
+      leading={<AgentFace agentId={agentId} size={GROUPED_ROW.lead} mode={atWork ? "run" : "idle"} />}
       label={name}
       {...(working ? { below: <RowWorkingLine text={working} /> } : role ? { sub: role } : {})}
       chevron

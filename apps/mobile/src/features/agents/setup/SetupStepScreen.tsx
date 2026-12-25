@@ -64,7 +64,6 @@ import {
   RoleMark,
   RowBones,
 } from "@/ui";
-import { ROW_TILE } from "@/ui/IconTile";
 import { router } from "@/ui/navigation";
 import { openAgentAi } from "../../ai/AgentAiScreen";
 import { PlanReplies } from "../../ai/parts";
@@ -268,7 +267,7 @@ function FirstRunAppsStep() {
           {list.map(({ def, suggested }) => (
             <GroupedRow
               key={def.id}
-              leading={<ConnectorIcon def={def} label={connectorName(t, def)} size={ROW_TILE} />}
+              logo={<ConnectorIcon def={def} label={connectorName(t, def)} size="row" />}
               label={connectorName(t, def)}
               {...(suggested ? { sub: t("agentSetup.suggested") } : {})}
               value={t("agentSetup.firstRun.apps.connect")}
@@ -391,7 +390,7 @@ function AppsStep({ agent }: { agent: Agent }) {
             return (
               <GroupedRow
                 key={r.id}
-                leading={<ConnectorIcon def={item?.def ?? null} image={item?.image} label={name} size={ROW_TILE} />}
+                logo={<ConnectorIcon def={item?.def ?? null} image={item?.image} label={name} size="row" />}
                 label={name}
                 {...(suggestionOf(r) ? { sub: t("agentSetup.suggested") } : {})}
                 // That it asks first, on the level's own line ("Read and write · asks for approval"), never a line
@@ -625,7 +624,7 @@ function WhoStep({ agent }: { agent: Agent }) {
             {roleList.map((r) => (
               <GroupedRow
                 key={r.id}
-                leading={<RoleMark color={r.color} icon={r.icon} size={30} />}
+                leading={<RoleMark color={r.color} icon={r.icon} />}
                 label={r.name}
                 checked={pickedRoles.has(r.id)}
                 many

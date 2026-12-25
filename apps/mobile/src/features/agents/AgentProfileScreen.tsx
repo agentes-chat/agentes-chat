@@ -90,6 +90,7 @@ import {
   LivePause,
   Locked,
   ProviderLogo,
+  ROW_ICON,
   RoleMark,
   SCREEN_X,
   SHEET_GAP,
@@ -105,7 +106,6 @@ import {
   WithPresence,
 } from "@/ui";
 import { CoverBarBackdrop, CoverParallax, useCoverScroll, useScrollFade } from "@/ui/cover";
-import { ROW_TILE } from "@/ui/IconTile";
 import { router } from "@/ui/navigation";
 import { useReadableSide } from "@/ui/pane";
 import { closeWaitingRows } from "@/ui/swipe-open";
@@ -690,7 +690,7 @@ function Profile({ id, view }: { id: string; view?: ProfileView | undefined }) {
             {/* Its owner and admins change its AI and model on its AI page, pushed from here or the profile.
                 Anyone else reads it. */}
             <GroupedRow
-              leading={thinks.mark ? <ProviderLogo id={thinks.mark} size="row" /> : undefined}
+              logo={thinks.mark ? <ProviderLogo id={thinks.mark} size="row" /> : undefined}
               label={thinksPlan ?? thinks.text}
               {...(thinksUnder ? { sub: thinksUnder, subLines: 2 } : {})}
               {...(decides && agent ? { chevron: true, onPress: () => openAgentAi(agent.id) } : {})}
@@ -725,12 +725,12 @@ function Profile({ id, view }: { id: string; view?: ProfileView | undefined }) {
               ) : (
                 <GroupedRow
                   key={u.key}
-                  leading={
+                  logo={
                     <ConnectorIcon
                       def={(u.connectionId ? connected.get(u.connectionId)?.def : null) ?? null}
                       image={u.connectionId ? connected.get(u.connectionId)?.image : null}
                       label={rowName}
-                      size={ROW_TILE}
+                      size="row"
                     />
                   }
                   label={rowName}
@@ -753,11 +753,11 @@ function Profile({ id, view }: { id: string; view?: ProfileView | undefined }) {
               ? theirs.map((c) => (
                   <GroupedRow
                     key={`theirs:${c.connectionId}`}
-                    leading={
+                    logo={
                       <ConnectorIcon
                         def={catalog.data?.connectors.find((d) => d.id === c.connector) ?? null}
                         label={c.label}
-                        size={ROW_TILE}
+                        size="row"
                       />
                     }
                     label={c.label}
@@ -865,7 +865,7 @@ function Profile({ id, view }: { id: string; view?: ProfileView | undefined }) {
                     2026-11-21). */}
                 <GroupedRow
                   {...(ownerRole
-                    ? { leading: <RoleMark color={ownerRole.color} icon={ownerRole.icon} size={22} /> }
+                    ? { logo: <RoleMark color={ownerRole.color} icon={ownerRole.icon} size={ROW_ICON} /> }
                     : { icon: "person" as const })}
                   label={ownerLine}
                 />
@@ -1061,7 +1061,7 @@ function Profile({ id, view }: { id: string; view?: ProfileView | undefined }) {
               <GroupedRow icon="hash" label={t("rightHand.profile.channels")} />
               <GroupedRow
                 {...(agent.brain?.maker
-                  ? { leading: <ProviderLogo id={agent.brain.maker} size="row" /> }
+                  ? { logo: <ProviderLogo id={agent.brain.maker} size="row" /> }
                   : { icon: "brain" as const })}
                 label={t("rightHand.profile.model")}
                 {...modelRow(
@@ -1092,7 +1092,7 @@ function Profile({ id, view }: { id: string; view?: ProfileView | undefined }) {
                   {/* A role that answers for it shows its mark (ADR 0085, addendum of 2026-11-21). */}
                   <GroupedRow
                     {...(ownerRole
-                      ? { leading: <RoleMark color={ownerRole.color} icon={ownerRole.icon} size={22} /> }
+                      ? { logo: <RoleMark color={ownerRole.color} icon={ownerRole.icon} size={ROW_ICON} /> }
                       : { icon: "person" as const })}
                     label={t("mobile.agent.responsible")}
                     value={owner}
@@ -1112,7 +1112,7 @@ function Profile({ id, view }: { id: string; view?: ProfileView | undefined }) {
               />
               <GroupedRow
                 key="thinks"
-                {...(maker ? { leading: <ProviderLogo id={maker} size="row" /> } : { icon: "sparkle" as const })}
+                {...(maker ? { logo: <ProviderLogo id={maker} size="row" /> } : { icon: "sparkle" as const })}
                 {...ai.thinks}
                 {...(!rightHand && changesAgentAi(dir.memberById, meId, agent)
                   ? { chevron: true, onPress: () => openAgentAi(id) }
@@ -1327,12 +1327,12 @@ export function AlwaysApproved({ agentId, name, mayRemove }: { agentId: string; 
           return (
             <GroupedRow
               key={rule.id}
-              leading={
+              logo={
                 <ConnectorIcon
                   def={(rule.connectionId && connected.get(rule.connectionId)?.def) || null}
                   image={rule.connectionId ? connected.get(rule.connectionId)?.image : null}
                   label={approvalRuleServer(t, rule)}
-                  size={30}
+                  size="row"
                 />
               }
               label={what}
@@ -1722,7 +1722,7 @@ function AudienceGroup({ agent }: { agent: Agent }) {
               ? [
                   <GroupedRow
                     key={`role:${roleId}`}
-                    leading={<RoleMark color={r.color} icon={r.icon} size={22} />}
+                    leading={<RoleMark color={r.color} icon={r.icon} />}
                     label={r.name}
                   />,
                 ]
@@ -1734,7 +1734,7 @@ function AudienceGroup({ agent }: { agent: Agent }) {
               ? [
                   <GroupedRow
                     key={`person:${userId}`}
-                    leading={<Face who={{ type: "person", id: userId }} size={26} live={false} />}
+                    leading={<Face who={{ type: "person", id: userId }} size={GROUPED_ROW.lead} live={false} />}
                     label={m.name}
                   />,
                 ]

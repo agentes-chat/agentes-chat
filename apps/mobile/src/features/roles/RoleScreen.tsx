@@ -7,6 +7,7 @@ import { useTranslation } from "react-i18next";
 import { StyleSheet, View } from "react-native";
 import {
   confirmAction,
+  GROUPED_ROW,
   GroupedFooter,
   GroupedHeader,
   GroupedList,
@@ -256,7 +257,7 @@ function OwnerScreen({ people }: { people: Person[] }) {
         {owners.map((p) => (
           <GroupedRow
             key={p.userId}
-            leading={<Face who={{ type: "person", id: p.userId }} size={30} live={false} />}
+            leading={<Face who={{ type: "person", id: p.userId }} size={GROUPED_ROW.lead} live={false} />}
             label={p.userId === viewer.userId ? `${p.name}${t("common.youSuffix")}` : p.name}
             sub={p.email}
             subLines={2}

@@ -17,6 +17,7 @@ import { StyleSheet, View } from "react-native";
 import { serverUrl } from "@/lib/server";
 import {
   Button,
+  GROUPED_ROW,
   GroupedFooter,
   GroupedList,
   GroupedRow,
@@ -97,7 +98,9 @@ export function ArchiveAgentSheet({ agent, onDone }: { agent: { id: string; name
       });
     return (
       <GroupedRow
-        {...(who ? { leading: <AgentFace agentId={who.id} size={28} live={false} /> } : { icon: "pause" as const })}
+        {...(who
+          ? { leading: <AgentFace agentId={who.id} size={GROUPED_ROW.lead} live={false} /> }
+          : { icon: "pause" as const })}
         label={who ? label(who) : nobody}
         menu
         onPress={pick}

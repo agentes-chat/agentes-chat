@@ -742,7 +742,7 @@ export function PlanSteps({
             return (
               <GroupedRow
                 key={a.id}
-                leading={<ProviderLogo id={a.provider ?? a.kind} size="row" />}
+                logo={<ProviderLogo id={a.provider ?? a.kind} size="row" />}
                 label={accountTitle(t, a)}
                 labelLines={0}
                 faint={unnamedAccount(a)}

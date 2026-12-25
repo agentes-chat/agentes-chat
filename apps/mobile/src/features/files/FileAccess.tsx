@@ -252,7 +252,7 @@ function Access({ artifact: a }: { artifact: ArtifactDetail }) {
           rows={shownRows(
             roleList.map((r) => ({
               ...row("roles", r.id, r.name),
-              leading: <RoleMark color={r.color} icon={r.icon} size={24} />,
+              leading: <RoleMark color={r.color} icon={r.icon} />,
             })),
           )}
         />

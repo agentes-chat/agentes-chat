@@ -22,6 +22,7 @@ import { useTranslation } from "react-i18next";
 import { useOrg } from "@/providers/org";
 import {
   confirmAction,
+  GROUPED_ROW,
   GroupedFooter,
   GroupedHeader,
   GroupedList,
@@ -136,7 +137,7 @@ function Invites() {
     return (
       <GroupedRow
         key={r.id}
-        leading={<PersonAvatar name={r.name} size={30} />}
+        leading={<PersonAvatar name={r.name} size={GROUPED_ROW.lead} />}
         label={r.name}
         sub={requestLine(t, i18n.language, r, [])}
         subLines={0}
@@ -209,7 +210,7 @@ function Invites() {
                   {sent.map((inv) => (
                     <GroupedRow
                       key={inv.id}
-                      leading={<PersonAvatar name={inv.email} size={30} />}
+                      leading={<PersonAvatar name={inv.email} size={GROUPED_ROW.lead} />}
                       label={inv.email}
                       labelLines={3}
                       sub={invitationLine(t, i18n.language, inv, roles, { resentUntil: resent[inv.id] })}
@@ -242,7 +243,7 @@ function LinkRow({ link, onPress }: { link: InviteLink; onPress: () => void }) {
   const line = linkLine(t, i18n.language, link, meId);
   return (
     <GroupedRow
-      {...(first ? { leading: <CargoMark role={first} size={30} /> } : {})}
+      {...(first ? { leading: <CargoMark role={first} /> } : {})}
       label={linkTitle(t, roles, link)}
       labelLines={0}
       sub={line}

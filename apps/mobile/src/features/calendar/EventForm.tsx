@@ -68,8 +68,6 @@ import { closePeoplePick, openPeoplePick, sameActor } from "./people-pick";
 
 const DESCRIPTION_LIMIT = { max: FIELD_LIMITS.eventDescription };
 const BACK = "/calendar";
-/** A participant's face, filling the grouped row's leading column. */
-const FACE = GROUPED_ROW.lead;
 /** The icon of where it is held. */
 const ICON = 22;
 
@@ -371,7 +369,7 @@ export function EventForm({ event, day }: { event: CalendarEvent | null; day: Da
               .map((p) => (
                 <GroupedRow
                   key={`${p.type}:${p.id}`}
-                  leading={<Face who={p} size={FACE} live={false} />}
+                  leading={<Face who={p} size={GROUPED_ROW.lead} live={false} />}
                   label={nameOf(p)}
                   remove={{
                     label: t("common.removeName", { name: nameOf(p) }),
@@ -383,7 +381,7 @@ export function EventForm({ event, day }: { event: CalendarEvent | null; day: Da
             {lodiSwitch ? (
               <GroupedRow
                 key="lodi"
-                leading={<Face who={{ type: "agent", id: lodiSwitch.id }} size={FACE} live={false} />}
+                leading={<Face who={{ type: "agent", id: lodiSwitch.id }} size={GROUPED_ROW.lead} live={false} />}
                 label={t("mobile.calendar.lodiJoins", { name: lodiSwitch.name })}
                 toggle={lodiIn}
                 onPress={() =>

@@ -10,6 +10,7 @@ import { useOrg } from "@/providers/org";
 import {
   Count,
   EmptyState,
+  GROUPED_ROW,
   GroupedList,
   GroupedRow,
   Icon,
@@ -130,7 +131,7 @@ export function PinsSheet({
             return (
               <GroupedRow
                 key={p.messageId}
-                leading={<Face who={p.message.author} size={30} live={false} />}
+                leading={<Face who={p.message.author} size={GROUPED_ROW.lead} live={false} />}
                 label={name}
                 // A pinned GIF or sticker says which (ADR 0091).
                 sub={previewOf(textOrMedia(t, p.message.body, p.message.meta)) || t("mobile.chat.approvalPreview")}

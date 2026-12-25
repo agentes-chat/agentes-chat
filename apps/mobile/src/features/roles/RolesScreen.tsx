@@ -101,7 +101,7 @@ export function RolesScreen() {
     return (
       <GroupedRow
         key={role.id}
-        leading={<CargoMark role={role} size={30} />}
+        leading={<CargoMark role={role} />}
         label={name}
         labelLines={0}
         sub={reachLine(t, role, everyone, data.areas)}
@@ -176,7 +176,7 @@ export function RolesScreen() {
           </GroupedHeader>
           <GroupedList>
             <GroupedRow
-              leading={<CargoMark role={everyone} size={30} />}
+              leading={<CargoMark role={everyone} />}
               label={roleName(t, everyone)}
               sub={reachLine(t, everyone, everyone, data.areas)}
               subLines={2}
@@ -199,7 +199,7 @@ export function RolesScreen() {
       <GroupedList>
         {showOwner ? (
           <GroupedRow
-            leading={<CargoMark role={OWNER_ROLE} size={30} />}
+            leading={<CargoMark role={OWNER_ROLE} />}
             label={ownerName}
             sub={t("mobile.roles.reach.owner")}
             subLines={2}

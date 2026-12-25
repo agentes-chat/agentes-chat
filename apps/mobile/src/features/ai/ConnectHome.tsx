@@ -353,7 +353,7 @@ function Choices({ f, at, edition }: { f: Flow; at: GateAt; edition: Edition | n
     return (
       <GroupedRow
         key={c}
-        leading={<ProviderLogo id={planMark(c)} size="row" off={gateDims(at(c).gate)} />}
+        logo={<ProviderLogo id={planMark(c)} size="row" off={gateDims(at(c).gate)} />}
         label={label}
         labelLines={0}
         {...(system ? { sub: t("connectAi.offSystem", { system }) } : {})}

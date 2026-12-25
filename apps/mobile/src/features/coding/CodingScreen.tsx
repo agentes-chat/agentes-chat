@@ -5,10 +5,10 @@ import { useTranslation } from "react-i18next";
 import { StyleSheet, View } from "react-native";
 import Animated, { FadeIn, LayoutAnimationConfig } from "react-native-reanimated";
 import {
+  GROUPED_ROW,
   GroupedHeader,
   GroupedList,
   GroupedRow,
-  MEDIA_ROW,
   RefreshControl,
   SCREEN_X,
   SkeletonList,
@@ -142,7 +142,7 @@ function SessionRow({
   return (
     <GroupedRow
       leading={
-        <AgentFace agentId={session.agentId} size={MEDIA_ROW.row.face} live={live} mode={working ? "run" : "idle"} />
+        <AgentFace agentId={session.agentId} size={GROUPED_ROW.lead} live={live} mode={working ? "run" : "idle"} />
       }
       label={session.title}
       {...(doing

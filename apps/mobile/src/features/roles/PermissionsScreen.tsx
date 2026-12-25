@@ -256,7 +256,7 @@ export function WhoCanScreen({ roleId, row, step }: { roleId: string; row: strin
                 return (
                   <GroupedRow
                     key={r.id}
-                    leading={<CargoMark role={r} size={30} />}
+                    leading={<CargoMark role={r} />}
                     label={r.name}
                     labelLines={0}
                     sub={

@@ -80,7 +80,7 @@ export function MeetingGoogleRow() {
     <GroupedList>
       <GroupedRow
         media
-        leading={<ConnectorIcon def={{ iconUrl: mark, brandColor: null }} label={name} size={30} />}
+        logo={<ConnectorIcon def={{ iconUrl: mark, brandColor: null }} label={name} size="row" />}
         label={name}
         labelLines={0}
         status={

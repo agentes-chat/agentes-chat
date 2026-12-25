@@ -15,11 +15,11 @@ import { useTranslation } from "react-i18next";
 import { useOrg } from "@/providers/org";
 import {
   EmptyState,
+  GROUPED_ROW,
   GroupedFooter,
   GroupedHeader,
   GroupedList,
   GroupedRow,
-  ROW_TILE,
   SkeletonList,
   useToast,
 } from "@/ui";
@@ -34,9 +34,6 @@ import { errorHaptic } from "../shared/parts";
 import { resourceName, useAgentsAccess, useConnectedById } from "./hooks";
 import { AREA_ICON, accessFacts } from "./logic";
 import { Gap, ReadOnlyNote, SettingsPage } from "./parts";
-
-/** A face in the rows' leading column, as the other lists of agents. */
-const FACE = 36;
 
 /**
  * Agentes e acesso (administrators), as the web's: the agents, each with the apps it uses, on the row a connection has
@@ -88,7 +85,7 @@ export function AccessScreen() {
               return (
                 <GroupedRow
                   key={a.id}
-                  leading={<AgentFace agentId={a.id} size={FACE} live={false} />}
+                  leading={<AgentFace agentId={a.id} size={GROUPED_ROW.lead} live={false} />}
                   label={a.name}
                   labelLines={0}
                   {...(tree ? { sub: appsOf(tree), subLines: 0 } : {})}
@@ -162,7 +159,7 @@ export function AgentAccessScreen({ agentId }: { agentId: string }) {
       <GroupedRow
         key={r.id}
         {...(r.connectionId
-          ? { leading: <ConnectorIcon def={item?.def ?? null} image={item?.image} label={label} size={ROW_TILE} /> }
+          ? { logo: <ConnectorIcon def={item?.def ?? null} image={item?.image} label={label} size="row" /> }
           : { icon: AREA_ICON[r.area ?? ""] ?? "circle" })}
         label={label}
         labelLines={0}

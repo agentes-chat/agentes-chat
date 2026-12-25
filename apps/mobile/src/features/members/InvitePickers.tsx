@@ -15,6 +15,7 @@ import { StyleSheet, View } from "react-native";
 import { useOrg } from "@/providers/org";
 import {
   EmptyState,
+  GROUPED_ROW,
   GroupedFooter,
   GroupedHeader,
   GroupedList,
@@ -121,7 +122,7 @@ function CargoPick({ draft, change }: PickProps) {
               return (
                 <GroupedRow
                   key={p.id ?? "member"}
-                  {...(role && !personal ? { leading: <CargoMark role={role} size={30} /> } : {})}
+                  {...(role && !personal ? { leading: <CargoMark role={role} /> } : {})}
                   label={p.label}
                   sub={p.sub}
                   checked={p.on}
@@ -245,7 +246,7 @@ function AgentsPick({ draft, change }: PickProps) {
   const row = (p: (typeof others)[number]) => (
     <GroupedRow
       key={p.agent.id}
-      leading={<AgentFace agentId={p.agent.id} size={30} live={false} />}
+      leading={<AgentFace agentId={p.agent.id} size={GROUPED_ROW.lead} live={false} />}
       label={p.agent.name}
       {...(p.sub ? { sub: p.sub, subLines: 2 } : {})}
       checked={p.on}
@@ -280,7 +281,7 @@ function AgentsPick({ draft, change }: PickProps) {
             {rightShown ? (
               <GroupedRow
                 key={rightShown.id}
-                leading={<AgentFace agentId={rightShown.id} size={30} live={false} />}
+                leading={<AgentFace agentId={rightShown.id} size={GROUPED_ROW.lead} live={false} />}
                 label={rightShown.name}
                 sub={t("invites.agent.rightHand", agentGrammar(rightShown.name))}
                 checked

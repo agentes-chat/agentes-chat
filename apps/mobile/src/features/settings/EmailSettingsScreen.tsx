@@ -15,7 +15,16 @@ import type { TFunction } from "i18next";
 import { useCallback } from "react";
 import { useTranslation } from "react-i18next";
 import { useOrg } from "@/providers/org";
-import { confirmAction, EmptyState, GroupedHeader, GroupedList, GroupedRow, SkeletonList, useRevealCount } from "@/ui";
+import {
+  confirmAction,
+  EmptyState,
+  GROUPED_ROW,
+  GroupedHeader,
+  GroupedList,
+  GroupedRow,
+  SkeletonList,
+  useRevealCount,
+} from "@/ui";
 import { router } from "@/ui/navigation";
 import { EmailHealthNotice } from "../agents/AgentEmailScreen";
 import { useFailed } from "../routines/hooks";
@@ -173,7 +182,7 @@ export function EmailSettingsScreen() {
             return (
               <GroupedRow
                 key={a.agentId}
-                leading={<AgentFace agentId={a.agentId} size={32} live={false} />}
+                leading={<AgentFace agentId={a.agentId} size={GROUPED_ROW.lead} live={false} />}
                 label={agent.name}
                 labelLines={2}
                 {...(sub ? { sub, subLines: 0 } : {})}

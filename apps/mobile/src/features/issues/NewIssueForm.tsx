@@ -16,7 +16,7 @@ import { useLocalSearchParams } from "expo-router";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { StyleSheet, View } from "react-native";
-import { GroupedFooter, GroupedHeader, GroupedList, GroupedRow, OPTION_ROW, useToast } from "@/ui";
+import { GROUPED_ROW, GroupedFooter, GroupedHeader, GroupedList, GroupedRow, useToast } from "@/ui";
 import { router } from "@/ui/navigation";
 import { chooseAction, NEXT_FIELD, SettingsPage, useUnsavedGuard } from "../settings/parts";
 import { Face } from "../shared/Face";
@@ -177,7 +177,7 @@ export function NewIssueForm() {
                     )
                   : whoName(null)
               }
-              leading={only ? <Face who={only} size={OPTION_ROW.face} live={false} /> : undefined}
+              leading={only ? <Face who={only} size={GROUPED_ROW.lead} live={false} /> : undefined}
               icon={only ? undefined : "agent"}
               value={whoRole || undefined}
               chevron

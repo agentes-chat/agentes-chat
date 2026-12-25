@@ -30,7 +30,7 @@ function accountLabel(row: AgentAccountOption, compact = false) {
   return {
     label: row.label,
     labelLines: 0,
-    ...(row.mark ? { leading: <ProviderLogo id={row.mark} size="row" off={row.off} /> } : {}),
+    ...(row.mark ? { logo: <ProviderLogo id={row.mark} size="row" off={row.off} /> } : {}),
     ...(row.icon ? { icon: row.icon } : {}),
     ...accountCaption(row, compact),
   };

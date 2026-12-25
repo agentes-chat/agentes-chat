@@ -6,7 +6,7 @@ import { shownMediaSettings } from "@agenteschat/client/lib/media";
 import { can } from "@agenteschat/client/lib/permissions";
 import { useTranslation } from "react-i18next";
 import { useOrg } from "@/providers/org";
-import { GroupedFooter, GroupedHeader, GroupedList, GroupedRow, SkeletonList, useToast } from "@/ui";
+import { GROUPED_ROW, GroupedFooter, GroupedHeader, GroupedList, GroupedRow, SkeletonList, useToast } from "@/ui";
 import { AgentFace } from "../shared/Face";
 import { LoadFailed } from "../shared/FirstUse";
 import { Loaded } from "../shared/parts";
@@ -164,7 +164,7 @@ function AgentMediaRow({ agent }: { agent: Agent }) {
   const on = (update.isPending ? update.variables?.mediaReplies : undefined) ?? saved;
   return (
     <GroupedRow
-      leading={<AgentFace agentId={agent.id} size={32} live={false} />}
+      leading={<AgentFace agentId={agent.id} size={GROUPED_ROW.lead} live={false} />}
       label={agent.name}
       {...(agent.role ? { sub: agent.role } : {})}
       toggle={on}

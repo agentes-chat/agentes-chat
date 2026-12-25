@@ -19,6 +19,7 @@ import { useOrg } from "@/providers/org";
 import {
   Button,
   EmptyState,
+  GROUPED_ROW,
   GroupedHeader,
   GroupedList,
   GroupedRow,
@@ -47,7 +48,6 @@ import { clearShare, SHARE_MAX_FILES, type Shared, type SharedFile, shareMessage
 /** The sheet at rest shows what came and the first agents; typing the line takes the whole screen. */
 const DETENTS_REST = [0.72, 1];
 const DETENTS_TYPING = [1];
-const FACE = 36;
 const THUMB = 64;
 /** Thumbnails shown; past them, "+N" on the last one. */
 const THUMBS = 4;
@@ -274,7 +274,7 @@ function CatchingFace({ agentId, catching }: { agentId: string; catching: boolea
   const style = useAnimatedStyle(() => ({ transform: [{ scale: scale.get() }] }));
   return (
     <Animated.View style={style}>
-      <AgentFace agentId={agentId} size={FACE} mode={catching ? "think" : "idle"} live={catching} />
+      <AgentFace agentId={agentId} size={GROUPED_ROW.lead} mode={catching ? "think" : "idle"} live={catching} />
     </Animated.View>
   );
 }

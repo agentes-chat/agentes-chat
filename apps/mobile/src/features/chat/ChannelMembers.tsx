@@ -33,6 +33,7 @@ import {
   Button,
   confirmAction,
   EmptyState,
+  GROUPED_ROW,
   GroupedFooter,
   GroupedHeader,
   GroupedList,
@@ -68,8 +69,6 @@ import { addTargets, channelMembersHrefs } from "./members";
 
 /** Above this many members the list gets a search field (as the web's channel details). */
 const SEARCH_FROM = 8;
-/** A face in a members row: the lists' size, in GroupedRow's 36 column. */
-const FACE = 30;
 
 type Kind = "person" | "agent";
 interface Who {
@@ -408,7 +407,14 @@ const RosterRow = memo(function RosterRow({
   leading: boolean;
 }) {
   const face = (
-    <Face who={{ type: kind, id }} size={FACE} live={false} presence ring={ring} mode={working ? "run" : "idle"} />
+    <Face
+      who={{ type: kind, id }}
+      size={GROUPED_ROW.lead}
+      live={false}
+      presence
+      ring={ring}
+      mode={working ? "run" : "idle"}
+    />
   );
   const what = opens;
   const tap =
@@ -594,7 +600,7 @@ export function ChannelAgentScreen({ channelId, agentId }: { channelId: string; 
           {agent && opensDetails(agent) ? (
             <GroupedList>
               <GroupedRow
-                leading={<AgentFace agentId={agentId} size={FACE} live={false} />}
+                leading={<AgentFace agentId={agentId} size={GROUPED_ROW.lead} live={false} />}
                 label={t("profile.viewProfile")}
                 chevron
                 onPress={() => router.push(`/agent/${agentId}`)}
@@ -786,7 +792,7 @@ export function AddChannelMembersScreen({ channelId }: { channelId: string }) {
         <>
           <GroupedList>
             <GroupedRow
-              leading={<Face who={{ type: "agent", id: rightRow.id }} size={FACE} live={false} />}
+              leading={<Face who={{ type: "agent", id: rightRow.id }} size={GROUPED_ROW.lead} live={false} />}
               label={rightRow.name}
               sub={t("channelMembers.rightHand", { handle: rightRow.handle })}
               subLines={3}
@@ -825,7 +831,7 @@ export function AddChannelMembersScreen({ channelId }: { channelId: string }) {
             return (
               <GroupedRow
                 key={key}
-                leading={<Face who={{ type: w.kind, id: w.id }} size={FACE} live={false} />}
+                leading={<Face who={{ type: w.kind, id: w.id }} size={GROUPED_ROW.lead} live={false} />}
                 label={w.name}
                 {...(w.line ? { sub: w.line } : {})}
                 checked={selected.has(key)}

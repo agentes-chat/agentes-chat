@@ -293,7 +293,7 @@ function Page({
                   <AgentFace agentId={asker} size={28} live={false} />
                 </OpensAgent>
               ) : requester ? (
-                <Face who={{ type: "person", id: requester.userId }} size={28} />
+                <Face who={{ type: "person", id: requester.userId }} size={GROUPED_ROW.lead} />
               ) : null
             }
             label={request.who}

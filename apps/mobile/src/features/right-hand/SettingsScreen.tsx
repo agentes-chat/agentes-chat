@@ -39,6 +39,7 @@ import { Trans, useTranslation } from "react-i18next";
 import { StyleSheet } from "react-native";
 import { useOrg } from "@/providers/org";
 import {
+  GROUPED_ROW,
   GroupedFooter,
   GroupedHeader,
   GroupedList,
@@ -333,7 +334,7 @@ function WorkspaceAi({ agent, dir }: { agent: Agent; dir: Directory }) {
                 return (
                   <GroupedRow
                     key={u.id}
-                    leading={<ProviderLogo id={u.own.kind} size="row" />}
+                    logo={<ProviderLogo id={u.own.kind} size="row" />}
                     label={ownSignInTitle(t, u.own)}
                     sub={t("rightHand.unusable.computerOnly", { ...g, computer: u.own.computer })}
                     subLines={0}
@@ -343,7 +344,7 @@ function WorkspaceAi({ agent, dir }: { agent: Agent; dir: Directory }) {
               return (
                 <GroupedRow
                   key={u.id}
-                  leading={<ProviderLogo id={u.account.provider ?? u.account.kind} size="row" />}
+                  logo={<ProviderLogo id={u.account.provider ?? u.account.kind} size="row" />}
                   label={accountTitle(t, u.account)}
                   sub={
                     owner
@@ -424,7 +425,7 @@ function Form({ agent }: { agent: Agent }) {
       </GroupedHeader>
       <GroupedList>
         <GroupedRow
-          leading={<AgentFace agentId={agent.id} size={36} live={false} />}
+          leading={<AgentFace agentId={agent.id} size={GROUPED_ROW.lead} live={false} />}
           label={agent.name}
           sub={`@${agent.handle}`}
           chevron

@@ -16,8 +16,7 @@ import type { TFunction } from "i18next";
 import { Fragment } from "react";
 import { useTranslation } from "react-i18next";
 import { useOrg } from "@/providers/org";
-import { confirmAction, GroupedFooter, GroupedHeader, GroupedList, GroupedRow, haptics } from "@/ui";
-import { ROW_TILE } from "@/ui/IconTile";
+import { confirmAction, GROUPED_ROW, GroupedFooter, GroupedHeader, GroupedList, GroupedRow, haptics } from "@/ui";
 import { router } from "@/ui/navigation";
 import { OrgAvatar } from "../shared/OrgAvatar";
 import { useLitPage, useOpenPage } from "../shared/SplitPanes";
@@ -154,7 +153,7 @@ export function SectionGroups({
                   <GroupedRow
                     key={s.id}
                     // The size of the other rows' tiles, so the workspace's mark lines up with them.
-                    leading={<OrgAvatar logo={org?.logo} size={ROW_TILE} />}
+                    leading={<OrgAvatar logo={org?.logo} size={GROUPED_ROW.lead} />}
                     label={name}
                     {...lit(s.href)}
                     chevron

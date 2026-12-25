@@ -44,6 +44,7 @@ import { useOrg } from "@/providers/org";
 import {
   Button,
   confirmAction,
+  GROUPED_ROW,
   GroupedList,
   GroupedRow,
   haptics,
@@ -161,7 +162,7 @@ function SurfaceLinkRow({ entry }: { entry: SurfaceEntry }) {
         <GroupedRow
           media
           {...(face
-            ? { leading: <SenderFace link={face} size={ROW_FACE} /> }
+            ? { leading: <SenderFace link={face} size={GROUPED_ROW.lead} /> }
             : { icon: "chat" as const, mark: iconUri(serverUrl(), surfaceMarkUrl(entry.id)) })}
           label={row.surface}
           labelLines={0}
@@ -726,7 +727,6 @@ function SenderFace({ link, size }: { link: SurfaceLink; size: number }) {
   return <PersonAvatar name={link.profileName ?? link.display ?? "?"} size={size} photo={photo} />;
 }
 
-const ROW_FACE = 36;
 const CONFIRM_FACE = 40;
 
 const styles = StyleSheet.create({

@@ -130,7 +130,7 @@ function Accounts({
     return (
       <GroupedRow
         key={a.id}
-        leading={<ProviderLogo id={a.provider ?? a.kind} size="row" off={a.status !== "active"} />}
+        logo={<ProviderLogo id={a.provider ?? a.kind} size="row" off={a.status !== "active"} />}
         label={hubTitle(t, a)}
         labelLines={0}
         sub={accountFacts(t, a)}
@@ -151,7 +151,7 @@ function Accounts({
     return (
       <GroupedRow
         key={u.key}
-        leading={<ProviderLogo id={u.provider ?? u.kind} size="row" off={u.signedOut} />}
+        logo={<ProviderLogo id={u.provider ?? u.kind} size="row" off={u.signedOut} />}
         label={accountName(t, u)}
         labelLines={0}
         sub={[u.plan ? planName(u.plan) : null, u.mine ? null : accountWhose(t, u)].filter(Boolean).join(" · ")}

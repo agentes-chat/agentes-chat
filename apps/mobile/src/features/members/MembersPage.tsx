@@ -19,6 +19,7 @@ import { useTranslation } from "react-i18next";
 import { useOrg } from "@/providers/org";
 import {
   confirmAction,
+  GROUPED_ROW,
   GroupedHeader,
   GroupedList,
   GroupedRow,
@@ -199,7 +200,9 @@ const MemberRow = memo(function MemberRow({
   ];
   return (
     <GroupedRow
-      leading={<Face who={{ type: "person", id: m.userId }} size={30} live={false} presence ring={ring} />}
+      leading={
+        <Face who={{ type: "person", id: m.userId }} size={GROUPED_ROW.lead} live={false} presence ring={ring} />
+      }
       label={mine ? `${m.name}${t("common.youSuffix")}` : m.name}
       // A long name wraps: the row is the only place it is read whole.
       sub={sub}
@@ -310,7 +313,7 @@ function Suggestions() {
             {waiting.map((s) => (
               <GroupedRow
                 key={s.id}
-                leading={<PersonAvatar name={s.email} size={30} />}
+                leading={<PersonAvatar name={s.email} size={GROUPED_ROW.lead} />}
                 label={s.email}
                 sub={t("members.suggest.waiting", { when: whenWords(t, i18n.language, s.createdAt) })}
                 media

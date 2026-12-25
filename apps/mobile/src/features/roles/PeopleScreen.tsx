@@ -17,7 +17,7 @@ import { matchesWords } from "@agenteschat/ui/search";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { StyleSheet, View } from "react-native";
-import { GroupedFooter, GroupedList, GroupedRow, SearchField, useToast } from "@/ui";
+import { GROUPED_ROW, GroupedFooter, GroupedList, GroupedRow, SearchField, useToast } from "@/ui";
 import { router } from "@/ui/navigation";
 import { Gap, SettingsPage } from "../settings/parts";
 import { Face } from "../shared/Face";
@@ -106,7 +106,7 @@ export function RolePeopleScreen({ roleId }: { roleId: string }) {
           return (
             <GroupedRow
               key={p.userId}
-              leading={<Face who={{ type: "person", id: p.userId }} size={30} live={false} />}
+              leading={<Face who={{ type: "person", id: p.userId }} size={GROUPED_ROW.lead} live={false} />}
               label={p.userId === viewer.userId ? `${p.name}${t("common.youSuffix")}` : p.name}
               sub={p.email}
               subLines={2}
@@ -228,7 +228,7 @@ export function AddToRoleScreen({ roleId }: { roleId: string }) {
         {shown.map((p) => (
           <GroupedRow
             key={p.userId}
-            leading={<Face who={{ type: "person", id: p.userId }} size={30} live={false} />}
+            leading={<Face who={{ type: "person", id: p.userId }} size={GROUPED_ROW.lead} live={false} />}
             label={p.name}
             sub={p.email}
             subLines={2}
@@ -302,7 +302,7 @@ export function PersonRolesScreen({ userId }: { userId: string }) {
           return (
             <GroupedRow
               key={r.id}
-              leading={<CargoMark role={r} size={30} />}
+              leading={<CargoMark role={r} />}
               label={r.name}
               labelLines={0}
               media

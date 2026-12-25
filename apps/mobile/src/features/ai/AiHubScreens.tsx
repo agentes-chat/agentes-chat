@@ -29,6 +29,7 @@ import {
   Button,
   EmptyState,
   FacePile,
+  GROUPED_ROW,
   GroupedFooter,
   GroupedHeader,
   GroupedList,
@@ -390,13 +391,13 @@ export function AccountAudienceScreen({
     mode === "roles"
       ? (roles.data?.roles ?? [])
           .filter((r) => !isEveryone(r))
-          .map((r) => ({ id: r.id, label: roleName(t, r), lead: <CargoMark role={r} size={30} /> }))
+          .map((r) => ({ id: r.id, label: roleName(t, r), lead: <CargoMark role={r} /> }))
       : (members.data ?? [])
           .filter((m) => m.userId !== a?.ownerId)
           .map((m) => ({
             id: m.userId,
             label: m.name,
-            lead: <Face who={{ type: "person", id: m.userId }} size={30} live={false} />,
+            lead: <Face who={{ type: "person", id: m.userId }} size={GROUPED_ROW.lead} live={false} />,
           }));
   const list = mode === "roles" ? roles : members;
   const loading = ai.isPending || list.isPending;

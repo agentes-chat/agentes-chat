@@ -18,6 +18,7 @@ import {
   CHROME_MAX_SCALE,
   confirmAction,
   FacePile,
+  GROUPED_ROW,
   GroupedList,
   GroupedRow,
   Icon,
@@ -218,7 +219,7 @@ export function ReturnsSheet({
             return (
               <GroupedRow
                 key={r.messageId}
-                leading={<Face who={{ type: "agent", id: r.agentId }} size={30} live={false} />}
+                leading={<Face who={{ type: "agent", id: r.agentId }} size={GROUPED_ROW.lead} live={false} />}
                 label={name}
                 sub={r.about}
                 subLines={3}

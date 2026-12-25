@@ -126,7 +126,7 @@ function Form({ board }: { board: Dashboard }) {
     return {
       key: r.id,
       icon: "members",
-      leading: <RoleMark color={r.color} icon={r.icon} size={24} />,
+      leading: <RoleMark color={r.color} icon={r.icon} />,
       label: r.name,
       hint: t("dashboards.audience.people", { count: r.people }),
       level: level ?? (draft.everyone === "view" ? "view" : "none"),

@@ -52,7 +52,6 @@ import {
   GroupedRow,
   GroupedTextField,
   type IconName,
-  ROW_TILE,
   Text,
   useToast,
 } from "@/ui";
@@ -714,7 +713,7 @@ function Form({ routine }: { routine: Routine | undefined }) {
           label={t("routines.panel.who")}
           sub={agent?.name ?? ""}
           subLines={0}
-          leading={agent ? <AgentFace agentId={agent.id} size={ROW_TILE} live={false} /> : undefined}
+          leading={agent ? <AgentFace agentId={agent.id} size={GROUPED_ROW.lead} live={false} /> : undefined}
           icon={agent ? undefined : "agent"}
           chevron={agents.length > 0}
           {...(agents.length > 0 ? { onPress: pickAgent } : {})}
