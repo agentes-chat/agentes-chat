@@ -19,7 +19,7 @@ const { data, runId } = schema.agentRunSteps;
 export const isOpeningSql = sql<boolean>`starts_with(coalesce(${data} ->> 'toolUseId', ''), concat(${OPENING}::text, ${runId}))`;
 
 /**
- * The page a request was sent from beside, as it is now (ADR 0335 §7): the agent's first turn is then what to do on it
+ * The page a request was sent from beside, as it is now (ADR 0341 §7): the agent's first turn is then what to do on it
  * and not a call to read it. A call of the agent's own tool through the Tool Gateway, so every check, the run's steps
  * and the mark of outside content are those of any read. What the request itself says of the page is done first
  * (`meta.first`, by `openingFor`), unless the agent `asks` before whatever it does. Empty when there is no such page,

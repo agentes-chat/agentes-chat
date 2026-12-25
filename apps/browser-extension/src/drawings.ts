@@ -4,7 +4,7 @@ import { filledIn, type Grid, gridOf, type Pixels, papersOf } from "./grid";
 
 /**
  * What a page draws on a canvas has no controls: nothing but its pixels says what is there. Where they show a grid, each
- * cell has a name all the same, its column and row, and those that hold something are known (ADR 0335 §7).
+ * cell has a name all the same, its column and row, and those that hold something are known (ADR 0341 §7).
  */
 
 /** What was seen of one, the last time it was looked at. A cell is told as `5,3`. */

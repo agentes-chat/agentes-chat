@@ -7,7 +7,7 @@ import { isOpeningSql } from "./open-page";
 import { PERSONAL_BROWSER } from "./types";
 
 /**
- * How agents on one request wait for each other (ADR 0335 §7), so what one does next, or is shown, has the others'
+ * How agents on one request wait for each other (ADR 0341 §7), so what one does next, or is shown, has the others'
  * work in it, and no turn of a model goes on it. The browser asks here again and again once it gets to such a line.
  *
  * `wait team`: until all of them have done their pieces. Any number may wait for each other: each one's waits for all

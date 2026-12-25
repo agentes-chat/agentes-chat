@@ -2,7 +2,7 @@ import { clean, look, SECRET } from "./dom";
 import { amountIn } from "./value";
 
 /**
- * How to find one value again on another day (ADR 0335 §6): several ways to say where it is, the surest first. Inside
+ * How to find one value again on another day (ADR 0341 §6): several ways to say where it is, the surest first. Inside
  * an open shadow tree, `within` finds its host.
  */
 export interface Locator {

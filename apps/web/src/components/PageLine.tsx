@@ -3,7 +3,7 @@ import { Icon } from "@agenteschat/ui";
 
 const MARK = { element: "pointer", selection: "quote", page: "globe" } as const;
 
-/** Over a message sent from the browser extension, the page it is about (ADR 0335): a click opens it in a new tab. */
+/** Over a message sent from the browser extension, the page it is about (ADR 0341): a click opens it in a new tab. */
 export function PageLine({ page }: { page: MessagePage }) {
   return (
     <a className="msg-quote lf-about" href={page.url} target="_blank" rel="noopener noreferrer">

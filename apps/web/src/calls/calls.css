@@ -104,6 +104,54 @@
   display: flex;
 }
 
+/* A direct call I am a guest in, in the sidebar: its faces and Join at the row's end, its icon alone on the rail. */
+.call-guestrow__icon {
+  color: var(--ok);
+}
+/* Where the words of Join leave the name no room (Russian), the faces and Join take a line under it. */
+.call-guestrow {
+  flex-wrap: wrap;
+  row-gap: var(--space-1);
+  padding-block: var(--space-1);
+}
+.call-guestrow__name {
+  flex: 1 1 auto;
+  min-width: 0;
+  max-width: 100%;
+  display: flex;
+  align-items: center;
+  gap: inherit;
+}
+.call-guestrow__name > .sidebar__item-label {
+  flex: 1 1 auto;
+}
+.call-guestrow__end {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin-inline-start: auto;
+}
+.call-guestrow__join {
+  font-size: var(--text-sm);
+  font-weight: 600;
+}
+.sidebar[data-rail="true"] .call-guestrow__name {
+  flex: none;
+}
+.sidebar[data-rail="true"] .call-guestrow__end {
+  display: none;
+}
+
+/* A guest's chat: the one line that says it isn't theirs. */
+.call-page__note {
+  margin: 0;
+  padding: var(--space-4);
+  font-size: var(--text-md);
+  line-height: 1.5;
+  color: var(--ink-muted);
+}
+
 /* An agent's page in the column: it scrolls, its rules for a narrow panel follow the column's width (responsive.css). */
 .call-page__profile {
   flex: 1;
@@ -661,6 +709,9 @@ html:not([data-pointer]) .call-zoom:focus-within > .call-zoom__bar {
   align-items: center;
   gap: var(--space-2);
 }
+.call-strip__acts {
+  margin-inline-start: auto;
+}
 
 .call-clock {
   color: var(--muted);
@@ -740,14 +791,14 @@ html:not([data-pointer]) .call-zoom:focus-within > .call-zoom__bar {
   gap: var(--space-2);
 }
 
-/* The microphone's warning over the foot of the faces, taking no height from them: the bar has no room for its words. */
+/* What went wrong over the foot of the faces, taking no height from them: the bar has no room for its words. */
 .call-mini__trouble {
   position: relative;
   z-index: var(--z-lifted);
   height: 0;
   margin-top: calc(-1 * var(--space-2));
 }
-.call-mini__trouble > p {
+.call-mini__trouble > :is(p, .call-drop-line) {
   position: absolute;
   inset-inline: var(--space-2);
   bottom: var(--space-2);
@@ -760,6 +811,9 @@ html:not([data-pointer]) .call-zoom:focus-within > .call-zoom__bar {
   font-size: var(--text-sm);
   line-height: var(--space-4);
   text-align: center;
+}
+.call-mini__trouble > .call-drop-line {
+  justify-content: center;
 }
 
 /* The resize grip: the corner facing the page's middle, a short diagonal pair of lines on its edge. */
@@ -814,6 +868,12 @@ html:not([data-pointer]) .call-zoom:focus-within > .call-zoom__bar {
   gap: var(--space-2);
 }
 
+/* "No more calls about this", before its Undo. */
+.call-dont {
+  color: var(--muted);
+  font-size: var(--text-sm);
+}
+
 /* A call ringing me: the caller's face, rings going out from it, then who and where, centred. */
 .call-ring {
   display: flex;
@@ -825,13 +885,11 @@ html:not([data-pointer]) .call-zoom:focus-within > .call-zoom__bar {
   text-align: center;
 }
 
-/* The xl face's size and a face tile's corners (30%), so the rings follow a person's photo and an agent's sky alike. */
+/* The xl face's size, its rings the kit's (`ac-ring-out`). */
 .call-ring__face {
-  position: relative;
   display: grid;
   width: 112px;
   height: 112px;
-  border-radius: 30%;
 }
 
 .call-ring__face[data-agent] > * {
@@ -839,40 +897,9 @@ html:not([data-pointer]) .call-zoom:focus-within > .call-zoom__bar {
   overflow: hidden;
 }
 
-.call-ring__face::before,
-.call-ring__face::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  border: 2px solid var(--line-strong);
-  border-radius: inherit;
-  opacity: 0;
-  pointer-events: none;
-}
-
 @media (prefers-reduced-motion: no-preference) {
-  .call-ring__face::before,
-  .call-ring__face::after {
-    animation: call-ring-out 2s cubic-bezier(0.2, 0.6, 0.3, 1) infinite;
-  }
-
-  .call-ring__face::after {
-    animation-delay: 0.6s;
-  }
-
   .call-ring__face {
     animation: call-ring-nudge 3s ease-in-out infinite;
-  }
-}
-
-@keyframes call-ring-out {
-  0% {
-    opacity: 0.7;
-    transform: scale(1);
-  }
-  100% {
-    opacity: 0;
-    transform: scale(1.45);
   }
 }
 
@@ -903,6 +930,11 @@ html:not([data-pointer]) .call-zoom:focus-within > .call-zoom__bar {
 .call-ring__words b {
   font-size: var(--text-lg);
   line-height: 1.3;
+}
+
+.call-ring__words p {
+  margin: 0;
+  text-wrap: balance;
 }
 
 .call-ring__words span {
@@ -1104,19 +1136,13 @@ html:not([data-pointer]) .call-zoom:focus-within > .call-zoom__bar {
   justify-content: space-between;
   gap: var(--space-3);
 }
-.call-meeting
-  :is(.call-meeting__state > p, .call-meeting__line, .call-meeting__how, .call-meeting__shown, .call-meeting__ask > p) {
+.call-meeting :is(.call-meeting__state > p, .call-meeting__line, .call-meeting__how, .call-meeting__shown) {
   margin: 0;
   min-width: 0;
   overflow-wrap: anywhere;
 }
 .call-meeting__how {
   color: var(--ink2);
-}
-/* Something asked there, whole, with its own two answers: apart from what the meeting itself offers under it. */
-.call-meeting__ask {
-  display: grid;
-  gap: var(--space-2);
 }
 .call-meeting__screen {
   position: relative;
@@ -1145,6 +1171,7 @@ html:not([data-pointer]) .call-zoom:focus-within > .call-zoom__bar {
   display: grid;
   place-items: center;
   width: min(320px, 100%);
+  margin-inline: auto;
   aspect-ratio: 16 / 9;
   border-radius: var(--radius-md);
   background: var(--sunken);
@@ -1170,6 +1197,7 @@ html:not([data-pointer]) .call-zoom:focus-within > .call-zoom__bar {
 .call-recap__state {
   margin: 0;
   color: var(--muted);
+  overflow-wrap: anywhere;
 }
 
 .call-recap__recordings {
@@ -1224,7 +1252,7 @@ html:not([data-pointer]) .call-zoom:focus-within > .call-zoom__bar {
 
 .call-recap__line {
   display: grid;
-  grid-template-columns: auto minmax(0, max-content) minmax(0, 1fr);
+  grid-template-columns: auto fit-content(40%) minmax(0, 1fr);
   gap: var(--space-2);
   overflow-wrap: anywhere;
 }

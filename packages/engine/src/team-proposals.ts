@@ -46,6 +46,8 @@ import { publishAgentsChanged, publishChannelEvent, publishMessageCreated } from
 import { agentNamed } from "./format";
 import { getMessage, insertMessage, type Message, messageView } from "./messages";
 import type { Notice } from "./notices";
+import { cardAskGroup, notifyCardWaits } from "./notification-producers";
+import { resolveNotifications } from "./notifications";
 import { can, getMembership, requirePermission } from "./organizations";
 import { firstIn, productEvent } from "./product-events";
 import { personBehindCall } from "./requester";
@@ -300,7 +302,9 @@ export async function checkTeam(
     // None: it lives in its DM with the person (a personal workspace's template, ADR 0159).
     const channel = str(a.channel).replace(/^#/, "").toLowerCase();
     if (channel && (!CHANNEL_NAME_PATTERN.test(channel) || channel.startsWith("dm-"))) {
-      throw new ValidationError(`#${channel}: a channel name is lower-case letters, digits, - or _.`);
+      throw new ValidationError(
+        `#${channel}: a channel name is lower-case letters (Latin ones without accents), digits, - or _.`,
+      );
     }
     const routinesIn = list(a.routines);
     if (routinesIn.length > MAX_ROUTINES_PER_AGENT) {
@@ -460,6 +464,9 @@ async function writeCard(
     )
     .returning({ id: messages.id });
   if (row) {
+    // A create that failed left it open: it still waits.
+    if (card.state !== "pending" && card.state !== "creating")
+      await resolveNotifications(deps, message.orgId, { groupKey: cardAskGroup(message.id) }).catch(() => 0);
     await publishChannelEvent(deps.pubsub, {
       type: "team.proposal.updated",
       channelId: message.channelId,
@@ -904,7 +911,10 @@ export async function adjustTeamAgent(
   // Empty keeps it in its DM with the person, with no channel (ADR 0159).
   const channel = patch.channel !== undefined ? str(patch.channel).replace(/^#/, "").toLowerCase() : current.channel;
   if (channel && (!CHANNEL_NAME_PATTERN.test(channel) || channel.startsWith("dm-"))) {
-    throw new ValidationError("channel name: lower-case letters, digits, - or _ (max 80)", "channel.invalid_name");
+    throw new ValidationError(
+      "channel name: lower-case letters (Latin ones without accents), digits, - or _ (max 80)",
+      "channel.invalid_name",
+    );
   }
   const role = patch.role !== undefined ? str(patch.role).slice(0, 200) : current.role;
   const next: TeamAgent = {
@@ -1209,6 +1219,20 @@ export function teamTools(deps: {
               data: { actionCard: { messageId: message.id } },
             };
           }
+          await notifyCardWaits(
+            { db: ctx.db, pubsub: deps.pubsub },
+            {
+              orgId: ctx.orgId,
+              messageId: message.id,
+              ...at,
+              agentId: ctx.agentId,
+              forUserId,
+              needs: "create_agents",
+              groupKey: cardAskGroup(message.id),
+              why: params.lead,
+              of: { action: TEAM_PROPOSAL_CARD, agents: params.agents.length },
+            },
+          ).catch(() => {});
           // A personal workspace's card is "Create the agents", for their own agents (ADR 0159).
           const content = (await isPersonalWorkspace(ctx.db, ctx.orgId))
             ? `Posted the card of their agents: ${made} Nothing exists until a person creates them from the card: you'll be told. Say in one short line that it is ready to review.`

@@ -18,6 +18,7 @@ import {
   type GitPush,
   githubRepo,
   gitPushes,
+  heldCommandKind,
   heldForPerson,
   heldPush,
   homeSecretBashRules,
@@ -1455,6 +1456,24 @@ describe('the kind "Aprovar sempre" keeps for a command', () => {
     }
   });
 
+  test("a held command keeps its kind after moving to a folder; wrapped any other way it has none", () => {
+    expect(heldCommandKind("gh pr merge 12 --squash")).toBe("gh pr merge");
+    expect(heldCommandKind("cd app && gh pr merge 12")).toBe("gh pr merge");
+    expect(heldCommandKind("cd app; cd web\nvercel deploy --prod")).toBe("vercel deploy");
+    for (const command of [
+      "gh pr merge 12 | cat",
+      "echo y | gh pr merge 12",
+      "gh pr checks 12 && gh pr merge 12",
+      "gh pr merge 12 && gh pr merge 13",
+      'bash -c "gh pr merge 12"',
+      "cd $(gh pr merge 12) && npm test",
+      "cd app > log && gh pr merge 12",
+      "",
+    ]) {
+      expect({ command, kind: heldCommandKind(command) }).toEqual({ command, kind: null });
+    }
+  });
+
   test("a held command's refusal for an agent that never asks names where it runs, with nobody to wait for", () => {
     const held = approvalMessage("This is a merge", ASK_IN_CHAT);
     expect(heldForPerson(held)).toBe(true);
@@ -1749,7 +1768,7 @@ describe("plugins (ADR 0280)", () => {
   test("what only reads stays the agent's own to run", () => {
     const bin = "~/.local/share/agentes-plugins/bin";
     for (const command of [
-      "wacli sync --idle-exit 20s",
+      "wacli sync --once --presence-mode quiet --idle-exit 20s",
       "wacli --json chats list --limit 20",
       `${bin}/wacli --json messages list --chat "Acme team" --limit 30`,
       'wacli --json messages search "invoice"',

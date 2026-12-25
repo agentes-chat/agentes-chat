@@ -56,7 +56,7 @@ function scaleOf(sums: number[]) {
 
 /**
  * The chords of a tune, as who plays by ear finds them: for each bar, or each half of one, the chord of its key that has
- * the notes heard there, changed no more often than the tune asks for (ADR 0335 §7). Those that play under it write only
+ * the notes heard there, changed no more often than the tune asks for (ADR 0341 §7). Those that play under it write only
  * what they do with a chord, so all of them are in tune with it, and nobody waits to read what another wrote.
  */
 export function chordsUnder(tune: Map<number, Press[]>, beats: number): Map<number, { at: number; chord: Chord }[]> {

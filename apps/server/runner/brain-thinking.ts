@@ -3,7 +3,7 @@ import { API_ANTHROPIC, CLOUD_ENV } from "./accounts";
 import { claudeAtLeast } from "./repo-plugin";
 
 /**
- * Turns that act without thinking first (`BrainTurnRequest.thinking`, ADR 0335 §7). Claude Sonnet 5.5 takes
+ * Turns that act without thinking first (`BrainTurnRequest.thinking`, ADR 0341 §7). Claude Sonnet 5.5 takes
  * `thinking: {"type": "between_tools"}`: it goes straight to its call and thinks only in the short notes between one
  * call and the next. Claude Code has no flag for it, but it merges `CLAUDE_CODE_EXTRA_BODY` into the requests it makes
  * and reads a new value on an open process (`apply_flag_settings`; checked on 2.1.353).

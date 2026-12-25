@@ -83,7 +83,7 @@ type BrowserStep =
 
 /**
  * How an extension takes work. From 2 on it says so as it polls, and gets whole plans, several at once, each already
- * started (ADR 0335 §7). Before that: one command at a time, begun by a request of its own.
+ * started (ADR 0341 §7). Before that: one command at a time, begun by a request of its own.
  */
 export const BROWSER_PROTOCOL = 2;
 /** Actions in one plan, each name of a list counted (`spelledOut`). */
@@ -133,7 +133,7 @@ export interface BrowserMore {
   open: boolean;
 }
 
-/** An action the extension stopped at for a person (ADR 0335 §5): what their card shows. Written by the page. */
+/** An action the extension stopped at for a person (ADR 0341 §5): what their card shows. Written by the page. */
 export interface BrowserHold {
   id: string;
   risk: BrowserRisk;
@@ -189,7 +189,7 @@ export const ownAnswer = (text: string) => text.replace(THEIRS, "");
 export interface BrowserAgent {
   id: string;
   name: string;
-  /** What it does, in the workspace's words. Absent from a server older than ADR 0335. */
+  /** What it does, in the workspace's words. Absent from a server older than ADR 0341. */
   role?: string;
   appearance?: { color: string; eyes: string; accessory: string };
 }
@@ -207,7 +207,7 @@ export interface PairedBrowser {
   desktopApp?: boolean;
 }
 
-/** A page a person sends with a message from the extension's panel (ADR 0335 §1), kept as `meta.pages`. */
+/** A page a person sends with a message from the extension's panel (ADR 0341 §1), kept as `meta.pages`. */
 export interface PageRef {
   url: string;
   title: string;

@@ -1,5 +1,5 @@
 /**
- * What each control of a site opens, learned from the agents' own clicks and kept in this browser (ADR 0335 §7): the
+ * What each control of a site opens, learned from the agents' own clicks and kept in this browser (ADR 0341 §7): the
  * next one names what is inside a panel without opening it to look. A control is written as in the list the agents
  * read, `button "Text"`, and only words of the interface are kept. `adds`: nothing says that it only shows what came
  * with a click on it, as “Add title” brings the panel of a new title each time.

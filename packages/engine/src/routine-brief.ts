@@ -66,6 +66,7 @@ export interface RoutineBrief {
   /** "Um documento no Drive" (target `artifact`): its files go to the shared Drive, whatever `deliverTo` is. */
   toDrive?: boolean;
   access: RoutineAccess;
+  /** As it fired: `always` on a run a person started by hand (they wait for its answer), whatever the routine's own is. */
   report: RoutineReport;
   /** How it fired: `schedule`, `manual` or `event`. */
   trigger: string;
@@ -151,3 +152,18 @@ export const routineRoomKey = (agentId: string, routineId: string) =>
 
 /** Whether a channel's `dm_key` is a routine room (hidden from people and from agents' channel lists). */
 export const isRoutineRoomKey = (dmKey: string | null | undefined) => Boolean(dmKey?.startsWith(ROUTINE_ROOM_PREFIX));
+
+export const MAIL_ROOM_PREFIX = "mail|";
+
+/**
+ * The key of the room where an agent works on one email thread of its own address: the agent alone, like a routine's.
+ */
+export const mailRoomKey = (agentId: string, threadId: string) => `${MAIL_ROOM_PREFIX}a:${agentId}|t:${threadId}`;
+
+export const isMailRoomKey = (dmKey: string | null | undefined) => Boolean(dmKey?.startsWith(MAIL_ROOM_PREFIX));
+
+/**
+ * A room only its agent's own runs work in, a routine's or an email thread's: no person opens it, no other run reads
+ * it.
+ */
+export const isHiddenRoomKey = (dmKey: string | null | undefined) => isRoutineRoomKey(dmKey) || isMailRoomKey(dmKey);

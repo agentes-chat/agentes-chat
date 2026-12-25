@@ -585,10 +585,19 @@ export function createMockPlanning(
           !filters.projectId || (filters.projectId === "none" ? !i.project : i.project?.id === filters.projectId);
         return clone(
           (await store(orgId)).issues
-            .filter((i) => inProject(i) && (!q || `${i.title} #${i.number}`.toLowerCase().includes(q)))
+            .filter(
+              (i) =>
+                inProject(i) &&
+                (!filters.idle || i.idleSince) &&
+                (!q || `${i.title} #${i.number}`.toLowerCase().includes(q)),
+            )
             .sort((a, b) => b.number - a.number),
         );
       },
+      idleCount: async (orgId, projectId) =>
+        (await store(orgId)).issues.filter(
+          (i) => i.idleSince && (!projectId || (projectId === "none" ? !i.project : i.project?.id === projectId)),
+        ).length,
       get: async (orgId, number) => {
         const i = (await store(orgId)).issues.find((x) => x.number === number);
         if (!i) throw new MockNotFoundError("Issue não encontrada.");
@@ -1202,6 +1211,7 @@ export function createMockPlanning(
           proposals: s.proposals.filter((p) => inRange(p.start)),
         });
       },
+      external: async () => ({ events: [], reconnectId: null }),
       create: async (orgId, input) => {
         const e: CalendarEvent = {
           id: mockId("ev"),
@@ -1217,6 +1227,7 @@ export function createMockPlanning(
             .filter((p) => p.type === "person")
             .map((p) => ({ ...p, status: "needs_action" as const })),
           channelId: input.channelId ?? null,
+          call: input.call ?? false,
           issueId: input.issueId ?? null,
           createdBy: await me(),
           rule: input.rule ?? null,
@@ -1243,7 +1254,9 @@ export function createMockPlanning(
           recurrence: "none",
           participants: [...p.participants, { type: "agent", id: p.agentId }],
           rsvp: [],
-          channelId: null,
+          channelId: p.callChannelId ?? null,
+          call: Boolean(p.callChannelId),
+          location: p.location ?? null,
           issueId: null,
           createdBy: await me(),
         };

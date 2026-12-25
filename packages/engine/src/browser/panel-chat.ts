@@ -21,7 +21,7 @@ import { type BrowserDeviceRow, browserDeviceTopic, pairedBrowser } from "./devi
 import { cleanPages } from "./page-ref";
 
 /**
- * The extension's panel as the direct conversation (ADR 0335 §1): the DM between the browser's owner and an agent they
+ * The extension's panel as the direct conversation (ADR 0341 §1): the DM between the browser's owner and an agent they
  * gave this browser, the same one the app shows. Every call here checks that grant again, and reaches nothing else: no
  * channel, no other DM, no thread of another conversation.
  */
@@ -130,9 +130,9 @@ export async function postPanelMessage(
     pages?: PageRef[];
     attachments?: string[];
     steer?: "now";
-    /** The others the same request went to, each in their own conversation (ADR 0335 §7). */
+    /** The others the same request went to, each in their own conversation (ADR 0341 §7). */
     team?: string[];
-    /** They want words to put in the field they are writing in (ADR 0335 §4). */
+    /** They want words to put in the field they are writing in (ADR 0341 §4). */
     draft?: boolean;
     /** The page beside it, as this agent's browser read it as the person sent this. */
     seen?: string;

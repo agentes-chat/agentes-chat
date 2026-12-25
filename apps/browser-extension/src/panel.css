@@ -242,7 +242,7 @@ main > .ac-pixel-spinner {
   }
 }
 
-/* The conversation (ADR 0335): header, what was said, the composer. It fills the panel edge to edge. */
+/* The conversation (ADR 0341): header, what was said, the composer. It fills the panel edge to edge. */
 main:has(> .chat) {
   height: 100dvh;
   padding: 0;

@@ -24,7 +24,7 @@ const UNDER: Part[] = [
 ];
 
 /**
- * What agents asked to play on a page's keyboard go by when nobody says who plays what (ADR 0335 §7). They write at the
+ * What agents asked to play on a page's keyboard go by when nobody says who plays what (ADR 0341 §7). They write at the
  * same time, and none can hear another before the first note. So one has the tune, whole, and every other a pattern in
  * an octave of its own, which the page plays by the chords it hears in that tune.
  */

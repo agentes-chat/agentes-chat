@@ -7,7 +7,7 @@ import { isOpening } from "./open-page";
 import { PERSONAL_BROWSER } from "./types";
 
 /**
- * Who does what of a request several agents got at once, once they are at work (ADR 0335 §7). What the request itself
+ * Who does what of a request several agents got at once, once they are at work (ADR 0341 §7). What the request itself
  * says is divided before they start (`divideRequest`). Whatever else one takes, it says with its first steps, and the
  * calibrated judge tells, in the time of a click, whether a colleague is already on that same piece. The first to say
  * it has it.

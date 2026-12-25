@@ -7,7 +7,7 @@ import type { FromPage, PageAct, ToPage } from "./protocol";
 import { isPrice } from "./value";
 
 /**
- * What the person has on the page in front while the panel is open (ADR 0335 §4): buttons beside the words they select,
+ * What the person has on the page in front while the panel is open (ADR 0341 §4): buttons beside the words they select,
  * a way to point at one thing, and the agent's words in the field they are writing in. It offers and shows, and the
  * panel alone sends. Its own shadow tree is closed, only a real click counts, and it goes away with the panel.
  */
@@ -23,7 +23,7 @@ type Put = { el: HTMLElement; before: string; after: string; text: string };
 chrome.runtime.onConnect.addListener((port) => {
   if (port.name === "tools" && port.sender?.id === chrome.runtime.id && !signal.aborted) serve(port);
 });
-// The browser looks at a watched value in a tab of its own (ADR 0335 §6). It reads that one thing.
+// The browser looks at a watched value in a tab of its own (ADR 0341 §6). It reads that one thing.
 chrome.runtime.onMessage.addListener((message: { type?: string; locator?: Locator }, sender, answer) => {
   if (signal.aborted || sender.id !== chrome.runtime.id || message.type !== "value" || !message.locator) return;
   answer(readValue(message.locator));

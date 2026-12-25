@@ -1,4 +1,4 @@
-import type { PubSub } from "@agenteschat/adapters";
+import { hasSecretLabel, type PubSub } from "@agenteschat/adapters";
 import {
   BROWSER_PROTOCOL,
   type BrowserHold,
@@ -27,6 +27,8 @@ import { isOpening } from "./open-page";
 import { BROWSER_SCOPE, PERSONAL_BROWSER } from "./types";
 
 const reads = new Set<unknown>(["tabs", "read", "wait", "say", "scroll", "focus", "screenshot"]);
+/** What puts its `text` on the page. */
+const types = new Set<unknown>(["fill", "set", "add", "replace"]);
 
 /** What it was asked, as a script. A call kept from before scripts (an approval's) says it as steps. */
 const textOf = (input: Record<string, unknown>) => (typeof input.do === "string" ? input.do : scriptOf(input));
@@ -37,6 +39,10 @@ function runnable({ steps, bad }: BrowserScript, domains: string[] | null): { st
   const ends = [
     { at: badStep(all), why: "Write a control's name in at most 120 characters, and an address as https://…" },
     { at: all.findIndex((step) => !siteAllowed(step, domains)), why: "This site isn't allowed." },
+    {
+      at: all.findIndex((step) => types.has(step.action) && hasSecretLabel(String(step.text))),
+      why: "`[secret:…]` is only a secret's label, not its value, so it wasn't typed. Here the person types passwords and codes themselves; browser_type_secret types a secret in your own browser.",
+    },
     {
       at: all.length > PLAN_STEPS ? PLAN_STEPS : -1,
       why: `One call does ${PLAN_STEPS} actions. Send the rest in another.`,

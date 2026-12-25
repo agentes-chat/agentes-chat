@@ -2,7 +2,7 @@ import { BROWSER_RISKS, type BrowserRisk, DEVICE_ACTIONS, DEVICE_KEYS, type Plan
 import { isMusic, readBars, readTempo, type Tempo } from "./browser-music";
 
 /**
- * What an agent writes to act in a person's browser (ADR 0335 §7): one action a line. Few words to write, and each line
+ * What an agent writes to act in a person's browser (ADR 0341 §7): one action a line. Few words to write, and each line
  * stands by itself, so the browser starts on the first while the agent is still writing the others.
  */
 export interface BrowserScript {

@@ -37,7 +37,7 @@ const crossed = (when: WatchWhen) =>
       : `rose to ${when.value} or more, as they asked to be told`;
 
 /**
- * A value on a page the person had their browser watch reached what they asked (ADR 0335 §6). The browser looked and
+ * A value on a page the person had their browser watch reached what they asked (ADR 0341 §6). The browser looked and
  * compared; this is the first the server hears of it. One notice in their conversation with the agent wakes a turn
  * that only reads and answers (`RunAuthority.answerOnly`): nobody clicks in their browser while they are away.
  */

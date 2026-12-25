@@ -36,7 +36,6 @@ export interface AccessDialogLabels {
   /** Accessible name of the list of who can be added. */
   addList: string;
   addSearch: string;
-  noResults: string;
   /** Accessible name of the button that takes someone out ("Remover Ana"). */
   removeOf: (name: string) => string;
   /** Accessible name of a row's level ("O que Ana pode fazer"). */
@@ -105,7 +104,7 @@ function AccessRow({
       {readOnly ? (
         <span className="ac-mediarow__end ac-access__level">{options.find((o) => o.value === value)?.label}</span>
       ) : (
-        <span className="ac-mediarow__end ac-mediarow__end--wrap">
+        <span className="ac-mediarow__end">
           <Select
             size="sm"
             aria-label={label}
@@ -153,10 +152,11 @@ export function AccessDialog<L extends string = string>({
   return (
     <Dialog
       open
-      onOpenChange={(o) => !o && onClose()}
+      onOpenChange={(o) => !o && !saving && onClose()}
       title={title}
       description={description}
       closeLabel={labels.close}
+      closeDisabled={saving}
     >
       <Locked when={Boolean(saving)}>
         <DialogBody className="ac-access">
@@ -169,7 +169,6 @@ export function AccessDialog<L extends string = string>({
               labels={{
                 search: labels.addSearch,
                 searchPlaceholder: labels.addSearch,
-                noResults: labels.noResults,
                 list: labels.addList,
               }}
               options={() =>
@@ -226,7 +225,9 @@ export function AccessDialog<L extends string = string>({
           </Button>
         ) : (
           <>
-            <Button onClick={onClose}>{labels.cancel}</Button>
+            <Button disabled={saving} onClick={onClose}>
+              {labels.cancel}
+            </Button>
             <Button variant="primary" loading={saving} disabled={saving} onClick={onSave}>
               {labels.save}
             </Button>

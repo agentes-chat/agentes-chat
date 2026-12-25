@@ -441,7 +441,7 @@ function Scene({
   );
 }
 
-/** The browser's own credential, for the conversation in the panel (ADR 0335 §1). It never leaves this extension. */
+/** The browser's own credential, for the conversation in the panel (ADR 0341 §1). It never leaves this extension. */
 function useCredential(server: string | undefined) {
   const [credential, setCredential] = useState<Credential>();
   useEffect(() => {

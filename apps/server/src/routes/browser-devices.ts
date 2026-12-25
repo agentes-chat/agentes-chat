@@ -227,7 +227,7 @@ const FOLLOW_MS = 10 * 60_000;
 
 /**
  * A browser credential reports presence, takes commands, and holds one conversation per agent its owner gave it: their
- * own DM with that agent (ADR 0335 §1). It opens nothing else of the app.
+ * own DM with that agent (ADR 0341 §1). It opens nothing else of the app.
  */
 export function browserDeviceRoutes(deps: AppDeps) {
   const { db, config, adapters } = deps;
@@ -519,7 +519,7 @@ export function browserDeviceRoutes(deps: AppDeps) {
           judge: deps.extras?.context?.judge,
           talker: deps.extras?.talker,
           gifs: adapters.gifs,
-          packageFiles: deps.extras?.artifacts,
+          files: deps.extras?.artifacts,
         },
         device,
         c.req.valid("param").agentId,

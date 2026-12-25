@@ -2,6 +2,20 @@ import { isIP } from "node:net";
 import { z } from "zod";
 import { parsePemKey, parseServiceAccount } from "./pem";
 
+/** The JSON key of a Google service account: its contents, or base64 of the file. */
+const ServiceAccountKey = z
+  .string()
+  .optional()
+  .transform((value, ctx) => {
+    if (value === undefined) return value;
+    try {
+      return parseServiceAccount(value);
+    } catch (error) {
+      ctx.addIssue({ code: "custom", message: (error as Error).message });
+      return z.NEVER;
+    }
+  });
+
 /**
  * Every environment variable agentes.chat reads is declared here, exactly once.
  *
@@ -142,9 +156,16 @@ export const envVars = {
       .refine(isOrigin, "must be an http or https origin such as https://files.example.com, with no path")
       .optional(),
     description:
-      "Optional origin for anonymous Drive links, including direct file URLs for agents. Point this host at the same server's /api/public-drive/, /s/ and /assets/ without a sign-in gate. It grants no app access. Unset: use the workspace's registered host or PUBLIC_URL.",
+      "Optional origin for anonymous Drive links, including direct file URLs for agents: a separate domain, so what people and agents publish never answers from the app's. Point it at the same server without a sign-in gate. There the server answers those links, the page that opens them and the report form alone, and the app's own addresses send older links to it. An address the app itself is opened at (PUBLIC_URL, EXTRA_TRUSTED_ORIGINS) only names the links. Unset: use the workspace's registered host or PUBLIC_URL.",
     section: "Server",
     example: "https://files.example.com",
+  },
+  CONTENT_REPORT_EMAIL: {
+    schema: z.email().optional(),
+    description:
+      "Where reports of public Drive links go. Set, with email on (MILLIONSEND_API_KEY or SMTP_URL), every public link offers Report, a short form anyone can send without an account: one email per report, with the link and the ids of its workspace, file and author. Unset (default): no Report.",
+    section: "Server",
+    example: "abuse@example.com",
   },
   EXTRA_TRUSTED_ORIGINS: {
     schema: z
@@ -213,6 +234,13 @@ export const envVars = {
       "On SIGTERM, how long the server keeps serving while `/api/health` answers 503, before it stops taking requests. Behind a reverse proxy with an active health check (and a retry window), set it above the check's interval so the proxy stops sending requests here first and holds them for the next instance instead of failing them (2000 for a check every second). 0 (default): stop taking requests at once.",
     section: "Server",
   },
+  SHUTDOWN_HANDOVER_MS: {
+    // At most 15 s: it is spent inside the runs' own time to finish, so the stop fits docker-compose's 40 s as before.
+    schema: z.coerce.number().int().min(0).max(15_000).default(0),
+    description:
+      "On SIGTERM, over how long this process closes its connected computers' links, one by one, so each dials again within a second and lands on another process; the apps' connections close right after. Only for several app processes behind a reverse proxy that sends new connections to one its health check (`/api/health`, every second) finds healthy: with it on, a live view opened on a process that doesn't hold its computer's link also asks for that link, at most once a minute for one computer. At most 15000; 5000 is enough for a few hundred computers. How a whole stop adds up: `SHUTDOWN_DELAY_MS` (2 seconds at least with this on, 5 at most), then `SHUTDOWN_RUN_DRAIN_MS` (20 seconds at most, this time counted in it), then up to 9 seconds to store what is left: 34 seconds at most, inside docker-compose's 40-second stop grace. 0 (default), for a single process: links close together at the stop, and the computers come back spread over 30 seconds.",
+    section: "Server",
+  },
   SHUTDOWN_RUN_DRAIN_MS: {
     // At most 20 s: with the 5 s checkpoint grace after it the stop fits the desktop app's 25 s kill timeout, and with SHUTDOWN_DELAY_MS (5 s at most) too, docker-compose's 40 s stop grace.
     schema: z.coerce.number().int().min(0).max(20_000).optional(),
@@ -265,7 +293,7 @@ export const envVars = {
   OUTBOX_MAX_PER_WORKSPACE: {
     schema: z.coerce.number().int().min(1).optional(),
     description:
-      "At most this many jobs of one workspace at once in each lane (quick jobs, agents' runs, routines), across every process, while another workspace has jobs waiting or running in that lane: one workspace's burst can't take every slot before the others' jobs come in. A workspace alone in a lane takes every slot. Unset (default): a quarter of the lane's slots in each process, at least 2, growing with the slots.",
+      "At most this many jobs of one workspace at once in each lane (quick jobs, agents' runs, routines), across every process, while another workspace has jobs waiting or running in that lane: one workspace's burst can't take every slot before the others' jobs come in. A workspace alone in a lane takes every slot. Unset (default): a quarter of the lane's slots in each process, at least 2, growing with the slots; agents' runs may go past it into free slots, as long as each process keeps a quarter of them free for the other workspaces.",
     section: "Server",
   },
   SERVER_ROLE: {
@@ -758,6 +786,24 @@ export const envVars = {
       "How long a search waits for its query's vector before it goes on with words alone, in milliseconds. An agent's run searches its memory before it starts, so a run may start this much later. A model on a small CPU may need more.",
     section: "Search",
   },
+  EMBEDDINGS_FALLBACK_URL: {
+    schema: z.url().optional(),
+    description:
+      "With `EMBEDDINGS_PROVIDER=openai`, a second server of the same model, optional: a search's query goes to it when the first server fails or hasn't answered within half a second. Documents always get their vectors from the first. Cloudflare Workers AI: `https://api.cloudflare.com/client/v4/accounts/<account id>/ai/v1`. Check with `scripts/embeddings-compare.ts` that both give the same vectors before setting it.",
+    section: "Search",
+  },
+  EMBEDDINGS_FALLBACK_API_KEY: {
+    schema: z.string().optional(),
+    description: "The key the server at `EMBEDDINGS_FALLBACK_URL` asks for, sent as `Authorization: Bearer`.",
+    section: "Search",
+    secret: true,
+  },
+  EMBEDDINGS_FALLBACK_MODEL: {
+    schema: z.string().optional(),
+    description:
+      "What the server at `EMBEDDINGS_FALLBACK_URL` calls `EMBEDDING_MODEL`, when its name differs: `@cf/qwen/qwen3-embedding-0.6b` on Cloudflare Workers AI. Another model is refused at start, and search goes on with the first server alone.",
+    section: "Search",
+  },
   BRAVE_SEARCH_API_KEY: {
     schema: z.string().optional(),
     description:
@@ -1226,6 +1272,73 @@ export const envVars = {
     description: "How often IMAP folders watched by routines are checked for new mail.",
     section: "Email for agents",
   },
+  AGENT_MAIL_API_KEY: {
+    schema: z.string().optional(),
+    description:
+      "Gives every agent an email address of its own, through MillionSend (its cloud, or a server of yours): a full access API key, not limited to a domain or an inbox. It goes with `AGENT_MAIL_API_URL`, `AGENT_MAIL_WEBHOOK_SECRET` and `AGENT_MAIL_DOMAIN`: set all four or none.",
+    section: "Email for agents",
+    secret: true,
+  },
+  AGENT_MAIL_API_URL: {
+    schema: z.url({ protocol: /^https?$/ }).optional(),
+    description:
+      "Address of that MillionSend's API, the same as its own `PUBLIC_API_URL`: emails' files are only downloaded from there, so an internal address brings the emails and none of their files.",
+    section: "Email for agents",
+    example: "https://api.millionsend.com",
+  },
+  AGENT_MAIL_WEBHOOK_SECRET: {
+    schema: z.string().optional(),
+    description:
+      "Signing secret of the MillionSend webhook that tells this server about agents' email. Point it at `{PUBLIC_URL}/api/webhooks/agent-mail`, for the events `inbox.email.received`, `inbox.email.quarantined`, `email.delivered`, `email.bounced` and `email.complained`.",
+    section: "Email for agents",
+    secret: true,
+  },
+  AGENT_MAIL_DOMAIN: {
+    schema: z
+      .string()
+      .regex(new RegExp(`^${HOST_NAME}$`), "must be a lower-case domain name such as agents.example.com")
+      .optional(),
+    description:
+      "Domain the agents' addresses are under, each workspace on a name of its own (`ada@acme.agents.example.com`): verified in that MillionSend, with receiving on and inboxes allowed on its subdomains. It needs an MX record for `*.agents.example.com`, not only for `agents.example.com`. Use one that has no other mailboxes.",
+    section: "Email for agents",
+    example: "agents.example.com",
+  },
+  AGENT_MAIL_ONLY_ORGS: {
+    schema: z
+      .string()
+      .optional()
+      .transform((value) =>
+        value
+          ?.split(",")
+          .map((entry) => entry.trim().toLowerCase())
+          .filter(Boolean),
+      )
+      .pipe(z.array(z.uuid()).optional()),
+    description:
+      "While you try it out: only the workspaces with these ids (separated by commas) have email addresses for agents. Unset (default): every workspace.",
+    section: "Email for agents",
+    example: "7eeb9517-aed7-40d7-ad65-500be42ed147",
+  },
+  AGENT_MAIL_NEW_ADDRESSES: {
+    schema: z
+      .stringbool()
+      .transform((on) => (on ? "on" : "off") as "on" | "off")
+      .default("on"),
+    description:
+      "Every agent gets an email address by itself. `off`: no agent does, new or old, until this is on again. Addresses there are keep working, and an agent whose email a person turns on still gets one. A copy of an agent made meanwhile has its email off until a person turns it on.",
+    section: "Email for agents",
+  },
+  AGENT_MAIL_OWN_DOMAIN_ORGS: {
+    schema: commaList(
+      (entry) => entry === "*" || z.uuid().safeParse(entry).success,
+      "must be workspace ids separated by commas, or *",
+      (entry) => entry.toLowerCase(),
+    ),
+    description:
+      "Which workspaces may put their agents' addresses on a domain of their own (`ada@example.com`): their ids, separated by commas, or `*` for every one. Unset (default): none. Each such domain is added to the MillionSend team of `AGENT_MAIL_API_KEY`, and counts toward what that team may have.",
+    section: "Email for agents",
+    example: "*",
+  },
   EMAIL_REPLY_TO: {
     schema: z.string().optional(),
     description: "Optional Reply-To address for transactional emails.",
@@ -1237,18 +1350,7 @@ export const envVars = {
     section: "Email",
   },
   FIREBASE_SERVICE_ACCOUNT: {
-    schema: z
-      .string()
-      .optional()
-      .transform((value, ctx) => {
-        if (value === undefined) return value;
-        try {
-          return parseServiceAccount(value);
-        } catch (error) {
-          ctx.addIssue({ code: "custom", message: (error as Error).message });
-          return z.NEVER;
-        }
-      }),
+    schema: ServiceAccountKey,
     description:
       "Android pushes straight to Firebase Cloud Messaging: the JSON key of a service account of the Firebase project the Android app is built with (Firebase console › Project settings › Service accounts), as the file's contents or base64 of the file. Only for a server that sends with its own Firebase project (`PUSH_SENDER`) or runs the push relay (`PUSH_RELAY_SERVE`); the app from the stores is reached through the relay.",
     section: "Push",
@@ -1576,7 +1678,7 @@ export const envVars = {
   VOICE_WHO_MODEL: {
     schema: z.enum(["reply", "router"]).optional(),
     description:
-      "Which model decides who answers each person's turn in a call (ADR 0298): `reply`, the calls' reply model (`VOICE_REPLY_*`, else the workspace's small model), or `router`, the router's fast judge. Each decision goes through the Model Gateway, recorded as router usage with the workspace and the agent. No answer in time means no agent answers that turn. Default: `reply`. `router` needs a calibrated router judge.",
+      "Which model decides who answers each person's turn in a call (ADR 0298), in the workspaces the voice service's `ownAiOrgs` leaves out: in the others the agents' own AI decides, never the server's. `reply`, the calls' reply model (`VOICE_REPLY_*`, else the workspace's small model), or `router`, the router's fast judge. Each decision goes through the Model Gateway, recorded as router usage with the workspace and the agent. No answer in time means no agent answers that turn. Default: `reply`. `router` needs a calibrated router judge.",
     section: "Chat",
     example: "reply",
   },
@@ -1591,20 +1693,26 @@ export const envVars = {
     example: "assistant@example.com",
   },
   MEETING_CALENDAR_KEY: {
-    schema: z
-      .string()
-      .optional()
-      .transform((value, ctx) => {
-        if (value === undefined) return value;
-        try {
-          return parseServiceAccount(value);
-        } catch (error) {
-          ctx.addIssue({ code: "custom", message: (error as Error).message });
-          return z.NEVER;
-        }
-      }),
+    schema: ServiceAccountKey,
     description:
       "The JSON key of a Google service account that may act as `MEETING_CALENDAR_ADDRESS` (domain-wide delegation, scope `https://www.googleapis.com/auth/calendar.events`), as the file's contents or base64 of the file. Only with `MEETING_CALENDAR_ADDRESS`.",
+    section: "Chat",
+    secret: true,
+  },
+  MEETING_GOOGLE_ADDRESS: {
+    schema: z
+      .email()
+      .transform((e) => e.toLowerCase())
+      .optional(),
+    description:
+      "The Google account the assistant is in Google Meet with (ADR 0298): as it, this server asks Google which Google account is behind each person of a meeting the assistant is in, and so recognises the members of the workspace there. Only on agentes.chat Cloud, the one that sends the assistant to outside meetings. Set together with `MEETING_GOOGLE_KEY`; needs `VOICE_SERVICE_URL`, and does nothing without `GOOGLE_CLIENT_ID`. Unset (default): nobody is recognised in a meeting.",
+    section: "Chat",
+    example: "assistant@example.com",
+  },
+  MEETING_GOOGLE_KEY: {
+    schema: ServiceAccountKey,
+    description:
+      "The JSON key of a Google service account that may act as `MEETING_GOOGLE_ADDRESS` (domain-wide delegation, scope `https://www.googleapis.com/auth/meetings.space.readonly`), as the file's contents or base64 of the file. Only with `MEETING_GOOGLE_ADDRESS`.",
     section: "Chat",
     secret: true,
   },

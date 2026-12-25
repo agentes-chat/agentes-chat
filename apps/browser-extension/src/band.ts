@@ -134,7 +134,7 @@ function chordAt<P>(piece: Piece<P>, bar: number, beat: number): Chord {
 }
 
 /**
- * Those that play an instrument of the page together (ADR 0335 §7). Each writes its bars when it has them, and one clock
+ * Those that play an instrument of the page together (ADR 0341 §7). Each writes its bars when it has them, and one clock
  * plays them all: who is on one request begins at once, whoever is late comes in at the bar that is being played, and
  * what a later request brings begins as the last bar before it ends. Nobody waits for a model between two notes.
  */

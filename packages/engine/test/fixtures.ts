@@ -229,7 +229,7 @@ export async function setup(
     chatTools?: boolean;
     /** Add the issue tools (create_issue, comment_issue…). */
     issueTools?: boolean;
-    /** Add the calendar tools (list_events, find_free_time, propose_event). */
+    /** Add the calendar tools (list_events, get_event, find_free_time, propose_event). */
     calendarTools?: boolean;
     /** Add the skill tools (load_skill, read_skill_file). */
     skillTools?: boolean;
@@ -287,6 +287,12 @@ export async function setup(
     name: "Acme",
     context: "Acme builds rockets.",
   });
+  // The tests' workspace asks for what is risky, as every workspace from before new ones started at `never` does.
+  await db
+    .update(schema.organizationSettings)
+    .set({ approvalsLevel: "risky" })
+    .where(eq(schema.organizationSettings.orgId, org.id));
+  await db.update(schema.agents).set({ approvalsLevel: "risky" }).where(eq(schema.agents.orgId, org.id));
   // Every workspace comes with its right hand (ADR 0137); the tests about it keep it, the others count only theirs.
   if (!options.rightHand) await db.delete(schema.agents).where(eq(schema.agents.orgId, org.id));
   const credential = await createCredential(db, keyWrapper, owner.id, org.id, {
@@ -400,6 +406,7 @@ export async function setup(
             judge: context.judge,
             tools: (): ToolGateway | undefined => tools,
             gif: createAgentGifPoster(options.gifs),
+            artifacts: artifactDeps,
           }),
         ]
       : []),
@@ -565,6 +572,7 @@ export async function insertRuns(f: Pick<Fixture, "db" | "org" | "agent" | "gene
       costNanoUsd: 1,
     })),
   );
+  return runs;
 }
 
 /** The operator's deletion hold lands on the workspace right after the next statement that deletes from `table`. */
@@ -576,6 +584,29 @@ export async function holdAfterDelete(f: Pick<Fixture, "db" | "org">, table: "me
 }
 
 /** What the review of proposals (ADR 0219) answers for each change it is shown. */
+/**
+ * A database where the search index stores a memory's document again just before each transaction commits, as an
+ * indexing job at work beside a deletion does: in there the memory is gone, and for that job it still exists.
+ */
+export function indexedMeanwhile(f: Pick<Fixture, "db" | "org">, sourceId: string, channelIds: string[]): Database {
+  const doc = { orgId: f.org.id, kind: "context_item", sourceId, channelIds, body: "Stored meanwhile" };
+  return new Proxy(f.db, {
+    get(db, key) {
+      if (key !== "transaction") return Reflect.get(db, key);
+      return (work: Parameters<Database["transaction"]>[0]) =>
+        db.transaction(async (tx) => {
+          const [memory] = await tx.select().from(schema.contextItems).where(eq(schema.contextItems.id, sourceId));
+          const result = await work(tx);
+          const [left] = await tx.select().from(schema.contextItems).where(eq(schema.contextItems.id, sourceId));
+          if (memory && !left) {
+            await tx.insert(schema.searchDocuments).values({ ...doc, sourceCreatedAt: memory.createdAt });
+          }
+          return result;
+        });
+    },
+  });
+}
+
 export interface ReviewVerdict {
   apply: boolean;
   why: string;

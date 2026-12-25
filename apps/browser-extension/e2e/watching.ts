@@ -5,7 +5,7 @@ import type { FakeReply } from "../../../packages/providers/src/fake";
 import { glide, pause, picture, record, until } from "./panel";
 import { type Mate, team, told } from "./team";
 
-/** A price the browser looks at by itself: nothing reaches the server or a model until it falls (ADR 0335 §6). */
+/** A price the browser looks at by itself: nothing reaches the server or a model until it falls (ADR 0341 §6). */
 type Watch = { was: string; when: object; last: { value: string }; next: number; misses: number; news?: object };
 const crew: Mate[] = [{ name: "Bia", role: "Financeiro", color: "teal" }];
 const heard: string[] = [];

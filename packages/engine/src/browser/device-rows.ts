@@ -4,7 +4,7 @@ import type { JudgeAnswer, JudgeQuestion } from "../judge";
 import { type PageRow, pageRows, wordsOf } from "./page-lines";
 
 /**
- * What a request spells out of controls that only count up, as the steps of a drum machine (ADR 0335 §7): "the snare on
+ * What a request spells out of controls that only count up, as the steps of a drum machine (ADR 0341 §7): "the snare on
  * steps 29 to 32", "the kick on every odd one". The calibrated judge says it of each number the words have, while it
  * says where the piece begins, and it is done as the run opens: a model takes seconds to write what is already written.
  */

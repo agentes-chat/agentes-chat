@@ -1,6 +1,14 @@
-import { type ComposerDraft, readDraftBook, withDraft } from "@agenteschat/client/lib/composer-drafts";
+import {
+  type ComposerDraft,
+  type DraftBook,
+  type DraftFile,
+  readDraftBook,
+  withDraft,
+  withDraftFiles,
+} from "@agenteschat/client/lib/composer-drafts";
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import type { AuthClient } from "@/auth/client";
+import { forgetComposerFiles } from "@/lib/composer-files";
 import { STORAGE_KEYS, storage } from "@/lib/storage";
 
 /** How long typing settles before the text is written down (the last change is also written when leaving). */
@@ -8,21 +16,37 @@ const SAVE_DELAY_MS = 400;
 
 const bookKey = (userId: string) => `${STORAGE_KEYS.composerDrafts}.${userId}`;
 
-/** The text this person left unsent in a conversation, from this browser's storage. */
+/** The text and the files this person left unsent in a conversation, from this browser's storage. */
 export function readComposerDraft(userId: string, key: string): ComposerDraft | undefined {
   return readDraftBook(storage.get(bookKey(userId)), Date.now())[key];
 }
 
-/** Writes (or, blank, removes) one entry of this person's book of unsent texts. */
+/** Writes (or, blank, removes) one entry's text in this person's book of unsent texts; its files stay. */
 export function writeComposerDraft(userId: string, key: string, text: string) {
+  changeBook(userId, (book, now) => withDraft(book, key, text, now));
+}
+
+/** Writes what one conversation's composer added to its uploaded files or took out (`withDraftFiles`); its text stays. */
+export function writeComposerDraftFiles(
+  userId: string,
+  key: string,
+  before: readonly DraftFile[],
+  after: readonly DraftFile[],
+) {
+  changeBook(userId, (book, now) => withDraftFiles(book, key, before, after, now));
+}
+
+function changeBook(userId: string, change: (book: DraftBook, now: number) => DraftBook) {
   const name = bookKey(userId);
-  const next = withDraft(readDraftBook(storage.get(name), Date.now()), key, text, Date.now());
+  const now = Date.now();
+  const next = change(readDraftBook(storage.get(name), now), now);
   if (Object.keys(next).length === 0) storage.remove(name);
   else storage.set(name, JSON.stringify(next));
 }
 
-/** Every person's unsent texts in this browser, forgotten on sign-out. */
+/** Every person's unsent texts in this browser, and the files beside them, forgotten on sign-out. */
 export function forgetComposerDrafts() {
+  forgetComposerFiles();
   try {
     const prefix = `${STORAGE_KEYS.composerDrafts}.`;
     for (const name of Object.keys(localStorage)) if (name.startsWith(prefix)) storage.remove(name);

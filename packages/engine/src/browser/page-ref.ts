@@ -85,7 +85,7 @@ export function ownPartOf(request: string, meta: Record<string, unknown> | null 
 const TOGETHER = `When something of yours matters to a colleague's, tell them with say, their name first, in a few words and at the place it is about. Where yours needs what one of them makes first, do what doesn't need it, then write wait and their name and go on in the same call. Where one of them needs yours first, do that before the rest and tell them the moment it is there, as in say Ana: the first scene is in. The last line's wait ends once everybody's piece is in, and shows you the whole: in one more call, make yours fit it and do your part of what they asked for once the pieces are in. When the whole still lacks a piece nobody has, take that one too, as a new part: with no place of its own on the page, it goes where the page has room for it. Never clear or start anew what you all share: their work is in it. Exporting, publishing or sending is the person's, unless they asked for it. Go for the finished result a professional would hand over, and use only facts the person or the page gives: no made-up address, price, date or name. Answer for your part alone, in the person's language and in one line of at most 20 words that says the result: they read all of you side by side, and the page itself shows the details. Leave out what the others did, how you did it and what you didn't try.`;
 
 /**
- * One request the person sent to several agents at once from the panel (`meta.team`, ADR 0335 §7), each in their own
+ * One request the person sent to several agents at once from the panel (`meta.team`, ADR 0341 §7), each in their own
  * conversation: without this line all of them would do all of it.
  */
 export function teamLine(meta: Record<string, unknown> | null | undefined): string {
@@ -111,7 +111,7 @@ export const draftLine = (meta: Record<string, unknown> | null | undefined): str
     : "";
 
 /**
- * The pages a message is about (`meta.pages`, ADR 0335 §1), under it in the agent's context. Everything a page wrote
+ * The pages a message is about (`meta.pages`, ADR 0341 §1), under it in the agent's context. Everything a page wrote
  * (its title, the selected words, the markup) is outside text. The person's request is the message alone. The tool goes
  * unnamed: a computer's CLI has it under a longer name, and an agent told to start with the call has called it by ours.
  */

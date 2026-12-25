@@ -116,7 +116,7 @@ export type RunBrowser = Awaited<ReturnType<typeof browsersForRun>>[number];
 const READING_MS = 8_000;
 /**
  * The page beside a request, as the browser read it for this agent while the person sent that: the run it starts has
- * it before it asks (`openPageNow`), and nobody waits for one more way there and back (ADR 0335 §7). Kept as an
+ * it before it asks (`openPageNow`), and nobody waits for one more way there and back (ADR 0341 §7). Kept as an
  * answered call of that run, under the run's own id, so there is one and it goes with the first look.
  */
 export async function keepReading(
@@ -239,7 +239,7 @@ const signalDevice = ({ pubsub }: BrowserDeviceDeps, deviceId: string, type: "ca
 const expired = { ok: false, text: "This browser action stopped or expired. Check the tab before trying it again." };
 
 /**
- * Work for a person's browser, answered. Any number at once, from one agent or several (ADR 0335 §7). `found`: the
+ * Work for a person's browser, answered. Any number at once, from one agent or several (ADR 0341 §7). `found`: the
  * browser as the caller just read it for this run. The extension's own request checks it all again before it gets it.
  * `feed`: the plan's steps, while the agent still writes them.
  */

@@ -1,4 +1,4 @@
-/** A page a message is about, sent from the browser extension's panel (`meta.pages`, ADR 0335 §1), as its line shows it. */
+/** A page a message is about, sent from the browser extension's panel (`meta.pages`, ADR 0341 §1), as its line shows it. */
 export interface MessagePage {
   url: string;
   /** What it is about: the element pointed at, the words selected, or the page itself. */

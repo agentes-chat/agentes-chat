@@ -73,6 +73,7 @@ const phoneInUse = (api: ApiClient) => {
     platform: "android",
     phoneKind: "device",
     name: "Pixel 8",
+    description: "",
     model: "Pixel 8",
     osVersion: "16",
     hostMachineId: "m1",
@@ -111,7 +112,7 @@ const usageLine = (state: FakeState) => {
 };
 const inMessage = (work: WorkView) => (
   <RowPartContext.Provider value={0}>
-    <MessageWorkLine message={{ ...message({ id: "m1", channelId: ENG_ID }), longWork: work }} canMove={false} />
+    <MessageWorkLine message={{ ...message({ id: "m1", channelId: ENG_ID }), longWork: work }} />
   </RowPartContext.Provider>
 );
 const fix = (

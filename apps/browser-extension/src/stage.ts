@@ -1,6 +1,6 @@
 /**
  * Several agents on a page that has one of many things for everybody: one tab in front, one selected item, one open
- * panel (ADR 0335 §7). Nobody gets the page to itself. Each agent keeps the place it chose, and before a step of its
+ * panel (ADR 0341 §7). Nobody gets the page to itself. Each agent keeps the place it chose, and before a step of its
  * that leans on it, what another agent turned is turned back. One in the middle of its steps keeps its place for a
  * moment: a click that would take it away waits, so two that need one place work in it by turns, several steps each.
  * Most clicks take nothing from anybody. What is a place, and what it shows, is learned from what each click did.

@@ -118,7 +118,7 @@ async function encoded(file: File) {
  */
 export function useChats(credential: Credential | undefined, ids: string[]) {
   const [chats, setChats] = useState<Record<string, Chat>>({});
-  /** The server is older than the conversation in the panel (ADR 0335): its app has it. */
+  /** The server is older than the conversation in the panel (ADR 0341): its app has it. */
   const [older, setOlder] = useState(false);
   const life = useRef(new AbortController());
   const api = useMemo(() => {

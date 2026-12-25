@@ -59,6 +59,10 @@ import {
 import { extraUsageLeft, PLAN_NOTICE, PLAN_PAUSE, planFull } from "@agenteschat/ui/plan-state";
 import { pendingConnectors } from "./access";
 import { linkRunActions, publishMessageActions } from "./agent-actions";
+import { isCut, mailSetAside } from "./agent-mail/cut";
+import { lockWorkspaceMail } from "./agent-mail/limits";
+import { FOR_YOU_ALONE } from "./agent-mail/prompt";
+import { hiddenInRoom, ownMailBlock, ownMailNowAgain } from "./agent-mail/self";
 import { withTimeout } from "./agent-media";
 import { announceAgentStatus, askRunStatus, soleStatusPick, startRunStatus, statusCandidates } from "./agent-status";
 import { TECHNICAL_STYLE_LINE } from "./agent-style";
@@ -78,9 +82,11 @@ import {
   fedByRoutine,
   fedByWebhook,
   fromApp,
+  mailFed,
   noteRunTrigger,
   personOfMessage,
   runAuthority,
+  strangerMail,
 } from "./authority";
 import {
   type AutoChoice,
@@ -89,7 +95,9 @@ import {
   type AutoModels,
   autoApplied,
   autoLine,
+  autoModelFor,
   autoWanted,
+  brainModelForTier,
   chooseAutoModel,
   fallbackChoice,
   inMission,
@@ -105,7 +113,7 @@ import type { BlockSpecReader } from "./block-state";
 import { ASK_CHOICES_TOOL, SHOW_BLOCK_TOOL, someoneAnswers } from "./blocks";
 import { brainOf } from "./brain-settings";
 import { brainSessionId, missingTurnFolder, recordPlanUsage } from "./brains/claude-code";
-import { modelUnavailable } from "./brains/failure-causes";
+import { contextFull, modelUnavailable } from "./brains/failure-causes";
 import { ModelBrain, turnEffort } from "./brains/model";
 import { phaseTeller } from "./brains/phase";
 import type { ComputerTurn } from "./brains/prompt";
@@ -117,6 +125,7 @@ import {
   forgetModelLimit,
   forgetPlanLimit,
   type ModelScope,
+  mayAskPlanAgain,
   movedSession,
   NO_AI_CODES,
   NO_INTERNET_CODES,
@@ -147,6 +156,8 @@ import {
   type ToolResult,
 } from "./brains/types";
 import { splitLastQuestion } from "./brakes";
+import { hasPersonalBrowser } from "./browser/devices";
+import { browserElsewhere } from "./browser/handoff";
 import { openPageNow } from "./browser/open-page";
 import { ownPartOf, pieceOf, sentBesidePage } from "./browser/page-ref";
 import { takeBrowserRun } from "./browser/pictures";
@@ -158,6 +169,7 @@ import { resolveEarlierBudgetPaused } from "./budget-paused-rows";
 import { typingLogFor, waitWhileTyping } from "./burst";
 import { callAskBehind, otherWork } from "./calls/asked";
 import { type CallsEngine, callAnswer, relayRoomEvents, spokenRunEnded } from "./calls/bridge";
+import { callsOnOwnAi } from "./calls/calls";
 import { callPauseChanged } from "./calls/now";
 import { callOfRun } from "./calls/tools";
 import { callWorkWaits } from "./calls/waits";
@@ -165,6 +177,7 @@ import {
   isShutdown,
   REROUTED,
   RUN_HEARTBEAT_MS,
+  RUN_STALE_MS,
   RunInterruptedError,
   registerRunAbort,
   registerTurnAbort,
@@ -176,6 +189,7 @@ import {
   COMPUTER_SECTIONS_LINE,
   describeCapabilities,
   forComputerBrain,
+  PERSONAL_BROWSER_ELSEWHERE,
   PERSONAL_BROWSER_HINT,
   withComputerLimit,
 } from "./capabilities";
@@ -243,6 +257,7 @@ import type { ConnectorDeps } from "./connectors/connections";
 import { serverInstructionsPrompt } from "./connectors/mcp";
 import {
   announceConsultationChange,
+  answersAnotherAgent,
   answersHandOffs,
   answersOpen,
   asksThroughAsker,
@@ -309,6 +324,7 @@ import {
 } from "./continuation";
 import { modelInfoFor } from "./credentials";
 import { sha256 } from "./crypto";
+import { outcomeUnknown, unansweredCalls } from "./cut-turn";
 import { tryWidgetRead } from "./dashboards/recipe-run";
 import { widgetRunWaitChanged } from "./dashboards/refresh-fire";
 import { WIDGET_FAILURES } from "./dashboards/types";
@@ -340,7 +356,7 @@ import type { ContactOffer } from "./feedback-tools";
 import { deliverySummary } from "./first-delivery";
 import { cancelRunReturns, comesBackHere, FOLLOW_UP_TOOL, runReturns, wakesLater } from "./follow-through";
 import { cutMarked, cutText, dropRestated, hasQuestionMark, isJsonObject, withoutShown } from "./format";
-import type { ModelGateway } from "./gateway";
+import { type ModelGateway, ownKeysOnly } from "./gateway";
 import { type CodeSetup, codeStart } from "./git/machine";
 import { agentRepositoryList, repositoriesPrompt } from "./git/repos";
 import { askVerdict, handOffHolds, repeatedAsk, saysNeedsNothing } from "./hand-off";
@@ -371,7 +387,7 @@ import { computerBackSoon, type MachineCaller } from "./machine-hub";
 import { TASK_OFFLINE_GRACE_MS } from "./machine-tasks";
 import { wakeForRuns } from "./machine-wake";
 import { getMachine, platformRecovering, reconnectEnds, reconnectedWithin } from "./machines";
-import { ownTypedSql } from "./message-origin";
+import { asksAsPersonSql } from "./message-origin";
 import { PLACE_KEPT_MS } from "./message-place";
 import {
   getMessage,
@@ -401,6 +417,7 @@ import { openRequestNudge, openRequestsOf, WITHDRAW_REQUEST_TOOL } from "./open-
 import { forgetRunReads, holdsRunReads } from "./outbound";
 import { enqueue, jobsOfRun, PermanentJobError } from "./outbox";
 import { type OutsideMemo, personWords, runReadOutside } from "./outside";
+import { askedFromOutside, readThreadOf } from "./outsider";
 import { assertPersonUnderLimit } from "./person-usage";
 import { placesNote } from "./places";
 import { welcomeSent } from "./product-events";
@@ -432,7 +449,12 @@ import {
 import { seatPlace } from "./right-hand-seats";
 import { createPlanJudge, PLAN_CHECK_BUDGET_MS, withPlanCheck } from "./router-plan";
 import { routineBriefOf } from "./routine-brief";
-import { missStaleRoutineRun, routineRunWaitingForComputer, routineRunWaitingForPlan } from "./routine-firing";
+import {
+  missStaleRoutineRun,
+  routineRunAnswered,
+  routineRunWaitingForComputer,
+  routineRunWaitingForPlan,
+} from "./routine-firing";
 import {
   closeRoutineRun,
   endRoutineRun,
@@ -453,6 +475,7 @@ import {
   stoppedToSend,
   takeInbox,
   unreadNow,
+  unreadUnanswered,
   whileHeld,
 } from "./run-inbox";
 import { deliverNoticeToRun } from "./run-resume";
@@ -484,6 +507,7 @@ import {
   takeBridgeResult,
   waitOf,
 } from "./run-tools";
+import { noteUpdateWay } from "./runner-update";
 import {
   type AgentRun,
   addRunStep,
@@ -513,18 +537,21 @@ import {
   STUCK_ERROR,
   stopError,
   stopNote,
+  stoppedForTools,
   transitionRun,
 } from "./runs";
 import { SANDBOX_FILES_SCOPE, SANDBOX_SCOPE, truncateOutput } from "./sandbox";
 import { isSayNow, linesSaid, SAY_NOW_TOOL, type SaidNow, sayNowApplies, sayNowText, withoutSaidNow } from "./say-now";
 import { RUN_QUERY_CHARS, runQueryText, sharedQueryEmbedding, thinTrigger } from "./search";
-import { secretResult } from "./secrets";
+import { savedKeyNames, secretResult } from "./secrets";
+import type { SiteIcons } from "./site-icons";
 import { enabledSkills } from "./skills";
 import type { VoiceStatus } from "./speech-settings";
 import {
   type AccountMove,
   type AccountSwitch,
   chosenComputerFree,
+  type HomeBrain,
   movedAccountPlan,
   type NextAccount,
   nextAccountPlan,
@@ -552,6 +579,7 @@ import {
 } from "./tool-loading";
 import {
   capTools,
+  EMAIL_RUN,
   EVERY_TOOL,
   groupsWithin,
   isCore,
@@ -561,13 +589,14 @@ import {
   listsEveryTool,
   ON_DEMAND_FIND,
   ON_DEMAND_USE,
+  OWN_MAIL_GROUP,
   presentTools,
   reachesTeammates,
   toolGroupKey,
   turnMeans,
 } from "./tools/directory";
 import { type Approval, type InvokeResult, isSensitive, type ToolGateway } from "./tools/gateway";
-import { toolKind } from "./tools/run-policy";
+import { isOwnMail, toolKind } from "./tools/run-policy";
 import { grantedScopeKeys, grantKey } from "./tools/scopes";
 import type { ToolContext, ToolDefinition, ToolOutput, UnlistedWhy } from "./tools/types";
 import { closeDoneTurnThread, postHandOffResult } from "./turn-thread";
@@ -575,6 +604,7 @@ import { slowMarks, type TurnTrace, turnRecorder } from "./turn-trace";
 import {
   budgetUsedPercent,
   continuesPastPlan,
+  dropPlanAsks,
   isLongWork,
   joinUsageNote,
   LINE_SAFETY_MS,
@@ -611,8 +641,10 @@ import {
   wakeNextInLine,
   wakePlanWaits,
 } from "./usage-pause";
+import { ownLook } from "./web-looks";
+import { WEB_READ_TOOLS } from "./web-tools";
 import { recordWikiReads, retrieveWikiForRun } from "./wiki";
-import { RESTRICTED_HERE, sendHeldToDm } from "./wiki-dm";
+import { RESTRICTED_HERE, RESTRICTED_NOT_HERE, sendHeldToDm } from "./wiki-dm";
 import { withWikiLinks } from "./wiki-links";
 import { lockWorkPlace } from "./work-thread";
 import { autoMovedNote, queuedNote, workMayStart, workStartsNote } from "./work-tools";
@@ -662,6 +694,8 @@ const ASKED_GRACE_MS = 250;
 const DECIDED_LINE_MAX = 2000;
 /** How many reads of one turn run at once (`readsOnly`): a connected app's rate limit meets a few, not a burst. */
 const PARALLEL_READS = 4;
+/** The same when they all read the public web: each page is another site's (ADR 0109, addendum of 2026-12-24). */
+const PARALLEL_WEB_READS = 10;
 /** How many apps a reply's `meta.work.calls` names: its closed block stacks only a few logos. */
 const WORK_CALLS = 12;
 /**
@@ -685,6 +719,8 @@ export interface EngineDeps {
   blockSpec?: BlockSpecReader;
   gateway: ModelGateway;
   pubsub: PubSub;
+  /** Websites' icons (ADR 0278 §9): the sites a new message names and an agent read; absent: none are fetched. */
+  siteIcons?: SiteIcons;
   /** The server's log, for failures nobody else hears (live steering's). */
   log?: { warn(message: string, data?: Record<string, unknown>): void };
   /** The output cap of an agent's model call (`AGENT_MAX_OUTPUT_TOKENS`); absent: the model's own (`agentOutputTokens`). */
@@ -1029,8 +1065,10 @@ export interface Transcript {
   /**
    * Since when (ms) this run waits on usage, across its re-parks, and how far along the re-checks of an unknown
    * reset it is (`LIMIT_LADDER_MS`); `noticed`: its owner heard that the reset is still unknown. Gone once a turn runs.
+   * `asked`: a person asked it to try its plan again now (`resumePlanWaits`), whatever the plan's stored reading says.
+   * On the run, not its job, so it outlives a wait for room or for its computer; gone once its plan refuses.
    */
-  usageWait?: { since: number; step: number; noticed?: boolean; parkedAt?: number; resetsAt?: string };
+  usageWait?: { since: number; step: number; noticed?: boolean; parkedAt?: number; asked?: true };
   /**
    * The provider failed every attempt with a retryable error (I5): the run is parked on `OUTAGE_PARK`'s ladder
    * (`waitId`: the job that resumes it, at `at`) since `since` (ms), `n` times so far. Cleared by the next model call
@@ -1126,27 +1164,41 @@ export interface Transcript {
    * `prompt`: what the interrupted turn was asked; `drops`: how many times this run was cut off after its turn said or
    * did something; `early`: cut before that, with nothing to redo (`MAX_EARLY_COMPUTER_DROPS`); `cause`: `restart`
    * when our server stopped in the middle of the turn, not the computer; `plan_limit` when the
-   * plan refused the rest of the turn (never one of the computer's drops).
+   * plan refused the rest of the turn, `crash` when its CLI stopped halfway (neither one of the computer's drops).
    */
   interruptedTurn?: {
     prompt: string;
     executed: string[];
     drops: number;
     early?: number;
-    cause?: "restart" | "plan_limit";
+    cause?: "restart" | "plan_limit" | "crash";
   };
   /**
-   * A routine's run whose computer turn stopped with an error after tools ran was sent on once in its session, as a
-   * dropped computer's turn is: a second such end fails it silently, as every background run's failure (ADR 0053 §5).
+   * The run's one try to go on by itself is spent: its computer turn stopped with an error after tools ran and was sent
+   * on in its session. A second such end posts what it did, with Continuar (a background run fails silently, ADR 0053
+   * §5). Any run's, not only a routine's: the name is the stored key.
    */
   routineResumed?: true;
+  /** What that stopped turn had said since its last call: posted if the turn sent on ends before it does anything. */
+  cutSaid?: string;
   /** What the computer brain's turn under way was asked: a turn cut by a crash is sent again with it. */
   turnPrompt?: string;
+  /**
+   * The computer turn under way outlived its worker (`takeOverTurn`): this claim's first turn takes it over on that
+   * computer instead of starting one. `beat`: the dead worker's last beat, put back if the turn isn't there any more.
+   * `handedBack`: its worker stopped politely and left the turn itself (`turnLeft`).
+   */
+  reattach?: { machineId: string; beat: string; handedBack?: true };
   /**
    * The folder its computer session worked in wasn't on the computer anymore (`missingTurnFolder`): the run went
    * on in a fresh session in the agent's own folder, whose first turn is told so (`sessionLostNote`).
    */
   sessionLost?: string;
+  /**
+   * Its computer session couldn't hold the work (`contextFull`): the run went on in a fresh one, once, whose first turn
+   * reads what was already done (`contextFullNote`).
+   */
+  contextFull?: string[];
   /** Its computer's AI program started once without the tools of agentes.chat: the turn was sent again (`lostAgentesTools`). */
   toolsRetried?: true;
   /**
@@ -1154,6 +1206,8 @@ export interface Transcript {
    * (the model brain reads it at the end of `messages`). Taken by the first turn.
    */
   continued?: { prompt: string };
+  /** It goes on from another run's conversation, which had worked before this one's first step (`didWork`). */
+  goesOn?: true;
   /** The GitHub repository this run last worked in (`owner/name`), for "Trabalhando em" and Atividade. */
   repo?: string;
   /** A GitHub repository the run was refused (not in the agent's list): Atividade offers to add it. */
@@ -1211,13 +1265,20 @@ export class BrainFailure extends Error {
 export const sessionLostNote = (folder: string) =>
   `# Your session\nYour previous session on the computer was lost: the folder it worked in (${folder}) isn't there anymore. This is a fresh session in your own folder: it knows this conversation, not what you ran before. Look at what is on disk before you go on, and tell the person if work was lost.`;
 
+/** What a computer brain reads when its session couldn't hold the work and a fresh one took the turn. */
+export const contextFullNote = (done: readonly string[]) =>
+  `# Your session\nYour previous session filled up: something you read (a file, a page, a command's output) was too large for it. This is a fresh session: it knows this conversation, not what you ran before in this run.${alreadyDone(done)} Look at what is on disk before you go on, and read large things in parts: a range of lines, a search, or their output cut short.`;
+
+const alreadyDone = (done: readonly string[]) =>
+  done.length > 0 ? ` Already done in this run, do not repeat: ${[...new Set(done)].join(", ")}.` : "";
+
 /**
  * What a computer brain reads first in the fresh session of the account its run moved to (`Transcript.accountMove`):
  * `done`, what the run already ran, as a dropped turn's resume names it.
  */
 const MOVED_NOTE_HEAD = "# Your session\nYour plan's account hit its limit";
 export const movedSessionNote = (done: readonly string[]) =>
-  `${MOVED_NOTE_HEAD}, so this run goes on with another account, in a fresh session: it knows this conversation, not what you ran before in this run.${done.length > 0 ? ` Already done in this run, do not repeat: ${[...new Set(done)].join(", ")}.` : ""} Look at what is on disk before you go on.`;
+  `${MOVED_NOTE_HEAD}, so this run goes on with another account, in a fresh session: it knows this conversation, not what you ran before in this run.${alreadyDone(done)} Look at what is on disk before you go on.`;
 
 /**
  * What a mission's main session reads when its agent's settings changed since it started (`BrainPlan.settingsChanged`);
@@ -1287,6 +1348,13 @@ const RECOVERY_FAILURES: ReadonlySet<string> = new Set(["runner_error", "runner_
  * until it runs: long work (ADR 0121) wakes through agent turns, and a dropped turn could end it halfway.
  */
 export const COMPUTER_BUSY_RETRY_MS = 15_000;
+/**
+ * The CLIs whose runner says each call of their own as it starts (`tool_started`). With any other, nobody knows what a
+ * turn that stopped was in the middle of.
+ */
+const TELLS_EVERY_START: ReadonlySet<BrainKind> = new Set(["claude_code", "grok"]);
+/** From this protocol on every runner says those starts and its subagents at work (`tool_progress`): some at 76 don't. */
+const CALLS_TOLD_PROTOCOL = 77;
 /** How often parked work asked out loud, ready to go on, looks whether the agent's other work for that call is over. */
 const CALL_TURN_RETRY_MS = 3_000;
 /**
@@ -1315,7 +1383,9 @@ export function interruptedTurnPrompt(
       ? "the server restarted (a restart on our side, not your computer)"
       : t.cause === "plan_limit"
         ? "the plan's usage limit was reached"
-        : "the computer disconnected";
+        : t.cause === "crash"
+          ? "your program stopped before finishing"
+          : "the computer disconnected";
   const list = (lines: string[]) => lines.map((line) => `- ${line}`).join("\n");
   return [
     `Your previous turn was cut off because ${why}.${done} Pick up where you left off and finish it. What you were asked:`,
@@ -1323,6 +1393,9 @@ export function interruptedTurnPrompt(
     cut?.heard.length ? `What they wrote while you worked on it, still to answer:\n\n${cut.heard.join("\n\n")}` : null,
     cut?.said.length
       ? `What you told them on the way, still owed: do it now and report it in your reply.\n${list(cut.said)}`
+      : null,
+    cut?.posted.length
+      ? `Your answers already in the conversation, which people read. Never write them again, only what is still missing:\n${list(cut.posted)}`
       : null,
     cut?.results.length ? `What your calls returned before the cut:\n${list(cut.results)}` : null,
     extra,
@@ -1446,14 +1519,32 @@ const NOT_RUN_BY_RESTART =
 const CUT_BY_RESTART =
   "A server restart began while this call ran: it may have stopped partway, after doing part of its work. Check before running it again. What it returned:";
 
-/** `by`: the name of the person who refused it, when known. */
-const toolResultFor = (approval: Approval | undefined, by?: string | null): { content: string; isError: boolean } => {
+/** `by`: the name of the person who refused it, when known. `stranger`: a stranger's email is behind the run. */
+const toolResultFor = (
+  approval: Approval | undefined,
+  by: string | undefined,
+  stranger: boolean,
+): { content: string; isError: boolean } => {
   if (!approval) return { content: "The approval request is missing.", isError: true };
+  if (stranger && isOwnMail({ ...approval, name: approval.tool })) {
+    if (approval.status === "refused")
+      return {
+        content: approval.reason
+          ? `A person did not let this email go. What they want changed: ${approval.reason} Follow it, but don't quote it. If it can still be answered that way, write it again. It waits for a person again.`
+          : "A person did not let this email go and gave no reason. Don't write it again. End your turn.",
+        isError: true,
+      };
+    if (approval.status === "expired")
+      return {
+        content: "Nobody decided about this email in time, so it was not sent. Don't write it again. End your turn.",
+        isError: true,
+      };
+  }
   // Asked ahead (`schedule_action`): the action was for later, so the answer says what happens then.
   const ahead = approval.runAt !== null;
   if (approval.status === "refused") {
     return {
-      content: `${by ?? "A person"} refused this action${ahead ? " ahead: it won't run at its time" : ""}. Do not retry it.${approval.reason ? ` Reason: ${approval.reason}` : ""}`,
+      content: `${by ?? "A person"} refused this action${ahead ? " ahead: it won't run at its time" : ""}. Do not retry it.${approval.reason ? ` Reason${stranger ? ` (${FOR_YOU_ALONE})` : ""}: ${approval.reason}` : ""}`,
       isError: true,
     };
   }
@@ -1502,6 +1593,8 @@ const RUN_TURNS_KEPT = 50;
 
 type RunJobOptions = {
   finalAttempt: boolean;
+  /** Which attempt of its job this is: one handed back at a shutdown isn't spent, so it doesn't count. */
+  attempt?: number;
   wait?: string;
   /** A parked wake's run: when the wake started waiting (`transcript.roomOrderSince`). */
   lineSince?: number;
@@ -1779,6 +1872,12 @@ async function executeRunInner(
         .set({ heartbeatAt: new Date() })
         .where(and(eq(agentRuns.id, run.id), eq(agentRuns.status, "running")));
       if (options.owned && !(await options.owned())) return;
+      // The attempt before this one may have done more than the transcript says (`sentBeforeCut`).
+      if ((options.attempt ?? 1) > 1)
+        await addRunStep(db, run, "error", {
+          reason: "retried",
+          message: "its job did not finish; resumed from the last step",
+        });
       // Its machine kept: the worker died asking from the line. This job asks again, or the run would read as waiting
       // all through the turn it gets.
       lineMachine = run.waitingMachineId;
@@ -1802,7 +1901,7 @@ async function executeRunInner(
       // Work asked out loud goes on once the agent's other run for that call is over, whoever asked it: two at once
       // would drive its one browser together (`startOrJoinRun`).
       const ask = held ? null : await callAskBehind(db, run);
-      const behind = ask && (await otherWork(db, { ...run, runId: run.id }, ask.callId));
+      const behind = ask && (await otherWork(db, { ...run, runId: run.id, callId: ask.callId }));
       if (behind) {
         const at = Date.now() + CALL_TURN_RETRY_MS;
         await enqueue(db, {
@@ -1878,6 +1977,13 @@ async function executeRunInner(
     getChannelCached(db, run.orgId, run.channelId),
     getMessage(db, run.orgId, run.triggerMessageId),
   ]);
+  // Work asked out loud in a call is answered there: like any other answer, on the agent's own AI (ADR 0298).
+  if (
+    deps.calls &&
+    (await callAskBehind(db, run, claimedTrigger?.meta, { unheard: true })) &&
+    (await callsOnOwnAi(deps.calls, run.orgId))
+  )
+    deps = { ...deps, gateway: ownKeysOnly(deps.gateway) };
   const topTrigger = topLevel ? claimedTrigger : null;
   let channelRow = firstChannel;
   // Asked by the root of a confidential thread (ADR 0190): every message of such a thread carries the mark, so the
@@ -2238,17 +2344,12 @@ async function executeRunInner(
   };
   const fail = async (reason: string, ledger?: { code: string; detail?: string }, model?: string) => {
     if (await endScriptAnswer("failed", reason)) return;
+    /** Stopped, not failed: nothing it still had to say goes out. */
+    const stopped = reason === "agent_archived" || reason === "mail_set_aside" || Boolean(standingErrorDetail(reason));
     // A reply its output limit cut whose next call failed: what it wrote so far goes out, then the failure shows.
-    if (postCutReply && transcript?.cutReply?.trim() && reason !== "agent_archived" && !standingErrorDetail(reason))
-      await postCutReply();
+    if (postCutReply && transcript?.cutReply?.trim() && !stopped) await postCutReply();
     // The turn after a held reply failed (its provider, its plan): that reply is still the answer, and it goes out.
-    if (
-      endWithHeld &&
-      (transcript?.held || transcript?.heldWording) &&
-      reason !== "agent_archived" &&
-      !standingErrorDetail(reason)
-    )
-      return endWithHeld();
+    if (endWithHeld && (transcript?.held || transcript?.heldWording) && !stopped) return endWithHeld();
     await deferred;
     const plan = brainPlan && isComputerBrain(brainPlan.kind) ? BRAIN_PLAN_NAMES[brainPlan.kind] : undefined;
     failCause = { ...(ledger ? { code: ledger.code } : {}), ...(plan ? { plan } : {}) };
@@ -2271,7 +2372,7 @@ async function executeRunInner(
   /**
    * Nothing to think with (ADR 0061): the run fails with `no_ai`, and the conversation gets its agent's
    * card with Connect. Background work only fails, its routine run keeping why (a widget says it, ADR 0135 §20), but
-   * for a signed-out account, which its routine says where it reports.
+   * for a signed-out account and a run started by hand, which its routine says where it reports.
    */
   const failNoAi = async (
     why: NoAiCardReason,
@@ -2279,9 +2380,9 @@ async function executeRunInner(
     model?: string,
     said?: string,
     notYours?: Pick<AgentAi, "owner" | "plan">,
-    routineHears = why === "not_signed_in",
+    routineHears = why === "not_signed_in" || routineBriefOf(claimedTrigger?.meta)?.trigger === "manual",
   ) => {
-    // A routine's signed-out account is said where the routine reports too: nobody else waits on its run.
+    // Said where the routine reports: a signed-out account nobody else would hear of, or a person waiting on the run.
     if (!run.background || routineHears) {
       const cardDeps = { db, pubsub: deps.pubsub, gateway: deps.gateway, machines: deps.machines };
       await postNoAiCard({ ...cardDeps, judge: deps.context?.judge }, run, why, own, model, said, notYours)
@@ -2295,32 +2396,38 @@ async function executeRunInner(
   /**
    * The person behind the run is at their monthly AI limit (ADR 0141): the conversation gets the agent's card ("Você
    * chegou ao seu limite", Pedir mais, Ver meu uso, for that person only) and the run ends with `person_limit`, which
-   * nobody is notified of: the card is the news. A raise turns the card into "pode continuar"; the person asks again.
+   * nobody is notified of: the card is the news. A routine's run posts it only when a person started it by hand, where
+   * the routine reports (a widget's refresh never). A raise turns the card into "pode continuar"; the person asks again.
    * ponytail: the run ends instead of waiting for the raise like a budget's wait does; parking it would need a usage
    * wait of its own (`USAGE_WAIT_CODES`).
    */
   const failPersonLimit = async (forUserId: string) => {
-    if (!run.background) {
-      const card = await db.transaction(async (tx) =>
-        post(
-          tx,
-          replyThreadId,
-          serverText(await lineLocale(tx, run.orgId, forUserId, run.id), "chat.body.person_limit"),
-          {
-            ...bodyCode("person_limit"),
-            actionCard: {
-              kind: "person_limit",
-              state: "limited",
-              userId: forUserId,
-              agentId: run.agentId,
-              runId: run.id,
-              renewsAt: new Date(nextMonthStart(Date.now())).toISOString(),
-            },
+    const brief = run.background ? routineBriefOf(claimedTrigger?.meta) : null;
+    if (!run.background || (brief?.trigger === "manual" && !brief.widget)) {
+      const card = await db.transaction(async (tx) => {
+        const body = serverText(await lineLocale(tx, run.orgId, forUserId, run.id), "chat.body.person_limit");
+        const meta = {
+          ...bodyCode("person_limit"),
+          actionCard: {
+            kind: "person_limit",
+            state: "limited",
+            userId: forUserId,
+            agentId: run.agentId,
+            runId: run.id,
+            renewsAt: new Date(nextMonthStart(Date.now())).toISOString(),
           },
-          undefined,
-          true,
-        ),
-      );
+        };
+        // A routine works in its room, which no person reads.
+        return brief
+          ? insertMessage(tx, {
+              orgId: run.orgId,
+              ...brief.deliverTo,
+              author: { type: "agent", agentId: run.agentId, runId: run.id, hop: run.hop },
+              body,
+              meta,
+            })
+          : post(tx, replyThreadId, body, meta, undefined, true);
+      });
       const [view] = await withWikiLinks(db, run.orgId, [messageView(card)]);
       if (view) await publishMessageCreated(deps.pubsub, view);
     }
@@ -2530,14 +2637,23 @@ async function executeRunInner(
     const offer = await scriptOffer(ctx, scheduled).catch(() => null);
     if (offer) await addRunStep(db, run, "context", { scriptOffer: offer }).catch(() => {});
   }
-  // Claude Code defers our tools itself (its ToolSearch): a new run lists every tool the agent has, the same in every
-  // run, instead of the groups a judge picks, so its cached prefix holds across runs and sessions (ADR 0043).
-  if (needsContext && deps.toolsOnDemand && agent && brainOf(agent.brain) === "claude_code") {
-    ctx.loadedGroups = [EVERY_TOOL];
-  }
-  const every = listsEveryTool(ctx);
   let behind: ReturnType<typeof runAuthority> | undefined;
   const authority = () => (behind ??= runAuthority(db, run, claimedTrigger ?? undefined));
+  if (needsContext && deps.toolsOnDemand && agent) {
+    // A person's own message has no email behind it: no read for it.
+    const byEmail = claimedTrigger?.authorType === "person" ? null : await authority();
+    if (strangerMail(byEmail)) ctx.loadedGroups = [EMAIL_RUN];
+    // Claude Code defers our tools itself (its ToolSearch): a new run lists every tool the agent has, the same in every
+    // run, instead of the groups a judge picks, so its cached prefix holds across runs and sessions (ADR 0043). Not in
+    // an email's run, whose locked turn (`turnLock`) has no ToolSearch: it would carry every tool whole on each call.
+    else if (brainOf(agent.brain) === "claude_code" && !mailFed(byEmail)) ctx.loadedGroups = [EVERY_TOOL];
+  }
+  const every = listsEveryTool(ctx);
+  /** Read again each time: they may leave while it works. */
+  const senderLeft = async () => {
+    const now = await runAuthority(db, run, claimedTrigger ?? undefined);
+    return mailFed(now) && now.senderLeft === true;
+  };
   /**
    * The trigger's query vector is asked as soon as the trigger is read, so the provider's answer comes while the reads
    * below run; memory and the wiki search ask the same words later and share the call (`gateway.embed`). Not for a
@@ -2605,12 +2721,13 @@ async function executeRunInner(
   let tools = presentTools(granted, isSensitive, ctx.loadedGroups);
   /**
    * Only Claude Code defers our tools itself: a run that lists every tool and thinks with another brain (the model
-   * brain, a mission's Codex) lists the core tools instead, the rest behind `find_tools`.
+   * brain, a mission's Codex) lists the core tools instead, and an email's run its email tools, the rest behind
+   * `find_tools`.
    */
-  const onDemandForOtherBrain = (t: Transcript) => {
+  const onDemandForOtherBrain = async (t: Transcript) => {
     if (!listsEveryTool(ctx)) return;
-    ctx.loadedGroups = [];
-    t.toolGroups = [];
+    ctx.loadedGroups = mailFed(await authority()) ? [OWN_MAIL_GROUP] : [];
+    t.toolGroups = [...ctx.loadedGroups];
     tools = welcomeOnly(presentTools(granted, isSensitive, ctx.loadedGroups));
   };
   /** The groups this run lists since its tools were cut to a provider's cap (`fewerTools`); null: never cut. */
@@ -2695,7 +2812,7 @@ async function executeRunInner(
     return previousRead;
   };
   const autoEarly = needsContext && autoWanted(agent);
-  const groupsJudged = needsContext && deps.toolsOnDemand && judge && granted.length > 0 && !every;
+  const groupsJudged = needsContext && deps.toolsOnDemand && judge && granted.length > 0 && !ctx.loadedGroups;
   // The first run of a person's ask reads what kind of ask it is, for the operator's time per task (ADR 0254).
   const asksKind =
     needsContext &&
@@ -2802,12 +2919,13 @@ async function executeRunInner(
   const judging: Promise<void> | null =
     groupsJudged && judge
       ? (async () => {
-          const [recent, live, previous] = await Promise.all([
+          const [recent, live, previous, behindIt] = await Promise.all([
             recentMessages(),
             // Asked from inside a live file, one attached, or in a file's own conversation: its own tools come with
             // it (ADR 0196 §6, ADR 0199).
             carriesLiveFile(db, run.orgId, trigger?.meta, run.channelId).catch(() => false),
             previousHere(),
+            authority(),
           ]);
           const kept = keptToolGroups(previous, granted);
           const browser = toolGroupKey({ scope: BROWSER_SCOPE });
@@ -2818,8 +2936,9 @@ async function executeRunInner(
             ...kept.used,
             ...kept.listed,
             ...(live ? [LIVE_FILES_GROUP, ...(media ? [toolGroupKey({ scope: "drive:read" })] : [])] : []),
-            // Asked beside a page: the person's browser is where the work is (ADR 0335 §1).
+            // Asked beside a page: the person's browser is where the work is (ADR 0341 §1).
             ...(besidePage ? [browser] : []),
+            ...(mailFed(behindIt) ? [OWN_MAIL_GROUP] : []),
           ];
           const choice = await chooseToolGroups(judge, {
             orgId: run.orgId,
@@ -3288,7 +3407,7 @@ async function executeRunInner(
     // Act with undo (ADR 0037 round 2): the changes the run made so far become this message's receipts.
     if ((await linkRunActions(tx, run.orgId, run.id, m.id)) > 0) withReceipts.push(m.id);
     if (!note && transcript) {
-      transcript.lastPosted = body.trim();
+      if (!shown.pauseLead) transcript.lastPosted = body.trim();
       // Its words went out, the held reply with them or in their place (`heldWords`), or before them (`closeWith`).
       delete transcript.held;
       delete transcript.heldBlind;
@@ -3337,19 +3456,36 @@ async function executeRunInner(
     if (transcript?.heldBlind && transcript.executedCalls) return r === "held" ? held : words;
     return r === "held" ? held : r === "reply" && !transcript?.heldMeanwhile ? words : `${held}\n\n${words}`;
   };
+  const pauseWords = async (lead: string, asksQuestion: boolean) => {
+    const said = await heldWords(lead);
+    const forTeam = said && said === lead && !asksQuestion && fromApp(await authority());
+    return { said, mark: forTeam ? { pauseLead: true } : {} };
+  };
 
   const saveTranscript = (tx: Executor, t: Transcript) =>
     tx
       .update(agentRuns)
       .set({ transcript: storedTranscript(t), updatedAt: new Date(), ...worked() })
       .where(eq(agentRuns.id, run.id));
+  /** Saves it only while the run is running: never over the pending calls of a bridged pause. False: it isn't. */
+  const saveWhileRunning = async (t: Transcript) => {
+    const kept = await db
+      .update(agentRuns)
+      .set({ transcript: storedTranscript(t), updatedAt: new Date() })
+      .where(and(eq(agentRuns.id, run.id), eq(agentRuns.status, "running")))
+      .returning({ id: agentRuns.id });
+    return kept.length > 0;
+  };
 
   // What the bridge kept stays on the row until taken (`takeBridgeResult`); this copy never carries it.
   if (transcript) delete (transcript as unknown as Record<string, unknown>).bridgeEffects;
+  // Granted: on demand it is one `use_tool` away. A mission's thread has the address and none of its tools.
+  const readsOwnMail = granted.some((t) => t.name === "mail_own_search");
   // Resumed (its computer back, a decision, an answer): its teammates as they are after the wait.
   if (transcript) {
     const ai = { db, gateway: deps.gateway, machines: deps.machines };
     transcript.system = await teammatesNowAgain(ai, run.orgId, transcript.system);
+    transcript.system = await ownMailNowAgain(db, agent, transcript.system, readsOwnMail);
   }
   if (!transcript) {
     const contextDeps = deps.context;
@@ -3358,7 +3494,10 @@ async function executeRunInner(
     if (judging && !granted.every((t) => isCore(t) || !CONTEXT_TOOLS.includes(t.name))) await judging;
     // Someone outside reads what a run an app's message started replies (ADR 0252): nothing of memory or the wiki
     // comes in by itself, found by their words; each read of them asks a person. A person's message roots in them.
-    const appRun = trigger?.authorType !== "person" && fromApp(await authority().catch(() => null));
+    const behindRun = trigger?.authorType === "person" ? null : await authority();
+    const appRun = fromApp(behindRun);
+    // A stranger's email: nothing but the short list `buildRunContext` makes for it reaches the prompt.
+    const stranger = strangerMail(behindRun);
     // A routine's instructions name what it checks; the wiki stays one `read_wiki_page` away.
     const searchesWiki = tools.some((t) => t.name === "read_wiki_page" && !t.connectionId) && !viaRoutine && !appRun;
     // Read beside the context, not before it: a thin trigger's earlier messages are a round trip of their own.
@@ -3375,6 +3514,16 @@ async function executeRunInner(
         )
       : undefined;
     const queryEmbedding = embedQuery ? () => embedQuery.then((embed) => embed()) : undefined;
+    /** The person whose own message this run answers, when the agent has a browser. */
+    const browsesFor =
+      triggerMessage?.authorType === "person" && granted.some((t) => t.name === "browser_open")
+        ? triggerMessage.authorUserId
+        : null;
+    const inTheirDm = channelRow?.kind === "dm" && channelRow.dmKey === personAgentDmKey(browsesFor ?? "", agent.id);
+    const theirBrowserElsewhere =
+      browsesFor && !inTheirDm && !run.background
+        ? hasPersonalBrowser(db, run.orgId, agent.id, browsesFor).catch(() => false)
+        : false;
     // Only the prompt's text needs these: the context, memory, the wiki and the rules are read beside them.
     const facts = Promise.all([
       deps.tools
@@ -3399,16 +3548,12 @@ async function executeRunInner(
           ? agentBrowserProfiles(db, run.orgId, agent.id).then((p) => browsersPrompt(p, agent.browserProfileId))
           : "",
         granted.some((t) => t.name === "browser_open")
-          ? browserPlacePrompt(db, agent.browserMachineId ?? agent.machineId).catch(() => "")
+          ? browserElsewhere(db, agent)
+              .then((at) => browserPlacePrompt(db, at ?? agent.machineId))
+              .catch(() => "")
           : "",
         // A person's own message in their DM with it, and none of their browsers is its to use.
-        granted.some((t) => t.name === "browser_open") &&
-        !granted.some((t) => t.name === PERSONAL_BROWSER) &&
-        triggerMessage?.authorType === "person" &&
-        channelRow?.kind === "dm" &&
-        channelRow.dmKey === personAgentDmKey(triggerMessage.authorUserId ?? "", agent.id)
-          ? PERSONAL_BROWSER_HINT
-          : "",
+        browsesFor && inTheirDm && !granted.some((t) => t.name === PERSONAL_BROWSER) ? PERSONAL_BROWSER_HINT : "",
       ]).then((parts) => parts.filter(Boolean).join(" ")),
       // Listed in every run of the agent (`EVERY_TOOL`): the prompt speaks of them only where they apply.
       every ? workMayStart(ctx, run) : true,
@@ -3439,6 +3584,7 @@ async function executeRunInner(
               liveFiles: {
                 images: granted.some((t) => t.name === "generate_image" && !t.connectionId),
                 videos: granted.some((t) => t.name === "generate_video" && !t.connectionId),
+                writes: granted.some((t) => t.scope === "drive:write" && !t.connectionId),
               },
             }
           : {}),
@@ -3469,17 +3615,22 @@ async function executeRunInner(
         ai: { gateway: deps.gateway, machines: deps.machines },
         workspaceComputer: deps.workspaceComputer,
         unseal: brainOf(agent.brain) === "model",
+        stranger,
       }),
       contextDeps && !appRun
         ? // A person's own message already names who is behind the run: no read for it. A routine's brief names its
           // creator, whose preferences a webhook's calls never get (`fedByWebhook`).
           (trigger?.authorUserId && !run.background
-            ? Promise.resolve(trigger.authorUserId)
+            ? Promise.resolve({ personId: trigger.authorUserId, heardApart: false })
             : authority()
-                .then((a) => (fedByWebhook(a) ? null : (trigger?.authorUserId ?? a.personId)))
-                .catch(() => null)
+                .then((a) => ({
+                  personId: fedByWebhook(a) ? null : (trigger?.authorUserId ?? a.personId),
+                  heardApart: a.kind === "person" && a.apart === true,
+                }))
+                // Nobody can be told: nothing of the conversation's either.
+                .catch(() => ({ personId: null, heardApart: true }))
           )
-            .then(async (personId) =>
+            .then(async ({ personId, heardApart }) =>
               retrieveForRun(contextDeps, {
                 orgId: run.orgId,
                 agentId: agent.id,
@@ -3494,6 +3645,7 @@ async function executeRunInner(
                 // What its code sessions keep comes where everyone here reads the session too, never in background
                 // work (ADR 0215 §19).
                 withSessions: !run.background,
+                heardApart: heardApart || (await askedFromOutside(db, run)),
               }),
             )
             .catch(() => ({ text: "", itemIds: [] as string[], matchedIds: [] as string[] }))
@@ -3518,7 +3670,9 @@ async function executeRunInner(
             },
           ).catch(() => ({ text: "", pageIds: [] as string[], held: false }))
         : Promise.resolve({ text: "", pageIds: [] as string[], held: false }),
-      rulesForRun(db, run, agent).catch(() => ({ text: "", itemIds: [] as string[] })),
+      stranger
+        ? { text: "", itemIds: [] as string[] }
+        : rulesForRun(db, run, agent).catch(() => ({ text: "", itemIds: [] as string[] })),
     ]);
     const [, , repositories, browsers] = await facts;
     prof.part("build");
@@ -3538,7 +3692,7 @@ async function executeRunInner(
     }
     const issueId = context.issueId;
     if (issueId) later(() => linkRunToIssue({ db, pubsub: deps.pubsub }, run, issueId));
-    const system: ContextBlock[] = [...context.system];
+    let system: ContextBlock[] = [...context.system];
     if (contextDeps && context.stats.truncated) {
       // Long thread: a kept version that covers what the history leaves out stands in at once, the same one while
       // the history's anchor holds so the cached history after it is read again (ADR 0050); one covering the newest
@@ -3609,7 +3763,8 @@ async function executeRunInner(
           triggerMessageId: run.triggerMessageId,
         },
       ).catch(() => false);
-      if (held) system.push({ turn: true, found: true, text: `# Restricted content\n${RESTRICTED_HERE}` });
+      const line = held ? RESTRICTED_HERE : RESTRICTED_NOT_HERE;
+      system.push({ turn: true, found: true, text: `# Restricted content\n${line}` });
     }
     if (wikiPages.text) {
       const pageIds = wikiPages.pageIds;
@@ -3644,19 +3799,24 @@ async function executeRunInner(
       ...system.map((b) => b.text),
       ...context.messages.map((m) => (typeof m.content === "string" ? m.content : "")),
     ];
-    const [archived, renamed] = await Promise.all([
+    const [archived, renamed, ownMail] = await Promise.all([
       archivedAgentsPrompt(db, run.orgId, read),
       renamedAgentsPrompt(db, run.orgId, read),
+      appRun || routineBriefOf(trigger?.meta)?.widget ? [] : ownMailBlock(db, agent, readsOwnMail),
     ]);
     // Per turn, like memory: a live computer session reads "# This turn", never a later system prompt.
     if (archived) system.push({ turn: true, found: true, text: archived });
     if (renamed) system.push({ turn: true, found: true, text: renamed });
+    system.push(...ownMail);
     const places = placesNote(system.map((b) => b.text).join("\n"), context.appLocale, {
       orgId: run.orgId,
       agentId: run.agentId,
       personal: context.personal,
     });
     if (places) system.push({ turn: true, found: true, text: places });
+    // Per turn: who writes in a channel changes from one message to the next, and its cached prompt doesn't.
+    if (await theirBrowserElsewhere) system.push({ turn: true, found: true, text: PERSONAL_BROWSER_ELSEWHERE });
+    if (stranger) system = [...context.system];
     const stats = {
       ...context.stats,
       model: agent.model,
@@ -3672,12 +3832,14 @@ async function executeRunInner(
     };
     later(() => addRunStep(db, run, "context", stats));
     const promptNames = ["rules", "org", "agent", "team", "skills"];
+    const hidden = mailFed(behindRun) ? await hiddenInRoom(db, run) : [];
     const personal = [...new Set(granted.flatMap((t) => (t.ownerUserId ? [`personal:${t.ownerUserId}`] : [])))];
     /** What `promptKey` hashes, by name; `true`: the value's items go in on their own. */
     const keyParts: [string, unknown, boolean?][] = [
       ...context.sessionPrompt.map((text, i) => [promptNames[i] ?? `part${i}`, text] as [string, unknown]),
       ["repositories", repositories],
       ["browsers", browsers],
+      ...(hidden.length > 0 ? [["emailsHidden", hidden] as [string, unknown]] : []),
       // A resumed session keeps the text it began with. Absent when there is none, so no other session's key changes.
       ["serverNotes", serverNotes ? [serverNotes] : [], true],
       // Per connection (a second database shares `database:read`); the agent's grant rows too, so a tool the
@@ -3700,13 +3862,7 @@ async function executeRunInner(
       system: stableFirst(system),
       messages: context.messages,
       notesAt: context.messages.length - 1,
-      ...(capped
-        ? { toolGroups: [...capped] }
-        : toolChoice
-          ? { toolGroups: toolChoice.groups }
-          : every
-            ? { toolGroups: [EVERY_TOOL] }
-            : {}),
+      ...(ctx.loadedGroups ? { toolGroups: [...ctx.loadedGroups] } : {}),
       ...(tools.some((t) => t.name === PASS_TOOL) ? { passListed: true } : {}),
       sessionParts: sessionPartsKey(system),
       promptKey: sha256(JSON.stringify(keyParts.flatMap(([, value, spread]) => (spread ? value : [value])))),
@@ -3881,8 +4037,10 @@ async function executeRunInner(
      * (`decidedByLine` says whom its reply is for).
      */
     const deciders = new Map<string, string>();
+    /** Its answer leaves with no card, so it never learns who here decided. */
+    const stranger = strangerMail(await authority());
     const addDecider = (userId: string, name: string) => {
-      if (!deciders.has(userId)) deciders.set(userId, name);
+      if (!stranger && !deciders.has(userId)) deciders.set(userId, name);
     };
     /** Its requests withdrawn because their need was met here (`parked-asks.ts`): what each call reads instead. */
     const moot = transcript.mootRequests ?? {};
@@ -3906,7 +4064,7 @@ async function executeRunInner(
         result =
           request?.status === "canceled" && mootText
             ? { isError: false, content: mootText }
-            : { isError: false, ...secretResult(request) };
+            : { isError: false, ...secretResult(request, await savedKeyNames(db, request)) };
         await addRunStep(db, run, "tool_result", {
           toolUseId: call.toolUseId,
           name: call.name,
@@ -4002,7 +4160,7 @@ async function executeRunInner(
           // decided here.
           result = { isError: false, content: mootText };
         } else {
-          result = toolResultFor(approval, approval?.status === "refused" ? decider : undefined);
+          result = toolResultFor(approval, stranger ? undefined : decider, stranger);
           if (approval?.status === "refused" && !call.bridged) {
             transcript.refusedToolIds ??= [];
             transcript.refusedToolIds.push(call.toolUseId);
@@ -4344,14 +4502,21 @@ async function executeRunInner(
   // Who (§5): the mission's brain in its thread, else the agent's; a computer brain that can't answer now
   // makes the message wait for the computer, or fails the run with `no_ai` when it has nothing to think with.
   const turnToken = { current: "" };
-  brainPlan = await resolveBrain(deps, agent, run, replyThreadId ?? run.channelId, {
-    // A routine's or any background run's work never continues a conversation's session, nor the other way.
-    fresh: Boolean(viaRoutine) || run.background,
-    promptKey: transcript.promptKey,
-    ...(transcript.promptParts ? { promptParts: transcript.promptParts } : {}),
-    codeSession: ctx.codeSession ?? null,
-    routineModel,
-  });
+  const planOfRun = (kept: Transcript, noKey: boolean) =>
+    resolveBrain(deps, agent, run, replyThreadId ?? run.channelId, {
+      // A routine's or any background run's work never continues a conversation's session, nor the other way.
+      fresh: Boolean(viaRoutine) || run.background,
+      promptKey: kept.promptKey,
+      ...(kept.promptParts ? { promptParts: kept.promptParts } : {}),
+      codeSession: ctx.codeSession ?? null,
+      routineModel,
+      noKey,
+      askedNow: kept.usageWait?.asked,
+    });
+  brainPlan = await planOfRun(transcript, transcript.standInRefused === true);
+  /** The key stands in from this claim's start, and answered no turn of this run yet (`backToOwnBrain`). */
+  let keyFromStart = brainPlan.kind === "model" && Boolean(brainPlan.standIn);
+  if (run.brain === "model" && transcript.fallback && run.turns > 0) keyFromStart = false;
   if (brainPlan.kind !== "model" && brainPlan.session?.notPickedUp)
     transcript.notPickedUp = brainPlan.session.notPickedUp;
   if (brainPlan.standIn) {
@@ -4389,10 +4554,19 @@ async function executeRunInner(
   // (the one there isn't on its disk), the conversation so far in its first prompt.
   const spilled = transcript.spill;
   const homeSession = brainPlan.kind !== "model" ? brainPlan.session : undefined;
+  /**
+   * The plan on its own computer, for a run that spilled over in an earlier claim (it waited for room there) and has
+   * no turn there yet: that computer still may turn out unable to think for it (`brainUnavailable`).
+   */
+  let spilledFrom: BrainPlan | null = null;
   if (spilled && homeSession) {
     const there = await spillPlan(deps, agent, brainPlan, spilled.to, homeSession);
-    if (there) brainPlan = there;
-    else {
+    if (there) {
+      // Another session: the run's own id is the one it opens on the computer that helps.
+      if (run.turns === 0 && !homeSession.resume)
+        spilledFrom = { ...brainPlan, session: { ...homeSession, id: Bun.randomUUIDv7() } };
+      brainPlan = there;
+    } else {
       const fresh = Bun.randomUUIDv7();
       await db.update(agentRuns).set({ brainSessionId: fresh }).where(eq(agentRuns.id, run.id));
       brainPlan = { ...brainPlan, session: { ...homeSession, id: fresh, resume: false } };
@@ -4406,6 +4580,15 @@ async function executeRunInner(
   // the agent pinned to its own since, or its own account changed by a person: its own takes it, in a fresh session,
   // unless the plan cut a turn there after it worked (only that session may finish it).
   const moved = transcript.accountMove;
+  /** What the agent's own sign-in thinks with: a run moved onto another maker's account comes back to it. */
+  const home: HomeBrain = { kind: brainPlan.kind, ...(brainPlan.model ? { model: brainPlan.model } : {}) };
+  /** `home` with its "Automático" replaced by the model of the size this run chose. */
+  const homeBrain = (): HomeBrain => {
+    if (!isAutoModel(home.model)) return home;
+    const tier = (transcript as Transcript).autoModel?.tier;
+    const model = tier ? brainModelForTier(home.kind, tier) : undefined;
+    return { kind: home.kind, ...(model ? { model } : {}) };
+  };
   if (moved && brainPlan.kind !== "model" && brainPlan.session) {
     const there =
       (brainPlan.account?.id ?? OWN_SIGN_IN) === moved.from && !agent.brainAccountPinned
@@ -4416,6 +4599,7 @@ async function executeRunInner(
             moved.to,
             isRightHand(agent) ? await rightHandPerson(db, agent, run) : null,
             isRightHand(agent) ? null : await runAsker(db, agent, run),
+            transcript.usageWait?.asked,
           )
         : null;
     const cut = transcript.interruptedTurn;
@@ -4444,9 +4628,20 @@ async function executeRunInner(
     ];
   }
   // The right hand's run the key stood in for keeps it when it resumes (an approval, an answer): its transcript is the
-  // model's, and its plan would start the task again from the trigger.
+  // model's, and its plan would start the task again from the trigger. Not at its plan's limit once the switch is off:
+  // the run is its plan's again, in a fresh session told what it already ran (`noteMoved`).
   if (isRightHand(agent) && brainPlan.kind !== "model" && run.brain === "model" && transcript.fallback) {
-    brainPlan = { kind: "model", ...(brainPlan.missionId ? { missionId: brainPlan.missionId } : {}) };
+    if (transcript.fallback.code !== "plan_limit" || (await planKeyFallbackOn(db, run.orgId)))
+      brainPlan = { kind: "model", ...(brainPlan.missionId ? { missionId: brainPlan.missionId } : {}) };
+    else {
+      delete transcript.fallback;
+      if (brainPlan.session) {
+        const fresh = Bun.randomUUIDv7();
+        await db.update(agentRuns).set({ brainSessionId: fresh }).where(eq(agentRuns.id, run.id));
+        brainPlan = { ...brainPlan, session: { ...brainPlan.session, id: fresh, resume: false } };
+        transcript.freshSession = fresh;
+      }
+    }
   }
   // A fresh session of the CLI in its code session (after a long pause, a cut or a change of settings) reads where the
   // work was left off (ADR 0215 §3): the plan, the worktree's git state and its last steps there. Added once the brain
@@ -4465,7 +4660,9 @@ async function executeRunInner(
     ).catch(() => null);
     if (text) transcript.system = [...transcript.system, { turn: true, found: true, text } as ContextBlock];
   }
-  if (brainPlan.kind !== "claude_code") onDemandForOtherBrain(transcript);
+  /** What the run listed before the model brain's cut, for its own plan to take back (`backToOwnBrain`). */
+  const listedAtStart = { toolGroups: transcript.toolGroups, loadedGroups: ctx.loadedGroups };
+  if (brainPlan.kind !== "claude_code") await onDemandForOtherBrain(transcript);
   // The run's effective brain (ADR 0053 §10): shared code reads it, never the agent's stored brain.
   if (run.brain !== brainPlan.kind) {
     await recordRunBrain(db, run.id, brainPlan.kind, brainPlan.session?.machineId);
@@ -4515,6 +4712,14 @@ async function executeRunInner(
       const model = autoPlanModel(brainPlan.account?.provider, brainPlan.model, brainPlan.usage);
       if (model) brainPlan = { ...brainPlan, model };
     }
+    // Back on its own computer it thinks with the same choice, mapped onto the plan there.
+    if (spilledFrom) {
+      spilledFrom = withAuto(agent, spilledFrom, applied).plan;
+      const model = autoBrain
+        ? autoPlanModel(spilledFrom.account?.provider, spilledFrom.model, spilledFrom.usage)
+        : null;
+      if (model) spilledFrom = { ...spilledFrom, model };
+    }
     if (!kept) {
       t.autoModel = { ...choice, ...(applied.apiModel ? { apiModel: applied.apiModel } : {}) };
       const chosen = {
@@ -4559,6 +4764,94 @@ async function executeRunInner(
   };
   thinksAs(brainPlan.kind);
   let plan: BrainPlan = brainPlan;
+  /**
+   * The turn its last worker left running on the computer isn't there any more: the run goes back to the sweep as it
+   * found it (its beat old, its tokens untouched), which knows now that nothing of it lives (`turnGone`) and resumes or
+   * ends it as a turn cut.
+   */
+  const turnGone = async () => {
+    await deferred;
+    const t = transcript as Transcript;
+    const { beat, handedBack } = t.reattach ?? {};
+    delete t.reattach;
+    await addRunStep(db, run, "context", { turnGone: true, ...(handedBack ? { handedBack } : {}) });
+    await db
+      .update(agentRuns)
+      .set({ transcript: storedTranscript(t), ...(beat ? { heartbeatAt: new Date(beat) } : {}), updatedAt: new Date() })
+      .where(and(eq(agentRuns.id, run.id), eq(agentRuns.status, "running")));
+  };
+  /**
+   * This server stops while the turn runs on the computer, which goes on with it (`TurnLeftError`): the run goes back
+   * to the queue as one whose turn the next worker takes over, its tokens untouched. Not when the run waits on a
+   * person or was canceled meanwhile. Its beat is one the sweep takes at once, should the turn be gone by then.
+   */
+  const turnLeft = async (machineId: string) => {
+    const t = transcript as Transcript;
+    const beat = new Date(Date.now() - RUN_STALE_MS - 1_000).toISOString();
+    t.reattach = { machineId, beat, handedBack: true };
+    await saveWhileRunning(t);
+  };
+  /**
+   * A computer's turn is over and the work may go on without it: its tokens die before its calls are read, so one still
+   * on its way here is on record or refused (`addRunStep`). Not when the computer dropped: its runner may hold the turn
+   * still, and hands it over calling with the token it has.
+   */
+  const endTurnCalls = async (error: unknown) => {
+    if (error instanceof BrainFailure && error.code === "machine_offline") return;
+    await revokeRunToolTokens(db, { runId: run.id });
+  };
+  /** The calls since `fromSeq` nobody recorded an end of, with the CLI's own (`own`), which no step names. */
+  const openSince = async (fromSeq: number, own: Iterable<string>) => {
+    const steps = await db
+      .select({
+        kind: schema.agentRunSteps.kind,
+        data: schema.agentRunSteps.data,
+        at: schema.agentRunSteps.createdAt,
+      })
+      .from(schema.agentRunSteps)
+      .where(and(eq(schema.agentRunSteps.runId, run.id), sql`${schema.agentRunSteps.seq} > ${fromSeq}`))
+      .orderBy(desc(schema.agentRunSteps.seq))
+      .limit(500);
+    return [...new Set([...unansweredCalls(steps, true).map((c) => c.name), ...own])].filter((n) => !isSayNow(n));
+  };
+  /**
+   * This server stops and its cancel ended the turn on the computer (one that can't hand a turn over): sent again as a
+   * turn cut by a restart, told what ran in it and which calls nobody recorded an end of. The request itself again
+   * would be done twice. A turn that hadn't said or done anything goes again as it was.
+   */
+  const turnCutHere = async (cut: {
+    prompt: string;
+    fromSeq: number;
+    reported: Parameters<typeof executedSince>[3];
+    open: string[];
+    said: string;
+  }) => {
+    // In this order: a call that ends between the two is in both, never in neither.
+    const open = await openSince(cut.fromSeq, cut.open);
+    const executed = (await executedSince(db, run.id, cut.fromSeq, cut.reported)).map((c) => c.label);
+    if (executed.length === 0 && open.length === 0 && !cut.said) return;
+    const t = transcript as Transcript;
+    const prev = t.interruptedTurn;
+    const prompt = prev?.prompt ?? cut.prompt;
+    t.interruptedTurn = {
+      prompt: open.length > 0 ? `${prompt}\n\n${outcomeUnknown(open)}` : prompt,
+      executed: [...new Set([...(prev?.executed ?? []), ...executed])],
+      drops: prev?.drops ?? 0,
+      ...(prev?.early ? { early: prev.early } : {}),
+      cause: "restart",
+    };
+    delete t.reattach;
+    if (await saveWhileRunning(t))
+      await addRunStep(db, run, "error", { reason: "brain_dropped", code: "canceled", executed, serverStop: true });
+  };
+  /**
+   * This claim's first turn already runs on the computer (`Transcript.reattach`): it is taken over, so nothing that
+   * starts a turn applies to it (its plan's room, the computer's line, checkouts, messages to begin with).
+   */
+  let taking = transcript.reattach !== undefined;
+  // It thinks somewhere else now: that turn is left to the sweep's rules.
+  if (taking && (plan.kind === "model" || plan.session?.machineId !== transcript.reattach?.machineId))
+    return turnGone();
   /**
    * What the turn-end judge reads (ADR 0109), filled only when it runs: the run's general means (`turnMeans`, its
    * computer's own tools on a computer brain) and every call it tried (`triedCalls`). An `untried` nudge names them.
@@ -4705,6 +4998,7 @@ async function executeRunInner(
     t.messages.push({ role: "assistant", content: [{ type: "text", text: said }] });
     t.postedUpTo = t.messages.length;
     t.postedCount++;
+    delete t.cutSaid;
     // It is out: nothing failing from here on makes it go out again.
     try {
       const [view] = await withWikiLinks(db, run.orgId, [messageView(posted)]);
@@ -4742,6 +5036,8 @@ async function executeRunInner(
       : resumeText;
   /** What the next turn must still read if this claim parks before one runs (messages that joined it). */
   let carried = transcript.continued?.prompt ?? null;
+  // A turn taken over was asked what it was asked: a later cut of it is sent again with that.
+  if (taking) nextPrompt = transcript.turnPrompt ?? nextPrompt;
   // Read once: a later pause of this run resumes with its own text.
   delete transcript.continued;
   let computerTurns = 0;
@@ -4758,7 +5054,9 @@ async function executeRunInner(
   // Brought in without being named: another agent may have answered the same message since (the context
   // stops at the trigger). It reads that before its first call, so it can pass instead of answering twice.
   if (needsContext && policy.mayPass && triggerMessage) {
-    const meanwhile = await repliesAfterTrigger(db, run, triggerMessage, replyThreadId).catch(() => null);
+    const meanwhile = await readThreadOf(db, { ...run, confidential: ctx.confidential })
+      .then((threadId) => repliesAfterTrigger(db, run, triggerMessage, threadId))
+      .catch(() => null);
     if (meanwhile) {
       appendUserText(transcript, meanwhile);
       if (plan.kind !== "model") nextPrompt = [nextPrompt ?? triggerText, meanwhile].join("\n\n");
@@ -5135,11 +5433,10 @@ async function executeRunInner(
     triedThisClaim.add(homeId);
     const tried = [...triedThisClaim];
     const person = isRightHand(agent) ? await rightHandPerson(db, agent, run) : null;
-    const kind = plan.kind;
     // What the run already did is only in the session it leaves: a fresh one is told of it (`noteMoved`).
     const started = run.turns > 0 || (await doneInRun()).length > 0;
     const next = await nextAccountPlan(deps, await planAgent(), plan, tried, {
-      session: async (machineId, accountId) =>
+      session: async (kind, machineId, accountId) =>
         started
           ? null
           : movedSession(db, agent, run, kind, replyThreadId ?? run.channelId, machineId, accountId, {
@@ -5152,12 +5449,23 @@ async function executeRunInner(
       forPerson: person,
       asker: isRightHand(agent) ? null : await runAsker(db, agent, run),
       own,
+      home: homeBrain(),
+      // A confidential thread's words stay with one provider (ADR 0190).
+      ...(ctx.confidential ? { sameKind: true } : {}),
     });
     if (!next.plan?.session) return next;
     // No account: back on the computer's own sign-in it started on (`nextAccountPlan` offers it only as `own`).
     const to = next.plan.account;
     const toId = to?.id ?? OWN_SIGN_IN;
     await db.update(agentRuns).set({ brainSessionId: next.plan.session.id }).where(eq(agentRuns.id, run.id));
+    // Another maker's account: its own CLI thinks from here.
+    if (next.plan.kind !== plan.kind) {
+      brain = createBrain(deps, thinker, run, next.plan.kind, turnToken, () => transcript as Transcript, refusedTools);
+      await recordRunBrain(db, run.id, next.plan.kind, next.plan.session.machineId);
+      run = { ...run, brain: next.plan.kind };
+      thinksAs(next.plan.kind);
+      if (next.plan.kind !== "claude_code") await onDemandForOtherBrain(t);
+    }
     plan = next.plan;
     triedThisClaim.add(toId);
     // Left for a free account, not refused: it takes the run back when that one fills up.
@@ -5219,8 +5527,8 @@ async function executeRunInner(
     await db.update(agentRuns).set({ brainSessionId: t.freshSession }).where(eq(agentRuns.id, run.id));
   };
 
-  /** The plan on its own computer, while this claim's fresh turn thinks on another one (`spillOver`). */
-  let spillHome: BrainPlan | null = null;
+  /** The plan on its own computer, while its fresh turn thinks on another one (`spillOver`, in this claim or before). */
+  let spillHome: BrainPlan | null = spilledFrom;
   /**
    * Devices as extra capacity (ADR 0233): the run's fresh turn thinks on another computer that helps, while its own is
    * full (`cause` "full") or away ("away"). Replies, agents' asks, routines and long work at its start; never a
@@ -5382,6 +5690,15 @@ async function executeRunInner(
       later(() => addRunStep(db, run, "context", { spillBack: { from: refused, code: u.code } }));
       return "moved";
     }
+    // Asked for past its reading and still at its limit: the ones asked for with it follow that, whatever this one does next.
+    if (u.code === "plan_limit" && t.usageWait?.asked) {
+      delete t.usageWait.asked;
+      const machineId = plan.session?.machineId ?? agent.machineId ?? "";
+      const key = usageWaitKey({ code: "plan_limit", machineId, kind: from, accountId: plan.account?.id });
+      // The right hand's start on each person's own plan.
+      const startsOn = t.accountMove || isRightHand(agent) ? null : run.agentId;
+      await dropPlanAsks(db, run.orgId, key, u.scope ? (plan.model ?? "") : null, startsOn);
+    }
     // The account's limit (not one model's), or it is signed out or held by its provider: the next account in the order takes the turn, the
     // right hand's too. An agent pinned to its account waits for it (`nextAccountPlan`). A sign-in a turn found ended
     // moves it once the runner's look after that refusal signs the account out (`signInLookedOut`).
@@ -5410,7 +5727,7 @@ async function executeRunInner(
     const onlyThisComputer = turnStaysOnItsComputer(t.interruptedTurn?.executed.length ?? 0, t.interruptedTurn?.cause);
     // The team's right hand on a plan (ADR 0137 §7, amended 2026-11-15): with no next account of the person it answers
     // (above), the workspace's key takes the turn over when it can (its reply gets one line saying so); else one line
-    // says why. Only waiting its turn for room stays a wait.
+    // says why. Waiting its turn for room, or for its plan at its limit, stays a wait.
     const rightHandKey =
       isRightHand(agent) &&
       u.code !== "busy" &&
@@ -5419,9 +5736,10 @@ async function executeRunInner(
       !u.queued &&
       !onlyThisComputer &&
       !t.standInRefused
-        ? await rightHandStandIn({ db, gateway: deps.gateway }, agent, thinksFor, u.code, { keyOnly: true }).catch(
-            () => null,
-          )
+        ? await rightHandStandIn({ db, gateway: deps.gateway }, agent, thinksFor, u.code, {
+            keyOnly: true,
+            scope: u.scope,
+          }).catch(() => null)
         : null;
     // "Continuar com a chave de API" (`planKeyFallback`, off by default): with every plan account of its order at its
     // limit, any agent's turn goes on with the workspace's key, as the right hand's does. A key already refused this run
@@ -5435,6 +5753,15 @@ async function executeRunInner(
       !onlyThisComputer &&
       !plan.missionId &&
       (await planKeyFallbackOn(db, run.orgId));
+    // On a computer brain only the right hand's "Automático" API model is chosen as the run starts (`autoApiModelFor`):
+    // any other agent's is chosen here, or "auto" reads as a model with no key and the run waits for its plan.
+    if (keyAfterPlans && isAutoModel(thinker.model)) {
+      const { provider, endpoint } = await autoLine(db, thinker).catch((): AutoLine => ({ provider: "anthropic" }));
+      if (provider === "openrouter") await ensureOpenRouterModels();
+      const tiers = (await orgAutoModels(db, run.orgId).catch((): AutoModels => ({})))[provider];
+      const model = autoModelFor(provider, t.autoModel?.tier ?? "medium", tiers, endpoint);
+      if (model) thinker = { ...thinker, model };
+    }
     // Just gone or waking from standby, the right hand waits without a word as any agent does: a standby the person
     // never sees must not read as its computer away (ADR 0161). The workspace's own computer away is our doing (its
     // host's reboot, a restart, a wake its host holds up) and comes back by itself: the right hand waits for it as any
@@ -5444,13 +5771,13 @@ async function executeRunInner(
       !goOnOnly &&
       isRightHand(agent) &&
       u.code !== "busy" &&
+      u.code !== "plan_limit" &&
       !u.queued &&
       !rightHandKey &&
       !NO_INTERNET_CODES.has(u.code) &&
       !(u.code === "machine_offline" && machineId && (await waitsQuietly(machineId)))
     ) {
-      const ownModel = u.scope ? ownLimitsModel(plan.account?.provider, plan.model) : null;
-      const line = rightHandNoAiReason(u.code, ownModel ? u.scope : undefined);
+      const line = rightHandNoAiReason(u.code);
       // What the plan's CLI or its computer said is kept in the run and reported, as any agent's CLI failure is, and the
       // line names what the CLI said. Otherwise a CLI that can't start there fails every turn with nothing saying why.
       // A guard's stop keeps what the CLI reached for (the runner's words), for whoever looks into it.
@@ -5458,8 +5785,13 @@ async function executeRunInner(
         await addRunStep(db, run, "error", { reason: "brain_unavailable", code: u.code, message: u.message });
       if (line === "cli_failed" || line === "computer_failed")
         options.failed?.(new BrainFailure(u.code, u.message, true));
-      const said = line === "cli_failed" ? cliWords({ code: u.code, message: u.message }) : "";
-      await failNoAi(line, undefined, ownModel?.label, said || undefined);
+      const said =
+        line === "cli_failed"
+          ? cliWords({ code: u.code, message: u.message })
+          : line === "plan_tools"
+            ? stoppedForTools(u.message)
+            : "";
+      await failNoAi(line, undefined, undefined, said || undefined);
       return "failed";
     }
     // Only the right hand stands in on the key, and any agent once its whole order is at its limit while the workspace
@@ -5482,7 +5814,7 @@ async function executeRunInner(
         ...(autoEffort ? { effort: autoEffort } : {}),
       };
       brain = createBrain(deps, thinker, run, "model", turnToken, () => transcript as Transcript, refusedTools);
-      onDemandForOtherBrain(t);
+      await onDemandForOtherBrain(t);
       await saveTranscript(db, t);
       await recordRunBrain(db, run.id, "model");
       run = { ...run, brain: "model" };
@@ -5626,6 +5958,10 @@ async function executeRunInner(
       (viaRoutine !== null && run.pendingMessageIds.length === 0 && !carried) ||
       quietUntil !== null ||
       (busy && Date.now() - (t.roomWaitSince ?? Date.now()) < COMPUTER_QUEUE_NOTE_MS);
+    // A program there to update says how, to whoever can: the app, or the command for a computer connected without it.
+    const outdated =
+      u.code === "runner_outdated" && !quiet ? await deps.machines?.status(machineId).catch(() => null) : null;
+    const way = outdated ? noteUpdateWay(outdated) : null;
     const note = quiet
       ? null
       : cut
@@ -5666,6 +6002,7 @@ async function executeRunInner(
                   agentId: agent.id,
                   ...(busy ? { long: true } : {}),
                   ...(u.resetsAt ? { resetsAt: u.resetsAt } : {}),
+                  ...(outdated && way ? { update: { way, computer: outdated.name } } : {}),
                 },
               },
               undefined,
@@ -5737,7 +6074,8 @@ async function executeRunInner(
     // Waiting for room is no outage: it ends when a turn there does, and the routine's ledger tells.
     // Away for what we do to it (a restart, a move, its server's maintenance), nobody hears it waits: it runs when back.
     if (run.background && !busy && quietUntil === null) {
-      if (!moving) await routineRunWaitingForComputer({ db, pubsub: deps.pubsub }, run, machineId).catch(() => {});
+      if (!moving)
+        await routineRunWaitingForComputer({ db, pubsub: deps.pubsub }, run, machineId, u.code).catch(() => {});
       await widgetRunWaitChanged({ db, pubsub: deps.pubsub }, run).catch(() => {});
     }
     if (note) {
@@ -5778,11 +6116,27 @@ async function executeRunInner(
    * The key standing in for the right hand's plan was refused (no credit, a wrong key) before it answered a turn: the
    * run is its own brain's again, as when no key can stand in. The person never reads the error of a key it doesn't
    * think with. Null when the key isn't standing in since this claim, or answered a turn already (its transcript is the
-   * model's).
+   * model's). Standing in from the claim's start, its plan was never resolved: it is now, without the key.
    */
   const backToOwnBrain = async (error: ProviderError) => {
     const t = transcript as Transcript;
-    const was = t.fallback;
+    let was: (BrainUnavailability & { quiet?: true }) | undefined = t.fallback;
+    if (!standIn && keyFromStart) {
+      const own = await planOfRun(t, true);
+      if (own.kind !== "model") {
+        const ownBrain = createBrain(
+          deps,
+          thinker,
+          run,
+          own.kind,
+          turnToken,
+          () => transcript as Transcript,
+          refusedTools,
+        );
+        standIn = { plan: own, brain: ownBrain, ...listedAtStart };
+        was = own.unavailable ?? was;
+      }
+    }
     if (!standIn || !was) return null;
     ({ plan, brain } = standIn);
     ctx.loadedGroups = standIn.loadedGroups;
@@ -5797,11 +6151,7 @@ async function executeRunInner(
     thinksAs(plan.kind);
     const { cause, provider } = providerFailureOf(error);
     await addRunStep(db, run, "context", { standInRefused: { cause, provider } });
-    const handled = await brainUnavailable({
-      code: was.code,
-      message: was.message,
-      ...(was.resetsAt ? { resetsAt: was.resetsAt } : {}),
-    });
+    const handled = await brainUnavailable(was);
     return { handled, was };
   };
 
@@ -5920,12 +6270,15 @@ async function executeRunInner(
     }
     // A background run never posts by itself (ADR 0053 §5): its cards speak for it.
     if (run.background || repeatsLastPost(text)) text = "";
-    text = await heldWords(text);
+    const { said: words, mark } = await pauseWords(text, asked !== null);
+    text = words;
     // Its cards are its next step: a reply held for its wording no longer stands in for an answer.
     delete t.heldWording;
     delete t.workDraft;
     // The bridge posted its cards when it asked: what it says goes with them.
-    const message = text ? await post(db, replyThreadId, text, withFallback(t, takeMemoryUpdates(t)), at) : null;
+    const message = text
+      ? await post(db, replyThreadId, text, withFallback(t, { ...takeMemoryUpdates(t), ...mark }), at)
+      : null;
     if (message) t.postedCount++;
     t.postedUpTo = t.messages.length;
     await db
@@ -5951,9 +6304,9 @@ async function executeRunInner(
   };
 
   /**
-   * A computer brain failed mid-turn after tools already ran (ADR 0032 §5):
-   * nothing may redo them. What it said after its
-   * last call (`lastText`), and which tools it used, are posted
+   * A computer brain failed mid-turn after tools already ran (ADR 0032 §5) and can't go on by itself
+   * (`routineResumed`): nothing may redo them. What it said after its
+   * last call (`lastText`), which tools it used and which calls have no recorded end (`open`) are posted
    * (`meta.brainInterrupted`, the app adds the note in the person's
    * language) and the run ends there.
    */
@@ -5962,6 +6315,7 @@ async function executeRunInner(
     failure: { code: string; message: string },
     executed: string[],
     partial: string,
+    open: string[] = [],
   ) => {
     await deferred;
     const t = transcript as Transcript;
@@ -5971,8 +6325,12 @@ async function executeRunInner(
     const lines = await linesSaid(db, run).catch(() => []);
     const said = [t.held || t.heldWording, withoutSaidNow(stripSentinel(partial), lines)].filter(Boolean).join("\n\n");
     // What the CLI said goes where everyone in the conversation reads it: without its paths, stack or secrets.
-    const why = cliErrorWords(failure.message);
-    const note = `_${name} stopped before finishing (${why}). Already done, not repeated: ${executed.join(", ")}._`;
+    const why = contextFull(failure.message)
+      ? "what it read was too large for it to hold"
+      : cliErrorWords(failure.message);
+    const did = executed.length > 0 ? ` Already done, not repeated: ${executed.join(", ")}.` : "";
+    const unknown = open.length > 0 ? ` No result recorded: ${open.join(", ")}.` : "";
+    const note = `_${name} stopped before finishing (${why}).${did}${unknown}_`;
     await addRunStep(db, run, "error", {
       reason: "brain_interrupted",
       code: failure.code,
@@ -5988,13 +6346,22 @@ async function executeRunInner(
       return fail(`brain_interrupted: ${why}`, { code: failure.code, detail: why });
     }
     // Work another agent handed it is not done half-way: the asker hears it couldn't finish, and its trace says so.
-    const handed = Boolean(channelRow && answersHandOffs(channelRow));
+    const handed = channelRow ? await answersAnotherAgent(db, run, channelRow) : false;
     const ended = handed ? "failed" : "done";
     const error = handed ? `brain_interrupted: ${why}` : null;
     const reply = await db.transaction(async (tx) => {
       const m = await post(tx, await workThread(tx), said ? `${said}\n\n${note}` : note, {
         ...(takeMemoryUpdates(t) ?? {}),
-        brainInterrupted: { brain: from, code: failure.code, message: why, text: said, tools: executed },
+        brainInterrupted: {
+          brain: from,
+          code: failure.code,
+          message: why,
+          text: said,
+          tools: executed,
+          ...(open.length > 0 ? { open } : {}),
+          // Continuar goes on from here (`continueRun`); a handed work's asker and a long work's end have their own way on.
+          ...(handed || run.workId ? {} : { continuable: true }),
+        },
         ...workEnd("run.brain_interrupted"),
       });
       t.postedUpTo = t.messages.length;
@@ -6186,6 +6553,7 @@ async function executeRunInner(
     const paused = u.code === "usage_pause";
     const machineId = plan.session?.machineId ?? agent.machineId ?? "";
     const wait = t.usageWait ?? { since: now, step: 0 };
+    delete wait.asked;
     const key = budget
       ? usageWaitKey({ code: "budget", agentId: agent.id })
       : usageWaitKey({ code: "plan_limit", machineId, kind: plan.kind, accountId: plan.account?.id });
@@ -6242,10 +6610,7 @@ async function executeRunInner(
     // park after it a first one, open to the next look a minute later.
     const woken = Date.parse(waitedUntil ?? "") > now;
     const steady = woken && wait.parkedAt !== undefined && (waitedSteady || now - wait.parkedAt < REPARK_STEADY_MS);
-    const sameNote = steady && wait.resetsAt === resetsAt;
     wait.parkedAt = now;
-    if (resetsAt) wait.resetsAt = resetsAt;
-    else delete wait.resetsAt;
     t.usageWait = wait;
     const cut = t.interruptedTurn?.cause === "plan_limit";
     const name = planName(plan.kind, plan.account?.provider);
@@ -6331,9 +6696,9 @@ async function executeRunInner(
           return m;
         })
       : null;
-    // Parked again on the same wait, with no new note: its old one offers "Don't run it" again, with the new reset.
-    if (!note && !sameNote)
-      await usageWaitNoteEnded(deps, run, false, u.pause ? undefined : (resetsAt ?? null)).catch(() => {});
+    // Parked again on the same wait, with no new note: its old one, ended as the run went back to work, waits again,
+    // with the new reset.
+    if (!note) await usageWaitNoteEnded(deps, run, false, u.pause ? undefined : (resetsAt ?? null)).catch(() => {});
     t.postedUpTo = t.messages.length;
     if (!u.soon) t.brainNotice = u.code;
     delete t.roomWaitSince;
@@ -6413,9 +6778,13 @@ async function executeRunInner(
       await tellBudgetPause(deps, run, agent, u.pause?.used ?? 100, !(run.background || viaRoutine !== null)).catch(
         () => {},
       );
-    // A routine's run says nothing in the conversation: its people hear it once per outage instead, and a widget's
+    // A routine's run says nothing in the conversation: its people hear it in the plan's one row instead, and a widget's
     // refresh says on its widget what it waits for.
-    if (firstPark && !budget) await routineRunWaitingForPlan({ db, pubsub: deps.pubsub }, run).catch(() => {});
+    await routineRunWaitingForPlan(
+      { db, pubsub: deps.pubsub },
+      run,
+      budget ? null : { key, plan: name, resetsAt },
+    ).catch(() => {});
     await widgetRunWaitChanged({ db, pubsub: deps.pubsub }, run).catch(() => {});
     if (tellOwner) {
       await notifyPlanResetUnknown(
@@ -6428,6 +6797,7 @@ async function executeRunInner(
           waitKey: key,
           channelId: run.channelId,
           threadId: replyThreadId,
+          ...(isRightHand(agent) ? { person: await rightHandPerson(db, agent, run) } : {}),
         },
       ).catch(() => {});
     }
@@ -6440,7 +6810,12 @@ async function executeRunInner(
   // it goes on with the next account of the order (or the workspace's key) in a fresh session told what it already
   // ran, instead of waiting for the reset; with neither it parks again for the same session to finish it.
   const cutParked = transcript.interruptedTurn;
-  if (plan.unavailable?.code === "plan_limit" && !plan.unavailable.scope && cutParked?.cause === "plan_limit") {
+  if (
+    !taking &&
+    plan.unavailable?.code === "plan_limit" &&
+    !plan.unavailable.scope &&
+    cutParked?.cause === "plan_limit"
+  ) {
     cutTurnRan = [...new Set([...cutTurnRan, ...cutParked.executed])];
     delete transcript.interruptedTurn;
     const handled = await brainUnavailable(plan.unavailable, undefined, true);
@@ -6450,7 +6825,7 @@ async function executeRunInner(
       if (done.length > 0) appendUserText(transcript, movedSessionNote(done));
     } else if (handled !== "moved") transcript.interruptedTurn = cutParked;
   }
-  if (plan.unavailable) {
+  if (plan.unavailable && !taking) {
     // A run back from waiting for its computer has waited for it already, unless the computer fell asleep since.
     const handled = await brainUnavailable(plan.unavailable, backFromComputerWait ? "again" : "first");
     if (handled === "canceled") return stopCanceled("");
@@ -6564,7 +6939,7 @@ async function executeRunInner(
     const reading = await usageReading(plan.usage ?? null);
     transcript.system = transcript.system.filter((b) => !(b as ContextBlock).usage);
     const usesExtra = reading !== null && "extra" in reading && reading.extra === true;
-    if (reading && reading.used >= PLAN_NOTICE) {
+    if (reading && reading.used >= PLAN_NOTICE && !strangerMail(await authority())) {
       const name = planName(plan.kind, plan.account?.provider);
       const t = transcript as Transcript;
       const granted = Boolean(t.usageGrant) || overrideHolds(t.usagePause?.override);
@@ -6580,6 +6955,11 @@ async function executeRunInner(
   // No count of model calls ends a run: it goes on while it makes progress. Found stuck again (`stuck.ts`) it ends at
   // `stuck.endAt`, after a couple of calls to say where it stands.
   let maxTurns = transcript.stuck?.endAt ?? Number.POSITIVE_INFINITY;
+  let askedPastFull =
+    transcript.usageWait?.asked === true &&
+    plan.kind !== "model" &&
+    storedPlanLimit(plan.usage) !== null &&
+    mayAskPlanAgain(plan.kind, plan.usage, await mayPay(await longNow()));
   let firstTurn = true;
   // Live steering (`live-steer.ts`): while a computer turn is in flight, a person's message goes to it
   // (read at its next tool boundary) instead of waiting for the turn's end; any other time, it waits.
@@ -6671,12 +7051,12 @@ async function executeRunInner(
   try {
     // A follow-up that went to this agent takes over the router's pick of another for the message just before it.
     const followsUp = run.trigger !== "dm" && !run.background;
-    if (deps.quietMs && run.turns === 0 && followsUp && triggerMessage?.authorType === "person") {
+    if (deps.quietMs && !taking && run.turns === 0 && followsUp && triggerMessage?.authorType === "person") {
       const [followUp, quietMs] = [triggerMessage, deps.quietMs];
       later(() => rerouteBurst({ db, pubsub: deps.pubsub }, run, followUp, quietMs));
     }
     // A person still typing here gets one answer: the first model call waits for what they are writing.
-    if (deps.quietMs && run.turns === 0 && !run.background && triggerMessage?.authorType === "person") {
+    if (deps.quietMs && !taking && run.turns === 0 && !run.background && triggerMessage?.authorType === "person") {
       // Meanwhile a computer brain's checkouts get synced for its first turn (used only if that turn is the same).
       if (plan.kind !== "model" && plan.session && deps.prepareCode && computerTurns === 0 && !nextPrompt) {
         const early = brainTurnOf(run, thinker, transcript, tools, triggerText, plan, { unattended });
@@ -6718,6 +7098,18 @@ async function executeRunInner(
       turnSync.since = null;
       if (await isCanceled()) return stopCanceled("");
       closing = false;
+      // An email of a member who has left since: what it read, and an answer to it, are for a member. What a person had
+      // approved ran above. Before the inbox is read, so what waits there gets a run of its own.
+      if (mailFed(await authority()) && (await senderLeft())) {
+        await unreadUnanswered(db, run);
+        return fail("sender_left");
+      }
+      // A person moved the email it works on to Spam: before its first turn, so a run that waited never reads it.
+      const behindIt = await authority();
+      if (mailFed(behindIt) && (await mailSetAside(db, run, behindIt.mail))) {
+        await unreadUnanswered(db, run);
+        return fail("mail_set_aside");
+      }
       // At a stuck end the inbox stays as it is: a message never gets marked read and then lost (the run's end
       // hands it to a run of its own). A routine's run fails there (its ledger says so); any other says it got stuck.
       // Its answer about its routine's script gets the turns it was asked with (ADR 0317 §1): past them the firing ends
@@ -6725,7 +7117,8 @@ async function executeRunInner(
       if (transcript.scriptAsked && run.turns >= (transcript.scriptAnswerEnds ?? maxTurns))
         return finishBackground(transcript.routineRecord ?? "");
       if (run.turns >= maxTurns) return run.background ? fail(STUCK_ERROR) : endStuck();
-      const steered = await deliverSteering(firstTurn && run.turns === 0);
+      // A turn taken over reads what waits as it goes (`live`), or the next turn does.
+      const steered = taking ? null : await deliverSteering(firstTurn && run.turns === 0);
       if (steered && plan.kind !== "model") {
         nextPrompt = [nextPrompt ?? (computerTurns === 0 ? triggerText : ""), steered].filter(Boolean).join("\n\n");
         carried = [carried ?? (computerTurns === 0 ? triggerText : ""), steered].filter(Boolean).join("\n\n");
@@ -6733,10 +7126,12 @@ async function executeRunInner(
       // Long work (ADR 0121): a move its own tool made in this process is taken now; a work past its caps waits in
       // line here, between steps; an API-model work hands its job back now and then (the job lease has a ceiling).
       if (takeLocalMove(run.id)) await adoptWork();
-      if (run.workId && (await workQueued(db, run.workId))) return parkInWorkQueue();
+      if (!taking && run.workId && (await workQueued(db, run.workId))) return parkInWorkQueue();
       if (run.workId && plan.kind === "model" && Date.now() - claimedAt > WORK_JOB_YIELD_MS) return yieldWorkJob();
       // Long work near its limit parks here, between steps: nothing is in flight and the next step reads on.
-      const pause = await longWorkPause();
+      // Asked for past a reading that says the plan is full, its first turn goes: that reading would only pause it again.
+      const pause = taking || askedPastFull ? null : await longWorkPause();
+      askedPastFull = false;
       // At the plan's pause line long work goes on with the next account under it: it pauses on the last one. A free
       // account comes before its owner's paid extra usage too.
       const nextAccount =
@@ -6812,7 +7207,7 @@ async function executeRunInner(
        */
       let admitted: { machineId: string; fromLine: boolean } | null = null;
       inCall = roomMachine !== null && callAsk !== null && (await callOfRun(db, run)) !== null;
-      if (roomMachine && computerTurns === 0) {
+      if (roomMachine && computerTurns === 0 && !taking) {
         // A computer in standby wakes while the run lines up (ADR 0161).
         void deps.machines?.wake?.(roomMachine, "run").catch(() => {});
         // Background work is asked work, never a person's turn: it neither holds their reserved slot nor goes ahead of
@@ -6952,8 +7347,16 @@ async function executeRunInner(
         if (admitted && !admitted.fromLine) await publishQueueChanged(deps.pubsub, run.orgId, admitted.machineId);
       }
       const turnPlan = plan;
+      /** Another server read this turn's start: a call it was told of may still run, and nobody says so again. */
+      const takenOver = taking;
+      /** Its runner as the turn begins: one updated meanwhile never said the calls that started before. */
+      const runnerThen =
+        TELLS_EVERY_START.has(plan.kind) && plan.session
+          ? deps.machines?.status(plan.session.machineId).catch(() => null)
+          : null;
       // Where this computer turn's steps start (the bridge records a step per tool it runs).
-      const turnStepSeq = plan.kind !== "model" ? await lastStepSeq(db, run.id) : 0;
+      const turnStepSeq =
+        plan.kind === "model" ? 0 : taking ? await turnStartSeq(db, run.id) : await lastStepSeq(db, run.id);
       /** The brain's own calls in this turn, from their start to their end on this server's clock. */
       const ownSpans: Span[] = [];
       /** Calls the computer brain said it ran in this turn (through the bridge or on its own). */
@@ -6964,6 +7367,8 @@ async function executeRunInner(
       const sharing: Promise<void>[] = [];
       /** Its own calls whose step line went out as they started (`tool_started`), and when: not again as they end. */
       const stepTold = new Map<string, number>();
+      /** Its own calls started and not ended (`tool_started`), by id, but for reads: what a cut turn may have half done. */
+      const ownOpen = new Map<string, string>();
       /** Its subagents and workflows still at work (`tool_progress` not ended), by the call that started them. */
       const working = new Set<string>();
       /** How much of each command's output went out live (`tool_output`), by its call: capped, and said once. */
@@ -7014,6 +7419,17 @@ async function executeRunInner(
        */
       const ownStep = (call: OwnCall, ended = false) => {
         if (run.background || turnTools.some((t) => t.name === call.name)) return;
+        // The pages it opens itself are sites people see it look at, as `web_fetch`'s are.
+        const look = ownLook(call, ended);
+        if (look) {
+          if (look.state === "done") void deps.siteIcons?.name([look.site]);
+          void publishChannelEvent(deps.pubsub, {
+            type: "agent.web",
+            ...where,
+            toolUseId: call.id,
+            looks: [look],
+          }).catch(() => {});
+        }
         const told = ended && stepTold.has(call.id);
         const cli = cliLine(call.name)
           ? cliToolSummary(call.name, call.input, ended ? (call.result ?? null) : null, cliFolder)
@@ -7114,6 +7530,7 @@ async function executeRunInner(
             personId,
             personWaiting,
             inCall,
+            reattach: taking,
             // Synced during the typing hold for this very turn; where it starts is picked again from its words now
             // (what came in meanwhile may name another repository).
             ...(earlyCode?.plan === turnPlan && computerTurns === 0
@@ -7172,6 +7589,11 @@ async function executeRunInner(
             ...(deps.planLimitGraceMs !== undefined ? { limitGraceMs: deps.planLimitGraceMs } : {}),
             onStarted: (call) => {
               stepTold.set(call.id, Date.now());
+              if (
+                !turnTools.some((t) => t.name === call.name) &&
+                !leavesNothing(call.name, isJsonObject(call.input) ? call.input : {})
+              )
+                ownOpen.set(call.id, call.name);
               ownStep(call);
             },
             // Only a command of its own streams this, never one of ours through the bridge.
@@ -7193,6 +7615,7 @@ async function executeRunInner(
             onExecuted: (call) => {
               // Its line on the way (`say_now`) is talk, not work: a turn that fails after it did nothing to keep.
               if (!isSayNow(call.name)) executedNow.push(call);
+              ownOpen.delete(call.id);
               keepPlan(call);
               const startedAt = stepTold.get(call.id);
               // Ours through the bridge are timed by their steps (`bridgeToolSpans`): never twice.
@@ -7313,6 +7736,9 @@ async function executeRunInner(
           // A turn cut off by its computer is finished now, and one that found room ends that wait; its computer is
           // awake, so a later sleep's wait starts its own clock.
           delete transcript.interruptedTurn;
+          delete transcript.cutSaid;
+          delete transcript.reattach;
+          taking = false;
           delete transcript.roomWaitSince;
           delete transcript.roomOrderSince;
           delete transcript.standbyWaitSince;
@@ -7337,6 +7763,7 @@ async function executeRunInner(
             if (!wokeElsewhere) {
               wokeElsewhere = true;
               later(() => wakeLimitWaitsElsewhere(db, run.orgId, agent.id, key));
+              later(() => routineRunAnswered({ db, pubsub: deps.pubsub }, run));
             }
           }
           turnLimited = false;
@@ -7347,6 +7774,18 @@ async function executeRunInner(
         traceEnd = error instanceof BrainFailure ? error.code : "thrown";
         await deltas.flush();
         await deferred;
+        if (error instanceof BrainFailure && error.code === "turn_left" && shuttingDown() && turnPlan.session)
+          await turnLeft(turnPlan.session.machineId);
+        else if (shuttingDown() && turnPlan.kind !== "model") {
+          await endTurnCalls(error);
+          await turnCutHere({
+            prompt,
+            fromSeq: turnStepSeq,
+            reported: executedNow,
+            open: [...ownOpen.values()],
+            said: deltas.text(),
+          });
+        }
         // Canceled mid-stream: the gateway recorded the usage so far; keep the text so far.
         if (await isCanceled()) return stopCanceled(deltas.text(), deltas.answer());
         // Keep the sequence moving: a retried turn must not reuse numbers the app already saw (it drops them).
@@ -7385,6 +7824,21 @@ async function executeRunInner(
           await interruptedTurn(turn, deltas.text());
           continue;
         }
+        /**
+         * A bridged call paused the run before the brain failed: the run waits for the person, with the
+         * pending calls the bridge wrote (no fallback, no failure; the decision resumes the session).
+         * `for share`: one pausing it at this moment (`suspendRunForTool`) is waited for.
+         */
+        const pausedByBridge = async () => {
+          const [row] = await db
+            .select({ status: agentRuns.status })
+            .from(agentRuns)
+            .where(eq(agentRuns.id, run.id))
+            .for("share");
+          if (row?.status !== "waiting_approval" && row?.status !== "waiting_input") return false;
+          await suspendedByBridge(row.status, deltas.lastText(), deltas.text() ? deltas : undefined);
+          return true;
+        };
         if (turnPlan.kind !== "model") {
           // What the bridge kept during this turn (cards, a reaction) is the engine's now.
           const bridged = await takeBridgeResult(db, run.id).catch(() => ({ effects: null, calls: 0 }));
@@ -7393,24 +7847,19 @@ async function executeRunInner(
           heardSaidNow(transcript, saidBefore);
           if (!callsCounted) transcript.executedCalls = (transcript.executedCalls ?? 0) + ownExecutedNow();
           transcript.executedCalls = (transcript.executedCalls ?? 0) + bridged.calls;
-          // A bridged call paused the run before the brain failed: the run waits for the person, with the
-          // pending calls the bridge wrote (no fallback, no failure; the decision resumes the session).
-          const [row] = await db.select({ status: agentRuns.status }).from(agentRuns).where(eq(agentRuns.id, run.id));
-          if (row?.status === "waiting_approval" || row?.status === "waiting_input") {
-            return suspendedByBridge(row.status, deltas.lastText(), deltas.text() ? deltas : undefined);
-          }
+          if (await pausedByBridge()) return;
+          if (taking && error instanceof BrainFailure && error.code === "turn_gone") return turnGone();
         }
-        // Only while the run is running: never over the pending calls of a bridged pause.
-        await db
-          .update(agentRuns)
-          .set({ transcript: storedTranscript(transcript), updatedAt: new Date() })
-          .where(and(eq(agentRuns.id, run.id), eq(agentRuns.status, "running")))
-          .catch(() => {});
+        // Taken over, then it failed as any turn does: whatever comes next starts a turn of its own.
+        delete transcript.reattach;
+        taking = false;
+        await saveWhileRunning(transcript).catch(() => {});
         // Tools already ran in this computer turn (their side effects happened; they aren't in the
         // transcript): no retried job may redo the turn from scratch,
-        // they would run them again. Post what the brain said and what it did instead, and end the run there.
+        // they would run them again. Its session goes on with it, once; else what the brain said and did is posted
+        // and the run ends there.
         if (turnPlan.kind !== "model") {
-          const executed = await executedSince(db, run.id, turnStepSeq, executedNow);
+          let executed = await executedSince(db, run.id, turnStepSeq, executedNow);
           // A full disk there fails every turn the same way, a wait for the computer included: only freeing space helps.
           if (error instanceof BrainFailure && saysDiskFull(error.message)) return fail(DISK_FULL);
           // The computer dropped mid-turn: the turn resumes there when it is back (its session keeps what it did).
@@ -7453,6 +7902,12 @@ async function executeRunInner(
             }
             if (platform) return fail(COMPUTER_RECOVERING);
           }
+          await endTurnCalls(error);
+          // One that paused the run since the look above. None can from here on: its token is dead.
+          if (await pausedByBridge()) return;
+          // In this order: a call that ends between the two is in both, never in neither.
+          const unended = await openSince(turnStepSeq, ownOpen.values());
+          executed = await executedSince(db, run.id, turnStepSeq, executedNow);
           // The sign-in or its endpoint refused the agent's model before anything ran (Codex's ChatGPT list, a model
           // the account can't use, one that doesn't exist there): the rest of the run goes on the CLI's default, once,
           // in a fresh session, the conversation so far in its first prompt (`modelUnavailable`).
@@ -7498,6 +7953,23 @@ async function executeRunInner(
             await saveTranscript(db, transcript);
             later(() => addRunStep(db, run, "context", { toolsRetried: true }));
             continue;
+          }
+          // Its session can't hold the work anymore. The run leaves that session either way, so no later turn picks it
+          // up; the first time it goes on in a fresh one. A mission's session is the mission's to keep.
+          if (error instanceof BrainFailure && contextFull(error.message) && plan.session && !plan.missionId) {
+            const fresh = Bun.randomUUIDv7();
+            await db.update(agentRuns).set({ brainSessionId: fresh }).where(eq(agentRuns.id, run.id));
+            if (!transcript.contextFull) {
+              const before = transcript.interruptedTurn?.executed ?? [];
+              cutTurnRan = [...new Set([...cutTurnRan, ...before, ...executed.map((c) => c.label)])];
+              transcript.contextFull = [...new Set(await doneInRun())].slice(-60);
+              delete transcript.interruptedTurn;
+              plan = { ...plan, session: { ...plan.session, id: fresh, resume: false } };
+              nextPrompt = prompt;
+              await saveTranscript(db, transcript);
+              later(() => addRunStep(db, run, "context", { contextFull: true }));
+              continue;
+            }
           }
           // A code session's worktree gone from its computer: the session says so and its retry makes it again.
           if (gone && plan.session?.codeSession)
@@ -7546,16 +8018,68 @@ async function executeRunInner(
           // The right hand's CLI killed at a tool of its own (ADR 0137 §4): nothing of that turn is posted, only its
           // DM's line (`brainUnavailable`), whatever it did through the bridge before.
           const killed = isRightHand(agent) && error instanceof BrainFailure && error.code === "tools_not_locked";
-          if (executed.length > 0 && !killed) {
+          const cut = transcript.interruptedTurn;
+          const cause = brainFailure?.cause;
+          // A computer or a sign-in that refuses isn't a crash: another try changes nothing.
+          const unavailable = error instanceof BrainFailure && UNAVAILABLE_CODES.has(error.code);
+          // With nothing finished, one of these (or a turn taken over, whose calls only another server was told of)
+          // keeps the request from being sent again as if nothing ran.
+          const open = unavailable && executed.length === 0 ? [] : unended;
+          // Sent on once already and stopped again before it did anything: its first turn's work still stands. A
+          // provider or a network that is down for now is waited out below instead.
+          const stoppedAgain =
+            transcript.routineResumed === true &&
+            cut !== undefined &&
+            error instanceof BrainFailure &&
+            !unavailable &&
+            cause !== "network" &&
+            cause !== "provider_transient";
+          const mayHaveRun = open.length > 0 || (takenOver && !unavailable);
+          if ((executed.length > 0 || mayHaveRun || stoppedAgain) && !killed) {
             const failure =
               error instanceof BrainFailure
                 ? { code: error.code, message: error.message }
                 : { code: "brain_failed", message: error instanceof Error ? error.message : String(error) };
-            const names = [...new Set(executed.map((c) => c.name))];
-            // Nobody asks a routine's run again: cut once, it goes on in its session like a dropped computer's turn
-            // (a runner still holding the turn hands it over, its calls wait meanwhile on `bridge.reconnecting`).
-            if (machineId && run.background && !transcript.routineResumed && (await routineOfRun(db, run))) {
+            const names = [
+              ...new Set([
+                ...(cut?.executed ?? []).map((label) => label.split(" (")[0] ?? label),
+                ...executed.map((c) => c.name),
+              ]),
+            ];
+            const mayGoOn =
+              plan.session &&
+              !transcript.routineResumed &&
+              !transcript.scriptAsked &&
+              !contextFull(failure.message) &&
+              !modelUnavailable({ message: failure.message, ...(cause ? { cause } : {}) });
+            /** No call may have taken effect with nobody knowing: none in flight, and `open` would name it. */
+            const allKnown =
+              mayGoOn &&
+              open.length === 0 &&
+              working.size === 0 &&
+              !takenOver &&
+              TELLS_EVERY_START.has(turnPlan.kind) &&
+              ((await runnerThen)?.protocol ?? 0) >= CALLS_TOLD_PROTOCOL;
+            // Cut once, it goes on in its session. Else a person decides, except for a routine's run, which nobody
+            // would ask again.
+            const goesOn =
+              mayGoOn && ((allKnown && !unavailable) || (run.background && (await routineOfRun(db, run)) !== null));
+            if (goesOn && plan.session) {
+              const asked = cut?.prompt ?? prompt;
               transcript.routineResumed = true;
+              transcript.cutSaid = deltas.lastText();
+              transcript.interruptedTurn = {
+                prompt: allKnown ? asked : `${asked}\n\n${outcomeUnknown(open)}`,
+                executed: [...new Set([...(cut?.executed ?? []), ...executed.map((c) => c.label)])],
+                drops: cut?.drops ?? 0,
+                ...(cut?.early ? { early: cut.early } : {}),
+                cause: "crash",
+              };
+              if (!(await saveWhileRunning(transcript))) {
+                if (await pausedByBridge()) return;
+                if (await isCanceled()) return stopCanceled(deltas.text(), deltas.answer());
+                throw new PermanentJobError("run changed state while executing");
+              }
               await addRunStep(db, run, "error", {
                 reason: "brain_interrupted",
                 code: failure.code,
@@ -7563,10 +8087,17 @@ async function executeRunInner(
                 executed: names,
                 resumed: true,
               });
-              const labels = executed.map((c) => c.label);
-              return waitForDroppedComputer(turnPlan.kind, machineId, prompt, labels, false, false);
+              plan = { ...plan, session: { ...plan.session, resume: true } };
+              nextPrompt = interruptedTurnPrompt(
+                transcript.interruptedTurn,
+                null,
+                await cutTurnContext(db, run).catch(() => null),
+              );
+              carried = nextPrompt;
+              continue;
             }
-            return interruptedAfterTools(turnPlan.kind, failure, names, deltas.lastText());
+            const said = deltas.lastText() || (executed.length === 0 ? (transcript.cutSaid ?? "") : "");
+            return interruptedAfterTools(turnPlan.kind, failure, names, said, open);
           }
         }
         // No internet for its computer (ADR 0237, amended 2026-12-10): the computer it borrows from carries nothing,
@@ -7725,6 +8256,12 @@ async function executeRunInner(
           const line = rateLimited(error) ? keyLineOf(thinker) : undefined;
           if (retryableOutage(error) && (await parkOutage(error, line))) return;
           options.failed?.(error);
+          // Sent on after a crash, and its provider never came back: what the turn before did is still to be told.
+          const cut = transcript.interruptedTurn;
+          if (turnPlan.kind !== "model" && error instanceof BrainFailure && transcript.routineResumed && cut) {
+            const names = [...new Set(cut.executed.map((label) => label.split(" (")[0] ?? label))];
+            return interruptedAfterTools(turnPlan.kind, error, names, transcript.cutSaid ?? "");
+          }
           if (error instanceof ProviderError || error instanceof BrainFailure)
             return fail(gaveUp(error, turnPlan.account));
           // Neither the provider's nor the computer's: the run's catch words it as ours.
@@ -7754,7 +8291,10 @@ async function executeRunInner(
       }
       await deltas.flush();
       // The key answered a turn: from here the transcript is its own, and the run stays with it.
-      if (turnPlan.kind === "model") standIn = null;
+      if (turnPlan.kind === "model") {
+        standIn = null;
+        keyFromStart = false;
+      }
       if (transcript.outage?.noteId) await outageOver(transcript.outage.noteId).catch(() => {});
       if (transcript.noInternet) {
         const { key, machineId } = transcript.noInternet;
@@ -7829,30 +8369,33 @@ async function executeRunInner(
           ...own.map((c) => callLine(c.name, c.input, c.result)),
           // More than the judge reads (`triedCalls`), so it can tell it how many earlier ones it doesn't see.
         ].slice(-60);
-      // Independent writes in parallel (different rows).
-      const [counted] = await Promise.all([
-        db
-          .update(agentRuns)
-          .set({ turns: sql`${agentRuns.turns} + 1` })
-          .where(eq(agentRuns.id, run.id))
-          .returning(),
-        addRunStep(db, run, "model_call", {
-          model: result.model,
-          ...(ranItself > 0 ? { executed: ranItself } : {}),
-          ...(toolSearches > 0 ? { toolSearches } : {}),
-          stopReason: result.stopReason,
-          usageRecordId: result.usageRecordId,
-          costNanoUsd: result.costNanoUsd,
-          ...result.usage,
-          thinking: result.thinking,
-          turn,
-          ...(narration ? { narration: cutText(narration, 4000) } : {}),
-        }),
-      ]);
-      if (counted[0]) run = counted[0];
+      const [counted] = await db
+        .update(agentRuns)
+        .set({ turns: sql`${agentRuns.turns} + 1` })
+        .where(eq(agentRuns.id, run.id))
+        .returning();
+      if (counted) run = counted;
       // A computer brain's call through the bridge paused the run during the turn: it waits now.
-      if (turnPlan.kind !== "model" && (run.status === "waiting_approval" || run.status === "waiting_input")) {
-        return suspendedByBridge(run.status, turnText, deltas.text() ? deltas : undefined);
+      const pausedAs =
+        turnPlan.kind !== "model" && (run.status === "waiting_approval" || run.status === "waiting_input")
+          ? run.status
+          : null;
+      await addRunStep(db, run, "model_call", {
+        model: result.model,
+        ...(ranItself > 0 ? { executed: ranItself } : {}),
+        ...(toolSearches > 0 ? { toolSearches } : {}),
+        stopReason: result.stopReason,
+        usageRecordId: result.usageRecordId,
+        costNanoUsd: result.costNanoUsd,
+        ...result.usage,
+        thinking: result.thinking,
+        turn,
+        ...(narration ? { narration: cutText(narration, 4000) } : {}),
+        // Its work goes on after the pause: a restart then still tells the agent what this turn did.
+        ...(pausedAs ? { paused: true } : {}),
+      });
+      if (pausedAs) {
+        return suspendedByBridge(pausedAs, turnText, deltas.text() ? deltas : undefined);
       }
 
       // Canceled while the model answered: its tool calls never run. A shutdown ends the step below instead: its
@@ -7926,7 +8469,8 @@ async function executeRunInner(
         for (const group of groups) {
           // Canceled during a tool, or the server is shutting down: the rest never run.
           if (signal.aborted) break;
-          const ran = await mapInBatches(group, PARALLEL_READS, async (use) => {
+          const atOnce = group.every((use) => WEB_READ_TOOLS.has(use.name)) ? PARALLEL_WEB_READS : PARALLEL_READS;
+          const ran = await mapInBatches(group, atOnce, async (use) => {
             if (signal.aborted) return null;
             try {
               const outcome = await invokeWithChip(toolScope, use);
@@ -8079,12 +8623,19 @@ async function executeRunInner(
         // posts by itself (ADR 0053 §5): its cards speak for it.
         const text = withoutSaidNow(stripSentinel(turnText), t.saidNow);
         const spoken = run.background ? "" : asks.length > 0 ? text : pauseLead(text);
-        const said = await heldWords(repeatsLastPost(spoken) ? "" : spoken);
+        const { said, mark } = await pauseWords(repeatsLastPost(spoken) ? "" : spoken, asks.length > 0);
         // Its cards are its next step: a reply held for its wording no longer stands in for an answer.
         delete t.heldWording;
         delete t.workDraft;
         const posted = await db.transaction(async (tx) => {
-          const lead = said ? await post(tx, replyThreadId, said, withFallback(t, takeMemoryUpdates(t))) : null;
+          // Its email went to Spam while it worked, and what it asked was taken back: no card is posted for that.
+          if (mailFed(behindIt)) {
+            await lockWorkspaceMail(tx, run.orgId);
+            if (await isCut(tx, run.id)) return null;
+          }
+          const lead = said
+            ? await post(tx, replyThreadId, said, withFallback(t, { ...takeMemoryUpdates(t), ...mark }))
+            : null;
           // The cards, the same way a computer brain's bridged call posts them (`postPauseCards`).
           const pause = await postPauseCards(tx, run, {
             approvals: waiting,
@@ -8103,6 +8654,10 @@ async function executeRunInner(
           if (!suspended) throw new PermanentJobError("run changed state while executing");
           return { lead, pause };
         });
+        if (!posted) {
+          delete transcript.pending;
+          continue;
+        }
         prof.mark("persist");
         if (posted.lead) {
           const [view] = await withWikiLinks(db, run.orgId, [messageView(posted.lead)]);
@@ -9105,6 +9660,7 @@ function brainTurnOf(
     personWaiting?: boolean;
     inCall?: boolean;
     unattended?: boolean;
+    reattach?: boolean;
   } = {},
 ): ComputerTurn {
   const model = plan.kind === "model" ? agent.model : plan.model;
@@ -9116,6 +9672,8 @@ function brainTurnOf(
     // The turn that starts the session taking over from a lost one reads why, whole; its later turns don't.
     const lost: ContextBlock[] =
       t.sessionLost && !plan.session?.resume ? [{ turn: true, found: true, text: sessionLostNote(t.sessionLost) }] : [];
+    if (t.contextFull && !plan.session?.resume)
+      lost.push({ turn: true, found: true, text: contextFullNote(t.contextFull) });
     // A session resumed with other tools or lines here than it last read: those again, rather than a new session.
     const read = plan.session?.resume ? plan.session.partsRead : undefined;
     const again = read === undefined ? "" : changedForSession(t.system, read, plan.session?.refreshRead);
@@ -9167,6 +9725,7 @@ function brainTurnOf(
     tools: tools.map((d) => (isStableTool(d) ? { ...brainToolOf(d), stable: true } : brainToolOf(d))),
     ...(model ? { model } : {}),
     ...(plan.session ? { session: sessionSent(plan.session, t.sessionLost) } : {}),
+    ...(options.reattach ? { reattach: true as const } : {}),
     ...(plan.account ? { account: plan.account } : {}),
     ...(plan.effort ? { effort: plan.effort } : {}),
     ...(plan.thinking ? { thinking: plan.thinking } : {}),
@@ -9374,7 +9933,7 @@ async function thinkOnce(
         // After a `limit`, whatever ended the turn was the plan's refusal. Without one, only before anything ran: the
         // words of a later failure can be a command's own.
         const untouched = executedCount === 0 && toolCalls.length === 0;
-        if (limit) throw limitFailure(event.message, event.worked);
+        if (limit && event.code !== "turn_left") throw limitFailure(event.message, event.worked);
         if (event.code === "claude_failed" && untouched && hooks.refusedByPlan?.(event.message))
           throw limitFailure(event.message, false);
         throw new BrainFailure(
@@ -9494,6 +10053,21 @@ async function lastStepSeq(db: Executor, runId: string): Promise<number> {
   return Number(row?.seq ?? 0);
 }
 
+/** Where the run's unfinished turn began: after its last finished one, or the last time a cut one was sent again. */
+async function turnStartSeq(db: Executor, runId: string): Promise<number> {
+  const { seq, kind, data } = schema.agentRunSteps;
+  const [row] = await db
+    .select({ seq: sql<number>`coalesce(max(${seq}), 0)` })
+    .from(schema.agentRunSteps)
+    .where(
+      and(
+        eq(schema.agentRunSteps.runId, runId),
+        sql`(${kind} = 'model_call' or (${kind} = 'error' and ${data}->>'reason' in ('recovered', 'brain_dropped', 'brain_interrupted', 'usage_wait')))`,
+      ),
+    );
+  return Number(row?.seq ?? 0);
+}
+
 /**
  * The tools a computer-brain turn already ran: the bridge's successful calls
  * after `fromSeq` (the gateway records a `tool_call` and a `tool_result` step
@@ -9557,33 +10131,38 @@ function executedLabel(name: string, input: unknown): string {
 export interface CutTurnContext {
   said: string[];
   heard: string[];
+  /** Its answers people already read (`answerNow`), each cut to `CUT_RESULT_CHARS`. */
+  posted: string[];
   results: string[];
 }
 
-/** The most call results a resumed turn reads again, each cut to `CUT_RESULT_CHARS`: its prompt stays short. */
+/** The latest call results a resumed turn reads again, each cut to `CUT_RESULT_CHARS`: its prompt stays short. */
 const CUT_RESULTS_MAX = 8;
 const CUT_RESULT_CHARS = 300;
 
 /**
  * What the turns cut since the run's last finished one left, from its steps (a finished turn writes a `model_call`
- * step, a cut one never does): its lines on the way (`say_now`, the ones posted), the messages people sent that it
- * read mid-turn (live steering) and what its calls through the bridge returned. The session the turn comes back in
- * may have kept none of it (its CLI died with the turn), and a posted line is a promise people still wait on. A
- * result from outside (a page, a mail) or of a confidential thread is never written back into the prompt.
+ * step, a cut one never does, and one that paused for a person marks its own `paused`): its lines on the way
+ * (`say_now`, the ones posted, and one the cut left open: it may be out), the messages people sent that it read mid-turn (live steering), the answers it posted
+ * and what its calls through the bridge returned. The session the turn comes back in may have kept none of it (its CLI
+ * died with the turn), and a posted line is a promise people still wait on. A result from outside (a page, a mail) or
+ * of a confidential thread is never written back into the prompt.
  */
 async function cutTurnContext(db: Executor, run: Pick<AgentRun, "id" | "orgId" | "workId">): Promise<CutTurnContext> {
   const steps = schema.agentRunSteps;
   const [last] = await db
     .select({ seq: sql<number | null>`max(${steps.seq})` })
     .from(steps)
-    .where(and(eq(steps.runId, run.id), eq(steps.kind, "model_call")));
+    .where(
+      and(eq(steps.runId, run.id), eq(steps.kind, "model_call"), sql`${steps.data}->>'paused' is distinct from 'true'`),
+    );
   const rows = await db
     .select({ kind: steps.kind, data: steps.data })
     .from(steps)
     .where(
       and(
         eq(steps.runId, run.id),
-        inArray(steps.kind, ["tool_call", "tool_result", "context"]),
+        inArray(steps.kind, ["tool_call", "tool_result", "context", "message"]),
         sql`${steps.seq} > ${Number(last?.seq ?? 0)}`,
       ),
     )
@@ -9592,10 +10171,20 @@ async function cutTurnContext(db: Executor, run: Pick<AgentRun, "id" | "orgId" |
   const said: string[] = [];
   const heardIds = new Set<string>();
   const results: string[] = [];
+  const posted: string[] = [];
+  const saying = new Map<string, string>();
   for (const { kind, data } of rows) {
     const id = typeof data.toolUseId === "string" ? data.toolUseId : null;
     if (kind === "tool_call") {
       if (id) inputs.set(id, data.input);
+      const line = isSayNow(String(data.name)) ? sayNowText((data.input as { text?: unknown } | null)?.text) : "";
+      if (id && line) saying.set(id, line);
+      continue;
+    }
+    if (id) saying.delete(id);
+    if (kind === "message") {
+      const message = typeof data.messageId === "string" ? await getMessage(db, run.orgId, data.messageId) : null;
+      if (message?.body) posted.push(cutMarked(message.body.replace(/\s+/g, " ").trim(), CUT_RESULT_CHARS));
       continue;
     }
     if (kind === "context") {
@@ -9610,14 +10199,19 @@ async function cutTurnContext(db: Executor, run: Pick<AgentRun, "id" | "orgId" |
       continue;
     }
     if (data.external === true || extra.outside === true || extra.confidential === true) continue;
-    if (results.length < CUT_RESULTS_MAX && typeof data.content === "string") {
+    if (typeof data.content === "string") {
       const text = cutMarked(data.content.replace(/\s+/g, " ").trim(), CUT_RESULT_CHARS);
       results.push(`${executedLabel(data.name, id ? inputs.get(id) : undefined)}: ${text}`);
     }
   }
   const heard =
     heardIds.size > 0 ? await renderSteered(db, run.orgId, [...heardIds], { workId: run.workId ?? null }) : [];
-  return { said, heard: heard.map((m) => m.text), results };
+  return {
+    said: [...said, ...saying.values()],
+    heard: heard.map((m) => m.text),
+    posted,
+    results: results.slice(-CUT_RESULTS_MAX),
+  };
 }
 
 /** Identity of a run for tool access from outside the model loop (the runner MCP bridge). */
@@ -10032,18 +10626,21 @@ const LIFTS_QUESTION = new Set(["asked", "judged", "ask_long"]);
 /**
  * The quiet notes on a reply: Fast was refused and it came at standard speed (`meta.speedFallback`, the apps say so
  * under the reply), the plan refused the model "Automático" picked (`meta.modelStandIn`), or it thought on another
- * computer because its own was full or away (`meta.spilled`, ADR 0233).
+ * computer because its own was full or away (`meta.spilled`, ADR 0233), or went on with another account at its plan's
+ * limit (`meta.wentOn`: the account it moved to, as the run's details name it, ADR 0041 §6).
  */
 const withFallback = (t: Transcript, meta: Record<string, unknown> | undefined) => {
   const spilled = t.spill?.toName
     ? { to: t.spill.toName, from: t.spill.fromName ?? null, cause: t.spill.cause ?? "full" }
     : null;
-  return t.speedFallback || t.modelStandIn || spilled
+  const wentOn = t.accountSwitch?.to;
+  return t.speedFallback || t.modelStandIn || spilled || wentOn
     ? {
         ...(meta ?? {}),
         ...(t.speedFallback ? { speedFallback: true } : {}),
         ...(t.modelStandIn ? { modelStandIn: t.modelStandIn } : {}),
         ...(spilled ? { spilled } : {}),
+        ...(wentOn ? { wentOn } : {}),
       }
     : meta;
 };
@@ -10051,10 +10648,12 @@ const withFallback = (t: Transcript, meta: Record<string, unknown> | undefined) 
 /**
  * The conversation a "Continuar" run starts from: the stopped run's messages (what it wrote
  * before the stop is in them), calls it never ran closed as not run, and `line` from the person.
- * Everything in it was already shown, so nothing of it is posted again.
+ * Everything in it was already shown, so nothing of it is posted again. `cut`: no person stopped it, it was cut off
+ * while a call may have been running, so nothing says that call didn't happen.
  */
-export function continuedTranscript(stopped: Transcript, line: string): Transcript {
+export function continuedTranscript(stopped: Transcript, line: string, cut = false): Transcript {
   const t: Transcript = {
+    goesOn: true,
     system: stopped.system,
     messages: structuredClone(stopped.messages),
     ...(stopped.savedTools ? { savedTools: structuredClone(stopped.savedTools) } : {}),
@@ -10084,7 +10683,9 @@ export function continuedTranscript(stopped: Transcript, line: string): Transcri
       content: unanswered.map((toolUseId) => ({
         type: "tool_result" as const,
         toolUseId,
-        content: "Not run: a person stopped you before it ran.",
+        content: cut
+          ? "You were cut off before its result came: it may have run. Check before doing it again."
+          : "Not run: a person stopped you before it ran.",
         isError: true,
       })),
     });
@@ -10227,7 +10828,11 @@ async function lastPersonAmong(
   if (ids.length === 0) return null;
   const quoted = sql`${messages.meta} #>> '{replyTo,author,type}'`;
   const [row] = await db
-    .select({ userId: messages.authorUserId, messageId: messages.id, typed: ownTypedSql() })
+    .select({
+      userId: messages.authorUserId,
+      messageId: messages.id,
+      typed: asksAsPersonSql(),
+    })
     .from(messages)
     .where(
       and(

@@ -179,10 +179,13 @@ export const caches = {
    * The ask out loud behind a message (`callAskBehind`; `later`: through another agent's reply), null for any other:
    * written once, read by each tool list of its run.
    */
-  callAsks: new TtlCache<{ callId: string; personId: string | null; agentId: string; later: boolean } | null>(
-    3600_000,
-    20_000,
-  ),
+  callAsks: new TtlCache<{
+    callId: string;
+    personId: string | null;
+    agentId: string;
+    askedAt: Date;
+    later: boolean;
+  } | null>(3600_000, 20_000),
   /** Runs whose screen went on in their call already (`callScreenInUse`), until it leaves the tile (`callScreenIdle`). */
   callScreens: new TtlCache<true>(6 * 3600_000, 2000),
   /**
@@ -190,6 +193,8 @@ export const caches = {
    * and a reset, which ends it, forgets the workspace (`invalidateOrg`).
    */
   rightHands: new TtlCache<boolean>(TTL_MS, 20_000),
+  /** `${orgId}:${channelId}` → whether it has a coding session agents can read; dropped as one starts or is mentioned. */
+  codingSessionsHere: new TtlCache<boolean>(TTL_MS, 20_000),
   /** Runs that read outside content (`runReadOutside`): only `true` is kept, since it never turns false. */
   readOutsideRuns: new TtlCache<true>(3600_000, 20_000),
   /** The workspace's devices by name (`deviceRoster`): a run's prompt and its tool lists read it once. */

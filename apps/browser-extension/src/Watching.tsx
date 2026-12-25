@@ -27,7 +27,7 @@ export function whenSaid(when: When, was: string) {
   return `${t(when.kind)} ${like && was.length <= 20 ? was.replace(like.text, number) : number}`;
 }
 
-/** What to look at, when it is news and how often (ADR 0335 §6): ready to start as it opens. */
+/** What to look at, when it is news and how often (ADR 0341 §6): ready to start as it opens. */
 export function WatchCard({
   found,
   busy,

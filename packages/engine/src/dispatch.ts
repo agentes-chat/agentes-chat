@@ -19,7 +19,7 @@ import { audienceSql } from "./audience";
 import { personOfMessage, routinePostRun, runAuthorityById, samePrincipal } from "./authority";
 import { callAskBehind } from "./calls/asked";
 import { agentLineRank, frontOfLine } from "./computer-queue";
-import { dmAgents, isAgentOnlyDm } from "./dms";
+import { dmAgents, inAgentOnlyDm, isAgentOnlyDm } from "./dms";
 import { getMessage, type Message } from "./messages";
 import { callAskOf, isSelfWake } from "./notices";
 import { enqueue } from "./outbox";
@@ -208,6 +208,8 @@ export async function startOrJoinRun(
           eq(agentRuns.channelId, message.channelId),
           inArray(agentRuns.status, [...ACTIVE_RUN_STATUSES]),
           eq(agentRuns.background, false),
+          // One whose email went to Spam goes no further.
+          eq(agentRuns.mailSetAside, false),
           sql`not ${parkedLong(sql`${agentRuns}`)}`,
           // A person's message never goes to background work at work: a reply turn answers it. An agent's waits for
           // the end of one that leaves this conversation to the agent's other runs (below).
@@ -238,12 +240,13 @@ export async function startOrJoinRun(
       // A run at work takes it before background work it would wait for.
       .orderBy(sql`${keepsThread} desc`, sql`${agentRuns.createdAt} desc`)
       .limit(10);
+    const writer = active.length > 0 ? await writerFor(tx, message, agentId) : null;
     /** Work asked out loud in the same call by someone else, under way (below). */
     let ahead: string | null = null;
     for (const run of active) {
       if (
         run.triggerMessageId === message.id ||
-        (await holdsMessages(tx, run, message.authorUserId)) ||
+        (await holdsMessages(tx, run, writer)) ||
         (callAsk && run.status === "waiting_input" && (await parkedOutsideCall(tx, run.id, callAsk.callId))) ||
         !(await mayJoin(tx, message, run.id))
       ) {
@@ -330,6 +333,21 @@ export async function startOrJoinRun(
     maxAttempts: 4,
   });
   return { created: run };
+}
+
+/**
+ * Who wrote a message, for a question put to one person (`holdsMessages`): another agent's message doesn't answer it
+ * either, except in the agents' own DMs, where what it asks waits its turn (null).
+ */
+export async function writerFor(
+  db: Executor,
+  message: Pick<Message, "orgId" | "channelId" | "authorUserId" | "authorAgentId">,
+  agentId: string,
+): Promise<string | null> {
+  if (message.authorUserId || !message.authorAgentId || message.authorAgentId === agentId) return message.authorUserId;
+  return (await inAgentOnlyDm({ db, orgId: message.orgId, channelId: message.channelId }))
+    ? null
+    : message.authorAgentId;
 }
 
 /**

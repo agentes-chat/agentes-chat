@@ -115,7 +115,7 @@ during installation or an update. Group names and colors follow the browser's ow
 - The extension works on regular web pages in a normal profile. Browser settings, extension stores, the
   connected app and private windows are excluded. Controls in embedded frames, closed shadow trees and
   sites that require a physical input event may need you to take over. See [ADR 0303](../../docs/adr/0303-personal-browser-devices.md),
-  [ADR 0304](../../docs/adr/0304-browser-autonomy.md) and [ADR 0335](../../docs/adr/0335-the-conversation-beside-the-page.md).
+  [ADR 0304](../../docs/adr/0304-browser-autonomy.md) and [ADR 0341](../../docs/adr/0341-the-conversation-beside-the-page.md).
 
 ## Build
 

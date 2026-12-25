@@ -1,5 +1,5 @@
 /**
- * Music as an agent writes it for an instrument that a page draws (ADR 0335 §7): bars parted by `|`, with their notes in
+ * Music as an agent writes it for an instrument that a page draws (ADR 0341 §7): bars parted by `|`, with their notes in
  * a row. Read the same on both sides of the link. The page plays it by itself, for no model answers as fast as a beat.
  */
 

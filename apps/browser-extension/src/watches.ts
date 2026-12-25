@@ -3,7 +3,7 @@ import type { Found } from "./usePageTools";
 import { reached, type When } from "./value";
 
 /**
- * A value on a page this browser looks at by itself (ADR 0335 §6). It lives here and nowhere else: the server learns of
+ * A value on a page this browser looks at by itself (ADR 0341 §6). It lives here and nowhere else: the server learns of
  * it only when it reaches what the person asked, or can no longer be seen.
  */
 export interface Watch {

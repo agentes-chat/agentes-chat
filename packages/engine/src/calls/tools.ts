@@ -1,32 +1,39 @@
-import { type VoiceService, VoiceServiceError, type VoiceWord } from "@agenteschat/adapters";
+import { type CallPace, type VoiceService, VoiceServiceError, type VoiceWord } from "@agenteschat/adapters";
 import { and, type Database, type Executor, eq, isNull, ne, schema } from "@agenteschat/db";
 import { getAgentCached } from "../agents";
 import { agentUsesScreen, browserOnDesktop, endCallControls, openHandoffOn } from "../browser/handoff";
 import { runBrowserProfile } from "../browser/profiles";
 import { agentBrowserPage, openAgentBrowser } from "../browser/tools";
 import { caches } from "../cache";
+import { dmsSpent, oneMember } from "../chat-tools";
 import { ConflictError, ForbiddenError, NotFoundError, ValidationError } from "../errors";
 import { clockOf } from "../format";
 import { callWhenBack, type MachineCaller } from "../machine-hub";
 import { getMachine } from "../machines";
+import { setNoticePref } from "../notice-prefs";
+import { place } from "../places";
 import { typedPersonBehindCall } from "../requester";
 import { machineScope, type RunRef, screenPersonOf, toolMachineId } from "../right-hand-seats";
 import { REQUEST_PERMISSION_TOOL } from "../tools/permission";
 import type { ToolContext, ToolDefinition, ToolOutput, ToolSource } from "../tools/types";
 import { untrustedBlock } from "../untrusted";
-import { callAskBehind, otherWork } from "./asked";
+import { closedReasons, type NotCalled, RING_REASON_CHARS, startAgentCall } from "./agent-rings";
+import { askedBeforeGuest, callAskBehind, otherWork } from "./asked";
 import { type CallsEngine, inviteByName } from "./bridge";
 import {
+  agentCallsOn,
   CALL_SCREEN_OFF_JOB,
   type CallsDeps,
-  callFor,
-  callView,
+  callHere,
+  callViewFor,
   outsideMeetingOf,
   publishCall,
   screenStopped,
   setScreenBy,
 } from "./calls";
 import { callControls, requireInCallWith } from "./control";
+import { tellNow } from "./now";
+import { changedAs, keepPace } from "./pace";
 import { callChannel, callTranscript, markedLine } from "./recap";
 
 const { agents, agentRuns, calls, callParticipants } = schema;
@@ -54,10 +61,21 @@ export function callTranscriptTool(readable: (ctx: ToolContext) => Promise<{ cha
       const callId = typeof input.call_id === "string" ? input.call_id.trim() : "";
       if (!/^[0-9a-f-]{36}$/i.test(callId)) return notFound;
       const channelId = await callChannel(ctx.db, ctx.orgId, callId);
-      if (!channelId || !(await readable(ctx)).channels.includes(channelId)) return notFound;
+      if (!channelId) return notFound;
+      // Whoever asked for this run in an outside meeting heard it, wherever the run is. A guest of a direct call reads
+      // nothing of it: what was said before they came is the conversation's.
+      const heard =
+        (await callAskBehind(ctx.db, ctx))?.callId === callId &&
+        (await outsideMeetingOf(ctx.db, { id: callId, orgId: ctx.orgId })) !== null;
+      if (!heard && !(await readable(ctx)).channels.includes(channelId)) return notFound;
       const lines = await callTranscript(ctx.db, ctx.orgId, callId);
       if (lines.length === 0) return { content: "Nothing was heard in this call." };
-      const text = lines.map((l) => `[${clockOf(l.startMs / 1000)}] ${l.speaker}: ${markedLine(l)}`).join("\n");
+      const text = lines
+        .map((l) => {
+          const who = l.name ? `${l.name}${l.outside ? " (not recognised)" : ""}` : l.speaker;
+          return `[${clockOf(l.startMs / 1000)}] ${who}: ${markedLine(l)}`;
+        })
+        .join("\n");
       return { content: untrustedBlock("call transcript", text, 60_000) };
     },
   };
@@ -106,6 +124,10 @@ async function liveCallOf(
     .limit(1);
   return live ?? null;
 }
+
+/** The call a run may act in: its conversation's, or the one its work was asked in (a guest's, in their own conversation). */
+const callAt = async (ctx: ToolContext) =>
+  (await liveCallOf(ctx.db, ctx.orgId, ctx.agentId, { channelId: ctx.channelId })) ?? (await askedCallOf(ctx.db, ctx));
 
 /** Whether the agent is in a live call now, in any conversation. */
 export const agentInCall = async (db: Executor, orgId: string, agentId: string) =>
@@ -182,11 +204,11 @@ export async function somethingToShow(
  * The page already open on a screen that just went up, for the agent's spoken answers: opened before the call, or by a
  * person, no work of the agent's for the call says it (`callPage`).
  */
-async function tellOpenPage(deps: Pick<CallsDeps, "hub" | "voice">, at: CallScreenAt, callId: string) {
+async function tellOpenPage(deps: Pick<CallsDeps, "db" | "hub" | "voice">, at: CallScreenAt, callId: string) {
   if (!deps.hub || !(await agentUsesScreen(at.db, at.orgId, at.agentId))) return;
   const desktop = await desktopOf(deps.hub, at);
   const page = desktop && (await agentBrowserPage(deps.hub, desktop.machineId, desktop.scope));
-  if (page) await deps.voice.agentNow(at.orgId, callId, at.agentId, { page });
+  if (page) await tellNow(deps, { ...at, callId }, null, { page });
 }
 
 /**
@@ -302,6 +324,11 @@ export async function callScreenInUse(
     shownRuns.delete(ctx.runId);
     return;
   }
+  // Asked before a guest came in, it is the conversation's: it never puts itself in front of them.
+  if (await askedBeforeGuest(ctx.db, live.id, ctx)) {
+    shownRuns.delete(ctx.runId);
+    return;
+  }
   if (!(await setScreenBy(ctx.db, live.id, ctx.agentId, "work"))) return;
   await voice.shareAgent(ctx.orgId, live.id, ctx.agentId, true);
   // Asked off while it was turning on.
@@ -325,7 +352,7 @@ export async function callScreenIdle(
   shownRuns.delete(input.runId);
   const live = await liveCallOf(deps.db, input.orgId, input.agentId, { id: input.callId });
   if (live?.screenBy !== "work" || (await callControls(deps.db, live.id)).has(input.agentId)) return;
-  if (await otherWork(deps.db, { ...input, channelId: live.channelId })) return;
+  if (await otherWork(deps.db, input, true)) return;
   await deps.voice.shareAgent(input.orgId, input.callId, input.agentId, false);
   await setScreenBy(deps.db, input.callId, input.agentId, null);
 }
@@ -342,7 +369,7 @@ export async function stopAgentScreen(
   callId: string,
   agentId: string,
 ) {
-  const { call, channel } = await callFor(deps, userId, orgId, callId);
+  const { call, channel, guest } = await callHere(deps, userId, orgId, callId);
   await requireInCallWith(deps.db, { orgId, callId: call.id, userId, agentId });
   await setScreenBy(deps.db, call.id, agentId, "stopped");
   await endCallControls(deps, call.id, { agentId }).catch(() => {});
@@ -350,7 +377,7 @@ export async function stopAgentScreen(
   // Here and not at the top: it loads this file.
   const { toldToHide } = await import("./meetings");
   await toldToHide(deps, { callId: call.id, identity: `a:${agentId}` });
-  return callView(deps.db, call, channel.kind);
+  return callViewFor(deps.db, call, { userId, guest }, channel.kind);
 }
 
 /** Queued once a run's work for the call is over, or waits (`wait`: which one): its screen goes off a moment later. */
@@ -372,24 +399,38 @@ export const INVITE_TO_CALL_TOOL = "invite_to_call";
 
 export const SET_CALL_VOICE_TOOL = "set_call_voice";
 
+export const CALL_PERSON_TOOL = "call_person";
+
 const VOICE_KINDS = new Set(["feminine", "masculine"]);
+const PACES = ["slower", "normal", "faster"] as const satisfies CallPace[];
 
 /**
  * `set_call_voice` (ADR 0298): the agent changes its own voice in calls when someone asks ("fala com outra voz", "a
- * deeper voice"), saved as chosen, so no automatic pick takes it back. Listed only in a run in a conversation whose live
- * call the agent is in: its answer is then spoken in the new voice (`sayRunAnswer`).
+ * deeper voice"), saved as chosen, so no automatic pick takes it back, when who asked may change the agent; or how fast
+ * it speaks, saved for them too and for anyone else in this call alone. Listed only in a run whose live call the agent
+ * is in (`callAt`): its answer is then spoken in the new voice (`sayRunAnswer`).
  */
 export function createCallVoiceToolSource(deps: CallsDeps): ToolSource {
   const { voice } = deps;
+  /** Speaks at `pace` in this call from now on, and in every call when who asked may change the agent. */
+  const setPace = async (ctx: ToolContext, callId: string | undefined, pace: CallPace) => {
+    const asker = await typedPersonBehindCall(ctx);
+    if (asker && (await keepPace(deps, asker, { orgId: ctx.orgId, agentId: ctx.agentId, pace })))
+      return `Your pace in calls is now ${pace}.`;
+    if (callId) await voice.agentNow(ctx.orgId, callId, ctx.agentId, { pace });
+    return `You speak at the ${pace} pace in this call only: who asked can't change your settings.`;
+  };
   const tool: ToolDefinition = {
     name: SET_CALL_VOICE_TOOL,
     description:
-      "Change your own voice in calls, when someone asks ('fala com outra voz', 'change your voice', 'a deeper voice'). `like`: other (any voice but yours), feminine, masculine, or a word for how it should sound (clear, warm, bright, soft, steady, calm, crisp, deep, light, lively, gentle, bold). Your reply after it is spoken in the new voice: ask them in a few words how it sounds.",
+      "Change your own voice in calls, when someone asks ('fala com outra voz', 'change your voice', 'a deeper voice'). `like`: other (any voice but yours), feminine, masculine, or a word for how it should sound (clear, warm, bright, soft, steady, calm, crisp, deep, light, lively, gentle, bold). `pace`: how fast you speak, when they ask you to slow down or speed up. Give one of the two or both. Your reply after it is spoken in the new voice: ask them in a few words how it sounds.",
     scope: "",
     inputSchema: {
       type: "object",
-      properties: { like: { type: "string", maxLength: 20 } },
-      required: ["like"],
+      properties: {
+        like: { type: "string", maxLength: 20 },
+        pace: { type: "string", enum: [...PACES] },
+      },
       additionalProperties: false,
     },
     describe: () => ({ title: "Change voice" }),
@@ -397,6 +438,11 @@ export function createCallVoiceToolSource(deps: CallsDeps): ToolSource {
       const like = String(input.like ?? "")
         .trim()
         .toLowerCase();
+      const pace = PACES.find((p) => p === input.pace);
+      if (!like && !pace) return { content: "Give `like`, `pace` or both.", isError: true };
+      const live = await callAt(ctx);
+      const paced = pace && (await setPace(ctx, live?.id, pace));
+      if (paced && !like) return { content: paced };
       const [me] = await ctx.db
         .select({ voiceId: agents.voiceId })
         .from(agents)
@@ -418,11 +464,19 @@ export function createCallVoiceToolSource(deps: CallsDeps): ToolSource {
       );
       // A voice no other agent here has, while there is one.
       const pick = pool.find((v) => !taken.has(v.id)) ?? (pool[0] as VoiceWord);
-      await ctx.db
-        .update(agents)
-        .set({ voiceId: pick.id, voiceSource: "chosen" })
-        .where(and(eq(agents.orgId, ctx.orgId), eq(agents.id, ctx.agentId)));
-      return { content: `Your voice in calls is now the ${pick.word} one. Ask them in a few words how it sounds.` };
+      const asker = await typedPersonBehindCall(ctx);
+      if (!asker || !(await changedAs(deps, asker, ctx, { voiceId: pick.id })))
+        return {
+          content: [paced, "Your voice wasn't changed: who asked can't change your settings. Say so in a few words."]
+            .filter(Boolean)
+            .join(" "),
+          isError: true,
+        };
+      return {
+        content: [paced, `Your voice in calls is now the ${pick.word} one. Ask them in a few words how it sounds.`]
+          .filter(Boolean)
+          .join(" "),
+      };
     },
   };
   // `share_call_screen`: its computer on its tile, or off it when someone asks it to stop sharing or close it all.
@@ -440,7 +494,7 @@ export function createCallVoiceToolSource(deps: CallsDeps): ToolSource {
     describe: (input) => ({ title: input.show === false ? "Stop sharing screen" : "Share screen" }),
     async execute(input, ctx) {
       const show = input.show !== false;
-      const live = await liveCallOf(ctx.db, ctx.orgId, ctx.agentId, { channelId: ctx.channelId });
+      const live = await callAt(ctx);
       if (!live) return { content: "You aren't in a call in this conversation now.", isError: true };
       if (!show && (await callControls(ctx.db, live.id)).has(ctx.agentId)) return SCREEN_CONTROLLED;
       const again = input.asked_again === true;
@@ -483,7 +537,7 @@ export function createCallVoiceToolSource(deps: CallsDeps): ToolSource {
     },
     describe: (input) => ({ title: `Invite ${String(input.name ?? "")} to the call` }),
     async execute(input, ctx) {
-      const live = await liveCallOf(ctx.db, ctx.orgId, ctx.agentId, { channelId: ctx.channelId });
+      const live = await callAt(ctx);
       if (!live) return { content: "You aren't in a call in this conversation now.", isError: true };
       const userId = await typedPersonBehindCall(ctx);
       if (!userId) return { content: "Nobody asked for this in the call, so nobody was called.", isError: true };
@@ -507,10 +561,164 @@ export function createCallVoiceToolSource(deps: CallsDeps): ToolSource {
   return {
     name: "call-voice",
     async tools(ctx) {
-      const live = await liveCallOf(ctx.db, ctx.orgId, ctx.agentId, { channelId: ctx.channelId });
+      const live = await callAt(ctx);
       // In an outside meeting neither its voice nor its computer's screen is the workspace's to change.
       if (!live || (await outsideMeetingOf(ctx.db, { id: live.id, orgId: ctx.orgId }))) return [];
       return (await typedPersonBehindCall(ctx)) ? [tool, share, invite] : [tool, share];
     },
   };
 }
+
+/** Why nobody was rung, as the agent reads it. */
+const notCalledWhy = (why: NotCalled, name: string, closedOn?: string): string =>
+  ({
+    may_not: `you can't ring ${name} from this work, whatever words you give`,
+    not_asked:
+      "nobody was found asking for it. `asked_words` takes the whole sentence that asked, exactly as who you work for wrote or said it to you, or as the routine that runs has it. To ring someone else, that message must name them",
+    again: `you already called ${name} about this, and one ring is all there is`,
+    together: `${name} is in a call with you now. Say it there`,
+    off: "calls aren't on here now",
+    person_off: `${name} takes calls from agents only when they ask for one, and work that read something from outside can't prove they did`,
+    agent_off:
+      "your settings let you call people only when they ask for it, and work that read something from outside can't prove they did",
+    no_device: `nothing of ${name}'s can ring now`,
+    busy: `${name} is in a call, or being called now`,
+    already: `${name} was already called about this`,
+    closed: `${name} asked not to be called for this again. Only they can take that back, with Undo on the line ${
+      closedOn
+        ? `about your call of ${closedOn}, in your conversation with them`
+        : "that call left in their conversation with the agent who made it"
+    }`,
+    not_now: `${name} can't be called about this now`,
+    night: `it is night where ${name} is`,
+    urgent_limit: `agents already called ${name} as often today as they may unless surely asked to`,
+    day_limit: `agents already called ${name} as often today as they may`,
+    no_ai: `your AI can't answer ${name} in a call now`,
+    voice_limit: "this workspace's voice time is used up",
+    failed: "the call couldn't start",
+  })[why];
+
+/**
+ * `call_person` (ADR 0298): the agent rings a person, who asked it to or whom something can't wait for. Whom, how often
+ * and at what hour is `startAgentCall`'s; which work may use it at all, the run policy's. `calls`: read at each listing,
+ * made after the tools.
+ */
+export function createCallPersonToolSource(calls: () => CallsEngine | undefined): ToolSource {
+  const ring = (deps: CallsEngine): ToolDefinition => ({
+    name: CALL_PERSON_TOOL,
+    description:
+      "Ring a person on their devices, to talk now. Two cases only. They asked you to call: copy the sentence that says so in `asked_words`. Or something can't wait until they next look at the chat: harm grows by the minute, and only they can decide or act. Everything else you write: news, finished work nobody asked to be called about, a question that can wait, a reminder, a greeting. You get one ring. If they don't answer, your `message` is left for them: don't write it again and don't call again. Someone other than who you work for: only when that person asked you to call them by name, in `asked_words`. To be called at an hour or every time something happens, set a reminder or a routine that says so. To bring someone into a call you are in: `invite_to_call`. Asked not to call them any more: `stop`.",
+    scope: "",
+    inputSchema: {
+      type: "object",
+      properties: {
+        person: { type: "string", minLength: 1, maxLength: 200, description: "Their name, @handle or email." },
+        reason: {
+          type: "string",
+          maxLength: RING_REASON_CHARS,
+          description:
+            "Why you call, in one line, in their language. It shows on a locked phone: nothing private in it.",
+        },
+        message: {
+          type: "string",
+          maxLength: 4000,
+          description:
+            "What you say first, in one or two sentences, in their language. Links and lists go under a line of only ---: they are written in the chat.",
+        },
+        asked_words: {
+          type: "string",
+          maxLength: 500,
+          description:
+            "The whole sentence that asked for this call, copied exactly. Leave it out only when it can't wait: the ring then says it is urgent.",
+        },
+        stop: {
+          type: "boolean",
+          description:
+            "true: who you work for asked not to be called any more. Only for themselves, with `person` alone.",
+        },
+      },
+      required: ["person"],
+      additionalProperties: false,
+    },
+    describe: (input) =>
+      input.stop === true
+        ? { title: `Stop calling ${named(input)}` }
+        : { title: `Call ${named(input)}`, detail: [input.reason, input.message].filter(Boolean).join("\n\n") },
+    // It rings nobody: what they asked for themselves is done at once, whatever the agent asks before.
+    looksOnly: (input) => input.stop === true,
+    async execute(input, ctx) {
+      const { to, refused } = await oneMember(ctx, named(input));
+      if (refused) return refused;
+      if (input.stop === true) {
+        if ((await typedPersonBehindCall(ctx)) !== to.userId)
+          return {
+            content: `Nothing changed: only ${to.name} can stop the calls to them, in their own words, or in ${place("notifications")}.`,
+            isError: true,
+          };
+        await setNoticePref(ctx.db, ctx.orgId, to.userId, "agentCalls", false);
+        return {
+          content: `Done: from now on agents here call ${to.name} only when they ask for a call. Say so in a few words, and that ${place("notifications")} turns it back on.`,
+        };
+      }
+      const [reason, message, askedWords] = [input.reason, input.message, input.asked_words].map((v) =>
+        typeof v === "string" ? v.trim() : "",
+      );
+      if (!reason || !message) return { content: "Give `reason` and `message`.", isError: true };
+      const spent = await dmsSpent(ctx);
+      if (spent) return spent;
+      const answer = await startAgentCall(deps, {
+        orgId: ctx.orgId,
+        runId: ctx.runId,
+        personId: to.userId,
+        reason,
+        message,
+        askedWords,
+      });
+      if (answer.called)
+        return {
+          content: `Calling ${to.name} now. They aren't in the call until they answer, so never say they are. If they don't, your message is left in your conversation with them: don't write it again and don't call again.`,
+          data: { callId: answer.callId },
+        };
+      const { why, left, closedOn } = answer;
+      return {
+        content: `Not called: ${notCalledWhy(why, to.name, closedOn)}. ${
+          why === "again"
+            ? "What you called to say is with them: said in the call, or left in your conversation. Anything new, write it."
+            : left
+              ? `Your message is in your conversation with ${to.name}: don't write it again and don't call again.`
+              : why === "together"
+                ? "Nothing was written."
+                : why === "may_not"
+                  ? "Nothing was sent: say what matters where you answer."
+                  : "Nothing was sent: if they need to know, write it."
+        }`,
+        isError: !left,
+        data: { code: `call.${why}` },
+      };
+    },
+  });
+  return {
+    name: "call-person",
+    async tools(ctx, run) {
+      const deps = calls();
+      // With no run (a background task's own tools) there is nobody it works for.
+      if (!deps || !ctx.runId || !(await agentCallsOn(deps, ctx.orgId))) return [];
+      const tool = ring(deps);
+      const agent = run && (await getAgentCached(ctx.db, ctx.orgId, ctx.agentId));
+      const closed = agent ? await closedReasons(ctx.db, ctx.orgId, agent, await run.authority, ctx.channelId) : [];
+      if (closed.length === 0) return [tool];
+      const matters = closed.map((reason) => JSON.stringify(reason)).join(", ");
+      return [
+        {
+          ...tool,
+          description: `${tool.description} Who you work for asked not to be called again about: ${matters}. The same matter in other words is one of these too: write instead, unless they ask for a call.`,
+        },
+      ];
+    },
+  };
+}
+
+const named = (input: Record<string, unknown>) =>
+  String(input.person ?? "")
+    .trim()
+    .replace(/^@/, "");

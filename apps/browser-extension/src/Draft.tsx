@@ -21,7 +21,7 @@ export type DraftActs = {
   shorter: () => void;
 };
 
-/** Words for the field the person is writing in (ADR 0335 §4). They stay theirs to send: nothing here sends. */
+/** Words for the field the person is writing in (ADR 0341 §4). They stay theirs to send: nothing here sends. */
 export function DraftCard({
   id,
   draft,

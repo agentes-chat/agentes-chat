@@ -28,6 +28,7 @@ import {
 } from "./connections";
 import { reconnectTarget, storeCustomConnection } from "./custom";
 import type { McpConnect, McpSession, McpTool } from "./mcp";
+import { SENT_DOCUMENT_HINT } from "./native/types";
 import { oauthReturnTo } from "./oauth-return";
 import {
   type ComposioWay,
@@ -104,11 +105,17 @@ export function withDriveFileArgs(schema: Record<string, unknown>): Record<strin
     properties[name] = {
       type: "string",
       file_uploadable: true,
-      description:
-        'A file of the workspace\'s Drive, by its id ("file <id>" works too): an .xlsx, a .docx, a PDF, any file as it is. A file on your computer goes to the Drive first with upload_file, which answers with its id.',
+      description: `A file of the workspace's Drive, by its id ("file <id>" works too): an .xlsx, a .docx, a PDF, any file as it is. ${SENT_DOCUMENT_HINT} A file on your computer goes to the Drive first with upload_file, which answers with its id.`,
     };
   }
   return { ...schema, properties };
+}
+
+/** An action's schema without the arguments its entry leaves out (`ComposioWay.without`), which a call can't send. */
+function withoutArgs(schema: Record<string, unknown>, out: readonly string[] = []): Record<string, unknown> {
+  if (out.length === 0 || !isRecord(schema.properties)) return schema;
+  const kept = Object.entries(schema.properties).filter(([name]) => !out.includes(name));
+  return { ...schema, properties: Object.fromEntries(kept), additionalProperties: false };
 }
 
 /**
@@ -124,7 +131,7 @@ export function composioMcpTool(way: ComposioWay, tool: ComposioTool): McpTool {
   return {
     name: composioToolName(way, tool.slug),
     description: tool.description,
-    inputSchema: withDriveFileArgs(tool.inputSchema),
+    inputSchema: withDriveFileArgs(withoutArgs(tool.inputSchema, way.without?.[tool.slug])),
     readOnlyHint: !asks && tool.tags.includes("readOnlyHint") ? true : null,
     destructiveHint: asks ? true : null,
   };
@@ -295,17 +302,23 @@ export async function completeComposioOAuth(
 }
 
 /**
- * Composio said the sign-in failed: the account its link made goes away there and the state is spent, so nothing
- * pending stays at Composio.
+ * A sign-in at Composio nobody may finish any more (it failed there, or another person came back from its page): its
+ * state is spent and the account its link made goes away there, so nothing pending stays at Composio. One already
+ * used is left as it is. Other sign-ins (no Composio account) aren't touched.
  */
-export async function abandonComposioOAuth(deps: ConnectorDeps, state: string) {
+export async function abandonComposioOAuth(deps: Pick<ConnectorDeps, "db" | "composio">, state: string) {
+  // The state goes first, in one statement: whoever finishes it at the same moment either has it or doesn't.
   const [row] = await deps.db
-    .select({ id: oauthStates.id, accountId: oauthStates.composioAccountId })
-    .from(oauthStates)
-    .where(and(eq(oauthStates.stateHash, sha256(state)), isNull(oauthStates.usedAt)));
-  if (!row?.accountId) return;
-  if (deps.composio) await forgetComposioAccount(deps.composio.client, row.accountId);
-  await deps.db.delete(oauthStates).where(eq(oauthStates.id, row.id));
+    .delete(oauthStates)
+    .where(
+      and(
+        eq(oauthStates.stateHash, sha256(state)),
+        isNull(oauthStates.usedAt),
+        isNotNull(oauthStates.composioAccountId),
+      ),
+    )
+    .returning({ accountId: oauthStates.composioAccountId });
+  if (row?.accountId && deps.composio) await forgetComposioAccount(deps.composio.client, row.accountId);
 }
 
 /**
@@ -318,7 +331,11 @@ export const forgetComposioAccount = (client: Pick<ComposioClient, "deleteConnec
 /** Composio's webhook said an account expired: every live connection on it needs reconnecting. */
 export async function markComposioAccountBroken(db: Database, accountId: string, reason: string) {
   const rows = await db
-    .select({ id: connectorConnections.id, orgId: connectorConnections.orgId })
+    .select({
+      id: connectorConnections.id,
+      orgId: connectorConnections.orgId,
+      composioAccountId: connectorConnections.composioAccountId,
+    })
     .from(connectorConnections)
     .where(and(eq(connectorConnections.composioAccountId, accountId), isNull(connectorConnections.revokedAt)));
   for (const row of rows) await markToReconnect(db, row, reason);

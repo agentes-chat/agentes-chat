@@ -273,7 +273,7 @@ describe("one device's media through the forwarding unit", () => {
     session.setState({ mic: true, camera: false, screen: false });
     await until(() => statuses.length > 0);
     await settle();
-    expect(statuses).toEqual(["ended"]);
+    expect(statuses).toEqual(["removed"]);
     expect(joins).toBe(0);
     expect(server.ops().filter((op) => op === "open")).toHaveLength(1);
   });
@@ -299,7 +299,17 @@ describe("one device's media through the forwarding unit", () => {
     server.failNext = { op: "state", code: "call.not_in" };
     beat();
     await settle();
-    expect(statuses.at(-1)).toBe("ended");
+    expect(statuses.at(-1)).toBe("removed");
+  });
+
+  test("a call that is over, or that answers there is none, ends: nobody is said to have been taken out", async () => {
+    for (const code of ["call.ended", "call.not_found"]) {
+      const { server, statuses, session } = await setup([], { mic: mic() });
+      server.failNext = { op: "state", code };
+      session.setState({ mic: true, camera: false, screen: false });
+      await until(() => statuses.length > 0);
+      expect(statuses).toEqual(["ended"]);
+    }
   });
 
   test("a track asked again is unsubscribed and subscribed anew", async () => {
@@ -384,6 +394,24 @@ describe("one device's media through the forwarding unit", () => {
     expect(server.requests.at(-1)).toMatchObject({ op: "open", sessionId: "s2" });
     expect(statuses.at(-1)).toBe("connected");
     await session.close();
+  });
+
+  test("left while a rebuild waits for its new join: no connection opens after it", async () => {
+    let join: (() => void) | undefined;
+    const refresh = () =>
+      new Promise<{ iceServers: []; expiresAt: string }>((resolve) => {
+        join = () => resolve({ iceServers: [], expiresAt: new Date(Date.now() + 4 * 3600_000).toISOString() });
+      });
+    const { server, peers, session } = await setup([], { mic: mic() }, { refresh });
+    server.failNext = { op: "state", code: "call.media_gone" };
+    session.setState({ mic: true, camera: false, screen: false });
+    await until(() => join !== undefined);
+    const left = session.close();
+    join?.();
+    await left;
+    await settle();
+    expect(peers).toHaveLength(1);
+    expect(server.ops().filter((op) => op === "open")).toHaveLength(1);
   });
 
   test("ICE credentials are renewed before they expire, on the live connection too", async () => {

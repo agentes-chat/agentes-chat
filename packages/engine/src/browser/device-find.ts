@@ -6,7 +6,7 @@ import type { ToolContext } from "../tools/types";
 
 /**
  * A step names a control in words the page doesn't use ("Save" on a page that says "Salvar"), or that several share:
- * the calibrated judge picks the one it means among the page's own (ADR 0335 §7), while the plan waits at that step and
+ * the calibrated judge picks the one it means among the page's own (ADR 0341 §7), while the plan waits at that step and
  * with no turn of the agent's model. The page's checks on what the control does stay.
  */
 const LINE = /^(e\d+) (\S+) ("(?:[^"\\]|\\.)*")(?: by ("(?:[^"\\]|\\.)*"))?/;

@@ -117,7 +117,7 @@ const EFFORT_CRITERIA: Record<AutoEffort, string> = {
 };
 
 /**
- * Asked beside a page they share (ADR 0335 §7): whether the agent can go straight to its hands. Thinking first is what
+ * Asked beside a page they share (ADR 0341 §7): whether the agent can go straight to its hands. Thinking first is what
  * makes a person wait, and in an editor, a form or a board the page itself answers each step.
  */
 export const PAGE_CRITERIA = {

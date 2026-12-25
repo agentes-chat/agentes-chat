@@ -6,7 +6,7 @@ import { rowsAsked } from "./device-rows";
 import { calledAs, choiceOf, type PageLine, pageLine, pageLines, placesIn, wordsOf } from "./page-lines";
 
 /**
- * What a request itself says of the page it was sent from beside, done as its run opens (ADR 0335 §7): a setting it
+ * What a request itself says of the page it was sent from beside, done as its run opens (ADR 0341 §7): a setting it
  * names, as the key of "a jingle in C major", a number that is a field's own, and the folded part its piece is made in.
  * The calibrated judge tells them in about a tenth of a second, while the message is stored. The person sees the first
  * of what they asked for before a model could have read the page, and what the agent then reads is the page as it is to

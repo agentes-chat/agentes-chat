@@ -4,7 +4,7 @@ import type { Judge, JudgeAnswer, JudgeQuestion } from "./judge";
 /**
  * A turn that acts before it thinks (`BrainTurn.thinking`) checks its work in the open: its last message may hold
  * paragraphs to itself ("all of mine is in, nothing left to add"), most often ahead of its answer, at times in another
- * language than the person's. Those go with the work's own steps (ADR 0335 §7), never in the chat.
+ * language than the person's. Those go with the work's own steps (ADR 0341 §7), never in the chat.
  */
 
 /**

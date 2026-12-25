@@ -349,7 +349,9 @@ label.imp-row__text {
   color: var(--ink2);
   font-size: var(--text-sm);
 }
-.imp-row[data-off] .imp-row__title,
+.imp-row[data-off] .imp-row__title {
+  color: var(--muted);
+}
 .imp-row[data-off] .imp-row__lead {
   opacity: 0.55;
 }
@@ -466,10 +468,6 @@ html:not([data-pointer]) .imp-link:focus-visible {
 }
 
 @media (max-width: 640px) {
-  /* Under its words when they need the width (the kit's `.ac-actrow`): whole there. */
-  .imp-row__chip {
-    max-width: none;
-  }
   .imp-apply {
     align-items: stretch;
   }

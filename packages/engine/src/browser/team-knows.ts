@@ -7,7 +7,7 @@ import { describeHits, type SearchDeps, searchForUser } from "../search";
 import { type BrowserDeviceRow, pairedBrowser } from "./devices";
 
 /**
- * What the workspace already has about the page in front (ADR 0335 §3): what holds its address, then what holds its
+ * What the workspace already has about the page in front (ADR 0341 §3): what holds its address, then what holds its
  * name, as the browser's owner may read it. No model and no embedding: the page's address goes nowhere else, and is
  * neither stored nor logged.
  */

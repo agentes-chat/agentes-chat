@@ -4,7 +4,7 @@ import { rowsAsked } from "./device-rows";
 import { calledAs, type PageLine, pageLine, placesIn, wordsOf as words } from "./page-lines";
 
 /**
- * Who does what of a request several agents got at once, and where on the page each begins (ADR 0335 §7), settled
+ * Who does what of a request several agents got at once, and where on the page each begins (ADR 0341 §7), settled
  * before any of them starts. A model that plans for the others takes seconds, and all of them would wait on it: here the
  * request is cut where the person's own words part, and the calibrated judge says whose each piece is, in two asks of
  * about a tenth of a second. A piece is the person's words and nothing else. Whatever the judge can't tell stays as it

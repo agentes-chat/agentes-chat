@@ -22,7 +22,7 @@ const ICONS: Record<Known["kind"], IconName> = { message: "message", issue: "iss
 /** Going over tabs quickly asks for none of the ones passed by. */
 const SETTLE_MS = 250;
 
-/** "The team already knows" (ADR 0335 §3): asked once for a page while the panel is open on it. */
+/** "The team already knows" (ADR 0341 §3): asked once for a page while the panel is open on it. */
 export function useKnows(credential: Credential | undefined, page: OpenPage | undefined) {
   const [on] = usePref("knows");
   const [seen, setSeen] = useState<Record<string, Known[]>>({});
