@@ -1391,16 +1391,18 @@ export async function routeMessage(
     (otherPerson(root?.authorUserId) && !history.some((m) => m.authorAgentId)) ||
     personJustSpoke;
   // Right after another person's message, this one may be the answer to it: the talk with an agent before that gives
-  // the agent no lean (the lower bar, a short follow-up, the rule with no step), unless this one replies to it or
-  // names it.
+  // the agent no lean (the lower bar, a short follow-up, the rule with no step, the default pick), unless this one
+  // replies to it or names it.
   const leansOnTalk =
-    !personJustSpoke || repliedAgentId !== null || address.some((n) => n.agent && n.id === continuityAgentId);
+    !personJustSpoke ||
+    repliedAgentId !== null ||
+    address.some((n) => n.agent && n.id === (continuityAgentId ?? lastTalkedTo));
   // "valeu", "ok", "👍", "ありがとうございます": a few words, no question, little need. No word list, so it holds in
   // any language.
   const isAck = (needsAgent: number) =>
     !hasQuestionMark(saidText) && wordCount(saidText) <= ACK_MAX_WORDS && needsAgent < DEFAULT_NEED;
   const justSpokeId = justSpoke && candidateIds.has(justSpoke) ? justSpoke : null;
-  const talkingWith = repliedAgentId ?? lastTalkedTo ?? justSpokeId;
+  const talkingWith = leansOnTalk ? (repliedAgentId ?? lastTalkedTo ?? justSpokeId) : null;
   // The best placed agent: the step's tie-break, else the top score, then whoever spoke here last, then the oldest.
   const bestPlaced = (scoreOf: (agentId: string) => number, best?: RoutingResult["best"]) => {
     if (best && members.some((c) => c.agentId === best.agentId)) return best.agentId;

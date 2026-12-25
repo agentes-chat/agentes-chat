@@ -1230,6 +1230,10 @@ describe("a message for the agents always gets one (R5)", () => {
     expect(toBruno.reacted).toBeUndefined();
     // Nor does it take a short message the step gives another agent.
     expect((await r.talk([...talk, colleague], words, jev(0.35, 0.7, 0.6))).selected).toEqual([r.ada.id]);
+    // Nor when the step says an agent is needed and scores every one under the bar: the best placed one answers.
+    const needed = await r.talk([...talk, colleague], words, jev(0.1, 0.6, 0.45));
+    expect(needed.selected).toEqual([r.ada.id]);
+    expect(needed.decision?.reason).toStartWith("default; best");
     // Nor when no step could read it.
     expect((await r.talk([...talk, colleague], words, () => new Error("down"))).selected).toEqual([]);
 
@@ -1237,6 +1241,14 @@ describe("a message for the agents always gets one (R5)", () => {
     expect((await r.talk(talk, words, jev(0.4, 0.35))).selected).toEqual([r.caio.id]);
     // So is a message that names it, or two people taking turns with it, at a good score.
     expect((await r.talk([...talk, colleague], "caio, pode imprimir", jev(0.4, 0.35))).selected).toEqual([r.caio.id]);
+    // Naming it still counts when their talk is older than continuity's window.
+    const olderTalk: Line[] = [
+      ["ana", "caio, sobe a correção do login", 20, [r.caio.id]],
+      [{ id: r.caio.id }, "Subi, está no ar.", 19],
+    ];
+    expect((await r.talk([...olderTalk, colleague], "caio, pode imprimir", jev(0.1, 0.6, 0.45))).selected).toEqual([
+      r.caio.id,
+    ]);
     const turns = await r.talk([...talk, ["bruno", "caio, e o cadastro?", 1]], "e a tela de senha?", jev(0.55, 0.6));
     expect(turns.selected).toEqual([r.caio.id]);
     expect(turns.decision?.reason).toStartWith("follow-up");
