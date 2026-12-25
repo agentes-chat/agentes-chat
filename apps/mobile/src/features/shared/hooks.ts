@@ -492,6 +492,26 @@ export function useGrowingList(of: string, first: number): { rows: number; more:
   return { rows: held.of === of ? held.rows : first, more };
 }
 
+/** How long after a place came in front what lives at its top still follows its news: what it just asked for lands. */
+const SETTLES_MS = 1_500;
+
+/**
+ * Whether a place has been looked at (`looked`) for a moment: from then on what changes there changes before the
+ * person's eyes, and what stands at its top keeps the order it was seen in (Agentes' strip, the Drive's).
+ */
+export function useSettled(looked: boolean): boolean {
+  const [settled, setSettled] = useState(false);
+  useEffect(() => {
+    if (!looked) return;
+    const timer = setTimeout(() => setSettled(true), SETTLES_MS);
+    return () => {
+      clearTimeout(timer);
+      setSettled(false);
+    };
+  }, [looked]);
+  return looked && settled;
+}
+
 /** Reads a list again each time its screen shows again (a screen over it closed), not as it first opens. */
 export function useRefetchOnReturn(refetch: () => Promise<unknown>) {
   const opened = useRef(false);

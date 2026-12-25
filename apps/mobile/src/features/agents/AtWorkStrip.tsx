@@ -4,7 +4,7 @@ import { opensDetails } from "@agenteschat/client/lib/audience";
 import type { WorkItem } from "@agenteschat/client/lib/working";
 import type { AgentColorName } from "@agenteschat/ui/agent/engine";
 import { useIsFocused } from "expo-router";
-import { memo, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { memo, useEffect, useLayoutEffect, useRef } from "react";
 import { useTranslation } from "react-i18next";
 import { StyleSheet, View } from "react-native";
 import Animated, { LayoutAnimationConfig } from "react-native-reanimated";
@@ -26,7 +26,7 @@ import { useContentWidth, useReadableSide } from "@/ui/pane";
 import { SPACE } from "@/ui/rhythm";
 import { samePlain } from "../chats/rowFacts";
 import { AgentFace } from "../shared/Face";
-import { useDirectory, useMeId, useNow } from "../shared/hooks";
+import { useDirectory, useMeId, useNow, useSettled } from "../shared/hooks";
 import { agentLook } from "../shared/logic";
 import { usePresenceOf } from "../status/hooks";
 import { saysOf } from "../status/logic";
@@ -41,8 +41,6 @@ import { cardSeen, type WorkCardFacts, workCardFacts } from "./work-card";
 /** How often it asks what each one is doing, and, with nobody at work, whether the server has a task manager at all. */
 const WORKING_POLL_MS = 5_000;
 const QUIET_POLL_MS = 15_000;
-/** How long after the place came in front the strip still follows who works: what it just asked for lands in it. */
-const SETTLES_MS = 1_500;
 /** Only this many cards ask for the picture of what they see: each is a screenshot, and the eye has two at once. */
 const PICTURES = 3;
 /** The cards whose face moves, as a list's first rows; an aura turns on all of them. */
@@ -118,20 +116,6 @@ export function AtWorkStrip({
 }
 
 const NOBODY: readonly string[] = [];
-
-/** Whether the place has been in front for a moment, so what changes now changes before the person's eyes. */
-function useSettled(looked: boolean): boolean {
-  const [settled, setSettled] = useState(false);
-  useEffect(() => {
-    if (!looked) return;
-    const timer = setTimeout(() => setSettled(true), SETTLES_MS);
-    return () => {
-      clearTimeout(timer);
-      setSettled(false);
-    };
-  }, [looked]);
-  return looked && settled;
-}
 
 interface OneCard {
   id: string;
@@ -240,6 +224,7 @@ const WorkCard = memo(function WorkCard({
   const actions = useDoorActions(agentId, doors, page);
   return (
     <PressScale
+      haptic={false}
       onPress={() => router.push(facts.opens)}
       onLongPress={() => doors.hold(agentId)}
       accessibilityRole="button"
