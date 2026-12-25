@@ -39,11 +39,7 @@ test("what a request spells out of a row is ready to be done, without what is so
     5: ["Snare, step 5", 1],
     13: ["Snare, step 13", 1],
   });
-  expect(said.lines).toEqual([
-    "set Kick, step {3,7,9,11,13,15} = on",
-    "set Snare, step {5,13} = on",
-    "set C4, step 3 = off",
-  ]);
+  expect(said.lines).toEqual(["set Kick, step {3,7-15/2} = on", "set Snare, step {5,13} = on", "set C4, step 3 = off"]);
   // Nothing is asked of a row the words don't name, nor of the page's own text.
   expect(said.asked.filter((about) => /G4|Hat/.test(about))).toEqual([]);
 });
