@@ -1,11 +1,10 @@
-import { and, desc, type Executor, eq, gte, isNotNull, isNull, or, schema, sql } from "@agenteschat/db";
+import { and, desc, type Executor, eq, gte, inArray, isNotNull, isNull, ne, or, schema, sql } from "@agenteschat/db";
 import { plainLine } from "@agenteschat/ui/markdown";
 import { type AgentOwnerFields, agentOwnerIds } from "../audience";
 import { recordAudit } from "../audit";
 import { fedByRoutine, rootMessageId, runAuthorityById } from "../authority";
 import { autonomySettings } from "../autonomy-settings";
-import { signatureOf } from "../brakes";
-import { dmOrigin, personNames, plainName, textNames } from "../chat-tools";
+import { dmOrigin, personNames, textNames } from "../chat-tools";
 import { threadIsConfidential } from "../confidential";
 import { answersAgentsOnly } from "../consultations";
 import { safeZone, zoneOf } from "../context";
@@ -13,7 +12,7 @@ import { zonedParts, zonedTimeForward } from "../cron";
 import { openPersonAgentDm, personAgentDmKey } from "../dms";
 import { ConflictError, ForbiddenError, NotFoundError } from "../errors";
 import { publishMessageCreated } from "../events";
-import { splitAtRule } from "../format";
+import { quotesWhole, splitAtRule } from "../format";
 import { ownTypedSql } from "../message-origin";
 import { noticeCategoryOn, noticeOn, readNoticePrefs } from "../notice-prefs";
 import { getMembership } from "../organizations";
@@ -25,6 +24,7 @@ import { outsideText } from "../tools/run-policy";
 import { callAnswer, spokenPart } from "./bridge";
 import {
   agentCallsOn,
+  CALL_SAY_JOB,
   CALL_SWEEP_JOB,
   type CallsDeps,
   callRoomTitle,
@@ -67,8 +67,9 @@ const ROUTINE_RINGS = 3;
 const NIGHT = { from: 22, to: 8 };
 
 /**
- * Why nobody was rung. `may_not`: this agent may not call them from this work. `not_asked`: nobody typed or said those
- * words, or outside text feeds a routine that doesn't say to call. `together`: they are in a call with the agent now.
+ * Why nobody was rung. `may_not`: this agent may not call them from this work, whatever words it gives. `not_asked`: it
+ * needs someone's words asking for it, and those given aren't any. `again`: it called them about this already, so its
+ * words are with them. `together`: they are in a call with the agent now.
  * `off`: agents call nobody here. `person_off`, `agent_off`: they, or who manages the agent, turned off the calls
  * nobody asked for. `no_device`: nothing of theirs can ring. `busy`: in a call, or being rung. `already`: called about
  * this once (whatever came of it). `night`, `urgent_limit`, `day_limit`: as the limits above. `no_ai`: the agent's own
@@ -78,6 +79,7 @@ const NIGHT = { from: 22, to: 8 };
 export type NotCalled =
   | "may_not"
   | "not_asked"
+  | "again"
   | "together"
   | "off"
   | "person_off"
@@ -96,28 +98,29 @@ export type NotCalled =
 export type AgentCall = { called: true; callId: string } | { called: false; why: NotCalled; left: boolean };
 
 /** What a call rests on: who asked for it (null: urgent), in which words of theirs, and what it is about. */
-type Ground = Pick<AgentRing, "askedBy" | "matter"> & { words?: string; firing?: string };
+type Ground = Pick<AgentRing, "askedBy" | "matters"> & { words?: string; firing?: string };
 
 type Run = typeof agentRuns.$inferSelect;
 
 const nowOf = (deps: Pick<CallsDeps, "now">) => deps.now?.() ?? new Date();
 
-/** Words as they are compared: whatever their case, accents and punctuation. */
-const wordsOf = (text: string) =>
-  plainName(text)
-    .replace(/[^\p{L}\p{N}]+/gu, " ")
-    .trim();
-const holds = (text: string, words: string) => {
-  const asked = wordsOf(words);
-  return asked.length > 2 && wordsOf(text).includes(asked);
-};
+/** Whether a ring is about one of these (`matters`). */
+const aboutSql = (matters: string[]) => sql`${calls.agentRing}->'matters' ?| ${`{${matters.join(",")}}`}::text[]`;
 
 /**
  * The newest message where `userId` typed those words to this agent, here or in their direct conversation, or said them
  * to it in a call. Never what came forwarded, by email or through a connection that only sends, nor what was said in an
- * outside meeting.
+ * outside meeting. `names`: it has to name one of them. `work`: only the message this run's work began with, or one
+ * written into the run.
  */
-async function askedIn(db: Executor, run: Run, userId: string, words: string, now: Date) {
+async function askedIn(
+  db: Executor,
+  run: Run,
+  userId: string,
+  words: string,
+  now: Date,
+  { names, work }: { names: (string | null)[] | null; work: string | null },
+) {
   const heard = sql`${messages.meta}->'notice'->'refs'`;
   const rows = await db
     .select({
@@ -135,6 +138,12 @@ async function askedIn(db: Executor, run: Run, userId: string, words: string, no
         or(eq(channels.id, run.channelId), eq(channels.dmKey, personAgentDmKey(userId, run.agentId))),
         gte(messages.createdAt, new Date(now.getTime() - ASKED_MS)),
         isNull(messages.deletedAt),
+        work
+          ? or(
+              inArray(messages.id, [work, run.triggerMessageId]),
+              sql`${messages.meta}->'steeredRunIds' ? ${run.id}::text`,
+            )
+          : undefined,
         or(
           and(eq(messages.authorUserId, userId), ownTypedSql()),
           and(
@@ -148,21 +157,24 @@ async function askedIn(db: Executor, run: Run, userId: string, words: string, no
     .orderBy(desc(messages.createdAt))
     .limit(ASKED_LINES);
   const said = rows.map((r) => ({ id: r.id, text: r.typed ? r.body : (r.said ?? "") }));
-  return said.find((m) => holds(m.text, words)) ?? null;
+  return said.find((m) => quotesWhole(m.text, words) && (!names || textNames(m.text, names))) ?? null;
 }
 
 /**
  * Whether this work may call this person, and on what ground. The person it works for, asked or urgent; anyone else only
- * when that person asked in their own words, which name whom once the work read something from outside. A routine calls
- * its creator alone, and work nobody asked for its agent's owner. What an outside app's message or an email started,
- * or is in a confidential thread, calls nobody.
+ * when that person asked in their own words, in a message that names them. A routine calls its creator alone, and work
+ * nobody asked for its agent's owner. What an outside app's message, an email or a message relayed in someone's name
+ * started, or is in a confidential thread, calls nobody.
+ *
+ * That words exist never shows they ask for a call, and text from outside could pick which the agent quotes. So once the
+ * work read any, only words of this work count, and a routine such text feeds calls as one nobody asked for.
  */
 async function groundOf(
   db: CallsDeps["db"],
   run: Run,
   agent: AgentOwnerFields,
   person: { id: string; name: string; handle: string | null },
-  input: { reason: string; askedWords?: string | undefined },
+  askedWords: string | undefined,
   now: Date,
 ): Promise<Ground | "may_not" | "not_asked"> {
   if (await answersAgentsOnly(db, run.orgId, run.id)) return "may_not";
@@ -170,35 +182,33 @@ async function groundOf(
   if (await threadIsConfidential(db, run.orgId, run.threadRootId)) return "may_not";
   const authority = await runAuthorityById(db, run.orgId, run.id);
   if (authority.kind === "unattended" && authority.reason === "app") return "may_not";
-  const words = input.askedWords?.trim();
+  if (authority.kind === "person" && authority.relayed) return "may_not";
+  const words = askedWords?.trim();
   if (authority.kind !== "person" && fedByRoutine(authority)) {
     const { brief } = authority;
     if (!brief || routineCreatorOf(authority) !== person.id) return "may_not";
-    const about = { matter: `routine:${brief.routineId}`, firing: brief.routineRunId };
-    // Whoever writes to its webhook or mailbox could write that something is urgent: only its own words call then.
-    if (!words) return outsideText(authority) ? "not_asked" : { askedBy: null, ...about };
+    const about = { matters: [`routine:${brief.routineId}`], firing: brief.routineRunId };
+    const outside = outsideText(authority);
+    if (!words) return outside ? "not_asked" : { askedBy: null, ...about };
     const [routine] = await db
       .select({ prompt: routines.prompt })
       .from(routines)
       .where(and(eq(routines.orgId, run.orgId), eq(routines.id, brief.routineId)));
-    return routine && holds(routine.prompt, words) ? { askedBy: person.id, words, ...about } : "not_asked";
+    if (!routine || !quotesWhole(routine.prompt, words)) return "not_asked";
+    return { askedBy: outside ? null : person.id, words, ...about };
   }
   const asker =
     authority.personId ?? (await agentOwnerIds(db, run.orgId, agent)).find((id) => id === person.id) ?? null;
   if (!asker || !(await getMembership(db, asker, run.orgId))) return "may_not";
-  if (!words) {
-    // Relayed by a program or from another chat, it may be anyone who says it is urgent.
-    if (asker !== person.id || (authority.kind === "person" && authority.relayed)) return "may_not";
-    const root = await rootMessageId(db, run.orgId, run.triggerMessageId);
-    return { askedBy: null, matter: root ?? `reason:${signatureOf(input.reason)?.key ?? input.reason}` };
-  }
-  const said = await askedIn(db, run, asker, words, now);
+  const own = asker === person.id;
+  const work = (await rootMessageId(db, run.orgId, run.triggerMessageId)) ?? run.triggerMessageId;
+  if (!words) return own ? { askedBy: null, matters: [work] } : "not_asked";
+  const said = await askedIn(db, run, asker, words, now, {
+    names: own ? null : personNames(person),
+    work: (await runReadOutsideById(db, run.orgId, run.id)) ? work : null,
+  });
   if (!said) return "not_asked";
-  if (asker === person.id) return { askedBy: asker, words, matter: said.id };
-  const named = textNames(said.text, personNames(person));
-  return named || !(await runReadOutsideById(db, run.orgId, run.id))
-    ? { askedBy: asker, matter: said.id }
-    : "not_asked";
+  return { askedBy: asker, ...(own ? { words } : {}), matters: [...new Set([work, said.id])] };
 }
 
 /** When the person's day began on their clock, and their night when it is night there. */
@@ -214,15 +224,14 @@ function dayOf(now: Date, zone: string) {
   };
 }
 
-/** Why this person isn't rung now, whichever agent of whichever workspace of theirs asks; null: they may be. */
-async function heldBack(
+/** The call this person is in, or rung for, in any workspace, `but` this one: with this agent, or not; null: none. */
+async function inCall(
   db: Executor,
-  ground: Ground,
   personId: string,
   agentId: string,
-  zone: string,
   now: Date,
-): Promise<NotCalled | null> {
+  but?: string,
+): Promise<"together" | "busy" | null> {
   const [there] = await db
     .select({
       agentToo: sql<boolean>`exists (select 1 from call_participants a
@@ -234,11 +243,26 @@ async function heldBack(
     .where(
       and(
         eq(callParticipants.userId, personId),
+        but ? ne(calls.id, but) : undefined,
         or(eq(callParticipants.state, "ringing"), present(now, JOIN_GRACE_MS)),
       ),
     )
     .orderBy(desc(sql`${callParticipants.state} = 'in'`));
-  if (there) return there.agentToo && there.state !== "ringing" ? "together" : "busy";
+  if (!there) return null;
+  return there.agentToo && there.state !== "ringing" ? "together" : "busy";
+}
+
+/** Why this person isn't rung now, whichever agent of whichever workspace of theirs asks; null: they may be. */
+async function heldBack(
+  db: Executor,
+  ground: Ground,
+  personId: string,
+  agentId: string,
+  zone: string,
+  now: Date,
+): Promise<NotCalled | null> {
+  const there = await inCall(db, personId, agentId, now);
+  if (there) return there;
   const { since, night } = dayOf(now, zone);
   const back = night && night < since ? night : since;
   const about = sql`${calls.agentRing}->>'personId' = ${personId}`;
@@ -246,20 +270,15 @@ async function heldBack(
     .select({ ring: calls.agentRing, at: calls.startedAt, state: calls.state, seat: callParticipants.state })
     .from(calls)
     .leftJoin(callParticipants, and(eq(callParticipants.callId, calls.id), eq(callParticipants.userId, personId)))
-    .where(
-      and(
-        isNotNull(calls.agentRing),
-        about,
-        or(gte(calls.startedAt, back), sql`${calls.agentRing}->>'matter' = ${ground.matter}`),
-      ),
-    );
+    .where(and(isNotNull(calls.agentRing), about, or(gte(calls.startedAt, back), aboutSql(ground.matters))));
   // An agent is on its way in to ring them.
   if (rows.some((r) => r.state === "live")) return "busy";
   const rung = rows.flatMap((r) => (r.ring?.rungAt ? [{ ...r, ring: r.ring }] : []));
   const today = rung.filter((r) => r.at >= since);
-  const same = rung.filter((r) => r.ring.matter === ground.matter);
+  const alike = (r: { ring: AgentRing }) => r.ring.matters.some((m) => ground.matters.includes(m));
+  const same = rung.filter(alike);
   if (ground.firing) {
-    const sameDay = today.filter((r) => r.ring.matter === ground.matter);
+    const sameDay = today.filter(alike);
     if (same.some((r) => r.ring.firing === ground.firing) || sameDay.some((r) => r.seat === "declined"))
       return "already";
     if (sameDay.length >= ROUTINE_RINGS) return "day_limit";
@@ -271,6 +290,13 @@ async function heldBack(
   }
   return today.length >= DAY_RINGS ? "day_limit" : null;
 }
+
+/** Whether they take a call they didn't ask for themselves: their own switch, in this workspace. */
+const takesCalls = async (
+  db: CallsDeps["db"],
+  orgId: string,
+  { personId, askedBy }: Pick<AgentRing, "personId" | "askedBy">,
+) => askedBy === personId || noticeCategoryOn(await readNoticePrefs(db, orgId, personId), "agentCalls");
 
 /** Whether a device of theirs can ring: the app open somewhere, or a browser or phone that takes a call's push. */
 async function canRing(deps: CallsDeps, orgId: string, userId: string, now: Date) {
@@ -293,7 +319,7 @@ async function canRing(deps: CallsDeps, orgId: string, userId: string, now: Date
  * absent, the agent says it is urgent. `reason` shows on the ring; `message` is what the agent says first, the part
  * under a line of only `---` written instead. Answers once the agent is on its way into the call: the ring starts when
  * it is in (`followAgentRing`), and a ring nobody answers leaves the message by itself. Not called for a limit, the hour
- * or the state of things, the message is left at once (`left`).
+ * or the state of things, the message is left at once (`left`), unless this agent called them about it already.
  */
 export async function startAgentCall(
   deps: VoiceAiDeps,
@@ -323,7 +349,7 @@ export async function startAgentCall(
   if (!row || !person || !(await getMembership(db, personId, orgId))) return refused("may_not");
   const { run, agent } = row;
   const reason = plainLine(input.reason, RING_REASON_CHARS);
-  const ground = await groundOf(db, run, agent, person, { ...input, reason }, now);
+  const ground = await groundOf(db, run, agent, person, input.askedWords, now);
   if (typeof ground === "string") return refused(ground);
 
   const channel = await openPersonAgentDm(db, orgId, personId, agent.id);
@@ -351,15 +377,29 @@ export async function startAgentCall(
   };
   const leave = async (why: NotCalled): Promise<AgentCall> => {
     if (why === "together") return refused(why);
+    const [before] = await db
+      .select({ id: calls.id })
+      .from(calls)
+      .where(
+        and(
+          eq(calls.orgId, orgId),
+          eq(calls.startedByAgentId, agent.id),
+          isNotNull(calls.agentRing),
+          sql`${calls.agentRing}->>'personId' = ${personId}`,
+          ground.firing ? sql`${calls.agentRing}->>'firing' = ${ground.firing}` : aboutSql(ground.matters),
+        ),
+      )
+      .limit(1);
+    // That call said them, or leaves them as it ends.
+    if (before) return { called: false, why: "again", left: true };
     const view = await writeAgentWords(db, { orgId, channelId: channel.id, agentId: agent.id }, ring);
-    if (deps.pubsub) await publishMessageCreated(deps.pubsub, view);
+    if (view && deps.pubsub) await publishMessageCreated(deps.pubsub, view);
     deps.wake?.();
     return { called: false, why, left: true };
   };
 
   if (!(await agentCallsOn(deps, orgId))) return leave("off");
-  if (ground.askedBy !== personId && !noticeCategoryOn(await readNoticePrefs(db, orgId, personId), "agentCalls"))
-    return leave("person_off");
+  if (!(await takesCalls(db, orgId, ring))) return leave("person_off");
   if (!ground.askedBy && !autonomySettings(agent.autonomyBrakes).callPeople) return leave("agent_off");
   const zone = safeZone(await zoneOf(db, orgId, personId));
   const held = await heldBack(db, ground, personId, agent.id, zone, now);
@@ -411,8 +451,13 @@ export async function startAgentCall(
     return { called: false, why: "failed", left: true };
   }
   await followAgentRing(deps, id);
-  const [after] = await db.select({ state: calls.state }).from(calls).where(eq(calls.id, id));
-  return after?.state === "live" ? { called: true, callId: id } : { called: false, why: "voice_limit", left: true };
+  const [after] = await db
+    .select({ state: calls.state, voice: callParticipants.voice })
+    .from(calls)
+    .leftJoin(callParticipants, and(eq(callParticipants.callId, calls.id), eq(callParticipants.agentId, agent.id)))
+    .where(eq(calls.id, id));
+  if (after?.state === "live") return { called: true, callId: id };
+  return { called: false, why: after?.voice === "capped" ? "voice_limit" : "failed", left: true };
 }
 
 /** Marks how far an agent's call got, once: null when it was marked before, or the call is over. */
@@ -426,9 +471,10 @@ async function reached(db: Executor, callId: string, step: "rungAt" | "saidAt", 
 }
 
 /**
- * The next step of a call an agent started, as someone comes into it: the agent in, the person rings; the person in with
- * it, its first words are said. Each once, whichever word of an arrival comes first. An agent whose workspace has no
- * voice time left rings nobody: the call ends and leaves its message.
+ * The next step of a call an agent started, each once. The agent in, the person rings: unless meanwhile they left, turned
+ * such calls off or are in another call, or the workspace's voice time is used up. Then the call ends and leaves its
+ * message. Both in, its first words are said: as the person's device takes the agent's voice (its media `answer`), since
+ * before that it hears nothing; or as the agent comes in to someone who is there, whose device may have taken it already.
  */
 export async function followAgentRing(deps: CallsDeps, callId: string): Promise<void> {
   const { db } = deps;
@@ -441,8 +487,16 @@ export async function followAgentRing(deps: CallsDeps, callId: string): Promise<
   const agent = seats.find((s) => s.agentId === agentId);
   const person = seats.find((s) => s.userId === ring.personId);
   if (agent?.state !== "in") return;
+  if (agent.voice === "capped" && (!person || person.state === "ringing")) {
+    await endCall(deps, callId, "empty");
+    return;
+  }
   if (!person) {
-    if (agent.voice === "capped") {
+    if (
+      !(await getMembership(db, ring.personId, call.orgId)) ||
+      !(await takesCalls(db, call.orgId, ring)) ||
+      (await inCall(db, ring.personId, agentId, now, callId))
+    ) {
       await endCall(deps, callId, "empty");
       return;
     }
@@ -471,23 +525,46 @@ export async function followAgentRing(deps: CallsDeps, callId: string): Promise<
     });
     return;
   }
-  if (person.state !== "in" || !(await reached(db, callId, "saidAt", now))) return;
+  if (person.state !== "in") return;
+  await db.transaction(async (tx) => {
+    if (!(await reached(tx, callId, "saidAt", now))) return;
+    // With the mark or not at all: marked and never said, they would be neither heard nor left.
+    await enqueue(tx, {
+      orgId: call.orgId,
+      kind: CALL_SAY_JOB,
+      payload: { callId, opening: true },
+      dedupeKey: `${CALL_SAY_JOB}:${callId}:opening`,
+      maxAttempts: 3,
+    });
+  });
+  deps.wake?.();
+}
+
+/**
+ * The first words of a call an agent started, given to the voice service (the `call.say` job `followAgentRing` queues):
+ * what is under a line of `---` is written instead, and all of it when the call can't say them.
+ */
+export async function sayAgentOpening(deps: CallsDeps, callId: string): Promise<void> {
+  const { db } = deps;
+  const [row] = await db
+    .select({ call: calls, voiceId: agents.voiceId })
+    .from(calls)
+    .innerJoin(agents, eq(agents.id, calls.startedByAgentId))
+    .where(eq(calls.id, callId));
+  const ring = row?.call.agentRing;
+  const agentId = row?.call.startedByAgentId;
+  if (!ring || !agentId) return;
+  const { orgId, channelId, state } = row.call;
   const { say, post } = await callAnswer(db, { callId, agentId, text: ring.message, confidential: false, keep: false });
-  const at = { orgId: call.orgId, channelId: call.channelId, agentId };
-  const write = async (text: string) => {
-    const view = await writeAgentWords(db, at, { ...ring, message: text });
-    if (deps.pubsub) await publishMessageCreated(deps.pubsub, view);
-  };
-  const [{ voiceId } = { voiceId: null }] = await db
-    .select({ voiceId: agents.voiceId })
-    .from(agents)
-    .where(eq(agents.id, agentId));
-  // Not waited for: the person's device waits on this step.
-  void deps.voice
-    .say(call.orgId, callId, agentId, say ?? spokenPart(ring.message, {}), voiceId, say ? { unposted: true } : {})
-    .catch(() => (say ? write(say) : undefined))
-    .catch(() => {});
-  if (post) await write(post);
+  const said =
+    state === "live" &&
+    (await deps.voice
+      .say(orgId, callId, agentId, say ?? spokenPart(ring.message, {}), row.voiceId, say ? { unposted: true } : {})
+      .then(() => true)
+      .catch(() => false));
+  const text = said ? post : ring.message;
+  const view = text && (await writeAgentWords(db, { orgId, channelId, agentId }, { ...ring, message: text }));
+  if (view && deps.pubsub) await publishMessageCreated(deps.pubsub, view);
 }
 
 /** What the agent is told with each answer in a call it started: it isn't who placed the words it hears itself say. */

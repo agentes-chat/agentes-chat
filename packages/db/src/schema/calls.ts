@@ -28,12 +28,15 @@ export type AgentRing = {
   reason: string;
   /** What it says first, or leaves written when nobody hears it. */
   message: string;
-  /** Who asked for the call in their own words; null: nobody did, the agent says it is urgent. */
+  /**
+   * Who asked for the call in their own words; null: nobody did, the agent says it is urgent, or a routine text from
+   * outside feeds says to call.
+   */
   askedBy: string | null;
   /** Those words, only when they are the called person's own. */
   words?: string;
-  /** What it is about: the message with those words, the one its work began with, `routine:<id>`, or `reason:<signature>`. */
-  matter: string;
+  /** What it is about, any of which rings once: the message its work began with and the one with those words, or `routine:<id>`. */
+  matters: string[];
   /** The routine's firing it came from: one ring each. */
   firing?: string;
   runId: string;

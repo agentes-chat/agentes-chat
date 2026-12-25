@@ -1,5 +1,5 @@
 import type { PubSub } from "@agenteschat/adapters";
-import { and, count, desc, eq, isNull, or, schema, sql } from "@agenteschat/db";
+import { and, count, desc, eq, isNotNull, isNull, or, schema, sql } from "@agenteschat/db";
 import { type ArtifactDeps, shareArtifact } from "./artifacts";
 import { recordAudit } from "./audit";
 import { channelNameIs, typedChannelName } from "./channels";
@@ -261,15 +261,26 @@ export async function findMember(
   return people.filter((p) => first(p).startsWith(q));
 }
 
-/** Refuses a run that already sent as many DMs as one may, with what its calls to people left written there. */
+/** Refuses a run that already sent as many DMs as one may: its calls count, each by what it left written or itself. */
 export async function dmsSpent(ctx: Pick<ToolContext, "db" | "orgId" | "runId">) {
-  const { messages } = schema;
+  const { calls, messages } = schema;
   const [sent] = await ctx.db
     .select({ n: count() })
     .from(messages)
     .where(and(eq(messages.orgId, ctx.orgId), eq(messages.agentRunId, ctx.runId), sql`${messages.meta} ? 'agentDm'`));
-  if ((sent?.n ?? 0) < MAX_DMS_PER_RUN) return null;
-  return { content: `You already sent ${MAX_DMS_PER_RUN} DMs in this turn.`, isError: true };
+  const [rung] = await ctx.db
+    .select({ n: count() })
+    .from(calls)
+    .where(
+      and(
+        eq(calls.orgId, ctx.orgId),
+        isNotNull(calls.agentRing),
+        sql`${calls.agentRing}->>'runId' = ${ctx.runId}`,
+        or(eq(calls.state, "live"), sql`${calls.agentRing} ? 'saidAt'`),
+      ),
+    );
+  if ((sent?.n ?? 0) + (rung?.n ?? 0) < MAX_DMS_PER_RUN) return null;
+  return { content: `You already sent ${MAX_DMS_PER_RUN} DMs in this turn, calls included.`, isError: true };
 }
 
 /** The one person `who` names, or what the agent is told: nobody is called that, or several are. */

@@ -56,10 +56,8 @@ export async function callMediaStep(
     publish: meeting ? WATCH_ONLY : PERSON_PUBLISH,
     request,
   });
-  if (answer.op === "open") {
-    await personSeated(deps, call, userId);
-    if (call.agentRing) await followAgentRing(deps, call.id);
-  }
+  if (answer.op === "open") await personSeated(deps, call, userId);
+  if (answer.op === "answer" && call.agentRing?.personId === userId) await followAgentRing(deps, call.id);
   if (answer.op === "state") await clearGone(deps, call, people, answer.members, seatedBy);
   return answer;
 }

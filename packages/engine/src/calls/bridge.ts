@@ -265,7 +265,6 @@ async function applyOne(deps: BridgeDeps, call: CallRow, event: VoiceEvent): Pro
         await db.update(calls).set({ lastActivityAt: now }).where(eq(calls.id, call.id));
         await bringInvited(deps, call, who.id);
         await lookAtAis(deps, call);
-        if (call.agentRing) await followAgentRing(deps, call.id);
       }
       return joined.length > 0;
     }
@@ -797,7 +796,7 @@ export async function voiceReply(
     throw notTheirs(await personLocale(deps.db, speaker, input.lang ?? (await spokenLang(deps.db, call.id, speaker))));
   const since = new Date((seat.joinedAt ?? call.startedAt).getTime() - JOIN_GRACE_MS);
   const [placed, stage, control, off, zone, wait, chat] = await Promise.all([
-    guested ? null : agentRingNote(deps.db, call),
+    !guested && input.agentId === call.startedByAgentId ? agentRingNote(deps.db, call) : null,
     stageNote(deps, call, input.agentId, guested),
     controlNote(deps.db, call.id, input.agentId),
     callScreenOff({ db: deps.db, orgId: call.orgId, agentId: input.agentId, channelId: call.channelId }),

@@ -572,9 +572,10 @@ export function createCallVoiceToolSource(deps: CallsDeps): ToolSource {
 /** Why nobody was rung, as the agent reads it. */
 const notCalledWhy = (why: NotCalled, name: string): string =>
   ({
-    may_not: `this work can't ring ${name}. You may ring who you work for, and someone else only when that person asked you to, in their own words`,
+    may_not: `you can't ring ${name} from this work, whatever words you give`,
     not_asked:
-      "nobody was found asking for it. `asked_words` takes the exact words of who you work for, as they wrote or said them to you, or as the routine that runs has them",
+      "nobody was found asking for it. `asked_words` takes the whole sentence that asked, exactly as who you work for wrote or said it to you, or as the routine that runs has it. To ring someone else, that message must name them",
+    again: `you already called ${name} about this, and one ring is all there is`,
     together: `${name} is in a call with you now. Say it there`,
     off: "calls aren't on here now",
     person_off: `${name} takes calls from agents only when they ask for one`,
@@ -599,7 +600,7 @@ export function createCallPersonToolSource(calls: () => CallsEngine | undefined)
   const ring = (deps: CallsEngine): ToolDefinition => ({
     name: CALL_PERSON_TOOL,
     description:
-      "Ring a person on their devices, to talk now. Two cases only. They asked you to call: copy their words in `asked_words`. Or something can't wait until they next look at the chat: harm grows by the minute, and only they can decide or act. Everything else you write: news, finished work nobody asked to be called about, a question that can wait, a reminder, a greeting. You get one ring. If they don't answer, your `message` is left for them: don't write it again and don't call again. Someone other than who you work for: only when that person asked you to call them, in `asked_words`. To be called at an hour or every time something happens, set a reminder or a routine that says so. To bring someone into a call you are in: `invite_to_call`. Asked not to call them any more: `stop`.",
+      "Ring a person on their devices, to talk now. Two cases only. They asked you to call: copy the sentence that says so in `asked_words`. Or something can't wait until they next look at the chat: harm grows by the minute, and only they can decide or act. Everything else you write: news, finished work nobody asked to be called about, a question that can wait, a reminder, a greeting. You get one ring. If they don't answer, your `message` is left for them: don't write it again and don't call again. Someone other than who you work for: only when that person asked you to call them by name, in `asked_words`. To be called at an hour or every time something happens, set a reminder or a routine that says so. To bring someone into a call you are in: `invite_to_call`. Asked not to call them any more: `stop`.",
     scope: "",
     inputSchema: {
       type: "object",
@@ -621,7 +622,7 @@ export function createCallPersonToolSource(calls: () => CallsEngine | undefined)
           type: "string",
           maxLength: 500,
           description:
-            "The words that asked for this call, copied exactly. Leave it out only when it can't wait: the ring then says it is urgent.",
+            "The whole sentence that asked for this call, copied exactly. Leave it out only when it can't wait: the ring then says it is urgent.",
         },
         stop: {
           type: "boolean",
@@ -674,11 +675,15 @@ export function createCallPersonToolSource(calls: () => CallsEngine | undefined)
       const { why, left } = answer;
       return {
         content: `Not called: ${notCalledWhy(why, to.name)}. ${
-          left
-            ? `Your message is in your conversation with ${to.name}: don't write it again and don't call again.`
-            : why === "together"
-              ? "Nothing was written."
-              : "Nothing was sent: if they need to know, write it."
+          why === "again"
+            ? "What you called to say is with them: said in the call, or left in your conversation. Anything new, write it."
+            : left
+              ? `Your message is in your conversation with ${to.name}: don't write it again and don't call again.`
+              : why === "together"
+                ? "Nothing was written."
+                : why === "may_not"
+                  ? "Nothing was sent: say what matters where you answer."
+                  : "Nothing was sent: if they need to know, write it."
         }`,
         isError: !left,
         data: { code: `call.${why}` },

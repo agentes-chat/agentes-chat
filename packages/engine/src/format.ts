@@ -55,6 +55,20 @@ export const plainWords = (s: string) =>
     .trim();
 
 /**
+ * Whether `text` holds `quote` as whole sentences or lines of its own, in a row, as `plainWords` compares them: never as
+ * part of one, which may say the opposite ("don't call me"). A `@name` a line opens with may be left out.
+ */
+export function quotesWhole(text: string, quote: string): boolean {
+  const sentences = (s: string) =>
+    s
+      .split(/[.!?…]+["'”’»)\]]*(?=\s|$)|[。！？\n]/u)
+      .map((part) => plainWords(part.replace(/^[\s"'“‘«]*(?:@[\p{L}\p{N}_.-]+[\s,:]*)+/u, "")))
+      .filter(Boolean);
+  const said = sentences(quote);
+  return said.join("").length > 2 && `\n${sentences(text).join("\n")}\n`.includes(`\n${said.join("\n")}\n`);
+}
+
+/**
  * `text` without the lines that only say again what a card shows: a line that is one of `shown` (a question, its
  * choices) as `plainWords` compares them, or that holds the first of them (the question) whole, as whole words (a
  * question "Ok?" never takes a line saying "look").

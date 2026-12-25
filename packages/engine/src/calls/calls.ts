@@ -1086,7 +1086,20 @@ export async function ring(
   ).catch(() => []);
   const [rung] = row ? await ringsOf(deps.db, userId, eq(notifications.id, row.id)).catch(() => []) : [];
   // The call ended before the row was written, and whoever ended it found no ring to stop.
-  if (rung && !rung.live) return stopRinging(deps, call, userId, "ended");
+  if (rung && !rung.live) {
+    // Nor, when the seat came last, one to end: its timer would tell of a missed call nobody was shown.
+    await deps.db
+      .update(callParticipants)
+      .set({ state: "missed" })
+      .where(
+        and(
+          eq(callParticipants.callId, call.id),
+          eq(callParticipants.userId, userId),
+          eq(callParticipants.state, "ringing"),
+        ),
+      );
+    return stopRinging(deps, call, userId, "ended");
+  }
   if (rung) {
     await publishPersonEvent(deps.pubsub, userId, { type: "call.ring", ...rung.ring } satisfies CallRingEvent);
   }
@@ -1908,10 +1921,12 @@ export async function mutePerson(deps: CallsDeps, userId: string, orgId: string,
  */
 export async function agentGone(deps: CallsDeps, call: CallRow, agentId: string, now: Date) {
   const state = await agentLeft(deps, call.id, agentId, now, true);
-  if (call.state !== "live") return;
-  // Gone while its own call still rang: whoever answered would find nobody.
-  if (state === "left" && call.startedByAgentId === agentId && (await peopleIn(deps.db, call.id, now)) === 0)
-    return endEmpty(deps, call);
+  if (!state || call.state !== "live") return;
+  if (call.startedByAgentId === agentId) {
+    // Gone from its own call before its first words: whoever is there, or answers, would find nobody.
+    const [fresh] = await deps.db.select({ ring: calls.agentRing }).from(calls).where(eq(calls.id, call.id));
+    if (fresh?.ring && !fresh.ring.saidAt) return endEmpty(deps, call);
+  }
   if (state !== "missed") return;
   const [channel] = await deps.db.select({ kind: channels.kind }).from(channels).where(eq(channels.id, call.channelId));
   if (channel) await endIfNobodyLeftToAnswer(deps, call, channel);

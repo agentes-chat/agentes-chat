@@ -7,7 +7,7 @@ import { personLocale } from "../requester";
 import { personName } from "./calls";
 import type { CallMissedLine } from "./types";
 
-const { agents, calls, callParticipants, channels, users } = schema;
+const { agents, calls, callParticipants, channels, messages, users } = schema;
 
 type AgentRing = schema.AgentRing;
 
@@ -80,20 +80,35 @@ export async function agentRingLine(db: Executor, ring: Pick<AgentRing, "personI
 /**
  * What an agent called to say, written in its conversation with that person instead. `missed`: how its ring ended, which
  * told them already, so the message notifies nobody (`quietForPeople`); with no ring it does, as any an agent sends them.
+ * Null: the same work wrote the same there before.
  */
 export async function writeAgentWords(
   db: Executor,
   at: { orgId: string; channelId: string; agentId: string },
   ring: Pick<AgentRing, "message" | "meta" | "runId">,
   missed?: CallMissedLine,
-): Promise<MessageView> {
+): Promise<MessageView | null> {
+  const body = splitAtRule(ring.message).filter(Boolean).join("\n\n");
+  const [before] = await db
+    .select({ id: messages.id })
+    .from(messages)
+    .where(
+      and(
+        eq(messages.orgId, at.orgId),
+        eq(messages.channelId, at.channelId),
+        eq(messages.agentRunId, ring.runId),
+        eq(messages.body, body),
+      ),
+    )
+    .limit(1);
+  if (before) return null;
   const { message } = await insertMessageWithRuns(
     db,
     {
       orgId: at.orgId,
       channelId: at.channelId,
       author: { type: "agent", agentId: at.agentId, runId: ring.runId, hop: 1 },
-      body: splitAtRule(ring.message).filter(Boolean).join("\n\n"),
+      body,
       meta: { ...ring.meta, ...(missed ? { callMissed: missed } : {}) },
     },
     { startRuns: false, deliver: false, handled: true },
