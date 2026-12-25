@@ -63,7 +63,8 @@ hold, which belongs to whoever runs the server and fails what is under way.
 
 - A command or a coding task an agent left running in the background on a computer goes on, as on a hold. What its end
   brings waits.
-- Summaries, learning and search indexing of the workspace go on: no agent acts in them.
+- Summaries, learning and search indexing of the workspace go on: no agent acts in them. So does the recap of a call that
+  ended, also on an agent's own AI (`whilePaused`, on the gateway and on the computer's turn).
 - A one-time routine that asks an agent, due during the pause, is skipped, not run late.
 - The receipt of a message sent before the pause says its agent is in line, the word every installed app has for a run
   that goes on by itself.

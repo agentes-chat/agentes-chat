@@ -701,7 +701,11 @@ async function turnOnComputer(
     voice,
   };
   try {
-    const reply = await deps.hub.call<"brain.turn">(machineId, { op: "brain.turn", ...request }, { signal });
+    const reply = await deps.hub.call<"brain.turn">(
+      machineId,
+      { op: "brain.turn", ...request },
+      { signal, whilePaused: standing === "after" },
+    );
     const final: WireBrainEvent | null = parseBrainEvent(reply?.final);
     await Promise.race([streamEnd, Bun.sleep(LAST_EVENTS_MS)]);
     if (final?.type !== "done")
@@ -1193,6 +1197,7 @@ async function writeOnce(
         agent: ai.agent,
         kind: "voice",
         ownKeyOnly: true,
+        whilePaused: true,
         personId: ai.personId,
         system: ask.system,
         messages: [{ role: "user", content: `${text}\n\n${how}` }],

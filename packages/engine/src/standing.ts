@@ -377,10 +377,10 @@ export async function operatorRefusal(
 
 /**
  * Throws `standingRefusal`'s refusal: the workspace isn't active or is being deleted, or the agent given is held or
- * paused with all the others.
+ * paused with all the others. `whilePaused`: an admin's pause doesn't refuse it (`operatorRefusal`).
  */
-export async function assertCanWork(db: Executor, orgId: string, agentId?: string | null) {
-  const refusal = await standingRefusal(db, orgId, agentId);
+export async function assertCanWork(db: Executor, orgId: string, agentId?: string | null, whilePaused = false) {
+  const refusal = await (whilePaused ? operatorRefusal : standingRefusal)(db, orgId, agentId);
   if (refusal) throw refusal;
 }
 
