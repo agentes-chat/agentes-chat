@@ -805,3 +805,52 @@ status is `waiting`, not `no_ai` (`agentAiState`), and the run waits for the com
 executor's `waitsQuietly` in `brainUnavailable`) and goes on when the computer's hello resumes it
 (`resumeRunsWaitingForMachine`). A computer a person connected, away for no work of ours, still fails at once with its
 line, as §7 says.
+
+## Amendment (2026-12-25): at its plan's limit it is any agent (§7)
+
+§7 and the stand-in of 2026-11-15 treated the plan's limit as one more reason its plan can't think: the workspace's key
+answered whatever "Continue with the API key when every plan is at its limit" said, and with no key the run failed on
+its no-AI line, so the message had to be sent again after the reset. Every other agent waits there, and uses the key
+only where that switch is on (ADR 0041 §6). Now the right hand does the same:
+
+- **Order.** The person's next account and then another plan that serves them, as before. Then the workspace's key, only
+  with the switch on and never for one model's limit alone (`rightHandStandIn`'s `scope`), in chats, background work and
+  calls. Then its run waits (`waitForUsage`): the usual line says when it answers, the message menu can cancel it, and
+  it goes on at the reset with no second message. A call says the limit, as any agent's does.
+- **While it waits.** The minute's look (`wakeParkedWithRoom`) reads each of its parked runs for the person it answers,
+  since its plans are each person's: once another plan that serves them has room, the run goes on there. A turn its plan
+  cut stays with its own session.
+- **Background work** at that limit is `waiting`, not `no_ai` (`agentAiState`), with the caps any agent's has. Work set
+  up by several people (a widget's build) thinks for the first of them who can think now, and waits on the first one's
+  plan only when none can (`rightHandWorkAi`).
+- **The key refused, or the switch turned off meanwhile.** A key with no credit sends the run back to its plan also when
+  it stood in from the run's start, and isn't asked again in that run (`standInRefused`). A run parked on the key at the
+  limit (an approval, an answer, the budget) that resumes with the switch off goes back to its plan, in a fresh session
+  told what it already ran.
+- **The wait is that person's.** It doesn't put the right hand out of office for the others, whom it still answers. Its
+  line (`usageQueue`) holds only what the viewer reads, with no count or account of the rest, "Don't run any" stops only
+  that, and the notice of a plan silent about its reset goes to the person who waits.
+
+Every other reason its plan can't think (its computer away, signed out, a CLI that fails) still stands in on the key
+whatever the switch says, as the 2026-11-15 amendment decided.
+
+## Amendment (2026-12-25): any agent makes a department (`workspace_action`, amending 2026-11-07 §1)
+
+An agent asked to group agents under a new department could move itself into one that exists
+(`request_settings_change`, `group`) but not make it: only the right hand has the catalog. Now every other agent has
+`workspace_action` with one entry of it, `department` with `op: create` (`createDepartmentAction`). Its input schema
+refuses any other action or `op`, `find` included. Everything else is the entry's own: the person behind the run needs
+`manage_agents`, it is made at once with Undo when they asked for it, and otherwise a card waits for whoever may.
+Changing, merging and deleting a department stay with the right hand and the app.
+
+It has no scope, as `request_settings_change`, and its definition waits with the conversation's rarer tools
+(`RARE_TOOLS`). The right hand's whole catalog keeps loading with its setup tools. The run policy names it beside
+`request_settings_change`: a routine's run, and one its report started, can't use it, and on an agent that always asks
+its card is the one question, with no approval before it.
+
+What makes something the rest of the request may name (`makes`: a department, a role, a channel's copy), for the right
+hand too, wakes the agent once it is made after the turn, by the check or by whoever applied its card: a call that named
+it before was refused, and "create it and move into it" would stop halfway.
+
+A department's card shows its lead, substitute and color, and is drawn with its mark. Its name is set under a lock per
+workspace, so two made at the same moment never share one.

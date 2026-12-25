@@ -2100,6 +2100,9 @@ export const ptBR = {
     moveUp: "Mover para cima",
     moveDown: "Mover para baixo",
     restoreOrder: "Restaurar ordem padrão",
+    hideFromList: "Esconder desta lista",
+    showInList: "Mostrar na minha lista",
+    hiddenFromList: "Fora da sua lista. Continua na Equipe e na busca.",
   },
   /** Instalar o app desktop na primeira vez (ADR 0036 §10): os passos embaixo de cada download e a página `/download`. */
   install: {
@@ -2410,6 +2413,8 @@ export const ptBR = {
       orderHint: "Arraste ou use as setas. Agentes primeiro, por exemplo.",
       moveSection: "Arraste para mover a seção {{name}} ou clique para ver as opções",
       moveTool: "Arraste para mover {{name}}",
+      hiddenAgents: "Agentes escondidos",
+      showAgent: "Mostrar",
     },
     profileHint: "Nome, foto e @",
     /** Sua conta › E-mail: the same account under a new address, confirmed by a link to it. */
@@ -2925,6 +2930,8 @@ export const ptBR = {
     restoreAction_female: "Restaurar a {{name}}",
     restored: "O {{name}} voltou para o time.",
     restored_female: "A {{name}} voltou para o time.",
+    restoredMany_one: "{{count}} agente voltou para o time.",
+    restoredMany_other: "{{count}} agentes voltaram para o time.",
     emptyTitle: "Monte seu time de agentes",
     empty: "Cada agente tem uma função e trabalha junto com as pessoas, nos mesmos canais.",
     emptyViewerTitle: "Seu time de agentes aparece aqui",
@@ -3458,23 +3465,12 @@ export const ptBR = {
    * dos admins (`{{name}}`); "Lodi" só por padrão.
    */
   rightHand: {
-    brain: {
-      unusable: {
-        title: "Precisa de um computador",
-        computerOnly: "De {{owner}}, conectado só em {{computer}}. O Lodi pensa com um plano conectado como conta.",
-        noComputer: "De {{owner}}. Precisa de um computador, e o workspace não tem nenhum conectado.",
-        away: "De {{owner}}, em {{computer}}, que está ausente.",
-        connect: "Conectar um computador",
-        plans: "Ver planos",
-      },
-    },
     label: "seu braço direito",
     labelCapitalized: "Seu braço direito",
     unusable: {
       title: "Não pensa pelo {{name}} agora",
       title_female: "Não pensa pela {{name}} agora",
-      computerOnly: "Conectado só em {{computer}}. O {{name}} pensa com um plano conectado como conta.",
-      computerOnly_female: "Conectado só em {{computer}}. A {{name}} pensa com um plano conectado como conta.",
+      computerOnly: "Conectado só em {{computer}}. Conecte como conta para usar aqui.",
       away: "De {{owner}}, em {{computer}}, que está ausente.",
       awayYours: "Seu, em {{computer}}, que está ausente.",
       connect: "Conectar um computador",
@@ -4570,10 +4566,12 @@ export const ptBR = {
     title: "Isso parece uma chave de API",
     titleSecret: "Isso parece uma chave ou senha",
     line: "Ela ainda não foi enviada. Todo mundo nesta conversa leria.",
+    skillLine: "Ela ainda não foi salva. Quem pode abrir esta skill leria.",
     vault: "Salvar no Cofre",
     useAsAi: "Usar como chave de IA",
     remove: "Tirar do texto",
     send: "Enviar mesmo assim",
+    saveAnyway: "Salvar mesmo assim",
     /** After "Save in the Vault", under the toast's "Saved in the Vault". */
     saved: "Os agentes com acesso usam pelo nome {{name}}.",
   },
@@ -5150,6 +5148,7 @@ export const ptBR = {
     subtitle: "{{role}} · de {{owner}}",
     subtitleNoOwner: "{{role}} · dos administradores",
     emptyAgent: "Peça para lembrar, esquecer ou trabalhar de outro jeito.",
+    onlyYou: "Só você vê esta conversa.",
     opening: "Abrindo a conversa…",
     title: "Mensagem direta com {{name}}",
   },
@@ -6850,6 +6849,12 @@ export const ptBR = {
         draft: "Salvar um rascunho",
       },
       deleteNamed: "Apagar {{target}}",
+      replaceNamed: "Substituir {{target}}",
+      replaceNamedWith: "Substituir {{target}} por {{source}}",
+      replaceWith: "Substituir um arquivo por {{source}}",
+      trashNamed: "Mover {{target}} para a lixeira",
+      trashFolderNamed: "Mover a pasta {{target}} para a lixeira",
+      restoreNamed: "Restaurar {{target}} da lixeira",
       vault_make_password: "Criar uma senha",
       /** A plan ask (`answer_with_plan`): the agent's plan doesn't answer `person` yet; `owner`: the plan's owner. */
       answer_with_plan: "Responder {{person}} com o plano de {{owner}}",
@@ -7133,6 +7138,8 @@ export const ptBR = {
       audienceNarrowed:
         "Só você fala com <b>{{name}}</b> agora: o plano de outra pessoa saiu, e o seu só responde a você.",
       routineWaitingPlan: "<b>{{name}}</b> espera o plano renovar para rodar uma rotina",
+      routineWaitingPlanAt_one: "{{count}} rotina espera o {{plan}} voltar {{when}}",
+      routineWaitingPlanAt_other: "{{count}} rotinas esperam o {{plan}} voltar {{when}}",
       planResetUnknown: "O {{plan}} não disse quando o limite renova. O trabalho de <b>{{name}}</b> segue esperando.",
       catchUpClosed_one: "<b>{{name}}</b> retomou e pulou {{count}} conversa que não precisava de resposta",
       catchUpClosed_other: "<b>{{name}}</b> retomou e pulou {{count}} conversas que não precisavam de resposta",
@@ -10742,6 +10749,16 @@ export const ptBR = {
       due_date_set: "definiu o prazo para {{date}}",
       due_date_removed: "removeu o prazo",
       pr_linked: "ligou o PR #{{number}}",
+      pr_merged: "fez o merge do PR #{{number}}",
+      pr_merged_open: "fez o merge do PR #{{number}}. O trabalho não terminou, então a tarefa continua {{status}}",
+      pr_merged_open_criteria_one:
+        "fez o merge do PR #{{number}}. Ainda há {{count}} critério em aberto, então a tarefa continua {{status}}",
+      pr_merged_open_criteria_other:
+        "fez o merge do PR #{{number}}. Ainda há {{count}} critérios em aberto, então a tarefa continua {{status}}",
+      pr_merged_open_steps_one:
+        "fez o merge do PR #{{number}}. Ainda há {{count}} subtarefa em aberto, então a tarefa continua {{status}}",
+      pr_merged_open_steps_other:
+        "fez o merge do PR #{{number}}. Ainda há {{count}} subtarefas em aberto, então a tarefa continua {{status}}",
       github_linked: "ligou ao GitHub",
       after_set: "pôs a tarefa para depois da #{{number}}",
       after_cleared: "tirou a ordem",
@@ -11297,11 +11314,13 @@ export const ptBR = {
         schedule: "Em um horário definido",
         event: "Quando um evento acontecer",
         email: "Quando chegar um e-mail",
+        telegram: "Quando chegar uma mensagem no Telegram",
       },
       example: {
         schedule: "Por exemplo, toda segunda às 9h.",
         event: "Por exemplo, quando alguém abrir um PR no GitHub.",
         email: "Filtre por pasta, remetente ou assunto.",
+        telegram: "Uma conversa privada com o seu bot, ou uma mensagem que o menciona.",
         connector: "Filtre por destinatário, remetente ou assunto.",
         webhook: "Outro serviço envia dados para a URL da rotina.",
       },
@@ -11313,6 +11332,7 @@ export const ptBR = {
       created: "Rotina criada.",
       required: "Diga o que o agente deve fazer.",
       noAgents: "Crie um agente antes de criar uma rotina.",
+      noTelegram: "Conecte um bot do Telegram primeiro.",
       parseError: {
         schedule_unreadable: "Não entendi o período. Tente “a cada 2 semanas na segunda às 9h”.",
         schedule_never: "Esse período nunca acontece.",
@@ -11470,6 +11490,29 @@ export const ptBR = {
     openInChat: "Abrir na conversa",
     stop: "Parar",
     stoppedToast: "Execução parada.",
+    stopTitle: "Parar “{{title}}”?",
+    stopTitleUnnamed: "Parar a execução desta rotina?",
+    pauseRunningTitle: "Pausar “{{title}}”?",
+    pauseRunningBody: "A execução em andamento também para, e não pode ser continuada.",
+    stopBody: "O {{name}} para agora. Esta execução não pode ser continuada.",
+    stopBody_female: "A {{name}} para agora. Esta execução não pode ser continuada.",
+    bulk: {
+      deleteTitle_one: "Apagar {{count}} rotina?",
+      deleteTitle_other: "Apagar {{count}} rotinas?",
+      deleteBody: "Elas param de rodar e saem da lista. As execuções passadas continuam no histórico.",
+      pauseTitle_one: "Pausar {{count}} rotina?",
+      pauseTitle_other: "Pausar {{count}} rotinas?",
+      runsStop: "As execuções em andamento também param e não podem ser continuadas.",
+      paused_one: "{{count}} rotina pausada.",
+      paused_other: "{{count}} rotinas pausadas.",
+      resumed_one: "{{count}} rotina retomada.",
+      resumed_other: "{{count}} rotinas retomadas.",
+      deleted_one: "{{count}} rotina apagada.",
+      deleted_other: "{{count}} rotinas apagadas.",
+      failed_one: "{{count}} rotina não mudou.",
+      failed_other: "{{count}} rotinas não mudaram.",
+      runsStopped: "As execuções em andamento também pararam.",
+    },
     /** A run paused near its plan's or budget's limit (state `usage_paused`). */
     usagePause: {
       line: "Retoma sozinha quando o limite renovar. Nada é postado na conversa.",
@@ -15217,6 +15260,7 @@ export const ptBR = {
     audienceRoles: "Cargos",
     audienceRoleDetail: "Cargo",
     audienceAgentDetail: "Agente",
+    audienceWriter: "Escreveu a maioria destas páginas",
     audiencePeople: "Pessoas",
     audienceSaved: "Acesso atualizado.",
     audienceOpened: "Todos podem ver e editar.",
@@ -15482,6 +15526,8 @@ export const ptBR = {
     elapsedMinutes: "{{m}} min {{s}} s",
     stopAgent: "Parar o {{name}}",
     stopAgent_female: "Parar a {{name}}",
+    escAgain: "Aperte Esc de novo para parar o {{name}}",
+    escAgain_female: "Aperte Esc de novo para parar a {{name}}",
     stopped: "Parou aqui",
     continueRun: "Continuar",
     steer: {
@@ -17714,6 +17760,9 @@ export const ptBR = {
       move_file: "Mover arquivo",
       move_item: "Mover arquivo",
       move_file_or_folder: "Mover arquivo",
+      upload_update_file: "Substituir arquivo",
+      trash_file: "Mover para a lixeira",
+      untrash_file: "Restaurar da lixeira",
       copy_item: "Copiar arquivo",
       copy_file_or_folder: "Copiar arquivo",
       create_permission: "Compartilhar arquivo",
@@ -18322,6 +18371,12 @@ export const ptBR = {
       levelOf: "Acesso de {{name}}",
       /** The check over "Escolher agentes"' list: every agent shown, on or off at once. */
       all: "Selecionar todos",
+      /** Over the agents picked: the row whose level is one for all of them. */
+      every: "Todos",
+      /** The name of that row's level menu. */
+      allLevel: "Acesso de todos os escolhidos",
+      /** Its words while the agents picked have different levels. */
+      mixed: "Vários",
     },
     adjust: "Ajustar",
     opening: "Abrindo a página do {{name}}…",
@@ -19586,7 +19641,7 @@ export const ptBR = {
       tooFrequent: "Uma rotina roda no máximo a cada 15 minutos. Escolha um intervalo maior.",
       tooMany: "Este agente já tem 20 rotinas ativas. Pause ou apague uma antes.",
       creatorCannotPost: "Quem cria a rotina precisa estar na conversa e poder escrever nela.",
-      actTakeOver: "Assuma a rotina antes de mudar as instruções ou o agente dela.",
+      actTakeOver: "Assuma a rotina antes de mudar isso.",
       trustCreatorOnly:
         'Só quem criou a rotina pode ligar "Vem de um sistema nosso". Peça a essa pessoa, ou assuma a rotina antes.',
       takeOverNoAccess: "Entre na conversa da rotina antes de assumi-la.",
@@ -19634,6 +19689,7 @@ export const ptBR = {
     },
     drive: {
       folderIntoItself: "Uma pasta não pode ir para dentro dela mesma nem de uma pasta dentro dela.",
+      zipTooBig: "Grande demais para um download só. Escolha menos.",
     },
     live: {
       readOnly: "Este arquivo está só para leitura agora e não pode ser alterado.",
@@ -22254,6 +22310,7 @@ export const ptBR = {
       label: "Tokens por dia e por modelo",
       byAccount: "Tokens por dia e por conta",
       byAgent: "Tokens por dia e por agente",
+      byDepartment: "Tokens por dia e por setor",
       today: "hoje",
       soFar: "até agora",
     },
@@ -22297,10 +22354,8 @@ export const ptBR = {
       night: "Da meia-noite às 7h",
       each: "Por resposta",
       tokens: "{{n}} tokens",
-      price: "Preço na API",
-      billed: "Cobrado na API",
-      /** Beside the price: what the API keys charged of it. */
-      keys: "{{billed}} pagos pela chave",
+      /** What the API keys charged: plans have no amount. */
+      billed: "Pago pela chave",
     },
     /** The week by hour. */
     when: {
@@ -22378,7 +22433,6 @@ export const ptBR = {
     view: { usage: "Uso", limits: "Limites" },
     title: "Uso por pessoa",
     about: "Você vê quanto cada pessoa usa e com quais agentes. O conteúdo das conversas privadas não aparece aqui.",
-    plansAbout: "O plano já está pago. Este valor só compara o uso entre pessoas.",
     sub_one: "{{month}} · {{count}} pessoa · {{amount}} de IA",
     sub_other: "{{month}} · {{count}} pessoas · {{amount}} de IA",
     subPlans_one: "{{month}} · {{count}} pessoa · {{amount}}",
@@ -22416,6 +22470,9 @@ export const ptBR = {
     meter: {
       of: "de {{limit}}",
       noLimit: "· sem limite",
+      /** Someone who used a plan, which has no amount: their part of their monthly limit, else of everyone's use. */
+      ofLimit: "<b>{{percent}}</b> do limite",
+      ofTotal: "<b>{{percent}}</b> do total",
       estimate: "≈ {{amount}} pelo preço da API",
       approx: "≈ {{amount}}",
     },
@@ -22480,7 +22537,6 @@ export const ptBR = {
       renews: "Renova em {{date}}.",
       near: "Perto do limite, peça mais a um admin.",
       recent: "O que você fez recentemente",
-      ofLimit: "{{percent}}% do limite",
     },
     card: {
       title: "Você chegou ao seu limite de uso deste mês",

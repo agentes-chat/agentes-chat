@@ -2022,7 +2022,10 @@
     "openPage": "Apri pagina intera",
     "moveUp": "Sposta su",
     "moveDown": "Sposta giù",
-    "restoreOrder": "Ripristina ordine predefinito"
+    "restoreOrder": "Ripristina ordine predefinito",
+    "hideFromList": "Nascondi da questo elenco",
+    "showInList": "Mostra nel mio elenco",
+    "hiddenFromList": "Fuori dal tuo elenco. Resta in Team e nella ricerca."
   },
   "install": {
     "frames": "Come installare su {{system}}",
@@ -2341,7 +2344,9 @@
       "order": "Ordine delle sezioni",
       "orderHint": "Trascina o usa le frecce. Ad esempio, prima gli agenti.",
       "moveSection": "Trascina per spostare la sezione {{name}} o fai clic per le opzioni",
-      "moveTool": "Trascina per spostare {{name}}"
+      "moveTool": "Trascina per spostare {{name}}",
+      "hiddenAgents": "Agenti nascosti",
+      "showAgent": "Mostra"
     },
     "profileHint": "Nome, foto e @",
     "email": {
@@ -2844,6 +2849,9 @@
     "restore": "Ripristina",
     "restoreAction": "Ripristina {{name}}",
     "restored": "{{name}} è di nuovo nel team.",
+    "restoredMany_one": "{{count}} agente è di nuovo nel team.",
+    "restoredMany_many": "{{count}} agenti sono di nuovo nel team.",
+    "restoredMany_other": "{{count}} agenti sono di nuovo nel team.",
     "emptyTitle": "Crea il tuo team di agenti",
     "empty": "Ogni agente ha un ruolo e lavora insieme alle persone, negli stessi canali.",
     "emptyViewerTitle": "Il tuo team di agenti compare qui",
@@ -3386,21 +3394,11 @@
     }
   },
   "rightHand": {
-    "brain": {
-      "unusable": {
-        "title": "Serve un computer",
-        "computerOnly": "Di {{owner}}, collegato solo su {{computer}}. Lodi pensa con un piano collegato come account.",
-        "noComputer": "Di {{owner}}. Serve un computer, e il workspace non ne ha nessuno collegato.",
-        "away": "Di {{owner}}, su {{computer}}, che non è raggiungibile.",
-        "connect": "Collega un computer",
-        "plans": "Vedi i piani"
-      }
-    },
     "label": "il tuo braccio destro",
     "labelCapitalized": "Il tuo braccio destro",
     "unusable": {
       "title": "Non può pensare per {{name}} ora",
-      "computerOnly": "Connesso solo su {{computer}}. {{name}} pensa con un piano connesso come account.",
+      "computerOnly": "Connesso solo su {{computer}}. Collegalo come account per usarlo qui.",
       "away": "Di {{owner}}, su {{computer}}, che è assente.",
       "awayYours": "Tuo, su {{computer}}, che è assente.",
       "connect": "Connetti un computer"
@@ -4363,10 +4361,12 @@
     "title": "Sembra una chiave API",
     "titleSecret": "Sembra una chiave o una password",
     "line": "Non è ancora stata inviata. Tutti in questa conversazione la leggerebbero.",
+    "skillLine": "Non è ancora stata salvata. Chiunque possa aprire questa skill la leggerebbe.",
     "vault": "Salva nel Vault",
     "useAsAi": "Usa come chiave IA",
     "remove": "Rimuovila",
     "send": "Invia comunque",
+    "saveAnyway": "Salva comunque",
     "saved": "Gli agenti con accesso la usano con il nome {{name}}."
   },
   "costlyCard": {
@@ -4896,6 +4896,7 @@
     "subtitleNoOwner": "{{role}} · degli amministratori",
     "emptyAgent": "Chiedigli di ricordare, dimenticare o lavorare in modo diverso.",
     "emptyAgent_female": "Chiedile di ricordare, dimenticare o lavorare in modo diverso.",
+    "onlyYou": "Solo tu vedi questa chat.",
     "opening": "Apertura della conversazione…",
     "title": "Messaggio diretto con {{name}}"
   },
@@ -6504,6 +6505,12 @@
         "draft": "Salvare una bozza"
       },
       "deleteNamed": "Elimina {{target}}",
+      "replaceNamed": "Sostituisci {{target}}",
+      "replaceNamedWith": "Sostituisci {{target}} con {{source}}",
+      "replaceWith": "Sostituisci un file con {{source}}",
+      "trashNamed": "Sposta {{target}} nel cestino",
+      "trashFolderNamed": "Sposta la cartella {{target}} nel cestino",
+      "restoreNamed": "Ripristina {{target}} dal cestino",
       "vault_make_password": "Crea una password",
       "answer_with_plan": "Rispondere a {{person}} con il piano di {{owner}}",
       "answer_with_plan_routine": "Eseguire la routine «{{routine}}» per {{person}} con il piano di {{owner}}",
@@ -6798,6 +6805,9 @@
       "planModelDropped": "{{model}} è uscito da {{plan}}. <b>{{name}}</b> usa {{runs}} finché non scegli un altro modello.",
       "audienceNarrowed": "Ora solo tu puoi parlare con <b>{{name}}</b>: il piano di un'altra persona non c'è più e il tuo risponde solo a te.",
       "routineWaitingPlan": "<b>{{name}}</b> aspetta che il suo piano si azzeri per eseguire una routine",
+      "routineWaitingPlanAt_one": "{{count}} routine aspetta che {{plan}} torni {{when}}",
+      "routineWaitingPlanAt_many": "{{count}} routine aspettano che {{plan}} torni {{when}}",
+      "routineWaitingPlanAt_other": "{{count}} routine aspettano che {{plan}} torni {{when}}",
       "planResetUnknown": "{{plan}} non ha detto quando si azzera il limite. Il lavoro di <b>{{name}}</b> è ancora in attesa.",
       "catchUpClosed_one": "<b>{{name}}</b> è tornato e ha saltato {{count}} conversazione che non aveva bisogno di risposta",
       "catchUpClosed_many": "<b>{{name}}</b> è tornato e ha saltato {{count}} conversazioni che non avevano bisogno di risposta",
@@ -10311,6 +10321,14 @@
       "due_date_set": "ha impostato la scadenza al {{date}}",
       "due_date_removed": "ha rimosso la scadenza",
       "pr_linked": "ha collegato la PR #{{number}}",
+      "pr_merged": "ha fatto il merge della PR #{{number}}",
+      "pr_merged_open": "ha fatto il merge della PR #{{number}}. Il lavoro non è finito, quindi l'attività resta {{status}}",
+      "pr_merged_open_criteria_one": "ha fatto il merge della PR #{{number}}. {{count}} criterio è ancora aperto, quindi l'attività resta {{status}}",
+      "pr_merged_open_criteria_many": "ha fatto il merge della PR #{{number}}. {{count}} criteri sono ancora aperti, quindi l'attività resta {{status}}",
+      "pr_merged_open_criteria_other": "ha fatto il merge della PR #{{number}}. {{count}} criteri sono ancora aperti, quindi l'attività resta {{status}}",
+      "pr_merged_open_steps_one": "ha fatto il merge della PR #{{number}}. {{count}} sottoattività è ancora aperta, quindi l'attività resta {{status}}",
+      "pr_merged_open_steps_many": "ha fatto il merge della PR #{{number}}. {{count}} sottoattività sono ancora aperte, quindi l'attività resta {{status}}",
+      "pr_merged_open_steps_other": "ha fatto il merge della PR #{{number}}. {{count}} sottoattività sono ancora aperte, quindi l'attività resta {{status}}",
       "github_linked": "l'ha collegata a GitHub",
       "github_unlinked": "ha rimosso il link GitHub",
       "after_set": "l'ha messa dopo #{{number}}",
@@ -10854,12 +10872,14 @@
       "start": {
         "schedule": "A un orario prestabilito",
         "event": "Quando si verifica un evento",
-        "email": "Quando arriva un’email"
+        "email": "Quando arriva un’email",
+        "telegram": "Quando arriva un messaggio Telegram"
       },
       "example": {
         "schedule": "Ad esempio, ogni lunedì alle 9:00.",
         "event": "Ad esempio, quando qualcuno apre una pull request su GitHub.",
         "email": "Filtra per cartella, mittente o oggetto.",
+        "telegram": "Una chat privata con il tuo bot, o un messaggio che lo menziona.",
         "connector": "Filtra per destinatario, mittente o oggetto.",
         "webhook": "Un altro servizio invia dati all’URL della routine."
       },
@@ -10871,6 +10891,7 @@
       "created": "Routine creata.",
       "required": "Indica cosa deve fare l'agente.",
       "noAgents": "Crea un agente prima di creare una routine.",
+      "noTelegram": "Prima collega un bot Telegram.",
       "parseError": {
         "schedule_unreadable": "Non sono riuscito a capire il periodo. Prova con “ogni 2 settimane il lunedì alle 9”.",
         "schedule_never": "Questo programma non si verifica mai.",
@@ -11028,6 +11049,34 @@
     "openInChat": "Apri nella conversazione",
     "stop": "Ferma",
     "stoppedToast": "Esecuzione fermata.",
+    "stopTitle": "Fermare “{{title}}”?",
+    "stopTitleUnnamed": "Fermare l'esecuzione di questa routine?",
+    "pauseRunningTitle": "Mettere in pausa “{{title}}”?",
+    "pauseRunningBody": "Anche l’esecuzione in corso si ferma e non può essere ripresa.",
+    "stopBody": "{{name}} si ferma subito. Questa esecuzione non può essere ripresa.",
+    "bulk": {
+      "deleteTitle_one": "Eliminare {{count}} routine?",
+      "deleteTitle_many": "Eliminare {{count}} routine?",
+      "deleteTitle_other": "Eliminare {{count}} routine?",
+      "deleteBody": "Smettono di essere eseguite ed escono dall'elenco. Le esecuzioni passate restano nella cronologia.",
+      "pauseTitle_one": "Mettere in pausa {{count}} routine?",
+      "pauseTitle_many": "Mettere in pausa {{count}} routine?",
+      "pauseTitle_other": "Mettere in pausa {{count}} routine?",
+      "runsStop": "Anche le esecuzioni in corso si fermano e non possono essere riprese.",
+      "paused_one": "{{count}} routine messa in pausa.",
+      "paused_many": "{{count}} routine messe in pausa.",
+      "paused_other": "{{count}} routine messe in pausa.",
+      "resumed_one": "{{count}} routine ripresa.",
+      "resumed_many": "{{count}} routine riprese.",
+      "resumed_other": "{{count}} routine riprese.",
+      "deleted_one": "{{count}} routine eliminata.",
+      "deleted_many": "{{count}} routine eliminate.",
+      "deleted_other": "{{count}} routine eliminate.",
+      "failed_one": "{{count}} routine non è cambiata.",
+      "failed_many": "{{count}} routine non sono cambiate.",
+      "failed_other": "{{count}} routine non sono cambiate.",
+      "runsStopped": "Anche le esecuzioni in corso si sono fermate."
+    },
     "usagePause": {
       "line": "Riprende da sola quando il limite si rinnova. Nella conversazione non viene pubblicato nulla.",
       "lineLimit": "Parte da sola quando il limite si rinnova. Nella conversazione non viene pubblicato nulla.",
@@ -14749,6 +14798,7 @@
     "audienceRoles": "Ruoli",
     "audienceRoleDetail": "Ruolo",
     "audienceAgentDetail": "Agente",
+    "audienceWriter": "Autore di oltre metà di queste pagine",
     "audiencePeople": "Persone",
     "audienceSaved": "Accesso aggiornato.",
     "audienceOpened": "Tutti possono vederla e modificarla.",
@@ -15038,6 +15088,7 @@
     "elapsedSeconds": "{{n}}s",
     "elapsedMinutes": "{{m}}m {{s}}s",
     "stopAgent": "Ferma {{name}}",
+    "escAgain": "Premi di nuovo Esc per fermare {{name}}",
     "stopped": "Fermato qui",
     "continueRun": "Continua",
     "steer": {
@@ -17455,6 +17506,9 @@
       "move_file": "Sposta file",
       "move_item": "Sposta file",
       "move_file_or_folder": "Sposta file",
+      "upload_update_file": "Sostituisci file",
+      "trash_file": "Sposta nel cestino",
+      "untrash_file": "Ripristina dal cestino",
       "copy_item": "Copia file",
       "copy_file_or_folder": "Copia file",
       "create_permission": "Condividi file",
@@ -18084,7 +18138,10 @@
       "picked_other": "{{count}} agenti scelti",
       "done": "Fatto",
       "levelOf": "Accesso di {{name}}",
-      "all": "Seleziona tutti"
+      "all": "Seleziona tutti",
+      "every": "Tutti",
+      "allLevel": "Accesso di tutti gli scelti",
+      "mixed": "Misto"
     },
     "adjust": "Regola",
     "opening": "Apertura della pagina di {{name}}…",
@@ -19342,7 +19399,7 @@
       "tooFrequent": "Una routine si esegue al massimo ogni 15 minuti. Scegli un intervallo più lungo.",
       "tooMany": "Questo agente ha già 20 routine attive. Prima mettine in pausa o eliminane una.",
       "creatorCannotPost": "Chi crea la routine deve essere nella conversazione e poterci scrivere.",
-      "actTakeOver": "Prendi in carico la routine prima di cambiarne istruzioni o agente.",
+      "actTakeOver": "Prendi in carico la routine prima di cambiare questo.",
       "trustCreatorOnly": "Solo chi ha creato la routine può attivare «Arriva da un nostro sistema». Chiedilo a quella persona, oppure prendi prima in carico la routine.",
       "takeOverNoAccess": "Entra nella conversazione della routine prima di prenderla in carico.",
       "agentNotInChannel": "Prima aggiungi l'agente alla conversazione.",
@@ -19385,7 +19442,8 @@
       "accessInvalid": "Impossibile salvare questo accesso. Controlla chi lo vede e chi lo modifica e riprova."
     },
     "drive": {
-      "folderIntoItself": "Una cartella non può andare dentro se stessa o in una cartella al suo interno."
+      "folderIntoItself": "Una cartella non può andare dentro se stessa o in una cartella al suo interno.",
+      "zipTooBig": "Troppo per un solo download. Scegli meno elementi."
     },
     "live": {
       "readOnly": "Questo file ora è di sola lettura, quindi non si può modificare.",
@@ -21933,6 +21991,7 @@
       "label": "Token per giorno e per modello",
       "byAccount": "Token per giorno e per account",
       "byAgent": "Token per giorno e per agente",
+      "byDepartment": "Token per giorno e per reparto",
       "today": "oggi",
       "soFar": "finora"
     },
@@ -21975,9 +22034,7 @@
       "night": "Da mezzanotte alle 7",
       "each": "Per risposta",
       "tokens": "{{n}} token",
-      "price": "Prezzo API",
-      "billed": "Addebitato dall'API",
-      "keys": "{{billed}} pagati con la chiave"
+      "billed": "Pagato con la chiave"
     },
     "when": {
       "title": "Quando lavora il team",
@@ -22061,7 +22118,6 @@
     },
     "title": "Utilizzo per persona",
     "about": "Vedi quanto usa ogni persona e con quali agenti. Il contenuto delle conversazioni private non compare mai qui.",
-    "plansAbout": "Il piano è già pagato. Questo importo serve solo a confrontare l'utilizzo tra le persone.",
     "sub_one": "{{month}} · {{count}} persona · {{amount}} di IA",
     "sub_many": "{{month}} · {{count}} persone · {{amount}} di IA",
     "sub_other": "{{month}} · {{count}} persone · {{amount}} di IA",
@@ -22110,6 +22166,8 @@
     "meter": {
       "of": "su {{limit}}",
       "noLimit": "· senza limite",
+      "ofLimit": "<b>{{percent}}</b> del limite",
+      "ofTotal": "<b>{{percent}}</b> del totale",
       "estimate": "≈ {{amount}} a prezzo API",
       "approx": "≈ {{amount}}"
     },
@@ -22176,8 +22234,7 @@
       "noLimit": "Non hai un limite di utilizzo questo mese",
       "renews": "Si rinnova il {{date}}.",
       "near": "Vicino al limite, chiedi di più a un admin.",
-      "recent": "Cosa hai fatto di recente",
-      "ofLimit": "{{percent}}% del limite"
+      "recent": "Cosa hai fatto di recente"
     },
     "card": {
       "title": "Hai raggiunto il tuo limite di utilizzo di questo mese",
