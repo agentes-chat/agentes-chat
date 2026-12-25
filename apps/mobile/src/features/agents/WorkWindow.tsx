@@ -129,7 +129,7 @@ function Page({ address }: { address: string | null }) {
           {address ?? ""}
         </Text>
       </View>
-      <View style={styles.middle}>
+      <View style={[styles.rest, styles.centred]}>
         {address ? <SiteIcon host={address.split("/")[0] ?? address} size={28} fallback={globe} /> : globe}
       </View>
     </View>
@@ -173,7 +173,7 @@ function Desk({
   // Nothing in its hands and no longer at work: only its sky.
   const empty = shown !== null && activity === null && !on;
   return (
-    <View style={[styles.whole, styles.middle]}>
+    <View style={[styles.whole, styles.centred]}>
       <Dither kind="computer" tones={tones} pixel={4} animated={false} style={StyleSheet.absoluteFill} />
       {empty ? null : (
         <View style={[styles.tool, { backgroundColor: c.lift, boxShadow: shadows.e1 }]}>
@@ -213,7 +213,8 @@ const styles = StyleSheet.create({
   bar: { height: BAR, flexDirection: "row", alignItems: "center", gap: SPACE[2], paddingHorizontal: SPACE[2] },
   dots: { flexDirection: "row", gap: SPACE[1] },
   dot: { width: 4, height: 4, borderRadius: 2 },
-  middle: { flex: 1, alignItems: "center", justifyContent: "center" },
+  rest: { flex: 1 },
+  centred: { alignItems: "center", justifyContent: "center" },
   terminal: { padding: SPACE[3], gap: SPACE[1] },
   mono: { fontFamily: fonts.mono },
   caret: { width: 7, height: 14 },
