@@ -1830,6 +1830,18 @@ function agentChanged(qc: QueryClient, orgId: string, agentId: string) {
   void qc.invalidateQueries({ queryKey: keys.usageReport(orgId) });
 }
 
+/** The saved agent at once, over what was shown (the lists' own fields stay), before what it touched is read again. */
+function agentSaved(qc: QueryClient, orgId: string, saved: Agent) {
+  qc.setQueryData<Agent[]>(keys.agents(orgId), (list) =>
+    list?.map((a) => (a.id === saved.id ? { ...a, ...saved } : a)),
+  );
+  const { name, handle, role, instructions, model, ownerUserId } = saved;
+  qc.setQueryData<AgentDetail>(keys.agentDetail(orgId, saved.id), (d) =>
+    d ? { ...d, name, handle, role, instructions, model, ownerUserId } : d,
+  );
+  agentChanged(qc, orgId, saved.id);
+}
+
 /**
  * What a save changes on the cached agent, for its pickers and switches (its model, owner, who talks to it and edits
  * it, its look, brakes and approvals). Typed words wait for the answer, so a refusal never takes them from their field:
@@ -1875,17 +1887,7 @@ export function useUpdateAgent(orgId: string, agentId: string) {
         ...(input.ownerUserId !== undefined ? { ownerUserId: input.ownerUserId } : {}),
       })),
     ]),
-    onSuccess: (saved) => {
-      // The saved agent at once, over what was shown (the lists' own fields stay), before the reads below.
-      qc.setQueryData<Agent[]>(keys.agents(orgId), (list) =>
-        list?.map((a) => (a.id === saved.id ? { ...a, ...saved } : a)),
-      );
-      const { name, handle, role, instructions, model, ownerUserId } = saved;
-      qc.setQueryData<AgentDetail>(keys.agentDetail(orgId, agentId), (d) =>
-        d ? { ...d, name, handle, role, instructions, model, ownerUserId } : d,
-      );
-      agentChanged(qc, orgId, agentId);
-    },
+    onSuccess: (saved) => agentSaved(qc, orgId, saved),
     // What the agent waits on offers "Aprovar sempre" by its level and its owner now (`approveAlwaysOff`).
     onSettled: (_saved, _error, input) => {
       if (input.approvalsLevel !== undefined || input.ownerUserId !== undefined || input.ownerRoleId !== undefined)
@@ -1952,7 +1954,7 @@ export function useWidenAudience(orgId: string, agentId: string) {
       }
     },
     onSuccess: (saved) => {
-      if (saved) agentChanged(qc, orgId, agentId);
+      if (saved) agentSaved(qc, orgId, saved);
     },
   });
   const widen = (
