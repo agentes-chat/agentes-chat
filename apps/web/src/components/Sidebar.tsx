@@ -870,6 +870,10 @@ export const Sidebar = memo(function Sidebar() {
         }}
         options={CHAT_AGENT_LISTS.map((value) => ({ value, label: t(`settings.account.chat.agents_${value}`) }))}
       />
+      <MenuSeparator />
+      <MenuItem icon="unreads" onSelect={() => void navigate({ to: "/org/$orgId/unreads", params: { orgId } })}>
+        {t("unreads.title")}
+      </MenuItem>
     </MoreMenu>
   );
   // Apart (`agentsApart`): the agents in no sector, the right hand first, then each sector's, as Mensagens diretas

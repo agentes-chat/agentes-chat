@@ -87,7 +87,8 @@ Now:
 
 1. **The inbox heads the list.** Não lidas and Threads leave the list: the inbox (`/notifications`) is its first row,
    with the count of what waits for the person, and leaves the column; Threads goes to the column like the other tools
-   (Personalizar places it, never the inbox). The Não lidas page stays, reached by its address.
+   (Personalizar places it, never the inbox). The Não lidas page stays, reached from Mensagens diretas' ⋯ (and
+   Agentes' ⋯, apart), the command menu and its address.
 2. **Two ways to list people and agents**, the person's choice on every device (`chatPrefs.listStyle`, the chat
    settings' "Lista de conversas"), in a team's list and a personal one alike:
    - `detailed`, the default, as the phone's home: a 40px face; on top the name, a tag and the time of the last message

@@ -189,6 +189,14 @@ describe("where the agents are listed", () => {
     expect(part("people")?.querySelector(`[data-agent-row="${ADA_ID}"]`)).not.toBeNull();
   });
 
+  test("Mensagens diretas' ⋯ opens the page of everything unread", async () => {
+    const { router } = await renderApp(`/org/${ORG_ID}/c/${GENERAL_ID}`, { api: createFakeApi(team()) });
+    await settle(8);
+    const menu = await openMenu("Opções de Mensagens diretas");
+    await click(within(menu).getByRole("menuitem", { name: "Não lidas" }));
+    expect(router.state.location.pathname).toBe(`/org/${ORG_ID}/unreads`);
+  });
+
   test("a personal workspace has the same choice: apart, its list keeps the agents in no sector and each sector has its part", async () => {
     const state = team();
     const org = state.me?.organizations[0];
