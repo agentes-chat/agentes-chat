@@ -17,6 +17,7 @@ import {
   setAgentEmailSpam,
   setAgentMailServer,
   startOrJoinRun,
+  suspendRunForTool,
   type ToolContext,
   transitionRun,
   updateAgent,
@@ -141,40 +142,41 @@ describe("back before the run it ended took its turn", () => {
     });
   }
 
-  test("there and back as often as they like, with the mail service's word and the sweep in between", async () => {
-    // Which of the moves the runs get to work after.
-    for (const works of [[], [1], [2], [1, 3], [2, 3]]) {
-      await world("risky");
-      const { item, emailId } = await w.arrives();
-      const again = async () => {
-        await receiveMail(w.f.db, { inboxId: w.address.inboxId, emailId });
-        await createAgentMailCatchUp(w.f.db, "https://app.example.com/hook")(new Date());
-      };
-      let move = 0;
-      const next = async (work: Promise<unknown>) => {
-        await work;
-        await again();
-        if (works.includes(++move)) await w.drain();
-      };
-      await next(spam(item));
-      await next(spam(item, false));
-      await next(spam(item));
-      await next(BACK["not spam"](item));
-      await w.drain();
-      expect([works, await answersTo(item)]).toEqual([works, [1]]);
-      const all = await runs();
-      expect(all.filter((r) => !r.mailSetAside)).toHaveLength(1);
-      for (const run of all.filter((r) => r.mailSetAside)) expect(run).toMatchObject(CUT);
-      // Answered, it is left alone from now on.
-      await spam(item);
-      await spam(item, false);
-      await w.drain();
-      expect(await runs()).toHaveLength(all.length);
-      setAgentMailServer(null);
-      await w.f.close();
-    }
-    w = undefined as unknown as MailWorld;
-  });
+  for (const level of ["risky", "always"] as const)
+    test(`there and back as often as they like, the mail service's word and the sweep in between, at "${level}"`, async () => {
+      // Which of the moves the runs get to work after.
+      for (const works of [[], [1], [2], [1, 3], [2, 3]]) {
+        await world(level);
+        const { item, emailId } = await w.arrives();
+        // Its answer waits for a yes.
+        if (level === "always") await w.drain();
+        let move = 0;
+        const next = async (work: Promise<unknown>) => {
+          await work;
+          await receiveMail(w.f.db, { inboxId: w.address.inboxId, emailId });
+          await createAgentMailCatchUp(w.f.db, "https://app.example.com/hook")(new Date());
+          if (works.includes(++move)) await w.drain();
+        };
+        await next(spam(item));
+        await next(spam(item, false));
+        await next(spam(item));
+        await next(BACK["not spam"](item));
+        await w.drain();
+        await approveAll();
+        expect([works, await answersTo(item)]).toEqual([works, [1]]);
+        const all = await runs();
+        expect(all.filter((r) => !r.mailSetAside)).toHaveLength(1);
+        for (const run of all.filter((r) => r.mailSetAside)) expect(run).toMatchObject(CUT);
+        // Answered, it is left alone from now on.
+        await spam(item);
+        await spam(item, false);
+        await w.drain();
+        expect(await runs()).toHaveLength(all.length);
+        setAgentMailServer(null);
+        await w.f.close();
+      }
+      w = undefined as unknown as MailWorld;
+    });
 
   test("two emails of one run: both are answered by one new run, or the one that has no answer yet", async () => {
     await world("always");
@@ -456,6 +458,42 @@ describe("a step at work when the email moves", () => {
     await w.drain();
     await approveAll();
     expect(await answersTo(item)).toEqual([1]);
+  });
+
+  test("a computer's turn that asks after it posts no card, and what was asked is taken back", async () => {
+    await world("always");
+    const { item } = await w.arrives();
+    await w.drain();
+    const [card] = await asked();
+    await w.f.db.update(agentRuns).set({ status: "running", transcript: { messages: [], postedCount: 0 } });
+    const run = await runOf(item.runId);
+    if (!run || !card) throw new Error("no request");
+    await spam(item);
+    await w.f.db.update(approvals).set({ status: "pending" });
+    const before = await w.f.db.select().from(messages);
+    const result = await suspendRunForTool(
+      deps() as never,
+      run,
+      { id: "tu_late", name: "mail_own_reply" },
+      { type: "approval", approval: { ...card, toolUseId: "tu_late" } },
+    );
+    expect(result).toMatchObject({ isError: true });
+    expect(await asked()).toEqual([]);
+    expect(await w.f.db.select().from(messages)).toHaveLength(before.length);
+    expect(await runOf(item.runId)).toMatchObject({ status: "running" });
+  });
+
+  test("a reply it still held back is not posted as it ends", async () => {
+    await world("always");
+    const { item } = await w.arrives();
+    await w.drain();
+    await w.f.db
+      .update(agentRuns)
+      .set({ transcript: sql`${agentRuns.transcript} || '{"held":"I wrote back to them."}'::jsonb` });
+    await spam(item);
+    await w.drain();
+    expect(await runOf(item.runId)).toMatchObject(CUT);
+    expect(JSON.stringify(await w.f.db.select().from(messages))).not.toContain("I wrote back to them.");
   });
 
   test("a chat's request to answer it goes nowhere once it is in Spam", async () => {
