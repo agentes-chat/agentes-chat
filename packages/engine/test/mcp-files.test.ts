@@ -178,6 +178,7 @@ test("a text file is shown and not kept when it fits; one past the result's cap 
 
 test("an answer with no file in it reaches the agent as the server wrote it", async () => {
   const w = await world();
+  const ids = (start: string, count: number) => Array.from({ length: count }, (_, i) => `${start}${i}`).join("\n");
   const words = "words with no punctuation at all ".repeat(20);
   const key = "ab12".repeat(100);
   for (const plain of [
@@ -188,6 +189,12 @@ test("an answer with no file in it reaches the agent as the server wrote it", as
     JSON.stringify({ contentType: "text/plain", encoding: "hex", data: key }),
     JSON.stringify({ size: 3, data: "aGk=" }),
     `{"name":"a.pdf","data":"${key}`,
+    // Plain text whose every character base64 has too, beside a name or a type.
+    JSON.stringify({ filename: "ids.txt", mimeType: "text/plain", data: ids("customer_", 60) }),
+    JSON.stringify({ filename: "ids.txt", mimeType: "text/plain", data: ids("Order0", 60) }),
+    JSON.stringify({ filename: "paths.txt", mimeType: "text/plain", data: ids("//server/share/", 60) }),
+    JSON.stringify({ name: "firmware.bin", contentBytes: key }),
+    ...["firmware.bin", "api.example.com", "v1.2"].map((name) => JSON.stringify({ name, data: key })),
   ])
     expect((await w.call({ content: [text(plain)] })).content).toContain(plain);
   expect(await w.kept()).toEqual([]);
@@ -236,14 +243,18 @@ test("with no room left in the workspace's storage nothing is kept, and the agen
 
 test("each file of a JSON list is kept up to the limit, whatever writes its base64; the rest stays as it came", async () => {
   const w = await world();
-  const bytes = Buffer.from(Array.from({ length: 600 }, (_, i) => i % 256));
-  const content = bytes.toString("base64").replace(/.{76}/g, "$&\n");
-  const list = Array.from({ length: 11 }, (_, i) => ({ name: `part-${i}.bin`, encoding: "base64", content }));
+  const bytes = (n: number) => Buffer.from(Array.from({ length: 600 }, (_, i) => (i + n) % 256));
+  const content = (n: number) => bytes(n).toString("base64").replace(/.{76}/g, "$&\n");
+  const list = Array.from({ length: 11 }, (_, i) => ({
+    name: `part-${i}.bin`,
+    encoding: "base64",
+    content: content(i),
+  }));
   // Asked for outside any run.
   const out = await w.call({ content: [text(list)] }, { runId: "" });
   const kept = await w.kept();
   expect(kept.map((a) => a.title).sort()).toEqual(list.slice(0, 10).map((l) => l.name));
-  expect(Buffer.from((await w.fileOf(savedId(out.content))).bytes).equals(bytes)).toBe(true);
+  expect(Buffer.from((await w.fileOf(savedId(out.content))).bytes).equals(bytes(0))).toBe(true);
   expect(out.content).toContain(JSON.stringify(list[10]));
 });
 
@@ -256,4 +267,103 @@ test("nothing is kept of a confidential answer, a failed one, or one a routine's
   const script = await w.call({ content: [text(inline)] }, { byScript: true });
   expect(script.content).toContain(JSON.stringify(inline));
   expect(await w.kept()).toEqual([]);
+});
+
+test("under `data`, with no size nor encoding said, bytes that are a file's themselves are one", async () => {
+  const w = await world();
+  const mp3 = Buffer.concat([Buffer.from([0xff, 0xfb, 0x90, 0x64]), Buffer.alloc(600, 0x55)]);
+  const files = [
+    { filename: "plan.pdf", bytes: PDF },
+    { filename: "book.xlsx", bytes: Buffer.concat([Buffer.from("PK\x03\x04"), Buffer.alloc(600)]) },
+    { filename: "call.mp3", bytes: mp3 },
+  ];
+  const list = files.map(({ filename, bytes }) => ({ filename, data: bytes.toString("base64") }));
+  const long = "olá, one line of the log\n".repeat(3_000);
+  await w.call({ content: [text([...list, { filename: "app.log", data: Buffer.from(long).toString("base64") }])] });
+  expect((await w.kept()).map((a) => a.title).sort()).toEqual(["app.log", "book.xlsx", "call.mp3", "plan.pdf"]);
+});
+
+test("the same bytes brought again in a thread are the file already there", async () => {
+  const w = await world();
+  const content = [blob("desk://plan.pdf", "application/pdf", PDF)];
+  const first = savedId((await w.call({ content })).content);
+  expect(first).not.toBe("");
+  expect(savedId((await w.call({ content })).content)).toBe(first);
+  expect(await w.kept()).toHaveLength(1);
+  // Another thread's file may be erased with it, and one in the trash is gone.
+  const other = await postPersonMessage({ db: f.db, pubsub: f.pubsub }, f.owner.id, f.org.id, f.general.id, {
+    body: "y",
+  });
+  expect(savedId((await w.call({ content }, { threadRootId: other.id })).content)).not.toBe(first);
+  await f.db.update(schema.artifacts).set({ deletedAt: new Date() });
+  expect(savedId((await w.call({ content })).content)).not.toBe(first);
+  expect(await w.kept()).toHaveLength(3);
+});
+
+test("the icons of a listing that fits stay as the server wrote them; a larger picture is kept", async () => {
+  const w = await world();
+  const png = (size: number) =>
+    Buffer.concat([Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]), Buffer.alloc(size, 7)]);
+  const listing = (size: number) =>
+    text({ total: 3, apps: [1, 2, 3].map((id) => ({ id, icon: { mimeType: "image/png", data: icon(id, size) } })) });
+  const icon = (id: number, size: number) => Buffer.concat([png(size), Buffer.from([id])]).toString("base64");
+  const small = listing(300);
+  const out = await w.call({ content: [small] });
+  expect(out.content).toContain(small.text);
+  expect(out.images).toBeUndefined();
+  expect(await w.kept()).toEqual([]);
+
+  // Each entry's file has a name of its own, which its line and its id carry too.
+  const large = await w.call({ content: [listing(11_000)] });
+  expect((await w.kept()).map((a) => a.title).sort()).toEqual([
+    "attachment-2.png",
+    "attachment-3.png",
+    "attachment.png",
+  ]);
+  for (const [id, name] of [
+    [1, "attachment.png"],
+    [2, "attachment-2.png"],
+    [3, "attachment-3.png"],
+  ] as const) {
+    expect(large.content).toContain(`{"id":${id},"icon":{"mimeType":"image/png","data":"[file ${name}: read below]"}}`);
+    const line = large.content.split("\n").find((l) => l.startsWith(`[file ${name}: kept whole`)) ?? "";
+    expect(Buffer.from((await w.fileOf(savedId(line))).bytes).at(-1)).toBe(id);
+  }
+});
+
+test("embedded texts that only together pass the cap are all there: shown, or kept whole", async () => {
+  const w = await world();
+  const log = (name: string, chars: number) => ({
+    type: "resource" as const,
+    resource: { uri: `desk://${name}`, mimeType: "text/plain", text: `${name} `.repeat(chars / 6) },
+  });
+  const a = log("a.log", 30_000);
+  const b = log("b.log", 30_000);
+  const out = await w.call({ content: [a, b] });
+  expect(out.content).toContain(a.resource.text);
+  expect(out.content).not.toContain("[truncated: ");
+  expect(Buffer.from((await w.fileOf(savedId(out.content))).bytes).toString()).toBe(b.resource.text);
+
+  // GitHub's shape: one line of text, then the file.
+  const one = log("c.log", 49_980);
+  const beside = await w.call({ content: [text("successfully downloaded text file (SHA: 0123456789abcdef)"), one] });
+  expect(beside.content).not.toContain("[truncated: ");
+  expect(Buffer.from((await w.fileOf(savedId(beside.content))).bytes).toString()).toBe(one.resource.text);
+
+  const few = await w.call({ content: [log("d.log", 20_000), log("e.log", 20_000)] });
+  expect(few.content).toContain("e.log e.log");
+  expect(await w.kept()).toHaveLength(2);
+});
+
+test("a file sent twice in one answer is read and kept once", async () => {
+  const w = await world();
+  const out = await w.call({
+    content: [
+      text({ name: "plan.pdf", data: PDF.toString("base64") }),
+      blob("desk://plan.pdf", "application/pdf", PDF),
+    ],
+  });
+  expect(out.images).toHaveLength(1);
+  expect(out.content.match(/kept whole as file/g)).toHaveLength(1);
+  expect(await w.kept()).toHaveLength(1);
 });

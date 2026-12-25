@@ -32,7 +32,7 @@ import { CONFIDENTIAL_META_KEY } from "../confidential";
 import { connectorKeyOf } from "../connector-usage";
 import { signJwtHs256 } from "../crypto";
 import { failureWords } from "../errors";
-import { isPdf, MODEL_FILE_READ_BYTES, openForModel, tooBigToReadNote } from "../file-reader";
+import { isPdf, looksLikeFile, MODEL_FILE_READ_BYTES, openForModel, tooBigToReadNote } from "../file-reader";
 import { base64Bytes, cutText, formatBytes, valueAtPath } from "../format";
 import { type GitHubAppAccess, githubCallAuth, githubListingHeaders } from "../git/github-call";
 import { githubItemOfCall, recordGitHubItem } from "../git/github-events";
@@ -215,14 +215,24 @@ function mcpFiles(content: McpContent[]): { files: McpFile[]; notes: Map<number,
       : c.resource?.mimeType;
     // A plain Uint8Array: pdf.js refuses a Buffer.
     const bytes = new Uint8Array(Buffer.from(blob, "base64"));
-    const file = mcpFile(fileNameOf(c.resource?.uri), audio ? "audio" : "file", type, bytes);
-    files.push(file);
-    notes.set(i, readBelow(file));
+    notes.set(i, addFile(files, mcpFile(fileNameOf(c.resource?.uri), audio ? "audio" : "file", type, bytes)));
   });
   return { files, notes };
 }
 
-const readBelow = (file: McpFile) => `[file ${file.name}: read below]`;
+/**
+ * Adds a file of an answer and gives the words standing in its place. The same bytes sent again are the file already
+ * there, and no two share a name: the name is all that ties an entry of the answer to its file's lines.
+ */
+function addFile(files: McpFile[], file: McpFile): string {
+  const first = files.slice(0, FILES_PER_ANSWER);
+  const same = first.find((f) => Buffer.compare(f.bytes, file.bytes) === 0);
+  if (same) return `[file ${same.name}: read below]`;
+  let name = file.name;
+  for (let n = 2; first.some((f) => f.name === name); n++) name = file.name.replace(/(\.[a-z0-9]{1,8})?$/i, `-${n}$1`);
+  files.push({ ...file, name });
+  return `[file ${name}: ${first.length < FILES_PER_ANSWER ? "read below" : "not read"}]`;
+}
 
 /** The last segment of a resource's URI, as a file name. */
 function fileNameOf(uri: unknown): string {
@@ -239,12 +249,17 @@ function fileNameOf(uri: unknown): string {
 const FILES_PER_ANSWER = 10;
 /** Shorter base64 stays as it came: the result's cap cuts none of it, and a key or a hash can read as base64 too. */
 const INLINE_FILE_CHARS = 256;
+/** A picture in JSON up to this is an icon of a listing: it stays as it came while the whole answer fits. */
+const ICON_BYTES = 10_000;
 /** The room each file's own lines take in a result, beside its text. */
 const FILE_LINES_CHARS = 1_500;
 
 /**
  * A file's bytes written as base64 in a JSON answer's object, and the key they are under: beside their exact size (the
  * Gmail API's attachment, `{ size, data }`), or beside a file name or a type. Null when the object is none.
+ *
+ * Plain text can read as base64 too (ids one per line, a hex value), and decoding it would lose it. So under `data`,
+ * with neither the size nor the encoding said, the bytes have to be a file's themselves (`looksLikeFile`).
  */
 function inlineFile(v: Record<string, unknown>): { key: string; file: McpFile } | null {
   const encoded = typeof v.encoding === "string" ? /^base64/i.test(v.encoding) : null;
@@ -257,24 +272,32 @@ function inlineFile(v: Record<string, unknown>): { key: string; file: McpFile } 
     // Base64 is wrapped in lines at most: with spaces in it, it is somebody's words.
     if (typeof text !== "string" || text.length < INLINE_FILE_CHARS || /[^\S\r\n]/.test(text)) continue;
     const bytes = base64Bytes(text);
-    if (bytes && (named || bytes.byteLength === v.size))
-      return { key, file: mcpFile(name, "attachment", type.split(";")[0], bytes) };
+    if (!bytes) continue;
+    const file = mcpFile(name, "attachment", type.split(";")[0], bytes);
+    const said = encoded || (!/^[\da-f\s]+$/i.test(text) && (key !== "data" || looksLikeFile(file)));
+    if (bytes.byteLength === v.size || (named && said)) return { key, file };
   }
   return null;
 }
 
-/** A JSON answer with each file in it (`inlineFile`) added to `files` and named in its place; any other as it came. */
-function withoutInlineFiles(text: string, files: McpFile[]): string {
+/**
+ * A JSON answer with each file in it (`inlineFile`) added to `files` and named in its place; any other as it came.
+ * `fits`: nothing of the whole answer would be cut, so its icons stay.
+ */
+function withoutInlineFiles(text: string, files: McpFile[], fits: boolean): string {
   if (text.length < INLINE_FILE_CHARS || !/^\s*[[{]/.test(text)) return text;
   const before = files.length;
+  let found = false;
   try {
     const out = JSON.parse(text, (_key, value) => {
-      const found = isRecord(value) && files.length < FILES_PER_ANSWER ? inlineFile(value) : null;
-      if (!found) return value;
-      files.push(found.file);
-      return { ...value, [found.key]: readBelow(found.file) };
+      const inline = isRecord(value) && files.length < FILES_PER_ANSWER ? inlineFile(value) : null;
+      if (!inline) return value;
+      const { bytes } = inline.file;
+      if (fits && bytes.byteLength <= ICON_BYTES && sniffModelImage(bytes)) return value;
+      found = true;
+      return { ...value, [inline.key]: addFile(files, inline.file) };
     });
-    return files.length > before ? JSON.stringify(out) : text;
+    return found ? JSON.stringify(out) : text;
   } catch {
     files.length = before;
     return text;
@@ -287,7 +310,7 @@ function withoutInlineFiles(text: string, files: McpFile[]): string {
  *
  * With `keep`, each is also kept whole, but a text file shown whole here, and the words `keep` answers (its id) go
  * first, where the result's cap never cuts them. Files a server writes in its text are found then too: the bytes in a
- * JSON answer, and an embedded text past the cap.
+ * JSON answer, and the embedded texts the cap would cut.
  */
 export async function openMcpFiles(
   result: McpCallResult,
@@ -299,15 +322,27 @@ export async function openMcpFiles(
   const files = [...sent];
   let content = result.content;
   if (keep) {
-    content = parts
-      .map(({ text, file }) => {
-        if (!file) return withoutInlineFiles(text, files);
-        if (text.length <= MAX_RESULT_CHARS || files.length >= FILES_PER_ANSWER) return text;
-        const whole = mcpFile(file.name, "file.txt", file.contentType ?? "text/plain", new TextEncoder().encode(text));
-        files.push(whole);
-        return readBelow(whole);
-      })
-      .join("\n");
+    const fits = content.length <= MAX_RESULT_CHARS;
+    const texts = parts.map((p) => (p.file ? p.text : withoutInlineFiles(p.text, files, fits)));
+    content = texts.join("\n");
+    const linesOf = (count: number) => Math.min(count, FILES_PER_ANSWER) * FILE_LINES_CHARS;
+    if (content.length + linesOf(files.length) > MAX_RESULT_CHARS) {
+      const embedded = parts.filter((p) => p.file);
+      const others = content.length - embedded.reduce((sum, p) => sum + p.text.length, 0);
+      let left = MAX_RESULT_CHARS - others - linesOf(files.length + embedded.length);
+      content = parts
+        .map(({ file }, i) => {
+          const text = texts[i] ?? "";
+          if (!file || !text) return text;
+          if (text.length <= left) {
+            left -= text.length;
+            return text;
+          }
+          const bytes = new TextEncoder().encode(text);
+          return addFile(files, mcpFile(file.name, "file.txt", file.contentType ?? "text/plain", bytes));
+        })
+        .join("\n");
+    }
   }
   if (files.length === 0) return { ...rest, content };
   const images = [...(result.images ?? [])];
@@ -915,16 +950,17 @@ export function createConnectorToolSource(
   }
 
   /**
-   * A server's answer with its files read for the model and kept in the Drive (`openMcpFiles`). A routine's script gets
-   * the answer as the server wrote it, and an answer that failed keeps nothing. Nor does a confidential one (ADR 0190):
-   * its thread is marked only once the result is recorded, so a file stored now would sit outside it.
+   * A server's answer with its files read for the model and kept in the Drive (`openMcpFiles`). A routine's script and
+   * a widget's refresh get the JSON as the server wrote it, and an answer that failed keeps nothing. Nor does a
+   * confidential one (ADR 0190): its thread is marked only once the result is recorded, so a file stored now would sit
+   * outside it.
    */
   const opened = (answer: McpCallResult, ctx: ToolContext, from: string, confidential = false) =>
     openMcpFiles(
       answer,
       deps.artifacts?.speech,
       ctx.orgId,
-      answer.isError || ctx.byScript
+      answer.isError || ctx.byScript || ctx.widgetRead
         ? undefined
         : async (file) => {
             if (confidential) return "not kept in the Drive, because this answer is confidential";
