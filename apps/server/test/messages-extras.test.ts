@@ -4,7 +4,10 @@ import { browser, createTestServer, seedOrg, signUp, type TestServer } from "./h
 
 let t: TestServer;
 beforeEach(async () => {
-  t = await createTestServer({ reply: () => ({ chunks: ["done"], usage: { inputTokens: 100, outputTokens: 10 } }) });
+  t = await createTestServer({
+    env: { ALLOW_SIGNUP: "true" },
+    reply: () => ({ chunks: ["done"], usage: { inputTokens: 100, outputTokens: 10 } }),
+  });
 });
 afterEach(() => t.close());
 
@@ -74,6 +77,45 @@ test("quote reply over HTTP: meta.replyTo from the server, other channels refuse
     messages: { id: string; reactions?: { reaction: string; count: number }[] }[];
   };
   expect(list.messages.find((m) => m.id === original.id)?.reactions).toMatchObject([{ reaction: "🎉", count: 1 }]);
+});
+
+test("edit, versions, delete and Undo over HTTP: for who wrote it, and versions for who reads the channel", async () => {
+  const owner = browser(t);
+  await signUp(owner, "owner@example.com");
+  const { orgId, channelId } = await seedOrg(owner);
+  const at = (path: string) => `/api/app/organizations/${orgId}${path}`;
+  const said = (await (
+    await owner(at(`/channels/${channelId}/messages`), { json: { body: "o prazo é sexta" } })
+  ).json()) as {
+    id: string;
+  };
+  const one = at(`/messages/${said.id}`);
+  const edited = await owner(one, { method: "PATCH", json: { body: "o prazo é segunda" } });
+  expect(edited.status).toBe(200);
+  expect(await edited.json()).toMatchObject({ body: "o prazo é segunda", editedAt: expect.any(String) });
+  const { versions } = (await (await owner(`${one}/versions`)).json()) as { versions: { body: string; at: string }[] };
+  expect(versions.map((v) => v.body)).toEqual(["o prazo é segunda", "o prazo é sexta"]);
+
+  const stranger = browser(t);
+  await signUp(stranger, "stranger@example.com");
+  for (const [path, init] of [
+    [one, { method: "PATCH", json: { body: "x" } }],
+    [one, { method: "DELETE" }],
+    [`${one}/restore`, { json: {} }],
+    [`${one}/versions`, {}],
+  ] as const)
+    expect((await stranger(path, init)).status).toBe(403);
+
+  expect((await owner(one, { method: "DELETE" })).status).toBe(204);
+  expect((await owner(one, { method: "DELETE" })).status).toBe(204);
+  expect((await owner(`${one}/versions`)).status).toBe(404);
+  expect((await owner(one, { method: "PATCH", json: { body: "x" } })).status).toBe(404);
+  const listed = async () =>
+    ((await (await owner(at(`/channels/${channelId}/messages`))).json()) as { messages: { body: string }[] }).messages;
+  expect(await listed()).toEqual([]);
+  const back = await owner(`${one}/restore`, { json: {} });
+  expect(back.status).toBe(200);
+  expect(await listed()).toMatchObject([{ body: "o prazo é segunda" }]);
 });
 
 test("a reply says who paid: a plan by its safe name and owner, or the workspace's key, never an email", async () => {
