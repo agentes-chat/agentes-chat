@@ -5329,7 +5329,8 @@
       "settings.machine.agents",
       "files.album.videos",
       "menu.title",
-      "calendar.line"
+      "calendar.line",
+      "phoneCall.camera"
     ],
     "ja": [
       "devices.os.android",
@@ -5421,7 +5422,8 @@
       "voice.nowPlayingFile",
       "menu.title",
       "calendar.line",
-      "chart.item"
+      "chart.item",
+      "phoneCall.speaker"
     ],
     "tr": [
       "devices.os.android",
