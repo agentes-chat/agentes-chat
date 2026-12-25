@@ -9,6 +9,8 @@
 //! web view.
 
 mod address;
+#[cfg(target_os = "windows")]
+mod alt_key;
 mod always_on;
 mod app_icon;
 mod app_layer;
@@ -1159,6 +1161,10 @@ pub fn run() {
             #[cfg(target_os = "macos")]
             if let Some(ns) = handle.get_webview_window("popover").and_then(|w| w.ns_window().ok()) {
                 keep_out_of_window_list(ns);
+            }
+            #[cfg(target_os = "windows")]
+            if let Some(popover) = handle.get_window("popover") {
+                alt_key::attach(&popover);
             }
             #[cfg(target_os = "windows")]
             clear_old_installers(&handle);
