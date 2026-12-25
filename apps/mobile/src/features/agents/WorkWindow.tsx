@@ -151,12 +151,16 @@ function Terminal({ says, color, on }: { says: string; color: AgentColorName; on
   );
 }
 
+/** The tone nearest to what the desk's sky reads as from afar, of the ones it is drawn in. */
+const GROUND = 3;
+
 /** Its desk under its own sky, with what is in its hands (`Held`), or nothing. */
 function Desk({ color, children }: { color: AgentColorName; children: ReactNode }) {
   const { colors: c, scheme } = useTheme();
   const tones = scheme === "dark" ? softTones(color, c.raised) : agentTones(color);
+  // On its color from the first frame: the sky is drawn a moment after, and white stood there until then.
   return (
-    <View style={[styles.fill, styles.centred]}>
+    <View style={[styles.fill, styles.centred, { backgroundColor: tones[GROUND] }]}>
       <Dither kind="computer" tones={tones} pixel={4} animated={false} style={StyleSheet.absoluteFill} />
       {children}
     </View>
