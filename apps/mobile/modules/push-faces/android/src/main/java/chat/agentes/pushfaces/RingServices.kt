@@ -60,7 +60,8 @@ class DeclineService : HeadlessJsTaskService() {
  * While the phone rings: keeps the app's process there to silence the ring as a call begins on this phone, the phone's
  * own or one of ours (Android looks only as the ring is posted, and tells of a call from Android 12), and at a volume
  * key up to Android 10 (later Android itself silences a notification at one, and leaves it as it is). Android lets the
- * urgent push start it. Without it the ring still sounds and stops.
+ * urgent push start it. Without it the ring still sounds and stops. So it does where Android freezes the process, some
+ * 10 s after it left the screen (`OomAdjuster`: a started service keeps only a process that never showed one).
  */
 class RingService : Service() {
   private val handler = Handler(Looper.getMainLooper())

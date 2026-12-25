@@ -65,8 +65,9 @@ sleep 3
 shot over
 
 # A phone call answered meanwhile silences it.
+adb shell am force-stop "$pkg"
 link 'start?after=2&name=Ana%20Lima'
-sleep 4
+sleep 6
 shot before-phone-call
 adb emu gsm call 5550100 > /dev/null
 sleep 3
@@ -140,6 +141,9 @@ sleep 2
 shot answered-back
 sleep 5
 unlock
+shot unlocking
+# The app behind is there as it was left.
+sleep 6
 shot unlocked
 
 # Declined there.

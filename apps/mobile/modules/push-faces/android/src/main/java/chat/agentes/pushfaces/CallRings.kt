@@ -170,7 +170,10 @@ internal object CallRings {
     RingService.start(context)
   }
 
-  /** Stops the sound and the vibration of what rings, which stays up to answer: a call begins, or an older Android's volume key. */
+  /**
+   * Stops the sound and the vibration of what rings, which stays up to answer: a call begins on this phone, or a volume
+   * key where Android doesn't do it by itself (`RingService`).
+   */
   @Synchronized
   fun silence(context: Context) {
     for ((id, it) in posted) {
