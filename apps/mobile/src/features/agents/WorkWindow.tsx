@@ -18,8 +18,8 @@ import { SiteIcon } from "../shared/SiteIcon";
 import type { WindowShown } from "./at-work";
 import { useBeat } from "./WorkSteps";
 
-/** How tall the window is, whatever it shows: what an agent opens never moves its card. */
-export const WINDOW = 86;
+/** A card's window in the strip: how tall it is, whatever it shows (what an agent opens never moves its card). */
+const WINDOW = 86;
 const CORNER = 12;
 /** The mark of what is in its hands. */
 const MARK = 20;
@@ -27,40 +27,61 @@ const MARK = 20;
 /** A terminal is dark whatever the theme, as the agent's own is. */
 const TERMINAL = { ground: "#101014", ink: "#e6e6ea" };
 
-export interface WorkWindowProps {
-  agentId: string;
+/** What an agent at work has open, as its card says it (`WorkCardFacts`), in its color. */
+export interface WorkOpen {
   color: AgentColorName;
-  shown: WindowShown;
+  window: WindowShown;
   /** What its open tool does now ("Reading GitHub"). */
   doing: string;
   /** At work: what beats beats, and an empty desk says it thinks. */
   on: boolean;
   /** When this work began: a picture from before it is of something else. */
   since: string | null;
-  /** Its picture may be asked for: the strip is in sight and has few of them. */
-  pictured: boolean;
 }
 
+/** The last picture of an agent's computer, where the person may watch it. */
+export type Shot = ReturnType<typeof useDesktopPicture>;
+
+/** What it has open is on its computer's screen: a picture of that screen shows it. */
+export const isOnScreen = (window: WindowShown) => window.kind === "page" || window.kind === "screen";
+
+/** One agent's window in the strip of who is at work. `pictured`: its picture may be asked for. */
+export function WorkWindow({ agentId, pictured, open }: { agentId: string; pictured: boolean; open: WorkOpen }) {
+  const shot = useDesktopPicture(useOrgId(), agentId, { enabled: isOnScreen(open.window) && pictured });
+  const [what, is] = workShown(open, shot);
+  return (
+    <Window height={WINDOW} corner={CORNER} is={is}>
+      {what}
+    </Window>
+  );
+}
+
+/** What stands in a window, and what makes it another thing (`Window`'s `is`). */
+export type InWindow = [what: ReactNode, is: string];
+
 /**
- * What an agent at work has open: the last picture of its screen when the person may watch it, else a drawing of what
- * the server says of it, its terminal by its command, or its desk with what is in its hands, a site, an app or a tool of
- * ours. No window is drawn around any of it. Decorative: its card says the same in words.
+ * A window on what an agent has open, its height the caller's: what comes takes the place of what was there. Decorative:
+ * what it stands in says the same in words.
  */
-export function WorkWindow({ agentId, color, shown, doing, on, since, pictured }: WorkWindowProps) {
+export function Window({
+  height,
+  corner,
+  is,
+  children,
+}: {
+  height: number;
+  corner: number;
+  is: InWindow[1];
+  children: ReactNode;
+}) {
   const { colors: c } = useTheme();
-  const onScreen = shown.kind === "page" || shown.kind === "screen";
-  const shot = useDesktopPicture(useOrgId(), agentId, { enabled: onScreen && pictured });
-  const picture = onScreen && shot && since && Date.parse(shot.capturedAt) >= Date.parse(since) ? shot : null;
-  const [what, key] = picture
-    ? [<ScreenPicture key="picture" picture={picture} />, "picture"]
-    : drawing({ shown, doing, on, color });
-  const changes = useChanges(key);
+  const changes = useChanges(is);
   // Of its own height: what comes in stands in a view of its own.
-  const whole = <View style={styles.whole}>{what}</View>;
+  const whole = <View style={{ width: "100%", height }}>{children}</View>;
   return (
     <TextCap max={CHROME_MAX_SCALE}>
       <View
-        style={[styles.window, { borderColor: c.line2, backgroundColor: c.bg }]}
+        style={[styles.window, { height, borderRadius: corner, borderColor: c.line2, backgroundColor: c.bg }]}
         accessibilityElementsHidden
         importantForAccessibility="no-hide-descendants"
       >
@@ -70,13 +91,14 @@ export function WorkWindow({ agentId, color, shown, doing, on, since, pictured }
   );
 }
 
-/** The drawing of what it has open, and what makes it another one. */
-function drawing({
-  shown,
-  doing,
-  on,
-  color,
-}: Pick<WorkWindowProps, "shown" | "doing" | "on" | "color">): [ReactNode, string] {
+/**
+ * What an agent at work has open: the last picture of its screen when the person may watch it (`shot`), else a drawing
+ * of what the server says of it, its terminal by its command, or its desk with what is in its hands, a site, an app or a
+ * tool of ours. No window is drawn around any of it.
+ */
+export function workShown({ window: shown, doing, on, color, since }: WorkOpen, shot: Shot): InWindow {
+  if (isOnScreen(shown) && shot && since && Date.parse(shot.capturedAt) >= Date.parse(since))
+    return [<ScreenPicture key="picture" picture={shot} />, "picture"];
   switch (shown.kind) {
     case "page":
       return [
@@ -178,14 +200,7 @@ function ToolMark({ activity }: { activity: Activity }) {
 }
 
 const styles = StyleSheet.create({
-  window: {
-    height: WINDOW,
-    borderRadius: CORNER,
-    borderCurve: "continuous",
-    borderWidth: StyleSheet.hairlineWidth,
-    overflow: "hidden",
-  },
-  whole: { width: "100%", height: WINDOW },
+  window: { borderCurve: "continuous", borderWidth: StyleSheet.hairlineWidth, overflow: "hidden" },
   fill: { flex: 1 },
   centred: { alignItems: "center", justifyContent: "center" },
   terminal: { padding: SPACE[3], gap: SPACE[1] },

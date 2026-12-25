@@ -5,11 +5,10 @@ import Animated, { css } from "react-native-reanimated";
 import { useLivePaused } from "@/agent/live";
 import { loopStyle } from "@/agent/loop";
 import { useReducedMotion, useTheme } from "@/ui";
-import { SPACE } from "@/ui/rhythm";
 import { STEPS_MOST, type StepsShown } from "./at-work";
 
-/** A step's square, drawn whole on every screen: the grid the skies and the faces are drawn on. */
-export const STEP = 8;
+/** A step's square, drawn whole on every screen, and half of it to the next. */
+const STEP = 8;
 /** The squares' keys, by their place in the row. */
 const PLACES = Array.from({ length: STEPS_MOST }, (_, i) => `step-${i}`);
 
@@ -35,18 +34,32 @@ export function useBeat(on: boolean) {
  * deep tone, the one it is on beating in its light one, and what is left, where a plan says how much, in a quiet gray.
  * The words of the same thing are read aloud by what holds it. As tall with no step as with all of them.
  */
-export function WorkSteps({ color, steps }: { color: AgentColorName; steps: StepsShown }) {
+export function WorkSteps({
+  color,
+  steps,
+  size = STEP,
+}: {
+  color: AgentColorName;
+  steps: StepsShown;
+  /** Its squares' side, where it isn't a card's of the strip. */
+  size?: number;
+}) {
   const { colors: c } = useTheme();
   const beat = useBeat(steps.now);
   const [light, deep] = gradientOf(color);
   const all = steps.done + (steps.now ? 1 : 0) + steps.rest;
+  const square = { width: size, height: size, borderRadius: size / 4 };
   return (
-    <View style={styles.row} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+    <View
+      style={[styles.row, { height: size, gap: size / 2 }]}
+      accessibilityElementsHidden
+      importantForAccessibility="no-hide-descendants"
+    >
       {PLACES.slice(0, all).map((place, i) =>
         steps.now && i === steps.done ? (
-          <Animated.View key="now" style={[styles.step, { backgroundColor: light }, beat]} />
+          <Animated.View key="now" style={[square, { backgroundColor: light }, beat]} />
         ) : (
-          <View key={place} style={[styles.step, { backgroundColor: i < steps.done ? deep : c.tonal }]} />
+          <View key={place} style={[square, { backgroundColor: i < steps.done ? deep : c.tonal }]} />
         ),
       )}
     </View>
@@ -54,6 +67,5 @@ export function WorkSteps({ color, steps }: { color: AgentColorName; steps: Step
 }
 
 const styles = StyleSheet.create({
-  row: { flexDirection: "row", gap: SPACE[1], height: STEP },
-  step: { width: STEP, height: STEP, borderRadius: STEP / 4 },
+  row: { flexDirection: "row" },
 });

@@ -1,6 +1,3 @@
-import type { TaskManagerView } from "@agenteschat/client";
-import { WORK_TICK_MS } from "@agenteschat/client/lib/agent-work";
-import { opensDetails } from "@agenteschat/client/lib/audience";
 import type { WorkItem } from "@agenteschat/client/lib/working";
 import type { AgentColorName } from "@agenteschat/ui/agent/engine";
 import { useIsFocused } from "expo-router";
@@ -24,23 +21,17 @@ import { CLOSES_UP, FADE_IN, FADE_IN_LATE, LIFT_OUT } from "@/ui/entrances";
 import { router } from "@/ui/navigation";
 import { useContentWidth, useReadableSide } from "@/ui/pane";
 import { SPACE } from "@/ui/rhythm";
-import { samePlain } from "../chats/rowFacts";
 import { AgentFace } from "../shared/Face";
-import { useDirectory, useMeId, useNow, useSettled } from "../shared/hooks";
-import { agentLook } from "../shared/logic";
-import { usePresenceOf } from "../status/hooks";
-import { saysOf } from "../status/logic";
+import { useSettled } from "../shared/hooks";
 import { useTasksToday } from "../task-manager/hooks";
-import { atWorkIds, type CardSeen, cardNow, stripAgents } from "./at-work";
+import { atWorkIds, stripAgents } from "./at-work";
 import { type AgentDoors, FaceDoor, useDoorActions } from "./FaceDoor";
 import type { TeamState } from "./team-list";
+import { QUIET_POLL_MS, useWorkCards, WORKING_POLL_MS, type WorkCard } from "./useWorkCards";
 import { WorkSteps } from "./WorkSteps";
-import { WorkWindow } from "./WorkWindow";
-import { cardSeen, type WorkCardFacts, workCardFacts } from "./work-card";
+import { isOnScreen, WorkWindow } from "./WorkWindow";
+import type { WorkCardFacts } from "./work-card";
 
-/** How often it asks what each one is doing, and, with nobody at work, whether the server has a task manager at all. */
-const WORKING_POLL_MS = 5_000;
-const QUIET_POLL_MS = 15_000;
 /** Only this many cards ask for the picture of what they see: each is a screenshot, and the eye has two at once. */
 const PICTURES = 3;
 /** The cards whose face moves, as a list's first rows; an aura turns on all of them. */
@@ -117,63 +108,19 @@ export function AtWorkStrip({
 
 const NOBODY: readonly string[] = [];
 
-interface OneCard {
-  id: string;
-  facts: WorkCardFacts;
-  color: AgentColorName;
-  /** Its page is there for me to open. */
-  page: boolean;
-}
-
-/** What each card says now, the same object while nothing in it changes; each remembers its work for when it ends. */
-function useWorkCards(
-  ids: readonly string[],
-  states: ReadonlyMap<string, TeamState>,
-  view: Pick<TaskManagerView, "tasks" | "ended"> | undefined,
-): OneCard[] {
-  const { t, i18n } = useTranslation();
-  const dir = useDirectory();
-  const meId = useMeId();
-  const presence = usePresenceOf();
-  const now = useNow(WORK_TICK_MS);
-  const kept = useRef<ReadonlyMap<string, { facts: WorkCardFacts; seen: CardSeen | null }>>(new Map());
-  const ctx = {
-    t,
-    locale: i18n.language,
-    now,
-    meId,
-    agentName: (id: string) => dir.agentById.get(id)?.name,
-  };
-  const cards = ids.flatMap((id) => {
-    const agent = dir.agentById.get(id);
-    if (!agent) return [];
-    const before = kept.current.get(id);
-    const seen = before?.seen ?? null;
-    const state = states.get(id);
-    const card = cardNow(id, state, view, seen);
-    const next = workCardFacts(agent, card, { state, seen, says: saysOf(presence.agent(id)) }, ctx);
-    const facts = before && samePlain(before.facts, next) ? before.facts : next;
-    return [{ id, facts, color: agentLook(agent).color, page: opensDetails(agent), seen: cardSeen(card, facts, seen) }];
-  });
-  useLayoutEffect(() => {
-    kept.current = new Map(cards.map(({ id, facts, seen }) => [id, { facts, seen }]));
-  });
-  return cards;
-}
-
 function Cards({
   cards,
   width,
   looked,
   doors,
 }: {
-  cards: readonly OneCard[];
+  cards: readonly WorkCard[];
   width: number;
   looked: boolean;
   doors: AgentDoors;
 }) {
   const moves = useReducedMotion() ? null : { entering: FADE_IN, exiting: LIFT_OUT, layout: CLOSES_UP };
-  const onScreen = cards.filter(({ facts }) => facts.window.kind === "page" || facts.window.kind === "screen");
+  const onScreen = cards.filter(({ facts }) => isOnScreen(facts.window));
   const pictured = new Set(onScreen.slice(0, PICTURES).map((card) => card.id));
   return (
     // As the whole of them comes and goes none has a motion of its own. In one view: it wraps several children one by
@@ -182,7 +129,7 @@ function Cards({
       <View collapsable={false} style={styles.cards}>
         {cards.map(({ id, facts, color, page }, i) => (
           <Animated.View key={id} {...moves}>
-            <WorkCard
+            <OneAtWork
               agentId={id}
               facts={facts}
               color={color}
@@ -200,7 +147,7 @@ function Cards({
 }
 
 /** One agent at work. Its height adds up from its parts, whatever each says: a card's news never moves the strip. */
-const WorkCard = memo(function WorkCard({
+const OneAtWork = memo(function OneAtWork({
   agentId,
   facts,
   color,
@@ -252,15 +199,7 @@ const WorkCard = memo(function WorkCard({
       <Text variant="small" tone="ink" numberOfLines={2} style={[styles.what, { height: 2 * line }]}>
         {facts.what}
       </Text>
-      <WorkWindow
-        agentId={agentId}
-        color={color}
-        shown={facts.window}
-        doing={facts.doing}
-        on={facts.on}
-        since={facts.since}
-        pictured={pictured}
-      />
+      <WorkWindow agentId={agentId} pictured={pictured} open={{ ...facts, color }} />
       <View style={styles.steps}>
         <WorkSteps color={color} steps={facts.steps} />
       </View>

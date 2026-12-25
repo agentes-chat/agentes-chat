@@ -1,33 +1,19 @@
-import {
-  type Agent,
-  useAgentGroups,
-  useAgentStatuses,
-  useAgents,
-  useAiStatus,
-  useApprovals,
-  useDms,
-  useWorkingRuns,
-} from "@agenteschat/client";
+import { type Agent, useAgentGroups, useAgentStatuses, useAgents, useApprovals, useDms } from "@agenteschat/client";
 import { seesFactsOnly } from "@agenteschat/client/lib/agent-facts";
 import { WORK_TICK_MS } from "@agenteschat/client/lib/agent-work";
 import { listsAgent, startsDm } from "@agenteschat/client/lib/audience";
 import { inCallWords } from "@agenteschat/client/lib/call-card";
-import { waitingComputerByAgent } from "@agenteschat/client/lib/machine-outages";
-import { aiStateOf, mayConnectAi } from "@agenteschat/client/lib/no-ai";
-import { noInternetAgents } from "@agenteschat/client/lib/outages";
+import { mayConnectAi } from "@agenteschat/client/lib/no-ai";
 import { useCallback, useMemo, useRef } from "react";
 import { useTranslation } from "react-i18next";
 import { useOrg } from "@/providers/org";
-import { usePlanHold } from "../ai/parts";
 import { useCallPresence } from "../calls/queries";
 import { reuseValues, samePlain } from "../chats/rowFacts";
-import { useWaitingItems } from "../chats/useWaitingItems";
-import { useMachineOutages } from "../outages/queries";
 import { useDirectory, useMeId, useNow, useOrgId } from "../shared/hooks";
-import { useWorkingNow } from "../shared/queries";
-import { channelNameIn, useChannelNames, usePresenceOf } from "../status/hooks";
-import { lastTalks, type RowOpens, routinesNow, rowOpens, teamStates } from "./team-list";
+import { channelNameIn, useChannelNames } from "../status/hooks";
+import { lastTalks, type RowOpens, rowOpens, teamStates } from "./team-list";
 import { type TeamRowContext, type TeamRowFacts, teamRowFacts } from "./team-row";
+import { useTeamReads } from "./useTeamReads";
 
 /**
  * Agentes' reads, once for the whole list: who is on the team, how each one stands for me, what its row says and what a
@@ -42,17 +28,11 @@ export function useTeam() {
   // The directory's own read: a team that didn't load says so and asks again, never "create your first agent".
   const directory = useAgents(orgId);
   const groups = useAgentGroups(orgId);
-  const runs = useWorkingRuns(orgId);
+  const { reads, runs, outages, waitingAgain } = useTeamReads();
+  const { waiting, work, presence } = reads;
   const statuses = useAgentStatuses(orgId);
   const dms = useDms(orgId);
   const approvals = useApprovals(orgId);
-  const { items: waiting, refetch: waitingAgain } = useWaitingItems();
-  const work = useWorkingNow();
-  const outages = useMachineOutages();
-  const presence = usePresenceOf();
-  const ai = useAiStatus(orgId).data;
-  // On a billing hold an AI comes after the plan: nobody is told that a team just made has none.
-  const held = usePlanHold(orgId, org) !== null;
   const channels = useChannelNames();
   const inCalls = useCallPresence();
   // One clock for every row's "4 min".
@@ -63,24 +43,7 @@ export function useTeam() {
     () => [...dir.agentById.values()].filter((a) => seesFactsOnly(a) || (a.listed !== false && listsAgent(org, a))),
     [dir.agentById, org],
   );
-  const routines = useMemo(() => routinesNow(runs.data), [runs.data]);
-  const offline = useMemo(() => waitingComputerByAgent(outages.outages), [outages.outages]);
-  const cutOff = useMemo(() => noInternetAgents(outages.data), [outages.data]);
-  const states = useSameValues(
-    useMemo(
-      () =>
-        teamStates(agents, {
-          waiting,
-          work,
-          routines,
-          presence,
-          offline,
-          cutOff,
-          noAi: (id) => !held && aiStateOf(ai, id) === "no_ai",
-        }),
-      [agents, waiting, work, routines, presence, offline, cutOff, held, ai],
-    ),
-  );
+  const states = useSameValues(useMemo(() => teamStates(agents, reads), [agents, reads]));
 
   const talked = useMemo(() => lastTalks(dms.data), [dms.data]);
   const dmOf = useMemo(
