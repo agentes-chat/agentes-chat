@@ -593,6 +593,9 @@ export function CallProvider({ orgId, children }: { orgId: string; children: Rea
       );
     } else if (status === "lost") {
       rejoin(now.droppedAt ?? Date.now());
+    } else if (status === "away") {
+      // Past the limit already: it gives up at once, and the person is asked.
+      rejoin(Date.now() - RECONNECT_LIMIT_MS);
     } else if (now.callId) {
       // Core deletes the room when the call ends: asked first, a normal end never shows as a drop. A room gone while
       // the call is live (the media server restarted) is rejoined.

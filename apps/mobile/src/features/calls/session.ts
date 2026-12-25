@@ -652,7 +652,7 @@ function watchOffline() {
   });
 }
 
-function onRoomStatus(status: "connected" | "reconnecting" | "lost" | "gone" | "ended") {
+function onRoomStatus(status: "connected" | "reconnecting" | "lost" | "gone" | "ended" | "away") {
   const now = current;
   if (!now) return;
   if (status === "reconnecting" || status === "connected") {
@@ -665,6 +665,9 @@ function onRoomStatus(status: "connected" | "reconnecting" | "lost" | "gone" | "
     void leaveCall("ended");
   } else if (status === "lost") {
     rejoin(now.droppedAt ?? Date.now());
+  } else if (status === "away") {
+    // Past the limit already: it gives up at once, and the person is asked.
+    rejoin(Date.now() - RECONNECT_LIMIT_MS);
   } else if (api) {
     // Core deletes the room when the call ends: asked first, a normal end never shows as a drop. A room gone while the
     // call is live (the media server restarted) is rejoined.

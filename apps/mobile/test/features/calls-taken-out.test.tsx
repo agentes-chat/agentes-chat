@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, mock, test } from "bun:test";
+import { afterEach, describe, expect, mock, setSystemTime, test } from "bun:test";
 import { ApiError } from "@agenteschat/client";
 import { FakePeer, fakeSfuServer } from "@agenteschat/client/calls/testing";
 import { FakeSocket } from "../../../web/test/fake-socket";
@@ -92,6 +92,11 @@ async function inCall(guest: boolean) {
         ],
       };
     },
+    token: async () => {
+      refusal = null;
+      mine = "in";
+      return { kind: "sfu", iceServers: [], expiresAt: new Date(Date.now() + 3_600_000).toISOString() };
+    },
     marks: async () => undefined,
     activity: async () => undefined,
     leave: async () => undefined,
@@ -173,4 +178,24 @@ test("out of the call here with my seat held by my other device is no removal", 
   at.seatElsewhere();
   await at.step();
   expect(callNow()?.end).toBe("moved");
+});
+
+test("let go while the phone paused the app, it comes back by itself with the microphone as it was; long after, only if asked", async () => {
+  const at = await inCall(false);
+  const paused = (ms: number, on: boolean) => {
+    at.seatLeft();
+    setSystemTime(Date.now() + ms);
+    setMic(on);
+  };
+  try {
+    paused(45_000, false);
+    await until(() => callNow()?.status === "reconnecting");
+    await until(() => callNow()?.status === "connected");
+    expect(callNow()).toMatchObject({ mic: false, end: null });
+    paused(130_000, true);
+    await until(() => callNow()?.status === "lost");
+    expect(callNow()).toMatchObject({ mic: true, end: null });
+  } finally {
+    setSystemTime();
+  }
 });

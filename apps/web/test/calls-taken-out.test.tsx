@@ -1,4 +1,4 @@
-import { afterAll, afterEach, beforeAll, describe, expect, test } from "bun:test";
+import { afterAll, afterEach, beforeAll, describe, expect, setSystemTime, test } from "bun:test";
 import { setupDom } from "@agenteschat/ui/testing/dom";
 
 setupDom();
@@ -127,6 +127,14 @@ async function inCall(guest: boolean) {
       refusal = "call.not_found";
       voiceCalls.live = [];
     },
+    /** Core gives a seat again. */
+    seatBack: () => {
+      const { token } = api.calls;
+      api.calls.token = async (...args) => {
+        refusal = null;
+        return token(...args);
+      };
+    },
     told: (reason: string) =>
       act(async () =>
         socket.push({
@@ -192,4 +200,27 @@ test("out of the call here with my seat held by my other device is no removal", 
   await at.step();
   expect(says()).toEqual({ removed: false, ended: false });
   expect(screen().getByText("Você entrou nesta chamada em outro dispositivo.")).toBeTruthy();
+});
+
+test("let go while the computer slept, it comes back by itself, muted as it was; long after, only if asked", async () => {
+  const at = await inCall(false);
+  at.seatBack();
+  const button = (name: string) => screen().queryAllByRole("button", { name }).length > 0;
+  try {
+    at.seatLeft();
+    setSystemTime(Date.now() + 45_000);
+    await at.step();
+    await settle(12);
+    expect(document.querySelector("main.call-page")).not.toBeNull();
+    expect(document.body.textContent).not.toContain("Reconectando");
+    expect(button("Tentar de novo")).toBe(false);
+    at.seatLeft();
+    setSystemTime(Date.now() + 130_000);
+    await at.step();
+    await settle(12);
+    expect(document.querySelector("main.call-page")).not.toBeNull();
+    expect(button("Tentar de novo")).toBe(true);
+  } finally {
+    setSystemTime();
+  }
 });

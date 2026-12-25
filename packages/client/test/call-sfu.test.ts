@@ -1,4 +1,4 @@
-import { describe, expect, test } from "bun:test";
+import { describe, expect, setSystemTime, test } from "bun:test";
 import { bestLayer, type CallTrack, openSfu, type SfuDeps } from "../src/calls";
 import { FakePeer, fakeSfuServer, type FakeTrack as Track } from "../src/calls/testing";
 
@@ -300,6 +300,54 @@ describe("one device's media through the forwarding unit", () => {
     beat();
     await settle();
     expect(statuses.at(-1)).toBe("removed");
+  });
+
+  for (const code of ["call.not_in", "call.media_gone"])
+    test(`let go (${code}) after a pause that sent nothing: a drop, joined again within a reconnect's limit, else only if asked`, async () => {
+      let joins = 0;
+      const refresh = async () => {
+        joins++;
+        return { iceServers: [], expiresAt: new Date(Date.now() + 3600_000).toISOString() };
+      };
+      try {
+        const { server, peers, statuses, session } = await setup([], { mic: mic() }, { refresh });
+        peers[0]?.setConnection("connected");
+        const beatAfter = async (pause: number) => {
+          setSystemTime(Date.now() + pause);
+          server.failNext = { op: "state", code };
+          session.setState({ mic: true, camera: false, screen: false });
+          await settle();
+        };
+        await beatAfter(45_000);
+        await until(() => statuses.at(-1) === "connected");
+        expect(statuses).toEqual(["reconnecting", "connected"]);
+        expect(joins).toBe(1);
+        await beatAfter(130_000);
+        expect(statuses.at(-1)).toBe("away");
+        expect(joins).toBe(1);
+        expect(peers.at(-1)?.closed).toBe(true);
+      } finally {
+        setSystemTime();
+      }
+    });
+
+  test("back in after a pause, a removal is a removal again", async () => {
+    const refresh = async () => ({ iceServers: [], expiresAt: new Date(Date.now() + 3600_000).toISOString() });
+    try {
+      const { server, statuses, session } = await setup([], { mic: mic() }, { refresh });
+      const beat = async () => {
+        server.failNext = { op: "state", code: "call.not_in" };
+        session.setState({ mic: true, camera: false, screen: false });
+        await settle();
+      };
+      setSystemTime(Date.now() + 45_000);
+      await beat();
+      await until(() => statuses.at(-1) === "connected");
+      await beat();
+      expect(statuses.at(-1)).toBe("removed");
+    } finally {
+      setSystemTime();
+    }
   });
 
   test("a call that is over, or that answers there is none, ends: nobody is said to have been taken out", async () => {

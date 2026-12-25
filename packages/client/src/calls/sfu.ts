@@ -1,3 +1,4 @@
+import { RECONNECT_LIMIT_MS } from "../lib/call-reconnect";
 import type { CallIceServer, CallMediaList, Layer, MediaRequest, MediaResponse, Sdp, TrackName } from "./types";
 
 /**
@@ -64,9 +65,10 @@ export interface SfuDeps<T extends SfuTrack> {
 
 /**
  * `moved`: the same person's newer device took the call, so this one stopped. `removed`: the call goes on without me
- * (`call.not_in`, never its end).
+ * (`call.not_in`, never its end). `away`: let go after a pause longer than a reconnect goes on for (the device slept),
+ * so I come back only if asked: nobody expects a microphone to open by itself long after.
  */
-export type SfuStatus = "connected" | "reconnecting" | "ended" | "moved" | "removed";
+export type SfuStatus = "connected" | "reconnecting" | "ended" | "moved" | "removed" | "away";
 
 export type SfuState = { mic: boolean; camera: boolean; screen: boolean; hand?: number | null; weak?: boolean };
 
@@ -99,6 +101,11 @@ export interface SfuSession<T extends SfuTrack> {
 }
 
 const HEARTBEAT_MS = 10_000;
+/**
+ * Out of the call with no heartbeat of mine taken for this long, I was let go for it. The media server waits 30 s, so
+ * told sooner than this, someone took me out.
+ */
+const UNHEARD_MS = 25_000;
 /** A connection that dropped gets this long to come back by itself before the session is rebuilt. */
 const DROP_GRACE_MS = 5_000;
 const ENDED = new Set(["call.ended", "call.not_found", "call.media_full"]);
@@ -175,6 +182,8 @@ export async function openSfu<T extends SfuTrack>(deps: SfuDeps<T>, first: { mic
   let halfDone = false;
   /** My last heartbeat didn't arrive: the media server may have let me go for it, which is a drop, not a removal. */
   let beatMissed = false;
+  /** When I sent the last step that kept me in the call: none goes while the device sleeps or pauses this code. */
+  let heardAt = Date.now();
   /** Keys to unsubscribe and subscribe again (`resubscribe`). */
   const stale = new Set<string>();
   /** While a rebuild opens the new session, the old connection and what it received, still playing. */
@@ -278,7 +287,9 @@ export async function openSfu<T extends SfuTrack>(deps: SfuDeps<T>, first: { mic
     const replaces = sessionId ? { sessionId } : {};
     let request: MediaRequest = { op: "open", ...replaces };
     if (mine.length) request = { op: "open", ...replaces, offer: await offerOf(next), tracks: mine.map(named) };
+    const sentAt = Date.now();
     const res = (await deps.media(request)) as Extract<MediaResponse, { op: "open" }>;
+    heardAt = sentAt;
     sessionId = res.sessionId;
     if (res.answer) await next.setRemoteDescription(res.answer);
     takeList(res);
@@ -368,7 +379,7 @@ export async function openSfu<T extends SfuTrack>(deps: SfuDeps<T>, first: { mic
     }
   };
 
-  const end = (why: "ended" | "moved" | "removed" = "ended") => {
+  const end = (why: "ended" | "moved" | "removed" | "away" = "ended") => {
     if (closed) return;
     closed = true;
     stopTimers();
@@ -380,12 +391,19 @@ export async function openSfu<T extends SfuTrack>(deps: SfuDeps<T>, first: { mic
 
   /**
    * Ends the session when `error` says the call is over for this device; false when it doesn't. Out of the call while
-   * my connection was down, or after heartbeats that never arrived (a flaky link whose media held), is the media
-   * server's presence window passing: a new join (`refresh`) brings me back.
+   * my connection was down, or after heartbeats that never arrived (a flaky link whose media held) or were never sent
+   * (the device slept, or paused this code), is the media server's presence window passing: a new join (`refresh`)
+   * brings me back.
    */
   const over = (error: unknown) => {
     const code = String(codeOf(error));
-    if (code === NOT_IN && (rebuilding || status === "reconnecting" || beatMissed) && deps.refresh) return false;
+    const unheard = Date.now() - heardAt;
+    const dropped = rebuilding || status === "reconnecting" || beatMissed || unheard > UNHEARD_MS;
+    if (deps.refresh && (code === GONE || (code === NOT_IN && dropped))) {
+      if (unheard <= RECONNECT_LIMIT_MS) return false;
+      end("away");
+      return true;
+    }
     if (code === REPLACED) end("moved");
     else if (code === NOT_IN) end("removed");
     else if (ENDED.has(code)) end();
@@ -508,7 +526,9 @@ export async function openSfu<T extends SfuTrack>(deps: SfuDeps<T>, first: { mic
     if (micTurned) micTurns++;
     run(async () => {
       if (rebuilding) return;
+      const sentAt = Date.now();
       const res = (await deps.media({ op: "state", sessionId, ...state })) as Extract<MediaResponse, { op: "state" }>;
+      heardAt = sentAt;
       beatMissed = false;
       takeList(res);
     })
