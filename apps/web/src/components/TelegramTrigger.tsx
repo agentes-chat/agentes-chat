@@ -7,19 +7,24 @@ import { SurfaceMark } from "@/components/SurfaceLink";
 export const TELEGRAM_APP = "telegram";
 
 /**
- * What a routine that waits on a Telegram message still lacks: a bot (the team's or the person's own), or its agent's
- * access to one. Null: nothing, or not known yet, and the server checks again.
+ * What a routine that waits on a Telegram message still lacks: a bot (the team's or its creator's own), or its agent's
+ * access to one. Null: nothing, or not known yet. On someone else's routine (`theirs`) only the team's bots count: the
+ * viewer's own never starts it, and the creator's own isn't listed to the viewer.
  */
-export function useTelegramLacks(orgId: string, agentId: string, picked: boolean): "bot" | "access" | null {
+export function useTelegramLacks(
+  orgId: string,
+  agentId: string,
+  { picked, theirs }: { picked: boolean; theirs: boolean },
+): "bot" | "access" | null {
   const connections = useConnections(orgId);
-  const bots = connections.data?.filter((c) => c.connector === TELEGRAM_APP);
+  const bots = connections.data?.filter((c) => c.connector === TELEGRAM_APP && !(theirs && c.ownerUserId));
   const access = useAgentAccess(orgId, agentId, picked && Boolean(agentId && bots?.length));
   if (!bots) return null;
   if (bots.length === 0) return "bot";
   if (!access.data) return null;
   const reads = access.data.connectors.some(
     (c) =>
-      c.connector === TELEGRAM_APP &&
+      bots.some((bot) => bot.id === c.connectionId) &&
       c.scopes.some((s) =>
         s.tools.some((tool) => tool.name.endsWith("_read_messages") && ["granted", "inherited"].includes(tool.state)),
       ),

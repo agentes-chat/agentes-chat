@@ -729,6 +729,66 @@ describe("Quando: Telegram", () => {
     expect(screen().queryByRole("dialog", { name: "Quando" }) === null).toBe(true);
     expect(state.calls.some((c) => c.method === "routines.update")).toBe(false);
   });
+
+  /** "Resumo da semana" as a saved Telegram routine that lacks this, made by me or by someone else. */
+  const saved = (lacks: "bot" | "access" | null, creator?: string) => async (api: Api) => {
+    const list = api.routines.list;
+    api.routines.list = async (orgId) =>
+      (await list(orgId)).map((r) => ({
+        ...r,
+        active: true,
+        state: "active",
+        createdByUserId: creator ?? r.createdByUserId,
+        trigger: { type: "event", event: "telegram.message", lacks },
+      }));
+  };
+
+  test("a saved routine that hears no bot says why in the list and on its page, with the way out", async () => {
+    await open(saved("access"));
+    const row = routineRow("Resumo da semana");
+    expect(row.textContent).toContain("Quando chegar uma mensagem no Telegram");
+    expect(row.textContent).toContain("ainda não lê o Telegram.");
+    await openRoutine("Resumo da semana");
+    const page = screen().getByRole("dialog", { name: "Resumo da semana" });
+    expect(page.textContent).toContain("ainda não lê o Telegram.");
+    expect(within(page).getByRole("link", { name: "Dar acesso" })).toBeTruthy();
+    cleanup();
+    await open(saved("bot"));
+    expect(routineRow("Resumo da semana").textContent).toContain(NO_BOT);
+    cleanup();
+    await open(saved(null));
+    expect(routineRow("Resumo da semana").textContent).not.toMatch(/ainda não lê|Conecte um bot/);
+  });
+
+  test("someone else's routine on their own bot asks the viewer for none", async () => {
+    await open(saved(null, "someone-else"));
+    await menu("Resumo da semana", "Editar");
+    await quando(screen().getByRole("dialog", { name: "Resumo da semana" }));
+    const dialog = screen().getByRole("dialog", { name: "Quando" });
+    expect(when(dialog).textContent).toBe("Quando chegar uma mensagem no Telegram");
+    expect(dialog.textContent).not.toContain(NO_BOT);
+  });
+
+  test("the viewer's own bot doesn't count for someone else's routine", async () => {
+    await open(async (api, seeded) => {
+      const list = api.routines.list;
+      api.routines.list = async (orgId) => (await list(orgId)).map((r) => ({ ...r, createdByUserId: "someone-else" }));
+      seeded.connections.push({ ...bot, ownerUserId: seeded.me?.user.id });
+      onAgents(
+        api,
+        (await list(ORG_ID)).map((r) => r.agentId),
+      );
+    });
+    await menu("Resumo da semana", "Editar");
+    await quando(screen().getByRole("dialog", { name: "Resumo da semana" }));
+    const dialog = screen().getByRole("dialog", { name: "Quando" });
+    await pick(when(dialog), /^Quando chegar uma mensagem no Telegram/);
+    await settle(6);
+    expect(dialog.textContent).toContain(NO_BOT);
+    expect((within(dialog).getByRole("button", { name: "Salvar", hidden: true }) as HTMLButtonElement).disabled).toBe(
+      true,
+    );
+  });
 });
 
 describe("routine titles", () => {

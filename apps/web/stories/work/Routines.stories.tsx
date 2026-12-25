@@ -88,6 +88,31 @@ export const TriggerChoices: StoryObj = screen(path, {
   },
 });
 
+/** Saved Telegram routines that hear no bot: each row says what is missing, and the open one has the way out. */
+export const TelegramNotHeard: StoryObj = {
+  ...screen(path, {
+    prepare: (api) => {
+      const list = api.routines.list;
+      api.routines.list = async (orgId) =>
+        (await list(orgId)).map((r, i) => ({
+          ...r,
+          active: true,
+          state: "active",
+          trigger: { type: "event", event: "telegram.message", lacks: i % 2 ? "bot" : "access" },
+        }));
+    },
+    play: async (context) => {
+      const { t } = storyI18n(context);
+      await openWeekly();
+      await expect(await page().findByRole("dialog")).toHaveTextContent(t("routines.form.start.telegram"));
+    },
+  }),
+  parameters: {
+    layout: "fullscreen",
+    covers: { route: "/org/$orgId/routines", files: ["pages/RoutinesPage.tsx", "components/TelegramTrigger.tsx"] },
+  },
+};
+
 /** Telegram picked with no bot connected, back from the app store: what is missing and the way to it. */
 export const TelegramWithoutABot: StoryObj = {
   ...screen(path, {

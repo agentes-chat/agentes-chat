@@ -231,6 +231,11 @@ const mailTrouble = (r: Routine) =>
     ? r.trigger.status
     : null;
 
+const hearsTelegram = (r: Routine | undefined) => r?.trigger.type === "event" && r.trigger.event === TELEGRAM_EVENT;
+
+/** What keeps a routine that waits on Telegram from starting. */
+const telegramTrouble = (r: Routine) => (r.active && r.trigger.type === "event" && r.trigger.lacks) || null;
+
 /** A run of it is at work: working, waiting for a person or its computer, or paused near its plan's limit. */
 const isAtWork = (r: Routine) =>
   isRunning(r) || r.state === "waiting_person" || r.state === "waiting_computer" || r.state === "usage_paused";
@@ -316,6 +321,7 @@ export function useWhen() {
     if (r.trigger.type === "email") return emailWhen(t, r, mailboxes.data);
     if (r.trigger.type === "connector") return connectorWhen(t, r);
     if (r.trigger.type === "webhook") return t("routines.webhook.when");
+    if (hearsTelegram(r)) return t("routines.form.start.telegram");
     const zone = r.trigger.type === "event" ? "" : r.trigger.timezone || "UTC";
     const zoneNote = routineZoneNote(zone, i18n.language);
     if (r.trigger.type === "schedule")
@@ -805,7 +811,13 @@ function RoutineRow({
   const stoppable = isStoppable(r);
   // Trouble (a reason it paused, failures, waiting for a computer or a person) takes the next run's place.
   const showState = (!done && routineStateWords(r).tone === "waiting") || r.state === "usage_paused";
-  const trouble = mailTrouble(r);
+  const mail = mailTrouble(r);
+  const telegram = telegramTrouble(r);
+  const trouble = mail
+    ? t(mail === "error" ? "mail.routine.error" : "mail.routine.needsReconnect")
+    : telegram === "bot"
+      ? t("routines.form.noTelegram")
+      : telegram && t("mail.routine.connectorReadsNone", { ...agentGrammar(name), connector: "Telegram" });
   const line = nextLine(r, now);
   // Beside the other rows' times, a time says its day; what waits on something other than the clock has none.
   const next =
@@ -861,7 +873,7 @@ function RoutineRow({
         <span className="routine-row__next">
           {trouble && (
             <Chip icon="alert" tone="waiting">
-              {t(trouble === "error" ? "mail.routine.error" : "mail.routine.needsReconnect")}
+              {trouble}
             </Chip>
           )}
           {showState && <RoutineStateChip routine={r} />}
@@ -992,6 +1004,7 @@ function RoutineDetails({
   const liveSwitch = r.canManage && !fired;
   const liveLabel = t(r.active ? "routines.state.active" : "routines.panel.state.paused");
   const liveHint = t(r.active ? "routines.panel.onAirLine" : "routines.panel.offAirLine");
+  const telegram = telegramTrouble(r);
   const showState = !liveSwitch || (r.state !== "active" && (r.state !== "paused" || Boolean(r.pausedReason)));
   // Its state chip already says paused or at work.
   const headNext = (r.active || fired) && !isRunning(r) ? nextText(r, now) : "";
@@ -1097,7 +1110,11 @@ function RoutineDetails({
               )}
               {headNext && (
                 <span className="ac-iconline">
-                  <Icon name={triggerIcon(r, isWidgetRoutine(r), reminder)} size={14} />
+                  {hearsTelegram(r) ? (
+                    <SurfaceMark id={TELEGRAM_APP} size={14} />
+                  ) : (
+                    <Icon name={triggerIcon(r, isWidgetRoutine(r), reminder)} size={14} />
+                  )}
                   <span>{headNext}</span>
                 </span>
               )}
@@ -1149,6 +1166,7 @@ function RoutineDetails({
                     {t(mailTrouble(r) === "error" ? "mail.routine.error" : "mail.routine.needsReconnect")}
                   </Chip>
                 )}
+                {telegram && <TelegramTriggerNote lacks={telegram} agentId={r.agentId} />}
                 {r.trigger.type === "email" || r.trigger.type === "connector" ? (
                   <p className="small muted">{t("mail.routine.every")}</p>
                 ) : r.trigger.type === "webhook" ? (
@@ -2242,8 +2260,6 @@ const emailDraftOf = (r: Routine | undefined): EmailTriggerDraft =>
     : { accountId: "", folder: "", filter: {} };
 const isUtc = (z: string) => z === "UTC" || z === "Etc/UTC";
 
-const hearsTelegram = (r: Routine | undefined) => r?.trigger.type === "event" && r.trigger.event === TELEGRAM_EVENT;
-
 /** New routine, or just "When" from its details. Only the trigger can change in the latter. */
 export function RoutineDialog({
   open,
@@ -2291,7 +2307,11 @@ export function RoutineDialog({
         ? "telegram"
         : routine.trigger.type,
   );
-  const telegramLacks = useTelegramLacks(org.id, agentId, kind === "telegram");
+  const theirs = routine !== undefined && routine.createdByUserId !== me.user.id;
+  const lacksNow = useTelegramLacks(org.id, agentId, { picked: kind === "telegram", theirs });
+  // Someone else's own bot isn't listed here: what their saved routine lacks is the server's word.
+  const telegramLacks =
+    theirs && routine.trigger.type === "event" && hearsTelegram(routine) ? (routine.trigger.lacks ?? null) : lacksNow;
   const openStore = useOpenAppStore();
   const pickKind = (next: RoutineTriggerKind) => {
     setKind(next);
