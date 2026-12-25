@@ -131,11 +131,18 @@ function TalkRow({ line, message }: { line: TalkLine; message: Message }) {
   );
 }
 
+/** An ask to decide: which one, whose and where. */
+export interface TalkAsked {
+  id: string;
+  requesterUserId: string;
+  channelId: string;
+}
+
 /**
  * Deciding an ask, under the message and in Atividade: "Responder esta vez" lets this one message through, "Deixar
  * sempre" first adds the person to the agent's "Quem pode falar" (with the questions every widening asks).
  */
-function useTalkDecision(agent: Agent, ask: { id: string; requesterUserId: string; channelId: string }) {
+export function useTalkDecision(agent: Agent, ask: TalkAsked) {
   const { t } = useTranslation();
   const orgId = useOrgId();
   const toast = useToast();
@@ -159,23 +166,22 @@ function useTalkDecision(agent: Agent, ask: { id: string; requesterUserId: strin
   return { run, always, busy: decide.isPending || widen.busy };
 }
 
-/** `talk_request` in Atividade: the same three answers as under the message. */
-export function TalkRequestActions({ n }: { n: AppNotification }) {
-  const dir = useRowDirectory();
-  const agent = dir.agentById.get(n.source.agentId ?? "");
+/** What a `talk_request` asks me to decide; null once it is decided, and where its agent isn't one I see. */
+export function useTalkRequest(n: AppNotification): { agent: Agent; ask: TalkAsked } | null {
+  const agent = useRowDirectory().agentById.get(n.source.agentId ?? "");
   const { requestId, channelId } = n.source;
   const requester = n.actors[0]?.type === "user" ? n.actors[0].id : undefined;
   if (n.kind !== "talk_request" || n.doneAt || !agent || !requestId || !channelId || !requester) return null;
-  return <RequestButtons agent={agent} ask={{ id: requestId, requesterUserId: requester, channelId }} />;
+  return { agent, ask: { id: requestId, requesterUserId: requester, channelId } };
 }
 
-function RequestButtons({
-  agent,
-  ask,
-}: {
-  agent: Agent;
-  ask: { id: string; requesterUserId: string; channelId: string };
-}) {
+/** `talk_request` in Atividade: the same three answers as under the message. */
+export function TalkRequestActions({ n }: { n: AppNotification }) {
+  const request = useTalkRequest(n);
+  return request ? <RequestButtons {...request} /> : null;
+}
+
+function RequestButtons({ agent, ask }: { agent: Agent; ask: TalkAsked }) {
   const { t } = useTranslation();
   const { run, always, busy } = useTalkDecision(agent, ask);
   return (

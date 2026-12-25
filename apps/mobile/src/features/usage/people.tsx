@@ -273,8 +273,18 @@ export function PersonLimitNote({ card }: { card: PersonLimitCard }) {
   );
 }
 
-/** "Aumentar para US$ X este mês" and "Recusar" on a person's request for more (who decides). */
-export function UsageLimitActions({ n }: { n: AppNotification }) {
+/** One of a decision's two answers: its key's word, what it does and whether that is under way. */
+interface LimitAnswer {
+  label: string;
+  loading: boolean;
+  onPress: () => void;
+}
+
+/**
+ * A person's request for more, for who decides it: "Aumentar para US$ X este mês" (null when the request doesn't say to
+ * how much) and "Recusar". Null once it is settled.
+ */
+export function useLimitDecision(n: AppNotification): { raise: LimitAnswer | null; refuse: LimitAnswer } | null {
   const { t, i18n } = useTranslation();
   const { orgId } = useOrg();
   const raise = useRaisePersonLimit(orgId);
@@ -283,25 +293,32 @@ export function UsageLimitActions({ n }: { n: AppNotification }) {
   const userId = n.source.userId;
   const to = n.latest.raiseToUsd;
   if (n.latest.statusTo !== "request" || !userId || n.doneAt) return null;
-  const fail = (e: unknown) => toast({ title: errorText(t, e), icon: "x" });
+  const onError = (e: unknown) => toast({ title: errorText(t, e), icon: "x" });
+  return {
+    raise:
+      to === undefined
+        ? null
+        : {
+            label: t("peopleUsage.actions.raise", { amount: formatUsd(i18n.language, to) }),
+            loading: raise.isPending,
+            onPress: () => raise.mutate([userId, to], { onError }),
+          },
+    refuse: {
+      label: t("peopleUsage.actions.refuse"),
+      loading: refuse.isPending,
+      onPress: () => refuse.mutate([userId], { onError }),
+    },
+  };
+}
+
+/** A person's request for more, decided right under its row. */
+export function UsageLimitActions({ n }: { n: AppNotification }) {
+  const decision = useLimitDecision(n);
+  if (!decision) return null;
   return (
     <View style={styles.acts}>
-      {to !== undefined ? (
-        <Button
-          variant="primary"
-          size="sm"
-          loading={raise.isPending}
-          label={t("peopleUsage.actions.raise", { amount: formatUsd(i18n.language, to) })}
-          onPress={() => raise.mutate([userId, to], { onError: fail })}
-        />
-      ) : null}
-      <Button
-        variant="secondary"
-        size="sm"
-        loading={refuse.isPending}
-        label={t("peopleUsage.actions.refuse")}
-        onPress={() => refuse.mutate([userId], { onError: fail })}
-      />
+      {decision.raise ? <Button variant="primary" size="sm" {...decision.raise} /> : null}
+      <Button variant="secondary" size="sm" {...decision.refuse} />
     </View>
   );
 }
