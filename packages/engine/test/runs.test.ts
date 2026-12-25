@@ -138,10 +138,14 @@ describe("transitionRun", () => {
     const run = { id: runId, orgId: f.org.id };
     let lost = 0;
     const racing = {
-      insert: (table: typeof schema.agentRunSteps) =>
-        lost++ === 0
-          ? { values: () => ({ onConflictDoNothing: () => ({ returning: async () => [] }) }) }
-          : f.db.insert(table),
+      $with: f.db.$with.bind(f.db),
+      select: f.db.select.bind(f.db),
+      with: (...held: Parameters<typeof f.db.with>) => ({
+        insert: (table: typeof schema.agentRunSteps) =>
+          lost++ === 0
+            ? { values: () => ({ onConflictDoNothing: () => ({ returning: async () => [] }) }) }
+            : f.db.with(...held).insert(table),
+      }),
     } as unknown as typeof f.db;
     await addRunStep(racing, run, "context", {});
     expect(lost).toBe(2);
