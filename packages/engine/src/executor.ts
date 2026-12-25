@@ -1234,10 +1234,12 @@ export interface Transcript {
       askedAt?: number;
       /** A mission tool's own wait (a blocking decision, a review): its id; the answer comes as `result`. */
       waitId?: string;
-      result?: { content: string; isError: boolean; images?: ToolImage[] };
+      /** `cutShort`: a stop came while it ran, and its error may hide work it did. */
+      result?: { content: string; isError: boolean; images?: ToolImage[]; cutShort?: true };
     }[];
   };
 }
+type PendingCall = NonNullable<Transcript["pending"]>["calls"][number];
 
 /**
  * A brain's `error` event (or a plan `limit`), thrown inside the engine so it
@@ -1522,13 +1524,23 @@ const TURN_OVER =
   "Your last turn ended. Go on with what came in since, without starting the request over. If nothing is left to do, end without text.";
 
 /** What cut a step short, as its calls' results say it. */
-const cutBy = (reason: unknown) => (isPause(reason) ? "pause of all agents" : "server restart");
+const cutBy = (reason: unknown) =>
+  isPause(reason) ? "pause of all agents" : isShutdown(reason) ? "server restart" : "person's stop";
 /** The result of a call in a step cut by a server restart or a pause that never started. */
 const notRunBy = (reason: unknown) =>
   `Interrupted by a ${cutBy(reason)} before it ran: nothing was done. Call it again if it's still needed.`;
 /** Put before the error of a call still running when a server restart or a pause began: that may be what ended it. */
 const cutShortBy = (reason: unknown) =>
   `A ${cutBy(reason)} began while this call ran: it may have stopped partway, after doing part of its work. Check before running it again. What it returned:`;
+
+/** The result of a call that began, stopped before anything of its end was recorded. */
+const CUT_BEFORE_RESULT = "You were cut off before its result came: it may have run. Check before doing it again.";
+
+/** What a waiting call of a computer brain came to. Its call is in the brain's session, so this goes back as text. */
+const decidedLineOf = ({ name, result }: Pick<PendingCall, "name" | "result">) =>
+  `${name}${result?.isError && !result.cutShort ? " (not done)" : ""}: ${result?.content ?? ""}`;
+const decidedCallsText = (lines: string[]) =>
+  `What a person decided on your waiting call${lines.length > 1 ? "s" : ""}:\n${lines.join("\n")}`;
 
 /** `by`: the name of the person who refused it, when known. `stranger`: a stranger's email is behind the run. */
 const toolResultFor = (
@@ -4419,7 +4431,10 @@ async function executeRunInner(
             waitsAgain = true;
             continue;
           }
-          result = { content: output.content, isError: output.isError === true };
+          const cutShort = signal.aborted && output.isError === true;
+          result = cutShort
+            ? { content: `${cutShortBy(signal.reason)}\n${output.content}`, isError: true, cutShort }
+            : { content: output.content, isError: output.isError === true };
         } else if (approval?.status === "canceled" && mootText) {
           // Replaced by its newer request (`supersedeApprovals`), or no longer asked (`releaseUnasked`): nothing was
           // decided here.
@@ -4434,7 +4449,7 @@ async function executeRunInner(
       }
       // Kept on the call: when another call still waits, the run waits again and these aren't asked or run twice.
       if (result) call.result = result;
-      const line = `${call.name}${result?.isError ? " (not done)" : ""}: ${result?.content ?? ""}`;
+      const line = decidedLineOf(call);
       if (mootText && result?.content === mootText) mootCalls++;
       // Cut in the middle: a result in an outside envelope keeps its end and closing marker. A moot one decided nothing.
       else decided.push(truncateOutput(line, DECIDED_LINE_MAX));
@@ -4452,6 +4467,8 @@ async function executeRunInner(
       });
     }
     await wakeLine(db, settled).catch(() => {});
+    // Stopped while the last one ran: its result stays on its call, where Continue finds it (`continuedTranscript`).
+    if (aborted()) return stopCanceled("");
     if (waitsAgain) {
       if (byPerson) transcript.answerOwed = true;
       const pause = await db.transaction(async (tx) => {
@@ -4475,7 +4492,7 @@ async function executeRunInner(
     }
     if (blocks.length > 0) transcript.messages.push({ role: "user", content: blocks });
     if (bridgedLines.length > 0) {
-      resumeText = `What a person decided on your waiting call${bridgedLines.length > 1 ? "s" : ""}:\n${bridgedLines.join("\n")}`;
+      resumeText = decidedCallsText(bridgedLines);
     }
     // Where its reply lands: its conversation, or where a routine's background run reports (ADR 0053 §4), whose room
     // nobody reads.
@@ -8540,7 +8557,7 @@ async function executeRunInner(
       delete transcript.cutReply;
       if (result.stopReason === "tool_use" && toolUses.length > 0 && toolScope) {
         toolsOfTurn = run.turns;
-        const calls: NonNullable<Transcript["pending"]>["calls"] = [];
+        const calls: PendingCall[] = [];
         const waiting: Approval[] = [];
         const asks: PauseRequests["questions"] = [];
         const secretAsks: string[] = [];
@@ -8653,7 +8670,7 @@ async function executeRunInner(
               return {
                 type: "tool_result" as const,
                 toolUseId: use.id,
-                content: c?.result?.content ?? "Canceled by a person before it ran.",
+                content: c?.result?.content ?? (c?.waitId ? CUT_BEFORE_RESULT : "Canceled by a person before it ran."),
                 isError: !c?.result || c.result.isError,
               };
             }),
@@ -10747,7 +10764,7 @@ const withFallback = (t: Transcript, meta: Record<string, unknown> | undefined) 
 
 /**
  * The conversation a "Continuar" run starts from: the stopped run's messages (what it wrote
- * before the stop is in them), calls it never ran closed as not run, and `line` from the person.
+ * before the stop is in them), its open calls closed with what they came to or as not run, and `line` from the person.
  * Everything in it was already shown, so nothing of it is posted again. `cut`: no person stopped it, it was cut off
  * while a call may have been running, so nothing says that call didn't happen.
  */
@@ -10777,22 +10794,33 @@ export function continuedTranscript(stopped: Transcript, line: string, cut = fal
     last?.role === "assistant" && typeof last.content !== "string"
       ? last.content.flatMap((b) => (b.type === "tool_use" ? [b.id] : []))
       : [];
+  const calls = stopped.pending?.calls ?? [];
   if (unanswered.length > 0) {
     t.messages.push({
       role: "user",
-      content: unanswered.map((toolUseId) => ({
-        type: "tool_result" as const,
-        toolUseId,
-        content: cut
-          ? "You were cut off before its result came: it may have run. Check before doing it again."
-          : "Not run: a person stopped you before it ran.",
-        isError: true,
-      })),
+      content: unanswered.map((toolUseId) => {
+        const call = calls.find((c) => c.toolUseId === toolUseId);
+        const { content, isError, images } = call?.result ?? {
+          // One that started a wait (`waitId`) did begin.
+          content: cut || call?.waitId ? CUT_BEFORE_RESULT : "Not run: a person stopped you before it ran.",
+          isError: true,
+        };
+        return {
+          type: "tool_result" as const,
+          toolUseId,
+          content,
+          ...(isError ? { isError } : {}),
+          ...(images ? { images } : {}),
+        };
+      }),
     });
   }
-  appendUserText(t, line);
+  // A computer brain's session knows its calls only as waiting: what they came to is said before the person's line.
+  const told = calls.filter((c) => c.bridged && c.result).map(decidedLineOf);
+  const prompt = told.length > 0 ? `${decidedCallsText(told)}\n\n${line}` : line;
+  appendUserText(t, prompt);
   t.postedUpTo = t.messages.length;
-  t.continued = { prompt: line };
+  t.continued = { prompt };
   return t;
 }
 

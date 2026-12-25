@@ -11,8 +11,11 @@ import {
   claimLink,
   confirmLink,
   consultationWait,
+  continuedTranscript,
+  continueRun,
   continueTasks,
   createJobHandlers,
+  createReminder,
   decideApproval,
   deliverNoticeToRun,
   drainLocalRuns,
@@ -21,9 +24,11 @@ import {
   enqueue,
   executeRoutineRun,
   executeToolForRun,
+  getTeam,
   holdsMessages,
   listApprovals,
   listenForRunCancels,
+  listMissions,
   listRoutines,
   listRuns,
   listSurfaceDeliveries,
@@ -50,9 +55,11 @@ import {
   standingRefusal,
   stopOf,
   type ToolSource,
+  type Transcript,
   taskManager,
   unregisterRunAbort,
   WORK_IN_BACKGROUND_TOOL,
+  withActionsRun,
   withCallSignal,
   workView,
 } from "../src";
@@ -341,6 +348,37 @@ describe("what is under way", () => {
       expect(seen[1]?.trigger).not.toContain("ship the release");
     });
 
+  test("stopped while an approved action runs on a computer's run: Continue tells its session what ran", async () => {
+    const { ran, seen, handlers } = await deployingFromAComputer(async () =>
+      cancelRun(deps(), f.owner.id, f.org.id, (await runs())[0]?.id ?? ""),
+    );
+    await post(f, "@dev ship the release");
+    await drainOutbox(f.db, handlers);
+    await approveAll();
+    await drainOutbox(f.db, handlers);
+    const [stopped] = await runs();
+    expect(stopped?.status).toBe("canceled");
+    await continueRun(deps(), f.owner.id, f.org.id, stopped?.id ?? "");
+    await drainOutbox(f.db, handlers, { now: new Date(Date.now() + 3600_000) });
+    expect(ran.deploy_app).toBe(1);
+    expect(seen.at(-1)?.trigger).toContain("deploy_app: deployed");
+    expect(seen.at(-1)?.trigger).toContain("asked you to continue");
+  });
+
+  test("continued with an approved action's end unknown or only on its request, nothing says it never ran", async () => {
+    await start("deploy_app");
+    await post(f, "@dev deploy");
+    await drainOutbox(f.db, f.handlers);
+    const waiting = (await runs())[0]?.transcript as unknown as Transcript;
+    const told = async () => JSON.stringify(continuedTranscript(await withActionsRun(f.db, waiting), "Go on").messages);
+    expect(await told()).toContain("Not run:");
+    await f.db.update(schema.approvals).set({ status: "approved", executedAt: new Date() });
+    expect(await told()).toContain("may still be running");
+    await f.db.update(schema.approvals).set({ result: { content: "deployed", isError: false } });
+    expect(await told()).toContain("deployed");
+    expect(await told()).not.toContain("Not run:");
+  });
+
   for (const reply of [
     "First part.",
     `The release is out. ${"Every service answers and the checks passed. ".repeat(20)}`,
@@ -420,13 +458,50 @@ describe("what is under way", () => {
     expect((await workView(f.db, f.org.id, run?.workId ?? ""))?.state).toBe("agents_paused");
     expect((await loadAgentStatuses(f.db, f.org.id)).find((s) => s.agentId === f.agent.id)?.status).toBeNull();
     expect((await listRuns(f.db, f.owner.id, f.org.id))[0]).toMatchObject({ status: "waiting_input", paused: true });
-    expect((await listWorkingRuns(f.db, f.owner.id, f.org.id))[0]?.status).toBe("queued");
+    expect(await listWorkingRuns(f.db, f.owner.id, f.org.id)).toEqual([]);
+    const busy = async () => (await getTeam(f.db, f.owner.id, f.org.id)).agents.find((a) => a.id === f.agent.id)?.busy;
+    expect(await busy()).toBe(false);
 
     await resume();
     await drainOutbox(f.db, f.handlers, { now: new Date(Date.now() + 60_000) });
     expect((await runs())[0]?.status).toBe("done");
     expect(await card()).toMatchObject({ status: "done" });
     expect(await moves()).toBe(moved + 1);
+  });
+
+  test("an active mission is nobody's work now, but for one whose coding task goes on", async () => {
+    await start();
+    const trigger = await post(f, "@dev clean the list");
+    const [mission] = await f.db
+      .insert(schema.missions)
+      .values({
+        orgId: f.org.id,
+        channelId: f.general.id,
+        threadRootId: trigger.id,
+        agentId: f.agent.id,
+        ownerId: f.owner.id,
+        executor: "agent",
+        title: "Clean the list",
+        goal: "Clean the list",
+        status: "active",
+        mainSessionId: crypto.randomUUID(),
+      })
+      .returning();
+    const paused = async () => (await listMissions(f.missionDeps, f.owner.id, f.org.id)).missions[0]?.agentsPaused;
+    expect(await paused()).toBeUndefined();
+    await pause();
+    expect(await paused()).toBe(true);
+    await f.db.insert(schema.machineTasks).values({
+      orgId: f.org.id,
+      machineId: await computerAgent(f),
+      agentId: f.agent.id,
+      channelId: f.general.id,
+      missionId: mission?.id,
+      title: "Clean the list",
+      executor: "claude",
+      status: "running",
+    });
+    expect(await paused()).toBeUndefined();
   });
 
   test("Resume between a run's look and its park: it goes on by itself", async () => {
@@ -627,7 +702,28 @@ describe("a person's part", () => {
       await approveAll();
       await drainOutbox(f.db, f.handlers);
       expect(sim.ran.deploy_app).toBe(1);
-      if (name === "stopped") return expect((await runs())[0]?.status).toBe("canceled");
+      if (name === "stopped") {
+        const [stopped] = await runs();
+        expect(stopped?.status).toBe("canceled");
+        // The one left never runs, so a pause that comes later doesn't put it in line.
+        await pause();
+        expect((await listApprovals(f.db, f.owner.id, f.org.id)).map((a) => a.agentsPaused)).toEqual([
+          undefined,
+          undefined,
+        ]);
+        await resume();
+        await continueRun(deps(), f.owner.id, f.org.id, stopped?.id ?? "");
+        await drainAll();
+        const results = (f.provider.calls.at(-1)?.request.messages ?? []).flatMap((m) =>
+          typeof m.content === "string" ? [] : m.content.filter((b) => b.type === "tool_result"),
+        );
+        expect(results).toMatchObject([
+          { content: "deployed" },
+          { content: "Not run: a person stopped you before it ran.", isError: true },
+        ]);
+        expect(results[0]?.isError).toBeUndefined();
+        return;
+      }
       await resume();
       await drainAll();
       expect((await runs())[0]?.status).toBe("done");
@@ -729,6 +825,58 @@ describe("routines", () => {
     expect((await runs())[0]?.status).toBe("done");
     expect(ran.deploy_app).toBe(1);
     expect((await routineRunRow(f, slot.id)).code).not.toBe("org_paused");
+  });
+
+  test("one whose first turn on a computer failed after asking for approval had begun, however old its slot", async () => {
+    const sim = tools();
+    f = await setup({ toolSources: [sim.source] });
+    const machineId = await computerAgent(f);
+    const { brain } = scriptedComputerBrain(async function* (n, turn): AsyncIterable<BrainEvent> {
+      if (n > 0) return yield { type: "done", text: "Deployed." };
+      const why = "Yesterday's deploy broke the sign-in for everyone.";
+      const run = { orgId: turn.orgId, agentId: turn.agentId, runId: turn.runId, machineId };
+      const executed = await executeToolForRun(f.jobDeps, run, { id: "c-1", name: "deploy_app", input: { why } });
+      yield { type: "tool_call", id: "c-1", name: "deploy_app", input: {}, executed };
+      yield { type: "error", code: "machine_offline", message: "The computer went offline.", retryable: true };
+    });
+    const handlers = onComputer(brain);
+    const routine = await channelRoutine(f);
+    await fire(f, routine.id, new Date(Date.now() - 15 * 3600_000), "schedule");
+    await drainOutbox(f.db, handlers);
+    expect((await runs())[0]).toMatchObject({ status: "waiting_approval", turns: 0 });
+    await pause();
+    await approveAll();
+    await drainOutbox(f.db, handlers);
+    expect(await resume()).toEqual({ resumed: 1 });
+    await drainOutbox(f.db, handlers, { now: new Date(Date.now() + 3600_000) });
+    expect(sim.ran.deploy_app).toBe(1);
+    expect((await runs())[0]?.status).toBe("done");
+  });
+
+  test("a plain reminder due during the pause goes out; one that asks an agent passes, and a hold keeps both", async () => {
+    await start();
+    const remind = (askAgent: boolean) =>
+      createReminder(routineDeps(f), f.owner.id, f.org.id, {
+        agentId: f.agent.id,
+        channelId: f.general.id,
+        threadId: null,
+        at: new Date(),
+        timezone: "UTC",
+        description: "today",
+        message: "Water the plants",
+        askAgent,
+      });
+    const due = async (askAgent: boolean) => {
+      const { status, code } = await fire(f, (await remind(askAgent)).id, new Date(), "schedule");
+      return [status, code];
+    };
+    await pause();
+    expect(await due(false)).toEqual(["reported", "reminder_sent"]);
+    expect((await timeline(f)).at(-1)?.meta.reminderText).toBe("Water the plants");
+    expect(await due(true)).toEqual(["skipped", "org_paused"]);
+    await setOrgStanding(deps(), f.org.id, { state: "hold", reason: "review", notice: "shown" });
+    expect(await due(false)).toEqual(["skipped", "org_paused"]);
+    expect(await runs()).toEqual([]);
   });
 
   test("its run under way waits in line, and the next slot gives way to it", async () => {

@@ -72,6 +72,7 @@ import { enqueue } from "./outbox";
 import { quietEnd, withMootRequest } from "./parked-asks";
 import { maySql, type RolePermission } from "./permissions";
 import { keysOfCall, RUN_CODE_TOOL, routineOwnsActions } from "./routine-keys";
+import { ACTIVE_RUN_STATUSES } from "./run-inbox";
 import { accountInUse, pauseRefusal } from "./standing";
 import { fileConversationReaderSql, taskReaderSql } from "./task-access";
 import { shownInput } from "./tool-detail";
@@ -666,12 +667,12 @@ async function viewsOf(
   viewer?: string,
 ) {
   const toRun = (r: Approval) => r.status === "approved" && !r.executedAt && !r.result;
-  const held = rows.find(toRun);
+  const waiting = rows.filter(toRun);
   const [contexts, cardThreads, routine, paused] = await Promise.all([
     approvalContexts(db, rows, trail).catch(() => new Map<string, ApprovalContext>()),
     approvalCardThreads(db, rows).catch(() => new Map<string, string | null>()),
     routineIds(db, rows).catch(() => new Set<string>()),
-    held ? pauseRefusal(db, held.orgId).catch(() => null) : null,
+    heldByPause(db, waiting).catch(() => new Set<string>()),
   ]);
   return rows.map((r) => {
     const {
@@ -695,10 +696,28 @@ async function viewsOf(
       ...view,
       threadId,
       ...context,
-      ...(paused && toRun(r) ? { agentsPaused: true as const } : {}),
+      ...(r.runId && paused.has(r.runId) && toRun(r) ? { agentsPaused: true as const } : {}),
       ...(trail ? { trail: steps } : {}),
     };
   });
+}
+
+/** The runs among those of `rows` that an admin's pause of all agents holds. One that ended does nothing after it. */
+async function heldByPause(db: Database, rows: Approval[]): Promise<Set<string>> {
+  const runIds = [...new Set(rows.flatMap((r) => r.runId ?? []))];
+  const orgId = rows[0]?.orgId;
+  if (!orgId || runIds.length === 0 || !(await pauseRefusal(db, orgId))) return new Set();
+  const live = await db
+    .select({ id: agentRuns.id })
+    .from(agentRuns)
+    .where(
+      and(
+        eq(agentRuns.orgId, orgId),
+        inArray(agentRuns.id, runIds),
+        inArray(agentRuns.status, [...ACTIVE_RUN_STATUSES]),
+      ),
+    );
+  return new Set(live.map((r) => r.id));
 }
 
 /** Top-level scalar inputs of an approved action ("pullNumber", "owner", "repo", "environment"…), short. */

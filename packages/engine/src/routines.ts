@@ -152,6 +152,7 @@ import {
   assertCanWork,
   closedRefusal,
   deletionPending,
+  operatorRefusal,
   orgStanding,
   standingRefusal,
 } from "./standing";
@@ -3024,9 +3025,12 @@ async function fireClaimedRun(deps: RoutineDeps, run: RunRow) {
   if (!routine || routine.deletedAt) return skip("deleted");
   // A widget's change request is a person's ask too: it runs while a person keeps that routine paused (ADR 0135 §6).
   if (!routine.active && run.trigger !== "manual" && !isWidgetChangeRun(run)) return skip("paused");
+  const target = targetOf(routine);
   // Its workspace is on hold or suspended, its agent held, or an admin paused all agents: the slot passes, the routine
-  // keeps its schedule (`standing.ts`).
-  const refusal = await standingRefusal(db, run.orgId, routine.agentId);
+  // keeps its schedule (`standing.ts`). A plain reminder is a person's own, no agent works on it: a pause of the agents
+  // doesn't hold it.
+  const reminder = target.type === "conversation" && target.reminder === true;
+  const refusal = await (reminder ? operatorRefusal : standingRefusal)(db, run.orgId, routine.agentId);
   if (refusal) return skip(refusal instanceof AgentsPausedError ? "org_paused" : refusal.code.replace(".", "_"));
   const paused = async (reason: RoutinePausedReason) => {
     await pauseRoutine(deps, routine, reason);
@@ -3055,7 +3059,6 @@ async function fireClaimedRun(deps: RoutineDeps, run: RunRow) {
       await cancelRoutineAhead(deps, routine.orgId, routine.id, null);
     }
   };
-  const target = targetOf(routine);
   const ref = { orgId: routine.orgId, routineId: routine.id, routineRunId: run.id };
 
   if (target.type === "conversation" && target.reminder) {

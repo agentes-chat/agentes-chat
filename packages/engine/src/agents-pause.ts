@@ -11,10 +11,10 @@ import { runState } from "./run-state";
 import { pausedByAdminSql } from "./runs";
 import { AgentsPausedError, orgStanding, workRefusal } from "./standing";
 
-const { agentRuns, channels, organizations, users } = schema;
+const { agentRuns, agentRunSteps, channels, organizations, users } = schema;
 
 /**
- * An admin's pause of every agent and routine of the workspace (ADR 0337), from the task manager. The people's own
+ * An admin's pause of every agent and routine of the workspace (ADR 0339), from the task manager. The people's own
  * switch, never the operator's hold (`standing.ts`): each has its columns, its words and who may lift it.
  *
  * - A run at work is checkpointed as at a server's stop and parked (`parkForPause` in the executor), and so is any
@@ -25,8 +25,14 @@ const { agentRuns, channels, organizations, users } = schema;
 export const PAUSE_RESUME_GAP_MS = 2_000;
 export const PAUSED_RUN_MAX_MS = 7 * 24 * 3600_000;
 
-/** It had done something before the pause: a routine's then finishes it, however old its slot. */
-const begunSql = sql<boolean>`(${agentRuns.turns} > 0 or coalesce(${agentRuns.transcript} ? 'interruptedTurn', false))`;
+/**
+ * It had done something before the pause: a routine's then finishes it, however old its slot. A computer's turn that
+ * failed counts no turn, but the calls it made here are steps, one that waits for an approval too. `agent_runs.id` is
+ * spelled out, as in `passedSql`.
+ */
+const begunSql = sql<boolean>`(${agentRuns.turns} > 0 or coalesce(${agentRuns.transcript} ? 'interruptedTurn', false)
+  or exists (select 1 from ${agentRunSteps} where ${agentRunSteps.runId} = agent_runs.id
+    and ${agentRunSteps.kind} in ('tool_call', 'tool_result')))`;
 
 interface PauseDeps {
   db: Database;

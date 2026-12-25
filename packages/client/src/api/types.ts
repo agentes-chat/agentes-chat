@@ -7928,6 +7928,8 @@ export interface Mission {
   /** The `decision` finding's text: the one question left for the person (null: none). */
   openQuestion: string | null;
   status: MissionStatus;
+  /** In a list, active with nothing running: an admin paused every agent, so nobody works on it now. */
+  agentsPaused?: true;
   repoDir: string;
   resumeTasks: boolean;
   /** Autonomia: when the mission stops to ask a person before a command. */

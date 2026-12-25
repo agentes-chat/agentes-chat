@@ -77,6 +77,7 @@ import { enqueue } from "./outbox";
 import { maySql } from "./permissions";
 import { runnerUpdateWay } from "./runner-update";
 import type { SearchDeps } from "./search";
+import { pauseRefusal } from "./standing";
 import { autoThreadTitle, createThreadFromRange } from "./threads";
 import { createWikiPage } from "./wiki";
 
@@ -611,6 +612,8 @@ export interface MissionView {
   /** The `decision` finding's text: the one question left for the person (null: none). */
   openQuestion: string | null;
   status: MissionStatus;
+  /** In a list, active with nothing running: an admin paused every agent, so nobody works on it now. */
+  agentsPaused?: true;
   repoDir: string;
   /**
    * The mission's own copy of the project (ADR 0044): its branch and where it
@@ -948,12 +951,17 @@ export async function listMissions(deps: MissionDeps, userId: string, orgId: str
       .limit(limit),
     missionCounts(deps.db, userId, orgId, input),
   ]);
+  const views = await missionViews(
+    deps.db,
+    rows,
+    userId,
+    await managedAgentIds(deps.db, orgId, userId, [...new Set(rows.map((r) => r.agentId))]),
+  );
+  const paused = await pauseRefusal(deps.db, orgId);
   return {
-    missions: await missionViews(
-      deps.db,
-      rows,
-      userId,
-      await managedAgentIds(deps.db, orgId, userId, [...new Set(rows.map((r) => r.agentId))]),
+    // A coding task already on the computer goes on through a pause.
+    missions: views.map((m) =>
+      paused && m.status === "active" && m.runningTasks === 0 ? { ...m, agentsPaused: true } : m,
     ),
     counts,
   };

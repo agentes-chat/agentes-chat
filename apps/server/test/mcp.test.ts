@@ -511,9 +511,12 @@ describe("tools", () => {
       status: "waiting_input",
       transcript: { waitingForBrain: { code: "agents_paused", waitId: "w", fresh: true } },
     });
-    for (const scope of ["sent", "working"]) {
+    for (const [scope, statuses] of [
+      ["sent", ["still_running"]],
+      ["working", []],
+    ] as const) {
       const paused = (await callTool(t, app.access, "list_recent_tasks", { scope })).structuredContent as typeof recent;
-      expect(paused.tasks.map((x) => x.status)).toEqual(["still_running"]);
+      expect(paused.tasks.map((x) => x.status)).toEqual([...statuses]);
     }
     await b(`/api/app/organizations/${orgId}/agents-pause`, { method: "DELETE" });
     await t.drain();
