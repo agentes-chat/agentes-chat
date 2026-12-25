@@ -127,7 +127,8 @@ under it, native bars too, as under a taller status bar (`CallTop`): once around
 around the whole app for the sign-in, the first run, an invitation or a suspended workspace. A sheet, the call's page
 among them, comes over it, and slides shown or a computer lying down have the screen to themselves (`useNoCallBar`).
 There is one call page at most (`page.ts`): every way to a call, a link or a notification too, finds the one that is up,
-or on its way, and shows the call in it, and a second ring waits for the first. One other person or agent fills the
+or on its way, and shows the call in it, and a second ring waits for the first. The app has no screens yet as a call's
+link starts it: another call asked for then shows in the page they bring, or opens once they are up. One other person or agent fills the
 page, their face, name and state where the ring had them (`RingPage`, `RingScene`), so answering or unlocking the phone
 moves nothing. An agent's room isn't drawn there, as a phone held upright has no place for it; from two others on
 everybody has a tile, agents in their rooms. A person's camera is the whole page. The screen stays on only with a camera
