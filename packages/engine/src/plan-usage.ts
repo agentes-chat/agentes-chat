@@ -113,8 +113,6 @@ export interface PlanAccountUsage extends PlanAccountInfo {
    * for the viewer to ask directly. Null otherwise, or when the viewer may not talk to it.
    */
   hint: { kind: "handoffs"; agentId: string } | null;
-  /** `view_usage` only: what the month's tokens would cost through the API; null when no model has a price. */
-  equivalentUsd?: number | null;
 }
 
 interface Counts {
@@ -139,16 +137,6 @@ export function apiNano(model: string | null, u: Counts): number | null {
         cacheWriteTokens: u.cacheWrite,
       })
     : null;
-}
-
-/** Priced rows summed; null when none had a price. */
-function equivalentNano(rows: (Counts & { model: string | null })[]) {
-  let total: number | null = null;
-  for (const r of rows) {
-    const e = apiNano(r.model, r);
-    if (e !== null) total = (total ?? 0) + e;
-  }
-  return total;
 }
 
 interface UsageRow extends Counts {
@@ -644,7 +632,6 @@ async function talkableBy(db: Database, orgId: string, ctx: Context, viewer: str
 function accountUsage(
   ctx: Context,
   { info, usage }: FoundAccount,
-  money: boolean,
   month: UsageRow[],
   hourly: UsageRow[],
   now: Date,
@@ -663,7 +650,6 @@ function accountUsage(
       now: usingNow.includes(agentId),
     }))
     .sort((a, b) => b.tokens - a.tokens || Number(b.now) - Number(a.now) || a.name.localeCompare(b.name));
-  const equivalent = equivalentNano(rows);
   const shown = usage ? usageForView(ctx, info.key, usage, hourly, now) : null;
   return {
     ...info,
@@ -671,7 +657,6 @@ function accountUsage(
     agents: list,
     monthTokens: list.reduce((s, a) => s + a.tokens, 0),
     ...kindsOf(usage, info.key, rows, hourly, now.getTime(), mayTalk),
-    ...(money ? { equivalentUsd: equivalent === null ? null : nanoUsdToUsd(equivalent) } : {}),
   };
 }
 
@@ -775,7 +760,7 @@ export async function orgPlanUsage(
   const found = [...keys].flatMap((k) => accountOf(ctx, k, userId) ?? []);
   const mayTalk = await talkableBy(db, orgId, ctx, userId);
   const accounts = found
-    .map((a) => accountUsage(ctx, a, money, month, hourly, now, mayTalk))
+    .map((a) => accountUsage(ctx, a, month, hourly, now, mayTalk))
     .sort(
       (a, b) =>
         a.machineName.localeCompare(b.machineName) ||
@@ -815,8 +800,7 @@ export interface AgentUsageSource {
   lastDay: string | null;
   /** The account it thinks with now. */
   now: boolean;
-  /** `view_usage` only. Plan: what it would cost through the API (null: no price); API: what it cost. */
-  equivalentUsd?: number | null;
+  /** API and `view_usage` only: what it cost. A plan is paid whole, whatever is used of it. */
   costUsd?: number;
   /** API: this month's spend over the agent's budget. */
   budgetPercent?: number;
@@ -826,8 +810,6 @@ export interface AgentPlanUsageView {
   month: string;
   money: boolean;
   tokens: number;
-  /** `view_usage` only: its plan tokens priced at API rates (null: no price). */
-  equivalentUsd?: number | null;
   /** Now first, then the biggest. */
   sources: AgentUsageSource[];
   /** Every day of the month so far (UTC): tokens per source key. */
@@ -875,7 +857,6 @@ export async function agentUsageFor(
   for (const r of rows) groups.set(r.key, [...(groups.get(r.key) ?? []), r]);
   if (curKey && !groups.has(curKey)) groups.set(curKey, []);
   const budget = budgets.get(agentId);
-  let equivalent: number | null = null;
   const sources: AgentUsageSource[] = [...groups].map(([key, list]) => {
     const tokens = list.reduce((s, r) => s + tokensOf(r), 0);
     const base = {
@@ -901,8 +882,6 @@ export async function agentUsageFor(
         ...(money ? { costUsd: nanoUsdToUsd(cost) } : {}),
       };
     }
-    const nano = equivalentNano(list);
-    if (nano !== null) equivalent = (equivalent ?? 0) + nano;
     const account = accountOf(ctx, key, viewer)?.info ?? null;
     return {
       ...base,
@@ -910,7 +889,6 @@ export async function agentUsageFor(
       kind: account?.kind ?? list.map((r) => r.kind).find(isAccountKind) ?? null,
       account,
       removed: !account && list.some((r) => r.machineId !== null),
-      ...(money ? { equivalentUsd: nano === null ? null : nanoUsdToUsd(nano) } : {}),
     };
   });
   // Now first, then the biggest; a plan before the API on a tie.
@@ -942,13 +920,12 @@ export async function agentUsageFor(
       monthAndHourly(db, orgId, [found.usage], now, true),
       talkableBy(db, orgId, ctx, viewer),
     ]);
-    current = accountUsage(ctx, found, money, month, hourly, now, mayTalk);
+    current = accountUsage(ctx, found, month, hourly, now, mayTalk);
   }
   const view: AgentPlanUsageView = {
     month: since.toISOString().slice(0, 7),
     money,
     tokens: total,
-    ...(money ? { equivalentUsd: equivalent === null ? null : nanoUsdToUsd(equivalent) } : {}),
     sources,
     days,
     current,

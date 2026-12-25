@@ -189,7 +189,8 @@ test("an account's windows split by agent and its month by agent; the email for 
   const parts = new Map(fiveHours?.agents?.map((a) => [a.agentId, a.percent]));
   expect((parts.get(f.agent.id) ?? 0) + (parts.get(atlas.id) ?? 0)).toBeCloseTo(60, 0);
   expect(parts.get(f.agent.id) ?? 0).toBeGreaterThan(parts.get(atlas.id) ?? 0);
-  expect(pessoal?.equivalentUsd).toBeGreaterThan(0);
+  // A plan is paid whole: what an agent used of it has no price, for who sees money too.
+  expect(JSON.stringify(mine)).not.toMatch(/usd/i);
   // Atlas thinks with the computer's own sign-in now: it is listed, with no windows known yet.
   const own = mine.accounts.find((a) => a.accountId === null);
   expect(own).toMatchObject({ label: null, usage: null, monthTokens: 0, ownerName: "ana", mine: true, serves: null });
@@ -233,7 +234,8 @@ test("the agent's month: by account and day, the account it uses now, its own si
   ]);
   expect(usage.sources[1]?.account).toMatchObject({ accountId: null, label: null, machineName: "MacBook" });
   expect(usage.sources[2]).toMatchObject({ costUsd: 2, account: null, removed: false });
-  expect(usage.equivalentUsd).toBeGreaterThan(0);
+  // The API's call alone has an amount.
+  expect(JSON.stringify(usage).match(/"\w*usd":[^,}]+/gi)).toEqual(['"costUsd":2']);
   const today = new Date().toISOString().slice(0, 10);
   expect(usage.days[0]?.date.endsWith("-01")).toBe(true);
   expect(usage.days.at(-1)?.date).toBe(today);
