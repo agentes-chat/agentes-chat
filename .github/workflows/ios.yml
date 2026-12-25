@@ -361,9 +361,10 @@ jobs:
       contents: read
       actions: read
     env:
-      APP_VARIANT: production
+      APP_VARIANT: preview
       APP_PLATFORM: ios
       EXPO_PUBLIC_PERF_LOG: "1"
+      EXPO_PUBLIC_PICTURES: "1"
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: ./.github/actions/ios-simulator
@@ -372,80 +373,7 @@ jobs:
       - name: Pictures
         env:
           TOURS: ${{ inputs.tours }}
-          DEVICES: ${{ inputs.devices }}
-        run: |
-          out="$RUNNER_TEMP/screens"
-          mkdir -p "$out"
-          bundle=$(/usr/libexec/PlistBuddy -c "Print :CFBundleIdentifier" "$APP/Info.plist")
-          xcrun simctl list devices available > "$out/devices.txt"
-          IFS=, read -ra devices <<< "$DEVICES"
-          for device in "${devices[@]}"; do
-            udid=$(xcrun simctl list devices available -j | python3 .github/actions/ios-simulator/device.py "$device")
-            if [ -z "$udid" ]; then echo "::warning::No Simulator device named $device"; continue; fi
-            name=$(echo "$device" | tr ' ' '-' | tr -cd 'A-Za-z0-9-')
-            xcrun simctl boot "$udid" || true
-            xcrun simctl bootstatus "$udid" -b > /dev/null
-            xcrun simctl install "$udid" "$APP"
-            # Just booted, a picture took four minutes and the first tour lost its steps: wait (up to ten minutes)
-            # until one comes in a few seconds.
-            warm=$((SECONDS + 600))
-            while [ "$SECONDS" -lt "$warm" ]; do
-              took=$SECONDS
-              xcrun simctl io "$udid" screenshot "$RUNNER_TEMP/warm.png" > /dev/null 2>&1 || true
-              [ $((SECONDS - took)) -le 5 ] && break
-              sleep 10
-            done
-            rm -f "$RUNNER_TEMP/warm.png"
-            for look in light dark; do
-              xcrun simctl ui "$udid" appearance "$look"
-              for tour in $TOURS; do
-                label="$name-$look-$(echo "$tour" | tr -cd 'A-Za-z0-9')"
-                log="$out/$label.log"
-                xcrun simctl terminate "$udid" "$bundle" 2> /dev/null || true
-                xcrun simctl spawn "$udid" log stream --style compact --level debug \
-                  --predicate 'eventMessage CONTAINS "[perf]"' > "$log" 2>&1 &
-                stream=$!
-                sleep 1
-                docs="$(xcrun simctl get_app_container "$udid" "$bundle" data 2> /dev/null)/Documents"
-                rm -f "$docs/preview-step.txt" "$docs/preview-error.txt" "$docs/preview-shot.txt"
-                # Each picture is answered (`preview-shot.txt`) and the walk waits for it (tour.ts `whenShot`): one
-                # took 20 to 60 s on this runner, and a walk that went on without it lost most of its steps.
-                mkdir -p "$docs" && touch "$docs/preview-wait"
-                xcrun simctl launch "$udid" "$bundle" -perfOpen "agenteschat://$tour" > /dev/null
-                seen=""
-                count=0
-                start=$SECONDS
-                deadline=$((start + 900))
-                # The app writes each step to a file of its own as it is done (src/features/preview/tour.ts): read at
-                # once, where the Simulator's log comes seconds late.
-                steps="$(xcrun simctl get_app_container "$udid" "$bundle" data 2> /dev/null)/Documents/preview-step.txt"
-                while [ "$SECONDS" -lt "$deadline" ]; do
-                  [ -f "$steps" ] || steps="$(xcrun simctl get_app_container "$udid" "$bundle" data 2> /dev/null)/Documents/preview-step.txt"
-                  now=$(cat "$steps" 2> /dev/null || true)
-                  if [ -n "$now" ] && [ "$now" != "$seen" ]; then
-                    seen="$now"
-                    count=$((count + 1))
-                    step=${now#* }
-                    if [ "$step" = done ]; then break; fi
-                    sleep 1.5
-                    xcrun simctl io "$udid" screenshot "$out/$label-$(printf '%02d' "$count")-$step.png" > /dev/null 2>&1
-                    printf '%s' "$now" > "$docs/preview-shot.txt"
-                  else
-                    sleep 0.15
-                    if [ "$count" = 0 ] && [ "$SECONDS" -gt "$((start + 50))" ]; then
-                      xcrun simctl io "$udid" screenshot "$out/$label-00-silent.png" > /dev/null 2>&1
-                      break
-                    fi
-                  fi
-                done
-                kill "$stream" 2> /dev/null || true
-                # What broke, if a screen did (src/features/preview/tour.ts noteError).
-                cp "$docs/preview-error.txt" "$out/$label-error.txt" 2> /dev/null || true
-              done
-            done
-            xcrun simctl shutdown "$udid" || true
-          done
-          ls -la "$out"
+        run: OUT="$RUNNER_TEMP/screens" python3 -I .github/walk/walk.py
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
         with:
