@@ -240,6 +240,13 @@ fields stay, empty or null, for the apps already installed.
   of an agent's setup, for who may see that setup.
 - Whoever may use only a phone of a computer isn't told when the computer was last seen: not by `computer_status`, nor
   by a phone tool that finds the computer offline. A card that waits for the phone says when the phone was.
+- The activity log keeps, for good, what a computer said as it connected: host name, system, processor, IP address and
+  approximate location (`machine.connected`, `machine.reconnected`), host name and system (`machine.paired`), host
+  name and IP address of one refused (`device.join_denied`); and the system and IP address of a device a person signed
+  in on from another (`auth.signed_in_other_device`). `view_audit` alone reads those rows without them: they are for
+  whoever holds `configure`, the row's actor and the computer's owner. `listAudit` leaves them out as it reads, so the
+  rows from before are covered, on the log's page and in the `audit` read of a connected app or an outside agent. The
+  row of an agent's refused call still quotes the answer the agent got, which may say since when a computer is offline.
 - A problem report about a computer (a self-hosted server's "Send a report") still carries what finds the fault: its
   architecture, runner version, last seen and scrubbed runner log. Whoever hits the problem reads them in the preview
   before sending.
