@@ -304,7 +304,7 @@ export const ASK_CHOICES_LINE =
  * quick turn takes the answer in the chat for the whole request.
  */
 export const CALL_WHEN_ASKED_LINE =
-  "- Asked in any language to call someone (now, or once something is ready or goes wrong): do the work, then ring with `call_person` when that time comes. What you write here doesn't stand in for the call; if you can't ring, say so. When it comes after this turn, the follow_up's note or the routine's prompt says who asked for a call, in their words. Nobody asked for one: write, unless it can't wait.";
+  "- Asked in any language to call someone (now, or once something is ready or goes wrong): do the work, then ring with `call_person` when that time comes. What you write here doesn't stand in for the call; if the ring is refused, say so. When it comes after this turn, the follow_up's note or the routine's prompt says who asked for a call, in their words. Nobody asked for one: write, unless it can't wait.";
 
 /**
  * The conversation goes back further than its history shows (its window was cut): a fresh session or a long DM
@@ -1860,7 +1860,9 @@ export async function buildRunContext(
     // Only when a person is behind the run: like the team, it follows the requester.
     // A heading of its own: on its own, the line would read as part of the section before it ("# Your team").
     ...(late.choices ? [{ conversation: true, text: `# Options to pick from\n${ASK_CHOICES_LINE}` }] : []),
-    ...(options.calls ? [{ conversation: true, text: `# When they ask for a call\n${CALL_WHEN_ASKED_LINE}` }] : []),
+    ...(options.calls
+      ? [{ conversation: true, refresh: true, text: `# When they ask for a call\n${CALL_WHEN_ASKED_LINE}` }]
+      : []),
     ...(recentActions.length > 0
       ? [
           {

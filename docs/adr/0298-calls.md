@@ -164,7 +164,7 @@ call (`calls.agent_ring`), which `started_by_agent_id` names.
   `stop`, who the work is for turns off the calls they didn't ask for, at once and for themselves alone.
 - **Asked means called.** A piece of work and a call with its result are two asks, and a small model at low effort takes the
   answer it wrote for both. So a run that has the tool holds it from its first round, on Claude Code too (`upFront`, never behind
-  its tool search); reads one line on it (`CALL_WHEN_ASKED_LINE`, with the conversation, outside the text agents share):
+  its tool search); reads one line on it (`CALL_WHEN_ASKED_LINE`, with the conversation, outside the text agents share, told again to a session already going when it comes or goes):
   the work, then the ring, what is written being no call, and what it sets for later (a follow-up's note, a routine's
   prompt) saying who asked, in their words; and the judgment at its turn's end reads whether a call is due and wasn't
   made (`uncalled`, ADR 0097). No list of phrases anywhere: the model and the judge read any language.

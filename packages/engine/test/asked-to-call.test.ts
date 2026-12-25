@@ -10,13 +10,21 @@ import {
   forgetVoiceConfig,
   isCore,
 } from "../src";
-import { agentSystemText, CALL_WHEN_ASKED_LINE, conversationText } from "../src/context";
+import {
+  agentSystemText,
+  CALL_WHEN_ASKED_LINE,
+  type ContextBlock,
+  changedForSession,
+  conversationText,
+  sessionPartsKey,
+} from "../src/context";
 import {
   advance,
   CALL_QUESTION,
   type ContinuationState,
   continuationVerdict,
   decideTurnEnd,
+  NOT_RUNG_TAG,
   UNCALLED_NUDGE,
   VERDICT_QUESTION,
 } from "../src/continuation";
@@ -30,8 +38,8 @@ afterEach(async () => {
   await closeWorlds();
 });
 
-/** Otto in a DM with Ana, in a workspace where agents may call people (`on`), Ana's app open. */
-async function callWorld(input: { script: Script; judge?: JudgeTable; on?: boolean }) {
+/** Otto in a DM with Ana, in a workspace where agents may call people (`on`), Ana's app open while `online` says so. */
+async function callWorld(input: { script: Script; judge?: JudgeTable; on?: boolean; online?: () => boolean }) {
   forgetVoiceConfig();
   const voice = createFakeVoiceService();
   if (input.on !== false) voice.setConfig({ calls: "on", orgs: "all", ownAiOrgs: "all", agentCallOrgs: "all" });
@@ -51,7 +59,7 @@ async function callWorld(input: { script: Script; judge?: JudgeTable; on?: boole
     gateway: w.f.gateway,
     replyModel: async () => null,
     recapModel: async () => null,
-    presence: { online: async () => [w.owner.id] },
+    presence: { online: async () => (input.online?.() === false ? [] : [w.owner.id]) },
   };
   return w;
 }
@@ -93,6 +101,23 @@ test("where they may not, nothing speaks of calls: no tool, no line, no question
   expect(w.prompts("otto")[0]).not.toContain(CALL_PERSON_TOOL);
   expect(await nudged(w)).toEqual([]);
   expect((await w.posts("otto")).map((m) => m.body)).toEqual(["Five."]);
+});
+
+test("a session already going is told when the line comes, and when it goes with the tool", async () => {
+  const w = await callWorld({ script: [{ text: "Hi Ana!" }] });
+  await w.say("hi");
+  await w.settle();
+  const on = (w.f.provider.calls[0]?.request.system ?? []) as ContextBlock[];
+  const off = on.filter((b) => !b.text.includes(CALL_WHEN_ASKED_LINE));
+  const told = (now: ContextBlock[], before: ContextBlock[]) =>
+    changedForSession(
+      now,
+      sessionPartsKey(before),
+      before.filter((b) => b.refresh).map((b) => b.text),
+    );
+  expect(told(on, off)).toContain(CALL_WHEN_ASKED_LINE);
+  expect(told(off, on)).toContain("### When they ask for a call\nNo longer holds here.");
+  expect(told(on, on)).toBe("");
 });
 
 test("on Claude Code the tool is in hand from the first round, not behind its tool search", async () => {
@@ -138,6 +163,58 @@ test("told once: an agent that says it can't ring is left at that", async () => 
     "Five.",
     "I couldn't ring you, so here it is in writing.",
   ]);
+  expect(await calls(w)).toEqual([]);
+});
+
+test("a call that never came to a ring is still owed: the words nobody wrote are mended, and it rings", async () => {
+  const w = await callWorld({
+    judge: { owesCall: () => 0.9 },
+    script: ({ n }) =>
+      n === 1
+        ? { calls: [{ name: CALL_PERSON_TOOL, input: { person: "ana", reason: "Done" } }] }
+        : n === 2
+          ? ring("Call me when the vowels are counted")
+          : n === 3
+            ? { text: "Five." }
+            : n === 4
+              ? ring(ASK)
+              : { text: "" },
+  });
+  await w.say(ASK);
+  await w.settle();
+  expect(w.judgedAs("follow_through")[0]?.state.tried).toEqual([
+    expect.stringMatching(/^\[rang nobody\] call_person.*Give `reason` and `message`/),
+    expect.stringMatching(/^\[rang nobody\] call_person.*nobody was found asking for it/),
+  ]);
+  expect(await nudged(w)).toEqual(["uncalled"]);
+  expect(await calls(w)).toHaveLength(1);
+});
+
+test("an ask an earlier turn already answered rings no phone later, over something else", async () => {
+  let online = false;
+  const read: Record<string, unknown>[] = [];
+  const w = await callWorld({
+    online: () => online,
+    // Reads the ask where the question says to: in what this run was asked.
+    judge: {
+      owesCall: (state) => {
+        read.push(state);
+        return String(state.request).includes("call me") ? 0.9 : 0;
+      },
+    },
+    script: ({ n }) => (n === 1 ? ring(ASK) : { text: n === 2 ? "I couldn't ring you. It's in our chat." : "Six." }),
+  });
+  await w.say(ASK);
+  await w.settle();
+  online = true;
+  await w.say("Thanks, got it. And how many consonants?");
+  await w.settle();
+  // Asked of the second turn alone: refused for good (nothing of hers could ring), the first owes no call.
+  expect(w.judgedAs("follow_through")).toHaveLength(2);
+  expect(read.map((state) => state.request)).toEqual(["Thanks, got it. And how many consonants?"]);
+  expect(read[0]?.recent).toContain(ASK);
+  expect(CALL_QUESTION.instructions).toContain("`recent` counts only when `request` carries that same work on");
+  expect(await nudged(w)).toEqual([]);
   expect(await calls(w)).toEqual([]);
 });
 
@@ -212,8 +289,13 @@ test("the check asks about the call in its one judgment, only of a run that may 
   await read("done", 0, { tried: ["[refused by this run's policy] call_person(Five) → failed: Not allowed"] });
   await read("done", 0, { tried: ["invite_to_call(Bea) → Calling Bea now."] });
   expect(asked.map((r) => Object.keys(r.questions))).toEqual(Array(5).fill(["verdict"]));
-  await read("done", 0, { tried: ["search_context(call_person) → nothing"] });
-  expect(asked.at(-1)?.questions).toHaveProperty("call");
+  for (const line of [
+    "search_context(call_person) → nothing",
+    `${NOT_RUNG_TAG} call_person(Five) → failed: Not called`,
+  ]) {
+    await read("done", 0, { tried: [line] });
+    expect(asked.at(-1)?.questions).toHaveProperty("call");
+  }
 });
 
 test("a judge that refuses the question beside the verdict is asked the verdict alone", async () => {

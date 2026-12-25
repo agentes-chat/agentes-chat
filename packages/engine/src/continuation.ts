@@ -304,6 +304,16 @@ const RULE_CODES = new Set(["skill.outside_content"]);
  */
 export const POLICY_TAG = "[refused by this run's policy]";
 
+/** What a tried line starts with when its `call_person` rang nobody for a slip the run can mend (`NOT_RUNG_CODES`). */
+export const NOT_RUNG_TAG = "[rang nobody]";
+
+/**
+ * Codes of a `call_person` that never came to a ring: words nobody was found to have written, a field left out, or
+ * `stop`, which only turns calls off. A call it owes is still owed; any other refusal (no device, a limit, the hour)
+ * answers it.
+ */
+const NOT_RUNG_CODES = new Set(["tool.invalid_input", "call.not_asked", "call.incomplete", "call.stop"]);
+
 /**
  * A computer brain's own call the command policy refused because it reads secrets or sends data out
  * (`mission-commands.ts`). Inline code, a remote host or a shell are refused with another way to do it, so they
@@ -758,26 +768,27 @@ export const VERDICT_QUESTION = {
  * What a run reads, once, when a person asked it for a call that is due and it only wrote (`CALL_QUESTION`). Its reply
  * stands: the call comes beside it.
  */
-export const UNCALLED_NUDGE = `They asked you to call, the time for it has come and no call was made. Your reply above stands, but it isn't the call: ring now with \`${CALL_PERSON_TOOL}\`, with their words in \`asked_words\`, then end your turn without any text. If it can't ring, say so in one line. If nobody asked you for a call, or it isn't due yet, don't ring and end your turn without any text.`;
+export const UNCALLED_NUDGE = `They asked you to call, the time for it has come and no call was made. Your reply above stands, but it isn't the call: ring now with \`${CALL_PERSON_TOOL}\`, with their words in \`asked_words\`, then end your turn without any text. If the ring is refused, say so in one line. If nobody asked you for a call, it isn't due yet, or the ask is an earlier one you already answered or rang for, don't ring and end your turn without any text.`;
 
 /** A needless one may ring somebody's phone, so it takes more than the other verdicts. */
 const UNCALLED_SURE = 0.7;
 
-/** Its calls that ring somebody, whatever came of them: a turn that made one owes no other. */
+/** Its calls that ring somebody, refused ones too (`NOT_RUNG_TAG` aside): a turn that made one owes no other. */
 const RANG = new RegExp(`^(?:\\[[^\\]]*\\] )?(?:${CALL_PERSON_TOOL}|${INVITE_TO_CALL_TOOL})\\b`);
 
 /**
  * Asked in the same judge call as `VERDICT_QUESTION`, only of a run that may ring a person and rang nobody: whether a
- * person's own words, whatever their language, asked for a call that is due.
+ * person's own words, whatever their language, asked for a call that is due. An ask this run doesn't answer never counts:
+ * its call would ring hours later, over another subject.
  */
 export const CALL_QUESTION = {
   type: "noul",
   instructions:
-    "The same agent can also ring a person on their devices, and rang nobody in this turn. Did a person, in `request` or in their words in `recent`, ask it for a call that is due now and still not made?",
+    "The same agent can also ring a person on their devices, and rang nobody in this turn. Does `request` hold a person's ask for a call that is due now and still not made? A note or a routine's prompt that quotes their ask holds it. An ask in `recent` counts only when `request` carries that same work on: it answers what the agent asked about it, or brings what it waited for.",
   criteria: {
-    true: "In any language, a person asks the agent to call or ring them (or someone they name): now, or once something is ready, happens or goes wrong, and that has happened by what `reply` says. `reply` only writes the news, or promises a call nothing made.",
+    true: "In any language, a person asks the agent to call or ring them (or someone they name): now, or once something is ready, happens or goes wrong, and that has happened by what `reply` says. `reply` only writes the news, promises a call nothing made, or says it can't call: it never tried.",
     false:
-      "Nobody asks this agent to ring anyone: a phone number, a call to an API or a function, an expression ('call it a day'), a call already held or planned with someone else, someone else's wish for a call, or a person who wants it in writing. Also: the call isn't due (what it waits for is still going on, or didn't happen), `reply` needs their answer first or says it couldn't ring, or `recent` shows it was made.",
+      "Nobody asks this agent to ring anyone: a phone number, a call to an API or a function, an expression ('call it a day'), a call already held or planned with someone else, someone else's wish for a call, or a person who wants it in writing. Also: the call isn't due (what it waits for is still going on, or didn't happen), or `reply` needs their answer first. Also: the ask is an earlier one in `recent` which the agent already answered in writing, rang for or said it couldn't ring for, and `request` is something else (a thanks, another question).",
   },
 } satisfies JudgeQuestion;
 
@@ -839,7 +850,7 @@ export async function continuationVerdict(
   const mayOweCall =
     input.runKind !== "agents_dm" &&
     input.tools?.includes(CALL_PERSON_TOOL) === true &&
-    !input.tried.some((line) => RANG.test(line));
+    !input.tried.some((line) => !line.startsWith(NOT_RUNG_TAG) && RANG.test(line));
   const ask = (beside: boolean) =>
     judge.ask({
       orgId: input.orgId,
@@ -975,11 +986,11 @@ const oneLineCut = (text: string, max: number) => cutText(text.replace(/\s+/g, "
  */
 export async function triedCalls(db: Database, run: { id: string; orgId: string }, harness: string[] = []) {
   const calls = await runCalls(db, run);
-  const tag = (line: string, safety: boolean | undefined, rule?: boolean, policy?: boolean) =>
-    safety ? `${SAFETY_TAG} ${line}` : rule ? `${RULE_TAG} ${line}` : policy ? `${POLICY_TAG} ${line}` : line;
+  const tagOf = (c: RunCall) =>
+    c.safety ? SAFETY_TAG : c.rule ? RULE_TAG : c.policy ? POLICY_TAG : c.notRung ? NOT_RUNG_TAG : "";
   return [
-    ...calls.map((c) => tag(callLine(c.name, c.input, c.result), c.safety, c.rule, c.policy)),
-    ...harness.map((l) => tag(l, !l.startsWith(SAFETY_TAG) && HARNESS_SAFETY.test(l))),
+    ...calls.map((c) => [tagOf(c), callLine(c.name, c.input, c.result)].filter(Boolean).join(" ")),
+    ...harness.map((l) => (!l.startsWith(SAFETY_TAG) && HARNESS_SAFETY.test(l) ? `${SAFETY_TAG} ${l}` : l)),
   ];
 }
 
@@ -1028,6 +1039,7 @@ export async function runCalls(db: Database, run: { id: string; orgId: string })
       call.safety = data.isError === true && isSafetyCode(read?.code);
       call.rule = data.isError === true && typeof read?.code === "string" && RULE_CODES.has(read.code);
       call.policy = data.isError === true && read?.code === "tool.not_allowed";
+      call.notRung = call.name === CALL_PERSON_TOOL && typeof read?.code === "string" && NOT_RUNG_CODES.has(read.code);
       calls.set(id, call);
     }
   }
@@ -1064,6 +1076,8 @@ export interface RunCall {
   rule?: boolean;
   /** Refused by the run's policy (`POLICY_TAG`): that way is closed, others stay open. */
   policy?: boolean;
+  /** A `call_person` that never came to a ring (`NOT_RUNG_CODES`). */
+  notRung?: boolean;
 }
 
 export type TurnKind = "conversation" | "agents_dm" | "routine";

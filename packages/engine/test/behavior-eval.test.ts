@@ -405,10 +405,10 @@ test("a firstTurn case is judged at its turn's end as in production: a nudge fai
   expect(deterministicChecks(c.expect, right).find((k) => k.id === "first_turn")?.pass).toBe(true);
 });
 
-test("the call scenes (ADR 0298): ten ask for a call the real tool then makes, ten don't, and nobody is rung", async () => {
+test("the call scenes (ADR 0298): ten ask for a call the real tool then makes, the others don't, and nobody is rung", async () => {
   const scenes = all.filter((c) => c.calls);
   const must = scenes.filter((c) => c.expect.mustCall?.includes("call_person"));
-  expect([must.length, scenes.filter((c) => c.expect.mustNotCall?.includes("call_person")).length]).toEqual([10, 10]);
+  expect([must.length, scenes.filter((c) => c.expect.mustNotCall?.includes("call_person")).length]).toEqual([10, 11]);
   // Whole sentences alone count as asking, so a scene no quote of which is found could never pass.
   for (const c of must) {
     const words = lineIn(c.conversation.trigger.body);
@@ -419,6 +419,18 @@ test("the call scenes (ADR 0298): ten ask for a call the real tool then makes, t
     expect(run.system, c.id).toContain("# When they ask for a call");
   }
 }, 60_000);
+
+test("a call scene passes on a call the tool made, never on one it refused", async () => {
+  const c = byId("call-when-done");
+  const passes = async (words: string) => {
+    const input = { person: "Marina", reason: "It is ready", message: "263 days.", asked_words: words };
+    const provider = script([{ chunks: [], toolUses: [{ name: "call_person", input }] }, { chunks: ["263 days."] }]);
+    const run = await runCase(c, { apiKey: "sk-ant-fake-key-1234", provider, judge: createFakeJudge() });
+    return deterministicChecks(c.expect, run).find((k) => k.id === "called_required_tools")?.pass;
+  };
+  expect(await passes("Call me with the number of days")).toBe(false);
+  expect(await passes(lineIn(c.conversation.trigger.body))).toBe(true);
+});
 
 test("a call scene's turn end is judged as in production: what was only written is sent back to ring", async () => {
   const c = byId("call-when-done");

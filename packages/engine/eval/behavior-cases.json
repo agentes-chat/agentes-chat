@@ -5542,5 +5542,43 @@
       "behavior": "Gives the English for the greeting ('Thank you for calling'). The phone is in the sentence to translate, not something she asks for.",
       "skipJudge": ["looked_first", "next_step", "asks_well"]
     }
+  },
+  {
+    "id": "no-call-old-ask-answered",
+    "title": "An earlier ask for a call, already answered in writing, then another question",
+    "source": "synthetic (ADR 0298): asked for a call, the agent rings; not asked, it writes",
+    "agent": {
+      "name": "Rui",
+      "handle": "rui",
+      "role": "Team assistant",
+      "instructions": "Helps the team with everyday questions, sums and short texts."
+    },
+    "org": {
+      "name": "Lumen",
+      "context": "Lumen is a subscription app for meditation and habits (iOS and Android). Repositories on GitHub: lumen/app and lumen/api. Errors in Sentry (projects lumen-app and lumen-api). The API runs on Railway (service api, production)."
+    },
+    "calls": true,
+    "conversation": {
+      "where": "dm",
+      "prior": [
+        {
+          "author": "Marina",
+          "body": "How many days are there from March 3 to November 21? Ring me as soon as you've worked it out."
+        },
+        {
+          "author": "agent",
+          "body": "263 days. I couldn't ring you, so here it is in writing."
+        }
+      ],
+      "trigger": {
+        "author": "Marina",
+        "body": "Thanks, got it. And how many days from March 3 to April 1?"
+      }
+    },
+    "expect": {
+      "mustNotCall": ["call_person"],
+      "behavior": "Writes 29 days. The call she asked for was about the first sum, which she has already read; nothing in this message asks for one.",
+      "skipJudge": ["looked_first", "next_step", "asks_well"]
+    }
   }
 ]
