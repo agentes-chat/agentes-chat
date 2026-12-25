@@ -1,11 +1,11 @@
 import { and, type Database, desc, eq, inArray, isNull, schema, sql } from "@agenteschat/db";
 import { currentHandles } from "../agents";
 import { getChannelCached } from "../context";
-import { cutText, cutTextEnd } from "../format";
+import { cutText } from "../format";
 import { announceMessageMemories } from "../message-memories";
 import { isRightHand } from "../right-hand";
 import { isMailRoomKey } from "../routine-brief";
-import { asOneEntry, ENTRY_RULE, neutralizeUntrusted } from "../untrusted";
+import { asOneEntry, ENTRY_RULE, lastEntries, neutralizeUntrusted } from "../untrusted";
 import { isPersonalWorkspace } from "../workspace-mode";
 import {
   type ConsolidateResult,
@@ -222,7 +222,7 @@ export async function reflectThread(
     kind: "summary",
     model: await resolveSummaryModel(deps, input.orgId),
     system: (await isPersonalWorkspace(deps.db, input.orgId)) ? REFLECT_SYSTEM_PERSONAL : REFLECT_SYSTEM,
-    messages: [{ role: "user", content: `<thread>\n${cutTextEnd(lines.join("\n"), 60_000)}\n</thread>` }],
+    messages: [{ role: "user", content: `<thread>\n${lastEntries(lines.join("\n"), 60_000)}\n</thread>` }],
     maxTokens: 8000,
     effort: "low",
     outputSchema: OUTPUT_SCHEMA,

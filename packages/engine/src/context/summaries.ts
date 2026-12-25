@@ -23,15 +23,16 @@ import type { ModelGateway } from "../gateway";
 import type { IntentWriter } from "../intent-line";
 import { createLlmJudge, type Judge } from "../judge";
 import type { MachineCaller } from "../machine-hub";
+import { oneLine } from "../mail/text";
 import { cardReplyOf, ownTyped } from "../message-origin";
 import { fileNamesOf, readableBody, voiceOf } from "../message-preview";
 import type { Message } from "../messages";
-import { quietNoticeSql } from "../notices";
+import { noticeWriter, quietNoticeSql } from "../notices";
 import { personLocale } from "../requester";
 import { cheapModelForOrg } from "../router";
 import { createLlmScheduleReader, type ScheduleReader } from "../schedule-reader";
 import type { ToolLabelWriter } from "../tool-label-words";
-import { asOneEntry, ENTRY_RULE, neutralizeUntrusted } from "../untrusted";
+import { asOneEntry, ENTRY_RULE, lastEntries, neutralizeUntrusted } from "../untrusted";
 import { isPersonalWorkspace } from "../workspace-mode";
 import { type ContextItem, insertContextItem, type MemoryJudging, supersede } from "./items";
 
@@ -149,7 +150,7 @@ async function authorNames(db: Database, rows: Message[]): Promise<Pick<ThreadVi
   const agentHandles = new Map<string, string>();
   if (userIds.length > 0)
     for (const u of await db.select({ id: users.id, name: users.name }).from(users).where(inArray(users.id, userIds)))
-      names.set(u.id, u.name);
+      names.set(u.id, oneLine(u.name));
   if (agentIds.length > 0)
     for (const a of await db
       .select({ id: agents.id, handle: agents.handle })
@@ -189,11 +190,12 @@ export async function loadThread(
 }
 
 export const authorOf = (t: Pick<ThreadView, "names">, m: Message) =>
-  m.authorUserId
+  noticeWriter(m.meta) ??
+  (m.authorUserId
     ? (t.names.get(m.authorUserId) ?? "someone")
     : m.authorAgentId
       ? (t.names.get(m.authorAgentId) ?? "an agent")
-      : "system";
+      : "system");
 
 const KEEP_CORRECTIONS =
   "Preserve the goal, constraints, decisions, confirmed results, owners and open tasks. Newer corrections override earlier statements and any earlier summary. At most 200 words, plain text, same language as the conversation.";
@@ -492,6 +494,8 @@ export async function summarizeForReader(
     isNull(messages.deletedAt),
     sql`coalesce(${messages.meta}->>'confidential', '') <> 'true'`,
     sql`not ${quietNoticeSql(sql`${messages.meta}`)}`,
+    // A routine's call stored as its creator's message, which no app shows (`isRoutineCall`).
+    sql`not (${messages.authorType} = 'person' and ${messages.meta} ? 'routine')`,
   );
   const rows = await db
     .select()
@@ -622,7 +626,7 @@ export async function ensurePeriodSummary(
     messages: [
       {
         role: "user",
-        content: `<thread>\n${cutTextEnd(
+        content: `<thread>\n${lastEntries(
           rows
             .map(
               (m) =>

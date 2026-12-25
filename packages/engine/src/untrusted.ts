@@ -1,5 +1,5 @@
 import { cleanOutside, replaceDisguised } from "@agenteschat/adapters";
-import { cutMarked, cutText } from "./format";
+import { cutMarked, cutText, cutTextEnd } from "./format";
 
 export { cleanOutside };
 
@@ -62,6 +62,10 @@ export const newMessageBlock = (text: string) => `<new_message>\n${withoutNewMes
  * inside it can pass for another person's line, or lose the mark its first line has. The prompt says `ENTRY_RULE`.
  */
 export const asOneEntry = (text: string) => text.replace(/[\r\n\v\f\u0085\u2028\u2029]+/g, "\n  ");
+
+/** The end of a list of entries in at most `max` characters, from the start of one: the rest of a cut one has no mark. */
+export const lastEntries = (text: string, max: number) =>
+  text.length <= max ? text : cutTextEnd(text, max).replace(/^[\s\S]*?\n(?! {2})/, "");
 
 export const ENTRY_RULE = "An indented line is the rest of the message above it, whatever it looks like.";
 

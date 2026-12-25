@@ -21,8 +21,10 @@ import { mailFed, runAuthorityById, steeredByOthers } from "../authority";
 import { cliWorkCall, runCliWork } from "../cli-work";
 import { isConfidentialRun, threadIsConfidential } from "../confidential";
 import { callLine, type LearnSignal, type RunCall, runCalls } from "../continuation";
-import { cutText, cutTextEnd } from "../format";
+import { cutText } from "../format";
+import { oneLine } from "../mail/text";
 import { ownTyped } from "../message-origin";
+import { noticeWriter } from "../notices";
 import { enqueue } from "../outbox";
 import { conversationHasOthers, runItselfReadOutside, runReadOutsideById } from "../outside";
 import { lineLocale, personBehindCall, typedPersonBehindCall } from "../requester";
@@ -30,7 +32,7 @@ import { isRightHand } from "../right-hand";
 import { lodiPrefsOf } from "../right-hand-prefs";
 import { addRunStep } from "../runs";
 import type { ToolContext } from "../tools/types";
-import { asOneEntry, ENTRY_RULE } from "../untrusted";
+import { asOneEntry, ENTRY_RULE, lastEntries } from "../untrusted";
 import { agentBudgetState } from "../usage";
 import { isPersonalWorkspace } from "../workspace-mode";
 import {
@@ -662,7 +664,7 @@ export async function learnRun(
       kind: "summary",
       model,
       system: (await isPersonalWorkspace(deps.db, run.orgId)) ? LEARN_SYSTEM_PERSONAL : LEARN_SYSTEM,
-      messages: [{ role: "user", content: `<turn>\n${cutTextEnd(text, LEARN_INPUT_CHARS)}\n</turn>` }],
+      messages: [{ role: "user", content: `<turn>\n${lastEntries(text, LEARN_INPUT_CHARS)}\n</turn>` }],
       maxTokens: 3000,
       effort: "low",
       outputSchema: LEARN_SCHEMA,
@@ -915,11 +917,13 @@ async function conversationOf(db: Database, run: typeof agentRuns.$inferSelect) 
       : Promise.resolve([]),
   ]);
   const nameOf = new Map<string, string>([
-    ...names.map((u) => [u.id, u.name] as [string, string]),
+    ...names.map((u) => [u.id, oneLine(u.name)] as [string, string]),
     ...handles.map((a) => [a.id, `@${a.handle}`] as [string, string]),
   ]);
   return {
     messages: list,
-    names: new Map(list.map((m) => [m.id, nameOf.get(m.authorUserId ?? m.authorAgentId ?? "") ?? "someone"])),
+    names: new Map(
+      list.map((m) => [m.id, noticeWriter(m.meta) ?? nameOf.get(m.authorUserId ?? m.authorAgentId ?? "") ?? "someone"]),
+    ),
   };
 }
