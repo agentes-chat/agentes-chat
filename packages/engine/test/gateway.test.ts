@@ -489,6 +489,8 @@ test("a call a person asked for that fails midway counts what it spent toward th
     personId: f.owner.id,
     kind: "summary",
     model: f.agent.model,
+    system: "",
+    maxTokens: 100,
     messages: [{ role: "user", content: "oi" }],
   });
   await expect(failed).rejects.toBeInstanceOf(ProviderError);
