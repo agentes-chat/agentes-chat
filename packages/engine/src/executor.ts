@@ -4425,14 +4425,20 @@ async function executeRunInner(
   // Who (§5): the mission's brain in its thread, else the agent's; a computer brain that can't answer now
   // makes the message wait for the computer, or fails the run with `no_ai` when it has nothing to think with.
   const turnToken = { current: "" };
-  brainPlan = await resolveBrain(deps, agent, run, replyThreadId ?? run.channelId, {
-    // A routine's or any background run's work never continues a conversation's session, nor the other way.
-    fresh: Boolean(viaRoutine) || run.background,
-    promptKey: transcript.promptKey,
-    ...(transcript.promptParts ? { promptParts: transcript.promptParts } : {}),
-    codeSession: ctx.codeSession ?? null,
-    routineModel,
-  });
+  const planOfRun = (kept: Transcript, noKey: boolean) =>
+    resolveBrain(deps, agent, run, replyThreadId ?? run.channelId, {
+      // A routine's or any background run's work never continues a conversation's session, nor the other way.
+      fresh: Boolean(viaRoutine) || run.background,
+      promptKey: kept.promptKey,
+      ...(kept.promptParts ? { promptParts: kept.promptParts } : {}),
+      codeSession: ctx.codeSession ?? null,
+      routineModel,
+      noKey,
+    });
+  brainPlan = await planOfRun(transcript, transcript.standInRefused === true);
+  /** The key stands in from this claim's start, and answered no turn of this run yet (`backToOwnBrain`). */
+  let keyFromStart = brainPlan.kind === "model" && Boolean(brainPlan.standIn);
+  if (run.brain === "model" && transcript.fallback && run.turns > 0) keyFromStart = false;
   if (brainPlan.kind !== "model" && brainPlan.session?.notPickedUp)
     transcript.notPickedUp = brainPlan.session.notPickedUp;
   if (brainPlan.standIn) {
@@ -4525,9 +4531,20 @@ async function executeRunInner(
     ];
   }
   // The right hand's run the key stood in for keeps it when it resumes (an approval, an answer): its transcript is the
-  // model's, and its plan would start the task again from the trigger.
+  // model's, and its plan would start the task again from the trigger. Not at its plan's limit once the switch is off:
+  // the run is its plan's again, in a fresh session told what it already ran (`noteMoved`).
   if (isRightHand(agent) && brainPlan.kind !== "model" && run.brain === "model" && transcript.fallback) {
-    brainPlan = { kind: "model", ...(brainPlan.missionId ? { missionId: brainPlan.missionId } : {}) };
+    if (transcript.fallback.code !== "plan_limit" || (await planKeyFallbackOn(db, run.orgId)))
+      brainPlan = { kind: "model", ...(brainPlan.missionId ? { missionId: brainPlan.missionId } : {}) };
+    else {
+      delete transcript.fallback;
+      if (brainPlan.session) {
+        const fresh = Bun.randomUUIDv7();
+        await db.update(agentRuns).set({ brainSessionId: fresh }).where(eq(agentRuns.id, run.id));
+        brainPlan = { ...brainPlan, session: { ...brainPlan.session, id: fresh, resume: false } };
+        transcript.freshSession = fresh;
+      }
+    }
   }
   // A fresh session of the CLI in its code session (after a long pause, a cut or a change of settings) reads where the
   // work was left off (ADR 0215 §3): the plan, the worktree's git state and its last steps there. Added once the brain
@@ -4546,6 +4563,8 @@ async function executeRunInner(
     ).catch(() => null);
     if (text) transcript.system = [...transcript.system, { turn: true, found: true, text } as ContextBlock];
   }
+  /** What the run listed before the model brain's cut, for its own plan to take back (`backToOwnBrain`). */
+  const listedAtStart = { toolGroups: transcript.toolGroups, loadedGroups: ctx.loadedGroups };
   if (brainPlan.kind !== "claude_code") onDemandForOtherBrain(transcript);
   // The run's effective brain (ADR 0053 §10): shared code reads it, never the agent's stored brain.
   if (run.brain !== brainPlan.kind) {
@@ -5945,11 +5964,27 @@ async function executeRunInner(
    * The key standing in for the right hand's plan was refused (no credit, a wrong key) before it answered a turn: the
    * run is its own brain's again, as when no key can stand in. The person never reads the error of a key it doesn't
    * think with. Null when the key isn't standing in since this claim, or answered a turn already (its transcript is the
-   * model's).
+   * model's). Standing in from the claim's start, its plan was never resolved: it is now, without the key.
    */
   const backToOwnBrain = async (error: ProviderError) => {
     const t = transcript as Transcript;
-    const was = t.fallback;
+    let was: (BrainUnavailability & { quiet?: true }) | undefined = t.fallback;
+    if (!standIn && keyFromStart) {
+      const own = await planOfRun(t, true);
+      if (own.kind !== "model") {
+        const ownBrain = createBrain(
+          deps,
+          thinker,
+          run,
+          own.kind,
+          turnToken,
+          () => transcript as Transcript,
+          refusedTools,
+        );
+        standIn = { plan: own, brain: ownBrain, ...listedAtStart };
+        was = own.unavailable ?? was;
+      }
+    }
     if (!standIn || !was) return null;
     ({ plan, brain } = standIn);
     ctx.loadedGroups = standIn.loadedGroups;
@@ -5964,11 +5999,7 @@ async function executeRunInner(
     thinksAs(plan.kind);
     const { cause, provider } = providerFailureOf(error);
     await addRunStep(db, run, "context", { standInRefused: { cause, provider } });
-    const handled = await brainUnavailable({
-      code: was.code,
-      message: was.message,
-      ...(was.resetsAt ? { resetsAt: was.resetsAt } : {}),
-    });
+    const handled = await brainUnavailable(was);
     return { handled, was };
   };
 
@@ -6608,6 +6639,7 @@ async function executeRunInner(
           waitKey: key,
           channelId: run.channelId,
           threadId: replyThreadId,
+          ...(isRightHand(agent) ? { person: await rightHandPerson(db, agent, run) } : {}),
         },
       ).catch(() => {});
     }
@@ -7995,7 +8027,10 @@ async function executeRunInner(
       }
       await deltas.flush();
       // The key answered a turn: from here the transcript is its own, and the run stays with it.
-      if (turnPlan.kind === "model") standIn = null;
+      if (turnPlan.kind === "model") {
+        standIn = null;
+        keyFromStart = false;
+      }
       if (transcript.outage?.noteId) await outageOver(transcript.outage.noteId).catch(() => {});
       if (transcript.noInternet) {
         const { key, machineId } = transcript.noInternet;

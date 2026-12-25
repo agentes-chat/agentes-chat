@@ -319,8 +319,9 @@ export const backgroundAiState = (deps: AiStatusDeps, agent: AiAgent) =>
 
 /**
  * Whose AI the right hand's work nobody is behind thinks with (ADR 0137 §11): of the people who set it up, first to
- * last, the first still in the workspace for whom it can think (their own AI, else the workspace's as it answers
- * them), else the workspace's for nobody (`person` null). No AI at all: the first person's state, who it is for.
+ * last, the first still in the workspace for whom it can think now (their own AI, else the workspace's as it answers
+ * them), else the first whose AI it waits for (a plan at its limit, a computer coming back), else the workspace's for
+ * nobody (`person` null). No AI at all: the first person's state, who it is for.
  */
 export async function rightHandWorkAi(
   deps: AiStatusDeps,
@@ -328,13 +329,16 @@ export async function rightHandWorkAi(
   people: readonly (string | null | undefined)[],
 ): Promise<{ person: string | null; ai: AgentAi }> {
   const named = await membersAmong(deps.db, agent.orgId, people);
-  let first: { person: string | null; ai: AgentAi } | null = null;
-  for (const person of [...named, null]) {
-    const ai = await agentAiState(deps, agent, undefined, person ?? undefined, true);
-    if (ai.state !== "no_ai") return { person, ai };
-    first ??= { person, ai };
+  const states: { person: string | null; ai: AgentAi }[] = [];
+  for (const person of named) {
+    const ai = await agentAiState(deps, agent, undefined, person, true);
+    if (ai.state === "ready") return { person, ai };
+    states.push({ person, ai });
   }
-  return first as { person: string | null; ai: AgentAi };
+  const waits = states.find((s) => s.ai.state === "waiting");
+  if (waits) return waits;
+  const nobodys = { person: null, ai: await backgroundAiState(deps, agent) };
+  return nobodys.ai.state === "no_ai" ? (states[0] ?? nobodys) : nobodys;
 }
 
 const agentFields = {

@@ -820,7 +820,16 @@ only where that switch is on (ADR 0041 §6). Now the right hand does the same:
 - **While it waits.** The minute's look (`wakeParkedWithRoom`) reads each of its parked runs for the person it answers,
   since its plans are each person's: once another plan that serves them has room, the run goes on there. A turn its plan
   cut stays with its own session.
-- **Background work** at that limit is `waiting`, not `no_ai` (`agentAiState`), with the caps any agent's has.
+- **Background work** at that limit is `waiting`, not `no_ai` (`agentAiState`), with the caps any agent's has. Work set
+  up by several people (a widget's build) thinks for the first of them who can think now, and waits on the first one's
+  plan only when none can (`rightHandWorkAi`).
+- **The key refused, or the switch turned off meanwhile.** A key with no credit sends the run back to its plan also when
+  it stood in from the run's start, and isn't asked again in that run (`standInRefused`). A run parked on the key at the
+  limit (an approval, an answer, the budget) that resumes with the switch off goes back to its plan, in a fresh session
+  told what it already ran.
+- **The wait is that person's.** It doesn't put the right hand out of office for the others, whom it still answers. Its
+  line (`usageQueue`) holds only what the viewer reads, with no count or account of the rest, "Don't run any" stops only
+  that, and the notice of a plan silent about its reset goes to the person who waits.
 
 Every other reason its plan can't think (its computer away, signed out, a CLI that fails) still stands in on the key
 whatever the switch says, as the 2026-11-15 amendment decided.
