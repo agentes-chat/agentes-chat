@@ -28,6 +28,7 @@ import {
   createSandboxToolSource,
   createVaultItem,
   createVaultToolSource,
+  decideApprovals,
   declineSecret,
   deleteVaultItem,
   deliverSecret,
@@ -783,6 +784,8 @@ test("a certificate asks before each command that takes it, with nothing to keep
   expect(asked.approval.title).toBe("Use the certificate ACME_SIGNING");
   expect(asked.approval.detail).toContain(v.command.code);
   expect(asked.approval.approveAlways ?? null).toBeNull();
+  const all = { ids: [asked.approval.id], decision: "approve" as const, files: true };
+  expect((await decideApprovals(f, f.owner.id, f.org.id, all)).skipped).toEqual(all.ids);
   expect(v.computer.calls.filter((c) => c.op === "vault.key" || c.op === "exec")).toEqual([]);
   const done = await f.tools?.executeApproved(ana, {
     ...asked.approval,
@@ -874,7 +877,58 @@ test("a routine uses the certificate its creator listed, and asks for one they d
   expect(v.computer.opened).toEqual([v.opened]);
   await v.level("always");
   const always = { ...v.command, why: "The weekly release needs its installer signed with the certificate." };
-  expect((await v.invoke(ctx, always))?.type).toBe("approval");
+  const again = await v.invoke(ctx, always);
+  expect(again?.type === "approval" && again.approval.title).toBe("Use the certificate ACME_SIGNING");
+});
+
+test("a certificate goes only by a card that named it, whatever its name finds once somebody said yes", async () => {
+  const v = await withCertificate();
+  await v.level("always");
+  const why = "The release needs its installer signed with the company's certificate.";
+  /** `userId`'s run asks for the command, and the owner approves its card once `meanwhile` is done. */
+  const approved = async (userId: string, meanwhile = async () => {}) => {
+    const ctx = await v.runFor(userId);
+    // Its own command each time: the same one would find the card before.
+    const asked = await v.invoke(ctx, {
+      ...v.command,
+      code: `${v.command.code} # ${userId} ${crypto.randomUUID()}`,
+      why,
+    });
+    if (asked?.type !== "approval") throw new Error("no approval");
+    await meanwhile();
+    const decided = { status: "approved" as const, decidedByUserId: f.owner.id, executedAt: null };
+    const ran = await f.tools?.executeApproved(ctx, { ...asked.approval, ...decided });
+    return { title: asked.approval.title, ran };
+  };
+  const certificate = { fileName: "acme-signing.pfx", file: v.file, password: "fake-cert-password" };
+  const named = { kind: "certificate", title: "Acme signing", keyName: "ACME_SIGNING", certificate } as const;
+  await deleteVaultItem(v.vault, f.owner.id, f.org.id, v.certificate.id);
+
+  // The card was for a key: by the time of the yes, its name is a certificate's.
+  const key = await createVaultItem(v.vault, f.owner.id, f.org.id, {
+    ...{ kind: "key", scope: "team", title: "Acme key", keyName: "ACME_SIGNING", secret: "fake-key-value" },
+  });
+  const swapped = await approved(f.owner.id, async () => {
+    await deleteVaultItem(v.vault, f.owner.id, f.org.id, key.id);
+    const team = await createVaultItem(v.vault, f.owner.id, f.org.id, { ...named, scope: "team" });
+    v.certificate.id = team.id;
+  });
+  expect(swapped.title).toBe("Run bash code with ACME_SIGNING");
+  expect(swapped.ran?.content).toContain("No key named ACME_SIGNING");
+
+  // The run can use none by that name, and who approved has one of their own.
+  await deleteVaultItem(v.vault, f.owner.id, f.org.id, v.certificate.id);
+  await createVaultItem(v.vault, f.owner.id, f.org.id, { ...named, scope: "personal" });
+  const lent = await approved(v.bruno.id);
+  expect(lent.title).toBe("Run bash code with ACME_SIGNING");
+  expect(lent.ran?.isError).toBe(true);
+  expect(v.computer.opened).toEqual([]);
+
+  // Asked for as the certificate it is, it goes.
+  const own = await approved(f.owner.id);
+  expect(own.title).toBe("Use the certificate ACME_SIGNING");
+  expect(own.ran?.isError).toBeFalsy();
+  expect(v.computer.opened).toEqual([v.opened]);
 });
 
 test("a certificate never goes to an older computer, nor beside a key that has its password's name", async () => {

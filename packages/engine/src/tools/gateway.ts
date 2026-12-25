@@ -34,6 +34,7 @@ import {
   SQL_READS,
   sqlReadsTarget,
 } from "../approval-rules";
+import { certificateTitle, takesCertificate } from "../approvals";
 import { type AgentOwnerFields, NO_OWNER, OWNER_COLUMNS } from "../audience";
 import {
   authorityOfRun,
@@ -529,11 +530,6 @@ const cardDetailOf = async (
   ctx: ToolContext,
   described = "",
 ): Promise<string> => (tool.cardDetail ? tool.cardDetail(input, ctx).catch(() => described) : described);
-
-/** The title of a command's card that takes certificates; the apps read the names off it (`approvalTitle`). */
-const certificateTitle = (names: string[]) => `Use the certificate ${names.join(", ")}`;
-export const takesCertificate = (a: Pick<Approval, "tool" | "title">) =>
-  a.tool === RUN_CODE_TOOL && a.title.startsWith(certificateTitle([]));
 
 /** How much of a call's `describe().detail` an approval card keeps. */
 export const APPROVAL_DETAIL_CHARS = 2000;
@@ -1769,6 +1765,7 @@ export function createToolGateway(deps: {
       toolUseId,
       approved: true,
       ...(approval.decidedByUserId ? { approvedBy: approval.decidedByUserId, approvalId: approval.id } : {}),
+      ...(takesCertificate(approval) ? { certificateApproved: true } : {}),
     });
     /** The run's thread was confidential before this action ran (ADR 0190). */
     let locked = false;

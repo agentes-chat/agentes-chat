@@ -790,12 +790,17 @@ test.if(posix)("a certificate a killed process left behind goes at the next star
     old: `agentes-cert-${running}--dddd`,
     recent: `agentes-cert-${running}--eeee`,
     other: "agentes-other-1-ffff",
+    // A live program of another user, which wrote no folder of ours. Run as root, there is none.
+    ...(process.getuid?.() ? { anothers: `agentes-cert-1-${bootId()}-abcd` } : {}),
   };
   for (const name of Object.values(left)) {
     mkdirSync(path.join(tmp, name));
     writeFileSync(path.join(tmp, name, "acme.pfx"), "fake");
   }
   utimesSync(path.join(tmp, left.old), new Date(1000), new Date(1000));
+  // Folders of another user are theirs to delete.
+  await sweepCertificates(tmp, 1 + (process.getuid?.() ?? 0));
+  expect(Object.values(left).filter((name) => !existsSync(path.join(tmp, name)))).toEqual([]);
   await sweepCertificates(tmp);
   const kept = Object.entries(left).filter(([, name]) => existsSync(path.join(tmp, name)));
   expect(kept.map(([what]) => what)).toEqual(["running", "recent", "other"]);

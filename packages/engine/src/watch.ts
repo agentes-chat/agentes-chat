@@ -2,7 +2,7 @@ import { and, type Database, desc, eq, inArray, isNull, schema } from "@agentesc
 import { serverText } from "@agenteschat/i18n";
 import { type AgentPresence, type AgentStatusLine, agentStatuses } from "./agent-status";
 import type { AgentAppearance } from "./appearance";
-import { carriesFiles, readFirst } from "./approvals";
+import { carriesFiles, readFirst, takesCertificate } from "./approvals";
 import { canTalkTo, REACH_COLUMNS, speakerOf } from "./audience";
 import { listChannels } from "./channels";
 import { wordsOf } from "./confidential";
@@ -16,7 +16,6 @@ import { isQuietNotice } from "./notices";
 import { listMembers, listMemberships } from "./organizations";
 import type { PushLocale } from "./push-messages";
 import { accountClosed } from "./standing";
-import { takesCertificate } from "./tools/gateway";
 
 const { agents, approvals, channels, users } = schema;
 

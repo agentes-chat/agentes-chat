@@ -74,7 +74,7 @@ import { publishChannelEvent } from "./events";
 import { copyToComputer } from "./file-pulls";
 import { openForModel } from "./file-reader";
 import { syntaxError } from "./file-syntax";
-import { clockOf, cutText, formatBytes, textOfBytes } from "./format";
+import { clockOf, cutMarked, cutText, formatBytes, textOfBytes } from "./format";
 import { mergeReposOfCall } from "./git/repos";
 import { saveTable, saveVersion } from "./live/create";
 import type { LiveDocs } from "./live/docs";
@@ -984,7 +984,9 @@ export function createSandboxToolSource(
     // Set only by a person's approval on the card, never by a rule or a held command run the approved way.
     const byCard = ctx.approvedBy !== undefined;
     const approvedBy = byCard && code.length <= VAULT_APPROVED_CODE_MAX ? (ctx.approvedBy ?? null) : null;
-    const released = await releaseVaultKeys(vault, run, names, { approvedBy, byCard, certificates: true });
+    // Looked for again now: what a name finds may have changed since the card, or be the approver's own.
+    const certificates = !byCard || ctx.certificateApproved === true;
+    const released = await releaseVaultKeys(vault, run, names, { approvedBy, byCard, certificates });
     if (released.some((k) => k.file) && status.protocol < CERTIFICATE_PROTOCOL)
       throw new Error(vaultUpdateText(status, "use a certificate from the Vault"));
     // The computer opens a value as who it takes the agent for: the right hand's seat there (ADR 0175).
@@ -1183,7 +1185,7 @@ export function createSandboxToolSource(
         const keyed = Array.isArray(keys) && keys.length > 0;
         const title = `Run ${str(input.language)} code${keyed ? ` with ${keys.join(", ")}` : ""}`;
         const code = str(input.code);
-        if (!keyed || code.length > VAULT_APPROVED_CODE_MAX) return { title, detail: code.slice(0, 500) };
+        if (!keyed || code.length > VAULT_APPROVED_CODE_MAX) return { title, detail: cutMarked(code, 500) };
         // Approving may lend the approver's own key (`releaseVaultKeys`): the card says so and shows the code whole.
         const lends = `Approving puts your own personal Vault key in this one command for any of ${keys.join(", ")} this run has none of.`;
         return { title, detail: `${lends}\n\n${code}` };

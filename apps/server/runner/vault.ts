@@ -34,7 +34,7 @@ import {
 } from "@agenteschat/adapters/secret-box";
 import { parseVaultRule, type VaultOriginRule } from "@agenteschat/adapters/vault/site";
 import { RunnerError } from "./errors";
-import { bootId, pidAlive } from "./lock";
+import { bootId } from "./lock";
 
 /**
  * What the Vault leaves on a computer (ADR 0144), all of it in this process's memory, never on disk (but a
@@ -410,13 +410,21 @@ process.on("exit", () => {
   }
 });
 
+/** Whether `pid` runs as a user whose folders these are: one we may not signal is another's, and wrote none of them. */
+const mayWriteHere = (pid: number) => {
+  try {
+    return process.kill(pid, 0);
+  } catch {
+    return false;
+  }
+};
+
 /**
  * Deletes the certificates that commands of a process now gone left behind (it was killed while one ran). Called as a
  * process starts, before any command of its own. Only this user's own folders: run as root, an agent's could be
  * swapped for a link.
  */
-export async function sweepCertificates(tmp = os.tmpdir()): Promise<void> {
-  const uid = process.getuid?.();
+export async function sweepCertificates(tmp = os.tmpdir(), uid = process.getuid?.()): Promise<void> {
   for (const name of await readdir(tmp).catch(() => [])) {
     const [, pid, boot] = CERTIFICATE_DIR.exec(name) ?? [];
     if (!pid) continue;
@@ -425,7 +433,7 @@ export async function sweepCertificates(tmp = os.tmpdir()): Promise<void> {
     if (!at || (uid !== undefined && at.uid !== uid)) continue;
     // A pid of an earlier boot is any program's now. Windows doesn't name its boots: the folder's age says.
     const earlier = boot ? boot !== bootId() : at.mtimeMs < Date.now() - os.uptime() * 1000;
-    if (earlier || Number(pid) === process.pid || !pidAlive(Number(pid)))
+    if (earlier || Number(pid) === process.pid || !mayWriteHere(Number(pid)))
       await rm(dir, { recursive: true, force: true }).catch(() => {});
   }
 }
