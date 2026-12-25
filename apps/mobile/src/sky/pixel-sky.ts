@@ -191,7 +191,8 @@ export interface Cells {
   cells: Uint8Array;
 }
 
-function put(cells: Uint8Array, at: number, color: string, alpha = 1) {
+/** Colors one cell of a drawing. */
+export function put(cells: Uint8Array, at: number, color: string, alpha = 1) {
   const [r, g, b] = rgbOf(color);
   cells[at * 4] = Math.round(r * alpha);
   cells[at * 4 + 1] = Math.round(g * alpha);

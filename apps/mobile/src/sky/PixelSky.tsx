@@ -1,9 +1,10 @@
 import { isDarkSurface, type SkyHour } from "@agenteschat/ui/sky/workspace";
 import { memo, useMemo } from "react";
-import { PixelRatio, type StyleProp, StyleSheet, type ViewStyle } from "react-native";
+import { PixelRatio, type StyleProp, StyleSheet, View, type ViewStyle } from "react-native";
 import { useLivePaused } from "@/agent/live";
 import { ditherPixels, hasPixels, keepPixels, type PixelPictureProps, PixelPictureView } from "@/lib/app-perf";
 import { useReducedMotion, useTheme } from "@/ui/theme";
+import { LIGHT_CELLS, lightCells } from "./clear-sky";
 import {
   CLOUD_ART,
   type CloudShape,
@@ -183,10 +184,34 @@ export const SkyStars = memo(function SkyStars({
   );
 });
 
+/**
+ * What lights a clear sky, standing still over a line of words: the sun on a light page, the moon on a dark one. `rise`:
+ * how it comes up the first time.
+ */
+export const SkyLight = memo(function SkyLight({ rise }: { rise?: PixelPictureProps["rise"] }) {
+  const name = isDarkSurface(useTheme().colors.bg) ? "moon" : "sun";
+  const picture = useMemo(
+    () =>
+      kept(`light ${name}`, (key) => {
+        const { columns, cells } = lightCells(name);
+        keepPixels(key, columns, cells);
+      }),
+    [name],
+  );
+  return (
+    <View style={styles.light}>
+      {PixelPictureView ? (
+        <PixelPictureView picture={picture} {...(rise ? { rise } : {})} style={StyleSheet.absoluteFill} />
+      ) : null}
+    </View>
+  );
+});
+
 /** What holds these: they are placed from the left, whichever way the phone's language is read. */
 export const FROM_LEFT = { direction: "ltr" } as const;
 
 const styles = StyleSheet.create({
   drawing: { position: "absolute", left: 0 },
   foot: { bottom: 0 },
+  light: { width: LIGHT_CELLS.columns * SKY_CELL, height: LIGHT_CELLS.rows * SKY_CELL },
 });

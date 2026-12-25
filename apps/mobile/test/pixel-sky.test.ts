@@ -1,5 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import { contrastRatio } from "../src/lib/nav";
+import { LIGHT_ART } from "../src/sky/clear-sky";
 import {
   BAR_CLOUDS,
   barCloudAt,
@@ -51,6 +52,12 @@ describe("the workspace's sky in cells", () => {
   test("a cloud's rows are all as wide", () => {
     for (const [shape, art] of Object.entries(CLOUD_ART))
       expect({ shape, wide: new Set(art.map((row) => row.length)).size }).toEqual({ shape, wide: 1 });
+  });
+
+  test("the sun and the moon take the same room, so a change of theme moves nothing under them", () => {
+    const [sun, moon] = [LIGHT_ART.sun, LIGHT_ART.moon].map((art) => art.map((row) => row.length));
+    expect(new Set(sun).size).toBe(1);
+    expect(moon).toEqual(sun);
   });
 
   test("no star stands where the sky melts into the page", () => {
