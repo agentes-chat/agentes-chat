@@ -27,6 +27,7 @@ import {
   approvalGroupWaitsFor,
   approvalLetter,
   approvalLetterTo,
+  approvalPostFiles,
   approvalReadsOnly,
   approvalRuleServer,
   approvalRuleWords,
@@ -461,6 +462,13 @@ describe("an approval's title", () => {
       ["Files", "bread.mp4, cover.jpg"],
       ["Caption", "Open\nlate"],
     ]);
+    expect(approvalPostFiles(post)).toBe("bread.mp4, cover.jpg");
+    // What says nothing to who decides stays in the technical details; a story is no post in the feed.
+    const reel = { ig_user_id: "1784", media_type: "REELS", share_to_feed: true, thumb_offset: 0 };
+    const labels = (params: Record<string, unknown>) =>
+      approvalValues({ ...post, params: { ...post.params, ...params } }, { long: true, files: "Arquivos" });
+    expect(labels(reel).map(([label]) => label)).toEqual(["Arquivos", "Caption"]);
+    expect(labels({ media_type: "STORIES" }).at(-1)).toEqual(["Media type", "STORIES"]);
     // One asked before its files were named.
     const old = { ...post, detail: post.detail.split("\n").slice(1).join("\n") };
     expect(approvalTitle(en, old)).toBe("Post to Instagram");

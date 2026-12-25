@@ -114,6 +114,9 @@ export function withDriveFileArgs(schema: Record<string, unknown>): Record<strin
 /** The arguments of an action that take a post's pictures and videos (`ComposioWay.posts`); null for any other action. */
 export const postMediaArgs = (way: ComposioWay, slug: string | null) => (slug && way.posts?.[slug]) || null;
 
+const KEPT_A_DAY =
+  "What this prepares waits a day at most: for a post further away, call schedule_action with this action itself, not the one that publishes.";
+
 /** `withDriveFileArgs` for the arguments that take the address of a post's picture or video, one or a list. */
 function withPostMediaArgs(schema: Record<string, unknown>, args: readonly string[]): Record<string, unknown> {
   if (!isRecord(schema.properties)) return schema;
@@ -131,11 +134,11 @@ function withPostMediaArgs(schema: Record<string, unknown>, args: readonly strin
             items: { type: "string" },
             ...(minItems === undefined ? {} : { minItems }),
             ...(maxItems === undefined ? {} : { maxItems }),
-            description: `Its items of this kind, in order, each ${described} The whole carousel goes in this one call: make no container for each item first.`,
+            description: `Its items of this kind, in order, each ${described} The whole carousel goes in this one call: make no container for each item first. ${KEPT_A_DAY}`,
           }
         : {
             type: "string",
-            description: `What is posted, ${described} What this prepares waits a day at most: for a later one, create_routine once at that time, with this action and the one that publishes in own_actions.`,
+            description: `What is posted, ${described} ${KEPT_A_DAY}`,
           };
   }
   return { ...schema, properties };

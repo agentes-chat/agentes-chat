@@ -6,10 +6,11 @@ import {
   noteOnMessage,
   publishMessageActions,
   ROUTINE_END_UNDO_MS,
+  SCHEDULED_APPROVAL,
   UNDO_WINDOW_MS,
 } from "./agent-actions";
 import { getAgent } from "./agents";
-import { cancelRoutineAhead } from "./approvals";
+import { cancelRoutineAhead, withdrawAhead } from "./approvals";
 import { editsAgent, managesAgent, ownsAgent } from "./audience";
 import { recordAudit } from "./audit";
 import { caches } from "./cache";
@@ -418,13 +419,22 @@ const handlers: Record<string, Handler> = {
     const row = await routineRow(deps.db, a.orgId, a.targetId);
     if (!row) throw new NotFoundError("The routine is gone", "action.target_gone");
     if (direction === "undo") {
+      const ahead = { db: deps.db, pubsub: deps.pubsub ?? createMemoryPubSub() };
+      const set = obj(a.after)[SCHEDULED_APPROVAL];
+      if (typeof set === "string") {
+        // The action alone, whatever became of its routine's name or text; one already out can't be taken back. Its
+        // routine goes with it unless something else is set for that run.
+        const [withdrawn] = await withdrawAhead(ahead, eq(schema.approvals.id, set), userId, true);
+        if (!withdrawn) throw changedSince();
+        const left = await routineRow(deps.db, a.orgId, row.id);
+        if (left && !left.active) await setRoutine(deps.db, left, {}, true);
+        return undefined;
+      }
       // By the fields the receipt holds: one written before a field existed says nothing of it.
       const now = routineSnapshot(row);
       if (row.deletedAt || Object.entries(obj(a.after)).some(([k, v]) => !same(now[k], v))) throw changedSince();
-      // What was set for its runs never goes out; an action already out can't be taken back here.
-      const pubsub = deps.pubsub ?? createMemoryPubSub();
-      const withdrawn = await cancelRoutineAhead({ db: deps.db, pubsub }, a.orgId, row.id, userId);
-      if (obj(a.params).scheduledFor && withdrawn.length === 0) throw changedSince();
+      // What was set for its runs never goes out.
+      await cancelRoutineAhead(ahead, a.orgId, row.id, userId);
       await setRoutine(deps.db, row, {}, true);
     } else {
       if (!row.deletedAt) throw changedSince();

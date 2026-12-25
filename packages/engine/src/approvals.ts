@@ -19,6 +19,7 @@ import {
   schema,
   sql,
 } from "@agenteschat/db";
+import { closeScheduled } from "./agent-actions";
 import { senderOf } from "./agent-mail/ingest";
 import { PLAN_ANSWER_TOOL } from "./ai-accounts/reply";
 import { type ActiveCover, activeCoversFrom, activeCoversTo } from "./approval-covers";
@@ -2118,10 +2119,10 @@ async function settleAheadRoutine(tx: Executor, row: Pick<Approval, "orgId" | "r
 
 /**
  * Withdraws the actions approved ahead `where` picks that may still run (waiting for a person, or approved and not
- * run): they never run, a run still waiting on one hears it was canceled, and their cards update. `settle`: their
- * one-offs stop too (`settleAheadRoutine`).
+ * run): they never run, a run still waiting on one hears it was canceled, and their cards and lines in the chat update.
+ * `settle`: their one-offs stop too (`settleAheadRoutine`).
  */
-async function withdrawAhead(
+export async function withdrawAhead(
   deps: { db: Database; pubsub: PubSub },
   where: SQL | undefined,
   actorId: string | null,
@@ -2148,6 +2149,7 @@ async function withdrawAhead(
     return ended;
   });
   for (const row of rows) await publishApproval(deps, row, "approval.decided");
+  await closeScheduled(deps, rows, actorId);
   return rows;
 }
 

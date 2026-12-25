@@ -25,33 +25,46 @@ If they asked for it, it gets done. A card opens only for what they didn't say.
 1. **Files by their id.** The steps that hold a post (`ComposioWay.posts`) take a Drive file's id where the network
    wants an address. The server signs a link good for an hour, to the version the file has then, when the call runs. No
    public link is made or replaced, and the agent, the conversation and the record never hold the address: it is taken
-   out of what the network answers. An argument is replaced only when it is an id and nothing else.
+   out of what the network answers. An argument is replaced only when it is an id and nothing else. A file that can't be
+   posted, or a server the internet can't reach, is said before anyone is asked.
 2. **Rules in code** (`context/asked-to-do.ts`). The first that doesn't hold opens the card, and no model is asked:
    - the agent asks only for what is risky, and nobody set this step to ask on the connection;
    - a person typed the request to this agent, decides its approvals, and nobody else wrote into the run. Not work
      passed on by another agent, a relayed message, a confidential thread or an outside meeting;
-   - nobody refused or took back a card for this app in the same request;
+   - nobody refused or took back a card for this app in the same request, and none of its posts waits on one;
+   - one order is one post: the request that freed one asks for the next, unless the call did nothing. An order more
+     than a day old frees none;
    - every file was put here by that person or made by this agent. An uploaded file is always marked untrusted, so
      where it came from is read in what the server wrote of it: a file the agent saved from an email, a site or an app,
      and one with the same bytes as anyone else's, isn't theirs;
-   - nothing in the call but the text, the files and what readers never see: a tagged account or a place asks;
+   - nothing in the call but its words, the files, where it goes and what readers never see: a tagged account or a
+     place asks. The account's id isn't compared: a sign-in reaches one account, and its network gives it two ids;
    - a text they neither typed nor saw holds no link, handle, email or phone they didn't type, compared whole.
 3. **One question to the judge** (`ASKED_TO_POST`): did they ask for this post to go out? It reads their words in
    order, what they typed the day before, the questions they answered, the agent's last messages (told apart, so an
-   "ok" to the last one is no yes to an older one), the files' names and the post. Never a page, a tool's result, the
+   "ok" to the last one is no yes to an older one), the files' names and the post: its text, its picture's
+   description, its sound's name, feed or story. Never a page, a tool's result, the
    agent's reason or anyone else's words. It passes at 0.8. No answer in 5 seconds, an error, no model, or more than
    8,000 characters of words (never cut: a "wait" could be in the part left out) opens the card.
-   A step that asked nobody before, a carousel's, asks the same way once it takes the workspace's files.
+   A step that asked nobody before, a carousel's, asks the same way once it takes the workspace's files, whatever level
+   it was saved at. Only a person who sets the step to ask changes that, and it asks every time.
 4. **The question sits on the step that shows the post**, not on the one that publishes it, which carries only an id.
    So where a card is needed there is one, and it shows the text and the files.
 5. **Setting a post for later asks only where posting it now would** (`SCHEDULED_POSTS`), and only when the person who
    asked decides the agent's approvals: otherwise its run would ask at that time and miss it. The level, the tool and
-   that right are read again then. Every other action set for later keeps its card, an ad's budget included, even one a
-   call now would do without asking.
-6. **One line with Undo** says what was set, in the reply, until it goes out. Undo takes back the stored action too.
-7. **For a day too far for a prepared post** (it waits a day at most), the agent makes a one-off routine with the two
-   steps as its own actions. Its creator could already allow that.
-8. `ASKED_MEANS_APPROVED` (on by default) brings the cards back when off. Files by id stay: they use no judgment.
+   that right are read again then. An hour already past that day is asked about, never moved to the next. On a routine
+   that was there before, it keeps its card. Every other action set for later does too, an ad's budget included, even
+   one a call now would do without asking.
+6. **One line with Undo** says what was set, in the reply, until it goes out. Undo takes back the stored action, and its
+   one-off with it. Moved, changed or canceled anywhere, the line closes. Its run always tells how it went, a failure
+   too: no card is left to hold that.
+7. **For a day too far for a prepared post** (it waits a day at most), the step that prepares it is what is set for
+   later, whole: the same call, judged the same way, and its run publishes it. Setting the publishing step for later
+   than that is refused.
+8. **An agent never lets a routine prepare posts by itself** (`own_actions`): that is a standing yes to any text and any
+   file, and the judge gives none. A person gives it, on the first run's card or the routine's page. Then its files must
+   still be that person's or the agent's; its text is what they let it write.
+9. `ASKED_MEANS_APPROVED` (on by default) brings the cards back when off. Files by id stay: they use no judgment.
 
 The judge lifts one card, once. It can't lift a refusal, change a level or keep a rule. Each call that went without its
 card is in the audit log with who asked and how sure the judge was.
@@ -66,6 +79,7 @@ card is in the audit log with who asked and how sure the judge was.
 
 ## Consequences
 
+- A request for several posts asks from the second on, and so does a carousel whose pictures are prepared one by one.
 - With no Jev key and no small model, one card per post stays; the links' cards and the scheduling card still go away.
 - A server the internet can't reach can't hand files to Instagram, and says so.
 - A picture the agent downloaded with a command on its own computer and then uploaded reads as made by it.

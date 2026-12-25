@@ -215,6 +215,15 @@ function driveFileOf(a: Partial<Pick<Approval, "tool" | "connector" | "detail">>
 /** Instagram's steps that hold a post, by their own name (engine `ComposioWay.posts`), and their arguments of files. */
 const POST_STEPS = new Set(["post_ig_user_media", "create_carousel_container"]);
 const POST_MEDIA = /^(?:child_)?(?:image|video|cover)_(?:url|file)s?$/;
+/** Their arguments that say nothing to who decides (engine `asked-to-do.ts` `QUIET_ARGS`): the technical details keep them. */
+const POST_QUIET = new Set([
+  "ig_user_id",
+  "thumb_offset",
+  "share_to_feed",
+  "is_ai_generated",
+  "is_carousel_item",
+  "graph_api_version",
+]);
 
 /**
  * A post waiting for its yes: its files, by the names the server read when it asked (the detail's first line, engine
@@ -226,6 +235,9 @@ function postOf(a: Partial<Pick<Approval, "tool" | "title" | "connector" | "deta
   const [line = "", ...rest] = (a.detail ?? "").split("\n");
   return { files: rest.length === 0 || line.startsWith(`${own} · `) ? "" : line };
 }
+
+/** The names of the files a post waiting for its yes makes public, on one line; "" for any other request. */
+export const approvalPostFiles = (a: Parameters<typeof postOf>[0]) => sentLine(postOf(a)?.files ?? "");
 
 /** The longest each name in a title of two: both, and the words between them, fit what a push keeps of a title. */
 const NAME_OF_TWO_MAX = 50;
@@ -552,6 +564,8 @@ type ValuedApproval = Pick<Approval, "params" | "connector" | "email"> &
 interface ValueOptions {
   max?: number;
   long?: boolean;
+  /** What a post's files are called, in the reader's language (default "Files"). */
+  files?: string;
   /** Numbers in the locale's format ("97.000"); grouped from five digits, so a year or an id stays as is. */
   locale?: string;
 }
@@ -562,7 +576,7 @@ interface ValueOptions {
  */
 function readValues(
   approval: ValuedApproval,
-  { max = Number.POSITIVE_INFINITY, long = false, locale }: ValueOptions,
+  { max = Number.POSITIVE_INFINITY, long = false, files = "Files", locale }: ValueOptions,
 ): { values: [string, string][]; whole: boolean } {
   // Grouped from five digits by hand: Hermes reads `useGrouping` as a boolean, so "min2" would group a year.
   const formatNumber = locale
@@ -585,7 +599,7 @@ function readValues(
   const post = postOf(approval);
   // The title cuts a long name: the details say it whole.
   const out: [string, string][] = long && file?.name ? [[sentLine(humanize("file")), sentLine(file.name)]] : [];
-  if (post?.files) out.push([sentLine(humanize("files")), sentLine(post.files)]);
+  if (post?.files) out.push([files, sentLine(post.files)]);
   let whole = true;
   const plain = (v: unknown) => typeof v === "string" || typeof v === "number" || typeof v === "boolean";
   const walk = (obj: Record<string, unknown>, top: boolean, inside = "") => {
@@ -596,6 +610,11 @@ function readValues(
         continue;
       }
       if (top && post?.files && POST_MEDIA.test(k)) continue;
+      // Where it goes is worth a line only when it isn't the feed, which the title already means.
+      if (top && post && (POST_QUIET.has(k) || (k === "media_type" && v !== "STORIES"))) {
+        whole = false;
+        continue;
+      }
       const label = inside + sentLine(humanize(k));
       // The file that goes in, by its name: on a card the title says it.
       if (top && file?.source && k === "file_to_upload") {

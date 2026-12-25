@@ -30,7 +30,7 @@ import { MODEL_IMAGE_BYTES, sniffModelImage } from "../avatars";
 import { caches } from "../cache";
 import { CONFIDENTIAL_META_KEY } from "../confidential";
 import { connectorKeyOf } from "../connector-usage";
-import { askedToPost } from "../context/asked-to-do";
+import { askedToPost, ownPostFiles } from "../context/asked-to-do";
 import { signJwtHs256 } from "../crypto";
 import { openForModel } from "../file-reader";
 import { cutText, formatBytes, valueAtPath } from "../format";
@@ -74,7 +74,7 @@ import {
 } from "./custom";
 import { auditLabel, personalTool, usableConnections } from "./personal";
 import { applyToolPins } from "./pins";
-import { type ComposioWay, composioAction, presetForServer } from "./presets";
+import { type ComposioWay, composioAction, composioToolName, presetForServer } from "./presets";
 import type { McpServerInfo } from "./server-icon";
 
 /** `connectorMediaLinks`: a link to one version of a Drive file, or null when the internet can't reach this server. */
@@ -907,9 +907,11 @@ export function createConnectorToolSource(
       const postFiles = media ? [...media, ...composioFileArgs(tool.inputSchema)] : [];
       // A sensitive tool never runs without approval, whatever is stored.
       const sensitive = access === "approval" || row.sensitive || asks || COMPOSIO_ANY_ACTION.has(tool.name);
-      // A step that holds a post makes the workspace's files public, so with one it asks whatever its level, unless a
-      // person of the workspace set that level.
-      const holdsPost = media !== null && row.confirmedAt === null;
+      // A person of the workspace said this step asks: no order in the conversation stands for that card.
+      const setToAsk = access === "approval" && row.confirmedAt !== null;
+      // A step that holds a post makes the workspace's files public, so with one it asks whatever its level.
+      const holdsPost = media !== null;
+      const filesOf = (input: Record<string, unknown>) => postFiles.flatMap((arg) => driveIdsOf(input[arg]));
       const built: ToolDefinition = {
         name: exposedToolName(prefix, tool.name),
         description: cutText(`[${named}] ${row.label}: ${said}`, 1024),
@@ -927,11 +929,17 @@ export function createConnectorToolSource(
         sensitive: sensitive || holdsPost,
         // Its exact call may be approved ahead, except a tool that runs whatever its input says.
         ahead: !COMPOSIO_ANY_ACTION.has(tool.name),
-        ...(slug && SCHEDULED_POSTS.has(slug) ? { posts: true as const } : {}),
-        ...(composio && holdsPost
+        ...(!setToAsk && (holdsPost || (slug && SCHEDULED_POSTS.has(slug))) ? { posts: true as const } : {}),
+        ...(slug && composio?.way.publishes?.[slug] ? { keptFor: composio.way.publishes[slug] } : {}),
+        ...(holdsPost
+          ? {
+              ownFiles: (input: Record<string, unknown>, creator: string) => ownPostFiles(ctx, creator, filesOf(input)),
+            }
+          : {}),
+        ...(composio && holdsPost && !setToAsk
           ? {
               asksNobody: (input: Record<string, unknown>) => {
-                const files = postFiles.flatMap((arg) => driveIdsOf(input[arg]));
+                const files = filesOf(input);
                 if (!sensitive && files.length === 0) return true;
                 if (!deps.askedMeansApproved) return false;
                 // With two accounts of the network in reach, which one it is counts too.
@@ -943,6 +951,9 @@ export function createConnectorToolSource(
                   input,
                   files,
                   fileArgs: postFiles,
+                  steps: Object.keys(composio.way.posts ?? {}).map((step) =>
+                    exposedToolName(prefix, composioToolName(composio.way, step)),
+                  ),
                 });
               },
             }
@@ -982,6 +993,14 @@ export function createConnectorToolSource(
             }
           : {}),
         // Before any approval card: a sensitive call would otherwise ask a person, then fail at the server.
+        ...(media
+          ? {
+              checkCall: async (input: Record<string, unknown>, ctx: ToolContext) => {
+                const linked = await linkPostMedia(deps, ctx, media, input);
+                return typeof linked === "string" ? { ok: false as const, message: linked } : { ok: true as const };
+              },
+            }
+          : {}),
         ...(serves
           ? {
               checkCall: async (_input: Record<string, unknown>, ctx: ToolContext) =>

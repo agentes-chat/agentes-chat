@@ -136,6 +136,8 @@ export interface ComposioWay {
    * (`askedToPost`).
    */
   posts?: Readonly<Record<string, readonly string[]>>;
+  /** The actions that publish what `posts` prepared, by its id, each with how long the service keeps that (ms). */
+  publishes?: Readonly<Record<string, number>>;
   /** What the actions start with when it isn't the toolkit in capitals. */
   prefix?: string;
 }
@@ -1300,6 +1302,8 @@ export const MCP_PRESETS: readonly McpPreset[] = [
         INSTAGRAM_POST_IG_USER_MEDIA: ["image_url", "video_url", "cover_url"],
         INSTAGRAM_CREATE_CAROUSEL_CONTAINER: ["child_image_urls", "child_video_urls"],
       },
+      // Meta drops a container a day after it is made; the hour is for one made some minutes before.
+      publishes: { INSTAGRAM_POST_IG_USER_MEDIA_PUBLISH: 23 * 3_600_000 },
     },
   },
   {
@@ -1908,6 +1912,13 @@ const actionPrefix = (way: Pick<ComposioWay, "toolkit" | "prefix">) => `${way.pr
 /** A Composio action's tool name: the action without its toolkit's prefix, in lower case (`find_file`). */
 export const composioToolName = (way: Pick<ComposioWay, "toolkit" | "prefix">, action: string) =>
   action.slice(actionPrefix(way).length).toLowerCase();
+
+const POST_STEPS = MCP_PRESETS.flatMap(({ composio }) =>
+  composio ? Object.keys(composio.posts ?? {}).map((step) => `_${composioToolName(composio, step)}`) : [],
+);
+
+/** Whether a tool, by the name agents call, prepares a post (`ComposioWay.posts`), whatever its connection's prefix. */
+export const preparesPost = (tool: string) => POST_STEPS.some((step) => tool.toLowerCase().endsWith(step));
 
 /** The action of a way a tool name runs (`find_file` → `GOOGLEDRIVE_FIND_FILE`), only one the way lists. */
 export function composioAction(way: ComposioWay, name: string): string | null {

@@ -20,12 +20,19 @@ export interface AheadRequest {
   tool: string;
   input: Record<string, unknown>;
   why: string;
-  /** Makes or finds the run it is for, called only once the call passed every check. */
-  slot(): Promise<{ routineId: string; runAt: Date }>;
+  /** When it goes out. */
+  at: Date;
+  /**
+   * Makes or finds the run it is for, called only once the call passed every check. `unasked`: nobody approves it, so
+   * its run says how it went.
+   */
+  slot(unasked: boolean): Promise<{ routineId: string; runAt: Date }>;
   /** Refused while the same call is already set and waiting: set twice, it would go out twice. */
   once?: boolean;
   /** The run it is for is a one-off made for it alone, which the person takes back whole with Undo. */
   undoable?: boolean;
+  /** The words gave an hour and no day, and it fell on another day because today's had passed. */
+  hourPassed?: boolean;
 }
 
 /**
@@ -45,6 +52,12 @@ export const SCRIPT_RESULT_CHARS = 256_000;
  * that gives a token, or its server failed to list them.
  */
 export type UnlistedWhy = "sign_in" | "github_app" | "unreachable";
+
+/** What a person already asked for (`ToolDefinition.asksNobody`). */
+export interface AskedAlready {
+  sure: number;
+  release(): Promise<void>;
+}
 
 /** Who is calling a tool: always an agent inside a run. */
 export interface ToolContext {
@@ -266,9 +279,9 @@ export interface ToolDefinition {
   /**
    * A `sensitive` tool's call with this input asks nobody, and needs no `why`: it runs nothing a person guards
    * (`keep_running` listing the agent's holds or ending one). `sure`: the judge read in the person's own words that they
-   * asked for it (`askedToPost`), with this much certainty, kept in the audit.
+   * asked for it (`askedToPost`), with this much certainty, kept in the audit; `release` when the call then does nothing.
    */
-  asksNobody?(input: Record<string, unknown>): boolean | { sure: number } | Promise<boolean | { sure: number }>;
+  asksNobody?(input: Record<string, unknown>): boolean | AskedAlready | Promise<boolean | AskedAlready>;
   /**
    * A command the computer held for a person (`command.approval_needed`) asks their approval with the call's `why`
    * (in the tool's own schema) on the card (ADR 0053 §3). The `why` alone never makes a call ask.
@@ -346,8 +359,17 @@ export interface ToolDefinition {
    * connected app's own tools, never on one that runs anything its input says (a code workbench, a raw request).
    */
   ahead?: boolean;
-  /** It publishes a post (`SCHEDULED_POSTS`): set for later, it asks only where a call now would. */
+  /**
+   * It prepares or publishes a post (`ComposioWay.posts`, `SCHEDULED_POSTS`) and nobody set it to ask: set for later, it
+   * asks only where a call now would.
+   */
   posts?: true;
+  /** It publishes something the service keeps only this long (ms): never set for a time further away. */
+  keptFor?: number;
+  /**
+   * Whether a routine's run may make this call with no card as far as its files go: each is `creator`'s or this agent's.
+   */
+  ownFiles?(input: Record<string, unknown>, creator: string): Promise<boolean>;
   /** Human summary of a call, for approval cards. `whole`: for one to read first, so nothing of it is left out. */
   describe?(input: Record<string, unknown>, whole?: boolean): { title: string; detail?: string };
   /**

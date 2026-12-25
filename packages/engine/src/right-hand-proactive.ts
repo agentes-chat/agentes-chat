@@ -185,6 +185,11 @@ export async function saidOnce(db: Executor, orgId: string, key: string): Promis
   return rows.length > 0;
 }
 
+/** Forgets `key`, so `saidOnce` is true for it again: what it stood for didn't happen. */
+export async function unsay(db: Executor, orgId: string, key: string) {
+  await db.delete(outbox).where(eq(outbox.dedupeKey, saidKey(orgId, key)));
+}
+
 /** Rewrites a message's card (`meta.actionCard`) where it stands and tells who has the conversation open. */
 export async function setCardOnMessage(
   deps: { db: Executor; pubsub?: PubSub },

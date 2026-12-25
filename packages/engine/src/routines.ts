@@ -3403,6 +3403,7 @@ export async function createReminder(
     forUserId?: string;
     /** At the time, ask the agent to do it (a run) instead of only reminding. */
     askAgent?: boolean;
+    report?: RoutineReport;
   },
 ): Promise<ReminderView> {
   const { db } = deps;
@@ -3437,6 +3438,7 @@ export async function createReminder(
       target: target as unknown as Record<string, unknown>,
       triggerType: "once",
       access: "act",
+      ...(input.report ? { report: input.report } : {}),
       timezone: input.timezone,
       description: input.description,
       nextRunAt: input.at,
