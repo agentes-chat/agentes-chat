@@ -321,7 +321,8 @@ try {
   const key = await ask(3, "set Tom @ Baixo A = C\nwait team");
   assert(!key.isError, key.content);
   assert((await ask(3, "read")) && !(await ask(1, "set Tom @ Melodia = D")).isError);
-  assert((await ask(3, "set Tom @ Baixo = A")).content.includes("somebody else"));
+  const moved = await ask(3, "set Tom @ Baixo = A");
+  assert(moved.content.includes("somebody else"), moved.content);
   // Reading one part gives the rows it holds, hundreds of keys or not.
   await page.evaluate(
     `document.querySelector("#band").innerHTML = '<p>Teclado <button>Notas</button></p>' + ["C4", "B3", "A3", "G3"].map((note) => '<div>' +

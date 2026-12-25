@@ -1040,8 +1040,15 @@ function keepHandles(seat: Seat, page: Look, called?: HTMLElement[]) {
   }
 }
 
+/** What it saw before it waited for the others says nothing of the page as they left it. What it sees after that does. */
+function looksAgain(seat: Seat) {
+  if (seat.waited) seat.saw.clear();
+  seat.waited = false;
+}
+
 function* lines(seat: Seat, page: Look, controls: HTMLElement[]) {
   keepHandles(seat, page);
+  looksAgain(seat);
   function* each(): Generator<Listed> {
     for (const el of controls) {
       const [kind, label, holds, place] = [page.kind(el), page.label(el), page.holds(el), page.place(el)];
@@ -1075,6 +1082,7 @@ function readAround(seat: Seat, page: Look, el: HTMLElement, others: HTMLElement
   if (!others.length && isWriting(el)) {
     void seat.cursor.skim([el]);
     const [all, ref] = [textOf(el), refFor(seat, page, el)];
+    looksAgain(seat);
     seat.saw.set(el, { name: `${page.kind(el)} ${page.label(el)}`, holds: page.holds(el) });
     const more = all.length - WRITTEN;
     const cut = more > 0 ? `\n… and ${more} characters more` : "";
@@ -1627,8 +1635,7 @@ const SPOT = 4;
 /** One step: the cursor goes there, and what it does happens as it lands, on the page as it is then. */
 async function act(state: PageState, seat: Seat, task: Act, known?: HTMLElement): Promise<PageResult> {
   if (seat.step?.id !== task.step) seat.step = { id: task.step, from: performance.now(), tried: new Map(), known };
-  if (seat.waited) seat.saw.clear();
-  seat.waited = false;
+  looksAgain(seat);
   // Its drawing says where a cell is, and no picture its agent got.
   if (task.spot?.at && !task.to && cellOf(state, task)) task = { ...task, spot: undefined, scrolled: undefined };
   const { step, ahead } = seat;
