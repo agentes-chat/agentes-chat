@@ -196,7 +196,7 @@ export function useFolderActions() {
     },
     {
       label: t("drive.moveToMenu"),
-      icon: "right",
+      icon: "drive",
       sf: "folder",
       section: "change",
       onPress: () => void moveFolder(f),

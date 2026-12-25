@@ -834,7 +834,7 @@ const FILE_ACTIONS = {
   drive: { label: "mobile.files.drive", icon: "drive", section: "where" },
   share: { label: "share.button", icon: "person", section: "who" },
   rename: { label: "drive.rename", icon: "pen", section: "change" },
-  move: { label: "drive.moveToMenu", icon: "right", section: "change" },
+  move: { label: "drive.moveToMenu", icon: "drive", section: "change" },
   delete: { label: "artifacts.delete", icon: "trash", section: "change" },
 } as const satisfies Record<string, { label: string; icon: IconName; section: string }>;
 
