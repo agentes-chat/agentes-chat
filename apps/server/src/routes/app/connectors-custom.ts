@@ -193,8 +193,8 @@ export const ViaComputer = z.boolean().optional().openapi({
   description:
     "Sign in through the person's desktop app (ADR 0299): the server refused our return address. A vendor known to need it gets it anyway.",
 });
-/** The agents a first connection is for. */
-export const InitialAgentIds = z.array(z.uuid()).max(500).optional().openapi({
+/** The agents a first connection is for. A workspace has no limit of agents, and taking one off names all the rest. */
+export const InitialAgentIds = z.array(z.uuid()).max(10_000).optional().openapi({
   description:
     "The agents a new connection is for, whole (`connector:*`): every agent when absent, none with an empty list. Ids that aren't this organization's agents (your own, for a personal connection) give nothing. Connecting again what is already connected keeps its access.",
 });

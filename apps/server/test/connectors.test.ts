@@ -807,6 +807,55 @@ test("connector accounts: another Stripe account, the outcome back from OAuth, R
   expect(((await taken.json()) as { error: { code: string } }).error.code).toBe("connector.label_taken");
 });
 
+test("the agents picked before connecting: a sign-in, a server by address and a one-click one reach only them", async () => {
+  const stripe = stripeServers();
+  const http = (async (input: string | URL, init?: RequestInit) =>
+    String(input) === "https://github.com/login/oauth/access_token"
+      ? Response.json({ access_token: "gho_example" })
+      : stripe.http(input, init)) as unknown as typeof fetch;
+  t = await createTestServer({
+    http,
+    mcpConnect: stripe.mcpConnect,
+    resolveHost: async () => ["93.184.216.34"],
+    env: { CONNECTOR_GITHUB_CLIENT_ID: "gh-id", CONNECTOR_GITHUB_CLIENT_SECRET: "gh-secret" },
+  });
+  const owner = browser(t);
+  await signUp(owner, "owner@example.com");
+  const { orgId, agentId } = await seedOrg(owner);
+  const post = async (path: string, json: Record<string, unknown>) => {
+    const res = await owner(`/api/app/organizations/${orgId}/connectors${path}`, { json });
+    expect(res.status).toBe(200);
+    return (await res.json()) as { authorizeUrl: string; server: { id: string } };
+  };
+  const signIn = async (started: { authorizeUrl: string }, code: string) => {
+    const state = new URL(started.authorizeUrl).searchParams.get("state");
+    const back = await owner(`/api/app/connectors/oauth/callback?state=${state}&code=${code}`);
+    expect(back.headers.get("location")).toContain("outcome=connected");
+  };
+  const holders = async () =>
+    (
+      await t.db
+        .select({ agentId: schema.agentScopes.agentId, connector: schema.connectorConnections.connector })
+        .from(schema.agentScopes)
+        .innerJoin(schema.connectorConnections, eq(schema.connectorConnections.id, schema.agentScopes.connectionId))
+    ).map((g) => [g.agentId, g.connector]);
+
+  await signIn(await post("/github/oauth/start", { initialAgentIds: [] }), "example-code");
+  await signIn(await post("/presets/stripe/connect", { initialAgentIds: [] }), "acme");
+  await post("/custom", { serverUrl: "https://mcp.stripe.com", apiKey: "rk_loja_example", initialAgentIds: [] });
+  expect(await t.db.select().from(schema.connectorConnections)).toHaveLength(3);
+  expect(await holders()).toEqual([]);
+
+  // Taking one agent off names every other one, however many the workspace has.
+  const many = [agentId, ...Array.from({ length: 501 }, () => crypto.randomUUID())];
+  const { server } = await post("/custom", {
+    serverUrl: "https://tools.example.com/mcp",
+    apiKey: "example-key",
+    initialAgentIds: many,
+  });
+  expect(await holders()).toEqual([[agentId, `custom:${server.id}`]]);
+});
+
 test("through Composio (ADR 0107): Drive from the catalog, Composio's page with our state, back with its account", async () => {
   const composio = createFakeComposioClient();
   const version = mcpPreset("drive")?.composio?.version ?? "";

@@ -1,6 +1,20 @@
 import { createHash } from "node:crypto";
 import type { KeyWrapper, PubSub } from "@agenteschat/adapters";
-import { and, asc, type Database, type Executor, eq, inArray, isNull, lt, ne, or, schema, sql } from "@agenteschat/db";
+import {
+  and,
+  asc,
+  type Database,
+  type Executor,
+  eq,
+  inArray,
+  isNull,
+  lt,
+  ne,
+  notInArray,
+  or,
+  schema,
+  sql,
+} from "@agenteschat/db";
 import { StreamableHTTPError } from "@modelcontextprotocol/sdk/client/streamableHttp.js";
 import { reachableFromInternet } from "../apps/urls";
 import { type AuditEntry, recordAudit } from "../audit";
@@ -14,7 +28,7 @@ import { assertPublicHttpsUrl, outboundFetch, type ResolveHost } from "../net-gu
 import { can, requireChangePermission, requirePermission } from "../organizations";
 import { enqueue } from "../outbox";
 import { firstIn, productEvent } from "../product-events";
-import { CONNECTOR_ALL } from "../tools/scopes";
+import { ALL_TOOLS, BUILTIN_SCOPES, CONNECTOR_ALL, grantScopes, NOT_IN_ALL } from "../tools/scopes";
 import { CONNECTOR_CATALOG, type ConnectorDefinition } from "./catalog";
 import { type ComposioConnectors, completeComposioOAuth, forgetComposioAccount } from "./composio";
 import { beginMcpOAuth, isCustom, storeCustomConnection } from "./custom";
@@ -158,6 +172,7 @@ export async function grantInitialAccess(
   initialAgentIds?: string[] | null,
 ) {
   const owner = connection.ownerUserId ?? null;
+  if (initialAgentIds && !owner) await spellOutAllTools(tx, orgId, actorId, connection, initialAgentIds);
   const recipients = await tx
     .select({ id: agents.id })
     .from(agents)
@@ -190,6 +205,57 @@ export async function grantInitialAccess(
         label: auditLabel({ ownerUserId: null, accountLabel: null, ...connection }),
         level: "write",
         ...(owner ? { personal: true } : {}),
+      },
+    });
+  }
+}
+
+/**
+ * "Every tool" (`*`) reaches the team's later connections too, so an agent left out of a new one would have it anyway:
+ * what `*` gave it is granted by name instead, as `setConnectionLevel` does when it lowers one connection.
+ */
+async function spellOutAllTools(
+  tx: Executor,
+  orgId: string,
+  actorId: string,
+  connection: Pick<ConnectorConnection, "id" | "label"> & Partial<Pick<ConnectorConnection, "accountLabel">>,
+  picked: string[],
+) {
+  const leftOut = await tx
+    .delete(agentScopes)
+    .where(
+      and(
+        eq(agentScopes.orgId, orgId),
+        isNull(agentScopes.connectionId),
+        eq(agentScopes.scope, ALL_TOOLS),
+        notInArray(agentScopes.agentId, picked),
+      ),
+    )
+    .returning({ agentId: agentScopes.agentId, grantedByUserId: agentScopes.grantedByUserId });
+  if (leftOut.length === 0) return;
+  const others = await tx
+    .select({ id: connectorConnections.id })
+    .from(connectorConnections)
+    .where(
+      and(activeService(orgId), isNull(connectorConnections.ownerUserId), ne(connectorConnections.id, connection.id)),
+    );
+  const covered = [
+    ...Object.keys(BUILTIN_SCOPES)
+      .filter((scope) => !NOT_IN_ALL.has(scope))
+      .map((scope) => ({ connectionId: null, scope })),
+    ...others.map((c) => ({ connectionId: c.id, scope: CONNECTOR_ALL })),
+  ];
+  for (const a of leftOut) {
+    await grantScopes(tx, orgId, a.agentId, covered, a.grantedByUserId);
+    await recordAudit(tx, {
+      orgId,
+      actor: { type: "person", id: actorId },
+      action: "agent.access_changed",
+      target: { type: "agent", id: a.agentId },
+      details: {
+        connectionId: connection.id,
+        label: auditLabel({ ownerUserId: null, accountLabel: null, ...connection }),
+        level: "none",
       },
     });
   }
