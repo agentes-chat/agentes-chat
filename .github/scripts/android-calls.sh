@@ -70,14 +70,18 @@ press() {
     under) adb shell input tap $(($4 / 2)) $(($3 + $4 * 3 / 10)) ;;
   esac
 }
+# The log so far kept, and begun anew.
+log_anew() {
+  adb logcat -d -v time '*:W' ReactNativeJS:V 2>&1 | grep -v 'rn-webrtc.*getStats' >> "$out/calls-log.txt" || true
+  adb logcat -c
+}
 # The app from nothing, in Northwind, joining the call by its link.
 join() {
-  adb logcat -d -v time '*:W' ReactNativeJS:V >> "$out/calls-log.txt" 2>&1 || true
   call="north_${launch}_$1"
   adb shell am force-stop "$pkg"
   key 224
   adb shell wm dismiss-keyguard
-  adb logcat -c
+  log_anew
   open "link?org=$north&to=/"
   sleep 15
   open "call/$call?answer=1"
@@ -106,8 +110,34 @@ shade() {
 reads() { lines get | wc -l | tr -d ' '; }
 noticed() { adb shell dumpsys notification --noredact | grep -cE "String \\($1\\)|\"$1\" ->" || true; }
 
+# Presses what says exactly this, on a screen that holds still.
+press_words() {
+  adb shell "rm -f /sdcard/w.xml; uiautomator dump /sdcard/w.xml" > /dev/null 2>&1
+  at=$(adb exec-out cat /sdcard/w.xml | tr '>' '\n' | grep 'clickable="true"' | grep -E "(text|content-desc)=\"$1\"" | head -1 |
+    sed -E 's/.*bounds="\[([0-9]+),([0-9]+)\]\[([0-9]+),([0-9]+)\]".*/\1 \2 \3 \4/')
+  # shellcheck disable=SC2086
+  set -- "$1" $at
+  if [ $# = 5 ]; then adb shell input tap $((($2 + $4) / 2)) $((($3 + $5) / 2)); else echo "no \"$1\" to press" >> "$said"; fi
+}
+# The call $call rings on the locked phone, and Answer is pressed there.
+answer_locked() {
+  adb shell "am start -a android.intent.action.VIEW -d 'agentesring://start?after=6&name=Ada&kind=agent&org=$north&call=$call'" > /dev/null
+  sleep 2
+  key 223
+  sleep 9
+  shot answer
+  press_words Answer
+}
+
 adb root > /dev/null 2>&1
 adb wait-for-device
+
+# With "sound": where the call sounds instead (android-call-sound.sh).
+if [ "${3:-}" = sound ]; then
+  # shellcheck source=/dev/null
+  . "$(dirname "$0")/android-call-sound.sh"
+  exit $((failures > 0))
+fi
 
 # It goes on away from the app, with nobody touching the phone, until it asks whether they are still there.
 join ada_rings
@@ -243,19 +273,9 @@ row 'hung up on the locked phone: no notification' "$(service)" -eq 0
 
 # Answered on the locked phone with the app closed, then opened from its notification.
 adb shell am force-stop "$pkg"
-adb logcat -c
+log_anew
 call="north_${launch}_ada_rings"
-adb shell "am start -a android.intent.action.VIEW -d 'agentesring://start?after=6&name=Ada&kind=agent&org=$north&call=$call'" > /dev/null
-sleep 2
-key 223
-sleep 9
-shot answer
-adb shell "rm -f /sdcard/w.xml; uiautomator dump /sdcard/w.xml" > /dev/null 2>&1
-at=$(adb exec-out cat /sdcard/w.xml | tr '>' '\n' | grep 'clickable="true"' | grep -E '(text|content-desc)="Answer"' | head -1 |
-  sed -E 's/.*bounds="\[([0-9]+),([0-9]+)\]\[([0-9]+),([0-9]+)\]".*/\1 \2 \3 \4/')
-# shellcheck disable=SC2086
-set -- $at
-if [ $# = 4 ]; then adb shell input tap $((($1 + $3) / 2)) $((($2 + $4) / 2)); else echo "no Answer to press" >> "$said"; fi
+answer_locked
 sleep 20
 shot answered
 row 'answered on the locked phone, 60 s: beats' "$(beats_in 60)" -ge 5
@@ -284,6 +304,6 @@ row "couldn't reconnect, away: ended" "$(service)" -eq 0
 row "couldn't reconnect, away: said" "$(noticed 'Call ended')" -ge 1
 
 adb shell am force-stop "$pkg"
-adb logcat -d -v time '*:W' ReactNativeJS:V >> "$out/calls-log.txt" 2>&1 || true
+log_anew
 adb logcat -b crash -d > "$out/calls-crash.txt" 2>&1 || true
 exit $((failures > 0))

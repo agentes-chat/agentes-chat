@@ -21,13 +21,14 @@ import java.util.Collections
 
 /**
  * Where a call's sound can go and where it is, as the phone itself says (`sound`, and `onSound` while something
- * listens), the screen that goes dark at the ear (`nearEar`), and the app's own short sounds played as the call's
- * (`play`). Which output it goes to is chosen through the call library alone, which owns the call's audio mode: a
- * second owner would fight it.
+ * listens), whether the phone is on a call of its own (`otherCall`, and `onOtherCall`), the screen that goes dark at the
+ * ear (`nearEar`), and the app's own short sounds played as the call's (`play`). Which output it goes to is chosen
+ * through the call library alone, which owns the call's audio mode: a second owner would fight it.
  */
 class CallAudioModule : Module() {
   private val main = Handler(Looper.getMainLooper())
   private var stopWatching: (() -> Unit)? = null
+  private var stopWatchingCalls: (() -> Unit)? = null
   private var ear: PowerManager.WakeLock? = null
   /** Held until each one ends: the system stops a player nothing holds any more. */
   private val playing = Collections.synchronizedSet(mutableSetOf<MediaPlayer>())
@@ -40,19 +41,26 @@ class CallAudioModule : Module() {
   override fun definition() = ModuleDefinition {
     Name("CallAudio")
 
-    Events("onSound")
+    Events("onSound", "onOtherCall")
 
-    OnStartObserving { watch() }
+    OnStartObserving("onSound") { watch() }
 
-    OnStopObserving { unwatch() }
+    OnStopObserving("onSound") { unwatch() }
+
+    OnStartObserving("onOtherCall") { watchCalls() }
+
+    OnStopObserving("onOtherCall") { unwatchCalls() }
 
     OnDestroy {
       unwatch()
+      unwatchCalls()
       nearEar(false)
       synchronized(playing) { playing.toList() }.forEach(::done)
     }
 
     Function("sound") { sound() }
+
+    Function("otherCall") { isPhoneCall(audio.mode) }
 
     Function("nearEar") { on: Boolean -> nearEar(on) }
 
@@ -110,7 +118,8 @@ class CallAudioModule : Module() {
     // with the ear then, wherever the call was: the last word holds until the mode is the call's again. The listener
     // says it: `getMode` answers as if it were taken back in any moment of silence.
     var calling = true
-    val tell = Runnable { if (calling) sendEvent("onSound", sound()) }
+    // In a phone call it is the phone's own app that moves the sound.
+    val tell = Runnable { if (calling && !isPhoneCall(audio.mode)) sendEvent("onSound", sound()) }
     // The library chooses the new output only after it heard the same news.
     val soon = {
       main.removeCallbacks(tell)
@@ -156,6 +165,41 @@ class CallAudioModule : Module() {
   private fun unwatch() {
     stopWatching?.invoke()
     stopWatching = null
+  }
+
+  /** Answered, not yet as it rings: only then does the phone's own call take the microphone. */
+  private fun isPhoneCall(mode: Int) = mode == AudioManager.MODE_IN_CALL
+
+  private fun watchCalls() {
+    if (stopWatchingCalls != null) return
+    val audio = audio
+    var on = isPhoneCall(audio.mode)
+    val hear = { mode: Int ->
+      if (isPhoneCall(mode) != on) {
+        on = !on
+        sendEvent("onOtherCall", mapOf("on" to on))
+      }
+    }
+    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+      val listener = AudioManager.OnModeChangedListener { hear(it) }
+      audio.addOnModeChangedListener(context.mainExecutor, listener)
+      stopWatchingCalls = { audio.removeOnModeChangedListener(listener) }
+      return
+    }
+    // Before version 12 Android says nothing of it.
+    val look = object : Runnable {
+      override fun run() {
+        hear(audio.mode)
+        main.postDelayed(this, LOOK_MS)
+      }
+    }
+    main.post(look)
+    stopWatchingCalls = { main.removeCallbacks(look) }
+  }
+
+  private fun unwatchCalls() {
+    stopWatchingCalls?.invoke()
+    stopWatchingCalls = null
   }
 
   private fun nearEar(on: Boolean) {
@@ -207,5 +251,6 @@ class CallAudioModule : Module() {
   private companion object {
     const val SETTLE_MS = 300L
     const val MODE_FIRST_MS = 100L
+    const val LOOK_MS = 1_000L
   }
 }
