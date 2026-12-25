@@ -2,6 +2,7 @@ import type { Message } from "@agenteschat/client";
 import { foldTalk, TALK_LINE_CHARS, talksToAgent } from "@agenteschat/client/lib/agent-talk";
 import { callRecapOf } from "@agenteschat/client/lib/call-card";
 import { mentionsReader } from "@agenteschat/client/lib/everyone";
+import { forwardedOf } from "@agenteschat/client/lib/forward";
 import { workAnchorBody } from "@agenteschat/client/lib/long-work";
 import { hasWideBlock } from "@agenteschat/client/lib/markdown";
 import { serverBody } from "@agenteschat/client/lib/message-body";
@@ -73,7 +74,9 @@ export function rowWordsOf(m: Message, t: TFunction, language: string, names: bo
 /** Whether a row's words hold a table or code (`hasWideBlock`), worked out once for them. */
 export function rowWideOf(m: Message, t: TFunction, language: string, names: boolean): boolean {
   const entry = keptFor(m, t, language, names);
-  entry.wide ??= Boolean(entry.words.body) && hasWideBlock(entry.words.body);
+  entry.wide ??= [entry.words.body, forwardedOf(m.meta)?.body].some(
+    (text) => Boolean(text) && hasWideBlock(text ?? ""),
+  );
   return entry.wide;
 }
 
