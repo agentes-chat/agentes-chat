@@ -85,10 +85,12 @@ export function looksLikeApiKey(text: string): FoundKey | null {
   return null;
 }
 
+/** `text` as it is, with each key-shaped token put as `mark`. */
+export const maskApiKeys = (text: string, mark: string) =>
+  text.replace(KEY_SHAPES, (all, before: string, token: string) => (random(token) ? `${before}${mark}` : all));
+
 /** `text` with its key-shaped tokens taken out ("Tirar do texto"), or each put as `mark`. */
-export function withoutApiKeys(text: string, mark = ""): string {
-  return text
-    .replace(KEY_SHAPES, (all, before: string, token: string) => (random(token) ? `${before}${mark}` : all))
+export const withoutApiKeys = (text: string, mark = "") =>
+  maskApiKeys(text, mark)
     .replace(/[ \t]{2,}/g, " ")
     .trim();
-}

@@ -1185,6 +1185,71 @@ export async function clearIssueNotifications(deps: NotificationDeps, orgId: str
 }
 
 /**
+ * A message was edited or deleted: what people's inboxes quote of it says what it says now, the done ones too. `text`
+ * and `quote` null (deleted): the items about it alone go, and one that stands for several messages keeps its place
+ * without the words. `keeps`: the people an edit still mentions; the others' mention goes. `labels`: in its thread, the
+ * items named by its first words (a thread with no title) go by its new ones. Never news: nothing is counted or pushed
+ * again.
+ */
+export async function requoteNotifications(
+  deps: NotificationDeps,
+  orgId: string,
+  message: { id: string; channelId: string; threadId: string | null },
+  now: { text: string | null; quote: string | null; keeps: readonly string[]; labels?: { from: string; to: string } },
+): Promise<void> {
+  const { id } = message;
+  const mentions = [`mention:${id}`, `mention:issue-comment:${id}`];
+  const alone = [...mentions, `dm:${id}`, `reaction:${id}`];
+  // By group key alone, which has an index; a merged item's is its thread's or its task's.
+  const keys = sql`${notifications.groupKey} in (select unnest(${`{${[...alone, `thread:${message.threadId ?? id}`].join(",")}}`}::text[])
+    union all select 'issue-comments:' || i.id from ${schema.issues} i
+      where i.org_id = ${orgId}::uuid and i.conversation_channel_id = ${message.channelId}::uuid
+    ${
+      now.labels
+        ? sql`union all select 'mention:' || r.id from ${schema.messages} r
+            where r.org_id = ${orgId}::uuid and r.thread_id = ${id}::uuid and cardinality(r.mentioned_user_ids) > 0`
+        : sql``
+    })`;
+  const rows = await deps.db
+    .select()
+    .from(notifications)
+    .where(and(eq(notifications.orgId, orgId), keys));
+  const counted = new Set<string>();
+  for (const r of rows) {
+    const about = r.source.messageId === id;
+    const gone =
+      about &&
+      (now.text === null
+        ? alone.includes(r.groupKey) || r.count <= 1
+        : mentions.includes(r.groupKey) && !now.keeps.includes(r.userId));
+    if (gone) {
+      await deps.db.delete(notifications).where(eq(notifications.id, r.id));
+      await publishUserEvent(deps.pubsub, orgId, r.userId, { type: "notification.removed", id: r.id });
+      counted.add(r.userId);
+      continue;
+    }
+    const { text: _, quote: __, media, meta, ...rest } = r.latest;
+    const latest = !about
+      ? r.latest
+      : now.text === null
+        ? rest
+        : r.kind === "reaction"
+          ? { ...r.latest, quote: now.quote }
+          : { ...rest, media, meta, text: now.text };
+    const { label, ...place } = r.source;
+    const source = now.labels && label === now.labels.from ? { ...place, label: now.labels.to } : r.source;
+    if (latest === r.latest && source === r.source) continue;
+    const [row] = await deps.db
+      .update(notifications)
+      .set({ latest: compact(latest), source: compact(source) })
+      .where(eq(notifications.id, r.id))
+      .returning();
+    if (row && !row.doneAt) await publishRow(deps, row);
+  }
+  for (const userId of counted) await publishCounts(deps, orgId, userId);
+}
+
+/**
  * A group's open notifications describe something else now (an approval card whose first waiting request was
  * decided): each person's row gets what `pick` says for them, in place (no new count, no push, same order), or
  * is resolved when `pick` has nothing left for them.

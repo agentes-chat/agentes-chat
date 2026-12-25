@@ -405,6 +405,40 @@ export const messagePins = pgTable(
 );
 
 /**
+ * What a message said before its writer edited or deleted it, and when (ADR 0334): one row per change, holding the
+ * message as it was right before it. `edit`: the earlier words, with whatever looks like a credential masked, shown to
+ * whoever reads the conversation. `delete`: everything the row held (`meta.undo`: what else went with it), for Undo and
+ * nobody's to read. `restore`: only that it came back. Deleted words are erased after 30 days
+ * (`pruneMessageVersions`). `message_created_at` is the message's partition key; no foreign key to the partitioned
+ * `messages`.
+ */
+export const messageVersions = pgTable(
+  "message_versions",
+  {
+    id: uuid()
+      .primaryKey()
+      .$defaultFn(() => Bun.randomUUIDv7()),
+    orgId: uuid().notNull(),
+    channelId: uuid().notNull(),
+    messageId: uuid().notNull(),
+    messageCreatedAt: timestamp({ withTimezone: true }).notNull(),
+    kind: text().$type<"edit" | "delete" | "restore">().notNull(),
+    body: text().notNull().default(""),
+    meta: jsonb().$type<Record<string, unknown>>().notNull().default({}),
+    byUserId: text().references(() => users.id, { onDelete: "set null" }),
+    createdAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    foreignKey({ columns: [t.orgId, t.channelId], foreignColumns: [channels.orgId, channels.id] }).onDelete("cascade"),
+    index().on(t.messageId, t.createdAt),
+    index().on(t.channelId, t.createdAt),
+    // The daily prune.
+    index("message_versions_due").on(t.createdAt).where(sql`${t.kind} <> 'edit'`),
+    check("message_versions_kind", sql`${t.kind} in ('edit', 'delete', 'restore')`),
+  ],
+);
+
+/**
  * Idempotent sends: the `clientId` a person's app gave a message it posted. A resend with the same
  * (org, person, clientId), e.g. a retry after the response was lost, gets the message already written
  * instead of a second one (and second runs). Claimed in the same statement that writes the message

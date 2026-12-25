@@ -163,6 +163,16 @@ test("from the chat: the card holds no password; saving reads it from the messag
     })
     .returning();
   if (!noted) throw new Error("no summary");
+  // What an edit or a delete kept of the address: earlier words in the body, a sealed body in the meta.
+  await f.db.insert(schema.messageVersions).values({
+    orgId: f.org.id,
+    channelId: f.general.id,
+    messageId: echoed.id,
+    messageCreatedAt: echoed.createdAt,
+    kind: "delete",
+    body: "Saved socks5://ana:s3cret@proxy.example.com:1080",
+    meta: { sealedBody: "Saved socks5://ana:s3cret@proxy.example.com:1080" },
+  });
   const ctx: ToolContext = {
     db: f.db,
     orgId: f.org.id,
@@ -206,6 +216,10 @@ test("from the chat: the card holds no password; saving reads it from the messag
   const [echo] = await f.db.select().from(schema.messages).where(eq(schema.messages.id, echoed.id));
   expect(echo?.body).toBe("Saving socks5://ana:•••@proxy.example.com:1080 now");
   expect(JSON.stringify(await f.db.select().from(schema.notifications))).not.toContain("s3cret");
+  const clean = "Saved socks5://ana:•••@proxy.example.com:1080";
+  expect(await f.db.select().from(schema.messageVersions)).toMatchObject([
+    { body: clean, meta: { sealedBody: clean } },
+  ]);
   const reindexed = (await f.db.select().from(schema.outbox)).filter((j) => j.kind === "search.index");
   expect(reindexed.map((j) => (j.payload as { sourceId: string }).sourceId)).toEqual(
     expect.arrayContaining([said.id, echoed.id, noted.id]),

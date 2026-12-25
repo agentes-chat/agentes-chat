@@ -254,6 +254,7 @@ export const RESET_ERASES = [
   "message_client_ids",
   "message_pins",
   "message_reactions",
+  "message_versions",
   "mission_decisions",
   "mission_deliveries",
   "mission_events",

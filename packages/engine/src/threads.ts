@@ -27,7 +27,7 @@ import { followsThreadSql, threadReadAtSql } from "./follows";
 import { authorIdOf } from "./integrations/author";
 import { landedAfterSql, PLACE_KEPT_MS } from "./message-place";
 import { type PreviewMeta, previewMeta, readableBody } from "./message-preview";
-import { type Message, messageView, replyExcerpt } from "./messages";
+import { DELETED_TEXT, hasRepliesSql, type Message, messageView, replyExcerpt } from "./messages";
 import { pendingCommandsSql } from "./mission-command-rules";
 import { quietNoticeSql, repliesCountSql, threadActivitySql } from "./notices";
 import { readConversationNotifications, resolveNotifications } from "./notifications";
@@ -111,6 +111,8 @@ export interface ThreadInfo {
   title: string | null;
   /** The root message's text, on one line (≤ 200 chars). */
   rootText: string;
+  /** The root was deleted and the thread goes on (ADR 0334): `rootText` only says so. */
+  rootDeleted?: true;
   rootAuthor: Actor;
   state: ThreadState;
   /**
@@ -215,11 +217,13 @@ type ThreadRow = typeof threads.$inferSelect;
  */
 async function requireThread(db: Database, userId: string, orgId: string, rootId: string) {
   const [found] = await db
-    .select({ root: messages, row: threads })
+    .select({ root: messages, row: threads, replied: sql<boolean>`${hasRepliesSql(orgId, messages.id)}` })
     .from(messages)
     .leftJoin(threads, and(eq(threads.orgId, orgId), eq(threads.rootMessageId, messages.id)))
     .where(and(eq(messages.id, rootId), eq(messages.orgId, orgId)));
-  if (!found || found.root.deletedAt || found.root.threadId) throw new NotFoundError("Thread not found");
+  // A deleted root's thread goes on while it has a reply.
+  if (!found || (found.root.deletedAt && !found.replied) || found.root.threadId)
+    throw new NotFoundError("Thread not found");
   const { channel, membership } = await requireChannelAccess(db, userId, orgId, found.root.channelId);
   return { root: found.root, row: found.row, channel, membership };
 }
@@ -307,7 +311,8 @@ async function resolveRange(
   orgId: string,
   source: Channel,
   input: { firstMessageId: string; lastMessageId: string; excludedMessageIds?: string[] },
-  options: { rootId?: string; movedIds?: string[] } = {},
+  /** `endIds`: the ends the thread already has, which may have been deleted since. */
+  options: { rootId?: string; movedIds?: string[]; endIds?: (string | null | undefined)[] } = {},
 ): Promise<Range> {
   const ends = await db
     .select()
@@ -319,7 +324,7 @@ async function resolveRange(
   const ok = (m: Message | undefined): m is Message =>
     !!m &&
     m.channelId === source.id &&
-    !m.deletedAt &&
+    (!m.deletedAt || options.endIds?.includes(m.id) === true) &&
     m.id !== options.rootId &&
     (m.threadId === null || (m.threadId === options.rootId && moved.has(m.id)));
   let first = ends.find((m) => m.id === input.firstMessageId);
@@ -643,7 +648,11 @@ export async function updateThread(
         lastMessageId: last,
         excludedMessageIds: input.excludedMessageIds ?? row?.contextExcludedMessageIds ?? [],
       },
-      { rootId: root.id, movedIds: row?.contextMovedMessageIds ?? [] },
+      {
+        rootId: root.id,
+        movedIds: row?.contextMovedMessageIds ?? [],
+        endIds: [row?.contextFirstMessageId, row?.contextLastMessageId],
+      },
     );
     await requireRangeVisible(db, orgId, channel.id, source);
   }
@@ -1025,6 +1034,7 @@ interface ThreadSqlRow {
   channel_name: string;
   channel_kind: schema.ChannelKind;
   created_at: Date | string;
+  deleted_at: Date | string | null;
   body: string;
   root_meta: Record<string, unknown> | null;
   author_type: "person" | "agent" | "app";
@@ -1318,7 +1328,7 @@ async function queryThreads(
           ${input.rootId ? sql`and w.anchor_message_id = ${input.rootId}::uuid` : sql``}
       ), listed as (
         select root.id, root.channel_id, v.name as channel_name, v.kind as channel_kind, v.joined_at, root.created_at,
-          root.body, root.meta as root_meta, root.author_type, root.author_user_id, root.author_agent_id,
+          root.deleted_at, root.body, root.meta as root_meta, root.author_type, root.author_user_id, root.author_agent_id,
           coalesce(r.reply_count, 0) as reply_count, coalesce(r.last_at, root.created_at) as last_at,
           coalesce(t.title, ${workThreadTitleSql(sql`root`)}) as title,
           coalesce(t.state, 'open') as state, t.opened_by_reply_at, t.created_by, t.closed_by, t.closed_at,
@@ -1384,7 +1394,7 @@ async function queryThreads(
         left join replies r on r.root_id = root.id
         left join ${threads} t on t.org_id = ${orgId}::uuid and t.root_message_id = root.id
         left join ${schema.missions} mi on mi.org_id = ${orgId}::uuid and mi.thread_root_id = root.id
-        where root.thread_id is null and root.deleted_at is null
+        where root.thread_id is null and (root.deleted_at is null or r.root_id is not null)
       )
       select l.*, l.needs_you_since is not null as needs_you, ${threadWorkRunsSql(orgId)} as work_runs,
         to_char(l.last_at at time zone 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.US"Z"') as cursor_at,
@@ -1478,7 +1488,8 @@ function toView(
     channelName: r.channel_name,
     channelKind: r.channel_kind,
     title: r.title,
-    rootText: replyExcerpt(readableBody(r.body, r.root_meta)),
+    rootText: r.deleted_at ? DELETED_TEXT : replyExcerpt(readableBody(r.body, r.root_meta)),
+    ...(r.deleted_at ? { rootDeleted: true as const } : {}),
     rootAuthor: { type: r.author_type, id: r.author_type === "person" ? r.author_user_id : r.author_agent_id },
     state: r.state ?? "open",
     openedByReplyAt: isoOrNull(r.opened_by_reply_at ?? null),
@@ -1577,6 +1588,7 @@ export async function getThread(db: Database, actorId: string, orgId: string, ro
       channel_name: channel.name,
       channel_kind: channel.kind as schema.ChannelKind,
       created_at: root.createdAt,
+      deleted_at: root.deletedAt,
       body: root.body,
       root_meta: root.meta,
       author_type: root.authorType,
@@ -1789,7 +1801,7 @@ export async function countWaitingThreads(db: Database, userId: string, orgId: s
       )
       select count(*)::int as n from (select w.root_id from waiting w
         join ${messages} root on root.id = w.root_id and root.org_id = ${orgId}::uuid and root.thread_id is null
-          and root.deleted_at is null
+          and (root.deleted_at is null or ${hasRepliesSql(orgId, sql`root.id`)})
         join visible v on v.id = root.channel_id
         left join ${threads} t on t.org_id = ${orgId}::uuid and t.root_message_id = root.id
         where coalesce(t.state, 'open') <> 'archived'

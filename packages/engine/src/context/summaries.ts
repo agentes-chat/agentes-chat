@@ -10,6 +10,9 @@ import {
   inArray,
   isNull,
   lt,
+  ne,
+  or,
+  type SQL,
   schema,
   sql,
 } from "@agenteschat/db";
@@ -24,6 +27,7 @@ import { ownTyped } from "../message-origin";
 import type { Message } from "../messages";
 import { cheapModelForOrg } from "../router";
 import { createLlmScheduleReader, type ScheduleReader } from "../schedule-reader";
+import { indexAgain } from "../search";
 import type { ToolLabelWriter } from "../tool-label-words";
 import { neutralizeUntrusted } from "../untrusted";
 import { isPersonalWorkspace } from "../workspace-mode";
@@ -284,6 +288,48 @@ export async function currentPeriodSummary(db: Database, orgId: string, channelI
   return row ?? null;
 }
 
+/**
+ * Archives the summaries `which` picks, which hold words that are gone, and empties every version there is: an agent
+ * opens an archived one by its id (`expand`). They cover nothing then, or an empty one could stand in for a later one
+ * (`anchoredThreadSummary`). A thread's and a week's are written again from what is left.
+ */
+export async function forgetSummaries(tx: Executor, orgId: string, which: SQL | undefined) {
+  const forgotten = await tx
+    .update(contextItems)
+    .set({ status: "archived", title: "", content: "", coversUntil: null, updatedAt: new Date() })
+    .where(
+      and(
+        eq(contextItems.orgId, orgId),
+        ne(contextItems.content, ""),
+        inArray(contextItems.kind, ["thread_summary", "period_summary"]),
+        which,
+      ),
+    )
+    .returning({ id: contextItems.id });
+  const ids = forgotten.map((i) => i.id);
+  await indexAgain(tx, orgId, "context_item", ids, true);
+}
+
+/** `forgetSummaries` for a message edited, deleted or brought back: its thread's, and the weeks' that covered it. */
+export const forgetSummariesOf = (
+  tx: Executor,
+  m: Pick<Message, "id" | "orgId" | "channelId" | "threadId" | "createdAt">,
+) =>
+  forgetSummaries(
+    tx,
+    m.orgId,
+    or(
+      and(eq(contextItems.kind, "thread_summary"), eq(contextItems.scopeId, m.threadId ?? m.id)),
+      and(
+        eq(contextItems.kind, "period_summary"),
+        eq(contextItems.scopeId, m.channelId),
+        gte(contextItems.coversUntil, m.createdAt),
+        // A week's summary reads seven days back; one more for the night it is written.
+        lt(contextItems.createdAt, new Date(m.createdAt.getTime() + 8 * 86_400_000)),
+      ),
+    ),
+  );
+
 interface ThreadSummaryOptions {
   minMessages?: number;
   force?: boolean;
@@ -502,18 +548,27 @@ export async function ensurePeriodSummary(
     coversUntil: last.createdAt,
   };
   if (!item.content) return existing ?? null;
-  const emails = rows.filter((m) => m.authorType === "app").map((m) => m.id);
   return deps.db.transaction(async (tx) => {
-    // One moved to Spam while the model wrote: its words are in here. Held, so that a move that comes now waits, and
-    // finds this summary to archive.
-    if (emails.length > 0) {
-      const still = await tx
-        .select({ id: messages.id })
-        .from(messages)
-        .where(and(eq(messages.orgId, orgId), inArray(messages.id, emails), isNull(messages.deletedAt)))
-        .for("share");
-      if (still.length < emails.length) return null;
-    }
+    // One edited, deleted or moved to Spam while the model wrote: its words are in here. Held, so that a change that
+    // comes now waits, and finds this summary to archive.
+    const still = await tx
+      .select({ id: messages.id, editedAt: messages.editedAt })
+      .from(messages)
+      .where(
+        and(
+          eq(messages.orgId, orgId),
+          gte(messages.createdAt, period.from),
+          lt(messages.createdAt, period.to),
+          inArray(
+            messages.id,
+            rows.map((m) => m.id),
+          ),
+          isNull(messages.deletedAt),
+        ),
+      )
+      .for("share");
+    const edited = new Map(still.map((m) => [m.id, m.editedAt?.getTime()]));
+    if (rows.some((m) => !edited.has(m.id) || edited.get(m.id) !== m.editedAt?.getTime())) return null;
     return existing ? supersede(tx, existing, item) : insertContextItem(tx, item);
   });
 }

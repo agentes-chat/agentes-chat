@@ -14,7 +14,7 @@ import { bodyCode } from "./run-tools";
 import { enqueueIndex } from "./search";
 import type { ToolContext, ToolDefinition, ToolOutput } from "./tools/types";
 
-const { agentRuns, contextItems, machines, messages, notifications } = schema;
+const { agentRuns, contextItems, machines, messages, messageVersions, notifications } = schema;
 
 export const OFFER_PROXY_TOOL = "offer_proxy";
 export const PROXY_CARD = "action_proxy";
@@ -223,6 +223,22 @@ export async function saveProxyFromCard(deps: AgentProxyDeps, actorId: string, o
         await enqueueIndex(deps.db, { orgId, kind: "message", sourceId: m.id });
         if (deps.pubsub) await publishMessageCreated(deps.pubsub, messageView(m)).catch(() => {});
       }
+      // What they said before an edit, or hold for the Undo of a delete.
+      const inJson = JSON.stringify(typed).slice(1, -1);
+      await deps.db
+        .update(messageVersions)
+        .set({
+          body: sql`replace(${messageVersions.body}, ${typed}, ${`:${HIDDEN}@`})`,
+          meta: sql`replace(${messageVersions.meta}::text, ${inJson}, ${`:${HIDDEN}@`})::jsonb`,
+        })
+        .where(
+          and(
+            eq(messageVersions.orgId, orgId),
+            eq(messageVersions.channelId, source.channelId),
+            gte(messageVersions.createdAt, since),
+            sql`(strpos(${messageVersions.body}, ${typed}) > 0 or strpos(${messageVersions.meta}::text, ${inJson}) > 0)`,
+          ),
+        );
       // A thread's summary or a note written from those messages: runs would keep showing it, and an older summary
       // version can stay the one shown while the history's anchor holds (ADR 0050).
       const noted = await deps.db
@@ -238,7 +254,6 @@ export async function saveProxyFromCard(deps: AgentProxyDeps, actorId: string, o
         .returning({ id: contextItems.id });
       for (const c of noted) await enqueueIndex(deps.db, { orgId, kind: "context_item", sourceId: c.id });
       // In stored transcripts and an inbox row's quote the password is a JSON string's contents.
-      const inJson = JSON.stringify(typed).slice(1, -1);
       await deps.db
         .update(agentRuns)
         .set({ transcript: sql`replace(${agentRuns.transcript}::text, ${inJson}, ${`:${HIDDEN}@`})::jsonb` })

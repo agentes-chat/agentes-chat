@@ -45,7 +45,7 @@ import { openOrg } from "./standing";
 import { adminChannelSql, fileSeenSql, fileSharedSql, taskSeenSql } from "./task-access";
 import { visibleWikiPageIds } from "./wiki-links";
 
-const { messages, channelMembers, channels, contextItems, organizationMembers, routines } = schema;
+const { messages, channelMembers, channels, contextItems, organizationMembers, routines, searchDocuments } = schema;
 
 export interface SearchDeps {
   db: Database;
@@ -108,6 +108,13 @@ export async function enqueueIndex(tx: Executor, input: { orgId: string; kind: S
     kind: "search.index",
     payload: { kind: input.kind, sourceId: input.sourceId },
   });
+}
+
+/** `enqueueIndex` for several. `gone`: out of the index with the caller's change, not after it (the jobs see to an index kept elsewhere). */
+export async function indexAgain(tx: Executor, orgId: string, kind: SearchKind, ids: string[], gone: boolean) {
+  if (gone && ids.length > 0)
+    await tx.delete(searchDocuments).where(and(eq(searchDocuments.kind, kind), inArray(searchDocuments.sourceId, ids)));
+  for (const id of ids) await enqueueIndex(tx, { orgId, kind, sourceId: id });
 }
 
 /** Job `search.index`: builds the document (or removes it), embeds it if possible, upserts. */

@@ -172,8 +172,13 @@ export interface MessageView {
   /** Only as just written: the parts of an agent's text too long for one message, posted ahead of this, its last. */
   before?: MessageView[];
   createdAt: string;
-  /** When its words last changed: a routine's post of the day that was added to (`hand_off`). Null: as it was posted. */
+  /**
+   * When its words last changed: its writer edited it (its earlier ones: `messageVersions`), or a routine's post of the
+   * day was added to (`hand_off`). Null: as it was posted.
+   */
   editedAt: string | null;
+  /** It was deleted and its thread goes on (ADR 0334): no words and nothing it carried, only who wrote it and when. */
+  deleted?: true;
 }
 
 export interface ReactionCount {
@@ -212,7 +217,7 @@ export interface ReplyRef {
   excerpt: string;
   /** The quoted message's GIF, sticker (ADR 0091) or voice (ADR 0100): a quote of one with no text still says what it was. */
   mediaKind?: MessageMedia["kind"] | "voice";
-  /** The original is gone (`withGoneQuotes`, when listed): its words and author go with it. */
+  /** The original is gone: its words and author go with it. */
   deleted?: true;
 }
 
@@ -253,8 +258,37 @@ export interface MessagePayer {
   owner: string | null;
 }
 
+/** What a deleted message says where an app has no words of its own for `deleted`. */
+export const DELETED_TEXT = "Message deleted";
+
+/** A deleted message (ADR 0334), shown only where its thread goes on without it: who wrote it and when, no more. */
+const deletedView = (m: Message): MessageView => ({
+  id: m.id,
+  channelId: m.channelId,
+  threadId: m.threadId,
+  author: { type: m.authorType, id: authorIdOf(m) },
+  body: DELETED_TEXT,
+  mentionedAgentIds: [],
+  mentionedUserIds: [],
+  agentRunId: m.agentRunId,
+  meta: {},
+  clientId: null,
+  deleted: true,
+  createdAt: m.createdAt.toISOString(),
+  editedAt: null,
+});
+
+/**
+ * SQL: a message of `orgId` has a reply still there, so its thread goes on when it is deleted. A scalar read, not an
+ * `exists`: after an `or`, Postgres may answer that one by hashing every reply of the server.
+ */
+export const hasRepliesSql = (orgId: string, id: SQL | typeof messages.id) =>
+  sql`(select true from ${messages} lr where lr.org_id = ${orgId}::uuid and lr.thread_id = ${id}
+    and lr.deleted_at is null limit 1) is not null`;
+
 /** A message as the people who read its conversation see it: a sealed one with its words (`unsealed`, ADR 0190). */
 export const messageView = (stored: PostedMessage): MessageView => {
+  if (stored.deletedAt) return deletedView(stored);
   const m = unsealed(stored);
   const liveRef = liveRefOf(m.meta);
   return {
@@ -606,7 +640,7 @@ export function parseChannelNames(body: string): string[] {
  * posted in it: `meta` reaches every reader, and only then are they all its members. Elsewhere its members' apps
  * match the channel by its current name.
  */
-function channelRefsSql(orgId: string, channelId: string, names: string[]) {
+export function channelRefsSql(orgId: string, channelId: string, names: string[]) {
   // Names hold letters, digits, - and _ (`CHANNEL_REF`): safe as an array literal.
   return sql`coalesce((select jsonb_build_object('channelRefs', jsonb_object_agg(c.name, c.id)) from ${channels} c
       where c.org_id = ${orgId}::uuid and c.kind = 'channel' and c.name = any(${`{${names.join(",")}}`}::text[])
@@ -1661,7 +1695,7 @@ export async function sentWithClientId(db: Executor, orgId: string, userId: stri
   if (!claim) return null;
   const message = await getMessage(db, orgId, claim.messageId);
   // Claimed, but the message is gone: it was sent; never write it twice.
-  if (!message) throw new ConflictError("This message was already sent", "message.already_sent");
+  if (!message || message.deletedAt) throw new ConflictError("This message was already sent", "message.already_sent");
   return message;
 }
 
@@ -2307,7 +2341,7 @@ async function resolveMedia(
 }
 
 /** Quoted messages with their authors' names, by id or by the work the request started. */
-async function quotedRows(db: Executor, orgId: string, source: string[] | { workId: string }) {
+export async function quotedRows(db: Executor, orgId: string, source: string[] | { workId: string }) {
   const match = Array.isArray(source)
     ? inArray(messages.id, source)
     : inArray(
@@ -2338,7 +2372,7 @@ async function quotedRows(db: Executor, orgId: string, source: string[] | { work
     .leftJoin(agents, eq(agents.id, messages.authorAgentId))
     .where(and(match, eq(messages.orgId, orgId)));
 }
-type QuotedRow = Awaited<ReturnType<typeof quotedRows>>[number];
+export type QuotedRow = Awaited<ReturnType<typeof quotedRows>>[number];
 
 /**
  * A message one here may quote: live, somebody's words (not a missed call's line), of this channel and, from a thread,
@@ -2431,6 +2465,10 @@ export interface QuoteRef {
         threadId: string | null;
         author: ReplyRef["author"];
         authorName: string;
+        /** Its writer changed it since, and it no longer says the passage. */
+        editedSince?: true;
+        /** It was deleted since. The passage stays: it is in the words of whoever quoted it. */
+        deleted?: true;
       }
     | { kind: "file"; artifactId: string; title: string };
 }
@@ -2441,6 +2479,54 @@ export const QUOTE_TEXT_CHARS = 1000;
 
 /** Words alone, for "is this passage in that message": its marks, spaces and case don't count. */
 const bareWords = (text: string) => text.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, "");
+
+/** Whether `words` hold the quoted passage, as the apps show them (a link by its words) or as written. */
+const holdsPassage = (words: string, passage: string) => {
+  const said = bareWords(passage);
+  return [plainLine(words), words].some((w) => bareWords(w).includes(said));
+};
+
+/** `meta.quotes` of a message whose own words are now `body`: the passages it still quotes. */
+export const quotesKept = (quotes: QuoteRef[], body: string) => quotes.filter((q) => holdsPassage(body, q.text));
+
+/**
+ * What a message says of the one it answers or quotes, written again from that one as it is now (null: gone): the
+ * reply's line, and which passages it still says. Undefined: nothing here names it, or nothing changed.
+ */
+export function copiesOf(
+  meta: { replyTo?: unknown; quotes?: unknown },
+  sourceId: string,
+  source: QuotedRow | null | undefined,
+): { replyTo?: ReplyRef; quotes?: QuoteRef[] } | undefined {
+  const live = source && !source.deletedAt ? source : null;
+  const reply = meta.replyTo as ReplyRef | null | undefined;
+  const quotes = Array.isArray(meta.quotes) ? (meta.quotes as QuoteRef[]) : [];
+  const next: { replyTo?: ReplyRef; quotes?: QuoteRef[] } = {};
+  if (reply?.messageId === sourceId) next.replyTo = live ? replyRefOf(live) : goneReply(reply);
+  if (quotes.some((q) => q.source.kind === "message" && q.source.messageId === sourceId)) {
+    next.quotes = quotes.map((q) => {
+      if (q.source.kind !== "message" || q.source.messageId !== sourceId) return q;
+      const { editedSince: _, deleted: __, ...from } = q.source;
+      const changed = !live
+        ? { deleted: true as const }
+        : holdsPassage(readableBody(live.body, live.meta), q.text)
+          ? {}
+          : { editedSince: true as const };
+      return { ...q, source: { ...from, ...changed } };
+    });
+  }
+  const same =
+    (!next.replyTo || Bun.deepEquals(next.replyTo, reply)) && (!next.quotes || Bun.deepEquals(next.quotes, quotes));
+  return same ? undefined : next;
+}
+
+/** A reply's line once the message it answers is gone: only which one it was. */
+const goneReply = ({ mediaKind: _, ...ref }: ReplyRef): ReplyRef => ({
+  ...ref,
+  authorName: "",
+  excerpt: "",
+  deleted: true,
+});
 
 /**
  * The sources of the passages quoted in a message, checked: a message one may quote here (`quotableHere`) whose words
@@ -2472,10 +2558,7 @@ async function quoteRefsFor(
     if (q.messageId) {
       const row = byId.get(q.messageId);
       if (!quotableHere(row, channel.id, threadId)) return [];
-      // As the apps show it (a link by its words) or as written.
-      const words = readableBody(row.body, row.meta);
-      const said = bareWords(q.text);
-      if (![plainLine(words), words].some((w) => bareWords(w).includes(said))) return [];
+      if (!holdsPassage(readableBody(row.body, row.meta), q.text)) return [];
       return [
         { text: q.text, source: { kind: "message", messageId: row.id, threadId: row.threadId, ...quotedAuthor(row) } },
       ];
@@ -2638,12 +2721,20 @@ export async function listMessages(
       .limit(limit);
     return withReceipts(db, orgId, [root, ...replies.reverse()], root);
   }
-  const top = and(scope, isNull(messages.threadId));
+  // A deleted message stays in its place while its thread goes on (`deletedView`).
+  const top = and(
+    eq(messages.orgId, orgId),
+    eq(messages.channelId, channelId),
+    isNull(messages.threadId),
+    or(isNull(messages.deletedAt), hasRepliesSql(orgId, messages.id)),
+  );
   let rows: Message[];
   if (options.around) {
-    const target = await getMessage(db, orgId, options.around);
-    if (!target || target.channelId !== channelId || target.threadId || target.deletedAt)
-      throw new NotFoundError("Message not found");
+    const [target] = await db
+      .select()
+      .from(messages)
+      .where(and(top, eq(messages.id, options.around)));
+    if (!target) throw new NotFoundError("Message not found");
     const at = target.createdAt;
     const half = Math.floor(limit / 2);
     const [before, after] = await Promise.all([
@@ -2920,6 +3011,7 @@ async function withReceipts(db: Database, orgId: string, list: Message[], root?:
     ]);
   return list.map((m, i) => {
     const view = messageView(m);
+    if (view.deleted) return view;
     const wikiItem = wikiLinked[i];
     const artItem = deletedArts[i];
     const quote = view.meta.replyTo as ReplyRef | undefined;
@@ -2929,10 +3021,7 @@ async function withReceipts(db: Database, orgId: string, list: Message[], root?:
       meta = { ...meta };
       if (wikiItem && wikiItem !== m) meta.wikiLinks = wikiItem.meta.wikiLinks;
       if (artItem && artItem !== m) meta.artifacts = artItem.meta.artifacts;
-      if (goneQuote && quote) {
-        const { mediaKind: _gone, ...kept } = quote;
-        meta.replyTo = { ...kept, authorName: "", excerpt: "", deleted: true };
-      }
+      if (goneQuote && quote) meta.replyTo = goneReply(quote);
     }
     const runUsage = m.agentRunId ? usage.get(m.agentRunId) : undefined;
     const reacted = reactions.get(m.id);
