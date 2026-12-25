@@ -7060,6 +7060,10 @@
       "planModelDropped": "{{model}} zniknął z {{plan}}. <b>{{name}}</b> używa {{runs}}, dopóki nie wybierzesz innego modelu.",
       "audienceNarrowed": "Teraz tylko ty możesz rozmawiać z <b>{{name}}</b>: plan innej osoby został odłączony, a twój odpowiada tylko tobie.",
       "routineWaitingPlan": "<b>{{name}}</b> czeka na odnowienie limitu planu, by uruchomić rutynę",
+      "routineWaitingPlanAt_one": "{{count}} rutyna czeka, aż {{plan}} wróci {{when}}",
+      "routineWaitingPlanAt_few": "{{count}} rutyny czekają, aż {{plan}} wróci {{when}}",
+      "routineWaitingPlanAt_many": "{{count}} rutyn czeka, aż {{plan}} wróci {{when}}",
+      "routineWaitingPlanAt_other": "{{count}} rutyny czeka, aż {{plan}} wróci {{when}}",
       "planResetUnknown": "{{plan}} nie podaje, kiedy odnowi się limit. Praca <b>{{name}}</b> nadal czeka.",
       "catchUpClosed_one": "<b>{{name}}</b> wrócił i pominął {{count}} rozmowę, która nie wymagała odpowiedzi",
       "catchUpClosed_few": "<b>{{name}}</b> wrócił i pominął {{count}} rozmowy, które nie wymagały odpowiedzi",
@@ -10556,6 +10560,16 @@
     "activity": "Aktywność",
     "noActivity": "Jeszcze nic.",
     "discussion": "Dyskusja",
+    "idle": {
+      "chip_one": "Bez zmian od {{count}} dnia",
+      "chip_few": "Bez zmian od {{count}} dni",
+      "chip_many": "Bez zmian od {{count}} dni",
+      "chip_other": "Bez zmian od {{count}} dnia",
+      "count_one": "bez zmian: {{count}}",
+      "count_few": "bez zmian: {{count}}",
+      "count_many": "bez zmian: {{count}}",
+      "count_other": "bez zmian: {{count}}"
+    },
     "unreadElsewhere_one": "{{count}} zadania z nieprzeczytanymi wiadomościami tu nie widać.",
     "unreadElsewhere_few": "{{count}} zadań z nieprzeczytanymi wiadomościami tu nie widać.",
     "unreadElsewhere_many": "{{count}} zadań z nieprzeczytanymi wiadomościami tu nie widać.",
@@ -12783,6 +12797,10 @@
     "delete": "Usuń",
     "saved": "Zapisano wydarzenie.",
     "grid": "Siatka kalendarza",
+    "external": {
+      "open": "Otwórz w Google Calendar",
+      "reconnect": "Połącz ponownie Google Calendar"
+    },
     "location": "Miejsce",
     "series": {
       "editTitle": "Zmień wydarzenie cykliczne",
@@ -18157,6 +18175,7 @@
       "list_calendars": "Wyświetl kalendarze",
       "events_list": "Wyświetl wydarzenia",
       "list_events": "Wyświetl wydarzenia",
+      "get_event": "Zobacz wydarzenie",
       "find_event": "Znajdź wydarzenie",
       "events_get": "Zobacz wydarzenie",
       "find_free_slots": "Znajdź wolne terminy",
@@ -18744,7 +18763,10 @@
       "picked_other": "Wybrano {{count}} agenta",
       "done": "Gotowe",
       "levelOf": "Dostęp: {{name}}",
-      "all": "Zaznacz wszystkie"
+      "all": "Zaznacz wszystkie",
+      "every": "Wszyscy",
+      "allLevel": "Dostęp: wszyscy wybrani",
+      "mixed": "Różne"
     },
     "adjust": "Dostosuj",
     "opening": "Otwieranie strony {{name}}…",
@@ -20071,7 +20093,8 @@
       "accessInvalid": "Nie udało się zapisać tego dostępu. Sprawdź, kto go widzi i kto go edytuje, i spróbuj ponownie."
     },
     "drive": {
-      "folderIntoItself": "Folder nie może trafić do samego siebie ani do folderu w środku."
+      "folderIntoItself": "Folder nie może trafić do samego siebie ani do folderu w środku.",
+      "zipTooBig": "Za dużo na jedno pobieranie. Wybierz mniej."
     },
     "live": {
       "readOnly": "Ten plik jest teraz tylko do odczytu, więc nie można go zmienić.",
@@ -24247,6 +24270,10 @@
     "list_events": {
       "label": "Zobacz kalendarz",
       "description": "Wyświetla wydarzenia."
+    },
+    "get_event": {
+      "label": "Zobacz wydarzenie",
+      "description": "Odczytuje miejsce lub link do spotkania i opis wydarzenia."
     },
     "find_free_time": {
       "label": "Znajdź wolny czas",

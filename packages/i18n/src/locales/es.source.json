@@ -16100,6 +16100,12 @@
   "notifications.what.routineWaitingPlan": {
     "value": "<b>{{name}}</b> is waiting for its plan to reset to run a routine"
   },
+  "notifications.what.routineWaitingPlanAt": {
+    "value": {
+      "one": "{{count}} routine is waiting for {{plan}} to come back {{when}}",
+      "other": "{{count}} routines are waiting for {{plan}} to come back {{when}}"
+    }
+  },
   "notifications.what.planResetUnknown": {
     "value": "{{plan}} didn't say when its limit resets. <b>{{name}}</b>'s work is still waiting."
   },
@@ -23955,6 +23961,18 @@
   "issues.discussion": {
     "value": "Discussion"
   },
+  "issues.idle.chip": {
+    "value": {
+      "one": "Idle for {{count}} day",
+      "other": "Idle for {{count}} days"
+    }
+  },
+  "issues.idle.count": {
+    "value": {
+      "one": "{{count}} idle",
+      "other": "{{count}} idle"
+    }
+  },
   "issues.unreadElsewhere": {
     "value": {
       "one": "{{count}} task with unread messages isn't shown here.",
@@ -28887,6 +28905,12 @@
   },
   "calendar.grid": {
     "value": "Calendar grid"
+  },
+  "calendar.external.open": {
+    "value": "Open in Google Calendar"
+  },
+  "calendar.external.reconnect": {
+    "value": "Reconnect Google Calendar"
   },
   "calendar.location": {
     "value": "Location"
@@ -41121,6 +41145,9 @@
   "toolNames.label.list_events": {
     "value": "List events"
   },
+  "toolNames.label.get_event": {
+    "value": "See event"
+  },
   "toolNames.label.find_event": {
     "value": "Find event"
   },
@@ -42716,6 +42743,15 @@
   },
   "connectorUse.who.all": {
     "value": "Select all"
+  },
+  "connectorUse.who.every": {
+    "value": "All"
+  },
+  "connectorUse.who.allLevel": {
+    "value": "Access for everyone picked"
+  },
+  "connectorUse.who.mixed": {
+    "value": "Mixed"
   },
   "connectorUse.adjust": {
     "value": "Adjust"
@@ -45761,6 +45797,9 @@
   },
   "errors.drive.folderIntoItself": {
     "value": "A folder can't go inside itself or a folder inside it."
+  },
+  "errors.drive.zipTooBig": {
+    "value": "Too much for one download. Pick fewer."
   },
   "errors.live.readOnly": {
     "value": "This file is read-only now, so it can't be changed."
@@ -55767,6 +55806,12 @@
   },
   "builtinTools.list_events.description": {
     "value": "Lists events."
+  },
+  "builtinTools.get_event.label": {
+    "value": "View event"
+  },
+  "builtinTools.get_event.description": {
+    "value": "Reads an event's place or meeting link and description."
   },
   "builtinTools.find_free_time.label": {
     "value": "Find free time"

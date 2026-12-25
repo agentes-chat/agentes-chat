@@ -6553,6 +6553,8 @@
       "planModelDropped": "{{model}}, {{plan}} listesinden çıktı. Başka bir model seçene kadar <b>{{name}}</b> {{runs}} kullanıyor.",
       "audienceNarrowed": "Artık <b>{{name}}</b> ile yalnızca sen konuşabilirsin: başka birinin planı ayrıldı ve senin planın yalnızca sana yanıt veriyor.",
       "routineWaitingPlan": "<b>{{name}}</b> bir rutini çalıştırmak için planının sıfırlanmasını bekliyor",
+      "routineWaitingPlanAt_one": "{{count}} rutin, {{plan}} planının {{when}} geri gelmesini bekliyor",
+      "routineWaitingPlanAt_other": "{{count}} rutin, {{plan}} planının {{when}} geri gelmesini bekliyor",
       "planResetUnknown": "{{plan}} sınırının ne zaman sıfırlanacağını söylemedi. <b>{{name}}</b> ajanının işi hâlâ bekliyor.",
       "catchUpClosed_one": "<b>{{name}}</b> döndü ve yanıt gerektirmeyen {{count}} konuşmayı atladı",
       "catchUpClosed_other": "<b>{{name}}</b> döndü ve yanıt gerektirmeyen {{count}} konuşmayı atladı",
@@ -9830,6 +9832,12 @@
     "activity": "Etkinlik",
     "noActivity": "Henüz bir şey yok.",
     "discussion": "Tartışma",
+    "idle": {
+      "chip_one": "{{count}} gündür hareketsiz",
+      "chip_other": "{{count}} gündür hareketsiz",
+      "count_one": "{{count}} hareketsiz",
+      "count_other": "{{count}} hareketsiz"
+    },
     "unreadElsewhere_one": "Okunmamış mesajı olan {{count}} görev burada görünmüyor.",
     "unreadElsewhere_other": "Okunmamış mesajı olan {{count}} görev burada görünmüyor.",
     "conversation": {
@@ -11841,6 +11849,10 @@
     "delete": "Sil",
     "saved": "Etkinlik kaydedildi.",
     "grid": "Takvim ızgarası",
+    "external": {
+      "open": "Google Calendar'da aç",
+      "reconnect": "Google Calendar'ı yeniden bağla"
+    },
     "location": "Konum",
     "series": {
       "editTitle": "Yinelenen etkinliği değiştir",
@@ -16882,6 +16894,7 @@
       "list_calendars": "Takvimleri listele",
       "events_list": "Etkinlikleri listele",
       "list_events": "Etkinlikleri listele",
+      "get_event": "Etkinliği görüntüle",
       "find_event": "Etkinliği bul",
       "events_get": "Etkinliği görüntüle",
       "find_free_slots": "Boş zamanı bul",
@@ -17439,7 +17452,10 @@
       "picked_other": "{{count}} ajan seçildi",
       "done": "Tamam",
       "levelOf": "{{name}} erişimi",
-      "all": "Tümünü seç"
+      "all": "Tümünü seç",
+      "every": "Tümü",
+      "allLevel": "Seçilenlerin hepsinin erişimi",
+      "mixed": "Karışık"
     },
     "adjust": "Ayarla",
     "opening": "{{name}} sayfası açılıyor…",
@@ -18716,7 +18732,8 @@
       "accessInvalid": "Bu erişim kaydedilemedi. Kimin gördüğünü ve kimin düzenlediğini kontrol edip tekrar dene."
     },
     "drive": {
-      "folderIntoItself": "Bir klasör kendi içine ya da içindeki bir klasöre taşınamaz."
+      "folderIntoItself": "Bir klasör kendi içine ya da içindeki bir klasöre taşınamaz.",
+      "zipTooBig": "Tek indirme için çok fazla. Daha az öğe seçin."
     },
     "live": {
       "readOnly": "Bu dosya artık salt okunur, bu yüzden değiştirilemez.",
@@ -22747,6 +22764,10 @@
     "list_events": {
       "label": "Takvimi gör",
       "description": "Etkinlikleri listeler."
+    },
+    "get_event": {
+      "label": "Etkinliği gör",
+      "description": "Bir etkinliğin yerini veya toplantı bağlantısını ve açıklamasını okur."
     },
     "find_free_time": {
       "label": "Boş zaman bul",

@@ -6581,6 +6581,8 @@
       "planModelDropped": "{{model}} is uit {{plan}} gehaald. <b>{{name}}</b> gebruikt {{runs}} tot je een ander model kiest.",
       "audienceNarrowed": "Alleen jij kunt nu met <b>{{name}}</b> praten: het abonnement van iemand anders is weg, en dat van jou antwoordt alleen jou.",
       "routineWaitingPlan": "<b>{{name}}</b> wacht tot zijn abonnement wordt gereset om een routine uit te voeren",
+      "routineWaitingPlanAt_one": "{{count}} routine wacht tot {{plan}} {{when}} terug is",
+      "routineWaitingPlanAt_other": "{{count}} routines wachten tot {{plan}} {{when}} terug is",
       "planResetUnknown": "{{plan}} heeft niet gezegd wanneer de limiet wordt gereset. Het werk van <b>{{name}}</b> wacht nog.",
       "catchUpClosed_one": "<b>{{name}}</b> is terug en heeft {{count}} gesprek overgeslagen dat geen antwoord nodig had",
       "catchUpClosed_other": "<b>{{name}}</b> is terug en heeft {{count}} gesprekken overgeslagen die geen antwoord nodig hadden",
@@ -9924,6 +9926,12 @@
     "activity": "Activiteit",
     "noActivity": "Nog niets.",
     "discussion": "Gesprek",
+    "idle": {
+      "chip_one": "{{count}} dag inactief",
+      "chip_other": "{{count}} dagen inactief",
+      "count_one": "{{count}} inactief",
+      "count_other": "{{count}} inactief"
+    },
     "unreadElsewhere_one": "{{count}} taak met ongelezen berichten staat hier niet.",
     "unreadElsewhere_other": "{{count}} taken met ongelezen berichten staan hier niet.",
     "conversation": {
@@ -11946,6 +11954,10 @@
     "delete": "Verwijderen",
     "saved": "Afspraak opgeslagen.",
     "grid": "Agendaraster",
+    "external": {
+      "open": "Openen in Google Calendar",
+      "reconnect": "Google Calendar opnieuw verbinden"
+    },
     "location": "Locatie",
     "series": {
       "editTitle": "Terugkerende afspraak wijzigen",
@@ -17020,6 +17032,7 @@
       "list_calendars": "Agenda's weergeven",
       "events_list": "Events weergeven",
       "list_events": "Events weergeven",
+      "get_event": "Event bekijken",
       "find_event": "Event vinden",
       "events_get": "Event bekijken",
       "find_free_slots": "Vrije tijd vinden",
@@ -17577,7 +17590,10 @@
       "picked_other": "{{count}} agents gekozen",
       "done": "Klaar",
       "levelOf": "Toegang van {{name}}",
-      "all": "Alles selecteren"
+      "all": "Alles selecteren",
+      "every": "Alle",
+      "allLevel": "Toegang van alle gekozen agents",
+      "mixed": "Gemengd"
     },
     "adjust": "Aanpassen",
     "opening": "Pagina van {{name}} wordt geopend…",
@@ -18854,7 +18870,8 @@
       "accessInvalid": "Deze toegang kon niet worden opgeslagen. Controleer wie het ziet en wie het bewerkt en probeer het opnieuw."
     },
     "drive": {
-      "folderIntoItself": "Een map kan niet in zichzelf of in een map daarin."
+      "folderIntoItself": "Een map kan niet in zichzelf of in een map daarin.",
+      "zipTooBig": "Te veel voor één download. Kies er minder."
     },
     "live": {
       "readOnly": "Dit bestand is nu alleen-lezen en kan dus niet worden gewijzigd.",
@@ -22900,6 +22917,10 @@
     "list_events": {
       "label": "Agenda bekijken",
       "description": "Toont afspraken."
+    },
+    "get_event": {
+      "label": "Afspraak bekijken",
+      "description": "Leest de plek of vergaderlink en de beschrijving van een afspraak."
     },
     "find_free_time": {
       "label": "Vrije tijd zoeken",

@@ -6313,6 +6313,7 @@
       "planModelDropped": "{{model}}が{{plan}}から外れました。別のモデルを選ぶまで、<b>{{name}}</b>は{{runs}}を使います。",
       "audienceNarrowed": "<b>{{name}}</b> と話せるのは今はあなただけです。ほかの人のプランが外れ、あなた自身のプランはあなたにだけ応答します。",
       "routineWaitingPlan": "<b>{{name}}</b>はルーティンを実行するため、プランのリセットを待っています",
+      "routineWaitingPlanAt_other": "{{count}}件のルーティンが{{plan}}の再開（{{when}}）を待っています",
       "planResetUnknown": "{{plan}}は上限がいつリセットされるかを伝えませんでした。<b>{{name}}</b>の作業はまだ待機中です。",
       "catchUpClosed_other": "<b>{{name}}</b>が再開し、返信が不要だった会話{{count}}件をスキップしました",
       "catchUpClosedAsker": "<b>{{name}}</b>は{{label}}で返信しませんでした。{{who}}がすでに対応済みです",
@@ -9514,6 +9515,10 @@
     "activity": "アクティビティ",
     "noActivity": "まだ何もありません。",
     "discussion": "ディスカッション",
+    "idle": {
+      "chip_other": "{{count}}日間動きなし",
+      "count_other": "動きなし {{count}}"
+    },
     "unreadElsewhere_other": "未読メッセージのあるタスク{{count}}件は、ここに表示されていません。",
     "conversation": {
       "button": "会話",
@@ -11419,6 +11424,10 @@
     "delete": "削除",
     "saved": "予定を保存しました。",
     "grid": "カレンダーのグリッド",
+    "external": {
+      "open": "Google Calendarで開く",
+      "reconnect": "Google Calendarを再接続"
+    },
     "location": "場所",
     "series": {
       "editTitle": "繰り返しの予定を変更",
@@ -16314,6 +16323,7 @@
       "list_calendars": "カレンダーを一覧表示",
       "events_list": "イベントを一覧表示",
       "list_events": "イベントを一覧表示",
+      "get_event": "イベントを表示",
       "find_event": "イベントを検索",
       "events_get": "イベントを表示",
       "find_free_slots": "空き時間を検索",
@@ -16856,7 +16866,10 @@
       "picked_other": "{{count}} 体を選択中",
       "done": "完了",
       "levelOf": "{{name}} のアクセス",
-      "all": "すべて選択"
+      "all": "すべて選択",
+      "every": "すべて",
+      "allLevel": "選んだエージェント全員のアクセス",
+      "mixed": "混在"
     },
     "adjust": "調整",
     "opening": "{{name}}のページを開いています…",
@@ -18108,7 +18121,8 @@
       "accessInvalid": "このアクセスを保存できませんでした。閲覧できる人と編集できる人を確認して、もう一度お試しください。"
     },
     "drive": {
-      "folderIntoItself": "フォルダを自分自身や中のフォルダに移動することはできません。"
+      "folderIntoItself": "フォルダを自分自身や中のフォルダに移動することはできません。",
+      "zipTooBig": "1回でダウンロードできる量を超えています。選ぶ数を減らしてください。"
     },
     "live": {
       "readOnly": "このファイルは現在読み取り専用のため、変更できません。",
@@ -22081,6 +22095,10 @@
     "list_events": {
       "label": "カレンダーを見る",
       "description": "予定を一覧表示します。"
+    },
+    "get_event": {
+      "label": "予定を見る",
+      "description": "予定の場所または会議リンクと説明を読みます。"
     },
     "find_free_time": {
       "label": "空き時間を探す",

@@ -114,6 +114,17 @@ export function brandFonts(): Brand | null {
   return brand;
 }
 
+/** Whether our PDFs draw every character of `text` in their text font: a missing one shows as an empty box or "?". */
+export function pdfDraws(text: string): boolean {
+  const font = brandFonts()?.F1;
+  for (const ch of text) {
+    if (/\s/.test(ch)) continue;
+    const drawn = font ? font.glyphOf(ch.codePointAt(0) ?? 0) !== 0 : ch === "?" || toWinAnsi(ch)[0] !== 63;
+    if (!drawn) return false;
+  }
+  return true;
+}
+
 /** Fonts of one document: brand (embedded, glyphs used are tracked) or the standard ones. */
 let active: Brand | null = null;
 let usedGlyphs: Record<"F1" | "F2" | "F3", Map<number, number>> = { F1: new Map(), F2: new Map(), F3: new Map() };
@@ -146,20 +157,20 @@ const textWidth = (text: string, font: FontKey, size: number) =>
 function inlineRuns(text: string, base: FontKey = "F1"): Run[] {
   const runs: Run[] = [];
   const re =
-    /(\*\*[^*]+\*\*|`[^`]+`|\*[^*\s][^*]*\*|_[^_\s][^_]*_|!\[[^\]]{0,1000}\]\([^)]{1,4000}\)|\[[^\]]{1,1000}\]\([^)]{1,4000}\))/g;
+    /(\*\*[^*]+\*\*|`[^`]+`|\*[^*\s][^*]*\*|(?<![\p{L}\p{M}\p{N}_])_[^_\s][^_]*_(?![\p{L}\p{M}\p{N}_])|!\[[^\]]{0,1000}\]\([^)]{1,4000}\)|\[[^\]]{1,1000}\]\([^)]{1,4000}\))/gu;
   let last = 0;
   for (const m of text.matchAll(re)) {
     const token = m[0];
     const at = m.index ?? 0;
     if (at > last) runs.push({ text: text.slice(last, at), font: base });
-    if (token.startsWith("**")) runs.push({ text: token.slice(2, -2), font: "F2" });
+    if (token.startsWith("**")) runs.push(...inlineRuns(token.slice(2, -2), "F2"));
     else if (token.startsWith("`")) runs.push({ text: token.slice(1, -1), font: "F3" });
     else if (token.startsWith("!["))
       runs.push({ text: unescapeMarkdown(token.slice(2, token.indexOf("]("))), font: "F4" });
     else if (token.startsWith("[")) {
       const link = /^\[([^\]]+)\]\(([^)]+)\)$/.exec(token);
       runs.push({ text: link ? `${link[1]} (${link[2]})` : token, font: base });
-    } else runs.push({ text: token.slice(1, -1), font: "F4" });
+    } else runs.push(...inlineRuns(token.slice(1, -1), "F4"));
     last = at + token.length;
   }
   if (last < text.length) runs.push({ text: text.slice(last), font: base });

@@ -5390,6 +5390,8 @@ export interface Issue {
   after?: { id: string; number: number; title: string | null; status: IssueStatus } | null;
   /** On the detail: its sub-issues. */
   subIssues?: { id: string; number: number; title: string; status: IssueStatus; assignees: Actor[] }[];
+  /** When it last changed, once nobody touched it for a month and nothing holds it. Absent on an older server. */
+  idleSince?: string | null;
   createdAt: string;
   updatedAt: string;
 }
@@ -6069,6 +6071,30 @@ export interface CalendarRange {
   /** Issues due in the range (all-day), with who has each (absent on an older server). */
   deadlines: { issueId: string; number: number; title: string; date: string; assignees?: Actor[] }[];
   proposals: CalendarProposal[];
+}
+
+/** An event of the viewer's own Google Calendar: only shown, and changed at Google. */
+export interface ExternalEvent {
+  id: string;
+  /** "" when it has none. */
+  title: string;
+  start: string;
+  end: string;
+  allDay: boolean;
+  /** All-day events: `YYYY-MM-DD`, the end inclusive. */
+  startDate: string | null;
+  endDate: string | null;
+  location: string | null;
+  /** The Google Meet it is held in, where its location names no meeting. */
+  meetUrl: string | null;
+  /** Its page at Google. */
+  url: string | null;
+}
+
+export interface ExternalCalendar {
+  events: ExternalEvent[];
+  /** The connection to sign in to again: until then there is nothing to show. */
+  reconnectId: string | null;
 }
 
 export interface CalendarEventInput {
@@ -7412,6 +7438,8 @@ export interface BundleAgent {
    * exported themselves, and the server sets it only for who manages agents.
    */
   approvals?: "always" | "never";
+  /** Its department's name there, when it is made: the plan says which one it goes to (`ImportItemResult.department`). */
+  department?: string;
 }
 
 export interface BundleSkill {
@@ -7503,6 +7531,8 @@ export interface ImportItemResult {
   targetId?: string;
   /** A new agent's own approvals level from the bundle; none: it follows the workspace's. */
   approvals?: "always" | "never";
+  /** The department a new agent goes to: the workspace's own of that name (as it writes it), else one made with it. */
+  department?: string;
 }
 
 export interface ImportInput {
@@ -9292,8 +9322,12 @@ export interface NotificationLatest {
   created?: Record<string, number>;
   /** `run_failed`: every run the row stands for, failed for one cause close together (`latest.reason`). */
   failures?: RunFailure[];
-  /** `run_failed` on a computer brain: the plan's name its cause names ("Claude"). */
+  /** `run_failed` on a computer brain: the plan's name its cause names ("Claude"); `routine_waiting_plan`: the plan's. */
   plan?: string;
+  /** `routine_waiting_plan`: when the plan's limit resets (ISO), when the plan said. */
+  resetsAt?: string;
+  /** `routine_waiting_plan`: the routines that wait, which `count` counts. */
+  routineIds?: string[];
   /** `plan_model_dropped`: the model the agent's turns run now. */
   nowModel?: string;
   /** `usage_limit`: the share of the person's limit used. */
