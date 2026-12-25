@@ -438,15 +438,23 @@ A task whose pull request was merged stayed In review until someone moved it; on
 
 - **What it does** (`settleLinkedPull`, `issues.ts`). Each task the pull request is linked to keeps how it ended on
   that link (`pullRequests[].state`, `merged` or `closed`). A merge moves a task In review to Done, and its history
-  says who merged it. With a criterion unchecked, a sub-task open, another linked pull request not ended yet, or its
-  work stopped on something (`blocked`), the task stays In review and the history says that instead. A close without a
-  merge only marks the link: it never closes a task, nor holds it open. Each end counts once per link, so a job run
-  again, or GitHub's Redeliver, leaves a task someone reopened as it is.
+  says who merged it. With something still open (`openOnTask`: a criterion unchecked, a sub-task open, another linked
+  pull request not ended yet, background work on it still going or stopped on something), the task stays In review and
+  the history says that instead. When that work ends with nothing else open, the task closes, unless someone moved it
+  since the merge. A close without a merge only marks the link: it never closes a task, nor holds it open; opened again
+  (`reopened`, or open on the poller's list), the mark comes off. Each end counts once per link, so a job run again, or
+  GitHub's Redeliver, leaves a task someone reopened as it is.
+- **The agent is told what was done.** The notice of a merge that wakes the pull request's agent says its task is done
+  already, or what is still open on it and to finish that first. It never asks to close a task the merge left open.
 - **An agent's own merge counts.** A pull request the app itself merged or closed reaches the job too, marked `own`:
   its tasks follow, the ones waiting on them start, and nobody is woken or told.
 - **Who merged it.** GitHub's `merged_by`, since a merge queue's bot is the event's sender: the member it is linked to,
   or for the app the agent whose call merged it (its `pr_merged` outcome). Anyone else's row is written as whoever
-  linked the pull request, with their GitHub login (`textParams.login`), which the apps show in the author's place.
-- **Limits.** Only what the server hears from its GitHub App, by webhook or by polling. A link whose pull request ended
-  before this has no `state` and counts as open. A pull request reopened after a close still counts as closed until it
-  is merged.
+  linked the pull request, with their GitHub login (`textParams.login`), which the apps show in the author's place, and
+  the right hand names that login too.
+- **Linked after the merge.** Every merge heard is kept as a `pr_merged` outcome (with no agent when no agent's call
+  made it), and linking a pull request reads it: the task is settled then, as the event would have.
+- **One pull request, any address.** A link is kept as `https://github.com/<owner>/<repo>/pull/<n>`, and compared
+  without regard to case, `www.` or the page after the number.
+- **Limits.** Only what the server hears from its GitHub App, by webhook or by polling. A pull request that merged
+  before the server kept merges, or was closed without merging before it was linked, has no `state` and counts as open.

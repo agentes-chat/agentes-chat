@@ -23,6 +23,7 @@ import { recordAudit } from "./audit";
 import { runAuthorityById, runPerson, UUID } from "./authority";
 import { requireChannelAccess } from "./channels";
 import { traceHandOff } from "./consultations";
+import { attributeSubject } from "./context/outcomes";
 import { ForbiddenError, NotFoundError, ValidationError } from "./errors";
 import {
   publishChannelEvent,
@@ -32,6 +33,7 @@ import {
   publishUserEvent,
 } from "./events";
 import { cutText } from "./format";
+import { pullRequestOf, samePullRequest } from "./git/repos";
 import {
   assignedSql,
   assigneesNotIn,
@@ -1417,12 +1419,13 @@ export async function updateIssue(
     // People open this link from the issue page: only an https address, never javascript:, data: or the like.
     if (!isHttpsUrl(patch.addPullRequest.url))
       throw new ValidationError("The pull request URL must be an https:// address");
-    const linked = current.pullRequests as unknown as IssueView["pullRequests"];
-    const prs = linked.filter((p) => p.url !== patch.addPullRequest?.url);
-    const state = linked.find((p) => p.url === patch.addPullRequest?.url)?.state;
+    const { number, url } = pullRequestOf(patch.addPullRequest.url) ?? patch.addPullRequest;
+    const linked = pullsOf(current);
+    const prs = linked.filter((p) => !samePullRequest(p.url, url));
+    const state = linked.find((p) => samePullRequest(p.url, url))?.state;
     const pr = {
-      number: patch.addPullRequest.number,
-      url: patch.addPullRequest.url,
+      number,
+      url,
       openedBy: author,
       ...(state ? { state } : {}),
     };
@@ -1523,6 +1526,8 @@ export async function updateIssue(
       },
     ).catch(() => 0);
   }
+  if (patch.addPullRequest && (await settleMergedBefore(deps, orgId, patch.addPullRequest.url)))
+    return one(db, (await reload(db, row)) ?? row);
   return view;
 }
 
@@ -1918,53 +1923,101 @@ export async function queueAfterDone(tx: Executor, issue: Pick<IssueRow, "id" | 
   });
 }
 
-/** The tasks a pull request is linked to. */
-const tasksOfPull = (db: Executor, orgId: string, url: string) =>
-  db
-    .select({ id: issues.id })
+const pullsOf = (issue: Pick<IssueRow, "pullRequests">) => issue.pullRequests as unknown as IssueView["pullRequests"];
+
+/** The tasks a pull request is linked to, whichever of its addresses each link has. */
+async function tasksOfPull(db: Executor, orgId: string, url: string) {
+  const number = pullRequestOf(url)?.number;
+  const linked = (link: object) => sql`${issues.pullRequests} @> ${JSON.stringify([link])}::jsonb`;
+  const rows = await db
+    .select({ id: issues.id, pullRequests: issues.pullRequests })
     .from(issues)
-    .where(and(eq(issues.orgId, orgId), sql`${issues.pullRequests} @> ${JSON.stringify([{ url }])}::jsonb`));
+    .where(and(eq(issues.orgId, orgId), or(linked({ url }), number ? linked({ number }) : undefined)));
+  return rows.filter((r) => pullsOf(r).some((p) => samePullRequest(p.url, url)));
+}
+
+/** What still holds a task open once a pull request of it merged, as its history says it; null when nothing does. */
+export async function openOnTask(
+  db: Executor,
+  task: Pick<IssueRow, "id" | "orgId" | "criteria" | "blocked" | "pullRequests">,
+) {
+  const criteria = task.criteria.filter((c) => !c.done).length;
+  if (criteria)
+    return { event: "pr_merged_open_criteria", count: criteria, what: "acceptance criteria are not checked" };
+  const steps = await db.$count(
+    issues,
+    and(
+      eq(issues.orgId, task.orgId),
+      eq(issues.parentIssueId, task.id),
+      notInArray(issues.status, ["done", "canceled"]),
+    ),
+  );
+  if (steps) return { event: "pr_merged_open_steps", count: steps, what: "sub-tasks are not finished" };
+  const { agentWorks } = schema;
+  const unfinished =
+    task.blocked ||
+    pullsOf(task).some((p) => !p.state) ||
+    (await db.$count(
+      agentWorks,
+      and(
+        eq(agentWorks.orgId, task.orgId),
+        eq(agentWorks.issueId, task.id),
+        inArray(agentWorks.status, ["queued", "live"]),
+      ),
+    ));
+  return unfinished ? { event: "pr_merged_open", count: 0, what: "the work isn't finished" } : null;
+}
+
+/** A merge left this task in review for what was open on it, and nobody moved it since. */
+async function heldAtMerge(db: Executor, issueId: string) {
+  const [last] = await db
+    .select({ event: issueActivity.event })
+    .from(issueActivity)
+    .where(
+      and(
+        eq(issueActivity.issueId, issueId),
+        or(eq(issueActivity.event, "status_changed"), sql`${issueActivity.event} like 'pr\\_merged%'`),
+      ),
+    )
+    .orderBy(desc(issueActivity.createdAt), desc(issueActivity.id))
+    .limit(1);
+  return Boolean(last?.event?.startsWith("pr_merged_open"));
+}
 
 /**
- * A pull request was merged or closed on GitHub: each task it is linked to keeps that on the link, and a merge moves a
- * task in review to done, or says in its history what is still open there and leaves it in review. Each end counts
- * once per link, so a repeated event never closes a task someone reopened since. The tasks waiting on it are
+ * A pull request was merged, closed or opened again on GitHub: each task it is linked to keeps that on the link, and a
+ * merge moves a task in review to done, or says in its history what is still open there and leaves it in review. Each
+ * end counts once per link, so a repeated event never closes a task someone reopened since, and a merge is final:
+ * GitHub opens no merged pull request again, so anything after it came late. The tasks waiting on it are
  * `queueAfterMerged`'s alone: a second job for the same merge could start one twice.
  */
 export async function settleLinkedPull(
   deps: IssueDeps,
   orgId: string,
-  pull: { url: string; state: "merged" | "closed" },
-  /** Who did it: a member or an agent, else (`actor` null) only the name of the GitHub account. */
-  by: { actor: WorkActor | null; login: string },
+  pull: { url: string; state: "merged" | "closed" | "open" },
+  /** Who merged it: a member or an agent, else (`actor` null) only the name of the GitHub account. */
+  by: { actor: WorkActor | null; login: string } = { actor: null, login: "" },
 ) {
   if (!pull.url) return;
   for (const { id } of await tasksOfPull(deps.db, orgId, pull.url)) {
     const row = await deps.db.transaction(async (tx) => {
       const [current] = await tx.select().from(issues).where(eq(issues.id, id)).for("update");
-      const pulls = (current?.pullRequests ?? []) as unknown as IssueView["pullRequests"];
-      const link = pulls.find((p) => p.url === pull.url);
-      if (!current || !link || link.state === pull.state) return null;
-      const pullRequests = pulls.map((p) => (p === link ? { ...p, state: pull.state } : p));
-      const set: Partial<typeof issues.$inferInsert> = {
-        pullRequests: pullRequests as unknown as Record<string, unknown>[],
-      };
-      if (pull.state === "closed" || current.status !== "in_review") {
+      if (!current) return null;
+      const state = pull.state === "open" ? undefined : pull.state;
+      const isIt = (p: IssueView["pullRequests"][number]) =>
+        samePullRequest(p.url, pull.url) && p.state !== "merged" && p.state !== state;
+      const link = pullsOf(current).find(isIt);
+      if (!link) return null;
+      const pullRequests = pullsOf(current).map((p) => (isIt(p) ? { ...p, state } : p)) as unknown as Record<
+        string,
+        unknown
+      >[];
+      const set: Partial<typeof issues.$inferInsert> = { pullRequests };
+      if (state !== "merged" || current.status !== "in_review") {
         await tx.update(issues).set(set).where(eq(issues.id, id));
         return null;
       }
-      const criteria = current.criteria.filter((c) => !c.done).length;
-      const steps = await tx.$count(
-        issues,
-        and(eq(issues.orgId, orgId), eq(issues.parentIssueId, id), notInArray(issues.status, ["done", "canceled"])),
-      );
-      const open = criteria
-        ? { event: "pr_merged_open_criteria", count: criteria, what: "acceptance criteria are not checked" }
-        : steps
-          ? { event: "pr_merged_open_steps", count: steps, what: "sub-tasks are not finished" }
-          : current.blocked || pullRequests.some((p) => !p.state)
-            ? { event: "pr_merged_open", what: "the work isn't finished" }
-            : null;
+      const open = await openOnTask(tx, { ...current, pullRequests });
       const author = by.actor ??
         link.openedBy ?? { type: current.createdByType as WorkActor["type"], id: current.createdById };
       const outside = by.actor ? {} : { login: by.login };
@@ -1993,11 +2046,30 @@ export async function settleLinkedPull(
         event: "status_changed",
         data: { from: current.status, to: "done", auto: true, ...outside },
       });
-      await queueTaskEnd(tx, updated, author);
+      await queueTaskEnd(tx, updated, { ...author, ...outside });
       return updated;
     });
     if (row) await announce(deps, orgId, await one(deps.db, row), "issue.updated");
   }
+}
+
+/**
+ * A pull request linked after it merged: no event of it is coming, so the merge on record (`pr_merged`) settles it, as
+ * the event does for one linked before. False when none is on record.
+ */
+async function settleMergedBefore(deps: IssueDeps, orgId: string, url: string) {
+  const pull = pullRequestOf(url);
+  const merge = pull && (await attributeSubject(deps.db, orgId, `${pull.repo}#${pull.number}`, "pr_merged"));
+  if (!merge) return false;
+  const { login, userId } = merge.details as { login?: string; userId?: string };
+  const actor: WorkActor | null = merge.agentId
+    ? { type: "agent", id: merge.agentId }
+    : userId
+      ? { type: "person", id: userId }
+      : null;
+  await settleLinkedPull(deps, orgId, { url, state: "merged" }, { actor, login: login ?? "" });
+  await queueAfterMerged(deps.db, orgId, url);
+  return true;
 }
 
 /** A pull request merged: the tasks it is linked to count as done for the ones waiting on them. */
@@ -2402,7 +2474,8 @@ export async function linkIssueToWork(
 /**
  * A card follows its work (ADR 0121 §4): queued → A fazer, working → Em andamento, waiting on a person, paused or
  * failed → the blocked badge in its stage, done → Feito (in review when the agent moved it there or a criterion is
- * still open), stopped → back to A fazer. An update is an activity event on it.
+ * still open; a merge that only this work held closes it then), stopped → back to A fazer. An update is an activity
+ * event on it.
  */
 export async function setWorkIssueState(
   deps: IssueDeps,
@@ -2421,7 +2494,9 @@ export async function setWorkIssueState(
   if (ended === "done")
     status =
       current.status === "in_review" || current.status === "done"
-        ? current.status
+        ? (await heldAtMerge(deps.db, current.id)) && !(await openOnTask(deps.db, { ...current, blocked: null }))
+          ? "done"
+          : current.status
         : current.criteria.some((c) => !c.done)
           ? "in_review"
           : "done";

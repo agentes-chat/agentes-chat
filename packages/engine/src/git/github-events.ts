@@ -6,13 +6,13 @@ import { UUID } from "../authority";
 import { routineBriefOfRun } from "../background";
 import { requireChannelAccess } from "../channels";
 import { codeSessionOnBranch, codeSessionPrMerged, recordCodeSessionPr } from "../code-sessions";
-import { attributeSubject } from "../context/outcomes";
+import { attributeSubject, recordOutcome } from "../context/outcomes";
 import { deliverNotice, publishDelivery } from "../delivery";
 import { eligibleChannelAgents } from "../dispatch";
 import { isAgentOnlyDm, openPersonAgentDm } from "../dms";
 import { ConflictError, NotFoundError } from "../errors";
 import { cutText } from "../format";
-import { queueAfterMerged, settleLinkedPull } from "../issues";
+import { openOnTask, queueAfterMerged, settleLinkedPull } from "../issues";
 import { inMillisecondOf } from "../message-place";
 import { getMessage } from "../messages";
 import type { Notice } from "../notices";
@@ -115,7 +115,8 @@ export async function recordGitHubItem(ctx: ToolContext, item: GitHubItemRef) {
 /**
  * What happened to an item: a comment, a review, the app's review asked, an item opened naming the app, merged or
  * closed; or a pull request opened from an agent's own branch that isn't news (`pr_opened`: an agent opened it, or
- * nobody named the app), which only the code session working on that branch keeps (ADR 0215).
+ * nobody named the app), which only the code session working on that branch keeps (ADR 0215); or one opened again
+ * after a close, which only the tasks it is linked to keep.
  */
 export type GitHubEventAction =
   | "comment"
@@ -124,6 +125,7 @@ export type GitHubEventAction =
   | "opened"
   | "merged"
   | "closed"
+  | "reopened"
   | "pr_opened";
 
 /** One GitHub event on an item as its job reads it: the item, who did it, and their text (cut). */
@@ -246,7 +248,8 @@ function failedCheckOf(
  * naming the app, a pull request merged or closed, an issue closed. Bots' text and what our agents signed are left
  * out, and so is an issue the app itself closed (an agent did it); a pull request it merged or closed comes marked
  * `own`, for its tasks only. On an agent's own branch (ADR 0215), also a check that failed there and a pull request
- * opened from it that isn't news (`pr_opened`, an agent's own included).
+ * opened from it that isn't news (`pr_opened`, an agent's own included). A pull request opened again (`reopened`,
+ * whoever did it) is for its tasks only.
  */
 export function githubAppEventOf(
   event: string | null,
@@ -284,6 +287,8 @@ export function githubAppEventOf(
     what = { action: "review", body: str(review.body), url: str(review.html_url), state };
   } else if ((event === "pull_request" || event === "issues") && action === "closed") {
     what = { action: pr.merged === true ? "merged" : "closed", body: "", url: str(target.html_url) };
+  } else if (event === "pull_request" && action === "reopened") {
+    what = { action: "reopened", body: "", url: str(pr.html_url) };
   } else if (event === "pull_request" && action === "review_requested") {
     if (!bot || str(obj(payload.requested_reviewer).login).toLowerCase() !== bot) return null;
     what = { action: "review_requested", body: "", url: str(pr.html_url) };
@@ -311,6 +316,7 @@ export function githubAppEventOf(
   // Opened from an agent's own branch, and not news: only the code session working on that branch keeps it.
   if (what.action === "opened" && event === "pull_request" && isAgentBranch(branch) && !mentioned)
     return { ...found, action: "pr_opened", body: "", state: null, mentioned: false, branch };
+  if (what.action === "reopened") return { ...found, action: "reopened", body: "", state: null, mentioned: false };
   const ownPull = own && closing && event === "pull_request";
   if ((own && !ownPull) || (what.action === "opened" && !mentioned)) return null;
   const merger = obj(pr.merged_by);
@@ -412,6 +418,8 @@ function eventLine(e: GitHubItemEvent, who: string) {
       return `${who} merged ${item} on GitHub`;
     case "closed":
       return `${who} closed ${item} on GitHub`;
+    case "reopened":
+      return `${who} reopened ${item} on GitHub`;
   }
 }
 
@@ -474,22 +482,33 @@ async function rightHandConversation(db: Database, orgId: string, userId: string
 }
 
 /**
- * What a merged or closed pull request changes in the tasks it is linked to. The app's own merge is the agent's whose
- * tool call it was (its `pr_merged` outcome); one no call accounts for keeps the app's name.
+ * What a merged, closed or reopened pull request changes in the tasks it is linked to. The app's own merge is the
+ * agent's whose tool call it was (its `pr_merged` outcome); one no call accounts for keeps the app's name, and is kept
+ * as an outcome too, before its tasks are read: one linked from then on finds it there.
  */
 async function settlePullTasks(deps: { db: Database; pubsub?: PubSub }, orgId: string, e: GitHubItemEvent) {
-  const state = e.action === "merged" ? "merged" : "closed";
+  if (e.action !== "merged")
+    return settleLinkedPull(deps, orgId, { url: e.url, state: e.action === "closed" ? "closed" : "open" });
   const who = e.mergedBy ?? e.sender;
-  const outcome = e.own ? await attributeSubject(deps.db, orgId, `${e.repo}#${e.number}`) : null;
+  const subject = `${e.repo}#${e.number}`;
+  const outcome = await attributeSubject(deps.db, orgId, subject, "pr_merged");
   const member = e.own ? null : await linkedMember(deps.db, orgId, who.id);
+  if (!outcome)
+    await recordOutcome(deps.db, {
+      orgId,
+      kind: "pr_merged",
+      subject,
+      source: "webhook",
+      details: { login: who.login, ...(member ? { userId: member.id } : {}) },
+    });
   const actor = member
     ? { type: "person" as const, id: member.id }
-    : outcome?.kind === "pr_merged" && outcome.agentId
+    : e.own && outcome?.agentId
       ? { type: "agent" as const, id: outcome.agentId }
       : null;
-  await settleLinkedPull(deps, orgId, { url: e.url, state }, { actor, login: who.login });
+  await settleLinkedPull(deps, orgId, { url: e.url, state: "merged" }, { actor, login: who.login });
   // A merge counts as its tasks done for the ones waiting on them ("Depois de"), also where one stays in review.
-  if (state === "merged") await queueAfterMerged(deps.db, orgId, e.url);
+  await queueAfterMerged(deps.db, orgId, e.url);
 }
 
 /**
@@ -512,8 +531,8 @@ export async function handleGitHubAppEvent(
   if (closedRefusal(await orgStanding(db, orgId))) return "ignored";
   if (e.action === "check_failed") return deliverFailedCheck(deps, orgId, e);
   const closing = e.action === "merged" || e.action === "closed";
-  if (closing && e.item === "pull_request") await settlePullTasks(deps, orgId, e);
-  if (e.own) return "recorded";
+  if ((closing || e.action === "reopened") && e.item === "pull_request") await settlePullTasks(deps, orgId, e);
+  if (e.own || e.action === "reopened") return "recorded";
   // A pull request from an agent's own branch: the code session working on that branch keeps it (ADR 0215). Not its
   // state: a merge only fills in one whose opening went unheard. The conversation the session was opened from is told
   // the opening and the merge, each once (ADR 0215 §8): an opening that went unheard is told as the merge.
@@ -574,14 +593,16 @@ export async function handleGitHubAppEvent(
       : ((await requireChannelAccess(db, member.id, orgId, target.channelId).catch(() => null))?.membership ?? null);
   const behind = member && membership && canTalkTo(agent, member.id, speakerOf(membership)) ? member : null;
   // The task the agent worked on when it wrote there: what a merge or a close changes.
-  const [task] =
+  const [worked] =
     closing && item?.runId
       ? await db
-          .select({ number: issues.number, title: issues.title })
+          .select({ issue: issues })
           .from(agentRuns)
           .innerJoin(issues, and(eq(issues.id, agentRuns.issueId), eq(issues.orgId, agentRuns.orgId)))
           .where(and(eq(agentRuns.orgId, orgId), eq(agentRuns.id, item.runId)))
       : [];
+  const task = worked?.issue;
+  const open = task && e.action === "merged" ? await openOnTask(db, task) : null;
   const who = member?.name || e.sender.login;
   const notice: Notice = {
     kind: "github_event",
@@ -599,7 +620,8 @@ export async function handleGitHubAppEvent(
       agent: agent.name,
       ...(e.delivery ? { delivery: e.delivery } : {}),
       ...(e.state ? { state: e.state } : {}),
-      ...(task ? { task: `#${task.number} «${cutText(task.title, 200)}»` } : {}),
+      ...(task ? { task: `#${task.number} «${cutText(task.title, 200)}»`, taskState: task.status } : {}),
+      ...(open ? { taskOpen: open.what } : {}),
       ...(behind ? { personId: behind.id } : closing ? {} : { outside: "1" }),
       ...(item ? {} : { unowned: "1" }),
     },

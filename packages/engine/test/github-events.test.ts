@@ -454,15 +454,44 @@ describe("what happens on GitHub wakes the agent it concerns (ADR 0156)", () => 
   });
 
   /** A task in review whose pull request #12 the agent linked, and #12's end as GitHub tells it. */
-  async function linkedTask() {
-    await world();
+  async function linkedTask(input: { criteria?: string[] } = {}) {
+    const { ctx, root } = await world();
     const deps = { db: f.db, pubsub: f.pubsub };
     const owner = { type: "person" as const, userId: f.owner.id };
     const agent = { type: "agent" as const, agentId: f.agent.id, channelId: f.general.id, runId: crypto.randomUUID() };
     const url = "https://github.com/acme/app/pull/12";
-    const task = await createIssue(deps, owner, f.org.id, { title: "Fix the login" });
-    await updateIssue(deps, agent, f.org.id, task.id, { addPullRequest: { number: 12, url } });
+    const task = await createIssue(deps, owner, f.org.id, { title: "Fix the login", ...input });
+    const link = (number: number) =>
+      updateIssue(deps, agent, f.org.id, task.id, {
+        addPullRequest: { number, url: `https://github.com/acme/app/pull/${number}` },
+      });
+    await link(12);
     return {
+      link,
+      /** The agent opened #12 through its GitHub tool, in a run on the task. */
+      opened: async () => {
+        const [run] = await f.db
+          .insert(schema.agentRuns)
+          .values({
+            orgId: f.org.id,
+            agentId: f.agent.id,
+            channelId: f.general.id,
+            threadRootId: root.id,
+            triggerMessageId: root.id,
+            trigger: "mention",
+            hop: 1,
+            status: "done",
+            issueId: task.id,
+          })
+          .returning();
+        await recordGitHubItem({ ...ctx, runId: run?.id ?? "" }, { repo: "acme/app", number: 12, authored: true });
+      },
+      reopen: (number: number, sender: Record<string, unknown>) =>
+        deliver("pull_request", {
+          ...base(sender),
+          action: "reopened",
+          pull_request: { number, html_url: `https://github.com/acme/app/pull/${number}` },
+        }),
       end: (sender: Record<string, unknown>, pull: Record<string, unknown>) =>
         deliver("pull_request", {
           ...base(sender),
@@ -504,6 +533,77 @@ describe("what happens on GitHub wakes the agent it concerns (ADR 0156)", () => 
     await end(APP_BOT, { merged: true, merged_by: APP_BOT });
     expect((await read()).status).toBe("done");
     expect((await merged())?.textParams).toEqual({ number: "12", login: `${SLUG}[bot]` });
+  });
+
+  test("the agent told of a person's merge reads what the merge did to its task, not to close it anyway", async () => {
+    const told = async () => noticeText((await githubNotices())[0]?.meta, true);
+    const open = await linkedTask({ criteria: ["Tests"] });
+    await open.opened();
+    await open.end(MEMBER_GH, { merged: true, merged_by: MEMBER_GH });
+    expect((await open.read()).status).toBe("in_review");
+    expect(await told()).toContain(
+      "Your task #1 «Fix the login» is not done yet: acceptance criteria are not checked. Finish that first",
+    );
+    await f.close();
+
+    const clear = await linkedTask();
+    await clear.opened();
+    await clear.end(MEMBER_GH, { merged: true, merged_by: MEMBER_GH });
+    expect((await clear.read()).status).toBe("done");
+    expect(await told()).toContain("Your task #1 «Fix the login» is done already: nothing to move there.");
+  });
+
+  test("a pull request linked after it merged settles the task then, in the name of who merged it", async () => {
+    const { end, link, read, waiting } = await linkedTask();
+    const rows = async () =>
+      (await listIssueActivity(f.db, { type: "person", userId: f.owner.id }, f.org.id, (await read()).id)).filter((a) =>
+        a.event?.startsWith("pr_merged"),
+      );
+    const merge = (number: number, sender: Record<string, unknown>) =>
+      deliver("pull_request", {
+        ...base(sender),
+        action: "closed",
+        pull_request: { number, merged: true, html_url: `https://github.com/acme/app/pull/${number}` },
+      });
+    // Merged with no task linked yet: by a member, by nobody's account here, and by an agent's own call.
+    await merge(13, MEMBER_GH);
+    await merge(14, STRANGER_GH);
+    await recordOutcome(f.db, {
+      orgId: f.org.id,
+      kind: "pr_merged",
+      agentId: f.agent.id,
+      subject: "acme/app#15",
+      source: "tool",
+    });
+    await merge(15, APP_BOT);
+    expect(await waiting()).toHaveLength(0);
+    for (const n of [13, 14, 15]) await link(n);
+    expect((await read()).status).toBe("in_review");
+    expect(await rows()).toMatchObject([
+      { textCode: "pr_merged_open", textParams: { number: "13" }, author: { type: "person", id: f.owner.id } },
+      { textCode: "pr_merged_open", textParams: { number: "14", login: STRANGER_GH.login } },
+      { textCode: "pr_merged_open", textParams: { number: "15" }, author: { type: "agent", id: f.agent.id } },
+    ]);
+    expect((await rows())[2]?.textParams).not.toHaveProperty("login");
+    expect(await waiting()).toHaveLength(3);
+    await end(MEMBER_GH, { merged: true, merged_by: MEMBER_GH });
+    expect((await read()).status).toBe("done");
+  });
+
+  test("a pull request opened again after a close is open: another one's merge leaves the task in review", async () => {
+    const { end, link, read, reopen } = await linkedTask();
+    await link(13);
+    await end(APP_BOT, { merged: false });
+    expect(await reopen(12, APP_BOT)).toBe(true);
+    await deliver("pull_request", {
+      ...base(MEMBER_GH),
+      action: "closed",
+      pull_request: { number: 13, merged: true, html_url: "https://github.com/acme/app/pull/13" },
+    });
+    expect((await read()).status).toBe("in_review");
+    expect(await githubNotices()).toEqual([]);
+    await end(MEMBER_GH, { merged: true });
+    expect((await read()).status).toBe("done");
   });
 
   test("a merge queue's bot sends the merge: the task's history names the member who merged it", async () => {

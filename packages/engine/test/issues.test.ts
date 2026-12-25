@@ -32,6 +32,7 @@ import {
   searchVisible,
   setCriterion,
   settleLinkedPull,
+  setWorkIssueState,
   type ToolContext,
   updateIssue,
   ValidationError,
@@ -785,7 +786,7 @@ describe("issues", () => {
       agent,
       task,
       url,
-      settle: (n: number, state: "merged" | "closed" = "merged", actor: WorkActor | null = null) =>
+      settle: (n: number, state: "merged" | "closed" | "open" = "merged", actor: WorkActor | null = null) =>
         settleLinkedPull(deps, f.org.id, { url: url(n), state }, { actor, login: "octocat" }),
       read: () => getIssue(f.db, owner, f.org.id, { id: task.id }),
       /** The history's rows about merges and the move to done. */
@@ -858,10 +859,14 @@ describe("issues", () => {
       .where(eq(schema.issues.id, task.id));
     await settle(10);
     expect((await said()).at(-1)?.textCode).toBe("pr_merged_open");
-    // Closed, opened again and then merged.
     await f.db.update(schema.issues).set({ blocked: null }).where(eq(schema.issues.id, task.id));
+    // Closed, opened again and then merged. What GitHub says of a merged one after that came late.
+    await settle(9, "open");
+    expect((await read()).pullRequests[2]).not.toHaveProperty("state");
     await settle(9);
     expect((await read()).status).toBe("done");
+    for (const late of ["closed", "open"] as const) await settle(9, late);
+    expect((await read()).pullRequests[2]).toMatchObject({ state: "merged" });
   });
 
   test("a merge leaves a task that isn't in review where it is, and a link made again keeps that it merged", async () => {
@@ -874,6 +879,66 @@ describe("issues", () => {
     await updateIssue(deps, agent, f.org.id, task.id, { addPullRequest: { number: 8, url: url(8) } });
     await settle(8);
     expect((await read()).status).toBe("done");
+  });
+
+  test("work still going on the task holds it in review at the merge, and closes it when it ends", async () => {
+    const { deps, owner, task, settle, read, said } = await inReview([7, 8]);
+    const [work] = await f.db
+      .insert(schema.agentWorks)
+      .values({
+        orgId: f.org.id,
+        agentId: f.agent.id,
+        channelId: f.general.id,
+        anchorMessageId: crypto.randomUUID(),
+        ownThread: false,
+        title: "Fix the login",
+        status: "live",
+        how: "agent",
+        lastUpdateAt: new Date(),
+        issueId: task.id,
+      })
+      .returning();
+    if (!work) throw new Error("no work");
+    const end = async () => {
+      await f.db.update(schema.agentWorks).set({ status: "done" }).where(eq(schema.agentWorks.id, work.id));
+      await setWorkIssueState(deps, work, { ended: "done" });
+      return (await read()).status;
+    };
+    // Another pull request is still open when the work ends: it stays, as before any merge.
+    await settle(7);
+    expect(await end()).toBe("in_review");
+    await f.db.update(schema.agentWorks).set({ status: "live" }).where(eq(schema.agentWorks.id, work.id));
+    await settle(8);
+    await setWorkIssueState(deps, work, { update: "Merged. Now updating the docs." });
+    expect((await read()).status).toBe("in_review");
+    expect((await said()).map((a) => a.textCode)).toEqual(["pr_merged_open", "pr_merged_open"]);
+    expect(await end()).toBe("done");
+    expect((await said()).at(-1)).toMatchObject({ textCode: "status_changed", auto: true });
+    expect(await said()).toHaveLength(3);
+    // Put back in review by a person: more work ending there leaves it to them.
+    await updateIssue(deps, owner, f.org.id, task.id, { status: "in_review" });
+    expect(await end()).toBe("in_review");
+  });
+
+  test("any address of a pull request is that pull request: linked once, closed by its merge", async () => {
+    const { deps, agent, task, settle, read } = await inReview([]);
+    for (const url of [
+      "https://github.com/Acme/App/pull/7/files",
+      "https://www.github.com/acme/app/pull/7",
+      "https://github.com/acme/APP/pull/7/#discussion_r1",
+    ])
+      await updateIssue(deps, agent, f.org.id, task.id, { addPullRequest: { number: 7, url } });
+    expect((await read()).pullRequests).toMatchObject([{ number: 7, url: "https://github.com/acme/APP/pull/7" }]);
+    // Links saved as they were typed, twice.
+    const links = ["https://github.com/Acme/App/pull/7/files", "https://github.com/acme/app/pull/7/"];
+    await f.db
+      .update(schema.issues)
+      .set({ pullRequests: links.map((url) => ({ number: 7, url, openedBy: null })) })
+      .where(eq(schema.issues.id, task.id));
+    await settle(70);
+    expect((await read()).status).toBe("in_review");
+    await settle(7);
+    expect(await read()).toMatchObject({ status: "done", pullRequests: [{ state: "merged" }, { state: "merged" }] });
   });
 
   test("a deleted message makes no task", async () => {

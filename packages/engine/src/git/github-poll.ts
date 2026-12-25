@@ -2,6 +2,7 @@ import { and, type Database, desc, eq, gte, inArray, isNull, schema } from "@age
 import { reachableFromInternet } from "../apps/urls";
 import { activeConnections, type ConnectorDeps } from "../connectors/connections";
 import { teamGitHub } from "../connectors/own-github";
+import { settleLinkedPull } from "../issues";
 import type { ResolveHost } from "../net-guard";
 import { connectionToken } from "./branches";
 import { type AppPermissions, appRepoToken, type GitHubAppConfig, type GitHubHttp } from "./github-app";
@@ -340,6 +341,10 @@ async function pollRepo(r: Round, repo: string, authored: number[]) {
         event === "pull_request" && r.session ? obj(obj(await readJson(r, repo, `pulls/${i.number}`)).head) : {};
       const opened = event === "issues" ? { issue: target } : { pull_request: { ...target, head } };
       await queue(event, { action: "opened", sender: i.user, ...opened });
+    }
+    // The list tells no reopening apart from any other change, but one open now is open.
+    if (i.pull_request && i.state === "open") {
+      await settleLinkedPull({ db: r.db }, r.orgId, { url: str(i.html_url), state: "open" });
     }
     // Only an item an agent opened hears its close; who closed it is on the item alone (the app's
     // own reaches only its tasks).
