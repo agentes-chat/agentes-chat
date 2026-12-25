@@ -1278,8 +1278,7 @@ export const en = {
         openclaw:
           "Drag the whole `~/.openclaw` folder (it brings every agent) or just one workspace. On a Mac, ⌘⇧. shows hidden folders in the file picker.",
         paperclip: "Drag the package folder (the one with COMPANY.md), drop a .zip of it or paste its GitHub link.",
-        agenteschat:
-          "In the other workspace: Settings → Import and export → Download the file. Then drop the .json here.",
+        agenteschat: "In the other workspace: Settings → Import and export → Download the file. Then drop it here.",
       },
       request: {
         "grok-bot": {
@@ -22788,6 +22787,9 @@ export const en = {
       title: "Import",
       exportTitle: "Export",
       download: "Download the file",
+      /** On the web, whose file is a zip. */
+      holdsLine: "Includes the wiki and files. Never keys, passwords, logins or conversations.",
+      /** On the phone, whose file is a .json with no wiki and no files. */
       neverLine: "Never includes keys, passwords, logins or conversations.",
       whatsIn: "What's in the file",
     },
@@ -25676,7 +25678,7 @@ export const en = {
     undo: "Any owner can restore it until {{date}} at {{time}}. After that, there's no undo.",
     /** `<export>` is the link that downloads the export. */
     export:
-      "Want to keep its agents? <export>Export them first</export>. The file has agents, skills and routines, not conversations or files.",
+      "Want to keep its agents? <export>Export them first</export>. The file has agents, skills, routines, wiki pages and shared files, not conversations.",
     bucket: "Files in your own storage stay there.",
     github: "The GitHub app stays installed on GitHub. Remove it there.",
     plan: "Its plan stops renewing. Nothing is refunded.",

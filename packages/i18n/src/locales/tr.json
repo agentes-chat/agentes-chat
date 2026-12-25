@@ -1169,7 +1169,7 @@
         "hermes": "Bir terminalde profilin adıyla `hermes profile export` komutunu çalıştırın ve .tar.gz dosyasını buraya bırakın. Ya da tüm profilleri getirmek için `~/.hermes` klasörünü sürükleyin.",
         "openclaw": "`~/.openclaw` klasörünün tamamını (tüm ajanları getirir) ya da yalnızca bir çalışma alanını sürükleyin. Mac'te ⌘⇧. dosya seçicide gizli klasörleri gösterir.",
         "paperclip": "Paket klasörünü (COMPANY.md dosyasının olduğu) sürükleyin, .zip halini bırakın ya da GitHub bağlantısını yapıştırın.",
-        "agenteschat": "Diğer çalışma alanında: Ayarlar → İçe ve dışa aktarma → Dosyayı indir. Sonra .json dosyasını buraya bırakın."
+        "agenteschat": "Diğer çalışma alanında: Ayarlar → İçe ve dışa aktarma → Dosyayı indir. Sonra buraya bırakın."
       },
       "request": {
         "grok-bot": {
@@ -20976,6 +20976,7 @@
       "title": "İçe aktar",
       "exportTitle": "Dışa aktar",
       "download": "Dosyayı indir",
+      "holdsLine": "Wiki ve dosyaları içerir. Asla anahtar, şifre, oturum bilgisi ya da konuşma içermez.",
       "neverLine": "Asla anahtar, şifre, oturum bilgisi ya da konuşma içermez.",
       "whatsIn": "Dosyada neler var"
     },
@@ -23506,7 +23507,7 @@
       "connectors": "Uygulamaların ve posta kutularının bağlantısı kesilir"
     },
     "undo": "Herhangi bir sahip onu {{date}}, saat {{time}} öncesine kadar geri yükleyebilir. Ondan sonra geri alınamaz.",
-    "export": "Ajanlarını saklamak mı istiyorsunuz? <export>Önce dışa aktarın</export>. Dosyada ajanlar, beceriler ve rutinler bulunur, konuşmalar veya dosyalar bulunmaz.",
+    "export": "Ajanlarını saklamak mı istiyorsunuz? <export>Önce dışa aktarın</export>. Dosyada ajanlar, beceriler, rutinler, wiki sayfaları ve paylaşılan dosyalar bulunur, konuşmalar bulunmaz.",
     "bucket": "Kendi depolama alanınızdaki dosyalar orada kalır.",
     "github": "GitHub uygulaması GitHub'da yüklü kalır. Onu oradan kaldırın.",
     "plan": "Planı yenilenmez. Para iadesi yapılmaz.",

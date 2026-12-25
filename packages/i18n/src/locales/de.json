@@ -1169,7 +1169,7 @@
         "hermes": "Führe in einem Terminal `hermes profile export` mit dem Namen des Profils aus und leg die .tar.gz hier ab. Oder zieh den Ordner `~/.hermes` hierher, um alle Profile mitzubringen.",
         "openclaw": "Zieh den ganzen Ordner `~/.openclaw` hierher (er bringt alle Agenten mit) oder nur einen Workspace. Auf dem Mac zeigt ⌘⇧. versteckte Ordner in der Dateiauswahl.",
         "paperclip": "Zieh den Paketordner (den mit COMPANY.md) hierher, leg eine .zip davon ab oder füge den GitHub-Link ein.",
-        "agenteschat": "Im anderen Workspace: Einstellungen → Import und Export → Datei herunterladen. Leg dann die .json hier ab."
+        "agenteschat": "Im anderen Workspace: Einstellungen → Import und Export → Datei herunterladen. Leg sie dann hier ab."
       },
       "request": {
         "grok-bot": {
@@ -21051,6 +21051,7 @@
       "title": "Import",
       "exportTitle": "Export",
       "download": "Datei herunterladen",
+      "holdsLine": "Enthält das Wiki und die Dateien. Nie Schlüssel, Passwörter, Anmeldungen oder Unterhaltungen.",
       "neverLine": "Enthält nie Schlüssel, Passwörter, Anmeldungen oder Unterhaltungen.",
       "whatsIn": "Was in der Datei steht"
     },
@@ -23587,7 +23588,7 @@
       "connectors": "Apps und Postfächer werden getrennt"
     },
     "undo": "Jeder Inhaber kann ihn bis {{date}} um {{time}} wiederherstellen. Danach gibt es kein Zurück.",
-    "export": "Willst du seine Agenten behalten? <export>Exportier sie zuerst</export>. Die Datei enthält Agenten, Skills und Routinen, keine Unterhaltungen oder Dateien.",
+    "export": "Willst du seine Agenten behalten? <export>Exportier sie zuerst</export>. Die Datei enthält Agenten, Skills, Routinen, Wiki-Seiten und geteilte Dateien, keine Unterhaltungen.",
     "bucket": "Dateien in deinem eigenen Speicher bleiben dort.",
     "github": "Die GitHub-App bleibt auf GitHub installiert. Entferne sie dort.",
     "plan": "Sein Tarif verlängert sich nicht mehr. Es wird nichts erstattet.",
