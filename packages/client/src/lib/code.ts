@@ -69,7 +69,7 @@ const LABELS: Record<string, string> = {
 /** "ts" → "TypeScript", "sql" → "SQL"; an unknown name as written; "" when the block has none. */
 export function codeLabel(lang: string): string {
   const key = lang.trim().toLowerCase();
-  return LABELS[key] ?? lang.trim();
+  return (Object.hasOwn(LABELS, key) && LABELS[key]) || lang.trim();
 }
 
 const words = (s: string) => new Set(s.split(" "));

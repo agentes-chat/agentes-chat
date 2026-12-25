@@ -11,6 +11,8 @@ describe("codeLabel", () => {
     expect(codeLabel("bash")).toBe("Bash");
     expect(codeLabel("elixir")).toBe("elixir");
     expect(codeLabel("")).toBe("");
+    // A name from outside, never what every object inherits.
+    for (const name of ["__proto__", "constructor"]) expect(codeLabel(name)).toBe(name);
   });
 });
 
