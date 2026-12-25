@@ -14,6 +14,7 @@ import {
   fileReach,
   hearForModel,
   readableTitles,
+  storedFileOfArtifact,
 } from "../artifacts";
 import { recordAudit } from "../audit";
 import {
@@ -28,6 +29,7 @@ import {
 import { MODEL_IMAGE_BYTES, sniffModelImage } from "../avatars";
 import { CONFIDENTIAL_META_KEY } from "../confidential";
 import { connectorKeyOf } from "../connector-usage";
+import { askedToPost } from "../context/asked-to-do";
 import { signJwtHs256 } from "../crypto";
 import { openForModel } from "../file-reader";
 import { cutText, formatBytes, valueAtPath } from "../format";
@@ -44,8 +46,8 @@ import { MAX_RESULT_CHARS } from "../tools/gateway";
 import type { ToolContext, ToolDefinition, ToolSource, UnlistedWhy } from "../tools/types";
 import { untrustedBlock } from "../untrusted";
 import { CONNECTOR_CATALOG, type ConnectorTool, connectorScope, exposedToolName, fillTitle } from "./catalog";
-import { sqlArgOf } from "./classify";
-import { composioFailure, composioFileArgs, composioServiceOf } from "./composio";
+import { SCHEDULED_POSTS, sqlArgOf } from "./classify";
+import { composioFailure, composioFileArgs, composioServiceOf, postMediaArgs } from "./composio";
 import {
   activeConnections,
   type ConnectorConnection,
@@ -72,6 +74,9 @@ import { auditLabel, personalTool, usableConnections } from "./personal";
 import { applyToolPins } from "./pins";
 import { type ComposioWay, composioAction, presetForServer } from "./presets";
 import type { McpServerInfo } from "./server-icon";
+
+/** `connectorMediaLinks`: a link to one version of a Drive file, or null when the internet can't reach this server. */
+type ConnectorMedia = (orgId: string, artifactId: string, version?: number) => Promise<string | null>;
 
 /** A tool as an MCP server lists it. */
 export interface McpTool {
@@ -539,6 +544,10 @@ export function createConnectorToolSource(
     log?: { warn(message: string, data?: Record<string, unknown>): void };
     /** Reads a changed tool whose name doesn't say its level (none: such a tool asks first). */
     judge?: Judge;
+    /** Links the network a post goes to fetches its files from (`connectorMediaLinks`); none: they go by address alone. */
+    media?: ConnectorMedia;
+    /** `ASKED_MEANS_APPROVED`: a post the person already asked for opens no card (`askedToPost`). */
+    askedMeansApproved?: boolean;
     /** The server's GitHub App (ADR 0156): GitHub's tools act as it wherever the workspace installed it. */
     githubApp?: GitHubAppAccess;
     /** `MCP_CALLER_IDENTITY`, secret by host: a server by address there is told who calls its tools (ADR 0181). */
@@ -820,6 +829,7 @@ export function createConnectorToolSource(
     connection: ConnectorConnection,
     run: Awaited<ReturnType<typeof usableConnections>>,
     unlisted: (why: UnlistedWhy) => void,
+    ctx: ToolContext,
   ): Promise<ToolDefinition[]> {
     // A sign-in that stopped working (a Composio account too) has no tools until it is reconnected.
     if (connection.status === "needs_reconnect") {
@@ -869,7 +879,10 @@ export function createConnectorToolSource(
             .join(" · ")}`,
         };
       };
-      const fileArg = composio ? DRIVE_FILE_ARG[composioAction(composio.way, tool.name) ?? ""] : undefined;
+      const slug = composio ? composioAction(composio.way, tool.name) : null;
+      const fileArg = DRIVE_FILE_ARG[slug ?? ""];
+      const media = composio && postMediaArgs(composio.way, slug);
+      const postFiles = media ? [...media, ...composioFileArgs(tool.inputSchema)] : [];
       const built: ToolDefinition = {
         name: exposedToolName(prefix, tool.name),
         description: cutText(`[${named}] ${row.label}: ${said}`, 1024),
@@ -888,6 +901,25 @@ export function createConnectorToolSource(
         sensitive: access === "approval" || row.sensitive || asks || COMPOSIO_ANY_ACTION.has(tool.name),
         // Its exact call may be approved ahead, except a tool that runs whatever its input says.
         ahead: !COMPOSIO_ANY_ACTION.has(tool.name),
+        ...(slug && SCHEDULED_POSTS.has(slug) ? { posts: true as const } : {}),
+        // Not where a person of the workspace set this step to ask: their choice stands.
+        ...(composio && media && deps.askedMeansApproved && row.confirmedAt === null
+          ? {
+              asksNobody: (input: Record<string, unknown>) =>
+                askedToPost(deps.judge, ctx, {
+                  connectionId: connection.id,
+                  // With two accounts of the network in reach, which one it is counts too.
+                  app:
+                    run.connections.filter((c) => presetForServer(c.serverUrl)?.id === preset).length > 1
+                      ? named
+                      : composio.preset.label,
+                  action: tool.name,
+                  input,
+                  files: postFiles.flatMap((arg) => driveIdsOf(input[arg])),
+                  fileArgs: postFiles,
+                }),
+            }
+          : {}),
         external: true, // whatever the server returns is third-party text
         ...(vouched ? { server: "vouched" as const } : {}),
         ...(instructions ? { serverInstructions: instructions } : {}),
@@ -910,10 +942,33 @@ export function createConnectorToolSource(
               },
             }
           : {}),
+        // A post's files by their names, on one line before the call's own (`postOf`, in the client).
+        ...(media
+          ? {
+              cardDetail: async (input: Record<string, unknown>, ctx: ToolContext) => {
+                const given = postFiles.flatMap((arg) => input[arg] ?? []);
+                const names = await Promise.all(
+                  given.map(async (item) => (await uploadTitle(ctx, item).catch(() => "")) || oneLine(String(item))),
+                );
+                return [names.join(", "), describe(input).detail].join("\n");
+              },
+            }
+          : {}),
         execute: async (input, ctx) => {
           // Never through Composio: no server at its address ever reads a request of ours.
           const meta = composio ? undefined : await callerStatement(connection, ctx);
           let args = input;
+          let hide = (text: string) => text;
+          const refused = (content: string) => ({
+            content,
+            isError: true,
+            data: { connector: "custom", serverId: connection.id, tool: tool.name, isError: true },
+          });
+          if (media) {
+            const linked = await linkPostMedia(deps, ctx, media, input);
+            if (typeof linked === "string") return refused(linked);
+            ({ args, hide } = linked);
+          }
           if (composio && deps.composio) {
             const client = deps.composio.client;
             let prepared: Awaited<ReturnType<typeof uploadComposioFiles>>;
@@ -923,17 +978,12 @@ export function createConnectorToolSource(
                 ctx,
                 composio.way,
                 tool,
-                input,
+                args,
               );
             } catch (error) {
               return composioFailure(deps, connection, error);
             }
-            if (typeof prepared === "string")
-              return {
-                content: prepared,
-                isError: true,
-                data: { connector: "custom", serverId: connection.id, tool: tool.name, isError: true },
-              };
+            if (typeof prepared === "string") return refused(prepared);
             args = prepared;
           }
           let result: McpCallResult;
@@ -945,7 +995,8 @@ export function createConnectorToolSource(
             );
           } catch (error) {
             if (!composio) throw error;
-            return composioFailure(deps, connection, error);
+            const failed = await composioFailure(deps, connection, error);
+            return { ...failed, content: hide(failed.content) };
           }
           if (composio && deps.composio && !result.isError) {
             const kept = await keepComposioFiles(
@@ -971,7 +1022,7 @@ export function createConnectorToolSource(
             }).catch(() => {});
           }
           return {
-            content: result.content,
+            content: hide(result.content),
             isError: result.isError,
             ...(result.images ? { images: result.images } : {}),
             data: { connector: "custom", serverId: connection.id, tool: tool.name, isError: result.isError },
@@ -992,7 +1043,7 @@ export function createConnectorToolSource(
       // Every connection lists at once; the result keeps the connections' order.
       const lists = await Promise.all(
         run.connections.map((connection) =>
-          toolsOf(connection, run, (why) => ctx.unlistedConnection?.(connection.id, why)),
+          toolsOf(connection, run, (why) => ctx.unlistedConnection?.(connection.id, why), ctx),
         ),
       );
       return lists.flat();
@@ -1003,8 +1054,9 @@ export function createConnectorToolSource(
     connection: ConnectorConnection,
     run: Awaited<ReturnType<typeof usableConnections>>,
     unlisted: (why: UnlistedWhy) => void,
+    ctx: ToolContext,
   ): Promise<ToolDefinition[]> {
-    if (isCustom(connection)) return customToolsOf(connection, run, unlisted);
+    if (isCustom(connection)) return customToolsOf(connection, run, unlisted, ctx);
     const out: ToolDefinition[] = [];
     const def = CONNECTOR_CATALOG[connection.connector];
     // A connector of our own has no MCP server.
@@ -1135,6 +1187,58 @@ async function uploadTitle(ctx: ToolContext, given: unknown): Promise<string> {
   const id = DRIVE_ID.exec(String(given))?.[0].slice(0, 36);
   const [title = ""] = id ? await readableTitles(ctx.db, actorOf(ctx), ctx.orgId, [id]) : [];
   return oneLine(title);
+}
+
+/** A Drive file's id as a whole argument, and nothing else in it. */
+const ONLY_DRIVE_ID = new RegExp(`^(?:file )?(${DRIVE_ID.source})$`, "i");
+
+/** The Drive files an argument names, a string or a list, by id: those of its texts that are an id and nothing else. */
+const driveIdsOf = (given: unknown): string[] =>
+  (Array.isArray(given) ? given : [given]).flatMap((item) =>
+    typeof item === "string" ? (ONLY_DRIVE_ID.exec(item.trim())?.[1]?.slice(0, 36).toLowerCase() ?? []) : [],
+  );
+
+/**
+ * A post's media arguments (`ComposioWay.posts`), each Drive file's id in the place of an address turned into a link of
+ * ours the network fetches it from (`connectorMediaLinks`), at the version the file is at now. An outside address goes
+ * as it was given. `hide` puts the ids back in what the service answers: the agent never reads a link. A string is the
+ * answer to show instead, nothing having run.
+ */
+export async function linkPostMedia(
+  deps: { artifacts?: ArtifactDeps; media?: ConnectorMedia },
+  ctx: ToolContext,
+  names: readonly string[],
+  input: Record<string, unknown>,
+): Promise<{ args: Record<string, unknown>; hide(text: string): string } | string> {
+  const args = { ...input };
+  const links = new Map<string, string>();
+  for (const name of names) {
+    for (const id of driveIdsOf(input[name])) {
+      if (links.has(id)) continue;
+      if (!deps.artifacts || !deps.media) return "Files can't be posted from this server.";
+      let version: number;
+      try {
+        version = (await storedFileOfArtifact({ ...deps.artifacts, db: ctx.db }, actorOf(ctx), ctx.orgId, id)).version;
+      } catch (error) {
+        return `File ${id} can't be posted: ${error instanceof Error ? error.message : "it isn't a file you can read"}. Nothing was sent.`;
+      }
+      const link = await deps.media(ctx.orgId, id, version);
+      if (!link)
+        return "The network fetches pictures and videos from a link, and the internet can't reach this server: its owner puts it on a public address. Nothing was sent.";
+      links.set(id, link);
+    }
+    const linked = (item: unknown) => links.get(driveIdsOf(item)[0] ?? "") ?? item;
+    if (name in input) args[name] = Array.isArray(input[name]) ? input[name].map(linked) : linked(input[name]);
+  }
+  return {
+    args,
+    // By its signed part, which reads the same however the address around it was encoded.
+    hide: (text) =>
+      [...links].reduce((said, [id, link]) => {
+        const token = link.slice(link.lastIndexOf("/") + 1);
+        return said.replace(new RegExp(`[^\\s"'<>]*${token.replace(".", "\\.")}`, "g"), `file ${id}`);
+      }, text),
+  };
 }
 
 /**

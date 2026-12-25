@@ -338,7 +338,7 @@ export function describeAction(a: Pick<AgentActionView, "kind" | "target" | "par
     case "memory.forgotten":
       return `forgot a memory: "${String(p.text ?? "").slice(0, 120)}"`;
     case "routine.created":
-      return `created the routine${title}`;
+      return typeof p.scheduledFor === "string" ? `set${title} for ${p.scheduledFor}` : `created the routine${title}`;
     case "routine.updated":
       return p.ended === true ? `ended the routine${title}, its goal met` : `changed the routine${title}`;
     case "routine.deleted":

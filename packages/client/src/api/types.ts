@@ -4455,7 +4455,7 @@ export interface AgentActionTarget {
  * - `memory.saved`: `text` (and `previousText` when it replaced one); `memory.updated`: `text`, `previousText`;
  *   `memory.forgotten`: `text`
  * - `routine.created`: `name`, `rule` (an `ApiRule`, said in the person's language), `schedule` (the server's
- *   English words, never shown), `active`; `routine.updated`: `name`,
+ *   English words, never shown), `active`; `scheduledFor` (ISO 8601): one action set for that time; `routine.updated`: `name`,
  *   `fields` (name, prompt, target, schedule, active, model), `active`, `schedule`
  * - `channel.agent_added`: `agentId`, `agentName`, `agentHandle`, `channel`
  * - `channel.lead_changed` (ADR 0095): `channel`, `agentId`, `agentName`, `agentHandle` (null: the channel has no

@@ -13,7 +13,7 @@ import { toolKey } from "./tool-labels";
  */
 
 /** Values that hold the text the action writes (a comment, a review, a message, a page): the longest one wins. */
-const TEXT_KEYS = ["body", "text", "content", "comment", "message", "markdown", "description", "note"];
+const TEXT_KEYS = ["body", "text", "caption", "content", "comment", "message", "markdown", "description", "note"];
 
 /** The text the action will publish, when one of its values is it (an email shows as the email instead). */
 export function approvalText(a: Pick<Approval, "params" | "email">): { key: string; text: string } | null {

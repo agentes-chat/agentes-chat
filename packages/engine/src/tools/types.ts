@@ -24,9 +24,14 @@ export interface AheadRequest {
   slot(): Promise<{ routineId: string; runAt: Date }>;
   /** Refused while the same call is already set and waiting: set twice, it would go out twice. */
   once?: boolean;
+  /** The run it is for is a one-off made for it alone, which the person takes back whole with Undo. */
+  undoable?: boolean;
 }
 
-/** `scheduled`: the agent never asks (ADR 0173), so nobody approves it: what the agent reads instead of waiting. */
+/**
+ * `scheduled`: nobody approves it, since the agent never asks (ADR 0173) or it is a post a call now would publish with
+ * no card (ADR 0338): what the agent reads instead of waiting.
+ */
 export type AheadOutcome = { ok: true; approval: ApprovalRow; scheduled?: string } | { ok: false; message: string };
 
 /**
@@ -260,9 +265,10 @@ export interface ToolDefinition {
   looksOnly?(input: Record<string, unknown>): boolean;
   /**
    * A `sensitive` tool's call with this input asks nobody, and needs no `why`: it runs nothing a person guards
-   * (`keep_running` listing the agent's holds or ending one).
+   * (`keep_running` listing the agent's holds or ending one). `sure`: the judge read in the person's own words that they
+   * asked for it (`askedToPost`), with this much certainty, kept in the audit.
    */
-  asksNobody?(input: Record<string, unknown>): boolean | Promise<boolean>;
+  asksNobody?(input: Record<string, unknown>): boolean | { sure: number } | Promise<boolean | { sure: number }>;
   /**
    * A command the computer held for a person (`command.approval_needed`) asks their approval with the call's `why`
    * (in the tool's own schema) on the card (ADR 0053 §3). The `why` alone never makes a call ask.
@@ -340,6 +346,8 @@ export interface ToolDefinition {
    * connected app's own tools, never on one that runs anything its input says (a code workbench, a raw request).
    */
   ahead?: boolean;
+  /** It publishes a post (`SCHEDULED_POSTS`): set for later, it asks only where a call now would. */
+  posts?: true;
   /** Human summary of a call, for approval cards. `whole`: for one to read first, so nothing of it is left out. */
   describe?(input: Record<string, unknown>, whole?: boolean): { title: string; detail?: string };
   /**

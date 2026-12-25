@@ -1,4 +1,4 @@
-import type { PubSub } from "@agenteschat/adapters";
+import { createMemoryPubSub, type PubSub } from "@agenteschat/adapters";
 import { and, type Database, desc, eq, gt, gte, isNull, ne, or, schema, sql } from "@agenteschat/db";
 import {
   actionsFor,
@@ -9,6 +9,7 @@ import {
   UNDO_WINDOW_MS,
 } from "./agent-actions";
 import { getAgent } from "./agents";
+import { cancelRoutineAhead } from "./approvals";
 import { editsAgent, managesAgent, ownsAgent } from "./audience";
 import { recordAudit } from "./audit";
 import { caches } from "./cache";
@@ -413,13 +414,17 @@ const handlers: Record<string, Handler> = {
     return undefined;
   },
 
-  async "routine.created"(deps, a, _userId, direction) {
+  async "routine.created"(deps, a, userId, direction) {
     const row = await routineRow(deps.db, a.orgId, a.targetId);
     if (!row) throw new NotFoundError("The routine is gone", "action.target_gone");
     if (direction === "undo") {
       // By the fields the receipt holds: one written before a field existed says nothing of it.
       const now = routineSnapshot(row);
       if (row.deletedAt || Object.entries(obj(a.after)).some(([k, v]) => !same(now[k], v))) throw changedSince();
+      // What was set for its runs never goes out; an action already out can't be taken back here.
+      const pubsub = deps.pubsub ?? createMemoryPubSub();
+      const withdrawn = await cancelRoutineAhead({ db: deps.db, pubsub }, a.orgId, row.id, userId);
+      if (obj(a.params).scheduledFor && withdrawn.length === 0) throw changedSince();
       await setRoutine(deps.db, row, {}, true);
     } else {
       if (!row.deletedAt) throw changedSince();
@@ -755,7 +760,12 @@ async function toggle(deps: AgentUndoDeps, userId: string, orgId: string, id: st
   const handler = handlers[a.kind];
   if (!handler) throw new ConflictError("This can't be undone", "action.not_undoable");
   // Claim first: two clicks never invert twice.
-  const window = direction === "redo" && endsRoutine(a) ? ROUTINE_END_UNDO_MS : UNDO_WINDOW_MS;
+  // What Undo took back of an action set for later stays withdrawn: there is nothing to redo.
+  const window = obj(a.params).scheduledFor
+    ? 0
+    : direction === "redo" && endsRoutine(a)
+      ? ROUTINE_END_UNDO_MS
+      : UNDO_WINDOW_MS;
   const until = new Date(now.getTime() + window);
   const claimed = await deps.db
     .update(agentActions)

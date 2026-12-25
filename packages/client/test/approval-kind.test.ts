@@ -445,6 +445,28 @@ describe("an approval's title", () => {
     ]);
   });
 
+  test("a post waiting for its yes says so, with its files by name and never their ids", () => {
+    const FILE = "01a2ac23-0854-4c5e-9d1b-6f0c5b7a1e42";
+    const post = {
+      tool: "instagram_post_ig_user_media",
+      scope: "custom:abc:approval",
+      title: "Instagram: Post ig user media",
+      detail: `bread.mp4, cover.jpg\npost_ig_user_media · caption=Open\nlate · video_url=${FILE} · cover_url=${FILE}`,
+      params: { caption: "Open\nlate", video_url: FILE, cover_url: FILE },
+      email: null,
+      connector: "custom",
+    };
+    expect(approvalTitle(en, post)).toBe("Post to Instagram");
+    expect(approvalValues(post, { long: true })).toEqual([
+      ["Files", "bread.mp4, cover.jpg"],
+      ["Caption", "Open\nlate"],
+    ]);
+    // One asked before its files were named.
+    const old = { ...post, detail: post.detail.split("\n").slice(1).join("\n") };
+    expect(approvalTitle(en, old)).toBe("Post to Instagram");
+    expect(approvalValues(old, { long: true }).map(([label]) => label)).toEqual(["Caption", "Video url", "Cover url"]);
+  });
+
   test("a Google Drive replace names both files, each by itself where only one could be read", () => {
     const FILE = "01a2ac23-0854-4c5e-9d1b-6f0c5b7a1e42";
     const replace = (names: string, file = `file ${FILE}`) => ({

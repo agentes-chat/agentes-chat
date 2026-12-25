@@ -111,6 +111,36 @@ export function withDriveFileArgs(schema: Record<string, unknown>): Record<strin
   return { ...schema, properties };
 }
 
+/** The arguments of an action that take a post's pictures and videos (`ComposioWay.posts`); null for any other action. */
+export const postMediaArgs = (way: ComposioWay, slug: string | null) => (slug && way.posts?.[slug]) || null;
+
+/** `withDriveFileArgs` for the arguments that take the address of a post's picture or video, one or a list. */
+function withPostMediaArgs(schema: Record<string, unknown>, args: readonly string[]): Record<string, unknown> {
+  if (!isRecord(schema.properties)) return schema;
+  const properties = { ...schema.properties };
+  for (const name of args) {
+    const given = properties[name];
+    if (!isRecord(given)) continue;
+    const { minItems, maxItems } = given;
+    const described =
+      "by the id of its file in the workspace's Drive: the network fetches it from there, with no public link to make. A file on your computer goes to the Drive first with upload_file, which answers with its id. A public https address works too.";
+    properties[name] =
+      given.type === "array"
+        ? {
+            type: "array",
+            items: { type: "string" },
+            ...(minItems === undefined ? {} : { minItems }),
+            ...(maxItems === undefined ? {} : { maxItems }),
+            description: `Its items of this kind, in order, each ${described} The whole carousel goes in this one call: make no container for each item first.`,
+          }
+        : {
+            type: "string",
+            description: `What is posted, ${described} What this prepares waits a day at most: for a later one, create_routine once at that time, with this action and the one that publishes in own_actions.`,
+          };
+  }
+  return { ...schema, properties };
+}
+
 /** An action's schema without the arguments its entry leaves out (`ComposioWay.without`), which a call can't send. */
 function withoutArgs(schema: Record<string, unknown>, out: readonly string[] = []): Record<string, unknown> {
   if (out.length === 0 || !isRecord(schema.properties)) return schema;
@@ -131,7 +161,10 @@ export function composioMcpTool(way: ComposioWay, tool: ComposioTool): McpTool {
   return {
     name: composioToolName(way, tool.slug),
     description: tool.description,
-    inputSchema: withDriveFileArgs(withoutArgs(tool.inputSchema, way.without?.[tool.slug])),
+    inputSchema: withPostMediaArgs(
+      withDriveFileArgs(withoutArgs(tool.inputSchema, way.without?.[tool.slug])),
+      postMediaArgs(way, tool.slug) ?? [],
+    ),
     readOnlyHint: !asks && tool.tags.includes("readOnlyHint") ? true : null,
     destructiveHint: asks ? true : null,
   };

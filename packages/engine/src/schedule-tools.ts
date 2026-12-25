@@ -611,6 +611,12 @@ export const REPORT_SCHEMA = {
   description: '"when_new" (default): only when there is something new; "always": a report every run.',
 };
 
+/** A clock time and nothing else ("11:20", "às 18h", "at 6 pm"). */
+const HOUR_ALONE =
+  /^(?:(?:at|às|as|a las|à|um|alle|om)\s+)?\d{1,2}(?:\s*[:.h]\s*\d{2})?\s*(?:h|hs|am|pm|a\.m\.|p\.m\.|uhr)?$/iu;
+const sameDay = (a: Date, b: Date, timeZone: string) =>
+  a.toLocaleDateString("en-CA", { timeZone }) === b.toLocaleDateString("en-CA", { timeZone });
+
 /** `own_actions` of `create_routine` and `update_routine`. */
 const OWN_ACTIONS_SCHEMA = {
   type: "array",
@@ -1362,7 +1368,7 @@ export function createScheduleToolSource(deps: Omit<RoutineDeps, "db">): ToolSou
     {
       name: "schedule_action",
       description:
-        "Prepare a connected app's action for later (a post at a set time, a message to send tomorrow): the person approves that exact action now, on a card that says when it runs, and at that time it goes out by itself without asking again. Use it instead of a reminder or routine that would ask at the time. Give the exact `tool` and its full `arguments` (the whole text, the account: nothing left to decide later), `when` (the person's words or ISO 8601) or `routine` (the next run of one of your routines), a short `title` in the person's language and `why`. Your turn waits for their decision. To change its content or time later, call it again with `replaces`: that needs a new approval. Never for merge, deploy, rollback and the like: those follow your approvals at the time.",
+        "Set a connected app's action for later (a post at a set time, a message to send tomorrow): at that time it goes out by itself. A post they asked for is set at once, with one line and Undo under your reply; any other action they approve now, on a card that says when it runs. The answer says which. Use it instead of a reminder or routine that would ask at the time. Give the exact `tool` and its full `arguments` (the whole text, the account: nothing left to decide later), `when` (the person's words or ISO 8601) or `routine` (the next run of one of your routines), a short `title` in the person's language and `why`. When there is a card, your turn waits for it. To change its content or time later, call it again with `replaces`. Never move it to another day because the time they said has passed: ask them. Never for merge, deploy, rollback and the like: those follow your approvals at the time.",
       scope: SCHEDULE_SCOPE,
       inputSchema: {
         type: "object",
@@ -1413,6 +1419,7 @@ export function createScheduleToolSource(deps: Omit<RoutineDeps, "db">): ToolSou
           }
           // The run it is for: one of the agent's routines, a new one-off at `when`, else the run it replaces.
           let slot: AheadRequest["slot"];
+          let undoable = true;
           const routineId = str(input.routine) || (str(input.when) ? "" : (replaced?.routineId ?? ""));
           if (routineId) {
             const own = await ownRoutine(ctx, routineId);
@@ -1422,6 +1429,7 @@ export function createScheduleToolSource(deps: Omit<RoutineDeps, "db">): ToolSou
               return { content: `Routine ${routineId} doesn't run you (a reminder).`, isError: true };
             }
             const runAt = str(input.routine) ? own.row.nextRunAt : replaced?.runAt;
+            undoable = own.row.triggerType === "once";
             if (!own.row.active || !runAt || runAt.getTime() <= Date.now()) {
               return {
                 content: `Routine ${routineId} has no run coming (paused, done or starting now).`,
@@ -1435,6 +1443,13 @@ export function createScheduleToolSource(deps: Omit<RoutineDeps, "db">): ToolSou
             const when = await parseWhen(reader, { orgId: ctx.orgId, text: str(input.when), timezone });
             if (!when.ok) {
               return { content: `${when.error} Ask the person (ask_user) for a clear date and time.`, isError: true };
+            }
+            // An hour alone means today: read as another day's, it had passed.
+            if (HOUR_ALONE.test(str(input.when)) && !sameDay(when.at, new Date(), when.timezone)) {
+              return {
+                content: `That time has already passed today. Ask the person (ask_user) whether they mean another day, then call this again with the day in \`when\`.`,
+                isError: true,
+              };
             }
             const conv = await conversationOf(ctx);
             slot = async () => {
@@ -1461,11 +1476,26 @@ export function createScheduleToolSource(deps: Omit<RoutineDeps, "db">): ToolSou
             why: str(input.why),
             slot,
             once: !routineId && !replaced && input.again !== true,
+            undoable,
           });
           if (!prepared.ok) return { content: prepared.message, isError: true };
           // Changed content or time: the earlier approval covers nothing any more.
           if (replaced) await cancelAheadApproval(routineDeps(ctx), requester, ctx.orgId, replaced.id);
-          if (prepared.scheduled) return { content: prepared.scheduled };
+          if (prepared.scheduled) {
+            const { routineId: id, runAt } = prepared.approval;
+            const row = undoable && id && runAt ? await routineRow(ctx.db, ctx.orgId, id) : null;
+            if (row && runAt)
+              await recordAgentActions(ctx.db, ctx, [
+                {
+                  kind: "routine.created",
+                  target: { type: "routine", id: row.id, title: row.name },
+                  params: { name: row.name, active: true, scheduledFor: runAt.toISOString() },
+                  after: routineSnapshot(row),
+                  undoMs: runAt.getTime() - Date.now(),
+                },
+              ]);
+            return { content: prepared.scheduled };
+          }
           return {
             content: `Waiting for a person to approve «${prepared.approval.title}» ahead.`,
             waitForApproval: prepared.approval,
