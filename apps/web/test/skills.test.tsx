@@ -609,6 +609,59 @@ describe("a skill's page", () => {
     expect(within(newest).getByRole("button", { name: "Desfazer" })).toBeTruthy();
   });
 
+  test("a password typed into the text: saving asks first; Tirar do texto, Salvar no Cofre or Salvar mesmo assim, once", async () => {
+    const { state, api, care } = await seeded();
+    await page(`/${care.id}`, state, api);
+    const text = () => within(one()).getByRole("textbox", { name: "Texto" }) as HTMLTextAreaElement;
+    const save = async () => {
+      await click(screen().getByRole("button", { name: /^Salvar como v/ }));
+      await settle(8);
+    };
+    const guard = () => screen().queryByRole("dialog", { name: "Isso parece uma chave ou senha" }) as HTMLElement;
+    const edit = () => click(within(one()).getByRole("radio", { name: "Editar" }));
+    await edit();
+    await type(text(), "# Atendimento\n\n1. Entre na loja\n   - senha: pipa-azul-42");
+    await save();
+    expect(guard().textContent).toContain("Ela ainda não foi salva. Quem pode abrir esta skill leria.");
+    expect(calls(state, "skills.saveText")).toEqual([]);
+
+    // Out of the text, and nothing else of it moves; still unsaved.
+    await click(within(guard()).getByRole("button", { name: "Tirar do texto" }));
+    await settle(4);
+    expect(guard()).toBeNull();
+    expect(text().value).toBe("# Atendimento\n\n1. Entre na loja\n   - senha: ");
+    expect(calls(state, "skills.saveText")).toEqual([]);
+
+    // In when to use it too, and into the Vault's new key.
+    await type(within(one()).getByRole("textbox", { name: "Quando usar" }), "Na loja, senha: pipa-azul-42");
+    await save();
+    await click(within(guard()).getByRole("button", { name: "Salvar no Cofre" }));
+    await settle(8);
+    const vault = screen().getByRole("dialog", { name: "Novo item" });
+    expect(within(vault).getByDisplayValue("pipa-azul-42")).toBeTruthy();
+    await click(within(vault).getByRole("button", { name: "Cancelar" }));
+    await settle(4);
+    expect((within(one()).getByRole("textbox", { name: "Quando usar" }) as HTMLInputElement).value).toBe(
+      "Na loja, senha: ",
+    );
+    expect(calls(state, "skills.saveText")).toEqual([]);
+
+    const withIt = "# Atendimento\n\nsenha: pipa-azul-42";
+    await type(text(), withIt);
+    await save();
+    const more = await openMenu(within(guard()).getByRole("button", { name: "Mais opções" }));
+    await click(within(more).getByRole("menuitem", { name: "Salvar mesmo assim" }));
+    await settle(8);
+    expect(calls(state, "skills.saveText").map((c) => (c[1] as { body: string }).body)).toEqual([withIt]);
+
+    // Already in the skill: another change to it asks nothing.
+    await edit();
+    await type(text(), `${withIt}\n\nSeja breve.`);
+    await save();
+    expect(guard()).toBeNull();
+    expect(calls(state, "skills.saveText")).toHaveLength(2);
+  });
+
   test("a waiting update: what each side changed, who and when, the choice and its Desfazer either way", async () => {
     const { state, api, review } = await seeded();
     await page(`/${review.id}`, state, api);
@@ -1111,9 +1164,20 @@ describe("agent skills", () => {
     await type(within(dialog).getByLabelText("Nome"), "Deploy seguro");
     await type(within(dialog).getByLabelText("Quando usar"), "Antes de qualquer deploy.");
     await type(within(dialog).getByLabelText("Instruções (Markdown)"), "# Deploy\n\n1. Confira o CI.");
+    await type(within(dialog).getByLabelText("Instruções (Markdown)"), "# Deploy\n\n1. A senha: pipa-azul-42");
     await click(within(dialog).getByRole("button", { name: "Instalar" }));
     await settle(8);
-    expect(calls(state, "skills.create")[0]?.[0]).toMatchObject({ name: "Deploy seguro" });
+    const guard = screen().getByRole("dialog", { name: "Isso parece uma chave ou senha" });
+    expect(calls(state, "skills.create")).toEqual([]);
+    await click(within(guard).getByRole("button", { name: "Tirar do texto" }));
+    await settle(4);
+    await click(within(dialog).getByRole("button", { name: "Instalar" }));
+    await settle(8);
+    expect(calls(state, "skills.create")).toHaveLength(1);
+    expect(calls(state, "skills.create")[0]?.[0]).toMatchObject({
+      name: "Deploy seguro",
+      body: "# Deploy\n\n1. A senha: ",
+    });
     expect(
       within(screen().getByRole("region", { name: /^Skills/ }))
         .getByRole("checkbox", { name: /Deploy seguro/ })

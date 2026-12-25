@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { looksLikeApiKey, withoutApiKeys } from "../src/lib/api-key-text";
+import { findSecret, looksLikeApiKey, withoutApiKeys, withoutSecret } from "../src/lib/api-key-text";
 import { isReservedKeyName, VAULT_KEY_NAME } from "../src/lib/vault";
 
 // Made-up keys with the real shapes (random runs with digits), never real ones. The non-AI ones and Google's are
@@ -126,5 +126,70 @@ describe("withoutApiKeys", () => {
   test("with a mark, each key is put as the mark and nothing else changes", () => {
     expect(withoutApiKeys(`guarda essa ${OPENAI} pra mim`, "•••")).toBe("guarda essa ••• pra mim");
     expect(withoutApiKeys("o sk-learn fica", "•••")).toBe("o sk-learn fica");
+  });
+});
+
+describe("findSecret", () => {
+  test("a password written as text, in Markdown and in the app's languages, is found whole", () => {
+    for (const [text, key] of [
+      ["2. Sign in as ada@example.com, password: blue-kite-42", "blue-kite-42"],
+      ["The password: blue-kite-42.", "blue-kite-42"],
+      ["(password: blue-kite-42)", "blue-kite-42"],
+      ["**Password:** blue-kite-42", "blue-kite-42"],
+      ["**Password**: **blue-kite-42**", "blue-kite-42"],
+      ["**password: blue-kite-42**", "blue-kite-42"],
+      ["Password: `blue-kite-42`", "blue-kite-42"],
+      ['{"password":"blue-kite-42","user":"ada"}', "blue-kite-42"],
+      ["DB_PASSWORD=blue$kite42!", "blue$kite42!"],
+      ["password: 90817263", "90817263"],
+      ["password: sunshine", "sunshine"],
+      ["senha: pipa-azul-42", "pipa-azul-42"],
+      ["Passwort: blauer-drache", "blauer-drache"],
+      ["Mot de passe : cerf-volant-42", "cerf-volant-42"],
+      ["contraseña: cometa-azul", "cometa-azul"],
+      ["Пароль: змей-42-синий", "змей-42-синий"],
+      ["管理员密码：blue-kite-42，然后登录", "blue-kite-42"],
+      ["パスワード:blue-kite-42です", "blue-kite-42"],
+    ] as const)
+      expect(findSecret(text)).toEqual({ key, ai: false, name: "" });
+  });
+
+  test("a placeholder, a variable, code, a link or plain words is no password", () => {
+    for (const text of [
+      "password: <your password>",
+      "password: YOUR_PASSWORD",
+      "API_KEY=$API_KEY",
+      ["token: $", "{TOKEN}"].join(""),
+      "token = get_token()",
+      'token = getenv("TOKEN")',
+      "token: {{token}}",
+      "password: ********",
+      "password: DB_PASSWORD",
+      "api key: https://docs.acme.test/keys",
+      "Password:\n\nAsk the administrator.",
+      "パスワード：管理者に確認してください",
+      "Never write a password here, ask for it.",
+      "the tokens: hundreds of them",
+    ])
+      expect(findSecret(text)).toBeNull();
+  });
+
+  test("a key of a known shape comes first, with its Vault name", () => {
+    expect(findSecret(`token: ${GITHUB}`)).toEqual({ key: GITHUB, ai: false, name: "GITHUB_TOKEN" });
+  });
+
+  test("one the saved text already has is passed over, a new one beside it isn't", () => {
+    const saved = `password: blue-kite-42\ntoken: ${GITHUB}`;
+    expect(findSecret(`${saved}\nMore steps.`, saved)).toBeNull();
+    expect(findSecret(`${saved}\npassword: red-kite-77`, saved)?.key).toBe("red-kite-77");
+  });
+
+  test("withoutSecret takes it out everywhere and leaves the rest as it was, with nothing more to ask", () => {
+    const text = "1. Open it\n   - password: blue-kite-42 before anything\n   - again, blue-kite-42  \n";
+    const found = findSecret(text);
+    if (!found) throw new Error("not found");
+    const left = withoutSecret(text, found);
+    expect(left).toBe("1. Open it\n   - password:  before anything\n   - again,   \n");
+    expect(findSecret(left)).toBeNull();
   });
 });

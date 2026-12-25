@@ -7,6 +7,7 @@ import {
   useSkillAction,
   useSkillSettings,
 } from "@agenteschat/client";
+import { type FoundKey, findSecret, withoutSecret } from "@agenteschat/client/lib/api-key-text";
 import { errorText, isGone } from "@agenteschat/client/lib/errors";
 import { joinNames, relativeTime } from "@agenteschat/client/lib/format";
 import { agentGrammar } from "@agenteschat/client/lib/grammar";
@@ -49,6 +50,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { AgentAvatar } from "@/components/AgentAvatar";
 import { ErrorState, LoadingLine } from "@/components/Loading";
+import { KeyGuardDialog } from "@/components/NoAi";
 import { useOrg } from "@/components/org-context";
 import { ProseDiff } from "@/components/ProseDiff";
 import { PendingDiff } from "@/components/Skills";
@@ -133,6 +135,7 @@ export function SkillPage({ id, teach = false }: { id: string; teach?: boolean }
   // The skill's text the draft was begun on (kept through every refused save), and what changed past it since.
   const [base, setBase] = useState<SkillText | null>(null);
   const [meanwhile, setMeanwhile] = useState<{ before: SkillText; after: SkillText } | null>(null);
+  const [keyAsk, setKeyAsk] = useState<{ found: FoundKey } | null>(null);
   const [saveError, setSaveError] = useState<string | null>(null);
   const [proposal, setProposal] = useState<(SkillProposal & { words: string }) | null>(null);
   const [applyError, setApplyError] = useState<string | null>(null);
@@ -245,9 +248,16 @@ export function SkillPage({ id, teach = false }: { id: string; teach?: boolean }
     const fresh = (await skill.refetch()).data;
     return fresh && skillChangedMeanwhile(e) ? skillTextOn(fresh) : null;
   };
-  /** The editor's text as the next version; a refused save keeps the text where it was typed. */
-  const saveDraft = () => {
+  /**
+   * The editor's text as the next version; a refused save keeps the text where it was typed. A key or a password typed
+   * into it, not one the skill already had, waits for the person to choose (`KeyGuardDialog`).
+   */
+  const saveDraft = (opts?: { keyChecked?: boolean }) => {
     if (!draft || !dirty || saveText.isPending) return;
+    const found = opts?.keyChecked
+      ? null
+      : findSecret(`${draft.description}\n${draft.body}`, `${s.description}\n${s.body}`);
+    if (found) return setKeyAsk({ found });
     setSaveError(null);
     saveText.mutate(skillTextOn(draft), {
       onSuccess: () => {
@@ -725,6 +735,27 @@ export function SkillPage({ id, teach = false }: { id: string; teach?: boolean }
           onDiscard={stopEditing}
         />
       )}
+      <KeyGuardDialog
+        skill
+        ask={keyAsk}
+        onClose={() => setKeyAsk(null)}
+        onAnyway={() => {
+          setKeyAsk(null);
+          saveDraft({ keyChecked: true });
+        }}
+        onRemove={() => {
+          setKeyAsk(null);
+          if (keyAsk)
+            setDraft(
+              (d) =>
+                d && {
+                  ...d,
+                  description: withoutSecret(d.description, keyAsk.found),
+                  body: withoutSecret(d.body, keyAsk.found),
+                },
+            );
+        }}
+      />
       <Dialog
         open={blocker.status === "blocked"}
         onOpenChange={(o) => !o && blocker.reset?.()}
