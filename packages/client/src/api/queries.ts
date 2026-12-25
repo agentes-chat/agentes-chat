@@ -7238,7 +7238,12 @@ export const useIssue = (orgId: string, number: number, enabled = true) => {
     enabled,
     queryKey: keys.issue(orgId, number),
     queryFn: () => api.issues.get(orgId, number),
-    refetchInterval: (query) => (query.state.data?.work && query.state.data.work.state !== "stalled" ? 10_000 : false),
+    refetchInterval: (query) =>
+      query.state.data?.work && query.state.data.work.state !== "stalled"
+        ? 10_000
+        : query.state.data?.downstream?.length
+          ? 30_000
+          : false,
   });
 };
 
@@ -10862,7 +10867,7 @@ export function useStopTasks(orgId: string) {
   });
 }
 
-/** Continuar agora on runs paused near a limit (the task manager's line over them). */
+/** Continues runs paused near a limit (the task manager's line over them) or stopped for lack of credit. */
 export function useContinueTasks(orgId: string) {
   const api = useApi();
   const qc = useQueryClient();

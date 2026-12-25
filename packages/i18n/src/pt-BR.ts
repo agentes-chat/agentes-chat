@@ -5270,6 +5270,7 @@ export const ptBR = {
       updated: "Mudei {{fields}} da rotina <b>{{name}}</b>",
       updated_paused: "Pausei a rotina <b>{{name}}</b>",
       updated_resumed: "Retomei a rotina <b>{{name}}</b>",
+      updated_ended: "Encerrei a rotina <b>{{name}}</b>: o objetivo foi cumprido",
       deleted: "Apaguei a rotina <b>{{name}}</b>",
     },
     channel: {
@@ -8767,6 +8768,7 @@ export const ptBR = {
     leftOutBy_female: "Não aplicado pela {{name}}",
     leftOut: "Não aplicado",
     reviewLine: {
+      noReviewLegacy: "Não foi possível revisar a alteração naquele momento.",
       noAnswer: "A revisão não respondeu sobre isso.",
       leftOut: "A revisão não viu motivo para aplicar agora.",
       ruleRefused: "A regra que isso adicionaria foi recusada pelas verificações de conteúdo.",
@@ -10555,6 +10557,7 @@ export const ptBR = {
       waitingTitle_female: "A {{name}} espera você",
       stalledTitle: "O {{name}} parou {{when}}",
       stalledTitle_female: "A {{name}} parou {{when}}",
+      downstream: "Trabalho delegado",
       stalledText: "A tarefa segue com o {{name}}, mas nenhuma execução está rodando.",
       stalledText_female: "A tarefa segue com a {{name}}, mas nenhuma execução está rodando.",
       started: "começou {{when}}",
@@ -11380,6 +11383,7 @@ export const ptBR = {
       agent_not_in_channel: "Pausada: o agente não está mais no canal",
       audience: "Pausada: quem criou não pode mais falar com o agente",
       failing: "Pausada: não deu certo 5 vezes seguidas",
+      done: "Encerrada: o objetivo foi cumprido",
     },
     fix: {
       add_agent: "Adicionar agente ao canal",
@@ -11425,6 +11429,7 @@ export const ptBR = {
       waitingApproval: "Esperando sua aprovação",
       waitingComputer: "Esperando o computador",
       waitingAi: "Esperando: a IA do agente não consegue rodar no computador",
+      waitingAiBack: "Esperando: roda quando o agente tiver IA de novo",
       waitingPlan: "Esperando o plano",
       waitingBudget: "Esperando o orçamento renovar",
       reported: "Contou o que achou",
@@ -11446,6 +11451,7 @@ export const ptBR = {
       stale: "Perdeu o horário: o computador voltou tarde demais",
       waiting_plan_late: "Perdeu o horário: o plano renovou tarde demais",
       waiting_budget_late: "Perdeu o horário: o orçamento renovou tarde demais",
+      ai_late: "Perdeu o horário: o agente continuava sem IA",
       stopped: "Parada por alguém",
       stoppedBy: "Parada por {{name}}",
       declined: "Não rodou desta vez: o dono do plano disse não",
@@ -25786,6 +25792,7 @@ export const ptBR = {
       stopped: "Você parou",
       stoppedBy: "{{name}} parou",
       failed: "Não conseguiu",
+      noCredit: "Parou, sem crédito",
       /** A return that won't come: canceled by its time (the agent or the person left), by you, by someone. */
       returnCanceled: "Retorno cancelado",
       returnCanceledYou: "Você cancelou o retorno",

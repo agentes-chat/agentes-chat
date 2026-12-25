@@ -5380,6 +5380,13 @@ export interface Issue {
   /** The GitHub issue or pull request it is about: only a link, nothing syncs. */
   githubUrl: string | null;
   artifacts: { id: string; title: string; createdBy: Actor }[];
+  /** Visible open work linked to this task by a handoff or a child assignment. */
+  downstream?: {
+    number: number;
+    title: string;
+    agentId: string;
+    state: "running" | "waiting_approval" | "waiting_input" | "in_review";
+  }[];
   work?: IssueWork | null;
   /** Background work stopped on something (ADR 0121): a badge, the card stays in its stage. */
   blocked?: { reason: string; since: string; text?: string } | null;
@@ -5717,14 +5724,16 @@ export type RoutineState =
   | "failing"
   | "needs_webhook";
 
-/** Why the server paused a routine (the app says it, with its one-tap fix); null: a person paused it. */
+/** Why a routine paused with no person pausing it (the app says it, with its one-tap fix); null: a person did. */
 export type RoutinePausedReason =
   | "creator_left"
   | "creator_no_access"
   | "agent_archived"
   | "agent_not_in_channel"
   | "audience"
-  | "failing";
+  | "failing"
+  /** Its agent ended it: the one thing it waited for happened. */
+  | "done";
 
 export interface Routine {
   id: string;
@@ -9845,6 +9854,10 @@ export interface EndedTask {
   finishedAt: string;
   /** Stopped by a person: who, and the agent that stopped it at their word (the right hand). */
   stoppedBy: { userId: string; name: string; agentId?: string } | null;
+  /** It stopped for lack of credit (absent on an older server). */
+  stopped?: "credit" | null;
+  /** You may continue it (`working.continueTasks`); false too for one that Continue can't take on. */
+  canContinue?: boolean;
 }
 
 /** A task's steps (`GET …/task-manager/{runId}/steps`): the chat chip's fields per call, how each ended. */
@@ -9865,6 +9878,11 @@ export interface HiddenTasks {
 export interface TaskManagerView {
   tasks: ManagedTask[];
   ended: EndedTask[];
+  /**
+   * What stopped for lack of credit that you may continue and `ended` leaves out: before `since`, or past its maximum
+   * (absent on an older server).
+   */
+  stoppedEarlier?: EndedTask[];
   /** Absent on an older server. */
   hidden?: HiddenTasks;
   /** Computers with turns running or waiting for room (absent on an older server). */

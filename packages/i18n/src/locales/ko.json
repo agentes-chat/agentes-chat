@@ -4634,6 +4634,7 @@
       "updated": "루틴 <b>{{name}}</b>의 {{fields}}을(를) 변경했어요",
       "updated_paused": "루틴 <b>{{name}}</b>을(를) 일시 중지했어요",
       "updated_resumed": "루틴 <b>{{name}}</b>을(를) 재개했어요",
+      "updated_ended": "루틴 <b>{{name}}</b>을(를) 종료했어요: 목표를 달성했어요",
       "deleted": "루틴 <b>{{name}}</b>을(를) 삭제했어요"
     },
     "channel": {
@@ -7714,6 +7715,7 @@
     "leftOutBy_female": "{{name}}이(가) 적용하지 않음",
     "leftOut": "적용 안 됨",
     "reviewLine": {
+      "noReviewLegacy": "당시에는 변경 사항을 검토할 수 없었습니다.",
       "noAnswer": "검토에서 이에 대한 답이 없었어요.",
       "leftOut": "검토 결과 지금 적용할 이유가 없었어요.",
       "ruleRefused": "추가될 규칙이 콘텐츠 검사에서 거부됐어요.",
@@ -9380,6 +9382,7 @@
     },
     "work": {
       "label": "{{name}}의 작업",
+      "downstream": "위임한 작업",
       "runningTitle": "{{name}}이(가) 작업 중이에요",
       "waitingTitle": "{{name}}이(가) 나를 기다리고 있어요",
       "finishedTitle": "{{name}}이(가) 마쳤어요",
@@ -10180,7 +10183,8 @@
       "agent_archived": "일시 중지됨: 에이전트가 보관됐어요",
       "agent_not_in_channel": "일시 중지됨: 에이전트가 더 이상 채널에 없어요",
       "audience": "일시 중지됨: 만든 사람이 더 이상 에이전트와 대화할 수 없어요",
-      "failing": "일시 중지됨: 5번 연속으로 실패했어요"
+      "failing": "일시 중지됨: 5번 연속으로 실패했어요",
+      "done": "종료됨: 목표를 달성했어요"
     },
     "fix": {
       "add_agent": "채널에 에이전트 추가",
@@ -10218,6 +10222,7 @@
       "waitingApproval": "내 승인 대기 중",
       "waitingComputer": "컴퓨터 대기 중",
       "waitingAi": "대기 중: 에이전트의 AI가 컴퓨터에서 실행되지 못해요",
+      "waitingAiBack": "대기 중: 에이전트가 AI를 다시 쓸 수 있게 되면 실행돼요",
       "waitingPlan": "요금제를 기다리는 중",
       "waitingBudget": "예산 갱신 대기 중",
       "reported": "찾은 내용을 알렸어요",
@@ -10239,6 +10244,7 @@
       "stale": "실행 시간을 놓침: 컴퓨터가 너무 늦게 돌아왔어요",
       "waiting_plan_late": "실행 시간을 놓침: 요금제가 너무 늦게 초기화됐어요",
       "waiting_budget_late": "실행 시간을 놓침: 예산이 너무 늦게 갱신됐어요",
+      "ai_late": "실행 시간을 놓침: 에이전트에 여전히 AI가 없었어요",
       "stopped": "누군가 중지했어요",
       "stoppedBy": "{{name}}이(가) 중지했어요",
       "declined": "이번에는 실행하지 않았어요: 플랜 소유자가 거절했어요",
@@ -23509,6 +23515,7 @@
       "stopped": "내가 중지함",
       "stoppedBy": "{{name}}이(가) 중지함",
       "failed": "끝내지 못함",
+      "noCredit": "크레딧 부족으로 멈춤",
       "returnCanceled": "후속 확인 취소됨",
       "returnCanceledYou": "내가 후속 확인을 취소함",
       "returnCanceledBy": "{{name}}이(가) 후속 확인을 취소함"

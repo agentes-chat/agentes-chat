@@ -4990,6 +4990,7 @@
       "updated": "Cambié {{fields}} de la rutina <b>{{name}}</b>",
       "updated_paused": "Pausé la rutina <b>{{name}}</b>",
       "updated_resumed": "Reanudé la rutina <b>{{name}}</b>",
+      "updated_ended": "Terminé la rutina <b>{{name}}</b>: ya cumplió su objetivo",
       "deleted": "Eliminé la rutina <b>{{name}}</b>"
     },
     "channel": {
@@ -8288,6 +8289,7 @@
     "leftOutBy_female": "Descartado por {{name}}",
     "leftOut": "Descartado",
     "reviewLine": {
+      "noReviewLegacy": "No se pudo revisar el cambio en ese momento.",
       "noAnswer": "La revisión no dio respuesta sobre esto.",
       "leftOut": "La revisión no vio motivo para aplicarlo ahora.",
       "ruleRefused": "La regla que añadiría fue rechazada por las comprobaciones de contenido.",
@@ -10034,6 +10036,7 @@
     "work": {
       "label": "Trabajo de {{name}}",
       "label_female": "Trabajo de {{name}}",
+      "downstream": "Trabajo delegado",
       "runningTitle": "{{name}} está trabajando en ella",
       "runningTitle_female": "{{name}} está trabajando en ella",
       "waitingTitle": "{{name}} te está esperando",
@@ -10873,7 +10876,8 @@
       "agent_archived": "En pausa: el agente se archivó",
       "agent_not_in_channel": "En pausa: el agente ya no está en el canal",
       "audience": "En pausa: quien la creó ya no puede hablar con el agente",
-      "failing": "En pausa: no funcionó 5 veces seguidas"
+      "failing": "En pausa: no funcionó 5 veces seguidas",
+      "done": "Terminada: ya cumplió su objetivo"
     },
     "fix": {
       "add_agent": "Agregar el agente al canal",
@@ -10921,6 +10925,7 @@
       "waitingApproval": "Esperando tu aprobación",
       "waitingComputer": "Esperando la computadora",
       "waitingAi": "Esperando: la IA del agente no puede ejecutarse en la computadora",
+      "waitingAiBack": "Esperando: se ejecuta cuando el agente vuelva a tener IA",
       "waitingPlan": "Esperando el plan",
       "waitingBudget": "Esperando que se renueve el presupuesto",
       "reported": "Contó lo que encontró",
@@ -10942,6 +10947,7 @@
       "stale": "Se le pasó la hora: la computadora volvió demasiado tarde",
       "waiting_plan_late": "Se le pasó la hora: el plan se renovó demasiado tarde",
       "waiting_budget_late": "Se le pasó la hora: el presupuesto se renovó demasiado tarde",
+      "ai_late": "Se le pasó la hora: el agente seguía sin IA",
       "stopped": "Alguien la detuvo",
       "stoppedBy": "Detenida por {{name}}",
       "declined": "No se ejecutó esta vez: el dueño del plan dijo que no",
@@ -24985,6 +24991,7 @@
       "stopped": "La detuviste",
       "stoppedBy": "{{name}} la detuvo",
       "failed": "No pudo terminar",
+      "noCredit": "Se detuvo, sin crédito",
       "returnCanceled": "Seguimiento cancelado",
       "returnCanceledYou": "Cancelaste el seguimiento",
       "returnCanceledBy": "Seguimiento cancelado por {{name}}"

@@ -5003,6 +5003,7 @@
       "updated": "Ho cambiato {{fields}} della routine <b>{{name}}</b>",
       "updated_paused": "Ho messo in pausa la routine <b>{{name}}</b>",
       "updated_resumed": "Ho ripreso la routine <b>{{name}}</b>",
+      "updated_ended": "Ho concluso la routine <b>{{name}}</b>: ha raggiunto il suo obiettivo",
       "deleted": "Ho eliminato la routine <b>{{name}}</b>"
     },
     "channel": {
@@ -8348,6 +8349,7 @@
     "leftOutBy_female": "Scartato da {{name}}",
     "leftOut": "Scartato",
     "reviewLine": {
+      "noReviewLegacy": "Non è stato possibile verificare la modifica in quel momento.",
       "noAnswer": "La valutazione non ha dato una risposta su questo.",
       "leftOut": "La valutazione non ha visto motivi per applicarlo ora.",
       "ruleRefused": "La regola che aggiungerebbe è stata rifiutata dai controlli sui contenuti.",
@@ -10100,6 +10102,7 @@
     "work": {
       "label": "Lavoro di {{name}}",
       "label_female": "Lavoro di {{name}}",
+      "downstream": "Lavoro delegato",
       "runningTitle": "{{name}} ci sta lavorando",
       "runningTitle_female": "{{name}} ci sta lavorando",
       "waitingTitle": "{{name}} ti sta aspettando",
@@ -10937,7 +10940,8 @@
       "agent_archived": "In pausa: l'agente è stato archiviato",
       "agent_not_in_channel": "In pausa: l'agente non è più nel canale",
       "audience": "In pausa: chi l'ha creata non può più parlare con l'agente",
-      "failing": "In pausa: non ha funzionato 5 volte di fila"
+      "failing": "In pausa: non ha funzionato 5 volte di fila",
+      "done": "Conclusa: ha raggiunto il suo obiettivo"
     },
     "fix": {
       "add_agent": "Aggiungi l'agente al canale",
@@ -10985,6 +10989,7 @@
       "waitingApproval": "In attesa della tua approvazione",
       "waitingComputer": "In attesa del computer",
       "waitingAi": "In attesa: l'IA dell'agente non può funzionare sul computer",
+      "waitingAiBack": "In attesa: parte quando l'agente ha di nuovo un'IA",
       "waitingPlan": "In attesa del piano",
       "waitingBudget": "In attesa del rinnovo del budget",
       "reported": "Ha riferito cosa ha trovato",
@@ -11006,6 +11011,7 @@
       "stale": "Ha mancato l'orario: il computer è tornato troppo tardi",
       "waiting_plan_late": "Ha mancato l'orario: il piano si è rinnovato troppo tardi",
       "waiting_budget_late": "Ha mancato l'orario: il budget si è rinnovato troppo tardi",
+      "ai_late": "Ha mancato l'orario: l'agente era ancora senza IA",
       "stopped": "Fermata da qualcuno",
       "stoppedBy": "Fermata da {{name}}",
       "declined": "Non eseguita questa volta: il proprietario del piano ha detto di no",
@@ -25153,6 +25159,7 @@
       "stopped": "L'hai fermata",
       "stoppedBy": "L'ha fermata {{name}}",
       "failed": "Non completata",
+      "noCredit": "Ferma, credito esaurito",
       "returnCanceled": "Follow-up annullato",
       "returnCanceledYou": "Hai annullato il follow-up",
       "returnCanceledBy": "Follow-up annullato da {{name}}"

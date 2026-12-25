@@ -4833,6 +4833,7 @@
       "updated": "{{fields}} der Routine <b>{{name}}</b> geändert",
       "updated_paused": "Routine <b>{{name}}</b> pausiert",
       "updated_resumed": "Routine <b>{{name}}</b> fortgesetzt",
+      "updated_ended": "Routine <b>{{name}}</b> beendet: Ziel erreicht",
       "deleted": "Routine <b>{{name}}</b> gelöscht"
     },
     "channel": {
@@ -8039,6 +8040,7 @@
     "leftOutBy_female": "Verworfen von {{name}}",
     "leftOut": "Verworfen",
     "reviewLine": {
+      "noReviewLegacy": "Die Änderung konnte zu diesem Zeitpunkt nicht geprüft werden.",
       "noAnswer": "Die Prüfung hat dazu keine Antwort gegeben.",
       "leftOut": "Die Prüfung sah keinen Grund, es jetzt anzuwenden.",
       "ruleRefused": "Die Regel, die es hinzufügen würde, wurde von den Inhaltsprüfungen abgelehnt.",
@@ -9753,6 +9755,7 @@
     },
     "work": {
       "label": "Arbeit von {{name}}",
+      "downstream": "Delegierte Arbeit",
       "runningTitle": "{{name}} arbeitet daran",
       "waitingTitle": "{{name}} wartet auf dich",
       "finishedTitle": "{{name}} hat es erledigt",
@@ -10569,7 +10572,8 @@
       "agent_archived": "Pausiert: Der Agent wurde archiviert",
       "agent_not_in_channel": "Pausiert: Der Agent ist nicht mehr im Kanal",
       "audience": "Pausiert: Wer sie erstellt hat, kann nicht mehr mit dem Agenten sprechen",
-      "failing": "Pausiert: 5-mal in Folge hat es nicht funktioniert"
+      "failing": "Pausiert: 5-mal in Folge hat es nicht funktioniert",
+      "done": "Beendet: Ziel erreicht"
     },
     "fix": {
       "add_agent": "Agenten zum Kanal hinzufügen",
@@ -10612,6 +10616,7 @@
       "waitingApproval": "Wartet auf deine Freigabe",
       "waitingComputer": "Wartet auf den Computer",
       "waitingAi": "Wartet: Die KI des Agenten kann auf dem Computer nicht laufen",
+      "waitingAiBack": "Wartet: läuft, sobald der Agent wieder eine KI hat",
       "waitingPlan": "Wartet auf das Abo",
       "waitingBudget": "Wartet, bis sich das Budget erneuert",
       "reported": "Hat berichtet, was er gefunden hat",
@@ -10633,6 +10638,7 @@
       "stale": "Hat ihre Zeit verpasst: Der Computer kam zu spät zurück",
       "waiting_plan_late": "Hat ihre Zeit verpasst: Das Abo hat sich zu spät zurückgesetzt",
       "waiting_budget_late": "Hat ihre Zeit verpasst: Das Budget hat sich zu spät erneuert",
+      "ai_late": "Hat ihre Zeit verpasst: Der Agent hatte immer noch keine KI",
       "stopped": "Von jemandem gestoppt",
       "stoppedBy": "Von {{name}} gestoppt",
       "declined": "Diesmal nicht ausgeführt: Der Besitzer des Plans hat Nein gesagt",
@@ -24297,6 +24303,7 @@
       "stopped": "Von dir gestoppt",
       "stoppedBy": "Von {{name}} gestoppt",
       "failed": "Nicht geschafft",
+      "noCredit": "Gestoppt, kein Guthaben",
       "returnCanceled": "Rückmeldung abgesagt",
       "returnCanceledYou": "Du hast die Rückmeldung abgesagt",
       "returnCanceledBy": "Rückmeldung abgesagt von {{name}}"
