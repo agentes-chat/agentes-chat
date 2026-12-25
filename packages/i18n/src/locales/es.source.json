@@ -45075,6 +45075,9 @@
   "errors.said.dmFixed": {
     "value": "A direct conversation can't be changed like a channel."
   },
+  "errors.said.messageFixed": {
+    "value": "This message can't be changed."
+  },
   "errors.said.rolesPrivate": {
     "value": "Only a private channel can be limited to roles. Make it private first."
   },
@@ -67976,5 +67979,17 @@
   },
   "chat.body.call_answered": {
     "value": "Answered call"
+  },
+  "aiHub.order.allMakers": {
+    "value": "All providers"
+  },
+  "aiHub.order.allMakersHint": {
+    "value": "At a limit, agents go on with the next account that has room, whatever its provider, and go back to the first when it resets. They never go from one Gemini account to another, because Google doesn't allow it."
+  },
+  "agentPage.work.brain.limit.otherMaker": {
+    "value": "{{account}} ({{maker}})"
+  },
+  "accountSwitch.wentOn": {
+    "value": "Went on with <to></to>"
   }
 }
