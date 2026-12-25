@@ -287,12 +287,13 @@ export async function publicDriveContent(
   deps: PublicLinkDeps,
   token: string,
   target?: { key: string } | { filename: string },
+  inViewer = false,
 ) {
   const { link, row } = await resolve(deps, token, target && "key" in target ? target.key : undefined);
   const inline = media(row);
   if (target && "filename" in target && target.filename !== directName(inline)) throw missing();
-  // Keep existing short addresses working for media consumers and the viewer.
-  if (!target && !inline) return null;
+  // The viewer shows it: media for who opens it there, and any other file by its short address.
+  if (inline ? inViewer : !target) return null;
   const { createdBy, orgId } = link;
   const stored = await storedArtifactFile(deps, createdBy, orgId, row.artifactId, row.version);
   if (stored) return { stored, inline };

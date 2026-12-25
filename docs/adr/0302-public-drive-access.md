@@ -56,7 +56,8 @@ used to change only the address written in a link, while every link kept working
   `EXTRA_TRUSTED_ORIGINS`) is never closed this way: set there, `DRIVE_PUBLIC_URL` only names links.
 - **It depends on `Host`.** A proxy that sends its own `Host` hides which name the visitor asked for, and
   a link then redirects to itself. The redirect can't tell, so the log warns, at most once an hour, when a
-  link comes with a `Host` that is neither the app's nor a registered one.
+  link comes with a `Host` that is neither the app's nor a registered one. A host registered earlier under the
+  content address's own name stops opening the app; a new one is refused.
 - **Limits.** Every request to that address counts to 300 a minute per network, refused ones and the
   report form included. The built files have 300 of their own: a presentation's first visit loads some
   70, and people behind one network would use up each other's links.

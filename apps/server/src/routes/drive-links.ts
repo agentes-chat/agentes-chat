@@ -147,7 +147,7 @@ const viewerPolicy = (script: string) =>
   `default-src 'none'; script-src 'self'${script}; style-src 'self' 'unsafe-inline'; font-src 'self' data:; connect-src 'self'; img-src 'self' data: blob:; media-src 'self' blob:; frame-src blob: data: 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'`;
 /** What `script-src` adds for the built page's own inline script (its theme, before the first paint), by its hash. */
 const inlineScript = (html: string) => {
-  const script = /<script>(.*?)<\/script>/s.exec(html)?.[1];
+  const script = html.split("<script>")[1]?.split("</script>")[0];
   return script ? ` 'sha256-${new Bun.CryptoHasher("sha256").update(script).digest("base64")}'` : "";
 };
 
@@ -303,11 +303,12 @@ export function registerDriveShortLinks(app: OpenAPIHono, deps: AppDeps, webDir?
     }
   };
   const send = async (c: Context, target?: { key: string } | { filename: string }) => {
-    const content = await publicDriveContent(linkDeps(deps), c.req.param("code") ?? "", target);
     // A person opening the address sees it in the viewer, under its notice. Whatever embeds or fetches it gets the
     // bytes, and so does the viewer's Download, which some browsers send as a page's request.
     const download = c.req.query("download") !== undefined;
-    if (!content || (content.inline && !download && isPage(c))) return linkPage(c);
+    const inViewer = !download && isPage(c);
+    const content = await publicDriveContent(linkDeps(deps), c.req.param("code") ?? "", target, inViewer);
+    if (!content) return linkPage(c);
     const file = content.stored ?? content.file;
     const headers = {
       ...privateHeaders,

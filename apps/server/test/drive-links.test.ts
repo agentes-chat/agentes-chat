@@ -703,7 +703,10 @@ test("a person opening a picture's address gets its page with the notice, everyt
 test("the page's one inline script, its theme, runs by its hash alone", async () => {
   const { short } = await publish({ artifactId: await file("notes.txt", "text/plain", "words") });
   const page = await visit(short, { headers: NAVIGATES });
-  const scripts = [...(await page.text()).matchAll(/<script>(.*?)<\/script>/gs)].map((m) => m[1] ?? "");
+  const scripts = (await page.text())
+    .split("<script>")
+    .slice(1)
+    .map((after) => after.split("</script>")[0] ?? "");
   expect(scripts).toHaveLength(1);
   expect(scripts[0]).toContain("prefers-color-scheme: dark");
   const hash = new Bun.CryptoHasher("sha256").update(scripts[0] ?? "").digest("base64");

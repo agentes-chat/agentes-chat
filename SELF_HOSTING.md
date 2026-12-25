@@ -50,6 +50,7 @@ The address answers at most 300 requests a minute from one network, and as many 
 With `CONTENT_REPORT_EMAIL=abuse@example.com` and email on, every link's page also has **Report**, a short
 form anyone can send. You get one email per report, with the link and the ids of its workspace, its file
 and who shared it: at most 20 a day about one link, 30 an hour about one workspace and 120 an hour in all.
+Use a mailbox that sends no automatic replies: the visitor types the address an answer would go to.
 
 The server needs no model key of its own. Each organization adds its own keys (Claude, OpenAI,
 Gemini, DeepSeek, Kimi, Z.ai, MiniMax, Command Code or OpenRouter) in **Settings → AI and usage**. Keys are stored encrypted with a key derived from `AGENTES_SECRET` and are
