@@ -164,9 +164,11 @@ test("the env: the turn's folder as PWD, gh where it was (AppData on Windows), n
   expect(githubConfigDir({ GH_CONFIG_DIR: "/gh" }, "/h", "linux")).toBe("/gh");
 });
 
-test("sessions are kept per account and folder", () => {
-  expect(opencodeSessionKey(SESSION, undefined, "/w/dev")).toBe(`${SESSION}|/w/dev`);
-  expect(opencodeSessionKey(SESSION, ACCOUNT, "/w/dev/repo")).toBe(`${ACCOUNT}:${SESSION}|/w/dev/repo`);
+test("sessions are kept per account, folder and bridge name", () => {
+  expect(opencodeSessionKey(SESSION, undefined, "/w/dev")).toBe(`${SESSION}|/w/dev|${OPENCODE_MCP_SERVER}`);
+  expect(opencodeSessionKey(SESSION, ACCOUNT, "/w/dev/repo")).toBe(
+    `${ACCOUNT}:${SESSION}|/w/dev/repo|${OPENCODE_MCP_SERVER}`,
+  );
 });
 
 // ── What a turn reads ──────────────────────────────────────────────────────────
@@ -548,6 +550,27 @@ for (const version of VERSIONS) {
       const next = await runTurn(ctx, { ...req, runId: RUN.replace(/1$/, "2") } as MachineRequest);
       expect(prompts(log).at(-1)).toBe("and now?");
       expect(next.events.some((e) => e.type === "session_fresh")).toBe(false);
+    },
+    20_000,
+  );
+
+  test.skipIf(!posix)(
+    `OpenCode ${version}: a session from before the bridge's name changed isn't resumed: the new one reads the whole conversation`,
+    async () => {
+      process.env.FAKE_OPENCODE_VERSION = version;
+      const root = tempDir("brain-opencode-");
+      dirs.push(root);
+      const { ctx, home, ws } = turnContext(root);
+      const log = path.join(root, "opencode.log");
+      process.env.FAKE_OPENCODE_LOG = log;
+      const before = `${SESSION}|${path.join(ws, `dev-${AGENT.id.slice(0, 8)}`)}`;
+      mkdirSync(path.join(home, "brain"), { recursive: true });
+      writeFileSync(opencodeSessionsFile(home), JSON.stringify({ [before]: "ses_fake0001" }));
+      const whole = "The conversation so far:\n\nUser: build it\n\nYou: built\n\nNow answer this:\n\nand now?";
+      const req = turn({ session: { id: SESSION, resume: true }, prompt: "and now?", promptFresh: whole });
+      expect((await runTurn(ctx, req)).final).toMatchObject({ type: "done" });
+      expect(methods(log)).toEqual(["initialize", "session/new", "session/prompt"]);
+      expect(prompts(log)).toEqual([`You are Dev, the team's developer.\n\n${whole}`]);
     },
     20_000,
   );

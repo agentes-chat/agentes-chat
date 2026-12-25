@@ -501,9 +501,9 @@ export interface OpencodeTurnOptions {
   exitGraceMs?: number;
 }
 
-/** The session key: per account and folder (a resumed OpenCode session keeps the folder it started in). */
+/** The session key: per account, folder and bridge name (a session keeps the folder and tool names it started with). */
 export const opencodeSessionKey = (sessionId: string, account: string | undefined, cwd: string) =>
-  `${codexThreadKey(sessionId, account)}|${cwd}`;
+  `${codexThreadKey(sessionId, account)}|${cwd}|${OPENCODE_MCP_SERVER}`;
 
 /** The env one turn's `opencode acp` runs with (see the header). */
 export function opencodeTurnEnv(input: {
