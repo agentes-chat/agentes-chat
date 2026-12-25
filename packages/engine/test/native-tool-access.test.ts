@@ -8,6 +8,7 @@ import {
   createAgent,
   createNativeConnectorToolSource,
   decideProposal,
+  duplicateAgent,
   freshGrantedKeys,
   fullToolScope,
   getAgentAccess,
@@ -270,4 +271,18 @@ test("a second account of an app is its own: the bare name turns off the one it 
   expect(toolAccess(keys, { name: "telegram_2_send_message", scope, connectionId: own })).toBe("denied");
   expect(toolAccess(keys, { name: "telegram_send_message", scope, connectionId: team.connectionId })).toBe("inherited");
   expect(((await f.tools?.granted(ctx)) ?? []).map((t) => t.name)).toContain("telegram_send_message");
+});
+
+test("a copy of an agent goes without the tools stored as turned off for it by their bare names", async () => {
+  const { ids, store } = await world();
+  await store(
+    { connectionId: null, scope: "*" },
+    ...CALLS.map(({ connector, tool }) => ({ connectionId: ids[connector] as string, scope: `deny:${tool}` })),
+  );
+  const { agent } = await duplicateAgent({ db: f.db, pubsub: f.pubsub }, f.owner.id, f.org.id, f.agent.id, {
+    name: "Copy",
+  });
+  const keys = await freshGrantedKeys(f.db, f.org.id, agent.id);
+  for (const { connector, called } of CALLS)
+    expect(toolAccess(keys, { name: called, scope: "", connectionId: ids[connector] })).toBe("denied");
 });
