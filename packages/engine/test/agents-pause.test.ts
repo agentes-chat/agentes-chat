@@ -141,11 +141,16 @@ function tools({ onLong, onDeploy }: { onLong?: () => Promise<unknown>; onDeploy
   return { source, ran };
 }
 
-const onComputer = (brain: Brain) =>
+const onComputer = (brain: Brain, onLook?: () => Promise<unknown>) =>
   createJobHandlers({
     ...f.jobDeps,
     brains: { claude_code: () => brain },
-    machines: { status: async (id) => statusOf(id) },
+    machines: {
+      status: async (id) => {
+        await onLook?.();
+        return statusOf(id);
+      },
+    },
   });
 
 async function approveAll() {
@@ -312,7 +317,7 @@ describe("what is under way", () => {
   });
 
   /** Thinks on a computer; its first turn asks to deploy and ends, and `onDeploy` runs while the approved deploy does. */
-  async function deployingFromAComputer(onDeploy: () => Promise<unknown>) {
+  async function deployingFromAComputer(onDeploy: () => Promise<unknown>, onLook?: () => Promise<unknown>) {
     const sim = tools({ onDeploy });
     f = await setup({ toolSources: [sim.source] });
     off = listenForRunCancels(f.pubsub);
@@ -325,7 +330,7 @@ describe("what is under way", () => {
       yield { type: "tool_call", id: "c-1", name: "deploy_app", input: {}, executed };
       yield { type: "done", text: "" };
     });
-    return { ran: sim.ran, seen, handlers: onComputer(brain) };
+    return { ran: sim.ran, seen, handlers: onComputer(brain, onLook) };
   }
 
   for (const [name, stop] of [
@@ -380,6 +385,124 @@ describe("what is under way", () => {
     expect(seen.at(-1)?.trigger).toContain("deploy_app: deployed");
     expect(seen.at(-1)?.trigger).toContain("asked you to continue");
   });
+
+  const stopRun = async () => cancelRun(deps(), f.owner.id, f.org.id, (await runs())[0]?.id ?? "");
+  const stopServer = async () => void drainLocalRuns(0, { graceMs: 0 });
+  /** Its run was stopped: Resume, then Continue, and what the session is told last. */
+  async function toldOnContinue({ ran, seen, handlers }: Awaited<ReturnType<typeof deployingFromAComputer>>) {
+    const [stopped] = await runs();
+    expect(stopped?.status).toBe("canceled");
+    await resume();
+    await continueRun(deps(), f.owner.id, f.org.id, stopped?.id ?? "");
+    await drainOutbox(f.db, handlers, { now: new Date(Date.now() + 3600_000) });
+    expect(ran.deploy_app).toBe(1);
+    expect(seen).toHaveLength(2);
+    expect(seen[1]?.trigger).toContain("asked you to continue");
+    return seen[1]?.trigger;
+  }
+
+  for (const [name, stops] of [
+    ["a pause, then a person's stop", [pause, stopRun]],
+    ["a server's stop, then a person's", [stopServer, stopRun]],
+    ["a pause, a Resume, then a person's stop", [pause, () => resume(), stopRun]],
+  ] as const)
+    test(`${name} while an approved action runs: Continue tells its session what ran`, async () => {
+      const scene = await deployingFromAComputer(async () => {
+        for (const stop of stops) await stop();
+      });
+      await post(f, "@dev ship the release");
+      await drainOutbox(f.db, scene.handlers);
+      await approveAll();
+      await drainOutbox(f.db, scene.handlers);
+      expect(await toldOnContinue(scene)).toContain("deploy_app: deployed");
+    });
+
+  test("parked with an approved action's result not told yet, Continue would tell it", async () => {
+    const { handlers } = await deployingFromAComputer(pause);
+    await post(f, "@dev ship the release");
+    await drainOutbox(f.db, handlers);
+    await approveAll();
+    await drainOutbox(f.db, handlers);
+    const [parked] = await runs();
+    expect(waitOf(parked as never)).toMatchObject({ code: "agents_paused" });
+    const next = continuedTranscript(parked?.transcript as unknown as Transcript, "Go on");
+    expect(next.continued?.prompt).toContain("deploy_app: deployed");
+    expect(next.continued?.prompt).toEndWith("Go on");
+  });
+
+  for (const [name, stops] of [
+    ["a person's stop", [stopRun]],
+    ["a pause, then a person's stop", [pause, stopRun]],
+  ] as const)
+    test(`${name} between an approved action's end and the next turn: Continue tells its session what ran`, async () => {
+      let landed = false;
+      const scene = await deployingFromAComputer(
+        async () => {
+          landed = true;
+        },
+        // Its computer is looked at once the approved actions are done, before the turn that tells them.
+        async () => {
+          if (!landed) return;
+          landed = false;
+          for (const stop of stops) await stop();
+        },
+      );
+      await post(f, "@dev ship the release");
+      await drainOutbox(f.db, scene.handlers);
+      await approveAll();
+      await drainOutbox(f.db, scene.handlers);
+      expect(await toldOnContinue(scene)).toContain("deploy_app: deployed");
+    });
+
+  test("an approved action a dead server left with no recorded end is never told as not done", async () => {
+    const { ran, seen, handlers } = await deployingFromAComputer(async () => {});
+    await post(f, "@dev ship the release");
+    await drainOutbox(f.db, handlers);
+    await approveAll();
+    await f.db.update(schema.approvals).set({ executedAt: new Date() });
+    await drainOutbox(f.db, handlers);
+    expect(ran.deploy_app).toBe(0);
+    expect(seen[1]?.trigger).toContain("deploy_app: This approved action was already started");
+    expect(seen[1]?.trigger).not.toContain("(not done)");
+  });
+
+  for (const [name, cut] of [
+    [
+      "a pause",
+      async (runId: string) => {
+        await pause();
+        pauseLocalRun(runId);
+      },
+    ],
+    ["a server's stop", stopServer],
+  ] as const)
+    test(`${name} cuts a turn that asked for two approvals: both decided together, each runs once`, async () => {
+      const sim = tools();
+      f = await setup({ toolSources: [sim.source] });
+      off = listenForRunCancels(f.pubsub);
+      const machineId = await computerAgent(f);
+      const { brain, seen } = scriptedComputerBrain(async function* (n, turn): AsyncIterable<BrainEvent> {
+        if (n > 0) return yield { type: "done", text: "Deployed." };
+        const why = "Yesterday's deploy broke the sign-in for everyone.";
+        const run = { orgId: turn.orgId, agentId: turn.agentId, runId: turn.runId, machineId };
+        for (const to of ["staging", "production"])
+          await executeToolForRun(f.jobDeps, run, { id: to, name: "deploy_app", input: { why, to } });
+        await cut(turn.runId);
+        yield { type: "error", code: "canceled", message: "The turn was canceled.", retryable: false };
+      });
+      const handlers = onComputer(brain);
+      await post(f, "@dev ship the release");
+      await drainOutbox(f.db, handlers);
+      expect((await runs())[0]?.status).toBe("waiting_approval");
+      await resume();
+      await approveAll();
+      expect(await jobsFor((await runs())[0]?.id ?? "")).toHaveLength(2);
+      await drainOutbox(f.db, handlers);
+      await drainOutbox(f.db, handlers, { now: new Date(Date.now() + 3600_000) });
+      expect((await runs())[0]?.status).toBe("done");
+      expect(sim.ran.deploy_app).toBe(2);
+      expect(seen).toHaveLength(2);
+    });
 
   test("continued with an approved action's end unknown or only on its request, nothing says it never ran", async () => {
     await start("deploy_app");

@@ -39,7 +39,10 @@ hold, which belongs to whoever runs the server and fails what is under way.
 6. **People keep their say over what waits.** A paused run can be stopped. An approval or a question can be answered or
    refused: the decision is kept, and the run acts on it once, after Resume. Until then an approved one reads as in line
    (`agentsPaused` on the approval), never as running; one whose run already ended keeps the state it had. A run
-   stopped while an approved action runs keeps what that action came to on its call, and Continue tells it.
+   stopped while an approved action runs keeps what that action came to on its call, and Continue tells it, a stop that
+   comes after the pause included. Stopped once the action was done and before its computer was told, Continue tells that
+   too. Decisions made while the turn that asked is still being cut are never left to a turn that won't resume the run:
+   the job that finds one looks again 3 s later.
 7. **Routines skip their slots** (`org_paused`), as on a hold, and keep their schedules. None is replayed. The pause never
    touches a routine's own switch, so one a person paused stays paused. A plain reminder goes out as usual: no agent
    works on it, and a person must not miss it. An operator's hold still keeps it.

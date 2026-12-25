@@ -1359,6 +1359,8 @@ const TELLS_EVERY_START: ReadonlySet<BrainKind> = new Set(["claude_code", "grok"
 const CALLS_TOLD_PROTOCOL = 77;
 /** How often parked work asked out loud, ready to go on, looks whether the agent's other work for that call is over. */
 const CALL_TURN_RETRY_MS = 3_000;
+/** How often a run whose requests were all decided looks whether the turn that asked them is over. */
+const ASKING_TURN_RETRY_MS = 3_000;
 /**
  * The same for a run a person waits on (`roomPeople`): its turn may fit the runner's person floor or its open CLI's
  * any moment, and a newer runner's `room.freed` usually comes first anyway.
@@ -1923,8 +1925,22 @@ async function executeRunInner(
         return;
       }
       // Decided while the computer turn that asked still runs: its job resumes the run when that turn ends
-      // (`suspendedByBridge`), so the brain's session never takes two turns at once.
-      if (stored?.pending?.calls.some((c) => c.inTurn) && (await runJobElsewhere(db, run.id, options.jobId))) return;
+      // (`suspendedByBridge`), so the brain's session never takes two turns at once. The other job may instead be a
+      // second decision's, of a turn cut without that end (a pause, a server that stopped or died): each would leave
+      // the run to the other, so this one looks again.
+      if (stored?.pending?.calls.some((c) => c.inTurn) && (await runJobElsewhere(db, run.id, options.jobId))) {
+        // At the slot's edge and named by it: looks never run side by side, or they would go on deferring to each other.
+        const slot = Math.floor(Date.now() / ASKING_TURN_RETRY_MS) + 1;
+        await enqueue(db, {
+          orgId: run.orgId,
+          kind: "agent_run.execute",
+          payload: { runId },
+          dedupeKey: `agent_run.execute:${runId}:asking-turn:${slot}`,
+          runAt: new Date(slot * ASKING_TURN_RETRY_MS),
+          maxAttempts: 4,
+        });
+        return;
+      }
       // Its approved actions go in the order they were asked on their card: behind another run's request still
       // waiting or not done yet, it keeps waiting, and that request settling wakes it (`approval-order.ts`).
       const held = await heldBehind(db, run.id);
@@ -4431,10 +4447,12 @@ async function executeRunInner(
             waitsAgain = true;
             continue;
           }
-          const cutShort = signal.aborted && output.isError === true;
-          result = cutShort
-            ? { content: `${cutShortBy(signal.reason)}\n${output.content}`, isError: true, cutShort }
-            : { content: output.content, isError: output.isError === true };
+          const isError = output.isError === true;
+          // Begun before and its end never recorded (its server died): nobody knows whether it was done.
+          if (isError && ran?.executedAt && !ran.result) result = { content: output.content, isError, cutShort: true };
+          else if (isError && signal.aborted)
+            result = { content: `${cutShortBy(signal.reason)}\n${output.content}`, isError, cutShort: true };
+          else result = { content: output.content, isError };
         } else if (approval?.status === "canceled" && mootText) {
           // Replaced by its newer request (`supersedeApprovals`), or no longer asked (`releaseUnasked`): nothing was
           // decided here.
@@ -4468,7 +4486,8 @@ async function executeRunInner(
     }
     await wakeLine(db, settled).catch(() => {});
     // Stopped while the last one ran: its result stays on its call, where Continue finds it (`continuedTranscript`).
-    if (aborted()) return stopCanceled("");
+    // The signal keeps its first reason, so a stop that came after a pause or a server's stop is only on the row.
+    if (signal.aborted && (aborted() || (await rowCanceled()))) return stopCanceled("");
     if (waitsAgain) {
       if (byPerson) transcript.answerOwed = true;
       const pause = await db.transaction(async (tx) => {
@@ -5157,6 +5176,12 @@ async function executeRunInner(
     if (!prompt) return;
     t.continued = { prompt };
     await saveWhileRunning(t);
+  };
+  /** Stopped before its computer was asked that: Continue asks it (`continuedTranscript`). */
+  const stopBetweenTurns = () => {
+    const t = transcript as Transcript;
+    if (plan.kind !== "model" && !t.reattach && nextPrompt) t.continued = { prompt: nextPrompt };
+    return stopCanceled("");
   };
   /** The account a turn of this claim last ran with, marked used (a move changes it). */
   let touchedAccount: string | undefined;
@@ -7203,7 +7228,7 @@ async function executeRunInner(
       toolsOfTurn = null;
       turnSync.ms = 0;
       turnSync.since = null;
-      if (await isCanceled()) return stopCanceled("");
+      if (await isCanceled()) return stopBetweenTurns();
       closing = false;
       // An email of a member who has left since: what it read, and an answer to it, are for a member. What a person had
       // approved ran above. Before the inbox is read, so what waits there gets a run of its own.
@@ -9587,7 +9612,7 @@ async function executeRunInner(
   } catch (error) {
     // Handed back, never failed: its last attempt isn't spent. A pause met outside a turn hands it back too.
     if (error instanceof RunInterruptedError || error instanceof AgentsPausedError) {
-      if (await rowCanceled().catch(() => false)) return stopCanceled("");
+      if (await rowCanceled().catch(() => false)) return stopBetweenTurns();
       await keepNextPrompt();
       throw new RunInterruptedError();
     }
@@ -10820,7 +10845,8 @@ export function continuedTranscript(stopped: Transcript, line: string, cut = fal
   const prompt = told.length > 0 ? `${decidedCallsText(told)}\n\n${line}` : line;
   appendUserText(t, prompt);
   t.postedUpTo = t.messages.length;
-  t.continued = { prompt };
+  // First what its computer was about to be asked as it was stopped (parked, or between two turns).
+  t.continued = { prompt: [stopped.continued?.prompt, prompt].filter(Boolean).join("\n\n") };
   return t;
 }
 
