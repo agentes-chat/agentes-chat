@@ -188,8 +188,8 @@ export interface McpPart {
 }
 
 /**
- * A file under a name fit to be shown and stored, typed by its own bytes where they say (a PDF, a picture): the name
- * and the type are the server's words.
+ * A file under a name fit to be shown and stored, which gets its ending from the bytes where they say (a PDF, a
+ * picture): the name and the type are the server's words, and what reads or keeps the file goes by its bytes and name.
  */
 function mcpFile(given: string, fallback: string, type: unknown, bytes: Uint8Array): McpFile {
   let name = fallback;
@@ -200,7 +200,7 @@ function mcpFile(given: string, fallback: string, type: unknown, bytes: Uint8Arr
   }
   const own = isPdf(bytes) ? PDF_MEDIA_TYPE : sniffModelImage(bytes);
   if (own && !/\.[a-z0-9]{1,8}$/i.test(name)) name += `.${own.split("/")[1]?.replace("jpeg", "jpg")}`;
-  return { name, contentType: own ?? (typeof type === "string" && type ? type : "application/octet-stream"), bytes };
+  return { name, contentType: typeof type === "string" && type ? type : "application/octet-stream", bytes };
 }
 
 /** A result's `audio` blocks and embedded files, and the words standing in each one's place, by its index. */
@@ -292,7 +292,8 @@ function withoutInlineFiles(text: string, files: McpFile[], fits: boolean): stri
   const before = files.length;
   /** Each long string of the answer as it is written there, quotes and escapes included. */
   const written = new Map<unknown, string>();
-  let out = text;
+  /** What stands in the place of each that is a file. */
+  const notes = new Map<string, string>();
   try {
     JSON.parse(text, (_key, value, at?: { source?: string }) => {
       if (typeof value === "string" && value.length >= INLINE_FILE_CHARS && at?.source) written.set(value, at.source);
@@ -301,18 +302,32 @@ function withoutInlineFiles(text: string, files: McpFile[], fits: boolean): stri
       const { bytes } = inline.file;
       if (fits && bytes.byteLength <= ICON_BYTES && sniffModelImage(bytes)) return value;
       const source = written.get(value[inline.key]);
-      // The same bytes written twice went with the first.
-      if (source && out.includes(source)) {
-        const note = JSON.stringify(addFile(files, inline.file));
-        out = out.replaceAll(source, () => note);
-      }
+      if (source && !notes.has(source)) notes.set(source, JSON.stringify(addFile(files, inline.file)));
       return value;
     });
-    return out;
   } catch {
     files.length = before;
     return text;
   }
+  return notes.size > 0 ? withNotes(text, notes) : text;
+}
+
+/** Valid JSON with some of its strings, as written there, given way to others. One pass: an answer may hold thousands. */
+function withNotes(json: string, notes: Map<string, string>): string {
+  let out = "";
+  let from = 0;
+  for (let start = json.indexOf('"'); start !== -1; ) {
+    let end = start + 1;
+    while (json[end] !== '"') end += json[end] === "\\" ? 2 : 1;
+    end++;
+    const note = end - start > INLINE_FILE_CHARS ? notes.get(json.slice(start, end)) : undefined;
+    if (note !== undefined) {
+      out += json.slice(from, start) + note;
+      from = end;
+    }
+    start = json.indexOf('"', end);
+  }
+  return out + json.slice(from);
 }
 
 /**

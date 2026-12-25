@@ -273,6 +273,22 @@ test("past the result's cap, the files of a JSON list beyond the limit are named
   expect(out.content).toContain('{"name":"part-10.pdf","contentBytes":"[file part-10.pdf: not read]"}');
 });
 
+test("an answer with thousands of small files is read in one pass", async () => {
+  const w = await world();
+  // Alike but for their end, as the pictures of one listing are at their start.
+  const list = Array.from({ length: 10_000 }, (_, i) => ({
+    name: `part-${i}.bin`,
+    contentBytes: Buffer.from("x".repeat(900) + i).toString("base64"),
+  }));
+  const started = performance.now();
+  const out = await w.call({ content: [text(list)] });
+  // Under a second in one pass, half a minute looking for each file in the whole answer. The runner's own limit doesn't
+  // see a test that never yields.
+  expect(performance.now() - started).toBeLessThan(10_000);
+  expect(out.content).toContain("[9990 more files in this answer not read or kept");
+  expect(await w.kept()).toHaveLength(10);
+});
+
 test("beside a file, all else in a JSON answer stays as the server wrote it", async () => {
   const w = await world();
   // A long id and a price that a JavaScript number would change, and base64 with its slashes escaped.
