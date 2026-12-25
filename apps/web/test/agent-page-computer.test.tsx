@@ -6,7 +6,7 @@ setupDom();
 import type { AgentOwnMcp, ComputerSetup, DesktopStatus, Machine } from "@agenteschat/client";
 import { act, cleanup, fireEvent, within } from "@testing-library/react";
 import { ADA_ID, createFakeApi, fakeBrowserOf, fakeMachinesOf, meAsAdmin, ORG_ID, seedState } from "./fake-api";
-import { agentAppRow, openAgentApp, renderApp, screen, settle } from "./render";
+import { renderApp, screen, settle } from "./render";
 
 afterEach(() => {
   setSystemTime();
@@ -295,7 +295,6 @@ describe("Tool servers on its computer, on its Tools and access tab", () => {
     ...over,
   });
 
-  const SERVERS = "Servidores de ferramentas em Mac mini";
   async function accessWith(machine: Partial<Machine>, tweak?: (api: ReturnType<typeof createFakeApi>) => void) {
     const api = createFakeApi(seedState());
     const m = fakeMachinesOf.get(api)?.pair({ name: "Mac mini", os: "darwin", ...machine }) as Machine;
@@ -303,7 +302,6 @@ describe("Tool servers on its computer, on its Tools and access tab", () => {
     tweak?.(api);
     await renderApp(`/org/${ORG_ID}/agents/${ADA_ID}?tab=access`, { api });
     await settle(8);
-    if (agentAppRow(SERVERS)) await openAgentApp(SERVERS);
     return { api, toggle: screen().queryByRole("switch", { name: TITLE }) };
   }
 
@@ -323,7 +321,7 @@ describe("Tool servers on its computer, on its Tools and access tab", () => {
 
   test("an older program there: every server or none, turned on by whoever connected the computer", async () => {
     const { api, toggle } = await accessWith({});
-    expect(agentAppRow(SERVERS)?.querySelector(".ac-setrow__value")?.textContent).toBe("Desligados");
+    expect(screen().getByRole("region", { name: "Servidores de ferramentas em Mac mini" })).toBeTruthy();
     expect(toggle?.getAttribute("aria-checked")).toBe("false");
     await act(async () => fireEvent.click(toggle as HTMLElement));
     await settle(4);
@@ -334,7 +332,7 @@ describe("Tool servers on its computer, on its Tools and access tab", () => {
   test("another person's computer: no section", async () => {
     const { toggle } = await accessWith({ pairedBy: { id: "u-bia", name: "Bia" } });
     expect(toggle).toBeNull();
-    expect(agentAppRow(SERVERS)).toBeNull();
+    expect(screen().queryByRole("region", { name: "Servidores de ferramentas em Mac mini" })).toBeNull();
   });
 
   test("a saved sign-in: off, can't be turned on, and the line says why and the way out", async () => {

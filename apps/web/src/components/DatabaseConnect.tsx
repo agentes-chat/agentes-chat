@@ -62,7 +62,7 @@ import { useToast } from "@/lib/toast";
 /** Read-only for now: "Sem acesso" or "Ler". */
 const DB_LEVELS: Level[] = ["none", "read"];
 
-export function DatabaseIcon({ size = "md" }: { size?: "sm" | "md" | "lg" | "line" }) {
+export function DatabaseIcon({ size = "md" }: { size?: "sm" | "md" | "lg" }) {
   return (
     <span
       className={`connector-icon${size === "md" ? "" : ` connector-icon--${size}`} connector-icon--brand`}

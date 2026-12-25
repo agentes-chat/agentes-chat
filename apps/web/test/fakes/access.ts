@@ -13,21 +13,13 @@ import type {
   CustomServer,
 } from "@agenteschat/client";
 
-type FakeTool = {
-  name: string;
-  label: string;
-  description: string;
-  sensitive: boolean;
-  readOnly: boolean;
-  rule?: string;
-};
+type FakeTool = { name: string; label: string; description: string; sensitive: boolean; readOnly: boolean };
 const tool = (name: string, label: string, description: string, readOnly = false, sensitive = false): FakeTool => ({
   name,
   label,
   description,
   sensitive,
   readOnly,
-  ...(sensitive ? { rule: name } : {}),
 });
 const BUILTINS: { scope: string; label: string; tools: FakeTool[] }[] = [
   {
