@@ -142,7 +142,7 @@ describe("wiki text", () => {
       ["*", "italic"],
       ["_", "italic"],
     ] as const) {
-      const link = { kind: "link", title: "Deploy", label: { kind, text: "Deploy" } };
+      const link = { kind: "link" as const, title: "Deploy", label: { kind, text: "Deploy" } };
       expect(docRuns(`${mark}[[Deploy]]${mark}`)).toEqual([link]);
       expect(docRuns(`${mark}[[Deploy]] is out${mark}`)).toEqual([link, words(" is out", kind)]);
     }
