@@ -291,7 +291,7 @@ function Ring({
       endRing(ring);
     } catch (error) {
       declined.current = false;
-      failed.current(error);
+      if (isRinging(ring)) failed.current(error);
     } finally {
       setDeclining(false);
     }
