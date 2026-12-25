@@ -5,7 +5,7 @@
 - Amends [0009](0009-messages-partitioning.md) (a trigger on `messages`), [0010](0010-realtime.md) (the event
   `message.deleted`), [0190](0190-confidential-results.md) §8 (the prune takes a message's versions) and
   [0337](0337-forwarding-a-message.md) (a deleted message's words leave what passed it on)
-- Code: `packages/engine/src/message-changes.ts`; the guard in migration `0541_message_versions`; the copies in
+- Code: `packages/engine/src/message-changes.ts`; the guard in migration `0542_message_versions`; the copies in
   `copiesOf` (`messages.ts`), `requoteNotifications` (`notifications.ts`), `forgetSummariesOf`
   (`context/summaries.ts`), `renewThreadTitle` and `renameRangesOf` (`threads.ts`), `rewriteAnswer` (`questions.ts`),
   `rewriteHandoffNotes` (`browser/handoff.ts`), `forgetProposals` (`context/proposals.ts`), `followThreadName`
