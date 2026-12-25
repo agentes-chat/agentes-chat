@@ -405,7 +405,7 @@ describe("viewer", () => {
     expect(whereKnown({ id: "a", title: "Video do lancamento" })).toBe(false);
     expect(whereKnown({ id: "a", title: "take.mkv" })).toBe(false);
     expect(whereKnown({ id: "a", title: "Plan", kind: "document" })).toBe(true);
-    for (const f of ["drive/DriveCard.tsx", "search/SearchResults.tsx", "chat/FileRefText.tsx"])
+    for (const f of ["drive/useFileDoors.ts", "search/SearchResults.tsx", "chat/FileRefText.tsx"])
       expect(src(`features/${f}`)).toContain("useOpenFile");
   });
 
@@ -445,7 +445,7 @@ describe("viewer", () => {
     expect(fileRoute({ id: "d", version: 4, title: "log.txt" }).params).toEqual({ id: "d", v: "4" });
     // Every place that opens a file goes through it: no screen pushes the viewer or the file screen by itself.
     for (const file of [
-      "features/drive/DriveCard.tsx",
+      "features/drive/useFileDoors.ts",
       "features/files/MessageFiles.tsx",
       "features/search/SearchResults.tsx",
       "features/chat/FileRefText.tsx",
@@ -459,8 +459,6 @@ describe("viewer", () => {
       expect({ file, opens }).toEqual({ file, opens: true });
       expect({ file, own: /pathname: "\/(images|file\/\[id\])"/.test(source) }).toEqual({ file, own: false });
     }
-    // The Drive's grid and a message's pictures and videos are the viewer's pages, in the order they show.
-    expect(src("features/drive/DriveScreen.tsx")).toContain("siblings={shownRefs}");
   });
 
   test("past its limits a zoom gives a little and comes back; past its edges a picture resists, never stops dead", () => {

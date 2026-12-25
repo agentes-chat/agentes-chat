@@ -1644,8 +1644,17 @@
       "file": "Plik"
     },
     "by": "{{name}} · {{when}}",
-    "noResults": "Nic z tymi filtrami.",
-    "more": "Pokaż więcej"
+    "editing_one": "{{names}} edytuje",
+    "editing_few": "{{names}} edytują",
+    "editing_many": "{{names}} edytują",
+    "editing_other": "{{names}} edytują",
+    "noResults": "Nie ma jeszcze nic tego typu",
+    "more": "Pokaż więcej",
+    "latest": "Najnowsze pliki",
+    "allFolders_one": "Pokaż {{count}} folder",
+    "allFolders_few": "Pokaż wszystkie {{count}} foldery",
+    "allFolders_many": "Pokaż wszystkie {{count}} folderów",
+    "allFolders_other": "Pokaż wszystkie {{count}} folderu"
   },
   "constellation": {
     "openHint": "Otwiera to, co stuknięto na niebie"

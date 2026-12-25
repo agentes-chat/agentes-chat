@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
-import type { ArtifactContent } from "@agenteschat/client";
-import { type PageShown, pageOf, valueRows } from "../../src/features/files/page";
+import type { Artifact, ArtifactContent } from "@agenteschat/client";
+import { fillsPicture, type PageShown, pageOf, pageTone, valueRows } from "../../src/features/files/page";
 
 const file = (name: string, contentType: string, text?: string): ArtifactContent => ({
   kind: "file",
@@ -220,6 +220,30 @@ describe("a file as its own small page", () => {
     expect(pageOf("x", file("antigo.avi", "video/x-msvideo"))).toEqual({ kind: "letters", letters: "AVI" });
     expect(pageOf("x", file("contrato.pdf", "application/pdf"))).toEqual({ kind: "letters", letters: "PDF" });
     expect(pageOf("x", file("dados", "application/octet-stream"))).toEqual({ kind: "letters", letters: "FILE" });
+  });
+});
+
+describe("a file's small picture before its content is here", () => {
+  const item = (title: string, kind: Artifact["kind"] = "file") => ({ kind, title });
+
+  test("its name says whether it is drawn from edge to edge, until what is in it says better", () => {
+    for (const edges of [item("vitrine.png"), item("Gravação.webm"), item("Campanha", "slides")])
+      expect([edges.title, fillsPicture(edges, null)]).toEqual([edges.title, true]);
+    for (const page of [item("contrato.pdf"), item("Plano", "document"), item("vitrine.png", "document")])
+      expect([page.title, fillsPicture(page, null)]).toEqual([page.title, false]);
+    // A video the phone doesn't play stands as a page with its letters, and a picture with no name of one as itself.
+    expect(fillsPicture(item("antigo.avi"), { kind: "letters", letters: "AVI" })).toBe(false);
+    expect(fillsPicture(item("captura"), { kind: "picture" })).toBe(true);
+  });
+
+  test("an uploaded file waits on the same page as the app's own of its kind", () => {
+    expect([item("Plano", "document"), item("contrato.pdf")].map(pageTone)).toEqual(["words", "words"]);
+    expect([item("Vendas", "spreadsheet"), item("Metas", "table"), item("vendas.csv")].map(pageTone)).toEqual([
+      "cells",
+      "cells",
+      "cells",
+    ]);
+    expect([item("Ideias", "canvas"), item("fotos.zip")].map(pageTone)).toEqual(["board", "other"]);
   });
 });
 

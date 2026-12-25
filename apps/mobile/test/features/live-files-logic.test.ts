@@ -6,7 +6,7 @@ import { initLiveDoc, LOCAL } from "@agenteschat/live";
 import type { Peer, PeerState } from "@agenteschat/live/awareness";
 import { addSheet, colIds, rowIds, sheetIds } from "@agenteschat/live/spreadsheet";
 import * as Y from "yjs";
-import { cardPreview, cardShape, DRIVE_TYPES, driveKinds, kindKey, matchesType } from "../../src/features/drive/logic";
+import { cardShape, DRIVE_TYPES, driveKinds, kindKey, matchesType } from "../../src/features/drive/logic";
 import { fileInfo, fileRoute, shareSource, whereKnown } from "../../src/features/files/logic";
 import {
   activityKey,
@@ -127,7 +127,6 @@ describe("the Drive and messages know the three kinds", () => {
     expect(cardShape(item("slides", "Deck"))).toBe("slides");
     expect(kindKey(item("canvas", "Ideias"))).toBe("canvas");
     expect(kindKey(item("file", "plano.pptx"))).toBe("slides");
-    expect(cardPreview("Vendas", sheetContent)).toEqual({ kind: "live", content: sheetContent });
   });
 
   test("New makes the three kinds for whoever may add files", () => {

@@ -1,6 +1,13 @@
-import type { ArtifactContent } from "@agenteschat/client";
+import type { Artifact, ArtifactContent } from "@agenteschat/client";
 import { parsePatch } from "@agenteschat/client/lib/artifacts";
-import { extensionOf, isCodeName, isJsonFile, isMarkdownFile, previewKind } from "@agenteschat/client/lib/files";
+import {
+  extensionOf,
+  fileIcon,
+  isCodeName,
+  isJsonFile,
+  isMarkdownFile,
+  previewKind,
+} from "@agenteschat/client/lib/files";
 import type { CanvasPreview } from "@agenteschat/live/canvas";
 import { blocksLength, blockText, type DocBlock, markdownToBlocks } from "@agenteschat/live/document";
 import type { SlidesPreview } from "@agenteschat/live/slides";
@@ -275,4 +282,24 @@ export function pageOf(title: string, content: ArtifactContent): PageShown {
       return words ?? { kind: "letters", letters };
     }
   }
+}
+
+/** What a file's small picture stands on, by what it is: words, cells, a board, or anything else. */
+export type PageTone = "words" | "cells" | "board" | "other";
+
+export function pageTone(a: Pick<Artifact, "kind" | "title">): PageTone {
+  const icon = a.kind === "file" ? fileIcon(a.title) : null;
+  if (a.kind === "document" || icon === "document") return "words";
+  if (a.kind === "spreadsheet" || a.kind === "table" || icon === "table") return "cells";
+  return a.kind === "canvas" ? "board" : "other";
+}
+
+/**
+ * Whether a file is drawn from edge to edge of its picture, as a photo is, and not as a page standing on it: a picture,
+ * a video, a deck's slide. Before its content is here (`page` null) its kind and its name say.
+ */
+export function fillsPicture(a: Pick<Artifact, "kind" | "title">, page: PageShown | null): boolean {
+  if (page) return page.kind === "picture" || page.kind === "video" || page.kind === "slide";
+  const icon = a.kind === "file" ? fileIcon(a.title) : null;
+  return a.kind === "slides" || icon === "image" || icon === "video";
 }

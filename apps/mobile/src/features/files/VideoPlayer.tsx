@@ -1000,34 +1000,21 @@ export function VideoFirstFrame({ uri }: { uri: string }) {
 }
 
 /**
- * A video where its picture goes (the Drive's card): its still (`useStill`, read once per version, `stillKey`, and
- * shared with the message's tile and the viewer, which opens on it), covering, with its length on the pill a message's
- * video has. Nothing until there is a frame (no `source` yet, still read, or a video this phone can't open): what is
- * under it shows.
+ * A video where its picture goes (a file's small page): its still (`useStill`, read once per version, `stillKey`, and
+ * shared with the message's tile and the viewer, which opens on it), covering. Nothing until there is a frame (no
+ * `source` yet, still read, or a video this phone can't open): what is under it shows.
  */
 export function VideoStill({ source, stillKey }: { source: StillSource | null; stillKey: string }) {
   const still = useStill(stillKey, source);
-  if (!still?.frame) return null;
-  const length = still.duration > 0 ? videoClock(still.duration) : "";
-  return (
-    <>
-      <Image
-        source={still.frame}
-        contentFit="cover"
-        transition={160}
-        accessible={false}
-        style={StyleSheet.absoluteFill}
-      />
-      {length ? (
-        <View style={styles.length} pointerEvents="none">
-          <Icon name="play" size={9} color="#fff" />
-          <RNText maxFontSizeMultiplier={CHROME_MAX_SCALE} style={styles.lengthText}>
-            {length}
-          </RNText>
-        </View>
-      ) : null}
-    </>
-  );
+  return still?.frame ? (
+    <Image
+      source={still.frame}
+      contentFit="cover"
+      transition={160}
+      accessible={false}
+      style={StyleSheet.absoluteFill}
+    />
+  ) : null;
 }
 
 const styles = StyleSheet.create({

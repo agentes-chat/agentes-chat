@@ -36,7 +36,7 @@ mock.module("react-native-reanimated", () => ({
   },
 }));
 beforeEach(() => void lines.splice(0));
-const { DriveCard } = await import("../../src/features/drive/DriveCard");
+const { FileCard } = await import("../../src/features/drive/FileCard");
 const { WorkbookView } = await import("../../src/features/live-files/spreadsheet/WorkbookView");
 
 const LONG = "if (!cart.items.length) return";
@@ -60,7 +60,7 @@ const card = (content: ArtifactContent) => {
     audience: { kind: "workspace" },
   };
   return {
-    ui: <DriveCard artifact={file} wide />,
+    ui: <FileCard artifact={file} width={190} doors={{ open: () => {}, hold: () => {} }} />,
     server: (api: ApiClient) => {
       api.artifacts.get = async () => ({ ...file, shownVersion: 1, content });
     },
@@ -70,7 +70,6 @@ const sheet = { sheet: "A", sheets: 1, rows: [[LONG]], widths: [100], bold: [[fa
 const cells = [{ r: 0, c: 0, v: LONG }];
 
 test.each([
-  ["a document's card", card({ kind: "document", markdown: `Notes\n\n${LONG}` })],
   ["a table's card", card({ kind: "table", columns: ["Line"], rows: [[LONG]] })],
   ["a change's card", card({ kind: "diff", files: [{ path: "cart.ts", patch: `@@ -0,0 +1 @@\n+${LONG}` }] })],
   ["a spreadsheet's card", card({ kind: "spreadsheet", preview: sheet } as never)],
@@ -81,7 +80,7 @@ test.each([
     await show(ui, how);
     await settle();
     const drawn = lines
-      .filter((p) => [p.children].flat().includes(LONG))
+      .filter((p) => [p.children].flat().join("").includes(LONG))
       .map((p) => ({ width: native.StyleSheet.flatten(p.style)?.width, mode: p.ellipsizeMode }));
     // Far wider than any box here: one line with an `ellipsizeMode` dropped the words that didn't fit on Android.
     expect(drawn).toContainEqual({ width: 4000, mode: undefined });

@@ -1368,8 +1368,11 @@
       "file": "文件"
     },
     "by": "{{name}} · {{when}}",
-    "noResults": "没有符合这些筛选条件的内容。",
-    "more": "显示更多"
+    "editing_other": "{{names}}正在编辑",
+    "noResults": "还没有这种类型的内容",
+    "more": "显示更多",
+    "latest": "最新文件",
+    "allFolders_other": "查看全部 {{count}} 个文件夹"
   },
   "constellation": {
     "openHint": "打开你在天空中点按的内容"

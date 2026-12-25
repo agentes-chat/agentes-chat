@@ -933,6 +933,7 @@ const navigation = only("navigation", {
     tell("sheet closed");
   },
   dispatchSync: noop,
+  setParams,
   goBack: router.back,
   getParent: () => undefined,
   getState: () => ({ routes: [{ key: "under", name: "under" }], index: 0 }),

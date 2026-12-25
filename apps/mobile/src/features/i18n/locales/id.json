@@ -1368,8 +1368,11 @@
       "file": "File"
     },
     "by": "{{name}} · {{when}}",
-    "noResults": "Tidak ada hasil dengan filter ini.",
-    "more": "Tampilkan lainnya"
+    "editing_other": "{{names}} sedang mengedit",
+    "noResults": "Belum ada yang berjenis ini",
+    "more": "Tampilkan lainnya",
+    "latest": "File terbaru",
+    "allFolders_other": "Lihat semua {{count}} folder"
   },
   "constellation": {
     "openHint": "Membuka yang kamu ketuk di langit"

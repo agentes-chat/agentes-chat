@@ -1549,8 +1549,15 @@
       "file": "File"
     },
     "by": "{{name}} · {{when}}",
-    "noResults": "Niente con questi filtri.",
-    "more": "Mostra altro"
+    "editing_one": "{{names}} sta modificando",
+    "editing_many": "{{names}} stanno modificando",
+    "editing_other": "{{names}} stanno modificando",
+    "noResults": "Ancora niente di questo tipo",
+    "more": "Mostra altro",
+    "latest": "Ultimi file",
+    "allFolders_one": "Vedi {{count}} cartella",
+    "allFolders_many": "Vedi tutte le {{count}} cartelle",
+    "allFolders_other": "Vedi tutte le {{count}} cartelle"
   },
   "constellation": {
     "openHint": "Apre quello che hai toccato nel cielo"

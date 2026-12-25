@@ -7,7 +7,7 @@ export function tabCreateAction(action: Pick<HeaderAction, "label" | "onPress" |
 }
 
 /** The tabs whose title is drawn with the sky behind it: Conversas, and the places on `PlaceScreen`. */
-const DRAWN: ReadonlySet<string> = new Set(["(chats)", "agents", "activity"]);
+const DRAWN: ReadonlySet<string> = new Set(["(chats)", "drive", "agents", "activity"]);
 
 /**
  * Whether a tab's list keeps its own room under the bar: where its title is drawn (`LargeTitleScreen`'s `drawnTitle`).

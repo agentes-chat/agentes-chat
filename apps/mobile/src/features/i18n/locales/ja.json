@@ -1368,8 +1368,11 @@
       "file": "ファイル"
     },
     "by": "{{name}} · {{when}}",
-    "noResults": "この条件に一致するものはありません。",
-    "more": "もっと見る"
+    "editing_other": "{{names}}が編集中",
+    "noResults": "この種類のものはまだありません",
+    "more": "もっと見る",
+    "latest": "最新のファイル",
+    "allFolders_other": "{{count}}個のフォルダをすべて表示"
   },
   "constellation": {
     "openHint": "空でタップしたものを開きます"

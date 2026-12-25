@@ -3,6 +3,7 @@ import type { ApiClient, DriveFolder } from "@agenteschat/client";
 import { convertFormDataAsync } from "../../node_modules/expo/src/winter/fetch/convertFormData";
 import { disk } from "../disk";
 import {
+  actionsOf,
   asked,
   controls,
   GENERAL_ID,
@@ -11,6 +12,7 @@ import {
   on,
   phone,
   press,
+  pressAction,
   pressable,
   seedState,
   show,
@@ -106,7 +108,7 @@ test("a folder shows what is in it and the way back up, and each opens", async (
   await press("Drive");
   expect(wentBack).toEqual([{ pathname: "/folder/[id]", params: { id: "reports" } }, { pathname: "/drive" }]);
   await drive("reports");
-  expect(words()).toMatch(/costs\.csv.*Walter · /);
+  expect(words()).toMatch(/costs\.csv.*You · /);
   expect(words()).not.toContain("Contracts");
   await press("2026");
   expect(phone.opened).toEqual([{ pathname: "/folder/[id]", params: { id: "year" } }]);
@@ -136,26 +138,33 @@ test("a message's file goes up as a part the app's fetch can send", async () => 
   expect(await sent(files[0])).toBe(AS_SENT);
 });
 
-test("a file not everyone sees has a lock on its card, and the lock says who does", async () => {
+test("a file not everyone sees says who does, to who hears its row and to who is about to share it", async () => {
   await drive("reports");
-  expect(pressable("Only you and admins")).toBeNull();
+  expect(
+    on()
+      .getByRole("button", { name: /^costs\.csv, / })
+      .getAttribute("aria-label"),
+  ).not.toContain("Only you");
+  await press(/^costs\.csv/, { hold: 1 });
+  expect(words()).not.toContain("Only you and admins");
   await drive("reports", { alone: true });
-  expect(on().getByRole("button", { name: /^costs\.csv, .*Only you and admins/ })).toBeDefined();
-  const before = words();
-  expect(before).not.toContain("Only you and admins");
-  await press("Only you and admins");
-  expect(words()).toContain("Only you and admins");
-  expect(phone.said).toEqual(["Only you and admins"]);
+  expect(words()).not.toContain("Only you and admins");
+  await press(/^costs\.csv, .*Only you and admins/, { hold: 1 });
+  expect(controls()).toContain("Share, Only you and admins");
 });
 
-test("a file's ⋯ and a long press on it offer its actions, those that change it only to who may; Share opens who sees it", async () => {
+test("holding a file offers its actions, those that change it only to who may; Share opens who sees it", async () => {
   const { state } = await drive("reports");
-  const file = await pressable(/^costs\.csv/);
-  await press(file as HTMLElement, { hold: 1 });
+  await press(/^costs\.csv/, { hold: 1 });
   expect(controls()).toEqual(["Open", "Download", "Send a copy", "Share", "Rename", "Move to", "Move to trash"]);
   await press("Share");
   expect(phone.opened).toEqual([{ pathname: "/file-share", params: { id: expect.any(String) } }]);
-  await press("More actions for costs.csv");
+  // A screen reader has the same menu among the row's own actions.
+  const row = on()
+    .getByRole("button", { name: /^costs\.csv/ })
+    .getAttribute("aria-label") as string;
+  expect(actionsOf(row)).toEqual(["More actions for costs.csv"]);
+  await pressAction(row, "More actions for costs.csv");
   await press("Move to trash");
   expect(asked(state, "artifacts.remove")).toEqual([]);
   await press("Move to trash");
@@ -164,15 +173,15 @@ test("a file's ⋯ and a long press on it offer its actions, those that change i
   expect(asked(state, "artifacts.restore")).toHaveLength(1);
   const reader = onlyReads();
   await drive("reports", { state: reader, keeps: true });
-  await press(pressable(/^costs\.csv/) as HTMLElement, { hold: 1 });
+  await press(/^costs\.csv/, { hold: 1 });
   expect(controls()).not.toContain("Rename");
   expect(controls()).not.toContain("Move to");
   expect(controls()).not.toContain("Move to trash");
 });
 
-test("a long press on a folder offers its actions, and it never moves into itself or a folder inside it", async () => {
+test("holding a folder offers its actions, and it never moves into itself or a folder inside it", async () => {
   const { state } = await drive(null);
-  expect(controls()).toContain("More actions for Reports");
+  expect(actionsOf("Reports")).toEqual(["More actions for Reports"]);
   await press("Reports", { hold: 1 });
   expect(controls()).toEqual(["Open", "Rename", "Move to", "Delete folder"]);
   await press("Move to");
@@ -181,7 +190,6 @@ test("a long press on a folder offers its actions, and it never moves into itsel
   expect(asked(state, "artifacts.updateFolder")).toEqual([["reports", { parentId: "contracts" }]]);
   const reader = onlyReads();
   await drive(null, { state: reader });
-  expect(controls()).not.toContain("More actions for Reports");
   await press("Reports", { hold: 1 });
   expect(controls()).toEqual(["Open"]);
 });

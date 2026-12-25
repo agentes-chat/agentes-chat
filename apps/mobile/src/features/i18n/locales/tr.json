@@ -1460,8 +1460,13 @@
       "file": "Dosya"
     },
     "by": "{{name}} · {{when}}",
-    "noResults": "Bu filtrelerle bir şey yok.",
-    "more": "Daha fazla göster"
+    "editing_one": "{{names}} düzenliyor",
+    "editing_other": "{{names}} düzenliyor",
+    "noResults": "Bu türde henüz bir şey yok",
+    "more": "Daha fazla göster",
+    "latest": "Son dosyalar",
+    "allFolders_one": "{{count}} klasörü göster",
+    "allFolders_other": "{{count}} klasörün hepsini göster"
   },
   "constellation": {
     "openHint": "Gökyüzünde dokunduğunuz şeyi açar"

@@ -1460,8 +1460,13 @@
       "file": "Datei"
     },
     "by": "{{name}} · {{when}}",
-    "noResults": "Nichts mit diesen Filtern.",
-    "more": "Mehr zeigen"
+    "editing_one": "{{names}} bearbeitet gerade",
+    "editing_other": "{{names}} bearbeiten gerade",
+    "noResults": "Noch nichts von diesem Typ",
+    "more": "Mehr zeigen",
+    "latest": "Neueste Dateien",
+    "allFolders_one": "{{count}} Ordner anzeigen",
+    "allFolders_other": "Alle {{count}} Ordner anzeigen"
   },
   "constellation": {
     "openHint": "Öffnet, was du am Himmel angetippt hast"

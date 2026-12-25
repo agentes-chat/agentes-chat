@@ -3528,7 +3528,7 @@
     "value": "All"
   },
   "drive.type.documents": {
-    "value": "Documents"
+    "value": "Docs"
   },
   "drive.type.spreadsheets": {
     "value": "Spreadsheets"
@@ -3581,11 +3581,26 @@
   "drive.by": {
     "value": "{{name}} · {{when}}"
   },
+  "drive.editing": {
+    "value": {
+      "one": "{{names}} is editing",
+      "other": "{{names}} are editing"
+    }
+  },
   "drive.noResults": {
-    "value": "Nothing with these filters."
+    "value": "Nothing of this type yet"
   },
   "drive.more": {
     "value": "Show more"
+  },
+  "drive.latest": {
+    "value": "Latest files"
+  },
+  "drive.allFolders": {
+    "value": {
+      "one": "See {{count}} folder",
+      "other": "See all {{count}} folders"
+    }
   },
   "constellation.openHint": {
     "value": "Opens what you tapped in the sky"

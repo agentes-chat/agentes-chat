@@ -1603,7 +1603,7 @@ export const featureKeysEn = {
     search: "Search the Drive",
     type: {
       all: "All",
-      documents: "Documents",
+      documents: "Docs",
       spreadsheets: "Spreadsheets",
       presentations: "Presentations",
       canvases: "Canvases",
@@ -1623,8 +1623,13 @@ export const featureKeysEn = {
       file: "File",
     },
     by: "{{name}} · {{when}}",
-    noResults: "Nothing with these filters.",
+    editing_one: "{{names}} is editing",
+    editing_other: "{{names}} are editing",
+    noResults: "Nothing of this type yet",
     more: "Show more",
+    latest: "Latest files",
+    allFolders_one: "See {{count}} folder",
+    allFolders_other: "See all {{count}} folders",
   },
   // Wiki (the rest of its words are the web's, `wiki.*`).
   constellation: {

@@ -1,79 +1,388 @@
-import { type Artifact, type ArtifactDetail, type ArtifactLiveContent, useArtifact } from "@agenteschat/client";
+import { type Artifact, type ArtifactDetail, useArtifact } from "@agenteschat/client";
+import { SLIDE_H, SLIDE_W } from "@agenteschat/live/slides";
 import { Image } from "expo-image";
 import { memo, type ReactNode, useMemo, useState } from "react";
 import { Platform, Text as RNText, StyleSheet, View } from "react-native";
-import { systemText, useTheme, weights } from "@/ui";
+import { useTheme } from "@/ui";
 import { cropLine } from "@/ui/crop";
+import { RADIUS } from "@/ui/radius";
 import { SPACE } from "@/ui/rhythm";
-import { Printed } from "@/ui/theme";
-import { type CardPreview, cardPreview, cardShape } from "../drive/logic";
-import { LiveCover } from "../live-files/shared/LiveCover";
+import { cardShape } from "../drive/logic";
+import { CanvasCover, SlideSketch } from "../live-files/shared/LiveCover";
 import { useOrgId } from "../shared/hooks";
 import { MONO } from "../shared/parts";
 import { makesSmall, pdfPreviewable } from "./logic";
+import { type PageGrid, type PageLine, type PageShown, pageOf } from "./page";
 import { PdfCover, useInSight } from "./pdf-preview";
-import { pictureKey, useRemoteFile, useTilePicture } from "./source";
+import { pictureFade, pictureKey, useRemoteFile, useTilePicture } from "./source";
 import { VideoStill } from "./VideoPlayer";
 
-const CROP = cropLine();
+/*
+ * A file as its own page, drawn small (ADR 0337): never an icon of its type. What it shows is `pageOf`'s; here it is
+ * printed on white paper, at the size of the box it is given, from a card of the Drive to a picture before a name.
+ */
+
+const PICTURE: PageShown = { kind: "picture" };
 
 /**
- * A file as it is inside, filling its box: a document's first lines under its title, a table's first rows, a diff's
- * first changed lines, the picture itself, a PDF's first page, a live file's grid, first slide or canvas map, and only
- * for what can't be drawn its type's letters. At its exact version, shared with the viewer. `points`: how wide a
- * picture is shown, for the server's small copy of it.
+ * What a file's page shows, from its content at its version, shared with the viewer (null: not here yet). A file being
+ * written keeps the page it had until its next version is read, so it never goes blank in between.
  */
-export function FilePreview({ artifact: a, points }: { artifact: Artifact; points: number }) {
-  const orgId = useOrgId();
-  const image = cardShape(a) === "image";
-  // At its exact version: never stale, and shared with the viewer.
-  const detail = useArtifact(orgId, image ? null : a.id, a.version);
-  if (image) return <ImagePreview artifact={a} points={points} />;
-  const content = detail.data?.content;
-  if (!content) return <Placeholder />;
-  const p = cardPreview(a.title, content);
-  if (p.kind === "image") return <ImagePreview artifact={a} detail={detail.data} points={points} />;
-  if (p.kind === "live") return <LivePreview content={p.content} />;
-  if (p.kind === "video") return <VideoPreview artifact={a} ext={p.ext} />;
-  // A PDF shows its first page over its type's tile, downloaded only once its card is in sight: the grid draws every
-  // card at once.
-  if (p.kind === "file" && detail.data && pdfPreviewable(detail.data))
-    return (
-      <PdfCover detail={detail.data} waitForSight>
-        <ContentPreview preview={p} />
-      </PdfCover>
-    );
-  return <ContentPreview preview={p} />;
+export function useFilePage(a: Artifact): { page: PageShown | null; detail: ArtifactDetail | undefined } {
+  // Its name says it is a picture: nothing to read, the picture itself is the page.
+  const picture = cardShape(a) === "image";
+  const read = useArtifact(useOrgId(), picture ? null : a.id, a.version).data;
+  const [last, setLast] = useState<ArtifactDetail | undefined>(undefined);
+  if (read && read !== last) setLast(read);
+  const detail = read ?? (last?.id === a.id ? last : undefined);
+  const content = detail?.content;
+  const page = useMemo(
+    () => (picture ? PICTURE : content ? pageOf(a.title, content) : null),
+    [picture, content, a.title],
+  );
+  return { page, detail };
 }
 
-/** The page is drawn this much larger than it is shown and then made small, so its words keep a card's sizes. */
-const DRAWN = 2;
+/** What a page is printed with, the same in both themes: it pictures the file's own paper, no part of the screen. */
+const PRINT = {
+  paper: "#ffffff",
+  title: "#1a1a1d",
+  words: "#4a4a50",
+  quiet: "#a8a8af",
+  line: "#e4e4ea",
+  plate: "#f1f1f4",
+  cell: "#3d3d43",
+  heading: "#14564f",
+  headingPlate: "#eef6f3",
+} as const;
+const CHANGES = {
+  add: { ink: "#1d6b3f", plate: "#e9f7ef", mark: "+" },
+  del: { ink: "#9d2b22", plate: "#fdecea", mark: "-" },
+  same: { ink: "#8a8a91", plate: undefined, mark: " " },
+} as const;
+
+/** The least a line of words takes with the room under it, a sheet's row and a line of code. */
+const WORDS_LINE = 11 + SPACE[1];
+const GRID_ROW = 19;
+const CODE_LINE = 12;
+/** No more of a paragraph is laid out than the tallest page could show. */
+const WORDS_MOST = 420;
+
+export interface PageInsideProps {
+  artifact: Artifact;
+  page: PageShown | null;
+  detail: ArtifactDetail | undefined;
+  /** The box it fills. */
+  width: number;
+  height: number;
+  /** How much smaller than on a card its words are drawn. */
+  scale?: number;
+  /** An agent writes in it now: the colour of the caret after its last words, when the page holds them all. */
+  caret?: string | undefined;
+}
+
+/** A file's page from edge to edge of its box, on white paper: whoever draws it gives the box its corners. */
+export function PageInside({ artifact: a, page, detail, width, height, scale = 1, caret }: PageInsideProps) {
+  if (!page) return scale === 1 ? <Blank /> : null;
+  if (page.kind === "picture") return <Picture artifact={a} detail={detail} points={width} />;
+  if (page.kind === "slide") {
+    // Its left side when it is wider than the box: every theme's words begin there.
+    const w = Math.max(width, (height * SLIDE_W) / SLIDE_H);
+    return (
+      <View style={{ marginTop: (height - (w * SLIDE_H) / SLIDE_W) / 2, width: w }}>
+        <SlideSketch theme={page.preview.theme} slide={page.preview.first} width={w} bare />
+      </View>
+    );
+  }
+  const at = { width: width / scale, height: height / scale };
+  // Hairlines drawn smaller than a screen's thinnest line would come and go by row.
+  const rule = scale < 1 ? 1 : StyleSheet.hairlineWidth;
+  const drawn = (
+    <View style={[at, scale < 1 && { transformOrigin: "left top", transform: [{ scale }] }]}>
+      {page.kind === "words" ? (
+        <Words lines={page.lines} height={at.height} rule={rule} caret={page.whole ? caret : undefined} />
+      ) : page.kind === "grid" ? (
+        <Grid grid={page} height={at.height} rule={rule} />
+      ) : page.kind === "diff" ? (
+        <Diff lines={page.lines} height={at.height} />
+      ) : page.kind === "board" ? (
+        <CanvasCover preview={page.preview} width={at.width} height={at.height} />
+      ) : (
+        <View style={styles.center}>
+          <RNText
+            allowFontScaling={false}
+            style={[styles.letters, { fontSize: Math.min(26, Math.round(at.width * 0.26)) }]}
+          >
+            {page.letters}
+          </RNText>
+        </View>
+      )}
+    </View>
+  );
+  if (page.kind === "video")
+    return (
+      <Still artifact={a} width={width} height={height}>
+        {drawn}
+      </Still>
+    );
+  // A PDF is its first page, over its letters until that is drawn, downloaded only once it is in sight.
+  if (page.kind === "letters" && detail && pdfPreviewable(detail))
+    return (
+      <View style={{ width, height }}>
+        <PdfCover detail={detail} waitForSight>
+          {drawn}
+        </PdfCover>
+      </View>
+    );
+  return drawn;
+}
+
+/** Before its content comes: a page not written yet. */
+function Blank() {
+  return (
+    <View style={styles.page}>
+      {([70, 100, 92] as const).map((w) => (
+        <View key={w} style={[styles.bone, { width: `${w}%` }]} />
+      ))}
+    </View>
+  );
+}
+
+function Words({
+  lines,
+  height,
+  rule,
+  caret,
+}: {
+  lines: readonly PageLine[];
+  height: number;
+  rule: number;
+  caret: string | undefined;
+}) {
+  const only = lines.length === 1 ? lines[0] : undefined;
+  if (only?.kind === "code") return <Code text={only.text} most={Math.ceil(height / CODE_LINE)} style={styles.page} />;
+  const mark = caret ? <RNText style={[styles.caret, { color: caret }]}>|</RNText> : null;
+  return (
+    <View style={styles.page}>
+      {lines.slice(0, Math.ceil(height / WORDS_LINE)).map((line, i) => (
+        // biome-ignore lint/suspicious/noArrayIndexKey: a static drawing
+        <Line key={i} line={line} rule={rule} mark={i === lines.length - 1 ? mark : null} />
+      ))}
+      {lines.length === 0 && mark ? <RNText style={styles.words}>{mark}</RNText> : null}
+    </View>
+  );
+}
+
+/** One line of a page of words, or what stands in its place: a picture, a table, a rule. `mark` ends it. */
+function Line({ line, rule, mark }: { line: PageLine; rule: number; mark: ReactNode }) {
+  switch (line.kind) {
+    case "rule":
+      return <View style={[styles.rule, { height: rule }]} />;
+    case "picture":
+      return <View style={styles.picture} />;
+    case "table":
+      return (
+        <View style={[styles.table, { borderWidth: rule }]}>
+          <Grid grid={line.grid} height={line.grid.rows.length * GRID_ROW} rule={rule} />
+        </View>
+      );
+    case "code":
+      return <Code text={line.text} most={6} style={styles.plate} />;
+    default: {
+      const words = line.text.slice(0, WORDS_MOST);
+      return (
+        <RNText
+          allowFontScaling={false}
+          style={[
+            styles.words,
+            line.kind === "title" && styles.title,
+            line.kind === "head" && styles.head,
+            // A quote on a plate, never a bar at its left edge.
+            line.kind === "quote" && styles.plate,
+            line.kind === "item" && line.level > 0 && { paddingLeft: line.level * SPACE[2] },
+          ]}
+        >
+          {line.kind === "item" ? `${line.mark} ${words}` : words}
+          {mark}
+        </RNText>
+      );
+    }
+  }
+}
+
+/** Lines of code as they are written, each cut at the page's edge. */
+function Code({ text, most, style }: { text: string; most: number; style: object }) {
+  return (
+    <View style={style}>
+      <View style={styles.clip}>
+        <RNText allowFontScaling={false} style={[styles.code, cropLine()]}>
+          {text.split("\n", most).join("\n")}
+        </RNText>
+      </View>
+    </View>
+  );
+}
+
+/** Rows of cells between lines that go on to the page's foot, as a sheet does. */
+function Grid({ grid, height, rule }: { grid: PageGrid; height: number; rule: number }) {
+  const most = Math.ceil(height / GRID_ROW);
+  const edges = grid.columns.slice(0, -1).map((_, j) => grid.columns.slice(0, j + 1).reduce((a, b) => a + b, 0));
+  return (
+    <View style={{ height, overflow: "hidden" }}>
+      {grid.head ? <View style={styles.heading} /> : null}
+      {grid.rows.slice(0, most).map((cells, i) => (
+        // biome-ignore lint/suspicious/noArrayIndexKey: a static drawing
+        <View key={i} style={styles.row}>
+          {cells.map((cell, j) => (
+            // biome-ignore lint/suspicious/noArrayIndexKey: a static drawing
+            <View key={j} style={[styles.cell, { width: `${(grid.columns[j] ?? 0) * 100}%` }]}>
+              <RNText
+                allowFontScaling={false}
+                numberOfLines={1}
+                style={[
+                  styles.cellWords,
+                  cell.bold && styles.bold,
+                  grid.head && i === 0 && styles.headingWords,
+                  cropLine(cell.align),
+                ]}
+              >
+                {cell.text}
+              </RNText>
+            </View>
+          ))}
+        </View>
+      ))}
+      {Array.from({ length: most }, (_, i) => (
+        // biome-ignore lint/suspicious/noArrayIndexKey: a static drawing
+        <View key={`across-${i}`} style={[styles.across, { top: (i + 1) * GRID_ROW - rule, height: rule }]} />
+      ))}
+      {edges.map((edge) => (
+        <View key={`down-${edge}`} style={[styles.down, { left: `${edge * 100}%`, width: rule }]} />
+      ))}
+    </View>
+  );
+}
+
+function Diff({ lines, height }: { lines: readonly { kind: "add" | "del" | "same"; text: string }[]; height: number }) {
+  return (
+    <View style={styles.diff}>
+      {lines.slice(0, Math.ceil(height / (CODE_LINE + 1))).map((line, i) => {
+        const look = CHANGES[line.kind];
+        return (
+          // biome-ignore lint/suspicious/noArrayIndexKey: a static drawing
+          <View key={i} style={[styles.change, look.plate ? { backgroundColor: look.plate } : null]}>
+            <RNText
+              allowFontScaling={false}
+              numberOfLines={1}
+              style={[styles.code, { color: look.ink }, cropLine()]}
+            >{`${look.mark} ${line.text}`}</RNText>
+          </View>
+        );
+      })}
+    </View>
+  );
+}
+
+/**
+ * A picture: the server's small copy (`useTilePicture`), wide enough for where it is shown (`points`), which the viewer
+ * opens on while the whole picture loads. Its type says whether the server makes one when its details are here (a name
+ * that doesn't say), else its name.
+ */
+function Picture({
+  artifact: a,
+  detail,
+  points,
+}: {
+  artifact: Artifact;
+  detail: ArtifactDetail | undefined;
+  points: number;
+}) {
+  const picture = useTilePicture(useOrgId(), a.id, a.version, { points, small: makesSmall(detail, a.title) });
+  if (!picture.source) return null;
+  return (
+    <Image
+      source={picture.source}
+      recyclingKey={picture.key}
+      onLoad={picture.drawn}
+      onError={picture.onError}
+      // Kept decoded in memory too: one scrolled back or a list drawn again shows it without decoding it anew.
+      cachePolicy="memory-disk"
+      contentFit="cover"
+      transition={picture.key ? pictureFade(picture.key) : 0}
+      style={StyleSheet.absoluteFill}
+      accessible={false}
+    />
+  );
+}
+
+/**
+ * A video's still, a moment in (`VideoStill`, read once per version and shared with the message's tile and the viewer),
+ * over its type's letters, which stay while it is read and when this phone can't open the video. Its link is read only
+ * once it comes in sight: a page of files draws them all at once.
+ */
+function Still({
+  artifact: a,
+  width,
+  height,
+  children,
+}: {
+  artifact: Artifact;
+  width: number;
+  height: number;
+  children: ReactNode;
+}) {
+  const sight = useInSight(true);
+  const link = useRemoteFile(useOrgId(), sight.seen ? a.id : null, a.version);
+  const source = useMemo(() => (link.data ? { uri: link.data.uri, headers: link.data.headers } : null), [link.data]);
+  return (
+    <View
+      ref={sight.ref}
+      collapsable={false}
+      onLayout={sight.seen ? undefined : sight.look}
+      style={{ width, height, backgroundColor: PRINT.paper }}
+    >
+      {children}
+      <VideoStill source={source} stillKey={pictureKey(a.id, a.version)} />
+    </View>
+  );
+}
+
+/** What is only a drawing of the file beside its name: a screen reader hears the name. */
+export const PAGE_UNREAD = {
+  accessible: false,
+  accessibilityElementsHidden: true,
+  importantForAccessibility: "no-hide-descendants",
+} as const;
+
+/** White as an ink on a dark screen glares: a page stands a shade lower there. */
+export function PageShade() {
+  return useTheme().scheme === "dark" ? <View pointerEvents="none" style={styles.shade} /> : null;
+}
+
+/** On the tray that shares a file, its words are drawn at half a card's size. */
+const ON_TRAY = 0.5;
 /** A page's soft shadow on glass; on Android nothing casts one that doesn't float. */
 const SHADOW = "0 4px 12px rgba(13, 20, 40, 0.12)";
 
-/**
- * A file as its own small page, before its name (ADR 0337): never an icon of its type. White paper in both themes, a
- * shade lower in dark. What it shows is the file's, so a screen reader hears only the name beside it.
- */
+/** A file as its own small page, before its name: white paper in both themes, a shade lower in dark. */
 export const FilePage = memo(function FilePage({ artifact, width, height }: FilePageProps) {
   const { colors, scheme } = useTheme();
-  const dark = scheme === "dark";
+  const { page, detail } = useFilePage(artifact);
   return (
     <View
-      accessible={false}
-      accessibilityElementsHidden
-      importantForAccessibility="no-hide-descendants"
+      {...PAGE_UNREAD}
       style={[
-        styles.page,
-        { width, height, borderColor: colors.separator, boxShadow: dark || Platform.OS === "android" ? "" : SHADOW },
+        styles.paper,
+        {
+          width,
+          height,
+          borderColor: colors.separator,
+          boxShadow: scheme === "dark" || Platform.OS === "android" ? "" : SHADOW,
+        },
       ]}
     >
-      <Printed>
-        <View style={[styles.drawn, { width: width * DRAWN, height: height * DRAWN }]}>
-          <FilePreview artifact={artifact} points={width} />
-        </View>
-      </Printed>
-      {dark ? <View style={styles.dim} /> : null}
+      <PageInside artifact={artifact} page={page} detail={detail} width={width} height={height} scale={ON_TRAY} />
+      <PageShade />
     </View>
   );
 });
@@ -84,235 +393,55 @@ export interface FilePageProps {
   height: number;
 }
 
-/** A live file's preview at the card's size (its slide and its canvas map fit the box). */
-function LivePreview({ content }: { content: ArtifactLiveContent }) {
-  const [box, setBox] = useState({ width: 0, height: 0 });
-  return (
-    <View
-      style={StyleSheet.absoluteFill}
-      onLayout={(e) => {
-        const { width, height } = e.nativeEvent.layout;
-        // The same box keeps its object: a layout pass that changed nothing doesn't draw the cover again.
-        setBox((was) => (was.width === width && was.height === height ? was : { width, height }));
-      }}
-    >
-      {box.width > 0 ? <LiveCover content={content} width={box.width} height={box.height} /> : null}
-    </View>
-  );
-}
-
-/**
- * A video's card: its still (`VideoStill`: a moment in, with its length, read once per version and shared with the
- * message's tile and the viewer) over its type's tile, which stays while the still is read and when this phone can't
- * open the video. Its link is read only once the card comes in sight: the grid draws every card at once.
- */
-function VideoPreview({ artifact: a, ext }: { artifact: Artifact; ext: string }) {
-  const sight = useInSight(true);
-  const link = useRemoteFile(useOrgId(), sight.seen ? a.id : null, a.version);
-  const source = useMemo(() => (link.data ? { uri: link.data.uri, headers: link.data.headers } : null), [link.data]);
-  return (
-    <View
-      ref={sight.ref}
-      onLayout={sight.seen ? undefined : sight.look}
-      style={StyleSheet.absoluteFill}
-      accessible={false}
-      aria-hidden
-    >
-      <ContentPreview preview={{ kind: "file", ext }} />
-      <VideoStill source={source} stillKey={pictureKey(a.id, a.version)} />
-    </View>
-  );
-}
-
-/**
- * A picture's card: the server's small copy (`useTilePicture`), wide enough for where it is shown (`points`), which the
- * viewer opens on while the whole picture loads. Its type says whether the server makes one when its details are here
- * (a name that doesn't say), else its name.
- */
-function ImagePreview({
-  artifact: a,
-  detail,
-  points,
-}: {
-  artifact: Artifact;
-  detail?: ArtifactDetail | undefined;
-  points: number;
-}) {
-  const { colors: c } = useTheme();
-  const picture = useTilePicture(useOrgId(), a.id, a.version, { points, small: makesSmall(detail, a.title) });
-  if (!picture.source) return <View style={[StyleSheet.absoluteFill, { backgroundColor: c.sunken }]} />;
-  return (
-    <Image
-      source={picture.source}
-      recyclingKey={picture.key}
-      onLoad={picture.drawn}
-      onError={picture.onError}
-      // Kept decoded in memory too: a card scrolled back or a grid drawn again shows it without decoding it anew.
-      cachePolicy="memory-disk"
-      contentFit="cover"
-      transition={160}
-      style={StyleSheet.absoluteFill}
-      accessible={false}
-    />
-  );
-}
-
-/** Before the content arrives: neutral lines. */
-function Placeholder() {
-  const { colors: c } = useTheme();
-  return (
-    <View style={styles.pad}>
-      {[90, 75, 82].map((w) => (
-        <View key={w} style={[styles.line, { width: `${w}%`, backgroundColor: c.sunken }]} />
-      ))}
-    </View>
-  );
-}
-
-/** Crop a text preview inside its padding. */
-function Above({ children }: { children: ReactNode }) {
-  return (
-    <View style={[styles.above, styles.abovePad]}>
-      <View style={[styles.clip, styles.lines]}>{children}</View>
-    </View>
-  );
-}
-
-function ContentPreview({
-  preview: p,
-}: {
-  preview: Exclude<CardPreview, { kind: "image" } | { kind: "live" } | { kind: "video" }>;
-}) {
-  const { colors: c, fonts } = useTheme();
-  switch (p.kind) {
-    case "document":
-      return (
-        <Above>
-          <RNText
-            numberOfLines={2}
-            maxFontSizeMultiplier={1}
-            style={[styles.docHead, { fontFamily: fonts.display, color: c.ink }]}
-          >
-            {p.head}
-          </RNText>
-          {p.lines.map((l, i) => (
-            <RNText
-              // biome-ignore lint/suspicious/noArrayIndexKey: a static preview
-              key={i}
-              numberOfLines={1}
-              maxFontSizeMultiplier={1}
-              // A crop of the page, cut at the card's edge: an "…" read as words cut short.
-              style={[styles.docLine, { color: c.muted }, CROP]}
-            >
-              {l}
-            </RNText>
-          ))}
-        </Above>
-      );
-    case "table": {
-      const cols = Math.max(1, p.columns.length);
-      const cell = (text: string, head: boolean, key: string) => (
-        <View
-          key={key}
-          style={[
-            styles.cell,
-            { width: `${100 / cols}%`, borderColor: c.line2 },
-            head && { backgroundColor: c.sunken },
-          ]}
-        >
-          <View style={styles.cellClip}>
-            <RNText
-              numberOfLines={1}
-              maxFontSizeMultiplier={1}
-              style={[styles.cellText, { color: head ? c.ink2 : c.muted }, head && styles.bold, CROP]}
-            >
-              {text}
-            </RNText>
-          </View>
-        </View>
-      );
-      return (
-        <View style={[styles.above, styles.table]}>
-          {p.columns.map((h, j) => cell(h, true, `h${j}`))}
-          {p.rows.flatMap((r, i) => r.map((v, j) => cell(v, false, `${i}:${j}`)))}
-        </View>
-      );
-    }
-    case "diff":
-      return (
-        <Above>
-          {p.lines.map((l, i) => (
-            <RNText
-              // biome-ignore lint/suspicious/noArrayIndexKey: a static preview
-              key={i}
-              numberOfLines={1}
-              maxFontSizeMultiplier={1}
-              style={[
-                styles.code,
-                { fontFamily: MONO, color: l.kind === "add" ? c.ok : l.kind === "del" ? c.danger : c.faint },
-                CROP,
-              ]}
-            >
-              {l.kind === "add" ? "+ " : l.kind === "del" ? "- " : "  "}
-              {l.text}
-            </RNText>
-          ))}
-        </Above>
-      );
-    case "file":
-      return (
-        <View style={styles.fileWrap}>
-          <View style={[styles.fileTile, { backgroundColor: c.sunken }]}>
-            <RNText maxFontSizeMultiplier={1} style={[styles.fileExt, { color: c.muted }]}>
-              {p.ext}
-            </RNText>
-          </View>
-        </View>
-      );
-  }
-}
+// Android pads a line above and below for the tallest letters of any language: on a page this small that is a line.
+const TIGHT = Platform.OS === "android" ? ({ includeFontPadding: false } as const) : {};
 
 const styles = StyleSheet.create({
   // The corner of what someone made: tight at its foot, as a bubble's and a request's paper.
-  page: {
+  paper: {
     borderRadius: 10,
     borderBottomLeftRadius: 4,
     borderWidth: StyleSheet.hairlineWidth,
-    backgroundColor: "#ffffff",
+    backgroundColor: PRINT.paper,
     overflow: "hidden",
   },
-  drawn: { transformOrigin: "left top", transform: [{ scale: 1 / DRAWN }] },
-  // White as an ink on a dark screen glares: the page stands a shade lower there.
-  dim: { ...StyleSheet.absoluteFill, backgroundColor: "rgba(0, 0, 0, 0.08)" },
-  pad: { padding: SPACE[3], gap: SPACE[2] },
-  above: { flex: 1, overflow: "hidden" },
-  abovePad: { padding: SPACE[3] },
-  clip: { flex: 1, overflow: "hidden" },
-  // A cell's words cropped inside its padding, not at its line.
-  cellClip: { overflow: "hidden" },
-  lines: { gap: SPACE[1] },
-  line: { height: 5, borderRadius: 2 },
-  // The built-in display font is its Light face already; Android finds a built-in font by its file name, and a weight
-  // would make it look for (or fake) another face.
-  docHead: {
-    fontSize: 15,
-    lineHeight: 17,
-    marginBottom: SPACE[1],
-    ...(Platform.OS === "android" ? {} : { fontWeight: "300" }),
-  },
-  docLine: { fontSize: 10, lineHeight: 13 },
-  table: { flexDirection: "row", flexWrap: "wrap" },
-  cell: {
-    overflow: "hidden",
-    borderRightWidth: StyleSheet.hairlineWidth,
-    borderBottomWidth: StyleSheet.hairlineWidth,
+  shade: { ...StyleSheet.absoluteFill, backgroundColor: "rgba(0, 0, 0, 0.08)" },
+  page: { flex: 1, padding: SPACE[3], gap: SPACE[1], overflow: "hidden" },
+  center: { flex: 1, alignItems: "center", justifyContent: "center" },
+  bone: { height: 5, borderRadius: 2, backgroundColor: PRINT.plate },
+  words: { ...TIGHT, fontSize: 7.6, lineHeight: 11, color: PRINT.words },
+  title: { fontSize: 12, lineHeight: 15, fontWeight: "700", color: PRINT.title },
+  head: { fontSize: 8.5, lineHeight: 12, fontWeight: "700", color: PRINT.title },
+  caret: { fontWeight: "700" },
+  // The page drawn small: a plate's corner is the scale's smallest, its room in step.
+  plate: {
     paddingHorizontal: SPACE[2],
     paddingVertical: SPACE[1],
+    borderRadius: RADIUS.xs,
+    backgroundColor: PRINT.plate,
+    overflow: "hidden",
   },
-  cellText: { fontSize: 9 },
+  picture: { height: 36, borderRadius: RADIUS.xs, backgroundColor: PRINT.plate },
+  table: { borderColor: PRINT.line, borderRadius: RADIUS.xs, overflow: "hidden" },
+  rule: { backgroundColor: PRINT.line },
+  clip: { overflow: "hidden" },
+  code: { ...TIGHT, fontFamily: MONO, fontSize: 7.5, lineHeight: CODE_LINE, color: PRINT.words },
+  heading: {
+    position: "absolute",
+    top: 0,
+    left: 0,
+    right: 0,
+    height: GRID_ROW,
+    backgroundColor: PRINT.headingPlate,
+  },
+  row: { flexDirection: "row", height: GRID_ROW },
+  cell: { height: GRID_ROW, justifyContent: "center", paddingHorizontal: SPACE[2], overflow: "hidden" },
+  cellWords: { ...TIGHT, fontSize: 8, lineHeight: 12, color: PRINT.cell, fontVariant: ["tabular-nums"] },
+  headingWords: { color: PRINT.heading },
   bold: { fontWeight: "700" },
-  code: { fontSize: 9.5, lineHeight: 14 },
-  fileWrap: { flex: 1, alignItems: "center", justifyContent: "center", paddingBottom: SPACE[4] },
-  fileTile: { width: 52, height: 62, borderRadius: 10, alignItems: "center", justifyContent: "center" },
-  fileExt: { ...systemText("caption", weights.bold) },
+  across: { position: "absolute", left: 0, right: 0, backgroundColor: PRINT.line },
+  down: { position: "absolute", top: 0, bottom: 0, backgroundColor: PRINT.line },
+  diff: { flex: 1, paddingVertical: SPACE[2], overflow: "hidden" },
+  change: { height: CODE_LINE + 1, justifyContent: "center", paddingHorizontal: SPACE[2], overflow: "hidden" },
+  letters: { fontWeight: "700", color: PRINT.quiet },
 });

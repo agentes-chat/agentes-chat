@@ -1518,7 +1518,7 @@ export const featureKeysPtBR = {
     search: "Buscar no Drive",
     type: {
       all: "Tudo",
-      documents: "Documentos",
+      documents: "Textos",
       spreadsheets: "Planilhas",
       presentations: "Apresentações",
       canvases: "Quadros",
@@ -1538,8 +1538,13 @@ export const featureKeysPtBR = {
       file: "Arquivo",
     },
     by: "{{name}} · {{when}}",
-    noResults: "Nada com esses filtros.",
+    editing_one: "{{names}} está editando",
+    editing_other: "{{names}} estão editando",
+    noResults: "Nada desse tipo ainda",
     more: "Mostrar mais",
+    latest: "Últimos arquivos",
+    allFolders_one: "Ver {{count}} pasta",
+    allFolders_other: "Ver as {{count}} pastas",
   },
   // Wiki (the rest of its words are the web's, `wiki.*`).
   constellation: {

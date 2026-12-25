@@ -1644,8 +1644,17 @@
       "file": "Файл"
     },
     "by": "{{name}} · {{when}}",
-    "noResults": "С этими фильтрами ничего нет.",
-    "more": "Показать ещё"
+    "editing_one": "{{names}} редактирует",
+    "editing_few": "{{names}} редактируют",
+    "editing_many": "{{names}} редактируют",
+    "editing_other": "{{names}} редактируют",
+    "noResults": "Пока нет ничего этого типа",
+    "more": "Показать ещё",
+    "latest": "Последние файлы",
+    "allFolders_one": "Показать {{count}} папку",
+    "allFolders_few": "Показать все {{count}} папки",
+    "allFolders_many": "Показать все {{count}} папок",
+    "allFolders_other": "Показать все {{count}} папки"
   },
   "constellation": {
     "openHint": "Открывает то, на что вы нажали в небе"

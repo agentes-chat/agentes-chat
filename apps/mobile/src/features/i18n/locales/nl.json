@@ -1460,8 +1460,13 @@
       "file": "Bestand"
     },
     "by": "{{name}} · {{when}}",
-    "noResults": "Niets met deze filters.",
-    "more": "Meer tonen"
+    "editing_one": "{{names}} is aan het bewerken",
+    "editing_other": "{{names}} zijn aan het bewerken",
+    "noResults": "Nog niets van dit type",
+    "more": "Meer tonen",
+    "latest": "Nieuwste bestanden",
+    "allFolders_one": "{{count}} map bekijken",
+    "allFolders_other": "Alle {{count}} mappen bekijken"
   },
   "constellation": {
     "openHint": "Opent wat je in de lucht hebt aangetikt"
