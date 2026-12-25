@@ -7578,6 +7578,10 @@ export const en = {
       changeRequestAgent: "<b>{{name}}</b> asks for a new agent: <b>{{agent}}</b>",
       /** A card of a workspace change (an invite, a role, a channel) sent on to who may apply it. */
       changeRequestAction: "<b>{{name}}</b> asks for a change in the workspace",
+      /** Cards an agent posted that wait for an answer in their conversation: a team, a skill to install. */
+      changeRequestTeam_one: "<b>{{name}}</b> proposes a team of <b>{{count}} agent</b>",
+      changeRequestTeam_other: "<b>{{name}}</b> proposes a team of <b>{{count}} agents</b>",
+      changeRequestSkill: "<b>{{name}}</b> asks to install the skill <b>{{skill}}</b>",
       approvalCover: "<b>{{name}}</b> picked you in Who approves for me",
       approvalCoverDeclined: "<b>{{name}}</b> won't approve for you any more",
       approvalCoverEnded: "<b>{{name}}</b> ended who approves for you",
@@ -11078,18 +11082,15 @@ export const en = {
     /** Over the board: tasks the sidebar's count stands for that the board doesn't show; a button for each follows. */
     unreadElsewhere_one: "{{count}} task with unread messages isn't shown here.",
     unreadElsewhere_other: "{{count}} tasks with unread messages aren't shown here.",
-    /** A task's conversation (ADR 0145): a chat thread of its own, beside the task's details. */
+    /** A task's conversation (ADR 0145): the chat thread its work goes on in. */
     conversation: {
-      /** The dialog's top bar button and the section's title. */
+      /** The first tab of the task's details. */
       button: "Conversation",
-      toggle_one: "Conversation, {{count}} message",
-      toggle_other: "Conversation, {{count}} messages",
-      /** The panel's title. */
+      /** The thread's own title. */
       title: "Task conversation",
       messages_one: "{{count}} message",
       messages_other: "{{count}} messages",
-      open: "Open",
-      /** The summary line of a task nobody wrote in yet. */
+      /** The line of a task nobody wrote in yet. */
       start: "Talk about the task",
       close: "Close the conversation",
     },

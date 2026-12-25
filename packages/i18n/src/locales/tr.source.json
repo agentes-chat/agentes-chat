@@ -16208,6 +16208,15 @@
   "notifications.what.changeRequestAction": {
     "value": "<b>{{name}}</b> asks for a change in the workspace"
   },
+  "notifications.what.changeRequestTeam": {
+    "value": {
+      "one": "<b>{{name}}</b> proposes a team of <b>{{count}} agent</b>",
+      "other": "<b>{{name}}</b> proposes a team of <b>{{count}} agents</b>"
+    }
+  },
+  "notifications.what.changeRequestSkill": {
+    "value": "<b>{{name}}</b> asks to install the skill <b>{{skill}}</b>"
+  },
   "notifications.what.approvalCover": {
     "value": "<b>{{name}}</b> picked you in Who approves for me"
   },
@@ -24006,12 +24015,6 @@
   "issues.conversation.button": {
     "value": "Conversation"
   },
-  "issues.conversation.toggle": {
-    "value": {
-      "one": "Conversation, {{count}} message",
-      "other": "Conversation, {{count}} messages"
-    }
-  },
   "issues.conversation.title": {
     "value": "Task conversation"
   },
@@ -24020,9 +24023,6 @@
       "one": "{{count}} message",
       "other": "{{count}} messages"
     }
-  },
-  "issues.conversation.open": {
-    "value": "Open"
   },
   "issues.conversation.start": {
     "value": "Talk about the task"
