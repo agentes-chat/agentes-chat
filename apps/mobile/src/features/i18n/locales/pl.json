@@ -3526,6 +3526,26 @@
       "imported": "<0>{{name}}</0> zaimportował(a) z {{file}}",
       "variationsText": "zrób warianty tego obrazu"
     },
+    "dock": {
+      "ask": "Poproś o zmianę: {{name}}",
+      "sentTo": "Wysłano: {{name}}",
+      "sent": "Wysłano",
+      "notSent": "Nie wysłano"
+    },
+    "now": {
+      "document_one": "{{names}} pisze",
+      "document_few": "{{names}} piszą",
+      "document_many": "{{names}} piszą",
+      "document_other": "{{names}} piszą",
+      "canvas_one": "{{names}} rysuje",
+      "canvas_few": "{{names}} rysują",
+      "canvas_many": "{{names}} rysują",
+      "canvas_other": "{{names}} rysują",
+      "here_one": "{{names}} jest tutaj",
+      "here_few": "{{names}} są tutaj",
+      "here_many": "{{names}} są tutaj",
+      "here_other": "{{names}} są tutaj"
+    },
     "doc": {
       "styles": {
         "paragraph": "Tekst",

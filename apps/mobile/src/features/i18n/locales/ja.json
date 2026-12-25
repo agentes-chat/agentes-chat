@@ -3094,6 +3094,17 @@
       "imported": "<0>{{name}}</0>が{{file}}から読み込みました",
       "variationsText": "この画像のバリエーションを作って"
     },
+    "dock": {
+      "ask": "{{name}}に変更を頼む",
+      "sentTo": "{{name}}に送信しました",
+      "sent": "送信しました",
+      "notSent": "送信できませんでした"
+    },
+    "now": {
+      "document_other": "{{names}}が書き込み中",
+      "canvas_other": "{{names}}が描画中",
+      "here_other": "{{names}}が閲覧中"
+    },
     "doc": {
       "styles": {
         "paragraph": "標準テキスト",

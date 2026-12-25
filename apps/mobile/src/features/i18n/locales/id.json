@@ -3094,6 +3094,17 @@
       "imported": "Diimpor dari {{file}} oleh <0>{{name}}</0>",
       "variationsText": "buat variasi dari gambar ini"
     },
+    "dock": {
+      "ask": "Minta perubahan ke {{name}}",
+      "sentTo": "Terkirim ke {{name}}",
+      "sent": "Terkirim",
+      "notSent": "Tidak terkirim"
+    },
+    "now": {
+      "document_other": "{{names}} sedang menulis",
+      "canvas_other": "{{names}} sedang menggambar",
+      "here_other": "{{names}} ada di sini"
+    },
     "doc": {
       "styles": {
         "paragraph": "Teks",

@@ -7809,6 +7809,36 @@
   "live.talk.variationsText": {
     "value": "make variations of this image"
   },
+  "live.dock.ask": {
+    "value": "Ask {{name}} for a change"
+  },
+  "live.dock.sentTo": {
+    "value": "Sent to {{name}}"
+  },
+  "live.dock.sent": {
+    "value": "Sent"
+  },
+  "live.dock.notSent": {
+    "value": "Not sent"
+  },
+  "live.now.document": {
+    "value": {
+      "one": "{{names}} is writing",
+      "other": "{{names}} are writing"
+    }
+  },
+  "live.now.canvas": {
+    "value": {
+      "one": "{{names}} is drawing",
+      "other": "{{names}} are drawing"
+    }
+  },
+  "live.now.here": {
+    "value": {
+      "one": "{{names}} is here",
+      "other": "{{names}} are here"
+    }
+  },
   "live.doc.styles.paragraph": {
     "value": "Text"
   },

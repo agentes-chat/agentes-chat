@@ -3094,6 +3094,17 @@
       "imported": "<0>{{name}}</0>이(가) {{file}}에서 가져왔어요",
       "variationsText": "이 이미지의 변형을 만들어 줘"
     },
+    "dock": {
+      "ask": "{{name}}에게 변경 부탁하기",
+      "sentTo": "{{name}}에게 보냄",
+      "sent": "보냄",
+      "notSent": "보내지 못했어요"
+    },
+    "now": {
+      "document_other": "{{names}} 작성 중",
+      "canvas_other": "{{names}} 그리는 중",
+      "here_other": "{{names}} 보는 중"
+    },
     "doc": {
       "styles": {
         "paragraph": "본문",

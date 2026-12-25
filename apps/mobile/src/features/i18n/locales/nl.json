@@ -3238,6 +3238,20 @@
       "imported": "Geïmporteerd uit {{file}} door <0>{{name}}</0>",
       "variationsText": "maak variaties van deze afbeelding"
     },
+    "dock": {
+      "ask": "Vraag {{name}} om een wijziging",
+      "sentTo": "Verstuurd naar {{name}}",
+      "sent": "Verstuurd",
+      "notSent": "Niet verstuurd"
+    },
+    "now": {
+      "document_one": "{{names}} is aan het schrijven",
+      "document_other": "{{names}} zijn aan het schrijven",
+      "canvas_one": "{{names}} is aan het tekenen",
+      "canvas_other": "{{names}} zijn aan het tekenen",
+      "here_one": "{{names}} is hier",
+      "here_other": "{{names}} zijn hier"
+    },
     "doc": {
       "styles": {
         "paragraph": "Tekst",

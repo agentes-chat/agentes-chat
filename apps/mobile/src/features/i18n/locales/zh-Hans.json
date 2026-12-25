@@ -3094,6 +3094,17 @@
       "imported": "由 <0>{{name}}</0> 从 {{file}} 导入",
       "variationsText": "生成这张图片的几个变体"
     },
+    "dock": {
+      "ask": "让{{name}}修改",
+      "sentTo": "已发给{{name}}",
+      "sent": "已发送",
+      "notSent": "未发送"
+    },
+    "now": {
+      "document_other": "{{names}}正在撰写",
+      "canvas_other": "{{names}}正在绘制",
+      "here_other": "{{names}}在这里"
+    },
     "doc": {
       "styles": {
         "paragraph": "正文",

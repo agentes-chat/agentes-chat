@@ -3526,6 +3526,26 @@
       "imported": "Импорт из {{file}}, автор: <0>{{name}}</0>",
       "variationsText": "сделай варианты этого изображения"
     },
+    "dock": {
+      "ask": "Попросить правку: {{name}}",
+      "sentTo": "Отправлено: {{name}}",
+      "sent": "Отправлено",
+      "notSent": "Не отправлено"
+    },
+    "now": {
+      "document_one": "{{names}} пишет",
+      "document_few": "{{names}} пишут",
+      "document_many": "{{names}} пишут",
+      "document_other": "{{names}} пишут",
+      "canvas_one": "{{names}} рисует",
+      "canvas_few": "{{names}} рисуют",
+      "canvas_many": "{{names}} рисуют",
+      "canvas_other": "{{names}} рисуют",
+      "here_one": "{{names}} здесь",
+      "here_few": "{{names}} здесь",
+      "here_many": "{{names}} здесь",
+      "here_other": "{{names}} здесь"
+    },
     "doc": {
       "styles": {
         "paragraph": "Текст",

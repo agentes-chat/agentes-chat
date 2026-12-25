@@ -3238,6 +3238,20 @@
       "imported": "Von <0>{{name}}</0> aus {{file}} importiert",
       "variationsText": "erstelle Varianten dieses Bildes"
     },
+    "dock": {
+      "ask": "{{name}} um eine Änderung bitten",
+      "sentTo": "An {{name}} gesendet",
+      "sent": "Gesendet",
+      "notSent": "Nicht gesendet"
+    },
+    "now": {
+      "document_one": "{{names}} schreibt gerade",
+      "document_other": "{{names}} schreiben gerade",
+      "canvas_one": "{{names}} zeichnet gerade",
+      "canvas_other": "{{names}} zeichnen gerade",
+      "here_one": "{{names}} ist hier",
+      "here_other": "{{names}} sind hier"
+    },
     "doc": {
       "styles": {
         "paragraph": "Fließtext",

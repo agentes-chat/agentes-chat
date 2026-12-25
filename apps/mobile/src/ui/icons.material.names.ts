@@ -112,6 +112,7 @@ export const MATERIAL_NAMES: Record<IconName, string | null> = {
   wifi: "wifi",
   members: "group",
   person: "person",
+  personAdd: "person_add",
   replyTo: "reply",
   forward: "forward",
   swap: "swap_horiz",

@@ -3394,6 +3394,20 @@ export const featureKeysPtBR = {
       imported: "Importado de {{file}} por <0>{{name}}</0>",
       variationsText: "faz variações desta imagem",
     },
+    dock: {
+      ask: "Pedir mudança para {{name}}",
+      sentTo: "Enviado para {{name}}",
+      sent: "Enviado",
+      notSent: "Não enviado",
+    },
+    now: {
+      document_one: "{{names}} está escrevendo",
+      document_other: "{{names}} estão escrevendo",
+      canvas_one: "{{names}} está desenhando",
+      canvas_other: "{{names}} estão desenhando",
+      here_one: "{{names}} está aqui",
+      here_other: "{{names}} estão aqui",
+    },
     /** A document on the phone (ADR 0200): its blocks, edited one at a time, and the bar over the keyboard. */
     doc: {
       styles: {

@@ -3372,6 +3372,23 @@
       "imported": "<0>{{name}}</0> l'ha importato da {{file}}",
       "variationsText": "crea varianti di questa immagine"
     },
+    "dock": {
+      "ask": "Chiedi una modifica a {{name}}",
+      "sentTo": "Inviato a {{name}}",
+      "sent": "Inviato",
+      "notSent": "Non inviato"
+    },
+    "now": {
+      "document_one": "{{names}} sta scrivendo",
+      "document_many": "{{names}} stanno scrivendo",
+      "document_other": "{{names}} stanno scrivendo",
+      "canvas_one": "{{names}} sta disegnando",
+      "canvas_many": "{{names}} stanno disegnando",
+      "canvas_other": "{{names}} stanno disegnando",
+      "here_one": "{{names}} è qui",
+      "here_many": "{{names}} sono qui",
+      "here_other": "{{names}} sono qui"
+    },
     "doc": {
       "styles": {
         "paragraph": "Testo",

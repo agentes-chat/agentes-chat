@@ -3607,6 +3607,22 @@ export const featureKeysEn = {
       imported: "Imported from {{file}} by <0>{{name}}</0>",
       variationsText: "make variations of this image",
     },
+    /** The one glass at the file's foot (ADR 0339): what its agent may be asked, and how the words sent there went. */
+    dock: {
+      ask: "Ask {{name}} for a change",
+      sentTo: "Sent to {{name}}",
+      sent: "Sent",
+      notSent: "Not sent",
+    },
+    /** Who is in the file now, under its title. */
+    now: {
+      document_one: "{{names}} is writing",
+      document_other: "{{names}} are writing",
+      canvas_one: "{{names}} is drawing",
+      canvas_other: "{{names}} are drawing",
+      here_one: "{{names}} is here",
+      here_other: "{{names}} are here",
+    },
     /** A document on the phone (ADR 0200): its blocks, edited one at a time, and the bar over the keyboard. */
     doc: {
       styles: {

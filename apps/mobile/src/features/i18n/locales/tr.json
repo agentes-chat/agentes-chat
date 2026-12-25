@@ -3238,6 +3238,20 @@
       "imported": "{{file}} dosyasından içe aktaran: <0>{{name}}</0>",
       "variationsText": "bu görselin farklı versiyonlarını oluştur"
     },
+    "dock": {
+      "ask": "{{name}} ajanından değişiklik iste",
+      "sentTo": "{{name}} ajanına gönderildi",
+      "sent": "Gönderildi",
+      "notSent": "Gönderilmedi"
+    },
+    "now": {
+      "document_one": "{{names}} yazıyor",
+      "document_other": "{{names}} yazıyor",
+      "canvas_one": "{{names}} çiziyor",
+      "canvas_other": "{{names}} çiziyor",
+      "here_one": "{{names}} burada",
+      "here_other": "{{names}} burada"
+    },
     "doc": {
       "styles": {
         "paragraph": "Metin",
