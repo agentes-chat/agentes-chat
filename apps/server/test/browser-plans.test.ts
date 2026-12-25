@@ -271,14 +271,24 @@ test("an extension from before plans gets the same steps one command at a time",
   await serve("[]");
   await Promise.all(both);
   // What it can't do is said at once, with the page to go on with.
-  for (const [line, reads] of [["drag Intro to Beach", 1] as const, ["click 231,630", 2] as const]) {
-    const beyond = dev?.invoke({ do: `tab ${TAB}\n${line}` });
+  const alone = async (line: string, reads: number) => {
+    did.length = 0;
+    const called = dev?.invoke({ do: `tab ${TAB}\n${line}` });
     for (let i = 0; i < reads; i++) await serve(page("Intro"));
-    const said = await beyond;
+    const said = await called;
     if (said?.type !== "result") throw new Error("no result");
-    expect(said.output.isError).toBe(true);
-    expect(said.output.content).toContain("older one");
-  }
+    expect(did.filter((command) => (command as { action: string }).action !== "read")).toEqual([]);
+    return said.output;
+  };
+  const beyond = { "drag Intro to Beach": 1, "double_click r-Intro": 1, "scroll r-Intro": 1, "play 1: C4 E4": 1 };
+  for (const [line, reads] of Object.entries({ ...beyond, "click 231,630": 2 }))
+    expect(await alone(line, reads), line).toMatchObject({
+      isError: true,
+      content: expect.stringMatching("older one"),
+    });
+  // Nor is it asked for what the server does by itself: to look for words, and to say some that nobody hears there.
+  expect(await alone("wait Intro", 1)).toMatchObject({ isError: false });
+  expect(await alone("say Nearly there", 0)).toMatchObject({ isError: false });
 }, 30_000);
 
 test("with two browsers paired, work goes to the one the request was sent from", async () => {

@@ -4,7 +4,6 @@ import {
   type BrowserHold,
   type BrowserPlan,
   badStep,
-  browserCommand,
   DEVICE_LIMITS,
   PLAN_STEPS,
   PlanFeed,
@@ -20,7 +19,7 @@ import type { ToolContext, ToolDefinition, ToolOutput, ToolSource } from "../too
 import { untrustedBlock } from "../untrusted";
 import { browsersForRun, callPersonalBrowser, leftInBrowser, type RunBrowser, siteAllowed } from "./device-link";
 import { partLines, takePart } from "./device-parts";
-import { steppedDriver } from "./device-plan";
+import { asItStands, steppedDriver } from "./device-plan";
 import { pastHearing, toldMeanwhile } from "./device-told";
 import { leftWaitingFor, lookForColleagues, waited, withWaits } from "./device-wait";
 import { browserDeviceView, shownName } from "./devices";
@@ -254,7 +253,7 @@ export function createPersonalBrowserToolSource(options: {
           };
           const send = (command: Parameters<typeof callPersonalBrowser>[3]) =>
             callPersonalBrowser({ db: call.db, ...options }, call, picked.device.id, command, picked, feed);
-          const single = !plans && plan.steps.length === 1 && plan.steps[0] && browserCommand(plan.steps[0]);
+          const single = !plans && plan.steps.length === 1 && asItStands(plan.steps[0]);
           const team = (at: number) =>
             untilOver(
               () => lookForColleagues(call, plan.steps, at),
