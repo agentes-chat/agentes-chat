@@ -9,12 +9,14 @@ import {
 } from "@agenteschat/adapters";
 import { and, type Database, eq, schema, sql } from "@agenteschat/db";
 import {
+  cancelRun,
   createEgressFetch,
   createEgressRelay,
   createMachineHub,
   createMissionHooks,
   createSandboxToolSource,
   createToolGateway,
+  drainLocalRuns,
   grantScopes,
   issueRunToolToken,
   LIVE_OUTPUT_CHARS,
@@ -637,7 +639,7 @@ describe("a turn's tools are served by the process running it (ADR 0032)", () =>
       };
       return { ...(await dial()), dial };
     };
-    return { life, worker, runner, execs, run_code, steps, end, age, restarted };
+    return { runId, life, worker, runner, execs, run_code, steps, end, age, restarted };
   }
 
   test.each(["killed", "stopped"])(
@@ -767,6 +769,8 @@ describe("a turn's tools are served by the process running it (ADR 0032)", () =>
     const third = await second.dial();
     await run_code(third);
     await until(() => asks(third).length === 1, "the command taken over again");
+    // Past what it looks for a newer ask after the drop: it waits for the one this link serves.
+    await Bun.sleep(7_000);
     expect(third.answers("call-1")).toEqual([]);
     await third.frame({
       type: "result",
@@ -775,7 +779,7 @@ describe("a turn's tools are served by the process running it (ADR 0032)", () =>
       data: { exitCode: 0, stdout: "released 1.2", stderr: "", timedOut: false },
     });
     expect(await third.answer("call-1")).toMatchObject({ ok: true, text: expect.stringContaining("released 1.2") });
-  }, 15_000);
+  }, 25_000);
 
   test("both processes killed with a command running: its copy is cut off, not kept waiting for a row nobody serves", async () => {
     const { life, run_code, restarted, runner } = await leftRunning({ timeout_seconds: 3600 });
@@ -792,6 +796,22 @@ describe("a turn's tools are served by the process running it (ADR 0032)", () =>
       life.dead = false;
     }
   }, 15_000);
+
+  test("a person stops the run: its command is stopped on the computer; a server shutting down leaves it running", async () => {
+    const { runId, runner, execs, steps } = await leftRunning();
+    const stops = () => runner.sent.filter((s) => s.type === "cancel" && s.id === execs()[0]?.id);
+    await drainLocalRuns(0, { graceMs: 0 });
+    await Bun.sleep(200);
+    expect(stops()).toEqual([]);
+    await cancelRun({ db: f.db, pubsub: f.pubsub }, f.owner.id, f.org.id, runId);
+    await until(() => stops().length === 1, "the command told to stop");
+    const data = { exitCode: 137, stdout: "", stderr: "", timedOut: false, canceled: { killed: true } };
+    await runner.frame({ type: "result", id: execs()[0]?.id, ok: true, data });
+    await until(async () => (await steps("tool_result")).length === 1, "the call's end");
+    expect((await steps("tool_result"))[0]?.data).toMatchObject({
+      content: expect.stringContaining("canceled by a person"),
+    });
+  });
 
   test("the process asking is alive: it answers its command's call itself, once", async () => {
     const { runner, execs, steps, end } = await leftRunning();
