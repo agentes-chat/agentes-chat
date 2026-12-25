@@ -256,6 +256,15 @@ try {
     assert.equal((await studio()).items.at(-1)?.from, 3);
   }
 
+  // A colour is the selected clip's. Whoever looked while another one was selected is told so, and writes over nobody's.
+  await page.reload();
+  await ask(3, "click Selecionar praia.mp4");
+  await Promise.all([ask(1, "read"), ask(2, "read")]);
+  await ask(2, "click Selecionar ondas.mp4\nset Saturação = 130\npress Enter");
+  const over = await ask(1, "set Saturação = 90\npress Enter");
+  assert(over.isError && over.content.includes("Nothing was written"), over.content);
+  assert.equal((await item("ondas.mp4"))?.fields.Saturação, "130");
+
   // The whole video, all five at once, each at its own pace: what one of them selects is taken by the next one's click.
   await page.reload();
   await Promise.all(crew.map((i) => ask(i, "read")));
