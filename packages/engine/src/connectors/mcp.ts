@@ -5,25 +5,45 @@ import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { StreamableHTTPClientTransport } from "@modelcontextprotocol/sdk/client/streamableHttp.js";
 import type { FetchLike, Transport } from "@modelcontextprotocol/sdk/shared/transport.js";
 import type { jsonSchemaValidator } from "@modelcontextprotocol/sdk/validation/types.js";
-import { ARTIFACT_LIMITS, type ArtifactDeps, createFileArtifact, fileBytesOf, fileReach } from "../artifacts";
+import {
+  ARTIFACT_LIMITS,
+  type ArtifactActor,
+  type ArtifactDeps,
+  createFileArtifact,
+  fileBytesOf,
+  fileReach,
+  hearForModel,
+  readableTitles,
+} from "../artifacts";
 import { recordAudit } from "../audit";
-import { appConversationOfRun, fedByInbound, fedByWebhook, fromApp, runAuthorityById, UUID } from "../authority";
+import {
+  appConversationOfRun,
+  fedByInbound,
+  fedByWebhook,
+  fromApp,
+  mailFed,
+  runAuthorityById,
+  UUID,
+} from "../authority";
 import { MODEL_IMAGE_BYTES, sniffModelImage } from "../avatars";
 import { CONFIDENTIAL_META_KEY } from "../confidential";
 import { connectorKeyOf } from "../connector-usage";
 import { signJwtHs256 } from "../crypto";
-import { cutText, formatBytes } from "../format";
+import { openForModel } from "../file-reader";
+import { cutText, formatBytes, valueAtPath } from "../format";
 import { type GitHubAppAccess, githubCallAuth, githubListingHeaders } from "../git/github-call";
 import { githubItemOfCall, recordGitHubItem } from "../git/github-events";
+import { enqueueMerge, needsMergeQueue } from "../git/merge-queue";
 import { creditedMessage, runCoAuthors, signatureLine, signedBody } from "../git/signature";
 import type { Judge } from "../judge";
+import { oneLine } from "../mail/text";
 import { assertPublicHttpsUrl, outboundFetch, type ResolveHost } from "../net-guard";
 import { replyThreadOf } from "../runs";
 import { maskValues } from "../tool-detail";
 import { MAX_RESULT_CHARS } from "../tools/gateway";
-import type { ToolContext, ToolDefinition, ToolSource } from "../tools/types";
+import type { ToolContext, ToolDefinition, ToolSource, UnlistedWhy } from "../tools/types";
 import { untrustedBlock } from "../untrusted";
-import { CONNECTOR_CATALOG, type ConnectorTool, connectorScope, fillTitle } from "./catalog";
+import { CONNECTOR_CATALOG, type ConnectorTool, connectorScope, exposedToolName, fillTitle } from "./catalog";
 import { sqlArgOf } from "./classify";
 import { composioFailure, composioFileArgs, composioServiceOf } from "./composio";
 import {
@@ -62,13 +82,19 @@ export interface McpTool {
   readOnlyHint?: boolean | null;
   /** The server's `destructiveHint` annotation, when it sends one. */
   destructiveHint?: boolean | null;
+  /** The tool's own `_meta`, when it sends one: what it says of itself to a client that knows the key. */
+  meta?: Record<string, unknown> | undefined;
 }
 
 export interface McpCallResult {
+  /** Typed output for adapters that read a server's wire protocol. */
+  structuredContent?: unknown;
   content: string;
   isError: boolean;
   /** The result's `image` blocks the model is shown (`mcpPictures`). */
   images?: ToolImage[];
+  /** The result's `audio` blocks and embedded files, which `openMcpFiles` reads for the model. */
+  files?: McpFile[];
   /** A Composio action's answer as Composio gave it (files and all), for `keepComposioFiles`. */
   data?: unknown;
   /** The result's own `_meta`, as the server sent it: what it says of its answer beside the content. */
@@ -112,7 +138,90 @@ const NO_OUTPUT_VALIDATION: jsonSchemaValidator = {
   getValidator: () => (input) => ({ valid: true, data: input as never, errorMessage: undefined }),
 };
 
-type McpContent = { type: string; text?: string; data?: unknown; mimeType?: unknown; resource?: { text?: unknown } };
+type McpContent = {
+  type: string;
+  text?: string;
+  /** Of a `resource_link`: a file the server only names, for whoever wants it to fetch. */
+  name?: unknown;
+  uri?: unknown;
+  data?: unknown;
+  mimeType?: unknown;
+  resource?: { text?: unknown; blob?: unknown; uri?: unknown; mimeType?: unknown };
+};
+
+/** A file in a tool's result: an `audio` block, or an embedded resource with a `blob`. */
+export interface McpFile {
+  name: string;
+  contentType: string;
+  bytes: Uint8Array;
+}
+
+/** A result's `audio` blocks and embedded files, and the words standing in each one's place, by its index. */
+function mcpFiles(content: McpContent[]): { files: McpFile[]; notes: Map<number, string> } {
+  const files: McpFile[] = [];
+  const notes = new Map<number, string>();
+  content.forEach((c, i) => {
+    const audio = c.type === "audio";
+    const blob = audio ? c.data : c.type === "resource" ? c.resource?.blob : undefined;
+    if (typeof blob !== "string") return;
+    const type = audio ? c.mimeType : c.resource?.mimeType;
+    const name = fileNameOf(c.resource?.uri) || (audio ? "audio" : "file");
+    const declared = typeof type === "string" ? type : "application/octet-stream";
+    files.push({
+      name,
+      // An `audio` block is sound whatever its type says: a recording is often typed `video/webm`.
+      contentType: audio ? declared.replace(/^[^/]+\//, "audio/") : declared,
+      // A plain Uint8Array: pdf.js refuses a Buffer.
+      bytes: new Uint8Array(Buffer.from(blob, "base64")),
+    });
+    notes.set(i, `[file ${name}: read below]`);
+  });
+  return { files, notes };
+}
+
+/** The last segment of a resource's URI, as a file name. */
+function fileNameOf(uri: unknown): string {
+  if (typeof uri !== "string") return "";
+  const last = uri.split(/[?#]/)[0]?.split("/").filter(Boolean).at(-1) ?? "";
+  try {
+    return decodeURIComponent(last).slice(0, 200);
+  } catch {
+    return last.slice(0, 200);
+  }
+}
+
+/**
+ * A result's files as the model reads them, as `read_artifact` reads an uploaded file (`openForModel`): pictures and
+ * PDFs shown as themselves, documents as their text, audio as its words from the speech service.
+ */
+export async function openMcpFiles(
+  result: McpCallResult,
+  speech: ArtifactDeps["speech"],
+  orgId: string,
+): Promise<McpCallResult> {
+  if (!result.files?.length) return result;
+  const images = [...(result.images ?? [])];
+  const read: string[] = [];
+  for (const file of result.files) {
+    let opened = await openForModel(file);
+    if (opened.audio) opened = await hearForModel(speech, opened.audio.bytes, opened.audio.contentType, orgId);
+    images.push(...(opened.images ?? []));
+    read.push(
+      [
+        `[file ${file.name}${opened.note ? `: ${opened.note}` : ""}]`,
+        opened.text === undefined ? "" : untrustedBlock(`file ${file.name}`, opened.text, MAX_RESULT_CHARS / 2),
+      ]
+        .filter(Boolean)
+        .join("\n"),
+    );
+  }
+  const { files: _, ...rest } = result;
+  return {
+    ...rest,
+    content: [result.content, ...read].join("\n"),
+    ...(images.length > 0 ? { images } : {}),
+  };
+}
 
 /**
  * A result's `image` blocks as pictures for the model, up to `MODEL_IMAGE_BYTES` in all, each typed by its own bytes
@@ -165,6 +274,7 @@ export async function mcpSessionOver(transport: Transport): Promise<McpSession> 
             inputSchema: t.inputSchema as Record<string, unknown>,
             readOnlyHint: (t.annotations as { readOnlyHint?: boolean } | undefined)?.readOnlyHint ?? null,
             destructiveHint: (t.annotations as { destructiveHint?: boolean } | undefined)?.destructiveHint ?? null,
+            ...(t._meta ? { meta: t._meta as Record<string, unknown> } : {}),
           });
         }
         cursor = res.nextCursor;
@@ -180,19 +290,24 @@ export async function mcpSessionOver(transport: Transport): Promise<McpSession> 
         _meta?: Record<string, unknown>;
       };
       const pictures = mcpPictures(res.content ?? []);
+      const files = mcpFiles(res.content ?? []);
       // GitHub's `get_file_contents` sends the file itself as an embedded resource next to a one-line text block.
       const parts = (res.content ?? []).map((c, i) =>
         c.type === "text"
           ? (c.text ?? "")
           : c.type === "resource" && typeof c.resource?.text === "string"
             ? c.resource.text
-            : (pictures.notes.get(i) ?? `[${c.type}]`),
+            : c.type === "resource_link" && typeof c.uri === "string"
+              ? `[file ${(typeof c.name === "string" && c.name) || fileNameOf(c.uri) || "file"}, not downloaded: ${c.uri}]`
+              : (pictures.notes.get(i) ?? files.notes.get(i) ?? `[${c.type}]`),
       );
       if (parts.length === 0 && res.structuredContent !== undefined) parts.push(JSON.stringify(res.structuredContent));
       return {
         content: parts.join("\n"),
         isError: res.isError === true,
+        ...(res.structuredContent !== undefined ? { structuredContent: res.structuredContent } : {}),
         ...(pictures.images.length > 0 ? { images: pictures.images } : {}),
+        ...(files.files.length > 0 ? { files: files.files } : {}),
         ...(res._meta ? { meta: res._meta } : {}),
       };
     },
@@ -214,7 +329,15 @@ const MASKED_FROM = 8;
  * error thrown is the server's own (its class and code are read), with its words changed. A tool's answer flagged as
  * an error is a refusal in the server's words too; any other answer is left as it came.
  */
-export const connectOverHttp: McpConnect = async (connection, headers) => {
+export const connectOverHttp: McpConnect = (connection, headers) =>
+  connectOverHttpWith(connection, headers, outboundFetch({ ownRedirects: true, localMcp: true }));
+
+/** `connectOverHttp` over a given `fetch` (tests). */
+export const connectOverHttpWith = async (
+  connection: Parameters<McpConnect>[0],
+  headers: Record<string, string>,
+  http: FetchLike,
+): ReturnType<McpConnect> => {
   const secrets = Object.entries(headers)
     // `Authorization` is a scheme and a credential: a server names the credential alone.
     .flatMap(([name, value]) =>
@@ -243,7 +366,7 @@ export const connectOverHttp: McpConnect = async (connection, headers) => {
     mcpSessionOver(
       new StreamableHTTPClientTransport(new URL(connection.serverUrl), {
         requestInit: { headers },
-        fetch: tolerantMcpFetch(outboundFetch({ ownRedirects: true, localMcp: true })),
+        fetch: tolerantMcpFetch(http),
       }),
     ),
   );
@@ -344,9 +467,10 @@ export function tolerantMcpFetch(base: FetchLike = fetch): FetchLike {
   };
 }
 
-/** Name the model sees for a connector tool: `github_merge_pull_request`. */
-export const exposedToolName = (connector: string, tool: string) =>
-  `${connector}_${tool}`.replace(/[^a-zA-Z0-9_-]/g, "_").slice(0, 64);
+/** A GitHub App connection with no installation that gives a token (none bound, all suspended, or no App here). */
+class NoGitHubAppToken extends Error {}
+
+export { exposedToolName };
 
 /** Above the servers' blocks: what they are, and that they rank below everything else the agent is told. */
 const SERVER_INSTRUCTIONS_LINE =
@@ -376,12 +500,25 @@ const LIST_TTL_MS = 60_000;
  * the pinned tools: a server's change still reaches agents with the listing that found it, a slow server holds nobody.
  */
 const COLD_LIST_WAIT_MS = 500;
+/** The longest a claim waits for a listing with nothing to start from: a server that hangs would hold it for its call's whole timeout. */
+const LIST_WAIT_MS = 10_000;
+/** How long a claim waits for a server whose last listing failed: a healthy one needs a few round trips to list. */
+const DOWN_LIST_WAIT_MS = 3_000;
 /** A server whose refresh failed this long after its last listing that worked is taken as down: its tools are hidden. */
 const STALE_MAX_MS = 10 * LIST_TTL_MS;
 
 /** Where a tool call's signed caller statement goes in the request's `params._meta` (ADR 0181). */
 export const CALLER_META_KEY = "chat.agentes/caller";
 const CALLER_STATEMENT_SECONDS = 60;
+
+/** Google Drive's actions whose card names their files, by the argument that holds the id of Google's. */
+const DRIVE_FILE_ARG: Readonly<Record<string, string>> = {
+  GOOGLEDRIVE_UPLOAD_UPDATE_FILE: "fileId",
+  GOOGLEDRIVE_TRASH_FILE: "file_id",
+  GOOGLEDRIVE_UNTRASH_FILE: "file_id",
+};
+/** How long a card waits for its file's name before it asks without it. */
+const FILE_NAME_WAIT_MS = 5_000;
 
 /** Read before Composio's own words in its executor's description: what asks a person and what doesn't. */
 const EXECUTOR_NOTE =
@@ -412,8 +549,8 @@ export function createConnectorToolSource(
   /** `at` is the last try, `listed` the last listing that worked. */
   const cache = new Map<string, ({ at: number; listed: number } & ServerListing) | { at: number; failed: unknown }>();
   const listing = new Map<string, Promise<ServerListing>>();
-  /** Connections this process listed, whatever their key: a changed one lists again instead of reading its pins. */
-  const listedHere = new Set<string>();
+  /** Connections this process listed, by the key last used: a changed one lists again instead of reading its pins. */
+  const listedHere = new Map<string, string>();
   /** How many times a listing found changed tools and worked out a custom server's levels again. */
   let reclassified = 0;
   const github = { fetch: deps.http ?? fetch, apiUrl: "https://api.github.com", ...deps.githubApp?.http };
@@ -445,8 +582,10 @@ export function createConnectorToolSource(
    * refresh failed more than `STALE_MAX_MS` after the last listing that worked, the server is down and its tools are
    * hidden. A connection this process never listed (it restarted) gets its listing when the server answers within
    * `COLD_LIST_WAIT_MS`, else its pinned tools, the version agents last read (`connector_tool_pins`), and its kept
-   * instructions while the listing goes on; only one with no pin (its first listing ever) waits on the network. A failed refresh keeps the last list; a failure with no
-   * usable list is kept for the TTL, so a server that is down isn't asked again on every claim.
+   * instructions while the listing goes on; only one with no pin (its first listing ever) or that changed waits on the
+   * network, for `LIST_WAIT_MS` at most. A failed refresh keeps the last list; a failure with no usable list is kept
+   * for the TTL, so a server that is down isn't asked again on every claim, and past it holds one claim for
+   * `DOWN_LIST_WAIT_MS` at most. A listing that outlasts its wait goes on behind: once it answers, claims have its tools.
    */
   async function serverTools(connection: ConnectorConnection): Promise<ServerListing> {
     // A change to the connection lists again at once; a token refresh isn't one (it leaves `updatedAt` as it was).
@@ -460,13 +599,24 @@ export function createConnectorToolSource(
     }
     if (hit && "failed" in hit && fresh) throw hit.failed;
     // A connection that changed in this process is listed again before it is used: only a restart starts from pins.
-    if (hit || listedHere.has(connection.id)) return refreshTools(connection, key);
-    const pinned = pinnedListing(connection).catch(() => null);
+    const pinned = hit || listedHere.has(connection.id) ? undefined : pinnedListing(connection).catch(() => null);
     const listed = refreshTools(connection, key);
-    const quick = await Promise.race([listed.catch(() => null), Bun.sleep(COLD_LIST_WAIT_MS).then(() => undefined)]);
-    if (quick) return quick;
-    // Slow: the pinned version now, the listing for the next claim. A server that refused has no tools this turn.
-    return (quick === undefined && (await pinned)) || listed;
+    const within = (ms: number) => Promise.race([listed.catch(() => null), Bun.sleep(ms).then(() => undefined)]);
+    if (pinned) {
+      const quick = await within(COLD_LIST_WAIT_MS);
+      if (quick) return quick;
+      // Slow: the pinned version now, the listing for the next claim. A server that refused has no tools this turn.
+      const kept = quick === undefined ? await pinned : null;
+      if (kept) return kept;
+    }
+    // Any `hit` here is a server whose last listing failed (`failed`, or a list kept past `STALE_MAX_MS`).
+    if ((await within(hit ? DOWN_LIST_WAIT_MS : LIST_WAIT_MS)) === undefined) {
+      const failed = hit && "failed" in hit ? hit.failed : new Error("the server took too long to list its tools");
+      // Kept for the TTL: the claims after this one don't wait. The listing goes on, and its result replaces this.
+      if (cache.get(key) === hit) cache.set(key, { at: Date.now(), failed });
+      throw failed;
+    }
+    return listed;
   }
 
   /** The tools agents last read from this connection (its pins) and its kept instructions; null with no pin. */
@@ -492,7 +642,10 @@ export function createConnectorToolSource(
 
   function refreshTools(connection: ConnectorConnection, key: string): Promise<ServerListing> {
     let pending = listing.get(key);
-    listedHere.add(connection.id);
+    const before = listedHere.get(connection.id);
+    // One listing kept per connection: a change's takes the place of the one before it.
+    if (before !== undefined && before !== key) cache.delete(before);
+    listedHere.set(connection.id, key);
     if (!pending) {
       pending = listNow(connection)
         .then(
@@ -523,7 +676,7 @@ export function createConnectorToolSource(
       connection.authType === GITHUB_APP_AUTH
         ? await githubListingHeaders(deps, deps.githubApp, { db: deps.db, orgId: connection.orgId }, connection)
         : undefined;
-    if (auth === null) throw new Error("no installation of the GitHub App to list GitHub's tools with");
+    if (auth === null) throw new NoGitHubAppToken("no installation of the GitHub App to list GitHub's tools with");
     const listed = await withSession(
       connection,
       async (s) => ({ tools: await s.listTools(), instructions: instructionsOf(s) }),
@@ -588,7 +741,7 @@ export function createConnectorToolSource(
       ? "app"
       : fedByWebhook(authority)
         ? "webhook"
-        : fedByInbound(authority)
+        : fedByInbound(authority) || mailFed(authority)
           ? "event"
           : null;
     // The routine every routine-rooted run comes from, fed or not (a hook marked as the team's own drops `fed`, and a
@@ -630,6 +783,23 @@ export function createConnectorToolSource(
     return { [CALLER_META_KEY]: signJwtHs256(claims, secret) };
   }
 
+  /**
+   * A Google Drive file's name, a folder's with "/" at its end, for the card that replaces or trashes it: the call holds
+   * only its id. Throws when it can't be read in time.
+   */
+  async function driveFileName(connection: ConnectorConnection, fileId: unknown): Promise<string> {
+    if (typeof fileId !== "string" || !fileId) throw new Error("the call names no file");
+    const args = { fileId, fields: "id,name,mimeType" };
+    const answer = await Promise.race([
+      withSession(connection, (s) => s.callTool("get_file_metadata", args)),
+      Bun.sleep(FILE_NAME_WAIT_MS),
+    ]);
+    const data = valueAtPath(answer?.data, "response_data") ?? answer?.data;
+    const name = valueAtPath(data, "name");
+    if (typeof name !== "string" || !name.trim()) throw new Error("the file has no name to show");
+    return `${oneLine(name)}${valueAtPath(data, "mimeType") === "application/vnd.google-apps.folder" ? "/" : ""}`;
+  }
+
   /** Which of a connection's tools are watched for changes (ADR 0117): not Composio's (pinned by toolkit version), not ours. */
   function pinnedTool(connection: ConnectorConnection): (name: string) => boolean {
     if (isCustom(connection)) return composioServiceOf(connection.serverUrl) ? () => false : () => true;
@@ -649,9 +819,13 @@ export function createConnectorToolSource(
   async function customToolsOf(
     connection: ConnectorConnection,
     run: Awaited<ReturnType<typeof usableConnections>>,
+    unlisted: (why: UnlistedWhy) => void,
   ): Promise<ToolDefinition[]> {
     // A sign-in that stopped working (a Composio account too) has no tools until it is reconnected.
-    if (connection.status === "needs_reconnect") return [];
+    if (connection.status === "needs_reconnect") {
+      unlisted("sign_in");
+      return [];
+    }
     let classified = await classifiedTools(deps.db, connection);
     if (classified.length === 0) return [];
     const before = reclassified;
@@ -659,6 +833,7 @@ export function createConnectorToolSource(
     try {
       listed = await serverTools(connection);
     } catch {
+      unlisted("unreachable");
       return [];
     }
     // The listing found changed tools: their levels are the ones worked out from the new version.
@@ -685,6 +860,16 @@ export function createConnectorToolSource(
       const said = executor
         ? [EXECUTOR_NOTE, tool.description].filter(Boolean).join(" ")
         : (tool.description ?? tool.name);
+      const describe = (input: Record<string, unknown>) => {
+        const actions = executor ? composioActions(input) : null;
+        return {
+          title: `${named}: ${actions ? actions.join(", ") : row.label}`,
+          detail: `${tool.name} · ${Object.entries(input)
+            .map(([k, v]) => `${k}=${typeof v === "object" ? JSON.stringify(v) : String(v)}`)
+            .join(" · ")}`,
+        };
+      };
+      const fileArg = composio ? DRIVE_FILE_ARG[composioAction(composio.way, tool.name) ?? ""] : undefined;
       const built: ToolDefinition = {
         name: exposedToolName(prefix, tool.name),
         description: cutText(`[${named}] ${row.label}: ${said}`, 1024),
@@ -711,15 +896,20 @@ export function createConnectorToolSource(
         rememberAs: tool.name,
         ...(executor ? { actions: composioActions, readScope: customScope(connection.id, "read") } : {}),
         ...(sqlArg ? { sqlReads: { tool: tool.name, arg: sqlArg } } : {}),
-        describe: (input) => {
-          const actions = executor ? composioActions(input) : null;
-          return {
-            title: `${named}: ${actions ? actions.join(", ") : row.label}`,
-            detail: `${tool.name} · ${Object.entries(input)
-              .map(([k, v]) => `${k}=${typeof v === "object" ? JSON.stringify(v) : String(v)}`)
-              .join(" · ")}`,
-          };
-        },
+        describe,
+        // The names before the call's own line, each on one: Google's file, then the one of our Drive that goes in, a
+        // name that can't be read an empty line. The client titles the card with them (`driveFileOf`).
+        ...(fileArg
+          ? {
+              cardDetail: async (input: Record<string, unknown>, ctx: ToolContext) => {
+                const names = await Promise.all([
+                  driveFileName(connection, input[fileArg]).catch(() => ""),
+                  ...composioFileArgs(tool.inputSchema).map((arg) => uploadTitle(ctx, input[arg]).catch(() => "")),
+                ]);
+                return [...(names.some(Boolean) ? names : []), describe(input).detail].join("\n");
+              },
+            }
+          : {}),
         execute: async (input, ctx) => {
           // Never through Composio: no server at its address ever reads a request of ours.
           const meta = composio ? undefined : await callerStatement(connection, ctx);
@@ -748,7 +938,11 @@ export function createConnectorToolSource(
           }
           let result: McpCallResult;
           try {
-            result = await withSession(connection, (s) => s.callTool(tool.name, args, meta));
+            result = await openMcpFiles(
+              await withSession(connection, (s) => s.callTool(tool.name, args, meta)),
+              deps.artifacts?.speech,
+              ctx.orgId,
+            );
           } catch (error) {
             if (!composio) throw error;
             return composioFailure(deps, connection, error);
@@ -793,10 +987,14 @@ export function createConnectorToolSource(
 
   return {
     name: "connectors",
-    async tools(ctx) {
-      const run = await usableConnections(ctx, await activeConnections(ctx.db, ctx.orgId));
+    async tools(ctx, listed) {
+      const run = await usableConnections(ctx, await activeConnections(ctx.db, ctx.orgId), listed);
       // Every connection lists at once; the result keeps the connections' order.
-      const lists = await Promise.all(run.connections.map((connection) => toolsOf(connection, run)));
+      const lists = await Promise.all(
+        run.connections.map((connection) =>
+          toolsOf(connection, run, (why) => ctx.unlistedConnection?.(connection.id, why)),
+        ),
+      );
       return lists.flat();
     },
   };
@@ -804,12 +1002,18 @@ export function createConnectorToolSource(
   async function toolsOf(
     connection: ConnectorConnection,
     run: Awaited<ReturnType<typeof usableConnections>>,
+    unlisted: (why: UnlistedWhy) => void,
   ): Promise<ToolDefinition[]> {
-    if (isCustom(connection)) return customToolsOf(connection, run);
+    if (isCustom(connection)) return customToolsOf(connection, run, unlisted);
     const out: ToolDefinition[] = [];
     const def = CONNECTOR_CATALOG[connection.connector];
-    // A sign-in that stopped working has no tools until Reconectar. A connector of our own has no MCP server.
-    if (!def || def.native || connection.status === "needs_reconnect") return out;
+    // A connector of our own has no MCP server.
+    if (!def || def.native) return out;
+    // A sign-in that stopped working has no tools until Reconectar.
+    if (connection.status === "needs_reconnect") {
+      unlisted("sign_in");
+      return out;
+    }
     const prefix = toolPrefixOfConnection(connection);
     const named = auditLabel(connection);
     let listed: McpTool[];
@@ -817,7 +1021,8 @@ export function createConnectorToolSource(
       // Its server's own instructions stay out: our catalog picks its tools and their scopes, and the vendor's notes
       // may speak of tools it leaves out.
       listed = (await serverTools(connection)).tools;
-    } catch {
+    } catch (error) {
+      unlisted(error instanceof NoGitHubAppToken ? "github_app" : "unreachable");
       return out; // an unreachable server hides its tools for this turn
     }
     for (const tool of listed) {
@@ -845,6 +1050,7 @@ export function createConnectorToolSource(
         }),
         execute: async (input, ctx) => {
           let auth: Record<string, string> | undefined;
+          let token: string | null = null;
           let args = input;
           if (def.id === "github") {
             const call = { tool: tool.name, scope: mapped.scope, input };
@@ -857,9 +1063,31 @@ export function createConnectorToolSource(
               };
             }
             auth = how.headers;
-            args = await signed(input, mapped.sign, { ...ctx, token: how.token });
+            token = how.token;
+            args = await signed(input, mapped.sign, { ...ctx, token });
           }
-          const result = await withSession(connection, (s) => s.callTool(tool.name, args), auth);
+          let result = await openMcpFiles(
+            await withSession(connection, (s) => s.callTool(tool.name, args), auth),
+            deps.artifacts?.speech,
+            ctx.orgId,
+          );
+          // Same approval and scope as the merge it stands for: GitHub refused a direct merge on a branch that
+          // requires a merge queue, so the pull request goes in the queue instead. Not merged yet: no outcome.
+          let queued = false;
+          if (
+            tool.name === "merge_pull_request" &&
+            result.isError &&
+            token &&
+            needsMergeQueue(result.content) &&
+            typeof input.owner === "string" &&
+            typeof input.repo === "string" &&
+            Number.isInteger(Number(input.pullNumber))
+          ) {
+            const pr = { owner: input.owner, repo: input.repo, pullNumber: Number(input.pullNumber) };
+            const got = await enqueueMerge(github, token, pr);
+            result = { content: got.text, isError: got.isError };
+            queued = true;
+          }
           // Where the agent's words went on GitHub: what people answer there comes back to it here.
           const item =
             def.id === "github" && mapped.sign?.field === "body" && !result.isError
@@ -871,7 +1099,7 @@ export function createConnectorToolSource(
             isError: result.isError,
             ...(result.images ? { images: result.images } : {}),
             data: { connector: def.id, tool: tool.name, isError: result.isError },
-            ...(mapped.onSuccess && !result.isError
+            ...(mapped.onSuccess && !result.isError && !queued
               ? {
                   outcome: {
                     kind: mapped.onSuccess.kind,
@@ -890,12 +1118,29 @@ export function createConnectorToolSource(
   }
 }
 
-const DRIVE_ID = /[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/i;
+/** With the format a file written here goes as, `<id>.docx`: `fileBytesOf` says which it takes. */
+const DRIVE_ID = /[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}(?:\.\w+)?/i;
+
+const actorOf = (ctx: ToolContext): ArtifactActor => ({
+  type: "agent",
+  agentId: ctx.agentId,
+  channelId: ctx.channelId,
+  threadId: replyThreadOf(ctx),
+  runId: ctx.runId,
+});
+
+/** The title of the Drive file a call uploads (`uploadComposioFiles`), for its card; empty when the agent can't read it. */
+async function uploadTitle(ctx: ToolContext, given: unknown): Promise<string> {
+  // Without the format it may end with (`<id>.docx`).
+  const id = DRIVE_ID.exec(String(given))?.[0].slice(0, 36);
+  const [title = ""] = id ? await readableTitles(ctx.db, actorOf(ctx), ctx.orgId, [id]) : [];
+  return oneLine(title);
+}
 
 /**
  * A Composio action's file arguments (`composioFileArgs`), from the Drive file ids the agent gave to what the action
- * takes: each file the agent may read, sent to Composio's storage as it is. A string is the answer to show instead,
- * nothing having run: a path, an id that isn't a file it may read.
+ * takes: each file the agent may read, sent to Composio's storage (`fileBytesOf`). A string is the answer to show
+ * instead, nothing having run: a path, an id that isn't a file it may read.
  */
 export async function uploadComposioFiles(
   deps: { client: Pick<ComposioClient, "uploadFile">; artifacts?: ArtifactDeps },
@@ -908,13 +1153,6 @@ export async function uploadComposioFiles(
   if (names.length === 0) return input;
   const slug = composioAction(way, tool.name);
   if (!slug || !deps.artifacts) return "Files can't be uploaded from this server.";
-  const actor = {
-    type: "agent" as const,
-    agentId: ctx.agentId,
-    channelId: ctx.channelId,
-    threadId: replyThreadOf(ctx),
-    runId: ctx.runId,
-  };
   const out = { ...input };
   for (const name of names) {
     const given = String(input[name]).trim();
@@ -923,7 +1161,13 @@ export async function uploadComposioFiles(
       return `${name} takes a file of the workspace's Drive by its id, and "${cutText(given, 80)}" isn't one. A file on your computer goes to the Drive first with upload_file, which answers with its id. Nothing was uploaded.`;
     let file: Awaited<ReturnType<typeof fileBytesOf>>;
     try {
-      file = await fileBytesOf({ ...deps.artifacts, db: ctx.db }, actor, ctx.orgId, id);
+      file = await fileBytesOf(
+        { ...deps.artifacts, db: ctx.db },
+        actorOf(ctx),
+        ctx.orgId,
+        id,
+        ARTIFACT_LIMITS.fileBytes,
+      );
     } catch (error) {
       return `File ${id} can't be uploaded: ${error instanceof Error ? error.message : "it isn't a file you can read"}. Nothing was uploaded.`;
     }
@@ -988,18 +1232,14 @@ export async function keepComposioFiles(
     }
     if (!artifacts) return { file: name, error: "Files can't be kept on this server." };
     try {
-      const saved = await createFileArtifact(
-        { ...artifacts, db: ctx.db },
-        {
-          type: "agent",
-          agentId: ctx.agentId,
-          channelId: ctx.channelId,
-          threadId: replyThreadOf(ctx),
-          runId: ctx.runId,
-        },
-        ctx.orgId,
-        { title: name, name, bytes: bytes.data, contentType: type || null, note: `From ${from}`, byProduct: true },
-      );
+      const saved = await createFileArtifact({ ...artifacts, db: ctx.db }, actorOf(ctx), ctx.orgId, {
+        title: name,
+        name,
+        bytes: bytes.data,
+        contentType: type || null,
+        note: `From ${from}`,
+        byProduct: true,
+      });
       const reach = await fileReach(ctx.db, ctx.orgId, saved.id);
       return { file: name, savedAs: `file ${saved.id} (untrusted content). ${reach}` };
     } catch (error) {

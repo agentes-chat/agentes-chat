@@ -1,20 +1,28 @@
 import type { Message, MessageReceipt, ReplyRef, ThreadInfo } from "@agenteschat/client";
 import { runPosition } from "@agenteschat/client/lib/chat";
-import { memo, useCallback, useMemo, useState } from "react";
+import { routineReplyOf } from "@agenteschat/client/lib/routines";
+import { memo, useCallback, useContext, useMemo, useState } from "react";
 import { View } from "react-native";
+import { GestureDetector } from "react-native-gesture-handler";
 import Animated, { LayoutAnimationConfig } from "react-native-reanimated";
 import { markChatOpening, PERF_BENCH } from "@/lib/perf-bench";
 import { PushOfferLine } from "../../push/PushOfferLine";
 import { FanStrip } from "../../queue/parts";
 import { useColors } from "../../shared/hooks";
 import { AgentReceiptLine, EveryoneLine } from "../AgentReceipts";
-import { MessageMenuFor } from "../MessageMenu";
+import { OpenedMessagesContext } from "../ClippedMessage";
+import type { HoldList } from "../hold/logic";
+import { HoldPartsContext } from "../hold/store";
+import { useMessageHold } from "../hold/useMessageHold";
+import { keepOpen } from "../kept-sizes";
+import { isPage } from "../logic";
+import { useRowLook } from "../look";
 import { MessageRow } from "../MessageRow";
+import { ReportRow } from "../RoutineReport";
 import { useRowDirectory } from "../row-data";
 import { SwipeReply } from "../SwipeReply";
-import { useSelectingThis } from "../selecting";
 import type { MessageActionsContext } from "../sheets";
-import { ENTER, NATIVE_MENU } from "./constants";
+import { ENTER } from "./constants";
 import type { MessageItem } from "./rows";
 
 /** What every message row of the conversation is handed alike: callbacks that keep their identity. */
@@ -24,8 +32,8 @@ export interface RowHands {
   onSelectText: (m: Message) => void;
   onMission: (goal: string, threadId: string) => void;
   onRemind: (m: Message) => void;
-  /** Where the platform has no menu of its own (Android): the app's sheet on a hold. */
-  onLongPress: ((m: Message) => void) | undefined;
+  /** "+" beside a held message's quick reactions: every other emoji (`ReactionPicker`). */
+  onMoreReactions: (m: Message) => void;
   onRetry: (m: Message) => void;
   onDiscard: (m: Message) => void;
   onQuote: (reply: ReplyRef) => void;
@@ -34,11 +42,13 @@ export interface RowHands {
 }
 
 /**
- * A message's row with what stands around it: the swipe that answers it, the system's menu on a hold (iOS), and under
- * it the strip of the agents it called, its receipt's line and the notifications' offer. Kept as it was unless what is
- * its own changes: a receipt arriving, a thread's link or the lit row redraw that one row, never every row on screen
- * with its menu (each builds its actions, with their queries, and the system's menu). A row mounted again as it
- * scrolls back into view plays nothing in again (`skipEntering`); what shows up on it later still comes in.
+ * A message's row with what stands around it: the swipe that answers it, the hold that lifts it with its reactions
+ * and its actions (ADR 0310), and under it the strip of the agents it called, its receipt's line and the
+ * notifications' offer. Kept as it was unless what is its own changes: a receipt arriving, a thread's link or the lit
+ * row redraw that one row, never every row on screen. Its actions are built only once it is held (`HoldMenu`). A row
+ * mounted again as it scrolls back into view plays nothing in again (`skipEntering`); what shows up on it later still
+ * comes in. One that scrolls away takes all of it along (`skipExiting`): a part fading out by itself would hold the old
+ * row up where the list already draws another.
  */
 export const ChatMessage = memo(function ChatMessage({
   item,
@@ -54,15 +64,17 @@ export const ChatMessage = memo(function ChatMessage({
   aboveThread,
   markReceipt,
   seenBy,
+  tail,
   fanReceipt,
   line,
   lineReceipt,
   connectInline,
   offer,
+  list,
   hands,
 }: {
   item: MessageItem;
-  /** Just arrived at the bottom: it rises in, an agent's reply too (it shows whole, once, with nothing to replace). */
+  /** Just arrived at the bottom: it rises in, but for a reply that starts with the face its working line had. */
   fresh: boolean;
   /** The message gone to, lit for a moment. */
   lit: boolean;
@@ -80,6 +92,8 @@ export const ChatMessage = memo(function ChatMessage({
   /** The agents' receipt its mark shows, on the row that wears it. */
   markReceipt: MessageReceipt | undefined;
   seenBy: string | undefined;
+  /** The conversation's last message, on a page (`tailKeyOf`): mine says there when it was sent and who saw it. */
+  tail: boolean;
   /** The receipt of an agent's message that called several agents, or of a mention of everyone. */
   fanReceipt: MessageReceipt | undefined;
   /** Its receipt's line under it (the one message that has it), with that receipt. */
@@ -88,6 +102,8 @@ export const ChatMessage = memo(function ChatMessage({
   connectInline: boolean;
   /** The notifications' offer under it. */
   offer: boolean;
+  /** The list it is in, asked as it is held. */
+  list: HoldList;
   hands: RowHands;
 }) {
   const m = item.message;
@@ -95,10 +111,25 @@ export const ChatMessage = memo(function ChatMessage({
   if (PERF_BENCH) markChatOpening("firstRow");
   const c = useColors();
   const dir = useRowDirectory();
-  const { onReply, onSelectText, onMission, onRemind } = hands;
-  // Its words open to select (`SelectingWords`): no swipe or menu of its own while the handles move over them.
-  const selecting = useSelectingThis(m.id);
+  const { onReply, onSelectText, onMission, onRemind, onMoreReactions } = hands;
   const reply = useCallback(() => onReply(m), [onReply, m]);
+  // A page keeps a routine's own report in the message's menu: picked, the message opens with it over its words.
+  const opened = useContext(OpenedMessagesContext);
+  const routine = routineReplyOf(m);
+  const answers = item.stack === "first" || item.stack === "line" ? null : routine?.noticeId;
+  const page = isPage(useRowLook().style);
+  const [reportAsked, setReportAsked] = useState(0);
+  const onReport = useMemo(
+    () =>
+      answers && page && opened
+        ? () => {
+            keepOpen(`report:${m.id}`, true);
+            opened.open(m.id);
+            setReportAsked((times) => times + 1);
+          }
+        : undefined,
+    [answers, page, opened, m.id],
+  );
   const menu = useMemo<MessageActionsContext>(
     () => ({
       message: m,
@@ -108,40 +139,76 @@ export const ChatMessage = memo(function ChatMessage({
       onMission,
       onRemind,
       onReply: canReply ? onReply : undefined,
-      onSelectText: canReply ? onSelectText : undefined,
+      // Its words in a sheet to select: copied anywhere, quoted where I can write (`SelectTextSheet`).
+      onSelectText,
+      onMoreReactions: m.local ? undefined : onMoreReactions,
+      onReport,
     }),
-    [m, canMission, isThread, menuThread, onMission, onRemind, canReply, onReply, onSelectText],
+    [
+      m,
+      canMission,
+      isThread,
+      menuThread,
+      onMission,
+      onRemind,
+      canReply,
+      onReply,
+      onSelectText,
+      onMoreReactions,
+      onReport,
+    ],
   );
-  const row = (
-    <MessageRow
-      message={m}
-      grouped={item.grouped}
-      run={runPosition(item.grouped, item.continued ?? false)}
-      above={item.above}
-      aboveThread={aboveThread}
-      works={item.works}
-      before={item.before}
-      elsewhere={item.elsewhere}
-      meId={meId}
-      thread={thread}
-      replying={replying}
-      inThread={isThread}
-      {...(hands.onLongPress ? { onLongPress: hands.onLongPress } : {})}
-      onRetry={hands.onRetry}
-      onDiscard={hands.onDiscard}
-      onQuote={hands.onQuote}
-      receipt={markReceipt}
-      seenBy={seenBy}
-    />
-  );
+  // Held still, it lifts over the conversation (ADR 0310). A message still on its way is held too: its menu holds
+  // what works before the server has it.
+  const hold = useMessageHold({ context: menu, mine: m.author.id === meId, list });
+  // A routine's earlier report of the day is a line (`stackReports`), under the same hold and the same swipe.
+  const row =
+    item.stack === "first" || item.stack === "line" ? (
+      <ReportRow message={m} headTime={item.headTime} lit={lit} onLongPress={hold.open} />
+    ) : (
+      <MessageRow
+        message={m}
+        grouped={item.grouped}
+        run={runPosition(item.grouped, item.continued ?? false)}
+        above={item.above}
+        aboveThread={aboveThread}
+        works={item.works}
+        before={item.before}
+        elsewhere={item.elsewhere}
+        linedTasks={item.linedTasks}
+        answeredChoiceId={item.answeredChoiceId}
+        meId={meId}
+        thread={thread}
+        replying={replying}
+        inThread={isThread}
+        canReply={canReply}
+        {...(hold.open ? { onLongPress: hold.open } : {})}
+        onRetry={hands.onRetry}
+        onDiscard={hands.onDiscard}
+        onQuote={hands.onQuote}
+        receipt={markReceipt}
+        seenBy={seenBy}
+        tail={tail}
+        lit={lit && routine !== null}
+        reportAsked={reportAsked}
+      />
+    );
   const parts = (
     <>
-      {/* Swipe right to answer it (a quote above the field); hold it for the system's menu (iOS) or the app's sheet. A
-          message still on its way can't be swiped, and its menu offers only copying its words; the same views stand
-          around it either way, so it isn't drawn again when it turns sent. The menu brings the plain view it lifts (the
-          row can be a fragment: a pair row, a quote). */}
-      <SwipeReply enabled={canReply && !m.local && !selecting} onReply={reply}>
-        {NATIVE_MENU && !selecting ? <MessageMenuFor context={menu}>{row}</MessageMenuFor> : row}
+      {/* Swipe right to answer it (a quote above the field), once a finger that moved has failed the hold; hold it to
+          lift it with its reactions and its actions. A message still on its way can't be swiped, and its menu offers
+          only copying its words; the same views stand around it either way, so it isn't drawn again when it turns
+          sent. The hold draws the plain view around the row (the row can be a fragment: a pair row, a quote). */}
+      <SwipeReply enabled={canReply && !m.local} onReply={reply} waitFor={hold.gesture}>
+        <GestureDetector gesture={hold.gesture}>
+          <Animated.View style={hold.style}>
+            <LayoutAnimationConfig skipExiting>
+              <View ref={hold.rowRef} collapsable={false}>
+                <HoldPartsContext.Provider value={hold.parts}>{row}</HoldPartsContext.Provider>
+              </View>
+            </LayoutAnimationConfig>
+          </Animated.View>
+        </GestureDetector>
       </SwipeReply>
       <LayoutAnimationConfig skipEntering>
         {m.author.type === "agent" && m.mentionedAgentIds.length > 1 ? (

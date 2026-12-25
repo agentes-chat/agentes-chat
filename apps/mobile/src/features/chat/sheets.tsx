@@ -1,7 +1,6 @@
 import {
   ApiError,
   type Channel,
-  cachePinned,
   channelsQuery,
   type DirectMessage,
   dmsQuery,
@@ -14,20 +13,20 @@ import {
   resolvedOf,
   type ThreadInfo,
   useApi,
+  useChannelThreads,
   useCloseMission,
   useFollowThread,
   useMissionControl,
-  usePinMessage,
+  type usePinMessage,
   usePins,
-  useResolveComment,
+  type useResolveComment,
   useSidebarView,
   useThreadInfo,
   useThreadMutation,
-  useToggleReaction,
+  type useToggleReaction,
 } from "@agenteschat/client";
 import { errorText } from "@agenteschat/client/lib/errors";
 import { formatInt } from "@agenteschat/client/lib/format";
-import { textOrMedia } from "@agenteschat/client/lib/media";
 import { messagePath } from "@agenteschat/client/lib/message-links";
 import { summaryParts } from "@agenteschat/client/lib/missions";
 import { sectionOfChannel } from "@agenteschat/client/lib/sidebar-view";
@@ -61,19 +60,21 @@ import type { MenuSymbol } from "@/ui/SystemMenu";
 import { sectorHref } from "../channel-sectors/logic";
 import { useMovesChannel } from "../channel-sectors/menus";
 import { askThreadWork } from "../chats/thread-work";
+import { type CodingRoot, codingSessionHref } from "../coding/logic";
 import { setPinDraft } from "../dashboards/logic";
 import { chatHref } from "../links/logic";
 import { messageTalkFile } from "../live-files/talk/hooks";
-import { AgentFace, Face } from "../shared/Face";
+import { AgentFace } from "../shared/Face";
 import { LoadFailed } from "../shared/FirstUse";
 import { type Directory, useColors, useDirectory, useOrgId } from "../shared/hooks";
 import { genderOf, previewOf } from "../shared/logic";
 import { SheetTitle } from "../shared/PromptForm";
-import { type ActionItem, ActionList, copyText, successHaptic, Tile, tapHaptic, useSurface } from "../shared/parts";
+import { type ActionItem, ActionList, copyText, successHaptic, Tile, tapHaptic } from "../shared/parts";
 import { useSheet } from "../shared/SheetHost";
 import { useWallpaperName } from "./ChatWallpaper";
-import { QUICK_REACTIONS, reactionName, reactionPills } from "./logic";
-import { useRowDirectory, useRowMeId } from "./row-data";
+import { reactionName, reactionPills, threadMenuSubtitle } from "./logic";
+import { OpenThreadsSheet } from "./OpenThreadsSheet";
+import { answeredReport } from "./routine-report";
 import { wallpaperHrefs } from "./wallpaper-logic";
 
 // ── Long press on a message ──────────────────────────────────────────────────
@@ -91,8 +92,15 @@ export interface MessageActionsContext {
   onRemind: (m: Message) => void;
   /** "Responder": the next message answers this one, in the conversation (a quote). Absent where nothing can be written. */
   onReply?: ((m: Message) => void) | undefined;
-  /** "Select text": its words open in place, to copy or quote a passage. Absent where nothing can be written. */
+  /**
+   * "Select text": its words in a sheet of their own, to copy a passage, or quote it where I can write
+   * (`SelectTextSheet`).
+   */
   onSelectText?: ((m: Message) => void) | undefined;
+  /** "+" beside the quick reactions: every other emoji, to react with (`ReactionPicker`). */
+  onMoreReactions?: ((m: Message) => void) | undefined;
+  /** On a page, what a routine's message answers: its row shows it over the words. The other looks say it by the name. */
+  onReport?: (() => void) | undefined;
 }
 
 /** One action of a message's menu: the sheet's row, with the system's symbol for the native menu. */
@@ -111,57 +119,35 @@ export interface MessageActionHands {
   /** Adds or takes back a reaction of mine (`useToggleReaction`). */
   toggle: ReturnType<typeof useToggleReaction>["mutate"];
   /** Pins or unpins (`usePinMessage`). */
-  pin: ReturnType<typeof usePinMessage>["mutate"];
+  pin: ReturnType<typeof usePinMessage>["mutateAsync"];
   /** Resolves a comment on a picture, a video or a PDF, or opens it again (`useResolveComment`, ADR 0208). */
-  resolve: ReturnType<typeof useResolveComment>["mutate"];
+  resolve: ReturnType<typeof useResolveComment>["mutateAsync"];
 }
 
 /**
- * A message's actions, one list for the system's menu (iOS, on hold) and the app's sheet (Android): the quick
- * reactions, then the actions in groups, as the hand expects them: answer (here, in a thread), keep (copy, pin,
- * resolve a comment on a file, remind, a mission), and the rest (its link, a chart to a dashboard, the agent who wrote
- * it). `close` runs before an action that opens something else (the sheet closes; the system's menu closes itself),
- * and runs its `then` once what was open is gone.
- */
-export function useMessageActions(context: MessageActionsContext, close: (then?: () => void) => void) {
-  const { t } = useTranslation();
-  const orgId = useOrgId();
-  const meId = useRowMeId();
-  const dir = useRowDirectory();
-  const toast = useToast();
-  const qc = useQueryClient();
-  const toggle = useToggleReaction(orgId, context.message.id).mutate;
-  const pin = usePinMessage(orgId).mutate;
-  const resolve = useResolveComment(orgId).mutate;
-  return messageActionsOf(context, close, { t, orgId, meId, dir, toast, qc, toggle, pin, resolve });
-}
-
-/**
- * `useMessageActions` without its hooks, for the system's menu, which builds its actions only once a finger is on the
- * row (`MessageMenuFor`). A reaction reads the message's reactions as they are when it is picked.
+ * A message's actions, as the menu of a held message lists them (`HoldMenu`, ADR 0310): the quick reactions, then the
+ * actions in groups, as the hand expects them: answer (here, in a thread), keep (copy, pin, resolve a comment on a
+ * file, remind, a mission), and the rest (its link, a chart to a dashboard, the agent who wrote it). `close` runs
+ * before an action that opens something else, and runs its `then` once the menu is gone. A reaction reads the
+ * message's reactions as they are when it is picked.
  */
 export function messageActionsOf(
   context: MessageActionsContext,
   close: (then?: () => void) => void,
   hands: MessageActionHands,
 ) {
-  const { message: m, canMission, inThread, thread, onMission, onRemind, onReply, onSelectText } = context;
+  const { message: m, canMission, inThread, thread, onMission, onRemind, onReply, onSelectText, onReport } = context;
   const { t, orgId, meId, dir, toast, qc, toggle, pin, resolve } = hands;
   const pinned = Boolean(m.pinned);
   const togglePin = () => {
     close();
     const next = !pinned;
-    // The mark shows at once; the server's answer (or its event) confirms it.
-    cachePinned(qc, orgId, m.channelId, m.id, next);
-    pin(
-      { channelId: m.channelId, messageId: m.id, pinned: next },
-      {
-        onSuccess: () => toast({ title: t(next ? "mobile.pins.pinned" : "mobile.pins.unpinned"), icon: "pin" }),
-        onError: (e) => {
-          cachePinned(qc, orgId, m.channelId, m.id, pinned);
-          const full = e instanceof ApiError && e.code === "pins.limit";
-          toast({ title: t(full ? "mobile.pins.full" : "mobile.app.failed"), icon: "x" });
-        },
+    // The mark shows at once, and goes if the server refuses it (`usePinMessage`).
+    pin({ channelId: m.channelId, messageId: m.id, pinned: next }).then(
+      () => toast({ title: t(next ? "mobile.pins.pinned" : "mobile.pins.unpinned"), icon: "pin" }),
+      (e) => {
+        const full = e instanceof ApiError && e.code === "pins.limit";
+        toast({ title: t(full ? "mobile.pins.full" : "mobile.app.failed"), icon: "x" });
       },
     );
   };
@@ -171,10 +157,12 @@ export function messageActionsOf(
   const resolved = resolvable && resolvedOf(m.meta) !== null;
   const toggleResolved = () => {
     close();
-    resolve(
-      { channelId: m.channelId, messageId: m.id, resolved: !resolved, by: { type: "person", id: meId ?? "" } },
-      { onError: () => toast({ title: t("mobile.app.failed"), icon: "x" }) },
-    );
+    resolve({
+      channelId: m.channelId,
+      messageId: m.id,
+      resolved: !resolved,
+      by: { type: "person", id: meId ?? "" },
+    }).catch(() => toast({ title: t("mobile.app.failed"), icon: "x" }));
   };
   const agentName = m.author.type === "agent" ? dir.nameOf(m.author) : "";
   const rootId = m.threadId ?? m.id;
@@ -189,10 +177,7 @@ export function messageActionsOf(
   };
   const react = (emoji: string) => {
     tapHaptic();
-    const reaction = reactionName(emoji);
-    const now = qc.getQueryData<ReactionCount[]>(keys.reactions(orgId, m.id)) ?? m.reactions;
-    const mine = reactionPills(now, meId).find((p) => p.reaction === reaction)?.mine ?? false;
-    toggle({ reaction, on: !mine });
+    toggle(reactionToggleOf(qc, orgId, m, meId, emoji));
     close();
   };
   // Copied: said by the app only where the system doesn't say it itself (`copyText`); a refusal, always.
@@ -254,7 +239,7 @@ export function messageActionsOf(
             icon: "quote" as const,
             symbol: "text.quote" as const,
             label: t("channel.selectText"),
-            // Its words open in place once the sheet is gone (the system's menu: once it closed, `MessageMenuFor`).
+            // Its sheet opens once the menu is gone.
             onPress: () => close(() => onSelectText(m)),
           },
         ]
@@ -302,6 +287,18 @@ export function messageActionsOf(
       : []),
   ];
   const rest: MessageAction[] = [
+    ...(onReport && answeredReport(qc, orgId, m)
+      ? [
+          {
+            key: "report",
+            icon: "clock" as const,
+            symbol: "doc.text" as const,
+            label: t("channel.routineReport"),
+            // It opens over the words: once they are back in their place.
+            onPress: () => close(onReport),
+          },
+        ]
+      : []),
     ...(!m.local
       ? [
           {
@@ -346,52 +343,12 @@ export function messageActionsOf(
   return { text, react, groups };
 }
 
-/**
- * Holding a message where the platform has no menu of its own (Android): the app's sheet, in the menu's order. The
- * reactions first (the hand already knows), the message under them, then the actions in their groups.
- */
-export function MessageActions(props: MessageActionsContext) {
-  const { message: m } = props;
-  const { t } = useTranslation();
-  const surface = useSurface();
-  const sheet = useSheet();
-  const { text, react, groups } = useMessageActions(props, sheet.close);
-  return (
-    <>
-      {m.local ? null : (
-        <View style={[styles.emorow, surface]}>
-          {QUICK_REACTIONS.map((e) => (
-            // The kit's press (the reaction's own tap is its haptic).
-            <PressScale
-              key={e}
-              to={0.9}
-              haptic={false}
-              onPress={() => react(e)}
-              accessibilityRole="button"
-              accessibilityLabel={t("mobile.chat.reactWith", { emoji: e })}
-              style={styles.emo}
-              contentStyle={styles.emoIn}
-            >
-              <Text maxFontSizeMultiplier={CHROME_MAX_SCALE} style={styles.emoText}>
-                {e}
-              </Text>
-            </PressScale>
-          ))}
-        </View>
-      )}
-      <View style={[styles.preview, surface]}>
-        <Face who={m.author} size={24} live={false} />
-        <Text variant="small" tone="ink2" numberOfLines={3} style={styles.grow}>
-          {text || previewOf(textOrMedia(t, m.body, m.meta)) || t("mobile.chat.approvalPreview")}
-        </Text>
-      </View>
-      <View style={styles.groups}>
-        {groups.map((g) => (
-          <ActionList key={g[0]?.key ?? ""} items={g} />
-        ))}
-      </View>
-    </>
-  );
+/** A reaction picked for a message: added, or taken back when it is already mine (as its pills show it now). */
+export function reactionToggleOf(qc: QueryClient, orgId: string, m: Message, meId: string | null, emoji: string) {
+  const reaction = reactionName(emoji);
+  const now = qc.getQueryData<ReactionCount[]>(keys.reactions(orgId, m.id)) ?? m.reactions;
+  const mine = reactionPills(now, meId).find((p) => p.reaction === reaction)?.mine ?? false;
+  return { reaction, on: !mine };
 }
 
 // ── "+" in the composer ──────────────────────────────────────────────────────
@@ -522,6 +479,8 @@ export const optionMenuItem = (row: OptionRow, section: string): HeaderMenuItem 
 /** What a thread's or a mission's options are about (`ThreadOptions`, `useThreadOptionRows`). */
 export interface ThreadOptionsOf {
   thread: ThreadInfo;
+  coding?: CodingRoot | null | undefined;
+  readOnly?: boolean | undefined;
   mission: Mission | null;
   /** "Turn into a mission" (a plain thread). */
   onMission?: (() => void) | undefined;
@@ -548,7 +507,7 @@ export function useThreadOptionRows(of: ThreadOptionsOf | null): [OptionRow[], O
   const control = useMissionControl(orgId);
   const close = useCloseMission(orgId);
   if (!of) return [[], []];
-  const { mission, onMission, onPins } = of;
+  const { mission, onMission, onPins, coding } = of;
   // Its state and work as they are now: closed or stopped elsewhere (the Threads list, the task manager) shows here.
   const thread = live.data ?? of.thread;
   const following = Boolean(thread.following);
@@ -590,9 +549,11 @@ export function useThreadOptionRows(of: ThreadOptionsOf | null): [OptionRow[], O
   const act = (action: "close" | "reopen" | "archive") =>
     action === "reopen"
       ? run(action)
-      : askThreadWork(t, [thread], action, (stop) =>
-          stop ? void stopThreadWork(api, orgId, [thread]).then(() => run(action)) : run(action),
-        );
+      : askThreadWork(t, [thread], action, async (stop) => {
+          if (stop && !(await stopThreadWork(api, orgId, [thread])))
+            return toast({ title: t("agentComputer.kept.stopFailed"), icon: "x" });
+          run(action);
+        });
   const open =
     mission &&
     (mission.status === "active" ||
@@ -601,6 +562,20 @@ export function useThreadOptionRows(of: ThreadOptionsOf | null): [OptionRow[], O
       mission.status === "awaiting_close");
   return [
     [
+      ...(coding
+        ? [
+            {
+              key: "coding",
+              icon: "code" as const,
+              sf: "terminal" as const,
+              label: t("coding.details"),
+              onPress: () => {
+                sheet.close();
+                router.push(codingSessionHref(coding.id, { readOnly: !!of.readOnly || thread.state === "archived" }));
+              },
+            },
+          ]
+        : []),
       {
         key: "follow",
         icon: "bell",
@@ -749,16 +724,13 @@ export function ThreadOptions(of: ThreadOptionsOf) {
   const [first, second] = useThreadOptionRows(of);
   // A thread on a GIF or a sticker has no words of its own to title it (ADR 0091).
   const title = thread.title?.trim() || previewOf(thread.rootText) || t("mobile.chat.thread");
+  const subtitle = threadMenuSubtitle(t, thread, Boolean(mission));
   return (
     <>
       <SheetTitle
         leading={<Tile icon={mission ? "target" : "reply"} />}
         title={title}
-        subtitle={
-          mission
-            ? t("mobile.thread.missionIn", { channel: thread.channelName })
-            : t("mobile.thread.threadIn", { channel: thread.channelName })
-        }
+        {...(subtitle ? { subtitle } : {})}
       />
       <ActionList items={first.map(sheetItem)} />
       <ActionList items={second.map(sheetItem)} />
@@ -794,6 +766,10 @@ export function useChannelOptionRows(of: ChannelOptionsOf | null): OptionRow[] {
   const channelId = of?.channelId ?? "";
   // A channel's: who is in it, its section, whether agents reply in threads.
   const channelRows = Boolean(of?.onMembers);
+  // The timeline already reads this page. Opening the menu alone never fetches coding sessions.
+  const threads = useChannelThreads(orgId, channelId, "all", false);
+  const openCount = threads.isSuccess ? threads.data.threads.filter((row) => row.state === "open").length : 0;
+  const more = threads.isSuccess && !!threads.data.nextCursor;
   const pins = usePins(orgId, channelId, of !== null);
   const count = pins.data?.length ?? 0;
   // Who may change the channel (its "reply in threads").
@@ -849,6 +825,20 @@ export function useChannelOptionRows(of: ChannelOptionsOf | null): OptionRow[] {
             sf: "person.2" as const,
             label: t("shell.members"),
             onPress: onMembers,
+          },
+        ]
+      : []),
+    ...((agentId || onMembers) && (openCount || more)
+      ? [
+          {
+            key: "openThreads",
+            icon: "reply" as const,
+            sf: "text.bubble" as const,
+            label: t("coding.openThreads"),
+            ...(!more
+              ? { sub: formatInt(i18n.language, openCount), trailing: <Count value={openCount} max={99} /> }
+              : {}),
+            onPress: () => sheet.push(<OpenThreadsSheet channelId={channelId} />),
           },
         ]
       : []),
@@ -992,20 +982,6 @@ export function MissionSummaryView({ missionId }: { missionId: string }) {
 }
 
 const styles = StyleSheet.create({
-  grow: { flex: 1 },
-  preview: { flexDirection: "row", gap: 10, padding: 12, borderRadius: 14 },
-  emorow: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-    paddingVertical: 8,
-    paddingHorizontal: 10,
-    borderRadius: 999,
-  },
-  emo: { width: 44, height: 44, borderRadius: 22 },
-  emoIn: { alignItems: "center", justifyContent: "center" },
-  emoText: { fontSize: 26, lineHeight: 34 },
-  // The action groups, divided as the menu divides them.
-  groups: { gap: 12 },
   tiles: { flexDirection: "row", gap: 8 },
   tileBtn: { flex: 1 },
   // The four share the list's width and edges (its sides are theirs), each a flat raised square as the list is.

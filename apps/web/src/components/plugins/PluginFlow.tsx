@@ -36,7 +36,7 @@ import {
   SwapLabel,
 } from "@agenteschat/ui";
 import { type ReactNode, useEffect, useRef, useState } from "react";
-import { Trans, useTranslation } from "react-i18next";
+import { useTranslation } from "react-i18next";
 import { AgentAvatar } from "@/components/AgentAvatar";
 import { useFilePicker } from "@/components/artifacts/Upload";
 import { FlowTitle } from "@/components/FlowTitle";
@@ -44,6 +44,7 @@ import { useCopied } from "@/components/invite/copied";
 import { useOrg } from "@/components/org-context";
 import { PluginMark, pluginName, pluginWords } from "@/components/plugins/plugin-store";
 import { useDirectory } from "@/hooks/useDirectory";
+import { Trans } from "@/i18n/Trans";
 import { navigateAway } from "@/lib/navigate";
 
 /**
@@ -60,6 +61,8 @@ export interface PluginFlowState {
   installId: string | null;
   /** Sent from this window just now: the service's sign-in page opens by itself once it's ready. */
   sent?: boolean;
+  /** Lodi's card of the .agentes package that asked for it (its message): installed from there (ADR 0301). */
+  fromPackage?: string;
 }
 
 /** A key file as the form holds it: its text goes to the server as it is. */
@@ -125,7 +128,12 @@ function FlowDialog({
   const started = useRef(-1);
   const send = (values?: Record<string, string>) =>
     install.mutate(
-      { plugin: recipe.id, agentId: flow.agentId, ...(values ? { values } : {}) },
+      {
+        plugin: recipe.id,
+        agentId: flow.agentId,
+        ...(values ? { values } : {}),
+        ...(flow.fromPackage ? { fromPackage: flow.fromPackage } : {}),
+      },
       { onSuccess: (made) => onChange({ ...flow, installId: made.id, sent: true }) },
     );
   const asksFirst = recipe.fields.length > 0;
@@ -386,7 +394,9 @@ function Underway({
         </Waiting>
       </DialogBody>
       <DialogFooter bar note={beforeCode ? t("plugins.flow.codeSoon") : t("plugins.flow.goesOn")}>
-        <Button onClick={onCancel}>{t("common.cancel")}</Button>
+        <Button stops onClick={onCancel}>
+          {t("common.cancel")}
+        </Button>
       </DialogFooter>
     </>
   );
@@ -422,7 +432,9 @@ function Scan({
           {error && <Alert>{error}</Alert>}
         </DialogBody>
         <DialogFooter bar>
-          <Button onClick={onCancel}>{t("common.cancel")}</Button>
+          <Button stops onClick={onCancel}>
+            {t("common.cancel")}
+          </Button>
           <Button variant="primary" loading={restart.isPending} onClick={() => again(row.detail.phone)}>
             {t("plugins.whatsappFlow.newCode")}
           </Button>
@@ -519,7 +531,9 @@ function Scan({
         )}
       </DialogBody>
       <DialogFooter bar note={row.detail.qr ? t("plugins.flow.whenScanned") : t("plugins.flow.codeSoon")}>
-        <Button onClick={onCancel}>{t("common.cancel")}</Button>
+        <Button stops onClick={onCancel}>
+          {t("common.cancel")}
+        </Button>
       </DialogFooter>
     </>
   );
@@ -564,7 +578,9 @@ function SignIn({
           {error && <Alert>{error}</Alert>}
         </DialogBody>
         <DialogFooter bar>
-          <Button onClick={onCancel}>{t("common.cancel")}</Button>
+          <Button stops onClick={onCancel}>
+            {t("common.cancel")}
+          </Button>
           <Button variant="primary" loading={restart.isPending} onClick={() => restart.mutate({ id: row.id })}>
             {t("plugins.xFlow.again")}
           </Button>
@@ -579,7 +595,9 @@ function SignIn({
           <Waiting recipe={recipe} agentId={agentId} agentName={agentName} step="signIn" />
         </DialogBody>
         <DialogFooter bar note={t("plugins.flow.goesOn")}>
-          <Button onClick={onCancel}>{t("common.cancel")}</Button>
+          <Button stops onClick={onCancel}>
+            {t("common.cancel")}
+          </Button>
         </DialogFooter>
       </>
     );
@@ -590,7 +608,9 @@ function SignIn({
         <p className="muted cflow__text">{t("plugins.xFlow.signInText")}</p>
       </DialogBody>
       <DialogFooter bar note={t("plugins.flow.whenAllowed")}>
-        <Button onClick={onCancel}>{t("common.cancel")}</Button>
+        <Button stops onClick={onCancel}>
+          {t("common.cancel")}
+        </Button>
         <Button asChild variant="primary">
           <a href={url}>{t("plugins.xFlow.continue")}</a>
         </Button>
@@ -634,7 +654,9 @@ function Invite({
         <LockLine recipe={recipe} agentName={agentName} />
       </DialogBody>
       <DialogFooter bar note={t(api ? "plugins.flow.whenApiOn" : "plugins.flow.whenInvited")}>
-        <Button onClick={onCancel}>{t("common.cancel")}</Button>
+        <Button stops onClick={onCancel}>
+          {t("common.cancel")}
+        </Button>
       </DialogFooter>
     </>
   );
@@ -673,7 +695,9 @@ function DeviceSignIn({
           {error && <Alert>{error}</Alert>}
         </DialogBody>
         <DialogFooter bar>
-          <Button onClick={onCancel}>{t("common.cancel")}</Button>
+          <Button stops onClick={onCancel}>
+            {t("common.cancel")}
+          </Button>
           <Button variant="primary" loading={restart.isPending} onClick={() => restart.mutate({ id: row.id })}>
             {t("plugins.deviceFlow.newCode")}
           </Button>
@@ -689,7 +713,9 @@ function DeviceSignIn({
           <Waiting recipe={recipe} agentId={agentId} agentName={agentName} step="device" />
         </DialogBody>
         <DialogFooter bar note={t("plugins.flow.codeSoon")}>
-          <Button onClick={onCancel}>{t("common.cancel")}</Button>
+          <Button stops onClick={onCancel}>
+            {t("common.cancel")}
+          </Button>
         </DialogFooter>
       </>
     );
@@ -713,7 +739,9 @@ function DeviceSignIn({
         </div>
       </DialogBody>
       <DialogFooter bar note={t("plugins.flow.whenTyped")}>
-        <Button onClick={onCancel}>{t("common.cancel")}</Button>
+        <Button stops onClick={onCancel}>
+          {t("common.cancel")}
+        </Button>
         {url && (
           <Button asChild variant="primary">
             <a href={url} target="_blank" rel="noreferrer" onClick={() => copy("code", code)}>

@@ -318,7 +318,7 @@ function Items({
           {shown.length === 0 ? (
             <NoResults
               icon="filter"
-              title={q.trim() ? t("mobile.vault.noResults", { q: q.trim() }) : t("vault.list.noMatch")}
+              title={q.trim() ? t("common.noMatch", { q: q.trim() }) : t("vault.list.noMatch")}
               label={t("filters.clearAll")}
               onPress={() => {
                 setQ("");
@@ -388,7 +388,9 @@ function ItemRow({
   const host = item.kind === "login" ? hostOf(item.website) : null;
   return (
     <GroupedRow
-      {...(host ? { leading: <SiteIcon host={host} size={ROW_TILE} fallback={<IconTile icon={icon} />} /> } : { icon })}
+      {...(host
+        ? { leading: <SiteIcon host={host} size={ROW_TILE} tile fallback={<IconTile icon={icon} />} /> }
+        : { icon })}
       label={item.title}
       {...(line ? { sub: line } : {})}
       belowText={facts}

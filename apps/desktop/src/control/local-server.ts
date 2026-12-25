@@ -8,7 +8,8 @@ import { CLOUD_SERVER } from "@agenteschat/client/lib/server";
 import type { Platform } from "./platform";
 
 /** `restarting`: it stopped by itself and starts again in a moment (nobody has to start it). */
-export type LocalPhase = "off" | "starting" | "updating" | "running" | "stopped" | "restarting" | "failing";
+/** `foreign`: another app's data, or a database another build migrated, is in its folder: it won't start there. */
+export type LocalPhase = "off" | "starting" | "updating" | "running" | "stopped" | "restarting" | "failing" | "foreign";
 
 export interface LocalServerStatus {
   /** This build carries the server (Mac and Linux builds do). */
@@ -20,6 +21,8 @@ export interface LocalServerStatus {
   /** Its owner's account exists. */
   owner: boolean;
   phase: LocalPhase;
+  /** `foreign` over data another app left that this build may read: the person can choose to use it. */
+  keepable: boolean;
   /** Its loopback address (a terminal install's too). */
   url: string | null;
   /** The address the main window on this computer opens: the app's own server's loopback one (ADR 0265 §5). */
@@ -109,9 +112,16 @@ export type AddressCheck = { ok: true; url: string } | { ok: false; why: Address
 export type ReachHealth = "on" | "off" | "approve" | "down" | "address";
 /** Tailscale's pages the app opens: its Mac app, its official download page, where HTTPS is turned on, its admin. */
 export type TailscalePage = "app" | "download" | "https" | "admin";
-/** The phone's QR code: the link it opens, its server (the address for people), and seconds left. */
+/**
+ * A one-time sign-in for another device of the same person (`local_server_phone_link`): the link the phone's QR code
+ * opens, the link that signs a browser in on another computer (`signIn`), the code typed on that computer's sign-in page
+ * (`code`, `ABCD-EFGH`: a server older than it sends none), its server (the address for people), and seconds left.
+ * One sign-in: whichever is used first spends the others.
+ */
 export interface PhoneLink {
   link: string;
+  signIn: string;
+  code?: string;
   server: string;
   expiresIn: number;
 }
@@ -228,6 +238,7 @@ export const NO_SERVER: LocalServerStatus = {
   run: false,
   owner: false,
   phase: "off",
+  keepable: false,
   url: null,
   localUrl: null,
   publicUrl: null,
@@ -293,12 +304,12 @@ export function failedStep(steps: readonly SetupStep[], states: Record<SetupStep
   );
 }
 
-/** What a failed step says (`computer` and `reach` never fail on their own: the general line if they ever do). */
+/** What a failed step says. Reach reports a warning of its own. */
 export const FAIL_TEXT: Record<SetupStep, string> = {
   database: "desktop.here.fail.database",
   start: "desktop.here.fail.start",
   account: "desktop.here.fail.account",
-  computer: "desktop.common.error",
+  computer: "desktop.here.fail.computer",
   reach: "desktop.common.error",
 };
 
@@ -362,6 +373,7 @@ export function hereLine(status: LocalServerStatus): string {
     case "updating":
       return "desktop.server.updating";
     case "failing":
+    case "foreign":
       return "desktop.server.failing";
     default:
       return "desktop.server.stopped";
@@ -371,7 +383,7 @@ export function hereLine(status: LocalServerStatus): string {
 /** The popover's banner about the server here: stopped (Start it), not starting (Copy details), or an update that went back. */
 export function hereBanner(status: LocalServerStatus): "stopped" | "failing" | "back" | null {
   if (!status.run) return null;
-  if (status.phase === "failing") return "failing";
+  if (status.phase === "failing" || status.phase === "foreign") return "failing";
   if (status.phase === "stopped") return "stopped";
   return status.backTo ? "back" : null;
 }
@@ -398,12 +410,12 @@ export const serverPlace = (status: LocalServerStatus, server: string | null): "
 export function coverHere(
   status: LocalServerStatus,
   current: string | null,
-): "starting" | "migrating" | "stopped" | "failing" | null {
+): "starting" | "migrating" | "stopped" | "failing" | "foreign" | null {
   if (!isHereServer(status, current)) return null;
   // Starting again by itself: the same wait as a start, never "stopped".
   if (status.phase === "starting" || status.phase === "restarting") return "starting";
   if (status.phase === "updating") return "migrating";
-  if (status.phase === "failing") return "failing";
+  if (status.phase === "failing" || status.phase === "foreign") return status.phase;
   if (status.phase !== "running") return "stopped";
   return null;
 }

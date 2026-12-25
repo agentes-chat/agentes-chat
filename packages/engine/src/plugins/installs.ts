@@ -545,7 +545,7 @@ const TELEGRAM_ROUTINE_PROMPT = [
 
 /**
  * Telegram's plugin: the workspace's bot connected by its token (ADR 0170), its tools for this agent alone, and a
- * routine of the agent's that answers what people write to it. One bot per workspace: a second is refused.
+ * routine of the agent's that answers what people write to it. One bot per workspace: a new token takes its place.
  */
 async function connectTelegram(deps: PluginDeps, actorId: string, row: Row, token: string): Promise<Row> {
   const { db } = deps;
@@ -553,7 +553,11 @@ async function connectTelegram(deps: PluginDeps, actorId: string, row: Row, toke
   if (!connectors) throw new ConflictError("Connectors aren't available on this server", "plugin.no_connectors");
   let connection: Awaited<ReturnType<typeof createApiKeyConnection>>;
   try {
-    connection = await createApiKeyConnection(connectors, actorId, row.orgId, { connector: "telegram", apiKey: token });
+    connection = await createApiKeyConnection(connectors, actorId, row.orgId, {
+      connector: "telegram",
+      apiKey: token,
+      initialAgentIds: [row.agentId],
+    });
   } catch (error) {
     if (error instanceof ConflictError)
       throw new ConflictError("Telegram is already connected", "plugin.telegram_taken");
@@ -562,7 +566,7 @@ async function connectTelegram(deps: PluginDeps, actorId: string, row: Row, toke
     }
     throw error;
   }
-  // Its tools for this agent only: a new team connection is given to every agent first.
+  // In place of a bot connected before, it took over that one's grants: this agent alone keeps them.
   await db
     .delete(agentScopes)
     .where(and(eq(agentScopes.connectionId, connection.id), ne(agentScopes.agentId, row.agentId)));
@@ -860,7 +864,8 @@ async function signInStep(
   if (status.exit !== null) {
     if (status.exit === 0 || detail.linked === true)
       return goOn(deps, recipe, row, step, { detail: stripLogin(detail) });
-    return { next: "stop", row: await fail(deps, row, "signin_failed", status.out.slice(-600)) };
+    const why = step === "scan" ? whatsappSignInError(status.out) : "signin_failed";
+    return { next: "stop", row: await fail(deps, row, why, status.out.slice(-600)) };
   }
   return { next: "go", row: await save(deps, row, { status: detail.linked ? "installing" : "waiting", detail }) };
 }
@@ -896,6 +901,18 @@ export function whatsappEvents(out: string): Record<string, unknown> {
     found.code = undefined;
   }
   return found;
+}
+
+/**
+ * Why wacli's sign-in ended, when its output says the computer never reached WhatsApp Web: through the proxy its agents
+ * go out by (a proxy's own answer to the dial, such as `Gateway Timeout` from the runner's loopback proxy when the
+ * computer lending its internet couldn't open the site), or on its own connection.
+ */
+export function whatsappSignInError(out: string): "whatsapp_proxy" | "whatsapp_unreachable" | "signin_failed" {
+  if (!/failed to dial whatsapp web/i.test(out)) return "signin_failed";
+  return /Gateway Timeout|Bad Gateway|Forbidden|Proxy Authentication Required|proxyconnect/i.test(out)
+    ? "whatsapp_proxy"
+    : "whatsapp_unreachable";
 }
 
 /** The page xurl prints to sign in with X, and the `state` our callback finds the install by. */

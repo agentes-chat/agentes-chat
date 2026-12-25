@@ -7,9 +7,9 @@ import {
 } from "@agenteschat/client/lib/approvals-level";
 import { can } from "@agenteschat/client/lib/permissions";
 import { useTranslation } from "react-i18next";
-import { Pressable, StyleSheet } from "react-native";
+import { StyleSheet } from "react-native";
 import { useOrg } from "@/providers/org";
-import { Text, useToast } from "@/ui";
+import { Pressable, Text, useToast } from "@/ui";
 import { useFailed } from "../routines/hooks";
 import { useDirectory, useOrgId } from "../shared/hooks";
 import { pickOne } from "../shared/PickerSheet";
@@ -46,8 +46,9 @@ export function useWhenAsks(approval: Approval | undefined) {
       options: APPROVALS_LEVELS.map((value) => ({
         key: value,
         label: t(`approvalsLevel.${value}.title`),
+        // Whole: "Never"'s exception is part of the choice.
         sub: t(`approvalsLevel.${value}.text`),
-        subLines: 3,
+        subLines: 0,
       })),
       // The workspace's level reaches private agents too: owners and administrators only (ADR 0085 addendum of
       // 2026-11-17, the server's `setWorkspaceApprovalsLevel`).

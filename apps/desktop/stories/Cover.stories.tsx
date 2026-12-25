@@ -91,6 +91,18 @@ export const ServerHereFailing: StoryObj = {
   tags: ["long-text"],
 };
 
+/** A database another build migrated in the data folder: Quit, or a new database in the app's own folder. */
+export const ServerHereForeign: StoryObj = {
+  ...cover("server=here&phase=foreign", { covers: ["cover/foreign"] }),
+  tags: ["long-text"],
+};
+
+/** Another app's data in the data folder: used here, or a new database in the app's own folder. */
+export const ServerHereOtherApp: StoryObj = {
+  ...cover("server=here&phase=foreign&keepable=1", { covers: ["cover/foreign"] }),
+  tags: ["long-text"],
+};
+
 /** Acme on a Tailscale address while Tailscale is off on this Mac. */
 export const PrivateNetworkOff: StoryObj = {
   ...cover("server=private", { covers: ["cover/private"] }),

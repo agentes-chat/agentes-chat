@@ -73,6 +73,7 @@ import { codeRunning } from "./sandbox";
 import { insertOriginRange } from "./threads";
 import { quotedUntrusted } from "./untrusted";
 import { withoutTrailingSlashes } from "./url-text";
+import { within } from "./within";
 
 /*
  * Code sessions (ADR 0215): a request worked on in its own git worktree on the agent's computer. The session's
@@ -1014,6 +1015,8 @@ async function prepare(deps: CodeSessionDeps, sessionId: string): Promise<CodeSe
   let repoDir = row.repoDir;
   /** How that last went: whether the remote's newest code was fetched just now (`baseFromOf`). */
   let synced: GitSyncRepo["status"] | null = null;
+  /** Why the checkout isn't there, in the computer's words: the worktree's own refusal would only say it is missing. */
+  let cloneFailure: string | null = null;
   if (isLocalSession(row)) {
     const made = await ensureLocalProject(hub, machineId, row, scope, agent.name);
     if (made === "away") return row;
@@ -1028,6 +1031,7 @@ async function prepare(deps: CodeSessionDeps, sessionId: string): Promise<CodeSe
         );
         repoDir = sync.dir || row.repoDir;
         synced = sync.status;
+        if (sync.status === "failed" && !sync.head) cloneFailure = sync.message || "The repository couldn't be cloned.";
         if (sync.status !== "cloning") break;
       } catch (error) {
         if (error instanceof MachineOfflineError || error instanceof MachinePausedError) return row;
@@ -1071,7 +1075,11 @@ async function prepare(deps: CodeSessionDeps, sessionId: string): Promise<CodeSe
     )
       return row;
     const message = error instanceof Error ? error.message : String(error);
-    return failSession(deps, row, code === "not_git" ? "The repository's folder isn't a git repository." : message);
+    return failSession(
+      deps,
+      row,
+      cloneFailure ?? (code === "not_git" ? "The repository's folder isn't a git repository." : message),
+    );
   }
   const got = parseMissionWorktreeEnsured(reply);
   await ensureGitIdentity(hub, machineId, got?.path || row.worktreePath || codeWorktreePath(row.id), scope, agent.name);
@@ -1316,8 +1324,8 @@ async function sessionAgentsIn(
 }
 
 /**
- * Whether Code has anything for this person (ADR 0215 §12): an agent they can start a session with, or an open session
- * they take part in (its agent may have left since). The apps offer Code only then; the caller checked the membership.
+ * Keep Code in its usual place while it is being retired (ADR 0320). A reachable coding agent or
+ * participation in an open session qualifies. The caller checked the workspace membership.
  */
 export async function hasCodeWork(db: Database, userId: string, orgId: string): Promise<boolean> {
   const speaker = speakerOf(await getMembership(db, userId, orgId));
@@ -2178,19 +2186,6 @@ export const RESUME_GIT_MS = 5_000;
 const RESUME_ANSWER_MS = 4_000;
 /** The agent's own last lines of work it reads there, at most. */
 const RESUME_STEPS = 6;
-
-/** `work`'s answer, or null once `ms` went by (it may still finish: its answer is dropped). */
-async function within<T>(work: Promise<T>, ms: number): Promise<T | null> {
-  let timer: ReturnType<typeof setTimeout> | undefined;
-  const late = new Promise<null>((resolve) => {
-    timer = setTimeout(() => resolve(null), ms);
-  });
-  try {
-    return await Promise.race([work, late]);
-  } finally {
-    clearTimeout(timer);
-  }
-}
 
 /** The session's git read now for "Where you left off": null when it failed or took past `RESUME_GIT_MS`. */
 function resumeGit(db: Database, hub: Pick<MachineCaller, "call">, row: CodeSessionRow): Promise<CodeGitState | null> {
