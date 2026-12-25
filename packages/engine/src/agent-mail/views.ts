@@ -325,31 +325,29 @@ const NOTHING_NEW = new Date(0).toISOString();
 
 /**
  * The newest email of each conversation in a folder, `limit` of them, the newest first: it walks the agent's emails
- * from the newest down an index and stops at the page's end, however many there are. `more`: what else `i` has to be.
+ * from the newest down an index and stops at the page's end, however many there are. What came in and what went out are
+ * walked together: apart, an agent that answers everything has every email that came in looked at for nothing. `more`:
+ * what else `i` has to be.
  */
-function newestIn(folder: AgentEmailFilter, agent: Agent, more: SQL, limit: number): SQL {
+export function newestIn(folder: AgentEmailFilter, agent: Agent, more: SQL, limit: number): SQL {
   const i = agentMailItems;
   const later = sql`(n.at, n.id) > (i.at, i.id)`;
-  /** Of the emails with `direction` and `kind`, those with no other in their conversation that `peers` picks. */
-  const branch = (direction: "in" | "out", kind: SQL, peers: SQL) => sql`(select i.id, i.thread_id, i.at from ${i} i
-    where i.agent_id = ${agent.id} and i.org_id = ${agent.orgId} and i.direction = ${direction} and ${kind}
+  /** Of the emails of a `kind`, those with no other in their conversation that `peers` picks. */
+  const branch = (kind: SQL, peers: SQL) => sql`(select i.id, i.thread_id, i.at from ${i} i
+    where i.agent_id = ${agent.id} and i.org_id = ${agent.orgId} and ${kind}
       and i.thread_id is not null ${more}
       and not exists (select 1 from ${i} n where n.thread_id = i.thread_id and ${peers})
     order by i.at desc, i.id desc limit ${limit})`;
-  const notHeld = sql`i.state <> 'held'`;
-  const newest = sql`n.state <> 'held' and ${later}`;
-  if (folder === "sent") return branch("out", sql`true`, sql`n.direction = 'out' and ${later}`);
-  if (folder === "held") return branch("in", sql`i.state = 'held'`, sql`n.state = 'held' and ${later}`);
+  const held = sql`i.direction = 'in' and i.state = 'held'`;
+  if (folder === "sent") return branch(sql`i.direction = 'out'`, sql`n.direction = 'out' and ${later}`);
+  if (folder === "held") return branch(held, sql`n.state = 'held' and ${later}`);
   const cameIn = sql`exists (select 1 from ${i} c where c.thread_id = i.thread_id and c.direction = 'in' and c.state <> 'held')`;
-  return sql.join(
-    [
-      branch("in", notHeld, newest),
-      branch("out", folder === "inbox" ? sql`${notHeld} and ${cameIn}` : notHeld, newest),
-      // One with nothing but Spam in it is in none of the others.
-      ...(folder === "all" ? [branch("in", sql`i.state = 'held'`, sql`(n.state <> 'held' or ${later})`)] : []),
-    ],
-    sql` union all `,
+  const newest = branch(
+    folder === "inbox" ? sql`i.state <> 'held' and ${cameIn}` : sql`i.state <> 'held'`,
+    sql`n.state <> 'held' and ${later}`,
   );
+  // One with nothing but Spam in it is in none of the others.
+  return folder === "all" ? sql`${newest} union all ${branch(held, sql`(n.state <> 'held' or ${later})`)}` : newest;
 }
 
 /**

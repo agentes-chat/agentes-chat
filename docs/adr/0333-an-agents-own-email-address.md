@@ -113,13 +113,17 @@ address is on for every agent.
     under the lock that files email, so what came in between a look and its mark stays unread. Marking one read is one
     statement that locks nothing a run needs. Emails from before this, and from before a person joined, are read by them.
 20. **A person decides what is Spam, both ways.** Moving a conversation there holds what came in it and later email from who
-    wrote it, before any run. What such an email says leaves the columns that hold email text and is kept in one of its own
-    (`set_aside`), so no reader of emails can show it because it forgot to leave held ones out. Its message leaves the room
-    its runs read, the search index too, and a kept computer session that read it isn't picked up again. A run at work on it
-    ends at its next turn. Undone, all of it is as it was and no run starts. "Not spam" lets one email out: from MillionSend's
-    quarantine first, where that is what holds it, and only then is it taken in, with the limits of any other email of its
-    sender's. Only a person in the app reads a held email's text, asked for each time and on record in the audit log: no
-    tool, prompt, search or notification of an agent's has it, nor a program connected over `/mcp`.
+    wrote it, before any run. Only from a sender the email proved and who isn't of the workspace: a forged From would
+    otherwise have somebody else's email held. What such an email says leaves the columns that hold email text and is kept
+    in one of its own (`set_aside`), so no reader of emails can show it because it forgot to leave held ones out. Its message
+    leaves the room its runs read, the search index too, and a kept computer session that read it isn't picked up again. A
+    run at work on it ends at its next turn. Undone, all of it is as it was, but for a sender whom another conversation in
+    Spam holds too. An email whose run that move ended before it answered gets a new one once it is back, either way: nobody
+    else would answer it. "Not spam" lets one email out: from MillionSend's quarantine first, where that is what holds it,
+    and only then is it taken in, with the limits of any other email of its sender's. One MillionSend has deleted by then is
+    taken in from what we keep of it, if anything, and not answered. Only a person in the app reads a held email's text,
+    asked for each time and on record in the audit log: no tool, prompt, search or notification of an agent's has it, nor a
+    program connected over `/mcp`.
 
 ## Consequences
 

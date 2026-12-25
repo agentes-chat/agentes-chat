@@ -28,4 +28,5 @@ CREATE INDEX "agent_mail_reads_org_id_user_id_index" ON "agent_mail_reads" USING
 CREATE INDEX "agent_mail_spam_senders_org_id_index" ON "agent_mail_spam_senders" USING btree ("org_id");--> statement-breakpoint
 CREATE INDEX "agent_mail_items_unread" ON "agent_mail_items" USING btree ("agent_id","stored_at","thread_id","state") WHERE "agent_mail_items"."stored_at" is not null;--> statement-breakpoint
 CREATE INDEX "agent_mail_items_run_id_index" ON "agent_mail_items" USING btree ("run_id") WHERE "agent_mail_items"."run_id" is not null;--> statement-breakpoint
+CREATE INDEX "agent_mail_items_newest" ON "agent_mail_items" USING btree ("agent_id","at","id") WHERE "agent_mail_items"."state" <> 'held';--> statement-breakpoint
 CREATE INDEX "agent_mail_items_held" ON "agent_mail_items" USING btree ("agent_id","at") WHERE "agent_mail_items"."state" = 'held';

@@ -5,7 +5,7 @@ import { ConflictError, GoneError } from "../errors";
 import { publishListChanged, publishUserEvent } from "../events";
 import { enqueueIndex } from "../search";
 import { type AgentAddress, agentMailFor } from "./addresses";
-import { type AgentMailItem, BY_PERSON, fileReceived, STORED_NOW } from "./ingest";
+import { type AgentMailItem, answerAgain, BY_PERSON, fileReceived, type NotAnswered, STORED_NOW } from "./ingest";
 import { lockAgentMail } from "./limits";
 import {
   type AgentEmailConversation,
@@ -22,7 +22,8 @@ import {
  * words leave here for a person's screen alone.
  */
 
-const { agentAddresses, agentMailItems, agentMailReads, agentMailSpamSenders, agentMailThreads, messages } = schema;
+const { agentAddresses, agentMailItems, agentMailReads, agentMailSpamSenders, agentMailThreads, agentRuns, messages } =
+  schema;
 
 type Deps = { db: Database; pubsub?: PubSub };
 type Conversation = { orgId: string; agentId: string; threadId: string };
@@ -89,9 +90,13 @@ export async function markAllAgentEmailRead(
 const TAKEN_IN_ONCE = sql`${agentMailItems.setAside}->'was' is not null`;
 const heldByPerson = and(eq(agentMailItems.state, "held"), eq(agentMailItems.reason, BY_PERSON));
 
+/** A sender whose later email goes to Spam too: proven, or anyone could have a stranger's or a colleague's held. */
+const BLOCKS_SENDER = sql`(${agentMailItems.verified} and not ${agentMailItems.internal})`;
+
 /**
  * Hides from the agent what these emails left in their conversation's room, or shows it again: its history is what the
- * next run there reads, and what a search of the agent's finds.
+ * next run there reads, and what a search of the agent's finds. Of one that was said there twice (`answerAgain`), the
+ * first stays hidden.
  */
 async function hideInRoom(tx: Executor, orgId: string, roomId: string | null, itemIds: string[], hidden: boolean) {
   if (!roomId || itemIds.length === 0) return;
@@ -104,13 +109,21 @@ async function hideInRoom(tx: Executor, orgId: string, roomId: string | null, it
         eq(messages.channelId, roomId),
         eq(messages.authorType, "app"),
         inArray(sql`${messages.meta}->'mail'->>'itemId'`, itemIds),
+        hidden
+          ? undefined
+          : sql`not exists (select 1 from messages l where l.org_id = ${orgId}::uuid and l.channel_id = ${roomId}::uuid
+              and l.author_type = 'app' and l.meta->'mail'->>'itemId' = ${messages.meta}->'mail'->>'itemId'
+              and l.id > ${messages.id})`,
       ),
     )
     .returning({ id: messages.id });
   for (const { id } of said) await enqueueIndex(tx, { orgId, kind: "message", sourceId: id });
 }
 
-/** Puts back emails a person had put in Spam as they were, those that had been taken in. Starts no run. */
+/**
+ * Puts back emails that were in Spam for a person, as they were. One whose run that move had ended before it answered
+ * is answered now: nobody else will. No other starts a run.
+ */
 async function putBack(tx: Executor, orgId: string, roomId: string | null, which: SQL, more: object = {}) {
   const back = await tx
     .update(agentMailItems)
@@ -122,8 +135,29 @@ async function putBack(tx: Executor, orgId: string, roomId: string | null, which
       setAside: null,
       ...more,
     })
-    .where(and(which, heldByPerson, TAKEN_IN_ONCE))
-    .returning({ id: agentMailItems.id });
+    .where(and(which, heldByPerson))
+    .returning();
+  if (back.length === 0) return 0;
+  const cut = await tx
+    .select({ id: agentMailItems.id })
+    .from(agentMailItems)
+    .innerJoin(agentRuns, eq(agentRuns.id, agentMailItems.runId))
+    .where(
+      and(
+        inArray(
+          agentMailItems.id,
+          back.map((i) => i.id),
+        ),
+        eq(agentRuns.status, "failed"),
+        eq(agentRuns.error, "mail_set_aside"),
+        sql`not exists (select 1 from agent_mail_items o where o.answers_id = ${agentMailItems.id} and o.state <> 'failed')`,
+      ),
+    )
+    .orderBy(agentMailItems.at, agentMailItems.id);
+  for (const { id } of cut) {
+    const item = back.find((i) => i.id === id);
+    if (item) await answerAgain(tx, item, new Date());
+  }
   await hideInRoom(
     tx,
     orgId,
@@ -196,8 +230,8 @@ async function toSpam(
         'was', jsonb_build_object('reason', ${agentMailItems.reason}))`,
     })
     .where(and(its, ne(agentMailItems.state, "held")))
-    .returning({ id: agentMailItems.id, from: agentMailItems.fromAddress });
-  const senders = [...new Set(moved.flatMap(({ from }) => from || []))];
+    .returning({ id: agentMailItems.id, from: agentMailItems.fromAddress, blocks: sql<boolean>`${BLOCKS_SENDER}` });
+  const senders = [...new Set(moved.flatMap(({ from, blocks }) => (blocks && from) || []))];
   if (senders.length > 0)
     await tx
       .insert(agentMailSpamSenders)
@@ -213,17 +247,35 @@ async function toSpam(
   return moved.length;
 }
 
-async function outOfSpam(tx: Executor, { orgId, agentId }: Conversation, roomId: string | null, its: SQL) {
+async function outOfSpam(tx: Executor, { orgId, agentId, threadId }: Conversation, roomId: string | null, its: SQL) {
+  // Not one that another conversation in Spam holds too.
   const senders = await tx
     .selectDistinct({ from: agentMailItems.fromAddress })
     .from(agentMailItems)
-    .where(and(its, heldByPerson));
+    .where(
+      and(
+        its,
+        heldByPerson,
+        sql`${agentMailItems.fromAddress} not in (${tx
+          .select({ from: sql`coalesce(${agentMailItems.fromAddress}, '')` })
+          .from(agentMailItems)
+          .where(
+            and(
+              eq(agentMailItems.agentId, agentId),
+              ne(agentMailItems.threadId, threadId),
+              heldByPerson,
+              TAKEN_IN_ONCE,
+              BLOCKS_SENDER,
+            ),
+          )})`,
+      ),
+    );
   await forgetSenders(
     tx,
     agentId,
     senders.map((s) => s.from),
   );
-  return putBack(tx, orgId, roomId, its);
+  return putBack(tx, orgId, roomId, and(its, TAKEN_IN_ONCE) as SQL);
 }
 
 async function roomOf(tx: Executor, { orgId, agentId, threadId }: Conversation) {
@@ -304,7 +356,13 @@ export async function releaseHeldEmail(deps: Deps, actorId: string, at: Email): 
   if (found.item.state === "held") {
     if (found.item.reason === "virus") throw stillHeld();
     if (!isReleasable(found.item, found)) throw releaseOff();
-    const there = found.item.setAside?.was ? null : await letOutThere(orgId, found.item, found.address);
+    // Null: our own row has it, taken in once, or held as it came in and since deleted by the provider.
+    const there = found.item.setAside?.was
+      ? null
+      : await letOutThere(orgId, found.item, found.address).catch((error) => {
+          if (found.item.setAside && error instanceof GoneError) return null;
+          throw error;
+        });
     const place = await db.transaction(async (tx) => {
       await lockAgentMail(tx, at);
       const [item] = await tx.select().from(agentMailItems).where(eq(agentMailItems.id, itemId));
@@ -313,7 +371,15 @@ export async function releaseHeldEmail(deps: Deps, actorId: string, at: Email): 
       // Out by now when somebody else pressed too, or the provider's own word that it let it go came first.
       const wasHeld = item.state === "held";
       if (wasHeld) {
-        const back = await putBack(tx, orgId, await roomOf(tx, at), mine, { storedAt: STORED_NOW });
+        const which = there ? (and(mine, TAKEN_IN_ONCE) as SQL) : mine;
+        const back = await putBack(tx, orgId, await roomOf(tx, at), which, {
+          storedAt: STORED_NOW,
+          // What proved its sender went with the provider's copy: it can be read, and is not answered.
+          ...(item.setAside?.was ? {} : { reason: "unverified" satisfies NotAnswered }),
+        });
+        // Whoever wrote it isn't of the workspace, as far as can be told now.
+        if (back > 0 && !item.setAside?.was)
+          await tx.update(agentMailThreads).set({ outsider: true }).where(eq(agentMailThreads.id, threadId));
         await forgetSenders(tx, agentId, [item.fromAddress]);
         const { address } = found;
         // Its address was turned off, or it was moved to Spam again, while the provider was asked.

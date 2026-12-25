@@ -44,6 +44,7 @@ const {
   agentMailSpamSenders,
   agentMailThreads,
   agents,
+  messages,
   organizationMembers,
   users,
 } = schema;
@@ -387,17 +388,16 @@ async function isFirst(tx: Executor, { id, addressId, providerThreadId }: AgentM
   return !earlier;
 }
 
+type Sender = { from: string; verified: boolean; insider: boolean };
+
+const mayWrite = ({ address: { writers, writerRules } }: MailSettings, sender: Sender) =>
+  writers === "anyone" ||
+  (sender.verified && (writers === "team" ? sender.insider : matchesAddressRules(writerRules, sender.from)));
+
 /** Why the email itself, or who sent it, gets no answer; null: that is no reason. */
-function refusalOf(
-  { address: { writers, writerRules } }: MailSettings,
-  email: ReceivedMail,
-  sender: { from: string; verified: boolean; insider: boolean },
-): NotAnswered | null {
+function refusalOf(settings: MailSettings, email: ReceivedMail, sender: Sender): NotAnswered | null {
   if (isAutomatic(email)) return "automatic";
-  const allowed =
-    writers === "anyone" ||
-    (sender.verified && (writers === "team" ? sender.insider : matchesAddressRules(writerRules, sender.from)));
-  if (!allowed) return "not_allowed";
+  if (!mayWrite(settings, sender)) return "not_allowed";
   return email.trust === "failed" || email.trust === "unauthenticated" ? "unverified" : null;
 }
 
@@ -458,6 +458,40 @@ async function answer(
   );
   const run = await startOrJoinRun(tx, message, agentId, "dm");
   return { runId: run && ("created" in run ? run.created.id : run.joined), reason: null };
+}
+
+/**
+ * Starts the run of an email again, its first one ended before it answered. Under `lockAgentMail`. With the rights the
+ * first had at most, and as who may write to the agent is set now.
+ */
+export async function answerAgain(tx: Executor, item: AgentMailItem, now: Date): Promise<void> {
+  const settings = item.addressId ? await mailSettings(tx, { id: item.addressId }) : null;
+  const [thread] = await tx
+    .select()
+    .from(agentMailThreads)
+    .where(eq(agentMailThreads.id, item.threadId ?? ""));
+  if (!settings?.address.enabled || !thread?.roomId) return;
+  const [said] = await tx
+    .select({ memberId: sql<string | null>`${messages.meta}->'mail'->>'memberId'` })
+    .from(messages)
+    .where(
+      and(
+        eq(messages.orgId, item.orgId),
+        eq(messages.channelId, thread.roomId),
+        eq(messages.authorType, "app"),
+        eq(sql`${messages.meta}->'mail'->>'itemId'`, item.id),
+      ),
+    )
+    .orderBy(desc(messages.id))
+    .limit(1);
+  const { verified, internal } = item;
+  const sender = { from: item.fromAddress ?? "", verified, insider: internal && item.memberId !== null };
+  // The first one counts for nothing in the limits of a day.
+  await tx.update(agentMailItems).set({ runId: null }).where(eq(agentMailItems.id, item.id));
+  const result = mayWrite(settings, sender)
+    ? await answer(tx, settings, thread, item, thread.outsider ? null : (said?.memberId ?? null), now)
+    : { reason: "not_allowed" as const };
+  await tx.update(agentMailItems).set(result).where(eq(agentMailItems.id, item.id));
 }
 
 /** Whose it is by proof, in an email with a stranger's limits: `mailRootOf` keeps each kind in a conversation apart. */

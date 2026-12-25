@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, test } from "bun:test";
 import { MACHINE_PROTOCOL_VERSION, userTopic } from "@agenteschat/adapters";
-import { eq, schema, sql } from "@agenteschat/db";
+import { eq, rowsOf, schema, sql } from "@agenteschat/db";
 import {
   createAgentMailCatchUp,
   createJobHandlers,
@@ -14,6 +14,7 @@ import {
   markAgentEmailRead,
   markAgentEmailUnread,
   markAllAgentEmailRead,
+  newestIn,
   openPersonAgentDm,
   postPersonMessage,
   readAgentEmailThread,
@@ -261,6 +262,36 @@ describe("folders", () => {
     }
   });
 
+  test("a page of an agent that answers everything reads no more than the page", async () => {
+    w = await mailWorld();
+    const { db } = w.f;
+    await db.execute(sql`insert into agent_mail_threads (id, org_id, agent_id, address_id, provider_thread_id, outsider, last_at)
+      select gen_random_uuid(), ${w.f.org.id}, ${w.f.agent.id}, ${w.address.id}, 'p' || n, true, now() from generate_series(1, 1500) n`);
+    await db.execute(sql`insert into agent_mail_items (id, org_id, agent_id, address_id, thread_id, direction, state, text, at)
+      select gen_random_uuid(), t.org_id, t.agent_id, t.address_id, t.id, d, case d when 'in' then 'received' else 'sent' end, 'Hello',
+        timestamptz '2026-01-06' + substr(t.provider_thread_id, 2)::int * interval '1 minute' + case d when 'in' then interval '0' else interval '1 second' end
+      from agent_mail_threads t, unnest(array['in', 'out']) d`);
+    await db.execute(sql`analyze agent_mail_items`);
+    type Node = {
+      "Relation Name"?: string;
+      "Actual Rows": number;
+      "Rows Removed by Filter"?: number;
+      Plans?: Node[];
+      Alias?: string;
+    };
+    const looked = (n: Node): number =>
+      (n.Alias === "i" ? n["Actual Rows"] + (n["Rows Removed by Filter"] ?? 0) : 0) +
+      (n.Plans ?? []).reduce((sum, p) => sum + looked(p), 0);
+    for (const folder of ["inbox", "all"] as const) {
+      const rows = rowsOf<{ "QUERY PLAN": { Plan: Node }[] }>(
+        await db.execute(sql`explain (analyze, format json) ${newestIn(folder, w.f.agent, sql``, 31)}`),
+      );
+      const [plan] = rows[0]?.["QUERY PLAN"] ?? [];
+      expect(plan && looked(plan.Plan)).toBeLessThan(100);
+      expect(plan && looked(plan.Plan)).toBeGreaterThan(30);
+    }
+  });
+
   test("a search stays in its folder: in Sent, in the words the agent wrote", async () => {
     w = await mailWorld();
     const { item } = await w.arrives({ subject: "Order 7", text: "The blue kettle?" });
@@ -461,8 +492,6 @@ describe("moved to Spam", () => {
     await w.drain();
     expect(w.f.provider.calls).toHaveLength(0);
     expect(await runOf(early)).toMatchObject({ status: "failed", error: "mail_set_aside" });
-    // Back in the inbox, the person sees that nobody answered.
-    expect(await spam(early.threadId, false)).toMatchObject({ state: "not_answered", reason: "run_failed" });
 
     const { item } = await w.arrives({ from: "eva@example.com" });
     itemsById.set(item.id, item);
@@ -476,6 +505,70 @@ describe("moved to Spam", () => {
     expect(w.ms.sent).toEqual([]);
     expect(w.f.provider.calls).toHaveLength(turns);
     expect(await runOf(item)).toMatchObject({ status: "failed", error: "mail_set_aside" });
+  });
+
+  test("back before anything read it, it is answered after all, once, and its room says it once", async () => {
+    for (const back of [spam.bind(null), release]) {
+      w = await mailWorld({ reply: () => ({ chunks: ["ok"] }) });
+      const { item } = await w.arrives({ text: SECRET });
+      await spam(item.threadId);
+      await w.drain();
+      expect(w.f.provider.calls).toHaveLength(0);
+      const now = back === release ? await release(item) : await spam(item.threadId, false);
+      expect(now).toMatchObject({ state: null, items: [{ state: "received", text: SECRET }] });
+      expect((await itemOf(item.id))?.runId).not.toBe(item.runId);
+      await w.drain();
+      const prompt = JSON.stringify(w.f.provider.calls);
+      expect(prompt.split(SECRET)).toHaveLength(2);
+      expect((await runs()).map((r) => r.status).sort()).toEqual(["done", "failed"]);
+      // It was read now: there and back again starts nothing, and shows the agent that same one.
+      await spam(item.threadId);
+      await spam(item.threadId, false);
+      expect(await runs()).toHaveLength(2);
+      const shown = await w.f.db.select().from(messages).where(sql`${messages.meta}->'mail' is not null`);
+      expect(shown.map((m) => m.deletedAt === null).sort()).toEqual([false, true]);
+      setAgentMailServer(null);
+      await w.f.close();
+    }
+    w = undefined as unknown as MailWorld;
+  });
+
+  test("back, it is answered as who may write to the agent is set now", async () => {
+    w = await mailWorld();
+    const { item } = await w.arrives();
+    await spam(item.threadId);
+    await w.drain();
+    await updateAgentEmail(w.f.db, me(), w.f.org.id, w.f.agent.id, { writers: "team" });
+    expect(await spam(item.threadId, false)).toMatchObject({ state: "not_answered", reason: "not_allowed" });
+    expect(await runs()).toHaveLength(1);
+  });
+
+  test("holds no later email of a colleague's, nor of whoever a forged one named", async () => {
+    w = await mailWorld();
+    const owner = w.f.owner.email;
+    const forged = await w.arrives({ from: "eva@example.com", trust: "unauthenticated" });
+    expect(forged.item).toMatchObject({ verified: false, reason: "unverified" });
+    await spam(forged.item.threadId);
+    expect((await w.arrives({ from: "eva@example.com" })).item).toMatchObject({ state: "received", reason: null });
+
+    const first = await w.arrives({ cc: [owner] });
+    const reply = await w.arrives({ threadId: first.threadId, from: owner });
+    expect(reply.item).toMatchObject({ threadId: first.item.threadId, verified: true, internal: true });
+    await spam(first.item.threadId);
+    expect((await w.arrives({ from: owner })).item).toMatchObject({ state: "received", reason: null });
+    expect((await w.arrives()).item).toMatchObject({ state: "held", reason: "person" });
+  });
+
+  test("undone, its sender stays held while another conversation of theirs is in Spam", async () => {
+    w = await mailWorld();
+    const one = await w.arrives({ subject: "One" });
+    const two = await w.arrives({ subject: "Two" });
+    await spam(one.item.threadId);
+    await spam(two.item.threadId);
+    await spam(two.item.threadId, false);
+    expect((await w.arrives({ subject: "Three" })).item).toMatchObject({ state: "held", reason: "person" });
+    await spam(one.item.threadId, false);
+    expect((await w.arrives({ subject: "Four" })).item.state).toBe("received");
   });
 
   test("a computer session that read it isn't picked up again until it is back", async () => {
@@ -625,6 +718,21 @@ describe("Not spam", () => {
     // Nothing had read the later one: let out, it is answered. It joins the first one's run, which hasn't begun.
     await release(later.item);
     expect(await itemOf(later.item.id)).toMatchObject({ state: "received", flags: [], runId: expect.any(String) });
+    expect((await w.arrives({ subject: "Third" })).item.state).toBe("received");
+  });
+
+  test("one held as it came in is let out of our own row once the mail service has deleted it", async () => {
+    w = await mailWorld();
+    const first = await w.arrives();
+    await spam(first.item.threadId);
+    const { item, emailId } = await w.arrives({ subject: "Again", text: "The spare key is under the mat." });
+    w.ms.received.delete(emailId);
+    const before = (await runs()).length;
+    const now = await release(item);
+    expect(now).toMatchObject({ state: "not_answered", reason: "unverified" });
+    expect(now.items).toMatchObject([{ state: "received", text: "The spare key is under the mat.", unread: false }]);
+    expect(await itemOf(item.id)).toMatchObject({ verified: false, setAside: null });
+    expect(await runs()).toHaveLength(before);
     expect((await w.arrives({ subject: "Third" })).item.state).toBe("received");
   });
 

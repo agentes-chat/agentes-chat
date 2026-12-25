@@ -1,5 +1,5 @@
 {
-  "id": "19de058d-d1fc-4e5b-b2af-1ea773f52807",
+  "id": "a2d2ec07-c753-4818-b61a-5fd2a37f9f7c",
   "prevId": "a70f63a1-0ba2-4203-a1ea-2a46535193cf",
   "version": "7",
   "dialect": "postgresql",
@@ -816,6 +816,34 @@
           ],
           "isUnique": false,
           "where": "\"agent_mail_items\".\"run_id\" is not null",
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "agent_mail_items_newest": {
+          "name": "agent_mail_items_newest",
+          "columns": [
+            {
+              "expression": "agent_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "at",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "where": "\"agent_mail_items\".\"state\" <> 'held'",
           "concurrently": false,
           "method": "btree",
           "with": {}

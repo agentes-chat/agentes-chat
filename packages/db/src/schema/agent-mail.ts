@@ -321,6 +321,8 @@ export const agentMailItems = pgTable(
       .where(sql`${t.storedAt} is not null`),
     // From a request that waits to the email it is about, among all the agent ever got.
     index().on(t.runId).where(sql`${t.runId} is not null`),
+    // The inbox a page at a time, by the newest email of each conversation, whoever wrote it.
+    index("agent_mail_items_newest").on(t.agentId, t.at, t.id).where(sql`${t.state} <> 'held'`),
     // Spam, which is a few emails among all an agent got.
     index("agent_mail_items_held").on(t.agentId, t.at).where(sql`${t.state} = 'held'`),
     index("agent_mail_items_to_check").on(t.checkedAt).where(sql`${t.state} in ('sending', 'sent', 'held')`),
