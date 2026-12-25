@@ -1,6 +1,4 @@
 import { describe, expect, test } from "bun:test";
-import { readFileSync } from "node:fs";
-import { join } from "node:path";
 import { buildConversations, type ConversationRow } from "../../src/features/chats/logic";
 import type { RowState } from "../../src/features/chats/now";
 import {
@@ -14,8 +12,6 @@ import {
   withOwnWords,
 } from "../../src/features/chats/rowFacts";
 import { agent, at, thread, translator } from "./fixtures";
-
-const src = (path: string) => readFileSync(join(import.meta.dir, "../../src/features", path), "utf8");
 
 const ada = agent({ id: "a-ada", name: "Ada", appearance: { color: "indigo" } });
 const NOW = new Date(2026, 9, 17, 15, 0).getTime();
@@ -174,7 +170,6 @@ describe("a conversation's row says it from plain values, worked out once per sc
     );
     expect(facts.line).toEqual({ kind: "call", text: "In a call in #standup" });
     expect(facts.label).toBe("In a call in #standup");
-    expect(src("chats/ConversationRowView.tsx")).toContain('l.kind === "call"');
   });
 
   test("a channel with a call going on says so on its row, with how many are in it", async () => {

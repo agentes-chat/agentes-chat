@@ -69,6 +69,10 @@ export type RowLine =
   | { kind: "doing"; text: string }
   /** In a call: the call's icon and the words. */
   | { kind: "call"; text: string }
+  /** What keeps an agent from working, and what a tap puts right (`act`: "Conectar"). */
+  | { kind: "link"; text: string; act: string }
+  /** Somebody's private agent, seen by its facts alone: a lock and the words. */
+  | { kind: "locked"; text: string }
   /** Words I left in its field (`lead`: "Rascunho:"). */
   | { kind: "draft"; lead: string; text: string }
   /** My message that waits for the connection: a clock and the message. */
