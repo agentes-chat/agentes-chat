@@ -157,6 +157,26 @@ export function insertText(value: string, start: number, end: number, text: stri
   return { value: value.slice(0, start) + text + value.slice(end), start: caret, end: caret };
 }
 
+const LIST_ITEM = /^(\s*)(?:([-*+])|(\d{1,9})([.)]))(\s+)/;
+
+/**
+ * A new line under a list item starts the next one, its number or its bullet at the same indent; on an item with no
+ * words it ends the list. Null: a plain new line (no item before the caret, or inside a code block).
+ */
+export function continueList(value: string, start: number, end: number): TextEdit | null {
+  const from = value.lastIndexOf("\n", start - 1) + 1;
+  const item = LIST_ITEM.exec(value.slice(from, start));
+  if (!item) return null;
+  const fences = value.slice(0, from).match(/^\s*```/gm)?.length ?? 0;
+  if (fences % 2) return null;
+  const [marker, indent, bullet, number, dot, space] = item;
+  const nl = value.indexOf("\n", end);
+  const to = nl < 0 ? value.length : nl;
+  if (!(value.slice(from + marker.length, start) + value.slice(end, to)).trim())
+    return { value: value.slice(0, from) + value.slice(to), start: from, end: from };
+  return insertText(value, start, end, `\n${indent}${bullet ?? `${Number(number) + 1}${dot}`}${space}`);
+}
+
 /**
  * A URL pasted over selected words links them, `[words](url)`, with the caret after it (Slack, GitHub, Notion). Null
  * when it is a plain paste: nothing selected, the words span lines or are a URL themselves, the paste isn't one URL.

@@ -20,6 +20,7 @@ import {
   searchEmoji,
   wrapSelection,
 } from "../src";
+import { continueList } from "../src/format";
 
 afterEach(() => {
   cleanup();
@@ -94,6 +95,23 @@ describe("formatting helpers", () => {
     expect(applyFormat("ideia", 2, 2, "quote").value).toBe("> ideia");
     expect(applyFormat("", 0, 0, "numberedList")).toEqual({ value: "1. ", start: 3, end: 3 });
     expect(insertText("oi !", 3, 3, "🎉")).toEqual({ value: "oi 🎉!", start: 5, end: 5 });
+  });
+
+  test("a new line under a list item starts the next one, and on an empty item ends the list", () => {
+    const at = (value: string, caret = value.length) => continueList(value, caret, caret);
+    expect(at("- um")).toEqual({ value: "- um\n- ", start: 7, end: 7 });
+    expect(at("oi\n9. nove")?.value).toBe("oi\n9. nove\n10. ");
+    expect(at("  2) dois")?.value).toBe("  2) dois\n  3) ");
+    // From the middle of an item, the rest of its words go to the next one.
+    expect(at("- um dois", 5)).toEqual({ value: "- um \n- dois", start: 8, end: 8 });
+    expect(at("- dois", 2)?.value).toBe("- \n- dois");
+    expect(continueList("- um dois", 4, 9)?.value).toBe("- um\n- ");
+    expect(at("1. um\n2. ")).toEqual({ value: "1. um\n", start: 6, end: 6 });
+    expect(at("- um\n  - \nfim", 9)).toEqual({ value: "- um\n\nfim", start: 5, end: 5 });
+    expect(at("um")).toBeNull();
+    expect(at("1.5 litro")).toBeNull();
+    expect(at("```\n- um")).toBeNull();
+    expect(at("```\nx\n```\n- um")?.value).toBe("```\nx\n```\n- um\n- ");
   });
 
   test("shortcuts: ⌘/Ctrl + B, I, E, K, ⇧X, ⇧E, ⇧7/8/9", () => {
@@ -273,6 +291,22 @@ describe("Composer toolbar", () => {
     await tick();
     expect(box.value).toBe("_deploy_ **amanhã**🚀");
     expect(document.activeElement === box).toBe(true);
+  });
+
+  test("Shift+Enter in a list writes the next number, and on the empty item ends the list; Enter sends", async () => {
+    const sent: string[] = [];
+    render(<Harness sent={sent} />);
+    const box = body().getByRole("textbox", { name: "Mensagem para #eng" }) as HTMLTextAreaElement;
+    await act(async () => fireEvent.change(box, { target: { value: "1. a" } }));
+    box.setSelectionRange(4, 4);
+    await act(async () => fireEvent.keyDown(box, { key: "Enter", shiftKey: true }));
+    expect(box.value).toBe("1. a\n2. ");
+    expect(box.selectionStart).toBe(8);
+    await act(async () => fireEvent.keyDown(box, { key: "Enter", shiftKey: true }));
+    expect(box.value).toBe("1. a\n");
+    expect(sent).toEqual([]);
+    await act(async () => fireEvent.keyDown(box, { key: "Enter" }));
+    expect(sent).toEqual(["1. a"]);
   });
 
   test("files: attachments only can be sent; uploads in progress hold the send", async () => {

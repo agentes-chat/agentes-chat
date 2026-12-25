@@ -19,6 +19,7 @@ import { searchEmoji } from "../emoji-data";
 import { EDGE_ROOM, placeOverSelection } from "../floating";
 import {
   applyFormat,
+  continueList,
   FORMAT_KINDS,
   type FormatKind,
   formatShortcut,
@@ -981,6 +982,14 @@ export function Composer({
       e.preventDefault();
       e.stopPropagation();
       stop();
+      return;
+    }
+    if (e.key === "Enter" && (e.shiftKey || onScreenKeyboard()) && !e.metaKey && !e.ctrlKey && !e.altKey) {
+      const next = continueList(value, e.currentTarget.selectionStart, e.currentTarget.selectionEnd);
+      if (next) {
+        e.preventDefault();
+        edit(next);
+      }
       return;
     }
     // On-screen keyboards: Enter is a new line; the send button sends.
