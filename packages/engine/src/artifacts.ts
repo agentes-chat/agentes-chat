@@ -994,9 +994,20 @@ export async function readersSee(db: Executor, ids: string[], channelId: string 
   return new Set(rows.map((r) => r.id));
 }
 
-/** One an agent hands on as every member's (`ToolContext.everyMember`): not a confidential thread's, as its messages. */
+/**
+ * One an agent hands on as every member's (`ToolContext.everyMember`): not a confidential thread's, as its messages.
+ * The file may not know its thread: one attached on the web, or to the thread's first message, has none. The messages
+ * that carry it say so, as `confidential-prune.ts` reads them.
+ */
 const fileToHandOnSql = () =>
-  and(fileForEveryoneSql(), not(confidentialThreadSql(artifactCol("org_id"), artifactCol("thread_id")))) as SQL;
+  and(
+    fileForEveryoneSql(),
+    not(confidentialThreadSql(artifactCol("org_id"), artifactCol("thread_id"))),
+    sql`not exists (select 1 from ${schema.confidentialThreads} ct join ${schema.messages} cm on cm.org_id = ct.org_id
+      and cm.channel_id = ct.channel_id and (cm.id = ct.root_message_id or cm.thread_id = ct.root_message_id)
+      where ct.org_id = ${artifactCol("org_id")}
+        and cm.meta->'artifacts' @> jsonb_build_array(jsonb_build_object('id', ${artifactCol("id")}::text)))`,
+  ) as SQL;
 
 /**
  * Of these files, those an agent hands on as every member's (`fileToHandOnSql`): none is in the trash, which only who

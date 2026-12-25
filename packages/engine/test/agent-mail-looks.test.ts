@@ -241,8 +241,18 @@ async function things(room: string): Promise<Things> {
   await file("keptSome", { share: "people", shareUserIds: [f.owner.id], agentViewIds: [f.agent.id] });
   await file("keptOwn", {}, agent);
   await file("keptDeleted", { share: "everyone" });
-  const { id: root } = await postPersonMessage(f, f.owner.id, orgId, f.general.id, { body: "The board's numbers" });
-  await file("keptConfidential", { channelId: f.general.id, threadId: root });
+  await file("keptConfidential", { channelId: f.general.id });
+  // As the web attaches them, and any app to a thread's first message: the file doesn't know its thread.
+  await file("keptConfidentialRoot", { channelId: f.general.id });
+  await file("keptConfidentialReply", { channelId: f.general.id });
+  const carrying = (label: string) => ({ meta: { artifacts: [{ id: out.file[label] }] } });
+  const at = { orgId, channelId: f.general.id, author: { type: "person", userId: f.owner.id } } as const;
+  const { id: root } = await insertMessage(db, { ...at, body: "The numbers", ...carrying("keptConfidentialRoot") });
+  await insertMessage(db, { ...at, threadId: root, body: "And these", ...carrying("keptConfidentialReply") });
+  await db
+    .update(artifacts)
+    .set({ threadId: root })
+    .where(eq(artifacts.id, out.file.keptConfidential ?? ""));
   await file("keptClosed", { share: "everyone", agentBase: "none" });
 
   const memory = async (label: string, more: Partial<Parameters<typeof insertContextItem>[1]> = {}) => {
