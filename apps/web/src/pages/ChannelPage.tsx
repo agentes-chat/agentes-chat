@@ -61,6 +61,7 @@ import {
   sendHelpers,
   TYPING_LINGER_MS,
   typingIn,
+  UNTYPED,
   useAddChannelMember,
   useAgentGroups,
   useAgentSkills,
@@ -3408,7 +3409,7 @@ function ChannelView({
       setDraft((now) => joinDrafts(local.body, now));
       composer.current?.focus();
     },
-    resend: (body) => send(body),
+    resend: (body) => send(body, null, UNTYPED),
     focusComposer: () => composer.current?.focus(),
     fillComposer: (text) => {
       setDraft(text);

@@ -3,6 +3,7 @@ import {
   type Approval,
   type Member,
   sendHelpers,
+  UNTYPED,
   useAgents,
   useApprovals,
   useApprovalsDeciding,
@@ -876,7 +877,7 @@ export function AskAgentButton({
       disabled={post.isPending || post.isSuccess}
       onClick={(e) => {
         e.stopPropagation();
-        sendHelpers(post).send(body, request.threadId);
+        sendHelpers(post).send(body, request.threadId, UNTYPED);
       }}
     >
       {children}

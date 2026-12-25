@@ -350,7 +350,10 @@ function SettingsRow({
       icon="refresh"
       loading={redo.isPending}
       onClick={() =>
-        redo.mutate({ agentId: proposer.id, body: t("rightHand.card.redoMessage", g) }, { onError: failed })
+        redo.mutate(
+          { agentId: proposer.id, body: t("rightHand.card.redoMessage", g), untyped: true },
+          { onError: failed },
+        )
       }
     >
       {t("rightHand.card.redo")}

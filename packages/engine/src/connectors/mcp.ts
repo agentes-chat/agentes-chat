@@ -30,7 +30,7 @@ import { MODEL_IMAGE_BYTES, sniffModelImage } from "../avatars";
 import { caches } from "../cache";
 import { CONFIDENTIAL_META_KEY } from "../confidential";
 import { connectorKeyOf } from "../connector-usage";
-import { askedToPost, ownPostFiles } from "../context/asked-to-do";
+import { askedToPost, ownPostFiles, stillAsked } from "../context/asked-to-do";
 import { signJwtHs256 } from "../crypto";
 import { openForModel } from "../file-reader";
 import { cutText, formatBytes, valueAtPath } from "../format";
@@ -73,7 +73,7 @@ import {
 } from "./custom";
 import { auditLabel, personalTool, usableConnections } from "./personal";
 import { applyToolPins } from "./pins";
-import { type ComposioWay, composioAction, composioToolName, presetForServer } from "./presets";
+import { type ComposioWay, composioAction, presetForServer } from "./presets";
 import type { McpServerInfo } from "./server-icon";
 
 /** `connectorMediaLinks`: a link to one version of a Drive file, or null when the internet can't reach this server. */
@@ -908,6 +908,8 @@ export function createConnectorToolSource(
       const setToAsk = access === "approval" && row.confirmedAt !== null;
       // A step that holds a post makes the workspace's files public, so with one it asks whatever its level.
       const holdsPost = media !== null;
+      const posts = !setToAsk && (holdsPost || (slug !== null && SCHEDULED_POSTS.has(slug)));
+      const publishes = slug ? composio?.way.publishes?.[slug] : undefined;
       const filesOf = (input: Record<string, unknown>) => postFiles.flatMap((arg) => driveIdsOf(input[arg]));
       const built: ToolDefinition = {
         name: exposedToolName(prefix, tool.name),
@@ -926,11 +928,21 @@ export function createConnectorToolSource(
         sensitive: sensitive || holdsPost,
         // Its exact call may be approved ahead, except a tool that runs whatever its input says.
         ahead: !COMPOSIO_ANY_ACTION.has(tool.name),
-        ...(!setToAsk && (holdsPost || (slug && SCHEDULED_POSTS.has(slug))) ? { posts: true as const } : {}),
-        ...(slug && composio?.way.publishes?.[slug] ? { keptFor: composio.way.publishes[slug] } : {}),
+        ...(posts ? { posts: true as const } : {}),
+        ...(publishes ? { keptFor: publishes.keptFor } : {}),
         ...(holdsPost
+          ? { ownFiles: (input: Record<string, unknown>, person: string) => ownPostFiles(ctx, person, filesOf(input)) }
+          : {}),
+        ...(composio && posts && deps.askedMeansApproved
           ? {
-              ownFiles: (input: Record<string, unknown>, creator: string) => ownPostFiles(ctx, creator, filesOf(input)),
+              stillAsked: (input, when) =>
+                stillAsked(deps.judge, ctx, {
+                  connectionId: connection.id,
+                  app: composio.preset.label,
+                  input,
+                  prepared: publishes ? String(input[publishes.id] ?? "") || null : null,
+                  ...when,
+                }),
             }
           : {}),
         ...(composio && holdsPost && !setToAsk
@@ -948,9 +960,6 @@ export function createConnectorToolSource(
                   input,
                   files,
                   fileArgs: postFiles,
-                  steps: Object.keys(composio.way.posts ?? {}).map((step) =>
-                    exposedToolName(prefix, composioToolName(composio.way, step)),
-                  ),
                 });
               },
             }

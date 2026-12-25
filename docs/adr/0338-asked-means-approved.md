@@ -31,9 +31,10 @@ If they asked for it, it gets done. A card opens only for what they didn't say.
    - the agent asks only for what is risky, and nobody set this step to ask on the connection;
    - a person typed the request to this agent, decides its approvals, and nobody else wrote into the run. Not work
      passed on by another agent, a relayed message, a confidential thread or an outside meeting;
-   - nobody refused or took back a card for this app in the same request, and none of its posts waits on one;
-   - one order is one post: the request that freed one asks for the next, unless the call did nothing. An order more
-     than a day old frees none;
+   - every message of the request is in that person's own words (see "What counts as typed");
+   - nobody refused or took back a card for this app in the same request, and no card of it holds a post;
+   - one order is one post, on whatever account: the request that freed one asks for the next, and so does another run
+     the same message was written into, unless the call did nothing. An order more than a day old frees none;
    - every file was put here by that person or made by this agent. An uploaded file is always marked untrusted, so
      where it came from is read in what the server wrote of it: a file the agent saved from an email, a site or an app,
      and one with the same bytes as anyone else's, isn't theirs;
@@ -47,7 +48,10 @@ If they asked for it, it gets done. A card opens only for what they didn't say.
    agent's reason or anyone else's words. It passes at 0.8. No answer in 5 seconds, an error, no model, or more than
    8,000 characters of words (never cut: a "wait" could be in the part left out) opens the card.
    A step that asked nobody before, a carousel's, asks the same way once it takes the workspace's files, whatever level
-   it was saved at. Only a person who sets the step to ask changes that, and it asks every time.
+   it was saved at. Only a person who sets the step to ask changes that, and it asks every time. With no file of the
+   workspace in it, a carousel of public addresses asks nobody, as before this decision, and so nobody is asked when
+   the step that publishes it is set for later: what it shows is on the internet already, and its post can be undone
+   until its time.
 4. **The question sits on the step that shows the post**, not on the one that publishes it, which carries only an id.
    So where a card is needed there is one, and it shows the text and the files.
 5. **Setting a post for later asks only where posting it now would** (`SCHEDULED_POSTS`), and only when the person who
@@ -58,16 +62,48 @@ If they asked for it, it gets done. A card opens only for what they didn't say.
 6. **One line with Undo** says what was set, in the reply, until it goes out. Undo takes back the stored action, and its
    one-off with it. Moved, changed or canceled anywhere, the line closes. Its run always tells how it went, a failure
    too: no card is left to hold that.
-7. **For a day too far for a prepared post** (it waits a day at most), the step that prepares it is what is set for
+7. **A later "wait" always counts.** Whatever the person wrote after the order, in its conversations and their threads,
+   in their direct conversation with the agent or wherever they named it, goes to a second question
+   (`POST_TAKEN_BACK`): may it hold, stop or change this post? It is asked when the post is prepared, when it is
+   published (any run of the agent may do that), when it is set for later, and again at its time. Under 0.8 that it may
+   go, with no judge, or with any of it in a confidential thread, a card opens then: a post set for later doesn't go out
+   on a "don't post it" its agent never acted on, and can be approved from that card. Nothing written since asks nobody
+   anything. This question can only stop, so here everything under their name counts, whoever worded it. What others
+   worded is read apart, so it never lets go of a post the person held.
+8. **For a day too far for a prepared post** (it waits a day at most), the step that prepares it is what is set for
    later, whole: the same call, judged the same way, and its run publishes it. Setting the publishing step for later
    than that is refused.
-8. **An agent never lets a routine prepare posts by itself** (`own_actions`): that is a standing yes to any text and any
+9. **An agent never lets a routine prepare posts by itself** (`own_actions`): that is a standing yes to any text and any
    file, and the judge gives none. A person gives it, on the first run's card or the routine's page. Then its files must
    still be that person's or the agent's; its text is what they let it write.
-9. `ASKED_MEANS_APPROVED` (on by default) brings the cards back when off. Files by id stay: they use no judgment.
+10. **A saved "always approve" covers the action, never anyone's files.** A rule, on or off this switch, covers a call
+   with files only when each is the agent's or of who the run works for; else it asks, with nothing to keep for good.
+11. `ASKED_MEANS_APPROVED` (on by default) brings the cards back when off. Files by id stay: they use no judgment.
 
 The judge lifts one card, once. It can't lift a refusal, change a level or keep a rule. Each call that went without its
 card is in the audit log with who asked and how sure the judge was.
+
+## What counts as typed
+
+One rule, `wordsOf` in `message-origin.ts`, for every message under a person's name:
+
+| Message | Their words |
+| --- | --- |
+| Typed in our apps, in their linked outside chat, or sent through a connection holding `manage` | All of it |
+| Recorded | What they said, and what they typed beside it; never our line for a recording with no words made out |
+| With quoted lines | The rest; the quoted lines only tell what it points to, as what the agent showed does |
+| An option picked on a card or a question | Told to the judge as an option the agent wrote, which answers its question alone. Its links aren't theirs |
+| Written on a card instead of picking | All they wrote |
+| A card, or a question's option, written after its agent read outside | None: the card opens |
+| A block's proposal sent back | None: the card opens |
+| Someone else's message passed on | Their comment, but what it is about is unknown: the card opens |
+| A ready answer, a button's request, a card's draft, a retry, the words that open a suggested code session (`meta.untyped`) | None: the card opens |
+| A task's comment through a connection without `manage`, a word to a coding app | None: the card opens |
+| Relayed (a script, an AI app that only sends, a forwarded outside chat) | None: the card opens |
+| Written by the server in their name (a routine's text, a task's start, a thread's title, "joined") | None, and no later word either |
+
+What fills the composer (a skill picked with `/`, by its name alone; a first task) is theirs once they send it. No app
+edits a message; a deleted one counts for nothing.
 
 ## Why not
 
@@ -79,6 +115,9 @@ card is in the audit log with who asked and how sure the judge was.
 
 ## Consequences
 
+- The apps say when a button sends words nobody typed (`untyped`). An app from before that sends them as typed.
+- What a person says out loud in a call with the agent is no order and no hold here.
+- A message to a colleague that sounds like a hold can open a card for nothing.
 - A request for several posts asks from the second on, and so does a carousel whose pictures are prepared one by one.
 - With no Jev key and no small model, one card per post stays; the links' cards and the scheduling card still go away.
 - A server the internet can't reach can't hand files to Instagram, and says so.

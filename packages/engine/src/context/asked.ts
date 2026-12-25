@@ -143,19 +143,17 @@ export async function answeredProposal(
     : { body: "", quoted: false, outside: false };
 }
 
-const typedBy = (orgId: string, person: string) =>
-  and(eq(messages.orgId, orgId), eq(messages.authorUserId, person), ownTypedSql());
-
 /**
- * What `person` typed for this run, message by message: the one at the root of its chain (`root`, null when they didn't
- * type it), what they wrote into it while it worked, and the questions they answered in it. Null with no such message.
+ * What `person` typed for this run (`ownTyped`, ADR 0250): the message at the root of its chain, what they wrote into
+ * it while it worked, and the questions they answered in it. Null when they typed none of it: a routine's work, a
+ * colleague's request, a message that came through a token or a bridge.
  */
-export async function requestOf(ctx: Pick<Ctx, "db" | "orgId" | "runId">, person: string) {
+export async function typedFor(ctx: Ctx, person: string): Promise<Said | null> {
   const chain = ctx.runId ? await runChain(ctx.db, ctx.orgId, ctx.runId) : null;
   if (!chain?.rootMessageId) return null;
-  const { rootMessageId, runIds, agentIds } = chain;
-  const theirs = typedBy(ctx.orgId, person);
-  const columns = { id: messages.id, body: ownBodySql(), meta: messages.meta, createdAt: messages.createdAt };
+  const { rootMessageId, runIds } = chain;
+  const theirs = and(eq(messages.orgId, ctx.orgId), eq(messages.authorUserId, person), ownTypedSql());
+  const columns = { body: ownBodySql(), meta: messages.meta, createdAt: messages.createdAt };
   const [root] = await ctx.db
     .select(columns)
     .from(messages)
@@ -179,7 +177,7 @@ export async function requestOf(ctx: Pick<Ctx, "db" | "orgId" | "runId">, person
         .orderBy(messages.createdAt)
     : [];
   const answers = await ctx.db
-    .select({ question: agentQuestions.text, answer: agentQuestions.answer, at: agentQuestions.answeredAt })
+    .select({ question: agentQuestions.text, answer: agentQuestions.answer })
     .from(agentQuestions)
     .where(
       and(
@@ -189,19 +187,8 @@ export async function requestOf(ctx: Pick<Ctx, "db" | "orgId" | "runId">, person
         eq(agentQuestions.answeredByUserId, person),
       ),
     );
-  return { rootMessageId, runIds, agentIds, root: root ?? null, added, answered: answers.filter((a) => a.answer) };
-}
-
-/**
- * What `person` typed for this run (`ownTyped`, ADR 0250): the message at the root of its chain, what they wrote into
- * it while it worked, and the questions they answered in it. Null when they typed none of it: a routine's work, a
- * colleague's request, a message that came through a token or a bridge.
- */
-export async function typedFor(ctx: Ctx, person: string): Promise<Said | null> {
-  const request = await requestOf(ctx, person);
-  if (!request) return null;
-  const { rootMessageId, root, added, answered } = request;
   // The agent wrote the questions: they only tell what an answer refers to, so an address in one is not the person's.
+  const answered = answers.filter((a) => a.answer);
   const onCards = [...(root ? [root] : []), ...added].flatMap((m) => cardReplyOf(m.meta)?.answers ?? []);
   const typed = [
     ...(root ? [saidText(root)] : []),
@@ -217,7 +204,7 @@ export async function typedFor(ctx: Ctx, person: string): Promise<Said | null> {
     .from(messages)
     .where(
       and(
-        typedBy(ctx.orgId, person),
+        theirs,
         eq(messages.channelId, ctx.channelId),
         isNull(messages.deletedAt),
         lt(messages.createdAt, root?.createdAt ?? new Date()),

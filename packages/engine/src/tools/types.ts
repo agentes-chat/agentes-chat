@@ -57,6 +57,8 @@ export type UnlistedWhy = "sign_in" | "github_app" | "unreachable";
 export interface AskedAlready {
   sure: number;
   release(): Promise<void>;
+  /** Hears what the call answered, once it is done: what publishes it later asks about their words again. */
+  prepared?(result: string): Promise<void>;
 }
 
 /** Who is calling a tool: always an agent inside a run. */
@@ -369,9 +371,19 @@ export interface ToolDefinition {
   /** It publishes something the service keeps only this long (ms): never set for a time further away. */
   keptFor?: number;
   /**
-   * Whether a routine's run may make this call with no card as far as its files go: each is `creator`'s or this agent's.
+   * For a post nobody was asked about: whether it may still go out, its person having written nothing since that holds
+   * or changes it (`stillAsked`, in `context/asked-to-do.ts`). `set`: whose order one set for later was, at its time.
+   * `goesOut`: when it will, if not now.
    */
-  ownFiles?(input: Record<string, unknown>, creator: string): Promise<boolean>;
+  stillAsked?(
+    input: Record<string, unknown>,
+    when?: { goesOut?: Date; set?: { runId: string; person: string; at: Date } },
+  ): Promise<false | Pick<AskedAlready, "prepared">>;
+  /**
+   * Whether a saved yes (a rule, a routine's own actions) covers this call as far as its files go: each is `person`'s,
+   * who the run works for, or this agent's.
+   */
+  ownFiles?(input: Record<string, unknown>, person: string): Promise<boolean>;
   /** Human summary of a call, for approval cards. `whole`: for one to read first, so nothing of it is left out. */
   describe?(input: Record<string, unknown>, whole?: boolean): { title: string; detail?: string };
   /**

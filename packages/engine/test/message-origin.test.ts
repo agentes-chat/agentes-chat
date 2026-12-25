@@ -13,7 +13,7 @@ import {
 } from "../src";
 import { codingRequestTexts } from "../src/coding/project-request";
 import { typedFor } from "../src/context/asked";
-import { appWordsMeta, asksAsPersonSql, ownBody, ownBodySql } from "../src/message-origin";
+import { appWordsMeta, asksAsPersonSql, ownBody, ownBodySql, wordsOf } from "../src/message-origin";
 import { carriesOutside, personWords, unaskedDestination } from "../src/outside";
 import { personBehindCall, triggerPerson, typedPersonBehindCall } from "../src/requester";
 import { sendHeldToDm } from "../src/wiki-dm";
@@ -433,4 +433,40 @@ describe("only what a person typed in our apps is their own words (ADR 0250)", (
     );
     expect(text(MANAGED)).not.toContain("Not typed in agentes.chat");
   });
+});
+
+test("what they typed in a message, apart from what it quotes, picks, passes on or was given to send", () => {
+  const words = (body: string, meta: Record<string, unknown> = {}, origin: "app" | "mcp" | "surface" = "app") =>
+    wordsOf({ authorType: "person", origin, meta, body });
+  expect(words("post it")).toEqual({ typed: "post it", quoted: "", answers: [], others: false });
+  expect(words("> the first\n>second\n\nthis one", { quotes: [] })).toMatchObject({
+    typed: expect.stringMatching(/^\s*this one$/),
+    quoted: "the first\nsecond",
+  });
+  // Said out loud is said; with no words made out, the body is ours.
+  const voice = { clipId: "c", durationMs: 900, peaks: [] };
+  expect(words("post it at six", { voice }).typed).toBe("post it at six");
+  expect(words("caption\n\n(voice message)", { voice: { ...voice, text: "caption", unheard: true } }).typed).toBe(
+    "caption",
+  );
+  expect(words("(voice message)", { voice: { ...voice, noWords: true } }).typed).toBe("");
+  const answers = [
+    { question: "Which?", answer: "The first" },
+    { question: "When?", answer: "at six" },
+  ];
+  const reply = { id: "x", title: "Post", answers, others: [null, "at six"] };
+  const both = { typed: "at six", quoted: "", answers: [{ ...answers[0], picked: true as const }, answers[1]] };
+  expect(words("Which? The first\nWhen? at six", { choiceReply: reply })).toEqual({ ...both, others: false } as never);
+  expect(words("…", { choiceReply: { ...reply, outside: true } }).others).toBe(true);
+  // A comment on what they pass on is theirs, and what it is about isn't.
+  expect(words("post this", { forwarded: { body: "Sale" } })).toMatchObject({ typed: "post this", others: true });
+  for (const meta of [
+    { blockReply: { id: "x" } },
+    { untyped: true },
+    { codingReply: { id: "x" } },
+    { readOutside: true },
+  ])
+    expect(words("post it", meta)).toEqual({ typed: "", quoted: "", answers: [], others: true });
+  expect(words("post it", {}, "mcp").others).toBe(true);
+  expect(words("post it", { ownWords: true }, "surface").typed).toBe("post it");
 });
