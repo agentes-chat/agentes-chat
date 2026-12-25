@@ -370,9 +370,10 @@ export function look(closed = false, under: Element[] = []) {
     for (const root of roots()) {
       if (text.length >= limit) break;
       const from = root instanceof Document ? (root.body ?? root.documentElement) : root;
-      text += `${text ? "\n" : ""}${plainText(from, limit - text.length, controls ? "" : `,${NAMES}`)}`;
+      const own = plainText(from, limit - text.length, controls ? "" : `,${NAMES}`);
+      if (own) text += `${text ? "\n" : ""}${own}`;
     }
-    return text.trim();
+    return text;
   }
 
   /** What a button shows that its name doesn't say, as one called “Edit caption 3” with the words of that caption on it. */
