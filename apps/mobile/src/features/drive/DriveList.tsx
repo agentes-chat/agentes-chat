@@ -6,7 +6,7 @@ import { useTranslation } from "react-i18next";
 import { StyleSheet, View } from "react-native";
 import Animated from "react-native-reanimated";
 import { PAGE_X, SectionHeader, STRIP_GAP, usePulse, useReducedMotion } from "@/ui";
-import { CLOSES_UP, FADE_OUT } from "@/ui/entrances";
+import { FADE_IN_LATE, FADE_OUT, MOVES_WITH } from "@/ui/entrances";
 import { SPACE } from "@/ui/rhythm";
 import { useColors, useOverTime } from "../shared/hooks";
 import { useCardGrid } from "./card-grid";
@@ -34,7 +34,8 @@ function monthName(locale: string, year: number, month: number, withYear: boolea
 /**
  * The Drive's files, in their order, as Conversas' own rows or as cards side by side: under the day they changed, under
  * what they are, or by name with nothing over them. A file that changes goes to its new place, one that leaves lets
- * the others close up.
+ * the others close up, and one that comes among them (a type's files from the other folders, once the server says
+ * them) shows after they made room for it.
  */
 export function DriveList({
   files,
@@ -56,7 +57,7 @@ export function DriveList({
   const today = useOverTime(dayOf, Object.is);
   const sections = useMemo(() => driveSections(files, order, new Date(today)), [files, order, today]);
   const { width, gap } = useCardGrid(STRIP_GAP);
-  const moves = useReducedMotion() ? null : { exiting: FADE_OUT, layout: CLOSES_UP };
+  const moves = useReducedMotion() ? null : { entering: FADE_IN_LATE, exiting: FADE_OUT, layout: MOVES_WITH };
   let place = 0;
   const motion = () => (place++ < MOVING ? moves : null);
   const word = (label: DriveSectionLabel) => {

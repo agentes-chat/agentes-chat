@@ -2,8 +2,6 @@ import type { ComponentProps, ComponentRef, ReactNode, RefObject } from "react";
 import { useCallback, useEffect, useState } from "react";
 import { StyleSheet, View } from "react-native";
 import Animated, {
-  FadeIn,
-  FadeOut,
   LayoutAnimationConfig,
   LinearTransition,
   useAnimatedStyle,
@@ -31,7 +29,7 @@ import {
   useReducedMotion,
   useTheme,
 } from "@/ui";
-import { FADE_IN, FADE_OUT } from "@/ui/entrances";
+import { FADE_IN_LATE, FADE_OUT } from "@/ui/entrances";
 import { heldTouch } from "@/ui/held-touch";
 import { HAS_SYSTEM_MENU, type MenuSymbol, SystemMenu, SystemMenuActions } from "@/ui/SystemMenu";
 import { useColors } from "../shared/hooks";
@@ -96,7 +94,10 @@ export function LandRow({
   fresh?: boolean;
   index?: number;
   moves?: boolean;
-  /** It stands under a heading that folds, beside it in the list: it fades in as that opens and out as it closes. */
+  /**
+   * It stands under a heading that folds, beside it in the list: as that opens it fades in, once what was under the
+   * heading has made room, and out as it closes.
+   */
   folds?: boolean;
   /** The conversation's key while it carries an unread mark, or `WORDS`: what the hint over the list finds. */
   unread?: Unread | null;
@@ -113,7 +114,7 @@ export function LandRow({
   if (comes && !lands) setLands(true);
   const motions = {
     layout: moves && !reduced ? LIST_MOVE : undefined,
-    ...(folds && !reduced ? { entering: FADE_IN, exiting: FADE_OUT } : {}),
+    ...(folds && !reduced ? { entering: FADE_IN_LATE, exiting: FADE_OUT } : {}),
   };
   if (lands)
     return (
@@ -316,8 +317,8 @@ export function CollapsibleSection({
     // The section travels when one above it closes or opens, instead of jumping there.
     <Animated.View layout={reduced ? undefined : LIST_MOVE}>
       {bare && !collapsed ? null : header}
-      {/* Opened while the list shows, its rows fade in; open when the list mounts, they just show. Closed, they fade
-          out where they were while what is under the section comes up. Going with the section itself (another workspace
+      {/* Opened while the list shows, its rows fade in once what was there has gone down; open when the list mounts, they
+          just show. Closed, they fade out where they were while what is under the section comes up. Going with the section itself (another workspace
           comes) they go at once: left fading, they stood over the new one's list. Always one child: several get a
           wrapper each, and a row left alone was drawn all over. */}
       {children === undefined ? null : (
@@ -325,10 +326,7 @@ export function CollapsibleSection({
           {collapsed ? (
             <View>{kept}</View>
           ) : (
-            <Animated.View
-              entering={reduced ? undefined : FadeIn.duration(160)}
-              exiting={reduced ? undefined : FadeOut.duration(150)}
-            >
+            <Animated.View entering={reduced ? undefined : FADE_IN_LATE} exiting={reduced ? undefined : FADE_OUT}>
               {children}
             </Animated.View>
           )}
