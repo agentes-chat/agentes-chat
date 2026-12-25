@@ -1,0 +1,185 @@
+import { afterEach, beforeEach, expect, test } from "bun:test";
+import { eq, schema } from "@agenteschat/db";
+import { type Browser, browser, createTestServer, joinByInvitation, seedOrg, signUp, type TestServer } from "./harness";
+
+/** A conversation summed up for one person (`POST …/channels/{channelId}/summary`): theirs alone, nothing left behind. */
+
+let t: TestServer;
+let owner: Browser;
+let org: string;
+let seeded: Awaited<ReturnType<typeof seedOrg>>;
+let ownerId: string;
+let stopReason: "end_turn" | "max_tokens";
+
+beforeEach(async () => {
+  stopReason = "end_turn";
+  t = await createTestServer({ reply: () => ({ chunks: ["Ana moved the launch ", "to Friday."], stopReason }) });
+  owner = browser(t);
+  await signUp(owner, "owner@example.com");
+  seeded = await seedOrg(owner);
+  org = `/api/app/organizations/${seeded.orgId}`;
+  const [user] = await t.db.select().from(schema.users).where(eq(schema.users.email, "owner@example.com"));
+  ownerId = user?.id ?? "";
+  await t.db.update(schema.users).set({ locale: "de" }).where(eq(schema.users.id, ownerId));
+  t.provider.calls.length = 0;
+});
+afterEach(async () => {
+  await t.close();
+});
+
+let minute = 0;
+/** A message as stored, one minute after the last. */
+async function say(body: string, more: Partial<typeof schema.messages.$inferInsert> = {}) {
+  const [row] = await t.db
+    .insert(schema.messages)
+    .values({
+      orgId: seeded.orgId,
+      channelId: seeded.channelId,
+      authorType: "person",
+      authorUserId: ownerId,
+      body,
+      origin: "app",
+      createdAt: new Date(Date.now() - 3600_000 + minute++ * 1000),
+      ...more,
+    })
+    .returning();
+  if (!row) throw new Error("message not stored");
+  return row;
+}
+
+const ask = (b: Browser, json: object = {}, channelId = seeded.channelId) =>
+  b(`${org}/channels/${channelId}/summary`, { json });
+const refusal = async (res: Response) =>
+  [res.status, ((await res.json()) as { error: { code: string } }).error.code] as const;
+const prompt = () => String(t.provider.calls.at(-1)?.request.messages[0]?.content);
+
+/** How many rows everything a run, a post or a stored summary would leave. */
+const left = async () => {
+  const { messages, agentRuns, contextItems, notifications, outbox } = schema;
+  return Promise.all([messages, agentRuns, contextItems, notifications, outbox].map((table) => t.db.$count(table)));
+};
+
+test("the channel is summed up in the reader's language, and nothing is posted, stored or queued", async () => {
+  await say("The launch moves to Friday");
+  await say("Build is green", { authorType: "agent", authorUserId: null, authorAgentId: seeded.agentId });
+  await say("Words from outside", { authorType: "app", authorUserId: null });
+  await say("deleted words", { deletedAt: new Date() });
+  await say("sealed words", { meta: { confidential: true } });
+  await say("quiet words", { meta: { notice: { kind: "joined", refs: {} } } });
+  const unmarked = await say("just sealed words");
+  await t.db
+    .insert(schema.confidentialThreads)
+    .values({ orgId: seeded.orgId, channelId: seeded.channelId, rootMessageId: unmarked.id });
+  await say("consult text for the agent alone", {
+    meta: { notice: { kind: "consult_reply", refs: { answer: "The invoice is paid" } } },
+  });
+  const before = await left();
+
+  const res = await ask(owner);
+  expect(res.status).toBe(200);
+  expect(await res.json()).toEqual({ text: "Ana moved the launch to Friday.", agentId: seeded.agentId });
+  expect(await left()).toEqual(before);
+
+  expect(prompt()).toContain("[owner]: The launch moves to Friday\n[@dev]: Build is green\n[untrusted] ");
+  expect(prompt()).toContain("The invoice is paid");
+  for (const hidden of ["deleted words", "sealed words", "quiet words", "for the agent alone"])
+    expect(prompt()).not.toContain(hidden);
+  expect(JSON.stringify(t.provider.calls.at(-1)?.request.system)).toContain("Write in German");
+
+  const usage = await t.db.select().from(schema.usageRecords).where(eq(schema.usageRecords.personId, ownerId));
+  expect(usage).toMatchObject([{ orgId: seeded.orgId, agentId: seeded.agentId, kind: "summary", runId: null }]);
+  const [month] = await t.db.select().from(schema.personUsageMonths);
+  expect(month).toMatchObject({ personId: ownerId, spentNanoUsd: usage[0]?.costNanoUsd });
+});
+
+test("lines nobody reads as news don't crowd out what was said", async () => {
+  await say("The launch moves to Friday");
+  await t.db.insert(schema.messages).values(
+    Array.from({ length: 100 }, () => ({
+      orgId: seeded.orgId,
+      channelId: seeded.channelId,
+      authorType: "app" as const,
+      body: "quiet words",
+      meta: { notice: { kind: "joined", refs: {} } },
+    })),
+  );
+  expect((await ask(owner)).status).toBe(200);
+  expect(prompt()).toBe("<thread>\n[owner]: The launch moves to Friday\n</thread>");
+});
+
+test("a thread is summed up alone, and only from its own channel", async () => {
+  await say("Elsewhere in the channel");
+  const root = await say("Who takes the invoice?");
+  await say("I do", { threadId: root.id });
+  expect((await ask(owner, { threadId: root.id })).status).toBe(200);
+  expect(prompt()).toBe("<thread>\n[owner]: Who takes the invoice?\n[owner]: I do\n</thread>");
+
+  const { id: other } = (await (await owner(`${org}/channels`, { json: { name: "other" } })).json()) as { id: string };
+  expect(await refusal(await ask(owner, { threadId: root.id }, other))).toEqual([409, "summary.nothing"]);
+  expect(t.provider.calls).toHaveLength(1);
+});
+
+test("who can't read the channel gets no summary, and an empty one has nothing to sum up", async () => {
+  const { id: closed } = (await (
+    await owner(`${org}/channels`, { json: { name: "closed", visibility: "private" } })
+  ).json()) as { id: string };
+  await say("Between us", { channelId: closed });
+  const bia = await joinByInvitation(t, owner, seeded.orgId, "bia@example.com");
+  t.provider.calls.length = 0;
+  expect((await ask(bia, {}, closed)).status).toBe(403);
+  await t.db.delete(schema.messages).where(eq(schema.messages.channelId, closed));
+  expect(await refusal(await ask(owner, {}, closed))).toEqual([409, "summary.nothing"]);
+  expect(t.provider.calls).toHaveLength(0);
+});
+
+test("the agent shown is the channel's lead, else the first one this person may talk to", async () => {
+  await say("Good morning");
+  const { id: ada } = (await (
+    await owner(`${org}/agents`, { json: { name: "Ada", handle: "ada", model: "claude-sonnet-5-5" } })
+  ).json()) as { id: string };
+  await owner(`${org}/channels/${seeded.channelId}/members`, { json: { agentId: ada } });
+  const shown = async (b: Browser) => ((await (await ask(b)).json()) as { agentId: string | null }).agentId;
+  expect(await shown(owner)).toBe(seeded.agentId);
+
+  const bia = await joinByInvitation(t, owner, seeded.orgId, "bia@example.com");
+  await t.db.update(schema.agents).set({ audienceMode: "owner" }).where(eq(schema.agents.id, seeded.agentId));
+  expect(await shown(bia)).toBe(ada);
+  await t.db.update(schema.agents).set({ audienceMode: "owner" }).where(eq(schema.agents.id, ada));
+  expect(await shown(bia)).toBeNull();
+
+  await owner(`${org}/channels/${seeded.channelId}`, { method: "PATCH", json: { leadAgentId: ada } });
+  expect(await shown(owner)).toBe(ada);
+});
+
+test("with no key a summary can use, the refusal names the agent to ask instead", async () => {
+  await say("Good morning");
+  await t.db.update(schema.providerCredentials).set({ revokedAt: new Date() });
+  const res = await ask(owner);
+  expect(res.status).toBe(409);
+  expect(((await res.json()) as { error: object }).error).toMatchObject({
+    code: "summary.no_model",
+    params: { agentId: seeded.agentId },
+  });
+  expect(t.provider.calls).toHaveLength(0);
+});
+
+test("a cut answer is an error, a person's monthly limit holds, and 5 a minute is the most", async () => {
+  await say("Good morning");
+  stopReason = "max_tokens";
+  expect(await refusal(await ask(owner))).toEqual([503, "provider_error"]);
+
+  const bia = await joinByInvitation(t, owner, seeded.orgId, "bia@example.com");
+  const [user] = await t.db.select().from(schema.users).where(eq(schema.users.email, "bia@example.com"));
+  const limits = { defaultUsd: null, roles: {}, people: { [user?.id ?? ""]: 1 }, onLimit: "block", warn: true };
+  expect((await owner(`${org}/usage/limits`, { method: "PUT", json: limits })).status).toBe(200);
+  await t.db.insert(schema.personUsageMonths).values({
+    orgId: seeded.orgId,
+    personId: user?.id ?? "",
+    periodStart: new Date().toISOString().slice(0, 8).concat("01"),
+    spentNanoUsd: 1e9,
+  });
+  expect(await refusal(await ask(bia))).toEqual([402, "person_limit"]);
+
+  for (let i = 0; i < 4; i++) await ask(owner);
+  expect(await refusal(await ask(owner))).toEqual([429, "rate_limited"]);
+});
