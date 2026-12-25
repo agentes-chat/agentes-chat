@@ -50315,6 +50315,12 @@
   "audit.change.accentChanged": {
     "value": "Changed the workspace's accent color"
   },
+  "audit.change.publicLinkEnded": {
+    "value": "A file's public link was ended"
+  },
+  "audit.change.publicLinkRestored": {
+    "value": "A file can have a public link again"
+  },
   "audit.change.routineScriptUndone": {
     "value": "Sent a routine back to its agent"
   },
@@ -53168,8 +53174,11 @@
   "work.viewApproval": {
     "value": "View request"
   },
-  "work.openThread": {
-    "value": "Open thread"
+  "work.lastSaid": {
+    "value": "Last message · {{time}}"
+  },
+  "work.openConversation": {
+    "value": "Open conversation"
   },
   "work.plan": {
     "value": "The agent's plan"
@@ -60980,6 +60989,9 @@
   "publicLink.revoked": {
     "value": "Link revoked"
   },
+  "publicLink.ended": {
+    "value": "This file's public link was ended: {{reason}}"
+  },
   "publicLink.created": {
     "value": "Public link created"
   },
@@ -61012,6 +61024,48 @@
   },
   "publicLink.noPreview": {
     "value": "Download the file to open it on your device."
+  },
+  "publicLink.notice": {
+    "value": "Made by a user or an agent. Not verified by {{product}}."
+  },
+  "publicLink.report": {
+    "value": "Report"
+  },
+  "publicLink.home": {
+    "value": "Files and apps shared by people and agents who use {{product}}. They aren't verified by {{product}}."
+  },
+  "publicLink.reportTitle": {
+    "value": "Report a link"
+  },
+  "publicLink.reportWhat": {
+    "value": "What's wrong?"
+  },
+  "publicLink.reportReasons.deceptive": {
+    "value": "It pretends to be someone else or asks for passwords"
+  },
+  "publicLink.reportReasons.malware": {
+    "value": "It is harmful software"
+  },
+  "publicLink.reportReasons.illegal": {
+    "value": "It shows something illegal"
+  },
+  "publicLink.reportReasons.other": {
+    "value": "Something else"
+  },
+  "publicLink.reportLink": {
+    "value": "Link"
+  },
+  "publicLink.reportDetails": {
+    "value": "Details (optional)"
+  },
+  "publicLink.reportEmail": {
+    "value": "Your email (optional)"
+  },
+  "publicLink.reportSend": {
+    "value": "Send report"
+  },
+  "publicLink.reportSent": {
+    "value": "Thanks. We'll look at it."
   },
   "publicLink.permission": {
     "value": "Anyone can open “{{name}}” without signing in for {{minutes}} min. Files included · {{total}}"

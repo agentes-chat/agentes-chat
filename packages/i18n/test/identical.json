@@ -393,7 +393,8 @@
       "agentPage.voice.paces.normal",
       "agentEmail.folder.spam",
       "agentPage.tabs.email",
-      "settings.section.email"
+      "settings.section.email",
+      "publicLink.reportLink"
     ],
     "es": [
       "meetingInvite.answer.no",
@@ -1902,7 +1903,9 @@
       "agentEmail.folder.spam",
       "agentEmail.domain.field",
       "agentEmail.domain.records.name",
-      "agentEmail.domain.records.optional"
+      "agentEmail.domain.records.optional",
+      "publicLink.reportLink",
+      "publicLink.reportDetails"
     ],
     "it": [
       "meetingInvite.answer.no",
@@ -2361,7 +2364,8 @@
       "coding.session.files",
       "agentPage.tabs.email",
       "settings.section.email",
-      "agentEmail.folder.spam"
+      "agentEmail.folder.spam",
+      "publicLink.reportLink"
     ],
     "nl": [
       "call.voice.camera",
@@ -3126,7 +3130,8 @@
       "calendar.agents",
       "agentEmail.folder.spam",
       "agentEmail.folder.inbox",
-      "agentEmail.domain.records.type"
+      "agentEmail.domain.records.type",
+      "publicLink.reportLink"
     ],
     "ja": [
       "artifacts.versionShort",
@@ -4664,7 +4669,9 @@
       "usagePoster.agent",
       "usagePoster.receipt.agent",
       "routines.panel.model",
-      "agentEmail.folder.spam"
+      "routines.form.agent",
+      "agentEmail.folder.spam",
+      "publicLink.reportLink"
     ],
     "ru": [
       "artifacts.versionShort",
