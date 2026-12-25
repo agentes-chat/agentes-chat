@@ -3,47 +3,91 @@
  * as a map, may come to twice what it holds.
  */
 const DRAWN_MOST = 100_000;
-/** What an attribute points to in the file itself: `href="#a"`, `fill="url(#a)"`. */
-const REFERENCE = /(?:^\s*|url\(\s*["']?)#([^\s"')]+)/g;
-const decoded = (id: string) => {
+/** Steps to read the references of one drawing, and rounds to follow them: far more than an ordinary one takes. */
+const READ_MOST = 2_000_000;
+const ROUNDS_MOST = 1_000;
+/** Attributes that are an address, or what an animation gives one: a `#` anywhere in them may name a part. */
+const ADDRESS = /^(?:href|values|from|to|by)$/;
+/** In any other, only inside `url(…)`: elsewhere a `#` starts a color. */
+const IN_URL = /url\(\s*["']?\s*#/gi;
+
+const percentDecoded = (text: string) => {
   try {
-    return decodeURIComponent(id);
+    return decodeURIComponent(text);
   } catch {
     // A stray "%" is no escape.
-    return id;
+    return text;
   }
 };
+const cssDecoded = (text: string) =>
+  text.replace(/\\(?:([0-9a-f]{1,6})\s?|([\s\S]))/gi, (_, code: string | undefined, char: string) =>
+    code ? String.fromCodePoint(Math.min(Number.parseInt(code, 16), 0x10ffff)) : char,
+  );
 
 /**
- * Whether an SVG comes to more than a page can draw: a part used ten times by one that is itself used ten times, and so
- * on, is a few hundred bytes and billions of shapes, which the browser draws on the page's own thread.
+ * Whether an SVG may come to more than a page can draw: a part used ten times by one that is itself used ten times, and
+ * so on, is a few hundred bytes and billions of shapes, which the browser draws on the page's own thread.
+ *
+ * It never counts less than a browser draws, whatever way a reference is written: every part a `#` may name counts,
+ * and one that leads back to itself counts again at each round, though the browser leaves that use out.
  */
 export function drawsTooMuch(svg: string): boolean {
   // ponytail: a reference made in the drawing's own style sheet isn't followed; a page of its own would hold any.
-  if (!/href|url\(/.test(svg)) return false;
+  if (!/href|url\(|\\/i.test(svg)) return false;
   const root = new DOMParser().parseFromString(svg, "image/svg+xml").documentElement;
-  // The first of an id written twice, which is the one drawn.
-  const named = new Map(Array.from(root.querySelectorAll("[id]"), (el) => [el.id, el] as const).reverse());
-  const sizes = new Map<Element, number>();
-  const sizeOf = (el: Element): number => {
-    const known = sizes.get(el);
-    if (known !== undefined) return known;
-    // One that leads back to itself isn't drawn again there.
-    sizes.set(el, 0);
-    let size = 1;
-    for (const child of el.children) size += sizeOf(child);
-    for (const { value } of el.attributes)
-      for (const [, id = ""] of value.matchAll(REFERENCE)) {
-        const used = named.get(id) ?? named.get(decoded(id));
-        if (used) size += sizeOf(used);
-      }
-    sizes.set(el, size);
-    return size;
-  };
-  try {
-    return sizeOf(root) > Math.max(DRAWN_MOST, 2 * root.querySelectorAll("*").length);
-  } catch {
-    // Parts in parts past what this can follow.
-    return true;
+  const all = [root, ...root.querySelectorAll("*")];
+  const place = new Map(all.map((el, i) => [el, i]));
+  // The first element of an id written twice is the one drawn.
+  const named = new Map<string, number>();
+  for (const [i, el] of all.entries()) if (el.id && !named.has(el.id)) named.set(el.id, i);
+  if (named.size === 0) return false;
+  const lengths = [...new Set(Array.from(named.keys(), (id) => id.length))];
+  /** Where each element's own part of the document ends. */
+  const ends = new Int32Array(all.length);
+  for (let i = all.length - 1; i >= 0; i--) {
+    const last = all[i]?.lastElementChild;
+    ends[i] = last ? (ends[place.get(last) ?? i] ?? i) : i;
   }
+
+  /** The parts used, in the document's order, and how many come before each element. */
+  const uses: number[] = [];
+  const before = new Int32Array(all.length + 1);
+  let left = READ_MOST;
+  for (const [i, el] of all.entries()) {
+    before[i] = uses.length;
+    for (const { localName, value } of el.attributes) {
+      if (!/#|%23|\\/.test(value)) continue;
+      for (const text of new Set([value, percentDecoded(value), cssDecoded(value), percentDecoded(cssDecoded(value))]))
+        for (const { index, 0: opening } of text.matchAll(ADDRESS.test(localName) ? /#/g : IN_URL)) {
+          left -= lengths.length;
+          if (left < 0) return true;
+          const from = index + opening.length;
+          for (const length of lengths) {
+            const part = from + length <= text.length ? named.get(text.slice(from, from + length)) : undefined;
+            if (part !== undefined) uses.push(part);
+          }
+        }
+    }
+  }
+  before[all.length] = uses.length;
+  if (uses.length === 0) return false;
+
+  // What each part comes to when followed one level deep, then two: no drawing nests more levels than it has parts.
+  const parts = [...new Set(uses)];
+  const most = Math.max(DRAWN_MOST, 2 * all.length);
+  let sizes = new Map<number, number>();
+  for (let round = 0; round <= parts.length; round++) {
+    const sums = new Float64Array(uses.length + 1);
+    for (const [i, part] of uses.entries()) sums[i + 1] = (sums[i] ?? 0) + (sizes.get(part) ?? 0);
+    if (all.length + (sums[uses.length] ?? 0) > most || round === ROUNDS_MOST) return true;
+    const next = new Map(
+      parts.map((part) => {
+        const end = ends[part] ?? part;
+        return [part, end - part + 1 + (sums[before[end + 1] ?? 0] ?? 0) - (sums[before[part] ?? 0] ?? 0)];
+      }),
+    );
+    if (parts.every((part) => next.get(part) === sizes.get(part))) return false;
+    sizes = next;
+  }
+  return false;
 }

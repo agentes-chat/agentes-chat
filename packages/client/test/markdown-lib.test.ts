@@ -310,6 +310,7 @@ describe("long lines", () => {
     const picture = `[Logo](data:image/png;base64,${"iVBORw0KGgo".repeat(2_000)}==)`;
     expect(`!${picture} of the orchard`.match(INLINE)?.[4]).toBe(picture);
     expect("[a](data:image/png;base64,".repeat(4_000).match(INLINE)).toBeNull();
+    expect(`${"[".repeat(1_000)}a](data:image/png;base64,${"A".repeat(400_000)}`.match(INLINE)).toBeNull();
     // A line separator, as documents paste it, ends no line here.
     expect(parseMarkdown(`<details>${blank}x\u2028y`, { details: true })[0]?.type).toBe("details");
     expect(internalIds(`id${blank}x`)).toEqual([]);

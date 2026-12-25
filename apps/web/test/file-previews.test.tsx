@@ -174,16 +174,30 @@ test("a drawing of parts used by parts is never drawn past what a page can; an o
     "Não deu para mostrar a prévia. Baixe o arquivo para abrir.",
   );
   cleanup();
-  // The first element of an id written twice is the one drawn, and a reference may be written with escapes.
+  // However its parts are named: an id written twice, whose first element is drawn; escapes; characters that end an
+  // address elsewhere; each level leading back to the one above; an animation's address; a pattern filled with another.
   const parts = (id: string, more = "") => drawing(9).replaceAll('"#a', `"#${id}`).replace("</svg>", `${more}</svg>`);
   const again = Array.from({ length: 10 }, (_, i) => `<g id="a${i}"/>`).join("");
-  for (const crafted of [parts("a", again), parts("%61")]) {
+  const loops = drawing(9).replace(/<g id="a(\d)">/g, (g, n) => `${g}<use href="#a${Number(n) + 1}"/>`);
+  const patterns = drawing(9)
+    .replace(/<g id="(a\d)">/g, '<pattern id="$1">')
+    .replaceAll("</g>", "</pattern>")
+    .replace(/<use href="(#a\d)"\/>/g, "<rect style=\"fill:url('$1')\"/>");
+  for (const crafted of [
+    parts("a", again),
+    parts("%61"),
+    ...[")", " ", "&apos;", "("].map((c) => drawing(9).replaceAll('"a', `"l${c}`).replaceAll('"#a', `"#l${c}`)),
+    loops,
+    drawing(9).replace(/<use href="(#a\d)"\/>/g, '<use><set attributeName="href" to="$1"/></use>'),
+    patterns,
+    patterns.replaceAll("url('#a", "\\75rl('#\\61 "),
+  ]) {
     dialog = await opened("logo.svg", crafted, "image/svg+xml");
     expect(dialog.querySelector(".file-view--image img")).toBeNull();
     cleanup();
   }
-  // A map holds more than that by itself.
-  const map = `<svg xmlns="http://www.w3.org/2000/svg"><g id="pin"/><use href="#pin"/>${"<g/>".repeat(100_001)}</svg>`;
+  // A map holds more than that by itself, and colors name no part.
+  const map = `<svg xmlns="http://www.w3.org/2000/svg"><g id="pin"/><use href="#pin"/>${'<g fill="#pin"/>'.repeat(100_001)}</svg>`;
   dialog = await opened("map.svg", map, "image/svg+xml");
   expect(dialog.querySelector(".file-view--image img")).not.toBeNull();
   cleanup();
