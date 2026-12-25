@@ -34,7 +34,7 @@ import {
   SQL_READS,
   sqlReadsTarget,
 } from "../approval-rules";
-import { certificateTitle, takesCertificate } from "../approvals";
+import { certificatesNamed, certificateTitle } from "../approvals";
 import { type AgentOwnerFields, NO_OWNER, OWNER_COLUMNS } from "../audience";
 import {
   authorityOfRun,
@@ -1772,7 +1772,7 @@ export function createToolGateway(deps: {
       toolUseId,
       approved: true,
       ...(approval.decidedByUserId ? { approvedBy: approval.decidedByUserId, approvalId: approval.id } : {}),
-      ...(takesCertificate(approval) ? { certificateApproved: true } : {}),
+      certificatesApproved: certificatesNamed(approval),
     });
     /** The run's thread was confidential before this action ran (ADR 0190). */
     let locked = false;
@@ -2678,7 +2678,8 @@ export function createToolGateway(deps: {
               connectionId,
               params,
               actionHash: hash,
-              title: cutMarked(onCard(title ?? described.title), 300),
+              // A certificate's names every one it releases (`certificatesNamed`): whole.
+              title: title ? onCard(title) : cutMarked(onCard(described.title), 300),
               // An email is drawn as plain text, and what the card names is what is sent: word for word.
               detail: isOwnMail(tool) || tool.wholeDetail ? detail : cutMarked(onCard(detail), APPROVAL_DETAIL_CHARS),
               why: said,

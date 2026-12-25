@@ -511,8 +511,8 @@ export async function certificatesAsked(db: Executor, run: VaultRun, names: stri
  * person's own personal key shared with this agent goes with this one call: the card showed them the command whole,
  * its keys, and that approving lends their own. Nobody else's approval releases anyone's personal key. `byCard`: this
  * call came through a card, so calling again brings another (unset for a rule's call, a never-asking agent's, an MCP
- * server's): only then does a refusal point at one. `certificates`: the caller is a command, which takes them as files;
- * anywhere else a certificate's name finds nothing.
+ * server's): only then does a refusal point at one. `certificates`: the caller is a command, which takes them as files
+ * (a list: only these, the ones its card named); anywhere else a certificate's name finds nothing.
  */
 export async function releaseVaultKeys(
   deps: VaultDeps,
@@ -522,7 +522,7 @@ export async function releaseVaultKeys(
     approvedBy = null,
     byCard = false,
     certificates = false,
-  }: { approvedBy?: string | null; byCard?: boolean; certificates?: boolean } = {},
+  }: { approvedBy?: string | null; byCard?: boolean; certificates?: boolean | string[] } = {},
 ): Promise<VaultReleasedKey[]> {
   const wanted = [...new Set(names.map((n) => (typeof n === "string" ? n.trim() : "")))];
   if (wanted.length === 0) return [];
@@ -535,7 +535,10 @@ export async function releaseVaultKeys(
   }
   const person = await vaultPersonOfRun(deps.db, run);
   const place = await sharedPlaceOf(deps.db, run, null);
-  const state = await keysNamed(deps.db, run.orgId, wanted, certificates ? ["key", "certificate"] : ["key"]);
+  const found = await keysNamed(deps.db, run.orgId, wanted, certificates ? ["key", "certificate"] : ["key"]);
+  const goes = (item: ItemRow) =>
+    item.kind !== "certificate" || !Array.isArray(certificates) || certificates.includes(item.keyName ?? "");
+  const state = { ...found, items: found.items.filter(goes) };
   const approver =
     approvedBy && approvedBy !== person.personId ? await approverAsPerson(deps.db, run, approvedBy) : null;
   const out: VaultReleasedKey[] = [];

@@ -259,6 +259,9 @@ export const carriesFiles = (a: Pick<Approval, "tool" | "params">) =>
 export const certificateTitle = (names: string[]) => `Use the certificate ${names.join(", ")}`;
 export const takesCertificate = (a: Pick<Approval, "tool" | "title">) =>
   a.tool === RUN_CODE_TOOL && a.title.startsWith(certificateTitle([]));
+/** The certificates that card named: a yes to it releases these, and no other its command asks for. */
+export const certificatesNamed = (a: Pick<Approval, "tool" | "title">): string[] =>
+  takesCertificate(a) ? a.title.slice(certificateTitle([]).length).split(", ") : [];
 
 /** The longest reason a person gives with a decision. Mirror: `APPROVAL_REASON_MAX` in packages/client approval-card.ts. */
 export const APPROVAL_REASON_MAX = 1000;

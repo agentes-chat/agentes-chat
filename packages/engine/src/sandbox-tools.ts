@@ -985,7 +985,7 @@ export function createSandboxToolSource(
     const byCard = ctx.approvedBy !== undefined;
     const approvedBy = byCard && code.length <= VAULT_APPROVED_CODE_MAX ? (ctx.approvedBy ?? null) : null;
     // Looked for again now: what a name finds may have changed since the card, or be the approver's own.
-    const certificates = !byCard || ctx.certificateApproved === true;
+    const certificates = byCard ? (ctx.certificatesApproved ?? []) : true;
     const released = await releaseVaultKeys(vault, run, names, { approvedBy, byCard, certificates });
     if (released.some((k) => k.file) && status.protocol < CERTIFICATE_PROTOCOL)
       throw new Error(vaultUpdateText(status, "use a certificate from the Vault"));

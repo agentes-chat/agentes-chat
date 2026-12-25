@@ -931,6 +931,64 @@ test("a certificate goes only by a card that named it, whatever its name finds o
   expect(v.computer.opened).toEqual([v.opened]);
 });
 
+test("a card that named one certificate releases no other its command asks for", async () => {
+  const v = await withCertificate();
+  await v.level("always");
+  const certificate = { fileName: "other.pfx", file: v.file, password: "fake-other-password" };
+  const other = { kind: "certificate", title: "Other", keyName: "OTHER_SIGNING", certificate } as const;
+  /** `userId`'s run asks for both names, and the owner approves its card once `meanwhile` is done. */
+  const approved = async (userId: string, meanwhile = async () => {}) => {
+    const ctx = await v.runFor(userId);
+    const asked = await v.invoke(ctx, {
+      ...v.command,
+      code: `${v.command.code} # ${crypto.randomUUID()}`,
+      keys: ["ACME_SIGNING", "OTHER_SIGNING"],
+      why: "The release needs its installer signed with the company's certificate.",
+    });
+    if (asked?.type !== "approval") throw new Error("no approval");
+    expect(asked.approval.title).toBe("Use the certificate ACME_SIGNING");
+    await meanwhile();
+    const decided = { status: "approved" as const, decidedByUserId: f.owner.id, executedAt: null };
+    return f.tools?.executeApproved(ctx, { ...asked.approval, ...decided });
+  };
+  // The second name was a key's on the card, and is a certificate's by the time of the yes.
+  const key = await createVaultItem(v.vault, f.owner.id, f.org.id, {
+    ...{ kind: "key", scope: "team", title: "Other key", keyName: "OTHER_SIGNING", secret: "fake-key-value" },
+  });
+  let team = "";
+  const swapped = await approved(f.owner.id, async () => {
+    await deleteVaultItem(v.vault, f.owner.id, f.org.id, key.id);
+    team = (await createVaultItem(v.vault, f.owner.id, f.org.id, { ...other, scope: "team" })).id;
+  });
+  expect(swapped?.content).toContain("No key named OTHER_SIGNING");
+  // Or the run can use none by that name, and who approved has a certificate of their own.
+  await deleteVaultItem(v.vault, f.owner.id, f.org.id, team);
+  await createVaultItem(v.vault, f.owner.id, f.org.id, { ...other, scope: "personal" });
+  expect((await approved(v.bruno.id))?.isError).toBe(true);
+  expect(v.computer.calls.filter((c) => c.op === "exec")).toEqual([]);
+});
+
+test("a card names every certificate its command takes, however many and long, and releases them all", async () => {
+  const v = await withCertificate();
+  await v.level("always");
+  const names = Array.from({ length: 9 }, (_, i) => `${"SIGNING_".repeat(6)}${i}`);
+  for (const keyName of names) {
+    const certificate = { fileName: "acme-signing.pfx", file: v.file, password: "fake-cert-password" };
+    await createVaultItem(v.vault, f.owner.id, f.org.id, {
+      ...{ kind: "certificate", scope: "team", title: keyName, keyName, certificate },
+    });
+  }
+  const ctx = await v.runFor(f.owner.id);
+  const why = "The release needs its installer signed with the company's certificates.";
+  const asked = await v.invoke(ctx, { ...v.command, keys: names, why });
+  if (asked?.type !== "approval") throw new Error("no approval");
+  expect(asked.approval.title).toBe(`Use the certificate ${names.join(", ")}`);
+  const decided = { status: "approved" as const, decidedByUserId: f.owner.id, executedAt: null };
+  await f.tools?.executeApproved(ctx, { ...asked.approval, ...decided });
+  const exec = v.computer.calls.find((c): c is Extract<MachineRequest, { op: "exec" }> => c.op === "exec");
+  expect(exec?.vault?.keys.map((k) => k.name)).toEqual(names);
+});
+
 test("a certificate never goes to an older computer, nor beside a key that has its password's name", async () => {
   const v = await withCertificate();
   await v.level("never");
