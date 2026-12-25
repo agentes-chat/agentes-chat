@@ -1053,9 +1053,10 @@ export async function recordOldForwards(deps: MessageChangeDeps): Promise<number
         where not exists (select 1 from ${messageForwards} f where f.message_id = o.id) order by o.at`),
     ),
   );
+  const failed: unknown[] = [];
   for (const { org, id, at, source } of old) {
     const events = holdEvents(deps.pubsub);
-    const followed = await db.transaction(async (tx) => {
+    const tied = db.transaction(async (tx) => {
       // The original first, as its delete holds it: one that comes now waits, and finds the row.
       await tx
         .select({ id: messages.id })
@@ -1065,7 +1066,7 @@ export async function recordOldForwards(deps: MessageChangeDeps): Promise<number
       const [copy] = await tx
         .select()
         .from(messages)
-        .where(and(eq(messages.orgId, org), eq(messages.id, id), sql`${messages.createdAt} = ${at}::timestamptz`))
+        .where(and(eq(messages.orgId, org), eq(messages.id, id), inMillisecondOf(messages.createdAt, new Date(at))))
         .for("update");
       if (!copy) return null;
       const [deleted] = copy.deletedAt
@@ -1119,9 +1120,15 @@ export async function recordOldForwards(deps: MessageChangeDeps): Promise<number
       if (deps.artifacts) await trashCopies({ ...deps.artifacts, ...held }, gone);
       return its;
     });
+    // One that can't be tied doesn't keep those after it from it, and is tried again at the next start.
+    const followed = await tied.catch((error) => {
+      failed.push(error);
+    });
+    if (followed === undefined) continue;
     await events.flush();
     for (const m of followed?.renamed ?? []) await tell(deps, m, true);
     for (const p of followed?.proposals ?? []) await proposalSettled(deps, { ...p, status: "stale" }).catch(() => {});
   }
+  if (failed.length > 0) throw new AggregateError(failed, `${failed.length} forwarded messages weren't tied`);
   return old.length;
 }

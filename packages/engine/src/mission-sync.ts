@@ -261,6 +261,8 @@ export async function syncMissionFiles(deps: MissionDeps, missionId: string) {
   const stored = await deps.db.select().from(missionFiles).where(eq(missionFiles.missionId, mission.id));
   const agent = await agentScope(deps, mission);
   const written: string[] = [];
+  /** Another sync of this mission stored a file since this one read it: either may have written the computer last. */
+  let crossed = false;
   for (const [name, content] of Object.entries(wanted)) {
     const path = missionFilePath(dir, name);
     const row = stored.find((f) => f.name === name);
@@ -286,6 +288,11 @@ export async function syncMissionFiles(deps: MissionDeps, missionId: string) {
       });
       written.push(name);
     }
+    const [now] = await deps.db
+      .select({ updatedAt: missionFiles.updatedAt })
+      .from(missionFiles)
+      .where(and(eq(missionFiles.missionId, mission.id), eq(missionFiles.name, name)));
+    crossed ||= now?.updatedAt.getTime() !== row?.updatedAt.getTime();
     await deps.db
       .insert(missionFiles)
       .values({
@@ -311,15 +318,14 @@ export async function syncMissionFiles(deps: MissionDeps, missionId: string) {
       });
   }
   // Done, unless something changed while writing (then the next sync picks it up).
-  const [settled] = await deps.db
+  await deps.db
     .update(missions)
     .set({ filesDirtyAt: null })
-    .where(and(eq(missions.id, mission.id), lte(missions.filesDirtyAt, started)))
-    .returning({ id: missions.id });
+    .where(and(eq(missions.id, mission.id), lte(missions.filesDirtyAt, started)));
   // Our copy says it already: that sync may have to wait for the computer. A change that hadn't committed when this was
   // read counts too, and may have asked for its sync before this one began.
   const behind = await deps.db.transaction((tx) => rewriteStored(tx, mission, { hold: true }));
-  if (behind && settled) await requestFilesSync(deps.db, mission);
+  if (behind || crossed) await requestFilesSync(deps.db, mission);
   return { written };
 }
 
