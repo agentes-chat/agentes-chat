@@ -19,6 +19,7 @@ import { ACTIVE_RUN_STATUSES, takeInbox } from "./run-inbox";
 import { placeAfter } from "./run-scope";
 import { runState } from "./run-state";
 import { addRunStep, continuableEnd, creditStopSql, INTERRUPTED_BY_RESTART, replyThreadOf } from "./runs";
+import { assertAgentsOn } from "./standing";
 import { announceWork, progressNoteText, reopenWork, updatesThreadOf } from "./works";
 
 const { agentRuns, agents, messages, channels, users } = schema;
@@ -42,6 +43,7 @@ export async function continueRun(
 ): Promise<{ runId: string }> {
   const { db } = deps;
   const membership = await requireActiveMembership(db, userId, orgId);
+  await assertAgentsOn(db, orgId);
   const [row] = await db
     .select({
       run: agentRuns,

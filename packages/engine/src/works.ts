@@ -44,7 +44,7 @@ import { personCanPost } from "./routine-state";
 import { personQuestionOf } from "./run-hold";
 import { ACTIVE_RUN_STATUSES, appendToWorkInbox, markPassedOn, passedOnTo } from "./run-inbox";
 import { deliverNoticeToRun } from "./run-resume";
-import { type RunRow, runColumns, runState } from "./run-state";
+import { AGENTS_PAUSED_WAIT, type RunRow, runColumns, runState } from "./run-state";
 import { type AgentRun, continuableEnd, isTerminal, personStopOf, replyThreadOf, runErrorDetail } from "./runs";
 import { runStretchOf } from "./stretch";
 import { surfaceOn } from "./surfaces/config";
@@ -584,7 +584,7 @@ export async function workViews(db: Executor, orgId: string, ids: string[]): Pro
       if (run.status === "waiting_approval") state = "waiting_approval";
       else if (run.status === "waiting_input") {
         state =
-          run.code === "work_queue"
+          run.code === "work_queue" || run.code === AGENTS_PAUSED_WAIT
             ? "queued"
             : PAUSED_ON.has(run.code ?? "")
               ? "paused"

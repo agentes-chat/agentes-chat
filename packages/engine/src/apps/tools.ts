@@ -40,6 +40,7 @@ import { quietForPeople } from "../notification-producers";
 import { getMembership } from "../organizations";
 import type { RoutineHookDeps } from "../routine-hooks";
 import type { RoutineDeps } from "../routines";
+import { AGENTS_PAUSED_WAIT } from "../run-state";
 import { outageParkedOf, usageWaitOf } from "../runs";
 import type { Talker } from "../talker";
 import { noRunReason } from "../why-no-answer";
@@ -416,11 +417,13 @@ async function taskState(
           detail:
             wait === "computer"
               ? "The agent is waiting for its computer to come back. It carries on by itself."
-              : wait === "outage"
-                ? "The agent's AI isn't answering right now. The task resumes by itself once it is back."
-                : wait === "queued"
-                  ? "The agent finishes its own long work first. The task resumes by itself after it."
-                  : `The agent's AI ${wait === "plan" ? "plan" : "budget"} is at its limit. The task resumes by itself once it renews.`,
+              : code === AGENTS_PAUSED_WAIT
+                ? "An admin paused all the agents of this workspace. The task resumes by itself once an admin resumes them."
+                : wait === "outage"
+                  ? "The agent's AI isn't answering right now. The task resumes by itself once it is back."
+                  : wait === "queued"
+                    ? "The agent finishes its own long work first. The task resumes by itself after it."
+                    : `The agent's AI ${wait === "plan" ? "plan" : "budget"} is at its limit. The task resumes by itself once it renews.`,
         };
       const question = await agentMessage(deps.db, p.orgId, run);
       return {

@@ -68,6 +68,7 @@ import { routineCreatorReader } from "./right-hand";
 import { queueTaskCheck, queueTaskEnd, tellTaskEnd } from "./right-hand-follow";
 import { fireRoutineEvent } from "./routines";
 import { ACTIVE_RUN_STATUSES } from "./run-inbox";
+import { pausedByAdminSql } from "./runs";
 import { agentSearchChannels, enqueueIndex, registerDocumentBuilder } from "./search";
 import { AUDIENCE_MAX, type Audience, admitTaskAgents, fileConversationReaderSql, taskSeenSql } from "./task-access";
 import {
@@ -546,6 +547,7 @@ async function workOf(
       issueId: agentRuns.issueId,
       agentId: agentRuns.agentId,
       status: agentRuns.status,
+      paused: pausedByAdminSql,
       background: agentRuns.background,
       error: agentRuns.error,
       createdAt: agentRuns.createdAt,
@@ -640,7 +642,11 @@ async function workOf(
       out.set(r.id, {
         agentId,
         runId: mine.id,
-        state: mine.status === "waiting_approval" || mine.status === "waiting_input" ? mine.status : "running",
+        // Paused with every other agent, it waits on nobody's answer.
+        state:
+          mine.status === "waiting_approval" || (mine.status === "waiting_input" && !mine.paused)
+            ? mine.status
+            : "running",
         ...(mine.background ? { background: true as const } : {}),
         since: (mine.startedAt ?? mine.createdAt).toISOString(),
         steps: runSteps,
