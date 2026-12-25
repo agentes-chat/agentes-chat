@@ -695,7 +695,8 @@ function rejoin(since: number) {
   const old = room;
   room = null;
   watched.set(null);
-  void old?.disconnect(true).catch(() => undefined);
+  // With a microphone nobody hears, the audio session may be what fails: it starts anew too.
+  void old?.disconnect(!was.micTrouble).catch(() => undefined);
   // A line's final may be lost with the old room: its bars go now, not after their wait.
   set({
     status: "reconnecting",
@@ -719,6 +720,8 @@ function rejoin(since: number) {
       hearAll();
       await joined.setFacing(current.facing).catch(() => undefined);
       if (current.camera) await joined.setCamera(true).catch(() => set({ camera: false }));
+      // Turned on, or something opened, while no session was there to move.
+      if (current.camera || fullSize > 0) await leaveEar().catch(() => undefined);
     },
     onBack: () => {
       stopRejoin();
@@ -848,7 +851,7 @@ const dropped = () => current?.status === "reconnecting" || current?.status === 
 export async function setMic(on: boolean) {
   // With no room yet, or none for now, it applies as the call connects.
   if (!current || current.micBlocked || current.status === "ended") return;
-  playSound(on ? "unmute" : "mute");
+  sounds(on ? "unmute" : "mute");
   // Talking again while deafened: the call's voices come back too.
   if (on && current.deafened) {
     set({ deafened: false });
@@ -966,7 +969,7 @@ function hearAll() {
 /** Silences every voice in the call on this phone and the microphone with them; back on, the microphone is as it was. */
 export async function setDeafened(on: boolean) {
   if (!current || current.deafened === on) return;
-  playSound(on ? "mute" : "unmute");
+  sounds(on ? "mute" : "unmute");
   if (on) micBeforeDeafen = current.mic;
   set({ deafened: on });
   hearAll();

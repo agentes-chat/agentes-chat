@@ -235,6 +235,31 @@ test("a call that couldn't reconnect gives the phone back, and takes it again wi
   expect(asked.at(-1)).toBe("stop");
 }, 10_000);
 
+test("Try again on a microphone nobody hears opens the audio session anew, and the call sounds where it did", async () => {
+  await join({ kind: "dm" });
+  await says(at("earpiece"));
+  asked.length = 0;
+  room?.onMicTrouble("silent");
+  s.reconnectCall();
+  await until(() => expect(asked).toEqual(["never dark", "stop", "prefers earpiece", "start", "dark at the ear"]));
+});
+
+test("my camera turned on while the call was lost: it comes back on the loudspeaker", async () => {
+  await join({ kind: "dm" });
+  await says(at("earpiece"));
+  broken = true;
+  room?.onStatus("lost");
+  await until(() => expect(asked.at(-1)).toBe("prefers earpiece"));
+  setSystemTime(Date.now() + 121_000);
+  await until(() => expect(s.callNow()?.status).toBe("lost"));
+  setSystemTime();
+  broken = false;
+  await s.setCamera(true);
+  asked.length = 0;
+  s.reconnectCall();
+  await until(() => expect(asked).toEqual(["prefers earpiece", "start", "speaker"]));
+}, 10_000);
+
 test("a phone call puts this one on hold: no voice out or in, no sound of ours, and all as it was after it", async () => {
   await join({ kind: "dm" });
   await says(at("earpiece"));
@@ -265,7 +290,10 @@ test("a phone call puts this one on hold: no voice out or in, no sound of ours, 
 test("muted before or during a phone call, the microphone stays off after it", async () => {
   await join();
   onOtherCall?.(true);
+  const played: string[] = [];
+  setSoundPlayer((name) => void played.push(name));
   await s.setMic(false);
+  expect(played).toEqual([]);
   onOtherCall?.(false);
   await s.setMic(true);
   expect(mics).toEqual([true, false, false, false, true]);
