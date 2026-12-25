@@ -33,7 +33,6 @@ import {
 import { AgentFace, Face } from "../shared/Face";
 import { LoadFailed } from "../shared/FirstUse";
 import { useDirectory, useNow, useOrgId } from "../shared/hooks";
-import { Tile } from "../shared/parts";
 import { useSheet } from "../shared/SheetHost";
 import { aboutFits, markedParts, markName } from "./logic";
 import { WaitMark } from "./WaitMark";
@@ -203,7 +202,7 @@ export function ReturnsSheet({
   }, [empty, sheet]);
   return (
     <>
-      <SheetTitle leading={<Tile icon="clock" />} title={t("followUps.title")} />
+      <SheetTitle title={t("followUps.title")} />
       {/* Loading: the rows' shape; didn't load: what happened and the way to ask again, from the sheet itself. */}
       {query.isLoading ? (
         <SkeletonList rows={2} />

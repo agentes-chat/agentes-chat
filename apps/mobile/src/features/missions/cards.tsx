@@ -27,6 +27,7 @@ import {
   MESSAGE_CARD_X,
   PlanTrack,
   Pressable,
+  SHEET_PICTURE,
   systemText,
   Text,
   useTheme,
@@ -562,7 +563,7 @@ export function PlanCard({ missionId, goal }: { missionId: string; goal: string 
               onPress={() =>
                 sheet.open(
                   <PromptForm
-                    leading={<AgentFace agentId={m.agentId} size={32} />}
+                    leading={<AgentFace agentId={m.agentId} size={SHEET_PICTURE} />}
                     title={t("mobile.mission.plan.changeTitle")}
                     placeholder={t("mobile.mission.plan.changePlaceholder")}
                     submitLabel={t("mobile.app.send")}

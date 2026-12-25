@@ -15,7 +15,17 @@ import {
 import { type ReactNode, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Pressable, StyleSheet, View } from "react-native";
-import { Button, confirmAction, EmptyState, Segmented, SHEET_X, SheetTitle, SkeletonList, Text } from "@/ui";
+import {
+  Button,
+  confirmAction,
+  EmptyState,
+  Segmented,
+  SHEET_PICTURE,
+  SHEET_X,
+  SheetTitle,
+  SkeletonList,
+  Text,
+} from "@/ui";
 import { router } from "@/ui/navigation";
 import { openAgentAi } from "../ai/AgentAiScreen";
 import { AnswerAnywayButton, DontRunButton } from "../ai/UsagePauseCard";
@@ -110,7 +120,11 @@ export function UsageQueueSheet({ agentId, tab: initialTab = "queued" }: { agent
         // Asleep while it waits on the limit, at work once it picks up.
         leading={
           <OpensAgent agentId={agentId}>
-            <AgentFace agentId={agentId} size={32} mode={resuming ? "run" : queue.reason ? "sleep" : "idle"} />
+            <AgentFace
+              agentId={agentId}
+              size={SHEET_PICTURE}
+              mode={resuming ? "run" : queue.reason ? "sleep" : "idle"}
+            />
           </OpensAgent>
         }
         title={usageQueueTitle(t, i18n.language, agent, queue, new Date(now))}

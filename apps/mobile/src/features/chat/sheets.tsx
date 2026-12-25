@@ -68,7 +68,7 @@ import { AgentFace } from "../shared/Face";
 import { LoadFailed } from "../shared/FirstUse";
 import { type Directory, useColors, useDirectory, useErrorToast, useOrgId } from "../shared/hooks";
 import { genderOf, previewOf } from "../shared/logic";
-import { type ActionItem, ActionList, copyText, successHaptic, Tile, tapHaptic } from "../shared/parts";
+import { type ActionItem, ActionList, copyText, successHaptic, tapHaptic } from "../shared/parts";
 import { useSheet } from "../shared/SheetHost";
 import { useWallpaperName } from "./ChatWallpaper";
 import { reactionName, reactionPills, threadMenuSubtitle } from "./logic";
@@ -733,11 +733,7 @@ export function ThreadOptions(of: ThreadOptionsOf) {
   const subtitle = threadMenuSubtitle(t, thread, Boolean(mission));
   return (
     <>
-      <SheetTitle
-        leading={<Tile icon={mission ? "target" : "reply"} />}
-        title={title}
-        {...(subtitle ? { subtitle } : {})}
-      />
+      <SheetTitle title={title} {...(subtitle ? { subtitle } : {})} />
       <ActionList items={first.map(sheetItem)} />
       <ActionList items={second.map(sheetItem)} />
     </>
@@ -967,7 +963,7 @@ export function MissionSummaryView({ missionId }: { missionId: string }) {
   });
   return (
     <>
-      <SheetTitle leading={<Tile icon="sparkle" />} title={t("mobile.plus.summary")} />
+      <SheetTitle title={t("mobile.plus.summary")} />
       {summary.isError ? (
         <LoadFailed error={summary.error} onRetry={() => void summary.refetch()} />
       ) : !summary.data ? (

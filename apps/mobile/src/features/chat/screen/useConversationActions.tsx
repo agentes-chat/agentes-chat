@@ -14,7 +14,7 @@ import { isGone } from "@agenteschat/client/lib/errors";
 import { useQueryClient } from "@tanstack/react-query";
 import { type ComponentProps, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { useTranslation } from "react-i18next";
-import type { useToast } from "@/ui";
+import { SHEET_PICTURE, type useToast } from "@/ui";
 import { router } from "@/ui/navigation";
 import { useChatOpener } from "../../chats/split";
 import { chatHref, consultationHref } from "../../links/logic";
@@ -418,10 +418,10 @@ export function useConversationActions({
             leading={
               dm ? (
                 <OpensAgent agentId={dm.with.id}>
-                  <Face who={{ type: dm.with.type, id: dm.with.id }} size={36} live={false} />
+                  <Face who={{ type: dm.with.type, id: dm.with.id }} size={SHEET_PICTURE} live={false} />
                 </OpensAgent>
               ) : (
-                <ChannelTile channelId={channelId} />
+                <ChannelTile channelId={channelId} size={SHEET_PICTURE} />
               )
             }
             agentId={dmAgentId}

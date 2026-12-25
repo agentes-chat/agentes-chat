@@ -26,7 +26,6 @@ import { Face } from "../shared/Face";
 import { LoadFailed } from "../shared/FirstUse";
 import { useColors, useDirectory, useErrorToast, useWhen } from "../shared/hooks";
 import { previewOf } from "../shared/logic";
-import { Tile } from "../shared/parts";
 import { orderPins } from "./logic";
 
 /** How many pinned lines the pull reveals; the rest live in "Fixadas". */
@@ -116,7 +115,7 @@ export function PinsSheet({
   };
   return (
     <>
-      <SheetTitle leading={<Tile icon="pin" />} title={t("mobile.pins.title")} />
+      <SheetTitle title={t("mobile.pins.title")} />
       {pins.isLoading ? (
         <SkeletonList rows={3} />
       ) : pins.isError ? (

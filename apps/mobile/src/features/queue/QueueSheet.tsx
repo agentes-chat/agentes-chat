@@ -179,9 +179,11 @@ export function QueueSheet({ machineId, computer }: { machineId: string; compute
   const motion = reduced ? {} : { entering: ROW_IN, exiting: ROW_OUT, layout: LinearTransition };
   return (
     <>
-      <View accessible accessibilityRole="header" accessibilityLabel={t("queue.label", { name: q.data.name })}>
-        <SheetTitle title={q.data.name} subtitle={queueStatusText(t, view, q.data)} />
-      </View>
+      <SheetTitle
+        title={q.data.name}
+        subtitle={queueStatusText(t, view, q.data)}
+        label={`${t("queue.label", { name: q.data.name })}, ${queueStatusText(t, view, q.data)}`}
+      />
       <View style={styles.group}>
         {/* What fills the computer now beside the head, as "In line" says when all of it starts: on a line of its own
             it read as a loose sentence over the rows. */}

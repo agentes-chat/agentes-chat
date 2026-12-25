@@ -8,6 +8,7 @@ import {
   Button,
   Count,
   EmptyState,
+  GROUPED_ROW,
   GroupedHeader,
   GroupedList,
   GroupedRow,
@@ -59,18 +60,17 @@ export function ConversationSwitcher({
     ].filter((g) => g.rows.length > 0);
   }, [rows, q, dir.agentById, t, channelsLabel]);
 
-  // The sheets' rows (a face or a tile in the 32 column), as Novo's and the actions' sheets.
   const leading = (r: Conversation) =>
     r.kind === "channel" ? (
       r.face ? (
-        <GroupFace agentIds={r.face.agentIds} personIds={r.face.personIds} size={30} />
+        <GroupFace agentIds={r.face.agentIds} personIds={r.face.personIds} size={GROUPED_ROW.lead} />
       ) : (
-        <ChannelTile channelId={r.channelId} size={30} />
+        <ChannelTile channelId={r.channelId} size={GROUPED_ROW.lead} />
       )
     ) : r.with.type === "agent" ? (
-      <AgentFace agentId={r.with.id} size={30} mode={r.working ? "run" : "idle"} live={false} />
+      <AgentFace agentId={r.with.id} size={GROUPED_ROW.lead} mode={r.working ? "run" : "idle"} live={false} />
     ) : (
-      <Face who={{ type: r.with.type, id: r.with.id }} size={30} live={false} />
+      <Face who={{ type: r.with.type, id: r.with.id }} size={GROUPED_ROW.lead} live={false} />
     );
   const subtitle = (r: Conversation): string | undefined => {
     if (r.kind === "dm" && r.working) return t("mobile.chat.switchWorking");
@@ -81,8 +81,12 @@ export function ConversationSwitcher({
 
   return (
     <>
-      <SheetTitle title={t("mobile.chat.switchTitle")} />
-      <SearchField value={q} onChangeText={setQ} placeholder={t("mobile.chat.switchSearch")} autoCorrect={false} />
+      <SheetTitle
+        title={t("mobile.chat.switchTitle")}
+        under={
+          <SearchField value={q} onChangeText={setQ} placeholder={t("mobile.chat.switchSearch")} autoCorrect={false} />
+        }
+      />
       {groups.length === 0 ? (
         failed ? (
           <LoadFailed error={error} onRetry={() => void refetch()} />

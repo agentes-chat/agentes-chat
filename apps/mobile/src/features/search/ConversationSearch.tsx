@@ -65,16 +65,20 @@ export function ConversationSearch({ place, onPick }: { place: SearchPlace; onPi
 
   return (
     <>
-      <SheetTitle title={t("searchPage.searchHere")} />
-      <SearchField
-        ref={field}
-        value={q}
-        onChangeText={change}
-        onSubmitEditing={remember}
-        placeholder={t("searchPage.searchHere")}
-        autoCapitalize="none"
-        autoCorrect={false}
-        returnKeyType="search"
+      <SheetTitle
+        title={t("searchPage.searchHere")}
+        under={
+          <SearchField
+            ref={field}
+            value={q}
+            onChangeText={change}
+            onSubmitEditing={remember}
+            placeholder={t("searchPage.searchHere")}
+            autoCapitalize="none"
+            autoCorrect={false}
+            returnKeyType="search"
+          />
+        }
       />
       {/* Edge to edge as in the search tab: these pad themselves, the sheet's own side padding is undone. */}
       <View style={styles.bleed}>
@@ -124,5 +128,5 @@ export function ConversationSearch({ place, onPick }: { place: SearchPlace; onPi
 }
 
 const styles = StyleSheet.create({
-  bleed: { marginHorizontal: -SHEET_X, marginTop: 10 },
+  bleed: { marginHorizontal: -SHEET_X },
 });

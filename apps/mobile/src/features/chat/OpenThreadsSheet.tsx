@@ -38,7 +38,7 @@ export function OpenThreadsSheet({ channelId }: { channelId: string }) {
   const failed = list.isError && !list.isFetchNextPageError;
   return (
     <>
-      <SheetTitle leading={<Tile icon="reply" />} title={t("coding.openThreads")} />
+      <SheetTitle title={t("coding.openThreads")} />
       {failed ? (
         <LoadFailed error={list.error} onRetry={() => void list.refetch()} />
       ) : list.isPending || list.isPlaceholderData || coding.isLoading ? (
