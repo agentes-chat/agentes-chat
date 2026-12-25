@@ -1,3 +1,5 @@
+import { placeKey } from "@/lib/server";
+import { callAnswer } from "../calls";
 import { current } from "../world";
 
 export { appHeaders } from "@/lib/auth";
@@ -62,8 +64,10 @@ export const cookieNow = (_place?: string): string | undefined => "pictures";
 export const lastCookie = (_place?: string) => "pictures";
 export const useSessionCookie = (_place?: string): string | undefined => "pictures";
 
-/** No request leaves the phone: whatever asked gets a 404, and the log says what it was. */
-export async function authedFetch(input: string, _init?: RequestInit, _place?: string): Promise<Response> {
+/** No request leaves the phone: a call's are answered here, whatever else asked gets a 404 and the log says what it was. */
+export async function authedFetch(input: string, init?: RequestInit, place: string = placeKey()): Promise<Response> {
+  const answer = await callAnswer(input, init, place);
+  if (answer) return answer;
   console.log(`[pictures] fetch-blocked ${input}`);
   return new Response(null, { status: 404 });
 }
