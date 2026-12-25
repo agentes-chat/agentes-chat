@@ -1,19 +1,15 @@
-import { type Executor, rowsOf, type SQL, schema, sql } from "@agenteschat/db";
+import { and, type Executor, eq, ne, or, rowsOf, type SQL, schema, sql } from "@agenteschat/db";
 import type { MailRoot } from "../authority";
 import { NOTHING_INSIDE } from "../tools/run-policy";
 import { quotedUntrusted } from "../untrusted";
-import { OUTGOING, recipientsSql } from "./limits";
+import { teammatesAt } from "./ingest";
 
 const { agentMailItems, agentMailThreads, agentRunSteps, agentRuns, approvals, messages } = schema;
 
 type RunMail = NonNullable<MailRoot["mail"]>;
 
-/**
- * The emails a run answers: those it was given, and the one behind a run a follow-up woke. All are of one thread.
- * `reads_all`: from a member or a colleague agent, who may read the whole conversation (`forWriterOf`).
- */
-const emailsOf = (runId: string, itemId: string) => sql`(select i.id, i.thread_id, i.from_address,
-    i.verified and i.internal as reads_all
+/** The emails a run answers: those it was given, and the one behind a run a follow-up woke. All are of one thread. */
+const emailsOf = (runId: string, itemId: string) => sql`(select i.id, i.thread_id, i.from_address
   from ${agentMailItems} i where i.direction = 'in' and (i.id = ${itemId}::uuid or i.run_id = ${runId}::uuid)
     and i.thread_id = (select o.thread_id from ${agentMailItems} o where o.id = ${itemId}::uuid))`;
 
@@ -40,10 +36,7 @@ export const MAY_SAY_INSIDE = sql`(${agentMailItems.approvalId} is not null or n
  * - a person wrote a note with a decision, or an approved action began of which no step may tell;
  * - an email it would send was refused or expired, or an answer to one of its emails was refused in any run: the same
  *   answer in other words would pass by who said no;
- * - an email that may say something from inside (`MAY_SAY_INSIDE`) is in the conversation, and not to one it answers;
- * - it answers a member or a colleague agent with somebody outside in the conversation, and another email of the conversation is the
- *   workspace's own or may say something from inside, whoever it went to: such a run reads them all, and is given the
- *   last one to them from any conversation of the provider's thread.
+ * - it may read an email that somebody outside in the conversation did not get (`keptFromSome`).
  */
 export async function holdsInside(
   db: Executor,
@@ -80,19 +73,75 @@ export async function holdsInside(
           and ${own(sql`'mail_own_reply', 'mail_own_send'`)})
         or exists (select 1 from ${approvals} a where a.org_id = ${orgId}::uuid and a.agent_id = (select r.agent_id from r)
           and a.status = 'refused' and ${own(sql`'mail_own_reply'`)}
-          and lower(a.params->>'email_id') in (select mine.id::text from mine))
-        or exists (select 1 from ${agentMailItems} join mine on ${agentMailItems.threadId} = mine.thread_id
-          where ${OUTGOING} and ${MAY_SAY_INSIDE}
-            and not coalesce(mine.from_address = any(${recipientsSql}), false))
-        or exists (select 1 from ${agentMailItems} join ${agentMailThreads} t on t.id = ${agentMailItems.threadId}
-          where ${agentMailItems.state} <> 'held' and ${agentMailItems.runId} is distinct from ${runId}::uuid
-            and ${agentMailItems.id} not in (select mine.id from mine)
-            and (t.address_id, t.provider_thread_id) in (select o.address_id, o.provider_thread_id
-              from ${agentMailThreads} o join mine on o.id = mine.thread_id and mine.reads_all and o.outsider)
-            and (${agentMailItems.internal} or ${agentMailItems.memberId} is not null
-              or (${agentMailItems.direction} = 'out' and ${MAY_SAY_INSIDE})))) as inside`),
+          and lower(a.params->>'email_id') in (select mine.id::text from mine))) as inside`),
   );
-  return row?.inside !== false;
+  return row?.inside !== false || (await keptFromSome(db, { orgId, runId }, itemId));
+}
+
+/**
+ * Whether a run may read an email of the workspace's in its conversation that somebody outside who takes part in it did
+ * not get. What they all got can't be led out by one of them, nor by an answer to any of them. The workspace's are:
+ *
+ * - what a member or a colleague agent wrote, the email it answers too, which only a run for one of them reads
+ *   (`forWriterOf`): an answer that only a member got stands beside the email it answers;
+ * - what the agent wrote that may say something from inside (`MAY_SAY_INSIDE`).
+ */
+async function keptFromSome(
+  db: Executor,
+  { orgId, runId }: { orgId: string; runId: string },
+  itemId: string,
+): Promise<boolean> {
+  const ofThread = eq(agentMailThreads.id, agentMailItems.threadId);
+  const given = await db
+    .select({ item: agentMailItems, thread: agentMailThreads })
+    .from(agentMailItems)
+    .innerJoin(agentMailThreads, ofThread)
+    .where(and(eq(agentMailItems.direction, "in"), or(eq(agentMailItems.id, itemId), eq(agentMailItems.runId, runId))));
+  const answered = given.find(({ item }) => item.id === itemId);
+  if (!answered) return true;
+  const { thread } = answered;
+  const mine = given.filter((g) => g.thread.id === thread.id).map(({ item }) => item);
+  const readsAll = mine.some((item) => item.verified && item.internal);
+  // Every conversation of the provider's thread: a run is given the last email to its writer from any of them.
+  const emails = await db
+    .select({
+      threadId: agentMailItems.threadId,
+      direction: agentMailItems.direction,
+      state: agentMailItems.state,
+      from: agentMailItems.fromAddress,
+      to: agentMailItems.toAddresses,
+      cc: agentMailItems.ccAddresses,
+      bcc: agentMailItems.bccAddresses,
+      own: sql<boolean>`(${agentMailItems.internal} or ${agentMailItems.memberId} is not null)`,
+      maySay: sql<boolean>`${MAY_SAY_INSIDE}`,
+    })
+    .from(agentMailItems)
+    .innerJoin(agentMailThreads, ofThread)
+    .where(
+      and(
+        eq(agentMailThreads.addressId, thread.addressId),
+        eq(agentMailThreads.providerThreadId, thread.providerThreadId),
+        ne(agentMailItems.state, "held"),
+      ),
+    );
+  type Email = (typeof emails)[number];
+  const on = ({ state, from, to, cc, bcc }: Email) =>
+    state === "failed" ? [] : [from ?? "", ...to, ...cc, ...bcc].filter(Boolean);
+  const here = emails.filter((e) => e.threadId === thread.id).flatMap(on);
+  const { inside } = await teammatesAt(db, orgId, [...new Set(emails.flatMap(on))]);
+  const outsiders = [...new Set(here)].filter((address) => !inside.has(address));
+  const reads = (e: Email) =>
+    readsAll ||
+    (!e.own &&
+      e.state !== "failed" &&
+      (e.threadId === thread.id || mine.some((m) => on(e).includes(m.fromAddress ?? ""))));
+  return emails.some(
+    (e) =>
+      reads(e) &&
+      (e.direction === "in" ? e.own : e.maySay) &&
+      // Somebody outside took part whom no header names.
+      (outsiders.length === 0 ? thread.outsider : !outsiders.every((address) => on(e).includes(address))),
+  );
 }
 
 const EARLIER_EMAILS = 10;

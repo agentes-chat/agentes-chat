@@ -60,9 +60,11 @@ address is on for every agent.
    answer opens a card with the finished email, and a web page or a search asks too. Such a request can't be approved
    together with others, from an outside chat's page or through an AI app. An answer that used nothing from inside
    leaves by itself, except at "always". A run holds something from inside unless everything it was given is proven not
-   to be: a tool added later counts as inside until it is put on the list. A member's email with somebody outside in
-   copy starts such a run too, and that one may read the whole conversation: any other email there that is the
-   workspace's own counts, whoever it went to, so from the second one on its answers ask.
+   to be: a tool added later counts as inside until it is put on the list. An email of the workspace's that the
+   run may read counts unless everybody outside who takes part in the conversation got it: what one of them told the
+   agent to do could lead out what another was told, or what a member wrote to the agent alone. The workspace's are a
+   member's or a colleague agent's, which only a run for one of them reads, and what the agent wrote after a yes or in a
+   run that reads freely. So a conversation where everybody is on every email is answered by itself.
 8. **Its prompt is built from a short list**: the rules, the workspace's name and description, the agent's role and
    instructions, where it is, the language of whoever gets its cards (never who they are), and the conversation. An
    agent with no role and no instructions is told so, or it takes its colleagues' jobs as its own. ADR 0252 keeps the team's memory in an integration app's prompt.

@@ -205,6 +205,53 @@ async function mailRoom(threadId = crypto.randomUUID(), agentId = f.agent.id) {
   return room;
 }
 
+/** The row of an email of that room's conversation, as `email` marks its message. */
+async function mailRow(
+  roomId: string,
+  mark: { memberId?: string; fromMember?: string; fromAgent?: boolean; fromAccount?: string },
+) {
+  const at = new Date();
+  const { orgId, agentId } = { orgId: f.org.id, agentId: f.agent.id };
+  const ours = "dev@acme.agents.example.com";
+  await f.db
+    .insert(schema.agentAddresses)
+    .values({ orgId, agentId, address: ours, state: "ready" })
+    .onConflictDoNothing();
+  const [address] = await f.db.select().from(schema.agentAddresses).where(eq(schema.agentAddresses.address, ours));
+  if (!address) throw new Error("no address");
+  const { agentMailItems, agentMailThreads } = schema;
+  const internal = !!(mark.memberId ?? mark.fromMember ?? mark.fromAgent);
+  const outsider = !mark.memberId && !mark.fromAgent;
+  let [thread] = await f.db.select().from(agentMailThreads).where(eq(agentMailThreads.providerThreadId, roomId));
+  thread ??= (
+    await f.db
+      .insert(agentMailThreads)
+      .values({ orgId, agentId, addressId: address.id, providerThreadId: roomId, outsider, lastAt: at })
+      .returning()
+  )[0];
+  const [item] = await f.db
+    .insert(agentMailItems)
+    .values({
+      orgId,
+      agentId,
+      threadId: thread?.id,
+      addressId: address.id,
+      direction: "in",
+      state: "received",
+      verified: true,
+      internal,
+      memberId: mark.memberId ?? mark.fromMember ?? mark.fromAccount,
+      fromAddress: internal ? (mark.fromAgent ? ours : f.owner.email) : "rui@example.net",
+      toAddresses: [ours],
+      // Beside an outsider: he is on it.
+      ccAddresses: mark.fromMember ? ["rui@example.net"] : [],
+      at,
+    })
+    .returning();
+  if (!item) throw new Error("no email");
+  return item.id;
+}
+
 /** An email that reached the agent, and the run it started or joined. */
 async function email(
   room: { id: string },
@@ -213,6 +260,7 @@ async function email(
 ) {
   const appId = "00000000-0000-4000-8000-0000000000aa";
   const { sender, ...mark } = from;
+  const itemId = await mailRow(room.id, mark);
   return f.db.transaction(async (tx) => {
     const { message } = await insertMessageWithRuns(
       tx,
@@ -227,7 +275,7 @@ async function email(
           readOutside: true,
           mail: {
             threadId: room.id,
-            itemId: crypto.randomUUID(),
+            itemId,
             subject: "Opening hours",
             ...mark,
           },

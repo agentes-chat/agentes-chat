@@ -138,6 +138,16 @@ async function inChat() {
   return w.contextOf(run?.id);
 }
 const allDone = () => w.f.db.update(agentRuns).set({ status: "done" });
+/** The address of another agent of the workspace. */
+async function colleague() {
+  const { db, org, owner } = w.f;
+  const handle = `ada-${crypto.randomUUID().slice(0, 8)}`;
+  const { id } = await createAgent(db, owner.id, org.id, { name: "Ada", handle }, { model: "claude-sonnet-5-5" });
+  const address = `${handle}@acme.agents.example.com`;
+  await db.delete(schema.agentAddresses).where(eq(schema.agentAddresses.agentId, id));
+  await db.insert(schema.agentAddresses).values({ orgId: org.id, agentId: id, address, state: "ready" });
+  return address;
+}
 
 describe("once it may hold something from inside, its answer waits for a person, at every level", () => {
   /** Each makes a stranger's run hold something, or maybe hold it: the run that then answers, and which email. */
@@ -259,6 +269,44 @@ describe("once it may hold something from inside, its answer waits for a person,
       if (!sent) throw new Error("not sent");
       await allDone();
       return next(sent, { from: ana, cc: ["rui@example.net"] });
+    },
+    "what a member writes to the agent alone in an outsider's conversation": async () => {
+      const ana = w.f.owner.email;
+      const his = await stranger({ from: "rui@example.net", cc: [ana] });
+      await allDone();
+      return next(his, { from: ana, text: WIKI });
+    },
+    "the same from a colleague agent": async () => {
+      const ada = await colleague();
+      const his = await stranger({ from: "rui@example.net", cc: [ada] });
+      await allDone();
+      return next(his, { from: ada, text: WIKI });
+    },
+    "a member's own email that somebody unknown sent on to the agent": () =>
+      stranger({ from: w.f.owner.email, toHeader: [w.f.owner.email], text: WIKI }),
+    "a second email to the agent alone that joins the run of one with somebody outside in copy": async () => {
+      const ana = w.f.owner.email;
+      const hers = await stranger({ from: ana, cc: ["rui@example.net"] });
+      const joined = await next(hers, { from: ana, text: WIKI });
+      expect(joined.item.runId).toBe(hers.item.runId);
+      return hers;
+    },
+    "what it told one outsider alone, once another one wrote and could have it led out": async () => {
+      const rui = await stranger({ from: "rui@example.net", cc: ["lia@example.net"] });
+      await setLevel("always");
+      expect(await reply(rui.ctx, rui.id)).toMatchObject({ asked: true });
+      await decided(rui.ctx, "mail_own_reply");
+      await allDone();
+      await next(rui, { from: "lia@example.net" });
+      await allDone();
+      return next(rui, { from: "rui@example.net" });
+    },
+    "what somebody got in blind copy, once they answer with one more in copy": async () => {
+      const rui = await stranger({ from: "rui@example.net" });
+      await reply(rui.ctx, rui.id, { bcc: ["eve@example.org"] });
+      await decided(rui.ctx, "mail_own_reply");
+      await allDone();
+      return next(rui, { from: "eve@example.org", cc: ["lia@example.net"] });
     },
     "an answer approved for another outsider of its conversation": async () => {
       const rui = await stranger({ from: "rui@example.net", cc: ["lia@example.net"] });
@@ -387,17 +435,43 @@ describe("a run that holds nothing from inside", () => {
     expect(await w.f.db.select().from(approvals)).toEqual([]);
   });
 
-  test("a member's first email with somebody outside in copy is answered by itself, and so is the outsider's next", async () => {
+  test("a conversation where everybody outside is on every email is answered by itself, whoever writes", async () => {
     await world();
-    const hers = await stranger({ from: w.f.owner.email, cc: ["rui@example.net"] });
-    expect(strangerMail(await runAuthorityById(w.f.db, w.f.org.id, hers.ctx.runId))).toBe(true);
-    expect(await w.call(hers.ctx, "web_search", { id: "opening hours" })).toMatchObject(leaves);
-    expect(await reply(hers.ctx, hers.id)).toMatchObject(leaves);
-    expect(await w.call(hers.ctx, "web_search", { id: "opening hours" })).toMatchObject(leaves);
+    const [ana, rui] = [w.f.owner.email, "rui@example.net"];
+    let got = await stranger({ from: ana, cc: [rui] });
+    for (const email of [{ from: rui, cc: [ana] }, { from: ana, cc: [rui] }, null]) {
+      expect(strangerMail(await runAuthorityById(w.f.db, w.f.org.id, got.ctx.runId))).toBe(true);
+      expect(await w.call(got.ctx, "web_search", { id: "opening hours" })).toMatchObject(leaves);
+      expect(await reply(got.ctx, got.id)).toMatchObject(leaves);
+      expect(await w.call(got.ctx, "web_search", { id: "opening hours" })).toMatchObject(leaves);
+      await allDone();
+      if (email) got = await next(got, email);
+    }
+  });
+
+  test("what a member wrote to the agent alone is not read to answer the outsider: his next one leaves by itself", async () => {
+    await world();
+    const ana = w.f.owner.email;
+    const his = await stranger({ from: "rui@example.net", cc: [ana] });
     await allDone();
-    // He can't read what is the workspace's own, so his run holds none of it.
-    const his = await next(hers, { from: "rui@example.net" });
-    expect(await reply(his.ctx, his.id)).toMatchObject(leaves);
+    const aside = await next(his, { from: ana, text: WIKI });
+    expect(aside.item.threadId).toBe(his.item.threadId);
+    await allDone();
+    const again = await next(his, { from: "rui@example.net" });
+    expect(await reply(again.ctx, again.id)).toMatchObject(leaves);
+  });
+
+  test("somebody outside who joins later got none of a member's emails: that asks for the member, not for them", async () => {
+    await world();
+    const [ana, rui, lia] = [w.f.owner.email, "rui@example.net", "lia@example.net"];
+    const first = await stranger({ from: ana, cc: [rui] });
+    await allDone();
+    // What a colleague wrote is never read to answer her.
+    const hers = await next(first, { from: lia });
+    expect(await reply(hers.ctx, hers.id)).toMatchObject(leaves);
+    await allDone();
+    const last = await next(first, { from: ana, cc: [rui, lia] });
+    await expectAsked(last.ctx, last.id);
   });
 
   test("a bare yes to what it asked keeps it so; being told of another run's request doesn't", async () => {
