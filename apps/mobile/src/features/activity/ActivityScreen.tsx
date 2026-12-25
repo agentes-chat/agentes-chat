@@ -28,7 +28,7 @@ import {
   useFirstLoad,
   useReducedMotion,
 } from "@/ui";
-import { FADE_IN_LATE, FADE_OUT, LIFT_OUT, MOVES_WITH } from "@/ui/entrances";
+import { AMONG_OTHERS, FADE_IN_LATE, LIFT_OUT, MOVES_WITH } from "@/ui/entrances";
 import { router } from "@/ui/navigation";
 import { SPACE } from "@/ui/rhythm";
 import { LIST_FIRST } from "../chats/logic";
@@ -289,7 +289,7 @@ function Days({
 }) {
   const { t } = useTranslation();
   // What comes in among them shows once they made room for it.
-  const motion = useReducedMotion() ? null : { entering: FADE_IN_LATE, exiting: FADE_OUT, layout: MOVES_WITH };
+  const motion = useReducedMotion() ? null : AMONG_OTHERS;
   return days.map(([day, group]) => (
     <Animated.View key={day} {...motion}>
       <SectionHeader title={t(`mobile.activity.day.${day}`)} />

@@ -4,7 +4,7 @@ import { useTranslation } from "react-i18next";
 import { StyleSheet, View } from "react-native";
 import Animated, { LayoutAnimationConfig } from "react-native-reanimated";
 import { Button, Icon, PAGE_X, PressScale, Text, useReducedMotion } from "@/ui";
-import { FADE_IN_LATE, FADE_OUT, MOVES_WITH } from "@/ui/entrances";
+import { AMONG_OTHERS } from "@/ui/entrances";
 import { SPACE } from "@/ui/rhythm";
 import { useColors } from "../shared/hooks";
 import { useCardGrid } from "./card-grid";
@@ -26,7 +26,7 @@ export function FolderCards({
   const c = useColors();
   const { width, gap } = useCardGrid();
   const [whole, setWhole] = useState(false);
-  const moves = useReducedMotion() ? null : { entering: FADE_IN_LATE, exiting: FADE_OUT, layout: MOVES_WITH };
+  const moves = useReducedMotion() ? null : AMONG_OTHERS;
   if (folders.length === 0) return null;
   const shown = whole ? folders : foldersShown(folders);
   return (

@@ -6,7 +6,7 @@ import { useTranslation } from "react-i18next";
 import { StyleSheet, View } from "react-native";
 import Animated from "react-native-reanimated";
 import { PAGE_X, SectionHeader, STRIP_GAP, usePulse, useReducedMotion } from "@/ui";
-import { FADE_IN_LATE, FADE_OUT, MOVES_WITH } from "@/ui/entrances";
+import { AMONG_OTHERS } from "@/ui/entrances";
 import { SPACE } from "@/ui/rhythm";
 import { useColors, useOverTime } from "../shared/hooks";
 import { useCardGrid } from "./card-grid";
@@ -57,7 +57,7 @@ export function DriveList({
   const today = useOverTime(dayOf, Object.is);
   const sections = useMemo(() => driveSections(files, order, new Date(today)), [files, order, today]);
   const { width, gap } = useCardGrid(STRIP_GAP);
-  const moves = useReducedMotion() ? null : { entering: FADE_IN_LATE, exiting: FADE_OUT, layout: MOVES_WITH };
+  const moves = useReducedMotion() ? null : AMONG_OTHERS;
   let place = 0;
   const motion = () => (place++ < MOVING ? moves : null);
   const word = (label: DriveSectionLabel) => {

@@ -2,10 +2,8 @@ import type { ReactNode } from "react";
 import { StyleSheet, View } from "react-native";
 import Animated, { LayoutAnimationConfig } from "react-native-reanimated";
 import { SCREEN_X, useReducedMotion } from "@/ui";
-import { FADE_IN_LATE, FADE_OUT, MOVES_WITH } from "@/ui/entrances";
+import { AMONG_OTHERS } from "@/ui/entrances";
 import { SPACE } from "@/ui/rhythm";
-
-const MOTION = { entering: FADE_IN_LATE, exiting: FADE_OUT, layout: MOVES_WITH };
 
 /** The parts of an agent's page, one under the other: every `Part` is a child of its own here. */
 export function Parts({ children }: { children: ReactNode }) {
@@ -27,7 +25,7 @@ export function Parts({ children }: { children: ReactNode }) {
 export function Part({ headless = false, children }: { headless?: boolean; children: ReactNode }) {
   const reduced = useReducedMotion();
   return (
-    <Animated.View {...(reduced ? {} : MOTION)} style={headless ? styles.headless : null}>
+    <Animated.View {...(reduced ? {} : AMONG_OTHERS)} style={headless ? styles.headless : null}>
       {children}
     </Animated.View>
   );

@@ -25,6 +25,7 @@ import {
 import Animated, { FadeIn, LayoutAnimationConfig } from "react-native-reanimated";
 import { BUTTON_SIZES, Button } from "./Button";
 import { CodeWords } from "./CodeWords";
+import { AMONG_OTHERS, MOVES_WITH } from "./entrances";
 import { haptics } from "./haptics";
 import { Icon, type IconName } from "./Icon";
 import { InfoHint, useInfoHint } from "./InfoHint";
@@ -204,9 +205,9 @@ export const RowGround = createContext<string | null>(null);
  * A group of rows (ADR 0337), the same on both systems: one soft card a step off the page, with no edge and no shadow,
  * its hairlines from the words' start to the card's own margin. On a sheet there is no card: the rows lie straight on it
  * (`SheetLists`). Its name stands over it (`GroupedHeader`), what needs saying under it (`GroupedFooter`). With no rows
- * it draws nothing, never an empty card.
+ * it draws nothing, never an empty card. `moves`: on a page whose parts make room for each other, its rows do too.
  */
-export function GroupedList({ children }: { children?: ReactNode }) {
+export function GroupedList({ moves = false, children }: { moves?: boolean; children?: ReactNode }) {
   const { colors: c, paper, reducedMotion, scheme } = useTheme();
   const bleed = useSheetBleed();
   const sides = useRowSides();
@@ -220,9 +221,15 @@ export function GroupedList({ children }: { children?: ReactNode }) {
       <RowGround.Provider value={bleed ? c.grouped : c.raised}>
         <OnCard.Provider value={!bleed}>
           <WideLead.Provider value={wide}>
-            <View style={bleed ?? [styles.list, { backgroundColor: c.raised }, paper ? null : cardEdge(scheme)]}>
+            <Animated.View
+              layout={moves && !reducedMotion ? MOVES_WITH : undefined}
+              style={bleed ?? [styles.list, { backgroundColor: c.raised }, paper ? null : cardEdge(scheme)]}
+            >
               {items.map((child, i) => (
-                <Animated.View key={child.key ?? i} entering={reducedMotion ? undefined : ROW_IN}>
+                <Animated.View
+                  key={child.key ?? i}
+                  {...(reducedMotion ? {} : moves ? AMONG_OTHERS : { entering: ROW_IN })}
+                >
                   {i > 0 ? (
                     <View
                       style={[
@@ -238,7 +245,7 @@ export function GroupedList({ children }: { children?: ReactNode }) {
                   {child}
                 </Animated.View>
               ))}
-            </View>
+            </Animated.View>
           </WideLead.Provider>
         </OnCard.Provider>
       </RowGround.Provider>

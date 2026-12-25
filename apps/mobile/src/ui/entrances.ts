@@ -63,3 +63,9 @@ export const CLOSES_UP = LinearTransition.springify()
  * grows to what it holds.
  */
 export const MOVES_WITH = LinearTransition.duration(motion.unfold).easing(motion.easeOut);
+
+/**
+ * One of several that stand together, each with these: what comes shows once the others made room for it, and as one
+ * goes they close up.
+ */
+export const AMONG_OTHERS = { entering: FADE_IN_LATE, exiting: FADE_OUT, layout: MOVES_WITH };
