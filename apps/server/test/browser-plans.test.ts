@@ -567,6 +567,42 @@ for (const early of ["frames", "cuts"])
     }
   }, 30_000);
 
+test("an agent that waits long for one colleague is asked, once, what of its own can be made meanwhile", async () => {
+  const { agentIds, working, answer, next, extension } = await setup(["Nina", "Theo"]);
+  const [dev, nina, theo] = await Promise.all(agentIds.map((id) => working(id, { team: agentIds })));
+  if (!dev || !nina || !theo) throw new Error("no agents");
+  const begin = async ({ invoke }: typeof dev, script: string) => {
+    const asked = invoke({ do: script });
+    return { ...(await next()), asked };
+  };
+  const wait = async ({ id }: { id: string }, told: string[] = []) =>
+    read<Waiting>(await extension("wait", { id, step: 0, told }));
+  const bass = await begin(theo, "click C1");
+  const colors = await begin(nina, "wait Theo\nclick Color");
+  const first = await begin(dev, "wait Nina\nclick Export");
+  await wait(colors);
+  // Nina herself still waits: nothing is long yet.
+  const { most } = await wait(first);
+  await Bun.sleep(200);
+  expect((await wait(first)).most).toBeGreaterThan(most + 150);
+  expect((await wait(colors, [theo.ctx.runId])).over).toBe(true);
+  const seen = await wait(first);
+  await Bun.sleep(100);
+  expect(await wait(first)).toEqual({ ...seen, over: false });
+  await answer(first.id, { ok: false, text: `Stopped at wait Nina: ${seen.said}` });
+  expect(JSON.stringify(await first.asked)).toContain("Whatever of yours can be made without that, make now");
+  const second = await begin(dev, "wait Nina\nclick Export");
+  expect((await wait(second)).most).toBeGreaterThan(seen.most);
+  for (const { id, asked } of [second, colors, bass]) {
+    await answer(id, { ok: true, text: "Clicked" });
+    await asked;
+  }
+  // One that wasn't kept waiting by anybody isn't told so.
+  const stopped = dev.invoke({ do: "click Nothing" });
+  await answer((await next()).id, { ok: false, text: "No control is named “Nothing”." });
+  expect(JSON.stringify(await stopped)).not.toContain("Whatever of yours");
+}, 30_000);
+
 test("of agents that wait in a ring, one goes on", async () => {
   const { agentIds, working, answer, poll, extension } = await setup(["Nina", "Theo"]);
   const agents = await Promise.all(agentIds.map((id) => working(id, { team: agentIds })));

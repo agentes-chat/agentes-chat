@@ -14,7 +14,9 @@ import { PERSONAL_BROWSER } from "./types";
  * are counted, and a colleague that came to as many of its own is there too.
  *
  * `wait NAME`: until what that one makes is there, which has to come first. It is once that one's piece is in, or as
- * soon as it told this agent so by name. When they wait for each other, one of them goes on (`goesFirst`).
+ * soon as it told this agent so by name. When they wait for each other, one of them goes on (`goesFirst`). The first
+ * such wait is a short one: most often a part of what was to come after it needn't, and only the agent can tell which.
+ * While that one itself waits for another, the time doesn't count: nobody can do much yet.
  */
 const { agentRuns, agentRunSteps: steps, messages } = schema;
 
@@ -24,7 +26,7 @@ const { agentRuns, agentRunSteps: steps, messages } = schema;
  */
 const THINKS_MS = { all: 3_500, one: 9_000 };
 /** Nobody is waited for longer: for the pieces themselves, for what is made to fit after that, and for what comes first. */
-const MOST_MS = { pieces: 45_000, fit: 20_000, one: 45_000 };
+const MOST_MS = { pieces: 45_000, fit: 20_000, one: 45_000, oneFirst: 20_000 };
 
 type Run = Pick<ToolContext, "db" | "orgId" | "runId">;
 type Shared = NonNullable<Awaited<ReturnType<typeof sharedRequest>>>;
@@ -87,6 +89,13 @@ export async function waited(run: Run) {
   return { now: !!now?.waits, before: before.some(({ waits }) => waits > 0) };
 }
 
+/** Whom this run's last call still waited for by name as it ended. None: whoever it waited for was done. */
+export async function leftWaitingFor(run: Run) {
+  const [now] = await callsOf(run);
+  const team = now?.stands ? ((await sharedRequest(run))?.team ?? []) : [];
+  return team.filter(({ id }) => now?.stands?.for.includes(id)).map(({ name }) => name);
+}
+
 /** The colleagues' runs on the same request that aren't over, and how each stands. */
 function open({ db, orgId }: Run, { same, team }: Shared) {
   // What its run opened with is no piece of its own: it may be about to begin.
@@ -100,6 +109,8 @@ function open({ db, orgId }: Run, { same, team }: Shared) {
         agentId: agentRuns.agentId,
         waits: sql<number>`coalesce(max((${steps.data} ->> 'waits')::int) filter (where ${call}), 0)`,
         stands: sql<Stands | null>`(array_agg(${steps.data} -> 'stands' order by ${steps.seq} desc) filter (where ${call}))[1]`,
+        /** When whoever it last waited for by name was done. */
+        stood: sql<number>`coalesce(max((${steps.data} ->> 'stood')::float8) filter (where ${call}), 0)`,
         /** It has called the browser, got its answer, and has been silent since: for how long. Null: it is in a call. */
         silent: sql<
           number | null
@@ -185,9 +196,16 @@ export async function lookForColleagues(
   const busy = new Set(runs.flatMap((one) => (there(one) ? [] : [one.agentId])));
   const left = who.filter(({ id }) => busy.has(id));
   const names = (left.length ? left : who).map(({ name }) => name).join(", ");
-  const most = some ? MOST_MS.one : waits > 1 ? MOST_MS.fit : MOST_MS.pieces;
+  // An earlier call that ended without whoever it waited for still says so.
+  const again = before.some(({ stands }) => stands?.for.some((id) => some?.includes(id)));
+  /** Since when all it waits for are at work themselves. */
+  const from = runs
+    .filter((one) => left.some(({ id }) => id === one.agentId))
+    .map(({ agentId: by, stood }) => (standing(by) ? Date.now() : stood));
+  const soon = Math.max(0, ...from.map((at) => at - mine.since)) + MOST_MS.oneFirst;
+  const most = some ? (again ? MOST_MS.one : Math.min(soon, MOST_MS.one)) : waits > 1 ? MOST_MS.fit : MOST_MS.pieces;
   const nth = some ? {} : { nth: waits };
   if (left.length) return { said: `Still at their pieces: ${names}.`, over: false, most, ...nth };
-  if (some) await keep(sql`${steps.data} - 'stands'`);
+  if (some) await keep(sql`(${steps.data} - 'stands') || jsonb_build_object('stood', ${Date.now()}::float8)`);
   return { said: some ? `In by now: ${names}.` : "Everyone's piece is in.", over: true, most, ...nth };
 }
