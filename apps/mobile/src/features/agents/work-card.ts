@@ -26,6 +26,8 @@ export interface WorkCardFacts {
   steps: StepsShown;
   /** At work: its face wears its aura and its square beats. */
   on: boolean;
+  /** When the work it shows began; null before the task manager knows of it. */
+  since: string | null;
   /** What a press opens. */
   opens: AppHref | ReturnType<typeof taskScreenHref> | ReturnType<typeof agentTasksHref>;
   /** Read aloud, whole. */
@@ -137,6 +139,7 @@ export function workCardFacts(
       finished: stand.kind === "ended" && endedState(stand.end) === "done",
     }),
     on,
+    since: task ? (task.startedAt ?? task.createdAt) : null,
     opens: opensOf(agent.id, card, state),
     said: saidOnce(
       agent.name,
