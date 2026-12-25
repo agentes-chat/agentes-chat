@@ -249,6 +249,9 @@ export function useHeaderActionOptions({
       })),
     }));
   const signature = JSON.stringify([describe(right), describe(leftActions)]);
+  // A word that can't be pressed yet ("Save" before anything changed) is quiet but still read: over the bar's glass the
+  // system's own dimming left it a shade off the page.
+  const off = colors.faint;
   return useMemo<NativeStackNavigationOptions>(() => {
     const [actions, lefts] = JSON.parse(signature) as Described[][];
     // The system's own bar hears its buttons' taps (iOS), and its menus their rows' (both): what those open grows from
@@ -324,7 +327,7 @@ export function useHeaderActionOptions({
                       type: "button" as const,
                       label: a.label,
                       accessibilityLabel: a.accessibilityLabel ?? a.label,
-                      ...(a.text ? {} : { icon: barIcon(a) }),
+                      ...(a.text ? (a.disabled ? { labelStyle: { color: off } } : {}) : { icon: barIcon(a) }),
                       ...itemExtras(a),
                       disabled: a.disabled,
                       onPress: press(i),
@@ -437,7 +440,7 @@ export function useHeaderActionOptions({
           : undefined;
     }
     return options;
-  }, [signature, hasLeft, leftSlot, hasLead, leadSlot, hasTail, tailSlot, colors.ink]);
+  }, [signature, hasLeft, leftSlot, hasLead, leadSlot, hasTail, tailSlot, colors.ink, off]);
 }
 
 /**

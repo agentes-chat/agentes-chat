@@ -13,7 +13,6 @@ import {
 } from "react";
 import { useTranslation } from "react-i18next";
 import { Keyboard, Platform, type ScrollViewInstance, StyleSheet } from "react-native";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { liquidHere } from "./Glass";
 import { hintBack } from "./hints";
 import { SHEET_GLASS, sheetColors } from "./palette";
@@ -127,12 +126,10 @@ export function Sheet({ open, onClose, children, onGone, detents, tray: given, l
  * exactly that color rather than the library's black or white at 40%.
  *
  * Its foot (`SheetFoot`) stands over the end of what scrolls, which the sheet keeps clear of it, and rises with the
- * keyboard: what ends a form is in reach while it is typed. There it leaves the room of the home indicator behind the
- * keyboard, but for `OVER_KEYS`.
+ * keyboard, `OVER_KEYS` over it: what ends a form is in reach while it is typed.
  */
 function useSheetLook() {
   const { colors, scheme } = useTheme();
-  const { bottom } = useSafeAreaInsets();
   const { t } = useTranslation();
   const inside = useMemo(() => sheetColors(colors, scheme), [colors, scheme]);
   return useMemo(
@@ -142,7 +139,7 @@ function useSheetLook() {
       ...(liquidHere
         ? { backgroundStyle: { backgroundColor: SHEET_GLASS[scheme] } }
         : { backgroundColor: inside.grouped, footerStyle: { backgroundColor: inside.grouped } }),
-      footerOptions: { position: "absolute", keyboardOffset: Math.min(0, OVER_KEYS - bottom) } as const,
+      footerOptions: { position: "absolute", keyboardOffset: OVER_KEYS } as const,
       accessibilityOptions: { grabberLabel: t("mobile.a11y.grabber") },
       ...(Platform.OS === "android"
         ? {
@@ -159,13 +156,14 @@ function useSheetLook() {
           }
         : { scrollableOptions: SHEET_LIST_EDGES }),
     }),
-    [inside, scheme, bottom, t],
+    [inside, scheme, t],
   );
 }
 
 /**
- * Of the home indicator's room, what the foot of a sheet keeps under it over the keyboard: with its own it is as far
- * from the keys as from what is over it. Android's own is all it needs.
+ * What the foot of a sheet keeps from the keyboard besides its own padding, so it is as far from the keys as from what
+ * is over it. The room of the home indicator isn't counted: the sheet itself leaves it behind the keyboard, on both
+ * systems. Android's own padding is all it needs.
  */
 const OVER_KEYS = Platform.OS === "android" ? 0 : 8;
 

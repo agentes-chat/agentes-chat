@@ -304,11 +304,13 @@ export function GroupedHeader({ children, aside, hint, oneLine = false }: Groupe
         accessibilityRole="header"
         numberOfLines={oneLine ? 1 : undefined}
         ellipsizeMode={oneLine ? "middle" : undefined}
-        style={[styles.header, { paddingHorizontal: sides }, styles.shrink]}
+        style={[bleed ? styles.sheetHeader : styles.header, { paddingHorizontal: sides }, styles.shrink]}
       >
         {headerCase(children)}
       </Text>
-      {aside ? <View style={[styles.headerAside, { paddingRight: sides }]}>{aside}</View> : null}
+      {aside ? (
+        <View style={[bleed ? styles.sheetAside : styles.headerAside, { paddingRight: sides }]}>{aside}</View>
+      ) : null}
     </View>
   );
 }
@@ -319,7 +321,7 @@ function HintedHeader({ children, aside, hint }: GroupedHeaderProps & { hint: { 
   const bleed = useSheetBleed();
   const sides = useHeadSides();
   return (
-    <View style={[styles.header, { paddingHorizontal: sides }, bleed]}>
+    <View style={[bleed ? styles.sheetHeader : styles.header, { paddingHorizontal: sides }, bleed]}>
       <View style={styles.headerLine}>
         <View style={[styles.headerWords, styles.shrink]}>
           <Text variant="section" accessibilityRole="header" style={styles.shrink}>
@@ -348,7 +350,7 @@ export function GroupedFooter({
 }) {
   const bleed = useSheetBleed();
   const sides = useHeadSides();
-  const room = [styles.footer, { paddingHorizontal: sides }, bleed];
+  const room = [bleed ? styles.sheetFooter : styles.footer, { paddingHorizontal: sides }, bleed];
   const words = typeof children === "string" ? <CodeWords text={children} /> : children;
   if (hint)
     return (
@@ -1336,11 +1338,15 @@ const styles = StyleSheet.create({
   divider: { height: StyleSheet.hairlineWidth },
   // Over its list as far as a page's groups stand apart.
   header: { paddingTop: SPACE[6] + SPACE[1], paddingBottom: SPACE[2] },
+  // On a sheet the body's own gap (`SHEET_GAP`) is part of the same room, over the name and under it.
+  sheetHeader: { paddingTop: SPACE[4], paddingBottom: SPACE[1] },
   headerLine: { flexDirection: "row", alignItems: "flex-start", justifyContent: "space-between", gap: 8 },
   headerWords: { flexDirection: "row", alignItems: "flex-start", gap: 6 },
   headerRow: { flexDirection: "row", alignItems: "flex-end", justifyContent: "space-between" },
   headerAside: { paddingBottom: SPACE[2] },
+  sheetAside: { paddingBottom: SPACE[1] },
   footer: { paddingTop: SPACE[2] },
+  sheetFooter: { paddingTop: SPACE[1] },
   row: {
     flexDirection: "row",
     alignItems: "center",

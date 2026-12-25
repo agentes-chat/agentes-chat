@@ -130,7 +130,7 @@ function RequestDetails({ approval: a }: { approval: Approval }) {
         </View>
       ) : null}
       {command ? (
-        <View>
+        <View style={styles.code}>
           <GroupedHeader>
             {command.language ? t("approval.commandIn", { language: command.language }) : t("approval.command")}
           </GroupedHeader>
@@ -191,5 +191,7 @@ function RequestDetails({ approval: a }: { approval: Approval }) {
 const styles = StyleSheet.create({
   // The rows' shape runs to the sheet's edges, as a list's rows do, not inside its margin.
   bleed: { marginHorizontal: -SHEET_X },
+  // A block isn't a row, whose own room keeps the words over and under it apart.
+  code: { gap: 4 },
   trail: { marginTop: 24 },
 });
