@@ -1099,9 +1099,7 @@ export function createConnectorToolSource(
       const sensitive = access === "approval" || row.sensitive || asks || COMPOSIO_ANY_ACTION.has(tool.name);
       // A person of the workspace said this step asks: no order in the conversation stands for that card.
       const setToAsk = access === "approval" && row.confirmedAt !== null;
-      // A step that holds a post makes the workspace's files public, so with one it asks whatever its level.
-      const holdsPost = media !== null;
-      const posts = !setToAsk && (holdsPost || (slug !== null && SCHEDULED_POSTS.has(slug)));
+      const posts = !setToAsk && (media !== null || SCHEDULED_POSTS.has(slug ?? ""));
       const publishes = slug ? composio?.way.publishes?.[slug] : undefined;
       const preparedArg = publishes?.id ?? (slug && composio?.way.parts?.[slug]);
       const preparedIn = (input: Record<string, unknown>) =>
@@ -1121,14 +1119,12 @@ export function createConnectorToolSource(
         service: preset,
         serviceIcon: connection.icon ?? undefined,
         toolPrefix: prefix,
-        sensitive: sensitive || holdsPost,
+        // A step that holds a post makes the workspace's files public, so with one it asks whatever its level.
+        sensitive: sensitive || media !== null,
         // Its exact call may be approved ahead, except a tool that runs whatever its input says.
         ahead: !COMPOSIO_ANY_ACTION.has(tool.name),
         ...(posts ? { posts: true as const } : {}),
         ...(publishes ? { keptFor: publishes.keptFor } : {}),
-        ...(holdsPost
-          ? { ownFiles: (input: Record<string, unknown>, person: string) => ownPostFiles(ctx, person, filesOf(input)) }
-          : {}),
         ...(composio && posts && deps.askedMeansApproved
           ? {
               stillAsked: (input, when) =>
@@ -1142,7 +1138,7 @@ export function createConnectorToolSource(
                 }),
             }
           : {}),
-        ...(composio && holdsPost && !setToAsk
+        ...(media && !setToAsk
           ? {
               asksNobody: (input: Record<string, unknown>) => {
                 const files = filesOf(input);
@@ -1183,9 +1179,10 @@ export function createConnectorToolSource(
               },
             }
           : {}),
-        // A post's files by their names, on one line before the call's own (`postOf`, in the client).
         ...(media
           ? {
+              ownFiles: (input: Record<string, unknown>, person: string) => ownPostFiles(ctx, person, filesOf(input)),
+              // The files by their names, on one line before the call's own (`postOf`, in the client).
               cardDetail: async (input: Record<string, unknown>, ctx: ToolContext) => {
                 const given = postFiles.flatMap((arg) => input[arg] ?? []);
                 const names = await Promise.all(
@@ -1193,17 +1190,13 @@ export function createConnectorToolSource(
                 );
                 return [names.join(", "), describe(input).detail].join("\n");
               },
-            }
-          : {}),
-        // Before any approval card: a sensitive call would otherwise ask a person, then fail at the server.
-        ...(media
-          ? {
               checkCall: async (input: Record<string, unknown>, ctx: ToolContext) => {
                 const linked = await linkPostMedia(deps, ctx, media, input);
                 return typeof linked === "string" ? { ok: false as const, message: linked } : { ok: true as const };
               },
             }
           : {}),
+        // Before any approval card: a sensitive call would otherwise ask a person, then fail at the server.
         ...(serves
           ? {
               checkCall: async (_input: Record<string, unknown>, ctx: ToolContext) =>

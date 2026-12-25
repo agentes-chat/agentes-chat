@@ -233,11 +233,11 @@ function postOf(a: Partial<Pick<Approval, "tool" | "title" | "connector" | "deta
   const own = a.connector ? ownToolName({ ...a, tool: a.tool ?? "" }) : "";
   if (!POST_STEPS.has(own)) return null;
   const [line = "", ...rest] = (a.detail ?? "").split("\n");
-  return { files: rest.length === 0 || line.startsWith(`${own} · `) ? "" : line };
+  return { files: rest.length === 0 || line.startsWith(`${own} · `) ? "" : sentLine(line) };
 }
 
 /** The names of the files a post waiting for its yes makes public, on one line; "" for any other request. */
-export const approvalPostFiles = (a: Parameters<typeof postOf>[0]) => sentLine(postOf(a)?.files ?? "");
+export const approvalPostFiles = (a: Parameters<typeof postOf>[0]) => postOf(a)?.files ?? "";
 
 /** The longest each name in a title of two: both, and the words between them, fit what a push keeps of a title. */
 const NAME_OF_TWO_MAX = 50;
@@ -602,7 +602,7 @@ function readValues(
   const post = postOf(approval);
   // The title cuts a long name: the details say it whole.
   const out: [string, string][] = long && file?.name ? [[sentLine(humanize("file")), sentLine(file.name)]] : [];
-  if (post?.files) out.push([files, sentLine(post.files)]);
+  if (post?.files) out.push([files, post.files]);
   let whole = true;
   const plain = (v: unknown) => typeof v === "string" || typeof v === "number" || typeof v === "boolean";
   const walk = (obj: Record<string, unknown>, top: boolean, inside = "") => {
