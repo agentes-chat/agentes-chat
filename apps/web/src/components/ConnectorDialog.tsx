@@ -437,7 +437,7 @@ function useWho(item: ConnectedItem) {
     }
   };
   // A check on gives the connection's top level (an agent already on part of it keeps that); off takes it away.
-  const check = (ids: readonly string[], on: boolean) =>
+  const check = (ids: readonly string[], on: boolean): void =>
     void save(
       ids
         .map((id) => ({ id, to: on ? checkedLevel(levels, level(id)) : "none" }))
@@ -493,6 +493,48 @@ function useWho(item: ConnectedItem) {
   };
 }
 
+type Who = ReturnType<typeof useWho>;
+
+/**
+ * Who a connection will be for, before it exists: what `useWho` answers, with nothing saved. `list`: the agents this
+ * person could change once it is there. `off`: the ones taken off, so an agent they can't change stays on, as it would
+ * after connecting.
+ */
+export function whoToBe(list: Agent[], off: readonly string[], setOff: (off: string[]) => void) {
+  const level = (id: string): LevelState => (off.includes(id) ? "none" : "write");
+  const check = (ids: readonly string[], on: boolean) =>
+    setOff(on ? off.filter((id) => !ids.includes(id)) : [...new Set([...off, ...ids])]);
+  return {
+    list,
+    loaded: true,
+    level,
+    levels: ["none", "write"],
+    busy: false,
+    save: async (wanted) => {
+      for (const on of [true, false]) {
+        const ids = wanted.filter((c) => (c.to !== "none") === on).map((c) => c.id);
+        if (ids.length > 0) check(ids, on);
+      }
+    },
+    check,
+    tail: () => null,
+    allTail: () => null,
+    line: (a) => a.role || null,
+  } satisfies WhoShown;
+}
+
+/** What the choice and the checks read. */
+type WhoShown = Pick<
+  Who,
+  "list" | "loaded" | "level" | "levels" | "busy" | "save" | "check" | "tail" | "allTail" | "line"
+>;
+
+/** "Quem usa" of a connection, each change saved at once. */
+function WhoPage({ item }: { item: ConnectedItem }) {
+  const { t } = useTranslation();
+  return <WhoChoice who={useWho(item)} name={itemName(t, item)} />;
+}
+
 /**
  * "Quem usa": every agent with the whole connection (what connecting gave) or the ones picked. "Todos os agentes" gives
  * each the connection's top level at once; "Agentes específicos" opens a list with a check per agent (a search once it is
@@ -501,9 +543,8 @@ function useWho(item: ConnectedItem) {
  * than one level, an agent that has it says its level at the end of its row, and the level opens a menu ("Ler", "Ler e
  * escrever"; "Personalizado" only as what it is now, picked tool by tool on its own page).
  */
-function WhoPage({ item }: { item: ConnectedItem }) {
+export function WhoChoice({ who, name }: { who: WhoShown; name: string }) {
   const { t } = useTranslation();
-  const who = useWho(item);
   const { list, level, levels, busy, save, check, tail, allTail, line } = who;
   // "Agentes específicos" chosen while every agent still has it: the list opens, and nothing changes until a check does.
   const [choosing, setChoosing] = useState(false);
@@ -627,7 +668,7 @@ function WhoPage({ item }: { item: ConnectedItem }) {
       </DialogBody>
       <AgentsPickDialog
         open={pickOpen}
-        subtitle={itemName(t, item)}
+        subtitle={name}
         who={who}
         onClose={() => {
           setPickOpen(false);
@@ -744,7 +785,7 @@ function AgentCheck({
  * and a "Selecionar todos" row over them that turns every agent shown (the search's, while one is typed) on or off at
  * once and puts the ones that are on at one level. "Escolher agentes" and connecting's last step show it.
  */
-function WhoChecks({ who }: { who: ReturnType<typeof useWho> }) {
+function WhoChecks({ who }: { who: WhoShown }) {
   const { t } = useTranslation();
   const [query, setQuery] = useState("");
   const q = query.trim().toLocaleLowerCase();
@@ -810,7 +851,7 @@ function AgentsPickDialog({
 }: {
   open: boolean;
   subtitle: string;
-  who: ReturnType<typeof useWho>;
+  who: WhoShown;
   onClose: () => void;
 }) {
   const { t } = useTranslation();

@@ -819,7 +819,7 @@ describe("the app store: a dialog", () => {
     expect(notion.textContent).toContain("Buscar e ler páginas");
     // The strip: how it connects, who uses it.
     const strip = [...notion.querySelectorAll(".store-strip > div")].map((d) => d.textContent);
-    expect(strip).toEqual(["Como conectaUm clique", "Quem usaTodos os agentes"]);
+    expect(strip).toEqual(["Como conectaUm clique", "Quem usaTodos os agentesAlterar"]);
     // The strip already says who uses it: nothing under it says it again.
     expect(within(notion).queryByRole("heading", { level: 4, name: "Depois de conectar" })).toBeNull();
     // Who manages connectors may change what connecting assumes: the foot offers it beside Connect.
@@ -836,7 +836,7 @@ describe("the app store: a dialog", () => {
     expect(github.querySelector("[data-asks]")?.textContent).toBe("Por padrão, merge e deploy pedem sua aprovação");
     expect([...github.querySelectorAll(".store-strip > div")].map((d) => d.textContent)).toEqual([
       "Como conectaUm clique ou chave de API",
-      "Quem usaTodos os agentes",
+      "Quem usaTodos os agentesAlterar",
     ]);
   });
 
@@ -860,6 +860,84 @@ describe("the app store: a dialog", () => {
     expect([...sentry.querySelectorAll(".store-strip > div")].map((d) => d.textContent)[0]).toBe(
       "Como conectaChave de API",
     );
+  });
+
+  /** The strip's "Quem usa" in a service's dialog, and its "Alterar" (none where there is nothing to choose). */
+  const whoUses = (dialog: HTMLElement) => {
+    const words = dialog.querySelector(".store-strip > div:last-child dd > :first-child");
+    return (words?.querySelector(":scope > span:last-child") ?? words)?.textContent ?? null;
+  };
+  const change = (dialog: HTMLElement) => within(dialog).queryByRole("button", { name: "Alterar: Quem usa" });
+  /** Takes an agent off before connecting, and goes back to the service. */
+  const takeOffBefore = async (dialog: HTMLElement, ...ids: string[]) => {
+    await click(change(dialog) as HTMLElement);
+    expect(whoChoice("Todos os agentes").getAttribute("aria-checked")).toBe("true");
+    await openPick();
+    for (const id of ids) await click(whoCheck(id));
+    await pickDone();
+    await click(screen().getByRole("button", { name: "Voltar" }));
+  };
+
+  test("who uses it, picked before connecting: only they get it, and its return says so without asking", async () => {
+    const left: string[] = [];
+    setNavigateAway((url) => left.push(url));
+    const { state, store } = await open();
+    const github = await openService(store, "GitHub");
+    await takeOffBefore(github, ATLAS_ID);
+    expect(whoUses(github)).toBe("Ada. O outro agente não usa.");
+    // Closed without connecting, the next opening starts with every agent again.
+    await backToList();
+    expect(whoUses(await openService(storeRoot(), "GitHub"))).toBe("Todos os agentes");
+    await takeOffBefore(service("GitHub"), ATLAS_ID);
+    await click(within(service("GitHub")).getByRole("button", { name: "Conectar GitHub" }));
+    await settle(4);
+    expect(left).toHaveLength(1);
+    expect(state.calls.find((c) => c.method === "connectors.startOAuth")?.args[2]).toMatchObject({
+      initialAgentIds: [ADA_ID],
+    });
+    // Nothing is saved on an agent before the app is connected.
+    expect(state.calls.filter((c) => c.method === "access.set")).toEqual([]);
+
+    cleanup();
+    const back = seedState();
+    await renderApp(`/org/${ORG_ID}/notifications?apps=back&connected=github`, { api: createFakeApi(back) });
+    await settle(10);
+    expect(connectedWho()).toBeNull();
+    expect(toasts()).toEqual(["GitHub conectado.Ada pode usar. Ada já começou a rotina PRs esperando revisão.Ajustar"]);
+  });
+
+  test("picked before connecting with a key: nobody yet, kept through Configurações avançadas", async () => {
+    const { state, store } = await open();
+    const github = await openService(store, "GitHub");
+    await takeOffBefore(github, ADA_ID, ATLAS_ID);
+    expect(whoUses(github)).toBe("Nenhum agente ainda");
+    await click(within(github).getByRole("button", { name: "Configurações avançadas" }));
+    await settle(4);
+    await howIn("Chave de API");
+    await type(within(flow()).getByLabelText("Chave de API"), "ghp_abcdef123456");
+    await click(within(flow()).getByRole("button", { name: "Conectar" }));
+    await settle(8);
+    expect(state.calls.find((c) => c.method === "connectors.connectWithKey")?.args[1]).toMatchObject({
+      initialAgentIds: [],
+    });
+    expect(connectedWho()).toBeNull();
+    expect(toasts().at(-1)).toStartWith("GitHub conectado.Nenhum agente pode usar");
+  });
+
+  test("no Alterar where there is no pick to carry: GitHub's own app, a member's own connection, one connected", async () => {
+    const withApp = seedState({ connections: [] });
+    withApp.githubApp = { installable: true, installations: [] };
+    const { store } = await open(withApp);
+    expect(change(await openService(store, "GitHub"))).toBeNull();
+    await backToList();
+    expect(change(await openService(storeRoot(), "Notion"))).not.toBeNull();
+    cleanup();
+    const member = seedState({ connections: [] });
+    const org = member.me?.organizations[0];
+    if (org) org.role = "member";
+    expect(change(await openService((await open(member)).store, "Notion"))).toBeNull();
+    cleanup();
+    expect(change(await openService((await open(seedState())).store, "GitHub"))).toBeNull();
   });
 
   test("a service's dialog closed, the store is as it was: the search and its lines", async () => {

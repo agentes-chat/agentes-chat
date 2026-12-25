@@ -221,8 +221,8 @@ test("refused by a server's registration: 'Conectar pelo computador' asks again 
   expect(dialog()).toBeTruthy();
 });
 
-test("back from a server's page without connecting: one notice offers the computer's way", async () => {
-  rememberSignIn({ serverUrl: "https://mcp.tickets.example.com/mcp", name: "Tickets" });
+test("back from a server's page without connecting: one notice offers the computer's way, for the agents picked", async () => {
+  rememberSignIn({ serverUrl: "https://mcp.tickets.example.com/mcp", name: "Tickets", giveTo: ["a-luma"] });
   const state = seedState({ connections: [] });
   const api = createFakeApi(state);
   const asked: { viaComputer?: boolean; serverUrl: string }[] = [];
@@ -240,7 +240,9 @@ test("back from a server's page without connecting: one notice offers the comput
   const form = screen().getByRole("dialog", { name: /^Conectar pelo endereço/ });
   await click(within(form).getByRole("button", { name: "Conectar" }));
   await settle(4);
-  expect(asked).toMatchObject([{ serverUrl: "https://mcp.tickets.example.com/mcp", viaComputer: true }]);
+  expect(asked).toMatchObject([
+    { serverUrl: "https://mcp.tickets.example.com/mcp", viaComputer: true, initialAgentIds: ["a-luma"] },
+  ]);
 });
 
 test.each([
