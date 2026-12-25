@@ -8,7 +8,7 @@ import {
 } from "@agenteschat/client";
 import { forgetCallSeats } from "@agenteschat/client/lib/call-seat";
 import { type SoundName, setSoundPlayer } from "@agenteschat/client/lib/sounds";
-import { act } from "react";
+import { act, useEffect } from "react";
 import type { RoomHandlers } from "../../src/features/calls/room-sfu";
 import type { CallsApi } from "../../src/features/calls/routes";
 import type { CallView } from "../../src/features/calls/types";
@@ -63,6 +63,16 @@ const avatar = await import("../../src/agent/AgentAvatar");
 mock.module("../../src/agent/AgentAvatar", () => ({
   ...avatar,
   AgentAvatar: ({ agent }: { agent: unknown }) => void faces.push(agent),
+}));
+/** How many times the sky behind a call's pages was drawn anew. */
+let skies = 0;
+const sky = await import("../../src/sky/Sky");
+mock.module("../../src/sky/Sky", () => ({
+  ...sky,
+  CallerSky: () => {
+    useEffect(() => void skies++, []);
+    return null;
+  },
 }));
 const { default: CallRoute } = await import("../../app/(app)/call/[callId]");
 const { CallTop } = await import("../../src/features/calls/CallBar");
@@ -717,6 +727,20 @@ test("Answer pressed, the page says Connecting before the server has said anythi
   await press("Answer");
   expect(words()).toContain("Connecting");
   expect(words()).not.toContain("Calling you");
+});
+
+test("the ring, the call and its end stand in one sky, which is never drawn anew", async () => {
+  await open();
+  skies = 0;
+  await says(ring({ orgId: ORG_ID, channelId: "dm-1" }));
+  expect(skies).toBe(1);
+  await press("Answer");
+  await pass();
+  expect(controls()).toContain("Leave");
+  await act(async () => leaveCall("failed"));
+  await pass();
+  expect(controls()).toEqual(["Close", "Try again"]);
+  expect(skies).toBe(1);
 });
 
 test("the end of an older ring, heard after the call's next one began, leaves that one ringing", async () => {

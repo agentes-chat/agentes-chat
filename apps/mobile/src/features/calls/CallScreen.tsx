@@ -32,7 +32,6 @@ import { LivePause } from "@/agent/live";
 import { INACTIVE_GRACE_MS, useAppActive } from "@/lib/useAppActive";
 import { useOrg } from "@/providers/org";
 import { useRealtime } from "@/providers/realtime";
-import { CallerSky } from "@/sky/Sky";
 import {
   AgentAvatar,
   Button,
@@ -41,7 +40,6 @@ import {
   IconButton,
   Notice,
   PersonAvatar,
-  SheetSurface,
   Text,
   TextCap,
   useReducedMotion,
@@ -91,7 +89,7 @@ import { callPageCloses } from "./page";
 import { CallControls, CallMark, CallPerson, CallTile, CallVideo, Clock, MicControl, RoundControl } from "./parts";
 import { findWorkspace, useCall, useCalls, useCallsTakeGuests } from "./queries";
 import { RecordingMark, useRecordingControl, useRecordingJoinNotice } from "./RecordingMark";
-import { type FaceAt, RingPage, useBigFace } from "./RingPage";
+import { CallPages, type FaceAt, RingPage, useBigFace, useCallSky } from "./RingPage";
 import { isCapturing, liveRecordingOf } from "./recording";
 import { endRing, holdRing, isRinging, type RingHeard, takeRingAlong, useRing } from "./rings";
 import { ScreenAgain, SharedScreen } from "./SharedScreen";
@@ -148,7 +146,19 @@ function useSaid(words: string) {
  * phone is in it (the stage), or it ended. Pulled down, the call goes on and its bar over the pages brings it back.
  * `answer`: how many times Answer was pressed on its notification, each press an answer of its own.
  */
-export function CallScreen({ callId, answer = 0 }: { callId: string; answer?: number }) {
+export function CallScreen(call: { callId: string; answer?: number }) {
+  // A menu or a list over the call: the stage's faces and skies hold still under it, so the sheet slides in smoothly.
+  const sheetUp = usePickerShown();
+  return (
+    <LivePause paused={sheetUp}>
+      <CallPages>
+        <CallNow {...call} />
+      </CallPages>
+    </LivePause>
+  );
+}
+
+function CallNow({ callId, answer = 0 }: { callId: string; answer?: number }) {
   const session = useCallSession();
   const mine = session?.callId === callId ? session : null;
   const orgId = useOrgId();
@@ -171,8 +181,6 @@ export function CallScreen({ callId, answer = 0 }: { callId: string; answer?: nu
     answers.current = answer > 0;
   }
   const dir = useDirectory();
-  // A menu or a list over the call: the stage's faces and skies hold still under it, so the sheet slides in smoothly.
-  const sheetUp = usePickerShown();
   useEffect(() => () => forgetCall(), []);
   useEffect(() => hereInCall(callId), [callId]);
   if (mine && mine.status !== "ended") {
@@ -180,27 +188,25 @@ export function CallScreen({ callId, answer = 0 }: { callId: string; answer?: nu
     answers.current = false;
     if (elsewhere) return <CallElsewhere session={mine} goes={goes} />;
     return (
-      <LivePause paused={sheetUp}>
-        {/* The right hand's screen in here is the place its work in this conversation is on. */}
-        <ConversationSeat
-          orgId={orgId}
-          channelId={mine.channelId}
-          rightHandId={dir.agents.find(isRightHand)?.id}
-          dm={call.data?.kind === "dm"}
-        >
-          <Stage session={mine} call={call.data} alone={alone} />
-        </ConversationSeat>
-      </LivePause>
+      // The right hand's screen in here is the place its work in this conversation is on.
+      <ConversationSeat
+        orgId={orgId}
+        channelId={mine.channelId}
+        rightHandId={dir.agents.find(isRightHand)?.id}
+        dm={call.data?.kind === "dm"}
+      >
+        <Stage session={mine} call={call.data} alone={alone} />
+      </ConversationSeat>
     );
   }
   rang.current ||= rings || (answers.current && called);
   if (ring && rang.current)
     return <Ring ring={ring} over={!rings} there={there} answer={answers.current ? answer : 0} onOver={closePage} />;
   if (mine) return <Ended session={mine} call={call.data} elsewhere={elsewhere} alone={alone.current} />;
-  if (call.isPending) return <SheetSurface>{null}</SheetSurface>;
+  if (call.isPending) return null;
   // Not mine to see (any more): a guest taken out while it rang, or whose call ended. The last answer stays in the cache.
   if (call.isError && rejoinIsOver(call.error)) return <Ended session={null} call={undefined} />;
-  if (!call.data) return <SheetSurface>{<LoadFailed onRetry={() => void call.refetch()} />}</SheetSurface>;
+  if (!call.data) return <LoadFailed onRetry={() => void call.refetch()} />;
   if (call.data.state === "live") return <Join call={call.data} />;
   return <Ended session={null} call={call.data} />;
 }
@@ -973,7 +979,12 @@ function Stage({
   // Under the words where the page is tall enough, so the face never moves as somebody is first quoted.
   const captionsUnder = one && page.height >= TALL_PAGE * fontScale;
   const faceSize = useBigFace(captionsShown && !captionsUnder);
+  const color = person?.kind === "agent" ? agentLook(dir.anyAgent(person.id)).color : undefined;
   const middle = !filmed && faced && faceAt !== null ? mainTop + faceAt : null;
+  useCallSky(
+    !one || filmed ? null : faceAt === null || page.height === 0 ? undefined : (mainTop + faceAt) / page.height,
+    color,
+  );
   const { kind, id } = person ?? {};
   useEffect(() => {
     if (!kind || !id) alone.current = null;
@@ -985,7 +996,6 @@ function Stage({
         at: middle !== null && page.height > 0 ? { size: faceSize, middle, page: page.height } : null,
       };
   }, [alone, kind, id, meId, middle, faceSize, page.height]);
-  const color = person?.kind === "agent" ? agentLook(dir.anyAgent(person.id)).color : undefined;
   const troubles = [
     session.status === "reconnecting" ? (
       <Trouble key="drop" icon="wifi">
@@ -1053,235 +1063,227 @@ function Stage({
   );
 
   return (
-    <SheetSurface>
-      <ThemeSchemeOverride scheme={filmed ? "dark" : scheme}>
-        {session.camera || screen || tiles.some((x) => x.camera) ? <Awake /> : null}
-        <View
-          style={[styles.stage, { paddingBottom: insets.bottom + SPACE[8] }]}
-          onTouchStart={markActive}
-          onLayout={({ nativeEvent: { layout } }) => setPage({ width: layout.width, height: layout.height })}
-        >
-          {filmed && person ? (
-            <View style={StyleSheet.absoluteFill} pointerEvents="none">
-              <CallVideo
-                identity={person.identity}
-                mirror={person.me && session.facing !== "environment"}
-                width={page.width}
-              />
-              <LinearGradient colors={["#000000a6", "#00000000"]} style={styles.over} />
-              <LinearGradient colors={["#00000000", "#000000b3", "#000000cc"]} style={styles.under} />
-            </View>
-          ) : one && faceAt !== null && page.height > 0 ? (
-            <CallerSky glow={(mainTop + faceAt) / page.height} color={color} style={StyleSheet.absoluteFill} />
-          ) : null}
-          <View style={styles.head}>
-            <IconButton icon="chev" label={t("mobile.phoneCall.minimize")} onPress={closePage} />
-            <View style={styles.title}>
-              <TextCap max={CHROME_MAX_SCALE}>
-                {/* Who fills the page has their name there, unless the page is their camera. */}
-                {!person || filmed || call?.kind !== "dm" ? (
-                  <Text variant="title" numberOfLines={1} style={styles.centred}>
-                    {place || session.name}
+    <ThemeSchemeOverride scheme={filmed ? "dark" : scheme}>
+      {session.camera || screen || tiles.some((x) => x.camera) ? <Awake /> : null}
+      <View
+        style={[styles.stage, { paddingBottom: insets.bottom + SPACE[8] }]}
+        onTouchStart={markActive}
+        onLayout={({ nativeEvent: { layout } }) => setPage({ width: layout.width, height: layout.height })}
+      >
+        {filmed && person ? (
+          <View style={StyleSheet.absoluteFill} pointerEvents="none">
+            <CallVideo
+              identity={person.identity}
+              mirror={person.me && session.facing !== "environment"}
+              width={page.width}
+            />
+            <LinearGradient colors={["#000000a6", "#00000000"]} style={styles.over} />
+            <LinearGradient colors={["#00000000", "#000000b3", "#000000cc"]} style={styles.under} />
+          </View>
+        ) : null}
+        <View style={styles.head}>
+          <IconButton icon="chev" label={t("mobile.phoneCall.minimize")} onPress={closePage} />
+          <View style={styles.title}>
+            <TextCap max={CHROME_MAX_SCALE}>
+              {/* Who fills the page has their name there, unless the page is their camera. */}
+              {!person || filmed || call?.kind !== "dm" ? (
+                <Text variant="title" numberOfLines={1} style={styles.centred}>
+                  {place || session.name}
+                </Text>
+              ) : null}
+              <View style={styles.subline}>
+                {!person || filmed ? (
+                  <Text variant="footnote" tone="muted" style={styles.centred}>
+                    {drop ?? clock}
+                    {drop || person ? null : ` · ${count}`}
                   </Text>
                 ) : null}
-                <View style={styles.subline}>
-                  {!person || filmed ? (
-                    <Text variant="footnote" tone="muted" style={styles.centred}>
-                      {drop ?? clock}
-                      {drop || person ? null : ` · ${count}`}
-                    </Text>
-                  ) : null}
-                  {isCapturing(recording) ? <RecordingMark startedAt={recording.startedAt} /> : null}
-                </View>
-              </TextCap>
-            </View>
-            <IconButton icon="members" label={t("call.page.people")} onPress={() => void people()} />
-          </View>
-          {troubles.length > 0 ? (
-            // However large the text, it never pushes Leave off the page.
-            <ScrollView
-              style={styles.troubles}
-              contentContainerStyle={styles.troublesInner}
-              alwaysBounceVertical={false}
-            >
-              <TextCap max={CONTENT_MAX_SCALE}>{troubles}</TextCap>
-            </ScrollView>
-          ) : null}
-          {tiles.map((x) =>
-            unseen.includes(x.identity) ? (
-              <ScreenAgain
-                key={x.identity}
-                agentId={x.id}
-                onBack={() => setUnseen((was) => was.filter((who) => who !== x.identity))}
-              />
-            ) : null,
-          )}
-          {shownWork && !work ? <CallWorkRow work={shownWork} /> : null}
-          <View
-            style={styles.main}
-            onLayout={({ nativeEvent: { layout } }) => {
-              setMainTop(layout.y);
-              setMainTall(layout.height);
-            }}
-          >
-            {screens.map((x) => (
-              // In one place whether it opens or shows, so its picture isn't lost on the way.
-              <SharedScreen
-                key={x.identity}
-                tile={x}
-                viewer={session.me}
-                opening={x === opening}
-                onWatch={watch}
-                onLive={() => setLive((was) => (was.includes(x.identity) ? was : [...was, x.identity]))}
-                onGone={() => setUnseen((was) => [...was, x.identity])}
-              />
-            ))}
-            {work ? <CallWorkView work={work} /> : null}
-            {one ? (
-              <>
-                {person ? (
-                  <CallPerson
-                    tile={person}
-                    face={session.faces[person.identity]}
-                    viewer={session.me}
-                    still={reduced}
-                    dropped={callDropOf(session.status)}
-                    silenced={session.silenced.includes(person.identity)}
-                    handPlace={hands.indexOf(person.identity) + 1}
-                    drop={drop}
-                    clock={clock}
-                    size={faceSize}
-                    filmed={
-                      filmed && {
-                        paddingRight: mine ? MINE.width + SPACE[2] : 0,
-                        paddingBottom: captionsUnder && captionsShown ? CAPTIONS_H + SPACE[2] : 0,
-                      }
-                    }
-                    // As much under them as there is over them: on the page's own middle, where the ring's stand,
-                    // whatever is said at its top meanwhile.
-                    room={mainTop - SPACE[3]}
-                    onFace={(y, drawn) => {
-                      setFaceAt(y);
-                      setFaced(drawn);
-                    }}
-                    onWhy={explain}
-                    onMenu={() => tileMenu(person)}
-                    onWatch={watch}
-                  />
-                ) : null}
-                {mine ? (
-                  <View
-                    style={[styles.mine, captionsUnder && captionsShown && { bottom: CAPTIONS_H + SPACE[2] }]}
-                    accessible
-                    accessibilityLabel={t("mobile.phoneCall.you")}
-                  >
-                    <CallVideo identity={mine.identity} mirror={session.facing !== "environment"} width={MINE.width} />
-                  </View>
-                ) : null}
-                {captionsUnder ? <View style={styles.captionsUnder}>{captionsBox}</View> : null}
-              </>
-            ) : work || screen ? (
-              // The people in a strip under live work or a shared screen.
-              mainTall < STRIP_FROM ? null : (
-                <ScrollView
-                  horizontal
-                  style={styles.strip}
-                  contentContainerStyle={styles.stripInner}
-                  showsHorizontalScrollIndicator={false}
-                  accessibilityLabel={t("call.work.people")}
-                >
-                  {tiles.map((tile) => tileOf(tile, STRIP_TILE))}
-                </ScrollView>
-              )
-            ) : (
-              <ScrollView
-                style={styles.grid}
-                contentContainerStyle={styles.gridInner}
-                onLayout={(e) =>
-                  setBox({
-                    width: Math.round(e.nativeEvent.layout.width),
-                    height: Math.round(e.nativeEvent.layout.height),
-                  })
-                }
-                showsVerticalScrollIndicator={false}
-              >
-                {tileWidth > 0 ? shown.map((tile) => tileOf(tile, tileWidth)) : null}
-                {tileWidth > 0 && more.length > 0 ? (
-                  <Pressable
-                    accessibilityRole="button"
-                    accessibilityLabel={t("call.page.more", { count: more.length })}
-                    onPress={() => void people()}
-                    style={[styles.moreTile, { width: tileWidth, height: tileWidth, backgroundColor: colors.raised }]}
-                  >
-                    <View style={styles.moreFaces}>
-                      {more.slice(0, 3).map((x) => (
-                        <Face key={x.identity} who={{ type: x.kind, id: x.id }} size={MORE_FACE} live={false} />
-                      ))}
-                    </View>
-                    <Text variant="title">+{more.length}</Text>
-                  </Pressable>
-                ) : null}
-              </ScrollView>
-            )}
-          </View>
-          {captionsUnder ? null : captionsBox}
-          {tipFor && tipTile?.ai && !(voiceTip && tipTile.capped) ? (
-            <CallAiCard agentId={tipFor} ai={tipTile.ai} onClose={() => setTipFor(null)} />
-          ) : tipFor && tipTile?.capped ? (
-            <Panel title={t("mobile.phoneCall.capTitle", { name: tipName })}>
-              <Text variant="subhead" tone="muted">
-                {t("mobile.phoneCall.capTip", { name: tipName, date: backOn })}
-              </Text>
-              <View style={styles.cardActions}>
-                <Button variant="secondary" label={t("mobile.phoneCall.close")} onPress={() => setTipFor(null)} />
-                <Button variant="primary" label={t("mobile.phoneCall.openChat")} onPress={openChat} />
+                {isCapturing(recording) ? <RecordingMark startedAt={recording.startedAt} /> : null}
               </View>
-            </Panel>
-          ) : chatNote ? (
-            <Panel title={t("call.page.chat")}>
-              <Text variant="subhead" tone="muted">
-                {t("call.guestChat")}
-              </Text>
-              <Button variant="secondary" wide label={t("mobile.phoneCall.close")} onPress={() => setChatNote(false)} />
-            </Panel>
-          ) : session.idle === "prompt" ? (
-            <Panel title={t("mobile.phoneCall.stillHereTitle")}>
-              <Text variant="subhead" tone="muted">
-                {t("mobile.phoneCall.stillHereText")}
-              </Text>
-              <Button variant="primary" wide label={t("mobile.phoneCall.stay")} onPress={markActive} />
-            </Panel>
-          ) : null}
-          <CallControls>
-            <MicControl session={session} />
-            <RoundControl
-              icon={session.camera ? "video" : "videoOff"}
-              label={t("mobile.phoneCall.camera")}
-              checked={session.camera}
-              on={session.camera}
-              disabled={joining}
-              onPress={() => void camera()}
-            />
-            <SoundControl disabled={joining} />
-            <RoundControl
-              icon="more"
-              label={t("mobile.phoneCall.more")}
-              disabled={joining}
-              onPress={() => void moreActions()}
-            />
-            <RoundControl
-              icon="callEnd"
-              label={t("mobile.phoneCall.leave")}
-              danger
-              onPress={() => {
-                void leaveCall("left");
-                closePage();
-              }}
-            />
-          </CallControls>
+            </TextCap>
+          </View>
+          <IconButton icon="members" label={t("call.page.people")} onPress={() => void people()} />
         </View>
-      </ThemeSchemeOverride>
-    </SheetSurface>
+        {troubles.length > 0 ? (
+          // However large the text, it never pushes Leave off the page.
+          <ScrollView style={styles.troubles} contentContainerStyle={styles.troublesInner} alwaysBounceVertical={false}>
+            <TextCap max={CONTENT_MAX_SCALE}>{troubles}</TextCap>
+          </ScrollView>
+        ) : null}
+        {tiles.map((x) =>
+          unseen.includes(x.identity) ? (
+            <ScreenAgain
+              key={x.identity}
+              agentId={x.id}
+              onBack={() => setUnseen((was) => was.filter((who) => who !== x.identity))}
+            />
+          ) : null,
+        )}
+        {shownWork && !work ? <CallWorkRow work={shownWork} /> : null}
+        <View
+          style={styles.main}
+          onLayout={({ nativeEvent: { layout } }) => {
+            setMainTop(layout.y);
+            setMainTall(layout.height);
+          }}
+        >
+          {screens.map((x) => (
+            // In one place whether it opens or shows, so its picture isn't lost on the way.
+            <SharedScreen
+              key={x.identity}
+              tile={x}
+              viewer={session.me}
+              opening={x === opening}
+              onWatch={watch}
+              onLive={() => setLive((was) => (was.includes(x.identity) ? was : [...was, x.identity]))}
+              onGone={() => setUnseen((was) => [...was, x.identity])}
+            />
+          ))}
+          {work ? <CallWorkView work={work} /> : null}
+          {one ? (
+            <>
+              {person ? (
+                <CallPerson
+                  tile={person}
+                  face={session.faces[person.identity]}
+                  viewer={session.me}
+                  still={reduced}
+                  dropped={callDropOf(session.status)}
+                  silenced={session.silenced.includes(person.identity)}
+                  handPlace={hands.indexOf(person.identity) + 1}
+                  drop={drop}
+                  clock={clock}
+                  size={faceSize}
+                  filmed={
+                    filmed && {
+                      paddingRight: mine ? MINE.width + SPACE[2] : 0,
+                      paddingBottom: captionsUnder && captionsShown ? CAPTIONS_H + SPACE[2] : 0,
+                    }
+                  }
+                  // As much under them as there is over them: on the page's own middle, where the ring's stand,
+                  // whatever is said at its top meanwhile.
+                  room={mainTop - SPACE[3]}
+                  onFace={(y, drawn) => {
+                    setFaceAt(y);
+                    setFaced(drawn);
+                  }}
+                  onWhy={explain}
+                  onMenu={() => tileMenu(person)}
+                  onWatch={watch}
+                />
+              ) : null}
+              {mine ? (
+                <View
+                  style={[styles.mine, captionsUnder && captionsShown && { bottom: CAPTIONS_H + SPACE[2] }]}
+                  accessible
+                  accessibilityLabel={t("mobile.phoneCall.you")}
+                >
+                  <CallVideo identity={mine.identity} mirror={session.facing !== "environment"} width={MINE.width} />
+                </View>
+              ) : null}
+              {captionsUnder ? <View style={styles.captionsUnder}>{captionsBox}</View> : null}
+            </>
+          ) : work || screen ? (
+            // The people in a strip under live work or a shared screen.
+            mainTall < STRIP_FROM ? null : (
+              <ScrollView
+                horizontal
+                style={styles.strip}
+                contentContainerStyle={styles.stripInner}
+                showsHorizontalScrollIndicator={false}
+                accessibilityLabel={t("call.work.people")}
+              >
+                {tiles.map((tile) => tileOf(tile, STRIP_TILE))}
+              </ScrollView>
+            )
+          ) : (
+            <ScrollView
+              style={styles.grid}
+              contentContainerStyle={styles.gridInner}
+              onLayout={(e) =>
+                setBox({
+                  width: Math.round(e.nativeEvent.layout.width),
+                  height: Math.round(e.nativeEvent.layout.height),
+                })
+              }
+              showsVerticalScrollIndicator={false}
+            >
+              {tileWidth > 0 ? shown.map((tile) => tileOf(tile, tileWidth)) : null}
+              {tileWidth > 0 && more.length > 0 ? (
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel={t("call.page.more", { count: more.length })}
+                  onPress={() => void people()}
+                  style={[styles.moreTile, { width: tileWidth, height: tileWidth, backgroundColor: colors.raised }]}
+                >
+                  <View style={styles.moreFaces}>
+                    {more.slice(0, 3).map((x) => (
+                      <Face key={x.identity} who={{ type: x.kind, id: x.id }} size={MORE_FACE} live={false} />
+                    ))}
+                  </View>
+                  <Text variant="title">+{more.length}</Text>
+                </Pressable>
+              ) : null}
+            </ScrollView>
+          )}
+        </View>
+        {captionsUnder ? null : captionsBox}
+        {tipFor && tipTile?.ai && !(voiceTip && tipTile.capped) ? (
+          <CallAiCard agentId={tipFor} ai={tipTile.ai} onClose={() => setTipFor(null)} />
+        ) : tipFor && tipTile?.capped ? (
+          <Panel title={t("mobile.phoneCall.capTitle", { name: tipName })}>
+            <Text variant="subhead" tone="muted">
+              {t("mobile.phoneCall.capTip", { name: tipName, date: backOn })}
+            </Text>
+            <View style={styles.cardActions}>
+              <Button variant="secondary" label={t("mobile.phoneCall.close")} onPress={() => setTipFor(null)} />
+              <Button variant="primary" label={t("mobile.phoneCall.openChat")} onPress={openChat} />
+            </View>
+          </Panel>
+        ) : chatNote ? (
+          <Panel title={t("call.page.chat")}>
+            <Text variant="subhead" tone="muted">
+              {t("call.guestChat")}
+            </Text>
+            <Button variant="secondary" wide label={t("mobile.phoneCall.close")} onPress={() => setChatNote(false)} />
+          </Panel>
+        ) : session.idle === "prompt" ? (
+          <Panel title={t("mobile.phoneCall.stillHereTitle")}>
+            <Text variant="subhead" tone="muted">
+              {t("mobile.phoneCall.stillHereText")}
+            </Text>
+            <Button variant="primary" wide label={t("mobile.phoneCall.stay")} onPress={markActive} />
+          </Panel>
+        ) : null}
+        <CallControls>
+          <MicControl session={session} />
+          <RoundControl
+            icon={session.camera ? "video" : "videoOff"}
+            label={t("mobile.phoneCall.camera")}
+            checked={session.camera}
+            on={session.camera}
+            disabled={joining}
+            onPress={() => void camera()}
+          />
+          <SoundControl disabled={joining} />
+          <RoundControl
+            icon="more"
+            label={t("mobile.phoneCall.more")}
+            disabled={joining}
+            onPress={() => void moreActions()}
+          />
+          <RoundControl
+            icon="callEnd"
+            label={t("mobile.phoneCall.leave")}
+            danger
+            onPress={() => {
+              void leaveCall("left");
+              closePage();
+            }}
+          />
+        </CallControls>
+      </View>
+    </ThemeSchemeOverride>
   );
 }
 

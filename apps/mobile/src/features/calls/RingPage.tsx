@@ -1,5 +1,5 @@
 import type { AgentColorName } from "@agenteschat/ui/agent/engine";
-import { type ReactNode, useState } from "react";
+import { createContext, type ReactNode, useContext, useLayoutEffect, useState } from "react";
 import { ScrollView, StyleSheet, useWindowDimensions, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { CallerSky } from "@/sky/Sky";
@@ -22,6 +22,36 @@ export interface FaceAt {
   size: number;
   middle: number;
   page: number;
+}
+
+interface Sky {
+  glow: number;
+  color: AgentColorName | undefined;
+}
+const SetSky = createContext<(sky: Sky | null) => void>(() => undefined);
+
+/**
+ * What a call's pages stand in, one taking another's place as it rings, goes on and ends. The sky is drawn here, once
+ * for all of them: drawn anew by each, it was gone for a moment every time.
+ */
+export function CallPages({ children }: { children: ReactNode }) {
+  const [sky, setSky] = useState<Sky | null>(null);
+  return (
+    <SheetSurface>
+      <View style={styles.page}>
+        {sky ? <CallerSky glow={sky.glow} color={sky.color} style={StyleSheet.absoluteFill} /> : null}
+        <SetSky.Provider value={setSky}>{children}</SetSky.Provider>
+      </View>
+    </SheetSurface>
+  );
+}
+
+/** The sky behind this page, lit at `glow` of its height; null for none. Undefined, while it isn't known: as it was. */
+export function useCallSky(glow: number | null | undefined, color: AgentColorName | undefined) {
+  const set = useContext(SetSky);
+  useLayoutEffect(() => {
+    if (glow !== undefined) set(glow === null ? null : { glow, color });
+  }, [set, glow, color]);
 }
 
 /** The round controls of a wide screen stay together. */
@@ -62,32 +92,29 @@ export function RingPage({
   const kept = at && (height === 0 || Math.abs(height - at.page) < 1) ? at : null;
   const size = kept?.size ?? big;
   const [top, setTop] = useState<number | null>(null);
-  const glow = height > 0 && top !== null ? (top + size / 2) / height : kept ? kept.middle / kept.page : undefined;
+  useCallSky(height > 0 && top !== null ? (top + size / 2) / height : undefined, color);
   return (
-    <SheetSurface>
-      <View style={styles.page} onLayout={(e) => setHeight(e.nativeEvent.layout.height)}>
-        {glow === undefined ? null : <CallerSky glow={glow} color={color} style={StyleSheet.absoluteFill} />}
-        {/* On a small phone with the largest text, a long name and a long reason are taller than the room over the keys. */}
-        <ScrollView
-          alwaysBounceVertical={false}
-          contentContainerStyle={[
-            styles.words,
-            kept && { justifyContent: "flex-start", paddingTop: Math.max(0, kept.middle - size / 2 - FACE_AIR) },
-          ]}
-        >
-          {face ? (
-            <View style={styles.face} onLayout={(e) => setTop(e.nativeEvent.layout.y)}>
-              <RingingFace agent={agent} size={size} color={ring} rings={rings}>
-                {face(size)}
-              </RingingFace>
-            </View>
-          ) : null}
-          {children}
-        </ScrollView>
-        {/* As the call's own controls stand (`CallScreen`), so the face stays where it is as Answer is pressed. */}
-        <View style={[styles.actions, { paddingBottom: insets.bottom + SPACE[8] }]}>{actions}</View>
-      </View>
-    </SheetSurface>
+    <View style={styles.page} onLayout={(e) => setHeight(e.nativeEvent.layout.height)}>
+      {/* On a small phone with the largest text, a long name and a long reason are taller than the room over the keys. */}
+      <ScrollView
+        alwaysBounceVertical={false}
+        contentContainerStyle={[
+          styles.words,
+          kept && { justifyContent: "flex-start", paddingTop: Math.max(0, kept.middle - size / 2 - FACE_AIR) },
+        ]}
+      >
+        {face ? (
+          <View style={styles.face} onLayout={(e) => setTop(e.nativeEvent.layout.y)}>
+            <RingingFace agent={agent} size={size} color={ring} rings={rings}>
+              {face(size)}
+            </RingingFace>
+          </View>
+        ) : null}
+        {children}
+      </ScrollView>
+      {/* As the call's own controls stand (`CallScreen`), so the face stays where it is as Answer is pressed. */}
+      <View style={[styles.actions, { paddingBottom: insets.bottom + SPACE[8] }]}>{actions}</View>
+    </View>
   );
 }
 
