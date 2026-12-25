@@ -118,8 +118,8 @@ class CallAudioModule : Module() {
     // with the ear then, wherever the call was: the last word holds until the mode is the call's again. The listener
     // says it: `getMode` answers as if it were taken back in any moment of silence.
     var calling = true
-    // In a phone call it is the phone's own app that moves the sound.
-    val tell = Runnable { if (calling && !isPhoneCall(audio.mode)) sendEvent("onSound", sound()) }
+    // From a phone call's ring on it is the phone's own app that moves the sound.
+    val tell = Runnable { if (calling && !isTaken(audio.mode)) sendEvent("onSound", sound()) }
     // The library chooses the new output only after it heard the same news.
     val soon = {
       main.removeCallbacks(tell)
@@ -170,6 +170,9 @@ class CallAudioModule : Module() {
   /** Answered, not yet as it rings: only then does the phone's own call take the microphone. */
   private fun isPhoneCall(mode: Int) = mode == AudioManager.MODE_IN_CALL
 
+  private fun isTaken(mode: Int) = isPhoneCall(mode) || mode == AudioManager.MODE_RINGTONE
+
+  @Suppress("DEPRECATION")
   private fun watchCalls() {
     if (stopWatchingCalls != null) return
     val audio = audio
@@ -186,15 +189,26 @@ class CallAudioModule : Module() {
       stopWatchingCalls = { audio.removeOnModeChangedListener(listener) }
       return
     }
-    // Before version 12 Android says nothing of it.
+    // Before version 12 Android says nothing of it, and the whole phone has one loudspeaker switch, which a phone call
+    // leaves as it used it: back as it was, on or off, once the phone's own app is done with it.
+    var loud = audio.isSpeakerphoneOn
+    var taken = false
+    val giveBack = Runnable { if (audio.isSpeakerphoneOn != loud) audio.isSpeakerphoneOn = loud }
     val look = object : Runnable {
       override fun run() {
         hear(audio.mode)
+        val was = taken
+        taken = isTaken(audio.mode)
+        if (was && !taken) main.postDelayed(giveBack, SETTLE_MS)
+        else if (!taken) loud = audio.isSpeakerphoneOn
         main.postDelayed(this, LOOK_MS)
       }
     }
     main.post(look)
-    stopWatchingCalls = { main.removeCallbacks(look) }
+    stopWatchingCalls = {
+      main.removeCallbacks(look)
+      main.removeCallbacks(giveBack)
+    }
   }
 
   private fun unwatchCalls() {
