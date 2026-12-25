@@ -17,4 +17,8 @@ test("quotesWhole takes whole sentences or lines in a row, whatever their case a
   for (const quote of ["stop", "call me", "ready! It runs", "it's", "…"]) expect(quotesWhole(text, quote)).toBe(false);
   expect(quotesWhole("@ada,don't call me", "call me")).toBe(false);
   expect(quotesWhole("完成了吗？打给我。", "打给我")).toBe(true);
+  // One message can be that long, and the whole server waits for this.
+  const began = performance.now();
+  for (const mark of ["!", '."', "?)"]) expect(quotesWhole(`${mark.repeat(100_000)}x`, "call me")).toBe(false);
+  expect(performance.now() - began).toBeLessThan(1000);
 });

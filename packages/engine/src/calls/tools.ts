@@ -578,8 +578,9 @@ const notCalledWhy = (why: NotCalled, name: string, closedOn?: string): string =
     again: `you already called ${name} about this, and one ring is all there is`,
     together: `${name} is in a call with you now. Say it there`,
     off: "calls aren't on here now",
-    person_off: `${name} takes calls from agents only when they ask for one`,
-    agent_off: "your settings let you call people only when they ask for it",
+    person_off: `${name} takes calls from agents only when they ask for one, and work that read something from outside can't prove they did`,
+    agent_off:
+      "your settings let you call people only when they ask for it, and work that read something from outside can't prove they did",
     no_device: `nothing of ${name}'s can ring now`,
     busy: `${name} is in a call, or being called now`,
     already: `${name} was already called about this`,
@@ -589,7 +590,7 @@ const notCalledWhy = (why: NotCalled, name: string, closedOn?: string): string =
         : "that call left in their conversation with the agent who made it"
     }`,
     night: `it is night where ${name} is`,
-    urgent_limit: `agents already called ${name} as often today as they may without being asked to`,
+    urgent_limit: `agents already called ${name} as often today as they may unless surely asked to`,
     day_limit: `agents already called ${name} as often today as they may`,
     no_ai: `your AI can't answer ${name} in a call now`,
     voice_limit: "this workspace's voice time is used up",

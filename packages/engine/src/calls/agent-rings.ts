@@ -18,7 +18,7 @@ import { ownTypedSql } from "../message-origin";
 import { noticeCategoryOn, noticeOn, readNoticePrefs } from "../notice-prefs";
 import { getMembership } from "../organizations";
 import { enqueue } from "../outbox";
-import { runReadOutsideById } from "../outside";
+import { runItselfReadOutside, runReadOutsideById } from "../outside";
 import { pushTargets } from "../push";
 import { routineCreatorOf } from "../requester";
 import { outsideText } from "../tools/run-policy";
@@ -178,7 +178,8 @@ async function askedIn(
  * started, or is in a confidential thread, calls nobody.
  *
  * That words exist never shows they ask for a call, and text from outside could pick which the agent quotes. So once the
- * work read any, only words of this work count, and a routine such text feeds calls as one nobody asked for.
+ * work read any, only words of this work count, and the call is held to the limits of one nobody asked for (`askedBy`
+ * null, with the words); a routine such text feeds, or whose run read some, the same.
  */
 async function groundOf(
   db: CallsDeps["db"],
@@ -206,20 +207,28 @@ async function groundOf(
       .from(routines)
       .where(and(eq(routines.orgId, run.orgId), eq(routines.id, brief.routineId)));
     if (!routine || !quotesWhole(routine.prompt, words)) return "not_asked";
-    return { askedBy: outside ? null : person.id, words, ...about };
+    // The firing alone can show it read nothing: what its report wakes starts from words written after it read. Its own
+    // reads, since a routine's run counts as having read something from its start (`runReadOutside`).
+    const read = outside || authority.kind !== "routine" || (await runItselfReadOutside(db, run.orgId, run.id));
+    return { askedBy: read ? null : person.id, words, ...about };
   }
   const asker =
     authority.personId ?? (await agentOwnerIds(db, run.orgId, agent)).find((id) => id === person.id) ?? null;
   if (!asker || !(await getMembership(db, asker, run.orgId))) return "may_not";
   const own = asker === person.id;
+  const outside = await runReadOutsideById(db, run.orgId, run.id);
   const work = (await rootMessageId(db, run.orgId, run.triggerMessageId)) ?? run.triggerMessageId;
   if (!words) return own ? { askedBy: null, matters: [work] } : "not_asked";
   const said = await askedIn(db, run, asker, words, now, {
     names: own ? null : personNames(person),
-    work: (await runReadOutsideById(db, run.orgId, run.id)) ? work : null,
+    work: outside ? work : null,
   });
   if (!said) return "not_asked";
-  return { askedBy: asker, ...(own ? { words } : {}), matters: [...new Set([work, said.id])] };
+  return {
+    askedBy: own && outside ? null : asker,
+    ...(own ? { words } : {}),
+    matters: [...new Set([work, said.id])],
+  };
 }
 
 /** When the person's day began on their clock, and their night when it is night there. */
@@ -520,12 +529,18 @@ export async function startAgentCall(
   return { called: false, why: after?.voice === "capped" ? "voice_limit" : "failed", left: true };
 }
 
-/** Marks how far an agent's call got, once: null when it was marked before, or the call is over. */
-async function reached(db: Executor, callId: string, step: "rungAt" | "saidAt", now: Date) {
+/** Marks how far an agent's call got, once: null when it was marked before, or the call is over (but for `leftAt`). */
+async function reached(db: Executor, callId: string, step: "rungAt" | "saidAt" | "givenAt" | "leftAt", now: Date) {
   const [call] = await db
     .update(calls)
     .set({ agentRing: sql`${calls.agentRing} || ${JSON.stringify({ [step]: now.toISOString() })}::jsonb` })
-    .where(and(eq(calls.id, callId), eq(calls.state, "live"), sql`${calls.agentRing}->>${step} is null`))
+    .where(
+      and(
+        eq(calls.id, callId),
+        step === "leftAt" ? undefined : eq(calls.state, "live"),
+        sql`${calls.agentRing}->>${step} is null`,
+      ),
+    )
     .returning();
   return call ?? null;
 }
@@ -581,7 +596,7 @@ export async function followAgentRing(deps: CallsDeps, callId: string): Promise<
       runId: ring.runId,
       channelId: call.channelId,
       onBehalfOfUserId: ring.askedBy,
-      details: { toUserId: ring.personId, urgent: ring.askedBy === null },
+      details: { toUserId: ring.personId, urgent: ring.askedBy === null && !ring.words },
     });
     return;
   }
@@ -602,7 +617,8 @@ export async function followAgentRing(deps: CallsDeps, callId: string): Promise<
 
 /**
  * The first words of a call an agent started, given to the voice service (the `call.say` job `followAgentRing` queues):
- * what is under a line of `---` is written instead, and all of it when the call can't say them.
+ * what is under a line of `---` is written instead, and all of it when the call can't say them. The job may run again
+ * after a restart: words that may have been said are never said twice, only written, and written once.
  */
 export async function sayAgentOpening(deps: CallsDeps, callId: string): Promise<void> {
   const { db } = deps;
@@ -618,12 +634,17 @@ export async function sayAgentOpening(deps: CallsDeps, callId: string): Promise<
   const { say, post } = await callAnswer(db, { callId, agentId, text: ring.message, confidential: false, keep: false });
   const said =
     state === "live" &&
+    (await reached(db, callId, "givenAt", nowOf(deps))) !== null &&
     (await deps.voice
       .say(orgId, callId, agentId, say ?? spokenPart(ring.message, {}), row.voiceId, say ? { unposted: true } : {})
       .then(() => true)
       .catch(() => false));
   const text = said ? post : ring.message;
-  const view = text && (await writeAgentWords(db, { orgId, channelId, agentId }, { ...ring, message: text }));
+  const view = await db.transaction(async (tx) =>
+    (await reached(tx, callId, "leftAt", nowOf(deps))) && text
+      ? writeAgentWords(tx, { orgId, channelId, agentId }, { ...ring, message: text })
+      : null,
+  );
   if (view && deps.pubsub) await publishMessageCreated(deps.pubsub, view);
 }
 
@@ -687,7 +708,11 @@ export async function agentRingNote(db: Executor, call: Pick<typeof calls.$infer
   if (!ring) return null;
   const name = plainLine(await personName(db, ring.personId), 200);
   const by = ring.askedBy && ring.askedBy !== ring.personId ? plainLine(await personName(db, ring.askedBy), 200) : null;
-  const why = by ? `for ${by}, who asked you to` : ring.askedBy ? "because they asked you to" : "for something urgent";
+  const why = by
+    ? `for ${by}, who asked you to`
+    : ring.askedBy || ring.words
+      ? "because they asked you to"
+      : "for something urgent";
   const [said, chat] = splitAtRule(ring.message);
   return [
     `You placed this call: you called ${name} ${why}. Why: ${ring.reason}`,
