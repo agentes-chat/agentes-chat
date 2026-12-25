@@ -225,6 +225,7 @@ describe("the right hand's page", () => {
 
   test("its settings open from there for everyone", async () => {
     await show(page, { state: team([]) });
+    await press("More options");
     await press("Configure");
     expect(phone.opened).toEqual(["/settings/right-hand"]);
   });

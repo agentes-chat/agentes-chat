@@ -155,7 +155,7 @@ function AgentsList() {
   const openDm = useOpenDm();
   const warmed = useWarm();
   const page = useLatest((id: string) => (opener ? opener.open(id) : router.push(agentHref(id))));
-  const menu = useAgentMenu({ pins, changesOf, dmOf, page });
+  const menu = useAgentMenu({ pins, changesOf, page });
   const open = useLatest((agent: Agent) => {
     if (opener) return opener.open(agent.id);
     const to = team.leadsTo(agent);

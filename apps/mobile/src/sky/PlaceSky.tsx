@@ -133,9 +133,15 @@ const BAR_OVER = 96;
 
 /**
  * What a place's bar stands on once the list goes under it: the sky's own foot, which the header's comes up to and stops
- * at. Its clouds go up with the list, far slower than it, and come in again from under the bar.
+ * at. Its clouds go up with the list, far slower than it, and come in again from under the bar. `late`: how far the page
+ * goes first, where what stands in the header's sky is the page's own and must not be covered while it is there.
  */
-export const PlaceSkyBar = memo(function PlaceSkyBar({ at, under = 0, look: own }: PlaceSkyProps) {
+export const PlaceSkyBar = memo(function PlaceSkyBar({
+  at,
+  under = 0,
+  look: own,
+  late = 0,
+}: PlaceSkyProps & { late?: number }) {
   const workspace = useSkyLook();
   const look = own ?? workspace;
   const moving = useSkyMoves();
@@ -146,7 +152,7 @@ export const PlaceSkyBar = memo(function PlaceSkyBar({ at, under = 0, look: own 
     [width, look.hour],
   );
   const folds = useAnimatedStyle(() => {
-    const gone = Math.max(0, y.value);
+    const gone = Math.max(0, y.value - late);
     return {
       opacity: smooth(FOLDS.from, FOLDS.to, gone),
       transform: [{ translateY: Math.max(0, head.value + under + SKY_FOOT - BAR_FADE - gone) }],
@@ -162,7 +168,7 @@ export const PlaceSkyBar = memo(function PlaceSkyBar({ at, under = 0, look: own 
     >
       <SkyField look={look} width={width} height={height} melt={BAR_MELT} lift={BAR_LIFT} style={styles.barField} />
       {clouds.map((place) => (
-        <BarCloud key={`${place.x} ${place.y}`} at={at} place={place}>
+        <BarCloud key={`${place.x} ${place.y}`} at={at} late={late} place={place}>
           <SkyCloud place={place} look={look} width={width} top={0} moving={moving} />
         </BarCloud>
       ))}
@@ -175,14 +181,25 @@ const COMES_IN = 30;
 /** The least a cloud in the bar goes at once, in points: under it there is nothing to see, and every step is work. */
 const STEP = 0.5;
 
-function BarCloud({ at, place, children }: { at: ArtPlace; place: SkyPlace & { up: number }; children: ReactNode }) {
+function BarCloud({
+  at,
+  late,
+  place,
+  children,
+}: {
+  at: ArtPlace;
+  late: number;
+  place: SkyPlace & { up: number };
+  children: ReactNode;
+}) {
   const reduced = useReducedMotion();
   const { y, bar } = at;
   const tall = cloudSize(place.shape).height;
   const goes = useAnimatedStyle(() => {
-    const top = barCloudAt(place, tall, bar, reduced ? 0 : y.value);
+    const gone = y.value - late;
+    const top = barCloudAt(place, tall, bar, reduced ? 0 : gone);
     return {
-      opacity: smooth(FOLDED_CLOUDS.from, FOLDED_CLOUDS.to, y.value) * Math.min(1, Math.max(0, (bar - top) / COMES_IN)),
+      opacity: smooth(FOLDED_CLOUDS.from, FOLDED_CLOUDS.to, gone) * Math.min(1, Math.max(0, (bar - top) / COMES_IN)),
       transform: [{ translateY: Math.round(top / STEP) * STEP }],
     };
   });
