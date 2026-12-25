@@ -52,7 +52,7 @@ async function scene(
   script: Parameters<typeof scriptedComputerBrain>[0],
   over: {
     kind?: "claude_code" | "cursor";
-    protocol?: number;
+    protocol?: number | (() => number);
     before?: (machineId: string) => Promise<void>;
     toolSources?: ToolSource[];
   } = {},
@@ -67,7 +67,7 @@ async function scene(
   });
   const status = (id: string) =>
     statusOf(id, {
-      protocol,
+      protocol: typeof protocol === "number" ? protocol : protocol(),
       executors: {
         claude: { version: "2.1.300", loggedIn: true },
         cursor: { version: "2026.11.01" },
@@ -641,6 +641,39 @@ test("the server stops and ends the turn there while a call is on its way: the n
   expect(seen[1]?.trigger).toContain("cut off because the server restarted");
   expect(await answer).toMatchObject({ ok: false, error: { code: "bridge.run_ended" } });
   expect(paid).toEqual([]);
+});
+
+test("a line on the way still going out as the program stopped: the turn sent on is told it may have been said", async () => {
+  const { seen } = await scene(async function* (n, turn) {
+    if (n > 0) return yield { type: "done", text: "Three are overdue." };
+    yield* ran("b-1", "send-reminder 12");
+    const input = { text: "I'm checking the invoices now." };
+    await addRunStep(f.db, { id: turn.runId, orgId: f.org.id }, "tool_call", {
+      toolUseId: "s-1",
+      name: "say_now",
+      input,
+    });
+    yield crash;
+  });
+
+  expect(seen).toHaveLength(2);
+  expect(seen[1]?.trigger).toContain("What you told them on the way, still owed");
+  expect(seen[1]?.trigger).toContain("- I'm checking the invoices now.");
+});
+
+test("a runner updated while the turn ran: it never said the calls that started before, so a person decides", async () => {
+  let protocol = 76;
+  const { seen, lines } = await scene(
+    async function* () {
+      yield* ran("b-1", "send-reminder 12");
+      protocol = 999;
+      yield crash;
+    },
+    { protocol: () => protocol },
+  );
+
+  expect(seen).toHaveLength(1);
+  expect(lines.at(-1)?.meta.brainInterrupted).toMatchObject({ tools: ["Bash"], continuable: true });
 });
 
 test("its provider never comes back after it went on: the end still says what the first turn did", async () => {

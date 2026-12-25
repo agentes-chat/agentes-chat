@@ -7230,6 +7230,11 @@ async function executeRunInner(
       const turnPlan = plan;
       /** Another server read this turn's start: a call it was told of may still run, and nobody says so again. */
       const takenOver = taking;
+      /** Its runner as the turn begins: one updated meanwhile never said the calls that started before. */
+      const runnerThen =
+        TELLS_EVERY_START.has(plan.kind) && plan.session
+          ? deps.machines?.status(plan.session.machineId).catch(() => null)
+          : null;
       // Where this computer turn's steps start (the bridge records a step per tool it runs).
       const turnStepSeq =
         plan.kind === "model" ? 0 : taking ? await turnStartSeq(db, run.id) : await lastStepSeq(db, run.id);
@@ -7934,8 +7939,7 @@ async function executeRunInner(
               working.size === 0 &&
               !takenOver &&
               TELLS_EVERY_START.has(turnPlan.kind) &&
-              machineId !== undefined &&
-              ((await deps.machines?.status(machineId).catch(() => null))?.protocol ?? 0) >= CALLS_TOLD_PROTOCOL;
+              ((await runnerThen)?.protocol ?? 0) >= CALLS_TOLD_PROTOCOL;
             // Cut once, it goes on in its session. Else a person decides, except for a routine's run, which nobody
             // would ask again.
             const goesOn =
@@ -10011,7 +10015,7 @@ const CUT_RESULT_CHARS = 300;
 /**
  * What the turns cut since the run's last finished one left, from its steps (a finished turn writes a `model_call`
  * step, a cut one never does, and one that paused for a person marks its own `paused`): its lines on the way
- * (`say_now`, the ones posted), the messages people sent that it read mid-turn (live steering), the answers it posted
+ * (`say_now`, the ones posted, and one the cut left open: it may be out), the messages people sent that it read mid-turn (live steering), the answers it posted
  * and what its calls through the bridge returned. The session the turn comes back in may have kept none of it (its CLI
  * died with the turn), and a posted line is a promise people still wait on. A result from outside (a page, a mail) or
  * of a confidential thread is never written back into the prompt.
@@ -10040,12 +10044,16 @@ async function cutTurnContext(db: Executor, run: Pick<AgentRun, "id" | "orgId" |
   const heardIds = new Set<string>();
   const results: string[] = [];
   const posted: string[] = [];
+  const saying = new Map<string, string>();
   for (const { kind, data } of rows) {
     const id = typeof data.toolUseId === "string" ? data.toolUseId : null;
     if (kind === "tool_call") {
       if (id) inputs.set(id, data.input);
+      const line = isSayNow(String(data.name)) ? sayNowText((data.input as { text?: unknown } | null)?.text) : "";
+      if (id && line) saying.set(id, line);
       continue;
     }
+    if (id) saying.delete(id);
     if (kind === "message") {
       const message = typeof data.messageId === "string" ? await getMessage(db, run.orgId, data.messageId) : null;
       if (message?.body) posted.push(cutMarked(message.body.replace(/\s+/g, " ").trim(), CUT_RESULT_CHARS));
@@ -10070,7 +10078,12 @@ async function cutTurnContext(db: Executor, run: Pick<AgentRun, "id" | "orgId" |
   }
   const heard =
     heardIds.size > 0 ? await renderSteered(db, run.orgId, [...heardIds], { workId: run.workId ?? null }) : [];
-  return { said, heard: heard.map((m) => m.text), posted, results: results.slice(-CUT_RESULTS_MAX) };
+  return {
+    said: [...said, ...saying.values()],
+    heard: heard.map((m) => m.text),
+    posted,
+    results: results.slice(-CUT_RESULTS_MAX),
+  };
 }
 
 /** Identity of a run for tool access from outside the model loop (the runner MCP bridge). */
