@@ -13,7 +13,14 @@ const real = { ...objectUrls };
 let urls = 0;
 const picture = (width = 600, height = 800) => ({ blob: new Blob(["a"]), width, height });
 let pictures: () => Promise<DrawablePicture[]> = async () => [];
-mock.module("@/lib/picture-file", () => ({ drawablePictures: () => pictures() }));
+let left = 0;
+mock.module("@/lib/picture-file", () => ({
+  drawablePictures: async (_file: Blob, _name: string, signal: AbortSignal) => {
+    closed = signal;
+    return { pictures: await pictures(), left };
+  },
+}));
+let closed: AbortSignal | undefined;
 beforeAll(() => {
   objectUrls.create = () => `blob:made-${++urls}`;
   objectUrls.revoke = () => {};
@@ -81,6 +88,16 @@ test("a notebook draws its cells, what they printed and its plots", async () => 
   expect(dialog.querySelector(".file-view__cells > img")?.getAttribute("src")).toBe(`data:image/png;base64,${PLOT}`);
 });
 
+test("a notebook with too much code to color is plain text, its plots still drawn", async () => {
+  const book = {
+    cells: [{ cell_type: "code", source: "x = 1\n".repeat(40_000), outputs: [{ data: { "image/png": PLOT } }] }],
+  };
+  const dialog = await opened("vendas.ipynb", JSON.stringify(book));
+  expect(dialog.querySelector(".code-card")).toBeNull();
+  expect(dialog.querySelector(".file-view__cells > .file-view__text")?.textContent?.length).toBe(240_000);
+  expect(dialog.querySelector(".file-view__cells > img")).not.toBeNull();
+});
+
 test("a contact file reads as its people", async () => {
   const dialog = await opened("bia.vcf", "BEGIN:VCARD\nFN:Bia\nEMAIL:bia@example.com\nEND:VCARD", "text/vcard");
   expect(dialog.querySelector(".file-view__card")?.textContent).toBe("Biabia@example.com");
@@ -98,6 +115,15 @@ test("a picture the browser may not draw is converted: one on the stage, a scan'
     ["600", "800"],
     ["600", "800"],
   ]);
+  expect(dialog.querySelector(".file-view__pages > p")).toBeNull();
+  expect(closed?.aborted).toBe(false);
+  cleanup();
+  expect(closed?.aborted).toBe(true);
+  left = 3;
+  dialog = await opened("contrato.tiff", "tiff", "image/tiff");
+  expect(dialog.querySelector(".file-view__pages > p")?.textContent).toStartWith("+3 · ");
+  expect(dialog.querySelector(".file-view__pages > img")?.getAttribute("alt")).toEndWith("(1/5)");
+  left = 0;
   cleanup();
   pictures = async () => {
     throw new Error("broken");
@@ -108,7 +134,13 @@ test("a picture the browser may not draw is converted: one on the stage, a scan'
   );
 });
 
-test("an Illustrator file opens as the PDF it is", async () => {
-  const dialog = await opened("logo.ai", "%PDF-1.6", "application/postscript");
+test("an Illustrator file opens as the PDF it is; one kept without it shows its card", async () => {
+  let dialog = await opened("logo.ai", "%PDF-1.6", "application/postscript");
   expect(dialog.querySelector("iframe.file-view__pdf")).not.toBeNull();
+  cleanup();
+  dialog = await opened("logo.ai", "%!PS-Adobe-3.0", "application/postscript");
+  expect(dialog.querySelector("iframe")).toBeNull();
+  expect(dialog.querySelector(".file-none__why")?.textContent).toBe(
+    "Não deu para mostrar a prévia. Baixe o arquivo para abrir.",
+  );
 });

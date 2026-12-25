@@ -41,23 +41,45 @@ const ascii = (bytes: Uint8Array, at: number, length: number) =>
 const viewOf = (bytes: Uint8Array) => new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
 
 /**
- * The pictures to show for a file: one, or a TIFF's pages in order. Rejects when it can't be
- * read.
+ * The pictures to show for a file: one, or a TIFF's pages in order, up to the first that can't be drawn or is past what
+ * is decoded (`left`: how many aren't there). Rejects when there is none. `closed`: nobody is looking anymore.
  */
-export async function drawablePictures(file: Blob, name: string): Promise<DrawablePicture[]> {
-  const own = await drawnHere(file);
-  if (own) return [own];
+export async function drawablePictures(
+  file: Blob,
+  name: string,
+  closed?: AbortSignal,
+): Promise<{ pictures: DrawablePicture[]; left: number }> {
   const bytes = new Uint8Array(await file.arrayBuffer());
+  const tiff = !isRawPicture(name) && /^(?:II\*\0|MM\0\*)/.test(ascii(bytes, 0, 4));
+  const pages = tiff ? await tiffPages(bytes).catch(() => []) : [];
+  if (pages.length > 1) return drawnPages(pages, closed);
+  return { pictures: [await onePicture(file, bytes, name, pages[0])], left: 0 };
+}
+
+async function onePicture(file: Blob, bytes: Uint8Array, name: string, page?: () => Pixels): Promise<DrawablePicture> {
+  const own = await drawnHere(file);
+  if (own) return own;
   // By its bytes over its name: a renamed file is what it holds.
-  if (ascii(bytes, 0, 4) === "8BPS") return [await drawn(psdPixels(bytes), "image/png")];
-  if (isRawPicture(name)) return [await rawPicture(bytes)];
-  if (ascii(bytes, 4, 4) === "ftyp") return [await drawn(await heicPixels(bytes), "image/jpeg")];
-  if (/^(?:II\*\0|MM\0\*)/.test(ascii(bytes, 0, 4))) {
-    const pages: DrawablePicture[] = [];
-    for await (const page of tiffPages(bytes)) pages.push(await drawn(page, "image/png"));
-    if (pages.length > 0) return pages;
-  }
+  if (ascii(bytes, 0, 4) === "8BPS") return drawn(psdPixels(bytes), "image/png");
+  if (isRawPicture(name)) return rawPicture(bytes);
+  if (ascii(bytes, 4, 4) === "ftyp") return drawn(await heicPixels(bytes), "image/jpeg");
+  if (page) return drawn(page(), "image/png");
   throw new Error(`No picture in this .${extensionOf(name)} file`);
+}
+
+/** A TIFF of many pages, never left to the browser: an `<img>` draws the first one and says nothing of the others. */
+async function drawnPages(pages: (() => Pixels)[], closed?: AbortSignal) {
+  const pictures: DrawablePicture[] = [];
+  for (const page of pages) {
+    if (closed?.aborted) break;
+    try {
+      pictures.push(await drawn(page(), "image/png"));
+    } catch (error) {
+      if (pictures.length === 0) throw error;
+      break;
+    }
+  }
+  return { pictures, left: pages.length - pictures.length };
 }
 
 /** The picture as it is, where this browser draws it itself. */
@@ -121,21 +143,49 @@ export async function heicPixels(bytes: Uint8Array, wasm?: ArrayBuffer): Promise
   }
 }
 
-/** A TIFF's pages in order, the small copies some keep of a page left out. */
-export async function* tiffPages(bytes: Uint8Array): AsyncGenerator<Pixels> {
+/** The packings of a TIFF that UTIF undoes. For any other it says nothing and leaves the picture black. */
+const TIFF_PACKINGS = new Set([1, 2, 3, 4, 5, 6, 7, 8, 32773, 32809, 32946, 34676]);
+
+/** A TIFF's pages in order, each decoded when it is asked for; the small copies some keep of a page left out. */
+export async function tiffPages(bytes: Uint8Array): Promise<(() => Pixels)[]> {
+  checkDirectories(bytes);
   const { default: UTIF } = await import("utif2");
   const buffer = bytes.slice().buffer;
   let left = PAGES_PIXELS;
-  for (const page of UTIF.decode(buffer)) {
-    const tag = (n: number) => Number((page[`t${n}`] as number[] | undefined)?.[0] ?? 0);
+  return UTIF.decode(buffer).flatMap((page) => {
+    const tags = (n: number) => (page[`t${n}`] as number[] | undefined) ?? [];
+    const tag = (n: number) => Number(tags(n)[0] ?? 0);
     const [width, height] = [tag(256), tag(257)];
-    if (!width || !height || tag(254) & 1) continue;
-    checked(width, height);
-    left -= width * height;
-    if (left < 0) throw new Error("Too many pages to draw");
-    UTIF.decodeImage(buffer, page);
-    const rgba = UTIF.toRGBA8(page);
-    yield turned({ width, height, rgba: new Uint8ClampedArray(rgba.buffer as ArrayBuffer) }, tag(274));
+    if (!width || !height || tag(254) & 1) return [];
+    return () => {
+      checked(width, height);
+      left -= width * height;
+      if (left < 0) throw new Error("Too many pages to draw");
+      const parts = [...tags(273), ...tags(324)];
+      const whole = parts.length > 0 && parts.every((at) => at < bytes.length);
+      const byPlane = tag(284) === 2 && tag(277) > 1;
+      if (!whole || byPlane || !TIFF_PACKINGS.has(tag(259) || 1)) throw new Error("A TIFF we don't draw");
+      UTIF.decodeImage(buffer, page);
+      const rgba = UTIF.toRGBA8(page);
+      // Kept by the page otherwise, for as long as the others take.
+      page.data = new Uint8Array();
+      // A kind of color or a depth UTIF doesn't know: every pixel is left unset, its opacity too.
+      if (rgba.every((v) => v === 0)) throw new Error("A TIFF we don't draw");
+      return turned({ width, height, rgba: new Uint8ClampedArray(rgba.buffer as ArrayBuffer) }, tag(274));
+    };
+  });
+}
+
+/** Refuses a TIFF whose list of pages comes back to one already seen: UTIF would follow it for ever. */
+function checkDirectories(bytes: Uint8Array) {
+  const view = viewOf(bytes);
+  const little = bytes[0] === 0x49;
+  const seen = new Set<number>();
+  for (let at = view.getUint32(4, little); at > 0 && at + 2 <= bytes.length; ) {
+    if (seen.has(at)) throw new Error("A TIFF whose pages have no end");
+    seen.add(at);
+    const next = at + 2 + view.getUint16(at, little) * 12;
+    at = next + 4 <= bytes.length ? view.getUint32(next, little) : 0;
   }
 }
 
@@ -197,7 +247,10 @@ export function psdPixels(bytes: Uint8Array): Pixels {
   const step = depth / 8;
   const row = width * step;
   let lengths = at;
-  if (packed) at += channels * height * (big ? 4 : 2);
+  at += channels * height * (packed ? (big ? 4 : 2) : row);
+  // Before any memory is taken: a few bytes may say they are a huge picture.
+  if (at > bytes.length) throw new Error("A Photoshop file cut short");
+  if (!packed) at = lengths;
   const planes = Array.from({ length: colors }, () => new Uint8Array(width * height));
   const line = new Uint8Array(row);
   for (const plane of planes)
@@ -206,7 +259,7 @@ export function psdPixels(bytes: Uint8Array): Pixels {
       if (packed) {
         const length = big ? view.getUint32(lengths) : view.getUint16(lengths);
         lengths += big ? 4 : 2;
-        unpackBits(bytes.subarray(at, at + length), line);
+        if (unpackBits(bytes.subarray(at, at + length), line) < row) throw new Error("A Photoshop file cut short");
         at += length;
       } else {
         from = bytes.subarray(at, at + row);
@@ -235,7 +288,8 @@ export function psdPixels(bytes: Uint8Array): Pixels {
   return { width, height, rgba };
 }
 
-function unpackBits(from: Uint8Array, to: Uint8Array) {
+/** How many bytes came out, `to` at most. */
+function unpackBits(from: Uint8Array, to: Uint8Array): number {
   let out = 0;
   for (let at = 0; at < from.length && out < to.length; ) {
     const n = from[at++] as number;
@@ -249,13 +303,18 @@ function unpackBits(from: Uint8Array, to: Uint8Array) {
       out += 257 - n;
     }
   }
+  return out;
 }
 
 // ── Raw files ────────────────────────────────────────────────────────────────
 
+/** Segments looked at in one raw file: far more than its pictures have, few enough that a crafted file can't hang the page. */
+const RAW_SEGMENTS = 1_000_000;
+
 /** The largest ordinary JPEG inside a camera's raw file, and whether it says itself which way is up. */
 export function rawJpeg(bytes: Uint8Array): { jpeg: Uint8Array; oriented: boolean } | null {
-  let best: { jpeg: Uint8Array; oriented: boolean; area: number } | null = null;
+  let best: { jpeg: Uint8Array; exif: number; area: number } | null = null;
+  let segments = RAW_SEGMENTS;
   const view = viewOf(bytes);
   for (
     let start = bytes.indexOf(0xff);
@@ -264,16 +323,15 @@ export function rawJpeg(bytes: Uint8Array): { jpeg: Uint8Array; oriented: boolea
   ) {
     if (bytes[start + 1] !== 0xd8 || bytes[start + 2] !== 0xff) continue;
     let area = 0;
-    let oriented = false;
+    let exif = 0;
     let at = start + 2;
     // Its segments, each skipped by its length (a thumbnail inside one is no picture of its own), up to the image.
-    while (at + 9 < bytes.length && bytes[at] === 0xff) {
+    while (segments-- > 0 && at + 9 < bytes.length && bytes[at] === 0xff) {
       const marker = bytes[at + 1] as number;
       if (marker === 0xda) break;
       // Baseline and progressive alone: the sensor's own data may be a lossless JPEG (0xc3) no browser draws.
       if (marker >= 0xc0 && marker <= 0xc2) area = view.getUint16(at + 5) * view.getUint16(at + 7);
-      if (marker === 0xe1 && ascii(bytes, at + 4, 4) === "Exif")
-        oriented = tiffOrientation(bytes.subarray(at + 10)) > 0;
+      if (marker === 0xe1 && ascii(bytes, at + 4, 4) === "Exif") exif = at + 10;
       at += 2 + view.getUint16(at + 2);
     }
     if (bytes[at] !== 0xff || bytes[at + 1] !== 0xda) continue;
@@ -281,10 +339,10 @@ export function rawJpeg(bytes: Uint8Array): { jpeg: Uint8Array; oriented: boolea
     while (end >= 0 && bytes[end + 1] !== 0xd9) end = bytes.indexOf(0xff, end + 1);
     // No picture ends after here, so none that starts later does either.
     if (end < 0) break;
-    if (area > (best?.area ?? 0)) best = { jpeg: bytes.subarray(start, end + 2), oriented, area };
+    if (area > (best?.area ?? 0)) best = { jpeg: bytes.subarray(start, end + 2), exif, area };
     start = end;
   }
-  return best;
+  return best && { jpeg: best.jpeg, oriented: best.exif > 0 && tiffOrientation(bytes.subarray(best.exif)) > 0 };
 }
 
 /** The orientation a TIFF's first directory gives (most raw files are one, and a JPEG's Exif too); 0 when it gives none. */

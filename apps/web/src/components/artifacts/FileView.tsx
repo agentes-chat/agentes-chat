@@ -28,6 +28,7 @@ import { useApi } from "@/api/context";
 import { CodeBlock } from "@/components/CodeBlock";
 import { OfficePreview } from "@/components/live/office/OfficePreview";
 import { useOrg } from "@/components/org-context";
+import { ownLetters } from "@/lib/font-letters";
 import { Markdown } from "@/lib/markdown";
 import { objectUrls } from "@/lib/object-urls";
 import { useArtifactDownload } from "./ArtifactActions";
@@ -79,22 +80,39 @@ export function useVideoLabels(): VideoPlayerLabels {
 /** Images up to this size get a thumbnail in the chat card (bigger ones only in the viewer). */
 export const MAX_THUMB_BYTES = 8 * 1024 * 1024;
 
-/** The blob of a previewable file as an object URL of exactly the allowed type (null until loaded). */
+/**
+ * The blob of a previewable file as an object URL of exactly the allowed type (null until loaded). A PDF that isn't one
+ * fails here: the browser's viewer would answer it with an error page of its own.
+ */
 export function usePreviewUrl(artifactId: string, version: number, contentType: string, enabled: boolean) {
   const { org } = useOrg();
   const blob = useArtifactBlob(org.id, artifactId, version, enabled);
   const [url, setUrl] = useState<string | null>(null);
+  const [notPdf, setNotPdf] = useState(false);
   useEffect(() => {
+    setNotPdf(false);
     if (!blob.data) return;
     // Exactly the allowed type, whatever the server or the bytes say.
-    const typed = new Blob([blob.data], { type: previewType(contentType) });
-    const next = objectUrls.create(typed);
-    setUrl(next);
+    const type = previewType(contentType);
+    const typed = new Blob([blob.data], { type });
+    let live = true;
+    let next: string | null = null;
+    const show = () => {
+      next = objectUrls.create(typed);
+      setUrl(next);
+    };
+    if (type !== "application/pdf") show();
+    else
+      void typed
+        .slice(0, 1024)
+        .text()
+        .then((start) => live && (start.includes("%PDF-") ? show() : setNotPdf(true)));
     return () => {
+      live = false;
       if (next) objectUrls.revoke(next);
     };
   }, [blob.data, contentType]);
-  return { url, failed: blob.isError };
+  return { url, failed: blob.isError || notPdf };
 }
 
 /**
@@ -297,19 +315,18 @@ export function FileView({
   }
   return (
     <div className={kind === "image" && canPreview ? "file-view file-view--image" : "file-view"}>
-      {canPreview && (
+      {canPreview && !failed && (
         <div className={kind === "pdf" ? "file-view__preview file-view__preview--pdf" : "file-view__preview"}>
-          {failed ? (
-            <p className="small muted">{t("files.previewFailed")}</p>
-          ) : !url ? (
-            <Loading />
-          ) : (
-            <iframe className="file-view__pdf" src={url} title={t("files.pdfFrame", { title })} />
-          )}
+          {!url ? <Loading /> : <iframe className="file-view__pdf" src={url} title={t("files.pdfFrame", { title })} />}
         </div>
       )}
-      {!canPreview && (
-        <NoPreview content={content} artifactId={artifactId} version={version} why={t("files.tooBigToPreview")} />
+      {(!canPreview || failed) && (
+        <NoPreview
+          content={content}
+          artifactId={artifactId}
+          version={version}
+          why={t(canPreview ? "files.previewFailed" : "files.tooBigToPreview")}
+        />
       )}
     </div>
   );
@@ -360,27 +377,29 @@ function ConvertedPicture({
   const { name, contentType } = content;
   const blob = useArtifactBlob(org.id, artifactId, version, true);
   const [pages, setPages] = useState<{ url: string; width: number; height: number }[] | null>(null);
+  const [left, setLeft] = useState(0);
   const [failed, setFailed] = useState(false);
   useEffect(() => {
     setPages(null);
     setFailed(false);
     if (!blob.data) return;
-    let live = true;
+    const closed = new AbortController();
     let made: NonNullable<typeof pages> = [];
     const file = new Blob([blob.data], { type: previewType(contentType) });
     import("@/lib/picture-file")
-      .then((m) => m.drawablePictures(file, name))
-      .then((pictures) => {
-        if (!live) return;
+      .then((m) => m.drawablePictures(file, name, closed.signal))
+      .then(({ pictures, left }) => {
+        if (closed.signal.aborted) return;
         made = pictures.flatMap(({ blob, width, height }) => {
           const url = objectUrls.create(blob);
           return url ? [{ url, width, height }] : [];
         });
         setPages(made);
+        setLeft(left);
       })
-      .catch(() => live && setFailed(true));
+      .catch(() => !closed.signal.aborted && setFailed(true));
     return () => {
-      live = false;
+      closed.abort();
       for (const { url } of made) objectUrls.revoke(url);
     };
   }, [blob.data, name, contentType]);
@@ -391,7 +410,7 @@ function ConvertedPicture({
         <NoPreview content={content} artifactId={artifactId} version={version} why={t("files.previewFailed")} />
       </div>
     );
-  if (pages && pages.length > 1)
+  if (pages && pages.length + left > 1)
     return (
       <div className="file-view file-view__pages">
         {pages.map((page, i) => (
@@ -400,10 +419,15 @@ function ConvertedPicture({
             src={page.url}
             width={page.width}
             height={page.height}
-            alt={`${alt} (${i + 1}/${pages.length})`}
+            alt={`${alt} (${i + 1}/${pages.length + left})`}
             loading="lazy"
           />
         ))}
+        {left > 0 && (
+          <p className="small muted">
+            +{left} · {t("files.previewFailed")}
+          </p>
+        )}
       </div>
     );
   const src = pages?.[0]?.url ?? null;
@@ -414,15 +438,19 @@ function ConvertedPicture({
   );
 }
 
-/** A font file's letters and figures, set in it at a title's, a heading's and a text's size. */
+const FONT_SAMPLE = "ABCDEFGHIJKLMNOPQRSTUVWXYZ abcdefghijklmnopqrstuvwxyz 0123456789 &!?@%()";
+
+/** A font file's letters and figures, those it has, set in it at a title's, a heading's and a text's size. */
 function FileFont({ content, artifactId, version, title }: FileParts) {
   const { t } = useTranslation();
   const { org } = useOrg();
   const blob = useArtifactBlob(org.id, artifactId, version, true);
-  const [state, setState] = useState<"loading" | "ready" | "failed">("loading");
+  const [letters, setLetters] = useState<string | null>(null);
+  const [failed, setFailed] = useState(false);
   const family = `file-${artifactId}-${version}`;
   useEffect(() => {
-    setState("loading");
+    setLetters(null);
+    setFailed(false);
     if (!blob.data) return;
     let live = true;
     let face: FontFace | null = null;
@@ -433,9 +461,12 @@ function FileFont({ content, artifactId, version, title }: FileParts) {
         if (!live) return;
         face = loaded;
         document.fonts.add(loaded);
-        setState("ready");
+        const own = ownLetters(family, FONT_SAMPLE);
+        setLetters(own);
+        // One of icons, or of another alphabet alone: the sample would be drawn in some other font.
+        setFailed(!/[a-z]/i.test(own));
       })
-      .catch(() => live && setState("failed"));
+      .catch(() => live && setFailed(true));
     return () => {
       live = false;
       if (face) document.fonts.delete(face);
@@ -443,15 +474,15 @@ function FileFont({ content, artifactId, version, title }: FileParts) {
   }, [blob.data, family]);
   return (
     <div className="file-view">
-      {state === "failed" || blob.isError ? (
+      {failed || blob.isError ? (
         <NoPreview content={content} artifactId={artifactId} version={version} why={t("files.previewFailed")} />
-      ) : state === "loading" ? (
+      ) : letters === null ? (
         <Loading />
       ) : (
         <div className="file-view__font" role="img" aria-label={title} style={{ fontFamily: `"${family}"` }}>
           {[56, 28, 16].map((size) => (
             <p key={size} style={{ fontSize: size }}>
-              ABCDEFGHIJKLMNOPQRSTUVWXYZ abcdefghijklmnopqrstuvwxyz 0123456789 &amp;!?@%()
+              {letters}
             </p>
           ))}
         </div>
@@ -567,7 +598,8 @@ function FileSvg({
 
 /**
  * A text file's text: JSON formatted and code highlighted as a code block reads them, Markdown and a notebook's cells
- * drawn, a calendar's events and a contact file's people as what they say. A very long one is plain text.
+ * drawn, a calendar's events and a contact file's people as what they say. A very long one is plain text, and so are
+ * the cells of a notebook with that much to color or draw.
  */
 function FileText({ content, text, title }: { content: ArtifactFileContent; text: string; title: string }) {
   const { i18n } = useTranslation();
@@ -577,13 +609,15 @@ function FileText({ content, text, title }: { content: ArtifactFileContent; text
     () => (["ics", "vcf"].includes(ext) ? fileCards(text, i18n.language) : []),
     [ext, text, i18n.language],
   );
+  const long = (parts ?? []).reduce((n, p) => n + ("text" in p && p.kind !== "output" ? p.text.length : 0), 0);
+  const plain = long > MAX_COLORED_CHARS;
   if (parts)
     return (
       <div className="file-view__doc file-view__cells">
         {parts.map((part, i) => {
           // biome-ignore-start lint/suspicious/noArrayIndexKey: a file's parts never move
-          if (part.kind === "markdown") return <Markdown key={i} source={part.text} title={title} />;
-          if (part.kind === "code") return <CodeBlock key={i} lang={part.lang} text={part.text} />;
+          if (part.kind === "markdown" && !plain) return <Markdown key={i} source={part.text} title={title} />;
+          if (part.kind === "code" && !plain) return <CodeBlock key={i} lang={part.lang} text={part.text} />;
           if (part.kind === "image")
             return <img key={i} src={part.src} width={part.width} height={part.height} alt="" />;
           return (

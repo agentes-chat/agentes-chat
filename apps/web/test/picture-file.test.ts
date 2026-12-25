@@ -1,5 +1,14 @@
-import { expect, test } from "bun:test";
-import { heicPixels, psdPixels, rawJpeg, tiffOrientation, tiffPages, turned } from "../src/lib/picture-file";
+import { afterEach, expect, test } from "bun:test";
+import { ownLetters } from "../src/lib/font-letters";
+import {
+  drawablePictures,
+  heicPixels,
+  psdPixels,
+  rawJpeg,
+  tiffOrientation,
+  tiffPages,
+  turned,
+} from "../src/lib/picture-file";
 
 const fixture = async (name: string) =>
   new Uint8Array(await Bun.file(new URL(`fixtures/pictures/${name}`, import.meta.url)).arrayBuffer());
@@ -26,10 +35,9 @@ test("an iPhone's HEIC decodes to its colors", async () => {
 });
 
 test("a TIFF gives its pages; one that says it is huge is refused", async () => {
-  const pages: Picture[] = [];
-  for await (const page of tiffPages(await fixture("four-colors.tiff"))) pages.push(page);
+  const pages = await tiffPages(await fixture("four-colors.tiff"));
   expect(pages).toHaveLength(1);
-  expect(quarters(pages[0] as Picture)).toEqual(COLORS);
+  expect(quarters(pages[0]?.() as Picture)).toEqual(COLORS);
   const huge = new Uint8Array(await fixture("four-colors.tiff"));
   const view = new DataView(huge.buffer);
   const little = huge[0] === 0x49;
@@ -40,7 +48,102 @@ test("a TIFF gives its pages; one that says it is huge is refused", async () => 
       view.setUint16(at + 2, 4, little);
       view.setUint32(at + 8, 60_000, little);
     }
-  await expect(tiffPages(huge).next()).rejects.toThrow("Not a picture we draw");
+  const [page] = await tiffPages(huge);
+  expect(page).toThrow("Not a picture we draw");
+});
+
+/** A TIFF of 2 × 1 pixels a page, each page its own tags over an ordinary RGB one's; `loop`: the last leads back. */
+function tiff(pages: Record<number, number>[], loop = false) {
+  const TAGS = 9;
+  const size = 2 + TAGS * 12 + 4 + 6;
+  const bytes = new Uint8Array(8 + pages.length * size);
+  const view = new DataView(bytes.buffer);
+  bytes.set([0x49, 0x49, 42, 0, 8, 0, 0, 0]);
+  for (const [i, own] of pages.entries()) {
+    const at = 8 + i * size;
+    const pixels = at + size - 6;
+    const plain = { 256: 2, 257: 1, 258: 8, 259: 1, 262: 2, 273: pixels, 277: 3, 279: 6, 284: 1 };
+    view.setUint16(at, TAGS, true);
+    for (const [n, [tag, value]] of Object.entries({ ...plain, ...own }).entries()) {
+      view.setUint16(at + 2 + n * 12, Number(tag), true);
+      view.setUint16(at + 4 + n * 12, 4, true);
+      view.setUint32(at + 6 + n * 12, 1, true);
+      view.setUint32(at + 10 + n * 12, value, true);
+    }
+    view.setUint32(pixels - 4, i + 1 < pages.length ? at + size : loop ? 8 : 0, true);
+    bytes.set([10 + i, 20, 30, 40, 50, 60], pixels);
+  }
+  return bytes;
+}
+
+test("a TIFF UTIF would leave black, empty or in the wrong colors is refused, and one with no end", async () => {
+  const first = async (tags: Record<number, number>) => (await tiffPages(tiff([tags])))[0] as () => Picture;
+  expect(colorAt((await first({}))(), 1, 0)).toEqual([40, 50, 60]);
+  // JPEG 2000, Zstd, WebP, LERC and JBIG; a Lab picture; one stored a plane at a time; one whose pixels aren't there.
+  for (const packing of [34712, 50000, 50001, 34887, 34661])
+    expect(await first({ 259: packing })).toThrow("don't draw");
+  for (const colors of [8, 9, 10]) expect(await first({ 262: colors })).toThrow("don't draw");
+  expect(await first({ 284: 2 })).toThrow("don't draw");
+  expect(await first({ 273: 1_000_000 })).toThrow("don't draw");
+  await expect(tiffPages(tiff([{}, {}], true))).rejects.toThrow("no end");
+});
+
+const real = { Image: globalThis.Image, ImageData: globalThis.ImageData, document: globalThis.document };
+afterEach(() => {
+  Object.assign(globalThis, real);
+});
+/** A browser that draws a TIFF's first page itself, as Safari does (`draws`), with a canvas that counts its pictures. */
+function browser(draws: boolean, onPage: (page: number) => void = () => {}) {
+  let made = 0;
+  class Picture {
+    naturalWidth = 2;
+    naturalHeight = 1;
+    decode = async () => {
+      if (!draws) throw new Error("no");
+    };
+  }
+  const canvas = () => ({
+    getContext: () => ({ putImageData() {} }),
+    toBlob: (done: (b: Blob) => void) => {
+      onPage(++made);
+      done(new Blob(["page"]));
+    },
+  });
+  Object.assign(globalThis, { Image: Picture, ImageData: class {}, document: { createElement: canvas } });
+}
+
+test("every page of a scan shows, even where the browser would draw the first alone", async () => {
+  browser(true);
+  const three = new Blob([tiff([{}, {}, {}])]);
+  expect(await drawablePictures(three, "scan.tif")).toMatchObject({ pictures: [{}, {}, {}], left: 0 });
+  // One page goes to the browser first, which knows more kinds of them.
+  const one = new Blob([tiff([{ 259: 50000 }])]);
+  expect((await drawablePictures(one, "scan.tif")).pictures[0]?.blob).toBe(one);
+});
+
+test("a scan keeps the pages already drawn when one can't be, and stops once nobody looks", async () => {
+  browser(false);
+  const pages = await drawablePictures(new Blob([tiff([{}, {}, { 259: 50000 }, {}])]), "scan.tif");
+  expect([pages.pictures.length, pages.left]).toEqual([2, 2]);
+  await expect(drawablePictures(new Blob([tiff([{ 259: 50000 }, {}])]), "scan.tif")).rejects.toThrow("don't draw");
+  const closed = new AbortController();
+  browser(false, (page) => page === 2 && closed.abort());
+  const { pictures } = await drawablePictures(new Blob([tiff([{}, {}, {}, {}])]), "scan.tif", closed.signal);
+  expect(pictures).toHaveLength(2);
+});
+
+test("a font's own characters are told from the ones the browser fills in", () => {
+  const has = "AB1";
+  let font = "";
+  const pen = {
+    set font(value: string) {
+      font = value;
+    },
+    measureText: (letter: string) => ({ width: has.includes(letter) ? 50 : font.endsWith("serif") ? 72 : 60 }),
+  };
+  Object.assign(globalThis, { document: { createElement: () => ({ getContext: () => pen }) } });
+  expect(ownLetters("x", "ABC 123")).toBe("AB 1");
+  expect(ownLetters("x", "abc")).toBe("");
 });
 
 test("pixels turn upright", () => {
@@ -83,6 +186,10 @@ test("a Photoshop file shows the flat picture it keeps, plain or packed, and say
   ]);
   expect(() => psdPixels(psd(3, 3, [0, 0, 1, 1, 1, 1, 1, 1], 0))).toThrow("Saved without its flat picture");
   expect(() => psdPixels(psd(9, 3, [0, 0]))).toThrow("don't draw");
+  // Its rows aren't all there, plain or packed: a black picture otherwise.
+  expect(() => psdPixels(psd(3, 3, [0, 0, 10, 20, 30, 40, 50]))).toThrow("cut short");
+  expect(() => psdPixels(psd(3, 3, [0, 1]))).toThrow("cut short");
+  expect(() => psdPixels(psd(3, 3, [0, 1, 0, 0, 0, 0, 0, 0]))).toThrow("cut short");
 });
 
 test("a raw file's largest ordinary JPEG is found, never the sensor's own data", async () => {
@@ -96,4 +203,13 @@ test("a raw file's largest ordinary JPEG is found, never the sensor's own data",
   expect(tiffOrientation(raw)).toBe(6);
   expect(rawJpeg(new Uint8Array([...head, ...lossless]))).toBeNull();
   expect(tiffOrientation(jpeg)).toBe(0);
+});
+
+test("a raw file made to be walked again from every byte is given up on at once", () => {
+  const crafted = new Uint8Array(16_000_000);
+  for (let i = 0; i < crafted.length; i += 2) crafted.set([0xff, 0xd8], i);
+  const start = performance.now();
+  expect(rawJpeg(crafted)).toBeNull();
+  // Seconds without the limit, and four times more for each doubling.
+  expect(performance.now() - start).toBeLessThan(1_500);
 });
