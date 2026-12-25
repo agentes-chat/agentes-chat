@@ -19,13 +19,10 @@ export function useAgentEmailRow(agent: Agent | undefined): GroupedRowProps | nu
   return {
     icon: "mail",
     label: t("agentPage.tabs.email"),
-    ...(works
-      ? {
-          value: address,
-          wholeValue: true,
-          buttons: [{ icon: "copy", label: t("agentEmail.copy"), onPress: () => copy(address) }],
-        }
-      : { sub: t(`agentEmail.state.${state}`), subLines: 0 }),
+    // Under its name, whole: beside it, one address fit there and the next one didn't.
+    sub: works ? address : t(`agentEmail.state.${state}`),
+    subLines: 0,
+    ...(works ? { buttons: [{ icon: "copy", label: t("agentEmail.copy"), onPress: () => copy(address) }] } : {}),
     ...(opens ? { chevron: true, onPress: () => openAgentEmail(agent.id) } : {}),
   };
 }
