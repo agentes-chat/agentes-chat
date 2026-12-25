@@ -7,8 +7,8 @@
 # Only what WebKitGTK plays and what our pages send: MP4, WebM, Ogg, MP3, WAV and their codecs, and a sound output.
 # - GStreamer reads every plugin again at each opening (an AppImage is mounted somewhere new each time) while the page
 #   waits: all 240 of them held it for seconds, these for well under one.
-# - `nice` and `webrtc` stay out: Ubuntu 22.04's load libsoup 2, and WebKitGTK, on libsoup 3, ends the page's process
-#   when it finds both. WebRTC never worked in the AppImage, and the site offers the browser for a call.
+# - `nice` and `webrtc` stay out: the AppImage never had WebRTC, and the site offers the browser for a call.
+# - None may load libsoup 2: WebKitGTK is on libsoup 3 and ends the page's process when it finds both.
 set -euo pipefail
 
 out=${1:?usage: gst-plugins.sh <new folder>}
@@ -17,7 +17,7 @@ mkdir -p "$out"
 for name in aom app audioconvert audiofx audiomixer audioparsers audiorate audioresample audiotestsrc autodetect \
   coreelements debugutilsbad deinterlace encoding gio id3demux id3tag interleave isomp4 jpeg level libav matroska \
   mpg123 multifile ogg opengl openh264 opus opusparse playback png pulseaudio replaygain subparse theora transcode \
-  typefindfunctions videoconvert videofilter videoparsersbad videorate videoscale volume vorbis vpx wavenc wavparse; do
+  typefindfunctions videoconvertscale videofilter videoparsersbad videorate volume vorbis vpx wavenc wavparse; do
   # -L: a plugin may be a link to its versioned file.
   cp -L "$from/libgst$name.so" "$out/"
 done

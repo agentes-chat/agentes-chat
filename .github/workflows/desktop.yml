@@ -682,8 +682,8 @@ jobs:
   linux:
     needs: [version, server]
     if: ${{ contains(fromJSON('["all", "macos+linux", "linux"]'), inputs.platforms || 'all') }}
-    # 22.04: an older glibc, so the app runs on more distributions. One runner per architecture: each build runs what
-    # it makes. `pkg`: the architecture in the files' names (Debian's).
+    # 24.04, the first with a WebKitGTK that still gets updates (2.52): 22.04's stopped at 2.50.4, which holds the page for
+    # 4 s each time a sound wakes. It needs glibc 2.39. One runner per architecture: each build runs what it makes. `pkg`: the architecture in the files' names (Debian's).
     strategy:
       fail-fast: false
       matrix:
@@ -699,7 +699,7 @@ jobs:
             bun: bun-linux-arm64
             browser: linux-arm64
             pkg: arm64
-    runs-on: ${{ matrix.arch == 'arm64' && 'ubuntu-22.04-arm' || 'ubuntu-22.04' }}
+    runs-on: ${{ matrix.arch == 'arm64' && 'ubuntu-24.04-arm' || 'ubuntu-24.04' }}
     timeout-minutes: 60
     env:
       BIN_DIR: apps/desktop/src-tauri/binaries
@@ -714,7 +714,7 @@ jobs:
           sudo apt-get update -qq
           # libfuse2: the AppImage bundler's own tool is an AppImage.
           sudo apt-get install -y -qq libwebkit2gtk-4.1-dev libayatana-appindicator3-dev librsvg2-dev \
-            libxdo-dev libssl-dev patchelf file libfuse2
+            libxdo-dev libssl-dev patchelf file libfuse2t64
           # What plays sounds, voice messages and clips: the AppImage carries it (scripts/gst-plugins.sh). Without it
           # the page's process ended at the first one on screen.
           sudo apt-get install -y -qq gstreamer1.0-plugins-base gstreamer1.0-plugins-good gstreamer1.0-plugins-bad \
