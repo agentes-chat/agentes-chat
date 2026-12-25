@@ -258,7 +258,16 @@ describe("IA e uso › Pessoas", () => {
     const uses = () => [...document.querySelectorAll(".pu-use .pu-meter__line")].map(text);
     expect(uses()).toEqual(["100% do limiteNo limite", "0% do total"]);
 
+    // The limit's filters are this month's: they leave with it, and the one that was on lets everyone back in.
+    const chips = () =>
+      ["Perto do limite", "No limite", "Sem uso"].filter((c) =>
+        screen().queryByRole("button", { name: new RegExp(`^${c}`) }),
+      );
+    expect(chips()).toEqual(["Perto do limite", "No limite", "Sem uso"]);
+    await click(screen().getByRole("button", { name: /^No limite/ }));
+    expect(uses()).toEqual(["100% do limiteNo limite"]);
     await pickPeriod("Últimos 7 dias");
+    expect(chips()).toEqual(["Sem uso"]);
     expect(uses()).toEqual(["75% do total", "0% do total"]);
     expect(screen().getByRole("columnheader", { name: "Últimos 7 dias" })).toBeTruthy();
 

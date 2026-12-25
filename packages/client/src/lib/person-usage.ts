@@ -88,8 +88,12 @@ export const filterPeople = (people: PersonRow[], f: PeopleFilter) =>
 export const PEOPLE_SORTS = ["name", "runs", "usage", "created", "last"] as const;
 export type PeopleSort = (typeof PEOPLE_SORTS)[number];
 
-/** Every column sorts; ties by name. `usage`: the month's use against the limit, then the amount. */
-export function sortPeople(people: PersonRow[], by: PeopleSort, desc: boolean, locale?: string) {
+/**
+ * Every column sorts; ties by name. `usage` goes by what the rows show: amounts while API keys paid for everything,
+ * else each one's share (`personShare` of `totalUsd`), as a plan's amount is on no row.
+ */
+export function sortPeople(people: PersonRow[], by: PeopleSort, desc: boolean, totalUsd: number, locale?: string) {
+  const shares = people.some((p) => p.estimated);
   const key = (p: PersonRow): number | string =>
     by === "name"
       ? p.name
@@ -99,7 +103,9 @@ export function sortPeople(people: PersonRow[], by: PeopleSort, desc: boolean, l
           ? p.created
           : by === "last"
             ? (p.lastActiveAt ?? "")
-            : p.costUsd;
+            : shares
+              ? personShare(p, totalUsd).percent
+              : p.costUsd;
   return [...people].sort((a, b) => {
     const x = key(a);
     const y = key(b);

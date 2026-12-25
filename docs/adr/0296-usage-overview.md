@@ -222,8 +222,8 @@ Code: `add` in `packages/engine/src/usage-overview.ts`; `departmentCuts` and `us
    price" above and in the addendum of 2026-12-23.
 2. **Older apps and servers.** `usd` keeps its place and `estimate` is always false, so an installed app shows the same
    without an update. An app reading an older server leaves out an amount marked as an estimate.
-3. **By department**, between agents and models, only where the workspace has departments, for whoever sees the page:
-   each department in its own colour and mark, biggest first, then the agents in none, then what agents out of sight
+3. **By department**, between agents and models, only where a department holds an agent who used something, for
+   whoever sees the page: each department in its own colour and mark, biggest first, then the agents in none, then what agents out of sight
    used, so it adds up to the period. Tokens and shares only: on plans a department's money would read zero. The app
    adds up what it already has of each agent (`UsagePart`), with no other read. An agent counts, with all its past, in
    the department it is in now. The phone doesn't offer it yet.

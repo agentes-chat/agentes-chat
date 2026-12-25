@@ -189,6 +189,13 @@ test("by department, only where the workspace has them: tokens and shares, each 
   expect(ways()).toEqual(["Agentes", "Modelos", "Contas"]);
   cleanup();
 
+  // Departments that hold only channels split nothing.
+  const channelsOnly = usageByDepartment(seedState());
+  channelsOnly.agentGroups = channelsOnly.agentGroups?.map((g) => ({ ...g, agentIds: [] }));
+  await openUsage(createFakeApi(channelsOnly));
+  expect(ways()).toEqual(["Agentes", "Modelos", "Contas"]);
+  cleanup();
+
   await openUsage(createFakeApi(usageByDepartment(seedState())));
   expect(ways()).toEqual(["Agentes", "Setores", "Modelos", "Contas"]);
   const all = say();

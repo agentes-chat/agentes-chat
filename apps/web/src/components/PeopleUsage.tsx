@@ -237,15 +237,21 @@ function Share({ of, percent }: ReturnType<typeof personShare>) {
 const paidText = (t: TFunction, locale: string, usd: number | undefined) =>
   usd ? t("usageViews.paid", { amount: formatUsd(locale, usd) }) : null;
 
+/** A limit is this month's: in another period a row is that period's use alone. */
+const withoutLimit = (p: PersonRow): PersonRow => ({
+  ...p,
+  monthUsd: p.costUsd,
+  limitUsd: null,
+  percent: null,
+  state: "none",
+});
+
 /**
  * A person's use in the table's period: what it cost when the API keys paid all of it, else their share. This month's
- * stands against their limit, the bar amber from 80% and red at it; a limit says nothing of another period.
+ * stands against their limit, the bar amber from 80% and red at it.
  */
-function UseMeter({ person, data, month }: { person: PersonRow; data: PeopleUsage; month: boolean }) {
+function UseMeter({ person: p, data, month }: { person: PersonRow; data: PeopleUsage; month: boolean }) {
   const { t, i18n } = useTranslation();
-  const p: PersonRow = month
-    ? person
-    : { ...person, monthUsd: person.costUsd, limitUsd: null, percent: null, state: "none" };
   const share = p.estimated || data.plansOnly ? personShare(p, data.totalUsd) : null;
   const paid = share && paidText(t, i18n.language, p.paidUsd);
   const shown = share ? formatPercent(i18n.language, share.percent) : formatUsd(i18n.language, p.monthUsd);
@@ -300,17 +306,19 @@ function PeopleView({ switcher, person, onLimits }: { switcher: ReactNode; perso
   if (usage.isLoading) return <LoadingList count={6} avatar trailing />;
   if (!usage.data) return <ErrorState error={usage.error} onRetry={() => void usage.refetch()} />;
   const data = usage.data;
-  const counts = chipCounts(data.people);
+  const people = period === "month" ? data.people : data.people.map(withoutLimit);
+  const counts = chipCounts(people);
   const roleList = (roles.data?.roles ?? []).filter((r) => r.kind === "custom");
   const roleById = new Map(roleList.map((r) => [r.id, r]));
   const rows = sortPeople(
-    filterPeople(data.people, {
+    filterPeople(people, {
       roleId: roleId === "all" ? null : roleId,
       agentId: agentId === "all" ? null : agentId,
       chips,
     }),
     sort.by,
     sort.desc,
+    data.totalUsd,
     i18n.language,
   );
   const month = capitalize(formatMonth(i18n.language, new Date(`${data.month}-15T12:00:00`)), i18n.language);
@@ -366,7 +374,10 @@ function PeopleView({ switcher, person, onLimits }: { switcher: ReactNode; perso
           size="sm"
           aria-label={t("peopleUsage.periodLabel")}
           value={period}
-          onValueChange={setPeriod}
+          onValueChange={(next) => {
+            setPeriod(next);
+            if (next !== "month") setChips((l) => l.filter((c) => c === "idle"));
+          }}
           options={USAGE_PERIODS.map((p) => ({ value: p, label: t(`peopleUsage.period.${p}`) }))}
         />
         <Select
@@ -393,7 +404,7 @@ function PeopleView({ switcher, person, onLimits }: { switcher: ReactNode; perso
             ...dir.agents.map((a) => ({ value: a.id, label: a.name })),
           ]}
         />
-        {PEOPLE_CHIPS.map((c) => (
+        {PEOPLE_CHIPS.filter((c) => period === "month" || c === "idle").map((c) => (
           <FilterToggle
             key={c}
             pressed={chips.includes(c)}

@@ -277,7 +277,8 @@ function Period({
   const ways = useMemo(() => {
     const has: Record<UsageWay, boolean> = {
       agents: view.agents.length > 0,
-      departments: view.agents.length > 0 && !!groups?.length,
+      // A department may hold only channels.
+      departments: !!groups?.some((g) => view.agents.some((a) => g.agentIds.includes(a.agentId))),
       models: view.models.length > 0,
       accounts: sources.length > 0,
     };
