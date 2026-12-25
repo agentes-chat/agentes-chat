@@ -26,7 +26,7 @@ import {
   updateAgent,
 } from "../src";
 import type { ComputerTurn } from "../src/brains/prompt";
-import { type MailWorld, mailWorld } from "./agent-mail-fixtures";
+import { type MailWorld, mailWorld, RUI } from "./agent-mail-fixtures";
 import { computerAgent, scriptedComputerBrain, statusOf } from "./engine-brains-fixtures";
 import { routineDeps } from "./routine-fixtures";
 
@@ -472,6 +472,31 @@ describe("what the checks of an email found", () => {
     });
     expect(await search()).not.toContain("Checked:");
   });
+});
+
+test("its tools are listed from the start where an email started the run, and found when needed elsewhere", async () => {
+  const drive = Array.from({ length: 3 }, (_, i) => ({
+    name: `drive_thing_${i}`,
+    description: "Does a thing.",
+    inputSchema: { type: "object" as const, properties: {} },
+    scope: "drive:read",
+    execute: async () => ({ content: "ok" }),
+  }));
+  w = await mailWorld({ toolsOnDemand: true, toolSources: [{ name: "more", tools: async () => drive }] });
+  const { f } = w;
+  const listed = () => (f.provider.calls.at(-1)?.request.tools ?? []).map((tool) => tool.name);
+  const found = () => JSON.stringify(f.provider.calls.at(-1)?.request.tools);
+  await (await dm())("Hello there");
+  await w.drain();
+  expect(listed().filter((name) => name.startsWith("mail_own"))).toEqual([]);
+  expect(listed()).toContain("find_tools");
+  expect(found()).toContain("Your own email address");
+
+  for (const from of [f.owner.email, RUI]) {
+    await w.arrives({ from, text: `Is the shop open? ${from}` });
+    await w.drain();
+    expect(listed()).toEqual(expect.arrayContaining(["mail_own_read", "mail_own_reply"]));
+  }
 });
 
 test("how to sign up with it comes with its tools alone, and says what to do when the code doesn't come", () => {
