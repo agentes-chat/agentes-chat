@@ -5,6 +5,7 @@ import { type ContextDeps, isTrustedMessage, resolveSummaryModel, stillAsRead } 
 import { publishChannelEvent } from "./events";
 import { mediaOf } from "./media";
 import { holdsThreadSql, replyExcerpt } from "./messages";
+import { followThreadName } from "./threads";
 import { neutralizeUntrusted } from "./untrusted";
 
 const { messages, threads, users, agents } = schema;
@@ -300,7 +301,9 @@ export async function assessThread(
       })
       .where(and(eq(messages.id, root.id), eq(messages.orgId, orgId)));
   }
-  const changed = (title && saved.title === title && title !== row?.title) || resolved !== !!row?.resolvedSuggestedAt;
+  const retitled = title !== null && saved.title === title && title !== row?.title;
+  if (retitled) await followThreadName(deps, root);
+  const changed = retitled || resolved !== !!row?.resolvedSuggestedAt;
   if (changed) {
     await publishChannelEvent(deps.pubsub, {
       type: "thread.updated",

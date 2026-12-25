@@ -24,6 +24,7 @@ import { ARTIFACT_TRASH_DAYS, type ArtifactDeps, deleteArtifact, restoreArtifact
 import { recordAudit } from "./audit";
 import { rewriteHandoffNotes } from "./browser/handoff";
 import { postRefusal, requireChannelAccess } from "./channels";
+import { renameSessionOf } from "./code-sessions";
 import { isConfidential, threadIsConfidential, unsealed } from "./confidential";
 import { goesWithSources, maskSecrets, notForgottenSql } from "./context/items";
 import {
@@ -41,7 +42,7 @@ import { requireDmWriter } from "./dms";
 import { ConflictError, ForbiddenError, NotFoundError, ValidationError } from "./errors";
 import { publishChannelEvent, publishListChanged, publishMessageChanged, publishMessageCreated } from "./events";
 import { inMillisecondOf, PLACE_KEPT_MS } from "./message-place";
-import { readableBody, voiceOf } from "./message-preview";
+import { voiceOf } from "./message-preview";
 import {
   channelRefsSql,
   copiesOf,
@@ -61,15 +62,17 @@ import {
   threadRoot,
   withMessageDetails,
 } from "./messages";
-import { notificationSnippet, requoteNotifications } from "./notifications";
+import type { Notice } from "./notices";
+import { requoteNotifications } from "./notifications";
 import { can } from "./organizations";
 import { enqueue } from "./outbox";
 import { maySql } from "./permissions";
 import { rewriteAnswer } from "./questions";
+import { renamedStop } from "./run-stopped";
 import { indexAgain } from "./search";
 import { closedRefusal } from "./standing";
 import { conversationReaderSql } from "./task-access";
-import { renameRangesOf, renewThreadTitle } from "./threads";
+import { followThreadName, renameRangesOf, renewThreadTitle } from "./threads";
 import { redactCredentials } from "./tool-detail";
 import { dropMessageVoice, type VoiceDeps } from "./voice";
 import { syncWikiLinks } from "./wiki-links";
@@ -77,6 +80,7 @@ import { keptOrg } from "./workspace-deletion";
 
 const {
   agentActions,
+  agentRuns,
   artifacts,
   channelMembers,
   channels,
@@ -87,7 +91,6 @@ const {
   missionDeliveries,
   missionReviews,
   organizations,
-  threads,
 } = schema;
 
 /**
@@ -118,8 +121,6 @@ interface DeletedWith {
   learned: Forgotten[];
   /** Files uploaded for it alone. */
   fileIds: string[];
-  /** Its thread's title, when a model wrote it. */
-  title: string | null;
 }
 
 type ContextItem = typeof contextItems.$inferSelect;
@@ -328,7 +329,6 @@ export async function deleteMessage(deps: MessageChangeDeps, userId: string, org
       mentionedUserIds: before.mentionedUserIds,
       learned,
       fileIds,
-      title: await renewThreadTitle(tx, after),
     };
     await tx
       .insert(messageVersions)
@@ -399,12 +399,6 @@ export async function restoreMessage(
     const renamed = await settle(held, before, after);
     const { proposals, cards } = await rememberAgain(held, orgId, undo.learned);
     if (undo.learned.length > 0) await publishListChanged(events.pubsub, orgId, "memory");
-    if (undo.title) {
-      await tx
-        .update(threads)
-        .set({ title: undo.title, titleAuto: true })
-        .where(and(eq(threads.orgId, orgId), eq(threads.rootMessageId, before.id), isNull(threads.title)));
-    }
     await recordAudit(tx, {
       orgId,
       actor: { type: "person", id: userId },
@@ -482,26 +476,18 @@ async function tellGone(deps: { db: Database; pubsub: PubSub }, m: Message) {
 async function settle(deps: { db: Database; pubsub: PubSub }, before: Message, after: Message): Promise<Message[]> {
   const { db: tx } = deps;
   const { orgId, id } = after;
-  const text = after.deletedAt ? null : readableBody(after.body, after.meta);
+  // First: some of what follows is named by the title.
+  await renewThreadTitle(tx, after);
   const next = await rewriteCopies(tx, after, null);
   if (next) await enqueue(tx, { orgId, kind: MESSAGE_COPIES_JOB, payload: { messageId: id, after: next } });
   await syncWikiLinks(tx, orgId, { type: "message", id, channelId: after.channelId }, after.body);
-  await indexAgain(tx, orgId, "message", [id], text === null);
+  await indexAgain(tx, orgId, "message", [id], after.deletedAt !== null);
   await forgetSummariesOf(tx, after);
   await rewriteAnswers(deps, before, after);
-  if (!after.deletedAt) await renewThreadTitle(tx, after);
-  const label = (m: Message) => notificationSnippet(readableBody(m.body, m.meta), 80);
+  await renameSessionOf(deps, before, after);
   // Brought back, a message has no news to give again: its items went with it.
-  if (!before.deletedAt) {
-    await requoteNotifications(deps, orgId, after, {
-      text: text === null ? null : notificationSnippet(text),
-      quote: text === null ? null : notificationSnippet(text, 140),
-      keeps: after.mentionedUserIds,
-      ...(after.threadId || !label(before)
-        ? {}
-        : { labels: { from: label(before), to: text === null ? "" : label(after) } }),
-    });
-  }
+  if (!before.deletedAt) await requoteNotifications(deps, after);
+  await followThreadName(deps, { ...after, id: after.threadId ?? id });
   const renamed: Message[] = [];
   for (const root of await renameRangesOf(tx, before, after))
     renamed.push(root.after, ...(await settle(deps, root.before, root.after)));
@@ -531,9 +517,10 @@ const COPIES_PAGE = 5_000;
 type CopiesCursor = { at: string; id: string };
 
 /**
- * The replies to a message and the messages that quote it, all in its own channel and after it, say what it says now:
- * agents read them from the row, so nothing patched at read time is enough. One page of the channel, in the order of
- * its index on `(channel_id, created_at)`: a page costs the same however long the channel, and the job walks the rest
+ * The replies to a message, the messages that quote it and the notes that a task of its thread was stopped (named by
+ * the thread, `renamedStop`), all in its own channel and after it, say what it says now: agents read them from the row,
+ * so nothing patched at read time is enough. One page of the channel, in the order of its index on
+ * `(channel_id, created_at)`: a page costs the same however long the channel, and the job walks the rest
  * (`rewriteAllCopies`). No index leads to a message's copies: one on `meta` would make every update of any message's
  * `meta` rewrite all its indexes, for something as rare as this. Returns where the next page starts, or null at the end.
  */
@@ -542,17 +529,18 @@ async function rewriteCopies(tx: Executor, m: Message, after: CopiesCursor | nul
   const [page] = rowsOf<{
     n: number;
     end: CopiesCursor | null;
-    hits: { id: string; at: string; replyTo?: ReplyRef; quotes?: QuoteRef[] }[];
+    hits: { id: string; at: string; replyTo?: ReplyRef; quotes?: QuoteRef[]; stop?: Notice }[];
   }>(await tx.execute(copiesPageSql(m, from, after !== null)));
   if (!page) return null;
   if (page.hits.length > 0) {
     const [source] = await quotedRows(tx, m.orgId, [m.id]);
     for (const hit of page.hits) {
-      const now = copiesOf(hit, m.id, source);
+      const stop = hit.stop ? await renamedStop(tx, hit.stop) : null;
+      const now = stop ? { notice: stop } : copiesOf(hit, m.id, source);
       if (!now) continue;
       await tx
         .update(messages)
-        .set({ meta: sql`${messages.meta} || ${JSON.stringify(now)}::jsonb` })
+        .set({ meta: sql`${messages.meta} || ${JSON.stringify(now)}::jsonb`, ...(stop ? { body: stop.text } : {}) })
         .where(
           and(eq(messages.id, hit.id), sql`${messages.createdAt} = ${hit.at}::timestamptz`, isNull(messages.deletedAt)),
         );
@@ -562,18 +550,25 @@ async function rewriteCopies(tx: Executor, m: Message, after: CopiesCursor | nul
 }
 
 /** The page `rewriteCopies` reads: how many messages, where it ends, and those that name `m`. */
-export const copiesPageSql = (m: Pick<Message, "id" | "orgId" | "channelId">, from: CopiesCursor, past: boolean) =>
+export const copiesPageSql = (
+  m: Pick<Message, "id" | "orgId" | "channelId" | "threadId">,
+  from: CopiesCursor,
+  past: boolean,
+) =>
   sql`with page as materialized (
-      select c.id, c.created_at, c.meta->'replyTo' as reply, c.meta->'quotes' as quotes from ${messages} c
+      select c.id, c.created_at, c.meta->'replyTo' as reply, c.meta->'quotes' as quotes,
+        case when c.meta->'notice'->>'kind' = 'run_stopped' then c.meta->'notice' end as stop from ${messages} c
       where c.org_id = ${m.orgId}::uuid and c.channel_id = ${m.channelId}::uuid and c.created_at >= ${from.at}::timestamptz
         ${past ? sql`and (c.created_at, c.id) > (${from.at}::timestamptz, ${from.id}::uuid)` : sql``}
       order by c.created_at, c.id limit ${COPIES_PAGE}
     )
     select (select count(*)::int from page) as n,
       (select json_build_object('at', created_at::text, 'id', id) from page order by created_at desc, id desc limit 1) as "end",
-      coalesce((select json_agg(json_build_object('id', id, 'at', created_at::text, 'replyTo', reply, 'quotes', quotes))
+      coalesce((select json_agg(json_build_object('id', id, 'at', created_at::text, 'replyTo', reply, 'quotes', quotes, 'stop', stop))
         from page where reply->>'messageId' = ${m.id}
-          or quotes @> ${JSON.stringify([{ source: { messageId: m.id } }])}::jsonb), '[]'::json) as hits`;
+          or quotes @> ${JSON.stringify([{ source: { messageId: m.id } }])}::jsonb
+          or (stop is not null and exists (select 1 from ${agentRuns} r where r.id = (stop->'refs'->>'runId')::uuid
+            and r.thread_root_id = ${m.threadId ?? m.id}::uuid))), '[]'::json) as hits`;
 
 /** Job `MESSAGE_COPIES_JOB`: the rest of a long channel, a page at a time, from the message as it is at each. */
 export async function rewriteAllCopies(db: Database, orgId: string, messageId: string, after: CopiesCursor) {

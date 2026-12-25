@@ -1,5 +1,5 @@
 import type { PubSub } from "@agenteschat/adapters";
-import { type Database, eq, rowsOf, schema, sql } from "@agenteschat/db";
+import { type Database, type Executor, eq, rowsOf, schema, sql } from "@agenteschat/db";
 import { deliverNotice, publishDelivery } from "./delivery";
 import { ValidationError } from "./errors";
 import { replyExcerpt } from "./messages";
@@ -13,7 +13,7 @@ import { type AgentRun, computerWaitOf, type RunStatus, replyThreadOf } from "./
  * asks to continue").
  */
 
-const { agents, agentWorks, messages, threads, users } = schema;
+const { agentRuns, agents, agentWorks, messages, threads, users } = schema;
 
 /** A stop reason's length at most. */
 export const STOP_REASON_MAX = 500;
@@ -66,7 +66,7 @@ const cleanReason = (reason: string | undefined) => {
 };
 
 /** What a run was about: its long work's title, its thread's title, else its first message. */
-async function labelOfRun(db: Database, run: AgentRun): Promise<string> {
+async function labelOfRun(db: Executor, run: AgentRun): Promise<string> {
   const [row] = rowsOf<{ label: string | null }>(
     await db.execute(sql`select coalesce(nullif(w.title, ''), nullif(t.title, ''), root.body) as label
       from (select 1) one
@@ -78,6 +78,14 @@ async function labelOfRun(db: Database, run: AgentRun): Promise<string> {
       ) root on true`),
   );
   return replyExcerpt(row?.label ?? "", 80);
+}
+
+/** The notice with its task called what it is called now; null when it says so already. */
+export async function renamedStop(db: Executor, notice: Notice): Promise<Notice | null> {
+  const refs = notice.refs as unknown as StoppedRefs;
+  const [run] = await db.select().from(agentRuns).where(eq(agentRuns.id, refs.runId));
+  const now = { ...refs, label: run ? await labelOfRun(db, run) : "" };
+  return now.label === refs.label ? null : { ...notice, text: stoppedText(now), refs: refsOf(now) };
 }
 
 /**

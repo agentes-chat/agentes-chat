@@ -583,13 +583,14 @@ export async function postMissionMessage(
 /** Marks the `.agentes/` files for writing and schedules the (debounced) sync. */
 export async function requestFilesSync(db: Executor, mission: Pick<MissionRow, "id" | "orgId">, delayMs = 2000) {
   await db.update(missions).set({ filesDirtyAt: new Date() }).where(eq(missions.id, mission.id));
-  const at = Date.now() + delayMs;
+  // At the end of its window: a request that joins it never finds it already run.
+  const window = Math.floor((Date.now() + delayMs) / 5000) + 1;
   await enqueue(db, {
     orgId: mission.orgId,
     kind: "mission.sync_files",
     payload: { missionId: mission.id },
-    dedupeKey: `mission.sync_files:${mission.id}:${Math.floor(at / 5000)}`,
-    runAt: new Date(at),
+    dedupeKey: `mission.sync_files:${mission.id}:${window}`,
+    runAt: new Date(window * 5000),
     maxAttempts: 3,
   });
 }

@@ -37,8 +37,9 @@ import {
   THREAD_ASSESS_DELAY_MS,
 } from "./messages";
 import { pendingCommandsSql } from "./mission-command-rules";
+import { rewriteMissionOrigin } from "./mission-sync";
 import { quietNoticeSql, repliesCountSql, threadActivitySql } from "./notices";
-import { readConversationNotifications, resolveNotifications } from "./notifications";
+import { readConversationNotifications, relabelThread, resolveNotifications } from "./notifications";
 import { can, type Membership, requirePermission } from "./organizations";
 import { enqueue } from "./outbox";
 import { maySql } from "./permissions";
@@ -450,13 +451,14 @@ const cleanTitle = (title: string | null | undefined) => {
 /**
  * A message of a thread was edited, deleted or brought back: the title a model wrote from the thread is asked for again
  * a while later. Until then the old one goes when its words may be gone from the thread (a delete, or the first message
- * edited): the thread is called by its first message. Returns the title that went. A person's title stays.
+ * edited): the thread is called by its first message. It is kept nowhere for Undo, since it may say what any other
+ * message of the thread said. A person's title stays.
  */
-export async function renewThreadTitle(tx: Executor, m: Message): Promise<string | null> {
+export async function renewThreadTitle(tx: Executor, m: Message): Promise<void> {
   const rootId = m.threadId ?? m.id;
   const its = and(eq(threads.orgId, m.orgId), eq(threads.rootMessageId, rootId));
   const [thread] = await tx.select().from(threads).where(its);
-  if (!m.threadId && !thread) return null;
+  if (!m.threadId && !thread) return;
   await enqueue(tx, {
     orgId: m.orgId,
     kind: "threads.assess",
@@ -464,14 +466,29 @@ export async function renewThreadTitle(tx: Executor, m: Message): Promise<string
     maxAttempts: 2,
     runAt: new Date(Date.now() + THREAD_ASSESS_DELAY_MS),
   });
-  if (!thread?.title || !thread.titleAuto || (m.threadId && !m.deletedAt)) return null;
+  if (!thread?.title || !thread.titleAuto || (m.threadId && !m.deletedAt)) return;
   const root = await getMessage(tx, m.orgId, rootId);
   // One made from a range is always called something: what its own line says.
   const title = root?.meta.threadStart ? root.body : null;
-  if (title === thread.title) return null;
-  await tx.update(threads).set({ title }).where(its);
+  if (title === thread.title) return;
+  // With no title nobody wrote one: a mission's, given next, is not the model's to replace.
+  await tx
+    .update(threads)
+    .set({ title, titleAuto: title !== null })
+    .where(its);
   if (root && title) await syncThreadStart(tx, root, { title });
-  return thread.title;
+}
+
+/**
+ * A thread's title or its first message may say something else now: what copied its name says it as it is. A model's
+ * title can hold any message's words, so the copies are written from what it is called now, whichever message changed.
+ */
+export async function followThreadName(
+  deps: { db: Database; pubsub?: PubSub },
+  root: Pick<Message, "orgId" | "channelId" | "id">,
+) {
+  await relabelThread(deps, root);
+  await rewriteMissionOrigin(deps.db, root.orgId, root.id);
 }
 
 /**

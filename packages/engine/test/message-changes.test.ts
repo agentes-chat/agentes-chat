@@ -304,7 +304,8 @@ describe("delete", () => {
     expect(await list()).toEqual([]);
     await expect(getThread(f.db, f.owner.id, f.org.id, root.id)).rejects.toMatchObject({ code: "not_found" });
     await restore(root.id);
-    expect((await getThread(f.db, f.owner.id, f.org.id, root.id)).title).toBe("Título da raiz");
+    // A model's title may say what the deleted replies said: called by its first message until it has a new one.
+    expect(await getThread(f.db, f.owner.id, f.org.id, root.id)).toMatchObject({ title: null });
   });
 
   test("replies and quotes say it is gone in the row itself; a reply back from its own delete finds it gone", async () => {
@@ -355,7 +356,8 @@ describe("delete", () => {
     await edit(root.id, "a raiz de novo", ana.id);
     expect((await inbox())[0]?.source.label).toBe("a raiz de novo");
     await remove(root.id, ana.id);
-    expect((await inbox())[0]?.source).not.toHaveProperty("label");
+    // As a new item of a thread with no name: its channel.
+    expect((await inbox())[0]?.source.label).toBe(f.general.name);
     // A waiting job finds nothing to tell of it.
     await f.db.delete(schema.notifications);
     await notifyMessage(deps(), f.org.id, two.id);
@@ -943,7 +945,7 @@ describe("the copies in a long channel", () => {
     await fill(m.id, 12_000);
     await f.db.execute(sql`analyze messages`);
     const from = { at: new Date(Date.parse(m.createdAt) - 1000).toISOString(), id: m.id };
-    const page = copiesPageSql({ id: m.id, orgId: f.org.id, channelId: f.general.id }, from, false);
+    const page = copiesPageSql({ id: m.id, orgId: f.org.id, channelId: f.general.id, threadId: null }, from, false);
     const explained = await f.db.execute(sql`explain (analyze, costs off, timing off, summary off) ${page}`);
     const plan = JSON.stringify(explained);
     expect(plan).toMatch(/Index Scan using messages_\w+_channel_id_created_at_idx/);
