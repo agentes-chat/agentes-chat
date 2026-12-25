@@ -24,7 +24,8 @@ import type { FetchLike } from "./push";
 /**
  * `agentes-runner host`: the server's own computer (`HOST_COMPUTER_TOKEN`).
  * Every minute it asks the server which organizations it serves
- * (`POST /api/machines/host/sync`), keeps one runner home per organization
+ * (`POST /api/machines/host/sync`; every 5 seconds while the server answers
+ * that there is none yet), keeps one runner home per organization
  * (`<state>/orgs/<orgId>`, `managedBy: "host"`) and runs `agentes-runner
  * start` in each, started again after a backoff when it stops. The children
  * speak the ordinary machine protocol, so the server treats each as one more
@@ -45,6 +46,8 @@ import type { FetchLike } from "./push";
  */
 
 export const HOST_SYNC_MS = 60_000;
+/** While the server has no organization for it yet, so the first one's computer doesn't stay offline for a minute. */
+export const HOST_FIRST_SYNC_MS = 5_000;
 /** Each organization's agents get uids from a block this big of the computer's range. */
 export const HOST_UID_BLOCK = 100;
 /** A child that ran this long before it stopped starts again at once. */
@@ -84,6 +87,8 @@ export interface HostOptions {
   /** Where agents work outside system mode: a folder per organization in it (default `~/agentes`). */
   workspaceBase?: string;
   intervalMs?: number;
+  /** Between syncs while the server answers with no organization to serve (default `HOST_FIRST_SYNC_MS`). */
+  firstIntervalMs?: number;
   /** Organizations whose token the first sync replaces (`--rotate`: the server refused it). */
   rotate?: string[];
 }
@@ -144,6 +149,8 @@ export class HostComputer {
   private readonly rotate: Set<string>;
   private status: "starting" | HostStatus = "starting";
   private failures = 0;
+  /** How many organizations the server last named. */
+  private served = 0;
   private stopped = false;
   private again = false;
   private wake: (() => void) | null = null;
@@ -156,13 +163,16 @@ export class HostComputer {
     return path.join(this.opts.state, "orgs");
   }
 
-  /** Syncs now and every minute (sooner after a refused token) until `stop()`. */
+  /** Syncs now and every minute (sooner after a refused token, or with no organization yet) until `stop()`. */
   async run() {
     while (!this.stopped) {
       this.again = false;
       await this.sync();
       if (this.stopped || this.again) continue;
-      const interval = this.opts.intervalMs ?? HOST_SYNC_MS;
+      const interval =
+        this.status === "on" && this.served === 0
+          ? (this.opts.firstIntervalMs ?? HOST_FIRST_SYNC_MS)
+          : (this.opts.intervalMs ?? HOST_SYNC_MS);
       await this.sleep(this.status === "unreachable" ? Math.min(interval, backoffDelay(this.failures - 1)) : interval);
     }
   }
@@ -277,6 +287,7 @@ export class HostComputer {
       return null;
     }
     this.failures = 0;
+    this.served = orgs.length;
     this.setStatus("on", `serving ${orgs.length} organization${orgs.length === 1 ? "" : "s"}`);
     return orgs;
   }
