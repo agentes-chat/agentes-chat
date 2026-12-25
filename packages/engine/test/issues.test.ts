@@ -767,6 +767,19 @@ describe("issues", () => {
     ).rejects.toBeInstanceOf(ValidationError);
   });
 
+  test("a deleted message makes no task", async () => {
+    f = await setup();
+    const deps = { db: f.db, pubsub: f.pubsub };
+    const message = await insertMessage(f.db, {
+      orgId: f.org.id,
+      channelId: f.general.id,
+      author: person(f.owner.id),
+      body: "Look at the login",
+    });
+    await f.db.update(schema.messages).set({ deletedAt: new Date() }).where(eq(schema.messages.id, message.id));
+    await expect(issueFromMessage(deps, f.owner.id, f.org.id, message.id)).rejects.toBeInstanceOf(NotFoundError);
+  });
+
   test("a GitHub link: an agent sets and removes it, and only a GitHub issue or PR address goes in", async () => {
     f = await setup({ issueTools: true, reply: () => ({ chunks: ["ok"] }) });
     const deps = { db: f.db, pubsub: f.pubsub };

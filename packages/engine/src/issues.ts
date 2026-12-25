@@ -1831,7 +1831,7 @@ export async function issueFromMessage(
   input: { title?: string } = {},
 ) {
   const message = await getMessage(deps.db, orgId, messageId);
-  if (!message) throw new NotFoundError("Message not found");
+  if (!message || message.deletedAt) throw new NotFoundError("Message not found");
   const actor: IssueActor = { type: "person", userId };
   const made = await conversationOf(deps.db, orgId, message.channelId);
   // Reading the message, not the task: an administrator reads a private channel, never someone's DM.
