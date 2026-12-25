@@ -50042,6 +50042,12 @@
   "audit.change.mergedWithoutAsking": {
     "value": "Merged in {{repo}} without asking"
   },
+  "audit.change.approvalRuleAdded": {
+    "value": "Approved an agent's action for good"
+  },
+  "audit.change.approvalRuleRemoved": {
+    "value": "Made an agent's action ask for approval again"
+  },
   "audit.change.accentChanged": {
     "value": "Changed the workspace's accent color"
   },

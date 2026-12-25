@@ -3,7 +3,7 @@ import { setupDom } from "@agenteschat/ui/testing/dom";
 
 setupDom();
 
-import type { Approval, ApprovalRule } from "@agenteschat/client";
+import { ApiError, type Approval, type ApprovalRule } from "@agenteschat/client";
 import { act, cleanup, fireEvent, within } from "@testing-library/react";
 import { ADA_ID, ATLAS_ID, createFakeApi, ENG_ID, ORG_ID, seedState } from "./fake-api";
 import { giveAdaApps } from "./fakes/agent-apps";
@@ -494,7 +494,78 @@ describe("Aplicativos: Aprovar sempre in an app's dialog", () => {
     expect(switches(dialog)).toEqual([["gh issue create", "true"]]);
   });
 
-  test("an agent that always or never asks: no action to approve, the rules kept still there to take back", async () => {
+  test("a switch shows on and waits, every switch with it, until the rule is saved; one refused goes back", async () => {
+    const state = seedState();
+    const api = createFakeApi(state);
+    await giveAdaApps(api, "normal");
+    let answer: { ok: () => void; no: (e: Error) => void } | undefined;
+    const addRule = api.approvals.addRule;
+    api.approvals.addRule = async (...args) => {
+      await new Promise<void>((ok, no) => {
+        answer = { ok, no };
+      });
+      return addRule(...args);
+    };
+    await renderApp(`/org/${ORG_ID}/agents/${ADA_ID}?tab=access`, { api });
+    await settle(10);
+    const dialog = await openAgentApp("Slack");
+    const off = () =>
+      within(dialog)
+        .getAllByRole("switch")
+        .map((s) => (s as HTMLButtonElement).disabled);
+    await flip(dialog, "Arquivar canal");
+    expect(switches(dialog)[1]).toEqual(["Arquivar canal", "true"]);
+    expect(off()).toEqual([true, true, true]);
+    await act(async () => answer?.no(new Error("refused")));
+    await settle(6);
+    expect(switches(dialog)[1]).toEqual(["Arquivar canal", "false"]);
+    expect(off()).toEqual([false, false, false]);
+    await flip(dialog, "Arquivar canal");
+    await act(async () => answer?.ok());
+    await settle(6);
+    expect(switches(dialog)[1]).toEqual(["Arquivar canal", "true"]);
+    expect(off()).toEqual([false, false, false]);
+  });
+
+  test("the rules couldn't be read: the page and the dialog say so, and nothing says what asks", async () => {
+    const api = createFakeApi(seedState());
+    await giveAdaApps(api, "normal");
+    const rules = api.approvals.rules;
+    api.approvals.rules = async () => {
+      throw new ApiError(403, "forbidden", "No");
+    };
+    await renderApp(`/org/${ORG_ID}/agents/${ADA_ID}?tab=access`, { api });
+    await settle(10);
+    expect(slack()).toBeUndefined();
+    const retries = () => screen().getAllByRole("button", { name: "Tentar de novo" });
+    expect(retries()).toHaveLength(1);
+    const dialog = await openAgentApp("Slack");
+    expect(within(dialog).queryByRole("switch")).toBeNull();
+    api.approvals.rules = rules;
+    await click(within(dialog).getByRole("button", { name: "Tentar de novo" }));
+    await settle(6);
+    expect(within(dialog).getAllByRole("switch")).toHaveLength(3);
+    expect(slack()).toBe("Pergunta antes de 2 ações");
+  });
+
+  test("a row counts only the rules its level can use, and none at Sem acesso", async () => {
+    await page();
+    const dialog = await openAgentApp("Slack");
+    for (const [level, status] of [
+      ["Ler", undefined],
+      ["Sem acesso", undefined],
+    ] as const) {
+      await click(within(dialog).getByRole("radio", { name: level }));
+      // The row says what it was while the change waits for Salvar.
+      expect(slack()).toContain("Antes:");
+      await click(within(document.body).getByRole("button", { name: /^Salvar/, hidden: true }));
+      await settle(8);
+      expect(slack()).toBe(status);
+      expect(agentAppRow("Slack")?.querySelector(".ac-setrow__value")?.textContent).toBe(level);
+    }
+  });
+
+  test("an agent that always or never asks: no switch to approve, the rules kept still there to take back", async () => {
     for (const approvalsLevel of ["always", "never"] as const) {
       const state = seedState();
       const ada = state.agents.find((a) => a.id === ADA_ID);
@@ -502,7 +573,13 @@ describe("Aplicativos: Aprovar sempre in an app's dialog", () => {
       await page(state);
       // "Always" reads no rule, so all three ask; "never" asks nothing.
       expect(slack()).toBe(approvalsLevel === "always" ? "Pergunta antes de 3 ações" : undefined);
-      expect(switches(await openAgentApp("Slack"))).toEqual([["Enviar mensagem", "true"]]);
+      const dialog = await openAgentApp("Slack");
+      expect(switches(dialog)).toEqual([["Enviar mensagem", "true"]]);
+      // What "always" asks before is named, with nothing to press.
+      for (const name of ["Arquivar canal", "Apagar mensagem"])
+        expect(dialog.textContent?.includes(`${name}Pede aprovação`)).toBe(approvalsLevel === "always");
+      await flip(dialog, "Enviar mensagem");
+      expect(within(dialog).queryByRole("switch")).toBeNull();
       cleanup();
     }
   });

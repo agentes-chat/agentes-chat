@@ -16,6 +16,7 @@ import {
   type Saved,
 } from "@/lib/agent-edit";
 import { ADA_ID, createFakeApi, ENG_ID, GENERAL_ID, LODI_ID, NOW, ORG_ID, seedState, withRightHand } from "./fake-api";
+import { giveAdaApps } from "./fakes/agent-apps";
 import { hintOf, shownText } from "./hint";
 import { addAgentApp, agentAppRow, openAgentApp, renderApp, screen, settle } from "./render";
 
@@ -960,6 +961,22 @@ describe("agent page: inline editing and the save bar", () => {
     const input = writes[0]?.args[2] as { connectors: Record<string, boolean>; scopes: { scope: string }[] };
     expect(input.connectors).toEqual({ "conn-gh": true, [server]: true });
     expect(input.scopes.map((g) => g.scope)).toEqual(["memory:write"]);
+  });
+
+  test("Conectores: an agent that uses no app yet gets every one at once too", async () => {
+    const api = createFakeApi(seedState());
+    await giveAdaApps(api, "none");
+    await renderApp(`/org/${ORG_ID}/agents/${ADA_ID}?tab=access`, { api });
+    await settle(8);
+    expect(agentAppRow("Slack")).toBeNull();
+    expect(screen().getAllByRole("button", { name: "Adicionar app" })).toHaveLength(1);
+    const all = screen().getByRole("button", { name: "Mudar todos" });
+    await act(async () => fireEvent.pointerDown(all, { button: 0, ctrlKey: false }));
+    await settle(2);
+    await click(screen().getByRole("menuitem", { name: "Ler" }));
+    for (const name of ["GitHub", "Slack", "Linear", "Notion"])
+      expect(agentAppRow(name)?.querySelector(".ac-setrow__value")?.textContent).toBe("Ler");
+    expect(saveBar()?.textContent).toContain("4 alterações");
   });
 
   test("Conectores: two accounts of one service are two rows, each by its name and with its own level", async () => {

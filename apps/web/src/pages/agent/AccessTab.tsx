@@ -1,5 +1,5 @@
 import { useAgentAccess, useApprovalRules, useCatalog } from "@agenteschat/client";
-import { type AccessResource, asksAt, LEVELS, type Level } from "@agenteschat/client/lib/access-levels";
+import { type AccessResource, asksAt, LEVELS, type Level, rulesAt } from "@agenteschat/client/lib/access-levels";
 import { approvalsLevelOf } from "@agenteschat/client/lib/approvals-level";
 import { choiceOf, fromMailLevel } from "@agenteschat/client/lib/mail";
 import { can as orgCan } from "@agenteschat/client/lib/permissions";
@@ -55,7 +55,8 @@ export function AccessTab() {
   const items = useConnectedById();
   const catalog = useCatalog();
   const dir = useDirectory(org.id);
-  const rules = useApprovalRules(org.id, agent.id).data ?? [];
+  const kept = useApprovalRules(org.id, agent.id);
+  const rules = kept.data ?? [];
   const mail = useAgentMailboxes();
   const data = useAgentDatabaseList();
   /** The row whose dialog is open. */
@@ -85,9 +86,10 @@ export function AccessTab() {
           {t("agentPage.before")} <s>{was}</s>
         </>
       );
-    const asks = asksAt(r, level(r), approvals, rules).length;
+    const asks = asksAt(r, level(r), approvals, kept.data ?? null).length;
     if (asks > 0) return t("agentPage.access.asksBefore", { count: asks });
-    if (approvals === "risky" && keptOf(r) > 0) return t("agentPage.access.approves", { count: keptOf(r) });
+    const runs = approvals === "risky" ? rulesAt(r, level(r), rules).length : 0;
+    if (runs > 0) return t("agentPage.access.approves", { count: runs });
     return r.personal ? <PersonalTag /> : undefined;
   };
 
@@ -122,14 +124,16 @@ export function AccessTab() {
       })),
   ];
   const adds = editable || free.length > 0;
+  const changesAll = editable && connectors.length > 1;
   // The team's connectors at once: a personal one stays at what its person chose.
   const allConnectors = (l: Level) => {
     for (const r of connectors) if (!r.personal && r.levels.includes(l)) setLevel(r.id, l);
   };
 
   const shown = connectors.filter(listed);
-  const loading = accessState === "loading" || mail.loading || data.loading;
-  const failed = accessState === "unavailable" ? access : (mail.failed ?? data.failed);
+  const loading = accessState === "loading" || mail.loading || data.loading || kept.isLoading;
+  const failed =
+    accessState === "unavailable" ? access : (mail.failed ?? data.failed ?? (kept.isError && !kept.data ? kept : null));
   const empty = shown.length + theirs.length + boxes.length + databases.length === 0;
   const nothingConnected = connectors.length + mail.boxes.length + data.databases.length === 0;
   const opened = connectors.find((r) => r.id === open);
@@ -153,11 +157,10 @@ export function AccessTab() {
               id="ac-connectors"
               title={isPersonal(org) ? t("agentPage.access.connectorsPersonal") : t("connectors.title")}
               action={
-                adds &&
                 !loading &&
-                !empty && (
+                (changesAll || (adds && !empty)) && (
                   <span className="ac-acts">
-                    {editable && connectors.length > 1 && (
+                    {changesAll && (
                       <MoreMenu label={t("agentPage.access.setAll")}>
                         <MenuHeading>{t("agentPage.access.setAll")}</MenuHeading>
                         {LEVELS.map((l) => (
@@ -167,7 +170,8 @@ export function AccessTab() {
                         ))}
                       </MoreMenu>
                     )}
-                    <AddApp free={free} />
+                    {/* With no app yet, the empty place under it has the button. */}
+                    {!empty && <AddApp free={free} />}
                   </span>
                 )
               }

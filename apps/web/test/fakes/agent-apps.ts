@@ -68,9 +68,10 @@ const WORST = Array.from({ length: 30 }, (_, i) =>
 
 /**
  * What Ada uses, put on the fake server for her Apps tab: `normal` (four apps, a mailbox, a database, one action
- * approved for good) or `worst` (thirty apps, forty actions that ask, long and unbreakable names).
+ * approved for good), `worst` (thirty apps, forty actions that ask, long and unbreakable names) or `none` (the four
+ * apps of `normal` connected to the workspace, none of them hers).
  */
-export async function giveAdaApps(api: ApiClient, kind: "normal" | "worst") {
+export async function giveAdaApps(api: ApiClient, kind: "normal" | "worst" | "none") {
   const worst = kind === "worst";
   const servers = worst ? WORST : NORMAL;
   const connections: Connection[] = worst ? [] : await api.connectors.list(ORG_ID);
@@ -101,6 +102,10 @@ export async function giveAdaApps(api: ApiClient, kind: "normal" | "worst") {
     input = structuredClone(next);
     return tree();
   };
+  if (kind === "none") {
+    input = { ...input, connectors: {}, scopes: input.scopes.filter((s) => s.connectionId === null) };
+    return;
+  }
   const rule = (connectionId: string, tool: string) => api.approvals.addRule(ORG_ID, ADA_ID, { connectionId, tool });
   if (worst) {
     for (const v of VERBS.slice(0, 3)) await rule("srv-0", `${v}_invoice`);

@@ -15,8 +15,8 @@ import { useAgentEdit } from "./context";
  * "Aprovar sempre" for one connection, in its dialog: a switch for each action that asks at its level, and one, on, for
  * every other rule kept from a card (an action, a branch, a SQL target), which turned off is gone. No connection: the
  * commands on the agent's computer. A switch saves at once, outside the page's save bar. Rules are read only at "Só o
- * arriscado": at the other levels the ones kept stay to be taken back. `mine`: the viewer's own personal connection,
- * whose person alone decides.
+ * arriscado": at "Sempre perguntar" the actions that ask are named with no switch, and the rules kept stay to be taken
+ * back. `mine`: the viewer's own personal connection, whose person alone decides.
  */
 export function AlwaysApprove({
   connectionId,
@@ -37,8 +37,10 @@ export function AlwaysApprove({
   const rules = useApprovalRules(org.id, agent.id);
   const add = useAddApprovalRule(org.id, agent.id);
   const remove = useRemoveApprovalRule(org.id, agent.id);
+  const level = approvalsLevelOf(agent);
   const kept = (rules.data ?? []).filter((r) => r.connectionId === connectionId);
-  const rows = (approvalsLevelOf(agent) === "risky" ? tools : []).map((tool) => ({
+  // Which are approved is not known without the rules: no row, never a switch that may say otherwise.
+  const rows = (rules.data && level !== "never" ? tools : []).map((tool) => ({
     tool,
     rule: ruleOfTool(tool, kept),
   }));
@@ -46,33 +48,42 @@ export function AlwaysApprove({
   const others = kept.filter((r) => !covered.has(r));
   const failed = rules.isError && !rules.data;
   if (rows.length + others.length === 0 && !failed) return null;
+  const saving = add.isPending || remove.isPending;
   const may = mine || can(org, "approve_actions") || viewer === "owner";
   const title = t("approval.always.button");
-  const row = (key: string, label: string, rule: ApprovalRule | undefined, tool?: string) => (
-    <SettingRow
-      key={key}
-      title={label}
-      // The section's own words are the bold ones.
-      nested
-      value={may && (rule || tool) ? undefined : t(rule ? "agentPage.access.always.title" : "connectorUse.use.ask")}
-    >
-      {may && (rule || tool) && (
-        <Switch
-          checked={Boolean(rule)}
-          onCheckedChange={(on) => {
-            if (on && tool && connectionId) add.mutate({ connectionId, tool });
-            else if (rule)
-              remove.mutate(rule.id, {
-                // Its row goes with it, so the words say what happened; a tool's switch says it itself.
-                onSuccess: () => {
-                  if (!tool) toast.show(t("agentPage.access.always.removed", { name: agent.name }));
-                },
-              });
-          }}
-        />
-      )}
-    </SettingRow>
-  );
+  const row = (key: string, label: string, rule: ApprovalRule | undefined, tool?: string) => {
+    const switches = may && Boolean(rule || (tool && level === "risky"));
+    return (
+      <SettingRow
+        key={key}
+        title={label}
+        // The section's own words are the bold ones.
+        nested
+        value={
+          switches
+            ? undefined
+            : t(rule && level !== "always" ? "agentPage.access.always.title" : "connectorUse.use.ask")
+        }
+      >
+        {switches && (
+          <Switch
+            checked={Boolean(rule) || (add.isPending && add.variables.tool === tool)}
+            disabled={saving}
+            onCheckedChange={(on) => {
+              if (on && tool && connectionId) add.mutate({ connectionId, tool });
+              else if (rule)
+                remove.mutate(rule.id, {
+                  // Its row goes with it, so the words say what happened; a tool's switch says it itself.
+                  onSuccess: () => {
+                    if (!tool) toast.show(t("agentPage.access.always.removed", { name: agent.name }));
+                  },
+                });
+            }}
+          />
+        )}
+      </SettingRow>
+    );
+  };
   return (
     <Section
       title={title}

@@ -3958,7 +3958,7 @@ export const useApprovalRules = (orgId: string, agentId: string) => {
   });
 };
 
-/** "Aprovar sempre" from the agent's page; pending until the rules read back have it, so its switch never flickers. */
+/** "Aprovar sempre" from the agent's page; pending until the rules read back have it. */
 export function useAddApprovalRule(orgId: string, agentId: string) {
   const api = useApi();
   const qc = useQueryClient();

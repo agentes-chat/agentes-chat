@@ -73,7 +73,7 @@ const openRow = async (name: string) => {
   await click(new RegExp(`^${name.replaceAll(".", "\\.")}`));
   await expect(await body().findByRole("dialog", {}, { timeout: 5000 })).toBeVisible();
 };
-const apps = (kind: "normal" | "worst") => (api: ApiClient) => giveAdaApps(api, kind);
+const apps = (kind: Parameters<typeof giveAdaApps>[1]) => (api: ApiClient) => giveAdaApps(api, kind);
 
 export const Overview: StoryObj = screen(page(), {
   play: async () => {
@@ -84,6 +84,8 @@ export const Overview: StoryObj = screen(page(), {
 export const Instructions: StoryObj = screen(page("?tab=instructions"));
 /** Nothing given to her yet: the workspace's apps are one press away. */
 export const ToolsAndAccess: StoryObj = screen(page("?tab=access"));
+/** Several apps to give and none given: all of them at once from the head, or one at a time. */
+export const AppsNoneInUse: StoryObj = screen(page("?tab=access"), { prepare: apps("none") });
 /** Four apps, a mailbox and a database on the same rows, then Approvals and the built-in tools. */
 export const AppsInUse: StoryObj = { ...screen(page("?tab=access"), { prepare: apps("normal") }), tags: ["narrow"] };
 /** Slack's own dialog: its level, and a switch for each action that asks. */

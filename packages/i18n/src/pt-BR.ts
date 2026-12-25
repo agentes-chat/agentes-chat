@@ -8069,7 +8069,6 @@ export const ptBR = {
       /** A personal workspace's tab with what one person rarely needs. */
       advanced: "Avançado",
     },
-    /** A personal workspace's Advanced tab: the tabs its bar leaves out, then the hard settings and tools. */
     /** The overview's two lists of rows: how it works, then who it works with. */
     ficha: {
       with: "Com quem o {{name}} trabalha",
@@ -21494,6 +21493,8 @@ export const ptBR = {
     },
     change: {
       mergedWithoutAsking: "Fez o merge em {{repo}} sem perguntar",
+      approvalRuleAdded: "Aprovou para sempre uma ação de um agente",
+      approvalRuleRemoved: "Fez uma ação de um agente voltar a pedir aprovação",
       accentChanged: "Mudou a cor de destaque do workspace",
       routineScriptUndone: "Devolveu uma rotina ao agente",
       pattern: "{{verb}} {{area}}",

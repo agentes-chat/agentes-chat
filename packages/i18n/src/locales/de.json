@@ -20512,6 +20512,8 @@
     },
     "change": {
       "mergedWithoutAsking": "In {{repo}} ohne Nachfrage gemergt",
+      "approvalRuleAdded": "Hat eine Aktion eines Agenten dauerhaft freigegeben",
+      "approvalRuleRemoved": "Hat eine Aktion eines Agenten wieder freigabepflichtig gemacht",
       "accentChanged": "Hat die Akzentfarbe des Workspace geändert",
       "routineScriptUndone": "Hat eine Routine an ihren Agenten zurückgegeben",
       "pattern": "{{verb}}: {{area}}",

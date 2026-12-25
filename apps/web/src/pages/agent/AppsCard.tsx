@@ -56,7 +56,7 @@ export function AppsCard() {
   const items = useConnectedById();
   const quick = useQuickLevels(org.id, agent.id);
   const repos = useRepoWords();
-  const rules = useApprovalRules(org.id, agent.id).data;
+  const rules = useApprovalRules(org.id, agent.id).data ?? null;
   const [kept, setKept] = useState<string[]>([]);
   const [natives, setNatives] = useState(false);
   // Who may not read its access sees no card, never an empty one.

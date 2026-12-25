@@ -21151,6 +21151,8 @@
     },
     "change": {
       "mergedWithoutAsking": "A mergé dans {{repo}} sans demander",
+      "approvalRuleAdded": "A approuvé définitivement une action d'un agent",
+      "approvalRuleRemoved": "A remis une action d'un agent sous approbation",
       "accentChanged": "A changé la couleur d’accent de l’espace de travail",
       "routineScriptUndone": "A rendu une routine à son agent",
       "pattern": "{{verb}} {{area}}",

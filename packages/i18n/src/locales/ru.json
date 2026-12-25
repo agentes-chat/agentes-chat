@@ -21766,6 +21766,8 @@
     },
     "change": {
       "mergedWithoutAsking": "Выполнено слияние в {{repo}} без вопросов",
+      "approvalRuleAdded": "Действие агента одобрено навсегда",
+      "approvalRuleRemoved": "Для действия агента снова нужно одобрение",
       "accentChanged": "Изменён акцентный цвет рабочего пространства",
       "routineScriptUndone": "Регулярная задача возвращена агенту",
       "pattern": "{{verb}}: {{area}}",

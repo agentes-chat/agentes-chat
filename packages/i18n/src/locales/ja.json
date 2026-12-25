@@ -19811,6 +19811,8 @@
     },
     "change": {
       "mergedWithoutAsking": "{{repo}}で確認なしでマージしました",
+      "approvalRuleAdded": "エージェントの操作を今後ずっと承認しました",
+      "approvalRuleRemoved": "エージェントの操作で再び承認を求めるようにしました",
       "accentChanged": "ワークスペースのアクセントカラーを変更",
       "routineScriptUndone": "ルーティンをエージェントに戻しました",
       "pattern": "{{verb}}: {{area}}",

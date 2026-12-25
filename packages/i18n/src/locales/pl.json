@@ -21829,6 +21829,8 @@
     },
     "change": {
       "mergedWithoutAsking": "Scalono w {{repo}} bez pytania",
+      "approvalRuleAdded": "Zatwierdzono na stałe działanie agenta",
+      "approvalRuleRemoved": "Przywrócono pytanie o zgodę dla działania agenta",
       "accentChanged": "Zmieniono kolor akcentu przestrzeni roboczej",
       "routineScriptUndone": "Oddano rutynę jej agentowi",
       "pattern": "{{verb}} {{area}}",

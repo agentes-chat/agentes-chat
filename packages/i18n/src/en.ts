@@ -8449,7 +8449,6 @@ export const en = {
       /** The phone's screen with what a person rarely needs. */
       advanced: "Advanced",
     },
-    /** A personal workspace's Apps tab: the fold over the built-in areas, databases and rules. */
     /** The overview's two lists of rows: how it works, then who it works with. */
     ficha: {
       with: "Who {{name}} works with",
@@ -22189,6 +22188,9 @@ export const en = {
     },
     change: {
       mergedWithoutAsking: "Merged in {{repo}} without asking",
+      /** One of an agent's actions, always approved from now on ("Always approve"), then taken back. */
+      approvalRuleAdded: "Approved an agent's action for good",
+      approvalRuleRemoved: "Made an agent's action ask for approval again",
       accentChanged: "Changed the workspace's accent color",
       /** A person retired a routine's script, giving the routine back to its agent (ADR 0317). */
       routineScriptUndone: "Sent a routine back to its agent",
