@@ -44,10 +44,12 @@ import {
   type ConnectorTriggerFilter,
   type ConnectorTriggerSource,
   checkConnectorTrigger,
+  checkTelegramTrigger,
   connectorNotYours,
   isConnectorEvent,
   normalizeConnectorFilter,
   syncConnectorTrigger,
+  telegramLacks,
 } from "./connector-triggers";
 import { type ContextDeps, schedulesOf } from "./context/summaries";
 import { cronOccurrences, nextCronTime, zonedTimeForward } from "./cron";
@@ -267,8 +269,11 @@ export type RoutineTrigger =
       /** The structured form (always present when it can be derived; null for exotic cron). */
       rule: ScheduleRule | null;
     }
-  /** `github`: a pull request event's filters (`GitHubRoutineFilter`), the defaults filled in. */
-  | { type: "event"; event: RoutineEvent; github?: GitHubRoutineFilter }
+  /**
+   * `github`: a pull request event's filters (`GitHubRoutineFilter`), the defaults filled in. `lacks`: what keeps a
+   * `telegram.message` one from starting (`telegramLacks`), null when nothing does.
+   */
+  | { type: "event"; event: RoutineEvent; github?: GitHubRoutineFilter; lacks?: "bot" | "access" | null }
   /** A one-off (reminders): fires once at `at`, then the routine is done (inactive). */
   | { type: "once"; at: string; timezone: string; description: string }
   /**
@@ -559,6 +564,7 @@ function triggerOf(
     trusted?: boolean;
     source?: ConnectorTriggerSource | null;
   },
+  lacks?: "bot" | "access" | null,
 ): RoutineTrigger {
   if (r.triggerType === "event" && r.event === WEBHOOK_EVENT && hook?.source) {
     const s = hook.source;
@@ -595,7 +601,7 @@ function triggerOf(
     const event = (r.event ?? "issue.created") as RoutineEvent;
     return isGitHubPrEvent(event)
       ? { type: "event", event, github: githubFilterOf(r.eventFilter) }
-      : { type: "event", event };
+      : { type: "event", event, ...(lacks === undefined ? {} : { lacks }) };
   }
   if (r.triggerType === "once") {
     return {
@@ -1179,6 +1185,8 @@ async function views(
       )
     ).flatMap((c) => (c.owner ? [[c.id, c.owner] as const] : [])),
   );
+  const lacking = new Map<string, "bot" | "access" | null>();
+  for (const r of rows) if (r.event === "telegram.message") lacking.set(r.id, await telegramLacks(db, orgId, r));
   const hookUrls = new Map<string, string>();
   if (hooks) {
     for (const [routineId, hook] of hookKeys) {
@@ -1301,6 +1309,7 @@ async function views(
               ? { ...source, inboxId: undefined, filter: {}, lastError: null }
               : source,
         },
+        lacking.get(r.id),
       ),
       active: r.active,
       nextRunAt: r.active && r.nextRunAt && !closed ? r.nextRunAt.toISOString() : null,
@@ -1778,6 +1787,7 @@ export async function createRoutine(
   if (input.trigger.type === "email") await checkWatchable(db, orgId, agent.id, input.trigger.accountId, actorId);
   if (input.trigger.type === "connector") await checkConnectorTrigger(db, orgId, agent.id, input.trigger, actorId);
   if (trigger.eventFilter) await checkGitHubFilter(db, orgId, agent.id, githubFilterOf(trigger.eventFilter));
+  if (trigger.event === "telegram.message") await checkTelegramTrigger(db, orgId, agent.id, actorId);
   const hooks = input.trigger.type === "webhook" || input.trigger.type === "connector" ? hooksOf(deps) : null;
   const ownActions = ownActionsOf(input.ownActions ?? []);
   if (ownActions.length > 0) await requireActionApprover(db, actorId, orgId, agent);
@@ -2036,6 +2046,27 @@ export function requireTrustSetter(actorId: string, routine: Pick<RoutineRow, "c
   );
 }
 
+const takeOver = () =>
+  new ForbiddenError("Take the routine over before setting what it does as it acts", "routine.act_take_over");
+
+/**
+ * A routine hears its creator's own bot and connections, now or once they connect one, so only its creator puts it on
+ * Telegram or says where what it hears goes. Asked of an edit and of an Undo, which writes the old values back.
+ */
+export async function requireHearingsOwner(
+  db: Database,
+  actorId: string,
+  current: RoutineRow,
+  next: { event: string | null | undefined; target: unknown },
+) {
+  if (actorId === current.createdByUserId) return;
+  const retargeted = !Bun.deepEquals(next.target, targetOf(current));
+  if (next.event === "telegram.message" && (retargeted || current.event !== next.event)) throw takeOver();
+  const heard = retargeted ? await connectorOf(db, current.id) : null;
+  const theirs = { orgId: current.orgId, createdByUserId: actorId };
+  if (heard && (await connectorRefusal(db, theirs, heard.connectionId))) throw takeOver();
+}
+
 /**
  * A webhook routine whose address the person manages (ADR 0106): its creator, admins or the agent's owner, as for
  * editing it. One without a webhook is not found.
@@ -2175,11 +2206,9 @@ export async function updateRoutine(
   }
   // A routine reaches what its creator reaches (their rooms, the agents they talk to), so only its
   // creator may decide what it does with that; anyone else takes it over first.
-  if (
-    actorId !== current.createdByUserId &&
-    ((set.prompt !== undefined && set.prompt !== current.prompt) || set.agentId !== undefined)
-  ) {
-    throw new ForbiddenError("Take the routine over before setting what it does as it acts", "routine.act_take_over");
+  const editsOthers = actorId !== current.createdByUserId;
+  if (editsOthers && ((set.prompt !== undefined && set.prompt !== current.prompt) || set.agentId !== undefined)) {
+    throw takeOver();
   }
   if (patch.trigger !== undefined) {
     Object.assign(set, await resolveTrigger(deps, actorId, orgId, patch.trigger, current.timezone));
@@ -2192,6 +2221,12 @@ export async function updateRoutine(
   const eventFilter = patch.trigger !== undefined ? set.eventFilter : current.eventFilter;
   if (eventFilter && (patch.trigger !== undefined || set.agentId)) {
     await checkGitHubFilter(db, orgId, agentId, githubFilterOf(eventFilter));
+  }
+  const event = patch.trigger !== undefined ? set.event : current.event;
+  await requireHearingsOwner(db, actorId, current, { event, target });
+  // A Telegram routine's agent must be able to read a bot.
+  if (event === "telegram.message" && (patch.trigger !== undefined || set.agentId)) {
+    await checkTelegramTrigger(db, orgId, agentId, current.createdByUserId);
   }
   // A mail routine's agent must be able to read the mailbox it watches.
   const watched = await watchesOf(db, [current.id]);
@@ -2640,6 +2675,7 @@ export async function handRoutinesTo(
           throw new ForbiddenError("Its creator can't talk to that agent");
         await checkTarget(tx, orgId, toId, target, r.createdByUserId);
         if (r.eventFilter) await checkGitHubFilter(tx, orgId, toId, githubFilterOf(r.eventFilter));
+        if (r.event === "telegram.message") await checkTelegramTrigger(tx, orgId, toId, r.createdByUserId);
         const watch = watched.get(r.id);
         if (watch) await checkWatchable(tx, orgId, toId, watch.accountId, r.createdByUserId);
         const connector = await connectorOf(tx, r.id);
@@ -2848,6 +2884,8 @@ export async function fireRoutineEvent(
   options: {
     dedupeKey?: string | null;
     visibleTo?: (userId: string) => Promise<boolean>;
+    /** Whether a routine may hear the event, by its agent and its creator (a Telegram bot's messages). */
+    hears?: (routine: RoutineRow) => Promise<boolean>;
     /** The routine whose own work made the event: it never starts itself. */
     exceptRoutineId?: string | null;
     /** At most this many runs a day of each routine from it (`queueEventRun`'s `dailyCap`). */
@@ -2870,6 +2908,7 @@ export async function fireRoutineEvent(
   for (const r of rows) {
     if (r.id === options.exceptRoutineId) continue;
     if (options.visibleTo && !(r.createdByUserId && (await options.visibleTo(r.createdByUserId)))) continue;
+    if (options.hears && !(await options.hears(r))) continue;
     const { outcome } = await queueEventRun(deps, r, {
       event: { ...payload, type: event },
       dedupeKey: options.dedupeKey ?? null,
@@ -3099,6 +3138,9 @@ async function fireClaimedRun(deps: RoutineDeps, run: RunRow) {
   // Text anyone outside could have written (an email, a Telegram message, a connector's event, a fork's pull request).
   const inbound = inboundOfRun(run.event ?? null, hook ?? null);
   const model = routineModelOf(routine.model);
+  const ownReport = routineReportOf(routine.report);
+  // A widget speaks only through `update_widget`: a report asked of it would be a stray message.
+  const report = run.trigger === "manual" && !widget ? "always" : ownReport;
   const brief: RoutineBrief = {
     routineId: routine.id,
     routineRunId: run.id,
@@ -3107,7 +3149,7 @@ async function fireClaimedRun(deps: RoutineDeps, run: RunRow) {
     deliverTo,
     ...(target.type === "artifact" ? { toDrive: true } : {}),
     access: routineAccessOf(routine.access),
-    report: routineReportOf(routine.report),
+    report,
     trigger: run.trigger,
     ...(run.event?.type === WEBHOOK_EVENT && !hook?.source && !hook?.trusted ? { webhook: true as const } : {}),
     ...(inbound ? { inbound: true as const } : {}),
@@ -3116,7 +3158,10 @@ async function fireClaimedRun(deps: RoutineDeps, run: RunRow) {
     ...(aiUserId !== undefined ? { aiUserId } : {}),
     ...(model ? { model } : {}),
     // The habit's switch, read here with the routine (ADR 0317 §5): its run reads it from the brief alone.
-    ...(routine.scriptsAllowed &&
+    // Never where this firing must speak and the routine's own needn't: a script tried against its "nothing new" line
+    // would be refused for staying silent, as its scheduled firings should.
+    ...(report === ownReport &&
+    routine.scriptsAllowed &&
     scriptableKind(routine) &&
     !(await hasPreparedAction(deps.db, routine.orgId, routine.id, run.at))
       ? { scripts: true as const, scriptWork: scriptWork(routine) }

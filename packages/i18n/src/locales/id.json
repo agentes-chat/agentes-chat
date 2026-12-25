@@ -1884,7 +1884,10 @@
     "openPage": "Buka halaman penuh",
     "moveUp": "Pindah ke atas",
     "moveDown": "Pindah ke bawah",
-    "restoreOrder": "Kembalikan urutan bawaan"
+    "restoreOrder": "Kembalikan urutan bawaan",
+    "hideFromList": "Sembunyikan dari daftar ini",
+    "showInList": "Tampilkan di daftar saya",
+    "hiddenFromList": "Disembunyikan dari daftar Anda. Tetap ada di Tim dan pencarian."
   },
   "install": {
     "frames": "Cara memasang di {{system}}",
@@ -2203,7 +2206,9 @@
       "order": "Urutan bagian",
       "orderHint": "Seret atau pakai tanda panah. Misalnya, Agen di urutan pertama.",
       "moveSection": "Seret untuk memindahkan bagian {{name}}, atau klik untuk melihat opsi",
-      "moveTool": "Seret untuk memindahkan {{name}}"
+      "moveTool": "Seret untuk memindahkan {{name}}",
+      "hiddenAgents": "Agen tersembunyi",
+      "showAgent": "Tampilkan"
     },
     "profileHint": "Nama, foto, dan @",
     "email": {
@@ -2666,6 +2671,7 @@
     "restore": "Pulihkan",
     "restoreAction": "Pulihkan {{name}}",
     "restored": "{{name}} kembali ke tim.",
+    "restoredMany_other": "{{count}} agen kembali ke tim.",
     "emptyTitle": "Bangun tim agenmu",
     "empty": "Setiap agen punya peran dan bekerja bersama orang-orang, di kanal yang sama.",
     "emptyViewerTitle": "Tim agenmu muncul di sini",
@@ -3122,21 +3128,11 @@
     }
   },
   "rightHand": {
-    "brain": {
-      "unusable": {
-        "title": "Butuh komputer",
-        "computerOnly": "Milik {{owner}}, masuk hanya di {{computer}}. Lodi berpikir dengan paket yang masuk sebagai akun.",
-        "noComputer": "Milik {{owner}}. Butuh komputer, dan workspace belum menghubungkan satu pun.",
-        "away": "Milik {{owner}}, di {{computer}}, yang sedang tidak aktif.",
-        "connect": "Hubungkan komputer",
-        "plans": "Lihat paket"
-      }
-    },
     "label": "tangan kanan Anda",
     "labelCapitalized": "Tangan kanan Anda",
     "unusable": {
       "title": "Tidak bisa berpikir untuk {{name}} sekarang",
-      "computerOnly": "Hanya masuk di {{computer}}. {{name}} berpikir dengan paket yang masuk sebagai akun.",
+      "computerOnly": "Hanya masuk di {{computer}}. Masukkan sebagai akun untuk memakainya di sini.",
       "away": "Milik {{owner}}, di {{computer}}, yang sedang tidak aktif.",
       "awayYours": "Milik Anda, di {{computer}}, yang sedang tidak aktif.",
       "connect": "Hubungkan komputer"
@@ -4041,10 +4037,12 @@
     "title": "Ini sepertinya kunci API",
     "titleSecret": "Ini sepertinya kunci atau kata sandi",
     "line": "Belum terkirim. Semua orang di percakapan ini akan membacanya.",
+    "skillLine": "Belum tersimpan. Semua orang yang bisa membuka skill ini akan membacanya.",
     "vault": "Simpan di Vault",
     "useAsAi": "Gunakan sebagai kunci AI",
     "remove": "Hapus",
     "send": "Tetap kirim",
+    "saveAnyway": "Tetap simpan",
     "saved": "Agen yang punya akses menggunakannya dengan nama {{name}}."
   },
   "costlyCard": {
@@ -4103,24 +4101,37 @@
     "settings": "Pengaturan email",
     "search": "Cari email",
     "show": "Tampilkan",
-    "filter": {
-      "all": "Semua",
-      "waiting": "Menunggu",
-      "held": "Ditahan"
+    "folder": {
+      "inbox": "Masuk",
+      "sent": "Terkirim",
+      "spam": "Spam"
+    },
+    "searchIn": {
+      "inbox": "Cari di email masuk",
+      "sent": "Cari di email terkirim",
+      "spam": "Cari di spam"
+    },
+    "unread": "Belum dibaca",
+    "asksOne": "{{name}} butuh persetujuanmu: {{subject}}",
+    "asks_other": "{{name}} butuh persetujuanmu untuk {{count}} email",
+    "sentTo": "Kepada: {{name}}",
+    "notFound": {
+      "inbox": "Tidak ada di email masuk untuk “{{q}}”",
+      "sent": "Tidak ada di email terkirim untuk “{{q}}”",
+      "spam": "Tidak ada di spam untuk “{{q}}”"
     },
     "empty": {
       "title": "Belum ada email",
-      "text": "Siapa saja bisa menulis ke {{name}} di {{address}}.",
-      "textTeam": "Orang di {{org}} bisa menulis ke {{name}} di {{address}}.",
-      "textList": "Yang ada di daftarmu bisa menulis ke {{name}} di {{address}}.",
-      "waiting": "Tidak ada yang menunggu persetujuan",
-      "held": "Tidak ada yang ditahan",
-      "heldText": "Email mencurigakan tetap di sini, dan {{name}} tidak pernah membacanya."
+      "text": "Siapa saja bisa menulis ke {{name}} di alamat ini.",
+      "textTeam": "Orang di {{org}} bisa menulis ke {{name}} di alamat ini.",
+      "textList": "Yang ada di daftarmu bisa menulis ke {{name}} di alamat ini.",
+      "inbox": "Tidak ada email masuk",
+      "sent": "Belum ada yang dikirim",
+      "spam": "Tidak ada spam"
     },
     "nobody": "Tidak ada yang bisa menulis ke {{name}} sampai kamu memasukkan seseorang ke daftar.",
     "off": {
       "title": "Email {{name}} nonaktif",
-      "text": "Aktifkan agar orang dan layanan bisa menulis ke {{address}}.",
       "textNew": "Aktifkan agar orang dan layanan bisa menulis ke {{name}}.",
       "turnOn": "Aktifkan email"
     },
@@ -4133,14 +4144,13 @@
       "text": "Kami terus mencoba. Kamu juga bisa mencoba sekarang."
     },
     "waitingYou": "Menunggumu",
-    "notAnswered": "Belum dijawab",
-    "notDelivered": "Tidak terkirim",
     "runFailed": "Terjadi masalah saat {{name}} menjawab.",
     "ask": "Tanya {{name}} soal ini",
     "askDraft": "Tentang email dengan {{address}} ({{date}}): ",
-    "waits": "{{name}} butuh jawabanmu untuk melanjutkan.",
+    "askAnswer": "Minta {{name}} menjawab",
+    "answerDraft": "Jawab email dari {{address}} ({{date}}).",
+    "waits": "{{name}} butuh persetujuanmu untuk melanjutkan",
     "waitsOther": "{{name}} menunggu persetujuan untuk melanjutkan.",
-    "seeRequest": "Lihat permintaan",
     "pausedNotice": {
       "bounce": "Agen belum bisa mengirim email untuk saat ini: terlalu banyak email mereka yang kembali",
       "complaint": "Agen belum bisa mengirim email untuk saat ini: ada penerima yang menandainya sebagai spam"
@@ -4155,14 +4165,7 @@
       "failed": "Belum siap"
     },
     "reason": {
-      "phishing": "Terlihat seperti phishing",
-      "orders": "Mencoba memberi perintah kepada agen",
-      "virus": "Berisi virus",
-      "file": "Berisi file berisiko",
       "sender": "Kami tidak bisa memastikan siapa pengirimnya",
-      "unchecked": "Kami tidak bisa memeriksa keamanannya",
-      "allowlist": "Tidak ada di daftar pengirim yang diizinkan",
-      "unsafe": "Tampak tidak aman",
       "automatic": "Email otomatis",
       "team": "Hanya timmu yang bisa menulis ke {{name}}",
       "list": "Tidak ada di daftar {{name}}",
@@ -4176,15 +4179,33 @@
       "senderLeft": "Pengirimnya sudah keluar dari {{org}}",
       "noApproval": "Tidak ada yang menyetujui balasannya tepat waktu",
       "refused": "Balasannya ditolak",
+      "requestCanceled": "Permintaan persetujuan balasannya dibatalkan",
       "notSent": "Balasan yang disetujui tidak bisa dikirim",
       "notNeeded": "Tidak perlu dijawab"
     },
-    "heldBack": "Ditahan. {{reason}}. {{name}} tidak pernah membacanya.",
+    "spam": {
+      "phishing": "Ini terlihat seperti phishing, jadi {{name}} belum membacanya.",
+      "orders": "Ini mencoba memberi perintah ke agenmu, jadi {{name}} belum membacanya.",
+      "virus": "Ini berisi virus, jadi {{name}} belum membacanya.",
+      "file": "Ini berisi file berisiko, jadi {{name}} belum membacanya.",
+      "sender": "Kami tidak bisa memastikan siapa pengirimnya, jadi {{name}} belum membacanya.",
+      "unchecked": "Kami tidak bisa memeriksa keamanannya, jadi {{name}} belum membacanya.",
+      "allowlist": "Pengirimnya tidak ada di daftar pengirim yang diizinkan, jadi {{name}} belum membacanya.",
+      "unsafe": "Ini terlihat tidak aman, jadi {{name}} belum membacanya.",
+      "person": "Seseorang di sini memindahkan email dari pengirim ini ke spam, jadi {{name}} tidak membacanya.",
+      "show": "Tampilkan teks",
+      "not": "Bukan spam, izinkan {{name}} membacanya",
+      "textLabel": "Isi email",
+      "noText": "Tidak ada teksnya.",
+      "moved": "Dipindahkan ke email masuk, {{name}} bisa membacanya di sana",
+      "move": "Pindahkan ke spam",
+      "done": "Dipindahkan ke spam"
+    },
     "unanswered": "Belum dijawab. {{reason}}.",
-    "back": "Semua email",
     "earlier": "Email sebelumnya tidak ditampilkan.",
+    "showEarlier_other": "Tampilkan {{count}} email sebelumnya",
+    "date": "Tanggal",
     "to": "kepada {{people}}",
-    "cc": "cc {{people}}",
     "approvedBy": "Disetujui oleh {{person}}",
     "approvedByGone": "Disetujui oleh seseorang yang sudah pergi",
     "answeredItself": "Dijawab sendiri",
@@ -4211,7 +4232,9 @@
       "service": "Tidak dikirim. Layanan email menyerah."
     },
     "notice": {
-      "plan": "{{name}} tidak bisa menjawab orang di luar tim. Paket AI yang dipakai hanya menjawab orang tertentu.",
+      "outside": "{{name}} tidak bisa menjawab orang di luar tim.",
+      "outsideWhy": "Paket AI yang dipakai hanya menjawab orang tertentu.",
+      "why": "Kenapa?",
       "changePlan": "Ubah paket AI",
       "workspacePaused": "Pekerjaan {{name}} sedang dijeda, jadi email tidak bisa dijawab."
     },
@@ -4233,7 +4256,7 @@
       "team": "Orang di {{org}}",
       "list": "Hanya yang ada di daftarku",
       "listLabel": "Siapa yang ada di daftar",
-      "whoHelp": "Spam dan email mencurigakan ditahan sebelum {{name}} membacanya.",
+      "whoHelp": "Email mencurigakan masuk ke spam, dan {{name}} tidak membacanya.",
       "asks": {
         "risky": "Menjawab sendiri. Bertanya kepadamu sebelum jawaban untuk orang asing yang memakai sesuatu dari dalam ruang kerja, dan sebelum menulis ke orang baru.",
         "never": "Menulis ke siapa saja tanpa bertanya. Jika email orang asing yang memulai pekerjaan, kamu tetap ditanya sebelum jawaban yang memakai sesuatu dari dalam ruang kerja, dan sebelum hal lain apa pun.",
@@ -4244,11 +4267,11 @@
     },
     "addressStays": "Alamat email {{name}} tetap {{address}}.",
     "workspace": {
-      "domain": "Domain",
+      "domain": "Domain email agen",
       "ready": "Siap",
       "included": "Langsung bisa dipakai, tanpa pengaturan",
       "oldStill": "Alamat lama di sini tetap menerima",
-      "agents": "Agen",
+      "agents": "Alamat email agen",
       "newAgents": "Agen baru mendapat alamat",
       "settingUp": "Menyiapkan alamatnya",
       "notReady": "Alamatnya belum siap",
@@ -4280,18 +4303,29 @@
       "attention": "Butuh kamu",
       "records": {
         "title": "Tambahkan record ini untuk {{domain}}",
-        "text": "Tempel di tempat kamu mengelola {{zone}}. Kami terus memeriksa, jadi kamu bisa menutup ini.",
+        "text": "Tempel di tempat kamu mengelola {{zone}}, biasanya situs tempat kamu membelinya, di bagian DNS. Kami terus memeriksa, jadi kamu bisa menutup ini.",
+        "textAt": "{{zone}} dikelola di {{host}}. Kami terus memeriksa, jadi kamu bisa menutup ini.",
+        "toAdd_other": "{{count}} record untuk ditambahkan",
+        "there_other": "{{count}} record ditemukan",
+        "file": "Ambil record dalam satu file",
+        "download": "Unduh",
+        "importAt": "Impor di {{host}}",
+        "copyText": "Salin record",
+        "pasteAt": "Tempel di {{host}}",
+        "open": "Buka {{host}}",
+        "byHand": "Tambahkan satu per satu",
         "conflictTitle": "Hapus record MX lain dari {{domain}}",
         "conflictText": "Selama masih ada, email domain ini tidak sampai ke agenmu. Hapus di tempat kamu mengelola {{zone}}. Kami terus memeriksa, jadi kamu bisa menutup ini.",
         "makingTitle": "Mengambil record untuk {{domain}}",
         "makingText": "Ini butuh sekitar satu menit. Kamu bisa menutup ini.",
         "brokenTitle": "{{domain}} berhenti berfungsi",
         "brokenText": "Kembalikan yang hilang di tempat kamu mengelola {{zone}}, dan agen bisa mengirim dari sana lagi. Mereka tetap menerima email.",
-        "brokenReceiveText": "Perbaiki ini di tempat kamu mengelola {{zone}}. Sampai saat itu email baru ke domain ini tidak masuk, dan agen tidak bisa mengirim dari sana.",
+        "brokenReceiveText": "Ada record yang hilang. Tambahkan lagi di tempat kamu mengelola {{zone}}. Sampai saat itu email baru ke domain ini tidak masuk, dan agen tidak bisa mengirim dari sana.",
         "type": "Tipe",
         "name": "Nama",
         "value": "Nilai",
         "priority": "Prioritas {{number}}",
+        "priorityName": "Prioritas",
         "found": "Ditemukan",
         "waiting": "Menunggu",
         "missing": "Hilang",
@@ -4510,6 +4544,7 @@
     "subtitleNoOwner": "{{role}} · milik admin",
     "emptyAgent": "Minta dia mengingat, melupakan, atau bekerja dengan cara lain.",
     "emptyAgent_female": "Minta dia mengingat, melupakan, atau bekerja dengan cara lain.",
+    "onlyYou": "Hanya Anda yang melihat chat ini.",
     "opening": "Membuka percakapan…",
     "title": "Pesan langsung dengan {{name}}"
   },
@@ -5891,12 +5926,13 @@
     "always": {
       "button": "Selalu setujui",
       "reads": "Selalu setujui pembacaan",
-      "note": "Mencakup {{actions}} mulai sekarang, dengan nilai apa pun. Untuk membatalkan: Aplikasi, di halaman {{name}}.",
-      "noteTarget": "Mencakup {{actions}} mulai sekarang. Untuk membatalkan: Aplikasi, di halaman {{name}}.",
-      "noteCommand": "Mencakup {{actions}} di komputer mulai sekarang, dengan argumen apa pun. Untuk membatalkan: Aplikasi, di halaman {{name}}.",
+      "note": "Mencakup {{actions}} mulai sekarang, dengan nilai apa pun.",
+      "noteTarget": "Mencakup {{actions}} mulai sekarang.",
+      "noteCommand": "Mencakup {{actions}} di komputer mulai sekarang, dengan argumen apa pun.",
       "computer": "Perintah di komputer",
-      "noteReads": "Hanya mencakup pembacaan oleh {{actions}} di proyek ini ({{target}}) mulai sekarang. Yang mengubah data tetap meminta persetujuan. Untuk membatalkan: Aplikasi, di halaman {{name}}.",
-      "noteReadsAll": "Hanya mencakup pembacaan oleh {{actions}} di koneksi ini mulai sekarang. Yang mengubah data tetap meminta persetujuan. Untuk membatalkan: Aplikasi, di halaman {{name}}.",
+      "noteReads": "Hanya mencakup pembacaan oleh {{actions}} di proyek ini ({{target}}) mulai sekarang. Yang mengubah data tetap meminta persetujuan.",
+      "noteReadsAll": "Hanya mencakup pembacaan oleh {{actions}} di koneksi ini mulai sekarang. Yang mengubah data tetap meminta persetujuan.",
+      "andWaiting": "{{note}} Permintaan menunggu yang tercakup juga disetujui.",
       "readsRule": "Pembacaan oleh {{tool}}",
       "pushTo": "push ke {{branch}} di {{repo}}",
       "done": "Disetujui. {{name}} tidak akan meminta ini lagi.",
@@ -5904,7 +5940,7 @@
       "open": "Buka",
       "routine": "Selalu di rutinitas ini",
       "thisRoutine": "Rutinitas ini",
-      "noteRoutine": "{{routine}} melakukan {{actions}} sendiri mulai sekarang, dengan nilai apa pun. Di luar rutinitas ini tetap bertanya. Untuk membatalkan: pengaturan rutinitas.",
+      "noteRoutine": "{{routine}} melakukan {{actions}} sendiri mulai sekarang, dengan nilai apa pun. Di luar rutinitas ini tetap bertanya.",
       "doneRoutine": "Disetujui. {{routine}} tidak akan meminta ini lagi.",
       "undoRoutine": "Untuk membatalkannya, buka pengaturan rutinitas.",
       "several_other": "Menyetujui {{count}} permintaan ini dan yang berikutnya, dengan nilai apa pun.",
@@ -6045,6 +6081,12 @@
         "draft": "Menyimpan draf"
       },
       "deleteNamed": "Hapus {{target}}",
+      "replaceNamed": "Ganti {{target}}",
+      "replaceNamedWith": "Ganti {{target}} dengan {{source}}",
+      "replaceWith": "Ganti file dengan {{source}}",
+      "trashNamed": "Pindahkan {{target}} ke sampah",
+      "trashFolderNamed": "Pindahkan folder {{target}} ke sampah",
+      "restoreNamed": "Pulihkan {{target}} dari sampah",
       "vault_make_password": "Buat kata sandi",
       "answer_with_plan": "Menjawab {{person}} dengan paket milik {{owner}}",
       "answer_with_plan_routine": "Menjalankan rutinitas “{{routine}}” untuk {{person}} dengan paket milik {{owner}}",
@@ -9586,6 +9628,10 @@
       "due_date_set": "mengatur tenggat ke {{date}}",
       "due_date_removed": "menghapus tenggat",
       "pr_linked": "menautkan PR #{{number}}",
+      "pr_merged": "melakukan merge PR #{{number}}",
+      "pr_merged_open": "melakukan merge PR #{{number}}. Pekerjaannya belum selesai, jadi tugas tetap {{status}}",
+      "pr_merged_open_criteria_other": "melakukan merge PR #{{number}}. Masih ada {{count}} kriteria yang terbuka, jadi tugas tetap {{status}}",
+      "pr_merged_open_steps_other": "melakukan merge PR #{{number}}. Masih ada {{count}} subtugas yang terbuka, jadi tugas tetap {{status}}",
       "github_linked": "menautkannya ke GitHub",
       "github_unlinked": "menghapus tautan GitHub",
       "after_set": "menjadwalkannya setelah #{{number}}",
@@ -10121,12 +10167,14 @@
       "start": {
         "schedule": "Sesuai jadwal",
         "event": "Saat peristiwa terjadi",
-        "email": "Saat email masuk"
+        "email": "Saat email masuk",
+        "telegram": "Saat pesan Telegram masuk"
       },
       "example": {
         "schedule": "Misalnya, setiap Senin pukul 09.00.",
         "event": "Misalnya, saat seseorang membuka pull request di GitHub.",
         "email": "Filter berdasarkan folder, pengirim, atau subjek.",
+        "telegram": "Obrolan pribadi dengan bot kamu, atau pesan yang menyebutnya.",
         "connector": "Filter berdasarkan penerima, pengirim, atau subjek.",
         "webhook": "Layanan lain mengirim data ke URL rutinitas."
       },
@@ -10138,6 +10186,7 @@
       "created": "Rutinitas dibuat.",
       "required": "Sebutkan apa yang harus dikerjakan agen.",
       "noAgents": "Buat agen dulu sebelum membuat rutinitas.",
+      "noTelegram": "Hubungkan bot Telegram dulu.",
       "parseError": {
         "schedule_unreadable": "Periodenya tidak terbaca. Coba “setiap 2 minggu hari Senin pukul 9 pagi”.",
         "schedule_never": "Jadwal ini tidak pernah terjadi.",
@@ -10283,6 +10332,22 @@
     "openInChat": "Buka di percakapan",
     "stop": "Hentikan",
     "stoppedToast": "Proses dihentikan.",
+    "stopTitle": "Hentikan “{{title}}”?",
+    "stopTitleUnnamed": "Hentikan jalannya rutinitas ini?",
+    "pauseRunningTitle": "Jeda “{{title}}”?",
+    "pauseRunningBody": "Proses yang sedang berjalan juga dihentikan dan tidak bisa dilanjutkan.",
+    "stopBody": "{{name}} berhenti sekarang. Proses ini tidak bisa dilanjutkan.",
+    "bulk": {
+      "deleteTitle_other": "Hapus {{count}} rutinitas?",
+      "deleteBody": "Semuanya berhenti berjalan dan hilang dari daftar. Jalannya yang lalu tetap ada di riwayat.",
+      "pauseTitle_other": "Jeda {{count}} rutinitas?",
+      "runsStop": "Proses yang sedang berjalan juga dihentikan dan tidak bisa dilanjutkan.",
+      "paused_other": "{{count}} rutinitas dijeda.",
+      "resumed_other": "{{count}} rutinitas dilanjutkan.",
+      "deleted_other": "{{count}} rutinitas dihapus.",
+      "failed_other": "{{count}} rutinitas tidak berubah.",
+      "runsStopped": "Proses yang sedang berjalan juga dihentikan."
+    },
     "usagePause": {
       "line": "Dia lanjut sendiri saat batasnya diatur ulang. Tidak ada yang diposting di percakapan.",
       "lineLimit": "Dia berjalan sendiri saat batasnya diatur ulang. Tidak ada yang diposting di percakapan.",
@@ -10599,7 +10664,7 @@
       "deniedBy": "Ditolak oleh {{name}} · {{time}}",
       "alwaysBy": "Diizinkan di misi ini oleh {{name}} · {{time}}: {{rules}}",
       "alwaysAgent": "Selalu setujui untuk agen ini",
-      "alwaysAgentHint": "Selalu setujui untuk agen ini mengizinkan {{kind}} dengan argumen apa pun, di setiap misi dan percakapan. Untuk membatalkan: Aplikasi, di halaman agen.",
+      "alwaysAgentHint": "Selalu setujui untuk agen ini mengizinkan {{kind}} dengan argumen apa pun, di setiap misi dan percakapan.",
       "alwaysAgentBy": "Diizinkan untuk agen ini oleh {{name}} · {{time}}: {{kind}}",
       "state": {
         "allowed": "Disetujui",
@@ -13676,6 +13741,7 @@
     "audienceRoles": "Peran",
     "audienceRoleDetail": "Peran",
     "audienceAgentDetail": "Agen",
+    "audienceWriter": "Menulis sebagian besar halaman ini",
     "audiencePeople": "Orang",
     "audienceSaved": "Akses diperbarui.",
     "audienceOpened": "Semua orang bisa melihat dan mengeditnya.",
@@ -13919,6 +13985,7 @@
     "elapsedMinutes": "{{m}} mnt {{s}} dtk",
     "stopAgent": "Hentikan {{name}}",
     "stopAgent_female": "Hentikan {{name}}",
+    "escAgain": "Tekan Esc sekali lagi untuk menghentikan {{name}}",
     "stopped": "Berhenti di sini",
     "continueRun": "Lanjutkan",
     "steer": {
@@ -14163,7 +14230,7 @@
       "private": "percakapan pribadi"
     },
     "waiting": "Dalam antrean · segera dimulai",
-    "waitingAfter": "Dalam antrean, setelah {{name}}",
+    "waitingPlace": "Dalam antrean · ke-{{place}}",
     "nth": {
       "one": "{{n}}",
       "two": "{{n}}",
@@ -16242,6 +16309,9 @@
       "move_file": "Pindahkan file",
       "move_item": "Pindahkan file",
       "move_file_or_folder": "Pindahkan file",
+      "upload_update_file": "Ganti file",
+      "trash_file": "Pindahkan ke sampah",
+      "untrash_file": "Pulihkan dari sampah",
       "copy_item": "Salin file",
       "copy_file_or_folder": "Salin file",
       "create_permission": "Bagikan file",
@@ -17813,6 +17883,11 @@
       "conflict": "Itu tidak bisa dilakukan sekarang. Muat ulang dan coba lagi.",
       "computer": "Komputer tidak bisa melakukan ini sekarang. Pastikan komputer menyala dan coba lagi."
     },
+    "agentEmail": {
+      "stillHeld": "Email ini tetap di Spam. Masih belum aman untuk diloloskan.",
+      "releaseOff": "Agen ini sedang tidak menerima email. Aktifkan dulu emailnya.",
+      "heldGone": "Email ini sudah tidak disimpan, jadi tidak bisa dibuka."
+    },
     "emailDomain": {
       "invalid": "Ketik domain milikmu, seperti example.com.",
       "taken": "Domain ini tidak bisa dipakai di sini.",
@@ -18045,7 +18120,7 @@
       "tooFrequent": "Rutinitas berjalan paling sering setiap 15 menit. Pilih interval yang lebih panjang.",
       "tooMany": "Agen ini sudah punya 20 rutinitas aktif. Jeda atau hapus salah satunya dulu.",
       "creatorCannotPost": "Pembuat rutinitas harus ada di percakapan dan bisa memposting di sana.",
-      "actTakeOver": "Ambil alih rutinitas sebelum mengubah instruksi atau agennya.",
+      "actTakeOver": "Ambil alih rutinitas sebelum mengubah ini.",
       "trustCreatorOnly": "Hanya pembuat rutinitas yang bisa menyalakan \"Berasal dari salah satu sistem kami\". Minta kepada orang itu, atau ambil alih rutinitas ini dulu.",
       "takeOverNoAccess": "Bergabunglah ke percakapan rutinitas sebelum mengambil alihnya.",
       "agentNotInChannel": "Tambahkan agen ke percakapan dulu.",
@@ -20064,7 +20139,7 @@
       "import": "Impor dan ekspor",
       "billing": "Paket dan tagihan",
       "media": "GIF dan stiker",
-      "email": "Email",
+      "email": "Email agen",
       "voice": "Suara",
       "integrations": "Integrasi",
       "apps": "Aplikasi AI",
@@ -20556,6 +20631,7 @@
       "label": "Token per hari dan per model",
       "byAccount": "Token per hari dan per akun",
       "byAgent": "Token per hari dan per agen",
+      "byDepartment": "Token per hari dan per departemen",
       "today": "hari ini",
       "soFar": "sejauh ini"
     },
@@ -20594,9 +20670,7 @@
       "night": "Tengah malam sampai pukul 7",
       "each": "Per balasan",
       "tokens": "{{n}} token",
-      "price": "Harga API",
-      "billed": "Ditagih oleh API",
-      "keys": "{{billed}} dibayar lewat kunci"
+      "billed": "Dibayar lewat kunci"
     },
     "when": {
       "title": "Kapan tim bekerja",
@@ -20676,7 +20750,6 @@
     },
     "title": "Pemakaian per orang",
     "about": "Kamu melihat berapa banyak tiap orang memakai dan dengan agen mana. Isi percakapan pribadi tidak pernah muncul di sini.",
-    "plansAbout": "Paket sudah dibayar. Nilai ini hanya membandingkan pemakaian antarorang.",
     "sub_other": "{{month}} · {{count}} orang · {{amount}} untuk AI",
     "subPlans_other": "{{month}} · {{count}} orang · {{amount}}",
     "periodLabel": "Periode",
@@ -20721,6 +20794,8 @@
     "meter": {
       "of": "dari {{limit}}",
       "noLimit": "· tanpa batas",
+      "ofLimit": "<b>{{percent}}</b> dari batas",
+      "ofTotal": "<b>{{percent}}</b> dari total",
       "estimate": "≈ {{amount}} dengan harga API",
       "approx": "≈ {{amount}}"
     },
@@ -20785,8 +20860,7 @@
       "noLimit": "Kamu tidak punya batas pemakaian bulan ini",
       "renews": "Diperbarui pada {{date}}.",
       "near": "Hampir batas, minta tambahan ke admin.",
-      "recent": "Yang kamu kerjakan belakangan ini",
-      "ofLimit": "{{percent}}% dari batas"
+      "recent": "Yang kamu kerjakan belakangan ini"
     },
     "card": {
       "title": "Kamu sudah mencapai batas pemakaianmu bulan ini",
@@ -21729,6 +21803,9 @@
       "brain_unavailable_paused": "Komputer tempat {{brain}} berjalan sedang dijeda. Aku akan menjawab setelah dilanjutkan.",
       "brain_unavailable_commands_off": "{{brain}} dimatikan di komputerku. Aku akan menjawab setelah orang yang mengurusnya menyalakannya.",
       "brain_unavailable_outdated": "Program di komputerku perlu diperbarui agar {{brain}} bisa menjawab. Aku akan menjawab begitu sudah diperbarui.",
+      "brain_update_app": "Versi baru aplikasi agentes.chat memperbaiki ini. Untuk memperbaruinya, buka pengaturan aplikasi di {{computer}}, lalu ke Pembaruan.",
+      "brain_update_command": "Versi baru program agentes.chat memperbaiki ini. Untuk memperbaruinya, jalankan `agentes-runner update` di {{computer}}.",
+      "brain_update_installer": "Versi baru program agentes.chat memperbaiki ini. Untuk memperbaruinya, jalankan lagi perintah instalasi di {{computer}}, sebagai root.",
       "brain_unavailable_plan_owner": "{{brain}} akan berpikir dengan paket yang bukan milik pemilikku, jadi tidak kupakai. Hubungkan akun pemilikku di halamanku.",
       "brain_unavailable_shared_login": "Komputerku belum bisa memakai login Claude untuk semua agen sekarang. Aku akan menjawab begitu bisa. Kalau terus gagal, hubungkan Claude lagi di Akun AI.",
       "brain_unavailable_lent_offline": "Aku tidak punya internet sekarang: {{computer}} sedang offline, dan agen di workspace ini hanya memakai internetnya. Aku akan menjawab saat komputer itu kembali, atau setelah “Pakai hanya internet komputer ini” dimatikan di halamannya.",

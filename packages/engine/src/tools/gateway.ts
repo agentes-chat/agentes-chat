@@ -8,7 +8,7 @@ import {
   type PubSub,
 } from "@agenteschat/adapters";
 import { startInFlight } from "@agenteschat/adapters/in-flight";
-import { and, desc, eq, gt, inArray, isNotNull, isNull, ne, or, schema, sql } from "@agenteschat/db";
+import { and, desc, type Executor, eq, gt, inArray, isNotNull, isNull, ne, or, schema, sql } from "@agenteschat/db";
 import {
   auditsCall,
   callSubject,
@@ -17,7 +17,9 @@ import {
   repeatedFailureNote,
   type ToolCallSubject,
 } from "../agent-audit";
+import { CUT_REFUSAL, isCut } from "../agent-mail/cut";
 import { holdsInside } from "../agent-mail/inside";
+import { lockWorkspaceMail } from "../agent-mail/limits";
 import { getAgentCached } from "../agents";
 import {
   type AlwaysOffAtAsk,
@@ -418,7 +420,10 @@ export function unaskedAtNever(level: ApprovalsLevel, tool: PolicyTool, authorit
  */
 const NEVER_IN_ROUTINE =
   /^(delete|deletes|deleted|remove|removes|destroy|drop|purge|erase|wipe|trash|truncate|overwrite|revoke|unbind|pay|pays|payment|payments|payout|payouts|refund|refunds|charge|charges|transfer|transfers|invoice|invoices|purchase|buy|renew|checkout|withdraw|withdrawal|approve|review|reviews)$/;
-const neverInRoutine = (name: string) => nameWords(name).some((w) => NEVER_IN_ROUTINE.test(w));
+/** Google Drive's replace of a file's content: an overwrite whose words say only an upload and an update. */
+const REPLACES_CONTENT = /(^|_)upload_update_file$/i;
+const neverInRoutine = (name: string) =>
+  REPLACES_CONTENT.test(name) || nameWords(name).some((w) => NEVER_IN_ROUTINE.test(w));
 
 /** Words of a tool that runs whatever its input says: code, a command, a script, a raw request, a query, a migration. */
 const RUNS_ITS_INPUT = new Set(
@@ -515,6 +520,14 @@ export const actionHash = (action: {
 export const APPROVAL_TTL_MS = 24 * 3600_000;
 /** An answer to somebody outside waits longer: their email may come on a Friday, and an expired answer is none. */
 const EMAIL_APPROVAL_TTL_MS = 3 * APPROVAL_TTL_MS;
+/** A card's detail: what `cardDetail` reads, else the call's own. One that can't name what it takes still asks. */
+const cardDetailOf = async (
+  tool: ToolDefinition,
+  input: Record<string, unknown>,
+  ctx: ToolContext,
+  described = "",
+): Promise<string> => (tool.cardDetail ? tool.cardDetail(input, ctx).catch(() => described) : described);
+
 /** How much of a call's `describe().detail` an approval card keeps. */
 export const APPROVAL_DETAIL_CHARS = 2000;
 const TOOL_NAME = /^[a-zA-Z0-9_-]{1,64}$/;
@@ -1344,7 +1357,7 @@ export function createToolGateway(deps: {
         params: input,
         actionHash: hash,
         title: cutMarked(described.title, 300),
-        detail: cutMarked(described.detail ?? "", APPROVAL_DETAIL_CHARS),
+        detail: cutMarked(await cardDetailOf(tool, input, ctx, described.detail), APPROVAL_DETAIL_CHARS),
         why: request.why,
         ownerUserId: owner.ownerUserId,
         ownerRoleId: owner.ownerRoleId,
@@ -2578,10 +2591,7 @@ export function createToolGateway(deps: {
           return finish({ content: fromApp(authority) ? UNSAID_REFUSAL : asked.message, isError: true }, "refused");
         const params = asked?.snapshot ? { ...call.input, snapshot: asked.snapshot } : call.input;
         const described = tool.describe?.(params) ?? { title: `${tool.name}`, detail: canonicalJson(params) };
-        // A card that can't name what it takes still asks: the detail is only words.
-        const detail = tool.cardDetail
-          ? await tool.cardDetail(call.input, ctx).catch(() => described.detail ?? "")
-          : (described.detail ?? "");
+        const detail = await cardDetailOf(tool, call.input, ctx, described.detail);
         const connectionId = tool.connectionId ?? null;
         const hash = actionHash({ tool: tool.name, scope: tool.scope, connectionId, params });
         // Another run of this agent already waits on this exact action (a routine's run and a follow-up reaching the
@@ -2615,46 +2625,63 @@ export function createToolGateway(deps: {
           const content = isPrompt ? JSON.stringify({ behavior: "deny", message, code: "approval_pending" }) : message;
           return finish({ content, data: { code: "approval.already_pending", approvalId: twin.id } }, "refused");
         }
-        const [approval] = await ctx.db
-          .insert(approvals)
-          .values({
-            orgId: ctx.orgId,
-            runId: ctx.runId,
-            missionId: tool.missionId ?? null,
-            agentId: ctx.agentId,
-            channelId: origin?.channelId ?? ctx.channelId,
-            threadRootId: origin?.threadRootId ?? ctx.threadRootId,
-            toolUseId: call.toolUseId,
-            tool: tool.name,
-            scope: tool.scope,
-            connectionId,
-            params,
-            actionHash: hash,
-            title: cutMarked(onCard(described.title), 300),
-            // An email of the agent's own is drawn as plain text, and is what is sent: whole, word for word.
-            detail: isOwnMail(tool) ? detail : cutMarked(onCard(detail), APPROVAL_DETAIL_CHARS),
-            // The email itself stays in a room nobody opens: its card says whose it is.
-            why: onCard([await emailLine(ctx.db, ctx.orgId, authority), why].filter(Boolean).join("\n\n")),
-            // `stranger`, `inside`: a no to it teaches nothing, and a yes needs the whole of it shown (`readFirst`).
-            origin: stranger
-              ? { kind: "unattended", stranger: true, ...(inside ? { inside: true } : {}) }
-              : authority
-                ? approvalOrigin(authority)
-                : null,
-            ownerUserId: owner.ownerUserId,
-            ownerRoleId: owner.ownerRoleId,
-            expiresAt: new Date(
-              now().getTime() + (stranger && isOwnMail(tool) ? EMAIL_APPROVAL_TTL_MS : APPROVAL_TTL_MS),
-            ),
-            approveAlways: remember,
-            // Not offered: why, for the card. A path that asks without a kind for a reason of its own says `once`.
-            approveAlwaysOff: remember ? null : (alwaysOffAt(tool, call.input, authority, level) ?? "once"),
-            approvers: asked?.approvers ?? null,
-            requestedByUserId: authority ? (authority.personId ?? routineCreatorOf(authority)) : null,
-            highRisk: highRisk(tool.name, tool.scope, ownToolName(tool)),
-          })
-          .onConflictDoNothing()
-          .returning();
+        // The email itself stays in a room nobody opens: its card says whose it is.
+        const said = onCard([await emailLine(ctx.db, ctx.orgId, authority), why].filter(Boolean).join("\n\n"));
+        const ask = (db: Executor) =>
+          db
+            .insert(approvals)
+            .values({
+              orgId: ctx.orgId,
+              runId: ctx.runId,
+              missionId: tool.missionId ?? null,
+              agentId: ctx.agentId,
+              channelId: origin?.channelId ?? ctx.channelId,
+              threadRootId: origin?.threadRootId ?? ctx.threadRootId,
+              toolUseId: call.toolUseId,
+              tool: tool.name,
+              scope: tool.scope,
+              connectionId,
+              params,
+              actionHash: hash,
+              title: cutMarked(onCard(described.title), 300),
+              // An email of the agent's own is drawn as plain text, and is what is sent: whole, word for word.
+              detail: isOwnMail(tool) ? detail : cutMarked(onCard(detail), APPROVAL_DETAIL_CHARS),
+              why: said,
+              // `stranger`, `inside`: a no to it teaches nothing, and a yes needs the whole of it shown (`readFirst`).
+              origin: stranger
+                ? { kind: "unattended", stranger: true, ...(inside ? { inside: true } : {}) }
+                : authority
+                  ? approvalOrigin(authority)
+                  : null,
+              ownerUserId: owner.ownerUserId,
+              ownerRoleId: owner.ownerRoleId,
+              expiresAt: new Date(
+                now().getTime() + (stranger && isOwnMail(tool) ? EMAIL_APPROVAL_TTL_MS : APPROVAL_TTL_MS),
+              ),
+              approveAlways: remember,
+              // Not offered: why, for the card. A path that asks without a kind for a reason of its own says `once`.
+              approveAlwaysOff: remember ? null : (alwaysOffAt(tool, call.input, authority, level) ?? "once"),
+              approvers: asked?.approvers ?? null,
+              requestedByUserId: authority ? (authority.personId ?? routineCreatorOf(authority)) : null,
+              highRisk: highRisk(tool.name, tool.scope, ownToolName(tool)),
+            })
+            .onConflictDoNothing()
+            .returning();
+        // A move to Spam takes back what was asked by then: nothing is asked after it.
+        const inserted = mailFed(authority)
+          ? await ctx.db.transaction(async (tx) => {
+              await lockWorkspaceMail(tx, ctx.orgId);
+              return (await isCut(tx, ctx.runId)) ? null : ask(tx);
+            })
+          : await ask(ctx.db);
+        if (!inserted) {
+          const content = isPrompt
+            ? JSON.stringify({ behavior: "deny", message: CUT_REFUSAL, code: "policy" })
+            : CUT_REFUSAL;
+          const data = { code: "tool.not_allowed", refusal: "policy" };
+          return finish({ content, isError: !isPrompt, data }, "refused");
+        }
+        const [approval] = inserted;
         // The same call asked again (a retried job) finds the first request: no second one to count.
         if (approval && tool.connector) {
           const { orgId, agentId } = ctx;
