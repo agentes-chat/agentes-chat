@@ -7993,6 +7993,51 @@ html:not([data-pointer]) .izoom__stage:focus-visible {
   margin: 0 auto;
   overflow-wrap: anywhere;
 }
+/* A notebook's cells, a calendar's events and a contact file's people, one under another. */
+.file-view__cells {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  width: 100%;
+}
+.file-view__cells > img {
+  max-width: 100%;
+  height: auto;
+  align-self: start;
+}
+.file-view__card {
+  padding-bottom: var(--space-4);
+  border-bottom: 1px solid var(--line);
+}
+.file-view__card:last-child {
+  border-bottom: 0;
+}
+.file-view__card h3 {
+  margin: 0 0 var(--space-1);
+  font-size: var(--text-lg);
+  line-height: 22px;
+  font-weight: 600;
+}
+.file-view__card p {
+  margin: 0;
+  color: var(--ink-muted);
+  white-space: pre-wrap;
+}
+/* A scan's pages, each as wide as the viewer lets it be. */
+.file-view__pages {
+  gap: var(--space-4);
+}
+.file-view__pages > img {
+  max-width: 100%;
+  height: auto;
+  margin: 0 auto;
+  background: #fff;
+}
+.file-view__font p {
+  margin: 0 0 var(--space-6);
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+}
 .file-view__text {
   max-height: 60vh;
   margin: 0;

@@ -5,6 +5,7 @@
 - Amends: 0025 §3 (uploads past images, PDF and video were download only)
 - Amended by: 0200 (a Word document opens as a live document, its pictures kept; documents download as `.docx`,
   `.md` and PDF)
+- Amended 2026-12-25: files the apps have no view of their own for (below)
 - Code: engine `packages/engine/src/office/*` (`readXlsx`, `writeXlsx`, `readCsv`, `readXls`, `readPptx`,
   `writePptx`, `docxToHtml`, `slidesPdf`), routes in `apps/server/src/routes/app/live.ts` (`…/preview`,
   `…/open-as`, export formats), the readers' shared shapes `WorkbookData` and `DeckData` in `@agenteschat/live`
@@ -28,7 +29,7 @@ own code, on its own zip reader and XML scanners (`@xmldom/xmldom` for the small
 tokens (`xls-formula.ts`, the value Excel last calculated where a token isn't known), and `ods` through its own
 OpenDocument reader (`ods-read.ts`, OpenFormula written back in A1). No third-party spreadsheet library is involved,
 so the build pulls nothing from outside the npm registry. Excel 95 and older files say so and ask for `.xlsx`;
-`.doc` and `.ppt` stay download only.
+`.doc` and `.ppt` open as their words alone (below).
 
 Reading is bounded: files up to 25 MB, 200,000 cells, 300 slides, 40 MB unpacked, as `file-reader.ts` already
 guards against zip bombs. The result is cached per version in the process, since versions never change.
@@ -47,3 +48,28 @@ page.
 - Office files are seen on every device without an Office suite, including the phone, which can't unzip them.
 - What Excel or PowerPoint does that we don't (charts, pivot tables, conditional formats, animations, SmartArt) is
   left out of the view, and the download still has it.
+
+## Amendment (2026-12-25): the files with no view of their own
+
+`…/preview` answers for more than Office files. What `READ_FILE_TYPES` (`@agenteschat/tokens/files`) lists comes back
+as a document's HTML, drawn in the same isolated frame and on public links too, with no "Edit as":
+
+- `.doc`, `.ppt`, `.odt`, `.odp`, `.odg`, `.rtf`, `.epub`, `.eml` and `.msg`: their words, read by the same bounded
+  readers an AI's reading uses (`readForPerson`), and an email's attachments by name;
+- `.zip`, `.tar`, `.gz` and the packages that are zips: the list of their files, nothing extracted;
+- `.pages`, `.numbers`, `.key`, `.sketch`, `.fig`, `.xd`, `.procreate`, `.kra`, `.ora` and `.3mf`: the picture the file
+  carries of itself, checked by its bytes, or the list of what it holds.
+
+Every word is escaped and nothing of the file's own markup is kept. The page has no words of ours, so it is the same in
+every language.
+
+What the browser can do is done there, with nothing sent to the server: text of any name up to 2 MB, notebooks,
+calendar and contact files, fonts, and the pictures most browsers don't draw. Of those, HEIC goes through libheif
+(`libheif-js`, LGPL-3.0) and TIFF through `utif2` (MIT), each a file of its own loaded when such a picture is opened
+and the browser can't draw it; a Photoshop file shows its flat picture and a camera's raw file the JPEG inside it, read
+by our own code (`apps/web/src/lib/picture-file.ts`). They are converted in the viewer only: a list or a conversation
+keeps the file's row. The new types take no comments (ADR 0208): a message that carried one before would lose its
+thread.
+
+Left as a download: formats whose readers cost more than they are asked for (7z, RAR, XZ, DWG, 3D models, Parquet,
+SQLite) and videos and sounds no browser plays (AVI, WMV, AMR), which would need transcoding.
