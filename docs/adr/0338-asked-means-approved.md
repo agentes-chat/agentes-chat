@@ -73,7 +73,8 @@ If they asked for it, it gets done. A card opens only for what they didn't say.
    second question: every conversation it is in, their direct one, its tasks' comments, a thread it worked in, a message
    that woke it or that it was given at work, wherever they named it, and the comments of the post's files, of those
    attached to the order and of those it made (a reply to a picture goes to its comments). The question
-   (`POST_TAKEN_BACK`): may it hold, stop or change this post? It is asked when the post is prepared, when it is
+   (`POST_TAKEN_BACK`): may it hold, stop or change this post? One word alone does, in any language, whatever else that
+   word can mean. It is asked when the post is prepared, when it is
    published (any run of the agent may do that), when it is set for later, and again at its time. Under 0.8 that it may
    go, with no judge, or with any of it in a confidential thread, a card opens then: a post set for later doesn't go out
    on a "don't post it" its agent never acted on, and can be approved from that card. Nothing written since asks nobody

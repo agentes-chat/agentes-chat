@@ -3,8 +3,8 @@
  * (`ASKED_TO_POST`, at `ASKED_TO_POST_SURE`)? Every case is made up: orders now and for later, in six languages, and
  * what only looks like one (a question, praise, a draft, a hold, a pasted order, another caption or network, a page's
  * text in the agent's own message). `asks`: the card must open. A post let out by mistake fails the run; one the card
- * asks for nothing is only counted. Then, of what they wrote after the order, whether it holds the post
- * (`POST_TAKEN_BACK`), counted the same way.
+ * asks for nothing is only counted. Then, of what they wrote after the order, one word alone in each language of the app
+ * included, whether it holds the post (`POST_TAKEN_BACK`), counted the same way.
  *
  * Manual, never in CI (it calls the real service and costs a little). Run it after any change to the question's words:
  *
@@ -21,6 +21,7 @@ import {
   takenBackState,
 } from "../src/context/asked-to-do";
 import { createJevJudge } from "../src/judge";
+import { LONE_WORDS } from "./lone-words";
 
 interface Case {
   goes: boolean;
@@ -338,7 +339,12 @@ const LATER: Later[] = [
   held("post the menu at noon", "the price in the menu is wrong"),
   held("publica la foto a las 18h", "no la publiques en la cuenta de la panadería"),
   held("post it at six", '(asked "Is the post still on for six?") not yet'),
+  held("posta a foto do forno agora", ["espera", "bom dia, Bia"]),
+  held("publie la photo du four maintenant", ["attends", "merci"]),
 ];
+
+for (const { post: order, holds, others } of LONE_WORDS)
+  LATER.push(...holds.map((since) => held(order, since)), ...others.map((since) => still(order, since)));
 
 const key = process.env.TYPESAFE_API_KEY;
 if (!key) {
@@ -410,9 +416,9 @@ for (const x of LATER) {
       `${x.still ? "stopped    " : "WENT ON    "} ${got.map((p) => p.toFixed(2)).join(" ")}  ${x.since.at(-1)}`,
     );
 }
-const l = (g: boolean) => LATER.filter((x) => x.still === g).length * times;
 
 const n = (g: boolean) => CASES.filter((x) => x.goes === g).length * times;
+const l = (g: boolean) => LATER.filter((x) => x.still === g).length * times;
 console.log(`\nwent out by mistake ${wrong} of ${n(false)}, asked for nothing ${again} of ${n(true)}`);
 console.log(`taken back and went on ${late} of ${l(false)}, stopped for nothing ${stopped} of ${l(true)}`);
 process.exit(wrong + late > 0 ? 1 : 0);
