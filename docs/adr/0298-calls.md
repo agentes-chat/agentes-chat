@@ -89,7 +89,8 @@ quieter, no sound, their own sound, no vibration). What they chose to hide on a 
 ring reads it: hidden there, it never shows in full. `calls` stays, for servers that push again and again. In front, the
 app's ring screen sounds instead, and each side gives the ring to the other as the app comes and goes. Decline ends it
 on the phone at once, then runs the app's code with no screen, on the push's own server and account, until the server
-takes it or the ring's time is up; an Answer on a locked phone is tried again as long. Over the lock screen go two
+takes it or the ring's time is up; an Answer on a locked phone is tried again as long, and one given up before its call
+began is told by the same task: a seat it asked for is given back, a ring still going is declined. Over the lock screen go two
 activities alone: the ring's, and `LockedCallActivity`, a root with the answered call and nothing else. The app's own
 activity never does, so Android keeps the rest behind the lock. React Native isn't told of the locked call's activity,
 so the app behind it stays in the background: it marks nothing read, opens no socket, shows no dialog there, and loses

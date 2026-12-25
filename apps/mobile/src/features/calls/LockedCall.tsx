@@ -2,10 +2,10 @@ import { errorText } from "@agenteschat/client/lib/errors";
 import { playSound } from "@agenteschat/client/lib/sounds";
 import { useEffect, useRef, useState } from "react";
 import { I18nextProvider, useTranslation } from "react-i18next";
-import { ScrollView, StyleSheet, View } from "react-native";
+import { BackHandler, ScrollView, StyleSheet, useWindowDimensions, View } from "react-native";
 import { SafeAreaProvider, useSafeAreaInsets } from "react-native-safe-area-context";
 import { setupI18n } from "@/providers/i18n";
-import { Button, Notice, SheetSurface, Text, useTheme } from "@/ui";
+import { ACT_LINE, Button, Notice, SheetSurface, Text, useTheme } from "@/ui";
 import { SPACE } from "@/ui/rhythm";
 import { ThemeProvider } from "@/ui/theme";
 import { CHROME_MAX_SCALE } from "@/ui/type-scale";
@@ -18,6 +18,7 @@ import { BUTTONS_WIDE } from "./RingPage";
 import { SoundControl } from "./SoundControl";
 import {
   type CallSession,
+  callNow,
   forgetCall,
   holdCallInFront,
   leaveCall,
@@ -27,7 +28,7 @@ import {
   setMic,
   useCallSession,
 } from "./session";
-import { leaveLocked, openUnlocked, useLockedPage } from "./system-ring";
+import { declineLocked, hideLocked, leaveLocked, openUnlocked, useLockedPage } from "./system-ring";
 
 /** What Android hands over: the ring's push, who calls, and from which workspace where the push names it. */
 export interface LockedCallProps {
@@ -40,6 +41,9 @@ export interface LockedCallProps {
 
 /** How long the end of the call, or why it didn't start, stays before the lock screen comes back. */
 const ENDED_MS = 3_000;
+
+/** What "Still here?" and the buttons take under the words, at the system's own text size, with all it says. */
+const ASKING_ROOM = 300;
 
 const ENDED = {
   left: "mobile.phoneCall.endedTitle",
@@ -80,12 +84,18 @@ function Call({ push, name = "", caller = "", agent = false, workspace }: Locked
   const session = useCallSession();
   const mine = session?.callId === callId ? session : null;
   const [failed, setFailed] = useState<string | null>(null);
+  const gone = useRef(false);
+  const goes = () => {
+    if (gone.current) return;
+    gone.current = true;
+    // No call began here: to the server this person is on their way, or still being called.
+    if (push && callNow()?.callId !== callId) declineLocked(push);
+  };
   // biome-ignore lint/correctness/useExhaustiveDependencies: answered once, as it opens.
   useEffect(() => {
-    let left = false;
-    answerLocked(readRing(push), () => left).catch((error) => setFailed(errorText(t, error, i18n.language)));
+    answerLocked(readRing(push), () => gone.current).catch((error) => setFailed(errorText(t, error, i18n.language)));
     return () => {
-      left = true;
+      goes();
       forgetCall();
     };
   }, []);
@@ -101,6 +111,17 @@ function Call({ push, name = "", caller = "", agent = false, workspace }: Locked
     if (on) noteOngoing(name, startedAt, caller);
   }, [on, name, startedAt, caller]);
   const { front, unlocked } = useLockedPage();
+  const isFront = useRef(front);
+  isFront.current = front;
+  // Heard before the app's own pages behind this one, and after what opens over it (the list of outputs). Behind, the
+  // app may be in front, whose Back it is.
+  useEffect(() => {
+    const back = BackHandler.addEventListener("hardwareBackPress", () => {
+      if (isFront.current) hideLocked();
+      return isFront.current;
+    });
+    return () => back.remove();
+  }, []);
   useEffect(() => (on && front ? holdCallInFront(callId, { overLock: true }) : undefined), [on, front, callId]);
   const joined = on && mine.status !== "connecting";
   // Not while it connects: this page gone, the join it waits for is given up.
@@ -121,6 +142,10 @@ function Call({ push, name = "", caller = "", agent = false, workspace }: Locked
   const place = [workspace, count ? t("call.people", { count }) : null].filter(Boolean).join(", ");
   const asks = !over && (mine?.status === "lost" || asked || (connected && mine.micTrouble !== null));
   const grows = asks ? CHROME_MAX_SCALE : undefined;
+  const { fontScale } = useWindowDimensions();
+  const [tall, setTall] = useState({ page: 0, words: 0 });
+  // Known before it asks, so what it asks comes as it stays.
+  const short = tall.page > 0 && tall.page - tall.words < ASKING_ROOM * Math.min(fontScale, CHROME_MAX_SCALE);
   const state =
     failed ??
     (over
@@ -135,9 +160,18 @@ function Call({ push, name = "", caller = "", agent = false, workspace }: Locked
               ? t("mobile.phoneCall.otherCall")
               : null);
   return (
-    <View style={[styles.page, { paddingBottom: insets.bottom }]} onTouchStart={markActive}>
+    <View
+      style={[styles.page, { paddingBottom: insets.bottom }]}
+      onTouchStart={markActive}
+      onLayout={(e) => setTall((was) => ({ ...was, page: e.nativeEvent.layout.height }))}
+    >
       {/* In focus, on a phone with keys, Android would shade all of it. */}
-      <ScrollView alwaysBounceVertical={false} focusable={false} contentContainerStyle={styles.words}>
+      <ScrollView
+        alwaysBounceVertical={false}
+        focusable={false}
+        contentContainerStyle={styles.words}
+        onContentSizeChange={(_, words) => setTall((was) => ({ ...was, words }))}
+      >
         <View>
           {/* Read out as they change, which the clock would be each second, and who speaks over their own voice. */}
           <View accessibilityLiveRegion="polite">
@@ -165,14 +199,32 @@ function Call({ push, name = "", caller = "", agent = false, workspace }: Locked
         {over ? null : mine?.status === "lost" ? (
           <Button variant="primary" wide label={t("call.problem.tryAgain")} onPress={reconnectCall} />
         ) : asked ? (
-          <View style={[styles.card, { backgroundColor: colors.raised, boxShadow: shadows.e2 }]}>
-            <Text variant="title" maxFontSizeMultiplier={CHROME_MAX_SCALE}>
+          <View
+            accessibilityLiveRegion="polite"
+            style={[styles.card, short && styles.line, { backgroundColor: colors.raised, boxShadow: shadows.e2 }]}
+          >
+            <Text
+              variant="title"
+              maxFontSizeMultiplier={CHROME_MAX_SCALE}
+              accessibilityLabel={
+                short ? `${t("mobile.phoneCall.stillHereTitle")} ${t("mobile.phoneCall.stillHereText")}` : undefined
+              }
+              style={short && ACT_LINE.text}
+            >
               {t("mobile.phoneCall.stillHereTitle")}
             </Text>
-            <Text variant="subhead" tone="muted" maxFontSizeMultiplier={CHROME_MAX_SCALE}>
-              {t("mobile.phoneCall.stillHereText")}
-            </Text>
-            <Button variant="primary" wide label={t("mobile.phoneCall.stay")} onPress={markActive} />
+            {short ? null : (
+              <Text variant="subhead" tone="muted" maxFontSizeMultiplier={CHROME_MAX_SCALE}>
+                {t("mobile.phoneCall.stillHereText")}
+              </Text>
+            )}
+            <Button
+              variant="primary"
+              size={short ? "sm" : "md"}
+              wide={!short}
+              label={t("mobile.phoneCall.stay")}
+              onPress={markActive}
+            />
           </View>
         ) : connected && mine.micTrouble ? (
           <Notice
@@ -201,7 +253,9 @@ function Call({ push, name = "", caller = "", agent = false, workspace }: Locked
             label={t("mobile.phoneCall.leave")}
             danger
             onPress={() => {
-              void leaveCall("left");
+              goes();
+              // Not a call this one was about to take the place of.
+              if (mine) void leaveCall("left");
               leaveLocked();
             }}
           />
@@ -257,6 +311,7 @@ const styles = StyleSheet.create({
     paddingBottom: SPACE[4],
   },
   card: { borderRadius: SPACE[4], padding: SPACE[4], gap: SPACE[2] },
+  line: { ...ACT_LINE.row, alignItems: "center" },
   notice: { marginBottom: 0 },
   controls: {
     flexDirection: "row",

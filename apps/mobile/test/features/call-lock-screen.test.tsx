@@ -3,6 +3,7 @@ import { useState } from "react";
 import type { CallEnd, RoomMember } from "../../src/features/calls/logic";
 import type { CallJoin, CallView } from "../../src/features/calls/types";
 import { moveTo } from "../chat";
+import { pressBack } from "../native";
 import { controls, leave, ORG_ID, press, show, tell, until, words } from "../render";
 
 /**
@@ -21,6 +22,9 @@ mock.module("../../src/features/calls/system-ring", () => ({
     return page;
   },
   leaveLocked: () => void left.push("leave"),
+  hideLocked: () => void left.push("hide"),
+  // Android starts the task that does this.
+  declineLocked: (push: string) => void declineRing(push, wait),
   openUnlocked: () => void left.push("unlock"),
 }));
 type RoomHandlers = import("../../src/features/calls/room-sfu").RoomHandlers;
@@ -278,15 +282,99 @@ test("an Answer isn't tried again once refused or left, nor does a call left joi
   asked = [];
   left = false;
   answers = [
-    () => Response.json(call),
     () => {
       left = true;
-      return Response.json(join);
+      return Response.json(call);
     },
   ];
   await answerLocked(readRing(push()), () => left, wait);
-  expect(to()).toEqual(JOIN);
+  expect(to()).toEqual([JOIN[0]]);
   expect(callNow()).toBeNull();
+});
+
+/** The locked page of an Answer whose requests wait for the test: each call of the array answers the next one asked. */
+async function answering() {
+  const waiting: ((response: Response) => void)[] = [];
+  const held = globalThis.fetch;
+  globalThis.fetch = Object.assign(
+    async (input: string, init?: RequestInit) => {
+      const answer = await held(input, init);
+      return new URL(String(input)).origin === WORK
+        ? new Promise<Response>((done) => waiting.push((said) => done(said ?? answer)))
+        : answer;
+    },
+    { preconnect: () => undefined },
+  ) as typeof fetch;
+  await show(<LockedCall push={push()} name="Ada" caller="ada" agent />);
+  await settle();
+  const answer = async (said: Response) => {
+    await tell(() => waiting.shift()?.(said));
+    await settle();
+  };
+  return answer;
+}
+
+test("Leave before the call's seat was asked for declines the ring, once, and nothing is asked after it", async () => {
+  const answer = await answering();
+  expect(to()).toEqual([JOIN[0]]);
+  await press("Leave");
+  expect(left).toEqual(["leave"]);
+  await settle();
+  expect(to()).toEqual([JOIN[0], DECLINE]);
+  await answer(Response.json(call));
+  leave();
+  await answer(ok());
+  expect(to()).toEqual([JOIN[0], DECLINE]);
+  expect(callNow()).toBeNull();
+});
+
+test("Leave while the seat is on its way gives it back once it came: the others never wait for who hung up", async () => {
+  const answer = await answering();
+  await answer(Response.json(call));
+  expect(to()).toEqual(JOIN);
+  await press("Leave");
+  await settle();
+  // Told now, it could overtake the seat, which would then be taken for nobody.
+  expect(to()).toEqual(JOIN);
+  await answer(Response.json(join));
+  await answer(Response.json(call));
+  await answer(ok());
+  leave();
+  await settle();
+  expect(to()).toEqual([...JOIN, JOIN[0], LEAVE] as string[]);
+  expect(callNow()).toBeNull();
+});
+
+test("a seat my other device is in is left to it", async () => {
+  const answer = await answering();
+  await answer(Response.json(call));
+  await press("Leave");
+  await answer(Response.json(join));
+  await answer(Response.json({ ...call, participants: [{ kind: "person", id: "u-second", state: "in" }] }));
+  expect(to()).toEqual([...JOIN, JOIN[0]] as string[]);
+});
+
+test("the page closed by anything else while it connects tells the server as Leave does; a later ring is a Decline again", async () => {
+  const answer = await answering();
+  await answer(Response.json(call));
+  leave();
+  await answer(Response.json(join));
+  await answer(Response.json(call));
+  await answer(ok());
+  expect(to().at(-1)).toBe(LEAVE);
+  asked = [];
+  void declineRing(push(), wait);
+  await settle();
+  expect(to()).toEqual([DECLINE]);
+});
+
+test("Back closes what is open over the page first, then sends the page behind; in the app it is the app's", async () => {
+  await answered();
+  expect(pressBack()).toBe(true);
+  expect(left).toEqual(["hide"]);
+  await tell(() => tellPage({ front: false, unlocked: false }));
+  expect(pressBack()).toBe(false);
+  expect(left).toEqual(["hide"]);
 });
 
 test("answered on the lock screen, that very call is joined on its server as its account, and nothing else shows", async () => {
@@ -321,11 +409,11 @@ const member = (identity: string, more: Partial<RoomMember> = {}): RoomMember =>
 const ME = "u:u-second";
 const thinks = { attributes: { state: "thinking" } };
 /** Ada, an agent of Northwind, answered on the locked phone; `connects: false`: the media is still on its way. */
-async function answered({ connects = true, recording = null as unknown, workspace = "Northwind" } = {}) {
+async function answered({ connects = true, recording = null as unknown, workspace = "Northwind", height = 844 } = {}) {
   slow = !connects;
   const server = (path: string) => Response.json(path.endsWith("/token") ? join : { ...call, recording });
   answers = Array.from({ length: 9 }, () => server);
-  await show(<LockedCall push={push()} name="Ada" caller="ada" agent workspace={workspace} />);
+  await show(<LockedCall push={push()} name="Ada" caller="ada" agent workspace={workspace} />, { height });
   await settle();
 }
 /** What it says over the buttons, its clock as 0:00. */
@@ -407,6 +495,16 @@ test("a call that records shows its mark", async () => {
   await until(() => expect(said()).toBe("0:00NorthwindRecording0:00"));
 });
 
+/** Nobody said or touched anything for so long. */
+async function quietFor(ms: number) {
+  const now = Date.now;
+  Date.now = () => now() - ms;
+  await tell(markActive);
+  Date.now = now;
+}
+/** What a screen reader is told as it comes or changes. */
+const liveWords = () => [...document.querySelectorAll("[aria-live=polite]")].map((e) => e.textContent).join("|");
+
 test("Still here? is asked on the page in front, with Stay", async () => {
   await answered();
   expect(isCallInFront(CALL)).toBe(true);
@@ -414,13 +512,21 @@ test("Still here? is asked on the page in front, with Stay", async () => {
   expect(isCallInFront(CALL)).toBe(false);
   await tell(() => tellPage({ front: true, unlocked: false }));
   await tell(() => room?.onMembers([member(ME), member("a:ada")]));
-  const now = Date.now;
-  Date.now = () => now() - 250_000;
-  await tell(markActive);
-  Date.now = now;
+  await quietFor(250_000);
   await until(() => expect(said()).toContain("Still here?The call ends in a minute if nothing happens.Stay"));
+  // Heard too by who doesn't see it.
+  expect(liveWords()).toContain("Still here?The call ends in a minute");
   await press("Stay");
   expect(callNow()?.idle).toBe("awake");
+}, 15_000);
+
+test("on a small phone Still here? keeps to one line, the rest heard, so who calls and what records stay in sight", async () => {
+  await answered({ height: 284 });
+  await tell(() => room?.onMembers([member(ME), member("a:ada")]));
+  await quietFor(250_000);
+  await until(() => expect(said()).toContain("Still here?Stay"));
+  const title = [...document.querySelectorAll("[aria-label]")].map((e) => e.getAttribute("aria-label"));
+  expect(title).toContain("Still here? The call ends in a minute if nothing happens.");
 }, 15_000);
 
 test("the end says why, then the page goes", async () => {

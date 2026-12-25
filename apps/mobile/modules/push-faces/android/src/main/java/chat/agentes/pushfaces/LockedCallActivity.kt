@@ -70,8 +70,9 @@ class LockedCallActivity : AppCompatActivity() {
     onBackPressedDispatcher.addCallback(
       this,
       object : OnBackPressedCallback(true) {
+        // What is open over the page is its code's to close first (`BackHandler` in LockedCall.tsx), then `hide`.
         override fun handleOnBackPressed() {
-          moveTaskToBack(true)
+          if (!isDrawn() || !host.onBackPressed()) moveTaskToBack(true)
         }
       },
     )
@@ -98,7 +99,7 @@ class LockedCallActivity : AppCompatActivity() {
     if (page.childCount > 1) page.removeViewAt(0)
     val colors = RingColors(CallRings.night(this))
     val scene = RingScene(this, from, CallRings.reasonOf(this, data, from), colors, answered = true, decline = ::leaveEarly)
-    if ((surface?.view?.childCount ?: 0) > 0) scene.drawnOver()
+    if (isDrawn()) scene.drawnOver()
     scene.onWords = { top ->
       val room = surface?.view?.layoutParams as? FrameLayout.LayoutParams
       if (room != null && room.topMargin != top) {
@@ -108,6 +109,8 @@ class LockedCallActivity : AppCompatActivity() {
     }
     page.addView(scene, 0, FrameLayout.LayoutParams(MATCH_PARENT, MATCH_PARENT))
   }
+
+  private fun isDrawn() = (surface?.view?.childCount ?: 0) > 0
 
   private val drawn = object : ViewGroup.OnHierarchyChangeListener {
     override fun onChildViewAdded(parent: View?, child: View?) {
@@ -197,6 +200,8 @@ class LockedCallActivity : AppCompatActivity() {
 
     /** The call is over: the lock screen comes back. */
     internal fun leave() = on { finishAndRemoveTask() }
+
+    internal fun hide() = on { moveTaskToBack(true) }
 
     /** The app, on this call: the phone is unlocked. */
     internal fun unlock() = on { CallRings.openUnlocked(this, data) }

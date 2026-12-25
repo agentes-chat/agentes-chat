@@ -284,6 +284,20 @@ sleep 3
 row 'hung up on the locked phone: the server told' "$(lines leave | wc -l | tr -d ' ')" -eq 1
 row 'hung up on the locked phone: no notification' "$(service)" -eq 0
 
+# Answered on the locked phone and left before its call began: the seat it asked for is given back.
+adb shell am force-stop "$pkg"
+log_anew
+call="north_${launch}_ada_rings_slow12"
+answer_locked
+sleep 6
+shot connecting
+row 'answered with a slow server: its seat asked for' "$(lines token | wc -l | tr -d ' ')" -eq 1
+press_words Leave
+sleep 14
+row 'left while it connects: the server told' "$(lines leave | wc -l | tr -d ' ')" -eq 1
+row 'left while it connects: never in the call' "$(lines open | wc -l | tr -d ' ')" -eq 0
+row 'left while it connects: its page gone' "$(top | grep -c LockedCall)" -eq 0
+
 # Answered on the locked phone with the app closed: unlocked, the app takes the call over by itself.
 adb shell am force-stop "$pkg"
 log_anew
@@ -295,12 +309,15 @@ row 'answered on the locked phone, 60 s: beats' "$(beats_in 60)" -ge 5
 key 224
 adb shell wm dismiss-keyguard
 sleep 1
+was=$(lines activity | wc -l | tr -d ' ')
 adb shell input text 1234
 key 66
 sleep 3
 row 'unlocked: 3 s later the app itself in front' "$(top | grep "$pkg/" | grep -vc LockedCall)" -eq 1
 sleep 5
 shot answered-app
+# The app's page of a call says at once that somebody is there, which no other page does.
+row "unlocked: the app on the call's page" "$(lines activity | wc -l | tr -d ' ')" -gt "$was"
 row 'joined once' "$(lines open | wc -l | tr -d ' ')" -eq 1
 row 'and never left' "$(lines leave | wc -l | tr -d ' ')" -eq 0
 key 3

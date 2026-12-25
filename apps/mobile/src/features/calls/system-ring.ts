@@ -16,6 +16,8 @@ interface CallRingNative {
   words?(words: Record<string, string>): void;
   locked?(): LockedPage;
   leaveLocked(): void;
+  hideLocked?(): void;
+  decline?(push: string): void;
   unlock(): void;
   addListener(event: "onOver", listener: (ring: RingEnded) => void): { remove(): void };
   addListener(event: "onLocked", listener: (page: LockedPage) => void): { remove(): void };
@@ -71,4 +73,8 @@ export function useLockedPage(): LockedPage {
 
 /** The call over the lock screen (`LockedCall`) goes: over, or for the app itself, once the phone is unlocked. */
 export const leaveLocked = () => native?.leaveLocked();
+/** It goes behind, its call on: where Back leads. */
+export const hideLocked = () => native?.hideLocked?.();
+/** Its call hasn't begun and won't: the server is told by the task a Decline starts, which goes on with the page gone. */
+export const declineLocked = (push: string) => native?.decline?.(push);
 export const openUnlocked = () => native?.unlock();

@@ -63,6 +63,16 @@ class CallRingModule : Module() {
       null
     }
 
+    Function("hideLocked") {
+      LockedCallActivity.hide()
+      null
+    }
+
+    Function("decline") { push: String ->
+      appContext.reactContext?.let { DeclineService.start(it, push) }
+      null
+    }
+
     Function("unlock") {
       LockedCallActivity.unlock()
       null

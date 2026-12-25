@@ -1,7 +1,7 @@
 import { answerWithin } from "@agenteschat/client/lib/errors";
 import { placeAccounts, placeOfPush } from "@/lib/server";
 import { callsAt } from "./api";
-import { type readRing, sleep, whileItRings } from "./decline";
+import { type readRing, seatsAsked, sleep, whileItRings } from "./decline";
 import { JOIN_LIMIT_MS } from "./logic";
 import { isCapturing, liveRecordingOf } from "./recording";
 import { endRing } from "./rings";
@@ -9,8 +9,8 @@ import { callLeft, callNow, joinCall } from "./session";
 
 /**
  * Joins the call of a ring answered over the lock screen, by its id, on the server and as the account its push names,
- * whichever the app itself is on. No answer from the server is tried again while the ring lasts, until `left`: the person left
- * its screen. Throws what they are told.
+ * whichever the app itself is on. No answer from the server is tried again while the ring lasts, until `left`: the person
+ * left its screen, and `declineRing` tells the server. Throws what they are told.
  */
 export async function answerLocked(
   push: ReturnType<typeof readRing>,
@@ -30,11 +30,15 @@ export async function answerLocked(
     async () => {
       if (left()) return null;
       const call = await answerWithin(calls.get(orgId, callId), JOIN_LIMIT_MS);
-      return { call, join: await answerWithin(calls.token(orgId, callId), JOIN_LIMIT_MS) };
+      if (left()) return null;
+      const seat = calls.token(orgId, callId);
+      seatsAsked.set(callId, seat);
+      return { call, join: await answerWithin(seat, JOIN_LIMIT_MS) };
     },
     wait,
   );
   if (!found || left()) return;
+  seatsAsked.delete(callId);
   const { call, join } = found;
   const meId = placeAccounts()[place]?.id ?? push.user ?? "";
   const { channelId, guest } = call;
