@@ -241,6 +241,8 @@ async function things(room: string): Promise<Things> {
   await file("keptSome", { share: "people", shareUserIds: [f.owner.id], agentViewIds: [f.agent.id] });
   await file("keptOwn", {}, agent);
   await file("keptDeleted", { share: "everyone" });
+  const { id: root } = await postPersonMessage(f, f.owner.id, orgId, f.general.id, { body: "The board's numbers" });
+  await file("keptConfidential", { channelId: f.general.id, threadId: root });
   await file("keptClosed", { share: "everyone", agentBase: "none" });
 
   const memory = async (label: string, more: Partial<Parameters<typeof insertContextItem>[1]> = {}) => {
@@ -294,6 +296,7 @@ async function things(room: string): Promise<Things> {
     .update(messages)
     .set({ meta: { confidential: true } })
     .where(eq(messages.id, out.message.keptConfidential ?? ""));
+  await db.insert(schema.confidentialThreads).values({ orgId, rootMessageId: root, channelId: f.general.id });
   // The index at its worst: it still has what was deleted, and says that everything is for everyone.
   const gone = { deletedAt: new Date() };
   await db

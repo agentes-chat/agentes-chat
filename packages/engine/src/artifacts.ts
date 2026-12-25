@@ -38,7 +38,7 @@ import { ownsAgentSql } from "./audience";
 import { recordAudit } from "./audit";
 import { runAuthorityById, runPerson, UUID } from "./authority";
 import { routineBriefOfRun } from "./background";
-import { threadIsConfidential } from "./confidential";
+import { confidentialThreadSql, threadIsConfidential } from "./confidential";
 import { answersAgentsOnly, peopleSee } from "./consultations";
 import { isAgentOnlyDm, openDm } from "./dms";
 import { markdownToDocx } from "./docx";
@@ -994,9 +994,13 @@ export async function readersSee(db: Executor, ids: string[], channelId: string 
   return new Set(rows.map((r) => r.id));
 }
 
+/** One an agent hands on as every member's (`ToolContext.everyMember`): not a confidential thread's, as its messages. */
+const fileToHandOnSql = () =>
+  and(fileForEveryoneSql(), not(confidentialThreadSql(artifactCol("org_id"), artifactCol("thread_id")))) as SQL;
+
 /**
- * Of these files, those an agent hands on as every member's (`ToolContext.everyMember`): the whole workspace sees each,
- * none is in the trash, which only who may delete a file sees, and none is closed to this agent.
+ * Of these files, those an agent hands on as every member's (`fileToHandOnSql`): none is in the trash, which only who
+ * may delete a file sees, and none is closed to this agent.
  */
 export async function filesForEveryone(
   db: Executor,
@@ -1012,7 +1016,7 @@ export async function filesForEveryone(
         eq(artifacts.orgId, orgId),
         inArray(artifacts.id, ids),
         isNull(artifacts.deletedAt),
-        fileForEveryoneSql(),
+        fileToHandOnSql(),
         not(fileClosedToAgent(agentId)),
       ),
     );
@@ -2974,7 +2978,7 @@ async function artifactScope(db: Database, actor: ArtifactActor, orgId: string, 
       widened,
     ),
     closedToAgent ? not(closedToAgent) : undefined,
-    filters.everyMember ? fileForEveryoneSql() : undefined,
+    filters.everyMember ? fileToHandOnSql() : undefined,
     filters.folderId === null
       ? isNull(artifacts.folderId)
       : filters.folderId
