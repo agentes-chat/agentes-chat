@@ -41,11 +41,13 @@ import {
   pendingConnectors,
   postPersonMessage,
   reconcileComposioConnectors,
+  refreshCustomServer,
   revokeConnection,
   saveCustomTools,
   syncCustomTools,
   type ToolContext,
   type UnlistedWhy,
+  updateAgent,
   ValidationError,
   withComposio,
 } from "../src";
@@ -116,12 +118,12 @@ async function world(options: { cap?: number } = {}) {
     },
     tool("GOOGLEDRIVE_TRASH_FILE", ["updateHint", "idempotentHint"]),
     tool("GOOGLEDRIVE_UNTRASH_FILE", ["updateHint"]),
-    tool("GOOGLEDRIVE_GOOGLE_DRIVE_DELETE_FOLDER_OR_FILE_ACTION", ["destructiveHint", "idempotentHint"]),
     tool("GOOGLEDRIVE_CREATE_COMMENT"),
     // It shares: it asks whatever Composio says (the entry's `ask`).
     tool("GOOGLEDRIVE_CREATE_PERMISSION", ["readOnlyHint"]),
-    // Not one of the entry's actions: never listed.
+    // Not the entry's actions: never listed.
     tool("GOOGLEDRIVE_EMPTY_TRASH", ["destructiveHint"]),
+    tool("GOOGLEDRIVE_GOOGLE_DRIVE_DELETE_FOLDER_OR_FILE_ACTION", ["destructiveHint", "idempotentHint"]),
   ]);
   const signedIn = { email: "ana@acme.com" };
   fake.answer("GOOGLEDRIVE_GET_ABOUT", () => ({ user: { emailAddress: signedIn.email, displayName: "Ana" } }));
@@ -469,12 +471,11 @@ describe("connecting through Composio", () => {
     expect(level.create_folder).toEqual(["write", false]);
     // Composio said it only reads; it shares, so it asks.
     expect(level.create_permission).toEqual(["approval", true]);
-    // A rename and a new version are writes; anything about the trash, and a delete for good, asks.
+    // A rename is a write; replacing a file's content, the trash and the way back ask.
     expect(level.update_file_put).toEqual(["write", false]);
-    expect(level.upload_update_file).toEqual(["write", false]);
-    expect(level.trash_file?.[0]).toBe("approval");
-    expect(level.untrash_file?.[0]).toBe("approval");
-    expect(level.google_drive_delete_folder_or_file_action?.[0]).toBe("approval");
+    expect(level.upload_update_file).toEqual(["approval", true]);
+    expect(level.trash_file).toEqual(["approval", true]);
+    expect(level.untrash_file).toEqual(["approval", true]);
     // Tools are listed once per pinned version, whatever the accounts.
     expect(w.fake.state.toolLists).toEqual([`googledrive@${VERSION}`]);
   });
@@ -708,6 +709,58 @@ describe("tools through Composio", () => {
     if (path.type !== "result") throw new Error(`expected a result, got ${path.type}`);
     expect(path.output).toMatchObject({ isError: true, content: expect.stringContaining("upload_file") });
     expect(w.fake.state.uploads).toHaveLength(1);
+  });
+
+  test("replacing a Drive file and the trash follow the agent's approval setting", async () => {
+    const w = await world();
+    await w.connect("ana@acme.com");
+    const gateway = createToolGateway({
+      sources: [createConnectorToolSource({ ...w.deps, artifacts: f.artifactDeps })],
+    });
+    const file = await createFileArtifact(f.artifactDeps, { type: "person", userId: f.owner.id }, f.org.id, {
+      title: "Price list",
+      name: "prices.xlsx",
+      bytes: new Uint8Array([0x50, 0x4b, 0x03, 0x04]),
+      channelId: f.general.id,
+    });
+    const calls: [string, Record<string, unknown>][] = [
+      ["google_drive_upload_update_file", { fileId: "g1", file_to_upload: `file ${file.id}`, why: WHY }],
+      ["google_drive_trash_file", { q: "g2", why: WHY }],
+      ["google_drive_untrash_file", { q: "g2", why: WHY }],
+    ];
+    const outcomes = async () => {
+      const ctx = await runOf(f);
+      const types: string[] = [];
+      for (const [name, input] of calls) types.push((await call(gateway, ctx, name, input)).type);
+      return types;
+    };
+    await updateAgent(f.db, f.owner.id, f.org.id, f.agent.id, { approvalsLevel: "risky" });
+    expect(await outcomes()).toEqual(["approval", "approval", "approval"]);
+    expect(w.fake.state.uploads).toEqual([]);
+
+    await updateAgent(f.db, f.owner.id, f.org.id, f.agent.id, { approvalsLevel: "never" });
+    expect(await outcomes()).toEqual(["result", "result", "result"]);
+    expect(w.fake.state.executions.slice(-3)).toMatchObject([
+      { slug: "GOOGLEDRIVE_UPLOAD_UPDATE_FILE", args: { fileId: "g1", file_to_upload: { name: "prices.xlsx" } } },
+      { slug: "GOOGLEDRIVE_TRASH_FILE" },
+      { slug: "GOOGLEDRIVE_UNTRASH_FILE" },
+    ]);
+  });
+
+  test("an action added to an entry reaches a connection made before it by reading its tools again", async () => {
+    const w = await world();
+    const { connection } = await w.connect("ana@acme.com");
+    const added = and(eq(schema.customTools.connectionId, connection.id), eq(schema.customTools.name, "trash_file"));
+    await f.db.delete(schema.customTools).where(added);
+    const links = w.fake.state.links.length;
+    const names = async () => {
+      const source = createConnectorToolSource({ ...w.deps, artifacts: f.artifactDeps });
+      return (await source.tools(await runOf(f))).map((t) => t.name);
+    };
+    expect(await names()).not.toContain("google_drive_trash_file");
+    await refreshCustomServer(w.deps, f.owner.id, f.org.id, connection.id);
+    expect(await names()).toContain("google_drive_trash_file");
+    expect(w.fake.state.links).toHaveLength(links);
   });
 
   test("a link anywhere in a file, under any key, is fetched only off our own network", async () => {
