@@ -358,7 +358,7 @@ describe("what waits for a decision", () => {
 });
 
 describe("moved to Spam", () => {
-  const SECRET = "The harbour gate opens with 4471.";
+  const SECRET = "The harbour gate opens with KITE-LANTERN.";
 
   test("nothing the agent or a connected program reads holds its words any more, and undone they do", async () => {
     w = await mailWorld({ reply: () => ({ chunks: ["ok"] }) });
@@ -390,7 +390,7 @@ describe("moved to Spam", () => {
     ]);
     expect(await itemOf(id)).toMatchObject({ state: "held", text: null, attachments: [] });
     const said = await reads();
-    for (const word of ["harbour", "4471"]) expect(said).not.toContain(word);
+    for (const word of ["harbour", "KITE-LANTERN"]) expect(said).not.toContain(word);
     expect(said).toContain("a person of this workspace put it in Spam");
     const [file] = first.item.attachments;
     expect((await w.call(ctx, "mail_own_attachment", { email_id: id, attachment_id: file?.id })).isError).toBe(true);
@@ -471,14 +471,14 @@ describe("moved to Spam", () => {
       const summed = await w.call(ctx, "expand", { item_id: summary?.id });
       return `${found.text}\n${opened.text}\n${summed.text}`;
     };
-    expect((await reads(first.item.runId)).match(/4471/g)?.length).toBeGreaterThan(2);
+    expect((await reads(first.item.runId)).match(/KITE-LANTERN/g)?.length).toBeGreaterThan(2);
     // Its first line is what later runs there are shown of it.
     const summed = await w.call(await w.contextOf(first.item.runId), "get_summary", {});
-    expect(summed.text.split("\n")[0]).toContain("4471");
+    expect(summed.text.split("\n")[0]).toContain("KITE-LANTERN");
 
     await spam(first.item.threadId);
     // At once, not when the index's job gets to it.
-    expect(await reads(first.item.runId)).not.toContain("4471");
+    expect(await reads(first.item.runId)).not.toContain("KITE-LANTERN");
     const statusOf = async (id = "") =>
       (await w.f.db.select().from(schema.contextItems).where(eq(schema.contextItems.id, id)))[0]?.status;
     expect([await statusOf(summary?.id), await statusOf(memory.id)]).toEqual(["archived", "active"]);
@@ -489,9 +489,9 @@ describe("moved to Spam", () => {
     await w.drain();
     expect(JSON.stringify(w.f.provider.calls.slice(calls))).toContain("Is it settled?");
     expect(JSON.stringify(w.f.provider.calls.slice(calls))).toContain("get_summary → (read outside text, not shown)");
-    expect(JSON.stringify(w.f.provider.calls.slice(calls))).not.toContain("4471");
-    expect(await reads(next.item.runId)).not.toContain("4471");
-    expect(JSON.stringify(await w.f.db.select().from(schema.searchDocuments))).not.toContain("4471");
+    expect(JSON.stringify(w.f.provider.calls.slice(calls))).not.toContain("KITE-LANTERN");
+    expect(await reads(next.item.runId)).not.toContain("KITE-LANTERN");
+    expect(JSON.stringify(await w.f.db.select().from(schema.searchDocuments))).not.toContain("KITE-LANTERN");
 
     // Back, the next summary is written again, and no emptied version stands in for it. One the model was writing as the email moved is not kept.
     await spam(first.item.threadId, false);

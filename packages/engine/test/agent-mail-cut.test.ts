@@ -14,6 +14,7 @@ import {
   openAgentDm,
   receiveMail,
   releaseHeldEmail,
+  releaseInbox,
   runAuthorityById,
   setAgentEmailSpam,
   setAgentMailServer,
@@ -487,6 +488,37 @@ describe("two emails of one run, the first answered", () => {
     expect(await answersTo(...both)).toEqual([1, 1]);
     expect(await runs()).toHaveLength(2);
   });
+
+  for (const when of ["once it left the ended run's inbox", "once the messages to hand on were read"])
+    test(`the move ${when}, before another run has it: it is answered once it is back`, async () => {
+      const { both, ends } = await firstAnswered("risky");
+      await ends(true);
+      let transactions = 0;
+      const move = () => spam(both[0]);
+      const db = new Proxy(w.f.db, {
+        get(target, key) {
+          const own = Reflect.get(target, key);
+          if (key !== "transaction") return typeof own === "function" ? own.bind(target) : own;
+          return async (work: never) => {
+            transactions += 1;
+            // The first takes the messages out of the inbox, the second gives them to a run.
+            if (transactions === 2 && when.startsWith("once the")) await move();
+            const done = await target.transaction(work);
+            if (transactions === 1 && when.startsWith("once it")) await move();
+            return done;
+          };
+        },
+      });
+      const ended = await runOf(both[0].runId);
+      if (!ended) throw new Error("no run");
+      expect(await releaseInbox(db, w.f.pubsub, ended, { reason: "swept" })).toBeNull();
+      expect(transactions).toBe(2);
+      await w.drain();
+      expect(await answersTo(...both)).toEqual([1, 0]);
+      await spam(both[0], false);
+      await w.drain();
+      expect(await answersTo(...both)).toEqual([1, 1]);
+    });
 });
 
 describe("one email with a first short answer", () => {
