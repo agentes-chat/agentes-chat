@@ -20,6 +20,7 @@ import {
   type DesktopControl,
   drainJobs,
   dropMissingAccounts,
+  endLatePausedRuns,
   enqueue,
   enqueueAccountContacts,
   enqueueAutonomyReport,
@@ -747,6 +748,9 @@ export function startWorkers(deps: WorkerDeps) {
     );
     if (r.resumed.length + r.failed.length + r.requeued.length > 0) log.info("stale runs recovered", r);
     // Long work whose run ended without closing it (a crash between the two) gets its end, once (ADR 0121 §7).
+    // Held too long by a pause of all agents: it never runs (ADR 0337).
+    const late = await endLatePausedRuns({ db, pubsub: deps.pubsub });
+    if (late > 0) log.info("runs paused for too long ended", { runs: late });
     const closed = await reconcileWorks({ db, pubsub: deps.pubsub });
     if (closed > 0) log.warn("background works closed by the sweep", { works: closed });
   });

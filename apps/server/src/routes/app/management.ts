@@ -54,12 +54,14 @@ import {
   NotFoundError,
   orgOverview,
   orgSettingsFor,
+  pauseAgents,
   pickerEndpoint,
   pickerModels,
   publishWorkspaceMode,
   queueInvitationEmail,
   requirePermission,
   resendInvitation,
+  resumeAgents,
   rotateCredential,
   runErrorDetail,
   SIDEBAR_DM_SHOWS,
@@ -657,8 +659,17 @@ const EndedTask = z
   })
   .openapi("EndedTask");
 
+const AgentsPause = z
+  .object({
+    at: z.string(),
+    by: z.object({ userId: z.string(), name: z.string() }).nullable(),
+  })
+  .nullable()
+  .openapi({ description: "An admin paused every agent and routine: since when and who. Null while they work." });
+
 const TaskManagerView = z
   .object({
+    paused: AgentsPause,
     tasks: z.array(ManagedTask),
     ended: z.array(EndedTask),
     stoppedEarlier: z.array(EndedTask).openapi({
@@ -2031,6 +2042,43 @@ export function managementRoutes(deps: AppDeps) {
         doneToday: doneToday ?? false,
       });
       return c.json(view, 200);
+    },
+  );
+
+  app.openapi(
+    createRoute({
+      method: "post",
+      path: "/organizations/{orgId}/agents-pause",
+      tags: ["Usage"],
+      security,
+      summary: "Pause every agent and routine of the workspace (ADR 0337)",
+      description:
+        "Administrators only. What is at work stops at its last step and waits; routines skip their slots; a person's message is answered with `run.org_agents_paused`. Already paused, it keeps who did and since when.",
+      request: { params: OrgParams },
+      responses: { 200: json(z.object({ paused: AgentsPause })), ...errors },
+    }),
+    async (c) => {
+      const pause = await pauseAgents({ db, pubsub: adapters.pubsub }, c.get("user").id, c.req.valid("param").orgId);
+      return c.json({ paused: pause && { at: pause.at.toISOString(), by: pause.by } }, 200);
+    },
+  );
+
+  app.openapi(
+    createRoute({
+      method: "delete",
+      path: "/organizations/{orgId}/agents-pause",
+      tags: ["Usage"],
+      security,
+      summary: "Let every agent and routine go on (ADR 0337)",
+      description:
+        "Administrators only. What the pause stopped goes on, the oldest first and spaced; anything it held for more than 7 days ends instead, and a routine paused on its own stays paused. 403 `org.paused` while whoever runs the server holds the workspace: that isn't lifted here.",
+      request: { params: OrgParams },
+      responses: { 200: json(z.object({ resumed: z.number().int() })), ...errors },
+    }),
+    async (c) => {
+      const out = await resumeAgents({ db, pubsub: adapters.pubsub }, c.get("user").id, c.req.valid("param").orgId);
+      if (out.resumed > 0) deps.wakeWorkers?.();
+      return c.json(out, 200);
     },
   );
 

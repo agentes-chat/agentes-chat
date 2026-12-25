@@ -995,7 +995,8 @@ export interface RestrictionFacts {
 
 /**
  * A restriction in the person's words, the one place the apps pick it: a workspace on hold, suspended or being
- * deleted and a held agent (the API's `org.paused`, `org.suspended`, `org.deleting` and `agent.paused`, or a run's
+ * deleted, all its agents paused by an admin and a held agent (the API's `org.paused`, `org.suspended`, `org.deleting`,
+ * `org.agents_paused` and `agent.paused`, or a run's
  * `run.org_paused`…), a refused workspace (`org.create_refused`) and a blocked account (`ACCOUNT_BLOCKED`). On
  * agentes.chat Cloud the line of its kind, with the Terms section and how to contest it. Elsewhere the words it always
  * had. Null for any other code.
@@ -1023,6 +1024,9 @@ export function restrictionLine(
         return t("standing.cloud.review", email);
       return reason ? contested(t("standing.onHold", { reason })) : t("standing.paused");
     }
+    // The workspace's own switch, never the operator's: nothing to contest.
+    case "org.agents_paused":
+      return t("standing.agentsPaused");
     case "org.suspended":
       return reason ? contested(t("standing.suspendedFor", { reason })) : t("standing.suspended");
     case "org.deleting":

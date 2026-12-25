@@ -9806,7 +9806,10 @@ export interface ManagedTask {
 
 /** What a task waits on, in the words the apps need to say why. */
 export interface TaskWait {
-  /** `usage_pause`, `plan_limit`, `budget`, `busy`, `work_queue`, or what keeps its computer away. */
+  /**
+   * `usage_pause`, `plan_limit`, `budget`, `busy`, `work_queue`, `agents_paused` (an admin paused every agent), or what
+   * keeps its computer away.
+   */
   code: string;
   /** Runs with the same key wait on the same plan or budget. */
   key: string | null;
@@ -9875,7 +9878,15 @@ export interface HiddenTasks {
   byAgent: Record<string, number>;
 }
 
+/** An admin's pause of every agent and routine: since when, and who (null: their account is gone). */
+export interface AgentsPause {
+  at: string;
+  by: { userId: string; name: string } | null;
+}
+
 export interface TaskManagerView {
+  /** Null while the agents work; absent on an older server, which can't pause them. */
+  paused?: AgentsPause | null;
   tasks: ManagedTask[];
   ended: EndedTask[];
   /**

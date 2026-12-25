@@ -7,6 +7,7 @@ import { brainName } from "@agenteschat/client/lib/outages";
 import { playSound } from "@agenteschat/client/lib/sounds";
 import {
   linePlace,
+  pausedWithAll,
   programKey,
   type TaskProgram,
   type TaskWaitGroup,
@@ -160,7 +161,11 @@ function WaitState({ task, line = false }: { task: ManagedTask; line?: boolean }
   const yours = waitsOnYou(task);
   return (
     <WaitLeads task={task} className="tm-state ac-iconline" data-wait={yours || undefined}>
-      {yours ? <WaitMark /> : <Icon name={task.wait?.code === "usage_pause" ? "pause" : "clock"} size={14} />}
+      {yours ? (
+        <WaitMark />
+      ) : (
+        <Icon name={task.wait?.code === "usage_pause" || pausedWithAll(task) ? "pause" : "clock"} size={14} />
+      )}
       <span className="tm-state__text">
         <b>{words.state}</b>
         {words.next && !line && <small>{words.next}</small>}
