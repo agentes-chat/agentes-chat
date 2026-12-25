@@ -51,6 +51,12 @@ export { CLICK_IN, FADE_IN, FADE_OUT, MOVES_WITH, POP_IN, RISE_IN } from "./entr
 export { FacePile } from "./FacePile";
 export { FACT_MARK, Fact, type FactProps, Facts } from "./Facts";
 export { type FilterItem, Filters, type FiltersProps } from "./Filters";
+export {
+  closeFingerMenu,
+  FingerMenuHost,
+  type FingerMenuRow,
+  openFingerMenu,
+} from "./FingerMenu";
 export { focusField } from "./focus-field";
 export {
   besideFold,
@@ -227,6 +233,7 @@ export {
   weights,
 } from "./theme";
 export { BAR_TITLE_FROM, BAR_TITLE_TO, TITLE_GONE, titleSnap } from "./title-snap";
+export { forgetTouch, type Touch, takeTouch } from "./touched";
 export {
   AfterTransition,
   TRANSITION_MAX_MS,

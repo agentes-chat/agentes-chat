@@ -9,6 +9,7 @@ import { rippleOf } from "./ripple";
 import { closeWaitingRows } from "./swipe-open";
 import { holdAfter, useTap } from "./tap";
 import { useTheme } from "./theme";
+import { touchTold } from "./touched";
 
 /** Android presses a row with Material's ripple instead of the lit gray. */
 const ANDROID = Platform.OS === "android";
@@ -92,6 +93,7 @@ export function RowPressable({
     ? (e: Parameters<NonNullable<PressableProps["onLongPress"]>>[0]) => {
         haptics.medium();
         heldTouch.set(true);
+        touchTold(e, true);
         onLongPress(e);
       }
     : undefined;
@@ -151,6 +153,7 @@ export function RowPressable({
                 stopWaiting();
                 wait.current = setTimeout(release, HOLD_WAIT);
               }
+              touchTold(e);
               onPress(e);
             },
           }
