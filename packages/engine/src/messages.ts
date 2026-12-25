@@ -286,6 +286,19 @@ export const hasRepliesSql = (orgId: string, id: SQL | typeof messages.id) =>
   sql`(select true from ${messages} lr where lr.org_id = ${orgId}::uuid and lr.thread_id = ${id}
     and lr.deleted_at is null limit 1) is not null`;
 
+/** SQL: this row of `messages` still holds a thread: it is there, or it was deleted and its thread goes on (ADR 0334). */
+export const holdsThreadSql = (orgId: string) =>
+  sql`(${messages.deletedAt} is null or ${hasRepliesSql(orgId, messages.id)})`;
+
+/** The first message of a thread that is there (`holdsThreadSql`), or null. */
+export async function threadRoot(db: Executor, orgId: string, rootId: string): Promise<Message | null> {
+  const [root] = await db
+    .select()
+    .from(messages)
+    .where(and(eq(messages.orgId, orgId), eq(messages.id, rootId), isNull(messages.threadId), holdsThreadSql(orgId)));
+  return root ?? null;
+}
+
 /** A message as the people who read its conversation see it: a sealed one with its words (`unsealed`, ADR 0190). */
 export const messageView = (stored: PostedMessage): MessageView => {
   if (stored.deletedAt) return deletedView(stored);

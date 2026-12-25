@@ -27,11 +27,20 @@ import { followsThreadSql, threadReadAtSql } from "./follows";
 import { authorIdOf } from "./integrations/author";
 import { landedAfterSql, PLACE_KEPT_MS } from "./message-place";
 import { type PreviewMeta, previewMeta, readableBody } from "./message-preview";
-import { DELETED_TEXT, hasRepliesSql, type Message, messageView, replyExcerpt } from "./messages";
+import {
+  DELETED_TEXT,
+  getMessage,
+  hasRepliesSql,
+  type Message,
+  messageView,
+  replyExcerpt,
+  THREAD_ASSESS_DELAY_MS,
+} from "./messages";
 import { pendingCommandsSql } from "./mission-command-rules";
 import { quietNoticeSql, repliesCountSql, threadActivitySql } from "./notices";
 import { readConversationNotifications, resolveNotifications } from "./notifications";
 import { can, type Membership, requirePermission } from "./organizations";
+import { enqueue } from "./outbox";
 import { maySql } from "./permissions";
 import { inChannelRun } from "./run-scope";
 import { fileConversationReaderSql, taskReaderSql } from "./task-access";
@@ -437,6 +446,66 @@ const cleanTitle = (title: string | null | undefined) => {
   }
   return t || null;
 };
+
+/**
+ * A message of a thread was edited, deleted or brought back: the title a model wrote from the thread is asked for again
+ * a while later. Until then the old one goes when its words may be gone from the thread (a delete, or the first message
+ * edited): the thread is called by its first message. Returns the title that went. A person's title stays.
+ */
+export async function renewThreadTitle(tx: Executor, m: Message): Promise<string | null> {
+  const rootId = m.threadId ?? m.id;
+  const its = and(eq(threads.orgId, m.orgId), eq(threads.rootMessageId, rootId));
+  const [thread] = await tx.select().from(threads).where(its);
+  if (!m.threadId && !thread) return null;
+  await enqueue(tx, {
+    orgId: m.orgId,
+    kind: "threads.assess",
+    payload: { threadRootId: rootId },
+    maxAttempts: 2,
+    runAt: new Date(Date.now() + THREAD_ASSESS_DELAY_MS),
+  });
+  if (!thread?.title || !thread.titleAuto || (m.threadId && !m.deletedAt)) return null;
+  const root = await getMessage(tx, m.orgId, rootId);
+  // One made from a range is always called something: what its own line says.
+  const title = root?.meta.threadStart ? root.body : null;
+  if (title === thread.title) return null;
+  await tx.update(threads).set({ title }).where(its);
+  if (root && title) await syncThreadStart(tx, root, { title });
+  return thread.title;
+}
+
+/**
+ * The threads made from a range that starts at this message and named by its words (`autoThreadTitle`): they are named
+ * again from what it says now. Returns their first messages, before and after, whose words these are too.
+ */
+export async function renameRangesOf(tx: Executor, before: Message, after: Message) {
+  const nameOf = (m: Message) => autoThreadTitle(readableBody(m.body, m.meta));
+  const [was, title] = [nameOf(before), nameOf(after)];
+  if (was === title) return [];
+  const rows = await tx
+    .select({ root: messages, thread: threads })
+    .from(threads)
+    .innerJoin(messages, and(eq(messages.orgId, threads.orgId), eq(messages.id, threads.rootMessageId)))
+    .where(
+      and(
+        eq(threads.orgId, after.orgId),
+        eq(threads.contextFirstMessageId, after.id),
+        isNull(messages.deletedAt),
+        eq(messages.body, was),
+      ),
+    );
+  const renamed: { before: Message; after: Message }[] = [];
+  for (const { root, thread } of rows) {
+    await tx.update(messages).set({ body: title }).where(eq(messages.id, root.id));
+    // A title a person gave stays, on the line in the channel too.
+    if (thread.title === null || thread.title === was || thread.titleAuto) {
+      if (thread.title !== null) await tx.update(threads).set({ title }).where(eq(threads.id, thread.id));
+      await syncThreadStart(tx, root, { title });
+    }
+    renamed.push({ before: root, after: (await getMessage(tx, root.orgId, root.id)) ?? root });
+  }
+  return renamed;
+}
 
 /** Keeps the root's `meta.threadStart` (what the channel shows) in step with the row. */
 async function syncThreadStart(db: Executor, root: Message, patch: Partial<ThreadStartMeta>) {

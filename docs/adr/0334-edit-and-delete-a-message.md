@@ -5,8 +5,9 @@
 - Amends [0009](0009-messages-partitioning.md) (a trigger on `messages`), [0010](0010-realtime.md) (the event
   `message.deleted`) and [0190](0190-confidential-results.md) §8 (the prune takes a message's versions)
 - Code: `packages/engine/src/message-changes.ts`; the guard in migration `0539_message_versions`; the copies in
-  `copiesOf` (`messages.ts`), `requoteNotifications` (`notifications.ts`) and `forgetSummariesOf`
-  (`context/summaries.ts`)
+  `copiesOf` (`messages.ts`), `requoteNotifications` (`notifications.ts`), `forgetSummariesOf`
+  (`context/summaries.ts`), `renewThreadTitle` and `renameRangesOf` (`threads.ts`), `rewriteAnswer` (`questions.ts`)
+  and `rewriteHandoffNotes` (`browser/handoff.ts`)
 
 ## Context
 
@@ -54,8 +55,8 @@ nobody.
 ### 5. What an earlier version may show
 
 People edit a message to take a password out. So an edit's version is stored with whatever our own detection knows as
-a credential masked: the shapes the composer warns about (`key-shapes`) and those a tool's output is redacted by
-(`redactCredentials`). It is masked again when shown, for what the detection learns later. Saving a proxy from a chat
+a credential masked: the shapes the composer warns about (`key-shapes`), those a tool's output is redacted by
+(`redactCredentials`) and those memory refuses (`maskSecrets`). It is masked again when shown, for what the detection learns later. Saving a proxy from a chat
 card (ADR 0262) hides its password in the versions too.
 
 ### 6. Copies are written again, not patched when read
@@ -66,15 +67,29 @@ Agents read `meta` from the row, so what a reply says of the message it answers 
 |---|---|---|
 | Replies (`meta.replyTo`) | the new line | says it is gone |
 | Quotes (`meta.quotes`) | `editedSince` when it no longer says the passage | `deleted`; the passage is in the quoter's own words and stays |
-| A thread's root | | with replies it keeps its place with no words (`deleted`); a title a model wrote goes |
+| A thread's root | | with replies it keeps its place with no words (`deleted`), and everything that works in its thread goes on (`holdsThreadSql`) |
+| A thread's title a model wrote | asked for again a while later; one of an edited root goes at once | goes, and is asked for again |
+| Threads made from a range that starts at it, named by its words | named by the new ones, unless a person named them | named "Thread" |
+| The card of a question or a browser help it answered | not editable; the help's note follows | the answer goes, the question stays answered |
 | Inboxes | the new words | its items go; a merged one loses the words; so does an item named by an untitled thread's first message |
 | Search | indexed again | out in the same transaction |
-| Thread and week summaries | emptied, written again when needed | the same, and again on Undo |
-| Memory | stays | archived when it came from deleted messages alone and the agent didn't write it down on its own |
-| Files | stay | an upload used nowhere else goes to the trash; in doubt it stays |
+| Thread and week summaries that cover it | emptied, written again when needed, from the last version that doesn't cover it | the same, and again on Undo |
+| Memory | stays | emptied, with the receipts that quote it, when it came from deleted messages alone, unless it is the agent's own note |
+| An entity's profile | stays | loses the line this message gave it |
+| Files | stay | an upload on no other message of the workspace, on no task and in no mission's delivery goes to the trash; in doubt it stays |
 | Wiki backlinks | read again | gone |
 
 What people copied themselves (a task's text, a wiki page) is theirs and stays.
+
+**Emptied, not only archived.** People and agents open archived memory. What it said waits for Undo in the message's
+version, so the daily erase takes it too; the empty row left behind is listed nowhere (`notForgottenSql`).
+
+**What is being written meanwhile.** A model may be reading a message as it is deleted. Whatever writes from it holds
+the messages it read in the same transaction and looks at them again: memory whose messages are all gone is refused
+(`requireLiveSources`), a title is asked for again, a summary is dropped (`stillAsRead`, `ThreadView.readAt`).
+
+**An agent's own note.** An agent's `remember` with nothing a person said behind it, and its how-tos, stay. What its
+learning took from a person's words goes with them (`goesWithSources`), though both are written as the agent's.
 
 **Cost.** Nothing leads from a message to its copies. An index on `meta` would: but Postgres writes every index of a
 row again when an indexed column changes, and `meta` is the column every card, poll and long work updates, so each of
@@ -84,9 +99,18 @@ transaction and the rest page by page in a job (`message.copies`), which reads t
 edits come within minutes and never need the job. Until it ends, a reply thousands of messages later may show the old
 line; a list still blanks a deleted one when read.
 
+### 7. How the apps hear of it
+
+`message.deleted`, with the place it keeps for its thread. An edit and an Undo are `message.created` with `changed`, and
+the message in `changedMessage`, never in `message`: apps from before this add what comes there to the list they have,
+and one older than the list would become its first row, hiding everything in between. They read the list again instead.
+
 ## Consequences
 
 - `message.deleted` is new: an app from before it keeps the message on screen until it reads the conversation again.
 - A row that is there with `deleted_at` set can still be a conversation's root: `messageView` gives its place with no
   words, and `requireThread` takes it while it has a reply.
 - What already left can't be taken back: a push on a locked phone, an outside chat, an agent's live transcript.
+- A thread's summary covering an edited message goes whole. What only it knew (replies past the 400 a summary reads)
+  is lost, except what an earlier version, from before that message, holds.
+- An entity's profile from before this names no message: its lines stay.

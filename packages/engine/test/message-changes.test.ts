@@ -1,28 +1,38 @@
 import { afterEach, beforeEach, describe, expect, test } from "bun:test";
-import { eq, schema, sql } from "@agenteschat/db";
+import { eq, inArray, schema, sql } from "@agenteschat/db";
 import {
   addChannelMember,
   archiveThread,
+  assessThread,
   CONFIDENTIAL_KEEP_DAYS,
   confidentialThread,
+  consolidateItem,
   countUnreadThreads,
+  createChannel,
   createFileArtifact,
   createIssue,
+  createMission,
   createThreadFromRange,
   currentThreadSummary,
   DELETED_MESSAGE_DAYS,
   deleteMessage,
   drainOutbox,
+  editContextItem,
   editMessage,
   ensurePeriodSummary,
   ensureThreadSummary,
   getArtifact,
+  getCodingTask,
+  getContextItems,
   getThread,
   insertMessage,
+  listAgentMemoryRows,
+  listContextItems,
   listMessages,
   listPins,
   listRecents,
   listThreads,
+  type MachineHub,
   markThreadConfidential,
   messageVersionsOf,
   messageView,
@@ -32,12 +42,17 @@ import {
   pruneConfidential,
   pruneMessageVersions,
   publishMessageCreated,
+  questionResult,
+  reflectThread,
   restoreMessage,
   rewriteAllCopies,
+  updateIssue,
   updateThread,
 } from "../src";
 import { copiesPageSql } from "../src/message-changes";
 import { addMember, type Fixture, setup } from "./fixtures";
+import { pairMachine } from "./machine-fixtures";
+import { missionRunner, pairedMachine } from "./mission-helpers";
 
 let f: Fixture;
 let ana: { id: string };
@@ -135,10 +150,20 @@ describe("edit", () => {
     ]);
     expect((await versions(m.id)).at(-1)?.at).toBe(m.createdAt);
     await Bun.sleep(5);
-    expect(events.filter((e) => e.type === "message.created").map((e) => "changed" in e && e.changed)).toEqual([
-      true,
-      true,
-    ]);
+    // Beside `message`, never in it: an app from before this would put it in its list, however old.
+    const told = events.filter((e) => e.type === "message.created");
+    expect(told.map((e) => ({ ...e, changedMessage: (e.changedMessage as { body?: string }).body }))).toEqual(
+      ["maio", "junho"].map((month) => ({
+        type: "message.created",
+        channelId: f.general.id,
+        messageId: m.id,
+        threadId: null,
+        agentRunId: null,
+        authorUserId: f.owner.id,
+        changed: true,
+        changedMessage: `@dev olha o relatório de ${month}`,
+      })) as never,
+    );
     // The same words again: nothing changed, no version of it.
     await edit(m.id, "@dev olha o relatório de junho");
     expect(await stored(m.id)).toHaveLength(2);
@@ -146,12 +171,15 @@ describe("edit", () => {
 
   test("a version shows no key, password or address an edit took out, as stored", async () => {
     const key = `ghp_${"a1".repeat(18)}`;
-    const m = await post(`usa ${key}\n  e socks5://ana:segredo9@proxy.example.com:1080, password: hunter22`);
+    const m = await post(
+      `usa ${key}\n  e socks5://ana:segredo9@proxy.example.com:1080, password: hunter22\nsenha: Fake2026! ok`,
+    );
     await edit(m.id, "usa o cofre");
     const [version] = await stored(m.id);
-    for (const secret of [key, "segredo9", "hunter22"]) expect(version?.body).not.toContain(secret);
+    for (const secret of [key, "segredo9", "hunter22", "Fake2026"]) expect(version?.body).not.toContain(secret);
     // Only the secrets: the shape of the text stays.
     expect(version?.body).toContain("\n  e socks5://");
+    expect(version?.body).toContain("\nsenha: ••• ok");
   });
 
   test("replies and quotes follow it: a new line, a passage it no longer says marked", async () => {
@@ -376,23 +404,365 @@ describe("delete", () => {
       )[0];
     await drainOutbox(f.db, f.handlers);
     await remove(m.id);
-    expect((await statusOf(alone))?.status).toBe("archived");
+    expect(await statusOf(alone)).toMatchObject({ status: "archived", title: "", content: "", subjectKey: "" });
     expect((await statusOf(both))?.status).toBe("active");
     expect((await statusOf(own))?.status).toBe("active");
     expect(await statusOf(week?.id)).toMatchObject({ status: "archived", content: "" });
     const indexed = await f.db.select().from(schema.searchDocuments).where(eq(schema.searchDocuments.sourceId, m.id));
     expect(indexed).toEqual([]);
     await restore(m.id);
-    expect((await statusOf(alone))?.status).toBe("active");
+    expect(await statusOf(alone)).toMatchObject({ status: "active", content: "terças" });
     await drainOutbox(f.db, f.handlers);
     expect(
       await f.db.select().from(schema.searchDocuments).where(eq(schema.searchDocuments.sourceId, m.id)),
     ).toHaveLength(1);
   });
 
+  test("memory it left is opened by nobody, past its 30 days either; what the agent learned from it goes too", async () => {
+    const m = await post("eu saio na sexta");
+    const said = { type: "human" as const, ref: m.id, at: "2026-10-16T05:00:00.000Z" };
+    const learn = (content: string, more: Partial<Parameters<typeof consolidateItem>[1]>) =>
+      consolidateItem(f.db, {
+        orgId: f.org.id,
+        kind: "fact",
+        scopeType: "agent",
+        scopeId: f.agent.id,
+        agentId: f.agent.id,
+        subject: content,
+        content,
+        sourceIds: [m.id],
+        channelIds: [f.general.id],
+        evidence: [said],
+        createdByKind: "agent",
+        createdById: f.agent.id,
+        ...more,
+      });
+    const old = (await learn("sai em breve", { subject: "saída", createdByKind: "job" })).item;
+    const now = (await learn("a data de saída é sexta", { subject: "saída", createdByKind: "job" })).item;
+    const learned = (await learn("quer uma festa", {})).item;
+    const found = { type: "self" as const, ref: crypto.randomUUID(), at: said.at };
+    const seen = (await learn("o servidor reinicia à noite", { evidence: [said, found] })).item;
+    const [receipt] = await f.db
+      .insert(schema.agentActions)
+      .values({
+        orgId: f.org.id,
+        agentId: f.agent.id,
+        channelId: f.general.id,
+        kind: "memory.saved",
+        targetType: "memory",
+        targetId: now.id,
+        params: { text: now.content, previousText: old.content, rule: true },
+        before: { itemId: old.id },
+        after: { itemId: now.id },
+        undoableUntil: new Date(),
+      })
+      .returning();
+    const paramsNow = async () =>
+      (
+        await f.db
+          .select()
+          .from(schema.agentActions)
+          .where(eq(schema.agentActions.id, receipt?.id as string))
+      )[0]?.params;
+    await remove(m.id);
+    const ids = [old.id, now.id, learned.id];
+    const rows = () => f.db.select().from(schema.contextItems).where(inArray(schema.contextItems.id, ids));
+    expect((await rows()).map((i) => [i.status, i.title, i.content, i.subjectKey])).toEqual(
+      ids.map(() => ["archived", "", "", ""]),
+    );
+    expect(await paramsNow()).toEqual({ text: "…", previousText: "…", rule: true });
+    expect((await getContextItems(f.db, f.org.id, [...ids, seen.id])).map((i) => i.id)).toEqual([seen.id]);
+    const listed = await listContextItems(f.db, f.owner.id, f.org.id, { includeArchived: true });
+    expect(listed.map((i) => i.id)).toEqual([seen.id]);
+    expect((await listAgentMemoryRows(f.db, f.owner.id, f.org.id, f.agent.id)).items.map((i) => i.id)).toEqual([
+      seen.id,
+    ]);
+    await expect(editContextItem(f.db, f.owner.id, f.org.id, now.id, { archived: false })).rejects.toThrow("not found");
+    await restore(m.id);
+    const back = new Map((await rows()).map((i) => [i.id, i]));
+    expect(back.get(old.id)).toMatchObject({ status: "archived", supersededBy: now.id, content: "sai em breve" });
+    expect(back.get(now.id)).toMatchObject({ status: "active", content: now.content, subjectKey: now.subjectKey });
+    expect(back.get(learned.id)).toMatchObject({ status: "active", content: "quer uma festa" });
+    expect(await paramsNow()).toEqual(receipt?.params as Record<string, unknown>);
+  });
+
+  test("what is being written from it when it goes is not kept: memory, an entity's notes, the summary, a title", async () => {
+    await f.close();
+    let change: (() => Promise<unknown>) | undefined;
+    let answer: unknown;
+    f = await setup({ reply: () => ({ chunks: [JSON.stringify(answer)], hold: change?.() }) });
+    const root = await post("vou sair na sexta");
+    const reply = await post("eu fico", { threadId: root.id });
+    const note = (source: string, text: string) => ({ name: "Bia", type: "person", note: text, sources: [source] });
+    const fact = (source: string, content: string) => ({
+      kind: "fact",
+      subject: content,
+      content,
+      confidence: 0.9,
+      sources: [source],
+      about_agent: "",
+      scope: "team",
+    });
+    const kept = async () =>
+      (await f.db.select().from(schema.contextItems)).filter((i) => i.content !== "" && i.status === "active");
+    const reflect = () => reflectThread(f.context, { orgId: f.org.id, threadRootId: root.id });
+    answer = {
+      summary: "um sai, outro fica",
+      items: [fact("m1", "sai na sexta"), fact("m2", "o outro fica")],
+      entities: [note("m1", "sai na sexta"), note("m2", "trabalha com vendas")],
+    };
+    change = () => remove(root.id);
+    await reflect();
+    change = undefined;
+    expect((await kept()).map((i) => [i.kind, i.content]).sort()).toEqual([
+      ["entity_profile", "- trabalha com vendas"],
+      ["fact", "o outro fica"],
+    ]);
+    // Later, and with no race: its line leaves a profile that others wrote in too, in every version, and comes back.
+    await restore(root.id);
+    await f.db.delete(schema.threadReflections);
+    answer = { summary: "", items: [], entities: [note("m1", "sai na sexta"), note("m2", "gosta de chá")] };
+    await reflect();
+    const profile = async () => (await kept()).find((i) => i.kind === "entity_profile")?.content;
+    expect(await profile()).toBe("- trabalha com vendas\n- sai na sexta\n- gosta de chá");
+    await remove(root.id);
+    expect(await profile()).toBe("- trabalha com vendas\n- gosta de chá");
+    expect(JSON.stringify(await f.db.select().from(schema.contextItems))).not.toContain("sexta");
+    await restore(root.id);
+    expect(await profile()).toBe("- trabalha com vendas\n- sai na sexta\n- gosta de chá");
+    // A title: asked again from what is left.
+    const asked = () => f.provider.calls.length;
+    const before = asked();
+    answer = { title: "Saída na sexta", resolved: false };
+    change = async () => {
+      change = undefined;
+      answer = { title: "Quem fica", resolved: false };
+      await remove(root.id);
+    };
+    expect(await assessThread(f.context, { orgId: f.org.id, threadRootId: root.id })).toMatchObject({
+      title: "Quem fica",
+    });
+    expect(asked()).toBe(before + 2);
+    expect(JSON.stringify(f.provider.calls.at(-1)?.request.messages)).not.toContain("sexta");
+    expect((await getThread(f.db, f.owner.id, f.org.id, root.id)).title).toBe("Quem fica");
+    expect(reply.threadId).toBe(root.id);
+  });
+
+  test("the question it answered and the browser help it ended say it no more, on their cards too; Undo puts it back", async () => {
+    await post("@dev começa");
+    await drainOutbox(f.db, f.handlers);
+    const [run] = await runs();
+    const card = (id: string, meta: Record<string, unknown>) =>
+      f.db.insert(schema.messages).values({
+        id,
+        orgId: f.org.id,
+        channelId: f.general.id,
+        authorType: "agent",
+        authorAgentId: f.agent.id,
+        body: "",
+        meta,
+      });
+    const cardMeta = async (id: string) => (await row(id)).meta as Record<string, Record<string, unknown>>;
+    const [questionCard, helpCard] = [crypto.randomUUID(), crypto.randomUUID()];
+    await card(questionCard, {});
+    await card(helpCard, {});
+    const place = { orgId: f.org.id, agentId: f.agent.id, runId: run?.id as string };
+    const computer = await pairMachine(deps(), f.owner.id, f.org.id);
+    const [question] = await f.db
+      .insert(schema.agentQuestions)
+      .values({
+        ...place,
+        channelId: f.general.id,
+        messageId: questionCard,
+        toolUseId: "t",
+        text: "Qual servidor?",
+        status: "open",
+        expiresAt: new Date(Date.now() + 60_000),
+      })
+      .returning();
+    const answer = await post("o servidor novo", { replyTo: questionCard });
+    expect((await row(answer.id)).meta.answersQuestionId).toBe(question?.id as string);
+    expect((await cardMeta(questionCard)).question?.answer).toBe("o servidor novo");
+    await f.db.insert(schema.browserHandoffs).values({
+      ...place,
+      id: helpCard,
+      machineId: computer.machineId,
+      kind: "ask",
+      status: "failed",
+      note: "pediu o código da Ana",
+      expiresAt: new Date(),
+      resolvedAt: new Date(),
+    });
+    const help = await post("pediu o código da Ana", { meta: { steeredRunIds: [run?.id] } });
+    const events = f.listen(f.general.id);
+    await remove(answer.id);
+    await remove(help.id);
+    const questionNow = async () => (await f.db.select().from(schema.agentQuestions))[0];
+    expect(await questionNow()).toMatchObject({ status: "answered", answer: null });
+    expect((await cardMeta(questionCard)).question).toMatchObject({ status: "answered", answer: null });
+    expect(questionResult(await questionNow()).content).toContain("deleted the answer");
+    expect((await f.db.select().from(schema.browserHandoffs))[0]?.note).toBe("");
+    expect((await cardMeta(helpCard)).browserHandoff).toMatchObject({ status: "failed", note: null });
+    await Bun.sleep(5);
+    expect(events.find((e) => e.type === "question.answered")).toMatchObject({
+      changed: true,
+      question: { answer: null },
+    });
+    await restore(answer.id);
+    await restore(help.id);
+    expect((await questionNow())?.answer).toBe("o servidor novo");
+    expect((await cardMeta(questionCard)).question?.answer).toBe("o servidor novo");
+    expect((await cardMeta(helpCard)).browserHandoff?.note).toBe("pediu o código da Ana");
+    await edit(help.id, "pediu um código");
+    expect((await cardMeta(helpCard)).browserHandoff?.note).toBe("pediu um código");
+  });
+
+  test("a thread made from a range and named by it is named by what it says now; a person's title stays", async () => {
+    const m = await post("o cliente vai sair");
+    const make = (title?: string) =>
+      createThreadFromRange(deps(), f.owner.id, {
+        orgId: f.org.id,
+        channelId: f.general.id,
+        firstMessageId: m.id,
+        lastMessageId: m.id,
+        title,
+      });
+    const [auto, given, renamed] = [await make(), await make("Contas"), await make()];
+    await updateThread(deps(), f.owner.id, f.org.id, renamed.id, { title: "Meu nome" });
+    const names = async (id: string) => {
+      const [t] = await f.db.select().from(schema.threads).where(eq(schema.threads.rootMessageId, id));
+      const root = await row(id);
+      return [t?.title, root.body, (root.meta.threadStart as { title: string }).title];
+    };
+    const events = f.listen(f.general.id);
+    for (const [change, now] of [
+      [() => edit(m.id, "o cliente fica"), "o cliente fica"],
+      [() => remove(m.id), "Thread"],
+      [() => restore(m.id), "o cliente fica"],
+    ] as const) {
+      await change();
+      expect(await names(auto.id)).toEqual([now, now, now]);
+      expect(await names(given.id)).toEqual(["Contas", "Contas", "Contas"]);
+      expect(await names(renamed.id)).toEqual(["Meu nome", now, "Meu nome"]);
+    }
+    await Bun.sleep(5);
+    const told = events.flatMap((e) => (e.type === "message.created" ? [e.messageId] : []));
+    expect(told.filter((id) => id === auto.id)).toHaveLength(3);
+    expect(told).not.toContain(given.id);
+  });
+
+  test("a title a model wrote goes with the root's old words or a deleted reply, and is asked for again", async () => {
+    const root = await post("a Bia sai na sexta");
+    const reply = await post("e a festa?", { threadId: root.id });
+    const titled = async (titleAuto: boolean) => {
+      await f.db.delete(schema.threads);
+      await f.db.delete(schema.outbox);
+      await f.db.insert(schema.threads).values({
+        orgId: f.org.id,
+        channelId: f.general.id,
+        rootMessageId: root.id,
+        title: "Saída da Bia",
+        titleAuto,
+      });
+    };
+    const now = async () => [
+      (await f.db.select().from(schema.threads))[0]?.title,
+      (await f.db.select().from(schema.outbox).where(eq(schema.outbox.kind, "threads.assess"))).length,
+    ];
+    for (const [change, title] of [
+      [() => edit(root.id, "reunião na sexta"), null],
+      [() => edit(reply.id, "e o bolo?"), "Saída da Bia"],
+      [() => remove(reply.id), null],
+    ] as const) {
+      await titled(true);
+      await change();
+      expect(await now()).toEqual([title, 1]);
+    }
+    await titled(false);
+    await edit(root.id, "reunião no sábado");
+    expect((await now())[0]).toBe("Saída da Bia");
+  });
+
+  test("a thread's work goes on without its first message: its code session, its missions, its summary, its title", async () => {
+    await f.close();
+    f = await setup({
+      machines: true,
+      missionTools: true,
+      reply: () => ({ chunks: [JSON.stringify({ title: "Azul", resolved: false })] }),
+    });
+    const root = await post("@dev vamos de azul");
+    await drainOutbox(f.db, f.handlers);
+    await post("fechado", { threadId: root.id });
+    const [run] = await runs();
+    const [task] = await f.db
+      .insert(schema.codingTasks)
+      .values({
+        orgId: f.org.id,
+        agentId: f.agent.id,
+        channelId: f.general.id,
+        threadId: root.id,
+        runId: run?.id as string,
+        requestKey: "k",
+        createdBy: f.owner.id,
+        provider: "orca",
+        targetId: crypto.randomUUID(),
+        projectId: "p",
+        project: "Loja",
+        title: "Cor",
+        state: "working",
+      })
+      .returning();
+    const card = () => getCodingTask({ db: f.db }, f.owner.id, f.org.id, task?.id as string);
+    await remove(root.id);
+    expect((await card()).state).toBe("working");
+    const summary = await ensureThreadSummary(f.context, f.org.id, root.id, { force: true });
+    expect(summary?.content).toContain("Azul");
+    expect(JSON.stringify(f.provider.calls.at(-1)?.request.messages)).not.toContain("vamos de azul");
+    expect(await currentThreadSummary(f.db, f.org.id, root.id)).toMatchObject({ id: summary?.id as string });
+    expect((await assessThread(f.context, { orgId: f.org.id, threadRootId: root.id }))?.title).toBe("Azul");
+    await missionRunner(f.machineHub as MachineHub).hello((await pairedMachine(f)).token);
+    const mission = await createMission(f.missionDeps, f.owner.id, f.org.id, {
+      agentId: f.agent.id,
+      threadId: root.id,
+      goal: "Pintar",
+    });
+    expect(mission.threadId).toBe(root.id);
+    // With no reply left there is no thread.
+    for (const m of (await list(root.id)).slice(1))
+      await f.db.update(schema.messages).set({ deletedAt: new Date() }).where(eq(schema.messages.id, m.id));
+    await expect(card()).rejects.toMatchObject({ code: "not_found" });
+    expect(await ensureThreadSummary(f.context, f.org.id, root.id, { force: true })).toBeNull();
+  });
+
+  test("a summary stands while nothing it covers changed; one that goes leaves the version before it to the next", async () => {
+    await f.close();
+    let n = 0;
+    f = await setup({ reply: () => ({ chunks: [`resumo ${++n}`] }) });
+    const root = await post("a raiz");
+    const summarize = () => ensureThreadSummary(f.context, f.org.id, root.id, { force: true });
+    await post("o prazo é sexta", { threadId: root.id });
+    const first = await summarize();
+    const second = await post("de acordo", { threadId: root.id });
+    // Newer than what the summary covers: none of its words are in it.
+    await edit(second.id, "de acordo!");
+    expect((await currentThreadSummary(f.db, f.org.id, root.id))?.id).toBe(first?.id as string);
+    await summarize();
+    await edit(second.id, "combinado");
+    expect(await currentThreadSummary(f.db, f.org.id, root.id)).toBeNull();
+    // Past what a summary reads, only the earlier one still knows how the thread began.
+    await f.db.execute(sql`insert into messages (id, created_at, org_id, channel_id, thread_id, author_type, author_user_id, body)
+      select gen_random_uuid(), now() + g * interval '1 millisecond', ${f.org.id}::uuid, ${f.general.id}::uuid,
+        ${root.id}::uuid, 'person', ${f.owner.id}, 'm' || g from generate_series(1, 405) g`);
+    expect((await summarize())?.content).toBe("resumo 3");
+    const read = JSON.stringify(f.provider.calls.at(-1)?.request.messages);
+    expect(read).toContain("resumo 1");
+    expect(read).not.toContain("resumo 2");
+  });
+
   test("a thread's summary written before an edit, a delete or an Undo stands for it no more", async () => {
     const root = await post("vamos de azul");
     const reply = await post("fechado", { threadId: root.id });
+    await post("então tá", { threadId: root.id });
     const summarize = () => ensureThreadSummary(f.context, f.org.id, root.id, { text: "azul" });
     for (const change of [() => edit(reply.id, "melhor verde"), () => remove(reply.id), () => restore(reply.id)]) {
       await summarize();
@@ -450,6 +820,16 @@ describe("delete", () => {
     });
     await remove(task.id);
     expect((await read(tasked.id)).id).toBe(tasked.id);
+    // Used elsewhere since: on a message of another channel, or added to a task that has another origin.
+    const [crossed, added] = [await upload("d.txt"), await upload("e.txt")];
+    const other = await createChannel(f.db, f.owner.id, f.org.id, { name: "vendas" });
+    const both = await post("mais dois", { attachments: [crossed.id, added.id] });
+    await post("aqui também", { attachments: [crossed.id] }, f.owner.id, other.id);
+    const issue = await createIssue(deps(), { type: "person", userId: f.owner.id }, f.org.id, { title: "Outra" });
+    await updateIssue(deps(), { type: "person", userId: f.owner.id }, f.org.id, issue.id, { addFiles: [added.id] });
+    await remove(both.id);
+    expect((await read(crossed.id)).id).toBe(crossed.id);
+    expect((await read(added.id)).id).toBe(added.id);
   });
 
   test("it starts nobody: the message's own job finds it gone", async () => {

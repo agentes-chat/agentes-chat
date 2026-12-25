@@ -45,7 +45,7 @@ import {
   waitsInQueue,
 } from "./machine-tasks";
 import { MachineOfflineError, type MachineRow, shownOnline } from "./machines";
-import { insertMessage, type Message, messageView } from "./messages";
+import { holdsThreadSql, insertMessage, type Message, messageView } from "./messages";
 import { missionAllowRules, pendingCommandCounts, pendingCommandsSql } from "./mission-command-rules";
 import { MISSION_LIMITS, OPEN_MISSION_STATUSES as OPEN_STATUSES } from "./mission-limits";
 import { MISSION_RULES } from "./mission-rules";
@@ -1205,9 +1205,9 @@ export async function createMission(
       .select({ root: messages, createdBy: threads.createdBy })
       .from(messages)
       .leftJoin(threads, and(eq(threads.orgId, messages.orgId), eq(threads.rootMessageId, messages.id)))
-      .where(and(eq(messages.id, rootId), eq(messages.orgId, orgId)));
+      .where(and(eq(messages.id, rootId), eq(messages.orgId, orgId), holdsThreadSql(orgId)));
     const root = found?.root;
-    if (!root || root.threadId || root.deletedAt) throw new NotFoundError("Thread not found");
+    if (!root || root.threadId) throw new NotFoundError("Thread not found");
     channelId = root.channelId;
     const theirs = root.authorUserId === userId || found?.createdBy === userId;
     if (!theirs && root.authorUserId) rootAuthor = root.authorUserId;

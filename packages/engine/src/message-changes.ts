@@ -1,6 +1,7 @@
 import { holdEvents, type PubSub } from "@agenteschat/adapters";
 import {
   and,
+  arrayContains,
   type Database,
   desc,
   type Executor,
@@ -9,6 +10,7 @@ import {
   isNull,
   lt,
   ne,
+  notInArray,
   or,
   rowsOf,
   schema,
@@ -19,8 +21,10 @@ import { maskApiKeys } from "@agenteschat/providers/key-shapes";
 import { currentHandles } from "./agents";
 import { ARTIFACT_TRASH_DAYS, type ArtifactDeps, deleteArtifact, restoreArtifact } from "./artifacts";
 import { recordAudit } from "./audit";
+import { rewriteHandoffNotes } from "./browser/handoff";
 import { postRefusal, requireChannelAccess } from "./channels";
-import { isConfidential, threadIsConfidential } from "./confidential";
+import { isConfidential, threadIsConfidential, unsealed } from "./confidential";
+import { goesWithSources, maskSecrets, notForgottenSql } from "./context/items";
 import { forgetSummariesOf } from "./context/summaries";
 import { requireDmWriter } from "./dms";
 import { ConflictError, ForbiddenError, NotFoundError, ValidationError } from "./errors";
@@ -50,16 +54,30 @@ import { notificationSnippet, requoteNotifications } from "./notifications";
 import { can } from "./organizations";
 import { enqueue } from "./outbox";
 import { maySql } from "./permissions";
+import { rewriteAnswer } from "./questions";
 import { indexAgain } from "./search";
 import { closedRefusal } from "./standing";
 import { conversationReaderSql } from "./task-access";
+import { renameRangesOf, renewThreadTitle } from "./threads";
 import { redactCredentials } from "./tool-detail";
 import { dropMessageVoice, type VoiceDeps } from "./voice";
 import { syncWikiLinks } from "./wiki-links";
 import { keptOrg } from "./workspace-deletion";
 
-const { artifacts, channelMembers, channels, contextItems, issues, messages, messageVersions, organizations, threads } =
-  schema;
+const {
+  agentActions,
+  artifacts,
+  channelMembers,
+  channels,
+  contextItems,
+  issues,
+  messages,
+  messageVersions,
+  missionDeliveries,
+  missionReviews,
+  organizations,
+  threads,
+} = schema;
 
 /**
  * Editing, deleting and bringing back a message (ADR 0334). The row in `messages` always says what the message says
@@ -85,13 +103,20 @@ export interface MessageChangeDeps {
 /** What else went with a deleted message, in its version's `meta.undo`. */
 interface DeletedWith {
   mentionedUserIds: string[];
-  /** Memory learned from it alone. */
-  itemIds: string[];
+  /** Memory learned from it alone, as it was: what is left of it is an empty row. */
+  items: ForgottenItem[];
+  /** What the receipts of that memory said, by their id. */
+  receipts: Record<string, Record<string, unknown>>;
   /** Files uploaded for it alone. */
   fileIds: string[];
   /** Its thread's title, when a model wrote it. */
   title: string | null;
 }
+
+type ForgottenItem = Pick<
+  typeof contextItems.$inferSelect,
+  "id" | "status" | "scopeId" | "subjectKey" | "title" | "content" | "link"
+>;
 
 /** Who may delete a message: only the person who wrote it. */
 const mayDelete = (m: Message, userId: string) => m.authorType === "person" && m.authorUserId === userId;
@@ -110,7 +135,7 @@ const editable = (m: Message) =>
   !NOT_TYPED.some((key) => m.meta[key]);
 
 /** An earlier version never shows what an edit may have taken out for safety. */
-const withoutSecrets = (text: string) => maskApiKeys(redactCredentials(text), "•••");
+const withoutSecrets = (text: string) => maskSecrets(maskApiKeys(redactCredentials(text), "•••"), "•••");
 
 /** The message, for the person who wrote it, in a place still open to them. */
 async function writtenBy(db: Database, userId: string, orgId: string, messageId: string) {
@@ -194,7 +219,7 @@ export async function editMessage(
       .where(and(eq(messages.id, before.id), inMillisecondOf(messages.createdAt, before.createdAt)))
       .returning();
     const after = row ?? (await locked(tx, before));
-    await settle({ db: tx, pubsub: events.pubsub }, before, after);
+    const renamed = await settle({ db: tx, pubsub: events.pubsub }, before, after);
     await recordAudit(tx, {
       orgId,
       actor: { type: "person", id: userId },
@@ -202,10 +227,11 @@ export async function editMessage(
       target: { type: "message", id: before.id },
       details: { channelId: before.channelId },
     });
-    return after;
+    return { after, renamed };
   });
   await events.flush();
-  return tell(deps, edited ?? message, edited !== null);
+  for (const root of edited?.renamed ?? []) await tell(deps, root, true);
+  return tell(deps, edited?.after ?? message, edited !== null);
 }
 
 /** People an edited message names, by the rule of a new one (`mentioned_people` in `insertMessageWithRuns`). */
@@ -279,17 +305,17 @@ export async function deleteMessage(deps: MessageChangeDeps, userId: string, org
     if (!after) throw new NotFoundError("Message not found");
     const undo: DeletedWith = {
       mentionedUserIds: before.mentionedUserIds,
-      itemIds: await forgetLearned(tx, before),
+      ...(await forgetLearned(tx, before)),
       fileIds,
-      title: await dropModelTitle(tx, before),
+      title: await renewThreadTitle(tx, after),
     };
     await tx
       .insert(messageVersions)
       .values({ ...versionOf(before, "delete", userId), body: before.body, meta: { ...before.meta, undo } });
-    await settle(held, before, after);
+    const renamed = await settle(held, before, after);
     for (const id of fileIds)
       if (deps.artifacts) await deleteArtifact({ ...deps.artifacts, ...held }, userId, orgId, id);
-    if (undo.itemIds.length > 0) await publishListChanged(events.pubsub, orgId, "memory");
+    if (undo.items.length > 0) await publishListChanged(events.pubsub, orgId, "memory");
     await recordAudit(tx, {
       orgId,
       actor: { type: "person", id: userId },
@@ -301,7 +327,7 @@ export async function deleteMessage(deps: MessageChangeDeps, userId: string, org
       .select({ replied: sql<boolean>`${hasRepliesSql(orgId, sql`${before.id}::uuid`)}` })
       .from(organizations)
       .where(eq(organizations.id, orgId));
-    return { after, replied };
+    return { after, replied, renamed };
   });
   await events.flush();
   if (!gone) return;
@@ -314,6 +340,7 @@ export async function deleteMessage(deps: MessageChangeDeps, userId: string, org
     ...(replied ? { tombstone: messageView(after) } : {}),
   });
   await publishMessageChanged(deps.pubsub, listedAt(after));
+  for (const root of gone.renamed) await tell(deps, root, true);
 }
 
 /** Undo of a delete, for who deleted it, while its words are kept. Not deleted: it is answered as it is. */
@@ -359,22 +386,9 @@ export async function restoreMessage(
     // That it was deleted and came back stays on record; its words are in the row again.
     await tx.update(messageVersions).set({ body: "", meta: {} }).where(eq(messageVersions.id, kept.id));
     await tx.insert(messageVersions).values(versionOf(before, "restore", userId));
-    await settle({ db: tx, pubsub: events.pubsub }, before, after);
-    if (undo.itemIds.length > 0) {
-      const items = await tx
-        .update(contextItems)
-        .set({ status: "active", updatedAt: new Date() })
-        .where(
-          and(
-            eq(contextItems.orgId, orgId),
-            inArray(contextItems.id, undo.itemIds),
-            eq(contextItems.status, "archived"),
-            isNull(contextItems.supersededBy),
-          ),
-        )
-        .returning({ id: contextItems.id });
-      const ids = items.map((i) => i.id);
-      await indexAgain(tx, orgId, "context_item", ids, false);
+    const renamed = await settle({ db: tx, pubsub: events.pubsub }, before, after);
+    if (undo.items.length > 0) {
+      await rememberAgain(tx, orgId, undo);
       await publishListChanged(events.pubsub, orgId, "memory");
     }
     if (undo.title) {
@@ -390,9 +404,10 @@ export async function restoreMessage(
       target: { type: "message", id: before.id },
       details: { channelId: before.channelId },
     });
-    return { after, fileIds: undo.fileIds };
+    return { after, fileIds: undo.fileIds, renamed };
   });
   await events.flush();
+  for (const root of back?.renamed ?? []) await tell(deps, root, true);
   // One that can't come back (deleted for good meanwhile, no storage left) says so on the message, as any removed file.
   if (deps.artifacts)
     for (const id of back?.fileIds ?? [])
@@ -432,14 +447,17 @@ const listedAt = (m: Message) => ({ channelId: m.channelId, threadId: m.threadId
 async function tell(deps: MessageChangeDeps, message: Message, changed: boolean): Promise<MessageView> {
   const [view = messageView(message)] = await withMessageDetails(deps.db, message.orgId, [message]);
   if (changed) {
-    await publishMessageCreated(deps.pubsub, view, { changed: true, activity: false });
+    await publishMessageCreated(deps.pubsub, view, { changed: true, byWriter: true, activity: false });
     await publishMessageChanged(deps.pubsub, listedAt(message));
   }
   return view;
 }
 
-/** Everything that holds a copy of a message's words says what it says now. Same steps for each of the three changes. */
-async function settle(deps: { db: Database; pubsub: PubSub }, before: Message, after: Message) {
+/**
+ * Everything that holds a copy of a message's words says what it says now. Same steps for each of the three changes.
+ * Returns the first messages of threads named by its words, whose own words changed with them.
+ */
+async function settle(deps: { db: Database; pubsub: PubSub }, before: Message, after: Message): Promise<Message[]> {
   const { db: tx } = deps;
   const { orgId, id } = after;
   const text = after.deletedAt ? null : readableBody(after.body, after.meta);
@@ -448,6 +466,8 @@ async function settle(deps: { db: Database; pubsub: PubSub }, before: Message, a
   await syncWikiLinks(tx, orgId, { type: "message", id, channelId: after.channelId }, after.body);
   await indexAgain(tx, orgId, "message", [id], text === null);
   await forgetSummariesOf(tx, after);
+  await rewriteAnswers(deps, before, after);
+  if (!after.deletedAt) await renewThreadTitle(tx, after);
   const label = (m: Message) => notificationSnippet(readableBody(m.body, m.meta), 80);
   // Brought back, a message has no news to give again: its items went with it.
   if (!before.deletedAt) {
@@ -460,6 +480,27 @@ async function settle(deps: { db: Database; pubsub: PubSub }, before: Message, a
         : { labels: { from: label(before), to: text === null ? "" : label(after) } }),
     });
   }
+  const renamed: Message[] = [];
+  for (const root of await renameRangesOf(tx, before, after))
+    renamed.push(root.after, ...(await settle(deps, root.before, root.after)));
+  return renamed;
+}
+
+/**
+ * A message that answered an agent's card is kept on it: the question it answered (`meta.answersQuestionId`), or the
+ * browser help it ended (its note, of a run it went into).
+ */
+async function rewriteAnswers(deps: { db: Database; pubsub: PubSub }, before: Message, after: Message) {
+  const { answersQuestionId, steeredRunIds } = (after.deletedAt ? before : after).meta;
+  if (typeof answersQuestionId === "string") {
+    const answer = after.deletedAt ? null : unsealed(after).body;
+    await rewriteAnswer(deps, after.orgId, answersQuestionId, answer);
+  }
+  if (Array.isArray(steeredRunIds) && steeredRunIds.length > 0)
+    await rewriteHandoffNotes(deps, after.orgId, steeredRunIds.map(String), [
+      unsealed(before).body,
+      unsealed(after).body,
+    ]);
 }
 
 /** Messages of a channel looked at in one statement. */
@@ -535,42 +576,161 @@ async function freshCopies(tx: Executor, orgId: string, meta: Record<string, unk
   return Object.fromEntries(Object.entries(now).filter(([, v]) => v !== undefined));
 }
 
+const SUMMARIES = ["thread_summary", "period_summary"] as const;
+
 /**
- * Archives what was remembered from this message, unless it came from another one still there too, or the agent wrote it
- * down on its own. Returns the items, for Undo.
+ * Empties what was remembered from this message, unless it came from another one still there too or it is the agent's
+ * own (`goesWithSources`): people and agents open archived memory. Every version of it. Returns what it said, for Undo.
  */
-async function forgetLearned(tx: Executor, m: Message): Promise<string[]> {
-  const rows = rowsOf<{ id: string }>(
-    await tx.execute(sql`update ${contextItems} i set status = 'archived', updated_at = now()
-      where i.org_id = ${m.orgId}::uuid and i.status = 'active' and i.source_ids @> array[${m.id}::uuid]
-        and i.kind not in ('thread_summary', 'period_summary') and (i.created_by_kind <> 'agent' or i.kind = 'rule')
-        and not exists (select 1 from unnest(i.source_ids) as s(id) where not exists (
-          select 1 from ${messages} g where g.org_id = i.org_id and g.id = s.id and g.deleted_at is not null))
-      returning i.id`),
+async function forgetLearned(tx: Executor, m: Message): Promise<Pick<DeletedWith, "items" | "receipts">> {
+  const { orgId } = m;
+  const sourcesGone = sql<boolean>`not exists (select 1 from unnest(${contextItems.sourceIds}) as s(id) where not exists (
+    select 1 from ${messages} g where g.org_id = ${orgId}::uuid and g.id = s.id and g.deleted_at is not null))`;
+  const learned = await tx
+    .select()
+    .from(contextItems)
+    .where(
+      and(
+        eq(contextItems.orgId, orgId),
+        arrayContains(contextItems.sourceIds, [m.id]),
+        notInArray(contextItems.kind, [...SUMMARIES]),
+        notForgottenSql(),
+        sourcesGone,
+      ),
+    )
+    .for("update");
+  /** Each one that changes, with what stays of its text. */
+  const left = new Map<typeof contextItems.$inferSelect, string>();
+  for (const i of learned) if (i.kind !== "entity_profile" && goesWithSources(i)) left.set(i, "");
+  // A profile keeps notes from many threads, a line each: a version names the messages of its last one, which the
+  // later versions repeat. The line goes from all of them, unless one still there says the same.
+  const entities = [...new Set(learned.flatMap((i) => (i.kind === "entity_profile" && i.scopeId ? [i.scopeId] : [])))];
+  if (entities.length > 0) {
+    const versions = await tx
+      .select({ item: contextItems, gone: sourcesGone })
+      .from(contextItems)
+      .where(
+        and(
+          eq(contextItems.orgId, orgId),
+          eq(contextItems.kind, "entity_profile"),
+          inArray(contextItems.scopeId, entities),
+          notForgottenSql(),
+        ),
+      )
+      .for("update");
+    const lastLine = (i: { content: string }) => i.content.split("\n").at(-1) ?? "";
+    for (const entity of entities) {
+      const its = versions.filter((v) => v.item.scopeId === entity);
+      const named = its.filter((v) => v.item.sourceIds.length > 0);
+      const lines = new Set(named.filter((v) => v.gone).map((v) => lastLine(v.item)));
+      for (const v of named) if (!v.gone) lines.delete(lastLine(v.item));
+      for (const { item } of its) {
+        const content = item.content
+          .split("\n")
+          .filter((l) => !lines.has(l))
+          .join("\n");
+        if (content !== item.content) left.set(item, content);
+      }
+    }
+  }
+  const items: ForgottenItem[] = [];
+  for (const [{ id, kind, status, scopeId, subjectKey, title, content, link }, stays] of left) {
+    items.push({ id, status, scopeId, subjectKey, title, content, link });
+    await tx
+      .update(contextItems)
+      .set({
+        content: stays,
+        updatedAt: new Date(),
+        ...(stays
+          ? {}
+          : {
+              status: "archived" as const,
+              title: "",
+              subjectKey: "",
+              link: null,
+              // A profile's is the name it is about.
+              ...(kind === "entity_profile" ? { scopeId: null } : {}),
+            }),
+      })
+      .where(eq(contextItems.id, id));
+  }
+  const kept = new Set([...left].flatMap(([i, stays]) => (stays ? [i.id] : [])));
+  const ids = items.map((i) => i.id);
+  await indexAgain(tx, orgId, "context_item", [...kept], false);
+  await indexAgain(
+    tx,
+    orgId,
+    "context_item",
+    ids.filter((id) => !kept.has(id)),
+    true,
   );
-  const ids = rows.map((r) => r.id);
-  await indexAgain(tx, m.orgId, "context_item", ids, true);
-  return ids;
+  return { items, receipts: await forgetReceipts(tx, orgId, new Set(ids), [...left.keys()]) };
 }
 
-/** A title a model wrote from the root's words goes with them. A person's stays. */
-async function dropModelTitle(tx: Executor, m: Message): Promise<string | null> {
-  const its = and(eq(threads.orgId, m.orgId), eq(threads.rootMessageId, m.id), eq(threads.titleAuto, true));
-  const [thread] = m.threadId ? [] : await tx.select({ title: threads.title }).from(threads).where(its);
-  if (!thread?.title) return null;
-  await tx.update(threads).set({ title: null }).where(its);
-  return thread.title;
+/** The receipts under the agent's reply ("saved to memory: …") quote the memory, and the one it replaced. */
+async function forgetReceipts(
+  tx: Executor,
+  orgId: string,
+  ids: Set<string>,
+  items: (typeof contextItems.$inferSelect)[],
+): Promise<DeletedWith["receipts"]> {
+  if (ids.size === 0) return {};
+  const targets = [...new Set([...ids, ...items.flatMap((i) => i.supersededBy ?? [])])];
+  const rows = await tx
+    .select()
+    .from(agentActions)
+    .where(
+      and(
+        eq(agentActions.orgId, orgId),
+        eq(agentActions.targetType, "memory"),
+        inArray(agentActions.targetId, targets),
+      ),
+    );
+  const said: DeletedWith["receipts"] = {};
+  for (const { id, targetId, params, before } of rows) {
+    const gone = ["text", "previousText"].filter(
+      (key) => typeof params[key] === "string" && ids.has(key === "text" ? targetId : String(before?.itemId)),
+    );
+    if (gone.length === 0) continue;
+    said[id] = Object.fromEntries(gone.map((key) => [key, params[key]]));
+    await tx
+      .update(agentActions)
+      .set({ params: { ...params, ...Object.fromEntries(gone.map((key) => [key, "…"])) } })
+      .where(eq(agentActions.id, id));
+  }
+  return said;
+}
+
+/** Puts back what `forgetLearned` took. */
+async function rememberAgain(tx: Executor, orgId: string, { items, receipts }: DeletedWith) {
+  for (const { id, ...said } of items)
+    await tx
+      .update(contextItems)
+      .set({ ...said, updatedAt: new Date() })
+      .where(and(eq(contextItems.orgId, orgId), eq(contextItems.id, id)));
+  await indexAgain(
+    tx,
+    orgId,
+    "context_item",
+    items.map((i) => i.id),
+    false,
+  );
+  for (const [id, said] of Object.entries(receipts))
+    await tx
+      .update(agentActions)
+      .set({ params: sql`${agentActions.params} || ${JSON.stringify(said)}::jsonb` })
+      .where(and(eq(agentActions.orgId, orgId), eq(agentActions.id, id)));
 }
 
 /** An upload waits this long in a draft at most to count as made for the message that carries it. */
 const DRAFT_MS = 86_400_000;
-/** The most messages looked at to tell that no other one carries a file. */
+/** The most messages of the workspace looked at to tell that no other one carries a file. */
 const FILE_SEARCH = 5_000;
 
 /**
  * The files uploaded for this message and used nowhere else: its writer's, in this conversation, never filed in a
- * folder, changed, shared or talked about, on no other message and in no task made from this one. In doubt it stays: it
- * is still theirs to delete in the Drive.
+ * folder, changed, shared or talked about, on no other message of the workspace, on no task and in no mission's
+ * delivery. In doubt it stays: it is still theirs to delete in the Drive.
  */
 async function filesOfItsOwn(tx: Executor, m: Message): Promise<string[]> {
   const ids = fileIdsOf(m.meta);
@@ -602,13 +762,19 @@ async function filesOfItsOwn(tx: Executor, m: Message): Promise<string[]> {
     );
   const own: string[] = [];
   for (const file of files) {
+    const attached = (t: typeof issues | typeof missionReviews | typeof missionDeliveries) =>
+      sql`exists (select 1 from ${t} t where t.org_id = ${m.orgId}::uuid and t.artifact_ids @> array[${file.id}::uuid])`;
+    // Channel by channel, in the order of its index: no index leads to a workspace's messages by date.
     const [seen] = rowsOf<{ n: number; used: boolean | null }>(
-      await tx.execute(sql`select count(*)::int as n, bool_or(x.files @> ${JSON.stringify([{ id: file.id }])}::jsonb) as used
-        from (select o.meta->'artifacts' as files from ${messages} o
-          where o.org_id = ${m.orgId}::uuid and o.channel_id = ${m.channelId}::uuid
-            and o.created_at >= ${file.createdAt.toISOString()}::timestamptz and o.id <> ${m.id}::uuid
-            and o.deleted_at is null
-          order by o.created_at limit ${FILE_SEARCH + 1}) x`),
+      await tx.execute(sql`select count(*)::int as n, bool_or(x.files @> ${JSON.stringify([{ id: file.id }])}::jsonb)
+          or ${attached(issues)} or ${attached(missionReviews)} or ${attached(missionDeliveries)} as used
+        from (select o.files from ${channels} c cross join lateral (
+            select o.meta->'artifacts' as files from ${messages} o
+            where o.org_id = ${m.orgId}::uuid and o.channel_id = c.id
+              and o.created_at >= ${file.createdAt.toISOString()}::timestamptz and o.id <> ${m.id}::uuid
+              and o.deleted_at is null
+            order by o.created_at limit ${FILE_SEARCH + 1}) o
+          where c.org_id = ${m.orgId}::uuid limit ${FILE_SEARCH + 1}) x`),
     );
     if (Number(seen?.n ?? 0) <= FILE_SEARCH && !seen?.used) own.push(file.id);
   }
