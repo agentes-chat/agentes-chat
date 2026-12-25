@@ -1,7 +1,7 @@
 import type { TFunction } from "i18next";
 import type { Artifact, ArtifactAuthor, ArtifactFilters, ArtifactKind, DriveFolder } from "../api/types";
 import { ARTIFACT_KINDS } from "./artifacts";
-import { daysBetween, joinNames } from "./format";
+import { daysBetween, joinNames, latestFirst } from "./format";
 import type { OpenTarget } from "./notifications";
 
 /** The Drive's arrangement. */
@@ -21,7 +21,7 @@ export const DRIVE_LATEST = { limit: 8 } as const satisfies ArtifactFilters;
 
 export const isDriveView = (v: unknown): v is DriveView => v === "grid" || v === "list";
 
-const newest = (a: Artifact, b: Artifact) => b.updatedAt.localeCompare(a.updatedAt);
+const newest = (a: Artifact, b: Artifact) => latestFirst(a.updatedAt, b.updatedAt);
 
 export function sortArtifacts(list: Artifact[], sort: DriveSort, locale: string): Artifact[] {
   const kindOrder = (k: ArtifactKind) => ARTIFACT_KINDS.indexOf(k);

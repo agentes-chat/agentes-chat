@@ -14,6 +14,7 @@ import type {
   NotificationPage,
 } from "../api/types";
 import { billingHoldOf } from "./billing";
+import { latestFirst } from "./format";
 import type { Words } from "./routine-view";
 import { secretNoticeLine } from "./secret-requests";
 
@@ -95,7 +96,7 @@ const compareDone = (a: AppNotification, b: AppNotification) => (b.doneAt ?? "")
 
 /** The waiting section's order (`waitingRank`), the newest first within a rank. */
 export function sortWaiting(list: AppNotification[]) {
-  return [...list].sort((a, b) => waitingRank(a.kind) - waitingRank(b.kind) || b.updatedAt.localeCompare(a.updatedAt));
+  return [...list].sort((a, b) => waitingRank(a.kind) - waitingRank(b.kind) || latestFirst(a.updatedAt, b.updatedAt));
 }
 
 /** How the counts move when one item changes from `before` to `after` (either may be missing). */
