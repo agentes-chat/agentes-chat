@@ -4269,7 +4269,13 @@ export function createFakeHttpApi(state: FakeState): Omit<HttpApi, FakedParts> {
           let handle = a.handle;
           for (let i = 2; taken.has(handle); i++) handle = `${a.handle}${i}`;
           taken.add(handle);
-          add("agent", a.key, a.name, handle === a.handle ? {} : { renamedTo: handle });
+          const wanted = a.department?.toLowerCase();
+          const department =
+            (state.agentGroups ?? []).find((g) => g.name.toLowerCase() === wanted)?.name ?? a.department;
+          add("agent", a.key, a.name, {
+            ...(handle === a.handle ? {} : { renamedTo: handle }),
+            ...(department ? { department } : {}),
+          });
           const created = items.at(-1);
           if (input.dryRun || created?.kind !== "agent" || created.key !== a.key) continue;
           state.agents.push({
@@ -5736,6 +5742,8 @@ export function createFakeApi(state: FakeState = seedState(), options: { seed?: 
   const agentIds = async (orgId: string) => (await http.agents.list(orgId)).map((a) => a.id);
   const ownAgentIds = async (orgId: string) =>
     (await http.agents.list(orgId)).filter((a) => a.ownerUserId === state.me?.user.id).map((a) => a.id);
+  const picked = (eligible: string[], initialAgentIds?: string[]) =>
+    initialAgentIds ? eligible.filter((id) => initialAgentIds.includes(id)) : eligible;
   const customConnectors = createMockCustomConnectors(
     ctx,
     (method, ...args) => state.calls.push({ method, args }),
@@ -5743,7 +5751,7 @@ export function createFakeApi(state: FakeState = seedState(), options: { seed?: 
       // A personal account goes on for its person's own agents, a team one for every agent.
       const server = (await customConnectors.list(orgId)).find((x) => x.id === serverId);
       const eligible = server?.ownerUserId ? await ownAgentIds(orgId) : await agentIds(orgId);
-      access.connected(serverId, initialAgentIds ? eligible.filter((id) => initialAgentIds.includes(id)) : eligible);
+      access.connected(serverId, picked(eligible, initialAgentIds));
     },
     () => state.me?.user.id ?? null,
   );
@@ -5874,7 +5882,8 @@ export function createFakeApi(state: FakeState = seedState(), options: { seed?: 
           (c) => c.connector === input.connector && !c.ownerUserId === !input.personal,
         );
         const connection = await http.connectors.connectWithKey(orgId, input);
-        if (first) access.connected(connection.id, input.personal ? await ownAgentIds(orgId) : await agentIds(orgId));
+        const eligible = input.personal ? await ownAgentIds(orgId) : await agentIds(orgId);
+        if (first) access.connected(connection.id, picked(eligible, input.initialAgentIds));
         return connection;
       },
     },

@@ -6798,6 +6798,9 @@
       "planModelDropped": "{{model}} a quitté {{plan}}. <b>{{name}}</b> utilise {{runs}} jusqu’à ce que tu choisisses un autre modèle.",
       "audienceNarrowed": "Vous êtes désormais seul à pouvoir parler à <b>{{name}}</b> : le forfait d'une autre personne lui a été retiré, et le vôtre ne répond qu'à vous.",
       "routineWaitingPlan": "<b>{{name}}</b> attend la réinitialisation de son abonnement pour exécuter une routine",
+      "routineWaitingPlanAt_one": "{{count}} routine attend le retour de {{plan}} {{when}}",
+      "routineWaitingPlanAt_many": "{{count}} routines attendent le retour de {{plan}} {{when}}",
+      "routineWaitingPlanAt_other": "{{count}} routines attendent le retour de {{plan}} {{when}}",
       "planResetUnknown": "{{plan}} n'a pas indiqué quand sa limite se réinitialise. Le travail de <b>{{name}}</b> attend toujours.",
       "catchUpClosed_one": "<b>{{name}}</b> est de retour et a sauté {{count}} conversation qui n'avait pas besoin de réponse",
       "catchUpClosed_many": "<b>{{name}}</b> est de retour et a sauté {{count}} conversations qui n'avaient pas besoin de réponse",
@@ -18114,7 +18117,10 @@
       "picked_other": "{{count}} agents choisis",
       "done": "Terminé",
       "levelOf": "Accès de {{name}}",
-      "all": "Tout sélectionner"
+      "all": "Tout sélectionner",
+      "every": "Tous",
+      "allLevel": "Accès de tous les agents choisis",
+      "mixed": "Divers"
     },
     "adjust": "Ajuster",
     "opening": "Ouverture de la page de {{name}}…",
@@ -19414,7 +19420,8 @@
       "accessInvalid": "Impossible d'enregistrer cet accès. Vérifiez qui le voit et qui le modifie, puis réessayez."
     },
     "drive": {
-      "folderIntoItself": "Un dossier ne peut pas aller dans lui-même ni dans un dossier qu’il contient."
+      "folderIntoItself": "Un dossier ne peut pas aller dans lui-même ni dans un dossier qu’il contient.",
+      "zipTooBig": "Trop volumineux pour un seul téléchargement. Choisissez moins d’éléments."
     },
     "live": {
       "readOnly": "Ce fichier est en lecture seule pour le moment, il ne peut donc pas être modifié.",

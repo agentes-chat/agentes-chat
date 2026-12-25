@@ -16103,6 +16103,12 @@
   "notifications.what.routineWaitingPlan": {
     "value": "<b>{{name}}</b> is waiting for its plan to reset to run a routine"
   },
+  "notifications.what.routineWaitingPlanAt": {
+    "value": {
+      "one": "{{count}} routine is waiting for {{plan}} to come back {{when}}",
+      "other": "{{count}} routines are waiting for {{plan}} to come back {{when}}"
+    }
+  },
   "notifications.what.planResetUnknown": {
     "value": "{{plan}} didn't say when its limit resets. <b>{{name}}</b>'s work is still waiting."
   },
@@ -42723,6 +42729,15 @@
   "connectorUse.who.all": {
     "value": "Select all"
   },
+  "connectorUse.who.every": {
+    "value": "All"
+  },
+  "connectorUse.who.allLevel": {
+    "value": "Access for everyone picked"
+  },
+  "connectorUse.who.mixed": {
+    "value": "Mixed"
+  },
   "connectorUse.adjust": {
     "value": "Adjust"
   },
@@ -45767,6 +45782,9 @@
   },
   "errors.drive.folderIntoItself": {
     "value": "A folder can't go inside itself or a folder inside it."
+  },
+  "errors.drive.zipTooBig": {
+    "value": "Too much for one download. Pick fewer."
   },
   "errors.live.readOnly": {
     "value": "This file is read-only now, so it can't be changed."
