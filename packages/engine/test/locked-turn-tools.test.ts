@@ -178,7 +178,7 @@ async function world(
 const lastRun = async (fx: Fixture) =>
   (await fx.db.select().from(schema.agentRuns).orderBy(desc(schema.agentRuns.createdAt)).limit(1))[0];
 
-/** Tools Lodi's prompt names for work on a computer or a picture: found with `find_tools`, beside the others they need. */
+/** Tools Lodi's prompt names for work on a computer: found with `find_tools`, beside the others they need. */
 const NAMED_ON_DEMAND = ["computer_status", "run_code"];
 
 test("Lodi: the same short list in every run, with every tool its own prompt sends it to", async () => {
@@ -256,7 +256,7 @@ test("what a locked turn doesn't list runs through use_tool, asks as itself, and
   expect(JSON.stringify(after.tools)).toBe(JSON.stringify(before.tools));
 }, 60_000);
 
-test("an app's message, and a computer with commands off, list short; a person's message and Files only list every tool", async () => {
+test("an app's message lists short; a person's message and Files only list every tool", async () => {
   const w = await world();
   const { fx } = w;
   await w.post(fx.general.id, "@dev is the site up?");
