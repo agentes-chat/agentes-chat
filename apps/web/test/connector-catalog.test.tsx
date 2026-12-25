@@ -1445,7 +1445,7 @@ describe("the connect flow: straight to the service, one notice with Ajustar, th
     await openConnection("GitHub");
     await openRow("Quem usa");
     const list = await openPick();
-    expect(list.querySelector(".conn-who__row")?.textContent).toBe("Selecionar todos");
+    expect(list.querySelector(".conn-who__row .conn-who__pick")?.textContent).toBe("Selecionar todos");
     expect(checked("all")).toBe("true");
     await click(whoCheck("all"));
     await settle(8);
@@ -1460,6 +1460,47 @@ describe("the connect flow: straight to the service, one notice with Ajustar, th
     await settle(8);
     expect([checked("all"), checked(ADA_ID), checked(ATLAS_ID)]).toEqual(["true", "true", "true"]);
     expect(putOf(state, ATLAS_ID)?.connectors["conn-gh"]).toBe(true);
+  });
+
+  test("one level for every agent picked: over them on Quem usa, and on Escolher agentes' Selecionar todos row", async () => {
+    const state = seedState();
+    const api = createFakeApi(state);
+    everyAgent(api, "conn-gh");
+    // Atlas only reads.
+    await api.access.set(ORG_ID, ATLAS_ID, {
+      all: false,
+      connectors: {},
+      scopes: [{ connectionId: "conn-gh", scope: "github:repo.read" }],
+      tools: { allow: [], deny: [] },
+    });
+    state.calls.length = 0;
+    await renderApp(`/org/${ORG_ID}/settings/connectors`, { api });
+    await settle(8);
+    await openConnection("GitHub");
+    await openRow("Quem usa");
+    const saved = () => state.calls.filter((c) => c.method === "access.set").map((c) => c.args[1]);
+    // Their levels differ, and the row says so.
+    expect(levelShown("todos os escolhidos", conn())).toBe("Vários");
+    await setLevel("todos os escolhidos", "Ler", conn());
+    // Only Ada moved: Atlas already read.
+    expect(saved()).toEqual([ADA_ID]);
+    expect(["todos os escolhidos", "Ada", "Atlas"].map((who) => levelShown(who, conn()))).toEqual([
+      "Ler",
+      "Ler",
+      "Ler",
+    ]);
+    // In the pick list it covers the agents that are on: Atlas is taken off, and only Ada changes.
+    const list = await openPick();
+    await click(whoCheck(ATLAS_ID));
+    await settle(4);
+    state.calls.length = 0;
+    await setLevel("todos os escolhidos", "Ler e escrever", list);
+    expect(saved()).toEqual([ADA_ID]);
+    expect([checked(ADA_ID), checked(ATLAS_ID)]).toEqual(["true", "false"]);
+    // Nobody left: no level to pick.
+    await click(whoCheck(ADA_ID));
+    await settle(4);
+    expect(levelShown("todos os escolhidos", list)).toBeNull();
   });
 
   test("Escolher agentes: closed with nobody taken off, it is every agent again; a long list gets a search", async () => {

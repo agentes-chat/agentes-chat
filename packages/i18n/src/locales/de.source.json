@@ -42573,6 +42573,15 @@
   "connectorUse.who.all": {
     "value": "Select all"
   },
+  "connectorUse.who.every": {
+    "value": "All"
+  },
+  "connectorUse.who.allLevel": {
+    "value": "Access for everyone picked"
+  },
+  "connectorUse.who.mixed": {
+    "value": "Mixed"
+  },
   "connectorUse.adjust": {
     "value": "Adjust"
   },
