@@ -246,7 +246,7 @@ describe("the team card", () => {
       {
         kind: "change_request",
         question: "Só a Iara",
-        source: { messageId: newerId, action: "team_proposal", label: "1", dmId: expect.any(String) },
+        source: { messageId: newerId, action: "team_proposal", dmId: expect.any(String) },
       },
     ]);
   });
@@ -259,7 +259,11 @@ describe("the team card", () => {
       return (out.data as { actionCard: { messageId: string } }).actionCard.messageId;
     };
     const first = await offer(f.owner.id);
-    expect(await waiting(f)).toMatchObject([{ source: { messageId: first, label: "3" } }]);
+    expect(await waiting(f)).toMatchObject([{ source: { messageId: first } }]);
+    // How many agents is never the row's label, which the phone reads as the place.
+    const [row] = await f.db.select().from(schema.notifications);
+    expect(row?.latest).toMatchObject({ agents: 3 });
+    expect(row?.source).not.toHaveProperty("label");
     await denyTeam({ db: f.db, pubsub: f.pubsub }, f.owner.id, f.org.id, first);
     expect(await waiting(f)).toEqual([]);
     await offer(f.owner.id);

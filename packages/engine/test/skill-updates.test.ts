@@ -506,6 +506,24 @@ describe("agents installing and updating skills", () => {
     expect(await cardsOf(f)).toHaveLength(1);
   });
 
+  test("two skills with one short name both wait, and a long name is cut", async () => {
+    f = await setup();
+    const { deps } = depsOf(f, {});
+    const offer = async (url: string) =>
+      expect(
+        (await call(deps, await runFor(f, f.owner.id), "offer_install_skill", { url, why: "x" })).isError,
+      ).toBeFalsy();
+    const labels = async () =>
+      (await listWaiting({ db: f.db }, f.owner.id, f.org.id)).items.map((w) => w.source.label ?? "");
+    await offer("https://github.com/acme/skills");
+    await offer("https://github.com/globex/skills");
+    expect(await labels()).toEqual(["skills", "skills"]);
+    await offer("https://github.com/acme/skills");
+    expect(await labels()).toEqual(["skills", "skills"]);
+    await offer(`https://github.com/acme/skills/tree/main/${"a".repeat(1800)}`);
+    expect((await labels()).find((l) => l.startsWith("a"))).toBe(`${"a".repeat(79)}…`);
+  });
+
   test("who asked installs it as their own: nobody else is left to", async () => {
     f = await setup();
     const member = await addMember(f.db, f.org.id, "member");

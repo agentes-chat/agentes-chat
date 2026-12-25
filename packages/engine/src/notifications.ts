@@ -260,8 +260,8 @@ export const NOTIFICATION_KINDS = [
    * admin", ADR 0137): each person who may decide it, one row per proposal (`source.proposalId`, or `source.messageId`
    * for a new agent's card), `source.agentId` and its name in `label` the agent it changes, `latest.text` why.
    * Waiting; done once someone decides it. Also a card an agent posted, for who may answer it (`notifyCardWaits`): a
-   * team, an app to connect or a skill to install names its kind in `source.action` and how many agents, the app or the
-   * skill in `label`.
+   * team, an app to connect or a skill to install names its kind in `source.action`, and the app or the skill in `label`
+   * or how many agents in `latest.agents`.
    */
   "change_request",
   /**
@@ -559,6 +559,8 @@ export interface NotificationLatest {
   limitFrom?: string;
   /** `usage_limit`: this month's requests; `computer_down`, `computer_back`: the runs that waited for the computer. */
   runs?: number;
+  /** `change_request` of a team's card: how many agents it proposes. */
+  agents?: number;
   /** `usage_limit`: the share of the requests made with the agent in `title`. */
   share?: number;
   /** A reminder of what was left unread (`remindUnread`): how many things still wait on the person, this one included. */

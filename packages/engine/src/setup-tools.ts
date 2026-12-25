@@ -1262,20 +1262,22 @@ export function createSetupToolSource(deps: {
             meta: { ...(name ? bodyCode(CONNECT_APP_CARD, { name }) : bodyCode(ADD_MCP_CARD)), actionCard: card },
           });
           if (deps.pubsub) await publishMessageCreated(deps.pubsub, messageView(message));
-          await notifyCardWaits(
-            { db: ctx.db, pubsub: deps.pubsub },
-            {
-              orgId: ctx.orgId,
-              messageId: message.id,
-              ...at,
-              agentId: ctx.agentId,
-              forUserId,
-              ...(own ? {} : { needs: "manage_connectors" as const }),
-              groupKey: cardAskGroup(message.id),
-              why,
-              of: { action: card.kind, label: name ?? "MCP" },
-            },
-          ).catch(() => {});
+          // A card with no address keeps nothing that says which server answers it, so its row would never leave.
+          if (name)
+            await notifyCardWaits(
+              { db: ctx.db, pubsub: deps.pubsub },
+              {
+                orgId: ctx.orgId,
+                messageId: message.id,
+                ...at,
+                agentId: ctx.agentId,
+                forUserId,
+                ...(own ? {} : { needs: "manage_connectors" as const }),
+                groupKey: cardAskGroup(message.id),
+                why,
+                of: { action: card.kind, label: name },
+              },
+            ).catch(() => {});
           return {
             content: `Posted the card to connect ${name ?? "an MCP server"}: a person signs in or adds its key in the app's dialog, then picks its tools and which agents use it. Once it is connected you get a notice here: go on then with what needs it.${acts === "person" ? "" : own ? " The person who asked connects it as their own: their agents use it when they ask, in their own conversation with them. Connecting it for the whole team is an admin's." : " The person who asked can't connect apps: an admin here does it from the card. Say so, and offer to ask one."} Don't ask for keys or tokens here, and don't say it's connected until you can use its tools.`,
             data: { actionCard: { messageId: message.id } },

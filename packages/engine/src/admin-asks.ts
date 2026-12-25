@@ -78,8 +78,8 @@ export async function askAdmins(deps: NotificationDeps, actorId: string, orgId: 
   }
   if (ask.what === "connector") {
     Object.assign(source, await connectCardSource(deps, orgId, ask.messageId));
-    // Sent on, it waits as this ask: never on who sent it, nor twice on who gets it.
-    await resolveNotifications(deps, orgId, { groupKey: cardAskGroup(ask.messageId) });
+    // Sent on, it no longer waits on who sent it. It still waits on whoever it did among those who get the ask.
+    await resolveNotifications(deps, orgId, { groupKey: cardAskGroup(ask.messageId), userIds: [actorId] });
   }
   const sent = await notify(deps, {
     orgId,

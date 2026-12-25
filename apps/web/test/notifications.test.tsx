@@ -1147,18 +1147,18 @@ describe("a plan almost at its weekly or monthly limit", () => {
 
 describe("a team, an app to connect and a skill to install", () => {
   test("who asks for what, where and why; Abrir goes to the card in its conversation", async () => {
-    const card = (id: string, action: string, label: string, text: string, source: object) =>
+    const card = (id: string, action: string, label: string | undefined, text: string, source: object) =>
       notification({
         id,
         kind: "change_request",
         waiting: true,
         actors: [{ type: "agent", id: ADA_ID }],
         source: { ...source, messageId: `m-${id}`, agentId: ADA_ID, action, label },
-        latest: { text },
+        latest: { text, ...(label ? {} : { agents: 4 }) },
         updatedAt: ago(3),
       });
     const state = seed([
-      card("team", "team_proposal", "4", "Um time para o suporte", { channelId: "dm-ada", dmId: "dm-ada" }),
+      card("team", "team_proposal", undefined, "Um time para o suporte", { channelId: "dm-ada", dmId: "dm-ada" }),
       card("app", "connect_app", "Notion", "Para ler as especificações", { channelId: ENG_ID }),
       card("skill", "install_skill", "release-notes", "Escreve as notas da versão", { channelId: ENG_ID }),
     ]);

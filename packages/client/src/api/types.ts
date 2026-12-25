@@ -9122,7 +9122,7 @@ export type NotificationKind =
    * `source.proposalId` (or `source.messageId` for a new agent's card), `source.agentId` and `label` the agent,
    * `latest.text` why. Done once someone decides. Also a card an agent posted, quietly, for who may answer it: a team,
    * an app to connect or a skill to install (`source.action` `team_proposal`, `connect_app`, `install_skill`), `label`
-   * how many agents, the app or the skill, answered at `source.messageId` (`isCardAsk`).
+   * the app or the skill, `latest.agents` how many agents, answered at `source.messageId` (`isCardAsk`).
    */
   | "change_request"
   | "proposal_waiting"
@@ -9360,6 +9360,8 @@ export interface NotificationLatest {
   limitFrom?: string;
   /** `usage_limit`: this month's requests; `computer_down`, `computer_back`: the runs that waited for the computer. */
   runs?: number;
+  /** `change_request` of a team's card: how many agents it proposes. */
+  agents?: number;
   /** `usage_limit`: the share of the requests made with the agent named in `title`. */
   share?: number;
   /** A reminder of what was left unread: how many things still wait on the person, this one included. */

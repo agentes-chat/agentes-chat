@@ -462,7 +462,7 @@ export function Headline({
         : k("proposalApplied", { name, count: n.count });
     case "change_request":
       // A card of a workspace change sent on (`source.action`): neither about an agent nor a new one.
-      if (n.source.action === "team_proposal") return k("changeRequestTeam", { name, count: Number(n.source.label) });
+      if (n.source.action === "team_proposal") return k("changeRequestTeam", { name, count: n.latest.agents ?? 0 });
       if (n.source.action === "connect_app") return k("adminAskConnector", { name, service: n.source.label ?? "" });
       if (n.source.action === "install_skill") return k("changeRequestSkill", { name, skill: n.source.label ?? "" });
       if (n.source.action) return k("changeRequestAction", { name });

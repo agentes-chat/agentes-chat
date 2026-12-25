@@ -1230,7 +1230,7 @@ export function teamTools(deps: {
               needs: "create_agents",
               groupKey: cardAskGroup(message.id),
               why: params.lead,
-              of: { action: TEAM_PROPOSAL_CARD, label: String(params.agents.length) },
+              of: { action: TEAM_PROPOSAL_CARD, agents: params.agents.length },
             },
           ).catch(() => {});
           // A personal workspace's card is "Create the agents", for their own agents (ADR 0159).

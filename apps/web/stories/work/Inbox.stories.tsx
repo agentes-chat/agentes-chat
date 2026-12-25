@@ -161,7 +161,7 @@ export const CardsWaiting: StoryObj = {
       notifications: [
         ...(
           [
-            ["n-team", ADA_ID, "team_proposal", "4", "Four agents for customer support."],
+            ["n-team", ADA_ID, "team_proposal", undefined, "Four agents for customer support."],
             ["n-app", ADA_ID, "connect_app", "Notion", "To read the product specs."],
             ["n-skill", ATLAS_ID, "install_skill", "release-notes", "Writes the notes of each release for you."],
           ] as const
@@ -172,7 +172,7 @@ export const CardsWaiting: StoryObj = {
             waiting: true,
             actors: [{ type: "agent", id: agentId }],
             source: { channelId: ENG_ID, messageId: "m-1", agentId, action, label },
-            latest: { text },
+            latest: { text, ...(label ? {} : { agents: 4 }) },
             createdAt: ago(4 + i),
             updatedAt: ago(4 + i),
           }),
