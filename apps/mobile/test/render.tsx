@@ -93,6 +93,12 @@ export async function agentFor(state: FakeState, id: string) {
   return agent;
 }
 
+/** Something outside the screen says something, and the screen draws it. */
+export async function tell(what: () => void) {
+  await act(async () => what());
+  await settle();
+}
+
 /** Lets answers arrive and the screen draw them. */
 export async function settle(times = 4) {
   for (let i = 0; i < times; i++) await act(() => new Promise((r) => setTimeout(r, 0)));

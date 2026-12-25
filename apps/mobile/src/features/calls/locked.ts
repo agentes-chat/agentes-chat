@@ -3,6 +3,7 @@ import { placeAccounts, placeOfPush } from "@/lib/server";
 import { callsAt } from "./api";
 import { type readRing, sleep, whileItRings } from "./decline";
 import { JOIN_LIMIT_MS } from "./logic";
+import { isCapturing, liveRecordingOf } from "./recording";
 import { endRing } from "./rings";
 import { callLeft, callNow, joinCall } from "./session";
 
@@ -38,4 +39,30 @@ export async function answerLocked(
   const meId = placeAccounts()[place]?.id ?? push.user ?? "";
   const { channelId, guest } = call;
   await joinCall({ place, calls, orgId, callId, channelId, meId, join, guest, from: "ring", micAllowed: true });
+}
+
+/** How often the call is asked whether it records: the app's own connection, which is told, is away under the lock. */
+export const RECORDING_ASKED_MS = 10_000;
+
+/** Tells since when this call records, or null, at once and as it goes on, until the returned stop. */
+export function watchRecording(push: ReturnType<typeof readRing>, hear: (since: string | null) => void): () => void {
+  const { orgId, callId } = push;
+  const place = placeOfPush(push);
+  if (!orgId || !callId || !place) return () => undefined;
+  const calls = callsAt(place);
+  let stopped = false;
+  const ask = () =>
+    void calls.get(orgId, callId).then(
+      (call) => {
+        const live = liveRecordingOf(call);
+        if (!stopped) hear(isCapturing(live) ? live.startedAt : null);
+      },
+      () => undefined,
+    );
+  ask();
+  const every = setInterval(ask, RECORDING_ASKED_MS);
+  return () => {
+    stopped = true;
+    clearInterval(every);
+  };
 }

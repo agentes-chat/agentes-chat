@@ -63,6 +63,7 @@ internal object CallRings {
   private const val KEPT_IN = "chat.agentes.call_rings"
   private const val KEPT_AS = "rings"
   private const val THEME = "theme"
+  private const val WORD = "word."
   private val ID = Regex("^[A-Za-z0-9_-]{1,64}$")
   private val VIBRATION = longArrayOf(0, 1000, 1000)
 
@@ -411,7 +412,33 @@ internal object CallRings {
     tellApp?.invoke(ring)
   }
 
-  // ── The theme ─────────────────────────────────────────────────────────────
+  // ── The words and the theme ───────────────────────────────────────────────
+
+  /** What the open app's ring screen says, in the app's language (`ringWords`), kept for when none of its code runs. */
+  fun keepWords(context: Context, words: Map<String, String>) =
+    store(context).edit().apply { for ((key, value) in words) putString("$WORD$key", value) }.apply()
+
+  fun word(context: Context, key: String): String? = store(context).getString("$WORD$key", null)
+
+  /** The ring's line under the name, as the open app says it; in Android's words before the app kept its own. */
+  fun lineOf(context: Context, from: Sender): String {
+    val kept = if (from.workspace == null) word(context, "ringing") else word(context, "ringingIn")?.replace("%s", from.workspace)
+    val incoming = context.getString(androidx.core.R.string.call_notification_incoming_text)
+    return kept ?: listOfNotNull(incoming, from.workspace).joinToString(", ")
+  }
+
+  /**
+   * Why an agent calls, its push's text. On a locked phone only where the person lets notifications show what they say:
+   * not known is no.
+   */
+  fun reasonOf(context: Context, data: Map<String, String>, from: Sender): String? {
+    if (!from.agent) return null
+    val shows = hiddenWhenLocked(context) == null && runCatching {
+      Settings.Secure.getInt(context.contentResolver, "lock_screen_allow_private_notifications", 0) == 1
+    }.getOrDefault(false)
+    if (!shows && keyguard(context).isKeyguardLocked) return null
+    return data["message"]?.trim()?.takeIf { it.isNotEmpty() }
+  }
 
   /** "light", "dark" or "system": the app's own choice, kept for when none of its code runs. */
   fun keepTheme(context: Context, preference: String) = store(context).edit().putString(THEME, preference).apply()
@@ -457,7 +484,7 @@ internal object CallRings {
 
   private fun notices(context: Context) = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
 
-  private fun keyguard(context: Context) = context.getSystemService(Context.KEYGUARD_SERVICE) as KeyguardManager
+  fun keyguard(context: Context) = context.getSystemService(Context.KEYGUARD_SERVICE) as KeyguardManager
 
   private fun store(context: Context) = context.applicationContext.getSharedPreferences(KEPT_IN, Context.MODE_PRIVATE)
 

@@ -10,6 +10,7 @@ said="$out/calls.txt"
 north=00000000-0000-4000-8000-000000000002
 acme=00000000-0000-4000-8000-000000000001
 launch=00000000-0000-4000-8000-0000000000c9
+ada=00000000-0000-4000-8000-0000000000a1
 failures=0
 
 # Android 10 may never say that the app is up.
@@ -103,6 +104,7 @@ beats_in() {
   echo $(($(beats) - was))
 }
 
+top() { adb shell dumpsys activity activities | grep -E "topResumedActivity|mResumedActivity" | head -1; }
 shade() {
   adb shell cmd statusbar expand-notifications
   sleep 2
@@ -132,7 +134,7 @@ unlocked() {
 }
 # The call $call rings on the locked phone, and Answer is pressed there.
 answer_locked() {
-  adb shell "am start -a android.intent.action.VIEW -d 'agentesring://start?after=6&name=Ada&kind=agent&org=$north&call=$call'" > /dev/null
+  adb shell "am start -a android.intent.action.VIEW -d 'agentesring://start?after=6&name=Ada&kind=agent&id=$ada&org=$north&call=$call'" > /dev/null
   sleep 2
   key 223
   sleep 9
@@ -282,7 +284,7 @@ sleep 3
 row 'hung up on the locked phone: the server told' "$(lines leave | wc -l | tr -d ' ')" -eq 1
 row 'hung up on the locked phone: no notification' "$(service)" -eq 0
 
-# Answered on the locked phone with the app closed, then opened from its notification.
+# Answered on the locked phone with the app closed: unlocked, the app takes the call over by itself.
 adb shell am force-stop "$pkg"
 log_anew
 call="north_${launch}_ada_rings"
@@ -296,13 +298,13 @@ sleep 1
 adb shell input text 1234
 key 66
 sleep 3
-shade
-was=$(reads)
-press body
-sleep 8
+row 'unlocked: 3 s later the app itself in front' "$(top | grep "$pkg/" | grep -vc LockedCall)" -eq 1
+sleep 5
 shot answered-app
-row 'unlocked, its notification pressed: the call on screen' "$(reads)" -gt "$was"
-row 'answered once' "$(lines open | wc -l | tr -d ' ')" -eq 1
+row 'joined once' "$(lines open | wc -l | tr -d ' ')" -eq 1
+row 'and never left' "$(lines leave | wc -l | tr -d ' ')" -eq 0
+key 3
+row 'then the home screen, 60 s: beats' "$(beats_in 60)" -ge 5
 unlocked
 adb shell settings put secure lock_screen_allow_private_notifications 1
 

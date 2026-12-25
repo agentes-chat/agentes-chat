@@ -1,7 +1,9 @@
 import { afterEach, beforeEach, expect, mock, test } from "bun:test";
+import { useState } from "react";
+import type { CallEnd, RoomMember } from "../../src/features/calls/logic";
 import type { CallJoin, CallView } from "../../src/features/calls/types";
 import { moveTo } from "../chat";
-import { controls, ORG_ID, press, show, until, words } from "../render";
+import { controls, leave, ORG_ID, press, show, tell, until, words } from "../render";
 
 /**
  * A call declined or answered with the phone locked (Android), where none of the app's screens run: what reaches which
@@ -9,19 +11,44 @@ import { controls, ORG_ID, press, show, until, words } from "../render";
  */
 
 const left: string[] = [];
+/** The locked page as Android says it is: in front, and the phone unlocked under it. */
+let tellPage: (page: { front: boolean; unlocked: boolean }) => void = () => undefined;
 mock.module("../../src/features/calls/system-ring", () => ({
   ringIsOver: () => undefined,
+  useLockedPage: () => {
+    const [page, setPage] = useState({ front: true, unlocked: false });
+    tellPage = setPage;
+    return page;
+  },
   leaveLocked: () => void left.push("leave"),
   openUnlocked: () => void left.push("unlock"),
 }));
+type RoomHandlers = import("../../src/features/calls/room-sfu").RoomHandlers;
 /** The call's media, as the last join opened it. */
 let media: { me: string; realtime: unknown } | null = null;
+let room: RoomHandlers | null = null;
+/** The next join's media waits for the test to say it connected. */
+let slow = false;
 mock.module("../../src/features/calls/room-sfu", () => ({
-  connectSfuRoom: async (o: { me: string; realtime: unknown }, handlers: { onStatus: (s: string) => void }) => {
+  connectSfuRoom: async (o: { me: string; realtime: unknown }, handlers: RoomHandlers) => {
     media = o;
-    queueMicrotask(() => handlers.onStatus("connected"));
-    return { disconnect: async () => undefined, setMic: async () => undefined };
+    room = handlers;
+    if (!slow) queueMicrotask(() => handlers.onStatus("connected"));
+    const done = async () => undefined;
+    return { disconnect: done, setMic: done, setFacing: done };
   },
+}));
+/** The phone's own call comes, or goes. */
+let phoneCall: (on: boolean) => void = () => undefined;
+mock.module("../../src/lib/call-audio", () => ({
+  phoneSound: () => null,
+  watchPhoneSound: () => () => undefined,
+  watchOtherCall: (hear: typeof phoneCall) => {
+    phoneCall = hear;
+    return () => undefined;
+  },
+  setNearEar: () => undefined,
+  playInCall: () => false,
 }));
 const service: { place: string }[] = [];
 mock.module("../../src/features/calls/call-service", () => ({
@@ -35,6 +62,10 @@ mock.module("expo-audio", () => ({
   // Asking needs the app itself on screen: behind the lock it would never be answered.
   requestRecordingPermissionsAsync: () => new Promise(() => undefined),
   createAudioPlayer: () => ({ volume: 1, play: () => undefined, seekTo: async () => undefined }),
+}));
+mock.module("expo-notifications", () => ({
+  scheduleNotificationAsync: async () => undefined,
+  dismissNotificationAsync: async () => undefined,
 }));
 mock.module("expo-network", () => ({ addNetworkStateListener: () => ({ remove: () => undefined }) }));
 const sockets: { url: string; closed: boolean }[] = [];
@@ -65,12 +96,13 @@ const { declineRing, readRing } = await import("../../src/features/calls/decline
 const { answerLocked } = await import("../../src/features/calls/locked");
 const { LockedCall } = await import("../../src/features/calls/LockedCall");
 const { forgetRings, isRinging, startRing } = await import("../../src/features/calls/rings");
-const { callNow, forgetCall, leaveCall } = await import("../../src/features/calls/session");
+const { callNow, forgetCall, isCallInFront, leaveCall, markActive } = await import("../../src/features/calls/session");
 const { markSignedIn, markSignedOut, placeKey, rememberAccount, forgetAccount, prefixOf, setServer } = await import(
   "../../src/lib/server"
 );
 const { callsApiOf } = await import("../../src/features/calls/api");
-const { signOutOf } = await import("../../src/features/account");
+const { deleteAccount, signOutOf } = await import("../../src/features/account");
+const { facesForgotten } = await import("../../src/features/push-faces/native");
 
 const WORK = "https://work.example.com";
 /** Two accounts on one more server, beside the one the app is on. */
@@ -108,6 +140,7 @@ beforeEach(() => {
   sockets.length = 0;
   service.length = 0;
   media = null;
+  slow = false;
   for (const [place, id] of [
     [FIRST, "u-first"],
     [SECOND, "u-second"],
@@ -267,15 +300,170 @@ test("answered on the lock screen, that very call is joined on its server as its
   expect(sockets.map((s) => new URL(s.url).host)).toEqual(["work.example.com"]);
   expect(service.at(-1)?.place).toBe("Rita Alves");
   // The call's clock and the buttons: her face and her name are the ring's own, which Android goes on drawing over them.
-  expect(words().replace(/\d+:\d\d/, "0:00")).toBe("0:00Open the appMuteSpeakerLeave");
+  expect(words().replace(/\d+:\d\d/, "0:00")).toBe("0:00MicrophoneSpeakerLeave");
 
-  await press("Open the app");
-  expect(left).toEqual(["unlock"]);
   await press("Leave");
-  expect(left).toEqual(["unlock", "leave"]);
+  expect(left).toEqual(["leave"]);
   await settle();
   expect(callNow()?.status).toBe("ended");
   expect(sockets[0]?.closed).toBe(true);
+});
+
+const member = (identity: string, more: Partial<RoomMember> = {}): RoomMember => ({
+  identity,
+  speaking: false,
+  mic: true,
+  camera: false,
+  attributes: {},
+  marks: { hand: null, quiet: false, screen: null } as unknown as RoomMember["marks"],
+  ...more,
+});
+const ME = "u:u-second";
+const thinks = { attributes: { state: "thinking" } };
+/** Ada, an agent of Northwind, answered on the locked phone; `connects: false`: the media is still on its way. */
+async function answered({ connects = true, recording = null as unknown, workspace = "Northwind" } = {}) {
+  slow = !connects;
+  const server = (path: string) => Response.json(path.endsWith("/token") ? join : { ...call, recording });
+  answers = Array.from({ length: 9 }, () => server);
+  await show(<LockedCall push={push()} name="Ada" caller="ada" agent workspace={workspace} />);
+  await settle();
+}
+/** What it says over the buttons, its clock as 0:00. */
+const said = () =>
+  words()
+    .replace(/MicrophoneSpeakerLeave$/, "")
+    .replace(/\d+:\d\d/g, "0:00");
+
+test("under the caller's name: where the call is, and how many are in it once it isn't just the two, never who", async () => {
+  await answered();
+  await tell(() => room?.onMembers([member(ME), member("a:ada")]));
+  expect(said()).toBe("0:00Northwind");
+  await tell(() => room?.onMembers([member(ME), member("a:ada"), member("u:u-joao")]));
+  expect(said()).toBe("0:00Northwind, 3 in the call");
+  // The caller left, and somebody else is there under her name.
+  await tell(() => room?.onMembers([member(ME), member("u:u-joao")]));
+  expect(said()).toBe("0:00Northwind, 2 in the call");
+});
+
+test("the caller thinking or speaking takes the clock's place; anyone else keeps the clock", async () => {
+  await answered({ workspace: "" });
+  const says = async (...members: RoomMember[]) => {
+    await tell(() => room?.onMembers([member(ME), ...members]));
+    return said().replace(", 3 in the call", "").replace("3 in the call", "");
+  };
+  expect(await says(member("a:ada", thinks))).toBe("Ada is thinking");
+  expect(await says(member("a:ada", { speaking: true }))).toBe("Ada is speaking");
+  expect(await says(member("a:ada"), member("u:u-joao", { speaking: true }))).toBe("0:00");
+  expect(await says(member("a:ada"), member("a:atlas", thinks))).toBe("0:00");
+  // Somebody with the same id of the other kind is not her.
+  expect(await says(member("a:ada"), member("u:ada", { speaking: true }))).toBe("0:00");
+});
+
+test("while it connects it says so, the microphone can be turned off and Leave leaves", async () => {
+  await answered({ connects: false });
+  expect(said()).toBe("ConnectingNorthwind");
+  await press("Microphone");
+  expect(callNow()).toMatchObject({ status: "connecting", mic: false });
+  await press("Leave");
+  expect(left).toEqual(["leave"]);
+  await settle();
+  expect(callNow()?.end).toBe("left");
+});
+
+test("a dropped call says so, and Couldn't reconnect has Try again", async () => {
+  await answered();
+  await tell(() => room?.onStatus("reconnecting"));
+  expect(said()).toBe("ReconnectingNorthwind");
+  answers = Array.from({ length: 9 }, () => offline);
+  const now = Date.now;
+  Date.now = () => now() + 150_000;
+  try {
+    await tell(() => room?.onStatus("lost"));
+    await until(() => expect(said()).toBe("Couldn't reconnectNorthwindTry again"));
+  } finally {
+    Date.now = now;
+  }
+  answers = Array.from({ length: 9 }, () => () => Response.json(join));
+  await press("Try again");
+  await until(() => expect(callNow()?.status).toBe("connected"));
+}, 15_000);
+
+test("a microphone nobody hears offers Try again", async () => {
+  await answered();
+  await tell(() => room?.onMicTrouble("silent"));
+  expect(said()).toBe("0:00NorthwindWe can't hear your microphone.Try again");
+});
+
+test("the phone on another call: it says so while it lasts", async () => {
+  await answered();
+  await tell(() => phoneCall(true));
+  expect(said()).toBe("You're on another callNorthwind");
+  await tell(() => phoneCall(false));
+  expect(said()).toBe("0:00Northwind");
+});
+
+test("a call that records shows its mark", async () => {
+  await answered({ recording: { id: "r1", state: "recording", startedAt: new Date().toISOString() } });
+  await until(() => expect(said()).toBe("0:00NorthwindRecording0:00"));
+});
+
+test("Still here? is asked on the page in front, with Stay", async () => {
+  await answered();
+  expect(isCallInFront(CALL)).toBe(true);
+  await tell(() => tellPage({ front: false, unlocked: false }));
+  expect(isCallInFront(CALL)).toBe(false);
+  await tell(() => tellPage({ front: true, unlocked: false }));
+  await tell(() => room?.onMembers([member(ME), member("a:ada")]));
+  const now = Date.now;
+  Date.now = () => now() - 250_000;
+  await tell(markActive);
+  Date.now = now;
+  await until(() => expect(said()).toContain("Still here?The call ends in a minute if nothing happens.Stay"));
+  await press("Stay");
+  expect(callNow()?.idle).toBe("awake");
+}, 15_000);
+
+test("the end says why, then the page goes", async () => {
+  const why: [CallEnd, string][] = [
+    ["ended", "Call ended"],
+    ["idle", "The call ended after a quiet while."],
+    ["moved", "You joined this call on another device."],
+    ["removed", "You were removed from the call."],
+    ["failed", "The call didn't connect"],
+    ["lost", "Couldn't reconnect"],
+  ];
+  for (const [reason, words] of why) {
+    await answered();
+    await tell(() => void leaveCall(reason));
+    expect(said()).toBe(words);
+    expect(controls()).toEqual([]);
+  }
+  await until(() => expect(left).toContain("leave"));
+});
+
+test("the phone unlocked, the app takes the call over once it connected: joined once, never left", async () => {
+  await answered({ connects: false });
+  await tell(() => tellPage({ front: true, unlocked: true }));
+  expect(left).toEqual([]);
+  await tell(() => room?.onStatus("connected"));
+  expect(left).toEqual(["unlock"]);
+  leave();
+  await settle();
+  expect(callNow()?.status).toBe("connected");
+  expect(to().filter((x) => x === JOIN[1])).toHaveLength(1);
+  expect(to()).not.toContain(LEAVE);
+});
+
+test("a screen reader hears what happens to the call, never its clock nor who speaks", async () => {
+  const live = () => document.querySelector("[aria-live=polite]")?.textContent;
+  await answered({ connects: false });
+  expect(live()).toBe("Connecting");
+  await tell(() => room?.onStatus("connected"));
+  expect(live()).toBe("");
+  await tell(() => room?.onMembers([member(ME), member("a:ada", { speaking: true })]));
+  expect(live()).toBe("");
+  await tell(() => room?.onStatus("reconnecting"));
+  expect(live()).toBe("Reconnecting");
 });
 
 test("its clock goes on though to the app this phone is locked, and the app away", async () => {
@@ -326,4 +514,14 @@ test("signing out leaves the call first, with the session it was joined as; anot
   await signOutOf(SECOND);
   expect(callNow()).toMatchObject({ status: "ended", end: "left" });
   expect(asked[0]).toEqual({ to: LEAVE, cookie });
+});
+
+test("deleting the account forgets the faces its rings and pushes showed, as signing out does", async () => {
+  const before = placeKey();
+  await setServer(FIRST);
+  answers = [() => Response.json({ purgeAt: new Date().toISOString() }), ok, ok];
+  const was = facesForgotten();
+  expect(await deleteAccount({ password: "made-up-password" })).toMatchObject({ ok: true });
+  expect(facesForgotten()).toBe(was + 1);
+  await setServer(before);
 });

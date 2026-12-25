@@ -1,4 +1,5 @@
 import { requireOptionalNativeModule } from "expo";
+import { useEffect, useState } from "react";
 import { Platform } from "react-native";
 
 /**
@@ -12,9 +13,12 @@ interface CallRingNative {
   fullScreenHeld(): boolean;
   openFullScreenSettings(): void;
   theme?(preference: string): void;
+  words?(words: Record<string, string>): void;
+  locked?(): LockedPage;
   leaveLocked(): void;
   unlock(): void;
   addListener(event: "onOver", listener: (ring: RingEnded) => void): { remove(): void };
+  addListener(event: "onLocked", listener: (page: LockedPage) => void): { remove(): void };
 }
 
 /** A ring a push or the lock screen ended. */
@@ -22,6 +26,12 @@ export interface RingEnded {
   ringId: string;
   callId: string;
   orgId: string;
+}
+
+/** The call over the lock screen: whether the person has it in front of them, and has unlocked the phone under it. */
+export interface LockedPage {
+  front: boolean;
+  unlocked: boolean;
 }
 
 const native = Platform.OS === "android" ? requireOptionalNativeModule<CallRingNative>("CallRing") : null;
@@ -44,6 +54,21 @@ export const openFullScreenSettings = () => native?.openFullScreenSettings();
 /** Light, dark or the system's: what rings with the app closed, and the call answered there, take the app's own choice. */
 export const ringTheme = (preference: string) => native?.theme?.(preference);
 
-/** The call over the lock screen (`LockedCall`) goes: over, or for the app itself once the person unlocks the phone. */
+type RingWord = "ringing" | "ringingIn" | "decline" | "answer" | "connecting" | "leave";
+/** What the ring's screen says, for when it rings with the app closed: `%s` in `ringingIn` is the workspace. */
+export const ringWords = (words: Record<RingWord, string>) => native?.words?.(words);
+
+const AWAY: LockedPage = { front: false, unlocked: false };
+export function useLockedPage(): LockedPage {
+  const [page, setPage] = useState(AWAY);
+  useEffect(() => {
+    const sub = native?.addListener("onLocked", setPage);
+    setPage(native?.locked?.() ?? AWAY);
+    return () => sub?.remove();
+  }, []);
+  return page;
+}
+
+/** The call over the lock screen (`LockedCall`) goes: over, or for the app itself, once the phone is unlocked. */
 export const leaveLocked = () => native?.leaveLocked();
 export const openUnlocked = () => native?.unlock();

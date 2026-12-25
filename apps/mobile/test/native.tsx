@@ -339,6 +339,8 @@ function useSpokenActions(own: RefObject<Any>, p: Props) {
 }
 
 function View({ ref, children, ...p }: Props) {
+  const bare = [children].flat().find((c) => (typeof c === "string" && c !== "") || typeof c === "number");
+  if (bare !== undefined) throw new Error(`words in a View, which draws none: put "${bare}" in a Text`);
   const own = useNative(ref, p);
   useSpokenActions(own, p);
   // A part pressed by a gesture (a toast's Undo) says so to screen readers: their double tap is its press here.
