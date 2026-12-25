@@ -18614,12 +18614,6 @@
   "agentPage.overview.seeAll": {
     "value": "See all"
   },
-  "agentPage.overview.changeAccess": {
-    "value": "Change access"
-  },
-  "agentPage.overview.seeAccess": {
-    "value": "See access"
-  },
   "agentPage.overview.who": {
     "value": "Who answers for him",
     "female": "Who answers for her"
@@ -18676,9 +18670,6 @@
       "one": "{{count}} of {{total}} on",
       "other": "{{count}} of {{total}} on"
     }
-  },
-  "agentPage.overview.builtinChange": {
-    "value": "Change"
   },
   "agentPage.overview.builtinSaved": {
     "value": "{{name}}'s built-in tools saved."
@@ -38113,12 +38104,6 @@
   },
   "repos.noneChosen": {
     "value": "No repositories chosen."
-  },
-  "repos.count": {
-    "value": {
-      "one": "{{count}} repository",
-      "other": "{{count}} repositories"
-    }
   },
   "repos.wholeAccount": {
     "value": "All of {{owner}}"
