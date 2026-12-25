@@ -7763,6 +7763,8 @@
       "of": "sur {{amount}}",
       "budget": "Budget mensuel"
     },
+    "duplicate": "Dupliquer {{name}}",
+    "duplicateLeft": "Non inclus dans la copie : {{what}}.",
     "copyHandle": "Copier @{{handle}}",
     "copied": "@{{handle}} copié.",
     "facts": {
