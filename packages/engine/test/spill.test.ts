@@ -21,7 +21,7 @@ import {
   setDevicesHelp,
   updateComputerDevice,
 } from "../src";
-import { SPILL_AFTER_MS } from "../src/spill";
+import { SPILL_AFTER_MS, spillGoesHome } from "../src/spill";
 import { addMember, type Fixture, setup } from "./fixtures";
 import { pairMachine } from "./machine-fixtures";
 import { channelRoutine, fire } from "./routine-fixtures";
@@ -485,4 +485,117 @@ test("used for its owner's agents' work turns its help on, and help off turns bo
   await expect(
     updateComputerDevice({ db: f.db }, admin.id, f.org.id, pc, { spill: { first: true } }),
   ).rejects.toMatchObject({ code: "device.spill_owner_only" });
+});
+
+/**
+ * A run of ours that spilled from `home` to `laptop` and waits there: with `laptopBusy`, in the laptop's line
+ * behind Rio's person's turn, refused for room (`busy`) at every look; else Rio's turn is over and nothing waits there.
+ * Home's line is empty either way; with `homeRoom` its last report has clear headroom. `laptopHelps` false: its owner
+ * turned its help off since.
+ */
+async function spilledToLaptop({
+  laptopBusy,
+  homeRoom,
+  laptopHelps = true,
+}: {
+  laptopBusy: boolean;
+  homeRoom: boolean;
+  laptopHelps?: boolean;
+}) {
+  const home = await fullHome();
+  const laptop = await pair(f.owner.id, "laptop");
+  const seen: BrainTurn[] = [];
+  let laptopRefuses = true;
+  const brain: Brain = {
+    kind: "claude_code",
+    async *run(turn) {
+      if (laptopRefuses && turn.session?.machineId === laptop) {
+        yield { type: "error", code: "busy", message: "The computer is busy.", retryable: true } as BrainEvent;
+        return;
+      }
+      seen.push(turn);
+      yield { type: "usage", input: 10, output: 2, source: "plan" } as BrainEvent;
+      yield { type: "done", text: "Pronto." } as BrainEvent;
+    },
+  };
+  const handlers = createJobHandlers({
+    ...f.jobDeps,
+    brains: { claude_code: () => brain },
+    machines: { status: async (id) => statusOf(id) },
+  });
+  const asked = await postPersonMessage({ db: f.db, pubsub: f.pubsub }, f.owner.id, f.org.id, f.general.id, {
+    body: "@dev oi",
+  });
+  await drainOutbox(f.db, handlers);
+  const run = (await f.db.select().from(schema.agentRuns)).find((r) => r.triggerMessageId === asked.id);
+  const id = run?.id ?? "";
+  // Spilled to the laptop, which refused it for room: it waits in the laptop's line.
+  expect(run?.status).toBe("waiting_input");
+  expect(run?.waitingMachineId).toBe(laptop);
+  expect(run?.transcript).toMatchObject({ spill: { from: home, to: laptop } });
+  laptopRefuses = false;
+
+  if (laptopBusy) {
+    // The look home's line freed for Rio's turn when ours left it is stale: its turn waits in the laptop's line now.
+    await f.db
+      .delete(schema.outbox)
+      .where(sql`${schema.outbox.payload}->>'runId' in (select id::text from agent_runs where agent_id = ${rioId})`);
+    await f.db
+      .update(schema.agentRuns)
+      .set({
+        status: "waiting_input",
+        waitingMachineId: laptop,
+        transcript: sql`jsonb_set(${schema.agentRuns.transcript}, '{waitingForBrain}', jsonb_build_object('kind', 'claude_code', 'machineId', ${laptop}::text, 'code', 'busy', 'waitId', ${Bun.randomUUIDv7()}::text))`,
+      })
+      .where(eq(schema.agentRuns.agentId, rioId));
+  } else
+    await f.db
+      .update(schema.agentRuns)
+      .set({ status: "done", waitingMachineId: null })
+      .where(eq(schema.agentRuns.agentId, rioId));
+  if (!laptopHelps) await f.db.update(schema.machines).set({ spillOwn: false }).where(eq(schema.machines.id, laptop));
+  if (homeRoom)
+    await f.db
+      .update(schema.machines)
+      .set({ size: sql`jsonb_build_object('room', jsonb_build_object('freeGb', 8))` })
+      .where(eq(schema.machines.id, home));
+  await drainOutbox(f.db, handlers, { now: new Date(Date.now() + COMPUTER_BUSY_RETRY_MS + 1_000) });
+  return { home, laptop, id, seen };
+}
+
+test("refused for room where it spilled, it goes home once its own computer has room again, in a fresh session", async () => {
+  f = await setup();
+  const { home, id, seen } = await spilledToLaptop({ laptopBusy: true, homeRoom: true });
+  expect((await runOf(id))?.status).toBe("done");
+  expect(seen.map((t) => t.session?.machineId)).toEqual([home]);
+  expect(seen[0]?.session?.resume).toBe(false);
+  expect((await runOf(id))?.transcript).not.toHaveProperty("spill");
+});
+
+test("refused for room where it spilled while its own computer is still full, it waits there", async () => {
+  f = await setup();
+  const { laptop, id, seen } = await spilledToLaptop({ laptopBusy: true, homeRoom: false });
+  expect((await runOf(id))?.status).toBe("waiting_input");
+  expect((await runOf(id))?.waitingMachineId).toBe(laptop);
+  expect((await runOf(id))?.transcript).toMatchObject({ spill: { to: laptop } });
+  expect(seen).toEqual([]);
+});
+
+test("the computer it spilled to stops helping: its next turn thinks at home", async () => {
+  f = await setup();
+  const { home, id, seen } = await spilledToLaptop({ laptopBusy: false, homeRoom: false, laptopHelps: false });
+  expect((await runOf(id))?.status).toBe("done");
+  expect(seen.map((t) => t.session?.machineId)).toEqual([home]);
+  expect((await runOf(id))?.transcript).not.toHaveProperty("spill");
+});
+
+test("spillGoesHome: never a turn that worked there; else when it stopped helping, or it refuses and home has room", async () => {
+  f = await setup();
+  const base = { stays: false, targetHelps: true, waitingThere: false, homeHasRoom: false };
+  expect(spillGoesHome(base)).toBe(false);
+  expect(spillGoesHome({ ...base, targetHelps: false })).toBe(true);
+  expect(spillGoesHome({ ...base, waitingThere: true })).toBe(false);
+  expect(spillGoesHome({ ...base, homeHasRoom: true })).toBe(false);
+  expect(spillGoesHome({ ...base, waitingThere: true, homeHasRoom: true })).toBe(true);
+  expect(spillGoesHome({ stays: true, targetHelps: false, waitingThere: true, homeHasRoom: true })).toBe(false);
 });
