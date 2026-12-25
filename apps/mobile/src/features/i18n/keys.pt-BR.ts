@@ -943,7 +943,7 @@ export const featureKeysPtBR = {
     },
   },
   activity: {
-    title: "Caixa de entrada",
+    title: "Caixa",
     /** Under `plan_model_dropped`: opens the agent's model. */
     chooseModel: "Escolher outro modelo",
     /** The pills over Atividade: short, no counts (the section and the tab's badge count). */
@@ -983,6 +983,8 @@ export const featureKeysPtBR = {
       dm_other: "{{names}} mandaram mensagem",
       agent_question_one: "{{names}} pergunta",
       agent_question_other: "{{names}} perguntam",
+      call_incoming: "{{names}} está ligando para você",
+      call_missed: "{{names}} tentou ligar para você",
       issue_assigned_one: "Tarefa para você",
       issue_assigned_other: "Tarefas para você",
       issue_comment_one: "{{names}} comentou numa tarefa",
@@ -1752,7 +1754,7 @@ export const featureKeysPtBR = {
     open: "Abrir",
     clear: {
       title: "Nada esperando você",
-      text: "Quando um agente precisar de você, aparece aqui primeiro.",
+      text: "O time segue sozinho",
     },
     next: {
       title: "Próximo: {{name}}",

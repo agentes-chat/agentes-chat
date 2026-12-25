@@ -916,6 +916,8 @@
       "dm_other": "{{names}} hebben je berichten gestuurd",
       "agent_question_one": "{{names}} heeft een vraag",
       "agent_question_other": "{{names}} hebben een vraag",
+      "call_incoming": "{{names}} belt je",
+      "call_missed": "{{names}} probeerde je te bellen",
       "issue_assigned_one": "Een taak voor jou",
       "issue_assigned_other": "Taken voor jou",
       "issue_comment_one": "{{names}} reageerde op een taak",
@@ -1642,7 +1644,7 @@
     "open": "Openen",
     "clear": {
       "title": "Er wacht niets op je",
-      "text": "Als een agent je nodig heeft, zie je dat hier als eerste."
+      "text": "Het team gaat zelf verder"
     },
     "next": {
       "title": "Volgende: {{name}}",

@@ -878,6 +878,8 @@
       "agent_reply_other": "{{names}}が返信しました",
       "dm_other": "{{names}}からメッセージが届きました",
       "agent_question_other": "{{names}}から質問があります",
+      "call_incoming": "{{names}}から着信中です",
+      "call_missed": "{{names}}から不在着信がありました",
       "issue_assigned_other": "あなたへのタスク",
       "issue_comment_other": "{{names}}がタスクにコメントしました",
       "issue_status_other": "{{names}}がタスクを変更しました",
@@ -1542,7 +1544,7 @@
     "open": "開く",
     "clear": {
       "title": "あなたの対応待ちはありません",
-      "text": "エージェントがあなたを必要とすると、まずここに表示されます。"
+      "text": "チームは自分たちで進めています"
     },
     "next": {
       "title": "次: {{name}}",

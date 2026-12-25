@@ -954,6 +954,8 @@
       "agent_question_one": "{{names}} pregunta",
       "agent_question_many": "{{names}} preguntan",
       "agent_question_other": "{{names}} preguntan",
+      "call_incoming": "{{names}} te está llamando",
+      "call_missed": "{{names}} intentó llamarte",
       "issue_assigned_one": "Una tarea para ti",
       "issue_assigned_many": "Tareas para ti",
       "issue_assigned_other": "Tareas para ti",
@@ -1738,7 +1740,7 @@
     "open": "Abrir",
     "clear": {
       "title": "Nada te espera",
-      "text": "Cuando un agente te necesite, aparece aquí primero."
+      "text": "El equipo sigue por su cuenta"
     },
     "next": {
       "title": "Siguiente: {{name}}",

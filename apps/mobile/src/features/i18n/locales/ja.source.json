@@ -2163,6 +2163,12 @@
       "other": "{{names}} ask"
     }
   },
+  "activity.kind.call_incoming": {
+    "value": "{{names}} is calling you"
+  },
+  "activity.kind.call_missed": {
+    "value": "{{names}} tried to call you"
+  },
   "activity.kind.issue_assigned": {
     "value": {
       "one": "A task for you",
@@ -4016,7 +4022,7 @@
     "value": "Nothing waiting for you"
   },
   "activityNow.clear.text": {
-    "value": "When an agent needs you, it shows up here first."
+    "value": "The team is on it"
   },
   "activityNow.next.title": {
     "value": "Next: {{name}}"

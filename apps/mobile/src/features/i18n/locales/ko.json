@@ -878,6 +878,8 @@
       "agent_reply_other": "{{names}}이(가) 답했어요",
       "dm_other": "{{names}}이(가) 메시지를 보냈어요",
       "agent_question_other": "{{names}}이(가) 질문해요",
+      "call_incoming": "{{names}}의 전화가 왔어요",
+      "call_missed": "{{names}}의 부재중 전화가 있어요",
       "issue_assigned_other": "나에게 온 작업",
       "issue_comment_other": "{{names}}이(가) 작업에 댓글을 남겼어요",
       "issue_status_other": "{{names}}이(가) 작업을 변경했어요",
@@ -1542,7 +1544,7 @@
     "open": "열기",
     "clear": {
       "title": "나를 기다리는 일이 없어요",
-      "text": "에이전트가 나를 찾으면 여기에 먼저 나타나요."
+      "text": "팀이 알아서 진행하고 있어요"
     },
     "next": {
       "title": "다음: {{name}}",

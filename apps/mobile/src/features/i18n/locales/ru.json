@@ -992,6 +992,8 @@
       "agent_question_few": "{{names}} спрашивают",
       "agent_question_many": "{{names}} спрашивают",
       "agent_question_other": "{{names}} спрашивают",
+      "call_incoming": "{{names}} звонит вам",
+      "call_missed": "Пропущенный звонок: {{names}}",
       "issue_assigned_one": "Задача для вас",
       "issue_assigned_few": "Задачи для вас",
       "issue_assigned_many": "Задачи для вас",
@@ -1842,7 +1844,7 @@
     "open": "Открыть",
     "clear": {
       "title": "Ничего вас не ждёт",
-      "text": "Когда вы понадобитесь агенту, это сначала появится здесь."
+      "text": "Команда справляется сама"
     },
     "next": {
       "title": "Дальше: {{name}}",

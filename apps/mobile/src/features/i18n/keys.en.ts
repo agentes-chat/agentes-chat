@@ -1027,6 +1027,8 @@ export const featureKeysEn = {
       dm_other: "{{names}} sent you messages",
       agent_question_one: "{{names}} asks",
       agent_question_other: "{{names}} ask",
+      call_incoming: "{{names}} is calling you",
+      call_missed: "{{names}} tried to call you",
       issue_assigned_one: "A task for you",
       issue_assigned_other: "Tasks for you",
       issue_comment_one: "{{names}} commented on a task",
@@ -1880,7 +1882,7 @@ export const featureKeysEn = {
     open: "Open",
     clear: {
       title: "Nothing waiting for you",
-      text: "When an agent needs you, it shows up here first.",
+      text: "The team is on it",
     },
     next: {
       title: "Next: {{name}}",

@@ -916,6 +916,8 @@
       "dm_other": "{{names}} size mesaj gönderdi",
       "agent_question_one": "{{names}} soruyor",
       "agent_question_other": "{{names}} soruyor",
+      "call_incoming": "{{names}} sizi arıyor",
+      "call_missed": "{{names}} sizi aramaya çalıştı",
       "issue_assigned_one": "Size bir görev var",
       "issue_assigned_other": "Size görevler var",
       "issue_comment_one": "{{names}} bir göreve yorum yaptı",
@@ -1642,7 +1644,7 @@
     "open": "Aç",
     "clear": {
       "title": "Sizi bekleyen bir şey yok",
-      "text": "Bir ajanın size ihtiyacı olduğunda önce burada görünür."
+      "text": "Ekip kendi başına devam ediyor"
     },
     "next": {
       "title": "Sıradaki: {{name}}",

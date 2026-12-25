@@ -916,6 +916,8 @@
       "dm_other": "{{names}} haben dir Nachrichten geschickt",
       "agent_question_one": "{{names}} fragt",
       "agent_question_other": "{{names}} fragen",
+      "call_incoming": "{{names}} ruft dich an",
+      "call_missed": "{{names}} hat versucht, dich anzurufen",
       "issue_assigned_one": "Eine Aufgabe für dich",
       "issue_assigned_other": "Aufgaben für dich",
       "issue_comment_one": "{{names}} hat eine Aufgabe kommentiert",
@@ -1642,7 +1644,7 @@
     "open": "Öffnen",
     "clear": {
       "title": "Nichts wartet auf dich",
-      "text": "Wenn ein Agent dich braucht, erscheint es zuerst hier."
+      "text": "Das Team macht allein weiter"
     },
     "next": {
       "title": "Als Nächstes: {{name}}",

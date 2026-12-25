@@ -878,6 +878,8 @@
       "agent_reply_other": "{{names}} membalas",
       "dm_other": "{{names}} mengirimimu pesan",
       "agent_question_other": "{{names}} bertanya",
+      "call_incoming": "{{names}} sedang meneleponmu",
+      "call_missed": "{{names}} mencoba meneleponmu",
       "issue_assigned_other": "Tugas untukmu",
       "issue_comment_other": "{{names}} mengomentari tugas",
       "issue_status_other": "{{names}} mengubah tugas",
@@ -1542,7 +1544,7 @@
     "open": "Buka",
     "clear": {
       "title": "Tidak ada yang menunggumu",
-      "text": "Saat agen membutuhkanmu, itu muncul di sini lebih dulu."
+      "text": "Tim tetap berjalan sendiri"
     },
     "next": {
       "title": "Berikutnya: {{name}}",

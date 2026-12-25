@@ -992,6 +992,8 @@
       "agent_question_few": "{{names}} pytają",
       "agent_question_many": "{{names}} pytają",
       "agent_question_other": "{{names}} pytają",
+      "call_incoming": "{{names}} dzwoni do ciebie",
+      "call_missed": "Nieodebrane połączenie: {{names}}",
       "issue_assigned_one": "Zadanie dla ciebie",
       "issue_assigned_few": "Zadania dla ciebie",
       "issue_assigned_many": "Zadania dla ciebie",
@@ -1842,7 +1844,7 @@
     "open": "Otwórz",
     "clear": {
       "title": "Nic na ciebie nie czeka",
-      "text": "Gdy agent będzie cię potrzebował, najpierw zobaczysz to tutaj."
+      "text": "Zespół działa dalej sam"
     },
     "next": {
       "title": "Następne: {{name}}",
