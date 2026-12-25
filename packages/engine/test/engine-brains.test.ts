@@ -1377,7 +1377,8 @@ test("Continuar on an answer its computer cut off goes on from it, once, told wh
   f = await setup({ reply: () => ({ chunks: ["Respondi pela API."] }) });
   await computerAgent(f);
   const { brain, seen } = scriptedComputerBrain(async function* (n) {
-    if (n > 0) {
+    // Sent on once by itself, it stops again: then it is the person's to continue.
+    if (n > 1) {
       yield { type: "done", text: "Go is installed." };
       return;
     }
@@ -1405,10 +1406,10 @@ test("Continuar on an answer its computer cut off goes on from it, once, told wh
   const after = await timeline(f);
   expect(after.find((m) => m.id === cut?.id)?.meta.brainInterrupted).toMatchObject({ continuedRunId: runId });
   expect(after.at(-1)?.body).toContain("Go is installed.");
-  expect(seen).toHaveLength(2);
-  expect(seen[1]?.trigger).toContain("asked you to continue from where you stopped");
-  expect(seen[1]?.trigger).toContain("Already run, don't repeat what they did: Bash.");
-  expect(seen[1]?.trigger).toContain("I'm installing it now.");
+  expect(seen).toHaveLength(3);
+  expect(seen[2]?.trigger).toContain("asked you to continue from where you stopped");
+  expect(seen[2]?.trigger).toContain("Already run, don't repeat what they did: Bash.");
+  expect(seen[2]?.trigger).toContain("I'm installing it now.");
   // An answer that ended well has nothing to go on with.
   await expect(continueRun(deps, f.owner.id, f.org.id, runId)).rejects.toMatchObject({ code: "run.not_continuable" });
 });

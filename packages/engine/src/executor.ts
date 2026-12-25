@@ -1146,20 +1146,23 @@ export interface Transcript {
    * `prompt`: what the interrupted turn was asked; `drops`: how many times this run was cut off after its turn said or
    * did something; `early`: cut before that, with nothing to redo (`MAX_EARLY_COMPUTER_DROPS`); `cause`: `restart`
    * when our server stopped in the middle of the turn, not the computer; `plan_limit` when the
-   * plan refused the rest of the turn (never one of the computer's drops).
+   * plan refused the rest of the turn, `crash` when its CLI stopped halfway (neither one of the computer's drops).
    */
   interruptedTurn?: {
     prompt: string;
     executed: string[];
     drops: number;
     early?: number;
-    cause?: "restart" | "plan_limit";
+    cause?: "restart" | "plan_limit" | "crash";
   };
   /**
-   * A routine's run whose computer turn stopped with an error after tools ran was sent on once in its session, as a
-   * dropped computer's turn is: a second such end fails it silently, as every background run's failure (ADR 0053 §5).
+   * The run's one try to go on by itself is spent: its computer turn stopped with an error after tools ran and was sent
+   * on in its session. A second such end posts what it did, with Continuar (a background run fails silently, ADR 0053
+   * §5). Any run's, not only a routine's: the name is the stored key.
    */
   routineResumed?: true;
+  /** What that stopped turn had said since its last call: posted if the turn sent on ends before it does anything. */
+  cutSaid?: string;
   /** What the computer brain's turn under way was asked: a turn cut by a crash is sent again with it. */
   turnPrompt?: string;
   /**
@@ -1322,6 +1325,11 @@ const RECOVERY_FAILURES: ReadonlySet<string> = new Set(["runner_error", "runner_
  * until it runs: long work (ADR 0121) wakes through agent turns, and a dropped turn could end it halfway.
  */
 export const COMPUTER_BUSY_RETRY_MS = 15_000;
+/**
+ * The CLIs whose runner says each call of their own as it starts (`tool_started`). With any other, nobody knows what a
+ * turn that stopped was in the middle of.
+ */
+const TELLS_EVERY_START: ReadonlySet<BrainKind> = new Set(["claude_code", "grok"]);
 /** How often parked work asked out loud, ready to go on, looks whether the agent's other work for that call is over. */
 const CALL_TURN_RETRY_MS = 3_000;
 /**
@@ -1350,7 +1358,9 @@ export function interruptedTurnPrompt(
       ? "the server restarted (a restart on our side, not your computer)"
       : t.cause === "plan_limit"
         ? "the plan's usage limit was reached"
-        : "the computer disconnected";
+        : t.cause === "crash"
+          ? "your program stopped before finishing"
+          : "the computer disconnected";
   const list = (lines: string[]) => lines.map((line) => `- ${line}`).join("\n");
   return [
     `Your previous turn was cut off because ${why}.${done} Pick up where you left off and finish it. What you were asked:`,
@@ -4694,6 +4704,20 @@ async function executeRunInner(
       .set({ transcript: storedTranscript(t), updatedAt: new Date() })
       .where(and(eq(agentRuns.id, run.id), eq(agentRuns.status, "running")));
   };
+  /** The calls since `fromSeq` nobody recorded an end of, with the CLI's own (`own`), which no step names. */
+  const openSince = async (fromSeq: number, own: Iterable<string>) => {
+    const steps = await db
+      .select({
+        kind: schema.agentRunSteps.kind,
+        data: schema.agentRunSteps.data,
+        at: schema.agentRunSteps.createdAt,
+      })
+      .from(schema.agentRunSteps)
+      .where(and(eq(schema.agentRunSteps.runId, run.id), sql`${schema.agentRunSteps.seq} > ${fromSeq}`))
+      .orderBy(desc(schema.agentRunSteps.seq))
+      .limit(500);
+    return [...new Set([...unansweredCalls(steps, true).map((c) => c.name), ...own])];
+  };
   /**
    * This server stops and its cancel ended the turn on the computer (one that can't hand a turn over): sent again as a
    * turn cut by a restart, told what ran in it and which calls nobody recorded an end of. The request itself again
@@ -4707,17 +4731,7 @@ async function executeRunInner(
     said: string;
   }) => {
     const executed = (await executedSince(db, run.id, cut.fromSeq, cut.reported)).map((c) => c.label);
-    const steps = await db
-      .select({
-        kind: schema.agentRunSteps.kind,
-        data: schema.agentRunSteps.data,
-        at: schema.agentRunSteps.createdAt,
-      })
-      .from(schema.agentRunSteps)
-      .where(and(eq(schema.agentRunSteps.runId, run.id), sql`${schema.agentRunSteps.seq} > ${cut.fromSeq}`))
-      .orderBy(desc(schema.agentRunSteps.seq))
-      .limit(500);
-    const open = [...new Set([...unansweredCalls(steps, true).map((c) => c.name), ...cut.open])];
+    const open = await openSince(cut.fromSeq, cut.open);
     if (executed.length === 0 && open.length === 0 && !cut.said) return;
     const t = transcript as Transcript;
     const prev = t.interruptedTurn;
@@ -6163,8 +6177,8 @@ async function executeRunInner(
   };
 
   /**
-   * A computer brain failed mid-turn after tools already ran (ADR 0032 §5):
-   * nothing may redo them. What it said after its
+   * A computer brain failed mid-turn after tools already ran (ADR 0032 §5) and can't go on by itself
+   * (`routineResumed`): nothing may redo them. What it said after its
    * last call (`lastText`), and which tools it used, are posted
    * (`meta.brainInterrupted`, the app adds the note in the person's
    * language) and the run ends there.
@@ -7682,7 +7696,8 @@ async function executeRunInner(
           .catch(() => {});
         // Tools already ran in this computer turn (their side effects happened; they aren't in the
         // transcript): no retried job may redo the turn from scratch,
-        // they would run them again. Post what the brain said and what it did instead, and end the run there.
+        // they would run them again. Its session goes on with it, once; else what the brain said and did is posted
+        // and the run ends there.
         if (turnPlan.kind !== "model") {
           const executed = await executedSince(db, run.id, turnStepSeq, executedNow);
           // A full disk there fails every turn the same way, a wait for the computer included: only freeing space helps.
@@ -7779,7 +7794,8 @@ async function executeRunInner(
             const fresh = Bun.randomUUIDv7();
             await db.update(agentRuns).set({ brainSessionId: fresh }).where(eq(agentRuns.id, run.id));
             if (!transcript.contextFull) {
-              cutTurnRan = [...new Set([...cutTurnRan, ...executed.map((c) => c.label)])];
+              const before = transcript.interruptedTurn?.executed ?? [];
+              cutTurnRan = [...new Set([...cutTurnRan, ...before, ...executed.map((c) => c.label)])];
               transcript.contextFull = [...new Set(await doneInRun())].slice(-60);
               delete transcript.interruptedTurn;
               plan = { ...plan, session: { ...plan.session, id: fresh, resume: false } };
@@ -7836,16 +7852,58 @@ async function executeRunInner(
           // The right hand's CLI killed at a tool of its own (ADR 0137 §4): nothing of that turn is posted, only its
           // DM's line (`brainUnavailable`), whatever it did through the bridge before.
           const killed = isRightHand(agent) && error instanceof BrainFailure && error.code === "tools_not_locked";
-          if (executed.length > 0 && !killed) {
+          const cut = transcript.interruptedTurn;
+          const cause = brainFailure?.cause;
+          // Sent on once already and stopped again before it did anything: its first turn's work still stands. A
+          // provider or a network that is down for now is waited out below instead.
+          const stoppedAgain =
+            transcript.routineResumed === true &&
+            cut !== undefined &&
+            error instanceof BrainFailure &&
+            !UNAVAILABLE_CODES.has(error.code) &&
+            cause !== "network" &&
+            cause !== "provider_transient";
+          if ((executed.length > 0 || stoppedAgain) && !killed) {
             const failure =
               error instanceof BrainFailure
                 ? { code: error.code, message: error.message }
                 : { code: "brain_failed", message: error instanceof Error ? error.message : String(error) };
-            const names = [...new Set(executed.map((c) => c.name))];
-            // Nobody asks a routine's run again: cut once, it goes on in its session like a dropped computer's turn
-            // (a runner still holding the turn hands it over, its calls wait meanwhile on `bridge.reconnecting`).
-            if (machineId && run.background && !transcript.routineResumed && (await routineOfRun(db, run))) {
+            const names = [
+              ...new Set([
+                ...(cut?.executed ?? []).map((label) => label.split(" (")[0] ?? label),
+                ...executed.map((c) => c.name),
+              ]),
+            ];
+            const mayGoOn =
+              plan.session &&
+              executed.length > 0 &&
+              !transcript.routineResumed &&
+              !transcript.scriptAsked &&
+              !contextFull(failure.message) &&
+              !modelUnavailable({ message: failure.message, ...(cause ? { cause } : {}) });
+            const open = mayGoOn ? await openSince(turnStepSeq, ownOpen.values()) : [];
+            // Cut once, it goes on in its session. Not where a call may have taken effect with nobody knowing (one in
+            // flight, a subagent still at work): a person decides that, except for a routine's run, which nobody would
+            // ask again. A computer or a sign-in that refuses isn't a crash: another try changes nothing.
+            const goesOn =
+              mayGoOn &&
+              ((open.length === 0 &&
+                working.size === 0 &&
+                TELLS_EVERY_START.has(turnPlan.kind) &&
+                !(error instanceof BrainFailure && UNAVAILABLE_CODES.has(error.code))) ||
+                (run.background && (await routineOfRun(db, run)) !== null));
+            if (goesOn && plan.session) {
+              const asked = cut?.prompt ?? prompt;
               transcript.routineResumed = true;
+              transcript.cutSaid = deltas.lastText();
+              transcript.interruptedTurn = {
+                prompt: open.length > 0 ? `${asked}\n\n${outcomeUnknown(open)}` : asked,
+                executed: [...new Set([...(cut?.executed ?? []), ...executed.map((c) => c.label)])],
+                drops: cut?.drops ?? 0,
+                ...(cut?.early ? { early: cut.early } : {}),
+                cause: "crash",
+              };
+              await saveTranscript(db, transcript);
               await addRunStep(db, run, "error", {
                 reason: "brain_interrupted",
                 code: failure.code,
@@ -7853,10 +7911,17 @@ async function executeRunInner(
                 executed: names,
                 resumed: true,
               });
-              const labels = executed.map((c) => c.label);
-              return waitForDroppedComputer(turnPlan.kind, machineId, prompt, labels, false, false);
+              plan = { ...plan, session: { ...plan.session, resume: true } };
+              nextPrompt = interruptedTurnPrompt(
+                transcript.interruptedTurn,
+                null,
+                await cutTurnContext(db, run).catch(() => null),
+              );
+              carried = nextPrompt;
+              continue;
             }
-            return interruptedAfterTools(turnPlan.kind, failure, names, deltas.lastText());
+            const said = deltas.lastText() || (executed.length === 0 ? (transcript.cutSaid ?? "") : "");
+            return interruptedAfterTools(turnPlan.kind, failure, names, said);
           }
         }
         // No internet for its computer (ADR 0237, amended 2026-12-10): the computer it borrows from carries nothing,
@@ -9807,7 +9872,7 @@ async function turnStartSeq(db: Executor, runId: string): Promise<number> {
     .where(
       and(
         eq(schema.agentRunSteps.runId, runId),
-        sql`(${kind} = 'model_call' or (${kind} = 'error' and ${data}->>'reason' in ('recovered', 'brain_dropped', 'usage_wait')))`,
+        sql`(${kind} = 'model_call' or (${kind} = 'error' and ${data}->>'reason' in ('recovered', 'brain_dropped', 'brain_interrupted', 'usage_wait')))`,
       ),
     );
   return Number(row?.seq ?? 0);

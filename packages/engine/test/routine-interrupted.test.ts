@@ -111,3 +111,15 @@ test("cut again after its one retry, the firing fails and nothing is posted (ADR
   expect([firing?.status, firing?.code]).toEqual(["failed", "runner_error"]);
   expect(lines).toHaveLength(0);
 });
+
+test("a call with no recorded end doesn't stop a routine's run: it goes on, told to check that call first", async () => {
+  const { run, seen } = await scene((n) =>
+    n === 0
+      ? [{ type: "tool_started", id: "b-0", name: "WebFetch" }, ...cut("b-1")]
+      : [{ type: "done", text: "Done." }],
+  );
+
+  expect(run?.status).toBe("done");
+  expect(seen).toHaveLength(2);
+  expect(seen[1]?.trigger).toContain("no result recorded: WebFetch. Each may or may not have taken effect");
+});

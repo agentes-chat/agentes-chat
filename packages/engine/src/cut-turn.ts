@@ -2,7 +2,7 @@
 export type Step = { kind: string; data: Record<string, unknown>; at: Date };
 
 /** The errors a computer turn cut short leaves, sent again after: the run is past what it had open. */
-const TURN_CUT = new Set<unknown>(["brain_dropped", "usage_wait"]);
+const TURN_CUT = new Set<unknown>(["brain_dropped", "brain_interrupted", "usage_wait"]);
 
 /**
  * The run's calls with no result (its steps, newest first). `passed`: its unfinished turn went past the call, which may
