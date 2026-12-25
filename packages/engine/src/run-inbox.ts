@@ -30,6 +30,7 @@ import { publishChannelEvent } from "./events";
 import { cutText } from "./format";
 import type { Message } from "./messages";
 import { callAskOf } from "./notices";
+import { readThreadOf } from "./outsider";
 import { stripSentinel } from "./reply-policy";
 import { isMailRoomKey } from "./routine-brief";
 import { holdsMessages } from "./run-hold";
@@ -627,7 +628,7 @@ export async function whileHeld(
     .where(and(eq(agentRunSteps.runId, run.id), sql`not (${agentRunSteps.data} ? 'redispatchedMessageIds')`));
   if (!paused?.at) return null;
   const since = new Date(paused.at);
-  const threadId = replyThreadOf(run);
+  const threadId = await readThreadOf(db, run);
   const rows = await db
     .select({
       id: messages.id,

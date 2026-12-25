@@ -101,3 +101,14 @@ on the way jumped to minutes, as if it had been thinking all along.
   listens to a conversation only while it is open). A row made from the read counts from `workingMs`; a server from
   before it gives only the first start, as before.
 - `startedAt` on a live row still places it in the timeline, and a read of the server still corrects it.
+
+## Addendum 2026-12-25: an agent outside the channel, asked once
+
+§1 resolves an @mention to agents of the channel only. A person's message may now also ask agents that aren't in it ("Ask once", `askOnce` on the post): each gets a run for that message, answers in the channel and never becomes a member. The next message needs a new ask.
+
+- **Who:** only a person who could add that agent to that channel (`requirePlacesAgent`), and only in a channel: not in a DM, nor in a task's, a file's or a code session's conversation, where a mention admits an agent by its own rules. The agent's own audience still holds.
+- **What it reads:** the message and its thread. Nothing else of the channel: not its earlier or later messages, topic, members, files, summaries, memory kept there, the agents' work there, or the range a thread was made from. No later message of the main timeline reaches its run, but a reply under the message does while it works. It thinks in a session of its own.
+- **Told by membership, not by the message** (`askedFromOutside`, `outsider.ts`): a retry, Continue or an answer it waited for reads as little as the first turn, and so does the run of an agent taken out of the channel while it was in line. Whatever reads a run's conversation asks `readThreadOf`, not `replyThreadOf`, which only says where it answers.
+- **Nothing that comes back later:** the end of a computer task, a follow-up or another agent's answer reaches an agent in a run of its own. That run wouldn't start for one outside the channel (`eligibleChannelAgents`), or would read the news without the question it was for. So the tools that start such work aren't offered here (`comesBackLater`). An approval, a question or a secret it waits for goes on in the same run, as anywhere.
+
+The right hand is in no channel by nature and hears its name in any (ADR 0137): none of this is for it.

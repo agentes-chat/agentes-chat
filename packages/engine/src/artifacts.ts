@@ -71,6 +71,7 @@ export { tableToCsv };
 import { assertStorageRoom } from "./limits";
 import { can, getMembership, requireActiveMembership } from "./organizations";
 import { runItselfReadOutside } from "./outside";
+import { askedFromOutside } from "./outsider";
 import { markdownToPdf } from "./pdf";
 import { maySql } from "./permissions";
 import { routineCreatorOf } from "./requester";
@@ -2946,8 +2947,10 @@ export async function artifactScope(db: Database, actor: ArtifactActor, orgId: s
     if (await agentRoom(db, orgId, actor.channelId)) ownRoom = madeInRoomSql(actor.channelId);
     if (filters.requesterUserId) {
       const shared = await requesterSharedChannels(db, orgId, actor.agentId, filters.requesterUserId);
-      // A run where the agent isn't a member (the right hand, called by name) still lists that conversation.
+      // A run where the agent isn't a member (the right hand, called by name) still lists that conversation, but not
+      // one asked from outside a channel: it opens a file its thread carries by id.
       const here =
+        !(await askedFromOutside(db, { orgId, agentId: actor.agentId, channelId: actor.channelId })) &&
         (await getMembership(db, filters.requesterUserId, orgId)) &&
         (await readsWhereItLives(db, filters.requesterUserId, orgId, actor.channelId));
       visible = [...new Set([...visible, ...shared, ...(here ? [actor.channelId] : [])])];

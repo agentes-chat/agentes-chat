@@ -175,6 +175,19 @@ const SELF_WORK = new Set(["work_in_background", "post_update", "steer_work", "s
  */
 const MAIL_SELF = new Set([...SELF_WORK, "request_approval", "withdraw_request"]);
 
+/** Work whose result wakes the agent later, in a run of its own, where it was started. */
+const COMES_BACK = new Set([
+  "ask_agent",
+  "tell_agent",
+  "follow_up",
+  "work_in_background",
+  "start_task",
+  "start_coding_task",
+  "request_folder_access",
+]);
+export const comesBackLater = (tool: PolicyTool): boolean =>
+  !tool.connectionId && COMES_BACK.has(codingToolBaseName(tool.name));
+
 /** What a routine may use of `HERE`: its own resume, woken where it reports (`deliverNoticeToRun`). */
 const ROUTINE_RESUME = new Set(["follow_up", "cancel_follow_up"]);
 
