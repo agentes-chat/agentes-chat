@@ -441,7 +441,8 @@ export function voicesGoneStep(
   now: LinkReading,
   muted: Readonly<Record<string, boolean>>,
 ): VoicesGone {
-  if (!prev || now.arrived <= prev.arrived) return s;
+  if (!prev) return { ...s, off: muted };
+  if (now.arrived <= prev.arrived) return s;
   const counts = stuckStep(s.counts, prev, now, "heard");
   const flowed: Record<string, boolean> = {};
   for (const [id, off] of Object.entries(muted)) {
