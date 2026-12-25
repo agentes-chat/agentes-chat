@@ -26,6 +26,7 @@ import { type HeaderAction, useHeaderActionOptions } from "./headerActions";
 import { LargeTitleHead, useLargeTitleScroll } from "./LargeTitleHead";
 import { ListGlide, useListGlide } from "./list-glide";
 import { useScrollUnderPushedOptions } from "./navigation";
+import { type Grows, nearsEnd } from "./near-end";
 import { PullDown, PulledContent, type PulledPage, useBouncePull, useFinger, usePulledPage } from "./PullDown";
 import { PullOrbit } from "./PullOrbit";
 import { ReadableColumn, usePane, usePaneHeader } from "./pane";
@@ -109,10 +110,10 @@ export interface LargeTitleScreenProps {
    */
   shows?: string;
   /**
-   * A list that holds a few rows and takes some more (`more`) each time its end comes near (`NEAR_END`): asked once for
-   * each length it has, and again when it is another list (`of`). Used with `drawnTitle`.
+   * A list that holds a few rows and takes some more (`more`) each time its end comes near (`nearsEnd`): asked once
+   * for each length it has, and again when it is another list (`of`). Used with `drawnTitle`.
    */
-  grows?: { of: string; more: () => void };
+  grows?: Grows;
   /**
    * Drawn fixed over the screen's foot, under the bar's band and the tab foot, never scrolling: what shows as the list
    * is pulled past its end (Conversas: the team peeking up from behind the tab bar) or what is out of view in it, handed
@@ -611,9 +612,6 @@ function BarGround({ y, bar, color }: { y: SharedValue<number>; bar: number; col
   );
 }
 
-/** How much of the list is left under the screen when its end counts as near, in screens: read ahead of a fling. */
-const NEAR_END = 1.5;
-
 /** Another list in the same place (`of`) starts at its top, `rest` over it, with nothing seen to scroll. */
 function useStartsOver(list: AnimatedRef<Animated.ScrollView>, rest: number, of: string | undefined) {
   const shown = useRef(of);
@@ -671,9 +669,7 @@ function useNearEnd(y: SharedValue<number>, grows: LargeTitleScreenProps["grows"
   useAnimatedReaction(
     () => {
       const length = content.get();
-      const tall = screen.get();
-      const near = length > 0 && tall > 0 && length - y.get() - tall < tall * NEAR_END;
-      return near && length !== told.get() ? length : 0;
+      return nearsEnd(y.get(), screen.get(), length) && length !== told.get() ? length : 0;
     },
     (length) => {
       if (length === 0) return;
