@@ -25,6 +25,7 @@ import { sha256 } from "../crypto";
 import { dmReads, markChannelRead, markChannelUnread, openDm, setChannelMuted } from "../dms";
 import { ConflictError, ValidationError } from "../errors";
 import { channelMembersDetail, updateChannel } from "../management";
+import { appWordsMeta } from "../message-origin";
 import { listMembers, requirePermission } from "../organizations";
 import { CHANNEL_KEYS } from "../permissions";
 import { listPins, pinMessage, unpinMessage } from "../pins";
