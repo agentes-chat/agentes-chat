@@ -8,7 +8,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { Stack, useIsFocused, useNavigation } from "expo-router";
 import { Fragment, type ReactNode, useCallback, useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { BackHandler, Platform } from "react-native";
+import { Platform } from "react-native";
 import Animated, { type SharedValue, useAnimatedStyle } from "react-native-reanimated";
 import { frameClock } from "@/agent/clock";
 import { afterLaunch } from "@/lib/after-launch";
@@ -51,6 +51,7 @@ import { useOpenDm } from "../new/useOpenDm";
 import { useMachineOutages } from "../outages/queries";
 import { RightHandAsk } from "../right-hand/Pin";
 import { teamArrivals } from "../right-hand/team-arrivals";
+import { BackClears } from "../shared/BackClears";
 import { FirstUse } from "../shared/FirstUse";
 import { useDirectory, useMeId, useOrgId, usePullRefresh } from "../shared/hooks";
 import { ChannelTile } from "../shared/parts";
@@ -197,19 +198,7 @@ const SPLIT_OPTIONS = { headerShown: false };
 const LIST_OPTIONS = { headerShown: true };
 
 /** Losing focus stops the poll and idle preparation without redrawing Home's rows. */
-function HomeFocus({
-  onFresh,
-  recent,
-  filtered,
-  onWhole,
-}: {
-  onFresh: (keys: ReadonlySet<string>) => void;
-  recent: string;
-  /** The list shows only some of the conversations. */
-  filtered: boolean;
-  /** Shows them all again. */
-  onWhole: () => void;
-}) {
+function HomeFocus({ onFresh, recent }: { onFresh: (keys: ReadonlySet<string>) => void; recent: string }) {
   const orgId = useOrgId();
   const qc = useQueryClient();
   const focused = useIsFocused();
@@ -248,15 +237,6 @@ function HomeFocus({
       cancel();
     };
   }, [focused, recent, orgId, qc, t, language, myHandle, names]);
-  // Android's back takes the whole list back before it leaves the app, as messaging apps there do.
-  useEffect(() => {
-    if (!focused || !filtered) return;
-    const sub = BackHandler.addEventListener("hardwareBackPress", () => {
-      onWhole();
-      return true;
-    });
-    return () => sub.remove();
-  }, [focused, filtered, onWhole]);
   // What the person chose to open when the app starts goes over Conversas, once (ADR 0108).
   useOpenStart(focused);
   // A team just made from Lodi's card: its conversations come in once, the next time Conversas shows.
@@ -637,8 +617,6 @@ function Home() {
     >
       <HomeFocus
         onFresh={setFresh}
-        filtered={filter !== "all"}
-        onWhole={showAll}
         recent={
           !opener
             ? recent
@@ -649,6 +627,7 @@ function Home() {
             : ""
         }
       />
+      <BackClears filtered={filter !== "all"} onWhole={showAll} />
       {opener ? <OpenFirstChat channelId={first?.channelId ?? null} threadId={first?.threadId ?? null} /> : null}
       {/* Being deleted, its line comes first and alone: its work stopped, nothing else is news (ADR 0088 §7). */}
       {org?.deletion ? <DeletingNotice /> : <HomeNotices />}

@@ -479,6 +479,19 @@ export function useNextPage(list: PagedList) {
   return { ask, asking: waiting || list.isFetchingNextPage };
 }
 
+/**
+ * How many rows of a long list are drawn (`rows`): about a screen of them as it opens, and as many more each time its
+ * end comes near (`more`), behind whatever the finger is doing. Another list (`of`) starts over.
+ */
+export function useGrowingList(of: string, first: number): { rows: number; more: () => void } {
+  const [held, setHeld] = useState({ of, rows: first });
+  const more = useCallback(
+    () => startTransition(() => setHeld((was) => ({ of, rows: (was.of === of ? was.rows : first) + first }))),
+    [of, first],
+  );
+  return { rows: held.of === of ? held.rows : first, more };
+}
+
 /** Reads a list again each time its screen shows again (a screen over it closed), not as it first opens. */
 export function useRefetchOnReturn(refetch: () => Promise<unknown>) {
   const opened = useRef(false);

@@ -1,8 +1,6 @@
 import { useTranslation } from "react-i18next";
-import { StyleSheet, View } from "react-native";
-import { EmptyState, type RowMenuItem } from "@/ui";
-import { SPACE } from "@/ui/rhythm";
-import { useEmptyLook } from "../shared/FirstUse";
+import type { RowMenuItem } from "@/ui";
+import { NoneHere } from "../shared/FirstUse";
 import { PlaceFilters } from "../shared/PlaceFilters";
 import { LIST_FILTERS, type ListFilter } from "./filter";
 
@@ -34,22 +32,8 @@ export function ListFilters({
   );
 }
 
-/** What the list says when a filter keeps none: all is read, or nothing waits. The words over it are the way back. */
+/** What the list says when a filter keeps none: all is read, or nothing waits. */
 export function NoneLeft({ filter }: { filter: Exclude<ListFilter, "all"> }) {
   const { t } = useTranslation();
-  const look = useEmptyLook();
-  return (
-    <View style={styles.none}>
-      <EmptyState
-        size="panel"
-        agent={look}
-        mood="deal"
-        title={t(filter === "unread" ? "mobile.chats.filter.noUnread" : "mobile.chats.filter.noWaiting")}
-      />
-    </View>
-  );
+  return <NoneHere title={t(filter === "unread" ? "mobile.chats.filter.noUnread" : "mobile.chats.filter.noWaiting")} />;
 }
-
-const styles = StyleSheet.create({
-  none: { paddingTop: SPACE[6] },
-});

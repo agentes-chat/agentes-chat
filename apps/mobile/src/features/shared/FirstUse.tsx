@@ -3,8 +3,10 @@ import { rightHandOf } from "@agenteschat/client/lib/right-hand";
 import { isPersonal } from "@agenteschat/client/lib/workspace-mode";
 import type { StickerLook, StickerMood } from "@agenteschat/ui/agent/stickers";
 import { useTranslation } from "react-i18next";
+import { StyleSheet, View } from "react-native";
 import { useOrgMaybe } from "@/providers/org";
 import { Button, EmptyState, type EmptyStateProps, type IconName } from "@/ui";
+import { SPACE } from "@/ui/rhythm";
 import { type EmptyPlace, firstUseCopy, loadFailure } from "./first-use";
 import { useDirectory } from "./hooks";
 import { agentLook } from "./logic";
@@ -86,6 +88,20 @@ export function NoResults({
     />
   );
 }
+
+/** A place's list when the word chosen over it (`PlaceFilters`) keeps nothing. That word is the way back: no button. */
+export function NoneHere({ title, subtitle }: { title: string; subtitle?: string }) {
+  const look = useEmptyLook();
+  return (
+    <View style={styles.none}>
+      <EmptyState size="panel" agent={look} mood="deal" title={title} {...(subtitle ? { subtitle } : {})} />
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  none: { paddingTop: SPACE[6] },
+});
 
 /** A search that names nothing: what was typed, and the way to clear it. */
 export function NoMatch({ q, onClear }: { q: string; onClear: () => void }) {
