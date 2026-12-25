@@ -43,8 +43,18 @@ afterEach(async () => {
   await current?.f.close();
 });
 
-const { agentMailItems, agentScopes, approvals, artifacts, channels, contextItems, issues, messages, searchDocuments } =
-  schema;
+const {
+  agentMailItems,
+  agentRuns,
+  agentScopes,
+  approvals,
+  artifacts,
+  channels,
+  contextItems,
+  issues,
+  messages,
+  searchDocuments,
+} = schema;
 const LEVELS = ["risky", "always", "never"] as const satisfies readonly ApprovalsLevel[];
 const OPEN_READS = [
   "list_artifacts",
@@ -134,6 +144,14 @@ async function holds(ctx: ToolContext) {
   if (!mailFed(authority)) throw new Error("no email's run");
   return holdsInside(w.f.db, ctx, authority.mail);
 }
+/** The run of the owner's message to the agent, in a channel or (`dm`) in their own conversation. */
+async function inChat(dm = false) {
+  const { f } = w;
+  const channel = dm ? await openPersonAgentDm(f.db, f.org.id, f.owner.id, f.agent.id) : f.general;
+  const { id } = await postPersonMessage(f, f.owner.id, f.org.id, channel.id, { body: "@dev look" });
+  const [run] = await f.db.select().from(agentRuns).where(eq(agentRuns.triggerMessageId, id));
+  return w.contextOf(run?.id);
+}
 const reply = (ctx: ToolContext, email_id: string) =>
   w.call(ctx, "mail_own_reply", { email_id, body: `At nine. ${crypto.randomUUID()}` });
 
@@ -161,7 +179,7 @@ async function things(room: string): Promise<Things> {
   const owner = { type: "person", userId: f.owner.id } as const;
   const closed = await createChannel(db, f.owner.id, orgId, { name: "board-secrets", visibility: "private" });
   await addChannelMember(db, f.owner.id, orgId, closed.id, { agentId: f.agent.id });
-  const dm = (await openPersonAgentDm(db, f.owner.id, orgId, f.agent.id)).id;
+  const dm = (await openPersonAgentDm(db, orgId, f.owner.id, f.agent.id)).id;
   /** Where each lives: a public channel the agent is in, a private one, a DM, the email's own room. */
   const places = { openPublic: f.general.id, keptPrivate: closed.id, keptDm: dm, keptRoom: room };
   const out: Things = { wiki: {}, task: {}, file: {}, memory: {}, message: {}, numbers: {} };
@@ -240,7 +258,7 @@ async function things(room: string): Promise<Things> {
   await memory("keptOwn", { agentId: f.agent.id, scopeType: "agent", scopeId: f.agent.id });
   await memory("keptByAgent", { createdByKind: "agent", createdById: f.agent.id });
   await memory("keptPerson", { scopeType: "person", scopeId: f.owner.id, kind: "preference" });
-  await memory("keptSummary", { kind: "summary" as never });
+  await memory("keptSummary", { kind: "thread_summary" });
   await memory("keptArchived");
   await db
     .update(contextItems)
@@ -276,9 +294,12 @@ async function things(room: string): Promise<Things> {
   return out;
 }
 
-/** What every thing of `kept` left out of an answer looks like: neither its words nor its title. */
-function expectOnlyOpen(text: string, kept: Kept) {
-  for (const label of hidden(kept)) expect(text).not.toContain(label);
+/** Nothing of `kept` that isn't every member's: neither its words, its title nor its id. `asked`: the id it was given. */
+function expectOnlyOpen(text: string, kept: Kept, asked?: string) {
+  for (const label of hidden(kept)) {
+    expect(text).not.toContain(label);
+    if (kept[label] !== asked) expect(text).not.toContain(kept[label] ?? "");
+  }
   expect(text).not.toContain("board-secrets");
 }
 
@@ -319,7 +340,7 @@ describe("each read answers with what every member may read, and nothing else", 
         if (label.startsWith("open")) expect(got.text).toContain(say(label));
         // One it may not read is one that isn't there.
         else expect(got).toEqual(await w.call(ctx, "read_wiki_page", { page: "Nowhere" }));
-        expectOnlyOpen(got.text, wiki);
+        expectOnlyOpen(got.text, wiki, id);
       }
   });
 
@@ -352,7 +373,7 @@ describe("each read answers with what every member may read, and nothing else", 
         expect(got.asked).toBe(false);
         if (label.startsWith("open")) expect(got.text).toContain(say(label));
         else expect(got.text).toBe(missing.text.replace("#999", issue));
-        expectOnlyOpen(got.text, task);
+        expectOnlyOpen(got.text, task, issue);
         expect(got.text).not.toContain("keptComment");
         expect(got.text).not.toContain("Comes after");
       }
@@ -410,7 +431,7 @@ describe("each read answers with what every member may read, and nothing else", 
         expect([name, mode, got.asked]).toEqual([name, mode, mode !== "everyone"]);
         if (mode === "everyone") expect(got).toMatchObject({ isError: false, text: expect.stringContaining(title) });
       }
-      const input = name === "read_document" ? { file: "nothing" } : {};
+      const input = name === "read_document" ? { file: "x".repeat(36) } : {};
       expect((await w.call(ctx, name, input)).asked).toBe(true);
     }
   });
@@ -419,6 +440,9 @@ describe("each read answers with what every member may read, and nothing else", 
     await world();
     const { ctx } = await stranger();
     const all = await things(ctx.channelId);
+    // Its own work in another conversation, which it finds again when a person asks.
+    await w.call(await inChat(), "read_some", { id: `${WORD} keptStep` });
+    expect((await w.call(await inChat(true), "search_context", { query: WORD })).text).toContain("keptStep");
     const kinds = [
       ["wiki", all.wiki],
       ["issue", all.task],
@@ -441,8 +465,7 @@ describe("each read answers with what every member may read, and nothing else", 
       expect(got).toMatchObject({ asked: false, isError: false });
       expect(got.text).toContain("open");
       for (const [, of] of kinds) expectOnlyOpen(got.text, of);
-      // Its own calls above: it said the word in each.
-      expect(got.text).not.toContain("your earlier step");
+      expect(got.text).not.toContain("keptStep");
     }
     for (const asked of [["action"], ["message", "action"]])
       expect((await w.call(ctx, "search_context", { query: WORD, kinds: asked })).asked).toBe(true);
@@ -480,6 +503,37 @@ describe("each read answers with what every member may read, and nothing else", 
   });
 });
 
+test("a read keeps to what every member may read whoever is behind the run", async () => {
+  await world();
+  const { ctx } = await stranger();
+  const all = await things(ctx.channelId);
+  const hers = await inChat(true);
+  const tools = new Map(((await w.f.tools?.list(hers)) ?? []).map((t) => [t.name, t]));
+  const text = async (name: string, input: Record<string, unknown>, everyMember?: true) =>
+    (await tools.get(name)?.execute(input, { ...hers, everyMember }))?.content ?? "";
+  for (const [name, input, kept] of [
+    ["list_wiki_pages", {}, all.wiki],
+    ["search_wiki", { query: WORD }, all.wiki],
+    ["list_issues", {}, all.task],
+    ["list_artifacts", {}, all.file],
+    ["search_context", { query: WORD, kinds: ["wiki"], limit: 20 }, all.wiki],
+    ["search_context", { query: WORD, kinds: ["context_item"], limit: 20 }, all.memory],
+    ["search_context", { query: WORD, kinds: ["message"], limit: 20 }, all.message],
+  ] as const) {
+    // In her own conversation with the agent it reads her more.
+    expect([name, await text(name, input)]).toEqual([name, expect.stringContaining("kept")]);
+    expectOnlyOpen(await text(name, input, true), kept);
+  }
+  for (const [name, input] of [
+    ["read_wiki_page", { page: "Page keptPerson" }],
+    ["list_issues", { issue: all.task.keptPerson }],
+    ["read_conversation", { message: all.message.keptDm }],
+  ] as const) {
+    expect(await text(name, input)).toMatch(/The harbour kept(Person|Dm) note/);
+    expect(await text(name, input, true)).not.toContain(WORD);
+  }
+});
+
 describe("what decides that a read asks nobody", () => {
   test("the tool's own mark and the call: no mark, a change or a connected app's tool asks", async () => {
     await world();
@@ -507,10 +561,7 @@ describe("what decides that a read asks nobody", () => {
     await world();
     const { f } = w;
     const hers = await w.arrives({ from: f.owner.email });
-    const message = await postPersonMessage(f, f.owner.id, f.org.id, f.general.id, { body: "@dev look" });
-    const [run] = await f.db.select().from(schema.agentRuns).where(eq(schema.agentRuns.triggerMessageId, message.id));
-    for (const runId of [hers.item.runId, run?.id]) {
-      const ctx = await w.contextOf(runId);
+    for (const ctx of [await w.contextOf(hers.item.runId), await inChat()]) {
       for (const id of ["open", "kept"]) {
         expect((await w.call({ ...ctx, everyMember: true }, "read_some", { id })).asked).toBe(false);
         expect(seen.at(-1)?.everyMember).toBeUndefined();

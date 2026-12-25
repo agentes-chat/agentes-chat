@@ -1381,6 +1381,7 @@ async function hitsForEveryone(ctx: ToolContext, hits: SearchHit[], channels: st
           i.status === "active" &&
           !i.supersededBy &&
           isTeamMemory(i) &&
+          i.scopeType !== "person" &&
           i.channelIds.every((c) => channels.includes(c)),
       )
       .map((i) => i.id),

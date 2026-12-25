@@ -68,7 +68,7 @@ import { withdrawApproval } from "../src/approvals";
 import { howToChannels } from "../src/context/items";
 import { reportRunFailure } from "../src/continuation";
 import { mailDetail } from "../src/mail/preview";
-import { cardOffers } from "../src/tools/gateway";
+import { actionHash, cardOffers } from "../src/tools/gateway";
 import { OUTSIDE_REFUSAL, outsideFed, REFUSALS, toolPolicy } from "../src/tools/run-policy";
 import { addMember, type Fixture, setup } from "./fixtures";
 import { pairMachine } from "./machine-fixtures";
@@ -1010,6 +1010,7 @@ describe("what the run reads", () => {
     } as typeof schema.issueAssignees.$inferInsert);
   }
 
+  const LOOK_FIRST = ["Reading never needs anyone's ok", "Before a task, look for how it was done before"];
   test("a stranger's prompt is a short list; a member's has what the agent knows", async () => {
     await full();
     await f.db
@@ -1023,6 +1024,7 @@ describe("what the run reads", () => {
     // Each is there to be left out: what a stranger's prompt lacks below, a member's has.
     for (const known of KEPT) expect(prompt()).toContain(known);
     expect(prompt()).toContain("from a member of this workspace");
+    for (const line of LOOK_FIRST) expect(prompt()).toContain(line);
     const [said] = await f.db
       .select()
       .from(schema.messages)
@@ -1061,6 +1063,10 @@ describe("what the run reads", () => {
     // What it wrote there is its own thinking: what was sent is in its email tools.
     expect(text).not.toContain("The blue line.");
     expect(text).toContain("It is not shown to you again when the next email comes.");
+    // A look inside has its answer wait: it is told to try without one.
+    for (const line of LOOK_FIRST) expect(text).not.toContain(line);
+    expect(text).toContain("- First try to answer from the emails, your instructions and the web. Where a rule below");
+    expect(text).toContain("Any look, even one that finds nothing, makes your answer wait for a person");
     // At "never" a stranger's calls still ask: the rules never tell it otherwise.
     expect(text).not.toContain("none of your tools waits for a person's approval");
     // Every block of the prompt is on the list: one more has to be put there on purpose.
@@ -1428,9 +1434,14 @@ describe("what the run reads", () => {
     await email(room, { memberId: f.owner.id }, secret);
     const { runId } = await email(room, {}, "Which bus stops nearby?");
     const ctx = await contextOf(runId);
-    const asked = await invoke(ctx, "read_conversation", {});
+    // Unasked it doesn't read its own room: a card for that is one an older server opened, decided since.
+    const alone = await invoke(ctx, "read_conversation", {});
+    expect(alone).toMatchObject({ type: "result", output: { isError: true } });
+    const asked = await invoke(ctx, "search_context", { query: "bus", kinds: ["action"] });
     if (asked.type !== "approval" || !f.tools) throw new Error(`not asked: ${JSON.stringify(asked)}`);
-    const read = await f.tools.executeApproved(ctx, { ...asked.approval, status: "approved" });
+    const action = { tool: "read_conversation", scope: "context:read", connectionId: null, params: {} };
+    const card = { ...asked.approval, ...action, actionHash: actionHash(action), status: "approved" as const };
+    const read = await f.tools.executeApproved(ctx, card);
     expect(read.content).toContain("Which bus stops nearby?");
     expect(read.content).not.toContain(secret);
   });
