@@ -35,6 +35,9 @@ const pace = (distance: number, behind: number) =>
 /** What its way is drawn with: straight lines between this many points of the curve. */
 const POINTS = 10;
 const SKIM = { most: 5, move: 620, stop: 380 };
+/** From one key of an instrument to the next a hand goes in an arc, higher the more time it has. */
+const LEAP = { least: 12, more: 26, each: 0.08 };
+const BOB = { height: 7, ms: 220 };
 const SAID = { ms: 5_000, most: 64 };
 /** One line beside a cursor. */
 const short = (text: string) =>
@@ -105,6 +108,8 @@ export function pageCursor(root: ShadowRoot, name: string, face: HTMLCanvasEleme
   let turn = 0;
   /** Ends the way it is on: there, or given up for another one. */
   let arrive: ((there: boolean) => void) | undefined;
+  /** It plays an instrument: nothing takes it from there but what its agent does itself. */
+  let plays = false;
   const stop = () => {
     turn++;
     arrive?.(false);
@@ -147,8 +152,9 @@ export function pageCursor(root: ShadowRoot, name: string, face: HTMLCanvasEleme
   /**
    * Resolves once it is there: true when it took time, in which the page may have moved on. The browser draws the way by
    * itself and whoever acts there waits for no frame: a page at work draws few, and a window behind others none.
+   * `leap`: how high it goes on its way, in pixels.
    */
-  function go(target: Goal | null, end: CursorSpot, ms: number): Promise<boolean> {
+  function go(target: Goal | null, end: CursorSpot, ms: number, leap?: number): Promise<boolean> {
     const from = glideStart(previous, end);
     if (ms <= 0) {
       put(end);
@@ -156,7 +162,14 @@ export function pageCursor(root: ShadowRoot, name: string, face: HTMLCanvasEleme
     }
     return new Promise((resolve) => {
       const start = performance.now();
-      const at = (progress: number) => glidePoint(from, end, progress, innerHeight / Math.max(1, innerWidth));
+      const at = (progress: number) => {
+        if (leap === undefined) return glidePoint(from, end, progress, innerHeight / Math.max(1, innerWidth));
+        const [far, up] = [progress * progress * (3 - 2 * progress), 4 * leap * progress * (1 - progress)];
+        return {
+          x: from.x + (end.x - from.x) * far,
+          y: from.y + (end.y - from.y) * far - up / Math.max(1, innerHeight),
+        };
+      };
       const points = Array.from({ length: POINTS + 1 }, (_, i) => ({ transform: shift(at(i / POINTS)) }));
       const way = pointer.animate(points, { duration: ms, fill: "forwards" });
       arrive = (there) => {
@@ -184,6 +197,7 @@ export function pageCursor(root: ShadowRoot, name: string, face: HTMLCanvasEleme
     layer.style.display = "block";
   }
   function rest(ms = OVER_MS) {
+    if (plays) return;
     clearTimeout(timer);
     const quiet = () => {
       pointer.classList.add("is-idle");
@@ -194,6 +208,20 @@ export function pageCursor(root: ShadowRoot, name: string, face: HTMLCanvasEleme
       mark.replaceChildren();
       timer = window.setTimeout(quiet, WORKS_MS);
     }, ms);
+  }
+  /** A click, or fingers on so many keys: a ring at each. */
+  function presses(points: (readonly [x: number, y: number])[]) {
+    if (!drawn()) return;
+    for (const [x, y] of points) {
+      const ring = document.createElement("span");
+      ring.className = "brw-cur-ring";
+      ring.style.left = `${x}px`;
+      ring.style.top = `${y}px`;
+      layer.append(ring);
+      setTimeout(() => ring.remove(), 600);
+    }
+    pointer.classList.add("is-press");
+    setTimeout(() => pointer.classList.remove("is-press"), 130);
   }
   /** On its way to where the agent acts next, with `behind` steps waiting after this one. */
   async function travel(target: Goal | null, gesture: Gesture, behind = 0): Promise<boolean> {
@@ -206,17 +234,7 @@ export function pageCursor(root: ShadowRoot, name: string, face: HTMLCanvasEleme
     const took = await go(target, end, drawn() && distance > 0.004 ? pace(distance, behind) : 0);
     // Given up for another way, which has the cursor and its clock now.
     if (turn !== mine) return took;
-    if (gesture === "click" && drawn()) {
-      const [x, y] = put(previous ?? end);
-      const ring = document.createElement("span");
-      ring.className = "brw-cur-ring";
-      ring.style.left = `${x}px`;
-      ring.style.top = `${y}px`;
-      layer.append(ring);
-      setTimeout(() => ring.remove(), 600);
-      pointer.classList.add("is-press");
-      setTimeout(() => pointer.classList.remove("is-press"), 130);
-    }
+    if (gesture === "click") presses([put(previous ?? end)]);
     if (gesture === "type" && target && !isPoint(target)) {
       const box = target.getBoundingClientRect();
       outline.style.width = `${box.width + 8}px`;
@@ -234,6 +252,7 @@ export function pageCursor(root: ShadowRoot, name: string, face: HTMLCanvasEleme
   }
   /** Stays on a control until the person decided, or where it is until its colleagues are there. */
   async function hold(target: Goal | null, gesture: Gesture) {
+    if (plays) return;
     const way = travel(target, gesture);
     const mine = turn;
     await way;
@@ -242,6 +261,7 @@ export function pageCursor(root: ShadowRoot, name: string, face: HTMLCanvasEleme
   }
   /** While its agent reads what it was just given of the page, it goes over it. */
   async function skim(targets: HTMLElement[]) {
+    if (plays) return;
     if (!drawn()) return rest();
     stop();
     // What it did before is over, a wait too, whether or not there is anything new to go over.
@@ -255,6 +275,32 @@ export function pageCursor(root: ShadowRoot, name: string, face: HTMLCanvasEleme
       if (turn === mine) await new Promise((resolve) => setTimeout(resolve, SKIM.stop));
       if (turn !== mine) return;
     }
+    rest();
+  }
+  /** To the next keys it plays, to land on them in so many milliseconds: in their middle, or on the nearer of two. */
+  function leap(keys: Point[], ms: number) {
+    const was = (previous?.x ?? 0) * innerWidth;
+    const [low, high] = keys.length === 2 ? keys : [];
+    const lower = low && high && Math.abs(low[0] - was) < Math.abs(high[0] - was);
+    const to = lower ? low : keys[keys.length >> 1];
+    const end = to && spotOf(to);
+    if (!end) return;
+    stop();
+    plays = true;
+    outline.style.opacity = "0";
+    if (mark.childElementCount || layer.style.display === "none" || pointer.classList.contains("is-idle"))
+      show("click");
+    void go(to, end, drawn() ? ms : 0, LEAP.least + Math.min(LEAP.more, ms * LEAP.each));
+  }
+  /** It counts a beat with the others, where it is. */
+  function bob() {
+    if (!drawn()) return;
+    const up = `0 ${-BOB.height}px`;
+    pointer.animate({ translate: ["0 0", up, "0 0"] }, { duration: BOB.ms, easing: "ease-out" });
+  }
+  /** It played its last note. */
+  function played() {
+    plays = false;
     rest();
   }
   /** Its own words for the others and for whoever watches, in place of its name for a moment. */
@@ -280,5 +326,5 @@ export function pageCursor(root: ShadowRoot, name: string, face: HTMLCanvasEleme
     clear();
     layer.remove();
   };
-  return { travel, carry, hold, skim, say, veil, clear, remove };
+  return { travel, carry, hold, skim, leap, presses, bob, played, say, veil, clear, remove };
 }

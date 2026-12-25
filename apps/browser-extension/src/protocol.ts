@@ -99,6 +99,8 @@ export type Message =
   | { type: "watch"; handle: string }
   /** An action that waited for a card won't happen: the agent lets go of its control. */
   | { type: "letGo"; hold: string }
+  /** The person stopped this agent: what it plays of a page's instrument stops too. */
+  | { type: "quiet"; agentId: string }
   | { type: "decide"; id: string; allow: boolean }
   | { type: "keepWatch"; watch: NewWatch }
   | { type: "endWatch"; id: string }

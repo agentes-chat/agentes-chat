@@ -3,17 +3,8 @@ import { type Point, pointOn } from "./drag";
 
 /** What a person's hand does on a page, as the events it makes there. */
 
-/**
- * A click, in its order: menus often open on the pointer and not on the click. `on`: what of the control is at the
- * point, when it isn't clicked in its middle. `more`: a key held with it. False: the page keeps the press for itself.
- */
-export function press(
-  control: HTMLElement,
-  count = 1,
-  [x, y]: Point = pointOn(control),
-  on = control,
-  more: MouseEventInit = {},
-) {
+/** A mouse at a point, for the events of one press. A click without its count reads as the keyboard's. */
+const mouse = ([x, y]: Point, count = 1, more: MouseEventInit = {}) => {
   const at = {
     ...more,
     bubbles: true,
@@ -23,10 +14,24 @@ export function press(
     clientX: x,
     clientY: y,
     button: 0,
-    // A click without its count reads as the keyboard's: a page that answered the pointer already would answer twice.
+    // A page that answered the pointer already would answer twice.
     detail: count,
   };
-  const pointer = { ...at, detail: 0, pointerId: 1, pointerType: "mouse", isPrimary: true };
+  return { at, pointer: { ...at, detail: 0, pointerId: 1, pointerType: "mouse", isPrimary: true } };
+};
+
+/**
+ * A click, in its order: menus often open on the pointer and not on the click. `on`: what of the control is at the
+ * point, when it isn't clicked in its middle. `more`: a key held with it. False: the page keeps the press for itself.
+ */
+export function press(
+  control: HTMLElement,
+  count = 1,
+  point = pointOn(control),
+  on = control,
+  more: MouseEventInit = {},
+) {
+  const { at, pointer } = mouse(point, count, more);
   // A mouse gets somewhere before it presses: some lists ignore the press of one that never moved.
   on.dispatchEvent(new PointerEvent("pointermove", pointer));
   on.dispatchEvent(new MouseEvent("mousemove", { ...at, detail: 0 }));
@@ -38,6 +43,22 @@ export function press(
   on.dispatchEvent(new PointerEvent("click", { ...pointer, detail: count }));
   if (count === 2) on.dispatchEvent(new MouseEvent("dblclick", at));
   return free;
+}
+
+/**
+ * A finger on a key of an instrument, down or up. The click comes as it goes down: a key that answers nothing else would
+ * sound as late as it is held long. It takes no focus: a page with an instrument has shortcuts of its own there.
+ */
+export function finger(key: HTMLElement, down: boolean) {
+  const { at, pointer } = mouse(pointOn(key));
+  if (down) {
+    key.dispatchEvent(new PointerEvent("pointerdown", { ...pointer, buttons: 1 }));
+    key.dispatchEvent(new MouseEvent("mousedown", { ...at, buttons: 1 }));
+    key.dispatchEvent(new PointerEvent("click", { ...pointer, detail: 1 }));
+    return;
+  }
+  key.dispatchEvent(new PointerEvent("pointerup", pointer));
+  key.dispatchEvent(new MouseEvent("mouseup", at));
 }
 
 const KEYS: Record<string, number> = {

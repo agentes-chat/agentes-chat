@@ -206,6 +206,8 @@ const RECENT_MS = 30_000;
 
 /** The control what was done says it was done to. */
 const nameIn = (did: string) => /“(.*?)”/s.exec(did)?.[1];
+/** `Bass: roots on 1 and 3, bars 1-16` is `Bass` beside a cursor. Its colleagues read it whole. */
+const partName = (part: string) => /^([^:]{2,24}): /.exec(part)?.[1] ?? part;
 
 /** `said`: words of its own, and none of what it did. `run`: the turn it was in. */
 type News = { by: string; name: string; text: string; said?: string; run?: string; at: number };
@@ -233,6 +235,8 @@ interface Work {
   passed: Map<number, Did>;
   /** Clicks its agent may name again: they are done, or are being done, and it hasn't seen that. */
   owed?: Set<string>;
+  /** It wrote music for the page, which plays that by itself (`band.ts`). */
+  plays?: boolean;
 }
 /** A click by what it names, or a switch turned on: the same one again would undo it. */
 const clickOf = ({ action, on, in: among, ref, text }: PlanStep) =>
@@ -516,6 +520,12 @@ export class Tabs {
     await inject(grant.tabId, { kind: "dismiss", ...address(grant) }, grant.documentId).catch(() => {});
   }
 
+  /** Its person stopped it: what it wrote for an instrument would go on playing by itself. */
+  async quiet(agentId: string) {
+    const mine = [...this.grants.values()].filter((g) => g.agentId === agentId);
+    await Promise.all(mine.map((g) => inject(g.tabId, { kind: "quiet", ...address(g) }, g.documentId).catch(() => {})));
+  }
+
   /** Let the person watch a shared tab or review the target of a critical action. */
   async reveal(handle: string, pending: () => boolean) {
     const grant = this.grants.get(handle);
@@ -587,7 +597,7 @@ export class Tabs {
     if (first?.agentId === agentId) {
       first.called = Date.now();
       work.handle = first.handle;
-      if (command.part) void this.begin(first.tabId, agentId, command.part);
+      if (command.part) void this.begin(first.tabId, agentId, partName(command.part));
     }
     const earlier = turn.ends;
     turn.ends = undefined;
@@ -648,6 +658,7 @@ export class Tabs {
     }));
     this.works.delete(work);
     ends.resolve(answer);
+    if (work.plays && !context.active()) await this.quiet(agentId);
     const ended = state === "done" && !answer.ok && !("hold" in answer) ? "failed" : state;
     return { answer, state: context.active() ? ended : "stopped", capture };
   }
@@ -805,6 +816,8 @@ export class Tabs {
       };
     }
     if (one.team) {
+      if (one.team === true && work.plays)
+        return { answer: success("What you wrote plays by itself, in time with the others: nobody is waited for.") };
       const grant = this.grants.get(current ?? "") ?? this.last(agentId);
       const at = grant?.agentId === agentId ? grant : undefined;
       const some = Array.isArray(one.team) ? one.team : undefined;
@@ -917,6 +930,17 @@ export class Tabs {
         const { text: at } = await inject(tabId, task, documentId);
         this.log(grant, `says “${words}”${at ? ` at “${at.slice(0, 80)}”` : ""}`, words);
         return done("Said.", words);
+      }
+      if (command.action === "play") {
+        const { text: words, tempo, beats, stop, piece = offer.run ?? offer.id, band = [] } = command;
+        const here = this.on(tabId).filter((g) => band.includes(g.agentId));
+        const bars = { piece, band: here.map((g) => g.handle), words, tempo, beats };
+        const task: PageTask = { ...(stop ? { kind: "quiet" } : { kind: "play", ...bars }), ...address(grant) };
+        const { text } = await inject(tabId, task, documentId);
+        // The others read the notes, to go with them.
+        this.log(grant, scriptLines([one]).join());
+        work.plays = !stop;
+        return done(text, nameIn(text) ?? (stop ? undefined : `${tempo} bpm`));
       }
       if ("ref" in command) {
         const { steps } = work.feed;

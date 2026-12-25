@@ -417,6 +417,9 @@ class Session {
       case "letGo":
         await this.tabs.letGo(message.hold);
         break;
+      case "quiet":
+        await this.tabs.quiet(message.agentId);
+        break;
       case "keepWatch":
         if (!this.profile?.agents.some((a) => a.id === message.watch.agentId)) throw new Problem("unavailable");
         if (!(await watcher.add(message.watch))) throw new Problem("full");

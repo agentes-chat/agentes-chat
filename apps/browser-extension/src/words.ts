@@ -178,6 +178,7 @@ const words = {
   add: ["Add to a text", "Acrescentar a um texto"],
   replace: ["Change words in a text", "Trocar palavras num texto"],
   say: ["Leave a note", "Deixar um recado"],
+  play: ["Play an instrument", "Tocar um instrumento"],
   press: ["Press a key", "Pressionar uma tecla"],
   wait: ["Wait for the page", "Esperar a página"],
   asked: ["Waiting for you", "Esperando você"],
@@ -254,6 +255,10 @@ const acts: Record<string, readonly [string, string, string, string]> = {
   add: ["Adding to", "Added to", "Escrevendo em", "Escrevi em"],
   replace: ["Changing", "Changed", "Trocando", "Troquei"],
   say: ["Telling the others", "Told the others", "Avisando os outros", "Avisei os outros"],
+  // The page plays by itself what is written for its instrument.
+  play: ["Writing", "Wrote", "Escrevendo", "Escrevi"],
+  tempo: ["Changing the tempo to", "Changed the tempo to", "Mudando o andamento para", "Mudei o andamento para"],
+  quiet: ["Stopping", "Stopped playing", "Parando", "Parei de tocar"],
   press: ["Pressing a key in", "Pressed a key in", "Apertando uma tecla em", "Apertei uma tecla em"],
   wait: ["Waiting for", "Found", "Esperando", "Encontrei"],
   screenshot: ["Capturing the page", "Captured the page", "Capturando a página", "Capturei a página"],
@@ -275,8 +280,18 @@ const kinds: [RegExp, readonly [string, string, string, string]][] = [
 const other = ["Working", "Done", "Trabalhando", "Feito"] as const;
 /** A cell of a grid that the page draws, as an agent names it: its column, then its row. */
 const CELL = /^([1-9]\d{0,2}),([1-9]\d{0,2})$/;
-export function doing(action: string, state: Activity["state"], on?: string) {
-  const target = on?.replace(CELL, pt ? "coluna $1, linha $2" : "column $1, row $2");
+/** `5-8`: which bars of a piece an agent wrote. */
+function barsSaid(bars: string) {
+  const many = bars.includes("-");
+  return `${pt ? (many ? "os compassos" : "o compasso") : many ? "bars" : "bar"} ${bars}`;
+}
+/** One verb for all an agent does with an instrument: its bars, how fast they go, and the end of its part. */
+const played = (state: Activity["state"], on?: string) =>
+  on?.endsWith("bpm") ? "tempo" : on || state !== "done" ? "play" : "quiet";
+export function doing(did: string, state: Activity["state"], on?: string) {
+  const action = did === "play" ? played(state, on) : did;
+  const target =
+    action === "play" && on ? barsSaid(on) : on?.replace(CELL, pt ? "coluna $1, linha $2" : "column $1, row $2");
   const act = acts[action] ?? kinds.find(([word]) => word.test(action))?.[1] ?? other;
   const words = act[(pt ? 2 : 0) + (state === "done" ? 1 : 0)];
   // What it says to a colleague is a sentence of its own, and not the thing it did something to.

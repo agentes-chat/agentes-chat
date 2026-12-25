@@ -70,6 +70,7 @@ async function run(
   feed?: PlanFeed,
   tell?: (answer: BrowserAnswer) => void,
   who = agent,
+  active = () => true,
 ) {
   return tabs.run({
     offer: {
@@ -84,7 +85,7 @@ async function run(
     agent: who,
     approve: async () => false,
     begin: async () => ({ domains: null }),
-    active: () => true,
+    active,
     feed,
     tell,
   });
@@ -252,4 +253,33 @@ test("a click its agent was told is still being done is done once, though its ne
   await click(["C1", "C2", "C3"]);
   await click(["C1"]);
   expect(clicked).toEqual(["C1", "C2", "C3", "C1"]);
+});
+
+test("music an agent wrote plays by itself: nobody is waited for, its colleagues read the notes, and its Stop ends it", async () => {
+  const tasks: PageTask[] = [];
+  let working = true;
+  const onPage = (task: PageTask) => {
+    tasks.push(task);
+    if (task.kind === "play" && task.words === "2: D4") working = false;
+    return { text: task.kind === "play" ? "Bars “1” play by themselves." : "Orders" };
+  };
+  fakeChrome({ id: 1, windowId: 9, active: true, status: "complete", url: page, incognito: false }, onPage);
+  const tabs = new Tabs(server, indicators, () => {});
+  const nina = { id: "agent-2", name: "Nina" };
+  const [mine, hers] = await tabs.share(1, "https://shop.example.com", [agent, nina], () => true);
+  const plan = (steps: PlanStep[], who = agent, active = () => true) =>
+    run(tabs, { action: "plan", steps }, new PlanFeed(steps), undefined, who, active);
+  // Theo is on the request too, and in no tab.
+  const band = [agent.id, nina.id, "agent-3"];
+  const plays = (text: string): PlanStep => ({ action: "play", text, tempo: 120, piece: "one", band });
+  const { answer } = await plan([plays("1: C4"), { action: "wait", text: "team", team: true }]);
+  expect(answer.text).toContain("nobody is waited for");
+  expect(tasks.find(({ kind }) => kind === "play")).toMatchObject({
+    ...{ handle: mine?.handle, words: "1: C4", tempo: 120, piece: "one" },
+    band: [mine?.handle, hers?.handle],
+  });
+  expect((await plan([{ action: "read" }], nina)).answer.text).toContain("Dev: play 1: C4");
+  expect(tasks.some(({ kind }) => kind === "quiet")).toBe(false);
+  expect((await plan([plays("2: D4")], agent, () => working)).state).toBe("stopped");
+  expect(tasks.at(-1)).toMatchObject({ kind: "quiet", handle: mine?.handle });
 });

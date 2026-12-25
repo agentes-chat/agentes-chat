@@ -7,8 +7,9 @@ import {
   ranges,
   seriesOf,
 } from "@agenteschat/adapters/browser-device";
+import { INSTRUMENT, noteName, readBars } from "@agenteschat/adapters/browser-music";
 import type { Side } from "@agenteschat/adapters/browser-script";
-
+import { Band } from "./band";
 import { type Gesture, pageCursor } from "./cursor";
 import {
   buttonsFor,
@@ -42,8 +43,9 @@ import {
 } from "./dom";
 import { drag, elementAt, type Point, pointOn } from "./drag";
 import { cellIn, type Drawing, Drawings, FLASH_MS, hearsAt, holds, middleOf } from "./drawings";
-import { choose, keyed, optionOf, press, pressEscape, slide } from "./events";
+import { choose, finger, keyed, optionOf, press, pressEscape, slide } from "./events";
 import { drawFace } from "./face";
+import { keysOf } from "./keyboard";
 import { isLong, type Listed, listed } from "./listing";
 import { mark, passages, startOf } from "./passage";
 import { beside, drawnAgain, type Entry, entryOf, fingerprint, mayBe, placed } from "./redrawn";
@@ -146,6 +148,13 @@ export type PageTask = {
   | { kind: "ahead"; steps: Coming[] }
   /** `start`: where its piece begins, before its first action. The window stays where the person left it. */
   | { kind: "say"; words?: string; ref?: string; on?: string; among?: string; start?: boolean }
+  /**
+   * Bars for the instrument on the page (`words`), or a tempo alone for what is being played. `piece`: the request they
+   * are of. `band`: the handles of those it went to.
+   */
+  | { kind: "play"; piece: string; band: string[]; words?: string; tempo?: number; beats?: number }
+  /** Its agent plays no more of what it wrote. */
+  | { kind: "quiet" }
   | { kind: "scroll"; pixels: number }
   | Act
 );
@@ -195,7 +204,7 @@ type Found = { ref: string; entry: Entry };
 type Clicked = { entry: Entry; stood: boolean; like: string };
 /** A step that was done. `clicked`: the switch that hasn't turned yet. */
 type Done = { task: Act; result: Good; clicked?: Clicked };
-type Seen = { href: string; controls: Map<string, string>; text: string[]; drawings: string[] };
+type Seen = { href: string; controls: Map<string, string>; text: string[]; drawings: string[]; instrument?: string };
 /** The cells of each drawing that held something as it was shown to an agent. */
 type Drew = Map<HTMLElement, Set<string>>;
 /** The step an agent is at, for as long as it takes. */
@@ -316,6 +325,11 @@ type PageState = {
   /** How to know a control that was clicked, or that was on, after the page drew it again. */
   entries: WeakMap<HTMLElement, Entry>;
   drawings: Drawings<Seat>;
+  /** Those that play the page's instrument, and its keys by their notes as they last stood (`at`). */
+  band: Band<Seat>;
+  keys?: { notes: Map<number, HTMLElement>; at: string };
+  /** One of them was told that the page may have no sound yet. */
+  hushed?: true;
   known?: SiteMap;
   learned: Learned[];
   /** Who moved the page last: with others at work the window doesn't jump from one to the other. */
@@ -433,6 +447,7 @@ function sharedPage(takeOver: string): PageState {
     for (const event of ["input", "change"]) document.removeEventListener(event, moved, true);
     observer.disconnect();
     telling.disconnect();
+    state.band.stop();
     for (const seat of state.seats.values()) seat.cursor.remove();
     chip.remove();
   };
@@ -478,6 +493,25 @@ function sharedPage(takeOver: string): PageState {
     wrote: new WeakMap(),
     entries: new WeakMap(),
     drawings: new Drawings(),
+    band: new Band<Seat>(
+      {
+        reach: ({ cursor }, keys, ms) => cursor.leap(onKeys(state, keys), ms),
+        strike: ({ cursor }, keys) => cursor.presses(onKeys(state, keys)),
+        key: (note, down) => {
+          const key = state.keys?.notes.get(note);
+          if (key?.isConnected) finger(key, down);
+        },
+        beat: ({ cursor }) => cursor.bob(),
+        rest: ({ cursor }) => cursor.played(),
+      },
+      {
+        now: () => performance.now(),
+        at: (time, then) => {
+          const timer = setTimeout(then, time - performance.now());
+          return () => clearTimeout(timer);
+        },
+      },
+    ),
     learned: [],
     dispose,
   };
@@ -522,6 +556,7 @@ async function answer(task: PageTask): Promise<PageResult> {
   const seat = state?.seats.get(task.handle);
   if (!state || !seat) return stale();
   if (task.kind === "hide") {
+    state.band.leaves(seat);
     state.seats.delete(task.handle);
     state.stage.actors.delete(seat.actor);
     seat.cursor.remove();
@@ -552,6 +587,10 @@ async function answer(task: PageTask): Promise<PageResult> {
       return success("", { first: unsure(state, seat, task.steps) });
     case "say":
       return speak(state, seat, task);
+    case "play":
+      return plays(state, seat, task);
+    case "quiet":
+      return success(state.band.leaves(seat) ? "You stopped playing." : "You had nothing left to play.");
     case "waits":
       return patiently(state, seat, () => {
         if (state.stage.settling(performance.now(), state.moves)) return waiting();
@@ -660,6 +699,89 @@ async function speak(
   if (words) seat.cursor.say(words);
   if (el && !start && !document.hidden) await pause(POINTS_MS);
   return success(el ? page.label(el) : "");
+}
+
+/** Where fingers are on these keys: low on a white one, where no black one lies over it. */
+const onKeys = ({ keys }: PageState, notes: number[]): Point[] =>
+  notes.flatMap((note) => {
+    const { left, top, width, height } = keys?.notes.get(note)?.getBoundingClientRect() ?? {};
+    return left === undefined || !width || !height ? [] : [[left + width / 2, (top ?? 0) + height * 0.74] as const];
+  });
+/** The page's instrument, by its notes. `all`: its controls, when they were just looked up. */
+function instrument(state: PageState, page?: Look, all?: HTMLElement[]) {
+  const places = (notes: Map<number, HTMLElement>) =>
+    [...notes.values()]
+      .filter((_, i, { length }) => !i || i === length - 1)
+      .map((key) => {
+        const { left, top, width, height } = key.getBoundingClientRect();
+        return [key.isConnected, left, top, width, height].join();
+      })
+      .join(" ");
+  if (!all && state.keys && places(state.keys.notes) === state.keys.at) return state.keys.notes;
+  const now = page ?? look();
+  const notes = keysOf(
+    (all ?? now.all()).map((el) => ({ el, name: now.label(el) })),
+    (el) => el.getBoundingClientRect(),
+  );
+  // Drawn again while somebody plays, its keys go on under the same notes.
+  if (notes || !state.band.playing()) state.keys = notes && { notes, at: places(notes) };
+  return notes;
+}
+/** How an agent plays it. Told where the page is, for no other has any use for it. */
+const HOW = `Play it in time, a bar a line, and begin with the call itself: any word before it is heard as silence.
+tempo 120
+play 1: C4 E4 G4:2
+play 2: C4+E4+G4:3 -
+play 3: F#4:1.5 A4:.5 G4:2 | C4:4
+A bar has 4 beats (tempo 90 3/4: 3), and | parts those of one line. A note lasts 1 beat, or as many as after its :, + is together, - is silence, and the number is the bar the line begins at. A second line for the same bars sounds with the first, as two hands do. What you write plays by itself: all on one request begin together, each at its bar, and a later request is a new piece that follows without a gap. tempo alone changes the speed of what is being played, and stop playing ends your part.`;
+const instrumentLine = (notes: Map<number, HTMLElement>) => {
+  const [low = 0, high = 0] = [[...notes.keys()][0], [...notes.keys()].at(-1)];
+  return `${INSTRUMENT}a keyboard of ${notes.size} keys, ${noteName(low)} to ${noteName(high)}.`;
+};
+function musicLine({ band }: PageState): string {
+  const now = band.playing();
+  if (!now) return "";
+  const { bar, last, tempo, players } = now;
+  return `Being played now: bar ${bar} of ${last} at tempo ${tempo}, by ${players.map(({ name }) => name).join(", ")}.`;
+}
+/** A browser keeps a page silent until its person has clicked on it, and what the agents do there is no such click. */
+const HUSHED =
+  " This page may be silent for the person, who hasn't clicked on it yet: ask for one click anywhere on it, in your reply.";
+/** What its agent wrote for the instrument. The band plays it by itself from there on (`band.ts`). */
+function plays(
+  state: PageState,
+  seat: Seat,
+  { piece, band, words, tempo, beats }: Extract<PageTask, { kind: "play" }>,
+): PageResult {
+  if (!words) {
+    const now = tempo && state.band.pace(piece, tempo);
+    if (!now) return reject("Nothing is being played here. A control of the page is set with set NAME = VALUE.");
+    return success(
+      now === tempo
+        ? `Everybody goes on at tempo ${tempo} from the next bar on.`
+        : `A colleague on this request made it tempo ${now} already, for all of you.`,
+    );
+  }
+  const notes = instrument(state);
+  if (!notes)
+    return reject("There is no keyboard on this page whose keys are controls, so nothing can be played in time.");
+  const line = readBars(words, beats);
+  if (typeof line === "string") return reject(line);
+  const beyond = new Set<number>();
+  const bars = line.bars.map((bar) =>
+    bar.flatMap(({ keys, ...press }) => {
+      const there = keys.filter((key) => notes.has(key) || !beyond.add(key));
+      return there.length ? [{ ...press, keys: there }] : [];
+    }),
+  );
+  const all = band.flatMap((handle) => state.seats.get(handle) ?? []);
+  const { from, to, next } = state.band.write(seat, { piece, band: all, from: line.from, bars, tempo, beats });
+  const these = `Bars “${from === to ? from : `${from}-${to}`}”`;
+  if (to < next) return success(`${these} came too late: bar ${next} of this piece is being played already.`);
+  const left = beyond.size ? ` The keyboard has no ${[...beyond].map(noteName).join(", ")}: left out.` : "";
+  const hushed = !state.hushed && navigator.userActivation?.hasBeenActive === false;
+  if (hushed) state.hushed = true;
+  return success(`${these} play by themselves, in time with the others.${left}${hushed ? HUSHED : ""}`);
 }
 
 /** The cursors come back by then, whatever became of the picture. */
@@ -1276,11 +1398,16 @@ function read(
     : "";
   const where = whereabouts(state, seat);
   const drew = drawings.map(lineOfDrawing);
+  const keys = instrument(state, page, all);
+  const played = new Set(keys?.values());
+  const [plays, music] = [keys && instrumentLine(keys), musicLine(state)];
+  const sounds = plays ? `\n${[`${plays} ${HOW}`, music].filter(Boolean).join("\n")}` : "";
   const grids = drew.length
     ? `\nDrawings, with no controls in them. A cell is COLUMN,ROW from the top left: click 3,5 @ NAME, or set {1-3,7},5 @ NAME = on or off:\n${drew.join("\n")}`
     : "";
-  const room = whole - map.length - where.length - grids.length;
-  for (const [key, line] of lines(seat, page, all)) {
+  const room = whole - map.length - where.length - grids.length - sounds.length;
+  const rows = all.filter((el) => !played.has(el));
+  for (const [key, line] of lines(seat, page, rows)) {
     if (controls.size >= LINES || used > room * 0.6) {
       more = true;
       break;
@@ -1301,7 +1428,7 @@ function read(
   const before = seat.seen;
   const { lines: mine } = seat;
   seat.lines = new Set();
-  seat.seen = { href: here(), controls, text, drawings: drew };
+  seat.seen = { href: here(), controls, text, drawings: drew, instrument: plays };
   const next = seat.next;
   const place = `${where}${location.origin} | ${clean(document.title)}`;
   const rest = more
@@ -1333,6 +1460,7 @@ function read(
       drawn.length && `Controls new or changed:\n${[...drawn.map(([, line]) => line), ...counts].join("\n")}`,
       gone.length && `Controls gone: ${gone.slice(0, 40).join(" ")}${gone.length > 40 ? " and more" : ""}`,
       redrawn.length && `Drawings as they are now:\n${redrawn.join("\n")}`,
+      before.instrument === plays ? music : sounds.trim(),
       added.length && `Text added:\n${added.join("\n")}`,
       lost.length && `Text gone:\n${lost.slice(0, 12).join("\n").slice(0, 600)}`,
     ].filter(Boolean);
@@ -1345,7 +1473,7 @@ function read(
   const [nth, refs] = [[...state.seats.values()].indexOf(seat), [...controls.keys()]];
   const around = () => elements([1, 4, 2, 5].map((i) => refs[(i * 11 + nth * 5) % refs.length] ?? ""));
   if (!changes) void seat.cursor.skim(own ?? around());
-  const listing = `${place}\nControls:\n${[...controls.values()].join("\n")}${rest}${map}${grids}\nText:\n${text.join("\n")}`;
+  const listing = `${place}\nControls:\n${[...controls.values()].join("\n")}${rest}${map}${grids}${sounds}\nText:\n${text.join("\n")}`;
   return success(listing.slice(0, whole), { next });
 }
 

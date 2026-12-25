@@ -1,7 +1,7 @@
 import { BROWSER_DEVICE_PATH, type PageRef } from "@agenteschat/adapters/browser-device";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { deviceApi } from "./link";
-import { type Credential, Problem } from "./protocol";
+import { ask, type Credential, Problem } from "./protocol";
 
 export type Piece = { part?: string; at?: string };
 /** What the panel reads of a message, an approval and a run: the server's own shapes, only the fields drawn here. */
@@ -277,6 +277,7 @@ export function useChats(credential: Credential | undefined, ids: string[]) {
       const run = workingRun(chats[id]);
       if (!run || !api) return;
       change(id, (chat) => ({ ...chat, runs: chat.runs.filter((r) => r !== run) }));
+      void ask({ type: "quiet", agentId: id }).catch(() => {});
       await api.stop(id, run.runId).catch(() => {});
       soon(id);
     },
