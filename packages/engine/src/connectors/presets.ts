@@ -178,7 +178,7 @@ export const MCP_PRESETS: readonly McpPreset[] = [
     id: "drive",
     category: "docs",
     label: "Google Drive",
-    description: "Google Drive files and folders: search, read, create, upload, rename, replace, trash and share.",
+    description: "Google Drive files and folders: search, read, create, upload, replace, trash and share.",
     icon: "drive",
     serverUrl: composioToolkitUrl("googledrive"),
     // One billed call names the account: its Google address.
@@ -201,7 +201,6 @@ export const MCP_PRESETS: readonly McpPreset[] = [
         "GOOGLEDRIVE_UPLOAD_FILE",
         "GOOGLEDRIVE_CREATE_FOLDER",
         "GOOGLEDRIVE_MOVE_FILE",
-        "GOOGLEDRIVE_UPDATE_FILE_PUT",
         "GOOGLEDRIVE_UPLOAD_UPDATE_FILE",
         "GOOGLEDRIVE_TRASH_FILE",
         "GOOGLEDRIVE_UNTRASH_FILE",

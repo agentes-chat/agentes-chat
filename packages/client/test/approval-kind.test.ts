@@ -395,6 +395,33 @@ describe("an approval's title", () => {
     expect(approvalTraits(theirs)).toEqual(["irreversible"]);
   });
 
+  test("a Google Drive replace or trash names its file, or its folder, as the server read it", () => {
+    const own = (tool: string, first = "", over: Record<string, unknown> = {}) => ({
+      tool: `google_drive_${tool}`,
+      scope: "custom:abc:approval",
+      title: `Google Drive: ${tool.replaceAll("_", " ")}`,
+      detail: `${first}${tool} · file_id=1AbC · fields=a\nb`,
+      params: { file_id: "1AbC" },
+      email: null,
+      connector: "custom",
+      ...over,
+    });
+    expect(approvalTitle(en, own("upload_update_file", "Price list.xlsx\n"))).toBe("Replace Price list.xlsx");
+    expect(approvalTitle(pt, own("trash_file", "Lista · v2.xlsx\n"))).toBe("Mover Lista · v2.xlsx para a lixeira");
+    expect(approvalTitle(en, own("trash_file", "Drafts/\n"))).toBe("Move the folder Drafts to the trash");
+    expect(approvalTitle(en, own("untrash_file", "Drafts/\n"))).toBe("Restore Drafts from the trash");
+    // No name read: what the call does, never a line of its values as a name, nor a file where it may be a folder.
+    expect(approvalTitle(en, own("upload_update_file"))).toBe("Replace file");
+    expect(approvalTitle(en, own("trash_file"))).toBe("Move to trash");
+    expect(approvalTitle(en, own("untrash_file"))).toBe("Restore from the trash");
+    // A name the title cuts is whole in the details, beside the id that runs.
+    const long = `${"Price list ".repeat(10)}v2.xlsx`;
+    expect(approvalValues(own("trash_file", `${long}\n`), { long: true })).toEqual([
+      ["File", long],
+      ["File id", "1AbC"],
+    ]);
+  });
+
   test("the server words a title as the apps do, in every language (a push, a line on an outside chat)", () => {
     const requests = [
       { tool: "send_dm", title: "Message bea", params: { person: "bea" }, email: null, connector: null },

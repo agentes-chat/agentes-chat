@@ -196,7 +196,28 @@ function githubObjectTitle(t: TFunction, own: string, p: Record<string, unknown>
 }
 
 type TitledApproval = Pick<Approval, "tool" | "title" | "params" | "email"> &
-  Partial<Pick<Approval, "connector" | "scope" | "why" | "origin">>;
+  Partial<Pick<Approval, "connector" | "scope" | "why" | "origin" | "detail">>;
+
+/**
+ * The file a connected Google Drive's call replaces, trashes or restores, by the name the server read when it asked:
+ * the detail's first line, a folder's with "/" at its end (engine `connectors/mcp.ts` `driveFileName`). Null for any
+ * other call, and where no name could be read: the detail then starts with the tool's own name (`trash_file · …`).
+ */
+function driveFileOf(a: Partial<Pick<Approval, "tool" | "connector" | "detail">>) {
+  const action = a.connector ? /(?:^|_)(upload_update_file|trash_file|untrash_file)$/.exec(a.tool ?? "")?.[1] : null;
+  const [line = "", ...rest] = (a.detail ?? "").split("\n");
+  const [first = "", ...values] = line.split(" · ");
+  if (!action || rest.length === 0 || (values.length > 0 && a.tool?.endsWith(first))) return null;
+  return { action, name: line.replace(/\/$/, ""), folder: line.endsWith("/") };
+}
+
+/** "Replace Price list.xlsx", "Move the folder Drafts to the trash". */
+function driveFileTitle(t: TFunction, file: NonNullable<ReturnType<typeof driveFileOf>>): string {
+  const target = oneLine(file.name);
+  if (file.action === "upload_update_file") return t("approval.titles.replaceNamed", { target });
+  if (file.action === "untrash_file") return t("approval.titles.restoreNamed", { target });
+  return t(file.folder ? "approval.titles.trashFolderNamed" : "approval.titles.trashNamed", { target });
+}
 
 /** The strings of a list value (`artifact_ids`, `folders`). */
 const strings = (v: unknown) => (Array.isArray(v) ? v.filter((x): x is string => typeof x === "string") : []);
@@ -274,6 +295,8 @@ function wordedTitle(t: TFunction, approval: TitledApproval): string | null {
     });
   const github = githubObjectTitle(t, own, p);
   if (github) return github;
+  const file = driveFileOf(approval);
+  if (file) return driveFileTitle(t, file);
   // A database's question: the server's title is the connection's name after "Query".
   if (isPgQuery(approval)) return t("approval.titles.pg_query", { target: approval.title.replace(/^Query /, "") });
   // Composio's executor: the server's title lists the actions it would run ("Slack: SLACK_SEND_MESSAGE, …").
@@ -523,7 +546,9 @@ function readValues(
   const letter = !long && approvalLetter(approval);
   // The Drive's trash names its files by the titles the server read when the call asked, never by their ids.
   const titles = driveTrash(approval) ? sentLine(approval.detail ?? "") : "";
-  const out: [string, string][] = [];
+  const file = driveFileOf(approval);
+  // The title cuts a long name: the details say it whole.
+  const out: [string, string][] = long && file ? [[sentLine(humanize("file")), sentLine(file.name)]] : [];
   let whole = true;
   const plain = (v: unknown) => typeof v === "string" || typeof v === "number" || typeof v === "boolean";
   const walk = (obj: Record<string, unknown>, top: boolean, inside = "") => {

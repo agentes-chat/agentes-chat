@@ -29,6 +29,7 @@ import {
   createAgent,
   createConnectorToolSource,
   createFileArtifact,
+  createScheduleToolSource,
   createToolGateway,
   ForbiddenError,
   handleComposioWebhook,
@@ -97,7 +98,6 @@ async function world(options: { cap?: number } = {}) {
     },
     tool("GOOGLEDRIVE_CREATE_FOLDER"),
     tool("GOOGLEDRIVE_MOVE_FILE"),
-    tool("GOOGLEDRIVE_UPDATE_FILE_PUT", ["updateHint"]),
     {
       slug: "GOOGLEDRIVE_UPLOAD_UPDATE_FILE",
       description: "GOOGLEDRIVE_UPLOAD_UPDATE_FILE (fake)",
@@ -123,6 +123,7 @@ async function world(options: { cap?: number } = {}) {
     tool("GOOGLEDRIVE_CREATE_PERMISSION", ["readOnlyHint"]),
     // Not the entry's actions: never listed.
     tool("GOOGLEDRIVE_EMPTY_TRASH", ["destructiveHint"]),
+    tool("GOOGLEDRIVE_UPDATE_FILE_PUT", ["updateHint"]),
     tool("GOOGLEDRIVE_GOOGLE_DRIVE_DELETE_FOLDER_OR_FILE_ACTION", ["destructiveHint", "idempotentHint"]),
   ]);
   const signedIn = { email: "ana@acme.com" };
@@ -471,8 +472,7 @@ describe("connecting through Composio", () => {
     expect(level.create_folder).toEqual(["write", false]);
     // Composio said it only reads; it shares, so it asks.
     expect(level.create_permission).toEqual(["approval", true]);
-    // A rename is a write; replacing a file's content, the trash and the way back ask.
-    expect(level.update_file_put).toEqual(["write", false]);
+    // Replacing a file's content, the trash and the way back ask.
     expect(level.upload_update_file).toEqual(["approval", true]);
     expect(level.trash_file).toEqual(["approval", true]);
     expect(level.untrash_file).toEqual(["approval", true]);
@@ -725,8 +725,8 @@ describe("tools through Composio", () => {
     });
     const calls: [string, Record<string, unknown>][] = [
       ["google_drive_upload_update_file", { fileId: "g1", file_to_upload: `file ${file.id}`, why: WHY }],
-      ["google_drive_trash_file", { q: "g2", why: WHY }],
-      ["google_drive_untrash_file", { q: "g2", why: WHY }],
+      ["google_drive_trash_file", { file_id: "g2", why: WHY }],
+      ["google_drive_untrash_file", { file_id: "g2", why: WHY }],
     ];
     const outcomes = async () => {
       const ctx = await runOf(f);
@@ -745,6 +745,47 @@ describe("tools through Composio", () => {
       { slug: "GOOGLEDRIVE_TRASH_FILE" },
       { slug: "GOOGLEDRIVE_UNTRASH_FILE" },
     ]);
+  });
+
+  test("a card that replaces or trashes a Drive file names it, and still asks when its name can't be read", async () => {
+    const w = await world();
+    await w.connect("ana@acme.com");
+    await updateAgent(f.db, f.owner.id, f.org.id, f.agent.id, { approvalsLevel: "risky" });
+    const gateway = createToolGateway({
+      sources: [
+        createConnectorToolSource({ ...w.deps, artifacts: f.artifactDeps }),
+        createScheduleToolSource({ pubsub: f.pubsub, context: f.context }),
+      ],
+    });
+    const detailOf = async (name: string, input: Record<string, unknown>) => {
+      const asked = await call(gateway, await runOf(f), name, { ...input, why: WHY });
+      if (asked.type !== "approval") throw new Error(`expected a card, got ${asked.type}`);
+      return asked.approval.detail;
+    };
+    const names: Record<string, object> = {
+      g1: { name: "Price list.xlsx", mimeType: "text/csv" },
+      g2: { response_data: { name: "Old\ndrafts", mimeType: "application/vnd.google-apps.folder" } },
+    };
+    w.fake.answer("GOOGLEDRIVE_GET_FILE_METADATA", (args: Record<string, unknown>) => names[String(args.fileId)] ?? {});
+    expect(await detailOf("google_drive_upload_update_file", { fileId: "g1", file_to_upload: "file x" })).toStartWith(
+      "Price list.xlsx\nupload_update_file · fileId=g1",
+    );
+    expect(await detailOf("google_drive_trash_file", { file_id: "g2" })).toStartWith(
+      "Old drafts/\ntrash_file · file_id=g2",
+    );
+    expect(await detailOf("google_drive_untrash_file", { file_id: "g2" })).toStartWith("Old drafts/\nuntrash_file · ");
+    // One prepared for later says it too.
+    const later = {
+      tool: "google_drive_trash_file",
+      arguments: { file_id: "g1" },
+      when: new Date(Date.now() + 7_200_000).toISOString(),
+      title: "Tidy the folder",
+    };
+    expect(await detailOf("schedule_action", later)).toStartWith("Price list.xlsx\ntrash_file · file_id=g1");
+    // The id the call runs with is the one read, whatever else its input names.
+    expect(await detailOf("google_drive_trash_file", { file_id: "gone", fileId: "g1" })).toStartWith("trash_file · ");
+    w.fake.answer("GOOGLEDRIVE_GET_FILE_METADATA", new ComposioActionError("File not found", false));
+    expect(await detailOf("google_drive_trash_file", { file_id: "g3" })).toStartWith("trash_file · file_id=g3");
   });
 
   test("an action added to an entry reaches a connection made before it by reading its tools again", async () => {
