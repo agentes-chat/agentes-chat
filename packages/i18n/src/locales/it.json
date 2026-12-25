@@ -22419,8 +22419,9 @@
     "backToMain": "Continua nella chat principale",
     "moveFailed": "Al momento non è possibile spostare questa attività.",
     "viewQuestion": "Vedi la domanda",
+    "lastSaid": "Ultimo messaggio · {{name}} · {{time}}",
     "viewApproval": "Vedi la richiesta",
-    "openThread": "Apri thread",
+    "openConversation": "Apri conversazione",
     "plan": "Il piano dell'agente",
     "planProgress": "{{done}} di {{total}}",
     "lastUpdate": "Ultimo aggiornamento",
@@ -23136,6 +23137,7 @@
       "askedBy": "{{name}} ha chiesto l'attività",
       "view": "Vedi attività",
       "taken": "{{name}} ha preso l'attività",
+      "took": "{{name}} ha preso l'attività",
       "agent": "Con {{name}}",
       "chipLabel": "Apri la conversazione dell'attività #{{number}}, {{title}}"
     },

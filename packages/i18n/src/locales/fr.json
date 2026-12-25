@@ -22402,8 +22402,9 @@
     "backToMain": "Continuer dans la discussion principale",
     "moveFailed": "Impossible de déplacer cette tâche pour le moment.",
     "viewQuestion": "Voir la question",
+    "lastSaid": "Dernier message · {{name}} · {{time}}",
     "viewApproval": "Voir la demande",
-    "openThread": "Ouvrir le fil",
+    "openConversation": "Ouvrir la conversation",
     "plan": "Le plan de l'agent",
     "planProgress": "{{done}} sur {{total}}",
     "lastUpdate": "Dernière mise à jour",
@@ -23119,6 +23120,7 @@
       "askedBy": "{{name}} a demandé la tâche",
       "view": "Voir la tâche",
       "taken": "{{name}} a pris la tâche",
+      "took": "{{name}} a pris la tâche",
       "agent": "Avec {{name}}",
       "chipLabel": "Ouvrir la conversation de la tâche #{{number}}, {{title}}"
     },

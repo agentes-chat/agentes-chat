@@ -4,7 +4,7 @@ import { setupDom } from "@agenteschat/ui/testing/dom";
 setupDom();
 
 import type { AgentAction, Message, WorkView } from "@agenteschat/client";
-import { act, cleanup, fireEvent } from "@testing-library/react";
+import { act, cleanup, fireEvent, within } from "@testing-library/react";
 import { ADA_ID, createFakeApi, LODI_ID, ORG_ID, seedDm, seedState, withRightHand } from "./fake-api";
 import { renderApp, screen, settle } from "./render";
 
@@ -17,17 +17,19 @@ const DM = `dm-${LODI_ID}`;
 const ROOT = "00000000-0000-4000-8000-0000000000f1";
 const TASK = "00000000-0000-4000-8000-0000000000f2";
 
-test("Lodi's reply carries the task it handed on as a chip that opens the task's conversation (ADR 0137 §14)", async () => {
+test("Lodi's reply carries the task it handed on as a card that opens the task's conversation (ADR 0137 §14)", async () => {
   const state = withRightHand(seedState());
   seedDm(state, { type: "agent", id: LODI_ID });
+  const api = createFakeApi(state);
+  const { id, number } = await api.issues.create(ORG_ID, { title: "Campanha de Natal" });
   const created: AgentAction = {
     id: "act-1",
     kind: "issue.created",
     agentId: LODI_ID,
     messageId: "m-handed",
     requestedByUserId: "u-walter",
-    target: { type: "issue", id: TASK, number: 131, title: "Campanha de Natal" },
-    params: { number: 131, title: "Campanha de Natal", audience: "people" },
+    target: { type: "issue", id, number, title: "Campanha de Natal" },
+    params: { number, title: "Campanha de Natal", audience: "people" },
     createdAt: new Date().toISOString(),
     undoableUntil: new Date(Date.now() + 300_000).toISOString(),
     undoneAt: null,
@@ -43,34 +45,31 @@ test("Lodi's reply carries the task it handed on as a chip that opens the task's
     mentionedAgentIds: [],
     agentRunId: "r-handed",
     meta: {
-      tasks: [
-        { issueId: TASK, number: 131, title: "Campanha de Natal", agentId: ADA_ID, channelId: "c-task", rootId: ROOT },
-      ],
+      tasks: [{ issueId: id, number, title: "Campanha de Natal", agentId: ADA_ID, channelId: "c-task", rootId: ROOT }],
     },
     actions: [created],
     createdAt: new Date(Date.now() - 60_000).toISOString(),
   };
   state.messages.push(reply);
-  const r = await renderApp(`/org/${ORG_ID}/dm/agent/${LODI_ID}`, { api: createFakeApi(state) });
+  const r = await renderApp(`/org/${ORG_ID}/dm/agent/${LODI_ID}`, { api });
   await settle(8);
   await act(async () => r.sockets.last().open());
   await settle(3);
 
-  const chip = screen().getByRole("link", { name: "Abrir a conversa da tarefa #131, Campanha de Natal" });
-  expect(chip.textContent).toContain("#131");
-  expect(chip.textContent).toContain("Ada");
-  // The task is its chip: no "created the task" receipt under it.
+  const card = document.querySelector(".task-card .work-card") as HTMLElement;
+  expect(card.textContent).toContain("Ada pegou esta tarefa");
+  expect(card.textContent).toContain(`Campanha de Natal #${number}`);
+  expect(card.textContent).toContain("A fazer");
+  // The task is its card: no "created the task" receipt under it.
   expect(document.querySelector(".ag-rc")).toBeNull();
-  const went: unknown[] = [];
-  const stop = r.router.subscribe("onBeforeNavigate", (e) => went.push(e.toLocation.search));
-  await act(async () => fireEvent.click(chip));
+  await act(async () => fireEvent.click(within(card).getByRole("button", { name: "Abrir conversa" })));
   await settle(6);
-  stop();
-  // The conversation opens beside the chat, at the task's thread.
-  expect(went).toContainEqual(expect.objectContaining({ thread: ROOT }));
+  // The task opens over the chat, which stays where it was.
+  expect(screen().getByRole("dialog").textContent).toContain("Campanha de Natal");
+  expect(r.router.state.location.pathname).toBe(`/org/${ORG_ID}/dm/agent/${LODI_ID}`);
 });
 
-describe("a task handed on whose hand-off line is here is that line, never a chip too (ADR 0121, addendum of 2026-11-15)", () => {
+describe("a task handed on whose hand-off line is here is that line, never a card too (ADR 0121, addendum of 2026-11-15)", () => {
   const ago = (min: number) => new Date(Date.now() - min * 60_000).toISOString();
   const task = {
     issueId: TASK,
@@ -123,7 +122,7 @@ describe("a task handed on whose hand-off line is here is that line, never a chi
     createdAt: ago(minutes),
     ...over,
   });
-  const chip = () => screen().queryByRole("link", { name: "Abrir a conversa da tarefa #131, Campanha de Natal" });
+  const cards = () => [...document.querySelectorAll(".task-card")].map((card) => card.textContent);
 
   async function dm(messages: Message[]) {
     const state = withRightHand(seedState());
@@ -136,22 +135,22 @@ describe("a task handed on whose hand-off line is here is that line, never a chi
   test("the reply that handed it draws the line alone", async () => {
     await dm([reply("m-handed", "Passei para a @ada.", 1, { meta: { tasks: [task] }, handedWorks: [handed()] })]);
     expect(document.querySelectorAll(".talk-line")).toHaveLength(1);
-    expect(chip()).toBeNull();
+    expect(cards()).toEqual([]);
   });
 
-  test("its chip on an earlier message of the same run, the line under the last: still the line alone", async () => {
+  test("its card on an earlier message of the same run, the line under the last: still the line alone", async () => {
     await dm([
       reply("m-handed", "Passei para a @ada.", 2, { meta: { tasks: [task] } }),
       reply("m-last", "Te aviso quando ela terminar.", 1, { handedWorks: [handed()] }),
     ]);
     expect(document.querySelectorAll(".talk-line")).toHaveLength(1);
-    expect(chip()).toBeNull();
+    expect(cards()).toEqual([]);
   });
 
-  test("a line that follows another task leaves this one its chip", async () => {
+  test("a line that follows another task leaves this one its card", async () => {
     const other = handed({ id: "w-132", issue: { id: "00000000-0000-4000-8000-0000000000f3", number: 132 } });
     await dm([reply("m-handed", "Passei para a @ada.", 1, { meta: { tasks: [task] }, handedWorks: [other] })]);
     expect(document.querySelectorAll(".talk-line")).toHaveLength(1);
-    expect(chip()).not.toBeNull();
+    expect(cards()).toEqual([expect.stringContaining("Campanha de Natal #131")]);
   });
 });

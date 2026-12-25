@@ -181,7 +181,7 @@ async function exercise(f: Fixture, tab: Tab, size: string, delay: ReturnType<ty
         desktop.run<boolean>(`[...document.querySelectorAll(".side-rows--threads .side-row")].some(
           row => row.textContent.includes(${JSON.stringify(title)}))`);
       const checkOther = async (moved: boolean) => {
-        const label = moved ? "Abrir thread" : "Continuar em uma thread";
+        const label = moved ? "Abrir conversa" : "Continuar em uma thread";
         await wait("the other screen lost the card or opened the thread on its own", () =>
           observer.run<boolean>(`!document.querySelector(".thread-panel") &&
             document.querySelectorAll('${askCard}').length === ${moved ? 0 : 1} &&
@@ -274,7 +274,7 @@ async function exercise(f: Fixture, tab: Tab, size: string, delay: ReturnType<ty
       await wait("the thread panel did not close", async () => !(await count(".thread-panel")));
       assert.equal(await cardPlace(), anchor, "closing the panel changed where the job replies");
     }
-    await click(controls, "Abrir thread");
+    await click(controls, "Abrir conversa");
     await wait("moved question missing after reload", async () => (await count(threadCard)) === 1);
     step("DM · a second request in the selected thread does not answer the pending question");
     const followUp = "Qual é o horário da feira?";
@@ -884,7 +884,7 @@ async function exercise(f: Fixture, tab: Tab, size: string, delay: ReturnType<ty
   const stopping = f.t.drain();
   let workId: string;
   try {
-    const button = '.work-card__stop button[aria-label="Parar: Os créditos"]';
+    const button = '.work-card button[aria-label="Parar: Os créditos"]';
     await wait("job missing its stop button", async () => f.remaining() === 0 && (await count(button)) === 1);
     const job = (await jobs()).find((w) => w.title === "Os créditos");
     assert(job);

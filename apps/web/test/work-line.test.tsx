@@ -81,8 +81,7 @@ test("the failure reason and recovery belong to the published report, never a pl
       question: null,
     }),
   );
-  expect(line.querySelector(".work-card__label")?.textContent).toBe("Não terminou");
-  expect(line.querySelector(".work-card__facts")).toBeNull();
+  expect(line.querySelector(".work-card__state")?.textContent).toBe("Não terminou");
   expect(line.textContent).toContain("Ver o que aconteceu");
   expect(line.textContent).not.toContain("{{");
 });
@@ -99,7 +98,7 @@ test("a finished job keeps its status, duration and result link together, withou
     }),
   );
   expect(line.querySelector(".ac-avatar, img, .work-card__badge")).toBeNull();
-  expect(line.querySelector(".work-card__state")?.textContent).toContain("Pronto · 1\u00a0min");
+  expect(line.querySelector(".work-card__state")?.textContent).toBe("Pronto 1\u00a0min");
   expect(within(line).getByRole("button", { name: "Ver resultado" })).toBeTruthy();
   expect(within(line).queryByRole("button", { name: /^Parar/ })).toBeNull();
   expect(within(line).queryByRole("button", { name: /^Continuar/ })).toBeNull();
@@ -115,7 +114,7 @@ describe("moving a live job from its progress card", () => {
     const panel = document.querySelector(".thread-panel") as HTMLElement;
     expect(panel?.textContent).toContain(QUESTION);
     expect(line.querySelector(".work-card__question")).toBeNull();
-    expect(within(line).getByRole("button", { name: "Abrir thread" })).toBeDefined();
+    expect(within(line).getByRole("button", { name: "Abrir conversa" })).toBeDefined();
     expect(document.querySelectorAll('[data-message-id="ask"]').length).toBe(1);
     const back = within(panel).getByRole("button", { name: "Continuar no chat principal" });
     await act(async () => fireEvent.click(back));
@@ -196,9 +195,9 @@ describe("moving a live job from its progress card", () => {
 describe("Esperando sua resposta, in the chat", () => {
   test("a main timeline jumps to its single question, without repeating it or opening a panel", async () => {
     const line = await open(work({ threadId: null }));
-    expect(line.querySelector(".work-card__title")?.textContent).toBe("Migrar os lembretes");
+    expect(line.querySelector(".work-card__title")?.textContent).toBe("Migrar os lembretes #5");
     expect(line.querySelector(".work-card__question")).toBeNull();
-    expect(within(line).queryByRole("button", { name: "Abrir thread" })).toBeNull();
+    expect(within(line).queryByRole("button", { name: "Abrir conversa" })).toBeNull();
     await act(async () => fireEvent.click(within(line).getByRole("button", { name: "Ver pergunta" })));
     await settle(4);
     expect(document.querySelector(".thread-panel")).toBeNull();
@@ -221,7 +220,7 @@ describe("Esperando sua resposta, in the chat", () => {
     await settle(4);
     expect(lit()).toBe("ask");
     expect(document.querySelector(".thread-panel")).toBeNull();
-    expect(within(line).queryByRole("button", { name: "Abrir thread" })).toBeNull();
+    expect(within(line).queryByRole("button", { name: "Abrir conversa" })).toBeNull();
   });
 
   test("the task opens a flat question in the conversation, focused on the card", async () => {
@@ -237,16 +236,16 @@ describe("Esperando sua resposta, in the chat", () => {
     expect(rendered.router.state.location.search).toMatchObject({ m: "ask" });
   });
 
-  test("the card says what it asks, in place of the last update, and Abrir thread opens the panel beside the chat", async () => {
+  test("the card says what it asks, in place of the last update, and Abrir conversa opens the panel beside the chat", async () => {
     const line = await open(work());
-    expect(line.querySelector(".work-card__title")?.textContent).toBe("Em segundo plano");
-    expect(line.querySelector(".work-card__label")?.textContent).toBe("Esperando sua resposta");
+    expect(line.querySelector(".work-card__title")?.textContent).toBe("Em segundo plano #5");
+    expect(line.querySelector(".work-card__state")?.textContent).toContain("Esperando sua resposta");
     const asked = line.querySelector(".work-card__question") as HTMLElement;
     expect(asked.textContent).toBe(QUESTION);
     expect(within(line).queryByRole("button", { name: /^Continuar/ })).toBeNull();
     expect(asked.getAttribute("title")).toBe(QUESTION);
     expect(line.querySelector(".work-card__update")).toBeNull();
-    await act(async () => fireEvent.click(within(line).getByRole("button", { name: "Abrir thread" })));
+    await act(async () => fireEvent.click(within(line).getByRole("button", { name: "Abrir conversa" })));
     await settle(6);
     const panel = document.querySelector(".thread-panel") as HTMLElement;
     expect(panel.textContent).toContain(QUESTION);
@@ -254,7 +253,7 @@ describe("Esperando sua resposta, in the chat", () => {
     expect(rendered.router.state.location.pathname).toBe(`/org/${ORG_ID}/c/${ENG_ID}`);
   });
 
-  test("on the task's page, Abrir thread lands on the question", async () => {
+  test("on the task's page, Abrir conversa lands on the question", async () => {
     const api = createFakeApi(seedState());
     const get = api.issues.get;
     api.issues.get = async (...args) => ({ ...(await get(...args)), backgroundWork: work() });
@@ -262,7 +261,7 @@ describe("Esperando sua resposta, in the chat", () => {
     await settle(8);
     const line = document.querySelector(".ac-workline") as HTMLElement;
     expect(line.querySelector(".ac-workline__question")?.textContent).toBe(QUESTION);
-    await act(async () => fireEvent.click(within(line).getByRole("button", { name: "Abrir thread" })));
+    await act(async () => fireEvent.click(within(line).getByRole("button", { name: "Abrir conversa" })));
     await settle(2);
     expect(rendered.router.state.location.pathname).toBe(`/org/${ORG_ID}/threads/anchor`);
     expect(rendered.router.state.location.search).toMatchObject({ m: "ask" });
@@ -270,13 +269,13 @@ describe("Esperando sua resposta, in the chat", () => {
 
   test("waiting on an approval it opens the thread too; once working, the thread's own line is the one way in", async () => {
     const approval = await open(work({ state: "waiting_approval", question: null }));
-    expect(within(approval).getByRole("button", { name: "Abrir thread" })).toBeTruthy();
+    expect(within(approval).getByRole("button", { name: "Abrir conversa" })).toBeTruthy();
     cleanup();
     const busy = await open(work({ state: "working", question: null }));
-    expect(within(busy).queryByRole("button", { name: "Abrir thread" })).toBeNull();
-    expect(busy.querySelector(".work-card__label")?.textContent).toBe("Trabalhando");
+    expect(within(busy).queryByRole("button", { name: "Abrir conversa" })).toBeNull();
+    expect(busy.querySelector(".work-card__state")?.textContent).toContain("Trabalhando");
     expect(busy.querySelector(".work-card__question")).toBeNull();
-    expect(busy.querySelector(".work-card__update")?.textContent).toBe("Revisei a lista.");
+    expect(busy.querySelector(".work-card__text")?.textContent).toBe("Revisei a lista.");
     // The stop square says what it stops.
     expect(within(busy).getByRole("button", { name: "Parar: Migrar os lembretes" })).toBeTruthy();
   });
@@ -299,7 +298,7 @@ describe("the last update, once", () => {
     const panel = await waitFor(() => screen().getByRole("complementary", { name: "Thread" }));
     await settle(4);
     const line = panel.querySelector(".work-card") as HTMLElement;
-    expect(line.querySelector(".work-card__title")?.textContent).toBe("Em segundo plano");
+    expect(line.querySelector(".work-card__title")?.textContent).toBe("Em segundo plano #5");
     expect(line.querySelector(".work-card__update")).toBeNull();
     const shown = Array.from(panel.querySelectorAll(".ac-msg")).filter((m) => m.textContent?.includes(UPDATE));
     expect(shown).toHaveLength(1);
@@ -382,8 +381,8 @@ test("a request started in a thread keeps its own title even when another job ru
   const panel = await waitFor(() => screen().getByRole("complementary", { name: "Thread" }));
   await settle(4);
   expect([...panel.querySelectorAll(".work-card__title")].map((el) => el.textContent).sort()).toEqual([
-    "A duração do anúncio",
-    "As cores da campanha",
+    "A duração do anúncio #5",
+    "As cores da campanha #5",
   ]);
 });
 

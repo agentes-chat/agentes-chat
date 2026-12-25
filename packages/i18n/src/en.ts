@@ -23469,7 +23469,8 @@ export const en = {
     moveFailed: "This task can't be moved right now.",
     viewQuestion: "View question",
     viewApproval: "View request",
-    openThread: "Open thread",
+    lastSaid: "Last message · {{name}} · {{time}}",
+    openConversation: "Open conversation",
     plan: "The agent's plan",
     planProgress: "{{done}} of {{total}}",
     lastUpdate: "Last update",
@@ -24312,6 +24313,8 @@ export const en = {
       askedBy: "{{name}} asked for task",
       view: "View task",
       taken: "{{name}} took task",
+      /** On the task's card, which has the title and the number on the next line. */
+      took: "{{name}} took this task",
       agent: "With {{name}}",
       /** A task the right hand handed on, as a chip under its reply: it opens the task's conversation. */
       chipLabel: "Open the conversation of task #{{number}}, {{title}}",

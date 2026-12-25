@@ -284,3 +284,7 @@ export function conversationLine(i: Pick<Issue, "conversation">) {
   if (!c || c.count === 0) return null;
   return { count: c.count, people: c.participants.slice(0, 3), working: c.working, lastAt: c.lastAt };
 }
+
+/** Its conversation is the one its background work goes on in, not another one of the task's own. */
+export const conversationIsWork = (i: Pick<Issue, "conversation" | "backgroundWork">) =>
+  Boolean(i.backgroundWork && i.conversation?.channelId === i.backgroundWork.channelId);

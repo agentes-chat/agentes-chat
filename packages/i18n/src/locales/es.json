@@ -22328,8 +22328,9 @@
     "backToMain": "Continuar en el chat principal",
     "moveFailed": "No se puede mover esta tarea ahora.",
     "viewQuestion": "Ver la pregunta",
+    "lastSaid": "Último mensaje · {{name}} · {{time}}",
     "viewApproval": "Ver la solicitud",
-    "openThread": "Abrir hilo",
+    "openConversation": "Abrir conversación",
     "plan": "El plan del agente",
     "planProgress": "{{done}} de {{total}}",
     "lastUpdate": "Última actualización",
@@ -23030,6 +23031,7 @@
       "askedBy": "{{name}} pidió la tarea",
       "view": "Ver tarea",
       "taken": "{{name}} tomó la tarea",
+      "took": "{{name}} tomó la tarea",
       "agent": "Con {{name}}",
       "chipLabel": "Abrir la conversación de la tarea #{{number}}, {{title}}"
     },

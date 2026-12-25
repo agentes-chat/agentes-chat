@@ -3,8 +3,9 @@ import { setupDom } from "@agenteschat/ui/testing/dom";
 
 setupDom();
 
-import type { Message } from "@agenteschat/client";
-import { cleanup } from "@testing-library/react";
+import type { Message, WorkView } from "@agenteschat/client";
+import { act, cleanup, fireEvent, within } from "@testing-library/react";
+import { InPlaceContext } from "@/components/InPlace";
 import { IssueTakenLine, IssueWorkCard } from "@/components/IssueWork";
 import { ADA_ID, createFakeApi, ENG_ID, ORG_ID, seedState } from "./fake-api";
 import { renderPage, settle } from "./render";
@@ -36,27 +37,142 @@ describe("asking an agent to implement an issue", () => {
     expect(card.textContent).not.toContain("comment_issue");
   });
 
-  test("where the issue came from: one quiet line with the agent and the link", async () => {
-    const message: Message = {
-      id: "m-taken",
-      channelId: ENG_ID,
+  describe("where the task came from: its card, live until it ends", () => {
+    const work = (over: Partial<WorkView> = {}): WorkView => ({
+      id: "w1",
+      agentId: ADA_ID,
+      channelId: "ch-task",
+      title: "Corrigir o checkout",
+      status: "live",
+      state: "working",
+      how: "agent",
+      anchorMessageId: "start",
       threadId: null,
-      author: { type: "agent", id: ADA_ID },
-      body: "Took issue #24: Checkout quebra",
-      mentionedAgentIds: [],
-      agentRunId: null,
-      meta: {
-        issueTaken: { issueId: "iss_1", number: 24, title: "Checkout quebra", agentId: ADA_ID },
-        bodyCode: "issue_taken",
-        bodyParams: { number: 24 },
-      },
-      createdAt: new Date().toISOString(),
-    };
-    await renderPage(<IssueTakenLine message={message} />, { api: createFakeApi(seedState()), org: true });
-    await settle(2);
-    const line = document.querySelector(".iw-line") as HTMLElement;
-    expect(line.textContent).toMatch(/Ada pegou a tarefa #24 · Checkout quebra/);
-    expect(line.querySelector("a")?.getAttribute("href")).toBe(`/org/${ORG_ID}/issues/24`);
-    expect(line.textContent).not.toContain("iss_1");
+      homeThreadId: null,
+      runId: "r1",
+      requestedByUserId: "u-walter",
+      startedAt: new Date(Date.now() - 4_000_000).toISOString(),
+      finishedAt: null,
+      nextUpdateAt: null,
+      lastUpdate: { text: "Achei a causa no cupom.", at: new Date().toISOString(), seq: 1 },
+      question: null,
+      plan: [],
+      issue: { id: "i24", number: 24 },
+      resultMessageId: null,
+      queuePosition: null,
+      pausedUntil: null,
+      canceledByUserId: null,
+      errorCode: null,
+      ...over,
+    });
+
+    async function taken(backgroundWork: WorkView | null) {
+      const api = createFakeApi(seedState());
+      const issue = await api.issues.create(ORG_ID, { title: "Checkout quebra" });
+      const get = api.issues.get;
+      const conversation = {
+        channelId: "ch-task",
+        rootId: "talk",
+        count: 1,
+        lastAt: null,
+        participants: [],
+        working: false,
+      };
+      api.issues.get = async (...args) => ({
+        ...(await get(...args)),
+        status: "in_progress",
+        conversation,
+        backgroundWork,
+      });
+      const message: Message = {
+        id: "m-taken",
+        channelId: ENG_ID,
+        threadId: null,
+        author: { type: "agent", id: ADA_ID },
+        body: `Took issue #${issue.number}: Checkout quebra`,
+        mentionedAgentIds: [],
+        agentRunId: null,
+        meta: {
+          issueTaken: { issueId: issue.id, number: issue.number, title: "Checkout quebra", agentId: ADA_ID },
+          bodyCode: "issue_taken",
+          bodyParams: { number: issue.number },
+        },
+        createdAt: new Date().toISOString(),
+      };
+      const opened: unknown[][] = [];
+      const { router } = await renderPage(
+        <InPlaceContext.Provider value={{ issue: (...args) => opened.push(args) }}>
+          <IssueTakenLine message={message} />
+        </InPlaceContext.Provider>,
+        { api, org: true },
+      );
+      await settle(3);
+      const card = document.querySelector(".work-card") as HTMLElement;
+      const press = (name: string) => act(async () => fireEvent.click(within(card).getByRole("button", { name })));
+      return { card, issue, opened, press, router };
+    }
+
+    test("while it works: who took it, its last message and one way into its conversation", async () => {
+      const { card, issue, opened, press } = await taken(work());
+      expect(card.textContent).toContain(`Checkout quebra #${issue.number}`);
+      expect(card.textContent).toContain("Ada pegou esta tarefa");
+      expect(card.textContent).toContain("Trabalhando 1\u00a0h");
+      expect(card.textContent).toContain("Achei a causa no cupom.");
+      expect(within(card).queryByRole("button", { name: "Ver resultado" })).toBeNull();
+      await press("Abrir conversa");
+      expect(opened).toEqual([[issue.number, { at: undefined }]]);
+    });
+
+    test("once it ended: how it ended, its last words, and the result where it was posted", async () => {
+      const startedAt = new Date(0).toISOString();
+      const finishedAt = new Date(4_200_000).toISOString();
+      const { card, issue, opened, press } = await taken(
+        work({
+          status: "done",
+          state: null,
+          startedAt,
+          finishedAt,
+          resultMessageId: "report",
+          result: { messageId: "report", text: "Corrigido: o cupom vazio travava o total." },
+        }),
+      );
+      expect(card.textContent).toContain("Pronto 1\u00a0h");
+      expect(card.textContent).toContain("Corrigido: o cupom vazio travava o total.");
+      expect(card.textContent).not.toContain("Achei a causa no cupom.");
+      expect(within(card).queryByRole("button", { name: /^Parar/ })).toBeNull();
+      await press("Ver resultado");
+      expect(opened).toEqual([[issue.number, { at: "report" }]]);
+    });
+
+    test("work that goes on in another conversation opens there, and its result where it was posted", async () => {
+      const elsewhere = { channelId: ENG_ID, threadId: "request" };
+      const live = await taken(work(elsewhere));
+      await live.press("Abrir conversa");
+      await settle(2);
+      expect(live.router.state.location.pathname).toBe(`/org/${ORG_ID}/threads/request`);
+      cleanup();
+      const done = await taken(
+        work({
+          ...elsewhere,
+          status: "done",
+          state: null,
+          finishedAt: new Date().toISOString(),
+          resultMessageId: "report",
+          result: { messageId: "report", text: "Corrigido." },
+        }),
+      );
+      await done.press("Ver resultado");
+      await settle(2);
+      expect(done.router.state.location.pathname).toBe(`/org/${ORG_ID}/c/${ENG_ID}`);
+      expect(done.router.state.location.search).toMatchObject({ m: "report" });
+      expect([...live.opened, ...done.opened]).toEqual([]);
+    });
+
+    test("before its work starts it already shows, with the task's own status", async () => {
+      const { card, issue, opened, press } = await taken(null);
+      expect(card.textContent).toContain("Em andamento");
+      await press("Abrir conversa");
+      expect(opened).toEqual([[issue.number, { at: undefined }]]);
+    });
   });
 });

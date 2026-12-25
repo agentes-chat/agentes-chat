@@ -1,33 +1,30 @@
 /* A background job is part of the reply. Its title, status and update start where the reply's words do. */
 .work-card {
-  display: flex;
-  align-items: flex-start;
-  gap: var(--space-2);
+  display: grid;
+  gap: var(--space-1);
   padding: var(--space-3) var(--space-4);
   font-size: var(--text-sm);
   line-height: var(--msg-line-tight);
   color: var(--muted);
-}
-[data-look="bubbles"] .work-card {
-  padding: var(--bubble-card-y) var(--bubble-x);
-}
-/* Keep the full button target centred on the first title line as the job gains detail or wraps. */
-.work-card__stop {
-  display: flex;
-  align-items: center;
-  flex: none;
-  height: var(--msg-line-tight);
-  margin-inline-end: calc(var(--space-2) - var(--bubble-x, var(--space-4)));
-}
-.work-card__body {
-  flex: 1;
-  display: grid;
-  gap: var(--space-1);
-  min-width: 0;
   overflow-wrap: anywhere;
 }
+.ac-msg[data-look="bubbles"] .work-card {
+  padding: var(--bubble-card-y) var(--bubble-x);
+}
+/* Keep the full button target centred on the title's first line. Its next lines run under it, the card's whole width. */
+.work-card__tools {
+  float: inline-end;
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  height: var(--msg-line-tight);
+  margin-inline: var(--space-2) calc(var(--space-2) - var(--bubble-x, var(--space-4)));
+}
+.work-card__by,
 .work-card__title,
 .work-card__state,
+.work-card__who,
+.work-card__text,
 .work-card__question,
 .work-card__update {
   margin: 0;
@@ -37,6 +34,20 @@
   font-weight: 600;
   color: var(--ink);
   text-wrap: pretty;
+}
+.work-card__number {
+  font-weight: 400;
+  color: var(--muted);
+  text-decoration: none;
+}
+.work-card__number:hover {
+  color: var(--ink);
+  text-decoration: underline;
+}
+.work-card__by {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
 }
 .work-card__state,
 .work-card__ways {
@@ -53,8 +64,34 @@
 .work-card__question {
   color: var(--ink);
 }
-.work-card__update {
+.work-card__update,
+.work-card__text {
   color: var(--ink2);
+}
+/* Its last words, before anyone opens the conversation: the start of them, the rest is one press away. */
+.work-card__said {
+  display: grid;
+  margin-top: var(--space-1);
+}
+.work-card__who {
+  font-size: var(--text-xs);
+}
+.work-card__text {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  line-clamp: 3;
+  overflow: hidden;
+  white-space: pre-line;
+}
+/* A task's card stands where its agent's messages do. */
+.task-card {
+  margin-inline: var(--thread-indent, calc(var(--space-4) + var(--name-face) + var(--space-3))) var(--space-3);
+  max-width: var(--msg-card-w);
+}
+/* Under the reply that handed the task on, it is already in place. */
+.ac-msg .task-card {
+  margin-inline: 0;
 }
 /* A long work's live line: changed in place as the work goes. With steps behind it, it opens them. */
 .work-card__now--opens {

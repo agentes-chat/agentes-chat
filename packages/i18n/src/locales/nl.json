@@ -21786,7 +21786,8 @@
     "moveFailed": "Deze taak kan nu niet worden verplaatst.",
     "viewQuestion": "Vraag bekijken",
     "viewApproval": "Verzoek bekijken",
-    "openThread": "Thread openen",
+    "lastSaid": "Laatste bericht · {{name}} · {{time}}",
+    "openConversation": "Gesprek openen",
     "plan": "Het plan van de agent",
     "planProgress": "{{done}} van {{total}}",
     "lastUpdate": "Laatste update",
@@ -22496,6 +22497,7 @@
       "askedBy": "{{name}} vroeg om taak",
       "view": "Taak bekijken",
       "taken": "{{name}} pakte taak op",
+      "took": "{{name}} heeft deze taak opgepakt",
       "agent": "Met {{name}}",
       "chipLabel": "Gesprek van taak #{{number}} openen, {{title}}"
     },

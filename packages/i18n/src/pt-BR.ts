@@ -22735,7 +22735,8 @@ export const ptBR = {
     moveFailed: "Não foi possível mover esta tarefa agora.",
     viewQuestion: "Ver pergunta",
     viewApproval: "Ver pedido",
-    openThread: "Abrir thread",
+    lastSaid: "Última mensagem · {{name}} · {{time}}",
+    openConversation: "Abrir conversa",
     plan: "Plano do agente",
     planProgress: "{{done}} de {{total}}",
     lastUpdate: "Último update",
@@ -23568,6 +23569,8 @@ export const ptBR = {
       askedBy: "{{name}} pediu a tarefa",
       view: "Ver tarefa",
       taken: "{{name}} pegou a tarefa",
+      /** No cartão da tarefa, que tem o título e o número na linha de baixo. */
+      took: "{{name}} pegou esta tarefa",
       agent: "Com {{name}}",
       /** Uma tarefa que o braço direito passou adiante, como chip na resposta dele: abre a conversa da tarefa. */
       chipLabel: "Abrir a conversa da tarefa #{{number}}, {{title}}",

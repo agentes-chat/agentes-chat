@@ -21046,7 +21046,8 @@
     "moveFailed": "Tugas ini belum bisa dipindahkan.",
     "viewQuestion": "Lihat pertanyaan",
     "viewApproval": "Lihat permintaan",
-    "openThread": "Buka utas",
+    "openConversation": "Buka percakapan",
+    "lastSaid": "Pesan terakhir · {{name}} · {{time}}",
     "plan": "Rencana agen",
     "planProgress": "{{done}} dari {{total}}",
     "lastUpdate": "Kabar terakhir",
@@ -21735,6 +21736,7 @@
       "askedBy": "{{name}} meminta tugas",
       "view": "Lihat tugas",
       "taken": "{{name}} mengambil tugas",
+      "took": "{{name}} mengambil tugas ini",
       "agent": "Bersama {{name}}",
       "chipLabel": "Buka percakapan tugas #{{number}}, {{title}}"
     },

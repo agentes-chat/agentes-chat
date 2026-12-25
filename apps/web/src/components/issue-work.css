@@ -54,19 +54,7 @@
   font-size: var(--text-sm);
   font-weight: 600;
 }
-/* Where the issue came from: one event pill (`EventPill`), like the other automatic events of a conversation. */
-.iw-line {
-  margin-inline: var(--thread-indent, calc(16px + var(--name-face) + var(--space-3))) 12px;
-}
-.iw-line__link {
-  color: var(--ink2);
-  text-decoration: none;
-}
-.iw-line__link:hover {
-  color: var(--ink);
-  text-decoration: underline;
-}
-/* The right hand's hand-offs: one chip per task under its reply, opening the task's conversation beside the chat. */
+/* The ways into the views a reply talks about: one chip each under it. */
 .iw-chips {
   display: flex;
   flex-direction: column;
@@ -117,11 +105,4 @@ html:not([data-pointer]) .iw-chip:focus-visible {
     flex: none;
     translate: 0 calc((1lh - 100%) / 2);
   }
-}
-.iw-chip__agent {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  flex: none;
-  color: var(--muted);
 }

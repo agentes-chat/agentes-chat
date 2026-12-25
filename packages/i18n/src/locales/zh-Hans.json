@@ -21052,7 +21052,8 @@
     "moveFailed": "暂时无法移动此任务。",
     "viewQuestion": "查看问题",
     "viewApproval": "查看请求",
-    "openThread": "打开话题",
+    "openConversation": "打开对话",
+    "lastSaid": "最后一条消息 · {{name}} · {{time}}",
     "plan": "智能体的计划",
     "planProgress": "{{done}}/{{total}}",
     "lastUpdate": "最近更新",
@@ -21756,6 +21757,7 @@
       "askedBy": "{{name}} 请求了任务",
       "view": "查看任务",
       "taken": "{{name}} 接手了任务",
+      "took": "{{name}} 接手了任务",
       "agent": "与 {{name}}",
       "chipLabel": "打开任务 #{{number}} 的对话，{{title}}"
     },

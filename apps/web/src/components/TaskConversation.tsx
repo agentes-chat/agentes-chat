@@ -4,6 +4,7 @@ import { conversationLine } from "@agenteschat/client/lib/issues";
 import { badgeCount } from "@agenteschat/client/lib/unread";
 import { Button, CountBadge, CountChip, Icon } from "@agenteschat/ui";
 import { useTranslation } from "react-i18next";
+import { InTaskConversation } from "@/components/InPlace";
 import { useOrg } from "@/components/org-context";
 import { ThreadLineBody } from "@/components/threads/ThreadLines";
 import { ChannelSkeleton } from "@/pages/ChannelPage";
@@ -139,5 +140,9 @@ export function TaskConversationPanel({
   const { org } = useOrg();
   const at = useTaskConversation(org.id, issue, true);
   if (!at) return <ChannelSkeleton thread panel />;
-  return <ThreadPage threadId={at.rootId} focusMessageId={focusMessageId} onClose={onClose} />;
+  return (
+    <InTaskConversation.Provider value={true}>
+      <ThreadPage threadId={at.rootId} focusMessageId={focusMessageId} onClose={onClose} />
+    </InTaskConversation.Provider>
+  );
 }

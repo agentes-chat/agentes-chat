@@ -53027,8 +53027,11 @@
   "work.viewApproval": {
     "value": "View request"
   },
-  "work.openThread": {
-    "value": "Open thread"
+  "work.lastSaid": {
+    "value": "Last message · {{name}} · {{time}}"
+  },
+  "work.openConversation": {
+    "value": "Open conversation"
   },
   "work.plan": {
     "value": "The agent's plan"
@@ -54870,6 +54873,9 @@
   },
   "chat.issueWork.taken": {
     "value": "{{name}} took task"
+  },
+  "chat.issueWork.took": {
+    "value": "{{name}} took this task"
   },
   "chat.issueWork.agent": {
     "value": "With {{name}}"

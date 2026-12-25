@@ -20983,7 +20983,8 @@
     "moveFailed": "지금은 이 작업을 옮길 수 없습니다.",
     "viewQuestion": "질문 보기",
     "viewApproval": "요청 보기",
-    "openThread": "스레드 열기",
+    "openConversation": "대화 열기",
+    "lastSaid": "마지막 말 · {{name}} · {{time}}",
     "plan": "에이전트의 계획",
     "planProgress": "{{total}}개 중 {{done}}개",
     "lastUpdate": "마지막 업데이트",
@@ -21672,6 +21673,7 @@
       "askedBy": "{{name}}님이 작업을 요청했어요",
       "view": "작업 보기",
       "taken": "{{name}}이(가) 작업을 맡았어요",
+      "took": "{{name}}이(가) 작업을 맡았어요",
       "agent": "{{name}}과(와) 함께",
       "chipLabel": "작업 #{{number}}의 대화 열기, {{title}}"
     },

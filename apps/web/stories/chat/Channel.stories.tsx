@@ -762,7 +762,7 @@ export const BackgroundWork: StoryObj = {
         const words = document.createRange();
         words.selectNodeContents(reply.querySelector("p") ?? reply);
         const textLeft = words.getBoundingClientRect().left;
-        const stop = card.querySelector(".work-card__stop button")?.getBoundingClientRect();
+        const stop = card.querySelector(".work-card__tools button:last-of-type")?.getBoundingClientRect();
         if (card.dataset.tone === "working") {
           const title = card.querySelector(".work-card__title");
           if (!title || !stop) throw new Error("A running job needs a title and Stop");
@@ -773,7 +773,7 @@ export const BackgroundWork: StoryObj = {
           await expect(Math.abs(card.getBoundingClientRect().right - stop.right - edge)).toBeLessThanOrEqual(1);
         }
         for (const part of card.querySelectorAll<HTMLElement>(
-          ".work-card__title, .work-card__state, .work-card__update",
+          ".work-card__title, .work-card__state, .work-card__update, .work-card__who, .work-card__text",
         )) {
           await expect(Math.abs(part.getBoundingClientRect().left - textLeft)).toBeLessThanOrEqual(1);
           await expect(part.scrollWidth).toBeLessThanOrEqual(part.clientWidth + 1);
