@@ -1,6 +1,7 @@
 import { describe, expect, test } from "bun:test";
+import { sortWaiting } from "@agenteschat/client/lib/notifications";
 import { contrastRatio } from "@agenteschat/tokens/accent";
-import { nextRoutine, sortWaiting, upcomingDay, waitingCardOf } from "../../src/features/activity/logic";
+import { nextRoutine, upcomingDay, waitingCardOf } from "../../src/features/activity/logic";
 import type { WorkItem } from "../../src/features/agents/logic";
 import { indexRowStates } from "../../src/features/chats/now";
 import type { WaitingKind } from "../../src/features/chats/waiting";

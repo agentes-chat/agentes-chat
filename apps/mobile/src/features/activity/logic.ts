@@ -3,7 +3,13 @@ import { approvalOriginWords } from "@agenteschat/client/lib/approval-origin";
 import { daysBetween, namesText, upperFirst } from "@agenteschat/client/lib/format";
 import { upcomingRoutines } from "@agenteschat/client/lib/home";
 import { mediaKindOf } from "@agenteschat/client/lib/media";
-import { askersOf, type InboxFilter, runFailedGroupOf } from "@agenteschat/client/lib/notifications";
+import {
+  askersOf,
+  type InboxFilter,
+  isCardAsk,
+  runFailedGroupOf,
+  sortWaiting,
+} from "@agenteschat/client/lib/notifications";
 import { routineNotificationWords, type Words } from "@agenteschat/client/lib/routine-view";
 import type { TFunction } from "i18next";
 import { latestFirst } from "../chats/logic";
@@ -36,21 +42,8 @@ const lastAt = (p: Proposal) => p.undoneAt ?? p.decidedAt ?? p.createdAt;
 export const improvementHistory = (rows: readonly Proposal[]) =>
   rows.filter((p) => !p.stale).sort((a, b) => latestFirst(lastAt(a), lastAt(b)));
 
-/**
- * Waiting ones in this order: an agent stuck in its browser or waiting for a secret (both expire in minutes), an
- * agent's question, my turn at the table, an approval, then someone asking to join (nobody's work waits on it);
- * newest first within a kind.
- */
-const WAITING_ORDER: string[] = ["browser_handoff", "secret_request", "agent_question", "approval", "join_request"];
-
 export const isVisible = (n: Pick<AppNotification, "doneAt" | "snoozedUntil">, now = Date.now()) =>
   !n.doneAt && !(n.snoozedUntil && new Date(n.snoozedUntil).getTime() > now);
-
-export function sortWaiting(list: AppNotification[]) {
-  return [...list].sort(
-    (a, b) => WAITING_ORDER.indexOf(a.kind) - WAITING_ORDER.indexOf(b.kind) || latestFirst(a.updatedAt, b.updatedAt),
-  );
-}
 
 export type DayGroup = "today" | "yesterday" | "week" | "older";
 const DAY_GROUPS: DayGroup[] = ["today", "yesterday", "week", "older"];
@@ -201,8 +194,11 @@ export function approvalDoingLine(
 export const noticeIcon = (n: Pick<AppNotification, "kind">) =>
   n.kind === "mail_paused" || n.kind === "mail_domain" ? "mail" : "bell";
 
-/** Where it happened ("#produto", the thread's title, the mission's name); a device's notice names it already. */
-export const placeOf = (n: AppNotification) => (isDeviceNotice(n.kind) ? "" : (n.source.label ?? ""));
+/**
+ * Where it happened ("#produto", the thread's title, the mission's name). A device's notice names it already, and a card
+ * that waits for an answer has the app or the skill it asks for there, which its sentence says.
+ */
+export const placeOf = (n: AppNotification) => (isDeviceNotice(n.kind) || isCardAsk(n) ? "" : (n.source.label ?? ""));
 
 /** Emojis a reaction card shows (at most 5, from the server). */
 export const emojisOf = (n: AppNotification) => (n.kind === "reaction" ? (n.latest.emojis ?? []).slice(0, 5) : []);
