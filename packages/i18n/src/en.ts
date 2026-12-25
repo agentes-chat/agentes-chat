@@ -5327,6 +5327,9 @@ export const en = {
     resumed: "{{agent}} picked the work back up",
     ended: "This work ended before it picked up",
     canceled: "Canceled. It won't run when the limit is back.",
+    /** In the ⋯ of a plan limit's wait note: the agent asks the plan again before its reset. */
+    tryNow: "Try now",
+    trying: "Trying now",
     dontRun: "Don't run it",
     /** The note speaks for later turns in its conversation too: it stops them all. */
     dontRunThese: "Don't run these {{count}}",
@@ -5588,6 +5591,8 @@ export const en = {
       updated: "Changed {{fields}} of the routine <b>{{name}}</b>",
       updated_paused: "Paused the routine <b>{{name}}</b>",
       updated_resumed: "Resumed the routine <b>{{name}}</b>",
+      /** What it waited for happened, so the agent ended it. */
+      updated_ended: "Ended the routine <b>{{name}}</b>: its goal is met",
       deleted: "Deleted the routine <b>{{name}}</b>",
     },
     channel: {
@@ -7540,6 +7545,9 @@ export const en = {
       planServes: "Your {{plan}} now serves the whole workspace",
       /** The agent's model left its plan's list (`plan_model_dropped`): `runs` the model it uses now. */
       planModelDropped: "{{model}} left {{plan}}. <b>{{name}}</b> is using {{runs}} until you choose another model.",
+      /** A plan almost at its limit (`plan_near_limit`): `plan` the account's name ("ana@example.com · Max"). */
+      planNearWeekly: "<b>{{plan}}</b> used {{percent}}% of its weekly limit",
+      planNearMonthly: "<b>{{plan}}</b> used {{percent}}% of its monthly limit",
       /** Someone else's plan left the agent (`audience_narrowed`): its owner's own plan answers only them. */
       audienceNarrowed:
         "Only you can talk to <b>{{name}}</b> now: someone else's plan left it, and your own answers only you.",
@@ -9193,6 +9201,7 @@ export const en = {
      * refused or didn't fit, nobody may make the change, or it couldn't be made as proposed.
      */
     reviewLine: {
+      noReviewLegacy: "The change couldn't be reviewed at the time.",
       noAnswer: "The review gave no answer about it.",
       leftOut: "The review saw no reason to apply it now.",
       ruleRefused: "The rule it would add was refused by the content checks.",
@@ -10950,6 +10959,7 @@ export const en = {
       finishedMeta: "{{when}} · handed by {{name}}",
       answer: "Answer",
       stalledTitle: "{{name}} stopped {{when}}",
+      downstream: "Delegated work",
       stalledText: "The task is still with {{name}}, but no run is going.",
       started: "started {{when}}",
       starting: "Starting…",
@@ -11776,6 +11786,7 @@ export const en = {
       agent_not_in_channel: "Paused: the agent is no longer in the channel",
       audience: "Paused: whoever created it can no longer talk to the agent",
       failing: "Paused: it didn't work 5 times in a row",
+      done: "Ended: its goal is met",
     },
     fix: {
       add_agent: "Add the agent to the channel",
@@ -11822,6 +11833,8 @@ export const en = {
       waitingComputer: "Waiting for the computer",
       /** The computer is on, but the agent's AI can't work there now (signed out, turned off or out of date). */
       waitingAi: "Waiting: the agent's AI can't run on the computer",
+      /** A weekly or monthly run found no AI: it waits and runs once the agent has one again. */
+      waitingAiBack: "Waiting: runs when the agent has AI again",
       waitingPlan: "Waiting on the plan",
       waitingBudget: "Waiting for the budget to renew",
       reported: "Told what it found",
@@ -11844,6 +11857,8 @@ export const en = {
       stale: "Missed its time: the computer came back too late",
       waiting_plan_late: "Missed its time: the plan reset too late",
       waiting_budget_late: "Missed its time: the budget renewed too late",
+      /** It waited for the agent to have AI again, until the day before its next run or for 14 days. */
+      ai_late: "Missed its time: the agent still had no AI",
       stopped: "Stopped by someone",
       stoppedBy: "Stopped by {{name}}",
       /** The plan's owner said No to the card asking to run this one firing on their plan; the routine keeps its schedule. */
@@ -19833,6 +19848,8 @@ export const en = {
       accountStart: "The computer couldn't start the sign-in. Check that it's on and try again.",
       accountInUse: "That account already thinks for another agent.",
       noAiYet: "There's still no AI connected.",
+      noSummaryAi: "Summing up chats needs an API key. An admin can add one in the workspace settings.",
+      nothingToSumUp: "There's nothing to sum up here.",
       filePurged: "This file was deleted more than 30 days ago and can't come back.",
       looksSecret:
         "That looks like a password or a key, and everyone here would see it. Ask the agent to request it privately instead.",
@@ -20209,6 +20226,7 @@ export const en = {
       notRestartableVoice: "This answer had already started, so it can't start over. Record your message again.",
       cancelForbidden: "Only whoever asked, the agent's owner or an admin can stop it.",
       answerForbidden: "Only whoever asked, the agent's owner or an admin can do this.",
+      retryMayCharge: "Trying now could use the plan owner's paid usage. The work goes on when the limit resets.",
     },
     artifact: {
       fileTooLarge: "The file is over {{max}}, the limit per file.",
@@ -23508,9 +23526,8 @@ export const en = {
       provider_timeout: "No answer from {{provider}} in time.",
       provider_unreachable: "The connection from our server to {{provider}} failed.",
     },
-    continueInThread: "Continue in a thread",
-    continueInThisThread: "Continue in this thread",
-    backToMain: "Continue in the main chat",
+    postInThread: "Post updates in a thread",
+    postInMain: "Post updates in the chat",
     moveFailed: "This task can't be moved right now.",
     viewQuestion: "View question",
     viewApproval: "View request",
@@ -26562,6 +26579,7 @@ export const en = {
       stopped: "You stopped it",
       stoppedBy: "{{name}} stopped it",
       failed: "Couldn't finish",
+      noCredit: "Stopped, no credit",
       /** A follow-up that won't come: canceled by its time (the agent or the person left), by you, by someone. */
       returnCanceled: "Follow-up canceled",
       returnCanceledYou: "You canceled the follow-up",

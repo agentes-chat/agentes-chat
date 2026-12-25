@@ -2,12 +2,13 @@ import { and, type Database, desc, eq, inArray, isNull, schema } from "@agentesc
 import { serverText } from "@agenteschat/i18n";
 import { type AgentPresence, type AgentStatusLine, agentStatuses } from "./agent-status";
 import type { AgentAppearance } from "./appearance";
-import { readFirst } from "./approvals";
+import { carriesFiles, readFirst } from "./approvals";
 import { canTalkTo, REACH_COLUMNS, speakerOf } from "./audience";
 import { listChannels } from "./channels";
 import { wordsOf } from "./confidential";
 import { type DmSummary, listDms } from "./dms";
 import { type LiveActivityItem, liveActivityStateOf, liveActivityStepWords } from "./live-activity";
+import { parseMailDetail } from "./mail/preview";
 import { memberPresence, memberStatus } from "./member-status";
 import { previewMediaKind, readableBody, snippetOf } from "./message-preview";
 import { fileIdsOf, listMessages } from "./messages";
@@ -125,8 +126,8 @@ export interface WatchItem {
   look: WatchLook;
   /**
    * An approval waiting on the person: what to decide, so the watch decides it on the spot. Null on one that has to be
-   * read first (`readFirst`, or a command that takes a certificate: it could copy it), which the wrist can't show
-   * whole: with none, the watch sends the person to the iPhone.
+   * read first (`readFirst`), an email with files or a command that takes a certificate (it could copy it), which the
+   * wrist can't show whole: with none, the watch sends the person to the iPhone.
    */
   approval: WatchApproval | null;
 }
@@ -206,12 +207,13 @@ async function approvalsOf(db: Database, items: LiveActivityItem[]): Promise<Map
       agentId: approvals.agentId,
       channelId: approvals.channelId,
       messageId: approvals.messageId,
-      tool: approvals.tool,
       title: approvals.title,
       why: approvals.why,
       detail: approvals.detail,
       expiresAt: approvals.expiresAt,
       origin: approvals.origin,
+      tool: approvals.tool,
+      params: approvals.params,
     })
     .from(approvals)
     .where(
@@ -229,7 +231,9 @@ async function approvalsOf(db: Database, items: LiveActivityItem[]): Promise<Map
     const row =
       rows.find((r) => item.messageId !== null && r.messageId === item.messageId) ??
       rows.find((r) => r.agentId === item.agentId && (item.channelId === null || r.channelId === item.channelId));
-    if (!row || readFirst(row) || takesCertificate(row)) continue;
+    if (!row || readFirst(row) || takesCertificate(row) || carriesFiles(row)) continue;
+    // Nor one that forwards the original's files: the names may not fit here.
+    if (row.tool.startsWith("mail_") && parseMailDetail(row.detail)?.files?.length) continue;
     out.set(item, {
       id: row.id,
       title: clip(row.title, 160),

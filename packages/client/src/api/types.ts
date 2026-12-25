@@ -3021,6 +3021,18 @@ export interface ApprovalEmail {
   body: string;
   /** The message it answers or forwards (its sender may be unknown). */
   original: { subject: string; from: string | null } | null;
+  /** The files that leave with it; absent from an older server. */
+  files?: ApprovalEmailFile[];
+}
+
+export interface ApprovalEmailFile {
+  /** The Drive's, which whoever reads the card may not see; null: one the forwarded message came with. */
+  id: string | null;
+  /** The version that leaves; null for a file people edit live, which opens as it is now. */
+  version: number | null;
+  /** As it is attached, its extension included. */
+  name: string;
+  size: number;
 }
 
 /** Who asked when nobody was watching (`approvals.origin`). */
@@ -5380,6 +5392,13 @@ export interface Issue {
   /** The GitHub issue or pull request it is about: only a link, nothing syncs. */
   githubUrl: string | null;
   artifacts: { id: string; title: string; createdBy: Actor }[];
+  /** Visible open work linked to this task by a handoff or a child assignment. */
+  downstream?: {
+    number: number;
+    title: string;
+    agentId: string;
+    state: "running" | "waiting_approval" | "waiting_input" | "in_review";
+  }[];
   work?: IssueWork | null;
   /** Background work stopped on something (ADR 0121): a badge, the card stays in its stage. */
   blocked?: { reason: string; since: string; text?: string } | null;
@@ -5717,14 +5736,16 @@ export type RoutineState =
   | "failing"
   | "needs_webhook";
 
-/** Why the server paused a routine (the app says it, with its one-tap fix); null: a person paused it. */
+/** Why a routine paused with no person pausing it (the app says it, with its one-tap fix); null: a person did. */
 export type RoutinePausedReason =
   | "creator_left"
   | "creator_no_access"
   | "agent_archived"
   | "agent_not_in_channel"
   | "audience"
-  | "failing";
+  | "failing"
+  /** Its agent ended it: the one thing it waited for happened. */
+  | "done";
 
 export interface Routine {
   id: string;
@@ -9080,6 +9101,11 @@ export type NotificationKind =
    */
   | "plan_model_dropped"
   /**
+   * A plan the person connected is almost at its weekly or monthly limit, once per limit and renewal: `latest.plan`,
+   * `latest.provider`, `latest.percent`, `latest.window`, `latest.resetsAt`. Opens their AI accounts.
+   */
+  | "plan_near_limit"
+  /**
    * Someone else's plan left an agent and its owner's own sign-in answers only them, so only its owner talks to it now
    * (the agent's owner, one per agent while unread). `source.agentId` and its name in `source.label`.
    */
@@ -9244,7 +9270,7 @@ export interface NotificationSource {
   routineId?: string;
   /** `skill_update`: the skill. */
   skillId?: string;
-  /** `plan_lent`: the plan's account. */
+  /** `plan_lent`, `plan_near_limit`: the plan's account. */
   accountId?: string;
   /** `machine_connected`: the computer. */
   machineId?: string;
@@ -9333,15 +9359,19 @@ export interface NotificationLatest {
   created?: Record<string, number>;
   /** `run_failed`: every run the row stands for, failed for one cause close together (`latest.reason`). */
   failures?: RunFailure[];
-  /** `run_failed` on a computer brain: the plan's name its cause names ("Claude"); `routine_waiting_plan`: the plan's. */
+  /** `run_failed` on a computer brain: the plan's name its cause names ("Claude"); `routine_waiting_plan`, `plan_near_limit`: the plan's. */
   plan?: string;
-  /** `routine_waiting_plan`: when the plan's limit resets (ISO), when the plan said. */
+  /** `routine_waiting_plan`, `plan_near_limit`: when the plan's limit resets (ISO), when the plan said. */
   resetsAt?: string;
+  /** `plan_near_limit`: its coding plan's id, else its CLI's (`zai`, `claude_code`), for its mark. */
+  provider?: string;
+  /** `plan_near_limit`: the limit almost full (`seven_day`, `seven_day_opus`, `seven_day_sonnet`, `monthly`). */
+  window?: string;
   /** `routine_waiting_plan`: the routines that wait, which `count` counts. */
   routineIds?: string[];
   /** `plan_model_dropped`: the model the agent's turns run now. */
   nowModel?: string;
-  /** `usage_limit`: the share of the person's limit used. */
+  /** `usage_limit`: the share of the person's limit used; `plan_near_limit`: of the plan's. */
   percent?: number;
   /** `usage_limit` to who decides: the limit, the raise offered, where the limit comes from, this month's requests. */
   limitUsd?: number;
@@ -9836,6 +9866,10 @@ export interface EndedTask {
   finishedAt: string;
   /** Stopped by a person: who, and the agent that stopped it at their word (the right hand). */
   stoppedBy: { userId: string; name: string; agentId?: string } | null;
+  /** It stopped for lack of credit (absent on an older server). */
+  stopped?: "credit" | null;
+  /** You may continue it (`working.continueTasks`); false too for one that Continue can't take on. */
+  canContinue?: boolean;
 }
 
 /** A task's steps (`GET …/task-manager/{runId}/steps`): the chat chip's fields per call, how each ended. */
@@ -9856,6 +9890,11 @@ export interface HiddenTasks {
 export interface TaskManagerView {
   tasks: ManagedTask[];
   ended: EndedTask[];
+  /**
+   * What stopped for lack of credit that you may continue and `ended` leaves out: before `since`, or past its maximum
+   * (absent on an older server).
+   */
+  stoppedEarlier?: EndedTask[];
   /** Absent on an older server. */
   hidden?: HiddenTasks;
   /** Computers with turns running or waiting for room (absent on an older server). */
@@ -11266,7 +11305,8 @@ export interface AgentEmailItem {
   releasable?: boolean;
   /** It came in and I haven't opened its conversation since. */
   unread?: boolean;
-  attachments: { name: string; size: number }[];
+  /** `id` and `version` (null: open it as it is now): the Drive's, on what the agent attached. */
+  attachments: { id?: string; version?: number | null; name: string; size: number }[];
   /** The person who approved it, or `itself`; null for one that came in. */
   sentBy: "itself" | { userId: string } | null;
 }

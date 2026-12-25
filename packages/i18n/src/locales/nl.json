@@ -4604,6 +4604,8 @@
     "resumed": "{{agent}} heeft het werk weer opgepakt",
     "ended": "Dit werk is beëindigd voordat het werd opgepakt",
     "canceled": "Geannuleerd. Het draait niet als de limiet opnieuw begint.",
+    "tryNow": "Nu proberen",
+    "trying": "Wordt nu geprobeerd",
     "dontRun": "Niet uitvoeren",
     "dontRunThese": "Deze {{count}} niet uitvoeren",
     "dontRunHint": "Annuleren: er draait niets als de limiet opnieuw begint",
@@ -4829,6 +4831,7 @@
       "updated": "{{fields}} van routine <b>{{name}}</b> gewijzigd",
       "updated_paused": "Routine <b>{{name}}</b> gepauzeerd",
       "updated_resumed": "Routine <b>{{name}}</b> hervat",
+      "updated_ended": "Routine <b>{{name}}</b> beëindigd: het doel is bereikt",
       "deleted": "Routine <b>{{name}}</b> verwijderd"
     },
     "channel": {
@@ -6589,6 +6592,8 @@
       "browserProfileRequest": "<b>{{name}}</b> vraagt om nog een browserprofiel voor <b>{{agent}}</b>",
       "desktopTaken": "<b>{{name}}</b> heeft het scherm van de computer van <b>{{agent}}</b> overgenomen",
       "planLent": "<b>{{name}}</b> heeft je {{plan}}-abonnement aan <b>{{agent}}</b> gekoppeld",
+      "planNearWeekly": "<b>{{plan}}</b> heeft {{percent}}% van de weeklimiet gebruikt",
+      "planNearMonthly": "<b>{{plan}}</b> heeft {{percent}}% van de maandlimiet gebruikt",
       "planServes": "Je {{plan}} bedient nu de hele workspace",
       "planModelDropped": "{{model}} is uit {{plan}} gehaald. <b>{{name}}</b> gebruikt {{runs}} tot je een ander model kiest.",
       "audienceNarrowed": "Alleen jij kunt nu met <b>{{name}}</b> praten: het abonnement van iemand anders is weg, en dat van jou antwoordt alleen jou.",
@@ -8085,6 +8090,7 @@
     "leftOutBy_female": "Niet toegepast door {{name}}",
     "leftOut": "Niet toegepast",
     "reviewLine": {
+      "noReviewLegacy": "De wijziging kon op dat moment niet worden beoordeeld.",
       "noAnswer": "De beoordeling gaf hierover geen antwoord.",
       "leftOut": "De beoordeling zag geen reden om het nu toe te passen.",
       "ruleRefused": "De regel die het zou toevoegen, werd door de inhoudscontroles geweigerd.",
@@ -9797,6 +9803,7 @@
     "work": {
       "label": "Werk van {{name}}",
       "label_female": "Werk van {{name}}",
+      "downstream": "Gedelegeerd werk",
       "runningTitle": "{{name}} werkt eraan",
       "runningTitle_female": "{{name}} werkt eraan",
       "waitingTitle": "{{name}} wacht op jou",
@@ -10618,7 +10625,8 @@
       "agent_archived": "Gepauzeerd: de agent is gearchiveerd",
       "agent_not_in_channel": "Gepauzeerd: de agent zit niet meer in het kanaal",
       "audience": "Gepauzeerd: wie hem maakte, kan niet meer met de agent praten",
-      "failing": "Gepauzeerd: het werkte 5 keer op rij niet"
+      "failing": "Gepauzeerd: het werkte 5 keer op rij niet",
+      "done": "Beëindigd: het doel is bereikt"
     },
     "fix": {
       "add_agent": "De agent aan het kanaal toevoegen",
@@ -10661,6 +10669,7 @@
       "waitingApproval": "Wacht op jouw goedkeuring",
       "waitingComputer": "Wacht op de computer",
       "waitingAi": "Wacht: de AI van de agent kan niet op de computer draaien",
+      "waitingAiBack": "Wacht: draait zodra de agent weer AI heeft",
       "waitingPlan": "Wacht op het abonnement",
       "waitingBudget": "Wacht tot het budget vernieuwt",
       "reported": "Heeft gemeld wat hij vond",
@@ -10682,6 +10691,7 @@
       "stale": "Zijn moment gemist: de computer kwam te laat terug",
       "waiting_plan_late": "Zijn moment gemist: het abonnement begon te laat opnieuw",
       "waiting_budget_late": "Zijn moment gemist: het budget werd te laat vernieuwd",
+      "ai_late": "Zijn moment gemist: de agent had nog steeds geen AI",
       "stopped": "Door iemand gestopt",
       "stoppedBy": "Gestopt door {{name}}",
       "declined": "Deze keer niet uitgevoerd: de eigenaar van het abonnement zei nee",
@@ -18542,6 +18552,8 @@
       "accountStart": "De computer kon het inloggen niet starten. Controleer of hij aanstaat en probeer het opnieuw.",
       "accountInUse": "Dat account denkt al voor een andere agent.",
       "noAiYet": "Er is nog geen AI verbonden.",
+      "noSummaryAi": "Voor het samenvatten van chats is een API-sleutel nodig. Een beheerder kan er een toevoegen in de instellingen van de werkruimte.",
+      "nothingToSumUp": "Er valt hier niets samen te vatten.",
       "filePurged": "Dit bestand is meer dan 30 dagen geleden verwijderd en kan niet terugkomen.",
       "looksSecret": "Dat lijkt op een wachtwoord of sleutel, en iedereen hier zou het zien. Laat de agent er liever privé om vragen.",
       "blockSpec": "Dit blok bevat een fout in de onderdelen of formules, dus het kan niet worden getoond. Verbeter het en probeer het opnieuw.",
@@ -18845,7 +18857,8 @@
       "notRestartable": "Dit antwoord was al begonnen, dus het kan niet opnieuw beginnen. Stuur je bericht opnieuw.",
       "notRestartableVoice": "Dit antwoord was al begonnen, dus het kan niet opnieuw beginnen. Neem je bericht opnieuw op.",
       "cancelForbidden": "Alleen wie het vroeg, de eigenaar van de agent of een beheerder kan het stoppen.",
-      "answerForbidden": "Alleen wie het vroeg, de eigenaar van de agent of een beheerder kan dit doen."
+      "answerForbidden": "Alleen wie het vroeg, de eigenaar van de agent of een beheerder kan dit doen.",
+      "retryMayCharge": "Nu proberen kan betaald gebruik van de eigenaar van het abonnement kosten. Het werk gaat verder als de limiet is gereset."
     },
     "artifact": {
       "fileTooLarge": "Het bestand is groter dan {{max}}, de limiet per bestand.",
@@ -21809,9 +21822,8 @@
       "provider_timeout": "Geen tijdig antwoord van {{provider}}.",
       "provider_unreachable": "De verbinding van onze server met {{provider}} is mislukt."
     },
-    "continueInThread": "Doorgaan in een thread",
-    "continueInThisThread": "Doorgaan in deze thread",
-    "backToMain": "Doorgaan in de hoofdchat",
+    "postInThread": "Voortgang in een thread plaatsen",
+    "postInMain": "Voortgang in de chat plaatsen",
     "moveFailed": "Deze taak kan nu niet worden verplaatst.",
     "viewQuestion": "Vraag bekijken",
     "viewApproval": "Verzoek bekijken",
@@ -24486,6 +24498,7 @@
       "stopped": "Door jou gestopt",
       "stoppedBy": "Door {{name}} gestopt",
       "failed": "Niet afgemaakt",
+      "noCredit": "Gestopt, tegoed op",
       "returnCanceled": "Opvolging geannuleerd",
       "returnCanceledYou": "Je hebt de opvolging geannuleerd",
       "returnCanceledBy": "Opvolging geannuleerd door {{name}}"
