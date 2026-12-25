@@ -77,7 +77,7 @@ Agents read `meta` from the row, so what a reply says of the message it answers 
 | Threads made from a range that starts at it, named by its words | named by the new ones, unless a person named them | named "Thread" |
 | The card of a question or a browser help it answered | not editable; the help's note follows | the answer goes, the question stays answered |
 | Inboxes | the new words | its items go; a merged one loses the words |
-| Search | indexed again | out in the same transaction |
+| Search | out in the same transaction, and in again by a job with the new words | out in the same transaction; what it only named or fed (a thread from a range, a profile) comes in again with what is left |
 | Thread and week summaries that cover it | emptied, written again when needed, from the last version that doesn't cover it | the same, and again on Undo |
 | Memory | stays | emptied, with the receipts that quote it, when it came from deleted messages alone, unless it is the agent's own note |
 | An entity's profile | stays | loses the line this message gave it |

@@ -144,7 +144,6 @@ async function hideInRoom(tx: Executor, orgId: string, roomId: string | null, it
     orgId,
     "message",
     said.map((m) => m.id),
-    hidden,
   );
 }
 

@@ -110,9 +110,12 @@ export async function enqueueIndex(tx: Executor, input: { orgId: string; kind: S
   });
 }
 
-/** `enqueueIndex` for several. `gone`: out of the index with the caller's change, not after it (the jobs see to an index kept elsewhere). */
-export async function indexAgain(tx: Executor, orgId: string, kind: SearchKind, ids: string[], gone: boolean) {
-  if (gone && ids.length > 0)
+/**
+ * `enqueueIndex` for several whose words changed or went: out of the index with the caller's change, so nobody finds
+ * the old ones meanwhile, and in it again by the job with what is left (it also sees to an index kept elsewhere).
+ */
+export async function indexAgain(tx: Executor, orgId: string, kind: SearchKind, ids: string[]) {
+  if (ids.length > 0)
     await tx.delete(searchDocuments).where(and(eq(searchDocuments.kind, kind), inArray(searchDocuments.sourceId, ids)));
   for (const id of ids) await enqueueIndex(tx, { orgId, kind, sourceId: id });
 }

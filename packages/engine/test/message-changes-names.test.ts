@@ -6,6 +6,7 @@ import {
   cancelRun,
   createCodeSession,
   createMission,
+  createThreadFromRange,
   DELETED_MESSAGE_DAYS,
   deleteMessage,
   drainOutbox,
@@ -20,6 +21,7 @@ import {
   restoreMessage,
   syncMissionFiles,
 } from "../src";
+import { indexSource } from "../src/search";
 import { addMember, type Fixture, setup } from "./fixtures";
 import { missionRunner, pairedMachine } from "./mission-helpers";
 
@@ -230,6 +232,22 @@ describe("a mission's file", () => {
     await syncMissionFiles(f.missionDeps, mission.id);
     expect(t.there()[1]).toBe(await t.file());
   });
+});
+
+test("search finds none of the old words from the change on, in what the message named either", async () => {
+  f = await setup();
+  const m = await post("quero abacaxi");
+  const range = { orgId: f.org.id, channelId: f.general.id, firstMessageId: m.id, lastMessageId: m.id };
+  const thread = await createThreadFromRange(deps(), f.owner.id, range);
+  await indexSource(f.context, { orgId: f.org.id, kind: "message", sourceId: thread.id });
+  await runJobs();
+  expect(await saying("abacaxi")).toContain("search_documents");
+  await edit(m.id, "quero berinjela");
+  expect(await saying("abacaxi")).toEqual(["message_versions"]);
+  await runJobs();
+  expect(await saying("berinjela")).toContain("search_documents");
+  await remove(m.id);
+  expect(await saying("berinjela")).toEqual(["message_versions"]);
 });
 
 test("the note that a task was stopped calls it by its thread as it is now", async () => {

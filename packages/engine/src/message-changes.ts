@@ -481,7 +481,7 @@ async function settle(deps: { db: Database; pubsub: PubSub }, before: Message, a
   const next = await rewriteCopies(tx, after, null);
   if (next) await enqueue(tx, { orgId, kind: MESSAGE_COPIES_JOB, payload: { messageId: id, after: next } });
   await syncWikiLinks(tx, orgId, { type: "message", id, channelId: after.channelId }, after.body);
-  await indexAgain(tx, orgId, "message", [id], after.deletedAt !== null);
+  await indexAgain(tx, orgId, "message", [id]);
   await forgetSummariesOf(tx, after);
   await rewriteAnswers(deps, before, after);
   await renameSessionOf(deps, before, after);
@@ -696,8 +696,7 @@ async function forgetLearned(deps: { db: Database; pubsub: PubSub }, m: Message)
       })
       .where(eq(contextItems.id, id));
   }
-  await indexAgain(tx, orgId, "context_item", changed, false);
-  await indexAgain(tx, orgId, "context_item", emptied, true);
+  await indexAgain(tx, orgId, "context_item", [...changed, ...emptied]);
 
   const receipts = await forgetReceipts(tx, orgId, new Set(emptied), [...left.keys()]);
   const proposals = await forgetProposals(tx, orgId, emptied);
@@ -839,7 +838,7 @@ async function rememberAgain(deps: { db: Database; pubsub: PubSub }, orgId: stri
       if (after) back.cards.push(after, ...(await settle(deps, before, after)));
     }
   }
-  await indexAgain(tx, orgId, "context_item", [...ids], false);
+  await indexAgain(tx, orgId, "context_item", [...ids]);
   return back;
 }
 

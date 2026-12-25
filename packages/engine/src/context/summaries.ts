@@ -337,7 +337,7 @@ export async function forgetSummaries(tx: Executor, orgId: string, which: SQL | 
     )
     .returning({ id: contextItems.id });
   const ids = forgotten.map((i) => i.id);
-  await indexAgain(tx, orgId, "context_item", ids, true);
+  await indexAgain(tx, orgId, "context_item", ids);
 }
 
 /** `forgetSummaries` for a message edited, deleted or brought back: its thread's and the weeks' that covered it. */
