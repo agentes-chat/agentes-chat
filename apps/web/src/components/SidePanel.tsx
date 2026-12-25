@@ -10,8 +10,9 @@ import { STORAGE_KEYS } from "@/lib/storage";
 /** How long rows arriving in a pane that just opened still rise in turn (a thread's replies loading after it lands). */
 const LANDING_MS = 1200;
 
-/** The width a pane opens at (threads.css), its narrowest, and what it leaves of the page right of the sidebar. */
-const WIDTH = 640;
+/** The width a pane opens at, 560 in a window of 1100 or less (threads.css). */
+const openWidth = () => (window.innerWidth <= 1100 ? 560 : 640);
+/** Its narrowest, and what it leaves of the page right of the sidebar. */
 const WIDTH_MIN = 360;
 const PAGE_LEFT = 200;
 /** The pane's gap from the window's right edge. */
@@ -26,7 +27,7 @@ const PANE_DOCK: GripDock = {
   // Never under the width it opens at: on a small window its first drag would jump.
   max: () => {
     const sidebar = document.querySelector(".sidebar")?.getBoundingClientRect().right ?? 0;
-    return Math.max(WIDTH, Math.round(window.innerWidth - GAP - Math.max(0, sidebar) - PAGE_LEFT));
+    return Math.max(openWidth(), Math.round(window.innerWidth - GAP - Math.max(0, sidebar) - PAGE_LEFT));
   },
   fallback: () => null,
 };

@@ -11,9 +11,18 @@ import { renderApp, renderPage, screen, settle } from "./render";
 
 /** The width the person left on <body>, or null for the stylesheet's own. */
 const kept = () => document.body.style.getPropertyValue("--thread-w") || null;
-const pane = () => document.querySelector(".thread-panel:not([data-leaving])") as HTMLElement;
+const pane = () => document.querySelector("aside.thread-panel:not([data-leaving])") as HTMLElement;
 const width = () => pane().getBoundingClientRect().width;
 
+/** The panes' real stylesheet. happy-dom knows no `min()`: the pane's own width stands for it, the narrower here. */
+const CSS = (await Bun.file(new URL("../src/components/threads/threads.css", import.meta.url)).text()).replaceAll(
+  /min\((var\([^()]*\)), calc\([^()]*\)\)/g,
+  "$1",
+);
+
+let sheet: HTMLStyleElement;
+/** A pane nobody sizes. A browser gives a pane never dragged the same width; happy-dom resolves its unset one to none. */
+let plain: HTMLElement;
 let nativeRect: HTMLElement["getBoundingClientRect"];
 let nativeObserver: typeof ResizeObserver;
 let nativeWindow: number;
@@ -26,9 +35,16 @@ beforeEach(() => {
   nativeWindow = window.innerWidth;
   localStorage.clear();
   resizeTo(1600);
-  // happy-dom lays out nothing: a pane is as wide as threads.css reads it, the person's width or 640.
+  sheet = document.createElement("style");
+  sheet.textContent = CSS;
+  plain = document.createElement("div");
+  plain.className = "thread-panel";
+  document.head.append(sheet);
+  document.body.append(plain);
+  // happy-dom lays out nothing: a pane is as wide as the stylesheet says.
   HTMLElement.prototype.getBoundingClientRect = function (this: HTMLElement) {
-    const w = this.matches(".thread-panel") ? Number.parseFloat(kept() ?? "640") : 0;
+    const styled = this.matches(".thread-panel") ? getComputedStyle(kept() ? this : plain).width : "0";
+    const w = this.matches(".sidebar") ? 320 : Number.parseFloat(styled);
     return { x: 0, y: 0, left: 0, right: w, top: 0, bottom: 0, width: w, height: 0 } as DOMRect;
   };
   // happy-dom's never reports: this one gives each element its first size, as a browser does.
@@ -43,6 +59,8 @@ beforeEach(() => {
 });
 afterEach(() => {
   cleanup();
+  sheet.remove();
+  plain.remove();
   localStorage.clear();
   resizeTo(nativeWindow);
   HTMLElement.prototype.getBoundingClientRect = nativeRect;
@@ -89,11 +107,23 @@ test("a drag stops at the narrowest and at what leaves some of the page", async 
   expect(width()).toBe(1600 - 8 - 200);
 });
 
-test("on a small window the first drag starts from the width it opens at", async () => {
-  resizeTo(820);
-  await mount();
+test.each([
+  [1000, 560],
+  [1150, 640],
+])("a %i px window with no room beside the sidebar: the widest is the %i it opens at", async (win, opens) => {
+  resizeTo(win);
+  await renderPage(
+    <>
+      <div className="sidebar" />
+      <Pane resizable />
+    </>,
+    { api: createFakeApi(seedState()), org: true },
+  );
+  expect(width()).toBe(opens);
   drag(-10);
-  expect(width()).toBe(630);
+  expect(width()).toBe(opens - 10);
+  drag(500);
+  expect(width()).toBe(opens);
 });
 
 test("the keys size it and a double click gives back the default", async () => {
@@ -139,4 +169,33 @@ test.each([
   await renderApp(address, { api: createFakeApi(seedState()) });
   await settle(12);
   expect(pane().querySelector(":scope > .thread-panel__grip")).toBeTruthy();
+});
+
+test("a pane that isn't resizable, opened over one that is, keeps its own width", async () => {
+  await renderPage(
+    <>
+      <Pane resizable />
+      <Pane className="other" />
+    </>,
+    { api: createFakeApi(seedState()), org: true },
+  );
+  drag(120);
+  expect(width()).toBe(760);
+  expect(document.querySelector(".other")?.getBoundingClientRect().width).toBe(640);
+});
+
+test.each([
+  ["shows", 861, 0],
+  ["hides where the pane is the whole screen", 860, 0],
+  ["hides under a finger", 1600, 5],
+])("the handle %s (%i px)", async (what, win, touches) => {
+  resizeTo(win);
+  Object.defineProperty(navigator, "maxTouchPoints", { configurable: true, value: touches });
+  try {
+    await mount();
+    const handle = pane().querySelector(".thread-panel__grip") as HTMLElement;
+    expect(getComputedStyle(handle).display === "none").toBe(what !== "shows");
+  } finally {
+    Reflect.deleteProperty(navigator, "maxTouchPoints");
+  }
 });
