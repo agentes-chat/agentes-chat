@@ -273,7 +273,10 @@ const kinds: [RegExp, readonly [string, string, string, string]][] = [
   [/update|edit|set/, ["Changing", "Changed", "Mudando", "Mudei"]],
 ];
 const other = ["Working", "Done", "Trabalhando", "Feito"] as const;
-export function doing(action: string, state: Activity["state"], target?: string) {
+/** A cell of a grid that the page draws, as an agent names it: its column, then its row. */
+const CELL = /^([1-9]\d{0,2}),([1-9]\d{0,2})$/;
+export function doing(action: string, state: Activity["state"], on?: string) {
+  const target = on?.replace(CELL, pt ? "coluna $1, linha $2" : "column $1, row $2");
   const act = acts[action] ?? kinds.find(([word]) => word.test(action))?.[1] ?? other;
   const words = act[(pt ? 2 : 0) + (state === "done" ? 1 : 0)];
   // What it says to a colleague is a sentence of its own, and not the thing it did something to.
