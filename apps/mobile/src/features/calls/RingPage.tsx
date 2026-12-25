@@ -17,11 +17,11 @@ export function useBigFace(crowded = false): number {
   return useWindowDimensions().height < SHORT_PHONE || crowded ? RING_FACE * 0.6 : RING_FACE;
 }
 
-/** Where a page of the call had its face: its side, its middle from the page's top, and that as a part of the page. */
+/** Where a page of the call had its face: its side, its middle from the page's top, and how tall the page was. */
 export interface FaceAt {
   size: number;
   middle: number;
-  glow: number;
+  page: number;
 }
 
 /** The round controls of a wide screen stay together. */
@@ -57,10 +57,12 @@ export function RingPage({
   const ring = scheme === "dark" ? colors.ink : colors.muted;
   const insets = useSafeAreaInsets();
   const big = useBigFace();
-  const size = at?.size ?? big;
   const [height, setHeight] = useState(0);
+  // The phone turned since: the place it was in is another one now.
+  const kept = at && (height === 0 || Math.abs(height - at.page) < 1) ? at : null;
+  const size = kept?.size ?? big;
   const [top, setTop] = useState<number | null>(null);
-  const glow = height > 0 && top !== null ? (top + size / 2) / height : at?.glow;
+  const glow = height > 0 && top !== null ? (top + size / 2) / height : kept ? kept.middle / kept.page : undefined;
   return (
     <SheetSurface>
       <View style={styles.page} onLayout={(e) => setHeight(e.nativeEvent.layout.height)}>
@@ -70,7 +72,7 @@ export function RingPage({
           alwaysBounceVertical={false}
           contentContainerStyle={[
             styles.words,
-            at && { justifyContent: "flex-start", paddingTop: Math.max(0, at.middle - at.size / 2 - FACE_AIR) },
+            kept && { justifyContent: "flex-start", paddingTop: Math.max(0, kept.middle - size / 2 - FACE_AIR) },
           ]}
         >
           {face ? (

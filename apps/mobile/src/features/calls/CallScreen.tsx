@@ -541,7 +541,7 @@ function Ended({
   return (
     <RingPage
       {...whole}
-      at={alone?.at}
+      at={who && alone?.at}
       actions={
         <>
           <RoundControl icon="x" label={t("mobile.phoneCall.close")} onPress={closePage} />
@@ -982,7 +982,7 @@ function Stage({
       alone.current = {
         kind,
         id,
-        at: middle !== null && page.height > 0 ? { size: faceSize, middle, glow: middle / page.height } : null,
+        at: middle !== null && page.height > 0 ? { size: faceSize, middle, page: page.height } : null,
       };
   }, [alone, kind, id, meId, middle, faceSize, page.height]);
   const color = person?.kind === "agent" ? agentLook(dir.anyAgent(person.id)).color : undefined;
