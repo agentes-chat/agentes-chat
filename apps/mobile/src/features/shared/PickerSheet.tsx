@@ -3,7 +3,7 @@ import { matchesWords } from "@agenteschat/ui/search";
 import { ImageFormat } from "@shopify/react-native-skia";
 import { Fragment, type ReactNode, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { type LayoutChangeEvent, Platform, StyleSheet, View } from "react-native";
+import { Platform, StyleSheet, View } from "react-native";
 import {
   closeFingerMenu,
   createTray,
@@ -38,6 +38,7 @@ import { ActionList, useLatest } from "./parts";
 import { menuOf } from "./picker-menu";
 import { sectionsOf } from "./picker-sections";
 import { setSheetUp } from "./sheet-up";
+import { useSteadyHeight } from "./steady";
 
 /**
  * What leads an option: a person's photo (or initial), an agent's living face, a line icon, a service's or a maker's
@@ -346,9 +347,9 @@ function PickList({
   const c = useColors();
   const [query, setQuery] = useState("");
   const [toggled, setToggled] = useState(false);
-  const [height, setHeight] = useState(0);
   const { options } = ask;
   const searchable = searchedOf(ask);
+  const { style: tall, onLayout } = useSteadyHeight(steady && searchable);
   const typed = query.trim();
   // Every typed word, accents and case aside, in the option's name or its line (as the app's other pickers search).
   const shown = useMemo(
@@ -401,16 +402,10 @@ function PickList({
         />
       </>
     );
-  const keep = steady && searchable;
   return (
     <>
       {head}
-      <View
-        style={[styles.list, keep ? { minHeight: height } : null]}
-        {...(keep && height === 0
-          ? { onLayout: (e: LayoutChangeEvent) => setHeight(e.nativeEvent.layout.height) }
-          : {})}
-      >
+      <View style={[styles.list, tall]} {...(onLayout ? { onLayout } : {})}>
         {sectionsOf(shown).map((group) => (
           <Fragment key={group.key}>
             {group.title ? <GroupedHeader>{group.title}</GroupedHeader> : null}
