@@ -1,5 +1,5 @@
 import type { TFunction } from "i18next";
-import type { Artifact, ArtifactAuthor, ArtifactKind, DriveFolder } from "../api/types";
+import type { Artifact, ArtifactAuthor, ArtifactFilters, ArtifactKind, DriveFolder } from "../api/types";
 import { ARTIFACT_KINDS } from "./artifacts";
 import { daysBetween, joinNames } from "./format";
 import type { OpenTarget } from "./notifications";
@@ -12,6 +12,12 @@ export type DriveSort = "recent" | "name" | "kind";
 
 export const DRIVE_GROUPS: DriveGroup[] = ["date", "channel", "author", "none"];
 export const DRIVE_SORTS: DriveSort[] = ["recent", "name", "kind"];
+
+/**
+ * The Drive's last files, whatever folder they are in, and how many of each kind it holds: what the phone's Drive reads
+ * for its top (ADR 0337), and keeps for its next opening.
+ */
+export const DRIVE_LATEST = { limit: 8 } as const satisfies ArtifactFilters;
 
 export const isDriveView = (v: unknown): v is DriveView => v === "grid" || v === "list";
 
