@@ -876,10 +876,10 @@ export interface Transcript {
    */
   addsTo?: true | "promise";
   /**
-   * A reply held for its wording (`tool_names`, `local_paths`, `language`), always one the run would otherwise have
-   * posted: unseen, and never merged into its next words. It goes out wherever the run ends before any (an empty
-   * rewrite, a pass, a failure, a stuck end, a stop, the restart sweep); a run that parks keeps it until it resumes
-   * or ends, and a pause card drops it.
+   * A reply held for its wording (`tool_names`, `local_paths`, `language`), or because more was asked in the call before
+   * it was heard (`UNHEARD_NOTE`), always one the run would otherwise have posted: unseen, and never merged into its next
+   * words. It goes out wherever the run ends before any (an empty rewrite, a pass, a failure, a stuck end, a stop, the
+   * restart sweep); a run that parks keeps it until it resumes or ends, and a pause card drops it.
    */
   heldWording?: string;
   /** A background report reopened for more work. Only a normal, silent finish can publish this draft. */
@@ -9309,7 +9309,16 @@ async function executeRunInner(
         // Asked out loud in a call: the call hears one answer, its last. Words on the way (a promise, an answer before
         // what came in) are held for it (`held`), never posted in the call's chat; they go out if nothing better comes.
         if (callAsk && text) {
-          t.held = text;
+          // Its next words take its place whole: joined to them, the call would hear the answer to an ask since corrected.
+          if (still.pending.length > 0) {
+            t.heldWording = await publishable(db, replyThreadId, text);
+            delete t.held;
+            delete t.heldBlind;
+            delete t.heldMeanwhile;
+            t.postedUpTo = t.messages.length;
+            appendUserText(t, UNHEARD_NOTE);
+            if (plan.kind !== "model") nextPrompt = [nextPrompt, UNHEARD_NOTE].filter(Boolean).join("\n");
+          } else t.held = text;
           await saveTranscript(db, t);
           continue;
         }
@@ -10630,6 +10639,10 @@ export const OVERTAKEN_MAX_CHARS = 200;
 /** What the next turn reads before the messages that overtook its reply: its draft, unsent, and to answer all of it. */
 export const overtakenNote = (draft: string) =>
   `[Your reply was not sent: they wrote again before it went out (their new messages follow). It was: "${cutText(draft.trim(), 600)}". Answer everything they said, the earlier messages too, in one message, as your first answer to them.]`;
+
+/** What the next turn of work asked in a call reads before what came in while it wrote its answer. */
+export const UNHEARD_NOTE =
+  "[Nobody heard your answer above: they said more before it went out (it follows). What you write next is all the call hears, so write the whole answer, with what still holds of the one above. If nothing changes, end without text and it is said as it is.]";
 
 export function appendUserText(t: Pick<Transcript, "messages">, text: string) {
   const last = t.messages.at(-1);

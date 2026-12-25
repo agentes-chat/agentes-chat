@@ -3,6 +3,7 @@ import { schema } from "@agenteschat/db";
 import { systemText, textOf } from "@agenteschat/providers";
 import { heldReplyRead, UNPOSTED_NUDGE } from "../src/continuation";
 import { deliverNotice } from "../src/delivery";
+import { UNHEARD_NOTE } from "../src/executor";
 import { UNPOSTED_ASK } from "../src/hand-off";
 import type { Judge } from "../src/judge";
 import { closeWorlds, type World, world } from "./autonomy/harness";
@@ -249,8 +250,49 @@ test("work asked out loud in a call: a line promising the work is held back, and
   await assertInvariants(w);
 });
 
+describe("work asked out loud in a call, asked for more as its answer is written: the run's next words are all it hears", () => {
+  const MARCH = "Março teve doze pedidos.";
+  /** Rui, asked `then` while he writes `MARCH`. The judge would join any two replies. */
+  const asked = async (then: string, next: string) => {
+    let second: Promise<unknown>;
+    const w: World = await world({
+      agents: ["rui"],
+      judge: { heldReply: () => "both" },
+      script: {
+        rui: ({ n }) => {
+          if (n > 1) return { text: next };
+          second = askInCall(w, then);
+          return { text: MARCH, hold: second };
+        },
+      },
+    });
+    await askInCall(w, "Quantos pedidos teve março?");
+    await w.settle();
+    expect(await w.runs("rui")).toHaveLength(1);
+    const read = textOf(requestsOf(w, "rui")[1]?.at(-1)?.content ?? "");
+    expect(read.indexOf(UNHEARD_NOTE)).toBeGreaterThanOrEqual(0);
+    expect(read.indexOf(then)).toBeGreaterThan(read.indexOf(UNHEARD_NOTE));
+    await assertInvariants(w);
+    return (await w.posts("rui")).map((p) => p.body);
+  };
+
+  test("a correction: the first answer is never told", async () => {
+    const APRIL = "Abril teve vinte pedidos.";
+    expect(await asked("Eu disse abril, não março.", APRIL)).toEqual([APRIL]);
+  });
+
+  test("another request: the one reply answers both, once", async () => {
+    const BOTH = "Março teve doze pedidos, e a reunião é às três.";
+    expect(await asked("E que horas é a reunião?", BOTH)).toEqual([BOTH]);
+  });
+
+  test("nothing to add: the first answer goes out as it was", async () => {
+    expect(await asked("Isso, só isso mesmo.", "")).toEqual([MARCH]);
+  });
+});
+
 /** Rui asked out loud in a call, as the voice service hands it over (`voiceHandoff`). */
-const askInCall = (w: World) =>
+const askInCall = (w: World, words = "Como fechou novembro?") =>
   w.db.transaction((tx) =>
     deliverNotice(tx, {
       orgId: w.org.id,
@@ -262,8 +304,8 @@ const askInCall = (w: World) =>
       notice: {
         kind: "call_ask",
         from: "Ana",
-        text: 'Ana asked you this out loud just now: "Como fechou novembro?"',
-        refs: { personId: w.owner.id, callId: crypto.randomUUID(), words: "Como fechou novembro?" },
+        text: `Ana asked you this out loud just now: "${words}"`,
+        refs: { personId: w.owner.id, callId: crypto.randomUUID(), words },
       },
     }),
   );
