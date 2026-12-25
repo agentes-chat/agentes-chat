@@ -19328,7 +19328,7 @@ export const ptBR = {
       accountStart: "O computador não conseguiu iniciar o login. Confira se ele está ligado e tente de novo.",
       accountInUse: "Essa conta já pensa para outro agente.",
       noAiYet: "Ainda não há IA conectada.",
-      noSummaryAi: "Para resumir conversas, adicione uma chave de API nas configurações.",
+      noSummaryAi: "Para resumir conversas, é preciso uma chave de API. Um admin pode adicionar uma nas configurações.",
       nothingToSumUp: "Não há nada para resumir aqui.",
       filePurged: "Este arquivo foi apagado há mais de 30 dias e não pode voltar.",
       looksSecret:

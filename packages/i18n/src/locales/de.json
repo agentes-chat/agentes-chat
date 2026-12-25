@@ -18485,7 +18485,7 @@
       "accountStart": "Der Computer konnte die Anmeldung nicht starten. Prüf, ob er an ist, und versuch es noch einmal.",
       "accountInUse": "Dieses Konto denkt schon für einen anderen Agenten.",
       "noAiYet": "Es ist noch keine KI verbunden.",
-      "noSummaryAi": "Um Chats zusammenzufassen, füge in den Workspace-Einstellungen einen API-Schlüssel hinzu.",
+      "noSummaryAi": "Zum Zusammenfassen von Chats braucht es einen API-Schlüssel. Ein Admin kann in den Workspace-Einstellungen einen hinzufügen.",
       "nothingToSumUp": "Hier gibt es nichts zusammenzufassen.",
       "filePurged": "Diese Datei wurde vor mehr als 30 Tagen gelöscht und kann nicht zurückkommen.",
       "looksSecret": "Das sieht nach einem Passwort oder Schlüssel aus, und alle hier würden es sehen. Sag dem Agenten lieber, er soll dich privat darum bitten.",

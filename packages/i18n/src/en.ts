@@ -19834,7 +19834,7 @@ export const en = {
       accountStart: "The computer couldn't start the sign-in. Check that it's on and try again.",
       accountInUse: "That account already thinks for another agent.",
       noAiYet: "There's still no AI connected.",
-      noSummaryAi: "To sum up chats, add an API key in the workspace settings.",
+      noSummaryAi: "Summing up chats needs an API key. An admin can add one in the workspace settings.",
       nothingToSumUp: "There's nothing to sum up here.",
       filePurged: "This file was deleted more than 30 days ago and can't come back.",
       looksSecret:
