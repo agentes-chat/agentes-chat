@@ -9,6 +9,7 @@ import type { TFunction } from "i18next";
 import type { RowLine } from "../chats/rowFacts";
 import { saidOnce } from "../shared/logic";
 import type { PresenceOf } from "../status/hooks";
+import { doingWords, saysOf } from "../status/logic";
 import { plainRole } from "./logic";
 import type { TeamState } from "./team-list";
 import { workTitle } from "./work";
@@ -101,7 +102,7 @@ function lineOf(agent: Agent, state: TeamState, ctx: TeamRowContext): RowLine | 
   if (call) return { kind: "call", text: call };
   switch (state.kind) {
     case "works": {
-      const doing = own ?? (state.work?.what ? workTitle(t, state.work) : null);
+      const doing = doingWords(saysOf(shown), state.work?.what ? workTitle(t, state.work) : null);
       return doing
         ? { kind: "doing", text: doing }
         : stands(t("agentWork.working"), "on", workTime(locale, state.since, now));

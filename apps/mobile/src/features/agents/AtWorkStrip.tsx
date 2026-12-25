@@ -29,6 +29,7 @@ import { AgentFace } from "../shared/Face";
 import { useDirectory, useMeId, useNow } from "../shared/hooks";
 import { agentLook } from "../shared/logic";
 import { usePresenceOf } from "../status/hooks";
+import { saysOf } from "../status/logic";
 import { useTasksToday } from "../task-manager/hooks";
 import { atWorkIds, type CardSeen, cardNow, stripAgents } from "./at-work";
 import { type AgentDoors, FaceDoor, useDoorActions } from "./FaceDoor";
@@ -166,7 +167,7 @@ function useWorkCards(
     const seen = before?.seen ?? null;
     const state = states.get(id);
     const card = cardNow(id, state, view, seen);
-    const next = workCardFacts(agent, card, { state, seen, own: presence.agent(id)?.line?.text ?? null }, ctx);
+    const next = workCardFacts(agent, card, { state, seen, says: saysOf(presence.agent(id)) }, ctx);
     const facts = before && samePlain(before.facts, next) ? before.facts : next;
     return [{ id, facts, color: agentLook(agent).color, page: opensDetails(agent), seen: cardSeen(card, facts, seen) }];
   });

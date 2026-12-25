@@ -162,6 +162,25 @@ describe("a conversation's row says it from plain values, worked out once per sc
     expect(facts.label).toBe(ctx.t("mobile.homeNow.doingLabel", { what: "Corrigir o link" }));
   });
 
+  test("an agent at work: its own words say more than its work's name, the line picked for its run less", async () => {
+    const reads = async (text: string, by: "self" | "auto", what: string | null) => {
+      const shown = {
+        presence: "working",
+        work: null,
+        line: { icon: null, text },
+        status: { status: { by } },
+        noAi: false,
+      };
+      const ctx = await context({ presence: { person: () => null, agent: () => shown as never } });
+      return rowFacts(agentDm(), { kind: "working", work: { kind: "run", what } as never }, ctx).line;
+    };
+    expect(await reads("Lendo os pedidos", "self", "Corrigir o link")).toEqual({
+      kind: "doing",
+      text: "Lendo os pedidos",
+    });
+    expect(await reads("Programando", "auto", "Corrigir o link")).toEqual({ kind: "doing", text: "Corrigir o link" });
+  });
+
   test("an agent in a call says its call over its work, as the web's sidebar", async () => {
     const ctx = await context({ inCall: (id) => (id === ada.id ? "In a call in #standup" : null) });
     const facts = rowFacts(

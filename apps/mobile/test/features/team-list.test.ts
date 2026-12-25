@@ -307,8 +307,17 @@ describe("what an agent's row says", async () => {
 
   test("at work: its own words, else what it is on, else only how long", () => {
     const works: TeamState = { kind: "works", work: work("ana", 12), since: at(12) };
-    const own = { presence: presenceOf({ ana: { line: { icon: "compose", text: "Writing the campaign" } } }) };
-    expect(says(works, own).line).toEqual({ kind: "doing", text: "Writing the campaign" });
+    const saying = (text: string, by: "self" | "auto") => ({
+      presence: presenceOf({ ana: { line: { icon: "compose", text }, status: { status: { by } } as never } }),
+    });
+    expect(says(works, saying("Writing the campaign", "self")).line).toEqual({
+      kind: "doing",
+      text: "Writing the campaign",
+    });
+    // The line picked for its run says less than the name of its work, and more than how long.
+    expect(says(works, saying("Coding", "auto")).line).toEqual({ kind: "doing", text: "Checking the prices" });
+    const unread: TeamState = { kind: "works", work: null, since: at(12) };
+    expect(says(unread, saying("Coding", "auto")).line).toEqual({ kind: "doing", text: "Coding" });
     expect(says(works).line).toEqual({ kind: "doing", text: "Checking the prices" });
     expect(says({ kind: "works", work: null, since: at(12) }).line).toMatchObject({ kind: "state", rest: " · 12 min" });
     expect(says(works).face).toBe("run");

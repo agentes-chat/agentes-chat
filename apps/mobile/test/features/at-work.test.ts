@@ -140,7 +140,7 @@ describe("what a card says", async () => {
     seen = null as ReturnType<typeof cardSeen>,
   ) => {
     const now = cardNow("ana", state, { tasks, ended }, seen);
-    const facts = workCardFacts(ana, now, { state, seen, own: null }, ctx);
+    const facts = workCardFacts(ana, now, { state, seen, says: null }, ctx);
     return { facts, seen: cardSeen(now, facts, seen) };
   };
 
@@ -161,12 +161,15 @@ describe("what a card says", async () => {
       { tasks: [task, managedTask({ runId: "2", agentId: "ana" })], ended: [] },
       null,
     );
-    const several = workCardFacts(ana, now, { state: works(run), seen: null, own: "Comparing shops" }, ctx);
-    expect(several).toMatchObject({
+    const saying = (text: string, own: boolean) =>
+      workCardFacts(ana, now, { state: works(run), seen: null, says: { text, own } }, ctx);
+    expect(saying("Comparing shops", true)).toMatchObject({
       what: "Comparing shops",
       stands: "12 min ago · 2 tasks",
       opens: "/agent-tasks/ana",
     });
+    // The line picked for its run says less than the task's name.
+    expect(saying("Browsing the web", false).what).toBe("Check the prices");
   });
 
   test("its run ends under one's eyes: the same words, how it went, and the press opens what it said", () => {

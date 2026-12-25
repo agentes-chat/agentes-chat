@@ -5,6 +5,7 @@ import type { WorkItem } from "@agenteschat/client/lib/working";
 import type { TFunction } from "i18next";
 import { type AppHref, chatHref } from "../links/logic";
 import { saidOnce } from "../shared/logic";
+import { type AgentSays, doingWords } from "../status/logic";
 import { agentTasksHref, rowState, taskDoing, taskHref, taskScreenHref, taskStateWords } from "../task-manager/logic";
 import { type CardNow, type CardSeen, type StepsShown, stepsOf, type WindowShown, windowOf } from "./at-work";
 import { agoOf } from "./logic";
@@ -44,12 +45,11 @@ export interface WorkCardContext {
 
 const NOT_STOPPING: ReadonlySet<string> = new Set();
 
-/** What an agent is on, in the words that say the most: its own, the task's, the work's, else where it is. */
-function whatOf(t: TFunction, own: string | null, task: ManagedTask | null, work: WorkItem | null): string {
-  if (own) return own;
-  const named = task && (task.label?.trim() || task.routine?.name || task.subject);
-  if (named) return named;
-  if (work?.what) return workTitle(t, work);
+/** What an agent is on (`doingWords`; its work is named by its task first), else where it is. */
+function whatOf(t: TFunction, says: AgentSays | null, task: ManagedTask | null, work: WorkItem | null): string {
+  const named = (task && (task.label?.trim() || task.routine?.name || task.subject)) || null;
+  const doing = doingWords(says, named ?? (work?.what ? workTitle(t, work) : null));
+  if (doing) return doing;
   if (task) return taskTitle(t, task);
   return work ? workTitle(t, work) : t("mobile.chats.working");
 }
@@ -99,13 +99,12 @@ export function workCardFacts(
   {
     state,
     seen,
-    own,
+    says,
   }: {
     state: TeamState | undefined;
     /** What the card showed last. */
     seen: CardSeen | null;
-    /** What the agent itself says it does. */
-    own: string | null;
+    says: AgentSays | null;
   },
   ctx: WorkCardContext,
 ): WorkCardFacts {
@@ -118,7 +117,7 @@ export function workCardFacts(
     stand.kind === "asks" && state?.kind === "asks" && state.title
       ? upperFirst(state.title, locale)
       : on || !seen
-        ? whatOf(t, on ? own : null, task, work)
+        ? whatOf(t, on ? says : null, task, work)
         : seen.what;
   const window = windowOf(task, seen?.page ?? null);
   const doing = capitalize(task ? taskDoing(t, task) : t("taskManager.program.thinking"), locale);

@@ -16,6 +16,7 @@ import { workTitle } from "../agents/work";
 import { agentIntro } from "../chat/intent";
 import type { Directory } from "../shared/hooks";
 import type { PresenceOf } from "../status/hooks";
+import { doingWords, saysOf } from "../status/logic";
 import { type ConversationRow, type LastLine, rowBadge, threadRowLines } from "./logic";
 import type { RowState } from "./now";
 
@@ -136,7 +137,6 @@ export function rowFacts(r: ConversationRow, state: RowState | undefined, ctx: R
   // Presence and line (ADR 0084): the agent's from its work, the person's as they set it.
   const agentShown = r.kind === "dm" && agentDm ? presence.agent(r.with.id) : null;
   const personShown = r.kind === "dm" && !agentDm ? presence.person(r.with.id) : null;
-  const agentLine = agentShown?.line ?? null;
   const presenceWord = agentShown
     ? agentFaceWord(t, agentShown.presence)
     : personShown
@@ -254,15 +254,16 @@ export function rowFacts(r: ConversationRow, state: RowState | undefined, ctx: R
   } else if (agentState?.kind === "computer") {
     label = t("mobile.outage.rowWaiting", { computer: agentState.computer });
     line = { kind: "away", text: label };
-  } else if (agentLine && working) {
-    // Its own line, or the one picked for its run, in place of the last message while it works (a line kept with
-    // `minutes` after the run ended doesn't hide its reply).
-    label = agentLine.text;
-    line = { kind: "doing", text: agentLine.text };
   } else if (working && r.kind !== "mission") {
-    const doing = agentState?.kind === "working" ? workTitle(t, agentState.work) : "";
-    label = doing ? t("mobile.homeNow.doingLabel", { what: doing }) : t("mobile.chats.working");
-    line = { kind: "doing", text: doing || t("mobile.chats.working") };
+    // What it is on, in place of the last message while it works (a line kept with `minutes` after the run ended
+    // doesn't hide its reply).
+    const job = agentState?.kind === "working" ? agentState.work : null;
+    const says = saysOf(agentShown);
+    const doing = doingWords(says, job?.what ? workTitle(t, job) : null) ?? (job ? workTitle(t, job) : null);
+    const words = doing ?? t("mobile.chats.working");
+    // The name of its work alone doesn't say that it is at it: a screen reader hears that too.
+    label = doing && doing !== says?.text ? t("mobile.homeNow.doingLabel", { what: doing }) : words;
+    line = { kind: "doing", text: words };
   } else {
     const last = lastText(r.last);
     const text =
