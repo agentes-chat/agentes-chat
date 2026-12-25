@@ -618,7 +618,13 @@ test("a call they answered leaves the same mark on its recap, kept as the recap 
   await agentIs(id);
   await startOrJoinCall(calls, wil.id, f.org.id, wil.dm.id);
   await arrive(id, wil.id);
-  const says = (speaker: string, text: string, startMs: number) => ({ speaker, text, startMs, endMs: startMs + 900, lang: "en" });
+  const says = (speaker: string, text: string, startMs: number) => ({
+    speaker,
+    text,
+    startMs,
+    endMs: startMs + 900,
+    lang: "en",
+  });
   await applyVoiceEvents(calls, [
     {
       id: crypto.randomUUID(),
