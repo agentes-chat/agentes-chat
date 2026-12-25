@@ -211,7 +211,10 @@ export const notForgottenSql = () => ne(contextItems.content, "");
  * Refuses an item whose messages were all deleted while it was being written. They are held, so that a delete that
  * comes now waits, and finds the item to forget. Before any lock on an item, in the order a delete takes them.
  */
-export async function requireLiveSources(tx: Executor, input: NewContextItem) {
+export async function requireLiveSources(
+  tx: Executor,
+  input: Pick<NewContextItem, "orgId" | "kind" | "sourceIds" | "evidence" | "createdByKind">,
+) {
   const ids = [...new Set(input.sourceIds ?? [])];
   if (ids.length === 0 || !goesWithSources(input)) return;
   const sources = await tx
@@ -222,6 +225,47 @@ export async function requireLiveSources(tx: Executor, input: NewContextItem) {
   if (sources.length === ids.length && sources.every((m) => m.deletedAt))
     throw new ConflictError("Not saved: the message this came from was deleted");
 }
+
+/**
+ * The same for words taken from memory read earlier (a new version, a copy, a skill, a proposal): refuses when one of
+ * these items says something else now, as one emptied with its message does. Their messages are held first, then the
+ * items, in the order a delete takes them.
+ */
+export async function requireAsRead(
+  tx: Executor,
+  orgId: string,
+  read: Pick<ContextItem, "id" | "content" | "sourceIds">[],
+) {
+  const sources = [...new Set(read.flatMap((i) => i.sourceIds))];
+  if (sources.length > 0)
+    await tx
+      .select({ id: messages.id })
+      .from(messages)
+      .where(and(eq(messages.orgId, orgId), inArray(messages.id, sources)))
+      .for("share");
+  const now = await tx
+    .select({ id: contextItems.id, content: contextItems.content })
+    .from(contextItems)
+    .where(
+      and(
+        eq(contextItems.orgId, orgId),
+        inArray(
+          contextItems.id,
+          read.map((i) => i.id),
+        ),
+      ),
+    )
+    .for("update");
+  const said = new Map(now.map((i) => [i.id, i.content]));
+  if (read.some((i) => said.get(i.id) !== i.content))
+    throw new ConflictError("Not saved: the memory this came from changed meanwhile");
+}
+
+/** For a job that goes over many items: what `requireAsRead` refuses waits for its next run. */
+export const skipChanged = (error: unknown) => {
+  if (!(error instanceof ConflictError)) throw error;
+  return null;
+};
 
 // ── Subjects and similarity ──────────────────────────────────────────────────
 
@@ -919,8 +963,9 @@ export async function editContextItem(
   }
   let current = item;
   if (edited) {
-    current = await db.transaction((tx) =>
-      supersede(tx, item, {
+    current = await db.transaction(async (tx) => {
+      await requireAsRead(tx, orgId, [item]);
+      return supersede(tx, item, {
         orgId,
         kind: item.kind,
         scopeType: item.scopeType as NewContextItem["scopeType"],
@@ -940,8 +985,8 @@ export async function editContextItem(
         createdByKind: "person",
         // A rule holds by its giver (`rulesForPerson`): an owner's or admin's edit keeps it the giver's.
         createdById: item.kind === "rule" && item.createdByKind === "person" ? (item.createdById ?? actorId) : actorId,
-      }),
-    );
+      });
+    });
   }
   // Confirmar vouches for what came from outside or isn't verified yet (ADR 0167); saving an app-sent item's text
   // unchanged confirms it too (ADR 0119 item 5).
@@ -1118,6 +1163,7 @@ export async function makeTeamMemory(db: Database, actorId: string, orgId: strin
   if (!item.agentId || item.status !== "active" || !(TEAM_KINDS as readonly string[]).includes(item.kind))
     throw new ValidationError("Only an agent's current fact, decision, preference or rule can become the team's");
   return db.transaction(async (tx) => {
+    await requireAsRead(tx, orgId, [item]);
     const team = await insertContextItem(tx, {
       orgId,
       kind: item.kind,

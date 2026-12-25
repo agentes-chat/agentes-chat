@@ -401,7 +401,7 @@ async function refreshEntityProfile(
       // The messages of the note this version adds, its last line: what goes when they are deleted (`forgetLearned`).
       sourceIds: input.sourceIds,
     };
-    await requireLiveSources(tx, { ...base, content: input.note });
+    await requireLiveSources(tx, base);
     const [current] = await tx
       .select()
       .from(contextItems)

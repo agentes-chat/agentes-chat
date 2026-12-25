@@ -161,9 +161,14 @@ async function upsertWithEmbeddings(deps: SearchDeps, orgId: string, docs: Searc
   }
   const index = await deps.search.forOrg(orgId);
   await index.upsert(withVectors);
-  // What was deleted since `docs` were built may have left the index before they went in: nothing else takes it out.
+  // What was deleted or changed since `docs` were built may have been indexed again before they went in: nothing else
+  // takes its old words out.
   const gone: SearchDocument[] = [];
-  for (const d of docs) if (!(await builders.get(d.kind)?.(deps.db, orgId, d.sourceId))) gone.push(d);
+  for (const d of docs) {
+    const now = await builders.get(d.kind)?.(deps.db, orgId, d.sourceId);
+    if (!now) gone.push(d);
+    else if (now.body !== d.body || now.title !== d.title) await enqueueIndex(deps.db, d);
+  }
   if (gone.length > 0) await index.delete(gone.map(({ kind, sourceId }) => ({ kind, sourceId })));
   if (failed) throw failure;
 }

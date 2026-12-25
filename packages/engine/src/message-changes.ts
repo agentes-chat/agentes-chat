@@ -13,6 +13,7 @@ import {
   notInArray,
   or,
   rowsOf,
+  type SQL,
   schema,
   sql,
 } from "@agenteschat/db";
@@ -25,6 +26,16 @@ import { rewriteHandoffNotes } from "./browser/handoff";
 import { postRefusal, requireChannelAccess } from "./channels";
 import { isConfidential, threadIsConfidential, unsealed } from "./confidential";
 import { goesWithSources, maskSecrets, notForgottenSql } from "./context/items";
+import {
+  type ForgottenProposal,
+  forgetProposals,
+  isOffered,
+  type Proposal,
+  proposalCard,
+  proposalSettled,
+  proposalsBack,
+  restoreProposals,
+} from "./context/proposals";
 import { forgetSummariesOf } from "./context/summaries";
 import { requireDmWriter } from "./dms";
 import { ConflictError, ForbiddenError, NotFoundError, ValidationError } from "./errors";
@@ -36,7 +47,6 @@ import {
   copiesOf,
   fileIdsOf,
   getMessage,
-  hasRepliesSql,
   isThreadArchived,
   MAX_MESSAGE_LENGTH,
   type Message,
@@ -48,6 +58,7 @@ import {
   quotedRows,
   quotesKept,
   type ReplyRef,
+  threadRoot,
   withMessageDetails,
 } from "./messages";
 import { notificationSnippet, requoteNotifications } from "./notifications";
@@ -103,20 +114,29 @@ export interface MessageChangeDeps {
 /** What else went with a deleted message, in its version's `meta.undo`. */
 interface DeletedWith {
   mentionedUserIds: string[];
-  /** Memory learned from it alone, as it was: what is left of it is an empty row. */
-  items: ForgottenItem[];
-  /** What the receipts of that memory said, by their id. */
-  receipts: Record<string, Record<string, unknown>>;
+  /** What was learned from it: memory that came from other messages too is in the version of each of them. */
+  learned: Forgotten[];
   /** Files uploaded for it alone. */
   fileIds: string[];
   /** Its thread's title, when a model wrote it. */
   title: string | null;
 }
 
-type ForgottenItem = Pick<
-  typeof contextItems.$inferSelect,
-  "id" | "status" | "scopeId" | "subjectKey" | "title" | "content" | "link"
->;
+type ContextItem = typeof contextItems.$inferSelect;
+
+/** One memory, or one note of an entity's profile, that went because all the messages it came from are deleted. */
+interface Forgotten {
+  /** Where it was: the lines it took out of each row, by their place among `of`. The place stays, empty. */
+  rows: (Pick<ContextItem, "id" | "status" | "scopeId" | "subjectKey" | "title" | "link"> & {
+    of: number;
+    lines: [at: number, text: string][];
+  })[];
+  /** What the receipts of that memory said, by their id. */
+  receipts?: Record<string, Record<string, unknown>>;
+  proposals?: ForgottenProposal[];
+  /** The right hand's messages that asked about those proposals, quoting the memory. */
+  cards?: Pick<Message, "id" | "body" | "meta" | "mentionedUserIds">[];
+}
 
 /** Who may delete a message: only the person who wrote it. */
 const mayDelete = (m: Message, userId: string) => m.authorType === "person" && m.authorUserId === userId;
@@ -303,9 +323,10 @@ export async function deleteMessage(deps: MessageChangeDeps, userId: string, org
       .where(and(eq(messages.id, before.id), inMillisecondOf(messages.createdAt, before.createdAt)))
       .returning();
     if (!after) throw new NotFoundError("Message not found");
+    const { learned, proposals } = await forgetLearned(held, before);
     const undo: DeletedWith = {
       mentionedUserIds: before.mentionedUserIds,
-      ...(await forgetLearned(tx, before)),
+      learned,
       fileIds,
       title: await renewThreadTitle(tx, after),
     };
@@ -315,7 +336,7 @@ export async function deleteMessage(deps: MessageChangeDeps, userId: string, org
     const renamed = await settle(held, before, after);
     for (const id of fileIds)
       if (deps.artifacts) await deleteArtifact({ ...deps.artifacts, ...held }, userId, orgId, id);
-    if (undo.items.length > 0) await publishListChanged(events.pubsub, orgId, "memory");
+    if (learned.length > 0) await publishListChanged(events.pubsub, orgId, "memory");
     await recordAudit(tx, {
       orgId,
       actor: { type: "person", id: userId },
@@ -323,24 +344,12 @@ export async function deleteMessage(deps: MessageChangeDeps, userId: string, org
       target: { type: "message", id: before.id },
       details: { channelId: before.channelId },
     });
-    const [{ replied } = { replied: false }] = await tx
-      .select({ replied: sql<boolean>`${hasRepliesSql(orgId, sql`${before.id}::uuid`)}` })
-      .from(organizations)
-      .where(eq(organizations.id, orgId));
-    return { after, replied, renamed };
+    await tellGone(held, after);
+    return { renamed, proposals };
   });
   await events.flush();
-  if (!gone) return;
-  const { after, replied } = gone;
-  await publishChannelEvent(deps.pubsub, {
-    type: "message.deleted",
-    channelId: after.channelId,
-    threadId: after.threadId,
-    messageId: after.id,
-    ...(replied ? { tombstone: messageView(after) } : {}),
-  });
-  await publishMessageChanged(deps.pubsub, listedAt(after));
-  for (const root of gone.renamed) await tell(deps, root, true);
+  for (const root of gone?.renamed ?? []) await tell(deps, root, true);
+  for (const p of gone?.proposals ?? []) await proposalSettled(deps, { ...p, status: "stale" }).catch(() => {});
 }
 
 /** Undo of a delete, for who deleted it, while its words are kept. Not deleted: it is answered as it is. */
@@ -386,11 +395,10 @@ export async function restoreMessage(
     // That it was deleted and came back stays on record; its words are in the row again.
     await tx.update(messageVersions).set({ body: "", meta: {} }).where(eq(messageVersions.id, kept.id));
     await tx.insert(messageVersions).values(versionOf(before, "restore", userId));
-    const renamed = await settle({ db: tx, pubsub: events.pubsub }, before, after);
-    if (undo.items.length > 0) {
-      await rememberAgain(tx, orgId, undo);
-      await publishListChanged(events.pubsub, orgId, "memory");
-    }
+    const held = { db: tx, pubsub: events.pubsub };
+    const renamed = await settle(held, before, after);
+    const { proposals, cards } = await rememberAgain(held, orgId, undo.learned);
+    if (undo.learned.length > 0) await publishListChanged(events.pubsub, orgId, "memory");
     if (undo.title) {
       await tx
         .update(threads)
@@ -404,10 +412,11 @@ export async function restoreMessage(
       target: { type: "message", id: before.id },
       details: { channelId: before.channelId },
     });
-    return { after, fileIds: undo.fileIds, renamed };
+    return { after, fileIds: undo.fileIds, changed: [...renamed, ...cards], proposals };
   });
   await events.flush();
-  for (const root of back?.renamed ?? []) await tell(deps, root, true);
+  for (const m of back?.changed ?? []) await tell(deps, m, true);
+  if (back) await proposalsBack(deps, back.proposals).catch(() => {});
   // One that can't come back (deleted for good meanwhile, no storage left) says so on the message, as any removed file.
   if (deps.artifacts)
     for (const id of back?.fileIds ?? [])
@@ -451,6 +460,19 @@ async function tell(deps: MessageChangeDeps, message: Message, changed: boolean)
     await publishMessageChanged(deps.pubsub, listedAt(message));
   }
   return view;
+}
+
+/** A message is gone from the screens. With a reply still there it leaves its place, for its thread. */
+async function tellGone(deps: { db: Database; pubsub: PubSub }, m: Message) {
+  const replied = m.threadId === null && (await threadRoot(deps.db, m.orgId, m.id)) !== null;
+  await publishChannelEvent(deps.pubsub, {
+    type: "message.deleted",
+    channelId: m.channelId,
+    threadId: m.threadId,
+    messageId: m.id,
+    ...(replied ? { tombstone: messageView(m) } : {}),
+  });
+  await publishMessageChanged(deps.pubsub, listedAt(m));
 }
 
 /**
@@ -580,66 +602,91 @@ const SUMMARIES = ["thread_summary", "period_summary"] as const;
 
 /**
  * Empties what was remembered from this message, unless it came from another one still there too or it is the agent's
- * own (`goesWithSources`): people and agents open archived memory. Every version of it. Returns what it said, for Undo.
+ * own (`goesWithSources`): people and agents open archived memory. Every version of it, and what quotes it. Kept for
+ * Undo in the version of every message it came from, as the lines it took: any of them back brings it back, and
+ * nothing another message's delete took. Returns what it is for this message, and the proposals that went.
  */
-async function forgetLearned(tx: Executor, m: Message): Promise<Pick<DeletedWith, "items" | "receipts">> {
+async function forgetLearned(deps: { db: Database; pubsub: PubSub }, m: Message) {
+  const { db: tx } = deps;
   const { orgId } = m;
-  const sourcesGone = sql<boolean>`not exists (select 1 from unnest(${contextItems.sourceIds}) as s(id) where not exists (
-    select 1 from ${messages} g where g.org_id = ${orgId}::uuid and g.id = s.id and g.deleted_at is not null))`;
-  const learned = await tx
-    .select()
+  const held = (which: SQL | undefined) =>
+    tx
+      .select()
+      .from(contextItems)
+      .where(and(eq(contextItems.orgId, orgId), notForgottenSql(), which))
+      .orderBy(contextItems.id)
+      .for("update");
+  const learned = await held(
+    and(arrayContains(contextItems.sourceIds, [m.id]), notInArray(contextItems.kind, [...SUMMARIES])),
+  );
+  if (learned.length === 0) return { learned: [], proposals: [] };
+  // A profile keeps notes from many threads, a line each, in versions that share the name it is about.
+  const entities = [...new Set(learned.flatMap((i) => (i.kind === "entity_profile" && i.scopeId ? [i.scopeId] : [])))];
+  const profiles =
+    entities.length > 0
+      ? await held(and(eq(contextItems.kind, "entity_profile"), inArray(contextItems.scopeId, entities)))
+      : [];
+  // Asked once the rows are held: of two messages deleted at the same time, the second sees that the first is gone.
+  const nothingLeft = await tx
+    .select({ id: contextItems.id })
     .from(contextItems)
     .where(
       and(
         eq(contextItems.orgId, orgId),
-        arrayContains(contextItems.sourceIds, [m.id]),
-        notInArray(contextItems.kind, [...SUMMARIES]),
-        notForgottenSql(),
-        sourcesGone,
+        inArray(contextItems.id, [...new Set([...learned, ...profiles].map((i) => i.id))]),
+        sql`not exists (select 1 from unnest(${contextItems.sourceIds}) as s(id) where not exists (
+          select 1 from ${messages} g where g.org_id = ${orgId}::uuid and g.id = s.id and g.deleted_at is not null))`,
       ),
-    )
-    .for("update");
-  /** Each one that changes, with what stays of its text. */
-  const left = new Map<typeof contextItems.$inferSelect, string>();
-  for (const i of learned) if (i.kind !== "entity_profile" && goesWithSources(i)) left.set(i, "");
-  // A profile keeps notes from many threads, a line each: a version names the messages of its last one, which the
-  // later versions repeat. The line goes from all of them, unless one still there says the same.
-  const entities = [...new Set(learned.flatMap((i) => (i.kind === "entity_profile" && i.scopeId ? [i.scopeId] : [])))];
-  if (entities.length > 0) {
-    const versions = await tx
-      .select({ item: contextItems, gone: sourcesGone })
-      .from(contextItems)
-      .where(
-        and(
-          eq(contextItems.orgId, orgId),
-          eq(contextItems.kind, "entity_profile"),
-          inArray(contextItems.scopeId, entities),
-          notForgottenSql(),
-        ),
-      )
-      .for("update");
-    const lastLine = (i: { content: string }) => i.content.split("\n").at(-1) ?? "";
-    for (const entity of entities) {
-      const its = versions.filter((v) => v.item.scopeId === entity);
-      const named = its.filter((v) => v.item.sourceIds.length > 0);
-      const lines = new Set(named.filter((v) => v.gone).map((v) => lastLine(v.item)));
-      for (const v of named) if (!v.gone) lines.delete(lastLine(v.item));
-      for (const { item } of its) {
-        const content = item.content
-          .split("\n")
-          .filter((l) => !lines.has(l))
-          .join("\n");
-        if (content !== item.content) left.set(item, content);
-      }
+    );
+  const gone = new Set(nothingLeft.map((i) => i.id));
+  /** What goes: a whole row (`line` null), or a line of each of a profile's versions. */
+  const goes: { sourceIds: string[]; rows: ContextItem[]; line: string | null }[] = learned
+    .filter((i) => i.kind !== "entity_profile" && gone.has(i.id) && goesWithSources(i))
+    .map((i) => ({ sourceIds: i.sourceIds, rows: [i], line: null }));
+  // A version of a profile names the messages of its last line, which the later versions repeat. The line goes from all
+  // of them, unless one still there says the same.
+  for (const entity of entities) {
+    const its = profiles.filter((i) => i.scopeId === entity);
+    const notes = new Map<string, ContextItem[]>();
+    for (const i of its) {
+      // A person's version is their own words, and its last line may be any.
+      if (i.sourceIds.length === 0 || i.createdByKind === "person") continue;
+      const line = i.content.split("\n").at(-1) ?? "";
+      notes.set(line, [...(notes.get(line) ?? []), i]);
     }
+    // Its own note may be gone already, its place left empty.
+    for (const [line, from] of notes)
+      if (line && from.every((i) => gone.has(i.id)))
+        goes.push({
+          sourceIds: [...new Set(from.flatMap((i) => i.sourceIds))],
+          rows: its.filter((i) => i.content.split("\n").includes(line)),
+          line,
+        });
   }
-  const items: ForgottenItem[] = [];
-  for (const [{ id, kind, status, scopeId, subjectKey, title, content, link }, stays] of left) {
-    items.push({ id, status, scopeId, subjectKey, title, content, link });
+  const left = new Map<ContextItem, string[]>();
+  const forgotten = goes.map(({ sourceIds, rows, line }) => {
+    const kept: Forgotten = {
+      rows: rows.map((item) => {
+        const lines = left.get(item) ?? item.content.split("\n");
+        left.set(item, lines);
+        const taken = lines.flatMap((l, at): [number, string][] =>
+          l && (line === null || l === line) ? [[at, l]] : [],
+        );
+        for (const [at] of taken) lines[at] = "";
+        const { id, status, scopeId, subjectKey, title, link } = item;
+        return { id, status, scopeId, subjectKey, title, link, of: lines.length, lines: taken };
+      }),
+    };
+    return { sourceIds, line, kept };
+  });
+  const [changed, emptied]: [string[], string[]] = [[], []];
+  for (const [{ id, kind }, lines] of left) {
+    const stays = lines.some(Boolean);
+    (stays ? changed : emptied).push(id);
     await tx
       .update(contextItems)
       .set({
-        content: stays,
+        content: stays ? lines.join("\n") : "",
         updatedAt: new Date(),
         ...(stays
           ? {}
@@ -654,27 +701,69 @@ async function forgetLearned(tx: Executor, m: Message): Promise<Pick<DeletedWith
       })
       .where(eq(contextItems.id, id));
   }
-  const kept = new Set([...left].flatMap(([i, stays]) => (stays ? [i.id] : [])));
-  const ids = items.map((i) => i.id);
-  await indexAgain(tx, orgId, "context_item", [...kept], false);
-  await indexAgain(
-    tx,
-    orgId,
-    "context_item",
-    ids.filter((id) => !kept.has(id)),
-    true,
-  );
-  return { items, receipts: await forgetReceipts(tx, orgId, new Set(ids), [...left.keys()]) };
+  await indexAgain(tx, orgId, "context_item", changed, false);
+  await indexAgain(tx, orgId, "context_item", emptied, true);
+
+  const receipts = await forgetReceipts(tx, orgId, new Set(emptied), [...left.keys()]);
+  const proposals = await forgetProposals(tx, orgId, emptied);
+  for (const { line, kept } of forgotten) {
+    const id = kept.rows[0]?.id;
+    if (line !== null || !id) continue;
+    kept.receipts = receipts.get(id);
+    const its = proposals.filter((p) => p.itemIds.includes(id));
+    kept.proposals = its.map(({ id, status, proposedText, diff, review }) => ({
+      id,
+      status,
+      proposedText,
+      diff,
+      review,
+    }));
+    kept.cards = [];
+    for (const p of its) {
+      const card = isOffered(p) ? await proposalCard(tx, p) : null;
+      const before = card ? await getMessage(tx, orgId, card.messageId) : null;
+      if (!before || before.deletedAt) continue;
+      const { id, body, meta, mentionedUserIds } = before;
+      kept.cards.push({ id, body, meta, mentionedUserIds });
+      const [after] = await tx.update(messages).set({ deletedAt: NOW }).where(eq(messages.id, id)).returning();
+      if (!after) continue;
+      await settle(deps, before, after);
+      await tellGone(deps, after);
+    }
+  }
+  for (const { sourceIds, kept } of forgotten) {
+    const others = sourceIds.filter((id) => id !== m.id);
+    if (others.length === 0) continue;
+    await tx
+      .update(messageVersions)
+      .set({
+        meta: sql`jsonb_set(${messageVersions.meta}, '{undo,learned}', (${messageVersions.meta}->'undo'->'learned') || ${JSON.stringify([kept])}::jsonb)`,
+      })
+      .where(
+        and(
+          eq(messageVersions.orgId, orgId),
+          inArray(messageVersions.messageId, others),
+          eq(messageVersions.kind, "delete"),
+          // One that came back holds nothing.
+          sql`${messageVersions.meta} ? 'undo'`,
+        ),
+      );
+  }
+  return { learned: forgotten.map((f) => f.kept), proposals };
 }
 
-/** The receipts under the agent's reply ("saved to memory: …") quote the memory, and the one it replaced. */
+/**
+ * The receipts under the agent's reply ("saved to memory: …") quote the memory, and the one it replaced. Returns what
+ * they said, by the memory they quoted.
+ */
 async function forgetReceipts(
   tx: Executor,
   orgId: string,
   ids: Set<string>,
-  items: (typeof contextItems.$inferSelect)[],
-): Promise<DeletedWith["receipts"]> {
-  if (ids.size === 0) return {};
+  items: ContextItem[],
+): Promise<Map<string, Record<string, Record<string, unknown>>>> {
+  const said = new Map<string, Record<string, Record<string, unknown>>>();
+  if (ids.size === 0) return said;
   const targets = [...new Set([...ids, ...items.flatMap((i) => i.supersededBy ?? [])])];
   const rows = await tx
     .select()
@@ -686,40 +775,77 @@ async function forgetReceipts(
         inArray(agentActions.targetId, targets),
       ),
     );
-  const said: DeletedWith["receipts"] = {};
   for (const { id, targetId, params, before } of rows) {
-    const gone = ["text", "previousText"].filter(
-      (key) => typeof params[key] === "string" && ids.has(key === "text" ? targetId : String(before?.itemId)),
-    );
-    if (gone.length === 0) continue;
-    said[id] = Object.fromEntries(gone.map((key) => [key, params[key]]));
-    await tx
-      .update(agentActions)
-      .set({ params: { ...params, ...Object.fromEntries(gone.map((key) => [key, "…"])) } })
-      .where(eq(agentActions.id, id));
+    const gone: Record<string, string> = {};
+    for (const key of ["text", "previousText"]) {
+      const itemId = key === "text" ? targetId : String(before?.itemId);
+      if (typeof params[key] !== "string" || !ids.has(itemId)) continue;
+      const its = said.get(itemId) ?? {};
+      said.set(itemId, { ...its, [id]: { ...its[id], [key]: params[key] } });
+      gone[key] = "…";
+    }
+    if (Object.keys(gone).length > 0)
+      await tx
+        .update(agentActions)
+        .set({ params: { ...params, ...gone } })
+        .where(eq(agentActions.id, id));
   }
   return said;
 }
 
-/** Puts back what `forgetLearned` took. */
-async function rememberAgain(tx: Executor, orgId: string, { items, receipts }: DeletedWith) {
-  for (const { id, ...said } of items)
-    await tx
-      .update(contextItems)
-      .set({ ...said, updatedAt: new Date() })
-      .where(and(eq(contextItems.orgId, orgId), eq(contextItems.id, id)));
-  await indexAgain(
-    tx,
-    orgId,
-    "context_item",
-    items.map((i) => i.id),
-    false,
-  );
-  for (const [id, said] of Object.entries(receipts))
-    await tx
-      .update(agentActions)
-      .set({ params: sql`${agentActions.params} || ${JSON.stringify(said)}::jsonb` })
-      .where(and(eq(agentActions.orgId, orgId), eq(agentActions.id, id)));
+/**
+ * Puts back what `forgetLearned` took, each line where it was. What is there already stays as it is: another of its
+ * messages came back first. Returns the proposals that are there again and the messages to show again.
+ */
+async function rememberAgain(deps: { db: Database; pubsub: PubSub }, orgId: string, learned: Forgotten[]) {
+  const { db: tx } = deps;
+  const back: { proposals: Proposal[]; cards: Message[] } = { proposals: [], cards: [] };
+  const ids = new Set<string>();
+  // The last one says how it was most lately, when a message was deleted more than once.
+  for (const { rows, receipts, proposals, cards } of [...learned].reverse()) {
+    let restored = false;
+    for (const { id, of, lines: taken, ...was } of rows) {
+      const [item] = await tx
+        .select()
+        .from(contextItems)
+        .where(and(eq(contextItems.orgId, orgId), eq(contextItems.id, id)))
+        .for("update");
+      if (!item) continue;
+      const lines = item.content === "" ? Array<string>(of).fill("") : item.content.split("\n");
+      const empty = taken.filter(([at]) => lines[at] === "");
+      if (empty.length === 0) continue;
+      for (const [at, text] of empty) lines[at] = text;
+      await tx
+        .update(contextItems)
+        .set({
+          content: lines.join("\n"),
+          updatedAt: new Date(),
+          ...(item.content === "" ? { ...was, ...(item.supersededBy ? { status: "archived" as const } : {}) } : {}),
+        })
+        .where(eq(contextItems.id, id));
+      ids.add(id);
+      restored = true;
+    }
+    if (!restored) continue;
+    for (const [id, said] of Object.entries(receipts ?? {}))
+      await tx
+        .update(agentActions)
+        .set({ params: sql`${agentActions.params} || ${JSON.stringify(said)}::jsonb` })
+        .where(and(eq(agentActions.orgId, orgId), eq(agentActions.id, id)));
+    back.proposals.push(...(await restoreProposals(tx, orgId, proposals ?? [])));
+    for (const { id, ...said } of cards ?? []) {
+      const before = await getMessage(tx, orgId, id);
+      if (!before?.deletedAt) continue;
+      const [after] = await tx
+        .update(messages)
+        .set({ ...said, deletedAt: null })
+        .where(eq(messages.id, id))
+        .returning();
+      if (after) back.cards.push(after, ...(await settle(deps, before, after)));
+    }
+  }
+  await indexAgain(tx, orgId, "context_item", [...ids], false);
+  return back;
 }
 
 /** An upload waits this long in a draft at most to count as made for the message that carries it. */

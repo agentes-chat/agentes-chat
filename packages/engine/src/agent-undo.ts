@@ -186,7 +186,7 @@ async function setMemory(
       await tx
         .update(contextItems)
         .set({ status: c.status, supersededBy: c.supersededBy, updatedAt: new Date() })
-        .where(and(eq(contextItems.orgId, orgId), eq(contextItems.id, c.id)));
+        .where(and(eq(contextItems.orgId, orgId), eq(contextItems.id, c.id), notForgottenSql()));
       await enqueueIndex(tx, { orgId, kind: "context_item", sourceId: c.id });
     }
   });

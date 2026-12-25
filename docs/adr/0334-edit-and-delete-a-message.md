@@ -6,8 +6,8 @@
   `message.deleted`) and [0190](0190-confidential-results.md) §8 (the prune takes a message's versions)
 - Code: `packages/engine/src/message-changes.ts`; the guard in migration `0539_message_versions`; the copies in
   `copiesOf` (`messages.ts`), `requoteNotifications` (`notifications.ts`), `forgetSummariesOf`
-  (`context/summaries.ts`), `renewThreadTitle` and `renameRangesOf` (`threads.ts`), `rewriteAnswer` (`questions.ts`)
-  and `rewriteHandoffNotes` (`browser/handoff.ts`)
+  (`context/summaries.ts`), `renewThreadTitle` and `renameRangesOf` (`threads.ts`), `rewriteAnswer` (`questions.ts`),
+  `rewriteHandoffNotes` (`browser/handoff.ts`) and `forgetProposals` (`context/proposals.ts`)
 
 ## Context
 
@@ -76,17 +76,28 @@ Agents read `meta` from the row, so what a reply says of the message it answers 
 | Thread and week summaries that cover it | emptied, written again when needed, from the last version that doesn't cover it | the same, and again on Undo |
 | Memory | stays | emptied, with the receipts that quote it, when it came from deleted messages alone, unless it is the agent's own note |
 | An entity's profile | stays | loses the line this message gave it |
+| A change proposed from that memory, and the right hand's card that asks about it | stays | emptied, and nobody can apply it; one already applied stays, as the instructions or the context it is now |
+| The lesson left by refusing or undoing such a change | stays | the same as memory: it names the same messages |
 | Files | stay | an upload on no other message of the workspace, on no task and in no mission's delivery goes to the trash; in doubt it stays |
 | Wiki backlinks | read again | gone |
 
-What people copied themselves (a task's text, a wiki page) is theirs and stays.
+What people copied themselves (a task's text, a wiki page, a reminder they set on it) is theirs and stays, and so does
+what they asked an agent to change, waiting for someone's yes or not.
 
 **Emptied, not only archived.** People and agents open archived memory. What it said waits for Undo in the message's
 version, so the daily erase takes it too; the empty row left behind is listed nowhere (`notForgottenSql`).
 
+**Memory is there while one of its messages is.** Two messages behind one memory may be deleted and come back in any
+order. What a delete takes is kept as the lines it took and the place of each (which stays, empty), never as the whole
+text, or an Undo would write back what another delete took since. It is kept in the version of every message it came
+from, so whichever comes back brings it back. A new text of a memory (`update_memory`) names the message it came from
+alone; one that adds to the old text names both.
+
 **What is being written meanwhile.** A model may be reading a message as it is deleted. Whatever writes from it holds
 the messages it read in the same transaction and looks at them again: memory whose messages are all gone is refused
-(`requireLiveSources`), a title is asked for again, a summary is dropped (`stillAsRead`, `ThreadView.readAt`).
+(`requireLiveSources`), a title is asked for again, a summary is dropped (`stillAsRead`, `ThreadView.readAt`). What is
+written from memory read before (a new version, a copy, a skill, a proposal) looks at that memory again
+(`requireAsRead`), and a search document at what it was built from.
 
 **An agent's own note.** An agent's `remember` with nothing a person said behind it, and its how-tos, stay. What its
 learning took from a person's words goes with them (`goesWithSources`), though both are written as the agent's.
@@ -103,7 +114,8 @@ line; a list still blanks a deleted one when read.
 
 `message.deleted`, with the place it keeps for its thread. An edit and an Undo are `message.created` with `changed`, and
 the message in `changedMessage`, never in `message`: apps from before this add what comes there to the list they have,
-and one older than the list would become its first row, hiding everything in between. They read the list again instead.
+and one older than the list would become its first row, hiding everything in between. They read the list again instead. The card of a question whose answer was deleted or came back goes the same way:
+`question.answered` says a run goes on, and those apps would show an old one at work.
 
 ## Consequences
 
@@ -114,3 +126,5 @@ and one older than the list would become its first row, hiding everything in bet
 - A thread's summary covering an edited message goes whole. What only it knew (replies past the 400 a summary reads)
   is lost, except what an earlier version, from before that message, holds.
 - An entity's profile from before this names no message: its lines stay.
+- A profile written again while a message was deleted doesn't get its line back with Undo: the versions from before do.
+- Memory from two messages keeps the words of a deleted one while the other is there.

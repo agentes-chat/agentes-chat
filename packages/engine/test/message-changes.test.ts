@@ -12,10 +12,12 @@ import {
   createFileArtifact,
   createIssue,
   createMission,
+  createReminderFromApp,
   createThreadFromRange,
   currentThreadSummary,
   DELETED_MESSAGE_DAYS,
   deleteMessage,
+  describeMessages,
   drainOutbox,
   editContextItem,
   editMessage,
@@ -523,7 +525,8 @@ describe("delete", () => {
     await f.db.delete(schema.threadReflections);
     answer = { summary: "", items: [], entities: [note("m1", "sai na sexta"), note("m2", "gosta de chá")] };
     await reflect();
-    const profile = async () => (await kept()).find((i) => i.kind === "entity_profile")?.content;
+    // The place of a line that is gone stays, empty.
+    const profile = async () => (await kept()).find((i) => i.kind === "entity_profile")?.content.replace(/\n+/g, "\n");
     expect(await profile()).toBe("- trabalha com vendas\n- sai na sexta\n- gosta de chá");
     await remove(root.id);
     expect(await profile()).toBe("- trabalha com vendas\n- gosta de chá");
@@ -604,10 +607,15 @@ describe("delete", () => {
     expect((await f.db.select().from(schema.browserHandoffs))[0]?.note).toBe("");
     expect((await cardMeta(helpCard)).browserHandoff).toMatchObject({ status: "failed", note: null });
     await Bun.sleep(5);
-    expect(events.find((e) => e.type === "question.answered")).toMatchObject({
+    // The run ended long ago: an app that hears of an answer would show it at work again.
+    expect(events.filter((e) => e.type === "question.answered")).toEqual([]);
+    const redrawn = events.find((e) => e.type === "message.created" && e.messageId === questionCard);
+    expect(redrawn).toMatchObject({
       changed: true,
-      question: { answer: null },
+      agentRunId: null,
+      changedMessage: { meta: { question: { answer: null } } },
     });
+    expect(redrawn).not.toHaveProperty("message");
     await restore(answer.id);
     await restore(help.id);
     expect((await questionNow())?.answer).toBe("o servidor novo");
@@ -727,10 +735,23 @@ describe("delete", () => {
       goal: "Pintar",
     });
     expect(mission.threadId).toBe(root.id);
+    const remind = () =>
+      createReminderFromApp({ db: f.db, pubsub: f.pubsub }, f.owner.id, f.org.id, {
+        channelId: f.general.id,
+        threadId: root.id,
+        at: new Date(Date.now() + 3_600_000),
+        text: "voltar aqui",
+      });
+    expect((await remind()).threadId).toBe(root.id);
+    const named = () => describeMessages(f.db, f.org.id, [root.id], { roots: true });
+    expect(await named()).toMatchObject([{ id: root.id, body: "" }]);
+    expect(await describeMessages(f.db, f.org.id, [root.id])).toEqual([]);
     // With no reply left there is no thread.
     for (const m of (await list(root.id)).slice(1))
       await f.db.update(schema.messages).set({ deletedAt: new Date() }).where(eq(schema.messages.id, m.id));
     await expect(card()).rejects.toMatchObject({ code: "not_found" });
+    await expect(remind()).rejects.toMatchObject({ code: "not_found" });
+    expect(await named()).toEqual([]);
     expect(await ensureThreadSummary(f.context, f.org.id, root.id, { force: true })).toBeNull();
   });
 
