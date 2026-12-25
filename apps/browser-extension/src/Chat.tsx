@@ -234,6 +234,9 @@ function Mine({ message, before }: { message: ChatMessage; before?: ChatMessage 
     message.meta.artifacts?.filter((file) => file.title !== `${fileName(page?.element?.label ?? "")}.jpg`) ?? [];
   const same =
     pages.length === 1 && !page?.selection && !page?.element && before && page?.url === pagesOf(before)[0]?.url;
+  const passed = message.meta.forwarded;
+  // A GIF sent in the app is nothing to show here.
+  if (!message.body && !pages.length && !attached.length && !passed) return null;
   return (
     <Message own run="solo" author={t("you")} time="" className="mine">
       <MessageText>
@@ -245,6 +248,15 @@ function Mine({ message, before }: { message: ChatMessage; before?: ChatMessage 
           </span>
         ))}
         {message.body}
+        {passed && (
+          <blockquote data-solo={message.body ? undefined : ""}>
+            <p className="from">
+              <Icon name="forward" size={14} />
+              <span>{passed.deleted ? t("passedGone") : `${t("passedFrom")} ${passed.authorName}`}</span>
+            </p>
+            <Text>{passed.body}</Text>
+          </blockquote>
+        )}
       </MessageText>
       {message.sending === "failed" && <p className="unsent">{t("unsent")}</p>}
     </Message>

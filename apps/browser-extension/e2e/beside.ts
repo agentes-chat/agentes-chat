@@ -55,7 +55,7 @@ assert(me);
 const dueDate = new Date(Date.now() + 3 * 86_400_000).toISOString().slice(0, 10);
 const channel = await json<{ id: string }>(await owner(`${api}/channels`, { json: { name: "comercial" } }));
 await rui(`${api}/channels/${channel.id}/join`, { json: {} });
-await json(
+const said = await json<{ id: string }>(
   await rui(`${api}/channels/${channel.id}/messages`, { json: { body: `Pediram para parcelar em 3 vezes: ${DEAL}` } }),
 );
 await json(
@@ -174,6 +174,16 @@ try {
   assert.match(heard.at(-1) ?? "", /the 2 pages open in their browser, shared with you as tab [a-z0-9]+, [a-z0-9]+/);
   await picture("29-duas-abas");
   await pause(1500);
+
+  // What they forward to it in the app is here too, and gone once they delete it there.
+  const dm = await json<{ channelId: string }>(await owner(`${api}/dms`, { json: { agentId: agentIds[0] } }));
+  const passed = await json<{ id: string }>(
+    await owner(`${api}/channels/${dm.channelId}/messages`, { json: { body: "", forward: said.id } }),
+  );
+  await panel.has("Encaminhada de Rui");
+  await picture("30-encaminhada");
+  await owner(`${api}/messages/${passed.id}`, { method: "DELETE" });
+  await until(async () => !(await panel.text()).includes("Encaminhada de Rui"), "the panel without it");
   console.log(`BESIDE THE PAGE: ok (${agentIds.length} agents)`);
 } catch (error) {
   await picture("99-falhou", 0);

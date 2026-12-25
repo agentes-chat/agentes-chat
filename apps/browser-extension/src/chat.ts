@@ -21,6 +21,8 @@ export interface ChatMessage {
     /** They asked for words to put in the field they are writing in. */
     draft?: boolean;
     artifacts?: { id: string; title: string }[];
+    /** What they passed on to it from another conversation, beside their own words (ADR 0337). */
+    forwarded?: { authorName: string; body: string; deleted?: true };
     notice?: { kind: string; refs?: Record<string, string> };
   };
   /** Drawn before the server has it. */

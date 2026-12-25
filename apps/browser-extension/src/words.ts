@@ -74,6 +74,8 @@ const words = {
   stopOne: ["Stop", "Parar"],
   stopAll: ["Stop everyone", "Parar todos"],
   unsent: ["Not sent. Check your connection.", "Não foi enviada. Confira a conexão."],
+  passedFrom: ["Forwarded from", "Encaminhada de"],
+  passedGone: ["Original message deleted", "Mensagem original apagada"],
   to: ["To", "Para"],
   subject: ["Subject", "Assunto"],
   refuse: ["Refuse", "Recusar"],

@@ -386,6 +386,33 @@ main:has(> .chat) > .ac-notice {
   margin-block: 2px var(--space-1);
   background: color-mix(in srgb, var(--ink) 8%, transparent);
 }
+/* What they passed on from another conversation: a well in their bubble, as in the app, 14 from each of its sides. */
+.mine blockquote {
+  display: grid;
+  gap: var(--space-2);
+  max-height: 40dvh;
+  margin: var(--space-2) 0 7px;
+  padding: var(--space-3);
+  overflow-y: auto;
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--bg) 72%, transparent);
+}
+.mine blockquote[data-solo] {
+  margin-top: 7px;
+}
+.mine blockquote > * {
+  margin: 0;
+}
+.mine .from {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  color: var(--muted);
+  font-size: var(--text-sm);
+}
+.mine .from > .ac-icon {
+  flex: none;
+}
 .unsent {
   margin: 2px 0 0;
   color: var(--danger);
