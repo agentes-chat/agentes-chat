@@ -132,8 +132,8 @@ function tools({ onLong, onDeploy }: { onLong?: () => Promise<unknown>; onDeploy
         inputSchema: { type: "object" as const, properties: { to: { type: "string" } }, additionalProperties: false },
         describe: () => ({ title: "Deploy to production" }),
         async execute() {
-          if (++ran.deploy_app === 1) await onDeploy?.();
-          return { content: "deployed" };
+          const cut = ++ran.deploy_app === 1 && (await onDeploy?.()) === "cut";
+          return cut ? { content: "The deploy was interrupted.", isError: true } : { content: "deployed" };
         },
       },
     ],
@@ -348,6 +348,22 @@ describe("what is under way", () => {
       expect(seen[1]?.trigger).not.toContain("ship the release");
     });
 
+  test("an approved action the pause cuts partway is never told as not done", async () => {
+    const { seen, handlers } = await deployingFromAComputer(async () => {
+      await pause();
+      return "cut";
+    });
+    await post(f, "@dev ship the release");
+    await drainOutbox(f.db, handlers);
+    await approveAll();
+    await drainOutbox(f.db, handlers);
+    await resume();
+    await drainOutbox(f.db, handlers, { now: new Date(Date.now() + 3600_000) });
+    expect(seen[1]?.trigger).toContain("deploy_app: A pause of all agents began while this call ran");
+    expect(seen[1]?.trigger).toContain("The deploy was interrupted.");
+    expect(seen[1]?.trigger).not.toContain("(not done)");
+  });
+
   test("stopped while an approved action runs on a computer's run: Continue tells its session what ran", async () => {
     const { ran, seen, handlers } = await deployingFromAComputer(async () =>
       cancelRun(deps(), f.owner.id, f.org.id, (await runs())[0]?.id ?? ""),
@@ -372,6 +388,13 @@ describe("what is under way", () => {
     const waiting = (await runs())[0]?.transcript as unknown as Transcript;
     const told = async () => JSON.stringify(continuedTranscript(await withActionsRun(f.db, waiting), "Go on").messages);
     expect(await told()).toContain("Not run:");
+    // One that started a wait did begin.
+    const [call] = waiting.pending?.calls ?? [];
+    const begun = {
+      ...waiting,
+      pending: { calls: [{ toolUseId: call?.toolUseId ?? "", name: "deploy_app", waitId: "w" }] },
+    };
+    expect(JSON.stringify(continuedTranscript(begun, "Go on").messages)).toContain("it may have run");
     await f.db.update(schema.approvals).set({ status: "approved", executedAt: new Date() });
     expect(await told()).toContain("may still be running");
     await f.db.update(schema.approvals).set({ result: { content: "deployed", isError: false } });
