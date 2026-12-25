@@ -148,14 +148,71 @@ test("a turn that names only some limits says nothing of the others", async () =
 
 test("a limit that had room for a moment brings its row back, unless its person marked it done", async () => {
   const machineId = await pair();
-  for (const used of [90, 89]) await sync(machineId, account(reading(window(used))));
+  for (const used of [90, 84]) await sync(machineId, account(reading(window(used))));
   expect(await open()).toHaveLength(0);
   await sync(machineId, account(reading(window(95))));
   expect(await said()).toEqual([["seven_day", 95]]);
   await markDone();
-  for (const used of [89, 96]) await sync(machineId, account(reading(window(used))));
+  for (const used of [84, 96]) await sync(machineId, account(reading(window(used))));
   expect(await open()).toHaveLength(0);
   expect(await rows()).toHaveLength(1);
+});
+
+test("a reading that swings around the line leaves the row as it is", async () => {
+  const machineId = await pair();
+  await sync(machineId, account(reading(window(90))));
+  const before = await rows();
+  for (const used of [89, 90, 86, 91, 85, 90]) await sync(machineId, account(reading(window(used))));
+  expect(await rows()).toEqual(before);
+  // A model's row stays while the whole plan's week only comes near the line.
+  await sync(machineId, account(reading(window(60), window(92, "seven_day_opus"))));
+  await sync(machineId, account(reading(window(87), window(93, "seven_day_opus"))));
+  expect(await said()).toEqual([["seven_day_opus", 92]]);
+});
+
+test("the row stays while the plan is still there under its other name", async () => {
+  const [here, there] = [await pair(), await pair(f.owner.id, "Laptop")];
+  // Told as a computer's own sign-in, which goes with the computer; the account stays on the other.
+  await storeOwnUsage(deps(), f.org.id, here, { claude_code: reading(window(95)) });
+  await sync(there, account(reading(window(95))));
+  await f.db.update(schema.machines).set({ deletedAt: new Date() }).where(eq(schema.machines.id, here));
+  expect(await settlePlanNearLimits(deps())).toBe(0);
+  // Then the account goes too, and it is that computer's own sign-in.
+  await storeOwnUsage(deps(), f.org.id, there, { claude_code: reading(window(95)) });
+  await sync(there);
+  expect(await settlePlanNearLimits(deps())).toBe(0);
+  expect(await said()).toEqual([["seven_day", 95]]);
+  // Another plan of the same maker with room says nothing for it.
+  await f.db.update(schema.machines).set({ executors: {} }).where(eq(schema.machines.id, there));
+  await sync(there, account(reading(window(10)), THIRD, "work@example.com"));
+  expect(await settlePlanNearLimits(deps())).toBe(1);
+});
+
+test("a reset no period can have tells nobody, and a row stored with one stops no other", async () => {
+  const machineId = await pair();
+  const never = { ...window(95), resetsAt: "+010000-01-01T00:00:00Z" };
+  await sync(machineId, account(reading(never)));
+  expect(await rows()).toHaveLength(0);
+  await sync(machineId, account(reading(window(95))));
+  await sync(machineId, account(reading(window(95))), account(reading(window(95)), THIRD, "work@example.com"));
+  const [first] = await open();
+  await f.db
+    .update(schema.notifications)
+    .set({ latest: { ...first?.latest, resetsAt: never.resetsAt } })
+    .where(eq(schema.notifications.id, first?.id as string));
+  expect(await settlePlanNearLimits(deps())).toBe(1);
+  expect(await open()).toHaveLength(1);
+});
+
+test("an account told before its organization is known has one row, and no row's key says whose it is", async () => {
+  const machineId = await pair();
+  await sync(machineId, account(reading(window(91))));
+  await sync(machineId, { ...account(reading(window(89))), providerOrgId: "org-1" } as RunnerAccountInfo);
+  await sync(machineId, { ...account(reading(window(92))), providerOrgId: "org-1" } as RunnerAccountInfo);
+  expect(await rows()).toHaveLength(1);
+  expect((await rows())[0]?.groupKey).not.toContain("ana");
+  await sync(machineId, { ...account(reading(window(20))), providerOrgId: "org-1" } as RunnerAccountInfo);
+  expect(await open()).toHaveLength(0);
 });
 
 test("the whole plan's week is told after a model's, and takes its place", async () => {

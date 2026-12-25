@@ -109,7 +109,7 @@ import { resolveNotifications } from "./notifications";
 import { recordAccountFailure } from "./operator-events";
 import { can, requirePermission } from "./organizations";
 import { enqueue } from "./outbox";
-import { noticePlanNearLimit, ownPlanKey, PLAN_NEAR_LIMIT_GROUP } from "./plan-near-limit";
+import { mayBeNear, noticePlanNearLimit, ownPlanKey, toldReset } from "./plan-near-limit";
 import { firstIn, productEvent } from "./product-events";
 import { runState } from "./run-state";
 import { runnerUpdateWay } from "./runner-update";
@@ -882,10 +882,11 @@ const accountNearLimit = (deps: MachineAccountDeps, row: MachineAccountRow, was:
       accountId: row.id,
       keys: async () => {
         const rows = await deps.db
-          .select({ key: nearLimitKey })
+          .select({ key: nearLimitKey, name: nearLimitName })
           .from(machineAccounts)
           .where(and(eq(machineAccounts.orgId, row.orgId), eq(machineAccounts.id, row.id)));
-        return rows.flatMap((r) => (row.provider ? [r.key] : [r.key, ownPlanKey(row.kind)]));
+        // `name`: told before its organization was known.
+        return rows.flatMap((r) => (row.provider ? [r.key] : [r.key, r.name, ownPlanKey(row.kind)]));
       },
     },
     was,
@@ -915,7 +916,7 @@ export async function ownNearLimit(
         machineId: machine.id,
         keys: async () => {
           const accounts = await deps.db
-            .selectDistinct({ key: nearLimitKey })
+            .selectDistinct({ key: nearLimitKey, name: nearLimitName })
             .from(machineAccounts)
             .where(
               and(
@@ -926,7 +927,7 @@ export async function ownNearLimit(
                 inArray(machineAccounts.status, LISTED_ACCOUNT_STATUSES),
               ),
             );
-          return [ownPlanKey(kind), ...accounts.map((a) => a.key)];
+          return [ownPlanKey(kind), ...new Set(accounts.flatMap((a) => [a.key, a.name]))];
         },
       },
       was[kind],
@@ -935,54 +936,64 @@ export async function ownNearLimit(
 }
 
 /**
- * Near-limit rows with nothing left to say: the limit's reset passed with no reading since, or its person has the plan
- * on no computer of the workspace anymore. The number closed.
+ * Closes near-limit rows with nothing left to say: the limit's reset passed with no reading since, or no login its
+ * person has on a computer may still be near it (`mayBeNear`). Asked by reading, not by name: a computer's own sign-in
+ * never says whose account it is, and either may go while the other stays. The number closed.
  */
 export async function settlePlanNearLimits(deps: MachineAccountDeps, now = new Date()) {
   const { notifications: n } = schema;
-  const account = deps.db
-    .select({ id: machineAccounts.id })
+  const rows = await deps.db
+    .select({ id: n.id, orgId: n.orgId, userId: n.userId, latest: n.latest })
+    .from(n)
+    .where(and(isNull(n.doneAt), eq(n.kind, "plan_near_limit")));
+  if (rows.length === 0) return 0;
+  const orgs = [...new Set(rows.map((r) => r.orgId))];
+  const people = [...new Set(rows.map((r) => r.userId))];
+  const accounts = await deps.db
+    .select({
+      orgId: machineAccounts.orgId,
+      userId: machineAccounts.createdBy,
+      plan: sql<string>`coalesce(${machineAccounts.provider}, ${machineAccounts.kind})`,
+      usage: machineAccounts.usage,
+    })
     .from(machineAccounts)
     .innerJoin(machines, eq(machines.id, machineAccounts.machineId))
     .where(
       and(
-        eq(machineAccounts.orgId, n.orgId),
-        eq(machineAccounts.createdBy, n.userId),
+        inArray(machineAccounts.orgId, orgs),
+        inArray(machineAccounts.createdBy, people),
         inArray(machineAccounts.status, LISTED_ACCOUNT_STATUSES),
         isNull(machines.deletedAt),
-        sql`starts_with(${n.groupKey}, ${PLAN_NEAR_LIMIT_GROUP}::text || ${nearLimitName} || ':')`,
       ),
     );
-  const provider = sql`(${n.latest}->>'provider')`;
-  const own = deps.db
-    .select({ id: machines.id })
+  const own = await deps.db
+    .select({
+      orgId: machines.orgId,
+      userId: machines.pairedByUserId,
+      usage: sql<OwnPlanUsage | null>`${machines.executors}->'ownUsage'`,
+    })
     .from(machines)
-    .where(
-      and(
-        eq(machines.orgId, n.orgId),
-        eq(machines.pairedByUserId, n.userId),
-        isNull(machines.deletedAt),
-        sql`${machines.executors}->'ownUsage'->${provider} is not null`,
-        sql`starts_with(${n.groupKey}, ${PLAN_NEAR_LIMIT_GROUP + ownPlanKey("")}::text || ${provider} || ':')`,
-      ),
+    .where(and(inArray(machines.orgId, orgs), inArray(machines.pairedByUserId, people), isNull(machines.deletedAt)));
+  const over = rows.filter((row) => {
+    const { provider, window, resetsAt } = row.latest;
+    const resets = toldReset(resetsAt, now.getTime());
+    const near = (usage: PlanUsage | null | undefined) => mayBeNear(usage, { window, resets }, now.getTime());
+    const theirs = (login: { orgId: string; userId: string | null }) =>
+      login.orgId === row.orgId && login.userId === row.userId;
+    return (
+      !resets ||
+      !(
+        accounts.some((a) => theirs(a) && a.plan === provider && near(a.usage)) ||
+        own.some((m) => {
+          const usage = theirs(m) ? m.usage?.[provider as AccountKind] : null;
+          return usage && near(usage);
+        })
+      )
     );
-  const rows = await deps.db
-    .select({ id: n.id, orgId: n.orgId })
-    .from(n)
-    .where(
-      and(
-        isNull(n.doneAt),
-        eq(n.kind, "plan_near_limit"),
-        or(
-          sql`(${n.latest}->>'resetsAt')::timestamptz <= ${now.toISOString()}::timestamptz`,
-          and(sql`not exists ${account}`, sql`not exists ${own}`),
-        ),
-      ),
-    )
-    .limit(500);
-  for (const orgId of new Set(rows.map((r) => r.orgId)))
-    await resolveNotifications(deps, orgId, { ids: rows.filter((r) => r.orgId === orgId).map((r) => r.id) });
-  return rows.length;
+  });
+  for (const orgId of new Set(over.map((r) => r.orgId)))
+    await resolveNotifications(deps, orgId, { ids: over.filter((r) => r.orgId === orgId).map((r) => r.id) });
+  return over.length;
 }
 
 /** Another login of the same account (`sameAccountWhere`), the oldest; `forAll`: only one made for all agents. */
