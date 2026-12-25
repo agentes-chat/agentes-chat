@@ -70,16 +70,16 @@ export const BUTTON_SIZES_OF: Readonly<Record<OS, Readonly<Record<ButtonSize, Bu
     // A request's footer in the conversation: the in-card small button, so the card stays a message.
     card: SMALL,
     sm: SMALL,
-    // A word in a screen's top bar (Salvar, Concluir).
-    bar: SMALL,
+    // A word in a screen's top bar (Salvar, Concluir): a capsule, as every button on its page.
+    bar: { ...SMALL, radius: SMALL.height / 2 },
     ask: ASK,
   },
   android: {
     md: { ...MAIN, weight: weights.medium },
     card: ANDROID_SMALL,
     sm: ANDROID_SMALL,
-    // Material's bar button is its small one (filled buttons are allowed in its top app bars).
-    bar: ANDROID_SMALL,
+    // Material's bar button is its small one (filled buttons are allowed in its top app bars), here a capsule too.
+    bar: { ...ANDROID_SMALL, radius: ANDROID_SMALL.height / 2 },
     ask: ANDROID_ASK,
   },
 };

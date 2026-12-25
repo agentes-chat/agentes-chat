@@ -539,14 +539,17 @@ function withWord(
     ...opts,
     headerRight: (props) => (
       <View style={[styles.headerRight, styles.headerWithWord]}>
-        <Button
-          size="bar"
-          variant={opens ? "secondary" : "primary"}
-          label={word}
-          disabled={disabled}
-          loading={busy}
-          onPress={onPress}
-        />
+        {/* Its own box: the button sits centred on the bar's row, not at its top. */}
+        <View>
+          <Button
+            size="bar"
+            variant={opens ? "secondary" : "primary"}
+            label={word}
+            disabled={disabled}
+            loading={busy}
+            onPress={onPress}
+          />
+        </View>
         {buttons?.(props)}
       </View>
     ),
