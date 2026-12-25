@@ -1,5 +1,11 @@
-import type { AppNotification, Approval } from "@agenteschat/client";
+import type { AppNotification, Approval, NotificationKind } from "@agenteschat/client";
 import { asOfNow } from "@agenteschat/client/lib/approval-card";
+import { upperFirst } from "@agenteschat/client/lib/format";
+import { briefQuestion } from "@agenteschat/client/lib/inbox-brief";
+import { usageLimitLine } from "@agenteschat/client/lib/person-usage";
+import type { TFunction } from "i18next";
+import { dashboardWaitingCard } from "../dashboards/logic";
+import { joinRequestLine, placeOf, waitingCardOf } from "./logic";
 
 /**
  * What waits on you as the inbox's cards: which ones there are, and in what order they stand while you go through them.
@@ -67,3 +73,73 @@ export function steadyCards(
   }
   return [...kept, ...left.values()];
 }
+
+/** What waits, as its card says it. */
+export interface WaitingWords {
+  /** Who asks, at the card's head. Nobody for who wants to join: they aren't in the workspace yet. */
+  name: string;
+  /** Where it happened, when nothing else on the card says it. */
+  place: string;
+  /** What it takes, the card's one strong line. */
+  title: string;
+  /** Why, or what about. */
+  why: string;
+}
+
+/**
+ * The words of a waiting notification that isn't a request read yet: its sentence (`useNoticeTitle`) taken apart where it
+ * opens with who asks, so the head says who and the title what they want; a question by its own words. `name`: whoever
+ * leads the card, for a sentence that names nobody first.
+ */
+export function waitingWords(
+  t: TFunction,
+  n: AppNotification,
+  { parts, names, title: sentence }: { parts: readonly string[]; names: string; title: string },
+  name: string,
+  locale: string,
+): WaitingWords {
+  const question = briefQuestion(n, locale);
+  const [before = "", did = ""] = parts;
+  const opens = parts.length === 2 && names !== "" && before.trim() === "" && did.trim() !== "";
+  const who = opens ? names : name;
+  const says = opens ? upperFirst(did.trim(), locale) : sentence;
+  const title = question?.title || (n.kind === "join_request" ? joinRequestLine(t, n).text : says);
+  const why = question ? question.detail : whyOf(t, n);
+  const place = placeOf(n);
+  return { name: who, title, why, place: [who, title, why].some((part) => part.includes(place)) ? "" : place };
+}
+
+function whyOf(t: TFunction, n: AppNotification): string {
+  switch (n.kind) {
+    // The title is all there is to say.
+    case "join_request":
+    case "team_watch":
+    case "budget_paused":
+      return "";
+    // The agent's own words. The server's English title of what it would do waits for the request itself.
+    case "approval":
+      return n.latest.text ?? "";
+    case "usage_limit":
+      return usageLimitLine(t, n);
+    case "talk_request":
+      return t("talkAsk.requestSub");
+    default: {
+      const say = t as unknown as (key: string, values?: Record<string, unknown>) => string;
+      return dashboardWaitingCard(n, say)?.title ?? waitingCardOf(n).title;
+    }
+  }
+}
+
+/** What is decided on the screen its card opens, and not only read there. */
+const REVIEWED: ReadonlySet<NotificationKind> = new Set<NotificationKind>([
+  "approval",
+  "join_request",
+  "usage_limit",
+  "change_request",
+  "talk_request",
+  "dashboard_proposal",
+]);
+
+/** The word on a waiting card's one key, by what it takes. */
+export const waitingVerb = (kind: NotificationKind): "answer" | "review" | "open" =>
+  kind === "agent_question" ? "answer" : REVIEWED.has(kind) ? "review" : "open";
