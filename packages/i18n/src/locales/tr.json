@@ -18715,7 +18715,8 @@
       "notRestartable": "Bu yanıt zaten başlamıştı, yeniden başlayamaz. Mesajınızı tekrar gönderin.",
       "notRestartableVoice": "Bu yanıt zaten başlamıştı, yeniden başlayamaz. Mesajınızı tekrar kaydedin.",
       "cancelForbidden": "Bunu yalnızca isteyen kişi, ajanın sahibi veya bir yönetici durdurabilir.",
-      "answerForbidden": "Bunu yalnızca isteyen kişi, ajanın sahibi veya bir yönetici yapabilir."
+      "answerForbidden": "Bunu yalnızca isteyen kişi, ajanın sahibi veya bir yönetici yapabilir.",
+      "retryMayCharge": "Şimdi denemek plan sahibinin ücretli kullanımından harcayabilir. İş, limit sıfırlanınca devam eder."
     },
     "artifact": {
       "fileTooLarge": "Dosya, dosya başına sınır olan {{max}} değerini aşıyor.",

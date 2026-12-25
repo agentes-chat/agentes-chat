@@ -11,8 +11,10 @@ import {
   creditsUnknown,
   forgetModelLimit,
   forgetPlanLimit,
+  mayAskPlanAgain,
   paidUsageOpen,
   planRefusedHere,
+  storedPlanLimit,
   storedPlanUsage,
 } from "./brains/select";
 import type { BrainKind } from "./brains/types";
@@ -188,6 +190,26 @@ export async function retimeLine(db: Executor, runIds: string[], at: (i: number)
     }
     from ${line}
     where r.id = v.run_id::uuid and r.status = 'waiting_input' and r.transcript ? 'waitingForBrain'`);
+}
+
+/**
+ * A run a person asked for (`usageWait.asked`) found the plan of `key` still at its limit: the others asked for with it
+ * go by its reading again. `model`: only the waits on that model, whose own limit it was (null: the account's).
+ */
+export async function dropPlanAsks(db: Executor, orgId: string, key: string, model: string | null) {
+  const { agentRuns } = schema;
+  await db
+    .update(agentRuns)
+    .set({ transcript: sql`${agentRuns.transcript} #- '{usageWait,asked}'` })
+    .where(
+      and(
+        eq(agentRuns.orgId, orgId),
+        eq(agentRuns.status, "waiting_input"),
+        sql`${runState}->'waitingForBrain'->>'waitKey' = ${key}`,
+        sql`${runState}->'usageWait' ? 'asked'`,
+        ...(model === null ? [] : [sql`${waitModelSql} = ${model}`]),
+      ),
+    );
 }
 
 /** With an unknown reset only the head re-checks the plan; the others wait this long at most, woken by the head. */
@@ -1092,6 +1114,8 @@ async function waitingRuns(db: Executor, orgId: string, where: SQL) {
       agent: ACCESS_COLUMNS,
       ownerUserId: agents.ownerUserId,
       ownerRoleId: agents.ownerRoleId,
+      builtin: agents.builtin,
+      brainAccountLentBy: runLentBy,
       requester: runRequester,
       routineId: routines.id,
       routineCreatorId: routines.createdByUserId,
@@ -1176,11 +1200,12 @@ export async function continuePausedRuns(
 /**
  * A person asks for an agent held by its plan to go on (`continue_work`): its paused runs as Continuar agora
  * (`continuePausedRuns`), and those parked on the plan's limit ask the plan again now, in line order, 60 s apart, with
- * the refusal kept of it forgotten. The first on each sign-in asks it whatever its stored reading says (`asked`,
- * `mayAskPlanAgain`): a plan reset early reads full until a turn goes through. One still at its limit parks again
- * quietly. Only in conversations the person reads, and for who may press Continuar agora (`mayContinuePause`); none of
- * them theirs to continue, the refusal is thrown. `limitsOnly` ("Try now" on a limit's note): the paused runs stay
- * paused, as going on would spend past the pause line.
+ * the refusal kept of it forgotten. Each asks it whatever its stored reading says (`usageWait.asked`,
+ * `mayAskPlanAgain`), as a plan reset early reads full until a turn goes through, until one is refused: the rest then
+ * go by that (`dropPlanAsks`). One still at its limit parks again quietly. Only in conversations the person reads, and
+ * for who may press Continuar agora (`mayContinuePause`); none of them theirs to continue, the refusal is thrown.
+ * `limitsOnly` ("Try now" on a limit's note): the paused runs stay paused, as going on would spend past the pause line,
+ * and so do the ones whose plan may charge its owner for the turn; with nothing else to try, that is thrown.
  */
 export async function resumePlanWaits(
   deps: { db: Database; pubsub?: PubSub },
@@ -1209,31 +1234,66 @@ export async function resumePlanWaits(
     else refused = true;
   }
   const line = limits.map((r) => ({ ...r, id: r.run.id, since: Number(r.since) })).sort(inLineOrder);
-  const askedKeys = new Set<string | undefined>();
-  for (const [i, r] of line.entries()) {
-    const first = !askedKeys.has(r.wait.waitKey);
-    askedKeys.add(r.wait.waitKey);
+  let resumed = 0;
+  let mayCharge = false;
+  for (const r of line) {
     const plan = planOfWaitKey(r.wait.waitKey);
-    if (plan?.machineId) forgetPlanLimit(plan.machineId, r.wait.kind, plan.accountId ?? undefined);
-    if (plan?.accountId) {
-      const { machineAccounts } = schema;
-      const [account] = await db
-        .select({ provider: machineAccounts.provider })
-        .from(machineAccounts)
-        .where(and(eq(machineAccounts.orgId, orgId), eq(machineAccounts.id, plan.accountId)));
-      const own = ownLimitsModel(account?.provider, r.wait.model);
-      if (own) await forgetModelLimit(db, orgId, plan.accountId, own.id);
+    const { agentRuns, machineAccounts, outbox } = schema;
+    const [account] = plan?.accountId
+      ? await db
+          .select({ provider: machineAccounts.provider, createdBy: machineAccounts.createdBy })
+          .from(machineAccounts)
+          .where(and(eq(machineAccounts.orgId, orgId), eq(machineAccounts.id, plan.accountId)))
+      : [];
+    if (options.limitsOnly) {
+      const { kind } = r.wait;
+      const usage = plan?.machineId
+        ? await storedPlanUsage(db, orgId, plan.machineId, kind, plan.accountId ?? undefined)
+        : null;
+      const person = await rightHandPerson(db, r, r.run);
+      const mayPay =
+        // The right hand's long work never spends it (the executor's `mayPay`).
+        !(isRightHand(r) && (r.background || r.workId)) &&
+        paysExtraUsage({ ...r, ownerUserId: plan?.accountId ? account?.createdBy : person }, person);
+      if (!mayAskPlanAgain(kind, usage, mayPay) && (!usage || storedPlanLimit(usage, now))) {
+        mayCharge = true;
+        continue;
+      }
     }
+    if (plan?.machineId) forgetPlanLimit(plan.machineId, r.wait.kind, plan.accountId ?? undefined);
+    const own = ownLimitsModel(account?.provider, r.wait.model);
+    if (plan?.accountId && own) await forgetModelLimit(db, orgId, plan.accountId, own.id);
+    const [asked] = await db
+      .update(agentRuns)
+      .set({
+        transcript: sql`jsonb_set(${agentRuns.transcript}, '{usageWait}',
+          coalesce(${runState}->'usageWait', ${JSON.stringify({ since: r.since, step: 0 })}::jsonb) || '{"asked":true}'::jsonb)`,
+      })
+      .where(
+        and(
+          eq(agentRuns.id, r.id),
+          eq(agentRuns.status, "waiting_input"),
+          sql`${runState}->'waitingForBrain'->>'waitId' = ${r.waitId}`,
+        ),
+      )
+      .returning({ id: agentRuns.id });
+    if (!asked) continue;
+    const dedupeKey = `agent_run.execute:${r.id}:asked:${r.waitId}`;
+    const runAt = new Date(now + resumed * RESUME_GAP_MS);
     await enqueue(db, {
       orgId,
       kind: "agent_run.execute",
-      payload: { runId: r.id, wait: r.waitId, ...(first ? { asked: true } : {}) },
-      // Keys of their own: refused, the first puts the ones behind it off to the reset (`retimeLine`), and one of those
-      // asked for later as the first must not find that job in its place.
-      dedupeKey: `agent_run.execute:${r.id}:${first ? "asked" : "asked_behind"}:${r.waitId}`,
-      runAt: new Date(now + i * RESUME_GAP_MS),
+      payload: { runId: r.id, wait: r.waitId },
+      dedupeKey,
+      runAt,
       maxAttempts: 4,
     });
+    // Asked for before on this same wait: its job may have been put off to the reset (`retimeLine`).
+    await db
+      .update(outbox)
+      .set({ nextAttemptAt: runAt })
+      .where(and(eq(outbox.dedupeKey, dedupeKey), eq(outbox.status, "pending")));
+    resumed++;
     await recordAudit(db, {
       orgId,
       actor: { type: "person", id: userId },
@@ -1246,13 +1306,18 @@ export async function resumePlanWaits(
   const paused = rows.filter((r) => r.wait.code === "usage_pause").map((r) => r.run.id);
   const { continued } = paused.length
     ? await continuePausedRuns(deps, userId, orgId, paused).catch((error) => {
-        if (line.length === 0) throw error;
+        if (resumed === 0) throw error;
         return { continued: 0 };
       })
     : { continued: 0 };
-  if (refused && line.length + continued === 0)
+  if (mayCharge && resumed === 0)
+    throw new ConflictError(
+      "Trying now could use the plan owner's paid usage: the work goes on when the limit resets",
+      "run.retry_may_charge",
+    );
+  if (refused && resumed + continued === 0)
     throw new ForbiddenError("Only who asked, the agent's owner or an admin can do this", "run.answer_forbidden");
-  return line.length + continued;
+  return resumed + continued;
 }
 
 /**

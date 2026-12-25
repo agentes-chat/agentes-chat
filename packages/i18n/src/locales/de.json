@@ -18790,7 +18790,8 @@
       "notRestartable": "Diese Antwort hatte schon begonnen und kann nicht neu starten. Sende deine Nachricht noch einmal.",
       "notRestartableVoice": "Diese Antwort hatte schon begonnen und kann nicht neu starten. Nimm deine Nachricht noch einmal auf.",
       "cancelForbidden": "Nur wer gefragt hat, der Inhaber des Agenten oder ein Admin kann das stoppen.",
-      "answerForbidden": "Nur wer gefragt hat, der Inhaber des Agenten oder ein Admin kann das tun."
+      "answerForbidden": "Nur wer gefragt hat, der Inhaber des Agenten oder ein Admin kann das tun.",
+      "retryMayCharge": "Ein Versuch jetzt könnte die bezahlte Nutzung des Abo-Inhabers verbrauchen. Die Arbeit geht weiter, wenn das Limit zurückgesetzt wird."
     },
     "artifact": {
       "fileTooLarge": "Die Datei ist größer als {{max}}, das Limit pro Datei.",

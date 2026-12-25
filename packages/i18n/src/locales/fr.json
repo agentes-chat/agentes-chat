@@ -19414,7 +19414,8 @@
       "notRestartable": "Cette réponse avait déjà commencé, elle ne peut donc pas repartir de zéro. Renvoyez votre message.",
       "notRestartableVoice": "Cette réponse avait déjà commencé, elle ne peut donc pas repartir de zéro. Enregistrez à nouveau votre message.",
       "cancelForbidden": "Seuls la personne qui a demandé, le responsable de l'agent ou un admin peuvent l'arrêter.",
-      "answerForbidden": "Seuls la personne qui a demandé, le responsable de l'agent ou un admin peuvent faire cela."
+      "answerForbidden": "Seuls la personne qui a demandé, le responsable de l'agent ou un admin peuvent faire cela.",
+      "retryMayCharge": "Réessayer maintenant pourrait consommer l'usage payant du titulaire de l'abonnement. Le travail reprendra à la réinitialisation de la limite."
     },
     "artifact": {
       "fileTooLarge": "Le fichier dépasse {{max}}, la limite par fichier.",

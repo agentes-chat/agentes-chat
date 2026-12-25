@@ -19437,7 +19437,8 @@
       "notRestartable": "Questa risposta era già iniziata, quindi non può ripartire da capo. Invia di nuovo il tuo messaggio.",
       "notRestartableVoice": "Questa risposta era già iniziata, quindi non può ripartire da capo. Registra di nuovo il tuo messaggio.",
       "cancelForbidden": "Solo chi l'ha chiesto, il responsabile dell'agente o un admin può fermarlo.",
-      "answerForbidden": "Solo chi l'ha chiesto, il responsabile dell'agente o un admin può farlo."
+      "answerForbidden": "Solo chi l'ha chiesto, il responsabile dell'agente o un admin può farlo.",
+      "retryMayCharge": "Provare ora potrebbe consumare l'utilizzo a pagamento del titolare del piano. Il lavoro riprende quando il limite si resetta."
     },
     "artifact": {
       "fileTooLarge": "Il file supera {{max}}, il limite per file.",

@@ -839,6 +839,8 @@ export interface FakeState {
   notifications?: AppNotification[];
   /** "Pedir para falar" asks (`notifications.talkAsks`), as the server lists them to me. */
   talkAsks?: TalkAsk[];
+  /** `agents.retryUsageQueue` fails with this error. */
+  retryUsageError?: ApiError;
   /** `actions.undo`/`redo`/`undoMessage` fail for these receipt ids with this error (`action.changed_since`…). */
   actionErrors?: Record<string, ApiError>;
   /** Set by `createFakeApi`: `chat.post` with `openThread` marks the thread (the threads fake). */
@@ -3987,6 +3989,7 @@ export function createFakeHttpApi(state: FakeState): Omit<HttpApi, FakedParts> {
       },
       retryUsageQueue: async (orgId, agentId) => {
         log("agents.retryUsageQueue", orgId, agentId);
+        if (state.retryUsageError) throw state.retryUsageError;
         return { resumed: 1 };
       },
       importFromGithub: async (orgId, url) => {

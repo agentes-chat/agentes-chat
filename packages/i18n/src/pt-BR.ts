@@ -19679,6 +19679,8 @@ export const ptBR = {
       notRestartableVoice: "Esta resposta já tinha começado, então não dá para recomeçar. Grave a mensagem de novo.",
       cancelForbidden: "Só quem pediu, o dono do agente ou um admin pode parar.",
       answerForbidden: "Só quem pediu, o dono do agente ou um admin pode fazer isso.",
+      retryMayCharge:
+        "Tentar agora poderia gastar o uso pago do dono do plano. O trabalho continua quando o limite renovar.",
     },
     artifact: {
       fileTooLarge: "O arquivo passa de {{max}}, o limite por arquivo.",

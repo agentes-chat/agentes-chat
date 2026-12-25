@@ -959,7 +959,6 @@ export function createJobHandlers(deps: JobDeps): JobHandlers {
           attempt: job.attempts,
           jobId: job.id,
           ...(wait ? { wait } : {}),
-          ...(job.payload.asked === true ? { asked: true } : {}),
           ...(lineSince ? { lineSince } : {}),
           ...(routerMs !== undefined ? { routerMs } : {}),
         }),

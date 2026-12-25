@@ -32,7 +32,9 @@ test("Try now: who asked has what waits at the plan's limit ask again; someone e
   expect(pressed.status).toBe(200);
   expect(await pressed.json()).toEqual({ resumed: 1 });
   const jobs = await t.db.select().from(schema.outbox).where(eq(schema.outbox.status, "pending"));
-  expect(jobs.find((j) => j.payload.runId === runId)?.payload).toEqual({ runId, wait: "w1", asked: true });
+  expect(jobs.find((j) => j.payload.runId === runId)?.payload).toEqual({ runId, wait: "w1" });
+  const [asked] = await t.db.select().from(schema.agentRuns).where(eq(schema.agentRuns.id, runId));
+  expect(asked?.transcript).toMatchObject({ usageWait: { asked: true } });
 
   await t.db.update(schema.agentRuns).set({ status: "done" }).where(eq(schema.agentRuns.id, runId));
   expect(await (await retry(owner)).json()).toEqual({ resumed: 0 });

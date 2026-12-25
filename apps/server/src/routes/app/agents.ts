@@ -1762,7 +1762,7 @@ export function agentRoutes(deps: AppDeps) {
       security,
       summary: "Ask the agent's plan again now for what waits on its limit (Try now)",
       description:
-        "Every conversation, routine and long work waiting at the limit of the agent's plan goes on now, in line, in the conversations the caller reads and where they may (who asked, the agent's owner, an admin). The first asks the plan itself, whatever its last reading says, unless the turn could be charged past the plan. Still at the limit, they wait as before, with no new note. Work paused near a limit stays paused. `resumed`: how many go on; 403 `run.answer_forbidden` when none is the caller's to continue.",
+        "What waits at the limit of the agent's plan goes on now, in line, in the conversations the caller reads and where they may (who asked, the agent's owner, an admin). A routine's run in a conversation the caller doesn't read isn't counted: it goes on once a turn gets through. The plan itself is asked, whatever its last reading says, until it refuses a turn. Still at the limit, they wait as before, with no new note, or, with the workspace's switch to go on with its API key at a plan's limit on, they go on with that key, as any turn does. Work paused near a limit stays paused. `resumed`: how many go on; 403 `run.answer_forbidden` when none is the caller's to continue; 409 `run.retry_may_charge` when the turn could be charged to the plan's owner and the agent may not spend that: nothing is tried.",
       request: { params: AgentParams },
       responses: {
         200: json(z.object({ resumed: z.number().int() })),

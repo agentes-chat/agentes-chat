@@ -595,6 +595,7 @@ import { slowMarks, type TurnTrace, turnRecorder } from "./turn-trace";
 import {
   budgetUsedPercent,
   continuesPastPlan,
+  dropPlanAsks,
   isLongWork,
   joinUsageNote,
   LINE_SAFETY_MS,
@@ -1055,8 +1056,10 @@ export interface Transcript {
   /**
    * Since when (ms) this run waits on usage, across its re-parks, and how far along the re-checks of an unknown
    * reset it is (`LIMIT_LADDER_MS`); `noticed`: its owner heard that the reset is still unknown. Gone once a turn runs.
+   * `asked`: a person asked it to try its plan again now (`resumePlanWaits`), whatever the plan's stored reading says.
+   * On the run, not its job, so it outlives a wait for room or for its computer; gone once its plan refuses.
    */
-  usageWait?: { since: number; step: number; noticed?: boolean; parkedAt?: number };
+  usageWait?: { since: number; step: number; noticed?: boolean; parkedAt?: number; asked?: true };
   /**
    * The provider failed every attempt with a retryable error (I5): the run is parked on `OUTAGE_PARK`'s ladder
    * (`waitId`: the job that resumes it, at `at`) since `since` (ms), `n` times so far. Cleared by the next model call
@@ -1579,8 +1582,6 @@ type RunJobOptions = {
   /** Which attempt of its job this is: one handed back at a shutdown isn't spent, so it doesn't count. */
   attempt?: number;
   wait?: string;
-  /** A person asked it to try its plan again now (`resumePlanWaits`), whatever the plan's stored reading says. */
-  asked?: boolean;
   /** A parked wake's run: when the wake started waiting (`transcript.roomOrderSince`). */
   lineSince?: number;
   /** A run the router started: how long its routing took, the first stage of its first claim's profile. */
@@ -1773,7 +1774,7 @@ async function executeRunInner(
       await enqueue(db, {
         orgId: row.orgId,
         kind: "agent_run.execute",
-        payload: { runId, wait: options.wait, ...(options.asked ? { asked: true } : {}) },
+        payload: { runId, wait: options.wait },
         dedupeKey: `agent_run.execute:${runId}:busy:${options.wait}:${busyTries + 1}`,
         runAt: new Date(Date.now() + BUSY_RETRY_MS),
         maxAttempts: 4,
@@ -4472,7 +4473,7 @@ async function executeRunInner(
       codeSession: ctx.codeSession ?? null,
       routineModel,
       noKey,
-      askedNow: options.asked,
+      askedNow: kept.usageWait?.asked,
     });
   brainPlan = await planOfRun(transcript, transcript.standInRefused === true);
   /** The key stands in from this claim's start, and answered no turn of this run yet (`backToOwnBrain`). */
@@ -4542,7 +4543,7 @@ async function executeRunInner(
             moved.to,
             isRightHand(agent) ? await rightHandPerson(db, agent, run) : null,
             isRightHand(agent) ? null : await runAsker(db, agent, run),
-            options.asked,
+            transcript.usageWait?.asked,
           )
         : null;
     const cut = transcript.interruptedTurn;
@@ -5599,6 +5600,13 @@ async function executeRunInner(
       later(() => addRunStep(db, run, "context", { spillBack: { from: refused, code: u.code } }));
       return "moved";
     }
+    // Asked for past its reading and still at its limit: the ones asked for with it follow that, whatever this one does next.
+    if (u.code === "plan_limit" && t.usageWait?.asked) {
+      delete t.usageWait.asked;
+      const machineId = plan.session?.machineId ?? agent.machineId ?? "";
+      const key = usageWaitKey({ code: "plan_limit", machineId, kind: from, accountId: plan.account?.id });
+      await dropPlanAsks(db, run.orgId, key, u.scope ? (plan.model ?? "") : null);
+    }
     // The account's limit (not one model's), or it is signed out or held by its provider: the next account in the order takes the turn, the
     // right hand's too. An agent pinned to its account waits for it (`nextAccountPlan`). A sign-in a turn found ended
     // moves it once the runner's look after that refusal signs the account out (`signInLookedOut`).
@@ -6453,6 +6461,7 @@ async function executeRunInner(
     const paused = u.code === "usage_pause";
     const machineId = plan.session?.machineId ?? agent.machineId ?? "";
     const wait = t.usageWait ?? { since: now, step: 0 };
+    delete wait.asked;
     const key = budget
       ? usageWaitKey({ code: "budget", agentId: agent.id })
       : usageWaitKey({ code: "plan_limit", machineId, kind: plan.kind, accountId: plan.account?.id });
@@ -6855,10 +6864,10 @@ async function executeRunInner(
   // `stuck.endAt`, after a couple of calls to say where it stands.
   let maxTurns = transcript.stuck?.endAt ?? Number.POSITIVE_INFINITY;
   let askedPastFull =
-    options.asked === true &&
+    transcript.usageWait?.asked === true &&
     plan.kind !== "model" &&
-    mayAskPlanAgain(plan.kind, plan.usage) &&
-    storedPlanLimit(plan.usage) !== null;
+    storedPlanLimit(plan.usage) !== null &&
+    mayAskPlanAgain(plan.kind, plan.usage, await mayPay(await longNow()));
   let firstTurn = true;
   // Live steering (`live-steer.ts`): while a computer turn is in flight, a person's message goes to it
   // (read at its next tool boundary) instead of waiting for the turn's end; any other time, it waits.

@@ -45759,6 +45759,9 @@
   "errors.run.answerForbidden": {
     "value": "Only whoever asked, the agent's owner or an admin can do this."
   },
+  "errors.run.retryMayCharge": {
+    "value": "Trying now could use the plan owner's paid usage. The work goes on when the limit resets."
+  },
   "errors.artifact.fileTooLarge": {
     "value": "The file is over {{max}}, the limit per file."
   },

@@ -135,7 +135,7 @@ export function UsageWaitCancel({ message, wait }: { message: Message; wait: Usa
   const dontRun = useDontRun(wait.runId);
   const toast = useToast();
   const retry = useRetryUsageQueue(org.id, agentId);
-  // Refused again it looks as before, so the toast says the press was heard.
+  // Refused again it looks as before, so the toast says the press was heard; not tried at all, the error says why.
   const tryNow = async () => {
     try {
       const { resumed } = await retry.mutateAsync();

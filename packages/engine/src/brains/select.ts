@@ -207,12 +207,14 @@ export const creditsUnknown = (kind: BrainKind, usage: PlanUsage | null | undefi
   kind === "codex" && usage?.creditsOn === true && usage.credits === undefined;
 
 /**
- * Whether a turn a person asks for now may be sent past a reading that says the plan is full. Not where its maker may
- * charge for it: OpenAI spends a ChatGPT plan's credits by itself, whatever their switch here says, so only a reading
- * that says there are none lets one through.
+ * Whether a turn a person asks for now may be sent past a reading that says the plan is full: its maker may charge the
+ * plan's owner for it, so only for an agent that may spend that (`mayPay`), or where the reading says there is nothing
+ * to spend. Only a ChatGPT plan's says it: Claude's leaves extra usage out both when it is off and when it wasn't read,
+ * and a window near its cap is still charged. OpenAI spends credits by itself, so with their switch off here (`creditsOn`)
+ * no agent may spend them, its owner's included.
  */
-export const mayAskPlanAgain = (kind: BrainKind, usage: PlanUsage | null | undefined) =>
-  !extraUsageLeft(usage) && (kind !== "codex" || usage?.credits?.left === false);
+export const mayAskPlanAgain = (kind: BrainKind, usage: PlanUsage | null | undefined, mayPay: boolean) =>
+  kind === "codex" ? usage?.credits?.left === false || (mayPay && usage?.creditsOn === true) : mayPay;
 
 /** A turn on this sign-in was refused for its limit, seen by this process, and that still holds. */
 export function planRefusedHere(machineId: string, kind: BrainKind, accountId?: string, now = Date.now()) {
@@ -515,7 +517,7 @@ export function computerBrainUnavailable(
   }
   const goesOn = mayPay && paidUsageOpen(kind, usage, now);
   const limited =
-    askedNow && mayAskPlanAgain(kind, usage)
+    askedNow && mayAskPlanAgain(kind, usage, mayPay)
       ? null
       : planLimitNow(limitKey(machineId, kind, account?.id), usage, now, goesOn);
   if (limited) {

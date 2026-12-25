@@ -1209,7 +1209,7 @@ describe("what Desfazer, the card and the people card keep to", () => {
     });
     expect(out.content).toContain("Done at once");
     const jobs = await f.db.select().from(schema.outbox).where(eq(schema.outbox.kind, "agent_run.execute"));
-    expect(jobs.map((j) => j.payload)).toContainEqual({ runId: run?.id, wait: waitId, asked: true });
+    expect(jobs.map((j) => j.payload)).toContainEqual({ runId: run?.id, wait: waitId });
   });
 
   test("refused at Aplicar by the screen's own rule, the card of the person it was for sends it on instead", async () => {

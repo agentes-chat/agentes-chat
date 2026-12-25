@@ -18159,7 +18159,8 @@
       "notRestartable": "Jawaban ini sudah dimulai, jadi tidak bisa diulang dari awal. Kirim lagi pesanmu.",
       "notRestartableVoice": "Jawaban ini sudah dimulai, jadi tidak bisa diulang dari awal. Rekam lagi pesanmu.",
       "cancelForbidden": "Hanya orang yang meminta, pemilik agen, atau Admin yang bisa menghentikannya.",
-      "answerForbidden": "Hanya orang yang meminta, pemilik agen, atau Admin yang bisa melakukan ini."
+      "answerForbidden": "Hanya orang yang meminta, pemilik agen, atau Admin yang bisa melakukan ini.",
+      "retryMayCharge": "Mencoba sekarang bisa memakai pemakaian berbayar milik pemilik paket. Pekerjaan berlanjut saat batasnya direset."
     },
     "artifact": {
       "fileTooLarge": "File melebihi {{max}}, batas per file.",
