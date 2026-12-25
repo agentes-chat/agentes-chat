@@ -47,7 +47,7 @@ import { Text, textLineOf, useFieldText } from "./Text";
 import { SWITCH_H, ToggleSwitch } from "./Toggle";
 import { useFontScale, useRowType } from "./text-scale";
 import { motion, useTheme } from "./theme";
-import { inlineFigure, leadBox, listTextLayout } from "./type-scale";
+import { inlineFigure, leadBox, listTextLayout, weights } from "./type-scale";
 
 const ANDROID = Platform.OS === "android";
 
@@ -278,6 +278,8 @@ export function GroupedPiece({ first, last, children }: { first: boolean; last: 
 
 interface GroupedHeaderProps {
   children: string;
+  /** A quiet word right after the header's own: how the whole group stands now ("live"). */
+  note?: string | undefined;
   aside?: ReactNode;
   /** An ⓘ after the header's words with what the whole group is for; its text shows under the header. */
   hint?: { name: string; text: string };
@@ -288,12 +290,12 @@ interface GroupedHeaderProps {
 /**
  * A group's name over it, in the page's ink and its own case, with `aside` at the end of its line: a small text action.
  */
-export function GroupedHeader({ children, aside, hint, oneLine = false }: GroupedHeaderProps) {
+export function GroupedHeader({ children, note, aside, hint, oneLine = false }: GroupedHeaderProps) {
   const bleed = useSheetBleed();
   const sides = useHeadSides();
   if (hint)
     return (
-      <HintedHeader aside={aside} hint={hint}>
+      <HintedHeader note={note} aside={aside} hint={hint}>
         {children}
       </HintedHeader>
     );
@@ -307,6 +309,7 @@ export function GroupedHeader({ children, aside, hint, oneLine = false }: Groupe
         style={[bleed ? styles.sheetHeader : styles.header, { paddingHorizontal: sides }, styles.shrink]}
       >
         {headerCase(children)}
+        <HeaderNote note={note} />
       </Text>
       {aside ? (
         <View style={[bleed ? styles.sheetAside : styles.headerAside, { paddingRight: sides }]}>{aside}</View>
@@ -315,8 +318,16 @@ export function GroupedHeader({ children, aside, hint, oneLine = false }: Groupe
   );
 }
 
+/** In the header's own words, so it wraps with them and is heard with them; an en space (8 points) after them. */
+const HeaderNote = ({ note }: { note: string | undefined }) =>
+  note ? (
+    <Text variant="section" tone="muted" style={styles.note}>
+      {`\u2002${note}`}
+    </Text>
+  ) : null;
+
 /** The header's words and ⓘ on one line, the aside at its end, the hint's text under them inside the header's room. */
-function HintedHeader({ children, aside, hint }: GroupedHeaderProps & { hint: { name: string; text: string } }) {
+function HintedHeader({ children, note, aside, hint }: GroupedHeaderProps & { hint: { name: string; text: string } }) {
   const info = useInfoHint({ ...hint, variant: SMALL_TEXT.variant });
   const bleed = useSheetBleed();
   const sides = useHeadSides();
@@ -326,6 +337,7 @@ function HintedHeader({ children, aside, hint }: GroupedHeaderProps & { hint: { 
         <View style={[styles.headerWords, styles.shrink]}>
           <Text variant="section" accessibilityRole="header" style={styles.shrink}>
             {headerCase(children)}
+            <HeaderNote note={note} />
           </Text>
           {info.button}
         </View>
@@ -1345,6 +1357,7 @@ const styles = StyleSheet.create({
   headerWords: { flexDirection: "row", alignItems: "flex-start", gap: 6 },
   headerRow: { flexDirection: "row", alignItems: "flex-end", justifyContent: "space-between" },
   headerAside: { paddingBottom: SPACE[2] },
+  note: { fontWeight: weights.regular },
   sheetAside: { paddingBottom: SPACE[1] },
   footer: { paddingTop: SPACE[2] },
   sheetFooter: { paddingTop: SPACE[1] },
