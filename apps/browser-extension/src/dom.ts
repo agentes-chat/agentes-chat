@@ -39,6 +39,39 @@ const lists = (el: Element) =>
 /** A rich text field: the outermost element the page lets a person write in. */
 export const editor = (el: HTMLElement) => el.isContentEditable && !el.parentElement?.isContentEditable;
 
+/** The innermost element that has the focus. */
+export function focused(): HTMLElement | undefined {
+  let el = document.activeElement;
+  while (el?.shadowRoot?.activeElement) el = el.shadowRoot.activeElement;
+  return el instanceof HTMLElement && el !== document.body ? el : undefined;
+}
+/**
+ * The focus goes where a press on this takes it: to that, to what holds it, or else just away from where it was. While
+ * the person is in the side panel or in another window the browser moves it and the page hears nothing, and many a
+ * field takes what was written only once it is left: it is told then.
+ */
+export function focusOn(el: HTMLElement) {
+  const was = focused();
+  let at: Element | null = el;
+  while (at) {
+    if (at instanceof HTMLElement) at.focus({ preventScroll: true });
+    if (at === focused()) break;
+    const root = at.getRootNode();
+    at = at.parentElement ?? (root instanceof ShadowRoot ? root.host : null);
+  }
+  if (!at) was?.blur();
+  const now = focused();
+  if (was === now || document.hasFocus()) return;
+  const tell = (one: HTMLElement | undefined, types: string[], relatedTarget: HTMLElement | null = null) => {
+    for (const type of types)
+      one?.dispatchEvent(
+        new FocusEvent(type, { relatedTarget, bubbles: type.startsWith("focus") && type !== "focus", composed: true }),
+      );
+  };
+  tell(was, ["blur", "focusout"], now);
+  tell(now, ["focus", "focusin"], was);
+}
+
 /** How a control takes a value. None: it doesn't. */
 export type Takes = "text" | "option" | "list" | "slide" | "switch";
 export const takes = (el: HTMLElement): Takes | undefined =>

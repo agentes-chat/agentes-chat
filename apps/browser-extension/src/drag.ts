@@ -1,4 +1,5 @@
 import type { Side } from "@agenteschat/adapters/browser-script";
+import { focusOn } from "./dom";
 
 /** What a hand does as it takes a thing from one place of a page to another, as the events it makes there. */
 
@@ -121,8 +122,7 @@ export async function drag(
   try {
     fire(under(from) ?? el, "move", from);
     const free = fire(el, "down", from);
-    if (free)
-      el.closest<HTMLElement>("a[href],button,input,select,textarea,[tabindex]")?.focus({ preventScroll: true });
+    if (free) focusOn(el);
     const source = free ? el.closest<HTMLElement>('[draggable="true"]') : null;
     let native: ReturnType<typeof lift>;
     let lifted = !source;

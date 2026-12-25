@@ -1,4 +1,4 @@
-import { CONTROLS, clean, defaultSubmitter, editor, type Look } from "./dom";
+import { CONTROLS, clean, defaultSubmitter, editor, focusOn, type Look } from "./dom";
 import { type Point, pointOn } from "./drag";
 
 /** What a person's hand does on a page, as the events it makes there. */
@@ -32,7 +32,7 @@ export function press(
   on.dispatchEvent(new MouseEvent("mousemove", { ...at, detail: 0 }));
   on.dispatchEvent(new PointerEvent("pointerdown", { ...pointer, buttons: 1 }));
   const free = on.dispatchEvent(new MouseEvent("mousedown", { ...at, buttons: 1 }));
-  if (free) control.focus({ preventScroll: true });
+  if (free) focusOn(control);
   on.dispatchEvent(new PointerEvent("pointerup", pointer));
   on.dispatchEvent(new MouseEvent("mouseup", at));
   on.dispatchEvent(new PointerEvent("click", { ...pointer, detail: count }));
@@ -72,7 +72,8 @@ export function keyed(el: HTMLElement, name: string, page: Look) {
     else if (key === "Enter" && editor(el)) document.execCommand("insertParagraph");
     else if (key === "Tab") {
       const items = Array.from(document.querySelectorAll<HTMLElement>(CONTROLS)).filter(page.usable);
-      items[items.indexOf(el) + 1]?.focus();
+      const next = items[items.indexOf(el) + 1];
+      if (next) focusOn(next);
     }
   }
   fire("keyup");

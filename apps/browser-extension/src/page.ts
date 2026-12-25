@@ -16,6 +16,8 @@ import {
   dialogFor,
   fill,
   fits,
+  focused,
+  focusOn,
   formFor,
   HIDES,
   isBoth,
@@ -1686,6 +1688,8 @@ function weigh(state: PageState, seat: Seat, page: Look, step: Step, task: Act, 
     const { at: turned = 0, before } = state.turned ?? {};
     if (so && text !== undefined && now - turned < REDRAWS_MS && before?.get(el)?.holds === page.holds(el))
       return waiting();
+    // The click that isn't made would have left the field it wrote in.
+    if (so && does.action === "click") goesFromField(seat, el);
     // It counts on what it found there as if it had written it.
     if (so && text !== undefined) {
       actor.wrote.add(el);
@@ -1780,7 +1784,7 @@ function weigh(state: PageState, seat: Seat, page: Look, step: Step, task: Act, 
     act: async () => {
       if (does.action === "press") {
         doing(state);
-        el.focus({ preventScroll: true });
+        focusOn(el);
         const own = seat.puts.get(el);
         if (own) own.key = does.key;
         stage.writes(el, performance.now());
@@ -1801,7 +1805,7 @@ function weigh(state: PageState, seat: Seat, page: Look, step: Step, task: Act, 
         const failed = await slide(el, does.text, page);
         return failed ? reject(failed) : done(`Set ${which} to ${does.text}.`);
       }
-      el.focus({ preventScroll: true });
+      focusOn(el);
       const root = el.getRootNode() as Document | ShadowRoot;
       if (root.activeElement !== el || !original(look())) return stale();
       doing(state, does.action === "fill");
@@ -1876,7 +1880,7 @@ function overwritten(state: PageState, seat: Seat, page: Look): Aim | PageResult
   const { text, key } = over;
   const act = () => {
     doing(state, true);
-    el.focus({ preventScroll: true });
+    focusOn(el);
     const at = look();
     wrote(state, seat, at, el, text);
     if (!fill(el, text) && key) keyed(el, key, at);
@@ -1885,6 +1889,14 @@ function overwritten(state: PageState, seat: Seat, page: Look): Aim | PageResult
     return waiting();
   };
   return { el, gesture: "type", act };
+}
+
+/** Out of the field it wrote in, as a click on this takes it. False: it is in none. */
+function goesFromField({ puts }: Seat, el: HTMLElement) {
+  const field = focused();
+  if (!field || field === el || !puts.has(field)) return false;
+  focusOn(el);
+  return true;
 }
 
 /** It wasn't clicked for this step yet, or somebody else took it again since. */
@@ -2194,6 +2206,8 @@ function whileOff(state: PageState, seat: Seat, page: Look, step: Step, el: HTML
   if (lost && untried(state, seat, step, lost.el) && harmless(page, lost.el))
     return first(state, seat, page, step, lost.el);
   const again = seat.over && !stage.menuOf(seat.actor) ? overwritten(state, seat, page) : undefined;
+  // A playhead goes where its field says once that is left, and only there can the clip be split.
+  if (!again && goesFromField(seat, el)) return waiting();
   return again ?? missing(`${say(page.label(el))} is there and can't be used now: it is disabled.`, { kept: true });
 }
 

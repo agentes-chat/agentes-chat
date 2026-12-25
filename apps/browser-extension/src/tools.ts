@@ -1,6 +1,6 @@
 import { PAGE_LIMITS } from "@agenteschat/adapters/browser-device";
 import { actionTone } from "@agenteschat/ui/agent/engine";
-import { CONTROLS, clean, editor, fill, look, SECRET, typed } from "./dom";
+import { CONTROLS, clean, editor, fill, focused, look, SECRET, typed } from "./dom";
 import { drawFace } from "./face";
 import { besideValue, type Locator, locate, readValue, saidBy, valueAt } from "./locate";
 import type { FromPage, PageAct, ToPage } from "./protocol";
@@ -34,9 +34,8 @@ const written = (el: HTMLElement) => (typed(el) ? el.value : el.innerText.trim()
 const roomy = (el: HTMLElement) => el instanceof HTMLTextAreaElement || editor(el);
 /** The field in use: ordinary text, never a private one. */
 function active(): HTMLElement | undefined {
-  let el = document.activeElement;
-  while (el?.shadowRoot?.activeElement) el = el.shadowRoot.activeElement;
-  if (!(el instanceof HTMLElement)) return;
+  const el = focused();
+  if (!el) return;
   const root = el.isContentEditable
     ? (el.closest<HTMLElement>('[contenteditable]:not([contenteditable="false"])') ?? el)
     : el;
@@ -349,8 +348,9 @@ function serve(port: chrome.runtime.Port) {
     } else fill(was.el, was.before);
     return written(was.el) === was.before;
   }
-  listen("focusin", tellField);
-  listen("focusout", () => setTimeout(tellField));
+  // An agent's hand moves it too, as events of its own when the person is elsewhere: that is no field of the person's.
+  listen("focusin", (event) => event.isTrusted && tellField());
+  listen("focusout", (event) => event.isTrusted && setTimeout(tellField));
   listen("input", tellField);
 
   port.onMessage.addListener((message: ToPage) => {
