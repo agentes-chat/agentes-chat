@@ -114,7 +114,7 @@ test("a folder shows what is in it and the way back up, and each opens", async (
   expect(phone.opened).toEqual([{ pathname: "/folder/[id]", params: { id: "year" } }]);
 });
 
-test("a file sent or a folder made with one open goes in it, never to the Drive's top", async () => {
+test("a file sent, a folder or a spreadsheet made with a folder open goes in it, never to the Drive's top", async () => {
   disk.set(PICKED.uri, new TextEncoder().encode("a;b\n"));
   const { state, api } = await drive("year");
   const files = kept(api);
@@ -126,6 +126,9 @@ test("a file sent or a folder made with one open goes in it, never to the Drive'
   await type("New folder", "March");
   await press("Create");
   expect(asked(state, "artifacts.createFolder")).toEqual([[{ name: "March", parentId: "year" }]]);
+  await press("Make a new file");
+  await press("Spreadsheet");
+  expect(asked(state, "live.create").at(-1)?.[1]).toMatchObject({ kind: "spreadsheet", folderId: "year" });
 });
 
 test("a message's file goes up as a part the app's fetch can send", async () => {
