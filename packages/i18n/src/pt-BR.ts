@@ -4727,6 +4727,7 @@ export const ptBR = {
       undeliverable: "As respostas para este endereço sempre voltam",
       senderLeft: "Quem enviou saiu de {{org}}",
       noApproval: "Ninguém aprovou a resposta a tempo",
+      refused: "A resposta foi recusada",
       notSent: "A resposta aprovada não pôde ser enviada",
       notNeeded: "Não precisava de resposta",
     },
@@ -4820,9 +4821,10 @@ export const ptBR = {
       whoHelp: "E-mail suspeito vai para o spam, e {{name}} não lê.",
       /** What it does by itself, after how much it asks before acting (`approvalsLevel`). */
       asks: {
-        risky: "Responde por conta própria a quem escreveu. Pergunta a você antes de escrever para alguém novo.",
+        risky:
+          "Responde por conta própria. Pergunta a você antes de uma resposta a alguém de fora que use algo de dentro do workspace, e antes de escrever para alguém novo.",
         never:
-          "Escreve para qualquer pessoa sem perguntar. Quando o trabalho começa com o e-mail de alguém de fora, pergunta a você antes de tudo que não for a resposta.",
+          "Escreve para qualquer pessoa sem perguntar. Quando o trabalho começa com o e-mail de alguém de fora, ainda pergunta a você antes de uma resposta que use algo de dentro do workspace, e antes de qualquer outra coisa que fizer.",
         always: "Pergunta a você antes de cada e-mail.",
       },
       strangers:
@@ -6631,7 +6633,10 @@ export const ptBR = {
       /** Its author has no name to show (an app, or someone no longer here). */
       plain: "Em resposta a uma mensagem",
       open: "Abrir na conversa",
+      email: "{{from}} escreveu",
     },
+    readIt: "Ler",
+    mayHoldInside: "Isto pode usar algo de dentro de {{org}}. Leia antes de aprovar.",
     /** Over the command a request runs, in its details. */
     command: "Comando",
     commandIn: "Comando em {{language}}",
@@ -6802,7 +6807,6 @@ export const ptBR = {
     asksYou: "<b>{{name}}</b> pede sua aprovação",
     asksAny: "<b>{{name}}</b> pede uma aprovação",
     openIn: "Abrir no {{service}}",
-    answersTo: "O que for encontrado pode entrar na resposta para {{address}}, enviada sem perguntar de novo.",
     /** Where an email goes out from, under its title. */
     from: "de {{mailbox}}",
     nextTime: "Da próxima vez",
@@ -7330,6 +7334,7 @@ export const ptBR = {
     refusePlaceholder: "Opcional",
     refuseLearn: "Vira uma lição na memória do {{name}}",
     refuseLearn_female: "Vira uma lição na memória da {{name}}",
+    refuseEmailHelp: "{{name}} escreve de novo e pergunta a você. Sem explicação, nada é enviado.",
     back: "Voltar",
     refuseConfirm: "Recusar e avisar",
     refused: "Recusado. {{name}} já sabe o motivo.",

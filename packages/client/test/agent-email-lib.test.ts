@@ -57,6 +57,7 @@ describe("why an email is in Spam or got no answer", () => {
       "limit",
       "sender_left",
       "expired",
+      "refused",
       "not_sent",
       "not_needed",
     ];
