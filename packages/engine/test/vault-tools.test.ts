@@ -1663,6 +1663,37 @@ test("the computer's side: a key made there, for commands, by its name", async (
   expect((await vaultRow(v.items.key.id)).keyHint).toBeNull();
 });
 
+test("a key an agent makes never replaces a team key it didn't make, another agent's or one typed by hand", async () => {
+  const v = await makerSetup();
+  const ana = await v.runFor(f.owner.id);
+  const make = (value: string) => {
+    v.computer.s.made = [value];
+    return v.call(ana, "vault_make_password", { name: "DB_PASSWORD" });
+  };
+  expect((await make("dev-first-value")).isError).toBeFalsy();
+  const [made] = await f.db.select().from(schema.vaultItems).where(eq(schema.vaultItems.keyName, "DB_PASSWORD"));
+  if (!made) throw new Error("no key");
+  // Its own: a new value under the same name.
+  expect((await make("dev-second-value")).isError).toBeFalsy();
+  expect(await savedValue(v, made.id)).toBe("dev-second-value");
+
+  const bia = await createAgent(
+    f.db,
+    f.owner.id,
+    f.org.id,
+    { name: "Bia", handle: "bia", credentialId: f.credential.id },
+    { model: "claude-sonnet-5-5" },
+  );
+  for (const createdByAgentId of [bia.id, null]) {
+    await f.db.update(schema.vaultItems).set({ createdByAgentId }).where(eq(schema.vaultItems.id, made.id));
+    const taken = await make("dev-other-value");
+    expect(taken.isError).toBe(true);
+    expect(taken.content).toContain("choose another name");
+    expect(await savedValue(v, made.id)).toBe("dev-second-value");
+  }
+  expect(await f.db.$count(schema.vaultItems, eq(schema.vaultItems.keyName, "DB_PASSWORD"))).toBe(1);
+});
+
 // ── What a request is called, and how it ends ────────────────────────────────
 
 /** `request_secret` for a site, as a run calls it: the id of the card it waits on. */

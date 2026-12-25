@@ -923,6 +923,11 @@ export async function saveMadePassword(
   let why = destination.why;
   if (existing && !existing.connectionId) {
     await assertMayReplace(deps.db, existing, run, person);
+    // Every agent may use the team's keys: a name already taken is another service's key, not an old value of this one.
+    if (fields.kind === "key" && !existing.ownerUserId && existing.createdByAgentId !== run.agentId)
+      throw refuse.notAllowed(
+        `${named(existing)} is ${await sharedWords(db, run)} and you didn't make it. Nothing was changed: choose another name.`,
+      );
     const sealed = await sealItemValue(deps, existing, existing.secretVersion + 1, value);
     const kept = keptBehind([...existing.previousSecrets, ...sealedValueOf(existing)]);
     const row = await replaceValue(deps, run, person, existing, sealed, kept);
