@@ -426,6 +426,9 @@ const handlers: Record<string, Handler> = {
   async "routine.updated"(deps, a, userId, direction) {
     const row = await routineRow(deps.db, a.orgId, a.targetId);
     if (!row || row.deletedAt) throw new NotFoundError("The routine is gone", "action.target_gone");
+    // Turned on again and paused since: that pause is someone's own, not the end this receipt undoes.
+    const ended = obj(a.params).ended === true;
+    if (ended && direction === "undo" && row.pausedReason !== "done") throw changedSince();
     const [from, to] = direction === "undo" ? [obj(a.after), obj(a.before)] : [obj(a.before), obj(a.after)];
     // The methods its webhook address answers, its grouping and its trust are kept with the address, not on the routine.
     const { methods: fromMethods, groupBy: fromGroupBy, trusted: fromTrusted, ...fromRow } = from;
@@ -456,6 +459,8 @@ const handlers: Record<string, Handler> = {
     if (deps.pubsub && Object.keys(toRow).join() === "active" && row.triggerType !== "once") {
       const routineDeps = { ...deps.services?.routines, db: deps.db, pubsub: deps.pubsub };
       await updateRoutine(routineDeps, userId, a.orgId, row.id, { active: toRow.active === true });
+      if (ended && direction === "redo")
+        await deps.db.update(routines).set({ pausedReason: "done" }).where(eq(routines.id, row.id));
     } else await setRoutine(deps.db, row, toRow);
     return undefined;
   },

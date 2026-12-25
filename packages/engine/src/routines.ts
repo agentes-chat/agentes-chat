@@ -2528,11 +2528,13 @@ async function syncSources(deps: RoutineDeps, row: RoutineRow) {
 }
 
 /**
- * What a pause does besides turning the routine off, for one its agent ended (`hand_off`'s `end_routine`): what was
- * approved ahead for it no longer runs and nothing outside starts it. Its run goes on: it is the one that ended it.
+ * What a pause does besides turning the routine off, for one its agent ended (`hand_off`'s `end_routine`): its other
+ * runs stop (their calls wait for a resume), what was approved ahead for it no longer runs and nothing outside starts
+ * it. `endedBy`, the routine run that ended it, goes on to its own end.
  */
-export async function letGoOfRoutine(deps: RoutineDeps, orgId: string, id: string) {
+export async function letGoOfRoutine(deps: RoutineDeps, orgId: string, id: string, endedBy: string) {
   await publishListChanged(deps.pubsub, orgId, "routines");
+  await haltRoutineRuns(deps, orgId, id, { code: "paused", except: endedBy });
   await cancelRoutineAhead(deps, orgId, id, null);
   await syncSources(deps, await loadRoutine(deps.db, orgId, id));
 }

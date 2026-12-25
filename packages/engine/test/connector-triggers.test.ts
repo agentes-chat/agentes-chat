@@ -370,7 +370,7 @@ test("a routine its agent ended lets go of the webhook, and undoing that registe
   });
   const named = (name: string) => calls.filter((c) => c.name === name).length;
   await f.db.update(schema.routines).set({ active: false }).where(eq(schema.routines.id, routine.id));
-  await letGoOfRoutine(deps, f.org.id, routine.id);
+  await letGoOfRoutine(deps, f.org.id, routine.id, crypto.randomUUID());
   expect([named("create_webhook"), named("delete_webhook")]).toEqual([1, 1]);
 
   const [receipt] = await f.db

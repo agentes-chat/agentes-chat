@@ -49,15 +49,15 @@ export const HAND_OFF_TOOL = "hand_off";
 /** A report, not a transcript: long enough for findings, why and what next. */
 export const MAX_HAND_OFF = 8000;
 
-const { agentRuns, messages, routines, routineRuns } = schema;
+const { agentActions, agentRuns, messages, routines, routineRuns } = schema;
 
 /** How long a routine's post grows with what it says again the same day: past it, the next goes as a new message. */
 export const ROUTINE_POST_MAX = MAX_HAND_OFF * 4;
 
 /**
  * The routine's own post of today (in its zone) where it reports, written by its agent as the message itself (no
- * GIF): what it says there again today is added to it. Null when there is none, when it carries a choice card, or when
- * it would grow past `ROUTINE_POST_MAX`.
+ * GIF): what it says there again today is added to it. Null when there is none, when it carries a choice card or the
+ * receipt of the routine's end, or when it would grow past `ROUTINE_POST_MAX`.
  */
 async function postOfToday(
   tx: Executor,
@@ -91,6 +91,13 @@ async function postOfToday(
     .limit(1);
   // A card asks about the words above it: later ones never come between them, nor go in an older post.
   if (!post || post.meta.asksOnCard || post.body.length + input.adding + 2 > ROUTINE_POST_MAX) return null;
+  // It said the routine was over: once turned on again, what it says is news.
+  const [receipt] = await tx
+    .select({ id: agentActions.id })
+    .from(agentActions)
+    .where(and(eq(agentActions.orgId, input.orgId), eq(agentActions.messageId, post.id)))
+    .limit(1);
+  if (receipt) return null;
   const zone = routine?.timezone ?? "UTC";
   const dayOf = (at: Date) => localDateTimeOf(at, zone).slice(0, 10);
   return dayOf(post.createdAt) === dayOf(now) ? post : null;
@@ -282,7 +289,7 @@ export async function deliverRoutineReport(
 
 /**
  * The routine is over: what it waited for happened, and `messageId` says so. Off with its reason, as a pause, and a
- * receipt under that message that its creator can undo. Nothing is stopped: the run speaking is its own. False when
+ * receipt under that message that its creator can undo. `letGoOfRoutine` does the rest after the commit. False when
  * there is nothing to end (someone paused it meanwhile, or a one-off, which ends by itself).
  */
 async function endRoutine(tx: Executor, ctx: ToolContext, brief: RoutineBrief, messageId: string): Promise<boolean> {
@@ -882,8 +889,10 @@ export function createHandOffToolSource(deps: HandOffDeps): ToolSource {
           return { refused: "The routine or its script changed while reading.", stale: true };
         const block = await routineDeliveryBlock(tx, brief);
         if (block) {
+          const refused = `Nothing was delivered: ${BLOCKED[block]}. Finish now: nothing else is posted.`;
+          if (block === "paused") return { refused, paused: brief };
           await blockRoutineRun(tx, brief, run.orgId, block);
-          return { refused: `Nothing was delivered: ${BLOCKED[block]}. Finish now: nothing else is posted.` };
+          return { refused };
         }
         const delivered = await deliverRoutineReport(tx, {
           run,
@@ -896,9 +905,20 @@ export function createHandOffToolSource(deps: HandOffDeps): ToolSource {
         });
         if (!delivered) return { refused: `Nothing was delivered: ${BLOCKED.stopped}. Finish now.` };
         if (ctx.scriptDelivery) await commitScriptReport(tx, ctx.orgId, ctx.scriptDelivery);
-        const ended = ends && (await endRoutine(tx, ctx, brief, delivered.message.id)) ? brief.routineId : null;
+        const ended = ends && (await endRoutine(tx, ctx, brief, delivered.message.id)) ? brief : null;
         return { delivered, ended };
       });
+      if ("paused" in handed && handed.paused) {
+        // Ended as the pause ends its open runs: what it was given waits for a resume. Loaded here: the ledger loads
+        // this file.
+        const { endRoutineRun } = await import("./routine-ledger");
+        const { routineId, routineRunId } = handed.paused;
+        await endRoutineRun(
+          { db: ctx.db, pubsub: deps.pubsub },
+          { orgId: ctx.orgId, routineId, routineRunId },
+          { status: "canceled", code: "paused" },
+        );
+      }
       if ("refused" in handed)
         return {
           content: handed.refused ?? "",
@@ -912,9 +932,12 @@ export function createHandOffToolSource(deps: HandOffDeps): ToolSource {
           // Loaded here: `routines.ts` loads this file.
           const { letGoOfRoutine } = await import("./routines");
           // The routine is off already: what it leaves behind elsewhere never undoes its report.
-          await letGoOfRoutine({ ...deps.routines, db: ctx.db, pubsub: deps.pubsub }, ctx.orgId, handed.ended).catch(
-            () => {},
-          );
+          await letGoOfRoutine(
+            { ...deps.routines, db: ctx.db, pubsub: deps.pubsub },
+            ctx.orgId,
+            handed.ended.routineId,
+            handed.ended.routineRunId,
+          ).catch(() => {});
         }
       }
       const { unreachedAgents: agents, unreachedPeople: people } = handed.delivered.message.meta;
