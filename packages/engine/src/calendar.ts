@@ -1187,16 +1187,22 @@ export async function personEvent(
   return row ? viewFor(deps, userId, row) : null;
 }
 
-/** The calendar view: events (with recurrences expanded), routine runs, reminders, issue deadlines and my pending proposals. */
-export async function calendarRange(deps: CalendarDeps, userId: string, orgId: string, fromIso: string, toIso: string) {
-  const { db } = deps;
-  const membership = await requirePermission(db, userId, orgId, "read");
+/** A range asked for as two instants (ISO 8601), of at most `maxDays`. */
+export function calendarSpan(fromIso: string, toIso: string, maxDays: number) {
   const from = new Date(fromIso);
   const to = new Date(toIso);
   if (Number.isNaN(from.getTime()) || Number.isNaN(to.getTime()) || to <= from) {
     throw new ValidationError("to must be after from");
   }
-  if (to.getTime() - from.getTime() > 400 * 86_400_000) throw new ValidationError("The range is too long");
+  if (to.getTime() - from.getTime() > maxDays * 86_400_000) throw new ValidationError("The range is too long");
+  return { from, to };
+}
+
+/** The calendar view: events (with recurrences expanded), routine runs, reminders, issue deadlines and my pending proposals. */
+export async function calendarRange(deps: CalendarDeps, userId: string, orgId: string, fromIso: string, toIso: string) {
+  const { db } = deps;
+  const membership = await requirePermission(db, userId, orgId, "read");
+  const { from, to } = calendarSpan(fromIso, toIso, 400);
   const events = await personEvents(deps, userId, orgId, from, to);
 
   // Being deleted, its routines and reminders run at none of their times, so none shows (ADR 0088 §7).

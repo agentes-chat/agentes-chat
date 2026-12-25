@@ -179,3 +179,15 @@ Composio bills each tool call to our project, and its limits are per project, sh
 - An action Composio renames in a new version arrives, after the version moves, as a new tool at its classified level, like a preset's new tool (ADR 0016 addendum of 2026-12-09).
 - A sign-in finished at Composio whose return never reached us stays there as an unused account; it is never stored here.
 - Tests run on PGlite with the fake Composio client (`mail-fake.ts` gains `listTools`, `executeTool` and `fetchFile`): `packages/engine/test/composio-connectors.test.ts`, the connector routes in `apps/server/test/connectors.test.ts`, the purge, the client's and the apps' pieces.
+
+## Addendum (2026-12-25): a person's own Google Calendar in the workspace's calendar
+
+The calendar page shows the events of the Google Calendar its viewer connected, among the workspace's. One way: they are changed at Google.
+
+- **Whose.** The viewer's personal connection, else a team one they connected themselves (`created_by_user_id`), never anyone else's, whatever their role. `externalCalendar` (`packages/engine/src/calendar-external.ts`) finds it on every read, so a disconnected account shows nothing at once.
+- **What it reads.** `GOOGLECALENDAR_EVENTS_LIST` on the primary calendar, repeating events expanded, up to 1,000 events. Left out: cancelled events, those the person declined, and working locations. The consent is the one the connector already asks for.
+- **Nothing is stored.** No table and no job: agents, search and other people never meet these events through the workspace's calendar. An agent reads the same account only through the connector's own tools, by its own grants.
+- **Calls.** Each read counts in the workspace's month (§7), so a process keeps an account's range for 5 minutes in memory, the browser as long, and a range is at most 63 days. It has a route of its own, `GET /api/app/organizations/{orgId}/calendar/external`, so the calendar never waits for Google.
+- **Failures.** An account that stopped working is marked as any call marks it (§8), and the route answers its connection's id: the page's header has one link to sign in again. Anything else (the month's calls used, Composio down) shows no Google events and says nothing.
+- **Without `COMPOSIO_API_KEY`** there is no Google Calendar to connect, and the route answers an empty list.
+- Tests: `packages/engine/test/calendar-external.test.ts`, `apps/server/test/calendar.test.ts`, `apps/web/test/calendar-view.test.tsx`.
