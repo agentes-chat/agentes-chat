@@ -88,6 +88,7 @@ import {
   taskReaderSql,
 } from "./task-access";
 import { hasScope } from "./tools/scopes";
+import type { ToolDefinition } from "./tools/types";
 
 const { artifacts, artifactVersions, channels, channelMembers } = schema;
 
@@ -961,6 +962,10 @@ function readersSeeSql(channelId: string) {
   ) as SQL;
 }
 
+/** The whole workspace sees the file, now and later: shared with everyone, or in a public channel. Over `artifacts`. */
+const fileForEveryoneSql = () => sql`(${artifactCol("share")} = 'everyone' or exists (select 1 from ${channels} oc
+    where oc.id = ${artifactCol("channel_id")} and oc.kind = 'channel' and oc.visibility = 'public'))`;
+
 /**
  * Of these files, those everyone who reads `channelId` sees (`readersSeeSql`), now and later: one the whole workspace
  * sees (shared with everyone, or in a public channel) wherever that is, any other never in the Drive (null) or a public
@@ -968,8 +973,6 @@ function readersSeeSql(channelId: string) {
  */
 export async function readersSee(db: Executor, ids: string[], channelId: string | null): Promise<Set<string>> {
   if (ids.length === 0) return new Set();
-  const everyone = sql`(${artifactCol("share")} = 'everyone' or exists (select 1 from ${channels} oc
-    where oc.id = ${artifactCol("channel_id")} and oc.kind = 'channel' and oc.visibility = 'public'))`;
   const rows = await db
     .select({ id: artifacts.id })
     .from(artifacts)
@@ -978,18 +981,26 @@ export async function readersSee(db: Executor, ids: string[], channelId: string 
         inArray(artifacts.id, ids),
         channelId
           ? or(
-              everyone,
+              fileForEveryoneSql(),
               and(
                 readersSeeSql(channelId),
                 sql`not exists (select 1 from ${channels} pc where pc.id = ${channelId}::uuid and pc.kind = 'channel'
                   and pc.visibility = 'public')`,
               ),
             )
-          : everyone,
+          : fileForEveryoneSql(),
       ),
     );
   return new Set(rows.map((r) => r.id));
 }
+
+/** `ToolDefinition.everyMember` of a tool that reads the file its `field` names: one the whole workspace sees. */
+export const readsFileForEveryone =
+  (field: string): Exclude<ToolDefinition["everyMember"], true | undefined> =>
+  async (input, ctx) => {
+    const id = input[field];
+    return typeof id === "string" && UUID.test(id) && (await readersSee(ctx.db, [id], null)).has(id);
+  };
 
 /**
  * Where what a run says lands (`placeFile`): its conversation, or for a room no person reads, where the people its run
@@ -2859,6 +2870,8 @@ export interface ArtifactFilters {
   folderId?: string | null;
   /** The trash instead: files deleted in the last `ARTIFACT_TRASH_DAYS`, for an agent to restore. */
   inTrash?: boolean;
+  /** Only the files the whole workspace sees. */
+  everyMember?: boolean;
 }
 
 export type ArtifactSort = "recent" | "name" | "kind";
@@ -2934,6 +2947,7 @@ async function artifactScope(db: Database, actor: ArtifactActor, orgId: string, 
       widened,
     ),
     closedToAgent ? not(closedToAgent) : undefined,
+    filters.everyMember ? fileForEveryoneSql() : undefined,
     filters.folderId === null
       ? isNull(artifacts.folderId)
       : filters.folderId

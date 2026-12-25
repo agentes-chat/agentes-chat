@@ -65,7 +65,14 @@ import { routineCreatorReader } from "./right-hand";
 import { queueTaskCheck, queueTaskEnd, tellTaskEnd } from "./right-hand-follow";
 import { fireRoutineEvent } from "./routines";
 import { agentSearchChannels, enqueueIndex, registerDocumentBuilder } from "./search";
-import { AUDIENCE_MAX, type Audience, admitTaskAgents, fileConversationReaderSql, taskSeenSql } from "./task-access";
+import {
+  AUDIENCE_MAX,
+  type Audience,
+  admitTaskAgents,
+  fileConversationReaderSql,
+  taskForEveryoneSql,
+  taskSeenSql,
+} from "./task-access";
 import {
   ensureTaskConversation,
   type TaskConversationRef,
@@ -1173,7 +1180,19 @@ export interface IssueFilters {
   parentIssueId?: string;
   /** Only that project's tasks; `none`: the ones with no project. */
   projectId?: string;
+  /** Only the tasks every member of the workspace sees. */
+  everyMember?: boolean;
   limit?: number;
+}
+
+/** Of `ids`, the tasks every member of the workspace sees (`taskForEveryoneSql`). */
+export async function tasksForEveryone(db: Database, orgId: string, ids: string[]): Promise<Set<string>> {
+  if (ids.length === 0) return new Set();
+  const rows = await db
+    .select({ id: issues.id })
+    .from(issues)
+    .where(and(eq(issues.orgId, orgId), inArray(issues.id, ids), taskForEveryoneSql("issues")));
+  return new Set(rows.map((r) => r.id));
 }
 
 const foldedTitle = (title: SQL) =>
@@ -1220,6 +1239,7 @@ async function visibleIssues(
       and(
         eq(issues.orgId, orgId),
         actor.type === "person" ? taskSeenSql("issues", sql`${actor.userId}::text`) : undefined,
+        filters.everyMember ? taskForEveryoneSql("issues") : undefined,
         filters.status ? eq(issues.status, filters.status) : undefined,
         column
           ? and(

@@ -6,6 +6,7 @@ import { type ArtifactDeps, fileRefOf, shareArtifact } from "./artifacts";
 import { canTalkTo, speakerFor } from "./audience";
 import { UUID } from "./authority";
 import { callableAgents, notCallableText } from "./brakes";
+import { isConfidential } from "./confidential";
 import { consultationOrigin } from "./consultations";
 import { NotFoundError } from "./errors";
 import { cutText } from "./format";
@@ -26,6 +27,7 @@ import {
   openTaskConversation,
   pageOfIssues,
   setCriterion,
+  tasksForEveryone,
   updateIssue,
   type WorkActor,
 } from "./issues";
@@ -206,9 +208,10 @@ async function commentsOf(deps: IssueDeps, ctx: ToolContext, i: IssueView, offse
   let size = 0;
   for (const { id } of found) {
     const m = byId.get(id);
-    const text = m
-      ? `${m.who}, ${m.createdAt.toISOString().slice(0, 16).replace("T", " ")} UTC\n${cutText(m.body, 1_500)}`
-      : "";
+    const text =
+      m && !(ctx.everyMember && isConfidential(m.meta))
+        ? `${m.who}, ${m.createdAt.toISOString().slice(0, 16).replace("T", " ")} UTC\n${cutText(m.body, 1_500)}`
+        : "";
     if (shown.length > 0 && size + text.length > COMMENTS_CHARS) break;
     shown.unshift(text);
     size += text.length + 2;
@@ -244,7 +247,8 @@ async function describeIssue(
     criteria ? `Acceptance criteria:\n${criteria}` : "",
     i.pullRequests.length ? `PRs: ${i.pullRequests.map((p) => p.url).join(", ")}` : "",
     i.githubUrl ? `GitHub: ${i.githubUrl}` : "",
-    i.after
+    // It names another task, which not everyone who sees this one may see.
+    i.after && !ctx.everyMember
       ? `Comes after #${i.after.number} (${i.after.status}): its agent starts on its own when that one is done.`
       : "",
     offset > 0 ? "" : await commentsOf(deps, ctx, i, 0),
@@ -276,7 +280,10 @@ async function find(deps: IssueDeps, ctx: ToolContext, ref: string) {
   const key = issueKey(ref);
   try {
     if (key.id !== undefined && !UUID.test(key.id)) throw new NotFoundError();
-    return await getIssue(deps.db, actorOf(ctx), ctx.orgId, key);
+    const task = await getIssue(deps.db, actorOf(ctx), ctx.orgId, key);
+    if (ctx.everyMember && !(await tasksForEveryone(deps.db, ctx.orgId, [task.id])).has(task.id))
+      throw new NotFoundError();
+    return task;
   } catch (error) {
     if (!(error instanceof NotFoundError)) throw error;
     throw new NotFoundError(
@@ -597,6 +604,7 @@ export function createIssueToolSource(deps: ArtifactDeps): ToolSource {
       description:
         "List the board's actual columns in order, including empty and custom columns. Use the id as column in list_issues, create_issue or update_issue.",
       scope: "issues:read",
+      everyMember: true,
       inputSchema: { type: "object", properties: {}, additionalProperties: false },
       async execute(_input, ctx) {
         if (await rightHandAway(ctx)) return ONLY_IN_DM;
@@ -609,6 +617,7 @@ export function createIssueToolSource(deps: ArtifactDeps): ToolSource {
       description:
         "Find tasks by words, number, status or exact board column (list_issue_columns). Pass issue for its details, link and comments.",
       scope: "issues:read",
+      everyMember: true,
       inputSchema: {
         type: "object",
         properties: {
@@ -662,6 +671,7 @@ export function createIssueToolSource(deps: ArtifactDeps): ToolSource {
                   : projectOf(input)
                     ? (await projectByName(deps, ctx.orgId, projectOf(input), "list")).id
                     : undefined,
+              everyMember: ctx.everyMember,
             },
             { offset, size: ISSUES_PAGE },
           );
