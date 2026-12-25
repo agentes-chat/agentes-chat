@@ -26,7 +26,15 @@ import { SHEET_TOP, SHEET_X } from "./rhythm";
 import { SheetContent, useSheetBody } from "./SheetContent";
 import { useSays } from "./SheetHead";
 import { motion, useTheme } from "./theme";
-import { type SheetWay, SheetWayContext, type Tray, type TraySlots, TraySlotsContext, trayUp } from "./tray";
+import {
+  FIRST_PAGE,
+  type SheetWay,
+  SheetWayContext,
+  type Tray,
+  type TraySlots,
+  TraySlotsContext,
+  trayUp,
+} from "./tray";
 
 /** How far a page comes from as it takes the place of the one before, which gives way sooner than the new one stands. */
 const SLIDE = 24;
@@ -73,7 +81,7 @@ export function TrayBody({
 
   // Where each page was scrolled to, for when it is back in view.
   const at = useRef(new Map<string, number>());
-  const top = pages.at(-1)?.key ?? FIRST;
+  const top = pages.at(-1)?.key ?? FIRST_PAGE;
   const was = useRef(top);
   const keep = (e: NativeSyntheticEvent<NativeScrollEvent>) => at.current.set(top, e.nativeEvent.contentOffset.y);
   useLayoutEffect(() => {
@@ -93,10 +101,12 @@ export function TrayBody({
   const page = (key: string, slots: TraySlots, content: ReactNode) => (
     <Page
       key={key}
+      name={key}
+      tray={tray}
       slots={slots}
-      way={key === FIRST ? ways.first : ways.over}
+      ways={key === FIRST_PAGE ? ways.first : ways.over}
       shown={key === top}
-      over={key !== FIRST}
+      over={key !== FIRST_PAGE}
       fill={fill}
       scrolled={() => at.current.get(key) ?? 0}
     >
@@ -115,14 +125,12 @@ export function TrayBody({
         onScroll={keep}
         scrollEventThrottle={64}
       >
-        {page(FIRST, tray.slots, children)}
+        {page(FIRST_PAGE, tray.slots, children)}
         {pages.map((p) => page(p.key, p.slots, p.content))}
       </ScrollView>
     </SheetContent>
   );
 }
-
-const FIRST = "first";
 
 /**
  * What a sheet holds when it lays itself out and never turns a page (a long list of its own, a call): its head and its
@@ -141,7 +149,10 @@ export function TrayAlone({
 }) {
   const latest = useRef(onClose);
   latest.current = onClose;
-  const way = useMemo<SheetWay>(() => ({ close: () => latest.current() }), []);
+  const way = useMemo<SheetWay>(
+    () => ({ close: () => latest.current(), hold: (ask) => tray.hold(FIRST_PAGE, ask) }),
+    [tray],
+  );
   return (
     <SheetContent fill={fill}>
       <TraySlotsContext.Provider value={tray.slots}>
@@ -158,16 +169,20 @@ export function TrayAlone({
  * the side it left by.
  */
 function Page({
+  name,
+  tray,
   slots,
-  way,
+  ways,
   shown,
   over,
   fill,
   scrolled,
   children,
 }: {
+  name: string;
+  tray: Tray;
   slots: TraySlots;
-  way: SheetWay;
+  ways: SheetWay;
   shown: boolean;
   /** It opened from another one. */
   over: boolean;
@@ -177,6 +192,7 @@ function Page({
   children: ReactNode;
 }) {
   const { reducedMotion } = useTheme();
+  const way = useMemo<SheetWay>(() => ({ ...ways, hold: (ask) => tray.hold(name, ask) }), [ways, tray, name]);
   const headed = useSays(slots.head) || over;
   const footed = useSays(slots.foot);
   const body = useSheetBody(headed ? 0 : SHEET_TOP, fill);

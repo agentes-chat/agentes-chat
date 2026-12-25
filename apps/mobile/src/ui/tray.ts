@@ -71,6 +71,12 @@ export interface TrayPage {
   slots: TraySlots;
 }
 
+/** What a page with something not saved does as it would go: it asks, and `go` takes it. */
+export type TrayHold = (go: () => void) => void;
+
+/** The page a tray opens on, by the name its holds go by. */
+export const FIRST_PAGE = "first";
+
 export interface Tray {
   /** The first page's. */
   slots: TraySlots;
@@ -78,8 +84,13 @@ export interface Tray {
   pages: () => readonly TrayPage[];
   /** `gone`: once, when that page is left, whichever way. */
   push: (content: ReactNode, gone?: () => void) => void;
-  /** The page before. False on the first one: there is nothing to go back to. */
+  /** The page before, once the one in view lets go. False on the first one: there is nothing to go back to. */
   back: () => boolean;
+  /** `page` has something not saved: what would take it away asks first. Returns what lets go of it. */
+  hold: (page: string, ask: TrayHold) => () => void;
+  held: () => boolean;
+  /** Runs `go`, which takes the whole tray away, once every page that holds something let go. */
+  leave: (go: () => void) => void;
   /** The first page again (the sheet starts over, or is gone from the screen). */
   clear: () => void;
   subscribe: (listener: () => void) => () => void;
@@ -89,12 +100,31 @@ let made = 0;
 
 export function createTray(): Tray {
   let pages: readonly TrayPage[] = [];
+  let holds: readonly { page: string; ask: TrayHold }[] = [];
   const leaves = new Map<string, () => void>();
   const listeners = new Set<() => void>();
+  const tell = () => {
+    for (const l of listeners) l();
+  };
+  const drop = (hold: (typeof holds)[number]) => {
+    if (!holds.includes(hold)) return;
+    holds = holds.filter((h) => h !== hold);
+    tell();
+  };
+  /** Runs `go` once `page` (every page, with none) let go of what it holds, the last to hold asked first. */
+  const letGo = (go: () => void, page?: string): void => {
+    const hold = holds.findLast((h) => page === undefined || h.page === page);
+    if (hold)
+      hold.ask(() => {
+        drop(hold);
+        letGo(go, page);
+      });
+    else go();
+  };
   const keep = (next: readonly TrayPage[]) => {
     const left = pages.slice(next.length);
     pages = next;
-    for (const l of listeners) l();
+    tell();
     for (const page of left.reverse()) {
       const gone = leaves.get(page.key);
       leaves.delete(page.key);
@@ -110,10 +140,21 @@ export function createTray(): Tray {
       keep([...pages, { key, content, slots: createSlots() }]);
     },
     back() {
-      if (pages.length === 0) return false;
-      keep(pages.slice(0, -1));
+      const top = pages.at(-1);
+      if (!top) return false;
+      letGo(() => {
+        if (pages.at(-1) === top) keep(pages.slice(0, -1));
+      }, top.key);
       return true;
     },
+    hold(page, ask) {
+      const hold = { page, ask };
+      holds = [...holds, hold];
+      tell();
+      return () => drop(hold);
+    },
+    held: () => holds.length > 0,
+    leave: (go) => letGo(go),
     clear() {
       if (pages.length > 0) keep([]);
     },
@@ -151,6 +192,8 @@ export interface SheetWay {
   back?: (() => void) | undefined;
   /** `gone`: once, when that page is left, whichever way. */
   push?: ((content: ReactNode, gone?: () => void) => void) | undefined;
+  /** This page has something not saved: what would take it away asks first. Returns what lets go of it. */
+  hold?: ((ask: TrayHold) => () => void) | undefined;
 }
 
 export const SheetWayContext = createContext<SheetWay>({});

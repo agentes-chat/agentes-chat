@@ -1,5 +1,5 @@
 import { useTrueSheetNavigation } from "@lodev09/react-native-true-sheet/navigation/expo-router";
-import { type ReactNode, useContext, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { type ReactNode, useContext, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
 import { Platform, type ScrollViewInstance, StyleSheet } from "react-native";
 import { goBack } from "./navigation";
 import { useRouteSheetEdges, useRouteSheetScrollable } from "./Sheet";
@@ -27,16 +27,24 @@ export function SheetScreen(props: SheetScreenProps) {
 function RouteSheet({ children, fit = false }: SheetScreenProps) {
   const [tray] = useState(createTray);
   const leaving = useRef(false);
-  const leave = () => {
-    // Once: a second one, with this sheet already on its way, would take what opened after it.
-    if (leaving.current) return;
-    leaving.current = true;
-    goBack();
-  };
+  const leave = () =>
+    tray.leave(() => {
+      // Once: a second one, with this sheet already on its way, would take what opened after it.
+      if (leaving.current) return;
+      leaving.current = true;
+      goBack();
+    });
   useRouteSheetEdges(useTrayEdges(tray, leave));
   const scroll = useRef<ScrollViewInstance>(null);
   useRouteSheetScrollable(scroll);
   const navigation = useTrueSheetNavigation();
+  const held = useSyncExternalStore(tray.subscribe, tray.held, tray.held);
+  useLayoutEffect(() => {
+    navigation.setOptions({ dismissible: !held });
+  }, [navigation, held]);
+  const latest = useRef(leave);
+  latest.current = leave;
+  useEffect(() => navigation.addListener("sheetDismissAttempt", () => latest.current()), [navigation]);
   useEffect(() => {
     const goes = navigation.addListener("sheetWillDismiss", () => {
       leaving.current = true;

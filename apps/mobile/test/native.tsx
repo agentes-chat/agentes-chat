@@ -982,8 +982,12 @@ standIn("@expo/ui/jetpack-compose/modifiers", () => ({ fillMaxSize: () => ({}), 
  * nothing. `phone.noSheets`: the system presents none.
  */
 const sheetsUp = new Set<TrueSheet>();
-/** The person flicks the sheet on top down. */
-export const flickDown = () => [...sheetsUp].at(-1)?.dismiss();
+/** The person flicks the sheet on top down: one that may not go like that hears of it. */
+export const flickDown = () => {
+  const top = [...sheetsUp].at(-1);
+  if (top?.props.dismissible === false) top.props.onDismissAttempt?.({ nativeEvent: {} });
+  else void top?.dismiss();
+};
 let sheetGone = Promise.resolve();
 let sheetLeaving = false;
 class TrueSheet extends React.Component<Props, { up: boolean }> {

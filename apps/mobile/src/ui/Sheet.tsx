@@ -9,6 +9,7 @@ import {
   useMemo,
   useRef,
   useState,
+  useSyncExternalStore,
 } from "react";
 import { useTranslation } from "react-i18next";
 import { Keyboard, Platform, type ScrollViewInstance, StyleSheet } from "react-native";
@@ -84,7 +85,9 @@ export function Sheet({ open, onClose, children, onGone, detents, tray: given, l
   const ref = useRef<TrueSheet>(null);
   const scroll = useRef<ScrollViewInstance>(null);
   const [tray] = useState(() => given ?? createTray());
-  const edges = useTrayEdges(tray, onClose);
+  const close = () => tray.leave(onClose);
+  const edges = useTrayEdges(tray, close);
+  const held = useSyncExternalStore(tray.subscribe, tray.held, tray.held);
   const gone = () => {
     tray.clear();
     onGone?.();
@@ -94,13 +97,21 @@ export function Sheet({ open, onClose, children, onGone, detents, tray: given, l
   const isOpen = useRef(open);
   isOpen.current = open;
   return (
-    <TrueSheet ref={ref} {...props} {...edges} scrollableRef={list ?? scroll} {...(fill ? { style: styles.fill } : {})}>
+    <TrueSheet
+      ref={ref}
+      {...props}
+      {...edges}
+      scrollableRef={list ?? scroll}
+      dismissible={!held}
+      onDismissAttempt={close}
+      {...(fill ? { style: styles.fill } : {})}
+    >
       {list ? (
-        <TrayAlone tray={tray} onClose={onClose} fill={fill}>
+        <TrayAlone tray={tray} onClose={close} fill={fill}>
           {children}
         </TrayAlone>
       ) : (
-        <TrayBody tray={tray} onClose={onClose} leaving={() => !isOpen.current} scroll={scroll} fill={fill}>
+        <TrayBody tray={tray} onClose={close} leaving={() => !isOpen.current} scroll={scroll} fill={fill}>
           {children}
         </TrayBody>
       )}

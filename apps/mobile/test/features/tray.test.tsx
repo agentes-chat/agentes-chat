@@ -1,9 +1,11 @@
 import { describe, expect, test } from "bun:test";
 import { useState } from "react";
 import { act } from "../../../../packages/ui/node_modules/@testing-library/react";
-import { controls, field, on, press, show, type } from "../render";
+import { flickDown } from "../native";
+import { controls, field, on, press, settle, show, type } from "../render";
 
 const { pickOne, showActionSheet } = await import("../../src/features/shared/PickerSheet");
+const { useUnsavedGuard } = await import("../../src/features/settings/parts");
 const { Button, SearchField, Sheet, SheetFoot, SheetTitle, TextField, useSheetWay } = await import("../../src/ui");
 
 const sheets = () => on().queryAllByRole("dialog").length;
@@ -28,9 +30,22 @@ function Form() {
       <Button label="Folder" onPress={where} />
       <Button label="More" onPress={() => showActionSheet("More", [{ label: "Move to", onPress: where }])} />
       <Button label="Help" onPress={() => push?.(<SheetTitle title="Help" />)} />
+      <Button label="Who sees it" onPress={() => push?.(<Who />)} />
       <SheetFoot>
         <Button label="Create" onPress={() => {}} />
       </SheetFoot>
+    </>
+  );
+}
+
+/** Who sees it: a choice kept only once it is saved. */
+function Who() {
+  const [everyone, setEveryone] = useState(false);
+  useUnsavedGuard(everyone);
+  return (
+    <>
+      <SheetTitle title="Who sees it" />
+      <Button label="Everyone" onPress={() => setEveryone(true)} />
     </>
   );
 }
@@ -44,7 +59,7 @@ function Screen() {
   );
 }
 
-const FORM = ["Close", "Folder", "More", "Help", "Create"];
+const FORM = ["Close", "Folder", "More", "Help", "Who sees it", "Create"];
 
 describe("what opens from inside a sheet is its next page", () => {
   test("a choice comes in its place, is answered once, and gives the page back with what was typed in it", async () => {
@@ -78,6 +93,27 @@ describe("what opens from inside a sheet is its next page", () => {
     expect(controls()).toEqual(["Back", "Close", "Reports", "Contracts"]);
     await press("Back");
     expect([answers, controls()]).toEqual([[null], FORM]);
+  });
+
+  const flick = async () => {
+    await act(async () => flickDown());
+    await settle();
+  };
+  test.each([
+    ["its ‹", () => press("Back"), FORM],
+    ["the ×", () => press("Close"), []],
+    ["a flick down", flick, []],
+  ])("with something not saved, %s asks first, and takes the page only when told to", async (_, go, after) => {
+    await show(<Screen />);
+    await press("Who sees it");
+    await press("Everyone");
+    await go();
+    expect(controls()).toEqual(["Cancel", "Discard"]);
+    await press("Cancel");
+    expect(controls()).toEqual(["Back", "Close", "Everyone"]);
+    await go();
+    await press("Discard");
+    expect(controls()).toEqual(after);
   });
 
   test("a page with no buttons at its foot doesn't keep the ones of the page before", async () => {

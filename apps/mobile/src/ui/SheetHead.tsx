@@ -18,7 +18,15 @@ import { SHEET_GAP, SHEET_TOP, SHEET_X } from "./rhythm";
 import { OnSheet, useSheetBody } from "./SheetContent";
 import { TakesOver } from "./TakesOver";
 import { Text } from "./Text";
-import { SheetWayContext, type Slot, type Tray, type TrayHead, type TraySlots, TraySlotsContext } from "./tray";
+import {
+  FIRST_PAGE,
+  SheetWayContext,
+  type Slot,
+  type Tray,
+  type TrayHead,
+  type TraySlots,
+  TraySlotsContext,
+} from "./tray";
 import { typeScale } from "./type-scale";
 
 /** The picture that may lead the head. */
@@ -149,7 +157,7 @@ export const useSays = (slot: Pick<Slot<unknown>, "get" | "subscribe">): boolean
 function useTrayTop(tray: Tray): { slots: TraySlots; key: string; deep: boolean } {
   const pages = useSyncExternalStore(tray.subscribe, tray.pages, tray.pages);
   const top = pages.at(-1);
-  return { slots: top?.slots ?? tray.slots, key: top?.key ?? "first", deep: top !== undefined };
+  return { slots: top?.slots ?? tray.slots, key: top?.key ?? FIRST_PAGE, deep: top !== undefined };
 }
 
 /**
