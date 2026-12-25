@@ -1,7 +1,9 @@
 import { describe, expect, test } from "bun:test";
+import { AGENT_GRADIENTS, gradientOf } from "@agenteschat/ui/agent/engine";
 import { contrastRatio } from "../src/lib/nav";
 import { LIGHT_ART } from "../src/sky/clear-sky";
 import {
+  agentDeepest,
   BAR_CLOUDS,
   barCloudAt,
   CLOUD_ART,
@@ -47,6 +49,19 @@ describe("the workspace's sky in cells", () => {
     for (const page of PAGES)
       for (const hour of ["day", "dusk"] as const)
         for (const tone of skyTones(hour, page.bg)) expect(contrastRatio(page.ink, tone)).toBeGreaterThan(4.5);
+  });
+
+  test("an agent's name reads over its own sky, in both themes, whatever its color", () => {
+    // The palette's and the ends of what a person may pick by hand.
+    for (const color of [...Object.keys(AGENT_GRADIENTS), "#000000", "#ffffff", "#ffe600", "#7a0019"])
+      for (const [page, dark] of [
+        [appColors("light"), false],
+        [appColors("dark"), true],
+      ] as const) {
+        const tones = skyTones("day", page.bg, agentDeepest(gradientOf(color), dark));
+        const least = Math.min(...tones.map((tone) => contrastRatio(page.ink, tone)));
+        expect({ color, dark, reads: least > 4.5 }).toEqual({ color, dark, reads: true });
+      }
   });
 
   test("a cloud's rows are all as wide", () => {

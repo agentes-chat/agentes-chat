@@ -35,7 +35,12 @@ export interface SkyLook {
   hour: SkyHour;
   surface: string;
   dark: boolean;
+  /** The deepest of its tones where it isn't the workspace's own: an agent's, over its page. */
+  deepest?: string;
 }
+
+/** What tells one sky's drawings from another's. */
+const skyName = ({ hour, deepest }: SkyLook) => deepest ?? hour;
 
 /** The current workspace's sky over the page. */
 export function useSkyLook(): SkyLook {
@@ -82,12 +87,12 @@ export const SkyField = memo(function SkyField({
   const rows = skyRows(height, SKY_CELL);
   const picture = useMemo(
     () =>
-      kept(`sky ${look.hour} ${look.surface} ${columns} ${rows} ${melt} ${lift}`, (key) =>
+      kept(`sky ${skyName(look)} ${look.surface} ${columns} ${rows} ${melt} ${lift}`, (key) =>
         ditherPixels(
           key,
           columns,
           fieldLines({ rows, cell: SKY_CELL, dark: look.dark, melt, lift }),
-          toneBytes(skyTones(look.hour, look.surface)),
+          toneBytes(skyTones(look.hour, look.surface, look.deepest)),
           SKY_WAVE,
         ),
       ),
@@ -110,14 +115,14 @@ export const cloudSize = (shape: CloudShape) => ({
 });
 
 /** A cloud's picture, by its shape and how far it is. */
-export const useCloudPicture = (shape: CloudShape, depth: Depth, { hour, dark }: SkyLook) =>
+export const useCloudPicture = (shape: CloudShape, depth: Depth, look: SkyLook) =>
   useMemo(
     () =>
-      kept(`cloud ${shape} ${depth} ${hour} ${dark}`, (key) => {
-        const { columns, cells } = cloudCells(shape, depth, hour, dark);
+      kept(`cloud ${shape} ${depth} ${skyName(look)} ${look.dark}`, (key) => {
+        const { columns, cells } = cloudCells(shape, depth, look.hour, look.dark, look.deepest);
         keepPixels(key, columns, cells);
       }),
-    [shape, depth, hour, dark],
+    [shape, depth, look],
   );
 
 /** One cloud going by across a sky `width` wide, its top at `top`. `rise`: how it comes in the first time. */

@@ -5,7 +5,17 @@ import type { ArtPlace } from "@/ui";
 import { BAR_FADE } from "@/ui/bar-fade";
 import { useContentWidth } from "@/ui/pane";
 import { useReducedMotion } from "@/ui/theme";
-import { cloudSize, FROM_LEFT, SKY_CELL, SkyCloud, SkyField, SkyStars, useSkyLook, useSkyMoves } from "./PixelSky";
+import {
+  cloudSize,
+  FROM_LEFT,
+  SKY_CELL,
+  SkyCloud,
+  SkyField,
+  type SkyLook,
+  SkyStars,
+  useSkyLook,
+  useSkyMoves,
+} from "./PixelSky";
 import {
   BAR_CLOUDS,
   barCloudAt,
@@ -34,25 +44,32 @@ export interface PlaceSkyProps {
    * list's own, and scrolls over it): with it every place has the same sky, Conversas' field under the bar or not.
    */
   under?: number;
+  /** Another sky than the workspace's: an agent's own, on its page. */
+  look?: SkyLook;
 }
 
 /**
  * The sky behind a place's bar (Conversas, Drive, Agentes, Caixa) and what stands first under it: a field that goes with
  * the page and melts under it, with clouds at three depths that a pull and the scroll leave behind one another. Pulled
  * down, more of the sky comes from over the screen. A place draws again at every message and step, and none of this with
- * it. `root` is the view it is drawn in, whose corner is the screen's while the page rests.
+ * it. `root` is the view it is drawn in, whose corner is the screen's while the page rests. `head`: how tall what stands
+ * under the bar is where it isn't a place's, and `melt` over how much of its foot that sky melts.
  */
 export const PlaceSky = memo(function PlaceSky({
   at,
   under = 0,
+  look: own,
+  head = SKY_HEAD,
+  melt = SKY_MELT,
   root,
-}: PlaceSkyProps & { root?: RefObject<ComponentRef<typeof View> | null> }) {
-  const look = useSkyLook();
+}: PlaceSkyProps & { head?: number; melt?: number; root?: RefObject<ComponentRef<typeof View> | null> }) {
+  const workspace = useSkyLook();
+  const look = own ?? workspace;
   const moving = useSkyMoves();
   const width = useContentWidth();
   const pull = PULLED_OPEN * useWindowDimensions().height;
   // Drawn for a header as tall as it usually is, and moved by what it measures.
-  const tall = pull + at.bar + SKY_HEAD + SKY_FOOT;
+  const tall = pull + at.bar + head + SKY_FOOT;
   const clouds = useMemo(
     () => placesOn(SKY_CLOUDS, width).filter((place) => uncovered(place, SKY_CELL, at.bar, pull)),
     [width, at.bar, pull],
@@ -65,11 +82,11 @@ export const PlaceSky = memo(function PlaceSky({
       importantForAccessibility="no-hide-descendants"
       style={[StyleSheet.absoluteFill, FROM_LEFT, { bottom: -under }]}
     >
-      <SkyField look={look} width={width} height={tall} melt={SKY_MELT} style={styles.field} />
+      <SkyField look={look} width={width} height={tall} melt={melt} style={styles.field} />
       {DEPTHS.map((depth) => (
         <Layer key={depth} at={at} depth={depth} over={pull}>
           {depth === "far" && look.hour === "dusk" ? (
-            <SkyStars look={look} width={width} height={tall} melt={SKY_MELT} />
+            <SkyStars look={look} width={width} height={tall} melt={melt} />
           ) : (
             clouds
               .filter((place) => place.depth === depth)
@@ -118,8 +135,9 @@ const BAR_OVER = 96;
  * What a place's bar stands on once the list goes under it: the sky's own foot, which the header's comes up to and stops
  * at. Its clouds go up with the list, far slower than it, and come in again from under the bar.
  */
-export const PlaceSkyBar = memo(function PlaceSkyBar({ at, under = 0 }: PlaceSkyProps) {
-  const look = useSkyLook();
+export const PlaceSkyBar = memo(function PlaceSkyBar({ at, under = 0, look: own }: PlaceSkyProps) {
+  const workspace = useSkyLook();
+  const look = own ?? workspace;
   const moving = useSkyMoves();
   const width = useContentWidth();
   const { y, head, bar } = at;
