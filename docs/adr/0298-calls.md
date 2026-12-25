@@ -131,7 +131,9 @@ or on its way, and shows the call in it, and a second ring waits for the first. 
 page, their face, name and state where the ring had them (`RingPage`, `RingScene`), so answering or unlocking the phone
 moves nothing. An agent's room isn't drawn there, as a phone held upright has no place for it; from two others on
 everybody has a tile, agents in their rooms. A person's camera is the whole page. The screen stays on only with a camera
-or a shared screen to watch.
+or a shared screen to watch. A call that ends keeps that page: the same sky and face where they were, why under the name,
+and Close, Try again, Call again or Join here where its controls stood. An ordinary end closes by itself after 3
+seconds.
 
 **On the web and in the desktop app** a browser is one device: a ring answered, declined or silenced in one tab ends in
 all of them and never starts again there, a reload included (`call-rings.ts` in `packages/client`, `ringsOver` in
