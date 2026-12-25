@@ -44,7 +44,7 @@ type GoAhead = Awaited<ReturnType<typeof deliverNotice>> | { questionId: string 
  * written it, so whatever would refuse or set aside their message there refuses this too. Only for the one the question
  * was put to, while it is still open, and once per question, whoever reacts again: the mark (`meta.goAheadBy`) is
  * written in the transaction that starts the work. An open question card with nothing to pick is answered by it
- * (`questionId`). Never any other card (`asksPerson`): an approval, a secret or a choice is answered on the card alone.
+ * (`questionId`). Never any other card: an approval, a secret, a choice or a mission's card is answered there alone.
  * Null when it is no yes. Call `followGoAhead` after the commit.
  */
 export async function goAheadOn(
@@ -58,7 +58,8 @@ export async function goAheadOn(
   if (message.authorType !== "agent" || !agentId || meta.notice || meta.reminder || isAgentsTalk(meta)) return null;
   const card = typeof meta.questionId === "string" ? await openQuestion(tx, orgId, meta.questionId) : null;
   if (!card) {
-    if (asksPerson(meta) || message.createdAt.getTime() < Date.now() - QUESTION_TTL_MS) return null;
+    // `bodyCode`: every card the server words itself (a mission's plan or decision), whatever it asks for.
+    if (asksPerson(meta) || meta.bodyCode || message.createdAt.getTime() < Date.now() - QUESTION_TTL_MS) return null;
     // What it quotes (a draft, someone's message) asks nothing of its own.
     if (!endsAsking(unquoted(message.body))) return null;
   }
