@@ -55,9 +55,10 @@ address is on for every agent.
    files, the web, and what every member of the workspace may read: wiki pages open to all, files shared with everyone or
    in a public channel, tasks for everyone, the team's memory, and the public channels the agent is in. Each of those
    tools leaves out the rest by itself or decides call by call (`everyMember`), told by the rows and never by the search
-   index alone. Any narrower read, any other recipient and any other action posts a card, whatever the approvals level.
-   Opening a web page asks as well in a run that reads what somebody here wrote, since an address can carry it out. At "never" too: "never ask" is what a person decided about their own requests, and a
-   stranger's are not theirs. A webhook's or an integration app's run at "never" stays refused, as in ADR 0173.
+   index alone, so what was deleted and a file closed to the agent stay out too. Any narrower read, any other recipient
+   and any other action posts a card, whatever the approvals level. Opening a web page asks as well in a run that reads
+   what somebody here wrote, since an address can carry it out. At "never" too: "never ask" is what a person decided
+   about their own requests, and a stranger's are not theirs. A webhook's or an integration app's run at "never" stays refused, as in ADR 0173.
    Once an outsider's run holds anything from inside, nothing leaves without a person who was shown all of it: its
    answer opens a card with the finished email, and a web page or a search asks too. Such a request can't be approved
    together with others, from an outside chat's page or through an AI app. An answer that used nothing from inside

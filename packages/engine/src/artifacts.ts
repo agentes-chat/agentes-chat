@@ -994,12 +994,37 @@ export async function readersSee(db: Executor, ids: string[], channelId: string 
   return new Set(rows.map((r) => r.id));
 }
 
-/** `ToolDefinition.everyMember` of a tool that reads the file its `field` names: one the whole workspace sees. */
+/**
+ * Of these files, those an agent hands on as every member's (`ToolContext.everyMember`): the whole workspace sees each,
+ * none is in the trash, which only who may delete a file sees, and none is closed to this agent.
+ */
+export async function filesForEveryone(
+  db: Executor,
+  { orgId, agentId }: { orgId: string; agentId: string },
+  ids: string[],
+): Promise<Set<string>> {
+  if (ids.length === 0) return new Set();
+  const rows = await db
+    .select({ id: artifacts.id })
+    .from(artifacts)
+    .where(
+      and(
+        eq(artifacts.orgId, orgId),
+        inArray(artifacts.id, ids),
+        isNull(artifacts.deletedAt),
+        fileForEveryoneSql(),
+        not(fileClosedToAgent(agentId)),
+      ),
+    );
+  return new Set(rows.map((r) => r.id));
+}
+
+/** `ToolDefinition.everyMember` of a tool that reads the file its `field` names (`filesForEveryone`). */
 export const readsFileForEveryone =
   (field: string): Exclude<ToolDefinition["everyMember"], true | undefined> =>
   async (input, ctx) => {
     const id = input[field];
-    return typeof id === "string" && UUID.test(id) && (await readersSee(ctx.db, [id], null)).has(id);
+    return typeof id === "string" && UUID.test(id) && (await filesForEveryone(ctx.db, ctx, [id])).has(id);
   };
 
 /**
@@ -2935,6 +2960,8 @@ async function artifactScope(db: Database, actor: ArtifactActor, orgId: string, 
     .filter(Boolean)
     .slice(0, 12);
   const madeBy = (a: ArtifactAuthor) => and(eq(artifacts.createdByType, a.type), eq(artifacts.createdById, a.id));
+  // A private channel's name is not every member's: a word that finds its files would tell it.
+  const named = filters.everyMember ? sql` and ${channels.visibility} = 'public'` : sql``;
   const where = and(
     eq(artifacts.orgId, orgId),
     filters.inTrash ? inTrash() : isNull(artifacts.deletedAt),
@@ -2971,7 +2998,7 @@ async function artifactScope(db: Database, actor: ArtifactActor, orgId: string, 
     filters.who ? eq(artifacts.createdByType, filters.who === "agents" ? "agent" : "person") : undefined,
     ...words.map(
       (w) =>
-        sql`(${artifacts.title} ilike ${`%${w}%`} or ${artifacts.excerpt} ilike ${`%${w}%`} or exists (select 1 from ${channels} where ${channels.id} = ${artifacts.channelId} and ${channels.kind} = 'channel' and ${channels.name} ilike ${`%${w}%`}))`,
+        sql`(${artifacts.title} ilike ${`%${w}%`} or ${artifacts.excerpt} ilike ${`%${w}%`} or exists (select 1 from ${channels} where ${channels.id} = ${artifacts.channelId} and ${channels.kind} = 'channel' and ${channels.name} ilike ${`%${w}%`}${named}))`,
     ),
   );
   return { where, dm, visible };

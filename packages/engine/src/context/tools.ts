@@ -22,7 +22,7 @@ import { accessLevelNote, accessLinesAt, resolveApps } from "../access";
 import { recordAgentActions } from "../agent-actions";
 import { agentsByHandle, handleOf } from "../agents";
 import { type AgentsDmReads, agentsDmReads, readerOfMessage, readerOfRun } from "../agents-dm-reads";
-import { readersSee } from "../artifacts";
+import { filesForEveryone } from "../artifacts";
 import { runAuthorityById, UUID } from "../authority";
 import { caches } from "../cache";
 import { callTranscriptTool } from "../calls/tools";
@@ -651,6 +651,8 @@ export function createContextToolSource(deps: ContextDeps): ToolSource {
         const notFound = { content: "Not found, or not a conversation you can read.", isError: true };
         /** A public channel's name is everyone's in the workspace, so only there the answer says what is missing. */
         const unreadable = async (channelId: string) => {
+          // What to tell the people of a channel to join is no answer to whoever wrote from outside.
+          if (ctx.everyMember) return notFound;
           const [open] = await ctx.db
             .select({ name: schema.channels.name })
             .from(schema.channels)
@@ -1371,7 +1373,7 @@ async function hitsForEveryone(ctx: ToolContext, hits: SearchHit[], channels: st
     describeMessages(ctx.db, ctx.orgId, of("message")),
     getContextItems(ctx.db, ctx.orgId, of("context_item")),
     tasksForEveryone(ctx.db, ctx.orgId, of("issue")),
-    readersSee(ctx.db, of("file"), null),
+    filesForEveryone(ctx.db, ctx, of("file")),
   ]);
   const open = new Set([
     ...said.filter((m) => channels.includes(m.channelId) && !isConfidential(m.meta)).map((m) => m.id),

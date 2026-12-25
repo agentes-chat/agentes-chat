@@ -69,7 +69,10 @@ const failed = (error: unknown): ToolOutput => ({
   content: `Failed: ${error instanceof Error ? error.message : String(error)}`,
   isError: true,
 });
-/** The right hand's tasks are its person's, in their DM (ADR 0137 §13): in a channel, others read the reply. */
+/**
+ * The right hand's tasks are its person's, in their DM (ADR 0137 §13): in a channel, others read the reply. Those every
+ * member sees (`ToolContext.everyMember`) are nobody's alone.
+ */
 const ONLY_IN_DM: ToolOutput = {
   content:
     "Tasks only where one person alone reads you: your private conversation with them, or a routine or widget of theirs that only they see (a widget on their Home or a private board of theirs). Others read this one.",
@@ -607,7 +610,7 @@ export function createIssueToolSource(deps: ArtifactDeps): ToolSource {
       everyMember: true,
       inputSchema: { type: "object", properties: {}, additionalProperties: false },
       async execute(_input, ctx) {
-        if (await rightHandAway(ctx)) return ONLY_IN_DM;
+        if (!ctx.everyMember && (await rightHandAway(ctx))) return ONLY_IN_DM;
         const columns = await boardColumns(deps.db, ctx.orgId);
         return { content: columns.map((c) => `- ${c.name ?? c.stage} [${c.stage}] id=${c.id}`).join("\n") };
       },
@@ -647,7 +650,7 @@ export function createIssueToolSource(deps: ArtifactDeps): ToolSource {
       },
       async execute(input, ctx) {
         try {
-          if (await rightHandAway(ctx)) return ONLY_IN_DM;
+          if (!ctx.everyMember && (await rightHandAway(ctx))) return ONLY_IN_DM;
           const offset = Number(input.offset ?? 0);
           if (str(input.issue))
             return {

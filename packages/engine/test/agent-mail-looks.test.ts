@@ -18,6 +18,7 @@ import {
   insertMessage,
   openPersonAgentDm,
   postPersonMessage,
+  RIGHT_HAND,
   searchVisible,
   setAgentMailServer,
   type ToolContext,
@@ -46,6 +47,7 @@ afterEach(async () => {
 const {
   agentMailItems,
   agentRuns,
+  agents,
   agentScopes,
   approvals,
   artifacts,
@@ -193,6 +195,7 @@ async function things(room: string): Promise<Things> {
     audience: { mode: "people", userIds: [f.owner.id] },
     body: `${say("keptPerson")}, see [[Page openAll]]`,
   });
+  await page("keptDeleted");
   await page("keptOtherAgents");
   await db
     .update(schema.wikiPages)
@@ -237,6 +240,8 @@ async function things(room: string): Promise<Things> {
   await file("keptPerson", {});
   await file("keptSome", { share: "people", shareUserIds: [f.owner.id], agentViewIds: [f.agent.id] });
   await file("keptOwn", {}, agent);
+  await file("keptDeleted", { share: "everyone" });
+  await file("keptClosed", { share: "everyone", agentBase: "none" });
 
   const memory = async (label: string, more: Partial<Parameters<typeof insertContextItem>[1]> = {}) => {
     const item = await insertContextItem(db, {
@@ -289,7 +294,16 @@ async function things(room: string): Promise<Things> {
     .update(messages)
     .set({ meta: { confidential: true } })
     .where(eq(messages.id, out.message.keptConfidential ?? ""));
-  // The index at its worst: it says that everything is for everyone, so only the rows can tell.
+  // The index at its worst: it still has what was deleted, and says that everything is for everyone.
+  const gone = { deletedAt: new Date() };
+  await db
+    .update(schema.wikiPages)
+    .set(gone)
+    .where(eq(schema.wikiPages.id, out.wiki.keptDeleted ?? ""));
+  await db
+    .update(artifacts)
+    .set(gone)
+    .where(eq(artifacts.id, out.file.keptDeleted ?? ""));
   await db.update(searchDocuments).set({ channelIds: [] });
   return out;
 }
@@ -392,12 +406,13 @@ describe("each read answers with what every member may read, and nothing else", 
       expectOnlyOpen(got.text, file);
     }
     // None matches: said without a word on what may be elsewhere.
-    for (const input of [{ query: "keptOwn" }, { createdByMe: true }])
+    for (const input of [{ query: "keptOwn" }, { createdByMe: true }, { query: "board-secrets" }])
       expect(await w.call(ctx, "list_artifacts", input)).toEqual({
         asked: false,
         isError: false,
         text: "No file matches.",
       });
+    expect((await w.call(ctx, "list_artifacts", { query: "general" })).text).toContain("File openPublic");
     expect((await w.call(ctx, "list_artifacts", { in_trash: true })).asked).toBe(true);
     for (const [label, artifact_id] of Object.entries(file)) {
       const got = await w.call((await stranger()).ctx, "read_artifact", { artifact_id });
@@ -497,10 +512,28 @@ describe("each read answers with what every member may read, and nothing else", 
     // The email's own room, and a private channel by its name.
     expect(await w.call(ctx, "read_conversation", {})).toEqual(missing);
     expect(await w.call(ctx, "read_conversation", { channel: "board-secrets" })).toEqual(missing);
+    // A public one it isn't in: not how to get in, which its answer would pass on.
+    await createChannel(f.db, f.owner.id, f.org.id, { name: "fair", visibility: "public" });
+    expect(await w.call(ctx, "read_conversation", { channel: "fair" })).toEqual(missing);
     await f.db.update(channels).set({ visibility: "private" }).where(eq(channels.id, f.general.id));
     const { ctx: later } = await stranger();
     expect(await w.call(later, "read_conversation", { channel: "general" })).toEqual(missing);
   });
+});
+
+test("the right hand looks at the tasks every member sees too", async () => {
+  await world({ rightHand: true });
+  const { f } = w;
+  const [lodi] = await f.db.select().from(agents).where(eq(agents.builtin, RIGHT_HAND));
+  if (!lodi) throw new Error("no right hand");
+  const { item } = await w.arrives({ from: "rui@example.net" }, await w.addressOf(lodi));
+  const ctx = await w.contextOf(item.runId);
+  const { task } = await things(ctx.channelId);
+  const got = await w.call(ctx, "list_issues", {});
+  expect(got).toMatchObject({ asked: false, isError: false });
+  expect(got.text).toContain("Task openAll");
+  expectOnlyOpen(got.text, task);
+  expect(await w.call(ctx, "list_issue_columns", {})).toMatchObject({ asked: false, isError: false });
 });
 
 test("a read keeps to what every member may read whoever is behind the run", async () => {
