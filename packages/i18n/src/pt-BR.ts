@@ -2100,6 +2100,9 @@ export const ptBR = {
     moveUp: "Mover para cima",
     moveDown: "Mover para baixo",
     restoreOrder: "Restaurar ordem padrão",
+    hideFromList: "Esconder desta lista",
+    showInList: "Mostrar na minha lista",
+    hiddenFromList: "Fora da sua lista. Continua na Equipe e na busca.",
   },
   /** Instalar o app desktop na primeira vez (ADR 0036 §10): os passos embaixo de cada download e a página `/download`. */
   install: {
@@ -2410,6 +2413,8 @@ export const ptBR = {
       orderHint: "Arraste ou use as setas. Agentes primeiro, por exemplo.",
       moveSection: "Arraste para mover a seção {{name}} ou clique para ver as opções",
       moveTool: "Arraste para mover {{name}}",
+      hiddenAgents: "Agentes escondidos",
+      showAgent: "Mostrar",
     },
     profileHint: "Nome, foto e @",
     /** Sua conta › E-mail: the same account under a new address, confirmed by a link to it. */
@@ -4561,10 +4566,12 @@ export const ptBR = {
     title: "Isso parece uma chave de API",
     titleSecret: "Isso parece uma chave ou senha",
     line: "Ela ainda não foi enviada. Todo mundo nesta conversa leria.",
+    skillLine: "Ela ainda não foi salva. Quem pode abrir esta skill leria.",
     vault: "Salvar no Cofre",
     useAsAi: "Usar como chave de IA",
     remove: "Tirar do texto",
     send: "Enviar mesmo assim",
+    saveAnyway: "Salvar mesmo assim",
     /** After "Save in the Vault", under the toast's "Saved in the Vault". */
     saved: "Os agentes com acesso usam pelo nome {{name}}.",
   },
@@ -10740,6 +10747,16 @@ export const ptBR = {
       due_date_set: "definiu o prazo para {{date}}",
       due_date_removed: "removeu o prazo",
       pr_linked: "ligou o PR #{{number}}",
+      pr_merged: "fez o merge do PR #{{number}}",
+      pr_merged_open: "fez o merge do PR #{{number}}. O trabalho não terminou, então a tarefa continua {{status}}",
+      pr_merged_open_criteria_one:
+        "fez o merge do PR #{{number}}. Ainda há {{count}} critério em aberto, então a tarefa continua {{status}}",
+      pr_merged_open_criteria_other:
+        "fez o merge do PR #{{number}}. Ainda há {{count}} critérios em aberto, então a tarefa continua {{status}}",
+      pr_merged_open_steps_one:
+        "fez o merge do PR #{{number}}. Ainda há {{count}} subtarefa em aberto, então a tarefa continua {{status}}",
+      pr_merged_open_steps_other:
+        "fez o merge do PR #{{number}}. Ainda há {{count}} subtarefas em aberto, então a tarefa continua {{status}}",
       github_linked: "ligou ao GitHub",
       after_set: "pôs a tarefa para depois da #{{number}}",
       after_cleared: "tirou a ordem",
@@ -11295,11 +11312,13 @@ export const ptBR = {
         schedule: "Em um horário definido",
         event: "Quando um evento acontecer",
         email: "Quando chegar um e-mail",
+        telegram: "Quando chegar uma mensagem no Telegram",
       },
       example: {
         schedule: "Por exemplo, toda segunda às 9h.",
         event: "Por exemplo, quando alguém abrir um PR no GitHub.",
         email: "Filtre por pasta, remetente ou assunto.",
+        telegram: "Uma conversa privada com o seu bot, ou uma mensagem que o menciona.",
         connector: "Filtre por destinatário, remetente ou assunto.",
         webhook: "Outro serviço envia dados para a URL da rotina.",
       },
@@ -11311,6 +11330,7 @@ export const ptBR = {
       created: "Rotina criada.",
       required: "Diga o que o agente deve fazer.",
       noAgents: "Crie um agente antes de criar uma rotina.",
+      noTelegram: "Conecte um bot do Telegram primeiro.",
       parseError: {
         schedule_unreadable: "Não entendi o período. Tente “a cada 2 semanas na segunda às 9h”.",
         schedule_never: "Esse período nunca acontece.",
@@ -19612,7 +19632,7 @@ export const ptBR = {
       tooFrequent: "Uma rotina roda no máximo a cada 15 minutos. Escolha um intervalo maior.",
       tooMany: "Este agente já tem 20 rotinas ativas. Pause ou apague uma antes.",
       creatorCannotPost: "Quem cria a rotina precisa estar na conversa e poder escrever nela.",
-      actTakeOver: "Assuma a rotina antes de mudar as instruções ou o agente dela.",
+      actTakeOver: "Assuma a rotina antes de mudar isso.",
       trustCreatorOnly:
         'Só quem criou a rotina pode ligar "Vem de um sistema nosso". Peça a essa pessoa, ou assuma a rotina antes.',
       takeOverNoAccess: "Entre na conversa da rotina antes de assumi-la.",
@@ -22280,6 +22300,7 @@ export const ptBR = {
       label: "Tokens por dia e por modelo",
       byAccount: "Tokens por dia e por conta",
       byAgent: "Tokens por dia e por agente",
+      byDepartment: "Tokens por dia e por setor",
       today: "hoje",
       soFar: "até agora",
     },
@@ -22323,10 +22344,8 @@ export const ptBR = {
       night: "Da meia-noite às 7h",
       each: "Por resposta",
       tokens: "{{n}} tokens",
-      price: "Preço na API",
-      billed: "Cobrado na API",
-      /** Beside the price: what the API keys charged of it. */
-      keys: "{{billed}} pagos pela chave",
+      /** What the API keys charged: plans have no amount. */
+      billed: "Pago pela chave",
     },
     /** The week by hour. */
     when: {
@@ -22404,7 +22423,6 @@ export const ptBR = {
     view: { usage: "Uso", limits: "Limites" },
     title: "Uso por pessoa",
     about: "Você vê quanto cada pessoa usa e com quais agentes. O conteúdo das conversas privadas não aparece aqui.",
-    plansAbout: "O plano já está pago. Este valor só compara o uso entre pessoas.",
     sub_one: "{{month}} · {{count}} pessoa · {{amount}} de IA",
     sub_other: "{{month}} · {{count}} pessoas · {{amount}} de IA",
     subPlans_one: "{{month}} · {{count}} pessoa · {{amount}}",
@@ -22442,6 +22460,9 @@ export const ptBR = {
     meter: {
       of: "de {{limit}}",
       noLimit: "· sem limite",
+      /** Someone who used a plan, which has no amount: their part of their monthly limit, else of everyone's use. */
+      ofLimit: "<b>{{percent}}</b> do limite",
+      ofTotal: "<b>{{percent}}</b> do total",
       estimate: "≈ {{amount}} pelo preço da API",
       approx: "≈ {{amount}}",
     },
@@ -22506,7 +22527,6 @@ export const ptBR = {
       renews: "Renova em {{date}}.",
       near: "Perto do limite, peça mais a um admin.",
       recent: "O que você fez recentemente",
-      ofLimit: "{{percent}}% do limite",
     },
     card: {
       title: "Você chegou ao seu limite de uso deste mês",

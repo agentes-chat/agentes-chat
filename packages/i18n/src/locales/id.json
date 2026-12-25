@@ -1884,7 +1884,10 @@
     "openPage": "Buka halaman penuh",
     "moveUp": "Pindah ke atas",
     "moveDown": "Pindah ke bawah",
-    "restoreOrder": "Kembalikan urutan bawaan"
+    "restoreOrder": "Kembalikan urutan bawaan",
+    "hideFromList": "Sembunyikan dari daftar ini",
+    "showInList": "Tampilkan di daftar saya",
+    "hiddenFromList": "Disembunyikan dari daftar Anda. Tetap ada di Tim dan pencarian."
   },
   "install": {
     "frames": "Cara memasang di {{system}}",
@@ -2203,7 +2206,9 @@
       "order": "Urutan bagian",
       "orderHint": "Seret atau pakai tanda panah. Misalnya, Agen di urutan pertama.",
       "moveSection": "Seret untuk memindahkan bagian {{name}}, atau klik untuk melihat opsi",
-      "moveTool": "Seret untuk memindahkan {{name}}"
+      "moveTool": "Seret untuk memindahkan {{name}}",
+      "hiddenAgents": "Agen tersembunyi",
+      "showAgent": "Tampilkan"
     },
     "profileHint": "Nama, foto, dan @",
     "email": {
@@ -4032,10 +4037,12 @@
     "title": "Ini sepertinya kunci API",
     "titleSecret": "Ini sepertinya kunci atau kata sandi",
     "line": "Belum terkirim. Semua orang di percakapan ini akan membacanya.",
+    "skillLine": "Belum tersimpan. Semua orang yang bisa membuka skill ini akan membacanya.",
     "vault": "Simpan di Vault",
     "useAsAi": "Gunakan sebagai kunci AI",
     "remove": "Hapus",
     "send": "Tetap kirim",
+    "saveAnyway": "Tetap simpan",
     "saved": "Agen yang punya akses menggunakannya dengan nama {{name}}."
   },
   "costlyCard": {
@@ -9621,6 +9628,10 @@
       "due_date_set": "mengatur tenggat ke {{date}}",
       "due_date_removed": "menghapus tenggat",
       "pr_linked": "menautkan PR #{{number}}",
+      "pr_merged": "melakukan merge PR #{{number}}",
+      "pr_merged_open": "melakukan merge PR #{{number}}. Pekerjaannya belum selesai, jadi tugas tetap {{status}}",
+      "pr_merged_open_criteria_other": "melakukan merge PR #{{number}}. Masih ada {{count}} kriteria yang terbuka, jadi tugas tetap {{status}}",
+      "pr_merged_open_steps_other": "melakukan merge PR #{{number}}. Masih ada {{count}} subtugas yang terbuka, jadi tugas tetap {{status}}",
       "github_linked": "menautkannya ke GitHub",
       "github_unlinked": "menghapus tautan GitHub",
       "after_set": "menjadwalkannya setelah #{{number}}",
@@ -10156,12 +10167,14 @@
       "start": {
         "schedule": "Sesuai jadwal",
         "event": "Saat peristiwa terjadi",
-        "email": "Saat email masuk"
+        "email": "Saat email masuk",
+        "telegram": "Saat pesan Telegram masuk"
       },
       "example": {
         "schedule": "Misalnya, setiap Senin pukul 09.00.",
         "event": "Misalnya, saat seseorang membuka pull request di GitHub.",
         "email": "Filter berdasarkan folder, pengirim, atau subjek.",
+        "telegram": "Obrolan pribadi dengan bot kamu, atau pesan yang menyebutnya.",
         "connector": "Filter berdasarkan penerima, pengirim, atau subjek.",
         "webhook": "Layanan lain mengirim data ke URL rutinitas."
       },
@@ -10173,6 +10186,7 @@
       "created": "Rutinitas dibuat.",
       "required": "Sebutkan apa yang harus dikerjakan agen.",
       "noAgents": "Buat agen dulu sebelum membuat rutinitas.",
+      "noTelegram": "Hubungkan bot Telegram dulu.",
       "parseError": {
         "schedule_unreadable": "Periodenya tidak terbaca. Coba “setiap 2 minggu hari Senin pukul 9 pagi”.",
         "schedule_never": "Jadwal ini tidak pernah terjadi.",
@@ -18106,7 +18120,7 @@
       "tooFrequent": "Rutinitas berjalan paling sering setiap 15 menit. Pilih interval yang lebih panjang.",
       "tooMany": "Agen ini sudah punya 20 rutinitas aktif. Jeda atau hapus salah satunya dulu.",
       "creatorCannotPost": "Pembuat rutinitas harus ada di percakapan dan bisa memposting di sana.",
-      "actTakeOver": "Ambil alih rutinitas sebelum mengubah instruksi atau agennya.",
+      "actTakeOver": "Ambil alih rutinitas sebelum mengubah ini.",
       "trustCreatorOnly": "Hanya pembuat rutinitas yang bisa menyalakan \"Berasal dari salah satu sistem kami\". Minta kepada orang itu, atau ambil alih rutinitas ini dulu.",
       "takeOverNoAccess": "Bergabunglah ke percakapan rutinitas sebelum mengambil alihnya.",
       "agentNotInChannel": "Tambahkan agen ke percakapan dulu.",
@@ -20617,6 +20631,7 @@
       "label": "Token per hari dan per model",
       "byAccount": "Token per hari dan per akun",
       "byAgent": "Token per hari dan per agen",
+      "byDepartment": "Token per hari dan per departemen",
       "today": "hari ini",
       "soFar": "sejauh ini"
     },
@@ -20655,9 +20670,7 @@
       "night": "Tengah malam sampai pukul 7",
       "each": "Per balasan",
       "tokens": "{{n}} token",
-      "price": "Harga API",
-      "billed": "Ditagih oleh API",
-      "keys": "{{billed}} dibayar lewat kunci"
+      "billed": "Dibayar lewat kunci"
     },
     "when": {
       "title": "Kapan tim bekerja",
@@ -20737,7 +20750,6 @@
     },
     "title": "Pemakaian per orang",
     "about": "Kamu melihat berapa banyak tiap orang memakai dan dengan agen mana. Isi percakapan pribadi tidak pernah muncul di sini.",
-    "plansAbout": "Paket sudah dibayar. Nilai ini hanya membandingkan pemakaian antarorang.",
     "sub_other": "{{month}} · {{count}} orang · {{amount}} untuk AI",
     "subPlans_other": "{{month}} · {{count}} orang · {{amount}}",
     "periodLabel": "Periode",
@@ -20782,6 +20794,8 @@
     "meter": {
       "of": "dari {{limit}}",
       "noLimit": "· tanpa batas",
+      "ofLimit": "<b>{{percent}}</b> dari batas",
+      "ofTotal": "<b>{{percent}}</b> dari total",
       "estimate": "≈ {{amount}} dengan harga API",
       "approx": "≈ {{amount}}"
     },
@@ -20846,8 +20860,7 @@
       "noLimit": "Kamu tidak punya batas pemakaian bulan ini",
       "renews": "Diperbarui pada {{date}}.",
       "near": "Hampir batas, minta tambahan ke admin.",
-      "recent": "Yang kamu kerjakan belakangan ini",
-      "ofLimit": "{{percent}}% dari batas"
+      "recent": "Yang kamu kerjakan belakangan ini"
     },
     "card": {
       "title": "Kamu sudah mencapai batas pemakaianmu bulan ini",
