@@ -25,8 +25,6 @@ import { sha256 } from "../crypto";
 import { dmReads, markChannelRead, markChannelUnread, openDm, setChannelMuted } from "../dms";
 import { ConflictError, ValidationError } from "../errors";
 import { channelMembersDetail, updateChannel } from "../management";
-import { appWordsMeta } from "../message-origin";
-import { postPersonMessage } from "../messages";
 import { listMembers, requirePermission } from "../organizations";
 import { CHANNEL_KEYS } from "../permissions";
 import { listPins, pinMessage, unpinMessage } from "../pins";
@@ -46,6 +44,7 @@ import {
   unarchiveThread,
   updateThread,
 } from "../threads";
+import { MESSAGE_FILES, postFromApp } from "./files";
 import type { AppPrincipal } from "./grants";
 import { type AppsToolDeps, cleanUntrusted, linkTo, matches, page, type RegisterTool } from "./tools";
 import { AGENT_REF, appWrites, CURSOR, ID, int, KEY, LIMIT, list, named, needFields, text } from "./writes";
@@ -683,6 +682,7 @@ export function registerChannelTools(deps: AppsToolDeps, p: AppPrincipal, tool: 
           channel_id: ID.optional(),
           person: text(64, 1).optional(),
           thread_id: ID.optional(),
+          files: MESSAGE_FILES,
           idempotency_key: text(64, 1).describe("The same key sends once"),
         })
         .strict(),
@@ -700,18 +700,12 @@ export function registerChannelTools(deps: AppsToolDeps, p: AppPrincipal, tool: 
           await w.allowSend();
           const channelId =
             args.channel_id ?? (await openDm(deps.db, p.userId, p.orgId, { userId: args.person as string }, opts)).id;
-          const message = await postPersonMessage(
-            { db: deps.db, pubsub: deps.pubsub, judge: deps.judge, talker: deps.talker, gifs: deps.gifs },
-            p.userId,
-            p.orgId,
-            channelId,
-            {
-              body: args.text,
-              threadId: args.thread_id ?? null,
-              clientId: clientIdOf(args.idempotency_key),
-              ...sentHere,
-            },
-          );
+          const message = await postFromApp(deps, p, channelId, {
+            body: args.text,
+            threadId: args.thread_id ?? null,
+            clientId: clientIdOf(args.idempotency_key),
+            files: args.files,
+          });
           deps.wakeWorkers?.();
           return {
             target: { type: "message", id: message.id },
