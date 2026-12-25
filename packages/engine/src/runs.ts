@@ -4,7 +4,7 @@ import { serverText } from "@agenteschat/i18n";
 import type { AppLocale } from "@agenteschat/i18n/locale";
 import { PROVIDERS, type ProviderCause, ProviderError, providerCause } from "@agenteschat/providers";
 import { wakeLineOfRun } from "./approval-order";
-import { contextFull, emptyAnswer } from "./brains/failure-causes";
+import { contextFull, emptyAnswer, modelStopped } from "./brains/failure-causes";
 import { BRAIN_NAMES, type ComputerBrainKind, planName, SYSTEM_REFUSED } from "./brains/types";
 import { kickSignInLine } from "./computer-queue";
 import { UNREADABLE_KEY } from "./errors";
@@ -297,9 +297,6 @@ const ENDED =
  */
 const BARE_RESULT = /^\S.*? ended (?:with (?:\w+|an error)|without finishing the turn)$/;
 
-/** Claude Code's words when its model's own safeguards stopped the turn: "Sonnet 5.5's safeguards flagged this message". */
-const MODEL_STOPPED = /'s safeguards flagged this message\b/;
-
 /** A CLI's own failed turn (`claude_failed`, `codex_failed`…), as against its computer's or its plan's. */
 export const isCliFailure = (code: string) => Object.hasOwn(CLI_CODES, code);
 
@@ -409,7 +406,7 @@ export function cliFailureText(
   }
   if (SANDBOX_FAILED.test(failure.message)) return `cli_sandbox: ${of.brain}`;
   // No failure of the CLI's: the model said no, and sending the same again gets the same answer.
-  if (MODEL_STOPPED.test(failure.message)) return "model_refused";
+  if (modelStopped(failure.message)) return "model_refused";
   // It ended its turn with nothing in it: a CLI that answers nothing says why nowhere, so the line says what to do.
   if (contextFull(failure.message)) return `cli_full: ${of.brain}`;
   if (emptyAnswer({ message: failure.message, cause: failure.provider?.cause })) return `cli_empty: ${of.brain}`;
