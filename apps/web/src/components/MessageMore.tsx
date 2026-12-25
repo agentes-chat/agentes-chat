@@ -255,8 +255,8 @@ export function useMessageMenu(
         more: { label: t("reactions.add"), run: () => setPicking(true) },
       },
       ...reply,
-      ...forward,
       ...follow,
+      ...forward,
       ...(touch && options.feedback
         ? ([
             {
