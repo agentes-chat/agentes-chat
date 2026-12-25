@@ -166,11 +166,14 @@ describe("the viewer's own Google Calendar", () => {
     const again = await signIn(bia.id, first.id);
     expect([again.id, again.createdByUserId]).toEqual([first.id, f.owner.id]);
     expect([(await read()).events.length, (await read(bia.id)).events.length]).toEqual([0, 1]);
-    // A row from before sign-ins were kept says nobody's: whose account it is isn't known.
+    // A row from before sign-ins were kept: the activity log says who the last one was.
     await f.db
       .update(schema.connectorConnections)
       .set({ signedInByUserId: null })
       .where(eq(schema.connectorConnections.id, first.id));
+    expect([(await read()).events.length, (await read(bia.id)).events.length]).toEqual([0, 1]);
+    // Nothing says: whose account it is isn't known, so it shows to nobody.
+    await f.db.delete(schema.auditLog);
     expect([(await read()).events.length, (await read(bia.id)).events.length]).toEqual([0, 0]);
   });
 

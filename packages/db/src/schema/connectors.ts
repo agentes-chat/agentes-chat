@@ -107,7 +107,7 @@ export const connectorConnections = pgTable(
     createdByUserId: text().references(() => users.id, { onDelete: "set null" }),
     /**
      * A custom server or a service through Composio: who last signed in to it, so whose account it now is
-     * (`created_by_user_id` stays who added it). Null: not known, as on a row from before this column.
+     * (`created_by_user_id` stays who added it). Null on a row from before this column: `signedInBySql` asks the log.
      */
     signedInByUserId: text().references(() => users.id, { onDelete: "set null" }),
     /**

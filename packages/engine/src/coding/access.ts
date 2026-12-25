@@ -20,6 +20,7 @@ import {
 } from "../connectors/connections";
 import { customScope, isCustom, type ToolAccess } from "../connectors/custom";
 import { connectOverHttp, exposedToolName } from "../connectors/mcp";
+import { signedInBySql } from "../connectors/signed-in-by";
 import { activeConnection, activeService } from "../connectors/transport";
 import { ForbiddenError, ValidationError } from "../errors";
 import type { GitHubAppAccess } from "../git/github-call";
@@ -331,8 +332,7 @@ export async function ownSessionSources(
     .where(
       and(
         activeService(orgId),
-        // A row from before sign-ins were kept has only who added it.
-        eq(sql`coalesce(${connectorConnections.signedInByUserId}, ${connectorConnections.createdByUserId})`, userId),
+        eq(sql`coalesce(${signedInBySql}, ${connectorConnections.createdByUserId})`, userId),
         // Theirs alone, or the team's that they signed in to.
         or(isNull(connectorConnections.ownerUserId), eq(connectorConnections.ownerUserId, userId)),
         eq(connectorConnections.status, "active"),

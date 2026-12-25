@@ -4,6 +4,7 @@ import { TtlCache } from "./cache";
 import { calendarSpan } from "./calendar";
 import { type ComposioConnectors, composioFailure, composioServiceOf } from "./connectors/composio";
 import { composioToolkitUrl } from "./connectors/presets";
+import { signedInBySql } from "./connectors/signed-in-by";
 import { valueAtPath } from "./format";
 import { composioUserId } from "./mail/accounts";
 import { can, requirePermission } from "./organizations";
@@ -126,7 +127,7 @@ export async function externalCalendar(
         or(
           eq(connectorConnections.ownerUserId, userId),
           // Not who added it: another person's Reconnect puts their own account in the same row.
-          and(isNull(connectorConnections.ownerUserId), eq(connectorConnections.signedInByUserId, userId)),
+          and(isNull(connectorConnections.ownerUserId), eq(signedInBySql, userId)),
         ),
       ),
     )
