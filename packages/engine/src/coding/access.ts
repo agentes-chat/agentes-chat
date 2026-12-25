@@ -1,5 +1,5 @@
 import { type PubSub, redactCommon } from "@agenteschat/adapters";
-import { and, type Database, eq, inArray, isNotNull, isNull, or, schema } from "@agenteschat/db";
+import { and, type Database, eq, inArray, isNotNull, isNull, or, schema, sql } from "@agenteschat/db";
 import {
   type CodingAppId,
   codingApps,
@@ -331,7 +331,8 @@ export async function ownSessionSources(
     .where(
       and(
         activeService(orgId),
-        eq(connectorConnections.createdByUserId, userId),
+        // A row from before sign-ins were kept has only who added it.
+        eq(sql`coalesce(${connectorConnections.signedInByUserId}, ${connectorConnections.createdByUserId})`, userId),
         // Theirs alone, or the team's that they signed in to.
         or(isNull(connectorConnections.ownerUserId), eq(connectorConnections.ownerUserId, userId)),
         eq(connectorConnections.status, "active"),
