@@ -136,20 +136,9 @@ export function queueStartText(
   return after ? t("queue.startsAfter", { after: t("queue.who", agentGrammar(after)) }) : null;
 }
 
-/**
- * A waiting turn's one line: "In line, after Ada" behind another agent's turn waiting just ahead of it, else (the head
- * of the line, waiting for room) "In line · starts soon".
- */
-export function queueWaitText(
-  t: TFunction,
-  queue: ComputerQueue | null | undefined,
-  w: QueueWaiting | null,
-  agentName: (id: string) => string | undefined,
-) {
-  const ahead = w && w.position > 1 ? queue?.waiting[w.position - 2]?.agentId : undefined;
-  const name = ahead && ahead !== w?.agentId ? agentName(ahead) : undefined;
-  return name ? t("queue.waitingAfter", agentGrammar(name)) : t("queue.waiting");
-}
+/** A waiting turn's one line: "In line · 3rd" with others ahead of it, else "In line · starts soon". */
+export const queueWaitText = (t: TFunction, locale: string, w: QueueWaiting | null) =>
+  w && w.position > 1 ? t("queue.waitingPlace", { place: nthText(t, locale, w.position) }) : t("queue.waiting");
 
 /**
  * An agent's place in line for a message: its run as the receipt follows it, else its one waiting turn in this

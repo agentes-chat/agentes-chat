@@ -15778,7 +15778,7 @@
       "private": "prywatna rozmowa"
     },
     "waiting": "W kolejce · zaraz zacznie",
-    "waitingAfter": "W kolejce · wcześniej: {{name}}",
+    "waitingPlace": "W kolejce · {{place}} miejsce",
     "nth": {
       "one": "{{n}}.",
       "two": "{{n}}.",

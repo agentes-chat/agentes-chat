@@ -14692,7 +14692,7 @@
       "private": "eine private Unterhaltung"
     },
     "waiting": "In der Warteschlange · startet gleich",
-    "waitingAfter": "In der Warteschlange, nach {{name}}",
+    "waitingPlace": "In der Warteschlange · {{place}} Platz",
     "nth": {
       "one": "{{n}}.",
       "two": "{{n}}.",

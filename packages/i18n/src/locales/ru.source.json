@@ -35645,8 +35645,8 @@
   "queue.waiting": {
     "value": "In line · starts soon"
   },
-  "queue.waitingAfter": {
-    "value": "In line, after {{name}}"
+  "queue.waitingPlace": {
+    "value": "In line · {{place}}"
   },
   "queue.nth.one": {
     "value": "{{n}}st"

@@ -14108,7 +14108,7 @@
       "private": "非公開の会話"
     },
     "waiting": "順番待ち · まもなく開始",
-    "waitingAfter": "順番待ち · {{name}}の次",
+    "waitingPlace": "順番待ち · {{place}}",
     "nth": {
       "one": "{{n}}番目",
       "two": "{{n}}番目",

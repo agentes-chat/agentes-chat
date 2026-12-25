@@ -37,7 +37,7 @@ export const QueueWaitRow = memo(function QueueWaitRow({
   const rhythm = useRhythm();
   const { faces, style } = useRowLook();
   const page = isPage(style);
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const dir = useRowDirectory();
   const meId = useRowMeId();
   const openQueue = useOpenQueue();
@@ -68,7 +68,7 @@ export const QueueWaitRow = memo(function QueueWaitRow({
         <View style={styles.say}>
           <LineIcon name="wait" size={13} color={c.muted} variant="footnote" />
           <Text variant="footnote" tone="muted" style={styles.grow}>
-            {queueWaitText(t, queue, w, name)}
+            {queueWaitText(t, i18n.language, w)}
           </Text>
         </View>
         <View style={styles.acts}>

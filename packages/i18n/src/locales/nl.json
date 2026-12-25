@@ -14759,7 +14759,7 @@
       "private": "een privégesprek"
     },
     "waiting": "In de wachtrij · begint zo",
-    "waitingAfter": "In de wachtrij, na {{name}}",
+    "waitingPlace": "In de wachtrij · {{place}}",
     "nth": {
       "one": "{{n}}e",
       "two": "{{n}}e",

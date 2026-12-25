@@ -14163,7 +14163,7 @@
       "private": "percakapan pribadi"
     },
     "waiting": "Dalam antrean · segera dimulai",
-    "waitingAfter": "Dalam antrean, setelah {{name}}",
+    "waitingPlace": "Dalam antrean · ke-{{place}}",
     "nth": {
       "one": "{{n}}",
       "two": "{{n}}",

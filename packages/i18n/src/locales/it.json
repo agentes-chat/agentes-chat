@@ -15248,7 +15248,7 @@
       "private": "una conversazione privata"
     },
     "waiting": "In coda · inizia a breve",
-    "waitingAfter": "In coda, dopo {{name}}",
+    "waitingPlace": "In coda · {{place}}",
     "nth": {
       "one": "{{n}}º",
       "two": "{{n}}º",

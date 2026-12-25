@@ -14621,7 +14621,7 @@
       "private": "özel bir konuşma"
     },
     "waiting": "Sırada · birazdan başlar",
-    "waitingAfter": "Sırada · önünde {{name}} var",
+    "waitingPlace": "Sırada · {{place}} sıra",
     "nth": {
       "one": "{{n}}.",
       "two": "{{n}}.",

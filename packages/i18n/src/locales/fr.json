@@ -15221,7 +15221,7 @@
       "private": "une conversation privée"
     },
     "waiting": "Dans la file · démarre bientôt",
-    "waitingAfter": "Dans la file, après {{name}}",
+    "waitingPlace": "Dans la file · {{place}}",
     "nth": {
       "one": "{{n}}er",
       "two": "{{n}}e",
