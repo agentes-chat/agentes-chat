@@ -98,6 +98,27 @@ replace "s(\\"hh\\").gain(" to "color(\\"red\\")" = "s(\\"cp\\"),"`),
     { action: "replace", on: 's("hh").gain(', to: 'color("red")', text: 's("cp"),' },
   ]);
   expect(readScript('replace "Good morning"').bad?.why).toContain('replace "OLD WORDS" = new words');
+  // In quotes, over lines of its own, with quotes of its own in it.
+  expect(
+    steps(`replace "$up: s("bd")" @ editor = "$up: s("bd hh")
+  .gain(.5)"
+set Notes = "One
+
+two"
+set Screen = "15.6
+click Save`),
+  ).toEqual([
+    { action: "replace", on: '$up: s("bd")', in: "editor", text: '$up: s("bd hh")\n  .gain(.5)' },
+    { action: "set", on: "Notes", text: "One\n\ntwo" },
+    { action: "set", on: "Screen", text: '"15.6' },
+    { action: "click", on: "Save" },
+  ]);
+  // Words are added at the end by themselves, with no key pressed first. Another key would act at the caret.
+  expect(steps("click editor\npress Control+End\nadd editor = more")).toEqual([
+    { action: "click", on: "editor" },
+    { action: "add", on: "editor", text: "more" },
+  ]);
+  expect(readScript("click editor\npress End\npress Enter").bad?.line).toBe("press End");
   // Buttons are called so too.
   const names = ["Add item to cart", "Add to list: Friday", "Replace media"];
   expect(steps(names.join("\n"))).toEqual(names.map((on) => ({ action: "click", on })));
@@ -187,13 +208,15 @@ drag Fill to right edge of Pattern B
 click {C2,G2}, step {1-31/2}
 set Notes = """one
 two"""
+set Lyrics = "three
+four"
 risk destruction It empties the old take
 click Delete take
 wait 2s
 say The chorus starts in pattern B
 `;
   const all = readScript(whole);
-  expect(all.steps.length).toBe(8);
+  expect(all.steps.length).toBe(9);
   expect(badStep(spelledOut(all.steps))).toBe(-1);
   for (let at = 0; at < whole.length; at++) {
     const now = readScript(whole.slice(0, at), true);

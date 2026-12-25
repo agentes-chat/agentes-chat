@@ -146,10 +146,14 @@ function replaceIn(line: string): PlanStep | undefined {
   return { action: "replace", on, ...(end ? { to: end } : {}), ...(where ? { in: unquoted(where) } : {}), text };
 }
 
+/** What only moves the caret: what is added goes at the end of a text, and what is replaced has its place, by itself. */
+const CARET = /^press\s+(?:(?:ctrl|control|cmd|command|meta)\+)?(?:home|end)$/i;
+
 /** `read page`, as models write it without being told to. */
 const WHOLE =
   /^(?:(?:the|this|a|esta|la|el)\s+)?(?:whole\s+|entire\s+)?(?:page|tab|screen|all|everything|p[áa]gina|aba|tela|tudo)$/i;
 const PIXELS: Record<string, number> = { "": 700, down: 700, up: -700 };
+const KEYS = `A key is one of ${DEVICE_KEYS.join(", ")}.`;
 
 /** The step a line stands for, or what is wrong with it. None: a pause, which the browser makes by itself. */
 function stepOf(verb: Verb | undefined, rest: string, line: string): PlanStep | string | undefined {
@@ -179,7 +183,7 @@ function stepOf(verb: Verb | undefined, rest: string, line: string): PlanStep | 
     case "press": {
       const [, said = "", where] = /^(\S+)(?:\s+(?:@|in|on)\s+(.+))?$/.exec(rest) ?? [];
       const key = DEVICE_KEYS.find((k) => k.toLowerCase() === said.toLowerCase());
-      if (!key) return `A key is one of ${DEVICE_KEYS.join(", ")}.`;
+      if (!key) return KEYS;
       return { action: "press", key, ...(where ? control(where) : {}) };
     }
     case "wait":
@@ -245,12 +249,34 @@ export function scriptOf({ part, deviceId, tab, why, steps, ...one }: Record<str
   ].join("\n");
 }
 
-/** The lines of a script, one written over several (`set Name = """` to `"""`) as one. */
+const quotesIn = (text: string) => text.match(/(?<!\\)"/g)?.length ?? 0;
+/** What a line writes, when it opens a quote that isn't closed there: the lines after it are of it too. */
+function goesOn(line: string): string | undefined {
+  const value = REPLACE.exec(line)?.at(-1) ?? /^(?:set|fill|type|add|append)\s[^=]*=(.*)$/i.exec(line)?.[1];
+  return value?.trimStart().startsWith('"') && quotesIn(value) % 2 ? value.trimStart() : undefined;
+}
+
+/** The lines of a script, one written over several (from `"""` to `"""`, or from `"` to `"`) as one. */
 function* written(text: string, open: boolean) {
   const lines = text.split("\n");
   if (open) lines.pop();
   for (let i = 0; i < lines.length; i++) {
     const line = (lines[i] ?? "").trim();
+    const value = line.includes('"""') ? undefined : goesOn(line);
+    if (value) {
+      let quotes = quotesIn(value);
+      const end = lines.findIndex((l, at) => {
+        if (at > i) quotes += quotesIn(l);
+        return at > i && quotes % 2 === 0 && l.trimEnd().endsWith('"');
+      });
+      if (end < 0 && open) return;
+      if (end > 0) {
+        const all = [value, ...lines.slice(i + 1, end), lines[end]?.trimEnd()].join("\\n").slice(1, -1);
+        yield `${line.slice(0, -value.length)}"${all.replace(/(?<!\\)"/g, '\\"')}"`;
+        i = end;
+        continue;
+      }
+    }
     const block = /^(.*?)"""(.*)$/.exec(line);
     if (!block || block[2]?.includes('"""')) {
       yield line.replaceAll('"""', '"');
@@ -276,6 +302,7 @@ export function readScript(text: string, open = false): BrowserScript {
   let tab: string | undefined;
   /** What the lines before one say of it. */
   let flag: { risk?: BrowserRisk; why?: string } = {};
+  let caret: string | undefined;
   let first = true;
   for (const line of written(text, open)) {
     if (!line || line.startsWith("```") || line.startsWith("//")) continue;
@@ -316,8 +343,15 @@ export function readScript(text: string, open = false): BrowserScript {
       flag = { risk, ...(why ? { why } : {}) };
       continue;
     }
+    if (CARET.test(plain)) {
+      caret = plain;
+      continue;
+    }
     const step = stepOf(verb, rest.trim(), plain);
     if (typeof step === "string") return { ...script, bad: { line: plain, why: step } };
+    // A key after it is for where the caret would be.
+    if (caret && step?.action === "press") return { ...script, bad: { line: caret, why: KEYS } };
+    caret = undefined;
     if (step) script.steps.push({ ...step, ...(tab ? { tab } : {}), ...flag });
     flag = {};
   }
