@@ -298,8 +298,10 @@ export function SidebarSetupDialog({ open, onClose }: { open: boolean; onClose: 
             <ul className="sidebar-setup sidebar-setup--order">
               {hiddenAgents.map((a) => (
                 <li key={a.id} className="sidebar-setup__row">
-                  <AgentAvatar agentId={a.id} name={a.name} size="sm" />
-                  <span className="sidebar-setup__name">{a.name}</span>
+                  <span className="sidebar-setup__who ac-iconline">
+                    <AgentAvatar agentId={a.id} name={a.name} size="sm" />
+                    <span className="sidebar-setup__name">{a.name}</span>
+                  </span>
                   <Button
                     size="sm"
                     variant="ghost"
