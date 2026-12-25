@@ -486,6 +486,6 @@ const styles = StyleSheet.create({
   choice: { gap: SPACE[2] },
   open: { paddingHorizontal: SPACE[4] },
   openAlone: { paddingHorizontal: SPACE[4], paddingTop: SPACE[4] },
-  fold: { paddingHorizontal: SPACE[4] + SPACE[4], paddingTop: SPACE[3] },
+  fold: { paddingHorizontal: SPACE[4], paddingTop: SPACE[3] },
   refused: { paddingTop: SPACE[2], gap: SPACE[3] },
 });

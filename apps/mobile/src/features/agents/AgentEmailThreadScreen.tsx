@@ -55,7 +55,7 @@ import { useFailed } from "../routines/hooks";
 import { Gap, moreAction, SettingsPage } from "../settings/parts";
 import { AgentFace } from "../shared/Face";
 import { LoadFailed } from "../shared/FirstUse";
-import { useColors, useDirectory, useRefetchOnReturn } from "../shared/hooks";
+import { useColors, useDirectory, useRefetchOnReturn, useWhen } from "../shared/hooks";
 import { AsksLine, EmailNotes, NoAgentEmail, useCopyAddress, useEmailNames, useMoveToSpam } from "./AgentEmailScreen";
 import { LINE_ICON } from "./agent-email";
 
@@ -341,14 +341,14 @@ function EmailCard({
   // Whose answer it is says nothing of who got it.
   const sentTo =
     ours && to ? t("agentEmail.to", { people: `${isolate(nameOf(to))}${more > 0 ? ` +${more}` : ""}` }) : null;
-  const time = clockAt(i18n.language, item.at);
+  const when = useWhen();
   const line = emailLine(t, item, { answers, readAt, nameOf: (userId) => dir.memberById.get(userId)?.name }, owner);
   return (
     <View style={styles.email}>
       <Pressable
         accessibilityRole="button"
         accessibilityState={{ expanded: open }}
-        accessibilityLabel={[who, sentTo, time].filter(Boolean).join(", ")}
+        accessibilityLabel={[who, sentTo, clockAt(i18n.language, item.at)].filter(Boolean).join(", ")}
         onPress={() => setOpen(!open)}
         style={({ pressed }) => (pressed ? styles.pressed : null)}
       >
@@ -365,7 +365,7 @@ function EmailCard({
           end={
             <View style={styles.when}>
               <Text variant="footnote" tone="muted" style={LIST_TIME}>
-                {time}
+                {when.short(item.at)}
               </Text>
               <View style={open ? styles.flip : null}>
                 <Icon name="chev" size={14} color={c.faint} />
