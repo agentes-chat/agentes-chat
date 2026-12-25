@@ -21,7 +21,7 @@
   }
   /* A lone file is as wide as what it says; on a phone's width it is a list of one. */
   @media (min-width: 641px) {
-    .artifact-cards:not([data-documents]) > .artifact-item:only-child {
+    .artifact-cards:not([data-documents], .email-files) > .artifact-item:only-child {
       width: fit-content;
       min-width: min(100%, 320px);
       max-width: min(100%, 480px);
