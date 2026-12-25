@@ -71,7 +71,12 @@ const VERBS: Record<string, Verb> = {
 
 const DEVICES = /^(devices|browsers|\{"action":"devices"\})$/i;
 const REF = /^(e\d+)(?:\s+\S+\s+".*)?$/;
-const unquoted = (text: string) => /^"([^"]*)"$/.exec(text)?.[1] ?? /^“([^”]*)”$/.exec(text)?.[1] ?? text;
+/** Quotes that are part of words in quotes have a \ before them, as code writes them. */
+const plainQuotes = (words: string) => words.replaceAll('\\"', '"');
+const unquoted = (text: string) => {
+  const inside = /^"((?:[^"\\]|\\.)*)"$/.exec(text)?.[1] ?? /^"([^"]*)"$/.exec(text)?.[1];
+  return inside === undefined ? (/^“([^”]*)”$/.exec(text)?.[1] ?? text) : plainQuotes(inside);
+};
 
 /** `Mute @ Bass`: the control, and the words it stands by when several share the name. A handle stands alone. */
 export function control(text: string): Pick<PlanStep, "on" | "in"> & { ref?: string } {
@@ -116,7 +121,7 @@ function pair(text: string, signs = [" = ", "=", ": ", " to "]): [name: string, 
   return name ? [name, valueIn(text.slice(at + sign.length))] : undefined;
 }
 
-const QUOTED = '(?:"(.+?)"|“(.+?)”|`(.+?)`)';
+const QUOTED = '(?:"(.+?)(?<!\\\\)"|“(.+?)”|`(.+?)`)';
 /** `replace "OLD WORDS" = new ones`: these alone, or from the first of them `to` the last, `@` the text they are in. */
 const REPLACE = new RegExp(
   `^replace\\s+(?:text\\s+)?${QUOTED}(?:\\s+to\\s+${QUOTED})?(?:\\s+@\\s+([^=]+?))?\\s*(?:=|with\\b)(.*)$`,
@@ -126,7 +131,9 @@ const REPLACE = new RegExp(
 const LONG = 120;
 function replaceIn(line: string): PlanStep | undefined {
   const [, ...found] = REPLACE.exec(line) ?? [];
-  const [from, to] = [found.slice(0, 3), found.slice(3, 6)].map((ways) => ways.find(Boolean)?.replaceAll("\\n", "\n"));
+  const [from, to] = [found.slice(0, 3), found.slice(3, 6)].map(([straight, ...ways]) =>
+    (straight ? plainQuotes(straight) : ways.find(Boolean))?.replaceAll("\\n", "\n"),
+  );
   if (!from) return;
   const [where, value = ""] = found.slice(6);
   const [on, end] = from.length > LONG ? [from.slice(0, LONG), to ?? from.slice(-LONG)] : [from, to];

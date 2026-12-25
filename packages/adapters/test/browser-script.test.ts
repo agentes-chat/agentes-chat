@@ -84,7 +84,8 @@ replace "$bass: note" to "g2" @ editor = """$bass: note("c2")
   .lpf(900)"""
 replace \`s("a = b")\` = \`s("c d")\`
 replace "all of it" =
-replace "${"A".repeat(200)}." = B`),
+replace "${"A".repeat(200)}." = B
+replace "s(\\"hh\\").gain(" to "color(\\"red\\")" = "s(\\"cp\\"),"`),
   ).toEqual([
     { action: "add", on: "Notes", text: "Buy milk" },
     { action: "add", on: "editor", in: "Song", text: code },
@@ -94,6 +95,7 @@ replace "${"A".repeat(200)}." = B`),
     { action: "replace", on: 's("a = b")', text: 's("c d")' },
     { action: "replace", on: "all of it", text: "" },
     { action: "replace", on: "A".repeat(120), to: `${"A".repeat(119)}.`, text: "B" },
+    { action: "replace", on: 's("hh").gain(', to: 'color("red")', text: 's("cp"),' },
   ]);
   expect(readScript('replace "Good morning"').bad?.why).toContain('replace "OLD WORDS" = new words');
   // Buttons are called so too.
