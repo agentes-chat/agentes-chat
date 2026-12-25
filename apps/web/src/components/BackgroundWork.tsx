@@ -299,8 +299,10 @@ function AnchorLine({
   const working = work.status === "live" && work.state === "working";
   const run = useStreams((s) => (working ? workRunOf(s, work.runId) : undefined));
   const steps = working && !movedAway ? workNow(t, run, i18n.language) : null;
-  // The work's thread is its task's conversation too: with a task, it opens in the task, where all of it is.
-  const task = useIssue(org.id, view.task?.number ?? 0, Boolean(view.task && view.threadId && !inThread));
+  // The work's thread is its task's conversation too: with a task, it opens in the task, where all of it is. Read only
+  // while the line is open: a conversation can hold many of them, and closed none needs it.
+  const [open, setOpen] = useState(false);
+  const task = useIssue(org.id, view.task?.number ?? 0, Boolean(open && view.task && view.threadId && !inThread));
   const openTalk = () => {
     const threadId = view.threadId as string;
     const at = destination.pending ?? undefined;
@@ -354,6 +356,7 @@ function AnchorLine({
         }
         stop={stopButton}
         time={time}
+        onOpenChange={setOpen}
       >
         {state.why && <p className="task-line__update">{upperFirst(state.why, i18n.language)}</p>}
         {question ? (
@@ -445,6 +448,7 @@ function TaskLineRow({
   menu,
   stop,
   time,
+  onOpenChange,
 }: {
   number?: number;
   title: string;
@@ -462,6 +466,7 @@ function TaskLineRow({
   menu?: ReactNode;
   stop?: ReactNode;
   time?: ReactNode;
+  onOpenChange?: (open: boolean) => void;
 }) {
   const { org } = useOrg();
   const agent = useDirectory(org.id).anyAgent(agentId ?? "");
@@ -480,6 +485,7 @@ function TaskLineRow({
           onOpenChange={(next) => {
             hold();
             setOpen(next);
+            onOpenChange?.(next);
           }}
           summary={
             <>
