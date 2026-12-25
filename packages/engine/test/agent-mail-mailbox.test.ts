@@ -464,7 +464,7 @@ describe("moved to Spam", () => {
     expect((await w.arrives({ from: "eva@example.com" })).item.state).toBe("received");
   });
 
-  test("a run that hasn't begun never reads it, and one that waits for a yes sends nothing and thinks no more", async () => {
+  test("a run that hasn't begun never reads it, and one that waits for a yes ends, what it asked with it", async () => {
     w = await mailWorld({
       reply: (request, call) =>
         call === 1
@@ -500,11 +500,19 @@ describe("moved to Spam", () => {
     expect(card).toMatchObject({ runId: item.runId, tool: "mail_own_reply" });
     await spam(item.threadId);
     const turns = w.f.provider.calls.length;
-    await decideApproval(deps(), me(), w.f.org.id, card?.id ?? "", { decision: "approve" });
     await w.drain();
-    expect(w.ms.sent).toEqual([]);
+    const [off] = await w.f.db.select().from(approvals);
+    expect(off).toMatchObject({ id: card?.id, status: "canceled", decidedByUserId: me() });
     expect(w.f.provider.calls).toHaveLength(turns);
     expect(await runOf(item)).toMatchObject({ status: "failed", error: "mail_set_aside" });
+    // A yes that comes after it, from a card still on somebody's screen, sends nothing.
+    await decideApproval(deps(), me(), w.f.org.id, card?.id ?? "", { decision: "approve" }).catch(() => {});
+    await w.drain();
+    expect(w.ms.sent).toEqual([]);
+    // Undone, it is answered anew, with a request of its own.
+    await spam(item.threadId, false);
+    await w.drain();
+    expect(w.f.provider.calls.length).toBeGreaterThan(turns);
   });
 
   test("back before anything read it, it is answered after all, once, and its room says it once", async () => {

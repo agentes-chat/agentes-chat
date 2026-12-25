@@ -117,7 +117,7 @@ address is on for every agent.
     otherwise have somebody else's email held. What such an email says leaves the columns that hold email text and is kept
     in one of its own (`set_aside`), so no reader of emails can show it because it forgot to leave held ones out. Its message
     leaves the room its runs read, the search index too, and a kept computer session that read it isn't picked up again. A
-    run at work on it ends at its next turn. Undone, all of it is as it was, but for a sender whom another conversation in
+    run at work on it ends at its next turn, and what it had asked a person is off. Undone, all of it is as it was, but for a sender whom another conversation in
     Spam holds too. An email whose run that move ended before it answered gets a new one once it is back, either way: nobody
     else would answer it. "Not spam" lets one email out: from MillionSend's quarantine first, where that is what holds it,
     and only then is it taken in, with the limits of any other email of its sender's. One MillionSend has deleted by then is

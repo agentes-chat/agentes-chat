@@ -1,5 +1,6 @@
 import type { PubSub, ReceivedMail } from "@agenteschat/adapters";
 import { and, type Database, type Executor, eq, inArray, ne, rowsOf, type SQL, schema, sql } from "@agenteschat/db";
+import { cancelAgentApprovals, publishApproval } from "../approvals";
 import { recordAudit } from "../audit";
 import { ConflictError, GoneError } from "../errors";
 import { publishListChanged, publishUserEvent } from "../events";
@@ -182,7 +183,7 @@ const forgetSenders = (tx: Executor, agentId: string, addresses: (string | null)
 /**
  * Moves what came in a conversation to Spam, and with it later email from who wrote it, or undoes that. Their words go
  * where nothing that reads emails looks (`AgentMailSetAside`), and out of the room its runs work in. A run at work on
- * one ends by its next step (`mailSetAside`), its answer refused meanwhile. Back, each email is as it was, and one that
+ * one ends by its next step (`mailSetAside`), its answer refused meanwhile, and what it asked a person is off. Back, each email is as it was, and one that
  * was held as it came in stays there.
  */
 export async function setAgentEmailSpam(
@@ -193,7 +194,7 @@ export async function setAgentEmailSpam(
 ): Promise<AgentEmailConversation> {
   const { orgId, agentId, threadId } = at;
   await emailAgent(deps.db, actorId, orgId, agentId);
-  const moved = await deps.db.transaction(async (tx) => {
+  const { moved, canceled } = await deps.db.transaction(async (tx) => {
     await lockAgentMail(tx, at);
     const roomId = await roomOf(tx, at);
     const its = and(eq(agentMailItems.threadId, threadId), eq(agentMailItems.direction, "in")) as SQL;
@@ -206,8 +207,11 @@ export async function setAgentEmailSpam(
         target: { type: "agent", id: agentId },
         details: { threadId, spam, emails: n },
       });
-    return n;
+    // Once its emails are held: a run that waits for an answer goes on, and ends there.
+    const off = spam && n > 0 && roomId ? await cancelAgentApprovals(tx, orgId, agentId, actorId, roomId) : [];
+    return { moved: n, canceled: off };
   });
+  for (const row of canceled) await publishApproval(deps, row, "approval.decided").catch(() => {});
   if (moved > 0) await publishListChanged(deps.pubsub, orgId, "email");
   return readAgentEmailThread(deps.db, actorId, orgId, agentId, threadId);
 }
