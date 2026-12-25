@@ -22328,7 +22328,7 @@
     "backToMain": "Continuar en el chat principal",
     "moveFailed": "No se puede mover esta tarea ahora.",
     "viewQuestion": "Ver la pregunta",
-    "lastSaid": "Último mensaje · {{name}} · {{time}}",
+    "lastSaid": "Último mensaje · {{time}}",
     "viewApproval": "Ver la solicitud",
     "openConversation": "Abrir conversación",
     "plan": "El plan del agente",
@@ -23031,7 +23031,6 @@
       "askedBy": "{{name}} pidió la tarea",
       "view": "Ver tarea",
       "taken": "{{name}} tomó la tarea",
-      "took": "{{name}} tomó la tarea",
       "agent": "Con {{name}}",
       "chipLabel": "Abrir la conversación de la tarea #{{number}}, {{title}}"
     },

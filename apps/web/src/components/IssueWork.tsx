@@ -5,7 +5,7 @@ import { Chip, Icon } from "@agenteschat/ui";
 import { Link } from "@tanstack/react-router";
 import { useTranslation } from "react-i18next";
 import { AgentAvatar } from "@/components/AgentAvatar";
-import { TaskWorkCard } from "@/components/BackgroundWork";
+import { TaskLine } from "@/components/BackgroundWork";
 import { useLinedTasks } from "@/components/ConsultGroup";
 import { useOpensComputer } from "@/components/computer/facts";
 import { useOpenComputer } from "@/components/computer/open";
@@ -64,28 +64,38 @@ export function IssueWorkCard({ work, authorId }: { work: IssueWorkRef; authorId
   );
 }
 
-/** Under the message a task came from: who took it, on the card that says how it goes until it is done. */
+/** Under the message a task came from: the task's line, live here until it is done. */
 export function IssueTakenLine({ message }: { message: Message }) {
   const taken = issueTakenOf(message.meta);
   if (!taken) return null;
   const author = message.author.type === "agent" ? message.author.id : null;
-  return <TaskWorkCard {...taken} agentId={taken.agentId ?? author} messageId={message.id} />;
+  return (
+    <div className="task-lines" data-message-id={message.id}>
+      <TaskLine {...taken} agentId={taken.agentId ?? author} />
+    </div>
+  );
 }
 
 /**
- * The tasks the right hand handed on in this reply (ADR 0137 §13), a live card each. A task a hand-off line of this
- * conversation follows has that line, not a card (`chippedTasksOf`).
+ * The tasks the right hand handed on in this reply (ADR 0137 §13), a live line each. A task a hand-off line of this
+ * conversation follows has that line, not one of these (`chippedTasksOf`).
  */
-export function HandedTaskCards({ message }: { message: Message }) {
-  return chippedTasksOf(message.meta, useLinedTasks()).map((task) => (
-    <TaskWorkCard
-      key={task.issueId}
-      issueId={task.issueId}
-      number={task.number}
-      title={task.title}
-      agentId={task.agentId}
-    />
-  ));
+export function HandedTaskLines({ message }: { message: Message }) {
+  const tasks = chippedTasksOf(message.meta, useLinedTasks());
+  if (tasks.length === 0) return null;
+  return (
+    <div className="task-lines work-slot">
+      {tasks.map((task) => (
+        <TaskLine
+          key={task.issueId}
+          issueId={task.issueId}
+          number={task.number}
+          title={task.title}
+          agentId={task.agentId}
+        />
+      ))}
+    </div>
+  );
 }
 
 /**
@@ -117,7 +127,7 @@ function BoardViewChip() {
   return (
     <Link to="/org/$orgId/issues" params={{ orgId: org.id }} className="iw-chip">
       <Icon name="issues" size={14} />
-      <span className="iw-chip__t iw-chip__t--wrap">{t("surface.view.title.board")}</span>
+      <span className="iw-chip__t">{t("surface.view.title.board")}</span>
     </Link>
   );
 }
@@ -136,7 +146,7 @@ function TaskViewChip({ id, number }: { id: string; number: number }) {
       onClick={inPlace ? (e) => inPlaceClick(e, () => inPlace.issue(number)) : undefined}
     >
       <Icon name="issues" size={14} />
-      <span className="iw-chip__t iw-chip__t--wrap">
+      <span className="iw-chip__t">
         <span className="tabular">#{number}</span> {softBreaks(issue.data.title)}
       </span>
     </Link>
@@ -163,7 +173,7 @@ function AgentScreenChip({ agent }: { agent: Agent }) {
       onClick={(e) => inPlaceClick(e, () => openComputer(agent.id))}
     >
       <Icon name="computer" size={14} />
-      <span className="iw-chip__t iw-chip__t--wrap">{t("surface.view.title.screen", { name: agent.name })}</span>
+      <span className="iw-chip__t">{t("surface.view.title.screen", { name: agent.name })}</span>
     </Link>
   );
 }

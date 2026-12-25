@@ -67,7 +67,7 @@ async function open(view: WorkView) {
     ).openByReply(ORG_ID, "anchor", new Date().toISOString());
   rendered = await renderApp(`/org/${ORG_ID}/c/${ENG_ID}`, { api });
   await settle(8);
-  return document.querySelector(".work-card") as HTMLElement;
+  return document.querySelector(".task-line") as HTMLElement;
 }
 
 test("the failure reason and recovery belong to the published report, never a placeholder in the work card", async () => {
@@ -81,7 +81,7 @@ test("the failure reason and recovery belong to the published report, never a pl
       question: null,
     }),
   );
-  expect(line.querySelector(".work-card__state")?.textContent).toBe("Não terminou");
+  expect(line.querySelector(".task-line__state")?.textContent).toBe("Não terminou");
   expect(line.textContent).toContain("Ver o que aconteceu");
   expect(line.textContent).not.toContain("{{");
 });
@@ -97,8 +97,9 @@ test("a finished job keeps its status, duration and result link together, withou
       issue: null,
     }),
   );
-  expect(line.querySelector(".ac-avatar, img, .work-card__badge")).toBeNull();
-  expect(line.querySelector(".work-card__state")?.textContent).toBe("Pronto 1\u00a0min");
+  expect(line.querySelector(".ac-avatar, img")).toBeNull();
+  expect(line.querySelector(".task-line__state")?.textContent).toBe("Pronto");
+  expect(line.querySelector(".task-line__time")?.textContent).toBe("Terminou em 1 min");
   expect(within(line).getByRole("button", { name: "Ver resultado" })).toBeTruthy();
   expect(within(line).queryByRole("button", { name: /^Parar/ })).toBeNull();
   expect(within(line).queryByRole("button", { name: /^Continuar/ })).toBeNull();
@@ -113,7 +114,7 @@ describe("moving a live job from its progress card", () => {
     await settle(8);
     const panel = document.querySelector(".thread-panel") as HTMLElement;
     expect(panel?.textContent).toContain(QUESTION);
-    expect(line.querySelector(".work-card__question")).toBeNull();
+    expect(line.querySelector(".task-line__question")).toBeNull();
     expect(within(line).getByRole("button", { name: "Abrir conversa" })).toBeDefined();
     expect(document.querySelectorAll('[data-message-id="ask"]').length).toBe(1);
     const back = within(panel).getByRole("button", { name: "Continuar no chat principal" });
@@ -195,8 +196,8 @@ describe("moving a live job from its progress card", () => {
 describe("Esperando sua resposta, in the chat", () => {
   test("a main timeline jumps to its single question, without repeating it or opening a panel", async () => {
     const line = await open(work({ threadId: null }));
-    expect(line.querySelector(".work-card__title")?.textContent).toBe("Migrar os lembretes #5");
-    expect(line.querySelector(".work-card__question")).toBeNull();
+    expect(line.querySelector(".task-line__t")?.textContent).toBe("#5 Migrar os lembretes");
+    expect(line.querySelector(".task-line__question")).toBeNull();
     expect(within(line).queryByRole("button", { name: "Abrir conversa" })).toBeNull();
     await act(async () => fireEvent.click(within(line).getByRole("button", { name: "Ver pergunta" })));
     await settle(4);
@@ -236,15 +237,14 @@ describe("Esperando sua resposta, in the chat", () => {
     expect(rendered.router.state.location.search).toMatchObject({ m: "ask" });
   });
 
-  test("the card says what it asks, in place of the last update, and Abrir conversa opens the panel beside the chat", async () => {
+  test("the line holds what it asks, in place of the last update, and Abrir conversa opens the panel beside the chat", async () => {
     const line = await open(work());
-    expect(line.querySelector(".work-card__title")?.textContent).toBe("Em segundo plano #5");
-    expect(line.querySelector(".work-card__state")?.textContent).toContain("Esperando sua resposta");
-    const asked = line.querySelector(".work-card__question") as HTMLElement;
+    expect(line.querySelector(".task-line__t")?.textContent).toBe("#5 Migrar os lembretes");
+    expect(line.querySelector(".task-line__state")?.textContent).toContain("Esperando sua resposta");
+    const asked = line.querySelector(".task-line__question") as HTMLElement;
     expect(asked.textContent).toBe(QUESTION);
     expect(within(line).queryByRole("button", { name: /^Continuar/ })).toBeNull();
-    expect(asked.getAttribute("title")).toBe(QUESTION);
-    expect(line.querySelector(".work-card__update")).toBeNull();
+    expect(line.querySelector(".task-line__update")).toBeNull();
     await act(async () => fireEvent.click(within(line).getByRole("button", { name: "Abrir conversa" })));
     await settle(6);
     const panel = document.querySelector(".thread-panel") as HTMLElement;
@@ -273,9 +273,9 @@ describe("Esperando sua resposta, in the chat", () => {
     cleanup();
     const busy = await open(work({ state: "working", question: null }));
     expect(within(busy).queryByRole("button", { name: "Abrir conversa" })).toBeNull();
-    expect(busy.querySelector(".work-card__state")?.textContent).toContain("Trabalhando");
-    expect(busy.querySelector(".work-card__question")).toBeNull();
-    expect(busy.querySelector(".work-card__text")?.textContent).toBe("Revisei a lista.");
+    expect(busy.querySelector(".task-line__state")?.textContent).toContain("Trabalhando");
+    expect(busy.querySelector(".task-line__question")).toBeNull();
+    expect(busy.querySelector(".task-line__said")?.textContent).toBe("Revisei a lista.");
     // The stop square says what it stops.
     expect(within(busy).getByRole("button", { name: "Parar: Migrar os lembretes" })).toBeTruthy();
   });
@@ -297,9 +297,9 @@ describe("the last update, once", () => {
     // Its link opens it beside its channel: the thread is the panel.
     const panel = await waitFor(() => screen().getByRole("complementary", { name: "Thread" }));
     await settle(4);
-    const line = panel.querySelector(".work-card") as HTMLElement;
-    expect(line.querySelector(".work-card__title")?.textContent).toBe("Em segundo plano #5");
-    expect(line.querySelector(".work-card__update")).toBeNull();
+    const line = panel.querySelector(".task-line") as HTMLElement;
+    expect(line.querySelector(".task-line__t")?.textContent).toBe("#5 Migrar os lembretes");
+    expect(line.querySelector(".task-line__update")).toBeNull();
     const shown = Array.from(panel.querySelectorAll(".ac-msg")).filter((m) => m.textContent?.includes(UPDATE));
     expect(shown).toHaveLength(1);
   });
@@ -322,8 +322,8 @@ test("an anchor in a thread its updates no longer go to keeps the last update on
   // Its link opens it beside its channel: the thread is the panel.
   const panel = await waitFor(() => screen().getByRole("complementary", { name: "Thread" }));
   await settle(4);
-  const line = panel.querySelector(".work-card") as HTMLElement;
-  expect(line.querySelector(".work-card__update")?.textContent).toBe(UPDATE);
+  const line = panel.querySelector(".task-line") as HTMLElement;
+  expect(line.querySelector(".task-line__update")?.textContent).toBe(UPDATE);
 });
 
 describe("what it does now, live", () => {
@@ -354,7 +354,7 @@ describe("what it does now, live", () => {
     expect(line.textContent).not.toContain("Revisei a lista.");
     fireEvent.click(now);
     expect(now.getAttribute("aria-expanded")).toBe("true");
-    expect(line.querySelector(".work-card__steps")?.textContent).toBe("Pesquisou na web");
+    expect(line.querySelector(".task-line__steps")?.textContent).toBe("Pesquisou na web");
   });
 });
 
@@ -380,9 +380,9 @@ test("a request started in a thread keeps its own title even when another job ru
   rendered = await renderApp(`/org/${ORG_ID}/threads/root`, { api: createFakeApi(state) });
   const panel = await waitFor(() => screen().getByRole("complementary", { name: "Thread" }));
   await settle(4);
-  expect([...panel.querySelectorAll(".work-card__title")].map((el) => el.textContent).sort()).toEqual([
-    "A duração do anúncio #5",
-    "As cores da campanha #5",
+  expect([...panel.querySelectorAll(".task-line__t")].map((el) => el.textContent).sort()).toEqual([
+    "#5 A duração do anúncio",
+    "#5 As cores da campanha",
   ]);
 });
 
@@ -411,7 +411,7 @@ describe("a job at work whose card is further up", () => {
     ["it went on in its thread", { threadId: "anchor", homeThreadId: "anchor" }],
   ] as [string, Partial<WorkView>][])("no row when %s", async (_why, over) => {
     await open(atWork(over));
-    expect(document.querySelector(".work-card")).toBeTruthy();
+    expect(document.querySelector(".task-line")).toBeTruthy();
     expect(document.querySelector(".working-tail")).toBeNull();
   });
 });

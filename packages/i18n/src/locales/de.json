@@ -21729,7 +21729,7 @@
     "moveFailed": "Diese Aufgabe lässt sich gerade nicht verschieben.",
     "viewQuestion": "Frage ansehen",
     "viewApproval": "Anfrage ansehen",
-    "lastSaid": "Letzte Nachricht · {{name}} · {{time}}",
+    "lastSaid": "Letzte Nachricht · {{time}}",
     "openConversation": "Unterhaltung öffnen",
     "plan": "Der Plan des Agenten",
     "planProgress": "{{done}} von {{total}}",
@@ -22425,7 +22425,6 @@
       "askedBy": "{{name}} hat um eine Aufgabe gebeten",
       "view": "Aufgabe ansehen",
       "taken": "{{name}} hat die Aufgabe übernommen",
-      "took": "{{name}} hat die Aufgabe übernommen",
       "agent": "Mit {{name}}",
       "chipLabel": "Unterhaltung der Aufgabe #{{number}} öffnen, {{title}}"
     },

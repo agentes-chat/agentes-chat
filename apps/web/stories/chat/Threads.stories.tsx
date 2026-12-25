@@ -5,6 +5,7 @@ import { type FakeState, seedDm } from "../../test/fake-api";
 import { ADA_ID, ATLAS_ID, ENG_ID, NOW, ORG_ID, screen, storyI18n } from "../app";
 import { plateGone } from "../plays";
 import { workConversation, workInThread } from "./background-work";
+import { openLine } from "./open-line";
 import { said } from "./said";
 import { listStill } from "./still";
 
@@ -156,6 +157,7 @@ export const WorkInThread: StoryObj = {
     state: workInThread,
     play: async (context) => {
       const { t } = storyI18n(context);
+      await openLine('aside [data-message-id="schedule"]');
       const button = await page().findByRole("button", { name: t("work.backToMain") }, { timeout: 5000 });
       const panel = button.closest("aside");
       if (!panel) throw new Error("The return action must be inside the selected thread");
@@ -179,6 +181,7 @@ export const WorkWithHistory: StoryObj = {
     },
     play: async (context) => {
       const { t } = storyI18n(context);
+      await openLine('[data-message-id="schedule"]');
       const button = await page().findByRole("button", { name: t("work.continueInThisThread") }, { timeout: 5000 });
       await expect(button).toBeVisible();
       await expect(button.scrollWidth).toBeLessThanOrEqual(button.clientWidth + 1);

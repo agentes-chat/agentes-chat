@@ -21648,7 +21648,7 @@
     "moveFailed": "Bu görev şu anda taşınamıyor.",
     "viewQuestion": "Soruyu gör",
     "viewApproval": "İsteği gör",
-    "lastSaid": "Son mesaj · {{name}} · {{time}}",
+    "lastSaid": "Son mesaj · {{time}}",
     "openConversation": "Konuşmayı aç",
     "plan": "Ajanın planı",
     "planProgress": "{{total}} adımdan {{done}} tanesi",
@@ -22344,7 +22344,6 @@
       "askedBy": "{{name}} şu görevi istedi",
       "view": "Görevi gör",
       "taken": "{{name}} şu görevi aldı",
-      "took": "{{name}} bu görevi aldı",
       "agent": "{{name}} ile",
       "chipLabel": "#{{number}} görevinin sohbetini aç, {{title}}"
     },

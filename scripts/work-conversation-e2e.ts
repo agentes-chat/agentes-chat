@@ -161,7 +161,7 @@ async function exercise(f: Fixture, tab: Tab, size: string, delay: ReturnType<ty
     const card = (await rows(dm)).find((m) => m.body === question);
     assert(work && card);
     const anchor = work.anchorMessageId;
-    const controls = `[data-message-id="${anchor}"] .work-card button`;
+    const controls = `[data-message-id="${anchor}"] .task-line button`;
     const askCard = `[data-message-id="${card.id}"]`;
     const cardPlace = async () => (await rows(dm)).find((m) => m.id === card.id)?.threadId;
     const threadCard = `.thread-panel ${askCard}`;
@@ -209,7 +209,7 @@ async function exercise(f: Fixture, tab: Tab, size: string, delay: ReturnType<ty
       await shown("Continuar no chat principal");
       await wait("the main timeline still has the question", async () => (await count(askCard)) === 1);
       assert.equal(await cardPlace(), anchor);
-      assert.equal(await count(`[data-message-id="${anchor}"] .work-card__question`), 0);
+      assert.equal(await count(`[data-message-id="${anchor}"] .task-line__question`), 0);
       assert.equal(await tab.run("document.documentElement.scrollWidth <= innerWidth"), true);
       await checkOther(true);
       // When the phone moves the work the desktop is still looking at the DM and its thread list.
@@ -324,7 +324,7 @@ async function exercise(f: Fixture, tab: Tab, size: string, delay: ReturnType<ty
       await shown("Continuar em uma thread");
       const job = (await jobs()).find((j) => j.title === action);
       assert(job);
-      const button = `[data-message-id="${job.anchorMessageId}"] .work-card button`;
+      const button = `[data-message-id="${job.anchorMessageId}"] .task-line button`;
       await click(button, "Continuar em uma thread");
       await shown("Continuar no chat principal");
       assert.equal((await rows(channelId)).filter((m) => m.threadId === job.anchorMessageId).length, 0);
@@ -343,7 +343,7 @@ async function exercise(f: Fixture, tab: Tab, size: string, delay: ReturnType<ty
     await assertSingle(request.id);
     assert.equal(f.executed.length, executions);
     await shot("16-approval");
-    await click(".thread-panel .work-card button", "Continuar no chat principal");
+    await click(".thread-panel .task-line button", "Continuar no chat principal");
     await wait(
       "approval did not follow the job back",
       async () => (await count(".thread-panel")) === 0 && (await count(approve)) === 1,
@@ -375,7 +375,7 @@ async function exercise(f: Fixture, tab: Tab, size: string, delay: ReturnType<ty
     const format = (await rows(channelId)).find((m) => m.body === first);
     assert(printing && format);
     const rootId = printing.anchorMessageId;
-    const printButton = `[data-message-id="${rootId}"] .work-card button`;
+    const printButton = `[data-message-id="${rootId}"] .task-line button`;
     const oldCard = `[data-message-id="${format.id}"]`;
     await click(printButton, "Continuar em uma thread");
     await wait("first question did not move", async () => (await count(`.thread-panel ${oldCard}`)) === 1);
@@ -561,9 +561,9 @@ async function exercise(f: Fixture, tab: Tab, size: string, delay: ReturnType<ty
   await assertSingle(card.id);
   await flat();
   await shot("01-preview-reply");
-  await click(".work-card button", "Ver pergunta");
+  await click(".task-line button", "Ver pergunta");
   await assertSingle(card.id);
-  assert.equal(await count(".work-card__question"), 0);
+  assert.equal(await count(".task-line__question"), 0);
   await flat();
 
   step("DM · answer once, reject a second answer, keep a single report");
@@ -582,7 +582,7 @@ async function exercise(f: Fixture, tab: Tab, size: string, delay: ReturnType<ty
     (await f.api(`/questions/${card.meta.questionId}/answer`, { json: { choice: "Quadrado" } })).status,
     409,
   );
-  await click(".work-card button", "Ver resultado");
+  await click(".task-line button", "Ver resultado");
   await assertSingle(done.resultMessageId);
   await flat();
   await shot("02-report");
@@ -884,7 +884,7 @@ async function exercise(f: Fixture, tab: Tab, size: string, delay: ReturnType<ty
   const stopping = f.t.drain();
   let workId: string;
   try {
-    const button = '.work-card button[aria-label="Parar: Os créditos"]';
+    const button = '.task-line button[aria-label="Parar: Os créditos"]';
     await wait("job missing its stop button", async () => f.remaining() === 0 && (await count(button)) === 1);
     const job = (await jobs()).find((w) => w.title === "Os créditos");
     assert(job);
@@ -1245,7 +1245,7 @@ async function exercise(f: Fixture, tab: Tab, size: string, delay: ReturnType<ty
   await shown(length);
   assert(
     await tab.run<boolean>(
-      `Array.from(document.querySelectorAll(".work-card__title")).some(el => el.textContent === "A duração do anúncio")`,
+      `Array.from(document.querySelectorAll(".task-line__t")).some(el => el.textContent === "A duração do anúncio")`,
     ),
     "work inside a deliberate thread has a name",
   );

@@ -37,7 +37,7 @@ describe("asking an agent to implement an issue", () => {
     expect(card.textContent).not.toContain("comment_issue");
   });
 
-  describe("where the task came from: its card, live until it ends", () => {
+  describe("where the task came from: its line, live until it ends", () => {
     const work = (over: Partial<WorkView> = {}): WorkView => ({
       id: "w1",
       agentId: ADA_ID,
@@ -107,41 +107,106 @@ describe("asking an agent to implement an issue", () => {
         { api, org: true },
       );
       await settle(3);
-      const card = document.querySelector(".work-card") as HTMLElement;
-      const press = (name: string) => act(async () => fireEvent.click(within(card).getByRole("button", { name })));
-      return { card, issue, opened, press, router };
+      const line = document.querySelector(".task-line") as HTMLElement;
+      const head = line.querySelector(".task-line__head") as HTMLElement;
+      const press = (name: string) => act(async () => fireEvent.click(within(line).getByRole("button", { name })));
+      return { line, head, issue, opened, press, router };
     }
+    /** What the line holds, and whether it is within reach. */
+    const inside = (line: HTMLElement) => {
+      const body = line.querySelector(".fold__clip") as HTMLElement;
+      return { text: body.textContent, reachable: !body.hasAttribute("inert") };
+    };
+    const buttons = (line: HTMLElement) =>
+      within(line.querySelector(".fold") as HTMLElement)
+        .getAllByRole("button")
+        .map((b) => b.textContent);
 
-    test("while it works: who took it, its last message and one way into its conversation", async () => {
-      const { card, issue, opened, press } = await taken(work());
-      expect(card.textContent).toContain(`Checkout quebra #${issue.number}`);
-      expect(card.textContent).toContain("Ada pegou esta tarefa");
-      expect(card.textContent).toContain("Trabalhando 1\u00a0h");
-      expect(card.textContent).toContain("Achei a causa no cupom.");
-      expect(within(card).queryByRole("button", { name: "Ver resultado" })).toBeNull();
+    test("closed it is one line: the task, who has it and the work's own state, nothing else in reach", async () => {
+      const { line, head, issue } = await taken(work());
+      expect(head.textContent).toBe(`#${issue.number} Checkout quebraAdaTrabalhando`);
+      expect(head.getAttribute("aria-expanded")).toBe("false");
+      expect(inside(line).reachable).toBe(false);
+    });
+
+    test("pressed, it opens under itself, and pressed again it closes; a native button, so Enter and Space press it too", async () => {
+      const { line, head } = await taken(work());
+      expect(head.tagName).toBe("BUTTON");
+      expect(head.getAttribute("aria-controls")).toBe(line.querySelector(".fold")?.id as string);
+      for (const open of [true, false]) {
+        await act(async () => fireEvent.click(head));
+        expect(head.getAttribute("aria-expanded")).toBe(String(open));
+        expect(inside(line).reachable).toBe(open);
+      }
+    });
+
+    test("while it works: how long, its last message, one way into its conversation and Stop", async () => {
+      const { line, issue, opened, press } = await taken(work());
+      expect(inside(line).text).toContain("Achei a causa no cupom.");
+      expect(inside(line).text).toContain("Começou há 1 h");
+      expect(buttons(line)).toEqual(["Abrir conversa", "Parar"]);
       await press("Abrir conversa");
       expect(opened).toEqual([[issue.number, { at: undefined }]]);
     });
 
-    test("once it ended: how it ended, its last words, and the result where it was posted", async () => {
-      const startedAt = new Date(0).toISOString();
-      const finishedAt = new Date(4_200_000).toISOString();
-      const { card, issue, opened, press } = await taken(
+    test("waiting on me: closed too, its state the one with a colour, and inside, the question itself", async () => {
+      const { line, head, issue, opened, press } = await taken(
+        work({ state: "waiting_input", question: { text: "Qual cupom?", messageId: "ask" } }),
+      );
+      expect(head.textContent).toContain("Esperando sua resposta");
+      expect(head.querySelector(".ac-chip--waiting")).toBeTruthy();
+      expect(head.getAttribute("aria-expanded")).toBe("false");
+      expect(inside(line).text).toContain("Qual cupom?");
+      expect(inside(line).text).not.toContain("Achei a causa no cupom.");
+      expect(buttons(line)).toEqual(["Abrir conversa"]);
+      await press("Abrir conversa");
+      expect(opened).toEqual([[issue.number, { at: "ask" }]]);
+    });
+
+    test("waiting on someone else: said, with no colour", async () => {
+      const { head } = await taken(
+        work({
+          state: "waiting_input",
+          question: { text: "Qual cupom?", messageId: "ask", requestedForUserId: "u-joao" },
+        }),
+      );
+      expect(head.textContent).toContain("Esperando uma resposta");
+      expect(head.querySelector(".ac-chip--waiting")).toBeNull();
+    });
+
+    test("once it ended: how long it took, its last words, and the result where it was posted", async () => {
+      const { line, head, issue, opened, press } = await taken(
         work({
           status: "done",
           state: null,
-          startedAt,
-          finishedAt,
+          startedAt: new Date(0).toISOString(),
+          finishedAt: new Date(4_200_000).toISOString(),
           resultMessageId: "report",
           result: { messageId: "report", text: "Corrigido: o cupom vazio travava o total." },
         }),
       );
-      expect(card.textContent).toContain("Pronto 1\u00a0h");
-      expect(card.textContent).toContain("Corrigido: o cupom vazio travava o total.");
-      expect(card.textContent).not.toContain("Achei a causa no cupom.");
-      expect(within(card).queryByRole("button", { name: /^Parar/ })).toBeNull();
+      expect(head.textContent).toContain("Pronto");
+      expect(inside(line).text).toContain("Terminou em 1 h 10 min");
+      expect(inside(line).text).toContain("Corrigido: o cupom vazio travava o total.");
+      expect(inside(line).text).not.toContain("Achei a causa no cupom.");
+      expect(buttons(line)).toEqual(["Ver resultado"]);
       await press("Ver resultado");
       expect(opened).toEqual([[issue.number, { at: "report" }]]);
+    });
+
+    test("stopped: said on the line, who stopped it inside", async () => {
+      const { line, head } = await taken(
+        work({
+          status: "canceled",
+          state: null,
+          finishedAt: new Date().toISOString(),
+          canceledByUserId: "u-walter",
+          lastUpdate: null,
+        }),
+      );
+      expect(head.textContent).toContain("Parado");
+      expect(inside(line).text).toContain("Walter");
+      expect(buttons(line)).toEqual(["Abrir conversa"]);
     });
 
     test("work that goes on in another conversation opens there, and its result where it was posted", async () => {
@@ -169,8 +234,9 @@ describe("asking an agent to implement an issue", () => {
     });
 
     test("before its work starts it already shows, with the task's own status", async () => {
-      const { card, issue, opened, press } = await taken(null);
-      expect(card.textContent).toContain("Em andamento");
+      const { line, head, issue, opened, press } = await taken(null);
+      expect(head.textContent).toContain("Em andamento");
+      expect(buttons(line)).toEqual(["Abrir conversa"]);
       await press("Abrir conversa");
       expect(opened).toEqual([[issue.number, { at: undefined }]]);
     });

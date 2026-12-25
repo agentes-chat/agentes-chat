@@ -17,7 +17,7 @@ const DM = `dm-${LODI_ID}`;
 const ROOT = "00000000-0000-4000-8000-0000000000f1";
 const TASK = "00000000-0000-4000-8000-0000000000f2";
 
-test("Lodi's reply carries the task it handed on as a card that opens the task's conversation (ADR 0137 §14)", async () => {
+test("Lodi's reply carries the task it handed on as a line, closed until pressed, that leads to the task's conversation (ADR 0137 §14)", async () => {
   const state = withRightHand(seedState());
   seedDm(state, { type: "agent", id: LODI_ID });
   const api = createFakeApi(state);
@@ -56,20 +56,20 @@ test("Lodi's reply carries the task it handed on as a card that opens the task's
   await act(async () => r.sockets.last().open());
   await settle(3);
 
-  const card = document.querySelector(".task-card .work-card") as HTMLElement;
-  expect(card.textContent).toContain("Ada pegou esta tarefa");
-  expect(card.textContent).toContain(`Campanha de Natal #${number}`);
-  expect(card.textContent).toContain("A fazer");
-  // The task is its card: no "created the task" receipt under it.
+  const line = document.querySelector(".task-lines .task-line") as HTMLElement;
+  const head = within(line).getByRole("button", { expanded: false });
+  expect(head.textContent).toBe(`#${number} Campanha de NatalAdaA fazer`);
+  // The task is its line: no "created the task" receipt under it.
   expect(document.querySelector(".ag-rc")).toBeNull();
-  await act(async () => fireEvent.click(within(card).getByRole("button", { name: "Abrir conversa" })));
+  await act(async () => fireEvent.click(head));
+  await act(async () => fireEvent.click(within(line).getByRole("button", { name: "Abrir conversa" })));
   await settle(6);
   // The task opens over the chat, which stays where it was.
   expect(screen().getByRole("dialog").textContent).toContain("Campanha de Natal");
   expect(r.router.state.location.pathname).toBe(`/org/${ORG_ID}/dm/agent/${LODI_ID}`);
 });
 
-describe("a task handed on whose hand-off line is here is that line, never a card too (ADR 0121, addendum of 2026-11-15)", () => {
+describe("a task handed on whose hand-off line is here is that line, never one of its own too (ADR 0121, addendum of 2026-11-15)", () => {
   const ago = (min: number) => new Date(Date.now() - min * 60_000).toISOString();
   const task = {
     issueId: TASK,
@@ -122,7 +122,7 @@ describe("a task handed on whose hand-off line is here is that line, never a car
     createdAt: ago(minutes),
     ...over,
   });
-  const cards = () => [...document.querySelectorAll(".task-card")].map((card) => card.textContent);
+  const lines = () => [...document.querySelectorAll(".task-line__head")].map((line) => line.textContent);
 
   async function dm(messages: Message[]) {
     const state = withRightHand(seedState());
@@ -135,22 +135,22 @@ describe("a task handed on whose hand-off line is here is that line, never a car
   test("the reply that handed it draws the line alone", async () => {
     await dm([reply("m-handed", "Passei para a @ada.", 1, { meta: { tasks: [task] }, handedWorks: [handed()] })]);
     expect(document.querySelectorAll(".talk-line")).toHaveLength(1);
-    expect(cards()).toEqual([]);
+    expect(lines()).toEqual([]);
   });
 
-  test("its card on an earlier message of the same run, the line under the last: still the line alone", async () => {
+  test("its task on an earlier message of the same run, the line under the last: still the line alone", async () => {
     await dm([
       reply("m-handed", "Passei para a @ada.", 2, { meta: { tasks: [task] } }),
       reply("m-last", "Te aviso quando ela terminar.", 1, { handedWorks: [handed()] }),
     ]);
     expect(document.querySelectorAll(".talk-line")).toHaveLength(1);
-    expect(cards()).toEqual([]);
+    expect(lines()).toEqual([]);
   });
 
-  test("a line that follows another task leaves this one its card", async () => {
+  test("a line that follows another task leaves this one its own", async () => {
     const other = handed({ id: "w-132", issue: { id: "00000000-0000-4000-8000-0000000000f3", number: 132 } });
     await dm([reply("m-handed", "Passei para a @ada.", 1, { meta: { tasks: [task] }, handedWorks: [other] })]);
     expect(document.querySelectorAll(".talk-line")).toHaveLength(1);
-    expect(cards()).toEqual([expect.stringContaining("Campanha de Natal #131")]);
+    expect(lines()).toEqual([expect.stringContaining("#131 Campanha de Natal")]);
   });
 });

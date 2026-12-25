@@ -7,6 +7,7 @@ import { workConversation, workFurtherUp } from "./background-work";
 import { channelEvents } from "./events";
 import { filesConversation } from "./files";
 import { groupedMessages } from "./grouped";
+import { openLine } from "./open-line";
 import { requestConversation } from "./request-sequence";
 import { said } from "./said";
 import { nameApprovalThread, realMerge, threadApproval, threadApprovalsInChannel } from "./thread-approval";
@@ -744,41 +745,25 @@ export const BackgroundWork: StoryObj = {
     play: async (context) => {
       await waitFor(
         () => {
-          checkTurn(["import"], 2);
-          checkTurn(["covers", "covers-ready"], 3);
-          checkTurn(["schedule", "recipients"], 3);
-          checkTurn(["export"], 2);
+          checkTurn(["import"], 1);
+          checkTurn(["export"], 1);
         },
         { timeout: 5000 },
       );
-      const buttons = await within(document.body).findAllByRole("button", {
+      const lines = [...document.querySelectorAll<HTMLElement>(".task-line")];
+      await expect(lines).toHaveLength(4);
+      const right = lines[0]?.querySelector(".task-line__state")?.getBoundingClientRect().right ?? Number.NaN;
+      for (const line of lines) {
+        await expect(line.querySelector(".task-line__head")).toHaveAttribute("aria-expanded", "false");
+        const state = line.querySelector(".task-line__state") as HTMLElement;
+        await expect(Math.abs(state.getBoundingClientRect().right - right)).toBeLessThanOrEqual(1);
+        await expect(state.scrollWidth).toBeLessThanOrEqual(state.clientWidth + 1);
+      }
+      await openLine('[data-message-id="schedule"]');
+      const move = await within(document.body).findAllByRole("button", {
         name: storyI18n(context).t("work.continueInThread"),
       });
-      await expect(buttons).toHaveLength(2);
-      for (const button of buttons) await expect(button.scrollWidth).toBeLessThanOrEqual(button.clientWidth + 1);
-      for (const card of document.querySelectorAll<HTMLElement>(".work-card")) {
-        const reply = card.closest("article")?.querySelector(".ac-msg__text");
-        if (!reply) throw new Error("Missing the message that started the job");
-        const words = document.createRange();
-        words.selectNodeContents(reply.querySelector("p") ?? reply);
-        const textLeft = words.getBoundingClientRect().left;
-        const stop = card.querySelector(".work-card__tools button:last-of-type")?.getBoundingClientRect();
-        if (card.dataset.tone === "working") {
-          const title = card.querySelector(".work-card__title");
-          if (!title || !stop) throw new Error("A running job needs a title and Stop");
-          const firstLine =
-            title.getBoundingClientRect().top + Number.parseFloat(getComputedStyle(title).lineHeight) / 2;
-          await expect(Math.abs(stop.top + stop.height / 2 - firstLine)).toBeLessThanOrEqual(1);
-          const edge = Number.parseFloat(getComputedStyle(card).getPropertyValue("--space-2"));
-          await expect(Math.abs(card.getBoundingClientRect().right - stop.right - edge)).toBeLessThanOrEqual(1);
-        }
-        for (const part of card.querySelectorAll<HTMLElement>(
-          ".work-card__title, .work-card__state, .work-card__update, .work-card__who, .work-card__text",
-        )) {
-          await expect(Math.abs(part.getBoundingClientRect().left - textLeft)).toBeLessThanOrEqual(1);
-          await expect(part.scrollWidth).toBeLessThanOrEqual(part.clientWidth + 1);
-        }
-      }
+      for (const button of move) await expect(button.scrollWidth).toBeLessThanOrEqual(button.clientWidth + 1);
     },
   }),
   tags: ["long-text", "phone-widths", "mid-width"],

@@ -426,7 +426,7 @@ import { useArchiveChannelWithUndo } from "@/components/entity-menus";
 import { ContactOfferRow, FeedbackOfferRow } from "@/components/FeedbackOffer";
 import { GroupCover, groupWho } from "@/components/GroupCover";
 import { InPlaceProvider } from "@/components/InPlace";
-import { HandedTaskCards, IssueTakenLine, IssueWorkCard, ViewChips } from "@/components/IssueWork";
+import { HandedTaskLines, IssueTakenLine, IssueWorkCard, ViewChips } from "@/components/IssueWork";
 import { ArrivalCard, useArrival } from "@/components/invite/Arrival";
 import { InviteOfferRow, useInviteDialog, useInviteOffer } from "@/components/invite/InviteDialog";
 import { useLeaveChannelWithUndo } from "@/components/LeaveChannelDialog";
@@ -4455,7 +4455,7 @@ const Timeline = memo(function Timeline({
     // A mission's automatic lines (the plan changed, the computer went offline, a task ended): not a voice.
     if (missionPlanChangeOf(m.meta)) return <MissionPlanChangeLine key={key} message={m} />;
     if (taskNoticeOf(m.meta)) return <TaskNoticeLine key={key} message={m} />;
-    // An agent took an issue made from this conversation: its card, live here until it ends.
+    // An agent took an issue made from this conversation: its line, live here until it ends.
     if (issueTakenOf(m.meta)) return <IssueTakenLine key={key} message={m} />;
     if (autoApproved.hidden.has(m.id)) return <Fragment key={key} />;
     const autoGroup = autoApproved.groups.get(m.id);
@@ -5872,10 +5872,9 @@ export const TimelineMessage = memo(function TimelineMessage({
   // Mount the actions and their channel, account and machine queries only on replies that carry them.
   const savedAgent = m.author.type === "agent" && !m.local;
   const changes = savedAgent && !live && m.actions?.length ? shownReceipts(m, me.user.id) : [];
-  // The face follows the last bubble, above files and reactions. A request or work update comes after the changes.
-  const laterBubble = Boolean(
-    !live && (approvalId || question || secretRequest || codingCard || m.longWork || m.meta?.routineRuns),
-  );
+  // The face follows the last bubble, above files and reactions. A request comes after the changes. A task's line is no
+  // bubble: the face stays on the words above it.
+  const laterBubble = Boolean(!live && (approvalId || question || secretRequest || codingCard));
   const reach = savedAgent ? reachOf(meta) : [];
   const offer = savedAgent ? feedbackOfferFor(meta, me.user.id) : null;
   const contact = savedAgent && contactOfferFor(meta, me.user.id);
@@ -6341,7 +6340,7 @@ export const TimelineMessage = memo(function TimelineMessage({
               )}
               {changes.length > 0 && <AgentActionReceipts message={m} list={changes} />}
               {changes.length > 0 && !laterBubble && <MessageBubbleEnd />}
-              {m.author.type === "agent" && !m.local && <HandedTaskCards message={m} />}
+              {m.author.type === "agent" && !m.local && <HandedTaskLines message={m} />}
               {m.author.type === "agent" && !m.local && <ViewChips message={m} />}
               {m.author.type === "agent" && !m.local && <TeamChecks message={m} />}
               {reach.length > 0 && <ReachLines message={m} list={reach} />}

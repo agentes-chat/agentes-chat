@@ -53028,7 +53028,7 @@
     "value": "View request"
   },
   "work.lastSaid": {
-    "value": "Last message · {{name}} · {{time}}"
+    "value": "Last message · {{time}}"
   },
   "work.openConversation": {
     "value": "Open conversation"
@@ -54873,9 +54873,6 @@
   },
   "chat.issueWork.taken": {
     "value": "{{name}} took task"
-  },
-  "chat.issueWork.took": {
-    "value": "{{name}} took this task"
   },
   "chat.issueWork.agent": {
     "value": "With {{name}}"
