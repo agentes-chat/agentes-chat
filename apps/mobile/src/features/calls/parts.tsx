@@ -6,7 +6,7 @@ import type { OfficeView } from "@agenteschat/ui/camera/office";
 import type { TFunction } from "i18next";
 import { type ReactNode, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { type StyleProp, StyleSheet, View, type ViewStyle } from "react-native";
+import { StyleSheet, View } from "react-native";
 import Animated, {
   Easing,
   FadeIn,
@@ -57,18 +57,16 @@ export function RingingFace({
   agent,
   size,
   rings = true,
-  style,
   children,
 }: {
   agent: boolean;
   size: number;
   rings?: boolean;
-  style?: StyleProp<ViewStyle>;
   children: ReactNode;
 }) {
   const still = useReducedMotion();
   return (
-    <View style={[{ width: size, height: size }, style]}>
+    <View style={{ width: size, height: size }}>
       {rings && !still ? (
         <>
           <RingOut delay={0} size={size} agent={agent} />

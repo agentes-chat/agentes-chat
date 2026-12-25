@@ -14,8 +14,8 @@ export interface WantedFace {
   key: string | null;
 }
 
-/** What an agent's face is drawn from: its look. */
-export const agentFaceKey = (look: string) => `a|${look}`;
+/** What an agent's face is drawn from: its look. `2`: its ring's drawings are saved with it, raised as those change. */
+export const agentFaceKey = (look: string) => `a2|${look}`;
 
 /** What a person's face is read from: their photo's address (a new photo has a new one). */
 export const personFaceKey = (uri: string) => `p|${uri}`;

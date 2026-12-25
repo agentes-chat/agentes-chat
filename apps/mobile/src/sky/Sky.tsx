@@ -71,15 +71,24 @@ export function RippleSky({
 }
 
 /**
- * The sign-in's sky: the home sky's glow and stars, the glow's middle on the team at `glow` (a share of the drawing's
- * height from its top), fading out from `fade` to its foot.
+ * The sky behind who stands on it, the sign-in's team or a call's caller: the home sky's glow and stars, the glow's
+ * middle on them at `glow` (a share of the drawing's height from its top), fading out from `fade` to its foot.
  */
-export function TeamSky({ glow, fade, style }: { glow: number; fade: number; style?: StyleProp<ViewStyle> }) {
+export function TeamSky({
+  glow,
+  fade,
+  color = "sky",
+  surface = "bg",
+  style,
+}: {
+  glow: number;
+  fade: number;
+} & Pick<SkyProps, "color" | "surface" | "style">) {
   const { colors } = useTheme();
   return (
     <Dither
       kind="team"
-      tones={fromSurface(colors.bg, 0.9, "sky")}
+      tones={fromSurface(colors[surface], 0.9, color)}
       pixel={4}
       fade={fade}
       extra={{ glow }}

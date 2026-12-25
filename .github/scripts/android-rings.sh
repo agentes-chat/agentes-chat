@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # A call ringing with the app closed (ADR 0298), walked on the emulator from android-screens.sh: the preview app's
 # `agentesring://` links stand for the pushes, a picture is taken of each moment, and beside it (rings.txt) what
-# Android says it is playing, vibrating and showing then.
+# Android says it is playing, vibrating and showing then. An agent rings with the face `preview/kit?page=ring` saved, a
+# link to walk before this one.
 set -uo pipefail
 out="$1"
 pkg="$2"
@@ -121,6 +122,55 @@ shot locked-silenced
 link 'miss?after=1'
 sleep 4
 shot locked-missed
+unlock
+adb shell am force-stop "$pkg"
+
+# An agent, looking around as time goes by, then still with animations removed, and a person with a photo.
+link 'start?after=6&name=Ada&kind=agent'
+lock
+sleep 8
+for i in 1 2 3 4; do
+  shot "locked-agent-$i"
+  sleep 0.7
+done
+link 'over?after=1'
+sleep 3
+unlock
+adb shell am force-stop "$pkg"
+adb shell settings put global transition_animation_scale 0
+link 'start?after=6&name=Ada&kind=agent'
+lock
+sleep 8
+shot locked-agent-still
+link 'over?after=1'
+sleep 3
+unlock
+adb shell settings put global transition_animation_scale 1
+adb shell am force-stop "$pkg"
+link 'start?after=6&name=Ana%20Lima&id=preview-agent'
+lock
+sleep 8
+shot locked-photo
+link 'over?after=1'
+sleep 3
+unlock
+adb shell am force-stop "$pkg"
+
+# The longest name in the largest text on a small phone, then the call answered there.
+adb shell wm size 720x1280
+adb shell wm density 320
+adb shell settings put system font_scale 2.0
+link 'start?after=6&name=Maximiliana%20Fernandes%20de%20Albuquerque%20Cavalcanti%20de%20Vasconcelos%20e%20Souza&workspace=Northwind%20Trading%20Company'
+lock
+sleep 8
+shot small-large-text
+tap Answer
+sleep 4
+shot small-large-text-answered
+sleep 8
+adb shell settings put system font_scale 1.0
+adb shell wm density reset
+adb shell wm size reset
 unlock
 adb shell am force-stop "$pkg"
 

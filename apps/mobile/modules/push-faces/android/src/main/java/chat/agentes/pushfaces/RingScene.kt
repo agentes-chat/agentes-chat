@@ -1,0 +1,279 @@
+package chat.agentes.pushfaces
+
+import android.content.Context
+import android.content.res.ColorStateList
+import android.graphics.Bitmap
+import android.graphics.Canvas
+import android.graphics.Color
+import android.graphics.Paint
+import android.graphics.Rect
+import android.graphics.Typeface
+import android.graphics.drawable.GradientDrawable
+import android.graphics.drawable.InsetDrawable
+import android.graphics.drawable.RippleDrawable
+import android.os.Build
+import android.text.Layout
+import android.util.TypedValue
+import android.view.Gravity
+import android.view.View
+import android.view.ViewGroup.LayoutParams.MATCH_PARENT
+import android.view.ViewGroup.LayoutParams.WRAP_CONTENT
+import android.view.WindowInsets
+import android.widget.FrameLayout
+import android.widget.ImageButton
+import android.widget.ImageView
+import android.widget.LinearLayout
+import android.widget.ScrollView
+import android.widget.TextView
+import androidx.core.graphics.ColorUtils
+import androidx.core.widget.TextViewCompat
+import chat.agentes.appperf.PixelPictures
+import kotlin.math.ceil
+import kotlin.math.exp
+import kotlin.math.floor
+import kotlin.math.min
+import kotlin.math.roundToInt
+import kotlin.math.sin
+
+/** The app's own colors on a sheet, where its ring screen stands (`sheetColors`, src/ui/palette.ts). */
+internal class RingColors(val night: Boolean) {
+  val ground = if (night) 0xFF18181B.toInt() else 0xFFF2F2F7.toInt()
+  val ink = if (night) 0xFFF1F1F3.toInt() else 0xFF0D0D0F.toInt()
+  val muted = if (night) 0xFF9D9DA4.toInt() else 0xFF64646B.toInt()
+  val danger = if (night) 0xFFF08A80.toInt() else 0xFFB42A20.toInt()
+  val outline = if (night) 0xFF7C7C80.toInt() else 0xFF86868B.toInt()
+
+  /** A mark on `ink` or on `danger`. */
+  val mark = if (night) 0xFF18181B.toInt() else 0xFFFFFFFF.toInt()
+}
+
+/**
+ * The open app's ring screen (`RingPage`, src/features/calls/RingPage.tsx) in Android's own views, the same place at the
+ * same sizes: the caller in their sky, who they are, Decline and Answer. A change there is made here too.
+ *
+ * `answered`, it is the ground of the call over the lock screen: the same face and name where they were, with the rest
+ * of the ring out of sight but keeping its room, for the app's code to draw the call's own under the name (`onWords`).
+ */
+internal class RingScene(
+  context: Context,
+  from: Sender,
+  private val colors: RingColors,
+  private val answered: Boolean,
+  private val decline: () -> Unit = {},
+  private val answer: () -> Unit = {},
+) : FrameLayout(context) {
+  /** Told where the words under the name start, from the top, in pixels. */
+  var onWords: ((Int) -> Unit)? = null
+
+  private val sky: RingSky
+  private val face: RingFace
+  private val under: View
+
+  init {
+    val art = Faces.art(context, from)
+    sky = RingSky(context, colors.ground, art?.top ?: SKY_TOP, art?.bottom ?: SKY_BOTTOM)
+    face = RingFace(
+      context,
+      art?.on(colors.night),
+      if (art == null) Faces.square(context, from, colors.night) else null,
+      rings = !answered,
+      colors.outline,
+    )
+    val incoming = context.getString(androidx.core.R.string.call_notification_incoming_text)
+    under = words(incoming, 16, 24, colors.muted)
+    val who = LinearLayout(context).apply {
+      orientation = LinearLayout.VERTICAL
+      gravity = Gravity.CENTER
+      clipChildren = false
+      clipToPadding = false
+      setPadding(dp(24), dp(24), dp(24), dp(24))
+      val side = dp(if (resources.configuration.screenHeightDp < SHORT_PHONE) FACE * 6 / 10 else FACE)
+      addView(face, LinearLayout.LayoutParams(side, side).apply { setMargins(0, dp(16), 0, dp(32)) })
+      addView(words(from.name, 28, 36, colors.ink, CHROME_MAX_SCALE).apply { typeface = Typeface.DEFAULT_BOLD })
+      addView(under, room(top = 16))
+      from.workspace?.let { addView(hidden(words(it, 16, 24, colors.muted)), room(top = 4)) }
+    }
+    hidden(under)
+    val foot = LinearLayout(context).apply {
+      setPadding(0, 0, 0, dp(32))
+      val refuse = androidx.core.R.string.call_notification_decline_action
+      val accept = androidx.core.R.string.call_notification_answer_action
+      for (half in listOf(
+        button(refuse, R.drawable.ring_call_end, colors.danger, decline),
+        button(accept, R.drawable.ring_call, colors.ink, answer),
+      )) addView(half, LinearLayout.LayoutParams(0, WRAP_CONTENT, 1f))
+    }
+    val page = LinearLayout(context).apply {
+      orientation = LinearLayout.VERTICAL
+      // A long name in the largest text on a small phone is taller than the room over the buttons.
+      val scroll = ScrollView(context).apply {
+        isFillViewport = true
+        isVerticalScrollBarEnabled = false
+        clipToPadding = false
+        clipChildren = false
+        addView(who, LayoutParams(MATCH_PARENT, WRAP_CONTENT))
+      }
+      addView(scroll, LinearLayout.LayoutParams(MATCH_PARENT, 0, 1f))
+      addView(hidden(foot), LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT))
+      setOnApplyWindowInsetsListener { view, insets ->
+        val bars = barsOf(insets)
+        view.setPadding(bars.left, bars.top, bars.right, bars.bottom)
+        insets
+      }
+    }
+    addView(sky, LayoutParams(MATCH_PARENT, MATCH_PARENT))
+    addView(page, LayoutParams(MATCH_PARENT, MATCH_PARENT))
+  }
+
+  override fun onLayout(changed: Boolean, left: Int, top: Int, right: Int, bottom: Int) {
+    super.onLayout(changed, left, top, right, bottom)
+    sky.shineAt(topOf(face) + face.height / 2)
+    onWords?.invoke(topOf(under))
+  }
+
+  private fun topOf(view: View) = Rect().also { offsetDescendantRectToMyCoords(view, it) }.top
+
+  private fun hidden(view: View) = view.apply { if (answered) visibility = View.INVISIBLE }
+
+  private fun room(top: Int) = LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT).apply { topMargin = dp(top) }
+
+  /** Whole, however long: the app's sizes, lines and weights, which on Android are the system font's. */
+  private fun words(text: String, size: Int, line: Int, color: Int, grows: Float = Float.MAX_VALUE) =
+    TextView(context).apply {
+      this.text = text
+      val metrics = resources.displayMetrics
+      val sp = min(TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_SP, size.toFloat(), metrics), size * grows * metrics.density)
+      setTextSize(TypedValue.COMPLEX_UNIT_PX, sp)
+      setTextColor(color)
+      gravity = Gravity.CENTER
+      includeFontPadding = false
+      breakStrategy = Layout.BREAK_STRATEGY_SIMPLE
+      TextViewCompat.setLineHeight(this, (sp * line / size).roundToInt())
+    }
+
+  /** The app's round control (`RoundControl`, src/features/calls/parts.tsx), pressed from 8 dp around it too. */
+  private fun button(said: Int, icon: Int, fill: Int, press: () -> Unit) =
+    LinearLayout(context).apply {
+      orientation = LinearLayout.VERTICAL
+      gravity = Gravity.CENTER_HORIZONTAL
+      val label = context.getString(said)
+      val round = ImageButton(context).apply {
+        contentDescription = label
+        setImageResource(icon)
+        imageTintList = ColorStateList.valueOf(colors.mark)
+        scaleType = ImageView.ScaleType.FIT_CENTER
+        setPadding(dp(24), dp(24), dp(24), dp(24))
+        val circle = GradientDrawable().apply {
+          shape = GradientDrawable.OVAL
+          setColor(fill)
+        }
+        val pressed = ColorStateList.valueOf(ColorUtils.setAlphaComponent(colors.mark, 0x33))
+        background = InsetDrawable(RippleDrawable(pressed, circle, null), dp(8))
+        setOnClickListener { press() }
+      }
+      addView(round, LinearLayout.LayoutParams(dp(72), dp(72)))
+      val name = words(label, 12, 16, colors.muted, CHROME_MAX_SCALE).apply {
+        letterSpacing = 0.1f / 12
+        importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
+      }
+      // 4 under the circle, whose room to press ends 8 lower.
+      addView(name, room(top = -4))
+    }
+
+  /** The room the bars and the camera's cutout take. */
+  @Suppress("DEPRECATION")
+  private fun barsOf(insets: WindowInsets): Rect =
+    if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R) {
+      with(insets) { Rect(systemWindowInsetLeft, systemWindowInsetTop, systemWindowInsetRight, systemWindowInsetBottom) }
+    } else {
+      with(insets.getInsets(WindowInsets.Type.systemBars() or WindowInsets.Type.displayCutout())) { Rect(left, top, right, bottom) }
+    }
+
+  private fun dp(n: Int) = (n * resources.displayMetrics.density).roundToInt()
+
+  private companion object {
+    /** `RING_FACE` and `SHORT_PHONE` of the app's ring screen, and its `CHROME_MAX_SCALE`. */
+    const val FACE = 120
+    const val SHORT_PHONE = 600
+    const val CHROME_MAX_SCALE = 1.3f
+
+    /** The app's own sky (`sky` in the agents' engine): a person's, and an agent's with nothing saved of it yet. */
+    const val SKY_TOP = 0xFF8CC3FF.toInt()
+    const val SKY_BOTTOM = 0xFF0063D1.toInt()
+  }
+}
+
+/**
+ * The sky the caller stands in, as the app's shader draws it (`teamField` and `fromSurface`, src/sky/math.ts), still:
+ * a glow around them and a few stars above, in cells of 4 dp, each one of seven tones by the app's dither.
+ */
+private class RingSky(context: Context, ground: Int, top: Int, bottom: Int) : View(context) {
+  private val tones = intArrayOf(
+    ground,
+    ColorUtils.blendARGB(ground, top, 0.14f * DEPTH),
+    ColorUtils.blendARGB(ground, top, 0.3f * DEPTH),
+    ColorUtils.blendARGB(ground, top, 0.5f * DEPTH),
+    ColorUtils.blendARGB(ground, bottom, 0.55f * DEPTH),
+    ColorUtils.blendARGB(top, bottom, 0.5f),
+    ColorUtils.blendARGB(top, Color.WHITE, 0.5f),
+  )
+  /** Its cells keep their edges, as large as they are drawn. */
+  private val square = Paint().apply { isFilterBitmap = false }
+  private var middle = -1
+  private var picture: Bitmap? = null
+  private val box = Rect()
+
+  /** The glow's middle, in pixels from the top. */
+  fun shineAt(y: Int) {
+    val kept = picture
+    val cell = CELL * resources.displayMetrics.density
+    val columns = ceil(width / cell).toInt()
+    val rows = ceil(height / cell).toInt()
+    if (columns < 2 || rows < 2 || (y == middle && kept?.width == columns && kept.height == rows)) return
+    middle = y
+    picture = drawn(columns, rows, y.toDouble() / height, height / resources.displayMetrics.density / 380.0)
+    invalidate()
+  }
+
+  private fun drawn(columns: Int, rows: Int, glow: Double, tall: Double): Bitmap {
+    // The glow is a share across times a share down, so no cell works out its own.
+    val across = DoubleArray(columns) { x ->
+      val u = x.toDouble() / columns
+      val dx = (u - 0.5) * 1.5
+      0.62 * exp(-dx * dx / 0.26) * (1 + 0.06 * sin(u * 5))
+    }
+    val cells = IntArray(columns * rows)
+    val last = tones.size - 1
+    for (y in 0 until rows) {
+      val v = y.toDouble() / rows
+      val dy = (v - glow) * tall * 1.8
+      val down = exp(-dy * dy / 0.26)
+      for (x in 0 until columns) {
+        var deep = across[x] * down
+        if (deep < 0.12 && v < glow - 0.2) star(x, y)?.let { deep = it }
+        val step = deep.coerceIn(0.0, 1.0) * last
+        val low = step.toInt()
+        cells[y * columns + x] = tones[if (step - low > PixelPictures.threshold(x, y)) low + 1 else low]
+      }
+    }
+    return Bitmap.createBitmap(cells, columns, rows, Bitmap.Config.ARGB_8888)
+  }
+
+  private fun star(x: Int, y: Int): Double? {
+    val noise = sin(x * 127.1 + y * 311.7) * 43758.5453
+    val part = noise - floor(noise)
+    return if (part > 0.988) 0.45 + 0.4 * sin(part * 90) else null
+  }
+
+  override fun onDraw(canvas: Canvas) {
+    val bitmap = picture ?: return canvas.drawColor(tones[0])
+    val cell = CELL * resources.displayMetrics.density
+    box.set(0, 0, (bitmap.width * cell).roundToInt(), (bitmap.height * cell).roundToInt())
+    canvas.drawBitmap(bitmap, null, box, square)
+  }
+
+  private companion object {
+    const val CELL = 4
+    const val DEPTH = 0.9f
+  }
+}
