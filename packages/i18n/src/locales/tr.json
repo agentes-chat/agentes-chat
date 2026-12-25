@@ -1106,7 +1106,7 @@
           "download": "Diğer çalışma alanının dosyasını indirin",
           "where": "Orada: Ayarlar › İçe ve dışa aktarma › Dosyayı indir.",
           "open": "{{org}} çalışma alanını yeni sekmede aç",
-          "drop": ".json dosyasını buraya bırakın"
+          "drop": "Buraya bırakın"
         },
         "lead": "Asistanınız bu bilgisayardaki {{app}} verilerini okur ve seçtiğiniz yere bir dosya yazar. Bir şey oluşturulmadan önce her şeyi kontrol edersiniz.",
         "leadCommand": "Komut, bu bilgisayardaki {{app}} verilerini okur ve seçtiğiniz yere bir dosya yazar. Bir şey oluşturulmadan önce her şeyi kontrol edersiniz.",
@@ -20977,6 +20977,7 @@
       "exportTitle": "Dışa aktar",
       "download": "Dosyayı indir",
       "holdsLine": "Wiki ve dosyaları içerir. Asla anahtar, şifre, oturum bilgisi ya da konuşma içermez.",
+      "missingFiles": "Bu dosyalar depolama alanından okunamadı, bu yüzden bu .zip dosyasında yoklar:",
       "neverLine": "Asla anahtar, şifre, oturum bilgisi ya da konuşma içermez.",
       "whatsIn": "Dosyada neler var"
     },

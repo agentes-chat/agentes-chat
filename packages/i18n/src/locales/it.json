@@ -1126,7 +1126,7 @@
           "download": "Scarica il file dell'altro spazio di lavoro",
           "where": "Lì, in Impostazioni › Importa ed esporta › Scarica il file.",
           "open": "Apri {{org}} in una nuova scheda",
-          "drop": "Trascina qui il .json"
+          "drop": "Trascinalo qui"
         },
         "lead": "Il tuo assistente legge {{app}} su questo computer e scrive un file dove scegli tu. Controlli tutto prima che venga creato qualcosa.",
         "leadCommand": "Il comando legge {{app}} su questo computer e scrive un file dove scegli tu. Controlli tutto prima che venga creato qualcosa.",
@@ -21728,6 +21728,7 @@
       "exportTitle": "Esporta",
       "download": "Scarica il file",
       "holdsLine": "Include la wiki e i file. Mai chiavi, password, accessi o conversazioni.",
+      "missingFiles": "Non è stato possibile leggere questi file dallo spazio di archiviazione, quindi non sono in questo .zip:",
       "neverLine": "Non include mai chiavi, password, accessi o conversazioni.",
       "whatsIn": "Cosa c'è nel file"
     },

@@ -1,4 +1,5 @@
 import { afterEach, expect, test } from "bun:test";
+import { StorageError } from "@agenteschat/adapters";
 import { and, eq, schema } from "@agenteschat/db";
 import {
   addChannelMember,
@@ -26,6 +27,7 @@ import {
   type MigrationBundle,
   openDm,
   parseSkillMarkdown,
+  removeMember,
   saveSkill,
   setAgentAppearance,
   setAgentSkills,
@@ -382,4 +384,53 @@ test("export zip: a page or file limited while the archive is on its way stays o
   expect(Buffer.byteLength(deep)).toBeLessThan(DRIVE_ZIP_LIMITS.folderPath + 256);
   // "drive", every folder but the last, and the file.
   expect(deep.split("/")).toHaveLength(depth + 1);
+});
+
+test("export zip: a file the storage refuses, or lost, is named inside instead of ending the archive", async () => {
+  f = await setup();
+  const { db, owner, org, artifactDeps: deps } = f;
+  const folder = await createFolder(deps, { type: "person", userId: owner.id }, org.id, {
+    name: "Reports",
+    parentId: null,
+  });
+  await fileIn("a.txt");
+  const files = [await fileIn("refused.txt", { folderId: folder.id }), await fileIn("lost.txt")];
+  await fileIn("z.txt");
+  const [refused, lost] = await Promise.all(
+    files.map(async ({ id }) => {
+      const { artifactId, blobKey } = schema.artifactVersions;
+      return (await db.select({ blobKey }).from(schema.artifactVersions).where(eq(artifactId, id)))[0]?.blobKey;
+    }),
+  );
+  const store = await deps.blobs.forConfig(org.id, null);
+  const read = async (key: string) => {
+    if (key === refused) throw new StorageError("permission", "AccessDenied", 403);
+    return key === lost ? null : store.get(key);
+  };
+  const failing = { ...store, stream: undefined, get: read };
+  const blobs = { ...deps.blobs, forConfig: async () => failing };
+
+  const zip = await unzipped(await exportEntries({ ...deps, blobs }, owner.id, org.id));
+  expect(zip.paths).toEqual(["agentes-chat.json", "drive/a.txt", "drive/z.txt", "missing-files.txt"]);
+  expect(zip.text("missing-files.txt")).toBe(
+    "Não deu para ler estes arquivos no armazenamento, então eles não estão neste .zip:\n\ndrive/Reports/refused.txt\ndrive/lost.txt\n",
+  );
+});
+
+test("export zip: ends when the person leaves the workspace, in the wiki as in the files", async () => {
+  f = await setup();
+  const { db, owner, org, artifactDeps: deps } = f;
+  const member = await addMember(db, org.id, "admin");
+  for (const title of ["First", "Second"]) {
+    await createWikiPage({ db, pubsub: f.pubsub }, { type: "person", userId: owner.id }, org.id, { title, body: "" });
+  }
+  const paths: string[] = [];
+  const read = async () => {
+    for await (const e of await exportEntries(deps, member.id, org.id)) {
+      paths.push(e.path);
+      if (e.path === "wiki/First.md") await removeMember(db, owner.id, org.id, member.id);
+    }
+  };
+  await expect(read()).rejects.toThrow(ForbiddenError);
+  expect(paths).toEqual(["agentes-chat.json", "wiki/First.md"]);
 });

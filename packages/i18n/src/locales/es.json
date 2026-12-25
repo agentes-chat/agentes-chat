@@ -1126,7 +1126,7 @@
           "download": "Descarga el archivo del otro espacio de trabajo",
           "where": "Allí, en Configuración › Importar y exportar › Descargar el archivo.",
           "open": "Abrir {{org}} en una pestaña nueva",
-          "drop": "Suelta aquí el .json"
+          "drop": "Suéltalo aquí"
         },
         "lead": "Tu asistente lee {{app}} en esta computadora y guarda un archivo donde elijas. Revisas todo antes de que se cree nada.",
         "leadCommand": "El comando lee {{app}} en esta computadora y guarda un archivo donde elijas. Revisas todo antes de que se cree nada.",
@@ -21631,6 +21631,7 @@
       "exportTitle": "Exportar",
       "download": "Descargar el archivo",
       "holdsLine": "Incluye la wiki y los archivos. Nunca claves, contraseñas, sesiones ni conversaciones.",
+      "missingFiles": "No se pudieron leer estos archivos del almacenamiento, así que no están en este .zip:",
       "neverLine": "Nunca incluye claves, contraseñas, sesiones ni conversaciones.",
       "whatsIn": "Qué hay en el archivo"
     },

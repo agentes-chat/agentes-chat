@@ -1126,7 +1126,7 @@
           "download": "Téléchargez le fichier de l'autre espace de travail",
           "where": "Là-bas, dans Paramètres › Importer et exporter › Télécharger le fichier.",
           "open": "Ouvrir {{org}} dans un nouvel onglet",
-          "drop": "Déposez le .json ici"
+          "drop": "Déposez-le ici"
         },
         "lead": "Votre assistant lit {{app}} sur cet ordinateur et écrit un fichier à l'endroit de votre choix. Vous vérifiez tout avant que rien ne soit créé.",
         "leadCommand": "La commande lit {{app}} sur cet ordinateur et écrit un fichier à l'endroit de votre choix. Vous vérifiez tout avant que rien ne soit créé.",
@@ -21705,6 +21705,7 @@
       "exportTitle": "Exporter",
       "download": "Télécharger le fichier",
       "holdsLine": "Inclut le wiki et les fichiers. Jamais de clés, mots de passe, connexions ou conversations.",
+      "missingFiles": "Ces fichiers n'ont pas pu être lus dans le stockage. Ils ne sont donc pas dans ce .zip :",
       "neverLine": "N'inclut jamais de clés, mots de passe, connexions ou conversations.",
       "whatsIn": "Ce que contient le fichier"
     },

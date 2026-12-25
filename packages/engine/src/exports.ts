@@ -1,10 +1,12 @@
 import { and, arrayContained, asc, type Database, desc, eq, inArray, isNull, ne, or, schema } from "@agenteschat/db";
+import { serverText } from "@agenteschat/i18n";
 import { EXPORT_BUNDLE_FILE } from "@agenteschat/tokens/files";
 import type { ArtifactDeps } from "./artifacts";
 import { managesAgent } from "./audience";
 import { openDrive } from "./drive-zip";
 import { type BundleRoutine, type BundleRule, IMPORT_LIMITS, type MigrationBundle, NOTE_KINDS } from "./imports";
-import { requirePermission } from "./organizations";
+import { requireActiveMembership, requirePermission } from "./organizations";
+import { personLocale } from "./requester";
 import { RIGHT_HAND } from "./right-hand";
 import { WEBHOOK_EVENT } from "./routine-hooks";
 import type { RoutineTarget } from "./routines";
@@ -294,7 +296,7 @@ export async function exportBundle(db: Database, actorId: string, orgId: string)
  * The workspace's export with its wiki and its Drive (ADR 0055; `GET …/export/zip`): `exportBundle`'s JSON, which an
  * import reads, each wiki page as Markdown and each file as it downloads alone, in their folders. Only what everyone in
  * the workspace sees: a page or a file limited to some people stays, the pages listed in `leftOut`. Each entry is read,
- * and checked again, as the archive reaches it.
+ * and checked again, as the archive reaches it. A file whose bytes can't be had is named in `missing-files.txt`.
  */
 export async function exportEntries(deps: ArtifactDeps, actorId: string, orgId: string) {
   const { db } = deps;
@@ -326,6 +328,7 @@ export async function exportEntries(deps: ArtifactDeps, actorId: string, orgId: 
     };
     const ids = await db.select({ id: wikiPages.id }).from(wikiPages).where(pages(false)).orderBy(asc(wikiPages.id));
     for (const { id } of ids) {
+      await requireActiveMembership(db, actorId, orgId);
       const [page] = await db
         .select()
         .from(wikiPages)
@@ -339,6 +342,10 @@ export async function exportEntries(deps: ArtifactDeps, actorId: string, orgId: 
       };
     }
 
-    yield* openDrive(deps, actorId, orgId, place, "drive");
+    const missing = yield* openDrive(deps, actorId, orgId, place, "drive");
+    if (missing.length > 0) {
+      const lead = serverText(await personLocale(db, actorId), "settings.import.missingFiles");
+      yield { path: "missing-files.txt", data: encoder.encode(`${[lead, "", ...missing].join("\n")}\n`) };
+    }
   })();
 }

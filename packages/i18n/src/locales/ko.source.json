@@ -2643,7 +2643,7 @@
     "value": "Open {{org}} in a new tab"
   },
   "onboarding.import.sheet.workspace.drop": {
-    "value": "Drop the .json here"
+    "value": "Drop it here"
   },
   "onboarding.import.sheet.lead": {
     "value": "Your assistant reads {{app}} on this computer and writes a file where you choose. You check everything before anything is made."
@@ -51430,6 +51430,9 @@
   },
   "settings.import.holdsLine": {
     "value": "Includes the wiki and files. Never keys, passwords, logins or conversations."
+  },
+  "settings.import.missingFiles": {
+    "value": "These files couldn't be read from storage, so they aren't in this .zip:"
   },
   "settings.import.neverLine": {
     "value": "Never includes keys, passwords, logins or conversations."

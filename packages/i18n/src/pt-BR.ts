@@ -1163,7 +1163,7 @@ export const ptBR = {
           download: "Baixe o arquivo do outro workspace",
           where: "Lá, em Configurações\u00a0›\u00a0Importar e exportar\u00a0›\u00a0Baixar o arquivo.",
           open: "Abrir {{org}} numa aba nova",
-          drop: "Solte aqui o .json",
+          drop: "Solte aqui",
         },
         lead: "O seu assistente lê o {{app}} neste computador e grava um arquivo onde você escolher. Você confere tudo antes de criar.",
         leadCommand:
@@ -22055,6 +22055,7 @@ export const ptBR = {
       exportTitle: "Exportar",
       download: "Baixar o arquivo",
       holdsLine: "Leva a wiki e os arquivos. Nunca chaves, senhas, logins nem conversas.",
+      missingFiles: "Não deu para ler estes arquivos no armazenamento, então eles não estão neste .zip:",
       neverLine: "Nunca leva chaves, senhas, logins nem conversas.",
       whatsIn: "O que vai no arquivo",
     },

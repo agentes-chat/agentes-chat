@@ -1106,7 +1106,7 @@
           "download": "Download het bestand van de andere werkruimte",
           "where": "Daar, in Instellingen › Importeren en exporteren › Het bestand downloaden.",
           "open": "{{org}} openen in een nieuw tabblad",
-          "drop": "Sleep de .json hierheen"
+          "drop": "Sleep het hierheen"
         },
         "lead": "Je assistent leest {{app}} op deze computer en schrijft een bestand waar jij kiest. Jij controleert alles voordat er iets wordt aangemaakt.",
         "leadCommand": "De opdracht leest {{app}} op deze computer en schrijft een bestand waar jij kiest. Jij controleert alles voordat er iets wordt aangemaakt.",
@@ -21115,6 +21115,7 @@
       "exportTitle": "Exporteren",
       "download": "Het bestand downloaden",
       "holdsLine": "Bevat de wiki en de bestanden. Nooit sleutels, wachtwoorden, logins of gesprekken.",
+      "missingFiles": "Deze bestanden konden niet uit de opslag worden gelezen en zitten daarom niet in deze .zip:",
       "neverLine": "Bevat nooit sleutels, wachtwoorden, logins of gesprekken.",
       "whatsIn": "Wat er in het bestand zit"
     },

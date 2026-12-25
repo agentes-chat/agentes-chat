@@ -1146,7 +1146,7 @@
           "download": "Pobierz plik z drugiej przestrzeni roboczej",
           "where": "Tam: Ustawienia › Import i eksport › Pobierz plik.",
           "open": "Otwórz {{org}} w nowej karcie",
-          "drop": "Upuść tutaj plik .json"
+          "drop": "Upuść go tutaj"
         },
         "lead": "Twój asystent odczytuje {{app}} na tym komputerze i zapisuje plik tam, gdzie wybierzesz. Sprawdzasz wszystko, zanim cokolwiek powstanie.",
         "leadCommand": "Polecenie odczytuje {{app}} na tym komputerze i zapisuje plik tam, gdzie wybierzesz. Sprawdzasz wszystko, zanim cokolwiek powstanie.",
@@ -22397,6 +22397,7 @@
       "exportTitle": "Eksport",
       "download": "Pobierz plik",
       "holdsLine": "Zawiera wiki i pliki. Nigdy kluczy, haseł, logowań ani rozmów.",
+      "missingFiles": "Nie udało się odczytać tych plików z magazynu, więc nie ma ich w tym pliku .zip:",
       "neverLine": "Nigdy nie zawiera kluczy, haseł, logowań ani rozmów.",
       "whatsIn": "Co jest w pliku"
     },

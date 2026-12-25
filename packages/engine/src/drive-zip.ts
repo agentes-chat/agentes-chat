@@ -8,7 +8,7 @@ import {
   storedArtifactFile,
 } from "./artifacts";
 import { type FolderView, listFolders } from "./drive-folders";
-import { NotFoundError, ValidationError } from "./errors";
+import { ForbiddenError, NotFoundError, ValidationError } from "./errors";
 import { artifactCol } from "./task-access";
 import { type ZipStreamEntry, zipPaths } from "./zip";
 
@@ -189,7 +189,9 @@ export async function driveZip(
 /**
  * The Drive as everyone in the workspace sees it, for its export: the files shared with all of it and those of public
  * channels, in their folders under `top`. Never one of a private channel, a direct message or a few people, even when
- * `userId` sees it. Any number of files: each is looked up, and checked, only as the archive reaches it.
+ * `userId` sees it. Any number of files: each is looked up, and checked, only as the archive reaches it. One whose bytes
+ * can't be had is left out, whatever the reason, and its path returned: it may never be readable again (a bucket whose
+ * key was revoked), and must not keep the rest in.
  */
 export async function* openDrive(
   deps: ArtifactDeps,
@@ -197,7 +199,7 @@ export async function* openDrive(
   orgId: string,
   place: Place,
   top: string,
-): AsyncGenerator<ZipStreamEntry> {
+): AsyncGenerator<ZipStreamEntry, string[]> {
   const { db } = deps;
   const children = childrenOf(await listFolders(db, { type: "person", userId }, orgId));
   // An export is never refused for a folder: what is in one too deep to extract goes in the folder around it.
@@ -215,12 +217,21 @@ export async function* openDrive(
     ),
   );
   const ids = await db.select({ id: artifacts.id }).from(artifacts).where(open).orderBy(asc(artifacts.id));
+  const missing: string[] = [];
   for (const { id } of ids) {
     const [a] = await db
       .select()
       .from(artifacts)
       .where(and(eq(artifacts.id, id), open));
-    const file = a && (await zippedFile(deps, userId, orgId, a, place, (a.folderId && paths.get(a.folderId)) || top));
+    if (!a) continue;
+    const folder = (a.folderId && paths.get(a.folderId)) || top;
+    const file = await zippedFile(deps, userId, orgId, a, place, folder).catch((error: unknown) => {
+      // The person's own access ended, not the file's: that ends the archive.
+      if (error instanceof ForbiddenError) throw error;
+      return null;
+    });
     if (file) yield file;
+    else missing.push(`${folder}/${a.title}`);
   }
+  return missing;
 }

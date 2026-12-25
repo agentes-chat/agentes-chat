@@ -1086,7 +1086,7 @@
           "download": "Unduh file dari ruang kerja lain",
           "where": "Di sana, di Pengaturan › Impor dan ekspor › Unduh file.",
           "open": "Buka {{org}} di tab baru",
-          "drop": "Letakkan .json di sini"
+          "drop": "Letakkan di sini"
         },
         "lead": "Asistenmu membaca {{app}} di komputer ini dan menulis file di tempat yang kamu pilih. Kamu memeriksa semuanya sebelum apa pun dibuat.",
         "leadCommand": "Perintah ini membaca {{app}} di komputer ini dan menulis file di tempat yang kamu pilih. Kamu memeriksa semuanya sebelum apa pun dibuat.",
@@ -20392,6 +20392,7 @@
       "exportTitle": "Ekspor",
       "download": "Unduh file",
       "holdsLine": "Menyertakan wiki dan file. Tidak pernah kunci, kata sandi, login, atau percakapan.",
+      "missingFiles": "File-file ini tidak bisa dibaca dari penyimpanan, jadi tidak ada di .zip ini:",
       "neverLine": "Tidak pernah menyertakan kunci, kata sandi, login, atau percakapan.",
       "whatsIn": "Isi file ini"
     },

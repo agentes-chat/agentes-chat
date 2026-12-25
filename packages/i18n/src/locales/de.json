@@ -1106,7 +1106,7 @@
           "download": "Lade die Datei des anderen Workspace herunter",
           "where": "Dort unter Einstellungen › Import und Export › Datei herunterladen.",
           "open": "{{org}} in einem neuen Tab öffnen",
-          "drop": "Leg die .json hier ab"
+          "drop": "Leg sie hier ab"
         },
         "lead": "Dein Assistent liest {{app}} auf diesem Computer und schreibt eine Datei an den Ort, den du wählst. Du prüfst alles, bevor etwas angelegt wird.",
         "leadCommand": "Der Befehl liest {{app}} auf diesem Computer und schreibt eine Datei an den Ort, den du wählst. Du prüfst alles, bevor etwas angelegt wird.",
@@ -21052,6 +21052,7 @@
       "exportTitle": "Export",
       "download": "Datei herunterladen",
       "holdsLine": "Enthält das Wiki und die Dateien. Nie Schlüssel, Passwörter, Anmeldungen oder Unterhaltungen.",
+      "missingFiles": "Diese Dateien konnten nicht aus dem Speicher gelesen werden und fehlen deshalb in dieser .zip:",
       "neverLine": "Enthält nie Schlüssel, Passwörter, Anmeldungen oder Unterhaltungen.",
       "whatsIn": "Was in der Datei steht"
     },
