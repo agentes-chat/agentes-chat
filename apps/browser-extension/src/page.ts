@@ -448,11 +448,9 @@ function sharedPage(takeOver: string): PageState {
       now: (el) => {
         const page = state.look ?? look();
         const entry = state.entries.get(el);
-        // Many a page makes one tab of another: what a tab is called is what it is.
-        const other = el.isConnected && entry?.kind === "tab" && page.label(el) !== entry.label;
-        if (el.isConnected && !other) return el;
-        const [one, more] = !entry ? [] : other ? page.namesakes(entry.kind, entry.label) : [drawnAgain(page, entry)];
-        if (!entry || !one || more) return;
+        if (el.isConnected && entry?.kind !== "tab") return el;
+        const one = entry && drawnAgain(page, entry);
+        if (!entry || !one) return;
         if (!state.entries.has(one)) state.entries.set(one, { ...entry, element: one });
         return one;
       },
@@ -2346,6 +2344,12 @@ function absent(state: PageState, seat: Seat, page: Look, step: Step, on: string
       keyed(over, "Escape", page);
       return waiting();
     }
+  }
+  const showed = state.seats.size > 1 ? state.inside.get(plain(label)) : undefined;
+  if (opener === undefined && showed) {
+    // Somebody else has their own there now, and what is called much the same in it is theirs.
+    const text = `${say(on)} isn't on the page now, and neither is ${say(showed.label)}, which showed it before: get back to that first, in the same call.`;
+    return missing(text, { kept: true });
   }
   if (opener === undefined) {
     const of = seriesOf(on);
