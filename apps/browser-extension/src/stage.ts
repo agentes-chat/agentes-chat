@@ -686,19 +686,17 @@ export class Stage<E extends object> {
   /**
    * Whether another agent chose something since then that this control has changed with before, or of which nobody
    * knows yet what changes with it. What takes away the thing that was selected, as a button that deletes it, selects
-   * none.
+   * none. `wrote`: who put there what it holds. What the others chose left it so: of what nobody knows yet only what
+   * that one had chosen itself may be what it is about.
    */
-  turned(actor: Actor<E>, { family, name = "" }: Piece<E>, since: number) {
+  turned(actor: Actor<E>, { family, name = "" }: Piece<E>, since: number, wrote?: { by: Actor<E>; at: number }) {
     const groups = [...this.groups.values()];
     const removes = (families: Set<string>) => groups.some(({ ends }) => [...families].some((one) => ends.has(one)));
-    return groups.some(
-      ({ last, families, areas, shown }) =>
-        !!last &&
-        last.actor !== actor &&
-        last.at > since &&
-        !families.has(family) &&
-        (shown.has(name) || (!areas.size && !removes(families))),
-    );
+    return groups.some(({ last, families, areas, shown }) => {
+      if (!last || last.actor === actor || last.at <= since || families.has(family)) return false;
+      if (shown.has(name)) return true;
+      return !areas.size && !removes(families) && (!wrote || (last.actor === wrote.by && last.at < wrote.at));
+    });
   }
   /** It wanted this one, which is on already: it is there too. */
   joins(actor: Actor<E>, piece: Piece<E>) {

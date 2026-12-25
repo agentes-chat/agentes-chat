@@ -320,8 +320,8 @@ type PageState = {
   inside: Map<string, Entry>;
   /** What opens each control the page keeps in a closed part. Null: more than one does. */
   closed: Map<string, Entry | null>;
-  /** Who wrote in each field last, and when. */
-  wrote: WeakMap<HTMLElement, { seat: Seat; at: number }>;
+  /** Who wrote in each field last, when and what. */
+  wrote: WeakMap<HTMLElement, { seat: Seat; at: number; text?: string }>;
   /** How to know a control that was clicked, or that was on, after the page drew it again. */
   entries: WeakMap<HTMLElement, Entry>;
   drawings: Drawings<Seat>;
@@ -2004,9 +2004,8 @@ function weigh(state: PageState, seat: Seat, page: Look, step: Step, task: Act, 
       return success(name, { needs: { ref, ...(risk ? { risk } : {}), ...(link ? { link } : {}) } });
     }
   }
-  // More goes in it whatever others wrote there, unless they selected something else that it is of.
-  const changed = does.action === "add" ? stage.turned(actor, piece, seat.looked) : text !== undefined;
-  const other = changed && !(text && holdsJust(el, text)) ? movedOn(state, seat, page, piece) : undefined;
+  const changes = does.action === "add" || (text !== undefined && !(text && holdsJust(el, text)));
+  const other = changes ? movedOn(state, seat, page, piece, does.action === "add") : undefined;
   if (other) return reject(other);
   // Somebody else is about to give it the same.
   if (text !== undefined && !step.list) {
@@ -2237,7 +2236,7 @@ function wrote(state: PageState, seat: Seat, page: Look, el: HTMLElement, text?:
   if (seat.over?.entry.element === el) seat.over = undefined;
   const now = performance.now();
   state.stage.writes(el, now);
-  state.wrote.set(el, { seat, at: now });
+  state.wrote.set(el, { seat, at: now, text });
   if (text === undefined) seat.puts.delete(el);
   else seat.puts.set(el, { text });
 }
@@ -2699,9 +2698,9 @@ function holdsJust(el: HTMLElement, text: string) {
 /**
  * In a shared tab the page may stand on what somebody else selected since this agent looked: a field that holds other
  * words than it saw is no longer the one it means. Said once, so it can still write there if it does. A field a
- * colleague wrote in, with nothing selected since, is one for everybody, as a playhead.
+ * colleague wrote in, with nothing selected that it may be of, is one for everybody, as a playhead.
  */
-function movedOn(state: PageState, seat: Seat, page: Look, piece: Piece<HTMLElement>): string | undefined {
+function movedOn(state: PageState, seat: Seat, page: Look, piece: Piece<HTMLElement>, adds: boolean) {
   const { el } = piece;
   const { stage, wrote } = state;
   const name = `${page.kind(el)} ${page.label(el)}`;
@@ -2709,13 +2708,16 @@ function movedOn(state: PageState, seat: Seat, page: Look, piece: Piece<HTMLElem
   const drawn = [...seat.saw].find(([old, was]) => was.name === name && !old.isConnected && mayBe(el, old));
   const [saw, now] = [(seat.saw.get(el) ?? drawn?.[1])?.holds, page.holds(el)];
   if (saw === undefined || saw === now || state.seats.size < 2) return;
-  const turned = stage.turned(seat.actor, piece, seat.looked);
+  const last = wrote.get(el);
+  const theirs = last && last.seat !== seat && last.at > seat.looked;
+  const put = theirs && last.text !== undefined && holdsJust(el, last.text);
+  const turned = stage.turned(seat.actor, piece, seat.looked, put ? { by: last.seat.actor, at: last.at } : undefined);
+  // More goes in it whatever others wrote there, unless they selected something else that it is of.
+  if (adds && !turned) return;
   if (isText(el) && saw && !turned) {
     seat.saw.clear();
     return `${say(page.label(el))} holds other words than when you looked, and set would take them away. Nothing was written. Use add to put yours at its end, or replace to change just the words you mean.`;
   }
-  const last = wrote.get(el);
-  const theirs = last && last.seat !== seat && last.at > seat.looked;
   if (stage.isShared(piece) || (theirs && !turned)) return;
   seat.saw.clear();
   const own = stage.own(seat.actor);

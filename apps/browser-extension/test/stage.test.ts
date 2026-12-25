@@ -1043,6 +1043,30 @@ test("a field a colleague wrote in is guarded only when something it changes wit
   expect(stage.turned(theo, piece(title), 500)).toBe(false);
 });
 
+test("what a field holds is about what its writer had chosen, not about what others opened meanwhile", () => {
+  // What a click on a cut changes nobody can tell: it shows nothing.
+  const [cut, other] = tabs(["Corte 1", "Corte 2"].map((n) => ({ name: `button ${n}`, on: false }))) as [El, El];
+  const cursor: El = { name: "text Cursor", holds: "0" };
+  const { agent, stage, click, pass, piece } = page(cut, other, cursor);
+  const [mel, nina, otto] = [agent(), agent(), agent()];
+  const turned = (wrote?: { by: Actor<El>; at: number }) => stage.turned(mel, piece(cursor), 50, wrote);
+  pass(100);
+  click(otto, cut);
+  expect(turned()).toBe(true);
+  // Before the click or after it, what stands there is what she put there.
+  expect([turned({ by: nina, at: 60 }), turned({ by: nina, at: 200 })]).toEqual([false, false]);
+  // What he wrote before he chose that is about something else. After it, it may be about that.
+  expect([turned({ by: otto, at: 60 }), turned({ by: otto, at: 200 })]).toEqual([false, true]);
+});
+
+test("a field that changes with what somebody selected is that one's, whoever wrote in it", () => {
+  const { agent, stage, click, pass, piece, waves, title } = editor();
+  const [mel, nina, otto] = [agent(), agent(), agent()];
+  pass(100);
+  click(otto, waves);
+  expect(stage.turned(mel, piece(title), 50, { by: nina, at: 200 })).toBe(true);
+});
+
 test("a click that only takes away what was selected chose nothing that a field could be about", () => {
   const [clip, other, name] = [
     { name: "button Select clip beach.mp4", on: false },

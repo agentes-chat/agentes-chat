@@ -240,6 +240,22 @@ try {
     marks,
   );
 
+  // The time cursor is for them all, also while somebody opens a menu that nobody knows anything of yet.
+  const sets = [2, "set Cursor = 12\npress Enter"] as const;
+  const opens = [3, "click Corte 1"] as const;
+  for (const order of [
+    [sets, opens],
+    [opens, sets],
+  ]) {
+    await page.reload();
+    await Promise.all([1, 2, 3].map((i) => ask(i, "read")));
+    for (const [i, script] of order) await ask(i, script);
+    const after = await ask(1, "set Cursor = 3\npress Enter\nclick Adicionar título");
+    show("one cursor for all", after);
+    assert(!after.isError, after.content);
+    assert.equal((await studio()).items.at(-1)?.from, 3);
+  }
+
   // The whole video, all five at once, each at its own pace: what one of them selects is taken by the next one's click.
   await page.reload();
   await Promise.all(crew.map((i) => ask(i, "read")));

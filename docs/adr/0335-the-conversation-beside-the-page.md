@@ -216,7 +216,8 @@ In an editor of pictures, videos or slides, where an agent is means more than a 
   then on. A panel that comes late is waited for, and one that a colleague turned is turned back for any control in it.
 - What says how the selected thing is set is told apart from what is one for everybody, as a playhead or a search is, by
   what clicks on other things did to it. Nobody waits for one of those. An agent that needs it for its next step sets it
-  again when a colleague moved it in between.
+  again when a colleague moved it in between. That it holds what a colleague wrote stops nobody, unless that colleague
+  had selected something by then that it may be of.
 - An open menu is its agent's: a click that would close it waits for the choice, 6 seconds at most.
 - Turns are fair. Whoever has waited longer goes first, one that has had its turn gives way between two things, and what
   was got back for a step stays until that step is made.
