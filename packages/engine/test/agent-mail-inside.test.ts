@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, test } from "bun:test";
-import { and, desc, eq, schema } from "@agenteschat/db";
+import { and, desc, eq, schema, sql } from "@agenteschat/db";
 import {
   type ApprovalsLevel,
   addRunStep,
@@ -17,6 +17,7 @@ import {
   postPersonMessage,
   removeMember,
   runAuthorityById,
+  setAgentEmailSpam,
   setAgentMailServer,
   strangerMail,
   type ToolContext,
@@ -430,6 +431,20 @@ describe("once it may hold something from inside, its answer waits for a person,
       await w.f.db.update(agentRuns).set({ status: "done" });
       return next(rui, { from: "lia@example.net" });
     },
+    "an answer that left for another outsider with no request, before steps were marked": async () => {
+      const rui = await stranger({ from: "rui@example.net", cc: ["lia@example.net"] });
+      await lookedInside(rui.ctx);
+      await reply(rui.ctx, rui.id);
+      await decided(rui.ctx, "mail_own_reply");
+      // As an older server left it: a yes to the read was enough, and no step says what it holds.
+      await w.f.db.update(agentMailItems).set({ approvalId: null }).where(eq(agentMailItems.direction, "out"));
+      await w.f.db
+        .update(agentRunSteps)
+        .set({ data: sql`${agentRunSteps.data} - 'nothingInside'` })
+        .where(eq(agentRunSteps.runId, rui.ctx.runId));
+      await allDone();
+      return next(rui, { from: "lia@example.net" });
+    },
     "an answer a chat sent another outsider of its conversation, at never": async () => {
       const rui = await stranger({ from: "rui@example.net", cc: ["lia@example.net"] });
       await setLevel("never");
@@ -587,6 +602,48 @@ describe("a run that holds nothing from inside", () => {
     await allDone();
     const last = await next(first, { from: ana, cc: [rui, lia] });
     await expectAsked(last.ctx, last.id);
+  });
+
+  test("what a run may have read of a member's still counts once a person moved it to Spam", async () => {
+    await world();
+    const [ana, rui] = [w.f.owner.email, "rui@example.net"];
+    const bia = await addMember(w.f.db, w.f.org.id, "member", "bia");
+    await w.f.db.update(schema.users).set({ emailVerified: true });
+    const first = await stranger({ from: rui, cc: [ana] });
+    await allDone();
+    const hers = await next(first, { from: ana, cc: [rui] });
+    const mail = { itemId: hers.id, messageId: hers.ctx.triggerMessageId ?? "", conversation: "" };
+    const holds = () => holdsInside(w.f.db, hers.ctx, mail);
+    expect(await holds()).toBe(false);
+    const aside = await next(first, { from: bia.email, text: WIKI });
+    expect(aside.item.threadId).not.toBe(first.item.threadId);
+    expect(await holds()).toBe(true);
+    const at = { orgId: w.f.org.id, agentId: w.f.agent.id, threadId: aside.item.threadId ?? "" };
+    await setAgentEmailSpam(w.f, w.f.owner.id, at, true);
+    expect(await holds()).toBe(true);
+  });
+
+  test("a yes to an answer that holds something sends nothing once its email went to Spam, back or not", async () => {
+    await world();
+    const { ctx, id, item } = await stranger();
+    await lookedInside(ctx);
+    await expectAsked(ctx, id);
+    const card = await cardOf(ctx.runId, "mail_own_reply");
+    await decideApproval(w.f, w.f.owner.id, w.f.org.id, card.id, { decision: "approve", read: true });
+    const approved = await cardOf(ctx.runId, "mail_own_reply");
+    expect(approved.status).toBe("approved");
+    const at = { orgId: w.f.org.id, agentId: w.f.agent.id, threadId: item.threadId ?? "" };
+    for (const on of [true, false]) {
+      await setAgentEmailSpam(w.f, w.f.owner.id, at, on);
+      await w.f.tools?.executeApproved(ctx, approved);
+      expect(w.ms.sent).toEqual([]);
+    }
+    // The run that has it now holds nothing of what the first one read, so its plain answer leaves by itself.
+    const [now] = await w.f.db.select().from(agentMailItems).where(eq(agentMailItems.id, id));
+    expect(now?.runId).not.toBe(ctx.runId);
+    await w.drain();
+    expect(JSON.stringify(w.f.provider.calls)).not.toContain(WIKI);
+    expect(await reply(await w.contextOf(now?.runId), id)).toMatchObject(leaves);
   });
 
   test("a bare yes to what it asked keeps it so; being told of another run's request doesn't", async () => {

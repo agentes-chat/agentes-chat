@@ -58,6 +58,7 @@ import type {
   AgentDatabase,
   AgentDetail,
   AgentEmailConversation,
+  AgentEmailFilter,
   AgentEmailPage,
   AgentEmailSettings,
   AgentForYou,
@@ -369,6 +370,8 @@ const viewSession = (session: string) => ({ headers: { authorization: `Bearer ${
 const othersQuery = (options?: { others?: boolean }) => (options?.others ? "?others=1" : "");
 /** The most agents one `POST …/agent-setup` takes (the server's `SETUP_AGENTS_MAX`). */
 const SETUP_AGENTS_PER_CALL = 200;
+/** Pages of an agent's email looked through, on a server older than its folders, for one with anything of the folder. */
+const OLDER_PAGES = 10;
 
 /** The server's health: 200 while it serves, 503 while it drains or its database is down. */
 export const HEALTH_PATH = "/api/health";
@@ -426,6 +429,16 @@ export function createHttpApi(options: TransportOptions = {}): HttpApi {
       return await run();
     } catch (error) {
       if (error instanceof ApiError && error.status === status) return null;
+      throw error;
+    }
+  };
+  // Every category this build has words for (`all=2`). A server from before that number refuses it: what it knows then.
+  const noticePrefs = async (orgId: string, init?: Parameters<typeof request>[1]): Promise<NoticePrefs> => {
+    const ask = (all: 1 | 2) => request<NoticePrefs>(`${org(orgId)}/notification-prefs?all=${all}`, init);
+    try {
+      return await ask(2);
+    } catch (error) {
+      if (error instanceof ApiError && error.status === 400) return ask(1);
       throw error;
     }
   };
@@ -610,12 +623,50 @@ export function createHttpApi(options: TransportOptions = {}): HttpApi {
       restart: (orgId, agentId) => request<void>(`${org(orgId)}/agents/${enc(agentId)}/browser/restart`, { json: {} }),
     },
     agentEmail: {
-      list: (orgId, agentId, { filter, q, cursor } = {}) =>
-        request<AgentEmailPage>(`${org(orgId)}/agents/${enc(agentId)}/email`, {
-          query: { ...(filter ? { filter } : {}), ...(q ? { q } : {}), ...(cursor ? { cursor } : {}) },
-        }),
+      list: async (orgId, agentId, { filter, q, cursor } = {}) => {
+        const ask = (filter?: AgentEmailFilter, after = cursor) =>
+          request<AgentEmailPage>(`${org(orgId)}/agents/${enc(agentId)}/email`, {
+            query: { ...(filter ? { filter } : {}), ...(q ? { q } : {}), ...(after ? { cursor: after } : {}) },
+          });
+        try {
+          return await ask(filter);
+        } catch (error) {
+          // A server older than these folders, as for the minutes of an update: what it has of them, never an error.
+          const older = error instanceof ApiError && error.status === 400 && error.params?.field === "filter";
+          if (!older || (filter !== "inbox" && filter !== "sent")) throw error;
+          const its = (page: AgentEmailPage) =>
+            page.threads.filter((row) => (filter === "sent" ? row.lastIsOurs : row.state !== "held"));
+          let page = await ask();
+          const counts = { ...page.counts, all: page.threads.length };
+          // An empty page would say there is nothing at all.
+          for (let n = 1; n < OLDER_PAGES && its(page).length === 0 && page.nextCursor; n++)
+            page = await ask(undefined, page.nextCursor);
+          return { ...page, counts, threads: its(page) };
+        }
+      },
       thread: (orgId, agentId, threadId) =>
         request<AgentEmailConversation>(`${org(orgId)}/agents/${enc(agentId)}/email/threads/${enc(threadId)}`),
+      markRead: (orgId, agentId, threadId, read, asOf) =>
+        request<void>(
+          `${org(orgId)}/agents/${enc(agentId)}/email/threads/${enc(threadId)}/read`,
+          read ? { json: { asOf } } : { method: "DELETE" },
+        ),
+      markAllRead: (orgId, agentId, asOf) =>
+        request<void>(`${org(orgId)}/agents/${enc(agentId)}/email/read`, { json: { asOf } }),
+      setSpam: (orgId, agentId, threadId, spam) =>
+        request<AgentEmailConversation>(
+          `${org(orgId)}/agents/${enc(agentId)}/email/threads/${enc(threadId)}/spam`,
+          spam ? { json: {} } : { method: "DELETE" },
+        ),
+      heldText: (orgId, agentId, threadId, itemId) =>
+        request<{ text: string }>(
+          `${org(orgId)}/agents/${enc(agentId)}/email/threads/${enc(threadId)}/items/${enc(itemId)}/text`,
+        ),
+      release: (orgId, agentId, threadId, itemId) =>
+        request<AgentEmailConversation>(
+          `${org(orgId)}/agents/${enc(agentId)}/email/threads/${enc(threadId)}/items/${enc(itemId)}/release`,
+          { json: {} },
+        ),
       settings: (orgId, agentId) => request<AgentEmailSettings>(`${org(orgId)}/agents/${enc(agentId)}/email/settings`),
       update: (orgId, agentId, input) =>
         request<AgentEmailSettings>(`${org(orgId)}/agents/${enc(agentId)}/email/settings`, {
@@ -2425,9 +2476,8 @@ export function createHttpApi(options: TransportOptions = {}): HttpApi {
         request<{ ids: string[] }>(`${org(orgId)}/notifications/read-all`, { json: filter ? { filter } : {} }),
       doneAll: (orgId, filter) =>
         request<{ ids: string[] }>(`${org(orgId)}/notifications/done-all`, { json: filter ? { filter } : {} }),
-      prefs: (orgId) => request<NoticePrefs>(`${org(orgId)}/notification-prefs?all=1`),
-      setPref: (orgId, category, on) =>
-        request<NoticePrefs>(`${org(orgId)}/notification-prefs?all=1`, { method: "PUT", json: { category, on } }),
+      prefs: (orgId) => noticePrefs(orgId),
+      setPref: (orgId, category, on) => noticePrefs(orgId, { method: "PUT", json: { category, on } }),
       askAdmins: (orgId, ask) => request<{ sent: number }>(`${org(orgId)}/admin-asks`, { json: ask }),
       talkAsks: (orgId, channelId) => request<{ asks: TalkAsk[] }>(`${org(orgId)}/channels/${channelId}/talk-asks`),
       askToTalk: (orgId, input) => request<TalkAsk>(`${org(orgId)}/talk-asks`, { json: input }),

@@ -1400,6 +1400,21 @@ export function useUnarchiveAgent(orgId: string) {
   });
 }
 
+/** Archived agents back in the team, one after the other (`changeEach`): each one's routines resume with it. */
+export function useUnarchiveAgents(orgId: string) {
+  const api = useApi();
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (agentIds: readonly string[]) => changeEach(agentIds, (id) => api.agents.unarchive(orgId, id)),
+    onSettled: () =>
+      Promise.all(
+        [keys.formerAgents(orgId), keys.agents(orgId), keys.team(orgId)].map((queryKey) =>
+          qc.invalidateQueries({ queryKey }),
+        ),
+      ),
+  });
+}
+
 /** The team screen: refetched every 30 s and on focus, so new consultations show up. */
 export const useTeam = (orgId: string) => {
   const api = useApi();
@@ -3779,6 +3794,8 @@ export function cacheApproval(qc: ReturnType<typeof useQueryClient>, orgId: stri
   if (approval.routineId) void qc.invalidateQueries({ queryKey: keys.routines(orgId) });
   // One in a thread is in the Threads entry's red count: decided elsewhere, nothing is posted there to refresh it.
   if (approval.threadId) void qc.invalidateQueries({ queryKey: keys.unreadThreads(orgId) });
+  // An agent's email says what waits for the person: any request may be about one.
+  readList(qc, `${orgId}:email`, { queryKey: keys.agentsEmail(orgId) });
 }
 
 /**
@@ -4079,11 +4096,13 @@ export function useConnectWithKey(orgId: string) {
       personal?: boolean;
       serverUrl?: string;
     }) => api.connectors.connectWithKey(orgId, input),
-    // A new connection is every agent's: their access trees change too, and so do the repositories GitHub reaches.
+    // A new connection is every agent's: their access trees change too, so do the repositories GitHub reaches and what
+    // a Telegram routine lacks.
     onSuccess: () =>
       Promise.all([
         qc.invalidateQueries({ queryKey: keys.connections(orgId) }),
         qc.invalidateQueries({ queryKey: keys.access(orgId) }),
+        qc.invalidateQueries({ queryKey: keys.routines(orgId) }),
         qc.invalidateQueries({ queryKey: keys.githubRepos(orgId) }),
       ]),
   });
@@ -4395,6 +4414,7 @@ export function useDisconnect(orgId: string) {
       void qc.invalidateQueries({ queryKey: keys.githubRepos(orgId) });
       // GitHub through the app alone goes with its installations.
       void qc.invalidateQueries({ queryKey: keys.githubApp(orgId) });
+      void qc.invalidateQueries({ queryKey: keys.routines(orgId) });
       // Agents lose the scopes of that connection.
       void qc.invalidateQueries({ predicate: (q) => q.queryKey[0] === "org" && q.queryKey[4] === "scopes" });
     },
@@ -4520,17 +4540,32 @@ export function useSetAgentMail(orgId: string) {
 
 // ── Management (phase 4) ────────────────────────────────────────────────────
 
-export const useOverview = (orgId: string) => {
+// A usage read refreshes while its screen is visible, and on return once it is stale. The usage overview and the plan
+// usage add up the whole period's calls on every read, so they go five minutes apart; the others, one.
+const usageRefresh = (everyMs: number) => ({
+  refetchInterval: everyMs,
+  refetchIntervalInBackground: false,
+  refetchOnWindowFocus: true,
+});
+const USAGE_REFRESH_MS = 60_000;
+const HEAVY_USAGE_REFRESH_MS = 5 * 60_000;
+
+export const useOverview = (orgId: string, refresh = false) => {
   const api = useApi();
-  return useQuery({ queryKey: keys.overview(orgId), queryFn: () => api.orgs.overview(orgId), staleTime: 30_000 });
+  return useQuery({
+    queryKey: keys.overview(orgId),
+    queryFn: () => api.orgs.overview(orgId),
+    staleTime: 30_000,
+    ...(refresh ? usageRefresh(USAGE_REFRESH_MS) : {}),
+  });
 };
 
 /**
  * Whether the workspace bills per use (`workspaceUsesApi`): only then a screen shows a budget, the API per agent or
  * what the API cost. False while loading, so a workspace on plans alone never shows a budget that then leaves.
  */
-export function useWorkspaceUsesApi(orgId: string) {
-  const overview = useOverview(orgId).data;
+export function useWorkspaceUsesApi(orgId: string, refresh = false) {
+  const overview = useOverview(orgId, refresh).data;
   const agents = useAgents(orgId).data ?? [];
   const ai = useAiStatus(orgId).data;
   return workspaceUsesApi(agents, ai, overview?.budgetUsedPercent ?? 0);
@@ -5170,9 +5205,14 @@ export function useDenyJoinRequest(orgId: string) {
   });
 }
 
-export const useUsageReport = (orgId: string, enabled = true) => {
+export const useUsageReport = (orgId: string, enabled = true, refresh = false) => {
   const api = useApi();
-  return useQuery({ queryKey: keys.usageReport(orgId), queryFn: () => api.orgs.usageReport(orgId), enabled });
+  return useQuery({
+    queryKey: keys.usageReport(orgId),
+    queryFn: () => api.orgs.usageReport(orgId),
+    enabled,
+    ...(refresh ? usageRefresh(USAGE_REFRESH_MS) : {}),
+  });
 };
 
 /** The workspace's Composio calls this month (Uso, and Conectores past 80%). */
@@ -5215,9 +5255,14 @@ export function useAuditRow(orgId: string, id: string): AuditRow | null {
 }
 
 /** Configurações › Uso: every plan account by computer and the API per agent (ADR 0063). */
-export const usePlanUsage = (orgId: string, enabled = true) => {
+export const usePlanUsage = (orgId: string, enabled = true, refresh = false) => {
   const api = useApi();
-  return useQuery({ queryKey: keys.planUsage(orgId), queryFn: () => api.orgs.planUsage(orgId), enabled });
+  return useQuery({
+    queryKey: keys.planUsage(orgId),
+    queryFn: () => api.orgs.planUsage(orgId),
+    enabled,
+    ...(refresh ? usageRefresh(HEAVY_USAGE_REFRESH_MS) : {}),
+  });
 };
 
 /**
@@ -5228,11 +5273,13 @@ export const useUsageOverview = (
   orgId: string,
   period: UsageOverviewPeriod = "month",
   account: string | null = null,
+  refresh = false,
 ) => {
   const api = useApi();
   return useQuery({
     queryKey: keys.usageOverview(orgId, period, account),
     queryFn: () => api.orgs.usageOverview(orgId, period, account, browserTimezone()),
+    ...(refresh ? usageRefresh(HEAVY_USAGE_REFRESH_MS) : {}),
     // Another period or account keeps the last one's numbers on screen until its own come.
     placeholderData: (previous) => previous,
   });
@@ -6155,8 +6202,12 @@ export const useCustomServers = (orgId: string, enabled = true, { others = false
   });
 };
 
-/** A personal account's agent IDs also live on the connection lists, including the one Lodi's receipt reads. */
+/**
+ * A personal account's agent IDs also live on the connection lists, including the one Lodi's receipt reads, and a
+ * Telegram routine says whether its agent reads the bot.
+ */
 export function refreshConnectionUsers(qc: QueryClient, orgId: string) {
+  void qc.invalidateQueries({ queryKey: keys.routines(orgId) });
   void qc.invalidateQueries({ queryKey: keys.connections(orgId) });
   void qc.invalidateQueries({ queryKey: keys.customServers(orgId) });
 }
@@ -6320,27 +6371,31 @@ export function useMemoryAction(orgId: string, agentId: string) {
 }
 
 /**
- * Archives (or restores) many of an agent's memories, a few at a time: the ones that changed, the ones that didn't and
- * the first reason.
+ * The same change on many things, `atOnce` together: the ones that changed, the ones that didn't and the first reason.
+ * It never throws, so a refusal among them is the caller's to say.
  */
+async function changeEach(ids: readonly string[], change: (id: string) => Promise<unknown>, atOnce = 1) {
+  const done: string[] = [];
+  const failed: string[] = [];
+  let error: unknown;
+  for (let i = 0; i < ids.length; i += atOnce) {
+    const batch = ids.slice(i, i + atOnce);
+    const results = await Promise.allSettled(batch.map(change));
+    for (const [k, r] of results.entries()) {
+      (r.status === "fulfilled" ? done : failed).push(batch[k] as string);
+      if (r.status === "rejected") error ??= r.reason;
+    }
+  }
+  return { done, failed, error };
+}
+
+/** Archives (or restores) many of an agent's memories, a few at a time (`changeEach`). */
 export function useArchiveMemories(orgId: string, agentId: string) {
   const api = useApi();
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: async ({ ids, archived }: { ids: readonly string[]; archived: boolean }) => {
-      const done: string[] = [];
-      const failed: string[] = [];
-      let error: unknown;
-      for (let i = 0; i < ids.length; i += 10) {
-        const batch = ids.slice(i, i + 10);
-        const results = await Promise.allSettled(batch.map((id) => api.memory.setArchived(orgId, id, archived)));
-        for (const [k, r] of results.entries()) {
-          (r.status === "fulfilled" ? done : failed).push(batch[k] as string);
-          if (r.status === "rejected") error ??= r.reason;
-        }
-      }
-      return { done, failed, error };
-    },
+    mutationFn: ({ ids, archived }: { ids: readonly string[]; archived: boolean }) =>
+      changeEach(ids, (id) => api.memory.setArchived(orgId, id, archived), 10),
     onSettled: () =>
       Promise.all(
         [keys.memory(orgId, agentId), keys.orgMemories(orgId), keys.teamMemories(orgId)].map((queryKey) =>
@@ -7720,6 +7775,20 @@ export function useRoutineAction(orgId: string) {
       void qc.invalidateQueries({ queryKey: keys.routines(orgId) });
       void qc.invalidateQueries({ queryKey: keys.calendar(orgId) });
     },
+  });
+}
+
+/** Many routines paused, resumed or deleted, one after the other (`changeEach`). */
+export function useRoutinesBulk(orgId: string) {
+  const api = useApi();
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: ({ ids, to }: { ids: readonly string[]; to: "paused" | "resumed" | "deleted" }) =>
+      changeEach(ids, (id) =>
+        to === "deleted" ? api.routines.remove(orgId, id) : api.routines.setActive(orgId, id, to === "resumed"),
+      ),
+    onSettled: () =>
+      Promise.all([keys.routines(orgId), keys.calendar(orgId)].map((queryKey) => qc.invalidateQueries({ queryKey }))),
   });
 }
 

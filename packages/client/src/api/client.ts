@@ -2301,11 +2301,11 @@ export interface ApiClient {
       slug: string,
       access: Partial<WikiAccess> & Pick<WikiAccess, "audience">,
     ): Promise<WikiPage>;
-    /** A folder's audience, and the closest limited folder above it. */
+    /** A folder's audience, the closest limited folder above it and the agent that wrote most of its pages. */
     folderAudience(
       orgId: string,
       folder: string,
-    ): Promise<{ own: WikiFolderAudience | null; above: WikiFolderAudience | null }>;
+    ): Promise<{ own: WikiFolderAudience | null; above: WikiFolderAudience | null; writerAgentId?: string | null }>;
     /** Reaches the pages in it and its subfolders, and the pages that land in it later. */
     setFolderAudience(orgId: string, folder: string, access: WikiAccess): Promise<{ folder: string; pages: number }>;
     /** To the trash (restored from the Lixeira for 30 days). */
@@ -2789,8 +2789,24 @@ export interface ApiClient {
       agentId: string,
       query?: { filter?: AgentEmailFilter; q?: string; cursor?: string },
     ): Promise<AgentEmailPage>;
-    /** 404 `agent_mail.thread_not_found`. */
+    /** 404 `agent_mail.thread_not_found`. Reading it doesn't mark it read. */
     thread(orgId: string, agentId: string, threadId: string): Promise<AgentEmailConversation>;
+    /** Read or unread, for me alone. `asOf`: of the answer it was read in; what came after stays unread. */
+    markRead(orgId: string, agentId: string, threadId: string, read: boolean, asOf?: string): Promise<void>;
+    /** The whole inbox, for me alone. */
+    markAllRead(orgId: string, agentId: string, asOf?: string): Promise<void>;
+    /**
+     * `true`: what came in it goes to Spam, and so does later email from who wrote it. `false` undoes that, and leaves
+     * alone what was held for another reason.
+     */
+    setSpam(orgId: string, agentId: string, threadId: string, spam: boolean): Promise<AgentEmailConversation>;
+    /** The text of an email held as spam, asked for by a person. 410 `agent_mail.held_gone`. */
+    heldText(orgId: string, agentId: string, threadId: string, itemId: string): Promise<{ text: string }>;
+    /**
+     * "Not spam": out of Spam, for the agent to read and answer. One that is out already answers the same. 409 `agent_mail.still_held` (the mail service holds it
+     * all the same), `agent_mail.release_off` (the agent takes no email now); 410 `agent_mail.held_gone`.
+     */
+    release(orgId: string, agentId: string, threadId: string, itemId: string): Promise<AgentEmailConversation>;
     settings(orgId: string, agentId: string): Promise<AgentEmailSettings>;
     /** 422 `agent_mail.rule` (`params.entry`: the one that is neither an address nor a domain); nothing is saved. */
     update(orgId: string, agentId: string, input: AgentEmailInput): Promise<AgentEmailSettings>;
