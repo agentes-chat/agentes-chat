@@ -71,6 +71,15 @@ describe("a file as its own small page", () => {
     ]);
   });
 
+  test("a list of tasks: what is done and what isn't, by their marks", () => {
+    const markdown = "- [x] Bastidores\n- [ ] A fita que mais saiu\n- [sic] como veio\n";
+    expect(read(pageOf("x", { kind: "document", markdown }))).toEqual([
+      "✓ Bastidores",
+      "○ A fita que mais saiu",
+      "• [sic] como veio",
+    ]);
+  });
+
   test("a document says it is whole only when the page holds all of it", () => {
     const blocks = [{ type: "paragraph" as const, runs: words("Olá") }];
     const at = (preview: { count: number; chars: number }) =>

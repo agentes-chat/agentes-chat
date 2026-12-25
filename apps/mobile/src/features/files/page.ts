@@ -121,6 +121,9 @@ function sheetGrid(preview: SheetPreview): PageGrid {
   };
 }
 
+/** A task's box, as Markdown writes it at the start of an item: "[ ] ", "[x] ". */
+const TASK_BOX = /^\[([ xX])\]\s+/;
+
 /** A document's first blocks as the page's lines; blocks with nothing to show take no room. */
 function linesOf(blocks: readonly DocBlock[]): PageLine[] {
   const out: PageLine[] = [];
@@ -156,7 +159,9 @@ function linesOf(blocks: readonly DocBlock[]): PageLine[] {
       const level = block.level ?? 0;
       counts.length = level + 1;
       counts[level] = block.list === "ordered" ? (counts[level] ?? 0) + 1 : 0;
-      out.push({ kind: "item", mark: block.list === "ordered" ? `${counts[level]}.` : "•", level, text });
+      const box = TASK_BOX.exec(text);
+      const mark = box ? (box[1] === " " ? "○" : "✓") : block.list === "ordered" ? `${counts[level]}.` : "•";
+      out.push({ kind: "item", mark, level, text: box ? text.slice(box[0].length) : text });
     } else out.push({ kind: "text", text });
   }
   return out;
