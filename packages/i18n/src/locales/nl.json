@@ -4280,7 +4280,7 @@
     "asksOne": "{{name}} heeft je goedkeuring nodig: {{subject}}",
     "asks_one": "{{name}} heeft je goedkeuring nodig bij {{count}} e-mail",
     "asks_other": "{{name}} heeft je goedkeuring nodig bij {{count}} e-mails",
-    "asksAnswer": "{{name}} heeft een vraag voor je: {{subject}}",
+    "asksAnswer": "{{name}} heeft een vraag over de e-mail “{{subject}}”",
     "asksAny_one": "{{name}} heeft je nodig bij {{count}} e-mail",
     "asksAny_other": "{{name}} heeft je nodig bij {{count}} e-mails",
     "sentTo": "Aan: {{name}}",

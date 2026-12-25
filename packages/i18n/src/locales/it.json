@@ -4442,7 +4442,7 @@
     "asks_one": "{{name}} ha bisogno della tua approvazione su {{count}} email",
     "asks_many": "{{name}} ha bisogno della tua approvazione su {{count}} email",
     "asks_other": "{{name}} ha bisogno della tua approvazione su {{count}} email",
-    "asksAnswer": "{{name}} ha una domanda per te: {{subject}}",
+    "asksAnswer": "{{name}} ha una domanda sull'email “{{subject}}”",
     "asksAny_one": "{{name}} ha bisogno di te per {{count}} email",
     "asksAny_many": "{{name}} ha bisogno di te per {{count}} email",
     "asksAny_other": "{{name}} ha bisogno di te per {{count}} email",

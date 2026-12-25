@@ -4660,7 +4660,7 @@ export const ptBR = {
     asksOne: "{{name}} precisa da sua aprovação: {{subject}}",
     asks_one: "{{name}} precisa da sua aprovação em {{count}} e-mail",
     asks_other: "{{name}} precisa da sua aprovação em {{count}} e-mails",
-    asksAnswer: "{{name}} tem uma pergunta para você: {{subject}}",
+    asksAnswer: "{{name}} tem uma pergunta sobre o e-mail “{{subject}}”",
     asksAny_one: "{{name}} precisa de você em {{count}} e-mail",
     asksAny_other: "{{name}} precisa de você em {{count}} e-mails",
     sentTo: "Para: {{name}}",

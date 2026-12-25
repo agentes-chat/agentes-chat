@@ -4114,7 +4114,7 @@
     "unread": "Belum dibaca",
     "asksOne": "{{name}} butuh persetujuanmu: {{subject}}",
     "asks_other": "{{name}} butuh persetujuanmu untuk {{count}} email",
-    "asksAnswer": "{{name}} punya pertanyaan untukmu: {{subject}}",
+    "asksAnswer": "{{name}} punya pertanyaan tentang email “{{subject}}”",
     "asksAny_other": "{{name}} membutuhkanmu untuk {{count}} email",
     "sentTo": "Kepada: {{name}}",
     "notFound": {

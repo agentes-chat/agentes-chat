@@ -257,7 +257,7 @@ describe("its email", () => {
       mail.question = question;
       mail.threads.set(ADA_ID, [thread({ state: "waiting", mine: true })]);
     });
-    await press("Ada has a question for you: \u2068Quote for 40 desk chairs\u2069");
+    await press("Ada has a question about the email “\u2068Quote for 40 desk chairs\u2069”");
     expect(phone.opened.at(-1)).toBe(chatHref("dm-ada", null, "m-ask"));
     await show(<AgentEmailThreadScreen id={ADA_ID} thread="th-1" folder="inbox" />, {
       server: withMail((mail) => {

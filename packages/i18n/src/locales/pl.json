@@ -4597,7 +4597,7 @@
     "asks_few": "{{name}} potrzebuje twojej zgody w sprawie {{count}} e-maili",
     "asks_many": "{{name}} potrzebuje twojej zgody w sprawie {{count}} e-maili",
     "asks_other": "{{name}} potrzebuje twojej zgody w sprawie {{count}} e-maila",
-    "asksAnswer": "{{name}} ma do ciebie pytanie: {{subject}}",
+    "asksAnswer": "{{name}} ma pytanie o e-mail „{{subject}}”",
     "asksAny_one": "{{name}} potrzebuje cię w sprawie {{count}} e-maila",
     "asksAny_few": "{{name}} potrzebuje cię w sprawie {{count}} e-maili",
     "asksAny_many": "{{name}} potrzebuje cię w sprawie {{count}} e-maili",

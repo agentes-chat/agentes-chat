@@ -422,7 +422,9 @@ test("a question the agent asks for an email is said as one, and leads to its ca
   const at = (link: HTMLElement) => new URL((link as HTMLAnchorElement).href);
   await open(TAB, { change: ask });
   const line = at(
-    screen().getByRole("link", { name: /Ada has a question for you: .*Can we move the demo to Thursday\?/ }),
+    screen().getByRole("link", {
+      name: /^Ada has a question about the email “.*Can we move the demo to Thursday\?.*”$/,
+    }),
   );
   expect(line.pathname).toEndWith("/dm-ada");
   expect(line.searchParams.get("m")).toBe("m-ask");

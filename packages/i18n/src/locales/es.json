@@ -4428,7 +4428,7 @@
     "asks_one": "{{name}} necesita tu aprobación en {{count}} correo",
     "asks_many": "{{name}} necesita tu aprobación en {{count}} correos",
     "asks_other": "{{name}} necesita tu aprobación en {{count}} correos",
-    "asksAnswer": "{{name}} tiene una pregunta para ti: {{subject}}",
+    "asksAnswer": "{{name}} tiene una pregunta sobre el correo “{{subject}}”",
     "asksAny_one": "{{name}} te necesita en {{count}} correo",
     "asksAny_many": "{{name}} te necesita en {{count}} correos",
     "asksAny_other": "{{name}} te necesita en {{count}} correos",

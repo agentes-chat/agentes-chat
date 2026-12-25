@@ -4258,7 +4258,7 @@
     "asksOne": "{{name}} onayınızı bekliyor: {{subject}}",
     "asks_one": "{{name}} {{count}} e-posta için onayınızı bekliyor",
     "asks_other": "{{name}} {{count}} e-posta için onayınızı bekliyor",
-    "asksAnswer": "{{name}} size bir soru soruyor: {{subject}}",
+    "asksAnswer": "{{name}} “{{subject}}” e-postası hakkında bir soru soruyor",
     "asksAny_one": "{{name}} {{count}} e-posta için sizi bekliyor",
     "asksAny_other": "{{name}} {{count}} e-posta için sizi bekliyor",
     "sentTo": "Alıcı: {{name}}",

@@ -4433,7 +4433,7 @@
     "asks_one": "{{name}} a besoin de votre approbation sur {{count}} e-mail",
     "asks_many": "{{name}} a besoin de votre approbation sur {{count}} e-mails",
     "asks_other": "{{name}} a besoin de votre approbation sur {{count}} e-mails",
-    "asksAnswer": "{{name}} a une question pour vous : {{subject}}",
+    "asksAnswer": "{{name}} a une question sur l'e-mail « {{subject}} »",
     "asksAny_one": "{{name}} a besoin de vous pour {{count}} e-mail",
     "asksAny_many": "{{name}} a besoin de vous pour {{count}} e-mails",
     "asksAny_other": "{{name}} a besoin de vous pour {{count}} e-mails",

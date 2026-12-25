@@ -4944,8 +4944,11 @@ export const en = {
     /** The same with two or more. */
     asks_one: "{{name}} needs your approval on {{count}} email",
     asks_other: "{{name}} needs your approval on {{count}} emails",
-    /** The same line when the agent asked the person something about the only email, and with several, some of them asked. */
-    asksAnswer: "{{name}} has a question for you: {{subject}}",
+    /**
+     * The same line when the agent asked the person something about the only email, whose subject is a stranger's words
+     * and never the question, and with several, some of them asked.
+     */
+    asksAnswer: "{{name}} has a question about the email “{{subject}}”",
     asksAny_one: "{{name}} needs you on {{count}} email",
     asksAny_other: "{{name}} needs you on {{count}} emails",
     /** A row in Sent: who the email went to. {{name}}: a name or an address. */

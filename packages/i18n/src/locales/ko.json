@@ -4096,7 +4096,7 @@
     "unread": "읽지 않음",
     "asksOne": "{{name}}이(가) 내 승인을 기다려요: {{subject}}",
     "asks_other": "이메일 {{count}}개에 {{name}}이(가) 내 승인을 기다려요",
-    "asksAnswer": "{{name}}이(가) 물어볼 것이 있어요: {{subject}}",
+    "asksAnswer": "“{{subject}}” 이메일에 대해 {{name}}이(가) 물어볼 것이 있어요",
     "asksAny_other": "이메일 {{count}}개에 {{name}}이(가) 나를 기다려요",
     "sentTo": "받는 사람: {{name}}",
     "notFound": {

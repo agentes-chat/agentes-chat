@@ -10429,7 +10429,7 @@
     }
   },
   "agentEmail.asksAnswer": {
-    "value": "{{name}} has a question for you: {{subject}}"
+    "value": "{{name}} has a question about the email “{{subject}}”"
   },
   "agentEmail.asksAny": {
     "value": {

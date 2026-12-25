@@ -4098,7 +4098,7 @@
     "unread": "未読",
     "asksOne": "{{name}}があなたの承認を待っています：{{subject}}",
     "asks_other": "{{count}}件のメールで{{name}}があなたの承認を待っています",
-    "asksAnswer": "{{name}}からあなたに質問があります: {{subject}}",
+    "asksAnswer": "メール「{{subject}}」について{{name}}から質問があります",
     "asksAny_other": "{{count}}件のメールで{{name}}があなたを待っています",
     "sentTo": "宛先：{{name}}",
     "notFound": {
