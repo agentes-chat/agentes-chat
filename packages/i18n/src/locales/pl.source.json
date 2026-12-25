@@ -13185,13 +13185,19 @@
     "value": "Everyone in this conversation, people and agents"
   },
   "mentions.offer": {
-    "value": "{{name}} isn't in the channel and won't see the mention."
+    "value": "{{name}} isn't in the channel."
   },
   "mentions.add": {
     "value": "Add to channel"
   },
   "mentions.dismiss": {
     "value": "Not now"
+  },
+  "mentions.askOnce": {
+    "value": "Ask once"
+  },
+  "mentions.askOnceOn": {
+    "value": "{{name}} will answer this message only."
   },
   "mentions.added": {
     "value": "{{name}} joined the channel."
@@ -44993,6 +44999,12 @@
   },
   "errors.said.noAiYet": {
     "value": "There's still no AI connected."
+  },
+  "errors.said.noSummaryAi": {
+    "value": "Summing up chats needs an API key. An admin can add one in the workspace settings."
+  },
+  "errors.said.nothingToSumUp": {
+    "value": "There's nothing to sum up here."
   },
   "errors.said.filePurged": {
     "value": "This file was deleted more than 30 days ago and can't come back."

@@ -1370,6 +1370,8 @@ export interface ApiClient {
         attachments?: string[];
         /** Sent from the thread panel ("Responder"), with `threadId`: the thread gets `openedByReplyAt`. */
         openThread?: boolean;
+        /** Agents `body` names that aren't in the channel, to answer this one message without joining it. */
+        askOnce?: string[];
         /** "Parar e mandar": an agent working here stops its current step and reads this now. */
         steer?: "now";
         /**
@@ -1394,6 +1396,12 @@ export interface ApiClient {
     unreact(orgId: string, messageId: string, reaction: string): Promise<ReactionCount[]>;
     /** Corrects an agent's reply: it becomes a lesson for that agent. */
     correct(orgId: string, messageId: string, body: string): Promise<void>;
+    /**
+     * The conversation, or one thread of it, summed up for me alone: nothing is posted or stored. `text` is Markdown;
+     * `agentId` is the agent to show it from (null: none here I may talk to). 409 `summary.no_model` (its
+     * `params.agentId` is that agent, to ask them instead) or `summary.nothing`; 5 a minute.
+     */
+    summary(orgId: string, channelId: string, threadId?: string): Promise<{ text: string; agentId: string | null }>;
     /**
      * "Responder agora" once an AI is connected: the agent answers what it couldn't. `messageId` is its
      * no-AI card or the person's message. 409 `ai.still_missing` while there's still no AI.
