@@ -905,6 +905,11 @@ export function createConnectorToolSource(
       const fileArg = DRIVE_FILE_ARG[slug ?? ""];
       const media = composio && postMediaArgs(composio.way, slug);
       const postFiles = media ? [...media, ...composioFileArgs(tool.inputSchema)] : [];
+      // A sensitive tool never runs without approval, whatever is stored.
+      const sensitive = access === "approval" || row.sensitive || asks || COMPOSIO_ANY_ACTION.has(tool.name);
+      // A step that holds a post makes the workspace's files public, so with one it asks whatever its level, unless a
+      // person of the workspace set that level.
+      const holdsPost = media !== null && row.confirmedAt === null;
       const built: ToolDefinition = {
         name: exposedToolName(prefix, tool.name),
         description: cutText(`[${named}] ${row.label}: ${said}`, 1024),
@@ -919,27 +924,27 @@ export function createConnectorToolSource(
         service: preset,
         serviceIcon: connection.icon ?? undefined,
         toolPrefix: prefix,
-        // A sensitive tool never runs without approval, whatever is stored.
-        sensitive: access === "approval" || row.sensitive || asks || COMPOSIO_ANY_ACTION.has(tool.name),
+        sensitive: sensitive || holdsPost,
         // Its exact call may be approved ahead, except a tool that runs whatever its input says.
         ahead: !COMPOSIO_ANY_ACTION.has(tool.name),
         ...(slug && SCHEDULED_POSTS.has(slug) ? { posts: true as const } : {}),
-        // Not where a person of the workspace set this step to ask: their choice stands.
-        ...(composio && media && deps.askedMeansApproved && row.confirmedAt === null
+        ...(composio && holdsPost
           ? {
-              asksNobody: (input: Record<string, unknown>) =>
-                askedToPost(deps.judge, ctx, {
+              asksNobody: (input: Record<string, unknown>) => {
+                const files = postFiles.flatMap((arg) => driveIdsOf(input[arg]));
+                if (!sensitive && files.length === 0) return true;
+                if (!deps.askedMeansApproved) return false;
+                // With two accounts of the network in reach, which one it is counts too.
+                const several = run.connections.filter((c) => presetForServer(c.serverUrl)?.id === preset).length > 1;
+                return askedToPost(deps.judge, ctx, {
                   connectionId: connection.id,
-                  // With two accounts of the network in reach, which one it is counts too.
-                  app:
-                    run.connections.filter((c) => presetForServer(c.serverUrl)?.id === preset).length > 1
-                      ? named
-                      : composio.preset.label,
+                  app: several ? named : composio.preset.label,
                   action: tool.name,
                   input,
-                  files: postFiles.flatMap((arg) => driveIdsOf(input[arg])),
+                  files,
                   fileArgs: postFiles,
-                }),
+                });
+              },
             }
           : {}),
         external: true, // whatever the server returns is third-party text

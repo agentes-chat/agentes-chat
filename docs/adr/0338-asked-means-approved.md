@@ -41,6 +41,7 @@ If they asked for it, it gets done. A card opens only for what they didn't say.
    "ok" to the last one is no yes to an older one), the files' names and the post. Never a page, a tool's result, the
    agent's reason or anyone else's words. It passes at 0.8. No answer in 5 seconds, an error, no model, or more than
    8,000 characters of words (never cut: a "wait" could be in the part left out) opens the card.
+   A step that asked nobody before, a carousel's, asks the same way once it takes the workspace's files.
 4. **The question sits on the step that shows the post**, not on the one that publishes it, which carries only an id.
    So where a card is needed there is one, and it shows the text and the files.
 5. **Setting a post for later asks only where posting it now would** (`SCHEDULED_POSTS`), and only when the person who

@@ -524,11 +524,17 @@ describe("a post the person asked for", () => {
       sent.map(async (l) => (await openConnectorMedia({ ...f.artifactDeps, secret: SECRET }, tokenOf(l)))?.filename),
     );
     expect(names).toEqual(["1.jpg", "2.jpg"]);
-    // Ids of containers say nothing of whose pictures they hold.
-    const heard = w.heard().length;
-    card(await call(w, ctx, CAROUSEL, { caption: "Two loaves.", children: ["c-1", "c-2"] }));
+    expect(w.heard()).toEqual([expect.objectContaining({ file_names: ["1.jpg", "2.jpg"] })]);
+    // An id of a container says nothing of whose picture it holds.
     card(await call(w, ctx, CAROUSEL, { caption: "More.", child_image_urls: [a.id], children: ["c-1"] }));
-    expect(w.heard()).toHaveLength(heard);
+    expect(w.heard()).toHaveLength(1);
+    // With no file of the workspace in it, this step asks nobody, as any plain write.
+    done(await call(w, await runOn((await say("hi")).id), CAROUSEL, { caption: "Two.", children: ["c-1", "c-2"] }));
+    await f.close();
+    // With files, and nobody asking for the post, it does.
+    const quiet = await world({ sure: 0 });
+    const theirs = await file("3.jpg");
+    card(await call(quiet, await asks("look at this"), CAROUSEL, { caption: "Two.", child_image_urls: [theirs.id] }));
   });
 
   test("a link keeps to the version the file had when it was made", async () => {
