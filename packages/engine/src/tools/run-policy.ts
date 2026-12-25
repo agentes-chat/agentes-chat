@@ -179,6 +179,34 @@ const SELF_WORK = new Set(["work_in_background", "post_update", "steer_work", "s
  */
 const MAIL_SELF = new Set([...SELF_WORK, "request_approval", "withdraw_request"]);
 
+/**
+ * What wakes the agent later, in a run of its own, to go on: the end of work it started, or a person's answer to its
+ * card. Not a card the person's click finishes (`propose_agent`).
+ */
+const COMES_BACK = new Set([
+  "ask_agent",
+  "tell_agent",
+  "follow_up",
+  "work_in_background",
+  "start_task",
+  "start_coding_task",
+  "send_coding_message",
+  "write_to_coding_session",
+  "generate_video",
+  "request_folder_access",
+  "ask_choices",
+  "offer_answers",
+  "show_block",
+  "start_poll",
+  "suggest_code_session",
+  "offer_connect_app",
+  "offer_install_skill",
+  "offer_proxy",
+  "propose_mission",
+]);
+export const comesBackLater = (tool: PolicyTool): boolean =>
+  !tool.connectionId && COMES_BACK.has(codingToolBaseName(tool.name));
+
 /** What a routine may use of `HERE`: its own resume, woken where it reports (`deliverNoticeToRun`). */
 const ROUTINE_RESUME = new Set(["follow_up", "cancel_follow_up"]);
 
@@ -329,6 +357,8 @@ const MISSION = new Set([
  * agent that always asks adds no approval in front of them.
  */
 const ASKS_ITSELF = new Set([
+  // As every agent has it (`toolKind`): the right hand's whole catalog has a scope, and asks.
+  "workspace_action",
   "request_secret",
   "request_permission",
   "request_settings_change",
@@ -445,6 +475,8 @@ export function toolKind(tool: PolicyTool): ToolKind {
   if (isOwnMail(tool)) return { kind: OWN_MAIL_READS.has(tool.name) ? "read" : tool.sensitive ? "external" : "here" };
   if (tool.name === "hand_off") return { kind: "hand_off" };
   if (tool.name === "update_widget" && tool.scope === "") return { kind: "widget" };
+  // Making a department, as every agent has it: like its own settings, never what a routine or what it read asks for.
+  if (tool.name === "workspace_action" && tool.scope === "") return { kind: "elsewhere" };
   if (tool.name === "pass") return { kind: "pass" };
   if (
     tool.name === "set_status" ||
@@ -787,8 +819,13 @@ export function widgetUpFront(tool: PolicyTool): boolean {
   return tool.name === "web_search" || tool.name === "web_fetch" || (tool.name === "run_code" && runsCode(tool));
 }
 
-/** Where an approval asked while nobody watched comes from (`approvals.origin`): the card and notification say so. */
-export type ApprovalOrigin = { kind: "routine"; routineId: string; routineName: string } | { kind: "unattended" };
+/**
+ * Where an approval asked while nobody watched comes from (`approvals.origin`): the card and notification say so. Not
+ * where an email is behind it (`mail`): they show that email.
+ */
+export type ApprovalOrigin =
+  | { kind: "routine"; routineId: string; routineName: string }
+  | { kind: "unattended"; mail?: true };
 
 /** Approvals asked while nobody watched say so (`approvals.origin`); null when a person was behind the run. */
 export function approvalOrigin(authority: RunAuthority): ApprovalOrigin | null {
@@ -796,7 +833,7 @@ export function approvalOrigin(authority: RunAuthority): ApprovalOrigin | null {
   if (authority.kind === "routine" && authority.brief) {
     return { kind: "routine", routineId: authority.brief.routineId, routineName: authority.brief.name };
   }
-  return { kind: "unattended" };
+  return { kind: "unattended", ...(mailFed(authority) ? { mail: true } : {}) };
 }
 
 // ── The required reason ("why") ──────────────────────────────────────────────

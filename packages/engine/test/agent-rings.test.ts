@@ -327,6 +327,10 @@ test("words nobody typed to the agent call nobody, and nothing is left: forwarde
   const words = "ring me about the audit";
   const say = (more: { askedWords?: string } = {}) => call(run, caio, { askedWords: words, ...more });
   expect(await say()).toEqual(refused);
+  await writes(caio, caio.dm.id, "Ring me about the audit? no", {
+    choiceReply: { answers: [{ question: "Ring me about the audit?", answer: "no" }] },
+  });
+  expect(await say()).toEqual(refused);
   await writes(caio, caio.dm.id, "Ring me about the audit", { readOutside: true });
   await writes(dora, f.general.id, "Ring me about the audit");
   await post(caio.dm.id, {
@@ -670,6 +674,26 @@ test("call_person tells the agent what who it works for closed, so it can't ring
   expect(said).toContain("Only they can take that back, with Undo on the line about your call of December 14, 2026");
   await closeAgentCall(calls, xia.id, f.org.id, id, false);
   expect(await told(xia)).toBe(before);
+});
+
+test("closed while the agent sets off: whoever else asked still hears only that it can't be now", async () => {
+  const ana = await person("ana-between");
+  const bo = await person("bo-asks");
+  const reason = "Payments failing since 14:10";
+  const id = callId(await urgent(ana, { reason }));
+  await rang({ called: true, callId: id }, ana);
+  later(DAY);
+  const { createCall } = voice;
+  voice.createCall = async (...room) => {
+    await closeAgentCall(calls, ana.id, f.org.id, id, true);
+    return createCall.apply(voice, room);
+  };
+  const run = await runOn(await writes(bo, bo.dm.id, "Call ana-between about the payments"));
+  expect(await call(run, ana, { reason, askedWords: "call ana-between about the payments" })).toEqual({
+    called: false,
+    why: "not_now",
+    left: true,
+  });
 });
 
 test("a call they answered and ended in a word leaves one quiet line, with why it rang and the way to close it", async () => {

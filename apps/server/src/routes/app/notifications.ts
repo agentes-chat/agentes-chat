@@ -47,7 +47,8 @@ export const NotificationSource = z.object({
     .optional()
     .openapi({ description: "`change_request`: the proposal to decide (`POST …/proposals/{id}/accept`)." }),
   action: z.string().optional().openapi({
-    description: "`change_request` of a right hand's card (`messageId`, `GET …/action-cards/{messageId}`): its action.",
+    description:
+      "`change_request` of a right hand's card (`messageId`, `GET …/action-cards/{messageId}`): its action. `team_proposal`, `connect_app` and `install_skill` are answered on the card in the conversation; `label` is the app or the skill, `latest.agents` how many agents.",
   }),
   screen: z.enum(SCREEN_KINDS).optional(),
   agentId: z
@@ -137,6 +138,11 @@ const Notification = z
         .int()
         .optional()
         .openapi({ description: "`computer_down`, `computer_back`: the runs that waited for the computer." }),
+      agents: z
+        .number()
+        .int()
+        .optional()
+        .openapi({ description: "`change_request` of a team's card: how many agents it proposes." }),
       calls: z.number().int().optional().openapi({
         description: "`computer_down`, `computer_back`: the webhook calls its agents' routines took meanwhile.",
       }),
@@ -155,8 +161,27 @@ const Notification = z
         .openapi({ description: "`run_failed`: every run the row stands for, failed for one cause close together." }),
       plan: z.string().optional().openapi({
         description:
-          "`run_failed` on a computer brain: the plan's name its cause names; `plan_lent`, `plan_model_dropped`: the plan's.",
+          "`run_failed` on a computer brain: the plan's name its cause names; `plan_lent`, `plan_model_dropped`, `plan_near_limit`, `routine_waiting_plan`: the plan's.",
       }),
+      resetsAt: z.string().optional().openapi({
+        description:
+          "`routine_waiting_plan`, `plan_near_limit`: when the plan's limit resets (ISO), when the plan said.",
+      }),
+      provider: z
+        .string()
+        .optional()
+        .openapi({ description: "`plan_near_limit`: its coding plan's id, else its CLI's (`zai`, `claude_code`)." }),
+      window: z.string().optional().openapi({
+        description:
+          "`plan_near_limit`: the limit almost full (`seven_day`, `seven_day_opus`, `seven_day_sonnet`, `monthly`).",
+      }),
+      percent: z.number().optional().openapi({
+        description: "`usage_limit`: the share of the person's limit used; `plan_near_limit`: of the plan's.",
+      }),
+      routineIds: z
+        .array(z.string())
+        .optional()
+        .openapi({ description: "`routine_waiting_plan`: the routines that wait, which `count` counts." }),
       nowModel: z.string().optional().openapi({
         description: "`plan_model_dropped`: the model the agent's turns run now (`title`: the one that left).",
       }),

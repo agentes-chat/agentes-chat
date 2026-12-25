@@ -1,23 +1,20 @@
 import { afterEach, describe, expect, mock, test } from "bun:test";
 import { ApiError } from "@agenteschat/client";
 import { FakePeer, fakeSfuServer } from "@agenteschat/client/calls/testing";
+import { FakeSocket } from "../../../web/test/fake-socket";
 import type { CallsApi } from "../../src/features/calls/routes";
-import { settle, show, until, words } from "../render";
+import { ORG_ID, settle, show, until, words } from "../render";
 
 /**
  * What a person taken out of a call reads, through the phone's own room (`room-sfu.ts` and the client's `sfu.ts`) with
  * core refusing its next step: only the phone's WebRTC and the server are stand-ins.
  */
 
-mock.module("../../src/features/calls/audio-route", () => ({
-  startCallAudioSession: async () => undefined,
-  stopCallAudioSession: async () => undefined,
-  routeToSpeaker: async () => undefined,
-}));
 mock.module("../../src/features/calls/call-service", () => ({
   startCallService: () => undefined,
   stopCallService: () => undefined,
   onCallHangUp: () => undefined,
+  onCallMute: () => undefined,
 }));
 mock.module("expo-audio", () => ({
   setAudioModeAsync: async () => undefined,
@@ -39,10 +36,29 @@ mock.module("@livekit/react-native-webrtc", () => ({
     getUserMedia: async () => ({ getAudioTracks: () => [{ id: "my-mic", kind: "audio", enabled: true, stop() {} }] }),
   },
 }));
+mock.module(require.resolve("@livekit/react-native"), () => ({
+  AndroidAudioTypePresets: { communication: {} },
+  setupIOSAudioManagement: () => undefined,
+  AudioSession: {
+    configureAudio: async () => undefined,
+    setAppleAudioConfiguration: async () => undefined,
+    startAudioSession: async () => undefined,
+    stopAudioSession: async () => undefined,
+  },
+}));
 let api: CallsApi;
 mock.module("../../src/features/calls/api", () => ({ callsApiOf: () => api }));
 const { callNow, forgetCall, joinCall, leaveCall, setMic } = await import("../../src/features/calls/session");
 const { CallScreen } = await import("../../src/features/calls/CallScreen");
+const { placeKey } = await import("../../src/lib/server");
+/** The call's own live connection. */
+let line: FakeSocket | null = null;
+globalThis.WebSocket = class extends FakeSocket {
+  constructor(url: string) {
+    super(url);
+    line = this;
+  }
+} as unknown as typeof WebSocket;
 
 afterEach(async () => {
   await leaveCall();
@@ -81,22 +97,15 @@ async function inCall(guest: boolean) {
     leave: async () => undefined,
     available: async () => ({ available: true }),
   } as unknown as CallsApi;
-  const heard = new Set<(event: { type: string }) => void>();
   await joinCall({
+    place: placeKey(),
     calls: api,
-    orgId: "org",
+    orgId: ORG_ID,
     callId: "call",
     channelId: "channel",
     meId: "me",
     guest,
     join: { kind: "sfu", iceServers: [], expiresAt: new Date(Date.now() + 3_600_000).toISOString() },
-    realtime: {
-      onUserEvent: (listener) => {
-        heard.add(listener);
-        return () => void heard.delete(listener);
-      },
-      subscribe: () => () => undefined,
-    },
   });
   expect(callNow()?.status).toBe("connected");
   return {
@@ -115,8 +124,9 @@ async function inCall(guest: boolean) {
       mine = "none";
     },
     told: (reason: string) => {
-      for (const listener of heard)
-        listener({ type: "call.ring_ended", callId: "call", channelId: "channel", reason } as { type: string });
+      const event = { type: "call.ring_ended", callId: "call", channelId: "channel", reason };
+      line?.open();
+      line?.push({ type: "event", scope: "user", event });
     },
     /** The next step this phone takes: its microphone's state. */
     step: async () => {

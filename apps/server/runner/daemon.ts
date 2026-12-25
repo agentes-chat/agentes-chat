@@ -165,8 +165,15 @@ import { EgressShare } from "./egress-share";
 import { NetworkChangingError, RUNNER_VERSION, RunnerError } from "./errors";
 import { agentsGoLast, spawnBehind } from "./exec";
 import { cachedExecutors, EXECUTORS_TTL_MS, type ExecutorRun, inHomeDirs, setCodexForAgents } from "./executors";
+import type { AskFolder } from "./folder-ask";
 import { systemGitCache } from "./git";
-import { closeIdleUnderPressure, type HandlerContext, type RequestObserver, type RequestOutcome } from "./handlers";
+import {
+  closeIdleUnderPressure,
+  type HandlerContext,
+  NEW_WORK_OPS,
+  type RequestObserver,
+  type RequestOutcome,
+} from "./handlers";
 import { Holds } from "./holds";
 import { SYSTEM_LAUNCHER, SYSTEM_RUNNER_DIR } from "./install-script";
 import { IphoneSetup, type IphoneSetupOptions } from "./iphone-setup";
@@ -227,6 +234,7 @@ import {
 import { roomNews, type SettledTask, TaskManager, type TaskRoomReading } from "./tasks";
 import { runnerTerminalUser, systemTerminalUser, Terminals, type TerminalUser } from "./terminal";
 import { cachedToolchains, quickToolchains, TOOLCHAINS_FILE, xcodeBlocked } from "./toolchains";
+import { sweepCertificates } from "./vault";
 import { XcodeFixer, type XcodeFixOptions } from "./xcode-fix";
 
 /**
@@ -315,6 +323,9 @@ const LIMIT_BOUNDS: Record<keyof typeof DEFAULT_LIMITS, [number, number]> = {
 
 /** Error codes that mean "refused here" in the activity log (not "it broke"). */
 const REFUSED = new Set(["paused", "not_allowed", "exec_disabled", "outside_workspace"]);
+
+/** Between two steps of an agent whose model runs elsewhere nothing goes on here: its work is over after this long. */
+const STEP_GAP_MS = 2 * 60_000;
 
 /** How often the agents' browsers are looked at again for the app (one left idle stops counting as open). */
 const BROWSER_STATE_POLL_MS = 5000;
@@ -472,6 +483,8 @@ export interface DaemonOptions {
   onEvent?: (event: ControlEvent) => void;
   /** Terminal mode: lines for the person (a folder request and the command that allows it). */
   print?: (line: string) => void;
+  /** Terminal mode on a Mac with no agentes.chat app: asks the person there for a folder an agent wants. */
+  askFolder?: AskFolder;
   /** App mode: the runner's log file (diagnostics read its end). */
   logFile?: string;
   /** Where new app-mode workspaces go (default `~/agentes`). */
@@ -614,8 +627,14 @@ export class RunnerDaemon implements RequestObserver {
   private readonly networkRetirementWarnings = new Set<string>();
   private readonly networkProcesses = new PassProcesses();
   private readonly jobs = new Map<string, ControlJob>();
+  /** The agents' requests being answered now, jobs or not, and when the last one ended (`live`). */
+  private readonly working = new Set<string>();
+  private workedAt = 0;
   readonly activity: ActivityLog;
   private readonly requests: AccessRequests;
+  /** Folder requests not shown in a window yet, and the one on screen (`askNextFolder`). */
+  private readonly toAsk = new Set<string>();
+  private asking: { requestId: string; window: AbortController } | null = null;
   private pairing: AbortController | null = null;
   private stopWatch: (() => void) | null = null;
   private stopStandbyWatch: (() => void) | null = null;
@@ -741,6 +760,8 @@ export class RunnerDaemon implements RequestObserver {
     this.activity = new ActivityLog(opts.home);
     this.now = opts.now ?? Date.now;
     this.requests = new AccessRequests(opts.home, this.now);
+    // Still waiting from before this start (an update, a login): asked again once connected.
+    for (const r of this.requests.list()) this.toAsk.add(r.requestId);
     this.permissionNeeds = new PermissionNeeds(
       (permissions, allowed) => {
         const sent = this.send({ type: "permissions.changed", permissions, ...(allowed.length ? { allowed } : {}) });
@@ -1147,6 +1168,7 @@ export class RunnerDaemon implements RequestObserver {
     this.agents = readAgents(this.opts.home);
     this.logo = readCachedLogo(this.opts.home);
     this.desktops.restore();
+    void sweepCertificates();
     let stored: StoredConfig | null = null;
     try {
       stored = readStoredConfig(this.opts.home);
@@ -1304,6 +1326,7 @@ export class RunnerDaemon implements RequestObserver {
     if (this.resumeTimer) clearTimeout(this.resumeTimer);
     this.pairing?.abort();
     this.pairing = null;
+    this.asking?.window.abort();
     const s = this.session;
     this.session = null;
     if (s) await this.closeSession(s);
@@ -2218,6 +2241,8 @@ export class RunnerDaemon implements RequestObserver {
         this.updateStartPages();
         void this.sampleEgress();
         this.flushDecisions();
+        this.expireRequests();
+        void this.askNextFolder();
         this.permissionNeeds.flush();
         this.permissionNeeds.start();
         const failed = supervisor?.workersFailed();
@@ -2868,6 +2893,8 @@ export class RunnerDaemon implements RequestObserver {
   }
 
   private emit(event: ControlEvent) {
+    // Answered another way (the command, a wider grant, expired): its window goes.
+    if (event.kind === "access.resolved" && this.asking?.requestId === event.requestId) this.asking.window.abort();
     try {
       this.opts.onEvent?.(event);
     } catch {
@@ -3099,10 +3126,35 @@ export class RunnerDaemon implements RequestObserver {
       apps: this.session?.apps.using() ?? [],
       ...(this.phones ? { phones: this.phones.list() } : {}),
       permissions: this.permissionNeeds.list(),
+      ...(this.live() ? { live: true as const } : {}),
       // In system mode each agent runs as a user of its own, not as the runner's.
       ...(OS_USER && c?.mode !== "system" && s?.mode !== "system" ? { user: OS_USER } : {}),
       seq: ++this.statusSeq,
     };
+  }
+
+  /**
+   * `ControlStatus.live`: what quitting would cut that is no job. A lent connection isn't in it (it may never stop), nor
+   * a coding CLI's copy fetched in the background (the next start fetches it again).
+   */
+  private live(): boolean {
+    const s = this.session;
+    const fix = this.fixer?.state()?.state;
+    return (
+      this.working.size > 0 ||
+      this.now() - this.workedAt < STEP_GAP_MS ||
+      this.terminals.count() > 0 ||
+      s?.streams.watched() === true ||
+      s?.voice.inCall() === true ||
+      this.accounts.signingIn() ||
+      this.pairing !== null ||
+      this.installer?.state()?.state === "running" ||
+      this.iphone?.downloading === true ||
+      this.phones?.buildingHelper() === true ||
+      s?.browser.installingChrome() === true ||
+      fix === "asking" ||
+      fix === "running"
+    );
   }
 
   jobList(): ControlJob[] {
@@ -3551,6 +3603,7 @@ export class RunnerDaemon implements RequestObserver {
     const handle = String(agent.handle ?? "");
     const name = this.agentName(agent);
     const existing = this.requests.get(req.requestId);
+    if (!existing) this.toAsk.add(req.requestId);
     const stored = this.requests.add({
       requestId: req.requestId,
       agent: { id, name, handle },
@@ -3570,8 +3623,42 @@ export class RunnerDaemon implements RequestObserver {
       this.opts.print?.(
         `${name} asks for the folder ${abs}${stored.reason ? ` (${firstLine(stored.reason)})` : ""}. To allow it: agentes-runner folders allow ${shellWord(abs)} --agent ${handle}`,
       );
+      void this.askNextFolder();
     }
     return { requestId: req.requestId, status: "pending" };
+  }
+
+  /** Shows the pending requests the person hasn't seen yet, one window at a time (`DaemonOptions.askFolder`). */
+  private async askNextFolder() {
+    const ask = this.opts.askFolder;
+    if (!ask || this.asking || this.stopped) return;
+    const r = this.requests.list().find((x) => this.toAsk.has(x.requestId));
+    if (!r) return;
+    this.toAsk.delete(r.requestId);
+    const window = new AbortController();
+    this.asking = { requestId: r.requestId, window };
+    try {
+      // What the window shows is what is allowed: a link moved while it was open is not.
+      const real = checkFolder(r.path, this.checkOpts());
+      const answer = await ask({ name: r.agent.name, path: real, reason: r.reason }, window.signal);
+      if (window.signal.aborted || this.stopped) return;
+      if (answer === "granted") {
+        if (checkFolder(r.path, this.checkOpts()) !== real) throw new Error(`${r.path} changed while it was asked`);
+        this.accessAnswer(r.requestId, "granted", "agent");
+        return;
+      }
+      // The same agent asked for the same folder more than once: one no, or one window nobody answered, is for all.
+      for (const same of this.requests.list()) {
+        if (same.agent.id !== r.agent.id || same.path !== r.path) continue;
+        this.toAsk.delete(same.requestId);
+        if (answer === "denied") this.accessAnswer(same.requestId, "denied", "agent");
+      }
+    } catch (err) {
+      this.opts.log(`folder request: ${err instanceof Error ? err.message : String(err)}`);
+    } finally {
+      this.asking = null;
+      void this.askNextFolder();
+    }
   }
 
   /** `access.reduce` from the site: removes, never widens. */
@@ -3753,6 +3840,7 @@ export class RunnerDaemon implements RequestObserver {
   }
 
   started(id: string, req: MachineRequest) {
+    if (req.agent && NEW_WORK_OPS.has(req.op)) this.working.add(id);
     const d = this.describe(req);
     if (!d) return;
     const agent = this.agentRef(req.agent);
@@ -3776,6 +3864,7 @@ export class RunnerDaemon implements RequestObserver {
   }
 
   finished(id: string, req: MachineRequest, outcome: RequestOutcome) {
+    if (this.working.delete(id)) this.workedAt = this.now();
     const result = outcomeResult(req, outcome);
     if (req.op === "task.start") {
       this.queue(() => this.taskStarted(req, outcome, result));

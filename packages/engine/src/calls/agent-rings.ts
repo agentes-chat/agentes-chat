@@ -14,11 +14,11 @@ import { openPersonAgentDm, personAgentDmKey } from "../dms";
 import { ConflictError, ForbiddenError, NotFoundError } from "../errors";
 import { publishChannelEvent, publishMessageCreated } from "../events";
 import { quotesWhole, splitAtRule } from "../format";
-import { ownTypedSql } from "../message-origin";
+import { ownBodySql, ownTypedSql } from "../message-origin";
 import { noticeCategoryOn, noticeOn, readNoticePrefs } from "../notice-prefs";
 import { getMembership } from "../organizations";
 import { enqueue } from "../outbox";
-import { runItselfReadOutside, runReadOutsideById } from "../outside";
+import { firingReadOutside, runReadOutsideById } from "../outside";
 import { pushTargets } from "../push";
 import { routineCreatorOf } from "../requester";
 import { outsideText } from "../tools/run-policy";
@@ -138,7 +138,7 @@ async function askedIn(
     .select({
       id: messages.id,
       typed: messages.authorUserId,
-      body: messages.body,
+      body: ownBodySql(),
       said: sql<string>`${heard}->>'words'`,
     })
     .from(messages)
@@ -180,7 +180,8 @@ async function askedIn(
  *
  * That words exist never shows they ask for a call, and text from outside could pick which the agent quotes. So once the
  * work read any, only words of this work count, and the call is held to the limits of one nobody asked for (`askedBy`
- * null, with the words); a routine such text feeds, or whose run read some, the same.
+ * null, with the words); a routine such text feeds, or whose run read some or was given some (`firingGivenOutside`), the
+ * same.
  */
 async function groundOf(
   db: CallsDeps["db"],
@@ -209,8 +210,9 @@ async function groundOf(
       .where(and(eq(routines.orgId, run.orgId), eq(routines.id, brief.routineId)));
     if (!routine || !quotesWhole(routine.prompt, words)) return "not_asked";
     // The firing alone can show it read nothing: what its report wakes starts from words written after it read. Its own
-    // reads, since a routine's run counts as having read something from its start (`runReadOutside`).
-    const read = outside || authority.kind !== "routine" || (await runItselfReadOutside(db, run.orgId, run.id));
+    // reads and what it was given, since a routine's run counts as having read something from its start
+    // (`runReadOutside`).
+    const read = outside || authority.kind !== "routine" || (await firingReadOutside(db, run.orgId, run.id));
     return { askedBy: read ? null : person.id, words, ...about };
   }
   const asker =
@@ -453,8 +455,12 @@ export async function startAgentCall(
     },
   };
   const zone = safeZone(await zoneOf(db, orgId, personId));
-  const leave = async (why: NotCalled, closedBy?: Held["closedBy"]): Promise<AgentCall> => {
-    if (why === "together") return refused(why);
+  const leave = async (reason: NotCalled, closedBy?: Held["closedBy"]): Promise<AgentCall> => {
+    if (reason === "together") return refused(reason);
+    // That they closed it is between them and the agent that called: whoever else asks, or hears, is told only that it
+    // can't be now.
+    const theirs = !closedBy || (byUserId === null && !heardApart(await runAuthorityById(db, orgId, run.id)));
+    const why = theirs ? reason : "not_now";
     const [before] = await db
       .select({ id: calls.id })
       .from(calls)
@@ -484,11 +490,7 @@ export async function startAgentCall(
   if (!(await takesCalls(db, orgId, ring))) return leave("person_off");
   if (!ground.askedBy && !autonomySettings(agent.autonomyBrakes).callPeople) return leave("agent_off");
   const held = await heldBack(db, ring, personId, agent.id, zone, now);
-  if (held) {
-    // That they closed it is between them and the agent that called: whoever else asks hears only that it can't be now.
-    const theirs = byUserId === null && !(held.closedBy && heardApart(await runAuthorityById(db, orgId, run.id)));
-    return leave(held.closedBy && !theirs ? "not_now" : held.why, held.closedBy);
-  }
+  if (held) return leave(held.why, held.closedBy);
   if (!(await canRing(deps, orgId, personId, now))) return leave("no_device");
   const id = crypto.randomUUID();
   if (!(await voiceAi(deps, { id, orgId, channelId: channel.id }, agent.id, personId, true)).on) return leave("no_ai");

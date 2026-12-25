@@ -55,6 +55,7 @@ import {
   withServerTries,
 } from "../lib/errors";
 import { MAX_UPLOAD_BYTES } from "../lib/files";
+import type { ForwardPlace } from "../lib/forward";
 import { ISSUES_VIEW_DEFAULT, type IssuesViewChange, withIssuesView } from "../lib/issues-view";
 import { CLI_INSTALL_POLL_MS, LoginReadError, loginReadPasses } from "../lib/machines";
 import { GIF_PAGE, isMediaAfterReply, messageMediaOf, postedMedia } from "../lib/media";
@@ -1400,6 +1401,21 @@ export function useUnarchiveAgent(orgId: string) {
   });
 }
 
+/** Archived agents back in the team, one after the other (`changeEach`): each one's routines resume with it. */
+export function useUnarchiveAgents(orgId: string) {
+  const api = useApi();
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (agentIds: readonly string[]) => changeEach(agentIds, (id) => api.agents.unarchive(orgId, id)),
+    onSettled: () =>
+      Promise.all(
+        [keys.formerAgents(orgId), keys.agents(orgId), keys.team(orgId)].map((queryKey) =>
+          qc.invalidateQueries({ queryKey }),
+        ),
+      ),
+  });
+}
+
 /** The team screen: refetched every 30 s and on focus, so new consultations show up. */
 export const useTeam = (orgId: string) => {
   const api = useApi();
@@ -1450,6 +1466,22 @@ export function useCreateAgent(orgId: string) {
       void qc.invalidateQueries({ queryKey: keys.overview(orgId) });
       // Made from a card: the card says so (its conversation gets the change live too).
       if (input.proposal) void qc.invalidateQueries({ queryKey: keys.agentProposal(orgId, input.proposal) });
+    },
+  });
+}
+
+/** "Duplicar": the copy joins the list at once, so its page opens on it. */
+export function useDuplicateAgent(orgId: string) {
+  const api = useApi();
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: ({ agentId, name }: { agentId: string; name: string }) => api.agents.duplicate(orgId, agentId, name),
+    onSuccess: ({ agent: copy }) => {
+      qc.setQueryData<Agent[]>(keys.agents(orgId), (list) =>
+        list?.some((a) => a.id === copy.id) ? list : list && [...list, copy],
+      );
+      for (const key of [keys.agents(orgId), keys.team(orgId), keys.overview(orgId)])
+        void qc.invalidateQueries({ queryKey: key });
     },
   });
 }
@@ -2767,6 +2799,40 @@ export function useSendDm(orgId: string) {
 }
 
 /**
+ * "Encaminhar" (ADR 0337): `message` to each of `to`, with `body` as the person's comment. Each goes on its own, so one
+ * refused stops none: `sent` and `failed` say which. `attempt` names this forward: the same one again (a retry of what
+ * failed) never writes a message twice.
+ */
+export function useForwardMessage(orgId: string) {
+  const api = useApi();
+  const qc = useQueryClient();
+  return useMutation({
+    meta: { silent: true },
+    mutationFn: async (input: { message: Message; to: ForwardPlace[]; body: string; attempt: string }) => {
+      const sent: { place: ForwardPlace; message: Message }[] = [];
+      const failed: { place: ForwardPlace; error: unknown }[] = [];
+      // One after the other: a file copied to each is whole in the server's memory.
+      for (const place of input.to) {
+        try {
+          const target = place.kind === "agent" ? { agentId: place.id } : { userId: place.id };
+          const channelId = place.channelId ?? (await api.dms.open(orgId, target)).channelId;
+          const clientId = `f-${input.attempt.slice(0, 13)}-${place.id}`;
+          const message = await withServerTries(() =>
+            api.chat.post(orgId, channelId, { body: input.body, clientId, forward: input.message.id }),
+          );
+          cacheMessage(qc, orgId, message);
+          sent.push({ place, message });
+        } catch (error) {
+          failed.push({ place, error });
+        }
+      }
+      if (sent.some((s) => !s.place.channelId)) void qc.invalidateQueries({ queryKey: keys.dms(orgId) });
+      return { sent, failed };
+    },
+  });
+}
+
+/**
  * Undo on an approval done without asking (`approval.unasked`): a reply in the person's name quoting the agent's
  * message, which wakes that agent to put back what it did. `body`: the words in the person's language.
  */
@@ -3165,6 +3231,7 @@ function postBody({ body, clientId, threadId, meta, steer }: PostInput) {
   const replyTo = replyOf(meta)?.messageId;
   const attachments = artifactRefs(meta).map((r) => r.id);
   const media = messageMediaOf(meta);
+  const askOnce = meta?.[ASK_ONCE] as string[] | undefined;
   // The quote bar of a live file's conversation (ADR 0199): the server adds the file's kind and title.
   const about = liveRefOf(meta);
   // "Citar" (several passages): each with its source's id; the server checks them and writes `meta.quotes`.
@@ -3181,6 +3248,7 @@ function postBody({ body, clientId, threadId, meta, steer }: PostInput) {
     ...(replyTo ? { replyTo } : {}),
     ...(attachments.length > 0 ? { attachments } : {}),
     ...(threadId && meta?.[OPEN_THREAD] === true ? { openThread: true } : {}),
+    ...(askOnce?.length ? { askOnce } : {}),
     ...(steer ? { steer } : {}),
     ...(media ? { media: postedMedia(media) } : {}),
     ...(quotes.length > 0 ? { quotes } : {}),
@@ -3529,6 +3597,9 @@ export async function sendVoiceMessage(
  */
 export const OPEN_THREAD = "openThread";
 
+/** Client-only key on a message's optimistic meta: the ids of the agents "Ask once" was pressed for (`chat.post`). */
+export const ASK_ONCE = "askOnce";
+
 /**
  * A message to post. `meta` is the optimistic copy's (`replyTo`, `artifacts`, `media`): only the quoted
  * message id, the file ids and what names a GIF or a sticker go to the server, which writes the real meta.
@@ -3779,6 +3850,8 @@ export function cacheApproval(qc: ReturnType<typeof useQueryClient>, orgId: stri
   if (approval.routineId) void qc.invalidateQueries({ queryKey: keys.routines(orgId) });
   // One in a thread is in the Threads entry's red count: decided elsewhere, nothing is posted there to refresh it.
   if (approval.threadId) void qc.invalidateQueries({ queryKey: keys.unreadThreads(orgId) });
+  // An agent's email says what waits for the person: any request may be about one.
+  readList(qc, `${orgId}:email`, { queryKey: keys.agentsEmail(orgId) });
 }
 
 /**
@@ -3956,6 +4029,16 @@ export const useApprovalRules = (orgId: string, agentId: string) => {
   });
 };
 
+/** "Aprovar sempre" from the agent's page; pending until the rules read back have it. */
+export function useAddApprovalRule(orgId: string, agentId: string) {
+  const api = useApi();
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (input: { connectionId: string; tool: string }) => api.approvals.addRule(orgId, agentId, input),
+    onSettled: () => qc.invalidateQueries({ queryKey: keys.approvalRules(orgId, agentId) }),
+  });
+}
+
 export function useRemoveApprovalRule(orgId: string, agentId: string) {
   const api = useApi();
   const qc = useQueryClient();
@@ -4078,12 +4161,15 @@ export function useConnectWithKey(orgId: string) {
       label?: string;
       personal?: boolean;
       serverUrl?: string;
+      initialAgentIds?: string[];
     }) => api.connectors.connectWithKey(orgId, input),
-    // A new connection is every agent's: their access trees change too, and so do the repositories GitHub reaches.
+    // A new connection is every agent's: their access trees change too, so do the repositories GitHub reaches and what
+    // a Telegram routine lacks.
     onSuccess: () =>
       Promise.all([
         qc.invalidateQueries({ queryKey: keys.connections(orgId) }),
         qc.invalidateQueries({ queryKey: keys.access(orgId) }),
+        qc.invalidateQueries({ queryKey: keys.routines(orgId) }),
         qc.invalidateQueries({ queryKey: keys.githubRepos(orgId) }),
       ]),
   });
@@ -4097,16 +4183,19 @@ export function useStartOAuth(orgId: string) {
       returnTo,
       personal,
       viaComputer,
+      initialAgentIds,
     }: {
       connector: string;
       returnTo: string;
       personal?: boolean;
       viaComputer?: boolean;
+      initialAgentIds?: string[];
     }) =>
       api.connectors.startOAuth(orgId, connector, {
         returnTo,
         ...(personal ? { personal } : {}),
         ...(viaComputer ? { viaComputer } : {}),
+        ...(initialAgentIds ? { initialAgentIds } : {}),
       }),
   });
 }
@@ -4395,6 +4484,7 @@ export function useDisconnect(orgId: string) {
       void qc.invalidateQueries({ queryKey: keys.githubRepos(orgId) });
       // GitHub through the app alone goes with its installations.
       void qc.invalidateQueries({ queryKey: keys.githubApp(orgId) });
+      void qc.invalidateQueries({ queryKey: keys.routines(orgId) });
       // Agents lose the scopes of that connection.
       void qc.invalidateQueries({ predicate: (q) => q.queryKey[0] === "org" && q.queryKey[4] === "scopes" });
     },
@@ -4520,17 +4610,32 @@ export function useSetAgentMail(orgId: string) {
 
 // ── Management (phase 4) ────────────────────────────────────────────────────
 
-export const useOverview = (orgId: string) => {
+// A usage read refreshes while its screen is visible, and on return once it is stale. The usage overview and the plan
+// usage add up the whole period's calls on every read, so they go five minutes apart; the others, one.
+const usageRefresh = (everyMs: number) => ({
+  refetchInterval: everyMs,
+  refetchIntervalInBackground: false,
+  refetchOnWindowFocus: true,
+});
+const USAGE_REFRESH_MS = 60_000;
+const HEAVY_USAGE_REFRESH_MS = 5 * 60_000;
+
+export const useOverview = (orgId: string, refresh = false) => {
   const api = useApi();
-  return useQuery({ queryKey: keys.overview(orgId), queryFn: () => api.orgs.overview(orgId), staleTime: 30_000 });
+  return useQuery({
+    queryKey: keys.overview(orgId),
+    queryFn: () => api.orgs.overview(orgId),
+    staleTime: 30_000,
+    ...(refresh ? usageRefresh(USAGE_REFRESH_MS) : {}),
+  });
 };
 
 /**
  * Whether the workspace bills per use (`workspaceUsesApi`): only then a screen shows a budget, the API per agent or
  * what the API cost. False while loading, so a workspace on plans alone never shows a budget that then leaves.
  */
-export function useWorkspaceUsesApi(orgId: string) {
-  const overview = useOverview(orgId).data;
+export function useWorkspaceUsesApi(orgId: string, refresh = false) {
+  const overview = useOverview(orgId, refresh).data;
   const agents = useAgents(orgId).data ?? [];
   const ai = useAiStatus(orgId).data;
   return workspaceUsesApi(agents, ai, overview?.budgetUsedPercent ?? 0);
@@ -4991,6 +5096,16 @@ export function useCancelUsageQueue(orgId: string, agentId: string) {
   });
 }
 
+/** "Try now" on a plan limit's note: what the agent has waiting there asks the plan again. */
+export function useRetryUsageQueue(orgId: string, agentId: string) {
+  const api = useApi();
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: () => api.agents.retryUsageQueue(orgId, agentId),
+    onSettled: () => qc.invalidateQueries({ queryKey: keys.agentStatus(orgId) }),
+  });
+}
+
 /**
  * Each agent's presence and line (ADR 0084). Refetched on `agent.status`, and every 2 minutes while the realtime
  * socket is open (30 s while it isn't): presence also follows time (`agentStatusQuery`).
@@ -5170,9 +5285,14 @@ export function useDenyJoinRequest(orgId: string) {
   });
 }
 
-export const useUsageReport = (orgId: string, enabled = true) => {
+export const useUsageReport = (orgId: string, enabled = true, refresh = false) => {
   const api = useApi();
-  return useQuery({ queryKey: keys.usageReport(orgId), queryFn: () => api.orgs.usageReport(orgId), enabled });
+  return useQuery({
+    queryKey: keys.usageReport(orgId),
+    queryFn: () => api.orgs.usageReport(orgId),
+    enabled,
+    ...(refresh ? usageRefresh(USAGE_REFRESH_MS) : {}),
+  });
 };
 
 /** The workspace's Composio calls this month (Uso, and Conectores past 80%). */
@@ -5215,9 +5335,14 @@ export function useAuditRow(orgId: string, id: string): AuditRow | null {
 }
 
 /** Configurações › Uso: every plan account by computer and the API per agent (ADR 0063). */
-export const usePlanUsage = (orgId: string, enabled = true) => {
+export const usePlanUsage = (orgId: string, enabled = true, refresh = false) => {
   const api = useApi();
-  return useQuery({ queryKey: keys.planUsage(orgId), queryFn: () => api.orgs.planUsage(orgId), enabled });
+  return useQuery({
+    queryKey: keys.planUsage(orgId),
+    queryFn: () => api.orgs.planUsage(orgId),
+    enabled,
+    ...(refresh ? usageRefresh(HEAVY_USAGE_REFRESH_MS) : {}),
+  });
 };
 
 /**
@@ -5228,11 +5353,13 @@ export const useUsageOverview = (
   orgId: string,
   period: UsageOverviewPeriod = "month",
   account: string | null = null,
+  refresh = false,
 ) => {
   const api = useApi();
   return useQuery({
     queryKey: keys.usageOverview(orgId, period, account),
     queryFn: () => api.orgs.usageOverview(orgId, period, account, browserTimezone()),
+    ...(refresh ? usageRefresh(HEAVY_USAGE_REFRESH_MS) : {}),
     // Another period or account keeps the last one's numbers on screen until its own come.
     placeholderData: (previous) => previous,
   });
@@ -6155,8 +6282,12 @@ export const useCustomServers = (orgId: string, enabled = true, { others = false
   });
 };
 
-/** A personal account's agent IDs also live on the connection lists, including the one Lodi's receipt reads. */
+/**
+ * A personal account's agent IDs also live on the connection lists, including the one Lodi's receipt reads, and a
+ * Telegram routine says whether its agent reads the bot.
+ */
 export function refreshConnectionUsers(qc: QueryClient, orgId: string) {
+  void qc.invalidateQueries({ queryKey: keys.routines(orgId) });
   void qc.invalidateQueries({ queryKey: keys.connections(orgId) });
   void qc.invalidateQueries({ queryKey: keys.customServers(orgId) });
 }
@@ -6320,27 +6451,31 @@ export function useMemoryAction(orgId: string, agentId: string) {
 }
 
 /**
- * Archives (or restores) many of an agent's memories, a few at a time: the ones that changed, the ones that didn't and
- * the first reason.
+ * The same change on many things, `atOnce` together: the ones that changed, the ones that didn't and the first reason.
+ * It never throws, so a refusal among them is the caller's to say.
  */
+async function changeEach(ids: readonly string[], change: (id: string) => Promise<unknown>, atOnce = 1) {
+  const done: string[] = [];
+  const failed: string[] = [];
+  let error: unknown;
+  for (let i = 0; i < ids.length; i += atOnce) {
+    const batch = ids.slice(i, i + atOnce);
+    const results = await Promise.allSettled(batch.map(change));
+    for (const [k, r] of results.entries()) {
+      (r.status === "fulfilled" ? done : failed).push(batch[k] as string);
+      if (r.status === "rejected") error ??= r.reason;
+    }
+  }
+  return { done, failed, error };
+}
+
+/** Archives (or restores) many of an agent's memories, a few at a time (`changeEach`). */
 export function useArchiveMemories(orgId: string, agentId: string) {
   const api = useApi();
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: async ({ ids, archived }: { ids: readonly string[]; archived: boolean }) => {
-      const done: string[] = [];
-      const failed: string[] = [];
-      let error: unknown;
-      for (let i = 0; i < ids.length; i += 10) {
-        const batch = ids.slice(i, i + 10);
-        const results = await Promise.allSettled(batch.map((id) => api.memory.setArchived(orgId, id, archived)));
-        for (const [k, r] of results.entries()) {
-          (r.status === "fulfilled" ? done : failed).push(batch[k] as string);
-          if (r.status === "rejected") error ??= r.reason;
-        }
-      }
-      return { done, failed, error };
-    },
+    mutationFn: ({ ids, archived }: { ids: readonly string[]; archived: boolean }) =>
+      changeEach(ids, (id) => api.memory.setArchived(orgId, id, archived), 10),
     onSettled: () =>
       Promise.all(
         [keys.memory(orgId, agentId), keys.orgMemories(orgId), keys.teamMemories(orgId)].map((queryKey) =>
@@ -7110,20 +7245,40 @@ export const useArtifactBlob = (orgId: string, id: string, version: number, enab
 
 // ── Issues ───────────────────────────────────────────────────────────────────
 
-/** `project`: only a project's tasks (its id), or `none` for the ones with no project. The server filters. */
 /**
- * The tasks I can see (`q` and `project` filter them). `poll: false` for a screen that only counts them (a tab's badge):
+ * The tasks I can see (`q` and `project` filter them: `project` is a project's id, or `none` for the ones with no
+ * project; `idle`: only the ones nobody touched for a month). `poll: false` for a screen that only counts them (a tab's badge):
  * the 10 s look while an agent works is for the screens that show its steps, and the list's events keep counts current.
  */
-export const useIssues = (orgId: string, q = "", project = "", { poll = true }: { poll?: boolean } = {}) => {
+export const useIssues = (
+  orgId: string,
+  q = "",
+  project = "",
+  { poll = true, idle = false }: { poll?: boolean; idle?: boolean } = {},
+) => {
   const api = useApi();
   return useQuery({
-    queryKey: keys.issueList(orgId, q, project),
-    queryFn: () => api.issues.list(orgId, { ...(q ? { q } : {}), ...(project ? { projectId: project } : {}) }),
+    queryKey: keys.issueList(orgId, q, project, idle),
+    queryFn: () =>
+      api.issues.list(orgId, {
+        ...(q ? { q } : {}),
+        ...(project ? { projectId: project } : {}),
+        ...(idle ? { idle } : {}),
+      }),
     placeholderData: (prev) => prev,
     // While an agent works on an issue its steps change without an event: look again every 10 s.
     refetchInterval: (query) =>
       poll && query.state.data?.some((i) => i.work && i.work.state !== "stalled") ? 10_000 : false,
+  });
+};
+
+/** How many tasks I can see nobody touched for a month (`project` as `useIssues`'s): a count, so it asks quietly. */
+export const useIdleTaskCount = (orgId: string, project = "") => {
+  const api = useApi();
+  return useQuery({
+    queryKey: keys.idleTasks(orgId, project),
+    queryFn: () => api.issues.idleCount(orgId, project || undefined),
+    meta: { quiet: true },
   });
 };
 
@@ -7133,7 +7288,12 @@ export const useIssue = (orgId: string, number: number, enabled = true) => {
     enabled,
     queryKey: keys.issue(orgId, number),
     queryFn: () => api.issues.get(orgId, number),
-    refetchInterval: (query) => (query.state.data?.work && query.state.data.work.state !== "stalled" ? 10_000 : false),
+    refetchInterval: (query) =>
+      query.state.data?.work && query.state.data.work.state !== "stalled"
+        ? 10_000
+        : query.state.data?.downstream?.length
+          ? 30_000
+          : false,
   });
 };
 
@@ -7723,6 +7883,20 @@ export function useRoutineAction(orgId: string) {
   });
 }
 
+/** Many routines paused, resumed or deleted, one after the other (`changeEach`). */
+export function useRoutinesBulk(orgId: string) {
+  const api = useApi();
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: ({ ids, to }: { ids: readonly string[]; to: "paused" | "resumed" | "deleted" }) =>
+      changeEach(ids, (id) =>
+        to === "deleted" ? api.routines.remove(orgId, id) : api.routines.setActive(orgId, id, to === "resumed"),
+      ),
+    onSettled: () =>
+      Promise.all([keys.routines(orgId), keys.calendar(orgId)].map((queryKey) => qc.invalidateQueries({ queryKey }))),
+  });
+}
+
 // ── Calendar ─────────────────────────────────────────────────────────────────
 
 export const useCalendar = (orgId: string, from: string, to: string, enabled = true) => {
@@ -7732,6 +7906,22 @@ export const useCalendar = (orgId: string, from: string, to: string, enabled = t
     enabled,
     queryFn: () => api.calendar.range(orgId, from, to),
     placeholderData: (prev) => prev,
+  });
+};
+
+/**
+ * The viewer's own Google Calendar, read after the calendar so it never waits; any failure shows as none. Asked again
+ * whenever the calendar opens, as an account disconnected or signed in to since shows only there: the server keeps the
+ * events themselves, so asking is no call to Google.
+ */
+export const useExternalCalendar = (orgId: string, from: string, to: string) => {
+  const api = useApi();
+  return useQuery({
+    queryKey: keys.externalCalendar(orgId, from, to),
+    queryFn: () => api.calendar.external(orgId, from, to),
+    placeholderData: (prev) => prev,
+    staleTime: 0,
+    retry: false,
   });
 };
 
@@ -9526,9 +9716,10 @@ export const useSidebarView = (orgId: string, enabled = true): SidebarView =>
   useSidebarViewQuery(orgId, enabled).data ?? SIDEBAR_VIEW_DEFAULT;
 
 /**
- * Changes my sidebar view: the sidebar changes at once and the whole view goes to the server, one request at a time,
- * so the last change is what stays. Each change starts from the latest view on screen, so two quick ones never undo
- * each other; a refusal brings back what the server keeps.
+ * Changes my sidebar view: the sidebar changes at once and what changed goes to the server, one request at a time, so
+ * the last change is what stays. Each change starts from the latest view on screen, so two quick ones never undo each
+ * other; a refusal brings back what the server keeps. The parts I didn't touch aren't sent: this window's copy of them
+ * may be older than what I changed on another device.
  */
 export function useSetSidebarView(orgId: string) {
   const api = useApi();
@@ -9549,9 +9740,12 @@ export function useSetSidebarView(orgId: string) {
   });
   return (change: (now: SidebarView) => SidebarView) => {
     void qc.cancelQueries({ queryKey: key });
-    const next = change(qc.getQueryData<SidebarView>(key) ?? SIDEBAR_VIEW_DEFAULT);
+    const now = qc.getQueryData<SidebarView>(key) ?? SIDEBAR_VIEW_DEFAULT;
+    const next = change(now);
     qc.setQueryData(key, next);
-    save.mutate(next);
+    const changed = Object.entries(next).filter(([part, value]) => value !== now[part as keyof SidebarView]);
+    // Servers of before the other parts ask for these two in every save.
+    save.mutate({ agentSort: next.agentSort, pins: next.pins, ...Object.fromEntries(changed) });
   };
 }
 
@@ -10723,7 +10917,7 @@ export function useStopTasks(orgId: string) {
   });
 }
 
-/** Continuar agora on runs paused near a limit (the task manager's line over them). */
+/** Continues runs paused near a limit (the task manager's line over them) or stopped for lack of credit. */
 export function useContinueTasks(orgId: string) {
   const api = useApi();
   const qc = useQueryClient();

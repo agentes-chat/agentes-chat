@@ -19,6 +19,7 @@ import {
   audienceMailLoss,
   audienceOf,
   budgetPercent,
+  COPY_LEFT,
   cameraScenes,
   cancelUsageQueue,
   canTalkTo,
@@ -41,6 +42,7 @@ import {
   deleteCredential,
   denyAgentProposal,
   denyTeam,
+  duplicateAgent,
   type EndpointNet,
   editAgent,
   editorsOf,
@@ -76,6 +78,7 @@ import {
   removeCredentialCopies,
   requireAgentManager,
   requirePermission,
+  resumePlanWaits,
   reviewAgentPackage,
   revokeCredential,
   rightHandWidgetsReady,
@@ -100,6 +103,7 @@ import { contextWindowOf, nanoUsdToUsd, pricesAt, usdToNanoUsd } from "@agentesc
 import { learnedPlanModels } from "@agenteschat/providers/plans";
 import { isCameraScene } from "@agenteschat/ui/camera/catalog";
 import { createRoute, z } from "@hono/zod-openapi";
+import { apiError, errorResponse } from "../../http/errors";
 import { CallPace } from "./call-schemas";
 import {
   type AppDeps,
@@ -1216,6 +1220,17 @@ export function agentRoutes(deps: AppDeps) {
     },
   );
 
+  /** A new agent as the person who made it reads it, once the computer it was born on lists its agents again. */
+  const madeAgent = async (agent: AgentRow, userId: string) => {
+    if (agent.machineId) await publishMachineAgentsChanged(adapters.pubsub, agent.orgId);
+    const [seesCost, viewer, emails] = await Promise.all([
+      canViewCost(db, userId, agent.orgId),
+      getMembership(db, userId, agent.orgId),
+      agentEmails(db, agent.orgId, agent.id),
+    ]);
+    return toAgent(agent, userId, seesCost, undefined, undefined, viewer, emails);
+  };
+
   app.openapi(
     createRoute({
       method: "post",
@@ -1299,15 +1314,7 @@ export function agentRoutes(deps: AppDeps) {
       const agent = proposal
         ? await createAgentFromProposal({ db, pubsub: adapters.pubsub }, c.get("user").id, orgId, proposal, make)
         : await make();
-      // Born on the workspace's own computer: it lists its agents again.
-      if (agent.machineId) await publishMachineAgentsChanged(adapters.pubsub, orgId);
-      const userId = c.get("user").id;
-      const [seesCost, viewer, emails] = await Promise.all([
-        canViewCost(db, userId, orgId),
-        getMembership(db, userId, orgId),
-        agentEmails(db, orgId, agent.id),
-      ]);
-      return c.json(toAgent(agent, userId, seesCost, undefined, undefined, viewer, emails), 201);
+      return c.json(await madeAgent(agent, c.get("user").id), 201);
     },
   );
 
@@ -1749,6 +1756,35 @@ export function agentRoutes(deps: AppDeps) {
   );
   app.openapi(
     createRoute({
+      method: "post",
+      path: "/organizations/{orgId}/agents/{agentId}/usage-queue/retry",
+      tags,
+      security,
+      summary: "Ask the agent's plan again now for what waits on its limit (Try now)",
+      description:
+        "What waits at the limit of the agent's plan goes on now, in line, in the conversations the caller reads and where they may (who asked, the agent's owner, an admin). A routine's run in a conversation the caller doesn't read isn't counted: it goes on once a turn gets through. The plan itself is asked, whatever its last reading says, until it refuses a turn. Still at the limit, they wait as before, with no new note, or, with the workspace's switch to go on with its API key at a plan's limit on, they go on with that key, as any turn does. Work paused near a limit stays paused. `resumed`: how many go on; 403 `run.answer_forbidden` when none is the caller's to continue; 409 `run.retry_may_charge` when the turn could be charged to the plan's owner and the agent may not spend that: nothing is tried.",
+      request: { params: AgentParams },
+      responses: {
+        200: json(z.object({ resumed: z.number().int() })),
+        429: errorResponse("Too many requests"),
+        ...errors,
+      },
+    }),
+    async (c) => {
+      const { orgId, agentId } = c.req.valid("param");
+      const user = c.get("user");
+      // It sends the waiting messages again, in effect: the same limit as posting.
+      const limit = await adapters.rateLimiter.consume(`post:${user.id}`, { limit: 30, windowMs: 10_000 });
+      if (!limit.allowed) return apiError(c, 429, "rate_limited", "Slow down");
+      const resumed = await resumePlanWaits({ db, pubsub: adapters.pubsub }, user.id, orgId, agentId, Date.now(), {
+        limitsOnly: true,
+      });
+      deps.wakeWorkers?.();
+      return c.json({ resumed }, 200);
+    },
+  );
+  app.openapi(
+    createRoute({
       method: "patch",
       path: "/organizations/{orgId}/agents/{agentId}",
       tags,
@@ -1967,6 +2003,26 @@ export function agentRoutes(deps: AppDeps) {
       await archiveAgent(db, actor, orgId, agentId, adapters.pubsub);
       await publishMachineAgentsChanged(adapters.pubsub, orgId);
       return c.body(null, 204);
+    },
+  );
+
+  app.openapi(
+    createRoute({
+      method: "post",
+      path: "/organizations/{orgId}/agents/{agentId}/duplicate",
+      tags,
+      security,
+      summary:
+        "Duplicate an agent (its owner or who manages it, and may create agents): a new agent with its settings, never its memories, chats, channels, routines or files. What you may not give stays out of the copy, named in `left` (`ai`: the copy thinks through the API)",
+      request: { params: AgentParams, body: body(AgentFields.pick({ name: true })) },
+      responses: { 201: json(z.object({ agent: Agent, left: z.array(z.enum(COPY_LEFT)) }), "Created"), ...errors },
+    }),
+    async (c) => {
+      const { orgId, agentId } = c.req.valid("param");
+      const userId = c.get("user").id;
+      const { name } = c.req.valid("json");
+      const { agent, left } = await duplicateAgent({ db, pubsub: adapters.pubsub }, userId, orgId, agentId, { name });
+      return c.json({ agent: await madeAgent(agent, userId), left }, 201);
     },
   );
 
