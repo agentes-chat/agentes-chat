@@ -50,6 +50,7 @@ import {
 } from "@/ui";
 import { goBack, router, useListUnder } from "@/ui/navigation";
 import { SPACE } from "@/ui/rhythm";
+import { shareMade } from "../files/source";
 import { useOpenDm } from "../new/useOpenDm";
 import { useFailed } from "../routines/hooks";
 import { Gap, moreAction, SettingsPage } from "../settings/parts";
@@ -392,16 +393,57 @@ function EmailCard({
           {sentText(item.text)}
         </Text>
       ) : null}
-      {item.attachments.map((file, i) => (
-        // biome-ignore lint/suspicious/noArrayIndexKey: an email's files in their order, two may share a name
-        <FactLine key={i} icon="file">
-          {`${isolate(sentLine(file.name) || t("live.conversation.untitled"))} ${formatBytes(i18n.language, file.size)}`}
-        </FactLine>
-      ))}
+      <EmailFiles threadId={threadId} item={item} agentId={agent.id} />
       {line ? <FactLine icon={LINE_ICON[line.sign]}>{line.text}</FactLine> : null}
       {unanswered ? <FactLine icon="info">{unanswered}</FactLine> : null}
     </View>
   );
+}
+
+/**
+ * The files of an email: pressed, one goes out by the share sheet, one at a time. From a server older than that, a line
+ * each.
+ */
+function EmailFiles({ threadId, item, agentId }: { threadId: string; item: AgentEmailItem; agentId: string }) {
+  const { t, i18n } = useTranslation();
+  const failed = useFailed();
+  const { file: get } = useAgentEmailActions(useOrg().orgId, agentId);
+  const [sending, setSending] = useState<number | null>(null);
+  const send = async (n: number, name: string) => {
+    setSending(n);
+    try {
+      // With no type of its own: the system knows one by its name.
+      await shareMade(name, await get.mutateAsync({ threadId, itemId: item.id, n }), "");
+    } catch (error) {
+      failed(error);
+    } finally {
+      setSending(null);
+    }
+  };
+  return item.attachments.map(({ n, name: given, size }, i) => {
+    const name = sentLine(given) || t("live.conversation.untitled");
+    const label = `${isolate(name)} ${formatBytes(i18n.language, size)}`;
+    const key = `${i}`;
+    if (n === undefined)
+      return (
+        <FactLine key={key} icon="file">
+          {label}
+        </FactLine>
+      );
+    return (
+      <Button
+        key={key}
+        variant="secondary"
+        size="sm"
+        wrap
+        label={label}
+        hint={t("mobile.files.sendCopy")}
+        loading={sending === n}
+        disabled={sending !== null && sending !== n}
+        onPress={() => void send(n, name)}
+      />
+    );
+  });
 }
 
 /** An email in Spam: why, its text only when the person asks, then the way out, which lets the agent at it. */

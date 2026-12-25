@@ -25,6 +25,7 @@ import { type ReactNode, useEffect, useEffectEvent, useId, useRef, useState } fr
 import { useTranslation } from "react-i18next";
 import { AgentAvatar } from "@/components/AgentAvatar";
 import { AskAgentButton } from "@/components/AskAgentButton";
+import { saveBlob } from "@/components/artifacts/fileSaver";
 import { MenuEntries } from "@/components/DesktopMenus";
 import { DetailsLink } from "@/components/details-link";
 import { ErrorState, LoadingList } from "@/components/Loading";
@@ -383,15 +384,62 @@ function EmailItem({
             </p>
           )
         )}
-        {item.attachments.map((file, i) => (
-          // biome-ignore lint/suspicious/noArrayIndexKey: two files of one email may have one name
-          <FactLine key={i} icon="file">
-            <bdi>{sentWords(file.name) || t("live.conversation.untitled")}</bdi> {formatBytes(i18n.language, file.size)}
-          </FactLine>
-        ))}
+        {item.attachments.length > 0 && (
+          <span className="ac-acts agp-mail__acts">
+            {item.attachments.map((file, i) => (
+              // biome-ignore lint/suspicious/noArrayIndexKey: two files of one email may have one name
+              <EmailFile key={i} email={{ threadId, itemId: item.id }} file={file} agentId={agent.id} />
+            ))}
+          </span>
+        )}
         {line && <FactLine icon={line.sign}>{line.text}</FactLine>}
       </div>
     </li>
+  );
+}
+
+/**
+ * A file of an email: pressed, it is saved on the person's device, never opened here, under the name they read. From a
+ * server older than that, a line.
+ */
+function EmailFile({
+  email,
+  file,
+  agentId,
+}: {
+  email: { threadId: string; itemId: string };
+  file: AgentEmailItem["attachments"][number];
+  agentId: string;
+}) {
+  const { t, i18n } = useTranslation();
+  const { org } = useOrg();
+  const { file: get } = useAgentEmailActions(org.id, agentId);
+  const name = sentWords(file.name) || t("live.conversation.untitled");
+  const size = formatBytes(i18n.language, file.size);
+  const words = (
+    <span>
+      <bdi>{name}</bdi> {size}
+    </span>
+  );
+  const { n } = file;
+  if (n === undefined) return <FactLine icon="file">{words}</FactLine>;
+  return (
+    <Button
+      size="sm"
+      icon="download"
+      wrap
+      loading={get.isPending}
+      aria-label={t("agentEmail.downloadFile", { name: `\u2068${name}\u2069 ${size}` })}
+      onClick={() =>
+        // Not in the call's own callbacks, which go with the screen that made it. A failure is said by itself.
+        void get.mutateAsync({ ...email, n }).then(
+          (bytes) => saveBlob(new Blob([bytes], { type: "application/octet-stream" }), name),
+          () => {},
+        )
+      }
+    >
+      {words}
+    </Button>
   );
 }
 

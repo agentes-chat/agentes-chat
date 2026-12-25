@@ -11275,7 +11275,8 @@ export interface AgentEmailItem {
   releasable?: boolean;
   /** It came in and I haven't opened its conversation since. */
   unread?: boolean;
-  attachments: { name: string; size: number }[];
+  /** `n` opens it; none from a server older than that. */
+  attachments: { n?: number; name: string; size: number }[];
   /** The person who approved it, or `itself`; null for one that came in. */
   sentBy: "itself" | { userId: string } | null;
 }
