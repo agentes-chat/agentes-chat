@@ -1043,6 +1043,30 @@ test("a field a colleague wrote in is guarded only when something it changes wit
   expect(stage.turned(theo, piece(title), 500)).toBe(false);
 });
 
+test("a click that only takes away what was selected chose nothing that a field could be about", () => {
+  const [clip, other, name] = [
+    { name: "button Select clip beach.mp4", on: false },
+    { name: "button Select clip waves.mp4", on: false },
+    { name: "text Projeto", holds: "Maré" },
+  ] as [El, El, El];
+  const remove: El = {
+    name: "button Delete",
+    click: () => {
+      clip.on = false;
+      clip.gone = true;
+    },
+  };
+  const { agent, stage, click, pass, piece } = page(...tabs([clip, other]), remove, name);
+  const [bia, theo] = [agent(), agent()];
+  click(theo, clip);
+  pass(100);
+  click(theo, remove);
+  expect(stage.turned(bia, piece(name), 50)).toBe(false);
+  // Of what selects another, nobody knows yet what changes with it.
+  click(theo, other);
+  expect(stage.turned(bia, piece(name), 50)).toBe(true);
+});
+
 test("a box that a click outside closes is waited for from then on, and one that stays never is", () => {
   const box: El = { name: "box" };
   const tom: El = { name: "button Tom", box };
