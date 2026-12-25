@@ -18298,6 +18298,9 @@
   "agentPage.tabs.advanced": {
     "value": "Advanced"
   },
+  "agentPage.advanced.tools": {
+    "value": "Tools and rules"
+  },
   "agentPage.ficha.with": {
     "value": "Who {{name}} works with"
   },
@@ -18626,17 +18629,20 @@
   "agentPage.instructions.diff": {
     "value": "What changed in the instructions"
   },
-  "agentPage.access.asksBefore": {
-    "value": {
-      "one": "Asks before {{count}} action",
-      "other": "Asks before {{count}} actions"
-    }
+  "agentPage.access.search": {
+    "value": "Search an app or area"
   },
-  "agentPage.access.approves": {
-    "value": {
-      "one": "Runs {{count}} action without asking",
-      "other": "Runs {{count}} actions without asking"
-    }
+  "agentPage.access.filter": {
+    "value": "Filter"
+  },
+  "agentPage.access.filters.all": {
+    "value": "All"
+  },
+  "agentPage.access.filters.on": {
+    "value": "With access"
+  },
+  "agentPage.access.filters.ask": {
+    "value": "Ask for approval"
   },
   "agentPage.access.setAll": {
     "value": "Change all"
@@ -18645,7 +18651,13 @@
     "value": "Your apps"
   },
   "agentPage.access.builtin": {
-    "value": "Built-in tools"
+    "value": "Built into agentes"
+  },
+  "agentPage.access.noneHere": {
+    "value": "Nothing in this filter"
+  },
+  "agentPage.access.fineTune": {
+    "value": "Fine-tuning, tool by tool, lives in Apps. Here it's one level per app."
   },
   "agentPage.access.always.title": {
     "value": "Always approved"
@@ -43686,8 +43698,14 @@
       "other": "{{count}} seconds"
     }
   },
+  "database.agent.title": {
+    "value": "Databases"
+  },
   "database.agent.levelText": {
     "value": "Queries the tables the rules allow, read-only."
+  },
+  "database.agent.rulesOf": {
+    "value": "Rules in {{name}}"
   },
   "database.agent.saved": {
     "value": "{{name}}'s database access saved."
@@ -44031,6 +44049,12 @@
   "mail.addresses.saved": {
     "value": "Addresses of {{address}} saved."
   },
+  "mail.agent.title": {
+    "value": "Email"
+  },
+  "mail.agent.none": {
+    "value": "{{org}} hasn't connected any email yet."
+  },
   "mail.agent.canDelete": {
     "value": "Can delete email"
   },
@@ -44040,14 +44064,29 @@
   "mail.agent.rules": {
     "value": "Rules"
   },
+  "mail.agent.rulesOf": {
+    "value": "Rules for {{address}}"
+  },
+  "mail.agent.rulesCount": {
+    "value": {
+      "one": "{{count}} rule",
+      "other": "{{count}} rules"
+    }
+  },
   "mail.agent.save": {
     "value": "Save"
   },
   "mail.agent.saved": {
     "value": "{{name}}'s email saved."
   },
+  "mail.agent.unsaved": {
+    "value": "Unsaved changes"
+  },
   "mail.agent.warning": {
     "value": "Reads email from anyone and sends without asking: a malicious email may try to trick the agent."
+  },
+  "mail.agent.pending": {
+    "value": "It hasn't finished connecting."
   },
   "mail.agent.needsReconnect": {
     "value": "Agents can't use it until it's reconnected."
@@ -44060,6 +44099,9 @@
   },
   "mail.agent.onlyYou": {
     "value": "{{name}} uses this mailbox only for you, in your DM."
+  },
+  "mail.agent.onlyYouAll": {
+    "value": "{{name}} uses your mailboxes only for you, in your DM."
   },
   "mail.agent.remove": {
     "value": "Remove access"
@@ -50230,12 +50272,6 @@
   },
   "audit.change.mergedWithoutAsking": {
     "value": "Merged in {{repo}} without asking"
-  },
-  "audit.change.approvalRuleAdded": {
-    "value": "Approved an agent's action for good"
-  },
-  "audit.change.approvalRuleRemoved": {
-    "value": "Made an agent's action ask for approval again"
   },
   "audit.change.accentChanged": {
     "value": "Changed the workspace's accent color"

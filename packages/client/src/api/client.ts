@@ -1439,9 +1439,7 @@ export interface ApiClient {
     ): Promise<{ approvals: Approval[]; skipped: string[] }>;
     /** What the agent runs without asking ("Aprovar sempre"), oldest first. */
     rules(orgId: string, agentId: string): Promise<ApprovalRule[]>;
-    /** Approves a connected app's tool for good before it asks (`AccessTool.rule`); what already waits stays. */
-    addRule(orgId: string, agentId: string, input: { connectionId: string; tool: string }): Promise<void>;
-    /** The agent asks again for that kind (admins, the agent's owner, a personal connection's person). */
+    /** The agent asks again for that kind (admins and the agent's owner). */
     removeRule(orgId: string, agentId: string, ruleId: string): Promise<void>;
     /** Who approves for me, and whom I approve for (ADR 0139). */
     covers(orgId: string): Promise<ApprovalCovers>;
