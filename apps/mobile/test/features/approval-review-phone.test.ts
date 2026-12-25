@@ -19,6 +19,8 @@ describe("the phone's request, read in the order it is decided (ADR 0273)", () =
       action: "Wants to merge PR #42",
       whole: "Ada wants to merge PR #42",
     });
+    // Its name not known yet: what it wants still reads as a sentence.
+    expect(approvalDoingLine(pt, "", "juntar o PR #42", "pt-BR").whole).toBe("Quer juntar o PR #42");
   });
 
   test("only an approval addressed to me asks for my approval", async () => {

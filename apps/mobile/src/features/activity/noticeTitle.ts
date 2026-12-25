@@ -1,7 +1,7 @@
 import type { AppNotification } from "@agenteschat/client";
 import { appCreatedLine } from "@agenteschat/client/lib/apps";
 import { newSignInLine } from "@agenteschat/client/lib/devices";
-import { formatUsd } from "@agenteschat/client/lib/format";
+import { formatUsd, upperFirst } from "@agenteschat/client/lib/format";
 import { agentGrammar } from "@agenteschat/client/lib/grammar";
 import { headlineName, restrictionOf, workspaceHeadline } from "@agenteschat/client/lib/notifications";
 import { teamWatchLine } from "@agenteschat/client/lib/team-watch";
@@ -130,7 +130,8 @@ export function useNoticeTitle(n: AppNotification) {
                 });
   // Agents that failed for one cause close together: one line for all, who they are under it.
   const failed = runFailedLines(t, n, (id) => dir.nameOf({ type: "agent", id }));
-  const parts = failed ? [failed.title] : template.split(NAMES);
-  const title = parts.join(names);
-  return { parts, names, title, restriction, failed };
+  const split = failed ? [failed.title] : template.split(NAMES);
+  // While who did it isn't known (the team didn't load), what they did still reads as a sentence.
+  const title = names || split.length === 1 ? split.join(names) : upperFirst(split.join("").trim(), i18n.language);
+  return { parts: names ? split : [title], names, title, restriction, failed };
 }

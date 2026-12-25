@@ -192,7 +192,7 @@ export function approvalDoingLine(
     interpolation: { escapeValue: false },
   }).replace(/<\/?b>/g, "");
   const [before = "", after = ""] = sentence.split(NAME);
-  const whole = sentence.split(NAME).join(name);
+  const whole = name ? sentence.split(NAME).join(name) : upperFirst(sentence.replace(NAME, "").trim(), locale);
   const action = name ? afterName(before, after, locale) : "";
   return { title: action ? name : whole, action, whole };
 }

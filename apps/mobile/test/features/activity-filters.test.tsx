@@ -103,3 +103,10 @@ test("a routine whose agent's AI can't run on its computer says so, never that i
   expect(words().split("Routine waiting for the computer")).toHaveLength(2);
   expect(words().split("Waiting: the agent's AI can't run on the computer")).toHaveLength(2);
 });
+
+test("while who wrote isn't known, the row still says what they did as a sentence", async () => {
+  const state = inbox();
+  state.notifications = [notification({ id: "n1", actors: [{ type: "user", id: "u-gone" }] })];
+  await show(<ActivityScreen />, { state });
+  expect(on().getByText("Mentioned you")).toBeTruthy();
+});
