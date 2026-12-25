@@ -60,6 +60,9 @@ first.
 Choose more than one agent in the panel's header and send one request. Each does its part in the same tab, at the same
 time, with its own cursor, and answers for that part. Clear roles in the agents' profiles divide the work best.
 
+On a page with a piano they can play together. Each writes its bars, and the page plays them all in time. If it stays
+silent, click on the page once: a browser waits for that before it lets a page sound.
+
 ### Shortcuts from the page
 
 - **Select text** with the panel open to get **Answer**, **Ask** and **Make a task** beside it. The right-click menu has

@@ -168,6 +168,9 @@ thinks as usual, as does any agent whose piece has to be worked out before the p
 setting back as soon as the turn reaches for a tool that isn't ours: it goes on every request the CLI makes, and other
 models refuse it.
 
+Where no judge answers, one page says it by itself: an instrument. What is asked there is to play, and all that goes
+before the notes is heard as silence, so an agent beside it plays first, at effort `low`.
+
 A turn that doesn't think has nowhere to work things out but in what it writes. The model's safeguards have taken a long
 working-out for a request for its reasoning, and stopped the turn. The runner then sends that same turn once more, whole
 and thinking a little (effort `low`): at the agent's own level such a turn thought for minutes. Stopped again, the run
@@ -240,6 +243,34 @@ say that it is meant.
 A canvas drawn with WebGL, or with pictures of another site on it, can't be read, and is worked by points of a picture.
 Agents aren't kept apart in a drawing whose clicks change other controls of the page. A chart with lines both ways is
 told as a grid too.
+
+#### An instrument on the page
+
+No model answers as fast as a beat. Its clicks come some tenths of a second apart, never twice the same, and between two
+of its calls pass seconds. So an agent writes its bars, and the page plays them by itself:
+
+    tempo 200
+    play 1: E5 E5 E5:2 | E5 E5 E5:2
+    play 3: E5 G5 C5:1.5 D5:.5 | C4+E4+G4:3 -
+
+- **The lines.** A note lasts one beat, or as many as its `:` says. `+` presses keys together, `-` is silence, and the
+  number is the bar the line begins at. A short bar ends in silence and a long one is squeezed into its own, so a slip
+  in one never moves those after it. A second line for the same bars sounds with the first, as two hands do. A tempo can
+  say how many beats a bar has: `tempo 90 3/4`.
+- **One clock for all.** Those on one request begin together. From the first line on, the page waits up to 3 seconds for
+  who hasn't written yet, and counts a bar. Whoever is later comes in at the bar being played. The first to write a
+  tempo sets it for everybody.
+- **No stop between two requests.** What a later request brings begins as the last bar before it ends, and a new tempo
+  counts from the next bar on. Nobody waits for the music to end, and it goes on after its agents have answered.
+- **What is an instrument.** A row of tall controls called C D E F G A B with a whole octave of them, which no list of
+  letters has. Black keys go by where they stand, whatever they are called. The octave is the one in the names, or 4 in
+  the middle of the row. Only a page that has one tells its agents how to play it.
+- **What ends it.** Stop in the panel, Take over, Pause, and `stop playing`, each for what that agent still had to play.
+
+A key goes down and up under its agent's cursor as under a hand, and one that several hold is struck again for each. A
+browser keeps a page silent until its person has clicked on it: the agent is told so, and asks for that click. Keys on a
+canvas, without names or inside a frame can't be played in time, nor can other instruments: their controls are worked as
+any page's are.
 
 #### They know of each other
 
