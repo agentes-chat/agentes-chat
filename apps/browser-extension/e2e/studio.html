@@ -149,6 +149,10 @@
   <div class="track" id="scenes" role="group" aria-label="Cenas"></div>
   <div class="track" id="sounds" role="group" aria-label="Som"></div>
   <nav id="captions"></nav>
+  <div id="script" contenteditable="true" role="textbox" aria-multiline="true" aria-label="Roteiro">
+    <div>Abertura: a praia de manhã.</div>
+  </div>
+  <textarea aria-label="Observações">A trilha é da casa.</textarea>
   <p id="status" aria-live="polite">Tudo salvo.</p>
 </div>
 <script>
@@ -389,6 +393,14 @@
       shut();
       draw();
     };
+  };
+  // As the editors of a page take several lines at once, and nothing else of what is pasted.
+  $("script").onpaste = (e) => {
+    e.preventDefault();
+    for (const [i, line] of e.clipboardData.getData("text/plain").split("\n").entries()) {
+      if (i) document.execCommand("insertParagraph");
+      document.execCommand("insertText", false, line);
+    }
   };
   document.addEventListener("pointerdown", (e) => {
     if (!e.target.closest("[role=menu],[role=listbox],#clip")) shut();

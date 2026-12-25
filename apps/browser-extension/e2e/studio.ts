@@ -161,6 +161,32 @@ try {
   assert.equal((await item("praia.mp4"))?.fields.Temperatura, "10");
   assert.equal(await page.evaluate("document.querySelector('#library [aria-selected=true]').textContent"), "Efeitos");
 
+  // One text for them all, at one moment: more at its end, or other words for some of its own. What the others wrote stays.
+  const texts = "[document.querySelector('#script').innerText, document.querySelector('textarea').value]";
+  await Promise.all([1, 2, 3].map((i) => ask(i, "read Roteiro")));
+  const wrote = await Promise.all([
+    ask(0, "add Observações = Falta o preço."),
+    ask(1, 'add Roteiro = """Cena 2: as ondas.\nSom: só o mar."""'),
+    ask(2, 'add Roteiro = """Cena 3: o farol.\nSom: a trilha entra."""'),
+    ask(3, 'replace "de manhã" = ao amanhecer'),
+  ]);
+  for (const one of wrote) {
+    show("one text", one);
+    assert(!one.isError, one.content);
+  }
+  const [script = "", notes] = await page.evaluate<string[]>(texts);
+  const scenes = ["Cena 2: as ondas.\nSom: só o mar.", "Cena 3: o farol.\nSom: a trilha entra."];
+  if (script.indexOf("Cena 3") < script.indexOf("Cena 2")) scenes.reverse();
+  assert.equal(script.trim(), ["Abertura: a praia ao amanhecer.", ...scenes].join("\n"));
+  assert.equal(notes, "A trilha é da casa.\nFalta o preço.");
+  // Written whole, it would lose what they put there since this one looked.
+  const whole = await ask(1, "set Roteiro = Só a praia");
+  assert(whole.isError && whole.content.includes("replace"), whole.content);
+  assert.deepEqual(await page.evaluate(texts), [script, notes]);
+  // It reads as it is written, line by line.
+  const reads = await ask(0, "read Roteiro");
+  assert(reads.content.includes(`holds:\n${script.trim()}`), reads.content);
+
   // What comes after a colleague's work is written at once and done in its order: the colour, the cut, then the title.
   // The cut moves the cursor too, which is no reason to stop for one who waited for it.
   await page.reload();
