@@ -68,6 +68,11 @@ test("sections rename, reorder and go; their channels reorder inside them", () =
   expect(renameSection(b.sections, a.id, "   ")[0]?.name).toBe("A");
   expect(moveSectionBy(b.sections, b.id, -1).map((s) => s.name)).toEqual(["B", "A"]);
   expect(moveChannelBy(b.sections, "3", -1)[0]?.channelIds).toEqual(["1", "3", "2"]);
+  // Past the ones not in sight, which keep their place; with none in sight that way, nothing moves.
+  expect(moveChannelBy(b.sections, "1", 1, (id) => id !== "2")[0]?.channelIds).toEqual(["3", "2", "1"]);
+  expect(moveChannelBy(b.sections, "2", -1, (id) => id !== "1")[0]?.channelIds).toEqual(["1", "2", "3"]);
+  const c = addSection(b.sections, "C", ["5"]);
+  expect(moveSectionBy(c.sections, c.id, -1, (id) => id !== b.id).map((s) => s.name)).toEqual(["C", "B", "A"]);
   expect(removeSection(b.sections, a.id).map((s) => s.name)).toEqual(["B"]);
 });
 

@@ -253,15 +253,17 @@ web (§3). Você › Personalizar Conversas puts them on their strip of faces in
    section makes a section of both, and dragged onto Mensagens diretas (Agentes, apart) goes back. The agent's menu has
    the same ways as a channel's (each section, Nova seção, Tirar da seção), and Alt+Shift+↑/↓ moves them inside it. In a
    section, an agent leaves Mensagens diretas, Agentes and their sector's part; Favoritos still wins over a section. A
-   closed section keeps in sight an agent whose DM has something unread, and counts it. The right hand stays first in
-   Mensagens diretas, in no section. A personal workspace still has no sections.
+   closed section keeps in sight an agent whose DM has something unread, and counts it; Canais closed hides the sections
+   with it and counts those messages on its own header. The right hand stays first in Mensagens diretas, in no section.
+   A personal workspace still has no sections.
 2. **Stored beside the channels.** An agent is `agent:<id>` in the section's `channelIds`, the key Favoritos uses. An app
    built before this finds no such channel, shows the rest and saves the entry back as it was.
 3. **An agent off the person's own list.** "Esconder desta lista" on their row, with Desfazer, takes them out of every
    part of this person's sidebar (`view.hiddenAgents`, at most 200, the oldest giving way), the personal workspace's too.
    Nobody else's list changes, the agent keeps working, and they stay in Equipe and in search. Their place in Favoritos
-   or a section is kept, so they return to it. While their DM has something unread, or they wait on the person, they are
-   back in sight.
+   or a section is kept, so they return to it. While their DM has something unread or is the open page, or they wait on
+   the person, they are back in sight. Alt+Shift+↑/↓ steps past what isn't in sight, among the favorites, in a section
+   and among the sections.
 4. **The way back.** Personalizar a barra lateral lists who is hidden, each with Mostrar, and a hidden agent's own menu
    (their conversation's ⋯, their card, their row while in sight) has "Mostrar na minha lista". Moving one to a section
    or to Favoritos brings them back too. The right hand can't be hidden (ADR 0137).

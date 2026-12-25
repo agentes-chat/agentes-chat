@@ -87,8 +87,9 @@ export function useSidebarFavorites() {
     pins,
     isFavorite: (kind: FavoriteKind, id: string) => list.includes(favoriteKey(kind, id)),
     toggle,
-    /** One step up (-1) or down (1) among the favorites. */
-    move: (key: string, delta: -1 | 1) => save((from) => moveBy(from, key, delta)),
+    /** One step up (-1) or down (1) among the favorites `shown`. */
+    move: (key: string, delta: -1 | 1, shown: (key: string) => boolean) =>
+      save((from) => moveBy(from, key, delta, shown)),
     /** `key` before `before` (null: at the end): a favorite dragged onto another. */
     place: (key: string, before: string | null) =>
       save((from) => {

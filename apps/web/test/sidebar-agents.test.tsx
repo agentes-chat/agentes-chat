@@ -426,6 +426,19 @@ describe("agents in my sections", () => {
     expect(rowsIn(section("Marketing"))).toEqual(["Atlas"]);
   });
 
+  test("Canais closed takes the sections with it, and counts their agents' messages on its header", async () => {
+    await withLayout();
+    const state = viewWith(seedState(), marketing([ADA]));
+    seedDm(state, { type: "agent", id: ADA_ID }, { unread: 2 });
+    await go(state);
+    await click(within(nav()).getByRole("button", { name: "Canais" }));
+    // Drawn again: happy-dom keeps the style it computed for a sibling before the click.
+    cleanup();
+    await go(state);
+    expect(within(nav()).queryByRole("button", { name: "Marketing" })).toBeNull();
+    expect(within(head("Canais")).getByRole("img", { name: "2 para você" })).toBeTruthy();
+  });
+
   test("the shrunk sidebar still lists them, once each", async () => {
     await go(viewWith(seedState(), marketing([ADA])));
     await click(within(nav()).getByRole("button", { name: "Minimizar barra lateral" }));
@@ -480,6 +493,52 @@ describe("an agent off my list", () => {
     asks.agentStatuses = [{ agentId: ADA_ID, presence: "waiting", work }] as never;
     await go(asks);
     expect(rowsIn(section("Mensagens diretas"))).toEqual(["Ada"]);
+  });
+
+  test("opened from the row they are back in, the row stays while their conversation is the open page", async () => {
+    const state = viewWith(seedState(), { hiddenAgents: [ADA_ID] });
+    seedDm(state, { type: "agent", id: ADA_ID }, { unread: 1 });
+    const r = await go(state);
+    await click(within(nav()).getByRole("link", { name: /^Ada/ }));
+    await settle(6);
+    expect(ada()?.querySelectorAll('[data-status="active"]')).toHaveLength(1);
+    for (const d of state.dms) d.unread = 0;
+    await act(async () => void (await r.services.queryClient.invalidateQueries()));
+    await settle(6);
+    expect(ada()?.querySelectorAll('[data-status="active"]')).toHaveLength(1);
+    await click(channel("general"));
+    await settle(6);
+    expect(ada()).toBeNull();
+  });
+
+  test("Alt+Shift+↑/↓ steps past who isn't in sight: in a section, among the sections, among the favorites", async () => {
+    const press = async (el: HTMLElement, key: string) => {
+      await act(async () => fireEvent.keyDown(el, { key, altKey: true, shiftKey: true }));
+      await settle(3);
+    };
+    await go(
+      viewWith(withChannels(), {
+        hiddenAgents: [ADA_ID],
+        favorites: [`agent:${ATLAS_ID}`, ADA, "person:u-joao"],
+        sections: [
+          { id: "s1", name: "Marketing", channelIds: [RANDOM, ADA, SEO] },
+          { id: "s2", name: "Vazia", channelIds: [ADA] },
+          { id: "s3", name: "Plataforma", channelIds: [ENG_ID] },
+        ],
+      }),
+    );
+    await press(channel("random"), "ArrowDown");
+    expect(namesIn(section("Marketing"))).toEqual(["seo", "random"]);
+    await press(within(section("Favoritos")).getByRole("link", { name: /^Atlas/ }), "ArrowDown");
+    expect(namesIn(section("Favoritos"))).toEqual(["João", "Atlas"]);
+    const names = () =>
+      [...nav().querySelectorAll(".sidebar__section--category .sidebar__label")].map((l) => l.textContent);
+    expect(names()).toEqual(["Marketing", "Plataforma"]);
+    await press(within(nav()).getByRole("button", { name: "Plataforma" }), "ArrowUp");
+    expect(names()).toEqual(["Plataforma", "Marketing"]);
+    await rightClick(head("Plataforma"));
+    const up = within(screen().getByRole("menu", { name: "Ações" })).getByRole("menuitem", { name: "Mover para cima" });
+    expect(up.getAttribute("aria-disabled")).toBe("true");
   });
 
   test("Personalizar lists who is hidden, each with Mostrar; their conversation's ⋯ shows them again too", async () => {
