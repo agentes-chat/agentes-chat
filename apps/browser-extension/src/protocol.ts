@@ -7,6 +7,7 @@ import {
   browserCommand,
   browserPlan,
   browserSite,
+  DEVICE_LIMITS,
   type PairedBrowser,
 } from "@agenteschat/adapters/browser-device";
 import type { Locator } from "./locate";
@@ -235,8 +236,12 @@ export function permissionPattern(url: string) {
   return `${parsed.protocol}//${parsed.hostname}/*`;
 }
 
+/** Some pages write all that is on them in their own address. What fits of it still says which page that is. */
+const withinLimit = (url: string) =>
+  [url, url.replace(/#.*$/s, ""), url.replace(/[?#].*$/s, "")].find((u) => u.length <= DEVICE_LIMITS.url) ?? url;
+
 export function allowedSite(value: string | undefined, server: string, domains: readonly string[] | null = null) {
-  const url = value && browserSite(value, domains);
+  const url = value && browserSite(withinLimit(value), domains);
   if (
     !url ||
     url.origin === server ||
