@@ -59075,6 +59075,9 @@
   "taskManager.ended.failed": {
     "value": "Couldn't finish"
   },
+  "taskManager.ended.noCredit": {
+    "value": "Stopped, no credit"
+  },
   "taskManager.ended.returnCanceled": {
     "value": "Follow-up canceled"
   },
