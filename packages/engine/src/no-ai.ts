@@ -379,14 +379,22 @@ const notRestartable = () =>
  * `redo`: the turn was thrown away whole (`plan_tools`), so a call that only looked doesn't count. A run that goes on
  * from another's conversation had worked before its first step: the steps are on the run it goes on from.
  */
-async function didWork(db: Executor, run: AgentRun, redo = false) {
-  if ((run.transcript as { goesOn?: true } | null)?.goesOn) return true;
+export async function didWork(db: Executor, runId: string, redo = false) {
   const [step] = await db
     .select({ id: agentRunSteps.id })
     .from(agentRunSteps)
-    .where(and(eq(agentRunSteps.runId, run.id), workStep(!redo)))
+    .where(and(eq(agentRunSteps.runId, runId), workStep(!redo)))
     .limit(1);
-  return step !== undefined;
+  if (step) return true;
+  // A computer brain's own commands leave no step, only their count.
+  const [run] = await db
+    .select({
+      goesOn: sql<boolean>`${agentRuns.transcript}->'goesOn' is not null`,
+      calls: sql<number>`coalesce((${agentRuns.transcript}->>'executedCalls')::int, 0)`,
+    })
+    .from(agentRuns)
+    .where(eq(agentRuns.id, runId));
+  return Boolean(run?.goesOn) || (!redo && (run?.calls ?? 0) > 0);
 }
 
 /**
@@ -427,7 +435,7 @@ async function restartFailedRun(
   if (!trigger || trigger.deletedAt) return null;
   // A failed run gets no more steps, so this still holds in the transaction below.
   if (goesOn && failed.brainSessionId && failed.transcript) return "worked" as const;
-  if (await didWork(deps.db, failed, redo)) return "worked" as const;
+  if (await didWork(deps.db, failed.id, redo)) return "worked" as const;
   const started = await deps.db.transaction(async (tx) => {
     const [gone] = await tx
       .delete(agentRuns)
