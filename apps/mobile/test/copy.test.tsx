@@ -120,9 +120,7 @@ const PLAIN = [
   "features/connectors/PluginFlow.tsx: value",
   "features/devices/BrowserScreen.tsx: BROWSER_EXTENSION_STORE_URL",
   "features/files/DocumentViewer.tsx: text.data",
-  "features/files/PublicLink.tsx: publicUrl",
-  // biome-ignore lint/suspicious/noTemplateCurlyInString: the copied expression, as written
-  'features/files/ShareSheet.tsx: `${serverUrl().replace(/\\/+$/, "")}${filePath(orgId, a.id)}`',
+  "features/files/ShareSheet.tsx: address",
   "features/live-files/spreadsheet/SpreadsheetScreen.tsx: clip.tsv",
   "features/members/InviteLinkList.tsx: url",
   "features/members/InviteSheets.tsx: url",

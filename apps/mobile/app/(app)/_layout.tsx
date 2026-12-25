@@ -225,7 +225,6 @@ function AppSheets() {
       switchComputer: sheet([0.8, 1]),
       computerSetup: sheet([0.7, 1]),
       workspaces: sheet([0.76, 1]),
-      fileShare: sheet([0.7, 1]),
       // A web view is no nested scroller on Android: a drag down its conversation would pull the sheet away.
       supportChat: Platform.OS === "android" ? { ...sheet([1]), draggable: false } : sheet([1]),
     }),
@@ -259,7 +258,7 @@ function AppSheets() {
       <Sheet.Screen name="wiki-new" options={auto} />
       <Sheet.Screen name="new-channel" options={auto} />
       <Sheet.Screen name="new-chat" options={full} />
-      <Sheet.Screen name="file-share" options={o.fileShare} />
+      <Sheet.Screen name="file-share" options={auto} />
       {/* Contact us and Send feedback, from Você's Help. */}
       <Sheet.Screen name="support-chat" options={o.supportChat} />
       <Sheet.Screen name="feedback" options={auto} />
