@@ -88,6 +88,25 @@ export const TriggerChoices: StoryObj = screen(path, {
   },
 });
 
+/** Telegram picked with no bot connected, back from the app store: what is missing and the way to it. */
+export const TelegramWithoutABot: StoryObj = {
+  ...screen(path, {
+    play: async (context) => {
+      const { t } = storyI18n(context);
+      await openNew(context);
+      await userEvent.click(await page().findByRole("combobox", { name: t("routines.form.when") }));
+      await userEvent.click(await page().findByRole("option", { name: t("routines.form.start.telegram") }));
+      const store = await page().findByRole("dialog", { name: t("appStore.title") }, { timeout: 5000 });
+      await userEvent.click(within(store).getByRole("button", { name: t("common.close") }));
+      await expect(await page().findByText(t("routines.form.noTelegram"))).toBeVisible();
+    },
+  }),
+  parameters: {
+    layout: "fullscreen",
+    covers: { route: "/org/$orgId/routines", files: ["pages/RoutinesPage.tsx", "components/TelegramTrigger.tsx"] },
+  },
+};
+
 async function openWeekly() {
   const row = await page().findByText("Weekly summary", {}, { timeout: 5000 });
   await userEvent.click(row);

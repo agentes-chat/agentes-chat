@@ -10454,12 +10454,14 @@
       "start": {
         "schedule": "Nach Zeitplan",
         "event": "Bei einem Ereignis",
-        "email": "Beim Eingang einer E-Mail"
+        "email": "Beim Eingang einer E-Mail",
+        "telegram": "Beim Eingang einer Telegram-Nachricht"
       },
       "example": {
         "schedule": "Zum Beispiel jeden Montag um 9 Uhr.",
         "event": "Zum Beispiel, wenn jemand einen Pull Request auf GitHub öffnet.",
         "email": "Nach Ordner, Absender oder Betreff filtern.",
+        "telegram": "Ein privater Chat mit deinem Bot oder eine Nachricht, die ihn erwähnt.",
         "connector": "Nach Empfänger, Absender oder Betreff filtern.",
         "webhook": "Ein anderer Dienst sendet Daten an die URL der Routine."
       },
@@ -10471,6 +10473,7 @@
       "created": "Routine erstellt.",
       "required": "Sag, was der Agent tun soll.",
       "noAgents": "Erstelle einen Agenten, bevor du eine Routine erstellst.",
+      "noTelegram": "Verbinde zuerst einen Telegram-Bot.",
       "parseError": {
         "schedule_unreadable": "Der Zeitraum ließ sich nicht lesen. Versuch „alle 2 Wochen montags um 9 Uhr“.",
         "schedule_never": "Dieser Zeitplan tritt nie ein.",

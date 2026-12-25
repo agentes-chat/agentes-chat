@@ -10809,12 +10809,14 @@
       "start": {
         "schedule": "A un orario prestabilito",
         "event": "Quando si verifica un evento",
-        "email": "Quando arriva un’email"
+        "email": "Quando arriva un’email",
+        "telegram": "Quando arriva un messaggio Telegram"
       },
       "example": {
         "schedule": "Ad esempio, ogni lunedì alle 9:00.",
         "event": "Ad esempio, quando qualcuno apre una pull request su GitHub.",
         "email": "Filtra per cartella, mittente o oggetto.",
+        "telegram": "Una chat privata con il tuo bot, o un messaggio che lo menziona.",
         "connector": "Filtra per destinatario, mittente o oggetto.",
         "webhook": "Un altro servizio invia dati all’URL della routine."
       },
@@ -10826,6 +10828,7 @@
       "created": "Routine creata.",
       "required": "Indica cosa deve fare l'agente.",
       "noAgents": "Crea un agente prima di creare una routine.",
+      "noTelegram": "Prima collega un bot Telegram.",
       "parseError": {
         "schedule_unreadable": "Non sono riuscito a capire il periodo. Prova con “ogni 2 settimane il lunedì alle 9”.",
         "schedule_never": "Questo programma non si verifica mai.",

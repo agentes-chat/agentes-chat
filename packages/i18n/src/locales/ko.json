@@ -10078,12 +10078,14 @@
       "start": {
         "schedule": "정해진 일정에 따라",
         "event": "이벤트가 발생할 때",
-        "email": "이메일을 받을 때"
+        "email": "이메일을 받을 때",
+        "telegram": "Telegram 메시지를 받을 때"
       },
       "example": {
         "schedule": "예를 들어 매주 월요일 오전 9시에 실행합니다.",
         "event": "예를 들어 GitHub에서 풀 리퀘스트가 열리면 실행합니다.",
         "email": "폴더, 보낸 사람 또는 제목으로 필터링하세요.",
+        "telegram": "봇과의 개인 채팅 또는 봇을 멘션한 메시지예요.",
         "connector": "받는 사람, 보낸 사람 또는 제목으로 필터링하세요.",
         "webhook": "다른 서비스가 루틴의 URL로 데이터를 보냅니다."
       },
@@ -10095,6 +10097,7 @@
       "created": "루틴을 만들었어요.",
       "required": "에이전트가 할 일을 적어 주세요.",
       "noAgents": "루틴을 만들기 전에 에이전트를 먼저 만드세요.",
+      "noTelegram": "먼저 Telegram 봇을 연결하세요.",
       "parseError": {
         "schedule_unreadable": "기간을 이해하지 못했어요. “2주마다 월요일 오전 9시”처럼 입력해 보세요.",
         "schedule_never": "이 일정은 절대 실행되지 않아요.",

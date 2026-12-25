@@ -11133,12 +11133,14 @@
       "start": {
         "schedule": "Zgodnie z harmonogramem",
         "event": "Gdy wystąpi zdarzenie",
-        "email": "Gdy nadejdzie e-mail"
+        "email": "Gdy nadejdzie e-mail",
+        "telegram": "Gdy nadejdzie wiadomość na Telegramie"
       },
       "example": {
         "schedule": "Na przykład w każdy poniedziałek o 9:00.",
         "event": "Na przykład gdy ktoś otworzy pull request w serwisie GitHub.",
         "email": "Filtruj według folderu, nadawcy lub tematu.",
+        "telegram": "Prywatny czat z Twoim botem albo wiadomość, która o nim wspomina.",
         "connector": "Filtruj według odbiorcy, nadawcy lub tematu.",
         "webhook": "Inna usługa wysyła dane na adres URL rutyny."
       },
@@ -11150,6 +11152,7 @@
       "created": "Rutyna utworzona.",
       "required": "Napisz, co agent ma zrobić.",
       "noAgents": "Utwórz agenta, zanim utworzysz rutynę.",
+      "noTelegram": "Najpierw podłącz bota Telegrama.",
       "parseError": {
         "schedule_unreadable": "Nie udało się odczytać okresu. Spróbuj „co 2 tygodnie w poniedziałek o 9:00”.",
         "schedule_never": "Ten harmonogram nigdy nie wypada.",

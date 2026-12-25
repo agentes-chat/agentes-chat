@@ -11613,11 +11613,13 @@ export const en = {
         schedule: "On a schedule",
         event: "When an event happens",
         email: "When an email arrives",
+        telegram: "When a Telegram message arrives",
       },
       example: {
         schedule: "For example, every Monday at 9 AM.",
         event: "For example, when someone opens a pull request on GitHub.",
         email: "Filter by folder, sender or subject.",
+        telegram: "A private chat with your bot, or a message that mentions it.",
         connector: "Filter by recipient, sender or subject.",
         webhook: "Another service sends data to the routine’s URL.",
       },
@@ -11629,6 +11631,7 @@ export const en = {
       created: "Routine created.",
       required: "Say what the agent should do.",
       noAgents: "Create an agent before creating a routine.",
+      noTelegram: "Connect a Telegram bot first.",
       parseError: {
         schedule_unreadable: "Couldn't read the period. Try “every 2 weeks on Monday at 9am”.",
         schedule_never: "This schedule never happens.",

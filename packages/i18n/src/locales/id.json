@@ -10121,12 +10121,14 @@
       "start": {
         "schedule": "Sesuai jadwal",
         "event": "Saat peristiwa terjadi",
-        "email": "Saat email masuk"
+        "email": "Saat email masuk",
+        "telegram": "Saat pesan Telegram masuk"
       },
       "example": {
         "schedule": "Misalnya, setiap Senin pukul 09.00.",
         "event": "Misalnya, saat seseorang membuka pull request di GitHub.",
         "email": "Filter berdasarkan folder, pengirim, atau subjek.",
+        "telegram": "Obrolan pribadi dengan bot kamu, atau pesan yang menyebutnya.",
         "connector": "Filter berdasarkan penerima, pengirim, atau subjek.",
         "webhook": "Layanan lain mengirim data ke URL rutinitas."
       },
@@ -10138,6 +10140,7 @@
       "created": "Rutinitas dibuat.",
       "required": "Sebutkan apa yang harus dikerjakan agen.",
       "noAgents": "Buat agen dulu sebelum membuat rutinitas.",
+      "noTelegram": "Hubungkan bot Telegram dulu.",
       "parseError": {
         "schedule_unreadable": "Periodenya tidak terbaca. Coba “setiap 2 minggu hari Senin pukul 9 pagi”.",
         "schedule_never": "Jadwal ini tidak pernah terjadi.",

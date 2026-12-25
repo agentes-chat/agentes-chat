@@ -10493,12 +10493,14 @@
       "start": {
         "schedule": "Volgens een schema",
         "event": "Bij een gebeurtenis",
-        "email": "Bij ontvangst van een e-mail"
+        "email": "Bij ontvangst van een e-mail",
+        "telegram": "Bij ontvangst van een Telegram-bericht"
       },
       "example": {
         "schedule": "Bijvoorbeeld elke maandag om 9.00 uur.",
         "event": "Bijvoorbeeld wanneer iemand een pull request opent op GitHub.",
         "email": "Filter op map, afzender of onderwerp.",
+        "telegram": "Een privéchat met je bot, of een bericht waarin die wordt genoemd.",
         "connector": "Filter op ontvanger, afzender of onderwerp.",
         "webhook": "Een andere dienst stuurt gegevens naar de URL van de routine."
       },
@@ -10510,6 +10512,7 @@
       "created": "Routine gemaakt.",
       "required": "Zeg wat de agent moet doen.",
       "noAgents": "Maak een agent voordat je een routine maakt.",
+      "noTelegram": "Koppel eerst een Telegram-bot.",
       "parseError": {
         "schedule_unreadable": "Kon de periode niet lezen. Probeer “om de 2 weken op maandag om 9:00”.",
         "schedule_never": "Dit schema komt nooit voor.",
