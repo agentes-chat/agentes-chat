@@ -316,6 +316,8 @@ describe("files", () => {
     expect(await listed()).toEqual([docx, live].sort());
     expect(await found()).toContain(live);
 
+    const folder = data(await manage("folder_create", { name: "Orchard" })).id as string;
+    await manage("file_move", { file_ids: [docx], folder_id: folder });
     await t.db.insert(schema.confidentialThreads).values({ orgId, channelId, rootMessageId: read.id });
     const nothingLeaves = async () => {
       expect(await found()).toEqual([]);
@@ -327,6 +329,10 @@ describe("files", () => {
         ["live_rename", { file_id: live, title: "x" }],
         ["file_rename", { file_id: docx, title: "x" }],
         ["file_sharing", { file_id: docx, sharing: "everyone" }],
+        ["file_move", { file_ids: [docx] }],
+        ["live_from_office", { file_id: docx.toUpperCase() }],
+        ["live_duplicate", { file_id: live.toUpperCase() }],
+        ["file_move", { file_ids: [docx.toUpperCase()] }],
       ] as const) {
         const refused = await manage(action, fields);
         expect([action, refused.isError, refused.content[0]?.text?.includes("confidential conversation")]).toEqual([
@@ -336,7 +342,7 @@ describe("files", () => {
         ]);
       }
       for (const what of ["file", "file_versions"])
-        for (const id of [docx, live])
+        for (const id of [docx, live, live.toUpperCase()])
           expect((await callTool(t, app.access, "read_workspace", { what, id })).content[0]?.text).toContain(
             "confidential conversation",
           );
@@ -345,6 +351,14 @@ describe("files", () => {
     await fromBefore();
     await nothingLeaves();
     expect((await t.db.select().from(schema.artifacts)).length).toBe(2);
+    // A folder it is in goes to the trash with it, and neither the answer nor the trash names it.
+    const deleted = await callTool(t, app.access, "knowledge", {
+      action: "folder_delete",
+      fields: { file_id: folder },
+      confirm: true,
+    });
+    expect(data(deleted)).toMatchObject({ trashed: 1, files: [] });
+    expect(data(await callTool(t, app.access, "read_workspace", { what: "trash" })).trash).toEqual([]);
   }, 40_000);
 
   test("a read-only connection opens files; a personal token does too", async () => {

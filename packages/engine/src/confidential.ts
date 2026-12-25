@@ -76,7 +76,8 @@ export const threadIsConfidential = async (db: Executor, orgId: string, rootId: 
  */
 export async function confidentialFiles(db: Executor, orgId: string, fileIds: string[]): Promise<Set<string>> {
   if (fileIds.length === 0) return new Set();
-  const ids = `{${fileIds.join(",")}}`;
+  // Compared as text below, with what a message's `meta` and the caller hold.
+  const ids = `{${fileIds.join(",").toLowerCase()}}`;
   const rows = rowsOf<{ id: string }>(
     await db.execute(sql`
       select a.id::text as id from ${confidentialThreads} ct
@@ -94,7 +95,7 @@ export async function confidentialFiles(db: Executor, orgId: string, fileIds: st
 }
 
 export const fileIsConfidential = async (db: Executor, orgId: string, fileId: string): Promise<boolean> =>
-  (await confidentialFiles(db, orgId, [fileId])).has(fileId);
+  (await confidentialFiles(db, orgId, [fileId])).size > 0;
 
 /**
  * Whether what thinks for a run (`ToolContext.thinksWith`) is what a confidential thread's words stay with: one

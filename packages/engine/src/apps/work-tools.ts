@@ -55,7 +55,7 @@ import { cancelReminder, createReminderFromApp, listMyReminders } from "../routi
 import { getSandboxSettings } from "../sandbox";
 import { describeHits, searchForUser } from "../search";
 import { canViewCost, usageSummary } from "../usage";
-import { openedFile, refuseConfidentialFile, SHOWN } from "./files";
+import { openedFile, refuseConfidentialFile, SHOWN, withoutConfidential } from "./files";
 import type { AppPrincipal } from "./grants";
 import { type AppsToolDeps, cleanUntrusted, page, type RegisterTool } from "./tools";
 import {
@@ -350,16 +350,7 @@ export function registerWorkTools(deps: AppsToolDeps, p: AppPrincipal, tool: Reg
         }
         case "files": {
           const files = await listArtifacts(deps.db, person, p.orgId, { q: args.query, limit: 500 });
-          const sealed = await confidentialFiles(
-            deps.db,
-            p.orgId,
-            files.map((f) => f.id),
-          );
-          return listed(
-            files.filter((f) => !sealed.has(f.id)),
-            args,
-            key,
-          );
+          return listed(await withoutConfidential(deps, p, files), args, key);
         }
         case "file": {
           const file = await getArtifact(svc().artifacts(), person, p.orgId, needArgs(args, "file", "id").id);
@@ -380,7 +371,7 @@ export function registerWorkTools(deps: AppsToolDeps, p: AppPrincipal, tool: Reg
         case "folders":
           return one(await listFolders(deps.db, person, p.orgId));
         case "trash":
-          return one(await listDeletedArtifacts(deps.db, p.userId, p.orgId));
+          return one(await withoutConfidential(deps, p, await listDeletedArtifacts(deps.db, p.userId, p.orgId)));
         case "members": {
           await requirePermission(deps.db, p.userId, p.orgId, "read");
           // Status and availability go out only where a hidden person reads as offline, as in the app's list.

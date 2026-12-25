@@ -315,5 +315,5 @@ An app got the name of a file and a link that needs the person's browser, and pu
 5. **Confidential threads** (ADR 0190). A file made in one or on one of its messages is refused to every connection,
    an older one included: it isn't opened, changed, shared, copied, handed to an agent or put on a message, and no list
    or search names it. It is asked at each call, not when the file is indexed, since a thread becomes confidential
-   after its files were stored.
+   after its files were stored. A folder with one in it can still be deleted: the file goes to the trash, unnamed.
 6. **Budget.** `tools/list` grew by 594 characters.

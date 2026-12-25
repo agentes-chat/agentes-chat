@@ -8,7 +8,7 @@ import {
   deleteArtifact,
   fileForModel,
 } from "../artifacts";
-import { fileIsConfidential } from "../confidential";
+import { confidentialFiles, fileIsConfidential } from "../confidential";
 import { ForbiddenError, ValidationError } from "../errors";
 import { noteForApp } from "../file-reader";
 import { base64Bytes } from "../format";
@@ -45,9 +45,19 @@ const fromBefore = (p: AppPrincipal, act: string, again: string) =>
  * A confidential thread's file is for the people of the thread: an app neither reads it nor does anything with it that
  * takes its words out, such as a copy, a share or a question to an agent.
  */
-export async function refuseConfidentialFile(deps: AppsToolDeps, p: AppPrincipal, fileId: string) {
-  if (await fileIsConfidential(deps.db, p.orgId, fileId))
+export async function refuseConfidentialFile(deps: AppsToolDeps, p: AppPrincipal, ...fileIds: string[]) {
+  if ((await confidentialFiles(deps.db, p.orgId, fileIds)).size > 0)
     throw new ForbiddenError("This file is in a confidential conversation. It opens only in agentes.chat.");
+}
+
+/** A list of files as an app reads it, without the ones of confidential threads. */
+export async function withoutConfidential<T extends { id: string }>(deps: AppsToolDeps, p: AppPrincipal, files: T[]) {
+  const sealed = await confidentialFiles(
+    deps.db,
+    p.orgId,
+    files.map((f) => f.id),
+  );
+  return files.filter((f) => !sealed.has(f.id));
 }
 
 /**
