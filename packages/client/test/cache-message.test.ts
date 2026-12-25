@@ -210,6 +210,76 @@ test("a deleted root this client took out without knowing of its replies gets it
   qc.clear();
 });
 
+test("a reply under a message that left deleted brings its place back, in its list and at the top of its thread", () => {
+  const qc = new QueryClient();
+  const [main, thread] = [keys.messages("org", "c1"), keys.thread("org", "c1", "root")];
+  const root = msg({ id: "root", createdAt: "2026-10-16T04:25:00.000Z" });
+  const ids = (key: readonly unknown[]) => qc.getQueryData<Message[]>(key)?.map((m) => [m.id, m.deleted ?? false]);
+  const others = [msg({ id: "first" }), msg({ id: "last", createdAt: "2026-10-16T04:26:00.000Z" })] as const;
+  qc.setQueryData(main, [others[0], root, others[1]]);
+  startThreadCache(qc, "org", root);
+  removeMessage(qc, "org", { channelId: "c1", threadId: null, messageId: "root" });
+  const reply = msg({ id: "late", threadId: "root", createdAt: "2026-10-16T04:27:00.000Z" });
+  cacheMessage(qc, "org", reply);
+  refreshRepliedThread(qc, "org", "root");
+  expect(ids(main)).toEqual([
+    ["first", false],
+    ["root", true],
+    ["last", false],
+  ]);
+  expect(ids(thread)).toEqual([
+    ["root", true],
+    ["late", false],
+  ]);
+  // Back by Undo, another reply leaves it as it is.
+  changeMessage(qc, "org", root);
+  refreshRepliedThread(qc, "org", "root");
+  expect(ids(main)?.[1]).toEqual(["root", false]);
+  qc.clear();
+});
+
+test("catching up takes a message deleted, brought back or without its forward as it is now, never over what came live", async () => {
+  const qc = new QueryClient();
+  const key = keys.messages("o1", "c1");
+  const forwarded = { messageId: "far", body: "o preço" };
+  const at = (n: number) => `2026-10-16T04:2${n}:00.000Z`;
+  const held = [
+    msg({ id: "back", createdAt: at(1), body: "", deleted: true }),
+    msg({ id: "gone", createdAt: at(2) }),
+    msg({ id: "passed", createdAt: at(3), body: "olha", editedAt: at(4), meta: { forwarded: { deleted: true } } }),
+    msg({ id: "live", createdAt: at(4) }),
+  ];
+  const server = [
+    msg({ id: "back", createdAt: at(1), body: "de volta" }),
+    msg({ id: "gone", createdAt: at(2), body: "", deleted: true }),
+    msg({ id: "passed", createdAt: at(3), body: "olha", editedAt: at(4), meta: { forwarded } }),
+    msg({ id: "live", createdAt: at(4) }),
+  ];
+  const api = {
+    chat: {
+      messages: async () => {
+        // Deleted live while this read, made before it, is on its way.
+        const tombstone = msg({ id: "live", createdAt: at(4), body: "", deleted: true });
+        removeMessage(qc, "o1", { channelId: "c1", threadId: null, messageId: "live", tombstone });
+        return structuredClone(server);
+      },
+    },
+  } as unknown as ApiClient;
+  qc.setQueryData(key, held);
+  const options = { queryKey: key, queryFn: async () => [], staleTime: Number.POSITIVE_INFINITY };
+  const off = new QueryObserver(qc, options).subscribe(() => {});
+  await catchUpChannel(api, qc, "o1", "c1");
+  const now = qc.getQueryData<Message[]>(key) ?? [];
+  expect(now.map((m) => [m.id, m.body, m.deleted ?? false])).toEqual([
+    ["back", "de volta", false],
+    ["gone", "", true],
+    ["passed", "olha", false],
+    ["live", "", true],
+  ]);
+  expect(now[2]?.meta).toEqual({ forwarded });
+  off();
+});
+
 test("a move evicts only the old copy of each pending card before a refetch or a saved chat can replay it", () => {
   const qc = new QueryClient();
   const main = keys.messages("org", "c1");

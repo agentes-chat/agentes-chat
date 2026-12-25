@@ -29,6 +29,7 @@ import {
   browserTrailOf,
   cardsInto,
   catchUpLatestTo,
+  changeMessage,
   codeSessionNoticeOf,
   codeSuggestionOf,
   codingAcknowledged,
@@ -48,6 +49,7 @@ import {
   isScreenTool,
   keys,
   type LiveRun,
+  leftPlace,
   liveDrawsBrowser,
   MESSAGES_PAGE,
   messageLiveRef,
@@ -55,6 +57,8 @@ import {
   OPEN_THREAD,
   PAGE_AHEAD_SCREENS,
   readThreadBackTo,
+  rememberPlace,
+  repliedThread,
   retryVoice,
   runsInChannel,
   type StreamsState,
@@ -1838,6 +1842,8 @@ function ChannelView({
       return reached && (!gap || message.createdAt < last.createdAt) ? upsertMessage(next, message) : next;
     });
   const leaveOlder = (gone: Parameters<typeof withoutMessage>[1]) => {
+    const held = older.find((m) => m.id === gone.messageId);
+    if (held) rememberPlace(qc, held);
     setOlder((list) => withoutMessage(list, gone));
     if (gone.tombstone) return changeOlder(gone.tombstone);
     // The latest page's first message: the pages above lead into the next one now.
@@ -1846,7 +1852,24 @@ function ChannelView({
       setJoins((at) => (at !== undefined && at >= first.createdAt && at < next.createdAt ? next.createdAt : at));
   };
   useChannelEvents(channel.id, readable && (older.length > 0 || editing), (event) => {
-    if (event.type === "message.created" && event.changedMessage) changeOlder(event.changedMessage);
+    if (event.type === "message.created") {
+      if (event.changedMessage) changeOlder(event.changedMessage);
+      // Too long for its event: read alone, as only the latest page is read again for it.
+      else if (event.changed && !event.message && !event.threadId && older.length > 0)
+        void api.chat
+          .messages(org.id, channel.id, { around: event.messageId, limit: 1 })
+          .then((page) => {
+            const now = page.find((m) => m.id === event.messageId);
+            if (!now) return;
+            changeMessage(qc, org.id, now);
+            changeOlder(now);
+          })
+          .catch(() => undefined);
+      const threadId = repliedThread(event);
+      const place = threadId ? leftPlace(qc, threadId) : undefined;
+      if (place && !older.some((m) => m.id === place.id)) changeOlder(place);
+      return;
+    }
     if (event.type !== "message.deleted") return;
     if (edit.message?.id === event.messageId) edit.stop();
     leaveOlder(event);
@@ -3067,12 +3090,19 @@ function ChannelView({
   const { attached, uploading } = composerFiles;
 
   // A key pasted in the message: nothing goes out until the person chooses (`KeyGuardDialog`).
-  const [keyAsk, setKeyAsk] = useState<{ text: string; found: FoundKey; interrupt?: boolean } | null>(null);
+  const [keyAsk, setKeyAsk] = useState<{
+    text: string;
+    found: FoundKey;
+    interrupt?: boolean;
+    /** The message being edited: its words are neither sent nor put in the draft once that edit ends. */
+    editOf?: string;
+  } | null>(null);
+  if (keyAsk && keyAsk.editOf !== edit.message?.id) setKeyAsk(null);
   const onSend = (text: string, opts?: { interrupt?: boolean; keyChecked?: boolean }) => {
     if (!editing && (uploading || (!text && attached.length === 0))) return;
     const found = opts?.keyChecked ? null : looksLikeApiKey(text);
     if (found) {
-      setKeyAsk({ text, found, interrupt: opts?.interrupt });
+      setKeyAsk({ text, found, interrupt: opts?.interrupt, editOf: edit.message?.id });
       return;
     }
     if (editing) {
@@ -3184,7 +3214,7 @@ function ChannelView({
             const text = found ? "" : typed;
             toBottom(true, true);
             setQuote(null);
-            if (found) setKeyAsk({ text: typed, found });
+            if (found) setKeyAsk({ text: typed, found, editOf: edit.message?.id });
             else if (text) setDraft("");
             const sentFiles = files.filter((f) => f.status === "done" && f.ref);
             const uploading = setInterval(() => sendTyping(undefined, "voice", true), 1000);

@@ -188,6 +188,29 @@ describe("older pages above a latest page read whole", () => {
     // Older than every page read: it comes with its own.
     await hear(changed(far(2)));
     expect(shown()).toEqual([10, 159]);
+    // Too long for its event: read alone.
+    c.state.messages = c.state.messages.map((m) =>
+      m.id === "far-25" ? { ...m, body: "Um texto longo", editedAt: m.createdAt } : m,
+    );
+    await hear({ type: "message.created", channelId: GENERAL_ID, messageId: "far-25", threadId: null, changed: true });
+    await waitFor(() => expect(row("far-25")?.textContent).toContain("Um texto longo"));
+    await hear({ type: "message.deleted", channelId: GENERAL_ID, threadId: null, messageId: "far-25" });
+    expect(row("far-25")).toBeNull();
+    await hear({ type: "message.created", channelId: GENERAL_ID, messageId: "far-25", threadId: null, changed: true });
+    await waitFor(() => expect(shown()).toEqual([10, 159]));
+    // Deleted, then a reply comes under it: its place is back.
+    await hear({ type: "message.deleted", channelId: GENERAL_ID, threadId: null, messageId: "far-40" });
+    expect(row("far-40")).toBeNull();
+    const reply = { ...far(161), id: "late", threadId: "far-40" };
+    await hear({
+      type: "message.created",
+      channelId: GENERAL_ID,
+      messageId: "late",
+      threadId: "far-40",
+      message: reply,
+    });
+    expect(row("far-40")?.textContent).toContain("Mensagem apagada");
+    expect(shown()).toEqual([10, 159]);
   }, 30_000);
 
   /** #general with `n` messages of mine, live. */

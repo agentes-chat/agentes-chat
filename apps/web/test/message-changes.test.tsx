@@ -317,6 +317,55 @@ test("the message being edited is deleted, here or in another tab: the edit ends
   expect(box().value).toBe("rascunho");
 });
 
+test("the edit a key's warning is about ends: the warning goes, and its words are neither sent nor put in the draft", async () => {
+  const { hear, state } = await open();
+  const guard = () => screen().queryByRole("dialog", { name: /chave/ });
+  await type("rascunho");
+  await pick("mine", "Editar mensagem");
+  await type(`a chave é ${KEY}`);
+  await key("Enter");
+  const buttons = within(guard() as HTMLElement);
+  const remove = buttons.getByRole("button", { name: "Tirar do texto" });
+  await act(async () => fireEvent.keyDown(buttons.getByRole("button", { name: "Mais opções" }), { key: "Enter" }));
+  await settle(4);
+  const anyway = screen().getByRole("menuitem", { name: "Enviar mesmo assim" });
+  await hear({ type: "message.deleted", channelId: ENG_ID, threadId: null, messageId: "mine" });
+  await waitFor(() => expect(guard()).toBeNull());
+  // Pressed as it closes.
+  await click(anyway);
+  await click(remove);
+  expect(calls(state, "chat.post")).toEqual([]);
+  expect(calls(state, "chat.editMessage")).toEqual([]);
+  expect(box().value).toBe("rascunho");
+});
+
+test("a reply that comes after its message left the screen deleted brings the message's place back", async () => {
+  const { hear, state, api } = await open();
+  await hear({ type: "message.deleted", channelId: ENG_ID, threadId: null, messageId: "theirs" });
+  expect(row("theirs")).toBeNull();
+  const reply = { ...(state.messages.find((m) => m.id === "agent") as Message), id: "late", threadId: "theirs" };
+  state.messages.push(reply);
+  await openThreads(api, ["theirs"]);
+  await hear({ type: "message.created", channelId: ENG_ID, messageId: "late", threadId: "theirs", message: reply });
+  await settle(8);
+  expect(row("theirs").textContent).toContain("Mensagem apagada");
+  expect(row("theirs").textContent).toContain("1 resposta");
+});
+
+test("a message too long for its event shows what it says now: brought back, or edited", async () => {
+  const { hear, state } = await open();
+  const long = "palavra ".repeat(1200).trim();
+  const now = async (id: string, change: Partial<Message>) => {
+    state.messages = state.messages.map((m) => (m.id === id ? { ...m, body: long, ...change } : m));
+    await hear({ type: "message.created", channelId: ENG_ID, messageId: id, threadId: null, changed: true });
+    await settle(8);
+  };
+  await now("mine-gone", { deleted: undefined });
+  expect(row("mine-gone").textContent).toContain("palavra palavra");
+  await now("mine", { editedAt: "2026-10-14T13:00:01.000Z" });
+  expect(row("mine").textContent).toContain("palavra palavra");
+});
+
 test("an edit's late answer brings back no deleted message and covers no newer words", async () => {
   const { api, hear, state } = await open();
   const mine = { ...(state.messages.find((m) => m.id === "mine") as Message) };

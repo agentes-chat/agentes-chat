@@ -2759,8 +2759,18 @@ export function repliedThread(event: Extract<ChannelEvent, { type: "message.crea
   return threadId && !isMediaAfterReply(event.message?.meta) ? threadId : null;
 }
 
-/** A reply landed: the lists behind the thread lines, and that thread's header (count, last reply, who is in it). */
+/**
+ * A reply landed: the lists behind the thread lines, and that thread's header (count, last reply, who is in it). One
+ * under a message that left the screen deleted, with no reply then, brings its place back (`leftPlace`).
+ */
 export function refreshRepliedThread(qc: ReturnType<typeof useQueryClient>, orgId: string, threadId: string) {
+  const place = leftPlace(qc, threadId);
+  if (place) {
+    placeMessage(qc, orgId, place);
+    qc.setQueryData<Message[]>(keys.thread(orgId, place.channelId, threadId), (list) =>
+      list && !list.some((m) => m.id === threadId) ? [place, ...list] : list,
+    );
+  }
   void qc.invalidateQueries({
     queryKey: keys.threads(orgId),
     predicate: (q) => q.queryKey[3] !== "one" || q.queryKey[4] === threadId,
@@ -2958,8 +2968,29 @@ function placeMessage(qc: QueryClient, orgId: string, message: Message) {
   });
 }
 
+/** A deleted message as its row says it, with no words. */
+const placeOf = (m: Message): Message => ({ ...m, body: "", meta: {}, deleted: true });
+
+/** The places of deleted messages that left the screen, no reply holding them (`rememberPlace`), per query client. */
+const leftPlaces = new WeakMap<QueryClient, Map<string, Message>>();
+
+/**
+ * Keeps the place of a message about to leave the screen: the server keeps it for a reply that comes after, such as the
+ * line of an agent that was at work on it, and no event says so.
+ */
+export function rememberPlace(qc: QueryClient, m: Message) {
+  if (m.threadId) return;
+  const places = leftPlaces.get(qc) ?? new Map<string, Message>();
+  leftPlaces.set(qc, places.set(m.id, placeOf(m)));
+}
+
+/** The place of a deleted message that left the screen, for the lists that lack it once somebody replies to it. */
+export const leftPlace = (qc: QueryClient, id: string): Message | undefined => leftPlaces.get(qc)?.get(id);
+
 /** `message.deleted`: the message leaves every cached list. */
 export function removeMessage(qc: QueryClient, orgId: string, event: Omit<MessageDeletedEvent, "type">) {
+  const held = cachedMessage(qc, orgId, event.channelId, event.messageId);
+  if (held) rememberPlace(qc, held);
   applyEdits(qc, deletedEdits(orgId, event));
   // Gone from here already, by who deleted it without knowing that it had replies.
   if (event.tombstone) placeMessage(qc, orgId, event.tombstone);
@@ -2973,6 +3004,7 @@ export function removeMessage(qc: QueryClient, orgId: string, event: Omit<Messag
  */
 export function changeMessage(qc: QueryClient, orgId: string, message: Message, back = true) {
   const { id, channelId } = message;
+  if (back) leftPlaces.get(qc)?.delete(id);
   applyEdits(
     qc,
     editLists(orgId, channelId, (list) => withChanged(list, message, back)),
@@ -3003,10 +3035,11 @@ export function useEditMessage(orgId: string) {
 /** A message I delete as its `message.deleted` will say it: it keeps its place when a loaded list shows it has replies. */
 export function deletedAs(qc: QueryClient, orgId: string, m: Message): Omit<MessageDeletedEvent, "type"> {
   const { id: messageId, channelId, threadId } = m;
+  rememberPlace(qc, m);
   const replied =
     Boolean(cachedThreadInfo(qc, orgId, messageId)?.replyCount) ||
     (qc.getQueryData<Message[]>(keys.thread(orgId, channelId, messageId)) ?? []).some((r) => r.threadId === messageId);
-  const tombstone = replied ? { ...m, body: "", meta: {}, deleted: true as const } : undefined;
+  const tombstone = replied ? placeOf(m) : undefined;
   return { channelId, threadId, messageId, tombstone };
 }
 
@@ -3053,13 +3086,17 @@ function cachedMessage(qc: QueryClient, orgId: string, channelId: string, messag
   return undefined;
 }
 
-/** The ids of every message a channel's lists hold (its latest page and its threads'). */
+/** Every message a channel's lists hold (its latest page and its threads'), as each list says it. */
+const listedMessages = (qc: QueryClient, prefix: readonly unknown[]) =>
+  qc
+    .getQueriesData<Message[]>({ queryKey: prefix, predicate: (q) => isMessageList(q.queryKey) })
+    .flatMap(([, data]) => (Array.isArray(data) ? data : []));
+/** Their ids. */
 const idsInLists = (qc: QueryClient, prefix: readonly unknown[]) =>
-  new Set(
-    qc
-      .getQueriesData<Message[]>({ queryKey: prefix, predicate: (q) => isMessageList(q.queryKey) })
-      .flatMap(([, data]) => (Array.isArray(data) ? data.map((m) => m.id) : [])),
-  );
+  new Set(listedMessages(qc, prefix).map((m) => m.id));
+
+/** What tells one state of a message from another: its last edit, and whether it, or what it passed on, was deleted. */
+const saysOf = (m: Message) => `${m.editedAt ?? ""} ${Boolean(m.deleted)} ${lostForward(m.meta)}`;
 
 /**
  * Reads a channel's open lists again once its events reach us (`subscribed`: what happened there before was
@@ -3094,6 +3131,12 @@ export async function catchUpChannel(
     : null;
   await qc.refetchQueries({ queryKey: prefix, fetchStatus: "fetching" }, { cancelRefetch: false });
   const held = recent ? idsInLists(qc, prefix) : null;
+  // The first list that holds one speaks for it, as in `cachedMessage`.
+  const before = new Map(
+    listedMessages(qc, prefix)
+      .reverse()
+      .map((m) => [m.id, saysOf(m)]),
+  );
   const read = (rootId: string | null, page: number) => {
     const ask = (limit: number) =>
       api.chat.messages(orgId, channelId, {
@@ -3131,10 +3174,12 @@ export async function catchUpChannel(
   const known = idsInLists(qc, prefix);
   const added = got.filter((m) => !known.has(m.id));
   for (const m of added) cacheMessage(qc, orgId, m);
-  // Edited since this client heard of it (its event had no room for the words): the new ones take its place.
-  for (const m of got)
-    if (m.editedAt && known.has(m.id) && cachedMessage(qc, orgId, channelId, m.id)?.editedAt !== m.editedAt)
-      changeMessage(qc, orgId, m);
+  // Edited, deleted or brought back since this client heard of it (its event had no room for the words): what it says
+  // now takes its place. Not over what came live while this read was on its way.
+  for (const m of got) {
+    const now = cachedMessage(qc, orgId, channelId, m.id);
+    if (now && saysOf(now) !== saysOf(m) && saysOf(now) === before.get(m.id)) changeMessage(qc, orgId, m);
+  }
   // Only what it added: this runs on every channel opened, and a reconnect reads the thread lists on its own.
   for (const threadId of new Set(added.flatMap((m) => m.threadId ?? []))) refreshRepliedThread(qc, orgId, threadId);
   return got;
