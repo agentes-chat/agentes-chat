@@ -4140,7 +4140,9 @@ function ChannelView({
                                       ? {
                                           header: <QuoteBar onCancel={edit.cancel} />,
                                           label: t("channel.editing"),
-                                          canSendEmpty: artifactRefs(edit.message?.meta).length > 0,
+                                          canSendEmpty:
+                                            artifactRefs(edit.message?.meta).length > 0 ||
+                                            forwardedOf(edit.message?.meta) !== null,
                                           disabled: edit.saving,
                                           sendLabel: t("common.save"),
                                           sendText: t("common.save"),
@@ -5983,9 +5985,9 @@ export const TimelineMessage = memo(function TimelineMessage({
   const quoted = useMemo(() => replyOf(m.meta) ?? replyContext ?? null, [m.meta, replyContext]);
   const outside = useMemo(() => outsideQuotesOf(m.meta), [m.meta]);
   // A message passed on from elsewhere (ADR 0337): its words in a block of its own under the sender's, and with none
-  // (a picture alone) only whose it was, where a quote goes.
+  // (a picture alone) only whose it was, where a quote goes. Deleted since, the block says so (ADR 0336).
   const passedOn = useMemo(() => forwardedOf(m.meta), [m.meta]);
-  const passedWords = passedOn?.body.trim() ? passedOn : null;
+  const passedCard = passedOn?.deleted || passedOn?.body.trim() ? passedOn : null;
   // About part of a live file (ADR 0199): its line in the same place, opening that part in the file.
   const liveRef = useMemo(() => messageLiveRef(m), [m]);
   // A mission's cards (ADR 0029): the plan, a decision, a review; a report says where it ran.
@@ -6136,10 +6138,8 @@ export const TimelineMessage = memo(function TimelineMessage({
   const headLook = (helpingLook ?? look)?.style;
   // A voice in a bubble (every one in Bolhas, mine in Confortável, where my row is a bubble): its player and its words
   // are the bubble's own, under the words typed beside it, never a card inside it (ADR 0100, addendum of 2026-12-14).
-  const voiceInBubble =
-    voice !== null &&
-    voicePlays(m) &&
-    (headLook === "bubbles" || (own && (headLook ?? "comfortable") === "comfortable"));
+  const ownBubble = own && headLook !== "compact" && headLook !== "left";
+  const voiceInBubble = voice !== null && voicePlays(m) && (headLook === "bubbles" || ownBubble);
   // Whom a reminder is for: me, or someone the workspace names (else the handle its words opened with). Its words lose
   // the mentions they open with: its name's line says it.
   const remindsMe = reminding?.forUserId ? reminding.forUserId === me.user.id : mentionsMe;
@@ -6215,7 +6215,7 @@ export const TimelineMessage = memo(function TimelineMessage({
   const timeUnder =
     !live &&
     !bodyShown &&
-    !passedWords &&
+    !passedCard &&
     !voice &&
     !laterBubble &&
     changes.length === 0 &&
@@ -6283,7 +6283,7 @@ export const TimelineMessage = memo(function TimelineMessage({
         grouped={grouped && !waiting && !over}
         own={own}
         run={run}
-        bare={waiting || (!bodyShown && !passedWords && !voiceInBubble)}
+        bare={waiting || (!bodyShown && !passedCard && !voiceInBubble)}
         timeUnder={timeUnder}
         bubbleTail={changes.length > 0 || laterBubble}
         quote={
@@ -6453,7 +6453,7 @@ export const TimelineMessage = memo(function TimelineMessage({
               {workFirst && savedWork}
               {routine && report && reportOpen && <RoutineReport text={report} />}
               {captioned && attachments}
-              {(bodyShown || passedWords || voiceInBubble) && (
+              {(bodyShown || passedCard || voiceInBubble) && (
                 <MessageText
                   key="body"
                   data-quiet={workOver || undefined}
@@ -6490,13 +6490,13 @@ export const TimelineMessage = memo(function TimelineMessage({
                       )}
                     </ClippedBody>
                   )}
-                  {passedWords && <ForwardedBlock id={m.id} forwarded={passedWords} own={own} />}
+                  {passedCard && <ForwardedBlock id={m.id} forwarded={passedCard} own={ownBubble} />}
                   {codingAction}
                   {voiceInBubble && <ChatVoice message={m} voice={voice} bubble />}
                 </MessageText>
               )}
               {/* A picture or a file passed on: whose it was, right over it, under who sent it here. */}
-              {passedOn && !passedWords && (
+              {passedOn && !passedCard && (
                 <ForwardedFrom
                   forwarded={passedOn}
                   className={cx("fwd__head fwd__over", bodyShown && "fwd__over--under")}

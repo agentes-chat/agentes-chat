@@ -7,7 +7,7 @@ import type { AgentQuestion, ChannelEvent, Message, Organization } from "@agente
 import { fakeMicrophone } from "@agenteschat/ui/testing";
 import { act, cleanup, fireEvent, waitFor, within } from "@testing-library/react";
 import { createStreamsStore } from "@/realtime/context";
-import { ADA_ID, createFakeApi, ENG_ID, type FakeState, ORG_ID, seedState } from "./fake-api";
+import { ADA_ID, createFakeApi, ENG_ID, type FakeState, ORG_ID, seedState, withChatPrefs } from "./fake-api";
 import { openThreads, withMessageChanges } from "./fakes/message-changes";
 import { renderApp, screen, settle } from "./render";
 
@@ -68,14 +68,20 @@ const pick = async (id: string, name: string) => click(within(await menuOf(id)).
 test("Edit and Delete show on a message of mine alone, Delete last", async () => {
   await open();
   const mine = names(await menuOf("mine"));
-  expect(mine.slice(mine.indexOf("Responder"), mine.indexOf("Responder") + 2)).toEqual([
+  expect(mine.slice(mine.indexOf("Responder"))).toEqual([
     "Responder",
     "Editar mensagem",
+    "Encaminhar",
+    "Copiar texto",
+    "Copiar link da mensagem",
+    "Fixar mensagem",
+    "Salvar na wiki",
+    "Apagar mensagem",
   ]);
-  expect(mine.at(-1)).toBe("Apagar mensagem");
   await act(async () => fireEvent.keyDown(document.activeElement ?? document.body, { key: "Escape" }));
   for (const id of ["theirs", "agent"]) {
     const other = names(await menuOf(id));
+    expect(other).toContain("Encaminhar");
     expect(other).not.toContain("Editar mensagem");
     expect(other).not.toContain("Apagar mensagem");
     await act(async () => fireEvent.keyDown(document.activeElement ?? document.body, { key: "Escape" }));
@@ -476,4 +482,83 @@ test("what others change shows at once: new words, a deleted message, and an ans
     changedMessage: { ...theirs, id: "card", meta: { question } },
   });
   expect(store.get().questions["q-1"]?.answer).toBeUndefined();
+});
+
+/** `far`, passed on in #eng by me: once with nothing added, once under words of mine. */
+function withForwards(s: FakeState) {
+  const mine = s.messages.find((m) => m.id === "mine") as Message;
+  const far = { ...(s.messages.find((m) => m.id === "theirs") as Message), id: "far", channelId: "c-far" };
+  const { author, body, createdAt } = far;
+  const forwarded = { messageId: "far", author, authorName: "João", body, createdAt };
+  s.messages.push(
+    far,
+    { ...mine, id: "alone", body: "", meta: { forwarded } },
+    { ...mine, id: "beside", body: "Can someone read it today?", meta: { forwarded } },
+  );
+}
+
+test("a forwarded message whose original is deleted says only that, under the words beside it, until Undo", async () => {
+  const { state, api, hear } = await open(withForwards);
+  const tell = async () => {
+    for (const id of ["alone", "beside"]) {
+      const m = structuredClone(state.messages.find((x) => x.id === id) as Message);
+      await hear({ type: "message.created", channelId: ENG_ID, messageId: id, changed: true, changedMessage: m });
+    }
+  };
+  expect(row("alone").textContent).toMatch(/Encaminhada de J?João/);
+  await act(() => api.chat.deleteMessage(ORG_ID, "far"));
+  await tell();
+  for (const id of ["alone", "beside"]) {
+    const card = row(id).querySelector(".fwd") as HTMLElement;
+    expect(card.textContent).toBe("Mensagem original apagada");
+    expect(card.querySelector("time, .ac-avatar")).toBeNull();
+    expect(row(id).textContent).not.toContain("The status page");
+    expect(row(id).querySelector(".ac-msg__edited")).toBeNull();
+  }
+  expect(row("beside").textContent).toContain("Can someone read it today?");
+  // Nothing of its own to pass on, copy or change: it can still be deleted.
+  const left = names(await menuOf("alone"));
+  expect(left.slice(left.indexOf("Responder"))).toEqual([
+    "Responder",
+    "Copiar link da mensagem",
+    "Fixar mensagem",
+    "Apagar mensagem",
+  ]);
+  await act(async () => fireEvent.keyDown(document.activeElement ?? document.body, { key: "Escape" }));
+  expect(names(await menuOf("beside"))).toEqual(expect.arrayContaining(["Editar mensagem", "Encaminhar"]));
+  await act(async () => fireEvent.keyDown(document.activeElement ?? document.body, { key: "Escape" }));
+  await act(async () => void (await api.chat.restoreMessage(ORG_ID, "far")));
+  await tell();
+  for (const id of ["alone", "beside"]) {
+    expect(row(id).textContent).toMatch(/Encaminhada de J?João/);
+    expect(row(id).textContent).toContain("The status page is ready for review.");
+  }
+});
+
+test("editing words beside a forwarded message changes those alone, and they may all go", async () => {
+  const { state } = await open(withForwards);
+  expect(names(await menuOf("alone"))).not.toContain("Editar mensagem");
+  await act(async () => fireEvent.keyDown(document.activeElement ?? document.body, { key: "Escape" }));
+  await pick("beside", "Editar mensagem");
+  expect(box().value).toBe("Can someone read it today?");
+  await type("");
+  await key("Enter");
+  expect(calls(state, "chat.editMessage").map((c) => c.args.slice(1))).toEqual([["beside", ""]]);
+  expect(row("beside").textContent).toMatch(/Encaminhada de J?João/);
+});
+
+test("a forwarded message of mine stands in a bubble's own tone only where my rows are bubbles", async () => {
+  for (const [channelStyle, own] of [
+    ["bubbles", true],
+    ["comfortable", true],
+    ["left", false],
+    ["compact", false],
+  ] as const) {
+    await open((s) => {
+      withChatPrefs(s, { channelStyle });
+      withForwards(s);
+    });
+    expect([channelStyle, row("alone").querySelector(".fwd--own") !== null]).toEqual([channelStyle, own]);
+    cleanup();
+  }
 });
