@@ -30,9 +30,18 @@ struct MenuAsk: Record {
 /// The button UIKit opens the menu from: nothing to see or to press, there while its menu is.
 private final class MenuAnchor: UIButton {
   private(set) var shown = false
+  /// The entry picked, if any.
+  var picked: String?
+  /// Who waits for the answer; none once it was given.
+  var promise: Promise?
   var onEnd: (() -> Void)?
   /// What opens once this menu is gone.
   var next: (() -> Void)?
+
+  func answer() {
+    promise?.resolve(picked)
+    promise = nil
+  }
 
   override func contextMenuInteraction(
     _ interaction: UIContextMenuInteraction,
@@ -85,9 +94,12 @@ public final class FingerMenuModule: Module {
     }
     .runOnQueue(.main)
 
-    AsyncFunction("show") { (ask: MenuAsk, promise: Promise) in
-      let open = { [weak self] in
-        guard let self else { return promise.resolve(nil) }
+    AsyncFunction("show") { (ask: MenuAsk, promise: Promise) -> Void in
+      let open: () -> Void = { [weak self] in
+        guard let self else {
+          promise.resolve(nil)
+          return
+        }
         self.open(ask, promise)
       }
       // One at a time: the one still up, or still on its way out, goes first.
@@ -112,42 +124,39 @@ public final class FingerMenuModule: Module {
       return
     }
     anchor?.removeFromSuperview()
-    var picked: String?
-    var answered = false
-    let answer = { (id: String?) in
-      if answered { return }
-      answered = true
-      promise.resolve(id)
-    }
     let button = MenuAnchor(type: .custom)
+    button.promise = promise
     button.frame = host.convert(CGRect(x: ask.x, y: ask.y, width: ask.width, height: ask.height), from: nil)
     button.isAccessibilityElement = false
     button.preferredMenuElementOrder = .fixed
-    button.menu = Self.menu(of: ask) { id in
-      picked = id
-      if ask.choice { answer(id) }
+    button.menu = Self.menu(of: ask) { [weak button] id in
+      button?.picked = id
+      if ask.choice { button?.answer() }
     }
     button.showsMenuAsPrimaryAction = true
     host.addSubview(button)
     anchor = button
     button.onEnd = { [weak self, weak button] in
-      button?.removeFromSuperview()
-      if self?.anchor === button { self?.anchor = nil }
-      let next = button?.next
+      guard let button else { return }
+      self?.forget(button)
       // The pick's own handler can come a turn later than the menu's end.
       DispatchQueue.main.async {
-        answer(picked)
-        next?()
+        button.answer()
+        button.next?()
       }
     }
     button.performPrimaryAction()
     DispatchQueue.main.asyncAfter(deadline: .now() + Self.patience) { [weak self, weak button] in
-      guard let button, !button.shown, !answered else { return }
-      answered = true
-      button.removeFromSuperview()
-      if self?.anchor === button { self?.anchor = nil }
+      guard let button, !button.shown, button.promise != nil else { return }
+      button.promise = nil
+      self?.forget(button)
       Self.refuse(promise)
     }
+  }
+
+  private func forget(_ button: MenuAnchor) {
+    button.removeFromSuperview()
+    if anchor === button { anchor = nil }
   }
 
   /// The system showed no menu: the app opens its own sheet.
