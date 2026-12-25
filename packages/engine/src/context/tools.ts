@@ -1,4 +1,4 @@
-import type { PubSub, SearchHit } from "@agenteschat/adapters";
+import type { PubSub } from "@agenteschat/adapters";
 import {
   and,
   arrayContained,
@@ -291,7 +291,7 @@ export function createContextToolSource(deps: ContextDeps): ToolSource {
               }));
           return wikiHitsForAgent(ctx.db, await wikiActorOfCall(ctx), found);
         };
-        const openTo = async (hits: Promise<SearchHit[]>) => fileHitsForAgent(ctx.db, ctx, await hits);
+        const openTo = async (hits: ReturnType<typeof search>) => fileHitsForAgent(ctx.db, ctx, await hits);
         const [allWords, steps, handedHits] = await Promise.all([
           openTo(search(false)),
           kinds
