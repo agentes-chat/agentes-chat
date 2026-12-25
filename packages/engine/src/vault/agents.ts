@@ -31,6 +31,7 @@ import { secretLabelOf } from "../secrets";
 import { isPersonalWorkspace } from "../workspace-mode";
 import {
   type ConnectionRow,
+  cleanAccess,
   effectiveColumns,
   type ItemRow,
   runAccess,
@@ -150,6 +151,7 @@ export async function listUsableVault(
   const person = given ?? (await vaultPersonOfRun(deps.db, run));
   const state = await loadVault(deps.db, run.orgId);
   let items = state.items.filter((item) => usable(item, connectionOf(state, item), person, run.agentId));
+  const ownNames = new Set(items.filter((item) => item.ownerUserId).map((item) => item.keyName));
   if (filter.kind) items = items.filter((item) => item.kind === filter.kind);
   const site = filter.site?.trim();
   if (site) items = items.filter((item) => forSite(item, site));
@@ -174,13 +176,45 @@ export async function listUsableVault(
     listed.filter((item) => item.kind === "contact").map((item) => item.id),
   );
   const inList = new Set(listed.map((item) => item.id));
-  return items.map((item) =>
-    agentView(
+  return items.map((item) => ({
+    ...agentView(
       item,
       inList.has(item.id) ? (contacts.get(item.id) ?? null) : null,
       placeOf(deps.sources, connectionOf(state, item)),
     ),
-  );
+    ...(item.keyName && !item.ownerUserId && ownNames.has(item.keyName) ? { behindOwn: true as const } : {}),
+  }));
+}
+
+/**
+ * The team's logins and keys this agent may not use, that the person behind the run sees in the app
+ * (`runAccess` = `not_shared`): what lets it ask for the one it needs instead of a value already kept. Names only,
+ * narrowed like the list; never a contact's fields, never a value. `shares`: that person may share it from the
+ * request's card in one press (they manage it).
+ */
+export async function listUnsharedTeamVault(
+  deps: VaultDeps,
+  run: VaultRun,
+  filter: { kind?: VaultItemKind; site?: string; query?: string },
+  person: VaultRunPerson,
+): Promise<{ item: VaultItemForAgent; shares: boolean }[]> {
+  if (!person.personId) return [];
+  const state = await loadVault(deps.db, run.orgId);
+  const site = filter.site?.trim();
+  const query = filter.query?.trim().toLowerCase();
+  return state.items.flatMap((item) => {
+    if (item.ownerUserId || item.kind === "contact" || item.missing || !hasValue(item)) return [];
+    if (filter.kind && item.kind !== filter.kind) return [];
+    if (site && !forSite(item, site)) return [];
+    if (query && !haystack(item, null).includes(query)) return [];
+    const connection = connectionOf(state, item);
+    const now = effectiveColumns(item, connection);
+    if (runAccess(null, now, person, run.agentId) !== "not_shared") return [];
+    // As the card's one press would share it (`shareSavedWithRequest`): this agent added, for a person who manages it.
+    const added = { ...now, agentIds: [...now.agentIds, run.agentId] };
+    const shares = person.manages && runAccess(null, added, person, run.agentId) === "use";
+    return [{ item: agentView(item, null, placeOf(deps.sources, connection)), shares }];
+  });
 }
 
 /** A connection whose items this run uses by default: a login saved there is one the agent can type afterwards. */
@@ -841,10 +875,9 @@ function destinationFor(
  * access, as every item read from it does; one that turns out to read only is remembered so, and the login goes to
  * the Vault unless that place was asked for. A key is always the Vault's.
  *
- * A new one in the Vault is the team's, open to everyone, for this agent (with `profile`, for every agent of that
- * shared browser profile, or it couldn't be typed there): the session it opens stays in the agent's browser for all
- * its work (§5), so its next run needs it whoever asked. Only its site, username and name show; the value comes back
- * to nobody.
+ * A new one in the Vault is the team's, with a new team item's own access (everyone, every agent, so a shared browser
+ * profile takes it too): the session it opens stays in the agent's browser for all its work (§5), so its next run
+ * needs it whoever asked. Only its site, username and name show; the value comes back to nobody.
  */
 export async function saveMadePassword(
   deps: VaultDeps,
@@ -888,6 +921,17 @@ export async function saveMadePassword(
   const existing =
     builtIn.find((item) => item.ownerUserId && item.ownerUserId === person.personId) ?? builtIn[0] ?? same[0];
   let why = destination.why;
+  // A new team key reaches every agent and a command takes the newest of a name: a second one would answer for the first,
+  // also where this run can't see the first (picked agents, a password manager's).
+  if (fields.kind === "key" && !existing?.ownerUserId && existing?.createdByAgentId !== run.agentId) {
+    const taken = state.items.some(
+      (item) => item.kind === "key" && !item.ownerUserId && !item.missing && item.keyName === fields.keyName,
+    );
+    if (taken)
+      throw refuse.notAllowed(
+        `The key ${fields.keyName} is ${await sharedWords(db, run)} and you didn't make it. Nothing was changed: choose another name.`,
+      );
+  }
   if (existing && !existing.connectionId) {
     await assertMayReplace(deps.db, existing, run, person);
     const sealed = await sealItemValue(deps, existing, existing.secretVersion + 1, value);
@@ -932,6 +976,7 @@ export async function saveMadePassword(
   await asRefusal(() => assertRoom(db, run.orgId));
   const id = Bun.randomUUIDv7();
   const sealed = await sealItemValue(deps, { orgId: run.orgId, id, ownerUserId: null }, 1, value);
+  const access = await cleanAccess(db, run.orgId, "team", undefined);
   const row = await db.transaction(async (tx) => {
     const [created] = await tx
       .insert(vaultItems)
@@ -943,8 +988,7 @@ export async function saveMadePassword(
         // Sign-up and sign-in are often on different hosts of one site (the rule falls back to exact when it has none).
         match: "website" in target ? "site" : "exact",
         ...sealed,
-        audienceEveryone: true,
-        agentIds: [...new Set([run.agentId, ...(profile?.agentIds ?? [])])],
+        ...access,
         createdByAgentId: run.agentId,
       })
       .returning();

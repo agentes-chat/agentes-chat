@@ -4,6 +4,7 @@ import { and, asc, type Database, type Executor, eq, inArray, isNull, like, sche
 import { releaseUnasked } from "../approvals";
 import { recordAudit } from "../audit";
 import { caches } from "../cache";
+import { readDeclaration, SESSIONS_META_KEY } from "../coding/declared";
 import { type ConnectorEventId, connectorEventsOf } from "../connector-triggers";
 import { randomToken, sealSecret, sha256 } from "../crypto";
 import { ConflictError, isUniqueViolation, NotFoundError, ValidationError } from "../errors";
@@ -140,10 +141,16 @@ const EXECUTOR_FIELDS: Readonly<Record<string, "string" | "boolean">> = {
   session_id: "string",
 };
 
+/** A Composio action's slug (`INSTAGRAM_CREATE_POST`), never one of its meta tools: run only through the executor. */
+export const isComposioSlug = (name: string) =>
+  name.length <= 128 && COMPOSIO_SLUG.test(name) && !name.startsWith("COMPOSIO_");
+
 /**
  * The action slugs one call of Composio's executor runs (each once), or null when its input isn't the
  * documented shape: then nothing is guessed, and the call asks a person like any other. A slug of another
- * meta tool (`COMPOSIO_…`, the workbench above all) never counts as one of its actions.
+ * meta tool (`COMPOSIO_…`, the workbench above all) never counts as one of its actions. An item's `account`
+ * picks which of the person's accounts in that app runs it (Composio's multi-account mode, by an id or an alias):
+ * it changes who acts, never what, and stays in the exact call a person approves.
  */
 export function composioActions(input: Record<string, unknown>): string[] | null {
   for (const [key, value] of Object.entries(input)) {
@@ -156,10 +163,11 @@ export function composioActions(input: Record<string, unknown>): string[] | null
   const slugs: string[] = [];
   for (const item of tools) {
     if (!isPlainObject(item)) return null;
-    const { tool_slug: slug, arguments: args, ...rest } = item;
+    const { tool_slug: slug, arguments: args, account, ...rest } = item;
     if (Object.keys(rest).length > 0 || (args !== undefined && !isPlainObject(args))) return null;
-    if (typeof slug !== "string" || slug.length > 128 || !COMPOSIO_SLUG.test(slug) || slug.startsWith("COMPOSIO_"))
+    if (account !== undefined && (typeof account !== "string" || account.length === 0 || account.length > 128))
       return null;
+    if (typeof slug !== "string" || !isComposioSlug(slug)) return null;
     slugs.push(slug);
   }
   return [...new Set(slugs)];
@@ -630,6 +638,7 @@ export async function storeCustomConnection(
     // New credentials: whatever stopped working before is behind it.
     status: "active",
     lastError: null,
+    signedInByUserId: input.actorId,
     ...(input.composio ? { composioAccountId: input.composio.accountId } : {}),
   };
   if (target) {
@@ -705,7 +714,7 @@ export async function storeCustomConnection(
             authType: input.authType,
             label,
             account: named,
-            everyAgent: !owner,
+            everyAgent: !owner && !input.initialAgentIds,
             ...(owner ? { personal: true } : {}),
           },
         });
@@ -870,6 +879,9 @@ export async function syncCustomTools(deps: CustomDeps, c: ConnectorConnection) 
     const description = (tool.description ?? "").slice(0, 2000);
     const cls =
       classes.get(tool.name) ?? classifyByRules(tool, preset?.readTools, writeTools, preset?.askTools) ?? UNKNOWN_CLASS;
+    // Kept as sent, once it reads: whether its tools may be called so is asked on every use.
+    const said = tool.meta?.[SESSIONS_META_KEY];
+    const sessions = readDeclaration(said) ? said : null;
     const suggestion = {
       suggestedAccess: cls.level,
       suggestionSource: cls.source,
@@ -890,6 +902,7 @@ export async function syncCustomTools(deps: CustomDeps, c: ConnectorConnection) 
         .update(customTools)
         .set({
           description,
+          sessions,
           readOnlyHint: tool.readOnlyHint ?? null,
           destructiveHint: tool.destructiveHint ?? null,
           ...suggestion,
@@ -909,6 +922,7 @@ export async function syncCustomTools(deps: CustomDeps, c: ConnectorConnection) 
         connectionId: c.id,
         name: tool.name,
         description,
+        sessions,
         readOnlyHint: tool.readOnlyHint ?? null,
         destructiveHint: tool.destructiveHint ?? null,
         ...suggestion,
@@ -977,7 +991,7 @@ export async function connectCustomServer(
     headers?: RequestHeader[];
     /** The actor's own connection, which any member adds, instead of the team's (who manages connectors). */
     personal?: boolean;
-    /** Restrict a new personal account's initial grants. Existing grants never change on a sign-in. */
+    /** The agents a new account is for (every one when absent). Existing grants never change on a sign-in. */
     initialAgentIds?: string[];
     /** Its sign-in comes back through the person's desktop app (ADR 0299). */
     viaComputer?: boolean;
@@ -985,8 +999,8 @@ export async function connectCustomServer(
 ): Promise<CustomConnectStart> {
   const personal = input.personal === true;
   await requireConnect(deps.db, actorId, orgId, personal);
-  if (input.initialAgentIds && (!personal || input.connectionId)) {
-    throw new ValidationError("Select agents only for a new personal connection");
+  if (input.initialAgentIds && input.connectionId) {
+    throw new ValidationError("Select agents only for a new connection");
   }
   const owner = personal ? actorId : null;
   const signInOnly = (serverUrl: string) =>

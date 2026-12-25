@@ -1,7 +1,6 @@
 import {
   ApiError,
   type Channel,
-  cachePinned,
   channelsQuery,
   type DirectMessage,
   dmsQuery,
@@ -14,6 +13,7 @@ import {
   resolvedOf,
   type ThreadInfo,
   useApi,
+  useChannelThreads,
   useCloseMission,
   useFollowThread,
   useMissionControl,
@@ -60,6 +60,7 @@ import type { MenuSymbol } from "@/ui/SystemMenu";
 import { sectorHref } from "../channel-sectors/logic";
 import { useMovesChannel } from "../channel-sectors/menus";
 import { askThreadWork } from "../chats/thread-work";
+import { type CodingRoot, codingSessionHref } from "../coding/logic";
 import { setPinDraft } from "../dashboards/logic";
 import { chatHref } from "../links/logic";
 import { messageTalkFile } from "../live-files/talk/hooks";
@@ -71,7 +72,9 @@ import { SheetTitle } from "../shared/PromptForm";
 import { type ActionItem, ActionList, copyText, successHaptic, Tile, tapHaptic } from "../shared/parts";
 import { useSheet } from "../shared/SheetHost";
 import { useWallpaperName } from "./ChatWallpaper";
-import { reactionName, reactionPills } from "./logic";
+import { reactionName, reactionPills, threadMenuSubtitle } from "./logic";
+import { OpenThreadsSheet } from "./OpenThreadsSheet";
+import { answeredReport } from "./routine-report";
 import { wallpaperHrefs } from "./wallpaper-logic";
 
 // ── Long press on a message ──────────────────────────────────────────────────
@@ -96,6 +99,8 @@ export interface MessageActionsContext {
   onSelectText?: ((m: Message) => void) | undefined;
   /** "+" beside the quick reactions: every other emoji, to react with (`ReactionPicker`). */
   onMoreReactions?: ((m: Message) => void) | undefined;
+  /** On a page, what a routine's message answers: its row shows it over the words. The other looks say it by the name. */
+  onReport?: (() => void) | undefined;
 }
 
 /** One action of a message's menu: the sheet's row, with the system's symbol for the native menu. */
@@ -114,9 +119,9 @@ export interface MessageActionHands {
   /** Adds or takes back a reaction of mine (`useToggleReaction`). */
   toggle: ReturnType<typeof useToggleReaction>["mutate"];
   /** Pins or unpins (`usePinMessage`). */
-  pin: ReturnType<typeof usePinMessage>["mutate"];
+  pin: ReturnType<typeof usePinMessage>["mutateAsync"];
   /** Resolves a comment on a picture, a video or a PDF, or opens it again (`useResolveComment`, ADR 0208). */
-  resolve: ReturnType<typeof useResolveComment>["mutate"];
+  resolve: ReturnType<typeof useResolveComment>["mutateAsync"];
 }
 
 /**
@@ -131,23 +136,18 @@ export function messageActionsOf(
   close: (then?: () => void) => void,
   hands: MessageActionHands,
 ) {
-  const { message: m, canMission, inThread, thread, onMission, onRemind, onReply, onSelectText } = context;
+  const { message: m, canMission, inThread, thread, onMission, onRemind, onReply, onSelectText, onReport } = context;
   const { t, orgId, meId, dir, toast, qc, toggle, pin, resolve } = hands;
   const pinned = Boolean(m.pinned);
   const togglePin = () => {
     close();
     const next = !pinned;
-    // The mark shows at once; the server's answer (or its event) confirms it.
-    cachePinned(qc, orgId, m.channelId, m.id, next);
-    pin(
-      { channelId: m.channelId, messageId: m.id, pinned: next },
-      {
-        onSuccess: () => toast({ title: t(next ? "mobile.pins.pinned" : "mobile.pins.unpinned"), icon: "pin" }),
-        onError: (e) => {
-          cachePinned(qc, orgId, m.channelId, m.id, pinned);
-          const full = e instanceof ApiError && e.code === "pins.limit";
-          toast({ title: t(full ? "mobile.pins.full" : "mobile.app.failed"), icon: "x" });
-        },
+    // The mark shows at once, and goes if the server refuses it (`usePinMessage`).
+    pin({ channelId: m.channelId, messageId: m.id, pinned: next }).then(
+      () => toast({ title: t(next ? "mobile.pins.pinned" : "mobile.pins.unpinned"), icon: "pin" }),
+      (e) => {
+        const full = e instanceof ApiError && e.code === "pins.limit";
+        toast({ title: t(full ? "mobile.pins.full" : "mobile.app.failed"), icon: "x" });
       },
     );
   };
@@ -157,10 +157,12 @@ export function messageActionsOf(
   const resolved = resolvable && resolvedOf(m.meta) !== null;
   const toggleResolved = () => {
     close();
-    resolve(
-      { channelId: m.channelId, messageId: m.id, resolved: !resolved, by: { type: "person", id: meId ?? "" } },
-      { onError: () => toast({ title: t("mobile.app.failed"), icon: "x" }) },
-    );
+    resolve({
+      channelId: m.channelId,
+      messageId: m.id,
+      resolved: !resolved,
+      by: { type: "person", id: meId ?? "" },
+    }).catch(() => toast({ title: t("mobile.app.failed"), icon: "x" }));
   };
   const agentName = m.author.type === "agent" ? dir.nameOf(m.author) : "";
   const rootId = m.threadId ?? m.id;
@@ -285,6 +287,18 @@ export function messageActionsOf(
       : []),
   ];
   const rest: MessageAction[] = [
+    ...(onReport && answeredReport(qc, orgId, m)
+      ? [
+          {
+            key: "report",
+            icon: "clock" as const,
+            symbol: "doc.text" as const,
+            label: t("channel.routineReport"),
+            // It opens over the words: once they are back in their place.
+            onPress: () => close(onReport),
+          },
+        ]
+      : []),
     ...(!m.local
       ? [
           {
@@ -465,6 +479,8 @@ export const optionMenuItem = (row: OptionRow, section: string): HeaderMenuItem 
 /** What a thread's or a mission's options are about (`ThreadOptions`, `useThreadOptionRows`). */
 export interface ThreadOptionsOf {
   thread: ThreadInfo;
+  coding?: CodingRoot | null | undefined;
+  readOnly?: boolean | undefined;
   mission: Mission | null;
   /** "Turn into a mission" (a plain thread). */
   onMission?: (() => void) | undefined;
@@ -491,7 +507,7 @@ export function useThreadOptionRows(of: ThreadOptionsOf | null): [OptionRow[], O
   const control = useMissionControl(orgId);
   const close = useCloseMission(orgId);
   if (!of) return [[], []];
-  const { mission, onMission, onPins } = of;
+  const { mission, onMission, onPins, coding } = of;
   // Its state and work as they are now: closed or stopped elsewhere (the Threads list, the task manager) shows here.
   const thread = live.data ?? of.thread;
   const following = Boolean(thread.following);
@@ -533,9 +549,11 @@ export function useThreadOptionRows(of: ThreadOptionsOf | null): [OptionRow[], O
   const act = (action: "close" | "reopen" | "archive") =>
     action === "reopen"
       ? run(action)
-      : askThreadWork(t, [thread], action, (stop) =>
-          stop ? void stopThreadWork(api, orgId, [thread]).then(() => run(action)) : run(action),
-        );
+      : askThreadWork(t, [thread], action, async (stop) => {
+          if (stop && !(await stopThreadWork(api, orgId, [thread])))
+            return toast({ title: t("agentComputer.kept.stopFailed"), icon: "x" });
+          run(action);
+        });
   const open =
     mission &&
     (mission.status === "active" ||
@@ -544,6 +562,20 @@ export function useThreadOptionRows(of: ThreadOptionsOf | null): [OptionRow[], O
       mission.status === "awaiting_close");
   return [
     [
+      ...(coding
+        ? [
+            {
+              key: "coding",
+              icon: "code" as const,
+              sf: "terminal" as const,
+              label: t("coding.details"),
+              onPress: () => {
+                sheet.close();
+                router.push(codingSessionHref(coding.id, { readOnly: !!of.readOnly || thread.state === "archived" }));
+              },
+            },
+          ]
+        : []),
       {
         key: "follow",
         icon: "bell",
@@ -692,16 +724,13 @@ export function ThreadOptions(of: ThreadOptionsOf) {
   const [first, second] = useThreadOptionRows(of);
   // A thread on a GIF or a sticker has no words of its own to title it (ADR 0091).
   const title = thread.title?.trim() || previewOf(thread.rootText) || t("mobile.chat.thread");
+  const subtitle = threadMenuSubtitle(t, thread, Boolean(mission));
   return (
     <>
       <SheetTitle
         leading={<Tile icon={mission ? "target" : "reply"} />}
         title={title}
-        subtitle={
-          mission
-            ? t("mobile.thread.missionIn", { channel: thread.channelName })
-            : t("mobile.thread.threadIn", { channel: thread.channelName })
-        }
+        {...(subtitle ? { subtitle } : {})}
       />
       <ActionList items={first.map(sheetItem)} />
       <ActionList items={second.map(sheetItem)} />
@@ -737,6 +766,10 @@ export function useChannelOptionRows(of: ChannelOptionsOf | null): OptionRow[] {
   const channelId = of?.channelId ?? "";
   // A channel's: who is in it, its section, whether agents reply in threads.
   const channelRows = Boolean(of?.onMembers);
+  // The timeline already reads this page. Opening the menu alone never fetches coding sessions.
+  const threads = useChannelThreads(orgId, channelId, "all", false);
+  const openCount = threads.isSuccess ? threads.data.threads.filter((row) => row.state === "open").length : 0;
+  const more = threads.isSuccess && !!threads.data.nextCursor;
   const pins = usePins(orgId, channelId, of !== null);
   const count = pins.data?.length ?? 0;
   // Who may change the channel (its "reply in threads").
@@ -792,6 +825,20 @@ export function useChannelOptionRows(of: ChannelOptionsOf | null): OptionRow[] {
             sf: "person.2" as const,
             label: t("shell.members"),
             onPress: onMembers,
+          },
+        ]
+      : []),
+    ...((agentId || onMembers) && (openCount || more)
+      ? [
+          {
+            key: "openThreads",
+            icon: "reply" as const,
+            sf: "text.bubble" as const,
+            label: t("coding.openThreads"),
+            ...(!more
+              ? { sub: formatInt(i18n.language, openCount), trailing: <Count value={openCount} max={99} /> }
+              : {}),
+            onPress: () => sheet.push(<OpenThreadsSheet channelId={channelId} />),
           },
         ]
       : []),
