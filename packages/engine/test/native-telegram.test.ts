@@ -1,17 +1,20 @@
 import { afterEach, expect, test } from "bun:test";
-import { eq, schema } from "@agenteschat/db";
+import { and, eq, schema } from "@agenteschat/db";
 import {
   type ConnectorDeps,
+  createAgent,
   createApiKeyConnection,
   createNativeConnectorToolSource,
   createRoutine,
   handleTelegramWebhook,
+  handRoutinesTo,
   openConnectionSecret,
   pollTelegramBots,
   revokeAtProvider,
   type ToolContext,
+  updateRoutine,
 } from "../src";
-import { type Fixture, setup } from "./fixtures";
+import { addMember, type Fixture, setup } from "./fixtures";
 import { runContext } from "./mail-fixtures";
 import { routineDeps } from "./routine-fixtures";
 
@@ -148,6 +151,109 @@ test("the webhook keeps what the bot heard, a message to it fires its routines o
   const mention = group(3, "@acme_bot qual o horário?", [{ type: "mention", offset: 0, length: 9 }]);
   expect(await handleTelegramWebhook(deps(tg.http), row.id, secret, mention)).toEqual({ fired: 1 });
   expect(await f.db.select().from(schema.telegramUpdates)).toHaveLength(3);
+});
+
+const CANT_READ = { code: "routine.connector_agent_cannot_read" };
+
+/** A connected bot with what its webhook sends, and a `telegram.message` routine to make. */
+async function connectedBot(options: { personal?: boolean; actorId?: string } = {}) {
+  const tg = fakeTelegram();
+  await world(tg.http);
+  const bot = await createApiKeyConnection(deps(tg.http), options.actorId ?? f.owner.id, f.org.id, {
+    connector: "telegram",
+    apiKey: TOKEN,
+    personal: options.personal,
+  });
+  const secret = String(tg.calls.find((c) => c.method === "setWebhook")?.body.secret_token);
+  let update = 0;
+  const { agentScopes } = schema;
+  return {
+    bot,
+    /** Someone writes to the bot: how many routines it fired. */
+    write: async () =>
+      (
+        await handleTelegramWebhook(
+          deps(tg.http),
+          bot.id,
+          secret,
+          JSON.stringify(privateMessage(++update, "Are you open on Saturday?")),
+        )
+      ).fired,
+    routine: (agentId = f.agent.id, creatorId = f.owner.id) =>
+      createRoutine(routineDeps(f), creatorId, f.org.id, {
+        agentId,
+        prompt: "Answer people on Telegram.",
+        target: { type: "dm" },
+        trigger: { type: "event", event: "telegram.message" },
+      }),
+    /** The agent's grants on the bot become these. */
+    grant: async (agentId: string, ...scopes: { connectionId: string | null; scope: string }[]) => {
+      await f.db.delete(agentScopes).where(and(eq(agentScopes.agentId, agentId), eq(agentScopes.connectionId, bot.id)));
+      if (scopes.length) await f.db.insert(agentScopes).values(scopes.map((s) => ({ orgId: f.org.id, agentId, ...s })));
+    },
+  };
+}
+
+test("a routine hears only a bot its agent may read, as it is saved and as each message arrives", async () => {
+  const { bot, write, routine, grant } = await connectedBot();
+  const made = await routine();
+  expect(await write()).toBe(1);
+  // Its access went after it was saved: the bot's messages no longer reach it.
+  await grant(f.agent.id);
+  expect(await write()).toBe(0);
+  await expect(routine()).rejects.toMatchObject(CANT_READ);
+  await expect(
+    updateRoutine(routineDeps(f), f.owner.id, f.org.id, made.id, {
+      trigger: { type: "event", event: "telegram.message" },
+    }),
+  ).rejects.toMatchObject(CANT_READ);
+  // Anything else of it still changes.
+  await updateRoutine(routineDeps(f), f.owner.id, f.org.id, made.id, { name: "Support" });
+  // Sending alone is not reading; reading alone is enough; the tool turned off is no access.
+  await grant(f.agent.id, { connectionId: bot.id, scope: "telegram:messages.write" });
+  expect(await write()).toBe(0);
+  await grant(f.agent.id, { connectionId: bot.id, scope: "telegram:messages.read" });
+  expect(await write()).toBe(1);
+  await grant(
+    f.agent.id,
+    { connectionId: bot.id, scope: "connector:*" },
+    { connectionId: bot.id, scope: "deny:telegram_read_messages" },
+  );
+  expect(await write()).toBe(0);
+});
+
+test("a Telegram routine goes to another agent only when that one may read the bot", async () => {
+  const { bot, routine, grant } = await connectedBot();
+  const made = await routine();
+  const nova = await createAgent(
+    f.db,
+    f.owner.id,
+    f.org.id,
+    { name: "Nova", handle: "nova" },
+    { model: f.agent.model },
+  );
+  await grant(nova.id);
+  await expect(
+    updateRoutine(routineDeps(f), f.owner.id, f.org.id, made.id, { agentId: nova.id }),
+  ).rejects.toMatchObject(CANT_READ);
+  expect(await handRoutinesTo(routineDeps(f), f.owner.id, f.org.id, f.agent.id, nova.id)).toBe(0);
+  await grant(nova.id, { connectionId: bot.id, scope: "connector:*" });
+  expect(await handRoutinesTo(routineDeps(f), f.owner.id, f.org.id, f.agent.id, nova.id)).toBe(1);
+});
+
+test("a person's own bot is heard only by their own routines, and never through all tools", async () => {
+  const { bot, write, routine, grant } = await connectedBot({ personal: true });
+  const all = { connectionId: null, scope: "*" };
+  const held = { connectionId: bot.id, scope: "connector:*" };
+  await grant(f.agent.id, all);
+  await expect(routine()).rejects.toMatchObject(CANT_READ);
+  await grant(f.agent.id, held);
+  await routine();
+  expect(await write()).toBe(1);
+  // Someone else's routine of the same agent: they have no bot here, so it is saved, and hears nothing of this one.
+  const other = await addMember(f.db, f.org.id, "admin", "Bia");
+  await routine(f.agent.id, other.id);
+  expect(await write()).toBe(1);
 });
 
 test("the tools: chats it heard, a chat's messages with its own sends, Telegram's limits in words", async () => {

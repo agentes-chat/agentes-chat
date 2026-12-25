@@ -253,7 +253,10 @@ WhatsApp connect through Composio's own apps, in another change.
    days), so `list_chats` follows `my_chat_member` (added, removed, made admin) and `read_messages` reads a chat's last
    ones. A message in a private chat with the bot, or one in a group that mentions or answers it, fires the routines
    whose trigger is that bot (ADR 0053 events, dedupe `telegram:{connectionId}:{update_id}`), so an agent can answer
-   people on Telegram through a routine its creator set up.
+   people on Telegram through a routine its creator set up. A routine hears only a bot its agent may read (the bot's
+   `read_messages`), and a person's own bot only when the routine is theirs, checked when it is saved and again as each
+   message arrives (`hearsTelegramBot`, the rule ADR 0130 §4 has for connector events). With no bot connected it is
+   saved and hears nothing. The web's "When" offers it as a choice of its own, always, and connects a bot from there.
 6. **Errors and limits, in words, with one way out.** One `call` per service maps the vendor's answer to the tool
    result the agent reads (`isError`, `data.code`), as `composioFailure` does, and the agent's reply carries it to the
    person:

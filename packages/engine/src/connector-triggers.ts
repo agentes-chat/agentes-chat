@@ -1,14 +1,22 @@
 import { parseAddressList } from "@agenteschat/adapters";
 import { and, type Database, eq, isNull, schema } from "@agenteschat/db";
-import { type ConnectorDeps, connectionHeaders, noteRefusedSignIn } from "./connectors/connections";
+import { connectorScope } from "./connectors/catalog";
+import {
+  type ConnectorConnection,
+  type ConnectorDeps,
+  connectionHeaders,
+  noteRefusedSignIn,
+  toolPrefixOfConnection,
+} from "./connectors/connections";
 import { customScope } from "./connectors/custom";
-import { connectOverHttp, type McpConnect, type McpSession } from "./connectors/mcp";
+import { connectOverHttp, exposedToolName, type McpConnect, type McpSession } from "./connectors/mcp";
+import { connectionsOf, seenBy } from "./connectors/personal";
 import { presetForServer } from "./connectors/presets";
 import { activeService } from "./connectors/transport";
 import { ValidationError } from "./errors";
 import { isEmailAddress, matchesAddressRules, normalizeAddressRule } from "./mail/text";
 import { creatorMayUse } from "./personal-use";
-import { hasScope } from "./tools/scopes";
+import { ALL_TOOLS, freshGrantedKeys, grantKey, hasScope, isAllowed, toolAccess } from "./tools/scopes";
 
 const { connectorConnections, routineHooks } = schema;
 
@@ -241,6 +249,49 @@ export async function connectorTriggerAllowed(
   return checkConnectorTrigger(db, orgId, routine.agentId, source, routine.createdByUserId).then(
     () => true,
     () => false,
+  );
+}
+
+/**
+ * Whether a routine hears a Telegram bot's messages: its agent may read them with the bot's own tool, and a person's own
+ * bot is heard only by their own routines, on an agent granted it by name ("all tools" never covers one).
+ */
+export async function hearsTelegramBot(
+  db: Database,
+  bot: ConnectorConnection,
+  routine: { agentId: string; createdByUserId: string | null },
+) {
+  if (await connectorNotYours(db, bot.orgId, bot, routine.createdByUserId)) return false;
+  const granted = await freshGrantedKeys(db, bot.orgId, routine.agentId);
+  if (bot.ownerUserId) granted.delete(grantKey(null, ALL_TOOLS));
+  const reads = {
+    name: exposedToolName(toolPrefixOfConnection(bot), "read_messages"),
+    connectionId: bot.id,
+    scope: connectorScope("telegram", "messages.read"),
+  };
+  return isAllowed(toolAccess(granted, reads));
+}
+
+/**
+ * Refuses a `telegram.message` routine whose agent may read none of the bots its creator has here. With no bot
+ * connected it is taken, since an import may bring the routine before the bot: it hears nothing until then.
+ */
+export async function checkTelegramTrigger(db: Database, orgId: string, agentId: string, creatorId: string | null) {
+  const bots = await db
+    .select()
+    .from(connectorConnections)
+    .where(
+      and(
+        activeService(orgId),
+        eq(connectorConnections.connector, "telegram"),
+        creatorId ? seenBy(creatorId) : connectionsOf(null),
+      ),
+    );
+  if (bots.length === 0) return;
+  for (const bot of bots) if (await hearsTelegramBot(db, bot, { agentId, createdByUserId: creatorId })) return;
+  throw new ValidationError(
+    "Let the agent read the Telegram bot's messages before a routine can wait on them",
+    "routine.connector_agent_cannot_read",
   );
 }
 
