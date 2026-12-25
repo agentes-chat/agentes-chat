@@ -7,6 +7,7 @@ import {
   lineWords,
   type RowContext,
   reuseByKey,
+  reuseValues,
   rowFacts,
   samePlain,
   withOwnWords,
@@ -430,5 +431,18 @@ describe("a conversation's row says it from plain values, worked out once per sc
     const third = reuseByKey(second.byKey, [channel({ unreadCount: 3 })]);
     expect(third.list[0]).not.toBe(one);
     expect(samePlain(rowFacts(one, undefined, ctx), rowFacts(again, undefined, ctx))).toBe(true);
+  });
+
+  test("a map worked out again keeps what says the same, and itself when all of it does", () => {
+    const before = new Map([
+      ["ada", { kind: "free" }],
+      ["bia", { kind: "works", since: at(4) }],
+    ]);
+    expect(reuseValues(before, new Map([...before].map(([id, state]) => [id, { ...state }])))).toBe(before);
+    const next = reuseValues(before, new Map([...before, ["ada", { kind: "out" }]]));
+    expect(next.get("ada")).toEqual({ kind: "out" });
+    expect(next.get("bia")).toBe(before.get("bia") as never);
+    // The same ones in another order are another list.
+    expect([...reuseValues(before, new Map([...before].reverse())).keys()]).toEqual(["bia", "ada"]);
   });
 });

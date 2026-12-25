@@ -399,3 +399,17 @@ export function reuseByKey<T extends { key: string }>(
   });
   return { list, byKey };
 }
+
+/** The same for values without a key of their own, by the map's keys: `before` itself while nothing in it changed. */
+export function reuseValues<T>(before: ReadonlyMap<string, T>, next: ReadonlyMap<string, T>): ReadonlyMap<string, T> {
+  const order = [...before.keys()];
+  const out = new Map<string, T>();
+  let same = order.length === next.size;
+  for (const [key, value] of next) {
+    const was = before.get(key);
+    const kept = was !== undefined && samePlain(was, value) ? was : value;
+    if (kept !== was || order[out.size] !== key) same = false;
+    out.set(key, kept);
+  }
+  return same ? before : out;
+}
