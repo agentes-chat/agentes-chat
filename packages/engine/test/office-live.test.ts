@@ -31,6 +31,7 @@ import {
   openAsLive,
   readPptx,
   readXlsx,
+  SENT_EXPORT_MAX_BYTES,
   setLiveExporter,
   writeXlsx,
 } from "../src";
@@ -330,7 +331,7 @@ describe("exporting a live file", () => {
       if (!shown) throw new Error("no picture");
       const unused = { ...shown, id: Bun.randomUUIDv7(), sha256: "unused", size: MAX + 1 };
       await f.db.insert(liveAssets).values(unused);
-      const send = (ending: string) => fileBytesOf(counting, owner(), f.org.id, `${live.id}${ending}`, MAX);
+      const send = (ending: string, max = MAX) => fileBytesOf(counting, owner(), f.org.id, `${live.id}${ending}`, max);
       reads = [];
       expect((await send("")).bytes.byteLength).toBeGreaterThan(0);
       expect(reads).toContain(shown.blobKey);
@@ -343,6 +344,12 @@ describe("exporting a live file", () => {
         await expect(send(ending)).rejects.toMatchObject({ code: "artifact.file_too_large" });
         expect(reads).not.toContain(shown.blobKey);
       }
+      // An app that takes far larger files: what is made here has a limit of its own.
+      await f.db
+        .update(liveAssets)
+        .set({ size: SENT_EXPORT_MAX_BYTES + 1 })
+        .where(eq(liveAssets.id, shown.id));
+      await expect(send("", 5 * SENT_EXPORT_MAX_BYTES)).rejects.toMatchObject({ code: "artifact.file_too_large" });
     }
   });
 });

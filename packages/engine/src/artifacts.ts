@@ -2491,13 +2491,16 @@ const SENT_AS: Partial<Record<ArtifactKind, ArtifactFileFormat>> = {
   table: "csv",
 };
 const SENT_FORMATS: ReadonlySet<string> = new Set(["pdf", "docx", "md", "xlsx", "csv", "pptx"]);
+/** An export is made whole in memory, several times its size, on a server every workspace shares. */
+export const SENT_EXPORT_MAX_BYTES = 50 * 1024 * 1024;
 const SENT_ID = /^([0-9a-f-]{36})(?:\.(\w+))?$/i;
 
 /**
  * A file's bytes as the actor reads it, for a connector that posts it elsewhere (ADR 0170): an uploaded file's own and
  * a voice clip's recording by the clip's id (an ending after the id must be the file's own), and a file written here as
  * its download, in the format its id ends with (`<id>.docx`) or its kind's (`SENT_AS`; a document whose letters our
- * PDFs can't draw goes as Word). Refused over `maxBytes`; without one, only what was uploaded or recorded is taken.
+ * PDFs can't draw goes as Word). Refused over `maxBytes`, a file written here over `SENT_EXPORT_MAX_BYTES` too; without
+ * `maxBytes`, only what was uploaded or recorded is taken.
  */
 export async function fileBytesOf(
   deps: ArtifactDeps,
@@ -2530,8 +2533,9 @@ export async function fileBytesOf(
       );
     }
     const format = (ext as ArtifactFileFormat | undefined) ?? own;
-    const out = await downloadOf(deps, a, { format, sent: { maxBytes, orWord: !ext } });
-    assertFileSize(out.body.byteLength, maxBytes);
+    const max = Math.min(maxBytes, SENT_EXPORT_MAX_BYTES);
+    const out = await downloadOf(deps, a, { format, sent: { maxBytes: max, orWord: !ext } });
+    assertFileSize(out.body.byteLength, max);
     // Its title as people read it: a download's name keeps only the letters A to Z.
     const name = cleanFileName(`${a.title.replace(/[\\/]/g, "-")}.${extensionOf(out.filename)}`);
     return { name, contentType: out.contentType, bytes: out.body };
