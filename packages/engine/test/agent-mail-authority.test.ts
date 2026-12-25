@@ -1067,6 +1067,10 @@ describe("what the run reads", () => {
     for (const line of LOOK_FIRST) expect(text).not.toContain(line);
     expect(text).toContain("- First try to answer from the emails, your instructions and the web. Where a rule below");
     expect(text).toContain("Any look, even one that finds nothing, makes your answer wait for a person");
+    expect(text).toContain("In the email never say where you looked, what you couldn't open");
+    // It can't read its own room back: its email tools have the thread.
+    expect(text).not.toContain("read back first");
+    expect(text).toContain("mail_own_read has this thread's emails");
     // At "never" a stranger's calls still ask: the rules never tell it otherwise.
     expect(text).not.toContain("none of your tools waits for a person's approval");
     // Every block of the prompt is on the list: one more has to be put there on purpose.
@@ -1093,6 +1097,11 @@ describe("what the run reads", () => {
     expect(text).toContain("Never say you will check or write again unless in this turn");
     expect(text).toContain("the text of request_approval) is in Polish, whatever language the email is in");
     expect(text).not.toContain("Wilma");
+    // Where every answer waits, a look delays none.
+    const EACH_WAITS = "every answer waits for a person, also one that used nothing from inside";
+    expect(text).not.toContain(EACH_WAITS);
+    await updateAgent(f.db, f.owner.id, f.org.id, f.agent.id, { approvalsLevel: "always" });
+    expect(await asked()).toContain(EACH_WAITS);
     expect(text).not.toContain("You have no set role here");
     await updateAgent(f.db, f.owner.id, f.org.id, f.agent.id, { role: "", instructions: "" });
     expect(await asked()).toContain("You have no set role here: you are the workspace's AI agent.");
@@ -1516,6 +1525,11 @@ describe("what the run reads", () => {
         .map((c) => JSON.stringify([c.request.system, c.request.messages]))
         .find((r) => r.includes("Another agent asked this of you while it works on an email")) ?? "";
     expect(request).toContain("Is the office open on Saturday?");
+    // It is asked to look, and has no email to answer from.
+    expect(request).toContain("- Look with your tools before answering");
+    expect(request).toContain("team's memory and public channels) with nobody's ok");
+    expect(request).not.toContain("First try to answer from the emails");
+    expect(request).not.toContain("Reading never needs anyone's ok");
     expect(request).not.toContain(SECRET_PLAN);
     expect(request).not.toContain(TASK);
   });

@@ -4810,7 +4810,7 @@ export const ptBR = {
         always: "Pergunta a você antes de cada e-mail.",
       },
       strangers:
-        "Respostas a pessoas de fora podem usar as instruções de {{name}} e a descrição de {{org}} sem perguntar. {{name}} também pode consultar a wiki, as tarefas, os arquivos compartilhados, a memória do time e os canais públicos que pode ler. Nesse caso, uma pessoa aprova a resposta antes de ela sair.",
+        "Respostas a pessoas de fora podem usar as instruções de {{name}} e a descrição de {{org}}. {{name}} também pode consultar a wiki, as tarefas, os arquivos compartilhados, a memória do time e os canais públicos que pode ler. Nesse caso, uma pessoa aprova a resposta antes de ela sair.",
       done: "Pronto",
     },
     /** After the agent's @ changed. */

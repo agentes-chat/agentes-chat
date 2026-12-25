@@ -5083,7 +5083,7 @@ export const en = {
         always: "Asks you before every email.",
       },
       strangers:
-        "Answers to strangers can use {{name}}'s instructions and {{org}}'s description without asking. {{name}} can also look things up in the wiki, tasks, shared files, team memory and public channels it can read. Then a person approves the answer before it leaves.",
+        "Answers to strangers can use {{name}}'s instructions and {{org}}'s description. {{name}} can also look things up in the wiki, tasks, shared files, team memory and public channels it can read. Then a person approves the answer before it leaves.",
       done: "Done",
     },
     /** After the agent's @ changed. */
