@@ -833,3 +833,16 @@ only where that switch is on (ADR 0041 §6). Now the right hand does the same:
 
 Every other reason its plan can't think (its computer away, signed out, a CLI that fails) still stands in on the key
 whatever the switch says, as the 2026-11-15 amendment decided.
+
+## Amendment (2026-12-25): any agent makes a department (`workspace_action`, amending 2026-11-07 §1)
+
+An agent asked to group agents under a new department could move itself into one that exists
+(`request_settings_change`, `group`) but not make it: only the right hand has the catalog. Now every other agent has
+`workspace_action` with one entry of it, `department` with `op: create` (`createDepartmentAction`). Its input schema
+refuses any other action or `op`, `find` included. Everything else is the entry's own: the person behind the run needs
+`manage_agents`, it is made at once with Undo when they asked for it, and otherwise a card waits for whoever may.
+Changing, merging and deleting a department stay with the right hand and the app.
+
+It has no scope, as `request_settings_change`, and its definition waits with the conversation's rarer tools
+(`RARE_TOOLS`). The right hand's whole catalog keeps loading with its setup tools. A routine's run, and one its report
+started, can't use it, as any tool the run policy doesn't name.

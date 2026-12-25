@@ -27,6 +27,7 @@ import {
   redoAgentAction,
   replyThreadOf,
   SETUP_SCOPE,
+  setAgentAccess,
   type ToolContext,
   undoAgentAction,
 } from "../src";
@@ -119,11 +120,13 @@ describe("the setup group", () => {
       "propose_remove_agents",
       "propose_settings_change",
       "request_settings_change",
+      "workspace_action",
     ]);
-    // An agent's own settings go with the conversation's rarer tools, whatever its setup grant (ADR 0137).
+    // An agent's own settings and making a department go with the conversation's rarer tools, whatever its setup grant
+    // (ADR 0137).
     expect(deferrableGroups(granted).map((g) => [g.key, g.tools.length])).toEqual([
       ["setup", 8],
-      ["more", 1],
+      ["more", 2],
     ]);
     expect(deferrableGroups(granted)[0]?.label).toBe(
       "Workspace setup (connect an AI, an app or an MCP server, invite people, create channels, propose agents, archive or delete agents; the right hand: approvals, people, any screen)",
@@ -151,6 +154,78 @@ describe("the setup group", () => {
     // An agent's own settings, as its permissions: no routine asks for them.
     expect(kind("request_settings_change")).toBe("elsewhere");
     expect(kind("create_channel")).toBe("elsewhere");
+  });
+});
+
+describe("workspace_action, as every agent has it", () => {
+  const departments = (fx: Fixture) =>
+    fx.db.select().from(schema.agentGroups).where(eq(schema.agentGroups.orgId, fx.org.id));
+  const support = { action: "department", input: { op: "create", name: "Support" }, why: "You asked for it." };
+
+  test("a department for who manages agents, at once with Undo, and the agent moves itself into it; no setup grant needed", async () => {
+    f = await setup();
+    await setAgentAccess(f.db, f.owner.id, f.org.id, f.agent.id, {
+      all: false,
+      connectors: {},
+      scopes: [],
+      tools: { allow: [], deny: [] },
+    });
+    const ctx = await runFor(f, f.owner.id, "create the Support department and move into it");
+    expect((await gatewayOf(f).granted(ctx)).map((t) => t.name)).toEqual([
+      "request_settings_change",
+      "workspace_action",
+    ]);
+    const made = await call(f, ctx, "workspace_action", support);
+    expect(made.content).toContain("Done at once, with Undo");
+    const [group] = await departments(f);
+    expect(group?.name).toBe("Support");
+    const [receipt] = await f.db.select().from(schema.agentActions).where(eq(schema.agentActions.runId, ctx.runId));
+    expect(receipt).toMatchObject({ kind: "workspace.changed", agentId: f.agent.id, requestedByUserId: f.owner.id });
+
+    const again = await call(f, ctx, "workspace_action", support);
+    expect(again.content).toContain("There is already a department called Support: use it.");
+    await call(f, ctx, "request_settings_change", { group: "Support", reason: "You asked me to move there." });
+    const [dev] = await f.db.select().from(schema.agents).where(eq(schema.agents.id, f.agent.id));
+    expect(dev?.groupId).toBe(group?.id ?? "");
+  });
+
+  test("Undo takes the department away", async () => {
+    f = await setup();
+    const ctx = await runFor(f, f.owner.id, "create the Support department");
+    await call(f, ctx, "workspace_action", support);
+    const [receipt] = await f.db.select().from(schema.agentActions).where(eq(schema.agentActions.runId, ctx.runId));
+    await undoAgentAction({ db: f.db, pubsub: f.pubsub }, f.owner.id, f.org.id, receipt?.id ?? "");
+    expect(await departments(f)).toEqual([]);
+  });
+
+  test("a member who may not manage agents makes none: a card for whoever may", async () => {
+    f = await setup();
+    const bia = await addMember(f.db, f.org.id, "member", "bia");
+    const out = await call(f, await runFor(f, bia.id, "create the Support department"), "workspace_action", support);
+    expect(out.content).toContain("They can't make this change");
+    expect(await departments(f)).toEqual([]);
+    expect((await cards(f)).map((m) => m.meta.actionCard)).toMatchObject([
+      { kind: "workspace_action", forUserId: bia.id, params: { action: "department" }, state: "pending" },
+    ]);
+  });
+
+  test("nothing else of the catalog runs, even for the owner", async () => {
+    f = await setup();
+    const ctx = await runFor(f, f.owner.id, "rename the workspace and delete Support");
+    await f.db.insert(schema.agentGroups).values({ orgId: f.org.id, name: "Support", position: 0 });
+    for (const input of [
+      { find: "rename the workspace" },
+      { action: "update_workspace", input: { name: "Other" } },
+      { action: "delete_channel", input: { op: "create", name: "Sales" } },
+      { action: "department", input: { op: "delete", department: "Support" } },
+      { action: "department", input: { op: "update", department: "Support", name: "Sales" } },
+    ]) {
+      const out = await call(f, ctx, "workspace_action", input);
+      expect(out.isError).toBe(true);
+      expect(out.content).toStartWith("Invalid input:");
+    }
+    expect((await departments(f)).map((g) => g.name)).toEqual(["Support"]);
+    expect(await cards(f)).toEqual([]);
   });
 });
 

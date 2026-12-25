@@ -53,6 +53,15 @@ async function leadOf(ctx: Pick<ToolContext, "db" | "orgId">, who: unknown) {
   return typeof person === "string" ? person : { id: person.userId };
 }
 
+/** What a department is made with, and what a change to one may set. */
+const DEPARTMENT_FIELDS = {
+  name: { type: "string", minLength: 1, maxLength: 80, description: "The new or created name." },
+  color: { enum: [...ROLE_COLORS] },
+  icon: { enum: [...ROLE_ICONS] },
+  lead: { type: "string", maxLength: 200, description: 'The person who leads it ("" for none).' },
+  backup: { type: "string", maxLength: 200, description: 'Who covers for the lead ("" for none).' },
+};
+
 const departmentAction: WorkspaceAction = {
   id: "department",
   does: `Create a department (Setor) of agents, rename it, change its color or icon, set who leads it and who covers for them, merge it into another (its agents and channels move there), or delete it (its agents and channels go back to none). Names are unique: reuse one that exists. People manage them in ${place("sectors")}. Moving an agent into one is propose_settings_change group.`,
@@ -62,11 +71,7 @@ const departmentAction: WorkspaceAction = {
       op: { enum: ["create", "update", "merge", "delete"] },
       department: { type: "string", maxLength: 80, description: "Its name (update, merge, delete)." },
       into: { type: "string", maxLength: 80, description: "The department it merges into (merge)." },
-      name: { type: "string", minLength: 1, maxLength: 80, description: "The new or created name." },
-      color: { enum: [...ROLE_COLORS] },
-      icon: { enum: [...ROLE_ICONS] },
-      lead: { type: "string", maxLength: 200, description: 'The person who leads it ("" for none).' },
-      backup: { type: "string", maxLength: 200, description: 'Who covers for the lead ("" for none).' },
+      ...DEPARTMENT_FIELDS,
     },
     required: ["op"],
     additionalProperties: false,
@@ -209,6 +214,18 @@ const departmentAction: WorkspaceAction = {
     if (!same(pickOf(groupLook(group), from), from)) throw changedSince();
     await updateAgentGroup(deps, actorId, a.orgId, group.id, to as AgentGroupPatch);
     return undefined;
+  },
+};
+
+/** The catalog's department entry narrowed to making one: what every agent but the right hand has of the catalog. */
+export const createDepartmentAction: WorkspaceAction = {
+  ...departmentAction,
+  does: `Create a department (Setor) of agents when a person asks for one, as them and never more. Names are unique: reuse one that exists. Changing, merging or deleting one is theirs to do in ${place("sectors")}. To move into it yourself: request_settings_change group.`,
+  input: {
+    type: "object",
+    properties: { op: { enum: ["create"] }, ...DEPARTMENT_FIELDS },
+    required: ["op", "name"],
+    additionalProperties: false,
   },
 };
 

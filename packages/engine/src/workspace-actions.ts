@@ -2682,32 +2682,43 @@ export interface CardTools {
 }
 
 /**
- * `workspace_action` (the right hand only): finds an action of the catalog and does it as the person behind the run,
- * with their permissions. One tool for all of them, so its prompt stays the size of one.
+ * `workspace_action`: finds an action of the catalog and does it as the person behind the run, with their permissions.
+ * One tool for all of them, so its prompt stays the size of one. The whole catalog is the right hand's; `only`: the one
+ * entry any other agent has, in every run (no scope), its schema refusing the rest.
  */
 export function workspaceActionTool(
   deps: { pubsub?: PubSub; server?: ServerLinks; context?: ContextDeps; services?: ActionServices } & CardTools,
+  only?: WorkspaceAction,
 ): ToolDefinition {
+  const why = { type: "string", maxLength: 300, description: "One short line for its card, in their language." };
   return {
     name: WORKSPACE_ACTION_TOOL,
-    description:
-      "Do anything else the app lets this person do, as them and never more: roles and people's roles; channels (settings, people, permissions, departments, copies; joining, muting and pins for themselves); routines' runs and webhooks; connected apps, mailboxes, browser profiles, databases and integration apps; AI keys and plans; approvals and who covers them; invitations, invite links and requests to join; the workspace's settings, accent, usage limits, sandbox and its own domain for agents' email; computers; wiki pages, Drive files, skills, dashboards, tasks and their own calendar; their own status, notifications, time zone, handle and language; stopping or continuing an agent's work. First call it with `find` (what they want, in a few words), then with `action`, its `input` and `why`. A change they may make and asked for is made at once with Undo; anything else, and always what can't be undone (deleting, disconnecting, an invite), becomes a card for whoever may. The result says which: say that and no more.",
-    scope: "setup:write",
-    inputSchema: {
-      type: "object",
-      properties: {
-        find: {
-          type: "string",
-          minLength: 1,
-          maxLength: 200,
-          description: "What they want done, in a few English words.",
+    description: only
+      ? `${only.does} One they may make and asked for is made at once with Undo; anything else becomes a card for whoever may. The result says which: say that and no more.`
+      : "Do anything else the app lets this person do, as them and never more: roles and people's roles; channels (settings, people, permissions, departments, copies; joining, muting and pins for themselves); routines' runs and webhooks; connected apps, mailboxes, browser profiles, databases and integration apps; AI keys and plans; approvals and who covers them; invitations, invite links and requests to join; the workspace's settings, accent, usage limits, sandbox and its own domain for agents' email; computers; wiki pages, Drive files, skills, dashboards, tasks and their own calendar; their own status, notifications, time zone, handle and language; stopping or continuing an agent's work. First call it with `find` (what they want, in a few words), then with `action`, its `input` and `why`. A change they may make and asked for is made at once with Undo; anything else, and always what can't be undone (deleting, disconnecting, an invite), becomes a card for whoever may. The result says which: say that and no more.",
+    scope: only ? "" : "setup:write",
+    inputSchema: only
+      ? {
+          type: "object",
+          properties: { action: { enum: [only.id] }, input: only.input, why },
+          required: ["action", "input"],
+          additionalProperties: false,
+        }
+      : {
+          type: "object",
+          properties: {
+            find: {
+              type: "string",
+              minLength: 1,
+              maxLength: 200,
+              description: "What they want done, in a few English words.",
+            },
+            action: { type: "string", minLength: 1, maxLength: 64, description: "An action from find." },
+            input: { type: "object", description: "The action's input, as find showed it." },
+            why,
+          },
+          additionalProperties: false,
         },
-        action: { type: "string", minLength: 1, maxLength: 64, description: "An action from find." },
-        input: { type: "object", description: "The action's input, as find showed it." },
-        why: { type: "string", maxLength: 300, description: "One short line for its card, in their language." },
-      },
-      additionalProperties: false,
-    },
     looksOnly: (raw) => Boolean(str(raw.find)) && !str(raw.action),
     async execute(raw, ctx) {
       try {
@@ -2715,7 +2726,7 @@ export function workspaceActionTool(
         if (str(raw.find) && !str(raw.action))
           return { content: await findWorkspaceActions(ctx, person, str(raw.find)) };
         if (!person) return { content: "Only a person's request changes the workspace.", isError: true };
-        const a = workspaceAction(str(raw.action));
+        const a = only ?? workspaceAction(str(raw.action));
         if (!a)
           return {
             content: `No action "${str(raw.action)}". Closest:\n${await findWorkspaceActions(ctx, person, str(raw.action).replace(/_/g, " "))}`,
