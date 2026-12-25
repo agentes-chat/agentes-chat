@@ -14,7 +14,7 @@ import { spotIn } from "@agenteschat/adapters/browser-script";
 const FIND_MS = 6_000;
 const AGAIN_MS = 300;
 const OLDER =
-  "The extension in this browser is an older one, that can't drag, select text or go by a point yet. Use a control or a menu of the page for it.";
+  "The extension in this browser is an older one, that can't drag, select text, go by a point or change part of a text yet. Use a control or a menu of the page for it, and set a field to its whole text.";
 
 type Send = (command: BrowserCommand) => Promise<BrowserAnswer>;
 type Page = { controls: { ref: string; label: string; kind?: string }[]; text: string };
@@ -69,7 +69,8 @@ export function steppedDriver(
       const name = wanted.on;
       // Nobody else hears it there.
       if (command.action === "say") return { answer: { ok: true, text: "Said." }, tab };
-      if (command.action === "drag" || command.action === "mark") return { answer: { ok: false, text: OLDER }, tab };
+      if (["drag", "mark", "add", "replace"].includes(command.action))
+        return { answer: { ok: false, text: OLDER }, tab };
       if (command.action === "wait") {
         const words = plain(command.text);
         const there = (page: Page) =>

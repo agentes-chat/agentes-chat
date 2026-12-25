@@ -52,6 +52,7 @@ const USES: Record<string, TargetUse> = {
   press: "click",
   set: "click",
   fill: "fill",
+  add: "fill",
   select: "select",
 };
 
