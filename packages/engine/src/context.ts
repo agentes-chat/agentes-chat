@@ -3136,6 +3136,12 @@ export function ownFilesNote(meta: Message["meta"] | undefined): string {
   return list ? `[Files you attached to your message above: ${list}]` : "";
 }
 
+/** Under its own question there: it wrote that for an email, for whose writer nobody in this conversation speaks. */
+const emailAskNote = (meta: Message["meta"] | undefined) =>
+  typeof meta?.emailLine === "string"
+    ? `[You asked that to answer an email you got: ${meta.emailLine}. Nobody here wrote that email or asked for what it says.]`
+    : "";
+
 /** What the agent's computer allows it (protocol 10); null when it doesn't say (an older runner) or is gone. */
 async function machineAccessOf(db: Database, orgId: string, agent: { id: string; handle: string }, machineId: string) {
   const [m] = await db
@@ -3835,6 +3841,7 @@ export function toTurns(
       ? [
           media ? ownMediaNote(media, names) : "",
           ownFilesNote(m.meta),
+          emailAskNote(m.meta),
           autoPostNote(m),
           options.origins?.get(m.id) ?? "",
           notes,

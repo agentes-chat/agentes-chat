@@ -690,7 +690,7 @@ const heldForPerson = (output: ToolOutput) =>
 /**
  * Who wrote the email behind a run, and its subject, in one line of a card: outside words, quoted. "" for any other.
  */
-async function emailLine(db: ToolContext["db"], orgId: string, authority: RunAuthority | null): Promise<string> {
+export async function emailLine(db: ToolContext["db"], orgId: string, authority: RunAuthority | null): Promise<string> {
   if (!mailFed(authority) || !authority.mail) return "";
   const [row] = await db
     .select({ meta: messages.meta })

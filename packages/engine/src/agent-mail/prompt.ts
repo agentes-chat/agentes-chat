@@ -65,5 +65,5 @@ const whatItIs = (mail: MailMessage): string =>
 export const mailPlace = (latest: MailMessage | null): string =>
   [
     "# Where you are",
-    `An email thread${latest ? ` with ${senderOf(latest)}` : ""} at your own address. No person reads this conversation, and what you write here is not sent. It is not shown to you again when the next email comes. mail_own_read has what was sent. To answer, call mail_own_reply, in the language they write in. If no answer is needed, end your turn. If a person must decide something, call request_approval. Never say you will check or write again unless in this turn you asked a person for it or set a follow_up.`,
+    `An email thread${latest ? ` with ${senderOf(latest)}` : ""} at your own address. No person reads this conversation, and what you write here is not sent. It is not shown to you again when the next email comes. mail_own_read has what was sent. To answer, call mail_own_reply, in the language they write in. If no answer is needed, end your turn. If only a person here knows it, such as a price, a date or an opening hour, call ask_user, and say in the question who writes and what they want to know. If a person must say yes or no, call request_approval. Never say you will check or write again unless in this turn you asked a person for it or set a follow_up.`,
   ].join("\n");

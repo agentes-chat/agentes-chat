@@ -3469,15 +3469,21 @@ export async function strangerCardReader(
  * Where a run's card for a person is placed: `consultationOrigin`, except out of an email's room, which no person
  * opens. From there (the run's own room, or that of the run that asked it) it goes to the main timeline of the DM
  * between the run's own agent and who decides for it: the member who wrote, when they do, else its owner, else an
- * administrator. `apart`: such a card is a conversation of its own, under its own message. Null: it goes where the run
- * replies. `channelId`: the run's own. It may open that DM, so only what places a card calls it.
+ * administrator. `apart`: such a card is a conversation of its own, under its own message, for `readerId` alone. Null: it
+ * goes where the run replies. `channelId`: the run's own. It may open that DM, so only what places a card calls it.
  */
 export async function cardOrigin(
   db: Executor,
   orgId: string,
   runId: string,
   channelId: string,
-): Promise<{ channelId: string; threadRootId: string; threadId: string | null; apart?: true } | null> {
+): Promise<{
+  channelId: string;
+  threadRootId: string;
+  threadId: string | null;
+  apart?: true;
+  readerId?: string;
+} | null> {
   const origin = await consultationOrigin(db, orgId, runId);
   const place = await getChannelCached(db as Database, orgId, origin?.channelId ?? channelId);
   if (!isMailRoomKey(place?.dmKey)) return origin;
@@ -3495,7 +3501,7 @@ export async function cardOrigin(
       : await strangerCardReader(db, orgId, run.agent);
   if (!person) return origin;
   const dm = await openPersonAgentDm(db, orgId, person, run.agent.id);
-  return { channelId: dm.id, threadRootId: run.threadRootId, threadId: null, apart: true };
+  return { channelId: dm.id, threadRootId: run.threadRootId, threadId: null, apart: true, readerId: person };
 }
 
 /** What a tool says when its card would land where no person reads it. */

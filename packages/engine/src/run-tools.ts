@@ -23,7 +23,7 @@ import { NotFoundError } from "./errors";
 import { type MemoryUpdate, publishChannelEvent, publishMessageCreated, takeStepWords } from "./events";
 import { type PendingFeedbackOffer, pendingFeedbackOfferOf } from "./feedback-offers";
 import type { ContactOffer } from "./feedback-tools";
-import { pgSafeStringify } from "./format";
+import { inertLinks, pgSafeStringify } from "./format";
 import type { Judge } from "./judge";
 import { queueLiveActivityRun } from "./live-activity-queue";
 import { insertMessage, type Message, messageView, workRequest } from "./messages";
@@ -50,7 +50,14 @@ import { publishSecret, type SecretRequestRow, secretLabelOf, secretRequestView,
 import type { SurfaceViewRef } from "./surfaces/views";
 import { artifactToolDetail, promptAnswer, promptPoll, toolCode, toolCommand, toolDetail } from "./tool-detail";
 import { directoryRole, HARNESS_PREFIX, ON_DEMAND_USE, resolveDirectoryTool } from "./tools/directory";
-import { type Approval, type InvokeResult, isSensitive, TASK_CANT_ASK, type ToolGateway } from "./tools/gateway";
+import {
+  type Approval,
+  emailLine,
+  type InvokeResult,
+  isSensitive,
+  TASK_CANT_ASK,
+  type ToolGateway,
+} from "./tools/gateway";
 import { WIDGET_UP_FRONT_MAX, widgetUpFront, withWhy } from "./tools/run-policy";
 import type { LeftCommand, ToolContext, ToolDefinition, ToolOutput } from "./tools/types";
 import { WEB_READ_TOOLS } from "./web-tools";
@@ -1173,6 +1180,10 @@ export async function postPauseCards(tx: Executor, run: RunRow, requests: PauseR
       ? await cardOrigin(tx, run.orgId, run.id, run.channelId)
       : null;
   const asked = origin ? { channelId: origin.channelId, threadId: origin.threadId } : home;
+  // The email itself stays in a room nobody opens: a question's card says whose it is, as an approval's does.
+  const email = origin?.apart ? await emailLine(tx, run.orgId, await authorityOfRun(tx, run)) : null;
+  // Whoever wrote it can steer the agent's words on the card: no address in them is a link.
+  const shown = (text: string) => (email === null ? text : inertLinks(text));
   // Several works may ask in the same timeline, out of order. Each card points back to its own request.
   const request =
     run.workId && !confidential && !brief && !origin && !home.threadId
@@ -1246,11 +1257,12 @@ export async function postPauseCards(tx: Executor, run: RunRow, requests: PauseR
   for (const ask of requests.questions) {
     // These choices are the requester’s alone, even in a room they left.
     const requestedForUserId =
-      ask.kind === "location" || ask.kind === "skill" || ask.kind === "coding"
+      origin?.readerId ??
+      (ask.kind === "location" || ask.kind === "skill" || ask.kind === "coding"
         ? (ask.requestedForUserId ?? null)
         : ((await reader(ask.requestedForUserId)) ??
           (await impliedAddressee(tx, run, asked, ask.text)) ??
-          (await reader(work?.asker)));
+          (await reader(work?.asker))));
     const [inserted] = await tx
       .insert(agentQuestions)
       .values({
@@ -1262,8 +1274,8 @@ export async function postPauseCards(tx: Executor, run: RunRow, requests: PauseR
         channelId: asked.channelId,
         threadId: asked.threadId,
         toolUseId: ask.toolUseId,
-        text: ask.text,
-        choices: ask.kind === "location" ? null : ask.choices,
+        text: shown(ask.text),
+        choices: ask.kind === "location" ? null : (ask.choices?.map(shown) ?? null),
         ...(ask.kind === "location" ? { kind: "location" as const } : {}),
         requestedForUserId,
         expiresAt: new Date(Date.now() + QUESTION_TTL_MS),
@@ -1271,7 +1283,11 @@ export async function postPauseCards(tx: Executor, run: RunRow, requests: PauseR
       .onConflictDoNothing()
       .returning();
     if (!inserted) continue;
-    const message = await card(asked, ask.text, questionCardMeta(inserted, ask.why ?? ""));
+    const why = shown([email, ask.why].filter(Boolean).join("\n\n"));
+    const message = await card(asked, inserted.text, {
+      ...questionCardMeta(inserted, why),
+      ...(email ? { emailLine: email } : {}),
+    });
     const [linked] = await tx
       .update(agentQuestions)
       .set({ messageId: message.id })
