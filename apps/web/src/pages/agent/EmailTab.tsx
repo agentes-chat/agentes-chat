@@ -78,6 +78,13 @@ export function EmailTab({
   const g = agentGrammar(agent.name);
   // Null while a conversation opened by its address alone hasn't said where it belongs.
   const [at, setAt] = useState<EmailFolder | null>(from ?? (mail ? null : "inbox"));
+  // Another conversation in the address, also by the browser's Back: the folder goes with it. From the inbox it names
+  // none, and the conversation says so by itself.
+  const [shownMail, setShownMail] = useState(mail);
+  if (mail !== shownMail) {
+    setShownMail(mail);
+    if (mail) setAt(from ?? null);
+  }
   const folder = at ?? "inbox";
   const [searching, setSearching] = useState(false);
   const [q, setQ] = useState("");
@@ -194,7 +201,8 @@ export function EmailTab({
   const asks = folder === "inbox" && !search ? first?.asks : null;
 
   const menu = (thread: AgentEmailThread): MenuEntry[] =>
-    folder === "sent"
+    // A server that says no `asOf` is older than all of it.
+    folder === "sent" || !first?.asOf
       ? []
       : [
           {
@@ -203,7 +211,7 @@ export function EmailTab({
             label: t(thread.unread ? "contextMenu.markRead" : "contextMenu.markUnread"),
             icon: "mail",
             run: () =>
-              thread.unread ? markRead.mutate({ id: thread.id, asOf: first?.asOf }) : markUnread.mutate(thread.id),
+              thread.unread ? markRead.mutate({ id: thread.id, asOf: first.asOf }) : markUnread.mutate(thread.id),
           },
           ...(folder === "inbox"
             ? ([
@@ -221,7 +229,7 @@ export function EmailTab({
                   label: t("notifications.readAll"),
                   icon: "check",
                   disabled: !counts?.unread,
-                  run: () => markAllRead.mutate(first?.asOf),
+                  run: () => markAllRead.mutate(first.asOf),
                 },
               ] satisfies MenuEntry[])
             : []),
@@ -339,7 +347,14 @@ export function EmailTab({
           <EmptyState
             size="inline"
             actions={
-              <Button size="sm" onClick={() => setAt(elsewhere)}>
+              <Button
+                size="sm"
+                onClick={() => {
+                  setAt(elsewhere);
+                  // This button goes with what it says: the keyboard goes on in the search.
+                  field.current?.focus();
+                }}
+              >
                 {t(`agentEmail.searchIn.${elsewhere}`)}
               </Button>
             }
@@ -386,7 +401,7 @@ export function EmailTab({
           </EmptyState>
         )}
       </Refreshing>
-      {list.hasNextPage && threads.length > 0 && (
+      {list.hasNextPage && !coming && (
         <div className="agp-files__more">
           <Button size="sm" loading={list.isFetchingNextPage} onClick={() => void list.fetchNextPage()}>
             {t("drive.loadMore")}

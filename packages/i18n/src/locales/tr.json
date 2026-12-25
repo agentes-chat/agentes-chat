@@ -4328,7 +4328,7 @@
       "unchecked": "Bunun güvenli olup olmadığını denetleyemedik, bu yüzden {{name}} bunu okumadı.",
       "allowlist": "Gönderen, izin verilen gönderenler listesinde değil, bu yüzden {{name}} bunu okumadı.",
       "unsafe": "Bu, güvenli görünmüyor, bu yüzden {{name}} bunu okumadı.",
-      "person": "Buradan biri bunu spama taşıdı, bu yüzden {{name}} okumuyor.",
+      "person": "Buradan biri bu gönderenin e-postalarını spama taşıdı, bu yüzden {{name}} okumuyor.",
       "show": "Metni göster",
       "not": "Spam değil, {{name}} okusun",
       "textLabel": "E-postada yazanlar",

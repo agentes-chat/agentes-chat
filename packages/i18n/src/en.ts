@@ -5017,7 +5017,7 @@ export const en = {
       unchecked: "We couldn't check this for safety, so {{name}} hasn't read it.",
       allowlist: "The sender isn't on the list of allowed senders, so {{name}} hasn't read it.",
       unsafe: "This looks unsafe, so {{name}} hasn't read it.",
-      person: "Someone here moved this to Spam, so {{name}} doesn't read it.",
+      person: "Someone here moved this sender's email to Spam, so {{name}} doesn't read it.",
       /** Its two buttons. The second lets the agent read and answer it. */
       show: "Show text",
       not: "Not spam, let {{name}} read it",

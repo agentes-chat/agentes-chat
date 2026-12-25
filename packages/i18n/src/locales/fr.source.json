@@ -10582,7 +10582,7 @@
     "value": "This looks unsafe, so {{name}} hasn't read it."
   },
   "agentEmail.spam.person": {
-    "value": "Someone here moved this to Spam, so {{name}} doesn't read it."
+    "value": "Someone here moved this sender's email to Spam, so {{name}} doesn't read it."
   },
   "agentEmail.spam.show": {
     "value": "Show text"

@@ -4352,7 +4352,7 @@
       "unchecked": "Wir konnten diese E-Mail nicht auf Sicherheit prüfen, deshalb hat {{name}} sie nicht gelesen.",
       "allowlist": "Der Absender steht nicht auf der Liste erlaubter Absender, deshalb hat {{name}} sie nicht gelesen.",
       "unsafe": "Diese E-Mail wirkt unsicher, deshalb hat {{name}} sie nicht gelesen.",
-      "person": "Jemand hier hat diese E-Mail in den Spam verschoben, deshalb liest {{name}} sie nicht.",
+      "person": "Jemand hier hat E-Mails dieses Absenders in den Spam verschoben, deshalb liest {{name}} sie nicht.",
       "show": "Text anzeigen",
       "not": "Kein Spam, {{name}} darf sie lesen",
       "textLabel": "Was in der E-Mail steht",

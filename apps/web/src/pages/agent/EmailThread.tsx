@@ -32,6 +32,7 @@ import { useOrg } from "@/components/org-context";
 import { useDirectory } from "@/hooks/useDirectory";
 import { useEmailNames } from "@/hooks/useEmailNames";
 import { useEscClose } from "@/hooks/useEscClose";
+import { useWindowActive } from "@/hooks/useWindowActive";
 import type { MenuEntry } from "@/lib/context-menu";
 import { softBreaks } from "@/lib/soft-breaks";
 import { useToast } from "@/lib/toast";
@@ -121,8 +122,9 @@ export function EmailThread({
   useEffect(() => {
     if (whole) emails.current?.focus({ preventScroll: true });
   }, [whole]);
-  // Also what arrives while it is open.
-  const unread = thread.data?.unread;
+  // Also what arrives while it is open, once the person is here to see it.
+  const here = useWindowActive();
+  const unread = thread.data?.unread && here;
   const read = useEffectEvent(() => markRead.mutate({ id, asOf: thread.data?.asOf }));
   useEffect(() => {
     if (unread) read();
@@ -155,7 +157,9 @@ export function EmailThread({
   const runFailed = Boolean(unanswered) && thread.data?.reason === "run_failed";
   const other = last && (last.direction === "in" ? last.fromAddress : last.to[0]);
   const entries: MenuEntry[] = [];
-  if (cameIn)
+  // A server that says no `asOf` is older than both.
+  const marks = Boolean(thread.data?.asOf);
+  if (marks && cameIn)
     entries.push({
       kind: "item",
       id: "unread",
@@ -167,7 +171,7 @@ export function EmailThread({
         markUnread.mutate(id);
       },
     });
-  if (items.some((item) => item.direction === "in" && item.state !== "held"))
+  if (marks && items.some((item) => item.direction === "in" && item.state !== "held"))
     entries.push({
       kind: "item",
       id: "spam",
@@ -428,7 +432,8 @@ function HeldEmail({
           </p>
         </section>
       )}
-      {(item.releasable || words === undefined) && (
+      {/* Neither on a server older than both, which doesn't say whether it can be let out. */}
+      {(item.releasable || (item.releasable === false && words === undefined)) && (
         <span className="ac-acts agp-mail__acts">
           {words === undefined && (
             <Button

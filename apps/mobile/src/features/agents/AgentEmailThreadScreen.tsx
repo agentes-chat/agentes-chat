@@ -141,7 +141,9 @@ export function AgentEmailThreadScreen({
   };
   // First back to the list: open, it would be read again at once, and in Spam it is no longer in this folder.
   const menu: HeaderMenuItem[] = [];
-  if (cameIn)
+  // A server that says no `asOf` is older than both.
+  const marks = Boolean(conversation?.asOf);
+  if (marks && cameIn)
     menu.push({
       icon: "unread",
       sf: "message.badge",
@@ -151,7 +153,7 @@ export function AgentEmailThreadScreen({
         void markUnread.mutateAsync(threadId).catch(failed);
       },
     });
-  if (items.some((item) => item.direction === "in" && item.state !== "held"))
+  if (marks && items.some((item) => item.direction === "in" && item.state !== "held"))
     menu.push({
       icon: "eyeoff",
       sf: "eye.slash",
@@ -427,7 +429,8 @@ function HeldEmail({ threadId, item, agent }: { threadId: string; item: AgentEma
           </Text>
         </View>
       ) : null}
-      {item.releasable || words === undefined ? (
+      {/* Neither on a server older than both, which doesn't say whether it can be let out. */}
+      {item.releasable || (item.releasable === false && words === undefined) ? (
         <View style={styles.acts}>
           {words === undefined ? (
             <Button

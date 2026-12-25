@@ -206,7 +206,7 @@ test("moved to Spam, a conversation leaves the inbox, and the toast brings it ba
   expect(document.activeElement).toBe(screen().getByRole("radio", { name: /^Inbox/ }));
   await folder("Spam");
   await click(button(/Quote for 40 desk chairs/));
-  expect(shown()).toContain("Someone here moved this to Spam, so Ada doesn't read it.");
+  expect(shown()).toContain("Someone here moved this sender's email to Spam, so Ada doesn't read it.");
   await click(button("Undo"));
   expect(fake.conversations.get("quote")?.items.some((i) => i.state === "held")).toBe(false);
 });
@@ -260,6 +260,89 @@ test("a conversation opened by its address goes back to the folder it is in", as
   cleanup();
   await open(`${TAB}&mail=quote&folder=sent`);
   expect(button("Sent")).toBeDefined();
+});
+
+test("another conversation in the address brings its own folder", async () => {
+  const { router } = await open(TAB);
+  await folder("Spam");
+  await click(document.querySelector('[data-mail="long"]') ?? undefined);
+  expect(button("Not spam, let Ada read it")).toBeDefined();
+  await click(button("Spam"));
+  await folder("Inbox");
+  await act(async () => router.history.go(-1));
+  await settle(6);
+  expect(button("Spam")).toBeDefined();
+  expect(button("Not spam, let Ada read it")).toBeDefined();
+  await click(button("Spam"));
+  // A link to one in the inbox, from Spam.
+  await act(async () =>
+    router.navigate({
+      to: "/org/$orgId/agents/$agentId",
+      params: { orgId: ORG_ID, agentId: ADA_ID },
+      search: { tab: "email", mail: "quote" },
+    }),
+  );
+  await settle(6);
+  await click(button("Inbox"));
+  expect(
+    screen()
+      .getByRole("radio", { name: /^Inbox/ })
+      .getAttribute("aria-checked"),
+  ).toBe("true");
+});
+
+test("an email that comes in while the person is elsewhere stays unread until they are back", async () => {
+  const { fake, services } = await open(`${TAB}&mail=quote`);
+  const row = fake.threads.get(ADA_ID)?.find((r) => r.id === "quote");
+  expect(row?.unread).toBe(false);
+  const focus = spyOn(document, "hasFocus").mockReturnValue(false);
+  try {
+    await act(async () => window.dispatchEvent(new Event("blur")));
+    Object.assign(row ?? {}, { unread: true });
+    await act(async () =>
+      services.queryClient.invalidateQueries({ queryKey: keys.agentEmailThread(ORG_ID, ADA_ID, "quote") }),
+    );
+    await settle(6);
+    expect(row?.unread).toBe(true);
+  } finally {
+    focus.mockRestore();
+  }
+  await act(async () => window.dispatchEvent(new Event("focus")));
+  await settle(6);
+  expect(row?.unread).toBe(false);
+});
+
+test("a server older than the folders offers nothing it doesn't have, and Spam can still be reached", async () => {
+  const old = async (path: string) => {
+    const app = await open("", {
+      change: (mail) => {
+        for (const talk of mail.conversations.values()) for (const item of talk.items) delete item.releasable;
+      },
+    });
+    const email = app.api.agentEmail;
+    if (!email) throw new Error("no email");
+    const { list, thread } = email;
+    email.list = async (org, agent, query) => {
+      const { asOf: _, asks: __, counts, ...page } = await list(org, agent, query);
+      const none = query?.filter === "inbox" ? { threads: [], nextCursor: "next" } : {};
+      return { ...page, ...none, counts: { waiting: 0, held: counts.held, all: counts.all } };
+    };
+    email.thread = async (...args) => {
+      const { asOf: _, ...talk } = await thread(...args);
+      return talk;
+    };
+    await act(async () => app.router.navigate({ to: `/org/${ORG_ID}${path}` } as never));
+    await settle(8);
+  };
+  await old(TAB);
+  expect(shown()).toContain("Nothing in the inbox");
+  // There is more to look through, though nothing of it is here yet.
+  expect(button("Load more")).toBeDefined();
+  await folder("Spam");
+  await click(button(/Urgent: new bank details/));
+  expect(shown()).toContain("This looks like phishing");
+  for (const name of ["Show text", /^Not spam/, "More options"])
+    expect(screen().queryAllByRole("button", { name })).toEqual([]);
 });
 
 test("one folder's rows are never under another, and no connection is never an empty inbox", async () => {
@@ -372,8 +455,9 @@ test("a search that finds nothing says so and clears in one press", async () => 
   await open(TAB);
   await search("zebra");
   expect(shown()).toContain("Nothing in the inbox for “zebra”");
-  // The words go along to the other folder.
+  // The words go along to the other folder, and so does the keyboard.
   await click(button("Search sent email"));
+  expect(document.activeElement).toBe(screen().getByRole("searchbox", { name: "Search sent email" }));
   expect(shown()).toContain("Nothing in sent email for “zebra”");
   await folder("Inbox");
   await click(button("Clear search"));

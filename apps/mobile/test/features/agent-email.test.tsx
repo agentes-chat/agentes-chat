@@ -285,6 +285,10 @@ describe("its email", () => {
     });
     expect(pressable("\u2068Northwind Supplies\u2069")).not.toBeNull();
     expect(pressable(/^Inbox/)?.textContent).toBe("Inbox");
+    // Nor a menu of what it can't do.
+    await press("\u2068Northwind Supplies\u2069", { hold: 600 });
+    expect(pressable("Mark as unread")).toBeNull();
+    expect(pressable("Move to spam")).toBeNull();
   });
 
   test("off, on its way and refused: each says so, with its way out", async () => {
@@ -556,6 +560,22 @@ describe("a conversation", () => {
     expect(whole()).toContain("a\\u{200b}b@example.com");
     expect(words()).toContain("invoice\\u{202e}fdp.exe");
     expect(words()).toContain("Untitled file");
+  });
+
+  test("a server older than reading, Spam and its text is offered none of them", async () => {
+    await show(<AgentEmailThreadScreen id={ADA_ID} thread="th-1" folder="spam" />, {
+      server: withMail((mail) => {
+        const items = [item(), item({ id: "it-2", state: "held", reason: "injection", text: null })];
+        mail.conversations.set("th-1", { id: "th-1", subject: "Prize", items, more: false });
+        const read = mail.client.thread;
+        mail.client.thread = async (...args) => {
+          const { asOf: _, ...now } = await read(...args);
+          return now;
+        };
+      }),
+    });
+    expect(words()).toContain("This tries to give your agent orders, so Ada hasn't read it.");
+    for (const name of ["Show text", /^Not spam/, "More options"]) expect(pressable(name)).toBeNull();
   });
 
   test("what a stranger wrote is plain words: no HTML, no link, no picture", async () => {

@@ -370,6 +370,8 @@ const viewSession = (session: string) => ({ headers: { authorization: `Bearer ${
 const othersQuery = (options?: { others?: boolean }) => (options?.others ? "?others=1" : "");
 /** The most agents one `POST …/agent-setup` takes (the server's `SETUP_AGENTS_MAX`). */
 const SETUP_AGENTS_PER_CALL = 200;
+/** Pages of an agent's email looked through, on a server older than its folders, for one with anything of the folder. */
+const OLDER_PAGES = 10;
 
 /** The server's health: 200 while it serves, 503 while it drains or its database is down. */
 export const HEALTH_PATH = "/api/health";
@@ -612,9 +614,9 @@ export function createHttpApi(options: TransportOptions = {}): HttpApi {
     },
     agentEmail: {
       list: async (orgId, agentId, { filter, q, cursor } = {}) => {
-        const ask = (filter?: AgentEmailFilter) =>
+        const ask = (filter?: AgentEmailFilter, after = cursor) =>
           request<AgentEmailPage>(`${org(orgId)}/agents/${enc(agentId)}/email`, {
-            query: { ...(filter ? { filter } : {}), ...(q ? { q } : {}), ...(cursor ? { cursor } : {}) },
+            query: { ...(filter ? { filter } : {}), ...(q ? { q } : {}), ...(after ? { cursor: after } : {}) },
           });
         try {
           return await ask(filter);
@@ -622,11 +624,14 @@ export function createHttpApi(options: TransportOptions = {}): HttpApi {
           // A server older than these folders, as for the minutes of an update: what it has of them, never an error.
           const older = error instanceof ApiError && error.status === 400 && error.params?.field === "filter";
           if (!older || (filter !== "inbox" && filter !== "sent")) throw error;
-          const page = await ask();
-          return {
-            ...page,
-            threads: page.threads.filter((row) => (filter === "sent" ? row.lastIsOurs : row.state !== "held")),
-          };
+          const its = (page: AgentEmailPage) =>
+            page.threads.filter((row) => (filter === "sent" ? row.lastIsOurs : row.state !== "held"));
+          let page = await ask();
+          const counts = { ...page.counts, all: page.threads.length };
+          // An empty page would say there is nothing at all.
+          for (let n = 1; n < OLDER_PAGES && its(page).length === 0 && page.nextCursor; n++)
+            page = await ask(undefined, page.nextCursor);
+          return { ...page, counts, threads: its(page) };
         }
       },
       thread: (orgId, agentId, threadId) =>

@@ -4497,7 +4497,7 @@
       "unchecked": "No pudimos revisar si esto es seguro, así que {{name}} no lo ha leído.",
       "allowlist": "Quien lo envió no está en la lista de remitentes permitidos, así que {{name}} no lo ha leído.",
       "unsafe": "Esto parece peligroso, así que {{name}} no lo ha leído.",
-      "person": "Alguien de aquí movió esto a spam, así que {{name}} no lo lee.",
+      "person": "Alguien de aquí movió a spam los correos de este remitente, así que {{name}} no los lee.",
       "show": "Mostrar texto",
       "not": "No es spam, dejar que {{name}} lo lea",
       "textLabel": "Lo que dice el correo",

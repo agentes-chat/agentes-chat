@@ -373,7 +373,8 @@ export function AgentEmailScreen({ id, from = "inbox" }: { id: string; from?: Em
               names={names}
               sent={folder === "sent"}
               onOpen={() => openAgentEmailThread(id, thread.id, folder)}
-              {...(folder === "sent" ? {} : { onMenu: () => menu(thread) })}
+              // A server that says no `asOf` is older than all of it.
+              {...(folder === "sent" || !first?.asOf ? {} : { onMenu: () => menu(thread) })}
             />
           ))
         ) : search ? (
@@ -427,7 +428,7 @@ export function AgentEmailScreen({ id, from = "inbox" }: { id: string; from?: Em
             {...(turnOn ? { action: <Button variant="primary" size="sm" wrap {...turnOn} /> } : {})}
           />
         )}
-        {list.hasNextPage && threads.length > 0 ? (
+        {list.hasNextPage && !coming ? (
           <View style={styles.more}>
             <Button
               variant="secondary"

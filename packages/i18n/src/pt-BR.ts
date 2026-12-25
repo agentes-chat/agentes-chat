@@ -4740,7 +4740,7 @@ export const ptBR = {
       unchecked: "Não conseguimos verificar se é seguro, então {{name}} não leu.",
       allowlist: "Quem enviou está fora da lista de remetentes permitidos, então {{name}} não leu.",
       unsafe: "Isto parece perigoso, então {{name}} não leu.",
-      person: "Alguém daqui moveu isto para o spam, então {{name}} não lê.",
+      person: "Alguém daqui moveu os e-mails deste remetente para o spam, então {{name}} não lê.",
       show: "Mostrar texto",
       not: "Não é spam, deixar {{name}} ler",
       textLabel: "O que o e-mail diz",
