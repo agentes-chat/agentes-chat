@@ -40,7 +40,7 @@ const close = () => goBack("/issues");
  * on its own), its project, the priority, the due date and who sees it. Who does it, the project and who sees it are
  * picked on their own pushed screen (`TaskPickScreen`), the priority and the due date in the app's menu of choices:
  * nothing opens inside the form. From a board column's "+" (`column`), it goes in that column; from a
- * project's tasks (`project`), it starts in that project.
+ * project's tasks (`project`), it starts in that project; from an agent (`agent`), with it on the task.
  */
 export function NewIssueForm() {
   const { t } = useTranslation();
@@ -54,14 +54,17 @@ export function NewIssueForm() {
   const ai = useAiStatus(orgId);
   const columns = useIssueColumns(orgId);
   const columnLabel = useColumnLabel();
-  const { column: columnId, project: fromProject } = useLocalSearchParams<{ column?: string; project?: string }>();
+  const from = useLocalSearchParams<{ column?: string; project?: string; agent?: string }>();
   const projects = pickableProjects(useIssueProjects(orgId).data?.projects ?? []);
-  const [projectId, setProjectId] = useState<string | null>(fromProject ?? null);
+  const [projectId, setProjectId] = useState<string | null>(from.project ?? null);
   const project = projects.find((p) => p.id === projectId) ?? null;
-  const column = columnId ? columns.data?.find((c) => c.id === columnId) : undefined;
+  const column = from.column ? columns.data?.find((c) => c.id === from.column) : undefined;
   const [title, setTitle] = useState("");
   const [text, setText] = useState("");
-  const [who, setWho] = useState<Actor[]>([]);
+  // Until somebody is picked, the agent it was begun from, once the workspace's agents are known.
+  const [picked, setPicked] = useState<Actor[] | null>(null);
+  const who: Actor[] =
+    picked ?? (from.agent && dir.agentById.has(from.agent) ? [{ type: "agent", id: from.agent }] : []);
   const [priority, setPriority] = useState<IssuePriority>("normal");
   const [due, setDue] = useState<DueChoice>("none");
   const [audience, setAudience] = useState<AudienceChoice>(EVERYONE);
@@ -181,7 +184,7 @@ export function NewIssueForm() {
               icon={only ? undefined : "agent"}
               value={whoRole || undefined}
               chevron
-              onPress={() => pickOn({ what: "who", value: who, apply: setWho })}
+              onPress={() => pickOn({ what: "who", value: who, apply: setPicked })}
             />
           </GroupedList>
           {starter ? (
