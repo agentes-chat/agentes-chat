@@ -12,7 +12,8 @@ acme=00000000-0000-4000-8000-000000000001
 launch=00000000-0000-4000-8000-0000000000c9
 failures=0
 
-open() { adb shell "am start -W -a android.intent.action.VIEW -d 'agenteschat://$1' $pkg" > /dev/null; }
+# Android 10 may never say that the app is up.
+open() { timeout 30 adb shell "am start -W -a android.intent.action.VIEW -d 'agenteschat://$1' $pkg" > /dev/null; }
 key() { adb shell input keyevent "$1"; }
 shot() { adb exec-out screencap -p > "$out/calls-$1.png"; }
 lines() { adb logcat -d -s ReactNativeJS:V 2> /dev/null | grep "\[call\] $1 " || true; }
@@ -119,10 +120,15 @@ press_words() {
   set -- "$1" $at
   if [ $# = 5 ]; then adb shell input tap $((($2 + $4) / 2)) $((($3 + $5) / 2)); else echo "no \"$1\" to press" >> "$said"; fi
 }
-# The phone with no PIN again. Android 10 may never answer one of these, though it does it.
+# The phone with no PIN again. Its lock screen goes only as the screen comes on anew.
 unlocked() {
   timeout 20 adb shell locksettings clear --old 1234 > /dev/null
+  key 223
+  sleep 2
+  key 224
+  sleep 1
   timeout 20 adb shell wm dismiss-keyguard
+  sleep 1
 }
 # The call $call rings on the locked phone, and Answer is pressed there.
 answer_locked() {
