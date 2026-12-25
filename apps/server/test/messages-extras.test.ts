@@ -98,13 +98,15 @@ test("edit, versions, delete and Undo over HTTP: for who wrote it, and versions 
 
   const stranger = browser(t);
   await signUp(stranger, "stranger@example.com");
-  for (const [path, init] of [
-    [one, { method: "PATCH", json: { body: "x" } }],
-    [one, { method: "DELETE" }],
-    [`${one}/restore`, { json: {} }],
-    [`${one}/versions`, {}],
-  ] as const)
-    expect((await stranger(path, init)).status).toBe(403);
+  // As for an id of nothing: the answer never says that the message exists.
+  for (const id of [said.id, crypto.randomUUID()])
+    for (const [path, init] of [
+      ["", { method: "PATCH", json: { body: "x" } }],
+      ["", { method: "DELETE" }],
+      ["/restore", { json: {} }],
+      ["/versions", {}],
+    ] as const)
+      expect((await stranger(at(`/messages/${id}${path}`), init)).status).toBe(404);
 
   expect((await owner(one, { method: "DELETE" })).status).toBe(204);
   expect((await owner(one, { method: "DELETE" })).status).toBe(204);
@@ -116,6 +118,44 @@ test("edit, versions, delete and Undo over HTTP: for who wrote it, and versions 
   const back = await owner(`${one}/restore`, { json: {} });
   expect(back.status).toBe(200);
   expect(await listed()).toMatchObject([{ body: "o prazo é segunda" }]);
+});
+
+test("forwarding over HTTP: the message as the server has it, with the comment apart; an unknown one is refused", async () => {
+  const owner = browser(t);
+  await signUp(owner, "owner@example.com");
+  const { orgId, channelId } = await seedOrg(owner);
+  const api = (path: string, init?: Parameters<typeof owner>[1]) =>
+    owner(`/api/app/organizations/${orgId}${path}`, init);
+  const post = (channel: string, json: Record<string, unknown>) => api(`/channels/${channel}/messages`, { json });
+  const original = (await (await post(channelId, { body: "o build quebrou" })).json()) as { id: string };
+  const other = (await (await api("/channels", { json: { name: "random" } })).json()) as { id: string };
+
+  const res = await post(other.id, {
+    body: "vejam",
+    forward: original.id,
+    meta: { forwarded: { body: "forjado" } },
+  });
+  expect(res.status).toBe(201);
+  const sent = (await res.json()) as { body: string; meta: { forwarded?: Record<string, unknown> } };
+  expect(sent.body).toBe("vejam");
+  expect(sent.meta.forwarded).toMatchObject({ messageId: original.id, body: "o build quebrou" });
+  expect((await post(other.id, { body: "", forward: original.id })).status).toBe(201);
+
+  // Deleted where it was written, it goes from where it was passed on; Undo brings it back there too.
+  const passed = async () =>
+    (
+      (await (await api(`/channels/${other.id}/messages`)).json()) as { messages: { meta: typeof sent.meta }[] }
+    ).messages.map((m) => m.meta.forwarded);
+  expect((await api(`/messages/${original.id}`, { method: "DELETE" })).status).toBe(204);
+  const gone = { messageId: original.id, authorName: "", body: "", deleted: true };
+  expect(await passed()).toMatchObject([gone, gone]);
+  expect((await post(other.id, { body: "", forward: original.id })).status).toBe(404);
+  expect((await api(`/messages/${original.id}/restore`, { json: {} })).status).toBe(200);
+  expect(await passed()).toMatchObject([{ body: "o build quebrou" }, { body: "o build quebrou" }]);
+
+  const unknown = await post(other.id, { body: "", forward: crypto.randomUUID() });
+  expect(unknown.status).toBe(404);
+  expect(((await unknown.json()) as { error: { code: string } }).error.code).toBe("message.forward_not_found");
 });
 
 test("a reply says who paid: a plan by its safe name and owner, or the workspace's key, never an email", async () => {

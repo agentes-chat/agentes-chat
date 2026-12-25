@@ -232,6 +232,63 @@ describe("a mission's file", () => {
     await syncMissionFiles(f.missionDeps, mission.id);
     expect(t.there()[1]).toBe(await t.file());
   });
+
+  // Two syncs of a mission run side by side: the one that read the old words may write the computer last.
+  for (const [older, order] of [
+    ["writing once the newer one ended", "last"],
+    ["writing and ending before the newer one stores its copy", "first"],
+    ["storing its copy before the newer one, and looking at it after", "around"],
+  ] as const)
+    test(`deleted between two syncs that cross, the older one ${older}: the computer gets the new words`, async () => {
+      const t = await named();
+      const [mission] = await f.db.select().from(schema.missions);
+      const hub = f.missionDeps.hub;
+      if (!mission || !hub) throw new Error("no mission");
+      // Words the computer doesn't have yet, so the older one writes.
+      await edit(t.root.id, "quero abacaxi maduro");
+      await requestFilesSync(f.db, mission);
+      await Bun.sleep(2);
+      const sync = (call: (op: string, go: () => Promise<unknown>) => Promise<unknown>) => {
+        const held = {
+          status: hub.status.bind(hub),
+          call: (...args: Parameters<typeof hub.call>) => call((args[1] as { op: string }).op, () => hub.call(...args)),
+        } as unknown as typeof hub;
+        return syncMissionFiles({ ...f.missionDeps, hub: held }, mission.id);
+      };
+      const [reached, mayWrite, stored, newerEnded] = [0, 1, 2, 3].map(() => Promise.withResolvers<void>());
+      if (!reached || !mayWrite || !stored || !newerEnded) throw new Error("no gates");
+      let wrote = false;
+      const first = sync(async (op, go) => {
+        if (op === "write" && !wrote) {
+          wrote = true;
+          reached.resolve();
+          await mayWrite.promise;
+        } else if (wrote && order === "around") {
+          // Its next file: the one it wrote is stored.
+          stored.resolve();
+          await newerEnded.promise;
+        }
+        return go();
+      });
+      await reached.promise;
+      await remove(t.root.id);
+      await sync(async (op, go) => {
+        const answer = await go();
+        if (op === "write" && order !== "last") {
+          mayWrite.resolve();
+          await (order === "first" ? first : stored.promise);
+        }
+        return answer;
+      });
+      newerEnded.resolve();
+      mayWrite.resolve();
+      await first;
+      const [row] = await f.db.select().from(schema.missions);
+      expect(row?.filesDirtyAt).not.toBeNull();
+      await syncMissionFiles(f.missionDeps, mission.id);
+      expect(t.there()[1]).not.toContain("abacaxi");
+      expect(t.there()[1]).toBe(await t.file());
+    });
 });
 
 test("search finds none of the old words from the change on, in what the message named either", async () => {

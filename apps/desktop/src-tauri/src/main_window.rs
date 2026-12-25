@@ -19,10 +19,10 @@ use tauri::webview::{DownloadEvent, NewWindowResponse, PageLoadEvent, Permission
 use tauri::window::Color;
 use tauri::{AppHandle, Emitter, Manager, Theme, Url, WebviewUrl, WebviewWindowBuilder};
 use tauri_plugin_dialog::{DialogExt, MessageDialogButtons, MessageDialogKind};
-use tauri_plugin_notification::{Action, ActionType, NotificationExt};
 use tauri_plugin_opener::OpenerExt;
 
 use crate::comeback::Opens;
+use crate::notices::Notice;
 use crate::servers;
 
 pub const LABEL: &str = "main";
@@ -39,6 +39,9 @@ const GITHUB_APP_MANIFEST: &str = "/api/app/github-app/manifest/start";
 /// The server's page that sends a person to GitHub to link their account, with a one-time sign-in for the browser: in
 /// the window it would trade that sign-in, then hand GitHub to the browser and stay on "Signing in…" for good.
 const GITHUB_LINK: &str = "/api/app/github-app/link/start";
+/// A public Drive link at the server's own address (ADR 0302): a page for anyone, which the app has no screen for, or
+/// one the server sends on to its content address.
+const PUBLIC_LINKS: [&str; 2] = ["/s/", "/api/public-drive/"];
 /// Cloudflare Turnstile, the bot check of the site's sign-in pages: its frame loads inside the page. On macOS and
 /// Linux the web view asks about frames too, so sent outside it would open a tab on every sign-in page and never
 /// load in the window.
@@ -47,6 +50,10 @@ const BOT_CHECK_HOST: &str = "challenges.cloudflare.com";
 /// The server the window loads: the one open now (`servers.json`); None before the first run chose one.
 pub fn site(app: &AppHandle) -> Option<Url> {
     servers::current(app)
+}
+
+fn public_link(path: &str) -> bool {
+    PUBLIC_LINKS.iter().any(|link| path.starts_with(link))
 }
 
 fn same_site(url: &Url, site: &Url) -> bool {
@@ -118,7 +125,7 @@ fn route(url: &Url, site: &Url, chat: Option<&str>) -> Route {
         "http" | "https" if same_site(url, site) => match url.path() {
             BROWSER_SIGN_IN | GITHUB_APP_MANIFEST | GITHUB_LINK => Route::Outside,
             SIGNED_IN => Route::Front,
-            path if path.starts_with(HELP) => Route::Outside,
+            path if path.starts_with(HELP) || public_link(path) => Route::Outside,
             _ => Route::Stay,
         },
         "https" if url.host_str() == Some(BOT_CHECK_HOST) && url.port().is_none() => Route::Stay,
@@ -178,7 +185,8 @@ fn open_outside(app: &AppHandle, url: &Url) {
     let by_design = matches!(
         url.path(),
         BROWSER_SIGN_IN | GITHUB_APP_MANIFEST | GITHUB_LINK
-    ) || url.path().starts_with(HELP);
+    ) || url.path().starts_with(HELP)
+        || public_link(url.path());
     if !by_design && crate::local_server::is_people_page(app, url) {
         let (app, url) = (app.clone(), url.clone());
         std::thread::spawn(move || {
@@ -1252,6 +1260,8 @@ pub fn set_shown(view: &tauri::Webview, shown: bool) {
 /// The window in front, typing in what shows on top (`focus_top`).
 pub fn front(app: &AppHandle) -> Result<(), String> {
     let window = app.get_window(LABEL).ok_or("window not found")?;
+    #[cfg(target_os = "macos")]
+    crate::local_server::no_notice_click();
     crate::ring::taken(app);
     crate::background::showing(app);
     let _ = window.unminimize();
@@ -1659,7 +1669,7 @@ fn files_gate(mut request: Value, server_here: bool) -> Result<Value, String> {
 
 /// The site's notifications: at most one every 3 seconds (a call's comes at once) and 60 an hour, only while the window
 /// isn't in front, and only while the person wants them (Preferences › General). Only a click on one opens its page
-/// (`stop_from_notices`): coming back to the app any other way (its icon, Alt+Tab) leaves the window where it was.
+/// (`notice_acted`): coming back to the app any other way (its icon, Alt+Tab) leaves the window where it was.
 pub struct Notices(Mutex<NoticeState>);
 
 struct NoticeState {
@@ -1724,9 +1734,6 @@ pub fn notice(app: &AppHandle, title: &str, body: &str, url: Url) {
     show_notice(app, title, body, url, None, false);
 }
 
-/// The notifications' Stop button (`stop_from_notices`).
-const STOP_ACTIONS: &str = "device-stop";
-
 /// `stop`: the server, workspace and phone a Stop button takes back, labelled in the app's language (none before
 /// the labels arrived). `ring`: a call's, which skips the gap between notifications (`notice_fits`).
 fn show_notice(app: &AppHandle, title: &str, body: &str, url: Url, stop: Option<Value>, ring: bool) {
@@ -1738,49 +1745,38 @@ fn show_notice(app: &AppHandle, title: &str, body: &str, url: Url, stop: Option<
             return;
         }
     }
-    let mut builder = app.notification().builder().title(title).body(body).extra("url", url.as_str());
+    let mut notice = Notice::new(title, body).opens(&url);
     if let (Some(stop), Some(label)) = (stop, crate::menus::labels(app).get("notifyStop").cloned()) {
-        let stop_type = ActionType::builder(STOP_ACTIONS).actions(vec![Action::builder("stop", label).build()]).build();
-        let _ = app.notification().register_action_types(vec![stop_type]);
-        builder = builder.action_type_id(STOP_ACTIONS).extra("stop", stop);
+        notice = notice.stops(label, stop);
     }
-    let _ = builder.show();
+    crate::notices::show(app, notice);
 }
 
-/// A notification's click and its Stop. With a handler registered the plugin reports every click here, and the app
-/// may not come forward by itself: the click opens its own page. Windows reports a click only while the toast is
-/// on screen, not from the Action Center: that one brings the app back where it was, like its icon would. Stop: the
-/// stop the web's button makes, with the window's session for that server. When it can't (signed out, offline, no
-/// longer allowed), the phone's page opens, where Stop is.
-pub fn stop_from_notices(app: &AppHandle) {
-    let handle = app.clone();
-    let _ = app.notification().on_action(move |performed| {
-        let action = performed.action_id();
-        if action != "tap" && action != "stop" {
-            return;
-        }
-        let extra = |key: &str| performed.notification().and_then(|n| n.extra().get(key)).cloned();
-        let app = handle.clone();
-        if action == "tap" {
-            let Some(url) = tapped_page(extra("url").as_ref()) else { return };
-            std::thread::spawn(move || {
-                let _ = show_url(&app, url);
-            });
-            return;
-        }
-        let Some(stop) = extra("stop") else { return };
+/// What the person did with a notification of the app's (`notices::listen`): `tap`, a click on it, or `stop`, its
+/// button, with the `url` and `stop` it was shown with. The click opens its own page. Stop: the stop the web's button
+/// makes, with the window's session for that server. When it can't (signed out, offline, no longer allowed), the
+/// phone's page opens, where Stop is.
+pub fn notice_acted(app: &AppHandle, action: &str, url: Option<&Value>, stop: Option<&Value>) {
+    let app = app.clone();
+    if action == "tap" {
+        let Some(url) = tapped_page(url) else { return };
         std::thread::spawn(move || {
-            let text = |key: &str| stop[key].as_str().unwrap_or_default().to_string();
-            let (server, org, phone) = (text("server"), text("orgId"), text("phoneId"));
-            let path = format!("/api/app/organizations/{org}/devices/phones/{phone}/stop");
-            let stopped = crate::workspaces::with_session(&app, &server, "POST", &path, Some("{}"))
-                .is_ok_and(|answer| (200..300).contains(&answer.status));
-            if !stopped {
-                if let Ok(url) = format!("{server}/org/{org}/settings/devices/phones/{phone}").parse::<Url>() {
-                    let _ = show_url(&app, url);
-                }
-            }
+            let _ = show_url(&app, url);
         });
+        return;
+    }
+    let Some(stop) = stop.filter(|_| action == "stop").cloned() else { return };
+    std::thread::spawn(move || {
+        let text = |key: &str| stop[key].as_str().unwrap_or_default().to_string();
+        let (server, org, phone) = (text("server"), text("orgId"), text("phoneId"));
+        let path = format!("/api/app/organizations/{org}/devices/phones/{phone}/stop");
+        let stopped = crate::workspaces::with_session(&app, &server, "POST", &path, Some("{}"))
+            .is_ok_and(|answer| (200..300).contains(&answer.status));
+        if !stopped {
+            if let Ok(url) = format!("{server}/org/{org}/settings/devices/phones/{phone}").parse::<Url>() {
+                let _ = show_url(&app, url);
+            }
+        }
     });
 }
 
@@ -2299,6 +2295,10 @@ mod tests {
             assert_eq!(r(&format!("{site}/api/app/github-app/manifest/start?state=s"), site), Route::Outside);
             assert_eq!(r(&format!("{site}/api/app/github-app/link/start?state=s&handover=1"), site), Route::Outside);
             assert_eq!(r(&format!("blob:{site}/abc"), site), Route::Stay);
+            // What people and agents publish opens in the browser, at the server's address or its content one.
+            assert_eq!(r(&format!("{site}/s/abc"), site), Route::Outside);
+            assert_eq!(r(&format!("{site}/api/public-drive/abc/view"), site), Route::Outside);
+            assert_eq!(r("https://files.example.com/s/abc", site), Route::Outside);
         }
         let own = "https://agentes.tail1234.ts.net";
         assert_eq!(r("https://app.agentes.chat/org/x", own), Route::Outside);

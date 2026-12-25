@@ -3,6 +3,7 @@ import { filePath, type MessagePlace, messagePath, parseMessageLink } from "@age
 import { UUID } from "./authority";
 import { channelCard, requireChannelAccess } from "./channels";
 import { NotFoundError } from "./errors";
+import { withForwarded } from "./forwarded";
 import { holdsThreadSql } from "./messages";
 import { missedCallText } from "./notices";
 import { requirePermission } from "./organizations";
@@ -69,6 +70,8 @@ export interface DescribedMessage {
   channelId: string;
   threadId: string | null;
   createdAt: Date;
+  /** When its writer last changed its words; null for an agent's message, whose text only grows (a routine's post). */
+  editedAt: Date | null;
   body: string;
   meta: Record<string, unknown> | null;
   channelKind: string;
@@ -109,6 +112,8 @@ export async function describeMessages(
       channelId: messages.channelId,
       threadId: messages.threadId,
       createdAt: messages.createdAt,
+      authorType: messages.authorType,
+      editedAt: messages.editedAt,
       body: messages.body,
       meta: messages.meta,
       channelKind: channels.kind,
@@ -136,7 +141,8 @@ export async function describeMessages(
     channelId: r.channelId,
     threadId: r.threadId,
     createdAt: r.createdAt,
-    body: missedCallText(r.meta) ?? r.body,
+    editedAt: r.authorType === "person" ? r.editedAt : null,
+    body: missedCallText(r.meta) ?? withForwarded(r),
     meta: r.meta ?? null,
     channelKind: r.channelKind,
     channelName: r.channelName,

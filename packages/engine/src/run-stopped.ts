@@ -4,6 +4,7 @@ import { deliverNotice, publishDelivery } from "./delivery";
 import { ValidationError } from "./errors";
 import { replyExcerpt } from "./messages";
 import type { Notice } from "./notices";
+import { threadLabel } from "./notifications";
 import { type AgentRun, computerWaitOf, type RunStatus, replyThreadOf } from "./runs";
 
 /**
@@ -104,28 +105,30 @@ export async function tellAgentStopped(
   const { db } = deps;
   const [person] = await db.select({ name: users.name }).from(users).where(eq(users.id, byUserId));
   const [agent] = byAgentId ? await db.select({ name: agents.name }).from(agents).where(eq(agents.id, byAgentId)) : [];
-  const refs: StoppedRefs = {
+  const stopped = async (tx: Executor): Promise<StoppedRefs> => ({
     runId: run.id,
     byUserId,
     byName: person?.name ?? "",
     ...(byAgentId ? { byAgentId, byAgentName: agent?.name ?? "" } : {}),
-    label: await labelOfRun(db, run),
+    label: await labelOfRun(tx, run),
     was: computerWaitOf(run) ? "waiting" : wasOf(previous),
     ...(cleanReason(reason) ? { reason: cleanReason(reason) } : {}),
     ...(helpers.length ? { helpers: helpers.join(", ") } : {}),
-  };
-  const notice: Notice = { kind: "run_stopped", text: stoppedText(refs), refs: refsOf(refs) };
-  const delivered = await db.transaction((tx) =>
-    deliverNotice(tx, {
+  });
+  const delivered = await db.transaction(async (tx) => {
+    // What it is called is held, so an edit or a delete that comes now finds the note (`renamedStop`).
+    await threadLabel(tx, run.orgId, run.threadRootId, { hold: true });
+    const refs = await stopped(tx);
+    return deliverNotice(tx, {
       orgId: run.orgId,
       agentId: run.agentId,
       channelId: run.channelId,
       threadId: replyThreadOf(run),
       hop: run.hop,
       stretchId: run.stretchId,
-      notice,
+      notice: { kind: "run_stopped", text: stoppedText(refs), refs: refsOf(refs) },
       wake: false,
-    }),
-  );
+    });
+  });
   await publishDelivery(deps.pubsub, delivered);
 }

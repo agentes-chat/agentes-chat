@@ -95,6 +95,11 @@ export interface ToolContext {
   /** Only the executor sets this on a verified scheduled update. It never comes from tool arguments. */
   widgetReplay?: { fingerprint: string; updatedAt: Date; alerting: boolean };
   /**
+   * Set by the gateway for a read a widget's number may come from, never from a call's input: a connected server's JSON
+   * answer stays as written, since the number is read from it by its path, now and at each refresh.
+   */
+  widgetRead?: true;
+  /**
    * Only the executor sets this, for the report of a routine's proven script (ADR 0317 §2), never from a call's input:
    * `hand_off` posts it without its resourcefulness hold, which judges a model's turn, not code.
    */
@@ -116,6 +121,8 @@ export interface ToolContext {
   approvedBy?: string;
   /** That approval's id, set with `approvedBy`. One given ahead for a routine is of another run and call than this. */
   approvalId?: string;
+  /** The certificates that approval's card named: its command gets no other (ADR 0144). */
+  certificatesApproved?: string[];
   /**
    * Set by the gateway for our own tools, never a connected server's (`schedule_action`): asks a person now to
    * approve one exact call for a routine's run later, after every check that call meets then (ADR 0015, ahead).
@@ -340,8 +347,13 @@ export interface ToolDefinition {
    * connected app's own tools, never on one that runs anything its input says (a code workbench, a raw request).
    */
   ahead?: boolean;
-  /** Human summary of a call, for approval cards. */
-  describe?(input: Record<string, unknown>): { title: string; detail?: string };
+  /** Human summary of a call, for approval cards. `whole`: for one to read first, so nothing of it is left out. */
+  describe?(input: Record<string, unknown>, whole?: boolean): { title: string; detail?: string };
+  /**
+   * Its detail is an email the cards draw as plain text, and keeps itself short: stored word for word, since the card's
+   * cut (`APPROVAL_DETAIL_CHARS`) would take what has to be read.
+   */
+  wholeDetail?: true;
   /**
    * What a call's card names that only the workspace knows (the files it takes, by title), read when it asks: the
    * card's detail in place of `describe`'s.

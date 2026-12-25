@@ -18,6 +18,7 @@ import {
   approveAllScope,
   approveAlwaysAlso,
   approveAlwaysOn,
+  approvedAlone,
   decidedRuns,
   type LinePlace,
 } from "@agenteschat/client/lib/approval-card";
@@ -59,6 +60,7 @@ import { AppLink } from "@/chat/AppLink";
 import { AheadLine, ApprovalGroupMore, ApprovalMore, CancelAhead } from "@/components/ApprovalItem";
 import { hasOwnMark } from "@/components/ConnectorIcon";
 import { DetailsLink } from "@/components/details-link";
+import { EmailFiles } from "@/components/EmailFiles";
 import { useOrg } from "@/components/org-context";
 import { useOverflows } from "@/hooks/useOverflows";
 import { inlineWords, Markdown } from "@/lib/markdown";
@@ -97,7 +99,9 @@ export function useApprovalGlance(approval: Approval) {
   const { t } = useTranslation();
   const { org } = useOrg();
   const via = useApprovalVia(approval);
-  const title = approvalTitle(t, approval);
+  const { email } = approval;
+  // The cards list an email's files under this title (`EmailFiles`).
+  const title = approvalTitle(t, email ? { ...approval, email: { ...email, files: undefined } } : approval);
   if (
     approval.tool === "request_public_link" ||
     (approval.tool === "request_permission" && approval.status === "pending")
@@ -307,7 +311,13 @@ export function ApprovalAsk({
       details={origin ? undefined : details}
       open={open}
       onOpenChange={origin ? undefined : setOpen}
-      body={<AheadLine approval={approval} className="ap-ask__ahead" />}
+      body={
+        <>
+          {/* What leaves is named before the buttons; opened, the details' letter has it. */}
+          {!open && <EmailFiles files={approval.email?.files} />}
+          <AheadLine approval={approval} className="ap-ask__ahead" />
+        </>
+      }
       actions={
         !approval.canDecide ? undefined : ask ? (
           <PlanAskActions approval={approval} ask={ask} />
@@ -751,7 +761,7 @@ export function ApprovalGroupAsk({
   // One left to decide here: its own buttons at the foot, as on a card of one. Not under another to read first, whose
   // decision is with its words: these would read as its own.
   const solo =
-    ids.length === 1 && !waiting.some((a) => a.canDecide && a.readFirst)
+    ids.length === 1 && !waiting.some((a) => a.canDecide && approvedAlone(a))
       ? waiting.find((a) => a.id === ids[0])
       : undefined;
   return (
@@ -979,6 +989,7 @@ function GroupItem({
           {why && <span className="rq__why rq__why--whole">{inlineWords(why, "it-w")}</span>}
         </span>
       </div>
+      {!open && <EmailFiles files={approval.email?.files} />}
       <RequestMore open={open} onClick={() => setOpen(!open)}>
         {t(open ? "approval.hideDetails" : "approval.seeDetails")}
       </RequestMore>

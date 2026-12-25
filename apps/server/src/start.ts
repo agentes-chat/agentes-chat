@@ -101,6 +101,7 @@ import {
   publicHostAddress,
   publicHttpsFetch,
   queueEmbeddingBackfill,
+  recordOldForwards,
   relayCredentials,
   resolveHostDns,
   retireHostTokens,
@@ -143,6 +144,7 @@ import { buildEngine } from "./engine";
 import { watchEventLoopLag } from "./event-loop-lag";
 import { startFreezeWatch } from "./freeze-watch";
 import { trustPeer } from "./http/client-ip";
+import { isContentHost } from "./http/content-host";
 import { checkHumanCheckAtBoot, createHumanCheck } from "./http/human-check";
 import { loopbackCookies, withLoopbackCookies } from "./http/loopback-cookies";
 import { nativeHostGuard } from "./http/native-hosts";
@@ -521,11 +523,12 @@ async function boot(
   // Each workspace key's own model list (openai, anthropic, gemini, deepseek, moonshot), read at most hourly per key.
   enableModelListing({ keyWrappers: () => [adapters.keyWrapper], fetch, endpointFetch });
   applyBootSwitches(config);
-  setAgentMailServer(adapters.agentMail ?? null, agentMail?.onlyOrgs, {
+  const ownDomains = {
     orgs: agentMail?.ownDomainOrgs ?? [],
     appHost: new URL(config.PUBLIC_URL).hostname,
     dns: createDomainDns(isBlockedAddress),
-  });
+  };
+  setAgentMailServer(adapters.agentMail ?? null, agentMail?.onlyOrgs, ownDomains, agentMail?.newAddresses);
   enableAccountContacts(config.PUBLIC_URL, adapters.email);
   // Product analytics: queued only with a collector to send it to.
   enableProductEvents(Boolean(adapters.productAnalytics));
@@ -689,6 +692,20 @@ async function boot(
       run: async () => {
         const renamed = await friendlyMachineNames(database.db, adapters.pubsub);
         if (renamed > 0) log.info("computers named after their model and owner", { renamed });
+      },
+    },
+    // Messages forwarded before `message_forwards` follow the delete of their original too (ADR 0336). By then no
+    // process from before it forwards any.
+    {
+      name: "message-forwards",
+      once: true,
+      run: async () => {
+        const recorded = await recordOldForwards({
+          db: database.db,
+          pubsub: adapters.pubsub,
+          artifacts: engine.artifacts,
+        });
+        if (recorded > 0) log.info("forwarded messages tied to their originals", { recorded });
       },
     },
     // Search's stored folded words for rows from before migration 0443, then the index they replace dropped. Last: on a
@@ -895,7 +912,9 @@ async function boot(
   // Native mode (ADR 0265 §5): its own names only, the loopback origin served as itself, and that origin's sign-in
   // cookies named per port, for WebSocket upgrades and data sockets too.
   const addresses = { port: config.PORT, publicUrl: config.PUBLIC_URL };
-  const ownHostAnswer = ownHostsOnly ? nativeHostGuard(addresses) : () => null;
+  const ownHostAnswer = ownHostsOnly
+    ? nativeHostGuard({ ...addresses, contentHost: (req) => isContentHost(config, req) })
+    : () => null;
   const serveApp = (req: Request, srv: Bun.Server<SocketData>) => realtime.fetch(req, srv, (r) => app.fetch(r));
   const serveHere = ownHostsOnly ? withLoopbackCookies(loopbackCookies(addresses), serveApp) : serveApp;
   // A worker answers its health check alone: the image's check reads it, and a deploy waits for it.

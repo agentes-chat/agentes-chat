@@ -12,12 +12,7 @@ import { getAgent, requireAgentManager } from "../agents";
 import { recordAudit } from "../audit";
 import { CONFIDENTIAL_META_KEY } from "../confidential";
 import { connectorKeyOf } from "../connector-usage";
-import {
-  type ConnectorDeps,
-  connectionHeaders,
-  noteRefusedSignIn,
-  toolPrefixOfConnection,
-} from "../connectors/connections";
+import { type ConnectorDeps, toolPrefixOfConnection, withConnectionHeaders } from "../connectors/connections";
 import { customScope, isCustom, type ToolAccess } from "../connectors/custom";
 import { connectOverHttp, exposedToolName } from "../connectors/mcp";
 import { signedInBySql } from "../connectors/signed-in-by";
@@ -25,7 +20,7 @@ import { activeConnection, activeService } from "../connectors/transport";
 import { ForbiddenError, ValidationError } from "../errors";
 import type { GitHubAppAccess } from "../git/github-call";
 import type { MachineCaller } from "../machine-hub";
-import { ownTyped } from "../message-origin";
+import { ownBody, ownTyped } from "../message-origin";
 import { getMessage } from "../messages";
 import { codeRunning } from "../sandbox";
 import { assertCanWork } from "../standing";
@@ -172,7 +167,7 @@ export async function codingOptions(deps: CodingDeps, ctx: ToolContext, userId: 
     request.authorUserId === userId &&
     !request.deletedAt &&
     ownTyped(request)
-      ? requestedApp([request.body])
+      ? requestedApp([ownBody(request)])
       : undefined;
   const candidates = connections.flatMap(({ id, label, providers }) =>
     providers.map((provider) => ({ provider, targetId: id, label })),
@@ -280,12 +275,11 @@ export async function resolveCoding(deps: CodingDeps, dest: Destination, userId:
 
 /** Calls the connection's server with its own sign-in. Whoever may call what is decided before this. */
 function codingMcpCall(
-  { db, connectors }: CodingDeps,
+  { connectors }: CodingDeps,
   connection: typeof connectorConnections.$inferSelect,
 ): CodingMcpCall {
-  return async (name, args) => {
-    try {
-      const headers = await connectionHeaders(connectors, connection);
+  return (name, args) =>
+    withConnectionHeaders(connectors, connection, async (headers) => {
       const session = await (connectors.connect ?? connectOverHttp)(connection, headers);
       try {
         const result = await session.callTool(name, args);
@@ -300,11 +294,7 @@ function codingMcpCall(
       } finally {
         await session.close().catch(() => {});
       }
-    } catch (error) {
-      await noteRefusedSignIn(db, connection, error);
-      throw error;
-    }
-  };
+    });
 }
 
 const sessionAdapters = codingLaunchTools.flatMap(({ provider, name }) => {

@@ -21,6 +21,7 @@ import { decidableBySql } from "./approvals";
 import { isConfidential } from "./confidential";
 import { NotFoundError, ValidationError } from "./errors";
 import { publishUserEvent } from "./events";
+import { wordsGone } from "./forwarded";
 import { queueLiveActivity } from "./live-activity-queue";
 import { type PreviewMeta, readableBody, snippetOf } from "./message-preview";
 import type { Message } from "./messages";
@@ -261,7 +262,9 @@ export const NOTIFICATION_KINDS = [
    * Someone asked the team's right hand for a change only others may decide, and sent it to them ("Pedir a um
    * admin", ADR 0137): each person who may decide it, one row per proposal (`source.proposalId`, or `source.messageId`
    * for a new agent's card), `source.agentId` and its name in `label` the agent it changes, `latest.text` why.
-   * Waiting; done once someone decides it.
+   * Waiting; done once someone decides it. Also a card an agent posted, for who may answer it (`notifyCardWaits`): a
+   * team, an app to connect or a skill to install names its kind in `source.action`, and the app or the skill in `label`
+   * or how many agents in `latest.agents`.
    */
   "change_request",
   /**
@@ -429,7 +432,7 @@ export interface NotificationSource {
   screen?: ScreenKind;
   /** `change_request`: the proposed change to decide (ADR 0137). */
   proposalId?: string;
-  /** `change_request` of a right hand's catalog card (`messageId`): the action's id. */
+  /** `change_request` of a card (`messageId`): a right hand's catalog action, else the card's kind (`cardAskGroup`). */
   action?: string;
   /** `agent_unreached`: the routine's creator, whom the agent's owner may let talk to `agentId`. */
   userId?: string;
@@ -559,6 +562,8 @@ export interface NotificationLatest {
   limitFrom?: string;
   /** `usage_limit`: this month's requests; `computer_down`, `computer_back`: the runs that waited for the computer. */
   runs?: number;
+  /** `change_request` of a team's card: how many agents it proposes. */
+  agents?: number;
   /** `usage_limit`: the share of the requests made with the agent in `title`. */
   share?: number;
   /** A reminder of what was left unread (`remindUnread`): how many things still wait on the person, this one included. */
@@ -1333,7 +1338,7 @@ export async function requoteNotifications(
   >,
 ): Promise<void> {
   const { id, orgId } = message;
-  const words = message.deletedAt ? null : readableBody(message.body, message.meta);
+  const words = wordsGone(message) ? null : readableBody(message.body, message.meta);
   const mentions = [`mention:${id}`, `mention:issue-comment:${id}`];
   const alone = [...mentions, `dm:${id}`, `reaction:${id}`];
   // By group key alone, which has an index; a merged item's is its thread's or its task's.
@@ -1373,17 +1378,28 @@ export async function requoteNotifications(
   for (const userId of counted) await publishCounts(deps, orgId, userId);
 }
 
-/** What a thread's items call it: its title, else its first message's words. Undefined: it has neither, or they are sealed. */
-export async function threadLabel(db: Executor, orgId: string, rootId: string): Promise<string | undefined> {
-  const [t] = await db
+/**
+ * What a thread's items call it: its title, else its first message's words. Undefined: it has neither, or they are
+ * sealed. `hold`: a change of its name that isn't committed yet is waited for, and in a transaction one that comes now
+ * waits for it.
+ */
+export async function threadLabel(
+  db: Executor,
+  orgId: string,
+  rootId: string,
+  { hold = false }: { hold?: boolean } = {},
+): Promise<string | undefined> {
+  const named = db
     .select({ title: threads.title })
     .from(threads)
     .where(and(eq(threads.orgId, orgId), eq(threads.rootMessageId, rootId)));
+  const [t] = await (hold ? named.for("share") : named);
   if (t?.title) return t.title;
-  const [root] = await db
+  const first = db
     .select({ body: messages.body, meta: messages.meta })
     .from(messages)
     .where(and(eq(messages.orgId, orgId), eq(messages.id, rootId)));
+  const [root] = await (hold ? first.for("share") : first);
   return root && !isConfidential(root.meta)
     ? notificationSnippet(readableBody(root.body, root.meta), 80) || undefined
     : undefined;

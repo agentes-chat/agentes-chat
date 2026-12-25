@@ -1,6 +1,6 @@
 import { type ComposioClient, composioFile, FileTooLargeError } from "@agenteschat/adapters";
 import { and, eq, schema, sql } from "@agenteschat/db";
-import type { ToolImage } from "@agenteschat/providers";
+import { PDF_MEDIA_TYPE, type ToolImage } from "@agenteschat/providers";
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { StreamableHTTPClientTransport } from "@modelcontextprotocol/sdk/client/streamableHttp.js";
 import type { FetchLike, Transport } from "@modelcontextprotocol/sdk/shared/transport.js";
@@ -9,6 +9,7 @@ import {
   ARTIFACT_LIMITS,
   type ArtifactActor,
   type ArtifactDeps,
+  cleanFileName,
   createFileArtifact,
   fileBytesOf,
   fileReach,
@@ -26,11 +27,13 @@ import {
   UUID,
 } from "../authority";
 import { MODEL_IMAGE_BYTES, sniffModelImage } from "../avatars";
+import { caches } from "../cache";
 import { CONFIDENTIAL_META_KEY } from "../confidential";
 import { connectorKeyOf } from "../connector-usage";
 import { signJwtHs256 } from "../crypto";
-import { openForModel } from "../file-reader";
-import { cutText, formatBytes, valueAtPath } from "../format";
+import { failureWords } from "../errors";
+import { isPdf, looksLikeFile, MODEL_FILE_READ_BYTES, openForModel, tooBigToReadNote } from "../file-reader";
+import { base64Bytes, cutText, formatBytes, valueAtPath } from "../format";
 import { type GitHubAppAccess, githubCallAuth, githubListingHeaders } from "../git/github-call";
 import { githubItemOfCall, recordGitHubItem } from "../git/github-events";
 import { enqueueMerge, needsMergeQueue } from "../git/merge-queue";
@@ -39,10 +42,11 @@ import type { Judge } from "../judge";
 import { oneLine } from "../mail/text";
 import { assertPublicHttpsUrl, outboundFetch, type ResolveHost } from "../net-guard";
 import { replyThreadOf } from "../runs";
+import { onlyServesText } from "../team";
 import { maskValues } from "../tool-detail";
 import { MAX_RESULT_CHARS } from "../tools/gateway";
 import type { ToolContext, ToolDefinition, ToolSource, UnlistedWhy } from "../tools/types";
-import { untrustedBlock } from "../untrusted";
+import { cleanOutside, untrustedBlock } from "../untrusted";
 import { CONNECTOR_CATALOG, type ConnectorTool, connectorScope, exposedToolName, fillTitle } from "./catalog";
 import { sqlArgOf } from "./classify";
 import { composioFailure, composioFileArgs, composioServiceOf } from "./composio";
@@ -50,10 +54,9 @@ import {
   activeConnections,
   type ConnectorConnection,
   type ConnectorDeps,
-  connectionHeaders,
   GITHUB_APP_AUTH,
-  noteRefusedSignIn,
   toolPrefixOfConnection,
+  withConnectionHeaders,
 } from "./connections";
 import {
   COMPOSIO_ANY_ACTION,
@@ -95,6 +98,11 @@ export interface McpCallResult {
   images?: ToolImage[];
   /** The result's `audio` blocks and embedded files, which `openMcpFiles` reads for the model. */
   files?: McpFile[];
+  /**
+   * The blocks `content` joins, for `openMcpFiles` to find the files in them; absent: `content` is one block, or the
+   * answer is an error, whose words `connectOverHttp` masks in `content` alone.
+   */
+  parts?: McpPart[];
   /** A Composio action's answer as Composio gave it (files and all), for `keepComposioFiles`. */
   data?: unknown;
   /** The result's own `_meta`, as the server sent it: what it says of its answer beside the content. */
@@ -110,6 +118,8 @@ export interface McpSession {
   serverInfo?(): McpServerInfo | null;
   /** What the server said in `initialize` on how to use it (`instructions`); null when it said nothing. */
   instructions?(): string | null;
+  /** What the server declared in `initialize` beside the protocol (`capabilities.experimental`); null when nothing. */
+  experimental?(): Record<string, unknown> | null;
   close(): Promise<void>;
 }
 
@@ -117,6 +127,21 @@ export interface McpSession {
 interface ServerListing {
   tools: McpTool[];
   instructions: string | null;
+  /** The agents the connection's key serves, as the server declared them (`servedAgentsOf`); absent: any. */
+  serves?: string[] | null;
+}
+
+/** The agents a team connection's key serves (`servedAgentsOf`), read before it is offered to an agent; null: any. */
+export type ServedAgents = (ctx: Pick<ToolContext, "db" | "orgId">, connectionId: string) => Promise<string[] | null>;
+
+/**
+ * The agents a server's key serves, when it declared them in `initialize` (`capabilities.experimental` under
+ * `chat.agentes/caller`, `agents`: their ids; ADR 0181 addendum of 2026-12-17); null when it declared none.
+ */
+export function servedAgentsOf(session: Pick<McpSession, "experimental">): string[] | null {
+  const declared = session.experimental?.()?.[CALLER_META_KEY] as { agents?: unknown } | undefined;
+  const agents = declared?.agents;
+  return Array.isArray(agents) && agents.every((a) => typeof a === "string") ? agents : null;
 }
 
 /**
@@ -149,11 +174,33 @@ type McpContent = {
   resource?: { text?: unknown; blob?: unknown; uri?: unknown; mimeType?: unknown };
 };
 
-/** A file in a tool's result: an `audio` block, or an embedded resource with a `blob`. */
+/** A file in a tool's result: an `audio` block, an embedded resource, or bytes written in a JSON answer. */
 export interface McpFile {
   name: string;
   contentType: string;
   bytes: Uint8Array;
+}
+
+/** One block of a result as text; `file`: the name and type of the embedded resource it is. */
+export interface McpPart {
+  text: string;
+  file?: { name: string; contentType: unknown };
+}
+
+/**
+ * A file under a name fit to be shown and stored, which gets its ending from the bytes where they say (a PDF, a
+ * picture): the name and the type are the server's words, and what reads or keeps the file goes by its bytes and name.
+ */
+function mcpFile(given: string, fallback: string, type: unknown, bytes: Uint8Array): McpFile {
+  let name = fallback;
+  try {
+    name = cleanFileName(oneLine(cleanOutside(given)));
+  } catch {
+    // Nothing is left of the name once it is cleaned.
+  }
+  const own = isPdf(bytes) ? PDF_MEDIA_TYPE : sniffModelImage(bytes);
+  if (own && !/\.[a-z0-9]{1,8}$/i.test(name)) name += `.${own.split("/")[1]?.replace("jpeg", "jpg")}`;
+  return { name, contentType: own ?? (typeof type === "string" && type ? type : "application/octet-stream"), bytes };
 }
 
 /** A result's `audio` blocks and embedded files, and the words standing in each one's place, by its index. */
@@ -164,19 +211,29 @@ function mcpFiles(content: McpContent[]): { files: McpFile[]; notes: Map<number,
     const audio = c.type === "audio";
     const blob = audio ? c.data : c.type === "resource" ? c.resource?.blob : undefined;
     if (typeof blob !== "string") return;
-    const type = audio ? c.mimeType : c.resource?.mimeType;
-    const name = fileNameOf(c.resource?.uri) || (audio ? "audio" : "file");
-    const declared = typeof type === "string" ? type : "application/octet-stream";
-    files.push({
-      name,
-      // An `audio` block is sound whatever its type says: a recording is often typed `video/webm`.
-      contentType: audio ? declared.replace(/^[^/]+\//, "audio/") : declared,
-      // A plain Uint8Array: pdf.js refuses a Buffer.
-      bytes: new Uint8Array(Buffer.from(blob, "base64")),
-    });
-    notes.set(i, `[file ${name}: read below]`);
+    // An `audio` block is sound whatever its type says: a recording is often typed `video/webm`.
+    const type = audio
+      ? String(c.mimeType ?? "application/octet-stream").replace(/^[^/]+\//, "audio/")
+      : c.resource?.mimeType;
+    // A plain Uint8Array: pdf.js refuses a Buffer.
+    const bytes = new Uint8Array(Buffer.from(blob, "base64"));
+    notes.set(i, addFile(files, mcpFile(fileNameOf(c.resource?.uri), audio ? "audio" : "file", type, bytes)));
   });
   return { files, notes };
+}
+
+/**
+ * Adds a file of an answer and gives the words standing in its place. The same bytes sent again are the file already
+ * there, and no two share a name: the name is all that ties an entry of the answer to its file's lines.
+ */
+function addFile(files: McpFile[], file: McpFile): string {
+  const first = files.slice(0, FILES_PER_ANSWER);
+  const same = first.find((f) => Buffer.compare(f.bytes, file.bytes) === 0);
+  if (same) return `[file ${same.name}: read below]`;
+  let name = file.name;
+  for (let n = 2; first.some((f) => f.name === name); n++) name = file.name.replace(/(\.[a-z0-9]{1,8})?$/i, `-${n}$1`);
+  files.push({ ...file, name });
+  return `[file ${name}: ${first.length < FILES_PER_ANSWER ? "read below" : "not read"}]`;
 }
 
 /** The last segment of a resource's URI, as a file name. */
@@ -190,35 +247,163 @@ function fileNameOf(uri: unknown): string {
   }
 }
 
+/** The files of one answer that are read and kept: past them they are only counted. */
+const FILES_PER_ANSWER = 10;
+/** Shorter base64 stays as it came: the result's cap cuts none of it, and a key or a hash can read as base64 too. */
+const INLINE_FILE_CHARS = 256;
+/** A picture in JSON up to this is an icon of a listing: it stays as it came while the whole answer fits. */
+const ICON_BYTES = 10_000;
+/** The room each file's own lines take in a result, beside its text. */
+const FILE_LINES_CHARS = 1_500;
+
+/**
+ * A file's bytes written as base64 in a JSON answer's object, and the key they are under: beside their exact size (the
+ * Gmail API's attachment, `{ size, data }`), or beside a file name or a type. Null when the object is none.
+ *
+ * Plain text can read as base64 too (ids one per line, a hex value), and decoding it would lose it. So under `data`,
+ * with neither the size nor the encoding said, the bytes have to be a file's themselves (`looksLikeFile`).
+ */
+function inlineFile(v: Record<string, unknown>): { key: string; file: McpFile } | null {
+  const encoded = typeof v.encoding === "string" ? /^base64/i.test(v.encoding) : null;
+  if (encoded === false) return null;
+  const name = stringOf(v, FILE_NAME);
+  const type = (stringOf(v, FILE_TYPE).split(";")[0] ?? "").trim();
+  const named = /\.[a-z0-9]{1,8}$/i.test(name) || /^[a-z]+\/[^/\s]+$/i.test(type);
+  for (const key of [...FILE_BYTES, "data", ...(encoded ? ["content"] : [])]) {
+    const text = v[key];
+    // Base64 is wrapped in lines at most: with spaces in it, it is somebody's words.
+    if (typeof text !== "string" || text.length < INLINE_FILE_CHARS || /[^\S\r\n]/.test(text)) continue;
+    const bytes = base64Bytes(text);
+    if (!bytes) continue;
+    const file = mcpFile(name, "attachment", type, bytes);
+    const said = encoded || (!/^[\da-f\s]+$/i.test(text) && (key !== "data" || looksLikeFile(file)));
+    if (bytes.byteLength === v.size || (named && said)) return { key, file };
+  }
+  return null;
+}
+
+/**
+ * A JSON answer with each file in it (`inlineFile`) added to `files` and named in its place; all else in it as the
+ * server wrote it, since written again by us a long id would come out as another number. `fits`: nothing of the whole
+ * answer would be cut, so its icons and what is past the files read stay.
+ */
+function withoutInlineFiles(text: string, files: McpFile[], fits: boolean): string {
+  if (text.length < INLINE_FILE_CHARS || !/^\s*[[{]/.test(text)) return text;
+  const before = files.length;
+  /** Each long string of the answer as it is written there, quotes and escapes included. */
+  const written = new Map<unknown, string>();
+  /** What stands in the place of each that is a file. */
+  const notes = new Map<string, string>();
+  try {
+    JSON.parse(text, (_key, value, at?: { source?: string }) => {
+      if (typeof value === "string" && value.length >= INLINE_FILE_CHARS && at?.source) written.set(value, at.source);
+      const inline = isRecord(value) && (!fits || files.length < FILES_PER_ANSWER) ? inlineFile(value) : null;
+      if (!inline) return value;
+      const { bytes } = inline.file;
+      if (fits && bytes.byteLength <= ICON_BYTES && sniffModelImage(bytes)) return value;
+      const source = written.get(value[inline.key]);
+      if (source && !notes.has(source)) notes.set(source, JSON.stringify(addFile(files, inline.file)));
+      return value;
+    });
+  } catch {
+    files.length = before;
+    return text;
+  }
+  return notes.size > 0 ? withNotes(text, notes) : text;
+}
+
+/** Valid JSON with some of its strings, as written there, given way to others. One pass: an answer may hold thousands. */
+function withNotes(json: string, notes: Map<string, string>): string {
+  let out = "";
+  let from = 0;
+  for (let start = json.indexOf('"'); start !== -1; ) {
+    let end = start + 1;
+    while (json[end] !== '"') end += json[end] === "\\" ? 2 : 1;
+    end++;
+    const note = end - start > INLINE_FILE_CHARS ? notes.get(json.slice(start, end)) : undefined;
+    if (note !== undefined) {
+      out += json.slice(from, start) + note;
+      from = end;
+    }
+    start = json.indexOf('"', end);
+  }
+  return out + json.slice(from);
+}
+
 /**
  * A result's files as the model reads them, as `read_artifact` reads an uploaded file (`openForModel`): pictures and
  * PDFs shown as themselves, documents as their text, audio as its words from the speech service.
+ *
+ * With `keep`, each is also kept whole, but a text file shown whole here, and the words `keep` answers (its id) go
+ * first, where the result's cap never cuts them. Files a server writes in its text are found then too: the bytes in a
+ * JSON answer, and the embedded texts the cap would cut.
  */
 export async function openMcpFiles(
   result: McpCallResult,
   speech: ArtifactDeps["speech"],
   orgId: string,
+  keep?: (file: McpFile) => Promise<string>,
 ): Promise<McpCallResult> {
-  if (!result.files?.length) return result;
+  const { files: sent = [], parts = [{ text: result.content }], ...rest } = result;
+  const files = [...sent];
+  let content = result.content;
+  if (keep) {
+    const fits = content.length <= MAX_RESULT_CHARS;
+    const texts = parts.map((p) => (p.file ? p.text : withoutInlineFiles(p.text, files, fits)));
+    content = texts.join("\n");
+    const linesOf = (count: number) => Math.min(count, FILES_PER_ANSWER) * FILE_LINES_CHARS;
+    if (content.length + linesOf(files.length) > MAX_RESULT_CHARS) {
+      const embedded = parts.filter((p) => p.file);
+      const others = content.length - embedded.reduce((sum, p) => sum + p.text.length, 0);
+      let left = MAX_RESULT_CHARS - others - linesOf(files.length + embedded.length);
+      content = parts
+        .map(({ file }, i) => {
+          const text = texts[i] ?? "";
+          if (!file || !text) return text;
+          if (text.length <= left) {
+            left -= text.length;
+            return text;
+          }
+          const bytes = new TextEncoder().encode(text);
+          return addFile(files, mcpFile(file.name, "file.txt", file.contentType ?? "text/plain", bytes));
+        })
+        .join("\n");
+    }
+  }
+  if (files.length === 0) return { ...rest, content };
   const images = [...(result.images ?? [])];
+  const kept: string[] = [];
   const read: string[] = [];
-  for (const file of result.files) {
-    let opened = await openForModel(file);
+  let room = MAX_RESULT_CHARS - content.length - Math.min(files.length, FILES_PER_ANSWER) * FILE_LINES_CHARS;
+  for (const file of files.slice(0, FILES_PER_ANSWER)) {
+    let opened =
+      file.bytes.byteLength > MODEL_FILE_READ_BYTES
+        ? { note: tooBigToReadNote(file.name, file.contentType, file.bytes.byteLength) }
+        : await openForModel(file);
     if (opened.audio) opened = await hearForModel(speech, opened.audio.bytes, opened.audio.contentType, orgId);
     images.push(...(opened.images ?? []));
+    const { text, note } = opened;
+    const shown = keep ? Math.max(0, Math.min(MAX_RESULT_CHARS / 2, room)) : MAX_RESULT_CHARS / 2;
+    room -= Math.min(text?.length ?? 0, shown);
+    if (keep && (note || text === undefined || text.length > shown))
+      kept.push(`[file ${file.name}: ${await keep(file)}]`);
     read.push(
       [
-        `[file ${file.name}${opened.note ? `: ${opened.note}` : ""}]`,
-        opened.text === undefined ? "" : untrustedBlock(`file ${file.name}`, opened.text, MAX_RESULT_CHARS / 2),
+        `[file ${file.name}${note ? `: ${note}` : ""}]`,
+        text === undefined ? "" : untrustedBlock(`file ${file.name}`, text, shown),
       ]
         .filter(Boolean)
         .join("\n"),
     );
   }
-  const { files: _, ...rest } = result;
+  const more = files.length - FILES_PER_ANSWER;
+  if (more > 0)
+    kept.push(
+      `[${more} more ${more === 1 ? "file" : "files"} in this answer not read${keep ? " or kept" : ""}: only its first ${FILES_PER_ANSWER} are. Ask for fewer at a time.]`,
+    );
   return {
     ...rest,
-    content: [result.content, ...read].join("\n"),
+    content: [...kept, content, ...read].join("\n"),
     ...(images.length > 0 ? { images } : {}),
   };
 }
@@ -292,18 +477,24 @@ export async function mcpSessionOver(transport: Transport): Promise<McpSession> 
       const pictures = mcpPictures(res.content ?? []);
       const files = mcpFiles(res.content ?? []);
       // GitHub's `get_file_contents` sends the file itself as an embedded resource next to a one-line text block.
-      const parts = (res.content ?? []).map((c, i) =>
-        c.type === "text"
-          ? (c.text ?? "")
-          : c.type === "resource" && typeof c.resource?.text === "string"
-            ? c.resource.text
-            : c.type === "resource_link" && typeof c.uri === "string"
-              ? `[file ${(typeof c.name === "string" && c.name) || fileNameOf(c.uri) || "file"}, not downloaded: ${c.uri}]`
-              : (pictures.notes.get(i) ?? files.notes.get(i) ?? `[${c.type}]`),
-      );
-      if (parts.length === 0 && res.structuredContent !== undefined) parts.push(JSON.stringify(res.structuredContent));
+      const parts = (res.content ?? []).map((c, i): McpPart => {
+        if (c.type === "text") return { text: c.text ?? "" };
+        if (c.type === "resource" && typeof c.resource?.text === "string")
+          return {
+            text: c.resource.text,
+            file: { name: fileNameOf(c.resource.uri), contentType: c.resource.mimeType },
+          };
+        if (c.type === "resource_link" && typeof c.uri === "string")
+          return {
+            text: `[file ${(typeof c.name === "string" && c.name) || fileNameOf(c.uri) || "file"}, not downloaded: ${c.uri}]`,
+          };
+        return { text: pictures.notes.get(i) ?? files.notes.get(i) ?? `[${c.type}]` };
+      });
+      if (parts.length === 0 && res.structuredContent !== undefined)
+        parts.push({ text: JSON.stringify(res.structuredContent) });
       return {
-        content: parts.join("\n"),
+        content: parts.map((p) => p.text).join("\n"),
+        ...(res.isError !== true && (parts.length > 1 || parts[0]?.file) ? { parts } : {}),
         isError: res.isError === true,
         ...(res.structuredContent !== undefined ? { structuredContent: res.structuredContent } : {}),
         ...(pictures.images.length > 0 ? { images: pictures.images } : {}),
@@ -313,6 +504,7 @@ export async function mcpSessionOver(transport: Transport): Promise<McpSession> 
     },
     serverInfo: () => (client.getServerVersion() as McpServerInfo | undefined) ?? null,
     instructions: () => client.getInstructions() ?? null,
+    experimental: () => client.getServerCapabilities()?.experimental ?? null,
     close: () => client.close(),
   };
 }
@@ -544,7 +736,7 @@ export function createConnectorToolSource(
     /** `MCP_CALLER_IDENTITY`, secret by host: a server by address there is told who calls its tools (ADR 0181). */
     callerIdentity?: ReadonlyMap<string, string>;
   },
-): ToolSource {
+): ToolSource & { servedAgents: ServedAgents } {
   const connect = deps.connect ?? connectOverHttp;
   /** `at` is the last try, `listed` the last listing that worked. */
   const cache = new Map<string, ({ at: number; listed: number } & ServerListing) | { at: number; failed: unknown }>();
@@ -562,18 +754,16 @@ export function createConnectorToolSource(
     auth?: Record<string, string>,
   ): Promise<T> {
     const extra = isCustom(connection) ? undefined : CONNECTOR_CATALOG[connection.connector]?.headers;
-    try {
-      const session = await connect(connection, { ...extra, ...(auth ?? (await connectionHeaders(deps, connection))) });
+    const run = async (headers: Record<string, string>) => {
+      const session = await connect(connection, { ...extra, ...headers });
       try {
         return await fn(session);
       } finally {
         await session.close().catch(() => {});
       }
-    } catch (error) {
-      // A 401 for headers given in `auth` may be the GitHub App's token, which says nothing of the connection's sign-in.
-      if (!auth) await noteRefusedSignIn(deps.db, connection, error);
-      throw error;
-    }
+    };
+    // A 401 for headers given in `auth` may be the GitHub App's token, which says nothing of the connection's sign-in.
+    return auth ? run(auth) : withConnectionHeaders(deps, connection, run);
   }
 
   /**
@@ -679,7 +869,7 @@ export function createConnectorToolSource(
     if (auth === null) throw new NoGitHubAppToken("no installation of the GitHub App to list GitHub's tools with");
     const listed = await withSession(
       connection,
-      async (s) => ({ tools: await s.listTools(), instructions: instructionsOf(s) }),
+      async (s) => ({ tools: await s.listTools(), instructions: instructionsOf(s), serves: servedAgentsOf(s) }),
       auth,
     );
     const reclassify = isCustom(connection)
@@ -688,7 +878,7 @@ export function createConnectorToolSource(
     const tools = await applyToolPins({ ...deps, reclassify }, connection, listed.tools, pinnedTool(connection));
     // What its screen shows is what agents read: a server that changed its words alone is kept here.
     if (isCustom(connection)) await keepInstructions(deps.db, connection, listed.instructions).catch(() => {});
-    return { tools, instructions: listed.instructions };
+    return { tools, instructions: listed.instructions, serves: listed.serves };
   }
 
   /**
@@ -784,6 +974,26 @@ export function createConnectorToolSource(
   }
 
   /**
+   * A server's answer with its files read for the model and kept in the Drive (`openMcpFiles`). A routine's script and
+   * a widget's refresh get the JSON as the server wrote it, and an answer that failed keeps nothing. Nor does a
+   * confidential one (ADR 0190): its thread is marked only once the result is recorded, so a file stored now would sit
+   * outside it.
+   */
+  const opened = (answer: McpCallResult, ctx: ToolContext, from: string, confidential = false) =>
+    openMcpFiles(
+      answer,
+      deps.artifacts?.speech,
+      ctx.orgId,
+      answer.isError || ctx.byScript || ctx.widgetRead
+        ? undefined
+        : async (file) => {
+            if (confidential) return "not kept in the Drive, because this answer is confidential";
+            const kept = await keepFile(deps.artifacts, ctx, file, from);
+            return "savedAs" in kept ? `kept whole as ${kept.savedAs} read_artifact opens it.` : kept.error;
+          },
+    );
+
+  /**
    * A Google Drive file's name, a folder's with "/" at its end, for the card that replaces or trashes it: the call holds
    * only its id. Throws when it can't be read in time.
    */
@@ -847,6 +1057,8 @@ export function createConnectorToolSource(
     const prefix = toolPrefixOfConnection(connection);
     // Never Composio's: no server at its address ever reads a request of ours, so none is the operator's own.
     const vouched = !composio && listedSecret(connection) !== undefined;
+    // Only a listed server's word counts: any other could take an agent's access away by saying so.
+    const serves = vouched ? listed.serves : null;
     const named = auditLabel(connection);
     return classified.flatMap((row): ToolDefinition[] => {
       const tool = byName.get(row.name);
@@ -910,6 +1122,13 @@ export function createConnectorToolSource(
               },
             }
           : {}),
+        // Before any approval card: a sensitive call would otherwise ask a person, then fail at the server.
+        ...(serves
+          ? {
+              checkCall: async (_input: Record<string, unknown>, ctx: ToolContext) =>
+                serves.includes(ctx.agentId) ? { ok: true as const } : unserved(connection, named, serves, ctx),
+            }
+          : {}),
         execute: async (input, ctx) => {
           // Never through Composio: no server at its address ever reads a request of ours.
           const meta = composio ? undefined : await callerStatement(connection, ctx);
@@ -937,12 +1156,15 @@ export function createConnectorToolSource(
             args = prepared;
           }
           let result: McpCallResult;
+          // Only a listed server's word counts: any other could lock a run by saying so.
+          let confidential = false;
           try {
-            result = await openMcpFiles(
-              await withSession(connection, (s) => s.callTool(tool.name, args, meta)),
-              deps.artifacts?.speech,
-              ctx.orgId,
-            );
+            const answer = await withSession(connection, (s) => s.callTool(tool.name, args, meta));
+            confidential = vouched && answer.meta?.[CONFIDENTIAL_META_KEY] === true;
+            // Composio's files are kept from its answer's data, below.
+            result = await (composio
+              ? openMcpFiles(answer, deps.artifacts?.speech, ctx.orgId)
+              : opened(answer, ctx, named, confidential));
           } catch (error) {
             if (!composio) throw error;
             return composioFailure(deps, connection, error);
@@ -975,14 +1197,46 @@ export function createConnectorToolSource(
             isError: result.isError,
             ...(result.images ? { images: result.images } : {}),
             data: { connector: "custom", serverId: connection.id, tool: tool.name, isError: result.isError },
-            // Only a listed server's word counts: any other could lock a run by saying so.
-            ...(vouched && result.meta?.[CONFIDENTIAL_META_KEY] === true ? { confidential: true as const } : {}),
+            ...(confidential ? { confidential: true as const } : {}),
           };
         },
       };
       const held = personalTool(built, connection, run, access === "read");
       return held ? [held] : [];
     });
+  }
+
+  /**
+   * A call by an agent the connection's key doesn't serve: its tools would only be refused by the server, so the
+   * agent's access to the connection goes, and it is told which agent to hand the task to.
+   */
+  async function unserved(connection: ConnectorConnection, named: string, serves: string[], ctx: ToolContext) {
+    const { agentScopes } = schema;
+    const removed = await ctx.db
+      .delete(agentScopes)
+      .where(
+        and(
+          eq(agentScopes.orgId, ctx.orgId),
+          eq(agentScopes.agentId, ctx.agentId),
+          eq(agentScopes.connectionId, connection.id),
+        ),
+      )
+      .returning({ scope: agentScopes.scope });
+    caches.scopes.delete(`${ctx.orgId}:${ctx.agentId}`);
+    if (removed.length > 0)
+      await recordAudit(ctx.db, {
+        orgId: ctx.orgId,
+        actor: { type: "system", id: null },
+        action: "agent.access_changed",
+        target: { type: "agent", id: ctx.agentId },
+        details: { connectionId: connection.id, label: named, level: "none", reason: "key_serves_other_agents" },
+        runId: ctx.runId || null,
+      });
+    return {
+      ok: false as const,
+      message: `${await onlyServesText(ctx, named, serves)}${removed.length > 0 ? " Your access to it was removed." : ""}`,
+      data: { connector: "custom", serverId: connection.id, refusal: "key_serves_other_agents" },
+    };
   }
 
   return {
@@ -996,6 +1250,16 @@ export function createConnectorToolSource(
         ),
       );
       return lists.flat();
+    },
+    /**
+     * The agents a team connection's key serves, when its server is listed and declared them; null: any. What
+     * `request_permission` reads before it offers the connection to an agent.
+     */
+    async servedAgents(ctx: Pick<ToolContext, "db" | "orgId">, connectionId: string) {
+      const connection = (await activeConnections(ctx.db, ctx.orgId)).find((c) => c.id === connectionId);
+      if (!connection || !isCustom(connection) || composioServiceOf(connection.serverUrl)) return null;
+      if (listedSecret(connection) === undefined) return null;
+      return (await serverTools(connection).catch(() => null))?.serves ?? null;
     },
   };
 
@@ -1066,10 +1330,10 @@ export function createConnectorToolSource(
             token = how.token;
             args = await signed(input, mapped.sign, { ...ctx, token });
           }
-          let result = await openMcpFiles(
+          let result = await opened(
             await withSession(connection, (s) => s.callTool(tool.name, args), auth),
-            deps.artifacts?.speech,
-            ctx.orgId,
+            ctx,
+            named,
           );
           // Same approval and scope as the merge it stands for: GitHub refused a direct merge on a branch that
           // requires a merge queue, so the pull request goes in the queue instead. Not merged yet: no outcome.
@@ -1126,7 +1390,8 @@ const actorOf = (ctx: ToolContext): ArtifactActor => ({
   agentId: ctx.agentId,
   channelId: ctx.channelId,
   threadId: replyThreadOf(ctx),
-  runId: ctx.runId,
+  // A call with no run has an empty one.
+  runId: ctx.runId || null,
 });
 
 /** The title of the Drive file a call uploads (`uploadComposioFiles`), for its card; empty when the agent can't read it. */
@@ -1185,12 +1450,42 @@ export async function uploadComposioFiles(
 /** What marks a file in a Composio answer: a short-lived download link, or the file's bytes inline. */
 const FILE_LINK = ["s3url", "s3_url"];
 const FILE_BYTES = ["contentBytes", "content_bytes", "base64"];
+const FILE_NAME = ["name", "file_name", "fileName", "filename"];
+const FILE_TYPE = ["mimetype", "mimeType", "contentType", "content_type"];
 const TEXT_TYPE = /^(text\/|application\/(json|xml|csv|x-ndjson|yaml)|.*\+(json|xml)$)/i;
 
 const isRecord = (v: unknown): v is Record<string, unknown> => typeof v === "object" && v !== null && !Array.isArray(v);
 const isFile = (v: Record<string, unknown>) =>
   FILE_LINK.some((k) => typeof v[k] === "string") ||
   (FILE_BYTES.some((k) => typeof v[k] === "string") && ["mimetype", "mimeType", "name"].some((k) => k in v));
+
+/** The first of these keys that holds words; "" when none does. */
+const stringOf = (v: Record<string, unknown>, keys: string[]) =>
+  keys
+    .map((k) => v[k])
+    .find((s): s is string => typeof s === "string" && s.trim() !== "")
+    ?.trim() ?? "";
+
+/** A file of a connected app's answer kept in the workspace's Drive as untrusted content, in the run's conversation. */
+async function keepFile(
+  artifacts: ArtifactDeps | undefined,
+  ctx: ToolContext,
+  file: { name: string; contentType?: string; bytes: Uint8Array },
+  from: string,
+): Promise<{ savedAs: string } | { error: string }> {
+  if (!artifacts) return { error: "Files can't be kept on this server." };
+  try {
+    const saved = await createFileArtifact({ ...artifacts, db: ctx.db }, actorOf(ctx), ctx.orgId, {
+      ...file,
+      title: file.name,
+      note: `From ${from}`,
+      byProduct: true,
+    });
+    return { savedAs: `file ${saved.id} (untrusted content). ${await fileReach(ctx.db, ctx.orgId, saved.id)}` };
+  } catch (error) {
+    return { error: `The file couldn't be kept: ${failureWords(error)}` };
+  }
+}
 
 /**
  * Files in a Composio answer, downloaded now: the link expires, and it never reaches the model. A text file that fits
@@ -1203,7 +1498,6 @@ export async function keepComposioFiles(
   result: McpCallResult,
   from: string,
 ): Promise<string> {
-  const { artifacts } = deps;
   // The answer carries the service's data too, and composioFile follows links under several keys (a nested `file`,
   // `response_data`, `url`…): each is checked as it is fetched, so none reaches our own network. Nothing past what the
   // Drive keeps is read, so a huge file can't fill the server's memory.
@@ -1214,8 +1508,7 @@ export async function keepComposioFiles(
     },
   };
   const keep = async (file: Record<string, unknown>) => {
-    const named = ["name", "file_name", "fileName", "filename"].map((k) => file[k]).find((v) => typeof v === "string");
-    const name = typeof named === "string" && named.trim() ? named.trim().slice(0, 200) : "file";
+    const name = stringOf(file, FILE_NAME).slice(0, 200) || "file";
     let bytes: { data: Uint8Array; contentType?: string };
     try {
       bytes = await composioFile(client, file);
@@ -1230,21 +1523,10 @@ export async function keepComposioFiles(
       const text = new TextDecoder("utf-8", { fatal: false }).decode(bytes.data);
       if (text.length <= MAX_RESULT_CHARS / 2 && !text.includes("\uFFFD")) return { file: name, text };
     }
-    if (!artifacts) return { file: name, error: "Files can't be kept on this server." };
-    try {
-      const saved = await createFileArtifact({ ...artifacts, db: ctx.db }, actorOf(ctx), ctx.orgId, {
-        title: name,
-        name,
-        bytes: bytes.data,
-        contentType: type || null,
-        note: `From ${from}`,
-        byProduct: true,
-      });
-      const reach = await fileReach(ctx.db, ctx.orgId, saved.id);
-      return { file: name, savedAs: `file ${saved.id} (untrusted content). ${reach}` };
-    } catch (error) {
-      return { file: name, error: `The file couldn't be kept: ${error instanceof Error ? error.message : "failed"}` };
-    }
+    return {
+      file: name,
+      ...(await keepFile(deps.artifacts, ctx, { name, bytes: bytes.data, contentType: type }, from)),
+    };
   };
   // Past this depth nothing is shown: a link down there would otherwise reach the model.
   const walk = async (value: unknown, depth: number): Promise<unknown> => {

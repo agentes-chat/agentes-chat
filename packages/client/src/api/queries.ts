@@ -55,6 +55,7 @@ import {
   withServerTries,
 } from "../lib/errors";
 import { MAX_UPLOAD_BYTES } from "../lib/files";
+import type { ForwardPlace } from "../lib/forward";
 import { ISSUES_VIEW_DEFAULT, type IssuesViewChange, withIssuesView } from "../lib/issues-view";
 import { CLI_INSTALL_POLL_MS, LoginReadError, loginReadPasses } from "../lib/machines";
 import { GIF_PAGE, isMediaAfterReply, messageMediaOf, postedMedia } from "../lib/media";
@@ -2799,6 +2800,40 @@ export function useSendDm(orgId: string) {
 }
 
 /**
+ * "Encaminhar" (ADR 0337): `message` to each of `to`, with `body` as the person's comment. Each goes on its own, so one
+ * refused stops none: `sent` and `failed` say which. `attempt` names this forward: the same one again (a retry of what
+ * failed) never writes a message twice.
+ */
+export function useForwardMessage(orgId: string) {
+  const api = useApi();
+  const qc = useQueryClient();
+  return useMutation({
+    meta: { silent: true },
+    mutationFn: async (input: { message: Message; to: ForwardPlace[]; body: string; attempt: string }) => {
+      const sent: { place: ForwardPlace; message: Message }[] = [];
+      const failed: { place: ForwardPlace; error: unknown }[] = [];
+      // One after the other: a file copied to each is whole in the server's memory.
+      for (const place of input.to) {
+        try {
+          const target = place.kind === "agent" ? { agentId: place.id } : { userId: place.id };
+          const channelId = place.channelId ?? (await api.dms.open(orgId, target)).channelId;
+          const clientId = `f-${input.attempt.slice(0, 13)}-${place.id}`;
+          const message = await withServerTries(() =>
+            api.chat.post(orgId, channelId, { body: input.body, clientId, forward: input.message.id }),
+          );
+          cacheMessage(qc, orgId, message);
+          sent.push({ place, message });
+        } catch (error) {
+          failed.push({ place, error });
+        }
+      }
+      if (sent.some((s) => !s.place.channelId)) void qc.invalidateQueries({ queryKey: keys.dms(orgId) });
+      return { sent, failed };
+    },
+  });
+}
+
+/**
  * Undo on an approval done without asking (`approval.unasked`): a reply in the person's name quoting the agent's
  * message, which wakes that agent to put back what it did. `body`: the words in the person's language.
  */
@@ -3377,6 +3412,7 @@ function postBody({ body, clientId, threadId, meta, steer }: PostInput) {
   const replyTo = replyOf(meta)?.messageId;
   const attachments = artifactRefs(meta).map((r) => r.id);
   const media = messageMediaOf(meta);
+  const askOnce = meta?.[ASK_ONCE] as string[] | undefined;
   // The quote bar of a live file's conversation (ADR 0199): the server adds the file's kind and title.
   const about = liveRefOf(meta);
   // "Citar" (several passages): each with its source's id; the server checks them and writes `meta.quotes`.
@@ -3393,6 +3429,7 @@ function postBody({ body, clientId, threadId, meta, steer }: PostInput) {
     ...(replyTo ? { replyTo } : {}),
     ...(attachments.length > 0 ? { attachments } : {}),
     ...(threadId && meta?.[OPEN_THREAD] === true ? { openThread: true } : {}),
+    ...(askOnce?.length ? { askOnce } : {}),
     ...(steer ? { steer } : {}),
     ...(media ? { media: postedMedia(media) } : {}),
     ...(quotes.length > 0 ? { quotes } : {}),
@@ -3740,6 +3777,9 @@ export async function sendVoiceMessage(
  * server marks the thread `openedByReplyAt` (a retry sends it again).
  */
 export const OPEN_THREAD = "openThread";
+
+/** Client-only key on a message's optimistic meta: the ids of the agents "Ask once" was pressed for (`chat.post`). */
+export const ASK_ONCE = "askOnce";
 
 /**
  * A message to post. `meta` is the optimistic copy's (`replyTo`, `artifacts`, `media`): only the quoted
@@ -5237,6 +5277,16 @@ export function useCancelUsageQueue(orgId: string, agentId: string) {
   });
 }
 
+/** "Try now" on a plan limit's note: what the agent has waiting there asks the plan again. */
+export function useRetryUsageQueue(orgId: string, agentId: string) {
+  const api = useApi();
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: () => api.agents.retryUsageQueue(orgId, agentId),
+    onSettled: () => qc.invalidateQueries({ queryKey: keys.agentStatus(orgId) }),
+  });
+}
+
 /**
  * Each agent's presence and line (ADR 0084). Refetched on `agent.status`, and every 2 minutes while the realtime
  * socket is open (30 s while it isn't): presence also follows time (`agentStatusQuery`).
@@ -6046,6 +6096,13 @@ export const useDms = (orgId: string) => useQuery(dmsQuery(useApi(), orgId));
 /** What a part of the screen reads of the direct messages (`pick`), as `useChannelsPick` does of the channels. */
 export const useDmsPick = <T>(orgId: string, pick: (list: DirectMessage[]) => T) =>
   useQuery({ ...dmsQuery(useApi(), orgId), select: pick }).data;
+
+/** Whether a channel or a direct message is one I can open. Until both lists are here, it is. */
+export function useOpensConversation(orgId: string, channelId: string | undefined) {
+  const channel = useChannelsPick(orgId, (list) => list.some((c) => c.id === channelId));
+  const dm = useDmsPick(orgId, (list) => list.some((d) => d.channelId === channelId));
+  return channel !== false || dm !== false;
+}
 
 /** "Visto" in a DM between people: where the others stopped reading (live: `channel.read`). */
 export function useDmReads(orgId: string, channelId: string, enabled: boolean) {
@@ -7419,7 +7476,12 @@ export const useIssue = (orgId: string, number: number, enabled = true) => {
     enabled,
     queryKey: keys.issue(orgId, number),
     queryFn: () => api.issues.get(orgId, number),
-    refetchInterval: (query) => (query.state.data?.work && query.state.data.work.state !== "stalled" ? 10_000 : false),
+    refetchInterval: (query) =>
+      query.state.data?.work && query.state.data.work.state !== "stalled"
+        ? 10_000
+        : query.state.data?.downstream?.length
+          ? 30_000
+          : false,
   });
 };
 
@@ -11044,7 +11106,7 @@ export function useStopTasks(orgId: string) {
   });
 }
 
-/** Continuar agora on runs paused near a limit (the task manager's line over them). */
+/** Continues runs paused near a limit (the task manager's line over them) or stopped for lack of credit. */
 export function useContinueTasks(orgId: string) {
   const api = useApi();
   const qc = useQueryClient();
