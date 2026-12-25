@@ -3163,6 +3163,8 @@ export const en = {
     restore: "Restore",
     restoreAction: "Restore {{name}}",
     restored: "{{name}} is back on the team.",
+    restoredMany_one: "{{count}} agent is back on the team.",
+    restoredMany_other: "{{count}} agents are back on the team.",
     emptyTitle: "Build your team of agents",
     empty: "Each agent has a role and works alongside people, in the same channels.",
     emptyViewerTitle: "Your team of agents shows up here",
@@ -11840,6 +11842,35 @@ export const en = {
     openInChat: "Open in the conversation",
     stop: "Stop",
     stoppedToast: "Run stopped.",
+    /** Asked before a routine's run stops, wherever it can be stopped. */
+    stopTitle: "Stop “{{title}}”?",
+    /** The same where the routine's name isn't known (a computer's line). */
+    stopTitleUnnamed: "Stop this routine's run?",
+    /** Asked before one is paused while it runs, which ends that run. */
+    pauseRunningTitle: "Pause “{{title}}”?",
+    pauseRunningBody: "The run in progress stops too, and can't be continued.",
+    /** `name`: the agent. */
+    stopBody: "{{name}} stops now. This run can't be continued.",
+    /** Routines picked together in the list. */
+    bulk: {
+      deleteTitle_one: "Delete {{count}} routine?",
+      deleteTitle_other: "Delete {{count}} routines?",
+      deleteBody: "They stop running and leave the list. Past runs stay in the history.",
+      pauseTitle_one: "Pause {{count}} routine?",
+      pauseTitle_other: "Pause {{count}} routines?",
+      /** In the question before they are paused or deleted, when some are running. */
+      runsStop: "Runs in progress stop too, and can't be continued.",
+      paused_one: "{{count}} routine paused.",
+      paused_other: "{{count}} routines paused.",
+      resumed_one: "{{count}} routine resumed.",
+      resumed_other: "{{count}} routines resumed.",
+      deleted_one: "{{count}} routine deleted.",
+      deleted_other: "{{count}} routines deleted.",
+      failed_one: "{{count}} routine didn't change.",
+      failed_other: "{{count}} routines didn't change.",
+      /** After "3 routines paused.", when some were running. */
+      runsStopped: "Runs in progress stopped too.",
+    },
     /** A run paused near its plan's or budget's limit (state `usage_paused`). */
     usagePause: {
       line: "It picks up by itself when the limit resets. Nothing is posted in the conversation.",
@@ -22972,6 +23003,7 @@ export const en = {
       label: "Tokens by day and model",
       byAccount: "Tokens by day and account",
       byAgent: "Tokens by day and agent",
+      byDepartment: "Tokens by day and department",
       today: "today",
       soFar: "so far",
     },
@@ -23015,10 +23047,8 @@ export const en = {
       night: "Midnight to 7 AM",
       each: "Per response",
       tokens: "{{n}} tokens",
-      price: "API price",
-      billed: "Charged by the API",
-      /** Beside the price: what the API keys charged of it. */
-      keys: "{{billed}} paid through the key",
+      /** What the API keys charged: plans have no amount. */
+      billed: "Paid through the key",
     },
     /** The week by hour. */
     when: {
@@ -23096,7 +23126,6 @@ export const en = {
     view: { usage: "Usage", limits: "Limits" },
     title: "Usage by person",
     about: "You see how much each person uses and with which agents. What private conversations say never shows here.",
-    plansAbout: "The plan is already paid for. This amount only compares use between people.",
     sub_one: "{{month}} · {{count}} person · {{amount}} of AI",
     sub_other: "{{month}} · {{count}} people · {{amount}} of AI",
     subPlans_one: "{{month}} · {{count}} person · {{amount}}",
@@ -23134,6 +23163,9 @@ export const en = {
     meter: {
       of: "of {{limit}}",
       noLimit: "· no limit",
+      /** Someone who used a plan, which has no amount: their part of their monthly limit, else of everyone's use. */
+      ofLimit: "<b>{{percent}}</b> of the limit",
+      ofTotal: "<b>{{percent}}</b> of the total",
       estimate: "≈ {{amount}} at API prices",
       approx: "≈ {{amount}}",
     },
@@ -23198,7 +23230,6 @@ export const en = {
       renews: "It renews on {{date}}.",
       near: "Close to the limit, ask an admin for more.",
       recent: "What you did lately",
-      ofLimit: "{{percent}}% of the limit",
     },
     card: {
       title: "You've reached your usage limit for this month",

@@ -5328,6 +5328,8 @@ export interface IssueWork {
   agentId: string;
   runId: string | null;
   state: "running" | "waiting_approval" | "waiting_input" | "stalled";
+  /** The live run is a routine's: stopped, it can't be continued. */
+  background?: boolean;
   since: string;
   /** The run's last tool calls, oldest first; a computer command's check says when it was refused or waits. */
   steps: { tool: string; detail?: string; at: string; outcome?: "refused" | "waiting" }[];
@@ -10268,7 +10270,7 @@ export interface PlanAccountUsage extends PlanAccountInfo {
   kinds?: { kind: PlanUseKind; tokens: number; percent: number | null }[];
   /** Handoffs led the week: the agent that took most of that work, to ask directly. Absent: an older server. */
   hint?: { kind: "handoffs"; agentId: string } | null;
-  /** `view_usage` only: what the month's tokens would cost through the API (null: no price). */
+  /** What the month's tokens would cost through the API: older servers alone send it. */
   equivalentUsd?: number | null;
 }
 
@@ -10306,7 +10308,7 @@ export interface AgentUsageSource {
   lastDay: string | null;
   /** The account it thinks with now. */
   now: boolean;
-  /** Plan: what it would cost through the API (money only). */
+  /** Plan: what it would cost through the API. Older servers alone send it. */
   equivalentUsd?: number | null;
   /** API: what it cost (money only). */
   costUsd?: number;
@@ -10345,6 +10347,7 @@ export interface AgentPlanUsage {
   month: string;
   money: boolean;
   tokens: number;
+  /** Older servers alone send it (`AgentUsageSource.equivalentUsd`). */
   equivalentUsd?: number | null;
   sources: AgentUsageSource[];
   /** Every day of the month so far: tokens per source key. */
@@ -10428,9 +10431,9 @@ export interface UsageOverviewSource extends UsagePart {
   tokens: number;
   /** The period's runs that called a model through it. */
   responses: number;
-  /** Money only: what it cost through an API key, its use on a plan at the API's price; null: no price. */
+  /** Money only: what the API keys charged; null: nothing went through one. */
   usd?: number | null;
-  /** Part of `usd` is that estimate. */
+  /** An older server's, which counts a plan's use in `usd` at the API's price: an amount nobody paid. */
   estimate?: boolean;
 }
 
@@ -10444,7 +10447,7 @@ export interface UsagePart {
   kinds?: { input: number; output: number; cacheRead: number; cacheWrite: number };
   /** Those runs by when they started, on the reader's clock: 7 days of 24 hours, Sunday's midnight first. */
   hours?: number[];
-  /** Money only: what the cache spared at the API's price; null: no price. */
+  /** Money only: what the cache spared of what the API keys charged; null: nothing went through one. */
   savedUsd?: number | null;
 }
 
@@ -10475,7 +10478,7 @@ export interface UsageOverview extends UsagePart {
   responses: number;
   /** Tokens over the span just before (this month: the same days of the last one); null: nothing then. */
   before: number | null;
-  /** Money only: everything at the API's price (an estimate for the plans); null: no price. */
+  /** Money only: as `billedUsd`; older servers add the plans' use at the API's price. */
   usd?: number | null;
   /** Money only: what the API keys charged. */
   billedUsd?: number;
@@ -10676,7 +10679,10 @@ export interface PeopleUsage {
   month: string;
   since: string;
   until: string;
+  /** Everyone's use: what the API keys charged, and the plans' use at the API's price, to compare people by. */
   totalUsd: number;
+  /** What the API keys charged of it. Absent: an older server. */
+  totalPaidUsd?: number;
   plansOnly: boolean;
   limitsOn: boolean;
   people: (Required<Omit<PersonLimitView, "limitRoleId">> & {
@@ -10688,6 +10694,9 @@ export interface PeopleUsage {
     roleIds: string[];
     runs: number;
     costUsd: number;
+    /** What the API keys charged of `costUsd`. Absent: an older server. */
+    paidUsd?: number;
+    /** Some of it was use on a plan: `costUsd` and `monthUsd` are no amount to show (`personShare`). */
     estimated: boolean;
     agents: { agentId: string; share: number }[];
     caresFor: string[];
@@ -10718,8 +10727,10 @@ export interface PersonUsage {
   roleIds: string[];
   owner: boolean;
   money: boolean;
-  /** Some of it was use on a plan, priced at the API's list price ("≈"). */
+  /** Some of it was use on a plan, priced at the API's list price: its amounts are shown as parts (`monthPart`). */
   estimated: boolean;
+  /** Money only: what the API keys charged of `total`. Absent: an older server. */
+  paidUsd?: number;
   renewsAt: string;
   since: string;
   until: string;
