@@ -230,10 +230,11 @@ export function AppStore({ request, onClose }: { request: AppStoreRequest; onClo
     onPick: (def, giveTo) => {
       // Connected already: a server by address takes another account, a catalog connector a new sign-in. GitHub
       // through the agentes.chat app alone has no sign-in: it offers the app on another account, or an account.
+      // The pick holds for another account too: someone else may have connected the service while its dialog was open.
       const item = items.find((i) => i.def?.id === def.id);
       setFlow(
         item && !item.viaGithubApp
-          ? { step: 0, def, mode: item.custom ? "add" : "reconnect", item }
+          ? { step: 0, def, item, ...(item.custom ? { mode: "add", giveTo } : { mode: "reconnect" }) }
           : { step: 0, def, personal, giveTo },
       );
     },

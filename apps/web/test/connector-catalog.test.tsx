@@ -924,6 +924,48 @@ describe("the app store: a dialog", () => {
     expect(toasts().at(-1)).toStartWith("GitHub conectado.Nenhum agente pode usar");
   });
 
+  test("nobody picked, then connected as the person's own: the notice says nobody has it, not that their agents do", async () => {
+    const { store } = await open();
+    const github = await openService(store, "GitHub");
+    await takeOffBefore(github, ADA_ID, ATLAS_ID);
+    await click(within(github).getByRole("button", { name: "Configurações avançadas" }));
+    await settle(4);
+    await click(
+      within(within(flow()).getByRole("radiogroup", { name: "Para quem" })).getByRole("radio", { name: "Pessoal" }),
+    );
+    await settle(2);
+    await howIn("Chave de API");
+    await type(within(flow()).getByLabelText("Chave de API"), "ghp_abcdef123456");
+    await click(within(flow()).getByRole("button", { name: "Conectar" }));
+    await settle(8);
+    expect(toasts().at(-1)).toStartWith("GitHub conectado.Nenhum agente pode usar");
+  });
+
+  test("the service connected by someone else while its dialog was open: the pick goes with the other account", async () => {
+    const state = seedState({ connections: [] });
+    const api = createFakeApi(state);
+    const { store, services } = await open(state, api);
+    const notion = await openService(store, "Notion");
+    await takeOffBefore(notion, ATLAS_ID);
+    await api.customConnectors.connect(ORG_ID, {
+      serverUrl: "https://mcp.notion.com/mcp",
+      label: "Notion",
+      apiKey: "example-key",
+      returnTo: "/",
+    });
+    state.calls.length = 0;
+    await act(async () => services.queryClient.invalidateQueries({ queryKey: keys.customServers(ORG_ID) }));
+    await settle(4);
+    await click(notion.querySelector(".ac-dialog__foot .ac-btn--primary") as HTMLElement);
+    await settle(6);
+    await type(within(flow()).getByLabelText("Chave de API"), "example-key");
+    await click(within(flow()).getByRole("button", { name: "Conectar" }));
+    await settle(6);
+    expect(state.calls.find((c) => c.method === "customConnectors.connect")?.args[1]).toMatchObject({
+      initialAgentIds: [ADA_ID],
+    });
+  });
+
   test("no Alterar where there is no pick to carry: GitHub's own app, a member's own connection, one connected", async () => {
     const withApp = seedState({ connections: [] });
     withApp.githubApp = { installable: true, installations: [] };

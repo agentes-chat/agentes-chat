@@ -299,7 +299,8 @@ function Connected({
     const plain = item.toolsError
       ? t("connectors.noToolsNow")
       : item.ownerUserId
-        ? t("connectors.personal.done")
+        ? // Their own agents alone get it: with none of them picked, nobody has it.
+          t(chosen?.agents.length === 0 ? "connectFlow.done.nobody" : "connectors.personal.done")
         : connectedSummary(t, item, who ?? undefined);
     const say = (detail: string) =>
       toast.show(
@@ -448,6 +449,8 @@ function ConnectStep({
   /** Signing in through the desktop app (ADR 0299): asked for, or the sign-in that came back that way. */
   const [computer, setComputer] = useState(viaComputer);
   const [relay, setRelay] = useState<{ authorizeUrl: string; pendingId: string } | null>(null);
+  /** The account a sign-in through the computer ended on, until the lists that have it are read. */
+  const [landed, setLanded] = useState<{ id: string; outcome: ConnectOutcome } | null>(null);
   // Reconectar: the headers the account has, by name. They stay unless new ones are typed or "Remover" drops them.
   const savedHeaders = (mode === "reconnect" && item?.server?.headerNames) || [];
   const [headerRows, setHeaderRows] = useState<HeaderRow[]>(savedHeaders.length > 0 ? [] : [BLANK_HEADER]);
@@ -554,6 +557,19 @@ function ConnectStep({
     keepGiveTo(def?.id, giveTo);
     navigateAway(to);
   };
+  const landing = useRef(() => {});
+  landing.current = () => {
+    const next = connectedItems(connections.data ?? [], servers.data ?? [], catalog.data?.connectors ?? []).find(
+      (i) => i.id === landed?.id,
+    );
+    if (next && landed && !initialAgentIds) return done(next, landed.outcome);
+    toast.show(t("connectors.connectedToast", { name: brand || host }), "success");
+    onClose();
+  };
+  const reading = connections.isFetching || servers.isFetching;
+  useEffect(() => {
+    if (landed && !reading) landing.current();
+  }, [landed, reading]);
   /** The service's page: here, or through the desktop app, whose dialog then stays (`ViaComputer`). */
   const signIn = (start: OAuthStart, left?: { serverUrl: string; defId?: string }) => {
     if (start.via === "computer" && start.pendingId) {
@@ -706,6 +722,7 @@ function ConnectStep({
           setRelay(null);
           byAddressResult({ status: "needs_key", reason: "not_approved" });
         }}
+        onConnected={(id, outcome) => setLanded({ id, outcome })}
         onClose={onClose}
       />
     );
