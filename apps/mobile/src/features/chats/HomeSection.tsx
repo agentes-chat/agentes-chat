@@ -29,6 +29,7 @@ import {
   SCREEN_X,
   Text,
   useReducedMotion,
+  useTheme,
 } from "@/ui";
 import { heldTouch } from "@/ui/held-touch";
 import { HAS_SYSTEM_MENU, type MenuSymbol, SystemMenu, SystemMenuActions } from "@/ui/SystemMenu";
@@ -177,8 +178,9 @@ export interface SectionHold {
  *
  * In a list of conversations (`roomy`) the title is a quiet word over its rows, on their margins, the chevron right
  * after it: the names are what the list is read by, and a heading a step over them on every group spoke louder than
- * any conversation. What says by itself what it is (the widgets' cards, the favorites' faces) needs no title while it
- * is open (`bare`): one closed before keeps its title, which opens it again.
+ * any conversation. On the app's other lists (`Paper`) it is in the ink, as every heading there. What says by itself
+ * what it is (the widgets' cards, the favorites' faces) needs no title while it is open (`bare`): one closed before
+ * keeps its title, which opens it again.
  */
 export function CollapsibleSection({
   title,
@@ -219,7 +221,8 @@ export function CollapsibleSection({
   hold?: SectionHold;
   children: ReactNode;
 }) {
-  const c = useColors();
+  const { colors: c, paper } = useTheme();
+  const quiet = roomy && !paper;
   const system = hold && !menu && HAS_SYSTEM_MENU ? hold : null;
   const sheet =
     hold && !system ? { label: hold.label, onPress: () => void showActionSheet(title, hold.actions) } : undefined;
@@ -261,8 +264,8 @@ export function CollapsibleSection({
       {mark}
       <Text
         variant={roomy ? "small" : "title3"}
-        tone={roomy ? "muted" : "ink"}
-        style={[styles.title, roomy && styles.roomyTitle]}
+        tone={quiet ? "muted" : "ink"}
+        style={[styles.title, quiet && styles.quietTitle]}
         accessibilityRole="header"
         numberOfLines={1}
       >
@@ -354,7 +357,7 @@ const styles = StyleSheet.create({
   },
   // A quiet word over a list of conversations: on its rows' margins, a wide step above it and a small one below.
   roomyHead: { gap: 4, paddingTop: 24, paddingBottom: 8, paddingHorizontal: PAGE_X },
-  roomyTitle: { fontWeight: "500" },
+  quietTitle: { fontWeight: "500" },
   pressed: { opacity: 0.6 },
   title: { fontWeight: "600", flexShrink: 1 },
   // The toolbar's 32 over the title's 25-point line: the header keeps its height.
