@@ -10,6 +10,7 @@ import { useOnCloud } from "@/ui/auth/ServerLine";
 import { Button } from "@/ui/Button";
 import { haptics } from "@/ui/haptics";
 import { router } from "@/ui/navigation";
+import { SheetFoot, SheetTitle } from "@/ui/SheetHead";
 import { SheetScreen } from "@/ui/SheetScreen";
 import { Text } from "@/ui/Text";
 import { useTheme } from "@/ui/theme";
@@ -76,9 +77,7 @@ export function WhereSheet({ get = false }: { get?: boolean }) {
   };
   return (
     <SheetScreen fit>
-      <Text variant="title" accessibilityRole="header">
-        {t("hosting.title")}
-      </Text>
+      <SheetTitle title={t("hosting.title")} />
       <View accessibilityRole="radiogroup" style={styles.options}>
         {(["cloud", "own"] as const).map((h) => (
           <Option key={h} hosting={h} on={pick === h} onPress={() => setPick(h)} />
@@ -130,12 +129,14 @@ export function WhereSheet({ get = false }: { get?: boolean }) {
           <AuthLink lead={t("hosting.own.none")} label={t("hosting.own.noneLink")} onPress={() => setGetting(true)} />
         )
       ) : null}
-      <Button
-        variant="primary"
-        wide
-        label={pick === "cloud" ? t("hosting.cloud.enter") : t("hosting.own.connect")}
-        onPress={go}
-      />
+      <SheetFoot>
+        <Button
+          variant="primary"
+          wide
+          label={pick === "cloud" ? t("hosting.cloud.enter") : t("hosting.own.connect")}
+          onPress={go}
+        />
+      </SheetFoot>
     </SheetScreen>
   );
 }
