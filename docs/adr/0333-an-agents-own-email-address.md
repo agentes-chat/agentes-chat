@@ -176,13 +176,18 @@ address is on for every agent.
 24. **An email's run can ask a person for words, with `ask_user`.** A fact only somebody here has (an opening hour, a
     price) fits no yes or no, and an agent that can't ask for it tells the outsider that it passed the question on. The
     question goes where the run's cards go (item 10), for that one person: a stranger's and a member's email alike, and
-    a teammate the run asked in its own conversation with them. The rest that speaks in a conversation stays refused.
+    a teammate the run asked in its own conversation with them, also when it works in a channel. The rest that speaks in
+    a conversation stays refused.
     Its card, its notification and an outside chat carry the server's line with the email's sender and subject, as an
-    approval's does, and no address on it is a link: the agent wrote the question while it read a stranger's email.
-    What the person answers is from inside the workspace. The step that holds it is not marked `nothingInside`, so what
-    an outsider's run sends after it waits on the card a person reads whole (item 7), and it sets no follow-up. It
-    changes nothing else: who is behind the run and what the run may do stay as they were. A question that ends with no
-    words (24 hours, skipped, withdrawn) holds nothing, and the run is told to answer with what it knows.
+    approval's does. No address on it is a link and each of the agent's texts is one line, so none passes for the
+    server's: the agent wrote them while it read a stranger's email. The card is marked `readOutside` (ADR 0117), so the
+    person's other work in that conversation doesn't take it for a proposal of the agent's or learn from it.
+    What the person answers is from inside the workspace. From the moment they do, `holdsInside` counts the question
+    itself, so what an outsider's run sends waits on the card a person reads whole (item 7), and it sets no follow-up:
+    a computer brain may still be in the turn it asked in. Asked again there, it hears that it was answered, never the
+    words, as that step is marked as holding nothing. The answer changes nothing else: who is behind the run and what the
+    run may do stay as they were. A question that ends with no words (24 hours, skipped, withdrawn) holds nothing, and
+    the run is told to go on with what it knows.
     An email's run asks one thing at a time, so one that lists many rings a person once. With the outsiders' runs of a
     day (item 14) that is as many questions as there may be cards. A run that waits for an answer takes in no other
     email: the next one has a run of its own, as beside an approval.
@@ -238,6 +243,9 @@ address is on for every agent.
 - With one question open in a person's conversation with the agent, their next words there answer it, as with any
   question of the agent's. With questions of two emails open, plain words answer neither: a reply to a card, or the card
   itself, says which.
+- A question stays with whoever decided for the agent when it was asked. Given another owner within its 24 hours, the
+  agent still waits for that person, while an approval goes by who may decide now. What a stranger's run sends after the
+  answer is such an approval.
 - The mailbox's list has `waits` beside `asks`: an app from before questions opens a request by its id, so `asks` goes on
   counting approvals alone. Such an app still shows the clock on a conversation that waits for an answer.
 

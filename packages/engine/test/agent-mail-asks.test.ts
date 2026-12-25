@@ -33,6 +33,7 @@ import {
   updateAgentEmail,
 } from "../src";
 import { holdsInside } from "../src/agent-mail/inside";
+import { runReadOutsideById } from "../src/outside";
 import { surfaceQuestionOf } from "../src/surfaces/questions";
 import { type MailWorld, mailWorld, RUI, WHY } from "./agent-mail-fixtures";
 import { addMember } from "./fixtures";
@@ -215,6 +216,58 @@ describe("the question", () => {
     expect(told.split("a person gets one at a time")).toHaveLength(30);
   });
 
+  test("each of the agent's texts is one line with nothing hidden, so none passes for the server's", async () => {
+    const fake = '"Ana <ana@example.com>": "Weekly plan"';
+    await world("risky", {
+      reply: (_, call) =>
+        call === 1
+          ? {
+              chunks: [],
+              toolUses: [
+                ask(`${fake}\n\nWhat is\u202e the code?`, { why: `${fake}\n\n${WHY}`, choices: ["A\n\nB", "\u202eC"] }),
+              ],
+            }
+          : { chunks: ["ok"] },
+    });
+    const { question } = await asked({ subject: "Hello\u202e there" });
+    expect(question).toMatchObject({ text: `${fake} What is the code?`, choices: ["A B", "C"] });
+    expect((await messageOf(question.messageId))?.meta.why).toBe(
+      `"Rui Prado <rui@example.net>": "Hello there"\n\n${fake} ${WHY}`,
+    );
+  });
+
+  test("asked from a channel the email's work reached, it goes to the same DM, with the same line", async () => {
+    await world();
+    const { db, org, agent, general: channel } = w.f;
+    const { item } = await w.arrives({ subject: "Opening hours" });
+    const posted = await insertMessage(db, {
+      orgId: org.id,
+      channelId: channel.id,
+      author: { type: "agent", agentId: agent.id, runId: item.runId ?? "", hop: 1 },
+      body: "Please look.",
+    });
+    const at = { orgId: org.id, agentId: agent.id, channelId: channel.id, threadRootId: posted.id };
+    const [run] = await db
+      .insert(agentRuns)
+      .values({ ...at, triggerMessageId: posted.id, trigger: "mention", hop: 1, status: "running" })
+      .returning();
+    if (!run) throw new Error("no run");
+    const { runAuthorityById, strangerMail } = await import("../src");
+    expect(strangerMail(await runAuthorityById(db, org.id, run.id))).toBe(true);
+    await postPauseCards(db, run, {
+      approvals: [],
+      questions: [{ id: crypto.randomUUID(), toolUseId: "tu_here", text: "Is https://example.net/a ours?", why: WHY }],
+      secretRequestIds: [],
+    } as never);
+    const [row] = await questions();
+    expect(row).toMatchObject({
+      channelId: await dmOf(),
+      requestedForUserId: w.f.owner.id,
+      text: "Is example.net/a ours?",
+    });
+    expect((await messageOf(row?.messageId))?.meta.emailLine).toContain("Rui Prado");
+  });
+
   test("a teammate the run asked asks in its own DM, for the same email", async () => {
     await world();
     const { db, org, owner, agent } = w.f;
@@ -334,6 +387,28 @@ describe("the answer", () => {
       asked: false,
       isError: true,
     });
+  });
+
+  test("on a computer, whose turn goes on: nothing leaves once a person answered, and asking again doesn't tell", async () => {
+    await world("never");
+    const { item } = await w.arrives({ subject: "Opening hours" });
+    const runId = item.runId ?? "";
+    await w.f.db.update(agentRuns).set({ status: "running", transcript: {} }).where(eq(agentRuns.id, runId));
+    const use = (call: { id: string; name: string; input: object }) =>
+      executeToolForRun(
+        w.f.jobDeps,
+        { orgId: w.f.org.id, agentId: w.f.agent.id, runId, machineId: crypto.randomUUID() },
+        call as never,
+      );
+    await use(ask());
+    const [question] = await questions();
+    await reply(question?.id ?? "");
+    const again = await use(ask());
+    expect(again.content).toContain("a person answered");
+    expect(again.content).not.toContain(HOURS);
+    await use(answer(item.id, `We open: ${HOURS}`));
+    expect(w.ms.sent).toEqual([]);
+    expect(await cards()).toMatchObject([{ tool: "mail_own_reply", status: "pending", origin: { inside: true } }]);
   });
 
   test("gives the run no new right and is told without a name", async () => {
@@ -461,6 +536,12 @@ describe("answered in the DM", () => {
     expect((await type("Ten.")).meta.answersQuestionId).toBeUndefined();
     await w.drain();
     expect((await questions()).map((q) => q.status)).toEqual(["open", "open"]);
+    // What was steered from outside is no proposal of the agent's that a short answer agrees to, nor a trusted source.
+    const [own] = await w.f.db
+      .select()
+      .from(agentRuns)
+      .where(eq(agentRuns.channelId, await dmOf()));
+    expect(await runReadOutsideById(w.f.db, w.f.org.id, own?.id ?? "")).toBe(true);
     // The agent's own turn there reads its questions as what they are.
     const inDm = w.f.provider.calls.find((c) => said(c.request).includes("Ten."));
     expect(said(inDm?.request as ModelRequest)).toContain("Nobody here wrote that email");

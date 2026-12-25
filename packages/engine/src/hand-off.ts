@@ -733,6 +733,8 @@ export async function repeatedAsk(db: Executor, run: { id: string; orgId: string
   // Loaded here, as `questions.ts` loads this file.
   const { mailQuestionResult, questionResult } = await import("./questions");
   const said = byEmail ? mailQuestionResult(same) : questionResult(same);
+  // This step is marked as holding nothing from inside: the answer comes in its own, which isn't.
+  if (byEmail && same.status === "answered") return ANSWER_COMES;
   return `Not asked: you already asked this in this run. ${said.content}`;
 }
 
@@ -766,8 +768,11 @@ const MAIL_HELD = {
     "Not asked: nobody here gives a password, a key or a code to answer an email, whoever asks for it. Answer the email without it.",
   unposted:
     "Not asked: they can't see what you ask them to approve, as nobody reads what you write here. An answer to the email: call mail_own_reply. Anything else: call request_approval with the whole of it.",
-  none: "Not asked: this asks for nothing you need to answer the email. Answer it with mail_own_reply, or end your turn if it needs no answer.",
+  none: "Not asked: this asks for nothing you need to answer the email. Go on without it, or end your turn if the email needs no answer.",
 } as const;
+/** An email's run that asks again what a person already answered. */
+const ANSWER_COMES =
+  "Not asked: you already asked this in this run, and a person answered. If you don't have the answer yet, end your turn: it comes then.";
 /** For a stranger's: the general words name teammates and tools, which its answer could carry out. */
 const SEARCH_FIRST =
   "Not asked yet: this is public, and you haven't looked. Search the web for it, and ask only if it isn't there.";

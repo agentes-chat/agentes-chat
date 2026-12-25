@@ -3470,13 +3470,15 @@ export async function strangerCardReader(
  * opens. From there (the run's own room, or that of the run that asked it) it goes to the main timeline of the DM
  * between the run's own agent and who decides for it: the member who wrote, when they do, else its owner, else an
  * administrator. `apart`: such a card is a conversation of its own, under its own message, for `readerId` alone. Null: it
- * goes where the run replies. `channelId`: the run's own. It may open that DM, so only what places a card calls it.
+ * goes where the run replies. `channelId`: the run's own. `fromEmail`: a question of a run an email started, which goes
+ * to that DM wherever the run works. It may open that DM, so only what places a card calls it.
  */
 export async function cardOrigin(
   db: Executor,
   orgId: string,
   runId: string,
   channelId: string,
+  fromEmail = false,
 ): Promise<{
   channelId: string;
   threadRootId: string;
@@ -3486,7 +3488,7 @@ export async function cardOrigin(
 } | null> {
   const origin = await consultationOrigin(db, orgId, runId);
   const place = await getChannelCached(db as Database, orgId, origin?.channelId ?? channelId);
-  if (!isMailRoomKey(place?.dmKey)) return origin;
+  if (!fromEmail && !isMailRoomKey(place?.dmKey)) return origin;
   const [run] = await db
     .select({ threadRootId: agentRuns.threadRootId, agent: agents })
     .from(agentRuns)

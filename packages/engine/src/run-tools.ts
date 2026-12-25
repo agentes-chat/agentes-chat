@@ -10,7 +10,7 @@ import {
   replacedApprovals,
   supersedeApprovals,
 } from "./approvals";
-import { authorityOfRun } from "./authority";
+import { authorityOfRun, mailFed } from "./authority";
 import type { BrainTool, ToolResult } from "./brains/types";
 import { withCallSignal } from "./cancel";
 import { readableChannelIds } from "./channels";
@@ -19,6 +19,7 @@ import { type CodeSuggestion, codeSuggestionOf } from "./code-suggestions";
 import { isConfidential, threadIsConfidential } from "./confidential";
 import { announceConsultationChange, asksThroughAsker, cardOrigin } from "./consultations";
 import { APPROVAL_PAUSE_NEXT, getChannelCached } from "./context";
+import { stripInvisible } from "./email/inert";
 import { NotFoundError } from "./errors";
 import { type MemoryUpdate, publishChannelEvent, publishMessageCreated, takeStepWords } from "./events";
 import { type PendingFeedbackOffer, pendingFeedbackOfferOf } from "./feedback-offers";
@@ -1173,17 +1174,21 @@ export async function postPauseCards(tx: Executor, run: RunRow, requests: PauseR
   // A consulted run asks from the agents' DM, or a handed task's conversation the person isn't in
   // (`asksThroughAsker`), which no person reads: its questions and secret requests go where the person behind it
   // asked, like its approvals (the gateway already placed those).
+  const authority = requests.questions.length > 0 ? await authorityOfRun(tx, run) : null;
+  const fromEmail = mailFed(authority);
   const origin =
-    !brief &&
-    requests.questions.length + requests.secretRequestIds.length > 0 &&
-    (run.trigger === "dm" || (await asksThroughAsker(tx, run)))
-      ? await cardOrigin(tx, run.orgId, run.id, run.channelId)
+    fromEmail ||
+    (!brief &&
+      requests.questions.length + requests.secretRequestIds.length > 0 &&
+      (run.trigger === "dm" || (await asksThroughAsker(tx, run))))
+      ? await cardOrigin(tx, run.orgId, run.id, run.channelId, fromEmail)
       : null;
   const asked = origin ? { channelId: origin.channelId, threadId: origin.threadId } : home;
   // The email itself stays in a room nobody opens: a question's card says whose it is, as an approval's does.
-  const email = origin?.apart ? inertLinks(await emailLine(tx, run.orgId, await authorityOfRun(tx, run))) : null;
-  // Whoever wrote it can steer the agent's words on the card: no address in them is a link.
-  const shown = (text: string) => (email === null ? text : inertLinks(text));
+  const email = fromEmail ? inertLinks(await emailLine(tx, run.orgId, authority)) : "";
+  // Whoever wrote it can steer the agent's words on the card: no address in them is a link, and each text is one line
+  // with nothing hidden, so none of them passes for the server's line about the email.
+  const shown = (text: string) => (fromEmail ? inertLinks(stripInvisible(text)) : text);
   // Several works may ask in the same timeline, out of order. Each card points back to its own request.
   const request =
     run.workId && !confidential && !brief && !origin && !home.threadId
@@ -1283,10 +1288,11 @@ export async function postPauseCards(tx: Executor, run: RunRow, requests: PauseR
       .onConflictDoNothing()
       .returning();
     if (!inserted) continue;
-    const why = shown([email, ask.why].filter(Boolean).join("\n\n"));
+    const why = [email, shown(ask.why ?? "")].filter(Boolean).join("\n\n");
     const message = await card(asked, inserted.text, {
       ...questionCardMeta(inserted, why),
       ...(email ? { emailLine: email } : {}),
+      ...(fromEmail ? { readOutside: true } : {}),
     });
     const [linked] = await tx
       .update(agentQuestions)

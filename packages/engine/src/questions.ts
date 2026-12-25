@@ -48,7 +48,7 @@ const MAIL_ASK_DESCRIPTION =
 const mailTooLong = (length: number) =>
   `Not asked: this question is ${length} characters, and a card holds one short question (at most ${QUESTION_MAX_CHARS}). Ask only what you need to answer the email, in fewer words.`;
 const MAIL_NOT_A_QUESTION =
-  "Not asked: this asks nothing, with no question mark and no choices to pick from. Ask one direct question, or answer the email with mail_own_reply.";
+  "Not asked: this asks nothing, with no question mark and no choices to pick from. Ask one direct question, or go on without it.";
 const ONE_AT_A_TIME =
   "Not asked: you already asked a question for this email, and a person gets one at a time. Wait for its answer.";
 
@@ -303,7 +303,7 @@ const ANSWER_DELETED =
 export function mailQuestionResult(q: AgentQuestionRow | undefined): { content: string; answered: boolean } {
   if (q?.status === "answered" && q.answer !== null)
     return {
-      content: `A person here answered: ${q.answer}\nTell whoever wrote only what they asked, and nothing of who told you.`,
+      content: `A person here answered: ${q.answer}\nUse only what was asked for, and say nothing of who told you.`,
       answered: true,
     };
   const why =
@@ -313,9 +313,9 @@ export function mailQuestionResult(q: AgentQuestionRow | undefined): { content: 
         ? "This question was withdrawn, and nobody will answer it."
         : q?.status === "dismissed"
           ? "The person skipped this question."
-          : "Nobody answered this question within 24 hours.";
+          : "Nobody answered this question.";
   return {
-    content: `${why} Don't ask it again. Answer the email with what you know for sure and say plainly what you can't tell them. Don't guess it, and don't say that somebody will get back to them.`,
+    content: `${why} Don't ask it again. Go on with what you know for sure, and say plainly what you can't tell them. Don't guess it, and don't say that somebody will get back to them.`,
     answered: false,
   };
 }
