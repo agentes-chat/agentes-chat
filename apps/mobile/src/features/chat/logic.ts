@@ -1735,9 +1735,10 @@ export function agentsByHandleIn<A extends MentionAgent>(agentById: ReadonlyMap<
 const HAS_QUOTE = /["“]/;
 const HAS_DIGIT = /\d/;
 const TRIM_URL_PUNCT = /[.,;:!?'"]/;
+// `*` and `_` open italic where they do on the web (`INLINE` in @agenteschat/ui/markdown): `2*3*4` stays as typed.
 // A link's words are bounded so that a run of "[" nothing closes doesn't read the rest of the text from each one.
 const INLINE_RE =
-  /(`[^`\n]+`)|(!?\[([^\]]{0,1000})\]\(([^)\s]*)\))|(\bhttps?:\/\/[^\s<>`]+)|(\*\*[^*\n]+\*\*)|(\*[^*\n]+\*)|(\b_[^_\n]+_\b)/g;
+  /(`[^`\n]+`)|(!?\[([^\]]{0,1000})\]\(([^)\s]*)\))|(\bhttps?:\/\/[^\s<>`]+)|(\*\*[^*\n]+\*\*)|((?<![\w*])\*(?!\s)[^*\n]+\*(?![\w*]))|(\b_(?!\s)[^_\n]+_\b)/g;
 /** A link's words that carry a mark of their own. */
 const LABEL_TRIGGER = /[`*_]/;
 const INLINE_TRIGGER = /[`[*_]|https?:\/\//;

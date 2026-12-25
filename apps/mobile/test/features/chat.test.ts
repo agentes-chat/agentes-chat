@@ -825,6 +825,19 @@ describe("markdown", () => {
     expect(parseInline(`[@ada at https://example.com/b_c_d](${href})`)).toEqual([
       { kind: "link", text: "@ada at https://example.com/b_c_d", href },
     ]);
+    // Asterisks and underscores that mark nothing stay in the words, in a link, in italic and outside.
+    for (const typed of ["2*3*4 is 24", "use *args and **kwargs", "2 * 3 * 4", "a _ b _ c"]) {
+      expect(parseInline(`[${typed}](${href})`)).toEqual([{ kind: "link", text: typed, href }]);
+      expect(parseInline(typed)).toEqual([{ kind: "text", text: typed }]);
+    }
+    expect(parseInline("_2*3*4_")).toEqual([{ kind: "italic", text: "2*3*4" }]);
+    expect(parseInline("un**believ**able, (*so*)")).toEqual([
+      { kind: "text", text: "un" },
+      { kind: "bold", text: "believ" },
+      { kind: "text", text: "able, (" },
+      { kind: "italic", text: "so" },
+      { kind: "text", text: ")" },
+    ]);
   });
   test("inside bold, an unsafe address and an image are just their words; an unclosed mark stays as typed", () => {
     expect(parseInline("**open [this](javascript:x) ![logo](https://example.com/l.png)**")).toEqual([
