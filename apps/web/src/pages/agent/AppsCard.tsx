@@ -118,9 +118,10 @@ export function AppsCard({ overview }: { overview?: boolean }) {
       .find(Boolean);
     if (was)
       return (
-        <>
+        // One flex item in a narrow card, or the space between the two is lost.
+        <span>
           {t("agentPage.before")} <s>{was}</s>
-        </>
+        </span>
       );
     const asks = asksAt(r, level(r), approvals, kept.data ?? null).length;
     if (asks > 0) return t("agentPage.access.asksBefore", { count: asks });
