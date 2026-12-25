@@ -207,6 +207,7 @@ import {
   triageRecordOf,
   triageSnapshot,
 } from "./catch-up-triage";
+import { changesText, MESSAGE_DELETED, type ToldChanges, toldStep } from "./changed-messages";
 import { REACT_TOOL } from "./chat-tools";
 import {
   type CliToolStep,
@@ -467,6 +468,8 @@ import {
   releaseInbox,
   stoppedToSend,
   takeInbox,
+  takeUnread,
+  unreadHandedOn,
   unreadNow,
   unreadUnanswered,
   whileHeld,
@@ -2300,6 +2303,31 @@ async function executeRunInner(
    * nothing sent to the agent is swallowed by an ending.
    */
   const redispatchPending = (reason: ReleaseReason) => releaseInbox(db, deps.pubsub, run, { reason }).catch(() => null);
+  /**
+   * The person's message it answers was deleted before it did anything and nobody else waits on it: it ends without a
+   * word (ADR 0336 §8), and an Undo asks it again (`askAgain`). What else was sent to it gets a run of its own.
+   * False: it did something, or another path ended it.
+   */
+  const endUnasked = async () => {
+    const t = transcript;
+    const began =
+      run.turns > 0 || t?.executedCalls || t?.pending || t?.interruptedTurn || t?.continued || t?.answerOwed;
+    if (began || run.background || run.workId) return false;
+    await deferred;
+    await unreadHandedOn(db, run);
+    if (!(await transitionRun(db, run.id, "running", "done", { error: null }))) return false;
+    turnEnd = { outcome: "done", rule: MESSAGE_DELETED };
+    await addRunStep(db, run, "context", {
+      continuation: turnEnd,
+      passed: { how: "deleted", silent: true },
+    });
+    await publishChannelEvent(deps.pubsub, { type: "agent.passed", ...where });
+    await publishChannelEvent(deps.pubsub, event("done"));
+    await finished("done", undefined, undefined, undefined, true);
+    await redispatchPending("done");
+    return true;
+  };
+  if (claimedTrigger?.deletedAt && claimedTrigger.authorType === "person" && (await endUnasked())) return;
   /** Set once the run can post (`closeWith`): it ends the run on the reply it held back (`held`). */
   let endWithHeld: (() => Promise<void>) | null = null;
   let postCutReply: (() => Promise<void>) | null = null;
@@ -4375,13 +4403,30 @@ async function executeRunInner(
   const widenRequest = (t: Transcript, text: string) => {
     t.request = [t.request ?? triggerMessage?.body ?? triggerText, text].filter(Boolean).join("\n\n");
   };
+  const mayPass = policy.mayPass;
+  /** What changed of the messages it read joins the conversation. With its trigger gone it owes nobody an answer. */
+  const noteChanges = (t: Transcript, told: ToldChanges) => {
+    if (!told.text) return;
+    appendUserText(t, told.text);
+    widenRequest(t, told.text);
+    if (told.trigger === "deleted") {
+      policy.mayPass = true;
+      t.requestMoot = true;
+    } else if (told.trigger === "back" && t.requestMoot) {
+      policy.mayPass = mayPass;
+      delete t.requestMoot;
+    }
+  };
+  /** Its trigger went before its first turn, and so did the run (`endUnasked`). */
+  let ended = false;
   /**
    * Appends them to the conversation as "New message from …" (a step records it), so the model
-   * reads them next, and tells the channel they were read ("Ada leu"). Returns the text.
+   * reads them next, and tells the channel they were read ("Ada leu"). What changed of those it read before comes
+   * first (`changesText`). Returns the text.
    */
   const deliverSteering = async (beforeStart: boolean): Promise<string | null> => {
-    const ids = await takeSteering();
-    if (ids.length === 0) return null;
+    const { ids, changes } = await takeUnread(db, run.id, { awaitTriage, changes: true });
+    if (ids.length === 0 && changes.length === 0) return null;
     for (const id of ids) readIds.add(id);
     // Rendered as live steering renders them mid-turn (`live-steer.ts`).
     const rows = await renderSteered(db, run.orgId, ids, {
@@ -4393,16 +4438,25 @@ async function executeRunInner(
         ? { unseal: { threadRootId: run.threadRootId, thinksWith: ctx.thinksWith } }
         : {}),
     });
-    if (rows.length === 0) return null;
-    const text = rows.map((m) => m.text).join("\n\n");
+    if (rows.length === 0 && changes.length === 0) return null;
+    const told = await changesText(db, run, changes);
+    if (beforeStart && rows.length === 0 && told.trigger === "deleted" && (await endUnasked())) {
+      ended = true;
+      return null;
+    }
     const t = transcript as Transcript;
-    appendUserText(t, text);
-    widenRequest(t, rows.map((m) => m.said).join("\n\n"));
-    await oweAnswer(
-      t,
-      rows.map((m) => m.id),
-    );
+    noteChanges(t, told);
+    if (rows.length > 0) {
+      appendUserText(t, rows.map((m) => m.text).join("\n\n"));
+      widenRequest(t, rows.map((m) => m.said).join("\n\n"));
+      await oweAnswer(
+        t,
+        rows.map((m) => m.id),
+      );
+    }
     await saveTranscript(db, t);
+    if (changes.length > 0) await addRunStep(db, run, "context", toldStep(changes));
+    if (rows.length === 0) return told.text;
     // Awaited, not `later`: the Tool Gateway reads it to take a routine's own actions from the run (`readJoined`).
     await addRunStep(db, run, "context", { steeredMessageIds: rows.map((m) => m.id) });
     await publishChannelEvent(deps.pubsub, {
@@ -4410,7 +4464,7 @@ async function executeRunInner(
       ...where,
       messageIds: rows.map((m) => m.id),
     });
-    return text;
+    return [told.text, ...rows.map((m) => m.text)].filter(Boolean).join("\n\n");
   };
 
   /**
@@ -6882,6 +6936,7 @@ async function executeRunInner(
         await markAnswerOwed(db, run.id, t).catch(() => {});
       }
     },
+    onChanged: async (changes) => noteChanges(transcript as Transcript, await changesText(db, run, changes)),
   });
   // Long work (ADR 0121): a move made through the bridge on another replica is heard here; the safety net moves a
   // person's run that is still in the conversation after a few minutes of work (or many calls), on every brain.
@@ -7011,6 +7066,7 @@ async function executeRunInner(
       if (run.turns >= maxTurns) return run.background ? fail(STUCK_ERROR) : endStuck();
       // A turn taken over reads what waits as it goes (`live`), or the next turn does.
       const steered = taking ? null : await deliverSteering(firstTurn && run.turns === 0);
+      if (ended) return;
       if (steered && plan.kind !== "model") {
         nextPrompt = [nextPrompt ?? (computerTurns === 0 ? triggerText : ""), steered].filter(Boolean).join("\n\n");
         carried = [carried ?? (computerTurns === 0 ? triggerText : ""), steered].filter(Boolean).join("\n\n");

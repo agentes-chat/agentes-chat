@@ -450,9 +450,21 @@ async function restartFailedRun(deps: AnswerNowDeps, userId: string, failed: Age
     return { runId, created: "created" in next ? next.created : null };
   });
   if (!started) return current(deps.db, failed);
-  // The message's receipt follows the new run at once, on every device: until a worker claims it, nothing else names
-  // the message, and the line under it would still say the old run failed.
-  const who = { agentId: failed.agentId, runId: started.runId };
+  await tellRestarted(deps, failed, trigger.id, started);
+  return { agentId: failed.agentId, runId: started.runId };
+}
+
+/**
+ * A message's receipt follows the run that answers it now at once, on every device: until a worker claims it, nothing
+ * else names the message, and the line under it would still say how the old run ended.
+ */
+export async function tellRestarted(
+  deps: { db: Database; pubsub?: PubSub },
+  old: Pick<AgentRun, "orgId" | "agentId">,
+  messageId: string,
+  started: { runId: string; created: AgentRun | null },
+) {
+  const who = { agentId: old.agentId, runId: started.runId };
   if (started.created) {
     const { channelId } = started.created;
     await publishChannelEvent(deps.pubsub, {
@@ -461,7 +473,7 @@ async function restartFailedRun(deps: AnswerNowDeps, userId: string, failed: Age
       threadId: replyThreadOf(started.created),
       ...who,
     });
-    await publishChannelEvent(deps.pubsub, { type: "message.claimed", channelId, messageId: trigger.id, ...who });
+    await publishChannelEvent(deps.pubsub, { type: "message.claimed", channelId, messageId, ...who });
   } else {
     // Into the agent's task already at work: said as a message sent into it is.
     const [task] = await deps.db
@@ -472,17 +484,16 @@ async function restartFailedRun(deps: AnswerNowDeps, userId: string, failed: Age
         replyInThread: agentRuns.replyInThread,
       })
       .from(agentRuns)
-      .where(and(eq(agentRuns.orgId, failed.orgId), eq(agentRuns.id, started.runId)));
+      .where(and(eq(agentRuns.orgId, old.orgId), eq(agentRuns.id, started.runId)));
     if (task)
       await publishChannelEvent(deps.pubsub, {
         type: "agent.run.steered",
         channelId: task.channelId,
         threadId: replyThreadOf(task),
-        messageId: trigger.id,
+        messageId,
         ...who,
       });
   }
-  return { agentId: failed.agentId, runId: started.runId };
 }
 
 /** What answers `(trigger, agent)` now that another call restarted the failed run: a second click returns it. */

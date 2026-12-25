@@ -9,7 +9,7 @@
   (`context/summaries.ts`), `renewThreadTitle` and `renameRangesOf` (`threads.ts`), `rewriteAnswer` (`questions.ts`),
   `rewriteHandoffNotes` (`browser/handoff.ts`), `forgetProposals` (`context/proposals.ts`), `followThreadName`
   (`threads.ts`: `relabelThread` and `rewriteMissionOrigin`), `renamedStop` (`run-stopped.ts`) and `renameSessionOf`
-  (`code-sessions.ts`)
+  (`code-sessions.ts`); what agents are told in `changed-messages.ts`
 
 ## Context
 
@@ -52,7 +52,7 @@ copy) and anything in a confidential thread. An archived thread is read only for
 
 An edit starts no run and sends no notification, even when it names someone new. That person's unread count sees the
 mention; someone it stops naming loses the notification. A deleted message whose job is still waiting is routed to
-nobody.
+nobody. An agent whose run ended because the message was gone is the one exception: Undo asks it again (§8).
 
 ### 5. What an earlier version may show
 
@@ -129,11 +129,33 @@ the message in `changedMessage`, never in `message`: apps from before this add w
 and one older than the list would become its first row, hiding everything in between. They read the list again instead. The card of a question whose answer was deleted or came back goes the same way:
 `question.answered` says a run goes on, and those apps would show an old one at work.
 
+### 8. What an agent is told
+
+A run reads its conversation once, and a computer's session goes on from one run to the next: neither sees a change by
+itself.
+
+- **Each change is told once** (`changed-messages.ts`): a run is told of the messages it read that changed since, and of
+  those its agent's run before it here read that changed after that. An edit says the new words and how to open the
+  earlier ones; a delete says when the message was sent, never what it said; a message deleted and back in between says
+  nothing. The run's step `toldChanges` is the record, so it doesn't matter which process told it.
+- **Where**: read in the same statement as the run's inbox, before each call to the model; and with the result of a
+  computer's next call of one of our tools (`readAtToolBoundary`), as its turn may be the whole run.
+- **A run at work isn't stopped.** Told that what it was asked is gone, it stops by itself and says in one line what it
+  had done, or ends without a word (`requestMoot`). Stopping it at once is the stop button's.
+- **A run that hasn't begun ends without a word** when its message is deleted, parked on its plan or its computer
+  included: when it wakes, before anything is asked of either. What else was sent to it gets a run of its own. Undo
+  within a day asks those agents again: their run did nothing, so a new one takes its place.
+- **Earlier versions** open with `expand` and the message's id, masked as for people, only where the agent may read the
+  message. An edited message's line in the history and in `read_conversation` says so, with that id. Of a deleted one,
+  `expand` says only that it is gone.
+- A run started by a stranger's email is told nothing: those are the words of people here.
+
 ## Consequences
 
 - `message.deleted` is new: an app from before it keeps the message on screen until it reads the conversation again.
 - A row that is there with `deleted_at` set can still be a conversation's root: `messageView` gives its place with no
   words, and `requireThread` takes it while it has a reply.
+- An edit of an old message changes its line in the agents' history, so the cached prompt after it is read once more.
 - What already left can't be taken back: a push on a locked phone, an outside chat, an agent's transcript and the
   steps of its run, the branch of a code session named by its request.
 - Until a new title comes, a thread whose title went is called by its first message, after Undo too.

@@ -23,6 +23,7 @@ import { readsOfRun } from "./agents-dm-reads";
 import { scalarParams } from "./approvals";
 import { mailFed, runAuthorityById, strangerMail } from "./authority";
 import { callAskBehind } from "./calls/asked";
+import { type MessageChange, untoldChanges } from "./changed-messages";
 import { getChannelCached } from "./context";
 import { mayJoin, type RunTrigger, startOrJoinRun, writerFor } from "./dispatch";
 import { isAgentOnlyDm } from "./dms";
@@ -273,24 +274,32 @@ const underTriage = sql<boolean>`exists (select 1 from ${messages} tm where tm.o
  * after the task (`afterMessageIds`) stays: only an ending hands it on. `awaitTriage`: while one of them is under
  * triage, it waits for it (at most `TRIAGE_GRACE_MS`), in the same read, so nothing under triage costs no statement.
  */
-export async function takeInbox(
+export const takeInbox = async (db: Executor, runId: string, options: { awaitTriage?: boolean } = {}) =>
+  (await takeUnread(db, runId, options)).ids;
+
+/** `takeInbox`, and with `changes`, in the same read, what changed of the messages the run read (`untoldChanges`). */
+export async function takeUnread(
   db: Executor,
   runId: string,
-  options: { awaitTriage?: boolean } = {},
-): Promise<string[]> {
+  options: { awaitTriage?: boolean; changes?: boolean } = {},
+): Promise<{ ids: string[]; changes: MessageChange[] }> {
   const deadline = Date.now() + TRIAGE_GRACE_MS;
   for (;;) {
     const taken = await db.transaction(async (tx) => {
       const [row] = await tx
-        .select({ pending: agentRuns.pendingMessageIds, triaging: options.awaitTriage ? underTriage : sql`false` })
+        .select({
+          pending: agentRuns.pendingMessageIds,
+          triaging: options.awaitTriage ? underTriage : sql`false`,
+          changes: options.changes ? untoldChanges : sql<MessageChange[]>`'[]'::json`,
+        })
         .from(agentRuns)
         .where(eq(agentRuns.id, runId))
         .for("update");
-      const ids = row?.pending ?? [];
-      if (ids.length === 0) return [];
+      const [ids, changes] = [row?.pending ?? [], row?.changes ?? []];
+      if (ids.length === 0) return { ids, changes };
       if (row?.triaging && Date.now() < deadline) return null;
       await tx.update(agentRuns).set({ pendingMessageIds: [] }).where(eq(agentRuns.id, runId));
-      return ids;
+      return { ids, changes };
     });
     if (taken) return taken;
     await Bun.sleep(TRIAGE_POLL_MS);
@@ -711,6 +720,29 @@ export async function unreadUnanswered(
           and not exists (select 1 from ${agentMailItems} o
             where o.answers_id = i.id and o.direction = 'out' and o.state <> 'failed')
         order by m.created_at)`,
+    })
+    .where(eq(agentRuns.id, run.id));
+}
+
+/**
+ * Puts back in a run's inbox what was handed to it beside its trigger (`handOn`): it would read them in the conversation,
+ * and it ends without a turn, so its end hands them on like the unread ones (`releaseInbox`).
+ */
+export async function unreadHandedOn(
+  db: Executor,
+  run: Pick<AgentRun, "id" | "orgId" | "agentId" | "channelId" | "createdAt" | "triggerMessageId">,
+) {
+  await db
+    .update(agentRuns)
+    .set({
+      pendingMessageIds: sql`array(select h.id::uuid from ${agentRunSteps} s
+          cross join lateral jsonb_array_elements_text(s.data->'redispatchedMessageIds') with ordinality h(id, n)
+          where s.kind = 'context' and s.data->>'toRunId' = ${run.id} and h.id <> ${run.triggerMessageId}
+            and h.id::uuid <> all(${agentRuns.pendingMessageIds})
+            and s.run_id in (select p.id from ${agentRuns} p where p.org_id = ${run.orgId}::uuid
+              and p.agent_id = ${run.agentId}::uuid and p.channel_id = ${run.channelId}::uuid
+              and p.created_at <= ${run.createdAt.toISOString()}::timestamptz order by p.created_at desc limit 20)
+          order by h.n) || ${agentRuns.pendingMessageIds}`,
     })
     .where(eq(agentRuns.id, run.id));
 }

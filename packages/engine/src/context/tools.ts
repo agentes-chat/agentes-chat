@@ -37,6 +37,7 @@ import { cutExpandable, cutMarked, cutText } from "../format";
 import { type DescribedMessage, describeMessages, messageIdOf } from "../message-links";
 import { announceMessageMemories } from "../message-memories";
 import { ownTyped, ownTypedSql } from "../message-origin";
+import { versionsOf } from "../message-versions";
 import { readByAgentsSql } from "../notices";
 import { can, getMembership } from "../organizations";
 import { carriesOutside, personWords, runReadOutsideById, UNASKED_DESTINATION, unaskedDestination } from "../outside";
@@ -498,7 +499,7 @@ export function createContextToolSource(deps: ContextDeps): ToolSource {
     {
       name: EXPAND_TOOL,
       description:
-        "Open a context item by id: its full content and the sources it came from (also archived items). Also a message of the conversation, or a tool call or result of this run, shown cut short, by the id its cut names.",
+        "Open a context item by id: its full content and the sources it came from (also archived items). Also a message of the conversation, or a tool call or result of this run, shown cut short, by the id its cut names; an edited message comes with its earlier versions.",
       scope: "context:read",
       inputSchema: {
         type: "object",
@@ -557,9 +558,9 @@ export function createContextToolSource(deps: ContextDeps): ToolSource {
         if (!item) {
           // A long old message the history showed cut short (token-trim B9): whole, where the agent may read.
           const [stored] = await ctx.db
-            .select({ body: messages.body, channelId: messages.channelId, meta: messages.meta })
+            .select()
             .from(messages)
-            .where(and(eq(messages.orgId, ctx.orgId), eq(messages.id, id), isNull(messages.deletedAt)));
+            .where(and(eq(messages.orgId, ctx.orgId), eq(messages.id, id)));
           const message = stored && stubOf(stored);
           if (
             !message ||
@@ -568,9 +569,20 @@ export function createContextToolSource(deps: ContextDeps): ToolSource {
           ) {
             return nothingToExpand;
           }
+          if (message.deletedAt)
+            return message.authorType === "person"
+              ? { content: "This message was deleted by who wrote it: what it said can't be opened." }
+              : nothingToExpand;
           const only = post ? outsideContextNote(message.meta, { only: Number(post) }) : null;
           if (only === "") return nothingToExpand;
-          const body = message.meta?.readOutside === true ? neutralizeUntrusted(message.body) : message.body;
+          const said = (text: string) => (message.meta?.readOutside === true ? neutralizeUntrusted(text) : text);
+          const edited = message.authorType === "person" && message.editedAt && !isConfidential(message.meta);
+          const [, ...earlier] = edited ? await versionsOf(ctx.db, message) : [];
+          const body = [
+            said(message.body),
+            ...(earlier.length > 0 ? ["Earlier versions, newest first:"] : []),
+            ...earlier.map((v) => `[${v.at.slice(0, 16).replace("T", " ")} UTC]: ${said(v.body)}`),
+          ].join("\n\n");
           // The posts first, cut to their starts: the result's own limit then falls on the body, never inside one.
           const content = only ?? [outsideContextNote(message.meta, { cutFor: id }), body].filter(Boolean).join("\n");
           return {
@@ -1264,7 +1276,8 @@ function conversationText(
     const cap = rows.length === 1 ? CONVERSATION_CHARS - 1000 : CONVERSATION_MESSAGE_CHARS;
     const text = cutMarked(m.body, cap);
     const more = opens && m.body.length > cap ? ` [cut: expand ${m.id} opens it whole]` : "";
-    return `${m.id === focus ? "→ " : ""}${m.who} in ${m.where}${reply}, ${at} ${m.link}\n${text}${more}`;
+    const edited = m.editedAt ? `, edited${opens ? ` (before: expand ${m.id})` : ""}` : "";
+    return `${m.id === focus ? "→ " : ""}${m.who} in ${m.where}${reply}, ${at}${edited} ${m.link}\n${text}${more}`;
   };
   const from = (pivot ?? rows.at(-1)?.createdAt ?? new Date()).getTime();
   const near = rows
