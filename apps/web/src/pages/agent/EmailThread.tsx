@@ -461,6 +461,7 @@ function ReceivedFile({
       size="sm"
       icon="download"
       wrap
+      className="ac-iconline agp-mail__file"
       loading={get.isPending}
       aria-label={t("agentEmail.downloadFile", { name: `\u2068${name}\u2069 ${size}` })}
       onClick={() =>
@@ -472,7 +473,7 @@ function ReceivedFile({
         )
       }
     >
-      <span className="agp-mail__file">
+      <span>
         <bdi>{name}</bdi> <span className="agp-mail__size">{size}</span>
       </span>
     </Button>

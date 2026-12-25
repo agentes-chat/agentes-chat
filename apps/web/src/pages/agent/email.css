@@ -290,8 +290,9 @@ html:not([data-pointer]) :is(.agp-mail__address, .agp-mail__who, .agp-mail__asks
   row-gap: var(--space-2);
   margin-block: var(--space-1);
 }
-/* A name of any length reads from its icon, its size apart from it. */
+/* A name of any length reads from its icon, which stays on its first line (`.ac-iconline`), its size apart from it. */
 .agp-mail__file {
+  align-items: flex-start;
   text-align: start;
 }
 .agp-mail__size {
