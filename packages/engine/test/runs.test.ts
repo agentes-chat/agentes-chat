@@ -68,6 +68,31 @@ describe("transitionRun", () => {
     expect(done?.finishedAt).toBeInstanceOf(Date);
   });
 
+  // Locks between connections: a real server only (`TEST_DATABASE_URL`); PGlite is one connection.
+  test.skipIf(!process.env.TEST_DATABASE_URL)(
+    "a step written beside a transaction that holds the run waits with no number taken, so both are kept",
+    async () => {
+      const run = { id: runId, orgId: f.org.id };
+      let beside: Promise<boolean> | undefined;
+      await f.db.transaction(async (tx) => {
+        await tx.select().from(schema.agentRuns).where(eq(schema.agentRuns.id, runId)).for("update");
+        beside = addRunStep(f.db, run, "context", { beside: true });
+        await Bun.sleep(200);
+        await addRunStep(tx, run, "message", { held: true });
+      });
+      expect(await beside).toBe(true);
+      const steps = await f.db
+        .select({ seq: schema.agentRunSteps.seq, kind: schema.agentRunSteps.kind })
+        .from(schema.agentRunSteps)
+        .where(eq(schema.agentRunSteps.runId, runId))
+        .orderBy(schema.agentRunSteps.seq);
+      expect(steps).toEqual([
+        { seq: 1, kind: "message" },
+        { seq: 2, kind: "context" },
+      ]);
+    },
+  );
+
   test("the work it is doing now: a first start counts from its creation, a return to work from that moment", async () => {
     const created = new Date(Date.now() - 120_000);
     await f.db.update(schema.agentRuns).set({ createdAt: created }).where(eq(schema.agentRuns.id, runId));
