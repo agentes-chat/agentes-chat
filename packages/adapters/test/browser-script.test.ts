@@ -233,6 +233,41 @@ say The chorus starts in pattern B
   }
 });
 
+test("bars are played at the tempo written before them, and a tempo alone is for what is being played", () => {
+  const whole = `# The melody
+tempo 200
+play 1: E5 E5 E5:2 | E5 E5 E5:2
+play 3: E5 G5 C5:1.5 D5:.5 | E5:4
+say My turn @ C5
+tempo 90 3/4
+play C5:3 | -
+tempo 120
+stop playing
+`;
+  const all = readScript(whole);
+  expect(all.steps).toEqual([
+    { action: "play", text: "1: E5 E5 E5:2 | E5 E5 E5:2", tempo: 200 },
+    { action: "play", text: "3: E5 G5 C5:1.5 D5:.5 | E5:4", tempo: 200 },
+    { action: "say", text: "My turn", on: "C5" },
+    { action: "play", text: "C5:3 | -", tempo: 90, beats: 3 },
+    { action: "play", stop: true },
+    { action: "play", tempo: 120 },
+  ]);
+  expect(badStep(spelledOut(all.steps))).toBe(-1);
+  for (let at = 0; at < whole.length; at++) {
+    const now = readScript(whole.slice(0, at), true);
+    expect(now.steps).toEqual(all.steps.slice(0, now.steps.length));
+  }
+  expect(readScript("play 1: C4 H4").bad?.why).toContain("H4");
+  // Buttons are called so too.
+  expect(steps("Play\nplay Play video\nStop\nstop Stop recording\nTempo\nplay Season 1 | Episode 2")).toEqual(
+    ["Play", "play Play video", "Stop", "stop Stop recording", "Tempo", "play Season 1 | Episode 2"].map((on) => ({
+      action: "click",
+      on,
+    })),
+  );
+});
+
 test("a range of cells is read with the marks of a list, and without them", () => {
   const cells = (line: string) => spelledOut(readScript(line).steps).map(({ on }) => on);
   expect(cells("set 8-10,17 @ Roll = on")).toEqual(["8,17", "9,17", "10,17"]);
@@ -251,6 +286,7 @@ wait team`;
     "click Play\nwait Saved",
     "set Tempo = 120",
     'add Notes = """\nBuy milk\nCall the shop\n"""\nclick Save',
+    "tempo 200\nplay 1: C4 E4 | G4:2\nstop playing",
   ])
     expect(isScript(message)).toBe(true);
   for (const message of [

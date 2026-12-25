@@ -1,6 +1,7 @@
 import { expect, test } from "bun:test";
 import {
   type BrowserAnswer,
+  type BrowserCommand,
   badStep,
   browserCommand,
   browserPlan,
@@ -48,6 +49,8 @@ test("a page action is closed over known verbs, handles, keys and limits", () =>
   expect(browserCommand({ ...at, action: "press", key: "Enter" })).toMatchObject({ key: "Enter" });
   expect(browserCommand({ ...at, action: "fill", text: "" })).toMatchObject({ text: "" });
   expect(browserCommand({ ...at, action: "drag", to: "Done" })).toEqual({ ...at, action: "drag", to: "Done" });
+  const play = { tab: "first", action: "play", text: "1: C4 | D4", tempo: 120, beats: 3, piece: "one", band: ["bia"] };
+  expect(browserCommand({ ...play, tempos: 1, tempo: 120, band: ["bia", 4, "#all"] })).toEqual(play as BrowserCommand);
   for (const value of [
     null,
     { action: "eval" },
@@ -59,6 +62,9 @@ test("a page action is closed over known verbs, handles, keys and limits", () =>
     { ...at, action: "drag" },
     { ...at, action: "drag", to: "A".repeat(241) },
     { ...at, action: "fill", text: "A".repeat(DEVICE_LIMITS.input + 1) },
+    { tab: "first", action: "play" },
+    { tab: "first", action: "play", tempo: 9_000 },
+    { tab: "first", action: "play", text: "C4 ".repeat(DEVICE_LIMITS.input), tempo: 120 },
   ]) {
     expect(browserCommand(value)).toBeNull();
   }
@@ -215,6 +221,9 @@ test("steps read back as the lines they were written in", () => {
     "click Clip 4",
     "click Clip 4",
     "click Save",
+    "play 1: C4 E4 | G4:2",
+    "stop playing",
+    "tempo 90",
   ];
   expect(scriptLines(spelledOut(readScript(lines.join("\n")).steps))).toEqual(lines);
 });

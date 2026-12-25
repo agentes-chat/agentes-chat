@@ -1,4 +1,5 @@
 import { BROWSER_RISKS, type BrowserRisk, DEVICE_ACTIONS, DEVICE_KEYS, type PlanStep } from "./browser-device";
+import { isMusic, readBars, readTempo, type Tempo } from "./browser-music";
 
 /**
  * What an agent writes to act in a person's browser (ADR 0335 §7): one action a line. Few words to write, and each line
@@ -32,6 +33,9 @@ type Verb =
   | "tab"
   | "browser"
   | "risk"
+  | "play"
+  | "tempo"
+  | "stop"
   | Plain;
 type Plain = "click" | "double_click" | "tabs" | "screenshot" | "focus" | "close";
 /** What models call them too. A line that starts with none of these is a name to click. */
@@ -67,6 +71,9 @@ const VERBS: Record<string, Verb> = {
   focus: "focus",
   close: "close",
   risk: "risk",
+  play: "play",
+  tempo: "tempo",
+  stop: "stop",
 };
 
 const DEVICES = /^(devices|browsers|\{"action":"devices"\})$/i;
@@ -215,6 +222,16 @@ function stepOf(verb: Verb | undefined, rest: string, line: string): PlanStep | 
         ? { action: "drag", ...control(from.trim()), to: to.trim() }
         : "Write it as drag FROM to TO, each a name, an edge as in right edge of NAME, or a point X,Y of a screenshot.";
     }
+    case "play": {
+      // "Play video", "Stop recording" and "Tempo" are controls' own names.
+      if (!isMusic(rest)) return { action: "click", ...control(line) };
+      const bars = readBars(rest);
+      return typeof bars === "string" ? bars : { action: "play", text: rest };
+    }
+    case "stop":
+      return /^playing$/i.test(rest) ? { action: "play", stop: true } : { action: "click", ...control(line) };
+    case "tempo":
+      return { action: "click", ...control(line) };
     default:
       // `Close` or `Focus mode` can be a control's name: with more after the word, it is.
       return verb && !rest ? { action: verb as PlanStep["action"] } : { action: "click", ...control(line) };
@@ -314,6 +331,9 @@ export function readScript(text: string, open = false): BrowserScript {
   /** What the lines before one say of it. */
   let flag: { risk?: BrowserRisk; why?: string } = {};
   let caret: string | undefined;
+  /** How fast the lines after it are played. With none after it, it is for what is being played (`paced`). */
+  let tempo: Tempo | undefined;
+  let paced = true;
   let first = true;
   for (const line of written(text, open)) {
     if (!line || line.startsWith("```") || line.startsWith("//")) continue;
@@ -358,20 +378,28 @@ export function readScript(text: string, open = false): BrowserScript {
       caret = plain;
       continue;
     }
+    const now = verb === "tempo" && readTempo(rest);
+    if (now) {
+      [tempo, paced] = [now, false];
+      continue;
+    }
     const step = stepOf(verb, rest.trim(), plain);
     if (typeof step === "string") return { ...script, bad: { line: plain, why: step } };
     // A key after it is for where the caret would be.
     if (caret && step?.action === "press") return { ...script, bad: { line: caret, why: KEYS } };
     caret = undefined;
-    if (step) script.steps.push({ ...step, ...(tab ? { tab } : {}), ...flag });
+    const plays = step?.action === "play" && !step.stop;
+    paced ||= plays;
+    if (step) script.steps.push({ ...step, ...(plays ? tempo : {}), ...(tab ? { tab } : {}), ...flag });
     flag = {};
   }
+  if (!paced && !open) script.steps.push({ action: "play", ...tempo, ...(tab ? { tab } : {}) });
   return script;
 }
 
 /** A line as the tool's own examples write it, its verb first and in small letters. A sentence begins with a capital. */
 const COMMAND =
-  /^(?:(?:click|double|drag|press|wait|read|say|focus|risk|tab|browser) \S|(?:set|add) \S.*=|(?:replace|select text) ["“`]|scroll -?\d|(?:open|go) https?:|(?:read|screenshot|tabs|close)$)/;
+  /^(?:(?:click|double|drag|press|wait|read|say|focus|risk|tab|browser) \S|(?:set|add) \S.*=|(?:replace|select text) ["“`]|scroll -?\d|(?:open|go) https?:|tempo \d|play (?:\d|[A-G][#b]?\d)|(?:read|screenshot|tabs|close|stop playing)$)/;
 /**
  * Whether a message is a script and nothing else: lines for the browser that an agent wrote as its reply, where nobody
  * does them, with no words for a person.

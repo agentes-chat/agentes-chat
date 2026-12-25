@@ -1,3 +1,5 @@
+import { isBeats, isTempo } from "./browser-music";
+
 /** The browser extension speaks only these actions. It never receives script, a selector or a machine command. */
 export const DEVICE_ACTIONS = [
   "tabs",
@@ -18,6 +20,7 @@ export const DEVICE_ACTIONS = [
   "press",
   "wait",
   "say",
+  "play",
   "screenshot",
   "close",
 ] as const;
@@ -62,7 +65,21 @@ type BrowserStep =
   /** Until these words are on the page, or a few seconds went by. */
   | { action: "wait"; tab: string; text: string }
   /** A few words for the other agents in the tab, and for whoever watches it: at the control they are about, if any. */
-  | { action: "say"; tab: string; text: string; ref?: string };
+  | { action: "say"; tab: string; text: string; ref?: string }
+  /**
+   * Bars for the instrument on the page (`browser-music.ts`), or with a tempo alone how fast it goes on. The page plays
+   * them by itself. Those on one request (`piece`) begin together: `band` is who they are, and the server says both.
+   */
+  | {
+      action: "play";
+      tab: string;
+      text?: string;
+      tempo?: number;
+      beats?: number;
+      stop?: true;
+      piece?: string;
+      band?: string[];
+    };
 
 /**
  * How an extension takes work. From 2 on it says so as it polls, and gets whole plans, several at once, each already
@@ -260,6 +277,8 @@ function browserStep(input: unknown): BrowserStep | null {
       const words = typeof text === "string" && text.trim() && text.length <= 200 ? { action, tab, text } : null;
       return words && action === "say" && ref !== undefined ? (handle(ref) ? { ...words, action, ref } : null) : words;
     }
+    case "play":
+      return playStep(tab, input as Record<string, unknown>);
     case "scroll":
       if (handle(ref)) return { action, tab, ref };
       return typeof pixels === "number" && Number.isInteger(pixels) && Math.abs(pixels) <= 4000
@@ -288,6 +307,19 @@ function browserStep(input: unknown): BrowserStep | null {
     default:
       return null;
   }
+}
+
+function playStep(tab: string, { text, tempo, beats, stop, piece, band }: Record<string, unknown>): BrowserStep | null {
+  const bars = typeof text === "string" && text.length <= DEVICE_LIMITS.input ? { text } : {};
+  if (text !== undefined && !("text" in bars)) return null;
+  const pace = isTempo(tempo) ? { tempo, ...(isBeats(beats) ? { beats } : {}) } : {};
+  const asked = stop === true ? { stop: true as const } : { ...bars, ...pace };
+  if (!Object.keys(asked).length) return null;
+  const whose = {
+    ...(handle(piece) ? { piece } : {}),
+    ...(Array.isArray(band) ? { band: band.filter(handle).slice(0, 50) } : {}),
+  };
+  return { action: "play", tab, ...asked, ...whose };
 }
 
 const named = (step: PlanStep) => typeof step.on === "string" && !!step.on.trim() && step.ref === undefined;
@@ -473,7 +505,11 @@ export interface PlanDriver {
 /** An agent writes a line in a fraction of this. */
 const NEXT_MS = 800;
 /** What does nothing to a page. */
-export const LOOKS = new Set<BrowserAction>(["tabs", "read", "screenshot", "wait", "say", "focus", "scroll", "close"]);
+export const LOOKS = new Set<BrowserAction>([
+  ...(["tabs", "read", "screenshot", "wait", "say", "focus", "scroll", "close"] as const),
+  // It sounds, and leaves the page as it was.
+  "play",
+]);
 const STEP_TEXT = 6_000;
 const DID = /^([^“\n]*“)([^”]*)(”[^\n]*)$/;
 /** The numbers of a name, that a script can count in braces. */
@@ -532,7 +568,11 @@ const WRITTEN: Partial<Record<BrowserAction, string>> = { double_click: "double"
 /** Steps as their agent writes them, a row of them as one line. */
 export function scriptLines(steps: PlanStep[]): string[] {
   const all: { verb: string; rest: string; names: string[] }[] = [];
-  for (const { action, on, in: among, ref, text, key, url, to } of steps) {
+  for (const { action, on, in: among, ref, text, key, url, to, tempo, stop } of steps) {
+    if (action === "play") {
+      all.push({ verb: stop ? "stop playing" : text ? `play ${inLine(text)}` : `tempo ${tempo}`, rest: "", names: [] });
+      continue;
+    }
     const words = QUOTES.has(action) ? `"${on}"` : on;
     const name = typeof words === "string" ? words : typeof ref === "string" ? ref : "";
     const press = typeof key === "string" ? `press ${key}` : "";
