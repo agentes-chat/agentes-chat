@@ -1684,13 +1684,33 @@ test("a key an agent makes never replaces a team key it didn't make, another age
     { name: "Bia", handle: "bia", credentialId: f.credential.id },
     { model: "claude-sonnet-5-5" },
   );
-  for (const createdByAgentId of [bia.id, null]) {
-    await f.db.update(schema.vaultItems).set({ createdByAgentId }).where(eq(schema.vaultItems.id, made.id));
-    const taken = await make("dev-other-value");
-    expect(taken.isError).toBe(true);
-    expect(taken.content).toContain("choose another name");
-    expect(await savedValue(v, made.id)).toBe("dev-second-value");
-  }
+  const everyAgent = { allAgents: true, agentIds: [] };
+  const biaAlone = { allAgents: false, agentIds: [bia.id] };
+  const taken = async (row: Partial<typeof schema.vaultItems.$inferInsert>) => {
+    await f.db.update(schema.vaultItems).set(row).where(eq(schema.vaultItems.id, made.id));
+    const out = await make("dev-other-value");
+    expect(out.isError).toBe(true);
+    expect(out.content).toContain("choose another name");
+  };
+  // One this run can't see counts too: the newest of a name is the one Bia's next command would get.
+  for (const access of [everyAgent, biaAlone])
+    for (const createdByAgentId of [bia.id, null]) {
+      await taken({ createdByAgentId, ...access });
+      expect(await savedValue(v, made.id)).toBe("dev-second-value");
+    }
+  const [manager] = await f.db
+    .insert(schema.vaultConnections)
+    .values({
+      orgId: f.org.id,
+      kind: "onepassword",
+      label: "Acme passwords",
+      secretCiphertext: "fake",
+      wrappedDataKey: "fake",
+      kekId: "fake",
+    })
+    .returning();
+  for (const access of [everyAgent, biaAlone])
+    await taken({ createdByAgentId: null, connectionId: manager?.id, externalRef: "db", ...access });
   expect(await f.db.$count(schema.vaultItems, eq(schema.vaultItems.keyName, "DB_PASSWORD"))).toBe(1);
 });
 

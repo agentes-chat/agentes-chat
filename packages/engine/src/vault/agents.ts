@@ -921,13 +921,19 @@ export async function saveMadePassword(
   const existing =
     builtIn.find((item) => item.ownerUserId && item.ownerUserId === person.personId) ?? builtIn[0] ?? same[0];
   let why = destination.why;
+  // A new team key reaches every agent and a command takes the newest of a name: a second one would answer for the first,
+  // also where this run can't see the first (picked agents, a password manager's).
+  if (fields.kind === "key" && !existing?.ownerUserId && existing?.createdByAgentId !== run.agentId) {
+    const taken = state.items.some(
+      (item) => item.kind === "key" && !item.ownerUserId && !item.missing && item.keyName === fields.keyName,
+    );
+    if (taken)
+      throw refuse.notAllowed(
+        `The key ${fields.keyName} is ${await sharedWords(db, run)} and you didn't make it. Nothing was changed: choose another name.`,
+      );
+  }
   if (existing && !existing.connectionId) {
     await assertMayReplace(deps.db, existing, run, person);
-    // Every agent may use the team's keys: a name already taken is another service's key, not an old value of this one.
-    if (fields.kind === "key" && !existing.ownerUserId && existing.createdByAgentId !== run.agentId)
-      throw refuse.notAllowed(
-        `${named(existing)} is ${await sharedWords(db, run)} and you didn't make it. Nothing was changed: choose another name.`,
-      );
     const sealed = await sealItemValue(deps, existing, existing.secretVersion + 1, value);
     const kept = keptBehind([...existing.previousSecrets, ...sealedValueOf(existing)]);
     const row = await replaceValue(deps, run, person, existing, sealed, kept);
