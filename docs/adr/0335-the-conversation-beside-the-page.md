@@ -249,19 +249,31 @@ told as a grid too.
 No model answers as fast as a beat. Its clicks come some tenths of a second apart, never twice the same, and between two
 of its calls pass seconds. So an agent writes its bars, and the page plays them by itself:
 
-    tempo 200
-    play 1: E5 E5 E5:2 | E5 E5 E5:2
-    play 3: E5 G5 C5:1.5 D5:.5 | C4+E4+G4:3 -
+    tempo 200 4/4
+    play: E5 E5 E5:2 | E5 E5 E5:2
+    play: E5 G5 C5:1.5 D5:.5 | C4+E4+G4:3 -
+    play all: R2:2 V2:2
 
 - **The lines.** A note lasts one beat, or as many as its `:` says. `+` presses keys together, `-` is silence, and the
-  number is the bar the line begins at. A short bar ends in silence and a long one is squeezed into its own, so a slip
-  in one never moves those after it. A second line for the same bars sounds with the first, as two hands do. A tempo can
-  say how many beats a bar has: `tempo 90 3/4`.
+  tempo ends with the beats of a bar. A line goes on where that agent's last one ended, or begins at the bar it names:
+  `play 5:`. A short bar ends in silence and a long one is squeezed into its own, so a slip in one never moves those
+  after it. One with exactly the beats of two or three bars, in notes of written lengths, is that many. What is in the
+  same bar sounds together, as two hands do.
 - **One clock for all.** Those on one request begin together. From the first line on, the page waits up to 3 seconds for
-  who hasn't written yet, and counts a bar. Whoever is later comes in at the bar being played. The first to write a
-  tempo sets it for everybody.
+  who hasn't written yet, and counts a bar, or two beats of a slow one. Whoever is later comes in at the bar being
+  played, and whoever comes once all is over isn't played by itself. The first to write a tempo sets it for everybody,
+  one with bars of its own before one that only goes along, and the bars before a tune begins go as fast as it does.
+- **One tune, and its chords by ear.** Agents on one request write at the same time, so none can go by what another
+  writes, and asked for the chords of a song that all of them know, each gave others. So when nobody told them who
+  plays what, one has the tune, whole, and every other a pattern in an octave of its own that goes on under it, in notes
+  of a chord it doesn't know: `R2` is its root, `T`, `V` and `S` its third, fifth and seventh, and `X4` all of it. The
+  page finds the chord of each bar in the notes of the tune, as who plays by ear does: the one of its key that has them,
+  changed no more often than they ask for. `[Am]` before the notes of a bar names its chord and is believed. The tune is
+  waited for up to 10 seconds. Past that the others play, and it comes in whole at the next bar. What the agents' own
+  instructions or the request give them to play goes before all this.
 - **No stop between two requests.** What a later request brings begins as the last bar before it ends, and a new tempo
-  counts from the next bar on. Nobody waits for the music to end, and it goes on after its agents have answered.
+  counts from the next bar on. So does what an agent is asked while it is still at work, from when it reads that. Nobody
+  waits for the music to end, and it goes on after its agents have answered.
 - **What is an instrument.** A row of tall controls called C D E F G A B with a whole octave of them, which no list of
   letters has. Black keys go by where they stand, whatever they are called. The octave is the one in the names, or 4 in
   the middle of the row. Only a page that has one tells its agents how to play it.
@@ -304,6 +316,9 @@ doesn't make it jump. What several agents set as one is shown by one of them.
   model and was in our own waits.
 - **Doing the first moves in the extension**, outside a run: every action goes through the Tool Gateway.
 - **The smallest model without thinking**: it began in under a second, and only the drums it wrote were right.
+- **A song's chords from each agent's memory**: with five that play together, two keys a semitone apart sounded for 26%
+  of the time with no word on who plays what, and for 17% with the chords recalled. By the tune's own chords it was
+  between 0 and 3%.
 - **Warming the model's cache while the person types**: it costs on every message begun, sent or not.
 - **A lock on the tab, or a tab each**: behind a lock the agents wait for one another. In tabs of their own they don't
   see each other's work, and the person sees none of it.
