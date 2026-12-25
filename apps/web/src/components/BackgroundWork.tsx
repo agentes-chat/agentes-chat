@@ -22,16 +22,25 @@ import {
   inWorkThread,
   type WorkTone,
   workDestination,
-  workIsOver,
   workLine,
   workPlanProgress,
   workThreadAction,
-  workWaitsOnPerson,
 } from "@agenteschat/client/lib/long-work";
 import { can } from "@agenteschat/client/lib/permissions";
 import { type RoutineRunRef, routineRunLine, routineRunsOf } from "@agenteschat/client/lib/routine-run-line";
 import { isRunAtWork } from "@agenteschat/client/lib/routine-view";
 import { talkStateOfWork } from "@agenteschat/client/lib/talk-line";
+import {
+  jobQuestion,
+  jobSaid,
+  jobTitle,
+  jobWay,
+  routineRunTime,
+  taskSaid,
+  taskWay,
+  waitsOnReader,
+  workTime,
+} from "@agenteschat/client/lib/task-line";
 import { workNow } from "@agenteschat/client/lib/work";
 import {
   Button,
@@ -102,16 +111,7 @@ function useWorkLineOf(current: WorkView | null) {
       inUpdatesThread,
     };
     const view = workLine(t, work, context);
-    /** How long it took, or since when it goes and at which step of its plan. A failure says why instead. */
-    const time = workIsOver(work)
-      ? work.status !== "failed" && view.text
-      : [
-          t("issues.work.started", { when: timeAgo(t, work.startedAt, now.getTime()) }),
-          work.planStep && t("work.handed.step", work.planStep),
-        ]
-          .filter(Boolean)
-          .map((fact) => upperFirst(fact as string, i18n.language))
-          .join(" · ");
+    const time = workTime(t, work, view.text, now.getTime(), i18n.language);
     const runId = view.stop?.runId;
     const stopButton = runId && (
       <StopTaskButton
@@ -274,8 +274,6 @@ function AnchorLine({
   const inTask = useContext(InTaskConversation);
   const inPlace = useInPlace();
   const state = handed();
-  const destination = workDestination(work, inThread);
-  const here = !view.threadId || inThread;
   const movedAway = !inThread && inWorkThread(work);
   const destinationChange =
     !readOnly && actions?.canMoveWork && (inThread ? actions.openMain : actions.openThread)
@@ -293,51 +291,41 @@ function AnchorLine({
       toast.show(errorText(t, error), "error");
     }
   };
-  // An inline question already has its full card in this conversation. Keep just one copy of the question.
-  const question = movedAway || (here && destination.pending) ? null : (view.question?.text ?? null);
+  const question = jobQuestion(work, view, inThread);
   // At work: what it does now, from its run as this app hears it, in place of its last update (ADR 0121).
   const working = work.status === "live" && work.state === "working";
   const run = useStreams((s) => (working ? workRunOf(s, work.runId) : undefined));
   const steps = working && !movedAway ? workNow(t, run, i18n.language) : null;
   // The work's thread is its task's conversation too: with a task, it opens in the task, where all of it is.
   const task = useIssue(org.id, view.task?.number ?? 0, Boolean(view.task && view.threadId && !inThread));
-  const openTalk = () => {
-    const threadId = view.threadId as string;
-    const at = destination.pending ?? undefined;
+  const openTalk = (threadId: string, at: string | undefined) => {
     if (inPlace && view.task && task.data?.conversation?.rootId === threadId) inPlace.issue(view.task.number, { at });
     else actions?.openThread?.(threadId, at);
   };
-  const seeResult = () => {
-    const id = view.result?.messageId;
-    if (!id) return;
+  const seeResult = (id: string) => {
     if (work.homeThreadId && !inThread) actions?.openThread?.(work.homeThreadId, id);
     else actions?.jumpTo?.(id);
   };
-  const talksAway =
-    !inThread &&
-    view.threadId &&
-    (movedAway ? !workIsOver(work) : !threaded || workWaitsOnPerson(work)) &&
-    actions?.openThread;
-  // One way in: the result, else what waits, else the conversation it goes on in, else the task it stands for.
-  const way = view.result ? (
-    <WayIn onClick={seeResult}>{view.result.label}</WayIn>
-  ) : here && destination.pending && actions?.jumpTo ? (
-    <span className="task-line__ask">
-      <WayIn onClick={() => actions.jumpTo?.(destination.pending as string)}>{t(destination.label)}</WayIn>
-    </span>
-  ) : talksAway ? (
-    <WayIn onClick={openTalk}>{t("work.openConversation")}</WayIn>
-  ) : (
-    view.task && !inTask && <OpenTask number={view.task.number} label={t("chat.issueWork.view")} />
-  );
-  // What it last said in a thread the person hasn't opened. Its report is a message right here, unless it moved there.
-  const away = Boolean(view.threadId) && !inThread && !question && !steps;
-  const said = !away ? null : !workIsOver(work) ? work.lastUpdate : movedAway ? resultSaid(work) : null;
+  const leads = jobWay(work, view, { inThread, threaded });
+  const way =
+    leads?.kind === "result" ? (
+      <WayIn onClick={() => seeResult(leads.messageId)}>{leads.label}</WayIn>
+    ) : leads?.kind === "pending" && actions?.jumpTo ? (
+      <span className="task-line__ask">
+        <WayIn onClick={() => actions.jumpTo?.(leads.messageId)}>{t(leads.label)}</WayIn>
+      </span>
+    ) : leads?.kind === "talk" && actions?.openThread ? (
+      <WayIn onClick={() => openTalk(leads.threadId, leads.messageId ?? undefined)}>{t(leads.label)}</WayIn>
+    ) : (
+      view.task && !inTask && <OpenTask number={view.task.number} label={t("chat.issueWork.view")} />
+    );
+  // What it last said in a thread the person hasn't opened.
+  const said = question || steps ? null : jobSaid(work, inThread);
   return (
     <div className="task-lines work-slot">
       <TaskLineRow
         number={view.task?.number}
-        title={((view.task || work.threadId === work.homeThreadId) && work.title) || t("work.working")}
+        title={jobTitle(t, work)}
         tone={state.tone}
         asks={waitsOnReader(work, me.user.id)}
         state={upperFirst(state.state, i18n.language)}
@@ -370,9 +358,6 @@ function AnchorLine({
   );
 }
 
-/** It waits for an answer or an approval the reader gives, the only wait that has a colour. */
-const waitsOnReader = (work: WorkView, meId: string) => talkStateOfWork(work, meId)?.tone === "waiting";
-
 /**
  * A long work's live line: what it does now, changed in place as it goes, never a new message. With steps behind it,
  * the line opens them under it, newest first.
@@ -403,9 +388,6 @@ function WorkSteps({ now, recent }: { now: string | null; recent: string[] }) {
     </>
   );
 }
-
-/** What a work ended with, as something its agent said. */
-const resultSaid = (work: WorkView) => work.result && { text: work.result.text, at: work.finishedAt ?? work.startedAt };
 
 /** A state's mark, in front of its word on the line's chip. */
 const TONE_ICON: Record<Exclude<WorkTone, "working">, IconName> = {
@@ -596,16 +578,8 @@ export function TaskLine({
   }
   const { view, handed, stopButton, time } = lineOf(work);
   const state = handed();
-  const over = workIsOver(work);
-  const said = over ? resultSaid(work) : work.lastUpdate;
-  const { pending, messageId } = workDestination(work);
-  const threadId = over ? work.homeThreadId : work.threadId;
-  const target = view.result?.messageId ?? pending;
-  // Work that goes on in another conversation opens there: nothing of it is in the task's own. So does what a work in
-  // the main timeline asked or answered there: the task's conversation is the thread under its card.
-  const inTask = conversationIsWork(issue) && (!target || threadId === issue.conversation?.rootId);
-  const elsewhere = inTask ? null : { channelId: work.channelId, threadId };
-  const at = target ?? (elsewhere ? messageId : null);
+  const said = taskSaid(work);
+  const leads = taskWay(issue, work, view.result?.messageId);
   return (
     <TaskLineRow
       number={number}
@@ -617,8 +591,8 @@ export function TaskLine({
       way={
         <OpenTask
           number={number}
-          elsewhere={elsewhere}
-          at={at ?? undefined}
+          elsewhere={leads.inTask ? null : leads}
+          at={leads.at ?? undefined}
           label={view.result?.label ?? t("work.openConversation")}
         />
       }
@@ -693,15 +667,7 @@ function RoutineRunLine({ routineRef, channelId }: { routineRef: RoutineRunRef; 
   const now = useNow(atWork, 30_000);
   if (!routine || !run) return null;
   const line = routineRunLine(t, run, now, (id) => dir.memberById.get(id)?.name ?? null);
-  // A length of time alone doesn't say of what, so it is said as a task's is.
-  const [took] = line.facts;
-  const time = !took
-    ? null
-    : line.atWork
-      ? upperFirst(t("issues.work.started", { when: timeAgo(t, run.at, now) }), i18n.language)
-      : run.status === "reported"
-        ? t("work.line.done", { duration: took })
-        : line.facts.join(" · ");
+  const time = routineRunTime(t, run, line, now, i18n.language);
   const result = line.result;
   const seeResult = () => {
     if (!result) return;

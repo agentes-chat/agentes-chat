@@ -21795,9 +21795,7 @@
       "asked": "你请求了任务",
       "askedBy": "{{name}} 请求了任务",
       "view": "查看任务",
-      "taken": "{{name}} 接手了任务",
-      "agent": "与 {{name}}",
-      "chipLabel": "打开任务 #{{number}} 的对话，{{title}}"
+      "agent": "与 {{name}}"
     },
     "body": {
       "autonomy_proposal": {

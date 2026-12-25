@@ -339,9 +339,6 @@
   "chat": {
     "followUpCancelTitle": "{{name}}の{{when}}のフォローアップをキャンセルしますか？",
     "someone": "誰か",
-    "handedTo": "{{name}}に引き継ぎ",
-    "handedTo_female": "{{name}}に引き継ぎ",
-    "inBackground": "バックグラウンドで作業中",
     "messageTo": "{{name}}にメッセージ",
     "messageIn": "{{channel}}にメッセージ",
     "reply": "返信",

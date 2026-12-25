@@ -24,10 +24,9 @@ import { choiceAnsweredBelow } from "@agenteschat/client/lib/choices";
 import type { ConsultPairItem } from "@agenteschat/client/lib/consult-group";
 import { agentsByAnyHandle } from "@agenteschat/client/lib/directory";
 import { capitalize } from "@agenteschat/client/lib/format";
-import { agentGrammar } from "@agenteschat/client/lib/grammar";
 import { loneIdRef, splitIdRefs } from "@agenteschat/client/lib/id-refs";
 import { issueWorkOf } from "@agenteschat/client/lib/issues";
-import { replyToWorkHere, type WorkLineView } from "@agenteschat/client/lib/long-work";
+import { replyToWorkHere } from "@agenteschat/client/lib/long-work";
 import { detailsAt, indentOf, MENTION, nestLevel, type TableAlign, tableAt } from "@agenteschat/client/lib/markdown";
 import { messageMediaOf } from "@agenteschat/client/lib/media";
 import {
@@ -59,9 +58,10 @@ import { space } from "@agenteschat/tokens";
 import { type AgentColorName, gradientOf, mentionTone, mixHex } from "@agenteschat/ui/agent/engine";
 import { WALLPAPER_LIFT } from "@agenteschat/ui/sky/wallpaper";
 import type { TFunction } from "i18next";
+import { lettersOf } from "@/ui/button-sizes";
 import { PAGE_X } from "@/ui/page";
 import type { AppColors, Scheme } from "@/ui/palette";
-import { CONTENT_MAX_SCALE } from "@/ui/type-scale";
+import { CHROME_MAX_SCALE, CONTENT_MAX_SCALE } from "@/ui/type-scale";
 import { type AppHref, chatHref } from "../links/logic";
 import { agentLook, previewOf } from "../shared/logic";
 import type { AskKind, AwayAsk } from "./ask-store";
@@ -312,23 +312,20 @@ export const chatTitleOf = (text: ChatText, page = false) => ({
   fontSize: text.fontSize,
   lineHeight: text.lineHeight - (page ? 3 : 2),
 });
-/** Keep the Stop target inside the card and centre it on the first line, even when the title wraps. */
-export function workCardTop(lineHeight: number, pad: number, target: number) {
-  const middle = Math.max(target / 2, pad + lineHeight / 2);
-  return { title: middle - lineHeight / 2, stop: middle - target / 2 };
-}
-
-/** A pending card here already asks the question. A hand-off has its own state and facts. */
-export function workBubbleText(
-  t: TFunction,
-  work: Pick<WorkView, "threadId" | "homeThreadId" | "title">,
-  view: Pick<WorkLineView, "question" | "update">,
-  { handedTo, pendingHere }: { handedTo: string | null; pendingHere: boolean },
-) {
-  if (handedTo !== null) return { title: t("mobile.chat.handedTo", agentGrammar(handedTo)), detail: null };
-  const title = (work.threadId === work.homeThreadId && work.title) || t("mobile.chat.inBackground");
-  const text = pendingHere ? null : (view.question?.text ?? view.update);
-  return { title, detail: text ? { text, asks: Boolean(view.question) } : null };
+/** A task's row in a conversation (`TaskRow`): as wide as the message, up to this, and what stands beside its title. */
+export const TASK_ROW = { max: 480, face: 20, chevron: 14 } as const;
+/** The least room a closed row leaves its title: the number and the start of a word. */
+const TASK_TITLE_MIN = 72;
+/**
+ * Whether a closed row puts who has it and how it stands under its title: where the state's words leave the title too
+ * little of the line (a long state on a small phone or in large text). By letters, so the row has its height at once.
+ * `room`: between its card's edges.
+ */
+export function taskRowStacks(row: { room: number; fontScale: number; state: string; face: boolean }) {
+  const words = lettersOf(row.state) * 6.6 * Math.min(row.fontScale, CHROME_MAX_SCALE);
+  const beside =
+    TASK_ROW.chevron + space[2] + (row.state ? words + 20 + space[2] : 0) + (row.face ? TASK_ROW.face + space[2] : 0);
+  return row.room - beside < TASK_TITLE_MIN * row.fontScale;
 }
 
 /** A heading in a message: two points over its words, on their line and one point more; on a page three, as a title. */

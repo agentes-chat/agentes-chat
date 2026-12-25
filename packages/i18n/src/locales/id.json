@@ -21774,9 +21774,7 @@
       "asked": "Kamu meminta tugas",
       "askedBy": "{{name}} meminta tugas",
       "view": "Lihat tugas",
-      "taken": "{{name}} mengambil tugas",
-      "agent": "Bersama {{name}}",
-      "chipLabel": "Buka percakapan tugas #{{number}}, {{title}}"
+      "agent": "Bersama {{name}}"
     },
     "body": {
       "autonomy_proposal": {

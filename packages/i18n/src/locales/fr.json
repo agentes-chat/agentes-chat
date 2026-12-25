@@ -23168,9 +23168,7 @@
       "asked": "Vous avez demandé la tâche",
       "askedBy": "{{name}} a demandé la tâche",
       "view": "Voir la tâche",
-      "taken": "{{name}} a pris la tâche",
-      "agent": "Avec {{name}}",
-      "chipLabel": "Ouvrir la conversation de la tâche #{{number}}, {{title}}"
+      "agent": "Avec {{name}}"
     },
     "body": {
       "autonomy_proposal": {

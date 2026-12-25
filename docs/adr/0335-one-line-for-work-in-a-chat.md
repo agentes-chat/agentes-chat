@@ -5,7 +5,8 @@
 - Amends [0121](0121-long-work-takes-itself-home.md) (what a job's progress card shows, and its way in),
   [0137](0137-the-teams-right-hand.md) (the tasks handed on under a reply) and [0145](0145-task-conversations.md) (the
   line a taken task leaves in the chat)
-- Code: web `apps/web/src/components/BackgroundWork.tsx`, `IssueWork.tsx`, `Fold.tsx` and `InPlace.tsx`
+- Code: web `apps/web/src/components/BackgroundWork.tsx`, `IssueWork.tsx`, `Fold.tsx` and `InPlace.tsx`; phone
+  `apps/mobile/src/features/chat/TaskRow.tsx`, `WorkLine.tsx` and `issue-work.tsx`
 
 ## Context
 
@@ -47,4 +48,8 @@ Each is small. Together they ask a person to learn how the app stores work befor
   anything.
 - Several tasks handed on at once take the height their chips did. A job takes less than its card did.
 - What an agent last said, and what it asks, takes one press.
-- The phone's cards take the button's new name and keep their layout: the line is still to follow there.
+- What a line says and where its way in leads are the same functions on the web and the phone
+  (`packages/client/src/lib/task-line.ts`).
+- On the phone the way in opens the conversation itself, since a task has no dialog there. Where a long state would leave
+  the title no words, that line takes two: the title, then who has it and the state. Where updates are posted stays in the
+  held message's menu.

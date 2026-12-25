@@ -24374,16 +24374,13 @@ export const en = {
       general2: "Summarize what happened today",
       general3: "Help me plan the week?",
     },
-    /** "Ask Ada to implement": the card at the root of the work thread in the DM, and the line where the issue came from. */
+    /** "Ask Ada to implement": the card at the root of the work thread in the DM. */
     issueWork: {
       label: "Requested task",
       asked: "You asked for task",
       askedBy: "{{name}} asked for task",
       view: "View task",
-      taken: "{{name}} took task",
       agent: "With {{name}}",
-      /** A task the right hand handed on, as a chip under its reply: it opens the task's conversation. */
-      chipLabel: "Open the conversation of task #{{number}}, {{title}}",
     },
     body: {
       /** The autonomy brakes (ADR 0131): an agent asks before costly work nobody asked for, the noise digest, a loop stop. */

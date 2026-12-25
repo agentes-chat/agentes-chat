@@ -2,23 +2,22 @@ import { type Message, useIssue } from "@agenteschat/client";
 import { type HandedTask, type IssueWorkRef, issueTakenOf } from "@agenteschat/client/lib/issues";
 import { viewRefsOf } from "@agenteschat/client/lib/surface-view";
 import { breaksAfterSlashes } from "@agenteschat/client/lib/text";
-import { memo } from "react";
+import { memo, useMemo } from "react";
 import { useTranslation } from "react-i18next";
 import { StyleSheet, View } from "react-native";
-import { Disclosure, EventPill, Icon, type IconName, LineIcon, MESSAGE_CARD_X, PressScale, Text, TOUCH } from "@/ui";
+import { Disclosure, Icon, type IconName, LineIcon, MESSAGE_CARD_X, PressScale, Text, TOUCH, useTheme } from "@/ui";
 import { router } from "@/ui/navigation";
+import { SPACE } from "@/ui/rhythm";
 import { openComputer } from "../computer/AgentComputerRow";
-import { issueState } from "../issues/logic";
 import { StateChip } from "../issues/parts";
-import { chatHref } from "../links/logic";
-import { AgentFace } from "../shared/Face";
-import { useColors, useOrgId, useWhen } from "../shared/hooks";
+import { BubblePartContext } from "../shared/bubble-part";
+import { useColors, useOrgId } from "../shared/hooks";
 import { useSurface } from "../shared/parts";
-import { usePresenceOf } from "../status/hooks";
 import { useWatchableComputer } from "./DmComputerButton";
-import { eventRowFrame } from "./logic";
-import { useCardTop, useMessageCardFrame } from "./look";
+import { incomingFill } from "./logic";
+import { liftedEdge, plateInset, RowPartContext, useCardTop, useMessageCardFrame, useRowLook } from "./look";
 import { useRowDirectory, useRowMeId } from "./row-data";
+import { TaskLine } from "./WorkLine";
 
 /**
  * "Ask Ada to implement" (as on the web): the root of the work thread in the
@@ -68,81 +67,53 @@ export function IssueWorkCard({ work, authorId }: { work: IssueWorkRef; authorId
   );
 }
 
-/** Where the issue came from: one event pill, "Ada took task #24 · its title", the issue a tap on it away. */
+/**
+ * Under the message a task came from: the task's row, live here until it is done. It stands on its own among the
+ * messages, on their column, in what their own cards are drawn in: in bubbles, someone else's bubble.
+ */
 export const IssueTakenLine = memo(function IssueTakenLine({ message, gap }: { message: Message; gap: number }) {
-  const { t } = useTranslation();
-  const dir = useRowDirectory();
-  const when = useWhen();
+  const look = useRowLook();
+  const { colors, scheme } = useTheme();
+  const { wallpaper } = look;
+  const bubbled = look.style === "bubbles";
+  const part = useMemo(
+    () =>
+      bubbled ? { fill: incomingFill(colors, scheme, wallpaper), edge: wallpaper ? liftedEdge(scheme) : null } : null,
+    [bubbled, colors, scheme, wallpaper],
+  );
   const taken = issueTakenOf(message.meta);
   if (!taken) return null;
-  const name = dir.nameOf(message.author);
+  const author = message.author.type === "agent" ? message.author.id : null;
   return (
-    <View style={eventRowFrame(gap)}>
-      <EventPill mark="issue" time={when.time(message.createdAt)}>
-        {t("chat.issueWork.taken", { name })}{" "}
-        <Text
-          variant="small"
-          tone="ink2"
-          style={styles.bold}
-          onPress={() => router.push(`/issues/${taken.number}`)}
-          accessibilityRole="link"
-          suppressHighlighting
-        >
-          #{taken.number} · {taken.title}
-        </Text>
-      </EventPill>
+    <View style={[plateInset(look), { marginTop: gap }]}>
+      <BubblePartContext.Provider value={part}>
+        <RowPartContext.Provider value={0}>
+          <TaskLine {...taken} agentId={taken.agentId ?? author} keep={message.id} />
+        </RowPartContext.Provider>
+      </BubblePartContext.Provider>
     </View>
   );
 });
 
 /**
- * The tasks the right hand handed on in this reply (ADR 0137 §13), as on the web: one row each, "#42 Campanha de
- * Natal", its agent and its live state. A tap opens the task's conversation, where the work happens. `tasks`: the
- * reply's, but those a hand-off card here follows (`chippedTasksOf`).
+ * The tasks the right hand handed on in this reply (ADR 0137 §13), a live row each, as on the web. `tasks`: the reply's,
+ * but those a hand-off card here follows (`chippedTasksOf`).
  */
-export function HandedTaskChips({ tasks }: { tasks: readonly HandedTask[] }) {
-  if (tasks.length === 0) return null;
+export function HandedTaskRows({ messageId, tasks }: { messageId: string; tasks: readonly HandedTask[] }) {
+  const cardTop = useCardTop();
   return (
-    <View style={styles.chips}>
+    <View style={[styles.tasks, cardTop]}>
       {tasks.map((task) => (
-        <HandedTaskChip key={task.issueId} task={task} />
+        <TaskLine
+          key={task.issueId}
+          issueId={task.issueId}
+          number={task.number}
+          title={task.title}
+          agentId={task.agentId}
+          keep={messageId}
+        />
       ))}
     </View>
-  );
-}
-
-function HandedTaskChip({ task }: { task: HandedTask }) {
-  const { t } = useTranslation();
-  const c = useColors();
-  const surface = useSurface();
-  const orgId = useOrgId();
-  const dir = useRowDirectory();
-  const issue = useIssue(orgId, task.number);
-  const current = issue.data?.id === task.issueId ? issue.data : null;
-  const agent = dir.agentById.get(task.agentId);
-  // A chip's face lives only while its agent works: still, it costs nothing as the conversation scrolls.
-  const working = usePresenceOf().agent(task.agentId)?.presence === "working";
-  const running = current ? issueState(current) === "running" : false;
-  const title = current?.title ?? task.title;
-  return (
-    <PressScale
-      onPress={() => router.push(chatHref(task.channelId, task.rootId))}
-      accessibilityRole="button"
-      accessibilityLabel={t("chat.issueWork.chipLabel", { number: task.number, title })}
-      // As wide as its words: the press area keeps the chip's size.
-      fill={false}
-      style={[styles.chipBox, surface]}
-      contentStyle={styles.chip}
-    >
-      <Icon name="issue" size={14} color={c.ink2} />
-      {/* A chip as wide as its words: they shrink at the column's edge (a flex: 1 here collapsed them to nothing). */}
-      <Text variant="small" tone="ink" style={[styles.fit, styles.bold]} numberOfLines={1}>
-        #{task.number} {title}
-      </Text>
-      {/* Its agent's face, in its aura while the task works: the chip beside it says it in words (ADR 0084 §26). */}
-      {agent ? <AgentFace agentId={agent.id} size={18} live={working} mode={running ? "run" : "idle"} /> : null}
-      {current ? <StateChip issue={current} face={!agent} /> : null}
-    </PressScale>
   );
 }
 
@@ -222,6 +193,8 @@ function ViewChip({ icon, title, onPress }: { icon: IconName; title: string; onP
 }
 
 const styles = StyleSheet.create({
+  // One width, so their states end on one edge, a step apart.
+  tasks: { gap: SPACE[1] },
   // One width for the message's buttons, 8 apart, as every card in a message (sized to their words they read ragged).
   chips: { gap: 8, marginTop: 6 },
   // A chip: its box (the color, the corner) and its one row of words, a finger's 44 tall.

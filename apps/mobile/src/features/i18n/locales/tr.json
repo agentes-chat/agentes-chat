@@ -347,9 +347,6 @@
   "chat": {
     "followUpCancelTitle": "{{name}} adlı ajanın {{when}} takibi iptal edilsin mi?",
     "someone": "Biri",
-    "handedTo": "{{name}} adlı ajana devredildi",
-    "handedTo_female": "{{name}} adlı ajana devredildi",
-    "inBackground": "Arka planda",
     "messageTo": "{{name}} kişisine mesaj",
     "messageIn": "{{channel}} kanalına mesaj",
     "reply": "Yanıtla",

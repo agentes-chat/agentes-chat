@@ -86,6 +86,7 @@ import { prepareRows } from "../row-text";
 import {
   afterLayout,
   appendedKeys,
+  BAND_GAP,
   clampedOpeningEnd,
   followAtEnd,
   isFling,
@@ -130,8 +131,6 @@ import {
   WorkLineContext,
 } from "./work-line";
 
-/** A row the list takes to the top of the room (a long reply's start, the "Novas" line) sits this far under the bar. */
-const BAND_GAP = 8;
 /** The row above the oldest loaded message while older ones exist: one height whether it waits, loads or is empty. */
 const OLDER_ROW = 44;
 /** A time line's extra air above and under it (bubbles: "Today 15:35"). */

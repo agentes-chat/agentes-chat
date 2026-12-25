@@ -23812,9 +23812,7 @@
       "asked": "Вы попросили задачу",
       "askedBy": "{{name}} просит задачу",
       "view": "Открыть задачу",
-      "taken": "{{name}} взял задачу",
-      "agent": "У {{name}}",
-      "chipLabel": "Открыть разговор задачи #{{number}}, {{title}}"
+      "agent": "У {{name}}"
     },
     "body": {
       "autonomy_proposal": {

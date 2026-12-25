@@ -347,9 +347,6 @@
   "chat": {
     "followUpCancelTitle": "Die Rückmeldung von {{name}} {{when}} abbrechen?",
     "someone": "Jemand",
-    "handedTo": "Übergeben an {{name}}",
-    "handedTo_female": "Übergeben an {{name}}",
-    "inBackground": "Im Hintergrund",
     "messageTo": "Nachricht an {{name}}",
     "messageIn": "Nachricht in {{channel}}",
     "reply": "Antworten",

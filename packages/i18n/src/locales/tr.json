@@ -22387,9 +22387,7 @@
       "asked": "Şu görevi istediniz",
       "askedBy": "{{name}} şu görevi istedi",
       "view": "Görevi gör",
-      "taken": "{{name}} şu görevi aldı",
-      "agent": "{{name}} ile",
-      "chipLabel": "#{{number}} görevinin sohbetini aç, {{title}}"
+      "agent": "{{name}} ile"
     },
     "body": {
       "autonomy_proposal": {

@@ -339,9 +339,6 @@
   "chat": {
     "followUpCancelTitle": "{{name}}의 {{when}} 후속 확인을 취소할까요?",
     "someone": "누군가",
-    "handedTo": "{{name}}에게 넘김",
-    "handedTo_female": "{{name}}에게 넘김",
-    "inBackground": "백그라운드에서",
     "messageTo": "{{name}}에게 메시지 보내기",
     "messageIn": "{{channel}}에 메시지 보내기",
     "reply": "답장",

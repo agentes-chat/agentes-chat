@@ -807,13 +807,6 @@
   "chat.someone": {
     "value": "Someone"
   },
-  "chat.handedTo": {
-    "value": "Handed to {{name}}",
-    "female": "Handed to {{name}}"
-  },
-  "chat.inBackground": {
-    "value": "In the background"
-  },
   "chat.messageTo": {
     "value": "Message {{name}}"
   },

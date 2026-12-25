@@ -355,9 +355,6 @@
   "chat": {
     "followUpCancelTitle": "Annuler le suivi de {{name}} {{when}} ?",
     "someone": "Quelqu'un",
-    "handedTo": "Confié à {{name}}",
-    "handedTo_female": "Confié à {{name}}",
-    "inBackground": "En arrière-plan",
     "messageTo": "Message à {{name}}",
     "messageIn": "Message dans {{channel}}",
     "reply": "Répondre",

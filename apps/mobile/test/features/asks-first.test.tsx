@@ -123,6 +123,8 @@ interface Ask {
   ui: ReactNode;
   seed?: (state: FakeState) => void;
   server?: (api: ApiClient) => void;
+  /** What is pressed first to have it in reach, once. */
+  open?: string;
   /** What is pressed, one after the other, to be asked. */
   press: (string | RegExp)[];
   title: string;
@@ -287,10 +289,11 @@ const ASKS: [string, Ask][] = [
     },
   ],
   [
-    "stopping work from its card in a message",
+    "stopping work from its row in a message",
     {
       ...stop,
       ui: inMessage(longWork({ agentId: ADA_ID, channelId: ENG_ID })),
+      open: "Move the reminders",
       press: ["Stop"],
       title: "Stop “Move the reminders”?",
     },
@@ -340,6 +343,7 @@ test.each(ASKS)("%s asks first, and sends nothing until agreed", async (_, ask) 
       Object.assign(api, { [area]: { ...part, [method]: send } });
     },
   });
+  if (ask.open) await press(ask.open);
   for (const name of ask.press) await press(name);
   expect(on().getByRole("alertdialog").getAttribute("aria-label")).toBe(ask.title);
   await press(ask.keep ?? "Cancel");
