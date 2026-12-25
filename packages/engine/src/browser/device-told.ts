@@ -1,13 +1,13 @@
 import type { PlanStep } from "@agenteschat/adapters/browser-device";
-import { readScript, saidTo } from "@agenteschat/adapters/browser-script";
+import { readScript, saidTo, saidToAll } from "@agenteschat/adapters/browser-script";
 import { and, desc, eq, inArray, schema, sql } from "@agenteschat/db";
 import type { ToolContext } from "../tools/types";
 import { sharedRequest } from "./device-parts";
 import { PERSONAL_BROWSER } from "./types";
 
 /**
- * What agents of one request tell each other by name (ADR 0335 §7), as in `say Bia: the G4 at step 25 covers mine`. A
- * colleague hears it with the answer to its next call. One about to end has no next call: it hears it as it ends. And
+ * What agents of one request tell each other by name (ADR 0335 §7), as in `say Bia: the G4 at step 25 covers mine`, or
+ * all at once, as in `say Team: the cut is in`. A colleague hears it with the answer to its next call. One about to end has no next call: it hears it as it ends. And
  * whoever speaks to one that ended already is told so, since nobody else will do what it asks.
  */
 const { agentRuns, agentRunSteps: steps, agents, messages } = schema;
@@ -57,7 +57,9 @@ export async function toldMeanwhile(run: Run): Promise<string> {
     )
     .orderBy(steps.id);
   const told = theirs.flatMap(({ name, script }) =>
-    saidIn(readScript(script).steps).flatMap((words) => (saidTo(last.name, words) ? [{ name, words }] : [])),
+    saidIn(readScript(script).steps).flatMap((words) =>
+      saidTo(last.name, words) || saidToAll(words) ? [{ name, words }] : [],
+    ),
   );
   if (!told.length) return "";
   const heard = await db

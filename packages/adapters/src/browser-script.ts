@@ -277,9 +277,16 @@ export function readScript(text: string, open = false): BrowserScript {
 }
 
 const wordsIn = (text: string): string[] => text.toLowerCase().match(/[\p{L}\p{N}]+/gu) ?? [];
-/** Whether words said are for whoever has this name: “Bia: …”, “Bia, …”, “Bia e Nina: …”. */
+/** Whom words said begin with: “Bia: …”, “Bia, …”, “Bia e Nina: …”, “Todos: …”. */
+const leadOf = (said: string) => wordsIn((/^[^:]{1,60}:/.exec(said) ?? /^[^,.!?]{1,40}[,.!?]/.exec(said) ?? [""])[0]);
+/** Whether words said are for whoever has this name. */
 export function saidTo(name: string, said: string): boolean {
-  const [lead = ""] = /^[^:]{1,60}:/.exec(said) ?? /^[^,.!?]{1,40}[,.!?]/.exec(said) ?? [];
   const [first] = wordsIn(name);
-  return !!first && wordsIn(lead).includes(first);
+  return !!first && leadOf(said).includes(first);
 }
+/** “Time: 2:01” is no word to a team. */
+const EVERYONE =
+  /^(?:(?:hey|hi|ok|oi|gente|a|to) )?(?:all|everyone|everybody|team|todos|todas|todo mundo|pessoal|equipe|galera|gente|equipo|time)$/;
+/** Whether they are for everybody at work there. */
+export const saidToAll = (said: string): boolean =>
+  EVERYONE.test(leadOf(said).join(" ")) && !/^time\s*[:,]?\s*\d/i.test(said);

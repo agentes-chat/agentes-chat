@@ -20,7 +20,7 @@ import {
   scriptLines,
   stepCommand,
 } from "@agenteschat/adapters/browser-device";
-import { control, type Spot, saidTo, spotIn } from "@agenteschat/adapters/browser-script";
+import { control, type Spot, saidTo, saidToAll, spotIn } from "@agenteschat/adapters/browser-script";
 import type { Point } from "./drag";
 import { pageFace } from "./face";
 import type { Behind, Coming, PageResult, PageTask } from "./page";
@@ -671,7 +671,9 @@ export class Tabs {
         const run = log.at(-1)?.run;
         const now = log.filter((one) => one.run === run);
         const made = now.findIndex(({ said }) => !said);
-        return run && made >= 0 && now.slice(made).some(({ said }) => said && saidTo(me.name, said))
+        return run &&
+          made >= 0 &&
+          now.slice(made).some(({ said }) => said && (saidTo(me.name, said) || saidToAll(said)))
           ? [{ by, run }]
           : [];
       });

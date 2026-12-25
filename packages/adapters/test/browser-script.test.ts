@@ -1,6 +1,6 @@
 import { expect, test } from "bun:test";
 import { badStep, spelledOut } from "../src/browser-device";
-import { readScript, scriptOf, spotIn } from "../src/browser-script";
+import { readScript, saidTo, saidToAll, scriptOf, spotIn } from "../src/browser-script";
 
 const steps = (text: string) => readScript(text).steps;
 
@@ -166,4 +166,14 @@ say The chorus starts in pattern B
     expect(now.steps).toEqual(all.steps.slice(0, now.steps.length));
     expect(spelledOut(now.steps)).toEqual(spelledOut(all.steps).slice(0, spelledOut(now.steps).length));
   }
+});
+
+test("words are for whom they begin with: a colleague, several, or everybody", () => {
+  expect(saidTo("Bia Costa", "Bia: o corte está pronto")).toBe(true);
+  expect(saidTo("Nina", "Bia e Nina, podem entrar")).toBe(true);
+  expect(saidTo("Nina", "a cor da Nina ficou ótima")).toBe(false);
+  for (const words of ["Todos: corte pronto", "Pessoal, pode entrar", "Team: the cut is in", "Time: corte pronto"])
+    expect(saidToAll(words)).toBe(true);
+  for (const words of ["Bia: corte pronto", "Time: 2:01", "All set with the bass", "corte pronto para todos"])
+    expect(saidToAll(words)).toBe(false);
 });
