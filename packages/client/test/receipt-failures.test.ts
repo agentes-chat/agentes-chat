@@ -334,19 +334,25 @@ test("a failed run's stored text stands as its reason only when it's words, neve
   expect(runErrorWords("OpenCode stopped the turn by itself.")).toBe("OpenCode stopped the turn by itself.");
 });
 
-test("a question's answer deleted or brought back is no news of its run: a done receipt stays done", () => {
+test("a question's card whose answer was deleted or came back is no news of its run: a done receipt stays done", () => {
   const seeded = seedReceipt({}, {
     id: "m1",
     author: { type: "person", id: "u1" },
     mentionedAgentIds: ["ada"],
   } as unknown as Message);
   const done = applyReceiptEvent(seeded, { ...handled, status: "done" });
-  const answered = {
-    type: "question.answered" as const,
-    channelId: "c1",
+  const card = {
+    id: "q1",
     threadId: null,
-    question: { runId: "r1", agentId: "ada", answer: null } as never,
-  };
-  expect(applyReceiptEvent(done, { ...answered, changed: true })).toBe(done);
-  expect(applyReceiptEvent(done, answered)).not.toBe(done);
+    agentRunId: "r1",
+    author: { type: "agent", id: "ada" },
+  } as unknown as Message;
+  const redrawn = {
+    type: "message.created",
+    channelId: "c1",
+    messageId: "q1",
+    threadId: null,
+    agentRunId: null,
+  } as const;
+  expect(applyReceiptEvent(done, { ...redrawn, changed: true, changedMessage: card })).toBe(done);
 });

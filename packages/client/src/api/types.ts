@@ -2431,8 +2431,8 @@ export type ChannelEvent =
       goesOn?: true;
       /**
        * Not a new message: one already there changed in place (a run's line that its provider or its internet is back),
-       * or its writer edited it or brought it back (`changedMessage`). No answer and no end of its run: only the message
-       * redraws.
+       * or its writer edited it or brought it back, or the answer on a question's card was (`changedMessage`). No answer
+       * and no end of its run: only the message redraws.
        */
       changed?: true;
       /**
@@ -2798,8 +2798,6 @@ export type ChannelEvent =
       channelId: string;
       threadId: string | null;
       question: AgentQuestion;
-      /** Its answer was the words of a message that was deleted or brought back since: the card alone changes. */
-      changed?: true;
     }
   /** An agent asked a person for a secret, or the request closed (ADR 0027). */
   | {

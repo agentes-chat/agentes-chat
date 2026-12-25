@@ -6,9 +6,10 @@ import { findMember, personNames, textNames } from "./chat-tools";
 import { asksThroughAsker, askThrough, consultedFor, NO_PERSON_READS } from "./consultations";
 import { isAgentOnlyDm } from "./dms";
 import { ConflictError, ForbiddenError, NotFoundError, ValidationError } from "./errors";
-import { publishChannelEvent } from "./events";
+import { publishChannelEvent, publishMessageCreated } from "./events";
 import { hasQuestionMark } from "./format";
 import type { ResourcefulDeps } from "./hand-off";
+import { getMessage, messageView } from "./messages";
 import { notifyQuestion, resolveQuestionNotifications } from "./notification-producers";
 import { enqueue } from "./outbox";
 import type { ToolDefinition, ToolSource } from "./tools/types";
@@ -424,13 +425,10 @@ export async function rewriteAnswer(
     .returning();
   if (!row) return;
   await syncQuestionMessage(deps.db, row);
-  await publishChannelEvent(deps.pubsub, {
-    type: "question.answered",
-    channelId: row.channelId,
-    threadId: row.threadId,
-    question: questionView(row),
-    changed: true,
-  });
+  // As a message that changed, not as `question.answered`: that one says its run goes on, and it ended long ago.
+  const card = row.messageId ? await getMessage(deps.db, orgId, row.messageId) : null;
+  if (card && deps.pubsub)
+    await publishMessageCreated(deps.pubsub, messageView(card), { changed: true, byWriter: true, activity: false });
 }
 
 /** The agent withdraws its own open question (`withdraw_request`): the card closes and a run waiting on it goes on. */

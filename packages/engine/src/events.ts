@@ -186,9 +186,10 @@ export type ChannelEvent =
        */
       changed?: true;
       /**
-       * With `changed`: a person's message its writer edited or brought back, however old. Never in `message`: an app
-       * from before this puts what comes there in its list, and one older than the list would hide all in between.
-       * Without `message` it reads the list again, as for one too big, which leaves this out too.
+       * With `changed`: a message its writer edited or brought back, or the card of a question whose answer was, however
+       * old. Never in `message`: an app from before this puts what comes there in its list, and one older than the list
+       * would hide all in between. Without `message` it reads the list again, as for one too big, which leaves this out
+       * too.
        */
       changedMessage?: MessageView;
     }
@@ -646,8 +647,6 @@ export type ChannelEvent =
       channelId: string;
       threadId: string | null;
       question: AgentQuestion;
-      /** Its answer was the words of a message that was deleted or brought back since: the card alone changes. */
-      changed?: true;
     }
   /** An agent asked a person for a secret for its computer (ADR 0027), or the request closed. Never the value. */
   | {
@@ -1006,8 +1005,9 @@ export function activityLine(message: MessageView): ActivityLine | null {
 /**
  * `activity: false`: a message changed in place, which the conversation lists don't hear (nothing new to count).
  * `goesOn`: its run posted it and works on (ADR 0112), said on every part of it. `changed`: a run's message changed in
- * place while that run works, or (`byWriter`, in `changedMessage`) a person's its writer edited or brought back, which
- * the apps take for no answer of it and no end. A deleted message is never published here: a late write to its row would put it back on screen.
+ * place while that run works, or (`byWriter`, in `changedMessage`, naming no run) what an edit, a delete or an Undo
+ * changed, which the apps take for no answer of it and no end. A deleted message is never published here: a late write
+ * to its row would put it back on screen.
  */
 export async function publishMessageCreated(
   pubsub: PubSub,
@@ -1026,7 +1026,7 @@ export async function publishMessageCreated(
     messageId: message.id,
     ...(inline && !options.byWriter
       ? { message }
-      : { threadId: message.threadId, agentRunId: message.agentRunId, authorUserId }),
+      : { threadId: message.threadId, agentRunId: options.byWriter ? null : message.agentRunId, authorUserId }),
     ...(inline && options.byWriter ? { changedMessage: message } : {}),
     ...(options.goesOn ? { goesOn: true as const } : {}),
     ...(options.changed ? { changed: true as const } : {}),

@@ -443,7 +443,6 @@ export function applyReceiptEvent(
       // The agent waits for a person: "Theo está esperando uma resposta" (on the message its run answers).
       return setForRun(state, event.question.runId, event.threadId, event.question.agentId, "asking", true);
     case "question.answered":
-      if (event.changed) return state;
       return setForRun(state, event.question.runId, event.threadId, event.question.agentId, "claimed", true);
     case "message.created": {
       const m = event.message;
