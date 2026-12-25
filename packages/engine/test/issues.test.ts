@@ -1188,6 +1188,13 @@ describe("issues", () => {
     await settle(7);
     await leave(task.id);
     expect(await idleSince(task.id)).toBeNull();
+    // What held it is resolved, which closes nothing by itself: it is in review with nobody on it.
+    await setCriterion(deps, owner, f.org.id, task.id, task.criteria[0]?.id ?? "", true);
+    await leave(task.id);
+    expect(await idleSince(task.id)).toBe(day(47));
+    await setCriterion(deps, owner, f.org.id, task.id, task.criteria[0]?.id ?? "", false);
+    await leave(task.id);
+    expect(await idleSince(task.id)).toBeNull();
     // Moved by someone since: nothing of the merge holds it anymore.
     await updateIssue(deps, owner, f.org.id, task.id, { status: "todo" });
     await leave(task.id);
@@ -1202,6 +1209,20 @@ describe("issues", () => {
     expect(await idleSince(other.id)).toBeNull();
   });
 
+  test("another open pull request holds a task a merge left in review, until it is closed too", async () => {
+    const { task, settle, read } = await inReview([7, 8]);
+    await settle(7);
+    await leave(task.id);
+    expect(await idleSince(task.id)).toBeNull();
+    await settle(8, "closed");
+    await leave(task.id);
+    expect((await read()).status).toBe("in_review");
+    expect(await idleSince(task.id)).toBe(day(47));
+    await settle(8, "open");
+    await leave(task.id);
+    expect(await idleSince(task.id)).toBeNull();
+  });
+
   test("idle tasks are counted past the list's cap, in one project or all, and only the ones the person sees", async () => {
     f = await setup();
     const deps = { db: f.db, pubsub: f.pubsub };
@@ -1212,7 +1233,7 @@ describe("issues", () => {
       projectId: project.id,
       audience: { mode: "people", userIds: [f.owner.id] },
     });
-    await leave(mine.id);
+    await leave(mine.id, 90);
     await createIssue(deps, person(f.owner.id), f.org.id, { title: "Fresh" });
     await f.db.insert(schema.issues).values(
       Array.from({ length: 205 }, (_, k) => ({
@@ -1228,6 +1249,9 @@ describe("issues", () => {
     const idle = await listIssues(f.db, person(f.owner.id), f.org.id, { idle: true });
     expect(idle).toHaveLength(206);
     expect(idle.every((i) => i.idleSince)).toBe(true);
+    // Past its own cap too, the longest untouched are the ones it keeps.
+    const [oldest] = await listIssues(f.db, person(f.owner.id), f.org.id, { idle: true, limit: 1 });
+    expect(oldest?.title).toBe("Only mine");
     expect(await countIdleIssues(f.db, f.owner.id, f.org.id)).toBe(206);
     expect(await countIdleIssues(f.db, f.owner.id, f.org.id, project.id)).toBe(1);
     expect(await countIdleIssues(f.db, f.owner.id, f.org.id, "none")).toBe(205);

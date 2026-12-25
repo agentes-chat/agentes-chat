@@ -668,7 +668,8 @@ export const IDLE_AFTER_DAYS = 30;
 /**
  * Nobody touched the open task `alias` for `IDLE_AFTER_DAYS`: no change to it and nothing said in its conversation.
  * One that something holds isn't idle: its work stopped on something, an agent of it at work or stopped halfway (its
- * card says since when), an open sub-task or the task it waits on, or what a merge left open on it.
+ * card says since when), an open sub-task or the task it waits on, or the criterion or the other pull request a merge
+ * left it in review for, while that is still open (`openOnTask`).
  */
 function idleSql(alias: string): SQL {
   const t = sql.raw(alias);
@@ -684,7 +685,8 @@ function idleSql(alias: string): SQL {
       and w.status in ('queued', 'live'))
     and not exists (select 1 from ${issues} o where o.org_id = ${t}.org_id and o.status not in ('done', 'canceled')
       and (o.parent_issue_id = ${t}.id or o.id = ${t}.after_issue_id))
-    and not (${t}.status = 'in_review' and ${heldAtMergeSql(sql`${t}.id`)}))`;
+    and not (${t}.status = 'in_review' and (${t}.criteria @> '[{"done":false}]'
+      or jsonb_path_exists(${t}.pull_requests, '$[*] ? (!exists(@.state))')) and ${heldAtMergeSql(sql`${t}.id`)}))`;
 }
 
 /** Which of these tasks are idle: nothing is asked of the database when none is old enough. */
@@ -1266,7 +1268,7 @@ export async function countIdleIssues(db: Database, userId: string, orgId: strin
   );
 }
 
-/** Issues the actor can see, open first then by most recent update. */
+/** Issues the actor can see, open first then by most recent update; the idle ones by the longest untouched. */
 export async function listIssues(db: Database, actor: IssueActor, orgId: string, filters: IssueFilters = {}) {
   return views(db, (await visibleIssues(db, actor, orgId, filters)).rows, readerOf(actor));
 }
@@ -1330,7 +1332,11 @@ async function visibleIssues(
           : undefined,
       ),
     )
-    .orderBy(sql`${issues.status} in ('done', 'canceled')`, desc(issues.updatedAt), desc(issues.number))
+    .orderBy(
+      sql`${issues.status} in ('done', 'canceled')`,
+      filters.idle ? asc(issues.updatedAt) : desc(issues.updatedAt),
+      desc(issues.number),
+    )
     .limit(limit);
   const more = rows.length === limit;
   if (actor.type === "person") return { rows, more };
