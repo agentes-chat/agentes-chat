@@ -12,7 +12,9 @@ import { AppProvider } from "../src/app";
 import type { Essential } from "../src/control/essentials";
 import type { LocalServerStatus } from "../src/control/local-server";
 import { DesktopStore } from "../src/control/store";
+import { UPDATE_TRY_PREF, type UpdateTry } from "../src/control/version";
 import type { UpdateCheck } from "../src/hooks";
+import { writePref } from "../src/hooks";
 import { createFakeHost, type FakeHost, type HereOptions, layerModeFor, type Scenario } from "../src/host/fake";
 import { type AppLocale, createDesktopI18n } from "../src/i18n";
 import { Advanced } from "../src/layer/settings/Advanced";
@@ -1720,6 +1722,29 @@ describe("App settings › Updates", () => {
         expect(primaries(el)).toEqual(["Download version 9.9.9"]);
       },
     ));
+
+  test("a version this computer refused when the app tried by itself: the way by hand is there with nothing pressed", async () => {
+    const tried = (over: Partial<UpdateTry>) =>
+      writePref(UPDATE_TRY_PREF, { version: "9.9.9", next: Date.now() + 60_000, ...over });
+    const shows = (filled: string) =>
+      pane(
+        "selfhost",
+        <Updates update={update({ latest, available: true })} />,
+        (el) => primaries(el).length > 0,
+        (el) => expect(primaries(el)).toEqual([filled]),
+      );
+    try {
+      tried({ installed: true });
+      await shows("Download version 9.9.9");
+      // Dropped before the install, or another version's: the usual button.
+      tried({});
+      await shows("Update and reopen");
+      tried({ installed: true, version: "9.9.8" });
+      await shows("Update and reopen");
+    } finally {
+      writePref(UPDATE_TRY_PREF, null);
+    }
+  });
 
   test("the settings look for a newer version as they open: its button is there with nothing pressed", async () => {
     const offline = globalThis.fetch;

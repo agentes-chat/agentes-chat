@@ -130,7 +130,12 @@ export interface UpdateTry {
   version: string;
   /** Not again before then (ms). */
   next: number;
+  /** It got to the install. Said right before it: the version that reads this and is still the old one was refused. */
+  installed?: boolean;
 }
+/** Whether this computer refused to install `version` by itself, so the app says how to do it by hand. */
+export const installRefused = (last: UpdateTry | null, version: string | undefined) =>
+  last?.installed === true && last.version === version;
 export const UPDATE_TRY_PREF = "updateTry";
 export const TRY_EVERY_MS = 6 * 60 * 60 * 1000;
 /** Downloaded and dropped, since someone came back meanwhile. */
