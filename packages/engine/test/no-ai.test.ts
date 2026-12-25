@@ -712,4 +712,8 @@ test("a routine's run with no AI says so where it reports only when a person sta
     threadId: null,
     meta: { noAi: { reason: "no_key", routineId: routine.id } },
   });
+  // Pressed again soon after: answered again, whatever card is already there.
+  await fire(f, routine.id, new Date());
+  await drainOutbox(f.db, f.handlers);
+  expect(await cards()).toHaveLength(2);
 });

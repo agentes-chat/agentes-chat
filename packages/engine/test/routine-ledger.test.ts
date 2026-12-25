@@ -25,7 +25,7 @@ test("fatigue: the first failure after a good run notifies once, the fifth in a 
   f = await setup();
   const routine = await channelRoutine(f);
   const failOnce = async (minutesAgo: number) => {
-    const rr = await fire(f, routine.id, minutesFromNow(-minutesAgo));
+    const rr = await fire(f, routine.id, minutesFromNow(-minutesAgo), "schedule");
     const run = await agentRunRow(f, rr.agentRunId);
     await closeRoutineRun(ledger(), run, { status: "failed", code: "provider_error", detail: "provider_error: 529" });
     await f.db.update(schema.agentRuns).set({ status: "failed" }).where(eq(schema.agentRuns.id, run.id));
