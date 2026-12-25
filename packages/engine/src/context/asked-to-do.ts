@@ -230,7 +230,9 @@ const steeredInto = (m: { meta: Record<string, unknown> }) =>
  * their name after that first message, wherever these agents take part: the conversations they are in, their tasks', a
  * thread one of them worked in, what started or joined one of its runs, wherever they were named, and the comments of
  * the post's `files`, of the files attached to the order and of those these agents made (a reply to a picture goes to
- * its comments). `sealed`: part of it is in a confidential thread, which no other model reads. Null when no person's
+ * its comments). `sealed`: part of it is in a confidential thread, which no other model reads. `reworded`: they
+ * edited a message of the request after they had said more, or edited or deleted one after `at`, so what it says now is
+ * not what was judged. `edited`: a message of `since` that may say something later than its place. Null when no person's
  * message began it.
  */
 async function writtenFor(ctx: ToolContext, runId: string, person: string, files: string[], at?: Date) {
@@ -299,6 +301,8 @@ async function writtenFor(ctx: ToolContext, runId: string, person: string, files
       meta: messages.meta,
       body: messages.body,
       createdAt: messages.createdAt,
+      editedAt: messages.editedAt,
+      deletedAt: messages.deletedAt,
       here: sql<boolean>`coalesce(${takesPart}, false)`,
       fileId: artifacts.id,
       madeBy: artifacts.createdById,
@@ -311,8 +315,9 @@ async function writtenFor(ctx: ToolContext, runId: string, person: string, files
         eq(messages.authorUserId, person),
         // What the server writes in their name (a routine's brief, "joined the channel", a thread's title) says nothing.
         inArray(messages.origin, ["app", "mcp", "surface"]),
-        isNull(messages.deletedAt),
-        gte(messages.createdAt, root.createdAt),
+        // An older message edited since counts, up to a day back: the bound keeps the read to its month's partition.
+        gte(messages.createdAt, new Date(root.createdAt.getTime() - EARLIER_MS)),
+        or(gte(messages.createdAt, root.createdAt), gte(messages.editedAt, root.createdAt)),
         or(takesPart, isNotNull(artifacts.id)),
       ),
     )
@@ -320,10 +325,12 @@ async function writtenFor(ctx: ToolContext, runId: string, person: string, files
   const byThen = (when: Date) => !at || when <= at;
   const inRequest = (m: (typeof found)[number]) =>
     byThen(m.createdAt) && (m.id === rootMessageId || steeredInto(m).some((id) => runIds.includes(id)));
-  const request = found.filter(inRequest);
+  const all = found.filter(inRequest);
+  const request = all.filter((m) => !m.deletedAt);
   const commented = new Set([...files, ...request.flatMap((m) => fileIdsOf(m.meta))]);
   const rows = found.filter(
-    (m) => m.here || (m.fileId && commented.has(m.fileId)) || (m.madeBy && agentIds.includes(m.madeBy)),
+    (m) =>
+      !m.deletedAt && (m.here || (m.fileId && commented.has(m.fileId)) || (m.madeBy && agentIds.includes(m.madeBy))),
   );
   const asked = await db
     .select({
@@ -356,10 +363,19 @@ async function writtenFor(ctx: ToolContext, runId: string, person: string, files
     return [{ ...q, at, whole, answer, others: reply?.others === true, ...answeredWith(answer, choices ?? []) }];
   });
   const answeredHere = (a: (typeof answers)[number]) => byThen(a.at) && runIds.includes(a.runId);
+  const said = [...request.map((m) => m.createdAt), ...answers.filter(answeredHere).map((a) => a.at)];
+  // An action set for later is written down once the judge has answered, after the words were read.
+  const readBy = at && new Date(at.getTime() - JUDGE_MS);
+  const reworded = readBy
+    ? all.some((m) => (m.editedAt && m.editedAt > readBy) || (m.deletedAt && m.deletedAt > readBy)) ||
+      // The answer goes with its message, and the question doesn't say when.
+      asked.some((q) => !q.answer && q.at && byThen(q.at) && runIds.includes(q.runId))
+    : request.some(({ createdAt, editedAt }) => editedAt && said.some((then) => createdAt < then && then < editedAt));
   return {
     runIds,
     agentIds,
     sealed: rows.some((m) => isConfidential(m.meta)),
+    reworded,
     request,
     answers: answers.filter(answeredHere),
     since: [
@@ -369,6 +385,7 @@ async function writtenFor(ctx: ToolContext, runId: string, person: string, files
           at: m.createdAt,
           text: withForwarded(m),
           own: !wordsOf(m).others && !wordsOf(m).answers.length,
+          edited: m.editedAt !== null,
         })),
       ...answers
         .filter((a) => !answeredHere(a))
@@ -376,6 +393,7 @@ async function writtenFor(ctx: ToolContext, runId: string, person: string, files
           at: a.at,
           text: `(asked "${a.question}") ${a.whole}`,
           own: !a.others && !a.picked,
+          edited: false,
         })),
     ]
       .filter((m) => m.text.trim())
@@ -395,14 +413,15 @@ interface TakenBack {
 async function takenBack(
   judge: Judge | undefined,
   ctx: ToolContext,
-  written: { text: string; own: boolean }[],
+  since: { text: string; own: boolean; edited: boolean }[],
   { kind, question, calibrated, state }: TakenBack,
 ): Promise<boolean> {
-  // Read apart from their own words: what others worded may hold a call, never let go of one they held.
+  // Read apart from their own words: what others worded may hold a call, never let go of one they held. An edited one is
+  // read once more, away from what they wrote after its place.
   const parts: string[][] = [];
-  for (const own of [true, false]) {
+  for (const read of [since.filter((m) => m.own), since.filter((m) => !m.own), since.filter((m) => m.edited)]) {
     let chars = WORDS_CHARS;
-    for (const { text } of written.filter((m) => m.own === own)) {
+    for (const { text } of read) {
       if (chars + text.length > WORDS_CHARS) {
         parts.push([]);
         chars = 0;
@@ -412,7 +431,7 @@ async function takenBack(
     }
   }
   if (parts.length === 0) return false;
-  if (!judge || parts.length > SINCE_PARTS || written.some(({ text }) => text.length > WORDS_CHARS)) return true;
+  if (!judge || parts.length > SINCE_PARTS || since.some(({ text }) => text.length > WORDS_CHARS)) return true;
   const asked = withJudgeBudget(judge, JUDGE_MS, { timedOut: false });
   try {
     const answers = await Promise.all(
@@ -499,7 +518,7 @@ export async function stillAsked(
   const orders = post.set ? [{ ...post.set, files }] : kept;
   for (const freed of orders) {
     const written = await writtenFor(ctx, freed.runId, freed.person, files, freed.at);
-    if (!written || written.sealed) return false;
+    if (!written || written.sealed || written.reworded) return false;
     if (await decidedBefore(ctx, postDecided(post), { ...written, runIds: [...written.runIds, ctx.runId] }))
       return false;
     const words = written.request.map((m) => wordsOf(m));
@@ -911,7 +930,8 @@ async function orderOf(ctx: ToolContext, levels: ApprovalsLevel[], files: string
   const person = authority.personId;
   const [agent, written] = await Promise.all([getAgent(db, orgId, agentId), writtenFor(ctx, runId, person, files)]);
   // Asked through another agent, the words were typed to that one: what this one was told is that agent's.
-  if (!agent || !written || written.sealed || written.agentIds.some((id) => id !== agentId)) return null;
+  if (!agent || !written || written.sealed || written.reworded || written.agentIds.some((id) => id !== agentId))
+    return null;
   return (await othersSpoke(db, orgId, person, runId)) ? null : { person, agent, runId, written };
 }
 type Order = NonNullable<Awaited<ReturnType<typeof orderOf>>>;
