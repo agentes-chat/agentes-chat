@@ -8086,10 +8086,6 @@ export const ptBR = {
       /** A personal workspace's tab with what one person rarely needs. */
       advanced: "Avançado",
     },
-    /** A personal workspace's Advanced tab: the tabs its bar leaves out, then the hard settings and tools. */
-    advanced: {
-      tools: "Ferramentas e regras",
-    },
     /** The overview's two lists of rows: how it works, then who it works with. */
     ficha: {
       with: "Com quem o {{name}} trabalha",
@@ -8182,6 +8178,8 @@ export const ptBR = {
       of: "de {{amount}}",
       budget: "Orçamento do mês",
     },
+    duplicate: "Duplicar {{name}}",
+    duplicateLeft: "Ficou de fora da cópia: {{what}}.",
     copyHandle: "Copiar @{{handle}}",
     copied: "@{{handle}} copiado.",
     facts: {
@@ -8249,15 +8247,14 @@ export const ptBR = {
       diff: "O que mudou nas instruções",
     },
     access: {
-      search: "Buscar app ou área",
-      filter: "Filtrar",
-      filters: { all: "Todos", on: "Com acesso", ask: "Pedem aprovação" },
+      asksBefore_one: "Pergunta antes de {{count}} ação",
+      asksBefore_other: "Pergunta antes de {{count}} ações",
+      approves_one: "Roda {{count}} ação sem perguntar",
+      approves_other: "Roda {{count}} ações sem perguntar",
       /** Opens the three levels, for every connector at once. */
       setAll: "Mudar todos",
       connectorsPersonal: "Os seus apps",
-      builtin: "Nativos do agentes",
-      noneHere: "Nada neste filtro",
-      fineTune: "O ajuste fino, ferramenta por ferramenta, fica em Aplicativos. Aqui é um nível por app.",
+      builtin: "Ferramentas nativas",
       always: {
         title: "Aprovado sempre",
         help: "Roda sem pedir, com qualquer valor.",
@@ -10678,6 +10675,12 @@ export const ptBR = {
     activity: "Atividade",
     noActivity: "Nada ainda.",
     discussion: "Discussão",
+    idle: {
+      chip_one: "Sem movimento há {{count}} dia",
+      chip_other: "Sem movimento há {{count}} dias",
+      count_one: "{{count}} sem movimento",
+      count_other: "{{count}} sem movimento",
+    },
     unreadElsewhere_one: "{{count}} tarefa com mensagens não lidas não aparece aqui.",
     unreadElsewhere_other: "{{count}} tarefas com mensagens não lidas não aparecem aqui.",
     conversation: {
@@ -12667,6 +12670,7 @@ export const ptBR = {
     delete: "Apagar",
     saved: "Evento salvo.",
     grid: "Grade do calendário",
+    external: { open: "Abrir no Google Calendar", reconnect: "Reconectar o Google Calendar" },
     location: "Local",
     series: {
       editTitle: "Alterar evento recorrente",
@@ -17820,6 +17824,7 @@ export const ptBR = {
       list_calendars: "Listar agendas",
       events_list: "Listar eventos",
       list_events: "Listar eventos",
+      get_event: "Ver evento",
       find_event: "Encontrar evento",
       events_get: "Ver evento",
       find_free_slots: "Encontrar horários livres",
@@ -18800,9 +18805,7 @@ export const ptBR = {
       seconds_other: "{{count}} segundos",
     },
     agent: {
-      title: "Bancos de dados",
       levelText: "Consulta as tabelas que as regras deixam, só leitura.",
-      rulesOf: "Regras em {{name}}",
       saved: "Acesso de {{name}} ao banco salvo.",
       allDatabases: "Todos os bancos de {{name}}",
       someDatabases_one: "{{count}} banco de {{name}}",
@@ -18929,25 +18932,16 @@ export const ptBR = {
       saved: "Endereços de {{address}} salvos.",
     },
     agent: {
-      title: "E-mail",
-      none: "A {{org}} ainda não conectou nenhum e-mail.",
       canDelete: "Pode apagar e-mails",
       canDeleteHelp: "Mesmo ligado, cada exclusão pede aprovação, a não ser que o agente nunca pergunte.",
       rules: "Regras",
-      rulesOf: "Regras de {{address}}",
-      rulesCount_one: "{{count}} regra",
-      rulesCount_other: "{{count}} regras",
       save: "Salvar",
       saved: "E-mail de {{name}} salvo.",
-      unsaved: "Alterações não salvas",
       warning: "Lê e-mails de qualquer pessoa e envia sem pedir: um e-mail malicioso pode tentar enganar o agente.",
-      pending: "Ainda não terminou de conectar.",
       needsReconnect: "Os agentes só usam depois de reconectar.",
       ownerOnly: "Só {{name}} dá acesso a esta caixa.",
       ownerOnlyUnknown: "Só quem conectou esta caixa pode dar acesso.",
       onlyYou: "{{name}} só usa esta caixa para você, na sua DM.",
-      /** The same, said once over a list of mailboxes. */
-      onlyYouAll: "{{name}} só usa as suas caixas para você, na sua DM.",
       remove: "Remover acesso",
       removed: "{{name}} não tem mais acesso a {{address}}.",
       saveError: {
@@ -21574,6 +21568,8 @@ export const ptBR = {
     },
     change: {
       mergedWithoutAsking: "Fez o merge em {{repo}} sem perguntar",
+      approvalRuleAdded: "Aprovou para sempre uma ação de um agente",
+      approvalRuleRemoved: "Fez uma ação de um agente voltar a pedir aprovação",
       accentChanged: "Mudou a cor de destaque do workspace",
       routineScriptUndone: "Devolveu uma rotina ao agente",
       pattern: "{{verb}} {{area}}",
@@ -24051,6 +24047,10 @@ export const ptBR = {
     list_events: {
       label: "Ver agenda",
       description: "Lista eventos.",
+    },
+    get_event: {
+      label: "Ver evento",
+      description: "Lê o local ou link da reunião e a descrição de um evento.",
     },
     find_free_time: {
       label: "Achar horário livre",

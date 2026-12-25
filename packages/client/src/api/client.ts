@@ -75,6 +75,7 @@ import type {
   AgentBrowserSettings,
   AgentChannel,
   AgentComputer,
+  AgentCopy,
   AgentDatabase,
   AgentDatabaseInput,
   AgentDetail,
@@ -204,6 +205,7 @@ import type {
   EndpointCheck,
   EndpointModel,
   EndpointStyle,
+  ExternalCalendar,
   FeedbackFile,
   FeedbackInput,
   FeedbackOffer,
@@ -1042,6 +1044,11 @@ export interface ApiClient {
       input: { agentId: string; fromChannelId: string | null; toChannelId: string; reason: string },
     ): Promise<{ channelId: string; messageId: string; rightHandId: string }>;
     create(orgId: string, input: AgentInput): Promise<Agent>;
+    /**
+     * A new agent with its settings, skills and apps, never its memories, chats, channels, routines or files
+     * (`duplicatesAgent`). `left`: what the source has and the person may not give, kept out of the copy.
+     */
+    duplicate(orgId: string, agentId: string, name: string): Promise<AgentCopy>;
     /** An agent's proposal of a new agent, by its card's message (ADR 0081). */
     proposal(orgId: string, messageId: string): Promise<AgentProposal>;
     /**
@@ -1441,7 +1448,9 @@ export interface ApiClient {
     ): Promise<{ approvals: Approval[]; skipped: string[] }>;
     /** What the agent runs without asking ("Aprovar sempre"), oldest first. */
     rules(orgId: string, agentId: string): Promise<ApprovalRule[]>;
-    /** The agent asks again for that kind (admins and the agent's owner). */
+    /** Approves a connected app's tool for good before it asks (`AccessTool.rule`); what already waits stays. */
+    addRule(orgId: string, agentId: string, input: { connectionId: string; tool: string }): Promise<void>;
+    /** The agent asks again for that kind (admins, the agent's owner, a personal connection's person). */
     removeRule(orgId: string, agentId: string, ruleId: string): Promise<void>;
     /** Who approves for me, and whom I approve for (ADR 0139). */
     covers(orgId: string): Promise<ApprovalCovers>;
@@ -2043,8 +2052,10 @@ export interface ApiClient {
     ): Promise<SecretRequest>;
   };
   issues: {
-    /** `projectId`: only that project's tasks, or `none` for the ones with no project. */
-    list(orgId: string, filters?: { q?: string; projectId?: string }): Promise<Issue[]>;
+    /** `projectId`: only that project's tasks, or `none` for the ones with no project. `idle`: only the idle ones. */
+    list(orgId: string, filters?: { q?: string; projectId?: string; idle?: boolean }): Promise<Issue[]>;
+    /** How many tasks nobody touched for a month, those past the list's cap too. */
+    idleCount(orgId: string, projectId?: string): Promise<number>;
     get(orgId: string, number: number): Promise<Issue>;
     create(orgId: string, input: IssueInput): Promise<Issue>;
     update(orgId: string, id: string, patch: IssuePatch): Promise<Issue>;
@@ -2401,6 +2412,8 @@ export interface ApiClient {
   calendar: {
     /** Events, routine runs, reminders, issue deadlines and proposals between `from` and `to` (ISO). */
     range(orgId: string, from: string, to: string): Promise<CalendarRange>;
+    /** The viewer's own Google Calendar between `from` and `to` (ISO, at most two months). */
+    external(orgId: string, from: string, to: string): Promise<ExternalCalendar>;
     create(orgId: string, input: CalendarEventInput): Promise<CalendarEvent>;
     /** Confirms an agent's proposal: creates the event and invites the people. */
     confirmProposal(orgId: string, id: string): Promise<CalendarEvent>;

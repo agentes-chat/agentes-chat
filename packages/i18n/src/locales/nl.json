@@ -7448,9 +7448,6 @@
       "more": "Meer",
       "advanced": "Geavanceerd"
     },
-    "advanced": {
-      "tools": "Tools en regels"
-    },
     "ficha": {
       "with": "Met wie {{name}} werkt",
       "computer": "Computer"
@@ -7528,6 +7525,8 @@
       "of": "van {{amount}}",
       "budget": "Maandbudget"
     },
+    "duplicate": "{{name}} dupliceren",
+    "duplicateLeft": "Niet in de kopie: {{what}}.",
     "copyHandle": "@{{handle}} kopiëren",
     "copied": "@{{handle}} gekopieerd.",
     "facts": {
@@ -7587,18 +7586,13 @@
       "diff": "Wat er veranderde in de instructies"
     },
     "access": {
-      "search": "Zoek een app of onderdeel",
-      "filter": "Filter",
-      "filters": {
-        "all": "Alle",
-        "on": "Met toegang",
-        "ask": "Vraagt om goedkeuring"
-      },
+      "asksBefore_one": "Vraagt voor {{count}} actie",
+      "asksBefore_other": "Vraagt voor {{count}} acties",
+      "approves_one": "Voert {{count}} actie uit zonder te vragen",
+      "approves_other": "Voert {{count}} acties uit zonder te vragen",
       "setAll": "Alles wijzigen",
       "connectorsPersonal": "Je apps",
-      "builtin": "Ingebouwd in agentes",
-      "noneHere": "Niets in dit filter",
-      "fineTune": "Fijnafstemming per tool doe je bij Apps. Hier is het één niveau per app.",
+      "builtin": "Ingebouwde tools",
       "always": {
         "title": "Altijd goedgekeurd",
         "help": "Wordt uitgevoerd zonder te vragen, met elke waarde.",
@@ -9926,6 +9920,12 @@
     "activity": "Activiteit",
     "noActivity": "Nog niets.",
     "discussion": "Gesprek",
+    "idle": {
+      "chip_one": "{{count}} dag inactief",
+      "chip_other": "{{count}} dagen inactief",
+      "count_one": "{{count}} inactief",
+      "count_other": "{{count}} inactief"
+    },
     "unreadElsewhere_one": "{{count}} taak met ongelezen berichten staat hier niet.",
     "unreadElsewhere_other": "{{count}} taken met ongelezen berichten staan hier niet.",
     "conversation": {
@@ -11948,6 +11948,10 @@
     "delete": "Verwijderen",
     "saved": "Afspraak opgeslagen.",
     "grid": "Agendaraster",
+    "external": {
+      "open": "Openen in Google Calendar",
+      "reconnect": "Google Calendar opnieuw verbinden"
+    },
     "location": "Locatie",
     "series": {
       "editTitle": "Terugkerende afspraak wijzigen",
@@ -17022,6 +17026,7 @@
       "list_calendars": "Agenda's weergeven",
       "events_list": "Events weergeven",
       "list_events": "Events weergeven",
+      "get_event": "Event bekijken",
       "find_event": "Event vinden",
       "events_get": "Event bekijken",
       "find_free_slots": "Vrije tijd vinden",
@@ -17978,9 +17983,7 @@
       "seconds_other": "{{count}} seconden"
     },
     "agent": {
-      "title": "Databases",
       "levelText": "Bevraagt de tabellen die de regels toestaan, alleen lezen.",
-      "rulesOf": "Regels in {{name}}",
       "saved": "Databasetoegang van {{name}} opgeslagen.",
       "allDatabases": "Alle databases van {{name}}",
       "someDatabases_one": "{{count}} database van {{name}}",
@@ -18147,24 +18150,16 @@
       "saved": "Adressen van {{address}} opgeslagen."
     },
     "agent": {
-      "title": "Mail",
-      "none": "{{org}} heeft nog geen mail gekoppeld.",
       "canDelete": "Mag mail verwijderen",
       "canDeleteHelp": "Ook als dit aan staat, vraagt elke verwijdering om goedkeuring, tenzij de agent nooit vraagt.",
       "rules": "Regels",
-      "rulesOf": "Regels voor {{address}}",
-      "rulesCount_one": "{{count}} regel",
-      "rulesCount_other": "{{count}} regels",
       "save": "Opslaan",
       "saved": "Mail van {{name}} opgeslagen.",
-      "unsaved": "Niet-opgeslagen wijzigingen",
       "warning": "Leest mail van iedereen en verstuurt zonder te vragen: een kwaadaardige mail kan proberen de agent te misleiden.",
-      "pending": "Het koppelen is nog niet klaar.",
       "needsReconnect": "Agents kunnen hem niet gebruiken tot hij opnieuw is gekoppeld.",
       "ownerOnly": "Alleen {{name}} geeft toegang tot deze mailbox.",
       "ownerOnlyUnknown": "Alleen de persoon die deze mailbox heeft gekoppeld kan toegang geven.",
       "onlyYou": "{{name}} gebruikt deze mailbox alleen voor jou, in je DM.",
-      "onlyYouAll": "{{name}} gebruikt je mailboxen alleen voor jou, in je DM.",
       "remove": "Toegang intrekken",
       "removed": "{{name}} heeft geen toegang meer tot {{address}}.",
       "saveError": {
@@ -20650,6 +20645,8 @@
     },
     "change": {
       "mergedWithoutAsking": "Gemerged in {{repo}} zonder te vragen",
+      "approvalRuleAdded": "Heeft een actie van een agent voorgoed goedgekeurd",
+      "approvalRuleRemoved": "Heeft een actie van een agent weer om goedkeuring laten vragen",
       "accentChanged": "Heeft de accentkleur van de werkruimte gewijzigd",
       "routineScriptUndone": "Heeft een routine teruggegeven aan de agent",
       "pattern": "{{verb}}: {{area}}",
@@ -22907,6 +22904,10 @@
     "list_events": {
       "label": "Agenda bekijken",
       "description": "Toont afspraken."
+    },
+    "get_event": {
+      "label": "Afspraak bekijken",
+      "description": "Leest de plek of vergaderlink en de beschrijving van een afspraak."
     },
     "find_free_time": {
       "label": "Vrije tijd zoeken",

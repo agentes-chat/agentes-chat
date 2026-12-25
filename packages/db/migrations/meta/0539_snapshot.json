@@ -1,5 +1,5 @@
 {
-  "id": "10a3b6ee-a64c-461a-8144-41af6daa3729",
+  "id": "d7d95f61-9082-4ac4-ab7d-cd02805eba7d",
   "prevId": "d530b6de-3779-4908-854e-3f12cda8f1be",
   "version": "7",
   "dialect": "postgresql",
@@ -8253,175 +8253,6 @@
       "checkConstraints": {},
       "isRLSEnabled": false
     },
-    "public.message_versions": {
-      "name": "message_versions",
-      "schema": "",
-      "columns": {
-        "id": {
-          "name": "id",
-          "type": "uuid",
-          "primaryKey": true,
-          "notNull": true
-        },
-        "org_id": {
-          "name": "org_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "channel_id": {
-          "name": "channel_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "message_id": {
-          "name": "message_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "message_created_at": {
-          "name": "message_created_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "kind": {
-          "name": "kind",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "body": {
-          "name": "body",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "''"
-        },
-        "meta": {
-          "name": "meta",
-          "type": "jsonb",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "'{}'::jsonb"
-        },
-        "by_user_id": {
-          "name": "by_user_id",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "created_at": {
-          "name": "created_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        }
-      },
-      "indexes": {
-        "message_versions_message_id_created_at_index": {
-          "name": "message_versions_message_id_created_at_index",
-          "columns": [
-            {
-              "expression": "message_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "created_at",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
-        "message_versions_channel_id_created_at_index": {
-          "name": "message_versions_channel_id_created_at_index",
-          "columns": [
-            {
-              "expression": "channel_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "created_at",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
-        "message_versions_due": {
-          "name": "message_versions_due",
-          "columns": [
-            {
-              "expression": "created_at",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "where": "\"message_versions\".\"kind\" <> 'edit'",
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        }
-      },
-      "foreignKeys": {
-        "message_versions_by_user_id_users_id_fk": {
-          "name": "message_versions_by_user_id_users_id_fk",
-          "tableFrom": "message_versions",
-          "tableTo": "users",
-          "columnsFrom": [
-            "by_user_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "set null",
-          "onUpdate": "no action"
-        },
-        "message_versions_org_id_channel_id_channels_org_id_id_fk": {
-          "name": "message_versions_org_id_channel_id_channels_org_id_id_fk",
-          "tableFrom": "message_versions",
-          "tableTo": "channels",
-          "columnsFrom": [
-            "org_id",
-            "channel_id"
-          ],
-          "columnsTo": [
-            "org_id",
-            "id"
-          ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {},
-      "policies": {},
-      "checkConstraints": {
-        "message_versions_kind": {
-          "name": "message_versions_kind",
-          "value": "\"message_versions\".\"kind\" in ('edit', 'delete', 'restore')"
-        }
-      },
-      "isRLSEnabled": false
-    },
     "public.messages": {
       "name": "messages",
       "schema": "",
@@ -10682,6 +10513,12 @@
           "primaryKey": false,
           "notNull": false
         },
+        "signed_in_by_user_id": {
+          "name": "signed_in_by_user_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
         "owner_user_id": {
           "name": "owner_user_id",
           "type": "text",
@@ -10839,6 +10676,19 @@
           "tableTo": "users",
           "columnsFrom": [
             "created_by_user_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "set null",
+          "onUpdate": "no action"
+        },
+        "connector_connections_signed_in_by_user_id_users_id_fk": {
+          "name": "connector_connections_signed_in_by_user_id_users_id_fk",
+          "tableFrom": "connector_connections",
+          "tableTo": "users",
+          "columnsFrom": [
+            "signed_in_by_user_id"
           ],
           "columnsTo": [
             "id"

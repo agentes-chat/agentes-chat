@@ -4,7 +4,7 @@
 - Date: 2026-12-25
 - Amends [0009](0009-messages-partitioning.md) (a trigger on `messages`), [0010](0010-realtime.md) (the event
   `message.deleted`) and [0190](0190-confidential-results.md) §8 (the prune takes a message's versions)
-- Code: `packages/engine/src/message-changes.ts`; the guard in migration `0539_message_versions`; the copies in
+- Code: `packages/engine/src/message-changes.ts`; the guard in migration `0540_message_versions`; the copies in
   `copiesOf` (`messages.ts`), `requoteNotifications` (`notifications.ts`), `forgetSummariesOf`
   (`context/summaries.ts`), `renewThreadTitle` and `renameRangesOf` (`threads.ts`), `rewriteAnswer` (`questions.ts`),
   `rewriteHandoffNotes` (`browser/handoff.ts`), `forgetProposals` (`context/proposals.ts`), `followThreadName`

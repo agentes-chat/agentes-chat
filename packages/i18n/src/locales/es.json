@@ -7652,9 +7652,6 @@
       "more": "Más",
       "advanced": "Avanzado"
     },
-    "advanced": {
-      "tools": "Herramientas y reglas"
-    },
     "ficha": {
       "with": "Con quién trabaja {{name}}",
       "computer": "Computadora"
@@ -7735,6 +7732,8 @@
       "of": "de {{amount}}",
       "budget": "Presupuesto mensual"
     },
+    "duplicate": "Duplicar a {{name}}",
+    "duplicateLeft": "No se incluyó en la copia: {{what}}.",
     "copyHandle": "Copiar @{{handle}}",
     "copied": "@{{handle}} copiado.",
     "facts": {
@@ -7795,18 +7794,15 @@
       "diff": "Qué cambió en las instrucciones"
     },
     "access": {
-      "search": "Busca una app o área",
-      "filter": "Filtrar",
-      "filters": {
-        "all": "Todos",
-        "on": "Con acceso",
-        "ask": "Piden aprobación"
-      },
+      "asksBefore_one": "Pregunta antes de {{count}} acción",
+      "asksBefore_many": "Pregunta antes de {{count}} de acciones",
+      "asksBefore_other": "Pregunta antes de {{count}} acciones",
+      "approves_one": "Hace {{count}} acción sin preguntar",
+      "approves_many": "Hace {{count}} de acciones sin preguntar",
+      "approves_other": "Hace {{count}} acciones sin preguntar",
       "setAll": "Cambiar todos",
       "connectorsPersonal": "Tus apps",
-      "builtin": "Integrado en agentes",
-      "noneHere": "Nada en este filtro",
-      "fineTune": "El ajuste fino, herramienta por herramienta, está en Aplicaciones. Aquí es un nivel por app.",
+      "builtin": "Herramientas integradas",
       "always": {
         "title": "Siempre aprobado",
         "help": "Se ejecuta sin preguntar, con cualquier valor.",
@@ -10173,6 +10169,14 @@
     "activity": "Actividad",
     "noActivity": "Nada todavía.",
     "discussion": "Conversación",
+    "idle": {
+      "chip_one": "Sin movimiento desde hace {{count}} día",
+      "chip_many": "Sin movimiento desde hace {{count}} días",
+      "chip_other": "Sin movimiento desde hace {{count}} días",
+      "count_one": "{{count}} sin movimiento",
+      "count_many": "{{count}} sin movimiento",
+      "count_other": "{{count}} sin movimiento"
+    },
     "unreadElsewhere_one": "{{count}} tarea con mensajes sin leer no aparece aquí.",
     "unreadElsewhere_many": "{{count}} tareas con mensajes sin leer no aparecen aquí.",
     "unreadElsewhere_other": "{{count}} tareas con mensajes sin leer no aparecen aquí.",
@@ -12294,6 +12298,10 @@
     "delete": "Eliminar",
     "saved": "Evento guardado.",
     "grid": "Cuadrícula del calendario",
+    "external": {
+      "open": "Abrir en Google Calendar",
+      "reconnect": "Reconectar Google Calendar"
+    },
     "location": "Lugar",
     "series": {
       "editTitle": "Cambiar evento recurrente",
@@ -17469,6 +17477,7 @@
       "list_calendars": "Listar calendarios",
       "events_list": "Listar eventos",
       "list_events": "Listar eventos",
+      "get_event": "Ver evento",
       "find_event": "Encontrar evento",
       "events_get": "Ver evento",
       "find_free_slots": "Encontrar horarios libres",
@@ -18450,9 +18459,7 @@
       "seconds_other": "{{count}} segundos"
     },
     "agent": {
-      "title": "Bases de datos",
       "levelText": "Consulta las tablas que permiten las reglas, solo lectura.",
-      "rulesOf": "Reglas en {{name}}",
       "saved": "Se guardó el acceso de {{name}} a las bases de datos.",
       "allDatabases": "Todas las bases de {{name}}",
       "someDatabases_one": "{{count}} base de {{name}}",
@@ -18620,25 +18627,16 @@
       "saved": "Direcciones de {{address}} guardadas."
     },
     "agent": {
-      "title": "Correo",
-      "none": "{{org}} aún no conectó ningún correo.",
       "canDelete": "Puede borrar correos",
       "canDeleteHelp": "Aunque esté activado, cada borrado pide aprobación, salvo que el agente nunca pregunte.",
       "rules": "Reglas",
-      "rulesOf": "Reglas para {{address}}",
-      "rulesCount_one": "{{count}} regla",
-      "rulesCount_many": "{{count}} reglas",
-      "rulesCount_other": "{{count}} reglas",
       "save": "Guardar",
       "saved": "Correo de {{name}} guardado.",
-      "unsaved": "Cambios sin guardar",
       "warning": "Lee correos de cualquiera y envía sin preguntar: un correo malicioso podría intentar engañar al agente.",
-      "pending": "Todavía no terminó de conectarse.",
       "needsReconnect": "Los agentes no pueden usarlo hasta que se reconecte.",
       "ownerOnly": "Solo {{name}} da acceso a este buzón.",
       "ownerOnlyUnknown": "Solo la persona que conectó este buzón puede dar acceso.",
       "onlyYou": "{{name}} usa este buzón solo para ti, en tu DM.",
-      "onlyYouAll": "{{name}} usa tus buzones solo para ti, en tu DM.",
       "remove": "Quitar acceso",
       "removed": "{{name}} ya no tiene acceso a {{address}}.",
       "saveError": {
@@ -21161,6 +21159,8 @@
     },
     "change": {
       "mergedWithoutAsking": "Hizo merge en {{repo}} sin preguntar",
+      "approvalRuleAdded": "Aprobó para siempre una acción de un agente",
+      "approvalRuleRemoved": "Hizo que una acción de un agente vuelva a pedir aprobación",
       "accentChanged": "Cambió el color de acento del espacio de trabajo",
       "routineScriptUndone": "Devolvió una rutina a su agente",
       "pattern": "{{verb}} {{area}}",
@@ -23445,6 +23445,10 @@
     "list_events": {
       "label": "Ver calendario",
       "description": "Lista eventos."
+    },
+    "get_event": {
+      "label": "Ver evento",
+      "description": "Lee el lugar o enlace de la reunión y la descripción de un evento."
     },
     "find_free_time": {
       "label": "Buscar horario libre",
