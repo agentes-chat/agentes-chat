@@ -243,7 +243,7 @@ export function useCloseAgentCall(
       mark(next);
     },
     onError: (_error, next) => {
-      setPressed(null);
+      setPressed(!next.closed);
       mark({ ...next, closed: !next.closed });
     },
   });

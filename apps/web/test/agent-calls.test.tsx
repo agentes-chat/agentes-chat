@@ -114,13 +114,45 @@ test("Don't call me for this: one press, its Undo in the same place, and the oth
   expect(button("Desfazer")).toBeTruthy();
 });
 
+test("while the server answers, the button keeps the focus and takes no second press", async () => {
+  const { api, state, line } = await openLeft(missed());
+  let answers = () => {};
+  const asked: unknown[][] = [];
+  api.calls.closeAgentCall = (...args) => {
+    asked.push(args);
+    return new Promise<void>((done) => {
+      answers = done;
+    });
+  };
+  const button = (name: string) => within(line()).getByRole("button", { name });
+  button("Não me ligue mais por isso").focus();
+  await click(button("Não me ligue mais por isso"));
+  expect(document.activeElement).toBe(button("Desfazer"));
+  expect((button("Desfazer") as HTMLButtonElement).disabled).toBe(false);
+  await click(button("Desfazer"));
+  expect(asked).toHaveLength(1);
+  await act(async () => answers());
+  await settle(4);
+  await click(button("Desfazer"));
+  expect(asked).toHaveLength(2);
+  expect(state.calls.some((c) => c.method === "calls.closeAgentCall")).toBe(false);
+});
+
 test("pressed on a page of older messages, which no cache update reaches, it stands there too", async () => {
-  const { state, line } = await openLeft(missed(), { after: 220 });
+  const { api, state, line } = await openLeft(missed(), { after: 220 });
   // A screen reader hears the words come in a region that was there before them.
   const said = () => line().querySelector('[role="status"]')?.textContent;
   expect(said()).toBe("");
   await click(within(line()).getByRole("button", { name: "Não me ligue mais por isso" }));
   expect(said()).toBe("Sem mais ligações sobre isso");
+  // An Undo the server refuses leaves it closed.
+  const { closeAgentCall } = api.calls;
+  api.calls.closeAgentCall = async () => {
+    throw new ApiError(429, "rate_limited", "Slow down");
+  };
+  await click(within(line()).getByRole("button", { name: "Desfazer" }));
+  expect(said()).toBe("Sem mais ligações sobre isso");
+  api.calls.closeAgentCall = closeAgentCall;
   await click(within(line()).getByRole("button", { name: "Desfazer" }));
   expect(said()).toBe("");
   expect(state.calls.filter((c) => c.method === "calls.closeAgentCall").map((c) => c.args)).toEqual([

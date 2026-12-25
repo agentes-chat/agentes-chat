@@ -589,6 +589,7 @@ const notCalledWhy = (why: NotCalled, name: string, closedOn?: string): string =
         ? `about your call of ${closedOn}, in your conversation with them`
         : "that call left in their conversation with the agent who made it"
     }`,
+    not_now: `${name} can't be called about this now`,
     night: `it is night where ${name} is`,
     urgent_limit: `agents already called ${name} as often today as they may unless surely asked to`,
     day_limit: `agents already called ${name} as often today as they may`,
@@ -704,7 +705,7 @@ export function createCallPersonToolSource(calls: () => CallsEngine | undefined)
       if (!deps || !ctx.runId || !(await agentCallsOn(deps, ctx.orgId))) return [];
       const tool = ring(deps);
       const agent = run && (await getAgentCached(ctx.db, ctx.orgId, ctx.agentId));
-      const closed = agent ? await closedReasons(ctx.db, ctx.orgId, agent, await run.authority) : [];
+      const closed = agent ? await closedReasons(ctx.db, ctx.orgId, agent, await run.authority, ctx.channelId) : [];
       if (closed.length === 0) return [tool];
       const matters = closed.map((reason) => JSON.stringify(reason)).join(", ");
       return [

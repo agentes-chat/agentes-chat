@@ -643,8 +643,27 @@ test("call_person tells the agent what who it works for closed, so it can't ring
   expect(before).not.toContain(reason);
   await closeAgentCall(calls, xia.id, f.org.id, id, true);
   expect(await told(xia)).toContain(`asked not to be called again about: "${reason}"`);
-  // Nobody else's work hears of it.
+  // Nobody else's work hears of it, nor anyone who reads or hears what it answers them elsewhere.
   expect(await told(yul)).toBe(before);
+  const elsewhere = await f.tools?.list(await ctxOf(await writes(xia, f.general.id, "@dev watch the disks")));
+  expect(elsewhere?.find((tool) => tool.name === "call_person")?.description).toBe(before);
+  // Said out loud in an outside meeting: worked on in their own conversation, answered to whoever is there.
+  const aloud = await post(xia.dm.id, {
+    author: { type: "agent", agentId: f.agent.id, runId: null, hop: 1, stretchId: null },
+    body: "Watch the disks",
+    meta: { notice: { kind: "call_ask", refs: { personId: xia.id, apart: "1", words: "Watch the disks" } } },
+  });
+  const heard = await f.tools?.list(await ctxOf(aloud));
+  expect(heard?.find((tool) => tool.name === "call_person")?.description).toBe(before);
+  expect(await call(await runOn(aloud), xia, { reason })).toEqual({ called: false, why: "not_now", left: true });
+  // Somebody else's agent isn't told that they closed it, nor when it called them.
+  await writes(yul, yul.dm.id, "Call xia-told about the payments");
+  const forYul = await runOn(await writes(yul, yul.dm.id, "Now."));
+  expect(await call(forYul, xia, { reason, askedWords: "call xia-told about the payments" })).toEqual({
+    called: false,
+    why: "not_now",
+    left: true,
+  });
   // Asked with the same words all the same, it learns how the person takes it back.
   const ask = await writes(xia, xia.dm.id, "Watch the till");
   const { said } = await use(ask, { person: "xia-told", reason, message: "They fail again." });

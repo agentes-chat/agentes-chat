@@ -73,9 +73,9 @@ const NIGHT = { from: 22, to: 8 };
  * words are with them. `together`: they are in a call with the agent now.
  * `off`: agents call nobody here. `person_off`, `agent_off`: they, or who manages the agent, turned off the calls
  * nobody asked for. `no_device`: nothing of theirs can ring. `busy`: in a call, or being rung. `already`: called about
- * this once (whatever came of it). `closed`: they asked not to be called for this again. `night`, `urgent_limit`, `day_limit`: as the limits above. `no_ai`: the agent's own
- * AI can't answer them now. `voice_limit`: the workspace's voice time is used up. `failed`: the voice service didn't
- * take the call.
+ * this once (whatever came of it). `closed`: they asked not to be called for this again; `not_now`, the same as whoever
+ * else asks hears it. `night`, `urgent_limit`, `day_limit`: as the limits above. `no_ai`: the agent's own AI can't answer
+ * them now. `voice_limit`: the workspace's voice time is used up. `failed`: the voice service didn't take the call.
  */
 export type NotCalled =
   | "may_not"
@@ -89,6 +89,7 @@ export type NotCalled =
   | "busy"
   | "already"
   | "closed"
+  | "not_now"
   | "night"
   | "urgent_limit"
   | "day_limit"
@@ -165,7 +166,7 @@ async function askedIn(
         ),
       ),
     )
-    .orderBy(desc(messages.createdAt))
+    .orderBy(desc(messages.createdAt), desc(messages.id))
     .limit(ASKED_LINES);
   const said = rows.map((r) => ({ id: r.id, text: r.typed ? r.body : (r.said ?? "") }));
   return said.find((m) => quotesWhole(m.text, words) && (!names || textNames(m.text, names))) ?? null;
@@ -322,23 +323,34 @@ async function heldBack(
   return today.length >= DAY_RINGS ? { why: "day_limit" } : null;
 }
 
+/** Work asked for out loud in an outside meeting: whoever is there hears what comes of it. */
+const heardApart = (authority: RunAuthority | null) => authority?.kind === "person" && authority.apart === true;
+
 /** How many closed matters the agent is told: the newest ones. */
 const CLOSED_TOLD = 10;
 
 /**
  * What whoever this work may ring unasked closed of this agent's own calls ("Don't call me for this"), as each call
  * said it, newest first: the server knows a matter again only by its work or the same words (`heldBack`), the agent
- * also in others.
+ * also in others. Only in their own conversation with it (`channelId`), where the calls were: others read, or hear
+ * (`apart`), what it answers anywhere else.
  */
 export async function closedReasons(
   db: Executor,
   orgId: string,
   agent: AgentOwnerFields & { id: string },
   authority: RunAuthority | null,
+  channelId: string,
 ): Promise<string[]> {
+  if (heardApart(authority)) return [];
+  const [here] = await db
+    .select({ dmKey: channels.dmKey })
+    .from(channels)
+    .where(and(eq(channels.orgId, orgId), eq(channels.id, channelId)));
   const behind = authority && (authority.personId ?? routineCreatorOf(authority));
   const people = behind ? [behind] : await agentOwnerIds(db, orgId, agent);
-  if (people.length === 0) return [];
+  const person = people.find((id) => here?.dmKey === personAgentDmKey(id, agent.id));
+  if (!person) return [];
   const rows = await db
     .select({ ring: calls.agentRing })
     .from(calls)
@@ -347,7 +359,7 @@ export async function closedReasons(
         eq(calls.orgId, orgId),
         eq(calls.startedByAgentId, agent.id),
         isNotNull(calls.agentRing),
-        inArray(sql`${calls.agentRing}->>'personId'`, people),
+        sql`${calls.agentRing}->>'personId' = ${person}`,
         closedSql,
       ),
     )
@@ -462,7 +474,7 @@ export async function startAgentCall(
     if (view && deps.pubsub) await publishMessageCreated(deps.pubsub, view);
     deps.wake?.();
     const closedOn =
-      closedBy?.channelId === channel.id
+      why === "closed" && closedBy?.channelId === channel.id
         ? new Intl.DateTimeFormat("en-US", { timeZone: zone, dateStyle: "long" }).format(closedBy.at)
         : undefined;
     return { called: false, why, left: true, ...(closedOn ? { closedOn } : {}) };
@@ -472,7 +484,11 @@ export async function startAgentCall(
   if (!(await takesCalls(db, orgId, ring))) return leave("person_off");
   if (!ground.askedBy && !autonomySettings(agent.autonomyBrakes).callPeople) return leave("agent_off");
   const held = await heldBack(db, ring, personId, agent.id, zone, now);
-  if (held) return leave(held.why, held.closedBy);
+  if (held) {
+    // That they closed it is between them and the agent that called: whoever else asks hears only that it can't be now.
+    const theirs = byUserId === null && !(held.closedBy && heardApart(await runAuthorityById(db, orgId, run.id)));
+    return leave(held.closedBy && !theirs ? "not_now" : held.why, held.closedBy);
+  }
   if (!(await canRing(deps, orgId, personId, now))) return leave("no_device");
   const id = crypto.randomUUID();
   if (!(await voiceAi(deps, { id, orgId, channelId: channel.id }, agent.id, personId, true)).on) return leave("no_ai");
@@ -662,36 +678,40 @@ export async function closeAgentCall(
   const { db } = deps;
   const membership = await getMembership(db, userId, orgId);
   const mark = JSON.stringify({ closedAt: nowOf(deps).toISOString() });
-  const [call] = !membership
-    ? []
-    : await db
-        .update(calls)
-        .set({
-          agentRing: closed ? sql`${mark}::jsonb || ${calls.agentRing}` : sql`${calls.agentRing} - 'closedAt'`,
-        })
-        .where(
-          and(
-            eq(calls.orgId, orgId),
-            eq(calls.id, callId),
-            sql`${calls.agentRing}->>'personId' = ${userId}`,
-            sql`${calls.agentRing} ? 'rungAt'`,
-          ),
-        )
-        .returning();
-  const { agentCall } = call ? agentCallMeta(call) : {};
-  if (!call || !agentCall) throw new NotFoundError("No agent called you in this call", "call.not_found");
-  const told = await db
-    .update(messages)
-    .set({ meta: sql`jsonb_set(${messages.meta}, '{agentCall}', ${JSON.stringify(agentCall)}::jsonb)` })
-    .where(
-      and(
-        eq(messages.orgId, orgId),
-        eq(messages.channelId, call.channelId),
-        gte(messages.createdAt, call.startedAt),
-        sql`${messages.meta}->'agentCall'->>'callId' = ${callId}`,
-      ),
-    )
-    .returning({ id: messages.id, threadId: messages.threadId });
+  // In one step, the call's row first: a press and its Undo from two devices can't leave the line saying the other.
+  const { call, agentCall, told } = await db.transaction(async (tx) => {
+    const [call] = !membership
+      ? []
+      : await tx
+          .update(calls)
+          .set({
+            agentRing: closed ? sql`${mark}::jsonb || ${calls.agentRing}` : sql`${calls.agentRing} - 'closedAt'`,
+          })
+          .where(
+            and(
+              eq(calls.orgId, orgId),
+              eq(calls.id, callId),
+              sql`${calls.agentRing}->>'personId' = ${userId}`,
+              sql`${calls.agentRing} ? 'rungAt'`,
+            ),
+          )
+          .returning();
+    const { agentCall } = call ? agentCallMeta(call) : {};
+    if (!call || !agentCall) throw new NotFoundError("No agent called you in this call", "call.not_found");
+    const told = await tx
+      .update(messages)
+      .set({ meta: sql`jsonb_set(${messages.meta}, '{agentCall}', ${JSON.stringify(agentCall)}::jsonb)` })
+      .where(
+        and(
+          eq(messages.orgId, orgId),
+          eq(messages.channelId, call.channelId),
+          gte(messages.createdAt, call.startedAt),
+          sql`${messages.meta}->'agentCall'->>'callId' = ${callId}`,
+        ),
+      )
+      .returning({ id: messages.id, threadId: messages.threadId });
+    return { call, agentCall, told };
+  });
   for (const { id, threadId } of told)
     await publishChannelEvent(deps.pubsub, {
       type: "agent_call.updated",

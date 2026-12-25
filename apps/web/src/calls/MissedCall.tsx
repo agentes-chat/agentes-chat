@@ -69,8 +69,9 @@ export function DontCall({ message }: { message: Pick<Message, "id" | "channelId
         <Button
           size="sm"
           variant="ghost"
-          disabled={dont.pending}
-          onClick={() => dont.press({ onError: (error) => toast.show(errorText(t, error), "error") })}
+          // Not `disabled`, which drops the focus from it just as it turns into Undo.
+          aria-disabled={dont.pending || undefined}
+          onClick={() => !dont.pending && dont.press({ onError: (error) => toast.show(errorText(t, error), "error") })}
         >
           {t(dont.closed ? "call.dontCall.undo" : "call.dontCall.ask")}
         </Button>
