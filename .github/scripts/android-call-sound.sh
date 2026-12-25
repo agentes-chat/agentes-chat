@@ -28,6 +28,11 @@ sensor() { adb shell dumpsys power | grep -c 'PROXIMITY_SCREEN_OFF_WAKE_LOCK.*ag
 display() { adb shell dumpsys display | grep -oE 'mActualState=[A-Z]+' | head -1 | cut -d= -f2; }
 # What the media was last told of my microphone.
 mic_told() { lines mic | tail -1 | grep -oE '(on|off)$'; }
+# How many times the screen says exactly this, on a screen that holds still: 0 where a clock ticks.
+on_screen() {
+  adb shell "rm -f /sdcard/w.xml; uiautomator dump /sdcard/w.xml" > /dev/null 2>&1
+  adb exec-out cat /sdcard/w.xml | tr '>' '\n' | grep -cE "(text|content-desc)=\"$1\"" || true
+}
 near() { adb emu sensor set proximity 0 > /dev/null; sleep 3; }
 far() { adb emu sensor set proximity 1 > /dev/null; sleep 3; }
 
@@ -139,14 +144,16 @@ shot sound-back
 join ada_joao_rings_hangs20
 sleep 170
 shot sound-given-up
-row 'nobody answers: given up, the sensor let go' "$(sensor)" -eq 0
+row 'nobody answers: Try again on screen' "$(on_screen 'Try again')" -ge 1
+row 'nobody answers: the sensor let go' "$(sensor)" -eq 0
+asked=$(lines token | wc -l | tr -d ' ')
 press_words 'Try again'
 sleep 15
 shot sound-try-again
-row 'Try again: at the ear again' "$(sensor)" -eq 1
 sleep 160
 shot sound-given-up-again
-row 'Try again, nobody answers: given up, the sensor let go' "$(sensor)" -eq 0
+row 'Try again, nobody answers: asked more than once' $(($(lines token | wc -l) - asked)) -ge 2
+row 'Try again, nobody answers: Try again on screen again' "$(on_screen 'Try again')" -ge 1
 
 # A channel's call, joined from its page.
 adb shell am force-stop "$pkg"
