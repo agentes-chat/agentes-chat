@@ -304,15 +304,12 @@ test("the computer says one ended by itself, and on hello what it holds: a time'
   const again = fakeRunner(f.machineHub as MachineHub);
   const startsBefore = t.asked("keep.start").length;
   await again.hello(t.paired.token, { ...SYSTEM, holds: { live: [stale], ended: [] } });
-  const later = async () => {
-    for (let i = 0; i < 100; i++) {
-      const rows = await t.holds();
-      if (rows.find((h) => h.id === browser?.id)?.endedAt) return rows;
-      await Bun.sleep(10);
-    }
-    throw new Error("never reconciled");
-  };
-  const rows = await later();
+  // Ending what it shouldn't hold is the last thing it is asked.
+  for (let i = 0; !again.sent.some((s) => s.type === "request" && s.op === "keep.end"); i++) {
+    if (i === 500) throw new Error("never reconciled");
+    await Bun.sleep(10);
+  }
+  const rows = await t.holds();
   expect(rows.find((h) => h.id === browser?.id)?.endReason).toBe("restarted");
   expect(rows.find((h) => h.id === time?.id)?.endedAt).toBeNull();
   const retaken = again.sent.filter((s) => s.type === "request" && s.op === "keep.start");
