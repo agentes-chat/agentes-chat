@@ -37,7 +37,9 @@ export { STRIP_GAP, stripStops } from "./card-strip";
 export { confirmAction } from "./confirm";
 export { DECISION_CLEAR, DECISION_STAYS, DecisionRow, useDecisionMade } from "./Decision";
 export { DiffView } from "./DiffView";
+export { Dock, type DockShape } from "./Dock";
 export { DecisionEdges, DecisionKeys, DecisionMade, type DecisionOutcome } from "./decision-context";
+export { DOCK, dockRoom } from "./dock-shape";
 export { EmptyState, type EmptyStateProps } from "./EmptyState";
 export {
   EventPill,
@@ -141,6 +143,7 @@ export {
 } from "./navigation";
 export { OptionTile } from "./OptionTile";
 export { OPTION_ROW } from "./option-row";
+export { PageChip, type PageChipProps, PageChips } from "./PageChip";
 export { PictureCarousel, type PictureCarouselProps } from "./PictureCarousel";
 export { PictureEdge } from "./PictureEdge";
 export { PresenceBadge, type PresenceBadgeProps, WithPresence } from "./PresenceBadge";

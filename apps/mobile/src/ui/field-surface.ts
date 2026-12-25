@@ -76,3 +76,12 @@ export function liftedSurface(colors: AppColors, edges: FieldEdges) {
   const edge = edges?.shadow.boxShadow ?? `0px 0px 0px 0.5px ${colors.separator}`;
   return { backgroundColor: colors.raised, boxShadow: `${edge}, 0px 8px 22px -12px rgba(0, 0, 0, 0.28)` };
 }
+
+/**
+ * The glass at a page's foot (`Dock`) where there is none: the search's field at the tabs' foot, in its color whatever
+ * the paper it stands over, which has a soft card for its `raised`.
+ */
+export const dockSurface = (colors: AppColors, edges: FieldEdges) => ({
+  ...liftedSurface(colors, edges),
+  backgroundColor: edges ? colors.chrome : colors.lift,
+});
