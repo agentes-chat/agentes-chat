@@ -165,7 +165,30 @@ describe("files", () => {
       return Date.now() - at;
     };
     expect(await timed(send("small", 10, { wait_seconds: 3 }))).toBeGreaterThan(2_500);
-    expect(await timed(send("large", 100_001, { wait_seconds: 20 }))).toBeLessThan(15_000);
+    // A large request, whatever fills it: a new file, or spaces after a call that waits.
+    const large = (name: string, args: Record<string, unknown>, padding = 0) => {
+      const call = { jsonrpc: "2.0", id: 1, method: "tools/call", params: { name, arguments: args } };
+      const body = JSON.stringify(call) + " ".repeat(padding);
+      return timed(
+        Promise.resolve(
+          t.app.request("/mcp", {
+            method: "POST",
+            headers: {
+              authorization: `Bearer ${app.access}`,
+              "content-type": "application/json",
+              accept: "application/json, text/event-stream",
+              "content-length": String(body.length),
+            },
+            body,
+          }),
+        ).then(async (res) => expect(await res.text()).toContain("still_running")),
+      );
+    };
+    const file = { name: "log.txt", text: "x".repeat(131_072) };
+    const ask = { agent: agentId, message: "Read this", idempotency_key: "large", files: [file], wait_seconds: 20 };
+    expect(await large("send_to_agent", ask)).toBeLessThan(15_000);
+    const { task_id } = data(await send("task", 10, { wait_seconds: 0 }));
+    expect(await large("wait_for_reply", { task_id, timeout_seconds: 20 }, 200_000)).toBeLessThan(15_000);
   }, 40_000);
 
   test("send_to_agent: the file is stored once per key, in the conversation with the agent", async () => {
@@ -258,6 +281,71 @@ describe("files", () => {
     expect((await open(String(kept.json.access_token), file?.id ?? "")).content.length).toBe(2);
     expect((await t.db.select().from(schema.artifacts)).length).toBe(1);
   }, 30_000);
+
+  test("once a thread is confidential, the files on its message leave by no other way: a copy, a share, a list, the search", async () => {
+    const { b, orgId, channelId } = await setup();
+    const app = await connectApp(t, b, orgId, { access: "manage", scope: "read write manage" });
+    const manage = (action: string, fields: Record<string, unknown>) =>
+      callTool(t, app.access, "knowledge", { action, fields, idempotency_key: Bun.randomUUIDv7() });
+    const sent = await callTool(t, app.access, "send_message", {
+      channel_id: channelId,
+      text: "The orchard's plan",
+      idempotency_key: "plan",
+      files: [{ name: "plan.docx", base64: b64(markdownToDocx("The quinces are sold to Mill Road.")) }],
+    });
+    const read = data(await callTool(t, app.access, "read_conversation", { channel_id: channelId })).messages.at(-1);
+    const docx = read.attachments[0].id as string;
+    const live = data(await manage("live_from_office", { file_id: docx })).id as string;
+    expect(live).toBeString();
+    await callTool(t, app.access, "send_message", {
+      channel_id: channelId,
+      thread_id: data(sent).id ?? read.id,
+      text: "And as a document",
+      idempotency_key: "live",
+      files: [{ file_id: live }],
+    });
+    await t.drain();
+    const found = async () => {
+      const { hits } = data(await callTool(t, app.access, "search", { query: "quinces", kinds: ["file"] }));
+      return (hits as { sourceId: string }[]).map((h) => h.sourceId).sort();
+    };
+    const listed = async () =>
+      (data(await callTool(t, app.access, "read_workspace", { what: "files" })).items as { id: string }[])
+        .map((f) => f.id)
+        .sort();
+    expect(await listed()).toEqual([docx, live].sort());
+    expect(await found()).toContain(live);
+
+    await t.db.insert(schema.confidentialThreads).values({ orgId, channelId, rootMessageId: read.id });
+    const nothingLeaves = async () => {
+      expect(await found()).toEqual([]);
+      expect(await listed()).toEqual([]);
+      for (const [action, fields] of [
+        ["live_from_office", { file_id: docx }],
+        ["live_duplicate", { file_id: live }],
+        ["live_ask_agent", { file_id: live, agent: Bun.randomUUIDv7(), text: "Read it to me" }],
+        ["live_rename", { file_id: live, title: "x" }],
+        ["file_rename", { file_id: docx, title: "x" }],
+        ["file_sharing", { file_id: docx, sharing: "everyone" }],
+      ] as const) {
+        const refused = await manage(action, fields);
+        expect([action, refused.isError, refused.content[0]?.text?.includes("confidential conversation")]).toEqual([
+          action,
+          true,
+          true,
+        ]);
+      }
+      for (const what of ["file", "file_versions"])
+        for (const id of [docx, live])
+          expect((await callTool(t, app.access, "read_workspace", { what, id })).content[0]?.text).toContain(
+            "confidential conversation",
+          );
+    };
+    await nothingLeaves();
+    await fromBefore();
+    await nothingLeaves();
+    expect((await t.db.select().from(schema.artifacts)).length).toBe(2);
+  }, 40_000);
 
   test("a read-only connection opens files; a personal token does too", async () => {
     const { b, orgId, channelId } = await setup();

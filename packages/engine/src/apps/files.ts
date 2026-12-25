@@ -42,6 +42,15 @@ const fromBefore = (p: AppPrincipal, act: string, again: string) =>
     : `${p.app.name} was connected before apps could ${act} files. Connect it again to ${again}`;
 
 /**
+ * A confidential thread's file is for the people of the thread: an app neither reads it nor does anything with it that
+ * takes its words out, such as a copy, a share or a question to an agent.
+ */
+export async function refuseConfidentialFile(deps: AppsToolDeps, p: AppPrincipal, fileId: string) {
+  if (await fileIsConfidential(deps.db, p.orgId, fileId))
+    throw new ForbiddenError("This file is in a confidential conversation. It opens only in agentes.chat.");
+}
+
+/**
  * A file as an app reads it: what `fileForModel` reads for an agent, its text in the content and its pictures and PDFs
  * in `shown`. What answers here is read by the app's model, so nothing of a confidential thread's file goes out.
  */
@@ -52,8 +61,7 @@ export async function openedFile(
   inside: string | undefined,
   cursor: string | undefined,
 ): Promise<{ file: ArtifactDetailView; note?: string; shown?: Shown }> {
-  if (await fileIsConfidential(deps.db, p.orgId, file.id))
-    throw new ForbiddenError("This file is in a confidential conversation. It opens only in agentes.chat.");
+  await refuseConfidentialFile(deps, p, file.id);
   const { content } = file;
   if (content.kind !== "file") return { file };
   if (!opensFiles(p))
@@ -99,11 +107,6 @@ export const MESSAGE_FILES = list(
   .optional()
   .describe("file_id, or name with text or base64");
 type MessageFiles = z.output<typeof MESSAGE_FILES>;
-
-/** Past this many characters of new files, a send answers at once: its whole request stays in memory until it does. */
-const WAITS_UNDER_CHARS = 100_000;
-export const tooBigToWait = (files: MessageFiles) =>
-  (files ?? []).reduce((sum, f) => sum + (f.base64 ?? f.text ?? "").length, 0) > WAITS_UNDER_CHARS;
 
 /** Each file as given: one that is here, or a new one's bytes. Everything is checked before anything is stored. */
 const filesGiven = (files: NonNullable<MessageFiles>) =>

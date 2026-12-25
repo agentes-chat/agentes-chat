@@ -45,7 +45,7 @@ import type { Talker } from "../talker";
 import { noRunReason } from "../why-no-answer";
 import { listWorkingRuns } from "../working";
 import { type AreaToolName, registerAreaTools } from "./areas";
-import { MESSAGE_FILES, postFromApp, SHOWN, type Shown, tooBigToWait } from "./files";
+import { MESSAGE_FILES, postFromApp, SHOWN, type Shown } from "./files";
 import { type APP_FIRST_AGENT_TOOL_NAMES, registerFirstAgentTools } from "./first-agents-tool";
 import type { AppPrincipal } from "./grants";
 import { type APP_MANAGE_TOOL_NAMES, registerManageTools } from "./manage-tools";
@@ -91,6 +91,8 @@ export interface AppsToolDeps {
   onRefused?: (error: Error) => void;
   /** What the area tools reach beyond the database, as the app routes reach it; absent: those actions refuse. */
   services?: AppsServices;
+  /** This request's body is a large one, held in memory until it is answered: no tool waits for an agent. */
+  answersAtOnce?: boolean;
 }
 
 export const APP_TOOL_NAMES = [
@@ -476,9 +478,10 @@ async function waitForTask(
   p: AppPrincipal,
   message: Message,
   agentId: string | null,
-  seconds: number,
+  asked: number,
   signal: AbortSignal | undefined,
 ) {
+  const seconds = deps.answersAtOnce ? 0 : asked;
   const deadline = Date.now() + Math.min(seconds, WAIT_MAX_S) * 1000;
   const slots = [
     [`person:${p.userId}`, WAITS_PER_PERSON],
@@ -834,8 +837,7 @@ export function buildAppsMcpServer(deps: AppsToolDeps, p: AppPrincipal, version:
       }
       deps.wakeWorkers?.();
       const stored = (await getMessage(deps.db, p.orgId, message.id)) as Message;
-      const seconds = tooBigToWait(args.files) ? 0 : (args.wait_seconds ?? 30);
-      const state = await waitForTask(deps, p, stored, agent.id, seconds, signal);
+      const state = await waitForTask(deps, p, stored, agent.id, args.wait_seconds ?? 30, signal);
       return taskOutput(deps, p, stored, agent, state);
     },
   );
@@ -1197,7 +1199,11 @@ export function createAppsMcpHandler(deps: AppsToolDeps, options: { version: str
     if (!principal) throw new Error("mcp handler without a principal");
     // An integration app (ADR 0251) gets its own three tools, never a person's.
     if (isIntegrationPrincipal(principal)) return buildIntegrationMcpServer(deps, principal, options.version);
-    return buildAppsMcpServer(deps, principal, options.version);
+    return buildAppsMcpServer(
+      authInfo?.extra?.largeBody ? { ...deps, answersAtOnce: true } : deps,
+      principal,
+      options.version,
+    );
   };
   const modern = createMcpHandler(({ authInfo }) => build(authInfo), {
     legacy: "reject",
@@ -1209,10 +1215,16 @@ export function createAppsMcpHandler(deps: AppsToolDeps, options: { version: str
     request: Request,
     principal: AppPrincipal | IntegrationPrincipal,
     parsedBody?: unknown,
+    largeBody = false,
   ): Promise<Response> => {
     const authInfo: AuthInfo = isIntegrationPrincipal(principal)
       ? { token: principal.appId, clientId: principal.appId, scopes: [], extra: { principal } }
-      : { token: principal.grantId, clientId: principal.grantId, scopes: principal.scopes, extra: { principal } };
+      : {
+          token: principal.grantId,
+          clientId: principal.grantId,
+          scopes: principal.scopes,
+          extra: { principal, largeBody },
+        };
     if (!(await isLegacyRequest(request, parsedBody, { maxRequestBodySize: options.maxBodyBytes })))
       return modern.fetch(request, { authInfo, parsedBody });
     const server = build(authInfo);

@@ -66,6 +66,7 @@ import {
   WIKI_IMPORT_SOURCES,
   type WikiActor,
 } from "../wiki";
+import { refuseConfidentialFile } from "./files";
 import type { AppPrincipal } from "./grants";
 import type { AppsToolDeps, RegisterTool } from "./tools";
 import { appWrites, areaInput, asData, confirmed, fieldsOf, givenFields, needArgs, needKey, services } from "./writes";
@@ -293,6 +294,7 @@ export function registerKnowledgeTools(deps: AppsToolDeps, p: AppPrincipal, tool
       return act(
         { scope: "manage", kind, action: a, creates, fields: givenFields(args), key: args.idempotency_key },
         async () => {
+          if (kind === "file" && args.file_id) await refuseConfidentialFile(deps, p, args.file_id);
           switch (a) {
             case "wiki_rename":
               return data(

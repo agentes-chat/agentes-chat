@@ -303,15 +303,17 @@ An app got the name of a file and a link that needs the person's browser, and pu
    minutes; the later parts of a long text (`cursor`) count apart, 600 of them. `attachments` carry each file's id.
 3. **Sending.** `send_message` and `send_to_agent` take `files`, 10 at most: a `file_id`, or a name with text or
    base64, stored in the conversation as the composer's uploads are, under the composer's own rule (a file the person
-   uploaded, or one of that conversation). A refused message leaves none behind and a repeated key stores none twice.
+   uploaded, or one of that conversation). A refused message leaves none in the Drive and a repeated key stores none twice.
 4. **Size.** A request whose declared length is past 128 KiB is read only for a person's live connection that can bring
    files (`files` with `write`, or `manage`, which uploads to the Drive), checked first, up to 15 MB (about 11 MB of
    files), 60 of them per person every 10 minutes. It takes four times its size of the room all uploads share
    (`withUploadRoom`), since its text, its JSON and its files are copies in memory; past it, it waits up to 30 s, then
-   gets 503. `send_to_agent` with more than 100,000 characters of new files answers `still_running` at once, so no
+   gets 503. Past 128 KiB every tool that waits for an agent answers `still_running` at once, so no
    request that large is held while an agent works. With no such connection it gets the 401
    challenge unread, so an app whose token ran out refreshes it. Integration apps (ADR 0251) and a request that declares
    no length keep 128 KiB.
-5. **Confidential threads** (ADR 0190). `file` refuses a file made in one or on one of its messages, for every
-   connection, and `send_message` and `send_to_agent` refuse its `file_id`: a message shows its files' names.
+5. **Confidential threads** (ADR 0190). A file made in one or on one of its messages is refused to every connection,
+   an older one included: it isn't opened, changed, shared, copied, handed to an agent or put on a message, and no list
+   or search names it. It is asked at each call, not when the file is indexed, since a thread becomes confidential
+   after its files were stored.
 6. **Budget.** `tools/list` grew by 594 characters.

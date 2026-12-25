@@ -199,6 +199,7 @@ export function registerAppsRoot(app: OpenAPIHono, deps: AppDeps, options: AppsR
   const tooLarge = (c: Context, why = "") =>
     c.json({ jsonrpc: "2.0", id: null, error: { code: -32600, message: `Request body too large${why}` } }, 413);
   const bodyUpTo = (maxSize: number) => bodyLimit({ maxSize, onError: (c) => tooLarge(c) });
+  const largeBody = (c: Context) => Number(c.req.header("content-length")) > MCP_MAX_BODY;
   const smallBody = bodyUpTo(MCP_MAX_BODY);
   const filesBody = bodyUpTo(MCP_MAX_FILES_BODY);
 
@@ -215,8 +216,7 @@ export function registerAppsRoot(app: OpenAPIHono, deps: AppDeps, options: AppsR
       // A larger body is read only for a person's live connection that may bring files, checked before a byte of it is.
       async (c, next) => {
         const bearer = c.req.header("authorization");
-        if (!(Number(c.req.header("content-length")) > MCP_MAX_BODY) || isIntegrationBearer(bearer))
-          return smallBody(c, next);
+        if (!largeBody(c) || isIntegrationBearer(bearer)) return smallBody(c, next);
         const row = await authenticateAppBearer(deps.db, bearer);
         if (!row) return unauthorized(c, null);
         if (!bringsFiles(scopesHeld(row)))
@@ -312,7 +312,7 @@ export function registerAppsRoot(app: OpenAPIHono, deps: AppDeps, options: AppsR
           body: parsed === null ? text : undefined,
           signal: c.req.raw.signal,
         });
-        const res = await serve(request, principal, parsed ?? undefined);
+        const res = await serve(request, principal, parsed ?? undefined, largeBody(c));
         await touchGrant(deps.db, principal.grantId);
         // Buffered: ChatGPT refuses a chunked JSON answer, so it goes with a Content-Length.
         const body = await res.arrayBuffer();
