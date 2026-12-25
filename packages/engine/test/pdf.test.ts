@@ -192,3 +192,12 @@ test("brand fonts: Onest and Martian Mono embedded as subsets, with ToUnicode; t
   expect(pdf).not.toContain("/Helvetica");
   checkXref(pdf);
 });
+
+test("a long run of brackets nothing closes holds nobody: the time stays in line with the text", () => {
+  // Read to the end from each "[", this takes many seconds.
+  const start = performance.now();
+  for (const run of ["[".repeat(200_000), "![".repeat(100_000), "[a](".repeat(50_000)])
+    markdownToPdf(run, { fonts: "standard" });
+  expect(performance.now() - start).toBeLessThan(5_000);
+  expect(latin1(markdownToPdf("See [the plan](https://example.com/plan).", { fonts: "standard" }))).toContain("plan");
+});

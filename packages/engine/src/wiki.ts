@@ -631,9 +631,13 @@ async function summaries(db: Executor, rows: PageRow[]): Promise<WikiPageSummary
   }));
 }
 
+/** What of a page an excerpt is taken from: its patterns read a long run of "[" again from each one. */
+const EXCERPT_FROM = 8_000;
+
 /** About 220 characters of plain text from the start of a page (a leading `# Title` is skipped). */
 export function plainExcerpt(body: string, title = "", max = 220) {
   const text = body
+    .slice(0, EXCERPT_FROM)
     .replace(/^---\n[\s\S]*?\n---\n?/, "")
     .replace(/```[\s\S]*?```/g, " ")
     .replace(new RegExp(`^#\\s+${title.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}\\s*$`, "m"), "")

@@ -538,8 +538,8 @@ function plainText(text: string) {
   return (
     text
       .replace(/```[\s\S]*?(```|$)/g, "\n\n")
-      .replace(/!\[[^\]]*\]\([^)]*\)/g, "")
-      .replace(/\[([^\]]+)\]\([^)]*\)/g, "$1")
+      .replace(/!\[[^\]]{0,1000}\]\([^)]{0,4000}\)/g, "")
+      .replace(/\[([^\]]{1,1000})\]\([^)]{0,4000}\)/g, "$1")
       .replace(/<[^>\s][^>]*>/g, "")
       .replace(/`([^`]*)`/g, "$1")
       // A heading is a label ("Resumo"), not the news.

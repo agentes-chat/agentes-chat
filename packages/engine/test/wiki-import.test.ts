@@ -150,6 +150,12 @@ describe("pins, excerpts and what the agents read", () => {
     );
   });
 
+  test("plainExcerpt reads only the start of a page, whatever fills the rest", () => {
+    const start = performance.now();
+    expect(plainExcerpt(`The start. ${"[[".repeat(200_000)}`, "", 11)).toBe("The start.…");
+    expect(performance.now() - start).toBeLessThan(2_000);
+  });
+
   test("plainExcerpt cuts on a word", () => {
     expect(plainExcerpt("uma frase bem longa aqui", "", 12)).toBe("uma frase…");
     expect(plainExcerpt("---\ntags: [a]\n---\n# Título\nTexto", "Título")).toBe("Texto");
