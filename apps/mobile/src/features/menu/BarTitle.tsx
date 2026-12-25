@@ -15,7 +15,7 @@ import { TITLE, titleScale } from "./logic";
 
 const ANDROID = Platform.OS === "android";
 /** The menu's glyph: its box, and the air its drawing leaves at the box's side. */
-const GLYPH = 24;
+export const GLYPH = 24;
 const GLYPH_AIR = 4;
 /** What waits past the menu's glyph, or past the title's arrow: a dot as the lists' own. */
 const DOT = 8;
@@ -29,6 +29,12 @@ const LARGE = systemText("title1", weights.bold);
 /** A place's name in its bar: a step under a large title, as a mark beside it is a step under a row's picture. */
 export const BAR_NAME = { ...LARGE, ...scaleMetrics(LARGE.fontSize ?? 28, LARGE.lineHeight ?? 34, TITLE.size) };
 
+/** How wide what names the bar may be: all of it but what its end takes (you, unless said). */
+export function useBarRoom(end?: number): number {
+  const atFoot = useOwnFoot();
+  return useContentWidth() - PAGE_X - (end ?? (atFoot ? YOU : YOU_AND_NEW));
+}
+
 const openWorkspaces = () => router.push("/workspaces-sheet");
 
 /** Whether something is unread in a workspace the menu leads to; asked once the launch is over. */
@@ -37,7 +43,7 @@ export const useUnreadElsewhere = () => useWorkspacesAcross(useAfterLaunch()).el
 /** The dot that says so, its middle on the upper right corner of the glyph's box, clear of the drawing. */
 export function UnreadDot() {
   const { colors } = useTheme();
-  return <Animated.View entering={POP_IN} exiting={FADE_OUT} style={[styles.dot, { backgroundColor: colors.ink }]} />;
+  return <Animated.View entering={POP_IN} exiting={FADE_OUT} style={[barTitle.dot, { backgroundColor: colors.ink }]} />;
 }
 
 /**
@@ -66,15 +72,18 @@ export function BarTitle({
   const { t } = useTranslation();
   const { colors } = useTheme();
   const menu = useMenu();
-  const atFoot = useOwnFoot();
   const elsewhere = useUnreadElsewhere();
-  const room = useContentWidth() - PAGE_X - (atFoot ? YOU : YOU_AND_NEW);
+  const room = useBarRoom();
   const folds = useAnimatedStyle(() => ({ transform: [{ scale: titleScale(y.get()) }] }));
-  const name = <Animated.View style={[styles.place, folds]}>{children}</Animated.View>;
+  const name = <Animated.View style={[barTitle.place, folds]}>{children}</Animated.View>;
   const opens = menu ? { said: t("mobile.menu.title"), open: menu.open } : without;
   if (!opens)
     return (
-      <View accessibilityRole="header" accessibilityLabel={said} style={[styles.press, styles.row, { maxWidth: room }]}>
+      <View
+        accessibilityRole="header"
+        accessibilityLabel={said}
+        style={[barTitle.press, barTitle.row, { maxWidth: room }]}
+      >
         {name}
       </View>
     );
@@ -87,11 +96,11 @@ export function BarTitle({
       accessibilityRole="button"
       accessibilityLabel={[said, opens.said, ...(elsewhere ? [t("mobile.menu.unreadElsewhere")] : [])].join(", ")}
       accessibilityHint={t("mobile.me.workspacesHoldHint")}
-      style={[styles.press, { maxWidth: room }]}
+      style={[barTitle.press, { maxWidth: room }]}
     >
-      <View style={styles.row}>
+      <View style={barTitle.row}>
         {menu ? (
-          <View style={styles.glyph}>
+          <View style={barTitle.glyph}>
             <Icon name="menu" size={GLYPH} color={colors.ink} />
             {elsewhere ? <UnreadDot /> : null}
           </View>
@@ -102,7 +111,8 @@ export function BarTitle({
   );
 }
 
-const styles = StyleSheet.create({
+/** Where the glyph and the name stand in the bar, the same whoever leads it. */
+export const barTitle = StyleSheet.create({
   // The bar holds a view 16 in: 4 more, and what leads it stands over the list's pictures.
   press: { marginLeft: PAGE_X - SCREEN_X, borderRadius: SPACE[3] },
   row: { minHeight: TOUCH, flexDirection: "row", alignItems: "center", gap: SPACE[3] },
