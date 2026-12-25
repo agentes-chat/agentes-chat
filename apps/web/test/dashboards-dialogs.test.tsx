@@ -77,19 +77,19 @@ describe("New dashboard (ADR 0135 §8, §10)", () => {
     return { ...opened, dialog: screen().getByRole("dialog", { name: "Novo painel" }) };
   };
 
-  test("a name alone: Create dashboard makes it empty, for me only, and opens it", async () => {
+  test("a name alone: Create dashboard makes it empty, for everyone in the workspace, and opens it", async () => {
     const { state, router, dialog } = await start();
     const create = within(dialog).getByRole("button", { name: "Criar painel" }) as HTMLButtonElement;
     expect(create.disabled).toBe(true);
-    // Who sees it is its Share's to change.
-    expect(within(dialog).queryByRole("radiogroup")).toBeNull();
+    expect(within(dialog).getByRole("combobox", { name: "Quem vê" }).textContent).toBe("Todos no workspace");
+    expect(dialog.textContent).not.toContain("Ninguém mais vê");
     expect(dialog.textContent).toContain("Você também pode pedir a um agente, numa conversa, que monte um.");
     await type(within(dialog).getByLabelText("Nome"), "Metas do trimestre");
     await click(create);
     await settle(6);
     expect(callOf(state, "dashboards.create")?.args[1]).toEqual({
       title: "Metas do trimestre",
-      audience: "private",
+      audience: "workspace",
       roleIds: [],
       editPolicy: "owner",
       editRoleIds: [],
@@ -97,6 +97,27 @@ describe("New dashboard (ADR 0135 §8, §10)", () => {
     expect(router.state.location.pathname).toMatch(new RegExp(`^/org/${ORG_ID}/dashboards/.+`));
     expect(screen().getByRole("heading", { name: "Metas do trimestre", level: 1 })).toBeTruthy();
     expect(screen().getByText("“Metas do trimestre” criado")).toBeTruthy();
+  });
+
+  test("Only me: private from the start", async () => {
+    const { state, dialog } = await start();
+    await type(within(dialog).getByLabelText("Nome"), "Metas do trimestre");
+    await pick(within(dialog).getByRole("combobox", { name: "Quem vê" }), "Só eu");
+    await click(within(dialog).getByRole("button", { name: "Criar painel" }));
+    await settle(6);
+    expect(callOf(state, "dashboards.create")?.args[1]).toMatchObject({ audience: "private", editPolicy: "owner" });
+  });
+
+  test("someone who may not post gets no choice: it says it is private, and is", async () => {
+    const { state, dialog } = await start((s) => {
+      for (const org of s.me?.organizations ?? []) org.permissions = ["read"];
+    });
+    expect(within(dialog).queryByRole("combobox")).toBeNull();
+    expect(dialog.textContent).toContain("Ninguém mais vê até você compartilhar");
+    await type(within(dialog).getByLabelText("Nome"), "Metas do trimestre");
+    await click(within(dialog).getByRole("button", { name: "Criar painel" }));
+    await settle(6);
+    expect(callOf(state, "dashboards.create")?.args[1]).toMatchObject({ audience: "private" });
   });
 });
 
