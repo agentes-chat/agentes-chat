@@ -103,14 +103,17 @@ export type DocBlock =
   | { kind: "table"; header: string[]; rows: string[][]; align: TableAlign[] }
   | { kind: "rule" };
 
-/** Holds a `[[link]]`'s place while the marks around it are read: a space no page has, so it ends an address too. */
-const HELD = "\v";
+/**
+ * Holds a `[[link]]`'s place while the marks around it are read: no space at its ends, so a mark opens and closes right
+ * beside it, and `<` ends an address.
+ */
+const HELD = "<\v>";
 
 /** A line's `[[links]]` apart from its words; an embed (`![[foto.png]]`) stays as its name, in italics. */
 export function docRuns(text: string): DocRun[] {
   const links: string[] = [];
   const held = text
-    .replaceAll(HELD, " ")
+    .replaceAll("\v", " ")
     .replace(/!\[\[([^[\]\n]+)\]\]/g, (tok) => `_${parseWikiToken(tok.slice(1)).label}_`)
     .replace(/\[\[([^[\]\n]+)\]\]/g, (tok) => {
       links.push(tok);
@@ -122,10 +125,16 @@ export function docRuns(text: string): DocRun[] {
     if (prev?.kind === "text") prev.inline.push(span);
     else out.push({ kind: "text", inline: [span] });
   };
+  // Nothing opens inside code or a link's own words: a `[[link]]` there stays as typed.
+  const typed = (piece: string) => piece.replaceAll(HELD, () => links.shift() ?? "");
   for (const span of parseInline(held)) {
-    // Nothing opens inside code or a link's own words: a `[[link]]` there stays as typed.
+    if (span.kind === "link" && span.words) {
+      const own = span.words.map((w) => ({ ...w, text: typed(w.text) }));
+      words({ ...span, text: own.map((w) => w.text).join(""), words: own });
+      continue;
+    }
     if (span.kind === "code" || span.kind === "link") {
-      words({ ...span, text: span.text.replaceAll(HELD, () => links.shift() ?? "") });
+      words({ ...span, text: typed(span.text) });
       continue;
     }
     for (const [i, piece] of span.text.split(HELD).entries()) {

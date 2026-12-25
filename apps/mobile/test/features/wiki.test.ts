@@ -136,6 +136,34 @@ describe("wiki text", () => {
           ],
         },
       ]);
+    // Right after the mark that opens, and right before the one that closes.
+    for (const [mark, kind] of [
+      ["**", "bold"],
+      ["*", "italic"],
+      ["_", "italic"],
+    ] as const) {
+      const link = { kind: "link", title: "Deploy", label: { kind, text: "Deploy" } };
+      expect(docRuns(`${mark}[[Deploy]]${mark}`)).toEqual([link]);
+      expect(docRuns(`${mark}[[Deploy]] is out${mark}`)).toEqual([link, words(" is out", kind)]);
+    }
+    // In a web link's own words it stays as typed, marked or not.
+    expect(docRuns("[see **[[A]]** now](https://example.com)")).toEqual([
+      {
+        kind: "text",
+        inline: [
+          {
+            kind: "link",
+            text: "see [[A]] now",
+            href: "https://example.com",
+            words: [
+              { kind: "text", text: "see " },
+              { kind: "bold", text: "[[A]]" },
+              { kind: "text", text: " now" },
+            ],
+          },
+        ],
+      },
+    ]);
     expect(docRuns("https://example.com/[[A]] `[[B]]` [[C]]")).toEqual([
       { kind: "text", inline: [{ kind: "link", text: "https://example.com/", href: "https://example.com/" }] },
       { kind: "link", title: "A", label: { kind: "text", text: "A" } },
