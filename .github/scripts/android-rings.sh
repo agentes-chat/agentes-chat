@@ -10,6 +10,8 @@ said="$out/$look-rings.txt"
 n=0
 
 link() { adb shell "am start -a android.intent.action.VIEW -d 'agentesring://$1'" > /dev/null; }
+# The same with no screen of the app's ever up, as a push finds an app that is closed.
+closed() { adb shell "am start-service -n $pkg/chat.agentes.pushfaces.RingPreviewService -d 'agentesring://$1'" > /dev/null; }
 key() { adb shell input keyevent "$1"; }
 shot() {
   n=$((n + 1))
@@ -31,7 +33,10 @@ tap() {
   if [ $# -lt 5 ]; then echo "no \"$1\" to press" >> "$said"; return 1; fi
   adb shell input tap $((($2 + $4) / 2)) $((($3 + $5) / 2))
 }
-lock() { adb shell input keyevent 223; }
+lock() {
+  sleep 2
+  adb shell input keyevent 223
+}
 unlock() {
   key 224
   adb shell wm dismiss-keyguard
@@ -41,7 +46,9 @@ unlock() {
   sleep 2
 }
 
-adb logcat -c
+adb root > /dev/null 2>&1
+adb wait-for-device
+adb logcat -b all -c
 adb shell am force-stop "$pkg"
 adb shell cmd audio set-ringer-mode NORMAL > /dev/null 2>&1 || true
 # The look before this one left it withheld.
@@ -66,14 +73,15 @@ shot over
 
 # A phone call answered meanwhile silences it.
 adb shell am force-stop "$pkg"
-link 'start?after=2&name=Ana%20Lima'
+closed 'start?after=2&name=Ana%20Lima'
 sleep 6
 shot before-phone-call
 adb emu gsm call 5550100 > /dev/null
 sleep 3
 key 5
-sleep 4
+sleep 8
 shot phone-call
+adb shell dumpsys activity processes "$pkg" | grep -oE "hasShownUi=[a-z]+|isFrozen=[a-z]+|adjType=[a-z-]+" >> "$said"
 key 6
 sleep 2
 link 'over?after=1'
@@ -98,7 +106,7 @@ adb shell am force-stop "$pkg"
 # Locked with a PIN, the app closed: in full over the lock screen, a volume key, then missed.
 adb shell settings put secure lock_screen_lock_after_timeout 0
 adb shell locksettings set-pin 1234 > /dev/null
-link 'start?after=4&name=Ana%20Lima'
+link 'start?after=6&name=Ana%20Lima'
 lock
 sleep 8
 shot locked
@@ -112,7 +120,7 @@ unlock
 adb shell am force-stop "$pkg"
 
 # Answered there: no server to join, so the call says so and the lock screen comes back by itself.
-link 'start?after=4&name=Maximiliana%20Fernandes%20de%20Albuquerque%20Cavalcanti'
+link 'start?after=6&name=Maximiliana%20Fernandes%20de%20Albuquerque%20Cavalcanti'
 lock
 sleep 8
 shot locked-long-name
@@ -128,7 +136,7 @@ unlock
 # The same with the app open behind the lock, which must not come up, nor hear that it is in front.
 adb shell monkey -p "$pkg" -c android.intent.category.LAUNCHER 1 > /dev/null 2>&1
 sleep 12
-link 'start?after=4&name=Ada&kind=agent'
+link 'start?after=6&name=Ada&kind=agent'
 sleep 1
 lock
 sleep 8
@@ -148,7 +156,7 @@ shot unlocked
 
 # Declined there.
 adb shell am force-stop "$pkg"
-link 'start?after=4&name=Ana%20Lima'
+link 'start?after=6&name=Ana%20Lima'
 lock
 sleep 8
 tap Decline
@@ -165,7 +173,7 @@ sleep 6
 shot withheld
 link 'over?after=1'
 sleep 3
-link 'start?after=4&name=Ana%20Lima'
+link 'start?after=6&name=Ana%20Lima'
 lock
 sleep 8
 key 224

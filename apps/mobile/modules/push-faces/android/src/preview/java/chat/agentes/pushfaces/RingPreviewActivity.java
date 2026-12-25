@@ -17,8 +17,12 @@ public final class RingPreviewActivity extends Activity {
   @Override
   protected void onCreate(Bundle state) {
     super.onCreate(state);
-    if (getIntent().getData() != null)
-      startService(new Intent(this, RingPreviewService.class).setData(getIntent().getData()));
+    try {
+      if (getIntent().getData() != null)
+        startService(new Intent(this, RingPreviewService.class).setData(getIntent().getData()));
+    } catch (IllegalStateException e) {
+      // The phone was locked before the app had started: the link is opened again.
+    }
     finish();
   }
 }
