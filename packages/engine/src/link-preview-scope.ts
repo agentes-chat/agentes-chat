@@ -3,7 +3,7 @@ import { and, type Database, desc, eq, inArray, isNull, or, type SQL, schema, sq
 import { readableChannelIds } from "./channels";
 import { isConfidential } from "./confidential";
 import { linkPreviewKey } from "./link-previews";
-import { ownTyped } from "./message-origin";
+import { wordsOf } from "./message-origin";
 import { postedBySql } from "./message-place";
 import { getMessage, type Message } from "./messages";
 import { WEB_FETCH_TOOL, WEB_SEARCH_TOOL } from "./web-tools";
@@ -19,12 +19,7 @@ const WEB_TOOLS = [WEB_SEARCH_TOOL, WEB_FETCH_TOOL];
 /** Browser tools whose `data.url` is the page the browser shows (others may repeat an address the agent gave). */
 const PAGE_TOOLS = ["browser_open", "browser_do", "browser_read"];
 
-/**
- * The words of a message its person typed. Quoted lines repeat someone else's message, and an answer given on an
- * agent's card carries the card's text. A quoted line ends at `\n` (`quoteLines`), not at the other breaks `.` stops at.
- */
-const typedWords = (m: Pick<Message, "authorType" | "origin" | "meta" | "body">) =>
-  ownTyped(m) && !m.meta.choiceReply && !m.meta.blockReply ? m.body.replace(/^[ \t]*>[^\n]*/gm, "") : "";
+const typedIn = (m: Parameters<typeof wordsOf>[0]) => wordsOf(m).typed;
 
 /**
  * Whether the server may read `url` for the card under this message (ADR 0278 §8): the person reads the message, the
@@ -45,7 +40,7 @@ export async function mayPreviewLink(
   const m = await getMessage(db, orgId, messageId);
   if (!m || m.deletedAt || !m.body.includes(url)) return false;
   if (!(await readableChannelIds(db, orgId, userId, [m.channelId])).has(m.channelId)) return false;
-  return typedWords(m).includes(url) || (await runReached(db, m, key)) || (await typedBefore(db, m, key));
+  return typedIn(m).includes(url) || (await runReached(db, m, key)) || (await typedBefore(db, m, key));
 }
 
 /** The most links of one message whose sites are named (`messageSites`). */
@@ -59,7 +54,7 @@ const SITES_PER_MESSAGE = 50;
 export async function messageSites(db: Database, orgId: string, messageId: string): Promise<string[]> {
   const m = await getMessage(db, orgId, messageId);
   if (!m || m.deletedAt || isConfidential(m.meta)) return [];
-  const keys = new Set(writtenUrls(typedWords(m)).flatMap((u) => linkPreviewKey(u) ?? []));
+  const keys = new Set(writtenUrls(typedIn(m)).flatMap((u) => linkPreviewKey(u) ?? []));
   const written = new Set(writtenUrls(m.body).flatMap((u) => linkPreviewKey(u) ?? []));
   if (m.authorType === "agent" && (written.size > 0 || m.meta.browser)) {
     for (const { key, page } of await reachedByRun(db, m)) if (page || written.has(key)) keys.add(key);
@@ -117,5 +112,5 @@ async function typedBefore(db: Database, m: Message, key: string): Promise<boole
     m.threadId ? before(or(eq(messages.id, m.threadId), eq(messages.threadId, m.threadId)), THREAD_LIMIT) : [],
     before(isNull(messages.threadId), CHANNEL_LIMIT),
   ]);
-  return found.flat().some((b) => writtenUrls(typedWords(b)).some((u) => linkPreviewKey(u) === key));
+  return found.flat().some((b) => writtenUrls(typedIn(b)).some((u) => linkPreviewKey(u) === key));
 }

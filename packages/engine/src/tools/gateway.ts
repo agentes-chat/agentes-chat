@@ -8,7 +8,7 @@ import {
   type PubSub,
 } from "@agenteschat/adapters";
 import { startInFlight } from "@agenteschat/adapters/in-flight";
-import { and, desc, type Executor, eq, gt, inArray, isNotNull, isNull, ne, or, schema, sql } from "@agenteschat/db";
+import { and, desc, type Executor, eq, gt, inArray, isNull, ne, schema, sql } from "@agenteschat/db";
 import {
   auditsCall,
   callSubject,
@@ -321,6 +321,21 @@ export async function rememberKinds(
   }
   kinds.push({ tool: tool.rememberAs ?? tool.name, actions: tool.actions?.(input) ?? [] });
   return kinds;
+}
+
+/**
+ * `rememberKinds` for a call a saved rule may cover. None where it would publish a file that is neither the agent's nor
+ * of who the run works for (`ToolDefinition.ownFiles`): someone said yes to the action, never to anyone's files.
+ */
+async function coverableKinds(
+  tool: ToolDefinition,
+  input: Record<string, unknown>,
+  authority: RunAuthority | null,
+  level: ApprovalsLevel,
+): Promise<RememberedKind[]> {
+  const person = authority ? (authority.personId ?? routineCreatorOf(authority)) : null;
+  if (tool.ownFiles && !(await tool.ownFiles(input, person ?? ""))) return [];
+  return rememberKinds(tool, input, authority, level);
 }
 
 /**
@@ -1365,8 +1380,10 @@ export function createToolGateway(deps: {
     // An agent that never asks: nothing waits for approval, so the stored call is the run's to do at its time.
     const never = unaskedAtNever(level, tool, authority);
     const posts =
-      !never && request.undoable === true && (await postsUnasked(ctx, authority, tool, input, level, owner));
-    if (typeof posts === "object") already(posts);
+      !never &&
+      request.undoable === true &&
+      (await postsUnasked(ctx, authority, tool, request.at, input, level, owner));
+    if (typeof posts === "object" && posts.asked) already(posts.asked);
     if (posts && request.hourPassed) {
       return no(
         "That time has already passed today. Ask the person (ask_user) whether they mean another day, then call this again with the day in `when`.",
@@ -1403,7 +1420,9 @@ export function createToolGateway(deps: {
         approveAlwaysOff: "once",
         routineId: slot.routineId,
         runAt: slot.runAt,
-        ...(unasked ? { status: "approved" as const, decidedAt: now() } : {}),
+        ...(unasked
+          ? { status: "approved" as const, decidedAt: now(), unaskedFor: posts ? posts.unaskedFor : ("never" as const) }
+          : {}),
       })
       .returning();
     if (!approval) throw new Error("approval insert returned nothing");
@@ -1427,39 +1446,49 @@ export function createToolGateway(deps: {
   }
 
   /**
-   * Whether a post set for its time needs nobody's yes now: a call of it now would open no card, and at its time, in
-   * the routine's run, it won't either, since the person who asked decides this agent's approvals (`creatorDecides`,
-   * read again then).
+   * Whether a post set for its time (`goesOut`) needs nobody's yes now: a call of it now would open no card, and at its
+   * time, in the routine's run, it won't either, since the person who asked decides this agent's approvals
+   * (`creatorDecides`, read again then), unless they take it back meanwhile (`stillAsked`). Why nobody is asked goes
+   * with it (`unaskedFor`): at its time only what still holds lets it out.
    */
   async function postsUnasked(
     ctx: ToolContext,
     authority: RunAuthority,
     tool: ToolDefinition,
+    goesOut: Date,
     input: Record<string, unknown>,
     level: ApprovalsLevel,
     owner: AgentOwnerFields,
-  ): Promise<boolean | AskedAlready> {
+  ): Promise<false | { unaskedFor: "order" | "rule" | "free"; asked?: AskedAlready }> {
     if (!deps.askedMeansApproved || !tool.posts || level !== "risky" || ctx.confidential) return false;
     if (authority.kind !== "person" || authority.answerOnly) return false;
     if (!(await decidesAgentApprovals(ctx.db, ctx.orgId, authority.personId, owner))) return false;
-    if (!needsApproval(tool, policyFor(authority, tool, level))) return true;
+    if (tool.stillAsked && !(await tool.stillAsked(input, { goesOut }))) return false;
+    if (!needsApproval(tool, policyFor(authority, tool, level))) return { unaskedFor: "free" };
     const at = { orgId: ctx.orgId, agentId: ctx.agentId, connectionId: tool.connectionId ?? null };
-    for (const kind of await rememberKinds(tool, input, authority, level))
-      if (await coveringRules(ctx.db, at, kind)) return true;
-    return (await tool.asksNobody?.(input)) ?? false;
+    for (const kind of await coverableKinds(tool, input, authority, level))
+      if (await coveringRules(ctx.db, at, kind)) return { unaskedFor: "rule" };
+    const asked = (await tool.asksNobody?.(input)) ?? false;
+    return typeof asked === "object" ? { unaskedFor: "order", asked } : asked && { unaskedFor: "free" };
   }
 
   /**
    * What a person last decided ahead about this exact call (its hash) for this routine run's slot, while that slot
    * is within its grace: approved and not run yet, or refused. The latest decision wins: the same post refused and
    * then prepared again and approved goes out, and one approved and then refused on another card doesn't. One set
-   * with nobody deciding counts only while the call still needs nobody (`unasked`): narrowed since, it asks.
+   * with nobody deciding counts only while why nobody was asked still holds (`holds`): `lapsed`, one no longer does.
    */
-  async function aheadFor(ctx: ToolContext, brief: RoutineBrief, hash: string, unasked: boolean) {
+  async function aheadFor(
+    ctx: ToolContext,
+    brief: RoutineBrief,
+    hash: string,
+    holds: (set: Approval) => boolean | Promise<boolean>,
+  ): Promise<{ ahead: Approval | null; lapsed: boolean }> {
+    const none = { ahead: null, lapsed: false };
     const slot = new Date(brief.dueAt);
-    if (!UUID.test(brief.routineId) || Number.isNaN(slot.getTime())) return null;
-    if (slot.getTime() < now().getTime() - AHEAD_GRACE_MS) return null;
-    const [row] = await ctx.db
+    if (!UUID.test(brief.routineId) || Number.isNaN(slot.getTime())) return none;
+    if (slot.getTime() < now().getTime() - AHEAD_GRACE_MS) return none;
+    const rows = await ctx.db
       .select()
       .from(approvals)
       .where(
@@ -1470,13 +1499,13 @@ export function createToolGateway(deps: {
           eq(approvals.runAt, slot),
           eq(approvals.actionHash, hash),
           inArray(approvals.status, ["approved", "refused"]),
-          unasked ? undefined : or(eq(approvals.status, "refused"), isNotNull(approvals.decidedByUserId)),
           isNull(approvals.executedAt),
         ),
       )
-      .orderBy(desc(approvals.decidedAt), desc(approvals.createdAt))
-      .limit(1);
-    return row ?? null;
+      .orderBy(desc(approvals.decidedAt), desc(approvals.createdAt));
+    for (const row of rows)
+      if (row.status === "refused" || row.decidedByUserId || (await holds(row))) return { ahead: row, lapsed: false };
+    return { ahead: null, lapsed: rows.length > 0 };
   }
 
   /** The routine a run works for, when it is still this agent's. */
@@ -2095,6 +2124,8 @@ export function createToolGateway(deps: {
       let unasked = false;
       /** It ran without its card because the person already asked for it (`asksNobody`). */
       let already: AskedAlready | null = null;
+      /** It holds posts already prepared with nobody asked: their order goes with what it answers (`stillAsked`). */
+      let carried: AskedAlready["prepared"];
       // The audit (agent-audit.ts): every call that matters, with how it ended. A routine's belongs where it
       // delivers, never to its room.
       const actionChannel =
@@ -2138,6 +2169,7 @@ export function createToolGateway(deps: {
        */
       const finish = async (answer: ToolOutput, outcome?: AuditOutcome, ran = false) => {
         if (outcome !== "done") await already?.release();
+        else if (tool?.posts) await (already?.prepared ?? carried)?.(answer.content);
         // A confidential answer (ADR 0190): read, it marks the step and the run's thread; else the stub stands in.
         const confidential = ran && answer.confidential === true && readsConfidential(ctx, sealed);
         const given = answer.confidential && !confidential ? stubbed(answer) : answer;
@@ -2476,7 +2508,7 @@ export function createToolGateway(deps: {
         unasked = true;
         whyMissing = false;
       }
-      const kinds = approves ? await rememberKinds(tool, call.input, authority, level) : [];
+      const kinds = approves ? await coverableKinds(tool, call.input, authority, level) : [];
       const remember = kinds[0] ?? null;
       if (await coveredBy(kinds)) approves = false;
       // The routine's own job: an action its creator allowed when they set it up runs like an allowed one, every run,
@@ -2544,7 +2576,7 @@ export function createToolGateway(deps: {
       }
       // Approved ahead: the exact call a person approved for this routine run's slot runs like an allowed one, why
       // or not; the one they refused never runs, whatever the agent's level, a write its creator's run does unasked too.
-      const ahead =
+      const slot =
         (approves || unasked || decides) && authority?.kind === "routine" && authority.brief
           ? await aheadFor(
               ctx,
@@ -2555,12 +2587,39 @@ export function createToolGateway(deps: {
                 connectionId: tool.connectionId ?? null,
                 params: call.input,
               }),
-              // A post was judged when it was set, whole: at its time only the level and its person's right are read again.
-              level === "never" ||
-                !approves ||
-                (deps.askedMeansApproved === true && ruled.posts === true && decides && spentWhy === null),
+              async (set) => {
+                if (level === "never") return true;
+                if (!ruled.posts) return !approves;
+                if (!deps.askedMeansApproved || !decides || spentWhy !== null) return false;
+                // Judged whole when it was set: whose files they are may have changed since.
+                if (set.unaskedFor === "order")
+                  return (await ruled.ownFiles?.(call.input, set.requestedByUserId ?? "")) !== false;
+                return (set.unaskedFor === "rule" || set.unaskedFor === "free") && !approves;
+              },
             )
           : null;
+      let ahead = slot?.ahead ?? null;
+      // Its post was let out for a reason that is gone, so the publishing step asks too, though a call of it is free.
+      if (slot?.lapsed && ruled.posts) {
+        approves = true;
+        why ||= onCard(repeatWhy ?? "");
+      }
+      // A post nobody was asked about goes out only while its person has written nothing that takes it back, which the
+      // agent may never have read.
+      const set = ahead?.status === "approved" && !ahead.decidedByUserId && ahead.requestedByUserId ? ahead : null;
+      const still =
+        level === "risky" && tool.stillAsked && (set || (!ahead && !approves))
+          ? await tool.stillAsked(
+              call.input,
+              set ? { set: { runId: set.runId ?? "", person: set.requestedByUserId ?? "", at: set.createdAt } } : {},
+            )
+          : null;
+      if (still && tool.ownFiles) carried = still.prepared;
+      if (still === false) {
+        ahead = null;
+        approves = true;
+        why ||= onCard(repeatWhy ?? "");
+      }
       if (ahead?.status === "refused") {
         return finish({ content: AHEAD_REFUSED, isError: true, data: { code: "approval.ahead_refused" } }, "refused");
       }
@@ -2664,6 +2723,7 @@ export function createToolGateway(deps: {
       // Its tool_result step, audit and team action are the approved action's own (`runApproved`).
       if (ahead) {
         const output = await withPlaces(ctx, withRepo(await runApproved(ctx, ahead, call.toolUseId)));
+        if (!output.isError && still) await still.prepared?.(output.content);
         const [ran] = await ctx.db.select().from(approvals).where(eq(approvals.id, ahead.id));
         return { type: "result", output, ...(ran ? { ran } : {}) };
       }
@@ -2834,6 +2894,7 @@ export function createToolGateway(deps: {
       }
       // `readRun` ends here: a tool may work for minutes and call others, which read the run as it then is.
       const runCtx: ToolContext = { ...ctx, toolUseId: call.toolUseId, readRun: undefined };
+      if (widgetRead) runCtx.widgetRead = true;
       // Our own tools only (`schedule_action`), never a connected server's.
       if (!tool.connectionId) {
         runCtx.prepareAhead = (request) =>

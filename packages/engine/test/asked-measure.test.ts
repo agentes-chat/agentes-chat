@@ -93,8 +93,8 @@ const say = (body: string, extra: Partial<Parameters<typeof insertMessage>[1]> =
     ...extra,
   });
 
-async function asks(body: string): Promise<ToolContext> {
-  const { id } = await say(body);
+async function asks(body: string, extra: Parameters<typeof say>[1] = {}): Promise<ToolContext> {
+  const { id } = await say(body, extra);
   const at = { orgId: f.org.id, agentId: f.agent.id, channelId: f.general.id, threadRootId: id, triggerMessageId: id };
   const [run] = await f.db
     .insert(schema.agentRuns)
@@ -169,12 +169,74 @@ describe("a card of a connected app's action", () => {
       expect.objectContaining({ action: "crm_update_contact", ended: "waits for a yes" }),
     ]);
     expect(await kept({ note: "word ".repeat(2000) })).toEqual({ rule: "long" });
-    // A fifth card this minute is measured, a sixth isn't.
     await f.db.update(schema.approvals).set({ status: "refused" });
     expect(await kept(NOTE)).toEqual(expect.objectContaining({ rule: "refused" }));
+  });
+
+  test("five questions a minute; the cards that need none take none of them", async () => {
+    const w = await world();
+    const shared = await asks(ORDER);
+    const bo = await addMember(f.db, f.org.id, "member", "bo");
+    await say("change the phone too", {
+      author: { type: "person", userId: bo.id },
+      meta: { steeredRunIds: [shared.runId] },
+    });
+    for (let i = 0; i < 6; i++)
+      expect(await measured((await w.opens(shared, { ...NOTE, contact_id: `s-${i}` })).id)).toEqual({ rule: "who" });
+    const ctx = await asks(ORDER);
+    for (let i = 0; i < 5; i++) {
+      const card = await w.opens(ctx, { ...NOTE, contact_id: `c-${i}` });
+      expect(await measured(card.id)).toHaveProperty("asked");
+    }
     const sixth = await w.opens(ctx, { ...NOTE, contact_id: "c-89" });
     await settle();
     expect((await rowOf(sixth.id))?.details).not.toHaveProperty("measured");
+    expect(w.heard).toHaveLength(5);
+  });
+
+  test("a key in what they typed, before or for it, is never sent", async () => {
+    const w = await world();
+    const key = `sk-ant-api03-${"EXAMPLE0".repeat(12)}`;
+    const typed = await asks(`${ORDER}, the key is ${key}`);
+    expect(await measured((await w.opens(typed, NOTE)).id)).toEqual({ rule: "credential" });
+    // Typed earlier in the conversation, it goes nowhere with the next order either.
+    expect(await measured((await w.opens(await asks(ORDER), { ...NOTE, contact_id: "c-90" })).id)).toEqual({
+      rule: "credential",
+    });
+    expect(w.heard).toHaveLength(0);
+  });
+
+  test("an old order, words a button wrote, someone who doesn't decide, and a location they shared", async () => {
+    const w = await world();
+    const old = await asks(ORDER);
+    await f.db
+      .update(schema.messages)
+      .set({ createdAt: new Date(Date.now() - 25 * 3_600_000) })
+      .where(eq(schema.messages.id, old.triggerMessageId));
+    expect(await measured((await w.opens(old, NOTE)).id)).toEqual({ rule: "unsaid" });
+    const button = await asks(ORDER, { meta: { untyped: true } });
+    expect(await measured((await w.opens(button, { ...NOTE, contact_id: "c-90" })).id)).toEqual({ rule: "unsaid" });
+    expect(w.heard).toHaveLength(0);
+
+    const bo = await addMember(f.db, f.org.id, "member", "bo");
+    const theirs = await asks(ORDER, { author: { type: "person", userId: bo.id } });
+    await f.db.insert(schema.agentQuestions).values({
+      orgId: f.org.id,
+      runId: theirs.runId ?? "",
+      agentId: f.agent.id,
+      channelId: f.general.id,
+      toolUseId: "where",
+      text: "Where are you?",
+      kind: "location",
+      status: "answered",
+      answer: "12.34567, -98.76543",
+      answeredByUserId: bo.id,
+      answeredAt: new Date(),
+      expiresAt: new Date(Date.now() + 60_000),
+    });
+    const kept = await measured((await w.opens(theirs, { ...NOTE, contact_id: "c-91" })).id);
+    expect(kept).toEqual(expect.objectContaining({ rule: "approver", harm: YES.harm }));
+    expect(JSON.stringify(w.heard)).not.toContain("12.34567");
   });
 
   test("an admin's own ask, and a request someone else wrote into", async () => {

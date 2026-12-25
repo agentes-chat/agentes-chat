@@ -2134,18 +2134,20 @@ async function settleAheadRoutine(tx: Executor, row: Pick<Approval, "orgId" | "r
 /**
  * Withdraws the actions approved ahead `where` picks that may still run (waiting for a person, or approved and not
  * run): they never run, a run still waiting on one hears it was canceled, and their cards and lines in the chat update.
- * `settle`: their one-offs stop too (`settleAheadRoutine`).
+ * `settle`: their one-offs stop too (`settleAheadRoutine`). `replacedBy`: the request that stands in their place, so
+ * this is nobody's no.
  */
 export async function withdrawAhead(
   deps: { db: Database; pubsub: PubSub },
   where: SQL | undefined,
   actorId: string | null,
   settle: boolean,
+  replacedBy: string | null = null,
 ) {
   const rows = await deps.db.transaction(async (tx) => {
     const ended = await tx
       .update(approvals)
-      .set({ status: "canceled", decidedByUserId: actorId, decidedAt: new Date() })
+      .set({ status: "canceled", decidedByUserId: actorId, decidedAt: new Date(), supersededById: replacedBy })
       .where(
         and(
           where,
@@ -2220,9 +2222,10 @@ export async function cancelAheadApproval(
   actorId: string,
   orgId: string,
   approvalId: string,
+  replacedBy?: string,
 ): Promise<ApprovalView> {
   const current = await cancelableAhead(deps.db, actorId, orgId, approvalId);
-  const [ended] = await withdrawAhead(deps, eq(approvals.id, current.id), actorId, true);
+  const [ended] = await withdrawAhead(deps, eq(approvals.id, current.id), actorId, true, replacedBy);
   if (!ended) throw new ConflictError("This action already ran or ended", "approval.not_cancelable");
   const [view = approvalView(ended)] = await viewsOf(deps.db, [ended], () => false, false, actorId);
   return view;
