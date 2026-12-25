@@ -35,6 +35,7 @@ import { callControls, requireInCallWith } from "./control";
 import { tellNow } from "./now";
 import { changedAs, keepPace } from "./pace";
 import { callChannel, callTranscript, markedLine } from "./recap";
+import { CALL_PERSON_TOOL, INVITE_TO_CALL_TOOL } from "./tool-names";
 
 const { agents, agentRuns, calls, callParticipants } = schema;
 
@@ -395,11 +396,9 @@ export const callScreenOffJob = (
 
 export const SHARE_CALL_SCREEN_TOOL = "share_call_screen";
 
-export const INVITE_TO_CALL_TOOL = "invite_to_call";
+export { CALL_PERSON_TOOL, INVITE_TO_CALL_TOOL } from "./tool-names";
 
 export const SET_CALL_VOICE_TOOL = "set_call_voice";
-
-export const CALL_PERSON_TOOL = "call_person";
 
 const VOICE_KINDS = new Set(["feminine", "masculine"]);
 const PACES = ["slower", "normal", "faster"] as const satisfies CallPace[];
