@@ -3,8 +3,8 @@ import { approvalCards, approveAlwaysKinds } from "@agenteschat/client/lib/appro
 import { approveAlwaysOffered } from "@agenteschat/client/lib/approval-kind";
 import {
   approvalValues,
-  approveAlwaysHint,
   approveAlwaysLabel,
+  approveAlwaysMenuHint,
   approveAlwaysOffWhy,
   approveAlwaysSeveralHint,
 } from "@agenteschat/client/lib/approval-words";
@@ -37,7 +37,7 @@ export interface AlwaysEntry {
 
 /**
  * "Aprovar sempre" in a request's ⋯ for this person (ADR 0273, addendum of 2026-12-16): offered, with what it covers
- * and where to undo it under its name; else faint with why it is off for them, never hidden from who decides it.
+ * under its name, waiting requests too; else faint with why it is off for them, never hidden from who decides it.
  * Nothing for who doesn't decide it, or once it's decided.
  */
 export function approveAlwaysEntry(t: TFunction, a: Approval, name: string): AlwaysEntry | null {
@@ -45,7 +45,7 @@ export function approveAlwaysEntry(t: TFunction, a: Approval, name: string): Alw
   const offered = approveAlwaysOffered(a);
   const why = offered ? null : approveAlwaysOffWhy(t, a, name);
   if (!offered && !why) return null;
-  return { label: approveAlwaysLabel(t, a), sub: why ?? approveAlwaysHint(t, a, name), offered };
+  return { label: approveAlwaysLabel(t, a), sub: why ?? approveAlwaysMenuHint(t, a, name), offered };
 }
 
 /**

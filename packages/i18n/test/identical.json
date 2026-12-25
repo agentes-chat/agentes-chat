@@ -392,7 +392,7 @@
       "usageShare.formats.post",
       "usageShare.formats.story",
       "agentPage.voice.paces.normal",
-      "agentEmail.cc",
+      "agentEmail.folder.spam",
       "agentPage.tabs.email",
       "settings.section.email"
     ],
@@ -727,7 +727,7 @@
       "usagePoster.receipt.tokens",
       "usagePoster.receipt.total",
       "agentPage.voice.paces.normal",
-      "agentEmail.cc"
+      "agentEmail.folder.spam"
     ],
     "fr": [
       "call.voice.noise.standard",
@@ -1324,8 +1324,8 @@
       "usagePoster.receipt.total",
       "calendar.agents",
       "agentPage.voice.paces.normal",
-      "agentEmail.cc",
-      "agentEmail.workspace.agents",
+      "agentEmail.folder.spam",
+      "agentEmail.date",
       "agentEmail.domain.records.type"
     ],
     "de": [
@@ -1901,8 +1901,7 @@
       "usagePoster.receipt.agent",
       "usagePoster.receipt.tokens",
       "agentPage.voice.paces.normal",
-      "agentEmail.cc",
-      "agentEmail.workspace.domain",
+      "agentEmail.folder.spam",
       "agentEmail.domain.field",
       "agentEmail.domain.records.name",
       "agentEmail.domain.records.optional"
@@ -2365,7 +2364,7 @@
       "coding.session.files",
       "agentPage.tabs.email",
       "settings.section.email",
-      "agentEmail.cc"
+      "agentEmail.folder.spam"
     ],
     "nl": [
       "call.voice.camera",
@@ -3130,8 +3129,8 @@
       "usagePoster.receipt.tokens",
       "routines.panel.model",
       "calendar.agents",
-      "agentEmail.cc",
-      "agentEmail.workspace.agents",
+      "agentEmail.folder.spam",
+      "agentEmail.folder.inbox",
       "agentEmail.domain.records.type"
     ],
     "ja": [
@@ -4068,8 +4067,7 @@
       "agentPage.voice.paces.normal",
       "agentPage.tabs.email",
       "settings.section.email",
-      "agentEmail.cc",
-      "agentEmail.workspace.domain",
+      "agentEmail.folder.spam",
       "agentEmail.domain.field"
     ],
     "tr": [
@@ -4308,7 +4306,7 @@
       "widgets.look.voices.mono",
       "routines.panel.model",
       "agentPage.voice.paces.normal",
-      "agentEmail.cc"
+      "agentEmail.folder.spam"
     ],
     "pl": [
       "call.page.agent",
@@ -4673,7 +4671,7 @@
       "usagePoster.agent",
       "usagePoster.receipt.agent",
       "routines.panel.model",
-      "agentEmail.cc"
+      "agentEmail.folder.spam"
     ],
     "ru": [
       "artifacts.versionShort",

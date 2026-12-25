@@ -107,7 +107,9 @@ export function Segmented({ items, value, onChange, wide = false, size }: Segmen
               >
                 {item.label}
               </RNText>
-              {item.count !== undefined ? <Count value={item.count} size={15} color={colors.muted} /> : null}
+              {item.count !== undefined ? (
+                <Count value={item.count} max={item.max} size={15} color={colors.muted} />
+              ) : null}
             </View>
           </Pressable>
         );

@@ -3807,6 +3807,8 @@ export function cacheApproval(qc: ReturnType<typeof useQueryClient>, orgId: stri
   if (approval.routineId) void qc.invalidateQueries({ queryKey: keys.routines(orgId) });
   // One in a thread is in the Threads entry's red count: decided elsewhere, nothing is posted there to refresh it.
   if (approval.threadId) void qc.invalidateQueries({ queryKey: keys.unreadThreads(orgId) });
+  // An agent's email says what waits for the person: any request may be about one.
+  readList(qc, `${orgId}:email`, { queryKey: keys.agentsEmail(orgId) });
 }
 
 /**
@@ -4548,17 +4550,32 @@ export function useSetAgentMail(orgId: string) {
 
 // ── Management (phase 4) ────────────────────────────────────────────────────
 
-export const useOverview = (orgId: string) => {
+// A usage read refreshes while its screen is visible, and on return once it is stale. The usage overview and the plan
+// usage add up the whole period's calls on every read, so they go five minutes apart; the others, one.
+const usageRefresh = (everyMs: number) => ({
+  refetchInterval: everyMs,
+  refetchIntervalInBackground: false,
+  refetchOnWindowFocus: true,
+});
+const USAGE_REFRESH_MS = 60_000;
+const HEAVY_USAGE_REFRESH_MS = 5 * 60_000;
+
+export const useOverview = (orgId: string, refresh = false) => {
   const api = useApi();
-  return useQuery({ queryKey: keys.overview(orgId), queryFn: () => api.orgs.overview(orgId), staleTime: 30_000 });
+  return useQuery({
+    queryKey: keys.overview(orgId),
+    queryFn: () => api.orgs.overview(orgId),
+    staleTime: 30_000,
+    ...(refresh ? usageRefresh(USAGE_REFRESH_MS) : {}),
+  });
 };
 
 /**
  * Whether the workspace bills per use (`workspaceUsesApi`): only then a screen shows a budget, the API per agent or
  * what the API cost. False while loading, so a workspace on plans alone never shows a budget that then leaves.
  */
-export function useWorkspaceUsesApi(orgId: string) {
-  const overview = useOverview(orgId).data;
+export function useWorkspaceUsesApi(orgId: string, refresh = false) {
+  const overview = useOverview(orgId, refresh).data;
   const agents = useAgents(orgId).data ?? [];
   const ai = useAiStatus(orgId).data;
   return workspaceUsesApi(agents, ai, overview?.budgetUsedPercent ?? 0);
@@ -5198,9 +5215,14 @@ export function useDenyJoinRequest(orgId: string) {
   });
 }
 
-export const useUsageReport = (orgId: string, enabled = true) => {
+export const useUsageReport = (orgId: string, enabled = true, refresh = false) => {
   const api = useApi();
-  return useQuery({ queryKey: keys.usageReport(orgId), queryFn: () => api.orgs.usageReport(orgId), enabled });
+  return useQuery({
+    queryKey: keys.usageReport(orgId),
+    queryFn: () => api.orgs.usageReport(orgId),
+    enabled,
+    ...(refresh ? usageRefresh(USAGE_REFRESH_MS) : {}),
+  });
 };
 
 /** The workspace's Composio calls this month (Uso, and Conectores past 80%). */
@@ -5243,9 +5265,14 @@ export function useAuditRow(orgId: string, id: string): AuditRow | null {
 }
 
 /** Configurações › Uso: every plan account by computer and the API per agent (ADR 0063). */
-export const usePlanUsage = (orgId: string, enabled = true) => {
+export const usePlanUsage = (orgId: string, enabled = true, refresh = false) => {
   const api = useApi();
-  return useQuery({ queryKey: keys.planUsage(orgId), queryFn: () => api.orgs.planUsage(orgId), enabled });
+  return useQuery({
+    queryKey: keys.planUsage(orgId),
+    queryFn: () => api.orgs.planUsage(orgId),
+    enabled,
+    ...(refresh ? usageRefresh(HEAVY_USAGE_REFRESH_MS) : {}),
+  });
 };
 
 /**
@@ -5256,11 +5283,13 @@ export const useUsageOverview = (
   orgId: string,
   period: UsageOverviewPeriod = "month",
   account: string | null = null,
+  refresh = false,
 ) => {
   const api = useApi();
   return useQuery({
     queryKey: keys.usageOverview(orgId, period, account),
     queryFn: () => api.orgs.usageOverview(orgId, period, account, browserTimezone()),
+    ...(refresh ? usageRefresh(HEAVY_USAGE_REFRESH_MS) : {}),
     // Another period or account keeps the last one's numbers on screen until its own come.
     placeholderData: (previous) => previous,
   });
