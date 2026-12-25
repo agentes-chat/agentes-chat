@@ -68,7 +68,11 @@ export function voiceParts(message: { body: string; meta?: Meta }): { typed: str
 /** A message's text where a list or a quote shows it: of a voice message only what was typed beside it, never its words. */
 export function listedText(body: string, meta: Meta) {
   const voice = voiceOf(meta);
-  return voice ? (voice.text ?? "") : body;
+  if (voice) return voice.text ?? "";
+  if (body.trim()) return body;
+  // A message that only passes another on (ADR 0337) lists by the words it passes on.
+  const passed = meta?.forwarded as { body?: unknown; voice?: unknown } | undefined;
+  return typeof passed?.body === "string" && passed.voice !== true ? passed.body : body;
 }
 
 /** Whether its date passed. The server may also answer 410 before that (`voiceAudioGone`). */
