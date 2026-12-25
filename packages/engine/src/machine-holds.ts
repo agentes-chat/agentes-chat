@@ -3,6 +3,8 @@ import { and, type Database, desc, eq, gt, inArray, isNotNull, isNull, lte, type
 import { getAgentCached } from "./agents";
 import { recordAudit } from "./audit";
 import { publishOrgEvent } from "./events";
+import { enqueue } from "./outbox";
+import { maskCredentials } from "./tool-detail";
 
 const { machineHolds } = schema;
 
@@ -11,7 +13,7 @@ const { machineHolds } = schema;
  * "don't go idle" lock for each hold, bound to the program, the browser or a time; the words people read live here.
  * People see each hold on the agent's computer and may stop it; the computer says when one ends by itself, and its
  * `hello` which live: a time's hold is taken again after a restart or a move for the time left, a program's or the
- * browser's ends with them.
+ * browser's ends with them, and its agent is woken to start it again (`holds-restarted.ts`).
  */
 
 /** Live holds an agent may have at once. */
@@ -20,6 +22,10 @@ export const MAX_HOLDS_PER_AGENT = 10;
 export const HOLD_MAX_MS = 7 * 24 * 3600_000;
 /** How long an ended hold is still told to its agent, in its tool's description. */
 const ENDED_TOLD_MS = 7 * 24 * 3600_000;
+/** The outbox job that wakes an agent whose programs ended with a restart (`wakeForRestartedHolds`). */
+export const HOLDS_RESTARTED_JOB = "machine.holds_restarted";
+/** Agents are woken spread over this long: a host's reboot brings back many computers at once. */
+const RESTART_WAKE_SPREAD_MS = 2 * 60_000;
 
 export type HoldRow = typeof machineHolds.$inferSelect;
 export type HoldEndReason = NonNullable<HoldRow["endReason"]>;
@@ -155,6 +161,8 @@ export interface HoldAsk {
   why: string;
   pid?: number;
   browser?: boolean;
+  /** The command that starts the program again; left out, a changed hold keeps its own. */
+  restart?: string;
   until?: Date;
 }
 
@@ -186,7 +194,14 @@ export async function takeHold(
     ...(ask.until ? { until: ask.until.toISOString() } : {}),
   });
   const now = new Date();
-  const fields = { what: ask.what, why: ask.why, until: ask.until ?? null, runId: ask.runId ?? null, updatedAt: now };
+  const fields = {
+    what: ask.what,
+    why: ask.why,
+    restart: ask.restart ? maskCredentials(ask.restart) : (same?.restart ?? null),
+    until: ask.until ?? null,
+    runId: ask.runId ?? null,
+    updatedAt: now,
+  };
   const [row] = same
     ? await deps.db
         .update(machineHolds)
@@ -251,7 +266,7 @@ export async function releaseHold(
  * The computer said hello: each live hold here it doesn't hold any more ended there (the reason it gives), or with a
  * restart; a time's hold is taken again for its time left; one it holds that ended here ends there too, and a person's
  * Stop while it was away stops its program or browser then. A runner before `KEEP_RUNNING_PROTOCOL` (no `call`) holds
- * none.
+ * none. Each agent whose program or browser ended with a restart is woken to start it again.
  */
 export async function reconcileHolds(
   deps: Deps & { call: Call | null },
@@ -266,6 +281,9 @@ export async function reconcileHolds(
     .where(and(eq(machineHolds.machineId, machineId), isNull(machineHolds.endedAt)));
   const held = new Set(reported?.live ?? []);
   const ended = new Map((reported?.ended ?? []).map((e) => [e.id, e.reason]));
+  // One time for all of them: the wake counts restarts by it.
+  const restartedAt = new Date();
+  const restarted = new Map<string, HoldRow[]>();
   for (const row of live) {
     if (held.has(row.id)) continue;
     const reason = ended.get(row.id);
@@ -286,7 +304,17 @@ export async function reconcileHolds(
         // It couldn't take it again: ended, like a program's.
       }
     }
-    await endHold(deps, row, "restarted");
+    if (!(await endHold(deps, row, "restarted", {}, restartedAt))) continue;
+    if (row.pid !== null || row.browser) restarted.set(row.agentId, [...(restarted.get(row.agentId) ?? []), row]);
+  }
+  // With no `call` the runner was replaced by an older one, which says nothing of a restart.
+  for (const [agentId, rows] of call ? restarted : []) {
+    await enqueue(deps.db, {
+      orgId: rows[0]?.orgId ?? null,
+      kind: HOLDS_RESTARTED_JOB,
+      payload: { agentId, holdIds: rows.map((r) => r.id) },
+      runAt: new Date(restartedAt.getTime() + Math.random() * RESTART_WAKE_SPREAD_MS),
+    });
   }
   const known = new Set(live.map((r) => r.id));
   const stale = [...held].filter((id) => !known.has(id));
@@ -350,7 +378,8 @@ export async function holdsText(deps: Deps, orgId: string, agentId: string): Pro
       ? [
           "Ended lately:",
           ...ended.map(
-            (r) => `- "${r.what}" (${bound(r)}): ${why[r.endReason ?? "exited"]}, ${r.endedAt?.toISOString() ?? ""}`,
+            (r) =>
+              `- "${r.what}" (${bound(r)}): ${why[r.endReason ?? "exited"]}, ${r.endedAt?.toISOString() ?? ""}${r.endReason === "restarted" && r.restart ? `, start it again with: ${r.restart}` : ""}`,
           ),
         ]
       : []),

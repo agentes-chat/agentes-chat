@@ -1,18 +1,23 @@
 import { afterEach, expect, test } from "bun:test";
 import { CODEX_WINDOWS_PROTOCOL, orgTopic } from "@agenteschat/adapters";
-import { eq, schema } from "@agenteschat/db";
+import { and, eq, isNotNull, schema } from "@agenteschat/db";
 import {
   agentHoldsFor,
   createAgentRuns,
   endHold,
+  HOLDS_RESTARTED_JOB,
   insertMessage,
   KEEP_RUNNING_GUIDANCE,
   MAX_HOLDS_PER_AGENT,
   type MachineHub,
+  type OutboxJob,
+  openPersonAgentDm,
+  replyPolicyFor,
   stopAgentHold,
   type ToolContext,
   takeHold,
   updateSandboxSettings,
+  wakeForRestartedHolds,
 } from "../src";
 import { addMember, type Fixture, setup } from "./fixtures";
 import { connectedComputer, type FakeRunnerOptions, fakeRunner } from "./machine-fixtures";
@@ -313,6 +318,147 @@ test("the computer says one ended by itself, and on hello what it holds: a time'
     expect.objectContaining({ holdId: stale }),
   ]);
   expect(t.asked("keep.start").length).toBe(startsBefore);
+});
+
+/** The computer comes back from a restart holding nothing; the wakes it queued, once every live hold was settled. */
+async function restart(t: Awaited<ReturnType<typeof holdsSetup>>) {
+  await t.runner.disconnect();
+  const again = fakeRunner(f.machineHub as MachineHub);
+  await again.hello(t.paired.token, { ...SYSTEM, holds: { live: [], ended: [] } });
+  for (let i = 0; i < 100; i++) {
+    const open = (await t.holds()).filter((h) => !h.endedAt && (h.pid !== null || h.browser));
+    if (open.length === 0) break;
+    await Bun.sleep(10);
+  }
+  await Bun.sleep(20);
+  t.runner = again;
+  return wakeJobs();
+}
+const wakeJobs = () =>
+  f.db.select().from(schema.outbox).where(eq(schema.outbox.kind, HOLDS_RESTARTED_JOB)).orderBy(schema.outbox.id);
+const runJob = (job: OutboxJob | undefined) =>
+  f.handlers[HOLDS_RESTARTED_JOB]?.(job as OutboxJob, { finalAttempt: false });
+const notices = async () =>
+  (await f.db.select().from(schema.messages).where(eq(schema.messages.authorAgentId, f.agent.id))).filter(
+    (m) => (m.meta.notice as { kind?: string } | undefined)?.kind === "wait_result",
+  );
+const wokenBy = (messageId: string) =>
+  f.db.select().from(schema.agentRuns).where(eq(schema.agentRuns.triggerMessageId, messageId));
+const endRuns = () => f.db.update(schema.agentRuns).set({ status: "done" });
+
+test("a restart wakes the agent once to start its programs again, where it kept them, unseen by people", async () => {
+  const t = await holdsSetup();
+  const command = "cd ~/bot && nohup ./run.sh &";
+  await t.keep({ ...BOT, pid: 4242, restart: command });
+  await t.keep({ what: "The dashboard", why: "people watch it", browser: true, until: inDays(2) });
+  await t.keep({ what: "Weekend campaign", why: "posts on schedule", until: inDays(1) });
+  await endRuns();
+  const before = Date.now();
+  const jobs = await restart(t);
+  expect(jobs).toHaveLength(1);
+  const due = jobs[0]?.nextAttemptAt.getTime() ?? 0;
+  expect(due).toBeGreaterThanOrEqual(before - 1000);
+  expect(due).toBeLessThanOrEqual(Date.now() + 120_000);
+
+  await runJob(jobs[0]);
+  // A job may run twice.
+  await runJob(jobs[0]);
+  const [notice, ...more] = await notices();
+  expect(more).toEqual([]);
+  expect(notice?.channelId).toBe(f.general.id);
+  if (!notice) throw new Error("not told");
+  const { text, refs } = notice.meta.notice as { text: string; refs: Record<string, string> };
+  expect(refs.runId).toBe(t.ctx.runId);
+  expect(text).toContain(`"${BOT.what}" (${BOT.why}): start it again with: ${command}`);
+  expect(text).toContain('"The dashboard"');
+  // A time's hold was taken again: nothing to start.
+  expect(text).not.toContain("Weekend campaign");
+  const [run, ...others] = await wokenBy(notice.id);
+  expect(others).toEqual([]);
+  // No deeper than the run that kept them, and nobody waits on it (hop 1 would say a person does).
+  expect(run).toMatchObject({ agentId: f.agent.id, channelId: f.general.id, status: "queued", hop: 2 });
+  if (!run) throw new Error("not woken");
+  expect(replyPolicyFor(run, notice).mayPass).toBe(true);
+});
+
+test("a program that stops by itself, a time's hold or a runner that only reconnects wakes nobody", async () => {
+  const t = await holdsSetup();
+  await t.keep({ ...BOT, pid: 4242 });
+  await t.keep({ what: "Weekend campaign", why: "posts on schedule", until: inDays(1) });
+  const program = (await t.holds()).find((h) => h.pid !== null);
+  await t.runner.frame({ type: "keep.ended", holdId: program?.id, reason: "exited" });
+  expect(await restart(t)).toEqual([]);
+
+  await t.keep({ ...BOT, pid: 4243 });
+  const live = (await t.holds()).filter((h) => !h.endedAt).map((h) => h.id);
+  const again = fakeRunner(f.machineHub as MachineHub);
+  await again.hello(t.paired.token, { ...SYSTEM, holds: { live, ended: [] } });
+  await Bun.sleep(50);
+  expect(await wakeJobs()).toEqual([]);
+  expect((await t.holds()).filter((h) => !h.endedAt)).toHaveLength(2);
+});
+
+test("a computer that keeps restarting wakes the agent three times a day, then leaves it to its next turn", async () => {
+  const t = await holdsSetup();
+  await endRuns();
+  for (let i = 0; i < 4; i++) {
+    await t.keep({ ...BOT, pid: 5000 + i, restart: "./run.sh" });
+    // Two programs of one restart are one restart.
+    await t.keep({ ...BOT, pid: 6000 + i });
+    const jobs = await restart(t);
+    expect(jobs).toHaveLength(i + 1);
+    await runJob(jobs.at(-1));
+    expect(await notices()).toHaveLength(Math.min(i + 1, 3));
+  }
+  expect((await t.keep({})).content).toContain("the computer restarted");
+  expect((await t.keep({})).content).toContain("start it again with: ./run.sh");
+  // A day later they no longer count.
+  await f.db
+    .update(schema.machineHolds)
+    .set({ endedAt: new Date(Date.now() - 25 * 3600_000) })
+    .where(isNotNull(schema.machineHolds.endedAt));
+  await t.keep({ ...BOT, pid: 7000 });
+  await runJob((await restart(t)).at(-1));
+  expect(await notices()).toHaveLength(4);
+});
+
+test("out of the conversation by then, the agent is woken in its DM with its owner; archived, or past its end, never", async () => {
+  const t = await holdsSetup();
+  await t.keep({ ...BOT, pid: 4242 });
+  await endRuns();
+  await f.db
+    .delete(schema.channelMembers)
+    .where(and(eq(schema.channelMembers.channelId, f.general.id), eq(schema.channelMembers.agentId, f.agent.id)));
+  await f.db.update(schema.agents).set({ ownerUserId: f.owner.id }).where(eq(schema.agents.id, f.agent.id));
+  const [job] = await restart(t);
+  const input = job?.payload as { agentId: string; holdIds: string[] };
+
+  await f.db.update(schema.machineHolds).set({ until: new Date(Date.now() - 1000) });
+  expect(await wakeForRestartedHolds({ db: f.db }, f.org.id, input)).toBeNull();
+  await f.db.update(schema.machineHolds).set({ until: null });
+  await f.db.update(schema.agents).set({ archivedAt: new Date() }).where(eq(schema.agents.id, f.agent.id));
+  expect(await wakeForRestartedHolds({ db: f.db }, f.org.id, input)).toBeNull();
+  await f.db.update(schema.agents).set({ archivedAt: null }).where(eq(schema.agents.id, f.agent.id));
+
+  const woke = await wakeForRestartedHolds({ db: f.db }, f.org.id, input);
+  const dm = await openPersonAgentDm(f.db, f.org.id, f.owner.id, f.agent.id);
+  expect(woke?.message.channelId).toBe(dm.id);
+  // Nobody is behind it there: the owner didn't ask for what that other run did.
+  expect(woke?.message.meta.notice).not.toHaveProperty("refs.runId");
+  expect(woke?.runs).toHaveLength(1);
+});
+
+test("a hold keeps its restart command when it changes, with no secret in it", async () => {
+  const t = await holdsSetup();
+  const key = `ghp_${"FAKE".repeat(9)}`;
+  await t.keep({ ...BOT, pid: 4242, restart: `GITHUB_TOKEN=${key} ./run.sh` });
+  const [row] = await t.holds();
+  expect(row?.restart).toContain("./run.sh");
+  expect(row?.restart).not.toContain(key);
+  await t.keep({ hold: row?.id, until: inDays(1) });
+  expect((await t.holds())[0]?.restart).toBe(row?.restart as string);
+  await t.keep({ hold: row?.id, restart: "./other.sh" });
+  expect((await t.holds())[0]?.restart).toBe("./other.sh");
 });
 
 test("only on a Linux computer whose runner knows it, each agent its own user; its line says nothing of sleep", async () => {
