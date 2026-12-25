@@ -115,8 +115,8 @@ const WITH_COMPUTER = "With a computer, import_file copies it there to open with
 /** A note as a connected AI app reads it: it opens files with `read_workspace` and has none of the agents' own tools. */
 export const noteForApp = (note: string) =>
   note
-    .replace(/ With a computer, import_file [^.]*\./g, "")
-    .replace(/: review_media .*? Without a computer, tell/, " here. Tell")
+    .replace(/ With a computer, import_file [^.]{0,300}\./g, "")
+    .replace(/: review_media .{0,600}? Without a computer, tell/, " here. Tell")
     .replace("call read_artifact with this file's id", "read it again with the same id");
 
 /** The type a file's name and declared type say (`.ts` declared `video/mp2t` is code, not video). */
