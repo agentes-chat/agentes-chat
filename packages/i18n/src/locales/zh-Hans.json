@@ -5190,9 +5190,11 @@
     "inWorkspace": "在工作区中",
     "notInChannel": "不在频道中",
     "everyone": "此对话中的所有人，包括成员和智能体",
-    "offer": "{{name}} 不在这个频道中，看不到这次提及。",
+    "offer": "{{name}} 不在这个频道中。",
     "add": "添加到频道",
     "dismiss": "暂不",
+    "askOnce": "只问一次",
+    "askOnceOn": "{{name}} 只会回复这条消息。",
     "added": "{{name}} 已加入频道。"
   },
   "adminAsk": {
@@ -6354,6 +6356,8 @@
       "proposalAppliedAuto_other": "已自动应用 {{count}} 项改进",
       "changeRequestAgent": "<b>{{name}}</b> 请求新的智能体：<b>{{agent}}</b>",
       "changeRequestAction": "<b>{{name}}</b> 请求在工作区做一项更改",
+      "changeRequestTeam_other": "<b>{{name}}</b> 提议了一个由 <b>{{count}} 个智能体</b>组成的团队",
+      "changeRequestSkill": "<b>{{name}}</b> 请求安装技能 <b>{{skill}}</b>",
       "approvalCover": "<b>{{name}}</b> 在“谁替我审批”中选了你",
       "approvalCoverDeclined": "<b>{{name}}</b> 不再替你审批",
       "approvalCoverEnded": "<b>{{name}}</b> 取消了替你审批的人",
@@ -9576,10 +9580,8 @@
     "unreadElsewhere_other": "有 {{count}} 个含未读消息的任务未在此处显示。",
     "conversation": {
       "button": "对话",
-      "toggle_other": "对话，{{count}} 条消息",
       "title": "任务对话",
       "messages_other": "{{count}} 条消息",
-      "open": "打开",
       "start": "讨论这个任务",
       "close": "关闭对话"
     },

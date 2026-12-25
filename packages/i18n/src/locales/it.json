@@ -5565,9 +5565,11 @@
     "inWorkspace": "Nello spazio di lavoro",
     "notInChannel": "non è nel canale",
     "everyone": "Tutti in questa conversazione, persone e agenti",
-    "offer": "{{name}} non è nel canale e non vedrà la menzione.",
+    "offer": "{{name}} non è nel canale.",
     "add": "Aggiungi al canale",
     "dismiss": "Non ora",
+    "askOnce": "Chiedi una volta",
+    "askOnceOn": "{{name}} risponderà solo a questo messaggio.",
     "added": "{{name}} è entrato nel canale."
   },
   "adminAsk": {
@@ -6855,6 +6857,10 @@
       "proposalAppliedAuto_other": "{{count}} miglioramenti sono stati applicati automaticamente",
       "changeRequestAgent": "<b>{{name}}</b> chiede un nuovo agente: <b>{{agent}}</b>",
       "changeRequestAction": "<b>{{name}}</b> chiede una modifica nello spazio di lavoro",
+      "changeRequestTeam_one": "<b>{{name}}</b> propone un team di <b>{{count}} agente</b>",
+      "changeRequestTeam_many": "<b>{{name}}</b> propone un team di <b>{{count}} agenti</b>",
+      "changeRequestTeam_other": "<b>{{name}}</b> propone un team di <b>{{count}} agenti</b>",
+      "changeRequestSkill": "<b>{{name}}</b> chiede di installare la skill <b>{{skill}}</b>",
       "approvalCover": "<b>{{name}}</b> ti ha scelto in Chi approva per me",
       "approvalCoverDeclined": "<b>{{name}}</b> non approverà più per te",
       "approvalCoverEnded": "<b>{{name}}</b> ha tolto chi approva per te",
@@ -10267,14 +10273,10 @@
     "unreadElsewhere_other": "{{count}} attività con messaggi non letti non compaiono qui.",
     "conversation": {
       "button": "Conversazione",
-      "toggle_one": "Conversazione, {{count}} messaggio",
-      "toggle_many": "Conversazione, {{count}} messaggi",
-      "toggle_other": "Conversazione, {{count}} messaggi",
       "title": "Conversazione dell'attività",
       "messages_one": "{{count}} messaggio",
       "messages_many": "{{count}} messaggi",
       "messages_other": "{{count}} messaggi",
-      "open": "Apri",
       "start": "Parla dell'attività",
       "close": "Chiudi la conversazione"
     },

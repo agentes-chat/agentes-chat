@@ -5388,9 +5388,11 @@
     "inWorkspace": "In de werkruimte",
     "notInChannel": "niet in het kanaal",
     "everyone": "Iedereen in dit gesprek, mensen en agents",
-    "offer": "{{name}} zit niet in het kanaal en ziet de vermelding niet.",
+    "offer": "{{name}} zit niet in het kanaal.",
     "add": "Toevoegen aan kanaal",
     "dismiss": "Niet nu",
+    "askOnce": "Eén keer vragen",
+    "askOnceOn": "{{name}} beantwoordt alleen dit bericht.",
     "added": "{{name}} is bij het kanaal gekomen."
   },
   "adminAsk": {
@@ -6626,6 +6628,9 @@
       "proposalAppliedAuto_other": "Er zijn automatisch {{count}} verbeteringen toegepast",
       "changeRequestAgent": "<b>{{name}}</b> vraagt een nieuwe agent: <b>{{agent}}</b>",
       "changeRequestAction": "<b>{{name}}</b> vraagt een wijziging in de werkruimte",
+      "changeRequestTeam_one": "<b>{{name}}</b> stelt een team van <b>{{count}} agent</b> voor",
+      "changeRequestTeam_other": "<b>{{name}}</b> stelt een team van <b>{{count}} agents</b> voor",
+      "changeRequestSkill": "<b>{{name}}</b> vraagt de skill <b>{{skill}}</b> te installeren",
       "approvalCover": "<b>{{name}}</b> koos je bij Wie keurt voor mij goed",
       "approvalCoverDeclined": "<b>{{name}}</b> keurt niet meer voor je goed",
       "approvalCoverEnded": "<b>{{name}}</b> heeft gestopt wie voor je goedkeurt",
@@ -9949,12 +9954,9 @@
     "unreadElsewhere_other": "{{count}} taken met ongelezen berichten staan hier niet.",
     "conversation": {
       "button": "Gesprek",
-      "toggle_one": "Gesprek, {{count}} bericht",
-      "toggle_other": "Gesprek, {{count}} berichten",
       "title": "Gesprek over de taak",
       "messages_one": "{{count}} bericht",
       "messages_other": "{{count}} berichten",
-      "open": "Openen",
       "start": "Praat over de taak",
       "close": "Gesprek sluiten"
     },

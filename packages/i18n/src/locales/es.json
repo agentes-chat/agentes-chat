@@ -5552,9 +5552,11 @@
     "inWorkspace": "En el espacio de trabajo",
     "notInChannel": "no está en el canal",
     "everyone": "Todos en esta conversación, personas y agentes",
-    "offer": "{{name}} no está en el canal y no verá la mención.",
+    "offer": "{{name}} no está en el canal.",
     "add": "Añadir al canal",
     "dismiss": "Ahora no",
+    "askOnce": "Preguntar una vez",
+    "askOnceOn": "{{name}} responderá solo a este mensaje.",
     "added": "{{name}} se unió al canal."
   },
   "adminAsk": {
@@ -6841,6 +6843,10 @@
       "proposalAppliedAuto_other": "Se aplicaron {{count}} mejoras automáticamente",
       "changeRequestAgent": "<b>{{name}}</b> pide un agente nuevo: <b>{{agent}}</b>",
       "changeRequestAction": "<b>{{name}}</b> pide un cambio en el espacio de trabajo",
+      "changeRequestTeam_one": "<b>{{name}}</b> propone un equipo de <b>{{count}} agente</b>",
+      "changeRequestTeam_many": "<b>{{name}}</b> propone un equipo de <b>{{count}} agentes</b>",
+      "changeRequestTeam_other": "<b>{{name}}</b> propone un equipo de <b>{{count}} agentes</b>",
+      "changeRequestSkill": "<b>{{name}}</b> pide instalar la habilidad <b>{{skill}}</b>",
       "approvalCover": "<b>{{name}}</b> te eligió en Quién aprueba por mí",
       "approvalCoverDeclined": "<b>{{name}}</b> ya no aprobará por ti",
       "approvalCoverEnded": "<b>{{name}}</b> quitó a quien aprueba por ti",
@@ -10201,14 +10207,10 @@
     "unreadElsewhere_other": "{{count}} tareas con mensajes sin leer no aparecen aquí.",
     "conversation": {
       "button": "Conversación",
-      "toggle_one": "Conversación, {{count}} mensaje",
-      "toggle_many": "Conversación, {{count}} mensajes",
-      "toggle_other": "Conversación, {{count}} mensajes",
       "title": "Conversación de la tarea",
       "messages_one": "{{count}} mensaje",
       "messages_many": "{{count}} mensajes",
       "messages_other": "{{count}} mensajes",
-      "open": "Abrir",
       "start": "Hablar sobre la tarea",
       "close": "Cerrar la conversación"
     },
