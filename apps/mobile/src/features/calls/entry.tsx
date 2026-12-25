@@ -69,6 +69,7 @@ import {
   useCallSession,
   useInCall,
 } from "./session";
+import type { CallFrom } from "./sound-rules";
 import { onRingOver } from "./system-ring";
 import type { CallView } from "./types";
 
@@ -231,7 +232,7 @@ export function useStartCall() {
   return { start, pending };
 }
 
-/** A call that rings or is live and not joined yet: its room's token asked, then joined. */
+/** A call that rings or is live and not joined yet: its room's token asked, then joined. `from`: its ring, answered. */
 export function useJoinCall() {
   const calls = useCalls();
   const here = usePlace();
@@ -242,7 +243,7 @@ export function useJoinCall() {
   const { t, i18n } = useTranslation();
   const [pending, setPending] = useState(false);
   const join = useCallback(
-    async (callId: string, channelId?: string) => {
+    async (callId: string, channelId?: string, from?: CallFrom) => {
       if (pending || !meId) return;
       setPending(true);
       try {
@@ -256,7 +257,7 @@ export function useJoinCall() {
         if (!on) return;
         const answer = await answerWithin(calls.token(orgId, callId), JOIN_LIMIT_MS);
         const guest = call?.guest;
-        await joinCall({ place: here, calls, orgId, callId, channelId: on, meId, join: answer, guest });
+        await joinCall({ place: here, calls, orgId, callId, channelId: on, meId, join: answer, guest, from });
       } catch (error) {
         toast({ title: errorText(t, error, i18n.language), icon: "x" });
       } finally {
