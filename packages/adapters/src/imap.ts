@@ -48,6 +48,7 @@ import {
   type MailConnectionTester,
   type MailConnector,
   MailError,
+  type MailFile,
   type MailFolder,
   type MailFolderRole,
   type MailMessage,
@@ -450,7 +451,7 @@ export function createImapMailConnector(options: ImapAdapterOptions = {}): MailC
         return parseMessage(source, meta, status.path, status.uidValidity);
       };
 
-      /** MIME for an outgoing mail: threading headers, forwarded text and attachments. */
+      /** MIME for an outgoing mail: threading headers, forwarded text, its files and the forwarded ones. */
       const compose = async (s: ImapSession, mail: OutgoingMail, keepBcc: boolean) => {
         const from = mail.from?.trim() || account.address;
         const options: Mail.Options = {
@@ -463,6 +464,14 @@ export function createImapMailConnector(options: ImapAdapterOptions = {}): MailC
           date: new Date(),
           messageId: `<${randomUUID()}@${domainOf(from)}>`,
         };
+        const attachments: Mail.Attachment[] = [];
+        let total = 0;
+        const attach = ({ filename, contentType, data }: MailFile) => {
+          total += data.length;
+          if (total > MAX_ATTACHMENT_BYTES) throw new MailError("The attachments are too large", false);
+          attachments.push({ filename, content: Buffer.from(data), contentType });
+        };
+        for (const file of mail.attachments ?? []) attach(file);
         if (mail.inReplyTo) {
           const original = await readMessage(s, mail.inReplyTo);
           const headers = replyHeaders(original);
@@ -475,21 +484,12 @@ export function createImapMailConnector(options: ImapAdapterOptions = {}): MailC
           const ref = parseMessageId(mail.forwardOf);
           options.subject = forwardSubject(mail.subject, original.subject);
           options.text = forwardBody(mail.text, original);
-          const attachments: Mail.Attachment[] = [];
-          let total = 0;
           for (const attachment of original.attachments) {
             const part = await s.download(ref.uid, attachment.id, MAX_ATTACHMENT_BYTES);
-            if (!part) continue;
-            total += part.data.length;
-            if (total > MAX_ATTACHMENT_BYTES) throw new MailError("The forwarded attachments are too large", false);
-            attachments.push({
-              filename: attachment.filename,
-              content: Buffer.from(part.data),
-              contentType: attachment.contentType,
-            });
+            if (part) attach({ ...attachment, data: part.data });
           }
-          if (attachments.length) options.attachments = attachments;
         }
+        if (attachments.length) options.attachments = attachments;
         const node = new MailComposer(options).compile();
         node.keepBcc = keepBcc;
         const raw: Buffer = await node.build();

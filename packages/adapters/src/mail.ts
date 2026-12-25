@@ -90,6 +90,13 @@ export interface MailQuery {
   limit?: number;
 }
 
+/** A file with its bytes, as an email carries it. */
+export interface MailFile {
+  filename: string;
+  contentType: string;
+  data: Uint8Array;
+}
+
 export interface OutgoingMail {
   /** An address of this mailbox (alias); absent = the mailbox address. */
   from?: string;
@@ -102,16 +109,15 @@ export interface OutgoingMail {
   inReplyTo?: string;
   /** Forward this message (provider id): its text quoted below, its attachments attached. */
   forwardOf?: string;
+  /** Files of ours, beside those of a forwarded message. All of them go, or the email doesn't. */
+  attachments?: MailFile[];
 }
 
 export interface MailProvider {
   listFolders(): Promise<MailFolder[]>;
   search(query: MailQuery): Promise<MailSummary[]>;
   read(id: string): Promise<MailMessage>;
-  attachment(
-    messageId: string,
-    attachmentId: string,
-  ): Promise<{ filename: string; contentType: string; data: Uint8Array }>;
+  attachment(messageId: string, attachmentId: string): Promise<MailFile>;
   /** Saves a draft (never sends). */
   createDraft(mail: OutgoingMail): Promise<{ id: string }>;
   /** Sends, and keeps a copy in the sent folder when the protocol doesn't (IMAP). */

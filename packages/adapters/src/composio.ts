@@ -37,6 +37,7 @@ import {
   ComposioSignatureError,
   type ComposioTool,
   type ComposioToolkit,
+  type ComposioUploadedFile,
   type ComposioWebhookEvent,
   FileTooLargeError,
   type MailAccountRef,
@@ -675,6 +676,16 @@ function sentId(data: unknown): string | null {
   return str(result.id) ?? str(result.messageId) ?? str(result.message_id) ?? null;
 }
 
+/** An action's `attachment` with these files, each put where that action reads it: one alone or a list of them. */
+async function attachmentArg(client: ComposioClient, account: ComposioAccount, slug: string, mail: OutgoingMail) {
+  const files: ComposioUploadedFile[] = [];
+  for (const { filename: name, contentType, data } of mail.attachments ?? []) {
+    const mimetype = contentType || "application/octet-stream";
+    files.push(await client.uploadFile({ toolkit: account.toolkit, slug, name, mimetype, data }));
+  }
+  return files.length > 0 ? { attachment: files.length === 1 ? files[0] : files } : {};
+}
+
 function gmailProvider(client: ComposioClient, account: ComposioAccount): MailProvider {
   const exec = (slug: string, args: Obj = {}) => client.executeTool(slug, account, { user_id: "me", ...args });
   const read = async (id: string, format: "full" | "metadata" = "full") =>
@@ -770,6 +781,7 @@ function gmailProvider(client: ComposioClient, account: ComposioAccount): MailPr
           is_html: false,
           include_signature: false,
           ...thread,
+          ...(await attachmentArg(client, account, "GMAIL_CREATE_EMAIL_DRAFT", mail)),
         }),
       );
       const id = str(data.id) ?? str(data.draft_id) ?? str(data.draftId) ?? str(obj(data.draft).id);
@@ -779,7 +791,8 @@ function gmailProvider(client: ComposioClient, account: ComposioAccount): MailPr
 
     async send(mail) {
       if (mail.forwardOf) {
-        // Gmail forwards natively: original body and attachments kept.
+        // Gmail forwards natively: original body and attachments kept, and that action takes no other file.
+        if (mail.attachments?.length) throw new MailError("A forward from Gmail takes no other files", false);
         return {
           id: sentId(
             await exec("GMAIL_FORWARD_MESSAGE", {
@@ -802,6 +815,7 @@ function gmailProvider(client: ComposioClient, account: ComposioAccount): MailPr
               message_body: mail.text,
               is_html: false,
               include_signature: false,
+              ...(await attachmentArg(client, account, "GMAIL_REPLY_TO_THREAD", mail)),
             }),
           ),
         };
@@ -815,6 +829,7 @@ function gmailProvider(client: ComposioClient, account: ComposioAccount): MailPr
             is_html: false,
             include_signature: false,
             ...(mail.from ? { from_email: mail.from } : {}),
+            ...(await attachmentArg(client, account, "GMAIL_SEND_EMAIL", mail)),
           }),
         ),
       };
@@ -954,6 +969,13 @@ function outlookProvider(client: ComposioClient, account: ComposioAccount): Mail
       cc_recipients: mail.cc,
       bcc_recipients: mail.bcc,
     });
+    // One at a time: these drafts take their files only after they are made.
+    for (const file of mail.attachments ?? [])
+      await exec("OUTLOOK_ADD_MAIL_ATTACHMENT", {
+        message_id: id,
+        odata_type: "#microsoft.graph.fileAttachment",
+        ...(await attachmentArg(client, account, "OUTLOOK_ADD_MAIL_ATTACHMENT", { ...mail, attachments: [file] })),
+      });
     return id;
   }
 
@@ -966,6 +988,7 @@ function outlookProvider(client: ComposioClient, account: ComposioAccount): Mail
         to_recipients: mail.to,
         ...(mail.cc.length ? { cc_recipients: mail.cc } : {}),
         ...(mail.bcc.length ? { bcc_recipients: mail.bcc } : {}),
+        ...(await attachmentArg(client, account, "OUTLOOK_CREATE_DRAFT", mail)),
       }),
     );
     const id = str(created.id);
@@ -1087,6 +1110,7 @@ function outlookProvider(client: ComposioClient, account: ComposioAccount): Mail
           ...(mail.cc.length ? { cc_emails: mail.cc } : {}),
           ...(mail.bcc.length ? { bcc_emails: mail.bcc } : {}),
           ...(mail.from ? { from_address: mail.from } : {}),
+          ...(await attachmentArg(client, account, "OUTLOOK_SEND_EMAIL", mail)),
           save_to_sent_items: true,
         });
         return { id: null };
