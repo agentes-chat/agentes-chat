@@ -147,6 +147,22 @@ sleep 3
 unlock
 adb shell settings put global transition_animation_scale 1
 adb shell am force-stop "$pkg"
+# Its saved drawings can't be played (each stops in the middle of a stroke): it rings with its still picture.
+kept="/data/data/$pkg/files/push-faces/preview-agent.ring"
+python3 -c 'import gzip, struct
+n = [3, 0, 0, 0, 0, 14] + 28 * [6, 360, 360, 3, 7, 0, 0]
+open("/tmp/broken.ring", "wb").write(gzip.compress(struct.pack(">%df" % len(n), *n)))'
+adb push /tmp/broken.ring /data/local/tmp/broken.ring > /dev/null
+adb shell "cp $kept /data/local/tmp/kept.ring && cp /data/local/tmp/broken.ring $kept && ls -lZ $kept" >> "$said" 2>&1
+link 'start?after=6&name=Ada&kind=agent'
+lock
+sleep 8
+shot locked-agent-unplayable
+link 'over?after=1'
+sleep 3
+unlock
+adb shell "cp /data/local/tmp/kept.ring $kept"
+adb shell am force-stop "$pkg"
 link 'start?after=6&name=Ana%20Lima&id=preview-agent'
 lock
 sleep 8

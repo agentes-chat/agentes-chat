@@ -3,6 +3,7 @@ import { gradientOf } from "@agenteschat/ui/agent/engine";
 import { argb, OP } from "../src/agent/drawing-numbers";
 import "./native";
 
+const { RING_FORMAT } = await import("../src/features/push-faces/plan");
 const { RING_FACE, ringNumbers } = await import("../src/features/push-faces/ring-frames");
 
 /** Read as Android does (`RingArt` in modules/push-faces): it finds every drawing by the length before it. */
@@ -10,6 +11,8 @@ function read(numbers: Float32Array) {
   let at = 0;
   const next = () => numbers[at++] as number;
   const color = () => ((next() << 16) | next()) >>> 0;
+  // An update that writes them another way finds, until the app is opened, what the one before it saved.
+  expect(next()).toBe(RING_FORMAT);
   const sky = [color(), color()];
   const count = next();
   const set = () =>

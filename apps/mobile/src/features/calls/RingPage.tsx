@@ -2,7 +2,7 @@ import type { AgentColorName } from "@agenteschat/ui/agent/engine";
 import { type ReactNode, useState } from "react";
 import { ScrollView, StyleSheet, useWindowDimensions, View } from "react-native";
 import { CallerSky } from "@/sky/Sky";
-import { SheetSurface } from "@/ui";
+import { SheetSurface, useTheme } from "@/ui";
 import { SPACE } from "@/ui/rhythm";
 import { RING_FACE } from "../push-faces/ring-frames";
 import { RingingFace } from "./parts";
@@ -30,6 +30,9 @@ export function RingPage({
   actions: ReactNode;
   children: ReactNode;
 }) {
+  const { colors, scheme } = useTheme();
+  // An outline's gray is all but the tone of the sky behind it.
+  const ring = scheme === "dark" ? colors.ink : colors.muted;
   const size = useWindowDimensions().height < SHORT_PHONE ? RING_FACE * 0.6 : RING_FACE;
   const [height, setHeight] = useState(0);
   const [top, setTop] = useState<number | null>(null);
@@ -43,7 +46,7 @@ export function RingPage({
         <ScrollView alwaysBounceVertical={false} contentContainerStyle={styles.words}>
           {face ? (
             <View style={styles.face} onLayout={(e) => setTop(e.nativeEvent.layout.y)}>
-              <RingingFace agent={agent} size={size}>
+              <RingingFace agent={agent} size={size} color={ring}>
                 {face(size)}
               </RingingFace>
             </View>

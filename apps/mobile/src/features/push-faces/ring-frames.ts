@@ -3,6 +3,7 @@ import { agentFrame } from "@/agent/AgentAvatar";
 import { argb, drawingNumbers } from "@/agent/drawing-numbers";
 import type { AgentLookInput } from "@/agent/looks";
 import { STILL_T, seedOf } from "@/agent/poses";
+import { RING_FORMAT } from "./plan";
 
 /**
  * An agent's face for a call that rings an Android phone with the app closed (ADR 0298). None of this code runs then,
@@ -25,9 +26,10 @@ const POSES = [
 ];
 
 /**
- * All of it in one list: the two colors of the agent's sky (each in two halves, as `drawingNumbers` writes one), how
- * many drawings a set has, then each drawing behind its length: the set for a light ground and the one for a dark one,
- * where what the agent wears takes other inks. `rest`: a turn for the app between two drawings.
+ * All of it in one list: how it is written (`RING_FORMAT`), the two colors of the agent's sky (each in two halves, as
+ * `drawingNumbers` writes one), how many drawings a set has, then each drawing behind its length: the set for a light
+ * ground and the one for a dark one, where what the agent wears takes other inks. `rest`: a turn for the app between
+ * two drawings.
  */
 export async function ringNumbers(
   id: string,
@@ -36,7 +38,7 @@ export async function ringNumbers(
   rest: () => Promise<unknown>,
 ): Promise<Float32Array> {
   const colors = gradientOf(look.color).flatMap((color) => [argb(color) >>> 16, argb(color) & 0xffff]);
-  const parts: ArrayLike<number>[] = [colors, [POSES.length]];
+  const parts: ArrayLike<number>[] = [[RING_FORMAT], colors, [POSES.length]];
   for (const dark of [false, true]) {
     for (const pose of POSES) {
       await rest();

@@ -57,11 +57,14 @@ export function RingingFace({
   agent,
   size,
   rings = true,
+  color,
   children,
 }: {
   agent: boolean;
   size: number;
   rings?: boolean;
+  /** The rings', where an outline's own wouldn't be seen on what is behind them. */
+  color?: string;
   children: ReactNode;
 }) {
   const still = useReducedMotion();
@@ -69,8 +72,8 @@ export function RingingFace({
     <View style={{ width: size, height: size }}>
       {rings && !still ? (
         <>
-          <RingOut delay={0} size={size} agent={agent} />
-          <RingOut delay={600} size={size} agent={agent} />
+          <RingOut delay={0} size={size} agent={agent} color={color} />
+          <RingOut delay={600} size={size} agent={agent} color={color} />
         </>
       ) : null}
       {children}
@@ -78,7 +81,17 @@ export function RingingFace({
   );
 }
 
-function RingOut({ delay, size, agent }: { delay: number; size: number; agent: boolean }) {
+function RingOut({
+  delay,
+  size,
+  agent,
+  color,
+}: {
+  delay: number;
+  size: number;
+  agent: boolean;
+  color: string | undefined;
+}) {
   const { colors } = useTheme();
   const k = useSharedValue(0);
   // biome-ignore lint/correctness/useExhaustiveDependencies: started once, as it mounts.
@@ -91,7 +104,7 @@ function RingOut({ delay, size, agent }: { delay: number; size: number; agent: b
       pointerEvents="none"
       style={[
         styles.ringOut,
-        { borderColor: colors.outline, borderRadius: size * 0.3 },
+        { borderColor: color ?? colors.outline, borderRadius: size * 0.3 },
         agent && { borderBottomLeftRadius: size * 0.09 },
         style,
       ]}

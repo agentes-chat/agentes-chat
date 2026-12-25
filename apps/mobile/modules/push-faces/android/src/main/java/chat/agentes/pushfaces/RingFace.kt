@@ -24,7 +24,8 @@ import kotlin.math.sin
 
 /**
  * What the app saved of an agent for its rings (`ringNumbers`, src/features/push-faces/ring-frames.ts): the two colors
- * of its sky, and its drawings on a light and on a dark ground, which `Drawing` plays.
+ * of its sky, and its drawings on a light and on a dark ground, which `Drawing` plays. A call may ring after the app was
+ * updated and before it is opened, so what an older one saved is refused, and nothing in the file may stop a ring.
  */
 internal class RingArt private constructor(numbers: FloatArray) {
   val top: Int
@@ -35,9 +36,11 @@ internal class RingArt private constructor(numbers: FloatArray) {
     var at = 0
     fun next() = numbers[at++].toInt()
     fun color() = (next() shl 16) or next()
+    require(next() == FORMAT)
     top = color()
     bottom = color()
     val count = next()
+    require(count == DRAWINGS)
     sets = List(2) {
       List(count) {
         val size = next()
@@ -52,6 +55,10 @@ internal class RingArt private constructor(numbers: FloatArray) {
     /** Its drawings, in this order: the head from one side to the other, then the eyes shut at each end and ahead. */
     const val TURNS = 11
     const val AHEAD = TURNS / 2
+    private const val DRAWINGS = TURNS + 3
+
+    /** `RING_FORMAT` in src/features/push-faces/plan.ts: raised with it. */
+    private const val FORMAT = 3
 
     fun save(file: File, numbers: FloatArray) {
       val bytes = ByteBuffer.allocate(numbers.size * 4).apply { asFloatBuffer().put(numbers) }
@@ -65,20 +72,31 @@ internal class RingArt private constructor(numbers: FloatArray) {
         RingArt(FloatArray(bytes.remaining() / 4).also { bytes.asFloatBuffer().get(it) })
       }.getOrNull()
     }
+
+    /** One of its drawings as a picture; null when it can't be played. */
+    fun played(drawing: FloatArray): Bitmap? = runCatching {
+      val side = drawing[0].toInt()
+      val bitmap = Bitmap.createBitmap(side, side, Bitmap.Config.ARGB_8888)
+      val canvas = Canvas(bitmap)
+      canvas.scale(drawing[2], drawing[2])
+      Drawing().play(canvas, drawing)
+      bitmap
+    }.getOrNull()
   }
 }
 
 /**
  * The caller's face as the open app's ring draws it (`RingingFace`): an agent that looks around, blinks and breathes,
  * or a picture in a tile's corners (a person's photo or initial, an agent the app has saved no drawings of), and two
- * rings going out from it. It moves by itself while it is on the screen, and rests with animations removed.
+ * rings going out from it. It moves by itself while it is on the screen, and rests with animations removed. `picture`
+ * is what the first frame shows: an agent's drawing straight ahead.
  */
 internal class RingFace(
   context: Context,
   private val agent: List<FloatArray>?,
-  private val picture: Bitmap?,
+  private val picture: Bitmap,
   private val rings: Boolean,
-  outline: Int,
+  tone: Int,
 ) : View(context) {
   private val still =
     Settings.Global.getFloat(context.contentResolver, Settings.Global.TRANSITION_ANIMATION_SCALE, 1f) == 0f
@@ -88,32 +106,22 @@ internal class RingFace(
   private val line = Paint(Paint.ANTI_ALIAS_FLAG).apply {
     style = Paint.Style.STROKE
     strokeWidth = RING_WIDTH * density
-    color = outline
+    color = tone
   }
   private val box = RectF()
   private val ring = Path()
 
   init {
-    // The first one now, for the first frame; the others are there well before the head turns.
-    if (agent != null) {
-      drawn[RingArt.AHEAD] = played(agent[RingArt.AHEAD])
-      if (!still) thread { for (i in agent.indices) if (drawn[i] == null) drawn[i] = played(agent[i]) }
+    // They are there well before the head turns.
+    if (agent != null && !still) {
+      thread { for (i in agent.indices) if (i != RingArt.AHEAD) drawn[i] = RingArt.played(agent[i]) }
     }
-  }
-
-  private fun played(drawing: FloatArray): Bitmap {
-    val side = drawing[0].toInt().coerceAtLeast(1)
-    val bitmap = Bitmap.createBitmap(side, side, Bitmap.Config.ARGB_8888)
-    val canvas = Canvas(bitmap)
-    canvas.scale(drawing[2], drawing[2])
-    Drawing().play(canvas, drawing)
-    return bitmap
   }
 
   override fun onSizeChanged(w: Int, h: Int, oldw: Int, oldh: Int) {
     val side = w.toFloat()
     box.set(0f, 0f, side, side)
-    if (picture != null) {
+    if (agent == null) {
       paint.shader = BitmapShader(picture, Shader.TileMode.CLAMP, Shader.TileMode.CLAMP).apply {
         setLocalMatrix(Matrix().apply { setScale(side / picture.width, side / picture.height) })
       }
@@ -145,7 +153,7 @@ internal class RingFace(
   }
 
   private fun drawAgent(canvas: Canvas, now: Long) {
-    val bitmap = (if (still) null else drawn[poseAt(now % LOOK_MS)]) ?: drawn[RingArt.AHEAD] ?: return
+    val bitmap = (if (still) null else drawn[poseAt(now % LOOK_MS)]) ?: picture
     canvas.save()
     if (!still) {
       // It breathes from its feet, as wide and as tall as `pressed` (src/agent/poses.ts) says.

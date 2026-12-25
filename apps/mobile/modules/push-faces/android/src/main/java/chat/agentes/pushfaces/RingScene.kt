@@ -41,7 +41,9 @@ internal class RingColors(val night: Boolean) {
   val ink = if (night) 0xFFF1F1F3.toInt() else 0xFF0D0D0F.toInt()
   val muted = if (night) 0xFF9D9DA4.toInt() else 0xFF64646B.toInt()
   val danger = if (night) 0xFFF08A80.toInt() else 0xFFB42A20.toInt()
-  val outline = if (night) 0xFF7C7C80.toInt() else 0xFF86868B.toInt()
+
+  /** The rings going out from the face (`RingPage`). */
+  val ring = if (night) ink else muted
 
   /** A mark on `ink` or on `danger`. */
   val mark = if (night) 0xFF18181B.toInt() else 0xFFFFFFFF.toInt()
@@ -75,14 +77,17 @@ internal class RingScene(
   private var tight = false
 
   init {
-    val art = Faces.art(context, from)
+    val saved = Faces.art(context, from)
+    val ahead = saved?.let { RingArt.played(it.on(colors.night)[RingArt.AHEAD]) }
+    // Drawings that can't be played are as none saved: the still picture, in the app's own sky.
+    val art = if (ahead == null) null else saved
     sky = RingSky(context, colors.ground, art?.top ?: SKY_TOP, art?.bottom ?: SKY_BOTTOM)
     face = RingFace(
       context,
       art?.on(colors.night),
-      if (art == null) Faces.square(context, from, colors.night) else null,
+      ahead ?: Faces.square(context, from, colors.night),
       rings = !answered,
-      colors.outline,
+      colors.ring,
     )
     val incoming = context.getString(androidx.core.R.string.call_notification_incoming_text)
     name = words(from.name, colors.ink).apply { typeface = Typeface.DEFAULT_BOLD }

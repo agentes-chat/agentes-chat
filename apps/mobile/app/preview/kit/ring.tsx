@@ -8,7 +8,7 @@ import { useTour } from "@/features/preview/tour";
 import { writePushFaces } from "@/features/push-faces/faces";
 import { AgentAvatar, PersonAvatar, Text } from "@/ui";
 
-const ADA: AgentLookInput = { id: "preview-agent", color: "violet", eyes: "round", accessory: "headset" };
+const ADA: AgentLookInput = { id: "preview-agent", color: "amber", eyes: "round", accessory: "headset" };
 const STEP_MS = 9000;
 
 /**
