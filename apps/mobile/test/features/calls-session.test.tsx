@@ -546,8 +546,9 @@ test("a person's shared screen takes the main place, opening until its picture c
   room?.onMembers(people);
   await settle();
   expect(on().getByText("Opening the screen…")).toBeTruthy();
-  // Under the picture, and on their tile in the strip.
-  expect(on().getAllByText("Sharing their screen")).toHaveLength(2);
+  // Under the picture; their small tile in the strip has its mark alone, and says it to a screen reader.
+  expect(on().getAllByText("Sharing their screen")).toHaveLength(1);
+  expect(on().getAllByLabelText(/^João.*Sharing their screen$/)).toHaveLength(2);
   sends.add("u:u-joao/screen");
   room?.onMembers([...people]);
   await settle();

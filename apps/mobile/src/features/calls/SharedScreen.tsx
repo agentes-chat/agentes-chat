@@ -140,7 +140,7 @@ export function ScreenAgain({ agentId, onBack }: { agentId: string; onBack: () =
 }
 
 const styles = StyleSheet.create({
-  room: { flex: 1, minHeight: 0, alignItems: "center", justifyContent: "center" },
+  room: { flex: 1, minHeight: 0, alignItems: "center", justifyContent: "center", overflow: "hidden" },
   // Laid out at its full size, never a point wide: the page draws its picture before it is seen.
   opening: { ...StyleSheet.absoluteFill, alignItems: "center", justifyContent: "center", opacity: 0 },
   picture: { borderRadius: RADIUS, overflow: "hidden" },

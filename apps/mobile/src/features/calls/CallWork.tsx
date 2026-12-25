@@ -14,7 +14,8 @@ import { useQueryClient } from "@tanstack/react-query";
 import { useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { StyleSheet, View } from "react-native";
-import { Button, Icon, Text, useTheme } from "@/ui";
+import { ACT_LINE, Button, Icon, Text, useTheme } from "@/ui";
+import { BUTTON_SIZES } from "@/ui/Button";
 import { router } from "@/ui/navigation";
 import { SPACE } from "@/ui/rhythm";
 import { LIVE_ICON, liveRoute } from "../live-files/routes";
@@ -84,11 +85,15 @@ function FileRow({ kind, title, onOpen }: { kind: CallWork["kind"]; title: strin
   const { colors } = useTheme();
   return (
     <View style={styles.head}>
-      <Icon name={LIVE_ICON[kind]} size={16} color={colors.ink} />
-      <Text variant="title3" numberOfLines={2} style={styles.title}>
-        {title}
-      </Text>
-      <Button size="sm" variant="secondary" label={t("call.work.open")} onPress={onOpen} />
+      <View style={styles.mark}>
+        <Icon name={LIVE_ICON[kind]} size={16} color={colors.ink} />
+      </View>
+      <View style={[ACT_LINE.row, styles.line]}>
+        <Text variant="title3" numberOfLines={2} style={[ACT_LINE.text, styles.title]}>
+          {title}
+        </Text>
+        <Button size="sm" variant="secondary" label={t("call.work.open")} onPress={onOpen} />
+      </View>
     </View>
   );
 }
@@ -209,8 +214,11 @@ function CallSheet({ room, agent, name }: { room: LiveRoom; agent: Peer | null; 
 const styles = StyleSheet.create({
   work: { borderRadius: SPACE[4], overflow: "hidden" },
   whole: { flex: 1 },
-  head: { flexDirection: "row", alignItems: "center", gap: SPACE[2], padding: SPACE[3] },
-  title: { flex: 1, minWidth: 0 },
+  head: { flexDirection: "row", alignItems: "flex-start", gap: SPACE[2], padding: SPACE[3] },
+  // The mark and the title's first line (24) sit on the button's middle.
+  mark: { height: BUTTON_SIZES.sm.height, justifyContent: "center" },
+  line: { flex: 1, minWidth: 0, gap: SPACE[2] },
+  title: { paddingTop: (BUTTON_SIZES.sm.height - 24) / 2 },
   body: { flex: 1, minHeight: 0 },
   resume: { position: "absolute", top: SPACE[8], alignSelf: "center" },
 });

@@ -47,7 +47,7 @@ import { type CallSession, type FaceState, setMic, videoOf, watchVideo } from ".
 export const CONTROL = 56;
 /** One long word ("Lautsprecher") among five controls with large text gets smaller, never broken: down to this. */
 const LABEL_MIN_SCALE = 0.6;
-/** Narrower than this (the strip), a tile says why an AI can't answer with its icon alone: the words are a press away. */
+/** Narrower than this (the strip), a tile has no room for what they do under the name: its mark alone, in the corner. */
 const WORDS_FROM = 120;
 /** A reaction plays on an agent's face this long (the web's run 1 to 3 s). */
 const REACTION_MS = 2000;
@@ -374,6 +374,16 @@ export function CallTile({
     return () => clearTimeout(timer);
   }, [arriving]);
   const scene = cameraSceneMeta(tile.scene) ?? cameraSceneMeta(is.cameraScene);
+  const small = width < WORDS_FROM;
+  const mark = controlledBy ? (
+    <Face who={{ type: "person", id: controlledBy }} size={16} live={false} />
+  ) : tile.atWork ? (
+    <InkOrbit size={12} />
+  ) : tile.chip === "sharing" ? (
+    <Icon name="laptop" size={16} color={colors.muted} />
+  ) : why ? (
+    <Icon name={CALL_AI_ICON[why.code]} size={16} color={colors.amberInk} />
+  ) : null;
   return (
     <Pressable
       accessible={!opens}
@@ -440,22 +450,12 @@ export function CallTile({
             {cameraOn ? <InlineIcon name="video" variant="label" color={colors.muted} /> : null}
             {naming ? <View style={[styles.naming, { backgroundColor: colors.plate }]} /> : name}
           </Text>
-          {chip ? (
+          {chip && !small ? (
             <View style={styles.chip}>
-              {controlledBy ? (
-                <Face who={{ type: "person", id: controlledBy }} size={16} live={false} />
-              ) : tile.atWork ? (
-                <InkOrbit size={12} />
-              ) : tile.chip === "sharing" ? (
-                <Icon name="laptop" size={16} color={colors.muted} />
-              ) : why ? (
-                <Icon name={CALL_AI_ICON[why.code]} size={16} color={colors.amberInk} />
-              ) : null}
-              {why && !controlledBy && width < WORDS_FROM ? null : (
-                <Text variant="caption" tone="muted" numberOfLines={2} style={styles.chipWords}>
-                  {chip}
-                </Text>
-              )}
+              {mark}
+              <Text variant="caption" tone="muted" numberOfLines={2} style={styles.chipWords}>
+                {chip}
+              </Text>
             </View>
           ) : null}
         </View>
@@ -467,6 +467,13 @@ export function CallTile({
             color={tile.kind === "agent" ? look?.color : undefined}
             label={hand}
           />
+        </View>
+      ) : null}
+      {small && mark && !(tile.capped && !micOff) ? (
+        <View
+          style={[styles.corner, onCamera && [styles.cornerOnCamera, { backgroundColor: withAlpha(colors.bg, 0.86) }]]}
+        >
+          {mark}
         </View>
       ) : null}
       {tile.capped && !micOff ? (
@@ -533,6 +540,10 @@ export function CallPerson({
   // On a small phone with large text the room under them gives way before their words do.
   const [place, setPlace] = useState(0);
   const [tall, setTall] = useState(0);
+  // Where a notice in large text leaves no room for both, who it is and what happens come before their face.
+  const faced = size + SPACE[4] * 3;
+  const [words, setWords] = useState(0);
+  const face = place === 0 || words + faced <= place;
   const under = place > 0 && tall > 0 ? Math.max(0, Math.min(room, place - tall)) : room;
   const says =
     drop ??
@@ -577,35 +588,38 @@ export function CallPerson({
         })}
         onLayout={({ nativeEvent: { layout } }) => {
           setTall(layout.height);
-          onFace(layout.y + SPACE[4] + size / 2);
+          setWords(layout.height - (face ? faced : 0));
+          onFace(layout.y + (face ? SPACE[4] + size / 2 : layout.height / 2));
         }}
         style={styles.who}
       >
-        <View style={[styles.bigFace, down && styles.waiting]}>
-          <RingingFace
-            agent={tile.kind === "agent"}
-            size={size}
-            rings={tile.chip === "ringing"}
-            // An outline's gray is all but the tone of the sky behind it.
-            color={scheme === "dark" ? colors.ink : colors.muted}
-          >
-            {tile.kind === "agent" ? (
-              <HandFace up={tile.hand !== null} color={look?.color} size={size}>
-                <AgentFace
-                  agentId={tile.id}
-                  size={size}
-                  mode={tile.atWork ? "think" : "idle"}
-                  aura={false}
-                  gaze={faceGaze(tile.hand !== null, tile.speaking, gaze)}
-                  expression={expression}
-                  nodKey={nodKey}
-                />
-              </HandFace>
-            ) : (
-              <Face who={{ type: "person", id: tile.id }} size={size} />
-            )}
-          </RingingFace>
-        </View>
+        {face ? (
+          <View style={[styles.bigFace, down && styles.waiting]}>
+            <RingingFace
+              agent={tile.kind === "agent"}
+              size={size}
+              rings={tile.chip === "ringing"}
+              // An outline's gray is all but the tone of the sky behind it.
+              color={scheme === "dark" ? colors.ink : colors.muted}
+            >
+              {tile.kind === "agent" ? (
+                <HandFace up={tile.hand !== null} color={look?.color} size={size}>
+                  <AgentFace
+                    agentId={tile.id}
+                    size={size}
+                    mode={tile.atWork ? "think" : "idle"}
+                    aura={false}
+                    gaze={faceGaze(tile.hand !== null, tile.speaking, gaze)}
+                    expression={expression}
+                    nodKey={nodKey}
+                  />
+                </HandFace>
+              ) : (
+                <Face who={{ type: "person", id: tile.id }} size={size} />
+              )}
+            </RingingFace>
+          </View>
+        ) : null}
         <Text variant="display2" style={styles.centred}>
           {naming ? <View style={[styles.naming, { backgroundColor: colors.plate }]} /> : name}
         </Text>
@@ -680,5 +694,7 @@ const styles = StyleSheet.create({
     height: SPACE[8],
     borderRadius: SPACE[4],
   },
+  corner: { position: "absolute", top: SPACE[2], right: SPACE[2] },
+  cornerOnCamera: { padding: SPACE[1], borderRadius: SPACE[2] },
   hand: { position: "absolute", top: SPACE[2], left: SPACE[2] },
 });

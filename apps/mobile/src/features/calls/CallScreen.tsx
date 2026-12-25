@@ -120,6 +120,8 @@ import type { CallView } from "./types";
 
 /** A tile in the people's strip under live work: room for the face, the name and the ring. */
 const STRIP_TILE = 88;
+/** Lower than this, the work or the screen has the stage alone: a small phone with large text and a notice over it. */
+const STRIP_FROM = 240;
 
 /** A face on the stage's "+N" tile. */
 const MORE_FACE = 28;
@@ -614,6 +616,7 @@ function Stage({ session, call }: { session: CallSession; call: CallView | undef
   const mine = one && person?.me !== true ? tiles.find((x) => x.me && x.camera) : undefined;
   const [page, setPage] = useState({ width: 0, height: 0 });
   const [mainTop, setMainTop] = useState(SHEET_TOP + ICON_BUTTON_SIZE + SPACE[3]);
+  const [mainTall, setMainTall] = useState(STRIP_FROM);
   const [faceAt, setFaceAt] = useState<number | null>(null);
   const { org } = useOrg();
   /** No camera, nor what More offers, until the call connects. */
@@ -1038,7 +1041,13 @@ function Stage({ session, call }: { session: CallSession; call: CallView | undef
             ) : null,
           )}
           {shownWork && !work ? <CallWorkRow work={shownWork} /> : null}
-          <View style={styles.main} onLayout={(e) => setMainTop(e.nativeEvent.layout.y)}>
+          <View
+            style={styles.main}
+            onLayout={({ nativeEvent: { layout } }) => {
+              setMainTop(layout.y);
+              setMainTall(layout.height);
+            }}
+          >
             {screens.map((x) => (
               // In one place whether it opens or shows, so its picture isn't lost on the way.
               <SharedScreen
@@ -1094,15 +1103,17 @@ function Stage({ session, call }: { session: CallSession; call: CallView | undef
               </>
             ) : work || screen ? (
               // The people in a strip under live work or a shared screen.
-              <ScrollView
-                horizontal
-                style={styles.strip}
-                contentContainerStyle={styles.stripInner}
-                showsHorizontalScrollIndicator={false}
-                accessibilityLabel={t("call.work.people")}
-              >
-                {tiles.map((tile) => tileOf(tile, STRIP_TILE))}
-              </ScrollView>
+              mainTall < STRIP_FROM ? null : (
+                <ScrollView
+                  horizontal
+                  style={styles.strip}
+                  contentContainerStyle={styles.stripInner}
+                  showsHorizontalScrollIndicator={false}
+                  accessibilityLabel={t("call.work.people")}
+                >
+                  {tiles.map((tile) => tileOf(tile, STRIP_TILE))}
+                </ScrollView>
+              )
             ) : (
               <ScrollView
                 style={styles.grid}
