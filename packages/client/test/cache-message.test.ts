@@ -3,6 +3,7 @@ import { QueryClient, QueryObserver } from "@tanstack/react-query";
 import type { ApiClient, Approval, Message, ThreadInfo, ThreadPage, WaitingList, WorkView } from "../src/index";
 import {
   cacheContinued,
+  cachedThreadInfo,
   cacheMessage,
   cacheMovedMessages,
   cacheReceipts,
@@ -99,6 +100,39 @@ test("an edited message says its new words where it is and in the replies to it,
   expect(qc.getQueryData<Message[]>(main)).toHaveLength(MESSAGES_PAGE);
   changeMessage(qc, "org", { ...edited, id: "new", createdAt: "2026-10-17T00:00:30.000Z" });
   expect(qc.getQueryData<Message[]>(main)?.[1]?.id).toBe("new");
+  qc.clear();
+});
+
+test("a late answer to an edit covers no newer words and brings back nothing deleted; an Undo does", () => {
+  const qc = new QueryClient();
+  const main = keys.messages("org", "c1");
+  const older = keys.olderPages("org", "c1");
+  const at = (s: number) => `2026-10-16T05:00:0${s}.000Z`;
+  const said = msg({ id: "said", body: "newer", editedAt: at(2) });
+  const old = msg({ id: "old", createdAt: "2026-10-15T00:00:00.000Z" });
+  const root = msg({ id: "root", createdAt: "2026-10-16T04:23:00.000Z", body: "", deleted: true });
+  qc.setQueryData(main, [root, said]);
+  qc.setQueryData(older, { pages: [old], done: true });
+  changeMessage(qc, "org", { ...said, body: "older", editedAt: at(1) }, false);
+  expect(qc.getQueryData<Message[]>(main)?.[1]).toBe(said);
+  const answer = { ...root, body: "edited", deleted: undefined, editedAt: at(3) };
+  changeMessage(qc, "org", answer, false);
+  expect(qc.getQueryData<Message[]>(main)?.[0]).toBe(root);
+  removeMessage(qc, "org", { channelId: "c1", threadId: null, messageId: "said" });
+  changeMessage(qc, "org", { ...said, editedAt: at(4) }, false);
+  expect(qc.getQueryData<Message[]>(main)).toEqual([root]);
+  changeMessage(qc, "org", answer);
+  changeMessage(qc, "org", said);
+  expect(qc.getQueryData<Message[]>(main)).toMatchObject([{ body: "edited" }, { body: "newer" }]);
+  qc.clear();
+});
+
+test("a thread opened on a deleted root says so before the server's answer", () => {
+  const qc = new QueryClient();
+  qc.setQueryData(keys.channels("org"), [{ id: "c1", name: "eng" }]);
+  qc.setQueryData(keys.messages("org", "c1"), [msg({ id: "root", deleted: true }), msg({ id: "other" })]);
+  expect(cachedThreadInfo(qc, "org", "root")?.rootDeleted).toBe(true);
+  expect(cachedThreadInfo(qc, "org", "other")?.rootDeleted).toBeUndefined();
   qc.clear();
 });
 

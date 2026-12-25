@@ -3,7 +3,8 @@ import { setupDom } from "@agenteschat/ui/testing/dom";
 
 setupDom();
 
-import type { AgentQuestion, ChannelEvent, Message } from "@agenteschat/client";
+import type { AgentQuestion, ChannelEvent, Message, Organization } from "@agenteschat/client";
+import { fakeMicrophone } from "@agenteschat/ui/testing";
 import { act, cleanup, fireEvent, waitFor, within } from "@testing-library/react";
 import { createStreamsStore } from "@/realtime/context";
 import { ADA_ID, createFakeApi, ENG_ID, type FakeState, ORG_ID, seedState } from "./fake-api";
@@ -14,10 +15,16 @@ import { renderApp, screen, settle } from "./render";
 const KEY = ["ghp", "Fake0Fake1Fake2Fake3Fake4Fake5Fake6F"].join("_");
 
 beforeEach(() => localStorage.clear());
-afterEach(() => cleanup());
+let restoreMicrophone = () => {};
+afterEach(() => {
+  cleanup();
+  restoreMicrophone();
+  restoreMicrophone = () => {};
+});
 
 const row = (id: string) => document.querySelector(`article[data-message-id="${id}"]`) as HTMLElement;
-const box = () => screen().getByRole("combobox", { name: "Mensagem para #eng" }) as HTMLTextAreaElement;
+const box = () =>
+  screen().getByRole("combobox", { name: /^(Mensagem para #eng|Editando mensagem)$/ }) as HTMLTextAreaElement;
 const click = async (el: Element) => {
   await act(async () => fireEvent.click(el));
   await settle(4);
@@ -43,7 +50,7 @@ async function open(change: (s: FakeState) => void = () => {}, threads: string[]
     await act(async () => socket.push({ type: "event", channelId: ENG_ID, event }));
     await settle(4);
   };
-  return { ...app, state, api, hear };
+  return { ...app, state, api, hear, socket };
 }
 const calls = (state: FakeState, method: string) => state.calls.filter((c) => c.method === method);
 
@@ -105,6 +112,8 @@ test("editing happens in the message field, and what I was writing comes back af
   expect(box().value).toBe("I'll write the release notes this afternoon.");
   expect(document.activeElement).toBe(box());
   expect(screen().getByText("Editando mensagem")).toBeTruthy();
+  // The field says it too, to who can't see the line over it.
+  expect(box().getAttribute("aria-label")).toBe("Editando mensagem");
   expect(row("mine").querySelector(".ac-msg__edited")).toBeNull();
   await type("I'll write the release notes tomorrow.");
   await key("Enter");
@@ -130,15 +139,56 @@ test("Esc leaves the edit, unchanged words ask the server nothing, and a refusal
   expect(calls(state, "chat.editMessage")).toHaveLength(0);
   expect(box().value).toBe("rascunho");
 
+  // A browser takes the focus off a field that is turned off, which the test DOM doesn't.
+  const saving: boolean[] = [];
   api.chat.editMessage = async () => {
+    await new Promise((done) => setTimeout(done, 1));
+    const field = box();
+    saving.push(field.disabled);
+    field.disabled = false;
+    field.blur();
+    field.disabled = true;
     throw new Error("down");
   };
   await pick("mine", "Editar mensagem");
   await type("não pode sumir");
   await key("Enter");
+  await settle(4);
+  expect(saving).toEqual([true]);
   expect(box().value).toBe("não pode sumir");
   expect(box().disabled).toBe(false);
+  expect(document.activeElement).toBe(box());
   expect(screen().getByText("Editando mensagem")).toBeTruthy();
+});
+
+test("an Esc meant for something nearer keeps the edit: a word being composed, the buttons over the selection", async () => {
+  await open();
+  await pick("mine", "Editar mensagem");
+  await type("muitas palavras novas");
+  await act(async () => fireEvent.keyDown(box(), { key: "Escape", isComposing: true, keyCode: 229 }));
+  await settle(2);
+  expect(box().value).toBe("muitas palavras novas");
+  box().setSelectionRange(0, 6);
+  await act(async () => fireEvent.select(box()));
+  const bold = within(screen().getByRole("toolbar", { name: "Formatação" })).getByRole("button", { name: "Negrito" });
+  bold.focus();
+  await act(async () => fireEvent.keyDown(bold, { key: "Escape" }));
+  await settle(2);
+  expect(box().value).toBe("muitas palavras novas");
+  expect(document.activeElement).toBe(box());
+});
+
+test("editing another message, or answering, loses no words typed over the first; Esc throws them away", async () => {
+  await open();
+  await pick("mine", "Editar mensagem");
+  await type("ainda não salvei");
+  await pick("many", "Editar mensagem");
+  expect(box().value).toContain("Release moved");
+  await pick("mine", "Editar mensagem");
+  expect(box().value).toBe("ainda não salvei");
+  await key("Escape");
+  await pick("mine", "Editar mensagem");
+  expect(box().value).toBe("I'll write the release notes this afternoon.");
 });
 
 test("an edit takes words alone: no recording is lost to it, and a pasted key asks before it is saved", async () => {
@@ -154,6 +204,190 @@ test("an edit takes words alone: no recording is lost to it, and a pasted key as
   await key("Enter");
   expect(calls(state, "chat.editMessage")).toHaveLength(0);
   expect(screen().getByRole("dialog")).toBeTruthy();
+});
+
+test("while editing, nothing is offered that an edit doesn't do", async () => {
+  restoreMicrophone = fakeMicrophone();
+  const { state, socket } = await open((s) => {
+    s.media = { ...s.media, voiceAvailable: true };
+  });
+  const drop = async (name: string) => {
+    const file = new File(["x"], name, { type: "application/pdf" });
+    const history = document.querySelector(".channel__messages") as Element;
+    await act(async () => fireEvent.drop(history, { dataTransfer: { types: ["Files"], files: [file] } }));
+    await settle(4);
+  };
+  const files = () => [...document.querySelectorAll(".ac-composer__file")].map((f) => f.textContent);
+  await drop("antes.pdf");
+  expect(files()).toEqual([expect.stringContaining("antes.pdf")]);
+  expect(screen().getByRole("button", { name: "Gravar áudio" })).toBeTruthy();
+  await type("rascunho");
+  const sent = () => socket.sent.filter((f) => ["typing", "intent"].includes((f as { type: string }).type)).length;
+  await pick("mine", "Editar mensagem");
+  const before = sent();
+  expect(files()).toEqual([]);
+  expect(screen().queryByRole("button", { name: "Gravar áudio" })).toBeNull();
+  await type("outra");
+  await type("/");
+  expect(screen().queryByRole("listbox")).toBeNull();
+  // An agent picked from the "@" list is a word, not a call.
+  await type("@ad");
+  box().setSelectionRange(3, 3);
+  await act(async () => fireEvent.select(box()));
+  await settle(4);
+  expect(screen().getByRole("listbox", { name: "Pessoas e agentes" })).toBeTruthy();
+  await key("Enter");
+  expect(box().value).toBe("@ada ");
+  expect(sent()).toBe(before);
+
+  const plus = screen().getByRole("button", { name: "Adicionar" });
+  expect(plus.getAttribute("title")).toBe("Emoji");
+  plus.focus();
+  await act(async () => {
+    fireEvent.keyDown(plus, { key: "Enter" });
+    fireEvent.keyUp(plus, { key: "Enter" });
+  });
+  await settle(2);
+  const items = within(screen().getByRole("menu", { name: "Adicionar" })).getAllByRole("menuitem");
+  expect(items.map((i) => i.textContent)).toEqual(["Emoji:"]);
+  await act(async () => fireEvent.keyDown(items[0] as Element, { key: "Escape" }));
+  await settle(2);
+
+  await drop("durante.pdf");
+  expect(calls(state, "artifacts.upload").map((c) => c.args[1])).toEqual(["antes.pdf"]);
+  await key("Escape");
+  expect(files()).toEqual([expect.stringContaining("antes.pdf")]);
+  expect(box().value).toBe("rascunho");
+});
+
+test("a right click inside a message's history is not the message's: its menu stays away", async () => {
+  await open();
+  await click(within(row("many")).getByRole("button", { name: "Editada" }));
+  await settle(6);
+  const version = screen().getByRole("dialog").querySelector("ol > li:last-child .ac-diffwords") as Element;
+  await act(async () => fireEvent.contextMenu(version));
+  await settle(2);
+  expect(screen().queryByRole("menu")).toBeNull();
+});
+
+test("two messages deleted in a row: each has its own Undo", async () => {
+  const { state } = await open((s) => {
+    s.messages.push({ ...(s.messages.find((m) => m.id === "mine") as Message), id: "mine2", body: "And the notes." });
+  });
+  await pick("mine", "Apagar mensagem");
+  await pick("mine2", "Apagar mensagem");
+  const undo = screen().getAllByRole("button", { name: "Desfazer" });
+  expect(undo).toHaveLength(2);
+  for (const b of undo) await click(b);
+  expect(calls(state, "chat.restoreMessage").map((c) => c.args[1])).toEqual(["mine", "mine2"]);
+  expect(row("mine")).toBeTruthy();
+  expect(row("mine2")).toBeTruthy();
+});
+
+test("Undo shows only once the server has deleted it", async () => {
+  const { api } = await open();
+  let answer = () => {};
+  api.chat.deleteMessage = () =>
+    new Promise<void>((done) => {
+      answer = done;
+    });
+  await pick("mine", "Apagar mensagem");
+  expect(row("mine")).toBeNull();
+  expect(screen().queryByRole("button", { name: "Desfazer" })).toBeNull();
+  await act(async () => answer());
+  await settle(4);
+  expect(screen().getByRole("button", { name: "Desfazer" })).toBeTruthy();
+});
+
+test("the message being edited is deleted, here or in another tab: the edit ends", async () => {
+  const { hear } = await open();
+  await type("rascunho");
+  await pick("mine", "Editar mensagem");
+  await pick("mine", "Apagar mensagem");
+  expect(box().value).toBe("rascunho");
+  await pick("many", "Editar mensagem");
+  await hear({ type: "message.deleted", channelId: ENG_ID, threadId: null, messageId: "many" });
+  expect(screen().queryByText("Editando mensagem")).toBeNull();
+  expect(box().value).toBe("rascunho");
+});
+
+test("an edit's late answer brings back no deleted message and covers no newer words", async () => {
+  const { api, hear, state } = await open();
+  const mine = { ...(state.messages.find((m) => m.id === "mine") as Message) };
+  let answer = () => {};
+  const slow = (body: string, editedAt: string) => {
+    api.chat.editMessage = () =>
+      new Promise((done) => {
+        answer = () => done({ ...mine, body, editedAt });
+      });
+  };
+  const land = async () => {
+    await act(async () => answer());
+    await settle(4);
+  };
+  slow("primeira", "2026-10-14T13:00:01.000Z");
+  await pick("mine", "Editar mensagem");
+  await type("primeira");
+  await key("Enter");
+  await hear({
+    type: "message.created",
+    channelId: ENG_ID,
+    messageId: "mine",
+    changed: true,
+    changedMessage: { ...mine, body: "segunda, da outra aba", editedAt: "2026-10-14T13:00:02.000Z" },
+  });
+  await land();
+  expect(row("mine").textContent).toContain("segunda, da outra aba");
+
+  slow("terceira", "2026-10-14T13:00:03.000Z");
+  await pick("mine", "Editar mensagem");
+  await type("terceira");
+  await key("Enter");
+  await hear({ type: "message.deleted", channelId: ENG_ID, threadId: null, messageId: "mine" });
+  expect(row("mine")).toBeNull();
+  await land();
+  expect(row("mine")).toBeNull();
+});
+
+test("never offered where the server refuses: not in the channel, no right to post, a workspace being deleted", async () => {
+  const offered = async (change: (s: FakeState) => void) => {
+    await open(change);
+    const menu = names(await menuOf("mine"));
+    cleanup();
+    return ["Editar mensagem", "Apagar mensagem"].filter((name) => menu.includes(name));
+  };
+  const org = (s: FakeState) => s.me?.organizations[0] as Organization;
+  expect(await offered(() => {})).toEqual(["Editar mensagem", "Apagar mensagem"]);
+  expect(
+    await offered((s) => {
+      for (const c of s.channels) if (c.id === ENG_ID) c.isMember = false;
+    }),
+  ).toEqual([]);
+  expect(
+    await offered((s) => {
+      org(s).permissions = ["read"];
+    }),
+  ).toEqual(["Apagar mensagem"]);
+  expect(
+    await offered((s) => {
+      org(s).deletion = {
+        dueAt: "2099-01-01T00:00:00.000Z",
+        requestedAt: "2026-10-14T00:00:00.000Z",
+        requestedBy: null,
+      };
+    }),
+  ).toEqual([]);
+}, 20_000);
+
+test("an agent's post its routine adds to is never Edited, and a deleted message shows no reactions", async () => {
+  await open((s) => {
+    for (const m of s.messages) if (m.id === "agent") m.editedAt = m.createdAt;
+    for (const id of ["agent", "gone-root"]) s.reactions[id] = [{ reaction: "👍", count: 1, userIds: ["u-joao"] }];
+    for (const m of s.messages) if (s.reactions[m.id]) m.reactions = s.reactions[m.id];
+  });
+  expect(row("agent").querySelector(".ac-msg__edited")).toBeNull();
+  expect(row("agent").textContent).toContain("👍");
+  expect(row("gone-root").textContent).not.toContain("👍");
 });
 
 test("deleting takes the message away with Undo in a toast; one with replies keeps its place, with no actions", async () => {

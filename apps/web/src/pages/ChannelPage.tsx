@@ -37,6 +37,7 @@ import {
   codingTaskId,
   codingUpdateLabel,
   consultsIn,
+  deletedAs,
   desktopTrailOf,
   dropLocalVoice,
   failureSaidUnder,
@@ -1269,20 +1270,22 @@ function ChannelView({
   const edit = useMessageEdit(org.id, composer);
   // What the box shows: the message being edited, else what I was writing.
   const box = edit.draft ?? draft;
-  const stopEdit = useRef(edit.stop);
-  stopEdit.current = edit.stop;
+  const cancelEdit = useRef(edit.cancel);
+  cancelEdit.current = edit.cancel;
   const editing = edit.message !== null;
   // Before the panel's Esc, whose close the bar holds back (`data-esc-layer`), and before the composer's, which stops
   // an agent: spent here, they see it taken.
   useEffect(() => {
     if (!quote && !editing) return;
     const onKey = (e: KeyboardEvent) => {
-      if (e.key !== "Escape" || e.defaultPrevented) return;
+      if (e.key !== "Escape" || e.defaultPrevented || composes(e)) return;
       if (document.querySelector(OPEN_LAYER)) return;
+      // From the buttons over the selected words, Esc goes back to the words.
+      if (e.target instanceof Element && e.target.closest(".ac-formatbar")) return;
       // The composer's Esc lets go of the reply first; another field's (the search, a card's answer) is that field's.
       if (typingInField(e.target) && !(e.target as Element).closest('[id^="composer-"]')) return;
       e.preventDefault();
-      if (editing) stopEdit.current();
+      if (editing) cancelEdit.current();
       else setQuote(null);
     };
     window.addEventListener("keydown", onKey, true);
@@ -1729,13 +1732,17 @@ function ChannelView({
   // Rows above on their way (`revealAbove`'s transition), by the key they start at: a commit before theirs keeps the
   // anchor for them.
   const revealTo = useRef<string | null>(null);
+  // Full once, the latest page is still a page when a row of it is deleted: only reading above it tells what is there.
+  const [wasFull, setWasFull] = useState(false);
+  if (!wasFull && (messages.data?.length ?? 0) >= MESSAGES_PAGE) setWasFull(true);
+  const shortPage = !wasFull && messages.data !== undefined && messages.data.length < MESSAGES_PAGE;
   const loadOlder = (limit = OLDER_PAGE) => {
     // A thread view loads its whole conversation at once.
     if (thread || olderState !== "idle" || olderAsked.current || !messages.data) return;
     const oldest = above[0] ?? messages.data[0];
     // A latest page shorter than a page starts the conversation (`startLoaded`), or is a saved copy's newest messages:
     // nothing to read above it either way, and the server's full page, once in, reads on.
-    if (!oldest || (above.length === 0 && messages.data.length < MESSAGES_PAGE)) return;
+    if (!oldest || (above.length === 0 && shortPage)) return;
     const epoch = olderEpoch.current;
     const joined = older.length === 0 ? oldest.createdAt : joins;
     if (opensAtEnd && !drawAll) setDrawAll(true);
@@ -1790,20 +1797,32 @@ function ChannelView({
   };
   const deleteMessage = useDeleteMessage(org.id);
   const restoreMessage = useRestoreMessage(org.id);
-  /** What a message above the latest page says now; one back from a delete, or the place it keeps, goes where it was. */
-  const changeOlder = (message: MessageType) =>
+  /**
+   * What a message above the latest page says now; one back from a delete, or the place it keeps, goes where it was
+   * (`back`: `withChanged`'s).
+   */
+  const changeOlder = (message: MessageType, back = true) =>
     setOlder((list) => {
-      const next = withChanged(list, message);
+      const next = withChanged(list, message, back);
+      if (!back) return next;
       const [first, last] = [next[0], next.at(-1)];
       if (message.threadId || !first || !last || next.some((m) => m.id === message.id)) return next;
       const reached = olderState === "done" || first.createdAt < message.createdAt;
       return reached && (!gap || message.createdAt < last.createdAt) ? upsertMessage(next, message) : next;
     });
-  useChannelEvents(channel.id, readable && older.length > 0, (event) => {
+  const leaveOlder = (gone: Parameters<typeof withoutMessage>[1]) => {
+    setOlder((list) => withoutMessage(list, gone));
+    if (gone.tombstone) return changeOlder(gone.tombstone);
+    // The latest page's first message: the pages above lead into the next one now.
+    const [first, next] = (channelMessages.data ?? []).filter((m) => !m.local);
+    if (first?.id === gone.messageId && next)
+      setJoins((at) => (at !== undefined && at >= first.createdAt && at < next.createdAt ? next.createdAt : at));
+  };
+  useChannelEvents(channel.id, readable && (older.length > 0 || editing), (event) => {
     if (event.type === "message.created" && event.changedMessage) changeOlder(event.changedMessage);
     if (event.type !== "message.deleted") return;
-    setOlder((list) => withoutMessage(list, event));
-    if (event.tombstone) changeOlder(event.tombstone);
+    if (edit.message?.id === event.messageId) edit.stop();
+    leaveOlder(event);
   });
   const loadNewer = () => {
     const newest = older.at(-1);
@@ -1850,9 +1869,7 @@ function ChannelView({
   // Older pages reached the conversation's first message (or it has no older ones): what stands above that message, a
   // group's cover or a DM's intro, shows only then. Shown sooner, older messages would land under it, and the list,
   // holding it in place, would push what the person reads down by a page.
-  const startLoaded =
-    olderState === "done" ||
-    (messages.data !== undefined && messages.data.length < MESSAGES_PAGE && above.length === 0 && !gap);
+  const startLoaded = olderState === "done" || (shortPage && above.length === 0 && !gap);
 
   // Every thread with replies is one line under its root; its replies live in the panel.
   const threadLines = useMemo(() => {
@@ -2990,14 +3007,14 @@ function ChannelView({
   // The composer's "+": its tip names what its menu holds here ("Anexar, emoji, agente ou comando").
   const addTip = useMemo(() => {
     const words = [
-      canAttach && t("composer.add.tipAttach"),
+      takesFiles && t("composer.add.tipAttach"),
       t("composer.add.tipEmoji"),
-      t("composer.add.tipAgent"),
-      commands.length > 0 && t("composer.add.tipCommand"),
+      !editing && t("composer.add.tipAgent"),
+      !editing && commands.length > 0 && t("composer.add.tipCommand"),
     ].filter((w): w is string => Boolean(w));
     const list = new Intl.ListFormat(i18n.language, { type: "disjunction" }).format(words);
     return list.charAt(0).toLocaleUpperCase(i18n.language) + list.slice(1);
-  }, [canAttach, commands.length, t, i18n.language]);
+  }, [takesFiles, editing, commands.length, t, i18n.language]);
   const column = useRef<HTMLDivElement>(null);
   const addFilesNow = useRef(addFiles);
   addFilesNow.current = addFiles;
@@ -3034,7 +3051,7 @@ function ChannelView({
       return;
     }
     if (editing) {
-      edit.save(text, changeOlder);
+      edit.save(text, (message) => changeOlder(message, false));
       return;
     }
     if (attached.length === 0 && parseMissionCommand(text)) {
@@ -3496,14 +3513,18 @@ function ChannelView({
     edit: (message) => edit.start(message),
     remove: (message) => {
       if (edit.message?.id === message.id) edit.stop();
+      const epoch = olderEpoch.current;
+      leaveOlder(deletedAs(qc, org.id, message));
       // Undo only once it is deleted: asked before, the delete would land after it.
       void deleteMessage.mutateAsync(message).then(
         () =>
           toast.show(t("channel.deleted"), "info", {
             label: t("channelCategories.undo"),
-            run: () => restoreMessage.mutate(message.id, { onSuccess: changeOlder }),
+            run: () => restoreMessage.mutate(message.id, { onSuccess: (back) => changeOlder(back) }),
+            keeps: true,
           }),
-        () => undefined,
+        // Refused: the pages above as they were, with what was read since.
+        () => epoch === olderEpoch.current && setOlder((list) => mergeTimeline(list, [older])),
       );
     },
     replyToMission: (missionId, label) => {
@@ -4082,7 +4103,8 @@ function ChannelView({
                                   edit={
                                     editing
                                       ? {
-                                          header: <QuoteBar onCancel={edit.stop} />,
+                                          header: <QuoteBar onCancel={edit.cancel} />,
+                                          label: t("channel.editing"),
                                           canSendEmpty: artifactRefs(edit.message?.meta).length > 0,
                                           disabled: edit.saving,
                                           sendLabel: t("common.save"),
@@ -4172,7 +4194,8 @@ function ChannelView({
                                   add={{
                                     button: t("composer.add.button"),
                                     tip: addTip,
-                                    mention: t("composer.add.mention"),
+                                    // An edit calls nobody.
+                                    mention: editing ? undefined : t("composer.add.mention"),
                                   }}
                                   pills={composerPills}
                                   links={{
@@ -4199,7 +4222,6 @@ function ChannelView({
                                     search: mentionSearch,
                                     listLabel: t("mentions.list"),
                                     onPick: (item) => {
-                                      // An edit calls nobody.
                                       if (editing) return;
                                       if (item.key.startsWith("agent:")) sendIntent("mention", item.key.slice(6));
                                       // Only a channel's list carries the note (a DM takes no new member).

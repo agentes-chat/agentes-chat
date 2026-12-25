@@ -2868,13 +2868,16 @@ export function withoutMessage(list: Message[], e: Pick<MessageDeletedEvent, "me
     : replies.filter((m) => m.id !== e.messageId);
 }
 
-/** `list` with a message its writer changed, where it holds it, and its new words in the replies to it. */
-export function withChanged(list: Message[], message: Message): Message[] {
+/**
+ * `list` with a message its writer changed, where it holds it, and its new words in the replies to it. `back`: it may be
+ * one brought back from a delete, which the answer to an edit is not, however late it lands.
+ */
+export function withChanged(list: Message[], message: Message, back = true): Message[] {
   const { id } = message;
+  const held = list.find((m) => m.id === id);
+  if (held?.deleted ? !back : (held?.editedAt ?? "") > (message.editedAt ?? "")) return list;
   // What a list says of it that the message alone doesn't (the works on a thread's root) stays.
-  const own = list.some((m) => m.id === id)
-    ? list.map((m) => (m.id === id ? { ...m, deleted: undefined, ...message } : m))
-    : list;
+  const own = held ? list.map((m) => (m.id === id ? { ...m, deleted: undefined, ...message } : m)) : list;
   return patchReplies(own, id, (ref) =>
     ref.deleted ? ref : { ...ref, excerpt: quoteExcerpt(listedText(message.body, message.meta)) || ref.excerpt },
   );
@@ -2932,15 +2935,15 @@ export function removeMessage(qc: QueryClient, orgId: string, event: Omit<Messag
 /**
  * A message its writer edited or brought back (`changedMessage` of `message.created`): its new words wherever it is cached
  * and in the replies to it. One brought back goes in its place in the lists that reach that far back; an older one
- * comes with its page.
+ * comes with its page. `back`: `withChanged`'s.
  */
-export function changeMessage(qc: QueryClient, orgId: string, message: Message) {
+export function changeMessage(qc: QueryClient, orgId: string, message: Message, back = true) {
   const { id, channelId } = message;
   applyEdits(
     qc,
-    editLists(orgId, channelId, (list) => withChanged(list, message)),
+    editLists(orgId, channelId, (list) => withChanged(list, message, back)),
   );
-  placeMessage(qc, orgId, message);
+  if (back) placeMessage(qc, orgId, message);
   // A reply that said it was gone lost its author's name with it: only the server has it.
   const said = qc.getQueriesData<Message[]>({
     queryKey: ["org", orgId, "channel", channelId],
@@ -2959,8 +2962,18 @@ export function useEditMessage(orgId: string) {
   return useMutation({
     mutationFn: ({ messageId, body }: { messageId: string; body: string }) =>
       api.chat.editMessage(orgId, messageId, body),
-    onSuccess: (message) => changeMessage(qc, orgId, message),
+    onSuccess: (message) => changeMessage(qc, orgId, message, false),
   });
+}
+
+/** A message I delete as its `message.deleted` will say it: it keeps its place when a loaded list shows it has replies. */
+export function deletedAs(qc: QueryClient, orgId: string, m: Message): Omit<MessageDeletedEvent, "type"> {
+  const { id: messageId, channelId, threadId } = m;
+  const replied =
+    Boolean(cachedThreadInfo(qc, orgId, messageId)?.replyCount) ||
+    (qc.getQueryData<Message[]>(keys.thread(orgId, channelId, messageId)) ?? []).some((r) => r.threadId === messageId);
+  const tombstone = replied ? { ...m, body: "", meta: {}, deleted: true as const } : undefined;
+  return { channelId, threadId, messageId, tombstone };
 }
 
 /** Deletes a message I wrote: it leaves the screen at once, and comes back when the server refuses. */
@@ -2969,16 +2982,7 @@ export function useDeleteMessage(orgId: string) {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: ({ id }: Message) => api.chat.deleteMessage(orgId, id),
-    ...optimistic(qc, (m: Message) => {
-      const { id: messageId, channelId, threadId } = m;
-      const replied =
-        Boolean(cachedThreadInfo(qc, orgId, messageId)?.replyCount) ||
-        (qc.getQueryData<Message[]>(keys.thread(orgId, channelId, messageId)) ?? []).some(
-          (r) => r.threadId === messageId,
-        );
-      const tombstone = replied ? { ...m, body: "", meta: {}, deleted: true as const } : undefined;
-      return deletedEdits(orgId, { channelId, threadId, messageId, tombstone });
-    }),
+    ...optimistic(qc, (m: Message) => deletedEdits(orgId, deletedAs(qc, orgId, m))),
     onSuccess: (_v, { id, channelId }) => rereadAround(qc, orgId, { channelId, messageId: id }),
   });
 }
