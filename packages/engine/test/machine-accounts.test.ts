@@ -1815,6 +1815,22 @@ test("plan usage: stored with the account, kept when the runner doesn't know it 
   expect(view?.usage).toEqual(usage(41, "2030-01-01T10:06:00.000Z"));
 });
 
+test("plan usage: a computer's own sign-in found almost at its limit as it connects is told, once", async () => {
+  f = await setup();
+  const hub = createMachineHub({ db: f.db, pubsub: f.pubsub, replicaId: "replica-a" });
+  hubs.push(hub);
+  const { token } = await ownedMachine(PLAN_USAGE_PROTOCOL);
+  const runner = connectedRunner(hub, token);
+  const resetsAt = new Date(Date.now() + 3 * 86_400_000).toISOString();
+  const own = (used: number): OwnPlanUsage => ({
+    claude_code: { ...usage(0), windows: [{ kind: "seven_day", usedPercent: used, resetsAt }] },
+  });
+  await runner.hello([], PLAN_USAGE_PROTOCOL, { ownUsage: own(92) });
+  await runner.changed([], own(94));
+  const told = await f.db.select().from(schema.notifications).where(eq(schema.notifications.kind, "plan_near_limit"));
+  expect(told.map((n) => [n.userId, n.latest.plan, n.latest.percent])).toEqual([[f.owner.id, "Claude", 92]]);
+});
+
 test("plan usage: another plan or key on the account drops the old plan's reading until the runner reads the new one", async () => {
   f = await setup();
   const hub = createMachineHub({ db: f.db, pubsub: f.pubsub, replicaId: "replica-a" });
