@@ -130,9 +130,11 @@ describe("@mention autocomplete", () => {
     expect(list.textContent).toContain("No workspace");
     await click(atlas);
     expect(composer().value).toBe("@atlas ");
-    const offer = screen()
-      .getByText("Atlas não está no canal e não vai ver a menção.")
-      .closest(".mention-offer") as HTMLElement;
+    const offer = screen().getByText("Atlas não está no canal.").closest(".mention-offer") as HTMLElement;
+    // On top of the box, with the agent's face: the field under it stays where it is.
+    expect(offer.closest(".ac-composer__header")).not.toBeNull();
+    expect(offer.querySelector(".ac-avatar")).not.toBeNull();
+    expect(within(offer).getAllByRole("button")).toHaveLength(3);
     await click(within(offer).getByRole("button", { name: "Adicionar ao canal" }));
     await settle(4);
     expect(state.calls.find((c) => c.method === "chat.addMember")?.args).toEqual([
@@ -142,7 +144,49 @@ describe("@mention autocomplete", () => {
     ]);
     // No toast: the conversation's own line says who joined, for everyone.
     expect(screen().queryByText("Atlas entrou no canal.")).toBeNull();
-    expect(screen().queryByText("Atlas não está no canal e não vai ver a menção.")).toBeNull();
+    expect(screen().queryByText("Atlas não está no canal.")).toBeNull();
+  });
+
+  test("asking it once goes with the message, and with that one alone", async () => {
+    const { state } = await go(`c/${GENERAL_ID}`);
+    const asked = "Atlas vai responder só a esta mensagem.";
+    const posted = () => state.calls.filter((c) => c.method === "chat.post").map((c) => c.args[2]);
+    await typeIn(composer(), "@atl");
+    await click(screen().getByRole("option", { name: /Atlas/ }));
+    await click(screen().getByRole("button", { name: "Perguntar uma vez" }));
+    expect(screen().getByText(asked)).toBeTruthy();
+    expect(posted()).toEqual([]);
+    // Taken back, and gone with the name: pressed again each time.
+    await click(screen().getByRole("button", { name: "Cancelar" }));
+    expect(screen().queryByText(asked)).toBeNull();
+    await click(screen().getByRole("button", { name: "Perguntar uma vez" }));
+    await typeIn(composer(), "oi");
+    expect(document.querySelector(".mention-offer")).toBeNull();
+    await typeIn(composer(), "@atlas por que está lento?");
+    expect(screen().queryByText(asked)).toBeNull();
+    await click(screen().getByRole("button", { name: "Perguntar uma vez" }));
+    await keyDown(composer(), "Enter");
+    await settle(4);
+    expect(posted()).toMatchObject([{ body: "@atlas por que está lento?", askOnce: [ATLAS_ID] }]);
+    expect(document.querySelector(".mention-offer")).toBeNull();
+    await typeIn(composer(), "@atlas e agora?");
+    await keyDown(composer(), "Enter");
+    await settle(4);
+    expect(posted()).toHaveLength(2);
+    expect(posted()[1]).not.toHaveProperty("askOnce");
+  });
+
+  test("who can't add the agent may only ask an admin", async () => {
+    const state = seedState();
+    meWithRole(state, ["post", "talk_to_agents"]);
+    await go(`c/${GENERAL_ID}`, state);
+    await typeIn(composer(), "@atl");
+    await click(screen().getByRole("option", { name: /Atlas/ }));
+    const offer = document.querySelector(".mention-offer") as HTMLElement;
+    const names = within(offer)
+      .getAllByRole("button")
+      .map((b) => b.textContent);
+    expect(names).toEqual(["Pedir a um admin", "Agora não"]);
   });
 
   test("in a DM the list has no channel note or sections, and picking an agent outside it offers nothing to add", async () => {
