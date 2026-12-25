@@ -98,13 +98,15 @@ test("edit, versions, delete and Undo over HTTP: for who wrote it, and versions 
 
   const stranger = browser(t);
   await signUp(stranger, "stranger@example.com");
-  for (const [path, init] of [
-    [one, { method: "PATCH", json: { body: "x" } }],
-    [one, { method: "DELETE" }],
-    [`${one}/restore`, { json: {} }],
-    [`${one}/versions`, {}],
-  ] as const)
-    expect((await stranger(path, init)).status).toBe(403);
+  // As for an id of nothing: the answer never says that the message exists.
+  for (const id of [said.id, crypto.randomUUID()])
+    for (const [path, init] of [
+      ["", { method: "PATCH", json: { body: "x" } }],
+      ["", { method: "DELETE" }],
+      ["/restore", { json: {} }],
+      ["/versions", {}],
+    ] as const)
+      expect((await stranger(at(`/messages/${id}${path}`), init)).status).toBe(404);
 
   expect((await owner(one, { method: "DELETE" })).status).toBe(204);
   expect((await owner(one, { method: "DELETE" })).status).toBe(204);
