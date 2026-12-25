@@ -27,7 +27,7 @@ import { Face, OpensAgent } from "../../shared/Face";
 import { ChannelTile } from "../../shared/parts";
 import type { useSheet } from "../../shared/SheetHost";
 import { usePresenceWord } from "../../status/hooks";
-import { PersonStatusCard } from "../../status/StatusCard";
+import { PersonStatus } from "../../status/PersonStatus";
 import { ConversationSwitcher } from "../ConversationSwitcher";
 import { ReactionPicker } from "../hold/ReactionPicker";
 import { mayBeCut, pinTarget, textOf } from "../logic";
@@ -443,7 +443,7 @@ export function useConversationActions({
               )
             }
             agentId={dmAgentId}
-            about={personDm ? <PersonStatusCard userId={personDm} /> : undefined}
+            about={personDm ? <PersonStatus userId={personDm} /> : undefined}
             onPins={openPins}
             onMembers={options.onMembers}
             onSearch={options.onSearch}
