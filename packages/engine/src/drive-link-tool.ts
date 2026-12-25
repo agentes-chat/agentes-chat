@@ -24,7 +24,9 @@ const actor = (ctx: ToolContext) => ({
 function target(input: Record<string, unknown>): DriveLinkTarget | null {
   // Approval retries can carry a request saved under the old tool schema.
   if ("folder_id" in input || "shared_drive" in input) return null;
-  return typeof input.file_id === "string" && UUID.test(input.file_id) ? { artifactId: input.file_id } : null;
+  return typeof input.file_id === "string" && UUID.test(input.file_id)
+    ? { artifactId: input.file_id.toLowerCase() }
+    : null;
 }
 
 const refusal = "Only a person asking in agentes.chat who can share this file may confirm a public link.";

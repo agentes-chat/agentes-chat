@@ -136,8 +136,8 @@ export interface ComposioWay {
    * (`askedToPost`).
    */
   posts?: Readonly<Record<string, readonly string[]>>;
-  /** The actions that publish what `posts` prepared, by its id, each with how long the service keeps that (ms). */
-  publishes?: Readonly<Record<string, number>>;
+  /** The actions that publish what `posts` prepared: the argument with its id, and how long the service keeps it (ms). */
+  publishes?: Readonly<Record<string, { id: string; keptFor: number }>>;
   /** What the actions start with when it isn't the toolkit in capitals. */
   prefix?: string;
 }
@@ -1303,7 +1303,7 @@ export const MCP_PRESETS: readonly McpPreset[] = [
         INSTAGRAM_CREATE_CAROUSEL_CONTAINER: ["child_image_urls", "child_video_urls"],
       },
       // Meta drops a container a day after it is made; the hour is for one made some minutes before.
-      publishes: { INSTAGRAM_POST_IG_USER_MEDIA_PUBLISH: 23 * 3_600_000 },
+      publishes: { INSTAGRAM_POST_IG_USER_MEDIA_PUBLISH: { id: "creation_id", keptFor: 23 * 3_600_000 } },
     },
   },
   {
