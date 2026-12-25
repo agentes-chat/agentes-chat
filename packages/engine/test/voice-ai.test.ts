@@ -38,6 +38,7 @@ import {
   MachineRequestError,
   type MachineStatus,
   openDm,
+  pauseAgents,
   processOutbox,
   RIGHT_HAND,
   setPersonLimits,
@@ -1680,6 +1681,15 @@ test("the recap is written on the plan of an agent of the call, in one locked tu
     { agentId: w.agentId, billedTo: "plan", brainAccountId: OWNS, costNanoUsd: 0 },
   ]);
   expect(w.fx.provider.calls).toHaveLength(0);
+});
+
+test("a recap due while an admin has every agent paused is written all the same: no agent acts in it", async () => {
+  const w = await world();
+  w.run(async () => done(JSON.stringify(RECAP)));
+  const recap = await after(w);
+  await pauseAgents({ db: w.fx.db, pubsub: w.fx.pubsub }, w.fx.owner.id, w.fx.org.id);
+  expect(await recap.run()).toBeNull();
+  expect(await recap.card()).toMatchObject({ state: "posted", decisions: ["Ship on Friday"] });
 });
 
 test("an answer that isn't the card's JSON is asked for once more; still not, the job tries again and then gives up", async () => {

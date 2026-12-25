@@ -49,7 +49,7 @@ import { assertPersonUnderLimit } from "../person-usage";
 import { isRightHand, rightHandNoAiReason, rightHandStandIn, thinkingAgent } from "../right-hand";
 import type { AgentRun } from "../runs";
 import { nextAccountPlan } from "../spill";
-import { assertCanWork, standingRefusal } from "../standing";
+import { assertCanWork, operatorRefusal } from "../standing";
 import { tellSurfaceMeeting } from "../surfaces/deliveries";
 import { validateJson } from "../tools/json-schema";
 import { agentBudgetState, withEffectiveBudget } from "../usage";
@@ -1052,7 +1052,7 @@ async function writesFor(deps: VoiceAiDeps, call: CallRow) {
 /**
  * What a call leaves written once it is over, on the AI of an agent that was in it (ADR 0298): each one's in turn, as
  * its spoken answers' is chosen (`voiceAi`), for each of the people it may write for (`writesFor`). Never on the server's
- * key.
+ * key. A pause of all agents doesn't stop it: the call is over, and no agent acts in it.
  */
 export async function writeOnOwnAi(
   deps: VoiceAiDeps,
@@ -1067,7 +1067,7 @@ export async function writeOnOwnAi(
   let error: unknown;
   for (const agentId of agentIds) {
     const agent = await getAgent(db, call.orgId, agentId);
-    if (!agent || agent.archivedAt || (await standingRefusal(db, call.orgId, agentId))) continue;
+    if (!agent || agent.archivedAt || (await operatorRefusal(db, call.orgId, agentId))) continue;
     const key = `${call.id}:${agentId}`;
     const before = writeFailures.get(key);
     if (before && before.times >= WRITE_TRIES) {
