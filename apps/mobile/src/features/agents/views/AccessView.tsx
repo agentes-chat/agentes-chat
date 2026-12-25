@@ -36,16 +36,15 @@ import { SPACE } from "@/ui/rhythm";
 import { openAgentAi } from "../../ai/AgentAiScreen";
 import { ConnectorIcon } from "../../connectors/ConnectorIcon";
 import { useOpenDm } from "../../new/useOpenDm";
-import { useConnectedById } from "../../settings/hooks";
 import { LoadFailed } from "../../shared/FirstUse";
 import { useErrorToast, useMeId, useOrgId } from "../../shared/hooks";
-import { useAgentMailboxes } from "../AgentMailSection";
+import { mailboxRow, useAgentMailboxes } from "../AgentMailSection";
 import { openAgentTools } from "../AgentToolServersScreen";
 import { AlwaysApproved } from "../AlwaysApproved";
 import { useAppLevels } from "../AppLevels";
 import { ApprovalsLevelRow } from "../ApprovalsLevelRow";
 import { CodingSettings } from "../CodingSettings";
-import { othersPersonalOf, type UseLine, usesOf } from "../logic";
+import { othersPersonalOf, type UseLine } from "../logic";
 import { MergeReposSection } from "../MergeReposSection";
 import { openAgentMore } from "../more-link";
 import { useAgentRights } from "../rights";
@@ -89,8 +88,6 @@ export function AccessView({ id }: { id: string }) {
       ? computerNameOf(t, org?.name ?? "", browserNow.machine.name, personal)
       : null;
   const mailboxes = useAgentMailboxes(id, details);
-  const uses = usesOf(access.data, agent?.approvalsLevel);
-  // Who manages it changes a level right in its row and adds an app, saved at once with Undo (the web's overview).
   const apps = useAppLevels(agent, access.data);
   // The MCP servers on its person's computer: a setting of their own, apart from Run code (ADR 0252 addendum).
   const pc = useComputer(orgId, id, decides && details);
@@ -108,7 +105,6 @@ export function AccessView({ id }: { id: string }) {
     // What each level means is the area's own screen's to say: the row is its name and its level.
     return {};
   };
-  const connected = useConnectedById();
   // Other people's personal connections it holds: who manages connectors or agents and its owner may only turn them off.
   const takesOff = details && (decides || can(org, "manage_connectors"));
   const theirs = othersPersonalOf(useAgentAccess(orgId, id, takesOff, { others: true }).data, meId);
@@ -150,7 +146,7 @@ export function AccessView({ id }: { id: string }) {
         ? t("mobile.intentAgents.owner", { name: owner })
         : null;
   // Who approves is the Approvals row's and the owner's line below: only an empty list gets a line.
-  const usesNote = uses.lines.length === 0 && mailboxes.length === 0 ? t("mobile.intentAgents.uses.empty") : null;
+  const usesNote = apps.lines.length === 0 && mailboxes.length === 0 ? t("mobile.intentAgents.uses.empty") : null;
 
   // The right hand's AI is each person's, on its settings ("Sua IA"): its access shows only what it may use.
   return (
@@ -177,46 +173,21 @@ export function AccessView({ id }: { id: string }) {
         <>
           <GroupedHeader>{t("mobile.agent.canUse")}</GroupedHeader>
           <GroupedList>
-            {uses.lines.map((line) => {
-              const rowName = "area" in line.label ? areaName(line.label.area) : line.label.text;
-              // A tap picks its level in the app's picker, for who manages it (the value's up-down mark).
-              const { line: u, press } = apps.row(line, rowName);
-              return "area" in u.label ? (
+            {apps.lines.map((line) => {
+              if ("text" in line.label) return <GroupedRow key={line.key} {...apps.app(line, line.label.text)} />;
+              const { area } = line.label;
+              return (
                 <GroupedRow
-                  key={u.key}
-                  icon={AREA_ICON[u.label.area] ?? "doc"}
-                  label={rowName}
-                  {...areaHelp(u.label.area, u.level)}
+                  key={line.key}
+                  icon={AREA_ICON[area] ?? "doc"}
+                  label={areaName(area)}
+                  {...areaHelp(area, line.level)}
                   value={
-                    u.level === "read" && levelWord(u.label.area, "read") === "files"
+                    line.level === "read" && levelWord(area, "read") === "files"
                       ? t("access.level.files")
-                      : t(`mobile.intentAgents.uses.level.${u.level}`)
+                      : t(`mobile.intentAgents.uses.level.${line.level}`)
                   }
-                  {...press}
-                />
-              ) : (
-                <GroupedRow
-                  key={u.key}
-                  logo={
-                    <ConnectorIcon
-                      def={(u.connectionId ? connected.get(u.connectionId)?.def : null) ?? null}
-                      image={u.connectionId ? connected.get(u.connectionId)?.image : null}
-                      label={rowName}
-                      size="row"
-                    />
-                  }
-                  label={rowName}
-                  {...(u.personal
-                    ? {
-                        status: t("vault.tab.personal"),
-                        hint: {
-                          name: t("common.about", { label: rowName }),
-                          text: t("connectors.personal.worksWhenAsked"),
-                        },
-                      }
-                    : {})}
-                  value={t(`mobile.intentAgents.uses.level.${u.level}`)}
-                  {...press}
+                  {...apps.press(line, areaName(area))}
                 />
               );
             })}
@@ -259,22 +230,9 @@ export function AccessView({ id }: { id: string }) {
                   />
                 ))
               : null}
-            {/* Its mailboxes beside its apps (ADR 0038): a tap on one's own picks the level. */}
+            {/* Its mailboxes beside its apps (ADR 0038). */}
             {mailboxes.map((m) => (
-              <GroupedRow
-                key={`mail:${m.id}`}
-                icon="mail"
-                label={m.address}
-                {...(m.sub ? { status: m.sub, subLines: 2 } : {})}
-                {...(m.hint ? { hint: m.hint } : {})}
-                value={m.level}
-                // The value changes in its row, through the app's picker: its mark, not a chevron to a screen.
-                {...(m.onPress ? { menu: true, onPress: m.onPress } : {})}
-                // Someone else's mailbox: its × takes the agent's access away (gone while that save is on its way).
-                {...(m.remove && !m.remove.busy
-                  ? { remove: { label: m.remove.label, onPress: m.remove.onPress } }
-                  : {})}
-              />
+              <GroupedRow key={`mail:${m.id}`} {...mailboxRow(m)} />
             ))}
             {ownMcp ? (
               // Its own screen, beside the apps and the approvals level: what the agent can reach, in one place.

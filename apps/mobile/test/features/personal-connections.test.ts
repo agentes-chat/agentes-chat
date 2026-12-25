@@ -200,7 +200,6 @@ describe("An agent's screen: the viewer's own marked Pessoal, someone else's onl
     expect(screen).toContain('const takesOff = details && (decides || can(org, "manage_connectors"));');
     expect(screen).toContain("useAgentAccess(orgId, id, takesOff, { others: true })");
     expect(screen).toContain('t("connectors.personal.turnOff")');
-    expect(screen).toContain('text: t("connectors.personal.worksWhenAsked")');
   });
 
   test("someone else's mailbox shows only while this agent holds it, by its name", () => {

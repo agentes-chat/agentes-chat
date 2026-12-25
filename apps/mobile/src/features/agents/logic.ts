@@ -10,7 +10,14 @@ import type {
   OrgSummary,
   Proposal,
 } from "@agenteschat/client";
-import { asksAt, type Level, levelOf, resourcesOf } from "@agenteschat/client/lib/access-levels";
+import {
+  type AccessResource,
+  asksAt,
+  type Level,
+  type LevelState,
+  levelOf,
+  resourcesOf,
+} from "@agenteschat/client/lib/access-levels";
 import { ownsAgentAs } from "@agenteschat/client/lib/agent-owner";
 import { dateFormat, formatPercent, lowerFirst, numberFormat } from "@agenteschat/client/lib/format";
 import { agentGrammar } from "@agenteschat/client/lib/grammar";
@@ -394,6 +401,12 @@ export interface UseLine {
   personal: boolean;
 }
 
+/** Levels picked and still on their way to the server, by resource (`useQuickLevels`). */
+type Asked = Readonly<Record<string, Level>>;
+
+/** The level a resource shows: what was asked for as soon as it is, never the old one while that saves. */
+const shownLevel = (r: AccessResource, asked: Asked): LevelState => asked[r.id] ?? levelOf(r);
+
 /**
  * What the agent uses, the team's first and then the viewer's own personal connections (ADR 0099 addendum), and whether
  * any of it asks at the agent's approvals level (`approvals`, ADR 0173).
@@ -401,13 +414,14 @@ export interface UseLine {
 export function usesOf(
   access: AgentAccess | null | undefined,
   approvals?: ApprovalsLevel | null,
+  asked: Asked = {},
 ): { lines: UseLine[]; asks: boolean } {
   if (!access) return { lines: [], asks: false };
   const lines: UseLine[] = [];
   const personal = new Set(access.connectors.filter((c) => c.ownerUserId).map((c) => c.connectionId));
   let asks = false;
   for (const r of resourcesOf(access)) {
-    const level = levelOf(r);
+    const level = shownLevel(r, asked);
     if (level === "none") continue;
     if (asksAt(r, level, approvals).length > 0) asks = true;
     lines.push({
@@ -422,15 +436,6 @@ export function usesOf(
   return { lines: lines.sort((a, b) => Number(a.personal) - Number(b.personal)), asks };
 }
 
-/**
- * A line as it shows while a level picked in its row saves: the level asked for, so the row never shows the old one
- * in between. "No access" keeps the row until the save is done (it leaves the list then).
- */
-export function lineAsked(line: UseLine, asked: Record<string, Level> | undefined): UseLine {
-  const level = asked?.[line.key];
-  return level && level !== "none" ? { ...line, level } : line;
-}
-
 /** One of the workspace's apps the agent doesn't use yet, for "Add an app". */
 export interface FreeApp {
   key: string;
@@ -442,11 +447,11 @@ export interface FreeApp {
 }
 
 /** The workspace's apps (the viewer's own personal ones after the team's) the agent has no access to yet. */
-export function freeAppsOf(access: AgentAccess | null | undefined): FreeApp[] {
+export function freeAppsOf(access: AgentAccess | null | undefined, asked: Asked = {}): FreeApp[] {
   if (!access) return [];
   const personal = new Set(access.connectors.filter((c) => c.ownerUserId).map((c) => c.connectionId));
   return resourcesOf(access)
-    .filter((r) => r.kind === "connector" && levelOf(r) === "none")
+    .filter((r) => r.kind === "connector" && shownLevel(r, asked) === "none")
     .sort((a, b) => Number(personal.has(a.connectionId ?? "")) - Number(personal.has(b.connectionId ?? "")))
     .map((r) => ({
       key: r.id,

@@ -7,6 +7,7 @@ import type {
   Memory,
   PlanUsage,
 } from "@agenteschat/client";
+import type { Level } from "@agenteschat/client/lib/access-levels";
 import { mailLossText, widenQuestion } from "@agenteschat/client/lib/audience";
 import { planMeterText } from "@agenteschat/client/lib/plan-usage";
 import { planLine } from "@agenteschat/ui/plan-state";
@@ -17,7 +18,6 @@ import {
   didLines,
   freeAppsOf,
   knownAboutMe,
-  lineAsked,
   memoryOrigin,
   modelRow,
   plainRole,
@@ -315,14 +315,17 @@ describe("Perfil: o que pode usar", () => {
     expect(freeAppsOf(undefined)).toEqual([]);
   });
 
-  test("a level picked in its row shows while it saves; No access keeps the row until the save is done", () => {
-    const [github] = usesOf(workspace).lines;
-    if (!github) throw new Error("GitHub is used");
-    expect(github.level).toBe("read");
-    expect(lineAsked(github, { "connector:c1": "write" }).level).toBe("write");
-    expect(lineAsked(github, { "connector:c1": "none" })).toBe(github);
-    expect(lineAsked(github, { "connector:c2": "write" })).toBe(github);
-    expect(lineAsked(github, undefined)).toBe(github);
+  test("a level on its way shows at once: an app just given is on the list, one taken off is off it", () => {
+    const shown = (asked: Record<string, Level>) => usesOf(workspace, null, asked).lines.map((l) => [l.key, l.level]);
+    expect(shown({})).toEqual([["connector:c1", "read"]]);
+    expect(shown({ "connector:c1": "write", "connector:c2": "read" })).toEqual([
+      ["connector:c1", "write"],
+      ["connector:c2", "read"],
+    ]);
+    expect(shown({ "connector:c1": "none" })).toEqual([]);
+    const left = (asked: Record<string, Level>) => freeAppsOf(workspace, asked).map((a) => a.name);
+    expect(left({ "connector:c2": "read" })).toEqual(["PostHog", "Notion"]);
+    expect(left({ "connector:c1": "none" })).toEqual(["GitHub", "Linear", "PostHog", "Notion"]);
   });
 });
 

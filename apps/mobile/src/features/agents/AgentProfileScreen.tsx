@@ -49,6 +49,7 @@ import { AgentComputer } from "./page/AgentComputer";
 import { AgentDoes } from "./page/AgentDoes";
 import { AgentHead, AgentHeadSmall } from "./page/AgentHead";
 import { AgentNow } from "./page/AgentNow";
+import { AgentUses } from "./page/AgentUses";
 import { AgentWaiting } from "./page/AgentWaiting";
 import { SKY, TAKES } from "./page/head";
 import { Parts } from "./page/Part";
@@ -224,6 +225,7 @@ function Profile({ id }: { id: string }) {
           <AgentComputer agentId={id} watched />
           <AgentWaiting agentId={id} watched />
           <AgentDoes agentId={id} />
+          <AgentUses agentId={id} />
           {agent ? <AudienceGroup agent={agent} /> : null}
           {owner ? (
             <View style={styles.apart}>
@@ -241,14 +243,6 @@ function Profile({ id }: { id: string }) {
           ) : null}
           <GroupedHeader>{t("common.details")}</GroupedHeader>
           <GroupedList>
-            {/* What it may use first, as the web's overview shows its apps before anything else. */}
-            <GroupedRow
-              key="access"
-              icon="key"
-              label={t("agentPage.tabs.access")}
-              chevron
-              onPress={() => openAgentView(id, "access")}
-            />
             <GroupedRow
               key="thinks"
               {...(maker ? { logo: <ProviderLogo id={maker} size="row" /> } : { icon: "sparkle" as const })}

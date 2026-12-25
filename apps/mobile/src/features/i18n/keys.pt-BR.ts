@@ -949,7 +949,13 @@ export const featureKeysPtBR = {
     lastTime: "Última vez {{when}}",
     does: "O que faz",
     canUse: "Pode usar",
+    /** How many of its built-in tools are on. */
+    toolsOn: "{{on}} de {{total}}",
     month: "Este mês",
+    /** After the number, larger, in the month of its page. */
+    monthDone_one: "trabalho feito",
+    monthDone_other: "trabalhos feitos",
+    monthPerDay: "{{n}} por dia, em média",
     ofMonthBudget: "do orçamento do mês",
     exhaustedF: "A {{name}} usou todo o orçamento do mês.",
     exhaustedM: "O {{name}} usou todo o orçamento do mês.",

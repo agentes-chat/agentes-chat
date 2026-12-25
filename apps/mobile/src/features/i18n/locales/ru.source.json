@@ -2084,8 +2084,20 @@
   "agent.canUse": {
     "value": "Can use"
   },
+  "agent.toolsOn": {
+    "value": "{{on}} of {{total}}"
+  },
   "agent.month": {
     "value": "This month"
+  },
+  "agent.monthDone": {
+    "value": {
+      "one": "job done",
+      "other": "jobs done"
+    }
+  },
+  "agent.monthPerDay": {
+    "value": "{{n}} a day on average"
   },
   "agent.ofMonthBudget": {
     "value": "of this month's budget"
