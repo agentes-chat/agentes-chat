@@ -475,6 +475,7 @@ function Chat({
     onHoldPill,
     onMission,
     onMoreReactions,
+    onMoveWork,
     onQuote,
     onRemind,
     onSelectText,
@@ -610,6 +611,7 @@ function Chat({
       onSelectText,
       onMission,
       onRemind,
+      onMoveWork,
       onMoreReactions,
       onRetry,
       onDiscard,
@@ -617,7 +619,19 @@ function Chat({
       onResend,
       onOfferDone,
     }),
-    [onReply, onSelectText, onMission, onRemind, onMoreReactions, onRetry, onDiscard, onQuote, onResend, onOfferDone],
+    [
+      onReply,
+      onSelectText,
+      onMission,
+      onRemind,
+      onMoveWork,
+      onMoreReactions,
+      onRetry,
+      onDiscard,
+      onQuote,
+      onResend,
+      onOfferDone,
+    ],
   );
 
   // Pushes about this conversation stay quiet while it is on screen (no banner, no buzz), and so does the island.

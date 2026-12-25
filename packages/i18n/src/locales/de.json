@@ -4829,6 +4829,7 @@
       "updated": "{{fields}} der Routine <b>{{name}}</b> geändert",
       "updated_paused": "Routine <b>{{name}}</b> pausiert",
       "updated_resumed": "Routine <b>{{name}}</b> fortgesetzt",
+      "updated_ended": "Routine <b>{{name}}</b> beendet: Ziel erreicht",
       "deleted": "Routine <b>{{name}}</b> gelöscht"
     },
     "channel": {
@@ -8033,6 +8034,7 @@
     "leftOutBy_female": "Verworfen von {{name}}",
     "leftOut": "Verworfen",
     "reviewLine": {
+      "noReviewLegacy": "Die Änderung konnte zu diesem Zeitpunkt nicht geprüft werden.",
       "noAnswer": "Die Prüfung hat dazu keine Antwort gegeben.",
       "leftOut": "Die Prüfung sah keinen Grund, es jetzt anzuwenden.",
       "ruleRefused": "Die Regel, die es hinzufügen würde, wurde von den Inhaltsprüfungen abgelehnt.",
@@ -9747,6 +9749,7 @@
     },
     "work": {
       "label": "Arbeit von {{name}}",
+      "downstream": "Delegierte Arbeit",
       "runningTitle": "{{name}} arbeitet daran",
       "waitingTitle": "{{name}} wartet auf dich",
       "finishedTitle": "{{name}} hat es erledigt",
@@ -10561,7 +10564,8 @@
       "agent_archived": "Pausiert: Der Agent wurde archiviert",
       "agent_not_in_channel": "Pausiert: Der Agent ist nicht mehr im Kanal",
       "audience": "Pausiert: Wer sie erstellt hat, kann nicht mehr mit dem Agenten sprechen",
-      "failing": "Pausiert: 5-mal in Folge hat es nicht funktioniert"
+      "failing": "Pausiert: 5-mal in Folge hat es nicht funktioniert",
+      "done": "Beendet: Ziel erreicht"
     },
     "fix": {
       "add_agent": "Agenten zum Kanal hinzufügen",
@@ -21724,9 +21728,8 @@
       "provider_timeout": "Keine rechtzeitige Antwort von {{provider}}.",
       "provider_unreachable": "Die Verbindung von unserem Server zu {{provider}} ist fehlgeschlagen."
     },
-    "continueInThread": "In einem Thread fortfahren",
-    "continueInThisThread": "In diesem Thread fortfahren",
-    "backToMain": "Im Hauptchat fortfahren",
+    "postInThread": "Fortschritt in einem Thread posten",
+    "postInMain": "Fortschritt im Chat posten",
     "moveFailed": "Diese Aufgabe lässt sich gerade nicht verschieben.",
     "viewQuestion": "Frage ansehen",
     "viewApproval": "Anfrage ansehen",
@@ -24279,6 +24282,7 @@
       "stopped": "Von dir gestoppt",
       "stoppedBy": "Von {{name}} gestoppt",
       "failed": "Nicht geschafft",
+      "noCredit": "Gestoppt, kein Guthaben",
       "returnCanceled": "Rückmeldung abgesagt",
       "returnCanceledYou": "Du hast die Rückmeldung abgesagt",
       "returnCanceledBy": "Rückmeldung abgesagt von {{name}}"
