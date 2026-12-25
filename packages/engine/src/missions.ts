@@ -960,8 +960,8 @@ export async function listMissions(deps: MissionDeps, userId: string, orgId: str
   const paused = await pauseRefusal(deps.db, orgId);
   return {
     // A coding task already on the computer goes on through a pause.
-    missions: views.map((m) =>
-      paused && m.status === "active" && m.runningTasks === 0 ? { ...m, agentsPaused: true } : m,
+    missions: views.map(
+      (m): MissionView => (paused && m.status === "active" && m.runningTasks === 0 ? { ...m, agentsPaused: true } : m),
     ),
     counts,
   };
