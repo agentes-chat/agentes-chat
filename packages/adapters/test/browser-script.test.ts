@@ -233,6 +233,13 @@ say The chorus starts in pattern B
   }
 });
 
+test("a range of cells is read with the marks of a list, and without them", () => {
+  const cells = (line: string) => spelledOut(readScript(line).steps).map(({ on }) => on);
+  expect(cells("set 8-10,17 @ Roll = on")).toEqual(["8,17", "9,17", "10,17"]);
+  expect(cells("click 3-4,5-6 @ Roll")).toEqual(cells("click {3,4},{5,6} @ Roll"));
+  expect(cells("click 8-10,17")).toEqual(["8-10,17"]);
+});
+
 test("a message that is lines for the browser and nothing else is told from an answer", () => {
   const script = `# The bass, on rows 4 to 6
 click Marimba

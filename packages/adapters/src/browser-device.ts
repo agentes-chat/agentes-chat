@@ -307,6 +307,8 @@ export function stepCommand(step: PlanStep, tab: string | undefined): { command:
 }
 
 const LIST = /\{([^{}]*(?:,|\d\s*-\s*\d)[^{}]*|\s*\d{1,4}\s*)\}/;
+/** Cells of a drawing, as `{8-24},17`, without the marks of a list. No control is called that. */
+const CELLS = /^(\d{1,3}(?:-\d{1,3})?),(\d{1,3}(?:-\d{1,3})?)$/;
 /** `1,3,5-8` as each of its items, and `1-31/2` as every second one. A range is of whole numbers. */
 const items = (list: string) =>
   list.split(",").flatMap((item) => {
@@ -350,7 +352,8 @@ export const spelledOut = (steps: PlanStep[]): PlanStep[] =>
   onKeys(steps).flatMap((step) => {
     // Words of a text are as they stand there, braces and all.
     if (!named(step) || QUOTES.has(step.action)) return [step];
-    const all = names(step.on ?? "").map((on) => ({ ...step, on }));
+    const said = step.on ?? "";
+    const all = names(step.in ? said.replace(CELLS, "{$1},{$2}") : said).map((on) => ({ ...step, on }));
     // Words are said once, at the first of them.
     return step.action === "say" ? all.slice(0, 1) : all;
   });
