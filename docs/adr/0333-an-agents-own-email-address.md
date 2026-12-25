@@ -168,7 +168,8 @@ address is on for every agent.
     again (10 MB at most) and hands it on as a download with no type, under its name without hidden characters. None of an
     email that is held opens, by us or by MillionSend, also when it is put in Spam while the file is on its way.
 23. **In Sent, a conversation whose last sent email didn't arrive says so before anything else.** Its line has one mark. A
-    request that waits for the reader is in the inbox too, and held email in Spam, while this is said nowhere else.
+    request that waits for the reader is in the inbox too, and held email in Spam, while this is said nowhere else. A
+    new email that never left has a conversation of its own there, which nobody can answer in.
 
 ## Consequences
 
