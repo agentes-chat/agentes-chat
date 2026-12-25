@@ -1132,9 +1132,12 @@ function parts(state: PageState, page: Look, all: HTMLElement[], learned?: SiteM
   const map: SiteMap = {};
   const inner = look(true);
   state.closed.clear();
+  const shownNow = new Set(all.filter(isOn).map(partOf));
   for (const toggle of all) {
     const part = partOf(toggle);
     if (!part || part.contains(document.body)) continue;
+    // Tabs may all have one panel between them: what is in it now is of the one that is on.
+    if (shownNow.has(part) && !isOn(toggle)) continue;
     const opener = openerOf(page, toggle);
     if (page.visible(part) && (toggle.localName !== "summary" || part.hasAttribute("open"))) {
       for (const el of all) if (el !== toggle && part.contains(el)) state.inside.set(plain(page.label(el)), opener);

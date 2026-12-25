@@ -118,13 +118,18 @@
   <main>
     <div id="screen"></div>
     <aside>
+      <div id="rail">
+        <button aria-pressed="true">Mídia</button>
+        <button aria-pressed="false">Modelos</button>
+      </div>
       <div id="library">
         <div role="tablist" aria-label="Biblioteca">
-          <button role="tab" aria-selected="true">Arquivos</button>
-          <button role="tab" aria-selected="false">Efeitos</button>
+          <button role="tab" aria-selected="true" aria-controls="shelf">Arquivos</button>
+          <button role="tab" aria-selected="false" aria-controls="shelf">Efeitos</button>
         </div>
-        <p></p>
+        <p id="shelf"></p>
       </div>
+      <div id="models" hidden><button>Abertura pronta</button></div>
       <div id="tabs" role="tablist" aria-label="Ajustes">
         <button role="tab" aria-selected="true">Valores</button>
         <button role="tab" aria-selected="false">Arquivos</button>
@@ -332,7 +337,7 @@
     speak();
   };
   // What can be done to a file is drawn while the pointer is over it.
-  const shelf = document.querySelector("#library p");
+  const shelf = $("shelf");
   const files = ["vinheta", "aplausos"]
     .map((name) => `<span class="file">${name}.mp3 <button aria-label="Adicionar ${name}.mp3">+</button></span>`)
     .join("");
@@ -342,6 +347,13 @@
       for (const one of tab.parentElement.children) one.ariaSelected = String(one === tab);
       if (tab.closest("#tabs")) return show();
       shelf.innerHTML = tab.textContent === "Arquivos" ? files : "<button>Vinheta escura</button>";
+    };
+  // What isn't shown of the two stays in the page, tabs and all.
+  for (const button of $("rail").children)
+    button.onclick = () => {
+      for (const one of $("rail").children) one.ariaPressed = String(one === button);
+      $("library").hidden = button.textContent !== "Mídia";
+      $("models").hidden = !$("library").hidden;
     };
   shelf.onclick = (e) => {
     if (!e.target.ariaLabel) return;

@@ -159,7 +159,20 @@ try {
   show("two lists of tabs", beside);
   assert(!beside.isError, beside.content);
   assert.equal((await item("praia.mp4"))?.fields.Temperatura, "10");
-  assert.equal(await page.evaluate("document.querySelector('#library [aria-selected=true]').textContent"), "Efeitos");
+  const tabOf = (list: string) =>
+    page.evaluate<string>(`document.querySelector('${list} [aria-selected=true]').textContent`);
+  assert.equal(await tabOf("#library"), "Efeitos");
+  // The page keeps the library in it while something else is shown there. What it holds is got to by showing that, and
+  // not by the tab of the other list, where a colleague is at work.
+  await ask(3, "click Arquivos @ Efeitos\nclick Adicionar vinheta.mp3");
+  await ask(2, "click Selecionar ondas.mp4\nclick Modelos");
+  const kept = await Promise.all([ask(2, "set Temperatura = 12\npress Enter"), ask(3, "click Adicionar aplausos.mp3")]);
+  for (const one of kept) {
+    show("kept in the page", one);
+    assert(!one.isError, one.content);
+  }
+  assert.deepEqual([await tabOf("#tabs"), await tabOf("#library")], ["Valores", "Arquivos"]);
+  assert.equal((await studio()).items.at(-1)?.name, "aplausos.mp3");
 
   // One text for them all, at one moment: more at its end, or other words for some of its own. What the others wrote stays.
   const texts = "[document.querySelector('#script').innerText, document.querySelector('textarea').value]";

@@ -13,22 +13,33 @@ export type Entry = {
   review?: string;
   /** Which of those of its name it is, as the page had them when it was read. */
   place?: Place;
+  /** Of a tab, what the page calls the list it is in: two parts of a page may each have a tab called “Text”. */
+  list?: string;
   /** The words it stood by each time the agent was told of it, the last first: they change with the page. */
   told?: string[];
   /** Of what opened something: a click on it only shows, and adds nothing. */
   shows?: boolean;
 };
 
-export const entryOf = (page: Look, element: HTMLElement, place?: Place): Entry => ({
-  element,
-  kind: page.kind(element),
-  label: page.label(element),
-  fingerprint: fingerprint(page, element),
-  submitter: defaultSubmitter(element),
-  ...(place ? { place } : {}),
-});
+export function entryOf(page: Look, element: HTMLElement, place?: Place): Entry {
+  const list = listNamed(page, element);
+  return {
+    element,
+    kind: page.kind(element),
+    label: page.label(element),
+    fingerprint: fingerprint(page, element),
+    submitter: defaultSubmitter(element),
+    ...(place ? { place } : {}),
+    ...(list ? { list } : {}),
+  };
+}
 /** The same, for finding it again among those alike: this asks about every control of the page. */
 export const placed = (page: Look, el: HTMLElement) => entryOf(page, el, page.place(el));
+
+function listNamed(page: Look, el: HTMLElement): string | undefined {
+  const list = el.matches('[role="tab"]') ? el.closest<HTMLElement>('[role="tablist"]') : null;
+  return list?.matches("[aria-label],[aria-labelledby]") ? page.label(list) : undefined;
+}
 
 const ID = 2;
 export function fingerprint(page: Look, el: HTMLElement) {
@@ -64,7 +75,8 @@ export function fingerprint(page: Look, el: HTMLElement) {
   ]);
 }
 /** Alike in all that a handle stands for. The id says little: many pages make a new one each time they draw it. */
-function sameAs(page: Look, el: HTMLElement, { fingerprint: print }: Entry) {
+function sameAs(page: Look, el: HTMLElement, { fingerprint: print, list }: Entry) {
+  if (listNamed(page, el) !== list) return false;
   const [now, was] = [fingerprint(page, el), print].map((p) => JSON.stringify(JSON.parse(p).toSpliced(ID, 1)));
   return now === was;
 }
@@ -72,7 +84,10 @@ function sameAs(page: Look, el: HTMLElement, { fingerprint: print }: Entry) {
 /** The same control after the page drew it again: the only one alike, or of several the one in its place. */
 export function drawnAgain(page: Look, entry: Entry): HTMLElement | undefined {
   const { element, kind, label, place } = entry;
-  if (element.isConnected) return element;
+  // Many a page makes one tab of another, or keeps those of a panel that it doesn't show: what a tab is called is what it
+  // is, and out of sight it is none.
+  const isThere = kind !== "tab" || (page.visible(element) && page.label(element) === label);
+  if (element.isConnected && isThere) return element;
   const same = page.namesakes(kind, label);
   const alike = same.filter((el) => sameAs(page, el, entry));
   if (!place) return alike.length === 1 ? alike[0] : undefined;
