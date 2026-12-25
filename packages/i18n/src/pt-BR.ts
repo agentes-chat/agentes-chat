@@ -4765,6 +4765,7 @@ export const ptBR = {
     date: "Data",
     /** Under a sender's name: who the email went to. {{people}}: their addresses. */
     to: "para {{people}}",
+    downloadFile: "Baixar {{name}}",
     /** Under an email the agent sent: who let it out. The last two went with nobody's approval. */
     approvedBy: "Aprovado por {{person}}",
     approvedByGone: "Aprovado por alguém que saiu",
@@ -6027,7 +6028,8 @@ export const ptBR = {
       personalEmptyText: "Só você vê estes itens, e seus agentes só usam quando você pede.",
       teamEmpty: "Compartilhe logins sem passar senha",
       teamEmptyPersonal: "Guarde os logins compartilhados num lugar só",
-      teamEmptyText: "Salve um login, uma chave ou dados de contato uma vez e escolha quais agentes podem usar.",
+      teamEmptyText:
+        "Salve um login, uma chave, um certificado ou dados de contato uma vez e escolha quais agentes podem usar.",
       sharedEmpty: "Nada compartilhado com você ainda",
       sharedEmptyText: "Quando alguém compartilhar com você um login ou uma chave da equipe, aparece aqui.",
       sharedEmptyTextPersonal: "Quando alguém daqui compartilhar com você um login ou uma chave, aparece aqui.",
@@ -6068,17 +6070,21 @@ export const ptBR = {
     kind: {
       login: "Login",
       key: "Chave",
+      certificate: "Certificado",
       contact: "Contato",
       loginText: "Usuário e senha de um site",
       keyText: "Uma chave que seus agentes usam num comando",
+      certificateText: "Um arquivo que agentes usam em comandos para assinar ou entrar",
       contactText: "Dados que os agentes preenchem em formulários",
     },
     kindPlural: {
       login: "logins",
       key: "chaves",
+      certificate: "certificados",
       contact: "contatos",
       loginTitle: "Logins",
       keyTitle: "Chaves",
+      certificateTitle: "Certificados",
       contactTitle: "Contatos",
     },
     scope: {
@@ -6095,6 +6101,7 @@ export const ptBR = {
       loginPlaceholder: "E-mail da empresa",
       loginPlaceholderPersonal: "E-mail pessoal",
       keyPlaceholder: "Chave de pagamentos",
+      certificatePlaceholder: "Certificado da empresa",
       contactPlaceholder: "Dados de cobrança",
       website: "Site",
       websitePlaceholder: "app.exemplo.com.br",
@@ -6106,11 +6113,17 @@ export const ptBR = {
       keyNameHelp: "Seus agentes usam a chave por este nome num comando.",
       keyNamePlaceholder: "ACME_API_KEY",
       value: "Valor",
+      certificateFile: "Arquivo do certificado",
+      certificatePassword: "Senha do certificado",
+      certificatePasswordPlaceholder: "Se tiver",
+      certificateNameHelp:
+        "Seus agentes usam o certificado por este nome num comando. Cada uso espera um sim, a não ser que o agente nunca pergunte.",
       description: "Nota para seus agentes",
       descriptionHelp: "Quando usar e para que serve. Os agentes leem isto para escolher o certo.",
       descriptionPlaceholder: {
         login: "A conta que usamos para publicar posts",
         key: "Para o serviço de pagamentos, modo de teste",
+        certificate: "Assina o app de computador antes de cada versão",
         contact: "Use nas notas fiscais da empresa",
       },
     },
@@ -6141,6 +6154,7 @@ export const ptBR = {
       keyName: "Use letras maiúsculas, números e _, começando com uma letra, como `ACME_API_KEY`.",
       password: "Digite a senha.",
       value: "Digite o valor.",
+      certificate: "Escolha o arquivo do certificado.",
       contact: "Preencha pelo menos um campo.",
     },
     item: {
@@ -6149,7 +6163,7 @@ export const ptBR = {
       editIn: "Edite no {{source}}. As mudanças chegam aqui na próxima sincronização.",
       unreadable:
         "Os dados deste contato não podem ser lidos aqui. Quem gerencia o contato pode digitá-los de novo e salvar.",
-      ownFirst: "Existe mais de uma {{name}}. Quando agentes trabalham para você, eles usam a sua chave pessoal.",
+      ownFirst: "Existe mais de um item {{name}}. Quando agentes trabalham para você, eles usam o seu item pessoal.",
       hidden: "Oculto",
       endsIn: "termina em {{hint}}",
       noValue: "Nada salvo",
@@ -6830,6 +6844,7 @@ export const ptBR = {
     },
     titles: {
       run_code: "Executar um comando",
+      certificate: "Usar o certificado {{name}}",
       clone_coding_project: "Clonar e adicionar projeto",
       upload_file: "Enviar {{path}} para o Drive",
       run_skill_script: "Usar a skill {{skill}}",
@@ -10266,7 +10281,7 @@ export const ptBR = {
     vault_read: {
       label: "Ver o Cofre",
       description:
-        "Ver os logins, chaves e contatos que o Cofre compartilha com ele, e usá-los. Ele digita senhas salvas e usa chaves salvas sem nunca vê-las.",
+        "Ver os logins, chaves, certificados e contatos que o Cofre compartilha com ele, e usá-los. Ele digita senhas salvas e usa chaves salvas sem nunca vê-las.",
     },
     vault_write: {
       label: "Editar contatos do Cofre",
@@ -16733,7 +16748,7 @@ export const ptBR = {
     cancelled: "A conexão foi cancelada. Nada mudou.",
     expired: "Esse link expirou. Comece de novo em Aplicativos.",
     used: "Esse link já foi usado. Se não conectou, comece de novo em Aplicativos.",
-    otherAccount: "Termine com a conta que começou. Este navegador entrou com outra.",
+    otherAccount: "Comece de novo com a mesma conta do início. Este navegador entrou com outra.",
     failed: "Não deu para conectar. Tente de novo em instantes.",
   },
   repos: {
@@ -19381,6 +19396,12 @@ export const ptBR = {
       stillHeld: "Continua no spam. Ainda não é seguro deixar passar.",
       releaseOff: "Este agente não recebe e-mail agora. Ligue o e-mail dele antes.",
       heldGone: "Este e-mail não está mais guardado, então não dá para abrir.",
+      fileGone: "Este arquivo não está mais guardado. Peça a quem enviou para mandar de novo.",
+      fileHeld: "Este e-mail está retido agora, então não dá para abrir os arquivos dele.",
+      fileVirus: "Este e-mail tem vírus, então não dá para abrir os arquivos dele.",
+      fileTooLarge:
+        "Este arquivo passa de {{maxMb}} MB, grande demais para abrir aqui. Peça um link dele a quem enviou.",
+      serviceDown: "O serviço de e-mail não está respondendo agora. Tente de novo em um minuto.",
     },
     emailDomain: {
       invalid: "Digite um domínio seu, como example.com.",
@@ -19881,7 +19902,11 @@ export const ptBR = {
       notHttps: "Use um endereço que comece com https://",
       keyNameInvalid: "Use letras maiúsculas, números e _ no nome, como `ACME_API_KEY`.",
       keyNameReserved: "Este nome é reservado. Escolha outro.",
-      keyNameTaken: "Já existe uma chave com este nome aqui.",
+      keyNameTaken: "Este nome já está em uso aqui.",
+      certificatePasswordName:
+        "{{name}} é o nome da senha do certificado {{certificate}}. Os dois não cabem aqui: use outro nome.",
+      certificateType: "Escolha um arquivo .pfx, .p12 ou .pem.",
+      certificateTooLarge: "Este arquivo é grande demais (máximo de 32 KB).",
       contactEmpty: "Preencha pelo menos um campo.",
       teamNeedsPermission: "Só quem gerencia credenciais pode salvar itens da equipe.",
       externalReadOnly: "Isto vem de um gerenciador de senhas. Mude por lá.",
@@ -21837,7 +21862,7 @@ export const ptBR = {
       members: "Quem está no workspace.",
       invites: "Quem pode entrar e o que recebe.",
       roles: "Cada cargo soma permissões, canais e agentes.",
-      vault: "Senhas, chaves e contatos dos agentes. Senhas eles nunca veem.",
+      vault: "Senhas, chaves, certificados e contatos dos agentes. Senhas eles nunca veem.",
       access: "O que cada agente pode usar: um nível por app.",
       connectors: "Apps e servidores MCP, conectados para a equipe ou só para você.",
       skills: "Instruções que os agentes abrem quando precisam.",
@@ -23897,7 +23922,8 @@ export const ptBR = {
     },
     vault_list: {
       label: "Olhar no Cofre",
-      description: "Lista os logins, chaves e contatos compartilhados com o agente, nunca uma senha ou chave.",
+      description:
+        "Lista os logins, chaves, certificados e contatos compartilhados com o agente, nunca uma senha ou chave.",
     },
     vault_save: {
       label: "Salvar no Cofre",
