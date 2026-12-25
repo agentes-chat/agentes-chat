@@ -6,6 +6,7 @@ import {
   createApiKeyConnection,
   createNativeConnectorToolSource,
   createRoutine,
+  getRoutineView,
   handleTelegramWebhook,
   handRoutinesTo,
   openConnectionSecret,
@@ -254,6 +255,63 @@ test("a person's own bot is heard only by their own routines, and never through 
   const other = await addMember(f.db, f.org.id, "admin", "Bia");
   await routine(f.agent.id, other.id);
   expect(await write()).toBe(1);
+});
+
+test("nobody puts someone else's routine on a person's own bot, the creator's or the editor's", async () => {
+  const { bot, write, grant } = await connectedBot({ personal: true });
+  const held = { connectionId: bot.id, scope: "connector:*" };
+  await grant(f.agent.id, held);
+  const bia = await addMember(f.db, f.org.id, "admin", "Bia");
+  const issueRoutine = (creatorId: string) =>
+    createRoutine(routineDeps(f), creatorId, f.org.id, {
+      agentId: f.agent.id,
+      prompt: "Sum up what came in.",
+      target: { type: "dm" },
+      trigger: { type: "event", event: "issue.created" },
+    });
+  const onTelegram = (editorId: string, id: string) =>
+    updateRoutine(routineDeps(f), editorId, f.org.id, id, { trigger: { type: "event", event: "telegram.message" } });
+  const owners = await issueRoutine(f.owner.id);
+  await expect(onTelegram(bia.id, owners.id)).rejects.toMatchObject({ code: "routine.connector_not_yours" });
+  expect(await write()).toBe(0);
+  // The other way round the routine would never hear the editor's bot.
+  const bias = await issueRoutine(bia.id);
+  await expect(onTelegram(f.owner.id, bias.id)).rejects.toMatchObject({ code: "routine.connector_not_yours" });
+  // Its creator may, and the rest of it is still anyone's who edits it.
+  expect((await onTelegram(f.owner.id, owners.id)).trigger).toMatchObject({ lacks: null });
+  await updateRoutine(routineDeps(f), bia.id, f.org.id, owners.id, { name: "Support" });
+  expect(await write()).toBe(1);
+});
+
+test("an editor puts someone else's routine on the team's bot", async () => {
+  const { write } = await connectedBot();
+  const bia = await addMember(f.db, f.org.id, "admin", "Bia");
+  const made = await createRoutine(routineDeps(f), f.owner.id, f.org.id, {
+    agentId: f.agent.id,
+    prompt: "Sum up what came in.",
+    target: { type: "dm" },
+    trigger: { type: "event", event: "issue.created" },
+  });
+  await updateRoutine(routineDeps(f), bia.id, f.org.id, made.id, {
+    trigger: { type: "event", event: "telegram.message" },
+  });
+  expect(await write()).toBe(1);
+});
+
+test("a routine that hears no bot says what it lacks", async () => {
+  const { bot, routine, grant } = await connectedBot({ personal: true });
+  const held = { connectionId: bot.id, scope: "connector:*" };
+  await grant(f.agent.id, held);
+  const mine = await routine();
+  const bia = await addMember(f.db, f.org.id, "admin", "Bia");
+  const bias = await routine(f.agent.id, bia.id);
+  const lacks = async (id: string) =>
+    (await getRoutineView(f.db, bia.id, f.org.id, id)).trigger as { lacks?: string | null };
+  // By the routine's creator, whoever looks: Bia sees the owner's working routine as working.
+  expect((await lacks(mine.id)).lacks).toBeNull();
+  expect((await lacks(bias.id)).lacks).toBe("bot");
+  await grant(f.agent.id);
+  expect((await lacks(mine.id)).lacks).toBe("access");
 });
 
 test("the tools: chats it heard, a chat's messages with its own sends, Telegram's limits in words", async () => {

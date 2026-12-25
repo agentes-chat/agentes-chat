@@ -44,11 +44,13 @@ import {
   type ConnectorTriggerFilter,
   type ConnectorTriggerSource,
   checkConnectorTrigger,
+  checkTelegramEditor,
   checkTelegramTrigger,
   connectorNotYours,
   isConnectorEvent,
   normalizeConnectorFilter,
   syncConnectorTrigger,
+  telegramLacks,
 } from "./connector-triggers";
 import { type ContextDeps, schedulesOf } from "./context/summaries";
 import { cronOccurrences, nextCronTime, zonedTimeForward } from "./cron";
@@ -268,8 +270,11 @@ export type RoutineTrigger =
       /** The structured form (always present when it can be derived; null for exotic cron). */
       rule: ScheduleRule | null;
     }
-  /** `github`: a pull request event's filters (`GitHubRoutineFilter`), the defaults filled in. */
-  | { type: "event"; event: RoutineEvent; github?: GitHubRoutineFilter }
+  /**
+   * `github`: a pull request event's filters (`GitHubRoutineFilter`), the defaults filled in. `lacks`: what keeps a
+   * `telegram.message` one from starting (`telegramLacks`), null when nothing does.
+   */
+  | { type: "event"; event: RoutineEvent; github?: GitHubRoutineFilter; lacks?: "bot" | "access" | null }
   /** A one-off (reminders): fires once at `at`, then the routine is done (inactive). */
   | { type: "once"; at: string; timezone: string; description: string }
   /**
@@ -560,6 +565,7 @@ function triggerOf(
     trusted?: boolean;
     source?: ConnectorTriggerSource | null;
   },
+  lacks?: "bot" | "access" | null,
 ): RoutineTrigger {
   if (r.triggerType === "event" && r.event === WEBHOOK_EVENT && hook?.source) {
     const s = hook.source;
@@ -596,7 +602,7 @@ function triggerOf(
     const event = (r.event ?? "issue.created") as RoutineEvent;
     return isGitHubPrEvent(event)
       ? { type: "event", event, github: githubFilterOf(r.eventFilter) }
-      : { type: "event", event };
+      : { type: "event", event, ...(lacks === undefined ? {} : { lacks }) };
   }
   if (r.triggerType === "once") {
     return {
@@ -1180,6 +1186,8 @@ async function views(
       )
     ).flatMap((c) => (c.owner ? [[c.id, c.owner] as const] : [])),
   );
+  const lacking = new Map<string, "bot" | "access" | null>();
+  for (const r of rows) if (r.event === "telegram.message") lacking.set(r.id, await telegramLacks(db, orgId, r));
   const hookUrls = new Map<string, string>();
   if (hooks) {
     for (const [routineId, hook] of hookKeys) {
@@ -1302,6 +1310,7 @@ async function views(
               ? { ...source, inboxId: undefined, filter: {}, lastError: null }
               : source,
         },
+        lacking.get(r.id),
       ),
       active: r.active,
       nextRunAt: r.active && r.nextRunAt && !closed ? r.nextRunAt.toISOString() : null,
@@ -2198,6 +2207,7 @@ export async function updateRoutine(
   // A Telegram routine's agent must be able to read a bot.
   const event = patch.trigger !== undefined ? set.event : current.event;
   if (event === "telegram.message" && (patch.trigger !== undefined || set.agentId)) {
+    await checkTelegramEditor(db, orgId, { agentId, createdByUserId: current.createdByUserId }, actorId);
     await checkTelegramTrigger(db, orgId, agentId, current.createdByUserId);
   }
   // A mail routine's agent must be able to read the mailbox it watches.

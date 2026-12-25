@@ -203,8 +203,8 @@ export async function checkConnectorTrigger(
   if (!connection || presetForServer(connection.serverUrl)?.id !== EVENTS[input.event].preset) {
     throw new ValidationError("Pick a connected service", "routine.connector_not_found");
   }
-  const notYours = await connectorNotYours(db, orgId, connection, creatorId);
-  if (notYours) throw notYours;
+  const refusal = await connectorNotYours(db, orgId, connection, creatorId);
+  if (refusal) throw refusal;
   if (!(await hasScope(db, orgId, agentId, connection.id, customScope(connection.id, "read")))) {
     throw new ValidationError(
       "Let the agent read this connection before a routine can wait on it",
@@ -225,11 +225,14 @@ export async function connectorNotYours(
   creatorId: string | null,
 ) {
   if (!connection.ownerUserId || (await creatorMayUse(db, orgId, connection.ownerUserId, creatorId))) return null;
-  return new ValidationError(
+  return notYours();
+}
+
+const notYours = () =>
+  new ValidationError(
     "This connection is another person's own: only a routine of theirs can wait on its events",
     "routine.connector_not_yours",
   );
-}
 
 /**
  * Whether a routine may still take its connector event when a call arrives: the owner can revoke the connection or
@@ -272,27 +275,59 @@ export async function hearsTelegramBot(
   return isAllowed(toolAccess(granted, reads));
 }
 
-/**
- * Refuses a `telegram.message` routine whose agent may read none of the bots its creator has here. With no bot
- * connected it is taken, since an import may bring the routine before the bot: it hears nothing until then.
- */
-export async function checkTelegramTrigger(db: Database, orgId: string, agentId: string, creatorId: string | null) {
-  const bots = await db
+/** The team's Telegram bots and this person's own. */
+const telegramBotsOf = (db: Database, orgId: string, userId: string | null) =>
+  db
     .select()
     .from(connectorConnections)
     .where(
       and(
         activeService(orgId),
         eq(connectorConnections.connector, "telegram"),
-        creatorId ? seenBy(creatorId) : connectionsOf(null),
+        userId ? seenBy(userId) : connectionsOf(null),
       ),
     );
-  if (bots.length === 0) return;
-  for (const bot of bots) if (await hearsTelegramBot(db, bot, { agentId, createdByUserId: creatorId })) return;
+
+/** What keeps a `telegram.message` routine from starting: no `bot` its creator may use, or its agent's `access`. */
+export async function telegramLacks(
+  db: Database,
+  orgId: string,
+  routine: { agentId: string; createdByUserId: string | null },
+): Promise<"bot" | "access" | null> {
+  const bots = await telegramBotsOf(db, orgId, routine.createdByUserId);
+  if (bots.length === 0) return "bot";
+  for (const bot of bots) if (await hearsTelegramBot(db, bot, routine)) return null;
+  return "access";
+}
+
+/**
+ * Refuses a `telegram.message` routine whose agent may read none of the bots its creator has here. With no bot
+ * connected it is taken, since an import may bring the routine before the bot: it hears nothing until then.
+ */
+export async function checkTelegramTrigger(db: Database, orgId: string, agentId: string, creatorId: string | null) {
+  if ((await telegramLacks(db, orgId, { agentId, createdByUserId: creatorId })) !== "access") return;
   throw new ValidationError(
     "Let the agent read the Telegram bot's messages before a routine can wait on them",
     "routine.connector_agent_cannot_read",
   );
+}
+
+/**
+ * Refuses `editorId` putting someone else's routine on Telegram when a person's own bot is in it: the creator's, whose
+ * private messages the editor would route, or the editor's, which that routine would never hear.
+ */
+export async function checkTelegramEditor(
+  db: Database,
+  orgId: string,
+  routine: { agentId: string; createdByUserId: string | null },
+  editorId: string,
+) {
+  if (editorId === routine.createdByUserId) return;
+  for (const bot of await telegramBotsOf(db, orgId, routine.createdByUserId)) {
+    if (bot.ownerUserId && (await hearsTelegramBot(db, bot, routine))) throw notYours();
+  }
+  if ((await telegramLacks(db, orgId, routine)) === null) return;
+  if ((await telegramLacks(db, orgId, { ...routine, createdByUserId: editorId })) === null) throw notYours();
 }
 
 export type ConnectorTriggerDeps = ConnectorDeps & { connect?: McpConnect };

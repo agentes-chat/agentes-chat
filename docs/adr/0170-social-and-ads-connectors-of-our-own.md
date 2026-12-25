@@ -256,7 +256,10 @@ WhatsApp connect through Composio's own apps, in another change.
    people on Telegram through a routine its creator set up. A routine hears only a bot its agent may read (the bot's
    `read_messages`), and a person's own bot only when the routine is theirs, checked when it is saved and again as each
    message arrives (`hearsTelegramBot`, the rule ADR 0130 §4 has for connector events). With no bot connected it is
-   saved and hears nothing. The web's "When" offers it as a choice of its own, always, and connects a bot from there.
+   saved and hears nothing. A routine that hears no bot says so on its page and in the list (`trigger.lacks`: no `bot`,
+   or its agent's `access`). Whoever edits someone else's routine can't put it on Telegram when a person's own bot is
+   the one it would hear, theirs or the creator's (`checkTelegramEditor`). The web's "When" offers it as a choice of its
+   own, always, and connects a bot from there.
 6. **Errors and limits, in words, with one way out.** One `call` per service maps the vendor's answer to the tool
    result the agent reads (`isError`, `data.code`), as `composioFailure` does, and the agent's reply carries it to the
    person:
