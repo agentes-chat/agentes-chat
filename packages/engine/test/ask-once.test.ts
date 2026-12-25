@@ -5,6 +5,8 @@ import {
   type Agent,
   addChannelMember,
   buildRunContext,
+  cancelRun,
+  continueRun,
   createAgent,
   createChannel,
   createFileArtifact,
@@ -441,11 +443,69 @@ describe("who may ask once, and where", () => {
     expect(devs).toHaveLength(1);
   });
 
-  test("in a private channel too", async () => {
-    await start();
-    const room = await createChannel(f.db, f.owner.id, f.org.id, { name: "launch", visibility: "private" });
-    await post({ body: "@ada why is this page slow?", askOnce: [ada.id] }, f.owner.id, room.id);
+  for (const visibility of ["public", "private"] as const)
+    test(`the small judgments around her run read no more than she does (${visibility} channel)`, async () => {
+      const judged: { kind: string; text: string }[] = [];
+      const judge = (kind: string, _id: string, state: Record<string, unknown>) => {
+        judged.push({ kind, text: JSON.stringify(state) });
+        return undefined;
+      };
+      await start({ judge, toolsOnDemand: true, contextTools: true });
+      const room = await createChannel(f.db, f.owner.id, f.org.id, { name: "launch", visibility });
+      const say = (input: Post) => post(input, f.owner.id, room.id);
+      await say({ body: "EARLIER-SECRET", quiet: true });
+      await say({ body: "@ada why is this page slow?", askOnce: [ada.id] });
+      await settled();
+      expect((await adasRun()).status).toBe("done");
+      const kinds = new Set(judged.map((j) => j.kind));
+      for (const kind of ["ask_kind", "tool_groups", "agent_media"]) expect(kinds).toContain(kind);
+      expect(judged.filter((j) => j.text.includes("SECRET")).map((j) => j.kind)).toEqual([]);
+    });
+
+  test("stopped and continued, she reads as little", async () => {
+    let release = () => {};
+    const hold = new Promise<void>((ok) => {
+      release = ok;
+    });
+    await start({
+      reply: (_: ModelRequest, call: number) =>
+        call === 1 ? { chunks: ["Looking at it. ", "Never said."], hold } : { chunks: ["The images are too big."] },
+    });
+    await post({ body: "EARLIER-SECRET", quiet: true });
+    await ask();
+    const drained = settled();
+    while (f.provider.calls.length === 0) await Bun.sleep(5);
+    const first = await adasRun();
+    await cancelRun(f, f.owner.id, f.org.id, first.id);
+    release();
+    await drained;
+    await post({ body: "LATER-SECRET", quiet: true });
+    const { runId } = await continueRun(f, f.owner.id, f.org.id, first.id);
     await settled();
-    expect((await adasRun()).status).toBe("done");
+    expect(await adasRun()).toMatchObject({ id: runId, status: "done" });
+    const { text } = read();
+    expect(text).toContain("why is this page slow?");
+    expect(text).not.toContain("SECRET");
+  });
+
+  test("a reply under the ask while her run waits on an approval gets an answer of its own, from the thread alone", async () => {
+    await start();
+    await post({ body: "EARLIER-SECRET", quiet: true });
+    const asked = await ask();
+    await settled();
+    const first = await adasRun();
+    await f.db.update(schema.agentRuns).set({ status: "waiting_approval" }).where(eq(schema.agentRuns.id, first.id));
+    await post({ body: "Use the staging copy", threadId: asked.id });
+    await settled();
+    const [second, ...rest] = await adasRuns();
+    expect(rest.map((r) => r.id)).toEqual([first.id]);
+    expect(second).toMatchObject({ status: "done", threadRootId: asked.id });
+    const { text } = read();
+    expect(text).toContain("Use the staging copy");
+    expect(text).not.toContain("EARLIER-SECRET");
+    // Nothing said in the channel itself does.
+    await post({ body: "And the header?" });
+    await settled();
+    expect(await adasRuns()).toHaveLength(2);
   });
 });

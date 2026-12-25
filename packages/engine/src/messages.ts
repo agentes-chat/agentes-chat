@@ -1429,7 +1429,7 @@ export async function insertMessageWithRuns(
         where ${startRuns}::boolean and ${deliver}::boolean and ${threadId}::uuid is not null
           and r.org_id = ${input.orgId}::uuid and r.channel_id = ${input.channelId}::uuid
           and r.thread_root_id = ${threadId}::uuid and r.status = 'waiting_approval' and not r.background
-          and ra.archived_at is null and ${reached(sql`ra`)}
+          and ra.archived_at is null
           and r.agent_id not in (select agent_id from answered)
           and r.agent_id not in (select agent_id from muted)
           and r.agent_id <> all(${referenced}::uuid[])
