@@ -573,6 +573,8 @@ const EMAIL_RUN_TOOLS: ReadonlySet<string> = new Set([
   "search_context",
   "search_wiki",
   "read_wiki_page",
+  // Old tool results are sent cut short only to a run that lists it (`cutOldToolSteps`).
+  "expand",
   PASS_TOOL,
 ]);
 

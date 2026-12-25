@@ -1,6 +1,6 @@
 import { afterEach, expect, test } from "bun:test";
 import { MACHINE_PROTOCOL_VERSION } from "@agenteschat/adapters";
-import { eq, schema } from "@agenteschat/db";
+import { eq, schema, sql } from "@agenteschat/db";
 import { type ModelRequest, systemText } from "@agenteschat/providers";
 import { everyToolSource } from "../eval/turns";
 import {
@@ -33,6 +33,7 @@ afterEach(async () => {
 
 /** All a stranger's run is offered up front. */
 const UP_FRONT = [
+  "expand",
   "find_tools",
   "follow_up",
   "mail_own_attachment",
@@ -74,6 +75,8 @@ async function world(options: Parameters<typeof mailWorld>[0] = {}) {
   await grantScopes(w.f.db, w.f.org.id, w.f.agent.id, [
     { connectionId: null, scope: "sandbox:run" },
     { connectionId: null, scope: "issues:write" },
+    { connectionId: null, scope: "drive:read" },
+    { connectionId: null, scope: "drive:write" },
   ]);
   return w;
 }
@@ -108,7 +111,6 @@ test("a stranger's email: a short list of tools and the rules that hold there, t
   for (const gone of NOT_IN_EMAIL_RUNS) expect(sent).not.toContain(gone);
   const sizes = [toolsSize(first.tools), systemText(first.system).length] as const;
   console.log(`a stranger's email: ${sizes[0]} characters of tools, ${sizes[1]} of prompt`);
-  // Every tool whole would be over 150,000.
   expect(sizes[0]).toBeLessThan(11_500);
   expect(sizes[1]).toBeLessThan(17_000);
 });
@@ -164,7 +166,7 @@ test("what isn't up front is one search away, and still asks a person", async ()
 });
 
 test("on Claude Code, whose locked turn lists every tool it is given, an email's run gives it only those it lists", async () => {
-  const seen: { turn: BrainTurn; tools: BrainTool[] }[] = [];
+  const seen: { turn: BrainTurn; tools: BrainTool[]; every: BrainTool[] }[] = [];
   const mail = await world();
   const { f } = mail;
   const { machineId } = await pairMachine({ db: f.db, pubsub: f.pubsub }, f.owner.id, f.org.id, {
@@ -175,11 +177,25 @@ test("on Claude Code, whose locked turn lists every tool it is given, an email's
   const brain: Brain = {
     kind: "claude_code",
     async *run(turn) {
-      const tools = await bridgeToolsFor(
-        { db: f.db, pubsub: f.pubsub, tools: f.tools ?? null },
-        { orgId: turn.orgId, agentId: turn.agentId, runId: turn.runId, machineId },
-      );
-      seen.push({ turn, tools });
+      const listed = () =>
+        bridgeToolsFor(
+          { db: f.db, pubsub: f.pubsub, tools: f.tools ?? null },
+          { orgId: turn.orgId, agentId: turn.agentId, runId: turn.runId, machineId },
+        );
+      const groups = (value: string[]) =>
+        f.db
+          .update(schema.agentRuns)
+          .set({
+            transcript: sql`jsonb_set(${schema.agentRuns.transcript}, '{toolGroups}', ${JSON.stringify(value)}::jsonb)`,
+          })
+          .where(eq(schema.agentRuns.id, turn.runId));
+      const [run] = await f.db.select().from(schema.agentRuns).where(eq(schema.agentRuns.id, turn.runId));
+      const tools = await listed();
+      // The same run with every tool it is granted (`EVERY_TOOL`), as its chat runs list them.
+      await groups(["*"]);
+      const every = await listed();
+      await groups((run?.transcript as { toolGroups?: string[] } | null)?.toolGroups ?? []);
+      seen.push({ turn, tools, every });
       yield { type: "usage", input: 1, output: 1, source: "plan", model: "claude-sonnet-5-5" };
       yield { type: "done", text: "ok" };
     },
@@ -206,5 +222,15 @@ test("on Claude Code, whose locked turn lists every tool it is given, an email's
   expect(names(member?.tools)).toContain("remember");
   expect(names(member?.tools)).not.toContain("edit_canvas");
   expect(names(member?.tools)).not.toContain("create_issue");
-  expect(toolsSize(member?.tools)).toBeLessThan(40_000);
+  for (const [who, run] of [
+    ["a stranger's", stranger],
+    ["a member's", member],
+  ] as const) {
+    const [every, now] = [toolsSize(run?.every), toolsSize(run?.tools)];
+    console.log(
+      `${who} email on Claude Code: ${every} characters of ${run?.every.length} tools, ${now} of the ${run?.tools.length} listed`,
+    );
+  }
+  expect(toolsSize(stranger?.tools)).toBeLessThan(toolsSize(stranger?.every) / 6);
+  expect(toolsSize(member?.tools)).toBeLessThan(toolsSize(member?.every) / 2);
 });

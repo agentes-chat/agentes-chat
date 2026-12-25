@@ -200,6 +200,28 @@ describe("agents and the Drive's trash", () => {
     expect((await search()).sort()).toEqual([kept, named].sort());
   });
 
+  test("a search full of files closed to the agent still finds the one it may open", async () => {
+    await drive({ contextTools: true });
+    const bia = await member("bia");
+    const add = async (title: string, markdown: string) => {
+      const doc = await createArtifact(f.artifactDeps, { type: "person", userId: bia.id }, f.org.id, {
+        title,
+        channelId: f.general.id,
+        content: { kind: "document", markdown },
+      });
+      await indexSource(f.context, { orgId: f.org.id, kind: "file", sourceId: doc.id });
+      return doc.id;
+    };
+    // More than the largest `limit` it may ask for.
+    for (let n = 1; n <= 21; n++) await add(`Harbour price list ${n}`, "Harbour price list.");
+    await f.db.update(schema.artifacts).set({ agentBase: "none" });
+    const open = await add("Notes", "What the harbour asks for, with its price and a list.");
+    const r = await runFor(bia.id);
+    const { content } = await r.call("search_context", { query: "harbour price list" });
+    expect(String(content)).toContain(open);
+    expect(String(content)).not.toContain("Harbour price list");
+  });
+
   test("folders: organize_folder makes, renames and moves one; delete_files takes one with what is inside", async () => {
     await drive();
     const bia = await member("bia");
