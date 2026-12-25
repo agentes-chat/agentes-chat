@@ -3390,21 +3390,11 @@
     }
   },
   "rightHand": {
-    "brain": {
-      "unusable": {
-        "title": "Necesita un ordenador",
-        "computerOnly": "De {{owner}}, conectado solo en {{computer}}. Lodi piensa con un plan conectado como cuenta.",
-        "noComputer": "De {{owner}}. Necesita un ordenador y el espacio de trabajo no tiene ninguno conectado.",
-        "away": "De {{owner}}, en {{computer}}, que está ausente.",
-        "connect": "Conectar un ordenador",
-        "plans": "Ver planes"
-      }
-    },
     "label": "tu mano derecha",
     "labelCapitalized": "Tu mano derecha",
     "unusable": {
       "title": "No puede pensar por {{name}} ahora",
-      "computerOnly": "Conectado solo en {{computer}}. {{name}} piensa con un plan conectado como cuenta.",
+      "computerOnly": "Conectado solo en {{computer}}. Conéctalo como cuenta para usarlo aquí.",
       "away": "De {{owner}}, en {{computer}}, que está ausente.",
       "awayYours": "Tuyo, en {{computer}}, que está ausente.",
       "connect": "Conectar un ordenador"
@@ -4885,6 +4875,7 @@
     "subtitleNoOwner": "{{role}} · de los administradores",
     "emptyAgent": "Pídele que recuerde, olvide o trabaje de otra forma.",
     "emptyAgent_female": "Pídele que recuerde, olvide o trabaje de otra forma.",
+    "onlyYou": "Solo tú ves este chat.",
     "opening": "Abriendo la conversación…",
     "title": "Mensaje directo con {{name}}"
   },
@@ -14970,6 +14961,7 @@
     "elapsedMinutes": "{{m}} min {{s}} s",
     "stopAgent": "Detener a {{name}}",
     "stopAgent_female": "Detener a {{name}}",
+    "escAgain": "Pulsa Esc otra vez para detener a {{name}}",
     "stopped": "Se detuvo aquí",
     "continueRun": "Continuar",
     "steer": {

@@ -3257,21 +3257,11 @@
     }
   },
   "rightHand": {
-    "brain": {
-      "unusable": {
-        "title": "Heeft een computer nodig",
-        "computerOnly": "Van {{owner}}, alleen aangemeld op {{computer}}. Lodi denkt met een plan dat als account is aangemeld.",
-        "noComputer": "Van {{owner}}. Er is een computer nodig, en de workspace heeft er geen verbonden.",
-        "away": "Van {{owner}}, op {{computer}}, die weg is.",
-        "connect": "Een computer verbinden",
-        "plans": "Plannen bekijken"
-      }
-    },
     "label": "je rechterhand",
     "labelCapitalized": "Je rechterhand",
     "unusable": {
       "title": "Kan nu niet voor {{name}} denken",
-      "computerOnly": "Alleen aangemeld op {{computer}}. {{name}} denkt met een abonnement dat als account is aangemeld.",
+      "computerOnly": "Alleen aangemeld op {{computer}}. Meld het aan als account om het hier te gebruiken.",
       "away": "Van {{owner}}, op {{computer}}, die afwezig is.",
       "awayYours": "Van jou, op {{computer}}, die afwezig is.",
       "connect": "Een computer koppelen"
@@ -4725,6 +4715,7 @@
     "subtitleNoOwner": "{{role}} · eigenaar: de beheerders",
     "emptyAgent": "Vraag hem iets te onthouden, te vergeten of anders te werken.",
     "emptyAgent_female": "Vraag haar iets te onthouden, te vergeten of anders te werken.",
+    "onlyYou": "Alleen jij ziet deze chat.",
     "opening": "Het gesprek openen…",
     "title": "Direct bericht met {{name}}"
   },
@@ -14573,6 +14564,7 @@
     "elapsedSeconds": "{{n}}s",
     "elapsedMinutes": "{{m}}m {{s}}s",
     "stopAgent": "{{name}} stoppen",
+    "escAgain": "Druk nog eens op Esc om {{name}} te stoppen",
     "stopped": "Hier gestopt",
     "continueRun": "Doorgaan",
     "steer": {

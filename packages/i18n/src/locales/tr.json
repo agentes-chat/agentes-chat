@@ -3253,21 +3253,11 @@
     }
   },
   "rightHand": {
-    "brain": {
-      "unusable": {
-        "title": "Bir bilgisayar gerekiyor",
-        "computerOnly": "{{owner}} kişisine ait, yalnızca {{computer}} üzerinde oturum açık. Lodi, hesap olarak oturum açılmış bir planla düşünür.",
-        "noComputer": "{{owner}} kişisine ait. Bir bilgisayar gerekiyor ve çalışma alanında bağlı hiç yok.",
-        "away": "{{owner}} kişisine ait, {{computer}} üzerinde, şu an ulaşılamıyor.",
-        "connect": "Bilgisayar bağla",
-        "plans": "Planları gör"
-      }
-    },
     "label": "sağ kolun",
     "labelCapitalized": "Sağ kolun",
     "unusable": {
       "title": "Şu an {{name}} için düşünemiyor",
-      "computerOnly": "Yalnızca {{computer}} üzerinde oturum açık. {{name}}, hesap olarak oturum açılmış bir planla düşünür.",
+      "computerOnly": "Yalnızca {{computer}} üzerinde oturum açık. Burada kullanmak için hesap olarak oturum açın.",
       "away": "{{owner}} adlı kişinin, {{computer}} üzerinde, şu an uzakta.",
       "awayYours": "Senin, {{computer}} üzerinde, şu an uzakta.",
       "connect": "Bilgisayar bağla"
@@ -4703,6 +4693,7 @@
     "subtitleNoOwner": "{{role}} · sahibi: yöneticiler",
     "emptyAgent": "Bir şeyi hatırlamasını, unutmasını ya da farklı çalışmasını isteyin.",
     "emptyAgent_female": "Bir şeyi hatırlamasını, unutmasını ya da farklı çalışmasını isteyin.",
+    "onlyYou": "Bu sohbeti yalnızca siz görüyorsunuz.",
     "opening": "Konuşma açılıyor…",
     "title": "{{name}} ile doğrudan mesaj"
   },
@@ -14438,6 +14429,7 @@
     "elapsedSeconds": "{{n}} sn",
     "elapsedMinutes": "{{m}} dk {{s}} sn",
     "stopAgent": "{{name}} durdur",
+    "escAgain": "{{name}} ajanını durdurmak için yeniden Esc'ye basın",
     "stopped": "Burada durdu",
     "continueRun": "Devam et",
     "steer": {

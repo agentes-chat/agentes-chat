@@ -3123,21 +3123,11 @@
     }
   },
   "rightHand": {
-    "brain": {
-      "unusable": {
-        "title": "コンピューターが必要です",
-        "computerOnly": "{{owner}}のもの。{{computer}}でのみサインインしています。Lodiはアカウントとしてサインインしたプランで考えます。",
-        "noComputer": "{{owner}}のもの。コンピューターが必要ですが、ワークスペースには接続されたものがありません。",
-        "away": "{{owner}}のもの。{{computer}}上にありますが、離席中です。",
-        "connect": "コンピューターを接続",
-        "plans": "プランを見る"
-      }
-    },
     "label": "あなたの右腕",
     "labelCapitalized": "あなたの右腕",
     "unusable": {
       "title": "今は{{name}}のために考えられません",
-      "computerOnly": "{{computer}}でのみサインイン中。{{name}}はアカウントとしてサインインしたプランで考えます。",
+      "computerOnly": "{{computer}}でのみサインイン中。ここで使うには、アカウントとしてサインインしてください。",
       "away": "{{owner}}さんのもの。{{computer}}は離席中です。",
       "awayYours": "あなたのもの。{{computer}}は離席中です。",
       "connect": "コンピューターを接続"
@@ -4531,6 +4521,7 @@
     "subtitleNoOwner": "{{role}} · オーナー: 管理者",
     "emptyAgent": "覚えてほしいこと、忘れてほしいこと、やり方の変更をお願いしてみましょう。",
     "emptyAgent_female": "覚えてほしいこと、忘れてほしいこと、やり方の変更をお願いしてみましょう。",
+    "onlyYou": "このチャットを見られるのはあなただけです。",
     "opening": "会話を開いています…",
     "title": "{{name}}とのダイレクトメッセージ"
   },
@@ -13919,6 +13910,7 @@
     "elapsedMinutes": "{{m}}分{{s}}秒",
     "stopAgent": "{{name}}を停止",
     "stopAgent_female": "{{name}}を停止",
+    "escAgain": "もう一度Escを押すと{{name}}を停止します",
     "stopped": "ここで停止",
     "continueRun": "続ける",
     "steer": {
