@@ -426,17 +426,18 @@ describe("Perfil: o mês, com os limites do plano (ADR 0063 §5)", () => {
 
 describe("Perfil: agora, cada coisa uma vez", () => {
   const line = (by: AgentStatusLine["by"], kind: AgentStatusLine["kind"] = null) => ({ by, kind });
-  const idle = { working: false, asking: false };
+  const idle = { working: false, asking: false, told: false };
 
-  test("its own words and out of office always; the server's work line only with no job row; a wait unless it is the request shown", () => {
+  test("its own words unless its work says them; out of office always; the server's work line only with no job row; a wait unless it is the request shown", () => {
     expect(statusCardShown(null, idle)).toBe(false);
-    expect(statusCardShown(line("self"), { working: true, asking: true })).toBe(true);
-    expect(statusCardShown(line("auto", "out_of_plan"), { working: true, asking: false })).toBe(true);
-    expect(statusCardShown(line("auto", "coding"), { working: true, asking: false })).toBe(false);
+    expect(statusCardShown(line("self"), { working: true, asking: true, told: false })).toBe(true);
+    expect(statusCardShown(line("self"), { working: true, asking: true, told: true })).toBe(false);
+    expect(statusCardShown(line("auto", "out_of_plan"), { working: true, asking: false, told: true })).toBe(true);
+    expect(statusCardShown(line("auto", "coding"), { ...idle, working: true })).toBe(false);
     expect(statusCardShown(line("auto", "coding"), idle)).toBe(true);
-    expect(statusCardShown(line("wait", "waiting_approval"), { working: false, asking: true })).toBe(false);
+    expect(statusCardShown(line("wait", "waiting_approval"), { ...idle, asking: true })).toBe(false);
     expect(statusCardShown(line("wait", "waiting_approval"), idle)).toBe(true);
-    expect(statusCardShown(line("wait", "waiting_plan"), { working: false, asking: true })).toBe(true);
+    expect(statusCardShown(line("wait", "waiting_plan"), { ...idle, asking: true })).toBe(true);
   });
 });
 

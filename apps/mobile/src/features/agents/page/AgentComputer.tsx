@@ -171,7 +171,6 @@ function Watched({ agentId, work }: { agentId: string; work: WorkCardFacts | nul
       emailPromised: wait.emailed,
       now: new Date(now),
     }),
-    pictureAt: picture?.capturedAt ?? null,
     activeAt,
     now: new Date(now),
   });

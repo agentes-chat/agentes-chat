@@ -89,18 +89,33 @@ describe("an agent's computer on its page", () => {
     expect(said).toEqual([expect.stringMatching(/Check the invoices/), expect.stringMatching(/^Draw the report/)]);
   });
 
-  test("at rest it sleeps, and says when it last worked", async () => {
+  test("what it says it is on is told by its work alone, and by itself where it is on nothing", async () => {
+    const status = { by: "self", text: "Checking the invoices", kind: null, subject: null, emoji: null, until: null };
+    const says = { agentId: ADA_ID, presence: "online", working: false, activeAt: null, work: null, status };
+    const twice = () => controls().filter((name) => name.includes("Checking the invoices"));
+
+    const busy = quiet();
+    busy.agentStatuses = [says as never];
+    await show(page, { state: busy, server: atWork(busy) });
+    expect(twice()).toEqual([expect.stringMatching(/^Ada, now, Checking the invoices/)]);
+
+    const idle = quiet();
+    idle.agentStatuses = [
+      { ...says, status: { ...status, until: new Date(Date.now() + 3_600_000).toISOString() } } as never,
+    ];
+    await show(page, { state: idle });
+    expect(twice()).toEqual([expect.stringMatching(/^Checking the invoices, Written by Ada/)]);
+  });
+
+  test("at rest it sleeps, or its last screen stands there, and it says when the agent last worked", async () => {
     const state = quiet();
     const status = { agentId: ADA_ID, status: null, work: null as AgentWork | null };
     state.agentStatuses = [{ ...status, activeAt: new Date(Date.now() - 3 * 60_000).toISOString() } as never];
+    const said = () => controls().find((name) => name.startsWith("Computer"));
     await show(page, { state, server: screen(false) });
-    expect(controls().find((name) => name.startsWith("Computer"))).toMatch(/^Computer, Asleep, Last worked /);
-    expect(words()).toContain("Asleep");
-  });
-
-  test("with a picture of its screen, at rest it shows that, and from when", async () => {
-    await show(page, { state: quiet(), server: running });
-    expect(controls()).toContain("Computer, Available, A moment ago");
+    expect(said()).toMatch(/^Computer, Asleep, Last worked /);
+    await show(page, { state, server: running });
+    expect(said()).toMatch(/^Computer, Available, Last worked /);
   });
 
   test("asked to do something on its screen, I take it over and it opens; one somebody else took says so", async () => {

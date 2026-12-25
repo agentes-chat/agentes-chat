@@ -15,6 +15,7 @@ import { useAgentProfileStatus, usePresenceOf } from "../../status/hooks";
 import { statusCardShown } from "../logic";
 import { useAgentName } from "./AgentHead";
 import { Part } from "./Part";
+import { useAgentWork } from "./useAgentWork";
 
 /**
  * How an agent stands now, first on its page: its account signed out or no AI to think with, the call it is in, its
@@ -36,7 +37,8 @@ export function AgentNow({ agentId }: { agentId: string }) {
   const line = usePresenceOf().agent(agentId)?.status?.status;
   const working = useWorkingNow().some((w) => w.agentId === agentId);
   const asking = useWaitingApprovals().some((a) => a.agentId === agentId);
-  const said = status?.card && statusCardShown(line, { working, asking }) ? status.card : null;
+  const told = useAgentWork(agentId).work?.what === status?.card?.text;
+  const said = status?.card && statusCardShown(line, { working, asking, told }) ? status.card : null;
   const queued = Boolean(status?.waiting);
   return (
     <>

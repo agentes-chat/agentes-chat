@@ -1,4 +1,4 @@
-import { type EntryState, pictureWhen } from "@agenteschat/client/lib/agent-computer";
+import type { EntryState } from "@agenteschat/client/lib/agent-computer";
 import { whenAt } from "@agenteschat/client/lib/format";
 import type { TFunction } from "i18next";
 
@@ -79,8 +79,8 @@ export function computerShown({
 }
 
 /**
- * The line under a computer nobody works on, and when at its end: when its picture is from, or when the agent last
- * worked (`activeAt`, null when it never has). A state that isn't at rest says its own time.
+ * The line under a computer nobody works on, and at its end when the agent last worked (`activeAt`, null when it never
+ * has). A state that isn't at rest says its own time.
  */
 export function restWords(
   t: TFunction,
@@ -89,30 +89,20 @@ export function restWords(
     shown,
     rests,
     line,
-    pictureAt,
     activeAt,
     now,
   }: {
-    shown: Pick<ComputerShown, "says" | "frame">;
+    shown: Pick<ComputerShown, "says">;
     rests: boolean;
     /** The state in words (`entryLine`). */
     line: string;
-    pictureAt: string | null;
     activeAt: string | null;
     now: Date;
   },
 ): { line: string; when: string | null } {
-  if (shown.says === "asleep") {
-    const justNow = activeAt !== null && now.getTime() - Date.parse(activeAt) < 60_000;
-    return {
-      line: t("mobile.agent.asleep"),
-      when: justNow
-        ? t("agentComputer.pictureNow")
-        : activeAt && t("mobile.agent.lastTime", { when: whenAt(t, locale, activeAt, now) }),
-    };
-  }
-  return {
-    line,
-    when: rests && shown.frame === "picture" && pictureAt ? pictureWhen(t, locale, pictureAt, now) : null,
-  };
+  const justNow = activeAt !== null && now.getTime() - Date.parse(activeAt) < 60_000;
+  const last = justNow
+    ? t("agentComputer.pictureNow")
+    : activeAt && t("mobile.agent.lastTime", { when: whenAt(t, locale, activeAt, now) });
+  return { line: shown.says === "asleep" ? t("mobile.agent.asleep") : line, when: rests ? last : null };
 }

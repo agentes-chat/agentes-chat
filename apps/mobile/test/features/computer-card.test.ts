@@ -44,20 +44,23 @@ describe("what stands in an agent's computer on its page", () => {
     expect(shown({ kind: "preparing", eta: null })).toMatchObject({ frame: "portrait", says: "state" });
   });
 
-  test("when it last worked, when that was just now, and nothing for one that never has", async () => {
+  test("at rest it says when it last worked, one that never has says nothing, and one not at rest its state alone", async () => {
     const t = await translator("pt-BR");
-    const says = (activeAt: string | null) =>
+    const says = (activeAt: string | null, over: Partial<Parameters<typeof restWords>[2]> = {}) =>
       restWords(t, "pt-BR", {
-        shown: { says: "asleep", frame: "night" },
+        shown: { says: "asleep" },
         rests: true,
         line: "Disponível",
-        pictureAt: null,
         activeAt,
         now: NOW,
+        ...over,
       });
     expect(says(at(90))).toEqual({ line: "Dormindo", when: "Última vez hoje 13:30" });
     expect(says(at(0))).toEqual({ line: "Dormindo", when: "Agora há pouco" });
     expect(says(null)).toEqual({ line: "Dormindo", when: null });
+    const state = { shown: { says: "state" as const } };
+    expect(says(at(90), state)).toEqual({ line: "Disponível", when: "Última vez hoje 13:30" });
+    expect(says(at(90), { ...state, rests: false, line: "Desligado" })).toEqual({ line: "Desligado", when: null });
   });
 });
 

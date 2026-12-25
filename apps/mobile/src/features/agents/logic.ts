@@ -198,16 +198,17 @@ export function plainRole(instructions: string | null | undefined): string | nul
 }
 
 /**
- * Whether the profile shows the agent's status card under what it is on now (ADR 0084), so each thing is said once:
- * its own words always, and out of office always (it says when it is back); a line the server picked for its work
- * only while no running job's row says it; a wait unless it is the request already shown as a card.
+ * Whether an agent's page shows its status in a row of its own (ADR 0084), so each thing is said once: its own words
+ * unless the card of its work says them (`told`), and out of office always (it says when it is back); a line the server
+ * picked for its work only while no running job's row says it; a wait unless it is the request already shown as a card.
  */
 export function statusCardShown(
   line: Pick<AgentStatusLine, "by" | "kind"> | null | undefined,
-  now: { working: boolean; asking: boolean },
+  now: { working: boolean; asking: boolean; told: boolean },
 ): boolean {
   if (!line) return false;
-  if (line.by === "self" || isOutOfOffice(line)) return true;
+  if (isOutOfOffice(line)) return true;
+  if (line.by === "self") return !now.told;
   if (line.by === "wait") return !(now.asking && line.kind === "waiting_approval");
   return !now.working;
 }
