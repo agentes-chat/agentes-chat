@@ -272,7 +272,7 @@ export async function readAtToolBoundary(
       agentId: agentRuns.agentId,
       channelId: agentRuns.channelId,
       pendingMessageIds: agentRuns.pendingMessageIds,
-      changes: untoldChanges,
+      changes: untoldChanges(),
     })
     .from(agentRuns)
     .where(eq(agentRuns.id, runId));
@@ -292,7 +292,7 @@ async function changesAtBoundary(deps: { db: Database; pubsub?: PubSub }, run: T
     // Read once the lock is held: two calls that end together would both find the same change untold. Not `for update`,
     // which a step being written beside this one waits for (its foreign key), as this one's number may wait for it.
     await tx.select({ id: agentRuns.id }).from(agentRuns).where(own).for("no key update");
-    const [row] = await tx.select({ changes: untoldChanges }).from(agentRuns).where(own);
+    const [row] = await tx.select({ changes: untoldChanges() }).from(agentRuns).where(own);
     const changes = row?.changes ?? [];
     if (changes.length === 0) return null;
     const told = await changesText(tx, run, changes);

@@ -398,6 +398,71 @@ test("the next run here is told what changed since the last one read it, once", 
   expect(read[2]).not.toContain("deleted a message");
 });
 
+/** How often each call read `words`. */
+const times = (read: string[], words: string) => read.map((r) => r.split(words).length - 1);
+
+test("a next run of several steps is told each change once, and past a page the rest at its next step", async () => {
+  const { read, reply } = reader((n) => (n === 1 ? "Às 10h." : n < 5 ? "TOOL" : "Pronto."));
+  f = await setup({ reply, toolSources: [lookup(async () => {})] });
+  const ids: string[] = [];
+  for (let n = 0; n < 23; n++) ids.push((await post(`item ${n}`)).id);
+  const gone = await post("o código é azul");
+  await post("@dev quando é a reunião?");
+  await drain();
+  for (const [n, id] of ids.entries()) await edit(id, `item ${n} revisto`);
+  await remove(gone.id);
+  await post("@dev e agora?");
+  await drain();
+  expect(read).toHaveLength(5);
+  const told = read.slice(1).map((r) => r.match(/(edited|deleted) a message/g)?.length);
+  expect(told).toEqual([20, 24, 24, 24]);
+  for (const id of ids) expect(times(read.slice(4), `edited a message (id ${id})`)).toEqual([1]);
+  expect(times(read.slice(4), "deleted a message of this conversation")).toEqual([1]);
+});
+
+describe("changed before the run read its history", () => {
+  test("the message it answers: it has the new words, and is told nothing", async () => {
+    const { read, reply } = reader((n) => (n < 2 ? "TOOL" : "Pronto."));
+    f = await setup({ reply, toolSources: [lookup(async () => {})] });
+    const m = await post("@dev publica na quinta");
+    await edit(m.id, "@dev publica na sexta");
+    await drain();
+    expect(read).toHaveLength(2);
+    expect(times(read, "publica na sexta")).toEqual([1, 1]);
+    expect(times(read, "edited a message")).toEqual([0, 0]);
+    await edit(m.id, "@dev publica no sábado");
+    await post("@dev e agora?");
+    await drain();
+    expect(times(read.slice(2), "edited a message")).toEqual([1]);
+  });
+
+  test("back by an Undo that asks it again: it is not told of a delete it never heard of", async () => {
+    const { read, reply } = reader();
+    f = await setup({ reply });
+    const m = await post("@dev publica a nota");
+    await remove(m.id);
+    await drain();
+    await restore(m.id);
+    await drain();
+    expect(times(read, "publica a nota")).toEqual([1]);
+    expect(times(read, "brought back")).toEqual([0]);
+  });
+
+  test("one the run before it read: told once, as a computer's session still has the old words", async () => {
+    const { read, reply } = reader((n) => (n === 1 ? "Às 10h." : n < 4 ? "TOOL" : "Pronto."));
+    f = await setup({ reply, toolSources: [lookup(async () => {})] });
+    const kept = await post("a reunião é às 10h");
+    await post("@dev quando é a reunião?");
+    await drain();
+    const asked = await post("@dev e agora?");
+    await edit(kept.id, "a reunião é às 11h");
+    await edit(asked.id, "@dev e hoje?");
+    await drain();
+    expect(times(read, `edited a message (id ${kept.id})`)).toEqual([0, 1, 1, 1]);
+    expect(times(read, `edited a message (id ${asked.id})`)).toEqual([0, 0, 0, 0]);
+  });
+});
+
 describe("a message forwarded to it whose original is deleted", () => {
   /** A place the agent isn't in. */
   const elsewhere = async () =>
@@ -495,7 +560,7 @@ describe("a message forwarded to it whose original is deleted", () => {
     const [run] = await runs();
     if (!run) throw new Error("no run");
     await remove(first.id);
-    const [found] = await f.db.select({ changes: untoldChanges }).from(schema.agentRuns);
+    const [found] = await f.db.select({ changes: untoldChanges() }).from(schema.agentRuns);
     expect(found?.changes).toMatchObject([{ kind: "delete", messageId: last.id, passedOn: true }]);
     const { text, triggerGone } = await changesText(f.db, run, found?.changes ?? []);
     expect(triggerGone).toBe(false);
@@ -703,6 +768,27 @@ describe("on a computer", () => {
     expect(JSON.stringify(ended?.transcript?.messages)).toContain("deleted a message you were working on");
   });
 
+  test("what changed since the last run here is told at the first of its calls, not at each", async () => {
+    f = await setup();
+    const heard: (string | null)[] = [];
+    const { work } = await onComputer(async function* (n) {
+      if (n === 1) {
+        const [run] = await runs();
+        await edit(kept.id, "a reunião é às 11h");
+        // As one made between the two runs that came into view only now.
+        await f.db.update(schema.messageVersions).set({ createdAt: run?.createdAt });
+        for (let i = 0; i < 3; i++) heard.push(await readAtToolBoundary(deps(), run?.id as string));
+      }
+      yield { type: "done", text: "Às 10h." };
+    });
+    const kept = await post("a reunião é às 10h");
+    await post("@dev quando é a reunião?");
+    await work();
+    await post("@dev e agora?");
+    await work();
+    expect(heard.map(Boolean)).toEqual([true, false, false]);
+  });
+
   test("a turn still at work there when its server went is taken over, and an Undo never does its work again", async () => {
     f = await setup();
     const { machineId, seen, work } = await onComputer(() => [{ type: "done", text: "Já tinha publicado a nota." }]);
@@ -888,10 +974,10 @@ test("what changed is found by the channel's changes and each message by its id,
   await drain();
   await edit(m.id, "@dev olá");
   await f.db.execute(sql`analyze messages, message_versions`);
-  const [found] = await f.db.select({ changes: untoldChanges }).from(schema.agentRuns);
+  const [found] = await f.db.select({ changes: untoldChanges() }).from(schema.agentRuns);
   expect(found?.changes.map((c) => c.messageId)).toEqual([m.id]);
   const plan = rowsOf<Record<string, string>>(
-    await f.db.execute(sql`explain select ${untoldChanges} from ${schema.agentRuns}`),
+    await f.db.execute(sql`explain select ${untoldChanges()} from ${schema.agentRuns}`),
   )
     .flatMap((r) => Object.values(r))
     .join("\n");
