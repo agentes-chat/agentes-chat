@@ -27,7 +27,8 @@ Each is small. Together they ask a person to learn how the app stores work befor
    same line for one task, for several handed on at once and for one that is over.
 2. **The rest is one press away.** The line opens under itself: how long, the agent's last message or the question it
    asks, one way in, and Stop while it works. Every line starts closed, the waiting one too: with several tasks at once,
-   details nobody asked for hide the one word that matters.
+   details nobody asked for hide the one word that matters. The pressed line stays where it is, and moves up only by
+   what would open under the conversation's foot. News of the work never closes it.
 3. **Lines under one message share one width**, so their states end on one edge. A long title is cut and reads whole
    once the line is open. The state is never cut.
 4. **A job an agent took on in the chat, and a routine it started there, are the same line** under its words. The

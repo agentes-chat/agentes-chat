@@ -5,6 +5,7 @@ setupDom();
 
 import type { Message, WorkView } from "@agenteschat/client";
 import { act, cleanup, fireEvent, within } from "@testing-library/react";
+import { type ChannelActions, ChannelActionsContext } from "@/components/channel-actions";
 import { InPlaceContext } from "@/components/InPlace";
 import { IssueTakenLine, IssueWorkCard } from "@/components/IssueWork";
 import { ADA_ID, createFakeApi, ENG_ID, ORG_ID, seedState } from "./fake-api";
@@ -78,11 +79,12 @@ describe("asking an agent to implement an issue", () => {
         participants: [],
         working: false,
       };
+      let now = backgroundWork;
       api.issues.get = async (...args) => ({
         ...(await get(...args)),
         status: "in_progress",
         conversation,
-        backgroundWork,
+        backgroundWork: now,
       });
       const message: Message = {
         id: "m-taken",
@@ -100,17 +102,29 @@ describe("asking an agent to implement an issue", () => {
         createdAt: new Date().toISOString(),
       };
       const opened: unknown[][] = [];
-      const { router } = await renderPage(
-        <InPlaceContext.Provider value={{ issue: (...args) => opened.push(args) }}>
-          <IssueTakenLine message={message} />
-        </InPlaceContext.Provider>,
+      const list: string[] = [];
+      const actions = {
+        letGo: () => list.push("letGo"),
+        followAgain: () => list.push("followAgain"),
+      } as Partial<ChannelActions> as ChannelActions;
+      const { router, services } = await renderPage(
+        <ChannelActionsContext.Provider value={actions}>
+          <InPlaceContext.Provider value={{ issue: (...args) => opened.push(args) }}>
+            <IssueTakenLine message={message} />
+          </InPlaceContext.Provider>
+        </ChannelActionsContext.Provider>,
         { api, org: true },
       );
       await settle(3);
       const line = document.querySelector(".task-line") as HTMLElement;
       const head = line.querySelector(".task-line__head") as HTMLElement;
       const press = (name: string) => act(async () => fireEvent.click(within(line).getByRole("button", { name })));
-      return { line, head, issue, opened, press, router };
+      const hears = async (next: WorkView) => {
+        now = next;
+        await act(async () => services.queryClient.invalidateQueries());
+        await settle(3);
+      };
+      return { line, head, issue, opened, press, router, list, hears };
     }
     /** What the line holds, and whether it is within reach. */
     const inside = (line: HTMLElement) => {
@@ -138,6 +152,41 @@ describe("asking an agent to implement an issue", () => {
         expect(head.getAttribute("aria-expanded")).toBe(String(open));
         expect(inside(line).reachable).toBe(open);
       }
+    });
+
+    test("news of the work changes an open line in place: it stays open, and keeps the focus", async () => {
+      const { head, line, hears } = await taken(null);
+      head.focus();
+      await act(async () => fireEvent.click(head));
+      for (const [next, state] of [
+        [work(), "Trabalhando"],
+        [
+          work({ state: "waiting_input", question: { text: "Qual cupom?", messageId: "ask" } }),
+          "Esperando sua resposta",
+        ],
+        [work({ status: "done", state: null, finishedAt: new Date().toISOString() }), "Pronto"],
+      ] as const) {
+        await hears(next);
+        expect(head.textContent).toContain(state);
+        expect(head.getAttribute("aria-expanded")).toBe("true");
+        expect(inside(line).reachable).toBe(true);
+        expect(document.activeElement).toBe(head);
+      }
+    });
+
+    test("only the line itself is announced: what it holds has minutes that move", async () => {
+      const { line, head } = await taken(work());
+      const status = within(line).getByRole("status");
+      expect(status.contains(head)).toBe(true);
+      expect(status.querySelector(".fold")).toBeNull();
+    });
+
+    test("pressed, the conversation lets go of its end, and follows it again once the line has its size", async () => {
+      const { head, list } = await taken(work());
+      await act(async () => fireEvent.click(head));
+      expect(list).toEqual(["letGo", "followAgain"]);
+      await act(async () => fireEvent.click(head));
+      expect(list).toEqual(["letGo", "followAgain", "letGo", "followAgain"]);
     });
 
     test("while it works: how long, its last message, one way into its conversation and Stop", async () => {

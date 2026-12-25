@@ -116,7 +116,7 @@ html:not([data-pointer]) .iw-chip:focus-visible {
 /* On its own in the conversation it stands where its agent's messages do. */
 .channel__messages > .task-lines {
   width: auto;
-  margin-inline: var(--thread-indent, calc(var(--space-4) + var(--name-face) + var(--space-3))) var(--space-3);
+  margin-inline: var(--thread-indent, calc(var(--space-4) + var(--name-face) + var(--space-3))) var(--space-2);
 }
 .task-line {
   --line: 20px;
@@ -135,7 +135,7 @@ html:not([data-pointer]) .iw-chip:focus-visible {
   box-sizing: border-box;
   width: 100%;
   padding: var(--row-py) var(--space-3);
-  border-radius: inherit;
+  border-radius: var(--radius-btn);
   line-height: var(--line);
 }
 .task-line__head:hover {
@@ -159,13 +159,14 @@ html:not([data-pointer]) .task-line__head:focus-visible {
   min-width: 0;
   font-weight: 600;
 }
+/* Whole beside a long title, which gives way. */
 .task-line__who {
   display: flex;
   align-items: center;
-  flex: 0 1 auto;
+  flex: none;
   gap: var(--space-1);
   min-width: 0;
-  max-width: 30%;
+  max-width: 25%;
   height: var(--line);
   color: var(--muted);
 }
@@ -261,15 +262,13 @@ html:not([data-pointer]) .task-line__head:focus-visible {
 .task-line__time {
   margin-inline-start: auto;
 }
-/* On a phone the mark gives the title its room, and a closed line's state is its word without its mark. Opened, the title has the first line to itself, whole, and who has it
-   and how it stands go under it, the state on the edge it had. */
+/* On a phone the mark gives the title its room, and a closed line's state is its word without its mark. Opened, the
+   title has the first line to itself, whole, and who has it and how it stands go under it, the state on the edge it
+   had. */
 @container (max-width: 439px) {
   .task-line__mark,
   .task-line:not([data-open]) .task-line__state > * > :first-child:not(:last-child) {
     display: none;
-  }
-  .task-line__who {
-    flex: none;
   }
   .task-line__body {
     padding-inline-start: var(--space-3);
@@ -303,7 +302,8 @@ html:not([data-pointer]) .task-line__head:focus-visible {
     clip-path: inset(50%);
   }
 }
-/* The narrowest phone: the longest state would leave the title no words, so every line takes the opened one's two. */
+/* The narrowest phone: the longest state would leave the title no words, so every line takes the opened one's two. The
+   state ends on the chevron's edge there, always its word alone, or it would leave a short name one letter. */
 @container (max-width: 299px) {
   .task-line__head {
     flex-wrap: wrap;
@@ -319,7 +319,10 @@ html:not([data-pointer]) .task-line__head:focus-visible {
     flex: 1 1 0;
     max-width: none;
   }
-  .task-line__state {
-    margin-inline-end: calc(var(--space-4) + var(--space-2));
+  .task-line .task-line__head .task-line__state {
+    margin-inline-end: 0;
+  }
+  .task-line__state > * > :first-child:not(:last-child) {
+    display: none;
   }
 }

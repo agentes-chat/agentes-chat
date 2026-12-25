@@ -46,7 +46,7 @@ import {
 } from "@agenteschat/ui";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
-import { type ReactNode, useContext, useId, useState } from "react";
+import { type ReactNode, type RefObject, useContext, useEffect, useId, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useApi } from "@/api/context";
 import { AgentTalkLine } from "@/chat/AgentTalkLine";
@@ -64,60 +64,63 @@ import { useToast } from "@/lib/toast";
 import { useStreams } from "@/realtime/context";
 
 /** The line of a long work (ADR 0121) and its actions, the same under the anchor and on the card. */
-function useWorkLine(work: WorkView, inUpdatesThread = false) {
+const useWorkLine = (work: WorkView, inUpdatesThread?: boolean) => useWorkLineOf(work)(work, inUpdatesThread);
+
+/** `useWorkLine` for a task whose work may not have started: the line of `current`, once there is one. */
+function useWorkLineOf(current: WorkView | null) {
   const { t, i18n } = useTranslation();
   const { org, me } = useOrg();
   const dir = useDirectory(org.id);
   const api = useApi();
   const qc = useQueryClient();
   const toast = useToast();
-  const live = work.status === "live" || work.status === "queued";
   // A live work's minutes move every half minute.
-  const now = new Date(useNow(live, 30_000));
-  const agent = dir.agentById.get(work.agentId);
-  // As `mayStopRun` decides (who asked, the agent's owner, who manages it); the server has the last word, said in a
-  // toast.
-  const canStop =
-    managesAgent(agent) ||
-    (!!agent && ownsAgentAs(agent, me.user.id, dir.rolesOf(me.user.id))) ||
-    work.requestedByUserId === me.user.id;
+  const now = new Date(useNow(current?.status === "live" || current?.status === "queued", 30_000));
   const stop = useMutation({
     mutationFn: (runId: string) => api.agents.cancelRun(org.id, runId),
     onError: () => toast.show(t("work.stopFailed"), "error"),
-    onSettled: () => void qc.invalidateQueries({ queryKey: ["org", org.id, "channel", work.channelId] }),
+    onSettled: () => void qc.invalidateQueries({ queryKey: ["org", org.id, "channel", current?.channelId] }),
   });
-  const context = {
-    locale: i18n.language,
-    now,
-    meId: me.user.id,
-    agentName: agent?.name ?? t("channel.unknownAgent"),
-    nameOf: (id: string) => dir.memberById.get(id)?.name ?? null,
-    agentNameOf: (id: string) => dir.anyAgent(id)?.name,
-    canStop,
-    inUpdatesThread,
+  return (work: WorkView, inUpdatesThread = false) => {
+    const agent = dir.agentById.get(work.agentId);
+    // As `mayStopRun` decides (who asked, the agent's owner, who manages it); the server has the last word, said in a
+    // toast.
+    const canStop =
+      managesAgent(agent) ||
+      (!!agent && ownsAgentAs(agent, me.user.id, dir.rolesOf(me.user.id))) ||
+      work.requestedByUserId === me.user.id;
+    const context = {
+      locale: i18n.language,
+      now,
+      meId: me.user.id,
+      agentName: agent?.name ?? t("channel.unknownAgent"),
+      nameOf: (id: string) => dir.memberById.get(id)?.name ?? null,
+      agentNameOf: (id: string) => dir.anyAgent(id)?.name,
+      canStop,
+      inUpdatesThread,
+    };
+    const view = workLine(t, work, context);
+    /** How long it took, or since when it goes and at which step of its plan. A failure says why instead. */
+    const time = workIsOver(work)
+      ? work.status !== "failed" && view.text
+      : [
+          t("issues.work.started", { when: timeAgo(t, work.startedAt, now.getTime()) }),
+          work.planStep && t("work.handed.step", work.planStep),
+        ]
+          .filter(Boolean)
+          .map((fact) => upperFirst(fact as string, i18n.language))
+          .join(" · ");
+    const runId = view.stop?.runId;
+    const stopButton = runId && (
+      <StopTaskButton
+        label={t("work.stop")}
+        title={work.title}
+        stopping={stop.isPending}
+        onClick={() => stop.mutate(runId)}
+      />
+    );
+    return { view, handed: () => handedLine(t, work, context), stop, stopButton, time, t };
   };
-  const view = workLine(t, work, context);
-  const over = workIsOver(work);
-  /** How long it took, or since when it goes and at which step of its plan. A failure says why instead. */
-  const time = over
-    ? work.status !== "failed" && view.text
-    : [
-        t("issues.work.started", { when: timeAgo(t, work.startedAt, now.getTime()) }),
-        work.planStep && t("work.handed.step", work.planStep),
-      ]
-        .filter(Boolean)
-        .map((fact) => upperFirst(fact as string, i18n.language))
-        .join(" · ");
-  const runId = view.stop?.runId;
-  const stopButton = runId && (
-    <StopTaskButton
-      label={t("work.stop")}
-      title={work.title}
-      stopping={stop.isPending}
-      onClick={() => stop.mutate(runId)}
-    />
-  );
-  return { view, handed: () => handedLine(t, work, context), stop, stopButton, time, t };
 }
 
 /**
@@ -459,41 +462,49 @@ function TaskLineRow({
   const agent = useDirectory(org.id).anyAgent(agentId ?? "");
   const id = useId();
   const [open, setOpen] = useState(false);
+  const line = useRef<HTMLDivElement>(null);
+  const hold = useLineInView(line, open);
   return (
-    <div className="task-line" data-tone={tone} data-open={open || undefined} role="status">
-      <Disclosure
-        className="task-line__head"
-        controls={id}
-        open={open}
-        onOpenChange={setOpen}
-        summary={
-          <>
-            <Icon name="issues" size={14} className="task-line__mark" />
-            <span className="task-line__t">
-              {number && (
-                <>
-                  <span className="tabular">#{number}</span>{" "}
-                </>
-              )}
-              <bdi>{title}</bdi>
-            </span>
-            {agent && (
-              <span className="task-line__who">
-                <AgentAvatar agentId={agent.id} name={agent.name} state="idle" size="xs" />
-                <span className="task-line__name">{agent.name}</span>
+    <div className="task-line" data-open={open || undefined} ref={line}>
+      {/* Only the line itself is told as it changes: what it holds has minutes that move. */}
+      <div role="status">
+        <Disclosure
+          className="task-line__head"
+          controls={id}
+          open={open}
+          onOpenChange={(next) => {
+            hold();
+            setOpen(next);
+          }}
+          summary={
+            <>
+              <Icon name="issues" size={14} className="task-line__mark" />
+              <span className="task-line__t">
+                {number && (
+                  <>
+                    <span className="tabular">#{number}</span>{" "}
+                  </>
+                )}
+                <bdi>{title}</bdi>
               </span>
-            )}
-            <span className="task-line__state">
-              <Chip
-                tone={asks ? "waiting" : undefined}
-                {...(tone === "working" ? { lead: <Spinner size={14} /> } : { icon: icon ?? TONE_ICON[tone] })}
-              >
-                {state}
-              </Chip>
-            </span>
-          </>
-        }
-      />
+              {agent && (
+                <span className="task-line__who">
+                  <AgentAvatar agentId={agent.id} name={agent.name} state="idle" size="xs" />
+                  <span className="task-line__name">{agent.name}</span>
+                </span>
+              )}
+              <span className="task-line__state">
+                <Chip
+                  tone={asks ? "waiting" : undefined}
+                  {...(tone === "working" ? { lead: <Spinner size={14} /> } : { icon: icon ?? TONE_ICON[tone] })}
+                >
+                  {state}
+                </Chip>
+              </span>
+            </>
+          }
+        />
+      </div>
       <Fold id={id} open={open}>
         <div className="task-line__body">
           {children}
@@ -509,6 +520,31 @@ function TaskLineRow({
   );
 }
 
+/**
+ * A line stays where it was pressed while it opens or closes, and goes up only by what it holds that would end under
+ * the conversation's foot. Returns what to call as it is pressed.
+ */
+function useLineInView(line: RefObject<HTMLElement | null>, open: boolean) {
+  const actions = useChannelActions();
+  const pressed = useRef(false);
+  useEffect(() => {
+    if (!pressed.current) return;
+    pressed.current = false;
+    let frame = 0;
+    const keep = () => {
+      if (open) line.current?.scrollIntoView?.({ block: "nearest" });
+      if (line.current?.querySelector(".fold")?.getAnimations?.().length) frame = requestAnimationFrame(keep);
+      else actions?.followAgain?.();
+    };
+    keep();
+    return () => cancelAnimationFrame(frame);
+  }, [line, open, actions]);
+  return () => {
+    pressed.current = true;
+    actions?.letGo?.();
+  };
+}
+
 /** What a line opens for the rest: the conversation, the result, the question. */
 function WayIn({ onClick, children }: { onClick: () => void; children: ReactNode }) {
   return (
@@ -518,7 +554,10 @@ function WayIn({ onClick, children }: { onClick: () => void; children: ReactNode
   );
 }
 
-/** A task an agent took or was handed, live from the task itself, to its end. */
+/**
+ * A task an agent took or was handed, live from the task itself, to its end. Its work starting changes the line it has,
+ * open or not: one component for both.
+ */
 export function TaskLine({
   issueId,
   number,
@@ -530,29 +569,27 @@ export function TaskLine({
   title: string;
   agentId: string | null;
 }) {
-  const { t } = useTranslation();
-  const { org } = useOrg();
-  const issue = useIssue(org.id, number);
-  const live = issue.data?.id === issueId ? issue.data : null;
-  if (live?.backgroundWork) return <TrackedTaskLine issue={live} work={live.backgroundWork} agentId={agentId} />;
-  const status = live?.status ?? "in_progress";
-  return (
-    <TaskLineRow
-      number={number}
-      title={live?.title ?? title}
-      agentId={agentId}
-      tone="queued"
-      icon={STATUS_ICON[status]}
-      state={t(`issues.status.${status}`)}
-      way={<OpenTask number={number} label={t("work.openConversation")} />}
-    />
-  );
-}
-
-function TrackedTaskLine({ issue, work, agentId }: { issue: Issue; work: WorkView; agentId: string | null }) {
-  const { i18n } = useTranslation();
-  const { me } = useOrg();
-  const { view, handed, stopButton, time, t } = useWorkLine(work);
+  const { t, i18n } = useTranslation();
+  const { org, me } = useOrg();
+  const read = useIssue(org.id, number);
+  const issue = read.data?.id === issueId ? read.data : null;
+  const work = issue?.backgroundWork ?? null;
+  const lineOf = useWorkLineOf(work);
+  if (!issue || !work) {
+    const status = issue?.status ?? "in_progress";
+    return (
+      <TaskLineRow
+        number={number}
+        title={issue?.title ?? title}
+        agentId={agentId}
+        tone="queued"
+        icon={STATUS_ICON[status]}
+        state={t(`issues.status.${status}`)}
+        way={<OpenTask number={number} label={t("work.openConversation")} />}
+      />
+    );
+  }
+  const { view, handed, stopButton, time } = lineOf(work);
   const state = handed();
   const over = workIsOver(work);
   const said = over ? resultSaid(work) : work.lastUpdate;
@@ -564,7 +601,7 @@ function TrackedTaskLine({ issue, work, agentId }: { issue: Issue; work: WorkVie
   const at = view.result ? view.result.messageId : elsewhere ? messageId : pending;
   return (
     <TaskLineRow
-      number={issue.number}
+      number={number}
       title={issue.title}
       agentId={agentId}
       tone={state.tone}
@@ -572,7 +609,7 @@ function TrackedTaskLine({ issue, work, agentId }: { issue: Issue; work: WorkVie
       state={upperFirst(state.state, i18n.language)}
       way={
         <OpenTask
-          number={issue.number}
+          number={number}
           elsewhere={elsewhere}
           at={at ?? undefined}
           label={view.result?.label ?? t("work.openConversation")}
@@ -623,17 +660,17 @@ function OpenTask({
 }
 
 /**
- * Under the reply of an agent that started one of its routines (`meta.routineRuns`): each run's card, the same as its
- * own long work's. The routine works in its own room (ADR 0053 §4), so this card is all the conversation sees of it
- * until it reports: the routine's name, its state and time, Stop for who manages
- * the routine, then how it ended and "See the result".
+ * Under the reply of an agent that started one of its routines (`meta.routineRuns`): each run's line, the same as its
+ * own long work's. The routine works in its own room (ADR 0053 §4), so this line is all the conversation sees of it
+ * until it reports: the routine's name, its state and time, Stop for who manages the routine, then how it ended and
+ * "See the result".
  */
 export function RoutineRunLines({ message }: { message: Message }) {
   const runs = routineRunsOf(message.meta);
-  return runs.map((ref) => <RoutineRunCard key={ref.runId} routineRef={ref} channelId={message.channelId} />);
+  return runs.map((ref) => <RoutineRunLine key={ref.runId} routineRef={ref} channelId={message.channelId} />);
 }
 
-function RoutineRunCard({ routineRef, channelId }: { routineRef: RoutineRunRef; channelId: string }) {
+function RoutineRunLine({ routineRef, channelId }: { routineRef: RoutineRunRef; channelId: string }) {
   const { t, i18n } = useTranslation();
   const { org } = useOrg();
   const dir = useDirectory(org.id);
@@ -649,6 +686,15 @@ function RoutineRunCard({ routineRef, channelId }: { routineRef: RoutineRunRef; 
   const now = useNow(atWork, 30_000);
   if (!routine || !run) return null;
   const line = routineRunLine(t, run, now, (id) => dir.memberById.get(id)?.name ?? null);
+  // A length of time alone doesn't say of what, so it is said as a task's is.
+  const [took] = line.facts;
+  const time = !took
+    ? null
+    : line.atWork
+      ? upperFirst(t("issues.work.started", { when: timeAgo(t, run.at, now) }), i18n.language)
+      : run.status === "reported"
+        ? t("work.line.done", { duration: took })
+        : line.facts.join(" · ");
   const result = line.result;
   const seeResult = () => {
     if (!result) return;
@@ -681,7 +727,8 @@ function RoutineRunCard({ routineRef, channelId }: { routineRef: RoutineRunRef; 
           tone={line.tone}
           title={t("channel.routineTag", { name: routine.name })}
           state={upperFirst(line.state, i18n.language)}
-          time={line.facts.join(" · ")}
+          asks={run.status === "waiting" && Boolean(run.approvalId)}
+          time={time}
           way={
             result ? (
               <WayIn onClick={seeResult}>{t("work.result")}</WayIn>

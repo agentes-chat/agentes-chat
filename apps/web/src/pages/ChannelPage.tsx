@@ -3390,6 +3390,12 @@ function ChannelView({
       if (stick.current && Date.now() >= autoScrollUntil.current) follow();
     },
     letGo,
+    followAgain: () => {
+      if (scroller.current && !gap && !holdingRef.current && nearBottom(scroller.current, 2)) {
+        stick.current = true;
+        movedByPerson.current = false;
+      }
+    },
     channelAgents,
     channelName: channel.name,
     // Reply in place inside a thread and on a work card or report. Opening a separate thread is explicit.
@@ -3455,6 +3461,7 @@ function ChannelView({
       fillComposer: (text) => now().fillComposer(text),
       followBottom: () => now().followBottom(),
       letGo: () => now().letGo(),
+      followAgain: () => now().followAgain?.(),
       channelAgents,
       channelName: channel.name,
       reply: replies ? (message, mode) => now().reply(message, mode) : undefined,
