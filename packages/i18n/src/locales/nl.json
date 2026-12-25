@@ -2760,6 +2760,8 @@
     "restore": "Terugzetten",
     "restoreAction": "{{name}} terugzetten",
     "restored": "{{name}} is terug in het team.",
+    "restoredMany_one": "{{count}} agent is terug in het team.",
+    "restoredMany_other": "{{count}} agenten zijn terug in het team.",
     "emptyTitle": "Stel je team van agents samen",
     "empty": "Elke agent heeft een rol en werkt samen met mensen, in dezelfde kanalen.",
     "emptyViewerTitle": "Je team van agents verschijnt hier",
@@ -10698,6 +10700,28 @@
     "openInChat": "Openen in het gesprek",
     "stop": "Stoppen",
     "stoppedToast": "Run gestopt.",
+    "stopTitle": "“{{title}}” stoppen?",
+    "stopTitleUnnamed": "De run van deze routine stoppen?",
+    "pauseRunningTitle": "“{{title}}” pauzeren?",
+    "pauseRunningBody": "De lopende run stopt ook en kan niet worden hervat.",
+    "stopBody": "{{name}} stopt nu. Deze run kan niet worden hervat.",
+    "bulk": {
+      "deleteTitle_one": "{{count}} routine verwijderen?",
+      "deleteTitle_other": "{{count}} routines verwijderen?",
+      "deleteBody": "Ze stoppen met draaien en verdwijnen uit de lijst. Eerdere runs blijven in de geschiedenis.",
+      "pauseTitle_one": "{{count}} routine pauzeren?",
+      "pauseTitle_other": "{{count}} routines pauzeren?",
+      "runsStop": "Lopende runs stoppen ook en kunnen niet worden hervat.",
+      "paused_one": "{{count}} routine gepauzeerd.",
+      "paused_other": "{{count}} routines gepauzeerd.",
+      "resumed_one": "{{count}} routine hervat.",
+      "resumed_other": "{{count}} routines hervat.",
+      "deleted_one": "{{count}} routine verwijderd.",
+      "deleted_other": "{{count}} routines verwijderd.",
+      "failed_one": "{{count}} routine is niet veranderd.",
+      "failed_other": "{{count}} routines zijn niet veranderd.",
+      "runsStopped": "Lopende runs zijn ook gestopt."
+    },
     "usagePause": {
       "line": "Hij gaat vanzelf verder als de limiet opnieuw begint. Er wordt niets in het gesprek gepost.",
       "lineLimit": "Hij draait vanzelf als de limiet opnieuw begint. Er wordt niets in het gesprek gepost.",
@@ -14276,6 +14300,7 @@
     "audienceRoles": "Rollen",
     "audienceRoleDetail": "Rol",
     "audienceAgentDetail": "Agent",
+    "audienceWriter": "Heeft de meeste van deze pagina's geschreven",
     "audiencePeople": "Mensen",
     "audienceSaved": "Toegang bijgewerkt.",
     "audienceOpened": "Iedereen kan hem zien en bewerken.",
@@ -21317,6 +21342,7 @@
       "label": "Tokens per dag en per model",
       "byAccount": "Tokens per dag en per account",
       "byAgent": "Tokens per dag en per agent",
+      "byDepartment": "Tokens per dag en per afdeling",
       "today": "vandaag",
       "soFar": "tot nu toe"
     },
@@ -21357,9 +21383,7 @@
       "night": "Middernacht tot 7 uur",
       "each": "Per antwoord",
       "tokens": "{{n}} tokens",
-      "price": "API-prijs",
-      "billed": "Kosten via de API",
-      "keys": "{{billed}} betaald via de sleutel"
+      "billed": "Betaald via de sleutel"
     },
     "when": {
       "title": "Wanneer het team werkt",
@@ -21441,7 +21465,6 @@
     },
     "title": "Gebruik per persoon",
     "about": "Je ziet hoeveel iedereen gebruikt en met welke agents. Wat er in privégesprekken staat, verschijnt hier nooit.",
-    "plansAbout": "Het abonnement is al betaald. Dit bedrag vergelijkt alleen het gebruik tussen personen.",
     "sub_one": "{{month}} · {{count}} persoon · {{amount}} aan AI",
     "sub_other": "{{month}} · {{count}} personen · {{amount}} aan AI",
     "subPlans_one": "{{month}} · {{count}} persoon · {{amount}}",
@@ -21488,6 +21511,8 @@
     "meter": {
       "of": "van {{limit}}",
       "noLimit": "· zonder limiet",
+      "ofLimit": "<b>{{percent}}</b> van de limiet",
+      "ofTotal": "<b>{{percent}}</b> van het totaal",
       "estimate": "≈ {{amount}} tegen API-prijzen",
       "approx": "≈ {{amount}}"
     },
@@ -21553,8 +21578,7 @@
       "noLimit": "Je hebt deze maand geen gebruikslimiet",
       "renews": "Hij wordt vernieuwd op {{date}}.",
       "near": "Bijna aan de limiet, vraag een admin om meer.",
-      "recent": "Wat je onlangs deed",
-      "ofLimit": "{{percent}}% van de limiet"
+      "recent": "Wat je onlangs deed"
     },
     "card": {
       "title": "Je hebt je gebruikslimiet voor deze maand bereikt",

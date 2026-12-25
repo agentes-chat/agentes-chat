@@ -2930,6 +2930,8 @@ export const ptBR = {
     restoreAction_female: "Restaurar a {{name}}",
     restored: "O {{name}} voltou para o time.",
     restored_female: "A {{name}} voltou para o time.",
+    restoredMany_one: "{{count}} agente voltou para o time.",
+    restoredMany_other: "{{count}} agentes voltaram para o time.",
     emptyTitle: "Monte seu time de agentes",
     empty: "Cada agente tem uma função e trabalha junto com as pessoas, nos mesmos canais.",
     emptyViewerTitle: "Seu time de agentes aparece aqui",
@@ -11465,6 +11467,29 @@ export const ptBR = {
     openInChat: "Abrir na conversa",
     stop: "Parar",
     stoppedToast: "Execução parada.",
+    stopTitle: "Parar “{{title}}”?",
+    stopTitleUnnamed: "Parar a execução desta rotina?",
+    pauseRunningTitle: "Pausar “{{title}}”?",
+    pauseRunningBody: "A execução em andamento também para, e não pode ser continuada.",
+    stopBody: "O {{name}} para agora. Esta execução não pode ser continuada.",
+    stopBody_female: "A {{name}} para agora. Esta execução não pode ser continuada.",
+    bulk: {
+      deleteTitle_one: "Apagar {{count}} rotina?",
+      deleteTitle_other: "Apagar {{count}} rotinas?",
+      deleteBody: "Elas param de rodar e saem da lista. As execuções passadas continuam no histórico.",
+      pauseTitle_one: "Pausar {{count}} rotina?",
+      pauseTitle_other: "Pausar {{count}} rotinas?",
+      runsStop: "As execuções em andamento também param e não podem ser continuadas.",
+      paused_one: "{{count}} rotina pausada.",
+      paused_other: "{{count}} rotinas pausadas.",
+      resumed_one: "{{count}} rotina retomada.",
+      resumed_other: "{{count}} rotinas retomadas.",
+      deleted_one: "{{count}} rotina apagada.",
+      deleted_other: "{{count}} rotinas apagadas.",
+      failed_one: "{{count}} rotina não mudou.",
+      failed_other: "{{count}} rotinas não mudaram.",
+      runsStopped: "As execuções em andamento também pararam.",
+    },
     /** A run paused near its plan's or budget's limit (state `usage_paused`). */
     usagePause: {
       line: "Retoma sozinha quando o limite renovar. Nada é postado na conversa.",
@@ -15212,6 +15237,7 @@ export const ptBR = {
     audienceRoles: "Cargos",
     audienceRoleDetail: "Cargo",
     audienceAgentDetail: "Agente",
+    audienceWriter: "Escreveu a maioria destas páginas",
     audiencePeople: "Pessoas",
     audienceSaved: "Acesso atualizado.",
     audienceOpened: "Todos podem ver e editar.",
@@ -22250,6 +22276,7 @@ export const ptBR = {
       label: "Tokens por dia e por modelo",
       byAccount: "Tokens por dia e por conta",
       byAgent: "Tokens por dia e por agente",
+      byDepartment: "Tokens por dia e por setor",
       today: "hoje",
       soFar: "até agora",
     },
@@ -22293,10 +22320,8 @@ export const ptBR = {
       night: "Da meia-noite às 7h",
       each: "Por resposta",
       tokens: "{{n}} tokens",
-      price: "Preço na API",
-      billed: "Cobrado na API",
-      /** Beside the price: what the API keys charged of it. */
-      keys: "{{billed}} pagos pela chave",
+      /** What the API keys charged: plans have no amount. */
+      billed: "Pago pela chave",
     },
     /** The week by hour. */
     when: {
@@ -22374,7 +22399,6 @@ export const ptBR = {
     view: { usage: "Uso", limits: "Limites" },
     title: "Uso por pessoa",
     about: "Você vê quanto cada pessoa usa e com quais agentes. O conteúdo das conversas privadas não aparece aqui.",
-    plansAbout: "O plano já está pago. Este valor só compara o uso entre pessoas.",
     sub_one: "{{month}} · {{count}} pessoa · {{amount}} de IA",
     sub_other: "{{month}} · {{count}} pessoas · {{amount}} de IA",
     subPlans_one: "{{month}} · {{count}} pessoa · {{amount}}",
@@ -22412,6 +22436,9 @@ export const ptBR = {
     meter: {
       of: "de {{limit}}",
       noLimit: "· sem limite",
+      /** Someone who used a plan, which has no amount: their part of their monthly limit, else of everyone's use. */
+      ofLimit: "<b>{{percent}}</b> do limite",
+      ofTotal: "<b>{{percent}}</b> do total",
       estimate: "≈ {{amount}} pelo preço da API",
       approx: "≈ {{amount}}",
     },
@@ -22476,7 +22503,6 @@ export const ptBR = {
       renews: "Renova em {{date}}.",
       near: "Perto do limite, peça mais a um admin.",
       recent: "O que você fez recentemente",
-      ofLimit: "{{percent}}% do limite",
     },
     card: {
       title: "Você chegou ao seu limite de uso deste mês",

@@ -2849,6 +2849,9 @@
     "restore": "Ripristina",
     "restoreAction": "Ripristina {{name}}",
     "restored": "{{name}} è di nuovo nel team.",
+    "restoredMany_one": "{{count}} agente è di nuovo nel team.",
+    "restoredMany_many": "{{count}} agenti sono di nuovo nel team.",
+    "restoredMany_other": "{{count}} agenti sono di nuovo nel team.",
     "emptyTitle": "Crea il tuo team di agenti",
     "empty": "Ogni agente ha un ruolo e lavora insieme alle persone, negli stessi canali.",
     "emptyViewerTitle": "Il tuo team di agenti compare qui",
@@ -11024,6 +11027,34 @@
     "openInChat": "Apri nella conversazione",
     "stop": "Ferma",
     "stoppedToast": "Esecuzione fermata.",
+    "stopTitle": "Fermare “{{title}}”?",
+    "stopTitleUnnamed": "Fermare l'esecuzione di questa routine?",
+    "pauseRunningTitle": "Mettere in pausa “{{title}}”?",
+    "pauseRunningBody": "Anche l’esecuzione in corso si ferma e non può essere ripresa.",
+    "stopBody": "{{name}} si ferma subito. Questa esecuzione non può essere ripresa.",
+    "bulk": {
+      "deleteTitle_one": "Eliminare {{count}} routine?",
+      "deleteTitle_many": "Eliminare {{count}} routine?",
+      "deleteTitle_other": "Eliminare {{count}} routine?",
+      "deleteBody": "Smettono di essere eseguite ed escono dall'elenco. Le esecuzioni passate restano nella cronologia.",
+      "pauseTitle_one": "Mettere in pausa {{count}} routine?",
+      "pauseTitle_many": "Mettere in pausa {{count}} routine?",
+      "pauseTitle_other": "Mettere in pausa {{count}} routine?",
+      "runsStop": "Anche le esecuzioni in corso si fermano e non possono essere riprese.",
+      "paused_one": "{{count}} routine messa in pausa.",
+      "paused_many": "{{count}} routine messe in pausa.",
+      "paused_other": "{{count}} routine messe in pausa.",
+      "resumed_one": "{{count}} routine ripresa.",
+      "resumed_many": "{{count}} routine riprese.",
+      "resumed_other": "{{count}} routine riprese.",
+      "deleted_one": "{{count}} routine eliminata.",
+      "deleted_many": "{{count}} routine eliminate.",
+      "deleted_other": "{{count}} routine eliminate.",
+      "failed_one": "{{count}} routine non è cambiata.",
+      "failed_many": "{{count}} routine non sono cambiate.",
+      "failed_other": "{{count}} routine non sono cambiate.",
+      "runsStopped": "Anche le esecuzioni in corso si sono fermate."
+    },
     "usagePause": {
       "line": "Riprende da sola quando il limite si rinnova. Nella conversazione non viene pubblicato nulla.",
       "lineLimit": "Parte da sola quando il limite si rinnova. Nella conversazione non viene pubblicato nulla.",
@@ -14745,6 +14776,7 @@
     "audienceRoles": "Ruoli",
     "audienceRoleDetail": "Ruolo",
     "audienceAgentDetail": "Agente",
+    "audienceWriter": "Autore di oltre metà di queste pagine",
     "audiencePeople": "Persone",
     "audienceSaved": "Accesso aggiornato.",
     "audienceOpened": "Tutti possono vederla e modificarla.",
@@ -21929,6 +21961,7 @@
       "label": "Token per giorno e per modello",
       "byAccount": "Token per giorno e per account",
       "byAgent": "Token per giorno e per agente",
+      "byDepartment": "Token per giorno e per reparto",
       "today": "oggi",
       "soFar": "finora"
     },
@@ -21971,9 +22004,7 @@
       "night": "Da mezzanotte alle 7",
       "each": "Per risposta",
       "tokens": "{{n}} token",
-      "price": "Prezzo API",
-      "billed": "Addebitato dall'API",
-      "keys": "{{billed}} pagati con la chiave"
+      "billed": "Pagato con la chiave"
     },
     "when": {
       "title": "Quando lavora il team",
@@ -22057,7 +22088,6 @@
     },
     "title": "Utilizzo per persona",
     "about": "Vedi quanto usa ogni persona e con quali agenti. Il contenuto delle conversazioni private non compare mai qui.",
-    "plansAbout": "Il piano è già pagato. Questo importo serve solo a confrontare l'utilizzo tra le persone.",
     "sub_one": "{{month}} · {{count}} persona · {{amount}} di IA",
     "sub_many": "{{month}} · {{count}} persone · {{amount}} di IA",
     "sub_other": "{{month}} · {{count}} persone · {{amount}} di IA",
@@ -22106,6 +22136,8 @@
     "meter": {
       "of": "su {{limit}}",
       "noLimit": "· senza limite",
+      "ofLimit": "<b>{{percent}}</b> del limite",
+      "ofTotal": "<b>{{percent}}</b> del totale",
       "estimate": "≈ {{amount}} a prezzo API",
       "approx": "≈ {{amount}}"
     },
@@ -22172,8 +22204,7 @@
       "noLimit": "Non hai un limite di utilizzo questo mese",
       "renews": "Si rinnova il {{date}}.",
       "near": "Vicino al limite, chiedi di più a un admin.",
-      "recent": "Cosa hai fatto di recente",
-      "ofLimit": "{{percent}}% del limite"
+      "recent": "Cosa hai fatto di recente"
     },
     "card": {
       "title": "Hai raggiunto il tuo limite di utilizzo di questo mese",

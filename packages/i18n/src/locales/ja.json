@@ -2671,6 +2671,7 @@
     "restore": "元に戻す",
     "restoreAction": "{{name}}を元に戻す",
     "restored": "{{name}}がチームに戻りました。",
+    "restoredMany_other": "{{count}} 体のエージェントがチームに戻りました。",
     "emptyTitle": "エージェントのチームを作りましょう",
     "empty": "エージェントはそれぞれ役割を持ち、同じチャンネルで人と一緒に働きます。",
     "emptyViewerTitle": "エージェントのチームはここに表示されます",
@@ -10276,6 +10277,22 @@
     "openInChat": "会話で開く",
     "stop": "停止",
     "stoppedToast": "実行を停止しました。",
+    "stopTitle": "「{{title}}」を停止しますか？",
+    "stopTitleUnnamed": "このルーティンの実行を停止しますか？",
+    "pauseRunningTitle": "「{{title}}」を一時停止しますか？",
+    "pauseRunningBody": "実行中の処理も停止し、続きから再開できません。",
+    "stopBody": "{{name}}はすぐに止まります。この実行は続きから再開できません。",
+    "bulk": {
+      "deleteTitle_other": "ルーティン{{count}}件を削除しますか？",
+      "deleteBody": "実行が止まり、リストから消えます。過去の実行は履歴に残ります。",
+      "pauseTitle_other": "ルーティン{{count}}件を一時停止しますか？",
+      "runsStop": "実行中の処理も停止し、続きから再開できません。",
+      "paused_other": "ルーティン{{count}}件を一時停止しました。",
+      "resumed_other": "ルーティン{{count}}件を再開しました。",
+      "deleted_other": "ルーティン{{count}}件を削除しました。",
+      "failed_other": "ルーティン{{count}}件は変更されませんでした。",
+      "runsStopped": "実行中の処理も停止しました。"
+    },
     "usagePause": {
       "line": "上限がリセットされると自動で再開します。会話には何も投稿されません。",
       "lineLimit": "上限がリセットされると自動で実行します。会話には何も投稿されません。",
@@ -13655,6 +13672,7 @@
     "audienceRoles": "ロール",
     "audienceRoleDetail": "ロール",
     "audienceAgentDetail": "エージェント",
+    "audienceWriter": "これらのページの大半を作成",
     "audiencePeople": "人",
     "audienceSaved": "アクセスを更新しました。",
     "audienceOpened": "全員が閲覧・編集できます。",
@@ -20540,6 +20558,7 @@
       "label": "日別・モデル別のトークン",
       "byAccount": "日別・アカウント別のトークン",
       "byAgent": "日別・エージェント別のトークン",
+      "byDepartment": "日別・部署別のトークン",
       "today": "今日",
       "soFar": "これまで"
     },
@@ -20578,9 +20597,7 @@
       "night": "0時から7時まで",
       "each": "1返答あたり",
       "tokens": "{{n}}トークン",
-      "price": "API価格",
-      "billed": "APIの請求額",
-      "keys": "うち{{billed}}はキーでの支払い"
+      "billed": "キーでの支払い"
     },
     "when": {
       "title": "チームが働く時間",
@@ -20660,7 +20677,6 @@
     },
     "title": "メンバー別の利用",
     "about": "各メンバーがどれだけ、どのエージェントで使っているかを確認できます。プライベートな会話の内容はここに表示されません。",
-    "plansAbout": "プランは支払い済みです。この金額はメンバー間の利用を比べるためだけのものです。",
     "sub_other": "{{month}} · {{count}}人 · AIに{{amount}}",
     "subPlans_other": "{{month}} · {{count}}人 · {{amount}}",
     "periodLabel": "期間",
@@ -20705,6 +20721,8 @@
     "meter": {
       "of": "/ {{limit}}",
       "noLimit": "· 上限なし",
+      "ofLimit": "上限の<b>{{percent}}</b>",
+      "ofTotal": "全体の<b>{{percent}}</b>",
       "estimate": "API料金で≈ {{amount}}",
       "approx": "≈ {{amount}}"
     },
@@ -20769,8 +20787,7 @@
       "noLimit": "今月は利用上限がありません",
       "renews": "{{date}}に更新されます。",
       "near": "上限が近いので、管理者に追加を依頼してください。",
-      "recent": "最近の作業",
-      "ofLimit": "上限の{{percent}}%"
+      "recent": "最近の作業"
     },
     "card": {
       "title": "今月の利用上限に達しました",
