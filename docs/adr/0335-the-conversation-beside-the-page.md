@@ -107,6 +107,9 @@ a call. The browser runs it all by itself: a round trip per call, not per click.
   with the page as it is then. A button that a row doesn't have is left out, and the ones beside it are done.
 - **`set` says the end.** `set NAME = on` leaves alone what is on already. A switch that stays as it was after its click
   is clicked once more, and told if it still does.
+- **What a hand does.** `drag NAME to NAME` moves what the page moves by hand, each of them a control, one of its edges
+  or a point of the agent's last picture. `select text` marks the page's own words, for what works on marked words. A
+  button that is drawn only under the pointer is used like any other, further down a list too.
 - **A name is enough.** When no control has the name a line gives, or several do, the calibrated judge picks the one it
   means from the page's own list, as it does for `browser_do` (ADR 0054). It gets the names of controls, never what a
   field holds, and the address without its query. Not sure, the line fails as it would have.
@@ -123,6 +126,9 @@ count up, as the steps of a drum machine or the days of a month, take one line t
 of a few buttons, the one that is on says what the others are, and the group is set as a list is. Two controls of one
 name are told apart by the words they stand by, or by the button that opened their panel (`Mute @ Bass`). Those hold
 when the page draws itself again.
+
+A turn that ends with a reply made only of lines for the browser did nothing: agents that write a call as a message are
+sent back once to make it, and the lines are never posted.
 
 With several browsers paired, work goes to the one the request was sent from, whose tab it is about, else to the only
 one online. The agent chooses only when neither says.
@@ -164,7 +170,8 @@ models refuse it.
 
 A turn that doesn't think has nowhere to work things out but in what it writes. The model's safeguards have taken a long
 working-out for a request for its reasoning, and stopped the turn. The runner then sends that same turn once more, whole
-and thinking. Stopped again, the run ends and says that the model refused.
+and thinking a little (effort `low`): at the agent's own level such a turn thought for minutes. Stopped again, the run
+ends and says that the model refused.
 
 It also checks its work in writing as it closes, mostly in paragraphs ahead of the one for the person. The judge says of
 each, but never of the last, whether it is a note to itself (at 0.8, within 800 ms). The notes go to the run's trail and
@@ -199,6 +206,40 @@ steps keeps its place for a moment, so two that need one place work in it by tur
 and what it shows, is learned from what each click did. Most clicks take nothing from anybody and wait for nobody. A
 control the page drew again is the same one if it is alike in everything but its id. A field that holds other words than
 the agent saw is not written over: it is told, once.
+
+In an editor of pictures, videos or slides, where an agent is means more than a tab:
+
+- What it selected, and the panel that says how that is set, are its own. A thing its click added is where it is from
+  then on. A panel that comes late is waited for, and one that a colleague turned is turned back for any control in it.
+- What says how the selected thing is set is told apart from what is one for everybody, as a playhead or a search is, by
+  what clicks on other things did to it. Nobody waits for one of those. An agent that needs it for its next step sets it
+  again when a colleague moved it in between.
+- An open menu is its agent's: a click that would close it waits for the choice, 6 seconds at most.
+- Turns are fair. Whoever has waited longer goes first, one that has had its turn gives way between two things, and what
+  was got back for a step stays until that step is made.
+
+#### A text that several write in
+
+`set` holds all of a field, so in a text of several it would take away what the others wrote. `add NAME = WORDS` puts
+words at its end, and `replace "OLD WORDS" = NEW` changes just those where they stand, also while the editor draws
+itself again. A `set` over a colleague's words is refused once, with what the text holds now. Nothing is written before
+the caret is seen to be in its place, and words that aren't in the text are answered with the nearest that are. A page
+that keeps its text in its own address, as editors of music and of diagrams do, stays the same page however that grows.
+
+#### A grid that the page draws
+
+A piano roll, a board or a set of pads drawn on a canvas has no controls to name. Where its pixels show lines at even
+steps both ways, six cells or more each way, a cell is called by its column and its row, in the lists any control takes:
+`set {1,5,9},3 @ Piano roll = on`. Which cells hold something is read off the pixels too, so `on` and `off` say the end
+there as well, the answer lists those that are on, and the panel says the column and the row an agent is at.
+
+Several agents share one drawing cell by cell. A cell that a colleague filled since an agent looked is not emptied by
+it. Once it looked it can be, though not in the turn in which that colleague came to want it: it takes one more call to
+say that it is meant.
+
+A canvas drawn with WebGL, or with pictures of another site on it, can't be read, and is worked by points of a picture.
+Agents aren't kept apart in a drawing whose clicks change other controls of the page. A chart with lines both ways is
+told as a grid too.
 
 #### They know of each other
 
@@ -245,6 +286,13 @@ outside the page checks. Notices reach the person as the workspace's own do.
 So the extension does not read a page's earlier console errors, and controls that accept only a physical input still
 need the person.
 
+### 9. Outside the panel
+
+A request with no page beside it runs as it did: the same prompt, the same tools, the same rule for who may do what and
+for what asks a person. Two things change everywhere. Agents that one message calls to the same computer start together:
+one that came to its gate at the same moment as another could wait 10 seconds there with nobody in front of it. And a
+reply that the model's own safeguards stopped says that the model refused, and no longer that the program failed.
+
 ## Consequences
 
 - A stolen browser credential now reads the DMs with this browser's agents, where before it could only act on offers.
@@ -254,5 +302,7 @@ need the person.
 - Agents in one tab can still undo each other's work, as people in one document can. Their pieces, and what each answer
   says about the others, keep them apart.
 - One request to five agents costs five turns, and a few questions to the judge.
+- What acts on a page runs in the page itself and not in the frames of other sites inside it: an editor that a site
+  only embeds is out of reach.
 - Without Jev there are no first moves, no division of the request and no names by meaning: each agent takes a piece as
   it starts, and its first line comes when its model writes it.
