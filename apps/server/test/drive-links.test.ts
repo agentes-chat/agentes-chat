@@ -516,6 +516,27 @@ test("the operator ends one link: dead at every address, no other for its file, 
   for (const url of [link.short, link.api, `${link.api}/view`, `${link.api}/file.png`])
     expect((await t.app.request(url)).status).toBe(404);
   expect((await t.app.request(other.short)).status).toBe(200);
+  // Nothing tells it from a link that never was: no page, no program's answer, no report of it.
+  const heard = async (named: string) => {
+    const page = { "sec-fetch-mode": "navigate", "sec-fetch-dest": "document", accept: "text/html,*/*" };
+    const reported = {
+      method: "POST",
+      headers: { origin: PUBLIC_HOST, "content-type": "application/json" },
+      body: JSON.stringify({ link: `${PUBLIC_HOST}/s/${named}`, reason: "other" }),
+    };
+    const answers: unknown[] = [];
+    for (const [address, init] of [
+      [`/s/${named}`, {}],
+      [`/s/${named}`, { headers: page }],
+      [`/api/public-drive/${named}/view`, { headers: page }],
+      ["/report", reported],
+    ] as const) {
+      const res = await t.app.request(`${PUBLIC_HOST}${address}`, init);
+      answers.push([res.status, [...res.headers], await res.text()]);
+    }
+    return answers;
+  };
+  expect(await heard(code)).toEqual(await heard("x".repeat(22)));
   const said = await review({ artifactId });
   expect(said).toMatchObject({ link: null, ended: { reason: REASON } });
   setRestrictionNotices("https://app.agentes.chat");
