@@ -25,6 +25,7 @@ import {
   msgContents,
   odfText,
   pptText,
+  REST_UNREAD,
   rtfText,
 } from "./document-text";
 import { ValidationError } from "./errors";
@@ -818,6 +819,13 @@ export function xlsxText(
     .join("\n\n");
 }
 
+/** A document's text without what is said to an AI, in English, of the parts left out: an ellipsis in its place. */
+const withoutOurWords = (text: string) =>
+  text
+    .replaceAll(PART_UNREAD, "…")
+    .replaceAll(REST_UNREAD, "…")
+    .replace(/^\[(?:Only the first \d+ rows are shown|\d+ more sheets, not shown)\.\]$/gm, "…");
+
 /** What a file the apps don't draw themselves holds, as a person is shown it (`readForPerson`). */
 export interface PersonFile {
   /** An email: its files are the ones attached to it. */
@@ -847,8 +855,7 @@ export async function readForPerson(file: ReadFile, packed = false): Promise<Per
   const held = await filesIn(file);
   if (held?.email) return held;
   const document = documentOf(file, held, new Budget(OFFICE_LIMITS.unpackedBytes));
-  // Our own words for a part that didn't open are for an AI, in English.
-  if (document) return { document: document.text.replaceAll(PART_UNREAD, "…") };
+  if (document) return { document: withoutOurWords(document.text) };
   if (held) return held;
   const text = textOfBytes(file.bytes);
   return text === null ? null : { text };

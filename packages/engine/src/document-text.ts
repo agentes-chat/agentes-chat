@@ -140,6 +140,7 @@ const CODE_PAGES: Record<string, string> = {
 };
 /** The most pieces of an RTF read: past it, the rest is left out and the text says so. */
 const RTF_TOKENS_MAX = 5_000_000;
+export const REST_UNREAD = "[The rest is past what is read of one file.]";
 
 const WESTERN = new TextDecoder("windows-1252");
 
@@ -172,7 +173,7 @@ export function rtfText(bytes: Uint8Array): string {
   for (let m = RTF_TOKEN.exec(rtf); m; m = RTF_TOKEN.exec(rtf)) {
     if (++tokens > RTF_TOKENS_MAX) {
       flush();
-      return `${tidy(out.join(""))}\n[The rest is past what is read of one file.]`;
+      return `${tidy(out.join(""))}\n${REST_UNREAD}`;
     }
     const [, word, number, hex, sign, brace, plain] = m;
     if (brace === "{") {

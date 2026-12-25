@@ -1,4 +1,4 @@
-import { READ_FILE_TYPES } from "@agenteschat/tokens/files";
+import { MAX_TEXT_PREVIEW_BYTES, READ_FILE_TYPES } from "@agenteschat/tokens/files";
 import { zipFiles } from "../archive";
 import { type PersonFile, type ReadFile, readForPerson } from "../file-reader";
 import { formatBytes } from "../format";
@@ -36,6 +36,15 @@ const PICTURES = [
 
 /** An archive's files named, at most: past them, how many more there are. */
 const NAMES_MAX = 2_000;
+/** A file's name or an email's subject, in characters: a crafted one takes megabytes. */
+const NAME_CHARS = 1_000;
+
+/**
+ * Cut before it is escaped: a small packed file holds tens of megabytes of text, escaping makes each character up to
+ * six, and past what a text file shows a page stalls the window it opens in.
+ */
+const cut = (text: string, max = MAX_TEXT_PREVIEW_BYTES) => (text.length > max ? `${text.slice(0, max)}…` : text);
+const shown = (text: string, max?: number) => escapeHtml(cut(text, max));
 
 const STYLE = `<style>
 body{margin:0 auto;max-width:44rem;padding:32px 24px;box-sizing:border-box;background:#fff;color:#1c1c1c;font:15px/1.6 system-ui,-apple-system,"Segoe UI",sans-serif;overflow-wrap:anywhere}
@@ -50,7 +59,7 @@ li span:last-child{flex:none;color:#666;font-variant-numeric:tabular-nums}
 img{display:block;max-width:100%;margin:0 auto}
 </style>`;
 
-/** A document's words: its lines as they are, its marked headings as headings, a slide's as its number alone. */
+/** A document's words: its lines as they are, its marked headings as headings, a slide's as its number and a sheet's as its name. */
 function wordsHtml(text: string): string {
   const out: string[] = [];
   let lines: string[] = [];
@@ -59,7 +68,7 @@ function wordsHtml(text: string): string {
     if (body) out.push(`<p>${escapeHtml(body)}</p>`);
     lines = [];
   };
-  for (const line of text.split("\n")) {
+  for (const line of cut(text).split("\n")) {
     const heading = /^(#{1,6}) (\S.*)$/.exec(line);
     if (!heading) {
       lines.push(line);
@@ -67,7 +76,7 @@ function wordsHtml(text: string): string {
     }
     flush();
     const level = heading[1]?.length ?? 1;
-    out.push(`<h${level}>${escapeHtml((heading[2] ?? "").replace(/^Slide (\d+)$/, "$1"))}</h${level}>`);
+    out.push(`<h${level}>${escapeHtml((heading[2] ?? "").replace(/^(?:Slide (?=\d+$)|Sheet: )/, ""))}</h${level}>`);
   }
   flush();
   return out.join("\n");
@@ -77,7 +86,7 @@ function filesHtml(files: NonNullable<PersonFile["files"]>): string {
   if (files.length === 0) return "";
   const rows = files
     .slice(0, NAMES_MAX)
-    .map((f) => `<li><span>${escapeHtml(f.path)}</span><span>${formatBytes(f.size)}</span></li>`);
+    .map((f) => `<li><span>${shown(f.path, NAME_CHARS)}</span><span>${formatBytes(f.size)}</span></li>`);
   if (files.length > NAMES_MAX) rows.push(`<li><span>+${files.length - NAMES_MAX}</span></li>`);
   return `<ul>${rows.join("")}</ul>`;
 }
@@ -89,8 +98,8 @@ function emailHtml(mail: NonNullable<PersonFile["email"]>): string {
     [mail.from, people].filter(Boolean).join(" → "),
     mail.date ? `${mail.date.toISOString().slice(0, 16).replace("T", " ")} UTC` : "",
   ].filter(Boolean);
-  const subject = mail.subject ? `<h1>${escapeHtml(mail.subject)}</h1>` : "";
-  return `<header>${subject}<p>${escapeHtml(lines.join("\n"))}</p></header><p>${escapeHtml(mail.text)}</p>`;
+  const subject = mail.subject ? `<h1>${shown(mail.subject, NAME_CHARS)}</h1>` : "";
+  return `<header>${subject}<p>${shown(lines.join("\n"))}</p></header><p>${shown(mail.text)}</p>`;
 }
 
 /** The picture a design file carries, inlined; null when it carries none we show. */
@@ -100,7 +109,13 @@ function pictureHtml({ name, bytes: zip }: ReadFile): string | null {
   for (const path of PICTURES) {
     const file = files.find((f) => f.path === path);
     if (!file || file.why || file.cost > OFFICE_LIMITS.inlineImageBytes) continue;
-    const bytes = file.read();
+    let bytes: Uint8Array;
+    try {
+      bytes = file.read();
+    } catch {
+      // Damaged: the files are still listed.
+      continue;
+    }
     const type = imageTypeOf(bytes);
     if (type) return `<img alt="" src="data:${type};base64,${Buffer.from(bytes).toString("base64")}">`;
   }
@@ -115,7 +130,7 @@ export async function readFileHtml(file: ReadFile): Promise<string> {
   const body = [
     read?.email && emailHtml(read.email),
     read?.document && wordsHtml(read.document),
-    read?.text && `<pre>${escapeHtml(read.text)}</pre>`,
+    read?.text && `<pre>${shown(read.text)}</pre>`,
     read?.files && filesHtml(read.files),
   ]
     .filter(Boolean)

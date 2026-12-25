@@ -2,7 +2,7 @@ import { DRIVE_FILE_BYTES, READ_FILE_TYPES, UPLOAD_PART_BYTES } from "@agentesch
 import { SKILL_ASSET_BYTES, SKILL_TEXT_BYTES, SKILL_ZIP_BYTES } from "@agenteschat/tokens/skills";
 import { numberFormat } from "./format";
 
-export { textOfBytes } from "@agenteschat/tokens/files";
+export { MAX_TEXT_PREVIEW_BYTES, textOfBytes } from "@agenteschat/tokens/files";
 
 /**
  * The most a file sent in one request, or read whole, may have. A file sent by a person may be larger, up to what the
@@ -21,8 +21,7 @@ export const SKILL_ZIP_MB = Math.floor(SKILL_ZIP_BYTES / 1024 / 1024);
 export const MAX_PREVIEW_BYTES = 25 * 1024 * 1024;
 /** A camera's raw file or a layered picture, loaded only by the viewer that converts it, is often past that. */
 export const MAX_CONVERTED_BYTES = 100 * 1024 * 1024;
-/** Text shows whole up to this size, and with its code's colors up to `MAX_COLORED_CHARS`: past them a page stalls. */
-export const MAX_TEXT_PREVIEW_BYTES = 2 * 1024 * 1024;
+/** Text shows with its code's colors, or drawn as Markdown, up to this many characters: past them a page stalls. */
 export const MAX_COLORED_CHARS = 200_000;
 
 /**

@@ -55,6 +55,9 @@ export const READ_FILE_TYPES: Record<string, string> = {
   xpi: "application/x-xpinstall",
 };
 
+/** Text shows whole up to this size: past it a page stalls. */
+export const MAX_TEXT_PREVIEW_BYTES = 2 * 1024 * 1024;
+
 /**
  * The text of file bytes, or null when they are binary. UTF-8 first; a UTF-16 BOM decodes as UTF-16; otherwise
  * bytes with no NUL and few control characters are Windows-1252 text (an Excel CSV export, a Latin-1 file).

@@ -61,14 +61,16 @@ as a document's HTML, drawn in the same isolated frame and on public links too, 
   carries of itself, checked by its bytes, or the list of what it holds.
 
 Every word is escaped and nothing of the file's own markup is kept. The page has no words of ours, so it is the same in
-every language.
+every language. A text ends in an ellipsis past 2 MB, the most the viewer shows of a text file: a few KB packed hold
+tens of megabytes, and the page is written out again for every reader of a public link.
 
 What the browser can do is done there, with nothing sent to the server: text of any name up to 2 MB, notebooks,
 calendar and contact files, fonts, and the pictures most browsers don't draw. Of those, HEIC goes through libheif
 (`libheif-js`, LGPL-3.0) and TIFF through `utif2` (MIT), each a file of its own loaded when such a picture is opened
 and the browser can't draw it; a Photoshop file shows its flat picture and a camera's raw file the JPEG inside it, read
 by our own code (`apps/web/src/lib/picture-file.ts`). They are converted in the viewer only: a list or a conversation
-keeps the file's row. The new types take no comments (ADR 0208): a message that carried one before would lose its
+keeps the file's row. A TIFF of many pages is decoded by us even where the browser draws TIFFs, since it draws the first
+page alone; the pages past what is decoded are counted under the others. The new types take no comments (ADR 0208): a message that carried one before would lose its
 thread.
 
 Left as a download: formats whose readers cost more than they are asked for (7z, RAR, XZ, DWG, 3D models, Parquet,

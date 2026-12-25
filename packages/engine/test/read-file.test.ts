@@ -1,5 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import { gzipSync } from "node:zlib";
+import { MAX_TEXT_PREVIEW_BYTES } from "@agenteschat/tokens/files";
 import { zip } from "../src";
 import { isReadFile, readFileHtml } from "../src/live/read-file";
 import { PNG, tar, tarEntry } from "./file-fixtures";
@@ -97,8 +98,42 @@ describe("files read out as a page", () => {
     const forged = await read("home.sketch", zip([["previews/preview.png", "<svg onload=alert(1)>"]]));
     expect(forged).not.toContain("<img");
     expect(forged).toContain("<span>previews/preview.png</span>");
+    // A damaged one is passed over.
+    const damaged = Uint8Array.from(sketch);
+    damaged[Buffer.from(sketch).indexOf("previews/preview.png") - 30] = 0;
+    expect(await read("home.sketch", damaged)).toContain("<span>previews/preview.png</span>");
     // A plain zip lists its files even with such a name among them.
     expect(await read("site.zip", zip([["preview.png", PNG]]))).toContain("<span>preview.png</span>");
+  });
+
+  test("a page holds so much text and no more, however small the file it was packed in", async () => {
+    const max = MAX_TEXT_PREVIEW_BYTES;
+    const html = await read("big.log.gz", new Uint8Array(gzipSync('"'.repeat(max + 1_000_000))));
+    expect(html.length).toBeLessThan(max * 6 + 5_000);
+    expect(html).toEndWith("&quot;…</pre>");
+    const long = "a".repeat(max + 1);
+    for (const [name, body] of [
+      ["old.doc", long],
+      ["letter.rtf", `{\\rtf1 ${long}}`],
+      ["mail.eml", `From: a@example.com\r\nSubject: ${long}\r\n\r\n${long}`],
+    ] as const) {
+      const page = await read(name, bytesOf(body));
+      expect(page.length).toBeLessThan(max + 10_000);
+      expect(page).toContain("a…</p");
+    }
+    expect(await read("names.zip", zip([["n".repeat(5_000), ""]]))).toContain(`<span>${"n".repeat(1_000)}…</span>`);
+  });
+
+  test("a document cut short ends in an ellipsis, never in words said to an AI", async () => {
+    const html = await read("long.rtf", bytesOf(`{\\rtf1 Hello${"{}".repeat(2_500_001)} end}`));
+    expect(html).toEndWith("<p>Hello\n…</p>");
+    // A workbook that lost its name is still read as one.
+    const book = zip([
+      ["xl/workbook.xml", '<workbook><sheet name="Costs" r:id="r1"/></workbook>'],
+      ["xl/_rels/workbook.xml.rels", '<Relationship Id="r1" Target="worksheets/sheet1.xml"/>'],
+      ["xl/worksheets/sheet1.xml", '<c r="A1"><v>7</v></c><c r="A900000"><v>8</v></c>'],
+    ]);
+    expect(await read("download.zip", book)).toEndWith("<h2>Costs</h2>\n<p>7\n…</p>");
   });
 
   test("a file that is none of what its name says is unreadable", async () => {
