@@ -139,8 +139,9 @@ risky, is also read by Jev (`context/asked-measure.ts`).
 - Nothing in a confidential thread, and nothing asked where a rule leaves no words to read: nobody typed it, not all of
   it is in their own words, someone else wrote into the run, the words or the call are too long to read whole, or a
   credential is anywhere in what would be sent, their own words included.
-- At most five questions a minute per workspace; a card a rule keeps with no question takes none of them. Only Jev, on the server's key. The workspace's small model gives no real
-  probabilities, and the workspace would pay for it.
+- At most five questions a minute per workspace; a card a rule keeps with no question takes none of them. Only
+  Jev is asked, on the server's key: the workspace's small model gives no real probabilities, and the workspace would
+  pay for it.
 - Off by default: a self-hosted server's key would pay for a count it may not want.
 - An action set for later isn't measured: its card is `schedule_action`'s. What they wrote after the order isn't read
   here, so what would have gone is an upper bound.
