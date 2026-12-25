@@ -44,6 +44,8 @@ unlock() {
 adb logcat -c
 adb shell am force-stop "$pkg"
 adb shell cmd audio set-ringer-mode NORMAL > /dev/null 2>&1 || true
+# The look before this one left it withheld.
+adb shell appops set --uid "$pkg" USE_FULL_SCREEN_INTENT allow > /dev/null 2>&1 || true
 
 # In use, the app closed: a banner that rings, a volume key, then answered elsewhere.
 link 'start?after=6&name=Ana%20Lima'

@@ -87,7 +87,8 @@ class RingActivity : Activity() {
 
   override fun onKeyDown(keyCode: Int, event: KeyEvent?): Boolean {
     if (keyCode !in VOLUME_KEYS) return super.onKeyDown(keyCode, event)
-    CallRings.silence(this)
+    // From Android 11 the key has silenced it by now.
+    if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R) CallRings.silence(this)
     return true
   }
 

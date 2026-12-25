@@ -10,7 +10,6 @@ import android.os.Build
 import android.os.Handler
 import android.os.IBinder
 import android.os.Looper
-import androidx.core.content.ContextCompat
 import com.facebook.react.HeadlessJsTaskService
 import com.facebook.react.bridge.Arguments
 import com.facebook.react.jstasks.HeadlessJsTaskConfig
@@ -58,10 +57,10 @@ class DeclineService : HeadlessJsTaskService() {
 }
 
 /**
- * While the phone rings: keeps the app's process there to silence the ring at a volume key, as a phone call's (Android
- * itself does so only for calls of its own phone system: elsewhere the key lowers the volume of what sounds), and as a
- * call begins on this phone, the phone's own or one of ours (Android looks only as the ring is posted; it tells of a
- * call from Android 12). Android lets the urgent push start it. Without it the ring still sounds and stops.
+ * While the phone rings: keeps the app's process there to silence the ring as a call begins on this phone, the phone's
+ * own or one of ours (Android looks only as the ring is posted, and tells of a call from Android 12), and at a volume
+ * key up to Android 10 (later Android itself silences a notification at one, and leaves it as it is). Android lets the
+ * urgent push start it. Without it the ring still sounds and stops.
  */
 class RingService : Service() {
   private val handler = Handler(Looper.getMainLooper())
@@ -80,7 +79,7 @@ class RingService : Service() {
 
   override fun onCreate() {
     super.onCreate()
-    ContextCompat.registerReceiver(this, volume, IntentFilter(VOLUME_CHANGED), ContextCompat.RECEIVER_NOT_EXPORTED)
+    if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R) registerReceiver(volume, IntentFilter(VOLUME_CHANGED))
     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) audio.addOnModeChangedListener(mainExecutor, mode)
   }
 
@@ -93,7 +92,7 @@ class RingService : Service() {
 
   override fun onDestroy() {
     handler.removeCallbacksAndMessages(null)
-    unregisterReceiver(volume)
+    if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R) unregisterReceiver(volume)
     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) audio.removeOnModeChangedListener(mode)
     super.onDestroy()
   }
