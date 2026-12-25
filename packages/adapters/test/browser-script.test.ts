@@ -1,6 +1,6 @@
 import { expect, test } from "bun:test";
 import { badStep, spelledOut } from "../src/browser-device";
-import { readScript, saidTo, saidToAll, scriptOf, spotIn } from "../src/browser-script";
+import { isScript, readScript, saidTo, saidToAll, scriptOf, spotIn } from "../src/browser-script";
 
 const steps = (text: string) => readScript(text).steps;
 
@@ -231,6 +231,32 @@ say The chorus starts in pattern B
     expect(now.steps).toEqual(all.steps.slice(0, now.steps.length));
     expect(spelledOut(now.steps)).toEqual(spelledOut(all.steps).slice(0, spelledOut(now.steps).length));
   }
+});
+
+test("a message that is lines for the browser and nothing else is told from an answer", () => {
+  const script = `# The bass, on rows 4 to 6
+click Marimba
+set {1-3,7},{4,5} @ Roll = on
+wait team`;
+  for (const message of [
+    script,
+    `\`\`\`\n${script}\n\`\`\``,
+    "click Play\nwait Saved",
+    "set Tempo = 120",
+    'add Notes = """\nBuy milk\nCall the shop\n"""\nclick Save',
+  ])
+    expect(isScript(message)).toBe(true);
+  for (const message of [
+    "",
+    "The bass is in, on rows 4 to 6.",
+    "Click File\nClick Export",
+    "1. Click File\n2. Choose Export",
+    `This is what I did:\n\n${script}`,
+    `${script}\n\nThe bass is in.`,
+    "# The bass",
+    "click Play",
+  ])
+    expect(isScript(message)).toBe(false);
 });
 
 test("words are for whom they begin with: a colleague, several, or everybody", () => {

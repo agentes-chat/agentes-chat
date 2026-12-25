@@ -176,6 +176,32 @@ test("an agent goes on while its lines are being done, and puts right what came 
   expect(await t.db.select().from(schema.browserDeviceCalls)).toEqual([]);
 }, 30_000);
 
+test("lines an agent wrote as its reply are made by a call, and nobody is shown them as an answer", async () => {
+  const lines = "# The bass\nset {1-3},4 @ Roll = on\nclick Play";
+  const { say, answer, next, chat } = await setup([], {
+    reply: ({ messages }) => {
+      const last = JSON.stringify(messages.at(-1));
+      if (last.includes("Clicked it")) return { chunks: ["The bass is in."] };
+      const sentBack = last.includes("lines written as a message do nothing");
+      return sentBack
+        ? { chunks: [], toolUses: [{ name: "personal_browser", input: { do: lines } }] }
+        : { chunks: [lines] };
+    },
+  });
+  await say("Write the bass");
+  const thinking = t.drain();
+  const { id, plan } = await Promise.race([
+    next(),
+    thinking.then(() => {
+      throw new Error("it ended with nothing done");
+    }),
+  ]);
+  expect(plan.steps).toHaveLength(4);
+  await answer(id, { ok: true, text: "Clicked it" });
+  await thinking;
+  expect((await chat()).messages.map((m) => m.body)).toEqual(["Write the bass", "The bass is in."]);
+}, 30_000);
+
 test("the call after lines still being done says how those ended, and a Stop ends them too", async () => {
   const { working, poll, answer, next, orgId } = await setup();
   const { ctx, invoke } = await working();
@@ -193,7 +219,7 @@ test("the call after lines still being done says how those ended, and a Stop end
   await answer((await next()).id, { ok: true, text: "The page" });
   await second;
   const tool = (await t.engine.tools.granted(ctx)).find(({ name }) => name === "personal_browser");
-  expect(await tool?.left?.(ctx)).toBe("");
+  expect(await tool?.left?.(ctx, "")).toBe("");
   const third = await begin("click Snare, step {1-9}");
   const listening = poll({ wait: true, running: [third] });
   const [owner] = await t.db.select().from(schema.organizationMembers);
@@ -653,7 +679,7 @@ test("an agent hears what a colleague told it before it ends, and whoever speaks
   };
   /** What an agent about to end still has to see to. */
   const left = async ({ ctx }: typeof bia) =>
-    (await t.engine.tools.granted(ctx)).find(({ name }) => name === "personal_browser")?.left?.(ctx);
+    (await t.engine.tools.granted(ctx)).find(({ name }) => name === "personal_browser")?.left?.(ctx, "");
   await does(bia, "click G4, step 25");
   expect(await left(bia)).toBe("");
   const said = "Bia: your G4 at step 25 covers my E4";

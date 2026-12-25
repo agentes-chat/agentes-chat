@@ -13,7 +13,7 @@ import {
   spelledOut,
   untilOver,
 } from "@agenteschat/adapters/browser-device";
-import { type BrowserScript, readScript, scriptOf } from "@agenteschat/adapters/browser-script";
+import { type BrowserScript, isScript, readScript, scriptOf } from "@agenteschat/adapters/browser-script";
 import type { Judge } from "../judge";
 import { ownerApprovers } from "../personal-use";
 import type { ToolContext, ToolDefinition, ToolOutput, ToolSource } from "../tools/types";
@@ -52,6 +52,10 @@ function runnable({ steps, bad }: BrowserScript, domains: string[] | null): { st
     };
   return { steps: all, ...(bad ? { stop: `Stopped at “${bad.line.slice(0, 200)}”: ${bad.why}` } : {}) };
 }
+
+/** Said when its reply is the lines themselves: written there, nobody does them, and nobody can read them. */
+const WRITTEN =
+  "Your reply was lines for the browser, and lines written as a message do nothing: none of them was done. Make the call now, with them in `do`.";
 
 /** What a card for a held action keeps. Its approval runs that action and the steps after it. */
 type Snapshot = BrowserHold & { deviceId: string; tab?: string };
@@ -103,7 +107,7 @@ function pick(browsers: RunBrowser[], wanted: unknown): RunBrowser | undefined {
 /** What an agent reads of the tool. `finds`: a control can be named in other words than the page's. */
 const about = (
   finds: boolean,
-) => `Use the person's real signed-in browser, only when asked to use it or a shared tab. Write in \`do\` what to do, one action a line, as in:
+) => `Use the person's real signed-in browser, only when asked to use it or a shared tab. Write in \`do\`, never as your message, what to do, one action a line, as in:
 click Add section
 set Section title = Opening hours
 click Monday, {9-12}:00
@@ -160,12 +164,13 @@ export function createPersonalBrowserToolSource(options: {
         describe: (input) =>
           input.snapshot ? cardOf(input.snapshot as Snapshot) : { title: "Use your browser", detail: textOf(input) },
         approvers: (_, call, requestedBy) => ownerApprovers(call.db, call.orgId, ownerUserId, requestedBy, true),
-        left: async (call) => {
+        left: async (call, reply) => {
           const box = (text: string) => untrustedBlock("personal browser", text, DEVICE_LIMITS.text);
           const undone = await leftInBrowser({ db: call.db, ...options }, call);
           // Read once its steps are over: a colleague may speak while they are being done.
           const told = await toldMeanwhile(call);
           return [
+            isScript(reply) && WRITTEN,
             undone && `Not all of what you had left under way was done:\n${box(undone)}`,
             told &&
               `A colleague told you this and you hadn't heard it. Where it is right, do your part of it:\n${box(told)}`,

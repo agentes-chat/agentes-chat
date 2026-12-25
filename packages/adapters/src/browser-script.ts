@@ -369,6 +369,20 @@ export function readScript(text: string, open = false): BrowserScript {
   return script;
 }
 
+/** A line as the tool's own examples write it, its verb first and in small letters. A sentence begins with a capital. */
+const COMMAND =
+  /^(?:(?:click|double|drag|press|wait|read|say|focus|risk|tab|browser) \S|(?:set|add) \S.*=|(?:replace|select text) ["“`]|scroll -?\d|(?:open|go) https?:|(?:read|screenshot|tabs|close)$)/;
+/**
+ * Whether a message is a script and nothing else: lines for the browser that an agent wrote as its reply, where nobody
+ * does them, with no words for a person.
+ */
+export function isScript(text: string): boolean {
+  const lines = [...written(text, false)].filter((line) => line && !/^(?:```|\/\/)/.test(line));
+  const commands = lines[0]?.startsWith("#") ? lines.slice(1) : lines;
+  const [only] = commands;
+  return !!only && commands.every((line) => COMMAND.test(line)) && (lines.length > 1 || / = | @ /.test(only));
+}
+
 const wordsIn = (text: string): string[] => text.toLowerCase().match(/[\p{L}\p{N}]+/gu) ?? [];
 /** Whom words said begin with: “Bia: …”, “Bia, …”, “Bia e Nina: …”, “Todos: …”. */
 const leadOf = (said: string) => wordsIn((/^[^:]{1,60}:/.exec(said) ?? /^[^,.!?]{1,40}[,.!?]/.exec(said) ?? [""])[0]);

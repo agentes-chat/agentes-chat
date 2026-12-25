@@ -8427,7 +8427,7 @@ async function executeRunInner(
           ? openRequestNudge((await openRequestsOf(db, run).catch(() => [])).filter((r) => detachedIds.includes(r.id)))
           : "";
       // Work a call of this run went on with after its answer: what the reply says of it is only true once it is over.
-      const undone = capped ? [] : await Promise.all(granted.map((g) => g.left?.(ctx).catch(() => "")));
+      const undone = capped ? [] : await Promise.all(granted.map((g) => g.left?.(ctx, text).catch(() => "")));
       const request = t.request ?? triggerMessage?.body ?? triggerText;
       // Only this turn's words, when they are posted: a reply it held back (`held`) was read already. A person who chose
       // technical replies welcomes tool names and paths (ADR 0147), and in a repository's or a mission's work they are
