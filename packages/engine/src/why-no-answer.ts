@@ -5,6 +5,7 @@ import { describeMessages, messageIdOf } from "./message-links";
 import { operatorExplainMessage } from "./operator-runs";
 import { personBehindCall } from "./requester";
 import { DEFAULT_CAP, UNDER_NEED_GATE } from "./router";
+import { stopsWork } from "./standing";
 import type { ToolDefinition } from "./tools/types";
 
 export const WHY_NO_ANSWER_TOOL = "why_no_answer";
@@ -77,7 +78,7 @@ const workspaceStop = ({ workspace, skipped }: Explained) => {
     ? "being deleted"
     : workspace.billingHold
       ? `on hold (${workspace.billingHold})`
-      : skipped === "workspace_paused" && workspace.standing !== "active"
+      : skipped === "workspace_paused" && stopsWork(workspace.standing)
         ? "paused"
         : null;
   if (held) return `The workspace is ${held}: agents don't work until that is settled.`;

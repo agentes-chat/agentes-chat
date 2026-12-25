@@ -255,6 +255,9 @@ export function workRefusal(standing: WorkspaceStanding | undefined): OrgPausedE
   return new OrgPausedError(standing);
 }
 
+/** Whether a standing alone, held or suspended, keeps the workspace's agents from working. */
+export const stopsWork = (state: StandingState) => state !== "active";
+
 /** `closedRefusal` in SQL, for queries over `organizations`: suspended, or being deleted. */
 export const closedOrg = sql<boolean>`(${organizations.standing} = 'suspended'
   or ${organizations.deletionDueAt} is not null)`;
