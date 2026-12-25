@@ -1,6 +1,7 @@
 import { schema, sql } from "@agenteschat/db";
 import type { ToolGateway } from "../tools/gateway";
 import type { ToolContext } from "../tools/types";
+import { playLine } from "./device-band";
 import { cleanPages } from "./page-ref";
 import { PERSONAL_BROWSER } from "./types";
 
@@ -30,9 +31,9 @@ export async function openPageNow(
   meta: Record<string, unknown> | null | undefined,
   asks = false,
 ): Promise<string> {
-  const [page, another] = cleanPages(meta?.pages);
-  if (!page?.tab || another) return "";
-  const { tab } = page;
+  const [on, another] = cleanPages(meta?.pages);
+  if (!on?.tab || another) return "";
+  const { tab } = on;
   const first = !asks && Array.isArray(meta?.first) ? meta.first.filter((line) => typeof line === "string") : [];
   const late = AbortSignal.timeout(OPEN_PAGE_MS + first.length * LINE_MS);
   const signal = ctx.signal ? AbortSignal.any([ctx.signal, late]) : late;
@@ -49,5 +50,6 @@ export async function openPageNow(
   const how = done
     ? "What the request itself spells out is done there for you, with what is said to be still being done: never do it again. This is how it is now"
     : "Read just now";
-  return `# The page beside the request (tab ${tab})\n${how}: you have it, with its handles. Act on it straight away, never read it again first.\n${read}`;
+  const page = `# The page beside the request (tab ${tab})\n${how}: you have it, with its handles. Act on it straight away, never read it again first.\n${read}`;
+  return [page, playLine(read, ctx.agentId, meta)].filter(Boolean).join("\n\n");
 }

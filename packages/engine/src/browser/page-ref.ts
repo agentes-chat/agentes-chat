@@ -54,6 +54,18 @@ function sharedWith(meta: Record<string, unknown> | null | undefined) {
   return { team, own: mate(meta?.own), names: team.map(called).join(", ") };
 }
 
+/** Its place among all the same request went to, counted alike in each one's conversation, and how many they are. */
+export function placeOf(
+  agentId: string,
+  meta: Record<string, unknown> | null | undefined,
+): [place: number, of: number] {
+  const others = Array.isArray(meta?.team)
+    ? meta.team.map((one) => one?.id).filter((id) => typeof id === "string")
+    : [];
+  const all = [...new Set([agentId, ...others])].sort();
+  return [all.indexOf(agentId), all.length];
+}
+
 /** Its piece of a request several agents got at once, in the person's words; none when nothing of it is its own by name. */
 export const pieceOf = (meta: Record<string, unknown> | null | undefined): string | undefined =>
   sharedWith(meta).own.part || undefined;
