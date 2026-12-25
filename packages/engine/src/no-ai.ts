@@ -390,18 +390,25 @@ const WORK_STEPS = ["tool_call", "message", "approval"] as const;
 const LOOKED_ONLY = sql`coalesce(${agentRunSteps.data}->>'name' like '%find_tools' or (${agentRunSteps.data}->'builtIn' = 'true'::jsonb
   and ${agentRunSteps.data}->>'name' ~ ${"^(web_search|web_fetch|read_\\w+|list_\\w+|search_\\w+|notebook_read|load_skill|set_status|say_now)$"}), false)`;
 
-/** `redo`: the turn was thrown away whole (`plan_tools`), so a call that only looked doesn't count. */
-async function didWork(db: Executor, runId: string, redo = false) {
-  const work = redo
-    ? or(
+/** SQL: a step that did something. `lookedCounts`: so does a call that only looked. */
+export const workStep = (lookedCounts: boolean) =>
+  lookedCounts
+    ? inArray(agentRunSteps.kind, [...WORK_STEPS])
+    : or(
         inArray(agentRunSteps.kind, ["message", "approval"]),
         and(eq(agentRunSteps.kind, "tool_call"), sql`not ${LOOKED_ONLY}`),
-      )
-    : inArray(agentRunSteps.kind, [...WORK_STEPS]);
+      );
+
+/**
+ * `redo`: the turn was thrown away whole (`plan_tools`), so a call that only looked doesn't count. A run that goes on
+ * from another's conversation had worked before its first step: the steps are on the run it goes on from.
+ */
+async function didWork(db: Executor, run: AgentRun, redo = false) {
+  if ((run.transcript as { request?: string } | null)?.request !== undefined) return true;
   const [step] = await db
     .select({ id: agentRunSteps.id })
     .from(agentRunSteps)
-    .where(and(eq(agentRunSteps.runId, runId), work))
+    .where(and(eq(agentRunSteps.runId, run.id), workStep(!redo)))
     .limit(1);
   return step !== undefined;
 }
@@ -444,7 +451,7 @@ async function restartFailedRun(
   if (!trigger || trigger.deletedAt) return null;
   // A failed run gets no more steps, so this still holds in the transaction below.
   if (goesOn && failed.brainSessionId && failed.transcript) return "worked" as const;
-  if (await didWork(deps.db, failed.id, redo)) return "worked" as const;
+  if (await didWork(deps.db, failed, redo)) return "worked" as const;
   const started = await deps.db.transaction(async (tx) => {
     const [gone] = await tx
       .delete(agentRuns)

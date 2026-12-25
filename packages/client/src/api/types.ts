@@ -9825,9 +9825,9 @@ export interface EndedTask {
   finishedAt: string;
   /** Stopped by a person: who, and the agent that stopped it at their word (the right hand). */
   stoppedBy: { userId: string; name: string; agentId?: string } | null;
-  /** It stopped for lack of credit and nothing went on from it yet (absent on an older server). */
+  /** It stopped for lack of credit (absent on an older server). */
   stopped?: "credit" | null;
-  /** You may continue it (`working.continueTasks`). */
+  /** You may continue it (`working.continueTasks`); false too for one that Continue can't take on. */
   canContinue?: boolean;
 }
 
@@ -9849,7 +9849,10 @@ export interface HiddenTasks {
 export interface TaskManagerView {
   tasks: ManagedTask[];
   ended: EndedTask[];
-  /** What stopped for lack of credit before `since`, that you may continue (absent on an older server). */
+  /**
+   * What stopped for lack of credit that you may continue and `ended` leaves out: before `since`, or past its maximum
+   * (absent on an older server).
+   */
   stoppedEarlier?: EndedTask[];
   /** Absent on an older server. */
   hidden?: HiddenTasks;

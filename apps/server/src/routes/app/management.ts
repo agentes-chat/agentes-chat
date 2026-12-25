@@ -649,11 +649,11 @@ const EndedTask = z
         agentId: z.string().optional().openapi({ description: "The agent that stopped it at their word." }),
       })
       .nullable(),
-    stopped: z
-      .enum(["credit"])
-      .nullable()
-      .openapi({ description: "`credit`: it stopped for lack of credit and nothing went on from it yet." }),
-    canContinue: z.boolean().openapi({ description: "You may continue it (`POST …/task-manager/continue`)." }),
+    stopped: z.enum(["credit"]).nullable().openapi({ description: "`credit`: it stopped for lack of credit." }),
+    canContinue: z.boolean().openapi({
+      description:
+        "You may continue it (`POST …/task-manager/continue`). False too for one it can't take on: already made up for, its message deleted, its agent archived, its task finished, asked by another agent, or a routine's run that had acted.",
+    }),
   })
   .openapi("EndedTask");
 
@@ -662,7 +662,8 @@ const TaskManagerView = z
     tasks: z.array(ManagedTask),
     ended: z.array(EndedTask),
     stoppedEarlier: z.array(EndedTask).openapi({
-      description: "What stopped for lack of credit before `since`, in the last 7 days, that you may continue.",
+      description:
+        "What stopped for lack of credit in the last 7 days that you may continue and `ended` leaves out: before `since`, or past its maximum.",
     }),
     hidden: z
       .object({
@@ -2041,7 +2042,7 @@ export function managementRoutes(deps: AppDeps) {
       security,
       summary: "Continue several tasks: paused near a limit (ADR 0118), or stopped for lack of credit",
       description:
-        "For who may press it on each run's card or routine (`wait.canContinue`, or `canContinue` of one that ended). A paused run goes on until its window resets; one that stopped for lack of credit starts again on the message that asked, or goes on from what it had done, and a routine's runs again now. 403 `org.paused` while the workspace is still on hold. Runs that moved on are skipped. Refused for every run, the first refusal comes back: 403 `run.answer_forbidden`, or 409 `run.continue_extra_off` / `run.continue_extra_used_up` when going on would pass the plan without paid extra usage.",
+        "For who may press it on each run's card or routine (`wait.canContinue`, or `canContinue` of one that ended). A paused run goes on until its window resets; one that stopped for lack of credit starts again on the message that asked, or goes on from what it had done, and a routine's that had done nothing runs again now. 403 `org.paused` while the workspace is still on hold. Runs that moved on are skipped. Refused for every run, the first refusal comes back: 403 `run.answer_forbidden`, or 409 `run.continue_extra_off` / `run.continue_extra_used_up` when going on would pass the plan without paid extra usage.",
       request: {
         params: OrgParams,
         body: {

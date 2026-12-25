@@ -3,10 +3,13 @@ import { eq, schema } from "@agenteschat/db";
 import { ProviderError } from "@agenteschat/providers";
 import {
   addChannelMember,
+  answerNow,
+  archiveAgent,
   CREDIT_STOP_MS,
   continueRun,
   continueTasks,
   createAgent,
+  createIssue,
   drainOutbox,
   endWork,
   ForbiddenError,
@@ -40,13 +43,39 @@ const view = (userId = f.owner.id, since?: Date) => taskManager(f.db, userId, f.
 const stop = (id: string, error = NO_CREDIT, finishedAt = new Date()) =>
   f.db.update(schema.agentRuns).set({ status: "failed", error, finishedAt }).where(eq(schema.agentRuns.id, id));
 
+const noCredit = () => new ProviderError("Your credit balance is too low", false, 402, undefined, "no credit");
+let made = 0;
+const orders: ToolSource = {
+  name: "orders",
+  tools: async () => [
+    {
+      name: "create_order",
+      description: "Creates an order.",
+      scope: "",
+      inputSchema: { type: "object", properties: {}, additionalProperties: false },
+      describe: () => ({ title: "Create an order", detail: "" }),
+      execute: async () => {
+        made++;
+        return { content: "Order 7 created." };
+      },
+    },
+  ],
+};
+const order = { chunks: [], toolUses: [{ id: "t1", name: "create_order", input: {} }] };
+const infraAgent = () =>
+  createAgent(
+    f.db,
+    f.owner.id,
+    f.org.id,
+    { name: "Infra", handle: "infra", role: "Servers", instructions: "You run them.", credentialId: f.credential.id },
+    { model: "claude-sonnet-5-5" },
+  );
+const offered = async () => (await view()).ended.filter((e) => e.canContinue).map((e) => e.runId);
+
 test("a provider's account with no credit: the row says so, a press starts it again on the same message", async () => {
   let broke = true;
   f = await setup({
-    reply: () =>
-      broke
-        ? new ProviderError("Your credit balance is too low", false, 402, undefined, "no credit")
-        : { chunks: ["ok"] },
+    reply: () => (broke ? noCredit() : { chunks: ["ok"] }),
   });
   const asked = await ask("@dev write the release notes");
   await drainOutbox(f.db, f.handlers);
@@ -75,29 +104,13 @@ test("a provider's account with no credit: the row says so, a press starts it ag
 
 test("one that had worked goes on from there, once: its steps stay and the message's answer is the new run's", async () => {
   let turn = 0;
-  let made = 0;
-  const orders: ToolSource = {
-    name: "orders",
-    tools: async () => [
-      {
-        name: "create_order",
-        description: "Creates an order.",
-        scope: "",
-        inputSchema: { type: "object", properties: {}, additionalProperties: false },
-        describe: () => ({ title: "Create an order", detail: "" }),
-        execute: async () => {
-          made++;
-          return { content: "Order 7 created." };
-        },
-      },
-    ],
-  };
+  made = 0;
   f = await setup({
     toolSources: [orders],
     reply: () => {
       turn++;
-      if (turn === 1) return { chunks: [], toolUses: [{ id: "t1", name: "create_order", input: {} }] };
-      if (turn === 2) return new ProviderError("Your credit balance is too low", false, 402, undefined, "no credit");
+      if (turn === 1) return order;
+      if (turn === 2) return noCredit();
       return { chunks: ["Order 7 is ready."] };
     },
   });
@@ -250,13 +263,7 @@ test("long work a hold cut goes on from its end, and leaves the list", async () 
 
 test("what an agent asked another privately says why it stopped, with no way on: its asker heard and went on", async () => {
   f = await setup();
-  const infra = await createAgent(
-    f.db,
-    f.owner.id,
-    f.org.id,
-    { name: "Infra", handle: "infra", role: "Servers", instructions: "You run them.", credentialId: f.credential.id },
-    { model: "claude-sonnet-5-5" },
-  );
+  const infra = await infraAgent();
   await ask("@dev check the servers");
   const [asker] = await runs();
   if (!asker) throw new Error("no run");
@@ -289,4 +296,148 @@ test("several of one conversation: the oldest starts, a later ask joins it", asy
   const left = await runs();
   expect(left).toMatchObject([{ triggerMessageId: first.triggerMessageId, status: "queued" }]);
   expect(left[0]?.pendingMessageIds).toEqual([second?.triggerMessageId ?? ""]);
+});
+
+test("continued while the account is still empty, it still goes on from what it had done, here and in Answer now", async () => {
+  made = 0;
+  let broke = true;
+  f = await setup({
+    toolSources: [orders],
+    reply: ({ messages }) => {
+      if (!JSON.stringify(messages).includes("Order 7 created.")) return order;
+      return broke ? noCredit() : { chunks: ["Order 7 is ready."] };
+    },
+  });
+  const asked = await ask("@dev order the chairs");
+  await drainOutbox(f.db, f.handlers);
+  // Twice: the second one goes on from a run that did nothing of its own.
+  for (let i = 0; i < 2; i++) {
+    expect(await go(await offered())).toEqual({ continued: 1 });
+    await drainOutbox(f.db, f.handlers);
+  }
+  await expect(answerNow(deps(), f.owner.id, f.org.id, asked.id)).rejects.toMatchObject({
+    code: "run.not_restartable",
+  });
+  broke = false;
+  expect(await go(await offered())).toEqual({ continued: 1 });
+  await drainOutbox(f.db, f.handlers);
+  expect((await view()).ended).toMatchObject([{ status: "done" }]);
+  expect(made).toBe(1);
+});
+
+test("a routine's run that had acted, reported or thought in a CLI's session isn't offered: Run now would do it again", async () => {
+  let turn = 0;
+  const open = { chunks: [], toolUses: [{ id: "t1", name: "create_issue", input: { title: "Weekly invoices" } }] };
+  f = await setup({ issueTools: true, reply: () => (++turn === 1 ? open : noCredit()) });
+  await f.db.insert(schema.agentScopes).values({ orgId: f.org.id, agentId: f.agent.id, scope: "issues:write" });
+  const routine = await channelRoutine(f, { access: "act" });
+  const fired = await fire(f, routine.id, new Date(Date.now() - 60_000), "schedule");
+  await drainOutbox(f.db, f.handlers, { maxBatches: 30 });
+  expect(await f.db.select().from(schema.issues)).toHaveLength(1);
+  expect((await view()).ended).toMatchObject([{ runId: fired.agentRunId, stopped: "credit", canContinue: false }]);
+  expect(await go([fired.agentRunId ?? ""])).toEqual({ continued: 0 });
+
+  const { agentRunSteps, agentRuns, routineRuns } = schema;
+  const status = (to: string) => f.db.update(routineRuns).set({ status: to }).where(eq(routineRuns.id, fired.id));
+  // A call that only looked repeats nothing.
+  await f.db
+    .update(agentRunSteps)
+    .set({ data: { name: "read_channel", builtIn: true } })
+    .where(eq(agentRunSteps.kind, "tool_call"));
+  expect(await offered()).toEqual([fired.agentRunId ?? ""]);
+  await status("reported");
+  expect(await offered()).toEqual([]);
+  await status("failed");
+  await f.db.update(agentRuns).set({ brainSessionId: "session-1" });
+  expect(await offered()).toEqual([]);
+});
+
+for (const where of ["a DM", "a channel"])
+  test(`the same words sent again in ${where}: the later one stands; about another file, both do`, async () => {
+    f = await setup();
+    const place =
+      where === "a DM" ? (await openPersonAgentDm(f.db, f.org.id, f.owner.id, f.agent.id)).id : f.general.id;
+    const first = await ask("@dev send the invoice", place);
+    const [failed] = await runs();
+    if (!failed) throw new Error("no run");
+    await stop(failed.id);
+    await ask("@dev send the receipt", place);
+    const other = (await runs()).find((r) => r.id !== failed.id);
+    await f.db
+      .update(schema.agentRuns)
+      .set({ status: "done", finishedAt: new Date() })
+      .where(eq(schema.agentRuns.id, other?.id ?? ""));
+    // Something else answered since makes up for nothing.
+    expect(await offered()).toEqual([failed.id]);
+
+    const again = await ask("@dev send the invoice", place);
+    const files = (messageId: string, id: string) =>
+      f.db
+        .update(schema.messages)
+        .set({ meta: { artifacts: [{ id }] } })
+        .where(eq(schema.messages.id, messageId));
+    expect(await offered()).toEqual([]);
+    expect((await view()).ended.find((e) => e.runId === failed.id)?.stopped).toBe("credit");
+    await files(first.id, "a");
+    await files(again.id, "b");
+    expect(await offered()).toEqual([failed.id]);
+  });
+
+test("not offered once its message is deleted, its task finished or its agent archived; the row still says why", async () => {
+  f = await setup();
+  const asked = await ask("@dev fix the link");
+  const [run] = await runs();
+  if (!run) throw new Error("no run");
+  const issue = await createIssue(deps(), { type: "person", userId: f.owner.id }, f.org.id, { title: "Fix the link" });
+  await f.db.update(schema.agentRuns).set({ issueId: issue.id });
+  await stop(run.id);
+  const gone = async () => {
+    expect((await view()).ended).toMatchObject([{ runId: run.id, stopped: "credit", canContinue: false }]);
+    expect(await go([run.id])).toEqual({ continued: 0 });
+  };
+  expect(await offered()).toEqual([run.id]);
+
+  await f.db.update(schema.messages).set({ deletedAt: new Date() }).where(eq(schema.messages.id, asked.id));
+  await gone();
+  await f.db.update(schema.messages).set({ deletedAt: null }).where(eq(schema.messages.id, asked.id));
+  await f.db.update(schema.issues).set({ status: "done" });
+  await gone();
+  await f.db.update(schema.issues).set({ status: "in_progress" });
+  expect(await offered()).toEqual([run.id]);
+  await archiveAgent(f.db, f.owner.id, f.org.id, f.agent.id);
+  await gone();
+});
+
+test("what agents asked each other never pushes a person's own out of the list", async () => {
+  f = await setup();
+  await ask("@dev write the summary");
+  const [mine] = await runs();
+  if (!mine) throw new Error("no run");
+  const infra = await infraAgent();
+  await sendNote(f.db, {
+    orgId: f.org.id,
+    agentId: f.agent.id,
+    runId: mine.id,
+    hop: 1,
+    targetAgentId: infra.id,
+    body: "Read yesterday's log",
+    chain: [f.agent.id],
+  });
+  const helper = (await runs()).find((r) => r.agentId === infra.id);
+  if (!helper) throw new Error("no run");
+  await stop(mine.id, NO_CREDIT, new Date(Date.now() - 60_000));
+  await f.db.insert(schema.agentRuns).values(
+    Array.from({ length: 510 }, () => ({
+      ...helper,
+      id: crypto.randomUUID(),
+      triggerMessageId: crypto.randomUUID(),
+      status: "failed" as const,
+      error: NO_CREDIT,
+      finishedAt: new Date(),
+    })),
+  );
+  // Today's list has its own maximum, full of theirs.
+  const seen = await view();
+  expect(seen.ended.some((e) => e.runId === mine.id)).toBe(false);
+  expect(seen.stoppedEarlier).toMatchObject([{ runId: mine.id, canContinue: true }]);
 });

@@ -1,4 +1,4 @@
-import { and, eq, inArray, schema, sql } from "@agenteschat/db";
+import { and, eq, inArray, schema } from "@agenteschat/db";
 import { recordAudit } from "./audit";
 import { forgetOrgReads } from "./cache";
 import { continueRun } from "./continue-run";
@@ -48,15 +48,7 @@ export async function continueTasks(
   if (hold) refused = hold;
   else if (ids.length > 0) {
     const rows = await answerable(db)
-      .where(
-        and(
-          eq(agentRuns.orgId, orgId),
-          inArray(agentRuns.id, ids),
-          eq(agentRuns.status, "failed"),
-          // Another agent asked it and heard it failed: nobody would hear its answer.
-          sql`not exists (select 1 from agent_consultations ac where ac.target_run_id = ${agentRuns.id})`,
-        ),
-      )
+      .where(and(eq(agentRuns.orgId, orgId), inArray(agentRuns.id, ids), eq(agentRuns.status, "failed")))
       .orderBy(agentRuns.createdAt);
     for (const row of rows)
       await attempt(async () => {

@@ -23,7 +23,7 @@ import { type ShownMaintenance, shownMaintenance } from "./machines";
 import { replyExcerpt } from "./messages";
 import { requireActiveMembership } from "./organizations";
 import { pendingIds } from "./recovery";
-import { canceledBySql, personStopOf, replyThreadOf, shownStatusSql, wentOnSql } from "./runs";
+import { canceledBySql, creditStopSql, personStopOf, replyThreadOf, shownStatusSql, wentOnSql } from "./runs";
 import { channelReaderSql } from "./task-access";
 import { mayContinuePause } from "./usage-pause";
 
@@ -222,9 +222,9 @@ export interface EndedTask {
   finishedAt: string;
   /** Stopped by a person: who, and the agent that stopped it at their word (the right hand). */
   stoppedBy: { userId: string; name: string; agentId?: string } | null;
-  /** It stopped for lack of credit and nothing went on from it (`creditStops`). */
+  /** It stopped for lack of credit. */
   stopped: "credit" | null;
-  /** The caller may continue it (`continueTasks`; the server checks again). */
+  /** Continue can take it on (`creditStops`) and the caller may (`continueTasks`; the server checks again). */
   canContinue: boolean;
 }
 
@@ -241,7 +241,10 @@ export interface HiddenTasks {
 export interface TaskManagerView {
   tasks: ManagedTask[];
   ended: EndedTask[];
-  /** What stopped for lack of credit before `since` (`CREDIT_STOP_MS` at most) that the caller may continue. */
+  /**
+   * What stopped for lack of credit that the caller may continue and `ended` leaves out: before `since` (`CREDIT_STOP_MS`
+   * at most), or past `TASK_MANAGER_ENDED_MAX`.
+   */
   stoppedEarlier: EndedTask[];
   hidden: HiddenTasks;
   /** The workspace's computers with turns running or waiting: counts only (everyone sees the line, not its content). */
@@ -318,6 +321,8 @@ type Row = {
   card_id: string | null;
   /** Still on only: when another agent handed it this work (`handedAt`). */
   handed_at: string | Date | null;
+  /** Ended only: a lack of credit stopped it (`creditStopSql`). */
+  credit_stop: boolean | string;
 };
 
 /** The fields of `waitingForBrain` (the executor's `Transcript`) the task manager says. */
@@ -432,7 +437,12 @@ async function visibleRuns(
         ${which.active ? outageIn("r") : sql`false`} as outage,
         ${which.active ? waitSinceIn("r") : sql`null`} as wait_since,
         ${which.active ? CARD_OF_RUN : sql`null`} as card_id,
-        ${which.active ? handedAt() : sql`null`} as handed_at
+        ${which.active ? handedAt() : sql`null`} as handed_at,
+        ${
+          which.active
+            ? sql`false`
+            : sql`(r.status = 'failed' and exists (select 1 from ${agentRuns} where ${agentRuns.id} = r.id and ${creditStopSql()}))`
+        } as credit_stop
       from ${agentRuns} r
       join ${channels} c on c.id = r.channel_id and c.org_id = ${orgId}::uuid
         and c.archived_at is null and c.kind in ('channel', 'dm')
@@ -828,14 +838,13 @@ export async function taskManager(
     const place = task.held === "computer_busy" ? lines.get(task.runId) : undefined;
     if (place) task.line = place;
   }
-  const stoppedForCredit = new Set(creditStopped.map((r) => r.id));
-  // A routine's run goes on as its "Run now" and by that button's rule; what an agent asked another privately doesn't:
-  // the one that asked heard it failed and went on without it.
+  const waitingForCredit = new Set(creditStopped.map((r) => r.id));
+  // A routine's run goes on as its "Run now" and by that button's rule.
   const mayContinue = (r: Row) => {
-    if (!stoppedForCredit.has(r.id)) return false;
+    if (!waitingForCredit.has(r.id)) return false;
     const agent = pausedAgents.find((a) => a.id === r.agent_id);
     if (r.routine_id) return agent !== undefined && managesRoutinesOf(agent, userId, membership);
-    return !betweenAgents(r) && mayStop(r);
+    return mayStop(r);
   };
   const endedTask = (r: Row): EndedTask => {
     const stop = personStopOf(r.error);
@@ -852,7 +861,7 @@ export async function taskManager(
       stoppedBy: stop
         ? { userId: stop.userId, name: r.stopper_name ?? "", ...(stop.agentId ? { agentId: stop.agentId } : {}) }
         : null,
-      stopped: stoppedForCredit.has(r.id) ? "credit" : null,
+      stopped: truthy(r.credit_stop) ? "credit" : null,
       canContinue: mayContinue(r),
     };
   };
