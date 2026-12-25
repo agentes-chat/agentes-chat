@@ -1,6 +1,7 @@
 import type { PubSub } from "@agenteschat/adapters";
-import { and, count, type Database, eq, inArray, isNotNull, isNull, lt, schema, sql } from "@agenteschat/db";
+import { and, count, type Database, eq, gt, inArray, isNotNull, isNull, lt, schema, sql } from "@agenteschat/db";
 import type { BlockSpec } from "@agenteschat/ui/blocks/spec";
+import { getAgent } from "./agents";
 import { type ApprovalView, listApprovals } from "./approvals";
 import {
   type ArtifactContent,
@@ -12,6 +13,7 @@ import {
   getArtifactsBatch,
   updateArtifact,
 } from "./artifacts";
+import { audienceError, canTalkTo, speakerOf } from "./audience";
 import { type RunAuthority, runAuthorityById, UUID } from "./authority";
 import { type BlockStateView, getBlockState } from "./block-state";
 import { requireChannelAccess } from "./channels";
@@ -33,8 +35,20 @@ import { confidentialRefusal } from "./tools/confidential-lock";
 import { listsEveryTool } from "./tools/directory";
 import type { ToolContext, ToolDefinition, ToolOutput, ToolSource } from "./tools/types";
 
-const { agentRuns, agents, artifacts, channelMembers, channels, choiceAnswers, messages, pollVotes, polls, users } =
-  schema;
+const {
+  agentRuns,
+  agents,
+  artifacts,
+  artifactVersions,
+  channelMembers,
+  channels,
+  choiceAnswers,
+  messages,
+  pollVotes,
+  polls,
+  routineRuns,
+  users,
+} = schema;
 
 /**
  * What lives in a conversation and not in the Drive (ADR 0113). A file is for keeping; a block is for using now: a
@@ -296,6 +310,7 @@ async function replyAsPerson(
   meta: Record<string, unknown>,
   clientId?: string | null,
   quiet?: boolean,
+  replyTo?: string | null,
 ): Promise<MessageView> {
   if (!a.channelId) throw new NotFoundError("Not in a conversation");
   const byAgent = a.createdBy.type === "agent" && UUID.test(a.createdBy.id);
@@ -334,7 +349,7 @@ async function replyAsPerson(
       );
     if (report) threadId = null;
   }
-  return postPersonMessage(deps, userId, orgId, a.channelId, { body, threadId, clientId, meta, quiet });
+  return postPersonMessage(deps, userId, orgId, a.channelId, { body, threadId, clientId, meta, quiet, replyTo });
 }
 
 /**
@@ -430,11 +445,65 @@ function choiceReplyAnswers(
   }));
 }
 
+/** Refuses who the card's agent doesn't answer: their pick would spend the card with nothing coming of it. */
+async function requireAnswered(db: Database, userId: string, orgId: string, a: ArtifactDetailView) {
+  if (a.createdBy.type !== "agent" || !a.channelId) return;
+  const agent = await getAgent(db, orgId, a.createdBy.id);
+  const { membership } = await requireChannelAccess(db, userId, orgId, a.channelId);
+  if (agent && !canTalkTo(agent, userId, speakerOf(membership)))
+    throw await audienceError(db, agent, userId, a.channelId);
+}
+
+/**
+ * The routine's message a card is on, if it is a routine's (`hand_off`'s `choices`). `quote`: its id once others came
+ * after it there, for the answer to say which report it is about: each run may leave a card with the same question.
+ */
+async function reportOfCard(db: Database, orgId: string, artifactId: string) {
+  const [report] = await db
+    .select({
+      id: messages.id,
+      channelId: messages.channelId,
+      threadId: messages.threadId,
+      createdAt: messages.createdAt,
+      deletedAt: messages.deletedAt,
+      outside: sql<boolean>`coalesce(${messages.meta}->>'readOutside' = 'true', false)`,
+    })
+    .from(artifactVersions)
+    .innerJoin(routineRuns, eq(routineRuns.agentRunId, artifactVersions.runId))
+    .innerJoin(messages, and(eq(messages.orgId, orgId), eq(messages.id, routineRuns.messageId)))
+    .where(
+      and(
+        eq(artifactVersions.artifactId, artifactId),
+        eq(routineRuns.orgId, orgId),
+        sql`${messages.meta}->'artifacts' @> ${JSON.stringify([{ id: artifactId }])}::jsonb`,
+      ),
+    )
+    .limit(1);
+  if (!report) return null;
+  const [later] = report.deletedAt
+    ? []
+    : await db
+        .select({ id: messages.id })
+        .from(messages)
+        .where(
+          and(
+            eq(messages.orgId, orgId),
+            eq(messages.channelId, report.channelId),
+            report.threadId ? eq(messages.threadId, report.threadId) : isNull(messages.threadId),
+            isNull(messages.deletedAt),
+            gt(messages.createdAt, report.createdAt),
+          ),
+        )
+        .limit(1);
+  return { quote: later ? report.id : null, outside: report.outside };
+}
+
 /**
  * A person picks on a choice card (ADR 0124): one option per question, or a written answer ("Outra resposta": the
  * pick past its last option, the text in `others` at its place), once, the first answer in. It goes to the agent as
  * that person's own message (`meta.choiceReply`, which keeps what was written), and the card shows the answer to
- * everyone.
+ * everyone. A pick on a routine's card keeps its report's outside mark (`meta.readOutside`): picking it decides,
+ * but its words are not the person's.
  */
 export async function answerChoices(
   deps: ReplyDeps,
@@ -475,24 +544,31 @@ export async function answerChoices(
     .onConflictDoNothing()
     .returning({ artifactId: choiceAnswers.artifactId });
   if (!claimed) throw new ConflictError("This card was already answered", "choices.answered");
-  const message = await replyAsPerson(
-    deps,
-    userId,
-    orgId,
-    a,
-    choiceReplyText(questions, picks, others),
-    {
-      choiceReply: {
-        id: a.id,
-        title: a.title,
-        answers: choiceReplyAnswers(questions, picks, others),
-        ...(wrote ? { others } : {}),
+  const post = async () => {
+    await requireAnswered(deps.db, userId, orgId, a);
+    const report = await reportOfCard(deps.db, orgId, artifactId);
+    return replyAsPerson(
+      deps,
+      userId,
+      orgId,
+      a,
+      choiceReplyText(questions, picks, others),
+      {
+        choiceReply: {
+          id: a.id,
+          title: a.title,
+          answers: choiceReplyAnswers(questions, picks, others),
+          ...(wrote ? { others } : {}),
+        },
+        ...(input.via ? { via: input.via } : {}),
+        ...(report?.outside && others.some((o) => o === null) ? { readOutside: true } : {}),
       },
-      ...(input.via ? { via: input.via } : {}),
-    },
-    input.clientId,
-    confirms,
-  ).catch(async (error: unknown) => {
+      input.clientId,
+      confirms,
+      report?.quote,
+    );
+  };
+  const message = await post().catch(async (error: unknown) => {
     // Not sent: the card stays open for another try.
     await deps.db.delete(choiceAnswers).where(eq(choiceAnswers.artifactId, artifactId));
     throw error;

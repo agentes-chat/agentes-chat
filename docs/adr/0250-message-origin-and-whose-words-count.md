@@ -1,6 +1,6 @@
 # 0250. Every message records how it arrived; only words typed in our apps teach or grant
 
-- Status: Accepted
+- Status: Accepted. Amended 2026-12-25: a pick on a routine's choice card (see the last amendment).
 - Date: 2026-11-25
 - Amends: ADR 0219 §1 (`askedWords`: the person's typed words only; a relayed request proposes no change to how agents
   work), ADR 0120 and ADR 0167 (high trust, a person's evidence and a person's preference only from typed words), ADR
@@ -137,3 +137,11 @@ itself, with the person's permissions (routines, instructions, approvals and the
   script that relays others' text (a support bot) must connect with `write`. The server cannot tell such a script from
   the person's own assistant, over OAuth or a personal token (a token is also how an AI app without OAuth connects),
   so `manage` is never preselected (consent caps it at `write`, new tokens start at `write`).
+
+## Amendment (2026-12-25): a pick on a routine's card decides, in words that aren't the person's
+
+A routine's report may carry a choice card (ADR 0124), whose options its run wrote after reading outside. Picking one
+posts it as the person's message with the report's `meta.readOutside`, so `ownTyped` is false: it vouches for no
+address, teaches nothing and lets no change to how agents work through without its card. The request itself is not
+`relayed` (`messageRoot`, and a pick that joins a run at work): the person read the option and chose it, as they do on
+an approval. An answer they wrote themselves on the card is their own words.

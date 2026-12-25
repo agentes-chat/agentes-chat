@@ -355,7 +355,8 @@ async function walkRoot(
       if (routineBriefOf(m.meta) || m.meta.background === true) return { kind: "routine", briefMessageId: id };
       if (!m.authorUserId) return { kind: "agent", at };
       if (sentViaApp(m.meta)) at.viaApp = true;
-      return ownTyped(m)
+      // A pick on a card is the person's own decision, even where the option's words came from outside.
+      return ownTyped(m) || m.meta.choiceReply
         ? { kind: "person", personId: m.authorUserId, at }
         : { kind: "person", personId: m.authorUserId, relayed: true, at };
     }

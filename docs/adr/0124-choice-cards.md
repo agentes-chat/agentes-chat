@@ -2,7 +2,8 @@
 
 - Status: Accepted. Amended 2026-11-27: how the apps show the reply (a line per question, see "A click answers").
   Amended 2026-12-06: the card is drawn as an agent's question is, its options numbered (see "A card of choices" and
-  "Keyboard"). Amended 2026-12-25: a routine's message may carry a card (see the last addendum).
+  "Keyboard"). Amended 2026-12-25: a routine's message may carry a card (see the last addendum), and only someone the agent
+  answers may pick (see "Consequences").
 - Date: 2026-11-02
 - Extends: ADR 0113 (live blocks and polls), 0053 (`ask_user`), 0121 (owner decisions on long work, below)
 - Code: `packages/engine/src/blocks.ts` (`ask_choices`, `answerChoices`, `getChoices`, `choiceReplyText`), `artifacts.ts` (kind `choices`, `choicesText`, limits), `context.ts` (`ASK_CHOICES_LINE`, `PLAIN_WORDS_LINE`), `tools/run-policy.ts` (`HERE`), `access.ts`, `events.ts` (`choices.updated`); server `routes/app/artifacts.ts` (`GET …/choices/{id}`, `POST …/choices/{id}/answer`); client `lib/choices.ts`, `useChoices`, `useAnswerChoices`; web `components/blocks/ChoicesCard.tsx` (on `RequestCard`, `RequestChoices`); phone `features/blocks/ChoicesCard.tsx`; migration `0178_choice_cards.sql`
@@ -42,7 +43,7 @@ Approved as recommended:
 ## Consequences
 
 - An agent that ignores the line still writes its options as text. Nothing refuses that.
-- Anyone who can read the conversation may answer, as with `ask_user`. In a channel, the first person to click decides for everyone. The card shows who picked.
+- Anyone who can read the conversation and whom the agent answers may answer. In a channel, the first person to click decides for everyone. The card shows who picked. Someone the agent doesn't answer is refused with the reason, and the card stays open.
 - Closing a card is per reader and lasts for the session. It doesn't decline anything for the agent.
 - The pick is a normal message, so it starts a run the same way a typed answer would, and the agent reads it in its history.
 
@@ -82,6 +83,12 @@ questions as `ask_choices`, without `go_on`:
   `meta.asksOnCard`). The run doesn't wait and ends as always.
 - A pick is the person's own message there, as with any card, so it wakes the agent in a run of theirs, with what they
   may do. What the routine read never chooses for them: they read the option before it is sent as theirs.
+- Each run may leave a card, often with the same question. A pick on one that is no longer the last message there
+  quotes its report (`meta.replyTo`), so the agent and everyone else read what it is about. An older card stays open:
+  it asks about its own report, and nothing waits on it.
+- A pick on the card keeps its report's outside mark (`meta.readOutside`, ADR 0117), unless the person
+  wrote every answer. It decides, as theirs (it is not a relayed request, ADR 0250), but the option's words are not
+  theirs: they vouch for no address, teach nothing, and a change to how agents work waits on its own card.
 - Such a message is one of its own, and what the routine says later the same day goes in a new one, never between the
   words and the card.
 - Refused with `wake_me` (a note to the agent, not a message people read) and where the routine reports to a

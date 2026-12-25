@@ -10552,7 +10552,12 @@ async function lastPersonAmong(
   if (ids.length === 0) return null;
   const quoted = sql`${messages.meta} #>> '{replyTo,author,type}'`;
   const [row] = await db
-    .select({ userId: messages.authorUserId, messageId: messages.id, typed: ownTypedSql() })
+    .select({
+      userId: messages.authorUserId,
+      messageId: messages.id,
+      // As `messageRoot` reads a pick on a card.
+      typed: sql<boolean>`(${ownTypedSql()} or ${messages.meta} ? 'choiceReply')`,
+    })
     .from(messages)
     .where(
       and(

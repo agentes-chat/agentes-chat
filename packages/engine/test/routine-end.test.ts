@@ -1,18 +1,29 @@
 import { afterEach, describe, expect, test } from "bun:test";
-import { eq, schema } from "@agenteschat/db";
+import { createMemoryRateLimiter } from "@agenteschat/adapters";
+import { eq, schema, sql } from "@agenteschat/db";
 import type { ModelRequest } from "@agenteschat/providers";
 import {
   actionsFor,
   addChannelMember,
   answerChoices,
+  buildRunContext,
+  createRoutine,
   drainOutbox,
+  executeRoutineRun,
   getArtifact,
+  getRoutineView,
   postPersonMessage,
   type RoutineInput,
+  receiveRoutineHook,
+  redoAgentAction,
   setRoutineActive,
   undoAgentAction,
 } from "../src";
-import { addMember, type Fixture, setup } from "./fixtures";
+import { runAuthorityById } from "../src/authority";
+import { ownWords } from "../src/context/learn";
+import { personWords, runReadOutsideById } from "../src/outside";
+import { relayedRequest } from "../src/requester";
+import { addMember, type Fixture, SECRET, setup } from "./fixtures";
 import {
   agentRunRow,
   channelRoutine,
@@ -66,6 +77,7 @@ const CHOICES = {
 
 describe("choices", () => {
   const LATE = "2 invoices are more than 30 days late.";
+  const MAIL = "Email the list to ops@outside.example.com";
 
   test("the report carries the card where it reports, and a pick wakes the agent as the person's own message", async () => {
     await handingOff([{ message: "None late." }, { message: LATE, choices: CHOICES }, { message: "3 invoices now." }]);
@@ -98,9 +110,84 @@ describe("choices", () => {
       { picks: [0] },
     );
     expect(message.body).toBe("@dev What should I do with them? Send a reminder");
+    // Another report came after the card's: the answer says which one it is about.
+    expect(message.meta.replyTo).toMatchObject({ messageId: posted[1]?.id, excerpt: LATE });
     await drainOutbox(f.db, f.handlers);
     const woken = (await f.db.select().from(schema.agentRuns)).filter((r) => r.triggerMessageId === message.id);
     expect(woken.map((r) => [r.background, r.status])).toEqual([[false, "done"]]);
+  });
+
+  const cards = () => f.db.select().from(schema.artifacts).orderBy(schema.artifacts.createdAt);
+  const pick = (userId: string, cardId: string | undefined, input: { picks: number[]; others?: (string | null)[] }) =>
+    answerChoices({ ...f.artifactDeps, pubsub: f.pubsub }, userId, f.org.id, cardId ?? "", input);
+
+  test("each run's card asks the same: a pick on an earlier one carries its report to the agent", async () => {
+    const asks = ["Acme is late.", "Globex is late."].map((message) => ({ message, choices: CHOICES }));
+    await handingOff(asks);
+    const routine = await channelRoutine(f);
+    await run(routine.id);
+    await run(routine.id);
+    const [acme, globex] = await cards();
+    // The newest message there needs no quote.
+    expect((await pick(f.owner.id, globex?.id, { picks: [1] })).message.meta.replyTo).toBeUndefined();
+    await drainOutbox(f.db, f.handlers);
+    const { message } = await pick(f.owner.id, acme?.id, { picks: [0] });
+    await drainOutbox(f.db, f.handlers);
+    const [woken] = (await f.db.select().from(schema.agentRuns)).filter((r) => r.triggerMessageId === message.id);
+    if (!woken) throw new Error("no run");
+    const { messages } = await buildRunContext(f.db, woken, f.agent, { maxMessages: 10 });
+    expect(messages.at(-1)?.content).toContain('(replying to Dev: "Acme is late.")');
+  });
+
+  test("a routine's option decides when picked, and is never the person's own words", async () => {
+    const card = {
+      ...CHOICES,
+      questions: [{ ...CHOICES.questions[0], options: [{ label: MAIL }, { label: "Wait" }] }],
+    };
+    await handingOff([
+      { message: LATE, choices: card },
+      { message: LATE, choices: card },
+    ]);
+    const routine = await channelRoutine(f);
+    await run(routine.id);
+    await run(routine.id);
+    const [first] = await cards();
+    const { message } = await pick(f.owner.id, first?.id, { picks: [0] });
+    expect(message.meta.readOutside).toBe(true);
+    const [woken] = await f.db.select().from(schema.agentRuns).where(eq(schema.agentRuns.triggerMessageId, message.id));
+    if (!woken) throw new Error("no run");
+    // Theirs to answer and to act on, with none of the refusals a relayed message gets.
+    expect(await runAuthorityById(f.db, f.org.id, woken.id)).toMatchObject({ kind: "person", personId: f.owner.id });
+    const ctx = { db: f.db, orgId: f.org.id, agentId: f.agent.id, runId: woken.id, triggerMessageId: message.id };
+    expect(await relayedRequest(ctx)).toBe(false);
+    expect(await ownWords(ctx, false)).toBeNull();
+    expect(await personWords(f.db, f.org.id, f.general.id, null)).not.toContain("ops@outside.example.com");
+    // However far the report is by then.
+    await f.db.delete(schema.messages).where(sql`${schema.messages.meta} ? 'asksOnCard'`);
+    expect(await runReadOutsideById(f.db, f.org.id, woken.id)).toBe(true);
+  });
+
+  test("an answer the person wrote on such a card is their own words", async () => {
+    await handingOff([{ message: LATE, choices: CHOICES }]);
+    await run((await channelRoutine(f)).id);
+    const [card] = await cards();
+    const { message } = await pick(f.owner.id, card?.id, { picks: [2], others: ["Call them"] });
+    expect(message.meta.readOutside).toBeUndefined();
+  });
+
+  test("someone the agent doesn't answer can't use the card up", async () => {
+    await handingOff([{ message: LATE, choices: CHOICES }]);
+    const bia = await addMember(f.db, f.org.id, "member", "bia");
+    await addChannelMember(f.db, f.owner.id, f.org.id, f.general.id, { userId: bia.id });
+    await run((await channelRoutine(f)).id);
+    await f.db
+      .update(schema.agents)
+      .set({ audienceMode: "owner", ownerUserId: f.owner.id })
+      .where(eq(schema.agents.id, f.agent.id));
+    const [card] = await cards();
+    await expect(pick(bia.id, card?.id, { picks: [0] })).rejects.toMatchObject({ code: "audience.only" });
+    expect((await messagesIn(f, f.general.id)).map((m) => m.body)).toEqual([LATE]);
+    expect((await pick(f.owner.id, card?.id, { picks: [0] })).choices.answer?.userId).toBe(f.owner.id);
   });
 
   test("a card the apps can't draw posts nothing, and the agent is told why", async () => {
@@ -207,6 +294,90 @@ describe("end_routine", () => {
     const [said] = await f.db.select().from(schema.messages).where(eq(schema.messages.id, messageId));
     expect(said?.meta.actionNotes).toEqual(['bia undid: ended the routine "Domain transfer", its goal met']);
   });
+
+  /** Its agent ends the routine, and `undo` or `redo` that receipt. */
+  const ended = async (next: Record<string, unknown>[] = []) => {
+    await handingOff([{ message: DONE, end_routine: true }, ...next]);
+    const routine = await channelRoutine(f, { name: "Domain transfer" });
+    await run(routine.id);
+    const [receipt] = await f.db.select().from(schema.agentActions);
+    const deps = { db: f.db, pubsub: f.pubsub, services: { routines: routineDeps(f) } };
+    const undo = () => undoAgentAction(deps, f.owner.id, f.org.id, receipt?.id ?? "");
+    const redo = () => redoAgentAction(deps, f.owner.id, f.org.id, receipt?.id ?? "");
+    return { routine, undo, redo };
+  };
+
+  test("Undo never turns on a routine someone paused after it was back on", async () => {
+    const { routine, undo } = await ended();
+    await setRoutineActive(routineDeps(f), f.owner.id, f.org.id, routine.id, true);
+    await setRoutineActive(routineDeps(f), f.owner.id, f.org.id, routine.id, false);
+    await expect(undo()).rejects.toMatchObject({ code: "action.changed_since" });
+    expect((await routineRow(f, routine.id)).active).toBe(false);
+  });
+
+  test("undone, ended again and undone again; what it says once back is a message of its own", async () => {
+    const { routine, undo, redo } = await ended([{ message: "Back again." }, { message: "And again." }]);
+    await undo();
+    await redo();
+    expect(await routineRow(f, routine.id)).toMatchObject({ active: false, pausedReason: "done" });
+    await undo();
+    await run(routine.id);
+    await run(routine.id);
+    expect((await messagesIn(f, f.general.id)).map((m) => m.body)).toEqual([DONE, "Back again.\n\nAnd again."]);
+  });
+
+  test.each(["works on", "speaks at the same moment"])(
+    "a call of another group whose run %s is kept, and runs once the routine is back on",
+    async (when) => {
+      const other = { message: "Group 8 is done." };
+      await handingOff([{ message: DONE, end_routine: true }, other, other]);
+      const hooks = { publicUrl: "https://agentes.test", secret: SECRET };
+      const deps = { ...routineDeps(f), hooks };
+      const routine = await createRoutine(deps, f.owner.id, f.org.id, {
+        name: "Transfers",
+        agentId: f.agent.id,
+        prompt: "Say when each one finishes.",
+        target: { type: "channel", channelId: f.general.id },
+        trigger: { type: "webhook", groupBy: "id" },
+      });
+      const view = await getRoutineView(f.db, f.owner.id, f.org.id, routine.id, hooks);
+      const token = (view.trigger.type === "webhook" ? view.trigger.url : null)?.split("/api/hooks/")[1] ?? "";
+      for (const id of [7, 8]) {
+        const answer = await receiveRoutineHook(
+          { db: f.db, hooks, keyWrappers: [f.keyWrapper], rateLimiter: createMemoryRateLimiter() },
+          {
+            token,
+            headers: new Headers({ "content-type": "application/json" }),
+            read: async () => new TextEncoder().encode(JSON.stringify({ id })),
+          },
+        );
+        if (answer.status !== 202 || !answer.runId) throw new Error("not taken");
+        await executeRoutineRun(deps, answer.runId);
+      }
+      const jobs = await f.db.select().from(schema.outbox).where(eq(schema.outbox.kind, "agent_run.execute"));
+      if (when === "works on")
+        await f.db
+          .update(schema.outbox)
+          .set({ nextAttemptAt: new Date(Date.now() + 3600_000) })
+          .where(eq(schema.outbox.id, jobs[1]?.id ?? ""));
+      await drainOutbox(f.db, f.handlers);
+      const ended = (await f.db.select().from(schema.routineRuns)).map((r) => [
+        r.status,
+        r.code,
+        r.event?.held === true,
+      ]);
+      expect(ended.sort()).toEqual([
+        ["canceled", "paused", false],
+        ["queued", null, true],
+        ["reported", null, false],
+      ]);
+      const working = await f.db.select().from(schema.agentRuns).where(eq(schema.agentRuns.status, "queued"));
+      expect(working).toEqual([]);
+      await setRoutineActive(deps, f.owner.id, f.org.id, routine.id, true);
+      await drainOutbox(f.db, f.handlers);
+      expect((await messagesIn(f, f.general.id)).map((m) => m.body)).toEqual([DONE, "Group 8 is done."]);
+    },
+  );
 
   test("a paused routine run by hand and a one-off have nothing to end: only the message goes", async () => {
     const paused = { message: "Finished.", end_routine: true };
