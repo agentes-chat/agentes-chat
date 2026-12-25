@@ -1,4 +1,4 @@
-import type { PubSub, ReceivedMail, SearchKind } from "@agenteschat/adapters";
+import type { PubSub, ReceivedMail } from "@agenteschat/adapters";
 import {
   and,
   arrayContains,
@@ -45,7 +45,6 @@ const {
   agentMailThreads,
   contextItems,
   messages,
-  searchDocuments,
 } = schema;
 
 type Deps = { db: Database; pubsub?: PubSub };
