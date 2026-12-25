@@ -47,8 +47,8 @@ const patternOf = (words: string, flags: string) => {
   return new RegExp(words.trim().split(/\s+/).map(word).join("\\s+"), flags);
 };
 
-/** Some letters of the text in a field or an editor. */
-export type Passage = { el: HTMLElement; from: number; to: number };
+/** Some letters of the text in a field or an editor. `words`: what they said as they were found. */
+export type Passage = { el: HTMLElement; from: number; words: string };
 /** Every place in these that holds the words, from the first of them up to where the last ones end next. */
 export function placesOf(fields: HTMLElement[], first: string, last?: string): Passage[] {
   const texts = fields.map((el) => ({ el, text: typed(el) ? el.value : lettersOf(el).text }));
@@ -56,12 +56,12 @@ export function placesOf(fields: HTMLElement[], first: string, last?: string): P
   for (const flags of ["g", "gi"]) {
     const found = texts.flatMap(({ el, text }) =>
       [...text.matchAll(patternOf(first, flags))].flatMap(({ index: from, 0: words }) => {
-        if (!last) return [{ el, from, to: from + words.length }];
+        if (!last) return [{ el, from, words }];
         const ends = patternOf(last, flags);
         for (ends.lastIndex = from; ; ends.lastIndex -= 1) {
           const end = ends.exec(text);
           if (!end) return [];
-          if (ends.lastIndex >= from + words.length) return [{ el, from, to: ends.lastIndex }];
+          if (ends.lastIndex >= from + words.length) return [{ el, from, words: text.slice(from, ends.lastIndex) }];
         }
       }),
     );
@@ -70,15 +70,41 @@ export function placesOf(fields: HTMLElement[], first: string, last?: string): P
   return [];
 }
 
-export const wordsOf = ({ el, from, to }: Passage) => (typed(el) ? el.value : lettersOf(el).text).slice(from, to);
+/** Where the words begin now: an editor that draws only the lines in sight has others before them once it is scrolled. */
+function beginsAt({ from, words }: Passage, text: string) {
+  let near = -1;
+  for (let at = text.indexOf(words); at >= 0; at = text.indexOf(words, at + 1))
+    if (near < 0 || Math.abs(at - from) < Math.abs(near - from)) near = at;
+  return near;
+}
 
 /** Where a letter of an editor is in the page. `ends`: what comes before it, and not what follows. */
 function spotIn({ nodes }: Letters, at: number, ends = false): [Text, number] | undefined {
   const one = nodes.findLast(({ from }) => (ends ? from < at : from <= at)) ?? nodes[0];
   return one && [one.node, Math.min(one.node.data.length, at - one.from)];
 }
+/** Which letter comes next after a place of the page. */
+function letterAt({ text, nodes }: Letters, node: Node, offset: number) {
+  const own = nodes.find((one) => one.node === node);
+  if (own) return own.from + offset;
+  const place = document.createRange();
+  place.setStart(node, offset);
+  return nodes.find((one) => place.comparePoint(one.node, 0) >= 0)?.from ?? text.length;
+}
+/** Whether what is marked in an editor is just these of its letters, whatever space there is around them. */
+function marked(el: HTMLElement, from: number, to: number) {
+  const selection = getSelection();
+  const range = selection?.rangeCount ? selection.getRangeAt(0) : undefined;
+  if (!range || !el.contains(range.commonAncestorContainer)) return false;
+  const letters = lettersOf(el);
+  const one = (a: number, b: number) => !letters.text.slice(Math.min(a, b), Math.max(a, b)).trim();
+  return (
+    one(from, letterAt(letters, range.startContainer, range.startOffset)) &&
+    one(to, letterAt(letters, range.endContainer, range.endOffset))
+  );
+}
 /** The place of the window where it begins. Of a plain field, where a cursor is best seen. */
-export function placeOf({ el, from }: Passage): Point {
+export function placeOf({ el, from }: Pick<Passage, "el" | "from">): Point {
   const spot = editor(el) ? spotIn(lettersOf(el), from) : undefined;
   if (!spot) return pointOn(el);
   const range = document.createRange();
@@ -88,7 +114,8 @@ export function placeOf({ el, from }: Passage): Point {
   return [left, (top + bottom) / 2];
 }
 /** The element that holds it, to be scrolled to. */
-export const lineOf = ({ el, from }: Passage) => (editor(el) && spotIn(lettersOf(el), from)?.[0].parentElement) || el;
+export const lineOf = ({ el, from }: Pick<Passage, "el" | "from">) =>
+  (editor(el) && spotIn(lettersOf(el), from)?.[0].parentElement) || el;
 
 /** Several lines, as an editor takes them at once. False: this one takes nothing that is pasted. */
 function pasted(el: HTMLElement, text: string) {
@@ -97,15 +124,25 @@ function pasted(el: HTMLElement, text: string) {
   const init = { clipboardData, bubbles: true, cancelable: true, composed: true };
   return !el.dispatchEvent(new ClipboardEvent("paste", init));
 }
-/** An editor has drawn by then what it took. */
+/** An editor has drawn by then what it took, and left a caret where that was put. */
 const DRAWS = 12;
 const REFUSED = "The editor didn't take this text.";
-/** In place of what `marks` marks in an editor: `words`, as they are then to be. It keeps the page's own undo. */
-async function put(el: HTMLElement, marks: () => void, words: () => string): Promise<string | undefined> {
+/** The end of a text, however much of it is drawn. */
+const END = Number.POSITIVE_INFINITY;
+type Marks = () => readonly [from: number, to: number] | undefined;
+/** In place of the letters `marks` marks in an editor and names: `words`, as they are then to be. It keeps the page's own undo. */
+async function put(el: HTMLElement, marks: Marks, words: () => string): Promise<string | undefined> {
   focusOn(el);
-  marks();
-  // It hears where the caret is a moment after that got there.
-  await frame();
+  for (let n = 1; ; n++) {
+    const at = marks();
+    if (!at) return REFUSED;
+    // One that draws itself again puts its own caret back, unless it has heard of this one by then.
+    document.dispatchEvent(new Event("selectionchange"));
+    await frame();
+    // What a page shows after its text can look like more of it.
+    if (marked(el, ...at) || (n === DRAWS && at[0] === END)) break;
+    if (n === DRAWS) return REFUSED;
+  }
   const [was, text] = [el.innerText, words()];
   // One that draws only some of its lines takes several typed at once for a change to those next to them.
   if (!text.includes("\n") || !pasted(el, text)) document.execCommand(text ? "insertText" : "delete", false, text);
@@ -117,17 +154,22 @@ async function put(el: HTMLElement, marks: () => void, words: () => string): Pro
 }
 
 /** Other words in place of these. Says what went wrong, if anything did. */
-export async function rewrite({ el, from, to }: Passage, text: string): Promise<string | undefined> {
-  if (typed(el)) return fill(el, el.value.slice(0, from) + text + el.value.slice(to));
-  const letters = lettersOf(el);
-  const [start, end] = [spotIn(letters, from), spotIn(letters, to, true)];
-  return start && end
-    ? put(
-        el,
-        () => getSelection()?.setBaseAndExtent(...start, ...end),
-        () => text,
-      )
-    : REFUSED;
+export async function rewrite(passage: Passage, text: string): Promise<string | undefined> {
+  const { el, words } = passage;
+  if (typed(el)) {
+    const from = beginsAt(passage, el.value);
+    return from < 0 ? REFUSED : fill(el, el.value.slice(0, from) + text + el.value.slice(from + words.length));
+  }
+  const marks: Marks = () => {
+    const letters = lettersOf(el);
+    const from = beginsAt(passage, letters.text);
+    const to = from + words.length;
+    const [start, end] = from < 0 ? [] : [spotIn(letters, from), spotIn(letters, to, true)];
+    if (!start || !end) return;
+    getSelection()?.setBaseAndExtent(...start, ...end);
+    return [from, to];
+  };
+  return put(el, marks, () => text);
 }
 
 /** As a person goes to the end of a long text: an editor that draws only the lines in sight draws the last ones then. */
@@ -147,12 +189,11 @@ export async function append(el: HTMLElement, text: string): Promise<string | un
     const apart = !el.value || (lines ? /\n[^\S\n]*$/ : /\s$/).test(el.value) ? "" : lines ? "\n" : " ";
     return fill(el, el.value + apart + text);
   }
-  const apart = () => (/\S[^\n]*$/.test(el.innerText) ? "\n" : "");
-  return put(
-    el,
-    () => toEnd(el),
-    () => apart() + text,
-  );
+  const marks = () => {
+    toEnd(el);
+    return [END, END] as const;
+  };
+  return put(el, marks, () => (/\S[^\n]*$/.test(el.innerText) ? "\n" : "") + text);
 }
 /** The place of the window where the caret stands in an editor. None: it isn't there. */
 export function caretIn(el: HTMLElement): Point | undefined {
@@ -162,7 +203,7 @@ export function caretIn(el: HTMLElement): Point | undefined {
   return bottom > top ? [left, (top + bottom) / 2] : undefined;
 }
 /** Where the last letter it holds is now. */
-export function endOf(el: HTMLElement): Passage {
+export function endOf(el: HTMLElement) {
   const { length } = (typed(el) ? el.value : lettersOf(el).text).trimEnd();
-  return { el, from: Math.max(0, length - 1), to: length };
+  return { el, from: Math.max(0, length - 1) };
 }

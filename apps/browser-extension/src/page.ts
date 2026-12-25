@@ -48,18 +48,7 @@ import { beside, drawnAgain, type Entry, entryOf, fingerprint, mayBe, placed } f
 import { controlRisk } from "./risk";
 import { controlKey, controlOf, counted, type Learned, mapLines, ofInterface, type SiteMap, wayTo } from "./site-map";
 import { type Actor, type Control, familyOf, newActor, type Piece, type Shown, Stage } from "./stage";
-import {
-  append,
-  caretIn,
-  endOf as endIn,
-  isText,
-  lineOf,
-  placeOf,
-  placesOf,
-  rewrite,
-  textOf,
-  wordsOf,
-} from "./writing";
+import { append, caretIn, endOf as endIn, isText, lineOf, placeOf, placesOf, rewrite, textOf } from "./writing";
 
 type Marks = Extract<BrowserCommand, { action: "mark" }>;
 type Rewrites = Extract<BrowserCommand, { action: "replace" }>;
@@ -1990,7 +1979,7 @@ function rewrites(
   if (others.length)
     return reject(`${others.length + 1} places hold ${what}. Write more of the words around the one you mean.`);
   const { el } = place;
-  if (wordsOf(place) === text) return done(el, `${say(page.label(el))} says ${clip(text)} already.`, true);
+  if (place.words === text) return done(el, `${say(page.label(el))} says ${clip(text)} already.`, true);
   if (stage.waits(actor, pieceOf(page, el), "write", performance.now())) return waiting();
   if (risk && !reviewed) return success(page.label(el), { needs: { ref: refFor(seat, page, el), risk } });
   const at = () => {

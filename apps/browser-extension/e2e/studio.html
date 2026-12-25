@@ -402,6 +402,16 @@
       document.execCommand("insertText", false, line);
     }
   };
+  // It has a caret of its own too, which it puts back as somebody enters it, and hears of another one from the browser.
+  let caret = [$("script"), 0, $("script"), 0];
+  const hears = () => {
+    const { anchorNode, anchorOffset, focusNode, focusOffset } = getSelection();
+    const there = document.activeElement === $("script") && $("script").contains(anchorNode);
+    if (there) caret = [anchorNode, anchorOffset, focusNode, focusOffset];
+  };
+  document.addEventListener("selectionchange", hears);
+  $("script").oninput = hears;
+  $("script").onfocus = () => queueMicrotask(() => getSelection().setBaseAndExtent(...caret));
   document.addEventListener("pointerdown", (e) => {
     if (!e.target.closest("[role=menu],[role=listbox],#clip")) shut();
   });
