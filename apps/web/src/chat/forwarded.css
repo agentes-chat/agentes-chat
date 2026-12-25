@@ -4,7 +4,7 @@
   border-radius: var(--radius-item);
   background: var(--msg-well);
 }
-.ac-msg--own .fwd {
+.fwd--own {
   background: color-mix(in srgb, var(--bg) 72%, transparent);
 }
 /* Under words; first in its bubble it stands at the top. */
@@ -25,6 +25,13 @@
   font-size: var(--text-sm);
   line-height: 18px;
   color: var(--muted);
+}
+/* Over a picture or a file passed on, on the words' edge (a bubble's, in Bolhas). */
+.fwd__over {
+  padding-inline: var(--bubble-x, 0);
+}
+.fwd__over--under {
+  margin-top: var(--space-2);
 }
 .fwd-from__who {
   display: inline-flex;

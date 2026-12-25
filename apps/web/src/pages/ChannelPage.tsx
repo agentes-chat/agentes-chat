@@ -6111,7 +6111,7 @@ export const TimelineMessage = memo(function TimelineMessage({
         timeUnder={timeUnder}
         bubbleTail={changes.length > 0 || laterBubble}
         quote={
-          quoted || liveRef || askedWords || outside.length > 0 || (passedOn && !passedWords) ? (
+          quoted || liveRef || askedWords || outside.length > 0 ? (
             <>
               {askedWords && (
                 <span className="msg-quote msg-quote--asked">{t("call.missed.asked", { words: askedWords })}</span>
@@ -6122,9 +6122,6 @@ export const TimelineMessage = memo(function TimelineMessage({
                 <QuotedMessage key={i} reply={post} />
               ))}
               {liveRef && <LiveRefLine liveRef={liveRef} />}
-              {passedOn && !passedWords && (
-                <ForwardedFrom forwarded={passedOn} className="msg-quote msg-quote--asked" />
-              )}
             </>
           ) : undefined
         }
@@ -6311,10 +6308,17 @@ export const TimelineMessage = memo(function TimelineMessage({
                       )}
                     </ClippedBody>
                   )}
-                  {passedWords && <ForwardedBlock id={m.id} forwarded={passedWords} />}
+                  {passedWords && <ForwardedBlock id={m.id} forwarded={passedWords} own={own} />}
                   {codingAction}
                   {voiceInBubble && <ChatVoice message={m} voice={voice} bubble />}
                 </MessageText>
+              )}
+              {/* A picture or a file passed on: whose it was, right over it, under who sent it here. */}
+              {passedOn && !passedWords && (
+                <ForwardedFrom
+                  forwarded={passedOn}
+                  className={cx("fwd__head fwd__over", bodyShown && "fwd__over--under")}
+                />
               )}
               {choiceReply && <ChoiceReply body={body} meta={m.meta} />}
               {media && <ChatMedia media={media} />}

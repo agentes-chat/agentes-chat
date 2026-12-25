@@ -41,10 +41,10 @@ export function ForwardedFrom({ forwarded: f, className }: { forwarded: Forwarde
 }
 
 /** A message passed on (ADR 0337), whole, in a block of its own inside the one that brings it. */
-export function ForwardedBlock({ id, forwarded }: { id: string; forwarded: Forwarded }) {
+export function ForwardedBlock({ id, forwarded, own }: { id: string; forwarded: Forwarded; own: boolean }) {
   const dir = useDirectory(useOrg().org.id);
   return (
-    <div className="fwd">
+    <div className={own ? "fwd fwd--own" : "fwd"}>
       <ForwardedFrom forwarded={forwarded} className="fwd__head" />
       <ClippedBody id={`${id}-f`}>
         {(clip) => (
