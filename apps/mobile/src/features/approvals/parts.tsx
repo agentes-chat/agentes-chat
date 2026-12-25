@@ -18,12 +18,7 @@ import {
   approvalWarning,
   whereOnCard,
 } from "@agenteschat/client/lib/approval-review";
-import {
-  alwaysRoutineName,
-  approvalAnswersTo,
-  approvalDoing,
-  approvalTitle,
-} from "@agenteschat/client/lib/approval-words";
+import { alwaysRoutineName, approvalDoing, approvalTitle, refuseHelp } from "@agenteschat/client/lib/approval-words";
 import { fromServer, itemName } from "@agenteschat/client/lib/connected";
 import { nextLabel } from "@agenteschat/client/lib/format";
 import { connectorName } from "@agenteschat/client/lib/scopes";
@@ -123,9 +118,10 @@ export const decisionHaptic = (decision: "approve" | "refuse") =>
  * the card that says it already, unless it was held to approve (a high-risk one buzzed as the hold filled); then a
  * toast saying what follows, except where it says so itself (`told`: the conversation's card, a sheet still up), and
  * always when it failed or when it approved for good, whose toast says where to undo it. `onApproved` lets the card's
- * place know it is settled.
+ * place know it is settled. One to read first (`Approval.readFirst`) is approved only where all of it is on screen
+ * (`whole`: its tray). Anywhere else it opens there.
  */
-export function useApproveNow(a: Approval, onApproved?: () => void, told: Told = false) {
+export function useApproveNow(a: Approval, onApproved?: () => void, told: Told = false, whole = false) {
   const { t, i18n } = useTranslation();
   const orgId = useOrgId();
   const dir = useDirectory();
@@ -135,12 +131,15 @@ export function useApproveNow(a: Approval, onApproved?: () => void, told: Told =
   const zone = useRoutineZone(orgId, a.routineId);
   const name = dir.agentById.get(a.agentId)?.name ?? "";
   const g = genderOf(name);
-  const high = approvalRisk(a) === "high";
+  const reads = a.readFirst === true;
+  // What only opens it takes a tap, whatever its risk.
+  const high = approvalRisk(a) === "high" && (whole || !reads);
   const approve = (always = false) => {
+    if (reads && !whole) return router.push(`/approval/${a.id}`);
     if (always || !high) decisionHaptic("approve");
     // Not `mutate`'s own callbacks, here and in `useRefuseApproval`: the card may have left by the reply (the dock goes
     // on to the next request), and one that failed must still say so.
-    decide.mutateAsync({ id: a.id, decision: "approve", always }).then(() => {
+    decide.mutateAsync({ id: a.id, decision: "approve", always, ...(reads ? { read: true } : {}) }).then(() => {
       onApproved?.();
       if (isTold(told) && !always) return;
       toast({
@@ -188,9 +187,11 @@ export function useApproveAlwaysWith(onApproved?: (ids: string[]) => void) {
 
 /**
  * The words of a request's two buttons: a switch the agent asks to have turned on (`request_permission`) is Allow and
- * Not now, as on the web.
+ * Not now, as on the web. `whole`: all of the request is on screen with them, which approving one to read first
+ * (`Approval.readFirst`) takes. Anywhere else its button opens it.
  */
-export function decisionLabels(t: TFunction, a: Approval, high: boolean) {
+export function decisionLabels(t: TFunction, a: Approval, high: boolean, whole = false) {
+  if (a.readFirst && !whole) return { label: t("approval.readIt"), refuseLabel: t("mobile.approval.refuse") };
   if (a.tool === "request_permission") return { label: t("approval.allow"), refuseLabel: t("approval.notNow") };
   return {
     label: high
@@ -206,8 +207,9 @@ export function decisionLabels(t: TFunction, a: Approval, high: boolean) {
  * "Recusar" from a card: the system's alert asks once, with the reason as an optional field and Recusar in red;
  * Cancelar leaves everything as it was. Where the platform's alerts take no text (Android), the request's sheet opens on
  * the page its own "Recusar" leads to instead. The haptic of something turned
- * down as it is sent, then the toast saying the agent learns from it, except where it says how it went itself (`told`);
- * `onRefused` lets the card's place know it is settled. `send`: with a reason already written, and nothing asked.
+ * down as it is sent, then the toast saying what the agent makes of it, except where it says how it went itself
+ * (`told`); `onRefused` lets the card's place know it is settled. `send`: with a reason already written, and nothing
+ * asked.
  */
 export function useRefuseApproval(a: Approval, onRefused?: () => void, told: Told = false) {
   const { t } = useTranslation();
@@ -217,7 +219,6 @@ export function useRefuseApproval(a: Approval, onRefused?: () => void, told: Tol
   const failed = useErrorToast();
   const decide = useDecideApproval(orgId);
   const name = dir.agentById.get(a.agentId)?.name ?? "";
-  const g = genderOf(name);
   const send = (reason: string) => {
     decisionHaptic("refuse");
     decide
@@ -227,7 +228,7 @@ export function useRefuseApproval(a: Approval, onRefused?: () => void, told: Tol
         if (isTold(told)) return;
         toast({
           title: t("mobile.approval.refused"),
-          subtitle: t(`mobile.approval.refusedSub${g}`, { name }),
+          subtitle: refusalHelp(t, a, name, "refusedSub"),
           agentId: a.agentId,
         });
       }, failed);
@@ -239,19 +240,33 @@ export function useRefuseApproval(a: Approval, onRefused?: () => void, told: Tol
       router.push(`/approval/${a.id}?mode=refuse`);
       return;
     }
-    promptRefusal(t, name, send);
+    promptRefusal(t, a, name, send);
   };
   return { refuse, send, pending: decide.isPending };
+}
+
+/**
+ * What a refusal's note does, in each place that says it (the alert, the field, the toast): the agent learns from it.
+ * In work that teaches nothing (`Approval.learns`), what it does there instead (`refuseHelp`), if anything.
+ */
+export function refusalHelp(
+  t: TFunction,
+  a: Approval,
+  name: string,
+  place: "refuseWhy" | "whyPlaceholder" | "refusedSub",
+): string | undefined {
+  if (a.learns === false) return refuseHelp(t, a, name) ?? undefined;
+  return t(`mobile.approval.${place}${genderOf(name)}`, { name });
 }
 
 /**
  * iOS: the system's alert that asks before refusing, with the reason as an optional field and Recusar in red (the
  * platform's alerts take text there). Cancelar leaves everything as it was; `send` gets what was typed.
  */
-function promptRefusal(t: TFunction, name: string, send: (reason: string) => void) {
+function promptRefusal(t: TFunction, a: Approval, name: string, send: (reason: string) => void) {
   Alert.prompt(
     t("mobile.approval.refuseAsk"),
-    t(`mobile.approval.refuseWhy${genderOf(name)}`, { name }),
+    refusalHelp(t, a, name, "refuseWhy") ?? t("approvals.refusePlaceholder"),
     [
       { text: t("mobile.common.cancel"), style: "cancel" },
       { text: t("mobile.approval.refuse"), style: "destructive", onPress: (reason) => send(reason ?? "") },
@@ -357,29 +372,24 @@ export function useApprovalWarning(a: Approval): { icon: IconName; words: string
   return { icon: WARNING_ICON[found.warning], words: t(`approval.warning.${key}`) };
 }
 
-/**
- * What a yes covers besides the action, as on the web: the later run of one prepared ahead, and when, or the answer to
- * someone outside that what it finds can go into. Null when it covers the action alone.
- */
-export function useAlsoCovers(
-  a: Pick<Approval, "runAt" | "routineId" | "status" | "executedAt" | "decidedAt" | "origin">,
-): { icon: IconName; words: string } | null {
+/** For an action prepared ahead: that a yes covers its later run, and when, as on the web. Null for any other. */
+export function useAheadWords(
+  a: Pick<Approval, "runAt" | "routineId" | "status" | "executedAt" | "decidedAt">,
+): string | null {
   const { t, i18n } = useTranslation();
   const zone = useRoutineZone(useOrgId(), a.routineId);
-  const answers = approvalAnswersTo(t, a);
-  if (answers) return { icon: "mail", words: answers };
   if (aheadPhase(a) !== "asking" || !a.runAt) return null;
-  return { icon: "clock", words: t("approval.ahead.line", { when: nextLabel(i18n.language, a.runAt, zone) }) };
+  return t("approval.ahead.line", { when: nextLabel(i18n.language, a.runAt, zone) });
 }
 
-/** `useAlsoCovers` on a request's card. */
-export function ApprovalAheadLine({ approval }: { approval: Parameters<typeof useAlsoCovers>[0] }) {
-  const covers = useAlsoCovers(approval);
-  if (!covers) return null;
+/** `useAheadWords` on a request's card. */
+export function ApprovalAheadLine({ approval }: { approval: Parameters<typeof useAheadWords>[0] }) {
+  const words = useAheadWords(approval);
+  if (!words) return null;
   // No icon before it: the sentence wraps, and an icon would set it in from the words around it.
   return (
     <Text variant="small" tone="ink" style={styles.medium}>
-      {covers.words}
+      {words}
     </Text>
   );
 }

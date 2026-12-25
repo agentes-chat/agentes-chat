@@ -2261,6 +2261,10 @@
         "title": "Menciones y mensajes de agentes",
         "help": "Cuando un agente te menciona o te escribe primero, también los recordatorios"
       },
+      "agentCalls": {
+        "title": "Los agentes pueden llamarme si es urgente",
+        "help": "Desactivado: solo te llaman cuando tú lo pides"
+      },
       "threads": {
         "title": "Hilos que sigues",
         "help": "Respuestas en hilos en los que escribiste o que sigues"
@@ -4042,6 +4046,7 @@
       "plan_unattended": "{{name}} no respondió: la solicitud no vino de una persona, y el plan del workspace solo atiende a su dueño.",
       "runner_outdated": "{{name}} no puede responder ahora: el programa en la computadora del plan necesita una actualización.",
       "plan_tools": "{{name}} se detuvo: la IA del plan intentó usar una herramienta fuera de agentes.chat.",
+      "plan_toolsWhy": "{{name}} se detuvo: la IA del plan intentó usar una herramienta fuera de agentes.chat ({{why}}).",
       "model_limit": "{{name}} no puede responder ahora: {{model}} llegó a su propio límite en el plan. Los demás modelos del plan siguen funcionando.",
       "model_region": "{{name}} no puede responder: {{model}} necesita la región Global activada en OpenCode (Settings › Privacy).",
       "model_off": "{{name}} no puede responder: OpenCode rechazó {{model}} con esta clave. Activa el modelo o la cuenta en OpenCode, o elige otro modelo.",
@@ -4474,6 +4479,7 @@
       "undeliverable": "Las respuestas a esta dirección siempre son devueltas",
       "senderLeft": "Quien lo envió dejó {{org}}",
       "noApproval": "Nadie aprobó la respuesta a tiempo",
+      "refused": "La respuesta fue rechazada",
       "notSent": "La respuesta aprobada no pudo enviarse",
       "notNeeded": "No hacía falta responder"
     },
@@ -4533,8 +4539,8 @@
       "listLabel": "Quién está en la lista",
       "whoHelp": "El spam y los correos sospechosos se retienen antes de que {{name}} los lea.",
       "asks": {
-        "risky": "Responde por su cuenta a quien le escribió. Te pregunta antes de escribir a alguien nuevo.",
-        "never": "Escribe a cualquiera sin preguntar. Si el correo de un desconocido inicia el trabajo, te pregunta antes de hacer algo más que responder.",
+        "risky": "Responde por su cuenta. Te pregunta antes de una respuesta a un desconocido que use algo de dentro del espacio de trabajo, y antes de escribir a alguien nuevo.",
+        "never": "Escribe a cualquiera sin preguntar. Si el correo de un desconocido inicia el trabajo, igual te pregunta antes de una respuesta que use algo de dentro del espacio de trabajo, y antes de cualquier otra cosa que haga.",
         "always": "Te pregunta antes de cada correo."
       },
       "strangers": "Las respuestas a desconocidos pueden usar lo que hay en las instrucciones de {{name}} y en la descripción de {{org}}.",
@@ -6236,8 +6242,11 @@
     "trigger": {
       "from": "En respuesta a {{name}}",
       "plain": "En respuesta a un mensaje",
-      "open": "Abrir en la conversación"
+      "open": "Abrir en la conversación",
+      "email": "{{from}} escribió"
     },
+    "readIt": "Leer",
+    "mayHoldInside": "Esto puede usar algo de dentro de {{org}}. Léelo antes de aprobar.",
     "command": "Comando",
     "commandIn": "Comando en {{language}}",
     "notNow": "Ahora no",
@@ -6385,7 +6394,6 @@
     "asksYou": "<b>{{name}}</b> pide tu aprobación",
     "asksAny": "<b>{{name}}</b> pide una aprobación",
     "openIn": "Abrir en {{service}}",
-    "answersTo": "Lo que se encuentre puede ir en la respuesta a {{address}}, que se envía sin volver a preguntar.",
     "from": "desde {{mailbox}}",
     "nextTime": "La próxima vez",
     "ahead": {
@@ -6926,6 +6934,7 @@
     "refuseLabel": "¿Por qué no?",
     "refusePlaceholder": "Opcional",
     "refuseLearn": "Se convierte en una lección en la memoria de {{name}}",
+    "refuseEmailHelp": "{{name}} lo escribe de nuevo y te pregunta. Sin una nota, no se envía nada.",
     "back": "Volver",
     "refuseConfirm": "Rechazar y avisar",
     "refused": "Rechazado. {{name}} sabe por qué.",
@@ -17630,6 +17639,7 @@
       "mouse_move": "Mover el mouse",
       "screenshot": "Tomar captura de pantalla",
       "send_dm": "Enviar mensaje directo",
+      "call_person": "Llamar a una persona",
       "read_conversation": "Leer conversación",
       "read_call_transcript": "Leer la transcripción de una llamada",
       "add_agent_to_channel": "Agregar agente a un canal",
@@ -22699,6 +22709,7 @@
         "deletingBranches": "Borró ramas",
         "postingMessage": "Publicó un mensaje",
         "sendingDm": "Envió un mensaje directo",
+        "callingPerson": "Llamó a una persona",
         "settingStatus": "Actualizó su estado",
         "settingReplyStyle": "Ajustó cómo responde",
         "settingVoice": "Cambió su voz",
@@ -22846,6 +22857,7 @@
       "deletingBranches": "borrando ramas",
       "postingMessage": "publicando un mensaje",
       "sendingDm": "enviando un mensaje directo",
+      "callingPerson": "llamando a una persona",
       "settingStatus": "actualizando su estado",
       "settingReplyStyle": "ajustando cómo responde",
       "settingVoice": "cambiando su voz",
@@ -23033,6 +23045,7 @@
       "no_ai_plan_unattended": "No respondí: la solicitud no vino de una persona, y el plan del workspace solo atiende a su dueño.",
       "no_ai_runner_outdated": "Ahora no puedo responder: el programa en la computadora de mi plan necesita una actualización.",
       "no_ai_plan_tools": "Me detuve: la IA de mi plan intentó usar una herramienta fuera de agentes.chat.",
+      "no_ai_plan_toolsWhy": "Me detuve: la IA de mi plan intentó usar una herramienta fuera de agentes.chat ({{why}}).",
       "no_ai_model_limit": "Ahora no puedo responder: {{model}} llegó a su propio límite en mi plan.",
       "no_ai_model_region": "No puedo responder: {{model}} necesita la región Global activada en OpenCode (Settings › Privacy).",
       "no_ai_model_off": "No puedo responder: OpenCode rechazó {{model}} con mi clave. Activa el modelo o la cuenta en OpenCode, o cambia mi modelo.",

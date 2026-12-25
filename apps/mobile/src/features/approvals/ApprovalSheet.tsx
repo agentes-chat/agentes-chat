@@ -5,15 +5,18 @@ import { approvalPlace } from "@agenteschat/client/lib/approval-review";
 import { approvalWaitsFor } from "@agenteschat/client/lib/approval-words";
 import { relativeTime, whenAt } from "@agenteschat/client/lib/format";
 import { plainLine } from "@agenteschat/client/lib/markdown";
+import { sentText, visibleText } from "@agenteschat/client/lib/text";
 import type { TFunction } from "i18next";
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { StyleSheet, View } from "react-native";
+import { useOrg } from "@/providers/org";
 import {
   Button,
   DECISION_STAYS,
   DecisionMade,
   DecisionRow,
+  Excerpt,
   FACT_MARK,
   Fact,
   Facts,
@@ -38,7 +41,6 @@ import { chatHref } from "../links/logic";
 import { AgentFace } from "../shared/Face";
 import { useColors, useDirectory, useMeId, useNow, useOrgId, useOwnerRoles } from "../shared/hooks";
 import { useKeptText } from "../shared/kept-text";
-import { genderOf } from "../shared/logic";
 import { approvalOwnerOf, ownerNameIn } from "../shared/owner";
 import { showActionSheet } from "../shared/PickerSheet";
 import { TextArea } from "../shared/TextArea";
@@ -47,7 +49,8 @@ import {
   ApprovalMark,
   approvalHeadline,
   decisionLabels,
-  useAlsoCovers,
+  refusalHelp,
+  useAheadWords,
   useApprovalSource,
   useApprovalWarning,
   useApprovalWhere,
@@ -55,7 +58,7 @@ import {
   useRefuseApproval,
 } from "./parts";
 import { NoRequest, RequestDetailsPage } from "./RequestDetails";
-import { RequestPaper } from "./RequestPaper";
+import { PlainWords, RequestPaper } from "./RequestPaper";
 
 /**
  * A request, from anywhere (deep link `approval/<id>`: the inbox, a card's "See the whole request", a push), in a tray
@@ -63,6 +66,10 @@ import { RequestPaper } from "./RequestPaper";
  * will do, large, and why; what they are about to write, on its own paper; then a line for each thing to know before
  * saying yes, what can't be undone the last, over the two buttons. The rest is one touch away and comes back: the
  * values it runs with ("See details"), and in the ⋯ "Always approve" and when its agent asks. Nothing counts down here.
+ *
+ * One to read first (`Approval.readFirst`) is whole here, never cut: the email it answers, that it may hold something
+ * from inside, then all it would send, and its decision under it, at the end of the words instead of held at the foot.
+ * It is the one place of the phone that approves it.
  *
  * Refuse is a page of the tray, for the reason, on both systems; `refuse` (Android's cards) opens on it, the keyboard
  * down until the person taps the field. Decided here, the button that did it says so and the tray goes. Opened once
@@ -159,13 +166,15 @@ function Request({ approval: a }: { approval: Approval }) {
   const why = approvalWords(a);
   const where = useApprovalWhere(a, title);
   const source = useApprovalSource(a);
-  const covers = useAlsoCovers(a);
+  const ahead = useAheadWords(a);
   const warning = useApprovalWarning(a);
+  const { org } = useOrg();
   const pending = a.status === "pending";
+  const readFirst = a.readFirst === true;
 
   const answer = useApprovalAnswer(a);
   const here = useDecidedHere(answer);
-  const { approve, pending: approving, high } = useApproveNow(a, here.settled, here.up);
+  const { approve, pending: approving, high } = useApproveNow(a, here.settled, here.up, true);
   const { send, pending: refusing } = useRefuseApproval(a, here.settled, here.up);
   const busy = approving || refusing;
   const say = (always: boolean) => {
@@ -185,6 +194,23 @@ function Request({ approval: a }: { approval: Approval }) {
   const from = [channel ? `#${channel.name}` : null, relativeTime(t, i18n.language, a.createdAt, new Date(now))]
     .filter(Boolean)
     .join(" · ");
+  const decision =
+    here.made || (pending && a.canDecide) ? (
+      <DecisionMade.Provider value={here.made}>
+        <ApprovalDecision
+          size="md"
+          high={high}
+          {...decisionLabels(t, a, high, true)}
+          onApprove={() => say(false)}
+          onRefuse={refuse}
+          disabled={busy}
+        />
+      </DecisionMade.Provider>
+    ) : answer ? (
+      <Outcome answer={answer} />
+    ) : (
+      <WhoDecides approval={a} />
+    );
   return (
     <>
       <SheetTitle
@@ -221,6 +247,12 @@ function Request({ approval: a }: { approval: Approval }) {
           </Text>
         ) : null}
       </View>
+      {trigger?.from ? <Answered from={trigger.from} at={trigger.at} text={trigger.text} /> : null}
+      {readFirst && pending && a.canDecide ? (
+        <Facts>
+          <Fact key="inside" icon="eye" label={t("approval.mayHoldInside", { org: org?.name ?? "" })} />
+        </Facts>
+      ) : null}
       <RequestPaper approval={a} />
       <Facts>
         {source.kind === "connector" ? (
@@ -231,7 +263,7 @@ function Request({ approval: a }: { approval: Approval }) {
             value={approvalPlace(a) ?? undefined}
           />
         ) : null}
-        {trigger ? (
+        {trigger && !trigger.from ? (
           <Fact
             key="trigger"
             icon="replyTo"
@@ -248,29 +280,36 @@ function Request({ approval: a }: { approval: Approval }) {
           label={t("approval.seeDetails")}
           onPress={() => push?.(<RequestDetailsPage id={a.id} />)}
         />
-        {pending && covers ? <Fact key="covers" icon={covers.icon} label={covers.words} /> : null}
+        {pending && ahead ? <Fact key="ahead" icon="clock" label={ahead} /> : null}
         {/* The last thing read before the buttons. */}
         {pending && warning ? <Fact key="warning" icon={warning.icon} label={warning.words} /> : null}
       </Facts>
-      <SheetFoot>
-        {here.made || (pending && a.canDecide) ? (
-          <DecisionMade.Provider value={here.made}>
-            <ApprovalDecision
-              size="md"
-              high={high}
-              {...decisionLabels(t, a, high)}
-              onApprove={() => say(false)}
-              onRefuse={refuse}
-              disabled={busy}
-            />
-          </DecisionMade.Provider>
-        ) : answer ? (
-          <Outcome answer={answer} />
-        ) : (
-          <WhoDecides approval={a} />
-        )}
-      </SheetFoot>
+      {readFirst ? <View style={styles.atEnd}>{decision}</View> : <SheetFoot>{decision}</SheetFoot>}
     </>
+  );
+}
+
+/** The email an answer goes to, from outside: who wrote it and when, over its words as typed. */
+function Answered({ from, at, text }: { from: string; at: string; text: string }) {
+  const { t, i18n } = useTranslation();
+  const head = `${t("approval.trigger.email", { from: visibleText(from) })} · ${whenAt(t, i18n.language, at)}`;
+  if (!text)
+    return (
+      <Facts>
+        <Fact key="email" icon="mail" label={head} />
+      </Facts>
+    );
+  return (
+    <Excerpt
+      head={
+        <Text variant="footnote" tone="muted">
+          {head}
+        </Text>
+      }
+      more={t("channel.long.more")}
+    >
+      <PlainWords text={sentText(text)} />
+    </Excerpt>
   );
 }
 
@@ -329,7 +368,7 @@ function Outcome({ answer }: { answer: AskAnswer }) {
   );
 }
 
-/** Why it is refused, for its agent to learn from: optional, and kept while the tray is away. */
+/** Why it is refused, for its agent to make something of: optional, and kept while the tray is away. */
 function Refusal({ approval, first = false }: { approval: Approval; first?: boolean }) {
   const { t, i18n } = useTranslation();
   // As it is by now: another page of the tray opened this one with the request as it was then.
@@ -343,7 +382,7 @@ function Refusal({ approval, first = false }: { approval: Approval; first?: bool
     here.settled();
   };
   const { send, pending } = useRefuseApproval(a, refused, here.up);
-  const ask = t(`mobile.approval.whyPlaceholder${genderOf(name)}`, { name });
+  const help = refusalHelp(t, a, name, "whyPlaceholder");
   return (
     <>
       <SheetTitle title={t("mobile.approval.refuseTitle")} subtitle={approvalHeadline(t, a, i18n.language)} />
@@ -351,8 +390,8 @@ function Refusal({ approval, first = false }: { approval: Approval; first?: bool
         <TextArea
           value={reason}
           onChangeText={write}
-          placeholder={ask}
-          accessibilityLabel={ask}
+          placeholder={help ?? t("approvals.refusePlaceholder")}
+          accessibilityLabel={help ?? t("approvals.refuseLabel")}
           // Come to by Refuse: the person is already writing. Opened on it: they tap it first.
           autoFocus={!first}
         />
@@ -388,6 +427,8 @@ function Refusal({ approval, first = false }: { approval: Approval; first?: bool
 const styles = StyleSheet.create({
   // What it does and why, a step further from who asks than from what follows.
   asks: { gap: SPACE[2], paddingTop: SPACE[1] },
+  // As far under the last word as a foot's buttons stand under its hairline.
+  atEnd: { paddingTop: SPACE[2] },
   outcome: { gap: SPACE[2] },
   ended: { flexDirection: "row", alignItems: "flex-start", gap: SPACE[3] },
   grow: { flex: 1, minWidth: 0 },

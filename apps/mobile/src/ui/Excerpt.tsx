@@ -21,13 +21,22 @@ const SHADOW = "0 6px 20px rgba(13, 20, 40, 0.09)";
 /**
  * What someone wrote, or is about to send, on a paper of its own (ADR 0337): the one thing in a tray that isn't the
  * tray's own words. `head` says to whom, over a hairline. A long text is cut with a fade and `more` opens it whole
- * where it stands.
+ * where it stands. Without `more` it is never cut: what has to be read whole.
  */
-export function Excerpt({ head, more, children }: { head?: ReactNode; more: string; children: ReactNode }) {
+export function Excerpt({
+  head,
+  more,
+  children,
+}: {
+  head?: ReactNode;
+  more?: string | undefined;
+  children: ReactNode;
+}) {
   const { colors, scheme, reducedMotion } = useTheme();
   const [long, setLong] = useState(false);
   const [open, setOpen] = useState(false);
-  const cut = long && !open;
+  const whole = open || more === undefined;
+  const cut = long && !whole;
   const dark = scheme === "dark";
   const fill = dark ? colors.raised : colors.lift;
   return (
@@ -39,7 +48,7 @@ export function Excerpt({ head, more, children }: { head?: ReactNode; more: stri
       ]}
     >
       {head ? <View style={[styles.head, { borderBottomColor: colors.separator }]}>{head}</View> : null}
-      <View style={open ? null : [styles.clip, { maxHeight: long ? CUT : CUT + SPARE }]}>
+      <View style={whole ? null : [styles.clip, { maxHeight: long ? CUT : CUT + SPARE }]}>
         {/* Its own height, uncut. */}
         <View onLayout={(e) => setLong(e.nativeEvent.layout.height > CUT + SPARE)}>{children}</View>
         {cut ? <LinearGradient pointerEvents="none" colors={[withAlpha(fill, 0), fill]} style={styles.fade} /> : null}

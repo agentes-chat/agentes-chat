@@ -2195,6 +2195,10 @@
         "title": "Erwähnungen und Nachrichten von Agenten",
         "help": "Wenn ein Agent dich erwähnt oder dir von sich aus schreibt, auch Erinnerungen"
       },
+      "agentCalls": {
+        "title": "Agenten dürfen mich anrufen, wenn es dringend ist",
+        "help": "Aus: Agenten rufen dich nur an, wenn du darum bittest"
+      },
       "threads": {
         "title": "Threads, denen du folgst",
         "help": "Antworten in Threads, in denen du geschrieben hast oder denen du folgst"
@@ -3906,6 +3910,7 @@
       "plan_unattended": "{{name}} hat nicht geantwortet: Die Anfrage kam nicht von einer Person, und das Abo des Workspace antwortet nur der Person, der es gehört.",
       "runner_outdated": "{{name}} kann gerade nicht antworten: Das Programm auf dem Computer des Abos braucht ein Update.",
       "plan_tools": "{{name}} hat gestoppt: Die KI des Abos wollte ein Werkzeug außerhalb von agentes.chat nutzen.",
+      "plan_toolsWhy": "{{name}} hat gestoppt: Die KI des Abos wollte ein Werkzeug außerhalb von agentes.chat nutzen ({{why}}).",
       "model_limit": "{{name}} kann gerade nicht antworten: {{model}} hat sein eigenes Limit im Abo erreicht. Die anderen Modelle des Abos funktionieren weiter.",
       "model_region": "{{name}} kann nicht antworten: {{model}} braucht die Region Global, eingeschaltet in OpenCode (Settings › Privacy).",
       "model_off": "{{name}} kann nicht antworten: OpenCode hat {{model}} mit diesem Schlüssel abgelehnt. Schalte das Modell oder das Konto in OpenCode ein, oder wähle ein anderes Modell.",
@@ -4330,6 +4335,7 @@
       "undeliverable": "Antworten an diese Adresse kommen immer zurück",
       "senderLeft": "Der Absender hat {{org}} verlassen",
       "noApproval": "Niemand hat die Antwort rechtzeitig freigegeben",
+      "refused": "Die Antwort wurde abgelehnt",
       "notSent": "Die freigegebene Antwort konnte nicht gesendet werden",
       "notNeeded": "Keine Antwort nötig"
     },
@@ -4389,8 +4395,8 @@
       "listLabel": "Wer auf der Liste steht",
       "whoHelp": "Spam und verdächtige E-Mails werden zurückgehalten, bevor {{name}} sie liest.",
       "asks": {
-        "risky": "Antwortet selbstständig allen, die geschrieben haben. Fragt dich, bevor eine E-Mail an jemand Neuen geht.",
-        "never": "Schreibt allen, ohne zu fragen. Wenn die E-Mail eines Fremden die Arbeit auslöst, wirst du vor jedem weiteren Schritt gefragt, nur nicht vor der Antwort.",
+        "risky": "Antwortet selbstständig. Fragt dich vor einer Antwort an Fremde, die etwas aus dem Workspace verwendet, und bevor eine E-Mail an jemand Neuen geht.",
+        "never": "Schreibt allen, ohne zu fragen. Wenn die E-Mail eines Fremden die Arbeit auslöst, wirst du trotzdem vor einer Antwort gefragt, die etwas aus dem Workspace verwendet, und vor jedem weiteren Schritt.",
         "always": "Fragt dich vor jeder E-Mail."
       },
       "strangers": "Antworten an Fremde können nutzen, was in den Anweisungen von {{name}} und in der Beschreibung von {{org}} steht.",
@@ -6067,8 +6073,11 @@
     "trigger": {
       "from": "Antwort auf {{name}}",
       "plain": "Antwort auf eine Nachricht",
-      "open": "In der Unterhaltung öffnen"
+      "open": "In der Unterhaltung öffnen",
+      "email": "{{from}} schrieb"
     },
+    "readIt": "Lesen",
+    "mayHoldInside": "Das kann Internes aus {{org}} enthalten. Lies es, bevor du es freigibst.",
     "command": "Befehl",
     "commandIn": "Befehl in {{language}}",
     "notNow": "Nicht jetzt",
@@ -6211,7 +6220,6 @@
     "asksYou": "<b>{{name}}</b> bittet um deine Freigabe",
     "asksAny": "<b>{{name}}</b> bittet um eine Freigabe",
     "openIn": "In {{service}} öffnen",
-    "answersTo": "Was dabei gefunden wird, kann in die Antwort an {{address}} einfließen, die ohne erneute Nachfrage gesendet wird.",
     "from": "von {{mailbox}}",
     "nextTime": "Nächstes Mal",
     "ahead": {
@@ -6714,6 +6722,7 @@
     "refuseLabel": "Warum nicht?",
     "refusePlaceholder": "Optional",
     "refuseLearn": "Wird zu einer Lektion im Gedächtnis von {{name}}",
+    "refuseEmailHelp": "{{name}} schreibt es neu und fragt dich. Ohne Notiz wird nichts gesendet.",
     "back": "Zurück",
     "refuseConfirm": "Ablehnen und begründen",
     "refused": "Abgelehnt. {{name}} weiß, warum.",
@@ -17134,6 +17143,7 @@
       "mouse_move": "Maus bewegen",
       "screenshot": "Screenshot aufnehmen",
       "send_dm": "Direktnachricht senden",
+      "call_person": "Eine Person anrufen",
       "read_conversation": "Unterhaltung lesen",
       "read_call_transcript": "Das Transkript eines Anrufs lesen",
       "add_agent_to_channel": "Agenten zu einem Kanal hinzufügen",
@@ -22107,6 +22117,7 @@
         "deletingBranches": "Branches gelöscht",
         "postingMessage": "Eine Nachricht gepostet",
         "sendingDm": "Eine Direktnachricht gesendet",
+        "callingPerson": "Hat eine Person angerufen",
         "settingStatus": "Den eigenen Status aktualisiert",
         "settingReplyStyle": "Die Art zu antworten angepasst",
         "settingVoice": "Hat seine Stimme geändert",
@@ -22253,6 +22264,7 @@
       "deletingBranches": "Löschen von Branches",
       "postingMessage": "Posten einer Nachricht",
       "sendingDm": "Senden einer Direktnachricht",
+      "callingPerson": "ruft eine Person an",
       "settingStatus": "Aktualisieren des eigenen Status",
       "settingReplyStyle": "Anpassen der Art zu antworten",
       "settingVoice": "ändert seine Stimme",
@@ -22439,6 +22451,7 @@
       "no_ai_plan_unattended": "Ich habe nicht geantwortet: Die Anfrage kam nicht von einer Person, und das Abo des Workspace antwortet nur der Person, der es gehört.",
       "no_ai_runner_outdated": "Ich kann gerade nicht antworten: Das Programm auf dem Computer meines Abos braucht ein Update.",
       "no_ai_plan_tools": "Ich habe gestoppt: Die KI meines Abos wollte ein Werkzeug außerhalb von agentes.chat nutzen.",
+      "no_ai_plan_toolsWhy": "Ich habe gestoppt: Die KI meines Abos wollte ein Werkzeug außerhalb von agentes.chat nutzen ({{why}}).",
       "no_ai_model_limit": "Ich kann gerade nicht antworten: {{model}} hat sein eigenes Limit in meinem Abo erreicht.",
       "no_ai_model_region": "Ich kann nicht antworten: {{model}} braucht die Region Global, eingeschaltet in OpenCode (Settings › Privacy).",
       "no_ai_model_off": "Ich kann nicht antworten: OpenCode hat {{model}} mit meinem Schlüssel abgelehnt. Schalte das Modell oder das Konto in OpenCode ein, oder wechsle mein Modell.",
