@@ -19,6 +19,7 @@ export { ACT_LINE } from "./ActLine";
 export { AppMark } from "./AppMark";
 export { Button, type ButtonProps, type ButtonVariant, slopOf } from "./Button";
 export { Card, type CardProps } from "./Card";
+export { CardStrip, type CardStripProps, StripButton } from "./CardStrip";
 export { ChartAxis } from "./ChartAxis";
 export { Chip, type ChipProps } from "./Chip";
 export { CodeInput, type CodeInputProps } from "./CodeInput";
@@ -32,6 +33,7 @@ export {
   type SendHow,
 } from "./Composer";
 export { Count, type CountProps } from "./Count";
+export { STRIP_GAP, stripStops } from "./card-strip";
 export { confirmAction } from "./confirm";
 export { DECISION_CLEAR, DECISION_STAYS, DecisionRow, useDecisionMade } from "./Decision";
 export { DiffView } from "./DiffView";
