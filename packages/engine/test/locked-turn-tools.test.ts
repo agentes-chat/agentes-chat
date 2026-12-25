@@ -330,6 +330,21 @@ test("an app's message lists short; a person's message and Files only list every
   expect(await lock(w.listed[2]?.turn.runId ?? "")).toBe("files");
 }, 60_000);
 
+test("a session goes on only with the list it started with: Claude Code refuses a tool that left it", async () => {
+  const w = await world();
+  const { dm } = await w.lodi();
+  await w.post(dm.id, "Hi! What can you do?");
+  await w.post(dm.id, "And what else?");
+  const [first, second] = w.listed.map((l) => l.turn.session);
+  expect(second).toMatchObject({ id: first?.id, resume: true });
+
+  await w.post(w.fx.general.id, "@dev is the site up?");
+  await w.app("@dev is the site up?");
+  const [person, outside] = w.listed.slice(2).map((l) => l.turn.session);
+  expect(outside?.id).not.toBe(person?.id);
+  expect(outside?.resume).toBeFalsy();
+}, 60_000);
+
 test("a computer whose commands are off lists short", async () => {
   const access = { tools: { commands: false, claude: true } } as MachineStatus["access"];
   const w = await world({ status: { access } });

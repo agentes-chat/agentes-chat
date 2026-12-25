@@ -583,6 +583,7 @@ import {
   isStableTool,
   LIVE_FILE_TOOLS,
   LIVE_FILES_GROUP,
+  LOCKED_RUN,
   listsTheSame,
   ON_DEMAND_FIND,
   ON_DEMAND_USE,
@@ -3831,6 +3832,9 @@ async function executeRunInner(
       // A session a person's own connection was offered in holds what it read: only their runs resume it
       // (ADR 0099 addendum). Absent otherwise, so no other session's key changes.
       ["personal", personal, true],
+      // Claude Code goes on offering a resumed session the tools it started with, and refuses by itself a call to one
+      // no longer listed: a locked run never resumes a session with another list. Absent otherwise.
+      ...(ctx.loadedGroups?.includes(LOCKED_RUN) ? [["locked", ctx.loadedGroups] as [string, unknown]] : []),
     ];
     transcript = {
       // What doesn't change during the run first (prompt cache), the per-turn blocks last.
