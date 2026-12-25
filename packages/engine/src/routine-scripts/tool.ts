@@ -426,7 +426,7 @@ export function createRoutineScriptToolSource(deps: {
           isError: true,
           data: { script: "differs" },
         };
-      if (posted?.plain && ran.ending.kind === "report") {
+      if (posted && !posted.woke && ran.ending.kind === "report") {
         const said = await compareReports(deps.judge, {
           orgId: ctx.orgId,
           agentId: ctx.agentId,

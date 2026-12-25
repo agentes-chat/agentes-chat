@@ -68,15 +68,16 @@ describe("choices", () => {
   const LATE = "2 invoices are more than 30 days late.";
 
   test("the report carries the card where it reports, and a pick wakes the agent as the person's own message", async () => {
-    await handingOff([{ message: LATE, choices: CHOICES }, { message: "3 invoices now." }]);
+    await handingOff([{ message: "None late." }, { message: LATE, choices: CHOICES }, { message: "3 invoices now." }]);
     const routine = await channelRoutine(f, { name: "Invoices" });
+    await run(routine.id);
     const rr = await run(routine.id);
 
     const [card] = await f.db.select().from(schema.artifacts);
     expect(card).toMatchObject({ kind: "choices", inDrive: false, channelId: f.general.id, threadId: null });
     const posted = await messagesIn(f, f.general.id);
-    expect(posted.map((m) => m.body)).toEqual([LATE]);
-    expect(posted[0]?.meta).toMatchObject({
+    expect(posted.map((m) => m.body)).toEqual(["None late.", LATE]);
+    expect(posted[1]?.meta).toMatchObject({
       artifacts: [{ id: card?.id, version: 1, title: "Late invoices" }],
       asksOnCard: true,
     });
@@ -87,7 +88,7 @@ describe("choices", () => {
 
     // What it says later that day never slips in between the words and the card.
     await run(routine.id);
-    expect((await messagesIn(f, f.general.id)).map((m) => m.body)).toEqual([LATE, "3 invoices now."]);
+    expect((await messagesIn(f, f.general.id)).map((m) => m.body)).toEqual(["None late.", LATE, "3 invoices now."]);
 
     const { message } = await answerChoices(
       { ...f.artifactDeps, pubsub: f.pubsub },

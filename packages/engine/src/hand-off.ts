@@ -56,8 +56,8 @@ export const ROUTINE_POST_MAX = MAX_HAND_OFF * 4;
 
 /**
  * The routine's own post of today (in its zone) where it reports, written by its agent as the message itself (no
- * GIF, no choice card): what it says there again today is added to it. Null when there is none, or it would grow past
- * `ROUTINE_POST_MAX`.
+ * GIF): what it says there again today is added to it. Null when there is none, when it carries a choice card, or when
+ * it would grow past `ROUTINE_POST_MAX`.
  */
 async function postOfToday(
   tx: Executor,
@@ -83,15 +83,14 @@ async function postOfToday(
         isNull(messages.deletedAt),
         sql`${messages.meta} -> 'routine' ->> 'id' = ${brief.routineId}`,
         sql`not (${messages.meta} ? 'media')`,
-        // Its card asks about the words above it: later ones would come between them.
-        sql`not (${messages.meta} ? 'asksOnCard')`,
         // A sealed post (ADR 0190) keeps its words in `meta.sealedBody`, its body a stub: never added to.
         sql`coalesce(${messages.meta} ->> 'confidential', '') <> 'true'`,
       ),
     )
     .orderBy(desc(messages.createdAt))
     .limit(1);
-  if (!post || post.body.length + input.adding + 2 > ROUTINE_POST_MAX) return null;
+  // A card asks about the words above it: later ones never come between them, nor go in an older post.
+  if (!post || post.meta.asksOnCard || post.body.length + input.adding + 2 > ROUTINE_POST_MAX) return null;
   const zone = routine?.timezone ?? "UTC";
   const dayOf = (at: Date) => localDateTimeOf(at, zone).slice(0, 10);
   return dayOf(post.createdAt) === dayOf(now) ? post : null;
