@@ -2335,7 +2335,7 @@ async function executeRunInner(
   /**
    * Nothing to think with (ADR 0061): the run fails with `no_ai`, and the conversation gets its agent's
    * card with Connect. Background work only fails, its routine run keeping why (a widget says it, ADR 0135 §20), but
-   * for a signed-out account, which its routine says where it reports.
+   * for a signed-out account and a run started by hand, which its routine says where it reports.
    */
   const failNoAi = async (
     why: NoAiCardReason,
@@ -2343,9 +2343,9 @@ async function executeRunInner(
     model?: string,
     said?: string,
     notYours?: Pick<AgentAi, "owner" | "plan">,
-    routineHears = why === "not_signed_in",
+    routineHears = why === "not_signed_in" || routineBriefOf(claimedTrigger?.meta)?.trigger === "manual",
   ) => {
-    // A routine's signed-out account is said where the routine reports too: nobody else waits on its run.
+    // Said where the routine reports: a signed-out account nobody else would hear of, or a person waiting on the run.
     if (!run.background || routineHears) {
       const cardDeps = { db, pubsub: deps.pubsub, gateway: deps.gateway, machines: deps.machines };
       await postNoAiCard({ ...cardDeps, judge: deps.context?.judge }, run, why, own, model, said, notYours)

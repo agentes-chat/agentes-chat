@@ -65,7 +65,7 @@ test("fatigue: the first failure after a good run notifies once, the fifth in a 
   expect((await notificationsOf(f, "routine_paused"))[0]?.doneAt).not.toBeNull();
 
   // A good run ends the streak's notification.
-  const good = await fire(f, routine.id, minutesFromNow(-10));
+  const good = await fire(f, routine.id, minutesFromNow(-10), "schedule");
   await closeRoutineRun(ledger(), await agentRunRow(f, good.agentRunId), { status: "done", text: "Tudo certo." });
   expect(await routineRunRow(f, good.id)).toMatchObject({ status: "silent", summary: "Tudo certo." });
   expect((await notificationsOf(f, "routine_failed"))[0]?.doneAt).not.toBeNull();

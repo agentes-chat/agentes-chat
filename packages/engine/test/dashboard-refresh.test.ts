@@ -436,6 +436,8 @@ describe("the refresh run", () => {
     await closeRoutineRun(ledger, await agentRunRow(f, silent.agentRunId), { status: "done", text: "Nada mudou." });
     expect(await widgetOf(w.id)).toMatchObject({ status: "failed", failureCode: "no_update" });
     expect(await routineRunRow(f, silent.id)).toMatchObject({ status: "failed", code: "no_update" });
+    // Asked for by hand, its words still go nowhere: a widget speaks only through update_widget.
+    expect(await agentMessagesPeopleSee()).toEqual([]);
     expect((await routineRow(f, routineId)).failuresInRow).toBe(1);
   });
 
