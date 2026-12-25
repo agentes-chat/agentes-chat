@@ -90,6 +90,16 @@ test("a card says who asks at its head and what they want as its title, each thi
     title: "Wants to talk to Atlas",
     place: "",
   });
+  // Who wants to join isn't in the workspace yet: the notification says their names.
+  const joins = (names: string[], count: number) =>
+    words({ id: "n5", kind: "join_request" as const, count, latest: { names } }, said("", "Someone asks to join"));
+  expect(joins(["Rita"], 1)).toMatchObject({ name: "Rita", title: "Asks to join" });
+  expect(joins(["Rita", "Ana"], 2)).toMatchObject({ name: "Rita and Ana", title: "Ask to join" });
+  // A language that joins its words to the name isn't cut there.
+  expect(words({ ...secret, latest: {} }, said("Ada", "", "があなたのシークレットを必要としています"), "Ada")).toMatchObject({
+    name: "Ada",
+    title: "Adaがあなたのシークレットを必要としています",
+  });
   // A sentence that doesn't open with who did it stays whole, under the name of who leads the card.
   const stalled = { id: "n4", kind: "team_watch" as const, latest: {} };
   expect(words(stalled, said("", "The report stopped twice"), "Luma")).toMatchObject({

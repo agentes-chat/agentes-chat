@@ -1,12 +1,11 @@
 import type { AppNotification, Approval, NotificationKind } from "@agenteschat/client";
 import { asOfNow } from "@agenteschat/client/lib/approval-card";
-import { upperFirst } from "@agenteschat/client/lib/format";
 import { briefQuestion } from "@agenteschat/client/lib/inbox-brief";
 import { usageLimitLine } from "@agenteschat/client/lib/person-usage";
 import type { TFunction } from "i18next";
 import { PAGE_X } from "@/ui/page";
 import { dashboardWaitingCard } from "../dashboards/logic";
-import { joinRequestLine, placeOf, waitingCardOf } from "./logic";
+import { afterName, joinRequestLine, placeOf, waitingCardOf } from "./logic";
 
 /**
  * What waits on you as the inbox's cards: which ones there are, and in what order they stand while you go through them.
@@ -107,7 +106,7 @@ export function steadyRoom(was: StripRoom | null, keys: readonly string[], tall:
 
 /** What waits, as its card says it. */
 export interface WaitingWords {
-  /** Who asks, at the card's head. Nobody for who wants to join: they aren't in the workspace yet. */
+  /** Who asks, at the card's head. */
   name: string;
   /** Where it happened, when nothing else on the card says it. */
   place: string;
@@ -119,8 +118,8 @@ export interface WaitingWords {
 
 /**
  * The words of a waiting notification that isn't a request read yet: its sentence (`useNoticeTitle`) taken apart where it
- * opens with who asks, so the head says who and the title what they want; a question by its own words. `name`: whoever
- * leads the card, for a sentence that names nobody first.
+ * opens with who asks, so the head says who and the title what they want; a question by its own words, who wants to
+ * join by theirs. `name`: whoever leads the card, for a sentence that names nobody first.
  */
 export function waitingWords(
   t: TFunction,
@@ -130,11 +129,12 @@ export function waitingWords(
   locale: string,
 ): WaitingWords {
   const question = briefQuestion(n, locale);
-  const [before = "", did = ""] = parts;
-  const opens = parts.length === 2 && names !== "" && before.trim() === "" && did.trim() !== "";
-  const who = opens ? names : name;
-  const says = opens ? upperFirst(did.trim(), locale) : sentence;
-  const title = question?.title || (n.kind === "join_request" ? joinRequestLine(t, n).text : says);
+  const joins = n.kind === "join_request" ? joinRequestLine(t, n) : null;
+  const opener = joins ? joins.who : names;
+  const [before = "", after = "", ...more] = joins && opener ? joins.text.split(opener) : parts;
+  const does = opener && more.length === 0 ? afterName(before, after, locale) : "";
+  const who = joins || does ? opener : name;
+  const title = question?.title || does || (joins ? joins.text : sentence);
   const why = question ? question.detail : whyOf(t, n);
   const place = placeOf(n);
   return { name: who, title, why, place: [who, title, why].some((part) => part.includes(place)) ? "" : place };

@@ -161,6 +161,14 @@ export function subtitleOf(
   return written(l) || word || (l.text ?? l.title ?? "");
 }
 
+/**
+ * What a sentence that opens with a name says after it, for the line under that name: "Ada" over "Wants to merge PR
+ * #42". Nothing where it opens with something else, nor where the language joins its words to the name ("Adaが…"): cut
+ * there, it would open with half a word.
+ */
+export const afterName = (before: string, after: string, locale: string): string =>
+  before.trim() === "" && /^\s+\S/.test(after) ? upperFirst(after.trim(), locale) : "";
+
 /** Stands in for the name in an approval's sentence, so the row can set it on a line of its own. */
 const NAME = "\u2063name\u2063";
 
@@ -185,8 +193,8 @@ export function approvalDoingLine(
   }).replace(/<\/?b>/g, "");
   const [before = "", after = ""] = sentence.split(NAME);
   const whole = sentence.split(NAME).join(name);
-  if (name && before.trim() === "") return { title: name, action: upperFirst(after.trim(), locale), whole };
-  return { title: whole, action: "", whole };
+  const action = name ? afterName(before, after, locale) : "";
+  return { title: action ? name : whole, action, whole };
 }
 
 /** What a notice the workspace itself tells is about: the agents' email, else a bell. */
@@ -205,23 +213,25 @@ export { type WaitingCard, type WaitingCardKind, waitingCardOf } from "@agentesc
 
 /**
  * Who asks to join, as the card's line: "Ana asks to join", "Ana and Bruno ask to join", "Ana, Bruno and 2 more ask
- * to join"; and the faces to lead it (the names shown, as they aren't members yet: their initials).
+ * to join"; their names alone (`who`); and the faces to lead it (the names shown, as they aren't members yet: their
+ * initials).
  */
 export function joinRequestLine(
   t: TFunction,
   n: Pick<AppNotification, "count" | "latest">,
-): { text: string; faces: string[] } {
+): { text: string; who: string; faces: string[] } {
   const asked = askersOf(n);
+  const who = asked.total > 1 ? namesText(t, asked.names, 2, asked.total) : (asked.names[0] ?? "");
   // A suggestion says who suggested it (ADR 0090); an outside collaborator's request, who they work for (ADR 0191).
   const text =
     asked.total > 1
-      ? t("notifications.wait.joinRequestNames", { names: namesText(t, asked.names, 2, asked.total) })
+      ? t("notifications.wait.joinRequestNames", { names: who })
       : n.latest.suggestedBy
         ? t("notifications.wait.joinSuggestion", { by: n.latest.suggestedBy, name: asked.names[0] })
         : n.latest.outsideOf
           ? t("notifications.wait.joinOutside", { name: asked.names[0], outsideOf: n.latest.outsideOf })
           : t("notifications.wait.joinRequest", { count: 1, name: asked.names[0] });
-  return { text, faces: asked.names.slice(0, 2) };
+  return { text, who, faces: asked.names.slice(0, 2) };
 }
 
 /**

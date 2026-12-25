@@ -3,7 +3,6 @@ import { approvalOriginWords } from "@agenteschat/client/lib/approval-origin";
 import { approvalDoing } from "@agenteschat/client/lib/approval-words";
 import { computerOutageLine, isComputerOutage } from "@agenteschat/client/lib/computer-outage";
 import { restrictionLine } from "@agenteschat/client/lib/errors";
-import { upperFirst } from "@agenteschat/client/lib/format";
 import { mediaWord } from "@agenteschat/client/lib/media";
 import { latestText } from "@agenteschat/client/lib/message-body";
 import { workspaceHeadline } from "@agenteschat/client/lib/notifications";
@@ -25,7 +24,7 @@ import { GroupFace } from "../shared/GroupFace";
 import { useColors, useErrorToast, useOrgId, useWhen } from "../shared/hooks";
 import { Tile } from "../shared/parts";
 import { UsageLimitActions } from "../usage/people";
-import { approvalDoingLine, emojisOf, noticeIcon, placeOf, type SayWords, subtitleOf } from "./logic";
+import { afterName, approvalDoingLine, emojisOf, noticeIcon, placeOf, type SayWords, subtitleOf } from "./logic";
 import { useNoticeTitle } from "./noticeTitle";
 import { openActivityLink } from "./open-link";
 
@@ -112,10 +111,9 @@ export const ActivityRow = memo(function ActivityRow({
   // As Conversas' rows: line 1 who (the names alone, one line, the time on their baseline), line 2 what they did and
   // where. A sentence that doesn't open with the names (or has none) is line 1 itself, on one line too.
   const [lead = "", did = ""] = parts;
-  const byNames = wants
-    ? Boolean(wants.action)
-    : !failed && !restriction && parts.length === 2 && lead.trim() === "" && Boolean(names);
-  const action = wants ? wants.action : byNames ? upperFirst(did.trim(), i18n.language) : "";
+  const said = !failed && !restriction && parts.length === 2 && names ? afterName(lead, did, i18n.language) : "";
+  const action = wants ? wants.action : said;
+  const byNames = action !== "";
   const second = byNames ? [action, sub].filter(Boolean).join(" · ") : sub;
 
   // The swipe taps on its own (SwipeRow); VoiceOver's actions call these too.
