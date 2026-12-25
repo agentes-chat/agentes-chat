@@ -330,6 +330,7 @@ export function GoogleCard({ item, now }: { item: CalItem; now: Date }) {
         {item.allDay && <small>{t("calendar.allDay")}</small>}
       </CardRow>
       <PlaceRow item={item} now={now} />
+      {item.room && <PlaceRow item={{ ...item, location: item.room }} now={now} />}
       <CardRow icon={<Mark mark="google" size={18} />}>
         {item.url ? (
           <a className="ac-link" href={item.url} target="_blank" rel="noreferrer">

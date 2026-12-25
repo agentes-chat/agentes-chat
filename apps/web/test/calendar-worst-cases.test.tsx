@@ -230,6 +230,7 @@ const go = async (view: "agenda" | "week" | "month", { phone = false, day = 0 } 
         startDate: null,
         endDate: null,
         location: `${NO_SPACES}${NO_SPACES}`,
+        meetUrl: MEET,
         url: "https://calendar.example.com/g1",
       },
     ],
@@ -323,6 +324,7 @@ describe("the calendar at its worst", () => {
       await click(within(screen().getByText(title).closest("li") as HTMLElement).getAllByRole("button")[0] as Element);
       const card = within(screen().getByRole("region", { name: title }));
       expect(card.getByText(`${NO_SPACES}${NO_SPACES}`)).toBeTruthy();
+      expect(card.getByText("Google Meet")).toBeTruthy();
       expect(card.getByRole("link", { name: "Abrir no Google Calendar" })).toBeTruthy();
       expect(screen().getByRole("link", { name: "Reconectar o Google Calendar" })).toBeTruthy();
     });

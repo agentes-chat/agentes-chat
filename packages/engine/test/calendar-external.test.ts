@@ -3,13 +3,17 @@ import { createFakeComposioClient, fakeMailAuthError, MailError } from "@agentes
 import { eq, schema } from "@agenteschat/db";
 import {
   agentEvents,
+  type CustomDeps,
   calendarRange,
+  completeOAuth,
   composioToolkitUrl,
   composioUserId,
+  connectCustomServer,
   enableCaches,
   externalCalendar,
   meterComposio,
   ValidationError,
+  withComposio,
 } from "../src";
 import { addMember, type Fixture, setup } from "./fixtures";
 
@@ -61,6 +65,7 @@ async function connected(by: string, { personal = true, status = "active" } = {}
       serverUrl: composioToolkitUrl("googlecalendar"),
       composioAccountId: link.connectedAccountId,
       createdByUserId: by,
+      signedInByUserId: by,
       ownerUserId: owner,
       status,
     })
@@ -86,6 +91,7 @@ describe("the viewer's own Google Calendar", () => {
           startDate: null,
           endDate: null,
           location: null,
+          meetUrl: null,
           url: URL,
         },
       ],
@@ -99,7 +105,7 @@ describe("the viewer's own Google Calendar", () => {
           userId: composioUserId(f.org.id, f.owner.id),
           toolkit: "googlecalendar",
         },
-        args: expect.objectContaining({ calendarId: "primary", timeMin: FROM, timeMax: TO, singleEvents: true }),
+        args: expect.objectContaining({ calendarId: "primary", singleEvents: true }),
       }),
     ]);
     expect((await read(bia.id)).events).toEqual([]);
@@ -129,7 +135,46 @@ describe("the viewer's own Google Calendar", () => {
     expect(fake.state.executions.at(-1)?.account.connectedAccountId).toBe(team.composioAccountId ?? "");
   });
 
-  test("days are inclusive, a Meet is its place, and what they don't go to is left out", async () => {
+  test("a team connection another admin signs in to again is their calendar from then on, never the first one's", async () => {
+    const bia = await addMember(f.db, f.org.id, "admin", "bia-again");
+    const composio = { client: fake.client };
+    const deps: CustomDeps = {
+      db: f.db,
+      keyWrappers: [f.keyWrapper],
+      publicUrl: "https://chat.example.com",
+      resolveHost: async () => ["93.184.216.34"],
+      connect: withComposio(async () => {
+        throw new Error("no server is dialed");
+      }, composio),
+      composio,
+      composioPollMs: 0,
+    };
+    const signIn = async (by: string, connectionId?: string) => {
+      const started = await connectCustomServer(deps, by, f.org.id, {
+        serverUrl: composioToolkitUrl("googlecalendar"),
+        returnTo: "/x",
+        connectionId,
+      });
+      if (started.status !== "oauth") throw new Error("no sign-in");
+      const state = new globalThis.URL(started.authorizeUrl).searchParams.get("state") ?? "";
+      const code = fake.state.links.at(-1)?.connectedAccountId ?? "";
+      fake.activate(code, "");
+      return (await completeOAuth(deps, { id: by }, { state, code })).connection;
+    };
+    const first = await signIn(f.owner.id);
+    expect([(await read()).events.length, (await read(bia.id)).events.length]).toEqual([1, 0]);
+    const again = await signIn(bia.id, first.id);
+    expect([again.id, again.createdByUserId]).toEqual([first.id, f.owner.id]);
+    expect([(await read()).events.length, (await read(bia.id)).events.length]).toEqual([0, 1]);
+    // A row from before sign-ins were kept says nobody's: whose account it is isn't known.
+    await f.db
+      .update(schema.connectorConnections)
+      .set({ signedInByUserId: null })
+      .where(eq(schema.connectorConnections.id, first.id));
+    expect([(await read()).events.length, (await read(bia.id)).events.length]).toEqual([0, 0]);
+  });
+
+  test("days are inclusive, a Meet is said beside its place, and what they don't go to is left out", async () => {
     await connected(f.owner.id);
     const meet = "https://meet.google.com/abc-defg-hij";
     const teams = "https://teams.microsoft.com/meet/123456";
@@ -152,7 +197,8 @@ describe("the viewer's own Google Calendar", () => {
     const { events } = await read();
     expect(events.map((e) => e.id)).toEqual(["days", "meet", "teams", "link", "others"]);
     expect(events[0]).toMatchObject({ title: "", allDay: true, startDate: "2026-10-14", endDate: "2026-10-15" });
-    expect(events.map((e) => e.location)).toEqual([null, meet, teams, null, null]);
+    expect(events.map((e) => e.location)).toEqual([null, "Room 2", teams, null, null]);
+    expect(events.map((e) => e.meetUrl)).toEqual([null, meet, null, null, null]);
     expect(events[3]?.url).toBeNull();
   });
 
@@ -165,6 +211,52 @@ describe("the viewer's own Google Calendar", () => {
     fake.state.failWith = null;
     expect(await read()).toEqual({ events: [], reconnectId: row.id });
     expect(fake.state.executions).toEqual([]);
+  });
+
+  test("a team's sign-in to make again is offered only to who may make it", async () => {
+    const status = "needs_reconnect";
+    const admin = await addMember(f.db, f.org.id, "admin", "bia-asks");
+    const team = await connected(admin.id, { personal: false, status });
+    expect(await read(admin.id)).toEqual({ events: [], reconnectId: team.id });
+    // Signed in to it as an admin, no longer one.
+    const member = await addMember(f.db, f.org.id, "member", "caio-asks");
+    await connected(member.id, { personal: false, status });
+    expect(await read(member.id)).toEqual({ events: [], reconnectId: null });
+    const own = await connected(member.id, { status });
+    expect(await read(member.id)).toEqual({ events: [], reconnectId: own.id });
+  });
+
+  test("the month and its weeks are cut from the schedule's one read, whatever the zone; other months are another", async () => {
+    await connected(f.owner.id);
+    enableCaches();
+    const from = "2027-10-01T03:00:00.000Z";
+    fake.answer("GOOGLECALENDAR_EVENTS_LIST", {
+      items: [
+        item({ id: "day", start: { date: "2027-10-31" }, end: { date: "2027-11-01" } }),
+        item({
+          id: "oct",
+          start: { dateTime: "2027-10-14T08:30:00-03:00" },
+          end: { dateTime: "2027-10-14T09:30:00-03:00" },
+        }),
+        item({
+          id: "nov",
+          start: { dateTime: "2027-11-20T08:00:00-03:00" },
+          end: { dateTime: "2027-11-20T09:00:00-03:00" },
+        }),
+      ],
+    });
+    const ids = async (since: string, to: string) => (await read(f.owner.id, since, to)).events.map((e) => e.id);
+    expect(await ids(from, "2027-12-01T03:00:00.000Z")).toEqual(["day", "oct", "nov"]);
+    expect(await ids(from, "2027-11-01T03:00:00.000Z")).toEqual(["day", "oct"]);
+    expect(await ids("2027-10-11T03:00:00.000Z", "2027-10-18T03:00:00.000Z")).toEqual(["oct"]);
+    expect(await ids("2027-10-25T03:00:00.000Z", "2027-11-01T03:00:00.000Z")).toEqual(["day"]);
+    // The same month further east starts on the last day of the one before, by UTC.
+    expect(await ids("2027-09-30T11:00:00.000Z", "2027-10-31T11:00:00.000Z")).toEqual(["day", "oct"]);
+    expect(fake.state.executions.map((e) => e.args)).toEqual([
+      expect.objectContaining({ timeMin: "2027-09-30T00:00:00.000Z", timeMax: "2027-12-02T00:00:00.000Z" }),
+    ]);
+    expect(await ids("2027-11-15T03:00:00.000Z", "2027-11-22T03:00:00.000Z")).toEqual(["nov"]);
+    expect(fake.state.executions).toHaveLength(2);
   });
 
   test("a range is read once in five minutes, a failed read never kept, and two months are the most", async () => {

@@ -75,6 +75,7 @@ const google = (title: string, from: Date, to: Date, over: Partial<ExternalEvent
   startDate: null,
   endDate: null,
   location: null,
+  meetUrl: null,
   url: "https://calendar.example.com/event?eid=1",
   ...over,
 });
@@ -141,7 +142,7 @@ describe("my own Google Calendar", () => {
   test("its events stand among the others under its mark, and open to when, where and their page at Google", async () => {
     await go({
       events: [event("ev-1", "Planejamento", at(15), at(16))],
-      external: [google("Dentista", at(14, 30), at(15), { location: MEET })],
+      external: [google("Dentista", at(14, 30), at(15), { location: "Sala 2", meetUrl: MEET })],
     });
     expect(document.querySelectorAll(".cal-list li")).toHaveLength(2);
     expect(row("Dentista").querySelector(".cal-list__where")?.textContent).toBe("Google Calendar, 30 min");
@@ -152,6 +153,7 @@ describe("my own Google Calendar", () => {
       "https://calendar.example.com/event?eid=1",
     );
     expect(open.getByText("Google Meet")).toBeTruthy();
+    expect(open.getByText("Sala 2")).toBeTruthy();
     expect(open.getByRole("link", { name: /^Entrar, / }).getAttribute("href")).toBe(MEET);
     // Who may configure the workspace edits any event of it, never one of these.
     expect(open.queryByRole("button", { name: "Mais opções" })).toBeNull();
@@ -178,6 +180,20 @@ describe("my own Google Calendar", () => {
     expect(decodeURIComponent(link.getAttribute("href") ?? "")).toBe(
       `/org/${ORG_ID}/settings/connectors?service=on:conn-1`,
     );
+  });
+
+  test("an account disconnected in the settings is gone when the calendar opens again", async () => {
+    const { api, router } = await go({ external: [google("Dentista", at(14, 30), at(15))] });
+    expect(row("Dentista")).toBeTruthy();
+    api.calendar.external = async () => ({ events: [], reconnectId: null });
+    const params = { orgId: ORG_ID };
+    await act(async () => void router.navigate({ to: "/org/$orgId/routines", params }));
+    await settle(8);
+    expect(screen().queryByText("Dentista")).toBeNull();
+    await act(async () => void router.navigate({ to: "/org/$orgId/calendar", params }));
+    await settle(8);
+    expect(document.querySelector(".cal-page")).toBeTruthy();
+    expect(screen().queryByText("Dentista")).toBeNull();
   });
 
   test("while it can't be read, the calendar shows as it is", async () => {

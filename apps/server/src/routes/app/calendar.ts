@@ -204,7 +204,10 @@ export function calendarRoutes(deps: AppDeps) {
                 allDay: z.boolean(),
                 startDate: Day.nullable().openapi({ description: "All-day events: first day." }),
                 endDate: Day.nullable().openapi({ description: "All-day events: last day (inclusive)." }),
-                location: z.string().nullable().openapi({ description: "Its place or its meeting's link." }),
+                location: z.string().nullable(),
+                meetUrl: z.string().nullable().openapi({
+                  description: "The Google Meet it is held in, where its location names no meeting.",
+                }),
                 url: z.string().nullable().openapi({ description: "Its page at Google." }),
               }),
             ),

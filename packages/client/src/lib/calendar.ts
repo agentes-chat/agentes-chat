@@ -202,6 +202,8 @@ export interface CalItem {
   target?: RoutineTarget;
   /** An event of Google Calendar: its page there. */
   url?: string | null;
+  /** An event of Google Calendar held in a Google Meet (its `location`): the place it has as well. */
+  room?: string | null;
 }
 
 export const GOOGLE_CALENDAR = { name: "Google Calendar", mark: "/brands/googlecalendar.svg" } as const;
@@ -341,7 +343,8 @@ export function toItems(range: CalendarRange | undefined, external?: ExternalCal
         allDay: e.allDay,
         recurring: false,
         people: [],
-        location: e.location,
+        location: e.meetUrl ?? e.location,
+        room: e.meetUrl && e.location,
         url: e.url,
       }),
     ),

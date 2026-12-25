@@ -341,6 +341,7 @@ describe("the viewer's own Google Calendar", () => {
         startDate: null,
         endDate: null,
         location: null,
+        meetUrl: null,
         url: "https://calendar.example.com/g1",
         ...over,
       },
@@ -357,6 +358,15 @@ describe("the viewer's own Google Calendar", () => {
     expect(item).toMatchObject({ title: "Dentist", allDay: false, url: "https://calendar.example.com/g1" });
     expect([item.eventId, item.owner]).toEqual([undefined, undefined]);
     expect(item.start).toEqual(new Date(2026, 9, 14, 8, 30));
+  });
+
+  test("held in a Meet and a room, it keeps both", () => {
+    const meetUrl = "https://meet.google.com/abc-defg-hij";
+    expect(toItems(none, google({ location: "Room 2", meetUrl }))[0]).toMatchObject({
+      location: meetUrl,
+      room: "Room 2",
+    });
+    expect(toItems(none, google({ location: "Room 2" }))[0]).toMatchObject({ location: "Room 2", room: null });
   });
 
   test("all day it covers its days whole; with no title it goes by the calendar's name", () => {

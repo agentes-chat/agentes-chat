@@ -241,7 +241,7 @@ export const keys = {
     ["org", orgId, "routines", "runs", id, "calls", runId] as const,
   webhookSetup: (orgId: string, provider: string) => ["org", orgId, "routines", "webhook", provider] as const,
   calendar: (orgId: string) => ["org", orgId, "calendar"] as const,
-  /** Apart from `calendar`: no change of the workspace's calendar changes it, and a read of it costs a call. */
+  /** Apart from `calendar`: no change of the workspace's calendar changes it. */
   externalCalendar: (orgId: string, from: string, to: string) => ["org", orgId, "external-calendar", from, to] as const,
   calendarRange: (orgId: string, from: string, to: string) => ["org", orgId, "calendar", from, to] as const,
   artifactList: (orgId: string, filters: object) => ["org", orgId, "artifacts", "list", filters] as const,

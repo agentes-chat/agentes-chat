@@ -6,9 +6,11 @@ import { type ComposioConnectors, composioFailure, composioServiceOf } from "./c
 import { composioToolkitUrl } from "./connectors/presets";
 import { valueAtPath } from "./format";
 import { composioUserId } from "./mail/accounts";
-import { requirePermission } from "./organizations";
+import { can, requirePermission } from "./organizations";
+import { monthStartUtc } from "./usage";
 
 const { connectorConnections } = schema;
+const DAY_MS = 86_400_000;
 
 /** An event of the viewer's own Google Calendar: only read here, and kept nowhere. */
 export interface ExternalEventView {
@@ -21,8 +23,9 @@ export interface ExternalEventView {
   /** All-day events: the days, inclusive ("YYYY-MM-DD"). */
   startDate: string | null;
   endDate: string | null;
-  /** Its place; the Google Meet it is held in where the place names no meeting. */
   location: string | null;
+  /** The Google Meet it is held in, where its place names no meeting. */
+  meetUrl: string | null;
   /** Its page at Google. */
   url: string | null;
 }
@@ -40,8 +43,21 @@ const MAX_DAYS = 63;
 // ponytail: one page, so a longer list ends early; follow `nextPageToken` if anyone has this many in two months.
 const MAX_EVENTS = 1000;
 
-/** Each read is a call of the workspace's month at Composio (ADR 0107 §7): one per range for this long. */
+/** Each read is a call of the workspace's month at Composio (ADR 0107 §7): one per window for this long. */
 const reads = new TtlCache<ExternalEventView[]>(5 * 60_000, 1000);
+
+/**
+ * What is read for a range: the two whole months from the one it starts in, a day more on each side for the viewer's
+ * zone. The month, its weeks and the schedule are all cut from that one call.
+ */
+function readWindow(from: Date, to: Date) {
+  const month = monthStartUtc(new Date(from.getTime() + DAY_MS));
+  const end = Date.UTC(month.getUTCFullYear(), month.getUTCMonth() + 2, 1) + DAY_MS;
+  return {
+    timeMin: new Date(month.getTime() - DAY_MS).toISOString(),
+    timeMax: new Date(Math.max(end, to.getTime())).toISOString(),
+  };
+}
 
 const text = (value: unknown, path: string) => {
   const found = valueAtPath(value, path);
@@ -69,16 +85,18 @@ function externalEvent(item: unknown): ExternalEventView | null {
     allDay: startDate !== null,
     startDate,
     // Google's last day is the one after it ends.
-    endDate: endDate && new Date(Date.parse(endDate) - 86_400_000).toISOString().slice(0, 10),
-    location: eventMeeting(location) ? location : (text(item, "hangoutLink") ?? location),
+    endDate: endDate && new Date(Date.parse(endDate) - DAY_MS).toISOString().slice(0, 10),
+    location,
+    meetUrl: eventMeeting(location) ? null : text(item, "hangoutLink"),
     url: url?.startsWith("https://") ? url : null,
   };
 }
 
 /**
- * The viewer's own Google Calendar between two instants, through the account they connected: their personal connection,
- * else one of the team's they connected themselves, never anyone else's. Nothing of it is stored, so agents and other
- * people never meet it in the workspace's calendar. Whatever fails shows as nothing, but for a sign-in to make again.
+ * The viewer's own Google Calendar between two instants, through an account they signed in to: their personal
+ * connection, else one of the team's whose last sign-in was theirs, never anyone else's. Nothing of it is stored, so
+ * agents and other people never meet it in the workspace's calendar. Whatever fails shows as nothing, but for a
+ * sign-in they may make again.
  */
 export async function externalCalendar(
   deps: {
@@ -91,7 +109,7 @@ export async function externalCalendar(
   fromIso: string,
   toIso: string,
 ): Promise<ExternalCalendarView> {
-  await requirePermission(deps.db, userId, orgId, "read");
+  const membership = await requirePermission(deps.db, userId, orgId, "read");
   const { from, to } = calendarSpan(fromIso, toIso, MAX_DAYS);
   const { composio } = deps;
   const service = composioServiceOf(CALENDAR_URL);
@@ -107,7 +125,8 @@ export async function externalCalendar(
         isNotNull(connectorConnections.composioAccountId),
         or(
           eq(connectorConnections.ownerUserId, userId),
-          and(isNull(connectorConnections.ownerUserId), eq(connectorConnections.createdByUserId, userId)),
+          // Not who added it: another person's Reconnect puts their own account in the same row.
+          and(isNull(connectorConnections.ownerUserId), eq(connectorConnections.signedInByUserId, userId)),
         ),
       ),
     )
@@ -119,8 +138,12 @@ export async function externalCalendar(
     .limit(1);
   const accountId = connection?.composioAccountId;
   if (!connection || !accountId) return NOTHING;
-  if (connection.status === "needs_reconnect") return { events: [], reconnectId: connection.id };
-  const [timeMin, timeMax] = [from.toISOString(), to.toISOString()];
+  const broken = {
+    events: [],
+    reconnectId: connection.ownerUserId || can(membership, "manage_connectors") ? connection.id : null,
+  };
+  if (connection.status === "needs_reconnect") return broken;
+  const { timeMin, timeMax } = readWindow(from, to);
   try {
     const events = await reads.getOrLoad([accountId, timeMin, timeMax].join(" "), async () => {
       const data = await composio.client.executeTool(
@@ -137,9 +160,10 @@ export async function externalCalendar(
       const items = valueAtPath(data, "response_data.items") ?? valueAtPath(data, "items");
       return (Array.isArray(items) ? items : []).flatMap((item) => externalEvent(item) ?? []);
     });
-    return { events, reconnectId: null };
+    const [first, last] = [from.toISOString(), to.toISOString()];
+    return { events: events.filter((e) => e.end > first && e.start < last), reconnectId: null };
   } catch (error) {
     const failure = await composioFailure(deps, connection, error);
-    return { events: [], reconnectId: failure.data.code === "connector.needs_reconnect" ? connection.id : null };
+    return failure.data.code === "connector.needs_reconnect" ? broken : NOTHING;
   }
 }

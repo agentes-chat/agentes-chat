@@ -6082,8 +6082,9 @@ export interface ExternalEvent {
   /** All-day events: `YYYY-MM-DD`, the end inclusive. */
   startDate: string | null;
   endDate: string | null;
-  /** Its place or its meeting's link. */
   location: string | null;
+  /** The Google Meet it is held in, where its location names no meeting. */
+  meetUrl: string | null;
   /** Its page at Google. */
   url: string | null;
 }
