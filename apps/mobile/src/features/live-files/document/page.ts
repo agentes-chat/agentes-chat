@@ -1,12 +1,13 @@
-import type { DocBlock } from "@agenteschat/live/document";
-import { type Weight, weights } from "../../../ui/type-scale";
+import { contrastRatio, readableOn } from "@agenteschat/live";
+import type { DocBlock, DocRun } from "@agenteschat/live/document";
+import { type OS, type Weight, weights } from "../../../ui/type-scale";
 import { type Block, blockGap, PAGE_TEXT } from "../../chat/logic";
 import { blockStyle } from "./logic";
 
 /**
- * A document as one reads it on the phone (ADR 0200, ADR 0339), the pure part: how large each block's words are and the
- * room over it, the same as a conversation's words on a page, and where in its drawn lines a finger landed or someone's
- * caret stands. The screen draws it; the tests read it.
+ * A document as one reads it on the phone (ADR 0200, ADR 0339), the pure part: how large each block's words are, their
+ * colour and the room over it, the same as a conversation's words on a page, and where in its drawn lines a finger
+ * landed or someone's caret stands. The screen draws it; the tests read it.
  */
 
 export interface WordsLook {
@@ -30,6 +31,30 @@ export function wordsLook(block: DocBlock): WordsLook {
   const style = blockStyle(block);
   if (style === "code") return CODE;
   return style === "h1" || style === "h2" || style === "h3" ? HEADINGS[style] : WORDS;
+}
+
+/** How tall a font draws its letters, from its highest to its lowest, in parts of its size: the iPhone's own two. */
+const LETTERS = { words: 1.193359375, code: 1.1640625 } as const;
+
+/**
+ * How far up a field goes for its words to stand where the same words did as a text. In a line taller than its letters
+ * iOS centres a text's and leaves a field's at the line's foot. Android draws both the same.
+ */
+export const fieldRise = ({ fontSize, lineHeight }: Omit<WordsLook, "fontWeight">, os: OS, code = false): number =>
+  os === "ios" ? Math.max(0, (lineHeight - fontSize * LETTERS[code ? "code" : "words"]) / 2) : 0;
+
+/** Under this contrast a colour is lost in what is behind it, whoever chose it. */
+const LOST = 2;
+/** What is written on a highlight, whose colour is the same in both themes. */
+const ON_HIGHLIGHT = ["#0d0d0f", "#ffffff"];
+
+/**
+ * The colour a run's words take over the page's own (none: the page's). The one it was given, unless it can't be read
+ * where it stands: a document written on a white page brings its black to a dark one.
+ */
+export function wordInk({ color, highlight }: Pick<DocRun, "color" | "highlight">, ground: string): string | undefined {
+  if (color && contrastRatio(color, highlight ?? ground) >= LOST) return color;
+  return highlight ? readableOn(highlight, ON_HIGHLIGHT) : undefined;
 }
 
 /** What a block is in the rhythm of a page's words. */
@@ -124,6 +149,18 @@ export function caretAt(words: string, lines: readonly DrawnLine[], x: number, y
     look(to);
   }
   return Math.min(words.length, start + best.at);
+}
+
+/**
+ * The word a caret stands in, or at either end of: what a link goes on when nothing is chosen. None between two
+ * words, nor where they are written with no space between them (which letters make the word isn't known).
+ */
+export function wordAround(words: string, at: number): { start: number; end: number } | null {
+  for (const { 0: word, index: start } of words.matchAll(/[\p{L}\p{M}\p{N}]+(?:[.'’@_/-][\p{L}\p{M}\p{N}]+)*/gu)) {
+    const end = start + word.length;
+    if (start <= at && at <= end) return NO_SPACES.test(word) ? null : { start, end };
+  }
+  return null;
 }
 
 /** Where a caret stands: on which line, after which of its letters, and whether that line says nothing after it. */

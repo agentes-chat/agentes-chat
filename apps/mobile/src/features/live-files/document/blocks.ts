@@ -12,24 +12,26 @@ type Node = Y.AbstractType<unknown>;
 
 export interface BlockReader {
   read: () => DocBlock[];
+  /** Follows the document until `stop`: only while it does are the blocks nobody changed the same objects. */
+  start: () => void;
   stop: () => void;
 }
 
 /** Reads the document's blocks, only what changed since the last time. */
 export function blockReader(doc: Y.Doc): BlockReader {
   const body = documentBody(doc);
-  const known = new WeakMap<object, DocBlock | null>();
+  let known = new WeakMap<object, DocBlock | null>();
+  let follows = false;
   const forget = (events: { target: Node }[]) => {
     for (const { target } of events)
       for (let node: Node | null = target; node && node !== body; node = node.parent) known.delete(node);
   };
-  body.observeDeep(forget as Parameters<typeof body.observeDeep>[0]);
   const blockOf = (node: unknown): DocBlock | null => {
     if (!(node instanceof Y.XmlElement || node instanceof Y.XmlText)) return null;
     let block = known.get(node);
     if (block === undefined) {
       block = readBlockNode(node, true);
-      known.set(node, block);
+      if (follows) known.set(node, block);
     }
     return block;
   };
@@ -39,7 +41,18 @@ export function blockReader(doc: Y.Doc): BlockReader {
         .toArray()
         .map(blockOf)
         .filter((block) => block !== null),
-    stop: () => body.unobserveDeep(forget as Parameters<typeof body.observeDeep>[0]),
+    start: () => {
+      if (follows) return;
+      follows = true;
+      body.observeDeep(forget as Parameters<typeof body.observeDeep>[0]);
+    },
+    stop: () => {
+      if (!follows) return;
+      follows = false;
+      body.unobserveDeep(forget as Parameters<typeof body.observeDeep>[0]);
+      // What changes from here on isn't heard.
+      known = new WeakMap();
+    },
   };
 }
 

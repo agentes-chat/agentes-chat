@@ -123,6 +123,22 @@ export function runsSlice(runs: readonly DocRun[], start: number, end: number): 
   return out;
 }
 
+/** The link a caret stands in, or at either end of, whole: from where to where, whatever other marks its words have. */
+export function linkAround(runs: readonly DocRun[], at: number): { start: number; end: number; href: string } | null {
+  let start = 0;
+  let end = 0;
+  let href: string | undefined;
+  for (const run of runs) {
+    if (run.link !== href) {
+      if (href && at <= end) break;
+      start = end;
+      href = run.link;
+    }
+    end += run.text.length;
+  }
+  return href && start <= at && at <= end ? { start, end, href } : null;
+}
+
 /** One change of a field's text: `remove` characters at `at`, then `insert` there. */
 export interface TextDiff {
   at: number;

@@ -8,6 +8,7 @@ import {
   editableElement,
   formatRange,
   hasMark,
+  linkAround,
   mapCaret,
   marksAt,
   plainOf,
@@ -103,6 +104,23 @@ describe("typing into a block", () => {
     }
     words.format(0, 4, { link: { href: "mailto:ana@example.com" } });
     expect(runsOf(element)).toEqual([{ text: "site", link: "mailto:ana@example.com" }]);
+  });
+
+  test("the link a caret is in or at the end of, whole: also the part of it in bold, never the next one", () => {
+    const one = "https://one.example";
+    const two = "https://two.example";
+    const runs: DocRun[] = [
+      { text: "See " },
+      { text: "the ", link: one },
+      { text: "menu", link: one, bold: true },
+      { text: "here", link: two },
+      { text: " now" },
+    ];
+    expect(linkAround(runs, 6)).toEqual({ start: 4, end: 12, href: one });
+    expect(linkAround(runs, 12)?.href).toBe(one);
+    expect(linkAround(runs, 13)).toEqual({ start: 12, end: 16, href: two });
+    expect([linkAround(runs, 2), linkAround(runs, 18)]).toEqual([null, null]);
+    expect(linkAround([{ text: "all", link: one }], 3)).toEqual({ start: 0, end: 3, href: one });
   });
 
   test("a link goes on inside it, never right after it", () => {

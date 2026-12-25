@@ -2,7 +2,15 @@ import { describe, expect, test } from "bun:test";
 import { type DocBlock, documentBody, insertBlocks, readDocument, writeDocument } from "@agenteschat/live/document";
 import * as Y from "yjs";
 import { blockReader, caretOf, placeOf } from "../../src/features/live-files/document/blocks";
-import { caretAt, caretIn, type DrawnLine, roomOver } from "../../src/features/live-files/document/page";
+import {
+  caretAt,
+  caretIn,
+  type DrawnLine,
+  fieldRise,
+  roomOver,
+  wordAround,
+  wordInk,
+} from "../../src/features/live-files/document/page";
 import { applyDiff, editableElement } from "../../src/features/live-files/document/text";
 
 const LINE = 26;
@@ -52,6 +60,47 @@ describe("where a finger puts the caret, and where someone else's stands", () =>
   });
 });
 
+test("a link goes on the word the caret is in or at the end of, with no comma, and on none where that isn't known", () => {
+  const words = "Order menu, then ask ana@example.com about d'Água";
+  const at = (place: number) => {
+    const word = wordAround(words, place);
+    return word && words.slice(word.start, word.end);
+  };
+  expect([at(0), at(8), at(words.indexOf(",")), at(words.length)]).toEqual(["Order", "menu", "menu", "d'Água"]);
+  expect(at(words.indexOf("@"))).toBe("ana@example.com");
+  expect(at(words.indexOf(",") + 1)).toBeNull();
+  expect(wordAround("冬のメニュー", 2)).toBeNull();
+});
+
+describe("a colour someone gave their words", () => {
+  const WHITE = "#ffffff";
+  const BLACK = "#000000";
+
+  test("stands where it can be read, and gives way to the page's own where it can't", () => {
+    expect([wordInk({ color: "#c0291f" }, WHITE), wordInk({ color: "#c0291f" }, BLACK)]).toEqual([
+      "#c0291f",
+      "#c0291f",
+    ]);
+    expect([wordInk({ color: BLACK }, WHITE), wordInk({ color: BLACK }, BLACK)]).toEqual([BLACK, undefined]);
+    expect(wordInk({}, BLACK)).toBeUndefined();
+  });
+
+  test("a highlight is written on in what reads there, in either theme", () => {
+    const onYellow = [WHITE, BLACK].map((ground) => wordInk({ highlight: "#ffe99a" }, ground));
+    expect(onYellow[0]).toBe(onYellow[1] as string);
+    expect(onYellow[0]).toBe(wordInk({ highlight: "#ffe99a", color: WHITE }, BLACK) as string);
+    expect(wordInk({ highlight: "#1b1b1b" }, WHITE)).not.toBe(onYellow[0] as string);
+    expect(wordInk({ highlight: "#ffe99a", color: "#1a237e" }, WHITE)).toBe("#1a237e");
+  });
+});
+
+test("a field's words go up to where the text's stood only on the iPhone, by what its line has over its letters", () => {
+  const loose = { fontSize: 17, lineHeight: 26 };
+  expect(fieldRise(loose, "ios")).toBeGreaterThan(fieldRise({ fontSize: 17, lineHeight: 22 }, "ios"));
+  expect(fieldRise({ fontSize: 17, lineHeight: 18 }, "ios")).toBe(0);
+  expect(fieldRise(loose, "android")).toBe(0);
+});
+
 /** A document of these blocks. */
 function docOf(...blocks: DocBlock[]) {
   const doc = new Y.Doc();
@@ -69,6 +118,7 @@ test("a change draws only what it changed again: every other block is the one it
   const quote: DocBlock = { type: "blockquote", id: "q", blocks: [{ type: "paragraph", runs: [{ text: "Quoted" }] }] };
   const doc = docOf(words("a", "One"), quote, words("c", "Three"));
   const reader = blockReader(doc);
+  reader.start();
   const before = reader.read();
   expect(before).toEqual(readDocument(doc));
   applyDiff(elementOf(doc, 1), { at: 0, remove: 0, insert: "Well " }, {});
@@ -77,7 +127,16 @@ test("a change draws only what it changed again: every other block is the one it
   expect(after.map((block, i) => block === before[i])).toEqual([true, false, true]);
   insertBlocks(doc, [words("b", "Two")], { after: "a" }, null);
   expect(reader.read().map((block) => after.includes(block))).toEqual([true, false, true, true]);
+  // Not followed for a while, it still says what the document holds, and follows it again.
   reader.stop();
+  reader.read();
+  applyDiff(elementOf(doc, 0), { at: 0, remove: 0, insert: "Just " }, {});
+  expect(reader.read()).toEqual(readDocument(doc));
+  reader.start();
+  const again = reader.read();
+  applyDiff(elementOf(doc, 0), { at: 0, remove: 0, insert: "And " }, {});
+  expect(reader.read()).toEqual(readDocument(doc));
+  expect(reader.read().map((block) => again.includes(block))).toEqual([false, true, true, true]);
 });
 
 test("a caret said by one app is found by another in the block and after the letters it stood at", () => {
