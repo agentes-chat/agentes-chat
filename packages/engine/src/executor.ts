@@ -412,6 +412,7 @@ import { openRequestNudge, openRequestsOf, WITHDRAW_REQUEST_TOOL } from "./open-
 import { forgetRunReads, holdsRunReads } from "./outbound";
 import { enqueue, jobsOfRun, PermanentJobError } from "./outbox";
 import { type OutsideMemo, personWords, runReadOutside } from "./outside";
+import { askedFromOutside, readThreadOf } from "./outsider";
 import { assertPersonUnderLimit } from "./person-usage";
 import { placesNote } from "./places";
 import { welcomeSent } from "./product-events";
@@ -572,6 +573,7 @@ import {
 } from "./tool-loading";
 import {
   capTools,
+  EMAIL_RUN,
   EVERY_TOOL,
   groupsWithin,
   isCore,
@@ -581,6 +583,7 @@ import {
   listsEveryTool,
   ON_DEMAND_FIND,
   ON_DEMAND_USE,
+  OWN_MAIL_GROUP,
   presentTools,
   reachesTeammates,
   toolGroupKey,
@@ -635,7 +638,7 @@ import {
 import { ownLook } from "./web-looks";
 import { WEB_READ_TOOLS } from "./web-tools";
 import { recordWikiReads, retrieveWikiForRun } from "./wiki";
-import { RESTRICTED_HERE, sendHeldToDm } from "./wiki-dm";
+import { RESTRICTED_HERE, RESTRICTED_NOT_HERE, sendHeldToDm } from "./wiki-dm";
 import { withWikiLinks } from "./wiki-links";
 import { lockWorkPlace } from "./work-thread";
 import { autoMovedNote, queuedNote, workMayStart, workStartsNote } from "./work-tools";
@@ -2625,14 +2628,18 @@ async function executeRunInner(
     const offer = await scriptOffer(ctx, scheduled).catch(() => null);
     if (offer) await addRunStep(db, run, "context", { scriptOffer: offer }).catch(() => {});
   }
-  // Claude Code defers our tools itself (its ToolSearch): a new run lists every tool the agent has, the same in every
-  // run, instead of the groups a judge picks, so its cached prefix holds across runs and sessions (ADR 0043).
-  if (needsContext && deps.toolsOnDemand && agent && brainOf(agent.brain) === "claude_code") {
-    ctx.loadedGroups = [EVERY_TOOL];
-  }
-  const every = listsEveryTool(ctx);
   let behind: ReturnType<typeof runAuthority> | undefined;
   const authority = () => (behind ??= runAuthority(db, run, claimedTrigger ?? undefined));
+  if (needsContext && deps.toolsOnDemand && agent) {
+    // A person's own message has no email behind it: no read for it.
+    const byEmail = claimedTrigger?.authorType === "person" ? null : await authority();
+    if (strangerMail(byEmail)) ctx.loadedGroups = [EMAIL_RUN];
+    // Claude Code defers our tools itself (its ToolSearch): a new run lists every tool the agent has, the same in every
+    // run, instead of the groups a judge picks, so its cached prefix holds across runs and sessions (ADR 0043). Not in
+    // an email's run, whose locked turn (`turnLock`) has no ToolSearch: it would carry every tool whole on each call.
+    else if (brainOf(agent.brain) === "claude_code" && !mailFed(byEmail)) ctx.loadedGroups = [EVERY_TOOL];
+  }
+  const every = listsEveryTool(ctx);
   /** Read again each time: they may leave while it works. */
   const senderLeft = async () => {
     const now = await runAuthority(db, run, claimedTrigger ?? undefined);
@@ -2691,12 +2698,13 @@ async function executeRunInner(
   let tools = presentTools(granted, isSensitive, ctx.loadedGroups);
   /**
    * Only Claude Code defers our tools itself: a run that lists every tool and thinks with another brain (the model
-   * brain, a mission's Codex) lists the core tools instead, the rest behind `find_tools`.
+   * brain, a mission's Codex) lists the core tools instead, and an email's run its email tools, the rest behind
+   * `find_tools`.
    */
-  const onDemandForOtherBrain = (t: Transcript) => {
+  const onDemandForOtherBrain = async (t: Transcript) => {
     if (!listsEveryTool(ctx)) return;
-    ctx.loadedGroups = [];
-    t.toolGroups = [];
+    ctx.loadedGroups = mailFed(await authority()) ? [OWN_MAIL_GROUP] : [];
+    t.toolGroups = [...ctx.loadedGroups];
     tools = welcomeOnly(presentTools(granted, isSensitive, ctx.loadedGroups));
   };
   /** The groups this run lists since its tools were cut to a provider's cap (`fewerTools`); null: never cut. */
@@ -2781,7 +2789,7 @@ async function executeRunInner(
     return previousRead;
   };
   const autoEarly = needsContext && autoWanted(agent);
-  const groupsJudged = needsContext && deps.toolsOnDemand && judge && granted.length > 0 && !every;
+  const groupsJudged = needsContext && deps.toolsOnDemand && judge && granted.length > 0 && !ctx.loadedGroups;
   // The first run of a person's ask reads what kind of ask it is, for the operator's time per task (ADR 0254).
   const asksKind =
     needsContext &&
@@ -2885,12 +2893,13 @@ async function executeRunInner(
   const judging: Promise<void> | null =
     groupsJudged && judge
       ? (async () => {
-          const [recent, live, previous] = await Promise.all([
+          const [recent, live, previous, behindIt] = await Promise.all([
             recentMessages(),
             // Asked from inside a live file, one attached, or in a file's own conversation: its own tools come with
             // it (ADR 0196 §6, ADR 0199).
             carriesLiveFile(db, run.orgId, trigger?.meta, run.channelId).catch(() => false),
             previousHere(),
+            authority(),
           ]);
           const kept = keptToolGroups(previous, granted);
           // A picture's, a video's or a PDF's conversation sees the file with the Drive's tools too (ADR 0208).
@@ -2899,6 +2908,7 @@ async function executeRunInner(
             ...kept.used,
             ...kept.listed,
             ...(live ? [LIVE_FILES_GROUP, ...(media ? [toolGroupKey({ scope: "drive:read" })] : [])] : []),
+            ...(mailFed(behindIt) ? [OWN_MAIL_GROUP] : []),
           ];
           const choice = await chooseToolGroups(judge, {
             orgId: run.orgId,
@@ -3606,7 +3616,7 @@ async function executeRunInner(
                 // What its code sessions keep comes where everyone here reads the session too, never in background
                 // work (ADR 0215 §19).
                 withSessions: !run.background,
-                heardApart,
+                heardApart: heardApart || (await askedFromOutside(db, run)),
               }),
             )
             .catch(() => ({ text: "", itemIds: [] as string[], matchedIds: [] as string[] }))
@@ -3722,7 +3732,8 @@ async function executeRunInner(
           triggerMessageId: run.triggerMessageId,
         },
       ).catch(() => false);
-      if (held) system.push({ turn: true, found: true, text: `# Restricted content\n${RESTRICTED_HERE}` });
+      const line = held ? RESTRICTED_HERE : RESTRICTED_NOT_HERE;
+      system.push({ turn: true, found: true, text: `# Restricted content\n${line}` });
     }
     if (wikiPages.text) {
       const pageIds = wikiPages.pageIds;
@@ -3820,13 +3831,7 @@ async function executeRunInner(
       system: stableFirst(system),
       messages: context.messages,
       notesAt: context.messages.length - 1,
-      ...(capped
-        ? { toolGroups: [...capped] }
-        : toolChoice
-          ? { toolGroups: toolChoice.groups }
-          : every
-            ? { toolGroups: [EVERY_TOOL] }
-            : {}),
+      ...(ctx.loadedGroups ? { toolGroups: [...ctx.loadedGroups] } : {}),
       ...(tools.some((t) => t.name === PASS_TOOL) ? { passListed: true } : {}),
       sessionParts: sessionPartsKey(system),
       promptKey: sha256(JSON.stringify(keyParts.flatMap(([, value, spread]) => (spread ? value : [value])))),
@@ -4617,7 +4622,7 @@ async function executeRunInner(
   }
   /** What the run listed before the model brain's cut, for its own plan to take back (`backToOwnBrain`). */
   const listedAtStart = { toolGroups: transcript.toolGroups, loadedGroups: ctx.loadedGroups };
-  if (brainPlan.kind !== "claude_code") onDemandForOtherBrain(transcript);
+  if (brainPlan.kind !== "claude_code") await onDemandForOtherBrain(transcript);
   // The run's effective brain (ADR 0053 §10): shared code reads it, never the agent's stored brain.
   if (run.brain !== brainPlan.kind) {
     await recordRunBrain(db, run.id, brainPlan.kind, brainPlan.session?.machineId);
@@ -4995,7 +5000,9 @@ async function executeRunInner(
   // Brought in without being named: another agent may have answered the same message since (the context
   // stops at the trigger). It reads that before its first call, so it can pass instead of answering twice.
   if (needsContext && policy.mayPass && triggerMessage) {
-    const meanwhile = await repliesAfterTrigger(db, run, triggerMessage, replyThreadId).catch(() => null);
+    const meanwhile = await readThreadOf(db, { ...run, confidential: ctx.confidential })
+      .then((threadId) => repliesAfterTrigger(db, run, triggerMessage, threadId))
+      .catch(() => null);
     if (meanwhile) {
       appendUserText(transcript, meanwhile);
       if (plan.kind !== "model") nextPrompt = [nextPrompt ?? triggerText, meanwhile].join("\n\n");
@@ -5743,7 +5750,7 @@ async function executeRunInner(
         ...(autoEffort ? { effort: autoEffort } : {}),
       };
       brain = createBrain(deps, thinker, run, "model", turnToken, () => transcript as Transcript, refusedTools);
-      onDemandForOtherBrain(t);
+      await onDemandForOtherBrain(t);
       await saveTranscript(db, t);
       await recordRunBrain(db, run.id, "model");
       run = { ...run, brain: "model" };

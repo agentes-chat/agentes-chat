@@ -1370,6 +1370,8 @@ export interface ApiClient {
         attachments?: string[];
         /** Sent from the thread panel ("Responder"), with `threadId`: the thread gets `openedByReplyAt`. */
         openThread?: boolean;
+        /** Agents `body` names that aren't in the channel, to answer this one message without joining it. */
+        askOnce?: string[];
         /** "Parar e mandar": an agent working here stops its current step and reads this now. */
         steer?: "now";
         /**
@@ -1385,6 +1387,12 @@ export interface ApiClient {
         liveRef?: LiveRefInput;
         /** "Citar": the passages quoted in `body`, in order, each with its message or file. Stored as `meta.quotes`. */
         quotes?: { text: string; messageId?: string; artifactId?: string }[];
+        /**
+         * "Encaminhar" (ADR 0337): a message I can read, passed on here with `body` as my comment (may be empty). The
+         * server stores `meta.forwarded` and brings its files. 404 `message.forward_not_found`, 403
+         * `message.forward_confidential`, 400 `message.forward_nothing`.
+         */
+        forward?: string;
         /** Coding sessions of mine `body` names as `#handle`. The server stores the ones it links in `meta.codingRefs`. */
         codingRefs?: { handle: string; connectionId: string; sessionId: string }[];
       },
@@ -2933,9 +2941,9 @@ export interface ApiClient {
     finishXSignIn(orgId: string, search: string): Promise<PluginInstall>;
   };
   /**
-   * The Vault (ADR 0144): logins, keys and contacts agents use without seeing a password or a key. No answer carries
-   * a value: once saved, it never comes back to an app (§2). Personal items are their owner's alone; team items take
-   * `manage_credentials` to create and edit. Optional so older fakes type-check (`createHttpApi` has it).
+   * The Vault (ADR 0144): logins, keys, certificates and contacts agents use without seeing a password or a key. No
+   * answer carries a value: once saved, it never comes back to an app (§2). Personal items are their owner's alone;
+   * team items take `manage_credentials` to create and edit. Optional so older fakes type-check (`createHttpApi` has it).
    */
   vault?: {
     overview(orgId: string): Promise<VaultOverview>;
