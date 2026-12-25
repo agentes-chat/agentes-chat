@@ -4,6 +4,7 @@ import { and, desc, eq, schema, sql, tracingLogger } from "@agenteschat/db";
 import { type ModelRequest, ProviderError } from "@agenteschat/providers";
 import { everyToolSource } from "../eval/turns";
 import {
+  answerQuestion,
   authenticateIntegrationApp,
   type BrainEvent,
   type BrainTool,
@@ -32,7 +33,7 @@ import {
 import { enableCaches } from "../src/cache";
 import { absorbBrowserCall, type ToolSideEffects } from "../src/run-tools";
 import { computerAgent, scriptedComputerBrain, statusOf } from "./engine-brains-fixtures";
-import { type Fixture, setup } from "./fixtures";
+import { addMember, type Fixture, setup } from "./fixtures";
 
 /**
  * A Claude Code turn locked to our tools (`turnLock` `chat`) has no ToolSearch, so every tool it is given goes whole on
@@ -178,8 +179,10 @@ async function world(
 const lastRun = async (fx: Fixture) =>
   (await fx.db.select().from(schema.agentRuns).orderBy(desc(schema.agentRuns.createdAt)).limit(1))[0];
 
-/** Tools Lodi's prompt names for work on a computer: found with `find_tools`, beside the others they need. */
-const NAMED_ON_DEMAND = ["computer_status", "run_code"];
+/** Tools Lodi's prompt names for work on a computer and pictures: found with `find_tools`, beside what they go with. */
+const NAMED_ON_DEMAND = ["computer_status", "desktop_ask_person", "generate_image", "run_code", "start_task"];
+/** Its prompt's other names: a field, `workspace_action`'s actions, and a core tool only an outside chat's run has. */
+const NOT_ON_DEMAND = ["first_task", "track_kpi", "stop_kpi", "send_view_link"];
 
 test("Lodi: the same short list in every run, with every tool its own prompt sends it to", async () => {
   const w = await world();
@@ -207,9 +210,15 @@ test("Lodi: the same short list in every run, with every tool its own prompt sen
       seat: Promise.resolve({ state: "seat" }) as never,
     },
   );
-  const named = all.filter((name) => new RegExp(`(?<![\\w])${name}(?![\\w])`).test(prompt));
+  // Every word written as a tool's name counts too: this world lacks some of the server's tools (the desktop's).
+  const named = [
+    ...new Set([
+      ...all.filter((name) => new RegExp(`(?<![\\w])${name}(?![\\w])`).test(prompt)),
+      ...(prompt.match(/\b[a-z]+(?:_[a-z]+)+\b/g) ?? []),
+    ]),
+  ];
   expect(named.length).toBeGreaterThan(20);
-  expect(named.filter((name) => !listed.includes(name)).sort()).toEqual(NAMED_ON_DEMAND);
+  expect(named.filter((name) => ![...listed, ...NOT_ON_DEMAND].includes(name)).sort()).toEqual(NAMED_ON_DEMAND);
   for (const name of ["say_now", "react", "ask_user", "ask_choices", "expand", "work_in_background", "find_tools"])
     expect(listed).toContain(name);
   // The rest is named where the list would have it, and the prompt says how to run it.
@@ -222,31 +231,41 @@ test("Lodi: the same short list in every run, with every tool its own prompt sen
   );
 }, 60_000);
 
+/** What a turn does by calling tools it doesn't list: each through `use_tool`, over the runner bridge. */
+async function* throughUseTool(
+  fx: Fixture,
+  turn: BrainTurn,
+  machineId: string,
+  calls: { tool: string; arguments: Record<string, unknown> }[],
+): AsyncIterable<BrainEvent> {
+  for (const [i, input] of calls.entries()) {
+    const call = { id: `u-${i}`, name: "use_tool", input };
+    const id = { orgId: turn.orgId, agentId: turn.agentId, runId: turn.runId, machineId };
+    yield { type: "tool_call", ...call, executed: await executeToolForRun(fx.jobDeps, id, call) };
+  }
+  yield* done("");
+}
+
 test("what a locked turn doesn't list runs through use_tool, asks as itself, and the run goes on with the same list", async () => {
-  const w = await world({
-    script: async function* (n, turn, machineId) {
-      if (n > 0) return yield* done("Deployed.");
-      const why = "You asked for the site to go live today, and staging has had this version since Monday.";
-      const input = { tool: "deploy_service", arguments: { service: "web", environment: "production", why } };
-      const executed = await executeToolForRun(
-        fxOf().jobDeps,
-        { orgId: turn.orgId, agentId: turn.agentId, runId: turn.runId, machineId },
-        { id: "u-1", name: "use_tool", input },
-      );
-      yield { type: "tool_call", id: "u-1", name: "use_tool", input, executed };
-      yield* done("");
-    },
+  const why = "You asked for the site to go live today, and staging has had this version since Monday.";
+  const deploy = (service: string) => ({
+    tool: "deploy_service",
+    arguments: { service, environment: "production", why },
   });
-  const fxOf = () => w.fx;
+  const w = await world({
+    script: (n, turn, machineId) =>
+      n > 0 ? done("Deployed.") : throughUseTool(w.fx, turn, machineId, [deploy("web"), deploy("billing")]),
+  });
   // No Run code: the agent's Claude Code has no tool of its own.
   await w.fx.db.delete(schema.agentScopes).where(eq(schema.agentScopes.scope, "sandbox:run"));
   await w.post(w.fx.general.id, "@dev deploy the site");
   expect(await lastRun(w.fx)).toMatchObject({ status: "waiting_approval" });
-  const [asked] = await listApprovals(w.fx.db, w.fx.owner.id, w.fx.org.id, { status: "pending" });
-  expect(asked?.tool).toBe("deploy_service");
-  await decideApproval({ db: w.fx.db, pubsub: w.fx.pubsub }, w.fx.owner.id, w.fx.org.id, asked?.id ?? "", {
-    decision: "approve",
-  });
+  const asked = await listApprovals(w.fx.db, w.fx.owner.id, w.fx.org.id, { status: "pending" });
+  expect(asked.map((a) => a.tool)).toEqual(["deploy_service", "deploy_service"]);
+  for (const a of asked)
+    await decideApproval({ db: w.fx.db, pubsub: w.fx.pubsub }, w.fx.owner.id, w.fx.org.id, a.id, {
+      decision: JSON.stringify(a).includes("billing") ? "refuse" : "approve",
+    });
   await w.drain();
   expect(await lastRun(w.fx)).toMatchObject({ status: "done" });
   const [before, after] = w.listed as [Listed, Listed];
@@ -254,6 +273,34 @@ test("what a locked turn doesn't list runs through use_tool, asks as itself, and
   expect(before.groups).toEqual(["locked_run"]);
   expect(names(before.tools)).not.toContain("deploy_service");
   expect(JSON.stringify(after.tools)).toBe(JSON.stringify(before.tools));
+  // What was decided reads under the tool's own name, as after a direct call.
+  const told = after.turn.trigger;
+  expect(told).toContain("deploy_service: ");
+  expect(told).toContain("deploy_service (not done): ");
+  expect(told).not.toContain("use_tool");
+}, 60_000);
+
+test("a skill asked for in a locked turn: once its audience is chosen, the agent is told nothing was made yet", async () => {
+  const w = await world({
+    script: (n, turn, machineId) =>
+      n > 0
+        ? done()
+        : throughUseTool(w.fx, turn, machineId, [
+            {
+              tool: "mcp__agentes__create_skill",
+              arguments: { name: "weekly", description: "When posting the weekly report.", body: "# Weekly report" },
+            },
+          ]),
+  });
+  const { fx } = w;
+  await addMember(fx.db, fx.org.id, "member", "luz");
+  await fx.db.delete(schema.agentScopes).where(eq(schema.agentScopes.scope, "sandbox:run"));
+  await w.post(fx.general.id, "@dev make a skill from the weekly report");
+  expect(names(w.listed[0]?.tools)).not.toContain("create_skill");
+  const [question] = await fx.db.select().from(schema.agentQuestions);
+  await answerQuestion(fx, fx.owner.id, fx.org.id, question?.id ?? "", { choice: question?.choices?.[0] });
+  await w.drain();
+  expect(w.listed[1]?.turn.trigger).toContain("Nothing has changed yet. Call create_skill again");
 }, 60_000);
 
 test("an app's message lists short; a person's message and Files only list every tool", async () => {

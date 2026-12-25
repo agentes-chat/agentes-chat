@@ -249,10 +249,10 @@ const screenTool = (name: string): { tool: string; screen: TrailScreen } | null 
 };
 
 /** The call `use_tool` makes, by the name and input the model gave it; any other call as it is. */
-const onDemandCall = <C extends { name: string; input: unknown }>(call: C): C => {
+export const onDemandCall = <C extends { name: string; input: unknown }>(call: C): C => {
   if (call.name.replace(HARNESS_PREFIX, "") !== ON_DEMAND_USE) return call;
   const { named, args } = useToolInput((call.input ?? {}) as Record<string, unknown>);
-  return { ...call, name: named, input: args };
+  return named ? { ...call, name: named.replace(HARNESS_PREFIX, ""), input: args } : call;
 };
 
 const withTrail = (list: BrowserTrailStep[] | undefined, more: BrowserTrailStep[]) =>
@@ -990,7 +990,8 @@ export async function invokeToolForRun(
   if (run && where) await recordBridgeEffects(deps, run, where, use, outcome);
   const wait = outcome.type === "result" && !outcome.output.isError ? waitOf(outcome.output.data) : null;
   const suspend = async (pause: RunPause, r: RunRow): Promise<BridgeCallResult> => {
-    const from = { id: call.id, name: call.name, ...(id.tokenId ? { tokenId: id.tokenId } : {}) };
+    // Its result comes back under this name (`questionResult` reads it): the tool's own, never `use_tool`.
+    const from = { id: call.id, name: onDemandCall(use).name, ...(id.tokenId ? { tokenId: id.tokenId } : {}) };
     const result = await suspendRunForTool(deps, r, from, pause);
     return result.isError ? { result, code: "bridge.run_not_running" } : { result };
   };
