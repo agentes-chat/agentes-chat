@@ -19,6 +19,7 @@ import Animated, {
 import { RippleSky } from "@/sky/Sky";
 import {
   Button,
+  CHROME_MAX_SCALE,
   Icon,
   type IconName,
   InkOrbit,
@@ -27,6 +28,7 @@ import {
   Pressable,
   PressScale,
   Text,
+  TextCap,
   useReducedMotion,
   useTheme,
 } from "@/ui";
@@ -427,33 +429,37 @@ export function CallTile({
           {down === "trying" ? <InkOrbit size={24} /> : <Icon name="wifi" size={24} color={colors.muted} />}
         </View>
       ) : null}
-      <View style={[styles.words, onCamera && [styles.wordsOnCamera, { backgroundColor: withAlpha(colors.bg, 0.86) }]]}>
-        <Text variant="label" numberOfLines={2}>
-          {silenced ? <InlineIcon name="mute" variant="label" color={colors.muted} /> : null}
-          {weak ? <InlineIcon name="wifi" variant="label" color={colors.muted} /> : null}
-          {micOff ? <InlineIcon name="micOff" variant="label" color={colors.muted} /> : null}
-          {cameraOn ? <InlineIcon name="video" variant="label" color={colors.muted} /> : null}
-          {naming ? <View style={[styles.naming, { backgroundColor: colors.plate }]} /> : name}
-        </Text>
-        {chip ? (
-          <View style={styles.chip}>
-            {controlledBy ? (
-              <Face who={{ type: "person", id: controlledBy }} size={16} live={false} />
-            ) : tile.atWork ? (
-              <InkOrbit size={12} />
-            ) : tile.chip === "sharing" ? (
-              <Icon name="laptop" size={16} color={colors.muted} />
-            ) : why ? (
-              <Icon name={CALL_AI_ICON[why.code]} size={16} color={colors.amberInk} />
-            ) : null}
-            {why && !controlledBy && width < WORDS_FROM ? null : (
-              <Text variant="caption" tone="muted" numberOfLines={2} style={styles.chipWords}>
-                {chip}
-              </Text>
-            )}
-          </View>
-        ) : null}
-      </View>
+      <TextCap max={CHROME_MAX_SCALE}>
+        <View
+          style={[styles.words, onCamera && [styles.wordsOnCamera, { backgroundColor: withAlpha(colors.bg, 0.86) }]]}
+        >
+          <Text variant="label" numberOfLines={2}>
+            {silenced ? <InlineIcon name="mute" variant="label" color={colors.muted} /> : null}
+            {weak ? <InlineIcon name="wifi" variant="label" color={colors.muted} /> : null}
+            {micOff ? <InlineIcon name="micOff" variant="label" color={colors.muted} /> : null}
+            {cameraOn ? <InlineIcon name="video" variant="label" color={colors.muted} /> : null}
+            {naming ? <View style={[styles.naming, { backgroundColor: colors.plate }]} /> : name}
+          </Text>
+          {chip ? (
+            <View style={styles.chip}>
+              {controlledBy ? (
+                <Face who={{ type: "person", id: controlledBy }} size={16} live={false} />
+              ) : tile.atWork ? (
+                <InkOrbit size={12} />
+              ) : tile.chip === "sharing" ? (
+                <Icon name="laptop" size={16} color={colors.muted} />
+              ) : why ? (
+                <Icon name={CALL_AI_ICON[why.code]} size={16} color={colors.amberInk} />
+              ) : null}
+              {why && !controlledBy && width < WORDS_FROM ? null : (
+                <Text variant="caption" tone="muted" numberOfLines={2} style={styles.chipWords}>
+                  {chip}
+                </Text>
+              )}
+            </View>
+          ) : null}
+        </View>
+      </TextCap>
       {hand ? (
         <View style={styles.hand}>
           <HandChip
