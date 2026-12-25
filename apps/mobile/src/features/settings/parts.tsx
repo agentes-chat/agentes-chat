@@ -355,6 +355,8 @@ export interface ActionChoice {
   destructive?: boolean;
   /** The one in use: checked. */
   checked?: boolean;
+  /** Another kind of action starts here: a menu draws its line over it. */
+  starts?: boolean;
   onPress: () => void;
 }
 

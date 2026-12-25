@@ -64,7 +64,7 @@ export interface PickOption {
   destructive?: boolean | undefined;
   /** Its level in a tree (a folder picker): a guide line per level. Flat while the person searches. */
   depth?: number | undefined;
-  /** The header of the group it opens and the ones after it share (an AI account's "Suas", "Do time"). */
+  /** The header of the group it opens and the ones after it share (an AI account's "Suas", "Do time"), or "" for none. */
   section?: string | undefined;
   /** Listed but not pickable (an account it can't think with): faint, its `sub` saying why. */
   disabled?: boolean | undefined;
@@ -160,6 +160,8 @@ export function showActionSheet(
     checked?: boolean | undefined;
     /** Listed but not pickable: faint, its `sub` saying why, readable. */
     disabled?: boolean | undefined;
+    /** Another kind of action starts here: a menu draws its line over it. */
+    starts?: boolean | undefined;
     onPress: () => void;
   }[],
   /** One quiet line under the title; whether the title asks something of its own (`PickAsk`). */
@@ -172,6 +174,7 @@ export function showActionSheet(
     sub: a.sub,
     destructive: a.destructive,
     ...(a.disabled ? { disabled: true } : {}),
+    ...(a.starts ? { section: "" } : {}),
     ...(a.icon ? { leading: { kind: "icon" as const, name: a.icon } } : {}),
   }));
   const checkedAt = actions.findIndex((a) => a.checked);

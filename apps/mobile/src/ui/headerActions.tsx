@@ -298,7 +298,8 @@ export function useHeaderActionOptions({
           ? () => [
               ...(hasLead ? [leadItem] : []),
               ...actions.map((a, i) =>
-                a.menu
+                // While it is off it opens nothing, and looks as any other button that is.
+                a.menu && !a.disabled
                   ? {
                       type: "menu" as const,
                       label: a.label,

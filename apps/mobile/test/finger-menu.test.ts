@@ -67,6 +67,17 @@ describe("what a choice opens as", () => {
     ).toEqual(["Yours", "The team's"]);
   });
 
+  test("another kind of action starts a group of its own, with no words over it", () => {
+    const page = { key: "page", label: "View profile" };
+    const archive = { key: "archive", label: "Archive agent", section: "" };
+    const remove = { key: "delete", label: "Delete agent" };
+    expect(rows({ options: [page, archive, remove] })?.map((r) => [r.label, r.starts, r.heading])).toEqual([
+      ["View profile", true, undefined],
+      ["Archive agent", true, undefined],
+      ["Delete agent", false, undefined],
+    ]);
+  });
+
   test.each<[string, Partial<Ask>]>([
     ["a question of its own", { question: true }],
     ["a line to read first", { note: "It changes every one after it." }],
