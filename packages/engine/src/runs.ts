@@ -13,7 +13,7 @@ import { queueTaskWorkEnded } from "./issue-work";
 import { recordRunFinished } from "./operator-events";
 import { runState } from "./run-state";
 import { markSetupUsed } from "./setup-checklist";
-import { standingErrorDetail } from "./standing";
+import { BILLING_HOLDS, standingErrorDetail, standingText } from "./standing";
 import { cliErrorWords, redactCredentials } from "./tool-detail";
 import type { ToolContext } from "./tools/types";
 
@@ -500,6 +500,25 @@ export const noAiWhySql = sql<{ code?: string; model?: string } | null>`(case wh
   (select ${agentRunSteps.data} from ${agentRunSteps} where ${agentRunSteps.runId} = agent_runs.id
   and ${agentRunSteps.kind} = 'error' and ${agentRunSteps.data}->>'reason' = 'no_ai'
   order by ${agentRunSteps.seq} desc limit 1) end)`;
+
+/**
+ * A failed run the money behind it stopped: its provider's account has no credit left, or the workspace's plan does (a
+ * billing hold, a kept message's `plan_hold` included). Built on each call: this file and `standing.ts` import each
+ * other's neighbours.
+ */
+export const creditStopSql = () =>
+  sql<boolean>`coalesce(agent_runs.status = 'failed' and (agent_runs.error like 'provider_error: no_credit@%'
+    or agent_runs.error like 'gave_up: no_credit@%'
+    or agent_runs.error in (${sql.join(
+      BILLING_HOLDS.map((reason) => sql`${standingText({ state: "hold", notice: "shown", reason })}`),
+      sql`, `,
+    )})
+    or ${noAiWhySql}->>'code' = 'plan_hold'), false)`;
+
+/** The step a failed run keeps once another run went on from it: the task manager stops listing it. */
+export const wentOnSql = (runId: SQL) =>
+  sql`exists (select 1 from ${agentRunSteps} go where go.run_id = ${runId} and go.kind = 'context'
+    and go.data->>'continuedRunId' is not null)`;
 
 /**
  * The stable code (and params) of a run's stored `error`, for the app to
