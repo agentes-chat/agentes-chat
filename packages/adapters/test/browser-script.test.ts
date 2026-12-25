@@ -237,7 +237,8 @@ test("bars are played at the tempo written before them, and a tempo alone is for
   const whole = `# The melody
 tempo 200
 play 1: E5 E5 E5:2 | E5 E5 E5:2
-play 3: E5 G5 C5:1.5 D5:.5 | E5:4
+play: E5 G5 C5:1.5 D5:.5 | E5:4
+play all: R2:2 V2:2
 say My turn @ C5
 tempo 90 3/4
 play C5:3 | -
@@ -247,7 +248,8 @@ stop playing
   const all = readScript(whole);
   expect(all.steps).toEqual([
     { action: "play", text: "1: E5 E5 E5:2 | E5 E5 E5:2", tempo: 200 },
-    { action: "play", text: "3: E5 G5 C5:1.5 D5:.5 | E5:4", tempo: 200 },
+    { action: "play", text: ": E5 G5 C5:1.5 D5:.5 | E5:4", tempo: 200 },
+    { action: "play", text: "all: R2:2 V2:2", tempo: 200 },
     { action: "say", text: "My turn", on: "C5" },
     { action: "play", text: "C5:3 | -", tempo: 90, beats: 3 },
     { action: "play", stop: true },
@@ -287,6 +289,8 @@ wait team`;
     "set Tempo = 120",
     'add Notes = """\nBuy milk\nCall the shop\n"""\nclick Save',
     "tempo 200\nplay 1: C4 E4 | G4:2\nstop playing",
+    "# O baixo\nplay all: R2:2 V2:2",
+    "tempo 90 3/4\nplay: C4:3 | E4:3",
   ])
     expect(isScript(message)).toBe(true);
   for (const message of [

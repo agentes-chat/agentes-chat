@@ -37,12 +37,58 @@ test("a line says the bar it begins at, and one drawn twice between two bars is 
 });
 
 test("a slip in counting stays in its own bar", () => {
-  expect(bars("C4 D4 | C4 D4 E4 F4 G4:4 | C4")).toEqual([
+  expect(bars("C4 D4 | C4 D4 E4:3 | C4")).toEqual([
     "C4 @0 1, D4 @1 1",
-    "C4 @0 0.5, D4 @0.5 0.5, E4 @1 0.5, F4 @1.5 0.5, G4 @2 2",
+    "C4 @0 0.8, D4 @0.8 0.8, E4 @1.6 2.4",
     "C4 @0 1",
   ]);
   expect(bars("C4 D4 E4 F4", 3)).toEqual(["C4 @0 0.75, D4 @0.75 0.75, E4 @1.5 0.75, F4 @2.25 0.75"]);
+});
+
+test("whole bars with nothing drawn between them are as many bars, and a row of even notes is one", () => {
+  expect(bars("C4:2 D4:2 E4:4 | F4")).toEqual(["C4 @0 2, D4 @2 2", "E4 @0 4", "F4 @0 1"]);
+  expect(bars("G4:.33 G4:.33 G4:.34 C5:2 E5:3", 3)).toEqual([
+    "G4 @0 0.33, G4 @0.33 0.33, G4 @0.66 0.34, C5 @1 2",
+    "E5 @0 3",
+  ]);
+  expect(bars("C4 D4 E4 F4 G4 A4 B4 C5")[0]).toStartWith("C4 @0 0.5, D4 @0.5 0.5");
+  // The second begins in the middle of a note.
+  expect(bars("C4:2 E4:3 G4:3")).toEqual(["C4 @0 2, E4 @2 3", "G4 @1 3"]);
+});
+
+test("a line that names more bars than it writes goes on again up to the last", () => {
+  expect(bars("5-9: C4 | D4")).toEqual(["C4 @0 1", "D4 @0 1", "C4 @0 1", "D4 @0 1", "C4 @0 1"]);
+  expect(bars("1-2: C4 | D4 | E4").length).toBe(3);
+  expect(bars("1-9999: C4").length).toBeLessThan(500);
+});
+
+test("who goes along with a tune writes notes of a chord without knowing which it is", () => {
+  expect(readBars("all: R2:2 X4+C6 -")).toEqual({
+    all: true,
+    bars: [
+      [
+        { keys: [], tones: [{ of: "R", octave: 2 }], at: 0, long: 2 },
+        { keys: [84], tones: [{ of: "X", octave: 4 }], at: 2, long: 1 },
+      ],
+    ],
+  });
+  expect(readBars(": C4")).toMatchObject({ bars: [[{ keys: [60] }]] });
+  expect(readBars(": C4")).not.toHaveProperty("from");
+});
+
+test("a chord's name before the notes of a bar is no note, and brackets around notes still press them together", () => {
+  /** `A+C+E @0.2`: the notes of each chord, its root first, by its bar and beat. */
+  const chords = (text: string) => {
+    const line = readBars(text);
+    const all = typeof line === "string" ? [] : (line.chords ?? []);
+    return all.map(({ bar, at, chord }) => `${chord.map((n) => noteName(n).slice(0, -2)).join("+")} @${bar}.${at}`);
+  };
+  expect(chords("1: [Am] C5:2 [G7] B4:2 | [Bb] D5 | [F#m7] A4 | [C/E] G4")).toEqual([
+    ...["A+C+E @0.0", "G+B+D+F @0.2"],
+    ...["A#+D+F @1.0", "F#+A+C#+E @2.0", "C+E+G @3.0"],
+  ]);
+  expect(chords("1-3: [C] C4 | [F] F4")).toEqual(["C+E+G @0.0", "F+A+C @1.0", "C+E+G @2.0"]);
+  expect(bars("1: [C] [C4 E4 G4]:2 [D4]")).toEqual(["C4+E4+G4 @0 2, D4 @2 1"]);
 });
 
 test("what can't be read is told by the word that stands in the way", () => {
@@ -53,10 +99,16 @@ test("what can't be read is told by the word that stands in the way", () => {
 });
 
 test("music is told from the name of a button", () => {
-  for (const text of ["1: C4 D4", "C4", "C4 E4 - G4:2", "C4 | D", "bar 3: C4 H4", "[C4 E4 G4]", "3: -:4", "3: - | -"])
-    expect(isMusic(text)).toBe(true);
-  for (const text of ["", "video", "1", "1: Introduction", "a", "Season 1 | Episode 2", "A4 paper guide", "- -"])
-    expect(isMusic(text)).toBe(false);
+  const music = [
+    ...["1: C4 D4", "C4", "C4 E4 - G4:2", "C4 | D", "bar 3: C4 H4", "[C4 E4 G4]", "3: -:4", "3: - | -"],
+    ...[": C4 E4", "5-8: C4", "all: R2:2 V2:2", "all: - X4", "3: [Am] C5:4"],
+  ];
+  for (const text of music) expect(isMusic(text)).toBe(true);
+  const names = [
+    ...["", "video", "1", "1: Introduction", "a", "Season 1 | Episode 2", "A4 paper guide", "- -"],
+    ...["all", "all: videos", "S1 | E2", "R2 D2", "X4"],
+  ];
+  for (const text of names) expect(isMusic(text)).toBe(false);
 });
 
 test("a tempo is beats a minute, with the beats of a bar when they aren't four", () => {

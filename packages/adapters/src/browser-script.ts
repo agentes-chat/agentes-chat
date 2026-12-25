@@ -399,7 +399,7 @@ export function readScript(text: string, open = false): BrowserScript {
 
 /** A line as the tool's own examples write it, its verb first and in small letters. A sentence begins with a capital. */
 const COMMAND =
-  /^(?:(?:click|double|drag|press|wait|read|say|focus|risk|tab|browser) \S|(?:set|add) \S.*=|(?:replace|select text) ["“`]|scroll -?\d|(?:open|go) https?:|tempo \d|play (?:\d|[A-G][#b]?\d)|(?:read|screenshot|tabs|close|stop playing)$)/;
+  /^(?:(?:click|double|drag|press|wait|read|say|focus|risk|tab|browser) \S|(?:set|add) \S.*=|(?:replace|select text) ["“`]|scroll -?\d|(?:open|go) https?:|tempo \d|play(?::| (?:\d|all:|[A-G][#b]?\d))|(?:read|screenshot|tabs|close|stop playing)$)/;
 /**
  * Whether a message is a script and nothing else: lines for the browser that an agent wrote as its reply, where nobody
  * does them, with no words for a person.
