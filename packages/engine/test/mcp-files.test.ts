@@ -193,6 +193,8 @@ test("an answer with no file in it reaches the agent as the server wrote it", as
     JSON.stringify({ filename: "ids.txt", mimeType: "text/plain", data: ids("customer_", 60) }),
     JSON.stringify({ filename: "ids.txt", mimeType: "text/plain", data: ids("Order0", 60) }),
     JSON.stringify({ filename: "paths.txt", mimeType: "text/plain", data: ids("//server/share/", 60) }),
+    // Ids that begin as a gzip's first two bytes do.
+    JSON.stringify({ filename: "ids.txt", data: ids("H4sK", 60) }),
     JSON.stringify({ name: "firmware.bin", contentBytes: key }),
     ...["firmware.bin", "api.example.com", "v1.2"].map((name) => JSON.stringify({ name, data: key })),
   ])
@@ -256,6 +258,41 @@ test("each file of a JSON list is kept up to the limit, whatever writes its base
   expect(kept.map((a) => a.title).sort()).toEqual(list.slice(0, 10).map((l) => l.name));
   expect(Buffer.from((await w.fileOf(savedId(out.content))).bytes).equals(bytes(0))).toBe(true);
   expect(out.content).toContain(JSON.stringify(list[10]));
+});
+
+test("past the result's cap, the files of a JSON list beyond the limit are named and counted", async () => {
+  const w = await world();
+  const bytes = (n: number) => Buffer.concat([Buffer.from("%PDF-1.7\n"), Buffer.alloc(20_000, 0x41 + n)]);
+  const list = Array.from({ length: 11 }, (_, i) => ({
+    name: `part-${i}.pdf`,
+    contentBytes: bytes(i).toString("base64"),
+  }));
+  const out = await w.call({ content: [text(list)] });
+  expect(await w.kept()).toHaveLength(10);
+  expect(out.content).toContain("[1 more file in this answer not read or kept: only its first 10 are.");
+  expect(out.content).toContain('{"name":"part-10.pdf","contentBytes":"[file part-10.pdf: not read]"}');
+});
+
+test("beside a file, all else in a JSON answer stays as the server wrote it", async () => {
+  const w = await world();
+  // A long id and a price that a JavaScript number would change, and base64 with its slashes escaped.
+  const answer = (data: string) =>
+    `{ "message_id": 12345678901234567890, "amount": 10.50,\n  "files": [{"id": 9007199254740993, "name": "a.pdf", "contentBytes": ${data}}] }`;
+  const written = JSON.stringify(PDF.toString("base64")).replaceAll("/", "\\/");
+  const out = await w.call({ content: [text(answer(written))] });
+  expect(out.content).toContain(answer('"[file a.pdf: read below]"'));
+  expect(PDF.equals(Buffer.from((await w.fileOf(savedId(out.content))).bytes))).toBe(true);
+});
+
+test("a type with a charset is one, and bytes said to be written another way are no base64", async () => {
+  const w = await world();
+  const csv = "name,total\n".repeat(60);
+  const data = Buffer.from(csv).toString("base64");
+  const typed = await w.call({ content: [text({ name: "Report", mimeType: "text/csv; charset=utf-8", data })] });
+  expect(typed.content).toContain('"data":"[file Report: read below]"');
+  expect(typed.content).toContain(csv.slice(0, 40));
+  const other = { name: "report.csv", encoding: "utf-8", size: csv.length, data };
+  expect((await w.call({ content: [text(other)] })).content).toContain(JSON.stringify(other));
 });
 
 test("nothing is kept of a confidential answer, a failed one, or one a routine's script reads", async () => {

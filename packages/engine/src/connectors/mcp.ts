@@ -267,7 +267,7 @@ function inlineFile(v: Record<string, unknown>): { key: string; file: McpFile } 
   const encoded = typeof v.encoding === "string" ? /^base64/i.test(v.encoding) : null;
   if (encoded === false) return null;
   const name = stringOf(v, FILE_NAME);
-  const type = stringOf(v, FILE_TYPE);
+  const type = (stringOf(v, FILE_TYPE).split(";")[0] ?? "").trim();
   const named = /\.[a-z0-9]{1,8}$/i.test(name) || /^[a-z]+\/[^/\s]+$/i.test(type);
   for (const key of [...FILE_BYTES, "data", ...(encoded ? ["content"] : [])]) {
     const text = v[key];
@@ -275,7 +275,7 @@ function inlineFile(v: Record<string, unknown>): { key: string; file: McpFile } 
     if (typeof text !== "string" || text.length < INLINE_FILE_CHARS || /[^\S\r\n]/.test(text)) continue;
     const bytes = base64Bytes(text);
     if (!bytes) continue;
-    const file = mcpFile(name, "attachment", type.split(";")[0], bytes);
+    const file = mcpFile(name, "attachment", type, bytes);
     const said = encoded || (!/^[\da-f\s]+$/i.test(text) && (key !== "data" || looksLikeFile(file)));
     if (bytes.byteLength === v.size || (named && said)) return { key, file };
   }
@@ -283,23 +283,32 @@ function inlineFile(v: Record<string, unknown>): { key: string; file: McpFile } 
 }
 
 /**
- * A JSON answer with each file in it (`inlineFile`) added to `files` and named in its place; any other as it came.
- * `fits`: nothing of the whole answer would be cut, so its icons stay.
+ * A JSON answer with each file in it (`inlineFile`) added to `files` and named in its place; all else in it as the
+ * server wrote it, since written again by us a long id would come out as another number. `fits`: nothing of the whole
+ * answer would be cut, so its icons and what is past the files read stay.
  */
 function withoutInlineFiles(text: string, files: McpFile[], fits: boolean): string {
   if (text.length < INLINE_FILE_CHARS || !/^\s*[[{]/.test(text)) return text;
   const before = files.length;
-  let found = false;
+  /** Each long string of the answer as it is written there, quotes and escapes included. */
+  const written = new Map<unknown, string>();
+  let out = text;
   try {
-    const out = JSON.parse(text, (_key, value) => {
-      const inline = isRecord(value) && files.length < FILES_PER_ANSWER ? inlineFile(value) : null;
+    JSON.parse(text, (_key, value, at?: { source?: string }) => {
+      if (typeof value === "string" && value.length >= INLINE_FILE_CHARS && at?.source) written.set(value, at.source);
+      const inline = isRecord(value) && (!fits || files.length < FILES_PER_ANSWER) ? inlineFile(value) : null;
       if (!inline) return value;
       const { bytes } = inline.file;
       if (fits && bytes.byteLength <= ICON_BYTES && sniffModelImage(bytes)) return value;
-      found = true;
-      return { ...value, [inline.key]: addFile(files, inline.file) };
+      const source = written.get(value[inline.key]);
+      // The same bytes written twice went with the first.
+      if (source && out.includes(source)) {
+        const note = JSON.stringify(addFile(files, inline.file));
+        out = out.replaceAll(source, () => note);
+      }
+      return value;
     });
-    return found ? JSON.stringify(out) : text;
+    return out;
   } catch {
     files.length = before;
     return text;

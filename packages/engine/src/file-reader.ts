@@ -147,7 +147,7 @@ export const isPdf = (b: Uint8Array) => b[0] === 0x25 && b[1] === 0x50 && b[2] =
 
 /** How the files people send begin, in hex: PDF, pictures, archives and Office, sound and video. */
 const FILE_START =
-  /^(25504446|89504e47|ffd8ff|47494638|52494646|504b0[35]|1f8b|d0cf11e0|377abcaf|52617221|4f676753|494433|664c6143|1a45dfa3|.{8}66747970)/;
+  /^(25504446|89504e47|ffd8ff|47494638|52494646|504b0[35]|1f8b08|d0cf11e0|377abcaf|52617221|4f676753|494433|664c6143|1a45dfa3|.{8}66747970)/;
 
 /** Whether bytes are a file's by themselves, whatever name they came under: a known format, or clean UTF-8 text. */
 export function looksLikeFile({ name, contentType, bytes }: ReadFile): boolean {
