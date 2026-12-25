@@ -53,6 +53,20 @@ try {
   assert(!own.isError, own.content);
   assert.deepEqual((await song()).notes, row(4, 2, 3, 5, 6, 7));
 
+  // One takes back what the other has just come to want, whichever of them is first.
+  await Promise.all([ask(0, "read"), ask(1, "read")]);
+  const swapped = await Promise.all([
+    ask(0, "set {2,3,5-7},4 @ notes canvas = off\nset {2,3,5-7},7 @ notes canvas = on\nread"),
+    ask(1, "set {7,6,5,3,2},4 @ notes canvas = on\nset {8-12},4 @ notes canvas = on\nread"),
+  ]);
+  for (const one of swapped) {
+    show("wanted by the other", one);
+    assert(!one.isError, one.content);
+  }
+  assert.deepEqual((await song()).notes, [...row(4, 2, 3, 5, 6, 7, 8, 9, 10, 11, 12), ...row(7, 2, 3, 5, 6, 7)].sort());
+  await ask(1, "set {5-12},4 @ notes canvas = off\nset {2,3},4 @ notes canvas = off\nread");
+  await ask(0, "set {2-7},7 @ notes canvas = off\nset {2,3,5-7},4 @ notes canvas = on\nread");
+
   // Drawn with one stroke, from a cell to another.
   const stroke = await ask(2, "drag 1,12 @ notes canvas to 6,12");
   show("a stroke", stroke);

@@ -1267,7 +1267,7 @@ function read(
   const where = whereabouts(state, seat);
   const drew = drawings.map(lineOfDrawing);
   const grids = drew.length
-    ? `\nDrawings, with no controls in them. A cell is COLUMN,ROW from the top left, as in click {1-3,7},5 @ NAME:\n${drew.join("\n")}`
+    ? `\nDrawings, with no controls in them. A cell is COLUMN,ROW from the top left: click 3,5 @ NAME, or set {1-3,7},5 @ NAME = on or off:\n${drew.join("\n")}`
     : "";
   const room = whole - map.length - where.length - grids.length;
   for (const [key, line] of lines(seat, page, all)) {
@@ -1988,7 +1988,7 @@ const pieceOfDrawing = (page: Look, { el, name }: Drawing<Seat>): Piece<HTMLElem
 });
 /**
  * A step on a cell. A click on one that holds something takes that away: what somebody else put there since this agent
- * looked stays, and is what the click was for.
+ * looked stays, and is what the click was for. So does what this agent takes back and somebody else has come to want.
  */
 function onCell(
   state: PageState,
@@ -2015,10 +2015,16 @@ function onCell(
   if (task.follows && !step.sets) return success("", { asks: true });
   if (task.hold && !step.sets) return waiting();
   const done = made(state, seat, task, piece, { entry: entryOf(page, el), name: `${cell} @ ${name}` });
-  const [full, by, saw] = [holds(drawing, cell), used.get(cell)?.by, seat.drew.get(el)];
-  if (turns && full === (turns === "on")) return done(`${which} is ${full ? "filled" : "empty"} already.`, true);
-  if (action === "click" && full && by !== seat && (by || saw) && !saw?.has(cell))
-    return done(`${which} is filled already${by ? `: ${by.name} filled it` : ""}.`, true);
+  const [full, last, saw] = [holds(drawing, cell), used.get(cell), seat.drew.get(el)];
+  const by = last && last.by !== seat ? last.by.name : "";
+  if (turns === "off" && !full) return done(`${which} is empty already.`, true);
+  if (turns === "off" && by && last?.full && last.at > seat.looked)
+    return done(`${which} stays: ${by} wants it filled since you looked.`, true);
+  const there = action === "click" && last?.by !== seat && (last || saw) && !saw?.has(cell);
+  if (full && (turns === "on" || there)) {
+    used.set(cell, { by: seat, at: performance.now(), full });
+    return done(`${which} is filled already${there && by ? `: ${by} filled it` : ""}.`, true);
+  }
   if (stage.waits(seat.actor, piece, "click", performance.now())) return waiting();
   const at = () => middleOf(drawing, cell) ?? pointOn(el);
   const act = async () => {
