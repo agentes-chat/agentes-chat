@@ -84,6 +84,19 @@ export function approveAlwaysToast(t: TFunction, name: string, routine?: string 
   return { title: t("approval.always.done", { name }), subtitle: t(`mobile.approval.alwaysUndo${genderOf(name)}`) };
 }
 
+/** How long a decision is one just made: the card says it went through, not an old one loading. */
+const JUST_DECIDED_MS = 10_000;
+
+/** Whether I decided this one a moment ago, on a card or in its tray: its card says so where the key was pressed. */
+export function decidedJustNow(
+  a: Pick<Approval, "status" | "decidedByUserId" | "decidedAt">,
+  meId: string | null,
+): boolean {
+  if ((a.status !== "approved" && a.status !== "refused") || !meId || a.decidedByUserId !== meId || !a.decidedAt)
+    return false;
+  return Date.now() - Date.parse(a.decidedAt) <= JUST_DECIDED_MS;
+}
+
 /** Waiting on you: pending ones you may decide, in the order the agents asked (the web's `approvalCards` order). */
 export function waitingApprovals(list: Approval[], now = Date.now()): Approval[] {
   return approvalCards(

@@ -72,7 +72,7 @@ import { BUTTON_SIZES } from "@/ui/Button";
 import { router } from "@/ui/navigation";
 import { SPACE } from "@/ui/rhythm";
 import { ApprovalDecision, type DecisionEntry, decisionMenu, useApprovalEntries } from "../approvals/ApprovalDecision";
-import { approvalRisk, approveAlwaysGroupEntries, waitingApprovals } from "../approvals/logic";
+import { approvalRisk, approveAlwaysGroupEntries, decidedJustNow, waitingApprovals } from "../approvals/logic";
 import {
   ApprovalAheadLine,
   ApprovalMark,
@@ -141,15 +141,6 @@ export function ApprovalInline({ approvalId, messageId }: { approvalId: string; 
 
 /** Approvals whose burst already played: a card scrolling back into view, or remounted, stays quiet. */
 const celebrated = new Set<string>();
-/** How fresh a decision still bursts: the card saying it went through, not an old one loading. */
-const CELEBRATE_MS = 10_000;
-
-/** Whether I decided this one a moment ago, here or in its sheet: its card says so where the key was pressed. */
-function decidedJustNow(a: Approval, meId: string | null): boolean {
-  if ((a.status !== "approved" && a.status !== "refused") || !meId || a.decidedByUserId !== meId || !a.decidedAt)
-    return false;
-  return Date.now() - Date.parse(a.decidedAt) <= CELEBRATE_MS;
-}
 
 /** The agent's color when I approved this one just now and it hasn't burst yet; null otherwise. */
 function celebrationFor(a: Approval, meId: string | null, color: string): string | null {
