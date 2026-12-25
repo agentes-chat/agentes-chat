@@ -4210,7 +4210,7 @@
     },
     "risky": {
       "title": "Yalnızca riskli olanlar",
-      "text": "Göndermeden, ödemeden veya kalıcı olarak silmeden önce sorar. İstediğin gönderiler yeniden sorulmadan yayınlanır.",
+      "text": "Göndermeden, ödemeden veya kalıcı olarak silmeden önce sorar. İstediğin gönderiler ve herkese açık bağlantılar yeniden sorulmadan yayınlanır.",
       "when": "Yalnızca riskli olanlar"
     },
     "never": {
@@ -22778,7 +22778,7 @@
     },
     "request_public_link": {
       "label": "Herkese açık bağlantı iste",
-      "description": "Drive’daki tek bir dosya için herkese açık bağlantı oluşturmayı onaylamanızı ister."
+      "description": "Drive’daki tek bir dosya için herkese açık bağlantı oluşturur. Bu bağlantıyı zaten istemediyseniz önce sorar."
     },
     "list_issues": {
       "label": "Görevleri gör",

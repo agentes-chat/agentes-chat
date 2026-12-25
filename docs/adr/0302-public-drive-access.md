@@ -1,6 +1,7 @@
 # 0302. Public Drive access
 
-- Status: Amended by [0309](0309-file-only-public-links.md) for file selection
+- Status: Amended by [0309](0309-file-only-public-links.md) for file selection and by
+  [0338](0338-asked-means-approved.md) for the approval of a link the person asked for
 - Date: 2026-12-13
 - Supersedes [0300](0300-temporary-drive-links.md)
 
@@ -30,7 +31,8 @@ keeps the address and the selection. Expired links cannot be renewed. Revocation
 including its saved item references. Each read still checks the publisher's authority and the
 availability of the saved files.
 
-The agent must obtain one-time approval even for a link that never expires. The reviewed snapshot
+The agent must obtain one-time approval even for a link that never expires. Since 0338, the words of the person who
+asked for that file's link are that approval. The reviewed snapshot
 records the lifetime. Requests already pending when this change ships retain their original duration.
 
 ## Consequences

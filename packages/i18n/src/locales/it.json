@@ -4392,7 +4392,7 @@
     },
     "risky": {
       "title": "Solo ciò che è rischioso",
-      "text": "Chiede prima di inviare, pagare o eliminare definitivamente. I post che hai chiesto escono senza richiedere conferma.",
+      "text": "Chiede prima di inviare, pagare o eliminare definitivamente. I post e i link pubblici che hai chiesto escono senza richiedere conferma.",
       "when": "Solo ciò che è rischioso"
     },
     "never": {
@@ -23579,7 +23579,7 @@
     },
     "request_public_link": {
       "label": "Richiedi un link pubblico",
-      "description": "Ti chiede di confermare un link pubblico a un solo file di Drive."
+      "description": "Crea un link pubblico a un solo file di Drive. Chiede prima, a meno che tu non abbia già chiesto quel link."
     },
     "list_issues": {
       "label": "Vedi attività",

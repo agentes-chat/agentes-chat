@@ -4876,7 +4876,7 @@ export const en = {
     },
     risky: {
       title: "Only what is risky",
-      text: "Asks before sending, paying or deleting for good. Posts you asked for go out without asking again.",
+      text: "Asks before sending, paying or deleting for good. Posts and public links you asked for go out without asking again.",
       when: "Only what is risky",
     },
     never: {
@@ -24912,7 +24912,7 @@ export const en = {
     list_issue_columns: { label: "List board columns", description: "Shows each column, its order and its stage." },
     request_public_link: {
       label: "Request a public link",
-      description: "Asks you to confirm a public link to a single Drive file.",
+      description: "Makes a public link to a single Drive file. Asks first unless you already asked for that link.",
     },
     list_issues: {
       label: "View tasks",

@@ -4232,7 +4232,7 @@
     },
     "risky": {
       "title": "Alleen wat riskant is",
-      "text": "Vraagt voor verzenden, betalen of definitief verwijderen. Posts waar je om vroeg gaan eruit zonder het opnieuw te vragen.",
+      "text": "Vraagt voor verzenden, betalen of definitief verwijderen. Posts en openbare links waar je om vroeg gaan eruit zonder het opnieuw te vragen.",
       "when": "Alleen wat riskant is"
     },
     "never": {
@@ -22931,7 +22931,7 @@
     },
     "request_public_link": {
       "label": "Openbare link aanvragen",
-      "description": "Vraagt je een openbare link naar één Drive-bestand te bevestigen."
+      "description": "Maakt een openbare link naar één Drive-bestand. Vraagt het eerst, tenzij je al om die link hebt gevraagd."
     },
     "list_issues": {
       "label": "Taken bekijken",

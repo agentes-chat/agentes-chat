@@ -3,8 +3,9 @@
 - Status: Accepted
 - Date: 2026-12-25
 - Amends [0015](0015-tool-gateway-and-approvals.md) (which calls ask, and what is approved ahead),
-  [0053](0053-routines-unattended-work.md) (an action set for a routine's run) and
-  [0170](0170-social-and-ads-connectors-of-our-own.md) (the links a network fetches files from).
+  [0053](0053-routines-unattended-work.md) (an action set for a routine's run),
+  [0170](0170-social-and-ads-connectors-of-our-own.md) (the links a network fetches files from) and
+  [0302](0302-public-drive-access.md) (the approval of a public link an agent makes).
 
 ## Context
 
@@ -64,7 +65,29 @@ If they asked for it, it gets done. A card opens only for what they didn't say.
 8. **An agent never lets a routine prepare posts by itself** (`own_actions`): that is a standing yes to any text and any
    file, and the judge gives none. A person gives it, on the first run's card or the routine's page. Then its files must
    still be that person's or the agent's; its text is what they let it write.
-9. `ASKED_MEANS_APPROVED` (on by default) brings the cards back when off. Files by id stay: they use no judgment.
+9. `ASKED_MEANS_APPROVED` (on by default) brings the cards back when off, a link's too. Files by id stay: they use no
+   judgment.
+
+## Public links
+
+`request_public_link` works the same way, with its own question. It opened a card even at the level that never asks,
+even to a person who had just typed what the card then asked. It is made at once, at both levels that don't always ask,
+when all of this holds:
+
+- a person typed the request to this agent within the last day, and nobody else wrote into the run. With nobody behind
+  it, the call is refused, as before;
+- that person may share the file, by the same check the card makes. Whether they decide the agent's other approvals
+  doesn't matter: a link's card is theirs alone;
+- the file has no public link: a new one ends the old address, which may be in someone's hands;
+- nobody refused or took back a link in the same request, no card for the file waits, and the request made no link yet;
+- the judge says at 0.8 that they asked for this file's public link, and that it lasts what they said
+  (`ASKED_FOR_LINK`). With nothing said it lasts 24 hours. Any other length, no end above all, needs their words for it.
+
+What is made is what was judged: the file's saved version, at the address links have (`DRIVE_PUBLIC_URL`). The agent
+gives the link in its reply, with when it ends and that it can be turned off in Share. The cases are in
+`packages/engine/eval/asked-for-link.ts`.
+
+## What the judge can't do
 
 The judge lifts one card, once. It can't lift a refusal, change a level or keep a rule. Each call that went without its
 card is in the audit log with who asked and how sure the judge was.
@@ -79,10 +102,12 @@ card is in the audit log with who asked and how sure the judge was.
 
 ## Consequences
 
-- A request for several posts asks from the second on, and so does a carousel whose pictures are prepared one by one.
-- With no Jev key and no small model, one card per post stays; the links' cards and the scheduling card still go away.
+- A request for several posts, or several links, asks from the second on, and so does a carousel whose pictures are
+  prepared one by one.
+- With no Jev key and no small model, one card per post stays, and a public link's; the cards of the links a network
+  fetched files from and the scheduling card still go away.
 - A server the internet can't reach can't hand files to Instagram, and says so.
 - A picture the agent downloaded with a command on its own computer and then uploaded reads as made by it.
-- The question's cases live in `packages/engine/eval/asked-to-post.ts`: any change to its words runs them again. They
+- The post question's cases live in `packages/engine/eval/asked-to-post.ts`: any change to its words runs them again. They
   are made up, so they bound its mistakes and don't measure them in use.
 - Other apps for posting, and a Composio server a workspace connected by its own address, ask as before.
