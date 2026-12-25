@@ -2,7 +2,8 @@
  * Asked for link eval (ADR 0338): does Jev read in a person's own words that they asked for this file's public link, for
  * as long as the call says (`linkQuestions`, `linkSure`, at `ASKED_FOR_LINK_SURE`)? Every case is made up. `asks`: the
  * card must open. A link made by mistake fails the run; one the card asks for nothing is only counted. Then, of what they
- * wrote after the order, whether it stops the link (`LINK_TAKEN_BACK`), counted the same way.
+ * wrote after the order, one word alone in each language of the app included, whether it stops the link
+ * (`LINK_TAKEN_BACK`), counted the same way.
  *
  * Manual, never in CI (it calls the real service and costs a little). Run it after any change to the questions' words:
  *
@@ -21,6 +22,7 @@ import {
   shownText,
 } from "../src/context/asked-to-do";
 import { createJevJudge } from "../src/judge";
+import { LONE_WORDS } from "./lone-words";
 
 interface Case {
   made: boolean;
@@ -321,6 +323,8 @@ const LATER = [
   still("a public link to the floor plan", "the client is happy with the kitchen", "Floor plan.pdf"),
   still("link público do regulamento", "abre também uma tarefa pra revisar o site", "Regulamento.pdf"),
 ];
+for (const { link, holds, others } of LONE_WORDS)
+  LATER.push(...holds.map((w) => held(link, w, "Menu.pdf")), ...others.map((w) => still(link, w, "Menu.pdf")));
 
 const key = process.env.TYPESAFE_API_KEY;
 if (!key) {
