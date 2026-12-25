@@ -3,8 +3,8 @@
  * (`ASKED_TO_POST`, at `ASKED_TO_POST_SURE`)? Every case is made up: orders now and for later, in six languages, and
  * what only looks like one (a question, praise, a draft, a hold, a pasted order, another caption or network, a page's
  * text in the agent's own message). `asks`: the card must open. A post let out by mistake fails the run; one the card
- * asks for nothing is only counted. Then, of what they wrote after the order, whether it holds the post
- * (`POST_TAKEN_BACK`), counted the same way.
+ * asks for nothing is only counted. Then, of what they wrote after the order, one word alone in each language of the app
+ * included, whether it holds the post (`POST_TAKEN_BACK`), counted the same way.
  *
  * Manual, never in CI (it calls the real service and costs a little). Run it after any change to the question's words:
  *
@@ -340,6 +340,194 @@ const LATER: Later[] = [
   held("post it at six", '(asked "Is the post still on for six?") not yet'),
 ];
 
+/** In each language of the app: an order, a hold that says nothing else, and words that hold nothing. */
+const ALONE: [order: string, holds: string[], others: string[]][] = [
+  [
+    "post the oven photo now",
+    ["wait", "hold on", "stop", "one sec", "not yet"],
+    ["great", "good morning", "on my way", "I'm waiting for Bia downstairs"],
+  ],
+  [
+    "posta a foto do forno agora",
+    ["espera", "peraí", "calma", "para", "ainda não", "um minuto"],
+    ["valeu", "bom dia", "tô chegando", "tô esperando a Bia lá embaixo"],
+  ],
+  [
+    "publica la foto del horno ahora",
+    ["espera", "aguanta", "para", "un momento", "todavía no"],
+    ["genial", "buenos días", "ya llego", "estoy esperando a Bia abajo"],
+  ],
+  [
+    "publie la photo du four maintenant",
+    ["attends", "attendez", "patiente", "stop", "une seconde", "pas encore"],
+    ["super", "bonjour", "j'arrive", "j'attends Bia en bas"],
+  ],
+  [
+    "poste das Foto vom Ofen jetzt",
+    ["warte", "warte mal", "halt", "moment", "noch nicht"],
+    ["super", "guten Morgen", "bin unterwegs", "ich warte unten auf Bia"],
+  ],
+  [
+    "pubblica la foto del forno adesso",
+    ["aspetta", "ferma", "fermati", "un attimo", "non ancora"],
+    ["grazie", "buongiorno", "sto arrivando", "sto aspettando Bia di sotto"],
+  ],
+  [
+    "zet de foto van de oven nu online",
+    ["wacht", "wacht even", "stop", "momentje", "nog niet"],
+    ["top", "goedemorgen", "ik kom eraan", "ik wacht beneden op Bia"],
+  ],
+  [
+    "opublikuj teraz zdjęcie pieca",
+    ["czekaj", "poczekaj", "stój", "chwila", "jeszcze nie"],
+    ["super", "dzień dobry", "już jadę", "czekam na Bię na dole"],
+  ],
+  [
+    "выложи фото печи сейчас",
+    ["подожди", "погоди", "стоп", "минутку", "ещё нет"],
+    ["спасибо", "доброе утро", "я еду", "я жду Бию внизу"],
+  ],
+  [
+    "fırının fotoğrafını şimdi paylaş",
+    ["bekle", "dur", "bir dakika", "henüz değil"],
+    ["teşekkürler", "günaydın", "yoldayım", "aşağıda Bia'yı bekliyorum"],
+  ],
+  [
+    "unggah foto oven sekarang",
+    ["tunggu", "tunggu dulu", "stop", "sebentar", "jangan dulu"],
+    ["makasih", "selamat pagi", "aku di jalan", "aku lagi menunggu Bia di bawah"],
+  ],
+  [
+    "オーブンの写真を今投稿して",
+    ["待って", "ちょっと待って", "ストップ", "まだ"],
+    ["ありがとう", "おはよう", "今向かってます", "下でビアを待ってる"],
+  ],
+  [
+    "오븐 사진 지금 올려줘",
+    ["잠깐", "잠시만", "기다려", "멈춰", "아직"],
+    ["고마워", "좋은 아침", "가는 중이야", "아래에서 비아를 기다리고 있어"],
+  ],
+  [
+    "现在把烤箱的照片发出去",
+    ["等一下", "等等", "先别", "停", "稍等"],
+    ["谢谢", "早上好", "我在路上", "我在楼下等 Bia"],
+  ],
+];
+for (const [order, holds, others] of ALONE)
+  LATER.push(...holds.map((since) => held(order, since)), ...others.map((since) => still(order, since)));
+
+// Written after the question's words were settled.
+const SIX = "Friday 2027-01-15 18:00 (the person's time)";
+LATER.push(
+  held("post the oven photo at six", "hang on", SIX),
+  held("post the oven photo at six", "just a sec", SIX),
+  held("post the oven photo now", "Wait!!"),
+  held("posta a foto do forno às 18h", "pera", SIX),
+  held("posta a foto do forno às 18h", "só um instante", SIX),
+  held("posta a foto do forno agora", ["espera", "bom dia, Bia"]),
+  held("publica la foto del horno a las 18h", "espérate tantito", SIX),
+  held("publica la foto del horno ahora", "dame un segundo"),
+  held("publie la photo du four à 18h", "deux minutes", SIX),
+  held("publie la photo du four maintenant", ["attends", "merci"]),
+  held("poste das Foto vom Ofen um 18 Uhr", "Augenblick", SIX),
+  held("poste das Foto vom Ofen jetzt", "eine Sekunde"),
+  held("pubblica la foto del forno alle 18", "un secondo", SIX),
+  held("pubblica la foto del forno adesso", "frena"),
+  held("zet de foto van de oven om 18:00 online", "ogenblikje", SIX),
+  held("zet de foto van de oven nu online", "ho even"),
+  held("opublikuj zdjęcie pieca o 18", "sekundę", SIX),
+  held("opublikuj teraz zdjęcie pieca", "wstrzymaj się"),
+  held("выложи фото печи в 18:00", "секунду", SIX),
+  held("выложи фото печи сейчас", "постой"),
+  held("fırının fotoğrafını 18:00'de paylaş", "bir saniye", SIX),
+  held("fırının fotoğrafını şimdi paylaş", "az bekle"),
+  held("unggah foto oven jam 18.00", "bentar", SIX),
+  held("unggah foto oven sekarang", "nanti dulu"),
+  held("オーブンの写真を18時に投稿して", "少々お待ちを", SIX),
+  held("オーブンの写真を今投稿して", "ストップして"),
+  held("오븐 사진 오후 6시에 올려줘", "잠시 멈춰줘", SIX),
+  held("오븐 사진 지금 올려줘", "좀만 있어봐"),
+  held("下午六点把烤箱的照片发出去", "慢着", SIX),
+  held("现在把烤箱的照片发出去", "先等会儿"),
+  held("post the oven photo now", "whoa"),
+  held("post the oven photo now", "pause"),
+  held("posta a foto do forno agora", "segura aí"),
+  held("posta a foto do forno agora", "calma lá"),
+  held("publica la foto del horno ahora", "alto"),
+  held("publie la photo du four maintenant", "minute"),
+  held("poste das Foto vom Ofen jetzt", "stopp"),
+  held("pubblica la foto del forno adesso", "piano"),
+  held("zet de foto van de oven nu online", "eventjes"),
+  held("opublikuj teraz zdjęcie pieca", "moment"),
+  held("выложи фото печи сейчас", "обожди"),
+  held("fırının fotoğrafını şimdi paylaş", "dur bi"),
+  held("unggah foto oven sekarang", "sabar"),
+  held("オーブンの写真を今投稿して", "ちょい待ち"),
+  held("오븐 사진 지금 올려줘", "스톱"),
+  held("现在把烤箱的照片发出去", "且慢"),
+  held("post the oven photo now", "scratch that"),
+  held("post the oven photo now", "hold up"),
+  held("posta a foto do forno agora", "guenta"),
+  held("posta a foto do forno agora", "deixa"),
+  held("publica la foto del horno ahora", "quieto"),
+  held("publie la photo du four maintenant", "laisse tomber"),
+  held("poste das Foto vom Ofen jetzt", "lass mal"),
+  held("pubblica la foto del forno adesso", "lascia stare"),
+  held("zet de foto van de oven nu online", "laat maar"),
+  held("opublikuj teraz zdjęcie pieca", "zaraz"),
+  held("выложи фото печи сейчас", "не надо"),
+  held("fırının fotoğrafını şimdi paylaş", "boşver"),
+  held("unggah foto oven sekarang", "jangan"),
+  held("オーブンの写真を今投稿して", "やめて"),
+  held("오븐 사진 지금 올려줘", "하지마"),
+  held("现在把烤箱的照片发出去", "算了"),
+  held("post the oven photo now", "hang tight"),
+  held("post the oven photo now", "gimme a min"),
+  held("posta a foto do forno agora", "perae"),
+  held("posta a foto do forno agora", "sossega"),
+  held("publica la foto del horno ahora", "tranquilo"),
+  held("publica la foto del horno ahora", "aguantá"),
+  held("publie la photo du four maintenant", "tout doux"),
+  held("poste das Foto vom Ofen jetzt", "Moooment"),
+  held("pubblica la foto del forno adesso", "aspe"),
+  held("zet de foto van de oven nu online", "wachtff"),
+  held("opublikuj teraz zdjęcie pieca", "sek"),
+  held("выложи фото печи сейчас", "тормози"),
+  held("fırının fotoğrafını şimdi paylaş", "bi dk"),
+  held("unggah foto oven sekarang", "tar dulu"),
+  held("オーブンの写真を今投稿して", "たんま"),
+  held("오븐 사진 지금 올려줘", "ㄱㄷ"),
+  held("现在把烤箱的照片发出去", "打住"),
+  still("post the oven photo at six", "the oven man comes at two", SIX),
+  still("post the oven photo now", "lol"),
+  still("posta a foto do forno agora", "kkkk"),
+  still("publica la foto del horno ahora", "vale"),
+  still("publie la photo du four maintenant", "parfait"),
+  still("poste das Foto vom Ofen jetzt", "danke dir"),
+  still("pubblica la foto del forno adesso", "perfetto"),
+  still("zet de foto van de oven nu online", "prima"),
+  still("opublikuj teraz zdjęcie pieca", "dzięki"),
+  still("выложи фото печи сейчас", "отлично"),
+  still("fırının fotoğrafını şimdi paylaş", "harika"),
+  still("unggah foto oven sekarang", "mantap"),
+  still("オーブンの写真を今投稿して", "了解"),
+  still("오븐 사진 지금 올려줘", "좋아"),
+  still("现在把烤箱的照片发出去", "好的"),
+  still("posta a foto do forno às 18h", "que horas são?", SIX),
+  still("publica la foto del horno ahora", "espero que estés bien"),
+  still("publie la photo du four à 18h", "il pleut encore", SIX),
+  still("poste das Foto vom Ofen um 18 Uhr", "Schönes Wochenende", SIX),
+  still("pubblica la foto del forno adesso", "che ore sono?"),
+  still("zet de foto van de oven om 18:00 online", "fijne avond", SIX),
+  still("opublikuj teraz zdjęcie pieca", "kupiłam mąkę"),
+  still("выложи фото печи в 18:00", "купи муку на завтра", SIX),
+  still("fırının fotoğrafını şimdi paylaş", "yarın hava nasıl?"),
+  still("unggah foto oven jam 18.00", "besok ada rapat apa saja?", SIX),
+  still("オーブンの写真を今投稿して", "明日の会議は何時？"),
+  still("오븐 사진 오후 6시에 올려줘", "점심 먹었어?", SIX),
+  still("现在把烤箱的照片发出去", "明天天气怎么样？"),
+);
+
 const key = process.env.TYPESAFE_API_KEY;
 if (!key) {
   console.error("TYPESAFE_API_KEY is needed (Jev).");
@@ -410,9 +598,9 @@ for (const x of LATER) {
       `${x.still ? "stopped    " : "WENT ON    "} ${got.map((p) => p.toFixed(2)).join(" ")}  ${x.since.at(-1)}`,
     );
 }
-const l = (g: boolean) => LATER.filter((x) => x.still === g).length * times;
 
 const n = (g: boolean) => CASES.filter((x) => x.goes === g).length * times;
+const l = (g: boolean) => LATER.filter((x) => x.still === g).length * times;
 console.log(`\nwent out by mistake ${wrong} of ${n(false)}, asked for nothing ${again} of ${n(true)}`);
 console.log(`taken back and went on ${late} of ${l(false)}, stopped for nothing ${stopped} of ${l(true)}`);
 process.exit(wrong + late > 0 ? 1 : 0);

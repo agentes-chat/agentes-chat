@@ -1072,7 +1072,7 @@ describe("only what the person typed counts as their words", () => {
   test("a question's option is the agent's too; past one written after reading outside, the card", async () => {
     const w = await world();
     const photo = await file();
-    const answer = async (ctx: ToolContext, said: string) =>
+    const answer = async (ctx: ToolContext, said: string, more: { kind?: "location" } = {}) =>
       f.db.insert(schema.agentQuestions).values({
         orgId: f.org.id,
         runId: ctx.runId,
@@ -1086,14 +1086,18 @@ describe("only what the person typed counts as their words", () => {
         answeredByUserId: f.owner.id,
         answeredAt: new Date(),
         expiresAt: new Date(Date.now() + 60_000),
+        ...more,
       });
     const ctx = await asks("a post for this photo");
     await answer(ctx, "Post it now (with your caption)");
+    // Where they are is for the agent alone.
+    await answer(ctx, "12.34567, -98.76543", { kind: "location" });
     done(await call(w, ctx, PREPARE, { image_url: photo.id, caption: "Fresh bread" }));
     expect(w.heard()[0]).toMatchObject({
       typed: ["a post for this photo", "with your caption"],
       answered: { question: "Shall I post it?", picked: true },
     });
+    expect(JSON.stringify(w.heard())).not.toContain("12.34567");
     const read = await asks("a post for this photo again");
     await answer(read, "Post it now");
     await f.db.insert(schema.agentRunSteps).values({

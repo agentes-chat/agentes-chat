@@ -72,7 +72,8 @@ If they asked for it, it gets done. A card opens only for what they didn't say.
    second question: every conversation it is in, their direct one, its tasks' comments, a thread it worked in, a message
    that woke it or that it was given at work, wherever they named it, and the comments of the post's files, of those
    attached to the order and of those it made (a reply to a picture goes to its comments). The question
-   (`POST_TAKEN_BACK`): may it hold, stop or change this post? It is asked when the post is prepared, when it is
+   (`POST_TAKEN_BACK`): may it hold, stop or change this post? One word alone does, in any language, whatever else that
+   word can mean. It is asked when the post is prepared, when it is
    published (any run of the agent may do that), when it is set for later, and again at its time. Under 0.8 that it may
    go, with no judge, or with any of it in a confidential thread, a card opens then: a post set for later doesn't go out
    on a "don't post it" its agent never acted on, and can be approved from that card. Nothing written since asks nobody
@@ -112,6 +113,7 @@ One rule, `wordsOf` in `message-origin.ts`, for every message under a person's n
 | A task's comment through a connection without `manage`, a word to a coding app | None: the card opens |
 | Relayed (a script, an AI app that only sends, a forwarded outside chat) | None: the card opens |
 | Written by the server in their name (a routine's text, a task's start, a thread's title, "joined") | None, and no later word either |
+| Where they are, shared from its card | Nothing: that point is for the agent alone, and no judge reads it |
 
 What fills the composer (a skill picked with `/`, by its name alone; a first task) is theirs once they send it. No app
 edits a message; a deleted one counts for nothing.

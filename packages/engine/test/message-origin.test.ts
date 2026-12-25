@@ -345,6 +345,26 @@ describe("only what a person typed in our apps is their own words (ADR 0250)", (
     });
   });
 
+  test("a location they shared is for their agent alone: no check of their words reads it", async () => {
+    f = await setup();
+    const ctx = await runOn(TYPED, "always order from the nearest shop", f.general.id);
+    await f.db.insert(schema.agentQuestions).values({
+      orgId: f.org.id,
+      runId: ctx.runId ?? "",
+      agentId: f.agent.id,
+      channelId: f.general.id,
+      toolUseId: "where",
+      text: "Where are you?",
+      kind: "location",
+      status: "answered",
+      answer: "12.34567, -98.76543",
+      answeredByUserId: f.owner.id,
+      answeredAt: new Date(),
+      expiresAt: new Date(Date.now() + 60_000),
+    });
+    expect(await typedFor(ctx, f.owner.id)).toMatchObject({ typed: "always order from the nearest shop", before: "" });
+  });
+
   test("a relayed request can't rewrite what a person keeps in memory; typed, it can", async () => {
     f = await setup({ contextTools: true });
     const saved = await call(await runOn(TYPED, "lembra: descontos só com aprovação do financeiro"), "remember", {
