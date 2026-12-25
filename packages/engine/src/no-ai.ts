@@ -1,5 +1,5 @@
 import type { PubSub } from "@agenteschat/adapters";
-import { and, type Database, desc, type Executor, eq, gt, inArray, isNull, or, schema, sql } from "@agenteschat/db";
+import { and, type Database, desc, type Executor, eq, gt, isNull, schema, sql } from "@agenteschat/db";
 import { planOnlyOwnerNameSql } from "./ai-accounts/reply";
 import { aiConnectIntent, type ConnectIntent } from "./ai-intent";
 import { type AgentAi, type AiStatusDeps, agentAiState, NO_AI_REASONS, orgHasAi } from "./ai-status";
@@ -20,7 +20,7 @@ import { type RightHandStandIn, type StandInWhy, standInWhy } from "./right-hand
 import { type RouterDeps, routeMessage } from "./router";
 import { inChannelRun } from "./run-scope";
 import { bodyCode } from "./run-tools";
-import { type AgentRun, NO_AI, replyThreadOf, runErrorDetail } from "./runs";
+import { type AgentRun, NO_AI, replyThreadOf, runErrorDetail, workStep } from "./runs";
 import { assertCanWork, billingHold } from "./standing";
 import { redactCredentials } from "./tool-detail";
 import { continueUsagePause, usagePauseCardOf } from "./usage-pause";
@@ -374,30 +374,6 @@ const forbidden = () =>
 const stillMissing = () => new ConflictError("There is still no AI connected", "ai.still_missing");
 const notRestartable = () =>
   new ConflictError("This reply had already started, so it can't start over: ask again", "run.not_restartable");
-
-/**
- * A `no_ai` run that resumed (after an approval or a question) or met a signed-out tool in a later turn may
- * have done things; starting it over would do them again, and deleting it would take its approvals,
- * questions and steps with it.
- */
-const WORK_STEPS = ["tool_call", "message", "approval"] as const;
-
-/**
- * A tool call that only looked: a tool directory's search, or one of our own read tools. There is no read-only mark on
- * a tool, so these are named; anything else (a connected app's tool, a computer's command, a write) may have changed
- * something.
- */
-const LOOKED_ONLY = sql`coalesce(${agentRunSteps.data}->>'name' like '%find_tools' or (${agentRunSteps.data}->'builtIn' = 'true'::jsonb
-  and ${agentRunSteps.data}->>'name' ~ ${"^(web_search|web_fetch|read_\\w+|list_\\w+|search_\\w+|notebook_read|load_skill|set_status|say_now)$"}), false)`;
-
-/** SQL: a step that did something. `lookedCounts`: so does a call that only looked. */
-export const workStep = (lookedCounts: boolean) =>
-  lookedCounts
-    ? inArray(agentRunSteps.kind, [...WORK_STEPS])
-    : or(
-        inArray(agentRunSteps.kind, ["message", "approval"]),
-        and(eq(agentRunSteps.kind, "tool_call"), sql`not ${LOOKED_ONLY}`),
-      );
 
 /**
  * `redo`: the turn was thrown away whole (`plan_tools`), so a call that only looked doesn't count. A run that goes on

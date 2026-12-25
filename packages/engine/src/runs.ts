@@ -1,5 +1,5 @@
 import { providerAppealUrl } from "@agenteschat/adapters";
-import { and, type Executor, eq, isNull, notInArray, type SQL, schema, sql } from "@agenteschat/db";
+import { and, type Executor, eq, inArray, isNull, notInArray, or, type SQL, schema, sql } from "@agenteschat/db";
 import { serverText } from "@agenteschat/i18n";
 import type { AppLocale } from "@agenteschat/i18n/locale";
 import { PROVIDERS, type ProviderCause, ProviderError, providerCause } from "@agenteschat/providers";
@@ -514,6 +514,30 @@ export const creditStopSql = () =>
       sql`, `,
     )})
     or ${noAiWhySql}->>'code' = 'plan_hold'), false)`;
+
+/**
+ * A `no_ai` run that resumed (after an approval or a question) or met a signed-out tool in a later turn may
+ * have done things; starting it over would do them again, and deleting it would take its approvals,
+ * questions and steps with it.
+ */
+const WORK_STEPS = ["tool_call", "message", "approval"] as const;
+
+/**
+ * A tool call that only looked: a tool directory's search, or one of our own read tools. There is no read-only mark on
+ * a tool, so these are named; anything else (a connected app's tool, a computer's command, a write) may have changed
+ * something.
+ */
+const LOOKED_ONLY = sql`coalesce(${agentRunSteps.data}->>'name' like '%find_tools' or (${agentRunSteps.data}->'builtIn' = 'true'::jsonb
+  and ${agentRunSteps.data}->>'name' ~ ${"^(web_search|web_fetch|read_\\w+|list_\\w+|search_\\w+|notebook_read|load_skill|set_status|say_now)$"}), false)`;
+
+/** SQL: a step that did something. `lookedCounts`: so does a call that only looked. */
+export const workStep = (lookedCounts: boolean) =>
+  lookedCounts
+    ? inArray(agentRunSteps.kind, [...WORK_STEPS])
+    : or(
+        inArray(agentRunSteps.kind, ["message", "approval"]),
+        and(eq(agentRunSteps.kind, "tool_call"), sql`not ${LOOKED_ONLY}`),
+      );
 
 /** The step a failed run keeps once another run went on from it: the task manager stops listing it. */
 export const wentOnSql = (runId: SQL) =>

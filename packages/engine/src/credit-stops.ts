@@ -1,8 +1,7 @@
 import { and, type Database, desc, eq, gt, inArray, isNull, schema, sql } from "@agenteschat/db";
 import { agentsOnlyIn } from "./agent-work";
 import { caches } from "./cache";
-import { workStep } from "./no-ai";
-import { creditStopSql, wentOnSql } from "./runs";
+import { creditStopSql, wentOnSql, workStep } from "./runs";
 
 const { agentRuns, agentRunSteps, messages } = schema;
 
