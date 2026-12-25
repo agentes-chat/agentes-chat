@@ -644,6 +644,28 @@ test("what one wrote before it waits for a colleague keeps nobody, and is not fo
   expect(nina.wrote.has(project)).toBe(false);
 });
 
+test("a tab got back for what one is to add keeps what one wrote for it, whatever a colleague's clip does meanwhile", () => {
+  const { beach, waves, project: playhead } = editor();
+  const [titles, captions] = tabs(
+    ["Titles", "Captions"].map((name) => ({ name: `tab ${name}`, place: true, part: true, box: { name: "side" } })),
+  ) as [El, El];
+  const half: El = { name: "button Select clip beach.mp4 2", box: beach.box, gone: true };
+  const { agent, click, stage } = page(beach, half, waves, playhead, titles, captions);
+  const [lia, nina] = [agent(), agent()];
+  beach.on = true;
+  click(lia, titles);
+  lia.wrote.add(playhead);
+  click(nina, captions);
+  const turn = titles.click;
+  titles.click = () => {
+    turn?.();
+    [beach.on, half.on, half.gone] = [false, true, false];
+  };
+  stage.goesOn(nina, 0, 0);
+  click(lia, titles, 400, true);
+  expect(lia.wrote.has(playhead)).toBe(true);
+});
+
 test("a field for all holds what one wrote until that one has used it, and who came first is next", () => {
   const { beach, waves, title } = editor();
   const [playhead, menu]: [El, El] = [

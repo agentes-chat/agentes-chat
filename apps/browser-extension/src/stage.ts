@@ -611,8 +611,10 @@ export class Stage<E extends object> {
         const now = taken !== undefined && group !== its && this.page.now(old.el);
         if (now && this.there(its.areas).some((area) => this.page.contains(area, now))) by.choices.delete(group);
       }
-    // What it wrote where all write was for this.
-    if (piece.acts || dragged || (item ? item !== el : !marks && !this.opensMenu(piece))) by.wrote.clear();
+    // What it wrote where all write was for this. A tab only shows something: what else comes on meanwhile, as what a
+    // colleague split just now, is no doing of it.
+    const does = item ? item !== el : !marks && !this.opensMenu(piece);
+    if (piece.acts || dragged || (does && !piece.part)) by.wrote.clear();
     const quiet = unsaid && !drawn.length;
     by.awaits = quiet ? effect.at : undefined;
     this.quiet = quiet ? effect : undefined;
