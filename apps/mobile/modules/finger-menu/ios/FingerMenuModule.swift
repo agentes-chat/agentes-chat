@@ -12,34 +12,35 @@ struct MenuEntry: Record {
   @Field var on: Bool = false
   @Field var destructive: Bool = false
   @Field var disabled: Bool = false
-  /// Consecutive entries of one section stand together, with the system's line between sections.
+  /// The words over the group this entry opens: it and the ones after it stand together, a line before them.
   @Field var section: String?
-  /// The section's own words, said by its first entry.
-  @Field var heading: String?
 }
 
 struct MenuAsk: Record {
-  @Field var title: String = ""
   @Field var entries: [MenuEntry] = []
   /// Where it grows from, in the window's points.
   @Field var x: Double = 0
   @Field var y: Double = 0
   @Field var width: Double = 1
   @Field var height: Double = 1
-  /// The point of that place the menu hangs from; the system's own choice without it.
-  @Field var attachX: Double?
-  @Field var attachY: Double?
   /// A pick answers as it is made; anything else waits for the menu to be gone, since it may present something.
   @Field var choice: Bool = false
 }
 
 /// The button UIKit opens the menu from: nothing to see or to press, there while its menu is.
 private final class MenuAnchor: UIButton {
+  private(set) var shown = false
   var onEnd: (() -> Void)?
-  var attach: CGPoint?
+  /// What opens once this menu is gone.
+  var next: (() -> Void)?
 
-  override func menuAttachmentPoint(for configuration: UIContextMenuConfiguration) -> CGPoint {
-    attach ?? super.menuAttachmentPoint(for: configuration)
+  override func contextMenuInteraction(
+    _ interaction: UIContextMenuInteraction,
+    willDisplayMenuFor configuration: UIContextMenuConfiguration,
+    animator: UIContextMenuInteractionAnimating?
+  ) {
+    super.contextMenuInteraction(interaction, willDisplayMenuFor: configuration, animator: animator)
+    shown = true
   }
 
   override func contextMenuInteraction(
@@ -60,7 +61,9 @@ private final class MenuAnchor: UIButton {
 /// and UIKit's own menus only open from the control they belong to, and the app's rows are React Native's.
 public final class FingerMenuModule: Module {
   private static let faceSide: CGFloat = 28
-  private var anchor: UIView?
+  /// How long the system has to show a menu it was asked for (seconds).
+  private static let patience = 0.5
+  private var anchor: MenuAnchor?
 
   public func definition() -> ModuleDefinition {
     Name("FingerMenu")
@@ -70,53 +73,99 @@ public final class FingerMenuModule: Module {
       return false
     }
 
+    /// Where a React Native view stands in the window. React Native measures a view in a sheet from the sheet's corner.
+    AsyncFunction("place") { (tag: Int) -> [String: Any]? in
+      guard let view = self.appContext?.findView(withTag: tag, ofType: UIView.self), view.window != nil else {
+        return nil
+      }
+      let at = view.convert(view.bounds, to: nil)
+      return [
+        "x": Double(at.minX), "y": Double(at.minY), "width": Double(at.width), "height": Double(at.height),
+      ]
+    }
+    .runOnQueue(.main)
+
     AsyncFunction("show") { (ask: MenuAsk, promise: Promise) in
-      guard #available(iOS 17.4, *), let host = Self.front()?.view else {
-        promise.resolve(nil)
-        return
+      let open = { [weak self] in
+        guard let self else { return promise.resolve(nil) }
+        self.open(ask, promise)
       }
-      self.anchor?.removeFromSuperview()
-      var picked: String?
-      var answered = false
-      let answer = { (id: String?) in
-        if answered { return }
-        answered = true
-        promise.resolve(id)
+      // One at a time: the one still up, or still on its way out, goes first.
+      if let last = self.anchor, last.shown {
+        last.next = open
+        last.contextMenuInteraction?.dismissMenu()
+      } else {
+        open()
       }
-      let button = MenuAnchor(type: .custom)
-      button.frame = host.convert(CGRect(x: ask.x, y: ask.y, width: ask.width, height: ask.height), from: nil)
-      button.isAccessibilityElement = false
-      if let x = ask.attachX, let y = ask.attachY { button.attach = CGPoint(x: x, y: y) }
-      button.preferredMenuElementOrder = .fixed
-      button.menu = Self.menu(of: ask) { id in
-        picked = id
-        if ask.choice { answer(id) }
-      }
-      button.showsMenuAsPrimaryAction = true
-      host.addSubview(button)
-      self.anchor = button
-      button.onEnd = { [weak self, weak button] in
-        button?.removeFromSuperview()
-        if self?.anchor === button { self?.anchor = nil }
-        // The pick's own handler can come a turn later than the menu's end.
-        DispatchQueue.main.async { answer(picked) }
-      }
-      button.performPrimaryAction()
+    }
+    .runOnQueue(.main)
+
+    AsyncFunction("close") { () -> Void in
+      if let menu = self.anchor?.contextMenuInteraction { menu.dismissMenu() }
     }
     .runOnQueue(.main)
   }
 
-  private static func menu(of ask: MenuAsk, pick: @escaping (String) -> Void) -> UIMenu {
-    var groups: [(section: String?, entries: [MenuEntry])] = []
-    for entry in ask.entries {
-      if let last = groups.last, last.section == entry.section {
-        groups[groups.count - 1].entries.append(entry)
-      } else {
-        groups.append((entry.section, [entry]))
+  private func open(_ ask: MenuAsk, _ promise: Promise) {
+    guard #available(iOS 17.4, *), let host = Self.front()?.view else {
+      Self.refuse(promise)
+      return
+    }
+    anchor?.removeFromSuperview()
+    var picked: String?
+    var answered = false
+    let answer = { (id: String?) in
+      if answered { return }
+      answered = true
+      promise.resolve(id)
+    }
+    let button = MenuAnchor(type: .custom)
+    button.frame = host.convert(CGRect(x: ask.x, y: ask.y, width: ask.width, height: ask.height), from: nil)
+    button.isAccessibilityElement = false
+    button.preferredMenuElementOrder = .fixed
+    button.menu = Self.menu(of: ask) { id in
+      picked = id
+      if ask.choice { answer(id) }
+    }
+    button.showsMenuAsPrimaryAction = true
+    host.addSubview(button)
+    anchor = button
+    button.onEnd = { [weak self, weak button] in
+      button?.removeFromSuperview()
+      if self?.anchor === button { self?.anchor = nil }
+      let next = button?.next
+      // The pick's own handler can come a turn later than the menu's end.
+      DispatchQueue.main.async {
+        answer(picked)
+        next?()
       }
     }
-    let menus = groups.map { group -> UIMenu in
-      let actions = group.entries.map { entry -> UIAction in
+    button.performPrimaryAction()
+    DispatchQueue.main.asyncAfter(deadline: .now() + Self.patience) { [weak self, weak button] in
+      guard let button, !button.shown, !answered else { return }
+      answered = true
+      button.removeFromSuperview()
+      if self?.anchor === button { self?.anchor = nil }
+      Self.refuse(promise)
+    }
+  }
+
+  /// The system showed no menu: the app opens its own sheet.
+  private static func refuse(_ promise: Promise) {
+    promise.reject("ERR_NO_MENU", "The system showed no menu")
+  }
+
+  private static func menu(of ask: MenuAsk, pick: @escaping (String) -> Void) -> UIMenu {
+    var groups: [[MenuEntry]] = []
+    for entry in ask.entries {
+      if groups.isEmpty || entry.section != nil {
+        groups.append([entry])
+      } else {
+        groups[groups.count - 1].append(entry)
+      }
+    }
+    let menus = groups.map { entries -> UIMenu in
+      let actions = entries.map { entry -> UIAction in
         var attributes: UIMenuElement.Attributes = []
         if entry.destructive { attributes.insert(.destructive) }
         if entry.disabled { attributes.insert(.disabled) }
@@ -128,11 +177,11 @@ public final class FingerMenuModule: Module {
           state: entry.on ? .on : .off
         ) { _ in pick(entry.id) }
       }
-      return UIMenu(title: group.entries.first?.heading ?? "", options: .displayInline, children: actions)
+      return UIMenu(title: entries.first?.section ?? "", options: .displayInline, children: actions)
     }
     // One group with no words of its own is the menu itself.
-    if menus.count == 1, menus[0].title.isEmpty { return UIMenu(title: ask.title, children: menus[0].children) }
-    return UIMenu(title: ask.title, children: menus as [UIMenuElement])
+    if menus.count == 1, menus[0].title.isEmpty { return UIMenu(children: menus[0].children) }
+    return UIMenu(children: menus as [UIMenuElement])
   }
 
   /// A face as the app draws it in a list: square, its corners at 30%, in its own colours.
