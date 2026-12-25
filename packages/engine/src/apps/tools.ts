@@ -35,7 +35,7 @@ import { buildIntegrationMcpServer } from "../integrations/mcp";
 import type { Judge } from "../judge";
 import type { MachineCaller } from "../machine-hub";
 import { appWordsMeta } from "../message-origin";
-import { getMessage, listMessages, type MessageView, postPersonMessage } from "../messages";
+import { getMessage, listMessages, type MessageView, postPersonMessage, threadRoot } from "../messages";
 import { isAgentOnlyNotice, missedCallText } from "../notices";
 import { quietForPeople } from "../notification-producers";
 import { getMembership } from "../organizations";
@@ -547,7 +547,9 @@ async function taskOutput(
 /** A task the person can read: their channel access is checked, never just the id. */
 async function readableTask(deps: AppsToolDeps, p: AppPrincipal, taskId: string) {
   const message = await getMessage(deps.db, p.orgId, taskId);
-  if (!message || message.deletedAt) throw new NotFoundError("No task with this id");
+  // A deleted message whose thread goes on still names it.
+  if (!message || (message.deletedAt && !(await threadRoot(deps.db, p.orgId, taskId))))
+    throw new NotFoundError("No task with this id");
   try {
     await requireChannelAccess(deps.db, p.userId, p.orgId, message.channelId);
   } catch (error) {
