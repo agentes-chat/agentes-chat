@@ -18,7 +18,7 @@ const ask = async () => void answers.push(await pickOne({ title: "Priority", val
 const sheets = () => on().queryAllByRole("dialog").length;
 
 test("a few short choices open from what was pressed, the one in effect marked; one pick, or none, answers", async () => {
-  await show(<Button label="Priority" onPress={ask} />);
+  await show(<Button variant="primary" label="Priority" onPress={ask} />);
   await press("Priority");
   expect([sheets(), controls()]).toEqual([0, ["Low", "Medium", "High"]]);
   expect(on().getByRole("menuitemradio", { checked: true }).textContent).toBe("High");
@@ -30,7 +30,7 @@ test("a few short choices open from what was pressed, the one in effect marked; 
 });
 
 test("a press no finger made, or one long past, opens the app's sheet", async () => {
-  await show(<Button label="Priority" onPress={ask} />);
+  await show(<Button variant="primary" label="Priority" onPress={ask} />);
   // TalkBack's double tap: a press with no touch.
   await act(async () => given.get(toPress("Priority"))?.onPress({ nativeEvent: {} }));
   await settle();
@@ -39,7 +39,7 @@ test("a press no finger made, or one long past, opens the app's sheet", async ()
   // The app asks once an answer it waited for comes.
   let came = () => {};
   const later = () => new Promise<void>((resolve) => (came = resolve)).then(ask);
-  await show(<Button label="Check first" onPress={later} />);
+  await show(<Button variant="primary" label="Check first" onPress={later} />);
   await press("Check first");
   setSystemTime(Date.now() + 5000);
   await act(async () => came());
@@ -49,7 +49,7 @@ test("a press no finger made, or one long past, opens the app's sheet", async ()
 });
 
 test("where the system shows no menu, the app's sheet opens in its place", async () => {
-  await show(<Button label="Priority" onPress={ask} />);
+  await show(<Button variant="primary" label="Priority" onPress={ask} />);
   phone.noMenus = true;
   await press("Priority");
   expect([sheets(), controls()]).toEqual([1, IN_A_SHEET]);
@@ -58,7 +58,7 @@ test("where the system shows no menu, the app's sheet opens in its place", async
 });
 
 test("an ask made while a menu is up takes its place, and the first is answered with nothing", async () => {
-  await show(<Button label="Priority" onPress={ask} />);
+  await show(<Button variant="primary" label="Priority" onPress={ask} />);
   await press("Priority");
   await act(async () => void ask());
   await settle();
@@ -73,7 +73,7 @@ test("an action's menu says what can't be picked, and what it asks next is a she
       { label: "Set priority", onPress: ask },
       { label: "Delete", sub: "Only its owner", disabled: true, destructive: true, onPress: () => {} },
     ]);
-  await show(<Button label="More" onPress={menu} />);
+  await show(<Button variant="primary" label="More" onPress={menu} />);
   await press("More");
   expect(controls()).toEqual(["Set priority", "Delete, Only its owner (off)"]);
   await press("Set priority");

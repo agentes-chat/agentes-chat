@@ -309,7 +309,7 @@ describe("what an agent's row says", async () => {
   test("at work: its own words, else what it is on, else only how long", () => {
     const works: TeamState = { kind: "works", work: work("ana", 12), since: at(12) };
     const saying = (text: string, by: "self" | "auto") => ({
-      presence: presenceOf({ ana: { line: { icon: "compose", text }, status: { status: { by } } as never } }),
+      presence: presenceOf({ ana: { line: { icon: "book", text }, status: { status: { by } } as never } }),
     });
     expect(says(works, saying("Writing the campaign", "self")).line).toEqual({
       kind: "doing",

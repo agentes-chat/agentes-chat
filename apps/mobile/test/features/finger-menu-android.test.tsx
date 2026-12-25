@@ -13,7 +13,7 @@ test("on Android too a few short choices open as the system's menu, over the app
   const answers: (string | null)[] = [];
   const options = ["Low", "High"].map((label) => ({ key: label.toLowerCase(), label }));
   const ask = async () => void answers.push(await pickOne({ title: "Priority", value: "high", options }));
-  await show(<Button label="Priority" onPress={ask} />);
+  await show(<Button variant="primary" label="Priority" onPress={ask} />);
   await press("Priority");
   expect(controls()).toEqual(["Low", "High"]);
   expect(on().getByRole("menuitemradio", { checked: true }).textContent).toBe("High");

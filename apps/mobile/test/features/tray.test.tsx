@@ -29,12 +29,16 @@ function Form() {
     <>
       <SheetTitle title="New file" />
       <TextField label="Name" value={name} onChangeText={setName} />
-      <Button label="Folder" onPress={where} />
-      <Button label="More" onPress={() => showActionSheet("More", [{ label: "Move to", onPress: where }])} />
-      <Button label="Help" onPress={() => push?.(<SheetTitle title="Help" />)} />
-      <Button label="Who sees it" onPress={() => push?.(<Who />)} />
+      <Button variant="primary" label="Folder" onPress={where} />
+      <Button
+        variant="primary"
+        label="More"
+        onPress={() => showActionSheet("More", [{ label: "Move to", onPress: where }])}
+      />
+      <Button variant="primary" label="Help" onPress={() => push?.(<SheetTitle title="Help" />)} />
+      <Button variant="primary" label="Who sees it" onPress={() => push?.(<Who />)} />
       <SheetFoot>
-        <Button label="Create" onPress={() => {}} />
+        <Button variant="primary" label="Create" onPress={() => {}} />
       </SheetFoot>
     </>
   );
@@ -47,7 +51,7 @@ function Who() {
   return (
     <>
       <SheetTitle title="Who sees it" />
-      <Button label="Everyone" onPress={() => setEveryone(true)} />
+      <Button variant="primary" label="Everyone" onPress={() => setEveryone(true)} />
     </>
   );
 }

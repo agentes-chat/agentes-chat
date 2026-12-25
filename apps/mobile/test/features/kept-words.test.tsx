@@ -85,7 +85,7 @@ const PLACES: [
 ][] = [
   [
     "why an approval is declined",
-    <ApprovalSheet key="" id="ask" refuse onClose={nothing} />,
+    <ApprovalSheet key="" id="ask" refuse />,
     async () => {},
     /./,
     "Refuse",
