@@ -43,6 +43,7 @@ import { MeetingGoogleOffer } from "@/components/MeetingGoogle";
 import { useOrg } from "@/components/org-context";
 import { useDirectory } from "@/hooks/useDirectory";
 import { useToast } from "@/lib/toast";
+import { DontCall } from "./MissedCall";
 
 const minutesOf = (card: CallRecapCard) => Math.max(1, Math.round(card.durationMs / 60_000));
 /** Faces the recap's head shows before "+N". */
@@ -266,7 +267,7 @@ export function RecapCard({
   card,
   time,
 }: {
-  message: Pick<Message, "channelId">;
+  message: Pick<Message, "id" | "channelId" | "meta">;
   card: CallRecapCard;
   time?: string;
 }) {
@@ -329,6 +330,7 @@ export function RecapCard({
         <Button size="sm" variant="ghost" disabled={state === "writing"} onClick={() => setOpen(true)}>
           {state === "failed" ? t("callRecap.readTranscript") : t("callRecap.open")}
         </Button>
+        <DontCall message={message} />
       </div>
       {open && (
         <RecapDialog

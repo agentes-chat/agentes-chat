@@ -87,6 +87,7 @@ const NOTICE_ICONS: Record<NoticeCategory, IconName> = {
   replies: "reply",
   mentions: "chat",
   agentMentions: "agent",
+  agentCalls: "call",
   threads: "replyTo",
   tasks: "issue",
   routines: "clock",

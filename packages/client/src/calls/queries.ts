@@ -2,7 +2,8 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useRef, useState } from "react";
 import { useApi } from "../api/context";
 import { keys } from "../api/keys";
-import type { CallParticipantKind, CallPresence, CallView, CallWork, MeetingPlatform } from "./types";
+import { cacheMessageMeta } from "../api/queries";
+import type { AgentCallMark, CallParticipantKind, CallPresence, CallView, CallWork, MeetingPlatform } from "./types";
 
 /**
  * React Query hooks around calls (ADR 0297). Joining, leaving and the media are the call session's (one per device);
@@ -56,6 +57,11 @@ export function useCallsTakeGuests(orgId: string | null | undefined): boolean {
 /** Whether agents here speak on their own AI in calls: one that has none can't answer there. */
 export function useCallsOnOwnAi(orgId: string | null | undefined): boolean {
   return useAvailableAnswer(orgId)?.ownAi === true;
+}
+
+/** Whether agents here may call a person: false (or a server from before) hides the switches for it. */
+export function useAgentsCallPeople(orgId: string | null | undefined): boolean {
+  return useAvailableAnswer(orgId)?.agentCalls === true;
 }
 
 /** Live calls in conversations I can read, and those I am a guest in (the sidebar's voice rooms and call marks). */
@@ -202,6 +208,23 @@ export function useMakeRecapTasks(orgId: string, channelId: string) {
   return useMutation({
     mutationFn: (callId: string) => api.calls.makeTasks(orgId, callId),
     onSuccess: () => void qc.invalidateQueries({ queryKey: keys.messages(orgId, channelId) }),
+  });
+}
+
+/**
+ * "Don't call me for this" and its Undo, on what an agent's call left in a conversation (`agentCallOf`): said on the
+ * message at once, and as it was again if the server refuses.
+ */
+export function useCloseAgentCall(orgId: string) {
+  const api = useApi();
+  const qc = useQueryClient();
+  type Input = { channelId: string; messageId: string; call: AgentCallMark; closed: boolean };
+  const mark = ({ channelId, messageId, call }: Input, closed: boolean) =>
+    cacheMessageMeta(qc, orgId, channelId, messageId, () => ({ agentCall: { ...call, closed } }));
+  return useMutation({
+    mutationFn: (input: Input) => api.calls.closeAgentCall(orgId, input.call.callId, input.closed),
+    onMutate: (input) => mark(input, input.closed),
+    onError: (_error, input) => mark(input, !input.closed),
   });
 }
 
