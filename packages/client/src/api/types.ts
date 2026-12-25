@@ -1840,6 +1840,12 @@ export type AgentProposalDecision = Pick<
   "state" | "agentId" | "decidedByUserId" | "decidedAt" | "applied" | "routineId" | "askedAt"
 >;
 
+/** `POST …/agents/{agentId}/duplicate`. `left`: what the copy goes without (`ai`: it thinks through the API). */
+export interface AgentCopy {
+  agent: Agent;
+  left: ("group" | "reports_to" | "mailbox" | "database" | "computer" | "ai")[];
+}
+
 /** `GET …/agent-proposals/{messageId}`: the card, where it is and what the viewer may do. */
 export interface AgentProposal extends AgentProposalCard {
   messageId: string;
@@ -6071,6 +6077,30 @@ export interface CalendarRange {
   /** Issues due in the range (all-day), with who has each (absent on an older server). */
   deadlines: { issueId: string; number: number; title: string; date: string; assignees?: Actor[] }[];
   proposals: CalendarProposal[];
+}
+
+/** An event of the viewer's own Google Calendar: only shown, and changed at Google. */
+export interface ExternalEvent {
+  id: string;
+  /** "" when it has none. */
+  title: string;
+  start: string;
+  end: string;
+  allDay: boolean;
+  /** All-day events: `YYYY-MM-DD`, the end inclusive. */
+  startDate: string | null;
+  endDate: string | null;
+  location: string | null;
+  /** The Google Meet it is held in, where its location names no meeting. */
+  meetUrl: string | null;
+  /** Its page at Google. */
+  url: string | null;
+}
+
+export interface ExternalCalendar {
+  events: ExternalEvent[];
+  /** The connection to sign in to again: until then there is nothing to show. */
+  reconnectId: string | null;
 }
 
 export interface CalendarEventInput {

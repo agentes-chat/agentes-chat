@@ -56,6 +56,7 @@ import type {
   AgentBrowserSettings,
   AgentChannel,
   AgentComputer,
+  AgentCopy,
   AgentDatabase,
   AgentDetail,
   AgentEmailConversation,
@@ -155,6 +156,7 @@ import type {
   EmailDomain,
   EndpointCheck,
   EndpointModel,
+  ExternalCalendar,
   FeedbackFile,
   FeedbackOffer,
   FileConversationRef,
@@ -1208,6 +1210,8 @@ export function createHttpApi(options: TransportOptions = {}): HttpApi {
         request<{ previous: AgentLineChange[] }>(`${org(orgId)}/agent-lines`, { method: "PUT", json: { changes } }),
       proposeChannelMove: (orgId, input) => request(`${org(orgId)}/team/channel-move`, { json: input }),
       create: (orgId, input) => request<Agent>(`${org(orgId)}/agents`, { json: input }),
+      duplicate: (orgId, agentId, name) =>
+        request<AgentCopy>(`${org(orgId)}/agents/${enc(agentId)}/duplicate`, { json: { name } }),
       proposal: (orgId, messageId) => request<AgentProposal>(`${org(orgId)}/agent-proposals/${enc(messageId)}`),
       denyProposal: (orgId, messageId) =>
         request<AgentProposal>(`${org(orgId)}/agent-proposals/${enc(messageId)}/deny`, { json: {} }),
@@ -2499,6 +2503,8 @@ export function createHttpApi(options: TransportOptions = {}): HttpApi {
     },
     calendar: {
       range: (orgId, from, to) => request<CalendarRange>(`${org(orgId)}/calendar`, { query: { from, to } }),
+      external: (orgId, from, to) =>
+        request<ExternalCalendar>(`${org(orgId)}/calendar/external`, { query: { from, to } }),
       create: (orgId, input) => request<CalendarEvent>(`${org(orgId)}/calendar/events`, { json: input }),
       confirmProposal: (orgId, id) =>
         request<CalendarEvent>(`${org(orgId)}/calendar/proposals/${enc(id)}/confirm`, { json: {} }),

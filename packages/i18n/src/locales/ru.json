@@ -8026,6 +8026,8 @@
       "of": "из {{amount}}",
       "budget": "Бюджет на месяц"
     },
+    "duplicate": "Дублировать {{name}}",
+    "duplicateLeft": "Не вошло в копию: {{what}}.",
     "copyHandle": "Копировать @{{handle}}",
     "copied": "@{{handle}} скопирован.",
     "facts": {
@@ -12759,6 +12761,10 @@
     "delete": "Удалить",
     "saved": "Событие сохранено.",
     "grid": "Сетка календаря",
+    "external": {
+      "open": "Открыть в Google Calendar",
+      "reconnect": "Подключить Google Calendar снова"
+    },
     "location": "Место",
     "series": {
       "editTitle": "Изменить повторяющееся событие",
@@ -18109,6 +18115,7 @@
       "list_calendars": "Показать календари",
       "events_list": "Показать события",
       "list_events": "Показать события",
+      "get_event": "Посмотреть событие",
       "find_event": "Найти событие",
       "events_get": "Посмотреть событие",
       "find_free_slots": "Найти свободное время",
@@ -24186,6 +24193,10 @@
     "list_events": {
       "label": "Смотреть календарь",
       "description": "Показывает события."
+    },
+    "get_event": {
+      "label": "Смотреть событие",
+      "description": "Читает место или ссылку на встречу и описание события."
     },
     "find_free_time": {
       "label": "Найти свободное время",
