@@ -11220,6 +11220,12 @@
   "usageCard.canceled": {
     "value": "Canceled. It won't run when the limit is back."
   },
+  "usageCard.tryNow": {
+    "value": "Try now"
+  },
+  "usageCard.trying": {
+    "value": "Trying now"
+  },
   "usageCard.dontRun": {
     "value": "Don't run it"
   },

@@ -4418,6 +4418,8 @@
     "resumed": "{{agent}} 已重新开始工作",
     "ended": "这项工作在继续之前就已结束",
     "canceled": "已取消。限额重置后不会运行。",
+    "tryNow": "立即重试",
+    "trying": "正在重试",
     "dontRun": "不运行",
     "dontRunThese": "不运行这 {{count}} 个",
     "dontRunHint": "取消后，限额重置时不会运行任何内容",

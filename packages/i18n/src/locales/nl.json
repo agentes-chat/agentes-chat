@@ -4604,6 +4604,8 @@
     "resumed": "{{agent}} heeft het werk weer opgepakt",
     "ended": "Dit werk is beëindigd voordat het werd opgepakt",
     "canceled": "Geannuleerd. Het draait niet als de limiet opnieuw begint.",
+    "tryNow": "Nu proberen",
+    "trying": "Wordt nu geprobeerd",
     "dontRun": "Niet uitvoeren",
     "dontRunThese": "Deze {{count}} niet uitvoeren",
     "dontRunHint": "Annuleren: er draait niets als de limiet opnieuw begint",

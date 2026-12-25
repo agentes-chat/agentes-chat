@@ -4931,6 +4931,8 @@
     "resumed": "{{agent}} wraca do pracy",
     "ended": "Ta praca zakończyła się przed wznowieniem",
     "canceled": "Anulowano. Nie uruchomi się, gdy limit się odnowi.",
+    "tryNow": "Spróbuj teraz",
+    "trying": "Trwa próba",
     "dontRun": "Nie uruchamiaj",
     "dontRunThese": "Nie uruchamiaj tych {{count}}",
     "dontRunHint": "Anuluj: nic się nie uruchomi, gdy limit się odnowi",

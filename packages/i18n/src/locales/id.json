@@ -4433,6 +4433,8 @@
     "resumed": "{{agent}} melanjutkan pekerjaannya lagi",
     "ended": "Pekerjaan ini berakhir sebelum sempat dilanjutkan",
     "canceled": "Dibatalkan. Tidak akan berjalan saat batasnya diatur ulang.",
+    "tryNow": "Coba sekarang",
+    "trying": "Sedang mencoba",
     "dontRun": "Jangan jalankan",
     "dontRunThese": "Jangan jalankan {{count}} ini",
     "dontRunHint": "Batalkan: tidak ada yang berjalan saat batasnya diatur ulang",

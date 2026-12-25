@@ -4606,6 +4606,8 @@
     "resumed": "{{agent}} hat die Arbeit wieder aufgenommen",
     "ended": "Diese Arbeit endete, bevor sie weiterging",
     "canceled": "Abgebrochen. Es läuft nicht, wenn das Limit zurückgesetzt ist.",
+    "tryNow": "Jetzt versuchen",
+    "trying": "Wird jetzt versucht",
     "dontRun": "Nicht ausführen",
     "dontRunThese": "Diese {{count}} nicht ausführen",
     "dontRunHint": "Abbrechen: Nichts läuft, wenn das Limit zurückgesetzt ist",
