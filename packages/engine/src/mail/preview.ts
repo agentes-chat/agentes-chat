@@ -84,7 +84,7 @@ export function parseMailDetail(detail: string): MailPreview | null {
     const [key, value] = [line.slice(0, at), line.slice(at + 2)];
     values.set(key, value);
     const [, id = "", pin = "", size, name = ""] =
-      (key === HEADERS.file && /^(\S+) (\S+) (\d+) ?(.*)$/.exec(value)) || [];
+      (key === HEADERS.file && /^(\S+) (\S+) (\d{1,15})(?: (.*))?$/.exec(value)) || [];
     if (id) files.push({ id: id === "-" ? null : id, pin: pin === "-" ? "" : pin, name, size: Number(size) });
   }
   if (!values.has(HEADERS.from) || !values.has(HEADERS.subject)) return null;
