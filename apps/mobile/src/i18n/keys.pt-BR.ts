@@ -190,6 +190,11 @@ export const mobilePtBR = {
     now: "Parar e mandar",
     choice: "Como mandar enquanto o agente trabalha",
     holdToStop: "Segure para parar e mandar",
+    quoteTitle: "Trecho citado",
+    draftText: "Texto do rascunho",
+    quoteComment: "Comentário",
+    removeQuote: "Remover citação",
+    quoteSource: "Ir para a mensagem original",
   },
   search: {
     placeholder: "Buscar",

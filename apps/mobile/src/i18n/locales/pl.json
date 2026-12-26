@@ -165,7 +165,12 @@
     "join": "Dodaj do bieżącego zadania",
     "now": "Zatrzymaj i wyślij",
     "choice": "Jak wysłać, gdy agent pracuje",
-    "holdToStop": "Przytrzymaj, aby zatrzymać i wysłać"
+    "holdToStop": "Przytrzymaj, aby zatrzymać i wysłać",
+    "quoteTitle": "Cytat",
+    "draftText": "Tekst szkicu",
+    "quoteComment": "Komentarz",
+    "removeQuote": "Usuń cytat",
+    "quoteSource": "Przejdź do oryginalnej wiadomości"
   },
   "search": {
     "placeholder": "Szukaj"

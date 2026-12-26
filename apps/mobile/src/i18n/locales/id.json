@@ -162,7 +162,12 @@
     "join": "Tambahkan ke tugas yang sedang berjalan",
     "now": "Hentikan dan kirim",
     "choice": "Cara mengirim selagi agen bekerja",
-    "holdToStop": "Tahan untuk menghentikan dan mengirim"
+    "holdToStop": "Tahan untuk menghentikan dan mengirim",
+    "quoteTitle": "Kutipan",
+    "draftText": "Teks draf",
+    "quoteComment": "Komentar",
+    "removeQuote": "Hapus kutipan",
+    "quoteSource": "Buka pesan asli"
   },
   "search": {
     "placeholder": "Cari"

@@ -1,9 +1,12 @@
 import { expect, test } from "bun:test";
 import { parseMarkdown } from "@agenteschat/ui/markdown";
 import {
+  type DraftQuote,
   draftQuotes,
+  editDraftQuote,
   forgetQuotes,
   insertQuote,
+  joinDraftQuotes,
   MAX_QUOTES,
   passageOf,
   postedQuotes,
@@ -11,6 +14,8 @@ import {
   quoteLines,
   quotePassage,
   rememberQuote,
+  removeDraftQuote,
+  splitDraftQuotes,
 } from "../src/lib/quotes";
 
 const ID = "0193b6a4-7c1e-7d2a-9f3b-1a2b3c4d5e6f";
@@ -108,4 +113,58 @@ test("quote lines are another message's only while they say its passage", () => 
   expect(passageOf(meta, "changed")).toMatchObject({ edited: true });
   for (const other of ["gone today", "a file's words", "bare", ""]) expect(passageOf(meta, other)).toBeNull();
   expect(passageOf(undefined, words)).toBeNull();
+});
+
+test("draft slices preserve every comment character and hand typed quote line", () => {
+  const quote: DraftQuote = { text: "one\n\ntwo", source: { kind: "message", messageId: ID } };
+  const body = "  Start  \n\n> hand typed\n> one\n>\n> two\nComment  \n\n";
+  const slices = splitDraftQuotes(body, [quote]);
+  expect(slices).toEqual([
+    { kind: "comment", text: "  Start  \n\n> hand typed\n" },
+    { kind: "quote", text: "> one\n>\n> two", quote },
+    { kind: "comment", text: "\nComment  \n\n" },
+  ]);
+  expect(joinDraftQuotes(slices)).toBe(body);
+  expect(splitDraftQuotes("", [quote])).toEqual([]);
+  expect(joinDraftQuotes(splitDraftQuotes(body, []))).toBe(body);
+});
+
+test("draft slices match whole lines only, repeat occurrences and prefer longer passages", () => {
+  const short: DraftQuote = { text: "one", source: { kind: "message", messageId: ID } };
+  const long: DraftQuote = { text: "one\ntwo", source: { kind: "file", artifactId: ID } };
+  const body = "prefix > one\n> one extra\n> one\n> two\n> one\n> one";
+  const slices = splitDraftQuotes(body, [short, long]);
+  expect(slices.filter((slice) => slice.kind === "quote").map((slice) => slice.quote)).toEqual([long, short, short]);
+  expect(joinDraftQuotes(slices)).toBe(body);
+  expect(splitDraftQuotes("> one extra", [short])).toEqual([{ kind: "comment", text: "> one extra" }]);
+});
+
+test("editing or removing one duplicate quote preserves the other and all comments", () => {
+  const quote: DraftQuote = { text: "one", source: { kind: "message", messageId: ID } };
+  const body = "> one\nComment  \n\n> one\nEnd";
+  const slices = splitDraftQuotes(body, [quote]);
+  const edited = editDraftQuote(slices, 0, "  changed  \r\n\r\n\r\nlast  ");
+  expect(joinDraftQuotes(edited)).toBe("> changed\n>\n> last\nComment  \n\n> one\nEnd");
+  expect(edited[0]).toEqual({
+    kind: "quote",
+    text: "> changed\n>\n> last",
+    quote: { ...quote, text: "changed\n\nlast" },
+  });
+  expect(joinDraftQuotes(removeDraftQuote(slices, 2))).toBe("> one\nComment  \n\n\nEnd");
+  expect(joinDraftQuotes(editDraftQuote(slices, 0, "  "))).toBe("\nComment  \n\n> one\nEnd");
+  expect(joinDraftQuotes(editDraftQuote(slices, 1, "ignored"))).toBe(body);
+  expect(joinDraftQuotes(removeDraftQuote(slices, -1))).toBe(body);
+  expect(joinDraftQuotes(slices)).toBe(body);
+});
+
+test("draft slices keep CRLF line endings and normalize only remembered passages", () => {
+  const quote: DraftQuote = { text: "  one\r\n\r\n\r\ntwo  ", source: { kind: "message", messageId: ID } };
+  const body = "Before  \r\n> one\r\n>\r\n> two\r\nAfter  ";
+  const slices = splitDraftQuotes(body, [quote, { ...quote, text: "  " }]);
+  expect(slices).toEqual([
+    { kind: "comment", text: "Before  \r\n" },
+    { kind: "quote", text: "> one\r\n>\r\n> two", quote: { ...quote, text: "one\n\ntwo" } },
+    { kind: "comment", text: "\r\nAfter  " },
+  ]);
+  expect(joinDraftQuotes(slices)).toBe(body);
 });

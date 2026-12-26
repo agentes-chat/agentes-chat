@@ -163,7 +163,12 @@
     "join": "Toevoegen aan de lopende taak",
     "now": "Stoppen en versturen",
     "choice": "Hoe versturen terwijl de agent werkt",
-    "holdToStop": "Ingedrukt houden om te stoppen en te versturen"
+    "holdToStop": "Ingedrukt houden om te stoppen en te versturen",
+    "quoteTitle": "Citaat",
+    "draftText": "Concepttekst",
+    "quoteComment": "Opmerking",
+    "removeQuote": "Citaat verwijderen",
+    "quoteSource": "Ga naar het oorspronkelijke bericht"
   },
   "search": {
     "placeholder": "Zoeken"

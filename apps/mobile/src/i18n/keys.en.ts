@@ -188,6 +188,11 @@ export const mobileEn = {
     choice: "How to send while the agent works",
     /** Under the field while an agent works here, until the person has held the send button once. */
     holdToStop: "Hold to stop and send",
+    quoteTitle: "Quote",
+    draftText: "Draft text",
+    quoteComment: "Comment",
+    removeQuote: "Remove quote",
+    quoteSource: "Go to source message",
   },
   search: {
     placeholder: "Search",
