@@ -8,12 +8,8 @@ import {
   type WorkspaceAppTools,
 } from "@agenteschat/client";
 import { errorText } from "@agenteschat/client/lib/errors";
-import {
-  appToolChoices,
-  appToolKindWords,
-  asksNobodyLine,
-  skillsUnreadNote,
-} from "@agenteschat/client/lib/workspace-app-tools";
+import { skillsUnreadNote } from "@agenteschat/client/lib/workspace-app-skills";
+import { appToolChoices, appToolKindWords, asksNobodyLine } from "@agenteschat/client/lib/workspace-app-tools";
 import {
   Card,
   Disclosure,
@@ -32,6 +28,7 @@ import { AgentAvatar } from "@/components/AgentAvatar";
 import { ErrorState, LoadingList } from "@/components/Loading";
 import { softBreaks } from "@/lib/soft-breaks";
 import { useToast } from "@/lib/toast";
+import { agentOptions } from "./AgentPick";
 import "./app-tools.css";
 
 /**
@@ -112,15 +109,10 @@ function SkillsUnread({ orgId, tools }: { orgId: string; tools: WorkspaceAppTool
           <SearchSelect
             size="sm"
             aria-label={pick}
-            value={null}
+            value={undefined}
             placeholder={pick}
             labels={{ search, searchPlaceholder: search, list: pick }}
-            options={note.agents.map(({ id, name, handle }) => ({
-              value: id,
-              label: name,
-              leading: <AgentAvatar agentId={id} name={name} size="xs" />,
-              description: `@${handle}`,
-            }))}
+            options={agentOptions(note.agents)}
             onValueChange={(agentId) =>
               void navigate({
                 to: "/org/$orgId/agents/$agentId",

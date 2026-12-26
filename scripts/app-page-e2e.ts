@@ -388,6 +388,13 @@ try {
           `It is ${long.tall} of the frame, and ${long.full ? "" : "never "}scrolls`,
         );
         await tab.shot(`foot-long-${width}`);
+        const under = await tab.inside<number>(`(() => {
+          scrollTo(0, 0);
+          const note = document.querySelector("#note35");
+          note.focus();
+          return note.getBoundingClientRect().bottom - document.querySelector(".foot").getBoundingClientRect().top;
+        })()`);
+        assert((under ?? 1) <= 0, `What the keys came to is ${under} under it`);
         await tab.press(button("Drop them all"));
         const over = `(() => {
           const { x, y, width, height } = document.querySelector(".foot").getBoundingClientRect();

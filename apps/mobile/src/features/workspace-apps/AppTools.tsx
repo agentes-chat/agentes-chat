@@ -9,6 +9,7 @@ import {
 import { errorText } from "@agenteschat/client/lib/errors";
 import { can } from "@agenteschat/client/lib/permissions";
 import { workspaceAppColor } from "@agenteschat/client/lib/workspace-app-cards";
+import { skillsUnreadNote } from "@agenteschat/client/lib/workspace-app-skills";
 import {
   isManaged,
   isPausedHere,
@@ -16,12 +17,7 @@ import {
   madeHereLine,
   madeHereList,
 } from "@agenteschat/client/lib/workspace-app-states";
-import {
-  appToolChoices,
-  appToolKindWords,
-  asksNobodyLine,
-  skillsUnreadNote,
-} from "@agenteschat/client/lib/workspace-app-tools";
+import { appToolChoices, appToolKindWords, asksNobodyLine } from "@agenteschat/client/lib/workspace-app-tools";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { StyleSheet, View } from "react-native";
@@ -47,6 +43,7 @@ import { LoadFailed } from "../shared/FirstUse";
 import { useDirectory, useOrgId } from "../shared/hooks";
 import { pickOne } from "../shared/PickerSheet";
 import { SeeAll } from "./AppReach";
+import { pickAgent } from "./pick-agent";
 
 /**
  * The workspace's own apps, in Settings › Apps, as the web's (ADR 0401 §5, ADR 0408 §11): every one for whoever manages
@@ -186,16 +183,7 @@ function SkillsUnread({ tools }: { tools: WorkspaceAppTools }) {
   if (!note) return null;
   const title = t("workspaceApps.reach.pickAgent");
   const pick = async () => {
-    const id = await pickOne({
-      title,
-      options: note.agents.map(({ id, name, handle }) => ({
-        key: id,
-        label: name,
-        labelLines: 0,
-        sub: `@${handle}`,
-        leading: { kind: "agent" as const, agentId: id },
-      })),
-    });
+    const id = await pickAgent(title, note.agents);
     if (id) openAgentView(id, "access");
   };
   return (

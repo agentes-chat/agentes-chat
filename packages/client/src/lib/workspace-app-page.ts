@@ -142,7 +142,7 @@ export function appOpens({ kind, id }: Record<string, unknown>): { kind: AppOpen
 /**
  * The address in the product of what the page of `app`, by its id, asks to open, or null where the person has no such
  * thing: the server says where a message and a task are only to who may see them, and every other screen checks who opens
- * it. A page of the app's own is for whoever looks after it: to anyone else, and where the app has no such webhook, it
+ * it. A page of the app's own is for whoever looks after it, its Versions for the edit level too: to anyone else, and where the app has no such webhook, it
  * throws why, for the host to say. The page hears neither.
  */
 export async function appOpenPath(
@@ -156,7 +156,12 @@ export async function appOpenPath(
   const one = encodeURIComponent(id);
   if (kind === "manage" || kind === "webhook") {
     const mine = await api.workspaceApps.managed(orgId);
-    if (!mine.some((its) => its.id === app)) throw new ApiError(403, "workspace_app.not_owner", "Not theirs to manage");
+    if (!mine.some((its) => its.id === app)) {
+      // Its Versions are also for whoever may have it changed, on a page of their own.
+      if (id === "versions" && (await api.workspaceApps.versions(orgId, app).catch(() => null)))
+        return `${at}/app-versions/${encodeURIComponent(app)}`;
+      throw new ApiError(403, "workspace_app.not_owner", "Not theirs to manage");
+    }
     if (kind === "manage") return appManagePath(orgId, app, { tab: id as AppTab });
     return appManagePath(orgId, app, { webhook: (await api.workspaceApps.webhook(orgId, app, id)).webhook });
   }

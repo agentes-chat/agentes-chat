@@ -512,11 +512,11 @@ export async function appTools(db: Database, asking: Asking): Promise<AppTools> 
 }
 
 /**
- * An agent is told of an app's skills with its tools (ADR 0409 §3), so none is until one of the app's reaches it. Of an
- * app that is live and not Archived. `offered`: what of the Version is, `had`: whether an agent has any of it.
+ * An agent is told of an app's skills with its tools (ADR 0409 §4), so none is until one of the app's reaches it. Of an
+ * app that is live and not Archived. `offered`: what of the Version is, `had`: whether an agent has a tool of the app.
  */
 function unreadOf(
-  app: Pick<WorkspaceApp, "archivedAt" | "liveVersionId">,
+  app: Pick<typeof workspaceApps.$inferSelect, "archivedAt" | "liveVersionId">,
   { skills, tools }: Declaration,
   offered: readonly OfferedAppTool[],
   had: boolean,
@@ -525,7 +525,10 @@ function unreadOf(
   if (offered.length > 0) return "not_given";
   return tools.some(({ agents }) => agents) ? "not_offered" : "no_tools";
 }
-/** The same for a Version of the app, live or still to be: what whoever builds it is told. */
+/**
+ * The same for the skills of any Version of a live app: what whoever builds it is told. An agent has the app by what is
+ * live, whatever a Version that still waits would take from it.
+ */
 export async function skillsUnread(
   db: Executor,
   { id }: Pick<WorkspaceApp, "id">,
@@ -535,7 +538,8 @@ export async function skillsUnread(
   const [app] = await db.select().from(workspaceApps).where(eq(workspaceApps.id, id));
   if (!app) return null;
   const tools = [...(await offersUnder(db, app, declaration)).kept.values()];
-  const having = await agentsWithApps(db, app.orgId, [{ app, tools }]);
+  const live = await appOfferings(db, app.orgId, [id]);
+  const having = await agentsWithApps(db, app.orgId, live);
   return unreadOf(app, declaration, tools, (having.get(id) ?? 0) > 0);
 }
 

@@ -95,8 +95,8 @@ carries: `skills/<name>/SKILL.md`, with a `name` equal to its folder's and a `de
 files beside it if it needs them. An agent with one of the app's tools is told of it as `<handle>/<name>` and loads it
 when it needs it. It only reads: nothing in a skill's folder runs. Write one only when there is something to teach.
 
-Until an agent has one of the app's tools, no agent is told of its skills. The answers of `change_app`, `submit_app` and
-`read_app` say so, with whose move it is. Pass that on to the person who asked.
+Until an agent has one of the app's tools, no agent is told of its skills. The answers of the tools you
+build with say so, with whose move it is. Pass that on to the person who asked.
 
 ## Who is calling
 

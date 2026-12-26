@@ -1,6 +1,7 @@
 /**
  * An app's own manage page (ADR 0401 §5): its tabs, what its Reach is made of and what it keeps, as a person reads them,
- * one for the web and the phone. A new tab gets its place in `APP_TABS` (`workspace-app-address.ts`), a new kind of Reach its section in the Reach tab.
+ * one for the web and the phone. A new tab gets its place in `APP_TABS` (`workspace-app-address.ts`) and in
+ * `ManageTab` of `packages/app-kit`, a new kind of Reach its section in the Reach tab.
  */
 import type { TFunction } from "i18next";
 import type {

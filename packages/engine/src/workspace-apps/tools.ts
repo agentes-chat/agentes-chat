@@ -1090,7 +1090,7 @@ function whoConnects({ names: all, own, held, clientless }: ToConnect): string {
   return `\n${said.join(" ")}${clients.join("")} Never ask for a password, a key or a client's secret in the chat.`;
 }
 
-/** That no agent is told of the App skills it wrote, and whose move it is (ADR 0409 §3): gone once one agent has the app. */
+/** That no agent is told of the App skills it wrote, and whose move it is (ADR 0409 §4): gone once one agent has the app. */
 async function whoReadsSkills(ctx: ToolContext, app: WorkspaceApp, version: AppVersion): Promise<string> {
   const why = await skillsUnread(ctx.db, app, version);
   if (!why) return "";

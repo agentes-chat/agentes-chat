@@ -176,7 +176,8 @@ ways, is `{agentes: 1, type, …}`.
   nothing they copied.
   It also opens two pages about the app itself: a side of its manage page (ADR 0401 §5), by a word of a closed list, and
   the page of one of its webhooks (ADR 0406), by the name its source declares. Never another app's, and never by an
-  address. Those pages are for the app's owner and whoever manages the workspace's apps. To anybody else the product says
+  address. Those pages are for the app's owner and whoever manages the workspace's apps, and its Versions for the
+  edit level too. To anybody else the product says
   so in words and leaves them where they are. The page is told nothing, neither where the person went nor whether they
   might. A page opened as a test leads to the app itself, as `connect` does there. In an agent's look (ADR 0412 §7)
   neither does anything.

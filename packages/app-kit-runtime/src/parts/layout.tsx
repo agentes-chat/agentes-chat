@@ -24,8 +24,17 @@ export const Page: typeof Kit.Page = ({ title, meta, actions, lead, width = "reg
   </main>
 );
 
+/** The page is told how tall its foot is, so that what the keys come to stops above it (kit.css). */
+const tellHeight = (foot: HTMLElement | null) => {
+  if (!foot) return;
+  const tell = () => document.documentElement.style.setProperty("--app-foot", `${foot.offsetHeight}px`);
+  // It ends with the element, which is told of once more, without a height, as it goes.
+  new ResizeObserver(tell).observe(foot);
+};
 export const PageFoot: typeof Kit.PageFoot = ({ className, children }) => (
-  <div className={cx("app-pagefoot", className)}>{children}</div>
+  <div ref={tellHeight} className={cx("app-pagefoot", className)}>
+    {children}
+  </div>
 );
 
 export const Section: typeof Kit.Section = ({ title, hint, actions, className, children }) => {

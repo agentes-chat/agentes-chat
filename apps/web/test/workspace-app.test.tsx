@@ -7,6 +7,7 @@ import { ApiError } from "@agenteschat/client";
 import { act, cleanup, fireEvent, within } from "@testing-library/react";
 import { createFakeApi, ENG_ID, type FakeState, ORG_ID, seedState } from "./fake-api";
 import { appSocket } from "./fakes/app-socket";
+import { fakeAppVersions } from "./fakes/workspace-app-versions";
 import { fakeWebhook, fakeWebhooks } from "./fakes/workspace-app-webhooks";
 import {
   ARCHIVED,
@@ -408,6 +409,25 @@ describe("the way to a page about the app itself", () => {
     expect(screen().getByText(/^Isso não está mais aqui/)).toBeTruthy();
     expect(at()).toBe("/orders");
     expect(heard).toEqual([]);
+  });
+
+  test("whoever may only have it changed is taken to its Versions, a page of their own, and to no other side", async () => {
+    const { state, say, router } = await opened("/orders", fakeWorkspaceApp());
+    const refused = () => screen().queryAllByText("Só quem é dono do app ou gerencia apps pode fazer isso.").length;
+    press();
+    await say({ type: "open", kind: "manage", id: "versions" });
+    await settle(6);
+    expect(refused()).toBeGreaterThan(0);
+    expect(router.history.location.pathname).toContain("/apps/orders");
+    state.appVersions = [fakeAppVersions({ app: ORDERS })];
+    press();
+    await say({ type: "open", kind: "manage", id: "activity" });
+    await settle(6);
+    expect(router.history.location.pathname).toContain("/apps/orders");
+    press();
+    await say({ type: "open", kind: "manage", id: "versions" });
+    await settle(8);
+    expect(router.history.location.href).toBe(`/org/${ORG_ID}/app-versions/app-orders`);
   });
 });
 

@@ -161,8 +161,8 @@ through its building tools (ADR 0412), and the Building guide does not restate t
   one of `"page"`, `"agent"`, `"schedule"`, `"webhook"`, `"execution"`, `"listener"` and `"event"`. `level` is
   present only on a page. `ctx.signal` fires when the call must stop.
 - **The caller's language** is `ctx.caller.language`, always there. Where a person is behind the call, from a page and
-  through an agent alike, it is theirs: on a page the one the page was told (ADR 0410), through an agent the one kept
-  with their account, and English for someone who has none. It is one of the product's languages, whichever the app's
+  through an agent alike, it is theirs: on a page the one the page was told (ADR 0410), through an agent, and in the
+  check of an account they connect, the one kept with their account, and English for someone who has none. It is one of the product's languages, whichever the app's
   own words are in. Where nobody is behind the call it is the app's (`defineApp`'s `language`), and so it is in a
   Durable function whoever started it: a Step runs days after, and what it writes is for everyone. The server sends the
   person's (`AppCaller`), and `serve` in `packages/app` puts the app's in its place. The protocol number stays: a

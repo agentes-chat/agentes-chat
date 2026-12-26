@@ -107,6 +107,7 @@ export function Conversation(props: { id: string; before?: string; draft: Draft;
   const { id, before } = props;
   const read = useWatch("inbox.read", { conversation: id, before });
   const viewer = useViewer();
+  const now = useNow();
   const { date, time } = useLocale();
   const done = useCall("inbox.done");
   const take = useCall("inbox.take");
@@ -119,7 +120,7 @@ export function Conversation(props: { id: string; before?: string; draft: Draft;
   const about = [
     name && number && `+${number}`,
     has && hasIt(has, viewer),
-    until && Date.parse(until) > Date.now() && `Answers until ${date(until)}, ${time(until)}`,
+    until && Date.parse(until) > now && `Answers until ${date(until)}, ${time(until)}`,
   ]
     .filter(Boolean)
     .join(" · ");
@@ -322,19 +323,23 @@ function Answer({
     onDraft((now) => ({ ...now, text: "", files: now.files.filter(({ path }) => !files.includes(path)) }));
     onSent();
   };
+  const askAgent = () => void ask.run({ conversation: conversation.id }).catch(() => {});
   return (
     <PageFoot>
-      <FromAgent conversation={conversation.id} drafted={drafted} ask={ask} draft={draft} onDraft={onDraft} />
+      <FromAgent
+        conversation={conversation.id}
+        drafted={drafted}
+        ask={ask}
+        onAsk={askAgent}
+        draft={draft}
+        onDraft={onDraft}
+      />
       <Form
         submit="Send"
         call={answer}
         actions={
           !drafted && (
-            <Button
-              icon="agent"
-              call={ask}
-              onPress={() => void ask.run({ conversation: conversation.id }).catch(() => {})}
-            >
+            <Button icon="agent" call={ask} onPress={askAgent}>
               Draft an answer
             </Button>
           )
@@ -378,12 +383,14 @@ function FromAgent({
   conversation,
   drafted,
   ask,
+  onAsk,
   draft,
   onDraft,
 }: {
   conversation: string;
   drafted: Read["draft"];
   ask: ReturnType<typeof useCall<"draft.ask">>;
+  onAsk: () => void;
 } & Pick<Parameters<typeof Conversation>[0], "draft" | "onDraft">) {
   const drop = useCall("draft.drop");
   const isIn = drafted !== null && draft.from === drafted.id;
@@ -392,7 +399,6 @@ function FromAgent({
   useEffect(() => {
     if (drafted?.state === "ready" && !isIn && isEmpty) put();
   });
-  const again = () => void ask.run({ conversation }).catch(() => {});
   // Its words go too, as long as they are still the agent's.
   const letGo = () =>
     void drop.run({ conversation }).then(
@@ -438,7 +444,7 @@ function FromAgent({
               {isReady ? "Discard it" : "Close"}
             </Button>
             {(!isReady || drafted.old) && (
-              <Button size="sm" call={ask} onPress={again}>
+              <Button size="sm" call={ask} onPress={onAsk}>
                 Draft again
               </Button>
             )}

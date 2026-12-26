@@ -155,7 +155,8 @@ words on how to find it:
 - `open("webhook", name)` opens the page of one of the app's webhooks, by its name in `index.ts`: its address, its secret
   and its calls.
 - `open("manage", tab)` opens a side of "Manage": `reach`, `tools`, `data`, `usage`, `activity` or `versions`.
-- Those pages are for the app's owner and whoever manages the workspace's apps. To anybody else the product says so, and
+- Those pages are for the app's owner and whoever manages the workspace's apps, `versions` also for whoever may have the
+  app changed. To anybody else the product says so, and
   they stay where they are. The page isn't told: say beside the button whose it is, and don't wait for anything.
 - They are pages of this app alone, and neither takes an address. In a test of a Version they are the app's too.
 

@@ -223,6 +223,29 @@ describe("an app with App skills", () => {
     expect(changed.content).not.toContain(NONE);
   });
 
+  test("an agent that has the app by what is live counts, whatever the next Version would take from it", async () => {
+    const ctx = await askedBy(f.owner.id);
+    await call(ctx, "create_app", { name: "Orders" });
+    await call(ctx, "change_app", first("orders"));
+    const asking = { orgId: f.org.id, userId: f.owner.id, app: "orders" };
+    const { app } = await decideAppTool(f.db, asking, { tool: "orders.list", kind: "read", offered: true });
+    await f.db
+      .insert(schema.agentScopes)
+      .values({ orgId: f.org.id, agentId: f.agent.id, connectionId: app.id, scope: "app:read" });
+    // Its tool does more in the next one, so the offer ends once that one is live.
+    const page = "export default function Page() {\n  return <p>Orders</p>;\n}\n";
+    const wider = {
+      ...APP,
+      ...SKILL,
+      "page.tsx": page,
+      "index.ts": (APP["index.ts"] ?? "").replace("query(", "mutation("),
+    };
+    const held = await call(ctx, "change_app", { ...first("orders", wider), base_version: 1, build_only: true });
+    expect(held.data?.workspaceApp).toMatchObject({ state: "held" });
+    expect(held.content).not.toContain(NONE);
+    expect((await call(ctx, "publish_app", { app: "orders", version: 2 })).content).toContain(NONE);
+  });
+
   test("a Version that isn't live says nothing of it until it is", async () => {
     const ctx = await askedBy(f.owner.id);
     await call(ctx, "create_app", { name: "Orders" });
