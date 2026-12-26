@@ -62,6 +62,7 @@ import { loopStyle } from "@/agent/loop";
 import { BREATH_MS, breathDelay, breathRound } from "@/agent/orbit";
 import { useOrg } from "@/providers/org";
 import {
+  Button,
   CHROME_MAX_SCALE,
   Icon,
   type IconName,
@@ -754,15 +755,37 @@ const leftOutNotes = (t: TFunction, work: Work, agentId?: string): BlockItem[] =
     : []),
 ];
 
-export function LiveSteps({ lines, detail, color }: ReturnType<typeof useLiveSteps> & { color: AgentColorName }) {
+export function LiveSteps({
+  lines,
+  detail,
+  earlier,
+  showEarlier,
+  color,
+}: ReturnType<typeof useLiveSteps> & { color: AgentColorName }) {
   const { t, language } = useRowEnv();
   const logo = useCallLogo();
   const reduced = useReducedMotion();
-  return lines.map((l) => (
-    <Animated.View key={l.key} layout={reduced ? undefined : LinearTransition} exiting={reduced ? undefined : FadeOut}>
-      <Line line={blockLine(t, language, l, logo(l, 16))} color={color} {...detail(l.key)} />
-    </Animated.View>
-  ));
+  return (
+    <>
+      {earlier > 0 ? (
+        <Button
+          variant="text"
+          size="sm"
+          label={t("coding.session.earlier", { count: earlier })}
+          onPress={showEarlier}
+        />
+      ) : null}
+      {lines.map((l) => (
+        <Animated.View
+          key={l.key}
+          layout={reduced ? undefined : LinearTransition}
+          exiting={reduced ? undefined : FadeOut}
+        >
+          <Line line={blockLine(t, language, l, logo(l, 16))} color={color} {...detail(l.key)} />
+        </Animated.View>
+      ))}
+    </>
+  );
 }
 
 function blockItemsOf(items: ToolItem[], t: TFunction, locale: string, logo: CallLogo): BlockItem[] {

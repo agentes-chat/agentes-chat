@@ -152,6 +152,37 @@ describe("live row and Parar", () => {
     expect(files()).toHaveLength(0);
   });
 
+  test("a long run's history shows 20 calls at a time: the latest as they come, or the earlier ones asked for", async () => {
+    const { ev } = await open();
+    await ev({ type: "agent.run", ...ids, status: "running" });
+    const read = (n: number) =>
+      ev({ type: "agent.tool", ...ids, tool: "read_file", toolUseId: `t${n}`, detail: `file-${n}.ts` });
+    for (let n = 1; n <= 45; n++) await read(n);
+    const tail = document.querySelector(".working-tail") as HTMLElement;
+    const files = () => [...tail.querySelectorAll(".ac-tools__label small")].map((el) => el.textContent);
+    const click = (name: RegExp | string) =>
+      act(async () => {
+        fireEvent.click(within(tail).getByRole("button", { name }));
+      });
+    await click(/Ada/);
+    await click(/45 passos/);
+    expect(files()).toHaveLength(20);
+    expect(files()[0]).toBe("file-26.ts");
+    await read(46);
+    expect(files()).toHaveLength(20);
+    expect(files().at(-1)).toBe("file-46.ts");
+    await click("Mostrar os 20 anteriores");
+    const earlier = files();
+    expect([earlier.length, earlier[0], earlier.at(-1)]).toEqual([20, "file-7.ts", "file-26.ts"]);
+    await read(47);
+    expect(files()).toEqual(earlier);
+    await click("Mostrar os 6 anteriores");
+    expect([files().length, files()[0]]).toEqual([20, "file-1.ts"]);
+    expect(within(tail).queryByRole("button", { name: /anteriores/ })).toBeNull();
+    await click(/Mostrar menos/);
+    expect(files()).toHaveLength(5);
+  });
+
   test("its tools: the bar says the one running; its reply, posted whole, keeps them folded in its steps", async () => {
     const { ev } = await open();
     await ev({ type: "agent.run", ...ids, status: "running" });

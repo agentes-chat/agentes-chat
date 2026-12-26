@@ -21,16 +21,28 @@ export function useShowsWork(org: Pick<OrgSummary, "showActivity"> | null | unde
 
 const RECENT = 5;
 const KEEP = 2;
+const PAGE = 20;
 
 export function useLiveSteps(run: LiveRun | undefined, now: number) {
-  const [view, setView] = useState<{ id: string; start: number | null; reading?: string | null } | null>(null);
+  const [view, setView] = useState<{
+    id: string;
+    /** The first line shown; with `all`, none follows the latest. */
+    start?: number;
+    all?: boolean;
+    /** The result being read holds the lines where they were. */
+    reading?: { key: string; start: number };
+  } | null>(null);
   const open = !!view && view.id === run?.runId;
-  const expanded = open && view.start === null;
+  const expanded = open && view.all === true;
   const work = run?.work;
   const lines = useMemo(() => (work ? liveLines(work) : []), [work]);
   const recent = Math.max(0, lines.length - RECENT);
-  const reading = open && view.reading && lines.some((line) => line.key === view.reading);
-  const start = reading ? (view.start ?? 0) : Math.max(recent, Math.min(view?.start ?? 0, lines.length - KEEP));
+  const reading = open && lines.some((line) => line.key === view.reading?.key) ? view.reading : undefined;
+  const start =
+    reading?.start ??
+    (expanded
+      ? (view.start ?? Math.max(0, lines.length - PAGE))
+      : Math.max(recent, Math.min(view?.start ?? 0, lines.length - KEEP)));
   const canToggle = open && lines.length > KEEP;
   const aging = open && !expanded && !reading && lines.length - start > KEEP;
   useEffect(() => {
@@ -43,13 +55,16 @@ export function useLiveSteps(run: LiveRun | undefined, now: number) {
     disclose: run && lines.length ? () => setView(open ? null : { id: run.runId, start: recent }) : undefined,
     count: open ? lines.length : 0,
     time: canToggle && run ? elapsedClock(now - (run.workingSince ?? run.startedAt ?? now)) : null,
-    lines: expanded ? lines : lines.slice(start, start + RECENT),
+    lines: lines.slice(start, start + (expanded ? PAGE : RECENT)),
+    earlier: expanded ? Math.min(PAGE, start) : 0,
+    showEarlier: () => view && setView({ id: view.id, all: true, start: Math.max(0, start - PAGE) }),
     detail: (key: string) => ({
-      open: view?.reading === key,
-      onToggle: (show: boolean) =>
-        view && setView({ ...view, start: expanded ? null : start, reading: show ? key : null }),
+      open: view?.reading?.key === key,
+      onToggle: (show: boolean) => view && setView({ ...view, reading: show ? { key, start } : undefined }),
     }),
     expanded,
-    toggle: canToggle ? () => setView({ id: view.id, start: expanded ? recent : null }) : undefined,
+    toggle: canToggle
+      ? () => setView(expanded ? { id: view.id, start: recent } : { id: view.id, all: true })
+      : undefined,
   };
 }

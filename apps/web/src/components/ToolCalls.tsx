@@ -50,6 +50,7 @@ import { type useLiveSteps, useShowsWork } from "@agenteschat/client/lib/work-co
 import { isPersonal } from "@agenteschat/client/lib/workspace-mode";
 import {
   type AgentColor,
+  Button,
   Icon,
   type IconName,
   PixelSpinner,
@@ -262,7 +263,7 @@ function blockLine(t: TFunction, locale: string, l: ToolLine, logo: ReactNode, p
   return line;
 }
 
-export function LiveSteps({ lines, detail }: ReturnType<typeof useLiveSteps>) {
+export function LiveSteps({ lines, detail, earlier, showEarlier }: ReturnType<typeof useLiveSteps>) {
   const { t, i18n } = useTranslation();
   const logo = useCallLogo();
   const personal = isPersonal(useOrg().org);
@@ -290,11 +291,18 @@ export function LiveSteps({ lines, detail }: ReturnType<typeof useLiveSteps>) {
     return () => old.remove();
   }, [firstKey, lines.length]);
   return (
-    <ol ref={list} className="ac-tools__lines ac-tools__lines--live">
-      {lines.map((l) => (
-        <ToolRow key={l.key} line={blockLine(t, i18n.language, l, logo(l), personal)} {...detail(l.key)} />
-      ))}
-    </ol>
+    <>
+      {earlier > 0 && (
+        <Button variant="bare" className="small muted" onClick={showEarlier}>
+          {t("coding.session.earlier", { count: earlier })}
+        </Button>
+      )}
+      <ol ref={list} className="ac-tools__lines ac-tools__lines--live">
+        {lines.map((l) => (
+          <ToolRow key={l.key} line={blockLine(t, i18n.language, l, logo(l), personal)} {...detail(l.key)} />
+        ))}
+      </ol>
+    </>
   );
 }
 
