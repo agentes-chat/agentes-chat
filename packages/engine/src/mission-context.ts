@@ -1,9 +1,11 @@
-import { and, type Executor, eq, inArray, schema } from "@agenteschat/db";
+import { and, type Executor, eq, inArray, isNotNull, isNull, schema } from "@agenteschat/db";
+import { MAX_AUTHORITY_CHAIN, UUID } from "./authority";
 import { taskRequester } from "./machine-tasks";
-import { getMessage } from "./messages";
+import { getMessage, type Message } from "./messages";
+import type { Notice } from "./notices";
 import type { ToolContext } from "./tools/types";
 
-const { missions, missionParticipants } = schema;
+const { agentConsultations, agentRuns, messages, missions, missionParticipants } = schema;
 
 /** The open mission a run works in: its thread's, when the mission is this agent's (ADR 0029). */
 export type RunMission = Pick<
@@ -54,17 +56,91 @@ export async function actsInMission(db: Executor, mission: Pick<RunMission, "id"
 export const NOT_FOR_MISSION =
   "Only the mission's owner or someone who can decide can make the mission act. Tell the person; the owner can accept their suggestion.";
 
+function missionWake(trigger: Message, missionId: string) {
+  const inbox = trigger.meta.missionInbox as { missionId?: unknown } | undefined;
+  const task = trigger.meta.machineTask as { missionId?: unknown } | undefined;
+  return inbox?.missionId === missionId || task?.missionId === missionId;
+}
+
+/** An answer can continue the mission's own wake, within its main session (ADR 0032). */
+async function returnedToMission(db: Executor, mission: RunMission, answer: Message) {
+  const seen = new Set<string>();
+  let trigger: Message | undefined = answer;
+  while (trigger && seen.size <= MAX_AUTHORITY_CHAIN && !seen.has(trigger.id)) {
+    if (
+      trigger.authorType !== "agent" ||
+      trigger.authorAgentId !== mission.agentId ||
+      trigger.authorUserId !== null ||
+      trigger.agentRunId !== null ||
+      trigger.channelId !== mission.channelId ||
+      trigger.threadId !== mission.threadRootId ||
+      trigger.deletedAt !== null
+    )
+      return false;
+    if (missionWake(trigger, mission.id)) return true;
+
+    const notice = trigger.meta.notice as Notice | undefined;
+    const { consultationId, runId, kind, wake } = notice?.refs ?? {};
+    if (
+      notice?.kind !== "consult_reply" ||
+      kind !== undefined ||
+      wake !== undefined ||
+      typeof consultationId !== "string" ||
+      !UUID.test(consultationId) ||
+      typeof runId !== "string" ||
+      !UUID.test(runId)
+    )
+      return false;
+    const [source] = await db
+      .select({ trigger: messages })
+      .from(agentConsultations)
+      .innerJoin(
+        agentRuns,
+        and(eq(agentRuns.orgId, agentConsultations.orgId), eq(agentRuns.id, agentConsultations.askerRunId)),
+      )
+      .innerJoin(messages, and(eq(messages.orgId, agentRuns.orgId), eq(messages.id, agentRuns.triggerMessageId)))
+      .where(
+        and(
+          eq(agentConsultations.orgId, mission.orgId),
+          eq(agentConsultations.id, consultationId),
+          eq(agentConsultations.askerRunId, runId),
+          eq(agentConsultations.askerAgentId, mission.agentId),
+          eq(agentConsultations.kind, "question"),
+          eq(agentConsultations.status, "answered"),
+          isNotNull(agentConsultations.answer),
+          isNotNull(agentConsultations.reportedAt),
+          isNull(agentConsultations.forUserId),
+          eq(agentRuns.agentId, mission.agentId),
+          eq(agentRuns.channelId, mission.channelId),
+          eq(agentRuns.threadRootId, mission.threadRootId),
+          eq(agentRuns.background, false),
+        ),
+      );
+    seen.add(trigger.id);
+    trigger = source?.trigger;
+  }
+  return false;
+}
+
 /**
  * A run may do the mission's work (its tools, tasks on its computer, cancel
  * its tasks) when the person behind it is the owner or decides, or when the
- * mission itself woke it (its inbox or one of its tasks ending, agent mode).
+ * mission woke it itself or an answer returned to a run it woke.
  */
 export async function runActsForMission(ctx: ToolContext, mission: RunMission): Promise<boolean> {
   const trigger = await getMessage(ctx.db, ctx.orgId, ctx.triggerMessageId);
-  if (trigger && trigger.authorAgentId === ctx.agentId && trigger.authorUserId === null) {
-    const inbox = trigger.meta?.missionInbox as { missionId?: unknown } | undefined;
-    const task = trigger.meta?.machineTask as { missionId?: unknown } | undefined;
-    if (inbox?.missionId === mission.id || task?.missionId === mission.id) return true;
-  }
-  return actsInMission(ctx.db, mission, await taskRequester(ctx));
+  if (trigger?.authorAgentId === ctx.agentId && trigger.authorUserId === null && missionWake(trigger, mission.id))
+    return true;
+  const requester = await taskRequester(ctx);
+  if (requester) return actsInMission(ctx.db, mission, requester);
+  return Boolean(
+    mission.status === "active" &&
+      ctx.orgId === mission.orgId &&
+      ctx.agentId === mission.agentId &&
+      ctx.channelId === mission.channelId &&
+      ctx.threadRootId === mission.threadRootId &&
+      !ctx.background &&
+      trigger &&
+      (await returnedToMission(ctx.db, mission, trigger)),
+  );
 }
