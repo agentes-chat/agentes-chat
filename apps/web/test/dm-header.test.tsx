@@ -1,10 +1,9 @@
-import { afterEach, describe, expect, spyOn, test } from "bun:test";
+import { afterEach, describe, expect, test } from "bun:test";
 import { setupDom } from "@agenteschat/ui/testing/dom";
 
 setupDom();
 
 import { act, cleanup, fireEvent, within } from "@testing-library/react";
-import { COMPACT_QUERY } from "@/components/NavDrawer";
 import {
   ADA_ID,
   createFakeApi,
@@ -17,7 +16,7 @@ import {
   withChatPrefs,
   withRightHand,
 } from "./fake-api";
-import { headerSearchBox, openMore, renderApp, screen, settle } from "./render";
+import { headerSearchBox, renderApp, screen, settle } from "./render";
 
 /** A DM's header: who it is with as one button to their profile, and the channel's search held to the DM. */
 
@@ -299,25 +298,24 @@ describe("the profile in the panel is part of the address", () => {
   });
 });
 
-describe("agent settings button and keyboard shortcut", () => {
+describe("agent settings keyboard shortcut", () => {
   const PANEL = { name: "Perfil da Ada" };
   const panel = () => screen().queryByRole("complementary", PANEL);
   const settingsTab = () =>
     within(screen().getByRole("tablist", { name: "Seções da Ada" })).getByRole("tab", { name: /^Configurações/ });
 
-  test("opens the side panel on the Settings tab, stays open on incoming messages, and closes with Esc", async () => {
+  test("Ctrl+. toggles the Settings panel even from the composer, stays open on incoming messages, and ignores presses while a dialog is open", async () => {
     const state = seedState();
     const dmId = seedDm(state, { type: "agent", id: ADA_ID }, { body: "Primeira resposta" });
     const { router, sockets } = await renderApp(`/org/${ORG_ID}/dm/agent/${ADA_ID}`, { api: createFakeApi(state) });
     await settle(8);
-    const header = document.querySelector(".channel__header") as HTMLElement;
-    const button = within(header).getByRole("button", { name: "Configurações de Ada" });
-    expect(button.getAttribute("aria-expanded")).toBe("false");
-    await click(button);
+    const composer = document.querySelector<HTMLTextAreaElement>('textarea[id^="composer-"]');
+    composer?.focus();
+    await act(async () => fireEvent.keyDown(composer ?? window, { key: ".", code: "Period", ctrlKey: true }));
+    await settle(6);
     expect(panel()).toBeTruthy();
     expect(settingsTab().getAttribute("aria-selected")).toBe("true");
     expect(router.state.location.search).toMatchObject({ agent: ADA_ID, agentTab: "settings" });
-    expect(button.getAttribute("aria-expanded")).toBe("true");
 
     const ws = sockets.last();
     await act(async () => {
@@ -341,23 +339,6 @@ describe("agent settings button and keyboard shortcut", () => {
     expect(panel()).toBeTruthy();
     expect(settingsTab().getAttribute("aria-selected")).toBe("true");
 
-    await act(async () => fireEvent.keyDown(panel() as HTMLElement, { key: "Escape" }));
-    await settle(2);
-    expect(panel()).toBeNull();
-    expect(button.getAttribute("aria-expanded")).toBe("false");
-  });
-
-  test("Ctrl+. toggles the Settings panel even from the composer, and ignores presses while a dialog is open", async () => {
-    const { router } = await renderApp(`/org/${ORG_ID}/dm/agent/${ADA_ID}`, { api: createFakeApi(seedState()) });
-    await settle(8);
-    const composer = document.querySelector<HTMLTextAreaElement>('textarea[id^="composer-"]');
-    composer?.focus();
-    await act(async () => fireEvent.keyDown(composer ?? window, { key: ".", code: "Period", ctrlKey: true }));
-    await settle(6);
-    expect(panel()).toBeTruthy();
-    expect(settingsTab().getAttribute("aria-selected")).toBe("true");
-    expect(router.state.location.search).toMatchObject({ agent: ADA_ID, agentTab: "settings" });
-
     await act(async () => fireEvent.keyDown(window, { key: ".", code: "Period", ctrlKey: true }));
     await settle(4);
     expect(panel()).toBeNull();
@@ -370,21 +351,21 @@ describe("agent settings button and keyboard shortcut", () => {
     expect(panel()).toBeNull();
   });
 
-  test("offered to named editors, hidden and silent for members without edit rights and in person DMs", async () => {
+  test("works for named editors with Cmd+. and stays silent for members without edit rights and in person DMs", async () => {
     const editorState = seedState();
     if (editorState.me?.organizations[0]) editorState.me.organizations[0].role = "member";
     const editableAda = editorState.agents.find((a) => a.id === ADA_ID);
     if (editableAda) editableAda.editors = { userIds: ["u-walter"], roleIds: [] };
-    const editorHeader = await go(editorState, `dm/agent/${ADA_ID}`);
-    await click(within(editorHeader).getByRole("button", { name: "Configurações de Ada" }));
+    await go(editorState, `dm/agent/${ADA_ID}`);
+    await act(async () => fireEvent.keyDown(window, { key: ".", code: "Period", metaKey: true }));
+    await settle(6);
     expect(panel()).toBeTruthy();
     expect(settingsTab().getAttribute("aria-selected")).toBe("true");
     cleanup();
 
     const memberState = seedState();
     if (memberState.me?.organizations[0]) memberState.me.organizations[0].role = "member";
-    const memberHeader = await go(memberState, `dm/agent/${ADA_ID}`);
-    expect(within(memberHeader).queryByRole("button", { name: "Configurações de Ada" })).toBeNull();
+    await go(memberState, `dm/agent/${ADA_ID}`);
     await act(async () => fireEvent.keyDown(window, { key: ".", code: "Period", ctrlKey: true }));
     await settle(4);
     expect(panel()).toBeNull();
@@ -394,69 +375,15 @@ describe("agent settings button and keyboard shortcut", () => {
     if (noDetailsState.me?.organizations[0]) noDetailsState.me.organizations[0].role = "member";
     const restrictedAda = noDetailsState.agents.find((a) => a.id === ADA_ID);
     if (restrictedAda) restrictedAda.seesDetails = false;
-    const noDetailsHeader = await go(noDetailsState, `dm/agent/${ADA_ID}`);
-    expect(within(noDetailsHeader).queryByRole("button", { name: "Configurações de Ada" })).toBeNull();
+    await go(noDetailsState, `dm/agent/${ADA_ID}`);
     await act(async () => fireEvent.keyDown(window, { key: ".", code: "Period", ctrlKey: true }));
     await settle(4);
     expect(panel()).toBeNull();
     cleanup();
 
-    const personHeader = await go(seedState(), "dm/person/u-joao");
-    expect(within(personHeader).queryByRole("button", { name: /Configurações/ })).toBeNull();
+    await go(seedState(), "dm/person/u-joao");
     await act(async () => fireEvent.keyDown(window, { key: ".", code: "Period", ctrlKey: true }));
     await settle(4);
     expect(screen().queryByRole("complementary", { name: /Perfil/ })).toBeNull();
-  });
-
-  test("when the header runs out of room, settings moves into the header menu while Search and Details stay inline", async () => {
-    const box = (top: number, height: number) =>
-      ({ top, bottom: top + height, left: 0, right: 300, width: 300, height, x: 0, y: top, toJSON() {} }) as DOMRect;
-    const rect = spyOn(HTMLElement.prototype, "getBoundingClientRect").mockImplementation(function (this: HTMLElement) {
-      const line = this.parentElement;
-      if (!line?.classList.contains("channel__line")) return box(0, 0);
-      if (this.classList.contains("dm-who")) return box(0, 44);
-      const hasSettings = Boolean(this.querySelector('button[aria-label="Configurações de Ada"]'));
-      return box(hasSettings ? 52 : 6, 32);
-    });
-    try {
-      const header = await go(seedState(), `dm/agent/${ADA_ID}`);
-      expect(within(header).queryByRole("button", { name: "Configurações de Ada" })).toBeNull();
-      expect(within(header).getByRole("button", { name: "Buscar" })).toBeTruthy();
-      expect(within(header).getByRole("button", { name: "Detalhes" })).toBeTruthy();
-      const menu = await openMore(header);
-      expect(menu.queryByRole("menuitem", { name: "Buscar" })).toBeNull();
-      expect(menu.queryByRole("menuitem", { name: /detalhes/i })).toBeNull();
-      await click(menu.getByRole("menuitem", { name: "Configurações de Ada" }));
-      expect(panel()).toBeTruthy();
-      expect(settingsTab().getAttribute("aria-selected")).toBe("true");
-      await act(async () => fireEvent.keyDown(window, { key: ".", code: "Period", ctrlKey: true }));
-      await settle(4);
-      expect(panel()).toBeNull();
-    } finally {
-      rect.mockRestore();
-    }
-  });
-
-  test("on compact viewports, settings moves into the header menu and opens the Settings tab", async () => {
-    const media = spyOn(window, "matchMedia").mockImplementation(
-      (q: string) =>
-        ({
-          matches: q === COMPACT_QUERY,
-          media: q,
-          addEventListener: () => {},
-          removeEventListener: () => {},
-        }) as unknown as MediaQueryList,
-    );
-    try {
-      const header = await go(seedState(), `dm/agent/${ADA_ID}`);
-      expect(within(header).queryByRole("button", { name: "Configurações de Ada" })).toBeNull();
-      const menu = await openMore(header);
-      const item = menu.getByRole("menuitem", { name: "Configurações de Ada" });
-      await click(item);
-      expect(panel()).toBeTruthy();
-      expect(settingsTab().getAttribute("aria-selected")).toBe("true");
-    } finally {
-      media.mockRestore();
-    }
   });
 });

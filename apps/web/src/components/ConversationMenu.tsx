@@ -90,7 +90,6 @@ export function DmMoreMenu({
   person,
   header,
   side,
-  settings,
 }: {
   channelId: string;
   name: string;
@@ -98,7 +97,6 @@ export function DmMoreMenu({
   person?: Member;
   header?: HeaderOpeners | undefined;
   side?: { open: boolean; toggle: () => void } | null;
-  settings?: RefObject<(() => void) | null> | undefined;
 }) {
   const { t } = useTranslation();
   const search = useHeaderSearch();
@@ -112,18 +110,6 @@ export function DmMoreMenu({
   });
   const build = () => {
     const model = header?.model.current;
-    const openSettings = settings?.current;
-    const settingsItem: MenuEntry[] = openSettings
-      ? [
-          {
-            kind: "item",
-            id: "settings",
-            label: t("shell.sidebarMenu.agentSettings", { name }),
-            icon: "settings",
-            run: openSettings,
-          },
-        ]
-      : [];
     const buttons: MenuEntry[] = header
       ? [
           {
@@ -144,7 +130,6 @@ export function DmMoreMenu({
                 },
               ]
             : []),
-          ...settingsItem,
           ...(side
             ? [
                 {
@@ -158,9 +143,7 @@ export function DmMoreMenu({
             : []),
           { kind: "separator" },
         ]
-      : settingsItem.length > 0
-        ? [...settingsItem, { kind: "separator" }]
-        : [];
+      : [];
     const entries = agent
       ? [...buttons, ...agentEntries(agent, [wallpaper.entry], header?.computer.current ?? undefined)]
       : person

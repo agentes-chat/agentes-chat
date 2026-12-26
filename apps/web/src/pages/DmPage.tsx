@@ -15,10 +15,10 @@ import { greetingSuggestions } from "@agenteschat/client/lib/chat";
 import { errorCode, isGone } from "@agenteschat/client/lib/errors";
 import { agentGrammar } from "@agenteschat/client/lib/grammar";
 import { isRightHand } from "@agenteschat/client/lib/right-hand";
-import { Avatar, Button, EmptyState, isApple, modKey, OPEN_LAYER } from "@agenteschat/ui";
+import { Avatar, Button, EmptyState, OPEN_LAYER } from "@agenteschat/ui";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { Link, useRouterState } from "@tanstack/react-router";
-import { type ReactNode, type RefObject, useEffect, useEffectEvent, useRef } from "react";
+import { Link } from "@tanstack/react-router";
+import { type ReactNode, useEffect, useEffectEvent, useRef } from "react";
 import { useTranslation } from "react-i18next";
 import { useApi } from "@/api/context";
 import { CallButton } from "@/calls/CallButton";
@@ -42,7 +42,6 @@ import { useDirectory } from "@/hooks/useDirectory";
 import { useLineFit } from "@/hooks/useLineFit";
 import { useAgentPresence } from "@/hooks/usePresence";
 import { composes } from "@/lib/keys";
-import { agentPanelSearch } from "@/lib/open-param";
 import { usePageTitle } from "@/lib/page-title";
 import { prefetchConversation } from "@/lib/prefetch";
 import { ChannelPage, ChannelSkeleton, type DmSideControl } from "./ChannelPage";
@@ -153,6 +152,7 @@ export function DmPage({ target, focusMessageId }: { target: DmTarget; focusMess
   }) => (
     <header className="channel__header">
       <NavToggle />
+      {agent && canOpenSettings && <AgentSettingsShortcut agentId={agent.id} />}
       {/* Who it is with and the header's glyphs, on one row while the glyphs' words can give way (`DmHeadLine`). */}
       <DmHeadLine
         fit={Boolean(agent)}
@@ -218,7 +218,6 @@ export function DmPage({ target, focusMessageId }: { target: DmTarget; focusMess
               dm
               inMenu={Boolean(agent && form.menu)}
             />
-            {agent && canOpenSettings && <AgentSettingsButton agentId={agent.id} name={name} opener={form.settings} />}
             {/* Its own list, as its right click elsewhere, with this conversation's background. */}
             <DmMoreMenu
               channelId={dm.data.channelId}
@@ -226,7 +225,6 @@ export function DmPage({ target, focusMessageId }: { target: DmTarget; focusMess
               agent={agent}
               person={person}
               header={agent ? form.menu : undefined}
-              settings={agent ? form.settings : undefined}
               side={side}
             />
             {side && !(agent && form.menu) && (
@@ -311,16 +309,13 @@ const HEAD_FORMS: readonly HeadForm[] = [
   { brain: "model", counts: false },
   { brain: "mark", counts: false },
   { brain: "mark", counts: true },
-  { brain: "mark", counts: true, settingsInMenu: true },
 ];
 
 interface HeadForm {
   brain: ModelPickerForm;
   counts: boolean;
-  settingsInMenu?: boolean;
   /** On a phone an agent's header keeps its tasks, the call and the ⋯, which holds the rest. */
   menu?: HeaderOpeners;
-  settings?: RefObject<(() => void) | null>;
 }
 
 /**
@@ -362,8 +357,6 @@ function DmHeadLine({
   const form = HEAD_FORMS[step] ?? { brain: "full", counts: false };
   const model = useRef<(() => void) | null>(null);
   const computer = useRef<(() => void) | null>(null);
-  const settings = useRef<(() => void) | null>(null);
-  const settingsInMenu = phone || Boolean(form.settingsInMenu);
   return (
     <div ref={ref} className="ac-actline channel__line">
       {who}
@@ -372,38 +365,16 @@ function DmHeadLine({
           brain: form.brain,
           counts: phone || form.counts,
           ...(phone ? { menu: { model, computer } } : {}),
-          ...(settingsInMenu ? { settings } : {}),
         })}
       </div>
     </div>
   );
 }
 
-function AgentSettingsButton({
-  agentId,
-  name,
-  opener,
-}: {
-  agentId: string;
-  name: string;
-  opener?: RefObject<(() => void) | null> | undefined;
-}) {
-  const { t } = useTranslation();
+/** `Cmd+.` / `Ctrl+.` in an agent's DM: toggles the agent's panel on its Settings tab. */
+function AgentSettingsShortcut({ agentId }: { agentId: string }) {
   const openPanel = useOpenAgentPanel();
-  const open = useRouterState({
-    select: (s) => {
-      const place = agentPanelSearch(s.location.search as Record<string, unknown>);
-      return place.agent === agentId && place.agentTab === "settings";
-    },
-  });
   const toggle = useEffectEvent(() => openPanel?.(agentId, "settings"));
-  useEffect(() => {
-    if (!opener) return;
-    opener.current = () => toggle();
-    return () => {
-      opener.current = null;
-    };
-  }, [opener]);
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (
@@ -424,23 +395,7 @@ function AgentSettingsButton({
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   }, []);
-  if (opener) return null;
-  const label = t("shell.sidebarMenu.agentSettings", { name });
-  const keyLabel = `${modKey()}${isApple() ? "" : "+"}.`;
-  return (
-    <Button
-      size="sm"
-      variant="ghost"
-      iconOnly
-      icon="settings"
-      className="channel__icon"
-      aria-label={label}
-      aria-expanded={open}
-      aria-keyshortcuts="Control+. Meta+."
-      title={`${label} (${keyLabel})`}
-      onClick={() => openPanel?.(agentId, "settings")}
-    />
-  );
+  return null;
 }
 
 /**
