@@ -25166,6 +25166,16 @@
     "addRow": "Ekle",
     "saved": "Erişim kaydedildi."
   },
+  "shownApp": {
+    "tab": "Uygulama",
+    "tabNamed": "Uygulama: {{title}}",
+    "opening": "Açılıyor…",
+    "failed": "Bu uygulama başlamadı. Sohbette ajandan bakmasını isteyin.",
+    "unavailable": "Bu uygulamanın çalıştığı bilgisayar şu anda kullanılamıyor.",
+    "closed": "Bu uygulama kapalı.",
+    "ended": "Bu uygulamayı açamazsınız. Durdurulmuş ya da siz sohbetinde değilsiniz.",
+    "tooOld": "Bu tarayıcı bu uygulamayı gösteremiyor. Tarayıcıyı güncelleyin veya başka birini kullanın."
+  },
   "linkErrors": {
     "signIn": {
       "title": "Bu bağlantıyı açmak için giriş yapın",

@@ -26833,6 +26833,16 @@
     "addRow": "Dodaj",
     "saved": "Zapisano dostęp."
   },
+  "shownApp": {
+    "tab": "Aplikacja",
+    "tabNamed": "Aplikacja: {{title}}",
+    "opening": "Otwieranie…",
+    "failed": "Ta aplikacja się nie uruchomiła. Poproś agenta w rozmowie, żeby to sprawdził.",
+    "unavailable": "Komputer, na którym działa ta aplikacja, jest teraz niedostępny.",
+    "closed": "Ta aplikacja jest zamknięta.",
+    "ended": "Nie możesz otworzyć tej aplikacji. Została zatrzymana albo nie ma cię w jej rozmowie.",
+    "tooOld": "Ta przeglądarka nie może wyświetlić tej aplikacji. Zaktualizuj ją lub użyj innej."
+  },
   "linkErrors": {
     "signIn": {
       "title": "Zaloguj się, aby otworzyć ten link",

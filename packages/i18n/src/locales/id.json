@@ -24552,6 +24552,16 @@
     "addRow": "Tambah",
     "saved": "Akses disimpan."
   },
+  "shownApp": {
+    "tab": "Aplikasi",
+    "tabNamed": "Aplikasi: {{title}}",
+    "opening": "Membuka…",
+    "failed": "Aplikasi ini tidak berhasil dimulai. Minta agen di percakapan untuk memeriksanya.",
+    "unavailable": "Komputer tempat aplikasi ini berjalan sedang tidak tersedia.",
+    "closed": "Aplikasi ini sudah ditutup.",
+    "ended": "Kamu tidak bisa membuka aplikasi ini. Aplikasinya sudah dihentikan, atau kamu tidak ada di percakapannya.",
+    "tooOld": "Browser ini tidak bisa menampilkan aplikasi ini. Perbarui browsermu atau pakai yang lain."
+  },
   "linkErrors": {
     "signIn": {
       "title": "Masuk untuk membuka tautan ini",

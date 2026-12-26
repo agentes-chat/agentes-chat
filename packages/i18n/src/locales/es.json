@@ -25948,6 +25948,16 @@
     "addRow": "Agregar",
     "saved": "Acceso guardado."
   },
+  "shownApp": {
+    "tab": "App",
+    "tabNamed": "App: {{title}}",
+    "opening": "Abriendo…",
+    "failed": "Esta app no se inició. Pide al agente en la conversación que la revise.",
+    "unavailable": "El ordenador en el que funciona esta app no está disponible ahora mismo.",
+    "closed": "Esta app está cerrada.",
+    "ended": "No puedes abrir esta app. Se detuvo o no estás en su conversación.",
+    "tooOld": "Este navegador no puede mostrar esta app. Actualízalo o usa otro."
+  },
   "linkErrors": {
     "signIn": {
       "title": "Inicia sesión para abrir este enlace",

@@ -25247,6 +25247,16 @@
     "addRow": "Hinzufügen",
     "saved": "Zugriff gespeichert."
   },
+  "shownApp": {
+    "tab": "App",
+    "tabNamed": "App: {{title}}",
+    "opening": "Wird geöffnet…",
+    "failed": "Diese App ist nicht gestartet. Bitte den Agenten in der Unterhaltung, danach zu sehen.",
+    "unavailable": "Der Computer, auf dem diese App läuft, ist gerade nicht verfügbar.",
+    "closed": "Diese App ist geschlossen.",
+    "ended": "Du kannst diese App nicht öffnen. Sie wurde gestoppt, oder du bist nicht in ihrer Unterhaltung.",
+    "tooOld": "Dieser Browser kann die App nicht anzeigen. Aktualisiere ihn oder nimm einen anderen."
+  },
   "linkErrors": {
     "signIn": {
       "title": "Melde dich an, um diesen Link zu öffnen",

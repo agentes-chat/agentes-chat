@@ -26097,6 +26097,16 @@
     "addRow": "Ajouter",
     "saved": "Accès enregistré."
   },
+  "shownApp": {
+    "tab": "App",
+    "tabNamed": "App : {{title}}",
+    "opening": "Ouverture…",
+    "failed": "Cette app n'a pas démarré. Demandez à l'agent d'y jeter un œil dans la conversation.",
+    "unavailable": "L'ordinateur sur lequel tourne cette app n'est pas disponible pour le moment.",
+    "closed": "Cette app est fermée.",
+    "ended": "Vous ne pouvez pas ouvrir cette app. Elle a été arrêtée, ou vous ne faites pas partie de sa conversation.",
+    "tooOld": "Ce navigateur ne peut pas afficher cette app. Mettez-le à jour ou utilisez-en un autre."
+  },
   "linkErrors": {
     "signIn": {
       "title": "Connectez-vous pour ouvrir ce lien",

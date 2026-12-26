@@ -61427,6 +61427,30 @@
   "share.saved": {
     "value": "Access saved."
   },
+  "shownApp.tab": {
+    "value": "App"
+  },
+  "shownApp.tabNamed": {
+    "value": "App: {{title}}"
+  },
+  "shownApp.opening": {
+    "value": "Opening…"
+  },
+  "shownApp.failed": {
+    "value": "This app didn't start. Ask the agent in the conversation to look at it."
+  },
+  "shownApp.unavailable": {
+    "value": "The computer this app runs on isn't available right now."
+  },
+  "shownApp.closed": {
+    "value": "This app is closed."
+  },
+  "shownApp.ended": {
+    "value": "You can't open this app. It was stopped, or you aren't in its conversation."
+  },
+  "shownApp.tooOld": {
+    "value": "This browser can't show this app. Update it or use another one."
+  },
   "linkErrors.signIn.title": {
     "value": "Sign in to open this link"
   },
