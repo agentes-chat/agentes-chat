@@ -134,3 +134,43 @@ test("the managed computer's guard socket answers SOCKS reply 5 when the chosen 
   expect(reply).toBe(5);
   expect(lent).toBe(0);
 });
+
+test("runner routes only matching hosts and ports, with no direct fallback on proxy failure", async () => {
+  const { normalizeStored } = await import("../../runner/config");
+  const { proxyForDestination } = await import("../../runner/destination-proxy");
+  const seen: string[] = [];
+  const port = await chosenProxy(seen);
+  const url = `http://127.0.0.1:${port}`;
+  const config = (routes: unknown) => normalizeStored({ destinationProxies: routes }).destinationProxies;
+  for (const invalid of [
+    { "*.example.com:443": url },
+    { "git.example.com:443": "bad" },
+    { "git.example.com:443": "http://user:password@example.com" },
+    { "git.example.com:0": url },
+  ])
+    expect(() => config(invalid)).toThrow();
+  let routes = config({ "git.example.com:443": url });
+  expect(proxyForDestination(routes, { host: "GIT.EXAMPLE.COM.", port: 443 })?.port).toBe(port);
+  let direct = 0;
+  const local = await startEgressProxy({
+    home: home(),
+    dial: async () => {
+      throw Error("unexpected lending");
+    },
+    lent: () => false,
+    upstream: (target) => proxyForDestination(routes, target),
+    resolve: async () => {
+      direct++;
+      return [];
+    },
+  });
+  cleanup.push(() => local.close());
+  expect((await through(local.port, "git.example.com:443")).echo).toBe("hi there");
+  expect((await through(local.port, "git.example.com:8443")).echo).toBe("");
+  expect((await through(local.port, "other.git.example.com:443")).echo).toBe("");
+  expect(seen).toEqual(["git.example.com:443"]);
+  expect(direct).toBe(2);
+  routes = config({ "git.example.com:443": "http://127.0.0.1:1" });
+  expect((await through(local.port, "git.example.com:443")).status).toContain("502");
+  expect(direct).toBe(2);
+});
