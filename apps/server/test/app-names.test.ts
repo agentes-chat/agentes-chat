@@ -221,6 +221,7 @@ describe("on real sockets", () => {
   let w: Awaited<ReturnType<typeof appWorld>>;
   const closers: (() => unknown)[] = [];
   let appLookMs = 300;
+  let load: string | null = null;
   const FORM_MS = 2500;
 
   beforeEach(async () => {
@@ -231,6 +232,7 @@ describe("on real sockets", () => {
         CONTENT_REPORT_EMAIL: "abuse@example.com",
       },
       appLookMs,
+      overloaded: () => load,
       appFormMs: FORM_MS,
     });
     server = listen(t);
@@ -238,6 +240,7 @@ describe("on real sockets", () => {
   });
   afterEach(async () => {
     setShownApps(null);
+    load = null;
     for (const close of closers.splice(0)) close();
     await Promise.race([server.stop(true), Bun.sleep(500)]);
     await t.close();
@@ -814,6 +817,28 @@ describe("on real sockets", () => {
       expect(await (await ask(FRAMED, "POST")).text()).toContain(serverText("en", "common.tooMany"));
       expect(await count(() => seen(app, cookie))).toBe(60);
     }, 60_000);
+
+    test("an overloaded server turns apps' requests and WebSockets away, but not our page's two calls", async () => {
+      const { port, heard } = program();
+      const app = await w.show(port);
+      const cookie = await letIn(w.owner, app);
+      const origin = `https://${hostOf(app)}`;
+      const socket = { origin, cookie, connection: "Upgrade", upgrade: "websocket", "sec-websocket-version": "13" };
+      const ask = (headers: Record<string, string>, path = "/") =>
+        at(hostOf(app), path, { headers: { cookie, ...headers } }).then((answer) => answer.status);
+      const dial = () => ask({ ...socket, "sec-websocket-key": "dGhlIHNhbXBsZSBub25jZQ==" }, "/ws");
+      const ticket = after(await door(w.owner, app));
+      load = "event_loop";
+      expect([await ask(OWN), await ask(FRAMED), await dial()]).toEqual([503, 503, 503]);
+      expect(await (await seen(app, cookie)).json()).toMatchObject({ state: "ready" });
+      expect((await enter(app, ticket)).status).toBe(200);
+      expect(heard).toHaveLength(0);
+      // Too many sockets turn new ones away only.
+      load = "sockets";
+      expect([await ask(OWN), await dial()]).toEqual([200, 503]);
+      load = null;
+      expect(await ask(OWN)).toBe(200);
+    });
 
     test("a connection's usual idle timeout is back once the app's answer ended, however it ended", async () => {
       const { port, stop } = program((_, url) =>

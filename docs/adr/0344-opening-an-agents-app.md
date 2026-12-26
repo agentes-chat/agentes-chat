@@ -50,7 +50,8 @@ of that by name: two names under one domain are one site to them unless the doma
    same person can send requests here with their cookie, and this is what refuses them, whether the domain is on the
    public suffix list or not. A `GET` that says nothing of where it comes from passes by a `Referer` of the app's own:
    Safari sends no `Sec-Fetch-*` for a `download` link. Then no service worker, whose script would outlive the app in
-   the browser. Then the cookie, once: two of the name mean somebody else wrote one. Then the limits, and the computer.
+   the browser. Then, while the server is overloaded, a 503, as chat's reads and new sockets get. Then the cookie, once,
+   in the one spelling the server wrote: two of the name mean somebody else wrote one. Then the limits, and the computer.
    Up to the cookie nothing is read from the database, and nothing is counted: any page can send requests here, and a
    count they used up would shut out everyone behind the same address. Two calls of ours are let past the lock, `enter`
    and `seen`, only with our page's `Origin`.

@@ -309,6 +309,7 @@ export async function createTestServer(
     road: engine.appRoad,
     apps: engine.shownApps,
     log,
+    overloaded: options.overloaded,
     lookMs: options.appLookMs,
     formMs: options.appFormMs,
   });

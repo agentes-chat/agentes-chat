@@ -920,6 +920,7 @@ async function boot(
     road: engine.appRoad,
     apps: engine.shownApps,
     log,
+    overloaded,
   });
   const realtime = createRealtime({
     db: database.db,

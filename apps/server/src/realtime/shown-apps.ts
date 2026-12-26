@@ -174,6 +174,8 @@ export function createAppNames(deps: {
   road: Pick<AppRoad, "fetch" | "socket" | "reaches">;
   apps: Pick<ShownApps, "inFront">;
   log: Pick<Logger, "warn">;
+  /** Why this process is overloaded now (`watchLoad`), or null: apps' requests and WebSockets are turned away meanwhile. */
+  overloaded?: () => string | null;
   /** Tests. */
   lookMs?: number;
   formMs?: number;
@@ -518,6 +520,9 @@ export function createAppNames(deps: {
       return ours(plain(403, "Refused"));
     if (headers.get("service-worker") === "script" || headers.get("sec-fetch-dest") === "serviceworker")
       return ours(plain(404));
+    // As chat's own: a full socket count turns new sockets away only.
+    const why = deps.overloaded?.();
+    if (why && (socket || why !== "sockets")) return unanswered(req, "shownApp.unavailable");
     const visit = visitOf(headers, name);
     const app = visit ? await appOf(visit) : "signed_out";
     if (!visit || app === "signed_out") return ours(plain(401, "Open this app from its link"));
