@@ -41,7 +41,7 @@ import { warmHaptics } from "@/lib/app-perf";
 import { hydrateSavedChat } from "@/lib/snapshot";
 import { useSounds } from "@/lib/sounds";
 import { useOrg, useOrgGate } from "@/providers/org";
-import { useRouteSheetOptions } from "@/ui/Sheet";
+import { routeSheetListeners, useRouteSheetOptions } from "@/ui/Sheet";
 import { useToast } from "@/ui/Toast";
 import { useTheme } from "@/ui/theme";
 
@@ -235,7 +235,7 @@ function AppSheets() {
   );
   const { auto, full } = o;
   return (
-    <Sheet screenOptions={auto}>
+    <Sheet screenOptions={auto} screenListeners={routeSheetListeners}>
       <Sheet.Screen name="(main)" />
       {/* Two agents' conversation, read only, over the one it was asked from (the web's dialog). */}
       <Sheet.Screen name="consultation/[id]" options={full} />
