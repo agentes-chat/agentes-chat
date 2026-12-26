@@ -29618,6 +29618,12 @@
       "none": "Aún no hay herramientas para agentes",
       "pageOnly": "Solo para su página",
       "ask": "Puedes dejar de ofrecer una herramienta. Para ofrecer una, pídelo a alguien que gestione apps.",
+      "skills": {
+        "unread": "Ningún agente tiene esta app, así que ninguno lee sus habilidades.",
+        "noTools": "Vienen con una herramienta, y la app no tiene ninguna para agentes.",
+        "offer": "Ofrece antes una de sus herramientas.",
+        "give": "Quien gestiona un agente le da la app, en la página del agente."
+      },
       "kind": {
         "read": "Solo lee",
         "internal": "Cambia los datos de la propia app",

@@ -36,6 +36,10 @@ const Tools = z
     pageOnly: z
       .array(z.object({ tool: z.string(), title: z.string() }))
       .openapi({ description: "The ones the app keeps for its own page." }),
+    skillsUnread: z.enum(["no_tools", "not_offered", "not_given"]).nullable().openapi({
+      description:
+        "Why no agent is told of the App skills of its live Version: it has no tool for agents, none is offered, or no agent was given one. Null: an agent has the app, or it has no App skill.",
+    }),
   })
   .openapi("WorkspaceAppTools");
 

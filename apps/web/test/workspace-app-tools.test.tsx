@@ -71,6 +71,38 @@ describe("the tools of an app made here (ADR 0409)", () => {
     expect(screen().queryByText(said)).toBeNull();
   });
 
+  test("App skills that no agent reads are told of, with the way to an agent, until one has the app", async () => {
+    const none = /Nenhum agente tem este app, então nenhum lê as Skills dele/;
+    const [list, ...rest] = fakeAppTools().tools.map((tool) => ({ ...tool, offered: false }));
+    const { state, router } = await open(
+      fakeAppTools({ skills: true, tools: [list as ReturnType<typeof fakeAppTool>, ...rest] }),
+    );
+    expect(screen().getByText(none).textContent).toContain("Ofereça antes uma das ferramentas dele");
+    expect(screen().queryByRole("combobox", { name: "Escolha um agente" })).toBeNull();
+    await flip("List the orders");
+    expect(screen().getByText(none).textContent).toContain("Quem gerencia um agente dá o app a ele");
+    await act(async () => fireEvent.click(screen().getByRole("combobox", { name: "Escolha um agente" })));
+    await act(async () => fireEvent.click(screen().getByRole("option", { name: /Ada/ })));
+    await settle(6);
+    expect(router.history.location.href).toBe(`/org/${ORG_ID}/agents/${ADA_ID}?tab=access`);
+
+    cleanup();
+    const given = state.appTools?.[0]?.tools.map((tool, n) =>
+      n === 0 ? { ...tool, agents: { count: 1, ids: [ADA_ID] } } : tool,
+    );
+    await open(fakeAppTools({ skills: true, tools: given }));
+    expect(screen().queryByText(none)).toBeNull();
+  });
+
+  test("whoever manages no agent reads who gives it, and is offered none to pick", async () => {
+    const { agents } = seedState();
+    await open(fakeAppTools({ skills: true, manages: false }), TOOLS, {
+      agents: agents.map((agent) => ({ ...agent, canManage: false })),
+    });
+    expect(screen().getByText(/Quem gerencia um agente dá o app a ele/)).toBeTruthy();
+    expect(screen().queryByRole("combobox", { name: "Escolha um agente" })).toBeNull();
+  });
+
   test("a workspace with no app says nothing of them", async () => {
     await open(null, LIST);
     expect(screen().queryByRole("heading", { name: "Feitos neste workspace" })).toBeNull();

@@ -29768,6 +29768,12 @@
       "none": "Pas encore d'outils pour les agents",
       "pageOnly": "Seulement pour sa page",
       "ask": "Vous pouvez cesser de proposer un outil. Pour en proposer un, demandez à une personne qui gère les apps.",
+      "skills": {
+        "unread": "Aucun agent n'a cette app, donc aucun ne lit ses compétences.",
+        "noTools": "Elles viennent avec un outil, et l'app n'en a aucun pour les agents.",
+        "offer": "Proposez d'abord un de ses outils.",
+        "give": "La personne qui gère un agent lui donne l'app, sur la page de l'agent."
+      },
       "kind": {
         "read": "Lecture seule",
         "internal": "Modifie les données de l'app",

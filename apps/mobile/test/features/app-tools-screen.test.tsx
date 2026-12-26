@@ -50,6 +50,21 @@ describe("the tools of an app made here, on the phone (ADR 0409)", () => {
     expect(words()).toContain("Agents act without asking you first");
   });
 
+  test("App skills that no agent reads are told of, with the way to an agent, until one has the app", async () => {
+    const none = "No agent has this app, so none reads its App skills.";
+    await open(fakeAppTools({ skills: true }));
+    expect(words()).toContain(`${none} Whoever manages an agent gives it the app, on the agent's page.`);
+    await press("Pick an agent");
+    await press(/^Ada/);
+    expect(phone.opened).toEqual([{ pathname: "/agent-view/[id]", params: { id: ADA_ID, v: "access" } }]);
+    await open(fakeAppTools({ skills: true, tools: [], pageOnly: [] }));
+    expect(words()).toContain(`${none} They come with a tool, and it has none for agents.`);
+    expect(controls()).not.toContain("Pick an agent");
+    const given = fakeAppTool({ offered: true, agents: { count: 1, ids: [ADA_ID] } });
+    await open(fakeAppTools({ skills: true, tools: [given] }));
+    expect(words()).not.toContain(none);
+  });
+
   test("the list says how each app stands, and a long one is searched by name", async () => {
     const made = (id: string, name: string, listed: FakeAppTools["listed"] = {}) =>
       fakeAppTools({ app: { id, handle: id, name }, listed });

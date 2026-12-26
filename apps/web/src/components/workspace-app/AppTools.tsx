@@ -5,13 +5,20 @@ import {
   useWorkspaceAppTools,
   type WorkspaceAppTool,
   type WorkspaceAppToolDecision,
+  type WorkspaceAppTools,
 } from "@agenteschat/client";
 import { errorText } from "@agenteschat/client/lib/errors";
-import { appToolChoices, appToolKindWords, asksNobodyLine } from "@agenteschat/client/lib/workspace-app-tools";
+import {
+  appToolChoices,
+  appToolKindWords,
+  asksNobodyLine,
+  skillsUnreadNote,
+} from "@agenteschat/client/lib/workspace-app-tools";
 import {
   Card,
   Disclosure,
   EmptyState,
+  SearchSelect,
   Section,
   Select,
   SettingNote,
@@ -19,7 +26,7 @@ import {
   SettingRows,
   Switch,
 } from "@agenteschat/ui";
-import { Link } from "@tanstack/react-router";
+import { Link, useNavigate } from "@tanstack/react-router";
 import { useTranslation } from "react-i18next";
 import { AgentAvatar } from "@/components/AgentAvatar";
 import { ErrorState, LoadingList } from "@/components/Loading";
@@ -63,6 +70,7 @@ export function AppTools({ orgId, app, archived }: { orgId: string; app: string;
         ) : (
           <EmptyState size="inline" title={t("workspaceApps.tools.none")} />
         )}
+        <SkillsUnread orgId={orgId} tools={data} />
         {alone && (
           <SettingNote icon="info" live>
             {alone}
@@ -84,6 +92,48 @@ export function AppTools({ orgId, app, archived }: { orgId: string; app: string;
         </Section>
       )}
     </>
+  );
+}
+
+/** That no agent reads the App skills it brings, with the agents I may give it to: picking one opens its access. */
+function SkillsUnread({ orgId, tools }: { orgId: string; tools: WorkspaceAppTools }) {
+  const { t } = useTranslation();
+  const navigate = useNavigate();
+  const note = skillsUnreadNote(t, tools, useAgents(orgId).data ?? []);
+  if (!note) return null;
+  const pick = t("workspaceApps.reach.pickAgent");
+  const search = t("agentPicker.search");
+  return (
+    <SettingNote
+      icon="info"
+      live
+      action={
+        note.agents.length > 0 && (
+          <SearchSelect
+            size="sm"
+            aria-label={pick}
+            value={null}
+            placeholder={pick}
+            labels={{ search, searchPlaceholder: search, list: pick }}
+            options={note.agents.map(({ id, name, handle }) => ({
+              value: id,
+              label: name,
+              leading: <AgentAvatar agentId={id} name={name} size="xs" />,
+              description: `@${handle}`,
+            }))}
+            onValueChange={(agentId) =>
+              void navigate({
+                to: "/org/$orgId/agents/$agentId",
+                params: { orgId, agentId },
+                search: { tab: "access" },
+              })
+            }
+          />
+        )
+      }
+    >
+      {note.line}
+    </SettingNote>
   );
 }
 

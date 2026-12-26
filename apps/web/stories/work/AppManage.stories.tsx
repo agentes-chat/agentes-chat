@@ -514,6 +514,18 @@ export const ToolsNeverAsking = at({
   app: { tools: TOOLS.map((tool) => ({ ...tool, offered: true })) },
   more: { approvalsLevel: "never" },
 });
+/** Nobody gave an agent the app yet, so none reads its App skills: whom to give it to is picked beside the line. */
+export const ToolsSkillsUnread = at({
+  tab: "tools",
+  app: { tools: TOOLS.map((tool) => ({ ...tool, agents: { count: 0, ids: [] } })), skills: true },
+  play: shows(".ac-setnote-line button"),
+});
+/** The same with no tool offered yet, and in an app that has none for agents. */
+export const ToolsSkillsNotOffered = at({
+  tab: "tools",
+  app: { tools: TOOLS.map((tool) => ({ ...tool, offered: false, agents: { count: 0, ids: [] } })), skills: true },
+});
+export const ToolsSkillsAlone = at({ tab: "tools", app: { tools: [], skills: true } });
 /** The same for the app's owner, who reads what someone else decides and may only take a tool back. */
 export const ToolsToRead = at({ tab: "tools", app: { tools: TOOLS, manages: false } });
 /** Long titles in the app's own words, and tools that have no title but their name. */

@@ -21,7 +21,10 @@
   `components/workspace-app/AppTools.tsx` and phone `features/workspace-apps/AppTools.tsx`, the
   Tools tab of the app's manage page (ADR 0401 §5). The second layer is set on the agent, by whoever manages it. The first layer is also a piece of
   the app's request (`reach.ts`, ADR 0401), which a new Version asks again for a tool it adds or widens
-  (`askForNewTools` in `requests.ts`). Of §2 to §4 these are not written yet: a Version's page and the builder told of App skills with no grant. Notifications (§11) are
+  (`askForNewTools` in `requests.ts`). That no agent is told of an app's skills
+  yet is one rule, `skillsUnread` in `offers.ts`: its builder reads it in the answers of `tools.ts`, and a person on the
+  Tools tab (`skillsUnreadNote` in `packages/client/src/lib/workspace-app-tools.ts`). Of §2 to §4 what agents are told
+  on a Version's page is not written yet. Notifications (§11) are
   `packages/engine/src/workspace-apps/notices/`: `ask.ts` keeps what an app raises and resolves (table
   `workspace_app_notices`, by a digest of the app's key) with its receipt in a Step, `deliver.ts` makes the inboxes say so
   in a job, holds the day's two counts and settles them as an app or its audience changes, `push.ts` gives one push a
@@ -230,6 +233,10 @@ directly. The promise has to be made when the Reach is approved.
   workspace's skills use (ADR 0020).
 - **Who is told.** An agent that was given at least one of the app's tools, and the builder in a run where it may
   call the app's tools with no grant (ADR 0401). Taking the app's tools away takes its App skills away.
+- **While no agent is told, people are.** A skill nobody reads looks the same as one that is read, so while the live
+  Version has App skills and no agent has a tool of the app, whoever builds it reads so in the answers of the building
+  tools and of `read_app`, and a person on the Tools tab, each with whose move it is: the app has no tool for agents,
+  none is offered, or none was given. One agent that has the app ends it. An archived or deleted agent doesn't count.
 - **How.** They are listed with the agent's other skills under the app's name, as `<handle>/<name>`, and loaded with
   the existing `load_skill` and `read_skill_file`. There is no new tool.
 - **Listed only when the app's tools are loaded for the run.** Otherwise the app's line says how many skills it has,

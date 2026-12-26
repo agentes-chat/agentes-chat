@@ -429,6 +429,8 @@ export interface WorkspaceAppTools {
   tools: WorkspaceAppTool[];
   /** The ones the app keeps for its own page. */
   pageOnly: { tool: string; title: string }[];
+  /** Why no agent is told of its App skills. Null: an agent has the app, or it has none. */
+  skillsUnread: "no_tools" | "not_offered" | "not_given" | null;
 }
 /** `kind`: what the tool did when I looked. `approval` left out: as it stands. */
 export interface WorkspaceAppToolDecision {

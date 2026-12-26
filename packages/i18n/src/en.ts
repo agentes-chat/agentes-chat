@@ -31752,6 +31752,14 @@ export const en = {
       pageOnly: "Only for its page",
       /** Under the list, for the app's owner, who may only take a tool back. */
       ask: "You can stop offering a tool. To offer one, ask someone who manages apps.",
+      /** While no agent is told of the App skills it brings: what is so, then one line of what to do about it. */
+      skills: {
+        unread: "No agent has this app, so none reads its App skills.",
+        /** All its tools are for its own page. */
+        noTools: "They come with a tool, and it has none for agents.",
+        offer: "Offer one of its tools first.",
+        give: "Whoever manages an agent gives it the app, on the agent's page.",
+      },
       /** What a tool may do. */
       kind: {
         read: "Only reads",
