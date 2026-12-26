@@ -14,7 +14,7 @@ set -euo pipefail
 out=${1:?usage: gst-plugins.sh <new folder>}
 from=/usr/lib/$(uname -m)-linux-gnu/gstreamer-1.0
 mkdir -p "$out"
-for name in aom app audioconvert audiofx audiomixer audioparsers audiorate audioresample audiotestsrc autodetect \
+for name in alsa aom app audioconvert audiofx audiomixer audioparsers audiorate audioresample audiotestsrc autodetect \
   coreelements debugutilsbad deinterlace encoding gio id3demux id3tag interleave isomp4 jpeg level libav matroska \
   mpg123 multifile ogg opengl openh264 opus opusparse playback png pulseaudio replaygain subparse theora transcode \
   typefindfunctions videoconvert videofilter videoparsersbad videorate videoscale volume vorbis vpx wavenc wavparse; do
@@ -22,7 +22,7 @@ for name in aom app audioconvert audiofx audiomixer audioparsers audiorate audio
   cp -L "$from/libgst$name.so" "$out/"
 done
 licenses=$(dirname "${BASH_SOURCE[0]}")/../src-tauri/licenses/gstreamer
-for package in plugins-base plugins-good plugins-bad libav pulseaudio gl; do
+for package in plugins-base plugins-good plugins-bad libav alsa pulseaudio gl; do
   cp -L "/usr/share/doc/gstreamer1.0-$package/copyright" "$licenses/gstreamer1.0-$package.txt"
 done
 for so in "$out"/*.so; do

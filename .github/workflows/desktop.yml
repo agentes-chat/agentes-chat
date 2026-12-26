@@ -734,7 +734,7 @@ jobs:
           # What plays voice messages and clips: the AppImage carries it (scripts/gst-plugins.sh). Without it the page's
           # process ends at the first one on screen.
           sudo apt-get install -y -qq gstreamer1.0-plugins-base gstreamer1.0-plugins-good gstreamer1.0-plugins-bad \
-            gstreamer1.0-libav gstreamer1.0-pulseaudio gstreamer1.0-gl
+            gstreamer1.0-libav gstreamer1.0-alsa gstreamer1.0-pulseaudio gstreamer1.0-gl
           bash apps/desktop/scripts/gst-plugins.sh "$RUNNER_TEMP/gst-plugins"
 
       - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0

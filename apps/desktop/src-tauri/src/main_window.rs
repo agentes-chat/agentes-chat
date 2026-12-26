@@ -562,7 +562,7 @@ fn build(app: &AppHandle, page: Option<Url>, opens: Opens) -> Result<(), String>
             seen = cfg!(target_os = "windows"),
             window_buttons = crate::title_bar::OWN_BAR,
             sound = cfg!(target_os = "linux"),
-            // The AppImage's Web Audio holds the page for about 4 s each time it wakes. The pages that know `sound`
+            // The AppImage's Web Audio holds the page for up to 4 s each time it wakes. The pages that know `sound`
             // don't use it; an older server's would, and without it they are quiet.
             web_audio = if std::env::var_os("APPIMAGE").is_some() { "delete window.AudioContext;\n" } else { "" },
         ))

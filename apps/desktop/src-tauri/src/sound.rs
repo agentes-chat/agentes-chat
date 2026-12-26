@@ -1,5 +1,5 @@
 //! The site's sounds and a call's ring on Linux (`this_mac` `sound`), played by the system's own player and never by
-//! WebKitGTK's Web Audio: Ubuntu 22.04's holds the page for about 4 s each time it wakes, and no sound of the app's may
+//! WebKitGTK's Web Audio: Ubuntu 22.04's holds the page for up to 4 s each time it wakes, and no sound of the app's may
 //! depend on the media plugins the page has. The page draws the samples (packages/ui sfx) and sends them as they are;
 //! the file around them is made here, so a player only ever reads a header of ours.
 
