@@ -64,7 +64,6 @@ const OWN_GROUND: ReadonlySet<string> = new Set([
   "table",
   "block/[id]",
   "file/[id]",
-  "document/[id]",
   "spreadsheet/[id]",
   "slides/[id]",
   "slides-show/[id]",
