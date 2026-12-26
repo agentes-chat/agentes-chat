@@ -1501,6 +1501,14 @@ standIn("react-native-reanimated", () => ({
   withTiming: ends,
   withSpring: ends,
   withDecay: () => 0,
+  // One of the app's own (`withScroll`): run through at once, from where the value it is given to stands.
+  defineAnimation: (_start: unknown, make: () => Any) => (value: unknown) => {
+    const moving = make();
+    moving.onStart(moving, value, 0);
+    for (let now = 0; !moving.onFrame(moving, now) && now < 60_000; now += 16);
+    moving.callback?.(true);
+    return moving.current;
+  },
   withDelay: (_ms: number, to: unknown) => to,
   withSequence: (...to: unknown[]) => to.at(-1),
   withRepeat: (to: unknown) => to,
