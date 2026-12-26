@@ -97,10 +97,11 @@ export function splitBlock(doc: Y.Doc, id: string, { start, end }: Caret): Place
   }
   return doc.transact(() => {
     const tail = runsSlice(runsOf(words), end, length);
-    deleteRange(words, start, length);
     // A heading broken in two is two headings.
     const next = block.type === "heading" && tail.length > 0 ? { ...block, runs: tail } : goesOn(block, tail);
+    // It goes in before anything goes: a document with no room for it keeps every word it had.
     const [made] = insertBlocks(doc, [next], { after: id }, LOCAL);
+    deleteRange(words, start, length);
     return made ? placeAt(made, 0) : null;
   }, LOCAL);
 }
@@ -193,8 +194,8 @@ function typeCode(doc: Y.Doc, id: string, words: Y.XmlElement, diff: TextDiff): 
     return null;
   }
   return doc.transact(() => {
-    deleteRange(words, code.length - 2, code.length);
     const [made] = insertBlocks(doc, [{ type: "paragraph", runs: [] }], { after: id }, LOCAL);
+    deleteRange(words, code.length - 2, code.length);
     return made ? placeAt(made, 0) : null;
   }, LOCAL);
 }
@@ -212,23 +213,22 @@ const spaces = (text: string, end: RegExp): DocRun[] => (end.exec(text) ?? []).m
 /**
  * Several lines pasted at a place of a block's words. Lists, headings, quotes and tables written as Markdown come in as
  * blocks of their own, as on the web; words are a block for each line, the first and the last joining the words around
- * them (in a list, each an item).
+ * them (in a list, each an item). They go in before anything goes, as a new block does (`splitBlock`).
  */
 function paste(doc: Y.Doc, id: string, words: Y.XmlElement, { at, remove }: TextDiff, text: string): Place | null {
   const block = readBlock(doc, id);
   if (!block) return null;
   const blocks = read(text);
   const lines = blocks.every(isWords) ? text.split(BREAKS).map(lineRuns) : null;
-  deleteRange(words, at, at + remove);
   const length = plainOf(words).length;
-  const tail = runsSlice(runsOf(words), at, length);
-  deleteRange(words, at, length);
+  const tail = runsSlice(runsOf(words), at + remove, length);
   if (lines) {
     const [first = [], ...rest] = lines;
     const last = [...(rest.pop() ?? []), ...spaces(text, /[^\S\r\n]+$/)];
-    appendRuns(words, [...spaces(text, /^[^\S\r\n]+/), ...first]);
     const next = [...rest, [...last, ...tail]].map((runs) => goesOn(block, runs));
     const made = insertBlocks(doc, next, { after: id }, LOCAL).at(-1);
+    deleteRange(words, at, length);
+    appendRuns(words, [...spaces(text, /^[^\S\r\n]+/), ...first]);
     return made
       ? placeAt(
           made,
@@ -238,6 +238,7 @@ function paste(doc: Y.Doc, id: string, words: Y.XmlElement, { at, remove }: Text
   }
   const after: DocBlock[] = tail.length > 0 ? [{ type: "paragraph", runs: tail }] : [];
   const made = insertBlocks(doc, [...blocks, ...after], { after: id }, LOCAL);
+  deleteRange(words, at, length);
   // They take the place of the empty line they were pasted on.
   if (at === 0 && block.type === "paragraph") deleteBlocks(doc, id, undefined, LOCAL);
   const last = made[blocks.length - 1];

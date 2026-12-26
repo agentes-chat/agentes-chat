@@ -146,19 +146,41 @@ export interface TextDiff {
   insert: string;
 }
 
+/** Whether a place is inside a letter written as two (an emoji), which are only ever one: Yjs loses both when parted. */
+const parts = (text: string, at: number) => /^[\ud800-\udbff][\udc00-\udfff]$/.test(text.slice(at - 1, at + 1));
+
 /** The smallest change from one text to the next (what they share at both ends stays); null when they are equal. */
 export function textDiff(before: string, after: string): TextDiff | null {
   if (before === after) return null;
   let prefix = 0;
   const shortest = Math.min(before.length, after.length);
   while (prefix < shortest && before.charCodeAt(prefix) === after.charCodeAt(prefix)) prefix++;
+  if (parts(before, prefix) || parts(after, prefix)) prefix--;
   let suffix = 0;
   while (
     suffix < shortest - prefix &&
     before.charCodeAt(before.length - 1 - suffix) === after.charCodeAt(after.length - 1 - suffix)
   )
     suffix++;
+  if (parts(before, before.length - suffix) || parts(after, after.length - suffix)) suffix--;
   return { at: prefix, remove: before.length - prefix - suffix, insert: after.slice(prefix, after.length - suffix) };
+}
+
+/**
+ * What was typed, by the field's text before and after it: at its caret or over what was chosen, whenever that says it.
+ * Words typed before others that begin like them read the same a few letters on, among letters with marks of their own.
+ */
+export function typedDiff(
+  before: string,
+  after: string,
+  { start, end }: { start: number; end: number },
+): TextDiff | null {
+  const grew = after.length - before.length;
+  // Delete takes the letters before the caret.
+  const from = Math.max(0, start === end ? start + Math.min(0, grew) : start);
+  const insert = after.slice(from, end + grew);
+  if (before === after || before.slice(0, from) + insert + before.slice(end) !== after) return textDiff(before, after);
+  return { at: from, remove: end - from, insert };
 }
 
 /** Where a place of the text is after a change made elsewhere (the person's caret under someone else's typing). */
@@ -248,11 +270,17 @@ export function applyDiff(element: Y.XmlElement, diff: TextDiff, marks: Marks): 
 /** Whether every character of a range carries a mark (a range with no words: no). */
 export function rangeHas(element: Y.XmlElement, from: number, to: number, mark: string): boolean {
   let seen = false;
-  for (let pos = from; pos < to; pos++) {
-    const attributes = attributesAt(element, pos);
-    if (!attributes) continue;
-    seen = true;
-    if (!Object.entries(attributes).some(([key, value]) => markName(key) === mark && value != null)) return false;
+  for (const s of segmentsOf(element)) {
+    if (!s.text) continue;
+    let at = s.start;
+    for (const op of (s.node as Y.XmlText).toDelta() as DeltaOp[]) {
+      const end = at + (typeof op.insert === "string" ? op.insert.length : 1);
+      if (end > from && at < to) {
+        seen = true;
+        if (!hasMark(op.attributes ?? {}, mark)) return false;
+      }
+      at = end;
+    }
   }
   return seen;
 }

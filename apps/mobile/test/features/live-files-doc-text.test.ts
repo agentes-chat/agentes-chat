@@ -51,6 +51,16 @@ describe("the field's text and the block's", () => {
     expect(runsSlice(runsOf(element), 4, 10)).toEqual([{ text: "orte", bold: true }, { text: "\n" }, { text: "f" }]);
   });
 
+  test("an emoji typed before one like it, or put in its place, leaves both whole", () => {
+    const { doc, element } = docWith([para([{ text: "😁!" }])]);
+    type(doc, element, "😁!", "😀😁!");
+    expect(plainOf(element)).toBe("😀😁!");
+    type(doc, element, "😀😁!", "😀😀!");
+    expect(plainOf(element)).toBe("😀😀!");
+    type(doc, element, "😀😀!", "😀🈀!");
+    expect(plainOf(element)).toBe("😀🈀!");
+  });
+
   test("the smallest change between two texts, and a caret carried across someone else's", () => {
     expect(textDiff("abc", "abc")).toBeNull();
     expect(textDiff("abc", "abXc")).toEqual({ at: 2, remove: 0, insert: "X" });
