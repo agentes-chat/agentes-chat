@@ -57,6 +57,16 @@ export function cookiesFromApp(lines: readonly string[], sent: string | null): s
 }
 
 /**
+ * What the app kept in this browser goes: its storage, its cache and the cookies the visitor `sent`, all but ours, by
+ * name. Never `"cookies"`, which would end those of every app: a browser counts all their names as one site.
+ */
+export function forgetApp(headers: Headers, sent: string | null) {
+  headers.set("clear-site-data", '"cache", "storage"');
+  for (const name of new Set(cookiesIn(sent).map(([name]) => name)))
+    if (name !== APP_COOKIE) headers.append("set-cookie", `${name}=; Path=/; Secure; Max-Age=0`);
+}
+
+/**
  * What an app's answer never says: who may frame or read it, what would outlive the app in the browser, orders to the
  * web server or the cache in front, and what holds for the connection to the app alone.
  */

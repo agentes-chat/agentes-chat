@@ -57,7 +57,9 @@ of that by name: two names under one domain are one site to them unless the doma
    and `seen`, only with our page's `Origin`.
 5. **Cookies, both ways.** The app's are kept to its own name. One its page can't read is renamed `__Host-app-<name>`,
    which no neighbour can plant, and wins over a plain one. The rest keep their name, `Path` and `SameSite`, since the
-   page's own code changes and deletes them. An app knows one name where the browser holds two, so setting a cookie one
+   page's own code changes and deletes them. What an app kept in a browser goes when our page hears that it ended for this
+   person, and when somebody else of that browser enters: its storage, its cache and its cookies by name. Never
+   `Clear-Site-Data: "cookies"`, which would end those of every app on the site. An app knows one name where the browser holds two, so setting a cookie one
    way ends the other. **None is `Partitioned`**, ours included: while all names are one site, Chrome gives the
    partitioned cookies of all apps together about 10 KB, and past it people are thrown out of the others.
 6. **Headers.** From an app's answer go: who may frame or read it, what outlives it in a browser (`Clear-Site-Data`,

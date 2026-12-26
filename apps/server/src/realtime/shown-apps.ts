@@ -10,7 +10,7 @@ import {
   type ShownApp,
   type ShownApps,
 } from "@agenteschat/engine";
-import { appNameHeaders, cookiesIn, cookiesToApp, headersFromApp } from "../http/app-headers";
+import { appNameHeaders, cookiesIn, cookiesToApp, forgetApp, headersFromApp } from "../http/app-headers";
 import {
   APP_NAME,
   appPage,
@@ -254,8 +254,8 @@ export function createAppNames(deps: {
     timer = null;
   }
 
-  /** Who a request's cookie lets in, or null with none: a browser keeps one, so two mean someone else wrote one. */
-  function visitOf(headers: Headers, name: string): Visit | null {
+  /** The pass in a request's cookie, or null with none: a browser keeps one, so two mean someone else wrote one. */
+  function passIn(headers: Headers, name: string) {
     const cookies = cookiesIn(headers.get("cookie")).filter(([key]) => key === APP_COOKIE);
     const token = cookies.length === 1 ? (cookies[0]?.[1] ?? "") : "";
     const pass = token ? readPass(secret, token, "cookie") : null;
@@ -294,6 +294,9 @@ export function createAppNames(deps: {
       return ours(plain(403, "Refused"));
     const cookie = signPass(secret, { ...ticket, kind: "cookie", until: Date.now() + COOKIE_MS });
     const answer = ours(enteredPage(localeOf(req)));
+    // Someone else of this browser was in before: the app would show this person the other's sign-in in it.
+    const before = passIn(req.headers, name);
+    if (before && before.pass.userId !== ticket.userId) forgetApp(answer.headers, req.headers.get("cookie"));
     answer.headers.append(
       "set-cookie",
       `${APP_COOKIE}=${cookie}; Path=/; Secure; HttpOnly; SameSite=None; Max-Age=${COOKIE_MS / 1000}`,
@@ -303,8 +306,8 @@ export function createAppNames(deps: {
 
   /** `POST /.agentes/seen`, from our page: how the app stands for whoever has it in front of them. */
   async function seen(req: Request, visit: Visit | null) {
-    const answer = (state: string, title?: string, status = 200) =>
-      Response.json(
+    const answer = (state: AppSeen | "out" | "later", title?: string, status = 200) => {
+      const said = Response.json(
         { state, title },
         {
           status,
@@ -316,6 +319,9 @@ export function createAppNames(deps: {
           },
         },
       );
+      if (state === "ended") forgetApp(said.headers, req.headers.get("cookie"));
+      return said;
+    };
     if (!visit || visit.pass.hash !== secretHash(await req.text())) return answer("out");
     const { appId, userId } = visit.pass;
     // Apart from the app's own requests: one that asks for a lot would shut out the call that keeps it open.

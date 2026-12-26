@@ -573,7 +573,42 @@ describe("on real sockets", () => {
       expect((await seen(app, cookie, "her-browser", `https://${hostOf(app)}`)).status).toBe(403);
       await endApp({ db: t.db }, app, "stopped_by_person");
       await Bun.sleep(350);
-      expect(await (await seen(app, cookie)).json()).toEqual({ state: "ended" });
+      const last = await seen(app, `${cookie}; __Host-app-sid=ana; theme=dark`);
+      expect(await last.json()).toEqual({ state: "ended" });
+      // What it kept in this browser goes with it, never by "cookies", which would reach the other apps.
+      expect(last.headers.get("clear-site-data")).toBe('"cache", "storage"');
+      expect(last.headers.getSetCookie()).toEqual([
+        "__Host-app-sid=; Path=/; Secure; Max-Age=0",
+        "theme=; Path=/; Secure; Max-Age=0",
+      ]);
+      expect(answer.headers.get("clear-site-data")).toBeNull();
+    });
+
+    test("the next person of a browser finds nothing the app kept for the one before", async () => {
+      const app = await w.show(program().port);
+      const kept = `${await letIn(w.owner, app)}; __Host-app-sid=ana`;
+      const again = async (person: Browser) => {
+        const body = new URLSearchParams({ ticket: after(await door(person, app)), secret: "her-browser" });
+        const headers = { origin: PAGE, cookie: kept };
+        const answer = await at(hostOf(app), "/.agentes/enter", { method: "POST", headers, body });
+        expect(answer.status).toBe(200);
+        return [answer.headers.get("clear-site-data"), answer.headers.getSetCookie().map((c) => c.split("=")[0])];
+      };
+      expect(await again(w.owner)).toEqual([null, [APP_COOKIE]]);
+      expect(await again(await member())).toEqual(['"cache", "storage"', ["__Host-app-sid", APP_COOKIE]]);
+    });
+
+    test("calls of `seen` that come together share one answer", async () => {
+      const app = await w.show(program().port);
+      const cookie = await letIn(w.owner, app);
+      const asked = spyOn(t.engine.shownApps, "inFront");
+      const answers = await Promise.all(Array.from({ length: 20 }, () => seen(app, cookie)));
+      expect(new Set(await Promise.all(answers.map((a) => a.text()))).size).toBe(1);
+      expect(asked.mock.calls.length).toBeLessThan(20);
+      const before = asked.mock.calls.length;
+      await seen(app, cookie);
+      expect(asked.mock.calls.length).toBe(before + 1);
+      asked.mockRestore();
     });
   });
 
