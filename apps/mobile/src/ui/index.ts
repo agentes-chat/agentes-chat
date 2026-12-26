@@ -37,7 +37,7 @@ export { STRIP_GAP, stripStops } from "./card-strip";
 export { confirmAction } from "./confirm";
 export { DECISION_CLEAR, DECISION_STAYS, DecisionRow, useDecisionMade } from "./Decision";
 export { DiffView } from "./DiffView";
-export { Dock, type DockShape } from "./Dock";
+export { Dock, type DockShape, useDockRoom } from "./Dock";
 export { DecisionEdges, DecisionKeys, DecisionMade, type DecisionOutcome } from "./decision-context";
 export { DOCK, dockRoom } from "./dock-shape";
 export { EmptyState, type EmptyStateProps } from "./EmptyState";

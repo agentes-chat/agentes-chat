@@ -16,6 +16,8 @@ export const DOCK = {
   keys: { side: 8, gap: 8 },
   /** Its ends are round until it is this tall twice over, then only its corners are. */
   corner: 27,
+  /** Between it and what a page keeps clear of it. */
+  air: 16,
 } as const;
 
 /** With no inset under it (an iPhone with a button, a phone whose system bar is hidden). */
@@ -30,7 +32,7 @@ export const footOver = (os: OS, inset: number): number =>
   inset <= 0 ? LEAST_FOOT : os === "ios" ? Math.max(LEAST_FOOT, inset - 8) : inset + 4;
 
 /** The room a page keeps at its end, so its last line rests clear of the glass. */
-export const dockRoom = (os: OS, inset: number): number => footOver(os, inset) + DOCK.height + 16;
+export const dockRoom = (os: OS, inset: number): number => footOver(os, inset) + DOCK.height + DOCK.air;
 
 export const dockCorner = (height: number): number => Math.min(DOCK.corner, height / 2);
 

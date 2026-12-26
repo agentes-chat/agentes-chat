@@ -120,6 +120,16 @@ export function Dock({ shape, ground }: { shape: DockShape; ground?: null }) {
 }
 
 /**
+ * How much of its page's foot the glass takes while it is `height` tall, the keyboard under it too: what a page that
+ * moves by a camera of its own (a sheet, a drawing) keeps clear of. One that scrolls keeps `dockRoom` at its end.
+ */
+export function useDockRoom(height: number): SharedValue<number> {
+  const rest = footOver(os, useSafeAreaInsets().bottom);
+  const lift = useRide(rest, usePane()?.below ?? 0);
+  return useDerivedValue(() => rest + lift.get() + height + DOCK.air, [rest, lift, height]);
+}
+
+/**
  * How far the glass stands over its place, as the keyboard goes. Whose keyboard it is is settled while it is down: the
  * page's in front. So a page that has another over it by the time one comes up keeps its glass at its foot, and one that
  * comes back while the other's keyboard still leaves doesn't jump to meet it.

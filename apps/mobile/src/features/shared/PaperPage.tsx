@@ -34,11 +34,14 @@ export interface Paper {
  * A page (ADR 0339): the way back and at most two buttons over it, its title large among its own words with its facts
  * under it (`PaperHead`), said small in the bar once it went under it (`PaperBar`), and one glass at its foot (`Dock`).
  * What it holds scrolls its own way (a page's words, a list, a grid), so these are its parts: the scroll view takes
- * `onScroll` and starts with the head, the bar and the glass stand after it.
+ * `onScroll` and starts with the head, the bar and the glass stand after it. `moved`: how far it went, for one that
+ * scrolls by a camera of its own.
  */
-export function usePaper() {
+export function usePaper(moved?: SharedValue<number>) {
   const { bar } = usePageBar();
-  const { y, onScroll } = useCoverScroll();
+  const scrolled = useCoverScroll();
+  const { onScroll } = scrolled;
+  const y = moved ?? scrolled.y;
   const gone = useSharedValue(0);
   const paper = useMemo<Paper>(() => ({ y, bar, gone }), [y, bar, gone]);
   return { paper, onScroll };
