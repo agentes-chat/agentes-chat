@@ -53,6 +53,8 @@ export function readPass(master: string, token: string, kind: AppPass["kind"]): 
   const mac = Buffer.from(given, "base64url");
   const made = signature(master, body);
   if (rest.length > 0 || mac.length !== made.length || !timingSafeEqual(mac, made)) return null;
+  // Read back, one signature has many spellings, and each would count as another visit.
+  if (mac.toString("base64url") !== given) return null;
   const pass = JSON.parse(Buffer.from(body, "base64url").toString()) as AppPass;
   return pass.kind === kind && pass.until > Date.now() ? pass : null;
 }
@@ -70,6 +72,8 @@ export async function mayOpen(db: Database, userId: string, app: ShownApp): Prom
 
 /** The live app a pass opens now, read fresh; `signed_out`: its session ended; `ended`: no app for this person. */
 export async function openedBy(db: Database, pass: AppPass): Promise<ShownApp | "signed_out" | "ended"> {
+  // What was opened with it goes on being looked at after its time.
+  if (pass.until <= Date.now()) return "signed_out";
   const { sessions } = schema;
   const [session] = await db
     .select({ id: sessions.id })

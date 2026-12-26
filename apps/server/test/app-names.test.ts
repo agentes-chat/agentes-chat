@@ -5,7 +5,7 @@ import { APP_COOKIE, caches, endApp, type ShownApp, setShownApps } from "@agente
 import { STRINGS, serverText } from "@agenteschat/i18n";
 import type { AppLocale } from "@agenteschat/i18n/locale";
 import { cookiesFromApp, cookiesToApp, headersFromApp } from "../src/http/app-headers";
-import { readPass, secretHash, signPass } from "../src/http/app-pass";
+import { openedBy, readPass, secretHash, signPass } from "../src/http/app-pass";
 import { createLogger } from "../src/logger";
 import { createOperatorApp } from "../src/operator/app";
 import { createTurns, createWaiting, IDLE_SECONDS } from "../src/realtime/shown-apps";
@@ -198,7 +198,11 @@ test("a pass is good for its kind, until its time, with this server's signature"
   expect(
     readPass("secret", signPass("secret", { ...pass, kind: "ticket", until: Date.now() - 1 }), "ticket"),
   ).toBeNull();
-  for (const bad of ["", ".", "a.b", `${ticket}x`, `${ticket}.x`, `x${ticket}`])
+  // Characters base64url skips, and the other letters that hold the same last bits: one pass has one spelling.
+  const last = ticket.slice(0, -1);
+  const letters = [..."ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_"];
+  expect(letters.filter((letter) => readPass("secret", last + letter, "ticket"))).toEqual([ticket.at(-1) as string]);
+  for (const bad of ["", ".", "a.b", `${ticket}x`, `${ticket}=`, `${ticket}!`, `${ticket}.x`, `x${ticket}`])
     expect(readPass("secret", bad, "ticket")).toBeNull();
 });
 
@@ -536,6 +540,14 @@ describe("on real sockets", () => {
       const asCookie = `${APP_COOKIE}=${await ticket()}`;
       expect((await at(hostOf(app), "/", { headers: { ...OWN, cookie: asCookie } })).status).toBe(401);
       expect(heard).toHaveLength(0);
+    });
+
+    test("a pass that ran out opens nothing more, also for what it opened before", async () => {
+      const app = await w.show(3000);
+      const pass = readPass(t.config.AGENTES_SECRET, after(await door(w.owner, app)), "ticket");
+      if (!pass) throw new Error("no pass");
+      expect(await openedBy(t.db, pass)).toMatchObject({ id: app.id });
+      expect(await openedBy(t.db, { ...pass, until: Date.now() })).toBe("signed_out");
     });
 
     test("too much for a ticket is refused unread", async () => {

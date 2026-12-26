@@ -43,7 +43,8 @@ of that by name: two names under one domain are one site to them unless the doma
      it can't pass for ours.
 3. **Who may open it** is who reads the conversation, by the check chat itself uses (`requireChannelAccess`), and only
    while the session, the app, its agent and the workspace all stand. It is read again every 20 seconds. Whoever no
-   longer may has every open answer, upload and WebSocket cut, and so has whoever can't be checked.
+   longer may has every open answer, upload and WebSocket cut, and so has whoever can't be checked, and one whose cookie
+   ran out, 8 hours after they came in.
 4. **The app's name asks for one thing after another, in this order.** An app opened as a page of its own goes to our
    page. Then **the lock**: `Sec-Fetch-Site: same-origin`, or for a WebSocket the app's own `Origin`. Another app of the
    same person can send requests here with their cookie, and this is what refuses them, whether the domain is on the
@@ -115,9 +116,15 @@ of that by name: two names under one domain are one site to them unless the doma
 - **Putting the domain on that list without another change shuts apps out of Safari**, and of Chrome where third-party
   cookies are blocked: every cookie must then be `Partitioned`, those an app's page writes too, and ours needs a new
   name.
-- An app can draw a sign-in page under our notice, and what people type there reaches the agent. An app can also open a
-  tab of its own without the notice, at a `blob:` address that carries its name, and in Safari send the tab it is in
-  back to an earlier page.
+- An app can draw a sign-in page under our notice, and what people type there reaches the agent: the notice says not to
+  type passwords there. An app can also open a tab of its own without the notice, at a `blob:` address that carries its
+  name, and in Safari send the tab it is in back to an earlier page.
+- Such a tab isn't our page's to close: it stays when the app ends, though nothing it asks of the app's name is answered.
+  It may also ask the person for the camera, the microphone or where they are, which the frame may not. There is no
+  answer to this yet, and there must be one before apps open to people who aren't signed in.
+- A tab in the background learns that its app ended when the person comes back to it. Until then the app's page runs.
+- Two people who share a browser after the cookie ran out, 8 hours, still share what the app kept there. An app with a
+  sign-in of its own needs a sign-out.
 - Our server tells an app nothing of who is looking or from where, but its page runs in their browser and can ask any
   site, which then sees their address.
 - The app's names must reach the process that holds the computers' sockets, like an agent's desktop. In another, an app
