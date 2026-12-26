@@ -94,8 +94,9 @@ If they asked for it, it gets done. A card opens only for what they didn't say.
 11. **All of it waits for `ASKED_MEANS_APPROVED`, off by default**, so an upgrade changes nobody's cards. Off, a link
    opens its card and a post's steps are tools like any other: they ask as they did, now and for later, a file's id is a
    plain text in them, a saved yes covers them, a routine keeps the actions it was given, and what agents read of all
-   this is what they read before. The apps learn it from `GET /api/app/auth-config` (`askedMeansApproved`), and say that
-   posts and links asked for go out without asking only where they do (`approvalsLevelText`).
+   this is what they read before. A post set while it was on opens its card at its time. The apps learn it from
+   `GET /api/app/auth-config` (`askedMeansApproved`), and say that posts and links asked for go out without asking only
+   where they do (`approvalsLevelText`).
 
 ## Public links
 
