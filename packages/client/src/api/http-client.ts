@@ -52,6 +52,7 @@ import type {
   Agent,
   AgentAccess,
   AgentAction,
+  AgentAudience,
   AgentBrain,
   AgentBrowserSettings,
   AgentChannel,
@@ -82,6 +83,7 @@ import type {
   AgentSkill,
   AgentStatus,
   AgentStyle,
+  AgentsPause,
   AgentUsage,
   AiAccounts,
   AiStatus,
@@ -223,6 +225,7 @@ import type {
   MessageCard,
   MessageCards,
   MessagePin,
+  MessageVersion,
   Mission,
   MissionBrain,
   MissionCommand,
@@ -367,6 +370,8 @@ const filterQuery = (f: SearchFilterInput | undefined) =>
 
 const pageBody = (to: PageTarget) => (typeof to === "string" ? { url: to } : to);
 const org = (orgId: string) => `/api/app/organizations/${enc(orgId)}`;
+/** Who talks to an agent made from a card, for its body: nothing when the person chose nobody. */
+const withAudience = (audience: AgentAudience | undefined) => (audience ? { audience } : {});
 /** A view page's secret on its request: the page has no session cookie to send. */
 const viewSession = (session: string) => ({ headers: { authorization: `Bearer ${session}` } });
 /** `?others=1`: a list that also holds everyone else's personal connections (who manages connectors gets them). */
@@ -513,6 +518,8 @@ export function createHttpApi(options: TransportOptions = {}): HttpApi {
       taskSteps: (orgId, runId) => request<TaskSteps>(`${org(orgId)}/task-manager/${enc(runId)}/steps`),
       continueTasks: (orgId, runIds) =>
         request<{ continued: number }>(`${org(orgId)}/task-manager/continue`, { json: { runIds } }),
+      pauseAgents: (orgId) => request<{ paused: AgentsPause | null }>(`${org(orgId)}/agents-pause`, { json: {} }),
+      resumeAgents: (orgId) => request<{ resumed: number }>(`${org(orgId)}/agents-pause`, { method: "DELETE" }),
     },
     mail: {
       providers: (orgId) => request<MailProviders>(`${org(orgId)}/mail/providers`),
@@ -1222,13 +1229,13 @@ export function createHttpApi(options: TransportOptions = {}): HttpApi {
       createProposed: (orgId, messageId, options) =>
         request<{ agent: Agent; proposal: AgentProposal; ai: SuggestedAi["kind"]; testChannelId?: string | null }>(
           `${org(orgId)}/agent-proposals/${enc(messageId)}/create`,
-          { json: options?.test ? { test: true } : {} },
+          { json: { ...(options?.test ? { test: true } : {}), ...withAudience(options?.audience) } },
         ),
       askProposal: (orgId, messageId) =>
         request<AgentProposal>(`${org(orgId)}/agent-proposals/${enc(messageId)}/ask`, { json: {} }),
-      createTeam: (orgId, messageId) =>
+      createTeam: (orgId, messageId, audience) =>
         request<{ card: TeamProposalCard; noAi?: string[] }>(`${org(orgId)}/team-proposals/${enc(messageId)}/create`, {
-          json: {},
+          json: withAudience(audience),
         }),
       denyTeam: (orgId, messageId) =>
         request<{ card: TeamProposalCard }>(`${org(orgId)}/team-proposals/${enc(messageId)}/deny`, { json: {} }),
@@ -1245,13 +1252,15 @@ export function createHttpApi(options: TransportOptions = {}): HttpApi {
             ...(locale ? { query: { locale } } : {}),
           })
         ).templates,
-      applyTeamTemplate: (orgId, templateId, locale) =>
+      applyTeamTemplate: (orgId, templateId, locale, audience) =>
         request<{
           channelId: string;
           messageId: string;
           state: TeamProposalCard["state"];
           error: TeamProposalCard["error"] | null;
-        }>(`${org(orgId)}/team-templates/${enc(templateId)}/use`, { json: locale ? { locale } : {} }),
+        }>(`${org(orgId)}/team-templates/${enc(templateId)}/use`, {
+          json: { ...(locale ? { locale } : {}), ...withAudience(audience) },
+        }),
       decideCostly: (orgId, signalId, decision) =>
         request<{ state: CostlyDecision }>(`${org(orgId)}/autonomy-proposals/${enc(signalId)}`, {
           json: { decision },
@@ -1471,6 +1480,14 @@ export function createHttpApi(options: TransportOptions = {}): HttpApi {
       idRef: (orgId, id) => request<IdRef>(`${org(orgId)}/refs/${enc(id)}`),
       update: (orgId, channelId, input) =>
         request<Channel>(`${org(orgId)}/channels/${enc(channelId)}`, { method: "PATCH", json: input }),
+      editMessage: (orgId, messageId, body) =>
+        request<Message>(`${org(orgId)}/messages/${enc(messageId)}`, { method: "PATCH", json: { body } }),
+      deleteMessage: (orgId, messageId) =>
+        request<void>(`${org(orgId)}/messages/${enc(messageId)}`, { method: "DELETE" }),
+      restoreMessage: (orgId, messageId) =>
+        request<Message>(`${org(orgId)}/messages/${enc(messageId)}/restore`, { json: {} }),
+      messageVersions: async (orgId, messageId) =>
+        (await request<{ versions: MessageVersion[] }>(`${org(orgId)}/messages/${enc(messageId)}/versions`)).versions,
       reactions: async (orgId, messageId) =>
         (await request<{ reactions: ReactionCount[] }>(`${org(orgId)}/messages/${enc(messageId)}/reactions`)).reactions,
       react: async (orgId, messageId, reaction) =>

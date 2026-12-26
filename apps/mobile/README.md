@@ -52,8 +52,8 @@ The preview app (never production's, whose build leaves the code out) rings the 
 Firebase's push. Open it in the phone's browser, or `adb shell am start -a android.intent.action.VIEW -d '<link>'`:
 
 - `agentesring://start?after=8`: a ring in 8 seconds, time to lock the phone or leave the app. Also `name`,
-  `workspace`, `kind=agent`, `seconds` (how long it rings), and `org` and `call` (the ids of a call going on, which
-  Answer then joins and Decline refuses; made-up ones otherwise).
+  `workspace`, `kind=agent`, `reason` (why it calls), `seconds` (how long it rings), and `org` and `call` (the ids of a
+  call going on, which Answer then joins and Decline refuses; made-up ones otherwise).
 - `agentesring://over?after=3`: that ring was answered elsewhere.
 - `agentesring://miss?after=3`: that ring was missed.
 
@@ -155,6 +155,7 @@ Set in the build's environment (the Android and iOS workflows):
 | `APPLE_TEAM_ID` | The Apple team that signs the iOS app and its share extension (the iOS workflow's secret). | none |
 | `IOS_BUILD_NUMBER` | The build's number on iOS (the iOS workflow's run). | from the config |
 | `APP_VARIANT` | `development` / `preview` / `production`: name and bundle id suffix, so all three install side by side. | `production` |
+| `APP_ID` | Bundle id (iOS) and package (Android), for a build signed under another Apple team or Play account. The share extension, the widget and the app group follow it; the server lists it in `APPLE_APP_BUNDLE_ID`, `ANDROID_APP_PACKAGE` and `APNS_APP_IDS`. | `chat.agentes.app` |
 
 Why the API URL must equal the public URL: React Native's WebSocket adds an `Origin` derived from the URL
 (`wss://host` → `https://host`). The server accepts a request without `Origin` that carries

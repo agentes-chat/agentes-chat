@@ -107,6 +107,7 @@ import type {
   AgentSkill,
   AgentStatus,
   AgentStyle,
+  AgentsPause,
   AgentUsage,
   AiAccounts,
   AiStatus,
@@ -293,6 +294,7 @@ import type {
   MessageCard,
   MessageCards,
   MessagePin,
+  MessageVersion,
   Mission,
   MissionBrain,
   MissionCommand,
@@ -1053,11 +1055,12 @@ export interface ApiClient {
     /**
      * "Criar" on the card: the agent as proposed, with each line the person may give it. With `test` ("Criar e
      * testar", ADR 0137) the clicker's DM with it opens (`testChannelId`), its `firstTask` in the composer, unsent.
+     * `audience`: who talks to it, as chosen on the card; without it, who the draft says, else only me.
      */
     createProposed(
       orgId: string,
       messageId: string,
-      options?: { test?: boolean },
+      options?: { test?: boolean; audience?: AgentAudience },
     ): Promise<{ agent: Agent; proposal: AgentProposal; ai: SuggestedAi["kind"]; testChannelId?: string | null }>;
     /** "Pedir a um admin" on a card the person it is for can't create (ADR 0137): to whoever may, once. */
     askProposal(orgId: string, messageId: string): Promise<AgentProposal>;
@@ -1065,8 +1068,15 @@ export interface ApiClient {
     proposalRoutine(orgId: string, messageId: string): Promise<AgentProposal>;
     /** Says no to it (who may create agents): the card stays, marked denied. */
     denyProposal(orgId: string, messageId: string): Promise<AgentProposal>;
-    /** "Criar o time" on the right hand's team card: everything at once, or nothing and the card's `error`. */
-    createTeam(orgId: string, messageId: string): Promise<{ card: TeamProposalCard; noAi?: string[] }>;
+    /**
+     * "Criar o time" on the right hand's team card: everything at once, or nothing and the card's `error`. `audience`:
+     * who talks to its agents, as chosen on the card; without it, who the card says, else only me.
+     */
+    createTeam(
+      orgId: string,
+      messageId: string,
+      audience?: AgentAudience,
+    ): Promise<{ card: TeamProposalCard; noAi?: string[] }>;
     denyTeam(orgId: string, messageId: string): Promise<{ card: TeamProposalCard }>;
     /** "Desfazer" on the team's receipt, within a day. */
     undoTeam(orgId: string, messageId: string): Promise<{ card: TeamProposalCard }>;
@@ -1086,6 +1096,8 @@ export interface ApiClient {
       orgId: string,
       templateId: string,
       locale?: string,
+      /** Who talks to its agents; without it, only me. */
+      audience?: AgentAudience,
     ): Promise<{
       channelId: string;
       messageId: string;
@@ -1395,8 +1407,18 @@ export interface ApiClient {
         forward?: string;
         /** Coding sessions of mine `body` names as `#handle`. The server stores the ones it links in `meta.codingRefs`. */
         codingRefs?: { handle: string; connectionId: string; sessionId: string }[];
+        /** An app or an agent worded `body`, even in part, and I sent it with a button (`UNTYPED`). */
+        untyped?: true;
       },
     ): Promise<Message>;
+    /** Changes the words of a message I wrote. 409 `message.not_editable`: a voice message, a card's answer… */
+    editMessage(orgId: string, messageId: string, body: string): Promise<Message>;
+    /** Deletes a message I wrote; `restoreMessage` brings it back for 30 days. */
+    deleteMessage(orgId: string, messageId: string): Promise<void>;
+    /** Undo of `deleteMessage`. 404 `message.erased` once its words were erased. */
+    restoreMessage(orgId: string, messageId: string): Promise<Message>;
+    /** What a message said: its words now first, then each earlier one, newest first. */
+    messageVersions(orgId: string, messageId: string): Promise<MessageVersion[]>;
     reactions(orgId: string, messageId: string): Promise<ReactionCount[]>;
     react(orgId: string, messageId: string, reaction: string): Promise<ReactionCount[]>;
     unreact(orgId: string, messageId: string, reaction: string): Promise<ReactionCount[]>;
@@ -1979,6 +2001,8 @@ export interface ApiClient {
         initialAgentIds?: string[];
         /** Its sign-in returns through the person's desktop app (ADR 0299). */
         viaComputer?: boolean;
+        /** A one-click server typed at an address of one's own: its catalog id, kept on the connection. */
+        preset?: string;
       },
     ): Promise<CustomConnectStart>;
     /** Lists the server's tools again; new ones come in at the classifier's level. */
@@ -2722,6 +2746,10 @@ export interface ApiClient {
     taskSteps?(orgId: string, runId: string): Promise<TaskSteps>;
     /** Continues runs paused near a limit (`wait.canContinue`) or stopped for lack of credit (`canContinue`). */
     continueTasks?(orgId: string, runIds: string[]): Promise<{ continued: number }>;
+    /** Pauses every agent and routine of the workspace (administrators, ADR 0340). */
+    pauseAgents?(orgId: string): Promise<{ paused: AgentsPause | null }>;
+    /** Lets them go on: only what that pause stopped. */
+    resumeAgents?(orgId: string): Promise<{ resumed: number }>;
   };
   /** People's mailboxes for agents (ADR 0038): Gmail/Outlook through Composio, the rest by IMAP/SMTP. */
   mail: {

@@ -1,10 +1,4 @@
-import {
-  AgentMailError,
-  FileTooLargeError,
-  type PubSub,
-  type ReceivedMail,
-  type SearchKind,
-} from "@agenteschat/adapters";
+import { AgentMailError, FileTooLargeError, type PubSub, type ReceivedMail } from "@agenteschat/adapters";
 import {
   and,
   arrayContains,
@@ -21,15 +15,18 @@ import {
 import { cancelAgentApprovals, publishApproval } from "../approvals";
 import { cleanFileName } from "../artifacts";
 import { recordAudit } from "../audit";
+import { forgetSummaries } from "../context/summaries";
 import { stripInvisible } from "../email/inert";
 import { ConflictError, GoneError, ValidationError } from "../errors";
 import { publishListChanged, publishUserEvent } from "../events";
-import { enqueueIndex } from "../search";
+import { announceCanceled, cancelQuestionsOf } from "../questions";
+import { indexAgain } from "../search";
 import { type AgentAddress, agentMailFor } from "./addresses";
 import { cutWork } from "./cut";
 import { isGoneThread } from "./domains";
 import { type AgentMailItem, answerAgain, BY_PERSON, fileReceived, type NotAnswered, STORED_NOW } from "./ingest";
-import { lockAgentMail } from "./limits";
+import { LEFT_OUT, lockAgentMail } from "./limits";
+import { settleUnanswered } from "./unanswered";
 import {
   type AgentEmailConversation,
   emailAgent,
@@ -53,7 +50,6 @@ const {
   agentMailThreads,
   contextItems,
   messages,
-  searchDocuments,
 } = schema;
 
 type Deps = { db: Database; pubsub?: PubSub };
@@ -64,6 +60,10 @@ type Conversation = { orgId: string; agentId: string; threadId: string };
 /** Told to who read it alone: their other devices show the same. */
 const tellReader = ({ pubsub }: Deps, orgId: string, actorId: string) =>
   publishUserEvent(pubsub, orgId, actorId, { type: "email.changed" });
+
+/** The line in somebody's inbox that counts such conversations (`tellUnanswered`). Failed, the next look at it is a sweep's. */
+const settleLine = (deps: Deps, { orgId, agentId }: Omit<Conversation, "threadId">) =>
+  settleUnanswered(deps, orgId, agentId).catch(() => {});
 
 /** Never the future, and never before what the row says already. */
 const readUpTo = (asOf: string | undefined) => sql`least(clock_timestamp(), ${asOf ?? "infinity"}::timestamptz)`;
@@ -92,6 +92,7 @@ export async function markAgentEmailRead(deps: Deps, actorId: string, at: Conver
   const marked = await markThem(deps.db, actorId, at.orgId, theThread(at), asOf);
   if (!wrote(marked)) throw noThread();
   await tellReader(deps, at.orgId, actorId);
+  await settleLine(deps, at);
 }
 
 export async function markAgentEmailUnread(deps: Deps, actorId: string, at: Conversation): Promise<void> {
@@ -113,6 +114,7 @@ export async function markAllAgentEmailRead(
   const agent = await emailAgent(deps.db, actorId, orgId, agentId);
   await markThem(deps.db, actorId, orgId, unreadInInbox(actorId, agent), asOf);
   await tellReader(deps, orgId, actorId);
+  await settleLine(deps, { orgId, agentId });
 }
 
 // ── Spam ─────────────────────────────────────────────────────────────────────
@@ -153,41 +155,6 @@ async function hideInRoom(tx: Executor, orgId: string, roomId: string | null, it
     orgId,
     "message",
     said.map((m) => m.id),
-    hidden,
-  );
-}
-
-/** `gone`: out of the index with the move, not after it. The jobs see to an index kept elsewhere. */
-async function indexAgain(tx: Executor, orgId: string, kind: SearchKind, ids: string[], gone: boolean) {
-  if (gone && ids.length > 0)
-    await tx.delete(searchDocuments).where(and(eq(searchDocuments.kind, kind), inArray(searchDocuments.sourceId, ids)));
-  for (const id of ids) await enqueueIndex(tx, { orgId, kind, sourceId: id });
-}
-
-/**
- * Archives the summaries of a room, which hold the words of all it had, and empties every version there is: an agent
- * opens an archived one by its id (`expand`). They cover nothing then, or an empty one could stand in for a later one
- * (`anchoredThreadSummary`). The weekly one is written again from what is left there.
- */
-async function forgetSummaries(tx: Executor, orgId: string, roomId: string) {
-  const forgotten = await tx
-    .update(contextItems)
-    .set({ status: "archived", title: "", content: "", coversUntil: null, updatedAt: new Date() })
-    .where(
-      and(
-        eq(contextItems.orgId, orgId),
-        ne(contextItems.content, ""),
-        inArray(contextItems.kind, ["thread_summary", "period_summary"]),
-        arrayContains(contextItems.channelIds, [roomId]),
-      ),
-    )
-    .returning({ id: contextItems.id });
-  await indexAgain(
-    tx,
-    orgId,
-    "context_item",
-    forgotten.map((i) => i.id),
-    true,
   );
 }
 
@@ -267,7 +234,7 @@ export async function setAgentEmailSpam(
 ): Promise<AgentEmailConversation> {
   const { orgId, agentId, threadId } = at;
   await emailAgent(deps.db, actorId, orgId, agentId);
-  const { moved, canceled } = await deps.db.transaction(async (tx) => {
+  const { moved, canceled, questions } = await deps.db.transaction(async (tx) => {
     await lockAgentMail(tx, at);
     const roomId = await roomOf(tx, at);
     const its = and(eq(agentMailItems.threadId, threadId), eq(agentMailItems.direction, "in")) as SQL;
@@ -284,10 +251,12 @@ export async function setAgentEmailSpam(
       });
     // Once its runs are marked: one that waits for a person goes on, and ends there.
     const off = work.length > 0 ? await cancelAgentApprovals(tx, orgId, { runIds: work }, actorId) : [];
-    return { moved: n, canceled: off };
+    return { moved: n, canceled: off, questions: await cancelQuestionsOf(tx, orgId, work) };
   });
   for (const row of canceled) await publishApproval(deps, row, "approval.decided").catch(() => {});
+  await announceCanceled(deps, questions);
   if (moved > 0) await publishListChanged(deps.pubsub, orgId, "email");
+  await settleLine(deps, at);
   return readAgentEmailThread(deps.db, actorId, orgId, agentId, threadId);
 }
 
@@ -325,7 +294,7 @@ async function toSpam(
     true,
   );
   if (!roomId || moved.length === 0) return { n: moved.length, work: [] };
-  await forgetSummaries(tx, orgId, roomId);
+  await forgetSummaries(tx, orgId, arrayContains(contextItems.channelIds, [roomId]));
   return { n: moved.length, work: await cutWork(tx, orgId, roomId) };
 }
 
@@ -480,8 +449,12 @@ export async function releaseHeldEmail(deps: Deps, actorId: string, at: Email): 
         const which = there ? (and(mine, TAKEN_IN_ONCE) as SQL) : mine;
         const back = await putBack(tx, orgId, await roomOf(tx, at), which, {
           storedAt: STORED_NOW,
-          // What proved its sender went with the provider's copy: it can be read, and is not answered.
-          ...(item.setAside?.was ? {} : { reason: "unverified" satisfies NotAnswered }),
+          // Taken in once, it is new again to who reads the mailbox, but whoever let it out has seen that it waits: who
+          // decides for the agent isn't told of it a second time. Else what proved its sender went with the provider's
+          // copy: it can be read, and is not answered.
+          ...(item.setAside?.was
+            ? { flags: sql`array_remove(${agentMailItems.flags}, ${LEFT_OUT})` }
+            : { reason: "unverified" satisfies NotAnswered }),
         });
         // Whoever wrote it isn't of the workspace, as far as can be told now.
         if (back > 0 && !item.setAside?.was)
@@ -489,7 +462,10 @@ export async function releaseHeldEmail(deps: Deps, actorId: string, at: Email): 
         await forgetSenders(tx, at, [item.fromAddress]);
         const { address } = found;
         // Its address was turned off, or it was moved to Spam again, while the provider was asked.
-        if (back === 0 && !(there && address && (await fileReceived(tx, address, there.email, new Date(), true))))
+        if (
+          back === 0 &&
+          !(there && address && (await fileReceived(tx, address, there.email, new Date(), { letIn: true })))
+        )
           throw releaseOff();
       }
       // It may go on with another conversation than the one made for it while it was held.
@@ -509,6 +485,7 @@ export async function releaseHeldEmail(deps: Deps, actorId: string, at: Email): 
       return place;
     });
     await publishListChanged(deps.pubsub, orgId, "email");
+    await settleLine(deps, at);
     return readAgentEmailThread(db, actorId, orgId, agentId, place.threadId);
   }
   return readAgentEmailThread(db, actorId, orgId, agentId, threadId);

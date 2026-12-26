@@ -13,6 +13,7 @@ import {
   accountablePerson,
   fedByRoutine,
   fedByWebhook,
+  mailFed,
   personOfMessage,
   type RunAuthority,
   runAuthorityById,
@@ -830,13 +831,14 @@ export async function ownAiPerson(db: Executor, orgId: string, people: readonly 
 }
 
 /**
- * The person a right hand's run thinks for: who is behind it, else for a run a routine started or its report woke,
+ * The person a right hand's run thinks for: who is behind it, the member whose email it answers, else for a run a routine started or its report woke,
  * whoever that firing picked (`RoutineBrief.aiUserId`: of who set the work up, the first whose AI could think). A
  * brief with no pick: its widget's creator, then the routine's (`ownAiPerson`). Null: the workspace's AI, for nobody.
  */
 async function thinksFor(db: Executor, run: Pick<AgentRun, "orgId" | "id" | "triggerMessageId">) {
   const authority = await runAuthorityById(db, run.orgId, run.id);
   if (authority.personId) return authority.personId;
+  if (mailFed(authority) && authority.memberId) return authority.memberId;
   // A run with no row yet reads as an agent's: the person behind its message, as `personBehindCall` says it.
   if (authority.kind === "unattended" && authority.reason === "agent")
     return run.triggerMessageId ? personOfMessage(db, run.orgId, run.triggerMessageId) : null;

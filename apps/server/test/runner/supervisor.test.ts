@@ -47,6 +47,7 @@ import { agentSecrets, secretValue } from "../../runner/secrets";
 import { RelayCount } from "../../runner/streams";
 import {
   BROWSER_LEASE_MS,
+  RECENT_AGENTS_FILE,
   Supervisor,
   type SupervisorOptions,
   WORKER_TASKS_FILE,
@@ -354,6 +355,77 @@ test("with checks in the background, a restored task, agentReady, secret and sho
   await t.sup.close(0);
   expect(checks?.aborted).toBe(true);
 });
+
+test("a runner that starts brings up the workers of the agents that last had a turn, one at a time; none while memory is short", async () => {
+  const home = newHome();
+  const before = setup({}, home);
+  before.sup.boot();
+  before.sup.attach();
+  // A command isn't a turn: only a turn counts, the latest first.
+  for (const [agent, req] of [
+    [ANA, { op: "brain.turn", kind: "claude_code", runId: "run-1", prompt: "hi", agent: ANA }],
+    [BIA, { op: "brain.turn", kind: "claude_code", runId: "run-2", prompt: "hi", agent: BIA }],
+    [ANA, exec(ANA)],
+  ] as [typeof ANA, MachineRequest][]) {
+    const n = before.of(agent.id)[0]?.of("request").length ?? 0;
+    void before.sup.run(req, scope().scope).catch(() => {});
+    await waitFor(() => before.of(agent.id).length === 1);
+    if (n === 0) before.last(agent.id).hello();
+    await requestOn(before.last(agent.id), n + 1);
+  }
+  await before.sup.close(100);
+
+  let free = 0;
+  const short = setup({ memAvailable: () => free, quietMs: 0 }, home);
+  short.sup.boot();
+  await sleep(1300);
+  expect(short.workers).toHaveLength(0);
+  await short.sup.close(100);
+
+  free = 8 * 1024 ** 3;
+  const next = setup({ memAvailable: () => free, quietMs: 0 }, home);
+  next.sup.boot();
+  // Not before the pause: what the computer was asked meanwhile goes first.
+  expect(next.workers).toHaveLength(0);
+  await waitFor(() => next.workers.length === 1, 3000);
+  await sleep(1300);
+  expect(next.workers.map((w) => w.user.id)).toEqual([BIA.id]);
+  next.last(BIA.id).hello();
+  await waitFor(() => next.workers.length === 2, 3000);
+  expect(next.workers.map((w) => w.user.id)).toEqual([BIA.id, ANA.id]);
+  next.last(ANA.id).hello();
+  await waitFor(() => next.logs.filter((l) => /worker up in \d+ms/.test(l)).length === 2);
+  await next.sup.close(100);
+
+  // The latest one left this computer, and the server says so during the pause: its place goes to the next.
+  let here = [ANA.id, BIA.id];
+  const left = setup({ memAvailable: () => free, quietMs: 0, here: (id) => here.includes(id) }, home);
+  left.sup.boot();
+  here = [ANA.id];
+  await waitFor(() => left.workers.length === 1, 4000);
+  expect(left.workers.map((w) => w.user.id)).toEqual([ANA.id]);
+  await left.sup.close(100);
+
+  // Last used more than a day ago: left to its next request.
+  writeFileSync(path.join(home, RECENT_AGENTS_FILE), JSON.stringify({ [ANA.id]: Date.now() - 25 * 3600_000 }));
+  const late = setup({ memAvailable: () => free, quietMs: 0 }, home);
+  late.sup.boot();
+  await sleep(1300);
+  expect(late.workers).toHaveLength(0);
+
+  // Someone waits since before the restart: their agent's worker alone, the early ones once nothing was asked in a while.
+  writeFileSync(path.join(home, RECENT_AGENTS_FILE), JSON.stringify({ [ANA.id]: Date.now(), [BIA.id]: Date.now() }));
+  const waited = setup({ memAvailable: () => free, quietMs: 1500 }, home);
+  waited.sup.boot();
+  await sleep(600);
+  void waited.sup.run(exec(ANA), scope().scope).catch(() => {});
+  await waitFor(() => waited.of(ANA.id).length === 1);
+  waited.last(ANA.id).hello();
+  await sleep(1200);
+  expect(waited.workers.map((w) => w.user.id)).toEqual([ANA.id]);
+  await waitFor(() => waited.workers.length === 2, 3000);
+  await waited.sup.close(100);
+}, 20_000);
 
 test("a worker that can't start fails what waits for it at once, saying why; another agent's still serves", async () => {
   const why =
@@ -3658,6 +3730,7 @@ test.if(posix)(
           room: () => {},
           bridge: () => "",
           carry: () => {},
+          setAside: () => {},
         },
         selfCheck: async () => {
           checks++;
@@ -3818,6 +3891,7 @@ function sharedLoginDaemon(over: Partial<ConstructorParameters<typeof RunnerDaem
       room: () => {},
       bridge: () => "",
       carry: () => {},
+      setAside: () => {},
     },
     selfCheck: () => new Promise((resolve) => checks.push(resolve)),
     ...over,
@@ -4041,6 +4115,7 @@ test.if(posix)("the login switch going away stops that login's running CLIs, and
       room: () => {},
       bridge: () => "",
       carry: () => {},
+      setAside: () => {},
     },
     selfCheck: async () => null,
   });
@@ -4116,6 +4191,7 @@ test.if(posix)(
         room: () => {},
         bridge: () => "/run/agentes-bridge/21000/mcp.sock",
         carry: () => {},
+        setAside: () => {},
       },
       selfCheck: async () => null,
     });
@@ -5145,6 +5221,7 @@ function hosted(t: ReturnType<typeof setup>, over: Partial<AccountBrainsOptions>
       room: (_user, room) => void mkdirSync(path.join(store, "run", String(room)), { recursive: true }),
       bridge: () => "/run/agentes-bridge/21000/mcp.sock",
       carry: () => {},
+      setAside: () => {},
     },
     workers: t.sup,
     grants: async () => [],
