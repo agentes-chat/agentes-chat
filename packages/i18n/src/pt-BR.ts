@@ -14152,6 +14152,19 @@ export const ptBR = {
     autoApp: "Automático",
     autoHint: "{{agent}} escolhe entre os apps autorizados. Se quiser um em especial, é só pedir no chat.",
     preference: "App preferido",
+    /** A conexão de um app de programação: quanto o app faz sozinho numa sessão de um agente (ADR 0320, 2026-12-26). */
+    mode: {
+      title: "Permissão padrão das threads",
+      ask: { title: "Supervisionado", description: "Pergunta antes de rodar comandos e mudar arquivos." },
+      edits: { title: "Aceitar edições", description: "Aprova edições e pergunta antes das outras ações." },
+      auto: { title: "Automático", description: "IAs compatíveis aprovam ações de rotina. As outras ainda perguntam." },
+      full: { title: "Acesso total", description: "Roda comandos e muda arquivos sem perguntar." },
+      fullConfirm:
+        "As threads que os agentes abrirem por esta conexão vão mudar arquivos e rodar comandos sem perguntar a ninguém.",
+      fullAction: "Dar acesso total",
+      approvals:
+        "As aprovações do agentes.chat continuam valendo, e agentes em Sempre perguntar continuam pedindo aprovação.",
+    },
     storeT3: "Trabalhe nos seus projetos do T3 Code pelo chat.",
     storeOrca: "Trabalhe em repositórios locais no Orca pelo chat.",
     storeMaestri: "Peça alterações pelo chat aos agentes dos seus espaços de trabalho no Maestri.",
@@ -14338,6 +14351,7 @@ export const ptBR = {
     },
     audit: {
       destination_changed: "Mudou o app de programação ou o projeto do agente",
+      mode_changed: "Mudou as permissões no app de programação para {{mode}}",
       started: "Iniciou uma tarefa de programação",
       sent: "Enviou instruções para uma tarefa de programação",
       stopped: "Parou uma tarefa de programação",

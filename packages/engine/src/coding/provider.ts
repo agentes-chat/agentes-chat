@@ -1,5 +1,6 @@
 import { redactCommon } from "@agenteschat/adapters";
 import type { schema } from "@agenteschat/db";
+import type { CodingMode } from "@agenteschat/providers/coding";
 import type { McpCallResult } from "../connectors/mcp";
 import { validBranch } from "../git/branches";
 import type { ToolDefinition } from "../tools/types";
@@ -74,6 +75,8 @@ export interface CodingProvider {
     prompt: string;
     requestId: string;
     modelSelection?: { instanceId: string; model: string };
+    /** The agent's mode as applied (`codingModeApplied`). Only apps that take one read it; absent is `ask`. */
+    mode?: CodingMode;
   }): Promise<CodingSession>;
   read(session: CodingSession): Promise<CodingSession>;
   send(session: CodingSession, prompt: string, requestId: string): Promise<CodingSession>;

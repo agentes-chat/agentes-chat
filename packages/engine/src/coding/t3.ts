@@ -14,6 +14,7 @@ import {
 } from "./provider";
 import { type ListedSession, mcpData } from "./source";
 import { t3Item, t3Patch, t3Step, unsettled } from "./t3-activity";
+import { t3RuntimeMode } from "./t3-models";
 import { t3ProjectImport } from "./t3-project-import";
 
 export const t3Adapter = {
@@ -438,7 +439,7 @@ export function t3Provider(callTool: CodingMcpCall): CodingProvider {
       }
       throw new Error("Incomplete T3 Code project list");
     },
-    async start({ projectId, project, title, prompt, requestId, modelSelection }) {
+    async start({ projectId, project, title, prompt, requestId, modelSelection, mode }) {
       const remote = project?.remoteName;
       const opened = await call(
         t3Adapter.actions.start,
@@ -447,7 +448,7 @@ export function t3Provider(callTool: CodingMcpCall): CodingProvider {
           title,
           message: prompt,
           clientRequestId: requestId,
-          runtimeMode: "approval-required",
+          runtimeMode: t3RuntimeMode(mode),
           ...(modelSelection && { modelSelection }),
           // T3 requires baseRef but project_list doesn't name a default branch. Git's remote
           // HEAD follows that default even when the project checkout is on a feature branch.

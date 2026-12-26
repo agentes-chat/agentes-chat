@@ -13948,7 +13948,30 @@
       "started": "Ha avviato un’attività di programmazione",
       "sent": "Ha inviato istruzioni per un’attività di programmazione",
       "stopped": "Ha interrotto un’attività di programmazione",
-      "merged": "Ha integrato la PR di una sessione di codice"
+      "merged": "Ha integrato la PR di una sessione di codice",
+      "mode_changed": "Ha impostato i permessi dell’app di programmazione su {{mode}}"
+    },
+    "mode": {
+      "title": "Permesso predefinito dei thread",
+      "ask": {
+        "title": "Supervisionato",
+        "description": "Chiede prima di eseguire comandi e modificare file."
+      },
+      "edits": {
+        "title": "Accetta modifiche",
+        "description": "Approva le modifiche e chiede prima delle altre azioni."
+      },
+      "auto": {
+        "title": "Automatico",
+        "description": "Le IA compatibili approvano le azioni di routine. Le altre chiedono ancora."
+      },
+      "full": {
+        "title": "Accesso completo",
+        "description": "Esegue comandi e modifica file senza chiedere."
+      },
+      "fullConfirm": "I thread che gli agenti aprono tramite questa connessione modificheranno file ed eseguiranno comandi senza chiedere a nessuno.",
+      "fullAction": "Dai accesso completo",
+      "approvals": "Le approvazioni di agentes.chat valgono ancora, e gli agenti su Chiedere sempre continuano a chiedere approvazione."
     }
   },
   "codeSessions": {

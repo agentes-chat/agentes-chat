@@ -13481,7 +13481,30 @@
       "started": "Heeft een programmeertaak gestart",
       "sent": "Heeft instructies gestuurd voor een programmeertaak",
       "stopped": "Heeft een programmeertaak gestopt",
-      "merged": "Voegde de PR van een codesessie samen"
+      "merged": "Voegde de PR van een codesessie samen",
+      "mode_changed": "Heeft de rechten van de programmeerapp op {{mode}} gezet"
+    },
+    "mode": {
+      "title": "Standaardrecht van threads",
+      "ask": {
+        "title": "Onder toezicht",
+        "description": "Vraagt voordat het commando’s uitvoert en bestanden wijzigt."
+      },
+      "edits": {
+        "title": "Wijzigingen accepteren",
+        "description": "Keurt wijzigingen goed en vraagt vóór andere acties."
+      },
+      "auto": {
+        "title": "Automatisch",
+        "description": "Ondersteunde AI’s keuren routineacties goed. Andere vragen nog steeds."
+      },
+      "full": {
+        "title": "Volledige toegang",
+        "description": "Voert commando’s uit en wijzigt bestanden zonder te vragen."
+      },
+      "fullConfirm": "Threads die agenten via deze verbinding starten, wijzigen bestanden en voeren commando’s uit zonder iemand te vragen.",
+      "fullAction": "Volledige toegang geven",
+      "approvals": "Goedkeuringen in agentes.chat gelden nog steeds, en agenten op Altijd vragen vragen nog steeds om goedkeuring."
     }
   },
   "codeSessions": {

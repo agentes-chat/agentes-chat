@@ -495,3 +495,36 @@ test("only a branch name from the T3 thread is retained, including when the work
   expect(JSON.stringify(task)).not.toContain("/private");
   for (let i = 0; i < 3; i++) expect((await provider.read(session)).branch).toBeUndefined();
 });
+
+test("a launch runs in the agent's mode, asking when none is given", async () => {
+  for (const [mode, runtimeMode] of [
+    [undefined, "approval-required"],
+    ["ask", "approval-required"],
+    ["edits", "auto-accept-edits"],
+    ["auto", "auto"],
+    ["full", "full-access"],
+  ] as const) {
+    const { provider, calls } = fixture(ok(turn));
+    await provider.start({ ...input, ...(mode && { mode }) });
+    expect(calls[0]?.[1].runtimeMode).toBe(runtimeMode);
+  }
+});
+
+test("the model picker offers only providers that run in the launch's mode", async () => {
+  const provider = { canRunChildTask: true, models: [{ id: "alpha" }] };
+  const providers = [
+    { ...provider, providerInstanceId: "any" },
+    { ...provider, providerInstanceId: "supervised", runtimeModes: ["approval-required"] },
+    {
+      ...provider,
+      providerInstanceId: "open",
+      runtimeModes: ["approval-required", "auto-accept-edits", "full-access"],
+    },
+  ];
+  const call = async () => ({ isError: false, content: JSON.stringify({ providers }) });
+  expect(await t3Models(call)).toEqual(["any/alpha", "supervised/alpha", "open/alpha"]);
+  expect(await t3Models(call, undefined, "edits")).toEqual(["any/alpha", "open/alpha"]);
+  // Not every provider that accepts edits has T3's automatic mode.
+  expect(await t3Models(call, undefined, "auto")).toEqual(["any/alpha"]);
+  expect(await t3Models(call, undefined, "full")).toEqual(["any/alpha", "open/alpha"]);
+});

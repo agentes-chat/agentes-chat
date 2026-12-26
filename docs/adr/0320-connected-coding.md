@@ -178,3 +178,42 @@ A link that says "Follow progress" makes people leave to see progress. The sessi
     conversation. A
     session that changes state is announced to the conversation it was named in (`coding.session`, ids only), so its
     name says it is at work the moment the agent writes, with nobody polling a session at rest.
+
+## Addendum (2026-12-26): how much the app does on its own
+
+Every T3 Code session an agent started ran as `approval-required`, so a person answered the app for each edit and
+command. People asked to choose. A coding app's connection now has a mode, `connector_connections.coding_mode`
+(migration 0548), one of `CODING_MODES` in the [app catalog](../../packages/providers/src/coding.ts):
+
+1. **`ask`** (the default, and what every session did before): T3 Code's `approval-required`. The app asks in its
+   own window before each edit and command.
+2. **`edits`**: T3 Code's `auto-accept-edits`. File edits go through, everything else still asks.
+3. **`auto`**: T3 Code's `auto`. An AI that supports it approves routine actions itself, the others still ask.
+4. **`full`**: T3 Code's `full-access`. Edits and commands run without asking, with whatever the app reaches.
+
+Only an app whose catalog entry says `modes` takes one (`takesCodingMode`). Orca and Maestri have none to give, and
+their sessions are as before.
+
+**On the connection, not the agent.** The mode is the app's, so it lives where the app is: the connection's own dialog
+(Settings › Apps, and the store's "Manage connection"), the same one that already knows it is T3 Code by its launch
+tool. A row there, "Default thread permission", under "What they can do". A person looking for how much T3 Code asks
+looks at T3 Code, not at an agent's computer settings. A task keeps its connection (`targetId`), so its launch reads
+that connection's mode.
+
+**It never widens the product's rules.** The mode is what the coding app asks inside its own session. It changes
+nothing the Tool Gateway decides: the launch still needs the connection's grants, the start tool's approval policy and
+the person behind the run, as above. The launching agent's approvals level (ADR 0173) narrows it: at `always` every
+session launches as `ask`, whatever the connection says (`codingModeApplied`), because "Sempre perguntar" means every
+change asks first. `risky` and `never` launch in the connection's mode. Routines and runs nobody is behind never
+reach the coding tools, so no mode reaches them either.
+
+**Full access is an explicit choice.** Only who may change the connection (`connectionFor(…, "change")`: who manages
+connectors, for the team's) sets it, through `PUT …/connectors/custom/{serverId}/coding-mode`, and only on a connection
+whose server lists a coding app's launch tool. No agent tool, import or default sets it. In the apps, the other three
+save at once, Full access only from its own danger button after a sentence that says what it does. Each change is a
+`coding.mode_changed` audit row on the connection with `from` and `to`.
+
+**Read at every launch.** The mode is read as a launch calls the app (`launchCodingMode` in `access.ts`), a launch
+resumed after a model question included, so a narrowed mode applies at once. A session already running keeps the mode
+it started with: T3 Code fixes it at launch. The model picker offers only providers that run in the launch's mode
+(`t3Models`), since another would refuse it.

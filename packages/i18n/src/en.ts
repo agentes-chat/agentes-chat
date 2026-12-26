@@ -14577,6 +14577,18 @@ export const en = {
     autoApp: "Automatic",
     autoHint: "{{agent}} chooses from authorized apps. To use a specific one, ask in chat.",
     preference: "Preferred app",
+    /** A coding app's connection: how much the app does on its own in an agent's session (ADR 0320, 2026-12-26). */
+    mode: {
+      title: "Default thread permission",
+      ask: { title: "Supervised", description: "Asks before running commands and changing files." },
+      edits: { title: "Auto-accept edits", description: "Approves edits and asks before other actions." },
+      auto: { title: "Auto", description: "Supported AIs approve routine actions. Others still ask." },
+      full: { title: "Full access", description: "Runs commands and changes files without asking." },
+      fullConfirm:
+        "Threads agents start through this connection will change files and run commands without asking anyone.",
+      fullAction: "Give full access",
+      approvals: "Approvals in agentes.chat still apply, and agents set to Always ask still ask for approval.",
+    },
     storeT3: "Ask an agent to work on your T3 Code projects from chat.",
     storeOrca: "Work on local repositories in Orca from chat.",
     storeMaestri: "Ask agents in your Maestri workspaces to code from chat.",
@@ -14759,6 +14771,7 @@ export const en = {
     },
     audit: {
       destination_changed: "Changed the agent's coding app or project",
+      mode_changed: "Set the coding app's permissions to {{mode}}",
       started: "Started a coding task",
       sent: "Sent instructions to a coding task",
       stopped: "Stopped a coding task",

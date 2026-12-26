@@ -12930,7 +12930,30 @@
       "started": "Memulai tugas pemrograman",
       "sent": "Mengirim instruksi untuk tugas pemrograman",
       "stopped": "Menghentikan tugas pemrograman",
-      "merged": "Menggabungkan PR sebuah sesi kode"
+      "merged": "Menggabungkan PR sebuah sesi kode",
+      "mode_changed": "Mengubah izin aplikasi pemrograman menjadi {{mode}}"
+    },
+    "mode": {
+      "title": "Izin default utas",
+      "ask": {
+        "title": "Diawasi",
+        "description": "Bertanya sebelum menjalankan perintah dan mengubah file."
+      },
+      "edits": {
+        "title": "Terima edit otomatis",
+        "description": "Menyetujui edit dan bertanya sebelum tindakan lain."
+      },
+      "auto": {
+        "title": "Otomatis",
+        "description": "AI yang didukung menyetujui tindakan rutin. Yang lain tetap bertanya."
+      },
+      "full": {
+        "title": "Akses penuh",
+        "description": "Menjalankan perintah dan mengubah file tanpa bertanya."
+      },
+      "fullConfirm": "Utas yang dimulai agen melalui koneksi ini akan mengubah file dan menjalankan perintah tanpa bertanya kepada siapa pun.",
+      "fullAction": "Beri akses penuh",
+      "approvals": "Persetujuan di agentes.chat tetap berlaku, dan agen dengan Selalu tanya tetap meminta persetujuan."
     }
   },
   "codeSessions": {
