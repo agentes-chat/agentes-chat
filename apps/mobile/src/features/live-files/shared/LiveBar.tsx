@@ -1,4 +1,5 @@
-import { type ArtifactDetail, useLivePeers } from "@agenteschat/client";
+import { type ArtifactDetail, type LiveRoom, useLivePeers } from "@agenteschat/client";
+import type { TFunction } from "i18next";
 import { useTranslation } from "react-i18next";
 import { StyleSheet, View } from "react-native";
 import { Button, EmptyState, type HeaderAction, type HeaderMenuItem, SCREEN_X, useTheme } from "@/ui";
@@ -14,6 +15,26 @@ import { HereFaces } from "./HereFaces";
 import type { LiveDoc } from "./useLiveDoc";
 import { useLiveStatus } from "./useLiveStatus";
 
+/** Desfazer and Refazer: only this person's changes, never an agent's. */
+export const undoItems = (t: TFunction, room: LiveRoom): HeaderMenuItem[] => [
+  {
+    icon: "undo",
+    sf: "arrow.uturn.backward",
+    label: t("mobile.live.menu.undo"),
+    onPress: () => room.undo.undo(),
+  },
+  {
+    icon: "redo",
+    sf: "arrow.uturn.forward",
+    label: t("mobile.live.menu.redo"),
+    onPress: () => room.undo.redo(),
+  },
+];
+
+/** A menu's items group by group, each group apart from the one before it. */
+export const inSections = (groups: Readonly<Record<string, HeaderMenuItem[]>>): HeaderMenuItem[] =>
+  Object.entries(groups).flatMap(([section, items]) => items.map((item) => ({ ...item, section })));
+
 interface LiveBarProps {
   live: LiveDoc;
   title: string;
@@ -26,8 +47,8 @@ interface LiveBarProps {
 /**
  * A live file's buttons, the same for every kind (ADR 0196): Compartilhar (who else may see and edit it, ADR 0157,
  * 0202) and the "…". In it Pedir para editar while only viewing the file, the screen's own choices and the file's
- * conversation, then Desfazer and Refazer (only this person's changes, never an agent's), then Baixar, Enviar cópia (as
- * the Office file other apps open) and Ver no Drive.
+ * conversation, then Desfazer and Refazer, then Baixar, Enviar cópia (as the Office file other apps open) and Ver no
+ * Drive.
  */
 export function useLiveActions({ live, title, detail, menu = [] }: LiveBarProps): HeaderAction[] {
   const { t } = useTranslation();
@@ -61,23 +82,7 @@ export function useLiveActions({ live, title, detail, menu = [] }: LiveBarProps)
         ]
       : []),
   ];
-  const undo: HeaderMenuItem[] =
-    room && live.mode === "edit"
-      ? [
-          {
-            icon: "undo",
-            sf: "arrow.uturn.backward",
-            label: t("mobile.live.menu.undo"),
-            onPress: () => room.undo.undo(),
-          },
-          {
-            icon: "redo",
-            sf: "arrow.uturn.forward",
-            label: t("mobile.live.menu.redo"),
-            onPress: () => room.undo.redo(),
-          },
-        ]
-      : [];
+  const undo = room && live.mode === "edit" ? undoItems(t, room) : [];
   const file: HeaderMenuItem[] = detail
     ? [
         {
@@ -95,13 +100,10 @@ export function useLiveActions({ live, title, detail, menu = [] }: LiveBarProps)
         { icon: "drive", sf: "folder", label: t("mobile.files.drive"), onPress: actions.drive },
       ]
     : [];
-  const more = moreAction(
-    title,
-    Object.entries({ own, undo, file, end: menu.filter((m) => m.destructive) }).flatMap(([section, items]) =>
-      items.map((item) => ({ ...item, section })),
-    ),
-    { label: t("mobile.files.more"), cancel: t("mobile.common.cancel") },
-  );
+  const more = moreAction(title, inSections({ own, undo, file, end: menu.filter((m) => m.destructive) }), {
+    label: t("mobile.files.more"),
+    cancel: t("mobile.common.cancel"),
+  });
   return [
     ...(detail
       ? [
