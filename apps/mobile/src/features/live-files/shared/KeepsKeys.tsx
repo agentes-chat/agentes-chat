@@ -26,6 +26,32 @@ const KeysOfPage = createContext<Keys | null>(null);
 const NOBODY_MS = 120;
 
 /**
+ * The iPhone says where the keyboard goes as it starts to, and what rides it (`Dock`) is moved there and then, inside the
+ * keyboard's own animation. While a change of React's is still on its way to the screen Reanimated moves nothing,
+ * though, and the glass gets to its place afterwards, in one jump: up there ahead of the keyboard, or down behind it.
+ * So nothing changes around the moment a field takes the keyboard or lets go of it: this is once what was on its way is
+ * on the screen. What a field that comes asks for the keyboard with, and what a page changes with as one lets go of it
+ * (`onBlur`). Android's glass follows the keyboard frame by frame: at once there.
+ */
+export function onceDrawn(then: () => void) {
+  if (os !== "ios") return then();
+  scheduleOnUI(() => {
+    "worklet";
+    globalThis.requestAnimationFrame(() => globalThis.requestAnimationFrame(() => scheduleOnRN(then)));
+  });
+}
+
+/**
+ * A button that ends the writing: the keyboard is let go of first, and `ends` comes by the field's own `onBlur`. At once
+ * where no field holds one.
+ */
+export function letKeysGo(input: RefObject<TextInputInstance | null>, ends: () => void) {
+  if (os === "ios" && input.current?.isFocused()) return input.current.blur();
+  ends();
+  Keyboard.dismiss();
+}
+
+/**
  * A page where one field gives way to another keeps the keyboard up in between (ADR 0339). React Native lets go of it as
  * the field that has it goes away, before the next one is there: at every Return in a document the iPhone's went down
  * and came back, and Android's stayed down. An unseen field of the page holds it for that moment. Place it around the
@@ -46,7 +72,7 @@ export function KeepsKeys({ children }: { children: ReactNode }) {
         if (!field?.isFocused() && !between.current?.isFocused()) return;
         between.current?.focus();
         clearTimeout(nobody.current);
-        nobody.current = setTimeout(() => between.current?.blur(), NOBODY_MS);
+        nobody.current = setTimeout(() => onceDrawn(() => between.current?.blur()), NOBODY_MS);
       },
     }),
     [],
@@ -79,20 +105,6 @@ export function KeepsKeys({ children }: { children: ReactNode }) {
 export const TAKES_KEYS = os === "android";
 
 /**
- * The iPhone says how tall the keyboard is as it gives it to a field, and what rides it (`Dock`) is moved there and then,
- * inside the keyboard's own animation. While a change of React's is still on its way to the screen Reanimated moves
- * nothing, though, and the glass jumped to its place afterwards, empty, ahead of the keyboard. So the field asks once
- * what it came with has been drawn.
- */
-function asksOnceDrawn(input: RefObject<TextInputInstance | null>) {
-  const asks = () => input.current?.focus();
-  scheduleOnUI(() => {
-    "worklet";
-    globalThis.requestAnimationFrame(() => globalThis.requestAnimationFrame(() => scheduleOnRN(asks)));
-  });
-}
-
-/**
  * Around a field that takes the keyboard as it comes (`TAKES_KEYS`): from the one before it, and as it goes away for the
  * next.
  */
@@ -103,7 +115,7 @@ export function HandsKeysOn({ input, children }: { input: RefObject<TextInputIns
     if (os === "ios") {
       // Held by the page it is up already: nothing rides anywhere, and the next letter may be on its way.
       if (held) input.current?.focus();
-      else asksOnceDrawn(input);
+      else onceDrawn(() => input.current?.focus());
     }
     // A part's effects are cleared before those of what stands in it, so this comes before React Native lets go.
     return () => keys?.goes(input.current);

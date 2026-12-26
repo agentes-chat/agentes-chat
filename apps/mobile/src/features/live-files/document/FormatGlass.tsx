@@ -7,7 +7,7 @@ import { inputText } from "@/ui/Composer";
 import { SPACE } from "@/ui/rhythm";
 import { CHROME_MAX_SCALE } from "@/ui/type-scale";
 import { type GlassAsk, GlassAsks, GlassDone, GlassTool, GlassTools, TOOLS_H, toolsShape } from "../shared/GlassTools";
-import { HandsKeysOn, TAKES_KEYS } from "../shared/KeepsKeys";
+import { HandsKeysOn, onceDrawn, TAKES_KEYS } from "../shared/KeepsKeys";
 import { useKeysGone } from "../shared/useKeysGone";
 import { wordsStyle } from "./DocWords";
 import { BLOCK_FORMS, type BlockForm, formOf, inForm, toggledList } from "./logic";
@@ -168,7 +168,7 @@ function Address({ writing }: { writing: Writing }) {
           onSubmitEditing={put}
           // It keeps the keyboard, which goes back to the words once the address is one.
           submitBehavior="submit"
-          onBlur={() => writing.left(null)}
+          onBlur={() => onceDrawn(() => writing.left(null))}
           keyboardType="url"
           autoCapitalize="none"
           autoCorrect={false}

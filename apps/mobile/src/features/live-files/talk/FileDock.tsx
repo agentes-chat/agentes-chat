@@ -20,7 +20,7 @@ import { can } from "@agenteschat/client/lib/permissions";
 import { MutationObserver, useQueryClient } from "@tanstack/react-query";
 import { memo, type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { AccessibilityInfo, Keyboard, StyleSheet, type TextInputInstance, View } from "react-native";
+import { AccessibilityInfo, StyleSheet, type TextInputInstance, View } from "react-native";
 import { drafts } from "@/lib/drafts";
 import { useOrg } from "@/providers/org";
 import {
@@ -51,6 +51,7 @@ import { agentLook } from "../../shared/logic";
 import { MentionCount, useLatest } from "../../shared/parts";
 import { useSheet } from "../../shared/SheetHost";
 import { FIELD_LEAST, GlassField } from "../shared/GlassField";
+import { letKeysGo } from "../shared/KeepsKeys";
 import { dockLine, dockSend } from "./dock";
 import { type TalkFile, useFileAgent, useOpenFileTalk, useTalkMessages, useTalkRuns } from "./hooks";
 import { aboutWords, talkKindOf } from "./logic";
@@ -164,7 +165,6 @@ export function useFileDock(
     about.current = null;
     setTall(FIELD_LEAST);
     say("sent", to);
-    Keyboard.dismiss();
     const post = (at: FileConversationRef) =>
       new MutationObserver(
         qc,
@@ -423,6 +423,15 @@ function Writes({
   const [text, setText] = useState(words);
   const [on, setOn] = useState(about);
   const typed = text.trim().length > 0;
+  // The words go as the keyboard does, once.
+  const sends = useRef(false);
+  const over = useRef(false);
+  const ends = useLatest(() => {
+    if (over.current) return;
+    over.current = true;
+    if (sends.current) onSend(text, on);
+    else onClose();
+  });
   return (
     <GlassField
       input={input}
@@ -433,7 +442,7 @@ function Writes({
       }}
       hint={hint}
       onHeight={onHeight}
-      onClose={onClose}
+      onClose={ends}
       over={
         on && kind ? (
           <ComposerQuote
@@ -452,7 +461,10 @@ function Writes({
           to={0.9}
           unstable_pressDelay={0}
           disabled={!typed}
-          onPress={() => onSend(text, on)}
+          onPress={() => {
+            sends.current = true;
+            letKeysGo(input, ends);
+          }}
           accessibilityRole="button"
           accessibilityLabel={t("mobile.a11y.send")}
           accessibilityState={{ disabled: !typed }}

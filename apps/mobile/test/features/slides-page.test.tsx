@@ -4,7 +4,7 @@ import { LIVE_LIMITS } from "@agenteschat/live";
 import { deleteElements, deleteSlides, moveSlide, setHidden } from "@agenteschat/live/slides";
 import type * as Y from "yjs";
 import { act } from "../../../../packages/ui/node_modules/@testing-library/react";
-import { caughtUp, hand } from "../live";
+import { asKeysGo, caughtUp, hand } from "../live";
 import { styleOf } from "../native";
 import { asked, controls, field, phone, press, pressable, seedState, type, words } from "../render";
 import { box, joaoAt, library, me, notes, openDeck, parts, says, swipeTo, wordsStay } from "../slides";
@@ -68,6 +68,18 @@ describe("writing on a slide", () => {
     await press("Done");
     await caughtUp();
     expect(controls()).toContain("Text box: Ask Ana");
+  });
+
+  test("the keyboard goes first, and the glass changes once it is on its way down with it", async () => {
+    await openDeck([PLAN], { at: 0 });
+    const writes = () => controls().includes("Done");
+    await press("Title: The plan");
+    await caughtUp();
+    expect(await asKeysGo(() => press("Done"), writes)).toBe(true);
+    expect(writes()).toBe(false);
+    await act(async () => field("Speaker notes").focus());
+    expect(await asKeysGo(() => press("Done"), writes)).toBe(true);
+    expect(writes()).toBe(false);
   });
 
   test("a box of the slide's own stays when it is left with nothing in it", async () => {

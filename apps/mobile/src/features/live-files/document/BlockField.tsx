@@ -7,7 +7,7 @@ import { Text, useTheme } from "@/ui";
 import { os } from "@/ui/Text";
 import { CONTENT_MAX_SCALE } from "@/ui/type-scale";
 import { followField } from "../shared/field";
-import { HandsKeysOn, TAKES_KEYS } from "../shared/KeepsKeys";
+import { HandsKeysOn, onceDrawn, TAKES_KEYS } from "../shared/KeepsKeys";
 import { useKeysGone } from "../shared/useKeysGone";
 import { type Caret, textDiff } from "../shared/words";
 import { type DrawnRun, Runs, type WordsStyle } from "./DocWords";
@@ -138,7 +138,7 @@ export function BlockField({
         }}
         onBlur={() => {
           // The one it was drawn anew over is letting go of the keyboard it takes.
-          if (newest.current === round) writing.left(id);
+          if (newest.current === round) onceDrawn(() => writing.left(id));
         }}
         placeholder={t("mobile.live.doc.placeholder")}
         placeholderTextColor={c.faint}

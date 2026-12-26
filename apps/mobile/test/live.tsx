@@ -45,6 +45,25 @@ export async function caughtUp(ms = 160) {
   await settle();
 }
 
+/**
+ * What the page is as an iPhone's keyboard starts to go, by `ends`, before the screen is drawn again. The glass rides
+ * down with it unless something on the page changes right then.
+ */
+export async function asKeysGo<T>(ends: () => Promise<unknown>, sees: () => T): Promise<T> {
+  const { requestAnimationFrame: draws } = globalThis;
+  const frames: FrameRequestCallback[] = [];
+  globalThis.requestAnimationFrame = (frame) => frames.push(frame);
+  await ends();
+  await caughtUp();
+  const seen = sees();
+  const goes = document.activeElement === document.body;
+  globalThis.requestAnimationFrame = draws;
+  await act(async () => frames.forEach(draws));
+  await caughtUp();
+  if (!goes) throw new Error("a field kept the keyboard");
+  return seen;
+}
+
 /** The field the keyboard writes in, and what the app hears of it (`MarkedInput`, native.tsx). */
 function inHand() {
   const el = document.activeElement;

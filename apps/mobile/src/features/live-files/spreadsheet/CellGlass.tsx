@@ -1,7 +1,7 @@
 import type { SheetLocale } from "@agenteschat/live/spreadsheet";
 import { memo, type ReactNode, type Ref, useEffect, useImperativeHandle, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { AccessibilityInfo, Keyboard, StyleSheet, type TextInputInstance, View } from "react-native";
+import { AccessibilityInfo, StyleSheet, type TextInputInstance, View } from "react-native";
 import { DOCK, type DockShape, Icon, IconButton, PressScale, SideScroll, Text, useTheme } from "@/ui";
 import { FIELD_COLUMNS } from "@/ui/Composer";
 import { SPACE } from "@/ui/rhythm";
@@ -10,6 +10,7 @@ import { CHROME_MAX_SCALE } from "@/ui/type-scale";
 import { errorHaptic, useLatest } from "../../shared/parts";
 import { FIELD_LEAST, GlassField } from "../shared/GlassField";
 import { AskFace, type GlassAsk, GlassDone, GlassInk } from "../shared/GlassTools";
+import { letKeysGo } from "../shared/KeepsKeys";
 import { caretAt, useFieldWords } from "../shared/useFieldWords";
 import type { Caret } from "../shared/words";
 import type { ChosenWords } from "./cell-acts";
@@ -117,8 +118,8 @@ export interface CellWriter {
   takes: (address: string) => boolean;
   /** What was typed goes in, and one goes on writing in another cell. False: it can't go in, and the glass says why. */
   goes: (to: GoesTo) => boolean;
-  /** Writing ends, what was typed in the cell. False, the same. */
-  ends: () => boolean;
+  /** The keyboard goes, then what was typed is in the cell, and then that. Not when it can't go in, which it says. */
+  leaves: (then: () => void) => void;
 }
 
 /**
@@ -149,8 +150,8 @@ export function WritingGlass({
   locale: SheetLocale;
   /** The numbers by it, where there are some: what a sum there starts with. */
   sums: () => string | null;
-  /** Puts them in the cell. Why they can't be, null once they are. */
-  write: (words: string) => CellProblem | null;
+  /** Puts them in the cell. Why they can't be, null once they are. `dry`: only says whether they could. */
+  write: (words: string, dry?: boolean) => CellProblem | null;
   /** On to the cell under it. */
   next: GoesTo;
   onHeight: (height: number) => void;
@@ -165,6 +166,7 @@ export function WritingGlass({
   /** The address put in last, which the next one takes the place of. */
   const put = useRef<Caret | null>(null);
   const over = useRef(false);
+  const after = useRef<(() => void) | null>(null);
   // An iPhone's keyboard opens on its numbers for one, and stays so from cell to cell.
   const [numbers] = useState(number && os === "ios");
 
@@ -193,26 +195,32 @@ export function WritingGlass({
     ),
   );
 
-  const writes = (): boolean => {
+  const writes = (dry = false): boolean => {
     if (typed.current === held.current) return true;
-    const why = write(typed.current);
+    const why = write(typed.current, dry);
     if (!why) {
-      held.current = typed.current;
+      if (!dry) held.current = typed.current;
       return true;
     }
     errorHaptic();
     setProblem(why);
     return false;
   };
-  const end = () => {
+  /** However the keyboard went. */
+  const ends = useLatest(() => {
+    if (over.current) return;
+    const then = after.current;
+    after.current = null;
+    if (!writes()) return;
     over.current = true;
     onClose();
-  };
-  const ends = useLatest(() => {
-    if (over.current) return true;
-    if (!writes()) return false;
-    end();
-    return true;
+    then?.();
+  });
+  const leaves = useLatest((then: () => void) => {
+    // Read before the keyboard goes, and in the cell once it does: what the sheet draws anew waits for the glass.
+    if (!writes(true)) return;
+    after.current = then;
+    letKeysGo(input, ends);
   });
   const goes = useLatest((to: GoesTo) => {
     if (!writes()) return false;
@@ -227,7 +235,7 @@ export function WritingGlass({
     if (typing) holds(typing);
     return typing !== null;
   });
-  useImperativeHandle(ref, () => ({ takes, goes, ends }), [takes, goes, ends]);
+  useImperativeHandle(ref, () => ({ takes, goes, leaves }), [takes, goes, leaves]);
   // The page was left with words that were never confirmed: they go in, as a confirmed one's would.
   const left = useLatest(() => {
     if (!over.current && typed.current !== held.current) write(typed.current);
@@ -256,8 +264,8 @@ export function WritingGlass({
           haptic={false}
           unstable_pressDelay={0}
           onPress={() => {
-            end();
-            Keyboard.dismiss();
+            typed.current = held.current;
+            leaves(nothing);
           }}
           accessibilityRole="button"
           accessibilityLabel={t("mobile.live.sheet.cancel")}
@@ -272,18 +280,14 @@ export function WritingGlass({
         </PressScale>
       }
       end={
-        <GlassDone
-          size={FIELD_COLUMNS.button}
-          label={t("mobile.live.sheet.done")}
-          onPress={() => {
-            if (ends()) Keyboard.dismiss();
-          }}
-        />
+        <GlassDone size={FIELD_COLUMNS.button} label={t("mobile.live.sheet.done")} onPress={() => leaves(nothing)} />
       }
       under={<Keys locale={locale} onKey={key} />}
     />
   );
 }
+
+const nothing = () => {};
 
 /** Why what was typed isn't in the cell. */
 function Problem({ says }: { says: string }) {

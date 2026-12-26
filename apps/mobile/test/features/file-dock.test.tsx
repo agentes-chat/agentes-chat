@@ -1,7 +1,8 @@
 import { expect, test } from "bun:test";
 import type { ApiClient, ArtifactDetail, FileConversationRef } from "@agenteschat/client";
-import { act, fireEvent } from "../../../../packages/ui/node_modules/@testing-library/react";
+import { act } from "../../../../packages/ui/node_modules/@testing-library/react";
 import { message, pass, sockets } from "../chat";
+import { busy } from "../native";
 import {
   ADA_ID,
   asked,
@@ -90,8 +91,8 @@ async function open({
 const ASK = "Ask Ada for a change";
 /** Leaves the field, as a touch on the page or the keyboard put away does. */
 const leaves = async () => {
-  await act(async () => void fireEvent.blur(field(/./)));
-  await settle();
+  await act(async () => field(/./).blur());
+  await pass();
 };
 
 test("a change is asked for from the file: the words call its agent, say they went, and lead to the conversation", async () => {
@@ -118,6 +119,24 @@ test("the keyboard comes up for the words once the glass they are in is drawn", 
   await pass(100);
   expect(document.activeElement).toBe(field(ASK));
   expect(phone.ahead).toBe(0);
+});
+
+test("the words go once the glass is on its way down with the keyboard, and once however one presses", async () => {
+  const { state } = await open({ talk: {} });
+  await press(ASK);
+  await type(ASK, "shorter");
+  await pass(100);
+  const hears = busy();
+  await press("Send");
+  await pass();
+  // What changed on the page now would leave the glass behind.
+  expect(document.activeElement).toBe(document.body);
+  expect(field(ASK).value).toBe("shorter");
+  await press("Send");
+  await act(async () => hears());
+  await pass();
+  expect(words()).toContain("Sent to Ada");
+  expect(asked(state, "chat.post")).toHaveLength(1);
 });
 
 test("the first words said of a file bring the way to its conversation", async () => {

@@ -63,17 +63,17 @@ const LEFT_OPEN = 16;
 
 /**
  * Writes what the person typed into a cell; the problem when it couldn't. Parentheses left open at a formula's end are
- * closed, as every spreadsheet does: "=SUM(B2:B9" is all it takes.
+ * closed, as every spreadsheet does: "=SUM(B2:B9" is all it takes. `dry`: writes nothing, only answers whether it could.
  */
 export function commitCell(
   doc: Y.Doc,
   at: { sheet: string; row: number; col: number },
   text: string,
   locale: SheetLocale,
-  now?: Date,
+  dry = false,
 ): { ok: true } | { ok: false; problem: CellProblem } {
   try {
-    const write = (words: string) => setInput(doc, at, words, locale, LOCAL, now ? { now } : {});
+    const write = (words: string) => setInput(doc, at, words, locale, LOCAL, { dry });
     let result = write(text);
     for (let n = 1; n <= LEFT_OPEN && !result.ok && result.error.code === "unclosed_paren"; n++)
       result = write(text + ")".repeat(n));

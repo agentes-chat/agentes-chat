@@ -11,6 +11,7 @@ import { os } from "@/ui/Text";
 import { CONTENT_MAX_SCALE } from "@/ui/type-scale";
 import { TextArea } from "../../shared/TextArea";
 import { useDocTextSize, wordsStyle } from "../document/DocWords";
+import { onceDrawn } from "../shared/KeepsKeys";
 import { useSharedWords } from "../shared/useSharedWords";
 import { notesOf } from "./edits";
 import { useSlideAttempt } from "./useSlideAttempt";
@@ -61,7 +62,7 @@ export function Notes({
           accessibilityLabel={t("live.slides.notes.title")}
           maxFontSizeMultiplier={CONTENT_MAX_SCALE}
           onFocus={() => onWriting(true)}
-          onBlur={() => onWriting(false)}
+          onBlur={() => onceDrawn(() => onWriting(false))}
           // Where these words stand once they are read, as in a document.
           style={[look.style, os === "android" ? { paddingTop: words.value ? 0 : look.drop } : { top: -look.rise }]}
         />

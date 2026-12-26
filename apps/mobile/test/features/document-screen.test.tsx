@@ -4,7 +4,7 @@ import type * as Y from "yjs";
 import { act } from "../../../../packages/ui/node_modules/@testing-library/react";
 import { fakeLiveOf } from "../../../web/test/fake-api";
 import { caretsStay, drawnOn, JOAO, me, open, p, saved, writes } from "../document";
-import { caughtUp, hand } from "../live";
+import { asKeysGo, caughtUp, hand } from "../live";
 import { animate, given, places } from "../native";
 import {
   ADA_ID,
@@ -14,6 +14,7 @@ import {
   on,
   phone,
   press,
+  pressable,
   seedState,
   settle,
   tell,
@@ -44,6 +45,22 @@ describe("writing", () => {
     expect(controls()).toContain("Ask Ada for a change");
     await caughtUp();
     expect(me(page)?.mode).toBe("viewing");
+  });
+
+  test("the keyboard goes first, and the page changes once the glass is on its way down with it", async () => {
+    await open([p("a", "Buy flour")]);
+    const writes = () => !controls().includes("Ask Ada for a change") || controls().includes("Done");
+    await press("Buy flour");
+    await caughtUp();
+    expect(await asKeysGo(() => press("Done"), writes)).toBe(true);
+    expect(writes()).toBe(false);
+    // A link's address put away with its keyboard ends the writing too.
+    await press("Buy flour");
+    await press("Add a link");
+    await caughtUp();
+    const away = () => act(async () => (document.activeElement as HTMLElement).blur());
+    expect(await asKeysGo(away, () => pressable("Add the link") !== null)).toBe(true);
+    expect(writes()).toBe(false);
   });
 
   test("the caret goes to the word under the finger", async () => {

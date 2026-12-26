@@ -4,7 +4,7 @@ import { parseA1Range, sheetLocale } from "@agenteschat/live/spreadsheet";
 import { useIsFocused } from "expo-router";
 import { memo, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { type HostInstance, Keyboard, StyleSheet, useWindowDimensions, View } from "react-native";
+import { type HostInstance, StyleSheet, useWindowDimensions, View } from "react-native";
 import Animated, { useDerivedValue } from "react-native-reanimated";
 import {
   DOCK,
@@ -134,11 +134,11 @@ export function SheetPage({ id, file }: { id: string; file: LiveFile }) {
     bring(on.box);
   };
   /** Goes by the document, not by what is drawn of it: that is a moment behind. */
-  const write = useLatest((words: string): CellProblem | null => {
+  const write = useLatest((words: string, dry?: boolean): CellProblem | null => {
     if (!room || !edits || !held) return null;
     const to = placeOf(liveGridLayout(room.doc, held.sheet), held);
     if (!to) return null;
-    const went = commitCell(room.doc, { sheet: held.sheet, ...to }, words, locale);
+    const went = commitCell(room.doc, { sheet: held.sheet, ...to }, words, locale, dry);
     return went.ok ? null : went.problem;
   });
   /** On to another cell with the keyboard up: what that one holds, null where there is none. */
@@ -153,12 +153,10 @@ export function SheetPage({ id, file }: { id: string; file: LiveFile }) {
     show(next, layout);
     return room.engine().input(held.sheet, ids.row, ids.col, locale);
   };
-  /** The keyboard goes, and what was typed is in its cell. False: it can't be read, and stays with its reason. */
-  const leaves = () => {
-    if (!written) return true;
-    if (cell.current && !cell.current.ends()) return false;
-    Keyboard.dismiss();
-    return true;
+  /** Writing ends first, what was typed in its cell. Not when it can't be read: it stays, with its reason. */
+  const leaves = (then: () => void) => {
+    if (written && cell.current) cell.current.leaves(then);
+    else then();
   };
 
   // ── What is asked of it ────────────────────────────────────────────────────────────────────────────────────────
@@ -170,16 +168,14 @@ export function SheetPage({ id, file }: { id: string; file: LiveFile }) {
     inSight: sheet && tabs.length > 1 ? { label: name, sheet: sheet.id } : null,
   });
   const menu = useCellActs({ sheet, locale, edits, talk, onMade: show });
-  const goTo = (to: string): boolean => {
-    if (!leaves()) return false;
-    alone();
-    open(to);
-    return true;
-  };
+  const goTo = (to: string, then?: () => void) =>
+    leaves(() => {
+      alone();
+      open(to);
+      then?.();
+    });
   const acts = useSheetActs({ tabs, sheet: edits ? sheet : null, onOpen: goTo });
-  const onName = useLatest((tab: string) => {
-    if (leaves()) acts.menu(tab);
-  });
+  const onName = useLatest((tab: string) => leaves(() => acts.menu(tab)));
 
   // ── The finger on it ───────────────────────────────────────────────────────────────────────────────────────────
   const onTap = useLatest((on: GridSelection, again: boolean): boolean => {
@@ -195,7 +191,13 @@ export function SheetPage({ id, file }: { id: string; file: LiveFile }) {
       haptics.selection();
       return true;
     }
-    if (!one) return !leaves();
+    if (!one) {
+      leaves(() => {
+        haptics.selection();
+        onSelect(on);
+      });
+      return true;
+    }
     const to = pinChoice(layout, on);
     if (cell.current?.goes(() => goOn((now) => choiceNow(now, to)))) haptics.selection();
     return true;
@@ -204,13 +206,14 @@ export function SheetPage({ id, file }: { id: string; file: LiveFile }) {
     alone();
     choose(on);
   });
-  const onHold = useLatest((on: GridSelection) => {
-    if (!leaves()) return;
-    onSelect(on);
-    menu(on);
-  });
+  const onHold = useLatest((on: GridSelection) =>
+    leaves(() => {
+      onSelect(on);
+      menu(on);
+    }),
+  );
   const aside = () => {
-    if (written) leaves();
+    if (written) leaves(() => {});
     else if (chosen) choose(null);
   };
 
@@ -232,11 +235,13 @@ export function SheetPage({ id, file }: { id: string; file: LiveFile }) {
   const has = (tab: string | undefined): tab is string => tabs.some((one) => one.id === tab);
   const arrived = usePushEnded();
   useRevealHere(id, arrived && sheet !== null, ({ sheet: tab = sheet?.id, range }) => {
-    if (!room || !has(tab) || !goTo(tab)) return;
-    const cells = range ? parseA1Range(range) : null;
-    const there = liveGridLayout(room.doc, tab);
-    const on = cells && chosenIn(there, cells);
-    if (on) show(on, there);
+    if (!room || !has(tab)) return;
+    goTo(tab, () => {
+      const cells = range ? parseA1Range(range) : null;
+      const there = liveGridLayout(room.doc, tab);
+      const on = cells && chosenIn(there, cells);
+      if (on) show(on, there);
+    });
   });
   const goesTo = ({ sel, at: on }: PeerState) => {
     const tab = sel?.sheet?.sheet ?? on?.sheet;
@@ -322,7 +327,7 @@ export function SheetPage({ id, file }: { id: string; file: LiveFile }) {
     live,
     title,
     detail,
-    menu: acts.items.map((item) => ({ ...item, onPress: () => leaves() && item.onPress() })),
+    menu: acts.items.map((item) => ({ ...item, onPress: () => leaves(item.onPress) })),
   });
   return (
     <View style={[styles.page, { backgroundColor: c.bg }]}>

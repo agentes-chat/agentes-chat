@@ -2,7 +2,7 @@ import { describe, expect, test } from "bun:test";
 import { type PeerState, SYSTEM } from "@agenteschat/live";
 import { deleteRows, deleteSheet, insertRows, parseA1Range } from "@agenteschat/live/spreadsheet";
 import { act, within } from "../../../../packages/ui/node_modules/@testing-library/react";
-import { caughtUp, hand } from "../live";
+import { asKeysGo, caughtUp, hand } from "../live";
 import { given, leaveMenu, spokenActions, tell } from "../native";
 import { asked, controls, field, leave, on, phone, press, pressable, seedState, settle, type, words } from "../render";
 import {
@@ -168,6 +168,22 @@ describe("writing in a cell", () => {
     act(leave);
     await caughtUp();
     expect(cellsOf(page)).toEqual(["Jams 2", "Tea 4", "Fig 3"]);
+  });
+
+  test("the keyboard goes first, and the sheet changes once the glass is on its way down with it", async () => {
+    const page = await openSheets(PRICES);
+    const sees = () => ({ writes: controls().includes("Done"), cells: cellsOf(page) });
+    await tap(page, "A1");
+    await press("Edit");
+    await hand.type("s");
+    expect(await asKeysGo(() => press("Done"), sees)).toEqual({ writes: true, cells: PRICES.Prices });
+    expect(sees()).toEqual({ writes: false, cells: ["Jams 2", "Tea 4", "Fig 3"] });
+    // By a touch elsewhere on it too, which is then answered.
+    await press("Edit");
+    await hand.type("!");
+    expect(await asKeysGo(() => tap(page, "B"), sees)).toMatchObject({ writes: true });
+    expect(sees()).toEqual({ writes: false, cells: ["Jams! 2", "Tea 4", "Fig 3"] });
+    expect(controls()).toContain("More actions for Column B");
   });
 
   test("rows others put in over it leave one writing in the same cell", async () => {

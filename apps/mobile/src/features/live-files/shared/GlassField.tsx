@@ -6,7 +6,7 @@ import { SPACE } from "@/ui/rhythm";
 import { os } from "@/ui/Text";
 import { useFontScale } from "@/ui/text-scale";
 import { CHROME_MAX_SCALE, CONTENT_MAX_SCALE } from "@/ui/type-scale";
-import { HandsKeysOn, TAKES_KEYS } from "./KeepsKeys";
+import { HandsKeysOn, onceDrawn, TAKES_KEYS } from "./KeepsKeys";
 import { useKeysGone } from "./useKeysGone";
 
 /** The glass with one line of words in it: the conversation's own field (`Composer`). */
@@ -89,7 +89,7 @@ export function GlassField({
               multiline
               value={value}
               onChangeText={onChangeText}
-              onBlur={onClose}
+              onBlur={() => onceDrawn(onClose)}
               accessibilityLabel={label}
               maxFontSizeMultiplier={CONTENT_MAX_SCALE}
               {...field}
