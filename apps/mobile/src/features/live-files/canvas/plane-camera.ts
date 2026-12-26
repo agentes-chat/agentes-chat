@@ -6,6 +6,7 @@ import {
   defineAnimation,
   type SharedValue,
   useAnimatedReaction,
+  useDerivedValue,
   useSharedValue,
 } from "react-native-reanimated";
 import { useReducedMotion } from "@/ui";
@@ -38,6 +39,8 @@ export interface Written {
 export interface PlaneCamera {
   /** Its place and its zoom are one value: nothing is ever drawn from half of a move. */
   cam: SharedValue<Cam>;
+  /** The zoom alone, for what changes only with it. */
+  zoom: Read<number>;
   /** The plane's own box on screen. */
   size: SharedValue<{ width: number; height: number }>;
   /** How much of its top the page's bar covers. */
@@ -89,14 +92,23 @@ export function zooms({ cam, moved }: PlaneCamera, next: number, focal: Pt) {
   cam.set(zoomAt(cam.get(), next, focal));
 }
 
+/** Whatever moves it stops there. */
+export function halts({ cam }: PlaneCamera) {
+  "worklet";
+  cancelAnimation(cam);
+}
+
 /** A finger that lifted leaves the plane where it is, unless something sent it on its way meanwhile. */
 export function stays({ cam, rest }: PlaneCamera) {
   "worklet";
   if (!rest.get()) rest.set(cam.get());
 }
 
-/** How the plane moves by itself: thrown by a finger at that speed (points a second), or sent somewhere. */
-type Way = { thrown: Pt } | { to: Cam; lasts: number };
+/**
+ * How the plane moves by itself: thrown by a finger at that speed (points a second), evenly at that speed for as long
+ * as something keeps it going, or sent somewhere.
+ */
+type Way = { thrown: Pt } | { steady: Pt } | { to: Cam; lasts: number };
 
 /** Where it is on its way `ms` after it left, and whether it is there. */
 function along(from: Cam, way: Way, ms: number): { at: Cam; over: boolean } {
@@ -110,6 +122,7 @@ function along(from: Cam, way: Way, ms: number): { at: Cam; over: boolean } {
     const y = go(from.y, way.thrown.y);
     return { at: { x: x.at / from.s, y: y.at / from.s, s: from.s }, over: x.over && y.over };
   }
+  if ("steady" in way) return { at: panBy(from, (way.steady.x * ms) / 1000, (way.steady.y * ms) / 1000), over: false };
   const left = 1 - Math.min(1, ms / way.lasts);
   // It answers at once and comes to rest softly.
   return left <= 0 ? { at: way.to, over: true } : { at: betweenCams(from, way.to, 1 - left ** 3), over: false };
@@ -154,6 +167,34 @@ export function letsGo({ cam, rest, moved }: PlaneCamera, vx: number, vy: number
   cam.set(withWay(way));
 }
 
+/** This near an edge of what nothing covers, a finger with something in it takes the plane along (points, a second). */
+const EDGE = 40;
+const EDGE_SPEED = 720;
+/** How far towards that edge it goes from where it landed until it means it: what is taken there stays there. */
+const MEANS_IT = 24;
+
+/** How much of its speed the plane has on one axis: `near`, how far past the edge's line; `towards`, how far it came. */
+const push = (near: number, towards: number) => {
+  "worklet";
+  const share = (v: number) => Math.min(1, Math.max(0, v));
+  return share(near / EDGE) * share(towards / MEANS_IT);
+};
+
+/** A finger at `at` (points), which landed at `from`, carries something: near an edge the plane goes on under it. */
+export function goesOn(camera: PlaneCamera, at: Pt, from: Pt) {
+  "worklet";
+  const { cam, moved } = camera;
+  const { x, y, w, h } = clearOf(frameOf(camera));
+  const across = push(x + EDGE - at.x, from.x - at.x) - push(at.x - (x + w - EDGE), at.x - from.x);
+  const down = push(y + EDGE - at.y, from.y - at.y) - push(at.y - (y + h - EDGE), at.y - from.y);
+  if (across === 0 && down === 0) {
+    halts(camera);
+    return;
+  }
+  moved.set(Date.now());
+  cam.set(withWay({ steady: { x: across * EDGE_SPEED, y: down * EDGE_SPEED } }));
+}
+
 /** The least and the most a way across the plane lasts (ms). */
 const SHORT = 260;
 const LONG = 520;
@@ -192,9 +233,10 @@ export function usePlaneCamera({ over, under, at }: { over: number; under: Read<
   const moved = useSharedValue(0);
   const written = useSharedValue<Written | null>(null);
   const still = useReducedMotion();
+  const zoom = useDerivedValue(() => cam.get().s, [cam]);
   const camera = useMemo<PlaneCamera>(
-    () => ({ cam, size, over, under, rest, moved, written, still }),
-    [cam, size, over, under, rest, moved, written, still],
+    () => ({ cam, zoom, size, over, under, rest, moved, written, still }),
+    [cam, zoom, size, over, under, rest, moved, written, still],
   );
   useAnimatedReaction(
     () => ({ size: size.get(), under: under.get(), written: written.get() }),
