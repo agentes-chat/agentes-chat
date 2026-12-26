@@ -19642,7 +19642,8 @@
       "undoSkillsAdmins": "Solo chi può modificare l'agente può annullare o ripetere una modifica alle sue skill.",
       "ownerBoth": "Il proprietario è una persona o un ruolo, non entrambi. Scegline uno.",
       "ownerRoleUnknown": "Questo ruolo non esiste più in questo workspace. Scegli un altro proprietario.",
-      "archiveSuccessor": "Scegli un agente del team a cui puoi passarlo."
+      "archiveSuccessor": "Scegli un agente del team a cui puoi passarlo.",
+      "appEnded": "Chi gestisce il server ha chiuso un'app di questo agente. Non si può duplicare finché l'app non viene consentita di nuovo."
     },
     "account": {
       "notRestorable": "Questo account non si può più ripristinare.",

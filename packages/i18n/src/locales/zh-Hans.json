@@ -18370,7 +18370,8 @@
       "undoSkillsAdmins": "只有能编辑该智能体的人能撤销或重做对其技能的更改。",
       "ownerBoth": "所有者只能是一个人或一个角色，不能两者都是。请选择其一。",
       "ownerRoleUnknown": "该角色已不在此工作区中。请选择其他所有者。",
-      "archiveSuccessor": "请选择一位你可以交接的团队智能体。"
+      "archiveSuccessor": "请选择一位你可以交接的团队智能体。",
+      "appEnded": "服务器管理者终止了此智能体的一个应用。在重新允许之前，无法为它创建副本。"
     },
     "account": {
       "notRestorable": "这个账号已无法恢复。",

@@ -20492,6 +20492,8 @@ export const en = {
       /** `agent.owner_role_unknown`: the role picked as owner is gone. */
       ownerRoleUnknown: "That role no longer exists in this workspace. Pick another owner.",
       archiveSuccessor: "Choose an agent of the team you can hand this to.",
+      /** `agent.app_ended`: duplicating an agent whose app the operator ended. */
+      appEnded: "Whoever runs the server ended an app of this agent. It can't be duplicated until they allow it again.",
     },
     account: {
       notRestorable: "This account can't be restored anymore.",

@@ -19911,6 +19911,8 @@ export const ptBR = {
       /** `agent.owner_role_unknown`: the role picked as owner is gone. */
       ownerRoleUnknown: "Esse cargo não existe mais neste workspace. Escolha outro responsável.",
       archiveSuccessor: "Escolha um agente do time para quem você pode passar isso.",
+      appEnded:
+        "Quem administra o servidor encerrou um app deste agente. Não dá para duplicá-lo até que o app seja liberado de novo.",
     },
     account: {
       notRestorable: "Esta conta não pode mais ser restaurada.",

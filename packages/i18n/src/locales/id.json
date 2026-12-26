@@ -18358,7 +18358,8 @@
       "undoSkillsAdmins": "Hanya yang bisa mengedit agen yang bisa membatalkan atau mengulang perubahan pada skill-nya.",
       "ownerBoth": "Pemiliknya orang atau peran, bukan keduanya. Pilih salah satu.",
       "ownerRoleUnknown": "Peran itu sudah tidak ada di ruang kerja ini. Pilih pemilik lain.",
-      "archiveSuccessor": "Pilih agen dari tim yang bisa kamu serahi ini."
+      "archiveSuccessor": "Pilih agen dari tim yang bisa kamu serahi ini.",
+      "appEnded": "Pengelola server mengakhiri sebuah aplikasi milik agen ini. Agen tidak bisa diduplikasi sampai aplikasi itu diizinkan lagi."
     },
     "account": {
       "notRestorable": "Akun ini sudah tidak bisa dipulihkan.",

@@ -46275,6 +46275,9 @@
   "errors.agent.archiveSuccessor": {
     "value": "Choose an agent of the team you can hand this to."
   },
+  "errors.agent.appEnded": {
+    "value": "Whoever runs the server ended an app of this agent. It can't be duplicated until they allow it again."
+  },
   "errors.account.notRestorable": {
     "value": "This account can't be restored anymore."
   },

@@ -20285,7 +20285,8 @@
       "undoSkillsAdmins": "Cofnąć lub ponowić zmianę umiejętności agenta może tylko ktoś, kto może go edytować.",
       "ownerBoth": "Właścicielem jest osoba albo rola, nie obie naraz. Wybierz jedno.",
       "ownerRoleUnknown": "Tej roli nie ma już w tej przestrzeni roboczej. Wybierz innego właściciela.",
-      "archiveSuccessor": "Wybierz agenta z zespołu, któremu możesz to przekazać."
+      "archiveSuccessor": "Wybierz agenta z zespołu, któremu możesz to przekazać.",
+      "appEnded": "Osoba zarządzająca serwerem zakończyła aplikację tego agenta. Nie można go zduplikować, dopóki aplikacja nie zostanie znowu dozwolona."
     },
     "account": {
       "notRestorable": "Tego konta nie da się już przywrócić.",

@@ -25,6 +25,7 @@ import { getAgentMail, setAgentMail } from "./mail/policies";
 import { requirePermission } from "./organizations";
 import { setReportsTo } from "./reporting";
 import { isRightHand, rightHandPermanent } from "./right-hand";
+import { operatorEndOf } from "./shown-apps";
 import { standingRefusal } from "./standing";
 import { APPROVALS_LEVELS } from "./tools/run-policy";
 import { ALL_TOOLS, grantScopes, toolDenyScope } from "./tools/scopes";
@@ -123,6 +124,9 @@ export async function duplicateAgent(
       throw new ForbiddenError("Only the agent's owner or an admin can duplicate it");
     // A copy would walk out of the hold of whoever runs this server.
     if (source.operatorHoldAt) throw (await standingRefusal(db, orgId, agentId)) ?? new ForbiddenError();
+    // Or of the end of an app, which keeps its agent from showing any: the copy could show the same one.
+    if ((await operatorEndOf(db, orgId, agentId)) !== null)
+      throw new ForbiddenError("Whoever runs this server ended an app of this agent", "agent.app_ended");
     const manages = managesAgent(source, actorId, membership);
     const email = await currentAddress(db, source.id);
     // The copy's is nobody's choice, so it starts off while agents get none by themselves.

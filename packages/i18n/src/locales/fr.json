@@ -19619,7 +19619,8 @@
       "undoSkillsAdmins": "Seules les personnes qui peuvent modifier l'agent peuvent annuler ou rétablir une modification de ses compétences.",
       "ownerBoth": "Le propriétaire est une personne ou un rôle, pas les deux. Choisissez-en un.",
       "ownerRoleUnknown": "Ce rôle n'existe plus dans cet espace de travail. Choisissez un autre propriétaire.",
-      "archiveSuccessor": "Choisissez un agent de l'équipe à qui vous pouvez confier cela."
+      "archiveSuccessor": "Choisissez un agent de l'équipe à qui vous pouvez confier cela.",
+      "appEnded": "La personne qui gère le serveur a mis fin à une app de cet agent. Il ne peut pas être dupliqué tant qu'elle n'est pas de nouveau autorisée."
     },
     "account": {
       "notRestorable": "Ce compte ne peut plus être restauré.",

@@ -18992,7 +18992,8 @@
       "undoSkillsAdmins": "Nur wer den Agenten bearbeiten darf, kann eine Änderung an seinen Skills rückgängig machen oder wiederholen.",
       "ownerBoth": "Inhaber ist eine Person oder eine Rolle, nicht beides. Wähle eins aus.",
       "ownerRoleUnknown": "Diese Rolle gibt es in diesem Workspace nicht mehr. Wähle einen anderen Inhaber.",
-      "archiveSuccessor": "Wähle einen Agenten aus dem Team, dem du das übergeben kannst."
+      "archiveSuccessor": "Wähle einen Agenten aus dem Team, dem du das übergeben kannst.",
+      "appEnded": "Wer den Server betreibt, hat eine App dieses Agenten beendet. Er kann erst dupliziert werden, wenn sie wieder zugelassen ist."
     },
     "account": {
       "notRestorable": "Dieses Konto kann nicht mehr wiederhergestellt werden.",

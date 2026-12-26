@@ -19055,7 +19055,8 @@
       "undoSkillsAdmins": "Alleen wie de agent mag bewerken, kan een wijziging in de skills ongedaan maken of opnieuw doen.",
       "ownerBoth": "De eigenaar is een persoon of een rol, niet allebei. Kies er één.",
       "ownerRoleUnknown": "Die rol bestaat niet meer in deze werkruimte. Kies een andere eigenaar.",
-      "archiveSuccessor": "Kies een agent uit het team aan wie je dit kunt overdragen."
+      "archiveSuccessor": "Kies een agent uit het team aan wie je dit kunt overdragen.",
+      "appEnded": "Wie de server beheert, heeft een app van deze agent beëindigd. De agent kan pas worden gedupliceerd als die app weer is toegestaan."
     },
     "account": {
       "notRestorable": "Dit account kan niet meer hersteld worden.",

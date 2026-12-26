@@ -18917,7 +18917,8 @@
       "undoSkillsAdmins": "Becerilerindeki bir değişikliği yalnızca ajanı düzenleyebilenler geri alabilir veya yineleyebilir.",
       "ownerBoth": "Sahip bir kişi ya da bir roldür, ikisi birden olamaz. Birini seçin.",
       "ownerRoleUnknown": "Bu rol artık bu çalışma alanında yok. Başka bir sahip seçin.",
-      "archiveSuccessor": "Ekipten bunu devredebileceğiniz bir ajan seçin."
+      "archiveSuccessor": "Ekipten bunu devredebileceğiniz bir ajan seçin.",
+      "appEnded": "Sunucuyu yöneten kişi bu ajanın bir uygulamasını sonlandırdı. Uygulamaya yeniden izin verilene kadar ajan çoğaltılamaz."
     },
     "account": {
       "notRestorable": "Bu hesap artık geri yüklenemez.",

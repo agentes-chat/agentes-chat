@@ -19545,7 +19545,8 @@
       "undoSkillsAdmins": "Solo quien puede editar el agente puede deshacer o rehacer un cambio en sus habilidades.",
       "ownerBoth": "El responsable es una persona o un rol, no ambos. Elige uno.",
       "ownerRoleUnknown": "Ese rol ya no existe en este espacio de trabajo. Elige otro responsable.",
-      "archiveSuccessor": "Elige un agente del equipo al que puedas pasarle esto."
+      "archiveSuccessor": "Elige un agente del equipo al que puedas pasarle esto.",
+      "appEnded": "Quien administra el servidor cerró una app de este agente. No se puede duplicar hasta que se vuelva a permitir."
     },
     "account": {
       "notRestorable": "Esta cuenta ya no se puede restaurar.",
