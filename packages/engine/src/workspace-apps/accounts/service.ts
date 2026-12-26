@@ -570,7 +570,7 @@ export function createAppAccounts({
             field.certificate === null &&
             !plain(field) &&
             !isLeftEmpty(field) &&
-            !(lost && lostOf(asking.accounts[name]?.fields[field.field], lost) === null),
+            (lost === null || lostOf(asking.accounts[name]?.fields[field.field], lost) !== null),
         );
         const values = await Promise.all(
           secrets.map(({ field, item, lost }) => (lost ? null : readValue(keyWrappers, field, item))),

@@ -17,12 +17,15 @@ setDefaultTimeout(60_000);
 
 let seen: { key: string | null; second: string | null }[] = [];
 let service: Bun.Server<undefined>;
+/** What happens while the service has a request of the app's and hasn't answered. */
+let meanwhile: (() => Promise<void>) | null = null;
 beforeAll(() => {
   service = Bun.serve({
     port: 0,
     hostname: "127.0.0.1",
-    fetch({ headers }) {
+    async fetch({ headers }) {
       seen.push({ key: headers.get("x-key"), second: headers.get("x-second") });
+      await meanwhile?.();
       return new Response("ok");
     },
   });
@@ -36,8 +39,13 @@ const outside: Outside = {
   resolve: async () => [{ address: "93.184.216.34", family: 4 }],
 };
 
-/** `needs`: the fields of the three that have to be filled in. */
-const indexOf = (needs: string[] = []) => {
+const ASKS = `check: async (ctx: Any) => {
+    const { token } = await ctx.accounts.shop.get();
+    await fetch("https://api.example.com/", { headers: { "x-key": token } });
+    return { as: "The shop" };
+  }`;
+/** `needs`: the fields of the three that have to be filled in. `check`: it asks the service before one is connected. */
+const indexOf = (needs: string[] = [], check = false) => {
   const optional = (field: string) => (needs.includes(field) ? "" : ", optional: true");
   return `import { AppError, account, defineApp, plain, query, secret, secrets, z } from "@agenteschat/app";
 // biome-ignore lint/suspicious/noExplicitAny: read as the platform gives it.
@@ -48,7 +56,7 @@ export default defineApp({ name: "Shop", description: "Orders of a shop", langua
     pin: secret({ label: "PIN", readable: true${optional("pin")} }),
     second: secret({ label: "Second token"${optional("second")} }),
     place: plain({ label: "Shop number"${optional("place")} }),
-  }) }) },
+  })${check ? `, ${ASKS}` : ""} }) },
   tools: {
     holds: query({ description: "What it holds", input: z.object({}) }, async (ctx: Any) => {
       const { token, pin, second, place } = await ctx.accounts.shop.get();
@@ -72,6 +80,7 @@ afterAll(() => {
 let a: ExecutionsApp;
 beforeEach(async () => {
   seen = [];
+  meanwhile = null;
   a = await executionsApp(sandbox, { "index.ts": indexOf() }, outside);
 });
 afterEach(() => a.close());
@@ -160,6 +169,18 @@ describe("left empty", () => {
     await a.submit({ "index.ts": indexOf(["pin"]) }, 3);
     await connect({ token: keep, pin: { value: "123456" } });
     expect(await a.call("holds")).toMatchObject({ pin: "123456" });
+  });
+
+  test("a Version that needs it and goes live while the account is checked: it isn't kept without it", async () => {
+    expect(await a.submit({ "index.ts": indexOf([], true) }, 1)).toMatchObject({ live: true });
+    meanwhile = async () => {
+      meanwhile = null;
+      expect(await a.submit({ "index.ts": indexOf(["pin"], true) }, 2)).toMatchObject({ live: true });
+    };
+    expect(await code(connect({ token: TOKEN }))).toMatchObject({ code: "workspace_app.account_changed" });
+    expect(await shop()).toMatchObject({ state: "needs_reconnect", why: "fields" });
+    expect(await connect({ token: TOKEN, pin: { value: "123456" } })).toBeNull();
+    expect(await shop()).toMatchObject({ state: "connected" });
   });
 
   test("the server that starts again finds nothing wrong with it", async () => {

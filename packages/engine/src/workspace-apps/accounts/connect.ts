@@ -642,6 +642,14 @@ interface Filled {
   certificate?: OpenedCertificate;
 }
 const isEmpty = ({ value, certificate }: Filled) => value === null && !certificate;
+/** Whether what was filled in is all that a Version asks of the account: another may have gone live since. */
+const isAllOf = (declared: DeclaredAccount, filled: Filled[], signedIn: SignedIn | null) =>
+  (declared.signIn !== undefined) === (signedIn !== null) &&
+  fieldsOf(declared).every(([name, field]) => {
+    const one = filled.find((one) => one.field === name);
+    if (!one || isEmpty(one)) return mayStayEmpty(field);
+    return isOfKind({ certificate: one.certificate?.facts ?? null, vaultPart: one.item?.part ?? null }, field);
+  });
 
 /**
  * Connects an account, or fills one in anew. Null: it is connected. What the app's own check says against it is given back,
@@ -761,6 +769,7 @@ export async function keepAccount(
       await tx.select({ id: clients.id }).from(clients).where(eq(clients.id, signedIn.clientId)).for("share");
     // The check took its time: whoever connected it meanwhile, or took it back, was first.
     const now = await toConnect(tx, asking, account, over, { key: key || undefined, whileItActs });
+    if (!isAllOf(now.declared, filled, signedIn)) throw changedMeanwhile();
     const id = now.row?.id ?? Bun.randomUUIDv7();
     const pointers = filled.flatMap(({ field, item }) => (item ? [{ field, ...item }] : []));
     if (pointers.length > 0) {
@@ -1283,7 +1292,7 @@ export async function settleAccountFields(tx: Executor, app: AppRef, declaration
     const one = Object.hasOwn(declaration.accounts, name) ? declaration.accounts[name] : undefined;
     // One it doesn't declare so any more is nothing it uses.
     if (!one || isOwn(one) !== (personUserId !== null)) continue;
-    const rowOf = (field: string) => its.find((one) => one.field?.field === field);
+    const heldRow = (name: string) => its.find(({ field }) => field?.field === name);
     const why: AccountBreak | null =
       misfit(
         one,
@@ -1291,13 +1300,13 @@ export async function settleAccountFields(tx: Executor, app: AppRef, declaration
         its.some(({ field }) => field !== null),
       ) ??
       (fieldsOf(one).every(([name, of]) => {
-        const row = rowOf(name)?.field;
+        const row = heldRow(name)?.field;
         return row && !isLeftEmpty(row) ? isOfKind(row, of) : mayStayEmpty(of);
       })
         ? null
         : "fields") ??
       fieldsOf(one).reduce<AccountBreak | null>(
-        (lost, [name, of]) => lost ?? lostOf(of, rowOf(name)?.lost ?? null),
+        (lost, [name, of]) => lost ?? lostOf(of, heldRow(name)?.lost ?? null),
         null,
       );
     if (why) await breakAccount(tx, app, first.account, why);

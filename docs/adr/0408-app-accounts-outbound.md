@@ -287,7 +287,8 @@ account also has `list()` and `remove(key)`.
   - A person may leave it empty as they connect, empty it again later, and point it at a Vault item with no such value.
     What is kept of it is a row without a value. In "Add several" its cell may be empty, or its column missing.
   - One that a later Version makes required breaks the accounts that are without it, for `fields`, as a new field does. One
-    that turns optional asks nobody, and mends an account that lacked nothing else.
+    that turns optional asks nobody, and mends an account that lacked nothing else. An account that is being checked as
+    such a Version goes live isn't kept without the field: its person is asked again (`isAllOf` in `connect.ts`).
   - An account whose every field may stay empty is refused as the Version is built, as is a webhook's signature
     (ADR 0406) that rests on such a field: it would turn away every call, or none.
   - **A certificate is always there.** The connections to the account's hosts are made with it (§5), so with it and
