@@ -354,6 +354,9 @@ jobs:
       - name: Bundle budget's own test
         if: success() || failure()
         run: bun test scripts/bundle-budget.test.ts
+      - name: Release keys stay in their environments
+        if: success() || failure()
+        run: bun test scripts/release-keys.test.ts
       - name: UI check's own test
         if: success() || failure()
         run: bun test scripts/ui-check.test.ts scripts/ui-counters.test.ts
@@ -1597,6 +1600,10 @@ jobs:
       github.ref_type == 'tag' && !cancelled() &&
       !contains(needs.*.result, 'failure') && !contains(needs.*.result, 'cancelled')
     runs-on: ubuntu-latest
+    # The updater's key: the environment takes `v*` tags.
+    environment:
+      name: release
+      deployment: false
     timeout-minutes: 20
     permissions:
       contents: write

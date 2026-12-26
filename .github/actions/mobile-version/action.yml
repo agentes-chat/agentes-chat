@@ -78,8 +78,8 @@ runs:
           # rebased over the other's always conflicted. Commit and tag go up together (--atomic), so a rejected push
           # never leaves a tag outside main.
           for attempt in 1 2 3; do
-            git fetch --quiet origin main
-            git reset --quiet --hard origin/main
+            git fetch --quiet origin refs/heads/main
+            git reset --quiet --hard refs/remotes/origin/main
             if [ "$(jq -r --arg p "$PLATFORM" '.[$p]' "$FILE")" != "$CURRENT" ]; then
               echo "::error::main's $PLATFORM version is no longer $CURRENT: another release went first"
               exit 1
