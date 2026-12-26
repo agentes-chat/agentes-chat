@@ -148,7 +148,7 @@ export async function sayFromPockon(
     details: { grantId: p.grantId, client: p.app.name, agentId: input.agent },
     channelId: dm.id,
   });
-  await queuePockonWaiting(deps.db, p.orgId, message.meta.steeredRunIds);
+  await queuePockonWaiting(deps.db, p.orgId, message.meta.steeredRunIds, message.createdAt);
   deps.wake?.();
   return { ok: true as const, message: message.id };
 }

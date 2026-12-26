@@ -1,11 +1,11 @@
-import { and, type Database, desc, eq, inArray, isNotNull, isNull, lt, lte, or, schema } from "@agenteschat/db";
+import { and, type Database, desc, eq, gt, inArray, isNotNull, isNull, lt, lte, or, schema } from "@agenteschat/db";
 import { agentProposalOf, getAgentProposal } from "../agent-proposals";
 import { getApproval } from "../approvals";
 import { openSecret } from "../crypto";
 import { personAgentDmKey } from "../dms";
 import { signWebhook, type WebhookDeliveryDeps } from "../integrations/webhook";
 import { PermanentJobError } from "../outbox";
-import { runErrorDetail } from "../runs";
+import { outageParkedSql, runErrorDetail, usageWaitSql } from "../runs";
 import { pockonCard } from "./card";
 import { pockonProposal } from "./proposal";
 import { pockonQuestion } from "./question";
@@ -59,12 +59,21 @@ async function heldFrom(
 
 /**
  * A turn that stopped: `failed`, `canceled`, `waiting` (on its computer, its plan or an outage) or `passed` (it had
- * nothing to say). Null when its words already say it, or when it went back to work.
+ * nothing to say). Null when its words already say it (`since`: only those after what the person said to it while it
+ * waited), or when it went back to work.
  */
-async function endingOf(db: Database, orgId: string, runId: string) {
+async function endingOf(db: Database, orgId: string, runId: string, since?: Date) {
   const { agentRuns: r, messages: m } = schema;
   const [run] = await db
-    .select({ status: r.status, error: r.error, agent: r.agentId, channelId: r.channelId, at: r.updatedAt })
+    .select({
+      status: r.status,
+      error: r.error,
+      agent: r.agentId,
+      channelId: r.channelId,
+      at: r.updatedAt,
+      outage: outageParkedSql,
+      usage: usageWaitSql,
+    })
     .from(r)
     .where(and(eq(r.orgId, orgId), eq(r.id, runId)));
   if (!run) return null;
@@ -76,7 +85,15 @@ async function endingOf(db: Database, orgId: string, runId: string) {
     const said = await db
       .select({ meta: m.meta, threadId: m.threadId })
       .from(m)
-      .where(and(eq(m.orgId, orgId), eq(m.agentRunId, runId), eq(m.authorType, "agent"), isNull(m.deletedAt)));
+      .where(
+        and(
+          eq(m.orgId, orgId),
+          eq(m.agentRunId, runId),
+          eq(m.authorType, "agent"),
+          isNull(m.deletedAt),
+          since && gt(m.createdAt, since),
+        ),
+      );
     if (
       said.some(
         (x) => x.threadId === null && (agentProposalOf(x.meta) || (sayingOf(x.meta) ?? "progress") !== "progress"),
@@ -84,7 +101,9 @@ async function endingOf(db: Database, orgId: string, runId: string) {
     )
       return null;
   }
-  return { ...run, status, code: runErrorDetail(run.error)?.errorCode ?? null };
+  // Why it waits is not an error of the run: its provider is down, or its plan or budget is used up.
+  const why = run.outage ? "provider_outage" : run.usage ? `usage_${run.usage}` : null;
+  return { ...run, status, code: (status === "waiting" && why) || (runErrorDetail(run.error)?.errorCode ?? null) };
 }
 
 /**
@@ -133,7 +152,7 @@ export async function deliverToPockon(
     }
   } else if (payload.runId) {
     const id = String(payload.runId);
-    const end = await endingOf(db, orgId, id);
+    const end = await endingOf(db, orgId, id, payload.since ? new Date(String(payload.since)) : undefined);
     const to = end && (await heldFrom(db, link, { channelId: end.channelId, agentId: end.agent }, end.at));
     if (!end || !to || to.away) return;
     event = {

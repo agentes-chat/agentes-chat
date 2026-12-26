@@ -3,7 +3,7 @@ import { enqueue } from "../outbox";
 
 /**
  * What a person's Pockon is told (ADR 0341): `{grantId}` with `{messageId}` (`decided`: what it asks was),
- * `{approvalId, decided}`, `{runId}` (it stopped) or `{agentsAt}` (one looks different now).
+ * `{approvalId, decided}`, `{runId}` (it stopped; `since`: words that joined it when it already waited) or `{agentsAt}` (one looks different now).
  */
 export const POCKON_DELIVERY_JOB = "pockon.deliver";
 /** Tries of one delivery: a gadget is told now or not at all, so far fewer than an integration app's. */
@@ -66,14 +66,14 @@ export const queuePockonRun = (
 ) => queue(db, run, `${run.id}:${run.status}:${run.updatedAt.getTime()}`, { runId: run.id });
 
 /** What the person said joined a turn that already waits (its provider is down): no change of state will tell it. */
-export async function queuePockonWaiting(db: Executor, orgId: string, runIds: unknown) {
+export async function queuePockonWaiting(db: Executor, orgId: string, runIds: unknown, since: string) {
   if (!Array.isArray(runIds) || runIds.length === 0) return;
   const r = schema.agentRuns;
   const waiting = await db
-    .select({ id: r.id, orgId: r.orgId, channelId: r.channelId, status: r.status, updatedAt: r.updatedAt })
+    .select({ id: r.id, orgId: r.orgId, channelId: r.channelId })
     .from(r)
     .where(and(eq(r.orgId, orgId), inArray(r.id, runIds.map(String)), eq(r.status, "waiting_input")));
-  for (const run of waiting) await queuePockonRun(db, run);
+  for (const run of waiting) await queue(db, run, `${run.id}:joined:${since}`, { runId: run.id, since });
 }
 
 /** An agent looks different: each connection of the workspace is told to ask for them again. */

@@ -709,14 +709,24 @@ test("what is said to an agent that already waits is told as waiting, not left t
   await say("Oi");
   await t.db
     .update(schema.agentRuns)
-    .set({ status: "waiting_input", error: "provider_outage", finishedAt: null })
+    .set({ status: "waiting_input", transcript: { outage: { n: 1 } }, finishedAt: null })
     .where(eq(schema.agentRuns.agentId, agentId));
-  // Its first news is not under test: only what the second message brings.
+  const [run] = await t.db.select().from(schema.agentRuns).where(eq(schema.agentRuns.agentId, agentId));
+  // It said so when it began to wait, before the person's second message: that is not an answer to it.
+  await insertMessage(t.db, {
+    orgId,
+    channelId: run?.channelId ?? "",
+    author: { type: "agent", agentId, runId: run?.id ?? null, hop: 0, stretchId: null },
+    body: "My AI provider isn't answering right now.",
+  });
   await deliver();
   await say("Ainda está aí?");
   const told = (await deliver()).filter((e) => e.data.type === "ended");
   expect(told).toHaveLength(1);
-  expect(told[0]).toMatchObject({ gadget: GADGET.id, data: { agent: agentId, status: "waiting" } });
+  expect(told[0]).toMatchObject({
+    gadget: GADGET.id,
+    data: { agent: agentId, status: "waiting", code: "provider_outage" },
+  });
 });
 
 test("two choice cards in one message are asked one after the other, and the same one posted twice is asked once", async () => {
