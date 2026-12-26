@@ -4340,6 +4340,8 @@
       "broken": "{{name}} funktioniert nicht mehr, deshalb warten die E-Mails deiner Agenten",
       "givenUp": "Die Einträge von {{name}} fehlten 30 Tage, deshalb nutzen deine Agenten sie nicht mehr"
     },
+    "unansweredNotice_one": "{{name}} hat {{count}} unbeantwortete E-Mail-Unterhaltung von außerhalb",
+    "unansweredNotice_other": "{{name}} hat {{count}} unbeantwortete E-Mail-Unterhaltungen von außerhalb",
     "state": {
       "off": "Aus",
       "creating": "Wird eingerichtet",
@@ -4354,6 +4356,7 @@
       "archived": "{{name}} war archiviert",
       "workspace": "Die Arbeit von {{name}} war pausiert",
       "audience": "{{name}} spricht nur mit bestimmten Personen",
+      "plan": "Der KI-Tarif von {{name}} antwortet nur bestimmten Personen",
       "limit": "Zu viele E-Mails von außen an dem Tag",
       "sending": "Das Senden war pausiert",
       "undeliverable": "Antworten an diese Adresse kommen immer zurück",
@@ -4419,7 +4422,8 @@
       "outsideWhy": "Der genutzte KI-Tarif antwortet nur einigen Personen.",
       "why": "Warum?",
       "changePlan": "KI-Tarif ändern",
-      "workspacePaused": "Die Arbeit von {{name}} ist pausiert, deshalb werden keine E-Mails beantwortet."
+      "workspacePaused": "Die Arbeit von {{name}} ist pausiert, deshalb werden keine E-Mails beantwortet.",
+      "wroteFirst": "Personen von außerhalb erhalten nur dann eine Antwort, wenn {{name}} ihnen zuerst geschrieben hat."
     },
     "health": {
       "bouncing": "Viele E-Mails von {{org}} kommen zurück.",
@@ -4445,7 +4449,7 @@
         "never": "Schreibt allen, ohne zu fragen. Wenn die E-Mail eines Fremden die Arbeit auslöst, wirst du trotzdem vor einer Antwort gefragt, die etwas aus dem Workspace verwendet, und vor jedem weiteren Schritt.",
         "always": "Fragt dich vor jeder E-Mail."
       },
-      "strangers": "Antworten an Fremde können nutzen, was in den Anweisungen von {{name}} und in der Beschreibung von {{org}} steht.",
+      "strangers": "Antworten an Fremde können die Anweisungen von {{name}} und die Beschreibung von {{org}} nutzen. {{name}} kann auch im Wiki, in Aufgaben, geteilten Dateien, im Team-Gedächtnis und in öffentlichen Kanälen nachsehen, soweit der Zugriff reicht. Dann gibt eine Person die Antwort frei, bevor sie rausgeht.",
       "done": "Fertig"
     },
     "addressStays": "Die E-Mail-Adresse von {{name}} bleibt {{address}}.",
@@ -18531,6 +18535,7 @@
       "generalStays": "Alle bleiben in #general.",
       "dmFixed": "Eine Direktnachricht lässt sich nicht wie ein Kanal ändern.",
       "messageFixed": "Diese Nachricht lässt sich nicht ändern.",
+      "messageWaiting": "In dieser Nachricht ist noch etwas offen. Lösche sie, sobald das geklärt ist.",
       "rolesPrivate": "Nur ein privater Kanal kann auf Rollen beschränkt werden. Mach ihn zuerst privat.",
       "rolesUnknown": "Eine dieser Rollen gibt es im Workspace nicht mehr.",
       "rolesMax": "Ein Kanal kann auf höchstens {{max}} Rollen beschränkt werden.",

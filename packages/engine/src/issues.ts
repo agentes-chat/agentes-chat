@@ -71,7 +71,14 @@ import { fireRoutineEvent } from "./routines";
 import { ACTIVE_RUN_STATUSES } from "./run-inbox";
 import { pausedByAdminSql, pausedRowSql } from "./runs";
 import { agentSearchChannels, enqueueIndex, registerDocumentBuilder } from "./search";
-import { AUDIENCE_MAX, type Audience, admitTaskAgents, fileConversationReaderSql, taskSeenSql } from "./task-access";
+import {
+  AUDIENCE_MAX,
+  type Audience,
+  admitTaskAgents,
+  fileConversationReaderSql,
+  taskForEveryoneSql,
+  taskSeenSql,
+} from "./task-access";
 import {
   conversationMessageSql,
   ensureTaskConversation,
@@ -692,8 +699,15 @@ async function downstreamOf(db: Database, rows: IssueRow[], work: Map<string, Is
     ), links as (
       select p.id as parent, c.id as child from parents p join issues c on c.parent_issue_id=p.id and c.org_id=p.org_id
       union
-      select p.id, w.issue_id from parents p join agent_works w on w.org_id=p.org_id and w.channel_id=p.conversation_channel_id
-        and w.how='handed' and w.issue_id is not null and w.status in ('live','queued','done')
+      -- One issue_id probe for each open task ("offset 0" keeps it that way): no index leads with
+      -- channel_id, and asked from there this read every workspace's finished works.
+      select p.id, o.id from issues o
+        cross join lateral (
+          select w.org_id, w.channel_id from agent_works w
+          where w.issue_id=o.id and w.how='handed' and w.status in ('live','queued','done') offset 0
+        ) w
+        join parents p on p.org_id=w.org_id and p.conversation_channel_id=w.channel_id
+      where o.org_id=${parents[0]?.orgId}::uuid and o.status in ('todo','in_progress','in_review') and o.blocked is null
     )
     select l.parent, c.number, c.title, owner.assignee_id as "agentId",
       case when owner.status in ('waiting_input','waiting_approval') and not owner.paused then owner.status::text
@@ -1352,9 +1366,21 @@ export interface IssueFilters {
   parentIssueId?: string;
   /** Only that project's tasks; `none`: the ones with no project. */
   projectId?: string;
+  /** Only the tasks every member of the workspace sees. */
+  everyMember?: boolean;
   /** Only the idle ones (`idleSql`). */
   idle?: boolean;
   limit?: number;
+}
+
+/** Of `ids`, the tasks every member of the workspace sees (`taskForEveryoneSql`). */
+export async function tasksForEveryone(db: Database, orgId: string, ids: string[]): Promise<Set<string>> {
+  if (ids.length === 0) return new Set();
+  const rows = await db
+    .select({ id: issues.id })
+    .from(issues)
+    .where(and(eq(issues.orgId, orgId), inArray(issues.id, ids), taskForEveryoneSql("issues")));
+  return new Set(rows.map((r) => r.id));
 }
 
 const foldedTitle = (title: SQL) =>
@@ -1413,6 +1439,7 @@ async function visibleIssues(
       and(
         eq(issues.orgId, orgId),
         actor.type === "person" ? taskSeenSql("issues", sql`${actor.userId}::text`) : undefined,
+        filters.everyMember ? taskForEveryoneSql("issues") : undefined,
         filters.status ? eq(issues.status, filters.status) : undefined,
         column
           ? and(

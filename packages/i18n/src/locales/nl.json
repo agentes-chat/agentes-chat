@@ -4338,6 +4338,8 @@
       "broken": "{{name}} werkt niet meer, dus de e-mail van je agents wacht",
       "givenUp": "De records van {{name}} waren 30 dagen weg, dus je agents gebruiken het niet meer"
     },
+    "unansweredNotice_one": "{{name}} heeft {{count}} onbeantwoord e-mailgesprek van buiten",
+    "unansweredNotice_other": "{{name}} heeft {{count}} onbeantwoorde e-mailgesprekken van buiten",
     "state": {
       "off": "Uit",
       "creating": "Wordt ingesteld",
@@ -4352,6 +4354,7 @@
       "archived": "{{name}} was gearchiveerd",
       "workspace": "Het werk van {{name}} was gepauzeerd",
       "audience": "{{name}} praat alleen met bepaalde mensen",
+      "plan": "Het AI-abonnement van {{name}} antwoordt alleen bepaalde mensen",
       "limit": "Te veel e-mail van buiten die dag",
       "sending": "Versturen was gepauzeerd",
       "undeliverable": "Antwoorden aan dit adres komen steeds terug",
@@ -4417,7 +4420,8 @@
       "outsideWhy": "Het gebruikte AI-abonnement antwoordt alleen bepaalde mensen.",
       "why": "Waarom?",
       "changePlan": "AI-abonnement wijzigen",
-      "workspacePaused": "Het werk van {{name}} is gepauzeerd, dus e-mails blijven onbeantwoord."
+      "workspacePaused": "Het werk van {{name}} is gepauzeerd, dus e-mails blijven onbeantwoord.",
+      "wroteFirst": "Mensen van buiten krijgen alleen antwoord als {{name}} hen eerst heeft geschreven."
     },
     "health": {
       "bouncing": "Veel e-mails van {{org}} komen terug.",
@@ -4443,7 +4447,7 @@
         "never": "Mailt iedereen zonder te vragen. Als de e-mail van een onbekende het werk start, vraagt het jou toch eerst bij een antwoord dat iets interns uit de werkruimte gebruikt, en bij al het andere.",
         "always": "Vraagt het jou voor elke e-mail."
       },
-      "strangers": "Antwoorden aan onbekenden kunnen gebruiken wat in de instructies van {{name}} en de beschrijving van {{org}} staat.",
+      "strangers": "Antwoorden aan onbekenden kunnen de instructies van {{name}} en de beschrijving van {{org}} gebruiken. {{name}} kan ook dingen opzoeken in de wiki, taken, gedeelde bestanden, het teamgeheugen en de openbare kanalen die toegankelijk zijn. Dan keurt een persoon het antwoord goed voordat het weggaat.",
       "done": "Klaar"
     },
     "addressStays": "Het e-mailadres van {{name}} blijft {{address}}.",
@@ -18594,6 +18598,7 @@
       "generalStays": "Iedereen blijft in #general.",
       "dmFixed": "Een direct gesprek verander je niet zoals een kanaal.",
       "messageFixed": "Dit bericht kan niet worden gewijzigd.",
+      "messageWaiting": "Er staat nog iets open in dit bericht. Verwijder het zodra dat is afgehandeld.",
       "rolesPrivate": "Alleen een privékanaal kan tot rollen worden beperkt. Maak het eerst privé.",
       "rolesUnknown": "Een van die rollen staat niet meer in de workspace.",
       "rolesMax": "Een kanaal kan tot hoogstens {{max}} rollen worden beperkt.",

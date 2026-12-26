@@ -4316,6 +4316,8 @@
       "broken": "{{name}} çalışmayı durdurdu, bu yüzden ajanlarınızın e-postaları bekliyor",
       "givenUp": "{{name}} kayıtları 30 gün boyunca yoktu, bu yüzden ajanlarınız bıraktı"
     },
+    "unansweredNotice_one": "{{name}} dışarıdan gelen {{count}} e-posta yazışmasını yanıtlamadı",
+    "unansweredNotice_other": "{{name}} dışarıdan gelen {{count}} e-posta yazışmasını yanıtlamadı",
     "state": {
       "off": "Kapalı",
       "creating": "Hazırlanıyor",
@@ -4330,6 +4332,7 @@
       "archived": "{{name}} arşivdeydi",
       "workspace": "{{name}} ajanının çalışması duraklatılmıştı",
       "audience": "{{name}} yalnızca bazı kişilerle konuşur",
+      "plan": "{{name}} için kullanılan yapay zekâ planı yalnızca bazı kişilere yanıt verir",
       "limit": "O gün dışarıdan çok fazla e-posta geldi",
       "sending": "Gönderim duraklatılmıştı",
       "undeliverable": "Bu adrese verilen yanıtlar hep geri dönüyor",
@@ -4395,7 +4398,8 @@
       "outsideWhy": "Kullandığı yapay zekâ planı yalnızca bazı kişilere yanıt verir.",
       "why": "Neden?",
       "changePlan": "Yapay zekâ planını değiştir",
-      "workspacePaused": "{{name}} ajanının çalışması duraklatıldı, bu yüzden e-postalar yanıtsız kalıyor."
+      "workspacePaused": "{{name}} ajanının çalışması duraklatıldı, bu yüzden e-postalar yanıtsız kalıyor.",
+      "wroteFirst": "Dışarıdaki kişiler yalnızca {{name}} onlara önce yazdıysa yanıt alır."
     },
     "health": {
       "bouncing": "{{org}} e-postalarının birçoğu geri dönüyor.",
@@ -4421,7 +4425,7 @@
         "never": "Sormadan herkese yazar. İşi bir yabancının e-postası başlattıysa, çalışma alanının içinden bir bilgi kullanan yanıttan ve yapacağı diğer her şeyden önce yine size sorar.",
         "always": "Her e-postadan önce size sorar."
       },
-      "strangers": "Yabancılara verilen yanıtlarda {{name}} yönergelerinde ve {{org}} açıklamasında yazanlar kullanılabilir.",
+      "strangers": "Yabancılara verilen yanıtlarda {{name}} yönergeleri ve {{org}} açıklaması kullanılabilir. {{name}} okuyabildiği wiki'ye, görevlere, paylaşılan dosyalara, ekip hafızasına ve herkese açık kanallara da bakabilir. O zaman yanıt gönderilmeden önce bir kişi onu onaylar.",
       "done": "Bitti"
     },
     "addressStays": "{{name}} e-posta adresi {{address}} olarak kalır.",
@@ -18456,6 +18460,7 @@
       "generalStays": "Herkes #general kanalında kalır.",
       "dmFixed": "Doğrudan bir konuşma kanal gibi değiştirilemez.",
       "messageFixed": "Bu mesaj değiştirilemez.",
+      "messageWaiting": "Bu mesajda hâlâ sonuçlanmamış bir şey var. Sonuçlanınca silin.",
       "rolesPrivate": "Yalnızca özel bir kanal rollerle sınırlandırılabilir. Önce kanalı özel yap.",
       "rolesUnknown": "Bu rollerden biri artık workspace'te değil.",
       "rolesMax": "Bir kanal en fazla {{max}} rolle sınırlandırılabilir.",

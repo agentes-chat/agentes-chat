@@ -4492,6 +4492,9 @@
       "broken": "{{name}} ne fonctionne plus, donc les e-mails de vos agents attendent",
       "givenUp": "Les enregistrements de {{name}} ont manqué pendant 30 jours, donc vos agents l'ont quitté"
     },
+    "unansweredNotice_one": "{{name}} a {{count}} conversation par e-mail de l'extérieur sans réponse",
+    "unansweredNotice_many": "{{name}} a {{count}} conversations par e-mail de l'extérieur sans réponse",
+    "unansweredNotice_other": "{{name}} a {{count}} conversations par e-mail de l'extérieur sans réponse",
     "state": {
       "off": "Désactivé",
       "creating": "En préparation",
@@ -4506,6 +4509,7 @@
       "archived": "{{name}} était dans les archives",
       "workspace": "Le travail de {{name}} était en pause",
       "audience": "{{name}} ne parle qu'à certaines personnes",
+      "plan": "Le forfait d'IA de {{name}} ne répond qu'à certaines personnes",
       "limit": "Trop d'e-mails de l'extérieur ce jour-là",
       "sending": "L'envoi était en pause",
       "undeliverable": "Les réponses à cette adresse reviennent toujours",
@@ -4572,7 +4576,8 @@
       "outsideWhy": "Le forfait d'IA utilisé ne répond qu'à certaines personnes.",
       "why": "Pourquoi ?",
       "changePlan": "Changer de forfait d'IA",
-      "workspacePaused": "Le travail de {{name}} est en pause, donc les e-mails restent sans réponse."
+      "workspacePaused": "Le travail de {{name}} est en pause, donc les e-mails restent sans réponse.",
+      "wroteFirst": "Les personnes extérieures ne reçoivent de réponse que si {{name}} leur a écrit en premier."
     },
     "health": {
       "bouncing": "Beaucoup d'e-mails de {{org}} reviennent.",
@@ -4598,7 +4603,7 @@
         "never": "Écrit à tout le monde sans demander. Quand l'e-mail d'un inconnu lance le travail, il vous demande quand même avant une réponse qui utilise quelque chose d'interne à l'espace de travail, et avant tout ce qu'il fait d'autre.",
         "always": "Vous demande avant chaque e-mail."
       },
-      "strangers": "Les réponses aux inconnus peuvent utiliser ce qui est dans les instructions de {{name}} et la description de {{org}}.",
+      "strangers": "Les réponses aux inconnus peuvent utiliser les instructions de {{name}} et la description de {{org}}. {{name}} peut aussi consulter le wiki, les tâches, les fichiers partagés, la mémoire de l'équipe et les canaux publics qui lui sont accessibles. Dans ce cas, une personne approuve la réponse avant son envoi.",
       "done": "Terminé"
     },
     "addressStays": "L'adresse e-mail de {{name}} reste {{address}}.",
@@ -19156,6 +19161,7 @@
       "generalStays": "Tout le monde reste dans #general.",
       "dmFixed": "Une conversation directe ne se modifie pas comme un canal.",
       "messageFixed": "Ce message ne peut pas être modifié.",
+      "messageWaiting": "Quelque chose dans ce message est encore en attente. Supprimez-le une fois que c'est réglé.",
       "rolesPrivate": "Seul un canal privé peut être limité à des rôles. Rends-le privé d'abord.",
       "rolesUnknown": "L'un de ces rôles n'est plus dans le workspace.",
       "rolesMax": "Un canal peut être limité à {{max}} rôles au maximum.",

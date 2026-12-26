@@ -4156,6 +4156,7 @@
       "broken": "{{name}} 已停止工作，智能体的邮件正在等待",
       "givenUp": "{{name}} 的记录缺失了 30 天，智能体已不再使用"
     },
+    "unansweredNotice_other": "{{name}} 有 {{count}} 个来自外部的邮件对话未回复",
     "state": {
       "off": "已关闭",
       "creating": "准备中",
@@ -4170,6 +4171,7 @@
       "archived": "{{name}} 当时已归档",
       "workspace": "{{name}} 的工作当时已暂停",
       "audience": "{{name}} 只与部分人对话",
+      "plan": "{{name}} 的 AI 套餐只回复部分人",
       "limit": "当天来自外部的邮件太多",
       "sending": "发送当时已暂停",
       "undeliverable": "发往此地址的回复一直被退回",
@@ -4234,7 +4236,8 @@
       "outsideWhy": "它使用的 AI 套餐只回复部分人。",
       "why": "为什么？",
       "changePlan": "更换 AI 套餐",
-      "workspacePaused": "{{name}} 的工作已暂停，因此无法回复邮件。"
+      "workspacePaused": "{{name}} 的工作已暂停，因此无法回复邮件。",
+      "wroteFirst": "外部人员只有在 {{name}} 先给他们写过邮件时才会收到回复。"
     },
     "health": {
       "bouncing": "{{org}} 的很多邮件被退回。",
@@ -4260,7 +4263,7 @@
         "never": "给任何人写信都不询问。如果工作由陌生人的邮件引起，用到工作区内部信息的回复以及其他任何操作，仍会先问你。",
         "always": "每封邮件发出前都会问你。"
       },
-      "strangers": "给陌生人的回复可能会用到 {{name}} 的指令和 {{org}} 的描述中的内容。",
+      "strangers": "给陌生人的回复可以使用 {{name}} 的指令和 {{org}} 的描述。{{name}} 还可以在它能读取的 Wiki、任务、共享文件、团队记忆和公开频道中查找信息。这种情况下，回复发出前会先由人审批。",
       "done": "完成"
     },
     "addressStays": "{{name}} 的邮箱地址仍是 {{address}}。",
@@ -17911,6 +17914,7 @@
       "generalStays": "所有人都留在 #general。",
       "dmFixed": "私信不能像频道那样修改。",
       "messageFixed": "此消息无法修改。",
+      "messageWaiting": "此消息中还有未完成的事项。处理完后再删除。",
       "rolesPrivate": "只有私密频道才能限定给角色。请先将它设为私密。",
       "rolesUnknown": "其中一个角色已不在工作区中。",
       "rolesMax": "一个频道最多只能限定给 {{max}} 个角色。",

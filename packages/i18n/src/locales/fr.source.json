@@ -10560,6 +10560,12 @@
   "agentEmail.domainNotice.givenUp": {
     "value": "The records of {{name}} were gone for 30 days, so your agents left it"
   },
+  "agentEmail.unansweredNotice": {
+    "value": {
+      "one": "{{name}} has {{count}} unanswered email conversation from outside",
+      "other": "{{name}} has {{count}} unanswered email conversations from outside"
+    }
+  },
   "agentEmail.state.off": {
     "value": "Off"
   },
@@ -10592,6 +10598,9 @@
   },
   "agentEmail.reason.audience": {
     "value": "{{name}} only talks to some people"
+  },
+  "agentEmail.reason.plan": {
+    "value": "{{name}}'s AI plan only answers some people"
   },
   "agentEmail.reason.limit": {
     "value": "Too many emails from outside that day"
@@ -10773,6 +10782,9 @@
   "agentEmail.notice.workspacePaused": {
     "value": "{{name}}'s work is paused, so it can't answer email."
   },
+  "agentEmail.notice.wroteFirst": {
+    "value": "People outside get an answer only when {{name}} wrote to them first."
+  },
   "agentEmail.health.bouncing": {
     "value": "Many of {{org}}'s emails are bouncing."
   },
@@ -10831,7 +10843,7 @@
     "value": "Asks you before every email."
   },
   "agentEmail.dialog.strangers": {
-    "value": "Answers to strangers can use what is in {{name}}'s instructions and {{org}}'s description."
+    "value": "Answers to strangers can use {{name}}'s instructions and {{org}}'s description. {{name}} can also look things up in the wiki, tasks, shared files, team memory and public channels it can read. Then a person approves the answer before it leaves."
   },
   "agentEmail.dialog.done": {
     "value": "Done"
@@ -45122,6 +45134,9 @@
   },
   "errors.said.messageFixed": {
     "value": "This message can't be changed."
+  },
+  "errors.said.messageWaiting": {
+    "value": "Something on this message is still open. Delete it once that's settled."
   },
   "errors.said.rolesPrivate": {
     "value": "Only a private channel can be limited to roles. Make it private first."

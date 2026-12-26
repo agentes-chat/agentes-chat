@@ -4487,6 +4487,9 @@
       "broken": "{{name}} dejó de funcionar, así que los correos de tus agentes esperan",
       "givenUp": "Los registros de {{name}} faltaron 30 días, así que tus agentes lo dejaron"
     },
+    "unansweredNotice_one": "{{name}} tiene {{count}} conversación de correo de fuera sin responder",
+    "unansweredNotice_many": "{{name}} tiene {{count}} conversaciones de correo de fuera sin responder",
+    "unansweredNotice_other": "{{name}} tiene {{count}} conversaciones de correo de fuera sin responder",
     "state": {
       "off": "Desactivado",
       "creating": "En preparación",
@@ -4501,6 +4504,7 @@
       "archived": "{{name}} estaba en el archivo",
       "workspace": "El trabajo de {{name}} estaba en pausa",
       "audience": "{{name}} solo habla con algunas personas",
+      "plan": "El plan de IA de {{name}} solo responde a algunas personas",
       "limit": "Demasiados correos de fuera ese día",
       "sending": "El envío estaba en pausa",
       "undeliverable": "Las respuestas a esta dirección siempre son devueltas",
@@ -4567,7 +4571,8 @@
       "outsideWhy": "El plan de IA que usa solo responde a algunas personas.",
       "why": "¿Por qué?",
       "changePlan": "Cambiar el plan de IA",
-      "workspacePaused": "El trabajo de {{name}} está en pausa, así que los correos quedan sin respuesta."
+      "workspacePaused": "El trabajo de {{name}} está en pausa, así que los correos quedan sin respuesta.",
+      "wroteFirst": "Las personas de fuera solo reciben respuesta cuando {{name}} les escribió primero."
     },
     "health": {
       "bouncing": "Muchos correos de {{org}} están siendo devueltos.",
@@ -4593,7 +4598,7 @@
         "never": "Escribe a cualquiera sin preguntar. Si el correo de un desconocido inicia el trabajo, igual te pregunta antes de una respuesta que use algo de dentro del espacio de trabajo, y antes de cualquier otra cosa que haga.",
         "always": "Te pregunta antes de cada correo."
       },
-      "strangers": "Las respuestas a desconocidos pueden usar lo que hay en las instrucciones de {{name}} y en la descripción de {{org}}.",
+      "strangers": "Las respuestas a desconocidos pueden usar las instrucciones de {{name}} y la descripción de {{org}}. {{name}} también puede consultar la wiki, las tareas, los archivos compartidos, la memoria del equipo y los canales públicos que puede leer. En ese caso, una persona aprueba la respuesta antes de que salga.",
       "done": "Listo"
     },
     "addressStays": "La dirección de correo de {{name}} sigue siendo {{address}}.",
@@ -19082,6 +19087,7 @@
       "generalStays": "Todos se quedan en #general.",
       "dmFixed": "Una conversación directa no se puede cambiar como un canal.",
       "messageFixed": "Este mensaje no se puede cambiar.",
+      "messageWaiting": "Algo en este mensaje sigue pendiente. Elimínalo cuando esté resuelto.",
       "rolesPrivate": "Solo un canal privado se puede limitar a roles. Hazlo privado primero.",
       "rolesUnknown": "Uno de esos roles ya no está en el workspace.",
       "rolesMax": "Un canal se puede limitar a {{max}} roles como máximo.",
