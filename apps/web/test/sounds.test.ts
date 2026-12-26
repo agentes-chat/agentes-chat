@@ -109,3 +109,40 @@ test("a ring plays before any click or key: a tab reloaded in the background sti
   await wait(0);
   expect(audio?.started).toBe(1);
 });
+
+test("the Linux app plays the sounds itself, at the chosen volume and before any click, and Web Audio never wakes", async () => {
+  const win = window as unknown as Record<string, unknown>;
+  const asked: { kind: string; samples: string }[] = [];
+  win.__agentesDesktop = { version: "1.0.0", platform: "linux", sound: true };
+  win.__TAURI_INTERNALS__ = {
+    invoke: async (_cmd: string, args: { request: (typeof asked)[number] }) => asked.push(args.request),
+  };
+  FakeAudio.made = [];
+  try {
+    const again = "../src/lib/sounds.ts?desktop";
+    const fresh: typeof import("../src/lib/sounds") = await import(again);
+    fresh.installSounds();
+    window.dispatchEvent(new Event("pointerdown"));
+    playSound("ring");
+    // A burst of the same sound is one.
+    playSound("ring");
+    fresh.setSoundVolume("quiet");
+    playSound("done");
+    fresh.setSoundChoice("off");
+    playSound("send");
+  } finally {
+    delete win.__agentesDesktop;
+    delete win.__TAURI_INTERNALS__;
+  }
+  // The ring, the volume's sample ("mention") and "done".
+  expect(asked.map((r) => r.kind)).toEqual(["sound", "sound", "sound"]);
+  const loudest = (r: (typeof asked)[number]) => {
+    const bytes = Uint8Array.from(atob(r.samples), (c) => c.charCodeAt(0));
+    return Math.max(...new Int16Array(bytes.buffer).map(Math.abs)) / 32767;
+  };
+  const [ring, , done] = asked;
+  // Peaks under 0.9 at 0.35 of the volume, and half of it at "quiet".
+  expect(ring && loudest(ring)).toBeWithin(0.02, 0.35);
+  expect(done && loudest(done)).toBeWithin(0.005, 0.175);
+  expect(FakeAudio.made).toHaveLength(0);
+});

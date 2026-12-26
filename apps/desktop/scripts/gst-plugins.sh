@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # The GStreamer plugins the AppImage carries (tauri.linux.conf.json, bundleMediaFramework), copied into a folder for
-# linuxdeploy's plugin (GSTREAMER_PLUGINS_DIR):
+# linuxdeploy's plugin (GSTREAMER_PLUGINS_DIR), and their packages' notices, copied into src-tauri/licenses/gstreamer:
 #
 #   bash apps/desktop/scripts/gst-plugins.sh <new folder>
 #
@@ -20,6 +20,10 @@ for name in aom app audioconvert audiofx audiomixer audioparsers audiorate audio
   typefindfunctions videoconvert videofilter videoparsersbad videorate videoscale volume vorbis vpx wavenc wavparse; do
   # -L: a plugin may be a link to its versioned file.
   cp -L "$from/libgst$name.so" "$out/"
+done
+licenses=$(dirname "${BASH_SOURCE[0]}")/../src-tauri/licenses/gstreamer
+for package in plugins-base plugins-good plugins-bad libav pulseaudio gl; do
+  cp -L "/usr/share/doc/gstreamer1.0-$package/copyright" "$licenses/gstreamer1.0-$package.txt"
 done
 for so in "$out"/*.so; do
   # Into a variable: `ldd | grep -q` under pipefail can fail on a match.

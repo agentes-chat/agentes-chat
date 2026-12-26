@@ -47,6 +47,7 @@ mod servers;
 mod sign_in_sheet;
 #[cfg(target_os = "windows")]
 mod snap;
+mod sound;
 mod tailscale;
 mod title_bar;
 mod tray;
