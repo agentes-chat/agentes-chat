@@ -412,6 +412,14 @@ const Trace = z
                   description:
                     "Not warm: why it started a new process (`coldStarts.cause` of the run timings); null when warm or an older runner didn't say.",
                 }),
+                roomMs: Count.nullable().openapi({
+                  description:
+                    "Before the turn's start, how long its computer took to make room for it (idle CLIs closing); null when it had room at once or an older runner didn't say.",
+                }),
+                beforeMs: Count.nullable().openapi({
+                  description:
+                    "The server's ask to the turn's start on its computer, in all: the room, the agent's worker coming up.",
+                }),
                 initMs: Count.nullable().openapi({ description: "A new process until it said it was ready." }),
                 sentMs: Count.nullable().openapi({
                   description:
@@ -772,6 +780,7 @@ const Explained = z
           description: "A hold a billing service set: no plan yet, a failed payment, or a plan that ended.",
         }),
         deleting: z.boolean(),
+        agentsPaused: z.boolean().openapi({ description: "An admin of the workspace paused every agent (ADR 0340)." }),
       })
       .openapi({ description: "As it is now." }),
     postedJob: Job.nullable().openapi({

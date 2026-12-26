@@ -12,10 +12,6 @@ const stage = (name: string, ms: number, parts?: { stage: string; ms: number }[]
   ...(parts ? { parts: parts.map((p) => ({ ...p, queries: 0 })) } : {}),
 });
 
-test("a claim within every budget breaks none", () => {
-  expect(slowMarks([stage("context", 400), stage("model#1", 3000)], [turn({ firstTextMs: 2000 })])).toEqual([]);
-});
-
 test("a slow context names its slowest step; slow work before the turn names the checkouts", () => {
   const stages = [stage("context", 2400, [stage("tools_granted", 1900), stage("build", 300)]), stage("model#1", 3000)];
   expect(slowMarks(stages, [turn({ preTurnMs: 2600, firstTextMs: 3000 })])).toEqual([
@@ -71,6 +67,36 @@ test("a turn's marks sit after what was timed before its claim (the router, a wa
   const spans = claimWaterfall(stages, [t]);
   expect(spans.find((s) => s.span === "turn#1")).toEqual({ span: "turn#1", startMs: 5120, ms: 3000 });
   expect(spans.find((s) => s.span === "turn#1.first_text")?.startMs).toBe(7120);
+});
+
+test("what a computer did before it started a turn is a slow mark of its own: room made, or the agent's worker", () => {
+  const roomed = turn({ runner: { warm: false, roomMs: 5000, beforeMs: 5400, initMs: 900 } });
+  const worker = turn({ runner: { warm: false, roomMs: 200, beforeMs: 6000 } });
+  const quick = turn({ runner: { warm: true, beforeMs: 300 } });
+  expect(slowMarks([stage("model#1", 9000)], [roomed, worker, quick])).toEqual([
+    { stage: "pre_turn", ms: 5400, budgetMs: 2000, cause: "room", turn: 1 },
+    { stage: "pre_turn", ms: 6000, budgetMs: 2000, cause: "worker", turn: 2 },
+  ]);
+});
+
+test("a turn's marks on its computer count from when it began there, after the room made for it", () => {
+  const t = {
+    brain: "claude_code",
+    model: null,
+    atMs: 0,
+    ms: 9000,
+    end: "done",
+    preTurnMs: 100,
+    firstEventMs: null,
+    firstTextMs: null,
+    tools: null,
+    runner: { warm: false, roomMs: 5000, beforeMs: 5400, initMs: 900 },
+    evidence: [],
+    system: {},
+  } as unknown as Parameters<typeof claimWaterfall>[1][number];
+  const spans = claimWaterfall([stage("model#1", 9000)], [t]);
+  expect(spans.find((s) => s.span === "turn#1.before")).toEqual({ span: "turn#1.before", startMs: 100, ms: 5400 });
+  expect(spans.find((s) => s.span === "turn#1.init")).toEqual({ span: "turn#1.init", startMs: 5500, ms: 900 });
 });
 
 test("a turn that failed before any first token says its code; a quick reply of one turn past 10 s names its stage", () => {

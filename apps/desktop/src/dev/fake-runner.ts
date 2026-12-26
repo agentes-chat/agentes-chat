@@ -232,7 +232,7 @@ const joinedSeed = (org: { id: string; name: string }): FakeOrgSeed => ({
 });
 
 /** Pair links the fake knows: the live one joins Estúdio Norte, the other one's maker says no. */
-export const FAKE_LINKS = { live: "ABCDEFGH", denied: "HGFEDCBA" } as const;
+export const FAKE_LINKS = { live: "ABCDEFGH", denied: "HGFEDCBA", here: "HEREHERE" } as const;
 const LINK_ORG = { id: "o-norte", name: "Estúdio Norte" };
 
 /** Organizations a fake sign-in can land in, in order. */
@@ -274,6 +274,7 @@ export class FakeRunner {
   server = FAKE_SERVER;
   /** The code of a pairing in progress, for the fake site's confirm. */
   pendingCode: string | null = null;
+  private live = false;
   /** The OS permissions agents' work waits on here (`setPermissions`), ended by `permission.clear`. */
   permissions: PermissionNeed[] = [];
   /** The coding tools this computer has (`?tools=` in the fake host): Claude Code and Codex by default. */
@@ -359,6 +360,12 @@ export class FakeRunner {
     if (!this.seed) return;
     this.connection = online ? "online" : "offline";
     this.emit({ kind: "status", status: this.status() });
+  }
+
+  /** Dev controls: its agents finish what they do; `live`: something else goes on that closing the app would cut. */
+  endJobs(live: boolean) {
+    if (this.seed) this.seed.jobs = [];
+    this.live = live;
   }
 
   /** Dev controls: someone asks from the apps for a folder here (`access.pick`), for the first agent or all. */
@@ -696,6 +703,7 @@ export class FakeRunner {
       agents: s?.agents ?? [],
       access: s?.access,
       ...(s ? { phones: this.phones, user: "sam", permissions: this.permissions } : {}),
+      ...(this.live ? { live: true as const } : {}),
     };
   }
 

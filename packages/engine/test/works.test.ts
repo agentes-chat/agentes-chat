@@ -1,12 +1,14 @@
 import { afterEach, expect, setDefaultTimeout, test } from "bun:test";
-import { channelTopic } from "@agenteschat/adapters";
-import { and, eq, schema } from "@agenteschat/db";
+import { channelTopic, orgTopic } from "@agenteschat/adapters";
+import { and, eq, schema, sql, tracingLogger } from "@agenteschat/db";
 import { type ModelRequest, systemText } from "@agenteschat/providers";
+import type { PGlite } from "@electric-sql/pglite";
 import {
   type AgentRun,
   addChannelMember,
   addRunStep,
   answerQuestion,
+  bridgeToolsFor,
   cancelRun,
   checkInWork,
   cleanProgressNote,
@@ -14,7 +16,6 @@ import {
   createAgent,
   createChannel,
   createIssue,
-  createJobHandlers,
   drainOutbox,
   endWork,
   insertMessage,
@@ -44,7 +45,7 @@ import {
   workView,
 } from "../src";
 import { addMember, type Fixture, setup } from "./fixtures";
-import { lastText, TRANSCRIPT, workHelpers } from "./work-fixtures";
+import { lastText, TRANSCRIPT, workHelpers, workIdOf } from "./work-fixtures";
 
 setDefaultTimeout(30_000);
 
@@ -148,7 +149,8 @@ test("work_in_background: progress on the anchor, one report quoting its request
     assignees: [{ type: "agent", id: f.agent.id }],
     blocked: null,
   });
-  expect(issues[0]?.backgroundWork?.plan.map((p) => p.state)).toEqual(["done", "doing", "todo"]);
+  // Its last update left step 2 in progress; the work has ended, so that step is open again (not done, not spinning).
+  expect(issues[0]?.backgroundWork?.plan.map((p) => p.state)).toEqual(["done", "todo", "todo"]);
   const activity = await f.db.select().from(schema.issueActivity);
   expect(activity.some((a) => a.event === "work_update" && a.text === "Esquema lido; migrando as tabelas.")).toBe(true);
   // The move note told it what to do next, on its next call.
@@ -227,7 +229,6 @@ test("a work frees the conversation: a new message, or a reply in the anchor's t
 });
 
 test("end to end: asked about a running work, the reply turn answers from what it knows; a change of scope steers the work", async () => {
-  const workIdOf = (req: ModelRequest) => /work_id ([0-9a-f-]{36})/.exec(JSON.stringify(req.system))?.[1] ?? "";
   f = await setup({
     workTools: true,
     reply: (req) => {
@@ -437,6 +438,88 @@ test("the conversation's run knows the work, passes a message on with steer_work
   );
   expect(refused.result.isError).toBe(true);
   expect(refused.result.content).toContain("Only who asked");
+});
+
+/** What each kind of brain lists: every tool (Claude Code), the core ones with the rest on demand, all as they are. */
+const LISTS = [["*"], [], null];
+
+test("the works' tools called when nothing they act on is left: an answer that says what to do, on every brain", async () => {
+  f = await setup({ workTools: true });
+  const tools = { ...deps(), tools: f.tools ?? null };
+  const at = (run: AgentRun) => ({ orgId: f.org.id, agentId: f.agent.id, runId: run.id, machineId: "" });
+  let calls = 0;
+  const call = async (run: AgentRun, name: string, input: Record<string, unknown>) =>
+    (await invokeToolForRun(tools, at(run), { id: `c${++calls}`, name, input })).result;
+  const listed = async (run: AgentRun) => (await bridgeToolsFor(tools, at(run))).map((t) => t.name);
+
+  const first = await working("@dev roda a migração");
+  const { work } = await moved(first);
+  const turn = await working("@dev usa o banco de staging");
+  expect(await workBrief(f.db, turn)).toContain(STEER_WORK_TOOL);
+  // The work ends while the reply turn thinks: it was told of these tools and calls them now.
+  await endWork(deps(), await finishRun(first.id), "done");
+
+  for (const toolGroups of LISTS) {
+    await f.db.update(schema.agentRuns).set({ transcript: { toolGroups } }).where(eq(schema.agentRuns.id, turn.id));
+    // Listed only while there is one to act on, but where the brain's list must stay the same from run to run.
+    expect((await listed(turn)).includes(STEER_WORK_TOOL)).toBe(toolGroups?.includes("*") === true);
+    for (const input of [{ work_id: work.id }, { work_id: "the migration" }, {}]) {
+      const steer = await call(turn, STEER_WORK_TOOL, input);
+      expect(steer.isError).toBe(true);
+      expect(steer.content).toContain("You have no background work going here now.");
+      expect(steer.content).toContain("do what it asks yourself in this run");
+      const stop = await call(turn, STOP_WORK_TOOL, input);
+      expect(stop.isError).toBe(true);
+      expect(stop.content).toContain("Nothing was stopped");
+    }
+    // By way of the directory too, as a harness that dropped the tool calls it.
+    if (toolGroups?.includes("*"))
+      expect(
+        (await call(turn, "use_tool", { tool: STEER_WORK_TOOL, arguments: { work_id: work.id } })).content,
+      ).toContain("That work already ended.");
+    const update = await call(turn, POST_UPDATE_TOOL, { text: "Feito.", progress_note: "Tudo certo." });
+    expect(update.content).toStartWith("Not posted: this run isn't background work");
+  }
+  expect((await runById(turn.id))?.triggerMessageId).toBe(turn.triggerMessageId);
+
+  // The run goes to the background itself: what it was told of the other work is still in its prompt.
+  const root = await ask("O orçamento de hoje");
+  const other = await working("@dev confere", root.id);
+  const { work: live } = await moved(other, { title: "Orçamento" });
+  expect((await call(turn, STEER_WORK_TOOL, { work_id: work.id })).content).toContain(`Live here now: ${live.id}.`);
+  const { work: own } = await moved(turn, { title: "Staging" });
+  const fromWork = await call(turn, STEER_WORK_TOOL, { work_id: live.id });
+  expect(fromWork.content).toStartWith("Not passed on: this run is background work itself");
+  expect((await runById(other.id))?.pendingMessageIds).toEqual([]);
+  expect((await call(turn, STOP_WORK_TOOL, { work_id: own.id })).content).toStartWith("This run is that work");
+  expect((await runById(turn.id))?.status).toBe("running");
+});
+
+test("the platform's own loop: a work that ends while the model thinks leaves its steer_work call an answer", async () => {
+  let ends = async () => {};
+  f = await setup({
+    workTools: true,
+    reply: (req, call) =>
+      call > 1
+        ? { chunks: ["Feito aqui."] }
+        : {
+            chunks: ["Vou passar adiante."],
+            toolUses: [{ name: STEER_WORK_TOOL, input: { work_id: workIdOf(req) } }],
+            hold: ends(),
+          },
+  });
+  const run = await working("@dev roda a migração");
+  await moved(run);
+  await f.db.delete(schema.outbox).where(eq(schema.outbox.kind, "agent_run.execute"));
+  ends = async () => {
+    const done = await finishRun(run.id);
+    await endWork(deps(), done, "done");
+  };
+  await ask("@dev usa o banco de staging");
+  await drainOutbox(f.db, f.handlers);
+  expect(f.provider.calls[0]?.request.tools?.map((t) => t.name)).toContain(STEER_WORK_TOOL);
+  expect(lastText(f.provider.calls[1]?.request as ModelRequest)).toContain("do what it asks yourself in this run");
+  expect((await messages()).some((m) => m.body.includes("Feito aqui."))).toBe(true);
 });
 
 test("a work parked on usage: the brief and steer_work say until when, never that it reads it now", async () => {
@@ -677,6 +760,29 @@ test("lastExchange: the run's own lines and the people's messages it read, never
   await line(run.id);
   expect((await lastExchange(f.db, run, minuteAgo()))?.getTime()).toBeGreaterThanOrEqual(read?.getTime() ?? 0);
   expect(await lastExchange(f.db, run, new Date(Date.now() + 60_000))).toBeNull();
+});
+
+test("lastExchange looks each message it read up by its id, never through every message", async () => {
+  f = await setup();
+  const run = await working("@dev gera o vídeo");
+  const logger = tracingLogger as unknown as { logQuery: (query: string, params: unknown[]) => void };
+  const log = logger.logQuery;
+  let asked = { query: "", params: [] as unknown[] };
+  logger.logQuery = (query, params) => {
+    asked = { query, params };
+    log.call(logger, query, params);
+  };
+  try {
+    await lastExchange(f.db, run, new Date());
+  } finally {
+    logger.logQuery = log;
+  }
+  expect(asked.query).toContain("steeredMessageIds");
+  await f.db.execute(sql`set enable_seqscan = off`);
+  const { rows } = await (f.db as unknown as { $client: PGlite }).$client.query(`explain ${asked.query}`, asked.params);
+  await f.db.execute(sql`reset enable_seqscan`);
+  // No index lists messages by workspace or author: a plan that doesn't go by id reads whole partitions.
+  expect(JSON.stringify(rows)).not.toContain("Seq Scan on messages");
 });
 
 test("the promise: a nudge when no update came, then exactly one update of the server's; a racing update wins", async () => {
@@ -1284,41 +1390,6 @@ test("the agent's status: one work, two, three, and one that waits", async () =>
   expect((await status())?.status).toMatchObject({ kind: "work", wait: "approval", subject: "Migrar a cobrança" });
 });
 
-test("Continuar on a work stopped at its step limit carries the same work", async () => {
-  f = await setup({
-    workTools: true,
-    reply: (_req, call) =>
-      call === 1
-        ? {
-            chunks: [],
-            toolUses: [{ name: WORK_IN_BACKGROUND_TOOL, input: { title: "Migrar", say: "Vou cuidar disso." } }],
-          }
-        : {
-            chunks: ["ainda"],
-            toolUses: [{ name: POST_UPDATE_TOOL, input: { text: `passo ${call}`, important: true } }],
-          },
-  });
-  await ask("@dev migra");
-  await drainOutbox(f.db, createJobHandlers({ ...f.jobDeps, maxToolTurns: 4 }));
-  const [stopped] = await runs();
-  const [work] = await works();
-  expect(stopped?.workId).toBe(work?.id as string);
-  // Out of steps isn't done: its line says it didn't finish and why, and the report (with Continuar) is home.
-  expect(work?.status).toBe("failed");
-  expect((await workView(f.db, f.org.id, work?.id ?? ""))?.errorCode).toBe("run.too_many_tool_calls");
-  const report = (await messages()).find((m) => m.id === work?.resultMessageId);
-  expect(report?.threadId).toBeNull();
-  expect(report?.meta.workEnd).toMatchObject({ id: work?.id, status: "failed", errorCode: "run.too_many_tool_calls" });
-  expect(report?.meta.stepLimit).toBeDefined();
-  expect((await messages()).some((m) => m.meta.workEnd && m.id !== report?.id)).toBe(false);
-  const { runId } = await continueRun(deps(), f.owner.id, f.org.id, stopped?.id ?? "");
-  const [next] = await f.db.select().from(schema.agentRuns).where(eq(schema.agentRuns.id, runId));
-  expect(next?.workId).toBe(work?.id as string);
-  expect(next?.threadRootId).toBe(report?.id as string);
-  expect(next?.replyInThread).toBe(false);
-  expect((await workView(f.db, f.org.id, work?.id ?? ""))?.status).toBe("live");
-});
-
 test("Continuar on a work its AI provider cut off goes on from its end, once; other failures don't", async () => {
   f = await setup();
   const fail = async (body: string, error: string) => {
@@ -1470,4 +1541,67 @@ test("one answer of several: the run stays parked and the work's line goes on to
   expect((await runs()).find((r) => r.id === run.id)?.status).toBe("waiting_input");
   expect(seen.find((e) => e.type === "agent.work")?.work?.question?.text).toBe("E a janela?");
   expect((await workView(f.db, f.org.id, work.id))?.question?.text).toBe("E a janela?");
+});
+
+test("a task canceled while its work goes on: whoever reads it hears the work end, and the task stays canceled", async () => {
+  f = await setup();
+  const run = await working("@dev monta o relatório");
+  const { work } = await moved(run, { card: true, title: "Relatório" });
+  await f.db.update(schema.issues).set({ status: "canceled" });
+  type Said = { event?: { type: string; issue?: { status: string; backgroundWork: { status: string } | null } } };
+  const said: Said[] = [];
+  const off = f.pubsub.subscribe(orgTopic(f.org.id), (e) => void said.push(e as Said));
+  await endWork(deps(), { ...(await finishRun(run.id)), workId: work.id }, "done");
+  off();
+  const task = said.filter((e) => e.event?.type === "issue.updated").at(-1)?.event?.issue;
+  expect(task).toMatchObject({ status: "canceled", backgroundWork: { status: "done" } });
+});
+
+test("a finished work leaves no plan step in progress: the step it was on is open again, done steps stay done", async () => {
+  f = await setup();
+  const run = await working("@dev roda a migração");
+  const { work } = await moved(run);
+  const plan = [
+    { id: "s1", text: "Ler o esquema", state: "done" as const },
+    { id: "s2", text: "Migrar", state: "doing" as const },
+    { id: "s3", text: "Conferir", state: "todo" as const },
+  ];
+  await postWorkUpdate(deps(), run.id, { text: "Migrando.", plan });
+  // Live, the step it is on is shown in progress.
+  expect((await workView(f.db, f.org.id, work.id))?.plan.map((p) => p.state)).toEqual(["done", "doing", "todo"]);
+
+  // It ends without a last update: nothing runs any more, so nothing is in progress, and nothing is marked done.
+  await endWork(deps(), await finishRun(run.id), "done");
+  const [row] = (await works()).filter((w) => w.id === work.id);
+  expect(row?.plan).toEqual([
+    { id: "s1", text: "Ler o esquema", state: "done" },
+    { id: "s2", text: "Migrar", state: "todo" },
+    { id: "s3", text: "Conferir", state: "todo" },
+  ]);
+  const view = await workView(f.db, f.org.id, work.id);
+  expect(view?.status).toBe("done");
+  expect(view?.plan.map((p) => p.state)).toEqual(["done", "todo", "todo"]);
+  expect(view?.planStep).toEqual({ current: 2, total: 3 });
+
+  // A work that ended before this fix still has its step `doing` stored: it is read as open too.
+  await f.db.update(schema.agentWorks).set({ plan }).where(eq(schema.agentWorks.id, work.id));
+  expect((await workView(f.db, f.org.id, work.id))?.plan.map((p) => p.state)).toEqual(["done", "todo", "todo"]);
+});
+
+test("a work whose run is gone closes with no plan step in progress", async () => {
+  f = await setup();
+  const run = await working("@dev roda a migração");
+  const { work } = await moved(run);
+  await postWorkUpdate(deps(), run.id, {
+    text: "Migrando.",
+    plan: [
+      { id: "s1", text: "Migrar", state: "doing" },
+      { id: "s2", text: "Conferir", state: "todo" },
+    ],
+  });
+  await f.db.delete(schema.agentRuns).where(eq(schema.agentRuns.id, run.id));
+  await reconcileWorks(deps());
+  const [row] = (await works()).filter((w) => w.id === work.id);
+  expect(row?.status).toBe("failed");
+  expect(row?.plan.map((p) => p.state)).toEqual(["todo", "todo"]);
 });

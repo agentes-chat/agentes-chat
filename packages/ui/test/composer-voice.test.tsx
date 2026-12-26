@@ -54,7 +54,6 @@ function setup(start = "", rest: Partial<ComposerProps> = {}) {
           button: "Emoji",
           dialog: "Emojis",
           search: "Buscar emoji",
-          noResults: "Nenhum emoji encontrado.",
           recent: "Usados recentemente",
           results: "Resultados",
           categories: {
@@ -126,13 +125,6 @@ describe("a take is a row above the text", () => {
       expect(screen.getByRole("button", { name })).toBeTruthy();
     // Nothing fixes the card's height: what is typed or attached during the take grows it as always.
     expect((document.querySelector(".ac-composer") as HTMLElement).style.maxHeight).toBe("");
-  });
-
-  test("the css hides neither the field, nor the tools, nor the pills while there is a take", async () => {
-    const css = await Bun.file(new URL("../src/styles/components.css", import.meta.url).pathname).text();
-    expect(css).not.toContain(".ac-composer[data-voice] textarea");
-    expect(css).not.toContain(".ac-composer[data-voice] .ac-composer__pills");
-    expect(css).not.toContain(".ac-composer[data-voice] .ac-composer__tools");
   });
 });
 

@@ -121,7 +121,7 @@ const STEP_SCHEMA: JsonSchema = {
     text: {
       type: "string",
       description:
-        "`fill`: the field's whole text. `type`: what to type, into `target` or wherever the focus is. `wait`: wait until this text shows.",
+        "`fill`: the field's whole text. `type`: what to type, into `target` or wherever the focus is; a line break presses Enter, which sends in a chat or a form (there, `press` `shift+Enter` between lines). `wait`: wait until this text shows.",
       maxLength: DESKTOP_LIMITS.text,
     },
     value: { type: "string", description: "`select`: the option's visible text.", maxLength: 1000 },
@@ -588,7 +588,8 @@ export function createDesktopToolSource(deps: DesktopToolDeps): ToolSource {
       if (!definitions.some((t) => isAllowed(accessWithNeeds(granted, t).state))) return definitions;
       const gate = await gateOf(ctx, granted, run);
       if ("refused" in gate) return [];
-      if (!(await agentDesktopUseStatus(ctx.db, hub, ctx.orgId, ctx.agentId, ctx)).available) return [];
+      const at = { ...ctx, computer: run?.computer };
+      if (!(await agentDesktopUseStatus(ctx.db, hub, ctx.orgId, ctx.agentId, at)).available) return [];
       // Where every command asks a person first, so does driving the desktop.
       return gate.approvals
         ? definitions.map((t) => (t.name === "desktop_do" ? { ...t, sensitive: true } : t))

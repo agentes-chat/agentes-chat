@@ -247,6 +247,10 @@ test("what agents get while the computer borrows: proxy settings, the model serv
   expect(accountSettingsEnv(undefined, "opus", { HTTPS_PROXY: "http://corp:3128" }).HTTPS_PROXY).toBe(
     "http://corp:3128",
   );
+  // An operator's NO_PROXY with no proxy of theirs never takes the place of the list that keeps the server direct.
+  expect(accountSettingsEnv(undefined, "opus", { NO_PROXY: "db.example" }).NO_PROXY?.split(",")).toContain(
+    "agentes.example.com",
+  );
   expect(hasOwnProxy({ https_proxy: "http://corp:3128" })).toBe(true);
   expect(hasOwnProxy({})).toBe(false);
   // Agents in a network of their own: a namespace's 127.0.0.1 never reaches the proxy, and a mark's route stays theirs.
@@ -255,7 +259,7 @@ test("what agents get while the computer borrows: proxy settings, the model serv
   expect(hasOwnProxy({}, {})).toBe(false);
 
   // Chrome: through the proxy, names resolved by the lending computer, WebRTC kept off UDP.
-  const args = chromeLaunchArgs("130.0.0.0", "/p", "linux", null, false, "about:blank", 0, undefined, true, [
+  const args = chromeLaunchArgs("130.0.0.0", "/p", "linux", null, false, "about:blank", 0, true, [
     ...egressProxyChromeArgs(),
   ]);
   expect(args).toContain("--proxy-server=socks5://127.0.0.1:41234");
