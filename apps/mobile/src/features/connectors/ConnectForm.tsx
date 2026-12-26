@@ -15,6 +15,7 @@ import {
   KEY_GUIDES,
   type KeyGuideId,
   keyGuideOf,
+  keyPageOf,
   ownServerUrl,
   sameServer,
 } from "@agenteschat/client/lib/custom-tools";
@@ -29,6 +30,7 @@ import {
   savedHeadersUnreadable,
 } from "@agenteschat/client/lib/request-headers";
 import { connectorBrand, connectorName } from "@agenteschat/client/lib/scopes";
+import { siteHost } from "@agenteschat/client/lib/secret-requests";
 import { modeKey } from "@agenteschat/client/lib/workspace-mode";
 import * as Clipboard from "expo-clipboard";
 import * as WebBrowser from "expo-web-browser";
@@ -220,7 +222,7 @@ function Form({
   const ownUrl = ownAddress && def ? ownServerUrl(def.serverUrl, ownAddress) : null;
   const serverUrl = fixed ?? ownUrl ?? def?.serverUrl ?? "";
   // The connection keeps the one-click server it is, so its tools are classed as that server's there too.
-  const preset = ownUrl && def ? def.id : undefined;
+  const preset = ownUrl ? def?.id : item?.server?.preset;
   const listed =
     fixed === null ? def : (catalog.find((d) => d.kind === "remote_mcp" && sameServer(d.serverUrl, fixed)) ?? null);
   const name = def ? connectorName(t, def) : item ? itemName(t, item) : (serverUrl.split("/")[2] ?? serverUrl);
@@ -271,6 +273,7 @@ function Form({
   // A git host's address goes with its key; a one-click server's own address is its `serverUrl`.
   const gitAddress = def?.kind === "catalog" ? def.address : undefined;
   const typedAddress = gitAddress ? address.trim() : "";
+  const keyPage = keyPageOf(def?.id, typedAddress);
   const keyLabel = ownToken
     ? t(`connectFlow.${ownToken}.token`)
     : gitHost
@@ -418,6 +421,16 @@ function Form({
         ) : null}
         <KeyField value={key} onChange={setKey} label={keyLabel} onSubmit={() => void submitKey()} />
       </GroupedList>
+      {keyPage ? (
+        <View style={styles.guide}>
+          <Button
+            variant="text"
+            size="card"
+            label={t("secret.items.help", { host: siteHost(keyPage) })}
+            onPress={() => void WebBrowser.openBrowserAsync(keyPage)}
+          />
+        </View>
+      ) : null}
       {keyHelp ? <GroupedFooter>{keyHelp}</GroupedFooter> : null}
     </>
   ) : way === "own" ? (

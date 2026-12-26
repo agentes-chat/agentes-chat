@@ -4,6 +4,7 @@ import { and, asc, type Database, type Executor, eq, inArray, isNull, like, sche
 import { releaseUnasked } from "../approvals";
 import { recordAudit } from "../audit";
 import { caches } from "../cache";
+import { readDeclaration, SESSIONS_META_KEY } from "../coding/declared";
 import { type ConnectorEventId, connectorEventsOf } from "../connector-triggers";
 import { randomToken, sealSecret, sha256 } from "../crypto";
 import { ConflictError, isUniqueViolation, NotFoundError, ValidationError } from "../errors";
@@ -35,11 +36,9 @@ import {
   type ConnectOutcome,
   type ConnectorConnection,
   checkLabel,
-  connectionHeaders,
   freeLabel,
   freeToolPrefix,
   grantInitialAccess,
-  noteRefusedSignIn,
   OAUTH_STATE_TTL_MS,
   oauthRedirectUri,
   oauthRedirectUris,
@@ -48,8 +47,9 @@ import {
   secretHeaders,
   toolPrefixOf,
   toolPrefixOfConnection,
+  withConnectionHeaders,
 } from "./connections";
-import type { McpCallResult, McpConnect, McpSession, McpTool } from "./mcp";
+import type { McpCallResult, McpConnect, McpSession } from "./mcp";
 import {
   authServerMetadata,
   discoveryFailed,
@@ -84,7 +84,7 @@ import {
   serverUrlShown,
 } from "./presets";
 import { checkRequestHeaders, type RequestHeader } from "./request-headers";
-import { type McpServerInfo, refreshServerIcon } from "./server-icon";
+import { refreshServerIcon } from "./server-icon";
 
 const { connectorConnections, customTools, oauthStates, agentScopes, agents } = schema;
 
@@ -141,10 +141,16 @@ const EXECUTOR_FIELDS: Readonly<Record<string, "string" | "boolean">> = {
   session_id: "string",
 };
 
+/** A Composio action's slug (`INSTAGRAM_CREATE_POST`), never one of its meta tools: run only through the executor. */
+export const isComposioSlug = (name: string) =>
+  name.length <= 128 && COMPOSIO_SLUG.test(name) && !name.startsWith("COMPOSIO_");
+
 /**
  * The action slugs one call of Composio's executor runs (each once), or null when its input isn't the
  * documented shape: then nothing is guessed, and the call asks a person like any other. A slug of another
- * meta tool (`COMPOSIO_…`, the workbench above all) never counts as one of its actions.
+ * meta tool (`COMPOSIO_…`, the workbench above all) never counts as one of its actions. An item's `account`
+ * picks which of the person's accounts in that app runs it (Composio's multi-account mode, by an id or an alias):
+ * it changes who acts, never what, and stays in the exact call a person approves.
  */
 export function composioActions(input: Record<string, unknown>): string[] | null {
   for (const [key, value] of Object.entries(input)) {
@@ -157,10 +163,11 @@ export function composioActions(input: Record<string, unknown>): string[] | null
   const slugs: string[] = [];
   for (const item of tools) {
     if (!isPlainObject(item)) return null;
-    const { tool_slug: slug, arguments: args, ...rest } = item;
+    const { tool_slug: slug, arguments: args, account, ...rest } = item;
     if (Object.keys(rest).length > 0 || (args !== undefined && !isPlainObject(args))) return null;
-    if (typeof slug !== "string" || slug.length > 128 || !COMPOSIO_SLUG.test(slug) || slug.startsWith("COMPOSIO_"))
+    if (account !== undefined && (typeof account !== "string" || account.length === 0 || account.length > 128))
       return null;
+    if (typeof slug !== "string" || !isComposioSlug(slug)) return null;
     slugs.push(slug);
   }
   return [...new Set(slugs)];
@@ -217,6 +224,8 @@ export interface CustomServerView {
   iconUrl: string | null;
   /** A service through Composio (ADR 0107): its page signs in, and its address means nothing to people. */
   via?: "composio";
+  /** The one-click server it is at an address of one's own (`McpPreset.address`): its preset's id. */
+  preset?: string;
   /** `needs_reconnect`: its sign-in stopped working (a Composio account too), and it has no tools until Reconectar. */
   status: "active" | "needs_reconnect";
   /** Why its tools couldn't be read the last time we asked (short, the server's or the SDK's words); null when read. */
@@ -394,6 +403,7 @@ function view(c: ConnectorConnection, tools: ToolRow[], whole = true, actorId?: 
     headerNames: whole ? (c.headerNames ?? []) : [],
     iconUrl: c.icon,
     ...(composioToolkitOf(c.serverUrl) ? { via: "composio" as const } : {}),
+    ...(c.preset ? { preset: c.preset } : {}),
     status: c.status === "needs_reconnect" ? "needs_reconnect" : "active",
     toolsError: c.status === "needs_reconnect" ? null : c.lastError,
     tools: mine.map((t) => toolView(t, prefix)),
@@ -633,6 +643,7 @@ export async function storeCustomConnection(
     // New credentials: whatever stopped working before is behind it.
     status: "active",
     lastError: null,
+    signedInByUserId: input.actorId,
     ...(input.composio ? { composioAccountId: input.composio.accountId } : {}),
   };
   if (target) {
@@ -709,7 +720,7 @@ export async function storeCustomConnection(
             authType: input.authType,
             label,
             account: named,
-            everyAgent: !owner,
+            everyAgent: !owner && !input.initialAgentIds,
             ...(owner ? { personal: true } : {}),
           },
         });
@@ -765,9 +776,10 @@ async function liveAccounts(db: Executor, orgId: string, key: string, owner: str
 /** Asks the provider which account a stored connection is (its own credentials) and keeps the answer. */
 async function fillAccount(deps: CustomDeps, c: ConnectorConnection) {
   const spec = presetOf(c)?.account;
-  if (!spec || !deps.connect) return null;
-  try {
-    const session = await deps.connect(c, await connectionHeaders(deps, c));
+  const { connect } = deps;
+  if (!spec || !connect) return null;
+  return withConnectionHeaders(deps, c, async (headers) => {
+    const session = await connect(c, headers);
     try {
       const account = await askAccount(session, spec);
       if (account) await keepAccount(deps.db, c, account);
@@ -775,10 +787,7 @@ async function fillAccount(deps: CustomDeps, c: ConnectorConnection) {
     } finally {
       await session.close().catch(() => {});
     }
-  } catch (error) {
-    await noteRefusedSignIn(deps.db, c, error);
-    return null;
-  }
+  }).catch(() => null);
 }
 
 /** The provider's name for the account, refreshed; its id only when none was known (a sign-in never changes it). */
@@ -790,6 +799,27 @@ async function keepAccount(db: Database, c: ConnectorConnection, account: Provid
     .set({ accountLabel: account.name, ...(c.accountId ? {} : { accountId: account.id }) })
     .where(eq(connectorConnections.id, c.id));
   caches.connections.delete(`${c.orgId}:active`);
+}
+
+/** What a server says of itself: its tools, name and instructions, and the account its sign-in reaches. */
+async function readServer(deps: CustomDeps, c: ConnectorConnection) {
+  const { connect } = deps;
+  if (!connect) throw new Error("no MCP connect configured");
+  const spec = presetOf(c)?.account;
+  return withConnectionHeaders(deps, c, async (headers) => {
+    const session = await connect(c, headers);
+    try {
+      const listed = await session.listTools();
+      return {
+        listed,
+        info: session.serverInfo?.() ?? null,
+        instructions: instructionsOf(session),
+        account: listed.some((t) => t.name === spec?.tool) ? await askAccount(session, spec).catch(() => null) : null,
+      };
+    } finally {
+      await session.close().catch(() => {});
+    }
+  });
 }
 
 /** The server couldn't be reached or its tools couldn't be listed; the reason is kept as the server's `toolsError`. */
@@ -808,34 +838,23 @@ export class ToolsUnreadable extends Error {}
  */
 export async function syncCustomTools(deps: CustomDeps, c: ConnectorConnection) {
   const preset = presetOf(c);
-  let listed: McpTool[];
-  let info: McpServerInfo | null = null;
-  let instructions: string | null = null;
-  let account: ProviderAccount | null = null;
-  try {
-    if (!deps.connect) throw new Error("no MCP connect configured");
-    const session = await deps.connect(c, await connectionHeaders(deps, c));
-    try {
-      listed = await session.listTools();
-      info = session.serverInfo?.() ?? null;
-      instructions = instructionsOf(session);
-      if (listed.some((t) => t.name === preset?.account?.tool)) {
-        account = await askAccount(session, preset?.account).catch(() => null);
-      }
-    } finally {
-      await session.close().catch(() => {});
-    }
-  } catch (error) {
+  const { listed, info, instructions, account } = await readServer(deps, c).catch(async (error: unknown) => {
     const reason = oneLine(error instanceof Error ? error.message : String(error), 200) || "failed";
     deps.log?.warn("custom connector tools unreadable", { orgId: c.orgId, connectionId: c.id, reason });
-    await noteRefusedSignIn(deps.db, c, error);
-    // A connection marked to reconnect keeps its own reason.
+    // A connection marked to reconnect keeps its own reason, and one signed in again meanwhile has none: a Reconnect
+    // changes `updatedAt`, a token refresh doesn't. In milliseconds, as `c` has it: the column keeps microseconds.
     await deps.db
       .update(connectorConnections)
       .set({ lastError: reason })
-      .where(and(eq(connectorConnections.id, c.id), eq(connectorConnections.status, "active")));
+      .where(
+        and(
+          eq(connectorConnections.id, c.id),
+          eq(connectorConnections.status, "active"),
+          sql`date_trunc('milliseconds', ${connectorConnections.updatedAt}) = ${c.updatedAt.toISOString()}::timestamptz`,
+        ),
+      );
     throw new ToolsUnreadable(reason, { cause: error });
-  }
+  });
   if (account) await keepAccount(deps.db, c, account);
   const composio = composioServiceOf(c.serverUrl);
   if (!composio) await seedToolPins(deps.db, c, listed);
@@ -874,6 +893,9 @@ export async function syncCustomTools(deps: CustomDeps, c: ConnectorConnection) 
     const description = (tool.description ?? "").slice(0, 2000);
     const cls =
       classes.get(tool.name) ?? classifyByRules(tool, preset?.readTools, writeTools, preset?.askTools) ?? UNKNOWN_CLASS;
+    // Kept as sent, once it reads: whether its tools may be called so is asked on every use.
+    const said = tool.meta?.[SESSIONS_META_KEY];
+    const sessions = readDeclaration(said) ? said : null;
     const suggestion = {
       suggestedAccess: cls.level,
       suggestionSource: cls.source,
@@ -894,6 +916,7 @@ export async function syncCustomTools(deps: CustomDeps, c: ConnectorConnection) 
         .update(customTools)
         .set({
           description,
+          sessions,
           readOnlyHint: tool.readOnlyHint ?? null,
           destructiveHint: tool.destructiveHint ?? null,
           ...suggestion,
@@ -913,6 +936,7 @@ export async function syncCustomTools(deps: CustomDeps, c: ConnectorConnection) 
         connectionId: c.id,
         name: tool.name,
         description,
+        sessions,
         readOnlyHint: tool.readOnlyHint ?? null,
         destructiveHint: tool.destructiveHint ?? null,
         ...suggestion,
@@ -981,7 +1005,7 @@ export async function connectCustomServer(
     headers?: RequestHeader[];
     /** The actor's own connection, which any member adds, instead of the team's (who manages connectors). */
     personal?: boolean;
-    /** Restrict a new personal account's initial grants. Existing grants never change on a sign-in. */
+    /** The agents a new account is for (every one when absent). Existing grants never change on a sign-in. */
     initialAgentIds?: string[];
     /** Its sign-in comes back through the person's desktop app (ADR 0299). */
     viaComputer?: boolean;
@@ -991,8 +1015,8 @@ export async function connectCustomServer(
 ): Promise<CustomConnectStart> {
   const personal = input.personal === true;
   await requireConnect(deps.db, actorId, orgId, personal);
-  if (input.initialAgentIds && (!personal || input.connectionId)) {
-    throw new ValidationError("Select agents only for a new personal connection");
+  if (input.initialAgentIds && input.connectionId) {
+    throw new ValidationError("Select agents only for a new connection");
   }
   const owner = personal ? actorId : null;
   const signInOnly = (serverUrl: string) =>

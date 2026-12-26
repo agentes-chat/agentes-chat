@@ -1,5 +1,7 @@
 import type { Agent, AgentAudience } from "@agenteschat/client";
 import {
+  useAgentGroupAction,
+  useAgentGroups,
   useAiAccounts,
   useAllAgents,
   useBrainMachines,
@@ -28,6 +30,8 @@ import {
   newAgentStartText,
 } from "@agenteschat/client/lib/agent-setup";
 import { accountInLine } from "@agenteschat/client/lib/ai-accounts";
+import type { AiChoice } from "@agenteschat/client/lib/ai-choice";
+import { sensitiveAsks } from "@agenteschat/client/lib/approvals-level";
 import { thinksWith } from "@agenteschat/client/lib/brain";
 import {
   type BrainPickOption,
@@ -36,6 +40,7 @@ import {
   brainPickValue,
   needsOwnSignIn,
   newPlanAccountOption,
+  ownSignInOption,
   planAccountOption,
 } from "@agenteschat/client/lib/brain-picker";
 import { type ConnectedItem, itemName, personalAllowed } from "@agenteschat/client/lib/connected";
@@ -69,7 +74,6 @@ import {
   Logo,
   modKey,
   overLimit,
-  ProviderLogo,
   prefersReducedMotion,
   randomAppearance,
   Segmented,
@@ -109,6 +113,7 @@ import { MailIcon } from "@/components/MailConnect";
 import { useMediaQuery } from "@/components/NavDrawer";
 import { AppsPickerDialog } from "@/components/new-agent/AppsPicker";
 import { useOrg } from "@/components/org-context";
+import { SectorSelect } from "@/components/SectorSelect";
 import { InstallSkillDialog, SkillPicker } from "@/components/Skills";
 import { AgentBornSky, AgentPreviewSky, agentLightGround, OnboardingHorizon } from "@/components/Sky";
 import { StepRail } from "@/components/StepRail";
@@ -208,6 +213,7 @@ interface SavedDraft {
   mailLevels: Record<string, Level>;
   skillIds: string[] | null;
   channelIds: string[];
+  groupId?: string | null;
   owner: string;
   audience: AgentAudience;
   model: string;
@@ -281,6 +287,8 @@ function NewAgentFlow({ channelId = null }: { channelId?: string | null }) {
   const settings = useSettings(org.id);
   const library = useSkills(org.id);
   const create = useCreateAgent(org.id);
+  const sectors = useAgentGroups(org.id).data ?? [];
+  const groupAction = useAgentGroupAction(org.id);
   const connected = useConnectedById();
   const connectedList = useMemo(() => [...connected.values()], [connected]);
   const mail = useMailAccounts(org.id);
@@ -338,6 +346,9 @@ function NewAgentFlow({ channelId = null }: { channelId?: string | null }) {
   // The channel it was asked for stays picked whatever role is chosen (the roles' presets add theirs).
   const asked = channelId ? [channelId] : [];
   const [channelIds, setChannelIds] = useState<Set<string>>(new Set(was?.channelIds ?? asked));
+  const [groupId, setGroupId] = useState<string | null>(was?.groupId ?? null);
+  // One deleted meanwhile is none.
+  const sector = sectors.find((g) => g.id === groupId);
   const [owner, setOwner] = useState(was?.owner ?? me.user.id);
   // A personal workspace's new agent answers only its owner until they say otherwise (ADR 0159), as the server makes
   // its agents; a team's answers everyone.
@@ -437,9 +448,9 @@ function NewAgentFlow({ channelId = null }: { channelId?: string | null }) {
     setLevels((prev) => {
       const missing = connectedList.filter((i) => prev[i.id] === undefined);
       if (missing.length === 0) return prev;
-      return { ...prev, ...presetLevels(role ?? "custom", missing, personal) };
+      return { ...prev, ...presetLevels(role ?? "custom", missing) };
     });
-  }, [connectedList, role, managesAgents, personal]);
+  }, [connectedList, role, managesAgents]);
 
   // Before a sign-in on another site may reload the app.
   const keepForReturn = () => {
@@ -458,6 +469,7 @@ function NewAgentFlow({ channelId = null }: { channelId?: string | null }) {
       mailLevels,
       skillIds: skillIds ? [...skillIds] : null,
       channelIds: [...channelIds],
+      groupId,
       owner,
       audience,
       model,
@@ -506,23 +518,44 @@ function NewAgentFlow({ channelId = null }: { channelId?: string | null }) {
   const connectHere = () => {
     if (!connect) return;
     setOptionsBefore(ownerId === me.user.id ? new Set(brainOptions.map((o) => o.value)) : null);
-    connect.open(ownerId === me.user.id ? { forNewAgent: true } : { intent: "api_key", overDraft: true });
+    connect.open({
+      forNewAgent: true,
+      onAdded: addedHere,
+      ...(ownerId === me.user.id ? {} : { start: "key" as const }),
+    });
+  };
+  // A key saved there, or OpenCode's free models, is what the agent thinks with, at once; a plan account once its
+  // computer lists it.
+  const addedHere = (ai: AiChoice) => {
+    if (ai.account || (ai.brain !== "model" && !ai.machineId)) return;
+    setOptionsBefore(null);
+    setAiPicked(true);
+    setConnectPlan(null);
+    setPlan(ai.brain !== "model" && ai.machineId ? { kind: ai.brain, machineId: ai.machineId, model: AUTO } : null);
+    setModel(ai.model ?? AUTO);
+    if (ai.brain === "model") setKey(ai.key ?? DEFAULT_KEY);
   };
   const connectedHere = optionsBefore ? newPlanAccountOption(brainOptions, optionsBefore) : undefined;
   // A plan account of mine that can think for it (one connected in place from the model step, or before I had any
-  // agent), with nothing else to think with or no last setup to start from: the agent thinks with it. A default, not
-  // a pick: another owner drops it.
+  // agent), else a computer of mine whose Claude Code or Codex is signed in on its own, with nothing else to think
+  // with or no last setup to start from: the agent thinks with it. A default, not a pick: another owner drops it.
   const ownPlan =
     connectedHere ??
     (connectAfter || (!aiPicked && plan === null && connectPlan === null && startOf(me.user.id) === null)
-      ? planAccountOption(brainOptions)
+      ? (planAccountOption(brainOptions) ??
+        (owner === me.user.id ? ownSignInOption(brainOptions, aiAccounts.data?.computers) : undefined))
       : undefined);
   // biome-ignore lint/correctness/useExhaustiveDependencies: once an account shows up, after what it starts with
   useEffect(() => {
     const p = ownPlan?.pick;
-    if (!startsReady || !started.current || !p || !("accountId" in p) || !p.accountId) return;
+    if (!startsReady || !started.current || !p || p.kind === "model" || p.kind === "connect") return;
     setModel(AUTO);
-    setPlan({ kind: p.kind, machineId: p.machineId, accountId: p.accountId, label: p.account, model: AUTO });
+    setPlan({
+      kind: p.kind,
+      machineId: p.machineId,
+      ...(p.accountId ? { accountId: p.accountId, label: p.account } : {}),
+      model: AUTO,
+    });
   }, [ownPlan?.value, startsReady]);
   const check: DraftCheck = {
     role,
@@ -599,18 +632,16 @@ function NewAgentFlow({ channelId = null }: { channelId?: string | null }) {
           : (modelInfo?.label ?? model);
   const apiProvider = apiProviderOf(model, models.data?.models ?? []);
   const keys = keyOptions(t, credentials.data ?? [], settings.data?.defaultCredentialId ?? null, apiProvider);
-  // The key's maker: the one picked, else the workspace's default key, else the model's.
-  const keyProvider =
-    (credentials.data ?? []).find((c) => c.id === (key === DEFAULT_KEY ? settings.data?.defaultCredentialId : key))
-      ?.provider ?? apiProvider;
   const keyLabel = keys.find((k) => k.value === key)?.label ?? t("newAgent.defaultKey");
   const granted = connectedList.filter((i) => (levels[i.id] ?? "none") !== "none");
   const grantedMail = mailboxes.filter((a) => (mailLevels[a.id] ?? "none") !== "none");
-  const mailAsks = MAIL_ACTIONS.approval.map((a) => t(`mail.action.${a}.name`));
+  // A new agent follows the workspace's approvals level: at "never" nothing it may do asks first.
+  const asking = sensitiveAsks(settings.data?.approvalsLevel);
+  const mailAsks = asking ? MAIL_ACTIONS.approval.map((a) => t(`mail.action.${a}.name`)) : [];
   const skills = (library.data ?? []).filter((s) => skillIds?.has(s.id));
   const joined = myChannels.filter((c) => channelIds.has(c.id));
   const asksOf = (item: ConnectedItem) =>
-    (item.def?.scopes ?? []).filter((s) => s.sensitive).map((s) => scopeText(t, s).label);
+    asking ? (item.def?.scopes ?? []).filter((s) => s.sensitive).map((s) => scopeText(t, s).label) : [];
 
   const scrollTop = () => {
     try {
@@ -711,11 +742,13 @@ function NewAgentFlow({ channelId = null }: { channelId?: string | null }) {
       ))
         ? joined
         : [];
-    // New agents start with the built-in defaults; the chosen connector levels go on top, in one
-    // write that reads the agent's grants first (nothing written afterwards replaces them).
+    if (sector)
+      await savePart(failures, () => groupAction.mutateAsync({ type: "move", agentId: agent.id, groupId: sector.id }));
+    // New agents start with the built-in defaults and every connected app (`createAgent`); the levels chosen here go
+    // on top, "none" too, in one write that reads the agent's grants first (nothing written afterwards replaces them).
     const chosen = Object.fromEntries(
       connectedList
-        .filter((item) => (levels[item.id] ?? "none") !== "none")
+        .filter((item) => levels[item.id] !== undefined)
         .map((item) => [`connector:${item.id}`, levels[item.id] as Level]),
     );
     if (Object.keys(chosen).length > 0) await savePart(failures, () => saveLevels(api, org.id, agent.id, chosen));
@@ -749,8 +782,8 @@ function NewAgentFlow({ channelId = null }: { channelId?: string | null }) {
     scrollTop();
     // On a billing hold nothing connects before the plan.
     if (held) return;
-    if (plan && signIn) connect?.open({ agentId: agent.id, plan: planOfKind(plan.kind) });
-    if (connectPlan) connect?.open({ agentId: agent.id, plan: connectPlan });
+    if (plan && signIn) connect?.open({ agentId: agent.id, start: planOfKind(plan.kind) });
+    if (connectPlan) connect?.open({ agentId: agent.id, start: connectPlan });
     if (connectAfter) connect?.open({ agentId: agent.id, agentIds: [agent.id] });
   };
   const next = () => {
@@ -790,9 +823,10 @@ function NewAgentFlow({ channelId = null }: { channelId?: string | null }) {
     setHandleTouched(false);
     setLook(BLANK_LOOK);
     setInstructions("");
-    setLevels(presetLevels("custom", connectedList, personal));
+    setLevels(presetLevels("custom", connectedList));
     setSkillIds(library.data ? new Set(library.data.filter((s) => s.defaultForNewAgents).map((s) => s.id)) : null);
     setChannelIds(new Set(asked));
+    setGroupId(null);
     setOwner(me.user.id);
     setAudience(audienceAtFirst());
     startWith(startOf(me.user.id));
@@ -854,7 +888,7 @@ function NewAgentFlow({ channelId = null }: { channelId?: string | null }) {
     setHandleTouched(false);
     setLook({ ...preset.look });
     setInstructions(t(`newAgent.roles.${id}.instructions`));
-    if (managesAgents) setLevels(presetLevels(id, connectedList, personal));
+    if (managesAgents) setLevels(presetLevels(id, connectedList));
     setChannelIds(new Set([...asked, ...presetChannels(id, myChannels)]));
     startWith(startOf(ownerId));
     setAiPicked(false);
@@ -876,7 +910,7 @@ function NewAgentFlow({ channelId = null }: { channelId?: string | null }) {
     setHandleTouched(false);
     setLook({ ...s.look });
     setInstructions(t(`teamTemplates.agents.${s.id}.line`));
-    if (managesAgents) setLevels(presetLevels("custom", connectedList, personal));
+    if (managesAgents) setLevels(presetLevels("custom", connectedList));
     setChannelIds(new Set(asked));
     startWith(startOf(ownerId));
     setAiPicked(false);
@@ -1243,10 +1277,10 @@ function NewAgentFlow({ channelId = null }: { channelId?: string | null }) {
                 </Button>
               )}
             </span>
-            <span className="newag__count ac-num">
-              <span aria-hidden="true">{instructions.length}</span>
-              <span className="ac-visually-hidden">{t("newAgent.characters", { count: instructions.length })}</span>
+            <span className="newag__count ac-num" aria-hidden="true">
+              {instructions.length}
             </span>
+            <span className="ac-visually-hidden">{t("newAgent.characters", { count: instructions.length })}</span>
           </div>
           <InstructionTips
             helper={me.user.name.split(/\s+/)[0] ?? me.user.name}
@@ -1288,7 +1322,7 @@ function NewAgentFlow({ channelId = null }: { channelId?: string | null }) {
                       }
                       onValueChange={(l) => {
                         if (l === "none") {
-                          setLevels(presetLevels("custom", connectedList, personal));
+                          setLevels(Object.fromEntries(connectedList.map((i) => [i.id, "none" as Level])));
                           setMailLevels({});
                         } else if (l === "read") {
                           setLevels(Object.fromEntries(connectedList.map((i) => [i.id, "read" as Level])));
@@ -1353,7 +1387,7 @@ function NewAgentFlow({ channelId = null }: { channelId?: string | null }) {
           {managesAgents && (
             <button type="button" className="newag__addrow ac-iconline" onClick={() => setPicking(true)}>
               <Icon name="plug" />
-              {t("newAgent.connectOther")}
+              {t("connectors.add")}
             </button>
           )}
         </Card>
@@ -1421,6 +1455,17 @@ function NewAgentFlow({ channelId = null }: { channelId?: string | null }) {
         ) : (
           <p className="small muted">{t("newAgent.noChannels")}</p>
         )}
+        {managesAgents && sectors.length > 0 && (
+          <>
+            <div className="newag__sect">
+              <h2>
+                <Icon name="members" />
+                <label htmlFor="ag-sector">{t("agentGroups.group")}</label>
+              </h2>
+            </div>
+            <SectorSelect id="ag-sector" value={sector?.id ?? null} onChange={setGroupId} manage={false} />
+          </>
+        )}
         {!ownerHidden && (
           <>
             <div className="newag__sect">
@@ -1460,7 +1505,6 @@ function NewAgentFlow({ channelId = null }: { channelId?: string | null }) {
             </div>
             <Card as="div" className="newag__card">
               <AudienceChoice
-                compact
                 value={audience}
                 onChange={setAudience}
                 ownerUserId={ownerId}
@@ -1491,36 +1535,38 @@ function NewAgentFlow({ channelId = null }: { channelId?: string | null }) {
               <Switch id="ag-autonomy" checked={withAutonomy} onCheckedChange={setWithAutonomy} />
             </SettingRow>
           )}
-          <BrainPickSelect
-            options={brainOptions}
-            value={brainValue}
-            fallback={modelLabel}
-            onChange={(o: BrainPickOption) => {
-              const p = o.pick;
-              setAiPicked(true);
-              mood.react(/opus|fable/i.test(o.value) ? "star" : "happy", 800);
-              if (p.kind === "model") {
-                setModel(p.model);
-                setPlan(null);
+          <Field label={t("agentPage.work.brain.planModel")} group>
+            <BrainPickSelect
+              options={brainOptions}
+              value={brainValue}
+              fallback={modelLabel}
+              onChange={(o: BrainPickOption) => {
+                const p = o.pick;
+                setAiPicked(true);
+                mood.react(/opus|fable/i.test(o.value) ? "star" : "happy", 800);
+                if (p.kind === "model") {
+                  setModel(p.model);
+                  setPlan(null);
+                  setConnectPlan(null);
+                  return;
+                }
+                // A plan thinks on its computer: the agent's own model there, Automático carried onto it.
+                setModel(AUTO);
+                if (p.kind === "connect") {
+                  setPlan(null);
+                  setConnectPlan(p.choice);
+                  return;
+                }
                 setConnectPlan(null);
-                return;
-              }
-              // A plan thinks on its computer: the agent's own model there, Automático carried onto it.
-              setModel(AUTO);
-              if (p.kind === "connect") {
-                setPlan(null);
-                setConnectPlan(p.choice);
-                return;
-              }
-              setConnectPlan(null);
-              setPlan({
-                kind: p.kind,
-                machineId: p.machineId,
-                ...(p.accountId ? { accountId: p.accountId, label: p.account } : {}),
-                model: p.model,
-              });
-            }}
-          />
+                setPlan({
+                  kind: p.kind,
+                  machineId: p.machineId,
+                  ...(p.accountId ? { accountId: p.accountId, label: p.account } : {}),
+                  model: p.model,
+                });
+              }}
+            />
+          </Field>
           {connectPlan && <SettingNote icon="key">{brainChosen?.description}</SettingNote>}
           {brainChosen?.needs && <SettingNote icon="info">{t(`brain.modelHow.${brainChosen.needs}`)}</SettingNote>}
           {plan && (
@@ -1540,20 +1586,16 @@ function NewAgentFlow({ channelId = null }: { channelId?: string | null }) {
             </span>
           )}
           {errorLine(errorOf("model"))}
-          <div className="newag__sect">
-            <h2>
-              {keyProvider ? <ProviderLogo id={keyProvider} size="xs" /> : <Icon name="key" />}
-              {t("newAgent.key")}
-            </h2>
-          </div>
-          <KeySelect
-            value={key}
-            onChange={(v) => {
-              setKey(v);
-              setAiPicked(true);
-            }}
-            options={keys}
-          />
+          <Field label={t("agentPage.work.brain.account")} className="newag__account">
+            <KeySelect
+              value={key}
+              onChange={(v) => {
+                setKey(v);
+                setAiPicked(true);
+              }}
+              options={keys}
+            />
+          </Field>
           <div className="newag__sect">
             <div className="ac-hintline">
               <h2>
@@ -1567,22 +1609,13 @@ function NewAgentFlow({ channelId = null }: { channelId?: string | null }) {
           </div>
           <Card as="div" className="newag__card">
             {managesAgents ? (
-              <>
-                <BudgetField
-                  id="ag-budget"
-                  value={budget}
-                  onChange={setBudget}
-                  defaultBudget={defaultBudget}
-                  error={errorOf("budget") ? errorText(errorOf("budget") as DraftError) : undefined}
-                />
-                {!errorOf("budget") && (
-                  <span className="small muted">
-                    {defaultBudget === undefined
-                      ? t("agent.budgetDefaultHelp")
-                      : t("agent.budgetDefaultHelpAmount", { amount: usd(t, locale, defaultBudget) })}
-                  </span>
-                )}
-              </>
+              <BudgetField
+                id="ag-budget"
+                value={budget}
+                onChange={setBudget}
+                defaultBudget={defaultBudget}
+                error={errorOf("budget") ? errorText(errorOf("budget") as DraftError) : undefined}
+              />
             ) : (
               // More than the workspace's default is an admin's to give (the server's rule): no field to raise it.
               <span className="small muted">
@@ -1632,18 +1665,19 @@ function NewAgentFlow({ channelId = null }: { channelId?: string | null }) {
               "identity",
               "person",
               t("newAgent.name"),
-              <>
-                <span>
-                  <b>{displayName}</b> <span className="muted">@{handle}</span>
-                </span>
-                <span className="small muted">
+              <span className="newag__rv-who">
+                <AgentAvatar name={displayName} appearance={look} size="lg" />
+                <span className="ac-visually-hidden">
                   {[
                     t(`look.colors.${colorKey(look.color)}`),
                     t(`look.eyesNames.${look.eyes}`),
                     ...(look.accessory !== "none" ? [t(`look.accessories.${look.accessory}`)] : []),
                   ].join(" · ")}
                 </span>
-              </>,
+                <span>
+                  <b>{displayName}</b> <span className="muted">@{handle}</span>
+                </span>
+              </span>,
             )}
             {row(
               "instructions",
@@ -1677,6 +1711,7 @@ function NewAgentFlow({ channelId = null }: { channelId?: string | null }) {
                 t("newAgent.noChannelsReview"),
               ),
             )}
+            {sector && row("where", "members", t("agentGroups.group"), <span>{sector.name}</span>)}
             {!ownerHidden &&
               row(
                 "where",
@@ -1725,6 +1760,8 @@ function NewAgentFlow({ channelId = null }: { channelId?: string | null }) {
   // Never an all-empty preview: it comes with a role's template or the first thing typed.
   const showPreview =
     !importing &&
+    // The last step says all of it.
+    !last &&
     ((role !== null && role !== "custom") || Boolean(roleText.trim() || name.trim() || instructions.trim()));
   const footErrors = errors.map(errorText);
 
