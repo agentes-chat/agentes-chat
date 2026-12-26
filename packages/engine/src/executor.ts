@@ -2658,7 +2658,7 @@ async function executeRunInner(
       !run.background &&
       claimedTrigger?.authorType === "person" &&
       claimedTrigger.createdAt >= refusal.since;
-    if (!meanwhile) return parkForPause(refusal.since);
+    if (!meanwhile || !claimedTrigger) return parkForPause(refusal.since);
     // Written from an outside chat, which shows no receipt: it is said there in a message.
     const { surfaceOfRun } = await import("./surfaces/deliveries");
     if (await surfaceOfRun(db, run.orgId, run.id)) {
