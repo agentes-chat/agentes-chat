@@ -32,7 +32,7 @@ import {
 import { accountInLine } from "@agenteschat/client/lib/ai-accounts";
 import type { AiChoice } from "@agenteschat/client/lib/ai-choice";
 import { sensitiveAsks } from "@agenteschat/client/lib/approvals-level";
-import { audiencePatch, EVERYONE_AUDIENCE, PRIVATE_AUDIENCE } from "@agenteschat/client/lib/audience";
+import { audiencePatch, PRIVATE_AUDIENCE } from "@agenteschat/client/lib/audience";
 import { thinksWith } from "@agenteschat/client/lib/brain";
 import {
   type BrainPickOption,
@@ -356,7 +356,8 @@ function NewAgentFlow({ channelId = null }: { channelId?: string | null }) {
   // Who talks to it, once chosen here; until then as the server starts it: its owner alone, or everyone with nobody
   // answering for it.
   const [pickedAudience, setAudience] = useState<AgentAudience | null>(was?.audience ?? null);
-  const audience = pickedAudience ?? (owner === NO_OWNER ? EVERYONE_AUDIENCE : PRIVATE_AUDIENCE);
+  const audience =
+    pickedAudience ?? (owner === NO_OWNER ? { ...PRIVATE_AUDIENCE, mode: "everyone" } : PRIVATE_AUDIENCE);
   // Alone in a personal workspace there is nobody else to own it or talk to it: its owner and who talks to it leave
   // the screen while they hold that default (ADR 0159). Its page's Settings still has both.
   const { solo } = usePersonalView();
@@ -689,7 +690,7 @@ function NewAgentFlow({ channelId = null }: { channelId?: string | null }) {
       setup: { role: role && role !== "custom" ? role : null },
       ownerUserId: ownerId,
       ownerRoleId,
-      audience: audiencePatch({ ...audience, consultable: audience.consultable ?? false }),
+      audience: audiencePatch(audience),
       credentialId: key !== DEFAULT_KEY ? key : null,
       monthlyBudgetUsd: amount,
       appearance: look,

@@ -1576,6 +1576,20 @@ describe("Criar agente: what gets created", () => {
     ]);
   });
 
+  test("with nobody responsible, narrowed to some people: the switch for other agents says what is sent, off", async () => {
+    await open();
+    await startAs("QA");
+    await proceed(3);
+    await pick(screen().getByRole("combobox", { name: "Responsável" }), /Administradores/);
+    const audience = screen().getByRole("radiogroup", { name: "Quem pode falar com a Iris" });
+    await click(within(audience).getByRole("radio", { name: /^Só algumas pessoas/ }));
+    expect(
+      screen()
+        .getByRole("switch", { name: /Outros agentes podem consultar/ })
+        .getAttribute("aria-checked"),
+    ).toBe("false");
+  });
+
   test("'Só o responsável' needs an owner", async () => {
     await open();
     await startAs("QA");
