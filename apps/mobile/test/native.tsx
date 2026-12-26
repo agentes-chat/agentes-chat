@@ -1513,7 +1513,11 @@ standIn("react-native-reanimated", () => ({
   // was drawn with, and one there already what the UI thread last heard of (`screenFirst`).
   useAnimatedStyle: (now: () => Props) => {
     const [own] = useState(() => ({ key: Symbol(), now }));
-    useEffect(() => onUI(() => void (own.now = now)));
+    useEffect(() =>
+      onUI(() => {
+        own.now = now;
+      }),
+    );
     return { [own.key]: () => own.now() };
   },
   useAnimatedProps: () => ({}),
