@@ -119,6 +119,8 @@ export const phone = {
   noMenus: false,
   /** What the system's files picker hands over: none, the person closed it. */
   picks: [] as { uri: string; name: string; size?: number }[],
+  /** The rows a list was told to go to by itself (`scrollToIndex`), in order. */
+  rows: [] as number[],
   /** The window's width: a phone's held upright; a large screen's shows two panes. */
   width: 390,
   height: 844,
@@ -277,6 +279,7 @@ export function resetPhone() {
     noSheets: false,
     noMenus: false,
     picks: [],
+    rows: [],
     width: 390,
     height: 844,
     fontScale: 1,
@@ -386,7 +389,7 @@ const native = (el: HTMLElement | null) =>
     setNativeProps: noop,
     scrollToEnd: noop,
     scrollToOffset: noop,
-    scrollToIndex: noop,
+    scrollToIndex: ({ index }: Props) => void phone.rows.push(index),
     scrollResponderScrollTo: noop,
     reportContentInset: noop,
     getScrollableNode: () => el,
@@ -532,8 +535,11 @@ export const lag = { ms: 0, words: 0 };
  * from the words' end, and lets go of what was chosen unless `selection` chooses it again. Android has it at its share
  * of the words, and then React Native has it as far from their end as it was, once any command of the same commit has
  * run. It tells the app of every place it has the caret in, in turn with what the person's own fingers have it tell.
+ *
+ * One with a `value` (a slide's box) is the same field with plain words: it goes back to them whenever the app gives
+ * others than those typed, and what `selection` chooses comes with them, in one command.
  */
-function MarkedInput({ ref, children, selection, ...p }: Props) {
+function MarkedInput({ ref, children, value, selection, ...p }: Props) {
   const own = useRef<Any>(null);
   const drawn = useRef<Any>(null);
   /** The words and marks last drawn, how much was typed by then, and what React Native last knew to be chosen. */
@@ -608,6 +614,7 @@ function MarkedInput({ ref, children, selection, ...p }: Props) {
         typing.current = true;
         now.typed++;
         p.onChangeText?.(text);
+        if (value !== undefined) again();
       },
       onTouchEnd: (e: Any) => {
         tells();
@@ -624,14 +631,26 @@ function MarkedInput({ ref, children, selection, ...p }: Props) {
     const text: string = drawn.current.textContent ?? "";
     const look = JSON.stringify([text, parts.map((el) => [el.textContent, flatten(given.get(el)?.style)])]);
     const comes = now.look === "";
-    const draws = look !== now.look;
+    const draws = value === undefined ? look !== now.look : own.current.value !== value;
     now.look = look;
     const asked = selection && (now.start !== selection.start || now.end !== selection.end);
     if (asked) Object.assign(now, selection);
+    // Plain words and what is chosen in them are one command, which says both when either is another.
+    const chooses = asked || (value !== undefined && selection && draws);
     if (ios || comes) {
       if (draws) redraw(text);
       // Nothing can be asked of Android's before it is there: its caret is at the end of its words.
-      if (ios && asked) choose(selection.start, selection.end);
+      if (ios && chooses) choose(selection.start, selection.end);
+      return;
+    }
+    if (value !== undefined) {
+      if (draws || asked)
+        later(
+          unlessTyped(() => {
+            if (draws) redraw(text);
+            if (chooses) choose(selection.start, selection.end);
+          }),
+        );
       return;
     }
     if (asked) asks(selection.start, selection.end);
@@ -651,7 +670,7 @@ function MarkedInput({ ref, children, selection, ...p }: Props) {
   return (
     <>
       <span ref={drawn} hidden>
-        {children}
+        {value ?? children}
       </span>
       <textarea
         ref={own}
@@ -669,8 +688,10 @@ function MarkedInput({ ref, children, selection, ...p }: Props) {
   );
 }
 
+/** The app follows the caret of a field others write in too, by the finger that puts it there. */
+const followed = (p: Props) => p.children !== undefined || Boolean(p.onTouchEnd && p.onSelectionChange);
 function TextInput(props: Props) {
-  return props.children === undefined ? <PlainInput {...props} /> : <MarkedInput {...props} />;
+  return followed(props) ? <MarkedInput {...props} /> : <PlainInput {...props} />;
 }
 
 function PlainInput({ ref, value, defaultValue, onChangeText, onSubmitEditing, editable = true, ...p }: Props) {
@@ -1453,7 +1474,9 @@ standIn("react-native-reanimated", () => ({
       reactions.add(reaction);
       return () => void reactions.delete(reaction);
     }, []),
-  useAnimatedScrollHandler: () => noop,
+  // What it moves is heard at the next frame a test `animate`s.
+  useAnimatedScrollHandler: (hears: Any) => (e: Any) =>
+    (typeof hears === "function" ? hears : (hears.onScroll ?? noop))(e.nativeEvent ?? e, {}),
   useEvent: (run: (event: Props) => void, names: string[]) =>
     useState(() => ({
       workletEventHandler: {

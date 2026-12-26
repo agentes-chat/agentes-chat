@@ -83,7 +83,7 @@ export const hand = {
     const { el, hears } = inHand();
     const { selectionStart, selectionEnd: to } = el;
     const from = selectionStart === to ? Math.max(0, to - 1) : selectionStart;
-    act(() => hears.onKeyPress({ nativeEvent: { key: "Backspace" } }));
+    act(() => hears.onKeyPress?.({ nativeEvent: { key: "Backspace" } }));
     if (from < to) await writes("", from, to);
     else await settle(1);
   },
