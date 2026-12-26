@@ -54,7 +54,7 @@ nobody reading an abusive message had anything to press.
 
 - **A personal workspace** (ADR 0159) has one person, so there is nobody to block. Settings still has the list, empty.
   Report is there, for what agents write.
-- **A guest in a call** has no account and can't be blocked. Whoever runs the call takes them out of it.
+- **A guest in a call** has no account and can't be blocked. Anyone of the conversation takes them out of the call.
 - **A call in a channel** goes on with both: blocking stops the calls between the two, not a room others share.
 
 ## Consequences
