@@ -1907,7 +1907,6 @@ PlainField.help is never null
 PlainField.help: string
 PlainField.label is never null
 PlainField.label: string
-PlainField.optional is always there
 PlainField.optional is never null
 PlainField.optional: O
 PlainField.optional: any boolean
@@ -1965,7 +1964,6 @@ SecretField.help is never null
 SecretField.help: string
 SecretField.label is never null
 SecretField.label: string
-SecretField.optional is always there
 SecretField.optional is never null
 SecretField.optional: O
 SecretField.optional: any boolean

@@ -351,13 +351,13 @@ export interface SecretField<R extends boolean = boolean, O extends boolean = bo
   label?: string;
   help?: string;
   readable: R;
-  optional: O;
+  optional?: O;
 }
 export interface PlainField<O extends boolean = boolean> {
   field: "plain";
   label?: string;
   help?: string;
-  optional: O;
+  optional?: O;
 }
 /** Always there: what goes to the account's hosts is made with it. */
 export interface CertificateField {
@@ -370,7 +370,7 @@ export type Fields = Record<string, SecretField | PlainField | CertificateField>
 export type FieldValues<F> = {
   [K in keyof F]:
     | (F[K] extends CertificateField ? CertificateHandle : F[K] extends SecretField<false> ? StandIn : string)
-    | (F[K] extends { optional: infer O } ? (true extends O ? undefined : never) : never);
+    | (F[K] extends SecretField<boolean, false> | PlainField<false> | CertificateField ? never : undefined);
 };
 export interface SignIn {
   authorizationUrl: string;
