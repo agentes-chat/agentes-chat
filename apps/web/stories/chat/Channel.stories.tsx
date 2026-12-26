@@ -771,6 +771,11 @@ export const LiveSteps: StoryObj = screen(`/org/${ORG_ID}/c/${ENG_ID}`, {
     });
     const toggle = await within(document.body).findByRole("button", { name: /Ada .*bun run typecheck/ });
     expect(toggle).toHaveAttribute("aria-expanded", "false");
+    toggle.click();
+    await waitFor(() => expect(toggle).toHaveAttribute("aria-expanded", "true"));
+    expect(document.querySelectorAll(".ac-tools__lines--live > li")).toHaveLength(7);
+    toggle.click();
+    await waitFor(() => expect(toggle).toHaveAttribute("aria-expanded", "false"));
   },
 });
 

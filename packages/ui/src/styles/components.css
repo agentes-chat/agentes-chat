@@ -12555,14 +12555,10 @@ html:not([data-pointer]) .ac-tools__head:focus-visible {
   border-radius: var(--radius-item);
 }
 .ac-tools__lines--live {
-  position: relative;
-  overflow: clip;
+  max-height: 40dvh;
+  overflow: auto;
   border: 0;
   padding: 0;
-}
-.ac-tools__lines--live > [inert] {
-  position: absolute;
-  inset: 0 0 auto;
 }
 .ac-tools__lines--live .ac-tools__row {
   min-height: var(--space-5);

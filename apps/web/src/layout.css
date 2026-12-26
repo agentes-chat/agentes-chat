@@ -6973,7 +6973,7 @@ p.run-canceled {
   white-space: pre-wrap;
 }
 /* "Ver código" ends the line, as the globe and "Ver" do: after the time, it moved under the pointer as the step turned. */
-.working-tail__words > .run-tail + .ac-typing__sep {
+.working-tail__words > :is(.run-tail, .working-tail__toggle) + .ac-typing__sep {
   margin-left: auto;
 }
 /* A phone's line with "Ver código" too: the button takes a second row, there from the first command to the reply, so
@@ -12627,12 +12627,6 @@ html:not([data-pointer]) .channel__latest-btn.ac-btn:focus-visible {
 }
 .run-tail__clock:not(:empty)::before {
   content: "· ";
-}
-/* The narrowest phone: the step keeps its room, the time alone opens the steps. */
-@container (max-width: 17rem) {
-  .run-tail__steps {
-    display: none;
-  }
 }
 .run-tail .stop-run {
   width: 24px;

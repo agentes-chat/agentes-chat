@@ -179,7 +179,7 @@ export function WorkingLine({
   const away = awayRun(entries, atIt);
   const work = away && works.find((w) => w.runId === away.runId);
   const browsing = browsingRuns(runs)[0];
-  const steps = useLiveSteps(!browsing && !work && !lead?.consult ? away : undefined, now);
+  const steps = useLiveSteps(!browsing && !work && !lead?.consult ? away : undefined);
   if (entries.length === 0) return rest;
   // One agent's question or hand-off: two lines of their own, its face a little larger.
   const talk = consultLines(t, i18n.language, entries, now);
@@ -271,7 +271,7 @@ export function WorkingLine({
             <TurningWords entries={entries} piece={piece} reduced={reduced} />
           )}
           {steps.disclose ? <Icon name={steps.open ? "up" : "down"} size={14} color={c.faint} /> : null}
-          {took && !steps.toggle ? (
+          {took ? (
             <Text variant={LINE_VARIANT} tone="faint" maxFontSizeMultiplier={said.cap} style={[styles.took, said.time]}>
               {page ? took : `· ${took}`}
             </Text>
@@ -282,23 +282,6 @@ export function WorkingLine({
             </View>
           ) : null}
         </Pressable>
-        {steps.toggle ? (
-          <Pressable
-            onPress={steps.toggle}
-            accessibilityRole="button"
-            accessibilityState={{ expanded: steps.expanded }}
-            accessibilityLabel={
-              steps.expanded ? t("folded.less") : `${steps.time}, ${t("chat.work.steps", { count: steps.count })}`
-            }
-            hitSlop={SPACE[2]}
-            style={styles.pageLine}
-          >
-            <Text variant={LINE_VARIANT} tone="faint" style={said.time}>
-              {steps.time}
-            </Text>
-            <Icon name={steps.expanded ? "up" : "down"} size={14} color={c.faint} />
-          </Pressable>
-        ) : null}
         {clock ? (
           <Text
             variant={LINE_VARIANT}
@@ -345,7 +328,7 @@ export function WorkingLine({
           />
         ) : null}
       </Animated.View>
-      {steps.count ? <LiveSteps key={away?.runId} {...steps} color={agentLook(leadAgent).color} /> : null}
+      {steps.open ? <LiveSteps key={away?.runId} {...steps} color={agentLook(leadAgent).color} /> : null}
       {away && step !== null ? <WebSites run={away} /> : null}
     </Animated.View>
   );

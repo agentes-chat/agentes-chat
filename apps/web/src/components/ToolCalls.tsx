@@ -50,11 +50,9 @@ import { type useLiveSteps, useShowsWork } from "@agenteschat/client/lib/work-co
 import { isPersonal } from "@agenteschat/client/lib/workspace-mode";
 import {
   type AgentColor,
-  Button,
   Icon,
   type IconName,
   PixelSpinner,
-  prefersReducedMotion,
   ToolBlock,
   type ToolBlockItem,
   type ToolBlockLine,
@@ -62,7 +60,7 @@ import {
 } from "@agenteschat/ui";
 import { Link } from "@tanstack/react-router";
 import type { TFunction } from "i18next";
-import { type ReactNode, useLayoutEffect, useRef, useState } from "react";
+import { type ReactNode, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { AccountSwitchLine } from "@/chat/AccountRef";
 import { ConnectorIcon } from "@/components/ConnectorIcon";
@@ -263,46 +261,16 @@ function blockLine(t: TFunction, locale: string, l: ToolLine, logo: ReactNode, p
   return line;
 }
 
-export function LiveSteps({ lines, detail, earlier, showEarlier }: ReturnType<typeof useLiveSteps>) {
+export function LiveSteps({ lines, detail }: ReturnType<typeof useLiveSteps>) {
   const { t, i18n } = useTranslation();
   const logo = useCallLogo();
   const personal = isPersonal(useOrg().org);
-  const list = useRef<HTMLOListElement>(null);
-  const previous = useRef<{ first: Element; next: Element | null; count: number } | null>(null);
-  const firstKey = lines[0]?.key;
-  useLayoutEffect(() => {
-    const el = list.current;
-    if (!el?.firstElementChild || !firstKey) return;
-    const before = previous.current;
-    const first = el.firstElementChild;
-    previous.current = { first, next: first.nextElementSibling, count: lines.length };
-    if (!before || before.count - lines.length > 1 || before.next !== first || !el.animate || prefersReducedMotion())
-      return;
-    const old = before.first;
-    old.setAttribute("inert", "");
-    el.append(old);
-    const shift = old.getBoundingClientRect().height;
-    const timing = { duration: 240, easing: "ease-out" };
-    for (const row of el.children) {
-      if (row !== old) row.animate([{ translate: `0 ${shift}px` }, { translate: "none" }], timing);
-    }
-    const fade = old.animate([{ opacity: 1 }, { opacity: 0, translate: "0 -100%" }], timing);
-    fade.onfinish = () => old.remove();
-    return () => old.remove();
-  }, [firstKey, lines.length]);
   return (
-    <>
-      {earlier > 0 && (
-        <Button variant="bare" className="small muted" onClick={showEarlier}>
-          {t("coding.session.earlier", { count: earlier })}
-        </Button>
-      )}
-      <ol ref={list} className="ac-tools__lines ac-tools__lines--live">
-        {lines.map((l) => (
-          <ToolRow key={l.key} line={blockLine(t, i18n.language, l, logo(l), personal)} {...detail(l.key)} />
-        ))}
-      </ol>
-    </>
+    <ol className="ac-tools__lines ac-tools__lines--live">
+      {lines.map((l) => (
+        <ToolRow key={l.key} line={blockLine(t, i18n.language, l, logo(l), personal)} {...detail(l.key)} />
+      ))}
+    </ol>
   );
 }
 

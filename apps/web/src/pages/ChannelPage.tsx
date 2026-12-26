@@ -5653,7 +5653,7 @@ function WorkingTail({ onSeeAsk, ...here }: WorkHere & { onSeeAsk: (id: string) 
   const code = solo && !work && step !== null ? lastCodeCall(solo) : undefined;
   const [codeOpenFor, setCodeOpenFor] = useState<string | null>(null);
   const codeOpen = Boolean(code) && codeOpenFor === solo?.runId;
-  const steps = useLiveSteps(!browsing && !work && step !== null ? solo : undefined, now);
+  const steps = useLiveSteps(!browsing && !work && step !== null ? solo : undefined);
   if (entries.length === 0) return null;
   // The face's column holds whoever does the work, in its aura while it works: the agent at work, or the one a
   // question or hand-off went to (its own wait holds it still). The line names both and never repeats a face: the
@@ -5724,31 +5724,14 @@ function WorkingTail({ onSeeAsk, ...here }: WorkHere & { onSeeAsk: (id: string) 
               >
                 {phrase}
                 <Icon name={steps.open ? "chevronUp" : "chevronDown"} size={14} />
+                {solo && <RunTail run={solo} canStop={false} />}
               </Button>
             ) : (
-              phrase
+              <>
+                {phrase}
+                {solo && step !== null && <RunTail run={solo} canStop={false} />}
+              </>
             )}
-            {/* Its time right after its words. */}
-            {solo &&
-              step !== null &&
-              (steps.toggle ? (
-                <Button
-                  variant="bare"
-                  className="run-tail"
-                  aria-expanded={steps.expanded}
-                  aria-label={
-                    steps.expanded ? t("folded.less") : `${steps.time}, ${t("chat.work.steps", { count: steps.count })}`
-                  }
-                  onClick={steps.toggle}
-                >
-                  <span className="run-tail__clock ac-num">{steps.time}</span>
-                  <span className="run-tail__steps">
-                    {steps.expanded ? t("folded.less") : `· ${t("chat.work.steps", { count: steps.count })}`}
-                  </span>
-                </Button>
-              ) : (
-                <RunTail run={solo} canStop={false} />
-              ))}
             {solo && code && (
               <>
                 <span className="ac-typing__sep" aria-hidden="true" />
@@ -5786,7 +5769,7 @@ function WorkingTail({ onSeeAsk, ...here }: WorkHere & { onSeeAsk: (id: string) 
             </>
           )}
         </div>
-        {steps.count > 0 && <LiveSteps key={solo?.runId} {...steps} />}
+        {steps.open && <LiveSteps key={solo?.runId} {...steps} />}
         {solo && step !== null && <WebSites run={solo} />}
         {code && codeOpen && (
           <div className="working-tail__code">

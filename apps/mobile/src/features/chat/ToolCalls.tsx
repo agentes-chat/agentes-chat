@@ -47,14 +47,13 @@ import type { AgentColorName } from "@agenteschat/ui/agent/engine";
 import { type QueryClient, QueryObserver, useQueryClient } from "@tanstack/react-query";
 import type { TFunction } from "i18next";
 import { type ReactNode, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
-import { StyleSheet, type TextStyle, View } from "react-native";
+import { ScrollView, StyleSheet, type TextStyle, useWindowDimensions, View } from "react-native";
 import Animated, {
   css,
   cubicBezier,
   type EntryExitAnimationFunction,
   FadeIn,
   FadeOut,
-  LinearTransition,
   withTiming,
 } from "react-native-reanimated";
 import { useLivePaused } from "@/agent/live";
@@ -62,7 +61,6 @@ import { loopStyle } from "@/agent/loop";
 import { BREATH_MS, breathDelay, breathRound } from "@/agent/orbit";
 import { useOrg } from "@/providers/org";
 import {
-  Button,
   CHROME_MAX_SCALE,
   Icon,
   type IconName,
@@ -755,36 +753,16 @@ const leftOutNotes = (t: TFunction, work: Work, agentId?: string): BlockItem[] =
     : []),
 ];
 
-export function LiveSteps({
-  lines,
-  detail,
-  earlier,
-  showEarlier,
-  color,
-}: ReturnType<typeof useLiveSteps> & { color: AgentColorName }) {
+export function LiveSteps({ lines, detail, color }: ReturnType<typeof useLiveSteps> & { color: AgentColorName }) {
   const { t, language } = useRowEnv();
   const logo = useCallLogo();
-  const reduced = useReducedMotion();
+  const { height } = useWindowDimensions();
   return (
-    <>
-      {earlier > 0 ? (
-        <Button
-          variant="text"
-          size="sm"
-          label={t("coding.session.earlier", { count: earlier })}
-          onPress={showEarlier}
-        />
-      ) : null}
+    <ScrollView nestedScrollEnabled style={{ maxHeight: height * 0.4 }}>
       {lines.map((l) => (
-        <Animated.View
-          key={l.key}
-          layout={reduced ? undefined : LinearTransition}
-          exiting={reduced ? undefined : FadeOut}
-        >
-          <Line line={blockLine(t, language, l, logo(l, 16))} color={color} {...detail(l.key)} />
-        </Animated.View>
+        <Line key={l.key} line={blockLine(t, language, l, logo(l, 16))} color={color} {...detail(l.key)} />
       ))}
-    </>
+    </ScrollView>
   );
 }
 
