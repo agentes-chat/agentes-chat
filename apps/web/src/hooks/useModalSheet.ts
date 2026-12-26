@@ -1,4 +1,4 @@
-import { type RefObject, useEffect, useState } from "react";
+import { type RefObject, useEffect, useRef, useState } from "react";
 import { queryVisible } from "@/lib/activity-dom";
 
 /** The opener of a sheet that just went, for one taking its place in the same commit (opened from inside it). */
@@ -6,6 +6,7 @@ let handedOver: HTMLElement | null = null;
 
 /** What floats over every sheet, in <body>, and stays in reach while one is open: the toasts and the notices' island. */
 const OVER_SHEETS = ".ac-toasts, .ni-wrap";
+const KEYBOARD_FIELD = 'input, textarea, select, [contenteditable]:not([contenteditable="false"])';
 
 /**
  * A full-screen sheet over the page (phone): while it is mounted, focus is inside it and everything behind it is
@@ -13,7 +14,8 @@ const OVER_SHEETS = ".ac-toasts, .ni-wrap";
  * (`OVER_SHEETS`). When it goes, focus returns to what had it
  * before, unless something else already took it (a panel the sheet opened). A sheet that replaced another (Ver perfil
  * from a thread) was opened from inside it, gone by then: the focus goes back to what opened the first. Nothing left
- * of either (a popover's row): the conversation's composer, as Esc does (`useEscClose`).
+ * of either (a popover's row): the conversation's composer, as Esc does (`useEscClose`). The returned function keeps
+ * the on-screen keyboard closed while still restoring focus to a button or link.
  */
 export function useModalSheet(sheet: RefObject<HTMLElement | null>, keep?: string) {
   // Read on the first render, before a field inside takes the focus (`autoFocus`). The page itself (a sheet the URL
@@ -22,6 +24,7 @@ export function useModalSheet(sheet: RefObject<HTMLElement | null>, keep?: strin
     const now = document.activeElement;
     return now instanceof HTMLElement && now !== document.body ? now : null;
   });
+  const keepKeyboardClosed = useRef(false);
   useEffect(() => {
     const el = sheet.current;
     if (!el) return;
@@ -47,11 +50,19 @@ export function useModalSheet(sheet: RefObject<HTMLElement | null>, keep?: strin
       const now = document.activeElement;
       const lost = !now || now === document.body || el.contains(now);
       const back = opener?.isConnected ? opener : replaced?.isConnected ? replaced : null;
-      if (lost) (back ?? queryVisible<HTMLElement>('[id^="composer-"]'))?.focus({ preventScroll: true });
+      if (lost) {
+        const target = back ?? queryVisible<HTMLElement>('[id^="composer-"]');
+        if (!keepKeyboardClosed.current || (back && !back.closest(KEYBOARD_FIELD))) {
+          target?.focus({ preventScroll: true });
+        }
+      }
       handedOver = back;
       queueMicrotask(() => {
         if (handedOver === back) handedOver = null;
       });
     };
   }, [sheet, keep, opener]);
+  return () => {
+    keepKeyboardClosed.current = true;
+  };
 }

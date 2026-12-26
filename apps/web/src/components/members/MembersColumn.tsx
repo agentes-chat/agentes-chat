@@ -124,7 +124,7 @@ export function MembersSheet({
   const [find, setFind] = useState("");
   const touch = useRef<number | null>(null);
   const sheet = useRef<HTMLElement>(null);
-  useModalSheet(sheet, ".members-sheet__scrim");
+  const keepKeyboardClosed = useModalSheet(sheet, ".members-sheet__scrim");
   useEffect(() => {
     const onKey = (e: globalThis.KeyboardEvent) => {
       if (e.key !== "Escape" || e.defaultPrevented) return;
@@ -161,7 +161,10 @@ export function MembersSheet({
           const from = touch.current;
           touch.current = null;
           const to = e.changedTouches[0]?.clientX;
-          if (from !== null && to !== undefined && to - from > SWIPE) onClose();
+          if (from !== null && to !== undefined && to - from > SWIPE) {
+            keepKeyboardClosed();
+            onClose();
+          }
         }}
       >
         <header className="members-sheet__head">
