@@ -42,7 +42,7 @@ import {
   workMeta,
   workSteps,
 } from "@agenteschat/client/lib/work";
-import { useShowsWork } from "@agenteschat/client/lib/work-context";
+import { type useLiveSteps, useShowsWork } from "@agenteschat/client/lib/work-context";
 import type { AgentColorName } from "@agenteschat/ui/agent/engine";
 import { type QueryClient, QueryObserver, useQueryClient } from "@tanstack/react-query";
 import type { TFunction } from "i18next";
@@ -54,6 +54,7 @@ import Animated, {
   type EntryExitAnimationFunction,
   FadeIn,
   FadeOut,
+  LinearTransition,
   withTiming,
 } from "react-native-reanimated";
 import { useLivePaused } from "@/agent/live";
@@ -61,6 +62,7 @@ import { loopStyle } from "@/agent/loop";
 import { BREATH_MS, breathDelay, breathRound } from "@/agent/orbit";
 import { useOrg } from "@/providers/org";
 import {
+  Button,
   CHROME_MAX_SCALE,
   Icon,
   type IconName,
@@ -75,6 +77,7 @@ import {
   TOUCH,
   useReducedMotion,
 } from "@/ui";
+import { SPACE } from "@/ui/rhythm";
 import { openAgentView } from "../agents/AgentProfileScreen";
 import { ConnectorIcon, IconTile } from "../connectors/ConnectorIcon";
 import { useColors, useOrgId } from "../shared/hooks";
@@ -478,11 +481,13 @@ export function ToolBlock({
 function Line({
   line,
   color,
+  open: controlled,
   onToggle,
   keep,
 }: {
   line: BlockLine;
   color: AgentColorName;
+  open?: boolean;
   onToggle?: (open: boolean) => void;
   /** A block's lone line: whether it is open is kept as the block's is (`ToolBlock`'s `keep`). */
   keep?: string | undefined;
@@ -490,6 +495,8 @@ function Line({
   const c = useColors();
   const reduced = useReducedMotion();
   const [open, setOpen] = useState(() => line.defaultOpen === true || keptOpen(keep));
+  const shown = controlled ?? open;
+  const compact = controlled !== undefined;
   const grows = useRowGrows();
   // Open while it runs (its code), it folds when the call ends; a tap opens it again.
   const running = useRef(line.state === "run");
@@ -504,8 +511,14 @@ function Line({
       <View style={styles.logo}>{line.logo}</View>
       <View style={styles.grow}>
         <Breathing on={line.state === "run"}>
-          <Text variant="footnote" tone="ink2" style={[styles.medium, styles.firstLine]}>
+          <Text
+            variant={compact ? "caption" : "footnote"}
+            tone="ink2"
+            numberOfLines={compact ? 1 : undefined}
+            style={[styles.medium, styles.firstLine]}
+          >
             {line.label}
+            {compact && line.hint ? ` · ${line.hint}` : null}
           </Text>
         </Breathing>
       </View>
@@ -541,13 +554,13 @@ function Line({
         <Pressable
           onPress={() => {
             tapHaptic();
-            grows?.(!open);
-            setOpen(!open);
+            grows?.(!shown);
+            setOpen(!shown);
             keepOpen(keep, !open);
-            onToggle?.(!open);
+            onToggle?.(!shown);
           }}
           accessibilityRole="button"
-          accessibilityState={{ expanded: open }}
+          accessibilityState={{ expanded: shown }}
           accessibilityLabel={said}
           unstable_pressDelay={ROW_PRESS_DELAY}
           style={({ pressed }) => [styles.row, pressed && { backgroundColor: c.plateSoft }]}
@@ -555,7 +568,7 @@ function Line({
           {row}
         </Pressable>
       ) : (
-        <View style={styles.row} accessible accessibilityLabel={said}>
+        <View style={[styles.row, compact && styles.compact]} accessible accessibilityLabel={said}>
           {row}
         </View>
       )}
@@ -564,7 +577,7 @@ function Line({
           {line.why}
         </Text>
       ) : null}
-      {open && opens ? (
+      {shown && opens ? (
         <Animated.View entering={reduced ? undefined : FadeIn.duration(160)} style={styles.detail}>
           {line.detail}
         </Animated.View>
@@ -741,6 +754,39 @@ const leftOutNotes = (t: TFunction, work: Work, agentId?: string): BlockItem[] =
       ]
     : []),
 ];
+
+export function LiveSteps({
+  lines,
+  detail,
+  earlier,
+  showEarlier,
+  color,
+}: ReturnType<typeof useLiveSteps> & { color: AgentColorName }) {
+  const { t, language } = useRowEnv();
+  const logo = useCallLogo();
+  const reduced = useReducedMotion();
+  return (
+    <>
+      {earlier > 0 ? (
+        <Button
+          variant="text"
+          size="sm"
+          label={t("coding.session.earlier", { count: earlier })}
+          onPress={showEarlier}
+        />
+      ) : null}
+      {lines.map((l) => (
+        <Animated.View
+          key={l.key}
+          layout={reduced ? undefined : LinearTransition}
+          exiting={reduced ? undefined : FadeOut}
+        >
+          <Line line={blockLine(t, language, l, logo(l, 16))} color={color} {...detail(l.key)} />
+        </Animated.View>
+      ))}
+    </>
+  );
+}
 
 function blockItemsOf(items: ToolItem[], t: TFunction, locale: string, logo: CallLogo): BlockItem[] {
   return items.flatMap((item): BlockItem[] =>
@@ -1365,6 +1411,7 @@ const styles = StyleSheet.create({
   // A task's steps (`RunSteps`): the block's open lines, without its head.
   steps: { padding: 4 },
   line: { borderRadius: 10 },
+  compact: { minHeight: LOGO, paddingVertical: 0, paddingHorizontal: 0, gap: SPACE[1] },
   // Its 20px first line in the middle of a finger's 44: the logo's height; the phrase's 18px line, the time's 16px and
   // the mark's 16px are brought down onto it (`firstLine`, `level`).
   row: {

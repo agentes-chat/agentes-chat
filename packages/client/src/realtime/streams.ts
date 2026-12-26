@@ -656,6 +656,7 @@ function applyEvent(state: StreamsState, event: StreamEvent): StreamsState {
       // A new call starts fresh; `tool: null` (the call ended) keeps the last code and output on screen.
       const newCall = event.tool !== null;
       let work = current?.work ?? [];
+      if (newCall && event.toolUseId && work.some((w) => w.kind === "call" && w.id === event.toolUseId)) return state;
       const end = (w: Extract<LiveWork, { kind: "call" }>, how: Pick<AgentToolEvent, CallEndFields> = {}) => ({
         ...w,
         running: false,

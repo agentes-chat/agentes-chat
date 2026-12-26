@@ -12554,6 +12554,43 @@ html:not([data-pointer]) .ac-tools__head:focus-visible {
 .ac-tools__line {
   border-radius: var(--radius-item);
 }
+.ac-tools__lines--live {
+  position: relative;
+  overflow: clip;
+  border: 0;
+  padding: 0;
+}
+.ac-tools__lines--live > [inert] {
+  position: absolute;
+  inset: 0 0 auto;
+}
+.ac-tools__lines--live .ac-tools__row {
+  min-height: var(--space-5);
+  padding: 0;
+  gap: var(--space-1);
+  font-size: var(--text-xs);
+  color: var(--muted);
+}
+.ac-tools__lines--live .ac-tools__logo {
+  scale: 0.8;
+}
+/* What it worked on stays on its call's line while it has room to be read, else it takes the next one. */
+.ac-tools__lines--live .ac-tools__label {
+  display: flex;
+  flex-wrap: wrap;
+  column-gap: var(--space-1);
+}
+.ac-tools__lines--live .ac-tools__label > :is(small, code) {
+  flex: 1 1 6em;
+  min-width: 0;
+}
+.ac-tools__lines--live .ac-tools__label > small {
+  -webkit-line-clamp: 1;
+  line-clamp: 1;
+}
+.ac-tools__lines--live .ac-tools__meta {
+  order: 1;
+}
 /* A line's words wrap: the logo, the time and the mark stay on its first 20px line. */
 .ac-tools__row {
   display: flex;
@@ -12589,8 +12626,8 @@ html:not([data-pointer]) .ac-tools__row:focus-visible {
   outline: none;
   box-shadow: var(--focus-ring);
 }
-/* One call: its line is the card, 2 inside the card's clip, so its ring goes inside. */
-html:not([data-pointer]) .ac-tools--one .ac-tools__row:focus-visible {
+/* One call: its line is the card, 2 inside the card's clip, so its ring goes inside; the live steps clip too. */
+html:not([data-pointer]) :is(.ac-tools--one, .ac-tools__lines--live) .ac-tools__row:focus-visible {
   box-shadow: var(--focus-ring-inset);
 }
 /* One column for the logo on every line, with a logo or without: the words, the why and the open view start on one

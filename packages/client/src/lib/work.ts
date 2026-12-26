@@ -752,7 +752,12 @@ const sameLine = (a: ToolLine, b: Activity & { tool: string }) =>
  * without that. `canceled`: someone stopped it, so the call it cut says "Stopped" (`ToolLine.stopped`); false for a
  * reply that ended by itself.
  */
-export function toolItemsLive(work: LiveWork[], stopped = false, canceled = stopped): ToolItem[] {
+export function toolItemsLive(
+  work: LiveWork[],
+  stopped = false,
+  canceled = stopped,
+  mode: "grouped" | "each" = "grouped",
+): ToolItem[] {
   const items: ToolItem[] = [];
   const listed = work.filter(listedCall);
   const cliRun = work.some((w) => w.kind === "call" && w.cli !== undefined);
@@ -781,6 +786,7 @@ export function toolItemsLive(work: LiveWork[], stopped = false, canceled = stop
     const prev = items[items.length - 1];
     const autoApproved = w.autoApproved ?? null;
     if (
+      mode === "grouped" &&
       prev?.kind === "call" &&
       !hasCode &&
       !w.cli &&
@@ -860,6 +866,7 @@ export function toolItemsSaved(work: Work): ToolItem[] {
 }
 
 const linesOf = (items: ToolItem[]) => items.flatMap((i) => (i.kind === "call" ? [i.line] : []));
+export const liveLines = (work: LiveWork[]) => linesOf(toolItemsLive(work, false, false, "each"));
 
 /** How many calls the items stand for (a folded line counts each). */
 export const toolCalls = (items: ToolItem[]) => linesOf(items).reduce((n, l) => n + l.count, 0);

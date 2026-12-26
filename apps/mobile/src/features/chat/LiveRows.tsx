@@ -16,6 +16,7 @@ import {
 } from "@agenteschat/client/lib/activity";
 import type { WorkBelow } from "@agenteschat/client/lib/long-work";
 import { barApp, barStep, type ToolLine } from "@agenteschat/client/lib/work";
+import { useLiveSteps } from "@agenteschat/client/lib/work-context";
 import { type ComponentProps, type ReactNode, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import {
@@ -86,7 +87,7 @@ import {
 import { useIsPage, useRowLook } from "./look";
 import { useRowDirectory } from "./row-data";
 import { Sheen } from "./Sheen";
-import { useCallLogo } from "./ToolCalls";
+import { LiveSteps, useCallLogo } from "./ToolCalls";
 import { WebSites } from "./WebSites";
 
 /** The runs at work in their browser, one per agent: each gets its browser card. */
@@ -175,13 +176,15 @@ export function WorkingLine({
   // phrase turning, an event) reads the same second, so both step evenly; narrowing to one agent changes the pace, and a
   // new pace reads the clock afresh (`useNow`).
   const now = useNow(asking || solo ? 1000 : 60_000);
+  const away = awayRun(entries, atIt);
+  const work = away && works.find((w) => w.runId === away.runId);
+  const browsing = browsingRuns(runs)[0];
+  const steps = useLiveSteps(!browsing && !work && !lead?.consult ? away : undefined, now);
   if (entries.length === 0) return rest;
   // One agent's question or hand-off: two lines of their own, its face a little larger.
   const talk = consultLines(t, i18n.language, entries, now);
   const leadFace = page ? PAGE_FACE : talk ? TALK_FACE : LEAD_FACE;
   // The one agent it speaks for; a question it asks keeps its own phrase.
-  const away = awayRun(entries, atIt);
-  const work = away && works.find((w) => w.runId === away.runId);
   const step = away && lead && !lead.consult ? barStep(t, away, i18n.language, now) : null;
   const took = away && !talk ? barElapsed(t, entries, atIt, now) : null;
   // The app it is in now, as a mark on its face (`barApp`): only for the one agent the line speaks for.
@@ -213,7 +216,6 @@ export function WorkingLine({
   const atWork = talk ? talk.atWork : asking ? !asking.yours && !asking.wait : Boolean(lead);
   const faces = talk ? [] : barFaces(entries).filter((e) => e !== lead);
   // An agent working in its browser: the line says so, and a tap opens its browser card in the conversation.
-  const browsing = browsingRuns(runs)[0];
   const openBrowser = browsing && onOpenBrowser ? () => onOpenBrowser(browsing.agentId) : undefined;
   const stopHere = stop?.runs ?? [];
   // The one agent the line speaks for, its name in its own ink, as its name over its messages.
@@ -253,10 +255,11 @@ export function WorkingLine({
         {/* The words, read as one (its "Ver" is a button of its own). An agent in its browser:
             tapping opens it live. */}
         <Pressable
-          disabled={!browsing}
-          onPress={openBrowser}
+          disabled={!browsing && !steps.disclose}
+          onPress={openBrowser ?? steps.disclose}
           accessible
-          accessibilityRole={browsing ? "button" : "text"}
+          accessibilityRole={browsing || steps.disclose ? "button" : "text"}
+          accessibilityState={steps.disclose ? { expanded: steps.open } : undefined}
           accessibilityLabel={browsing ? `${label}. ${t("browser.watch.open")}` : label}
           style={({ pressed }) => [styles.wordsTap, pressed && styles.pressed]}
         >
@@ -267,7 +270,8 @@ export function WorkingLine({
           ) : (
             <TurningWords entries={entries} piece={piece} reduced={reduced} />
           )}
-          {took ? (
+          {steps.disclose ? <Icon name={steps.open ? "up" : "down"} size={14} color={c.faint} /> : null}
+          {took && !steps.toggle ? (
             <Text variant={LINE_VARIANT} tone="faint" maxFontSizeMultiplier={said.cap} style={[styles.took, said.time]}>
               {page ? took : `· ${took}`}
             </Text>
@@ -278,6 +282,23 @@ export function WorkingLine({
             </View>
           ) : null}
         </Pressable>
+        {steps.toggle ? (
+          <Pressable
+            onPress={steps.toggle}
+            accessibilityRole="button"
+            accessibilityState={{ expanded: steps.expanded }}
+            accessibilityLabel={
+              steps.expanded ? t("folded.less") : `${steps.time}, ${t("chat.work.steps", { count: steps.count })}`
+            }
+            hitSlop={SPACE[2]}
+            style={styles.pageLine}
+          >
+            <Text variant={LINE_VARIANT} tone="faint" style={said.time}>
+              {steps.time}
+            </Text>
+            <Icon name={steps.expanded ? "up" : "down"} size={14} color={c.faint} />
+          </Pressable>
+        ) : null}
         {clock ? (
           <Text
             variant={LINE_VARIANT}
@@ -324,6 +345,7 @@ export function WorkingLine({
           />
         ) : null}
       </Animated.View>
+      {steps.count ? <LiveSteps key={away?.runId} {...steps} color={agentLook(leadAgent).color} /> : null}
       {away && step !== null ? <WebSites run={away} /> : null}
     </Animated.View>
   );
