@@ -533,6 +533,18 @@ function effortRefusal(error: unknown): { wanted: string; supported: string[] } 
 /** What each endpoint said it takes, per `${baseURL}|${model}`: learned once, so the refusal costs one turn, not every. */
 const effortSupport = new Map<string, readonly string[]>();
 
+/** Azure's OpenAI v1 Chat Completions expects the limit to include reasoning tokens. */
+function usesCompletionTokens(baseURL: string): boolean {
+  if (!URL.canParse(baseURL)) return false;
+  const url = new URL(baseURL);
+  return (
+    url.protocol === "https:" &&
+    url.port === "" &&
+    /^\/openai\/v1\/?$/.test(url.pathname) &&
+    /\.(openai\.azure\.com|services\.ai\.azure\.com|cognitiveservices\.azure\.com)$/.test(url.hostname)
+  );
+}
+
 /** Whether the model reads pictures: its endpoint's row, or OpenRouter's list (`input_modalities`). */
 const readsPictures = (request: ModelRequest, compatible: CompatibleEndpoint | undefined) =>
   (compatible ? compatible.info : modelInfo(request.model))?.images === true;
@@ -549,7 +561,9 @@ function toBody(request: ModelRequest, compatible: CompatibleEndpoint | undefine
   return {
     model: request.model,
     messages: toMessages(request, caching, scope, replay, readsPictures(request, compatible)),
-    max_tokens: request.maxTokens,
+    ...(compatible && usesCompletionTokens(compatible.baseURL)
+      ? { max_completion_tokens: request.maxTokens }
+      : { max_tokens: request.maxTokens }),
     stream: true as const,
     ...(request.tools && request.tools.length > 0
       ? {
