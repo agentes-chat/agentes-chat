@@ -1,5 +1,5 @@
 import { afterEach, expect, test } from "bun:test";
-import { busyResponse, MAX_SOCKETS_PER_PERSON, retryAfterSeconds, watchLoad } from "../src/load-shed";
+import { busyResponse, MAX_SOCKETS_PER_PERSON, readsInLine, retryAfterSeconds, watchLoad } from "../src/load-shed";
 import { browser, createTestServer, listen, ORIGIN, seedOrg, signUp, type TestServer, upgradeStatus } from "./harness";
 
 const quiet = { warn: () => {} };
@@ -60,6 +60,35 @@ test("busyResponse: a 503 with a Retry-After of 5 to 15 seconds", async () => {
   expect(wait).toBeGreaterThanOrEqual(5);
   expect(wait).toBeLessThanOrEqual(15);
   expect(((await res.json()) as { error: { code: string } }).error.code).toBe("server_busy");
+});
+
+test("readsInLine: past the limit reads wait their turn in order; one that fails or takes long gives its place up", async () => {
+  const inLine = readsInLine(2, 40);
+  const started: number[] = [];
+  const reads = Array.from({ length: 5 }, () => Promise.withResolvers<number>());
+  const read = <T>(i: number, answer: Promise<T>) =>
+    inLine(() => {
+      started.push(i);
+      return answer;
+    });
+  const all = reads.map((r, i) => read(i, r.promise));
+  await Bun.sleep(0);
+  expect(started).toEqual([0, 1]);
+  reads[1]?.reject(new Error("no"));
+  await expect(all[1]).rejects.toThrow("no");
+  expect(started).toEqual([0, 1, 2]);
+  await Bun.sleep(80);
+  expect(started).toEqual([0, 1, 2, 3, 4]);
+  for (const i of [0, 2, 3, 4]) reads[i]?.resolve(i);
+  expect(await Promise.all([all[0], all[2], all[3], all[4]])).toEqual([0, 2, 3, 4]);
+  // Every place came back, those given up early only once.
+  const again = Array.from({ length: 3 }, () => Promise.withResolvers<void>());
+  const before = started.length;
+  const last = again.map((r, i) => read(i, r.promise));
+  await Bun.sleep(0);
+  expect(started.length - before).toBe(2);
+  for (const r of again) r.resolve();
+  await Promise.all(last);
 });
 
 let t: TestServer | null = null;

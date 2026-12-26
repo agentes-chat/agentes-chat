@@ -25,7 +25,7 @@ import { errorPages, isPageRequest } from "./http/error-page";
 import { apiError, domainErrorResponse, routeOf, validationHook } from "./http/errors";
 import { isLoopbackHost } from "./http/native-hosts";
 import { pathOf } from "./http/path-ids";
-import { busyResponse } from "./load-shed";
+import { busyResponse, readsInLine } from "./load-shed";
 import { createLogger, type Logger, loggedPath } from "./logger";
 import { ownHosts } from "./operator/hosts";
 import { directPushSenders, relayServeSender } from "./push-senders";
@@ -145,6 +145,8 @@ export interface AppOptions {
   draining?: () => boolean;
   /** Why this process is overloaded now (`watchLoad`), or null: the apps' reads (and `/api/health?load=1`) answer 503. */
   overloaded?: () => string | null;
+  /** The apps' reads worked on at once (`readsInLine`), under the database pool's size; absent: no line. */
+  readsAtOnce?: number;
   /** Needed when modules register routes. */
   moduleContext?: ModuleContext;
   /** Database, auth and adapters. Without them only system routes are mounted (some tests). */
@@ -513,6 +515,14 @@ export function createApp(options: AppOptions) {
       const read = c.req.method === "GET" && !isPageRequest(c.req.raw.headers, "GET");
       const why = read ? overloaded() : null;
       return why && why !== "sockets" ? busyResponse() : next();
+    });
+  }
+  if (options.readsAtOnce) {
+    const inLine = readsInLine(options.readsAtOnce);
+    app.use("/api/app/*", async (c, next) => {
+      if (c.req.method !== "GET") return next();
+      // Whoever hung up while in line gets no answer worked out.
+      return inLine(async () => (c.req.raw.signal.aborted ? new Response(null, { status: 499 }) : next()));
     });
   }
   app.route("/api", api);

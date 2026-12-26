@@ -76,6 +76,38 @@ export function watchLoad(
   };
 }
 
+/** Past this a read gives its place up: it most likely waits on a computer or a provider, not on the database. */
+const READ_PLACE_MS = 1_000;
+
+/**
+ * The apps' reads, at most `atOnce` at a time; the next ones wait in line, the first to come first. A read makes its
+ * queries one after another: when hundreds share the pool at once (every open app reading again after a restart), each
+ * query of each waits for a connection, so the ones with most queries take longest and nothing else gets one.
+ */
+export function readsInLine(atOnce: number, placeMs = READ_PLACE_MS) {
+  let reading = 0;
+  const line: (() => void)[] = [];
+  return async <T>(read: () => Promise<T>): Promise<T> => {
+    if (reading < atOnce) reading++;
+    else await new Promise<void>((turn) => line.push(turn));
+    let left = false;
+    const leave = () => {
+      if (left) return;
+      left = true;
+      clearTimeout(timer);
+      const next = line.shift();
+      if (next) next();
+      else reading--;
+    };
+    const timer = setTimeout(leave, placeMs);
+    try {
+      return await read();
+    } finally {
+      leave();
+    }
+  };
+}
+
 /** 5 to 15 seconds: clients turned away together don't all come back in the same second. */
 export const retryAfterSeconds = (random = Math.random) => 5 + Math.floor(random() * 11);
 
