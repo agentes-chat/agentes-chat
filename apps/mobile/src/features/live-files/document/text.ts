@@ -139,6 +139,12 @@ export function linkAround(runs: readonly DocRun[], at: number): { start: number
   return href && start <= at && at <= end ? { start, end, href } : null;
 }
 
+/** What is chosen in a field's words, by letters: a caret when both are the same. */
+export interface Caret {
+  start: number;
+  end: number;
+}
+
 /** One change of a field's text: `remove` characters at `at`, then `insert` there. */
 export interface TextDiff {
   at: number;
@@ -166,57 +172,106 @@ export function textDiff(before: string, after: string): TextDiff | null {
   return { at: prefix, remove: before.length - prefix - suffix, insert: after.slice(prefix, after.length - suffix) };
 }
 
+/** A text's words and what parts them. Where nothing does (Chinese, Japanese), each letter is one. */
+const wordsIn = (text: string) => text.match(/[^\s\u2e80-\u9fff\uac00-\ud7af\uff00-\uffef]+|[\s\S]/g) ?? [];
+
+/** Up to so many words of the one by words of the other are compared: more reads as one change. */
+const COMPARED = 250_000;
+
 /**
- * What was typed, by the field's text before and after it: at its caret or over what was chosen, whenever that says it.
- * Words typed before others that begin like them read the same a few letters on, among letters with marks of their own.
+ * Every change from one text to the next, each where it is in `before`: the words between two of them are the same.
+ * More than one person may have written in it since, or an agent that wrote all of it over.
  */
-export function typedDiff(
-  before: string,
-  after: string,
-  { start, end }: { start: number; end: number },
-): TextDiff | null {
+export function textDiffs(before: string, after: string): TextDiff[] {
+  const all = textDiff(before, after);
+  if (!all?.remove || !all.insert) return all ? [all] : [];
+  const was = wordsIn(before.slice(all.at, all.at + all.remove));
+  const is = wordsIn(all.insert);
+  const across = is.length + 1;
+  if (was.length * is.length > COMPARED) return [all];
+  // How many words both have from here on, in the same order.
+  const shared = new Uint16Array((was.length + 1) * across);
+  const both = (a: number, b: number) => shared[a * across + b] as number;
+  for (let a = was.length - 1; a >= 0; a--)
+    for (let b = is.length - 1; b >= 0; b--)
+      shared[a * across + b] = was[a] === is[b] ? both(a + 1, b + 1) + 1 : Math.max(both(a + 1, b), both(a, b + 1));
+  const changes: TextDiff[] = [];
+  let { at } = all;
+  for (let a = 0, b = 0; a < was.length || b < is.length; ) {
+    let [out, into] = ["", ""];
+    while ((a < was.length || b < is.length) && was[a] !== is[b])
+      if (b === is.length || (a < was.length && both(a + 1, b) >= both(a, b + 1))) out += was[a++];
+      else into += is[b++];
+    const change = textDiff(out, into);
+    if (change) changes.push({ ...change, at: at + change.at });
+    at += out.length + (was[a++]?.length ?? 0);
+    b++;
+  }
+  return changes;
+}
+
+/** The change from `before` to `after` as something typed there, or null: it wasn't. */
+function typedAt(before: string, after: string, { start, end }: Caret): TextDiff | null {
   const grew = after.length - before.length;
   // Delete takes the letters before the caret.
   const from = Math.max(0, start === end ? start + Math.min(0, grew) : start);
   const insert = after.slice(from, end + grew);
-  if (before === after || before.slice(0, from) + insert + before.slice(end) !== after) return textDiff(before, after);
+  if (before === after || before.slice(0, from) + insert + before.slice(end) !== after) return null;
   return { at: from, remove: end - from, insert };
 }
 
-/** Words drawn in a field, and when (ms). */
-export interface Drawn {
-  text: string;
-  at: number;
+/** What the person typed: what their field held before it (`was`) and after it (`next`). */
+export interface Typed {
+  was: string;
+  next: string;
+  /** Where the field's caret was, for a system that moves it by itself: what is typed there is for where it belongs. */
+  at?: Caret | undefined;
 }
-
-/** By then what is drawn in a field is in it, however busy the phone. */
-const REACHES_MS = 1000;
 
 /**
- * What a field held before it came to say `next`, among what was drawn in it (`drawn`, the newest first). Words drawn
- * while the person types may not reach it: the system leaves them aside, and tells what was typed over the ones before.
- * Taken for a change of the newest, that would take out what someone else had just written. So it is the one `next`
- * changes least: nothing is told of a field that didn't change.
+ * What was typed, as a change of the words the document has by now (`is`), which the field may not show yet. It goes at
+ * the person's caret or over what they chose there (`here`) whenever it was typed at the field's: words typed before
+ * others that begin like them read the same a few letters on, among letters with marks of their own.
  */
-export function fieldBase(drawn: readonly Drawn[], next: string, now: number): string {
-  let base = drawn[0]?.text ?? next;
-  let least = Number.POSITIVE_INFINITY;
-  for (const [i, { text }] of drawn.entries()) {
-    // One drawn over a while ago is there no more.
-    if (now - (drawn[i - 1]?.at ?? now) > REACHES_MS) break;
-    const change = textDiff(text, next);
-    const size = change ? change.remove + change.insert.length : least;
-    if (size < least) [base, least] = [text, size];
+export function typedIn(is: string, here: Caret | null, { was, next, at: there }: Typed): TextDiff | null {
+  const others = textDiffs(was, is);
+  if (here) {
+    const caret = through(here, textDiffs(is, was));
+    const own = typedAt(was, next, caret);
+    // The letters taken out are those very ones: someone else's may have come in right before them.
+    const from = own && own.at < caret.start ? Math.min(here.end, mapCaret(own.at, others, true)) : here.start;
+    if (own) return { at: from, remove: here.end - from, insert: own.insert };
+    const astray = there && typedAt(was, next, there);
+    if (astray) {
+      const at = here.start < here.end ? here.start : Math.max(0, here.start - astray.remove);
+      return { at, remove: here.end - at, insert: astray.insert };
+    }
   }
-  return base;
+  const change = textDiff(was, next);
+  if (!change) return null;
+  const at = mapCaret(change.at, others, change.remove > 0);
+  return { ...change, at, remove: Math.max(0, mapCaret(change.at + change.remove, others) - at) };
 }
 
-/** Where a place of the text is after a change made elsewhere (the person's caret under someone else's typing). */
-export function mapCaret(pos: number, diff: TextDiff): number {
-  if (pos <= diff.at) return pos;
-  if (pos >= diff.at + diff.remove) return pos - diff.remove + diff.insert.length;
-  return diff.at + diff.insert.length;
+/**
+ * Where a place of the text is after changes made elsewhere (the person's caret under someone else's typing): behind
+ * the letter before it, or, when it is said to go `ahead`, before the one after it.
+ */
+export function mapCaret(pos: number, changes: readonly TextDiff[], ahead = false): number {
+  let by = 0;
+  for (const { at, remove, insert } of changes) {
+    if (pos < at || (pos === at && !ahead)) break;
+    if (pos < at + remove) return at + by + insert.length;
+    by += insert.length - remove;
+  }
+  return pos + by;
 }
+
+/** What is chosen, once the words it is in changed like this. */
+export const through = ({ start, end }: Caret, changes: readonly TextDiff[]): Caret => ({
+  start: mapCaret(start, changes),
+  end: mapCaret(end, changes),
+});
 
 /** The stored attributes of the character at `pos` (null: a line break, an object, or past the end). */
 function attributesAt(element: Y.XmlElement, pos: number): Marks | null {

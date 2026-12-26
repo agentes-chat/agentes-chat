@@ -10,9 +10,9 @@ import {
 } from "@agenteschat/live/document";
 import * as Y from "yjs";
 import { placeOf } from "../../src/features/live-files/document/blocks";
-import { type Caret, wordsOf } from "../../src/features/live-files/document/edits";
+import { wordsOf } from "../../src/features/live-files/document/edits";
 import { inForm } from "../../src/features/live-files/document/logic";
-import { applyDiff, plainOf, runsOf } from "../../src/features/live-files/document/text";
+import { applyDiff, type Caret, plainOf, runsOf } from "../../src/features/live-files/document/text";
 import { createWriting, type WritingTrouble } from "../../src/features/live-files/document/writing";
 
 /**
@@ -100,7 +100,7 @@ function open(...blocks: DocBlock[]) {
       const next = text.slice(0, start) + words + text.slice(end);
       const caret = start + words.length;
       field = { ...field, text: next, start: caret, end: caret };
-      writing.typed(at, text, next);
+      writing.typed(at, { was: text, next });
       draw();
       if (field.id === at) writing.moved(at, { start: caret, end: caret }, next);
     },
@@ -242,7 +242,7 @@ describe("where writing goes on", () => {
     const { writing, id, says, told, doc } = open(p("um"), p("dois"));
     writing.edit(id(0));
     writing.edit(id(1), 1);
-    writing.typed(id(0), "um", "um!");
+    writing.typed(id(0), { was: "um", next: "um!" });
     writing.moved(id(0), { start: 3, end: 3 }, "um!");
     writing.left(id(0));
     expect([says(0), says(1)]).toEqual(["um!", "dois"]);
@@ -298,7 +298,7 @@ describe("where writing goes on", () => {
     writing.split();
     expect(troubles).toEqual(["refused"]);
     choose(2);
-    writing.typed(id(0), "um bolo", "um\ndois\n bolo");
+    writing.typed(id(0), { was: "um bolo", next: "um\ndois\n bolo" });
     expect(troubles).toEqual(["refused", "refused"]);
     expect(says()).toBe("um bolo");
     expect(writing.state().taken).toEqual({ id: id(0), place: { start: 2, end: 2 } });

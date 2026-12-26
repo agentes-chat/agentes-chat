@@ -23,12 +23,11 @@ import { openTable } from "../../chat/TableCard";
 import { pictureDrawn, pictureFade } from "../../files/source";
 import { BlockField } from "./BlockField";
 import { Runs, type TextSize, WordsBox, type WordsStyle, wordsStyle } from "./DocWords";
-import type { Caret } from "./edits";
 import { type BlockAct, blockActs, blockRuns, editable, listNumbers } from "./logic";
 import { type PeerCaret, PeerCarets, PeerTags, sameCarets } from "./PeerCarets";
 import { breaksCode, caretAt, type DrawnLine, roomOver, tallParts } from "./page";
 import { cellRuns, rowsOnPage, tableRows, tableView } from "./table";
-import { runsSlice } from "./text";
+import { type Caret, runsSlice } from "./text";
 import type { Taken, Writing } from "./writing";
 
 /** What every block of a document's page needs of it, the same object until one of these changes. */

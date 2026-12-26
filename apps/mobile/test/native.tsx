@@ -39,6 +39,7 @@ const {
   useEffect,
   useImperativeHandle,
   useLayoutEffect,
+  useReducer,
   useRef,
   useState,
   useSyncExternalStore,
@@ -260,6 +261,7 @@ function MenuRow({ said, on, disabled, onPick, children }: Props) {
 }
 
 export function resetPhone() {
+  Object.assign(lag, { ms: 0, words: 0 });
   Object.assign(phone, {
     opened: [],
     links: [],
@@ -519,40 +521,72 @@ function useAsked(own: RefObject<Any>) {
 }
 
 /**
+ * How long what the app asks of an Android field takes to reach it, and what it tells to reach the app (ms). Its words may
+ * take longer still, and come after what was asked behind them.
+ */
+export const lag = { ms: 0, words: 0 };
+
+/**
  * A field whose words are its children, with their marks (a document's block): it shows what they say, whatever the
  * person typed over them. When they change by themselves its caret goes where each system leaves it. iOS keeps it as far
- * from the words' end, and lets go of what was chosen unless `selection` chooses it again. Android keeps its share of
- * the words, once any command of the same commit has run. It tells the app of every place it puts the caret in, after
- * what the person's own fingers had it tell.
+ * from the words' end, and lets go of what was chosen unless `selection` chooses it again. Android has it at its share
+ * of the words, and then React Native has it as far from their end as it was, once any command of the same commit has
+ * run. It tells the app of every place it has the caret in, in turn with what the person's own fingers have it tell.
  */
 function MarkedInput({ ref, children, selection, ...p }: Props) {
   const own = useRef<Any>(null);
   const drawn = useRef<Any>(null);
-  /** The words and marks last drawn, and what React Native last knew to be chosen. */
-  const last = useRef({ look: "", start: -1, end: -1 });
+  /** The words and marks last drawn, how much was typed by then, and what React Native last knew to be chosen. */
+  const last = useRef({ look: "", typed: 0, start: -1, end: -1 });
+  /**
+   * The place the field has yet to tell: in React Native's queue the last one takes the place of any before it. It waits
+   * while the caret of something typed is still to come, which was first.
+   */
+  const toTell = useRef<Any>(null);
+  const typing = useRef(false);
+  /** React Native looks at `selection` again at every place it is told, and asks for it anew while it is given it. */
+  const [, again] = useReducer((n: number) => n + 1, 0);
   const ios = system.OS === "ios";
   useLetsGo(own);
   const focus = useAsked(own);
   const hears = (e: Any) => {
-    Object.assign(last.current, e.nativeEvent.selection);
     p.onSelectionChange?.(e);
+    Object.assign(last.current, e.nativeEvent.selection);
+    again();
   };
   const heardBy = useRef(hears);
+  const tells = () => {
+    const selection = toTell.current;
+    if (typing.current || !selection) return;
+    toTell.current = null;
+    if (own.current?.isConnected) heardBy.current({ nativeEvent: { selection } });
+  };
+  const later = (run: () => void, ms = lag.ms) => void (ms ? setTimeout(run, ms) : queueMicrotask(run));
   const choose = (start: number, end = start) => {
     const el = own.current;
     if (!el || (el.selectionStart === start && el.selectionEnd === end)) return;
     el.setSelectionRange(start, end);
-    const selection = { start: el.selectionStart, end: el.selectionEnd };
-    if (!ios) queueMicrotask(() => el.isConnected && heardBy.current({ nativeEvent: { selection } }));
+    if (ios) return;
+    toTell.current = { start: el.selectionStart, end: el.selectionEnd };
+    later(tells);
+  };
+  /** What the app has a field do before it hears of something typed since is left aside. */
+  const unlessTyped = (run: () => void) => {
+    const { typed } = last.current;
+    return () => typed === last.current.typed && run();
+  };
+  const asks = (start: number, end?: number) => {
+    if (ios || !lag.ms) choose(start, end);
+    else later(unlessTyped(() => choose(start, end)));
   };
   const redraw = (text: string) => {
     const el = own.current;
     if (!el) return;
     const { value: was, selectionStart, selectionEnd } = el;
+    const back = text.length - (was.length - selectionStart);
     el.value = text;
     if (ios) {
-      const at = text.length - (was.length - selectionStart);
-      if (selectionStart === selectionEnd) choose(at);
+      if (selectionStart === selectionEnd) choose(back);
       else if (selection?.end > selection?.start) choose(selection.start, selection.end);
       else choose(text.length);
       return;
@@ -560,30 +594,58 @@ function MarkedInput({ ref, children, selection, ...p }: Props) {
     const share = (at: number) =>
       at > 0 && at < was.length ? Math.floor((at * text.length) / was.length) : at && text.length;
     el.setSelectionRange(selectionStart, selectionEnd);
-    if (text.length !== was.length) choose(share(selectionStart), share(selectionEnd));
+    if (text.length === was.length) return;
+    choose(share(selectionStart), share(selectionEnd));
+    if (selectionStart === selectionEnd) choose(Math.max(0, back));
   };
   useLayoutEffect(() => {
+    const now = last.current;
     heardBy.current = hears;
-    given.set(own.current, { ...p, onSelectionChange: hears });
+    given.set(own.current, {
+      ...p,
+      onChangeText: (text: string) => {
+        tells();
+        typing.current = true;
+        now.typed++;
+        p.onChangeText?.(text);
+      },
+      onTouchEnd: (e: Any) => {
+        tells();
+        p.onTouchEnd?.(e);
+      },
+      onSelectionChange: (e: Any) => {
+        tells();
+        typing.current = false;
+        hears(e);
+        later(tells);
+      },
+    });
     const parts = [...drawn.current.querySelectorAll("*")] as Element[];
     const text: string = drawn.current.textContent ?? "";
     const look = JSON.stringify([text, parts.map((el) => [el.textContent, flatten(given.get(el)?.style)])]);
-    const now = last.current;
-    const later = !ios && now.look !== "";
+    const comes = now.look === "";
     const draws = look !== now.look;
     now.look = look;
-    if (draws && !later) redraw(text);
-    if (selection && (now.start !== selection.start || now.end !== selection.end)) {
-      Object.assign(now, selection);
-      choose(selection.start, selection.end);
+    const asked = selection && (now.start !== selection.start || now.end !== selection.end);
+    if (asked) Object.assign(now, selection);
+    if (ios || comes) {
+      if (draws) redraw(text);
+      // Nothing can be asked of Android's before it is there: its caret is at the end of its words.
+      if (ios && asked) choose(selection.start, selection.end);
+      return;
     }
-    if (draws && later) queueMicrotask(() => redraw(text));
+    if (asked) asks(selection.start, selection.end);
+    if (draws)
+      later(
+        unlessTyped(() => redraw(text)),
+        lag.ms + lag.words,
+      );
   });
   useImperativeHandle(ref, () =>
     Object.assign(native(own.current) as object, {
       isFocused: () => own.current === document.activeElement,
       focus,
-      setSelection: choose,
+      setSelection: asks,
     }),
   );
   return (

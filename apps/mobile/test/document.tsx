@@ -10,6 +10,7 @@ import {
   deleteBlocks,
   documentToMarkdown,
   readDocument,
+  replaceBlocks,
   writeDocument,
 } from "@agenteschat/live/document";
 import type * as Y from "yjs";
@@ -184,6 +185,31 @@ export function caretsStay() {
     writes(page, "a", 16, "rye ");
     await caughtUp();
     expect(hand.shown).toBe("Ana, Please Buy rye |flour| mix today");
+  });
+
+  test("a tap in words someone has just written in is where the caret stays, and letters follow each other there", async () => {
+    const page = await open([p("a", "Buy flour")]);
+    await press("Buy flour");
+    await hand.choose(6);
+    writes(page, "a", 9, " today");
+    // On screen, and nothing else drawn since.
+    await caughtUp(30);
+    await hand.choose(3);
+    expect(hand.shown).toBe("Buy| flour today");
+    for (const letter of " rye") await hand.type(letter);
+    expect(hand.shown).toBe("Buy rye| flour today");
+    await caughtUp();
+    expect(saved(page)).toBe("Buy rye flour today");
+  });
+
+  test("an agent that writes my words over leaves my caret by the word it was at", async () => {
+    const page = await open([p("a", "Buy flour and eggs")]);
+    await press("Buy flour and eggs");
+    await hand.choose(9);
+    const over = p("a", "On Friday, Buy flour and fresh eggs");
+    page.server.edit(page.id, (doc: Y.Doc) => void replaceBlocks(doc, "a", undefined, [over], null));
+    await caughtUp();
+    expect(hand.shown).toBe("On Friday, Buy flour| and fresh eggs");
   });
 
   test("a letter typed as someone else's come in loses neither", async () => {

@@ -56,15 +56,15 @@ describe("writing", () => {
     expect(hand.shown).toBe("Buy flour |and sugar");
   });
 
-  test("a caret told late, as it stood before someone else's words came in, stays among its own", async () => {
+  test("a tap told late, as it was before someone else's words came in, is among its own", async () => {
     const page = await open([p("a", "Buy flour")]);
     await press("Buy flour");
-    await hand.choose(3);
-    writes(page, "a", 0, "Please ");
-    await caughtUp();
-    const nativeEvent = { selection: { start: 3, end: 3 }, text: "Buy flour" };
-    const here = document.activeElement;
-    await act(async () => here && given.get(here)?.onSelectionChange({ nativeEvent }));
+    await hand.choose(6);
+    await hand.choose(3, 3, async () => {
+      writes(page, "a", 0, "Please ");
+      await caughtUp();
+    });
+    expect(hand.shown).toBe("Please Buy| flour");
     writes(page, "a", 0, "Ana, ");
     await caughtUp();
     expect(hand.shown).toBe("Ana, Please Buy| flour");

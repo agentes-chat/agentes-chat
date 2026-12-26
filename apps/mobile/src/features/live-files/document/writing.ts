@@ -4,7 +4,6 @@ import { type DocBlock, deleteBlocks, readBlock, replaceBlocks } from "@agentesc
 import { normalizeHref } from "@agenteschat/live/rich";
 import { caretOf, type Hold, heldAt, holdOf, stillHeld } from "./blocks";
 import {
-  type Caret,
   joinBlock,
   linkHere,
   linkRange,
@@ -18,16 +17,17 @@ import {
 } from "./edits";
 import { askSelection } from "./logic";
 import {
+  type Caret,
   formatRange,
   hasMark,
   type Marks,
-  mapCaret,
   marksAt,
   plainOf,
   rangeHas,
-  type TextDiff,
-  textDiff,
-  typedDiff,
+  type Typed,
+  textDiffs,
+  through,
+  typedIn,
   withMark,
 } from "./text";
 
@@ -61,10 +61,6 @@ export interface WritingState {
 export type WritingTrouble = "refused" | "noWord" | "noAddress";
 
 const DARK: Lit = { bold: false, italic: false, link: false };
-
-/** What is chosen, once the words it is in changed like this. */
-const through = ({ start, end }: Caret, change: TextDiff | null): Caret =>
-  change ? { start: mapCaret(start, change), end: mapCaret(end, change) } : { start, end };
 
 export type Writing = ReturnType<typeof createWriting>;
 
@@ -102,7 +98,7 @@ export function createWriting({
     if (now) return now;
     // Someone took those letters out, or wrote the words anew: what they read says where it is.
     const element = words();
-    return through(held.at, element && textDiff(held.words, plainOf(element)));
+    return through(held.at, element ? textDiffs(held.words, plainOf(element)) : []);
   };
 
   const litNow = (): Lit => {
@@ -191,6 +187,11 @@ export function createWriting({
     },
     state: () => state,
     here,
+    /** Where that is in these words, which the field holds while the document's are on their way to it. */
+    within: (text: string): Caret => {
+      const element = words();
+      return through(here(), element ? textDiffs(plainOf(element), text) : []);
+    },
     linking,
 
     /** Writes in block `id`, the caret after `at` letters (null: after the last). False: the phone doesn't write there. */
@@ -216,21 +217,15 @@ export function createWriting({
       if (state.taken && id === (state.over === "address" ? null : state.taken.id)) take(null);
     },
 
-    /** The field of block `id` went from `was` to `next` under the person's fingers. */
-    typed: (id: string, was: string, next: string) => {
+    /** What the person typed in the field of block `id`. */
+    typed: (id: string, what: Typed) => {
       const element = wordsOf(doc, id);
-      if (!element) return;
       const mine = state.taken?.id === id;
-      // The field may not show yet what someone else wrote there: its caret is said in the words it shows, and what
-      // was typed goes where that is in the document's.
-      const now = plainOf(element);
-      const change = mine ? typedDiff(was, next, through(here(), textDiff(now, was))) : textDiff(was, next);
+      const change = element && typedIn(plainOf(element), mine ? here() : null, what);
       if (!change) return;
-      const others = textDiff(was, now);
-      const at = others ? mapCaret(change.at, others) : change.at;
       // Words typed over others are written as the first of those was.
-      const marks = (mine && pending?.marks) || marksAt(element, at + (change.remove > 0 ? 1 : 0));
-      const done = attempt(() => ({ place: typeInto(doc, id, { ...change, at }, marks) }));
+      const marks = (mine && pending?.marks) || marksAt(element, change.at + (change.remove > 0 ? 1 : 0));
+      const done = attempt(() => ({ place: typeInto(doc, id, change, marks) }));
       // A field just left tells its last words late: they go in, and writing stays where it went.
       if (!mine) return;
       // Refused, the field goes back to the document's words, the caret where it was in them.
@@ -241,7 +236,7 @@ export function createWriting({
         take(done.place);
         return;
       }
-      const after = at + change.insert.length;
+      const after = change.at + change.insert.length;
       hold({ start: after, end: after });
       say({ taken: free() });
     },
@@ -249,7 +244,7 @@ export function createWriting({
     moved: (id: string, to: Caret, said: string) => {
       const element = state.taken?.id === id ? words() : null;
       if (!element) return;
-      hold(through(to, textDiff(said, plainOf(element))), element);
+      hold(through(to, textDiffs(said, plainOf(element))), element);
       const { start, end } = held.at;
       const on = pending && heldAt(doc, pending.at);
       // What was turned on for the next words goes once the caret is somewhere else.

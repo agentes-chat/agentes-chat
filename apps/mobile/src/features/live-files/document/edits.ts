@@ -17,6 +17,7 @@ import { wordAround } from "./page";
 import {
   appendRuns,
   applyDiff,
+  type Caret,
   deleteRange,
   editableElement,
   linkAround,
@@ -34,12 +35,6 @@ import {
  * link goes on, the empty paragraph under everything. Each says where writing goes on. The screen draws it; the tests
  * read it.
  */
-
-/** What is chosen in a block's words, by letters: a caret when both are the same. */
-export interface Caret {
-  start: number;
-  end: number;
-}
 
 /** Where writing goes on: in which block, and what is chosen in it. */
 export interface Place extends Caret {

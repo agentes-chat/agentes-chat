@@ -93,11 +93,17 @@ export const hand = {
     await act(async () => hears.onSubmitEditing({ nativeEvent: {} }));
     await settle(1);
   },
-  /** Moves the caret, or chooses from one place to another. */
-  async choose(start: number, end = start) {
+  /**
+   * Moves the caret by a tap, or chooses from one place to another: the phone tells it as the finger lifts. On a busy one
+   * something may go on in the `meantime`, before the app hears of it.
+   */
+  async choose(start: number, end = start, meantime?: () => Promise<void>) {
     const { el } = inHand();
-    await act(async () => el.setSelectionRange(start, end));
-    await caretAt(el, start, end);
+    const text = el.value;
+    act(() => el.setSelectionRange(start, end));
+    await meantime?.();
+    act(() => given.get(el)?.onTouchEnd?.({ nativeEvent: {} }));
+    await caretAt(el, start, end, text);
   },
   /** What the field in hand shows, "|" at its caret or around what is chosen. */
   get shown() {

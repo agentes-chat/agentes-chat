@@ -6,7 +6,6 @@ import {
   applyDiff,
   deleteRange,
   editableElement,
-  fieldBase,
   formatRange,
   hasMark,
   linkAround,
@@ -17,6 +16,8 @@ import {
   runsOf,
   runsSlice,
   textDiff,
+  textDiffs,
+  typedIn,
   withMark,
 } from "../../src/features/live-files/document/text";
 
@@ -69,10 +70,44 @@ describe("the field's text and the block's", () => {
     expect(textDiff("hello", "help!")).toEqual({ at: 3, remove: 2, insert: "p!" });
     expect(textDiff("aa", "aaa")).toEqual({ at: 2, remove: 0, insert: "a" });
     const diff = { at: 2, remove: 1, insert: "XYZ" };
-    expect(mapCaret(1, diff)).toBe(1);
-    expect(mapCaret(2, diff)).toBe(2);
-    expect(mapCaret(3, diff)).toBe(5);
-    expect(mapCaret(9, diff)).toBe(11);
+    expect(mapCaret(1, [diff])).toBe(1);
+    expect(mapCaret(2, [diff])).toBe(2);
+    expect(mapCaret(3, [diff])).toBe(5);
+    expect(mapCaret(9, [diff])).toBe(11);
+  });
+
+  test("a caret among what others wrote on both its sides, or an agent wrote all over, stays by its word", () => {
+    /** Where the caret goes when the words become these, "|" at it in both. */
+    const goes = (was: string, is: string) => {
+      const at = was.indexOf("|");
+      const to = mapCaret(at, textDiffs(was.replace("|", ""), is.replace("|", "")));
+      expect(`${is.replace("|", "").slice(0, to)}|${is.replace("|", "").slice(to)}`).toBe(is);
+    };
+    goes("Buy flour| and eggs", "On Friday, Buy flour| and fresh eggs");
+    goes("Buy flour| and eggs", "Please buy the flour| and some eggs");
+    goes("Buy fl|our, eggs", "Buy rye and fl|our, six eggs");
+    goes("买面粉|和鸡蛋", "请买面粉|、牛奶和鸡蛋吧");
+    // The word it was in is gone: it stands behind what took its place.
+    goes("Buy fl|our and eggs", "Please Buy rye| and six eggs");
+  });
+
+  test("what one types goes in where one's caret is, whatever the field still shows", () => {
+    const typed = (is: string, here: [number, number], was: string, next: string, at?: [number, number]) => {
+      const caret = ([start, end]: [number, number]) => ({ start, end });
+      const change = typedIn(is, caret(here), { was, next, at: at && caret(at) });
+      return change && is.slice(0, change.at) + change.insert + is.slice(change.at + change.remove);
+    };
+    // Others wrote before it and after it, and none of that is on the screen yet.
+    expect(typed("1. Buy flour, eggs", [12, 12], "Buy flour", "Buy flours")).toBe("1. Buy flours, eggs");
+    expect(typed("1. Buy flour, eggs", [7, 12], "Buy flour", "Buy r")).toBe("1. Buy r, eggs");
+    // Delete takes one's own letter, not the ones that came in right before it.
+    expect(typed("Buy flouXYr", [11, 11], "Buy flour", "Buy flou")).toBe("Buy flouXY");
+    // The system had taken the field's caret somewhere else.
+    expect(typed("Buy flour today", [9, 9], "Buy flour today", "Buy flour tosday", [12, 12])).toBe("Buy flours today");
+    expect(typed("Buy flour today", [9, 9], "Buy flour today", "Buy flour tday", [12, 12])).toBe("Buy flou today");
+    expect(typed("Buy flour today", [4, 9], "Buy flour today", "Buy flour x", [10, 15])).toBe("Buy x today");
+    // A keyboard's own correction, of a word the caret isn't in.
+    expect(typed("1. By flour", [11, 11], "By flour", "Buy flour")).toBe("1. Buy flour");
   });
 });
 
@@ -244,18 +279,5 @@ describe("two people in one block", () => {
     expect(plainOf(ea)).toBe(plainOf(eb));
     expect(plainOf(ea).endsWith("!")).toBe(true);
     expect(plainOf(ea).includes("c")).toBe(false);
-  });
-
-  test("what the field held before a letter: the words drawn last, unless they came while it was being typed", () => {
-    const drawn = [
-      { text: "um bolo bom", at: 900 },
-      { text: "um bolo", at: 0 },
-    ];
-    expect(fieldBase(drawn, "um bolo bom!", 1000)).toBe("um bolo bom");
-    expect(fieldBase(drawn, "um bolos", 1000)).toBe("um bolo");
-    // Delete, over what someone else has just written, leaves the words as they were before it.
-    expect(fieldBase(drawn, "um bolo", 1000)).toBe("um bolo bom");
-    // By now the last ones are in it, whatever was done to them.
-    expect(fieldBase(drawn, "um bolos", 3000)).toBe("um bolo bom");
   });
 });

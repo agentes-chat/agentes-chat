@@ -1,5 +1,5 @@
 import type { DocBlock } from "@agenteschat/live/document";
-import { type RefObject, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { type RefObject, useLayoutEffect, useMemo, useReducer, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { StyleSheet, TextInput, type TextInputInstance } from "react-native";
 import type * as Y from "yjs";
@@ -9,12 +9,12 @@ import { CONTENT_MAX_SCALE } from "@/ui/type-scale";
 import { HandsKeysOn } from "../shared/KeepsKeys";
 import { useKeysGone } from "../shared/useKeysGone";
 import { type DrawnRun, Runs, type WordsStyle } from "./DocWords";
-import { type Caret, wordsOf } from "./edits";
-import { type Drawn, fieldBase, plainOf, runsOf, runsSlice, textDiff } from "./text";
+import { wordsOf } from "./edits";
+import { followField } from "./field";
+import { type Caret, plainOf, runsOf, runsSlice, textDiff } from "./text";
 import type { Writing } from "./writing";
 
-/** How many of the words drawn in the field are kept, to know what a letter was typed over (`fieldBase`). */
-const KEPT = 8;
+const android = os === "android";
 
 /**
  * The block one is writing in (ADR 0200, ADR 0339): a field that stands where its words did and draws them with their
@@ -52,32 +52,36 @@ export function BlockField({
   }, [doc, id, block]);
   const plain = runs.map((run) => run.text).join("");
 
-  /** What the field holds, the newest first: what was typed at once, what is drawn as it is drawn. */
-  const drawn = useRef<Drawn[]>([{ text: plain, at: 0 }]);
-  /** What was typed, until the caret after it is told: that comes right behind, as a place in those words. */
-  const typed = useRef<{ words: string } | null>(null);
+  /** What the field holds: what was typed at once, what is drawn as it is drawn. */
+  const [field] = useState(() => {
+    const comes = followField(android);
+    comes.comes(plain, place);
+    return comes;
+  });
   const [round, setRound] = useState(0);
   const newest = useRef(round);
   newest.current = round;
 
   // An action of the person's says where the caret goes. Under a change that isn't theirs, it goes along with the words
   // it is in. Either way in the same commit as those words: iOS lets go of what is chosen when its marks change without
-  // it.
-  const change = textDiff(drawn.current[0]?.text ?? "", plain);
+  // it. Android's is put there once they are in.
+  const change = textDiff(field.newest()?.text ?? "", plain);
   const to = place || change ? writing.here() : null;
+  const asked = to && (place || !android) ? to : null;
+  const holds = useRef(asked);
+  holds.current = asked;
+  const [, letGo] = useReducer((n: number) => n + 1, 0);
+  const putBack = () => {
+    const at = field.asks();
+    if (at) input.current?.setSelection(at.start, at.end);
+  };
   useLayoutEffect(() => {
     if (!to || !change) return;
-    const now = { text: plain, at: Date.now() };
-    drawn.current = [now, ...drawn.current].slice(0, KEPT);
-    // The system keeps a caret by its distance from the end of the words it is given (iOS) or by its share of them
-    // (Android), and React Native doesn't correct it: to its mind nothing asked for another.
-    const put = () => input.current?.setSelection(to.start, to.end);
-    if (os === "ios") put();
-    // Android runs a command before the words of the same commit are in.
-    else
-      requestAnimationFrame(() => {
-        if (drawn.current[0] === now) put();
-      });
+    field.takes(plain, to);
+    // The system keeps a caret as far from the end of the words it is given as it was, and React Native doesn't correct
+    // it: to its mind nothing asked for another. Android runs a command before the words of the same commit are in.
+    if (android) requestAnimationFrame(putBack);
+    else putBack();
   });
 
   useKeysGone(() => input.current?.blur());
@@ -95,32 +99,31 @@ export function BlockField({
         autoFocus
         multiline
         scrollEnabled={false}
-        {...(to ? { selection: to } : {})}
+        {...(asked ? { selection: asked } : {})}
         onChangeText={(next) => {
-          const was = fieldBase(drawn.current, next, Date.now());
-          drawn.current = [{ text: next, at: Date.now() }];
-          const last = { words: next };
-          typed.current = last;
-          requestAnimationFrame(() => {
-            if (typed.current === last) typed.current = null;
-          });
-          writing.typed(id, was, next);
+          writing.typed(id, field.typed(next));
+          field.belongs(writing.within);
           const element = wordsOf(doc, id);
-          const now = element && plainOf(element);
+          const kept = element && plainOf(element);
           // The document took other words than the field holds, and they are the ones it already draws: nothing would
           // change there, so only a field made anew shows them.
-          if (now === null || now === next || now !== plain) return;
-          drawn.current = [{ text: now, at: Date.now() }];
+          if (kept === null || kept === next || kept !== plain) return;
+          field.comes(kept, writing.within(kept));
           setRound((n) => n + 1);
         }}
+        onTouchEnd={() => field.taps()}
         onSelectionChange={(e) => {
-          // The place is in the words the field held then, which may read otherwise by now: a sign typed for a heading
-          // is gone, someone else's words are in. iOS says them. Android's are the ones just typed, or the ones drawn:
-          // it tells the place again as it takes those.
           const { selection: at, text }: { selection: Caret; text?: string } = e.nativeEvent;
-          const said = text ?? typed.current?.words ?? drawn.current[0]?.text ?? "";
-          typed.current = null;
+          const { whose, said } = field.tells(at, text);
+          if (whose === "system") return putBack();
+          // React Native puts back what it was last given to choose for as long as it is given it.
+          if (holds.current) letGo();
+          if (whose === "app") return;
           writing.moved(id, at, said);
+          field.belongs((words) => (words === said ? at : writing.within(words)));
+          // The words it was told in may read otherwise by now: a sign typed for a heading is gone, someone else's words
+          // are in, and the caret was asked to be where it was before.
+          if (said !== field.newest()?.text) putBack();
         }}
         // Return makes the next block; code keeps its lines.
         submitBehavior={code ? "newline" : "submit"}
