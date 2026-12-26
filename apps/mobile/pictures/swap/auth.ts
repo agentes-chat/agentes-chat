@@ -1,13 +1,10 @@
-import { placeKey } from "@/lib/server";
-import { serverOf } from "@/lib/server-choice";
-import { callAnswer } from "../calls";
 import { current } from "../world";
 
 export { appHeaders } from "@/lib/auth";
 
 /**
  * A part of the sign-in client the made-up workspace has no answer for: logged, and refused as a server's error would
- * be, so the screen shows its own failure.
+ * be, so the screen shows its own failure where the picture can see it.
  */
 function missing(path: string): unknown {
   return new Proxy(() => {}, {
@@ -38,9 +35,6 @@ const session = (() => {
   };
 })();
 
-/** An account being added: nobody is signed in at its place. */
-const nobody = { ...session, data: null };
-
 const client: Record<string, unknown> = {
   useSession: () => session,
   getSession: async () => ({ data: session.data, error: null }),
@@ -49,19 +43,16 @@ const client: Record<string, unknown> = {
   $fetch: async () => refused,
 };
 
-/** Better Auth's client as the app uses it: signed in as Walter, never on the network. */
-const answering = (answers: Record<string, unknown>) =>
-  new Proxy(answers, {
-    get: (target, key) => {
-      if (typeof key === "symbol") return undefined;
-      if (key in target) return target[key];
-      return missing(key);
-    },
-  }) as unknown as ReturnType<typeof import("@/lib/auth").authClient>;
-const walter = answering(client);
-const added = answering({ ...client, useSession: () => nobody });
+/** Better Auth's client as the app uses it: signed in as the world says, never on the network. */
+const proxied = new Proxy(client, {
+  get: (target, key) => {
+    if (typeof key === "symbol") return undefined;
+    if (key in target) return target[key];
+    return missing(key);
+  },
+});
 
-export const authClient = (place = "") => (serverOf(place) === place ? walter : added);
+export const authClient = (_place?: string) => proxied as unknown as ReturnType<typeof import("@/lib/auth").authClient>;
 export const forgetSession = async (_place?: string) => {};
 export const signInOneTime = async (_token: string, _place?: string) => false;
 export const signInWithBrowser = async (..._args: unknown[]) => refused;
@@ -71,10 +62,8 @@ export const cookieNow = (_place?: string): string | undefined => "pictures";
 export const lastCookie = (_place?: string) => "pictures";
 export const useSessionCookie = (_place?: string): string | undefined => "pictures";
 
-/** No request leaves the phone: a call's are answered here, whatever else asked gets a 404 and the log says what it was. */
-export async function authedFetch(input: string, init?: RequestInit, place: string = placeKey()): Promise<Response> {
-  const answer = await callAnswer(input, init, place);
-  if (answer) return answer;
+/** No request leaves the phone: whatever asked gets a 404, and the log says what it was. */
+export async function authedFetch(input: string, _init?: RequestInit, _place?: string): Promise<Response> {
   console.log(`[pictures] fetch-blocked ${input}`);
   return new Response(null, { status: 404 });
 }
