@@ -1627,6 +1627,7 @@ html:not([data-pointer]) .ac-face-edit:focus-visible {
    `--msg-inline`, which the action bar also reads to stand left of the receipt's check. */
 .ac-msg {
   --msg-inline: var(--space-4);
+  --reply-gap: var(--space-3);
   display: flex;
   align-items: flex-start;
   gap: var(--space-3);
@@ -1740,7 +1741,6 @@ html:not([data-pointer]) .ac-face-edit:focus-visible {
 }
 .ac-msg > .ac-msg__reply {
   --reply-face: var(--name-face);
-  --reply-gap: var(--space-3);
   position: relative;
   flex: 0 0 100%;
   box-sizing: border-box;

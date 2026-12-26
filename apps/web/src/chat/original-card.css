@@ -30,6 +30,11 @@
   text-align: start;
   color: var(--muted);
 }
+/* Over a row with no bubble round it: as wide as what it says, up to a message's card, never a slab across the row. */
+.ac-msg > .ac-msg__reply > .fwd {
+  width: fit-content;
+  max-width: min(100%, var(--msg-card-w));
+}
 button.fwd {
   cursor: pointer;
 }
@@ -57,12 +62,21 @@ html:not([data-pointer]) :is(button.fwd, .fwd__away):focus-visible {
   -webkit-line-clamp: 3;
   line-clamp: 3;
 }
-/* On the composer's one line, beside the name. */
+/* The bar over the message field keeps one line, or the field would move: a long name leaves half of it to the words. */
+.composer-quote > .fwd-from__who {
+  max-width: 50%;
+}
 .composer-quote > .fwd__words {
   flex: 1;
   min-width: 0;
+}
+.composer-quote :is(.fwd__words, .fwd-from__name) {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
   -webkit-line-clamp: 1;
   line-clamp: 1;
+  overflow: hidden;
+  overflow-wrap: anywhere;
 }
 .composer-quote > .composer-reply__close {
   margin-inline-start: auto;

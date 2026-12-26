@@ -3526,6 +3526,7 @@ html:not([data-pointer]) .table-card__more:focus-visible {
 }
 /* Quote lines that are another message's: its card (`OriginalCard`) in their place. */
 .md--message .md__original {
+  max-width: min(100%, var(--msg-card-w));
   padding: 0;
   border-radius: 0;
   background: none;
