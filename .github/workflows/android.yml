@@ -349,8 +349,11 @@ jobs:
           mkdir -p "$RUNNER_TEMP/release"
           cd "$RUNNER_TEMP/release"
           gh api "repos/$GITHUB_REPOSITORY/actions/runs/$RUN/artifacts" > artifacts.json
-          artifact=$(jq -cer --arg name "android-production-$PLAY_VERSION_CODE" \
-            '[.artifacts[] | select(.name == $name and .expired == false)] | select(length == 1) | .[0]' artifacts.json)
+          if ! artifact=$(jq -cer --arg name "android-production-$PLAY_VERSION_CODE" \
+            '[.artifacts[] | select(.name == $name and .expired == false)] | select(length == 1) | .[0]' artifacts.json); then
+            echo "::error::Run $RUN has no signed bundle any more: a build's files are kept for 14 days. Release a new build."
+            exit 1
+          fi
           id=$(jq -er '.id' <<< "$artifact")
           digest=$(jq -er '.digest | sub("^sha256:"; "")' <<< "$artifact")
           [[ "$id" =~ ^[0-9]+$ && "$digest" =~ ^[0-9a-f]{64}$ ]]
