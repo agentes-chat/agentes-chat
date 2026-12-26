@@ -1181,7 +1181,7 @@ export const CERTIFICATE_PROTOCOL = 127;
 export const APPS_PROTOCOL = 128;
 /** What a computer allows an agent's apps. */
 export const APP_SHARE = {
-  /** An app that hasn't listened for this long is stopped and answers `failed`. */
+  /** An app that hasn't listened for this long, asked for all the while, is stopped and answers `failed`. */
   startMs: 5 * 60_000,
   /** What ignores `app.stop`'s signal is killed after this. */
   stopMs: 10_000,
@@ -4583,7 +4583,8 @@ export type MachineRequest = (
   | { op: "egress.dial"; streamId: string; host: string; port: number }
   /**
    * `APPS_PROTOCOL`: the agent's app `app` (a UUID), which listens on `port`: run with `start` in `cwd` (as
-   * `task.start`'s) unless it already runs, and where it stands now. Answers at once: asked again until it is `ready`.
+   * `task.start`'s) unless it already runs, and where it stands now. Answers at once: asked again, within a minute,
+   * until it is `ready`.
    */
   | { op: "app.start"; app: string; port: number; start: string; cwd?: string }
   /** `APPS_PROTOCOL`: one connection to that app, its bytes on the data socket `streamId`. */

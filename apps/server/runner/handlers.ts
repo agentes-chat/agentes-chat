@@ -187,7 +187,7 @@ export const PAST_FLOOR_NOTE = "This computer is short of memory, so this may be
  * full of agents' work would otherwise keep people from watching or taking control, a person in control from
  * being screened (`desktop.text`), or a person from seeing and closing a code session's terminals (`terminal.list`,
  * `terminal.end`), or from opening an app or stopping it (`app.*`). Each is short, and the streams are capped per
- * agent on both sides.
+ * agent on both sides. `app.dial` isn't counted either: one page opens many at once, under limits of its own (`APP_SHARE`).
  */
 const PEOPLE_OPS: ReadonlySet<string> = new Set([
   "stream.open",
@@ -2527,6 +2527,8 @@ export class RequestRunner {
   private closed = false;
   /** Brain turns running now. */
   private turns = 0;
+  /** `app.dial`s in `inflight`. */
+  private dials = 0;
   /** The CLIs admitted over the last `TURN_SETTLE_MS`: when, and what each will take. */
   private admitted: { at: number; bytes: number }[] = [];
   /** When a person's turn was last admitted, by the floor or the slot (a live call's isn't counted, `reserve`). */
@@ -2733,7 +2735,7 @@ export class RequestRunner {
     if (req.op === "exec" && (req.reattach || this.commands?.started(req.hold ?? ""))) {
       return this.takeOver(id, req.op, this.commands, req.hold ?? "", req.reattach === "stop");
     }
-    if (this.inflight.size >= MAX_IN_FLIGHT && !PEOPLE_OPS.has(req.op)) {
+    if (this.inflight.size - this.dials >= MAX_IN_FLIGHT && !PEOPLE_OPS.has(req.op)) {
       this.reply(id, { ok: false, error: { code: "internal", message: "busy" } });
       return Promise.resolve();
     }
@@ -2896,6 +2898,8 @@ export class RequestRunner {
     const spoken = req.op === "brain.turn" && req.voice !== undefined;
     const counted = turn && !spoken;
     if (counted) this.turns++;
+    const dial = req.op === "app.dial";
+    if (dial) this.dials++;
     if (req.op === "brain.turn") this.waiting.delete(req.runId);
     this.inflight.set(id, controller);
     const keep = (by: HeldTurns, key: string, session: string) => ({
@@ -2936,7 +2940,7 @@ export class RequestRunner {
       req.op === "desktop.text";
     const startedAt = Date.now();
     // One per connection of whoever has the app open: no line each.
-    const quiet = spoken || req.op === "app.dial";
+    const quiet = spoken || dial;
     if (!timed && !quiet) this.log(describeRequest(req));
     if (!spoken) this.observe(() => this.observer?.started(id, req));
     const emit = (frame: RunnerFrame) => (held ? held.emit(frame) : this.emitFrame(frame));
@@ -3001,6 +3005,7 @@ export class RequestRunner {
         this.inflight.delete(id);
         this.keptHere.delete(id);
         if (counted) this.turns--;
+        if (dial) this.dials--;
         endCallWork?.();
         if (this.reserved === id) this.reserved = null;
         if (this.pastFloorTurn === id) this.pastFloorTurn = null;

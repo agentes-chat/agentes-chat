@@ -739,6 +739,8 @@ export function isNewWork(request: MachineRequest) {
     case "phone.wifi":
     // Letting go of what an agent kept running (its end, a person's Stop) must reach a paused computer too.
     case "keep.end":
+    // So must the end of an app it runs for people (ADR 0342).
+    case "app.stop":
     // A code session's terminals, listed or one closed (ADR 0215 §4): ending a shell reaches a paused computer too.
     case "terminal.list":
     case "terminal.end":

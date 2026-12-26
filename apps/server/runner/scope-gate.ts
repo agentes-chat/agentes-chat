@@ -23,8 +23,12 @@ export type Spawn = (file: string, args: readonly string[], options: SpawnOption
 /** How long a held process waits to be moved before it starts where it is. */
 export const ENTER_MS = 5000;
 
-/** Waits for a line on `fd` (one digit: what `sh` redirects), closes it, then becomes the program. */
-const hold = (fd: number) => `read -r _ <&${fd}; exec ${fd}<&-; exec "$0" "$@"`;
+/**
+ * Waits for a line on `fd` (one digit: what `sh` redirects), closes it, then becomes the program. Without the line, its
+ * pipe closed by the end of whoever held it, an app ends there.
+ */
+const hold = (fd: number, kind: ScopeKind) =>
+  `read -r _ <&${fd}${kind === "app" ? " || exit 1" : ""}; exec ${fd}<&-; exec "$0" "$@"`;
 
 /** Starts `file` held until `enter(pid, kind)` settles (`waitMs` at most). */
 export function spawnGated(
@@ -41,7 +45,10 @@ export function spawnGated(
   const stdio = typeof io === "string" ? [io, io, io] : [...[0, 1, 2].map((fd) => io[fd] ?? "pipe"), ...io.slice(3)];
   // A program that can't run fails exactly as it did, and past fd 9 `sh` can't name the gate's.
   if (!runnable || options.shell || stdio.length > 9) return spawn(file, args, options);
-  const child = spawn("/bin/sh", ["-c", hold(stdio.length), file, ...args], { ...options, stdio: [...stdio, "pipe"] });
+  const child = spawn("/bin/sh", ["-c", hold(stdio.length, kind), file, ...args], {
+    ...options,
+    stdio: [...stdio, "pipe"],
+  });
   const gate = child.stdio[stdio.length] as Writable | null | undefined;
   gate?.on("error", () => {});
   const release = () => gate?.end("\n");

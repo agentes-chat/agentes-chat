@@ -1,5 +1,5 @@
 import { afterEach, expect, test } from "bun:test";
-import { mkdirSync, readFileSync, statSync, utimesSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, statSync, truncateSync, utimesSync, writeFileSync } from "node:fs";
 import { createConnection, createServer, type Socket } from "node:net";
 import path from "node:path";
 import { PassThrough } from "node:stream";
@@ -23,7 +23,15 @@ import {
   type WorkerAppStart,
 } from "../../runner/app-share";
 import { browserPortsForUid } from "../../runner/browser-ports";
-import { type HandlerContext, handleRequest, NEW_WORK_OPS, type RequestScope } from "../../runner/handlers";
+import { RunnerError } from "../../runner/errors";
+import {
+  type HandlerContext,
+  handleRequest,
+  MAX_IN_FLIGHT,
+  NEW_WORK_OPS,
+  RequestRunner,
+  type RequestScope,
+} from "../../runner/handlers";
 import type { DataListener, DataSocket } from "../../runner/streams";
 import { Supervisor, type WorkerState } from "../../runner/supervisor";
 import { runWorker } from "../../runner/worker";
@@ -74,12 +82,23 @@ interface Listener {
   name?: string;
 }
 
+const TABLE_ADDRESS: Record<string, string> = {
+  "127.0.0.1": "0100007F",
+  "0.0.0.0": "00000000",
+  "::1": "00000000000000000000000001000000",
+  "::": "0".repeat(32),
+  "*": "0".repeat(32),
+  "::ffff:127.0.0.1": "0000000000000000FFFF00000100007F",
+  "10.0.0.5": "0500000A",
+  "127.0.0.2": "0200007F",
+};
+
 /** What `ss` and `/proc` say on a computer with these listeners. */
 class Computer implements AppsSystem {
   readonly on: Listener[] = [];
   looks = 0;
   /** Just before `/proc/net/tcp` is read, which is after the connection. */
-  meanwhile: () => void = () => {};
+  meanwhile: () => unknown = () => {};
 
   listen(address: string, port: number, pids: Listener["pids"], name = "node") {
     const l: Listener = { address, port, inode: 5000 + this.on.length, pids, name };
@@ -105,11 +124,11 @@ class Computer implements AppsSystem {
   }
 
   async tables() {
-    this.meanwhile();
+    await this.meanwhile();
     const hex = (n: number) => n.toString(16).toUpperCase().padStart(4, "0");
     const rows = this.on.map(
       (l, i) =>
-        `   ${i}: 0100007F:${hex(l.port)} 00000000:0000 0A 00000000:00000000 00:00000000 00000000 ${UID}        0 ${l.inode} 1 0 100 0 0 10 0`,
+        `   ${i}: ${TABLE_ADDRESS[l.address]}:${hex(l.port)} 00000000:0000 0A 00000000:00000000 00:00000000 00000000 ${UID}        0 ${l.inode} 1 0 100 0 0 10 0`,
     );
     return ["  sl  local_address rem_address   st tx_queue", ...rows].join("\n");
   }
@@ -119,8 +138,10 @@ class Computer implements AppsSystem {
 async function program() {
   const heard: string[] = [];
   let connections = 0;
+  const conns: Socket[] = [];
   const server = createServer((conn) => {
     connections++;
+    conns.push(conn);
     conn.on("error", () => undefined);
     conn.on("data", (d: Buffer) => {
       heard.push(d.toString());
@@ -129,7 +150,7 @@ async function program() {
   });
   await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
   cleanup.push(() => server.close());
-  return { port: (server.address() as { port: number }).port, heard, connections: () => connections };
+  return { port: (server.address() as { port: number }).port, heard, conns, connections: () => connections };
 }
 
 /** Root's Unix socket, as the worker sees it: each connection's bytes. */
@@ -206,7 +227,20 @@ test("the listening sockets of a port, IPv4 and IPv6, never a connection's or an
     row("0100007F:0BB9", "0A", 14),
     row("00000000000000000000000001000000:0BB8", "0A", 11),
   ].join("\n");
-  expect(listeningInodes(tables, 3000)).toBe("11 12");
+  expect(listeningInodes(tables, 3000, "127.0.0.1")).toEqual(["12"]);
+  expect(listeningInodes(tables, 3000, "::1")).toEqual(["11"]);
+  // Every way to listen that answers there; an all-zero IPv6 address may answer both.
+  const [mapped, any4, mappedAny, any6] = [
+    "0000000000000000FFFF00000100007F",
+    "00000000",
+    "0000000000000000FFFF000000000000",
+    "0".repeat(32),
+  ];
+  const all = [mapped, any4, mappedAny, any6, "0500000A"]
+    .map((address, i) => row(`${address}:0BB8`, "0A", i))
+    .join("\n");
+  expect(listeningInodes(all, 3000, "127.0.0.1")).toEqual(["0", "1", "2", "3"]);
+  expect(listeningInodes(all, 3000, "::1")).toEqual(["3"]);
 });
 
 test.if(posix)(
@@ -284,10 +318,63 @@ test.if(posix)("the port changing hands between the look and the connection: not
   expect(got).toHaveLength(0);
   expect(app.heard).toEqual([]);
 
+  // The same number on the other loopback address, taken and let go by whoever holds it, is no change of the app's.
   computer.on.splice(1);
+  computer.meanwhile = () => computer.listen("::1", app.port, {});
+  expect(await errorCode(() => apps.dial(dialOf(APP_A, app.port, socket)))).toBe("ok");
+  computer.on.splice(1);
+  computer.listen("::", app.port, {});
+  computer.meanwhile = () => computer.on.splice(1);
+  expect(await errorCode(() => apps.dial(dialOf(APP_A, app.port, socket)))).toBe("ok");
+  got.splice(0);
+
   computer.meanwhile = () => {};
   expect(await apps.dial(dialOf(APP_A, app.port, socket))).toEqual({ connected: true });
   await waitFor(() => got[0]?.text === STREAM);
+});
+
+test.if(posix)("a connection that ends on either side ends on the other, also while the port is checked", async () => {
+  const app = await program();
+  const { socket, got } = await rootSocket();
+  const computer = new Computer();
+  computer.listen("127.0.0.1", app.port, { 70: scopeOf(APP_A) });
+  const mine: Socket[] = [];
+  const { apps } = agentApps(computer, {
+    connect: (host, port) => {
+      const conn = createConnection({ host, port });
+      mine.push(conn);
+      return conn;
+    },
+  });
+  const dial = () => apps.dial(dialOf(APP_A, app.port, socket));
+  // Reset, as a program killed with bytes unread leaves its connections: no end of its stream comes first.
+  computer.meanwhile = async () => {
+    await waitFor(() => app.conns.length === 1);
+    app.conns[0]?.resetAndDestroy();
+    await waitFor(() => mine[0]?.destroyed === true);
+  };
+  expect(await errorCode(dial)).toBe("not_found");
+  expect(got).toHaveLength(0);
+  computer.meanwhile = () => {};
+
+  await dial();
+  await waitFor(() => got[0]?.text === STREAM && app.conns.length === 2);
+  app.conns[1]?.resetAndDestroy();
+  await waitFor(() => got[0]?.conn.destroyed === true);
+
+  // A program that never answers the end of a connection with its own.
+  const deaf = createServer({ allowHalfOpen: true }, (conn) => {
+    conn.on("error", () => undefined);
+    cleanup.push(() => conn.destroy());
+  });
+  await new Promise<void>((resolve) => deaf.listen(0, "127.0.0.1", resolve));
+  cleanup.push(() => deaf.close());
+  const { port } = deaf.address() as { port: number };
+  computer.listen("127.0.0.1", port, { 71: scopeOf(APP_A) });
+  await apps.dial(dialOf(APP_A, port, socket));
+  await waitFor(() => got[1]?.text === STREAM);
+  got[1]?.conn.destroy();
+  await waitFor(() => mine[2]?.destroyed === true);
 });
 
 test.if(posix)("a refused connection is tried again at once, five times at most", async () => {
@@ -361,6 +448,8 @@ test.if(posix)(
     });
 
     expect(await errorCode(() => apps.start(ANA, { ...startOf(4100, "true"), cwd: "nowhere" }))).toBe("not_found");
+    const file = path.relative(dir, log);
+    expect(await errorCode(() => apps.start(ANA, { ...startOf(4100, "true"), cwd: file }))).toBe("bad_request");
     expect(await errorCode(() => apps.start(ANA, { ...startOf(4100, "true"), cwd: "../.." }))).not.toBe("ok");
     // What a person would have to approve never runs with nobody to ask.
     expect(await errorCode(() => apps.start(ANA, startOf(4100, "git push origin main")))).toBe("approval_needed");
@@ -373,6 +462,29 @@ test.if(posix)("a program root couldn't move into its scope never runs", async (
   await expect(apps.start(ANA, startOf(4100, "touch ran"))).rejects.toThrow("systemd didn't move it");
   await Bun.sleep(200);
   expect(await Bun.file(path.join(dir, "ran")).exists()).toBe(false);
+});
+
+test.if(posix)("a held program that is killed fails its start at once, and never runs", async () => {
+  const kill = (pid: number) => process.kill(pid, "SIGKILL");
+  const enters: ((pid: number) => Promise<string | undefined>)[] = [
+    // Root then finds no such process, or never answers.
+    async (pid) => {
+      kill(pid);
+      await Bun.sleep(100);
+      return "That isn't this agent's process";
+    },
+    (pid) => {
+      kill(pid);
+      return new Promise(() => {});
+    },
+  ];
+  for (const enter of enters) {
+    const { apps, dir } = agentApps(new Computer(), { enter });
+    const at = Date.now();
+    expect(await errorCode(() => apps.start(ANA, startOf(4100, "touch ran")))).toBe("internal");
+    expect(Date.now() - at).toBeLessThan(2000);
+    expect(existsSync(path.join(dir, "ran"))).toBe(false);
+  }
 });
 
 test("a start looks at the port first: ready, still starting, or held by another program of the agent's", async () => {
@@ -425,6 +537,36 @@ test("what an app prints is kept in bounds: a file past its size, or left alone 
   agentApps(new Computer(), { dir });
   const size = (name: string) => statSync(path.join(dir, name)).size;
   expect([size("big.log"), size("old.log"), size("fresh.log")]).toEqual([0, 0, 10]);
+});
+
+test.if(posix)(
+  "a look whose ss is frozen ends in its time, and the next one looks",
+  async () => {
+    const bin = newDir("bin-");
+    const ss = (script: string) => writeFileSync(path.join(bin, "ss"), `#!/bin/sh\n${script}\n`, { mode: 0o755 });
+    const before = process.env.PATH;
+    process.env.PATH = `${bin}:${before}`;
+    cleanup.push(() => {
+      process.env.PATH = before;
+    });
+    const { apps } = agentApps(new Computer(), { system: undefined });
+    ss("kill -STOP $$");
+    expect(await errorCode(() => apps.start(ANA, startOf(4100, "true", "alive")))).toBe("internal");
+    ss("exit 0");
+    expect(await apps.start(ANA, startOf(4100, "true", "alive"))).toEqual({ state: "starting" });
+  },
+  15_000,
+);
+
+test.if(posix)("a file emptied while its app writes goes on from its start", async () => {
+  const { apps, dir } = agentApps(new Computer());
+  await apps.start(ANA, startOf(4100, "echo one; until [ -f go ]; do sleep 0.02; done; echo two"));
+  const log = path.join(dir, "apps", `${APP_A}.log`);
+  await waitFor(() => readFileSync(log, "utf8") === "one\n");
+  truncateSync(log);
+  writeFileSync(path.join(dir, "go"), "");
+  await waitFor(() => statSync(log).size > 0);
+  expect(readFileSync(log, "utf8")).toBe("two\n");
 });
 
 /** Root's side over a worker that answers as told, and scopes the test fills. */
@@ -549,19 +691,35 @@ test("a slow start: five minutes without listening ends it, counted again from t
   const t = share();
   let listens = false;
   const start = t.starts((r) => (r.scope === "ended" ? "failed" : listens ? "ready" : "starting"));
+  /** Asked every half a minute for all of `ms`: the last answer. */
+  const waited = async (ms: number) => {
+    let reply = await start();
+    for (const end = t.clock.now + ms; t.clock.now < end; ) {
+      expect(reply).toEqual({ state: "starting" });
+      t.clock.now = Math.min(end, t.clock.now + 30_000);
+      reply = await start();
+    }
+    return reply;
+  };
   await start();
   t.scopes.add(scopeOf(APP_A));
-  t.clock.now += APP_SHARE.startMs - 1;
-  expect(await start()).toEqual({ state: "starting" });
+  expect(await waited(APP_SHARE.startMs - 1)).toEqual({ state: "starting" });
   listens = true;
   expect(await start()).toEqual({ state: "ready" });
   t.clock.now += 24 * 3600_000;
   listens = false;
+  expect(await waited(APP_SHARE.startMs - 1)).toEqual({ state: "starting" });
+  // Nobody asked for an hour: it wasn't waited for, so one look that finds it not listening ends nothing.
+  t.clock.now += 3600_000;
   expect(await start()).toEqual({ state: "starting" });
-  t.clock.now += APP_SHARE.startMs;
-  expect(await start()).toEqual({ state: "failed" });
+  expect(t.ran).toEqual([]);
+  expect(await waited(APP_SHARE.startMs)).toEqual({ state: "failed" });
   expect(t.ran).toEqual([["/usr/bin/systemctl", "stop", `agentes-app-${APP_A}.scope`]]);
   expect(t.scopes.size).toBe(0);
+  // Ended since, with nobody waiting: opened again, it starts instead of telling an old failure.
+  await start();
+  t.clock.now += 3600_000;
+  expect(await start()).toEqual({ state: "starting" });
 });
 
 test("stop ends the agent's own app's scope and says whether anything is left; never another agent's", async () => {
@@ -579,6 +737,71 @@ test("stop ends the agent's own app's scope and says whether anything is left; n
   t.stick();
   expect(await stop()).toEqual({ stopped: false });
   expect(await errorCode(() => t.root.stop(ANA, { op: "app.stop", app: "x.scope other" }))).toBe("bad_request");
+});
+
+test("stop never waits for a worker that says nothing: the starts before it end, the next one asks again", async () => {
+  const t = share();
+  t.scopes.add(scopeOf(APP_A));
+  let asked = 0;
+  const start = (agent = 0, signal = new AbortController().signal) =>
+    errorCode(() =>
+      t.root.start(
+        USERS[agent] as AgentUser,
+        agent ? BIA : ANA,
+        { op: "app.start", app: APP_A, port: 4100, start: "bun run dev" },
+        () => {
+          asked++;
+          return new Promise(() => {});
+        },
+        signal,
+      ),
+    );
+  const first = start();
+  const second = start();
+  // Another agent's request names no app of this one's.
+  const other = new AbortController();
+  const theirs = start(1, other.signal);
+  await waitFor(() => asked === 2);
+  expect(await t.root.stop(ANA, { op: "app.stop", app: APP_A })).toEqual({ stopped: true });
+  expect(t.ran).toHaveLength(1);
+  expect(await Promise.all([first, second])).toEqual(["internal", "internal"]);
+  // The second never reached the worker.
+  expect(asked).toBe(2);
+  expect(await Promise.race([theirs, Bun.sleep(50).then(() => "still asked")])).toBe("still asked");
+  other.abort();
+  expect(await theirs).toBe("internal");
+  expect(await t.starts(() => "starting")()).toEqual({ state: "starting" });
+});
+
+test("a worker that says nothing is given up after its time, or as soon as the server cancels, and keeps no place", async () => {
+  const t = share({ limits: { perAgent: 1, perComputer: 1, workerMs: 100 } });
+  const signals: AbortSignal[] = [];
+  const silent = (_req: unknown, signal: AbortSignal) => {
+    signals.push(signal);
+    return new Promise<never>(() => {});
+  };
+  const req = { op: "app.start" as const, app: APP_A, port: 4100, start: "bun run dev" };
+  const never = new AbortController().signal;
+  await expect(t.root.start(USERS[0] as AgentUser, ANA, req, silent, never)).rejects.toThrow("didn't answer in time");
+  expect(signals[0]?.aborted).toBe(true);
+  const dial = (signal: AbortSignal, root = t.root) =>
+    root.dial(
+      ANA,
+      { op: "app.dial", app: APP_A, port: 4100, streamId: STREAM },
+      silent,
+      async () => fakeData().socket,
+      signal,
+    );
+  await expect(dial(never)).rejects.toThrow("didn't answer in time");
+  const slow = share({ limits: { perAgent: 1, perComputer: 1 } });
+  for (let i = 0; i < 3; i++) {
+    const cancel = new AbortController();
+    const dialed = errorCode(() => dial(cancel.signal, slow.root));
+    const before = signals.length;
+    await waitFor(() => signals.length > before);
+    cancel.abort();
+    expect(await dialed).toBe("internal");
+  }
 });
 
 /** Root's dial with a worker that hands over a connection of its own: root is given no other way to the app. */
@@ -655,6 +878,69 @@ test.if(posix)(
     expect(await errorCode(() => ana.go())).toBe("no_slot");
   },
 );
+
+test.if(posix)(
+  "a connection that can't be made leaves nothing open, and one that never says its ticket is cut",
+  async () => {
+    const t = share({ limits: { handMs: 200 } });
+    const { go, conns } = dials(t);
+    // The server took no stream: what the worker handed over ends.
+    const refused = async () => {
+      await waitFor(() => conns.length === 1);
+      await Bun.sleep(50);
+      throw new RunnerError("internal", "no stream");
+    };
+    expect(await errorCode(() => go({ data: refused }))).toBe("internal");
+    await waitFor(() => conns[0]?.destroyed === true);
+    // The worker found no app: the stream already open ends.
+    const data = fakeData();
+    expect(await errorCode(() => go({ hand: false, data: async () => data.socket }))).toStartWith("other");
+    await waitFor(() => data.isClosed());
+    // The app gone before the stream was there.
+    const late = fakeData();
+    const gone = async () => {
+      await waitFor(() => conns.length === 2);
+      await Bun.sleep(50);
+      conns[1]?.destroy();
+      await Bun.sleep(50);
+      return late.socket;
+    };
+    expect(await errorCode(() => go({ data: gone }))).toBe("not_found");
+    expect(late.isClosed()).toBe(true);
+
+    const mute = createConnection((t.asked[0] as WorkerAppDial).socket);
+    mute.on("error", () => undefined);
+    const since = Date.now();
+    await new Promise((resolve) => mute.once("close", resolve));
+    expect(Date.now() - since).toBeGreaterThanOrEqual(150);
+  },
+);
+
+test("connections opening at once leave the agents' own requests their room", async () => {
+  const replies: Record<string, unknown>[] = [];
+  const open: (() => void)[] = [];
+  const runner = new RequestRunner(
+    { workspaceReal: "/tmp", exec: true, token: "" },
+    (frame) => replies.push(frame as unknown as Record<string, unknown>),
+    () => {},
+    (_ctx, req) =>
+      req.op === "app.dial" ? new Promise<void>((resolve) => open.push(resolve)) : Promise.resolve({ entries: [] }),
+  );
+  const dialing = Array.from({ length: MAX_IN_FLIGHT + 1 }, (_, i) =>
+    runner.start(`d${i}`, { op: "app.dial", agent: ANA, app: APP_A, port: 4100, streamId: STREAM }),
+  );
+  await runner.start("l", { op: "list", path: "", depth: 1 });
+  expect(replies).toMatchObject([{ id: "l", ok: true }]);
+  for (const done of open) done();
+  await Promise.all(dialing);
+  // Counted back, or the ceiling would rise with each.
+  const held = Array.from({ length: MAX_IN_FLIGHT }, (_, i) =>
+    runner.start(`h${i}`, { op: "list", path: "", depth: 1 }),
+  );
+  await runner.start("over", { op: "list", path: "", depth: 1 });
+  expect(replies.at(-1)).toMatchObject({ id: "over", ok: false, error: { message: "busy" } });
+  await Promise.all(held);
+});
 
 const STATE: WorkerState = {
   access: { folders: [], tools: { claude: false, codex: false, commands: true, browser: false } },

@@ -36,9 +36,9 @@ import { pipeSocket } from "./egress-share";
 import { RunnerError } from "./errors";
 import { shellCommand } from "./exec";
 import { defaultSystem, type HoldsSystem } from "./holds";
-import { resolveForAgent } from "./paths";
+import { folderForAgent } from "./paths";
 import { ENTER_MS, spawnGated } from "./scope-gate";
-import { appScope, categoryCgroup } from "./service";
+import { appScope, categoryCgroup, cgroupIn } from "./service";
 import type { DataSocket } from "./streams";
 import { readTail } from "./tasks";
 
@@ -63,13 +63,17 @@ export type WorkerAppStart = StartRequest & { scope: "gone" | "alive" | "ended" 
 /** Root's `app.dial` to the worker: `streamId` is a ticket of root's own, said first on the Unix socket `socket`. */
 export type WorkerAppDial = DialRequest & { socket: string };
 
-/** A request to the agent's worker (`Supervisor.run`). */
+/** A request to the agent's worker (`Supervisor.run`), which is told when `signal` ends it. */
 type Ask = (req: MachineRequest, signal: AbortSignal) => Promise<unknown>;
 
 /** Root's folder for each agent's socket, `<uid>/app.sock`. */
 const APP_RUN_DIR = "/run/agentes-app";
 /** A connection to that socket that hasn't said its ticket by then is dropped, and so is a dial it never came for. */
 const HAND_MS = 5_000;
+/** The worker's answer to one request, its start and two looks included. */
+const WORKER_MS = 30_000;
+/** Asked again within this, an app is still being waited for: only that time counts toward `APP_SHARE.startMs`. */
+const WAITED_MS = 60_000;
 /** `stream.open`'s shape for a ticket, so both ends know its length: 32 random bytes in base64url. */
 const TICKET_CHARS = 43;
 
@@ -100,7 +104,7 @@ interface Door {
   waiting: Map<string, (handed: Handed) => void>;
 }
 
-async function openDoor(dir: string, gid: number): Promise<Door> {
+async function openDoor(dir: string, gid: number, handMs: number): Promise<Door> {
   mkdirSync(dir, { recursive: true, mode: 0o750 });
   chmodSync(path.dirname(dir), 0o711);
   chownSync(dir, process.getuid?.() ?? 0, gid);
@@ -108,7 +112,7 @@ async function openDoor(dir: string, gid: number): Promise<Door> {
   const waiting: Door["waiting"] = new Map();
   const server = createServer((conn) => {
     let heard = Buffer.alloc(0);
-    const late = setTimeout(() => conn.destroy(), HAND_MS);
+    const late = setTimeout(() => conn.destroy(), handMs);
     conn.on("error", () => undefined);
     conn.on("close", () => clearTimeout(late));
     const listen = (chunk: Buffer) => {
@@ -136,11 +140,13 @@ async function openDoor(dir: string, gid: number): Promise<Door> {
 export class AppShare {
   /** Connections open, by uid. */
   private readonly open = new Map<number, number>();
-  /** Since when an app that runs hasn't listened, by its id. */
-  private readonly starting = new Map<string, number>();
-  private readonly turns = new Map<string, Promise<unknown>>();
+  /** By an app's cgroup: since when it is waited for and hasn't listened, and when that was last asked. */
+  private readonly starting = new Map<string, { since: number; asked: number }>();
+  /** By an app's cgroup: its last start or stop, and what ends the starts that run or wait their turn. */
+  private readonly turns = new Map<string, { last: Promise<unknown>; stopped: AbortController }>();
   private readonly doors = new Map<number, Promise<Door>>();
   private readonly system: Pick<HoldsSystem, "populated" | "run" | "now">;
+  private readonly limits: { perAgent: number; perComputer: number; workerMs: number; handMs: number };
 
   constructor(
     private readonly o: {
@@ -150,10 +156,11 @@ export class AppShare {
       /** Tests: `APP_RUN_DIR`, and the agent's own group. */
       runDir?: string;
       gid?: (user: string) => number;
-      limits?: { perAgent: number; perComputer: number };
+      limits?: Partial<AppShare["limits"]>;
     },
   ) {
     this.system = o.system ?? defaultSystem();
+    this.limits = { ...APP_SHARE, workerMs: WORKER_MS, handMs: HAND_MS, ...o.limits };
   }
 
   /** An app of this agent's runs now. */
@@ -171,44 +178,52 @@ export class AppShare {
         `An app needs the command that runs it, at most ${APP_SHARE.command} characters`,
       );
     }
-    return this.serial(app, async (): Promise<MachineReplies["app.start"]> => {
+    const cgroup = appCgroup(user.uid, app);
+    return this.serial(cgroup, async (stopped): Promise<MachineReplies["app.start"]> => {
       const inScope = (scope: WorkerAppStart["scope"]) => {
         const sent: WorkerAppStart = { op: "app.start", agent, app, port, start, ...(cwd ? { cwd } : {}), scope };
-        return ask(sent, signal) as Promise<MachineReplies["app.start"]>;
+        const answer = this.answer(ask, sent, AbortSignal.any([signal, stopped]));
+        return answer as Promise<MachineReplies["app.start"]>;
       };
-      const alive = this.system.populated(appCgroup(user.uid, app));
-      const since = this.starting.get(app);
+      const alive = this.system.populated(cgroup);
+      const now = this.system.now();
+      const waited = this.starting.get(cgroup);
+      const since = waited && now - waited.asked < WAITED_MS ? waited.since : undefined;
       if (!alive && since !== undefined) {
-        this.starting.delete(app);
+        this.starting.delete(cgroup);
         return inScope("ended");
       }
       const reply = await inScope(alive ? "alive" : "gone");
       if (reply.state !== "starting") {
-        this.starting.delete(app);
+        this.starting.delete(cgroup);
         return reply;
       }
-      const now = this.system.now();
       if (since !== undefined && now - since >= APP_SHARE.startMs) {
         await this.end(app);
-        this.starting.delete(app);
+        this.starting.delete(cgroup);
         return inScope("ended");
       }
-      this.starting.set(app, since ?? now);
+      this.starting.set(cgroup, { since: since ?? now, asked: now });
       return reply;
     });
   }
 
-  /** Everything in the app's scope ends; what it handed to another service of the agent's isn't in it. */
+  /**
+   * Everything in the app's scope ends; what it handed to another service of the agent's isn't in it. The starts before
+   * it end at once: the worker they wait for is the agent's, which can freeze it.
+   */
   async stop(agent: AgentScope, req: StopRequest): Promise<MachineReplies["app.stop"]> {
     if (!isUuid(req.app)) throw new RunnerError("bad_request", "An app's id is a UUID");
     const uid = this.user(agent)?.uid;
     if (uid === undefined) return { stopped: true };
     const cgroup = appCgroup(uid, req.app);
-    return this.serial(req.app, async () => {
-      this.starting.delete(req.app);
+    this.turns.get(cgroup)?.stopped.abort(new RunnerError("internal", "The app was stopped"));
+    const stop = async () => {
+      this.starting.delete(cgroup);
       if (this.system.populated(cgroup)) await this.end(req.app);
       return { stopped: !this.system.populated(cgroup) };
-    });
+    };
+    return this.serial(cgroup, stop, new AbortController());
   }
 
   /** One connection to the app, carried on the data socket `dialData` opens while the worker connects. */
@@ -223,7 +238,7 @@ export class AppShare {
     if (!user) throw new RunnerError("not_found", "This agent runs nothing on this computer");
     checkApp(req, user.uid);
     if (!isStreamId(req.streamId)) throw new RunnerError("bad_request", "A connection needs its stream's id");
-    const { perAgent, perComputer } = this.o.limits ?? APP_SHARE;
+    const { perAgent, perComputer, handMs } = this.limits;
     const all = [...this.open.values()].reduce((sum, n) => sum + n, 0);
     if ((this.open.get(user.uid) ?? 0) >= perAgent || all >= perComputer) {
       throw new RunnerError("no_slot", "This computer carries enough connections to apps now");
@@ -243,7 +258,7 @@ export class AppShare {
       const sent: WorkerAppDial = { op: "app.dial", agent, app: req.app, port: req.port, streamId: ticket, socket };
       data = dialData(req.streamId, both);
       const [{ conn, early }, stream] = await Promise.all([
-        ask(sent, both).then(() => Promise.race([hand, notHanded()])),
+        this.answer(ask, sent, both).then(() => Promise.race([hand, notHanded(handMs)])),
         data,
       ]);
       if (conn.destroyed) throw new RunnerError("not_found", "The app closed the connection");
@@ -274,6 +289,24 @@ export class AppShare {
     this.doors.clear();
   }
 
+  /** The worker's answer, `signal`'s end or `workerMs`, whichever comes first: a worker its agent froze never answers. */
+  private async answer(ask: Ask, req: MachineRequest, signal: AbortSignal): Promise<unknown> {
+    const late = new AbortController();
+    const silent = new RunnerError("internal", "The agent's worker didn't answer in time");
+    const timer = setTimeout(() => late.abort(silent), this.limits.workerMs);
+    const over = AbortSignal.any([signal, late.signal]);
+    const why = () => (over.reason instanceof RunnerError ? over.reason : new RunnerError("internal", "Canceled"));
+    try {
+      if (over.aborted) throw why();
+      return await new Promise((resolve, reject) => {
+        over.addEventListener("abort", () => reject(why()), { once: true });
+        ask(req, over).then(resolve, reject);
+      });
+    } finally {
+      clearTimeout(timer);
+    }
+  }
+
   private user(agent: AgentScope) {
     return readAgentUsers(this.o.home).find((u) => u.id === agent.id);
   }
@@ -292,28 +325,33 @@ export class AppShare {
     const known = this.doors.get(user.uid);
     if (known) return known;
     const gid = (this.o.gid ?? agentGid)(user.user);
-    const door = openDoor(path.join(this.o.runDir ?? APP_RUN_DIR, String(user.uid)), gid);
+    const door = openDoor(path.join(this.o.runDir ?? APP_RUN_DIR, String(user.uid)), gid, this.limits.handMs);
     this.doors.set(user.uid, door);
     door.catch(() => this.doors.delete(user.uid));
     return door;
   }
 
-  /** One start or stop of an app at a time. */
-  private serial<T>(app: string, run: () => Promise<T>): Promise<T> {
-    const turn = (this.turns.get(app) ?? Promise.resolve()).then(run, run);
-    this.turns.set(app, turn);
+  /** One start or stop of an app at a time; `stopped` is shared by the starts up to the next stop. */
+  private serial<T>(
+    cgroup: string,
+    run: (stopped: AbortSignal) => Promise<T>,
+    stopped = this.turns.get(cgroup)?.stopped ?? new AbortController(),
+  ): Promise<T> {
+    const next = () => run(stopped.signal);
+    const last = (this.turns.get(cgroup)?.last ?? Promise.resolve()).then(next, next);
+    this.turns.set(cgroup, { last, stopped });
     const done = () => {
-      if (this.turns.get(app) === turn) this.turns.delete(app);
+      if (this.turns.get(cgroup)?.last === last) this.turns.delete(cgroup);
     };
-    turn.then(done, done);
-    return turn;
+    last.then(done, done);
+    return last;
   }
 }
 
-const notHanded = () =>
+const notHanded = (handMs: number) =>
   new Promise<never>((_, reject) => {
     const late = () => reject(new RunnerError("internal", "The agent's worker didn't hand the connection over"));
-    setTimeout(late, HAND_MS).unref?.();
+    setTimeout(late, handMs).unref?.();
   });
 
 // ── The agent's worker ─────────────────────────────────────────────────────
@@ -336,6 +374,17 @@ const LOOPBACK = ["127.0.0.1", "::1"] as const;
 const ANSWERS: Record<(typeof LOOPBACK)[number], readonly string[]> = {
   "127.0.0.1": ["127.0.0.1", "0.0.0.0", "*", "::ffff:127.0.0.1", "::ffff:0.0.0.0"],
   "::1": ["::1", "::", "*"],
+};
+/** The same, as `/proc/net/tcp` and `tcp6` print them. An all-zero one of `tcp6` may answer IPv4 too: they don't say. */
+const ANSWERS_HEX: typeof ANSWERS = {
+  "127.0.0.1": [
+    "0100007F",
+    "00000000",
+    "0000000000000000FFFF00000100007F",
+    "0000000000000000FFFF000000000000",
+    "0".repeat(32),
+  ],
+  "::1": ["00000000000000000000000001000000", "0".repeat(32)],
 };
 
 export interface TcpListener {
@@ -364,13 +413,14 @@ export function parseListeners(ss: string): TcpListener[] {
   });
 }
 
-/** The inodes of the sockets that listen on `port`, from `/proc/net/tcp` and `tcp6`, in order. */
-export function listeningInodes(tables: string, port: number): string {
-  const inodes = tables.split("\n").flatMap((line) => {
+/** The inodes of the sockets that listen on `port` and may answer on `host`, from `/proc/net/tcp` and `tcp6`. */
+export function listeningInodes(tables: string, port: number, host: (typeof LOOPBACK)[number]): string[] {
+  return tables.split("\n").flatMap((line) => {
     const [, local = "", , state, , , , , , inode = ""] = line.trim().split(/\s+/);
-    return state === "0A" && Number.parseInt(local.split(":")[1] ?? "", 16) === port ? [inode] : [];
+    const [address = "", number = ""] = local.split(":");
+    if (state !== "0A" || Number.parseInt(number, 16) !== port) return [];
+    return ANSWERS_HEX[host].includes(address) ? [inode] : [];
   });
-  return inodes.sort().join(" ");
 }
 
 /** What the worker needs from the computer: `linux` there, fakes in tests. */
@@ -388,8 +438,15 @@ const readOr = (file: string) => readFile(file, "utf8").catch(() => "");
 const linux: AppsSystem = {
   listeners: () =>
     new Promise((resolve, reject) =>
-      execFile("ss", ["-Htlnpe"], { timeout: LOOK_MS, maxBuffer: 16 * 1024 * 1024 }, (err, stdout) =>
-        err ? reject(new RunnerError("internal", "This computer can't say what listens on it (ss)")) : resolve(stdout),
+      execFile(
+        "ss",
+        ["-Htlnpe"],
+        // The agent can freeze it, and only SIGKILL ends what is frozen: every later look waits for this one.
+        { timeout: LOOK_MS, killSignal: "SIGKILL", maxBuffer: 16 * 1024 * 1024 },
+        (err, stdout) =>
+          err
+            ? reject(new RunnerError("internal", "This computer can't say what listens on it (ss)"))
+            : resolve(stdout),
       ),
     ),
   cgroup: (pid) => readOr(`/proc/${pid}/cgroup`),
@@ -455,7 +512,7 @@ export class AgentApps {
 
   /** Connects to the app where it is, and hands root the connection with its ticket. */
   async dial(req: WorkerAppDial): Promise<MachineReplies["app.dial"]> {
-    const { host, inodes } = await this.look(req.app, req.port);
+    const { host, there, elsewhere } = await this.look(req.app, req.port);
     if (!host) throw new RunnerError("not_found", `The app doesn't listen on port ${req.port} of this computer`);
     const connect = this.o.connect ?? ((h: string, port: number) => createConnection({ host: h, port }));
     const app = await dialAny(Array(CONNECT_TRIES).fill(host), req.port, connect, CONNECT_MS).catch(() => {
@@ -463,10 +520,13 @@ export class AgentApps {
     });
     app.on("error", () => undefined);
     // The port may have changed hands since the look, even there and back: only a listener that stayed keeps its socket.
-    if (listeningInodes(await this.tables(), req.port) !== inodes) {
+    const now = listeningInodes(await this.tables(), req.port, host).filter((inode) => !elsewhere.includes(inode));
+    if (now.sort().join(" ") !== there.sort().join(" ")) {
       app.destroy();
       throw new RunnerError("not_found", `Port ${req.port} changed hands on this computer`);
     }
+    // Its `close` is said once, and may have been while the tables were read.
+    if (app.destroyed) throw new RunnerError("not_found", "The app closed the connection");
     const root = createConnection(req.socket);
     root.on("error", () => undefined);
     root.on("close", () => app.destroy());
@@ -479,11 +539,11 @@ export class AgentApps {
 
   /**
    * Where the app answers: the first loopback address where every listener that would is held by its scope alone, with
-   * all the port's sockets. On the other address may be another agent's program, which this one can't see into: where
+   * the sockets `there` and those of the port that answer `elsewhere`. On the other address may be another agent's program, which this one can't see into: where
    * agents share the computer's network it holds the same number freely. `taken`: nothing of the app's, and a program of
    * this agent's own, or no loopback address free.
    */
-  private async look(app: string, port: number): Promise<{ host?: string; inodes: string; taken: boolean }> {
+  private async look(app: string, port: number) {
     const found = (await this.listeners()).filter((l) => l.port === port);
     const scope = appCgroup(this.o.uid, app);
     const mine = new Set<TcpListener>();
@@ -493,27 +553,19 @@ export class AgentApps {
     }
     const at = LOOPBACK.map((host) => found.filter((l) => ANSWERS[host].includes(l.address)));
     const host = LOOPBACK.find((_, i) => at[i]?.length && at[i].every((l) => mine.has(l)));
+    const inodes = (of: TcpListener[]) => of.map((l) => l.inode);
     const others = at.map((there) => there.filter((l) => !mine.has(l)));
     return {
-      ...(host ? { host } : {}),
-      inodes: found
-        .map((l) => l.inode)
-        .sort()
-        .join(" "),
+      host,
+      there: inodes(found.filter((l) => host && ANSWERS[host].includes(l.address))),
+      elsewhere: inodes(found.filter((l) => host && !ANSWERS[host].includes(l.address))),
       taken: others.flat().some((l) => l.pids.length > 0) || others.every((there) => there.length > 0),
     };
   }
 
   /** The program as `start_task` runs a command, held until root has it in its scope; what can't be there never runs. */
   private async launch(agent: AgentScope, req: WorkerAppStart) {
-    const folder = await this.o.folder(agent);
-    let cwd = folder;
-    if (typeof req.cwd === "string" && req.cwd.trim() !== "") {
-      const resolved = await resolveForAgent(folder, await this.o.grants(), req.cwd);
-      if (!resolved.exists) throw new RunnerError("not_found", `The folder ${req.cwd} doesn't exist`);
-      if (!statSync(resolved.abs).isDirectory()) throw new RunnerError("bad_request", `${req.cwd} is not a folder`);
-      cwd = resolved.abs;
-    }
+    const cwd = await folderForAgent(await this.o.folder(agent), await this.o.grants(), req.cwd);
     const held = await commandApproval(req.start, { cwd, own: ownBranches(agent), how: NOBODY_TO_ASK, script: true });
     if (held) throw new RunnerError(held.never ? "not_allowed" : "approval_needed", held.message);
     const secrets = await this.o.secrets(agent);
@@ -532,13 +584,14 @@ export class AgentApps {
         { cwd, env: { ...process.env, ...secrets?.env }, stdio: ["ignore", log, log], detached: true },
         async (pid) => {
           const refused = await this.o.enter(pid, req.app).catch(String);
-          if (refused) process.kill(pid, "SIGKILL");
+          if (refused) child.kill("SIGKILL");
           entered.resolve(refused);
         },
         2 * ENTER_MS,
       );
       const events = child as unknown as EventEmitter;
       events.on("error", (err: Error) => entered.resolve(err.message));
+      events.on("exit", () => entered.resolve("it ended while it was held"));
       child.unref();
       const refused = await entered.promise;
       if (refused) throw new RunnerError("internal", `Couldn't start the app: ${refused}`);
@@ -585,6 +638,6 @@ const NOBODY_TO_ASK = "An app starts with nobody there to ask: leave this out of
 
 /** Whether `/proc/<pid>/cgroup` says exactly that cgroup or one below it: an agent may give a unit of its own any name. */
 function isIn(cgroup: string, text: string): boolean {
-  const own = /^0::(\/.*)$/m.exec(text)?.[1] ?? "";
+  const own = cgroupIn(text) ?? "";
   return own === cgroup || own.startsWith(`${cgroup}/`);
 }

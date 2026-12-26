@@ -53,7 +53,7 @@ import { PULL_TIMEOUT_MS } from "./pull";
 import { type FetchLike, FOLDER_ZIP_BYTES, pushStep, UPLOAD_TIMEOUT_MS, uploadUrl } from "./push";
 import type { ScopeKind } from "./scope-gate";
 import { type ActivatedSecret, activatedSecret, handedSiteSecret, handleSecret, handOffSiteSecret } from "./secrets";
-import { agentCategorySlice, agentSlice, appScope, scopeOomPolicy } from "./service";
+import { agentCategorySlice, agentSlice, appScope, cgroupIn, scopeOomPolicy } from "./service";
 import type { RelayCount } from "./streams";
 import type { HostedExit } from "./tasks";
 
@@ -452,7 +452,7 @@ export interface SupervisorOptions {
   desktopInCall?: (agentId: string) => boolean;
   /** The agent holds its browser (`keep_running`, ADR 0176): its worker keeps it open meanwhile. */
   browserKept?: (agentId: string) => boolean;
-  /** An app of this agent's runs now (`AppShare.running`): its worker starts with the runner. */
+  /** An app of this agent's runs now (`AppShare.running`): its worker starts with the runner, and again when it ends. */
   runsApps?: (uid: number) => boolean;
   /** The account an agent thinks with now, still on this computer (the agents frame); null: none. */
   account?: (agentId: string) => string | null;
@@ -752,11 +752,17 @@ export class Supervisor {
     }
     await this.ready(w, scope.signal);
     if (!w.ready) throw new RunnerError("internal", "The agent's worker isn't connected right now. Try again.");
+    const forApp = req.op === "app.start" || req.op === "app.dial";
+    if (forApp && scope.signal.aborted) throw new RunnerError("internal", "Canceled");
     if (req.op === "task.start") this.own(req.taskId, w);
     const worker = cold ? Math.round(now() - since) : 0;
     const id = String(++this.seq);
     return new Promise((resolve, reject) => {
-      const onAbort = () => this.send(w, { type: "cancel", id });
+      const onAbort = () => {
+        this.send(w, { type: "cancel", id });
+        // Over for `enterApp` too: a program held for a start that was given up never gets into the app's scope.
+        if (forApp) entry.settle({ ok: false, error: new RunnerError("internal", "Canceled") });
+      };
       const entry: Inflight = {
         req,
         scope,
@@ -1459,7 +1465,7 @@ export class Supervisor {
     });
   }
 
-  /** The worker exited: what it ran fails, and it starts again after a backoff when it has tasks or requests waiting. */
+  /** The worker exited: what it ran fails, and it starts again after a backoff for its tasks, apps or waiting requests. */
   private stopped(w: Worker, proc: WorkerProcess | null, code?: unknown) {
     if (proc && w.proc !== proc) return;
     const retired = w.networkRetiring;
@@ -1496,7 +1502,8 @@ export class Supervisor {
     // The live view of its agent's browser went with it: the server would otherwise keep a stream nothing sends.
     this.opts.views?.end(w.user.id);
     if (this.online) this.opts.send({ type: "browser.stream.ended", agentId: w.user.id, reason: "closed" });
-    if (w.waiters.size > 0 || [...this.owners.values()].some((o) => o.agentId === w.user.id)) this.launch(w);
+    const needed = w.waiters.size > 0 || [...this.owners.values()].some((o) => o.agentId === w.user.id);
+    if (needed || this.opts.runsApps?.(w.user.uid)) this.launch(w);
     else w.trying = false;
   }
 
@@ -2116,7 +2123,8 @@ export class Supervisor {
     if (!inRange(pid, [2, 2 ** 22])) return "That isn't a process id";
     e.entered = true;
     const stop = ["TimeoutStopUSec", "t", String(APP_SHARE.stopMs * 1000)];
-    return this.moveProcess(w, pid, agentCategorySlice(w.user.uid, "app"), appScope(app), stop);
+    const refused = await this.moveProcess(w, pid, agentCategorySlice(w.user.uid, "app"), appScope(app), stop);
+    return refused ?? ([...w.inflight.values()].includes(e) ? undefined : "The start was given up meanwhile");
   }
 
   /** One of the worker's agent's own processes, already in its slice, into a new scope of `slice`, or why not. */
@@ -2133,7 +2141,7 @@ export class Supervisor {
     const ids = /^Uid:\s+(\d+)\s+(\d+)\s+(\d+)\s+(\d+)\s*$/m.exec(await read("status"));
     if (!ids || ids.slice(1).some((id) => Number(id) !== uid)) return "That isn't this agent's process";
     const agentDir = `/agents.slice/${agentSlice(uid)}/`;
-    const cgroup = async () => /^0::(\/.*)$/m.exec(await read("cgroup"))?.[1] ?? "";
+    const cgroup = async () => cgroupIn(await read("cgroup")) ?? "";
     if (!(await cgroup()).startsWith(agentDir)) return "That process isn't in this agent's slice";
     // As the launcher's scopes (`systemLauncher`): a tab or a tool's command stopped for memory takes only itself.
     const oom = (this.opts.scopeOomPolicy ?? scopeOomPolicy)() ? ["OOMPolicy", "s", "continue"] : [];

@@ -37,13 +37,14 @@ starts the program, carries connections to it, and ends it.
    command policy, except that what a person would have to approve is refused, since nobody is there to ask. The program
    waits held (`scope-gate.ts`) until root has moved it into its scope. Root moves one program for each `app.start` it
    asked for, only while that request runs, so an agent's own code can't put one there. A program root couldn't move is
-   killed, never run outside.
+   killed, and one whose worker ends while it waits ends by itself: neither ever runs outside.
 4. **What it prints goes to a file**, `apps/<id>.log` in the worker's home. Through a pipe to the runner, a server that
    logs its requests dies at its next line after the runner restarts. The worker empties a file past 8 MiB, looked at
    every 30 s, and one untouched for a week. Its end goes back with `failed`, redacted, for the agent alone.
 5. **`app.start` answers at once** and is asked again: `starting`, `ready` once the app listens, `failed` when its scope
    ended or it hasn't listened for 5 minutes (it is then stopped), `port_taken` when another program of the same agent
-   holds the port. It starts nothing while the scope lives.
+   holds the port. It starts nothing while the scope lives. Only time somebody waits counts toward the 5 minutes: after
+   a minute with no `app.start`, as when the visitor left or the computer slept, the count begins again.
 6. **Root never connects to the port.** The guard lets root in everywhere, and where agents have networks of their own
    root's 127.0.0.1 isn't the agent's. The worker connects, and hands the connection to root over a Unix socket in
    root's folder for that agent (`/run/agentes-app/<uid>/app.sock`, its group alone), with a ticket root made for that one
@@ -56,20 +57,24 @@ starts the program, carries connections to it, and ends it.
      on the other address doesn't matter: where agents share the computer's network, another one may hold the same number
      there.
    - The scope's whole path is compared. An agent names units of its own service manager as it likes.
-   - The listening sockets must be the same ones, by inode, after the connection as in the look. Comparing the programs
-     isn't enough: a port that goes to a stranger and back between two looks passes both, with the connection in the
-     stranger's hands.
+   - The listening sockets that answer at that address must be the same ones, by inode, after the connection as in the
+     look. Comparing the programs isn't enough: a port that goes to a stranger and back between two looks passes both,
+     with the connection in the stranger's hands.
    - Connections that come together share a look, and one that comes during it waits for the next. A look takes about
      25 ms.
    - A refused connection is tried again at once, five times at most: see the amendment of ADR 0096.
    - This is against accidents. An agent that deceives its own worker shows what it could show anyway.
 8. **Limits.** No port below 1024, nor the agent's browser pair or adb port; 256 connections open for an agent and 512 for
-   the computer; `app.start` and `app.dial` are new work, so a paused computer refuses them, and the server refuses them
-   for a held agent as it does any request it doesn't list as harmless.
+   the computer, which don't count toward the requests a runner takes at once; 30 s for the worker's answer, since an
+   agent can freeze its own worker and would keep the place for good; `app.start` and `app.dial` are new work, so a
+   paused computer refuses them, and the server refuses them for a held agent as it does any request it doesn't list as
+   harmless.
 9. **`app.stop` ends the scope and everything in it**, and says whether anything is left. What ignores SIGTERM is killed
-   after 10 s (`TimeoutStopSec`). It reaches a paused computer.
+   after 10 s (`TimeoutStopSec`). It reaches a paused computer and a held agent. It needs nothing of the worker: a start
+   that waits for one is given up, and what that start held never runs.
 10. **An app outlives the runner**, as tasks do: its scope isn't the runner's. Its agent's worker starts again with the
-    runner, to keep the log in bounds. The data sockets of open connections close and are asked for again.
+    runner, and when it ends by itself, to keep the log in bounds. The data sockets of open connections close and are
+    asked for again.
 
 ## Consequences
 

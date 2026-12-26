@@ -1656,11 +1656,72 @@ test("app.enter: root moves a program into an app's scope only while its own app
   await second;
 });
 
-test("the runner starts the worker of an agent whose app went on without it", async () => {
+test("an app's request given up ends at once, whatever its worker does, and its program gets into no scope", async () => {
+  const proc = tempDir("proc-");
+  dirs.push(proc);
+  const APP = "0193f6b4-1111-7000-8000-00000000000a";
+  const slice = "/agents.slice/agents-21000.slice";
+  mkdirSync(path.join(proc, "4242"));
+  writeFileSync(path.join(proc, "4242", "status"), "Uid:\t21000\t21000\t21000\t21000\n");
+  writeFileSync(path.join(proc, "4242", "cgroup"), `0::${slice}/run-r1.scope\n`);
+  const moving = Promise.withResolvers<void>();
+  let asked = 0;
+  const t = setup({
+    proc,
+    busctl: async (args) => {
+      asked++;
+      await moving.promise;
+      writeFileSync(path.join(proc, "4242", "cgroup"), `0::${slice}/agents-21000-app.slice/${args[7]}\n`);
+      return { code: 0, output: "" };
+    },
+  });
+  t.sup.boot();
+  t.sup.attach();
+  const ask = (req: Record<string, unknown>) => {
+    const s = scope();
+    const done = t.sup.run({ agent: ANA, app: APP, port: 4100, ...req } as unknown as MachineRequest, s.scope);
+    return { cancel: () => s.ac.abort(), done: errorCode(() => done) };
+  };
+  const start = ask({ op: "app.start", start: "bun run dev" });
+  await waitFor(() => t.workers.length === 1);
+  const ana = t.last(ANA.id);
+  ana.hello();
+  const q = await requestOn(ana);
+  const dial = ask({ op: "app.dial", streamId: "x".repeat(43), socket: "/run/x" });
+  const d = await requestOn(ana, 2);
+  dial.cancel();
+  expect(await dial.done).toBe("internal");
+
+  // Given up while root moves its program, then asked for after.
+  ana.send({ type: "app.enter", enterId: "1", pid: 4242, app: APP });
+  await waitFor(() => asked === 1);
+  start.cancel();
+  expect(await start.done).toBe("internal");
+  moving.resolve();
+  await waitFor(() => ana.of("scope.entered").length === 1);
+  expect(ana.of("scope.entered")[0]?.error).toBe("The start was given up meanwhile");
+  ana.send({ type: "app.enter", enterId: "2", pid: 4242, app: APP });
+  await waitFor(() => ana.of("scope.entered").length === 2);
+  expect(ana.of("scope.entered")[1]?.error).toBe("No app of this agent is starting");
+  await waitFor(() => ana.of("cancel").length === 2);
+  expect(ana.of("cancel").map((f) => f.id)).toEqual([d.id, q.id]);
+
+  // Given up before it was sent, it never is.
+  const early = scope();
+  early.ac.abort();
+  const req = { op: "app.start", agent: ANA, app: APP, port: 4100, start: "true" } as MachineRequest;
+  expect(await errorCode(() => t.sup.run(req, early.scope))).toBe("internal");
+  expect(ana.of("request")).toHaveLength(2);
+});
+
+test("the worker of an agent whose app went on without it starts with the runner, and again when it ends", async () => {
   const t = setup({ runsApps: (uid) => uid === 21001 });
   t.sup.boot();
   await waitFor(() => t.workers.length === 1);
-  expect(t.workers.map((w) => w.user.id)).toEqual([BIA.id]);
+  t.last(BIA.id).hello();
+  t.last(BIA.id).crash();
+  await waitFor(() => t.workers.length === 2);
+  expect(t.workers.map((w) => w.user.id)).toEqual([BIA.id, BIA.id]);
 });
 
 test("root counts the live view of its agents' browsers it relays: frames up, people's input down", async () => {
