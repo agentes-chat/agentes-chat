@@ -7,8 +7,9 @@
   (`listApprovals`'s `ids`); client `api/queries.ts` (`readBoot`, `useBoot`, `unlessBooting`, `seedBoot`,
   `catchUpWorkspace`, `keptLive`, `messagesQuery`, `conversationKept`, `seedCards`, `notifyOncePerFrame`), phone
   `providers/query.ts`; tests `apps/server/test/boot.test.ts`, `compress.test.ts`, `message-cards.test.ts`,
-  `packages/client/test/boot.test.ts`, `freshness.test.ts`; read ahead: `packages/client/src/api/read-ahead.ts`,
-  `readNews` in `api/queries.ts`, phone `app/(app)/_layout.tsx`, test `packages/client/test/read-ahead.test.ts`
+  `packages/client/test/boot.test.ts`, `freshness.test.ts`, `snapshot.test.ts`; read ahead:
+  `packages/client/src/api/read-ahead.ts`, `readNews` in `api/queries.ts`, phone `app/(app)/_layout.tsx`, test
+  `packages/client/test/read-ahead.test.ts`
 
 ## Context
 
@@ -75,3 +76,45 @@ read now is its part of the boot read on its way (`bootFirst`), and it asks for 
 whole read, failed, or when the read left over three seconds ago: a server that doesn't answer is asked again the moment
 the person asks. A list that is read again because something changed asks at once, as before. The boot read leaves
 after what the page opening in the same turn asks for, so a conversation's messages go first.
+
+## Amendment (2026-12-24): the phone's launch asks for the agents, the people and the sidebar view once
+
+- The phone draws a launch from the lists it saved and, once the app is in view, reads again everything that came from
+  there (`revalidateRestored`). The boot read writes its lists into the cache, which that rule took for a change made by
+  the app, so every list it brought was asked for a second time, just as the person began to scroll or tap. The boot
+  read now says which lists it brought, and those aren't asked for again.
+- The channels and the DMs still are. Nothing is read again as the socket first opens, so a message said between the
+  boot read's answer and that moment is in neither, and its conversation's row would show the message before it, with
+  one unread less, until the next one.
+- The app is often in view before the boot read lands, on a slow network above all. Its lists wait for it then, and are
+  asked for one by one only when it left over three seconds ago or didn't bring them, as those with nothing kept.
+
+## Amendment (2026-12-24): the phone's other tabs open on what they showed last
+
+- The saved copy held the conversations alone. With a slow network the inbox and the Drive were a skeleton until the
+  server answered, with none they stayed one, and a row of the conversations said its last message before it turned into
+  a request that waits for the person's ok.
+- The phone keeps the first page of the inbox, with what waits for the person, and of the Drive's top level, with the
+  previews of its eight newest files (`SnapshotStorage.tabs`). Each has a key of its own, as each conversation has, read
+  as its tab is drawn and never with the lists a launch draws first (`hydrateTab`). The home reads the inbox's right
+  after its first frame, still under the opening, for the rows that ask for something.
+- Of the requests, the phone keeps those that wait and, of the decided ones, those a kept conversation shows, so its
+  cards open as they ended. A tool's answer is never kept, nor a request or a preview over 12,000 characters. The list
+  of decided requests therefore waits for the server's. What agents are doing now isn't kept: it would be told after it
+  ended.
+- A list whose last read failed is kept as it was before, so one launch after another with no network shows the same.
+  Everything is as old as when the server gave it, however often it is written, and goes after a week. It goes at once
+  when the server refuses it (signed out, not allowed, gone), when the person leaves the workspace, and when they sign
+  out of that account, open or not at that moment.
+- The web keeps none of it.
+
+## Amendment (2026-12-24): what an event or a tap writes isn't a read
+
+- An event and a tap change a list where it is kept, and the library takes any write for a good read. The list then
+  passed for just read, and one whose read had given up no longer said so: nothing asked for it again once there was a
+  network. Such a write now leaves the list as old as it was, still failed and still to be read again (`writeInto`), and
+  so does putting a list back when the server refuses a change.
+- A notice heard while the inbox is being read is written once more over the answer, unless the answer has it as new:
+  that read may have left before it, and its answer took the notice off the screen until the next one.
+- A socket that opens at last after dials that failed catches up as on a return. With the server down at launch, the
+  screens' own reads gave up with it, and nothing else asked for them again.
