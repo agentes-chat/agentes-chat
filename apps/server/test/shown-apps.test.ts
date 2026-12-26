@@ -1,25 +1,11 @@
 import { afterEach, beforeEach, describe, expect, test } from "bun:test";
-import { connect } from "node:net";
-import { MACHINE_PROTOCOL_VERSION, type MachineRequest } from "@agenteschat/adapters";
-import { eq, schema } from "@agenteschat/db";
-import { newAppName, type ShownApp, setShownApps } from "@agenteschat/engine";
-import { connectUrl } from "../runner/config";
-import { pipeSocket } from "../runner/egress-share";
-import { DataSockets } from "../runner/streams";
+import { schema } from "@agenteschat/db";
+import { setShownApps } from "@agenteschat/engine";
 import { appsHost } from "../src/http/content-host";
 import { createLogger } from "../src/logger";
 import { startWorkers } from "../src/workers";
-import {
-  type Browser,
-  browser,
-  createTestServer,
-  joinByInvitation,
-  listen,
-  pairComputer,
-  seedOrg,
-  signUp,
-  type TestServer,
-} from "./harness";
+import { appWorld } from "./app-world";
+import { createTestServer, joinByInvitation, listen, type TestServer } from "./harness";
 
 describe("where apps may answer", () => {
   const PUBLIC_URL = "https://chat.example.com";
@@ -73,91 +59,8 @@ describe("with a computer on real sockets", () => {
     await t.close();
   });
 
-  /** An agent on a computer whose runner's own data sockets carry its app; `asked`: what the server asked of it. */
-  async function world() {
-    const owner = browser(t);
-    await signUp(owner, "owner@example.com");
-    const org = await seedOrg(owner);
-    const api = (path: string, init?: Parameters<Browser>[1]) =>
-      owner(`/api/app/organizations/${org.orgId}${path}`, init);
-    const { machineId, token } = await pairComputer(t, api, {
-      os: "linux",
-      arch: "x64",
-      hostname: "box",
-      version: "0.1.0",
-    });
-    await t.db.update(schema.agents).set({ machineId }).where(eq(schema.agents.id, org.agentId));
-    setShownApps({ host: "files.example.net", orgs: [org.orgId] });
-
-    const base = `http://127.0.0.1:${server.port}`;
-    const data = new DataSockets({ url: connectUrl(base, "stream"), token });
-    const asked: MachineRequest[] = [];
-    const answer = async (request: MachineRequest) => {
-      if (request.op === "app.start") return { state: "ready" };
-      if (request.op === "app.stop") return { stopped: true };
-      if (request.op !== "app.dial") return undefined;
-      const app = connect(request.port, "127.0.0.1");
-      await new Promise<void>((resolve, reject) => {
-        app.once("connect", () => resolve());
-        app.once("error", reject);
-      });
-      app.pause();
-      pipeSocket(app, await data.dial(request.streamId, "app"));
-      return { connected: true };
-    };
-    const ws = new WebSocket(connectUrl(base, "connect"));
-    closers.push(() => {
-      data.closeAll();
-      ws.close();
-    });
-    await new Promise<void>((resolve, reject) => {
-      ws.onclose = (e) => reject(new Error(`closed ${e.code}`));
-      ws.onopen = () =>
-        ws.send(
-          JSON.stringify({
-            type: "hello",
-            token,
-            version: "0.1.0",
-            protocol: MACHINE_PROTOCOL_VERSION,
-            os: "linux",
-            arch: "x64",
-            hostname: "box",
-            workspace: "/srv/agentes",
-            exec: true,
-            mode: "system",
-            executors: {},
-          }),
-        );
-      ws.onmessage = async (e) => {
-        const frame = JSON.parse(String(e.data));
-        if (frame.type === "welcome") resolve();
-        if (frame.type !== "request") return;
-        asked.push(frame);
-        const reply = await answer(frame).catch(() => undefined);
-        if (reply) ws.send(JSON.stringify({ type: "result", id: frame.id, ok: true, data: reply }));
-      };
-    });
-    const show = async (port: number) => {
-      const [app] = await t.db
-        .insert(schema.shownApps)
-        .values({
-          orgId: org.orgId,
-          agentId: org.agentId,
-          machineId,
-          channelId: org.channelId,
-          name: newAppName(),
-          title: "Sales board",
-          port,
-          start: "bun server.ts",
-        })
-        .returning();
-      return app as ShownApp;
-    };
-    return { owner, org, api, asked, show };
-  }
-
   test("the whole road: a request and its answer, a slow visitor's big one included, and the person in front of it", async () => {
-    const { owner, asked, show } = await world();
+    const { asked, show } = await appWorld(t, server.port as number, closers);
     const big = new Uint8Array(24 * 1024 * 1024).fill(7);
     const program = Bun.serve({
       port: 0,
@@ -183,15 +86,10 @@ describe("with a computer on real sockets", () => {
     }
     expect(size).toBe(big.byteLength);
     expect(asked.filter((r) => r.op === "app.dial").length).toBeGreaterThan(0);
-
-    // Nothing answers a browser at an app's name, nor at its page's.
-    for (const host of [`${app.name}.files.example.net`, "open.files.example.net"])
-      expect((await t.app.request(`https://${host}/${app.name}`, { headers: { host } })).status).toBe(404);
-    expect((await owner(`/api/app/shown-apps/${app.name}/open`)).status).toBe(404);
   }, 20_000);
 
   test("the app is in what its agent keeps running, and Stop there ends it, for who may", async () => {
-    const { owner, org, api, asked, show } = await world();
+    const { owner, org, api, asked, show } = await appWorld(t, server.port as number, closers);
     const app = await show(3000);
     const holds = `/agents/${org.agentId}/holds`;
     expect(await (await api(holds)).json()).toMatchObject({
@@ -208,7 +106,7 @@ describe("with a computer on real sockets", () => {
   });
 
   test("the workers end what isn't live any more", async () => {
-    const { asked, show } = await world();
+    const { asked, show } = await appWorld(t, server.port as number, closers);
     const app = await show(3000);
     await t.db.update(schema.shownApps).set({ lastOpenedAt: new Date(Date.now() - 8 * 24 * 3600_000) });
     const workers = startWorkers({

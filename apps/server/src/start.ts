@@ -158,6 +158,7 @@ import { watchProcessHealth } from "./process-health";
 import { apnsKeyGaps, directPushSenders, phonePushMode, relayServeSender } from "./push-senders";
 import { createLiveSockets } from "./realtime/live";
 import { createMachineSockets } from "./realtime/machines";
+import { createAppNames } from "./realtime/shown-apps";
 import { createStreamSockets } from "./realtime/streams";
 import { createRealtime, type SocketData } from "./realtime/ws";
 import { takeRouteTimes } from "./route-times";
@@ -911,6 +912,15 @@ async function boot(
     artifacts: engine.artifacts,
     log,
   });
+  // Agents' apps (ADR 0344): the computers' sockets are in this process, and an app is reached through them alone.
+  const appNames = createAppNames({
+    db: database.db,
+    config,
+    adapters,
+    road: engine.appRoad,
+    apps: engine.shownApps,
+    log,
+  });
   const realtime = createRealtime({
     db: database.db,
     auth,
@@ -922,6 +932,7 @@ async function boot(
     overloaded,
     streams: createStreamSockets({ db: database.db, auth, config, broker: engine.streams }),
     live: liveSockets,
+    appNames,
     onTyping: engine.warmWhileTyping,
     onIntent: engine.noteWakeIntent,
   });
@@ -1061,6 +1072,7 @@ async function boot(
     // Runners reconnect to the next instance, and people's desktops and terminals open again there.
     await engine.machineHub.stop();
     engine.streams.stop();
+    appNames.stop();
     engine.shownApps.stop();
     engine.appRoad.stop();
     // People's live files open again on the next instance; what their apps sent that isn't stored yet goes again from

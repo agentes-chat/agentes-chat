@@ -94,6 +94,7 @@ import { roleRoutes } from "./routes/app/roles";
 import { routineRoutes } from "./routes/app/routines";
 import { sandboxRoutes } from "./routes/app/sandboxes";
 import { secretRoutes } from "./routes/app/secrets";
+import { shownAppRoutes } from "./routes/app/shown-apps";
 import { skillRoutes } from "./routes/app/skills";
 import { storageRoutes } from "./routes/app/storage";
 import { supportChatRoutes } from "./routes/app/support-chat";
@@ -344,6 +345,8 @@ export function createApp(options: AppOptions) {
     api.route("/app", meetingRoutes(deps));
     api.route("/app", meetingGoogleRoutes(deps));
     api.route("/app", surfaceRoutes(deps));
+    // The door to an agent's app (ADR 0344).
+    api.route("/app", shownAppRoutes(deps));
     api.route("/app", viewRoutes(deps));
     api.route("/app", webhookAdminRoutes(deps));
     // Integration apps (ADR 0251): Settings › Integrations, and their own public API.

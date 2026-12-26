@@ -68,6 +68,18 @@ export function isUnderContentHost(config: Hosts, req: Request): boolean {
   return isUnderDomain(nameOf(asked), nameOf(content)) && !isAppHost(config, req);
 }
 
+/**
+ * The part of a request's name before the content origin's (`open`, an app's name), or null when it came to no name
+ * under it (`isUnderContentHost`).
+ */
+export function nameUnderContentHost(config: Hosts, req: Request): string | null {
+  const origin = contentOrigin(config);
+  if (!origin || !isUnderContentHost(config, req)) return null;
+  const content = new URL(origin);
+  const asked = askedUrl(req, content.protocol);
+  return asked && nameOf(asked).slice(0, -nameOf(content).length - 1);
+}
+
 /** The site a name belongs to; a name that is itself on the public suffix list is a site of its own. Null: no public one. */
 const siteOf = (host: string) => siteDomain(host) ?? (siteDomain(`x.${host}`) ? host : null);
 

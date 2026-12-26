@@ -51,6 +51,7 @@ import { createHumanCheck } from "../src/http/human-check";
 import { createLogger } from "../src/logger";
 import { createLiveSockets } from "../src/realtime/live";
 import { createMachineSockets } from "../src/realtime/machines";
+import { createAppNames } from "../src/realtime/shown-apps";
 import { createStreamSockets } from "../src/realtime/streams";
 import { createRealtime, type SocketData } from "../src/realtime/ws";
 import type { AppDeps } from "../src/routes/app/context";
@@ -148,6 +149,8 @@ export async function createTestServer(
     readsAtOnce?: number;
     /** Product analytics' collector (`ANALYTICS_API_URL` in `env`): a fake fetch; absent = every call fails. */
     analyticsFetch?: typeof fetch;
+    /** How often visitors of agents' apps are looked at again (`createAppNames`). */
+    appLookMs?: number;
     /** The voice service for calls (ADR 0298), as `createFakeVoiceService`; absent = no calls. */
     voice?: VoiceService;
   } = {},
@@ -297,6 +300,15 @@ export async function createTestServer(
     artifacts: engine.artifacts,
     log,
   });
+  const appNames = createAppNames({
+    db,
+    config,
+    adapters,
+    road: engine.appRoad,
+    apps: engine.shownApps,
+    log,
+    lookMs: options.appLookMs,
+  });
   const realtime = createRealtime({
     db,
     auth,
@@ -307,6 +319,7 @@ export async function createTestServer(
     browserLive: engine.browserLive,
     streams: createStreamSockets({ db, auth, config, broker: engine.streams }),
     live,
+    appNames,
     overloaded: options.overloaded,
     // Read at each frame, so a test can spy on it.
     onTyping: (where) => engine.warmWhileTyping(where),
@@ -317,6 +330,7 @@ export async function createTestServer(
     close: async () => {
       await engine.machineHub.stop();
       engine.streams.stop();
+      appNames.stop();
       engine.shownApps.stop();
       engine.appRoad.stop();
       live.stop();
