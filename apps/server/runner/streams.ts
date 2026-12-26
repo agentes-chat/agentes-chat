@@ -202,7 +202,7 @@ export function openDataSocket(opts: {
   });
 }
 
-type StreamKind = "desktop" | "terminal" | "browserView" | "phone" | "egress";
+type StreamKind = "desktop" | "terminal" | "browserView" | "phone" | "egress" | "app";
 
 /**
  * The data sockets of one connection to the server (its URL and the
@@ -225,8 +225,8 @@ export class DataSockets {
   ): Promise<DataSocket> {
     const { relayed, ...dial } = this.opts;
     // Phones are only reached by single-user runners, which count nothing; a lent connection's bytes are counted by
-    // whoever lends it and, on the workspace's computer, by its network guard.
-    const bytes = kind === "phone" || kind === "egress" ? undefined : relayed?.[kind];
+    // whoever lends it and, on the workspace's computer, by its network guard. An app's aren't in what that guard reads.
+    const bytes = kind === "phone" || kind === "egress" || kind === "app" ? undefined : relayed?.[kind];
     const turn = this.turn;
     let socket: DataSocket | null = null;
     socket = await openDataSocket({
@@ -254,9 +254,12 @@ export class DataSockets {
     return socket;
   }
 
-  /** Someone sees or uses something here through one of them: any but a lent connection's, which a loan never lacks. */
+  /**
+   * Someone sees or uses something here through one of them: any but a lent connection's, which a loan never lacks, and
+   * an app's, whose page keeps connections open with nobody at it.
+   */
   watched(): boolean {
-    return [...this.open.values()].some((kind) => kind !== "egress");
+    return [...this.open.values()].some((kind) => kind !== "egress" && kind !== "app");
   }
 
   closeAll() {

@@ -115,6 +115,9 @@ test("only the agent's own programs, only living ones, and only what a hold can 
   expect(await start({ pid: 10 })).toBe("not_allowed");
   expect(await start({ pid: 11 })).toBe("not_allowed");
   expect(await start({ pid: 999 })).toBe("not_found");
+  // An app people open starts again when it is opened: a hold would only keep the computer in use for it.
+  t.procs.set(12, { uid: 20001, cgroup: `${SLICE}/agents-20001-app.slice/agentes-app-x.scope`, started: "1" });
+  expect(await start({ pid: 12 })).toBe("not_allowed");
   expect(await start({})).toBe("bad_request");
   expect(await start({ until: "2026-11-12T11:00:00Z" })).toBe("bad_request");
   // A browser's hold must end (a Chrome held forever would never restart on a newer version).

@@ -67,7 +67,6 @@ export async function serveBrowser(socket: string, open: (installing: () => void
         (err: unknown) => end(conn, `error ${toMachineError(err).code}`),
       );
   };
-  rmSync(socket, { force: true });
   const server = createServer((conn) => {
     let heard = "";
     const late = setTimeout(() => conn.destroy(), ASK_MS);
@@ -89,6 +88,13 @@ export async function serveBrowser(socket: string, open: (installing: () => void
     conn.on("data", listen);
   });
   server.maxConnections = CONNECTIONS_MAX;
+  await listenForGroup(server, socket);
+  return server;
+}
+
+/** Listens on `socket`, which takes its folder's group (the agent's, in system mode): only that group may write to it. */
+export async function listenForGroup(server: Server, socket: string) {
+  rmSync(socket, { force: true });
   const events = server as unknown as EventEmitter;
   await new Promise<void>((resolve, reject) => {
     events.once("error", reject);
@@ -106,10 +112,9 @@ export async function serveBrowser(socket: string, open: (installing: () => void
     closeBrowser(server, socket);
     throw err;
   }
-  return server;
 }
 
-/** Closes a Browser socket and removes its file. */
+/** Closes such a socket and removes its file. */
 export function closeBrowser(server: Server, socket: string) {
   server.close();
   rmSync(socket, { force: true });

@@ -179,3 +179,8 @@ off until somebody wrote to it.
   (`exited`): starting that again could go on forever.
 - After three restarts within a day the agent is no longer woken: a computer that keeps restarting, maybe because of
   that very program, would wake it each time. Its next turn lists the hold with its command, as every ended hold.
+
+## Addendum (2026-12-26): an app people open takes no hold
+
+The runner refuses a hold on a program of an app (ADR 0342, told by its slice). A hold counts as use of the computer for
+as long as the program lives, and an app needs none: opening it starts it again.

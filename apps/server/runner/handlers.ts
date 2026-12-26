@@ -186,7 +186,8 @@ export const PAST_FLOOR_NOTE = "This computer is short of memory, so this may be
  * Never refused for room nor at the ceiling: a brain turn holds its request for the whole turn, so a computer
  * full of agents' work would otherwise keep people from watching or taking control, a person in control from
  * being screened (`desktop.text`), or a person from seeing and closing a code session's terminals (`terminal.list`,
- * `terminal.end`). Each is short, and the streams are capped per agent on both sides.
+ * `terminal.end`), or from opening an app or stopping it (`app.*`). Each is short, and the streams are capped per
+ * agent on both sides. `app.dial` isn't counted either: one page opens many at once, under limits of its own (`APP_SHARE`).
  */
 const PEOPLE_OPS: ReadonlySet<string> = new Set([
   "stream.open",
@@ -196,6 +197,9 @@ const PEOPLE_OPS: ReadonlySet<string> = new Set([
   "desktop.session.status",
   "desktop.session.stop",
   "desktop.text",
+  "app.start",
+  "app.dial",
+  "app.stop",
 ]);
 export const MAX_LIST_ENTRIES = 5000;
 
@@ -239,6 +243,8 @@ export const NEW_WORK_OPS: ReadonlySet<string> = new Set([
   "phone.screenshot",
   "phone.logs",
   "egress.dial",
+  "app.start",
+  "app.dial",
 ]);
 
 /**
@@ -355,6 +361,10 @@ export const OP_ROUTES: Readonly<Record<MachineOp, "machine" | "agent">> = {
   "report.collect": "machine",
   // Root's: its data socket needs the machine token, and the connection is the computer's, not an agent's.
   "egress.dial": "machine",
+  // Root makes the app's scope and dials the data socket; it has the agent's worker start the app and connect to it.
+  "app.start": "machine",
+  "app.dial": "machine",
+  "app.stop": "machine",
   // Root's: its loopback proxy is the computer's, and root hands its agents the proxy settings.
   "egress.proxy": "machine",
   // Root's: the proxy's user and password stay in root's memory, and root hands its agents the loopback address.
@@ -528,6 +538,24 @@ export interface HandlerContext {
   reportParts?: () => MachineReplies["report.collect"];
   /** `EGRESS_SHARE_PROTOCOL`: this computer's internet lent to its workspace's own computer (ADR 0237). */
   egressShare?: EgressShare;
+  /**
+   * `APPS_PROTOCOL` (system mode under systemd): the agents' apps, root's side or, in a worker, its agent's
+   * (`app-share.ts`); without it `app.*` is `unsupported`.
+   */
+  agentApps?: {
+    start(
+      agent: AgentScope,
+      req: Extract<MachineRequest, { op: "app.start" }>,
+      scope: RequestScope,
+    ): Promise<MachineReplies["app.start"]>;
+    dial(
+      agent: AgentScope,
+      req: Extract<MachineRequest, { op: "app.dial" }>,
+      scope: RequestScope,
+    ): Promise<MachineReplies["app.dial"]>;
+    /** Root's alone: a worker is never asked. */
+    stop?(agent: AgentScope, req: Extract<MachineRequest, { op: "app.stop" }>): Promise<MachineReplies["app.stop"]>;
+  };
   /** `EGRESS_PROXY_PROTOCOL`: this computer borrows a person's internet now, or no longer (ADR 0237). */
   egressProxy?: (on: boolean) => Promise<boolean>;
   /** `CUSTOM_PROXY_PROTOCOL`: the proxy the workspace chose for its agents now, or none (ADR 0262). */
@@ -906,6 +934,10 @@ const workStream = (req: MachineRequest) =>
 export const KEEP_UNSUPPORTED =
   "This computer can't keep programs running for agents: that needs Linux with systemd, each agent as its own user.";
 
+/** Where an agent's app has no scope of its own to run in. */
+export const APPS_UNSUPPORTED =
+  "This computer can't run apps for people to open: that needs Linux with systemd, each agent as its own user.";
+
 /**
  * Runs one request; throws RunnerError (or fs errors) on failure. An error's text leaves redacted like an answer
  * (ADR 0144): a page's error can quote what was just typed.
@@ -1051,6 +1083,18 @@ async function routeRequest(ctx: HandlerContext, req: MachineRequest, scope: Req
     const { egressShare, streams } = ctx;
     if (!egressShare || !streams) throw new RunnerError("bad_request", "This runner lends no connection");
     return egressShare.dial(req, (streamId) => streams.dial(streamId, "egress", scope.signal));
+  }
+  if (req.op === "app.start" || req.op === "app.dial" || req.op === "app.stop") {
+    const { agentApps } = ctx;
+    if (!agentApps) throw new RunnerError("unsupported", APPS_UNSUPPORTED);
+    if (!req.agent) throw new RunnerError("bad_request", "An app belongs to an agent");
+    if (req.op === "app.dial") return agentApps.dial(req.agent, req, scope);
+    if (req.op === "app.start") {
+      requireTool(ctx, "commands");
+      return agentApps.start(req.agent, req, scope);
+    }
+    if (!agentApps.stop) throw new RunnerError("unsupported", APPS_UNSUPPORTED);
+    return agentApps.stop(req.agent, req);
   }
   if (req.op === "proxy.set") {
     if (!ctx.chooseProxy) throw new RunnerError("bad_request", "This runner takes no proxy");
@@ -2236,6 +2280,9 @@ function describeOp(req: MachineRequest): string {
       return `browser.input ${Array.isArray(req.events) ? req.events.length : 0} events`;
     case "browser.view.open":
       return "browser.view.open";
+    case "app.start":
+    case "app.stop":
+      return `${req.op} ${String(req.app ?? "").slice(0, 64)}`;
     case "stream.open":
       return req.kind === "terminal"
         ? `stream.open terminal ${String(req.cols)}×${String(req.rows)}`
@@ -2480,6 +2527,8 @@ export class RequestRunner {
   private closed = false;
   /** Brain turns running now. */
   private turns = 0;
+  /** `app.dial`s in `inflight`. */
+  private dials = 0;
   /** The CLIs admitted over the last `TURN_SETTLE_MS`: when, and what each will take. */
   private admitted: { at: number; bytes: number }[] = [];
   /** When a person's turn was last admitted, by the floor or the slot (a live call's isn't counted, `reserve`). */
@@ -2686,7 +2735,7 @@ export class RequestRunner {
     if (req.op === "exec" && (req.reattach || this.commands?.started(req.hold ?? ""))) {
       return this.takeOver(id, req.op, this.commands, req.hold ?? "", req.reattach === "stop");
     }
-    if (this.inflight.size >= MAX_IN_FLIGHT && !PEOPLE_OPS.has(req.op)) {
+    if (this.inflight.size - this.dials >= MAX_IN_FLIGHT && !PEOPLE_OPS.has(req.op)) {
       this.reply(id, { ok: false, error: { code: "internal", message: "busy" } });
       return Promise.resolve();
     }
@@ -2849,6 +2898,8 @@ export class RequestRunner {
     const spoken = req.op === "brain.turn" && req.voice !== undefined;
     const counted = turn && !spoken;
     if (counted) this.turns++;
+    const dial = req.op === "app.dial";
+    if (dial) this.dials++;
     if (req.op === "brain.turn") this.waiting.delete(req.runId);
     this.inflight.set(id, controller);
     const keep = (by: HeldTurns, key: string, session: string) => ({
@@ -2888,7 +2939,9 @@ export class RequestRunner {
       req.op === "desktop.capture" ||
       req.op === "desktop.text";
     const startedAt = Date.now();
-    if (!timed && !spoken) this.log(describeRequest(req));
+    // One per connection of whoever has the app open: no line each.
+    const quiet = spoken || dial;
+    if (!timed && !quiet) this.log(describeRequest(req));
     if (!spoken) this.observe(() => this.observer?.started(id, req));
     const emit = (frame: RunnerFrame) => (held ? held.emit(frame) : this.emitFrame(frame));
     let firstEventAt: number | undefined;
@@ -2952,6 +3005,7 @@ export class RequestRunner {
         this.inflight.delete(id);
         this.keptHere.delete(id);
         if (counted) this.turns--;
+        if (dial) this.dials--;
         endCallWork?.();
         if (this.reserved === id) this.reserved = null;
         if (this.pastFloorTurn === id) this.pastFloorTurn = null;
