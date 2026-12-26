@@ -1377,6 +1377,7 @@
       "workspaceApps.package.version"
     ],
     "de": [
+      "workspaceApps.accounts.optional",
       "settings.workspaceApps.sandbox",
       "connectors.store.apps",
       "call.page.chat",

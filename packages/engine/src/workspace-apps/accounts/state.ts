@@ -108,6 +108,12 @@ export async function mendAccount(tx: Executor, app: AppRef, { id }: { id: strin
   await enqueueAppChanged(tx, app, { state: true });
 }
 
+/** Over a field and its account: the live Version says that it may stay empty. */
+const mayBeEmptySql = sql`exists (select 1 from workspace_apps a
+  join workspace_app_versions v on v.id = a.live_version_id
+  where a.id = ${accounts.appId}
+    and v.declaration #> array['accounts', ${accounts.account}, 'fields', ${fields.field}, 'optional'] = 'true'::jsonb)`;
+
 /** Marks every account whose field points at what it may not use any more. `which`: over the fields; none is all there are. */
 export async function settlePointers(tx: Executor, which?: SQL): Promise<void> {
   const why = pointerBreakSql();
@@ -116,7 +122,14 @@ export async function settlePointers(tx: Executor, which?: SQL): Promise<void> {
     .from(fields)
     .innerJoin(accounts, eq(accounts.id, fields.accountId))
     .leftJoin(vaultItems, eq(vaultItems.id, fields.vaultItemId))
-    .where(and(isNotNull(fields.vaultPart), isNull(accounts.broken), sql`(${why}) is not null`, which))
+    .where(
+      and(
+        isNotNull(fields.vaultPart),
+        isNull(accounts.broken),
+        sql`(${why}) is not null and not ((${why}) = 'vault_empty' and ${mayBeEmptySql})`,
+        which,
+      ),
+    )
     .orderBy(accounts.id);
   for (const { why, appId, orgId, ...account } of lost)
     await breakAccount(tx, { id: appId, orgId }, account, why as AccountBreak);

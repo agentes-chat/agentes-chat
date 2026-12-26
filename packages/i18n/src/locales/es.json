@@ -7452,8 +7452,8 @@
           "waits": "Al llegar al límite, espera a que la cuenta se renueve.",
           "now": "Mientras tanto, sigue con {{account}}.",
           "waitsNow": "Espera a que la cuenta se renueve.",
-          "ownFirst": "Usar primero la cuenta de este ordenador",
-          "otherMaker": "{{account}} ({{maker}})"
+          "otherMaker": "{{account}} ({{maker}})",
+          "ownFirst": "Usar primero la cuenta de este ordenador"
         },
         "pinned": "Solo esta cuenta",
         "pinnedHint": "Al llegar a un límite, espera a que esta cuenta se renueve en vez de pasar a la siguiente.",
@@ -12947,13 +12947,13 @@
       "title": "Orden de uso",
       "sub": "Al llegar al límite, los agentes pasan a la siguiente cuenta.",
       "group": "{{maker}} · {{computer}}",
+      "allMakers": "Todos los proveedores",
+      "allMakersHint": "Al llegar a un límite, los agentes siguen con la siguiente cuenta que tenga margen, sea del proveedor que sea, y vuelven a la primera cuando se renueva. Nunca pasan de una cuenta de Gemini a otra, porque Google no lo permite.",
       "signedOut": "Sesión cerrada · se omite",
       "held": "En espera · se omite",
       "oneAgents": "Solo la usa un agente · se omite",
       "fallback": "Seguir con la clave de API cuando todos los planes lleguen al límite",
-      "fallbackHint": "Apagado: los agentes esperan a que se renueve el primer plan. Encendido: siguen con la clave de API del espacio de trabajo, que se paga por uso. Una misión nunca.",
-      "allMakers": "Todos los proveedores",
-      "allMakersHint": "Al llegar a un límite, los agentes siguen con la siguiente cuenta que tenga margen, sea del proveedor que sea, y vuelven a la primera cuando se renueva. Nunca pasan de una cuenta de Gemini a otra, porque Google no lo permite."
+      "fallbackHint": "Apagado: los agentes esperan a que se renueve el primer plan. Encendido: siguen con la clave de API del espacio de trabajo, que se paga por uso. Una misión nunca."
     },
     "credits": {
       "label": "Usar créditos de ChatGPT tras el límite",
@@ -29688,6 +29688,8 @@
       "typeIt": "Escribirlo",
       "readable": "La app puede leer esto",
       "readableHint": "El código de la app recibe este valor y puede mostrarlo o enviarlo. Los demás nunca los recibe.",
+      "optional": "opcional",
+      "clear": "Dejar vacío",
       "signs": "La app llama y firma con este certificado, y nunca recibe su clave.",
       "filePassword": "Contraseña del archivo, si tiene",
       "issuedBy": "Emitido por {{name}}",

@@ -11,6 +11,7 @@ import {
   APP_ACCOUNTS_SILENT,
   APP_ACCOUNTS_TOLD_MS,
   APP_ACCOUNTS_TRIED_AT_ONCE,
+  mayStayEmpty,
 } from "@agenteschat/adapters";
 import {
   ConflictError,
@@ -23,6 +24,7 @@ import {
 import { enqueueAppChanged } from "../database/changes";
 import type { AppRef } from "../database/records";
 import { reachChanged } from "../requests";
+import { type DeclaredAccount, fieldsOf } from "./approved";
 import {
   type AccountAsking,
   type AccountCheckFailed,
@@ -68,15 +70,15 @@ const fileKey = (name: string) => name.normalize("NFC").trim().toLowerCase();
 /** What a row gives each field, or why it can't be tried. */
 function givenOf(
   { fields, passwords }: SeveralRow,
-  kinds: ReadonlyMap<string, string>,
+  declared: DeclaredAccount,
   files: ReadonlyMap<string, Uint8Array>,
 ): Record<string, AccountFieldGiven> {
   return Object.fromEntries(
-    [...kinds].map(([field, kind]): [string, AccountFieldGiven] => {
+    fieldsOf(declared).map(([field, one]): [string, AccountFieldGiven] => {
       const cell = fields[field] ?? "";
-      if (!cell.trim())
+      if (!cell.trim() && !mayStayEmpty(one))
         throw new ValidationError("Every field needs a value", "workspace_app.account_field_missing", { field });
-      if (kind !== "certificate") return [field, { value: cell }];
+      if (one.field !== "certificate") return [field, { value: cell }];
       const file = files.get(fileKey(cell));
       // The cell isn't said: where columns were mixed up, it is somebody's password.
       if (!file)
@@ -127,7 +129,6 @@ export async function beginSeveral(
     throw new TooManyError("The server is adding other accounts", "workspace_app.accounts_busy");
   going.add(orgId);
   const app = { id: reader.app.id, orgId };
-  const kinds = new Map(declared.order.map((name) => [name, declared.fields[name]?.field ?? "secret"]));
   return {
     connect({ csv, certificates }, { signal } = {}) {
       const rows = readSeveral(csv, declared);
@@ -139,7 +140,7 @@ export async function beginSeveral(
           });
         files.set(fileKey(name), content);
       }
-      return through(deps, { ...asking, app: app.id }, app, account, { rows, files, kinds }, signal);
+      return through(deps, { ...asking, app: app.id }, app, account, { rows, files, declared }, signal);
     },
     end: () => void going.delete(orgId),
   };
@@ -150,7 +151,7 @@ async function* through(
   asking: AccountAsking,
   app: AppRef,
   account: string,
-  { rows, files, kinds }: { rows: SeveralRow[]; files: Map<string, Uint8Array>; kinds: Map<string, string> },
+  { rows, files, declared }: { rows: SeveralRow[]; files: Map<string, Uint8Array>; declared: DeclaredAccount },
   ended: AbortSignal | undefined,
 ): AsyncGenerator<SeveralLine, void, void> {
   const over = new AbortController();
@@ -175,7 +176,7 @@ async function* through(
           rows: same.length > ROWS_NAMED ? `${same.slice(0, ROWS_NAMED).join(", ")}…` : same.join(", "),
         });
       if (one.isWide) throw new ValidationError("It has a cell too many", "workspace_app.accounts_row_wide");
-      return { key: one.key, over: null, fields: givenOf(one, kinds, files) };
+      return { key: one.key, over: null, fields: givenOf(one, declared, files) };
     } catch (error) {
       await toConnect(deps.db, asking, account, null, { key: one.key });
       throw error;
@@ -202,7 +203,7 @@ async function* through(
   let isUntold = false;
   const names = new Set(
     rows.flatMap(({ fields }) =>
-      [...kinds].flatMap(([name, kind]) => (kind === "certificate" ? fileKey(fields[name] ?? "") : [])),
+      fieldsOf(declared).flatMap(([name, { field }]) => (field === "certificate" ? fileKey(fields[name] ?? "") : [])),
     ),
   );
   yield { kind: "read", total: rows.length, unnamed: [...files.keys()].filter((name) => !names.has(name)).length };

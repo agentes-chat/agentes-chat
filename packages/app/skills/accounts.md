@@ -13,7 +13,7 @@ export default defineApp({
       hosts: ["api.shop.example.com"],
       auth: secrets({
         user: plain({ label: "User" }),
-        password: secret({ label: "Password" }),
+        password: secret({ label: "Password", help: "The shop's API password, under Settings, API access." }),
       }),
       check: async (ctx) => {
         const { user, password } = await ctx.accounts.shop.get();
@@ -42,6 +42,14 @@ they connect it: on your reply's card, on the app's "Manage" page or in the app 
   signature (HMAC). The person reads on the request that the app's code can read it, and it can't come from the Vault.
 - `label` is what the person reads beside the field, in the app's language. Say what the service calls it, so they find
   it there. An account of one key still needs a label that says which key.
+- `help` is a line under the field, for what the label can't say: where in the service the value is found, or what to make
+  up. At most 200 characters, in the app's language, shown as plain text: an address in it is no link. Leave it out where
+  the label is enough.
+- `optional: true`, on a `secret()` or a `plain()`, lets a person leave the field empty. The code then reads `undefined`,
+  and the types say so: ask before you use it. Its stand-in in a request is refused with `not_bound`, which names the
+  field, so an empty one is never sent. At least one field of an account has to be required, a webhook's signature can't
+  rest on an optional one, and a certificate is never optional: declare a second account for it. A later Version that
+  makes a field required asks people for it again where they left it empty.
 - `check` says who it is connected as, and is how a person learns that they typed it wrong. Always write one, with the
   smallest request that reads who is signed in. Throw what the service said in words a person can act on. It has a
   minute, it runs before anything is kept, and it runs again each time the account is connected. It must change nothing.

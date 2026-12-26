@@ -185,7 +185,8 @@ class Walk {
       says("an object");
       for (const prop of await this.checker.getPropertiesOfType(type)) {
         const of = await this.checker.getTypeOfSymbol(prop);
-        if (of) await this.member(`${at}.${prop.name}`, of, way, prop);
+        // The checker numbers a well-known symbol, `__@asyncIterator@475`, and the number moves with any new type.
+        if (of) await this.member(`${at}.${prop.name.replace(/^(__@\w+)@\d+$/, "$1")}`, of, way, prop);
       }
       return;
     }

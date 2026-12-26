@@ -75,8 +75,8 @@ has "Apps" for what is connected, the catalog is the "app store", and the sideba
 ### 1. One language per app
 
 - In the first version an app's own words are written in one language and shown as written everywhere the product
-  shows them: its name and description, a tool's title, a Need's label, an account field's label, the labels on an
-  approval card, a notification's title, its posts and its error messages.
+  shows them: its name and description, a tool's title, a Need's label, an account field's label and help, the labels on
+  an approval card, a notification's title, its posts and its error messages.
 - An app's tool titles are never rewritten in the reader's language by the workspace's model, as a Connector's tool
   names are (`packages/engine/src/tool-label-words.ts`).
 - There are no translation catalogs. The platform gives an app no way to carry one string in several languages.

@@ -155,6 +155,9 @@ const FAR = [
   "sign-in.example.com:8443",
   "files.example.com",
 ];
+/** As long as the build lets one be. */
+const LONG_HELP =
+  "On https://accounting.example.com/regions/south/settings/developers/tokens?tab=reading, under Developers. Whoever looks after the bank's portal makes one for you in a minute, and it lasts until the end of the year.";
 const worst = fakeAppAccount(SERVICE, {
   ...kept({
     state: "needs_reconnect",
@@ -171,12 +174,14 @@ const worst = fakeAppAccount(SERVICE, {
         kind: "plain",
         readable: true,
         kept: KEPT,
+        help: LONG_HELP,
+        optional: true,
       }),
       fakeAccountField("password", {
         label: "The password of the user that only reads, as the bank's manager sent it by post",
         kept: { item: null, vault: true, by: { id: "u-1", name: "Maria Fernanda Albuquerque de Vasconcelos e Silva" } },
       }),
-      fakeAccountField("k", { label: "K", readable: true }),
+      fakeAccountField("k", { label: "K", readable: true, help: LONG_HELP }),
     ],
   },
 });
@@ -198,6 +203,36 @@ export const WorstCase = at([worst, ...Array.from({ length: 24 }, (_, n) => fake
 
 /** The dialog as it opens: where the secrets go, and which field the app's code reads. */
 export const Connecting = at([fakeAppAccount("shop")], { play: opens });
+const number = (held: WorkspaceAppAccount["state"]) => {
+  const has = held === "connected" ? KEPT : null;
+  return fakeAppAccount("number", {
+    ...(has ? kept() : {}),
+    form: {
+      over: has ? "c-1" : null,
+      fields: [
+        fakeAccountField("number_id", {
+          ...{ label: "Phone number ID", kind: "plain", readable: true, takes: "username", kept: has },
+          help: "On API Setup, under the number. It isn't the phone number.",
+        }),
+        fakeAccountField("token", { label: "Access token", help: "Of a system user, under Settings.", kept: has }),
+        fakeAccountField("pin", {
+          ...{ label: "Six-digit PIN", optional: true },
+          help: "Only for a number that isn't registered yet: six digits you choose.",
+        }),
+      ],
+    },
+  });
+};
+/** Where each value is found, and one that may stay empty. */
+export const ConnectingWithHelp = at([number("not_connected")], { play: opens });
+/** Connected without the one that may stay empty, which is opened to be filled in after all. */
+export const LeftEmpty = at([number("connected")], {
+  play: async () => {
+    await opens();
+    await press('[role="dialog"] .ac-setrow .ac-btn', -1);
+    await found('[role="dialog"] .ac-setrow input');
+  },
+});
 /** With Vault items that fit: one for every field, or one for each. */
 export const ConnectingFromTheVault = at([fakeAppAccount("shop")], {
   items: ITEMS,

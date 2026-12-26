@@ -30473,6 +30473,8 @@ export const ptBR = {
       typeIt: "Digitar",
       readable: "O app pode ler isto",
       readableHint: "O código do app recebe este valor, e pode mostrar ou enviar. Os outros ele nunca recebe.",
+      optional: "opcional",
+      clear: "Deixar vazio",
       signs: "O app chama e assina com este certificado, e nunca recebe a chave dele.",
       filePassword: "Senha do arquivo, se ele tiver",
       issuedBy: "Emitido por {{name}}",

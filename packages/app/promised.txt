@@ -580,6 +580,8 @@ Caller: an object
 CertificateField.field is always there
 CertificateField.field is never null
 CertificateField.field: "certificate"
+CertificateField.help is never null
+CertificateField.help: string
 CertificateField.label is never null
 CertificateField.label: string
 CertificateField: an object
@@ -1107,12 +1109,12 @@ FileRef.width is never null
 FileRef.width may be left out
 FileRef.width: number
 FileRef: an object
-FileStream.__@asyncIterator@475 is always there
-FileStream.__@asyncIterator@475 is never null
-FileStream.__@asyncIterator@475(): ReadableStreamAsyncIterator<Uint8Array<ArrayBufferLike>>
-FileStream.__@asyncIterator@475(0) may be left out
-FileStream.__@asyncIterator@475(0): ReadableStreamIteratorOptions
-FileStream.__@asyncIterator@475: a function
+FileStream.__@asyncIterator is always there
+FileStream.__@asyncIterator is never null
+FileStream.__@asyncIterator(): ReadableStreamAsyncIterator<Uint8Array<ArrayBufferLike>>
+FileStream.__@asyncIterator(0) may be left out
+FileStream.__@asyncIterator(0): ReadableStreamIteratorOptions
+FileStream.__@asyncIterator: a function
 FileStream.bytes is always there
 FileStream.bytes is never null
 FileStream.bytes(): Promise<Uint8Array<ArrayBuffer>>
@@ -1901,8 +1903,14 @@ PlaceFile: an object
 PlainField.field is always there
 PlainField.field is never null
 PlainField.field: "plain"
+PlainField.help is never null
+PlainField.help: string
 PlainField.label is never null
 PlainField.label: string
+PlainField.optional is always there
+PlainField.optional is never null
+PlainField.optional: O
+PlainField.optional: any boolean
 PlainField: an object
 PlatformError.cause: unknown
 PlatformError.code is always there
@@ -1953,8 +1961,14 @@ Schedule: { every: Duration; } & { schedule: true; handler(ctx: Ctx, firing: Fir
 SecretField.field is always there
 SecretField.field is never null
 SecretField.field: "secret"
+SecretField.help is never null
+SecretField.help: string
 SecretField.label is never null
 SecretField.label: string
+SecretField.optional is always there
+SecretField.optional is never null
+SecretField.optional: O
+SecretField.optional: any boolean
 SecretField.readable is always there
 SecretField.readable is never null
 SecretField.readable: R
@@ -2768,6 +2782,8 @@ Workspace: an object
 account(): Account
 account(0): AccountOptions
 certificate(): CertificateField
+certificate(0).help may be left out
+certificate(0).help: string
 certificate(0).label may be left out
 certificate(0).label: string
 certificate(0): an object
@@ -2815,8 +2831,13 @@ none(): Signature
 oauth2(): Auth
 oauth2(0): SignIn
 plain(): PlainField
+plain(0).help may be left out
+plain(0).help: string
 plain(0).label may be left out
 plain(0).label: string
+plain(0).optional may be left out
+plain(0).optional: O
+plain(0).optional: any boolean
 plain(0): an object
 publicWeb().publicWeb is always there
 publicWeb().publicWeb is never null
@@ -2842,8 +2863,13 @@ schedule(1)(1): Firing
 schedule(1): a function
 secret(): SecretField
 secret(0) may be left out
+secret(0).help may be left out
+secret(0).help: string
 secret(0).label may be left out
 secret(0).label: string
+secret(0).optional may be left out
+secret(0).optional: O
+secret(0).optional: any boolean
 secret(0).readable may be left out
 secret(0).readable: false
 secret(0).readable: true

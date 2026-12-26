@@ -50,7 +50,7 @@ const ACCOUNTS = `
 
 - **Phone number ID** and **WhatsApp Business Account ID**: both are on **API Setup**, under the number. Neither is the phone number itself.
 - **Access token**: the one of step 3.
-- **Six-digit PIN**: the number's PIN for two-step verification. If it has none, choose six digits. Keep them: Meta asks for them when the number moves.
+- **Six-digit PIN**: the number's PIN for two-step verification. If it has none, choose six digits. Keep them: Meta asks for them when the number moves. Leave it empty for a number that is registered already.
 `;
 const WEBHOOK = `
 1. Here, open this app's **Manage** page and its tab **Reach**. Under the webhooks press **whatsapp**, then **Show the address**, and copy it.

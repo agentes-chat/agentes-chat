@@ -7486,8 +7486,8 @@
           "waits": "Al limite, aspetta che l'account si azzeri.",
           "now": "Nel frattempo continua con {{account}}.",
           "waitsNow": "Aspetta che l'account si azzeri.",
-          "ownFirst": "Usa prima l'account di questo computer",
-          "otherMaker": "{{account}} ({{maker}})"
+          "otherMaker": "{{account}} ({{maker}})",
+          "ownFirst": "Usa prima l'account di questo computer"
         },
         "pinned": "Solo questo account",
         "pinnedHint": "Al limite, aspetta che questo account si azzeri invece di passare al successivo.",
@@ -13022,13 +13022,13 @@
       "title": "Ordine di utilizzo",
       "sub": "Al limite, gli agenti passano all'account successivo.",
       "group": "{{maker}} · {{computer}}",
+      "allMakers": "Tutti i fornitori",
+      "allMakersHint": "Al limite, gli agenti continuano con l'account successivo che ha margine, di qualunque fornitore, e tornano al primo quando si azzera. Non passano mai da un account Gemini a un altro, perché Google non lo consente.",
       "signedOut": "Sessione chiusa · saltato",
       "held": "Sospeso · saltato",
       "oneAgents": "Lo usa un solo agente · saltato",
       "fallback": "Continuare con la chiave API quando tutti i piani sono al limite",
-      "fallbackHint": "Spento: gli agenti aspettano il rinnovo del primo piano. Acceso: continuano con la chiave API dello spazio di lavoro, pagata a consumo. Mai per una missione.",
-      "allMakers": "Tutti i fornitori",
-      "allMakersHint": "Al limite, gli agenti continuano con l'account successivo che ha margine, di qualunque fornitore, e tornano al primo quando si azzera. Non passano mai da un account Gemini a un altro, perché Google non lo consente."
+      "fallbackHint": "Spento: gli agenti aspettano il rinnovo del primo piano. Acceso: continuano con la chiave API dello spazio di lavoro, pagata a consumo. Mai per una missione."
     },
     "credits": {
       "label": "Usa i crediti ChatGPT dopo il limite",
@@ -29857,6 +29857,8 @@
       "typeIt": "Scrivi",
       "readable": "L'app può leggerlo",
       "readableHint": "Il codice dell'app riceve questo valore e può mostrarlo o inviarlo. Gli altri non li riceve mai.",
+      "optional": "facoltativo",
+      "clear": "Lascia vuoto",
       "signs": "L'app chiama e firma con questo certificato, e non riceve mai la sua chiave.",
       "filePassword": "Password del file, se ne ha una",
       "issuedBy": "Emesso da {{name}}",

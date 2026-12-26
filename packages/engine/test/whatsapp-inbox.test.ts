@@ -4,7 +4,7 @@
  */
 import { beforeEach, describe, expect, setDefaultTimeout, test } from "bun:test";
 import { schema } from "@agenteschat/db";
-import { decideExecutions } from "../src/index";
+import { connectAppAccount, decideExecutions, listAppAccounts } from "../src/index";
 import type { WebhooksApp } from "./webhooks-app";
 import { eachWithInbox, MINUTE } from "./whatsapp-inbox-app";
 import { ACCOUNTS, type standInForMeta, VERIFY_TOKEN } from "./whatsapp-meta";
@@ -325,6 +325,19 @@ describe("setting the number up", () => {
     expect(meta.number).toMatchObject({ status: "CONNECTED", subscribed: true, pin: ACCOUNTS.number.pin.value });
     await hears(meta.message("Hello"));
     expect(await a.call("setup.state")).toMatchObject({ number: "+1 555-010-0000", on: true, heard: true });
+  });
+
+  test("one connected without its PIN is asked for it only where Meta still has to register it", async () => {
+    const number = (await listAppAccounts(a.f.db, a.asking)).find(({ account }) => account === "number");
+    await connectAppAccount(a.deps as never, a.asking, "number", {
+      over: number?.form?.over ?? null,
+      fields: { ...ACCOUNTS.number, pin: { value: "" } },
+    });
+    expect(await refusal("setup.turnOn", {})).toBe("no_pin");
+    expect(meta.asked.filter((one) => one.endsWith("/register"))).toEqual([]);
+    meta.number.status = "CONNECTED";
+    await a.call("setup.turnOn");
+    expect(await a.call("setup.state")).toMatchObject({ on: true });
   });
 
   test("what is of another number, or of a group, stays out", async () => {

@@ -6958,8 +6958,8 @@
           "waits": "达到限额时，等账号重置。",
           "now": "在此期间改用 {{account}} 继续。",
           "waitsNow": "等账号重置。",
-          "ownFirst": "先用此电脑的账号",
-          "otherMaker": "{{account}}（{{maker}}）"
+          "otherMaker": "{{account}}（{{maker}}）",
+          "ownFirst": "先用此电脑的账号"
         },
         "pinned": "仅此账号",
         "pinnedHint": "达到限额时，等这个账号重置，而不是改用下一个。",
@@ -12059,13 +12059,13 @@
       "title": "使用顺序",
       "sub": "达到上限时，智能体会换到下一个账号。",
       "group": "{{maker}} · {{computer}}",
+      "allMakers": "所有提供商",
+      "allMakersHint": "达到限额时，智能体会改用下一个还有余量的账号，不论是哪个提供商，第一个账号重置后再换回来。智能体绝不会从一个 Gemini 账号换到另一个，因为 Google 不允许。",
       "signedOut": "已退出登录 · 跳过",
       "held": "已暂停 · 跳过",
       "oneAgents": "仅一个智能体使用 · 跳过",
       "fallback": "所有套餐都达到上限时继续使用 API 密钥",
-      "fallbackHint": "关闭：智能体等待第一个套餐恢复。开启：它们继续使用工作区按用量付费的 API 密钥。任务从不继续。",
-      "allMakers": "所有提供商",
-      "allMakersHint": "达到限额时，智能体会改用下一个还有余量的账号，不论是哪个提供商，第一个账号重置后再换回来。智能体绝不会从一个 Gemini 账号换到另一个，因为 Google 不允许。"
+      "fallbackHint": "关闭：智能体等待第一个套餐恢复。开启：它们继续使用工作区按用量付费的 API 密钥。任务从不继续。"
     },
     "credits": {
       "label": "达到上限后使用 ChatGPT 额度",
@@ -28252,6 +28252,8 @@
       "typeIt": "手动输入",
       "readable": "应用可以读取此内容",
       "readableHint": "应用的代码会直接获得此值，并可以显示或发送它。其他值它永远不会获得。",
+      "optional": "可选",
+      "clear": "留空",
       "signs": "应用使用此证书发起调用和签名，但永远不会获得它的密钥。",
       "filePassword": "文件密码（如果有）",
       "issuedBy": "颁发者：{{name}}",

@@ -443,7 +443,21 @@ function CertificateBox({
       {inRow ? (
         choose
       ) : (
-        <Field label={softBreaks(label, "._")} example={t("workspaceApps.accounts.signs")} group>
+        <Field
+          label={softBreaks(label, "._")}
+          example={
+            <>
+              {field.help && (
+                <>
+                  {field.help}
+                  <br />
+                </>
+              )}
+              {t("workspaceApps.accounts.signs")}
+            </>
+          }
+          group
+        >
           {choose}
         </Field>
       )}
@@ -465,14 +479,26 @@ async function base64Of(file: File): Promise<string> {
   return btoa(bytes);
 }
 
+/** Its name, and that it may stay empty. */
+function FieldTitle({ field }: { field: AccountFieldInHand }) {
+  const { t } = useTranslation();
+  return (
+    <>
+      {softBreaks(fieldLabel(field), "._")}
+      {field.optional && <span className="wa-account__opt"> {t("workspaceApps.accounts.optional")}</span>}
+    </>
+  );
+}
+
 function NewField({ field, hand }: { field: AccountFieldInHand; hand: AccountForm }) {
   const { t } = useTranslation();
   const label = fieldLabel(field);
   if (field.kind === "certificate") return <CertificateBox field={field} hand={hand} label={label} />;
   return (
     <Field
-      label={softBreaks(label, "._")}
+      label={<FieldTitle field={field} />}
       hint={fieldHint(t, field)}
+      example={field.help}
       labelAside={field.readable && <span className="wa-account__reads">{t("workspaceApps.accounts.readable")}</span>}
     >
       <FieldBox field={field} hand={hand} />
@@ -483,7 +509,7 @@ function NewField({ field, hand }: { field: AccountFieldInHand; hand: AccountFor
 /** A field of an account filled in before: what it holds, and its box once it is to hold something else. */
 function FieldRow({ field, hand }: { field: AccountFieldInHand; hand: AccountForm }) {
   const { t, i18n } = useTranslation();
-  const { name, kind, kept, readable } = field;
+  const { name, kind, kept, readable, optional, help } = field;
   const label = fieldLabel(field);
   const isOpen = hand.open === name;
   const act = isOpen ? "keep" : "change";
@@ -497,11 +523,11 @@ function FieldRow({ field, hand }: { field: AccountFieldInHand; hand: AccountFor
     );
   return (
     <SettingRow
-      title={softBreaks(label, "._")}
+      title={<FieldTitle field={field} />}
       hint={fieldHint(t, field)}
       status={
         <>
-          {heldLines(t, i18n.language, field).map((line, at) => (
+          {[...heldLines(t, i18n.language, field), ...(isOpen && help ? [help] : [])].map((line, at) => (
             <Fragment key={line}>
               {at > 0 && <br />}
               {line}
@@ -517,6 +543,15 @@ function FieldRow({ field, hand }: { field: AccountFieldInHand; hand: AccountFor
       }
       under={isOpen ? box : undefined}
     >
+      {isOpen && kept && optional && (
+        <Button
+          size="sm"
+          aria-label={`${t("workspaceApps.accounts.clear")}: ${label}`}
+          onClick={() => hand.empty(name)}
+        >
+          {t("workspaceApps.accounts.clear")}
+        </Button>
+      )}
       {(!isOpen || kept) && (
         <Button
           size="sm"

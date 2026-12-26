@@ -107,6 +107,18 @@ describe("a file", () => {
     expect((await h.call("heard")).sort()).toEqual(["ada-key connected", "bob-key connected"]);
   });
 
+  test("may leave a cell empty, or its whole column out, where the account's field may stay empty", async () => {
+    const extra = 'branch: secret({ label: "Branch", optional: true }),';
+    expect(await h.submit({ "index.ts": portalApp({ extra }), ...PORTAL_TABLES }, 1)).toMatchObject({ live: true });
+    const connected = { kind: "connected", unchecked: false };
+    expect(await add(csvOf(`${HEAD},Branch`, `${row("ada")},North`, `${row("bob")}, `))).toMatchObject([
+      ...[{ total: 2 }, connected, connected, { stopped: null }],
+    ]);
+    expect(await add(csvOf(HEAD, row("cleo")))).toMatchObject([{ total: 1 }, connected, { stopped: null }]);
+    const held = await Promise.all(["ada", "bob", "cleo"].map((who) => h.call("holds", { key: `${who}-key` })));
+    expect(held.map(({ branch }) => branch !== undefined)).toEqual([true, false, false]);
+  });
+
   test("says no short value of a row either, and names only some of the rows that share a key", async () => {
     portal.answers((user, password) => new Response(`No ${user} with ${password}, 12345 left`, { status: 401 }));
     expect((await add(csvOf(HEAD, "k1,zoe,1234")))[1]).toMatchObject({

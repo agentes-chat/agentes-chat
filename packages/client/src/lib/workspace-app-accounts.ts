@@ -142,7 +142,9 @@ const certificateLines = (t: TFunction, locale: string, one: WorkspaceAppCertifi
 ];
 
 /** What a field holds, in words, a line each: what the person just gave it, or what it held already. */
-export function heldLines(t: TFunction, locale: string, { item, file, isChanged, kept }: AccountFieldInHand): string[] {
+export function heldLines(t: TFunction, locale: string, field: AccountFieldInHand): string[] {
+  const { item, file, isChanged, isEmptied, kept } = field;
+  if (isEmptied) return [t("workspaceApps.accounts.empty")];
   if (item) return [t("workspaceApps.accounts.fromVault", { title: item.title })];
   if (file) return [file];
   if (isChanged) return [t("workspaceApps.accounts.new")];
@@ -325,6 +327,7 @@ const holds = (item: WorkspaceAppAccountItem, takes: WorkspaceAppAccountField["t
 
 /** What a person gave a field in the dialog. Nothing: what it holds stays, if it holds something. */
 type Given =
+  /** Empty: what it holds goes, where it may stay empty. */
   | { value: string }
   | { item: WorkspaceAppAccountItem }
   /** A certificate's, in base64, and what opens it. */
@@ -345,6 +348,8 @@ export interface AccountFieldInHand extends WorkspaceAppAccountField {
   /** It holds, or was given, something. */
   isSet: boolean;
   isChanged: boolean;
+  /** What it holds is to go, with nothing in its place. */
+  isEmptied: boolean;
   /** The Vault items that can fill it. */
   items: WorkspaceAppAccountItem[];
 }
@@ -393,8 +398,8 @@ export function useAccountForm(t: TFunction, orgId: string, app: string, account
   const key = adds ? named.trim() : account.key;
   const [form, setForm] = useState(account.form);
   const [given, setGiven] = useState<Record<string, Given>>({});
-  // One that holds nothing yet waits for the person: it is open from the start.
-  const [open, setOpen] = useState(form?.fields.find(({ kept }) => kept === null)?.name ?? null);
+  // One that holds nothing yet waits for the person: it is open from the start. One that may stay empty doesn't.
+  const [open, setOpen] = useState(form?.fields.find(({ kept, optional }) => kept === null && !optional)?.name ?? null);
   const [done, setDone] = useState<AccountInHand | null>(null);
   const [failed, setFailed] = useState<{
     check: WorkspaceAppAccountConnected["check"];
@@ -413,13 +418,16 @@ export function useAccountForm(t: TFunction, orgId: string, app: string, account
     const file = own && "file" in own ? own.file : null;
     const value = !own || "item" in own ? "" : "file" in own ? own.password : own.value;
     // A file may have no password, and a password without its file is nothing yet.
-    const isChanged = item !== null || file !== null || (field.kind !== "certificate" && value.trim() !== "");
+    const isEmptied = own !== undefined && "value" in own && own.value === "" && field.kept !== null;
+    const isChanged =
+      isEmptied || item !== null || file !== null || (field.kind !== "certificate" && value.trim() !== "");
     return {
       ...field,
       value,
       item,
       file: file?.name ?? null,
       isChanged,
+      isEmptied,
       isSet: isChanged || field.kept !== null,
       items: items.filter((one) => holds(one, field.takes)),
     };
@@ -436,8 +444,10 @@ export function useAccountForm(t: TFunction, orgId: string, app: string, account
   const fillable = (["username", "secret"] as const).flatMap(
     (part) => fields.find(({ takes }) => takes === part) ?? [],
   );
-  const count = fields.filter(({ isSet }) => isSet).length + (adds && key ? 1 : 0);
-  const total = fields.length + (adds ? 1 : 0);
+  // Nobody waits for the ones that may stay empty.
+  const needed = fields.filter(({ optional }) => !optional);
+  const count = needed.filter(({ isSet }) => isSet).length + (adds && key ? 1 : 0);
+  const total = needed.length + (adds ? 1 : 0);
   const isChanged = fields.some((field) => field.isChanged) || (adds && key !== "");
   /** As the server has it by now. Undefined: it is gone, or it can't be read. */
   const readAgain = async (list?: WorkspaceAppAccount[]) => {
@@ -458,10 +468,14 @@ export function useAccountForm(t: TFunction, orgId: string, app: string, account
         ...(key === undefined ? {} : { key }),
         over: form.over,
         fields: Object.fromEntries(
-          fields.map(({ name, item, value, isChanged }) => {
+          fields.map(({ name, item, value, isSet, isChanged, optional }) => {
             const own = given[name];
             if (own && "file" in own && own.file) return [name, { file: own.file.content, password: own.password }];
-            return [name, item ? { item: item.id } : isChanged ? { value } : { keep: true as const }];
+            const isTyped = isChanged || (optional && !isSet);
+            return [
+              name,
+              item ? { item: item.id } : isTyped ? { value: isChanged ? value : "" } : { keep: true as const },
+            ];
           }),
         ),
         ...lendsOf(account, away),
@@ -526,6 +540,11 @@ export function useAccountForm(t: TFunction, orgId: string, app: string, account
     typePassword: (name: string, password: string) => {
       setFailed(null);
       setGiven((now) => ({ ...now, [name]: { file: fileOf(now[name]), password } }));
+    },
+    /** What it holds goes, and nothing takes its place. */
+    empty: (name: string) => {
+      give(name, { value: "" });
+      setOpen(null);
     },
     use: (name: string, item: WorkspaceAppAccountItem | null) => give(name, item && { item }),
     fill: (item: WorkspaceAppAccountItem) => {

@@ -550,7 +550,11 @@ function connectedNow(one: WorkspaceAppAccount, given: WorkspaceAppAccountConnec
     form: one.form && {
       ...one.form,
       over: crypto.randomUUID(),
-      fields: one.form.fields.map((field) => ({ ...field, kept: { item: null, vault: false, by: null } })),
+      fields: one.form.fields.map((field) => {
+        const now = given.fields?.[field.name];
+        const isEmpty = field.optional && now && "value" in now && now.value === "";
+        return { ...field, kept: isEmpty ? null : { item: null, vault: false, by: null } };
+      }),
     },
   };
 }

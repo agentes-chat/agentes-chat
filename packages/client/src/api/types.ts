@@ -1721,6 +1721,10 @@ export interface WorkspaceAppAccountField {
   name: string;
   /** In the app's own words. */
   label: string | null;
+  /** Where its value is found, in the app's own words. Absent, as `optional`, on a server from before it could. */
+  help?: string | null;
+  /** It may stay empty. */
+  optional?: boolean;
   /** `certificate`: a file with its password. */
   kind: "secret" | "plain" | "certificate";
   /** The app's code reads the value itself. */

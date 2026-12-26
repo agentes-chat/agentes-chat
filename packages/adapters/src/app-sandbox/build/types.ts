@@ -3,7 +3,7 @@
  * page may call. A `.ts` file and no `.d.ts`: the compiler checks no mistake in one of those, and takes it as `any`.
  */
 import { APP_TYPESCRIPT_BYTES } from "../../app-guards";
-import type { AppDeclaration } from "./declaration";
+import { type AppDeclaration, mayStayEmpty } from "./declaration";
 
 type Json = Record<string, unknown>;
 const isObject = (value: unknown): value is Json =>
@@ -165,7 +165,7 @@ export function appTypes(declaration: AppDeclaration): { code: string; page: str
     const values = Object.entries(fields).map(([name, field]) => {
       const readable = field.field === "plain" || (field.field === "secret" && field.readable);
       const type = field.field === "certificate" ? "app.CertificateHandle" : readable ? "string" : "app.StandIn";
-      return `${key(name)}: ${type}`;
+      return `${key(name)}: ${type}${mayStayEmpty(field) ? " | undefined" : ""}`;
     });
     const kind = scope === "person" ? "PersonAccount" : many ? "ManyAccounts" : "OneAccount";
     return `${kind}<{ ${values.join("; ")} }>`;

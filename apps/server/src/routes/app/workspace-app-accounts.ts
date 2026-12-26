@@ -168,6 +168,8 @@ const Account = z
           z.object({
             name: z.string(),
             label: z.string().nullable(),
+            help: z.string().nullable().openapi({ description: "Where its value is found, in the app's words" }),
+            optional: z.boolean().openapi({ description: "It may stay empty" }),
             kind: z
               .enum(["secret", "plain", "certificate"])
               .openapi({ description: "`certificate`: a file with its password, given together" }),
@@ -324,7 +326,7 @@ export function workspaceAppAccountsRoutes(deps: AppDeps) {
                     .optional()
                     .openapi({
                       description:
-                        "Every field by its name: a `value`, a Vault `item` whose value the server uses each time, a certificate's `file` with its `password`, neither of which is kept, or `keep` for what it holds",
+                        "Every field by its name: a `value`, a Vault `item` whose value the server uses each time, a certificate's `file` with its `password`, neither of which is kept, or `keep` for what it holds. An `optional` one with an empty `value` is left empty, and one that isn't here stays as it is",
                     }),
                   signedIn: z.uuid().optional().openapi({
                     description: "In place of `fields`: a sign-in at the service that waits (`waits`), once more",

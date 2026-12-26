@@ -346,26 +346,31 @@ export interface CertificateHandle {
   /** The certificate in PEM, and whoever signed it, the nearest first. */
   read(): Promise<{ certificate: string; chain: string[] }>;
 }
-export interface SecretField<R extends boolean = boolean> {
+export interface SecretField<R extends boolean = boolean, O extends boolean = boolean> {
   field: "secret";
   label?: string;
+  help?: string;
   readable: R;
+  optional: O;
 }
-export interface PlainField {
+export interface PlainField<O extends boolean = boolean> {
   field: "plain";
   label?: string;
+  help?: string;
+  optional: O;
 }
+/** Always there: what goes to the account's hosts is made with it. */
 export interface CertificateField {
   field: "certificate";
   label?: string;
+  help?: string;
 }
 export type Fields = Record<string, SecretField | PlainField | CertificateField>;
+/** One that may stay empty is `undefined` where nobody filled it in. */
 export type FieldValues<F> = {
-  [K in keyof F]: F[K] extends CertificateField
-    ? CertificateHandle
-    : F[K] extends SecretField<false>
-      ? StandIn
-      : string;
+  [K in keyof F]:
+    | (F[K] extends CertificateField ? CertificateHandle : F[K] extends SecretField<false> ? StandIn : string)
+    | (F[K] extends { optional: infer O } ? (true extends O ? undefined : never) : never);
 };
 export interface SignIn {
   authorizationUrl: string;

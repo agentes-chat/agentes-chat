@@ -7,6 +7,7 @@ import { milliseconds } from "@agenteschat/app/durable";
 import { z } from "zod";
 import {
   APP_ACCOUNT_FIELDS,
+  APP_ACCOUNT_HELP_CHARS,
   APP_ACCOUNTS,
   APP_DESCRIPTION_CHARS,
   APP_HOSTS,
@@ -36,6 +37,7 @@ const named = <T extends z.ZodType>(of: T) => z.record(name, of);
 const words = (most: number) =>
   z.string().refine((text) => text.trim() !== "" && text.length <= most, `it is text of 1 to ${most} characters`);
 const label = words(APP_DESCRIPTION_CHARS);
+const help = words(APP_ACCOUNT_HELP_CHARS).refine((text) => !/\p{Cc}/u.test(text), "it is one line");
 const schema = z.record(z.string(), z.unknown());
 const secretOf = z.union([z.string(), z.strictObject({ generated: z.literal(true) })]);
 const method = z.enum(["GET", "POST", "PUT", "PATCH", "DELETE"]);
@@ -97,7 +99,12 @@ export type AppTiming = z.infer<typeof cronTiming> | { every: number };
 const labelled = <K extends string, T extends z.ZodRawShape>(need: K, more: T) =>
   z.strictObject({ need: z.literal(need), label, ...more });
 const field = <K extends string, T extends z.ZodRawShape>(kind: K, more: T) =>
-  z.strictObject({ field: z.literal(kind), label: label.optional(), ...more });
+  z.strictObject({ field: z.literal(kind), label: label.optional(), help: help.optional(), ...more });
+/** Written down only of the ones that may: nobody fills the others in with nothing. */
+const optional = z
+  .boolean()
+  .optional()
+  .transform((may) => may || undefined);
 
 /** Kept in the one form that is approved and compared (`readAppHost`). */
 function hostAsRead(given: string, ctx: z.RefinementCtx): string {
@@ -203,8 +210,8 @@ export const appDeclaration = z.strictObject({
           .optional(),
         fields: named(
           z.discriminatedUnion("field", [
-            field("secret", { readable: z.boolean() }),
-            field("plain", {}),
+            field("secret", { readable: z.boolean(), optional }),
+            field("plain", { optional }),
             field("certificate", {}),
           ]),
         ),
@@ -222,7 +229,8 @@ export const appDeclaration = z.strictObject({
         if (auth !== "oauth2") return signIn === undefined;
         // Its one field is what the service gives, which no code reads.
         const { token, ...more } = fields;
-        const isKept = token?.field === "secret" && !token.readable && Object.keys(more).length === 0;
+        const isKept =
+          token?.field === "secret" && !token.readable && !token.optional && Object.keys(more).length === 0;
         return signIn !== undefined && isKept;
       }, "a sign-in at a service is written as oauth2({ … }), which has no fields of its own")
       // Kept as `jsonb`, an object loses the order it was written in, and a person fills the fields in in that order.
@@ -335,6 +343,10 @@ function placeOf(path: readonly PropertyKey[], given: unknown): string {
   return ["tools", ...(Array.isArray(tool) ? tool : [at]), ...rest].join(".");
 }
 
+/** A person may leave it empty (ADR 0408 §1). */
+export const mayStayEmpty = (field: AppDeclaration["accounts"][string]["fields"][string]) =>
+  field.field !== "certificate" && field.optional === true;
+
 /** Null: the account says all there is to say of how it is signed in to, and nothing that is never read. */
 function whyMisheld({ auth, reconnectAt, check }: AppDeclaration["accounts"][string]): string | null {
   if (auth !== "held")
@@ -375,6 +387,13 @@ export function checkDeclaration(given: unknown): { declaration: AppDeclaration 
       ([, { auth, fields }]) => auth === "secrets" && Object.keys(fields).length === 0,
     );
     if (empty) return { problems: [problem(`accounts.${empty[0]}: it has no field for a person to fill in`)] };
+    const blank = Object.entries(read.data.accounts).find(
+      ([, { auth, fields }]) => auth === "secrets" && Object.values(fields).every(mayStayEmpty),
+    );
+    if (blank) {
+      const why = "every field may stay empty, and an account with nothing in it is none";
+      return { problems: [problem(`accounts.${blank[0]}: ${why}`)] };
+    }
     const { webhooks, accounts } = read.data;
     const misheld = Object.entries(accounts).flatMap(([name, one]) => {
       const why = whyMisheld(one);
@@ -385,9 +404,10 @@ export function checkDeclaration(given: unknown): { declaration: AppDeclaration 
       if (!("secret" in signature) || typeof signature.secret !== "string") return [];
       const [account = "", field = "", ...more] = signature.secret.split(".");
       const its = Object.hasOwn(accounts, account) ? accounts[account] : undefined;
-      const kind = its && Object.hasOwn(its.fields, field) ? its.fields[field]?.field : undefined;
-      if (kind === "secret" && its?.scope === "app" && !its.many && more.length === 0) return [];
-      const why = `webhooks.${name}.signature.secret: "${signature.secret}" is no secret field of an account the workspace shares: write "account.field", or generated()`;
+      const one = its && Object.hasOwn(its.fields, field) ? its.fields[field] : undefined;
+      const isThere = one?.field === "secret" && !one.optional;
+      if (isThere && its?.scope === "app" && !its.many && more.length === 0) return [];
+      const why = `webhooks.${name}.signature.secret: "${signature.secret}" is no secret field of an account the workspace shares, or one that may stay empty: write "account.field", or generated()`;
       return [problem(why)];
     });
     if (unsigned.length > 0) return { problems: unsigned };

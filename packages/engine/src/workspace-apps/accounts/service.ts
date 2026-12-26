@@ -13,6 +13,7 @@ import {
   type AppLogLine,
   createMemoryRateLimiter,
   type KeyWrapper,
+  mayStayEmpty,
   type RateLimiter,
   retryInSeconds,
 } from "@agenteschat/adapters";
@@ -51,6 +52,8 @@ export interface OpenField {
   field: string;
   kept: KeptCertificate;
 }
+/** A field with nothing in it, and the Stand-in it had while there was something. */
+export type EmptyField = Pick<HeldValue, "field" | "standIn">;
 /** An account as it is connected now, its values open. */
 export interface OpenAccount {
   name: string;
@@ -70,6 +73,8 @@ export interface OpenAccount {
   certificates: OpenField[];
   /** Of every field, whether or not its value is there. */
   standIns: string[];
+  /** The fields a person left empty, as they may: the code gets nothing for one, and no request goes out with its Stand-in. */
+  empty: EmptyField[];
   /** When its sign-in's token ends. Null: it has none, or none that is known to. */
   expiresAt: Date | null;
 }
@@ -80,6 +85,7 @@ export interface Trying {
   /** Which of a collection. Empty: there is one. */
   key: string;
   values: HeldValue[];
+  empty: EmptyField[];
   certificates: OpenField[];
 }
 
@@ -167,6 +173,16 @@ export const readValue = async (keyWrappers: KeyWrapper[], field: FieldRow, item
   !field.vaultPart
     ? openField(keyWrappers, field)
     : item && itemsValue(keyWrappers, item, field.vaultPart as VaultPart);
+
+/** Whether nothing is there: it was left empty. A field that points at an item holds what the item does. */
+export const isLeftEmpty = ({
+  secretCiphertext,
+  vaultPart,
+  certificate,
+}: Pick<FieldRow, "secretCiphertext" | "vaultPart" | "certificate">) => !secretCiphertext && !vaultPart && !certificate;
+/** Why what a field holds is no value of its any more. An item without one leaves empty what may stay so. */
+export const lostOf = (field: DeclaredAccount["fields"][string] | undefined, lost: AccountBreak | null) =>
+  lost === "vault_empty" && field && mayStayEmpty(field) ? null : lost;
 
 /** What of an item a field may point at (ADR 0144): a name in the clear, or a secret its code never sees. Null: at none. */
 export const partFor = (field: DeclaredAccount["fields"][string] | undefined): VaultPart | null =>
@@ -290,6 +306,7 @@ export function createAppAccounts({
               broken: null,
               values: trying.values,
               known: trying.values,
+              empty: trying.empty,
               certificates: trying.certificates,
               standIns: [],
               expiresAt: null,
@@ -331,6 +348,7 @@ export function createAppAccounts({
           broken: account.broken as AccountBreak | null,
           values: [],
           known: [],
+          empty: [],
           certificates: [],
           standIns: its.map(({ field }) => field.standIn),
           expiresAt: signIn?.expiresAt ?? null,
@@ -343,7 +361,10 @@ export function createAppAccounts({
         const certificates: OpenField[] = [];
         for (const [name, field] of Object.entries(fields)) {
           const row = its.find((row) => row.field.field === name);
-          if (!row || !isOfKind(row.field, field)) why ??= "fields";
+          const isEmpty = !row || isLeftEmpty(row.field) || row.lost === "vault_empty";
+          if (isEmpty && mayStayEmpty(field)) {
+            if (row) one.empty.push({ field: name, standIn: row.field.standIn });
+          } else if (!row || isLeftEmpty(row.field) || !isOfKind(row.field, field)) why ??= "fields";
           else if (row.field.certificate) {
             const opened = await keptCertificate(keyWrappers, row.field);
             if (!opened) why ??= "unreadable";
@@ -457,6 +478,8 @@ export function createAppAccounts({
     const kind = asking.accounts[name]?.fields[field]?.field;
     if (kind !== "secret" && kind !== "plain") return "no_such_field";
     const account = await usable(app, asking, name, person, key);
+    if (account.empty.some((one) => one.field === field))
+      throw refusal("not_bound", { what: `${name}.${field}`, reason: "empty" });
     const held = account.values.find((one) => one.field === field);
     if (!held) throw refusal("needs_reconnect", { what: name, reason: "fields" });
     return { value: held.value, hosts: await hostsFor(app, asking, account), itemId: held.itemId };
@@ -534,7 +557,14 @@ export function createAppAccounts({
         // A field that no Version declares any more may have been typed as a secret.
         const plain = ({ field, vaultPart }: FieldRow) =>
           vaultPart === "username" || asking.accounts[name]?.fields[field]?.field === "plain";
-        const secrets = its.filter(({ field }) => field.certificate === null && !plain(field));
+        // One with nothing in it hides nothing.
+        const secrets = its.filter(
+          ({ field, lost }) =>
+            field.certificate === null &&
+            !plain(field) &&
+            !isLeftEmpty(field) &&
+            !(lost && lostOf(asking.accounts[name]?.fields[field.field], lost) === null),
+        );
         const values = await Promise.all(
           secrets.map(({ field, item, lost }) => (lost ? null : readValue(keyWrappers, field, item))),
         );

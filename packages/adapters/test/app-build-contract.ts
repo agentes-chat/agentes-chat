@@ -568,9 +568,9 @@ export default defineApp({ name: "One", description: "Runs", language: "en",
         check: true,
         hosts: ["api.example.com"],
         fields: {
-          user: { field: "plain" },
-          token: { field: "secret", readable: false },
-          pin: { field: "secret", readable: true },
+          user: { field: "plain", optional: undefined },
+          token: { field: "secret", readable: false, optional: undefined },
+          pin: { field: "secret", readable: true, optional: undefined },
         },
       });
       const given = { user: "ada", token: "a-stand-in", pin: "1234" };
@@ -691,6 +691,54 @@ export default defineApp({ name: "One", description: "Runs", language: "en", too
         text: "The app declares 31 fields in the account shop. An account may have 30.",
       });
       expect(refused(await build({ "index.ts": index("{}") })).text).toContain("accounts.shop: it has no field");
+    });
+
+    test("a field says where its value is found and that it may stay empty, which the code is told of by its type", async () => {
+      const index = (
+        use: string,
+      ) => `import { account, defineApp, plain, query, secret, secrets, z } from "@agenteschat/app";
+export default defineApp({ name: "One", description: "Runs", language: "en",
+  accounts: { shop: account({ scope: "app", hosts: ["api.example.com"], auth: secrets({
+    token: secret({ label: "Token", help: "In the shop, under Settings" }),
+    pin: secret({ readable: true, optional: true }),
+    place: plain({ help: "Only of a chain", optional: true }),
+  }) }) },
+  tools: { run: query({ description: "Runs", input: z.object({}) }, async (ctx) => {
+    const { token, pin, place } = await ctx.accounts.shop.get();
+    return ${use};
+  }) },
+});
+`;
+      const app = built(await build({ "index.ts": index("[token.length, pin?.length ?? null, place ?? null]") }));
+      expect(app.declaration.accounts.shop?.fields).toMatchObject({
+        token: { field: "secret", label: "Token", help: "In the shop, under Settings", readable: false },
+        pin: { field: "secret", readable: true, optional: true },
+        place: { field: "plain", help: "Only of a chain", optional: true },
+      });
+      const server = async () => Response.json({ token: "standin" });
+      expect(await call(app, "run", {}, server)).toEqual([7, null, null]);
+      expect(refused(await build({ "index.ts": index("pin.length") })).text).toContain("'pin' is possibly 'undefined'");
+    });
+
+    test("help is a line of words, somebody fills something in, and what has to be there stays", async () => {
+      const index = (fields: string, more = "") => `import * as app from "@agenteschat/app";
+const { account, certificate, defineApp, plain, secret, secrets } = app;
+export default defineApp({ name: "One", description: "Runs", language: "en", tools: {},
+  accounts: { shop: account({ scope: "app", hosts: ["api.example.com"], auth: secrets(${fields}) }) }${more} });
+`;
+      const why = async (fields: string, more?: string) =>
+        refused(await build({ "index.ts": index(fields, more) })).text;
+      expect(await why(`{ token: secret({ help: "a".repeat(201) }) }`)).toContain("accounts.shop.fields.token.help");
+      expect(await why(`{ token: secret({ help: "one\\ntwo" }) }`)).toContain("accounts.shop.fields.token.help");
+      expect(await why(`{ token: secret({ optional: true }), user: plain({ optional: true }) }`)).toContain(
+        "accounts.shop: every field may stay empty",
+      );
+      // Its connections are made with it, whatever the code asks.
+      expect(await why(`{ a1: certificate({ optional: true }) }`)).toContain("'optional' does not exist");
+      const hears = `, webhooks: { in: app.webhook({ methods: ["POST"], signature: app.hmac({ header: "x-sign", secret: "shop.key" }), handle: async () => {} }) }`;
+      expect(await why(`{ token: secret(), key: secret({ optional: true }) }`, hears)).toContain(
+        "webhooks.in.signature.secret",
+      );
     });
 
     test("a webhook's code is given a call with its bytes as they came, and answers what it answers itself", async () => {

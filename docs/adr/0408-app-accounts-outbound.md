@@ -28,7 +28,10 @@
   `apps/server/src/routes/app/workspace-app-accounts.ts`; what both apps say `packages/client/src/lib/workspace-app-accounts.ts`;
   the dialog on the web `components/workspace-app/ConnectAccount.tsx`, on the phone `features/workspace-apps/ConnectAccount.tsx`,
   opened from the manage page's Reach tab, the card in the chat, the app's page and, once approved, the request. The Building
-  guide's topic is `packages/app/skills/accounts.md`. Tests: engine `workspace-app-accounts.test.ts` and `workspace-app-outbound.test.ts`, one contract for
+  guide's topic is `packages/app/skills/accounts.md`. Which field may stay empty is asked of `mayStayEmpty`
+  (`packages/adapters/src/app-sandbox/build/declaration.ts`), and an empty one is in `OpenAccount.empty` of `service.ts`, never
+  among its values. Tests: engine `workspace-app-accounts.test.ts`, `workspace-app-account-fields.test.ts` (help, and what may
+  stay empty) and `workspace-app-outbound.test.ts`, one contract for
   the fake and the service `packages/adapters/test/app-build-contract.ts`, web and phone `workspace-app-accounts.test.tsx`.
 - Code of the sign-ins (§6): `packages/engine/src/workspace-apps/sign-in/`. A Sign-in client is a row of
   `workspace_app_sign_in_clients` (`clients.ts`: pasted, listed, replaced, removed, with `stopAccountsOf`), found by
@@ -269,6 +272,19 @@ account also has `list()` and `remove(key)`.
 - **A field is one of three kinds**: a secret, a plain value (a user name), or a certificate file with its password
   (§5). `get` returns plain values as they are, secrets as Stand-ins (§3) and a certificate as an object with `sign`
   and `read`.
+- **A field says where its value is found**, by a line of help of its own (`help`, at most 200 characters, in the app's
+  language as its label is, ADR 0416). It is the app's text: shown as plain words, and an address in it is no link of ours.
+- **A secret or a plain value may be declared as one that may stay empty** (`optional: true`).
+  - The code reads it as missing (`undefined`, which its types say), and never as an empty text. A request that holds
+    its Stand-in all the same is refused with `not_bound`, whose details name the field and say `reason: "empty"`.
+  - A person may leave it empty as they connect, empty it again later, and point it at a Vault item with no such value.
+    What is kept of it is a row without a value. In "Add several" its cell may be empty, or its column missing.
+  - One that a later Version makes required breaks the accounts that are without it, for `fields`, as a new field does. One
+    that turns optional asks nobody, and mends an account that lacked nothing else.
+  - An account whose every field may stay empty is refused as the Version is built, as is a webhook's signature
+    (ADR 0406) that rests on such a field: it would turn away every call, or none.
+  - **A certificate is always there.** The connections to the account's hosts are made with it (§5), so with it and
+    without it are two accounts, which an app declares apart.
 - **A field can point at a Vault item** instead of holding a typed value. The account keeps a pointer and never a
   copy, so a change in the Vault is picked up.
   - Only someone who may use the item can point a field at it.

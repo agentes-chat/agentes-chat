@@ -3,7 +3,7 @@
  * key and one for each field. Hostile until read: nothing of a row is said back but its key and the place it is in, and a
  * file that can be read in two ways is refused whole.
  */
-import { APP_ACCOUNTS_IN_ONE } from "@agenteschat/adapters";
+import { APP_ACCOUNTS_IN_ONE, mayStayEmpty } from "@agenteschat/adapters";
 import { ValidationError } from "../../errors";
 import { type DeclaredAccount, fieldsOf } from "./approved";
 
@@ -30,13 +30,14 @@ const isTitle = (label: string | undefined): label is string =>
 function columnsOf(declared: DeclaredAccount): Column[] {
   const taken = new Set([KEY_COLUMN]);
   const columns: Column[] = [];
-  for (const [field, { label, field: kind }] of fieldsOf(declared)) {
+  for (const [field, one] of fieldsOf(declared)) {
+    const { label, field: kind } = one;
     for (const isPassword of kind === "certificate" ? [false, true] : [false]) {
       const named = (name: string) => (isPassword ? `${name} ${PASSWORD}` : name);
       const names = [...(isTitle(label) ? [label.trim()] : []), field].map(named);
       const title = names.find((name) => !taken.has(same(name))) ?? `${named(field)} (${columns.length + 1})`;
       taken.add(same(title));
-      columns.push({ field, isPassword, title, names, isNeeded: !isPassword });
+      columns.push({ field, isPassword, title, names, isNeeded: !isPassword && !mayStayEmpty(one) });
     }
   }
   return columns;

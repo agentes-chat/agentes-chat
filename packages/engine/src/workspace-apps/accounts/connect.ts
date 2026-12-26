@@ -11,6 +11,7 @@ import {
   APP_MASKED_CHARS,
   type AppAnswer,
   type KeyWrapper,
+  mayStayEmpty,
 } from "@agenteschat/adapters";
 import {
   and,
@@ -85,7 +86,7 @@ import {
   ownAccount,
   VIEW,
 } from "./own";
-import { byAccount, isOfKind, itemsValue, misfit, partFor, readValue, sealField } from "./service";
+import { byAccount, isLeftEmpty, isOfKind, itemsValue, lostOf, misfit, partFor, readValue, sealField } from "./service";
 import { severalColumns } from "./several-csv";
 import { type HeldValue, makeStandIn, maskedOf, maskText } from "./stand-ins";
 import { type AccountBreak, breakAccount, mendAccount, pointerBreakSql, type VaultPart } from "./state";
@@ -128,7 +129,11 @@ export type AccountFieldGiven =
 export interface AppAccountField {
   name: string;
   label: string | null;
+  /** Where its value is found, in the app's words. */
+  help: string | null;
   kind: "secret" | "plain" | "certificate";
+  /** It may stay empty. */
+  optional: boolean;
   /** The app's code reads the value itself. */
   readable: boolean;
   /** What of a Vault item it may be: null where it can only be typed. */
@@ -398,10 +403,12 @@ const fieldsToFill = (one: DeclaredAccount, held: readonly HeldField[], viewer: 
     return {
       name,
       label: field.label ?? null,
+      help: field.help ?? null,
       kind: field.field,
+      optional: mayStayEmpty(field),
       readable: readsField(field),
       takes: partFor(field),
-      kept: kept && !kept.lost && isStillFit(kept.field, kept.item, field) ? keptOf(kept, viewer) : null,
+      kept: kept && !lostOf(field, kept.lost) && isStillFit(kept.field, kept.item, field) ? keptOf(kept, viewer) : null,
     };
   });
 
@@ -620,13 +627,15 @@ export interface AccountGiven {
 interface Filled {
   field: string;
   standIn: string;
-  value: string;
+  /** Null: it stays empty, or the item has none. */
+  value: string | null;
   kind: HeldValue["kind"];
   /** `kept`: it pointed there before, and stays as it was. */
   item: { id: string; part: VaultPart; pointedBy: string | null; kept: boolean } | null;
   /** In place of a value: the app's code gets none of it. */
   certificate?: OpenedCertificate;
 }
+const isEmpty = ({ value, certificate }: Filled) => value === null && !certificate;
 
 /**
  * Connects an account, or fills one in anew. Null: it is connected. What the app's own check says against it is given back,
@@ -692,8 +701,9 @@ export async function tryAccount(
   const fieldsGiven = signedIn?.fields ?? given.fields ?? {};
   const filled = await fillIn(deps, asking, reader, { app, account, declared, row, given: fieldsGiven });
   const values = filled.flatMap(({ field, standIn, value, kind, item, certificate }): HeldValue[] =>
-    certificate ? [] : [{ field, standIn, value, kind, itemId: item?.id }],
+    certificate || value === null ? [] : [{ field, standIn, value, kind, itemId: item?.id }],
   );
+  const empty = filled.filter(isEmpty).map(({ field, standIn }) => ({ field, standIn }));
   const certificates = filled.flatMap(({ field, certificate }) =>
     certificate ? [{ field, kept: certificate.kept }] : [],
   );
@@ -708,7 +718,7 @@ export async function tryAccount(
     deps,
     version,
     reader.standing,
-    { account, key, values, certificates },
+    { account, key, values, empty, certificates },
     { caller: { via: "page", person }, signal },
   );
   const checked = readCheck(answer, values, hidesPlain);
@@ -746,7 +756,12 @@ export async function keepAccount(
       if (pointers.some((one) => !one.kept && !usable.some(({ id }) => id === one.id))) throw noItem();
       const still = await heldBy(tx, id);
       const isKept = (one: (typeof pointers)[number]) =>
-        still.some(({ field, lost }) => field.field === one.field && field.vaultItemId === one.id && !lost);
+        still.some(
+          ({ field, lost }) =>
+            field.field === one.field &&
+            field.vaultItemId === one.id &&
+            !lostOf(now.declared.fields[field.field], lost),
+        );
       if (pointers.some((one) => one.kept && !isKept(one))) throw changedMeanwhile();
     }
     if (!now.row) await checkRoom(tx, app, account);
@@ -775,7 +790,7 @@ export async function keepAccount(
         ? { vaultItemId: item.id, vaultPart: item.part, pointedByUserId: item.pointedBy }
         : certificate
           ? await sealCertificate(deps.keyWrapper, { orgId, accountId: id, field }, certificate)
-          : await sealField(deps.keyWrapper, orgId, id, field, value);
+          : value !== null && (await sealField(deps.keyWrapper, orgId, id, field, value));
       await tx.insert(fields).values({ orgId, accountId: id, field, standIn, ...holds });
     }
     await tx.delete(signIns).where(eq(signIns.accountId, id));
@@ -794,7 +809,7 @@ export async function keepAccount(
           });
     if (own) await noteLent(tx, app, userId, ownAccount(account), null);
     await audited({
-      fields: filled.length,
+      fields: filled.filter((one) => one.item || !isEmpty(one)).length,
       ...(filled.some(({ item }) => item) ? { vault: filled.filter(({ item }) => item).length } : {}),
       ...(isUnchecked ? { unchecked: true } : {}),
     });
@@ -1064,10 +1079,14 @@ async function fillIn(
       const had = before.find((row) => row.field.field === field);
       const kind: HeldValue["kind"] = heldAs(one, field, approved);
       const base = { field, standIn: had?.field.standIn ?? makeStandIn(), kind };
+      const isOptional = mayStayEmpty(one);
       if (what && "value" in what && one.field !== "certificate") {
         // As it was typed, spaces too, but for the line breaks a paste brings along at its ends.
         const value = what.value.replace(/^[\r\n]+|[\r\n]+$/g, "");
-        if (!value.trim()) throw missing(field);
+        if (!value.trim()) {
+          if (isOptional) return { ...base, value: null, item: null };
+          throw missing(field);
+        }
         if (Buffer.byteLength(value) > APP_ACCOUNT_FIELD_BYTES)
           throw new ValidationError("The value is too large", "workspace_app.account_field_too_large", {
             field,
@@ -1079,25 +1098,31 @@ async function fillIn(
         const isKept = what && "keep" in what && had && isStillFit(had.field, had.item, one);
         const certificate = opened.get(field) ?? (isKept ? await keptCertificate(keyWrappers, had.field) : null);
         if (!certificate) throw missing(field);
-        return { ...base, value: "", item: null, certificate };
+        return { ...base, value: null, item: null, certificate };
       }
       const part = partFor(one);
       if (what && "item" in what) {
         const item = UUID.test(what.item) ? usable.find(({ id }) => id === what.item) : undefined;
         const value = item && part ? await itemsValue(keyWrappers, item, part) : null;
-        if (!item || !part || value === null) throw noItem();
+        if (!item || !part || (value === null && !(isOptional && hasNone(item, part)))) throw noItem();
         return { ...base, value, item: { id: item.id, part, pointedBy: userId, kept: false } };
       }
-      if (!what || !had) throw missing(field);
+      // One that may stay empty is left as it is by whoever says nothing of it.
+      if (isOptional && (!had || isLeftEmpty(had.field))) return { ...base, value: null, item: null };
+      if (!had || (!what && !isOptional)) throw missing(field);
       // Whoever pointed it there may not use the item by now, or the app was taken off it: nobody else brings it back.
-      if (had.lost) throw changedMeanwhile();
+      if (lostOf(one, had.lost)) throw changedMeanwhile();
       const value = isStillFit(had.field, had.item, one) ? await readValue(keyWrappers, had.field, had.item) : null;
-      if (value === null) throw missing(field);
+      if (value === null && !(had.item && part && hasNone(had.item, part) && isOptional)) throw missing(field);
       if (!had.item || !part) return { ...base, value, item: null };
       return { ...base, value, item: { id: had.item.id, part, pointedBy: had.field.pointedByUserId, kept: true } };
     }),
   );
 }
+
+/** An item without what a field would take of it. */
+const hasNone = (item: ItemRow, part: VaultPart) =>
+  (part === "username" ? item.username : item.secretCiphertext) === null;
 
 /** The file a person gave for a field, or what is wrong with it, said of that field. */
 const openGiven = (field: string, { file, password }: { file: Uint8Array; password: string }, orgId: string) =>
@@ -1206,15 +1231,22 @@ const auditAccount = (
     details: { app: app.name, handle: app.handle, account, ...more },
   });
 
-/** A Version goes live: an account connected for other fields than it asks for, or signed in for less, needs connecting again, until one that suits it does. */
+/**
+ * A Version goes live: an account connected for other fields than it asks for, with one empty that it needs, or signed in
+ * for less, needs connecting again, until one that suits it does.
+ */
 export async function settleAccountFields(tx: Executor, app: AppRef, declaration: AppVersion["declaration"]) {
   const held = await tx
-    .select({ account: accounts, field: fields, signIn: signIns })
+    .select({ account: accounts, field: fields, signIn: signIns, lost: pointerBreakSql() })
     .from(accounts)
     .leftJoin(fields, eq(fields.accountId, accounts.id))
+    .leftJoin(vaultItems, eq(vaultItems.id, fields.vaultItemId))
     .leftJoin(signIns, eq(signIns.accountId, accounts.id))
     .where(
-      and(eq(accounts.appId, app.id), or(isNull(accounts.broken), inArray(accounts.broken, ["fields", "sign_in"]))),
+      and(
+        eq(accounts.appId, app.id),
+        or(isNull(accounts.broken), inArray(accounts.broken, ["fields", "sign_in", "vault_empty"])),
+      ),
     );
   for (const its of byAccount(held)) {
     const first = its[0] as (typeof its)[number];
@@ -1222,18 +1254,23 @@ export async function settleAccountFields(tx: Executor, app: AppRef, declaration
     const one = Object.hasOwn(declaration.accounts, name) ? declaration.accounts[name] : undefined;
     // One it doesn't declare so any more is nothing it uses.
     if (!one || isOwn(one) !== (personUserId !== null)) continue;
-    const why =
+    const rowOf = (field: string) => its.find((one) => one.field?.field === field);
+    const why: AccountBreak | null =
       misfit(
         one,
         first.signIn,
         its.some(({ field }) => field !== null),
       ) ??
-      (fieldsOf(one).every(([field, of]) => {
-        const row = its.find((one) => one.field?.field === field)?.field;
-        return row && isOfKind(row, of);
+      (fieldsOf(one).every(([name, of]) => {
+        const row = rowOf(name)?.field;
+        return row && !isLeftEmpty(row) ? isOfKind(row, of) : mayStayEmpty(of);
       })
         ? null
-        : "fields");
+        : "fields") ??
+      fieldsOf(one).reduce<AccountBreak | null>(
+        (lost, [name, of]) => lost ?? lostOf(of, rowOf(name)?.lost ?? null),
+        null,
+      );
     if (why) await breakAccount(tx, app, first.account, why);
     else if (first.account.broken) await mendAccount(tx, app, first.account);
   }

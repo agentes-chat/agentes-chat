@@ -121,6 +121,45 @@ describe("connecting an account from the app's manage page", () => {
     expect(screen().getByRole("button", { name: "Substituir: shop" })).toBeTruthy();
   });
 
+  test("a field says where its value is found, as words, and one that may stay empty waits for nobody", async () => {
+    const help = "In the shop, at https://shop.example.com/settings";
+    const fields = [
+      fakeAccountField("token", { label: "Token", help }),
+      fakeAccountField("pin", { label: "PIN", optional: true }),
+    ];
+    const { calls } = await manage([fakeAppAccount("shop", { form: { over: null, fields } })]);
+    await press("Conectar: shop");
+    expect(dialog().getByLabelText("Token").getAttribute("aria-describedby")).toBe(dialog().getByText(help).id);
+    expect(dialog().queryByRole("link")).toBeNull();
+    expect(dialog().getByText("0 de 1 preenchidos")).toBeTruthy();
+    expect(dialog().getByLabelText("PIN opcional")).toBeTruthy();
+    await type("Token", "a-token");
+    await press("Conectar", dialog());
+    expect(calls("connectAccount")).toEqual([
+      ["shop", { over: null, fields: { token: { value: "a-token" }, pin: { value: "" } } }],
+    ]);
+  });
+
+  test("one that may stay empty is emptied again, and the others are kept", async () => {
+    const fields = [
+      fakeAccountField("token", { label: "Token", help: "In the shop", kept: KEPT }),
+      fakeAccountField("pin", { label: "PIN", optional: true, kept: KEPT }),
+    ];
+    const { calls } = await manage([filledIn({ form: { over: "c-1", fields } })]);
+    await press("Substituir: shop");
+    await press("Mudar: Token", dialog());
+    expect(dialog().getByText(/In the shop/)).toBeTruthy();
+    expect(dialog().queryByRole("button", { name: "Deixar vazio: Token" })).toBeNull();
+    await press("Manter o salvo: Token", dialog());
+    await press("Mudar: PIN", dialog());
+    await press("Deixar vazio: PIN", dialog());
+    expect(dialog().getByText("Nada ainda")).toBeTruthy();
+    await press("Substituir", dialog());
+    expect(calls("connectAccount")).toEqual([
+      ["shop", { over: "c-1", fields: { token: { keep: true }, pin: { value: "" } } }],
+    ]);
+  });
+
   test("one Vault item fills the user and the password, and only its name is seen", async () => {
     const { calls } = await manage([fakeAppAccount("shop")], { more: { accountItems: ITEMS } });
     await press("Conectar: shop");

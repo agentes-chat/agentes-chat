@@ -31838,6 +31838,10 @@ export const en = {
       /** Beside a field's name: the app's code gets the value itself. */
       readable: "The app can read this",
       readableHint: "The app's code gets this value itself, and can show it or send it on. It never gets the others.",
+      /** After a field's name, in lower case: it may stay empty. */
+      optional: "optional",
+      /** On a button of a field that holds something: what it holds goes, and nothing takes its place. */
+      clear: "Leave empty",
       /** Under a field that takes a digital certificate, a file such as company.pfx, and its password. */
       signs: "The app calls and signs with this certificate, and never gets its key.",
       filePassword: "File password, if it has one",
