@@ -947,7 +947,7 @@ export async function listRuns(
   });
 }
 
-/** One run with its steps (audit trail), what its tools were given and answered without credentials. */
+/** One run with its steps (audit trail), its narration and what its tools were given and answered without credentials. */
 export async function getRun(db: Database, actorId: string, orgId: string, runId: string) {
   const [run] = await db
     .select()
@@ -968,6 +968,8 @@ export async function getRun(db: Database, actorId: string, orgId: string, runId
     .where(eq(agentRunSteps.runId, runId))
     .orderBy(asc(agentRunSteps.seq));
   const steps = rows.map((s) => {
+    if (s.kind === "model_call")
+      return { ...s, data: { ...s.data, narration: maskSecretFields(s.data.narration, redactCredentials) } };
     if (s.kind !== "tool_call" && s.kind !== "tool_result") return s;
     const input = maskSecretFields(s.data.input, redactCredentials);
     const content = maskSecretFields(s.data.content, redactCredentials);

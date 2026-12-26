@@ -22,6 +22,7 @@ import {
   revertMemoryChange,
   setMemberRoles,
   snoozeNotification,
+  taskSteps,
   wakeSnoozedNotifications,
 } from "../src";
 import { addMember, type Fixture, makeAdmin, setup } from "./fixtures";
@@ -101,6 +102,30 @@ describe("run history quotes a conversation only to who reads it", () => {
     expect(shown).not.toContain(key);
     expect(shown).not.toContain("hunter2");
     expect(shown).not.toContain("opaque-credential");
+  });
+
+  test("a run's narration is read without credentials, in its steps and in the task's", async () => {
+    f = await setup();
+    await postPersonMessage({ db: f.db, pubsub: f.pubsub }, f.owner.id, f.org.id, f.general.id, {
+      body: "@dev check the deploy",
+    });
+    await drainOutbox(f.db, f.handlers);
+    const [run] = await listRuns(f.db, f.owner.id, f.org.id, { agentId: f.agent.id });
+    const runId = run?.id ?? "";
+    const key = `sk-ant-${"a1B2".repeat(8)}`;
+    const narration = `The deploy key is ${key}, trying it now.`;
+    await f.db
+      .insert(schema.agentRunSteps)
+      .values({ orgId: f.org.id, runId, seq: 901, kind: "model_call", data: { turn: 9, narration } });
+
+    const reads = [await getRun(f.db, f.owner.id, f.org.id, runId), await taskSteps(f.db, f.owner.id, f.org.id, runId)];
+    for (const { steps } of reads) {
+      const said = JSON.stringify(steps.filter((s) => s.seq === 901));
+      expect(said).toContain("trying it now");
+      expect(said).not.toContain(key);
+    }
+    const stored = await f.db.select().from(schema.agentRunSteps);
+    expect(stored.find((s) => s.seq === 901 && s.runId === runId)?.data.narration).toBe(narration);
   });
 
   test("a routine's run in a room the viewer isn't in stays marked as the routine's", async () => {
