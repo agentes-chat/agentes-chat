@@ -455,6 +455,31 @@ describe("the team card", () => {
     );
   });
 
+  test("created by someone other than who asked for it, its agents answer both", async () => {
+    f = await setup({ rightHand: true });
+    const deps = { db: f.db, pubsub: f.pubsub };
+    const lia = await addMember(f.db, f.org.id, "member", "lia");
+    const { lodi } = await rightHandDm(f.db, f.org.id, f.owner.id);
+    const place = { orgId: f.org.id, channelId: f.general.id, threadId: null, agentId: lodi.id, runId: null, hop: 0 };
+    const agents = [{ name: "Caixa", handle: "caixa", role: "Contas", line: "Fecha o dia.", channel: "contas" }];
+    const params = await checkTeam(
+      deps,
+      { orgId: f.org.id, channelId: f.general.id, personId: lia.id },
+      {
+        ...TEAM,
+        skills: [],
+        agents,
+      },
+    );
+    const card = await postTeamCard(deps, place, params, lia.id);
+    const made = await createTeam(deps, f.owner.id, f.org.id, card.id);
+    const [agent] = await f.db
+      .select()
+      .from(schema.agents)
+      .where(inArray(schema.agents.id, made.card.created?.agentIds ?? []));
+    expect(agent).toMatchObject({ ownerUserId: f.owner.id, audienceMode: "people", audienceUserIds: [lia.id] });
+  });
+
   const connectGithub = async (fx: Fixture) => {
     const [row] = await fx.db
       .insert(schema.connectorConnections)
