@@ -881,8 +881,8 @@ async function boot(
     modules,
     draining: () => stopping,
     overloaded,
-    // The rest of the pool stays for the computers' links, people's writes and the jobs.
-    readsAtOnce: database.client ? Math.ceil(config.DATABASE_POOL_MAX * 0.6) : undefined,
+    // One a connection: the pool stays busy, and a write, a computer's link or a job waits for a query or two at most.
+    readsAtOnce: database.client ? config.DATABASE_POOL_MAX : undefined,
     moduleContext: ctx,
     services,
     log,

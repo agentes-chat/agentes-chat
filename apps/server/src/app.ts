@@ -145,7 +145,7 @@ export interface AppOptions {
   draining?: () => boolean;
   /** Why this process is overloaded now (`watchLoad`), or null: the apps' reads (and `/api/health?load=1`) answer 503. */
   overloaded?: () => string | null;
-  /** The apps' reads worked on at once (`readsInLine`), under the database pool's size; absent: no line. */
+  /** The apps' reads worked on at once (`readsInLine`), about the database pool's size; absent: no line. */
   readsAtOnce?: number;
   /** Needed when modules register routes. */
   moduleContext?: ModuleContext;

@@ -78,8 +78,11 @@ export function watchLoad(
 
 /** Past this a read gives its place up: it most likely waits on a computer or a provider, not on the database. */
 const READ_PLACE_MS = 1_000;
-/** A read that waited this long in line is turned away: the app tries again at a moment of its own. */
-const READ_WAIT_MS = 10_000;
+/**
+ * A read that waited this long in line is turned away: the app tries again at a moment of its own. The apps give a read
+ * up after 30 seconds (`READ_TIMEOUT_MS`).
+ */
+const READ_WAIT_MS = 20_000;
 
 /**
  * The apps' reads, at most `atOnce` at a time; the next ones wait in line. A read makes its queries one after another:
