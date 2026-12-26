@@ -2438,8 +2438,8 @@ A restart drops no request when a proxy with an active health check and a retry 
 holds new requests for the next process; then it stops taking requests, lets runs in progress finish
 or hands them to the next process, and closes every open connection asking it to come back at a moment
 of its own (the apps after 1 to 3 seconds and more, the computers spread over 30 seconds). Each process
-takes at most `MACHINE_HELLOS_AT_ONCE` computers' reconnects at once and asks the rest to try again a
-few seconds later. `/api/health` is the readiness check (whether to send requests); `/api/health/live`
+takes `MACHINE_HELLOS_AT_ONCE` computers' reconnects at once and the rest wait in line, up to 20
+seconds. `/api/health` is the readiness check (whether to send requests); `/api/health/live`
 answers 200 whenever the process answers at all, database down or draining included, for a supervisor
 that restarts a stuck process.
 
