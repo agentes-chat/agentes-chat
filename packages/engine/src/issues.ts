@@ -69,6 +69,7 @@ import { routineCreatorReader } from "./right-hand";
 import { queueTaskCheck, queueTaskEnd, tellTaskEnd } from "./right-hand-follow";
 import { fireRoutineEvent } from "./routines";
 import { ACTIVE_RUN_STATUSES } from "./run-inbox";
+import { pausedByAdminSql, pausedRowSql } from "./runs";
 import { agentSearchChannels, enqueueIndex, registerDocumentBuilder } from "./search";
 import {
   AUDIENCE_MAX,
@@ -555,6 +556,7 @@ async function workOf(
       issueId: agentRuns.issueId,
       agentId: agentRuns.agentId,
       status: agentRuns.status,
+      paused: pausedByAdminSql,
       background: agentRuns.background,
       error: agentRuns.error,
       createdAt: agentRuns.createdAt,
@@ -649,7 +651,11 @@ async function workOf(
       out.set(r.id, {
         agentId,
         runId: mine.id,
-        state: mine.status === "waiting_approval" || mine.status === "waiting_input" ? mine.status : "running",
+        // Paused with every other agent, it waits on nobody's answer.
+        state:
+          mine.status === "waiting_approval" || (mine.status === "waiting_input" && !mine.paused)
+            ? mine.status
+            : "running",
         ...(mine.background ? { background: true as const } : {}),
         since: (mine.startedAt ?? mine.createdAt).toISOString(),
         steps: runSteps,
@@ -693,15 +699,22 @@ async function downstreamOf(db: Database, rows: IssueRow[], work: Map<string, Is
     ), links as (
       select p.id as parent, c.id as child from parents p join issues c on c.parent_issue_id=p.id and c.org_id=p.org_id
       union
-      select p.id, w.issue_id from parents p join agent_works w on w.org_id=p.org_id and w.channel_id=p.conversation_channel_id
-        and w.how='handed' and w.issue_id is not null and w.status in ('live','queued','done')
+      -- One issue_id probe for each open task ("offset 0" keeps it that way): no index leads with
+      -- channel_id, and asked from there this read every workspace's finished works.
+      select p.id, o.id from issues o
+        cross join lateral (
+          select w.org_id, w.channel_id from agent_works w
+          where w.issue_id=o.id and w.how='handed' and w.status in ('live','queued','done') offset 0
+        ) w
+        join parents p on p.org_id=w.org_id and p.conversation_channel_id=w.channel_id
+      where o.org_id=${parents[0]?.orgId}::uuid and o.status in ('todo','in_progress','in_review') and o.blocked is null
     )
     select l.parent, c.number, c.title, owner.assignee_id as "agentId",
-      case when owner.status in ('waiting_input','waiting_approval') then owner.status::text
+      case when owner.status in ('waiting_input','waiting_approval') and not owner.paused then owner.status::text
         when owner.status is not null then 'running' else 'in_review' end as state
     from links l join issues c on c.id=l.child
     join lateral (
-      select ia.assignee_id, r.status from issue_assignees ia
+      select ia.assignee_id, r.status, coalesce(${pausedRowSql}, false) as paused from issue_assignees ia
       left join agent_runs r on r.issue_id=ia.issue_id and r.agent_id::text=ia.assignee_id
         and r.status in ('running','queued','waiting_input','waiting_approval')
       where ia.issue_id=c.id and ia.assignee_type='agent'
@@ -1917,7 +1930,8 @@ export async function commentIssue(
   issueId: string,
   text: string,
   /** `linkFileIds`: as `createIssue`'s. */
-  options: { attachmentIds?: string[]; linkFileIds?: string[] } = {},
+  /** `untyped`: not the person's own words (`wordsOf`): a card's, or an AI app's that only sends tasks. */
+  options: { attachmentIds?: string[]; linkFileIds?: string[]; untyped?: boolean } = {},
 ): Promise<IssueActivityView> {
   const body = text.trim().slice(0, 20_000);
   if (!body && (options.attachmentIds ?? []).length + (options.linkFileIds ?? []).length === 0)
@@ -1933,6 +1947,7 @@ export async function commentIssue(
     conversation,
     body,
     files.map((f) => f.id),
+    options.untyped,
   );
   await keepFilesWithTask(
     deps,
@@ -1964,6 +1979,7 @@ async function postInConversation(
   at: TaskConversationRef,
   body: string,
   fileIds: string[] = [],
+  untyped = false,
 ): Promise<MessageView> {
   if (!deps.pubsub) throw new Error("posting in a task's conversation needs pub/sub");
   if (actor.type === "person") {
@@ -1971,6 +1987,7 @@ async function postInConversation(
       body,
       threadId: at.rootId,
       ...(fileIds.length ? { attachments: fileIds } : {}),
+      ...(untyped ? { meta: { untyped } } : {}),
     });
   }
   const refs = fileIds.length
@@ -2764,7 +2781,9 @@ export async function setWorkIssueState(
   if (!work.issueId) return;
   const view = (await workViews(deps.db, work.orgId, [work.id])).get(work.id);
   const [current] = await deps.db.select().from(issues).where(eq(issues.id, work.issueId));
-  if (!view || !current || current.status === "canceled") return;
+  if (!view || !current) return;
+  // Its work doesn't open a canceled task again, but its line in the chats follows the work (ADR 0335).
+  if (current.status === "canceled") return announce(deps, work.orgId, await one(deps.db, current), "issue.updated");
   const now = new Date();
   let status: IssueStatus = current.status;
   let blocked: IssueRow["blocked"] = null;
@@ -2782,7 +2801,8 @@ export async function setWorkIssueState(
   else if (view.state === "queued") status = current.status === "done" ? current.status : "todo";
   else {
     if (current.status === "todo" || current.status === "done") status = "in_progress";
-    if (view.state && view.state !== "working")
+    // Paused with every other agent, it stopped on nothing of its own: its card stays as it was at work.
+    if (view.state && view.state !== "working" && view.state !== "agents_paused")
       blocked = { reason: view.state, since: current.blocked?.since ?? now.toISOString() };
   }
   const author: WorkActor = { type: "agent", id: work.agentId };

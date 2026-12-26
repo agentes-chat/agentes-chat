@@ -337,13 +337,14 @@ export async function startOrJoinRun(
 
 /**
  * Who wrote a message, for a question put to one person (`holdsMessages`): another agent's message doesn't answer it
- * either, except in the agents' own DMs, where what it asks waits its turn (null).
+ * either, except in the agents' own DMs, where what it asks waits its turn (null), nor does an email in its room.
  */
 export async function writerFor(
   db: Executor,
-  message: Pick<Message, "orgId" | "channelId" | "authorUserId" | "authorAgentId">,
+  message: Pick<Trigger, "orgId" | "channelId" | "authorUserId" | "authorAgentId" | "meta">,
   agentId: string,
 ): Promise<string | null> {
+  if (!message.authorUserId && !message.authorAgentId && message.meta?.mail) return "email";
   if (message.authorUserId || !message.authorAgentId || message.authorAgentId === agentId) return message.authorUserId;
   return (await inAgentOnlyDm({ db, orgId: message.orgId, channelId: message.channelId }))
     ? null
@@ -650,13 +651,16 @@ export async function mayJoin(
   return samePrincipal(tx, message.orgId, message.id, runId, { origin: !!channel && isAgentOnlyDm(channel) });
 }
 
-/** Active agents among `agentIds` that are members of the channel, or the right hand there (re-checked at dispatch time). */
+/**
+ * Active agents among `agentIds` that are members of the channel, or the right hand there (re-checked at dispatch time).
+ * `askedOnce`: those a message asked from outside the channel (`NewMessage.askOnce`), reached without being in it.
+ */
 export async function eligibleChannelAgents(
   db: Executor,
   orgId: string,
   channelId: string,
   agentIds: string[],
-  options: { autoReplyOnly?: boolean; requesterUserId?: string | null } = {},
+  options: { autoReplyOnly?: boolean; requesterUserId?: string | null; askedOnce?: string[] } = {},
 ) {
   if (agentIds.length === 0) return [];
   return db
@@ -668,7 +672,11 @@ export async function eligibleChannelAgents(
         eq(agents.orgId, orgId),
         inArray(agents.id, agentIds),
         isNull(agents.archivedAt),
-        or(isNotNull(channelMembers.id), rightHandReaches(sql`${agents}`, sql`${channelId}::uuid`)),
+        or(
+          isNotNull(channelMembers.id),
+          rightHandReaches(sql`${agents}`, sql`${channelId}::uuid`),
+          options.askedOnce?.length ? inArray(agents.id, options.askedOnce) : undefined,
+        ),
         options.autoReplyOnly ? eq(channelMembers.autoReply, true) : undefined,
         // Who can talk to the agent, for the person behind the message.
         options.requesterUserId !== undefined
@@ -689,7 +697,7 @@ export const requesterOf = (db: Executor, message: Pick<Message, "orgId" | "id">
  * Whom a mention acts for: an agent asking another one acts for the person behind its run, who must be allowed to
  * talk to it; a routine wakes only agents its creator can talk to.
  */
-async function mentionRequester(db: Executor, message: Message) {
+export async function mentionRequester(db: Executor, message: Message) {
   const behind = message.agentRunId ?? (await routinePostRun(db, message));
   return (
     (await requesterOf(db, message)) ??

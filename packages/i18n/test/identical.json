@@ -1,6 +1,7 @@
 {
   "app": {
     "pt-BR": [
+      "channel.original",
       "connectors.store.apps",
       "call.page.chat",
       "agentPage.voice.looks.natural",
@@ -393,9 +394,11 @@
       "agentPage.voice.paces.normal",
       "agentEmail.folder.spam",
       "agentPage.tabs.email",
-      "settings.section.email"
+      "settings.section.email",
+      "publicLink.reportLink"
     ],
     "es": [
+      "channel.original",
       "meetingInvite.answer.no",
       "approval.planAsk.no",
       "call.page.chat",
@@ -730,6 +733,7 @@
       "agentEmail.folder.spam"
     ],
     "fr": [
+      "channel.original",
       "call.voice.noise.standard",
       "connectors.store.suggestions",
       "call.page.chat",
@@ -1905,7 +1909,9 @@
       "agentEmail.folder.spam",
       "agentEmail.domain.field",
       "agentEmail.domain.records.name",
-      "agentEmail.domain.records.optional"
+      "agentEmail.domain.records.optional",
+      "publicLink.reportLink",
+      "publicLink.reportDetails"
     ],
     "it": [
       "meetingInvite.answer.no",
@@ -2165,7 +2171,6 @@
       "reach.inChannel",
       "reach.routine",
       "recurrence.wd.SA.short",
-      "repos.count",
       "roles.admin",
       "roles.adminLower",
       "rolesPage.base",
@@ -2364,7 +2369,8 @@
       "coding.session.files",
       "agentPage.tabs.email",
       "settings.section.email",
-      "agentEmail.folder.spam"
+      "agentEmail.folder.spam",
+      "publicLink.reportLink"
     ],
     "nl": [
       "call.voice.camera",
@@ -2734,7 +2740,6 @@
       "recurrence.interval",
       "recurrence.wd.MO.short",
       "recurrence.wd.WE.short",
-      "repos.count",
       "routines.form.kind.webhook",
       "routines.inChannel",
       "routines.inThread",
@@ -3130,7 +3135,8 @@
       "routines.form.agent",
       "agentEmail.folder.spam",
       "agentEmail.folder.inbox",
-      "agentEmail.domain.records.type"
+      "agentEmail.domain.records.type",
+      "publicLink.reportLink"
     ],
     "ja": [
       "artifacts.versionShort",
@@ -4669,7 +4675,8 @@
       "usagePoster.receipt.agent",
       "routines.panel.model",
       "routines.form.agent",
-      "agentEmail.folder.spam"
+      "agentEmail.folder.spam",
+      "publicLink.reportLink"
     ],
     "ru": [
       "artifacts.versionShort",

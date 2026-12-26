@@ -102,8 +102,6 @@ export function endUnnamedRing(callId: string) {
 /** The rings going on now. */
 export const ringsUp = () => rings.filter((r) => !r.over);
 export const isRinging = (name: RingName) => known(name)?.over === false;
-/** This call rang here just now: joined within its time, it is that ring's answer, whatever ended the ring meanwhile. */
-export const rangHere = (callId: string) => rings.some((r) => r.callId === callId && Date.now() < r.stopAt);
 
 /** The workspace on screen while this phone is in a call, where no ring opens its screen; null out of one. */
 let inCallOn: string | null = null;
@@ -138,17 +136,6 @@ export function useRing(callId: string): Ring | undefined {
   return useSyncExternalStore(subscribe, read, read);
 }
 
-/** The calls whose screen is up, one entry for each screen. */
-const screens = new Set<{ callId: string }>();
-
-/** This call's screen is up, and shows its rings. The function returned takes it back. */
-export function holdCallScreen(callId: string): () => void {
-  const screen = { callId };
-  screens.add(screen);
-  return () => void screens.delete(screen);
-}
-export const isCallOnScreen = (callId: string) => [...screens].some((s) => s.callId === callId);
-
 /** The rings drawn now, one entry for each screen; `moves`: it closes to open again in the call's workspace. */
 const drawn = new Set<{ callId: string; moves: boolean }>();
 
@@ -161,6 +148,9 @@ export function holdRing(ring: () => RingHeard): () => void {
     if (!here.moves) endRing(ring());
   };
 }
+
+/** This call's ring is drawn, on its way out too. */
+export const isRingDrawn = (callId: string) => [...drawn].some((ring) => ring.callId === callId);
 
 /** The app goes to this call's workspace, and the call's screen with it: a ring drawn here goes on there. */
 export function takeRingAlong(callId: string) {

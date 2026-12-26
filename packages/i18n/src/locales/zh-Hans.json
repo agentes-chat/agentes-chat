@@ -1366,6 +1366,7 @@
       "systemFiles_other": "已略过 {{count}} 个系统文件",
       "systemFilesHelp": "依赖、缓存以及 node_modules 和 .git 等文件夹。我们只读取属于智能体的内容。",
       "never": "密钥、密码和聊天记录绝不会被带上。",
+      "private": "新智能体只回复你，直到你在各自的页面上分享它们。",
       "go_other": "导入 {{count}} 项",
       "nothingNew": "这些内容这里都已经有了。",
       "nothingToBring": "这里没有可以带上的内容。每一项都说明了原因。",
@@ -1844,6 +1845,8 @@
     "label": "操作",
     "react": "回应",
     "reply": "回复",
+    "edit": "编辑消息",
+    "delete": "删除消息",
     "copy": "复制",
     "copyText": "复制文本",
     "textCopied": "文本已复制。",
@@ -2901,6 +2904,11 @@
     "quoteGone": "原消息已删除",
     "quoteNoWords": "无文字消息",
     "replyingTo": "正在回复 {{name}}",
+    "editing": "正在编辑消息",
+    "edited": "已编辑",
+    "editHistory": "编辑记录",
+    "original": "原消息",
+    "deleted": "消息已删除",
     "quoteFull": "这条消息已有 {{max}} 条引用。请先发送，再在下一条中继续。",
     "selectText": "选择文本",
     "selectDone": "完成",
@@ -4054,6 +4062,7 @@
     "risky": {
       "title": "仅有风险的操作",
       "text": "发送、付款或永久删除前先询问。",
+      "textAsked": "发送、付款或永久删除前先询问。你要求发布的帖子和公开链接会直接发出，不再询问。",
       "when": "仅有风险的操作"
     },
     "never": {
@@ -4099,6 +4108,8 @@
     "unread": "未读",
     "asksOne": "{{name}} 需要你的批准：{{subject}}",
     "asks_other": "{{name}} 有 {{count}} 封邮件需要你批准",
+    "asksAnswer": "{{name}} 想问你关于邮件“{{subject}}”的问题",
+    "asksAny_other": "{{name}} 有 {{count}} 封邮件需要你",
     "sentTo": "收件人：{{name}}",
     "notFound": {
       "inbox": "收件箱中没有“{{q}}”的结果",
@@ -4135,7 +4146,8 @@
     "askAnswer": "让 {{name}} 回复",
     "answerDraft": "请回复来自 {{address}} 的邮件（{{date}}）。",
     "waits": "{{name}} 需要你的批准才能继续",
-    "waitsOther": "{{name}} 正在等待批准才能继续。",
+    "waitsAnswer": "{{name}} 有问题想问你",
+    "waitsOther": "{{name}} 正在等待这里的其他人。",
     "pausedNotice": {
       "bounce": "智能体暂时无法发送邮件：退回的邮件太多",
       "complaint": "智能体暂时无法发送邮件：有收件人把邮件标为垃圾邮件"
@@ -4634,6 +4646,7 @@
     "routine": {
       "created": "创建了例行工作 <b>{{name}}</b> · {{schedule}}",
       "created_bare": "创建了例行工作 <b>{{name}}</b>",
+      "created_scheduled": "已安排在 {{when}}：<b>{{name}}</b>",
       "ownActions": "无需询问，自动执行：{{actions}}",
       "updated": "修改了例行工作 <b>{{name}}</b> 的{{fields}}",
       "updated_paused": "暂停了例行工作 <b>{{name}}</b>",
@@ -5216,7 +5229,8 @@
     "extra": "因 <from/> 账号将进入付费额外用量，改用 <to/> 账号继续",
     "busy": "<from/> 账号已在同时回复它能承担的最多对话，因此改用 <to/> 账号继续",
     "signed_out": "因 <from/> 账号已退出登录，改用 <to/> 账号继续",
-    "not_shared": "因 <from/> 账号不回复提问的人，改用 <to/> 账号继续"
+    "not_shared": "因 <from/> 账号不回复提问的人，改用 <to/> 账号继续",
+    "wentOn": "改用 <to></to> 继续"
   },
   "channelRefs": {
     "list": "频道",
@@ -6087,6 +6101,7 @@
       "trashNamed": "把 {{target}} 移到回收站",
       "trashFolderNamed": "把文件夹 {{target}} 移到回收站",
       "restoreNamed": "从回收站恢复 {{target}}",
+      "postInstagram": "发布到 Instagram",
       "vault_make_password": "创建密码",
       "answer_with_plan": "用 {{owner}} 的套餐回复 {{person}}",
       "answer_with_plan_routine": "用 {{owner}} 的套餐为 {{person}} 运行例行工作“{{routine}}”",
@@ -6898,7 +6913,8 @@
           "waits": "达到限额时，等账号重置。",
           "now": "在此期间改用 {{account}} 继续。",
           "waitsNow": "等账号重置。",
-          "ownFirst": "先用此电脑的账号"
+          "ownFirst": "先用此电脑的账号",
+          "otherMaker": "{{account}}（{{maker}}）"
         },
         "pinned": "仅此账号",
         "pinnedHint": "达到限额时，等这个账号重置，而不是改用下一个。",
@@ -7278,8 +7294,6 @@
       "does_female": "{{name}} 做什么",
       "readAll": "阅读全部",
       "seeAll": "查看全部",
-      "changeAccess": "更改权限",
-      "seeAccess": "查看权限",
       "who": "谁为他负责",
       "who_female": "谁为她负责",
       "ownerRole": "所有者 · 接收审批和预算提醒",
@@ -7302,7 +7316,6 @@
       "noAppsTitle": "{{name}} 还没有使用任何应用",
       "builtinCount_zero": "全部 {{total}} 项已关闭",
       "builtinCount_other": "{{total}} 项中 {{count}} 项已开启",
-      "builtinChange": "更改",
       "builtinSaved": "已保存 {{name}} 的内置工具。",
       "openInInstructions": "在“指令”中打开"
     },
@@ -7474,6 +7487,7 @@
         "no_ai_plan_tools": "套餐的 AI 试图使用 agentes.chat 之外的工具。",
         "person_limit": "提出请求的人已达到本月的使用额度。",
         "org_paused": "工作区的智能体已暂停。",
+        "org_agents_paused": "管理员已暂停所有智能体。",
         "org_suspended": "工作区不可用。",
         "org_deleting": "工作区正在删除中。",
         "agent_paused": "该智能体已暂停。",
@@ -8629,7 +8643,7 @@
       "find": "查找人员和智能体"
     },
     "agentsOnlyYou": "你的智能体只回复你。",
-    "agentsOnlyYouHint": "升级套餐后，你可以在每个智能体的页面上允许它回复其他人。",
+    "agentsOnlyYouHint": "你可以在每个智能体的页面上允许它回复其他人。",
     "filters": "筛选成员",
     "rolesOf": "{{name}} 的角色",
     "moreOf": "{{name}} 的更多操作",
@@ -11997,7 +12011,9 @@
       "held": "已暂停 · 跳过",
       "oneAgents": "仅一个智能体使用 · 跳过",
       "fallback": "所有套餐都达到上限时继续使用 API 密钥",
-      "fallbackHint": "关闭：智能体等待第一个套餐恢复。开启：它们继续使用工作区按用量付费的 API 密钥。任务从不继续。"
+      "fallbackHint": "关闭：智能体等待第一个套餐恢复。开启：它们继续使用工作区按用量付费的 API 密钥。任务从不继续。",
+      "allMakers": "所有提供商",
+      "allMakersHint": "达到限额时，智能体会改用下一个还有余量的账号，不论是哪个提供商，第一个账号重置后再换回来。智能体绝不会从一个 Gemini 账号换到另一个，因为 Google 不允许。"
     },
     "credits": {
       "label": "达到上限后使用 ChatGPT 额度",
@@ -15094,7 +15110,6 @@
     "all": "所有仓库",
     "none": "没有仓库",
     "noneChosen": "未选择仓库。",
-    "count_other": "{{count}} 个仓库",
     "wholeAccount": "{{owner}} 的全部仓库",
     "wholeAccountHelp_other": "目前有 {{count}} 个仓库，以后新增的也包括在内",
     "choose": "选择",
@@ -15696,6 +15711,11 @@
       "context7": {
         "1": "查阅库的最新文档"
       },
+      "executor": {
+        "1": "查找并读取你在那里的应用的工具",
+        "2": "调用这些工具并用它们运行代码",
+        "ask": "默认情况下，运行工具和代码需要你的审批"
+      },
       "digitalocean": {
         "1": "查看和更改 Droplet、应用和数据库",
         "ask": "每次操作都需要你的审批"
@@ -15922,6 +15942,7 @@
       "firecrawl": "网页抓取、爬取和搜索。",
       "apify": "爬虫和自动化（Actors）及其数据。",
       "context7": "库的最新文档和代码示例。",
+      "executor": "你的 MCP 服务器和 API，一个连接全搞定。",
       "digitalocean": "Droplet、应用、数据库等。",
       "render": "服务、部署、日志和指标。",
       "otter": "会议转录和摘要。",
@@ -17157,6 +17178,10 @@
       "notCreated": "无法创建例行工作。你可以在“例行工作”中创建。",
       "mailboxOnly": "仅限邮箱 {{address}}。"
     },
+    "ownAddress": {
+      "label": "你自己的地址",
+      "help": "仅用于你自己服务器上的 {{name}}，或你组织在那里的地址。留空则直接登录 {{name}}。"
+    },
     "git": {
       "token": "访问令牌",
       "address": "地址",
@@ -17885,6 +17910,8 @@
       "generalRename": "#general 无法重命名。",
       "generalStays": "所有人都留在 #general。",
       "dmFixed": "私信不能像频道那样修改。",
+      "messageFixed": "此消息无法修改。",
+      "messageWaiting": "此消息中还有未完成的事项。处理完后再删除。",
       "rolesPrivate": "只有私密频道才能限定给角色。请先将它设为私密。",
       "rolesUnknown": "其中一个角色已不在工作区中。",
       "rolesMax": "一个频道最多只能限定给 {{max}} 个角色。",
@@ -19977,6 +20004,10 @@
       "approvalRuleAdded": "始终批准了智能体的一项操作",
       "approvalRuleRemoved": "让智能体的一项操作重新请求批准",
       "accentChanged": "更改了工作区的强调色",
+      "agentsPaused": "暂停了所有智能体和例行工作",
+      "agentsResumed": "恢复了所有智能体和例行工作",
+      "publicLinkEnded": "某个文件的公开链接已被停用",
+      "publicLinkRestored": "某个文件可以重新拥有公开链接",
       "routineScriptUndone": "把一个例行工作交回给了它的智能体",
       "pattern": "{{verb}}{{area}}",
       "approval": {
@@ -20300,6 +20331,12 @@
         "openLatest": "最新消息",
         "textSize": "文字大小",
         "textSizeHelp": "消息的文字，适用于所有对话，并同步到你的所有设备",
+        "width": "对话宽度",
+        "widthHelp": "在宽屏上将消息和输入框居中显示，适用于网页版和桌面应用",
+        "width_full": "全宽",
+        "width_narrow": "窄",
+        "width_medium": "中等",
+        "width_wide": "宽",
         "fullMessages": "显示完整消息",
         "fullMessagesHelp": "长消息不再折叠为“查看更多”，适用于所有对话，并同步到你的所有设备",
         "dockRequests": "在消息框上方显示请求",
@@ -21112,7 +21149,8 @@
     "moveFailed": "暂时无法移动此任务。",
     "viewQuestion": "查看问题",
     "viewApproval": "查看请求",
-    "openThread": "打开话题",
+    "openConversation": "打开对话",
+    "lastSaid": "最后一条消息 · {{time}}",
     "plan": "智能体的计划",
     "planProgress": "{{done}}/{{total}}",
     "lastUpdate": "最近更新",
@@ -22187,7 +22225,7 @@
     },
     "request_public_link": {
       "label": "申请公开链接",
-      "description": "请你确认是否为 Drive 中的单个文件创建公开链接。"
+      "description": "为 Drive 中的单个文件创建公开链接。"
     },
     "list_issues": {
       "label": "查看任务",
@@ -22917,6 +22955,7 @@
     "createUnpaidOpen": "打开 {{name}}",
     "createInactive": "你已有一个尚未激活的工作区，所以暂时无法创建新的工作区。",
     "agentPaused": "这个智能体暂时已暂停。",
+    "agentsPaused": "管理员已暂停所有智能体。",
     "onHold": "此工作区已暂停：{{reason}}",
     "suspendedFor": "此工作区已被停用：{{reason}}",
     "bannerSub": "智能体已暂停。",
@@ -23650,6 +23689,13 @@
       "fromRoutine": "由例行工作 {{name}} 发起",
       "stopNote": "停止后，{{name}} 会收到通知，不会自行再次请求。"
     },
+    "pause": {
+      "button": "暂停所有智能体和例行工作",
+      "title": "所有智能体和例行工作已暂停",
+      "by": "{{name}} 已暂停 · {{ago}}",
+      "byYou": "你已暂停 · {{ago}}",
+      "resume": "恢复"
+    },
     "columns": {
       "task": "任务",
       "state": "状态",
@@ -23670,6 +23716,7 @@
       "computerOffline": "等待电脑",
       "plan": "等待套餐重置",
       "budget": "等待预算重置",
+      "paused": "已暂停",
       "queued": "排队中",
       "stopping": "正在停止…",
       "stopped": "已停止"
@@ -24500,6 +24547,7 @@
     "revokeTitle": "撤销公开链接？",
     "revokeText": "持有此链接的人将无法再打开文件。新链接会使用另一个地址。",
     "revoked": "链接已撤销",
+    "ended": "此文件的公开链接已被停用：{{reason}}",
     "created": "已创建公开链接",
     "expiry": "{{when}} 到期",
     "never": "永不过期",
@@ -24511,6 +24559,22 @@
     "unavailable": "此链接不可用",
     "unavailableText": "链接可能已过期或已撤销。请索取新链接。",
     "noPreview": "请下载文件以在设备上打开。",
+    "notice": "由用户或智能体制作，未经 {{product}} 核实。",
+    "report": "举报",
+    "home": "使用 {{product}} 的人和智能体分享的文件和应用，未经 {{product}} 核实。",
+    "reportTitle": "举报链接",
+    "reportWhat": "有什么问题？",
+    "reportReasons": {
+      "deceptive": "冒充他人或索要密码",
+      "malware": "是有害软件",
+      "illegal": "展示违法内容",
+      "other": "其他问题"
+    },
+    "reportLink": "链接",
+    "reportDetails": "详细说明（可选）",
+    "reportEmail": "你的邮箱（可选）",
+    "reportSend": "提交举报",
+    "reportSent": "谢谢，我们会查看。",
     "permission": "任何人均可在 {{minutes}} 分钟内免登录打开“{{name}}”。包含文件 · {{total}} 个",
     "permissionPeriod": "{{duration}} · 任何人均可免登录打开“{{name}}”。包含文件 · {{total}} 个",
     "permissionOne": "任何人均可在 {{minutes}} 分钟内免登录打开“{{name}}”。",

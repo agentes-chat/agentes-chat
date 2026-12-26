@@ -1366,6 +1366,7 @@
       "systemFiles_other": "시스템 파일 {{count}}개를 제외했어요",
       "systemFilesHelp": "의존성, 캐시, node_modules와 .git 같은 폴더예요. 에이전트의 것만 읽어요.",
       "never": "키, 비밀번호, 채팅 기록은 절대 가져오지 않아요.",
+      "private": "새 에이전트는 각 페이지에서 공유하기 전까지 나에게만 답해요.",
       "go_other": "항목 {{count}}개 가져오기",
       "nothingNew": "모두 이미 여기 있어요.",
       "nothingToBring": "가져올 수 있는 게 없어요. 항목마다 이유가 나와 있어요.",
@@ -1844,6 +1845,8 @@
     "label": "작업",
     "react": "반응 추가",
     "reply": "답장",
+    "edit": "메시지 편집",
+    "delete": "메시지 삭제",
     "copy": "복사",
     "copyText": "텍스트 복사",
     "textCopied": "텍스트를 복사했어요.",
@@ -2901,6 +2904,11 @@
     "quoteGone": "원본 메시지가 삭제되었습니다",
     "quoteNoWords": "텍스트 없는 메시지",
     "replyingTo": "{{name}}님에게 답장 중",
+    "editing": "메시지 편집 중",
+    "edited": "수정됨",
+    "editHistory": "편집 기록",
+    "original": "원본",
+    "deleted": "메시지가 삭제되었습니다",
     "quoteFull": "이 메시지에는 이미 인용이 {{max}}개 있습니다. 보낸 뒤 다음 메시지에서 이어서 작성하세요.",
     "selectText": "텍스트 선택",
     "selectDone": "완료",
@@ -4051,6 +4059,7 @@
     "risky": {
       "title": "위험한 것만",
       "text": "전송, 결제, 영구 삭제 전에 묻습니다.",
+      "textAsked": "전송, 결제, 영구 삭제 전에 묻습니다. 요청한 게시물과 공개 링크는 다시 묻지 않고 공개합니다.",
       "when": "위험한 것만"
     },
     "never": {
@@ -4096,6 +4105,8 @@
     "unread": "읽지 않음",
     "asksOne": "{{name}}이(가) 내 승인을 기다려요: {{subject}}",
     "asks_other": "이메일 {{count}}개에 {{name}}이(가) 내 승인을 기다려요",
+    "asksAnswer": "“{{subject}}” 이메일에 대해 {{name}}이(가) 물어볼 것이 있어요",
+    "asksAny_other": "이메일 {{count}}개에 {{name}}이(가) 나를 기다려요",
     "sentTo": "받는 사람: {{name}}",
     "notFound": {
       "inbox": "받은 메일에 “{{q}}” 결과가 없어요",
@@ -4132,7 +4143,8 @@
     "askAnswer": "{{name}}에게 답장 부탁하기",
     "answerDraft": "{{address}}에서 온 이메일({{date}})에 답장해 주세요.",
     "waits": "{{name}}이(가) 계속하려면 내 승인이 필요해요",
-    "waitsOther": "{{name}}이(가) 계속하려고 승인을 기다리고 있어요.",
+    "waitsAnswer": "{{name}}이(가) 물어볼 것이 있어요",
+    "waitsOther": "{{name}}이(가) 여기 다른 사람을 기다리고 있어요.",
     "pausedNotice": {
       "bounce": "지금은 에이전트가 이메일을 보낼 수 없어요: 반송된 이메일이 너무 많아요",
       "complaint": "지금은 에이전트가 이메일을 보낼 수 없어요: 받은 사람들이 스팸으로 표시했어요"
@@ -4633,6 +4645,7 @@
     "routine": {
       "created": "루틴 <b>{{name}}</b>을(를) 만들었어요 · {{schedule}}",
       "created_bare": "루틴 <b>{{name}}</b>을(를) 만들었어요",
+      "created_scheduled": "{{when}}에 예약됨: <b>{{name}}</b>",
       "ownActions": "묻지 않고 직접 수행: {{actions}}",
       "updated": "루틴 <b>{{name}}</b>의 {{fields}}을(를) 변경했어요",
       "updated_paused": "루틴 <b>{{name}}</b>을(를) 일시 중지했어요",
@@ -5215,7 +5228,8 @@
     "extra": "<from/> 계정이 유료 추가 사용량으로 넘어가게 되어 <to/> 계정으로 이어서 했어요",
     "busy": "<from/> 계정이 동시에 답할 수 있는 대화 수만큼 이미 답하고 있어서 <to/> 계정으로 이어서 진행했습니다",
     "signed_out": "<from/> 계정의 로그인이 끝나서 <to/> 계정으로 이어서 했어요",
-    "not_shared": "<from/> 계정이 요청한 사람에게 답하지 않아서 <to/> 계정으로 이어서 했어요"
+    "not_shared": "<from/> 계정이 요청한 사람에게 답하지 않아서 <to/> 계정으로 이어서 했어요",
+    "wentOn": "<to></to>(으)로 이어서 했어요"
   },
   "channelRefs": {
     "list": "채널",
@@ -6086,6 +6100,7 @@
       "trashNamed": "{{target}} 휴지통으로 이동",
       "trashFolderNamed": "{{target}} 폴더를 휴지통으로 이동",
       "restoreNamed": "휴지통에서 {{target}} 복원",
+      "postInstagram": "Instagram에 게시",
       "vault_make_password": "비밀번호 만들기",
       "answer_with_plan": "{{owner}}님의 플랜으로 {{person}}님에게 답하기",
       "answer_with_plan_routine": "{{owner}}님의 플랜으로 {{person}}님의 루틴 “{{routine}}” 실행하기",
@@ -6876,7 +6891,8 @@
           "waits": "한도에 도달하면 초기화될 때까지 기다려요.",
           "now": "그동안 {{account}}(으)로 이어서 해요.",
           "waitsNow": "초기화될 때까지 기다려요.",
-          "ownFirst": "이 컴퓨터의 계정 먼저 사용"
+          "ownFirst": "이 컴퓨터의 계정 먼저 사용",
+          "otherMaker": "{{account}}({{maker}})"
         },
         "pinned": "이 계정만",
         "pinnedHint": "한도에 도달하면 다음 계정으로 넘어가지 않고 이 계정이 초기화될 때까지 기다려요.",
@@ -7246,8 +7262,6 @@
       "does": "{{name}}이(가) 하는 일",
       "readAll": "전체 읽기",
       "seeAll": "모두 보기",
-      "changeAccess": "접근 권한 변경",
-      "seeAccess": "접근 권한 보기",
       "who": "책임자",
       "who_female": "책임자",
       "ownerRole": "소유자 · 승인 요청과 예산 알림을 받아요",
@@ -7270,7 +7284,6 @@
       "noAppsTitle": "{{name}}은(는) 아직 앱을 사용하지 않아요",
       "builtinCount_zero": "{{total}}개 모두 꺼짐",
       "builtinCount_other": "{{total}}개 중 {{count}}개 켜짐",
-      "builtinChange": "변경",
       "builtinSaved": "{{name}}의 기본 제공 도구를 저장했어요.",
       "openInInstructions": "지침 탭에서 열기"
     },
@@ -7441,6 +7454,7 @@
         "no_ai_plan_tools": "요금제의 AI가 agentes.chat 밖의 도구를 쓰려고 했어요.",
         "person_limit": "요청한 사람이 이번 달 사용 한도에 도달했어요.",
         "org_paused": "워크스페이스의 에이전트가 일시 중지됐어요.",
+        "org_agents_paused": "관리자가 모든 에이전트를 일시 중지했어요.",
         "org_suspended": "워크스페이스를 사용할 수 없어요.",
         "org_deleting": "워크스페이스를 삭제하는 중이에요.",
         "agent_paused": "에이전트가 일시 중지됐어요.",
@@ -8591,7 +8605,7 @@
       "find": "사람과 에이전트 찾기"
     },
     "agentsOnlyYou": "에이전트는 나에게만 답해요.",
-    "agentsOnlyYouHint": "요금제를 사용하면 각 에이전트 페이지에서 다른 사람에게도 답하도록 설정할 수 있어요.",
+    "agentsOnlyYouHint": "각 에이전트 페이지에서 다른 사람에게도 답하도록 설정할 수 있어요.",
     "filters": "사람 필터",
     "rolesOf": "{{name}}의 역할",
     "moreOf": "{{name}} 더 보기",
@@ -11950,7 +11964,9 @@
       "held": "보류됨 · 건너뜀",
       "oneAgents": "에이전트 하나만 사용 · 건너뜀",
       "fallback": "모든 플랜이 한도에 이르면 API 키로 계속하기",
-      "fallbackHint": "끄기: 에이전트는 첫 플랜이 갱신될 때까지 기다립니다. 켜기: 사용한 만큼 비용을 내는 워크스페이스의 API 키로 계속합니다. 미션은 계속하지 않습니다."
+      "fallbackHint": "끄기: 에이전트는 첫 플랜이 갱신될 때까지 기다립니다. 켜기: 사용한 만큼 비용을 내는 워크스페이스의 API 키로 계속합니다. 미션은 계속하지 않습니다.",
+      "allMakers": "모든 제공업체",
+      "allMakersHint": "한도에 도달하면 에이전트는 제공업체와 상관없이 여유가 있는 다음 계정으로 이어서 하고, 첫 계정이 초기화되면 돌아와요. Google이 허용하지 않기 때문에 Gemini 계정에서 다른 Gemini 계정으로는 절대 넘어가지 않아요."
     },
     "credits": {
       "label": "한도 후 ChatGPT 크레딧 사용",
@@ -15017,7 +15033,6 @@
     "all": "모든 저장소",
     "none": "저장소 없음",
     "noneChosen": "선택한 저장소가 없어요.",
-    "count_other": "저장소 {{count}}개",
     "wholeAccount": "{{owner}} 전체",
     "wholeAccountHelp_other": "현재 저장소 {{count}}개와 앞으로 추가될 저장소",
     "choose": "선택",
@@ -15623,6 +15638,11 @@
       "context7": {
         "1": "라이브러리 최신 문서 조회"
       },
+      "executor": {
+        "1": "그곳에 있는 앱의 도구를 찾고 읽기",
+        "2": "그 도구를 호출하고 코드를 실행하기",
+        "ask": "기본적으로 도구와 코드 실행은 승인을 요청해요"
+      },
       "digitalocean": {
         "1": "Droplet, 앱, 데이터베이스 보기 및 변경",
         "ask": "작업할 때마다 승인을 요청해요"
@@ -15849,6 +15869,7 @@
       "firecrawl": "웹 스크래핑, 크롤링, 검색.",
       "apify": "스크래퍼와 자동화(Actors), 그리고 그 데이터.",
       "context7": "라이브러리의 최신 문서와 코드 예제.",
+      "executor": "MCP 서버와 API를 하나의 연결로.",
       "digitalocean": "Droplet, 앱, 데이터베이스 등.",
       "render": "서비스, 배포, 로그, 지표.",
       "otter": "회의 녹취록과 요약.",
@@ -17084,6 +17105,10 @@
       "notCreated": "루틴을 만들지 못했어요. 루틴에서 만들 수 있어요.",
       "mailboxOnly": "{{address}} 메일함만."
     },
+    "ownAddress": {
+      "label": "직접 쓰는 주소",
+      "help": "직접 운영하는 서버의 {{name}}이나 조직의 주소일 때만 입력하세요. 비워 두면 {{name}} 자체에서 로그인합니다."
+    },
     "git": {
       "token": "액세스 토큰",
       "address": "주소",
@@ -17812,6 +17837,8 @@
       "generalRename": "#general은 이름을 바꿀 수 없어요.",
       "generalStays": "모두가 #general에 남아요.",
       "dmFixed": "다이렉트 대화는 채널처럼 바꿀 수 없어요.",
+      "messageFixed": "이 메시지는 바꿀 수 없어요.",
+      "messageWaiting": "이 메시지에 아직 끝나지 않은 일이 있어요. 마무리된 뒤에 삭제하세요.",
       "rolesPrivate": "비공개 채널만 역할로 제한할 수 있어요. 먼저 비공개로 바꿔 주세요.",
       "rolesUnknown": "그 역할 중 하나가 더 이상 워크스페이스에 없어요.",
       "rolesMax": "채널은 최대 {{max}}개 역할로 제한할 수 있어요.",
@@ -19902,6 +19929,10 @@
       "approvalRuleAdded": "에이전트의 작업을 앞으로 항상 승인하도록 했어요",
       "approvalRuleRemoved": "에이전트의 작업이 다시 승인을 요청하도록 했어요",
       "accentChanged": "워크스페이스의 강조 색상을 변경했어요",
+      "agentsPaused": "모든 에이전트와 루틴을 일시 중지했어요",
+      "agentsResumed": "모든 에이전트와 루틴을 재개했어요",
+      "publicLinkEnded": "파일의 공개 링크가 중단되었어요",
+      "publicLinkRestored": "파일에 다시 공개 링크를 만들 수 있어요",
       "routineScriptUndone": "루틴을 에이전트에게 돌려줬어요",
       "pattern": "{{area}} {{verb}}",
       "approval": {
@@ -20225,6 +20256,12 @@
         "openLatest": "가장 최근 메시지",
         "textSize": "글자 크기",
         "textSizeHelp": "메시지 글자예요. 모든 대화와 내 모든 기기에 적용돼요",
+        "width": "대화 너비",
+        "widthHelp": "넓은 화면에서 메시지와 입력창을 가운데에 모아요. 웹과 데스크톱 앱에 적용돼요",
+        "width_full": "전체 너비",
+        "width_narrow": "좁게",
+        "width_medium": "보통",
+        "width_wide": "넓게",
         "fullMessages": "메시지 전체 보기",
         "fullMessagesHelp": "긴 메시지를 “더 보기” 없이 보여줘요. 모든 대화와 내 모든 기기에 적용돼요",
         "dockRequests": "메시지 입력란 위에 요청 표시",
@@ -21043,7 +21080,8 @@
     "moveFailed": "지금은 이 작업을 옮길 수 없습니다.",
     "viewQuestion": "질문 보기",
     "viewApproval": "요청 보기",
-    "openThread": "스레드 열기",
+    "openConversation": "대화 열기",
+    "lastSaid": "마지막 말 · {{time}}",
     "plan": "에이전트의 계획",
     "planProgress": "{{total}}개 중 {{done}}개",
     "lastUpdate": "마지막 업데이트",
@@ -22103,7 +22141,7 @@
     },
     "request_public_link": {
       "label": "공개 링크 요청",
-      "description": "Drive 파일 하나의 공개 링크를 만들기 전에 확인을 요청합니다."
+      "description": "Drive 파일 하나의 공개 링크를 만듭니다."
     },
     "list_issues": {
       "label": "작업 보기",
@@ -22787,6 +22825,7 @@
     "createUnpaidOpen": "{{name}} 열기",
     "createInactive": "아직 활성화되지 않은 워크스페이스가 있어서 지금은 새로 만들 수 없어요.",
     "agentPaused": "이 에이전트는 지금 일시 중지됐어요.",
+    "agentsPaused": "관리자가 모든 에이전트를 일시 중지했어요.",
     "onHold": "이 워크스페이스는 보류 중이에요: {{reason}}",
     "suspendedFor": "이 워크스페이스는 정지됐어요: {{reason}}",
     "bannerSub": "에이전트가 일시 중지됐어요.",
@@ -23460,6 +23499,13 @@
       "fromRoutine": "루틴 {{name}}에서 시작했어요",
       "stopNote": "멈추면 {{name}}에게 알려지고, 스스로 다시 요청하지 않아요."
     },
+    "pause": {
+      "button": "모든 에이전트와 루틴 일시 중지",
+      "title": "모든 에이전트와 루틴이 일시 중지됐어요",
+      "by": "{{name}}이(가) 일시 중지함 · {{ago}}",
+      "byYou": "내가 일시 중지함 · {{ago}}",
+      "resume": "재개"
+    },
     "columns": {
       "task": "작업",
       "state": "상태",
@@ -23480,6 +23526,7 @@
       "computerOffline": "컴퓨터 대기 중",
       "plan": "요금제 초기화 대기 중",
       "budget": "예산 초기화 대기 중",
+      "paused": "일시 중지됨",
       "queued": "대기 중",
       "stopping": "중지하는 중…",
       "stopped": "중지됨"
@@ -24310,6 +24357,7 @@
     "revokeTitle": "공개 링크를 취소할까요?",
     "revokeText": "링크를 가진 사람도 더 이상 파일을 열 수 없어요. 새 링크는 다른 주소로 만들어져요.",
     "revoked": "링크가 취소되었습니다",
+    "ended": "이 파일의 공개 링크가 중단되었어요: {{reason}}",
     "created": "공개 링크를 만들었습니다",
     "expiry": "{{when}} 만료",
     "never": "만료 기한 없음",
@@ -24321,6 +24369,22 @@
     "unavailable": "이 링크를 사용할 수 없습니다",
     "unavailableText": "링크가 만료되거나 취소되었을 수 있습니다. 새 링크를 요청하세요.",
     "noPreview": "파일을 다운로드하여 기기에서 여세요.",
+    "notice": "사용자나 에이전트가 만들었어요. {{product}}에서 확인하지 않았어요.",
+    "report": "신고",
+    "home": "{{product}}에서 사람과 에이전트가 공유한 파일과 앱이에요. {{product}}에서 확인하지 않았어요.",
+    "reportTitle": "링크 신고",
+    "reportWhat": "무엇이 문제인가요?",
+    "reportReasons": {
+      "deceptive": "다른 사람인 척하거나 비밀번호를 요구해요",
+      "malware": "유해한 소프트웨어예요",
+      "illegal": "불법적인 내용을 보여 줘요",
+      "other": "기타"
+    },
+    "reportLink": "링크",
+    "reportDetails": "자세한 내용 (선택)",
+    "reportEmail": "이메일 (선택)",
+    "reportSend": "신고 보내기",
+    "reportSent": "고마워요. 확인해 볼게요.",
     "permission": "누구나 {{minutes}}분 동안 로그인 없이 ‘{{name}}’을 열 수 있습니다. 포함된 파일 · {{total}}개",
     "permissionPeriod": "{{duration}} · 누구나 로그인 없이 ‘{{name}}’을 열 수 있습니다. 포함된 파일 · {{total}}개",
     "permissionOne": "누구나 {{minutes}}분 동안 로그인 없이 ‘{{name}}’을 열 수 있습니다.",

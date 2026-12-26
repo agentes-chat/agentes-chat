@@ -52,8 +52,8 @@ The preview app (never production's, whose build leaves the code out) rings the 
 Firebase's push. Open it in the phone's browser, or `adb shell am start -a android.intent.action.VIEW -d '<link>'`:
 
 - `agentesring://start?after=8`: a ring in 8 seconds, time to lock the phone or leave the app. Also `name`,
-  `workspace`, `kind=agent`, `seconds` (how long it rings), and `org` and `call` (the ids of a call going on, which
-  Answer then joins and Decline refuses; made-up ones otherwise).
+  `workspace`, `kind=agent`, `reason` (why it calls), `seconds` (how long it rings), and `org` and `call` (the ids of a
+  call going on, which Answer then joins and Decline refuses; made-up ones otherwise).
 - `agentesring://over?after=3`: that ring was answered elsewhere.
 - `agentesring://miss?after=3`: that ring was missed.
 
@@ -66,7 +66,7 @@ With `pictures` on as well, that run opens the app on the made-up workspace (`ap
 inside the app: a call's id is its script (`pictures/calls.ts`), and `agenteschat://call/<id>?answer=1` joins one that
 rings. `calls` in `tours` walks one with the app away, swiped away, on another workspace and locked, and fails when a
 heartbeat or the way back is missing (`.github/scripts/android-calls.sh`). `call-sound` walks where one sounds: at the
-ear, with the network gone and through a phone call (`.github/scripts/android-call-sound.sh`).
+ear, with the network gone, through a phone call and once the server stops answering (`.github/scripts/android-call-sound.sh`).
 
 ## iOS on GitHub Actions
 

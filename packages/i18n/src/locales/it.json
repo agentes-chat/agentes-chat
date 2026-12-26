@@ -1471,6 +1471,7 @@
       "systemFiles_other": "{{count}} file di sistema esclusi",
       "systemFilesHelp": "Dipendenze, cache e cartelle come node_modules e .git. Leggiamo solo ciò che appartiene agli agenti.",
       "never": "Chiavi, password e cronologia delle chat non vengono mai portate.",
+      "private": "I nuovi agenti rispondono solo a te finché non condividi ognuno dalla sua pagina.",
       "go_one": "Importa {{count}} elemento",
       "go_many": "Importa {{count}} elementi",
       "go_other": "Importa {{count}} elementi",
@@ -1982,6 +1983,8 @@
     "label": "Azioni",
     "react": "Reagisci",
     "reply": "Rispondi",
+    "edit": "Modifica messaggio",
+    "delete": "Elimina messaggio",
     "copy": "Copia",
     "copyText": "Copia testo",
     "textCopied": "Testo copiato.",
@@ -3127,6 +3130,11 @@
     "quoteGone": "Messaggio originale eliminato",
     "quoteNoWords": "Messaggio senza testo",
     "replyingTo": "Risposta a {{name}}",
+    "editing": "Modifica del messaggio",
+    "edited": "Modificato",
+    "editHistory": "Cronologia delle modifiche",
+    "original": "Originale",
+    "deleted": "Messaggio eliminato",
     "quoteFull": "Questo messaggio ha già {{max}} citazioni. Invialo e continua nel prossimo.",
     "selectText": "Seleziona testo",
     "selectDone": "Fatto",
@@ -4393,6 +4401,7 @@
     "risky": {
       "title": "Solo ciò che è rischioso",
       "text": "Chiede prima di inviare, pagare o eliminare definitivamente.",
+      "textAsked": "Chiede prima di inviare, pagare o eliminare definitivamente. I post e i link pubblici che hai chiesto escono senza richiedere conferma.",
       "when": "Solo ciò che è rischioso"
     },
     "never": {
@@ -4442,6 +4451,10 @@
     "asks_one": "{{name}} ha bisogno della tua approvazione su {{count}} email",
     "asks_many": "{{name}} ha bisogno della tua approvazione su {{count}} email",
     "asks_other": "{{name}} ha bisogno della tua approvazione su {{count}} email",
+    "asksAnswer": "{{name}} ha una domanda sull'email “{{subject}}”",
+    "asksAny_one": "{{name}} ha bisogno di te per {{count}} email",
+    "asksAny_many": "{{name}} ha bisogno di te per {{count}} email",
+    "asksAny_other": "{{name}} ha bisogno di te per {{count}} email",
     "sentTo": "A: {{name}}",
     "notFound": {
       "inbox": "Niente tra quelle in arrivo per “{{q}}”",
@@ -4478,7 +4491,8 @@
     "askAnswer": "Chiedi a {{name}} di rispondere",
     "answerDraft": "Rispondi all'email di {{address}} ({{date}}).",
     "waits": "{{name}} ha bisogno della tua approvazione per continuare",
-    "waitsOther": "{{name}} aspetta un'approvazione per continuare.",
+    "waitsAnswer": "{{name}} ha una domanda per te",
+    "waitsOther": "{{name}} aspetta un'altra persona qui.",
     "pausedNotice": {
       "bounce": "Per ora gli agenti non possono inviare email: troppe delle loro email sono tornate indietro",
       "complaint": "Per ora gli agenti non possono inviare email: qualcuno le ha segnate come spam"
@@ -5002,6 +5016,7 @@
     "routine": {
       "created": "Ho creato la routine <b>{{name}}</b> · {{schedule}}",
       "created_bare": "Ho creato la routine <b>{{name}}</b>",
+      "created_scheduled": "Programmato per {{when}}: <b>{{name}}</b>",
       "ownActions": "Fa da sola, senza chiedere: {{actions}}",
       "updated": "Ho cambiato {{fields}} della routine <b>{{name}}</b>",
       "updated_paused": "Ho messo in pausa la routine <b>{{name}}</b>",
@@ -5591,7 +5606,8 @@
     "extra": "Ha continuato con l’account <to/> perché l’account <from/> passerebbe all’uso extra a pagamento",
     "busy": "Ha continuato con l'account <to/> perché l'account <from/> stava già rispondendo a tutte le conversazioni che può gestire insieme",
     "signed_out": "Ha continuato con l’account <to/> perché la sessione dell’account <from/> è chiusa",
-    "not_shared": "Ha continuato con l’account <to/> perché l’account <from/> non risponde a chi ha chiesto"
+    "not_shared": "Ha continuato con l’account <to/> perché l’account <from/> non risponde a chi ha chiesto",
+    "wentOn": "Ha continuato con <to></to>"
   },
   "channelRefs": {
     "list": "Canali",
@@ -6529,6 +6545,7 @@
       "trashNamed": "Sposta {{target}} nel cestino",
       "trashFolderNamed": "Sposta la cartella {{target}} nel cestino",
       "restoreNamed": "Ripristina {{target}} dal cestino",
+      "postInstagram": "Pubblicare su Instagram",
       "vault_make_password": "Crea una password",
       "answer_with_plan": "Rispondere a {{person}} con il piano di {{owner}}",
       "answer_with_plan_routine": "Eseguire la routine «{{routine}}» per {{person}} con il piano di {{owner}}",
@@ -7418,7 +7435,8 @@
           "waits": "Al limite, aspetta che l'account si azzeri.",
           "now": "Nel frattempo continua con {{account}}.",
           "waitsNow": "Aspetta che l'account si azzeri.",
-          "ownFirst": "Usa prima l'account di questo computer"
+          "ownFirst": "Usa prima l'account di questo computer",
+          "otherMaker": "{{account}} ({{maker}})"
         },
         "pinned": "Solo questo account",
         "pinnedHint": "Al limite, aspetta che questo account si azzeri invece di passare al successivo.",
@@ -7828,8 +7846,6 @@
       "does_female": "Cosa fa {{name}}",
       "readAll": "Leggi tutto",
       "seeAll": "Vedi tutto",
-      "changeAccess": "Cambia accesso",
-      "seeAccess": "Vedi accesso",
       "who": "Chi risponde per lui",
       "who_female": "Chi risponde per lei",
       "ownerRole": "Proprietario · riceve le approvazioni e gli avvisi di budget",
@@ -7854,7 +7870,6 @@
       "builtinCount_one": "{{count}} di {{total}} attivo",
       "builtinCount_many": "{{count}} di {{total}} attivi",
       "builtinCount_other": "{{count}} di {{total}} attivi",
-      "builtinChange": "Cambia",
       "builtinSaved": "Strumenti integrati di {{name}} salvati.",
       "openInInstructions": "Apri in Istruzioni"
     },
@@ -8041,6 +8056,7 @@
         "no_ai_plan_tools": "L'IA del piano ha provato a usare uno strumento fuori da agentes.chat.",
         "person_limit": "Chi ha chiesto ha raggiunto il suo limite di utilizzo di questo mese.",
         "org_paused": "Gli agenti dello spazio di lavoro sono in pausa.",
+        "org_agents_paused": "Un admin ha messo in pausa tutti gli agenti.",
         "org_suspended": "Lo spazio di lavoro non è disponibile.",
         "org_deleting": "Lo spazio di lavoro è in fase di eliminazione.",
         "agent_paused": "L'agente è in pausa.",
@@ -9252,7 +9268,7 @@
       "find": "Cerca persone e agenti"
     },
     "agentsOnlyYou": "I tuoi agenti rispondono solo a te.",
-    "agentsOnlyYouHint": "Con un piano, puoi far rispondere ognuno anche ad altre persone dalla sua pagina.",
+    "agentsOnlyYouHint": "Puoi far rispondere ognuno anche ad altre persone dalla sua pagina.",
     "filters": "Filtra persone",
     "rolesOf": "Ruoli di {{name}}",
     "moreOf": "Altro per {{name}}",
@@ -12952,7 +12968,9 @@
       "held": "Sospeso · saltato",
       "oneAgents": "Lo usa un solo agente · saltato",
       "fallback": "Continuare con la chiave API quando tutti i piani sono al limite",
-      "fallbackHint": "Spento: gli agenti aspettano il rinnovo del primo piano. Acceso: continuano con la chiave API dello spazio di lavoro, pagata a consumo. Mai per una missione."
+      "fallbackHint": "Spento: gli agenti aspettano il rinnovo del primo piano. Acceso: continuano con la chiave API dello spazio di lavoro, pagata a consumo. Mai per una missione.",
+      "allMakers": "Tutti i fornitori",
+      "allMakersHint": "Al limite, gli agenti continuano con l'account successivo che ha margine, di qualunque fornitore, e tornano al primo quando si azzera. Non passano mai da un account Gemini a un altro, perché Google non lo consente."
     },
     "credits": {
       "label": "Usa i crediti ChatGPT dopo il limite",
@@ -16258,9 +16276,6 @@
     "all": "Tutti i repository",
     "none": "Nessun repository",
     "noneChosen": "Nessun repository scelto.",
-    "count_one": "{{count}} repository",
-    "count_many": "{{count}} repository",
-    "count_other": "{{count}} repository",
     "wholeAccount": "Tutto {{owner}}",
     "wholeAccountHelp_one": "{{count}} repository oggi, più quelli aggiunti in seguito",
     "wholeAccountHelp_many": "{{count}} repository oggi, più quelli aggiunti in seguito",
@@ -16880,6 +16895,11 @@
       "context7": {
         "1": "Consultare la documentazione aggiornata delle librerie"
       },
+      "executor": {
+        "1": "Trovare e leggere gli strumenti delle tue app lì",
+        "2": "Chiamare quegli strumenti ed eseguire codice con loro",
+        "ask": "Di norma eseguire strumenti e codice chiede la tua approvazione"
+      },
       "digitalocean": {
         "1": "Vedere e modificare Droplet, app e database",
         "ask": "Ogni azione chiede la tua approvazione"
@@ -17114,6 +17134,7 @@
       "firecrawl": "Scraping, crawling e ricerca sul web.",
       "apify": "Scraper e automazioni (Actors), e i loro dati.",
       "context7": "Documentazione aggiornata ed esempi di codice delle librerie.",
+      "executor": "I tuoi server MCP e le tue API, in un'unica connessione.",
       "digitalocean": "Droplet, app, database e altro.",
       "render": "Servizi, deploy, log e metriche.",
       "otter": "Trascrizioni e riepiloghi delle riunioni.",
@@ -18391,6 +18412,10 @@
       "notCreated": "Non è stato possibile creare la routine. Puoi crearla in Routine.",
       "mailboxOnly": "Solo la casella {{address}}."
     },
+    "ownAddress": {
+      "label": "Il tuo indirizzo",
+      "help": "Solo per {{name}} sul tuo server, o l'indirizzo della tua organizzazione lì. Vuoto, accedi direttamente a {{name}}."
+    },
     "git": {
       "token": "Token di accesso",
       "address": "Indirizzo",
@@ -19153,6 +19178,8 @@
       "generalRename": "#general non si può rinominare.",
       "generalStays": "Tutti restano in #general.",
       "dmFixed": "Una conversazione diretta non si modifica come un canale.",
+      "messageFixed": "Questo messaggio non si può modificare.",
+      "messageWaiting": "In questo messaggio c'è ancora qualcosa in sospeso. Eliminalo quando sarà risolto.",
       "rolesPrivate": "Solo un canale privato può essere limitato a dei ruoli. Rendilo privato prima.",
       "rolesUnknown": "Uno di quei ruoli non è più nel workspace.",
       "rolesMax": "Un canale può essere limitato al massimo a {{max}} ruoli.",
@@ -21297,6 +21324,10 @@
       "approvalRuleAdded": "Ha approvato per sempre un'azione di un agente",
       "approvalRuleRemoved": "Ha fatto tornare a chiedere approvazione un'azione di un agente",
       "accentChanged": "Ha cambiato il colore di accento dello spazio di lavoro",
+      "agentsPaused": "Ha messo in pausa tutti gli agenti e le routine",
+      "agentsResumed": "Ha fatto riprendere tutti gli agenti e le routine",
+      "publicLinkEnded": "Il link pubblico di un file è stato disattivato",
+      "publicLinkRestored": "Un file può avere di nuovo un link pubblico",
       "routineScriptUndone": "Ha restituito una routine al suo agente",
       "pattern": "{{verb}} {{area}}",
       "approval": {
@@ -21628,6 +21659,12 @@
         "openLatest": "Messaggio più recente",
         "textSize": "Dimensione del testo",
         "textSizeHelp": "Dei messaggi, in tutte le conversazioni e su tutti i tuoi dispositivi",
+        "width": "Larghezza della conversazione",
+        "widthHelp": "Sugli schermi larghi, centra i messaggi e il campo del messaggio, sul web e nell’app desktop",
+        "width_full": "Larghezza intera",
+        "width_narrow": "Stretta",
+        "width_medium": "Media",
+        "width_wide": "Larga",
         "fullMessages": "Mostra i messaggi completi",
         "fullMessagesHelp": "Mostra i messaggi lunghi senza “Mostra altro”, in tutte le conversazioni e su tutti i tuoi dispositivi",
         "dockRequests": "Richieste sopra il campo del messaggio",
@@ -22489,8 +22526,9 @@
     "postInMain": "Pubblica gli aggiornamenti nella chat",
     "moveFailed": "Al momento non è possibile spostare questa attività.",
     "viewQuestion": "Vedi la domanda",
+    "lastSaid": "Ultimo messaggio · {{time}}",
     "viewApproval": "Vedi la richiesta",
-    "openThread": "Apri thread",
+    "openConversation": "Apri conversazione",
     "plan": "Il piano dell'agente",
     "planProgress": "{{done}} di {{total}}",
     "lastUpdate": "Ultimo aggiornamento",
@@ -23583,7 +23621,7 @@
     },
     "request_public_link": {
       "label": "Richiedi un link pubblico",
-      "description": "Ti chiede di confermare un link pubblico a un solo file di Drive."
+      "description": "Crea un link pubblico a un solo file di Drive."
     },
     "list_issues": {
       "label": "Vedi attività",
@@ -24322,6 +24360,7 @@
     "createUnpaidOpen": "Apri {{name}}",
     "createInactive": "Hai già uno spazio di lavoro non ancora attivo, quindi per ora non puoi crearne un altro.",
     "agentPaused": "Questo agente per ora è in pausa.",
+    "agentsPaused": "Un admin ha messo in pausa tutti gli agenti.",
     "onHold": "Questo spazio di lavoro è sospeso temporaneamente: {{reason}}",
     "suspendedFor": "Questo spazio di lavoro è sospeso: {{reason}}",
     "bannerSub": "Gli agenti sono in pausa.",
@@ -25098,6 +25137,13 @@
       "fromRoutine": "iniziata dalla routine {{name}}",
       "stopNote": "Se la fermi, {{name}} lo saprà e non la chiederà di nuovo da solo."
     },
+    "pause": {
+      "button": "Metti in pausa tutti gli agenti e le routine",
+      "title": "Tutti gli agenti e le routine sono in pausa",
+      "by": "In pausa da {{name}} · {{ago}}",
+      "byYou": "Li hai messi in pausa · {{ago}}",
+      "resume": "Riprendi"
+    },
     "columns": {
       "task": "Attività",
       "state": "Stato",
@@ -25118,6 +25164,7 @@
       "computerOffline": "Aspetta il computer",
       "plan": "Aspetta il piano",
       "budget": "Aspetta il budget",
+      "paused": "In pausa",
       "queued": "In coda",
       "stopping": "Arresto in corso…",
       "stopped": "Fermata"
@@ -25981,6 +26028,7 @@
     "revokeTitle": "Revocare il link pubblico?",
     "revokeText": "Chi ce l'ha non potrà più aprire il file. Un nuovo link avrà un altro indirizzo.",
     "revoked": "Link revocato",
+    "ended": "Il link pubblico di questo file è stato disattivato: {{reason}}",
     "created": "Link pubblico creato",
     "expiry": "Scade il {{when}}",
     "never": "Senza scadenza",
@@ -25992,6 +26040,22 @@
     "unavailable": "Questo link non è disponibile",
     "unavailableText": "Potrebbe essere scaduto o essere stato revocato. Chiedi un nuovo link.",
     "noPreview": "Scarica il file per aprirlo sul tuo dispositivo.",
+    "notice": "Creato da un utente o da un agente. Non verificato da {{product}}.",
+    "report": "Segnala",
+    "home": "File e app condivisi da persone e agenti che usano {{product}}. {{product}} non li verifica.",
+    "reportTitle": "Segnala un link",
+    "reportWhat": "Cosa c'è che non va?",
+    "reportReasons": {
+      "deceptive": "Finge di essere qualcun altro o chiede password",
+      "malware": "È un software dannoso",
+      "illegal": "Mostra qualcosa di illegale",
+      "other": "Altro"
+    },
+    "reportLink": "Link",
+    "reportDetails": "Dettagli (facoltativo)",
+    "reportEmail": "La tua email (facoltativo)",
+    "reportSend": "Invia segnalazione",
+    "reportSent": "Grazie. Controlleremo.",
     "permission": "Chiunque potrà aprire «{{name}}» senza accedere per {{minutes}} min. File inclusi · {{total}}",
     "permissionPeriod": "{{duration}} · Chiunque potrà aprire «{{name}}» senza accedere. File inclusi · {{total}}",
     "permissionOne": "Chiunque potrà aprire «{{name}}» senza accedere per {{minutes}} min.",

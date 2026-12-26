@@ -1,10 +1,4 @@
-import {
-  AgentMailError,
-  FileTooLargeError,
-  type PubSub,
-  type ReceivedMail,
-  type SearchKind,
-} from "@agenteschat/adapters";
+import { AgentMailError, FileTooLargeError, type PubSub, type ReceivedMail } from "@agenteschat/adapters";
 import {
   and,
   arrayContains,
@@ -21,10 +15,12 @@ import {
 import { cancelAgentApprovals, publishApproval } from "../approvals";
 import { cleanFileName } from "../artifacts";
 import { recordAudit } from "../audit";
+import { forgetSummaries } from "../context/summaries";
 import { stripInvisible } from "../email/inert";
 import { ConflictError, GoneError, ValidationError } from "../errors";
 import { publishListChanged, publishUserEvent } from "../events";
-import { enqueueIndex } from "../search";
+import { announceCanceled, cancelQuestionsOf } from "../questions";
+import { indexAgain } from "../search";
 import { type AgentAddress, agentMailFor } from "./addresses";
 import { cutWork } from "./cut";
 import { isGoneThread } from "./domains";
@@ -53,7 +49,6 @@ const {
   agentMailThreads,
   contextItems,
   messages,
-  searchDocuments,
 } = schema;
 
 type Deps = { db: Database; pubsub?: PubSub };
@@ -153,41 +148,6 @@ async function hideInRoom(tx: Executor, orgId: string, roomId: string | null, it
     orgId,
     "message",
     said.map((m) => m.id),
-    hidden,
-  );
-}
-
-/** `gone`: out of the index with the move, not after it. The jobs see to an index kept elsewhere. */
-async function indexAgain(tx: Executor, orgId: string, kind: SearchKind, ids: string[], gone: boolean) {
-  if (gone && ids.length > 0)
-    await tx.delete(searchDocuments).where(and(eq(searchDocuments.kind, kind), inArray(searchDocuments.sourceId, ids)));
-  for (const id of ids) await enqueueIndex(tx, { orgId, kind, sourceId: id });
-}
-
-/**
- * Archives the summaries of a room, which hold the words of all it had, and empties every version there is: an agent
- * opens an archived one by its id (`expand`). They cover nothing then, or an empty one could stand in for a later one
- * (`anchoredThreadSummary`). The weekly one is written again from what is left there.
- */
-async function forgetSummaries(tx: Executor, orgId: string, roomId: string) {
-  const forgotten = await tx
-    .update(contextItems)
-    .set({ status: "archived", title: "", content: "", coversUntil: null, updatedAt: new Date() })
-    .where(
-      and(
-        eq(contextItems.orgId, orgId),
-        ne(contextItems.content, ""),
-        inArray(contextItems.kind, ["thread_summary", "period_summary"]),
-        arrayContains(contextItems.channelIds, [roomId]),
-      ),
-    )
-    .returning({ id: contextItems.id });
-  await indexAgain(
-    tx,
-    orgId,
-    "context_item",
-    forgotten.map((i) => i.id),
-    true,
   );
 }
 
@@ -267,7 +227,7 @@ export async function setAgentEmailSpam(
 ): Promise<AgentEmailConversation> {
   const { orgId, agentId, threadId } = at;
   await emailAgent(deps.db, actorId, orgId, agentId);
-  const { moved, canceled } = await deps.db.transaction(async (tx) => {
+  const { moved, canceled, questions } = await deps.db.transaction(async (tx) => {
     await lockAgentMail(tx, at);
     const roomId = await roomOf(tx, at);
     const its = and(eq(agentMailItems.threadId, threadId), eq(agentMailItems.direction, "in")) as SQL;
@@ -284,9 +244,10 @@ export async function setAgentEmailSpam(
       });
     // Once its runs are marked: one that waits for a person goes on, and ends there.
     const off = work.length > 0 ? await cancelAgentApprovals(tx, orgId, { runIds: work }, actorId) : [];
-    return { moved: n, canceled: off };
+    return { moved: n, canceled: off, questions: await cancelQuestionsOf(tx, orgId, work) };
   });
   for (const row of canceled) await publishApproval(deps, row, "approval.decided").catch(() => {});
+  await announceCanceled(deps, questions);
   if (moved > 0) await publishListChanged(deps.pubsub, orgId, "email");
   return readAgentEmailThread(deps.db, actorId, orgId, agentId, threadId);
 }
@@ -325,7 +286,7 @@ async function toSpam(
     true,
   );
   if (!roomId || moved.length === 0) return { n: moved.length, work: [] };
-  await forgetSummaries(tx, orgId, roomId);
+  await forgetSummaries(tx, orgId, arrayContains(contextItems.channelIds, [roomId]));
   return { n: moved.length, work: await cutWork(tx, orgId, roomId) };
 }
 

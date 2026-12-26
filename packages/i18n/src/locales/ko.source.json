@@ -3449,6 +3449,9 @@
   "onboarding.import.never": {
     "value": "Keys, passwords and chat history never come along."
   },
+  "onboarding.import.private": {
+    "value": "New agents answer only you until you share each one on its page."
+  },
   "onboarding.import.go": {
     "value": {
       "one": "Import {{count}} item",
@@ -4649,6 +4652,12 @@
   },
   "contextMenu.reply": {
     "value": "Reply"
+  },
+  "contextMenu.edit": {
+    "value": "Edit message"
+  },
+  "contextMenu.delete": {
+    "value": "Delete message"
   },
   "contextMenu.copy": {
     "value": "Copy"
@@ -7334,6 +7343,21 @@
   },
   "channel.replyingTo": {
     "value": "Replying to {{name}}"
+  },
+  "channel.editing": {
+    "value": "Editing message"
+  },
+  "channel.edited": {
+    "value": "Edited"
+  },
+  "channel.editHistory": {
+    "value": "Edit history"
+  },
+  "channel.original": {
+    "value": "Original"
+  },
+  "channel.deleted": {
+    "value": "Message deleted"
   },
   "channel.quoteFull": {
     "value": "This message already has {{max}} quotes. Send it and continue in the next one."
@@ -10314,6 +10338,9 @@
   "approvalsLevel.risky.text": {
     "value": "Asks before sending, paying or deleting for good."
   },
+  "approvalsLevel.risky.textAsked": {
+    "value": "Asks before sending, paying or deleting for good. Posts and public links you asked for go out without asking again."
+  },
   "approvalsLevel.risky.when": {
     "value": "Only what is risky"
   },
@@ -10428,6 +10455,15 @@
       "other": "{{name}} needs your approval on {{count}} emails"
     }
   },
+  "agentEmail.asksAnswer": {
+    "value": "{{name}} has a question about the email “{{subject}}”"
+  },
+  "agentEmail.asksAny": {
+    "value": {
+      "one": "{{name}} needs you on {{count}} email",
+      "other": "{{name}} needs you on {{count}} emails"
+    }
+  },
   "agentEmail.sentTo": {
     "value": "To: {{name}}"
   },
@@ -10506,8 +10542,11 @@
   "agentEmail.waits": {
     "value": "{{name}} needs your approval to go on"
   },
+  "agentEmail.waitsAnswer": {
+    "value": "{{name}} has a question for you"
+  },
   "agentEmail.waitsOther": {
-    "value": "{{name}} is waiting for an approval to go on."
+    "value": "{{name}} is waiting for someone else here."
   },
   "agentEmail.pausedNotice.bounce": {
     "value": "Agents can't send email for now: too many of their emails came back"
@@ -11759,6 +11798,9 @@
   },
   "agentActions.routine.created_bare": {
     "value": "Created the routine <b>{{name}}</b>"
+  },
+  "agentActions.routine.created_scheduled": {
+    "value": "Scheduled for {{when}}: <b>{{name}}</b>"
   },
   "agentActions.routine.ownActions": {
     "value": "Does on its own, without asking: {{actions}}"
@@ -15527,6 +15569,9 @@
   "approval.titles.restoreNamed": {
     "value": "Restore {{target}} from the trash"
   },
+  "approval.titles.postInstagram": {
+    "value": "Post to Instagram"
+  },
   "approval.titles.vault_make_password": {
     "value": "Make a password"
   },
@@ -18614,12 +18659,6 @@
   "agentPage.overview.seeAll": {
     "value": "See all"
   },
-  "agentPage.overview.changeAccess": {
-    "value": "Change access"
-  },
-  "agentPage.overview.seeAccess": {
-    "value": "See access"
-  },
   "agentPage.overview.who": {
     "value": "Who answers for him",
     "female": "Who answers for her"
@@ -18676,9 +18715,6 @@
       "one": "{{count}} of {{total}} on",
       "other": "{{count}} of {{total}} on"
     }
-  },
-  "agentPage.overview.builtinChange": {
-    "value": "Change"
   },
   "agentPage.overview.builtinSaved": {
     "value": "{{name}}'s built-in tools saved."
@@ -19129,6 +19165,9 @@
   },
   "agentPage.activity.errors.org_paused": {
     "value": "The workspace's agents are paused."
+  },
+  "agentPage.activity.errors.org_agents_paused": {
+    "value": "An admin paused all agents."
   },
   "agentPage.activity.errors.org_suspended": {
     "value": "The workspace is unavailable."
@@ -21823,7 +21862,7 @@
     "value": "Your agents answer only you."
   },
   "members.agentsOnlyYouHint": {
-    "value": "On a plan, you can let each one answer other people on its page."
+    "value": "You can let each one answer other people on its page."
   },
   "members.filters": {
     "value": "Filter people"
@@ -38114,12 +38153,6 @@
   "repos.noneChosen": {
     "value": "No repositories chosen."
   },
-  "repos.count": {
-    "value": {
-      "one": "{{count}} repository",
-      "other": "{{count}} repositories"
-    }
-  },
   "repos.wholeAccount": {
     "value": "All of {{owner}}"
   },
@@ -39237,6 +39270,15 @@
   "connectors.can.context7.1": {
     "value": "Look up current library docs"
   },
+  "connectors.can.executor.1": {
+    "value": "Find and read the tools of your apps there"
+  },
+  "connectors.can.executor.2": {
+    "value": "Call those tools and run code with them"
+  },
+  "connectors.can.executor.ask": {
+    "value": "By default, running tools and code asks for your approval"
+  },
   "connectors.can.digitalocean.1": {
     "value": "See and change Droplets, apps and databases"
   },
@@ -39782,6 +39824,9 @@
   },
   "connectors.descriptions.context7": {
     "value": "Current documentation and code examples of libraries."
+  },
+  "connectors.descriptions.executor": {
+    "value": "Your MCP servers and APIs, through one connection."
   },
   "connectors.descriptions.digitalocean": {
     "value": "Droplets, apps, databases and more."
@@ -43347,6 +43392,12 @@
   "connectFlow.routine.mailboxOnly": {
     "value": "Only the mailbox {{address}}."
   },
+  "connectFlow.ownAddress.label": {
+    "value": "Your own address"
+  },
+  "connectFlow.ownAddress.help": {
+    "value": "Only for {{name}} you host yourself, or your organization's address there. Left blank, it signs in at {{name}} itself."
+  },
   "connectFlow.git.token": {
     "value": "Access token"
   },
@@ -45068,6 +45119,12 @@
   },
   "errors.said.dmFixed": {
     "value": "A direct conversation can't be changed like a channel."
+  },
+  "errors.said.messageFixed": {
+    "value": "This message can't be changed."
+  },
+  "errors.said.messageWaiting": {
+    "value": "Something on this message is still open. Delete it once that's settled."
   },
   "errors.said.rolesPrivate": {
     "value": "Only a private channel can be limited to roles. Make it private first."
@@ -50357,6 +50414,18 @@
   "audit.change.accentChanged": {
     "value": "Changed the workspace's accent color"
   },
+  "audit.change.agentsPaused": {
+    "value": "Paused all agents and routines"
+  },
+  "audit.change.agentsResumed": {
+    "value": "Resumed all agents and routines"
+  },
+  "audit.change.publicLinkEnded": {
+    "value": "A file's public link was ended"
+  },
+  "audit.change.publicLinkRestored": {
+    "value": "A file can have a public link again"
+  },
   "audit.change.routineScriptUndone": {
     "value": "Sent a routine back to its agent"
   },
@@ -51181,6 +51250,24 @@
   },
   "settings.account.chat.textSizeHelp": {
     "value": "Of messages, in every conversation and on all your devices"
+  },
+  "settings.account.chat.width": {
+    "value": "Conversation width"
+  },
+  "settings.account.chat.widthHelp": {
+    "value": "On wide screens, centers messages and the message box, on the web and in the desktop app"
+  },
+  "settings.account.chat.width_full": {
+    "value": "Full width"
+  },
+  "settings.account.chat.width_narrow": {
+    "value": "Narrow"
+  },
+  "settings.account.chat.width_medium": {
+    "value": "Medium"
+  },
+  "settings.account.chat.width_wide": {
+    "value": "Wide"
   },
   "settings.account.chat.fullMessages": {
     "value": "Show full messages"
@@ -53216,8 +53303,11 @@
   "work.viewApproval": {
     "value": "View request"
   },
-  "work.openThread": {
-    "value": "Open thread"
+  "work.lastSaid": {
+    "value": "Last message · {{time}}"
+  },
+  "work.openConversation": {
+    "value": "Open conversation"
   },
   "work.plan": {
     "value": "The agent's plan"
@@ -55898,7 +55988,7 @@
     "value": "Request a public link"
   },
   "builtinTools.request_public_link.description": {
-    "value": "Asks you to confirm a public link to a single Drive file."
+    "value": "Makes a public link to a single Drive file."
   },
   "builtinTools.list_issues.label": {
     "value": "View tasks"
@@ -57342,6 +57432,9 @@
   },
   "standing.agentPaused": {
     "value": "This agent is paused for now."
+  },
+  "standing.agentsPaused": {
+    "value": "An admin paused all agents."
   },
   "standing.onHold": {
     "value": "This workspace is on hold: {{reason}}"
@@ -58958,6 +59051,21 @@
   "taskManager.delegated.stopNote": {
     "value": "If you stop it, {{name}} is told you did and won't ask again on its own."
   },
+  "taskManager.pause.button": {
+    "value": "Pause all agents and routines"
+  },
+  "taskManager.pause.title": {
+    "value": "All agents and routines are paused"
+  },
+  "taskManager.pause.by": {
+    "value": "{{name}} paused them · {{ago}}"
+  },
+  "taskManager.pause.byYou": {
+    "value": "You paused them · {{ago}}"
+  },
+  "taskManager.pause.resume": {
+    "value": "Resume"
+  },
   "taskManager.columns.task": {
     "value": "Task"
   },
@@ -59002,6 +59110,9 @@
   },
   "taskManager.state.budget": {
     "value": "Waits for the budget"
+  },
+  "taskManager.state.paused": {
+    "value": "Paused"
   },
   "taskManager.state.queued": {
     "value": "Queued"
@@ -61076,6 +61187,9 @@
   "publicLink.revoked": {
     "value": "Link revoked"
   },
+  "publicLink.ended": {
+    "value": "This file's public link was ended: {{reason}}"
+  },
   "publicLink.created": {
     "value": "Public link created"
   },
@@ -61108,6 +61222,48 @@
   },
   "publicLink.noPreview": {
     "value": "Download the file to open it on your device."
+  },
+  "publicLink.notice": {
+    "value": "Made by a user or an agent. Not verified by {{product}}."
+  },
+  "publicLink.report": {
+    "value": "Report"
+  },
+  "publicLink.home": {
+    "value": "Files and apps shared by people and agents who use {{product}}. They aren't verified by {{product}}."
+  },
+  "publicLink.reportTitle": {
+    "value": "Report a link"
+  },
+  "publicLink.reportWhat": {
+    "value": "What's wrong?"
+  },
+  "publicLink.reportReasons.deceptive": {
+    "value": "It pretends to be someone else or asks for passwords"
+  },
+  "publicLink.reportReasons.malware": {
+    "value": "It is harmful software"
+  },
+  "publicLink.reportReasons.illegal": {
+    "value": "It shows something illegal"
+  },
+  "publicLink.reportReasons.other": {
+    "value": "Something else"
+  },
+  "publicLink.reportLink": {
+    "value": "Link"
+  },
+  "publicLink.reportDetails": {
+    "value": "Details (optional)"
+  },
+  "publicLink.reportEmail": {
+    "value": "Your email (optional)"
+  },
+  "publicLink.reportSend": {
+    "value": "Send report"
+  },
+  "publicLink.reportSent": {
+    "value": "Thanks. We'll look at it."
   },
   "publicLink.permission": {
     "value": "Anyone can open “{{name}}” without signing in for {{minutes}} min. Files included · {{total}}"
@@ -67916,5 +68072,17 @@
   },
   "chat.body.call_answered": {
     "value": "Answered call"
+  },
+  "aiHub.order.allMakers": {
+    "value": "All providers"
+  },
+  "aiHub.order.allMakersHint": {
+    "value": "At a limit, agents go on with the next account that has room, whatever its provider, and go back to the first when it resets. They never go from one Gemini account to another, because Google doesn't allow it."
+  },
+  "agentPage.work.brain.limit.otherMaker": {
+    "value": "{{account}} ({{maker}})"
+  },
+  "accountSwitch.wentOn": {
+    "value": "Went on with <to></to>"
   }
 }
