@@ -397,7 +397,6 @@ const workspaces = new WeakMap<QueryClient, { api: ApiClient; orgId: string }>()
 /**
  * `refetchOnMount` for the lists the first-screen read brings: while it is on its way, a screen that mounts with the
  * list kept from before (the saved copy, an earlier visit) waits for it rather than asking for the same list again.
- * So does a page shown again (`refetchOnWindowFocus`), whose catch-up asks for that read.
  * A list with nothing kept waits for it in its own read (`bootFirst`).
  */
 export const unlessBooting = (query: Pick<Query, "queryKey">) => !booting.get(String(query.queryKey[1]));
@@ -436,8 +435,7 @@ export function rememberWorkspace(qc: QueryClient, api: ApiClient, orgId: string
 /**
  * Each part of a first-screen read into the cache its own hook reads, unless that list was read on its own since the
  * read began (`since`). A part that failed, or wasn't sent, is read by its hook (marked, so a mounted one reads now),
- * except one whose list waits for it (`awaited`): that read asks for itself. So is one whose list an event changed
- * meanwhile (`patched`): the answer may be older than the event, and the list lacks what else the answer holds.
+ * except one whose list waits for it (`awaited`): that read asks for itself.
  */
 export function seedBoot(
   qc: QueryClient,
@@ -445,15 +443,10 @@ export function seedBoot(
   boot: WorkspaceBoot,
   since = 0,
   awaited: ReadonlySet<WorkspaceBootPart> = new Set(),
-  patched: ReadonlySet<string> = new Set(),
 ) {
   notifyManager.batch(() => {
     for (const name of BOOT_PART_NAMES) {
       const key = BOOT_SEEDS[name].key(orgId);
-      if (patched.has(hashKey(key))) {
-        void qc.invalidateQueries({ queryKey: key, exact: true });
-        continue;
-      }
       const value = bootPart(boot, name);
       if (value === undefined) {
         if (!awaited.has(name)) void qc.invalidateQueries({ queryKey: key, exact: true });
@@ -485,13 +478,8 @@ export function readBoot(qc: QueryClient, api: ApiClient, orgId: string, { force
   // A sign-out or another account while the read is out clears the cache (the signed-in person's `me` goes with it):
   // the answer, made with the session that asked, must never put that person's lists back.
   let cleared = false;
-  // What was written over a cached list meanwhile, not read (an event's change), by the query's hash.
-  const patched = new Set<string>();
   const stopWatching = qc.getQueryCache().subscribe((event) => {
     if (event.type === "removed" && event.query.queryKey[0] === keys.me[0]) cleared = true;
-    if (event.type !== "updated" || event.action.type !== "success") return;
-    if (event.action.manual) patched.add(event.query.queryHash);
-    else patched.delete(event.query.queryHash);
   });
   booting.set(orgId, (booting.get(orgId) ?? 0) + 1);
   const awaited = new Set<WorkspaceBootPart>();
@@ -502,7 +490,7 @@ export function readBoot(qc: QueryClient, api: ApiClient, orgId: string, { force
     .catch(() => null);
   const landed = answer
     .then((parts) => {
-      seedBoot(qc, orgId, parts ?? { parts: {} }, since, awaited, new Set(patched));
+      seedBoot(qc, orgId, parts ?? { parts: {} }, since, awaited);
       return parts !== null;
     })
     .finally(() => {
@@ -551,7 +539,7 @@ export const channelsQuery = (api: ApiClient, orgId: string) =>
     queryFn: bootFirst("channels", orgId, () => api.chat.channels(orgId)),
     staleTime: 30_000,
     refetchOnMount: unlessBooting,
-    refetchOnWindowFocus: unlessBooting,
+    ...BACK_TO_TAB,
   });
 
 /** The workspace's people (`usePeople`); also for a `select` of one person. */
@@ -1111,7 +1099,7 @@ export const membersQuery = (api: ApiClient, orgId: string) =>
     queryFn: bootFirst("members", orgId, () => api.orgs.members(orgId)),
     staleTime: 30_000,
     refetchOnMount: unlessBooting,
-    refetchOnWindowFocus: unlessBooting,
+    ...BACK_TO_TAB,
   });
 
 export const useMembers = (orgId: string) => useQuery(membersQuery(useApi(), orgId));
@@ -1354,7 +1342,7 @@ export const agentsQuery = (api: ApiClient, orgId: string) =>
     queryFn: bootFirst("agents", orgId, () => api.agents.list(orgId)),
     staleTime: 30_000,
     refetchOnMount: unlessBooting,
-    refetchOnWindowFocus: unlessBooting,
+    ...BACK_TO_TAB,
   });
 
 export const useAllAgents = (orgId: string) => useQuery(agentsQuery(useApi(), orgId));
@@ -2891,9 +2879,7 @@ export function useAskUndo(orgId: string) {
   });
 }
 
-/** The latest page of a conversation, or a thread's. */
-export const isMessageList = (key: readonly unknown[]) =>
-  key[2] === "channel" && (key[4] === "messages" || key[4] === "thread");
+const isMessageList = (key: readonly unknown[]) => key[4] === "messages" || key[4] === "thread";
 
 /** One message changed by `patch` before the server answers, in each loaded list of its conversation and threads. */
 function messageEdit(orgId: string, channelId: string, messageId: string, patch: (m: Message) => Message) {
@@ -3152,8 +3138,6 @@ const idsInLists = (qc: QueryClient, prefix: readonly unknown[]) =>
 
 /** What tells one state of a message from another: its last edit, and whether it, or what it passed on, was deleted. */
 const saysOf = (m: Message) => `${m.editedAt ?? ""} ${Boolean(m.deleted)} ${lostForward(m.meta)}`;
-/** All a message shows but what is kept elsewhere: its reactions (their own cache) and receipts (`cacheReceipts`). */
-const showsOf = ({ reactions: _reactions, receipts: _receipts, ...m }: Message) => hashKey([m]);
 
 /**
  * Reads a channel's open lists again once its events reach us (`subscribed`: what happened there before was
@@ -3192,7 +3176,7 @@ export async function catchUpChannel(
   const before = new Map(
     listedMessages(qc, prefix)
       .reverse()
-      .map((m) => [m.id, m]),
+      .map((m) => [m.id, saysOf(m)]),
   );
   const read = (rootId: string | null, page: number) => {
     const ask = (limit: number) =>
@@ -3232,16 +3216,10 @@ export async function catchUpChannel(
   const added = got.filter((m) => !known.has(m.id));
   for (const m of added) cacheMessage(qc, orgId, m);
   // Edited, deleted or brought back since this client heard of it (its event had no room for the words): what it says
-  // now takes its place. Not over what came live while this read was on its way. So does what its card says (somebody
-  // decided it, an Undo), which changes nothing around the message.
+  // now takes its place. Not over what came live while this read was on its way.
   for (const m of got) {
     const now = cachedMessage(qc, orgId, channelId, m.id);
-    const held = before.get(m.id);
-    if (!now || !held) continue;
-    if (saysOf(now) !== saysOf(m)) {
-      if (saysOf(now) === saysOf(held)) changeMessage(qc, orgId, m);
-    } else if (showsOf(now) !== showsOf(m) && showsOf(now) === showsOf(held))
-      applyEdits(qc, [messageEdit(orgId, channelId, m.id, ({ receipts }) => ({ ...m, receipts }))]);
+    if (now && saysOf(now) !== saysOf(m) && saysOf(now) === before.get(m.id)) changeMessage(qc, orgId, m);
   }
   // Only what it added: this runs on every channel opened, and a reconnect reads the thread lists on its own.
   for (const threadId of new Set(added.flatMap((m) => m.threadId ?? []))) refreshRepliedThread(qc, orgId, threadId);
@@ -3272,16 +3250,6 @@ export function openConversationIds(qc: QueryClient, orgId: string): string[] {
   );
 }
 
-/** Where an app's catch-up (`catchUpWorkspace`) parts from what every app reads now and what waits until it shows. */
-export interface CatchUpOptions {
-  /** What the gap left as it was: neither marked nor read. */
-  keep?: (query: Query) => boolean;
-  /** Whether a query that is shown reads now; `first`: every app reads it now. */
-  now?: (query: Query, first: boolean) => boolean;
-  /** Handed what else is shown, for an app whose screens stay in sight and so can't wait to be shown again. */
-  rest?: (queries: Query[]) => void;
-}
-
 /**
  * What the app reads again when its socket comes back (`RealtimeConnection.onCatchUp`): nothing sent meanwhile
  * reached it, but reading everything cached and mounted again (a phone keeps every screen under the one on top, and
@@ -3295,7 +3263,7 @@ export interface CatchUpOptions {
  * Without a workspace remembered (`rememberWorkspace`), as before: everything shown reads now, after a long gap the
  * rest when shown.
  */
-export function catchUpWorkspace(qc: QueryClient, full: boolean, app: CatchUpOptions = {}): Promise<unknown> {
+export function catchUpWorkspace(qc: QueryClient, full: boolean): Promise<unknown> {
   const options = { cancelRefetch: false };
   const shown = workspaces.get(qc);
   if (!shown) return full ? qc.invalidateQueries(undefined, options) : qc.refetchQueries({ type: "active" }, options);
@@ -3311,20 +3279,17 @@ export function catchUpWorkspace(qc: QueryClient, full: boolean, app: CatchUpOpt
   const tabs = (k: readonly unknown[]) =>
     inOrg(k) && ((k[2] === "notifications" && k[3] === "list") || (k[2] === "threads" && k[3] === "list"));
   const covered = new Set(BOOT_PART_NAMES.map((n) => hashKey(BOOT_SEEDS[n].key(orgId))));
-  const keep = (q: Query) => app.keep?.(q) ?? false;
-  const now = (q: Query) => {
-    if (covered.has(q.queryHash) || keep(q)) return false;
-    const first = q.queryHash === ME_HASH || conversation(q.queryKey) || tabs(q.queryKey);
-    return app.now?.(q, first) ?? first;
-  };
-  void qc.invalidateQueries({ refetchType: "none", predicate: (q) => (full || !page(q.queryKey)) && !keep(q) });
-  app.rest?.(
-    qc.getQueryCache().findAll({ type: "active", predicate: (q) => !covered.has(q.queryHash) && !keep(q) && !now(q) }),
-  );
+  void qc.invalidateQueries({ refetchType: "none", predicate: (q) => full || !page(q.queryKey) });
   const lists = readBoot(qc, api, orgId, { force: true }).then((read) =>
     read ? undefined : qc.refetchQueries({ type: "active", predicate: (q) => covered.has(q.queryHash) }, options),
   );
-  return Promise.all([lists, qc.refetchQueries({ type: "active", predicate: now }, options)]);
+  return Promise.all([
+    lists,
+    qc.refetchQueries(
+      { type: "active", predicate: (q) => q.queryHash === ME_HASH || conversation(q.queryKey) || tabs(q.queryKey) },
+      options,
+    ),
+  ]);
 }
 
 /**
@@ -6212,7 +6177,7 @@ export const dmsQuery = (api: ApiClient, orgId: string) =>
     queryFn: bootFirst("dms", orgId, () => api.dms.list(orgId)),
     staleTime: 30_000,
     refetchOnMount: unlessBooting,
-    refetchOnWindowFocus: unlessBooting,
+    ...BACK_TO_TAB,
   });
 
 export const useDms = (orgId: string) => useQuery(dmsQuery(useApi(), orgId));
@@ -7655,14 +7620,12 @@ export function applyIssueActivityEvent(
 
 /**
  * A task's activity live while it is open: comments and events come on the task's channel, or as org broadcasts
- * for a task with none. What was missed while the connection was down comes back on reconnect, unless the app's own
- * catch-up reads it (`reread: false`).
+ * for a task with none. What was missed while the connection was down comes back on reconnect.
  */
 export function useIssueLive(
   orgId: string,
   connection: RealtimeConnection | null,
   issue: { id: string; channelId: string | null } | undefined,
-  { reread = true }: { reread?: boolean } = {},
 ) {
   const qc = useQueryClient();
   const issueId = issue?.id;
@@ -7675,15 +7638,15 @@ export function useIssueLive(
     };
     const offOrg = connection.onUserEvent(take);
     const offChannel = channelId ? connection.subscribe(channelId, take) : undefined;
-    const offReconnect = reread
-      ? connection.onReconnect(() => void qc.invalidateQueries({ queryKey: keys.issueActivity(orgId, issueId) }))
-      : undefined;
+    const offReconnect = connection.onReconnect(() => {
+      void qc.invalidateQueries({ queryKey: keys.issueActivity(orgId, issueId) });
+    });
     return () => {
       offOrg();
       offChannel?.();
-      offReconnect?.();
+      offReconnect();
     };
-  }, [connection, orgId, qc, issueId, channelId, reread]);
+  }, [connection, orgId, qc, issueId, channelId]);
 }
 
 type IssueChange =
@@ -8897,7 +8860,7 @@ export const useMachineOutages = (orgId: string, enabled = true) => {
     retry: false,
     refetchOnMount: unlessBooting,
     refetchInterval: (q) => ((q.state.data?.outages.length ?? 0) > 0 ? 30_000 : false),
-    refetchOnWindowFocus: unlessBooting,
+    refetchOnWindowFocus: true,
     meta: { quiet: true },
   });
 };
@@ -10196,13 +10159,10 @@ export function applyNotificationEvent(qc: QC, orgId: string, event: Notificatio
     event.notification.source.threadId
   )
     void qc.invalidateQueries({ queryKey: threadsBadge });
-  // A removal carries only an id. If the badge has a waiting thread or is loading (with the first screen too), read it
-  // after the burst.
+  // A removal carries only an id. If the badge has a waiting thread or is loading, read it after the burst.
   if (
     event.type === "notification.removed" &&
-    ((qc.getQueryData<UnreadThreads>(threadsBadge)?.waiting ?? 0) > 0 ||
-      qc.isFetching({ queryKey: threadsBadge }) > 0 ||
-      bootReads.get(qc)?.has(orgId))
+    ((qc.getQueryData<UnreadThreads>(threadsBadge)?.waiting ?? 0) > 0 || qc.isFetching({ queryKey: threadsBadge }) > 0)
   )
     readOncePerBurst(`${orgId}:threads-badge`, () => void qc.invalidateQueries({ queryKey: threadsBadge }));
   // What waits on me changes with a waiting row coming or any row leaving (a count alone says nothing new).
@@ -10590,13 +10550,10 @@ function clearUnread(qc: QueryClient, orgId: string, channelId: string, lastRead
 
 /**
  * A cached list changed from what an event said, keeping the age of its last read: what the event didn't carry (a
- * channel made, a name changed) still reads again on its schedule (`staleTime`, a tab shown again). Nothing changed
- * writes nothing: a first-screen read on its way takes a write for news it lacks (`readBoot`).
+ * channel made, a name changed) still reads again on its schedule (`staleTime`, a tab shown again).
  */
 function patchList<T>(qc: QueryClient, queryKey: readonly unknown[], update: (list: T | undefined) => T | undefined) {
-  const list = qc.getQueryData<T>(queryKey);
-  const next = update(list);
-  if (next !== list) qc.setQueryData<T>(queryKey, next, { updatedAt: qc.getQueryState(queryKey)?.dataUpdatedAt });
+  qc.setQueryData<T>(queryKey, update, { updatedAt: qc.getQueryState(queryKey)?.dataUpdatedAt });
 }
 
 /** The messages `patchConversationRow` put in a list, so a notice about one reads nothing again. */

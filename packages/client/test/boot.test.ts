@@ -2,9 +2,6 @@ import { expect, jest, test } from "bun:test";
 import { QueryClient, QueryObserver } from "@tanstack/react-query";
 import type { ApiClient, Message, WorkspaceBoot } from "../src/index";
 import {
-  applyNotificationEvent,
-  applyUnreadEvent,
-  type Channel,
   catchUpWorkspace,
   channelsQuery,
   conversationKept,
@@ -205,66 +202,6 @@ test("the next person's lists never take the part of a read the one before left 
   expect(qc.getQueryData(keys.channels("o1"))).toEqual([{ id: "c1", name: "geral", own: true }]);
   expect(reads).toEqual(["boot", "channels"]);
   off();
-});
-
-test("a conversation's news while the read is out aren't undone by it: the list reads again", async () => {
-  const at = (s: number) => new Date(Date.UTC(2026, 10, 24, 10, 0, s)).toISOString();
-  const row = (id: string, unreadCount: number) => ({
-    id,
-    name: id,
-    isMember: true,
-    unreadCount,
-    lastReadAt: at(0),
-    lastMessage: { id: "m0", authorType: "person", createdAt: at(0) },
-  });
-  const heard = { type: "channel.activity", channelId: "c1", threadId: null };
-  const last = { authorType: "person", authorId: "u2", preview: "oi", body: "oi", meta: null, mediaKind: null };
-  for (const [event, unread] of [
-    [{ ...heard, message: { id: "m1", createdAt: at(5), counts: true, last } }, [1, 2]],
-    [{ type: "channel.read", channelId: "c2", userId: "me", lastReadAt: at(9) }, [0, 0]],
-  ] as const) {
-    const qc = new LiveQueryClient({ defaultOptions: { queries: { retry: false } } });
-    // What the server had when the read left.
-    const { api, reads, release } = countingApi({ channels: ok({ channels: [row("c1", 0), row("c2", 2)] }) });
-    api.chat.channels = async () => {
-      reads.push("channels");
-      return unread.map((n, i) => row(`c${i + 1}`, n)) as unknown as Channel[];
-    };
-    qc.setQueryData(keys.channels("o1"), [row("c1", 0), row("c2", 2)], { updatedAt: Date.now() - 1000 });
-    const off = new QueryObserver(qc, { ...channelsQuery(api, "o1"), staleTime: 60_000 }).subscribe(() => {});
-    const landed = readBoot(qc, api, "o1", { force: true });
-    await sent();
-    applyUnreadEvent(qc, "o1", event as never);
-    const counts = () => qc.getQueryData<Channel[]>(keys.channels("o1"))?.map((c) => c.unreadCount);
-    expect(counts()).toEqual([...unread]);
-    release();
-    await landed;
-    expect(counts()).toEqual([...unread]);
-    await until(() => qc.isFetching() === 0);
-    expect(counts()).toEqual([...unread]);
-    expect(reads).toEqual(["boot", "channels"]);
-    off();
-  }
-});
-
-test("a question answered while the read is out: the threads' badge reads again after it", async () => {
-  jest.useFakeTimers();
-  try {
-    const qc = new QueryClient();
-    const badge = keys.unreadThreads("o1");
-    qc.setQueryData(badge, { count: 0, waiting: 0 });
-    const { api, release } = countingApi({ unreadThreads: ok({ count: 0, waiting: 1 }) });
-    const landed = readBoot(qc, api, "o1", { force: true });
-    await sent();
-    applyNotificationEvent(qc, "o1", { type: "notification.removed", id: "n1" } as never);
-    jest.advanceTimersByTime(1);
-    release();
-    await landed;
-    jest.runAllTimers();
-    expect(qc.getQueryState(badge)?.isInvalidated).toBe(true);
-  } finally {
-    jest.useRealTimers();
-  }
 });
 
 test("a sign-out while the read is out never puts the person's lists back in the cleared cache", async () => {
