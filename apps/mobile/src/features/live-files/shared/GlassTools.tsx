@@ -90,8 +90,18 @@ export function GlassAsks({ agentId, label, onPress }: GlassAsk) {
   );
 }
 
-/** What ends it, in ink at the glass's end: the one strong button there. `size`: beside words, a field's own button. */
-export function GlassDone({ label, size = PLATE, onPress }: { label: string; size?: number; onPress: () => void }) {
+interface GlassInkProps {
+  label: string;
+  /** Beside words, a field's own button. */
+  size?: number;
+  onPress: () => void;
+}
+
+/** What ends it, in ink at the glass's end. */
+export const GlassDone = (props: GlassInkProps) => <GlassInk {...props} icon="check" />;
+
+/** The one strong button in the glass, in ink at its end. */
+export function GlassInk({ icon, label, size = PLATE, onPress }: GlassInkProps & { icon: IconName }) {
   const { colors } = useTheme();
   return (
     <PressScale
@@ -106,7 +116,7 @@ export function GlassDone({ label, size = PLATE, onPress }: { label: string; siz
       style={{ width: size, height: size, borderRadius: size / 2, backgroundColor: colors.ink }}
       contentStyle={styles.middle}
     >
-      <Icon name="check" size={18} color={colors.bg} weight="semibold" />
+      <Icon name={icon} size={18} color={colors.bg} weight="semibold" />
     </PressScale>
   );
 }

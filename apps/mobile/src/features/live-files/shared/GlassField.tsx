@@ -12,10 +12,23 @@ import { useKeysGone } from "./useKeysGone";
 /** The glass with one line of words in it: the conversation's own field (`Composer`). */
 export const FIELD_LEAST = FIELD_COLUMNS.button + FIELD_COLUMNS.inset * 2;
 
+/** What a field says of its own to the system: the caret one writes at, the keys for its words, what Return does. */
+type FieldProps =
+  | "selection"
+  | "onSelectionChange"
+  | "onTouchEnd"
+  | "keyboardType"
+  | "returnKeyType"
+  | "submitBehavior"
+  | "onSubmitEditing"
+  | "autoCorrect"
+  | "spellCheck";
+
 /**
  * The place to write in the glass at a file's foot (`Dock`, ADR 0339), over the keyboard, which it takes as it comes:
  * the conversation's own field, as tall as its words, from its foot up. `start` stands before the words and `end` after
- * them, by the line one writes in; `over` stands over them all. It closes with the keyboard.
+ * them, by the line one writes in; `over` stands over them all and `under` between them and the keyboard. It closes with
+ * the keyboard.
  */
 export function GlassField({
   input,
@@ -28,6 +41,7 @@ export function GlassField({
   start,
   end,
   over,
+  under,
   ...field
 }: {
   input: RefObject<TextInputInstance | null>;
@@ -43,7 +57,8 @@ export function GlassField({
   start?: ReactNode;
   end?: ReactNode;
   over?: ReactNode;
-} & Pick<TextInputProps, "selection" | "onSelectionChange" | "onTouchEnd">) {
+  under?: ReactNode;
+} & Pick<TextInputProps, FieldProps>) {
   const { colors } = useTheme();
   const scale = Math.min(useFontScale(), CONTENT_MAX_SCALE);
   useKeysGone(() => input.current?.blur());
@@ -89,6 +104,7 @@ export function GlassField({
         </View>
         {end}
       </View>
+      {under}
     </View>
   );
 }
