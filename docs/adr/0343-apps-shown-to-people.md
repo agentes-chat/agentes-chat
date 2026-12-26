@@ -61,6 +61,11 @@ it and carry connections to it since protocol 128 (ADR 0342), but no server aske
      `X-Forwarded-For: 192.0.2.1`, an address reserved for documentation: a tool that opens its console to visitors from
      the computer itself sees an outsider, and an agent's program never learns a person's address. Our own cookie and what
      the proxies say of the visitor are taken off, by the shape of the header's name: each proxy has its own. `Location` is written back when it names the app's own address.
+   - Every byte goes through the thread that serves chat too: 12.5 MB a second for an app and 25 MB for all, both ways.
+     Past that the computers and the visitors wait, by the `pause` the road has, and nothing is cut. The same `pause` comes
+     sooner for a slow reader here than between lent connections, at 512 KB waiting and not 2 MB: many may be open at once.
+     Simulated at 100 ms from the computer, that costs a reader of 5 to 10 MB a second up to a sixth of the speed, and
+     slower readers nothing.
    - It looks an app up at every connection and every 30 s while one is open, and cuts what is open to one that ended.
    - The computer's data socket reaches the process that holds the computers' sockets, so an app is served there.
 8. **Nothing an app asks for wakes a computer.** `hub.call` wakes one for any request but `app.*`. If it did for these, a

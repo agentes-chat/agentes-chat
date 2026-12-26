@@ -6,7 +6,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { parseStreamControl, STREAM_CLOSE, type StreamHello } from "@agenteschat/adapters";
 import { type Database, inArray, schema } from "@agenteschat/db";
-import { claimed, end, type Leg, newLeg } from "./legs";
+import { claimed, createBudget, end, type Leg, newLeg, type Pace } from "./legs";
 import { agentOf } from "./machine-holds";
 import type { MachineCaller } from "./machine-hub";
 import { appOrigin, liveApp, liveApps, type ShownApp } from "./shown-apps";
@@ -27,6 +27,13 @@ const HALF_SENT = { app: 64 * 1024 * 1024, all: 256 * 1024 * 1024 };
  */
 const FRAMES_MAX = 20_000;
 const FRAMES_MS = 10_000;
+/**
+ * What passes in a second, both ways, for one app and for all: every byte goes through the thread that also serves chat,
+ * and four times this fills it. Past it their computers and visitors wait, and nothing is cut.
+ */
+const BYTES_PER_SECOND = { app: 12_500_000, all: 25_000_000 };
+/** What waits in memory for one slow visitor before the app's computer is told to stop reading (`Pace`). */
+const HOLD = { holdAt: 512 * 1024, releaseAt: 256 * 1024 };
 /** How a WebSocket's answer begins, and the most it may hold before its first frame. */
 const PLAIN_101 = "HTTP/1.1 101 ";
 const HEAD_MAX = 16_384;
@@ -150,6 +157,7 @@ interface Door {
   legs: Set<Leg>;
   /** What its half-sent messages hold (`HALF_SENT`). */
   half: number;
+  pace: Pace;
   usedAt: number;
 }
 
@@ -168,8 +176,28 @@ export function createAppRoad(deps: {
   /** Tests. */
   lookMs?: number;
   halfSent?: typeof HALF_SENT;
+  bytesPerSecond?: typeof BYTES_PER_SECOND;
 }) {
   const most = deps.halfSent ?? HALF_SENT;
+  const rate = deps.bytesPerSecond ?? BYTES_PER_SECOND;
+  const everyones = createBudget(rate.all);
+  /** Each open app's, which its WebSockets and its other requests share. */
+  const paces = new Map<string, Pace>();
+  const paceOf = (app: ShownApp): Pace => {
+    const known = paces.get(app.id);
+    if (known) return known;
+    const own = createBudget(rate.app);
+    const pace: Pace = {
+      ...HOLD,
+      passed(bytes) {
+        own.passed(bytes);
+        everyones.passed(bytes);
+      },
+      tooFast: (held) => own.tooFast(held) || everyones.tooFast(held),
+    };
+    paces.set(app.id, pace);
+    return pace;
+  };
   const doors = new Map<string, Door>();
   /** Connections whose computer is asked for its data socket, by the stream's id. */
   const pending = new Map<string, { machineId: string; leg: Leg }>();
@@ -225,7 +253,7 @@ export function createAppRoad(deps: {
       close: () => void (leg.peer ? client.end() : client.destroy()),
       buffered: () => client.writableLength,
     };
-    const leg = newLeg(socket);
+    const leg = newLeg(socket, null, door.pace);
     const side = claimed(leg);
     door.legs.add(leg);
     door.usedAt = Date.now();
@@ -242,6 +270,7 @@ export function createAppRoad(deps: {
 
   function shut(door: Door) {
     if (doors.get(door.key) === door) doors.delete(door.key);
+    if (![...doors.values()].some((other) => other.pace === door.pace)) paces.delete(door.app.id);
     door.server.close();
     for (const leg of door.legs) end(leg);
   }
@@ -278,7 +307,9 @@ export function createAppRoad(deps: {
       (server as unknown as EventEmitter).once("error", reject);
       server.listen(path, resolve);
     });
-    const door: Door = { key, app, frames, path, server, listening, legs: new Set(), half: 0, usedAt: Date.now() };
+    const legs = new Set<Leg>();
+    const usedAt = Date.now();
+    const door: Door = { key, app, frames, path, server, listening, legs, half: 0, pace: paceOf(app), usedAt };
     (server as unknown as EventEmitter).on("connection", (client: Socket) => accept(door, client));
     // An open app never keeps the process up on its own.
     server.unref();
@@ -298,7 +329,7 @@ export function createAppRoad(deps: {
       const wait = pending.get(hello.streamId);
       if (!wait || wait.machineId !== machineId || wait.leg.closed) return null;
       pending.delete(hello.streamId);
-      const leg = newLeg(socket, wait.leg);
+      const leg = newLeg(socket, wait.leg, wait.leg.pace);
       wait.leg.peer = leg;
       // Its first bytes are the visitor's request, held until now.
       queueMicrotask(() => wait.leg.socket.send(JSON.stringify({ type: "resume" })));

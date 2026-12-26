@@ -15,6 +15,7 @@ import {
   type ShownApp,
   setShownApps,
 } from "../src";
+import { claimed, createBudget, end, newLeg } from "../src/legs";
 import { type Fixture, setup } from "./fixtures";
 import { connectedComputer } from "./machine-fixtures";
 import { until } from "./stream-fixtures";
@@ -371,6 +372,78 @@ test("a path can't climb out of the app's own socket, to another app's or any ot
     expect(await says(b, climb)).toBe("b");
   expect(asked.slice(1).every((x) => x.startsWith("b /1.sock:/"))).toBe(true);
   await expect(road.socket(b, "../1.sock:/", new Headers())).rejects.toThrow("starts with /");
+});
+
+test("so many bytes a second for one app, both ways, and so many for all: past them they wait, nothing is cut", async () => {
+  road.stop();
+  const MB = 1024 * 1024;
+  const bytesPerSecond = { app: 8 * MB, all: 12 * MB };
+  road = createAppRoad({ db: f.db, hub: { call: dial as never }, bytesPerSecond });
+  const app = () =>
+    serve(async (req) => {
+      const { byteLength } = await req.arrayBuffer();
+      return byteLength > 0 ? new Response(String(byteLength)) : new Response(new Uint8Array(8 * MB));
+    });
+  const took = async (work: () => Promise<unknown>) => {
+    const since = performance.now();
+    await work();
+    return performance.now() - since;
+  };
+  const down = async (to: ShownApp) => (await (await road.fetch(to, "/", { headers: new Headers() })).bytes()).length;
+  const [one, two] = [await shown(app()), await shown(app())];
+  let got = 0;
+  // 8 MB, less the quarter of a second's that may come at once.
+  expect(await took(async () => (got = await down(one)))).toBeGreaterThan(600);
+  expect(got).toBe(8 * MB);
+  await Bun.sleep(300);
+  const up = { method: "POST", headers: new Headers(), body: new Uint8Array(8 * MB) };
+  expect(
+    await took(async () => expect(await (await road.fetch(one, "/", up)).text()).toBe(String(8 * MB))),
+  ).toBeGreaterThan(600);
+  await Bun.sleep(300);
+  // Two together: 16 MB at 12 a second, where each alone would be through sooner.
+  const both = await took(async () => expect(await Promise.all([down(one), down(two)])).toEqual([8 * MB, 8 * MB]));
+  expect(both).toBeGreaterThan(950);
+}, 15_000);
+
+test("a pair with a pace of its own is held by it: sooner than any other for a slow reader, and past its bytes a second", () => {
+  let now = 0;
+  const budget = createBudget(1000, () => now);
+  let waits = 0;
+  const said: string[] = [];
+  const reader = newLeg({ send: () => {}, close: () => {}, buffered: () => waits }, null);
+  const pace = { holdAt: 100, releaseAt: 50, ...budget };
+  const app = newLeg(
+    { send: (data) => void said.push(String(data)), close: () => {}, buffered: () => 0 },
+    reader,
+    pace,
+  );
+  reader.peer = app;
+  const send = (bytes: number) => claimed(app).data(new Uint8Array(bytes));
+  const kinds = () => said.splice(0).map((data) => parseStreamControl(data)?.type);
+  waits = 101;
+  send(1);
+  expect(kinds()).toEqual(["pause"]);
+  // Between the two it stays as it is.
+  waits = 60;
+  send(1);
+  expect(kinds()).toEqual([]);
+  waits = 50;
+  send(1);
+  expect(kinds()).toEqual(["resume"]);
+  now = 1000;
+  waits = 0;
+  send(250);
+  expect(kinds()).toEqual([]);
+  send(1);
+  expect(kinds()).toEqual(["pause"]);
+  now += 120;
+  send(0);
+  expect(kinds()).toEqual([]);
+  now += 10;
+  send(0);
+  expect(kinds()).toEqual(["resume"]);
+  end(app);
 });
 
 test("an answer may stay quiet for as long as the app likes", async () => {
