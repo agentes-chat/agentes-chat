@@ -97,10 +97,9 @@ export function headersFromApp(from: Headers, asked: { cookie: string | null; fr
   if (policy) to.set("content-security-policy", policy);
   else to.delete("content-security-policy");
   const isPage = asked.framed || /^\s*(text\/html|application\/xhtml\+xml)/i.test(to.get("content-type") ?? "");
-  const kept = (to.get("cache-control") ?? "")
-    .split(",")
-    .map((rule) => rule.trim())
-    .filter((rule) => rule && !/^(public|private|s-maxage|proxy-revalidate)\b/i.test(rule));
-  to.set("cache-control", isPage ? "no-store" : ["private", ...kept].join(", "));
+  // Asked for again each time, whatever its type: a browser opens from its cache, in a tab of its own, what an app may
+  // have fetched there, with no notice, nobody checked and the app perhaps ended. Not by type, which a browser guesses.
+  const stored = !isPage && !/\bno-store\b/i.test(to.get("cache-control") ?? "");
+  to.set("cache-control", stored ? "private, no-cache" : "no-store");
   return appNameHeaders(to, page);
 }

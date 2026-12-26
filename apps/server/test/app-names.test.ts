@@ -107,12 +107,14 @@ describe("an app's answer", () => {
     });
   });
 
-  test("files stay in this browser alone, as the app said", () => {
-    const kept = (value?: string) =>
-      from({ "content-type": "text/css", ...(value ? { "cache-control": value } : {}) })["cache-control"];
-    expect(kept()).toBe("private");
-    expect(kept("public, max-age=31536000, s-maxage=9, immutable")).toBe("private, max-age=31536000, immutable");
-    expect(kept("no-store")).toBe("private, no-store");
+  test("a browser keeps nothing it would open without asking here again, whatever its type or the app says", () => {
+    const kept = (value?: string, type = "text/css") =>
+      from({ "content-type": type, ...(value ? { "cache-control": value } : {}) })["cache-control"];
+    expect(kept()).toBe("private, no-cache");
+    for (const type of ["text/css", "application/xml", "image/svg+xml", "unknown/unknown", ""])
+      for (const said of ["max-age=60", "public, max-age=31536000, s-maxage=9, immutable, stale-while-revalidate=9"])
+        expect([type, kept(said, type)]).toEqual([type, "private, no-cache"]);
+    expect(kept("private, No-Store, max-age=60")).toBe("no-store");
     // Whatever its type says, or doesn't: it was asked for as a page.
     expect(from({ "cache-control": "max-age=60" }, true)["cache-control"]).toBe("no-store");
   });

@@ -57,8 +57,11 @@ of that by name: two names under one domain are one site to them unless the doma
    partitioned cookies of all apps together about 10 KB, and past it people are thrown out of the others.
 6. **Headers.** From an app's answer go: who may frame or read it, what outlives it in a browser (`Clear-Site-Data`,
    HSTS, the service worker's scope, `Alt-Svc`, `NEL`, `Report-To`), and orders to the web server or cache in front. Its
-   own policy stays, but for `frame-ancestors`, which is ours. Pages are `no-store` and files stay in that browser
-   alone.
+   own policy stays, but for `frame-ancestors`, which is ours. Pages are `no-store`. All the rest is `private, no-cache`,
+   or `no-store` where the app says so, whatever its type and whatever the app asked for: a browser opens from its cache,
+   in a tab of its own, what the app may have fetched there, and neither the notice, nor the check of who may open it, nor
+   its end would be met. Not by a list of types: a browser guesses the type of one it doesn't know. The price is a
+   question for each file each time, which an `ETag` answers with no body.
 7. **Our page's frame** has a sandbox without leave to move the whole tab, and the page's policy names that one app, so
    the frame can't show another site under our notice. `blob:` is there too, or Safari saves no file an app makes, and
    the clipboard's permission names the app, since the frame has no `src`. Full screen and picture in picture are
