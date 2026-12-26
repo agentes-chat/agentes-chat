@@ -1366,6 +1366,7 @@
       "systemFiles_other": "{{count}} 個のシステムファイルを除外しました",
       "systemFilesHelp": "依存関係、キャッシュ、node_modules や .git などのフォルダーです。エージェントのものだけを読み込みます。",
       "never": "キー、パスワード、チャット履歴は移行されません。",
+      "private": "新しいエージェントは、それぞれのページで共有するまで、あなたにだけ返信します。",
       "go_other": "{{count}}件をインポート",
       "nothingNew": "これはすべてすでにここにあります。",
       "nothingToBring": "ここには移行できるものがありません。各項目に理由が表示されています。",
@@ -1844,6 +1845,8 @@
     "label": "操作",
     "react": "リアクション",
     "reply": "返信",
+    "edit": "メッセージを編集",
+    "delete": "メッセージを削除",
     "copy": "コピー",
     "copyText": "テキストをコピー",
     "textCopied": "テキストをコピーしました。",
@@ -2901,6 +2904,11 @@
     "quoteGone": "元のメッセージは削除されました",
     "quoteNoWords": "テキストなしのメッセージ",
     "replyingTo": "{{name}} に返信中",
+    "editing": "メッセージを編集中",
+    "edited": "編集済み",
+    "editHistory": "編集履歴",
+    "original": "元のメッセージ",
+    "deleted": "メッセージは削除されました",
     "quoteFull": "このメッセージにはすでに{{max}}件の引用があります。送信して次のメッセージで続けてください。",
     "selectText": "テキストを選択",
     "selectDone": "完了",
@@ -4099,6 +4107,8 @@
     "unread": "未読",
     "asksOne": "{{name}}があなたの承認を待っています：{{subject}}",
     "asks_other": "{{count}}件のメールで{{name}}があなたの承認を待っています",
+    "asksAnswer": "メール「{{subject}}」について{{name}}から質問があります",
+    "asksAny_other": "{{count}}件のメールで{{name}}があなたを待っています",
     "sentTo": "宛先：{{name}}",
     "notFound": {
       "inbox": "受信に「{{q}}」は見つかりません",
@@ -4135,7 +4145,8 @@
     "askAnswer": "{{name}}に返信を頼む",
     "answerDraft": "{{address}}からのメール（{{date}}）に返信してください。",
     "waits": "続けるには、{{name}}にあなたの承認が必要です",
-    "waitsOther": "{{name}}は続けるための承認を待っています。",
+    "waitsAnswer": "{{name}}からあなたに質問があります",
+    "waitsOther": "{{name}}はここの別の人を待っています。",
     "pausedNotice": {
       "bounce": "今はエージェントがメールを送れません：戻ってきたメールが多すぎました",
       "complaint": "今はエージェントがメールを送れません：受信者が迷惑メールに指定しました"
@@ -7253,8 +7264,6 @@
       "does": "{{name}}の仕事",
       "readAll": "すべて読む",
       "seeAll": "すべて見る",
-      "changeAccess": "アクセスを変更",
-      "seeAccess": "アクセスを見る",
       "who": "責任者",
       "who_female": "責任者",
       "ownerRole": "オーナー · 承認リクエストと予算アラートを受け取ります",
@@ -7277,7 +7286,6 @@
       "noAppsTitle": "{{name}}はまだアプリを使っていません",
       "builtinCount_zero": "{{total}}個すべてオフ",
       "builtinCount_other": "{{total}}個中{{count}}個がオン",
-      "builtinChange": "変更",
       "builtinSaved": "{{name}}の組み込みツールを保存しました。",
       "openInInstructions": "指示タブで開く"
     },
@@ -8600,7 +8608,7 @@
       "find": "人とエージェントを検索"
     },
     "agentsOnlyYou": "あなたのエージェントは、あなたにだけ返信します。",
-    "agentsOnlyYouHint": "プランがあれば、エージェントのページでほかの人にも返信できるよう設定できます。",
+    "agentsOnlyYouHint": "エージェントのページで、ほかの人にも返信できるよう設定できます。",
     "filters": "人を絞り込む",
     "rolesOf": "{{name}}のロール",
     "moreOf": "{{name}} のその他の操作",
@@ -15031,7 +15039,6 @@
     "all": "すべてのリポジトリ",
     "none": "リポジトリなし",
     "noneChosen": "リポジトリが選択されていません。",
-    "count_other": "{{count}}件のリポジトリ",
     "wholeAccount": "{{owner}}のすべて",
     "wholeAccountHelp_other": "現在{{count}}件のリポジトリと、今後追加されるもの",
     "choose": "選択",
@@ -15637,6 +15644,11 @@
       "context7": {
         "1": "ライブラリの最新ドキュメントを参照"
       },
+      "executor": {
+        "1": "そこにあるアプリのツールを探して読む",
+        "2": "それらのツールを呼び出し、コードを実行する",
+        "ask": "既定では、ツールやコードの実行はあなたの承認を求めます"
+      },
       "digitalocean": {
         "1": "Droplet、アプリ、データベースを表示・変更",
         "ask": "操作のたびにあなたの承認を求めます"
@@ -15863,6 +15875,7 @@
       "firecrawl": "Web のスクレイピング、クロール、検索。",
       "apify": "スクレイパーと自動化（Actors）とそのデータ。",
       "context7": "ライブラリの最新ドキュメントとコード例。",
+      "executor": "MCP サーバーと API を、ひとつの接続で。",
       "digitalocean": "Droplet、アプリ、データベースなど。",
       "render": "サービス、デプロイ、ログ、メトリクス。",
       "otter": "会議の文字起こしと要約。",
@@ -17097,6 +17110,10 @@
       "undone": "ルーティンを取り消しました",
       "notCreated": "ルーティンを作成できませんでした。ルーティンから作成できます。",
       "mailboxOnly": "{{address}}のメールボックスのみ。"
+    },
+    "ownAddress": {
+      "label": "独自のアドレス",
+      "help": "自分のサーバーで動かしている {{name}}、または組織用のアドレスの場合のみ入力します。空欄なら {{name}} 本体でサインインします。"
     },
     "git": {
       "token": "アクセストークン",
@@ -20246,6 +20263,12 @@
         "openLatest": "最新のメッセージ",
         "textSize": "文字サイズ",
         "textSizeHelp": "メッセージの文字。すべての会話とあなたのすべてのデバイスに反映されます",
+        "width": "会話の幅",
+        "widthHelp": "広い画面で、メッセージと入力欄を中央に寄せます。Web版とデスクトップアプリに反映されます",
+        "width_full": "全幅",
+        "width_narrow": "狭い",
+        "width_medium": "中くらい",
+        "width_wide": "広い",
         "fullMessages": "メッセージを全文表示",
         "fullMessagesHelp": "長いメッセージを「もっと見る」なしで表示します。すべての会話とあなたのすべてのデバイスに反映されます",
         "dockRequests": "メッセージ欄の上にリクエストを表示",
