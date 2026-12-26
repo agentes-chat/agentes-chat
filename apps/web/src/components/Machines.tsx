@@ -58,6 +58,7 @@ import {
   MenuSeparator,
   MoreMenu,
   ProviderLogo,
+  Select,
 } from "@agenteschat/ui";
 import { Link, useNavigate } from "@tanstack/react-router";
 import type { TFunction } from "i18next";
@@ -475,12 +476,32 @@ function FoldersCard({ machine: m, onReduce }: { machine: Machine; onReduce: (r:
     agents.data?.find((a) => a.id === id)?.name ?? m.agents.find((a) => a.id === id)?.name ?? "";
   const access = m.access;
   const shared = sharedFolderOf(access);
-  const folders = allowedFolders(access);
+  const [agentId, setAgentId] = useState<string>();
+  const folders = allowedFolders(access).filter((f) => !agentId || f.agents.includes(agentId));
   // This very Mac with an app too old to report: update it from here (agentes for Mac, ADR 0036).
   const here = useIsThisMac(org.id, m.id);
   return (
     <Card aria-labelledby="sec-machine-folders">
       <CardHeader id="sec-machine-folders" icon="drive" title={t("machines.access.folders")} />
+      {m.canManage && (m.agents.length > 0 || agentId) && (
+        <Field label={t("machines.page.agents")}>
+          <Select
+            value={agentId ?? ""}
+            onValueChange={(id) => setAgentId(id || undefined)}
+            options={[
+              { value: "", label: t("vault.access.allAgents") },
+              ...(agentId && !m.agents.some((a) => a.id === agentId)
+                ? [{ value: agentId, label: nameOf(agentId) || agentId, disabled: true }]
+                : []),
+              ...m.agents.map((a) => ({
+                value: a.id,
+                label: a.name,
+                leading: <AgentAvatar agentId={a.id} size="sm" name={a.name} />,
+              })),
+            ]}
+          />
+        </Field>
+      )}
       {!access && m.canManage && here ? (
         <div className="row" style={{ gap: 12, alignItems: "center", flexWrap: "wrap" }}>
           <p className="small muted" style={{ margin: 0, flex: 1, minWidth: 200 }}>
@@ -563,19 +584,23 @@ function FoldersCard({ machine: m, onReduce }: { machine: Machine; onReduce: (r:
                   )}
                   {canReduceAccess(m) && (
                     <MoreMenu label={label}>
-                      <MenuItem icon="trash" danger onSelect={() => onReduce({ kind: "folder", path: f.path })}>
-                        {t("machines.access.removeAll")}
-                      </MenuItem>
-                      {f.agents.length > 0 && <MenuSeparator />}
-                      {f.agents.map((id) => (
-                        <MenuItem
-                          key={id}
-                          icon="close"
-                          onSelect={() => onReduce({ kind: "folder", path: f.path, agent: { id, name: nameOf(id) } })}
-                        >
-                          {t("machines.access.removeAgent", { name: nameOf(id) })}
+                      {!agentId && (
+                        <MenuItem icon="trash" danger onSelect={() => onReduce({ kind: "folder", path: f.path })}>
+                          {t("machines.access.removeAll")}
                         </MenuItem>
-                      ))}
+                      )}
+                      {!agentId && f.agents.length > 0 && <MenuSeparator />}
+                      {f.agents
+                        .filter((id) => !agentId || id === agentId)
+                        .map((id) => (
+                          <MenuItem
+                            key={id}
+                            icon="close"
+                            onSelect={() => onReduce({ kind: "folder", path: f.path, agent: { id, name: nameOf(id) } })}
+                          >
+                            {t("machines.access.removeAgent", { name: nameOf(id) })}
+                          </MenuItem>
+                        ))}
                     </MoreMenu>
                   )}
                 </span>
@@ -584,6 +609,7 @@ function FoldersCard({ machine: m, onReduce }: { machine: Machine; onReduce: (r:
           })}
         </List>
       )}
+      {m.canManage && !here && m.folderPick && <AskFolder key={agentId ?? ""} machine={m} agentId={agentId} />}
     </Card>
   );
 }
@@ -683,6 +709,7 @@ function GrantCard({ machine: m }: { machine: Machine }) {
   const system = m.mode === "system";
   const allowExample = `${system ? "sudo " : ""}agentes-runner folders allow ${path} --agent ${agent}`;
   const app = allowsInApp(m.os);
+  if (m.canManage && m.folderPick && !here) return null;
   return (
     <Card aria-labelledby="sec-machine-grant">
       <CardHeader id="sec-machine-grant" icon="lock" title={t("machines.access.grantTitle")} />
@@ -693,8 +720,6 @@ function GrantCard({ machine: m }: { machine: Machine }) {
           </p>
           <OpenThisMacButton section="folders">{t("machines.thisMac.openFolders")}</OpenThisMacButton>
         </div>
-      ) : m.canManage && m.folderPick ? (
-        <AskFolder machine={m} />
       ) : m.canManage ? (
         <>
           <p className="small" style={{ margin: 0 }}>
@@ -721,15 +746,20 @@ function GrantCard({ machine: m }: { machine: Machine }) {
  * "Liberar uma pasta": the app on the computer opens its folder picker there; until a folder comes back from it, a
  * line says it waits for the person there.
  */
-function AskFolder({ machine: m }: { machine: Machine }) {
+function AskFolder({ machine: m, agentId }: { machine: Machine; agentId?: string }) {
   const { t } = useTranslation();
   const { org } = useOrg();
   const toast = useToast();
   const ask = useAskMachineFolder(org.id);
   // A folder allowed there (picked, or any other way, a folder already allowed given to more agents too) ends the wait.
-  const folders = JSON.stringify(m.access?.folders ?? []);
+  const folders = JSON.stringify(
+    agentId
+      ? (m.access?.folders.filter((f) => f.agents.includes(agentId)).map((f) => f.path) ?? [])
+      : (m.access?.folders ?? []),
+  );
   const [askedAt, setAskedAt] = useState<string | null>(null);
-  const asked = askedAt !== null && askedAt === folders;
+  if (askedAt !== null && askedAt !== folders) setAskedAt(null);
+  const asked = askedAt !== null;
   return (
     <div className="row machine-grant__ask" style={{ gap: 12, alignItems: "center", flexWrap: "wrap" }}>
       <p className="small" style={{ margin: 0, flex: 1, minWidth: 200 }}>
@@ -746,9 +776,10 @@ function AskFolder({ machine: m }: { machine: Machine }) {
         variant="primary"
         icon="drive"
         loading={ask.isPending}
+        disabled={Boolean(agentId && !m.agents.some((a) => a.id === agentId))}
         onClick={() =>
           ask.mutate(
-            { machineId: m.id },
+            { machineId: m.id, ...(agentId ? { agentId } : {}) },
             {
               onSuccess: () => {
                 setAskedAt(folders);
@@ -889,7 +920,7 @@ export function MachineAccessCards({ machine: m }: { machine: Machine }) {
   const [reduce, setReduce] = useState<Reduce | null>(null);
   return (
     <>
-      <FoldersCard machine={m} onReduce={setReduce} />
+      <FoldersCard key={m.id} machine={m} onReduce={setReduce} />
       <ToolsCard machine={m} onReduce={setReduce} />
       <MachineBrowserCard machine={m} onTurnOff={() => setReduce({ kind: "tool", tool: "browser" })} />
       {profilesApply(m) && <BrowserProfilesCard machine={m} />}
