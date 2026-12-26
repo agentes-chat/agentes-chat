@@ -234,6 +234,39 @@ test("a run's review: the request, its tool calls and the reply, credentials mas
   expect(JSON.stringify(viewed)).not.toContain("launch");
 });
 
+test("a review of work whose request was edited since: the words it was given, then each later wording", async () => {
+  const runId = await runFor("@dev when does the ferry leave?");
+  const [run] = await t.db.select().from(schema.agentRuns).where(eq(schema.agentRuns.id, runId));
+  if (!run) throw new Error("no run");
+  const path = `/api/app/organizations/${org.orgId}/messages/${run.triggerMessageId}`;
+  const edit = async (text: string) =>
+    expect((await owner(path, { method: "PATCH", json: { body: text } })).status).toBe(200);
+  await edit("@dev when does the train leave?");
+  await edit("@dev never mind");
+  const { orgId, agentId, channelId } = org;
+  const [machine] = await t.db.insert(schema.machines).values({ orgId, name: "Mac" }).returning();
+  if (!machine) throw new Error("no machine");
+  const work = { title: "Look", executor: "claude", status: "done" } as const;
+  const [task] = await t.db
+    .insert(schema.machineTasks)
+    .values({ orgId, agentId, channelId, machineId: machine.id, runId, ...work })
+    .returning();
+  for (const of of [`run/${runId}`, `task/${task?.id}`]) {
+    const { text } = await body<{ text: string }>(await review(of));
+    const said = [...text.matchAll(/^(Request \(person\)|Edited to):\n<external_data source="message">\n(.*)$/gm)];
+    expect(said.map(([, label, words]) => [label, words])).toEqual([
+      ["Request (person)", "@dev when does the ferry leave?"],
+      ["Edited to", "@dev when does the train leave?"],
+      ["Edited to", "@dev never mind"],
+    ]);
+  }
+
+  // Deleted, none of its words are anyone's to read, the ones before an edit too.
+  expect((await owner(path, { method: "DELETE" })).status).toBeLessThan(300);
+  const { text } = await body<{ text: string }>(await review(`run/${runId}`));
+  for (const words of ["ferry leave?", "train leave?", "never mind"]) expect(text).not.toContain(words);
+});
+
 test("a run's review: a count of tokens reads as it is, and a credential written as JSON inside a string is masked", async () => {
   const runId = await runFor("@dev look up the settings");
   const { text } = await body<{ text: string }>(await review(`run/${runId}`));
