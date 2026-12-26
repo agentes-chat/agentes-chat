@@ -158,8 +158,12 @@ describe("everyone else in it", () => {
   test("whoever is on a slide is said under it, and one who presents can be followed", async () => {
     const page = await openDeck(three);
     const joao = await joaoAt(page, 1);
-    // On that slide, and among those in the file.
-    expect(on().getAllByLabelText("João is here")).toHaveLength(2);
+    expect(on().getAllByLabelText("João is here")).toHaveLength(1);
+    // Among those in the file too, which leads to that slide.
+    await press("João is here, Follow");
+    await caughtUp();
+    expect(phone.rows).toEqual([1]);
+    await press("Stop");
     await page.here(JOAO, {
       mode: "viewing",
       at: { slide: page.ids[1] ?? "" },

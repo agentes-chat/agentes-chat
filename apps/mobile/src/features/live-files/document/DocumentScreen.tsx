@@ -42,8 +42,10 @@ import { PaperBar, PaperHead, usePaper } from "../../shared/PaperPage";
 import { copyText, errorHaptic, FocusLive, useLatest } from "../../shared/parts";
 import { SheetHostProvider } from "../../shared/SheetHost";
 import { FileChips } from "../shared/FileChips";
+import { setFollowing } from "../shared/follow";
 import { TOOLS_H } from "../shared/GlassTools";
 import { KeepsKeys } from "../shared/KeepsKeys";
+import { Lead } from "../shared/Lead";
 import { ClosedPage, useLiveActions } from "../shared/LiveBar";
 import { usePeerLook } from "../shared/peers";
 import { pickAct } from "../shared/pick-act";
@@ -70,6 +72,9 @@ const MORE = 40;
 const CARET_ROOM = TOOLS_H + DOCK.keys.gap + SPACE[4];
 /** How long the part a message is about stays lit. */
 const LIT_MS = 1600;
+/** Where what the page goes to comes to stand, as a share of the room between the bar and the glass, and how far down it may. */
+const COMES_TO = 1 / 3;
+const GOES_ON = 2 / 3;
 /** The least room under the words that a finger may go on writing in. */
 const UNDER = 96;
 
@@ -132,6 +137,12 @@ function DocumentPage({ id, focusId }: { id: string; focusId: string | null }) {
   useEffect(() => {
     if (lost) writing.end();
   }, [lost, writing]);
+  /** They look around by themselves. */
+  const alone = useLatest(() => setFollowing(id, null));
+  const writes = taken !== null;
+  useEffect(() => {
+    if (writes) alone();
+  }, [writes, alone]);
 
   // ── The page ───────────────────────────────────────────────────────────────────────────────────────────────────
   const { paper, onScroll } = usePaper();
@@ -221,27 +232,35 @@ function DocumentPage({ id, focusId }: { id: string; focusId: string | null }) {
     }
     return out;
   }, [peers, look, doc, version]);
-  const [lit, setLit] = useState<string | null>(null);
-  useRevealHere(id, arrived && blocks.length > 0, ({ block: to }) => {
-    const at = blocks.findIndex((b) => b.id === to);
-    if (!to || at < 0) return;
+  /** What the page goes to: the part a message is about, lit for a moment, or the one whom one follows is at. */
+  const [goal, setGoal] = useState<{ block: string; lit: boolean } | null>(null);
+  const bring = (block: string | undefined, lit: boolean) => {
+    const at = blocks.findIndex((b) => b.id === block);
+    if (!block || at < 0) return;
     setAsked((n) => Math.max(n, at + 1));
-    setLit(to);
-  });
+    setGoal({ block, lit });
+  };
+  useRevealHere(id, arrived && blocks.length > 0, ({ block }) => bring(block, true));
+  const foot = dockRoom(os, insets.bottom);
   useLayoutEffect(() => {
-    if (!lit) return;
+    if (!goal) return;
     // Once it is drawn: Android runs a command before what the same commit brings.
     const frame = requestAnimationFrame(() =>
-      rows.current.get(lit)?.measureInWindow((_x, top) => {
-        scroll.current?.scrollTo({ y: Math.max(0, y.get() + top - bar - SPACE[6]), animated: true });
+      rows.current.get(goal.block)?.measureInWindow((_x, top) => {
+        const under = top - bar;
+        const sight = screen.get() - bar - foot;
+        // In sight already, with room under it for whoever writes there to go on: the page keeps still.
+        if (under >= 0 && under < sight * GOES_ON) return;
+        scroll.current?.scrollTo({ y: Math.max(0, y.get() + under - sight * COMES_TO), animated: true });
       }),
     );
-    const out = setTimeout(() => setLit(null), LIT_MS);
+    const out = setTimeout(() => setGoal(null), LIT_MS);
     return () => {
       cancelAnimationFrame(frame);
       clearTimeout(out);
     };
-  }, [lit, y, bar]);
+  }, [goal, y, bar, screen, foot]);
+  const lit = goal?.lit ? goal.block : null;
 
   const { skeleton, landing } = useFirstLoad(room === null);
   const actions = useLiveActions({ live, title, detail });
@@ -275,7 +294,10 @@ function DocumentPage({ id, focusId }: { id: string; focusId: string | null }) {
         onScroll={onScroll}
         onLayout={(e) => screen.set(e.nativeEvent.layout.height)}
         onContentSizeChange={(_width, height) => tall.set(height)}
-        onScrollBeginDrag={hold}
+        onScrollBeginDrag={() => {
+          hold();
+          alone();
+        }}
         onScrollEndDrag={settle}
         onMomentumScrollBegin={hold}
         onMomentumScrollEnd={settle}
@@ -288,7 +310,7 @@ function DocumentPage({ id, focusId }: { id: string; focusId: string | null }) {
         keyboardShouldPersistTaps="handled"
         keyboardDismissMode="interactive"
         showsVerticalScrollIndicator={SCROLL_BARS}
-        contentContainerStyle={[styles.content, { paddingBottom: dockRoom(os, insets.bottom) }]}
+        contentContainerStyle={[styles.content, { paddingBottom: foot }]}
       >
         <PaperHead
           paper={paper}
@@ -341,6 +363,13 @@ function DocumentPage({ id, focusId }: { id: string; focusId: string | null }) {
       </KeyboardAwareScrollView>
       <PaperBar paper={paper} title={title} actions={actions} />
       <Dock shape={shape} />
+      <Lead
+        live={live}
+        fileId={id}
+        quiet={written !== null || talk.shape !== null}
+        place={(theirs) => placeOf(doc, theirs)?.block}
+        onGo={(theirs) => bring(placeOf(doc, theirs)?.block, false)}
+      />
     </View>
   );
 }

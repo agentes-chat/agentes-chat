@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { type PeerState, SYSTEM } from "@agenteschat/live";
+import { SYSTEM } from "@agenteschat/live";
 import { deleteRows, deleteSheet, insertRows, parseA1Range } from "@agenteschat/live/spreadsheet";
 import { act, within } from "../../../../packages/ui/node_modules/@testing-library/react";
 import { asKeysGo, caughtUp, hand } from "../live";
@@ -22,7 +22,6 @@ import {
 } from "../sheet";
 
 const { revealOnOpen } = await import("../../src/features/live-files/talk/store");
-const { setFollowing } = await import("../../src/features/live-files/shared/follow");
 const { liveGridLayout } = await import("../../src/features/live-files/spreadsheet/model");
 const { idsAt } = await import("../../src/features/live-files/spreadsheet/selection");
 
@@ -358,11 +357,6 @@ describe("with others in it", () => {
     const sel = from && to ? { sheet: { sheet: id, r1: from.row, c1: from.col, r2: to.row, c2: to.col } } : undefined;
     return page.here(JOAO, { mode: "viewing", at: { sheet: id }, ...(sel ? { sel } : {}) });
   };
-  const client = (page: Sheets) => {
-    for (const [id, { state }] of page.server.file(page.id).peers)
-      if ((state as PeerState | null)?.user.id === JOAO.id) return id;
-    throw new Error("João isn't in the file");
-  };
 
   test("they hear which sheet one looks at, what is chosen there, and that one writes", async () => {
     const page = await openSheets(PRICES);
@@ -395,7 +389,7 @@ describe("with others in it", () => {
     const page = await openSheets(PRICES);
     await at(page, 1, "C2", "C4");
     const follows = async () => {
-      await act(async () => setFollowing(page.id, client(page)));
+      await press("João is here, Follow");
       await caughtUp();
       expect(words()).toContain("Following João");
     };

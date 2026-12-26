@@ -338,7 +338,7 @@ export function SheetPage({ id, file }: { id: string; file: LiveFile }) {
               wide
               paper={paper}
               title={title || " "}
-              chips={<FileChips live={live} kind="spreadsheet" detail={detail} />}
+              chips={<FileChips live={live} kind="spreadsheet" detail={detail} leaves={leaves} />}
             />
           </Pressable>
         </View>

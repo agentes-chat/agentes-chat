@@ -1,10 +1,12 @@
 import { expect, test } from "bun:test";
 import type { ArtifactDetail, LiveKind } from "@agenteschat/client";
+import type { PeerState } from "@agenteschat/live";
 import { caughtUp, openLive } from "../live";
-import { ADA_ID, controls, ORG_ID, on, phone, press, seedState, settle, words } from "../render";
+import { ADA_ID, controls, ORG_ID, on, press, seedState, settle, words } from "../render";
 
 const { useArtifact } = await import("@agenteschat/client");
 const { FileChips } = await import("../../src/features/live-files/shared/FileChips");
+const { followingIn, setFollowing } = await import("../../src/features/live-files/shared/follow");
 const { useLiveDoc } = await import("../../src/features/live-files/shared/useLiveDoc");
 const { PageChips } = await import("../../src/ui");
 
@@ -27,25 +29,48 @@ const open = (kind: LiveKind = "document", more: Partial<Parameters<typeof openL
   return openLive(kind, (id) => <Under id={id} />, more);
 };
 
-test("under a file's title: who changes it now and who else has it open, both leading to who is here", async () => {
+/** With Rita in the workspace too. */
+const withRita = () => {
   const state = seedState();
   const joao = state.members.find((m) => m.userId === JOAO.id);
   if (joao) state.members.push({ ...joao, userId: RITA.id, name: "Rita", email: "rita@example.com" });
-  const { id, here } = await open("document", { state });
+  return { state };
+};
+
+test("under a file's title: who changes it now and who else has it open", async () => {
+  const { here } = await open("document", withRita());
   expect(words()).toContain("João");
   await here(ADA, { mode: "editing" });
   // While someone changes it, who did last is old news.
   expect(words()).not.toContain("João");
   await here(RITA, { mode: "viewing" });
-  expect(controls()).toEqual(["Ada is writing", "Rita is here"]);
-  await press("Ada is writing");
-  await settle();
-  expect(phone.opened).toEqual([{ pathname: "/here/[id]", params: { id } }] as never);
+  expect(controls()).toEqual(["Ada is writing, Follow", "Rita is here, Follow"]);
   await here(JOAO, { mode: "editing" });
-  expect(controls()).toEqual(["Ada and João are writing", "Rita is here"]);
+  expect(controls()).toEqual(["Ada and João are writing", "Rita is here, Follow"]);
   for (const who of [ADA, RITA, JOAO]) await here(who, null);
   expect(controls()).toEqual([]);
   expect(words()).toContain("João");
+});
+
+test("their names lead to where they are: to the one named, or of several to the one picked by what they do", async () => {
+  const { id, here, server } = await open("document", withRita());
+  const followed = () => {
+    const state = server.file(id).peers.get(followingIn(id) ?? -1)?.state as PeerState | undefined;
+    return state?.user.id;
+  };
+  await here(ADA, { mode: "editing" });
+  await press("Ada is writing, Follow");
+  await settle();
+  expect(followed()).toBe(ADA_ID);
+  setFollowing(id, null);
+  await here(JOAO, { mode: "editing", activity: { key: "writingDocument" } });
+  await here(RITA, { mode: "viewing" });
+  await press("Ada and João are writing");
+  await settle();
+  expect(controls()).toEqual(expect.arrayContaining(["Ada, Editing", "João, Writing in the document"]));
+  await press(/^João/);
+  await settle();
+  expect(followed()).toBe(JOAO.id);
 });
 
 test("what I must know of a file comes first: that I may only read it, or that there is no connection once it lasts", async () => {

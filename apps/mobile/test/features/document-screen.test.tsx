@@ -29,6 +29,18 @@ const { revealOnOpen } = await import("../../src/features/live-files/talk/store"
 
 caretsStay();
 
+const scroller = () => {
+  const el = [...document.querySelectorAll("div")].find((one) => given.get(one)?.onContentSizeChange);
+  if (!el) throw new Error("nothing scrolls");
+  return el;
+};
+/** The page is as tall as the phone, with the bar over it and the glass at its foot. */
+const isTall = () =>
+  act(
+    async () =>
+      void given.get(scroller())?.onLayout({ nativeEvent: { layout: { x: 0, y: 0, width: 390, height: 844 } } }),
+  );
+
 describe("writing", () => {
   test("a tap on words writes in them, Return goes on under them, and leaving gives the page back", async () => {
     const page = await open([p("a", "Buy flour"), p("b", "Call Ana")]);
@@ -169,6 +181,44 @@ describe("with others in it", () => {
     await page.here(JOAO, null);
     expect(document.body.textContent).not.toContain("João");
   });
+
+  test("whoever one follows takes the page to where they write, until one goes on by oneself", async () => {
+    // With his name on the one he is at.
+    const tops = { "Line 1.": -200, "Line 3.": 300, "Line 5.": 400, "Line 9.": 1200 };
+    const stands = spyOn(places, "get").mockImplementation((el) => {
+      const [, top] = Object.entries(tops).find(([line]) => el.textContent?.startsWith(line)) ?? [];
+      return top === undefined ? undefined : () => [top, 26];
+    });
+    const went = spyOn(HTMLElement.prototype, "scrollTo");
+    const page = await open(Array.from({ length: 12 }, (_, i) => p(`b${i}`, `Line ${i}.`)));
+    const writesIn = async (block: string) => {
+      await page.here(JOAO, { mode: "editing", sel: { document: [block] } });
+      await settle();
+    };
+    await isTall();
+    await writesIn("b3");
+    await press("João is writing, Follow");
+    await caughtUp();
+    expect(words()).toContain("Following João");
+    // In sight already, and the page keeps still as they go on under it.
+    await writesIn("b5");
+    expect(went).not.toHaveBeenCalled();
+    await writesIn("b9");
+    await writesIn("b1");
+    expect(went).toHaveBeenCalledTimes(2);
+    await act(async () => void given.get(scroller())?.onScrollBeginDrag({}));
+    expect(words()).not.toContain("Following João");
+    await writesIn("b9");
+    expect(went).toHaveBeenCalledTimes(2);
+    await press("João is writing, Follow");
+    await caughtUp();
+    await press("Line 5.");
+    await press("Done");
+    await caughtUp(300);
+    expect(words()).not.toContain("Following João");
+    stands.mockRestore();
+    went.mockRestore();
+  });
 });
 
 describe("a block held", () => {
@@ -227,12 +277,6 @@ describe("a block held", () => {
 describe("opening", () => {
   const many = Array.from({ length: 120 }, (_, i) => p(`b${i}`, `Line ${i}.`));
 
-  const scroller = () => {
-    const el = [...document.querySelectorAll("div")].find((one) => given.get(one)?.onContentSizeChange);
-    if (!el) throw new Error("nothing scrolls");
-    return el;
-  };
-
   test("a long document comes as it is read", async () => {
     await open(many);
     const tall = async (height: number) => {
@@ -265,11 +309,15 @@ describe("opening", () => {
     );
     const went = spyOn(HTMLElement.prototype, "scrollTo");
     const { id } = await open(many);
+    await isTall();
     await tell(() => revealOnOpen(id, { kind: "document", block: "b80" } as never, "m"));
     expect(words()).not.toContain("Line 80.");
     await caughtUp(1000);
     expect(words()).toContain("Line 80.");
-    expect(went.mock.calls.map(([to]) => to)).toEqual([{ y: 5932, animated: true } as never]);
+    // A third of the way down the room there is.
+    const [[to] = []] = went.mock.calls as unknown as [{ y: number }][];
+    expect(to?.y).toBeGreaterThan(6000 - 844 / 2);
+    expect(to?.y).toBeLessThan(6000 - 844 / 4);
     at.mockRestore();
     went.mockRestore();
   });

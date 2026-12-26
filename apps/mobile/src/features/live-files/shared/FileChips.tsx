@@ -2,13 +2,14 @@ import { type ArtifactDetail, type LiveKind, useLivePeers } from "@agenteschat/c
 import { namesText } from "@agenteschat/client/lib/format";
 import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
+import { Keyboard } from "react-native";
 import { Icon, type IconName, PageChip, useChipGround } from "@/ui";
-import { router } from "@/ui/navigation";
 import { useLastChange } from "../../drive/file-says";
 import { Face } from "../../shared/Face";
-import { hereRoute } from "../routes";
 import { PeerFaces } from "./HereFaces";
+import { onceDrawn } from "./KeepsKeys";
 import { usePeerLook } from "./peers";
+import { useGoToThem } from "./useGoToThem";
 import type { LiveDoc } from "./useLiveDoc";
 import { useLiveStatus } from "./useLiveStatus";
 
@@ -29,9 +30,14 @@ const STATUS_ICON = { readOnly: "eye", offline: "wifi", offlineKept: "wifi" } as
   IconName
 >;
 
+const letsGoOfKeys = (then: () => void) => {
+  Keyboard.dismiss();
+  onceDrawn(then);
+};
+
 /**
  * What stands under a live file's title (ADR 0339, ADR 0196 §5): what the person must know of it (read only, no
- * connection), who is changing it now and who else has it open, by face and name, each leading to who is here and where;
+ * connection), who is changing it now and who else has it open, by face and name, each leading to where they are in it;
  * while nobody changes it, who did last and when. `children`: the page's own one thing to do, first among them.
  */
 export function FileChips({
@@ -39,6 +45,7 @@ export function FileChips({
   kind,
   detail,
   from,
+  leaves = letsGoOfKeys,
   children,
 }: {
   live: LiveDoc;
@@ -47,6 +54,8 @@ export function FileChips({
   detail: ArtifactDetail | undefined;
   /** The Office file it was made from, by name, and how that is said whole ("Imported from Plan.docx by Ada"). */
   from?: { name: string; said: string } | undefined;
+  /** Ends the writing before the page goes to them. */
+  leaves?: (then: () => void) => void;
   children?: ReactNode;
 }) {
   const { t } = useTranslation();
@@ -54,6 +63,7 @@ export function FileChips({
   const lastChange = useLastChange();
   const status = useLiveStatus(live);
   const ground = useChipGround();
+  const goTo = useGoToThem(live, kind);
   const others = useLivePeers(live.room).filter((p) => !p.self);
   const groups = [
     { key: "changing", says: DOES[kind], who: others.filter((p) => p.state.mode === "editing") },
@@ -78,24 +88,20 @@ export function FileChips({
           leading={<Face who={last.updatedBy} size={FACE} live={false} />}
         />
       ) : null}
-      {groups.map(({ key, says, who }) =>
-        who.length > 0 ? (
+      {groups.map(({ key, says, who }) => {
+        if (who.length === 0) return null;
+        const names = who.map((p) => look(p.user).name);
+        const label = t(says, { count: who.length, names: namesText(t, names, NAMES, who.length) });
+        return (
           <PageChip
             key={key}
-            label={t(says, {
-              count: who.length,
-              names: namesText(
-                t,
-                who.map((p) => look(p.user).name),
-                NAMES,
-                who.length,
-              ),
-            })}
+            label={label}
+            said={who.length === 1 ? `${label}, ${t("live.shell.presence.follow")}` : undefined}
             leading={<PeerFaces who={who} size={FACE} ground={ground} />}
-            onPress={() => live.room && router.push(hereRoute(live.room.fileId))}
+            onPress={() => leaves(() => goTo(who))}
           />
-        ) : null,
-      )}
+        );
+      })}
       {from ? (
         <PageChip
           key="from"
