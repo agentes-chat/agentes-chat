@@ -1,5 +1,4 @@
-import { HeaderHeightContext } from "expo-router/react-navigation";
-import { type ReactNode, useContext, useEffect, useMemo, useState } from "react";
+import { type ReactNode, useEffect, useMemo, useState } from "react";
 import { StyleSheet, View } from "react-native";
 import Animated, {
   useAnimatedReaction,
@@ -23,9 +22,8 @@ import { SCROLL_BARS } from "@/ui/scroll-bars";
 import { closeWaitingRows } from "@/ui/swipe-open";
 import { useColors, usePushEnded } from "./hooks";
 import { PushedHeader } from "./parts";
+import { usePageBar } from "./usePageBar";
 
-/** The bar's height where no stack measures one (a peek, which has no bar): the iPhone's. */
-const PEEK_BAR = 44;
 /** The room under the page, over the system's own. */
 const FOOT = 40;
 /** Over how many points the bar takes what the page is about, and how far under its place it comes from. */
@@ -59,9 +57,7 @@ export interface SkyPageProps {
 export function SkyPage({ look, tall, melt, head, small, takes, actions, toTop = 0, children }: SkyPageProps) {
   const c = useColors();
   const insets = useSafeAreaInsets();
-  // Where the bar ends: the stack's own measure (Android's toolbar is taller than iOS's bar, a pane's bar is its own),
-  // read without `useHeaderHeight`, which throws where no stack's header is.
-  const bar = useContext(HeaderHeightContext) || insets.top + PEEK_BAR;
+  const { bar, row } = usePageBar();
   const inPane = usePane() !== null;
   const side = useReadableSide();
   const list = useAnimatedRef<Animated.ScrollView>();
@@ -125,7 +121,7 @@ export function SkyPage({ look, tall, melt, head, small, takes, actions, toTop =
         pointerEvents="none"
         accessibilityElementsHidden
         importantForAccessibility="no-hide-descendants"
-        style={[styles.small, { top: insets.top, height: bar - insets.top }, said]}
+        style={[styles.small, row, said]}
       >
         {small}
       </Animated.View>

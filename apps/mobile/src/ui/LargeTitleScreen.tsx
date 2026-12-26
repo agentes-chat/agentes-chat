@@ -18,9 +18,8 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { scheduleOnRN } from "react-native-worklets";
 import { frameClock } from "@/agent/clock";
 import { LivePause, useStillWhileScrolling } from "@/agent/live";
-import { BarFade } from "./BarFade";
-import { BAR_FADE } from "./bar-fade";
-import { CoverBarBackdrop, FadingHeaderTitle, useScrollFade } from "./cover";
+import { BarGround } from "./BarFade";
+import { CoverBarBackdrop, FadingHeaderTitle } from "./cover";
 import { chatScrollAnchor } from "./EdgeBlur";
 import { type HeaderAction, useHeaderActionOptions } from "./headerActions";
 import { LargeTitleHead, useLargeTitleScroll } from "./LargeTitleHead";
@@ -599,22 +598,6 @@ function DrawnTitleScreen({
   );
 }
 
-/** The scroll over which the bar's ground comes in on iOS: whole before what stands first reaches the bar. */
-const GROUND_IN = 16;
-
-/**
- * iOS: what a bar over a drawn title stands on once the list goes under it, as a conversation's does (`BarFade`). The
- * system's own ended in a hairline that cut the rows, and on a black page it was a gray box.
- */
-function BarGround({ y, bar, color }: { y: SharedValue<number>; bar: number; color: string }) {
-  const seen = useScrollFade(y, 0, GROUND_IN, true);
-  return (
-    <Animated.View pointerEvents="none" style={[styles.ground, { height: bar + BAR_FADE }, seen]}>
-      <BarFade color={color} bar={bar} />
-    </Animated.View>
-  );
-}
-
 /** Another list in the same place (`of`) starts at its top, `rest` over it, with nothing seen to scroll. */
 function useStartsOver(list: AnimatedRef<Animated.ScrollView>, rest: number, of: string | undefined) {
   const shown = useRef(of);
@@ -740,7 +723,6 @@ const PULL_MARK = 56;
 
 const styles = StyleSheet.create({
   screen: { flex: 1 },
-  ground: { position: "absolute", top: 0, left: 0, right: 0 },
   // Under the system's large title, at the screen's sides as the lists and cards under it.
   subtitle: { paddingHorizontal: SCREEN_X, paddingBottom: 10 },
   // Above the content's top edge: only a pull-down brings it into view (the system's wheel sits there too).
