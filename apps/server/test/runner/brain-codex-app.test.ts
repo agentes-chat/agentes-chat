@@ -1213,6 +1213,19 @@ function accountPlugins(...names: string[]) {
   };
 }
 
+test.skipIf(!posix)("an early start takes the waiting mark off the app-server it reuses", async () => {
+  const p = accountPlugins("mail");
+  const t = await setup({ accounts: p.accounts, maxProcesses: 2, plugins: { checkMs: 20, startMs: 60_000 } });
+  const session = (n: number, resume = false) => ({ id: `0193dddd-0000-7000-8000-00000000000${n}`, resume });
+  await start(t.ctx, request(1, "Say pong", { ...p.account, session: session(1), keepAlive: false })).done;
+  await start(t.ctx, request(2, "Say pong", { ...p.account, session: session(2) })).done;
+  await Bun.sleep(20);
+  expect(await warmUp(t, { ...p.account, session: session(1, true) })).toEqual({ open: true, started: false });
+  await start(t.ctx, request(3, "Say pong", { ...p.account, session: session(3) })).done;
+  expect(t.app.process(AGENT.id, session(1).id, PLUGINS_ACCOUNT)).toBeDefined();
+  expect(t.app.process(AGENT.id, session(2).id, PLUGINS_ACCOUNT)).toBeUndefined();
+});
+
 test.skipIf(!posix)(
   "a background turn's app-server closes once the account's plugins are down, not in the middle of one",
   async () => {

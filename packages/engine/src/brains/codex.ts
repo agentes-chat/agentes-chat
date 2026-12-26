@@ -393,7 +393,6 @@ export class CodexBrain implements Brain {
     }
   }
 
-  /** A model the sign-in refused lately is left out (the CLI's default instead), and a new refusal remembered. */
   /**
    * A model the sign-in refused lately is left out (the CLI's default instead), and a new refusal remembered.
    *
