@@ -649,24 +649,37 @@ describe("a message of one picture, video, PDF or page talks in its comments (AD
     expect([next.channelId, next.threadId]).toEqual([f.general.id, older.id]);
   });
 
-  test("in a channel that replies in threads, an agent asked by it answers in the channel, never in a thread under it", async () => {
+  test("in a channel that replies in threads, an agent asked by it answers in the thread under it, as for words alone (addendum of 2026-12-26)", async () => {
     f = await setup({ reply: () => ({ chunks: ["Está ótimo."] }) });
     const deps = { db: f.db, pubsub: f.pubsub };
     await updateChannel(f.db, f.owner.id, f.org.id, f.general.id, { replyInThreads: true });
+    const logo = await upload("logo.png", PNG, { title: "Logo" });
     const page = await upload("planos.html", HTML, { title: "Planos" });
-    const asked = await postPersonMessage(deps, f.owner.id, f.org.id, f.general.id, {
-      body: "@dev o que acha?",
-      attachments: [page.id],
+    // A picture with words, a page with only the mention, and words alone: each answered under itself.
+    const asks = [
+      { body: "@dev o que acha do logo?", attachments: [logo.id] },
+      { body: "@dev", attachments: [page.id] },
+      { body: "@dev e isto?" },
+    ];
+    const asked = [];
+    for (const input of asks) {
+      const posted = await postPersonMessage(deps, f.owner.id, f.org.id, f.general.id, input);
+      const [run] = (await runsIn(f.general.id)).filter((r) => r.triggerMessageId === posted.id);
+      expect([run?.threadRootId, run?.replyInThread]).toEqual([posted.id, true]);
+      await drainOutbox(f.db, f.handlers);
+      asked.push(posted);
+    }
+    const all = await f.db.select().from(schema.messages).where(eq(schema.messages.channelId, f.general.id));
+    const answers = all.filter((m) => m.authorType === "agent");
+    expect(answers.map((m) => m.threadId).sort()).toEqual(asked.map((m) => m.id).sort());
+    const [withWords] = asked;
+    if (!withWords) throw new Error("no message");
+    // That thread is the picture's talk now: a person's reply to it goes on there, not to the file's comments.
+    const next = await postPersonMessage(deps, f.owner.id, f.org.id, f.general.id, {
+      body: "Valeu.",
+      threadId: withWords.id,
     });
-    await drainOutbox(f.db, f.handlers);
-    const words = await postPersonMessage(deps, f.owner.id, f.org.id, f.general.id, { body: "@dev e isto?" });
-    const runs = await runsIn(f.general.id);
-    const runOf = (id: string) => runs.find((r) => r.triggerMessageId === id);
-    expect(runOf(asked.id)?.replyInThread).toBe(false);
-    // Words alone go on answering under their message.
-    expect(runOf(words.id)?.replyInThread).toBe(true);
-    // Its answer is in the channel, with no thread under the page.
-    expect((await repliesIn(f.general.id)).filter((m) => m.threadId === asked.id)).toEqual([]);
+    expect([next.channelId, next.threadId]).toEqual([f.general.id, withWords.id]);
   });
 });
 

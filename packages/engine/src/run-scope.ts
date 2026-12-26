@@ -1,5 +1,4 @@
 import { type SQL, sql } from "@agenteschat/db";
-import { isMediaFileSql, oneFileOf } from "./live/media";
 import type { AgentRun } from "./runs";
 
 /**
@@ -35,11 +34,11 @@ export const repliesInThreadSql = (
   meta?: Record<string, unknown> | null,
 ) => {
   if (fixedConversation(meta)) return sql<boolean>`false`;
-  // A message of one picture, video, PDF or page has no thread under it, its comments being its talk: it is answered
-  // in the channel (ADR 0199, addendum of 2026-12-14).
-  const file = threadId ? null : oneFileOf(meta);
+  // A message of one picture, video, PDF or page asks like any other, its text or the file alone: the answer goes in
+  // the thread under it, so a channel that replies in threads keeps every ask's answer under it (ADR 0199, addendum of
+  // 2026-12-26). Once that thread has a reply, people's replies to the message go on there too (`talkFileOfRoot`).
   return sql<boolean>`(${threadId}::uuid is null and exists (select 1 from channels rc where rc.id = ${channelId}::uuid
-    and rc.kind = 'channel' and rc.reply_in_threads)${file ? sql` and not ${isMediaFileSql(file)}` : sql``})`;
+    and rc.kind = 'channel' and rc.reply_in_threads))`;
 };
 
 /**
