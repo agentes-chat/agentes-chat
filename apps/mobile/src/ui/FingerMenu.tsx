@@ -87,10 +87,13 @@ export function FingerMenuHost() {
   }, []);
   if (!menu) return null;
   const { at, rows } = menu;
+  // What was picked is told in a task of its own: React Native puts on the screen what a task drew once the task is
+  // over, so the menu would stand there until everything its pick changes was drawn too.
   const close = (key: string | null) => {
-    setOpen(false);
-    up.current?.done(key);
+    const shown = up.current;
     up.current = null;
+    setOpen(false);
+    setTimeout(() => shown?.done(key));
   };
   return (
     <View style={StyleSheet.absoluteFill} pointerEvents="none">
