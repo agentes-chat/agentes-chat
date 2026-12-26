@@ -6,7 +6,7 @@ const MARK = "/* plan once */";
 /**
  * Marks a read (or, in a query builder's, its `where` or `from`) to be planned once a connection instead of at every
  * call. Drizzle sends each statement unnamed, so Postgres plans it anew each time. With `messages` in partitions and who
- * may read what inside the statement, that takes many times longer than running it: 25 ms for 3 of the channel list.
+ * may read what inside the statement, that takes many times longer than running it.
  *
  * Only for a read that
  * - has one text, or a handful: each is kept by every connection that ran it, some with a few MiB of plan. A list of ids
