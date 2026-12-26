@@ -55,6 +55,7 @@ const SWAPS = new Map(
   [
     ["src/lib/api.ts", "swap/api.ts"],
     ["src/lib/auth.ts", "swap/auth.ts"],
+  ["src/lib/photo.ts", "swap/photo.ts"],
     ["src/lib/socket.ts", "swap/socket.ts"],
     ["src/lib/pictures.ts", "host.tsx"],
   ].map(([from, to]) => [path.join(projectRoot, from), path.join(picturesDir, to)]),
