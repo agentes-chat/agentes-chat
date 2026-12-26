@@ -280,6 +280,12 @@ describe("product_help: the help pages for agents", () => {
       "Wie bearbeite ich eine Nachricht?",
     ],
     [
+      ["shell.sidebarMenu.channelSettings", "channel.settingsNav.permissions", "newChannel.visibility"],
+      "How do I change who sees a channel?",
+      "Como mudo quem vê um canal?",
+      "Wie ändere ich, wer einen Kanal sieht?",
+    ],
+    [
       ["shell.settings", "settings.section.billing"],
       "Where do I change my plan?",
       "Onde mudo meu plano?",

@@ -36,6 +36,7 @@
   {"screen":"appearance","path":["settings.section.appearance"],"page":"appearance","card":"settings.account.chat.title","title":"settings.account.chat.styleDms","choices":["settings.account.chat.comfortable","settings.account.chat.left","settings.account.chat.bubbles","settings.account.chat.compact"]},
   {"screen":"appearance","path":["settings.section.appearance"],"page":"appearance","card":"settings.account.chat.title","title":"settings.account.chat.toneDms","hint":"settings.account.chat.toneDmsHelp","choices":["settings.account.chat.toneInk","settings.account.chat.toneLight","settings.account.chat.toneStrong"]},
   {"screen":"appearance","path":["settings.section.appearance"],"page":"appearance","card":"settings.account.chat.title","title":"settings.account.chat.textSize","hint":"settings.account.chat.textSizeHelp","choices":["settings.account.chat.textXs","settings.account.chat.textSm","settings.account.chat.textMd","settings.account.chat.textLg","settings.account.chat.textXl"]},
+  {"screen":"appearance","path":["settings.section.appearance"],"page":"appearance","card":"settings.account.chat.title","title":"settings.account.chat.width","hint":"settings.account.chat.widthHelp","choices":["settings.account.chat.width_full","settings.account.chat.width_medium","settings.account.chat.width_narrow","settings.account.chat.width_wide"]},
   {"screen":"appearance","path":["settings.section.appearance"],"page":"appearance","card":"settings.account.chat.title","title":"settings.account.chat.wallpaper.title","hint":"settings.account.chat.wallpaper.rowHelp","choices":["settings.account.chat.wallpaper.choose"]},
   {"screen":"appearance","path":["settings.section.appearance"],"page":"appearance","card":"settings.account.chat.wallpaper.title"},
   {"screen":"appearance","path":["settings.section.appearance"],"page":"appearance","card":"settings.account.chat.title","title":"settings.account.chat.fullMessages","hint":"settings.account.chat.fullMessagesHelp"},
@@ -534,5 +535,6 @@
   {"screen":"task_manager","path":["taskManager.title"],"page":"task_manager","may":["administrator"],"title":"taskManager.pause.button"},
   {"screen":"devices","path":["settings.section.devices"],"page":"computers","title":"devices.connectComputer"},
   {"screen":"message","path":["contextMenu.label"],"title":"contextMenu.edit"},
-  {"screen":"message","path":["contextMenu.label"],"title":"contextMenu.delete"}
+  {"screen":"message","path":["contextMenu.label"],"title":"contextMenu.delete"},
+  {"screen":"channel","path":["shell.sidebarMenu.channelSettings","channel.settingsNav.permissions"],"page":"channel","choices":["rolesPage.everyoneName","rolesPage.who.some","rolesPage.sees.private"],"title":"newChannel.visibility"}
 ]

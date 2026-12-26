@@ -120,8 +120,10 @@ const NOT_SETTINGS = new Set([
   "pages/agent/WithWho.tsx",
 ]);
 
-/** `SettingRow`s that are no settings screen's: a form that makes something, or another page's own. */
+/** `SettingRow`s that are no settings screen's: a form that makes something, or another page's own. `file#Part`: that
+ *  part alone, of a file whose others are settings. */
 const OUTSIDE = new Set([
+  "components/AgentAudience.tsx#NewAudience",
   "components/ArchiveAgentDialog.tsx",
   "components/RoutineScript.tsx",
   "components/missions/MissionSettings.tsx",
@@ -158,30 +160,46 @@ const SHARED: Record<string, string | null> = {
  * What people look for in the settings that stands on another screen, or that a screen says only on the way: its words
  * there, by the file that shows them. One that's gone from its file is unread.
  */
-const ELSEWHERE: { file: string; screen: string; path: string[]; page?: string; may?: Permission[]; keys: string[] }[] =
-  [
-    {
-      file: "pages/TaskManagerPage.tsx",
-      screen: "task_manager",
-      path: ["taskManager.title"],
-      page: "task_manager",
-      may: ["administrator"],
-      keys: ["taskManager.pause.button"],
-    },
-    {
-      file: "components/devices/ConnectDialog.tsx",
-      screen: "devices",
-      path: ["settings.section.devices"],
-      page: "computers",
-      keys: ["devices.connectComputer"],
-    },
-    {
-      file: "components/MessageMore.tsx",
-      screen: "message",
-      path: ["contextMenu.label"],
-      keys: ["contextMenu.edit", "contextMenu.delete"],
-    },
-  ];
+const ELSEWHERE: {
+  file: string;
+  screen: string;
+  path: string[];
+  page?: string;
+  may?: Permission[];
+  keys: string[];
+  choices?: string[];
+}[] = [
+  {
+    file: "pages/TaskManagerPage.tsx",
+    screen: "task_manager",
+    path: ["taskManager.title"],
+    page: "task_manager",
+    may: ["administrator"],
+    keys: ["taskManager.pause.button"],
+  },
+  {
+    file: "components/devices/ConnectDialog.tsx",
+    screen: "devices",
+    path: ["settings.section.devices"],
+    page: "computers",
+    keys: ["devices.connectComputer"],
+  },
+  {
+    file: "components/MessageMore.tsx",
+    screen: "message",
+    path: ["contextMenu.label"],
+    keys: ["contextMenu.edit", "contextMenu.delete"],
+  },
+  // The form that makes a channel is in NOT_SETTINGS by file, and a channel's settings show this one part of it.
+  {
+    file: "components/NewChannelDialog.tsx",
+    screen: "channel",
+    path: ["shell.sidebarMenu.channelSettings", "channel.settingsNav.permissions"],
+    page: "channel",
+    keys: ["newChannel.visibility"],
+    choices: ["rolesPage.everyoneName", "rolesPage.who.some", "rolesPage.sees.private"],
+  },
+];
 
 const words = new Map(leaves(en).flatMap(([k, v]) => (typeof v === "string" ? [[k, v] as const] : [])));
 const KEYS = new Set(words.keys());
@@ -754,6 +772,7 @@ export function settingsMap(edit = (_file: string, src: string) => src): {
         /<SettingRow\b/.test(body) &&
         !walked.has(`${file}#${name}`) &&
         !OUTSIDE.has(rel) &&
+        !OUTSIDE.has(`${rel}#${name}`) &&
         !Object.hasOwn(SHARED, rel)
       )
         unread.add(`${rel} ${name} (on no screen the map reads)`);
