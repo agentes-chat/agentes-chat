@@ -61,9 +61,10 @@ export type ServerFrame =
   | { type: "resync" }
   /** This process is stopping and another takes new sockets: move there (`startMove`). */
   | { type: "move" }
-  | { type: "event"; channelId: string; event: ChannelEvent }
+  /** `id`: this one event's, the same from every process (`Move.heard`); absent if an older server published it. */
+  | { type: "event"; id?: string; channelId: string; event: ChannelEvent }
   /** `user`: for me only; `org`: broadcasts to the whole organization. */
-  | { type: "event"; scope: "user" | "org"; event: UserEvent }
+  | { type: "event"; id?: string; scope: "user" | "org"; event: UserEvent }
   /** The agent browser's live view (ADR 0040): `browser.frame`, `browser.status`, … (see `browser/live.ts`). */
   | { type: `browser.${string}`; agentId: string; [key: string]: unknown };
 
@@ -200,8 +201,8 @@ interface Move {
   pinged: boolean;
   /** The rest it said meanwhile, for when it takes over. */
   held: unknown[];
-  /** By event text, how many more copies came on the first socket than on the second (`firstCopy`). */
-  copies: Map<string, number>;
+  /** Ids of the events handled since it began: they come on both sockets, in either order. */
+  heard: Set<string>;
   timer: unknown;
 }
 
@@ -741,8 +742,10 @@ export class RealtimeConnection {
     };
     socket.onclose = (ev) => {
       if (socket === this.socket) this.lost(ev?.code, ev?.reason);
-      // The next one didn't make it. (The one left behind may close first: copies of its events are still to come.)
+      // The next one didn't make it.
       else if (socket === this.move?.other && !this.move.took) this.endMove();
+      // The one left behind missed events: maybe from before the next one was subscribed, so neither brought them.
+      else if (socket === this.move?.other && MISSED_CLOSE_CODES.has(ev?.code)) this.queueCatchUp(true);
     };
     return socket;
   }
@@ -789,8 +792,9 @@ export class RealtimeConnection {
     if (socket !== this.socket) {
       if (!move || !frame) return;
       if (!move.took) return this.hearNext(move, frame, data);
-      // Left behind: only its events still count. The rest is about that process, or an answer to the socket it was.
-      if (frame.type !== "event" || !this.firstCopy(move, data, 1)) return;
+      // Left behind: only its events still count, and that it missed some. The rest is about that process, or an
+      // answer to the socket it was.
+      if (frame.type !== "event" && frame.type !== "resync") return;
     } else {
       // Anything heard proves the socket alive.
       this.lastHeardAt = this.now();
@@ -800,7 +804,12 @@ export class RealtimeConnection {
         this.pongsDue--;
         this.takeOverOnceReady();
       }
-      if (move && frame?.type === "event" && !this.firstCopy(move, data, move.took ? -1 : 1)) return;
+    }
+    // Known by id alone: two events can say the same ("the agents changed"), and one without an id is better handled
+    // twice than lost.
+    if (move && frame?.type === "event" && frame.id !== undefined) {
+      if (move.heard.has(frame.id)) return;
+      move.heard.add(frame.id);
     }
     // What one frame changes in the caches (a message, its thread's line, the run's state) tells the screens once.
     notifyManager.batch(() => this.handle(frame));
@@ -829,7 +838,7 @@ export class RealtimeConnection {
       confirmed: new Set(),
       pinged: false,
       held: [],
-      copies: new Map(),
+      heard: new Set(),
       timer: null,
     };
   }
@@ -841,18 +850,6 @@ export class RealtimeConnection {
     if (!move) return;
     if (move.timer !== null) this.timers.clearTimeout(move.timer);
     detach(move.other, 1000, "moved");
-  }
-
-  /**
-   * An event reaches every process as the same text, so during a move it comes on both sockets, in either order. True
-   * for the first of the two. Counted, not remembered: two equal events in a row (typing) are two on each socket.
-   * `from`: 1 for the first socket, -1 for the second.
-   */
-  private firstCopy(move: Move, data: unknown, from: 1 | -1): boolean {
-    const text = data as string;
-    const ahead = move.copies.get(text) ?? 0;
-    move.copies.set(text, ahead + from);
-    return ahead * from >= 0;
   }
 
   /** The next socket, before it takes over: what it hears is kept, and nothing it says is acted on yet. */

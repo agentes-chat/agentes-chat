@@ -973,8 +973,9 @@ describe("RealtimeConnection", () => {
   });
 
   describe("a move to another process", () => {
-    const typing = (n: number) => ({
+    const typing = (n: number, id = `e${n}`) => ({
       type: "event",
+      id,
       channelId: "c1",
       event: { type: "user.typing", channelId: "c1", threadId: null, userId: `u${n}`, ttlMs: 5000 },
     });
@@ -1068,10 +1069,10 @@ describe("RealtimeConnection", () => {
       old.push(typing(4));
       old.push(typing(5));
       // The same words twice are two events.
-      next.push(typing(6));
-      next.push(typing(6));
-      old.push(typing(6));
-      old.push(typing(6));
+      next.push(typing(6, "a"));
+      next.push(typing(6, "b"));
+      old.push(typing(6, "a"));
+      old.push(typing(6, "b"));
       expect(got).toEqual(["u1", "u2", "u3", "u4", "u5", "u6", "u6"]);
       // The first one gone, by the server or by us: a late copy of its last event is still the same event.
       old.push(typing(7));
@@ -1084,6 +1085,68 @@ describe("RealtimeConnection", () => {
       next.push(typing(7));
       expect(got).toHaveLength(9);
       m.conn.stop();
+    });
+
+    test("an event only the first one heard never hides a later one that says the same", () => {
+      const changed = (id: string) => ({ type: "event", id, scope: "org", event: { type: "agents.changed" } });
+      for (const later of ["held", "both open", "first closed", "overlap over"]) {
+        const m = moving();
+        let heard = 0;
+        m.conn.onUserEvent(() => heard++);
+        // The next process has nobody subscribed yet: its copy never comes.
+        m.old.push(changed("a"));
+        expect(heard).toBe(1);
+        m.next.open();
+        if (later === "held") m.next.push(changed("b"));
+        finish(m);
+        if (later === "first closed") m.old.drop(1001);
+        if (later === "overlap over") m.clock.runNext();
+        if (later !== "held") m.next.push(changed("b"));
+        expect([later, heard]).toEqual([later, 2]);
+        m.conn.stop();
+      }
+    });
+
+    test("late copies from the first one never bring an older state back", () => {
+      const m = moving();
+      m.old.push(typing(1, "on 1"));
+      finish(m);
+      m.next.push(typing(1, "on 2"));
+      m.next.push(typing(2, "off"));
+      m.old.push(typing(1, "on 2"));
+      m.old.push(typing(2, "off"));
+      expect(m.got).toEqual(["u1", "u1", "u2"]);
+      m.conn.stop();
+    });
+
+    test("events without an id (published by an older server) are all handled: twice rather than never", () => {
+      const m = moving();
+      const { id: _, ...old } = typing(1);
+      m.old.push(old);
+      finish(m);
+      m.next.push(old);
+      expect(m.got).toEqual(["u1", "u1"]);
+      m.conn.stop();
+    });
+
+    test("the first one saying after the switch that events were missed has everything read again", () => {
+      for (const missed of [
+        (old: FakeSocket) => old.push({ type: "resync" }),
+        (old: FakeSocket) => old.drop(1012, "events were missed"),
+        (old: FakeSocket) => old.drop(1013, "too far behind"),
+      ]) {
+        const m = moving();
+        const full: boolean[] = [];
+        m.conn.onCatchUp((all) => full.push(all));
+        finish(m);
+        missed(m.old);
+        // The overlap's two steps, and the catch-up.
+        while (m.clock.pending.length > 0) m.clock.runNext();
+        expect(full).toEqual([true]);
+        expect(m.conn.status).toBe("open");
+        expect(m.sockets).toHaveLength(2);
+        m.conn.stop();
+      }
     });
 
     test("what is subscribed or left during the move is so on both", () => {

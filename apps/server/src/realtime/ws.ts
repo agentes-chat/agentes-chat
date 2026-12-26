@@ -104,7 +104,8 @@ const APP_MOVE_MS = 5_000;
  *   channel events (`message.created`, `agent.run`, `agent.typing`,
  *   `approval.*`) wrapped as `{"type":"event","channelId":…,"event":{…}}`.
  *   Events for this person only (approvals waiting for them, DMs) arrive as
- *   `{"type":"event","scope":"user","event":{…}}`.
+ *   `{"type":"event","scope":"user","event":{…}}`. Each has the `id` its publisher gave it, the same from every
+ *   process: an app that moves hears an event twice and handles it once.
  * - Membership changes normally take effect through pub/sub at once. A
  *   periodic database check also drops subscriptions or closes the socket if
  *   that notification was lost.
@@ -383,11 +384,16 @@ export function createRealtime(deps: RealtimeDeps) {
   const send = (ws: BrowserSocket, frame: unknown) => sendText(ws, JSON.stringify(frame));
   /** Each event's frame as text, made once for all the sockets it goes to (a broadcast reaches every one). */
   const eventTexts = new WeakMap<object, Map<string, string>>();
-  const sendEvent = (ws: BrowserSocket, event: object, at: { scope: "org" | "user" } | { channelId: string }) => {
+  const sendEvent = (
+    ws: BrowserSocket,
+    event: object,
+    id: string | undefined,
+    at: { scope: "org" | "user" } | { channelId: string },
+  ) => {
     const key = "scope" in at ? at.scope : at.channelId;
     const texts = eventTexts.get(event) ?? new Map<string, string>();
     eventTexts.set(event, texts);
-    const text = texts.get(key) ?? JSON.stringify({ type: "event", ...at, event });
+    const text = texts.get(key) ?? JSON.stringify({ type: "event", id, ...at, event });
     texts.set(key, text);
     sendText(ws, text);
   };
@@ -400,7 +406,7 @@ export function createRealtime(deps: RealtimeDeps) {
   const perPerson = new Map<string, number>();
   const tabs = new Map<string, BrowserSocket>();
   const tabKey = (data: BrowserSocketData) => (data.tab ? `${data.user.id}:${data.orgId}:${data.tab}` : null);
-  deps.pubsub.subscribe(chatActivityTopic, (raw) => {
+  deps.pubsub.subscribe(chatActivityTopic, (raw, id) => {
     if (browsers.size === 0) return;
     const { channelId, threadId, authorUserId, mentionedUserIds, line } = raw as {
       channelId?: unknown;
@@ -438,7 +444,7 @@ export function createRealtime(deps: RealtimeDeps) {
             ws.data.user.id !== authorUserId &&
             userIds.has(ws.data.user.id)
           )
-            sendEvent(ws, frameFor(ws.data.user.id), { scope: "user" });
+            sendEvent(ws, frameFor(ws.data.user.id), id, { scope: "user" });
       })
       .catch(() => {});
   });
@@ -1000,11 +1006,11 @@ export function createRealtime(deps: RealtimeDeps) {
           })();
         }, period);
         ws.data.system.push(
-          deps.pubsub.subscribe(orgTopic(orgId), (raw) => {
+          deps.pubsub.subscribe(orgTopic(orgId), (raw, id) => {
             const event = raw as unknown as OrgEvent;
             if (event.type === "channel.archived") return drop(event.channelId, "archived");
             if (event.type === "org.broadcast") {
-              if (ws.readyState === 1) sendEvent(ws, event.event, { scope: "org" });
+              if (ws.readyState === 1) sendEvent(ws, event.event, id, { scope: "org" });
               if (closesWorkspace(event.event) && ws.readyState === 1) ws.close(4403, "organization closed");
               return;
             }
@@ -1018,14 +1024,14 @@ export function createRealtime(deps: RealtimeDeps) {
               ws.close(4403, "membership revoked");
             }
           }),
-          deps.pubsub.subscribe(userTopic(orgId, user.id), (event) => {
+          deps.pubsub.subscribe(userTopic(orgId, user.id), (event, id) => {
             // A phone app too old to join calls would open a ring it can't answer: the person's other devices ring.
             if (event.type === "call.ringing" && !sessionJoinsCalls(ws.data.sessionToken)) return;
-            if (ws.readyState === 1) sendEvent(ws, event, { scope: "user" });
+            if (ws.readyState === 1) sendEvent(ws, event, id, { scope: "user" });
           }),
           // The person's own, whichever workspace this socket is for (a connector sign-in's relay, ADR 0299).
-          deps.pubsub.subscribe(personTopic(user.id), (event) => {
-            if (ws.readyState === 1) sendEvent(ws, event, { scope: "user" });
+          deps.pubsub.subscribe(personTopic(user.id), (event, id) => {
+            if (ws.readyState === 1) sendEvent(ws, event, id, { scope: "user" });
           }),
         );
         const wasConnected = await isConnected(deps.presence, orgId, user.id);
@@ -1142,8 +1148,8 @@ export function createRealtime(deps: RealtimeDeps) {
         // socket and its listener for the life of the process.
         if (ws.readyState !== 1) return;
         if (ws.data.subscriptions.has(channelId)) return send(ws, { type: "subscribed", channelId });
-        const off = deps.pubsub.subscribe(channelTopic(channelId), (event) => {
-          if (ws.readyState === 1) sendEvent(ws, event, { channelId });
+        const off = deps.pubsub.subscribe(channelTopic(channelId), (event, id) => {
+          if (ws.readyState === 1) sendEvent(ws, event, id, { channelId });
         });
         ws.data.subscriptions.set(channelId, off);
         send(ws, { type: "subscribed", channelId });

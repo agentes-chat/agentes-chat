@@ -183,6 +183,7 @@ test("an app moves from a stopping process to another: every event once, nothing
     pingMs: 0,
   });
   const got: number[] = [];
+  let same = 0;
   let readAgain = 0;
   const statuses: string[] = [];
   const told: unknown[] = [];
@@ -191,6 +192,7 @@ test("an app moves from a stopping process to another: every event once, nothing
   conn.onCatchUp(() => readAgain++);
   conn.subscribe(channelId, (e) => {
     if ("n" in e) got.push(e.n as number);
+    else same++;
   });
   const confirmed = new Promise<void>((resolve) => conn.onSubscribed(() => resolve()));
   conn.start();
@@ -203,6 +205,8 @@ test("an app moves from a stopping process to another: every event once, nothing
   let offline = 0;
   const talk = setInterval(() => {
     void t.adapters.pubsub.publish(channelTopic(channelId), { type: "test.event", n: sent++ });
+    // Every one of these says the same.
+    void t.adapters.pubsub.publish(channelTopic(channelId), { type: "test.event" });
     void t.adapters.presence.online(orgId).then((ids) => (offline += ids.length === 0 ? 1 : 0));
   }, 5);
   await t.realtime.leaveOneByOne(6000);
@@ -212,6 +216,7 @@ test("an app moves from a stopping process to another: every event once, nothing
   await Bun.sleep(100);
   expect(sent).toBeGreaterThan(50);
   expect(got).toEqual(Array.from({ length: sent }, (_, n) => n));
+  expect(same).toBe(sent);
   expect({ readAgain, statuses, offline, told, ports }).toEqual({
     readAgain: 0,
     statuses: [],
@@ -769,6 +774,7 @@ test("a new message reaches the other members' sockets as `channel.activity` wit
   // What her lists show of it, so they patch their row instead of reading the list again.
   expect(heard).toEqual({
     type: "event",
+    id: expect.any(String),
     scope: "user",
     event: {
       type: "channel.activity",
@@ -888,18 +894,21 @@ test("a socket subscribed to no channel hears of the agents and channels the wor
   await c.opened;
   await c.next((f) => f.type === "ready");
   const heard = (type: string) => c.next((f) => (f.event as { type?: string } | undefined)?.type === type);
+  // Each event's own, whatever it says: an app that moves between processes tells two equal ones apart by it.
+  const id = expect.any(String);
 
   const made = await owner(`/api/app/organizations/${orgId}/channels`, { json: { name: "vendas" } });
   expect(made.status).toBe(201);
   const channel = await heard("channels.changed");
-  expect(channel).toEqual({ type: "event", scope: "org", event: { type: "channels.changed" } });
+  expect(channel).toEqual({ type: "event", id, scope: "org", event: { type: "channels.changed" } });
 
   const agent = await owner(`/api/app/organizations/${orgId}/agents/${agentId}`, {
     method: "PATCH",
     json: { appearance: { color: "violet", eyes: "round", accessory: "headset" } },
   });
   expect(agent.status).toBe(200);
-  expect(await heard("agents.changed")).toEqual({ type: "event", scope: "org", event: { type: "agents.changed" } });
+  const first = await heard("agents.changed");
+  expect(first).toEqual({ type: "event", id, scope: "org", event: { type: "agents.changed" } });
 
   c.frames.length = 0;
   const brain = await owner(`/api/app/organizations/${orgId}/agents/${agentId}/brain`, {
@@ -907,13 +916,16 @@ test("a socket subscribed to no channel hears of the agents and channels the wor
     json: { fallback: false },
   });
   expect(brain.status).toBe(200);
-  expect(await heard("agents.changed")).toEqual({ type: "event", scope: "org", event: { type: "agents.changed" } });
+  const second = await heard("agents.changed");
+  expect(second).toEqual({ type: "event", id, scope: "org", event: { type: "agents.changed" } });
+  expect(second.id).not.toBe(first.id);
 
   c.frames.length = 0;
   const dm = await owner(`/api/app/organizations/${orgId}/dms`, { json: { agentId } });
   expect(dm.status).toBe(200);
   expect(await heard("channels.changed")).toEqual({
     type: "event",
+    id,
     scope: "user",
     event: { type: "channels.changed" },
   });
