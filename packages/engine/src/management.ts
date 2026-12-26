@@ -1,7 +1,7 @@
-import type { PubSub } from "@agenteschat/adapters";
+import { maskSecretFields, type PubSub } from "@agenteschat/adapters";
 import { and, asc, type Database, desc, eq, gte, inArray, isNull, lt, schema, sql } from "@agenteschat/db";
 import { MODEL_TIERS, type ModelTier, nanoUsdToUsd } from "@agenteschat/providers";
-import { othersPersonalTools, readableStep } from "./agent-audit";
+import { othersPersonalTools } from "./agent-audit";
 import { renameInboxes } from "./agent-mail/addresses";
 import { getAgent } from "./agents";
 import { decidableBySql } from "./approvals";
@@ -42,6 +42,7 @@ import { can, lockOrgMembers, requireActiveMembership, requirePermission } from 
 import { isRightHand, rightHandPermanent } from "./right-hand";
 import { pausedByAdminSql } from "./runs";
 import type { AccountSwitch } from "./spill";
+import { redactCredentials } from "./tool-detail";
 import { type ApprovalsLevel, NEW_WORKSPACE_APPROVALS_LEVEL } from "./tools/run-policy";
 import {
   agentBudgetState,
@@ -973,8 +974,8 @@ export async function getRun(db: Database, actorId: string, orgId: string, runId
       ...s,
       data: {
         ...s.data,
-        ...(input === undefined ? {} : { input: readableStep(input) }),
-        ...(content === undefined ? {} : { content: readableStep(content) }),
+        ...(input === undefined ? {} : { input: maskSecretFields(input, redactCredentials) }),
+        ...(content === undefined ? {} : { content: maskSecretFields(content, redactCredentials) }),
       },
     };
   });

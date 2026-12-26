@@ -19,6 +19,7 @@ import {
   callLogo,
   formatDuration,
   formatLineTime,
+  hasReply,
   leftOutLine,
   oneCall,
   quietLine,
@@ -1067,7 +1068,7 @@ export function SavedTools({
   const shows = useShowsWork(org);
   const compact = workMeta(meta);
   const onCard = (name: unknown) => skipScreens.some((screen) => isScreenTool(String(name ?? ""), screen));
-  const mine = runData ? replySteps(runData.steps, messageId) : null;
+  const mine = runData && (!kept || hasReply(runData, messageId)) ? replySteps(runData.steps, messageId) : null;
   const work =
     runData && mine
       ? workFromSteps(

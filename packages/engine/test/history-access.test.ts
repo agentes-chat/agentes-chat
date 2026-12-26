@@ -80,7 +80,12 @@ describe("run history quotes a conversation only to who reads it", () => {
         data: {
           toolUseId: "t1",
           name: "write_file",
-          input: { path: "app.env", content: `KEY=${key}`, options: { password: "hunter2" } },
+          input: {
+            path: "app.env",
+            content: `KEY=${key}`,
+            options: { password: "hunter2" },
+            args: ["--api-key", "opaque-credential"],
+          },
         },
       },
       {
@@ -95,6 +100,7 @@ describe("run history quotes a conversation only to who reads it", () => {
     expect(shown).toContain("app.env");
     expect(shown).not.toContain(key);
     expect(shown).not.toContain("hunter2");
+    expect(shown).not.toContain("opaque-credential");
   });
 
   test("a routine's run in a room the viewer isn't in stays marked as the routine's", async () => {

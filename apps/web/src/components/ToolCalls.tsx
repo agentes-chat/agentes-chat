@@ -22,6 +22,7 @@ import {
   callLogo,
   formatDuration,
   formatLineTime,
+  hasReply,
   leftOutLine,
   oneCall,
   quietLine,
@@ -318,7 +319,8 @@ export function LiveTools({
   const { org } = useOrg();
   const [open, setOpen] = useState(false);
   const run = useRun(org.id, open && runId ? runId : null);
-  const recorded = run.data ? toolItemsSaved(replyWork(run.data, messageId, skipScreens)) : [];
+  const recorded =
+    run.data && hasReply(run.data, messageId) ? toolItemsSaved(replyWork(run.data, messageId, skipScreens)) : [];
   const items = recorded.length > 0 ? recorded : toolItemsLive(work, stopped || done, stopped);
   const blockItems = useBlockItems(items);
   const logo = useCallLogo();

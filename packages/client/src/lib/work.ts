@@ -298,6 +298,7 @@ export function workFromSteps(
     if (s.kind === "tool_result" && typeof id === "string") results.set(id, s);
   }
   const items: WorkItem[] = [];
+  let lastTold: string | null = null;
   const narration: WorkNarration[] = [];
   const connectors: string[] = [];
   const leftOut: LeftOutServer[] = [];
@@ -381,6 +382,8 @@ export function workFromSteps(
     // A permission check opens on the whole command it checked (recorded masked), not on its JSON.
     const given = source !== null ? null : typeof s.data.command === "string" ? s.data.command : givenText(name, input);
     const answered = source === null && content && !check ? clip(content) : null;
+    // Compared whole: what a line shows is cut.
+    const told = check ? given : JSON.stringify([input, content]);
     // The same thing again, with nothing said in between, no code to show and both done: one line, not five. One
     // that failed or waits stays its own line, as in the live block (a later answer can still change it), and so does
     // one given or answered something else: its line opens on it.
@@ -396,8 +399,7 @@ export function workFromSteps(
       !autoApproved &&
       !failed &&
       !held &&
-      prev.input === given &&
-      prev.result === answered &&
+      lastTold === told &&
       sameActivity(prev, { ...a, tool: name }) &&
       narration[narration.length - 1]?.at !== items.length
     ) {
@@ -405,6 +407,7 @@ export function workFromSteps(
       prev.ms = prev.ms !== null && ms !== null ? prev.ms + ms : (prev.ms ?? ms);
       continue;
     }
+    lastTold = told;
     const item: WorkItem = {
       key: id,
       ...a,
@@ -472,6 +475,10 @@ export function replySteps(
   if (before < 0 && next < 0) return { steps, whole: true, cli };
   return { steps: steps.slice(Math.max(before, 0), next < 0 ? steps.length : at + 1), whole: false, cli };
 }
+
+/** Whether a read of a run has this reply's work: one made at an earlier reply, while the run went on, doesn't. */
+export const hasReply = (read: { run?: Pick<Run, "finishedAt">; steps: RunStep[] }, messageId: string | undefined) =>
+  Boolean(read.run?.finishedAt) || read.steps.some((s) => s.kind === "message" && s.data.messageId === messageId);
 
 /**
  * In a code session (ADR 0215) the computer's permission check before a command is no line of its own once it let the

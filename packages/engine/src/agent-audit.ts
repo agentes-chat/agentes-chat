@@ -75,14 +75,6 @@ export function auditInput(input: Record<string, unknown>): Record<string, unkno
   return text.length > MAX_INPUT ? { cut: `${cutText(text, MAX_INPUT)}…` } : out;
 }
 
-/** A value of a run's step as people read it: whole, without its credentials. */
-export function readableStep(value: unknown): unknown {
-  if (typeof value === "string") return masked(value);
-  if (Array.isArray(value)) return value.map(readableStep);
-  if (value === null || typeof value !== "object") return value;
-  return Object.fromEntries(Object.entries(value).map(([k, v]) => [k, SECRET_KEY.test(k) ? "***" : readableStep(v)]));
-}
-
 /**
  * Which calls the audit keeps. Every refusal and failure; of the rest, what
  * changes or sends something, a connected app's reads (someone's data), and
