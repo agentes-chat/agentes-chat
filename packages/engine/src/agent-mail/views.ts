@@ -237,7 +237,7 @@ export interface AgentEmailPage {
   health: AgentEmailHealth;
 }
 
-async function noticeOf(db: Executor, agent: Agent): Promise<AgentEmailNotice | null> {
+export async function emailNoticeOf(db: Executor, agent: Agent): Promise<AgentEmailNotice | null> {
   if (await standingRefusal(db, agent.orgId, agent.id)) return "workspace_paused";
   // Asked for an integration app's id, which is nobody's: only a plan that answers everyone answers a stranger.
   const [row] = await db
@@ -529,7 +529,7 @@ export async function listAgentEmail(
   const [page, asked, notice, health] = await Promise.all([
     emailThreads(db, actorId, agent, { folder, matched, more, limit, asks, mine }),
     mine.then((theirs) => asksOf(db, theirs)),
-    noticeOf(db, agent),
+    emailNoticeOf(db, agent),
     agentEmailHealth(db, orgId),
   ]);
   const { asOf, ...counts } = rowsOf<{ all: number; held: number; unread: number; asOf: string | null }>(
@@ -718,7 +718,7 @@ const readSettings = async (db: Executor, agent: Agent) => {
   const { orgId } = agent;
   const row = await currentOf(db, orgId, agent.id);
   const coming = row ? row.enabled : (await workspaceSettings(db, orgId)).coming;
-  return settingsOf(row, coming, { health: await agentEmailHealth(db, orgId), notice: await noticeOf(db, agent) });
+  return settingsOf(row, coming, { health: await agentEmailHealth(db, orgId), notice: await emailNoticeOf(db, agent) });
 };
 
 export async function getAgentEmail(

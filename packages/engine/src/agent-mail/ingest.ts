@@ -16,10 +16,13 @@ import {
   schema,
   sql,
 } from "@agenteschat/db";
+import { getAgent } from "../agents";
+import { messageRoot, runAuthorityById } from "../authority";
 import { eligibleChannelAgents, startOrJoinRun } from "../dispatch";
 import { cutText } from "../format";
 import { cutBody, formatAddress, mailboxOf, matchesAddressRules, normalizeAddress, oneLine } from "../mail/text";
 import { insertMessageWithRuns } from "../messages";
+import { routineCreatorOf } from "../requester";
 import { mailRoomKey } from "../routine-brief";
 import { openHiddenRoom } from "../routine-room";
 import { accountInUse, standingRefusal } from "../standing";
@@ -36,6 +39,7 @@ import {
   writtenToInbox,
 } from "./limits";
 import { NOT_ADDRESSED } from "./self";
+import { emailNoticeOf } from "./views";
 
 const {
   agentAddresses,
@@ -44,6 +48,7 @@ const {
   agentMailSpamSenders,
   agentMailThreads,
   agents,
+  approvals,
   messages,
   organizationMembers,
   users,
@@ -69,6 +74,9 @@ export type NotAnswered =
 
 /** `agent_mail_items.reason` of an email in Spam because of a person here: they moved it, or an earlier one of its sender. */
 export const BY_PERSON = "person";
+
+/** `agent_mail_items.flags` of an email the agent sent: before each address in its To or Cc that was nobody's here then. */
+export const TO_OUTSIDER = "to_outsider:";
 
 const TEXT_KEPT = 100_000;
 /** What an email's message holds of the last one the agent sent: the new one comes after, in what is left of a prompt's. */
@@ -418,8 +426,15 @@ async function answer(
   const room = await openHiddenRoom(tx, { orgId, agentId, dmKey: mailRoomKey(agentId, thread.id), name: "mail" });
   if (thread.roomId !== room.id)
     await tx.update(agentMailThreads).set({ roomId: room.id }).where(eq(agentMailThreads.id, thread.id));
-  const audience = await eligibleChannelAgents(tx, orgId, room.id, [agentId], { requesterUserId: memberId });
-  if (audience.length === 0) return { reason: "audience" };
+  const answers = async (requesterUserId: string | null) =>
+    (await eligibleChannelAgents(tx, orgId, room.id, [agentId], { requesterUserId })).length > 0;
+  if (!(await answers(memberId))) {
+    const asker = await askerOfFirst(tx, address, thread, item);
+    if (!asker || !(await answers(asker))) return { reason: "audience" };
+    // On a plan that answers none of them their run would only fail, and spend a place of the day.
+    const its = await getAgent(tx, orgId, agentId);
+    if (!its || (await emailNoticeOf(tx, its)) !== "audience") return { reason: "audience" };
+  }
   if (!memberId) {
     // All an outsider's run may do by itself is answer.
     const health = await emailHealth(tx, orgId, now);
@@ -460,6 +475,50 @@ async function answer(
   );
   const run = await startOrJoinRun(tx, message, agentId, "dm");
   return { runId: run && ("created" in run ? run.created.id : run.joined), reason: null };
+}
+
+/**
+ * Whom the agent wrote for when it began the conversation this email answers, where somebody outside answers what the
+ * agent wrote to them there: an agent that answers only some people answers them too, while it answers that person.
+ * Null for any other email. Whoever has an account here, a colleague agent and anybody an email merely named get none
+ * of it: of those the audience decides alone, and only the agent's own To and Cc say whom it wrote to.
+ */
+async function askerOfFirst(
+  tx: Executor,
+  { address }: AgentAddress,
+  { id }: AgentMailThread,
+  item: AgentMailItem,
+): Promise<string | null> {
+  if (!item.verified || item.internal || item.memberId || !writtenToInbox(item, address)) return null;
+  const [first] = await tx
+    .select({
+      orgId: agentMailItems.orgId,
+      direction: agentMailItems.direction,
+      runId: agentMailItems.runId,
+      approvalId: agentMailItems.approvalId,
+      // As they were then: a colleague copied there, whom the audience left out, is no more let in for having left since.
+      wrote: sql<boolean>`exists (select 1 from ${agentMailItems} o where o.thread_id = ${id} and o.direction = 'out'
+        and o.state <> 'failed' and ${`${TO_OUTSIDER}${item.fromAddress}`} = any(o.flags))`,
+    })
+    .from(agentMailItems)
+    .where(eq(agentMailItems.threadId, id))
+    .orderBy(asc(agentMailItems.at), asc(agentMailItems.id))
+    .limit(1);
+  if (first?.direction !== "out" || !first.runId || !first.wrote) return null;
+  const authority = await runAuthorityById(tx, first.orgId, first.runId);
+  // Not the run's own `memberId`, gone once somebody outside takes part in the conversation the member asked in.
+  const root =
+    authority.kind === "unattended" && authority.mail
+      ? await messageRoot(tx, first.orgId, authority.mail.messageId)
+      : null;
+  const person =
+    authority.personId ?? routineCreatorOf(authority) ?? (root?.kind === "app" ? root.memberId : undefined);
+  if (person || !first.approvalId) return person ?? null;
+  const [yes] = await tx
+    .select({ by: approvals.decidedByUserId })
+    .from(approvals)
+    .where(and(eq(approvals.orgId, first.orgId), eq(approvals.id, first.approvalId)));
+  return yes?.by ?? null;
 }
 
 /**
