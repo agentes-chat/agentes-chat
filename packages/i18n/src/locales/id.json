@@ -24559,6 +24559,7 @@
     "tab": "Aplikasi",
     "tabNamed": "Aplikasi: {{title}}",
     "opening": "Membuka…",
+    "passwords": "Jangan ketik kata sandi di sini: yang kamu ketik terkirim ke agen.",
     "failed": "Aplikasi ini tidak berhasil dimulai. Minta agen di percakapan untuk memeriksanya.",
     "unavailable": "Komputer tempat aplikasi ini berjalan sedang tidak tersedia.",
     "closed": "Aplikasi ini sudah ditutup.",

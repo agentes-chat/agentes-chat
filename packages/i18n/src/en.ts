@@ -27626,6 +27626,8 @@ export const en = {
     tabNamed: "App: {{title}}",
     /** Any wait. */
     opening: "Opening…",
+    /** Always at the top, after `publicLink.notice`. */
+    passwords: "Don't type passwords here: what you type goes to the agent.",
     failed: "This app didn't start. Ask the agent in the conversation to look at it.",
     unavailable: "The computer this app runs on isn't available right now.",
     closed: "This app is closed.",

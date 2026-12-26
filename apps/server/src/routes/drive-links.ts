@@ -165,13 +165,21 @@ const inlineScript = (html: string) => {
   return script ? ` 'sha256-${new Bun.CryptoHasher("sha256").update(script).digest("base64")}'` : "";
 };
 
-/** The notice over anything people and agents made, whoever opens it. `report`: where its link leads, if anywhere. */
-export function unverifiedNotice(locale: AppLocale, product: string, report: string | null, attributes = ""): string {
+/**
+ * The notice over anything people and agents made, whoever opens it. `report`: where its link leads, if anywhere.
+ * `more`: a sentence after its own.
+ */
+export function unverifiedNotice(
+  locale: AppLocale,
+  product: string,
+  report: string | null,
+  { attributes = "", more = "" } = {},
+): string {
   const say = (key: string) => escapeHtml(serverText(locale, `publicLink.${key}`, { product }));
   const link = report
     ? ` <a class="ac-link public-drive__report" href="${escapeHtml(report)}"${attributes}>${say("report")}</a>`
     : "";
-  return `<div role="note" class="ac-notice ac-actline ac-notice--warn public-drive__notice"><p class="ac-notice__text"><span>${say("notice")}${link}</span></p></div>`;
+  return `<div role="note" class="ac-notice ac-actline ac-notice--warn public-drive__notice"><p class="ac-notice__text"><span>${say("notice")}${more && ` ${escapeHtml(more)}`}${link}</span></p></div>`;
 }
 
 /** What one visitor may ask of public links in a minute. */

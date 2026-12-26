@@ -61445,6 +61445,9 @@
   "shownApp.opening": {
     "value": "Opening…"
   },
+  "shownApp.passwords": {
+    "value": "Don't type passwords here: what you type goes to the agent."
+  },
   "shownApp.failed": {
     "value": "This app didn't start. Ask the agent in the conversation to look at it."
   },

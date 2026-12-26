@@ -226,7 +226,7 @@ export function appPage(input: { name: string; locale: AppLocale; publicUrl: str
   };
   const html = `${head(locale, say("shownApp.tab"), n)}
 <body>
-${unverifiedNotice(locale, SENDER_NAME, input.report && `${input.report}#${name}`, ' target="_blank" rel="noopener"')}
+${unverifiedNotice(locale, SENDER_NAME, input.report && `${input.report}#${name}`, { attributes: ' target="_blank" rel="noopener"', more: say("shownApp.passwords") })}
 <main>
 <iframe id="app" name="app" title="${escapeHtml(say("shownApp.tab"))}" inert sandbox="allow-scripts allow-same-origin allow-forms allow-modals allow-popups allow-popups-to-escape-sandbox allow-downloads" allow="clipboard-write ${app}; picture-in-picture 'none'"></iframe>
 <div id="over" class="over"><p id="say" role="status" tabindex="-1">${escapeHtml(say("shownApp.opening"))}</p><button id="act" type="button" hidden></button></div>
