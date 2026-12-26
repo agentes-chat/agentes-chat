@@ -1411,12 +1411,13 @@ describe("agent page: activity", () => {
   });
 
   test("a run opens on its recorded steps, each on what its tool was given and answered; a private one doesn't", async () => {
+    const at = NOW.toISOString();
     const state = seedState();
     state.runs = [
-      extra({ id: "run-s", what: "corrige o login", finishedAt: NOW }),
-      extra({ id: "run-p", what: "", private: true, finishedAt: NOW }),
+      extra({ id: "run-s", what: "corrige o login", finishedAt: at }),
+      extra({ id: "run-p", what: "", private: true, finishedAt: at }),
     ];
-    const step = (seq: number, kind: string, data: Record<string, unknown>) => ({ seq, kind, data, createdAt: NOW });
+    const step = (seq: number, kind: string, data: Record<string, unknown>) => ({ seq, kind, data, createdAt: at });
     state.runSteps = {
       "run-s": [
         step(1, "tool_call", { toolUseId: "a", name: "write_file", input: { path: "login.ts", content: "ok = 1;" } }),
