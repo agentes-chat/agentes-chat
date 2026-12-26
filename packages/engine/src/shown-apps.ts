@@ -127,9 +127,11 @@ export const liveAppNamed = async (db: Database, name: string) =>
 
 /** The app an address names, for a report: alone, or in the address of its page or its own, whichever domain it is on. */
 export function shownAppIn(address: string) {
-  // As a browser reads it: the host in any case, and nothing before an `@` is part of it.
+  // As a browser reads it: the host in any case, and nothing before an `@` is part of it. `blob:` is what the address of
+  // a tab an app opened for itself begins with.
   const read = address
     .trim()
+    .replace(/^blob:/i, "")
     .replace(/^https:\/\/(?:[^/?#]*@)?([^/?#]*)/i, (_, host: string) => `https://${host.toLowerCase()}`);
   return /^(?:https:\/\/(?:open\.[^/]+\/)?)?([a-z0-9]{26})(?![a-z0-9])/.exec(read)?.[1] ?? null;
 }

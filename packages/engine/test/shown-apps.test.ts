@@ -1307,6 +1307,8 @@ describe("the operator ends one", () => {
       `HTTPS://OPEN.Files.Example.com:443/${name}`,
       `https://${name.toUpperCase()}.files.example.com:443/x`,
       `https://someone@${name}.files.example.com/`,
+      `blob:https://${name}.files.example.com/0b9e6c1a-0000-4000-8000-000000000000`,
+      ` BLOB:https://${name}.files.example.com/x`,
     ])
       expect([said, shownAppIn(said)]).toEqual([said, name]);
     for (const said of [`${name}x`, `https://${name}.x@files.example.com/s/code`, `https://files.example.com/${name}`])
