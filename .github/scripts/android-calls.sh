@@ -150,9 +150,9 @@ answer_locked() {
 adb root > /dev/null 2>&1
 adb wait-for-device
 
-if [ "${3:-}" = store ]; then
+if [ "${3:-}" = store ] || [ "${3:-}" = store-diag ]; then
   # shellcheck source=/dev/null
-  . "$(dirname "$0")/android-store.sh"
+  . "$(dirname "$0")/android-$3.sh"
   exit $((failures > 0))
 fi
 # With "sound": where the call sounds instead (android-call-sound.sh).

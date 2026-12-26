@@ -58,7 +58,7 @@ tap_words() {
 choose() {
   if tap_words "$1"; then note "$1 pressed where it showed"; return; fi
   shot "store-$2-unseen"
-  [ "${3:-}" = locked ] || shade
+  shade
   if tap_words "$1"; then note "$1 pressed in the shade"; return; fi
   shot "store-$2-folded"
   tap_words Expand && sleep 1
@@ -241,6 +241,8 @@ for where in closed behind; do
     row "locked, $where, $choice: it rings" "$(ringing)" -ge 1
     if [ "$choice" = body ]; then
       tap_words Ada || note 'no name to press'
+      sleep 1
+      tap_words Ada
     else
       choose "$choice" "locked-$where-$choice" locked
     fi
