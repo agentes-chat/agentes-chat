@@ -54,9 +54,11 @@ const REQUESTS = { limit: 3000, windowMs: 60_000 };
 const SEEN = { limit: 120, windowMs: 60_000 };
 /**
  * Each WebSocket may bring 20,000 frames before it is cut (`framesFit`): opened again and again, they bring as many. Only
- * those the app opened count: a page tries once a second while its server restarts, and `REQUESTS` holds for the tries.
+ * those the app opened count here: a page tries once a second while its server restarts.
  */
 const SOCKET_OPENS = { limit: 30, windowMs: 60_000 };
+/** Every try counts here: one in vain takes a connection to the computer, and may bring as many frames with its answer. */
+const SOCKET_TRIES = { limit: 120, windowMs: 60_000 };
 /** How often whoever is in is looked at again: with the 10 seconds a round may take, what is open is cut within 30. */
 const LOOK_MS = 20_000;
 const CHECK_MS = 5_000;
@@ -454,6 +456,7 @@ export function createAppNames(deps: {
   ): Promise<Response | undefined> {
     const whose = whoseIs(visit, app);
     const opens = `socket:${whose.app}:${whose.person}`;
+    if (!(await inMemory.consume(`try-${opens}`, SOCKET_TRIES)).allowed) return plain(429, "Too many");
     if (!(await inMemory.consume(opens, SOCKET_OPENS)).allowed) return plain(429, "Too many");
     const turn = await socketTurn(whose);
     if (!turn) {

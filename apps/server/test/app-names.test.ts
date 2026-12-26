@@ -1349,6 +1349,25 @@ describe("on real sockets", () => {
       expect(await dial(app, headers).opened).toBe(true);
     }, 15_000);
 
+    test("a try in vain may bring as many frames as an open one, so the tries have a limit too", async () => {
+      // An answer cut before its WebSocket opens: more frames came with it than one may bring.
+      const answer = Buffer.concat([
+        Buffer.from("HTTP/1.1 101 Switching Protocols\r\nupgrade: websocket\r\n\r\n"),
+        Buffer.alloc(41_000, Buffer.from([0x89, 0])),
+      ]);
+      const running = createServer((client) => {
+        client.on("error", () => {});
+        client.once("data", () => client.write(answer));
+      });
+      await new Promise<void>((resolve) => running.listen(0, "127.0.0.1", resolve));
+      closers.push(() => running.close());
+      const app = await w.show((running.address() as { port: number }).port);
+      const headers = { origin: `https://${hostOf(app)}`, cookie: await letIn(w.owner, app), ...UPGRADE };
+      const statuses = [];
+      for (let i = 0; i < 125; i++) statuses.push((await at(hostOf(app), "/ws", { headers })).status);
+      expect([statuses[0], statuses.indexOf(429), statuses.at(-1)]).toEqual([503, 120, 429]);
+    }, 30_000);
+
     test("only from the app's own page, with its cookie, 20 at once", async () => {
       const { port, heard } = program();
       const app = await w.show(port);

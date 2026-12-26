@@ -104,9 +104,10 @@ of that by name: two names under one domain are one site to them unless the doma
    | WebSocket messages an app has begun to send | | | 64 MB | | 256 MB |
 
    Those that wait are 100 of a person, 200 of a workspace and 500 in all, and the next is refused at once. In a minute:
-   3,000 requests, 120 questions of our page (those that come together share one answer) and 30 WebSockets the app opened
-   for a person in it (a try in vain isn't counted: a page tries again each second while the app restarts), and 300
-   openings of our page for a network, counted only where a browser says a person opens a page. In an hour: 60 openings of an app by a person from
+   3,000 requests, 120 questions of our page (those that come together share one answer), 30 WebSockets the app opened for
+   a person in it and 120 tries of one (a page tries again each second while the app restarts, but a try in vain costs a
+   connection too, and what the app answers it), and 300 openings of our page for a network, counted only where a browser
+   says a person opens a page. In an hour: 60 openings of an app by a person from
    our page, and as many from elsewhere (the sign-in, or a window another app sends to the door), counted apart. Bun
    opens 256 requests at once by default, which model calls share, so the image raises it to 2,000. An answer may stay
    quiet for as long as it likes: the server's idle timeout is lifted for these requests alone, once the visitor is let
