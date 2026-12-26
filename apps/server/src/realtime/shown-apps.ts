@@ -446,8 +446,8 @@ export function createAppNames(deps: {
       socket.binaryType = "nodebuffer";
       socket.onmessage = ({ data }: MessageEvent<string | Buffer>) => {
         // The visitor's socket opens in the turn the app's does, before its first message. 0: dropped, past what may
-        // wait for a visitor who reads slowly. One lost message would leave the app's page wrong.
-        if (!visitor || visitor.send(data) === 0 || waiting.tooMuch()) cut();
+        // wait for a visitor who reads slowly, or an empty message sent. One lost would leave the app's page wrong.
+        if (!visitor || (visitor.send(data) === 0 && data.length > 0) || waiting.tooMuch()) cut();
       };
       await new Promise<void>((resolve, reject) => {
         socket.onopen = () => resolve();

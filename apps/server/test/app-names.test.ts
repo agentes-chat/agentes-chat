@@ -1072,6 +1072,15 @@ describe("on real sockets", () => {
       expect(await socket.closed).toMatchObject({ code: 4001, reason: "done" });
     });
 
+    test("an empty message passes both ways like any other", async () => {
+      const app = await w.show(program().port);
+      const socket = dial(app, { origin: `https://${hostOf(app)}`, cookie: await letIn(w.owner, app) });
+      expect(await socket.opened).toBe(true);
+      for (const said of ["", "after"]) socket.ws.send(said);
+      for (let i = 0; i < 100 && socket.heard.length < 3; i++) await Bun.sleep(20);
+      expect(socket.heard).toEqual(["hello", "", "after"]);
+    });
+
     /** An app that answers a WebSocket by hand: `then` has its connection once it did. */
     async function byHand(frames: string, then: (client: Socket) => void = () => {}) {
       const app = createServer((client) => {
