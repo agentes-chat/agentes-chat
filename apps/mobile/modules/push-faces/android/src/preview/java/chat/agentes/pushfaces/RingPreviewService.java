@@ -25,6 +25,7 @@ public final class RingPreviewService extends Service {
   private static String callId = "";
   private static String orgId = "";
   private static String name = "Ana Lima";
+  private static Map<String, String> last = new HashMap<>();
 
   private final Handler handler = new Handler(Looper.getMainLooper());
 
@@ -42,7 +43,7 @@ public final class RingPreviewService extends Service {
     }
     long wait = number(link, "after", 1, 50) * 1000L;
     PowerManager power = (PowerManager) getSystemService(Context.POWER_SERVICE);
-    power.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "agentes:ring-preview").acquire(wait + 5_000);
+    power.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "agentes:ring-preview").acquire(wait + (link.getQueryParameter("again") == null ? 5_000 : 60_000));
     handler.postDelayed(
         () -> {
           try {
@@ -50,10 +51,25 @@ public final class RingPreviewService extends Service {
           } catch (JSONException e) {
             throw new IllegalStateException(e);
           }
-          stopSelf(startId);
+          if (link.getQueryParameter("again") != null) again(link, startId, 1);
+          else stopSelf(startId);
         },
         wait);
     return START_NOT_STICKY;
+  }
+
+  /** As a server rings an app too old to ring by itself: the same push every 5 s, with no end in it. */
+  private void again(Uri link, int startId, int times) {
+    if (times == 9) {
+      stopSelf(startId);
+      return;
+    }
+    handler.postDelayed(
+        () -> {
+          NotificationsService.Companion.receive(this, CallRings.INSTANCE.expoNotification(last), null);
+          again(link, startId, times + 1);
+        },
+        5_000);
   }
 
   private void send(Uri link) throws JSONException {
@@ -67,7 +83,8 @@ public final class RingPreviewService extends Service {
       SimpleDateFormat iso = new SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss.SSS'Z'", Locale.ROOT);
       iso.setTimeZone(TimeZone.getTimeZone("UTC"));
       body.put("kind", "call_incoming").put("notificationId", ringId);
-      body.put("endsAt", iso.format(new Date(System.currentTimeMillis() + number(link, "seconds", 45, 45) * 1000L)));
+      if (link.getQueryParameter("again") == null)
+        body.put("endsAt", iso.format(new Date(System.currentTimeMillis() + number(link, "seconds", 45, 45) * 1000L)));
       say(data, link, name + " is calling you", "calls");
     } else if ("miss".equals(link.getHost())) {
       body.put("kind", "call_missed").put("notificationId", UUID.randomUUID().toString()).put("line", ringId);
@@ -78,6 +95,8 @@ public final class RingPreviewService extends Service {
     body.put("callId", callId);
     if (!orgId.isEmpty()) body.put("orgId", orgId);
     data.put("body", body.toString());
+    if (link.getQueryParameter("again") != null) data.put("categoryId", "call_incoming");
+    last = data;
     NotificationsService.Companion.receive(this, CallRings.INSTANCE.expoNotification(data), null);
   }
 
