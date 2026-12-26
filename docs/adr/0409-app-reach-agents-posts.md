@@ -21,7 +21,7 @@
   `components/workspace-app/AppTools.tsx` and phone `features/workspace-apps/AppTools.tsx`, the
   Tools tab of the app's manage page (ADR 0401 §5). The second layer is set on the agent, by whoever manages it. The first layer is also a piece of
   the app's request (`reach.ts`, ADR 0401), which a new Version asks again for a tool it adds or widens
-  (`askForNewTools` in `requests.ts`). Of §2 to §4 these are not written yet: the caller's language on `ctx`, a Version's page and the builder told of App skills with no grant. Notifications (§11) are
+  (`askForNewTools` in `requests.ts`). Of §2 to §4 these are not written yet: a Version's page and the builder told of App skills with no grant. Notifications (§11) are
   `packages/engine/src/workspace-apps/notices/`: `ask.ts` keeps what an app raises and resolves (table
   `workspace_app_notices`, by a digest of the app's key) with its receipt in a Step, `deliver.ts` makes the inboxes say so
   in a job, holds the day's two counts and settles them as an app or its audience changes, `push.ts` gives one push a
@@ -116,7 +116,6 @@
   `packages/engine/test/workspace-app-makes{,-shared,-requests}.test.ts` (their app: `makes-app.ts`),
   `apps/web/test/workspace-app-makers.test.tsx` and its twin of the phone.
 - What a Test run (§14, ADR 0412 §6) would post, tell or make is written down by `packages/engine/src/workspace-apps/tests/records.ts`.
-  Not written of the rest: the caller's language in §1.
 
 ## Context
 
@@ -143,7 +142,7 @@ directly. The promise has to be made when the Reach is approved.
   webhook, a Durable execution, a Listener or an event), the agent's id and name, the person behind it if there is
   one (id and name), and on a page whether that person holds use or edit.
 - It is told nothing else about them. More of the directory is a part of the workspace it must be given as Reach
-  (§6). It is also given the caller's language, as a page is (ADR 0416).
+  (§6). It is also given the caller's language, `ctx.caller.language`, as a page is (ADR 0403 §2, ADR 0416).
 - The three ways in keep their rules (ADR 0401). A person on a page acts as themselves, checked against the audience
   and the tool's input schema, with no approval card and no team-action check. Code with nobody behind it acts within
   its Reach and asks nobody. An agent's call goes through the Tool Gateway (§2).

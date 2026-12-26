@@ -31,7 +31,7 @@
   `packages/engine/test/app-database/`.
 - Built: §1 to §11, §13 and §14, but for what follows. Not built yet: a Need of the kind `directory` (ADR 0409 §6), which is refused by
   name; of a Version's page (§13), "Choose" beside a Need, which is chosen on the app's request; the build's report of
-  deprecated names (§7), of which there is none today; the caller's language on `ctx` (§2); taking a Version's source files along when a workspace
+  deprecated names (§7), of which there is none today; taking a Version's source files along when a workspace
   changes its storage, where they stay readable at the old one (§5); and of §10, building against the Authoring package's major before.
 - Code of §10: what this release has is `APP_PROTOCOLS` and `APP_KITS` in `packages/adapters/src/app-guards.ts`, and the rest is
   `packages/engine/src/workspace-apps/upgrades/`. `served.ts` says until when an older one is kept: 12 months from the day a
@@ -160,9 +160,13 @@ through its building tools (ADR 0412), and the Building guide does not restate t
 - **Who is behind a call** is `ctx.caller = { via, agent?: { id, name }, person?: { id, name, level? } }`. `via` is
   one of `"page"`, `"agent"`, `"schedule"`, `"webhook"`, `"execution"`, `"listener"` and `"event"`. `level` is
   present only on a page. `ctx.signal` fires when the call must stop.
-- **The caller's language** is given to code, as the viewer's is given to a page (ADR 0410). Its name on `ctx` is
-  not chosen yet. Recommended: `ctx.caller.language`, since it is the caller's and not the app's (`defineApp`'s
-  `language`).
+- **The caller's language** is `ctx.caller.language`, always there. Where a person is behind the call, from a page and
+  through an agent alike, it is theirs: on a page the one the page was told (ADR 0410), through an agent the one kept
+  with their account, and English for someone who has none. It is one of the product's languages, whichever the app's
+  own words are in. Where nobody is behind the call it is the app's (`defineApp`'s `language`), and so it is in a
+  Durable function whoever started it: a Step runs days after, and what it writes is for everyone. The server sends the
+  person's (`AppCaller`), and `serve` in `packages/app` puts the app's in its place. The protocol number stays: a
+  Version built before reads what it read.
 - **An app's own tools** are called as `ctx.tools.<path>(input)`. One runs in the same call, as the same caller, so
   its `"denied"` and its input schema still apply. Another app's tools stay out of reach.
 - **What comes back:** a schedule's handler, an App webhook's `handle` and the two `on` handlers return nothing.
@@ -412,7 +416,8 @@ export default defineApp({
   The server keeps older numbers working. This number is the Authoring package's own, apart from the number of the
   protocol connected computers speak.
 - **Source never pins the Authoring package.** A build uses the server's copy and the Version records which.
-- **Inside a major the Authoring package only grows**, held by the same check as the App kit (ADR 0410). A retired
+- **Inside a major the Authoring package only grows**, held by the same check as the App kit (ADR 0410). More in `ctx`
+  is growth too, always there or not: the platform alone makes one, and an app only hands on what it was given. A retired
   name is marked deprecated with what replaces it, and the build reports each use. The server keeps the major before
   buildable for 12 months, so a fix does not force a move.
 - **A protocol number keeps working at least 12 months after its successor.** Before it is dropped its apps are
@@ -584,6 +589,4 @@ chosen values that nothing has tried.
 
 ## Not decided here
 
-- The name on `ctx` for the caller's language. It is this ADR's to give and was not chosen:
-  `ctx.caller.language` is recommended (§2), and it isn't built.
 - Whether a page may bring npm packages of its own. It was not measured.

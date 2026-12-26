@@ -108,6 +108,11 @@ if (ctx.caller.person?.level !== "edit") throw new AppError("not_yours_to_change
 
 The level is only on a page's call. An agent's call has a person behind it and no level.
 
+`ctx.caller.language` is the language that person reads, on a page and through an agent alike: `"pt-BR"`, `"en"`. Your
+app's own words stay in its one language. Use this for what is made for that person alone: a document they asked for, a
+date in a text, the language a service should answer in (`accept-language`). It may be one your app has no words for, so
+fall back to your own. Where nobody is behind the call, and in every Durable function, it is the app's own `language`.
+
 ## Errors
 
 - `throw new AppError("a_code", "What went wrong, for a person")` for what a caller can do something about. The page gets

@@ -92,6 +92,8 @@ export interface AppCaller {
   via: "page" | "agent" | "schedule" | "webhook" | "execution" | "listener" | "event";
   agent?: { id: string; name: string };
   person?: { id: string; name: string; level?: "use" | "edit" };
+  /** The person's. Left out: nobody is behind the call, and the code reads its app's own. */
+  language?: string;
 }
 
 /** What the runtime part hands to the app's code. */

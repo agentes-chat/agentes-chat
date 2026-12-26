@@ -43,6 +43,7 @@ const visitors = {
     },
   ),
   look: query({ description: "Looks outside", input: z.object({}), output: z.any() }, async () => (await fetch("https://example.com/")).status),
+  tongue: query({ description: "The caller's language", input: z.object({}), output: z.string() }, async (ctx) => ctx.caller.language),
   deep: mutation({ description: "Takes anything", input: z.object({ any: z.any() }) }, async () => "taken"),
 };
 export default defineApp({ name: "Front desk", description: "Who came", language: "pt-BR", tools: { visitors } });
@@ -119,7 +120,13 @@ describe("someone opens an app's page", () => {
       app: { id, handle: "front-desk", name: "Front desk", draft: true },
       viewer: { id: f.owner.id, level: "edit" },
       standing: { state: "live" },
-      page: { version: 1, language: "pt-BR", reads: ["visitors.list", "visitors.look"], kit: 1, pieces: ["table"] },
+      page: {
+        version: 1,
+        language: "pt-BR",
+        reads: ["visitors.list", "visitors.look", "visitors.tongue"],
+        kit: 1,
+        pieces: ["table"],
+      },
       without: null,
     });
     expect(opened.page?.script).toContain("agentesPage");
@@ -155,6 +162,22 @@ describe("a page calls its app's tools", () => {
     const [me] = await f.db.select().from(schema.users).where(eq(schema.users.id, f.owner.id));
     expect(await call("visitors.add", { name: "Bruno" })).toEqual({ ok: true, value: { by: `page ${me?.name} edit` } });
     expect(await call("visitors.list", {}, true)).toEqual({ ok: true, value: ["Ana Souza", "Bruno"] });
+  });
+
+  test("in the language the page itself was told, and in the person's own where its host says none", async () => {
+    await app(APP);
+    const tongue = async (language?: string) =>
+      (await callFromPage(deps, asking(), { tool: "visitors.tongue", input: {}, watch: false, language })) as unknown;
+    const reads = (locale: string | null) =>
+      f.db.update(schema.users).set({ locale }).where(eq(schema.users.id, f.owner.id));
+    // The app itself is in Brazilian Portuguese, which says nothing of who looks.
+    await reads(null);
+    expect(await tongue()).toMatchObject({ value: "en" });
+    await reads("de");
+    expect(await tongue()).toMatchObject({ value: "de" });
+    expect(await tongue("ja")).toMatchObject({ value: "ja" });
+    // None of the product's: whatever a host may send, the code reads one of them.
+    expect(await tongue("</script>")).toMatchObject({ value: "de" });
   });
 
   test("what it may not ask is refused by its code, before any code of the app's runs", async () => {

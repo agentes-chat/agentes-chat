@@ -77,6 +77,8 @@ export interface TestRunDeps extends Omit<AppCallDeps, "db" | "executions" | "ou
 export interface Tries {
   person: { id: string; name: string };
   agent: { id: string; name: string };
+  /** Theirs, for the code to read. */
+  language: string;
   signal?: AbortSignal;
 }
 
@@ -114,7 +116,7 @@ async function driven(
   deps: TestRunDeps,
   version: AppVersion,
   its: Drive,
-  { person, agent, signal }: Tries,
+  { person, agent, language, signal }: Tries,
 ): Promise<Omit<Tried, "ms">> {
   const { db } = deps;
   const { declaration } = version;
@@ -152,7 +154,9 @@ async function driven(
       const [wrong] = validateJson(tool.input as JsonSchema, input);
       if (wrong) throw refusal("invalid_input", { what: wrong });
       const caller: AppCaller =
-        its.as === "agent" ? { via: "agent", agent, person } : { via: "page", person: { ...person, level: "edit" } };
+        its.as === "agent"
+          ? { via: "agent", agent, person, language }
+          : { via: "page", person: { ...person, level: "edit" }, language };
       // The test's own record of the run holds it (`writeDown`).
       const isKept = true as const;
       const run = (kind: AppCallKind) =>

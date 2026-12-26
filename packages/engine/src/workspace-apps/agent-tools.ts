@@ -14,7 +14,7 @@ import {
 import { eq, schema } from "@agenteschat/db";
 import { getAgentCached } from "../agents";
 import { cutText } from "../format";
-import { personBehindCall } from "../requester";
+import { personBehindCall, personLocale } from "../requester";
 import { AgentHeldError, AgentsPausedError, standingRefusal } from "../standing";
 import type { JsonSchema } from "../tools/json-schema";
 import { areAppsOn, freshGrantedKeys, grantedScopeKeys, isAllowed, toolAccess } from "../tools/scopes";
@@ -87,13 +87,17 @@ export function createAppAgentToolSource(deps: AppAgentDeps): ToolSource {
       getAgentCached(ctx.db, ctx.orgId, ctx.agentId),
       personBehindCall(ctx),
     ]);
-    const [person] = personId
-      ? await ctx.db
-          .select({ id: schema.users.id, name: schema.users.name })
-          .from(schema.users)
-          .where(eq(schema.users.id, personId))
-      : [];
-    return { via: "agent", agent: { id: ctx.agentId, name: agent?.name ?? "" }, ...(person ? { person } : {}) };
+    const { users } = schema;
+    const [[person], language] = personId
+      ? await Promise.all([
+          ctx.db.select({ id: users.id, name: users.name }).from(users).where(eq(users.id, personId)),
+          personLocale(ctx.db, personId),
+        ])
+      : [[]];
+    return {
+      ...{ via: "agent", agent: { id: ctx.agentId, name: agent?.name ?? "" } },
+      ...(person ? { person, language } : {}),
+    };
   }
 
   /**

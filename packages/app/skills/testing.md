@@ -40,7 +40,7 @@ What it reads of the workspace is the real thing, in the places a person gave th
 
 | `run` | What it does |
 | --- | --- |
-| `tool` | Calls the tool `name` with `input`, as the person who asked would on the page. `as_agent` calls it as an agent does. |
+| `tool` | Calls the tool `name` with `input`, as the person who asked would on the page. `as_agent` calls it as an agent does, and `language` as somebody who reads that one. |
 | `schedule` | Fires it now. `firing.slot` is the moment it stands for, and `missed` how many it passed over. |
 | `webhook` | Hands it a made-up `call`, signed as it asks. `signature: "invalid"` or `"missing"` shows that it is refused. |
 | `message` | Hands it a made-up `message`, as if somebody wrote it in the channel of the Need `name`. |

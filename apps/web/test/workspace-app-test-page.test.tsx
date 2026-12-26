@@ -159,9 +159,9 @@ describe("the switches", () => {
     expect(heard.at(-1)).toMatchObject({ theme: "dark" });
   });
 
-  test("another language opens the page again in it, and the product stays in mine", async () => {
+  test("another language opens the page again in it, the app's code is told it, and the product stays in mine", async () => {
     wide(1280);
-    await open();
+    const { say, calls } = await open();
     const was = frame();
     fireEvent.click(screen().getByRole("combobox", { name: "Idioma" }));
     await settle(3);
@@ -169,6 +169,8 @@ describe("the switches", () => {
     await settle(8);
     expect(frame()).not.toBe(was);
     expect(main().getByText(/teste da Versão 8/)).toBeTruthy();
+    await say({ type: "call", id: 1, tool: "orders.add", input: { n: 1 } });
+    expect(calls("call").at(-1)?.[2]).toMatchObject({ language: "en" });
   });
 
   test("on a phone they are a dialog, with no width among them", async () => {

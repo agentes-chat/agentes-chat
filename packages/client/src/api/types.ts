@@ -308,6 +308,8 @@ export interface AppPageAsk {
   first?: true;
   /** With a call: the page's Watches as they were last answered. */
   watches?: { id: number; seen: string }[];
+  /** What the page was told. */
+  language?: string;
   /** Of a page opened as a test. */
   played?: AppPagePlayed;
 }

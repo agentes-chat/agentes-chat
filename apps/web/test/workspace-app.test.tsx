@@ -90,7 +90,9 @@ describe("an app's page", () => {
       fakeWorkspaceApp({ answer: ({ input }) => ({ ok: true, value: { doubled: (input as { n: number }).n * 2 } }) }),
     );
     await say({ type: "call", id: 1, tool: "double", input: { n: 21 } });
-    expect(calls("call")).toEqual([[ORG_ID, "app-orders", { tool: "double", input: { n: 21 }, watch: false }]]);
+    expect(calls("call")).toEqual([
+      [ORG_ID, "app-orders", { tool: "double", input: { n: 21 }, watch: false, language: "pt-BR" }],
+    ]);
     expect(heard).toEqual([{ agentes: 1, type: "reply", id: 1, ok: true, value: { doubled: 42 } }]);
   });
 
