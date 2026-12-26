@@ -1,14 +1,13 @@
 import { type ArtifactDetail, type LiveKind, useLivePeers } from "@agenteschat/client";
 import { namesText } from "@agenteschat/client/lib/format";
-import type { Peer } from "@agenteschat/live/awareness";
 import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
-import { FacePile, Icon, type IconName, PageChip, useChipGround } from "@/ui";
+import { Icon, type IconName, PageChip, useChipGround } from "@/ui";
 import { router } from "@/ui/navigation";
 import { useLastChange } from "../../drive/file-says";
 import { Face } from "../../shared/Face";
-import { hereFaces } from "../logic";
 import { hereRoute } from "../routes";
+import { PeerFaces } from "./HereFaces";
 import { usePeerLook } from "./peers";
 import type { LiveDoc } from "./useLiveDoc";
 import { useLiveStatus } from "./useLiveStatus";
@@ -54,6 +53,7 @@ export function FileChips({
   const look = usePeerLook();
   const lastChange = useLastChange();
   const status = useLiveStatus(live);
+  const ground = useChipGround();
   const others = useLivePeers(live.room).filter((p) => !p.self);
   const groups = [
     { key: "changing", says: DOES[kind], who: others.filter((p) => p.state.mode === "editing") },
@@ -91,7 +91,7 @@ export function FileChips({
                 who.length,
               ),
             })}
-            leading={<Faces who={who} />}
+            leading={<PeerFaces who={who} size={FACE} ground={ground} />}
             onPress={() => live.room && router.push(hereRoute(live.room.fileId))}
           />
         ) : null,
@@ -105,25 +105,5 @@ export function FileChips({
         />
       ) : null}
     </>
-  );
-}
-
-/** Whose chip it is, one face over the other, an agent at work in its aura. */
-function Faces({ who }: { who: readonly Peer[] }) {
-  const ground = useChipGround();
-  const { shown, more } = hereFaces(who);
-  const works = shown.map((p) => p.user.kind === "agent" && p.state.mode === "editing");
-  return (
-    <FacePile size={FACE} ground={ground} more={more} atWork={works}>
-      {shown.map(({ user }, i) => (
-        <Face
-          key={`${user.kind}:${user.id}`}
-          who={{ type: user.kind, id: user.id }}
-          size={FACE}
-          live={false}
-          mode={works[i] ? "run" : "idle"}
-        />
-      ))}
-    </FacePile>
   );
 }

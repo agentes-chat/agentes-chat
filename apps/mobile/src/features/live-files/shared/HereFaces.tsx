@@ -4,7 +4,7 @@ import type { Peer } from "@agenteschat/live/awareness";
 import { memo } from "react";
 import { useTranslation } from "react-i18next";
 import { StyleSheet, View } from "react-native";
-import { Count, PressScale, useTheme } from "@/ui";
+import { Count, FacePile, PressScale, useTheme } from "@/ui";
 import { router } from "@/ui/navigation";
 import { Face } from "../../shared/Face";
 import { hereFaces } from "../logic";
@@ -95,6 +95,28 @@ function StackFace({
         mode={agent && editing ? "run" : "idle"}
       />
     </View>
+  );
+}
+
+/**
+ * Whom something in a file is about (a chip, the line of a slide someone is on), beside words that name them: one face
+ * over the other, an agent at work in its aura. `ground`: the one solid color behind them, which parts them.
+ */
+export function PeerFaces({ who, size, ground }: { who: readonly Peer[]; size: number; ground: string }) {
+  const { shown, more } = hereFaces(who);
+  const works = shown.map((p) => p.user.kind === "agent" && p.state.mode === "editing");
+  return (
+    <FacePile size={size} ground={ground} more={more} atWork={works}>
+      {shown.map(({ user }, i) => (
+        <Face
+          key={`${user.kind}:${user.id}`}
+          who={{ type: user.kind, id: user.id }}
+          size={size}
+          live={false}
+          mode={works[i] ? "run" : "idle"}
+        />
+      ))}
+    </FacePile>
   );
 }
 
