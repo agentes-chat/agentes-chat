@@ -22,6 +22,24 @@ export const toolFingerprint = (t: { description?: string | null; inputSchema?: 
     .update(canonicalJson({ description: t.description ?? "", inputSchema: t.inputSchema ?? {} }))
     .digest("hex");
 
+/** Per connection, the last listing's text (its hash) and the fingerprints it gave. */
+const listingPrints = new TtlCache<{ text: string; prints: Map<string, string> }>(10 * 60_000);
+
+/**
+ * Each tool's fingerprint by name. Sorting every key of every schema is what costs, and a server says the same thing
+ * minute after minute: a listing whose text is the last one's keeps its fingerprints.
+ */
+function fingerprintsOf(connectionId: string, tools: McpTool[]): Map<string, string> {
+  const text = createHash("sha256")
+    .update(JSON.stringify(tools.map((t) => [t.name, t.description ?? "", t.inputSchema ?? {}])))
+    .digest("hex");
+  const last = listingPrints.get(connectionId);
+  if (last?.text === text) return last.prints;
+  const prints = new Map(tools.map((t) => [t.name, toolFingerprint(t)]));
+  listingPrints.set(connectionId, { text, prints });
+  return prints;
+}
+
 /**
  * The tools as the model sees them, each `pinned` tool's description and schema recorded by fingerprint (ADR 0117).
  * A tool listed for the first time is pinned as is; on a connection that already had pins it is one the server added
@@ -42,28 +60,36 @@ export async function applyToolPins(
   tools: McpTool[],
   pinned: (name: string) => boolean,
 ): Promise<McpTool[]> {
-  const prints = new Map(tools.filter((t) => pinned(t.name)).map((t) => [t.name, toolFingerprint(t)]));
+  const prints = fingerprintsOf(
+    connection.id,
+    tools.filter((t) => pinned(t.name)),
+  );
   if (prints.size === 0) return tools;
   const seen = cachesEnabled() ? pinsSeen.get(connection.id) : undefined;
   if (seen && [...prints].every(([name, print]) => seen.get(name) === print)) return tools;
-  const rows = await deps.db
-    .select()
+  const pinsHere = and(eq(pins.orgId, connection.orgId), eq(pins.connectionId, connection.id));
+  // The fingerprints alone: a server's descriptions and schemas may be hundreds of KB, read only for what changed.
+  const kept = await deps.db
+    .select({ toolName: pins.toolName, fingerprint: pins.fingerprint })
     .from(pins)
-    .where(
-      and(
-        eq(pins.orgId, connection.orgId),
-        eq(pins.connectionId, connection.id),
-        inArray(pins.toolName, [...prints.keys()]),
-      ),
-    );
-  const byName = new Map(rows.map((r) => [r.toolName, r]));
+    .where(pinsHere);
+  const rows = kept.filter((r) => prints.has(r.toolName));
+  const moving = rows.filter((r) => r.fingerprint !== prints.get(r.toolName)).map((r) => r.toolName);
+  const before =
+    moving.length > 0
+      ? await deps.db
+          .select()
+          .from(pins)
+          .where(and(pinsHere, inArray(pins.toolName, moving)))
+      : [];
+  const pinnedNames = new Set(rows.map((r) => r.toolName));
+  const byName = new Map(before.map((r) => [r.toolName, r]));
   const fresh: (typeof pins.$inferInsert)[] = [];
   const changed: { tool: McpTool; pin: typeof pins.$inferSelect; fingerprint: string }[] = [];
   for (const tool of tools) {
     const fingerprint = prints.get(tool.name);
     if (fingerprint === undefined) continue;
-    const pin = byName.get(tool.name);
-    if (!pin) {
+    if (!pinnedNames.has(tool.name)) {
       fresh.push({
         orgId: connection.orgId,
         connectionId: connection.id,
@@ -72,7 +98,10 @@ export async function applyToolPins(
         description: tool.description ?? "",
         inputSchema: tool.inputSchema ?? {},
       });
-    } else if (pin.fingerprint !== fingerprint) changed.push({ tool, pin, fingerprint });
+      continue;
+    }
+    const pin = byName.get(tool.name);
+    if (pin && pin.fingerprint !== fingerprint) changed.push({ tool, pin, fingerprint });
   }
   try {
     // Before a pin is made or moves: a listing that finds the new pin may trust the stored level.
@@ -83,9 +112,9 @@ export async function applyToolPins(
       connectionId: connection.id,
       reason: error instanceof Error ? error.message : String(error),
     });
-    const kept = new Map(changed.map((c) => [c.tool.name, c.pin]));
+    const pinnedAs = new Map(changed.map((c) => [c.tool.name, c.pin]));
     return tools.map((t) => {
-      const pin = kept.get(t.name);
+      const pin = pinnedAs.get(t.name);
       return pin ? { ...t, description: pin.description, inputSchema: pin.inputSchema } : t;
     });
   }
