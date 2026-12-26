@@ -2,6 +2,7 @@ import { type DehydratedState, dehydrate, hashKey, hydrate, type Query, type Que
 import type { DashboardList } from "../dashboards/types";
 import { artifactRefs, isCardKind } from "../lib/artifacts";
 import { DRIVE_LATEST } from "../lib/drive";
+import { markSaved } from "../lib/timeline";
 import { ApiError } from "./http";
 import { keys, ME_HASH } from "./keys";
 import { MISSIONS_WAITING_COUNT } from "./missions";
@@ -691,6 +692,7 @@ export function createSnapshot(qc: QueryClient, storage: SnapshotStorage, option
   const hydrateState = (state: DehydratedState, invalidateImmediately: boolean) => {
     const cache = qc.getQueryCache();
     for (const q of state.queries) {
+      if (chatPart(q.queryKey)?.part === "messages" && Array.isArray(q.state.data)) markSaved(q.state.data);
       const asked = cache.get(q.queryHash);
       // What the cache already has as new stays: the server's own answer, whole.
       if (!asked || asked.state.dataUpdatedAt < q.state.dataUpdatedAt) unanswered.add(q.queryHash);
