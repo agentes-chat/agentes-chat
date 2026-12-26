@@ -1,9 +1,9 @@
 import type { DocBlock } from "@agenteschat/live/document";
 import { type RefObject, useLayoutEffect, useMemo, useReducer, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { StyleSheet, TextInput, type TextInputInstance } from "react-native";
+import { StyleSheet, TextInput, type TextInputInstance, View } from "react-native";
 import type * as Y from "yjs";
-import { useTheme } from "@/ui";
+import { Text, useTheme } from "@/ui";
 import { os } from "@/ui/Text";
 import { CONTENT_MAX_SCALE } from "@/ui/type-scale";
 import { HandsKeysOn } from "../shared/KeepsKeys";
@@ -92,7 +92,7 @@ export function BlockField({
         ...runsSlice(runs, held.end, plain.length),
       ]
     : runs;
-  return (
+  const typed = (
     <HandsKeysOn key={round} input={input}>
       <TextInput
         ref={input}
@@ -143,14 +143,36 @@ export function BlockField({
         placeholderTextColor={c.faint}
         accessibilityLabel={t("mobile.live.doc.placeholder")}
         maxFontSizeMultiplier={CONTENT_MAX_SCALE}
-        style={[words.style, styles.field, words.rise ? { top: -words.rise } : null]}
+        style={[
+          words.style,
+          styles.field,
+          android ? [styles.over, { bottom: -words.line }] : words.rise ? { top: -words.rise } : null,
+        ]}
       >
         <Runs runs={shown} size={words.size} strong={words.strong} ground={words.ground} written />
       </TextInput>
     </HandsKeysOn>
   );
+  if (!android) return typed;
+  // As its words take one line more, Android's field scrolls within itself until the page has made room for it, and for
+  // a moment they are out of sight. With a line to spare it has no need to: an unseen copy says how tall they are.
+  return (
+    <View>
+      <Text
+        accessibilityElementsHidden
+        importantForAccessibility="no-hide-descendants"
+        maxFontSizeMultiplier={CONTENT_MAX_SCALE}
+        style={[words.style, styles.unseen]}
+      >
+        <Runs runs={shown} size={words.size} strong={words.strong} ground={words.ground} written />{" "}
+      </Text>
+      {typed}
+    </View>
+  );
 }
 
 const styles = StyleSheet.create({
   field: { padding: 0, margin: 0, textAlignVertical: "top" },
+  over: { position: "absolute", top: 0, left: 0, right: 0 },
+  unseen: { opacity: 0 },
 });
