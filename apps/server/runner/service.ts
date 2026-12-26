@@ -30,6 +30,8 @@ export const agentCategorySlice = (uid: number, kind: ScopeKind) => `${AGENT_SLI
 /** That slice as `/proc/<pid>/cgroup` names it, under the cgroup root. */
 export const categoryCgroup = (uid: number, kind: ScopeKind) =>
   `/agents.slice/${agentSlice(uid)}/${agentCategorySlice(uid, kind)}`;
+/** The cgroup a process is in, from its `/proc/<pid>/cgroup`. */
+export const cgroupIn = (text: string) => /^0::(\/.*)$/m.exec(text)?.[1];
 /** An app's scope there (`app-share.ts`), named after its id. */
 export const appScope = (app: string) => `agentes-app-${app}.scope`;
 /**

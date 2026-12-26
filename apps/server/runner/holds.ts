@@ -14,7 +14,7 @@ import type { AgentUser } from "./agent-users";
 import { RunnerError } from "./errors";
 import { readJson, writeJson } from "./json-file";
 import { bootId } from "./lock";
-import { agentSlice, categoryCgroup } from "./service";
+import { agentSlice, categoryCgroup, cgroupIn } from "./service";
 
 /**
  * `keep_running`'s holds (ADR 0176). Each is the computer's standard "don't go idle" lock, `systemd-inhibit
@@ -149,7 +149,7 @@ export function defaultSystem(proc = "/proc", cgroupRoot = "/sys/fs/cgroup"): Ho
     owner(pid) {
       const status = read(path.join(proc, String(pid), "status"));
       const uid = status && /^Uid:\s+(\d+)/m.exec(status)?.[1];
-      const cgroup = /^0::(\/.*)$/m.exec(read(path.join(proc, String(pid), "cgroup")) ?? "")?.[1];
+      const cgroup = cgroupIn(read(path.join(proc, String(pid), "cgroup")) ?? "");
       return uid && cgroup ? { uid: Number(uid), cgroup } : null;
     },
     populated: (cgroup) => /^populated 1$/m.test(read(path.join(cgroupRoot, cgroup, "cgroup.events")) ?? ""),

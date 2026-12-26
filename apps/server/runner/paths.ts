@@ -1,4 +1,4 @@
-import { constants, lstatSync, mkdirSync } from "node:fs";
+import { constants, lstatSync, mkdirSync, statSync } from "node:fs";
 import { lstat, mkdir, open, readdir, readlink, realpath, rename } from "node:fs/promises";
 import path from "node:path";
 import { isSecretRead } from "@agenteschat/adapters/command-policy";
@@ -14,6 +14,15 @@ import { mergeFolders } from "./merge-folders";
 export function runTmpEnv(dir: string, platform: NodeJS.Platform = process.platform): Record<string, string> {
   mkdirSync(dir, { recursive: true, mode: 0o700 });
   return platform === "win32" ? { TMPDIR: dir, TEMP: dir, TMP: dir } : { TMPDIR: dir };
+}
+
+/** The folder an agent's work starts in: `cwd` as it names it (`resolveForAgent`), or its own. */
+export async function folderForAgent(folder: string, grants: string[] | undefined, cwd: unknown): Promise<string> {
+  if (typeof cwd !== "string" || cwd.trim() === "") return folder;
+  const resolved = await resolveForAgent(folder, grants, cwd);
+  if (!resolved.exists) throw new RunnerError("not_found", `The folder ${cwd} doesn't exist`);
+  if (!statSync(resolved.abs).isDirectory()) throw new RunnerError("bad_request", `${cwd} is not a folder`);
+  return resolved.abs;
 }
 
 /** Agents see their computer's root as `/workspace`; on the machine it is the workspace folder. */
