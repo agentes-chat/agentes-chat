@@ -2832,6 +2832,35 @@ export function createMachineHub(deps: MachineHubDeps) {
     }, heartbeatMs);
   }
 
+  /**
+   * A computer whose internet the workspace's agents used only (ADR 0237) was removed for good: the borrowing computers
+   * on this replica hear that ended (one asleep or offline hears it in its next `welcome`), and the runs that waited for
+   * it go on. Every way of removing a computer publishes the `machine.revoke` that brings it here.
+   */
+  async function lenderRemoved(machineId: string) {
+    const [gone] = await db
+      .select({ orgId: machines.orgId })
+      .from(machines)
+      .where(
+        and(
+          eq(machines.id, machineId),
+          eq(machines.egressShare, true),
+          eq(machines.egressOnly, true),
+          isNotNull(machines.deletedAt),
+        ),
+      );
+    if (!gone) return;
+    const { tellBorrowersOnly } = await import("./egress-share");
+    // `hub.call` would wake one asleep for nothing.
+    const here: Pick<MachineCaller, "call"> = {
+      call: (id, request, options) =>
+        local.has(id) ? hub.call(id, request, options) : Promise.reject(new Error("not on this replica")),
+    };
+    await tellBorrowersOnly({ db, hub: here }, gone.orgId);
+    const { resumeRunsWaitingForMachine } = await import("./run-resume");
+    await resumeRunsWaitingForMachine(db, machineId, { pubsub });
+  }
+
   /** `close`: how it closed (the first caller's word stands); none known: 1005, as a close without a code reads. */
   async function closeConn(conn: MachineConnection, close?: MachineClose) {
     if (conn.closed) return;
@@ -2972,7 +3001,14 @@ export function createMachineHub(deps: MachineHubDeps) {
         return;
       }
       if (event.type !== "machine.revoke" || typeof event.machineId !== "string") return;
-      const conn = local.get(event.machineId);
+      const { machineId } = event;
+      queueMicrotask(
+        () =>
+          void lenderRemoved(machineId).catch((error) =>
+            deps.log?.warn("lent-only end failed", { machineId, error: String(error) }),
+          ),
+      );
+      const conn = local.get(machineId);
       if (!conn) return;
       // Outside the publisher's call stack (in-memory pub/sub delivers synchronously).
       queueMicrotask(() =>
