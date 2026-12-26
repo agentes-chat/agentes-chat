@@ -57,6 +57,7 @@ const TABLES: Record<string, typeof GOES | { stays: string; names?: "nothing" }>
   workspace_app_outside_calls: GOES,
   workspace_app_page_errors: GOES,
   workspace_app_places: GOES,
+  workspace_app_profile_accounts: GOES,
   workspace_app_posted_files: { stays: "whose file it is that stands in a channel", names: "nothing" },
   workspace_app_posts: { stays: "whose a message is, by the name the app had", names: "nothing" },
   workspace_app_read_days: GOES,

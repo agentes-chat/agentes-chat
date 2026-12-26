@@ -1,10 +1,10 @@
 /** A connected computer's runner with its Visits in a real Chrome, whose names all lead to `sites`. */
 import { afterEach } from "bun:test";
 import path from "node:path";
-import { APP_VISIT_CERTIFICATE_BYTES } from "@agenteschat/adapters/app-guards";
+import { APP_VISIT_CERTIFICATE_BYTES, APP_VISIT_MASKS_BYTES } from "@agenteschat/adapters/app-guards";
 import type { AgentScope, MachineRequest, RunnerAccess } from "@agenteschat/adapters/machine-protocol";
-import { sealSecret, visitCertificateAad, visitSecretAad } from "@agenteschat/adapters/secret-box";
-import type { VisitCertificate, VisitCertificateFile, VisitCommand } from "@agenteschat/adapters/visits";
+import { sealSecret, visitCertificateAad, visitMasksAad, visitSecretAad } from "@agenteschat/adapters/secret-box";
+import type { VisitCertificate, VisitCertificateFile, VisitCommand, VisitMasks } from "@agenteschat/adapters/visits";
 import { type MadeCertificate, packCertificate } from "../../../../packages/engine/test/certificate-files";
 import { BrowserManager, type OwnChrome } from "../../runner/browser";
 import { handleRequest } from "../../runner/handlers";
@@ -40,6 +40,20 @@ export async function sealShown(
   const its = JSON.stringify({ file, password, name } satisfies VisitCertificateFile);
   const aad = visitCertificateAad({ keyId, visit, hosts });
   return { hosts, keyId, box: await sealSecret(publicKey, its, aad, APP_VISIT_CERTIFICATE_BYTES) };
+}
+
+/** The same of what a Visit is to hide from its start. */
+export async function sealHidden(
+  ask: (request: unknown) => Promise<unknown>,
+  { visit, app }: { visit: string; app: string },
+  hides: string[],
+): Promise<VisitMasks> {
+  const { vaultKey } = (await ask({ op: "visit.key", visit, app, masks: true })) as {
+    vaultKey: { keyId: string; publicKey: string };
+  };
+  const { keyId, publicKey } = vaultKey;
+  const aad = visitMasksAad({ keyId, visit });
+  return { keyId, box: await sealSecret(publicKey, JSON.stringify(hides), aad, APP_VISIT_MASKS_BYTES) };
 }
 
 export function visitComputers(sites: ReturnType<typeof serveSites> | null) {
@@ -104,13 +118,15 @@ export function visitComputers(sites: ReturnType<typeof serveSites> | null) {
     };
     const ask = (request: unknown) =>
       handleRequest(context, request as MachineRequest, { signal: new AbortController().signal, output: () => {} });
-    const open = async (on = ["shop.example.com"], app = APP, key?: string, shown?: Shown) => {
+    const open = async (on = ["shop.example.com"], app = APP, key?: string, shown?: Shown, hides?: string[]) => {
       const visit = visitId();
       const certificate = shown && (await sealShown(ask, { visit, app }, shown));
+      const masks = hides && (await sealHidden(ask, { visit, app }, hides));
       const asked = {
         ...{ op: "visit.open", visit, app, sites: on },
         ...(key === undefined ? {} : { key }),
         ...(certificate ? { certificate } : {}),
+        ...(masks ? { masks } : {}),
       };
       const opened = (await ask(asked)) as { opened?: true; busy?: true; why?: string };
       const run = (command: VisitCommand) => ask({ op: "visit.do", visit, command });

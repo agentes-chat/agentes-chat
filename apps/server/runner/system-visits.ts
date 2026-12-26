@@ -131,10 +131,14 @@ export class SystemVisits implements VisitsHere {
     this.live.set(id, held);
     try {
       for (let going = this.leaving.get(app); going; going = this.leaving.get(app)) await going.catch(() => {});
-      const { visit, sites, key, certificate } = asked;
+      const { visit, sites, key, certificate, masks } = asked;
       if (certificate !== undefined) await this.opts.certificateTools?.();
       this.opened.add(app);
-      const its = { visit, app, sites, key, ...(certificate === undefined ? {} : { certificate }) };
+      const its = {
+        ...{ visit, app, sites, key },
+        ...(certificate === undefined ? {} : { certificate }),
+        ...(masks === undefined ? {} : { masks }),
+      };
       const answer = (await this.ask(app, "visit.open", its)) as VisitOpened;
       held.isUp = "opened" in answer;
       if (held.isUp) held.lastUsed = this.now();
@@ -216,7 +220,7 @@ export class SystemVisits implements VisitsHere {
     }
   }
 
-  /** Sealed to it goes past root unread, before its Visit is open too: then `app` says whose worker makes it. */
+  /** What is sealed to it goes past root unread, before its Visit is open too: then `app` says whose worker makes it. */
   async keyFor(asked: { visit: unknown; app?: unknown }): Promise<MachineReplies["visit.key"]> {
     if (asked.app !== undefined) {
       const { visit, app } = visitIds({ ...asked });

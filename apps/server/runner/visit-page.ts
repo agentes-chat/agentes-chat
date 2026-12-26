@@ -83,6 +83,8 @@ export interface VisitPageOptions {
   elementMs?: number;
   /** Its Chrome shows a certificate to some addresses: any other that asks for one never loads. */
   showsCertificate?: boolean;
+  /** What it hides from its first page on, as it hides what is typed in it. */
+  hides?: readonly string[];
 }
 
 /** The Visit's browser is gone, or was closed under the command. */
@@ -190,7 +192,7 @@ export class VisitPage {
   private readonly lookedUp = new Map<string, { at: number; isPublic: boolean }>();
   private pointer: Point | undefined;
   private readonly random = randomSource();
-  private readonly secrets = new TypedSecrets();
+  private readonly secrets: TypedSecrets;
   private readonly numbers = new SpotNumbers();
   /** The verification an agent was told of last: it is answered once. */
   private captcha: CaptchaObservation | null = null;
@@ -208,6 +210,7 @@ export class VisitPage {
     private readonly opts: VisitPageOptions,
   ) {
     this.closed.catch(() => {});
+    this.secrets = new TypedSecrets(opts.hides);
     this.downloads = new Downloads({
       folder: opts.files.folder,
       cancel: (guid) => this.tell("Browser.cancelDownload", { guid }),

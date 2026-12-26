@@ -9,6 +9,7 @@ import {
   APP_VISIT_CERTIFICATE_BYTES,
   APP_VISIT_CERTIFICATE_IDLE_MS,
   APP_VISIT_IDLE_MS,
+  APP_VISIT_MASKS_BYTES,
   APP_VISIT_MS,
   APP_VISIT_SECRET_LEAST,
   APP_VISIT_WAIT_MS,
@@ -24,11 +25,12 @@ import {
   type VisitCertificate,
   type VisitCommand,
   type VisitHolder,
+  type VisitMasks,
   type VisitRefusal,
   type VisitTarget,
   type VisitValue,
 } from "@agenteschat/adapters";
-import { sealSecret, visitCertificateAad, visitSecretAad } from "@agenteschat/adapters/secret-box";
+import { sealSecret, visitCertificateAad, visitMasksAad, visitSecretAad } from "@agenteschat/adapters/secret-box";
 import {
   and,
   type Database,
@@ -66,6 +68,7 @@ import { type AgentPages, createAgentPages } from "./by-agent";
 import { packedFor, shownTo, showsCertificate } from "./certificates";
 import { ComputerAway, type NoBrowserWhy, whyNothing } from "./computer";
 import { lendFile, mostFor, takeFile, type VisitMake } from "./files";
+import { hiddenIn, noteTyped } from "./masks";
 import { createProfileRemovals, oweRemoval, profileDigest } from "./profiles";
 import {
   browsers,
@@ -86,7 +89,7 @@ export interface AppVisitsDeps extends Pick<AppFileDeps, "blobs" | "appDatabases
   db: Database;
   machines: Pick<MachineCaller, "call">;
   /** Null, or left out: this server keeps no App accounts, and types nothing of one. */
-  accounts?: Pick<AppAccounts, "toType" | "toShow" | "noteUse"> | null;
+  accounts?: Pick<AppAccounts, "toType" | "toShow" | "toOpenWith" | "toHide" | "noteUse"> | null;
   /** Tells whoever looks at a channel of the card posted there, and the workers of what is in the outbox. */
   pubsub?: PubSub;
   wake?: () => void;
@@ -329,6 +332,19 @@ export function createAppVisits({
     return { hosts, keyId, box: await sealSecret(publicKey, json, aad, APP_VISIT_CERTIFICATE_BYTES) };
   }
 
+  /** What it hides from its start, sealed the same way. */
+  async function masksFor(app: AppRef, visit: string, machineId: string, hides: string[]): Promise<VisitMasks> {
+    const { vaultKey } = await hub.call(machineId, { op: "visit.key", visit, app: app.id, masks: true });
+    const { keyId, publicKey } = vaultKey;
+    const box = await sealSecret(
+      publicKey,
+      JSON.stringify(hides),
+      visitMasksAad({ keyId, visit }),
+      APP_VISIT_MASKS_BYTES,
+    );
+    return { keyId, box };
+  }
+
   /** The row of an open Visit this try holds, with the command it is about to do counted. */
   async function takeUp(app: AppRef, { step }: VisitAsking, id: string, more = 1): Promise<VisitRow> {
     const [row] = await db
@@ -559,6 +575,8 @@ export function createAppVisits({
       const place = await placeFor(app, asking, need);
       const shown =
         account === undefined ? null : await certificateFor(app, asking, place, { need, account, key, person });
+      const its = account === undefined ? null : { account, key, person };
+      const typed = its && accounts ? await accounts.toOpenWith(app, asking, its) : null;
       const { sites } = place;
       const machineId = place.machine.id;
       const until = Math.min(now().getTime() + APP_VISIT_WAIT_MS, asking.endsAt - HEARD_MS);
@@ -584,6 +602,17 @@ export function createAppVisits({
           sites,
           ...(profile ? { key: profile } : {}),
         };
+        // Anew each time: another may have been signed in on that profile while this one waited for it.
+        const hides = await hiddenIn({ db, accounts, log }, app, asking, { visit: id, typed, profile })
+          .then((hides) => {
+            const why = hides.length > 0 ? whyNoApps(place.machine, { toHide: true }) : null;
+            if (why) throw noBrowser(why);
+            return hides;
+          })
+          .catch(async (error: unknown) => {
+            await drop();
+            throw error;
+          });
         const ask = async () => {
           if (!isClear) {
             // Asked all the same whether it is there: one that is away isn't waited for.
@@ -591,7 +620,8 @@ export function createAppVisits({
             return { busy: true as const, why: undefined };
           }
           const certificate = shown && (await sealedFor(app, { visit: id, machineId, ...shown }));
-          return hub.call(machineId, { ...asked, ...(certificate ? { certificate } : {}) });
+          const masks = hides.length > 0 ? await masksFor(app, id, machineId, hides) : null;
+          return hub.call(machineId, { ...asked, ...(certificate && { certificate }), ...(masks && { masks }) });
         };
         const answer = await ask().catch(async (error: unknown) => {
           const isRefused = shown && error instanceof MachineRequestError && error.code === "unsupported";
@@ -621,6 +651,8 @@ export function createAppVisits({
         const set = { openedAt: at, usedAt: at };
         const it = and(eq(visits.id, id), isOpen);
         if ((await tx.update(visits).set(set).where(it).returning({ id: visits.id })).length === 0) return false;
+        // Before its code has it, and so before anything is typed there.
+        if (profile && typed) await noteTyped(tx, app, profile, typed);
         // A test's leaves no mark on the app's own.
         const its = and(eq(browsers.appId, app.id), eq(browsers.need, need));
         await tx.update(browsers).set({ openedAt: at }).where(its);

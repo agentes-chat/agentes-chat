@@ -16,7 +16,7 @@ import { appsWithLeft, SystemVisits } from "../../runner/system-visits";
 import { CertificateStores } from "../../runner/visit-certificates";
 import { runAppWorker } from "../../runner/worker";
 import { errorCode, removeDirs, tempDir, waitFor } from "./helpers";
-import { type Shown, sealShown } from "./visit-computer";
+import { type Shown, sealHidden, sealShown } from "./visit-computer";
 import { serveFiles } from "./visit-server";
 import { CHROME, canShowCertificates, canVisit, html, serveCertificateSites, serveSites } from "./visit-sites";
 
@@ -43,6 +43,7 @@ const sites = canVisit
       {
         "/sign-in": () => new Response("<p>in</p>", { headers: { "set-cookie": "session=yes; Secure; Path=/" } }),
         "/who": (request) => html(`<p>${request.headers.get("cookie") ?? "nobody"}</p><input id="pass">`),
+        "/says": (request) => html(`<p>you said ${new URL(request.url).search.slice(1)}</p>`),
         "/files": () =>
           html(`<a href="/invoice">Invoice</a><input id="file" type="file"><p id="has"></p>
           <script>file.onchange = async () => { has.textContent = file.files[0].name + ": " + (await file.files[0].text()); }</script>`),
@@ -210,12 +211,14 @@ function computer({
   } as unknown as HandlerContext;
   const ask = (request: unknown) =>
     handleRequest(context, request as MachineRequest, { signal: new AbortController().signal, output: () => {} });
-  const open = async (app = APP, key?: string, shown?: Shown) => {
+  const open = async (app = APP, key?: string, shown?: Shown, hides?: string[]) => {
     const visit = crypto.randomUUID();
     const certificate = shown && (await sealShown(ask, { visit, app }, shown));
+    const masks = hides && (await sealHidden(ask, { visit, app }, hides));
     const asked = {
       ...{ op: "visit.open", visit, app, sites: ["shop.example.com", "*.example.org"], ...(key ? { key } : {}) },
       ...(certificate ? { certificate } : {}),
+      ...(masks ? { masks } : {}),
     };
     const opened = (await ask(asked)) as { opened?: true; busy?: true; why?: string };
     const run = (command: VisitCommand) => ask({ op: "visit.do", visit, command });
@@ -278,8 +281,13 @@ describe.skipIf(!canVisit)("Visits where each app is a user of its own", () => {
     expect(await run({ verb: "attr", target: "#pass", name: "value" })).toMatchObject({
       refused: { code: "field_masked" },
     });
+    // So does what a later Visit hides from its start, though nothing is typed there.
+    const later = await open(APP, undefined, undefined, ["correct-horse"]);
+    await later.run({ verb: "goto", url: `${SHOP}/says?correct-horse` });
+    expect(await later.run({ verb: "text", target: "p" })).toEqual({ value: "you said •••" });
     expect(seen.join("")).toContain(keyId);
-    expect(seen.join("")).not.toContain("correct-horse");
+    expect(seen.join("")).toContain('"masks"');
+    expect(seen.join("").replaceAll("/says?correct-horse", "")).not.toContain("correct-horse");
   });
 
   test("whoever has the page instead of the code does it in the app's worker too", async () => {

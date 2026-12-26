@@ -90,6 +90,17 @@
   the line ends the work with `visit_expired`. A Step's failure is handed over after its last try, and only with a page
   open; the Step fails still, and the error that the body catches carries the work and the page. A failure it doesn't catch
   stops that work and Halts the execution.
+  Masked on later Visits (§8), on protocol 133 (`VISIT_MASKS_PROTOCOL`): `visits/masks.ts` (which accounts, and what is
+  refused; table `workspace_app_profile_accounts`, names alone), `toOpenWith` and `toHide` of `accounts/service.ts`, and
+  `masks` of `visit.open`, one list sealed to a one-use key of that Visit, which the runner opens before its Chrome starts
+  and keeps in memory (`visit-secrets.ts`). An older runner opens the Visits that have nothing to mask, and the others are
+  refused with `old_runner`. What was chosen as it was written: an account is noted for its profile as a browser opens
+  with it, before anything can be typed, and goes from there as the profile does. `open` with an account that isn't
+  connected, or needs reconnecting, is refused there and then, as one with a certificate is. A field that the app declares
+  as plain is no secret and is masked only where it is typed, for its code reads it anyway. At most 50 accounts and 192
+  KiB (ADR 0413): a profile that was opened with more is refused, and of the execution's the ones opened last count. A
+  picture shows dots over a masked value wherever it stands as it was typed, for an agent as for whoever watches; the
+  person who has control sees the page as those do.
   A certificate (§9), on protocol 132 (`VISIT_CERTIFICATES_PROTOCOL`). On the computer `visit-certificates.ts`: the store in
   memory (`/dev/shm`) made with `pk12util` and `certutil`, the rules in the profile's settings file, and the sweep of what a
   runner that died left; root installs the package those come in (`libnss3-tools`) as the first certificate comes
@@ -280,6 +291,16 @@ watches. This ADR says what a Visit is, and what the runner gains for it.
 - It takes a selector and any kind of field, not only a password field.
 - The value is masked in every answer for the Visit's whole life, and a read of that field is refused with
   `field_masked`.
+- **A secret stays masked on later Visits too.** A site may show on one Visit the password that was typed on another. So
+  a Visit masks from its first page on, whether or not it types them, the secrets of: the account it is opened with,
+  each account that its browser profile was opened with before, and those that the other Visits of its execution were
+  opened with. No other account of the app: a collection may hold thousands. They are masked by the values they have
+  now. A value that was replaced is kept nowhere, so a page that still shows the old one shows it.
+- **Where such a value can't be opened any more**, for its account was disconnected or taken back, or its Vault item is
+  no longer the app's, the Visit is refused with `needs_reconnect` and the `reason` `profile`. It never opens unmasked:
+  a page there may still be signed in with what was taken away. The account connected again, or the profile deleted
+  (`deleteProfile`), it opens. An account that another Visit of the execution was opened with, in another browser, is
+  left out where it can't be opened, and the server's log says so: that value was never typed in this one.
 - A value shorter than four characters is refused: masking finds the exact text only, and leaves so short a text
   alone.
 

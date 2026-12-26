@@ -145,6 +145,41 @@ export const workspaceAppVisits = pgTable(
 );
 
 /**
+ * The accounts that an app opened a browser profile with, by their names alone (ADR 0411 §8): a page there may show what was
+ * typed long before, so each later Visit on it hides their secrets too. Gone with the profile.
+ */
+export const workspaceAppProfileAccounts = pgTable(
+  "workspace_app_profile_accounts",
+  {
+    orgId: uuid().notNull(),
+    appId: uuid().notNull(),
+    /** The profile, by the digest its computer knows it by. */
+    profile: text().notNull(),
+    account: text().notNull(),
+    /** Which of a collection, by the app's own key. Empty: there is one. */
+    accountKey: text().notNull().default(""),
+    /** Whose own it is. Null: the workspace shares it. */
+    personUserId: text(),
+  },
+  (t) => [
+    unique("workspace_app_profile_accounts_same")
+      .on(t.appId, t.profile, t.account, t.accountKey, t.personUserId)
+      .nullsNotDistinct(),
+    foreignKey({
+      name: "workspace_app_profile_accounts_org_fk",
+      columns: [t.orgId],
+      foreignColumns: [organizations.id],
+    }).onDelete("cascade"),
+    foreignKey({
+      name: "workspace_app_profile_accounts_app_fk",
+      columns: [t.appId],
+      foreignColumns: [workspaceApps.id],
+    }).onDelete("cascade"),
+    index("workspace_app_profile_accounts_org").on(t.orgId),
+  ],
+);
+
+/**
  * The person a Need of an app stands for here: whoever manages the workspace's apps chose them. A Visit is handed to them
  * (ADR 0411 §10), and the app learns nothing of who they are.
  */

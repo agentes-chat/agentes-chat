@@ -4,7 +4,7 @@ import path from "node:path";
 import { readPageLook } from "@agenteschat/adapters/page-look";
 import type { VisitCommand, VisitProfile, VisitSeen } from "@agenteschat/adapters/visits";
 import { errorCode, tempDir, waitFor } from "./helpers";
-import { APP, visitComputers, visitId } from "./visit-computer";
+import { APP, sealHidden, visitComputers, visitId } from "./visit-computer";
 import { canVisit, html, serveSites } from "./visit-sites";
 
 setDefaultTimeout(60_000);
@@ -51,6 +51,12 @@ const sites = canVisit
             ["set-cookie", "kept=yes; Max-Age=86400; Secure"],
             ["set-cookie", "session=yes; Secure; HttpOnly; Path=/"],
           ],
+        }),
+      // A site that keeps the password it was given, and says it whenever one is back.
+      "/join": () => html(`<form action="/joined"><input id="pass" name="pass" type="password"></form>`),
+      "/joined": (request) =>
+        html("<p>joined</p>", {
+          "set-cookie": `pass=${new URL(request.url).searchParams.get("pass")}; Max-Age=86400; Secure; Path=/`,
         }),
       "/who": (request) => html(`<p>${request.headers.get("cookie") ?? "nobody"}</p>`),
       // A page that says back all it is told, each its own way.
@@ -717,6 +723,41 @@ describe.skipIf(!canVisit)("a password the platform types", () => {
     };
     expect(await errorCode(() => run({ ...command, keyId: vaultKey.keyId } as VisitCommand))).toBe("bad_request");
     expect(await errorCode(() => ask({ op: "visit.key", visit: visitId() }))).toBe("not_found");
+  });
+
+  test("a later Visit on that profile hides it from its first page on, though nothing is typed there", async () => {
+    const { ask, open, typeSecret } = computer();
+    const before = await open(shop, APP, client(1));
+    await before.run({ verb: "goto", url: `${HOME}/join` });
+    await typeSecret(before.visit, "#pass", "correct-horse");
+    await before.run({ verb: "press", key: "Enter" });
+    expect(await before.run({ verb: "text", target: "p" })).toEqual({ value: "joined" });
+    await before.close();
+
+    const { visit, run } = await open(shop, APP, client(1), undefined, ["another-one", "correct-horse"]);
+    await run({ verb: "goto", url: `${HOME}/who` });
+    expect(await run({ verb: "text", target: "p" })).toEqual({ value: "pass=•••" });
+    expect(await run({ verb: "html", target: "body" })).toEqual({ value: "<body><p>pass=•••</p></body>" });
+    const look = (await ask({ op: "visit.look", visit, words: true })) as { look: { words: string } };
+    expect(look.look.words).toContain("pass=•••");
+    await run({ verb: "goto", url: `${HOME}/orders?name=correct-horse` });
+    await ask({ op: "visit.hold", visit, by: "agent" });
+    expect(await ask({ op: "visit.drive", visit, drive: { does: "see" } })).toMatchObject({
+      screen: { url: `${HOME}/orders?name=•••`, text: expect.stringContaining('{"name":"•••"}') },
+    });
+  });
+
+  test("what a Visit hides opens for that Visit alone, and none opens in its place", async () => {
+    const { ask, open, visits } = computer();
+    const [visit, other] = [visitId(), visitId()];
+    const asked = { op: "visit.open", app: APP, sites: shop };
+    const masks = await sealHidden(ask, { visit: other, app: APP }, ["correct-horse"]);
+    expect(await errorCode(() => ask({ ...asked, visit, masks }))).toBe("bad_request");
+    const empty = await sealHidden(ask, { visit, app: APP }, []);
+    for (const masks of [empty, ["correct-horse"], null])
+      expect(await errorCode(() => ask({ ...asked, visit, masks }))).toBe("bad_request");
+    expect(visits.count()).toBe(0);
+    expect((await open(shop, APP, undefined, undefined, ["correct-horse"])).opened).toBe(true);
   });
 
   test("a profile that is kept has nothing of it", async () => {

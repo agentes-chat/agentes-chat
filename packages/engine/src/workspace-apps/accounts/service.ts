@@ -95,6 +95,12 @@ export interface AccountsAsking {
   /** Every account its code got in the call, by id: its Stand-ins go nowhere once the call may not use it any more. */
   handed: Map<string, Handed>;
 }
+/** One account that is connected, whoever asks. `key` is empty where there is one, `person` null where the workspace shares it. */
+export interface WhichAccount {
+  account: string;
+  key: string;
+  person: string | null;
+}
 export type Handed = Pick<OpenAccount, "name" | "standIns"> & { isOwn: boolean };
 /** One for each call, and the same for all it asks and for what it says in the end. */
 export const accountsAsked = (
@@ -105,6 +111,10 @@ export const accountsAsked = (
   const present = presentIn(caller);
   return { accounts, caller, people: new Set(present ? [present] : []), trying, given: new Map(), handed: new Map() };
 };
+
+/** Whether it has a secret in words, which the platform may type into a page. */
+export const holdsSecret = ({ fields }: Pick<DeclaredAccount, "fields">) =>
+  Object.values(fields).some(({ field }) => field === "secret");
 
 /** The rows of each account together, which there may be thousands of. */
 export function byAccount<R extends { account: { id: string } }>(rows: readonly R[]): R[][] {
@@ -476,6 +486,63 @@ export function createAppAccounts({
     return { id: account.id, kept: certificate.kept, hosts };
   }
 
+  /**
+   * The account a browser is opened with, where it has a secret that the platform could type there (ADR 0411 §8), or the
+   * refusal its state is. Null: it has none.
+   */
+  async function toOpenWith(
+    app: AppRef,
+    asking: AccountsAsking,
+    { account: name, person, key }: { account: string; person?: string; key?: string },
+  ): Promise<WhichAccount | null> {
+    const declared = asking.accounts[name];
+    if (!declared || !holdsSecret(declared)) return null;
+    const { key: which, own } = await usable(app, asking, name, person, key);
+    return { account: name, key: which, person: own?.person ?? null };
+  }
+
+  /**
+   * The secrets that these accounts have by now, in the same order, for the platform to hide on a page (ADR 0411 §8): whoever
+   * is behind the call, and whether or not it could use them. Null: it isn't connected any more, a Vault item isn't the
+   * app's any more, or its value doesn't open here.
+   */
+  async function toHide(app: AppRef, asking: AccountsAsking, which: readonly WhichAccount[]) {
+    if (which.length === 0) return [];
+    const isOne = ({ account, key, person }: WhichAccount) =>
+      and(
+        eq(workspaceAppAccounts.account, account),
+        eq(workspaceAppAccounts.key, key),
+        person === null ? isNull(workspaceAppAccounts.personUserId) : eq(workspaceAppAccounts.personUserId, person),
+      );
+    const rows = await db
+      .select({
+        account: workspaceAppAccounts,
+        field: workspaceAppAccountFields,
+        item: vaultItems,
+        lost: pointerBreakSql(),
+      })
+      .from(workspaceAppAccounts)
+      .innerJoin(workspaceAppAccountFields, eq(workspaceAppAccountFields.accountId, workspaceAppAccounts.id))
+      .leftJoin(vaultItems, eq(vaultItems.id, workspaceAppAccountFields.vaultItemId))
+      .where(and(eq(workspaceAppAccounts.appId, appItself(app).id), or(...which.map(isOne))));
+    return Promise.all(
+      which.map(async ({ account: name, key, person }): Promise<string[] | null> => {
+        const its = rows.filter(
+          ({ account: one }) => one.account === name && one.key === key && one.personUserId === person,
+        );
+        if (its.length === 0) return null;
+        // A field that no Version declares any more may have been typed as a secret.
+        const plain = ({ field, vaultPart }: FieldRow) =>
+          vaultPart === "username" || asking.accounts[name]?.fields[field]?.field === "plain";
+        const secrets = its.filter(({ field }) => field.certificate === null && !plain(field));
+        const values = await Promise.all(
+          secrets.map(({ field, item, lost }) => (lost ? null : readValue(keyWrappers, field, item))),
+        );
+        return values.includes(null) ? null : values.filter((value) => value !== null);
+      }),
+    );
+  }
+
   /** The account, or the refusal its state is. `key`: which of a collection. */
   async function usable(
     app: AppRef,
@@ -592,6 +659,8 @@ export function createAppAccounts({
     get,
     toType,
     toShow,
+    toOpenWith,
+    toHide,
     signs,
     needsReconnect,
     connected,

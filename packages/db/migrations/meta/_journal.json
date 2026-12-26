@@ -3571,6 +3571,13 @@
       "when": 1798273383232,
       "tag": "0550_workspace_app_audit_index",
       "breakpoints": true
+    },
+    {
+      "idx": 551,
+      "version": "7",
+      "when": 1798315982700,
+      "tag": "0551_workspace_app_profile_accounts",
+      "breakpoints": true
     }
   ]
 }

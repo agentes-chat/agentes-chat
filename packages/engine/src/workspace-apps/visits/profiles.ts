@@ -9,7 +9,12 @@ import { MachineDroppedError, MachineOfflineError, machineOnline } from "../../m
 import type { AppRef } from "../database";
 import { browsers, visits } from "./state";
 
-const { machines, workspaceApps, workspaceAppBrowserRemovals: removals } = schema;
+const {
+  machines,
+  workspaceApps,
+  workspaceAppBrowserRemovals: removals,
+  workspaceAppProfileAccounts: profileAccounts,
+} = schema;
 
 /** What a computer is told in place of the key, which is often a client's name or number. */
 export const profileDigest = ({ id }: Pick<AppRef, "id">, key: string) =>
@@ -32,6 +37,9 @@ export async function oweRemoval(tx: Executor, { id: appId, orgId }: AppRef, mac
     .insert(removals)
     .values([...new Set(machineIds)].map((machineId) => ({ orgId, appId, machineId, profile: profile ?? null })))
     .onConflictDoNothing();
+  // What was typed there goes with it. Nothing opens there before it did (`isClear`).
+  const which = profile ? eq(profileAccounts.profile, profile) : undefined;
+  await tx.delete(profileAccounts).where(and(eq(profileAccounts.appId, appId), which));
 }
 /**
  * The computers that an app has browsers on, for all it keeps there to go: it is deleted, or it is a test that ended, whose
