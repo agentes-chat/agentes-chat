@@ -17,6 +17,7 @@ import {
   planAskOf,
 } from "../src/lib/approval-kind";
 import { approvalOriginShort } from "../src/lib/approval-origin";
+import { approvalText } from "../src/lib/approval-review";
 import {
   actionName,
   aheadEndLine,
@@ -471,10 +472,11 @@ describe("an approval's title", () => {
       approvalValues({ ...post, params: { ...post.params, ...params } }, { long: true, files: "Arquivos" });
     expect(labels(reel).map(([label]) => label)).toEqual(["Arquivos", "Caption"]);
     expect(labels({ media_type: "STORIES" }).at(-1)).toEqual(["Media type", "STORIES"]);
-    // One asked before its files were named.
-    const old = { ...post, detail: post.detail.split("\n").slice(1).join("\n") };
-    expect(approvalTitle(en, old)).toBe("Post to Instagram");
-    expect(approvalValues(old, { long: true }).map(([label]) => label)).toEqual(["Caption", "Video url", "Cover url"]);
+    // From a server that takes no files by their id, it is a tool's call like any other.
+    const plain = { ...post, detail: post.detail.split("\n").slice(1).join("\n") };
+    expect(approvalTitle(en, plain)).not.toBe("Post to Instagram");
+    expect(approvalValues({ ...plain, params: { ...plain.params, ...reel } }, { long: true })).toHaveLength(7);
+    expect([approvalText(plain), approvalText(post)?.text]).toEqual([null, "Open\nlate"]);
   });
 
   test("a Google Drive replace names both files, each by itself where only one could be read", () => {

@@ -757,6 +757,7 @@ export function buildEngine(o: EngineOptions) {
         hooks: hookConfig(config),
         connectors: connectorDeps,
         ai: { gateway, machines: machineHub },
+        askedMeansApproved: config.ASKED_MEANS_APPROVED,
       }),
       createWikiToolSource({ pubsub: adapters.pubsub, search: context }),
       createContextToolSource(context),

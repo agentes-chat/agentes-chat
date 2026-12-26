@@ -2566,7 +2566,7 @@ export function createToolGateway(deps: {
           : null;
       if (mergeAlone) approves = false;
       // Set once, it goes out once: again by its id is a person's to say, whatever a direct call of it would need.
-      if (spentWhy !== null && !never) {
+      if (deps.askedMeansApproved && spentWhy !== null && !never) {
         approves = true;
         why ||= onCard(spentWhy);
       }
@@ -2585,8 +2585,9 @@ export function createToolGateway(deps: {
               }),
               async (set) => {
                 if (level === "never") return true;
+                if (!deps.askedMeansApproved) return false;
                 if (!ruled.posts) return !approves;
-                if (!deps.askedMeansApproved || !decides || spentWhy !== null) return false;
+                if (!decides || spentWhy !== null) return false;
                 // Judged whole when it was set: whose files they are may have changed since.
                 if (set.unaskedFor === "order")
                   return (await ruled.ownFiles?.(call.input, set.requestedByUserId ?? "")) !== false;

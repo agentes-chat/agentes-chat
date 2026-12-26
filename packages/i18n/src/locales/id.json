@@ -4068,7 +4068,8 @@
     },
     "risky": {
       "title": "Hanya yang berisiko",
-      "text": "Bertanya sebelum mengirim, membayar, atau menghapus permanen. Postingan yang kamu minta terbit tanpa ditanya lagi.",
+      "text": "Bertanya sebelum mengirim, membayar, atau menghapus permanen.",
+      "textAsked": "Bertanya sebelum mengirim, membayar, atau menghapus permanen. Postingan yang kamu minta terbit tanpa ditanya lagi.",
       "when": "Hanya yang berisiko"
     },
     "never": {

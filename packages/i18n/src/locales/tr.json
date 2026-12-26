@@ -4210,7 +4210,8 @@
     },
     "risky": {
       "title": "Yalnızca riskli olanlar",
-      "text": "Göndermeden, ödemeden veya kalıcı olarak silmeden önce sorar. İstediğin gönderiler yeniden sorulmadan yayınlanır.",
+      "text": "Göndermeden, ödemeden veya kalıcı olarak silmeden önce sorar.",
+      "textAsked": "Göndermeden, ödemeden veya kalıcı olarak silmeden önce sorar. İstediğin gönderiler yeniden sorulmadan yayınlanır.",
       "when": "Yalnızca riskli olanlar"
     },
     "never": {

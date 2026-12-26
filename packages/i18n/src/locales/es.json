@@ -4378,7 +4378,8 @@
     },
     "risky": {
       "title": "Solo lo arriesgado",
-      "text": "Pregunta antes de enviar, pagar o borrar para siempre. Las publicaciones que pediste salen sin volver a preguntar.",
+      "text": "Pregunta antes de enviar, pagar o borrar para siempre.",
+      "textAsked": "Pregunta antes de enviar, pagar o borrar para siempre. Las publicaciones que pediste salen sin volver a preguntar.",
       "when": "Solo lo arriesgado"
     },
     "never": {

@@ -4232,7 +4232,8 @@
     },
     "risky": {
       "title": "Alleen wat riskant is",
-      "text": "Vraagt voor verzenden, betalen of definitief verwijderen. Posts waar je om vroeg gaan eruit zonder het opnieuw te vragen.",
+      "text": "Vraagt voor verzenden, betalen of definitief verwijderen.",
+      "textAsked": "Vraagt voor verzenden, betalen of definitief verwijderen. Posts waar je om vroeg gaan eruit zonder het opnieuw te vragen.",
       "when": "Alleen wat riskant is"
     },
     "never": {

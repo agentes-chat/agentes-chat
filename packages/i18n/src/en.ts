@@ -4876,7 +4876,9 @@ export const en = {
     },
     risky: {
       title: "Only what is risky",
-      text: "Asks before sending, paying or deleting for good. Posts you asked for go out without asking again.",
+      text: "Asks before sending, paying or deleting for good.",
+      /** With `askedMeansApproved` on (`approvalsLevelText`). */
+      textAsked: "Asks before sending, paying or deleting for good. Posts you asked for go out without asking again.",
       when: "Only what is risky",
     },
     never: {

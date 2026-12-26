@@ -4234,7 +4234,8 @@
     },
     "risky": {
       "title": "Nur Riskantes",
-      "text": "Fragt vor dem Senden, Bezahlen oder endgültigen Löschen. Beiträge, um die du gebeten hast, gehen ohne erneute Nachfrage raus.",
+      "text": "Fragt vor dem Senden, Bezahlen oder endgültigen Löschen.",
+      "textAsked": "Fragt vor dem Senden, Bezahlen oder endgültigen Löschen. Beiträge, um die du gebeten hast, gehen ohne erneute Nachfrage raus.",
       "when": "Nur Riskantes"
     },
     "never": {

@@ -4603,7 +4603,8 @@ export const ptBR = {
     },
     risky: {
       title: "Só o arriscado",
-      text: "Pergunta antes de enviar, pagar ou apagar de vez. Posts que você pediu saem sem perguntar de novo.",
+      text: "Pergunta antes de enviar, pagar ou apagar de vez.",
+      textAsked: "Pergunta antes de enviar, pagar ou apagar de vez. Posts que você pediu saem sem perguntar de novo.",
       when: "Só o arriscado",
     },
     never: {

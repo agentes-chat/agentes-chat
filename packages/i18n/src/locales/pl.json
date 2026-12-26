@@ -4545,7 +4545,8 @@
     },
     "risky": {
       "title": "Tylko to, co ryzykowne",
-      "text": "Pyta przed wysłaniem, płatnością lub trwałym usunięciem. Posty, o które prosisz, publikuje bez ponownego pytania.",
+      "text": "Pyta przed wysłaniem, płatnością lub trwałym usunięciem.",
+      "textAsked": "Pyta przed wysłaniem, płatnością lub trwałym usunięciem. Posty, o które prosisz, publikuje bez ponownego pytania.",
       "when": "Tylko to, co ryzykowne"
     },
     "never": {

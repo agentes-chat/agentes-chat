@@ -88,16 +88,19 @@ If they asked for it, it gets done. A card opens only for what they didn't say.
 9. **An agent never lets a routine prepare posts by itself** (`own_actions`): that is a standing yes to any text and any
    file, and the judge gives none. A person gives it, on the first run's card or the routine's page. Then its files must
    still be that person's or the agent's; its text is what they let it write.
-10. **A saved "always approve" covers the action, never anyone's files.** A rule, on or off this switch, covers a call
-   with files only when each is the agent's or of who the run works for; else it asks, with nothing to keep for good.
-11. `ASKED_MEANS_APPROVED` (on by default) brings the cards back when off. Files by id stay: they use no judgment.
+10. **A saved "always approve" covers the action, never anyone's files.** A rule covers a call with files only when each is the agent's or of who the run works for; else it asks, with nothing to keep for good.
+11. **All of it waits for `ASKED_MEANS_APPROVED`, off by default**, so an upgrade changes nobody's cards. Off, a post's
+   steps are tools like any other: they ask as they did, now and for later, a file's id is a plain text in them, a saved
+   yes covers them, a routine keeps the actions it was given, and what agents read of all this is what they read before.
+   The apps learn it from `GET /api/app/auth-config` (`askedMeansApproved`), and say that posts asked for go out without
+   asking only where they do (`approvalsLevelText`).
 
 The judge lifts one card, once. It can't lift a refusal, change a level or keep a rule. Each call that went without its
 card is in the audit log with who asked and how sure the judge was.
 
 ## What counts as typed
 
-One rule, `wordsOf` in `message-origin.ts`, for every message under a person's name:
+One rule, `wordsOf` in `message-origin.ts`, for every message under a person's name in a request:
 
 | Message | Their words |
 | --- | --- |

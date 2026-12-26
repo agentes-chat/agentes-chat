@@ -803,8 +803,15 @@ const summaryOf = async (ctx: ToolContext, r: RoutineView) => {
  * A routine is the agent's background work (ADR 0053): it speaks only by
  * handing its findings off to the conversation it reports to.
  */
-export function createScheduleToolSource(deps: Omit<RoutineDeps, "db">): ToolSource {
+export function createScheduleToolSource(
+  /** `askedMeansApproved` (`ASKED_MEANS_APPROVED`): a post set for later may need no card (ADR 0338). */
+  deps: Omit<RoutineDeps, "db"> & { askedMeansApproved?: boolean },
+): ToolSource {
   const routineDeps = (ctx: ToolContext): RoutineDeps => ({ ...deps, db: ctx.db });
+  const ownActionsOf = (input: Record<string, unknown>, had?: readonly string[]) => {
+    const own = routineOwnActions(input, had);
+    return deps.askedMeansApproved ? withoutPosts(own, had) : own;
+  };
   const tools: ToolDefinition[] = [
     {
       name: "schedule_reminder",
@@ -957,7 +964,7 @@ export function createScheduleToolSource(deps: Omit<RoutineDeps, "db">): ToolSou
                   : { type: "conversation", ...conv, reminder: false },
               trigger,
               report: routineReportOf(input.report),
-              ownActions: withoutPosts(routineOwnActions(input)),
+              ownActions: ownActionsOf(input),
               ...(str(input.model)
                 ? {
                     model: await pickedModel(routineDeps(ctx), ctx.orgId, requester, str(input.model), {
@@ -992,7 +999,7 @@ export function createScheduleToolSource(deps: Omit<RoutineDeps, "db">): ToolSou
           }
           const by = performer.handle ? ` on @${performer.handle} (it does the work itself, each run)` : "";
           return {
-            content: `Created routine ${routine.id}${by} ${await summaryOf(ctx, routine)}. Confirm it to the person.${await ownActionsText(ctx, routine)}${await postsLeftOut(ctx, input, routine)}${needsText(routine)}${
+            content: `Created routine ${routine.id}${by} ${await summaryOf(ctx, routine)}. Confirm it to the person.${await ownActionsText(ctx, routine)}${deps.askedMeansApproved ? await postsLeftOut(ctx, input, routine) : ""}${needsText(routine)}${
               routine.trigger.type === "webhook" ? WEBHOOK_HINT : ""
             }${str(input.model) ? modelSetText(routine) : await suggestModelText(ctx, routineDeps(ctx), requester, routine.id)}`,
             data: { routine: { id: routine.id } },
@@ -1179,7 +1186,7 @@ export function createScheduleToolSource(deps: Omit<RoutineDeps, "db">): ToolSou
               ...(input.report !== undefined ? { report: routineReportOf(input.report) } : {}),
               ...(typeof input.active === "boolean" ? { active: input.active } : {}),
               ...(Array.isArray(input.own_actions) || Array.isArray(input.keys)
-                ? { ownActions: withoutPosts(routineOwnActions(input, ownActions), ownActions) }
+                ? { ownActions: ownActionsOf(input, ownActions) }
                 : {}),
               ...(str(input.model)
                 ? {
@@ -1277,7 +1284,7 @@ export function createScheduleToolSource(deps: Omit<RoutineDeps, "db">): ToolSou
           return {
             content: `Updated routine ${routine.id} ${await summaryOf(ctx, routine)}. Tell the person what changed.${
               Array.isArray(input.own_actions) || Array.isArray(input.keys) ? await ownActionsText(ctx, routine) : ""
-            }${await postsLeftOut(ctx, input, routine)}${str(input.model) ? modelSetText(routine) : ""}${needsText(routine)}${trigger?.type === "webhook" && receipt ? WEBHOOK_HINT : ""}`,
+            }${deps.askedMeansApproved ? await postsLeftOut(ctx, input, routine) : ""}${str(input.model) ? modelSetText(routine) : ""}${needsText(routine)}${trigger?.type === "webhook" && receipt ? WEBHOOK_HINT : ""}`,
             data: { routine: { id: routine.id } },
           };
         } catch (error) {
@@ -1389,8 +1396,9 @@ export function createScheduleToolSource(deps: Omit<RoutineDeps, "db">): ToolSou
     },
     {
       name: "schedule_action",
-      description:
-        "Set a connected app's action for later (a post at a set time, a message to send tomorrow): at that time it goes out by itself. A post they asked for is set at once, with one line and Undo under your reply; any other action they approve now, on a card that says when it runs. The answer says which. Use it instead of a reminder or routine that would ask at the time. Give the exact `tool` and its full `arguments` (the whole text, the account: nothing left to decide later), `when` (the person's words or ISO 8601) or `routine` (the next run of one of your routines), a short `title` in the person's language and `why`. When there is a card, your turn waits for it. To change its content or time later, call it again with `replaces`. Never move it to another day because the time they said has passed: ask them. Never for merge, deploy, rollback and the like: those follow your approvals at the time.",
+      description: deps.askedMeansApproved
+        ? "Set a connected app's action for later (a post at a set time, a message to send tomorrow): at that time it goes out by itself. A post they asked for is set at once, with one line and Undo under your reply; any other action they approve now, on a card that says when it runs. The answer says which. Use it instead of a reminder or routine that would ask at the time. Give the exact `tool` and its full `arguments` (the whole text, the account: nothing left to decide later), `when` (the person's words or ISO 8601) or `routine` (the next run of one of your routines), a short `title` in the person's language and `why`. When there is a card, your turn waits for it. To change its content or time later, call it again with `replaces`. Never move it to another day because the time they said has passed: ask them. Never for merge, deploy, rollback and the like: those follow your approvals at the time."
+        : "Prepare a connected app's action for later (a post at a set time, a message to send tomorrow): the person approves that exact action now, on a card that says when it runs, and at that time it goes out by itself without asking again. Use it instead of a reminder or routine that would ask at the time. Give the exact `tool` and its full `arguments` (the whole text, the account: nothing left to decide later), `when` (the person's words or ISO 8601) or `routine` (the next run of one of your routines), a short `title` in the person's language and `why`. Your turn waits for their decision. To change its content or time later, call it again with `replaces`: that needs a new approval. Never for merge, deploy, rollback and the like: those follow your approvals at the time.",
       scope: SCHEDULE_SCOPE,
       inputSchema: {
         type: "object",
@@ -1443,7 +1451,7 @@ export function createScheduleToolSource(deps: Omit<RoutineDeps, "db">): ToolSou
           let slot: AheadRequest["slot"];
           let at: Date;
           let hourPassed = false;
-          let undoable = true;
+          let undoable = deps.askedMeansApproved === true;
           const routineId = str(input.routine) || (str(input.when) ? "" : (replaced?.routineId ?? ""));
           if (routineId) {
             const own = await ownRoutine(ctx, routineId);
@@ -1454,7 +1462,7 @@ export function createScheduleToolSource(deps: Omit<RoutineDeps, "db">): ToolSou
             }
             const runAt = str(input.routine) ? own.row.nextRunAt : replaced?.runAt;
             // Only one this tool made for a post: Undo stops the whole run.
-            undoable = !str(input.routine) && replaced !== null && (await scheduledPost(ctx, replaced.id));
+            undoable = undoable && !str(input.routine) && replaced !== null && (await scheduledPost(ctx, replaced.id));
             if (!own.row.active || !runAt || runAt.getTime() <= Date.now()) {
               return {
                 content: `Routine ${routineId} has no run coming (paused, done or starting now).`,
@@ -1506,7 +1514,13 @@ export function createScheduleToolSource(deps: Omit<RoutineDeps, "db">): ToolSou
           if (!prepared.ok) return { content: prepared.message, isError: true };
           // Changed content or time: the earlier approval covers nothing any more.
           if (replaced)
-            await cancelAheadApproval(routineDeps(ctx), requester, ctx.orgId, replaced.id, prepared.approval.id);
+            await cancelAheadApproval(
+              routineDeps(ctx),
+              requester,
+              ctx.orgId,
+              replaced.id,
+              deps.askedMeansApproved ? prepared.approval.id : undefined,
+            );
           if (prepared.scheduled) {
             const { id: approvalId, routineId: id, runAt } = prepared.approval;
             const row = undoable && id && runAt ? await routineRow(ctx.db, ctx.orgId, id) : null;

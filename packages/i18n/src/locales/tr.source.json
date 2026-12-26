@@ -10312,6 +10312,9 @@
     "value": "Only what is risky"
   },
   "approvalsLevel.risky.text": {
+    "value": "Asks before sending, paying or deleting for good."
+  },
+  "approvalsLevel.risky.textAsked": {
     "value": "Asks before sending, paying or deleting for good. Posts you asked for go out without asking again."
   },
   "approvalsLevel.risky.when": {

@@ -4392,7 +4392,8 @@
     },
     "risky": {
       "title": "Solo ciò che è rischioso",
-      "text": "Chiede prima di inviare, pagare o eliminare definitivamente. I post che hai chiesto escono senza richiedere conferma.",
+      "text": "Chiede prima di inviare, pagare o eliminare definitivamente.",
+      "textAsked": "Chiede prima di inviare, pagare o eliminare definitivamente. I post che hai chiesto escono senza richiedere conferma.",
       "when": "Solo ciò che è rischioso"
     },
     "never": {

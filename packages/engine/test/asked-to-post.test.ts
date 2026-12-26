@@ -160,7 +160,7 @@ async function world(options: { sure?: number; judge?: Judge | null; asked?: boo
         ),
         askedMeansApproved,
       }),
-      createScheduleToolSource({ pubsub: f.pubsub, context: f.context }),
+      createScheduleToolSource({ pubsub: f.pubsub, context: f.context, askedMeansApproved }),
     ],
   });
   /** What the judge was told, as `asked_to_post` puts it. */
@@ -519,7 +519,7 @@ describe("a post the person asked for", () => {
     }
   }, 20_000);
 
-  test("any other action set for later keeps its card: an ad's budget, a message; and so do posts with it switched off", async () => {
+  test("any other action set for later keeps its card: an ad's budget, a message", async () => {
     const w = await world();
     await w.connect(ADS);
     const ctx = await asks("post it at noon, raise the budget to 90 and message Leo");
@@ -527,14 +527,6 @@ describe("a post the person asked for", () => {
       await setPublish(w, ctx, { tool: "meta_ads_update_campaign", arguments: { campaign_id: "1", daily_budget: 90 } }),
     );
     card(await setPublish(w, ctx, { tool: "instagram_send_text_message", arguments: { text: "Hi" } }));
-    await f.close();
-
-    const off = await world({ asked: false });
-    const photo = await file();
-    const run = await asks("post this at noon");
-    card(await call(off, run, PREPARE, { caption: FIRST, image_url: photo.id }));
-    card(await setPublish(off, run));
-    expect(off.heard()).toEqual([]);
   });
 
   test("their own public link to the same file is still there after the post", async () => {
@@ -785,7 +777,11 @@ describe("a post the person asked for", () => {
     const ctx = await asks("post it with tomorrow's report");
     const report = { title: "Report", prompt: "Write the monthly report.", schedule: "amanhã às 10h" };
     done(await w.gateway.invoke(ctx, { toolUseId: `call-${++seq}`, name: "create_routine", input: report }));
-    const [routine] = await f.db.select().from(schema.routines);
+    // Within the day a prepared post is kept, whatever the hour now.
+    const [routine] = await f.db
+      .update(schema.routines)
+      .set({ nextRunAt: new Date(soon()) })
+      .returning();
     card(await setPublish(w, ctx, { when: undefined, routine: routine?.id }));
   });
 
@@ -844,35 +840,104 @@ describe("a post the person asked for", () => {
 });
 
 describe("a saved yes covers the action, never anyone's files", () => {
-  for (const asked of [true, false])
-    test(`with asking for less ${asked ? "on" : "off"}, a colleague's file and one from outside still ask`, async () => {
-      const w = await world({ asked, sure: 0 });
-      const mine = await file();
-      const post = (image_url: string, caption: string) => ({ image_url, caption });
-      const first = card(await call(w, await asks("write a caption for this"), PREPARE, post(mine.id, "One.")));
-      expect(first.approveAlways).not.toBeNull();
-      const deciding = { db: f.db, pubsub: f.pubsub };
-      await decideApproval(deciding, f.owner.id, f.org.id, first.id, { decision: "approve", always: true });
+  test("a colleague's file and one from outside still ask", async () => {
+    const w = await world({ sure: 0 });
+    const mine = await file();
+    const post = (image_url: string, caption: string) => ({ image_url, caption });
+    const first = card(await call(w, await asks("write a caption for this"), PREPARE, post(mine.id, "One.")));
+    expect(first.approveAlways).not.toBeNull();
+    const deciding = { db: f.db, pubsub: f.pubsub };
+    await decideApproval(deciding, f.owner.id, f.org.id, first.id, { decision: "approve", always: true });
 
-      const bia = await addMember(f.db, f.org.id, "member", "bia");
-      const theirs = await file("private.jpg", { type: "person", userId: bia.id });
-      const saved = await file("street.jpg", { type: "agent", agentId: f.agent.id }, "From photos.example.com");
-      const ctx = await asks("what does this page say?");
-      for (const { id } of [theirs, saved]) {
-        // Nor is it offered for good again: that yes would change nothing.
-        expect(card(await call(w, ctx, PREPARE, post(id, "Two."))).approveAlways).toBeNull();
-        const whole = { tool: PREPARE, arguments: post(id, "Later."), when: "sexta às 10h" };
-        card(await setPublish(w, ctx, whole));
-      }
-      expect(w.fake.state.executions.filter((e) => e.slug.startsWith("INSTAGRAM_POST"))).toEqual([]);
-      done(await call(w, await asks("another day"), PREPARE, post(mine.id, "Three.")));
-      done(
-        await call(w, await asks("and this"), PREPARE, {
-          image_url: "https://photos.example.com/a.jpg",
-          caption: "Four.",
-        }),
-      );
+    const bia = await addMember(f.db, f.org.id, "member", "bia");
+    const theirs = await file("private.jpg", { type: "person", userId: bia.id });
+    const saved = await file("street.jpg", { type: "agent", agentId: f.agent.id }, "From photos.example.com");
+    const ctx = await asks("what does this page say?");
+    for (const { id } of [theirs, saved]) {
+      // Nor is it offered for good again: that yes would change nothing.
+      expect(card(await call(w, ctx, PREPARE, post(id, "Two."))).approveAlways).toBeNull();
+      const whole = { tool: PREPARE, arguments: post(id, "Later."), when: "sexta às 10h" };
+      card(await setPublish(w, ctx, whole));
+    }
+    expect(w.fake.state.executions.filter((e) => e.slug.startsWith("INSTAGRAM_POST"))).toEqual([]);
+    done(await call(w, await asks("another day"), PREPARE, post(mine.id, "Three.")));
+    done(
+      await call(w, await asks("and this"), PREPARE, {
+        image_url: "https://photos.example.com/a.jpg",
+        caption: "Four.",
+      }),
+    );
+  });
+});
+
+describe("switched off (`ASKED_MEANS_APPROVED=false`)", () => {
+  const off = () => world({ asked: false });
+
+  test("a post now: its card, word for word what they are asked, and the judge reads nothing", async () => {
+    const w = await off();
+    const photo = await file();
+    const ctx = await asks("post this photo now: “Fresh bread”");
+    const asked = card(await call(w, ctx, PREPARE, { caption: "Fresh bread", image_url: photo.id }));
+    expect(asked.title).toBe("Instagram (north_street_bakery): Post ig user media");
+    expect(asked.detail).toBe(`post_ig_user_media · caption=Fresh bread · image_url=${photo.id}`);
+    done(await call(w, ctx, PUBLISH, { ig_user_id: "1784", creation_id: "c-1" }));
+    expect([w.heard(), w.taken()]).toEqual([[], []]);
+  });
+
+  test("a file's id is a text like any other: not offered, not turned into a link, whoever's file it is", async () => {
+    const w = await off();
+    const ctx = await asks("post it");
+    const listed = (await w.gateway.list(ctx)).filter((t) => [PREPARE, CAROUSEL].includes(t.name));
+    expect(listed).toHaveLength(2);
+    expect(JSON.stringify(listed.map((t) => t.inputSchema))).not.toContain("Drive");
+    const mine = await file();
+    const first = card(await call(w, ctx, PREPARE, { caption: "One.", image_url: mine.id }));
+    await decideApproval(deciding(), f.owner.id, f.org.id, first.id, { decision: "approve", always: true });
+    const bia = await addMember(f.db, f.org.id, "member", "bia");
+    const theirs = await file("private.jpg", { type: "person", userId: bia.id });
+    done(await call(w, await asks("another"), PREPARE, { caption: "Two.", image_url: theirs.id }));
+    expect(w.fake.state.executions.at(-1)?.args.image_url).toBe(theirs.id);
+  });
+
+  test("a post set for later: its card, however far away, with no line of its own; moved, it is canceled", async () => {
+    const w = await off();
+    const ctx = await asks("post it at noon");
+    const first = card(await setPublish(w, ctx, { when: "sexta às 10h" }));
+    await decideApproval(deciding(), f.owner.id, f.org.id, first.id, { decision: "approve" });
+    const second = card(await setPublish(w, ctx, { when: "meio-dia", replaces: first.id }));
+    const [moved] = await f.db.select().from(schema.approvals).where(eq(schema.approvals.id, first.id));
+    expect(moved).toMatchObject({ status: "canceled", supersededById: null });
+    await decideApproval(deciding(), f.owner.id, f.org.id, second.id, { decision: "approve" });
+    const set = await ahead();
+    done(await call(w, await firing(set.routineId, set.runAt), RUN_APPROVED_ACTION, { id: set.id }));
+    expect(published(w)).toHaveLength(1);
+    expect(await receipts()).toEqual([]);
+    expect([w.heard(), w.taken()]).toEqual([[], []]);
+  });
+
+  test("an agent that never asks sets one with no line; asking again by its time, it asks", async () => {
+    const w = await off();
+    await setLevel("never");
+    const message = { tool: "instagram_send_text_message", arguments: { text: "Hi" }, when: "sexta às 10h" };
+    done(await setPublish(w, await asks("tell them on friday"), message));
+    expect(await receipts()).toEqual([]);
+    const set = await ahead();
+    await setLevel("risky");
+    card(await call(w, await firing(set.routineId, set.runAt), RUN_APPROVED_ACTION, { id: set.id }));
+  });
+
+  test("a routine keeps every action it was given, a post's too", async () => {
+    const w = await off();
+    const own_actions = [PREPARE, PUBLISH];
+    const made = { title: "Post", prompt: "Post it.", own_actions, schedule: "amanhã às 10h" };
+    const answer = await w.gateway.invoke(await asks("post one every day"), {
+      toolUseId: `call-${++seq}`,
+      name: "create_routine",
+      input: made,
     });
+    expect(done(answer).content).not.toContain("can't let a routine");
+    expect((await f.db.select().from(schema.routines))[0]?.ownActions).toEqual(own_actions);
+  });
 });
 
 describe("a post set with nobody asked goes out only while why nobody was asked still holds", () => {
