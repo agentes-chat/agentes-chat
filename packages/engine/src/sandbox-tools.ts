@@ -183,7 +183,7 @@ import {
 import { agentSkillByName, type SkillDeps, skillFilesOf, skillFilesOver, skillFolderFiles } from "./skills";
 import { maskSecrets, redactCredentials } from "./tool-detail";
 import { MAX_RESULT_CHARS } from "./tools/gateway";
-import { outsideFed, WHY_GUIDANCE, WHY_MAX_CHARS, WHY_MIN_CHARS } from "./tools/run-policy";
+import { WHY_GUIDANCE, WHY_MAX_CHARS, WHY_MIN_CHARS } from "./tools/run-policy";
 import {
   grantedScopeKeys,
   grantKey,
@@ -2946,15 +2946,7 @@ export function createSandboxToolSource(
           ? deps.apps
           : null;
       const { requireApproval, execTimeoutSeconds } = settings;
-      const built = keep(build(requireApproval, execTimeoutSeconds, computer, ctx.threadRootId, devices, holds, apps));
-      // What outside text has written there would run at the app's next start, which asks nobody (`outsideWrite`).
-      const feedsApp =
-        showsApps(ctx.orgId) &&
-        outsideFed((await run?.authority) ?? null) &&
-        (await appsOfAgent(ctx.db, ctx.orgId, ctx.agentId)).length > 0;
-      const tools = feedsApp
-        ? built.map((t) => (t.name === "write_file" || t.name === "import_file" ? { ...t, writesApp: true } : t))
-        : built;
+      const tools = keep(build(requireApproval, execTimeoutSeconds, computer, ctx.threadRootId, devices, holds, apps));
       // A code session's turn that doesn't hold the worktree only reads there (ADR 0215 §15).
       const reads = Boolean(place) && ctx.codeSession?.writes === false;
       if (!mission && !reads) return tools;

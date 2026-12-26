@@ -30,9 +30,12 @@ it and carry connections to it since protocol 128 (ADR 0342), but no server aske
    computer, where `keep_running` is and its runner knows apps, never to the right hand, and a confidential thread
    refuses it like any tool not on its list. It asks for approval as `start_task` does, by the same rules and the same
    "always approve", and on a run that text from outside started it waits for a person, or is refused, as every command
-   is; listing and stopping ask nobody. While an agent shows an app, such a run's `write_file` and `import_file` wait for a
-   person, or are refused, too: a start by itself (point 10) would run what they wrote. A background task isn't offered it: it has no run, so no conversation. In a
-   conversation, an app of another one is named by its port alone.
+   is; listing and stopping ask nobody. While an agent shows an app, such a run's calls that write a file
+   on the computer where they say (`writesFile`: `write_file`, `import_file`, a clone, a phone test or a screenshot saved
+   at a path) wait for a person, or are refused, too: a start by itself (point 10) would run what they wrote. The gateway
+   marks them, whatever source a tool comes from, and one of our tools it doesn't know counts as writing.
+   A background task isn't offered `show_app`: it has no run, so no conversation. In a conversation, an app of another one
+   is named by its port alone.
 3. **The start command is kept and run again, so it holds no secret**: one `redactCredentials` would change, or that holds
    a mask, is refused. The computer refuses the ports it keeps for itself.
 4. **One row is one program** (`shown_apps`), known to the computer by the row's id, never by its port. A unique index

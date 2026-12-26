@@ -31,6 +31,7 @@ import {
   WHY_MIN_CHARS,
   WHY_REFUSAL,
   withWhy,
+  writesFile,
 } from "../src/tools/run-policy";
 import { type Fixture, setup } from "./fixtures";
 
@@ -84,6 +85,47 @@ describe("run policy table", () => {
       // The gateway refuses outside writes at "never" before lifting any approval.
       expect(outsideWrite(outside, tool)).toBe(true);
     }
+  });
+
+  test("which tools write a file where a call says: any of ours on the computer that isn't known not to", () => {
+    const run = (name: string) => builtIn(name, "sandbox:run");
+    for (const tool of [
+      builtIn("write_file", "sandbox:files"),
+      run("import_file"),
+      run("some_new_tool"),
+      builtIn("browser_new_tool", "browser:use"),
+      app("git_clone", "github:git.read"),
+      app("gitlab_git_clone", "gitlab:git.read"),
+    ])
+      expect([tool.name, writesFile(tool), writesFile(tool, {})]).toEqual([tool.name, true, true]);
+    for (const [tool, arg] of [
+      [run("phone_flow"), "save_as"],
+      [builtIn("browser_screenshot", "browser:use"), "path"],
+      [builtIn("desktop_screenshot", "desktop:use"), "path"],
+    ] as const)
+      expect([tool.name, writesFile(tool), writesFile(tool, {}), writesFile(tool, { [arg]: "a" })]).toEqual([
+        tool.name,
+        true,
+        false,
+        true,
+      ]);
+    // Commands are held as commands; the rest leaves no file a call names, or acts elsewhere.
+    for (const tool of [
+      ...["run_code", "start_task", "export_file", "phone_install", "phone_screenshot"].map(run),
+      builtIn("read_file", "sandbox:files"),
+      builtIn("browser_open", "browser:use"),
+      builtIn("desktop_do", "desktop:use"),
+      builtIn("read_skill_file", "skills:read"),
+      builtIn("create_artifact", "drive:write"),
+      app("open_pull_request", "github:pr.write"),
+      app("write_file", "custom:conn_1:write"),
+    ])
+      expect([tool.name, writesFile(tool)]).toEqual([tool.name, false]);
+    const hooked: RunAuthority = { kind: "routine", personId: null, brief: { ...briefOf("act"), webhook: true } };
+    const clone = app("git_clone", "github:git.read");
+    expect(outsideWrite(hooked, clone)).toBe(false);
+    expect(outsideWrite(hooked, { ...clone, writesApp: true })).toBe(true);
+    expect(decide(hooked, { ...clone, writesApp: true })).toBe("approve");
   });
 
   test("classifies tools by name, scope and whether they are a connected app's", () => {

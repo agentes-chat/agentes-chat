@@ -623,7 +623,68 @@ const RUNS_CODE = new Map([
   ["apps_act", "desktop:use"],
 ]);
 const runsCode = (tool: PolicyTool) =>
-  !tool.connectionId && (tool.writesApp === true || RUNS_CODE.get(codingToolBaseName(tool.name)) === tool.scope);
+  tool.writesApp === true || (!tool.connectionId && RUNS_CODE.get(codingToolBaseName(tool.name)) === tool.scope);
+
+/**
+ * Our tools that act on the agent's computer and write no file where a call says: what some of them leave there goes to
+ * a place of its own (`.agentes/`, `downloads/`). Any other counts as writing one (`writesFile`), a tool added later
+ * too, until it is put here.
+ */
+const WRITES_NO_FILE = new Set([
+  "export_file",
+  "upload_file",
+  "cancel_task",
+  "keep_running",
+  "vault_make_password",
+  "phone_install",
+  "phone_launch",
+  "phone_record",
+  "phone_repair",
+  "simulator_start",
+  "simulator_stop",
+  "browser_solve",
+  "browser_do",
+  "browser_open",
+  "browser_back",
+  "browser_tabs",
+  "browser_read",
+  "browser_click",
+  "browser_fill",
+  "browser_select",
+  "browser_check",
+  "browser_press",
+  "browser_scroll",
+  "browser_upload",
+  "browser_type_secret",
+  "browser_make_password",
+  "browser_wait",
+  "browser_close",
+  "browser_profile",
+  "personal_browser",
+  "desktop_read",
+  "apps_list",
+  "apps_read",
+]);
+/** Those that write one only when the call names it here. */
+const FILE_NAMED_IN = new Map([
+  ["phone_flow", "save_as"],
+  ["browser_screenshot", "path"],
+  ["desktop_screenshot", "path"],
+]);
+
+/**
+ * Whether a call of one of our tools writes a file on the agent's computer, where the call says, without being a command
+ * (`RUNS_CODE`): with no `input`, whether some call of it does.
+ */
+export function writesFile(tool: PolicyTool, input?: Record<string, unknown>): boolean {
+  const what = toolKind(tool);
+  if (what.kind !== "internal" || !["code", "browser", "desktop"].includes(what.area)) return false;
+  // A connection's tool acts on its app. A clone is ours, though it carries one.
+  if (tool.connectionId ? gitVerbOf(tool) !== "git_clone" : WRITES_NO_FILE.has(tool.name)) return false;
+  if (RUNS_CODE.get(codingToolBaseName(tool.name)) === tool.scope) return false;
+  const named = FILE_NAMED_IN.get(tool.name);
+  return !named || !input || Boolean(input[named]);
+}
 
 /**
  * A write to a connected app, code run on the computer (`runsCode`), or Lodi sent to a meeting where strangers hear what

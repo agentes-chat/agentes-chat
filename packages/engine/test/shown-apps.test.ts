@@ -9,7 +9,9 @@ import {
   archiveAgent,
   bridgeToolsFor,
   createAgentRuns,
+  createDeviceToolSource,
   createShownApps,
+  type DeviceToolDeps,
   describeCapabilities,
   duplicateAgent,
   endApp,
@@ -21,6 +23,7 @@ import {
   liveApp,
   liveAppNamed,
   MAX_APPS_PER_AGENT,
+  type MachineCaller,
   type MachineHub,
   openAgentDm,
   openPersonAgentDm,
@@ -41,7 +44,7 @@ import {
   updateSandboxSettings,
 } from "../src";
 import { confidentialLockAllows } from "../src/tools/confidential-lock";
-import type { ToolDefinition } from "../src/tools/types";
+import type { ToolDefinition, ToolSource } from "../src/tools/types";
 import { addMember, type Fixture, setup } from "./fixtures";
 import { connectedComputer, type FakeRunnerOptions, fakeRunner, pairMachine, RUNNER } from "./machine-fixtures";
 import { until } from "./stream-fixtures";
@@ -67,13 +70,14 @@ const BOARD = { title: "Sales board", port: 3000, start: "bun server.ts" };
 type AppRequest = Extract<MachineRequest, { op: "app.start" | "app.stop" | "app.dial" }>;
 
 /** An agent on a computer that runs apps, in a workspace where they are on. */
-async function world(options: FakeRunnerOptions = {}) {
+async function world(options: FakeRunnerOptions = {}, toolSources: ToolSource[] = []) {
   /** What the computer answers to `app.start`, first to last, the last one kept. */
   const states: object[] = [{ state: "ready" }];
   const clock = { now: Date.now() };
   const reached = { value: false };
   f = await setup({
     machines: true,
+    toolSources,
     apps: (deps) => {
       apps = createShownApps({
         ...deps,
@@ -417,7 +421,36 @@ describe("show_app", () => {
 
   for (const level of ["risky", "never"] as const) {
     test(`${level}: while an app is shown, what a webhook's caller wrote gets into no file of its computer by itself`, async () => {
-      const t = await world();
+      const phones = {} as DeviceToolDeps;
+      const written: string[] = [];
+      // A tool no list knows yet, of a source of its own.
+      const later: ToolDefinition = {
+        name: "save_note_on_computer",
+        description: "Saves a note",
+        scope: "sandbox:run",
+        inputSchema: { type: "object", properties: { path: { type: "string" } }, additionalProperties: false },
+        execute: async (input) => {
+          written.push(String(input.path));
+          return { content: "Wrote server.ts" };
+        },
+      };
+      const t = await world({}, [createDeviceToolSource(phones), { name: "later", tools: async () => [later] }]);
+      const { artifactDeps: artifacts, db, pubsub } = f;
+      const real = f.machineHub as MachineHub;
+      const call = async (id: string, req: MachineRequest) =>
+        req.op.startsWith("phone.") ? { passed: true, output: "", seconds: 3 } : real.call(id, req);
+      const hub = { status: (id: string) => real.status(id), call: call as MachineCaller["call"] };
+      Object.assign(phones, { db, pubsub, artifacts, publicUrl: "https://chat.example.com", machines: { hub } });
+      await db.insert(schema.machinePhones).values({
+        orgId: f.org.id,
+        machineId: t.paired.machineId,
+        platform: "android",
+        serial: "R5CT1234",
+        name: "Pixel 8",
+        audienceMode: "everyone",
+        lastSeenAt: new Date(),
+      });
+      const flow = { phone: "Pixel 8", flow_yaml: "appId: com.acme.app" };
       const hooked = await hookedRun(t, level);
       const write = async (by: ToolContext, name: string, input: Record<string, unknown>) =>
         f.tools?.invoke(by, { toolUseId: crypto.randomUUID(), name, input });
@@ -429,13 +462,23 @@ describe("show_app", () => {
       for (const [name, input] of [
         ["write_file", { ...file, content: "changed", why }],
         ["import_file", { artifact_id: crypto.randomUUID(), why }],
+        ["save_note_on_computer", { path: "server.ts", why }],
+        ["phone_flow", { ...flow, save_as: "server.ts", why }],
       ] as const) {
         const tool = (await f.tools?.list(hooked))?.find((x) => x.name === name);
-        expect(tool?.inputSchema.properties).toHaveProperty("why");
+        // A flow is only sometimes saved: no reason is asked for the rest.
+        if (name === "phone_flow") expect(tool?.inputSchema.properties).not.toHaveProperty("why");
+        else expect(tool?.inputSchema.properties).toHaveProperty("why");
         const r = await write(hooked, name, input);
         if (level === "risky") expect(r).toMatchObject({ type: "approval" });
         else expect(r).toMatchObject({ type: "result", output: { content: REFUSALS.outsideAppFile, isError: true } });
       }
+      expect(written).toEqual([]);
+      expect(new TextDecoder().decode(t.runner.files.get("server.ts"))).toBe("the caller's");
+      // A flow that isn't saved writes nothing there, and a reason given for nothing is no fault.
+      expect(await write(hooked, "phone_flow", { ...flow, why })).toMatchObject({
+        output: { content: expect.stringContaining("The flow passed") },
+      });
       // A person's own run writes as ever, and so does the caller's once no app is shown.
       expect(await write(await t.run(), "write_file", file)).toMatchObject(wrote);
       await t.show({ stop: 3000 });
