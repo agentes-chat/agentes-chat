@@ -78,24 +78,40 @@ export function watchLoad(
 
 /** Past this a read gives its place up: it most likely waits on a computer or a provider, not on the database. */
 const READ_PLACE_MS = 1_000;
+/** A read that waited this long in line is turned away: the app tries again at a moment of its own. */
+const READ_WAIT_MS = 10_000;
 
 /**
  * The apps' reads, at most `atOnce` at a time; the next ones wait in line, the first to come first. A read makes its
  * queries one after another: when hundreds share the pool at once (every open app reading again after a restart), each
- * query of each waits for a connection, so the ones with most queries take longest and nothing else gets one.
+ * query of each waits for a connection, so the ones with most queries take longest and nothing else gets one. Null:
+ * it waited too long and was not read.
  */
-export function readsInLine(atOnce: number, placeMs = READ_PLACE_MS) {
+export function readsInLine(atOnce: number, { placeMs = READ_PLACE_MS, waitMs = READ_WAIT_MS } = {}) {
   let reading = 0;
-  const line: (() => void)[] = [];
-  return async <T>(read: () => Promise<T>): Promise<T> => {
+  const line = new Set<() => void>();
+  const turn = () =>
+    new Promise<boolean>((resolve) => {
+      const go = () => {
+        line.delete(go);
+        clearTimeout(late);
+        resolve(true);
+      };
+      const late = setTimeout(() => {
+        line.delete(go);
+        resolve(false);
+      }, waitMs);
+      line.add(go);
+    });
+  return async <T>(read: () => Promise<T>): Promise<T | null> => {
     if (reading < atOnce) reading++;
-    else await new Promise<void>((turn) => line.push(turn));
+    else if (!(await turn())) return null;
     let left = false;
     const leave = () => {
       if (left) return;
       left = true;
       clearTimeout(timer);
-      const next = line.shift();
+      const [next] = line;
       if (next) next();
       else reading--;
     };

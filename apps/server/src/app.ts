@@ -521,8 +521,13 @@ export function createApp(options: AppOptions) {
     const inLine = readsInLine(options.readsAtOnce);
     app.use("/api/app/*", async (c, next) => {
       if (c.req.method !== "GET") return next();
-      // Whoever hung up while in line gets no answer worked out.
-      return inLine(async () => (c.req.raw.signal.aborted ? new Response(null, { status: 499 }) : next()));
+      let late = true;
+      const answer = await inLine(async () => {
+        late = false;
+        // Whoever hung up while in line gets no answer worked out.
+        return c.req.raw.signal.aborted ? new Response(null, { status: 499 }) : next();
+      });
+      return late ? busyResponse() : (answer ?? undefined);
     });
   }
   app.route("/api", api);

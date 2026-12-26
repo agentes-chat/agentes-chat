@@ -63,7 +63,7 @@ test("busyResponse: a 503 with a Retry-After of 5 to 15 seconds", async () => {
 });
 
 test("readsInLine: past the limit reads wait their turn in order; one that fails or takes long gives its place up", async () => {
-  const inLine = readsInLine(2, 40);
+  const inLine = readsInLine(2, { placeMs: 40 });
   const started: number[] = [];
   const reads = Array.from({ length: 5 }, () => Promise.withResolvers<number>());
   const read = <T>(i: number, answer: Promise<T>) =>
@@ -89,6 +89,17 @@ test("readsInLine: past the limit reads wait their turn in order; one that fails
   expect(started.length - before).toBe(2);
   for (const r of again) r.resolve();
   await Promise.all(last);
+});
+
+test("a read that waited too long in line answers a 503 that says when to try again, and is not worked out", async () => {
+  const inLine = readsInLine(1, { waitMs: 30 });
+  const first = Promise.withResolvers<string>();
+  const read = inLine(() => first.promise);
+  let worked = false;
+  expect(await inLine(async () => (worked = true))).toBeNull();
+  first.resolve("done");
+  expect([await read, worked]).toEqual(["done", false]);
+  expect(await inLine(async () => "next")).toBe("next");
 });
 
 let t: TestServer | null = null;
