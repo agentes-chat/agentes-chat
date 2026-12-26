@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { Platform, StyleSheet, View } from "react-native";
+import { Dimensions, Platform, StyleSheet, View } from "react-native";
 import { ComposeMenu, type MenuRow } from "./ComposeMenu";
 import { fingerMenu, menuPlace, type Place } from "./finger-menu";
 import { sfSymbolOf } from "./icons.sf";
@@ -35,7 +35,7 @@ export async function openFingerMenu(
 ): Promise<string | null> {
   const pressed = await placeOf(touch);
   if (!pressed || !fingerMenu) throw new Error("nothing to open a menu from");
-  const at = menuPlace(pressed);
+  const at = menuPlace(pressed, IOS ? undefined : Dimensions.get("window").width);
   if (!IOS)
     return new Promise((done, failed) => {
       if (host) host({ at, rows, done });

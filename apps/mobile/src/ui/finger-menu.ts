@@ -51,10 +51,30 @@ const ROW_END = 120;
 /** Taller than this, a part is no control (a picture, a card): its menu grows from the finger. */
 const CONTROL_HEIGHT = 96;
 
-/** What a menu grows from: the control pressed, the end of a row, or the finger itself where it holds something. */
-export function menuPlace({ part, finger, held }: Pressed): Place {
-  if (held || part.height > CONTROL_HEIGHT)
-    return { x: finger.x - TOUCH / 2, y: finger.y - TOUCH / 2, width: TOUCH, height: TOUCH };
+/** The widest a menu of Android's gets, and what it keeps from the screen's sides. */
+const ANDROID_WIDEST = 280;
+const ANDROID_EDGE = 8;
+
+/**
+ * A finger's place, as far as Android's menu may stand on a screen this wide. The menu hangs from that place's start, or
+ * from its end where it wouldn't fit, and with room for neither it would stand against the screen's very edge.
+ */
+function reachOf(at: Place, screen: number): Place {
+  const x = Math.max(ANDROID_EDGE, at.x);
+  const end = at.x + at.width;
+  const fits = x + ANDROID_WIDEST <= screen - ANDROID_EDGE || end - ANDROID_WIDEST >= ANDROID_EDGE;
+  return { ...at, x, width: (fits ? end : screen - ANDROID_EDGE) - x };
+}
+
+/**
+ * What a menu grows from: the control pressed, the end of a row, or the finger itself where it holds something.
+ * `screen`: how wide the screen is, where Android draws it.
+ */
+export function menuPlace({ part, finger, held }: Pressed, screen?: number): Place {
+  if (held || part.height > CONTROL_HEIGHT) {
+    const at = { x: finger.x - TOUCH / 2, y: finger.y - TOUCH / 2, width: TOUCH, height: TOUCH };
+    return screen === undefined ? at : reachOf(at, screen);
+  }
   if (part.width > ROW_WIDTH)
     return { x: part.x + part.width - ROW_END, y: part.y, width: ROW_END, height: part.height };
   return part;

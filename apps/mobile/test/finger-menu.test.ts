@@ -20,6 +20,17 @@ describe("where a menu grows from", () => {
     ["a row held: the finger", { x: 16, y: 300, width: 370, height: 54 }, true, under],
     ["a picture: the finger", { x: 16, y: 200, width: 180, height: 180 }, false, under],
   ])("%s", (_, part, held, place) => expect(menuPlace({ part, finger, held })).toEqual(place));
+
+  // Compose hangs its menu from the place's start, else from its end, else against the screen's very edge.
+  const held = (x: number) => {
+    const at = menuPlace({ part: finger as never, finger: { x, y: 320 }, held: true }, 360);
+    return [at.x, at.x + at.width];
+  };
+  test("on Android a held thing's menu has a place to end at before the screen does", () => {
+    expect(held(12)).toEqual([8, 34]);
+    expect(held(180)).toEqual([158, 352]);
+    expect(held(300)).toEqual([278, 322]);
+  });
 });
 
 describe("the press a menu answers", () => {
