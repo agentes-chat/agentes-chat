@@ -542,7 +542,7 @@ try {
       await tab.press("document.body");
       await tab.until("its manage page", "location.search === '?tab=versions'");
       const page = await tab.run<string>("location.pathname");
-      const itself = await tab.run<string>("document.querySelector('main h1')?.innerText ?? ''");
+      const itself = await tab.until<string>("its heading", "document.querySelector('main h1')?.innerText");
       assert(/\/app-manage\/[^/]+$/.test(page) && itself.includes("Hostile"), `It is at ${page}, of ${itself}`);
       // One step back is where it was pressed: nothing else was opened on the way.
       await tab.run("history.back()");
