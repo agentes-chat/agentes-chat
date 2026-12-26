@@ -20003,6 +20003,9 @@
       "publicLinkRestored": "Sebuah file bisa punya tautan publik lagi",
       "appEnded": "Aplikasi sebuah agen dihentikan",
       "appRestored": "Aplikasi sebuah agen diizinkan lagi",
+      "appShown": "Menampilkan aplikasi kepada orang-orang",
+      "appStopped": "Menghentikan aplikasi sebuah agen",
+      "appClosed": "Menutup aplikasi sebuah agen",
       "routineScriptUndone": "Mengembalikan rutinitas ke agennya",
       "pattern": "{{verb}} {{area}}",
       "approval": {

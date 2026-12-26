@@ -21240,6 +21240,9 @@
       "publicLinkRestored": "Un archivo puede volver a tener enlace público",
       "appEnded": "Se dio de baja la app de un agente",
       "appRestored": "Se volvió a permitir la app de un agente",
+      "appShown": "Mostró una app a la gente",
+      "appStopped": "Detuvo la app de un agente",
+      "appClosed": "Cerró la app de un agente",
       "routineScriptUndone": "Devolvió una rutina a su agente",
       "pattern": "{{verb}} {{area}}",
       "approval": {

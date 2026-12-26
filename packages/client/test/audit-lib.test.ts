@@ -5,6 +5,7 @@ import {
   auditDetailEntries,
   auditHint,
   auditOutcome,
+  auditPhrase,
   auditQueryOf,
   auditReason,
   auditReasonLabel,
@@ -92,6 +93,15 @@ describe("Auditoria in words (web and phone)", () => {
     });
     expect(auditSentence(t, link("app.restored"), "en").text).toBe("audit.change.appRestored");
     expect(auditReason(t, link("app.ended_by_operator"))).toBe("Terms 5: phishing");
+  });
+
+  test("an app an agent shows is named as one, never as the workspace", () => {
+    for (const [action, key] of [
+      ["app.shown", "appShown"],
+      ["app.stopped", "appStopped"],
+      ["app.ended", "appClosed"],
+    ] as const)
+      expect(auditPhrase(t, row({ action, target: { type: "machine", id: "m1" } }))).toBe(`audit.change.${key}`);
   });
 
   test("the category an automatic review hold names is said in words; plain review and an unknown one as written", () => {

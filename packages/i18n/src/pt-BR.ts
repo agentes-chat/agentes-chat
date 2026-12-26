@@ -21658,6 +21658,9 @@ export const ptBR = {
       publicLinkRestored: "Um arquivo pode ter link público de novo",
       appEnded: "O app de um agente foi encerrado",
       appRestored: "O app de um agente foi liberado de novo",
+      appShown: "Mostrou um app às pessoas",
+      appStopped: "Parou o app de um agente",
+      appClosed: "Fechou o app de um agente",
       routineScriptUndone: "Devolveu uma rotina ao agente",
       pattern: "{{verb}} {{area}}",
       approval: {

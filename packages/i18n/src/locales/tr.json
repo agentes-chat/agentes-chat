@@ -20587,6 +20587,9 @@
       "publicLinkRestored": "Bir dosyanın yeniden herkese açık bağlantısı olabilir",
       "appEnded": "Bir ajanın uygulaması kapatıldı",
       "appRestored": "Bir ajanın uygulamasına yeniden izin verildi",
+      "appShown": "İnsanlara bir uygulama gösterdi",
+      "appStopped": "Bir ajanın uygulamasını durdurdu",
+      "appClosed": "Bir ajanın uygulamasını kapattı",
       "routineScriptUndone": "Bir rutini ajanına geri verdi",
       "pattern": "{{verb}}: {{area}}",
       "approval": {

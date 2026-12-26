@@ -19948,6 +19948,9 @@
       "publicLinkRestored": "ファイルに再び公開リンクを作成できるようになりました",
       "appEnded": "エージェントのアプリが停止されました",
       "appRestored": "エージェントのアプリが再び許可されました",
+      "appShown": "アプリをメンバーに公開",
+      "appStopped": "エージェントのアプリを停止",
+      "appClosed": "エージェントのアプリを終了",
       "routineScriptUndone": "ルーティンをエージェントに戻しました",
       "pattern": "{{verb}}: {{area}}",
       "approval": {

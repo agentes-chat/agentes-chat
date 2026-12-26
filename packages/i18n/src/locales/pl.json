@@ -22006,6 +22006,9 @@
       "publicLinkRestored": "Plik może znów mieć publiczny link",
       "appEnded": "Aplikacja agenta została wyłączona",
       "appRestored": "Aplikacja agenta została ponownie dozwolona",
+      "appShown": "Pokazano ludziom aplikację",
+      "appStopped": "Zatrzymano aplikację agenta",
+      "appClosed": "Zamknięto aplikację agenta",
       "routineScriptUndone": "Oddano rutynę jej agentowi",
       "pattern": "{{verb}} {{area}}",
       "approval": {

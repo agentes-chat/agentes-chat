@@ -20662,6 +20662,9 @@
       "publicLinkRestored": "Eine Datei kann wieder einen öffentlichen Link haben",
       "appEnded": "Die App eines Agenten wurde beendet",
       "appRestored": "Die App eines Agenten wurde wieder zugelassen",
+      "appShown": "Hat Leuten eine App gezeigt",
+      "appStopped": "Hat die App eines Agenten gestoppt",
+      "appClosed": "Hat die App eines Agenten geschlossen",
       "routineScriptUndone": "Hat eine Routine an ihren Agenten zurückgegeben",
       "pattern": "{{verb}}: {{area}}",
       "approval": {

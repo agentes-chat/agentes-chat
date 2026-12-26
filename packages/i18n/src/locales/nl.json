@@ -20725,6 +20725,9 @@
       "publicLinkRestored": "Een bestand kan weer een openbare link krijgen",
       "appEnded": "De app van een agent is beëindigd",
       "appRestored": "De app van een agent is weer toegestaan",
+      "appShown": "Heeft mensen een app laten zien",
+      "appStopped": "Heeft de app van een agent gestopt",
+      "appClosed": "Heeft de app van een agent gesloten",
       "routineScriptUndone": "Heeft een routine teruggegeven aan de agent",
       "pattern": "{{verb}}: {{area}}",
       "approval": {

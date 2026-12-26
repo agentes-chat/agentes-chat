@@ -22405,6 +22405,10 @@ export const en = {
       publicLinkRestored: "A file can have a public link again",
       appEnded: "An agent's app was ended",
       appRestored: "An agent's app was allowed again",
+      /** An agent showed people an app; a person or its agent stopped one; one ended for any other reason. */
+      appShown: "Showed people an app",
+      appStopped: "Stopped an agent's app",
+      appClosed: "Closed an agent's app",
       /** A person retired a routine's script, giving the routine back to its agent (ADR 0317). */
       routineScriptUndone: "Sent a routine back to its agent",
       pattern: "{{verb}} {{area}}",

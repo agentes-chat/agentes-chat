@@ -50450,6 +50450,15 @@
   "audit.change.appRestored": {
     "value": "An agent's app was allowed again"
   },
+  "audit.change.appShown": {
+    "value": "Showed people an app"
+  },
+  "audit.change.appStopped": {
+    "value": "Stopped an agent's app"
+  },
+  "audit.change.appClosed": {
+    "value": "Closed an agent's app"
+  },
   "audit.change.routineScriptUndone": {
     "value": "Sent a routine back to its agent"
   },

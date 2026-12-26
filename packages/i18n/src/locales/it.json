@@ -21337,6 +21337,9 @@
       "publicLinkRestored": "Un file può avere di nuovo un link pubblico",
       "appEnded": "L'app di un agente è stata disattivata",
       "appRestored": "L'app di un agente è stata consentita di nuovo",
+      "appShown": "Ha mostrato un'app alle persone",
+      "appStopped": "Ha fermato l'app di un agente",
+      "appClosed": "Ha chiuso l'app di un agente",
       "routineScriptUndone": "Ha restituito una routine al suo agente",
       "pattern": "{{verb}} {{area}}",
       "approval": {
