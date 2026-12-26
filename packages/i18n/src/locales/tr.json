@@ -4314,8 +4314,8 @@
       "broken": "{{name}} çalışmayı durdurdu, bu yüzden ajanlarınızın e-postaları bekliyor",
       "givenUp": "{{name}} kayıtları 30 gün boyunca yoktu, bu yüzden ajanlarınız bıraktı"
     },
-    "unansweredNotice_one": "{{name}} için dışarıdan gelen {{count}} e-posta yazışması yanıtsız",
-    "unansweredNotice_other": "{{name}} için dışarıdan gelen {{count}} e-posta yazışması yanıtsız",
+    "unansweredNotice_one": "{{name}} dışarıdan gelen {{count}} e-posta yazışmasını yanıtlamadı",
+    "unansweredNotice_other": "{{name}} dışarıdan gelen {{count}} e-posta yazışmasını yanıtlamadı",
     "state": {
       "off": "Kapalı",
       "creating": "Hazırlanıyor",
