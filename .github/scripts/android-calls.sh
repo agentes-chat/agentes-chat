@@ -11,6 +11,7 @@ north=00000000-0000-4000-8000-000000000002
 acme=00000000-0000-4000-8000-000000000001
 launch=00000000-0000-4000-8000-0000000000c9
 ada=00000000-0000-4000-8000-0000000000a1
+gestures=com.android.internal.systemui.navbar.gestural
 failures=0
 
 # Android 10 may never say that the app is up.
@@ -315,7 +316,6 @@ row 'hung up on the locked phone: no notification' "$(service)" -eq 0
 # Answered on the locked phone, and its page swiped away to unlock: the page goes first, and the app takes the call over
 # all the same. From Android 16: one before lets nothing open as the page goes.
 if [ "$(adb shell getprop ro.build.version.sdk)" -ge 36 ]; then
-  gestures=com.android.internal.systemui.navbar.gestural
   adb shell cmd overlay enable-exclusive --category "$gestures"
   sleep 5
   call="north_${launch}_ada_rings"
@@ -343,8 +343,6 @@ if [ "$(adb shell getprop ro.build.version.sdk)" -ge 36 ]; then
     row "unlocked $after s after the swipe: the app itself in front" "$(top | grep "$pkg/" | grep -vc LockedCall)" -eq $((after == 2))
     row 'joined once' "$(lines open | wc -l | tr -d ' ')" -eq 1
   done
-  adb shell cmd overlay disable "$gestures"
-  sleep 5
 fi
 
 # Answered on the locked phone and left before its call began: the seat it asked for is given back.
@@ -394,6 +392,9 @@ key 3
 sleep 230
 row "couldn't reconnect, away: ended" "$(service)" -eq 0
 row "couldn't reconnect, away: said" "$(noticed 'Call ended')" -ge 1
+
+# Past the last ring: Android drops the first notification of an app after its navigation bar was changed back.
+adb shell cmd overlay disable "$gestures" > /dev/null 2>&1
 
 adb shell am force-stop "$pkg"
 log_anew
