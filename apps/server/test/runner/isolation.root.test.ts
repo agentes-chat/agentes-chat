@@ -28,6 +28,7 @@ import {
   readAgentUsers,
   systemLauncher,
 } from "../../runner/agent-users";
+import { parseListeners } from "../../runner/app-share";
 import {
   applyBindPolicy,
   type BindPolicyOptions,
@@ -188,10 +189,11 @@ elif mode == "x11":
 /**
  * An agent's app: answers every request with its word and pid, writes a line for each as servers do, and closes first,
  * so the kernel keeps each connection's ports for a minute. With `stubborn`, it leaves behind what a careless one
- * does: a child that ignores SIGTERM, and one in a session of its own.
+ * does: a child that ignores SIGTERM, and one in a session of its own. With `flap`, it lets go of its port for a moment
+ * again and again; with `stranger`, it takes such a port for 12 ms at a time and says each time it did.
  */
 const APP = `
-import os, signal, socket, socketserver, sys, time
+import os, signal, socket, socketserver, sys, threading, time
 host, port, word = sys.argv[1], int(sys.argv[2]), sys.argv[3]
 if "stubborn" in sys.argv:
     if os.fork() == 0:
@@ -215,7 +217,34 @@ class Server(socketserver.ThreadingTCPServer):
     allow_reuse_address = True
     daemon_threads = True
     request_queue_size = 128
+def turn(held):
+    try:
+        server = Server((host, port), Handler)
+    except OSError:
+        return False
+    threading.Thread(target=server.serve_forever, args=(0.002,), daemon=True).start()
+    time.sleep(held)
+    server.shutdown()
+    server.server_close()
+    return True
+while "flap" in sys.argv:
+    time.sleep(0.015 if turn(0.06) else 0.002)
+while "stranger" in sys.argv:
+    if turn(0.012):
+        print("held", flush=True)
+        time.sleep(0.03)
+    time.sleep(0.001)
 Server((host, port), Handler).serve_forever()
+`;
+
+/** The same as people write it: a JavaScript server that logs each request. */
+const JS_APP = `
+const [port, word] = process.argv.slice(2);
+require("node:http").createServer((req, res) => {
+  console.log("request:", req.url);
+  res.setHeader("Connection", "close");
+  res.end(word + " " + process.pid);
+}).listen(Number(port), "127.0.0.1");
 `;
 
 /** systemd here can enforce the bind policy (`SocketBindDeny=`); Ubuntu's can't. */
@@ -1237,8 +1266,10 @@ describe.if(ROOT)("the agents' isolation on this computer, as root", () => {
       const home = path.join(HOME, "runner");
       const token = "agm_not-a-real-token";
       const file = path.join(OPT, "app.py");
+      const jsFile = path.join(OPT, "app.cjs");
       writeFileSync(file, APP);
-      chmodSync(file, 0o644);
+      writeFileSync(jsFile, JS_APP);
+      for (const f of [file, jsFile]) chmodSync(f, 0o644);
       type Reply = { ok: boolean; data?: Record<string, unknown>; error?: { code: string; message: string } };
       type Stream = { ws: ServerWebSocket<{ kind: string; id?: string }>; got: Buffer[]; closed: boolean };
       const replies = new Map<string, (reply: Reply) => void>();
@@ -1319,6 +1350,8 @@ describe.if(ROOT)("the agents' isolation on this computer, as root", () => {
       const mapped = "e0000000-0000-4000-8000-0000000000a2";
       const stubborn = "e0000000-0000-4000-8000-0000000000a3";
       const broken = "e0000000-0000-4000-8000-0000000000a4";
+      const js = "e0000000-0000-4000-8000-0000000000a5";
+      const flapping = "e0000000-0000-4000-8000-0000000000a6";
       const theirs = "e0000000-0000-4000-8000-0000000000b1";
       try {
         writeConfig(
@@ -1372,7 +1405,12 @@ describe.if(ROOT)("the agents' isolation on this computer, as root", () => {
           must("nft", ["delete", "table", "inet", "agentes_test_root"]);
         }
 
-        // The runner restarts, then is killed: the same program answers, though it writes a line for each request.
+        const jsCommand = `exec ${RUNNER[0]} ${jsFile} 45304 js`;
+        expect(await started(A, js, 45304, jsCommand)).toEqual({ state: "ready" });
+        const jsAnswer = await open(A, js, 45304);
+        expect(jsAnswer).toStartWith("js ");
+
+        // The runner restarts, then is killed: the same programs answer, though they write a line for each request.
         for (const args of [
           ["restart", SERVICE_NAME],
           ["kill", "--kill-whom=main", "--signal=KILL", SERVICE_NAME],
@@ -1381,6 +1419,7 @@ describe.if(ROOT)("the agents' isolation on this computer, as root", () => {
           must("systemctl", args);
           await until(() => hellos > before, 90_000);
           for (let i = 0; i < 3; i++) expect(await open(A, board, port)).toBe(`board ${pid}`);
+          for (let i = 0; i < 3; i++) expect(await open(A, js, 45304)).toBe(jsAnswer);
           expect(await start(A, board, port, says("127.0.0.1", port, "again"))).toMatchObject({
             data: { state: "ready" },
           });
@@ -1398,6 +1437,33 @@ describe.if(ROOT)("the agents' isolation on this computer, as root", () => {
         await until(() => !all.some((p) => existsSync(`/proc/${p}`)), 1_000);
         expect(await open(A, stubborn, 45302)).toBe("not_found");
 
+        // Stopped too while its agent's worker is frozen, with a start waiting for that worker.
+        const worker = (signal: string) => must("pkill", [`-${signal}`, "-u", String(A.uid), "-f", "agentes-runner"]);
+        worker("STOP");
+        try {
+          const waiting = start(A, mapped, 45301, says("::ffff:127.0.0.1", 45301, "mapped"));
+          await Bun.sleep(500);
+          expect((await ask(A, { op: "app.stop", app: mapped })).data).toEqual({ stopped: true });
+          expect((await waiting).ok).toBe(false);
+          expect(pidsIn(A, mapped)).toEqual([]);
+        } finally {
+          worker("CONT");
+        }
+
+        // A stranger that takes the port whenever the app lets go of it is never the one reached.
+        expect(await started(A, flapping, 45305, says("127.0.0.1", 45305, "flap", "flap"))).toEqual({ state: "ready" });
+        const stranger = [PYTHON, "-u", file, "127.0.0.1", "45305", "stranger", "stranger"];
+        const held = await hold(A, stranger, (l) => l.includes("held"));
+        const turns = () => held.filter((line) => line === "held").length;
+        const before = turns();
+        const answers: string[] = [];
+        for (let i = 0; i < 200; i++) answers.push(await open(A, flapping, 45305));
+        console.log(`the port changed hands ${turns() - before} times over ${answers.length} connections`);
+        expect(turns() - before).toBeGreaterThan(10);
+        expect(answers.filter((answer) => answer.startsWith("stranger"))).toEqual([]);
+        expect(answers.some((answer) => answer.startsWith("flap "))).toBe(true);
+        await ask(A, { op: "app.stop", app: flapping });
+
         // A start that fails says why.
         expect(await started(A, broken, 45303, "echo no database here; exit 3")).toEqual({
           state: "failed",
@@ -1410,6 +1476,21 @@ describe.if(ROOT)("the agents' isolation on this computer, as root", () => {
         expect(await open(A, board, port)).toBe("not_found");
         expect(await started(A, board, port, says("127.0.0.1", port, "board"))).toEqual({ state: "port_taken" });
         expect(await open(B, theirs, port)).toStartWith("theirs ");
+
+        // The same program in a cgroup with the app's scope's name, elsewhere in the agent's slice.
+        const found = parseListeners(must("ss", ["-Htlnpe"])).find((l) => l.port === port && l.address === "127.0.0.1");
+        const taker = found?.pids[0] as number;
+        const lookalike = path.join(agentCgroup(A.uid), "lookalike", appScope(board));
+        mkdirSync(lookalike, { recursive: true });
+        try {
+          writeFileSync(path.join(lookalike, "cgroup.procs"), String(taker));
+          expect(readFileSync(`/proc/${taker}/cgroup`, "utf8").trim()).toEndWith(`/lookalike/${appScope(board)}`);
+          expect(await open(A, board, port)).toBe("not_found");
+        } finally {
+          process.kill(taker, "SIGKILL");
+          await until(() => !existsSync(`/proc/${taker}`), 5_000);
+          runSync("rmdir", [lookalike, path.dirname(lookalike)]);
+        }
       } catch (err) {
         console.log(runSync("journalctl", ["-u", SERVICE_NAME, "-n", "100", "--no-pager"]).output);
         throw err;
