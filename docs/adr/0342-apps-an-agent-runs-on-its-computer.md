@@ -10,8 +10,8 @@
   [0057](0057-system-mode-agent-users.md) (a third slice inside each agent's), [0176](0176-keep-running-and-standby.md)
   (no hold on an app's program)
 - Code: `packages/adapters/src/machine-protocol.ts` (`APPS_PROTOCOL`, `APP_SHARE`, `app.start`, `app.dial`, `app.stop`),
-  `apps/server/runner/app-share.ts` (`AppShare` in root, `AgentApps` in the worker), `supervisor.ts` (`enterApp`),
-  `scope-gate.ts`, `service.ts` (`appScope`), `daemon.ts` (`appOps`); tests `app-share.test.ts` and the last case of
+  `apps/server/runner/app-share.ts` (`AppShare` and `appOps` in root, `AgentApps` in the worker), `supervisor.ts` (`enterApp`),
+  `scope-gate.ts`, `service.ts` (`appScope`); tests `app-share.test.ts` and the last case of
   `isolation.root.test.ts`
 
 ## Context
@@ -36,8 +36,11 @@ starts the program, carries connections to it, and ends it.
 3. **The worker starts it, as `start_task` starts a command**: the agent's user, folder, environment and network, and the
    command policy, except that what a person would have to approve is refused, since nobody is there to ask. The program
    waits held (`scope-gate.ts`) until root has moved it into its scope. Root moves one program for each `app.start` it
-   asked for, only while that request runs, so an agent's own code can't put one there. A program root couldn't move is
-   killed, and one whose worker ends while it waits ends by itself: neither ever runs outside.
+   asked for with no scope there, only while that request runs, so an agent's own code can't put one there. Each request
+   has a number of its own that comes back with its program: one held for a start that was stopped can't take the place
+   of the next start's. Root looks again right before the move, and on a computer paused meanwhile, or with commands
+   turned off, or that the agent left, nothing starts. A program root couldn't move is killed, and one whose worker ends
+   while it waits ends by itself: neither ever runs outside.
 4. **What it prints goes to a file**, `apps/<id>.log` in the worker's home. Through a pipe to the runner, a server that
    logs its requests dies at its next line after the runner restarts. The worker empties a file past 8 MiB, looked at
    every 30 s, and one untouched for a week. Its end goes back with `failed`, redacted, for the agent alone.
@@ -71,7 +74,8 @@ starts the program, carries connections to it, and ends it.
    harmless.
 9. **`app.stop` ends the scope and everything in it**, and says whether anything is left. What ignores SIGTERM is killed
    after 10 s (`TimeoutStopSec`). It reaches a paused computer and a held agent. It needs nothing of the worker: a start
-   that waits for one is given up, and what that start held never runs.
+   that waits for one, or for the agent's check at the runner's start, is given up, and what that start held never runs.
+   A connection that waited meanwhile starts nothing, and finds nothing in the app's scope.
 10. **An app outlives the runner**, as tasks do: its scope isn't the runner's. Its agent's worker starts again with the
     runner, and when it ends by itself, to keep the log in bounds. The data sockets of open connections close and are
     asked for again.

@@ -1593,6 +1593,9 @@ test("scope.enter: root moves only its agent's own process, into the agent's sli
   await run;
 });
 
+/** As root's side of the apps asks for a new one (`WorkerAppStart`). */
+const START = { op: "app.start", agent: ANA, port: 4100, start: "bun run dev", scope: "gone", turn: "t1" };
+
 test("app.enter: root moves a program into an app's scope only while its own app.start runs, once, and that app's alone", async () => {
   const proc = tempDir("proc-");
   dirs.push(proc);
@@ -1615,11 +1618,7 @@ test("app.enter: root moves a program into an app's scope only while its own app
   });
   t.sup.boot();
   t.sup.attach();
-  const start = () =>
-    t.sup.run(
-      { op: "app.start", agent: ANA, app: APP, port: 4100, start: "bun run dev" } as MachineRequest,
-      scope().scope,
-    );
+  const start = () => t.sup.run({ ...START, app: APP } as MachineRequest, scope().scope);
   const first = start();
   await waitFor(() => t.workers.length === 1);
   const ana = t.last(ANA.id);
@@ -1632,28 +1631,73 @@ test("app.enter: root moves a program into an app's scope only while its own app
   };
   const q = await requestOn(ana);
   pidAt(4242, 21000, `${slice}/run-r1.scope`);
-  expect(await enter({ type: "app.enter", pid: 4242, app: "0193f6b4-2222-7000-8000-00000000000b" })).toBe(
-    "No app of this agent is starting",
-  );
+  expect(await enter({ type: "app.enter", pid: 4242, turn: "another" })).toBe("No app of this agent is starting");
   // Nor by the way its browser and AI CLIs go.
   expect(await enter({ type: "scope.enter", pid: 4242, kind: "app" })).toBe("The kind is browser or cli");
   expect(asked).toEqual([]);
-  expect(await enter({ type: "app.enter", pid: 4242, app: APP })).toBeUndefined();
+  expect(await enter({ type: "app.enter", pid: 4242, turn: "t1" })).toBeUndefined();
   expect(asked[0]?.slice(7, 13)).toEqual([`agentes-app-${APP}.scope`, "fail", "4", "TimeoutStopUSec", "t", "10000000"]);
   expect(asked[0]).toContain("agents-21000-app.slice");
-  expect(await enter({ type: "app.enter", pid: 4242, app: APP })).toBe("No app of this agent is starting");
+  expect(await enter({ type: "app.enter", pid: 4242, turn: "t1" })).toBe("No app of this agent is starting");
   ana.send({ type: "result", id: q.id, ok: true, data: { state: "starting" } });
   expect(await first).toEqual({ state: "starting" });
-  expect(await enter({ type: "app.enter", pid: 4242, app: APP })).toBe("No app of this agent is starting");
+  expect(await enter({ type: "app.enter", pid: 4242, turn: "t1" })).toBe("No app of this agent is starting");
 
   // Another agent's program, even while the app starts.
   const second = start();
   const again = await requestOn(ana, 2);
   pidAt(4243, 21001, "/agents.slice/agents-21001.slice/run-r2.scope");
-  expect(await enter({ type: "app.enter", pid: 4243, app: APP })).toBe("That isn't this agent's process");
+  expect(await enter({ type: "app.enter", pid: 4243, turn: "t1" })).toBe("That isn't this agent's process");
   expect(asked).toHaveLength(1);
   ana.send({ type: "result", id: again.id, ok: true, data: { state: "starting" } });
   await second;
+});
+
+test("app.enter: only for a start root asked for with no scope, on a computer that still takes new work of that agent's", async () => {
+  const proc = tempDir("proc-");
+  dirs.push(proc);
+  mkdirSync(path.join(proc, "4242"));
+  writeFileSync(path.join(proc, "4242", "status"), "Uid:\t21000\t21000\t21000\t21000\n");
+  writeFileSync(path.join(proc, "4242", "cgroup"), "0::/agents.slice/agents-21000.slice/run-r1.scope\n");
+  let moves = 0;
+  let here = true;
+  const t = setup({ proc, here: () => here, busctl: async () => ({ code: ++moves, output: "" }) });
+  t.sup.boot();
+  t.sup.attach();
+  const app = "0193f6b4-1111-7000-8000-00000000000a";
+  let ana: FakeWorker | undefined;
+  let n = 0;
+  /** What a start asked with `asked` says to its program, `meanwhile` having come first. */
+  const enter = async (asked: string, meanwhile = () => {}) => {
+    const turn = `t${++n}`;
+    const req = { op: "app.start", agent: ANA, app, port: 4100, start: "true", scope: asked, turn };
+    const done = t.sup.run(req as unknown as MachineRequest, scope().scope);
+    if (!ana) {
+      await waitFor(() => t.workers.length === 1);
+      ana = t.last(ANA.id);
+      ana.hello();
+    }
+    const w = ana;
+    const q = await requestOn(w, n);
+    meanwhile();
+    w.send({ type: "app.enter", enterId: turn, pid: 4242, turn });
+    await waitFor(() => w.of("scope.entered").length === n);
+    w.send({ type: "result", id: q.id, ok: true, data: { state: "starting" } });
+    await done;
+    return w.of("scope.entered").at(-1)?.error;
+  };
+  for (const asked of ["alive", "ended"]) expect(await enter(asked)).toBe("No app of this agent is starting");
+  const { access, paused } = STATE;
+  const noWork = "This computer takes no new work of this agent's now";
+  expect(await enter("gone", () => t.setState({ ...STATE, paused: { ...paused, paused: true } }))).toBe(noWork);
+  const off = { ...access, tools: { ...access.tools, commands: false } };
+  expect(await enter("gone", () => t.setState({ ...STATE, access: off }))).toBe(noWork);
+  t.setState(STATE);
+  expect(await enter("gone", () => (here = false))).toBe(noWork);
+  expect(moves).toBe(0);
+  here = true;
+  await enter("gone");
+  expect(moves).toBe(1);
 });
 
 test("an app's request given up ends at once, whatever its worker does, and its program gets into no scope", async () => {
@@ -1682,7 +1726,7 @@ test("an app's request given up ends at once, whatever its worker does, and its 
     const done = t.sup.run({ agent: ANA, app: APP, port: 4100, ...req } as unknown as MachineRequest, s.scope);
     return { cancel: () => s.ac.abort(), done: errorCode(() => done) };
   };
-  const start = ask({ op: "app.start", start: "bun run dev" });
+  const start = ask(START);
   await waitFor(() => t.workers.length === 1);
   const ana = t.last(ANA.id);
   ana.hello();
@@ -1693,14 +1737,14 @@ test("an app's request given up ends at once, whatever its worker does, and its 
   expect(await dial.done).toBe("internal");
 
   // Given up while root moves its program, then asked for after.
-  ana.send({ type: "app.enter", enterId: "1", pid: 4242, app: APP });
+  ana.send({ type: "app.enter", enterId: "1", pid: 4242, turn: "t1" });
   await waitFor(() => asked === 1);
   start.cancel();
   expect(await start.done).toBe("internal");
   moving.resolve();
   await waitFor(() => ana.of("scope.entered").length === 1);
   expect(ana.of("scope.entered")[0]?.error).toBe("The start was given up meanwhile");
-  ana.send({ type: "app.enter", enterId: "2", pid: 4242, app: APP });
+  ana.send({ type: "app.enter", enterId: "2", pid: 4242, turn: "t1" });
   await waitFor(() => ana.of("scope.entered").length === 2);
   expect(ana.of("scope.entered")[1]?.error).toBe("No app of this agent is starting");
   await waitFor(() => ana.of("cancel").length === 2);

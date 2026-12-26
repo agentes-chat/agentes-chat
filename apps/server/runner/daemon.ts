@@ -104,7 +104,7 @@ import {
   systemLauncher,
   trustedNetworkLauncher,
 } from "./agent-users";
-import { AppShare } from "./app-share";
+import { AppShare, appOps } from "./app-share";
 import { AppControl } from "./apps";
 import { BrainManager, readyRoom } from "./brain";
 import { CodexAppServers } from "./brain-codex-app";
@@ -174,7 +174,6 @@ import {
   NEW_WORK_OPS,
   type RequestObserver,
   type RequestOutcome,
-  type RequestScope,
 } from "./handlers";
 import { Holds } from "./holds";
 import { SYSTEM_LAUNCHER, SYSTEM_RUNNER_DIR } from "./install-script";
@@ -2149,7 +2148,7 @@ export class RunnerDaemon implements RequestObserver {
       ...(this.phones ? { phones: this.phones } : {}),
       ...(this.holds && agentUser ? { keep: this.keepOps(this.holds, agentUser) } : {}),
       ...(this.appShare && agentUser && supervisor
-        ? { agentApps: this.appOps(this.appShare, agentUser, supervisor, streams) }
+        ? { agentApps: appOps(this.appShare, agentUser, supervisor, streams) }
         : {}),
       xcodeFix: (req) => this.xcodeFixer().handle(req),
       clisCheck: async () => {
@@ -2325,26 +2324,6 @@ export class RunnerDaemon implements RequestObserver {
         return holds.start(agent, user(agent), req);
       },
       end: (req) => holds.end(req),
-    };
-  }
-
-  /** `app.*` (ADR 0342): root's side of the agents' apps, over their workers and this connection's data sockets. */
-  private appOps(
-    apps: AppShare,
-    user: (agent: AgentScope) => AgentUser,
-    supervisor: Supervisor,
-    streams: DataSockets,
-  ): NonNullable<HandlerContext["agentApps"]> {
-    const ask = (scope: RequestScope) => (req: MachineRequest, signal: AbortSignal) =>
-      supervisor.run(req, { ...scope, signal });
-    return {
-      start: async (agent, req, scope) => {
-        await supervisor.agentPrepared(String(agent.id));
-        return apps.start(user(agent), agent, req, ask(scope), scope.signal);
-      },
-      dial: (agent, req, scope) =>
-        apps.dial(agent, req, ask(scope), (id, signal) => streams.dial(id, "app", signal), scope.signal),
-      stop: (agent, req) => apps.stop(agent, req),
     };
   }
 

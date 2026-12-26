@@ -35,11 +35,13 @@ import { dialAny } from "./egress";
 import { pipeSocket } from "./egress-share";
 import { RunnerError } from "./errors";
 import { shellCommand } from "./exec";
+import type { HandlerContext, RequestScope } from "./handlers";
 import { defaultSystem, type HoldsSystem } from "./holds";
 import { folderForAgent } from "./paths";
 import { ENTER_MS, spawnGated } from "./scope-gate";
 import { appScope, categoryCgroup, cgroupIn } from "./service";
-import type { DataSocket } from "./streams";
+import type { DataSocket, DataSockets } from "./streams";
+import type { Supervisor } from "./supervisor";
 import { readTail } from "./tasks";
 
 /**
@@ -58,8 +60,11 @@ type StartRequest = Extract<MachineRequest, { op: "app.start" }>;
 type DialRequest = Extract<MachineRequest, { op: "app.dial" }>;
 type StopRequest = Extract<MachineRequest, { op: "app.stop" }>;
 
-/** Root's `app.start` to the worker, which can't see the scope itself: `ended` asks only why it did. */
-export type WorkerAppStart = StartRequest & { scope: "gone" | "alive" | "ended" };
+/**
+ * Root's `app.start` to the worker, which can't see the scope itself: `ended` asks only why it did. `turn` is this
+ * request's alone, said back with the program held for it (`app.enter`).
+ */
+export type WorkerAppStart = StartRequest & { scope: "gone" | "alive" | "ended"; turn: string };
 /** Root's `app.dial` to the worker: `streamId` is a ticket of root's own, said first on the Unix socket `socket`. */
 export type WorkerAppDial = DialRequest & { socket: string };
 
@@ -90,6 +95,19 @@ function checkApp({ app, port }: { app: unknown; port: unknown }, uid: number) {
       `Port ${port} is kept for your browser and tools on this computer: use another`,
     );
   }
+}
+
+/** An agent's app, whether or not its user was made yet. */
+const turnOf = (agent: AgentScope, app: string) => `${agent.id}/${app}`;
+
+/** What `run` answers, unless `over` ends first. */
+async function unlessOver<T>(over: AbortSignal, run: () => Promise<T>): Promise<T> {
+  const why = () => (over.reason instanceof RunnerError ? over.reason : new RunnerError("internal", "Canceled"));
+  if (over.aborted) throw why();
+  return new Promise((resolve, reject) => {
+    over.addEventListener("abort", () => reject(why()), { once: true });
+    run().then(resolve, reject);
+  });
 }
 
 interface Handed {
@@ -142,7 +160,7 @@ export class AppShare {
   private readonly open = new Map<number, number>();
   /** By an app's cgroup: since when it is waited for and hasn't listened, and when that was last asked. */
   private readonly starting = new Map<string, { since: number; asked: number }>();
-  /** By an app's cgroup: its last start or stop, and what ends the starts that run or wait their turn. */
+  /** By agent and app: its last start or stop, and what ends the starts that run or wait their turn. */
   private readonly turns = new Map<string, { last: Promise<unknown>; stopped: AbortController }>();
   private readonly doors = new Map<number, Promise<Door>>();
   private readonly system: Pick<HoldsSystem, "populated" | "run" | "now">;
@@ -168,9 +186,11 @@ export class AppShare {
     return this.system.populated(categoryCgroup(uid, "app"));
   }
 
-  /** The app started unless it runs, and where it stands. One that ended, or never listened, says its last lines once. */
-  start(user: AgentUser, agent: AgentScope, req: StartRequest, ask: Ask, signal: AbortSignal) {
-    checkApp(req, user.uid);
+  /**
+   * The app started unless it runs, and where it stands. One that ended, or never listened, says its last lines once.
+   * `user` may take its time: it is waited for inside the start's turn, where a stop ends it.
+   */
+  start(user: () => Promise<AgentUser>, agent: AgentScope, req: StartRequest, ask: Ask, signal: AbortSignal) {
     const { app, port, start, cwd } = req;
     if (typeof start !== "string" || !start.trim() || start.length > APP_SHARE.command || start.includes("\0")) {
       throw new RunnerError(
@@ -178,11 +198,15 @@ export class AppShare {
         `An app needs the command that runs it, at most ${APP_SHARE.command} characters`,
       );
     }
-    const cgroup = appCgroup(user.uid, app);
-    return this.serial(cgroup, async (stopped): Promise<MachineReplies["app.start"]> => {
+    return this.serial(turnOf(agent, app), async (stopped): Promise<MachineReplies["app.start"]> => {
+      const over = AbortSignal.any([signal, stopped]);
+      const { uid } = await unlessOver(over, user);
+      checkApp(req, uid);
+      const cgroup = appCgroup(uid, app);
       const inScope = (scope: WorkerAppStart["scope"]) => {
-        const sent: WorkerAppStart = { op: "app.start", agent, app, port, start, ...(cwd ? { cwd } : {}), scope };
-        const answer = this.answer(ask, sent, AbortSignal.any([signal, stopped]));
+        const turn = randomBytes(16).toString("hex");
+        const sent: WorkerAppStart = { op: "app.start", agent, app, port, start, ...(cwd ? { cwd } : {}), scope, turn };
+        const answer = this.answer(ask, sent, over);
         return answer as Promise<MachineReplies["app.start"]>;
       };
       const alive = this.system.populated(cgroup);
@@ -214,16 +238,17 @@ export class AppShare {
    */
   async stop(agent: AgentScope, req: StopRequest): Promise<MachineReplies["app.stop"]> {
     if (!isUuid(req.app)) throw new RunnerError("bad_request", "An app's id is a UUID");
-    const uid = this.user(agent)?.uid;
-    if (uid === undefined) return { stopped: true };
-    const cgroup = appCgroup(uid, req.app);
-    this.turns.get(cgroup)?.stopped.abort(new RunnerError("internal", "The app was stopped"));
+    const turn = turnOf(agent, req.app);
+    this.turns.get(turn)?.stopped.abort(new RunnerError("internal", "The app was stopped"));
     const stop = async () => {
+      const uid = this.user(agent)?.uid;
+      if (uid === undefined) return { stopped: true };
+      const cgroup = appCgroup(uid, req.app);
       this.starting.delete(cgroup);
       if (this.system.populated(cgroup)) await this.end(req.app);
       return { stopped: !this.system.populated(cgroup) };
     };
-    return this.serial(cgroup, stop, new AbortController());
+    return this.serial(turn, stop, new AbortController());
   }
 
   /** One connection to the app, carried on the data socket `dialData` opens while the worker connects. */
@@ -295,13 +320,8 @@ export class AppShare {
     const silent = new RunnerError("internal", "The agent's worker didn't answer in time");
     const timer = setTimeout(() => late.abort(silent), this.limits.workerMs);
     const over = AbortSignal.any([signal, late.signal]);
-    const why = () => (over.reason instanceof RunnerError ? over.reason : new RunnerError("internal", "Canceled"));
     try {
-      if (over.aborted) throw why();
-      return await new Promise((resolve, reject) => {
-        over.addEventListener("abort", () => reject(why()), { once: true });
-        ask(req, over).then(resolve, reject);
-      });
+      return await unlessOver(over, () => ask(req, over));
     } finally {
       clearTimeout(timer);
     }
@@ -333,19 +353,42 @@ export class AppShare {
 
   /** One start or stop of an app at a time; `stopped` is shared by the starts up to the next stop. */
   private serial<T>(
-    cgroup: string,
+    turn: string,
     run: (stopped: AbortSignal) => Promise<T>,
-    stopped = this.turns.get(cgroup)?.stopped ?? new AbortController(),
+    stopped = this.turns.get(turn)?.stopped ?? new AbortController(),
   ): Promise<T> {
     const next = () => run(stopped.signal);
-    const last = (this.turns.get(cgroup)?.last ?? Promise.resolve()).then(next, next);
-    this.turns.set(cgroup, { last, stopped });
+    const last = (this.turns.get(turn)?.last ?? Promise.resolve()).then(next, next);
+    this.turns.set(turn, { last, stopped });
     const done = () => {
-      if (this.turns.get(cgroup)?.last === last) this.turns.delete(cgroup);
+      if (this.turns.get(turn)?.last === last) this.turns.delete(turn);
     };
     last.then(done, done);
     return last;
   }
+}
+
+/** `app.*` as root answers it, over the agents' workers and this connection's data sockets. */
+export function appOps(
+  apps: AppShare,
+  user: (agent: AgentScope) => AgentUser,
+  supervisor: Pick<Supervisor, "agentPrepared" | "run">,
+  streams: Pick<DataSockets, "dial">,
+): Required<NonNullable<HandlerContext["agentApps"]>> {
+  const ask = (scope: RequestScope) => (req: MachineRequest, signal: AbortSignal) =>
+    supervisor.run(req, { ...scope, signal });
+  return {
+    start: (agent, req, scope) => {
+      const prepared = async () => {
+        await supervisor.agentPrepared(String(agent.id));
+        return user(agent);
+      };
+      return apps.start(prepared, agent, req, ask(scope), scope.signal);
+    },
+    dial: (agent, req, scope) =>
+      apps.dial(agent, req, ask(scope), (id, signal) => streams.dial(id, "app", signal), scope.signal),
+    stop: (agent, req) => apps.stop(agent, req),
+  };
 }
 
 const notHanded = (handMs: number) =>
@@ -483,8 +526,8 @@ export class AgentApps {
       folder: (agent: AgentScope) => Promise<string>;
       grants: () => Promise<string[]>;
       secrets: (agent: AgentScope) => Promise<{ env: Record<string, string>; redact: (text: string) => string } | null>;
-      /** Root moves the held program into the app's scope (`app.enter`): why it didn't, or nothing. */
-      enter: (pid: number, app: string) => Promise<string | undefined>;
+      /** Root moves the program held for the start `turn` into its app's scope (`app.enter`): why it didn't, or nothing. */
+      enter: (pid: number, turn: string) => Promise<string | undefined>;
       system?: AppsSystem;
       connect?: (host: string, port: number) => Socket;
     },
@@ -583,7 +626,7 @@ export class AgentApps {
         args,
         { cwd, env: { ...process.env, ...secrets?.env }, stdio: ["ignore", log, log], detached: true },
         async (pid) => {
-          const refused = await this.o.enter(pid, req.app).catch(String);
+          const refused = await this.o.enter(pid, req.turn).catch(String);
           if (refused) child.kill("SIGKILL");
           entered.resolve(refused);
         },

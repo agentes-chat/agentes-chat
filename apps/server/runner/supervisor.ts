@@ -34,6 +34,7 @@ import {
 import { redactCommon, saysDiskFull } from "@agenteschat/adapters/redact";
 import type { AccountGrant } from "./accounts";
 import { type AgentUser, keepContainers, readAgentUsers, rootlessContainers, systemLauncher } from "./agent-users";
+import type { WorkerAppStart } from "./app-share";
 import type { IdleCli } from "./brain-route";
 import { type BindPolicyOptions, ensureBrowserBindPolicy, PREPARE_DEADLINE_MS } from "./browser-bind-policy";
 import type { BrowserViews } from "./browser-views";
@@ -341,8 +342,8 @@ export type WorkerLinkFrame =
   | { type: "scope.enter"; enterId: string; pid: number; kind: ScopeKind }
   /** From the worker: its AI CLIs that only wait for their next turn (`ParkedClis`), all of them, on each change. */
   | { type: "brain.parked"; clis: ParkedCli[] }
-  /** From the worker: the program `app.start` had it start, held until the answer, into that app's scope. */
-  | { type: "app.enter"; enterId: string; pid: number; app: string }
+  /** From the worker: the program the `app.start` `turn` had it start, held until the answer, into that app's scope. */
+  | { type: "app.enter"; enterId: string; pid: number; turn: string }
   /** To the worker: it is there, or why not (an agent's Chrome or CLI starts where it is either way, an app doesn't). */
   | { type: "scope.entered"; enterId: string; error?: string }
   /** From the worker: one of the computer's clone slots (ADR 0116), until it sends `clone.release`. */
@@ -1879,7 +1880,7 @@ export class Supervisor {
     }
     if (f?.type === "app.enter") {
       const enterId = typeof f.enterId === "string" ? f.enterId.slice(0, 64) : "";
-      void this.enterApp(w, f.pid, f.app).then((error) =>
+      void this.enterApp(w, f.pid, f.turn).then((error) =>
         this.write(w, { type: "scope.entered", enterId, ...(error ? { error } : {}) }),
       );
       return;
@@ -2114,16 +2115,22 @@ export class Supervisor {
 
   /**
    * `app.enter`: the program the worker started for an `app.start` of root's own, into that app's scope. Only while
-   * that request runs and once for it: at any other time the agent's own code could ask, and put there a program nobody
-   * asked for.
+   * that request runs, once for it, and if it found no scope: at any other time the agent's own code could ask, and put
+   * there a program nobody asked for. `turn` tells it from the program of a start of the same app that was given up.
    */
-  private async enterApp(w: Worker, pid: unknown, app: unknown): Promise<string | undefined> {
-    const e = [...w.inflight.values()].find((x) => x.req.op === "app.start" && x.req.app === app && !x.entered);
-    if (!e || typeof app !== "string") return "No app of this agent is starting";
+  private async enterApp(w: Worker, pid: unknown, turn: unknown): Promise<string | undefined> {
+    const asks = (req: MachineRequest): req is WorkerAppStart =>
+      req.op === "app.start" && "turn" in req && req.turn === turn && "scope" in req && req.scope === "gone";
+    const e = [...w.inflight.values()].find((x) => asks(x.req) && !x.entered);
+    if (!e || !asks(e.req)) return "No app of this agent is starting";
+    // Paused, its commands turned off or its agent gone since the request came.
+    const { paused, access } = this.opts.state();
+    if (paused.paused || !access.tools.commands || this.opts.here?.(w.user.id) === false)
+      return "This computer takes no new work of this agent's now";
     if (!inRange(pid, [2, 2 ** 22])) return "That isn't a process id";
     e.entered = true;
     const stop = ["TimeoutStopUSec", "t", String(APP_SHARE.stopMs * 1000)];
-    const refused = await this.moveProcess(w, pid, agentCategorySlice(w.user.uid, "app"), appScope(app), stop);
+    const refused = await this.moveProcess(w, pid, agentCategorySlice(w.user.uid, "app"), appScope(e.req.app), stop);
     return refused ?? ([...w.inflight.values()].includes(e) ? undefined : "The start was given up meanwhile");
   }
 

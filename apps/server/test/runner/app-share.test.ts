@@ -17,6 +17,7 @@ import {
   APP_LOG_BYTES,
   AppShare,
   type AppsSystem,
+  appOps,
   listeningInodes,
   parseListeners,
   type WorkerAppDial,
@@ -33,7 +34,7 @@ import {
   type RequestScope,
 } from "../../runner/handlers";
 import type { DataListener, DataSocket } from "../../runner/streams";
-import { Supervisor, type WorkerState } from "../../runner/supervisor";
+import { Supervisor, type SupervisorOptions, type WorkerState } from "../../runner/supervisor";
 import { runWorker } from "../../runner/worker";
 import { errorCode, removeDirs, tempDir, waitFor } from "./helpers";
 
@@ -62,6 +63,7 @@ const USERS: AgentUser[] = [
   { id: ANA.id, user: "ag-a1b2c3d4", uid: UID },
   { id: BIA.id, user: "ag-b2c3d4e5", uid: 21001 },
 ];
+const userOf = (agent: { id: string }) => USERS.find((u) => u.id === agent.id) as AgentUser;
 const APP_A = "0193f6b4-1111-7000-8000-00000000000a";
 const APP_B = "0193f6b4-2222-7000-8000-00000000000b";
 const STREAM = "s".repeat(43);
@@ -99,6 +101,8 @@ class Computer implements AppsSystem {
   looks = 0;
   /** Just before `/proc/net/tcp` is read, which is after the connection. */
   meanwhile: () => unknown = () => {};
+  /** What `ss` waits for. */
+  looking: Promise<void> = Promise.resolve();
 
   listen(address: string, port: number, pids: Listener["pids"], name = "node") {
     const l: Listener = { address, port, inode: 5000 + this.on.length, pids, name };
@@ -115,6 +119,7 @@ class Computer implements AppsSystem {
       return `LISTEN 0      511    ${local}:${l.port}   0.0.0.0:*    ${users}uid:${UID} ino:${l.inode} sk:7a cgroup:/x <->`;
     });
     await Bun.sleep(5);
+    await this.looking;
     return `${said.join("\n")}\n`;
   }
 
@@ -202,6 +207,7 @@ const startOf = (port: number, start: string, scope: WorkerAppStart["scope"] = "
   port,
   start,
   scope,
+  turn: "t1",
 });
 
 test("ss's listeners: every address form, no process of another user's, and a name that looks like a process", () => {
@@ -422,10 +428,10 @@ test.if(posix)(
     const entered: [number, string][] = [];
     let ran = false;
     const { apps, dir } = agentApps(computer, {
-      enter: async (pid, app) => {
+      enter: async (pid, turn) => {
         await Bun.sleep(50);
         ran = readFileSync(path.join(dir, "apps", `${APP_A}.log`), "utf8") !== "";
-        entered.push([pid, app]);
+        entered.push([pid, turn]);
         return undefined;
       },
       secrets: async () => ({
@@ -438,7 +444,7 @@ test.if(posix)(
     const start = `basename "$PWD"; [ -f /dev/fd/1 ] && [ -f /dev/fd/2 ] && echo file; echo "key $SHOP_KEY"; echo gone >&2; exit 3`;
     expect(await apps.start(ANA, { ...startOf(4100, start), cwd: "shop" })).toEqual({ state: "starting" });
     expect(ran).toBe(false);
-    expect(entered.map(([, app]) => app)).toEqual([APP_A]);
+    expect(entered.map(([, turn]) => turn)).toEqual(["t1"]);
     const log = path.join(dir, "apps", `${APP_A}.log`);
     await waitFor(() => readFileSync(log, "utf8").includes("gone"));
     expect(statSync(log).mode & 0o777).toBe(0o600);
@@ -597,7 +603,7 @@ function share(over: Partial<ConstructorParameters<typeof AppShare>[0]> = {}) {
   const starts = (answer: (req: WorkerAppStart) => "starting" | "ready" | "failed" | "port_taken") => {
     return (req: { app?: string; port?: number; start?: string } = {}) =>
       root.start(
-        USERS[0] as AgentUser,
+        async () => USERS[0] as AgentUser,
         ANA,
         { op: "app.start", app: APP_A, port: 4100, start: "bun run dev", ...req },
         async (sent) => {
@@ -746,7 +752,7 @@ test("stop never waits for a worker that says nothing: the starts before it end,
   const start = (agent = 0, signal = new AbortController().signal) =>
     errorCode(() =>
       t.root.start(
-        USERS[agent] as AgentUser,
+        async () => USERS[agent] as AgentUser,
         agent ? BIA : ANA,
         { op: "app.start", app: APP_A, port: 4100, start: "bun run dev" },
         () => {
@@ -771,6 +777,14 @@ test("stop never waits for a worker that says nothing: the starts before it end,
   other.abort();
   expect(await theirs).toBe("internal");
   expect(await t.starts(() => "starting")()).toEqual({ state: "starting" });
+
+  // An agent whose user isn't made yet, which its start waits for.
+  const eve = { ...ANA, id: "c0000000-0000-4000-8000-000000000003" };
+  const req = { op: "app.start" as const, app: APP_A, port: 4100, start: "bun run dev" };
+  const making = () => new Promise<never>(() => {});
+  const early = errorCode(() => t.root.start(making, eve, req, making, new AbortController().signal));
+  expect(await t.root.stop(eve, { op: "app.stop", app: APP_A })).toEqual({ stopped: true });
+  expect(await early).toBe("internal");
 });
 
 test("a worker that says nothing is given up after its time, or as soon as the server cancels, and keeps no place", async () => {
@@ -782,7 +796,9 @@ test("a worker that says nothing is given up after its time, or as soon as the s
   };
   const req = { op: "app.start" as const, app: APP_A, port: 4100, start: "bun run dev" };
   const never = new AbortController().signal;
-  await expect(t.root.start(USERS[0] as AgentUser, ANA, req, silent, never)).rejects.toThrow("didn't answer in time");
+  await expect(t.root.start(async () => USERS[0] as AgentUser, ANA, req, silent, never)).rejects.toThrow(
+    "didn't answer in time",
+  );
   expect(signals[0]?.aborted).toBe(true);
   const dial = (signal: AbortSignal, root = t.root) =>
     root.dial(
@@ -952,7 +968,7 @@ const STATE: WorkerState = {
  * The whole road but the server: requests as the root runner takes them, its supervisor, a real worker on the other end
  * of pipes, and systemd played by the test (a process moved is one in `scopes`).
  */
-function road() {
+function road(over: Partial<SupervisorOptions> = {}) {
   const home = newDir("rd-");
   writeFileSync(path.join(home, AGENT_USERS_FILE), JSON.stringify(USERS));
   const proc = newDir("proc-");
@@ -979,7 +995,7 @@ function road() {
   const sup = new Supervisor({
     home,
     proc,
-    user: (agent) => USERS.find((u) => u.id === agent.id) as AgentUser,
+    user: userOf,
     start: (user) => {
       const stdin = new PassThrough();
       const stdout = new PassThrough();
@@ -1022,6 +1038,7 @@ function road() {
     send: () => true,
     state: () => STATE,
     log: () => {},
+    ...over,
   });
   const root = new AppShare({
     home,
@@ -1039,7 +1056,12 @@ function road() {
   const data = fakeData();
   const dialed: string[] = [];
   const paused = { now: false };
-  const ask = (scope: RequestScope) => (req: MachineRequest, signal: AbortSignal) => sup.run(req, { ...scope, signal });
+  const streams = {
+    dial: async (id: string) => {
+      dialed.push(id);
+      return data.socket;
+    },
+  };
   const ctx: HandlerContext = {
     workspaceReal: home,
     exec: true,
@@ -1047,21 +1069,7 @@ function road() {
     paused: () => paused.now,
     systemMode: () => true,
     workers: sup,
-    agentApps: {
-      start: (agent, req, scope) => root.start(USERS[0] as AgentUser, agent, req, ask(scope), scope.signal),
-      dial: (agent, req, scope) =>
-        root.dial(
-          agent,
-          req,
-          ask(scope),
-          async (id) => {
-            dialed.push(id);
-            return data.socket;
-          },
-          scope.signal,
-        ),
-      stop: (agent, req) => root.stop(agent, req),
-    },
+    agentApps: appOps(root, userOf, sup, streams),
   };
   sup.boot();
   sup.attach();
@@ -1130,6 +1138,55 @@ test.if(posix)(
   },
   30_000,
 );
+
+test.if(posix)("a stop ends a start that still waits for the agent's check at the runner's start", async () => {
+  const checked = Promise.withResolvers<void>();
+  const t = road({ prepareExisting: () => () => checked.promise });
+  const starting = errorCode(() => t.run({ op: "app.start", app: APP_A, port: 4100, start: "exec sleep 30" }));
+  const dialing = errorCode(() => t.run({ op: "app.dial", app: APP_A, port: 4100, streamId: STREAM }));
+  await Bun.sleep(20);
+  expect(await t.run({ op: "app.stop", app: APP_A })).toEqual({ stopped: true });
+  expect(await starting).toBe("internal");
+  checked.resolve();
+  // A connection starts nothing: it finds no app.
+  expect(await dialing).toBe("not_found");
+  expect(t.moved).toEqual([]);
+});
+
+test.if(posix)(
+  "a computer paused while a start or a connection waits for that check lets neither through",
+  async () => {
+    const checked = Promise.withResolvers<void>();
+    let state = STATE;
+    const t = road({ prepareExisting: () => () => checked.promise, state: () => state });
+    const starting = errorCode(() => t.run({ op: "app.start", app: APP_A, port: 4100, start: "exec sleep 30" }));
+    const dialing = errorCode(() => t.run({ op: "app.dial", app: APP_A, port: 4100, streamId: STREAM }));
+    await Bun.sleep(20);
+    state = { ...STATE, paused: { ...STATE.paused, paused: true } };
+    checked.resolve();
+    expect(await Promise.all([starting, dialing])).toEqual(["paused", "paused"]);
+    expect(t.moved).toEqual([]);
+  },
+);
+
+test.if(posix)("the program of a start that was stopped never runs for the start after it", async () => {
+  const t = road();
+  const ran = path.join(newDir("ran-"), "ran");
+  const first = Promise.withResolvers<void>();
+  t.computer.looking = first.promise;
+  const start = (name: string) =>
+    t.run({ op: "app.start", app: APP_A, port: 4100, start: `echo ${name} >> ${ran}; exec sleep 30` });
+  const stopped = errorCode(() => start("first"));
+  await waitFor(() => t.computer.looks === 1);
+  expect(await t.run({ op: "app.stop", app: APP_A })).toEqual({ stopped: true });
+  expect(await stopped).toBe("internal");
+  const second = start("second");
+  await waitFor(() => t.toWorker.join("").includes("echo second"));
+  first.resolve();
+  expect(await second).toEqual({ state: "starting" });
+  await waitFor(() => existsSync(ran) && readFileSync(ran, "utf8") !== "");
+  expect(readFileSync(ran, "utf8")).toBe("second\n");
+});
 
 test("a runner in any other mode says it can't, and one from before these requests knows none of them", async () => {
   const ctx: HandlerContext = { workspaceReal: "/tmp", exec: true, token: "" };

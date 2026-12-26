@@ -424,8 +424,9 @@ export class WorkerLink {
     await this.enter((enterId) => ({ type: "scope.enter", enterId, pid, kind }));
   };
 
-  /** Root moves `pid`, held, into the scope of the app it asked this worker to start: why it didn't, or nothing. */
-  readonly enterApp = (pid: number, app: string) => this.enter((enterId) => ({ type: "app.enter", enterId, pid, app }));
+  /** Root moves `pid`, held for its `app.start` `turn`, into that app's scope: why it didn't, or nothing. */
+  readonly enterApp = (pid: number, turn: string) =>
+    this.enter((enterId) => ({ type: "app.enter", enterId, pid, turn }));
 
   private enter(frame: (enterId: string) => WorkerLinkFrame): Promise<string | undefined> {
     const enterId = String(++this.nextEnter);
