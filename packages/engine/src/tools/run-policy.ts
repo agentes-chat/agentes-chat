@@ -604,12 +604,13 @@ export const outsideText = (authority: RunAuthority | null): boolean =>
   outsideFed(authority) || fedByInbound(authority);
 
 /**
- * Our tools that run whatever their input says on the agent's computer, by name and scope: code, a command, a CLI task,
- * a skill's script, and driving its screen or its apps, which can type a command into a terminal window.
+ * Our tools that run whatever their input says on the agent's computer, by name and scope: code, a command (an app's
+ * included), a CLI task, a skill's script, and driving its screen or its apps, which can type a command into a terminal window.
  */
 const RUNS_CODE = new Map([
   ["run_code", "sandbox:run"],
   ["start_task", "sandbox:run"],
+  ["show_app", "sandbox:run"],
   ["start_coding_task", "sandbox:run"],
   ["send_coding_message", "sandbox:run"],
   ["stop_coding_task", "sandbox:run"],

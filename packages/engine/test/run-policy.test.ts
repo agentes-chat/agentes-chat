@@ -77,8 +77,9 @@ describe("run policy table", () => {
     for (const read of ["coding_projects", "coding_task_status"])
       expect(toolKind(builtIn(read + suffix, "sandbox:run"))).toEqual({ kind: "read" });
     const outside: RunAuthority = { kind: "unattended", personId: null, reason: "app", appId: "app_1" };
-    for (const write of ["start_coding_task", "send_coding_message", "stop_coding_task"]) {
-      const tool = builtIn(write + suffix, "sandbox:run");
+    const writes = ["start_coding_task", "send_coding_message", "stop_coding_task"].map((write) => write + suffix);
+    for (const write of [...writes, "start_task", "show_app"]) {
+      const tool = builtIn(write, "sandbox:run");
       expect(toolPolicy(outside, tool, "risky").action).toBe("approve");
       // The gateway refuses outside writes at "never" before lifting any approval.
       expect(outsideWrite(outside, tool)).toBe(true);

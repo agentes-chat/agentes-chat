@@ -1,5 +1,5 @@
 import { APPS_PROTOCOL, type MachineReplies, type PubSub, type RateLimiter } from "@agenteschat/adapters";
-import { type Database, eq, schema } from "@agenteschat/db";
+import { type Database, eq, schema, sql } from "@agenteschat/db";
 import type { AppRoad } from "./app-road";
 import { recordAudit } from "./audit";
 import { agentOf, holdsChanged } from "./machine-holds";
@@ -17,8 +17,11 @@ import {
   MAX_APPS_PER_AGENT,
   newAppName,
   type ShownApp,
+  type ShownAppEnd,
   stopCall,
+  stopLateStart,
   stopProgram,
+  whyNotLive,
 } from "./shown-apps";
 import { pauseRefusal } from "./standing";
 import { asksNobodyNow } from "./tools/gateway";
@@ -77,6 +80,8 @@ export type Shown =
       again: boolean;
       /** The app on that port whose link was in another conversation, ended now. */
       replaced: ShownApp | null;
+      /** Why it ended while it started (a person's Stop, say), when that is why it isn't shown. */
+      ended: ShownAppEnd | null;
     };
 
 /** Showing and starting agents' apps (ADR 0343). */
@@ -89,6 +94,7 @@ export function createShownApps(deps: {
   log?: { warn(message: string, data?: Record<string, unknown>): void };
   /** Tests. */
   askAgainMs?: number;
+  now?: () => number;
 }) {
   const { db, hub, road, rateLimiter } = deps;
   /** One look at an app at a time, whoever waits for it: two people opening it together start it once. */
@@ -97,36 +103,53 @@ export function createShownApps(deps: {
 
   const endDeps = (): EndDeps => ({ db, call: stopCall(hub), ...(deps.pubsub ? { pubsub: deps.pubsub } : {}) });
 
-  const failedKey = (app: ShownApp) => `app-failed:${app.id}`;
+  /** Counted since it was last shown: shown again, it may well be repaired. */
+  const failedKey = (app: ShownApp) => `app-failed:${app.id}:${app.updatedAt.getTime()}`;
   const FAILED = { limit: APP_FAILED_STARTS, windowMs: 3600_000 };
 
-  /** The program started unless it runs, and where it stands. An app that ended meanwhile has its program stopped. */
-  async function start(app: ShownApp): Promise<AppStart> {
-    clearTimeout(again.get(app.id));
-    again.delete(app.id);
+  /**
+   * The program started unless it runs, and where it stands. Its row is read right before and right after: an app that
+   * ended starts nothing, one shown again starts what was shown last, and one that ended meanwhile has its program
+   * stopped, whether the start answered or not.
+   */
+  async function start(id: string): Promise<AppStart> {
+    clearTimeout(again.get(id));
+    again.delete(id);
+    const app = await liveApp(db, id);
+    if (!app) return { state: "failed" };
     const request = {
       op: "app.start" as const,
       agent: await agentOf(db, app),
-      app: app.id,
+      app: id,
       port: app.port,
       start: app.start,
       ...(app.cwd ? { cwd: app.cwd } : {}),
     };
-    const reply = await hub.call(app.machineId, request, { timeoutMs: START_MS });
-    if (!(await liveApp(db, app.id))) {
-      await stopProgram(endDeps(), app);
-      return { state: "failed" };
+    let live = false;
+    let reply: AppStart;
+    try {
+      reply = await hub.call(app.machineId, request, { timeoutMs: START_MS });
+    } finally {
+      live = (await liveApp(db, id)) !== null;
+      if (!live) await stopLateStart(endDeps(), app);
     }
+    if (!live) return { state: "failed" };
     if (reply.state === "starting") {
       const timer = setTimeout(() => {
-        void liveApp(db, app.id)
-          .then((live) => live && lookedAt(live))
-          .catch((error) => deps.log?.warn("app start not followed", { appId: app.id, error: String(error) }));
+        void followed(id).catch((error) =>
+          deps.log?.warn("app start not followed", { appId: id, error: String(error) }),
+        );
       }, deps.askAgainMs ?? ASK_AGAIN_MS);
       timer.unref?.();
-      again.set(app.id, timer);
+      again.set(id, timer);
     }
     return reply;
+  }
+
+  /** Asks again for a start under way, which starts it afresh if its program is gone: so only where nobody is asked. */
+  async function followed(id: string) {
+    const app = await liveApp(db, id);
+    if (app && (await startsUnasked(app))) await lookedAt(app);
   }
 
   /** `start` for whoever has the app open: shared, its failures counted, and none tried past `APP_FAILED_STARTS`. */
@@ -138,7 +161,7 @@ export function createShownApps(deps: {
       if (!allowed) return { state: (await road.reaches(app)) ? "ready" : "failed" };
       let failed = false;
       try {
-        const reply = await start(app).catch((error: unknown) => {
+        const reply = await start(app.id).catch((error: unknown) => {
           // The computer won't run that command: asking again gets the same answer.
           if (error instanceof MachineRequestError && REFUSED.has(error.code)) return { state: "failed" as const };
           throw error;
@@ -154,7 +177,7 @@ export function createShownApps(deps: {
   }
 
   /** Whether `show_app` would be allowed now and would ask nobody: the only way a program starts unwatched. */
-  async function startsUnasked(app: ShownApp, userId: string): Promise<boolean> {
+  async function startsUnasked(app: ShownApp): Promise<boolean> {
     const [keys, settings, paused] = await Promise.all([
       grantedScopeKeys(db, app.orgId, app.agentId),
       getSandboxSettings(db, app.orgId),
@@ -163,7 +186,7 @@ export function createShownApps(deps: {
     const tool = showAppTool(settings.requireApproval) as ToolDefinition;
     if (paused || !settings.enabled || !isAllowed(toolAccess(keys, tool))) return false;
     const input = { title: app.title, port: app.port, start: app.start };
-    return asksNobodyNow(db, { orgId: app.orgId, agentId: app.agentId }, tool, input, userId);
+    return asksNobodyNow(db, { orgId: app.orgId, agentId: app.agentId }, tool, input);
   }
 
   /**
@@ -172,7 +195,9 @@ export function createShownApps(deps: {
    */
   async function countUse(app: ShownApp, userId: string): Promise<boolean> {
     const who = `${app.id}:${userId}`;
-    const minute = await rateLimiter.consume(`app-minute:${who}`, { limit: 1, windowMs: 60_000 });
+    // By the clock's minute, not by a window of one: asked every minute, two asks a moment closer would share it.
+    const at = Math.floor((deps.now?.() ?? Date.now()) / 60_000);
+    const minute = await rateLimiter.consume(`app-minute:${who}:${at}`, { limit: 1, windowMs: 60_000 });
     const day = await rateLimiter.consume(`app-day:${who}`, {
       limit: APP_USE_MINUTES + (minute.allowed ? 0 : 1),
       windowMs: 24 * 3600_000,
@@ -195,39 +220,47 @@ export function createShownApps(deps: {
       const before = await appOnPort(db, orgId, agentId, port);
       const same =
         before && !before.notLive && before.app.channelId === ask.channelId && before.app.machineId === ask.machineId;
-      if (!before && (await appsOfAgent(db, orgId, agentId)).length >= MAX_APPS_PER_AGENT) return { full: true };
       const replaced = before && !same ? before.app : null;
       if (replaced) await endApp(endDeps(), replaced, before?.notLive ?? "replaced", { runId });
       const now = new Date();
       const { title, start: command, cwd } = ask;
       const fields = { title, start: command, cwd, runId, lastOpenedAt: now, updatedAt: now };
-      const [app] = same
+      const rows = same
         ? await db.update(shownApps).set(fields).where(eq(shownApps.id, before.app.id)).returning()
-        : await db
-            .insert(shownApps)
-            .values({
-              ...fields,
-              orgId,
-              agentId,
-              machineId: ask.machineId,
-              channelId: ask.channelId,
-              port,
-              name: newAppName(),
-            })
-            .onConflictDoNothing()
-            .returning();
+        : await db.transaction(async (tx) => {
+            // Calls made at once would each count the same apps.
+            await tx.execute(sql`select pg_advisory_xact_lock(hashtext(${`shown-apps:${agentId}`}))`);
+            if ((await appsOfAgent(tx, orgId, agentId)).length >= MAX_APPS_PER_AGENT) return null;
+            return tx
+              .insert(shownApps)
+              .values({
+                ...fields,
+                orgId,
+                agentId,
+                machineId: ask.machineId,
+                channelId: ask.channelId,
+                port,
+                name: newAppName(),
+              })
+              .onConflictDoNothing()
+              .returning();
+          });
+      if (!rows) return { full: true };
+      const [app] = rows;
       if (!app) throw new Error(`Port ${port} is being shown by another call of yours now`);
       try {
         // Its command may be another now, or its files: what runs is what was just shown.
         if (same && !(await stopProgram(endDeps(), app)))
           throw new Error("The app's program that ran before didn't end");
         const until = Date.now() + SHOW_WAIT_MS;
-        let reply = await start(app);
+        let reply = await start(app.id);
         while (reply.state === "starting" && Date.now() < until && !signal?.aborted) {
           await Bun.sleep(1_000);
-          reply = await start(app);
+          reply = await start(app.id);
         }
-        if (reply.state === "ready" || reply.state === "starting") {
+        const shown = reply.state === "ready" || reply.state === "starting";
+        const ended = shown ? null : await whyNotLive(db, app.id);
+        if (shown) {
           await recordAudit(db, {
             ...appAudit(app),
             orgId,
@@ -236,19 +269,24 @@ export function createShownApps(deps: {
             runId,
           }).catch(() => undefined);
           await holdsChanged(deps.pubsub, app);
-        } else if (!same) await endApp(endDeps(), app, "failed", { runId });
-        return { app, start: reply, again: Boolean(same), replaced };
+        } else if (!same && !ended) await endApp(endDeps(), app, "failed", { runId });
+        return { app, start: reply, again: Boolean(same), replaced, ended };
       } catch (error) {
+        // A start that a Stop cut short is refused by the computer in words of its own.
+        const ended = await whyNotLive(db, app.id);
+        if (ended) return { app, start: { state: "failed" }, again: Boolean(same), replaced, ended };
         if (!same) await endApp(endDeps(), app, "failed", { runId });
         throw error;
       }
     },
 
-    /** `show_app` `stop`: ends the agent's app on this port. Null when it shows none there. */
+    /**
+     * `show_app` `stop`: ends the agent's app on this port, `programEnded` once its computer said so. Null when it
+     * shows none there.
+     */
     async end(orgId: string, agentId: string, port: number, runId: string | null): Promise<ShownApp | null> {
       const found = await appOnPort(db, orgId, agentId, port);
-      const ended = found && (await endApp(endDeps(), found.app, "ended_by_agent", { runId }));
-      return ended ? found.app : null;
+      return found && endApp(endDeps(), found.app, "ended_by_agent", { runId });
     },
 
     /**
@@ -266,7 +304,7 @@ export function createShownApps(deps: {
       if (left) await hub.wake?.(app.machineId, "view");
       if (!status.online) return !left ? "closed" : status.standby || comingBack(status) ? "opening" : "unavailable";
       try {
-        if (!(await startsUnasked(app, userId))) return (await road.reaches(app)) ? "ready" : "failed";
+        if (!(await startsUnasked(app))) return (await road.reaches(app)) ? "ready" : "failed";
         const { state } = await lookedAt(app);
         return state === "ready" ? "ready" : state === "starting" ? "opening" : "failed";
       } catch (error) {

@@ -691,18 +691,17 @@ async function levelAndWholeToolRules(
 }
 
 /**
- * Whether one of our own tools' calls would run now with nobody asked, as `invoke` judges it for this person's run: for
- * what the server starts again by itself (an app's program, ADR 0343). Whether the agent may use the tool is the
- * caller's to check.
+ * Whether one of our own tools' calls would run now with nobody asked, as `invoke` judges it in a run of the agent's
+ * own: for what the server starts again by itself (an app's program, ADR 0343). Whether the agent may use the tool is
+ * the caller's to check.
  */
 export async function asksNobodyNow(
   db: ToolContext["db"],
   at: { orgId: string; agentId: string },
   tool: ToolDefinition,
   input: Record<string, unknown>,
-  personId: string,
 ): Promise<boolean> {
-  const authority: RunAuthority = { kind: "person", personId };
+  const authority: RunAuthority = { kind: "unattended", personId: null, reason: "agent" };
   const level = await approvalsLevelOf(db, at.orgId, at.agentId);
   if (!needsApproval(tool, toolPolicy(authority, tool, level)) || unaskedAtNever(level, tool, authority)) return true;
   for (const kind of await rememberKinds(tool, input, authority, level))

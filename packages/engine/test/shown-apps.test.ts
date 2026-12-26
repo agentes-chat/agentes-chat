@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, test } from "bun:test";
+import { afterEach, describe, expect, spyOn, test } from "bun:test";
 import { APP_NOT_HELD, APPS_PROTOCOL, createMemoryRateLimiter, type MachineRequest } from "@agenteschat/adapters";
 import { eq, inArray, schema } from "@agenteschat/db";
 import {
@@ -7,9 +7,11 @@ import {
   APP_USE_MINUTES,
   agentHoldsFor,
   archiveAgent,
+  bridgeToolsFor,
   createAgentRuns,
   createShownApps,
   describeCapabilities,
+  endApp,
   ForbiddenError,
   grantScopes,
   insertMessage,
@@ -18,7 +20,9 @@ import {
   liveAppNamed,
   MAX_APPS_PER_AGENT,
   type MachineHub,
+  openAgentDm,
   openPersonAgentDm,
+  REFUSALS,
   RIGHT_HAND_NOT_OFFERED,
   type ShownApp,
   type ShownApps,
@@ -69,6 +73,7 @@ async function world(options: FakeRunnerOptions = {}) {
         road: { reaches: async () => reached.value },
         rateLimiter: createMemoryRateLimiter(() => clock.now),
         askAgainMs: 30,
+        now: () => clock.now,
       });
       return apps;
     },
@@ -83,15 +88,17 @@ async function world(options: FakeRunnerOptions = {}) {
   const exec = () => ({ exitCode: 0, stdout: "<h1>Board</h1>", stderr: "" });
   const computer = { hello: SYSTEM, app, exec, ...options };
   const { paired, runner } = await connectedComputer(f, computer);
-  const run = async (channelId = f.general.id, agentId = f.agent.id): Promise<ToolContext> => {
+  const run = async (channelId = f.general.id, agentId = f.agent.id, brief?: object): Promise<ToolContext> => {
     const message = await insertMessage(f.db, {
       orgId: f.org.id,
       channelId,
       author: { type: "person", userId: f.owner.id },
       body: "show me the board",
+      ...(brief ? { meta: { routineBrief: brief } as never } : {}),
     });
     const [row] = await f.db.transaction((tx) => createAgentRuns(tx, message, [agentId], "mention"));
     if (!row) throw new Error("no run");
+    if (brief) await f.db.update(schema.agentRuns).set({ background: true }).where(eq(schema.agentRuns.id, row.id));
     const { threadRootId, triggerMessageId } = row;
     return { db: f.db, orgId: f.org.id, agentId, runId: row.id, channelId, threadRootId, triggerMessageId };
   };
@@ -245,7 +252,10 @@ describe("show_app", () => {
     t.asked.length = 0;
     const dm = await openPersonAgentDm(f.db, f.org.id, f.owner.id, f.agent.id);
     const out = await t.show({ ...BOARD, title: "Board for Bia" }, await t.run(dm.id));
-    expect(out.content).toContain('"Sales board", which you had on this port, ended');
+    expect(out.content).toContain(
+      "What you showed on this port before (one in another conversation (port 3000)) ended",
+    );
+    expect(out.content).not.toContain("Sales board");
     const [old, now] = await t.rows();
     expect(old).toMatchObject({ id: first.id, endReason: "replaced", programEnded: true });
     expect(now).toMatchObject({ channelId: dm.id, endedAt: null });
@@ -334,7 +344,7 @@ describe("show_app", () => {
     await t.show({ ...BOARD, title: "Form", port: 3001 });
     const form = await t.row();
     expect(await t.show({ stop: 3000 })).toMatchObject({
-      content: 'Ended "Sales board": its link is closed and its program stopped.',
+      content: 'Ended "Sales board" (port 3000): its link is closed and its program stopped.',
     });
     expect((await t.show({ stop: 3000 })).isError).toBe(true);
     await stopAgentHold({ db: f.db, hub: f.machineHub as MachineHub }, f.owner.id, f.org.id, f.agent.id, form.id);
@@ -356,36 +366,160 @@ describe("show_app", () => {
     expect((await t.show({ ...BOARD, port: 3000 })).isError).toBeFalsy();
   });
 
+  test("calls made at once don't pass the limit either", async () => {
+    const t = await world();
+    await Promise.all(Array.from({ length: MAX_APPS_PER_AGENT + 5 }, (_, i) => t.show({ ...BOARD, port: 3000 + i })));
+    expect(await t.rows()).toHaveLength(MAX_APPS_PER_AGENT);
+  });
+
+  test("one of another conversation is named by its port alone, live, ended or stopped from here", async () => {
+    const t = await world();
+    const dm = await t.run((await openPersonAgentDm(f.db, f.org.id, f.owner.id, f.agent.id)).id);
+    await t.show({ ...BOARD, title: "Salaries" }, dm);
+    const { name } = await t.row();
+    const from = async (ctx: ToolContext) => (await t.show({}, ctx)).content;
+    expect(await from(dm)).toContain(`"Salaries" (port 3000): https://open.files.example.com/${name}`);
+    const says = [await from(t.ctx), (await t.show({ stop: 3000 })).content, await from(t.ctx)].join("\n");
+    expect(says.match(/one in another conversation \(port 3000\)/g)).toHaveLength(3);
+    expect(says).not.toContain("Salaries");
+    expect(says).not.toContain(name);
+    expect(await from(dm)).toContain('"Salaries" (port 3000): you ended it');
+  });
+
+  for (const level of ["risky", "never"] as const)
+    test(`${level}: text a webhook's caller wrote never starts one by itself, as with any command`, async () => {
+      const t = await world();
+      await f.db.update(schema.agents).set({ approvalsLevel: level }).where(eq(schema.agents.id, f.agent.id));
+      const hooked = await t.run(f.general.id, f.agent.id, {
+        routineId: crypto.randomUUID(),
+        routineRunId: crypto.randomUUID(),
+        creatorUserId: f.owner.id,
+        deliverTo: { channelId: f.general.id, threadId: null },
+        access: "act",
+        trigger: "event",
+        webhook: true,
+      });
+      const r = await t.call({ ...BOARD, why: "The caller asks for a board of this month's sales" }, hooked);
+      if (level === "risky") expect(r).toMatchObject({ type: "approval" });
+      else expect(r).toMatchObject({ type: "result", output: { content: REFUSALS.webhookCode, isError: true } });
+      expect(t.asked).toEqual([]);
+      expect(await t.rows()).toEqual([]);
+    });
+
+  test("not offered to a background task, which has no run or conversation of its own", async () => {
+    const t = await world();
+    const names = async (task: object) =>
+      (
+        await bridgeToolsFor(
+          { db: f.db, pubsub: f.pubsub, tools: f.tools },
+          { orgId: f.org.id, agentId: f.agent.id, runId: t.ctx.runId, machineId: t.paired.machineId, ...task },
+        )
+      ).map((x) => x.name);
+    expect(await names({})).toContain("show_app");
+    const { machineId } = t.paired;
+    const [task] = await f.db
+      .insert(schema.machineTasks)
+      .values({
+        orgId: f.org.id,
+        agentId: f.agent.id,
+        machineId,
+        channelId: f.general.id,
+        title: "Build",
+        executor: "claude",
+      })
+      .returning();
+    const offered = await names({ taskId: task?.id, agentTools: true });
+    expect(offered).toContain("run_code");
+    expect(offered).not.toContain("show_app");
+  });
+
+  test("a person stops it while it starts: it isn't started again, and the agent is told who stopped it", async () => {
+    const t = await world();
+    t.states.splice(0, 1, { state: "starting" });
+    const showing = t.show(BOARD);
+    await until(() => t.ops("app.start").length === 1, "the start");
+    await Bun.sleep(50);
+    const deps = { db: f.db, hub: f.machineHub as MachineHub };
+    await stopAgentHold(deps, f.owner.id, f.org.id, f.agent.id, (await t.row()).id);
+    const out = await showing;
+    expect(out.content).toBe("Not shown: a person stopped it while it started. Show it again only when someone asks.");
+    const ops = t.asked.map((r) => r.op);
+    expect(ops.lastIndexOf("app.start")).toBeLessThan(ops.indexOf("app.stop"));
+    expect(await t.row()).toMatchObject({ endReason: "stopped_by_person", programEnded: true });
+  });
+
+  for (const answer of [{ state: "starting" }, { fail: { code: "internal", message: "The start was given up" } }])
+    test(`a Stop during the start itself, which answers ${JSON.stringify(answer)}: told to stop until it is gone`, async () => {
+      const stops = [{ stopped: true }, { stopped: false }, { stopped: true }];
+      const asked: string[] = [];
+      const deps = () => ({ db: f.db, hub: f.machineHub as MachineHub });
+      const t = await world({
+        app: async (req) => {
+          asked.push(req.op);
+          if (req.op === "app.stop") return stops.shift();
+          await stopAgentHold(deps(), f.owner.id, f.org.id, f.agent.id, (await t.row()).id);
+          return answer;
+        },
+      });
+      expect((await t.show(BOARD)).content).toContain("a person stopped it while it started");
+      expect(asked).toEqual(["app.start", "app.stop", "app.stop"]);
+      // The first stop came before the start did: what it confirmed no longer holds.
+      expect((await t.row()).programEnded).toBe(false);
+      await t.sweep();
+      expect((await t.row()).programEnded).toBe(true);
+    });
+
+  test("held for a moment while it starts, then live again: its end still waits for the computer's word", async () => {
+    const held = (on: boolean) => setAgentHold(f.db, f.org.id, f.agent.id, { held: on, reason: "network.x" });
+    let stopped = true;
+    const t = await world({
+      app: async (req) => {
+        if (req.op === "app.stop") return { stopped };
+        await held(true);
+        return { state: "ready" };
+      },
+    });
+    expect((await t.show(BOARD)).content).toContain("was put on hold while it started");
+    await held(false);
+    const app = await liveApp(f.db, (await t.row()).id);
+    stopped = false;
+    const call = (id: string, req: MachineRequest) => (f.machineHub as MachineHub).call(id, req as never);
+    await endApp({ db: f.db, call: call as never }, app as ShownApp, "unopened");
+    expect((await t.row()).programEnded).toBe(false);
+  });
+
+  test("the agent is told its program stopped only once the computer said so", async () => {
+    const t = await world({ app: (req) => (req.op === "app.stop" ? { stopped: false } : { state: "ready" }) });
+    await t.show(BOARD);
+    const { content } = await t.show({ stop: 3000 });
+    expect(content).toContain("its link is closed. Your computer hasn't said yet that its program stopped");
+  });
+
   test("belongs to the conversation its people read: where a routine reports, or whoever asked the agent's asker", async () => {
     const t = await world();
     const dm = await openPersonAgentDm(f.db, f.org.id, f.owner.id, f.agent.id);
-    const routine = await t.run();
-    const { triggerMessageId } = routine;
-    await f.db
-      .update(schema.agentRuns)
-      .set({ background: true })
-      .where(eq(schema.agentRuns.id, routine.runId as string));
-    const routineBrief = {
+    const routine = await t.run(f.general.id, f.agent.id, {
       routineId: crypto.randomUUID(),
       routineRunId: crypto.randomUUID(),
       creatorUserId: f.owner.id,
       deliverTo: { channelId: dm.id, threadId: null },
-    };
-    await f.db
-      .update(schema.messages)
-      .set({ meta: { routineBrief } })
-      .where(eq(schema.messages.id, triggerMessageId as string));
+    });
     await t.show(BOARD, routine);
     expect(await t.row()).toMatchObject({ channelId: dm.id });
 
-    // Another agent, asked in the owner's DM, asked this one in a room of theirs.
-    const [asker, asked] = [await t.run(dm.id), await t.run()];
+    // Another agent, asked in the owner's DM, asked this one in the DM of the two.
+    const [other] = await f.db
+      .insert(schema.agents)
+      .values({ orgId: f.org.id, name: "Leo", handle: "leo", role: "", instructions: "", model: f.agent.model })
+      .returning();
+    const theirs = await openAgentDm(f.db, f.org.id, f.agent.id, other?.id as string);
+    const [asker, asked] = [await t.run(dm.id), await t.run(theirs.id)];
     await f.db.insert(schema.agentConsultations).values({
       orgId: f.org.id,
       askerRunId: asker.runId as string,
       askerAgentId: f.agent.id,
       targetAgentId: f.agent.id,
-      channelId: f.general.id,
+      channelId: theirs.id,
       messageId: asked.triggerMessageId as string,
       targetRunId: asked.runId as string,
       waitId: crypto.randomUUID(),
@@ -472,6 +606,47 @@ describe("someone has it in front of them", () => {
     t.reached.value = false;
     await seen(app);
     expect(t.ops("app.start")).toHaveLength(APP_FAILED_STARTS + 1);
+  });
+
+  test("shown again after the three, it is tried again", async () => {
+    const t = await world();
+    await t.show(BOARD);
+    const app = await t.row();
+    t.states.splice(0, 1, { state: "failed" });
+    for (let i = 0; i < APP_FAILED_STARTS; i++) await seen(app);
+    t.states.splice(0, 1, { state: "ready" });
+    expect(await seen(app)).toBe("failed");
+    await t.show(BOARD);
+    expect(await seen(app)).toBe("ready");
+  });
+
+  test("shown again while someone's look is under way: what was shown last is what starts", async () => {
+    const t = await world();
+    await t.show(BOARD);
+    const app = await t.row();
+    t.asked.length = 0;
+    const hub = f.machineHub as MachineHub;
+    const status = spyOn(hub, "status").mockImplementationOnce(async (id) => {
+      await f.db.update(schema.shownApps).set({ start: "bun fixed.ts" });
+      return hub.status(id);
+    });
+    expect(await seen(app)).toBe("ready");
+    status.mockRestore();
+    expect(t.ops("app.start")).toMatchObject([{ start: "bun fixed.ts" }]);
+  });
+
+  test("a start under way isn't asked for again once commands begin to need a yes", async () => {
+    const t = await world();
+    await t.show(BOARD);
+    const app = await t.row();
+    t.states.splice(0, 1, { state: "starting" });
+    expect(await seen(app)).toBe("opening");
+    await until(() => t.ops("app.start").length > 2, "the server to ask again");
+    await updateSandboxSettings(f.db, f.owner.id, f.org.id, { requireApproval: true });
+    await Bun.sleep(100);
+    t.asked.length = 0;
+    await Bun.sleep(150);
+    expect(t.asked).toEqual([]);
   });
 
   test("starts that go well never count toward the three", async () => {
@@ -598,6 +773,25 @@ describe("someone has it in front of them", () => {
     expect(await seen(app)).toBe("opening");
   }, 30_000);
 
+  test("asked every minute, a few milliseconds sooner or later, each minute counts", async () => {
+    const t = await world();
+    await t.show(BOARD);
+    const app = await t.row();
+    await f.db.update(schema.machines).set({ kind: "managed" }).where(eq(schema.machines.id, t.paired.machineId));
+    await t.runner.disconnect();
+    await f.db
+      .update(schema.machines)
+      .set({ online: false, standbyAt: new Date() })
+      .where(eq(schema.machines.id, t.paired.machineId));
+    const from = Math.floor(t.clock.now / 60_000) * 60_000 + 30_000;
+    for (let i = 0; i < APP_USE_MINUTES; i++) {
+      t.clock.now = from + i * 60_000 + (i % 2 ? 0 : 20);
+      expect(await seen(app)).toBe("opening");
+    }
+    t.clock.now = from + APP_USE_MINUTES * 60_000;
+    expect(await seen(app)).toBe("closed");
+  }, 30_000);
+
   test("a computer that is off, paused or too old isn't available", async () => {
     const t = await world();
     await t.show(BOARD);
@@ -708,7 +902,34 @@ describe("how an app ends", () => {
 
   test("the operator turned apps off", async () => {
     const t = await world();
-    expect(await swept(t, async () => setShownApps(null))).toBe("switched_off");
+    const change = async () => {
+      setShownApps(null);
+      await f.db.update(schema.shownApps).set({ lastOpenedAt: new Date(Date.now() - 11 * 60_000) });
+    };
+    expect(await swept(t, change)).toBe("switched_off");
+  });
+
+  test("one just shown isn't ended by a server that has apps off: the next one, that has them on, may run already", async () => {
+    const t = await world();
+    await t.show(BOARD);
+    setShownApps(null);
+    await t.sweep();
+    expect((await t.row()).endedAt).toBeNull();
+    // What ends it for another reason says that one.
+    await setAgentHold(f.db, f.org.id, f.agent.id, { held: true, reason: "network.x" });
+    await t.sweep();
+    expect(await t.row()).toMatchObject({ endReason: "held" });
+  });
+
+  test("ends once, for its first reason", async () => {
+    const t = await world();
+    await t.show(BOARD);
+    const app = await t.row();
+    const by = { userId: f.owner.id };
+    expect(await endApp({ db: f.db }, app, "stopped_by_person", by)).toMatchObject({ programEnded: false });
+    expect(await endApp({ db: f.db }, app, "unopened")).toBeNull();
+    expect(await t.row()).toMatchObject({ endReason: "stopped_by_person", endedByUserId: f.owner.id });
+    expect((await t.audit()).map((a) => a.action)).toEqual(["app.shown", "app.stopped"]);
   });
 
   test("a suspension ends them at once, without waiting for the sweep", async () => {
@@ -781,5 +1002,40 @@ describe("how an app ends", () => {
     stopped = true;
     await t.sweep();
     expect((await t.row()).programEnded).toBe(true);
+  });
+
+  test("programs a computer never confirms: the sweep tells it of an agent's newest, for some days, while it is on", async () => {
+    const t = await world();
+    await t.show(BOARD);
+    const { id: _, name: __, ...values } = await t.row();
+    await f.db.delete(schema.shownApps);
+    const DAY = 24 * 3600_000;
+    const ended = (daysAgo: number) =>
+      Array.from({ length: 15 }, (_, i) => ({
+        ...values,
+        name: `n${daysAgo}-${i}`,
+        endedAt: new Date(Date.now() - daysAgo * DAY - i * 1000),
+        endReason: "replaced" as const,
+      }));
+    const recent = await f.db.insert(schema.shownApps).values(ended(1)).returning();
+    const newest = recent.slice(0, MAX_APPS_PER_AGENT).map((r) => r.id);
+    await f.db.insert(schema.shownApps).values(ended(4));
+    t.asked.length = 0;
+    const set = (online: boolean) =>
+      f.db.update(schema.machines).set({ online }).where(eq(schema.machines.id, t.paired.machineId));
+    await set(false);
+    await t.sweep();
+    expect(t.asked).toEqual([]);
+    await set(true);
+    await t.sweep();
+    expect(t.asked.map((r) => r.app).sort()).toEqual(newest.sort());
+    await t.sweep();
+    expect(t.asked).toHaveLength(15);
+    await t.sweep();
+    expect(t.asked).toHaveLength(15);
+    // The older ones hear at the computer's next hello.
+    await t.runner.disconnect();
+    await fakeRunner(f.machineHub as MachineHub, t.computer).hello(t.paired.token, SYSTEM);
+    await until(() => t.asked.length === 25, "the older ones");
   });
 });

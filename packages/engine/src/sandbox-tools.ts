@@ -42,6 +42,7 @@ import {
   type ArtifactDeps,
   type ArtifactKind,
   addFileVersion,
+  agentRoom,
   choicesText,
   cleanFileName,
   createArtifact,
@@ -59,7 +60,7 @@ import { browsersForRun } from "./browser/device-link";
 import { agentBrowserStatus, browserUnavailableText } from "./browser/status";
 import { codeSessionWriter, READ_ONLY, whoWrites } from "./code-session-write";
 import { codeSessionOfChannel } from "./code-sessions";
-import { consultationOrigin } from "./consultations";
+import { peopleSee } from "./consultations";
 import { getChannelCached } from "./context";
 import { agentPersonAppsStatus } from "./desktop/person-apps";
 import {
@@ -169,7 +170,15 @@ import { friendlyLabel, requestSecretTool } from "./secret-request-tool";
 import { MAKE_KEY_TOOL, REQUEST_SECRET_TOOL, secretFilePaths } from "./secrets";
 import { inSessionFolder, sessionFolder, shownPath } from "./session-paths";
 import { type ShownApps, showAppTool } from "./show-app";
-import { appLink, appsOfAgent, endedApps, MAX_APPS_PER_AGENT, type ShownAppEnd, showsApps } from "./shown-apps";
+import {
+  appLink,
+  appsOfAgent,
+  endedApps,
+  MAX_APPS_PER_AGENT,
+  type ShownApp,
+  type ShownAppEnd,
+  showsApps,
+} from "./shown-apps";
 import { agentSkillByName, type SkillDeps, skillFilesOf, skillFilesOver, skillFolderFiles } from "./skills";
 import { maskSecrets, redactCredentials } from "./tool-detail";
 import { MAX_RESULT_CHARS } from "./tools/gateway";
@@ -556,6 +565,25 @@ const runsApps = (info: ComputerInfo): info is Extract<ComputerInfo, { kind: "ma
 /** A `show_app` call that shows an app: not a listing (no arguments) and not a `stop`. */
 const showsOne = (input: Record<string, unknown>) =>
   input.stop === undefined && (input.port !== undefined || str(input.start).trim() !== "" || str(input.title) !== "");
+
+/** An app for its agent, in the conversation `here`. */
+const appNamed = (app: ShownApp, here: string) =>
+  app.channelId === here ? `"${app.title}" (port ${app.port})` : `one in another conversation (port ${app.port})`;
+
+/** Why an app ended, for its agent. */
+const APP_ENDED: Record<ShownAppEnd, string> = {
+  stopped_by_person: "a person stopped it",
+  ended_by_agent: "you ended it",
+  replaced: "you showed that port in another conversation",
+  failed: "it didn't start",
+  unopened: "nobody opened it for 7 days",
+  agent_archived: "you were archived",
+  moved: "you moved to another computer",
+  conversation_gone: "its conversation is gone",
+  held: "your work, or this workspace's, was put on hold",
+  switched_off: "apps were turned off",
+  operator: "whoever runs this server ended it",
+};
 
 const APP_ELSEWHERE = "Your computer changed meanwhile: call show_app again.";
 
@@ -2643,13 +2671,16 @@ export function createSandboxToolSource(
   const SHOW_SAYS = `Show people an app you run on your computer. Only for something that needs a program behind it (a database, uploads, live data, a site you are building). If it would work with your computer off, use show_block, a live file or an HTML page. Give the port it listens on and \`start\`, the command that runs it in the foreground: this tool starts it from the folder you are in, so stop your own copy first. Call it again after you change the app, and it starts again at the same address. No secret in \`start\`, and not in Docker. Everything goes through this one port: pass your API through it, and use addresses that start with /, never localhost. Show no debug console or notebook. It stops when nobody has it open and may start again, so keep its data on disk. Uploads up to 100 MB. For a file to download, use an ordinary link and answer with \`Content-Disposition: attachment\`; links to other sites must open in a new tab. You get a link: put it in your reply with a line on what people can do there. Only signed-in people in this conversation can open it, and the app is not told who they are. If a person stopped it, show it again only when someone asks. \`stop\` with a port ends one; no arguments lists yours. At most ${MAX_APPS_PER_AGENT} at once.`;
 
   /**
-   * Whose people may open an app this run shows: those of its conversation, or, where no person reads that one, of the
-   * one its answer goes to (a routine's room and its report; the DM of two agents and whoever asked the first).
+   * The conversation whose people may open an app this run shows: its own, or, where no person reads that one, where
+   * they follow it (`peopleSee`).
    */
   const appChannel = async (ctx: ToolContext) => {
-    const authority = await runAuthorityById(ctx.db, ctx.orgId, ctx.runId);
-    if (authority.kind === "routine" && authority.brief) return authority.brief.deliverTo.channelId;
-    return (await consultationOrigin(ctx.db, ctx.orgId, ctx.runId))?.channelId ?? ctx.channelId;
+    const [run] = await ctx.db
+      .select()
+      .from(schema.agentRuns)
+      .where(and(eq(schema.agentRuns.orgId, ctx.orgId), eq(schema.agentRuns.id, ctx.runId)));
+    if (!run) return ctx.channelId;
+    return (await peopleSee(ctx.db, run, (await agentRoom(ctx.db, ctx.orgId, ctx.channelId)) ?? undefined)).channelId;
   };
 
   /** Whether the app's first page names this computer's own address, which on a visitor's screen is the visitor's. */
@@ -2665,35 +2696,29 @@ export function createSandboxToolSource(
     return page !== null && /\b(?:localhost|127\.0\.0\.1)\b/i.test(page.stdout);
   };
 
-  /** The agent's apps and those that ended lately, with why. */
+  /**
+   * The agent's apps and those that ended lately, with why. One of another conversation is named by its port alone:
+   * whoever reads this one may not know of it.
+   */
   const appsText = async (ctx: ToolContext) => {
-    const [live, ended] = await Promise.all([
+    const [here, live, ended] = await Promise.all([
+      appChannel(ctx),
       appsOfAgent(ctx.db, ctx.orgId, ctx.agentId),
       endedApps(ctx.db, ctx.orgId, ctx.agentId),
     ]);
-    const why: Record<ShownAppEnd, string> = {
-      stopped_by_person: "a person stopped it",
-      ended_by_agent: "you ended it",
-      replaced: "you showed that port in another conversation",
-      failed: "it didn't start",
-      unopened: "nobody opened it for 7 days",
-      agent_archived: "you were archived",
-      moved: "you moved to another computer",
-      conversation_gone: "its conversation is gone",
-      held: "your work, or this workspace's, was put on hold",
-      switched_off: "apps were turned off",
-      operator: "whoever runs this server ended it",
-    };
     return [
       ...(live.length > 0
-        ? ["Your apps now:", ...live.map((a) => `- "${a.title}" (port ${a.port}): ${appLink(a)}`)]
+        ? [
+            "Your apps now:",
+            ...live.map((a) => `- ${appNamed(a, here)}${a.channelId === here ? `: ${appLink(a)}` : ""}`),
+          ]
         : []),
       ...(ended.length > 0
         ? [
             "Ended lately:",
             ...ended.map(
               (a) =>
-                `- "${a.title}" (port ${a.port}): ${why[a.endReason ?? "ended_by_agent"]}, ${a.endedAt?.toISOString() ?? ""}${a.endedNote ? ` (${a.endedNote})` : ""}`,
+                `- ${appNamed(a, here)}: ${APP_ENDED[a.endReason ?? "ended_by_agent"]}, ${a.endedAt?.toISOString() ?? ""}${a.endedNote ? ` (${a.endedNote})` : ""}`,
             ),
           ]
         : []),
@@ -2736,9 +2761,11 @@ export function createSandboxToolSource(
       try {
         if (typeof input.stop === "number") {
           const ended = await apps.end(ctx.orgId, ctx.agentId, input.stop, ctx.runId ?? null);
-          return ended
-            ? { content: `Ended "${ended.title}": its link is closed and its program stopped.` }
-            : { content: `You show no app on port ${input.stop}.`, isError: true };
+          if (!ended) return { content: `You show no app on port ${input.stop}.`, isError: true };
+          const program = ended.programEnded
+            ? "its link is closed and its program stopped."
+            : "its link is closed. Your computer hasn't said yet that its program stopped, and is asked again.";
+          return { content: `Ended ${appNamed(ended, await appChannel(ctx))}: ${program}` };
         }
         if (!showsOne(input)) return { content: (await appsText(ctx)) || "You show no apps." };
         const title = str(input.title).trim();
@@ -2780,8 +2807,15 @@ export function createSandboxToolSource(
         }
         const { app, start: now } = shown;
         const replaced = shown.replaced
-          ? ` "${shown.replaced.title}", which you had on this port, ended: its link no longer opens.`
+          ? ` What you showed on this port before (${appNamed(shown.replaced, app.channelId)}) ended: its link no longer opens.`
           : "";
+        if (shown.ended) {
+          const again = shown.ended === "stopped_by_person" ? " Show it again only when someone asks." : "";
+          return {
+            content: `Not shown: ${APP_ENDED[shown.ended]} while it started.${again}${replaced}`,
+            isError: true,
+          };
+        }
         if (now.state === "port_taken") {
           return {
             content: `Not shown: another program of yours holds port ${port}. Stop yours first; this tool starts the app.${replaced}`,
@@ -2799,7 +2833,7 @@ export function createSandboxToolSource(
         }
         const wait =
           now.state === "starting"
-            ? ` It doesn't listen on port ${port} yet and has 5 minutes in all: check that it does before you give the link.`
+            ? ` It doesn't listen on port ${port} yet: check that it does before you give the link.`
             : (await namesLocalhost(ctx, port))
               ? " Its first page names localhost: that is each visitor's own computer, so what it asks there fails. Use addresses that start with /, then show it again."
               : "";

@@ -1,5 +1,19 @@
 import { APP_SHARE, APPS_PROTOCOL, type MachineReplies, type MachineRequest, type PubSub } from "@agenteschat/adapters";
-import { and, type Database, desc, eq, gt, gte, isNull, not, type SQL, schema, sql } from "@agenteschat/db";
+import {
+  and,
+  type Database,
+  desc,
+  type Executor,
+  eq,
+  gt,
+  gte,
+  isNull,
+  lte,
+  not,
+  type SQL,
+  schema,
+  sql,
+} from "@agenteschat/db";
 import { recordAudit } from "./audit";
 import { agentOf, ENDED_TOLD_MS, type HoldView, holdsChanged } from "./machine-holds";
 import type { MachineCaller } from "./machine-hub";
@@ -16,6 +30,13 @@ const { agents, channels, machines, organizations, shownApps } = schema;
 export const MAX_APPS_PER_AGENT = 10;
 /** An app nobody opened for this long ends. */
 export const APP_KEEP_MS = 7 * 24 * 3600_000;
+/** How long the sweep goes on telling a computer that is on to end a program. After that only its hellos do. */
+const STOP_AGAIN_MS = 3 * 24 * 3600_000;
+/**
+ * An app opened or shown this lately isn't ended for apps being off here: while a new release takes over, the server
+ * before it, with the old `SHOW_APPS`, still sweeps. Its link is dead at once wherever they are off.
+ */
+const SWITCH_SETTLES_MS = 10 * 60_000;
 
 export type ShownApp = typeof shownApps.$inferSelect;
 export type ShownAppEnd = NonNullable<ShownApp["endReason"]>;
@@ -33,6 +54,9 @@ let on: AppsOn | null = null;
 export function setShownApps(next: AppsOn | null) {
   on = next;
 }
+
+/** Whether any workspace's agents may show apps on this server now. */
+export const appsAreOn = () => on !== null;
 
 /** Whether this workspace's agents may show apps. Off, none is offered, listed or reached, and those shown end. */
 export const showsApps = (orgId: string) => on !== null && (on.orgs.includes("all") || on.orgs.includes(orgId));
@@ -52,7 +76,7 @@ export function newAppName() {
   return name;
 }
 
-const lookAt = (db: Database, where: SQL | undefined) =>
+const lookAt = (db: Executor, where: SQL | undefined) =>
   db
     .select({
       app: shownApps,
@@ -74,19 +98,26 @@ const lookAt = (db: Database, where: SQL | undefined) =>
 function endOf(r: Awaited<ReturnType<typeof lookAt>>[number]): ShownAppEnd | null {
   const { app } = r;
   if (app.endedAt) return app.endReason ?? "ended_by_agent";
-  if (!showsApps(app.orgId)) return "switched_off";
   if (r.archivedAt) return "agent_archived";
   if (r.machineId !== app.machineId) return "moved";
   if (!r.channelId || r.channelArchivedAt) return "conversation_gone";
   if (r.heldAt || !r.open) return "held";
+  if (!showsApps(app.orgId)) return "switched_off";
   return app.lastOpenedAt.getTime() <= Date.now() - APP_KEEP_MS ? "unopened" : null;
 }
 
 /** The live apps `where` finds, oldest first. */
-export const liveApps = async (db: Database, where: SQL | undefined): Promise<ShownApp[]> =>
+export const liveApps = async (db: Executor, where: SQL | undefined): Promise<ShownApp[]> =>
   (await lookAt(db, and(where, isNull(shownApps.endedAt)))).flatMap((r) => (endOf(r) ? [] : [r.app]));
 
 export const liveApp = async (db: Database, id: string) => (await liveApps(db, eq(shownApps.id, id)))[0] ?? null;
+
+/** Why an app isn't live, or null while it is. */
+export async function whyNotLive(db: Database, id: string): Promise<ShownAppEnd | null> {
+  const [row] = await lookAt(db, eq(shownApps.id, id));
+  // Its workspace, agent or computer was deleted, and its row with them.
+  return row ? endOf(row) : "agent_archived";
+}
 
 /** The live app of an address, for the page and the app's own name. */
 export const liveAppNamed = async (db: Database, name: string) =>
@@ -94,7 +125,7 @@ export const liveAppNamed = async (db: Database, name: string) =>
 
 const ofAgent = (orgId: string, agentId: string) => and(eq(shownApps.orgId, orgId), eq(shownApps.agentId, agentId));
 
-export const appsOfAgent = (db: Database, orgId: string, agentId: string) => liveApps(db, ofAgent(orgId, agentId));
+export const appsOfAgent = (db: Executor, orgId: string, agentId: string) => liveApps(db, ofAgent(orgId, agentId));
 
 /** The agent's app on this port that hasn't ended, live or not: it holds the port's one place. */
 export const appOnPort = async (db: Database, orgId: string, agentId: string, port: number) => {
@@ -157,19 +188,29 @@ export async function stopProgram(deps: EndDeps, app: ShownApp): Promise<boolean
   return reply?.stopped === true;
 }
 
-/** Ends an app: its link at once, then its program where its computer answers. False when it had ended already. */
+/**
+ * Ends an app: its link at once, then its program where its computer answers (`programEnded` of what it returns). Null
+ * when it had ended already.
+ */
 export async function endApp(
   deps: EndDeps,
   app: ShownApp,
   reason: ShownAppEnd,
   by: { userId?: string; runId?: string | null } = {},
-): Promise<boolean> {
+): Promise<ShownApp | null> {
   const [ended] = await deps.db
     .update(shownApps)
-    .set({ endedAt: new Date(), endReason: reason, endedByUserId: by.userId ?? null, updatedAt: new Date() })
+    .set({
+      endedAt: new Date(),
+      endReason: reason,
+      endedByUserId: by.userId ?? null,
+      // `stopLateStart` may have confirmed one that was only not live for a while.
+      programEnded: false,
+      updatedAt: new Date(),
+    })
     .where(and(eq(shownApps.id, app.id), isNull(shownApps.endedAt)))
     .returning();
-  if (!ended) return false;
+  if (!ended) return null;
   const agentDid = reason === "ended_by_agent" || reason === "replaced" || reason === "failed";
   await recordAudit(deps.db, {
     ...appAudit(app),
@@ -184,31 +225,53 @@ export async function endApp(
     runId: by.runId ?? null,
   }).catch(() => undefined);
   await holdsChanged(deps.pubsub, app);
-  await confirmStopped(deps, ended);
-  return true;
+  return { ...ended, programEnded: await confirmStopped(deps, ended) };
 }
 
 async function confirmStopped(deps: EndDeps, app: ShownApp) {
-  if (!(await stopProgram(deps, app))) return;
-  await deps.db.update(shownApps).set({ programEnded: true }).where(eq(shownApps.id, app.id));
+  const stopped = await stopProgram(deps, app);
+  if (stopped) await deps.db.update(shownApps).set({ programEnded: true }).where(eq(shownApps.id, app.id));
+  return stopped;
 }
 
-/** The programs of ended apps that their computers haven't confirmed gone: every computer's, or the one that said hello. */
+/**
+ * Stops the program of an app that ended while its computer was asked to start it: the start may have come after the
+ * stop that was confirmed, so that one no longer counts.
+ */
+export async function stopLateStart(deps: EndDeps, app: ShownApp): Promise<void> {
+  await deps.db.update(shownApps).set({ programEnded: false }).where(eq(shownApps.id, app.id));
+  await confirmStopped(deps, app);
+}
+
+/**
+ * The programs of ended apps that their computers haven't confirmed gone: of the computer that said hello, or, from the
+ * sweep, of each one that is on, while they ended lately. The newest of each agent alone: a computer may never confirm
+ * one, and its agent leaves another with each app it shows.
+ */
 export async function stopEndedPrograms(deps: EndDeps, machineId?: string): Promise<void> {
-  const rows = await deps.db
-    .select({ app: shownApps })
+  const nth = sql<number>`row_number() over (partition by ${shownApps.machineId}, ${shownApps.agentId} order by ${shownApps.endedAt} desc)`;
+  const waiting = deps.db
+    .select({ id: shownApps.id, nth: nth.as("nth") })
     .from(shownApps)
     .innerJoin(machines, eq(machines.id, shownApps.machineId))
     .where(
       and(
         not(shownApps.programEnded),
         sql`${shownApps.endedAt} is not null`,
-        machineId ? eq(shownApps.machineId, machineId) : undefined,
+        machineId
+          ? eq(shownApps.machineId, machineId)
+          : and(machines.online, gt(shownApps.endedAt, new Date(Date.now() - STOP_AGAIN_MS))),
         // An older runner never answers, and has run none.
         gte(machines.protocol, APPS_PROTOCOL),
         isNull(machines.deletedAt),
       ),
-    );
+    )
+    .as("waiting");
+  const rows = await deps.db
+    .select({ app: shownApps })
+    .from(shownApps)
+    .innerJoin(waiting, eq(waiting.id, shownApps.id))
+    .where(lte(waiting.nth, MAX_APPS_PER_AGENT));
   await Promise.all(rows.map(({ app }) => confirmStopped(deps, app)));
 }
 
@@ -222,7 +285,8 @@ export async function sweepShownApps(deps: EndDeps, orgId?: string): Promise<num
   const ended = await Promise.all(
     rows.map((row) => {
       const reason = endOf(row);
-      return reason !== null && endApp(deps, row.app, reason);
+      const settling = reason === "switched_off" && Date.now() - row.app.lastOpenedAt.getTime() < SWITCH_SETTLES_MS;
+      return reason !== null && !settling && endApp(deps, row.app, reason);
     }),
   );
   if (!orgId) await stopEndedPrograms(deps);
