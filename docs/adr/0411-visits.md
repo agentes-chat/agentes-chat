@@ -278,7 +278,10 @@ watches. This ADR says what a Visit is, and what the runner gains for it.
 - **On a computer that was let go**, by a person or because its workspace was deleted, the runner removes them by itself:
   those of the apps that came over that connection, and nobody else's, for one runner may have been connected to another
   workspace or server before. Only the server's own word that it was let go does this. A token that the server doesn't
-  know, a lost connection or a server that is away removes nothing. In system mode each app's OS user goes with them.
+  know, or replaced as the computer was paired again, a lost connection or a server that is away removes nothing. In
+  system mode each app's OS user goes with them. Some never hear that word and keep the profiles: a computer that was
+  connected elsewhere before its first workspace let it go, for it has only the other's token by then, and one of the
+  workspace's own (the server's, or a managed one) that was off at the time, for it may have no token to come back with.
 - **Closed to agents and to other apps.** No agent can use an app's profiles, and no person opens one except
   through a hand-off or by watching (§10).
 - **On the computer a profile's folder is named by an id the runner makes**, never by the app's own key. Other OS

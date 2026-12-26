@@ -198,7 +198,7 @@ export interface MachineSocket {
 
 export { MACHINE_CLOSE };
 
-const LET_GO = "This computer was removed from the organization.";
+const REMOVED = "This computer was removed from the organization.";
 
 /** How many closed sockets a computer's row keeps (`machines.disconnects`). */
 export const MACHINE_DISCONNECTS_KEPT = 10;
@@ -1159,8 +1159,9 @@ export function createMachineHub(deps: MachineHubDeps) {
     reason: Extract<ServerFrame, { type: "refused" }>["reason"],
     message: string,
     code: number,
+    letGo = false,
   ) => {
-    send(conn, { type: "refused", reason, message });
+    send(conn, { type: "refused", reason, message, ...(letGo ? { letGo } : {}) });
     try {
       conn.socket.close(code, reason);
     } catch {}
@@ -1310,7 +1311,7 @@ export function createMachineHub(deps: MachineHubDeps) {
       );
     }
     const badToken = async () => {
-      if (await wasLetGo(db, frame.token)) return refuse(conn, "revoked", LET_GO, MACHINE_CLOSE.revoked);
+      if (await wasLetGo(db, frame.token)) return refuse(conn, "revoked", REMOVED, MACHINE_CLOSE.revoked, true);
       refuse(
         conn,
         "invalid_token",
@@ -3004,7 +3005,7 @@ export function createMachineHub(deps: MachineHubDeps) {
       const conn = local.get(event.machineId);
       if (!conn) return;
       // Outside the publisher's call stack (in-memory pub/sub delivers synchronously).
-      queueMicrotask(() => refuse(conn, "revoked", LET_GO, MACHINE_CLOSE.revoked));
+      queueMicrotask(() => refuse(conn, "revoked", REMOVED, MACHINE_CLOSE.revoked, event.letGo === true));
     }),
   );
 

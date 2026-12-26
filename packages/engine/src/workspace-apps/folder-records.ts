@@ -3,7 +3,7 @@
  * computer takes away the files that still are so (ADR 0414 §6). A file that somebody changed since, or made, is on no
  * record, a submitted one too: it is an agent's or a person's own work, and stays.
  */
-import { APP_FOLDER_LET_GO_PROTOCOL } from "@agenteschat/adapters";
+import { APP_FOLDER_LET_GO_PROTOCOL, APP_FOLDER_TOLD_DAYS } from "@agenteschat/adapters";
 import { and, type Database, eq, isNotNull, isNull, lt, schema, sql, type Transaction } from "@agenteschat/db";
 import { MachineRequestError } from "../machine-hub";
 import { noSuchApp } from "./builds";
@@ -143,7 +143,6 @@ export function createFolderRemovals(deps: OwedDeps) {
   });
 }
 
-/** How long an agent hears that an app it had a folder of was deleted. */
-const TOLD_FOR_DAYS = 90;
+/** The rows by which nobody is told any more. */
 export const pruneAppFolders = (db: Database) =>
-  db.delete(folders).where(lt(folders.doneAt, sql`now() - ${TOLD_FOR_DAYS} * interval '1 day'`));
+  db.delete(folders).where(lt(folders.doneAt, sql`now() - ${APP_FOLDER_TOLD_DAYS} * interval '1 day'`));

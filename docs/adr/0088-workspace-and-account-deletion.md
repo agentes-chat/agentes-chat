@@ -250,5 +250,7 @@ own (ADR 0404), which the workspace's cascade does not reach, and it runs code w
 5. **A computer that was off (§8)** hears that it was let go as it next connects, not that its token is unknown: the hashes
    of the workspace's computers' tokens stay for a year, with nothing beside them (`revoked_machine_tokens`,
    `keepRevokedTokens` in `packages/engine/src/machines.ts`). Its runner then drops the apps' browser profiles by itself
-   (ADR 0411 §7) and stops for good. Any other token is refused as unknown, as ever, and nothing is deleted for that.
+   (ADR 0411 §7) and stops for good. Any other token is refused as unknown, as ever, and nothing is
+   deleted for that. Nor is it when only the token was revoked, as on a computer that is paired again: being let go is said
+   apart (`letGo` of the `refused` frame).
 6. **Deleting one app** is ADR 0414 §6's: at once and for good, with no 7 days and no restore.

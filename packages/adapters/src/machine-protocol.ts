@@ -5230,7 +5230,16 @@ export type ServerFrame =
       released?: string[];
     }
   /** The server closes after sending this (bad token, revoked, outdated runner). */
-  | { type: "refused"; reason: "invalid_token" | "revoked" | "outdated" | "replaced"; message: string };
+  | {
+      type: "refused";
+      reason: "invalid_token" | "revoked" | "outdated" | "replaced";
+      message: string;
+      /**
+       * With `revoked`: the workspace let this computer go, or is gone itself, and what its apps kept there goes too (ADR
+       * 0411 §7). Absent, only the token was revoked: the computer was paired again, or its server is older.
+       */
+      letGo?: true;
+    };
 
 /** Runner → server. */
 export type RunnerFrame =

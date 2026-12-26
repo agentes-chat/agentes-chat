@@ -2733,9 +2733,9 @@ export class RunnerDaemon implements RequestObserver {
   private sessionEnded(session: Session, outcome: ConnectionOutcome) {
     if (this.session !== session) return; // replaced or stopped on purpose
     this.session = null;
-    // Only on the server's own word, never because it couldn't be reached or didn't know the token. Said again each time
-    // the runner starts, so what a stop interrupts goes then.
-    const letGo = outcome.reason === "revoked" ? session.visits?.letGo() : undefined;
+    // Only on the server's own word, never because it couldn't be reached, didn't know the token or gave the computer
+    // another. Said again each time the runner starts, so what a stop interrupts goes then.
+    const letGo = outcome.letGo ? session.visits?.letGo() : undefined;
     const isGone = letGo?.catch((error: unknown) => this.opts.log(String(error)));
     this.closing = isGone ? isGone.then(() => this.closeSession(session)) : this.closeSession(session);
     if (outcome.reason === "stopped") return;

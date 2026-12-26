@@ -86,8 +86,10 @@ export const MACHINE_LIMITS = { nameChars: 80, descriptionChars: 280, promptDesc
 
 /**
  * Server-side signals (never forwarded to clients), for whichever replica
- * holds the machine's socket: `machine.revoke` closes it; `machine.agents`
- * sends the org's machines their `agents` frame again.
+ * holds the machine's socket: `machine.revoke` closes it (`letGo`: the computer
+ * was removed or its workspace deleted, and its runner drops what apps kept
+ * there; without it, only its token changed); `machine.agents` sends the org's
+ * machines their `agents` frame again.
  */
 export const MACHINE_CONTROL_TOPIC = "machines:control";
 
@@ -541,7 +543,7 @@ export async function authenticateMachine(db: Database, token: string): Promise<
 
 /**
  * Whether a token that opens nothing was a computer's that was let go: removed by a person, or gone with its workspace
- * (ADR 0088 §8). Any other is unknown, which a database restored from a backup makes of one that is still wanted.
+ * (ADR 0088, addendum of 2026-12-21, 5). Any other is unknown, which a database restored from a backup makes of one that is still wanted.
  */
 export async function wasLetGo(db: Database, token: string): Promise<boolean> {
   if (token.length > TOKEN_CHARS) return false;
@@ -1613,7 +1615,7 @@ export async function announceRemovedMachine(
     details: { name: machine.name, agents: freed },
   });
   await deps.pubsub
-    ?.publish(MACHINE_CONTROL_TOPIC, { type: "machine.revoke", machineId: machine.id })
+    ?.publish(MACHINE_CONTROL_TOPIC, { type: "machine.revoke", machineId: machine.id, letGo: true })
     .catch(() => undefined);
   await publishOrgEvent(deps.pubsub, {
     type: "org.broadcast",

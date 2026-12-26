@@ -939,6 +939,8 @@ describe("the purge", () => {
       expect(Date.now() - from).toBeLessThan(5000);
       expect(whileThere).toBe(true);
       expect(all.map(({ asked }) => asked)).toEqual([[app], [app], [app]]);
+      await Bun.sleep(5);
+      for (const one of all) expect(one.refused()).toMatchObject([{ reason: "revoked", letGo: true }]);
       expect(await orgRow()).toBeNull();
     });
 
@@ -950,7 +952,7 @@ describe("the purge", () => {
       expect(await purge(hub)).toBe(true);
       expect(away.asked).toEqual([]);
       await away.hello();
-      expect(away.refused()).toMatchObject([{ reason: "revoked" }]);
+      expect(away.refused()).toMatchObject([{ reason: "revoked", letGo: true }]);
     });
   });
 

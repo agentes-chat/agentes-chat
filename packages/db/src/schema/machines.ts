@@ -504,7 +504,7 @@ export const machines = pgTable(
 );
 
 /**
- * The tokens of the computers of workspaces that were deleted (ADR 0088 §8): their rows went with the workspace, and a
+ * The tokens of the computers of workspaces that were deleted (ADR 0088, addendum of 2026-12-21, 5): their rows went with the workspace, and a
  * computer that was off then is told by this that it was let go, not that its token is unknown. Only then does its runner
  * delete what apps kept there (ADR 0411 §7). A hash names nobody and nothing, so no `org_id`. A year later it goes.
  */

@@ -926,6 +926,7 @@ export const PAUSED = "The owner paused this computer. Nothing new starts here u
 /** Taking away what an app that was deleted has in an agent's folder is no work of the agent's. */
 export const startsWork = (req: MachineRequest) =>
   NEW_WORK_OPS.has(req.op) && !(req.op === "app.folder" && req.action === "let_go");
+
 /** Protocol 18: a stream that is new work (control of a desktop, a terminal); watching one that runs isn't. */
 const workStream = (req: MachineRequest) =>
   req.op === "stream.open" && (req.kind === "terminal" || req.mode === "control");

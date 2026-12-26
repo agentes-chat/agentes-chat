@@ -96,7 +96,7 @@ test("a computer that is off, or whose runner doesn't know how yet, lets go once
   // Its row says it is there, and it isn't.
   await computer({ online: true });
   it.runner.before = () => {
-    throw new MachineOfflineError("Studio");
+    throw new MachineOfflineError("Studio", null);
   };
   await tick();
   it.runner.before = () => {
@@ -163,5 +163,5 @@ test("a workspace that goes has its computers let go of the folders too, and wai
   await askedAgain();
   await computersLetGo({ db, hub: it.hub() }, org.id, 10_000);
   expect(existsSync(folder)).toBe(false);
-  expect(everything(other.folder)).toEqual({ "source/mine.ts": APP["index.ts"] });
+  expect(everything(other.folder)).toEqual({ "source/mine.ts": APP["index.ts"] as string });
 });

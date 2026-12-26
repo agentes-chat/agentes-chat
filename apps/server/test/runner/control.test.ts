@@ -1597,6 +1597,8 @@ test("reconnect after the server refused this Mac: pair.start sends the previous
   expect(second.of("hello")[0]).toMatchObject({ token: NEW_TOKEN });
 });
 
+const LET_GO = { type: "refused", reason: "revoked", message: "This computer was removed.", letGo: true } as const;
+
 /** A computer with what its last Visits kept: an app's of the workspace it is connected to, and one's of another. */
 async function keptProfiles() {
   const { home } = pairedHome();
@@ -1620,7 +1622,7 @@ async function keptProfiles() {
 test("told that it was let go, a computer drops the browser profiles of that workspace's apps alone", async () => {
   const { home, kept } = await keptProfiles();
   const c = control(home);
-  await c.connect().then((s) => s.frame({ type: "refused", reason: "revoked", message: "This computer was removed." }));
+  await c.connect().then((s) => s.frame(LET_GO));
   await waitFor(() => c.events("status").some((e) => e.kind === "status" && e.status.connection === "refused"));
   c.input.end();
   await c.done;
@@ -1644,14 +1646,15 @@ test("a runner in a terminal has let go of them by the time it ends", async () =
   const ended = daemon.runStart();
   await waitFor(() => sockets.length === 1);
   sockets[0]?.handlers.onOpen();
-  sockets[0]?.frame({ type: "refused", reason: "revoked", message: "This computer was removed." });
+  sockets[0]?.frame(LET_GO);
   expect(await ended).toMatchObject({ reason: "revoked" });
   expect(await kept()).toEqual(["theirs"]);
   await daemon.stop();
 });
 
-test("a token the server doesn't know, a newer runner or a lost connection takes no browser profile away", async () => {
-  for (const reason of ["invalid_token", "replaced", "outdated", null] as const) {
+test("a token the server doesn't know or replaced, a newer runner or a lost connection takes no browser profile away", async () => {
+  // Paired again, a computer hears that its old token was revoked: it is the workspace's still.
+  for (const reason of ["invalid_token", "revoked", "replaced", "outdated", null] as const) {
     const { home, kept } = await keptProfiles();
     const c = control(home);
     const s = await c.connect();

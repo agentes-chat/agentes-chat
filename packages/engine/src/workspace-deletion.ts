@@ -673,7 +673,7 @@ export async function purgeWorkspace(
   if (!gone) return false;
   for (const computer of gone.computers) {
     await deps.pubsub
-      ?.publish(MACHINE_CONTROL_TOPIC, { type: "machine.revoke", machineId: computer.id })
+      ?.publish(MACHINE_CONTROL_TOPIC, { type: "machine.revoke", machineId: computer.id, letGo: true })
       .catch(() => undefined);
   }
   for (const install of gone.installs) forgetInstallationTokens(install.id);
