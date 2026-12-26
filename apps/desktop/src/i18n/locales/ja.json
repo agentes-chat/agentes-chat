@@ -1200,6 +1200,8 @@
   },
   "cover": {
     "offline": "インターネットに接続されていません",
+    "loading": "読み込み中…",
+    "servers": "サーバーを切り替え",
     "unreachable": "{{host}}に接続できません",
     "trying": "再試行しています…",
     "starting": "この{{device}}でagentes.chatを起動しています…",

@@ -1,10 +1,11 @@
-import { checkServer, normalizeServer, serverHost } from "@agenteschat/client/lib/server";
+import { normalizeServer, serverHost } from "@agenteschat/client/lib/server";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { View } from "react-native";
 import { API_URL } from "@/config";
 import { Quiet } from "@/features/auth/sign-in-parts";
 import { addressProblem, connectToServer, problemText } from "@/features/server";
+import { checkServerOrGate } from "@/lib/gate";
 import { ALLOW_HTTP, serverUrl } from "@/lib/server";
 import { AuthField } from "@/ui/auth/AuthField";
 import { AuthLink } from "@/ui/auth/AuthLink";
@@ -56,8 +57,10 @@ export function ServerAddress({
     }
     setBusy(true);
     setError(null);
-    const check = await checkServer(server);
+    // Behind a gate (ADR 0195 §10): the app moves there, and the gate's sign-in shows over it.
+    const { check, gated } = await checkServerOrGate(server);
     if (check.ok) return switchTo(check.server);
+    if (gated) return switchTo(server);
     haptics.warning();
     const host = serverHost(check.server);
     setError(t(problemText(check.problem, check.server, true), { host }));
