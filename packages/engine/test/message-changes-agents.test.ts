@@ -15,10 +15,12 @@ import {
   insertMessage,
   moveToBackground,
   openDm,
+  pauseAgents,
   postPersonMessage,
   RUN_STALE_MS,
   recoverStaleRuns,
   restoreMessage,
+  resumeAgents,
   type ToolContext,
   type ToolSource,
 } from "../src";
@@ -102,6 +104,25 @@ describe("deleted before the run begins", () => {
     await restore(m.id);
     await drain();
     expect(await said()).toHaveLength(1);
+  });
+
+  test("while every agent is paused: once they go on it ends the same, and Undo asks it again", async () => {
+    const { read, reply } = reader();
+    f = await setup({ reply });
+    const admin = [deps(), f.owner.id, f.org.id] as const;
+    const later = () => drainOutbox(f.db, f.handlers, { now: new Date(Date.now() + 3600_000) });
+    const m = await post("@dev publica a nota");
+    await pauseAgents(...admin);
+    await drain();
+    await remove(m.id);
+    await resumeAgents(...admin);
+    await later();
+    expect(read).toEqual([]);
+    expect(await said()).toEqual([]);
+    await restore(m.id);
+    await later();
+    expect(await said()).toEqual(["Resposta 1"]);
+    expect(read[0]).toContain("publica a nota");
   });
 
   test("back days later, it asks nobody", async () => {
