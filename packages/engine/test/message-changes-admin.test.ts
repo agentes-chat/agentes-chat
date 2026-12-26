@@ -12,6 +12,7 @@ import {
   type MachineHub,
   mayDelete,
   messageVersionsOf,
+  openApprovalCard,
   openDm,
   postPersonMessage,
   restoreMessage,
@@ -19,6 +20,7 @@ import {
 import { addMember, type Fixture, insertRuns, makeAdmin, setup } from "./fixtures";
 import { pairMachine } from "./machine-fixtures";
 import { missionRunner, pairedMachine } from "./mission-helpers";
+import { besideUncommitted } from "./uncommitted";
 
 /** An administrator deletes in a channel what somebody else, an agent or an app wrote there (ADR 0336 §3). */
 
@@ -143,6 +145,20 @@ describe("who", () => {
     for (const who of [ana.id, rui.id])
       await expect(messageVersionsOf(f.db, who, f.org.id, m.id)).rejects.toMatchObject({ code: "not_found" });
     expect((await restore(m.id)).body).toBe("da Ana");
+  });
+
+  test("two administrators at once: one delete, on record once, and its Undo is the first one's alone", async () => {
+    const m = await agentSays("do agente");
+    const other = await addMember(f.db, f.org.id, "admin", "Bia");
+    await Promise.all([remove(m.id), remove(m.id, other.id)]);
+    expect(await f.db.select({ by: schema.messageVersions.byUserId }).from(schema.messageVersions)).toEqual([
+      { by: rui.id },
+    ]);
+    expect(await f.db.select().from(schema.auditLog).where(eq(schema.auditLog.action, "message.deleted"))).toHaveLength(
+      1,
+    );
+    await expect(restore(m.id, other.id)).rejects.toMatchObject({ code: "forbidden" });
+    expect((await restore(m.id)).body).toBe("do agente");
   });
 
   test("on record: who deleted it and whose it was, never the words; nobody is notified", async () => {
@@ -295,6 +311,25 @@ const KINDS: Record<string, Kind> = {
         f.db.update(schema.browserHandoffs).set({ status: "done" }).where(eq(schema.browserHandoffs.id, id)),
     };
   },
+  "a folder to allow on a computer": async () => {
+    const { machineId } = await pairMachine(deps(), f.owner.id, f.org.id);
+    const requests = schema.machineAccessRequests;
+    const [asked] = await f.db
+      .insert(requests)
+      .values({
+        orgId: f.org.id,
+        agentId: f.agent.id,
+        machineId,
+        channelId: f.general.id,
+        path: "/tmp/feira",
+        expiresAt: soon(),
+      })
+      .returning();
+    return {
+      meta: { machineAccess: { requestId: asked?.id, path: "/tmp/feira", decision: "pending" } },
+      settle: () => f.db.update(requests).set({ status: "denied" }),
+    };
+  },
   "options to pick": async () => {
     const id = await artifactCard("choices");
     return {
@@ -369,6 +404,7 @@ const KINDS: Record<string, Kind> = {
   "a team file to install": card("agent_package", { state: "pending" }, { state: "declined" }),
   "a change in the workspace": card("workspace_action", { state: "pending" }, { state: "applied" }),
   "a costly step to allow": card("autonomy_proposal", { state: "open" }, { state: "not_now" }),
+  "a person at their month's limit": card("person_limit", { state: "limited" }, { state: "raised" }),
   "an app to connect": card("connect_app", { params: {} }, { connectedAt: new Date().toISOString() }),
   "a proxy to save": card("proxy_setup", { params: {} }, { savedAt: new Date().toISOString() }),
   "a skill to install": async () => ({
@@ -495,6 +531,29 @@ describe("while it still waits for someone", () => {
     const theirs = await post("meu", { meta: { codeSuggestion: { status: "pending" } } }, ana.id);
     await remove(theirs.id);
   });
+});
+
+test("a request never joins a card that is being deleted: it would wait where nobody sees it", async () => {
+  const r = await run("done");
+  const m = await agentSays("um cartão", { runId: r.id });
+  await tie("an approval", m.id);
+  const asked = (status: "approved" | "pending") => f.db.update(schema.approvals).set({ status });
+  const joins = () =>
+    openApprovalCard(f.db, {
+      orgId: f.org.id,
+      agentId: f.agent.id,
+      channelId: f.general.id,
+      threadRootId: m.id,
+      runId: r.id,
+      exceptId: crypto.randomUUID(),
+    });
+  expect(await joins()).toBe(m.id);
+  const settledAndDeleted = async () => {
+    await asked("approved");
+    await remove(m.id);
+    await asked("pending");
+  };
+  expect(await besideUncommitted(f.db, m.id, settledAndDeleted, joins)).toBeNull();
 });
 
 describe("a mission's cards", () => {

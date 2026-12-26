@@ -14,7 +14,7 @@ const uuids = (ids: string[]) => sql`${`{${ids.join(",")}}`}::uuid[]`;
 const words = (list: readonly string[]) => sql`${`{${list.join(",")}}`}::text[]`;
 
 /** `meta.actionCard.state` of a card nobody has decided yet: each kind of card has its own word for it. */
-const UNDECIDED = ["pending", "creating", "open"];
+const UNDECIDED = ["pending", "creating", "open", "limited"];
 
 /** Whether an agent's card (`meta.actionCard`) still waits for a person, as the card itself says. */
 function cardWaits(m: Pick<Message, "meta" | "createdAt">, now: number): boolean {
@@ -57,6 +57,7 @@ export async function stillWaits(tx: Executor, m: Message, now = Date.now()): Pr
     at(meta.deviceWait, "state") === "waiting" ? at(meta.deviceWait, "runId") : null,
     meta.brainUnavailable || (meta.noInternet && !at(meta.noInternet, "backAt")) ? m.agentRunId : null,
   );
+  const folder = idsIn(at(meta.machineAccess, "requestId"));
   const sessions = idsIn(at(meta.codingTask, "id"));
   const recent = now < m.createdAt.getTime() + CARD_WAITS_MS;
   const files = idsIn(...(Array.isArray(meta.artifacts) ? meta.artifacts.map((a) => at(a, "id")) : []));
@@ -92,6 +93,7 @@ export async function stillWaits(tx: Executor, m: Message, now = Date.now()): Pr
     ...one(idsIn(meta.secretRequestId, at(meta.secretRequest, "id")), sql`${s.secretRequests}`, "pending"),
     ...one(idsIn(meta.calendarProposalId), sql`${s.calendarProposals}`, "pending"),
     ...one(proposals, sql`${s.contextProposals}`, "pending"),
+    ...one(folder, sql`${s.machineAccessRequests}`, "pending"),
     ...one(meta.browserHandoff ? [id] : [], sql`${s.browserHandoffs}`, "pending", "active"),
     ...has(
       sessions,

@@ -64,9 +64,10 @@ It is one and the same delete: the same menu item, the same toast with Undo, nob
 says who deleted it and whose it was, never the words. The place it leaves in a thread doesn't say who deleted it.
 
 **Not while it waits.** An agent's or an app's message is refused (`message.waiting`, `stillWaits`) while something
-waits on it: an approval, a question, a secret, a help in its browser, options or a vote, an event, a change to memory
-or settings, a mission's card, a card that wakes its agent or keeps an answer; or a run parked on its note, long work
-told on its line, a session in a coding app, a call being recorded or summed up. Whoever waits would never be answered,
+waits on it: an approval, a question, a secret, a help in its browser, a folder of a computer, options or a vote, an
+event, a change to memory or settings, a mission's card, a card that wakes its agent or keeps an answer; or a run parked
+on its note, long work told on its line, a session in a coding app, a call being recorded or summed up. A request that
+joins a card holds it, so a card being deleted takes none (`openApprovalCard`). Whoever waits would never be answered,
 and Undo would bring back a card that moved on without it: while its row is deleted, nothing written to it is kept. A
 card with no end of its own waits a week, as in the inbox. A button nothing is held by (open a screen, invite people)
 doesn't count. Once settled, the card goes with the message and comes back with it, and its record stays where it is
