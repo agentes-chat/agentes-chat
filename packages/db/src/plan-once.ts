@@ -31,10 +31,18 @@ export function oftenRun({ often = OFTEN, most = MOST, counted = COUNTED } = {})
  * many times longer than running it: a conversation's page took 17 ms to plan and under 1 to read. The statements that
  * come often go named instead, which postgres.js keeps for each connection, and Postgres reuses their plan where one
  * for any values costs no more than one for these. Those inside a transaction go as before: they run on its own handle.
+ *
+ * postgres.js writes more statements behind a named one on its connection, where an unnamed one with parameters has the
+ * connection to itself. They would wait for a slow one with other connections free, and its retry of a plan Postgres
+ * refuses (a column's type changed) loses track of them, so that connection never answers again. An `onexecute` (not in
+ * its types) that answers false keeps the connection to one statement; `begin` brings its own, which stays. Its
+ * `max_pipeline: 0` is no way: `begin`'s would never be called.
  */
 export function planOnce(client: postgres.Sql) {
   const often = oftenRun();
   const unsafe = client.unsafe.bind(client);
-  client.unsafe = ((text, args, options) =>
-    unsafe(text, args, { ...options, prepare: options?.prepare || often(text) })) as typeof client.unsafe;
+  client.unsafe = ((text, args, options) => {
+    const prepare = options?.prepare || often(text);
+    return unsafe(text, args, { ...(prepare && { onexecute: () => false }), ...options, prepare } as typeof options);
+  }) as typeof client.unsafe;
 }

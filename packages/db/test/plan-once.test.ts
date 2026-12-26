@@ -22,5 +22,19 @@ test("Drizzle's own `prepare: false` gives way once a statement comes often; its
   planOnce(client);
   for (let i = 0; i < 20; i++) client.unsafe("select 1", [], { prepare: false, simple: true } as never);
   expect(sent[18]).toEqual(["select 1", [], { prepare: false, simple: true }]);
-  expect(sent[19]).toEqual(["select 1", [], { prepare: true, simple: true }]);
+  expect(sent[19]).toEqual(["select 1", [], { prepare: true, simple: true, onexecute: expect.any(Function) }]);
+});
+
+test("a named statement has its connection to itself, and a transaction's begin keeps its own say", () => {
+  const sent: { prepare?: boolean; onexecute?: () => unknown }[] = [];
+  const client = { unsafe: (_text: string, _args: unknown, options: object) => sent.push(options) };
+  planOnce(client as unknown as Parameters<typeof planOnce>[0]);
+  const { unsafe } = client as unknown as { unsafe: (text: string, args: unknown[], options: object) => void };
+  unsafe("select 1", [], { prepare: true });
+  expect(sent[0]?.onexecute?.()).toBe(false);
+  unsafe("select 1", [], {});
+  expect(sent[1]).toEqual({ prepare: false });
+  const reserves = () => "reserved";
+  for (let i = 0; i < 20; i++) unsafe("begin ", [], { onexecute: reserves });
+  expect(sent.at(-1)).toEqual({ prepare: true, onexecute: reserves });
 });
