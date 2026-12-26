@@ -17,6 +17,8 @@ export const ROW_HEADER_MIN = 36;
 /** Rows and columns are drawn in whole blocks, so the cells are drawn anew only where the view crosses into one. */
 export const ROW_BLOCK = 8;
 export const COL_BLOCK = 2;
+/** What stands out of a cell's end (the round handle of what is chosen, a face) is whole on screen with this much room. */
+export const AIR = 10;
 
 export interface Point {
   x: number;
@@ -29,7 +31,7 @@ export interface Frame {
   height: number;
   /** Points of the page over the letters that go up with the rows before those do. */
   lead: number;
-  /** How much of its foot something that floats covers: a page's glass, the keyboard under it. */
+  /** How much of its foot something that floats covers, with its own air over it: a page's glass, the keyboard. */
   foot: number;
 }
 
@@ -142,14 +144,20 @@ const firstSeen = (camera: Camera, axes: GridAxes): number => {
   return Math.max(camera.y, frozenSize(axes).h);
 };
 
-/** Grid units of the scrolling part on screen, whole down to `foot` points over the box's end. */
-function seen(s: number, frame: Frame, axes: GridAxes, foot: number): { w: number; h: number } {
+/** Grid units of the scrolling part on screen. */
+function seen(s: number, frame: Frame, axes: GridAxes): { w: number; h: number } {
   "worklet";
   const f = frozenSize(axes);
   return {
     w: Math.max(0, (frame.width - axes.headerW) / s - f.w),
-    h: Math.max(0, (frame.height - foot - HEADER_H) / s - f.h),
+    h: Math.max(0, (frame.height - HEADER_H) / s - f.h),
   };
+}
+
+/** Those where a cell is whole: clear of what floats at the foot, with room for what stands out of its end. */
+function whole(s: number, frame: Frame, axes: GridAxes): { w: number; h: number } {
+  "worklet";
+  return seen(s, { ...frame, width: frame.width - AIR, height: frame.height - (frame.foot || AIR) }, axes);
 }
 
 /**
@@ -159,7 +167,7 @@ function seen(s: number, frame: Frame, axes: GridAxes, foot: number): { w: numbe
 export function cameraEnds(s: number, frame: Frame, axes: GridAxes): { low: Point; high: Point } {
   "worklet";
   const f = frozenSize(axes);
-  const view = seen(s, frame, axes, frame.foot);
+  const view = whole(s, frame, axes);
   const low = { x: f.w, y: f.h - frame.lead / s };
   return {
     low,
@@ -261,7 +269,7 @@ export function boxOnScreen(
 /** The rows and columns of the scrolling part on screen now, under what floats too (inclusive; empty as r2 < r1). */
 export function visibleBox(camera: Camera, frame: Frame, axes: GridAxes): GridBox {
   "worklet";
-  const view = seen(camera.s, frame, axes, 0);
+  const view = seen(camera.s, frame, axes);
   const rows = axes.rowStarts.length - 1;
   const cols = axes.colStarts.length - 1;
   if (rows <= 0 || cols <= 0) return { r1: 0, c1: 0, r2: -1, c2: -1 };
@@ -311,7 +319,7 @@ export const sameBox = (a: GridBox | null | undefined, b: GridBox | null | undef
  */
 export function revealCamera(camera: Camera, box: GridBox, frame: Frame, axes: GridAxes): Point {
   "worklet";
-  const view = seen(camera.s, frame, axes, frame.foot);
+  const view = whole(camera.s, frame, axes);
   let x = camera.x;
   let y = camera.y;
   if (box.c1 >= axes.frozenCols) {

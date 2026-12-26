@@ -1,5 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import {
+  AIR,
   axisStarts,
   blocksOf,
   boxOnScreen,
@@ -76,13 +77,12 @@ describe("live spreadsheet on the phone: the grid's axes (ADR 0196)", () => {
 });
 
 describe("the camera", () => {
-  test("never shows past the sheet's first or last row and column", () => {
+  test("goes from the sheet's first row and column to its last, with room for what stands out of a cell", () => {
     const a = axes(100, 26);
     expect(clampCamera(-50, -50, 1, PHONE, a)).toEqual({ x: 0, y: 0 });
     const end = clampCamera(1e9, 1e9, 1, PHONE, a);
-    // The last column's right edge meets the screen's right edge, the last row's bottom its bottom.
-    expect(end.x + (PHONE.width - a.headerW)).toBeCloseTo(2600);
-    expect(end.y + (PHONE.height - HEADER_H)).toBeCloseTo(2400);
+    expect(end.x + (PHONE.width - a.headerW)).toBeCloseTo(2600 + AIR);
+    expect(end.y + (PHONE.height - HEADER_H)).toBeCloseTo(2400 + AIR);
     // A sheet smaller than the screen stays at its start.
     expect(clampCamera(500, 500, 1, PHONE, axes(3, 2))).toEqual({ x: 0, y: 0 });
   });
@@ -109,10 +109,15 @@ describe("the camera", () => {
     const camera = { x: 0, y: 0, s: 1 };
     // Already in view: nothing moves.
     expect(revealCamera(camera, { r1: 2, c1: 1, r2: 2, c2: 1 }, PHONE, a)).toEqual({ x: 0, y: 0 });
-    // Below the view: its bottom edge comes to the screen's bottom.
+    // Below the view, or after it: its end comes to the screen's, with room for the round handle on it.
     const below = revealCamera(camera, { r1: 60, c1: 0, r2: 60, c2: 0 }, PHONE, a);
-    expect(below.y + (PHONE.height - HEADER_H)).toBeCloseTo(61 * 24);
+    expect(below.y + (PHONE.height - HEADER_H)).toBeCloseTo(61 * 24 + AIR);
     expect(below.x).toBe(0);
+    const after = revealCamera(camera, { r1: 0, c1: 3, r2: 0, c2: 3 }, PHONE, a);
+    expect(after.x + (PHONE.width - a.headerW)).toBeCloseTo(400 + AIR);
+    // One as wide as the screen shows where it starts.
+    const wide = { ...a, colStarts: axisStarts([100, PHONE.width - a.headerW, 100]) };
+    expect(revealCamera(camera, { r1: 0, c1: 1, r2: 0, c2: 1 }, PHONE, wide).x).toBe(100);
     // Left of the view: its left edge comes to the pane's left.
     expect(revealCamera({ x: 900, y: 0, s: 1 }, { r1: 0, c1: 3, r2: 0, c2: 3 }, PHONE, a).x).toBe(300);
   });
