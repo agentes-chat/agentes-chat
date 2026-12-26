@@ -16,7 +16,7 @@ import {
   runsSlice,
   withMark,
 } from "../../src/features/live-files/document/text";
-import { mapCaret, textDiff, textDiffs, typedIn } from "../../src/features/live-files/shared/words";
+import { mapCaret, textDiff, textDiffs, typedInto } from "../../src/features/live-files/shared/words";
 
 /**
  * A document's block edited character by character on the phone (ADR 0200): a change of the field's text becomes one
@@ -88,23 +88,25 @@ describe("the field's text and the block's", () => {
     goes("Buy fl|our and eggs", "Please Buy rye| and six eggs");
   });
 
-  test("what one types goes in where one's caret is, whatever the field still shows", () => {
+  test("what one types goes in where one's caret is, whatever the field still shows, and the caret behind it", () => {
     const typed = (is: string, here: [number, number], was: string, next: string, at?: [number, number]) => {
       const caret = ([start, end]: [number, number]) => ({ start, end });
-      const change = typedIn(is, caret(here), { was, next, at: at && caret(at) });
-      return change && is.slice(0, change.at) + change.insert + is.slice(change.at + change.remove);
+      const into = typedInto(is, caret(here), { was, next, at: at && caret(at) });
+      return `${into.words.slice(0, into.at)}|${into.words.slice(into.at)}`;
     };
     // Others wrote before it and after it, and none of that is on the screen yet.
-    expect(typed("1. Buy flour, eggs", [12, 12], "Buy flour", "Buy flours")).toBe("1. Buy flours, eggs");
-    expect(typed("1. Buy flour, eggs", [7, 12], "Buy flour", "Buy r")).toBe("1. Buy r, eggs");
+    expect(typed("1. Buy flour, eggs", [12, 12], "Buy flour", "Buy flours")).toBe("1. Buy flours|, eggs");
+    expect(typed("1. Buy flour, eggs", [7, 12], "Buy flour", "Buy r")).toBe("1. Buy r|, eggs");
     // Delete takes one's own letter, not the ones that came in right before it.
-    expect(typed("Buy flouXYr", [11, 11], "Buy flour", "Buy flou")).toBe("Buy flouXY");
+    expect(typed("Buy flouXYr", [11, 11], "Buy flour", "Buy flou")).toBe("Buy flouXY|");
     // The system had taken the field's caret somewhere else.
-    expect(typed("Buy flour today", [9, 9], "Buy flour today", "Buy flour tosday", [12, 12])).toBe("Buy flours today");
-    expect(typed("Buy flour today", [9, 9], "Buy flour today", "Buy flour tday", [12, 12])).toBe("Buy flou today");
-    expect(typed("Buy flour today", [4, 9], "Buy flour today", "Buy flour x", [10, 15])).toBe("Buy x today");
+    expect(typed("Buy flour today", [9, 9], "Buy flour today", "Buy flour tosday", [12, 12])).toBe("Buy flours| today");
+    expect(typed("Buy flour today", [9, 9], "Buy flour today", "Buy flour tday", [12, 12])).toBe("Buy flou| today");
+    expect(typed("Buy flour today", [4, 9], "Buy flour today", "Buy flour x", [10, 15])).toBe("Buy x| today");
     // A keyboard's own correction, of a word the caret isn't in.
-    expect(typed("1. By flour", [11, 11], "By flour", "Buy flour")).toBe("1. Buy flour");
+    expect(typed("1. By flour", [11, 11], "By flour", "Buy flour")).toBe("1. Bu|y flour");
+    // Nothing: the caret stays where it was.
+    expect(typed("1. Buy flour", [6, 6], "Buy flour", "Buy flour")).toBe("1. Buy| flour");
   });
 });
 

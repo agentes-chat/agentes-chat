@@ -118,10 +118,12 @@ export function typedIn(is: string, here: Caret | null, { was, next, at: there }
   return { ...change, at, remove: Math.max(0, mapCaret(change.at + change.remove, others) - at) };
 }
 
-/** The words there are by now with that typed in them. */
-export function typedInto(is: string, here: Caret | null, typed: Typed): string {
+/** The words there are by now with that typed in them, and where the caret is behind it. */
+export function typedInto(is: string, here: Caret | null, typed: Typed): { words: string; at: number } {
   const change = typedIn(is, here, typed);
-  return change ? is.slice(0, change.at) + change.insert + is.slice(change.at + change.remove) : is;
+  if (!change) return { words: is, at: here?.end ?? is.length };
+  const { at, remove, insert } = change;
+  return { words: is.slice(0, at) + insert + is.slice(at + remove), at: at + insert.length };
 }
 
 /**

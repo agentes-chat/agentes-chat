@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { followField } from "../../src/features/live-files/document/field";
+import { followField } from "../../src/features/live-files/shared/field";
 
 /**
  * What the field one writes in holds, and whose doing the caret it tells is (ADR 0339). Android moves a field's caret by
@@ -91,6 +91,12 @@ describe("the words a field holds", () => {
     expect(field.tells(at(18), undefined, 2020)).toEqual({ whose: "system", said: "milk and eggs" });
     field.taps(2200);
     expect(field.tells(at(6), undefined, 2201).said).toBe("milk and eggs today");
+  });
+
+  test("the place the app asked for is among the words it came with", () => {
+    const field = written();
+    field.asks(2005);
+    expect(field.tells(at(4), undefined, 2010)).toEqual({ whose: "app", said: "milk and eggs today" });
   });
 
   test("of two changes on their way the first to come moves the caret, and a tap then is in its words", () => {

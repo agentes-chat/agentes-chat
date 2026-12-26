@@ -1,4 +1,4 @@
-import { type Caret, type Typed, textDiff } from "../shared/words";
+import { type Caret, type Typed, textDiff } from "./words";
 
 /** Words the field was given, or came to hold, when (ms), and where the person's caret belongs in them. */
 interface Words {
@@ -156,12 +156,13 @@ export function followField(android: boolean) {
       const pointed = now - tapped < TAP_MS;
       tapped = Number.NEGATIVE_INFINITY;
       const current = (pointed ? said : (text ?? newest()?.text)) === newest()?.text;
-      if (current && same(at, newest()?.caret)) {
+      const last = newest();
+      if (last && current && same(at, last.caret)) {
         // Whatever it was given before is in. The newest may still be on their way, and so what was asked with them.
         told = [at];
         given = given.slice(0, 2);
         unheard = 0;
-        return { whose: "app", said };
+        return { whose: "app", said: last.text };
       }
       const system = android && !pointed && astray(now).some((place) => same(at, place));
       // A tap says nothing of the words still on their way, nor does the caret behind what was just typed.

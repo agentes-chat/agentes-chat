@@ -6,12 +6,12 @@ import type * as Y from "yjs";
 import { Text, useTheme } from "@/ui";
 import { os } from "@/ui/Text";
 import { CONTENT_MAX_SCALE } from "@/ui/type-scale";
+import { followField } from "../shared/field";
 import { HandsKeysOn } from "../shared/KeepsKeys";
 import { useKeysGone } from "../shared/useKeysGone";
 import { type Caret, textDiff } from "../shared/words";
 import { type DrawnRun, Runs, type WordsStyle } from "./DocWords";
 import { wordsOf } from "./edits";
-import { followField } from "./field";
 import { plainOf, runsOf, runsSlice } from "./text";
 import type { Writing } from "./writing";
 
