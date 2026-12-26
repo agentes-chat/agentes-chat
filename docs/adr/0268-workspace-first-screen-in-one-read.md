@@ -84,15 +84,25 @@ on screen in one moment. Decision 3 now holds on the web, with what a browser ta
 
 1. **First**: the shared lists in one read, the conversation on screen, `me`, the inbox and thread lists, and what may
    hold something a person must act on: what waits on them, missions to decide, asks to talk, an agent asking for help
-   on its screen, requests to join, a live call, the open task's comments.
+   on its screen, requests to join, a live call, the open task's comments, a computer still being set up. A read that
+   left before the socket was back, or one waiting for its next try, isn't joined: it ends, or is asked now when there
+   is nothing to show yet.
 2. **The rest of what is on screen reads later**, from a random moment 5 to 30 seconds after, three at a time. The phone
    leaves it until its screens show again; a tab's panels are in sight all along. What the person opens meanwhile reads
-   as it mounts and leaves the list, and a second gap starts the list over: nothing in it is read twice.
+   as it mounts and leaves the list. A second gap starts the wait over, also when the rest was already being read, and
+   what the first one still owed stays owed: nothing is read twice or left out. **At a moment of the tab's own**, within
+   a minute of the person coming back to it or of its network coming back (a computer that woke up), nobody else reads
+   with it, so the rest follows right after the first reads.
 3. **After a short gap** the conversation's news come with its new subscription (its last 20 messages), once however
-   many screens show it, so its page reads whole with the rest, for an edit or a reaction further up. Its members,
-   questions and returns, and `me`, wait with them. What no live event changes isn't read at all.
-4. **A hidden tab** marks, asks which calls ring, and reads the three lists its title and the app's badge count
-   (channels, direct messages, the inbox's count), late as in 2. The rest reads as in 1 and 2 when it shows again, and
-   the lists that also read on focus leave that to the first-screen read on its way (`unlessBooting`).
+   many screens show it. They add what is missing and replace what changed, a card somebody decided included; its page
+   reads whole with the rest, for a change further up than those and for reactions. Its members, questions and returns
+   wait with it. What no live event changes isn't read at all.
+4. **A hidden tab** marks, asks which calls ring and whether the server has a newer version of the app (`/index.html`),
+   and reads the three lists its title and the app's badge count (channels, direct messages, the inbox's count), late
+   as in 2. The rest reads as in 1 and 2 when it shows again, and the lists that also read on focus leave that to the
+   first-screen read on its way (`unlessBooting`), on the phone too.
 5. A conversation the web keeps ready in the background has no live queries while hidden: it is marked, and reads when
    it is shown.
+6. **A list an event changed while the first-screen read was on its way** keeps the change and reads again after that
+   read lands (`seedBoot`): its answer may have been made before the event, and put a message's unread mark away or
+   bring back one already read. The same on the phone and when the page opens.

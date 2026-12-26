@@ -5,6 +5,7 @@ import {
   cacheContinued,
   cachedThreadInfo,
   cacheMessage,
+  cacheMessageMeta,
   cacheMovedMessages,
   cacheReceipts,
   catchUpChannel,
@@ -277,6 +278,34 @@ test("catching up takes a message deleted, brought back or without its forward a
     ["live", "", true],
   ]);
   expect(now[2]?.meta).toEqual({ forwarded });
+  off();
+});
+
+test("catching up takes a card decided meanwhile as it is now, with its receipts and nothing around it read again", async () => {
+  const qc = new QueryClient();
+  const key = keys.messages("o1", "c1");
+  const card = (id: string, status: string) => msg({ id, meta: { proposal: { status } } });
+  const receipts = { a1: { status: "seen" } } as unknown as Message["receipts"];
+  const same = msg({ id: "same" });
+  qc.setQueryData(key, [{ ...card("decided", "pending"), receipts }, card("live", "pending"), same]);
+  qc.setQueryData(keys.pins("o1", "c1"), []);
+  const api = {
+    chat: {
+      messages: async () => {
+        // Decided live while this read, made before it, is on its way.
+        cacheMessageMeta(qc, "o1", "c1", "live", () => ({ proposal: { status: "done" } }));
+        return [card("decided", "done"), card("live", "pending"), { ...same }];
+      },
+    },
+  } as unknown as ApiClient;
+  const options = { queryKey: key, queryFn: async () => [], staleTime: Number.POSITIVE_INFINITY };
+  const off = new QueryObserver(qc, options).subscribe(() => {});
+  await catchUpChannel(api, qc, "o1", "c1");
+  const now = qc.getQueryData<Message[]>(key) ?? [];
+  expect(now.map((m) => m.meta?.proposal)).toEqual([{ status: "done" }, { status: "done" }, undefined]);
+  expect(now[0]?.receipts).toEqual(receipts);
+  expect(now[2]).toBe(same);
+  expect(qc.getQueryState(keys.pins("o1", "c1"))?.isInvalidated).toBe(false);
   off();
 });
 

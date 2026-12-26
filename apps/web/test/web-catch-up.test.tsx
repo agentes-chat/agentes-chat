@@ -84,7 +84,7 @@ describe("the whole app", () => {
   }
 
   for (const [name, code, first] of [
-    ["a short gap", 1001, 12],
+    ["a short gap", 1001, 13],
     ["a long one", 1012, 17],
   ] as const)
     test(`${name}: what is seen and what waits on me read first, the rest later, each once`, async () => {
@@ -139,6 +139,48 @@ describe("the whole app", () => {
     expect(screen().getAllByText("Enviado durante a queda").length).toBeGreaterThan(0);
   }, 15_000);
 
+  test("a card decided meanwhile, the newest message, says so with the first reads", async () => {
+    const app = await open({});
+    const card = (status: string) => ({
+      ...(app.state.messages[0] as Message),
+      id: "m-cal",
+      channelId: ENG_ID,
+      threadId: null,
+      author: { type: "agent" as const, id: ADA_ID },
+      body: "Revisão do PR",
+      meta: {
+        bodyCode: "calendar_proposal",
+        bodyParams: { title: "Revisão do PR" },
+        calendarProposalId: "p-cal",
+        calendarProposal: {
+          id: "p-cal",
+          agentId: ADA_ID,
+          requesterUserId: "u-walter",
+          title: "Revisão do PR",
+          start: new Date(Date.now() + 86_400_000).toISOString(),
+          end: new Date(Date.now() + 88_200_000).toISOString(),
+          participants: [],
+          note: null,
+          status,
+        },
+      },
+      createdAt: new Date().toISOString(),
+    });
+    const pending = card("pending");
+    app.state.messages.push(pending);
+    await app.reconnect(1001);
+    await pause(200);
+    const confirm = () => screen().queryByRole("button", { name: "Confirmar" });
+    expect(confirm()).not.toBeNull();
+    await app.reconnect(1001, () => {
+      app.state.messages[app.state.messages.indexOf(pending)] = { ...card("confirmed"), createdAt: pending.createdAt };
+    });
+    await pause(200);
+    expect(app.messageReads()).toEqual(["eng:20"]);
+    expect(confirm()).toBeNull();
+    expect(screen().getAllByText(/Evento criado/).length).toBeGreaterThan(0);
+  }, 15_000);
+
   test("a thread beside its channel: each list's news are read once, not once per screen", async () => {
     const app = await open({ thread: "m-1" });
     await app.reconnect(1001);
@@ -182,13 +224,15 @@ describe("the whole app", () => {
       app.takes.boot = 100;
       await act(async () => tab("visible"));
       await pause(300);
-      expect(app.asked).toEqual(expect.arrayContaining(["orgs.boot", "notifications.waiting", "agents.activeRuns"]));
-      expect(app.messageReads()).toEqual([code === 1001 ? "eng:20" : "eng:100"]);
-      expect(app.asked).not.toContain("agents.detail");
       for (const own of ["chat.channels", "dms.list", "agents.list", "orgs.members", "machines.outages"])
         expect(app.asked).not.toContain(own);
-      await pause(1_700);
-      expect(app.asked).toContain("agents.detail");
+      // The person came back at a moment of their own: the page behind them doesn't wait, only for what goes first.
+      const boot = app.asked.indexOf("orgs.boot");
+      expect(app.asked.indexOf("agents.detail")).toBeGreaterThan(boot);
+      for (const first of ["notifications.waiting", "agents.activeRuns", "chat.messages"])
+        expect(app.asked.indexOf(first)).toBeWithin(0, app.asked.indexOf("agents.detail"));
+      expect(app.messageReads()[0]).toBe(code === 1001 ? "eng:20" : "eng:100");
+      await pause(500);
       const asks = app.calls.filter((c) => c.name !== "chat.messages").map((c) => c.name + JSON.stringify(c.args));
       expect(asks.filter((a, i) => asks.indexOf(a) !== i)).toEqual([]);
     }, 15_000);
@@ -198,9 +242,12 @@ describe("the rest", () => {
   const msg = (id: string, over: Partial<Message> = {}) =>
     ({ id, channelId: "c1", body: id, createdAt: "2026-01-01T00:00:00.000Z", reactions: [], ...over }) as Message;
 
-  /** A client that shows these keys, each read noted, held until `answer`. */
+  /** A client that shows these keys, each read noted, held (`hold`) until its turn in `waiting`, failing while `down`. */
   function shows(...shown: (readonly unknown[])[]) {
-    const qc = new QueryClient({ defaultOptions: { queries: { retry: false, staleTime: STALE_MS } } });
+    const qc = new QueryClient({
+      defaultOptions: { queries: { retry: () => server.down, retryDelay: 10_000, staleTime: STALE_MS } },
+    });
+    const server = { down: false };
     const reads: string[] = [];
     const waiting: (() => void)[] = [];
     const lists = new Map<string, unknown>();
@@ -211,8 +258,10 @@ describe("the rest", () => {
         queryKey,
         queryFn: async () => {
           reads.push(name);
+          if (server.down) throw new Error("no answer");
+          const answer = lists.get(name) ?? [];
           if (held) await new Promise<void>((r) => waiting.push(r));
-          return lists.get(name) ?? [];
+          return answer;
         },
       }).subscribe(() => {});
     };
@@ -223,7 +272,8 @@ describe("the rest", () => {
       reads,
       lists,
       show,
-      hold: () => (held = true),
+      hold: (on = true) => (held = on),
+      server,
       waiting,
       close: () => {
         for (const off of offs) off();
@@ -260,6 +310,103 @@ describe("the rest", () => {
     catchUp.run(true);
     await wait(90);
     expect(s.reads.sort()).toEqual(["agent/a1/detail", "wiki/tree"]);
+    catchUp.stop();
+    s.close();
+  });
+
+  test("a short gap right after a long one keeps what the long one still owes", async () => {
+    const s = shows(keys.agentDetail("o1", "a1"), keys.sidebarItems("o1"), keys.credentials("o1"));
+    const catchUp = createCatchUp(s.qc, api, "o1", soon);
+    catchUp.run(true);
+    await wait(15);
+    catchUp.run(false);
+    await wait(90);
+    expect(s.reads.sort()).toEqual(["agent/a1/detail", "credentials", "sidebar-items"]);
+    catchUp.stop();
+    s.close();
+  });
+
+  test("a gap while the rest is being read waits its turn again", async () => {
+    const pages = Array.from({ length: 8 }, (_, i) => keys.agentDetail("o1", `a${i}`));
+    const s = shows(...pages);
+    const catchUp = createCatchUp(s.qc, api, "o1", soon);
+    s.hold();
+    catchUp.run(true);
+    await wait(60);
+    expect(s.reads).toHaveLength(REST_AT_ONCE);
+    s.hold(false);
+    catchUp.run(true);
+    for (const go of s.waiting.splice(0)) go();
+    await wait(15);
+    expect(s.reads).toHaveLength(REST_AT_ONCE);
+    await wait(80);
+    expect(new Set(s.reads).size).toBe(8);
+    catchUp.stop();
+    s.close();
+  });
+
+  test("back at the tab or on the network, the rest waits only for the first reads", async () => {
+    const s = shows(keys.waiting("o1"), keys.agentDetail("o1", "a1"));
+    const catchUp = createCatchUp(s.qc, api, "o1", { restAfterMs: [5_000, 5_000], hidden: () => false });
+    s.hold();
+    catchUp.shown();
+    catchUp.run(true);
+    await wait(20);
+    expect(s.reads).toEqual(["notifications/waiting"]);
+    for (const go of s.waiting.splice(0)) go();
+    await wait(20);
+    expect(s.reads).toEqual(["notifications/waiting", "agent/a1/detail"]);
+    // One still waiting its turn as the person comes back goes too.
+    s.hold(false);
+    for (const go of s.waiting.splice(0)) go();
+    await wait(5);
+    catchUp.stop();
+    const later = createCatchUp(s.qc, api, "o1", { restAfterMs: [5_000, 5_000], hidden: () => false });
+    later.run(true);
+    await wait(20);
+    s.reads.length = 0;
+    later.shown();
+    await wait(20);
+    expect(s.reads).toEqual(["agent/a1/detail"]);
+    later.stop();
+    s.close();
+  });
+
+  test("a read that left before the socket was back doesn't stand for the catch-up's", async () => {
+    const s = shows(keys.waiting("o1"), keys.agentDetail("o1", "a1"));
+    const catchUp = createCatchUp(s.qc, api, "o1", soon);
+    s.hold();
+    void s.qc.invalidateQueries({ queryKey: keys.org("o1") });
+    await wait(5);
+    s.lists.set("notifications/waiting", ["new"]).set("agent/a1/detail", ["new"]);
+    s.hold(false);
+    catchUp.back();
+    catchUp.run(true);
+    for (const go of s.waiting.splice(0)) go();
+    await wait(15);
+    expect(s.qc.getQueryData<unknown>(keys.waiting("o1"))).toEqual(["new"]);
+    await wait(80);
+    expect(s.qc.getQueryData<unknown>(keys.agentDetail("o1", "a1"))).toEqual(["new"]);
+    expect(s.reads).toHaveLength(4);
+    catchUp.stop();
+    s.close();
+  });
+
+  test("the server back, a read waiting for its next try is asked at once, one with nothing to show too", async () => {
+    const s = shows(keys.waiting("o1"));
+    const catchUp = createCatchUp(s.qc, api, "o1", soon);
+    s.server.down = true;
+    void s.qc.invalidateQueries({ queryKey: keys.waiting("o1") });
+    const off = s.show(keys.agentDetail("o1", "a1"));
+    await wait(10);
+    s.server.down = false;
+    s.reads.length = 0;
+    catchUp.back();
+    catchUp.run(false);
+    await wait(15);
+    expect(s.reads.sort()).toEqual(["agent/a1/detail", "notifications/waiting"]);
+    expect(s.qc.getQueryState(keys.waiting("o1"))?.fetchStatus).toBe("idle");
+    off();
     catchUp.stop();
     s.close();
   });
@@ -335,6 +482,51 @@ describe("the rest", () => {
     s.close();
   });
 
+  test("a page whose late read is cancelled puts no older reaction over what was heard since", async () => {
+    const page = keys.messages("o1", "c1");
+    const mine = [{ reaction: "+1", userIds: ["u1"] }] as Message["reactions"];
+    const s = shows(page);
+    s.qc.setQueryData(page, [msg("m-1")]);
+    const close = openConversation(s.qc, "o1", "c1");
+    const catchUp = createCatchUp(s.qc, api, "o1", soon);
+    s.qc.setQueryData(keys.reactions("o1", "m-1"), mine);
+    await wait(5);
+    s.hold();
+    catchUp.run(false);
+    await wait(60);
+    expect(s.reads).toEqual(["channel/c1/messages"]);
+    // As pinning a message does: the read ends, and the list changes before the server answers.
+    void s.qc.cancelQueries({ queryKey: page });
+    s.qc.setQueryData<Message[]>(page, (list) => list?.map((m) => ({ ...m, pinned: true })));
+    await wait(10);
+    expect(s.qc.getQueryData(keys.reactions("o1", "m-1"))).toEqual(mine);
+    close();
+    catchUp.stop();
+    s.close();
+  });
+
+  test("a page already being read as its turn comes puts no older reaction over what was heard since it left", async () => {
+    const page = keys.messages("o1", "c1");
+    const mine = [{ reaction: "+1", userIds: ["u1"] }] as Message["reactions"];
+    const s = shows(page);
+    s.lists.set("channel/c1/messages", [msg("m-1")]);
+    const close = openConversation(s.qc, "o1", "c1");
+    const catchUp = createCatchUp(s.qc, api, "o1", soon);
+    catchUp.run(false);
+    s.hold();
+    void s.qc.refetchQueries({ queryKey: page });
+    await wait(5);
+    s.qc.setQueryData(keys.reactions("o1", "m-1"), mine);
+    await wait(60);
+    for (const go of s.waiting.splice(0)) go();
+    await wait(10);
+    expect(s.reads).toEqual(["channel/c1/messages"]);
+    expect(s.qc.getQueryData(keys.reactions("o1", "m-1"))).toEqual(mine);
+    close();
+    catchUp.stop();
+    s.close();
+  });
+
   test("a tab hidden while the rest waits reads it after it shows again", async () => {
     const s = shows(keys.wikiTree("o1"));
     let away = false;
@@ -361,6 +553,8 @@ describe("the rest", () => {
       keys.agentBrowserHandoff("o1", "a1"),
       keys.joinRequests("o1"),
       ["org", "o1", "calls", "live"],
+      keys.me,
+      keys.computerSetup("o1"),
     ];
     const s = shows(...first, keys.missionPart("o1", "ms1", "files"));
     const catchUp = createCatchUp(s.qc, api, "o1", soon);

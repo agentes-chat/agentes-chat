@@ -436,7 +436,8 @@ export function rememberWorkspace(qc: QueryClient, api: ApiClient, orgId: string
 /**
  * Each part of a first-screen read into the cache its own hook reads, unless that list was read on its own since the
  * read began (`since`). A part that failed, or wasn't sent, is read by its hook (marked, so a mounted one reads now),
- * except one whose list waits for it (`awaited`): that read asks for itself.
+ * except one whose list waits for it (`awaited`): that read asks for itself. So is one whose list an event changed
+ * meanwhile (`patched`): the answer may be older than the event, and the list lacks what else the answer holds.
  */
 export function seedBoot(
   qc: QueryClient,
@@ -444,10 +445,15 @@ export function seedBoot(
   boot: WorkspaceBoot,
   since = 0,
   awaited: ReadonlySet<WorkspaceBootPart> = new Set(),
+  patched: ReadonlySet<string> = new Set(),
 ) {
   notifyManager.batch(() => {
     for (const name of BOOT_PART_NAMES) {
       const key = BOOT_SEEDS[name].key(orgId);
+      if (patched.has(hashKey(key))) {
+        void qc.invalidateQueries({ queryKey: key, exact: true });
+        continue;
+      }
       const value = bootPart(boot, name);
       if (value === undefined) {
         if (!awaited.has(name)) void qc.invalidateQueries({ queryKey: key, exact: true });
@@ -479,8 +485,13 @@ export function readBoot(qc: QueryClient, api: ApiClient, orgId: string, { force
   // A sign-out or another account while the read is out clears the cache (the signed-in person's `me` goes with it):
   // the answer, made with the session that asked, must never put that person's lists back.
   let cleared = false;
+  // What was written over a cached list meanwhile, not read (an event's change), by the query's hash.
+  const patched = new Set<string>();
   const stopWatching = qc.getQueryCache().subscribe((event) => {
     if (event.type === "removed" && event.query.queryKey[0] === keys.me[0]) cleared = true;
+    if (event.type !== "updated" || event.action.type !== "success") return;
+    if (event.action.manual) patched.add(event.query.queryHash);
+    else patched.delete(event.query.queryHash);
   });
   booting.set(orgId, (booting.get(orgId) ?? 0) + 1);
   const awaited = new Set<WorkspaceBootPart>();
@@ -491,7 +502,7 @@ export function readBoot(qc: QueryClient, api: ApiClient, orgId: string, { force
     .catch(() => null);
   const landed = answer
     .then((parts) => {
-      seedBoot(qc, orgId, parts ?? { parts: {} }, since, awaited);
+      seedBoot(qc, orgId, parts ?? { parts: {} }, since, awaited, new Set(patched));
       return parts !== null;
     })
     .finally(() => {
@@ -2880,7 +2891,9 @@ export function useAskUndo(orgId: string) {
   });
 }
 
-const isMessageList = (key: readonly unknown[]) => key[4] === "messages" || key[4] === "thread";
+/** The latest page of a conversation, or a thread's. */
+export const isMessageList = (key: readonly unknown[]) =>
+  key[2] === "channel" && (key[4] === "messages" || key[4] === "thread");
 
 /** One message changed by `patch` before the server answers, in each loaded list of its conversation and threads. */
 function messageEdit(orgId: string, channelId: string, messageId: string, patch: (m: Message) => Message) {
@@ -3139,6 +3152,8 @@ const idsInLists = (qc: QueryClient, prefix: readonly unknown[]) =>
 
 /** What tells one state of a message from another: its last edit, and whether it, or what it passed on, was deleted. */
 const saysOf = (m: Message) => `${m.editedAt ?? ""} ${Boolean(m.deleted)} ${lostForward(m.meta)}`;
+/** All a message shows but what is kept elsewhere: its reactions (their own cache) and receipts (`cacheReceipts`). */
+const showsOf = ({ reactions: _reactions, receipts: _receipts, ...m }: Message) => hashKey([m]);
 
 /**
  * Reads a channel's open lists again once its events reach us (`subscribed`: what happened there before was
@@ -3177,7 +3192,7 @@ export async function catchUpChannel(
   const before = new Map(
     listedMessages(qc, prefix)
       .reverse()
-      .map((m) => [m.id, saysOf(m)]),
+      .map((m) => [m.id, m]),
   );
   const read = (rootId: string | null, page: number) => {
     const ask = (limit: number) =>
@@ -3217,10 +3232,16 @@ export async function catchUpChannel(
   const added = got.filter((m) => !known.has(m.id));
   for (const m of added) cacheMessage(qc, orgId, m);
   // Edited, deleted or brought back since this client heard of it (its event had no room for the words): what it says
-  // now takes its place. Not over what came live while this read was on its way.
+  // now takes its place. Not over what came live while this read was on its way. So does what its card says (somebody
+  // decided it, an Undo), which changes nothing around the message.
   for (const m of got) {
     const now = cachedMessage(qc, orgId, channelId, m.id);
-    if (now && saysOf(now) !== saysOf(m) && saysOf(now) === before.get(m.id)) changeMessage(qc, orgId, m);
+    const held = before.get(m.id);
+    if (!now || !held) continue;
+    if (saysOf(now) !== saysOf(m)) {
+      if (saysOf(now) === saysOf(held)) changeMessage(qc, orgId, m);
+    } else if (showsOf(now) !== showsOf(m) && showsOf(now) === showsOf(held))
+      applyEdits(qc, [messageEdit(orgId, channelId, m.id, ({ receipts }) => ({ ...m, receipts }))]);
   }
   // Only what it added: this runs on every channel opened, and a reconnect reads the thread lists on its own.
   for (const threadId of new Set(added.flatMap((m) => m.threadId ?? []))) refreshRepliedThread(qc, orgId, threadId);
@@ -10175,10 +10196,13 @@ export function applyNotificationEvent(qc: QC, orgId: string, event: Notificatio
     event.notification.source.threadId
   )
     void qc.invalidateQueries({ queryKey: threadsBadge });
-  // A removal carries only an id. If the badge has a waiting thread or is loading, read it after the burst.
+  // A removal carries only an id. If the badge has a waiting thread or is loading (with the first screen too), read it
+  // after the burst.
   if (
     event.type === "notification.removed" &&
-    ((qc.getQueryData<UnreadThreads>(threadsBadge)?.waiting ?? 0) > 0 || qc.isFetching({ queryKey: threadsBadge }) > 0)
+    ((qc.getQueryData<UnreadThreads>(threadsBadge)?.waiting ?? 0) > 0 ||
+      qc.isFetching({ queryKey: threadsBadge }) > 0 ||
+      bootReads.get(qc)?.has(orgId))
   )
     readOncePerBurst(`${orgId}:threads-badge`, () => void qc.invalidateQueries({ queryKey: threadsBadge }));
   // What waits on me changes with a waiting row coming or any row leaving (a count alone says nothing new).
@@ -10566,10 +10590,13 @@ function clearUnread(qc: QueryClient, orgId: string, channelId: string, lastRead
 
 /**
  * A cached list changed from what an event said, keeping the age of its last read: what the event didn't carry (a
- * channel made, a name changed) still reads again on its schedule (`staleTime`, a tab shown again).
+ * channel made, a name changed) still reads again on its schedule (`staleTime`, a tab shown again). Nothing changed
+ * writes nothing: a first-screen read on its way takes a write for news it lacks (`readBoot`).
  */
 function patchList<T>(qc: QueryClient, queryKey: readonly unknown[], update: (list: T | undefined) => T | undefined) {
-  qc.setQueryData<T>(queryKey, update, { updatedAt: qc.getQueryState(queryKey)?.dataUpdatedAt });
+  const list = qc.getQueryData<T>(queryKey);
+  const next = update(list);
+  if (next !== list) qc.setQueryData<T>(queryKey, next, { updatedAt: qc.getQueryState(queryKey)?.dataUpdatedAt });
 }
 
 /** The messages `patchConversationRow` put in a list, so a notice about one reads nothing again. */
