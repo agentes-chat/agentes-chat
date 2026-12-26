@@ -34,7 +34,7 @@ The panel shows and continues the same DM with the agent the app has. Nothing is
 - A message typed in the panel is the person's own words (`origin` `app`), since the panel is our own interface and the
   person paired it. The page it is about travels apart from the words: `meta.pages` holds each address, title and,
   when they chose it, the selected text or the marked element. The agent reads those as untrusted text, never as part
-  of the request.
+  of the request, and its run counts as one that read outside text (ADR 0117), also once that message is deleted.
 - A file, or a picture of the page, goes up by the browser's own route into that conversation and nowhere else.
 - What the app says by itself there, the panel says too, in the language of the browser: a note the server wrote in the
   agent's name, and under a message nothing answers why (its run failed, an admin paused the agents, its computer is
