@@ -3550,6 +3550,13 @@
       "when": 1798273380232,
       "tag": "0547_computer_wait_index",
       "breakpoints": true
+    },
+    {
+      "idx": 549,
+      "version": "7",
+      "when": 1798291672266,
+      "tag": "0549_browser_plans",
+      "breakpoints": true
     }
   ]
 }

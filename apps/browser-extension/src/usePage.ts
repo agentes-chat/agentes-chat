@@ -1,0 +1,107 @@
+import { PAGE_LIMITS } from "@agenteschat/adapters/browser-device";
+import { useEffect, useState } from "react";
+import { samePage } from "./dom";
+import { allowedSite, currentTab } from "./protocol";
+
+/** The page in front of the person: what a message from the panel is about. */
+export interface OpenPage {
+  /** One address in one tab: taking it off a message holds until another comes to the front. */
+  key: string;
+  tabId: number;
+  origin: string;
+  url: string;
+  title: string;
+  icon?: string;
+  /** The words selected on it now. */
+  selection?: string;
+  /** How many fields it has to fill in. */
+  fields: number;
+}
+
+/** Runs in the page: the selected words, and how much there is to fill. */
+const glance = () => ({
+  selection: String(getSelection() ?? "").trim(),
+  fields: [
+    ...document.querySelectorAll<HTMLElement>(
+      "input:not([type=hidden],[type=submit],[type=button],[type=password],[type=search]),textarea,select",
+    ),
+  ].filter((el) => el.checkVisibility()).length,
+});
+
+export function usePage(server: string) {
+  const [page, setPage] = useState<OpenPage>();
+  useEffect(() => {
+    let turn = 0;
+    const read = async () => {
+      const now = ++turn;
+      const tab = await currentTab().catch(() => undefined);
+      const url = allowedSite(tab?.url, server);
+      if (!tab || tab.id === undefined || tab.incognito || !url) {
+        if (now === turn) setPage(undefined);
+        return;
+      }
+      const found = {
+        tabId: tab.id,
+        origin: url.origin,
+        url: url.href,
+        title: tab.title || url.host,
+        icon: tab.favIconUrl,
+      };
+      const top = await chrome.scripting
+        .executeScript({ target: { tabId: tab.id }, func: glance })
+        .then(([result]) => result?.result)
+        .catch(() => undefined);
+      if (now !== turn) return;
+      const selection = top?.selection.slice(0, PAGE_LIMITS.selection) || undefined;
+      const next = { ...found, key: `${tab.id} ${samePage(url.href)}`, selection, fields: top?.fields ?? 0 };
+      setPage((last) => (last && JSON.stringify(last) === JSON.stringify(next) ? last : next));
+    };
+    const again = () => void read();
+    const changed = (_: number, change: chrome.tabs.OnUpdatedInfo, tab: chrome.tabs.Tab) => {
+      if (tab.active && (change.url || change.title || change.favIconUrl || change.status === "complete")) again();
+    };
+    chrome.tabs.onActivated.addListener(again);
+    chrome.tabs.onUpdated.addListener(changed);
+    chrome.windows.onFocusChanged.addListener(again);
+    // On the way to the panel, with words just selected on the page.
+    document.documentElement.addEventListener("pointerenter", again);
+    window.addEventListener("focus", again);
+    again();
+    return () => {
+      turn++;
+      chrome.tabs.onActivated.removeListener(again);
+      chrome.tabs.onUpdated.removeListener(changed);
+      chrome.windows.onFocusChanged.removeListener(again);
+      document.documentElement.removeEventListener("pointerenter", again);
+      window.removeEventListener("focus", again);
+    };
+  }, [server]);
+  return page;
+}
+
+export type OpenTab = Pick<OpenPage, "tabId" | "origin" | "url" | "title" | "icon">;
+/** The other tabs of this window a message can be about too. Read again when another page comes to the front. */
+export function useOpenTabs(server: string, page: OpenPage | undefined) {
+  const [tabs, setTabs] = useState<OpenTab[]>([]);
+  const { key, title } = page ?? {};
+  // biome-ignore lint/correctness/useExhaustiveDependencies: a page that arrives or names itself changes the list.
+  useEffect(() => {
+    let live = true;
+    void (async () => {
+      const front = await currentTab();
+      const all = front ? await chrome.tabs.query({ windowId: front.windowId }) : [];
+      const found = all.flatMap((tab) => {
+        const url = allowedSite(tab.url, server);
+        if (tab.id === undefined || tab.id === front?.id || !url || tab.discarded) return [];
+        return [
+          { tabId: tab.id, origin: url.origin, url: url.href, title: tab.title || url.host, icon: tab.favIconUrl },
+        ];
+      });
+      if (live) setTabs(found);
+    })().catch(() => {});
+    return () => {
+      live = false;
+    };
+  }, [server, key, title]);
+  return tabs;
+}

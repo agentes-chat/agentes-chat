@@ -6780,6 +6780,16 @@
         "draft": "Zapisać wersję roboczą"
       },
       "deleteNamed": "Usuń {{target}}",
+      "personal_browser": {
+        "payment": "Potwierdź tę płatność",
+        "paymentNamed": "Potwierdź „{{target}}”",
+        "access": "Zmień, kto ma dostęp",
+        "accessNamed": "Zmień dostęp przez „{{target}}”",
+        "destruction": "Usuń na zawsze",
+        "destructionNamed": "Potwierdź „{{target}}”, bez możliwości cofnięcia",
+        "disclosure": "Wyślij prywatne dane",
+        "disclosureNamed": "Wyślij prywatne dane przez „{{target}}”"
+      },
       "replaceNamed": "Zamień {{target}}",
       "replaceNamedWith": "Zamień {{target}} na {{source}}",
       "replaceWith": "Zamień plik na {{source}}",

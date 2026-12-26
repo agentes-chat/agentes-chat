@@ -6531,6 +6531,16 @@
         "draft": "Guardar un borrador"
       },
       "deleteNamed": "Borrar {{target}}",
+      "personal_browser": {
+        "payment": "Confirmar este pago",
+        "paymentNamed": "Confirmar “{{target}}”",
+        "access": "Cambiar quién tiene acceso",
+        "accessNamed": "Cambiar el acceso con “{{target}}”",
+        "destruction": "Borrar para siempre",
+        "destructionNamed": "Confirmar “{{target}}”, sin vuelta atrás",
+        "disclosure": "Enviar datos privados",
+        "disclosureNamed": "Enviar datos privados con “{{target}}”"
+      },
       "replaceNamed": "Reemplazar {{target}}",
       "replaceNamedWith": "Reemplazar {{target}} por {{source}}",
       "replaceWith": "Reemplazar un archivo por {{source}}",

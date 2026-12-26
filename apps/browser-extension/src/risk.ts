@@ -41,7 +41,7 @@ export function controlRisk(
   identity: string,
   context: string,
 ): BrowserRisk | undefined {
-  if (command.action === "fill") return;
+  if (["fill", "add", "replace"].includes(command.action)) return;
   const name = words(label);
   const control = words(identity);
   if (command.action === "select") {

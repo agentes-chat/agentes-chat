@@ -6317,6 +6317,16 @@
         "draft": "Taslak kaydetme"
       },
       "deleteNamed": "{{target}} silme",
+      "personal_browser": {
+        "payment": "Bu ödemeyi onayla",
+        "paymentNamed": "“{{target}}” işlemini onayla",
+        "access": "Kimin erişimi olduğunu değiştir",
+        "accessNamed": "“{{target}}” ile erişimi değiştir",
+        "destruction": "Kalıcı olarak sil",
+        "destructionNamed": "“{{target}}” işlemini onayla, geri alınamaz",
+        "disclosure": "Özel verileri gönder",
+        "disclosureNamed": "“{{target}}” ile özel verileri gönder"
+      },
       "replaceNamed": "{{target}} dosyasını değiştir",
       "replaceNamedWith": "{{target}} dosyasını {{source}} ile değiştir",
       "replaceWith": "Bir dosyayı {{source}} ile değiştir",

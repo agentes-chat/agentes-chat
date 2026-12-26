@@ -6346,6 +6346,16 @@
         "draft": "Einen Entwurf speichern"
       },
       "deleteNamed": "{{target}} löschen",
+      "personal_browser": {
+        "payment": "Diese Zahlung bestätigen",
+        "paymentNamed": "„{{target}}“ bestätigen",
+        "access": "Ändern, wer Zugriff hat",
+        "accessNamed": "Zugriff mit „{{target}}“ ändern",
+        "destruction": "Endgültig löschen",
+        "destructionNamed": "„{{target}}“ bestätigen, ohne Weg zurück",
+        "disclosure": "Private Daten senden",
+        "disclosureNamed": "Private Daten mit „{{target}}“ senden"
+      },
       "replaceNamed": "{{target}} ersetzen",
       "replaceNamedWith": "{{target}} durch {{source}} ersetzen",
       "replaceWith": "Eine Datei durch {{source}} ersetzen",

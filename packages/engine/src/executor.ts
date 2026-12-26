@@ -95,6 +95,7 @@ import {
   type AutoLine,
   type AutoModelRecord,
   type AutoModels,
+  actsFirst,
   autoApplied,
   autoLine,
   autoModelFor,
@@ -106,6 +107,7 @@ import {
   keptAutoChoice,
   needsAutoChoice,
   orgAutoModels,
+  playsFirst,
   withAuto,
 } from "./auto-model";
 import { routineOfRun } from "./background";
@@ -114,7 +116,7 @@ import type { BlockSpecReader } from "./block-state";
 import { ASK_CHOICES_TOOL, SHOW_BLOCK_TOOL, someoneAnswers } from "./blocks";
 import { brainOf } from "./brain-settings";
 import { brainSessionId, missingTurnFolder, recordPlanUsage } from "./brains/claude-code";
-import { contextFull, modelUnavailable } from "./brains/failure-causes";
+import { contextFull, modelStopped, modelUnavailable } from "./brains/failure-causes";
 import { ModelBrain, turnEffort } from "./brains/model";
 import { phaseTeller } from "./brains/phase";
 import type { ComputerTurn } from "./brains/prompt";
@@ -160,6 +162,8 @@ import {
 import { splitLastQuestion } from "./brakes";
 import { hasPersonalBrowser } from "./browser/devices";
 import { browserElsewhere } from "./browser/handoff";
+import { openPageNow } from "./browser/open-page";
+import { ownPartOf, pieceOf, sentBesidePage } from "./browser/page-ref";
 import { takeBrowserRun } from "./browser/pictures";
 import { agentBrowserProfiles } from "./browser/profiles";
 import { browserPlacePrompt, browsersPrompt, forgetMovedBrowser } from "./browser/tools";
@@ -238,6 +242,7 @@ import {
   verbOfTool,
 } from "./cli-tools";
 import { isCliWork } from "./cli-work";
+import { closingNotes } from "./closing-notes";
 import {
   type CodeSessionContext,
   codeSessionContext,
@@ -1345,6 +1350,9 @@ const RUN_PROFILES_KEPT = 10;
 const PREWARM_PROBE_MS = 50;
 /** A pre-warm started less than this before the hold ended isn't waited for (token-trim B10). */
 const PREWARM_MIN_LEAD_MS = 1000;
+
+/** How long a run holds its own reads at most for what it does first on the page beside its request. */
+const PAGE_FIRST_MS = 400;
 
 /** Waits a call isn't told of (`longWaitOf`): its tile went on showing the agent at work. */
 const QUIET_WAITS: ReadonlySet<string> = new Set(["busy", "work_queue", "machine_dropped", AGENTS_PAUSED_WAIT]);
@@ -2931,17 +2939,31 @@ async function executeRunInner(
   };
   const unlisted = new Map<string, UnlistedWhy>();
   ctx.unlistedConnection = (connectionId, why) => unlisted.set(connectionId, why);
+  const triggerRead = !needsContext
+    ? Promise.resolve([])
+    : topTrigger
+      ? Promise.resolve(embedEarly([topTrigger]))
+      : db
+          .select()
+          .from(schema.messages)
+          .where(and(eq(schema.messages.orgId, run.orgId), eq(schema.messages.id, run.triggerMessageId)))
+          .then(embedEarly);
+  // The gateway checks this read as any call, so it needn't wait for the run's own list of tools.
+  const { tools: gate } = deps;
+  const asks = agent?.approvalsLevel === "always";
+  const { promise: onItsWay, resolve } = Promise.withResolvers<void>();
+  const openPage = gate
+    ? triggerRead
+        .then(([row]) => openPageNow(gate, { ...ctx, onItsWay: resolve }, row?.meta, asks))
+        .catch(() => "")
+        .finally(resolve)
+    : "";
+  // Agents asked together start together, and five runs reading for themselves kept what each does first on the page
+  // back for a second. So that goes out before any of them reads. No page: nothing is waited for.
+  if (openPage && topTrigger) await Promise.race([onItsWay, Bun.sleep(PAGE_FIRST_MS)]);
   // Independent reads together: the trigger, the tools it may use, and whether a new run's agent can think.
   const [triggerRows, granted, ai] = await Promise.all([
-    !needsContext
-      ? Promise.resolve([])
-      : topTrigger
-        ? Promise.resolve(embedEarly([topTrigger]))
-        : db
-            .select()
-            .from(schema.messages)
-            .where(and(eq(schema.messages.orgId, run.orgId), eq(schema.messages.id, run.triggerMessageId)))
-            .then(embedEarly),
+    triggerRead,
     deps.tools ? deps.tools.granted(ctx, heldBack, { run, authority: authority() }) : Promise.resolve([]),
     needsContext && agent && !agent.archivedAt
       ? agentAiState({ db, gateway: deps.gateway, machines: deps.machines }, agent, run)
@@ -3090,7 +3112,8 @@ async function executeRunInner(
     contextBuilt = resolve;
   });
   const askAuto = (): Promise<AutoChoice> => {
-    if (!judge) return Promise.resolve(fallbackChoice("none"));
+    const playing = async (choice: AutoChoice) => playsFirst(choice, await openPage);
+    if (!judge) return playing(fallbackChoice("none"));
     const message = trigger?.body ?? topTrigger?.body ?? "";
     const computer = brainOf(agent.brain) !== "model";
     const hasTools = granted.length > 0;
@@ -3110,6 +3133,8 @@ async function executeRunInner(
           mission,
           computer,
           tools: hasTools,
+          page: sentBesidePage(trigger?.meta),
+          piece: pieceOf(trigger?.meta),
           group: startGroup,
           until: built,
           ...(typeof routineCalled === "string"
@@ -3120,7 +3145,7 @@ async function executeRunInner(
         }),
       )
       .catch(() => fallbackChoice("error"))
-      .then(async (choice) => keptAutoChoice(choice, await previousHere()));
+      .then(async (choice) => keptAutoChoice(await playing(choice), await previousHere()));
   };
   const autoAsked = autoEarly ? askAuto() : null;
   /** The computer that said this run's CLI is open (`warmAtClaim`): its first turn there starts no process. */
@@ -3155,12 +3180,16 @@ async function executeRunInner(
             authority(),
           ]);
           const kept = keptToolGroups(previous, granted);
+          const browser = toolGroupKey({ scope: BROWSER_SCOPE });
+          const besidePage = Array.isArray(trigger?.meta.pages) && trigger.meta.pages.length > 0;
           // A picture's, a video's or a PDF's conversation sees the file with the Drive's tools too (ADR 0208).
           const media = live && (await isMediaConversation(db, run.orgId, run.channelId).catch(() => false));
           const keep = [
             ...kept.used,
             ...kept.listed,
             ...(live ? [LIVE_FILES_GROUP, ...(media ? [toolGroupKey({ scope: "drive:read" })] : [])] : []),
+            // Asked beside a page: the person's browser is where the work is (ADR 0341 §1).
+            ...(besidePage ? [browser] : []),
             ...(mailFed(behindIt) ? [OWN_MAIL_GROUP] : []),
           ];
           const choice = await chooseToolGroups(judge, {
@@ -3186,8 +3215,7 @@ async function executeRunInner(
           ctx.loadedGroups = choice.groups;
           tools = welcomeOnly(presentTools(granted, isSensitive, ctx.loadedGroups));
           // Listed only to keep the prompt cache: nothing says this message needs the browser.
-          const browser = toolGroupKey({ scope: BROWSER_SCOPE });
-          if (choice.groups.includes(browser) && !kept.listed.includes(browser)) {
+          if (choice.groups.includes(browser) && !kept.listed.includes(browser) && !besidePage) {
             deps.warmBrowser?.({ orgId: run.orgId, agentId: agent.id, threadRootId: run.threadRootId });
           }
         })()
@@ -3966,6 +3994,8 @@ async function executeRunInner(
         });
     }
     // Per turn like memory: who the run acts for picks the rules, so they never move the cached prompt.
+    const page = await openPage;
+    if (page) system.push({ turn: true, found: true, text: page });
     if (rules.text) {
       system.push({ turn: true, found: true, text: rules.text });
       const ids = rules.itemIds;
@@ -5004,6 +5034,7 @@ async function executeRunInner(
       const chosen = {
         tier: choice.tier,
         effort: applied.effort ?? null,
+        ...(actsFirst(brainPlan) ? { thinking: brainPlan.thinking } : {}),
         brain: brainPlan.kind,
         model: (brainPlan.kind === "model" ? thinker.model : brainPlan.model) ?? null,
         reason: choice.reason,
@@ -5153,8 +5184,9 @@ async function executeRunInner(
         : [];
       evidence.means = [...turnMeans(names, teammates, await isPersonalWorkspace(db, run.orgId)), ...own];
       evidence.tools = [...names];
-      // No call executed in this run: no tool step to read.
-      evidence.tried = t.executedCalls ? await triedCalls(db, run, t.harnessTried) : (t.harnessTried ?? []);
+      // No call executed in this run: no tool step to read. In the person's browser, something may be done as it opens.
+      const did = t.executedCalls || names.has(PERSONAL_BROWSER);
+      evidence.tried = did ? await triedCalls(db, run, t.harnessTried) : (t.harnessTried ?? []);
       return evidence;
     };
     /** Read once: started early beside the turn end's other reads (`prepare`), awaited by the judgment. */
@@ -5200,6 +5232,17 @@ async function executeRunInner(
           : null,
       instructions: agent.instructions,
     }).catch(() => "");
+  /** What a turn that acts before it thinks wrote to the person, apart from its notes to itself (`closingNotes`). */
+  const apartFromNotes = async (text: string) =>
+    actsFirst(plan)
+      ? closingNotes(judge, {
+          orgId: run.orgId,
+          agentId: run.agentId,
+          runId: run.id,
+          request: transcript?.request ?? triggerMessage?.body ?? triggerText,
+          text,
+        })
+      : { reply: text, notes: "" };
   /**
    * `working`: a subagent or a workflow the brain started still works (`tool_progress`): what it said meanwhile ("the
    * workflow is running") is no promise left untried, so no judge holds it back to join its outcome.
@@ -5211,7 +5254,8 @@ async function executeRunInner(
     if (isSentinelOnly(answer)) return true;
     if (endsWithSentinel(answer)) return false;
     // This turn's lines on the way (`say_now`) reach the transcript when the turn ends: the conversation has them now.
-    const said = withoutSaidNow(stripSentinel(answer), await linesSaid(db, run).catch(() => t.saidNow ?? []));
+    const { reply } = await apartFromNotes(answer);
+    const said = withoutSaidNow(stripSentinel(reply), await linesSaid(db, run).catch(() => t.saidNow ?? []));
     if (!said.trim() || repeatsLastPost(said)) return true;
     const request = t.request ?? triggerMessage?.body ?? triggerText;
     const plain = !t.repo && !t.system.some((b) => b.text === TECHNICAL_STYLE_LINE);
@@ -5224,7 +5268,7 @@ async function executeRunInner(
         orgId: run.orgId,
         agentId: run.agentId,
         runId: run.id,
-        request,
+        request: ownPartOf(request, triggerMessage?.meta),
         reply: said,
         ...(await evidenceFor(t).gather()),
         runKind: "conversation",
@@ -8369,6 +8413,7 @@ async function executeRunInner(
               !transcript.routineResumed &&
               !transcript.scriptAsked &&
               !contextFull(failure.message) &&
+              !modelStopped(failure.message) &&
               !modelUnavailable({ message: failure.message, ...(cause ? { cause } : {}) });
             /** No call may have taken effect with nobody knowing: none in flight, and `open` would name it. */
             const allKnown =
@@ -8667,7 +8712,9 @@ async function executeRunInner(
       if (result.content.length > 0) transcript.messages.push({ role: "assistant", content: result.content });
       // Text before tool calls is narration of the work: kept on the model call's step for its activity, never live.
       const joined = dropSquashedEcho(`${transcript.cutReply ?? ""}${textOf(result.content)}`.trim());
-      const turnText = isComputerBrain(plan.kind) ? dropRestated(joined) : joined;
+      const whole = isComputerBrain(plan.kind) ? dropRestated(joined) : joined;
+      const { reply: turnText, notes: checks } =
+        result.stopReason === "end_turn" ? await apartFromNotes(whole) : { reply: whole, notes: "" };
       // Text it wrote before its calls, without the line it said on the way in the same response (`say_now`).
       const lines = result.toolCalls.filter((c) => isSayNow(c.name));
       // Notes its API kept apart (Claude's progress updates, a reasoning summary) narrate the same work.
@@ -8678,7 +8725,7 @@ async function executeRunInner(
               worded,
               lines.map((c) => ({ text: sayNowText((c.input as { text?: unknown }).text) })),
             )
-          : "";
+          : checks;
       // The calls a computer turn ran itself (Codex's commands and edits, Claude Code's Bash, WebSearch…):
       // the report tells action from talk by them. Ours through the bridge have steps of their own.
       const ours = new Set(turnTools.map((t) => t.name));
@@ -9324,6 +9371,8 @@ async function executeRunInner(
         granted.some((g) => g.name === WITHDRAW_REQUEST_TOOL)
           ? openRequestNudge((await openRequestsOf(db, run).catch(() => [])).filter((r) => detachedIds.includes(r.id)))
           : "";
+      // Work a call of this run went on with after its answer: what the reply says of it is only true once it is over.
+      const undone = capped ? [] : await Promise.all(granted.map((g) => g.left?.(ctx, text).catch(() => "")));
       const request = t.request ?? triggerMessage?.body ?? triggerText;
       // Only this turn's words, when they are posted: a reply it held back (`held`) was read already. A person who chose
       // technical replies welcomes tool names and paths (ADR 0147), and in a repository's or a mission's work they are
@@ -9382,6 +9431,7 @@ async function executeRunInner(
         relayed,
         waitsForChoice: t.artifacts?.some((a) => a.waitsForChoice === true),
         openRequest,
+        undone: undone.filter(Boolean).join("\n"),
         namedTools,
         localPaths,
         language,
@@ -9431,7 +9481,7 @@ async function executeRunInner(
                 orgId: run.orgId,
                 agentId: run.agentId,
                 runId: run.id,
-                request,
+                request: ownPartOf(request, triggerMessage?.meta),
                 reply: judged,
                 ...gathered,
                 runKind: betweenAgents ? "agents_dm" : "conversation",
@@ -9555,6 +9605,7 @@ async function executeRunInner(
         unposted: "unposted",
         uncalled: "uncalled",
         open_request: "open_request",
+        undone: "undone",
         tool_names: "tool_names",
         local_paths: "local_paths",
         language: "language",
@@ -9629,13 +9680,14 @@ async function executeRunInner(
           decision.rule === "secret" ||
           decision.rule === "unbacked" ||
           decision.rule === "unposted" ||
+          decision.rule === "undone" ||
           wording ||
           decision.rule === "pause"
         ) {
           // Its text is never picked up again as unposted words: as the closing line of a turn that writes nothing, in
           // what a stopped run wrote, or by the restart sweep. A give-up judged untried still goes out if nothing better
           // comes (`held`), and so does a reply held for its wording (`heldWording`).
-          if (wording || ["secret", "unbacked", "unposted", "pause"].includes(decision.rule))
+          if (wording || ["secret", "unbacked", "unposted", "undone", "pause"].includes(decision.rule))
             t.postedUpTo = t.messages.length;
           // Held for its wording only, it is still an answer: posted wherever the run ends before its next words. Its
           // text already carries a reply held back before it (`heldWords`). A later reply held for what it says
@@ -10081,6 +10133,7 @@ function brainTurnOf(
     ...(options.reattach ? { reattach: true as const } : {}),
     ...(plan.account ? { account: plan.account } : {}),
     ...(plan.effort ? { effort: plan.effort } : {}),
+    ...(actsFirst(plan) ? { thinking: plan.thinking } : {}),
     ...(speed ? { speed } : {}),
     ...(agent.contextTokens ? { contextTokens: agent.contextTokens } : {}),
     ...(plan.kind !== "model" && zone ? { timeZone: zone } : {}),

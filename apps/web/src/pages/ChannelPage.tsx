@@ -199,6 +199,7 @@ import { hasWideBlock, mentionsHandle } from "@agenteschat/client/lib/markdown";
 import { isMediaAfterReply, isMediaAlone, messageMediaOf } from "@agenteschat/client/lib/media";
 import { serverBody } from "@agenteschat/client/lib/message-body";
 import { answerIds, joinDrafts, tooLongToSend } from "@agenteschat/client/lib/message-length";
+import { messagePages } from "@agenteschat/client/lib/message-pages";
 import {
   isOpenMission,
   missionCommandOf,
@@ -517,6 +518,7 @@ import { JUMP_TO_MESSAGE, useNotificationOpener } from "@/components/Notificatio
 import { useNewAgent } from "@/components/new-agent/new-agent-context";
 import { OpensAgent } from "@/components/OpensAgent";
 import { useOrg } from "@/components/org-context";
+import { PageLine } from "@/components/PageLine";
 import { AuthorStatus } from "@/components/Presence";
 import { ProfileTrigger } from "@/components/ProfileCard";
 import { QuoteSelection } from "@/components/QuoteSelection";
@@ -6011,6 +6013,7 @@ export const TimelineMessage = memo(function TimelineMessage({
   const passedCard = passedOn?.deleted || passedOn?.body.trim() ? passedOn : null;
   // About part of a live file (ADR 0199): its line in the same place, opening that part in the file.
   const liveRef = useMemo(() => messageLiveRef(m), [m]);
+  const pages = useMemo(() => messagePages(m.meta), [m]);
   // A mission's cards (ADR 0029): the plan, a decision, a review; a report says where it ran.
   const missionPlan = m.author.type === "agent" ? missionPlanOf(meta) : null;
   const missionDecision = m.author.type === "agent" && meta.missionDecision ? m : null;
@@ -6323,7 +6326,7 @@ export const TimelineMessage = memo(function TimelineMessage({
         timeUnder={timeUnder}
         bubbleTail={changes.length > 0 || laterBubble}
         quote={
-          quoted || liveRef || askedWords || outside.length > 0 ? (
+          quoted || liveRef || askedWords || pages.length > 0 || outside.length > 0 ? (
             <>
               {askedWords && (
                 <span className="msg-quote msg-quote--asked">{t("call.missed.asked", { words: askedWords })}</span>
@@ -6334,6 +6337,10 @@ export const TimelineMessage = memo(function TimelineMessage({
                 <ReplyCard key={i} reply={post} own={ownBubble && !bare} />
               ))}
               {liveRef && <LiveRefLine liveRef={liveRef} />}
+              {pages.map((page, i) => (
+                // biome-ignore lint/suspicious/noArrayIndexKey: the pages are fixed with the message, in order
+                <PageLine key={i} page={page} />
+              ))}
             </>
           ) : undefined
         }
