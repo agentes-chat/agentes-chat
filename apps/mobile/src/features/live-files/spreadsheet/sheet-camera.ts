@@ -14,7 +14,7 @@ import { motion } from "@/ui";
 import { afterLetGo, draggedBy, thrown } from "@/ui/scroll-physics";
 import { os } from "@/ui/Text";
 import { withScroll } from "@/ui/withScroll";
-import { crisp } from "./GridCells";
+import { crisp } from "../shared/crisp";
 import {
   type Camera,
   cameraEnds,

@@ -3,7 +3,7 @@ import { memo, type ReactNode } from "react";
 import { StyleSheet, type TextStyle, View } from "react-native";
 import Animated, { useAnimatedStyle } from "react-native-reanimated";
 import { useTheme } from "@/ui";
-import { crisp, HAIR } from "./GridCells";
+import { crisp, HAIR } from "../shared/crisp";
 import { frozenSize, HEADER_H } from "./grid-view";
 import type { GridLayout } from "./model";
 import type { SheetCamera } from "./sheet-camera";

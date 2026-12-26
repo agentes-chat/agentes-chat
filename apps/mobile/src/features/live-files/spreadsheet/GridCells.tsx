@@ -1,6 +1,7 @@
 import { type CellTheme, cellFill, cellInk, cellLine } from "@agenteschat/live/spreadsheet";
 import { memo } from "react";
-import { PixelRatio, Text as RNText, StyleSheet, View } from "react-native";
+import { Text as RNText, StyleSheet, View } from "react-native";
+import { crisp, HAIR } from "../shared/crisp";
 import { blocksOf, COL_BLOCK, type GridBox, ROW_BLOCK } from "./grid-view";
 import type { GridCellView, GridLayout, GridSource } from "./model";
 
@@ -9,14 +10,6 @@ import type { GridCellView, GridLayout, GridSource } from "./model";
  * small block of them at a time, so a finger that moves the sheet only ever draws the block that comes. Everything
  * stands at its place in the grid laid out at the zoom `k`; the part of the grid that holds it is moved and scaled.
  */
-
-const px = 1 / PixelRatio.get();
-/** On whole device pixels: a line is never blurred over two, and a fill meets its neighbour. */
-export const crisp = (v: number) => {
-  "worklet";
-  return Math.round(v / px) * px;
-};
-export const HAIR = px;
 
 /** Words keep this far from their cell's sides, a narrow one's less. */
 const SIDE = 10;
@@ -110,13 +103,13 @@ const Lines = memo(function Lines({
   for (let r = r1; r <= r2; r++) {
     const end = layout.rowStarts[r + 1] ?? 0;
     if (end <= (layout.rowStarts[r] ?? 0)) continue;
-    const at = { left, width, top: crisp(end * k) - px, height: px, backgroundColor: color };
+    const at = { left, width, top: crisp(end * k) - HAIR, height: HAIR, backgroundColor: color };
     lines.push(<View key={`r${r}`} style={[styles.at, at]} />);
   }
   for (let c = c1; c <= c2; c++) {
     const end = layout.colStarts[c + 1] ?? 0;
     if (end <= (layout.colStarts[c] ?? 0)) continue;
-    const at = { top, height, left: crisp(end * k) - px, width: px, backgroundColor: color };
+    const at = { top, height, left: crisp(end * k) - HAIR, width: HAIR, backgroundColor: color };
     lines.push(<View key={`c${c}`} style={[styles.at, at]} />);
   }
   return <>{lines}</>;
@@ -195,7 +188,7 @@ const Cell = memo(
             style={[
               styles.at,
               at,
-              !v.bg && merged ? { width: width - px, height: height - px } : null,
+              !v.bg && merged ? { width: width - HAIR, height: height - HAIR } : null,
               { backgroundColor: ground },
               edgesOf(v, k, theme),
             ]}
@@ -235,9 +228,9 @@ function Line({ view: v, k, theme, left, top, width, height }: Omit<CellProps, "
     v.spill > 0
       ? {
           top,
-          height: height - px,
+          height: height - HAIR,
           paddingTop: Math.max(0, down),
-          maxWidth: width + v.spill * k - px,
+          maxWidth: width + v.spill * k - HAIR,
           backgroundColor: v.bg ? undefined : theme.cell,
         }
       : { top: top + down, height: line, width };
