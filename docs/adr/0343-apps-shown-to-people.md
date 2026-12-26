@@ -105,7 +105,9 @@ it and carry connections to it since protocol 128 (ADR 0342), but no server aske
 
 ## Consequences
 
-- An app counts as no hold, so it never keeps a computer in use by itself.
+- An app counts as no hold, so it never keeps a computer in use by itself. Nothing stops its program because nobody has
+  it open: it runs, as any program of the agent's does, until the app ends or the computer rests, and one that keeps the
+  processor busy keeps its computer awake as any other would.
 - A run may work in another process than the one that holds the computers' sockets, where the road doesn't reach. So the
   look at a new app's first page, which warns its agent of the word `localhost`, is a command on the computer.
 - What an app sends is passed on as it is. The headers a browser must not get from it, its cookies and the limits per
