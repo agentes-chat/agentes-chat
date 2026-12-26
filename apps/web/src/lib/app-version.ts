@@ -301,7 +301,8 @@ const SLEPT_MS = 2 * 60_000;
 /**
  * Once stale, the tab moves to the new version by itself at a safe moment (`safeToReload`) after a wait of its own
  * (`MOVE_SPREAD_MS`), on the address it is on (the router keeps each page's scroll); until then the notice stays its
- * way. Returns the stop.
+ * way. A touch screen doesn't wait when its person leaves the page: a moment nobody shares, and a phone stops the
+ * timers of what is out of sight. Returns the stop.
  */
 export function reloadWhenSafe(watch: VersionWatch, now = () => Date.now(), random = Math.random) {
   let urgent = watch.urgent;
@@ -318,7 +319,7 @@ export function reloadWhenSafe(watch: VersionWatch, now = () => Date.now(), rand
       cuts: reloadWouldCut(),
       touch: onScreenKeyboard(),
     });
-  const attempt = () => {
+  const attempt = (left = false) => {
     const at = now();
     const slept = at - looked > SLEPT_MS;
     const waiting = due > looked;
@@ -333,7 +334,7 @@ export function reloadWhenSafe(watch: VersionWatch, now = () => Date.now(), rand
       redrawn = true;
       due = moment();
     }
-    if (at < due || !safe()) return;
+    if ((at < due && !left) || !safe()) return;
     // Minutes after it learned of the version the server may be restarting again, or the connection gone: a reload
     // then leaves the browser's own error page, which never comes back by itself.
     void watch.check().then((answered) => {
@@ -341,7 +342,7 @@ export function reloadWhenSafe(watch: VersionWatch, now = () => Date.now(), rand
     });
   };
   const timer = setInterval(attempt, SAFE_CHECK_MS);
-  const off = onSight(attempt);
+  const off = onSight((seen) => attempt(seen === "hidden" && onScreenKeyboard()));
   attempt();
   return () => {
     clearInterval(timer);
