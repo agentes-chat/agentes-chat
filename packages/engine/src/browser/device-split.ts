@@ -33,8 +33,9 @@ const MOST = { request: 4_000, pieces: 40, about: 280 };
 
 const AND = "e|y|and|et|und";
 const WITH = "com|con|with|avec|mit";
-const PARTS = new RegExp(`([.!?;:]\\s+|\\s*\\n\\s*)|,\\s+(?!\\d)|\\s+(?:${AND})\\s+`, "giu");
-const TOGETHER = new RegExp(`\\s+(?:${WITH})\\s+`, "giu");
+/** Spaces are looked through from the first of them only: a message may hold thousands. */
+const PARTS = new RegExp(`([.!?;:]\\s+|(?<!\\s)\\s*\\n\\s*)|,\\s+(?![\\s\\d])|(?<!\\s)\\s+(?:${AND})\\s+`, "giu");
+const TOGETHER = new RegExp(`(?<!\\s)\\s+(?:${WITH})\\s+`, "giu");
 /** "In pattern B, the theme again": where or when what follows goes, at the head of a sentence. So does a label's colon. */
 const LEADS = /^\s*(?:n[oa]s?|em|ao|à|para|pra|in|on|at|for|en|al|dans|sur|im|am|auf)\s/iu;
 /** "A clap on the second and on the fourth beat": one thing at two places. */
@@ -45,7 +46,7 @@ const ONLY_THERE = new RegExp(`^${THERE}(?:\\s+(?:${AND})\\s.*)?$`, "iu");
 /** A title or a verse is one thing, whatever is in it. */
 const SAID = /“[^”]*”|«[^»]*»|"[^"\n]*"/gu;
 const BEFORE = new RegExp(`^[\\s,.;:•*-]+|^(?:${AND})\\s+`, "giu");
-const AFTER = new RegExp(`(?:\\s+(?:${AND}))?[\\s,.;:]*$`, "iu");
+const AFTER = new RegExp(`(?<!\\s)(?:\\s+(?:${AND}))?[\\s,.;:]*$`, "iu");
 const trimmed = (text: string) => text.replace(BEFORE, "").replace(AFTER, "");
 
 interface Span {
