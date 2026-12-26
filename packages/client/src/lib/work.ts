@@ -381,7 +381,6 @@ export function workFromSteps(
     const ms = result ? Math.max(0, time(result.createdAt) - time(s.createdAt)) : null;
     // A permission check opens on the whole command it checked (recorded masked), not on its JSON.
     const given = source !== null ? null : typeof s.data.command === "string" ? s.data.command : givenText(name, input);
-    const answered = source === null && content && !check ? clip(content) : null;
     // Compared whole: what a line shows is cut.
     const told = check ? given : JSON.stringify([input, content]);
     // The same thing again, with nothing said in between, no code to show and both done: one line, not five. One
@@ -423,7 +422,7 @@ export function workFromSteps(
       ...(!result && run?.status === "canceled" ? { stopped: true } : {}),
       ...(autoApproved ? { autoApproved } : {}),
       input: given,
-      result: answered,
+      result: source === null && content && !check ? clip(content) : null,
       ...(source !== null
         ? {
             code: {

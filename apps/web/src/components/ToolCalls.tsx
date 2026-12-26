@@ -424,7 +424,7 @@ export function TaskStepsBlock({
   const toolItems = useBlockItems(items);
   const lines = toolItems.flatMap((item, at) => (item.kind === "line" ? [at] : []));
   const hidden = Math.max(0, lines.length - shown);
-  const blockItems = [...leftOutNotes(t, work), ...toolItems.slice(hidden > 0 ? lines[hidden] : 0)];
+  const blockItems = [...leftOutNotes(t, work), ...toolItems.slice((lines[hidden - 1] ?? -1) + 1)];
   if (hidden > 0)
     blockItems.unshift({
       kind: "note",
@@ -443,9 +443,10 @@ export function TaskStepsBlock({
         <Button
           variant="link"
           onClick={(e) => {
-            // The page gets shorter: back to the run's start, not to whatever comes to be under the pointer.
-            e.currentTarget.closest(".agp-run")?.scrollIntoView?.({ block: "start" });
-            e.currentTarget.closest("section")?.querySelector("button")?.focus({ preventScroll: true });
+            // The page gets shorter: back to the block's head, not to whatever comes to be under the pointer.
+            const head = e.currentTarget.closest("section")?.querySelector("button");
+            head?.scrollIntoView?.({ block: "center" });
+            head?.focus({ preventScroll: true });
             setShown(page);
           }}
         >

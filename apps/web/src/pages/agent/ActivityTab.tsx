@@ -62,7 +62,7 @@ import { useAgentEdit } from "./context";
 import { PerformanceCard } from "./Performance";
 import { RunChip, runWhere } from "./pieces";
 
-/** How many runs show at first, and how many more each "Carregar mais". */
+/** How many runs, and how many of a run's steps, show at first, and how many more each time. */
 export const RUNS_PAGE = 20;
 
 /** Why a run failed, in the person's language (the server's code), else its own words. */

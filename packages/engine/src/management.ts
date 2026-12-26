@@ -969,15 +969,9 @@ export async function getRun(db: Database, actorId: string, orgId: string, runId
     .orderBy(asc(agentRunSteps.seq));
   const steps = rows.map((s) => {
     if (s.kind !== "tool_call" && s.kind !== "tool_result") return s;
-    const { input, content } = s.data;
-    return {
-      ...s,
-      data: {
-        ...s.data,
-        ...(input === undefined ? {} : { input: maskSecretFields(input, redactCredentials) }),
-        ...(content === undefined ? {} : { content: maskSecretFields(content, redactCredentials) }),
-      },
-    };
+    const input = maskSecretFields(s.data.input, redactCredentials);
+    const content = maskSecretFields(s.data.content, redactCredentials);
+    return { ...s, data: { ...s.data, input, content } };
   });
   const hidden = await othersPersonalTools(db, orgId, runId, actorId);
   // A call still running has no audit row yet: its step says whose connection it goes through.

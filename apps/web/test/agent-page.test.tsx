@@ -1469,12 +1469,13 @@ describe("agent page: activity", () => {
     await click(lines()[0] as HTMLElement);
     expect(fold.textContent).toContain("answer 180.");
     expect(within(fold).queryByRole("button", { name: "Mostrar menos" })).toBeNull();
-    // Eight clicks bring 160 more, the ninth the first 20: nothing earlier is left to ask for.
+    // Nine times 20 are the other 180: nothing earlier is left to ask for.
     for (let i = 0; i < 9; i++) await click(within(fold).getByRole("button", { name: "Mostrar os 20 anteriores" }));
     expect(within(fold).queryByRole("button", { name: /anterior/ })).toBeNull();
     await click(lines()[0] as HTMLElement);
     expect(fold.textContent).toContain("answer 0.");
     await click(within(fold).getByRole("button", { name: "Mostrar menos" }));
+    expect(document.activeElement?.textContent).toContain("Usou 200 ferramentas");
     expect(fold.textContent).not.toContain("answer 0.");
     expect(fold.textContent).toContain("answer 199.");
   });
