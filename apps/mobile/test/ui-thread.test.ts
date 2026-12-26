@@ -215,18 +215,24 @@ function early(path: string, program = file(path)) {
   return [...found];
 }
 
-const MOVING = SOURCES.filter(({ text }) =>
-  /worklet|useAnimated|useDerived|useFrameCallback|Gesture|with(Timing|Spring|Decay)/.test(text),
-);
+/** What the packages every app shares lend to the UI thread: their files that hold a worklet. */
+const LENT = files("packages/{client,live,ui}/src/**/*.{ts,tsx}").filter((path) => read(path).includes('"worklet"'));
+const MOVING = [
+  ...SOURCES.filter(({ text }) =>
+    /worklet|useAnimated|useDerived|useFrameCallback|Gesture|with(Timing|Spring|Decay)/.test(text),
+  ).map(({ path }) => path),
+  ...LENT,
+];
 
 test("a worklet is written after what it uses: what comes later it takes along as nothing, and calling it closed the app", () => {
-  expect(MOVING.flatMap(({ path }) => early(path))).toEqual([]);
+  expect(MOVING.flatMap((path) => early(path))).toEqual([]);
 }, 30_000);
 
 test("what runs on the UI thread calls only worklets: a plain function of the app's crashes it there", () => {
   // It reads the app.
   expect(MOVING.length).toBeGreaterThan(100);
-  expect(MOVING.flatMap(({ path }) => strays(path))).toEqual([]);
+  expect(LENT.length).toBeGreaterThan(0);
+  expect(MOVING.flatMap((path) => strays(path))).toEqual([]);
 }, 30_000);
 
 const DRAG = (body: string) => `
