@@ -1,4 +1,5 @@
 import { createContext, type ReactNode, type RefObject, useCallback, useContext, useLayoutEffect, useRef } from "react";
+import { useTranslation } from "react-i18next";
 import { StyleSheet, TextInput, type TextInputInstance, View } from "react-native";
 
 /** Tells the page that the field with the keyboard is going away. */
@@ -14,6 +15,7 @@ const NOBODY_MS = 120;
  * page, whose fields say so with `HandsKeysOn`.
  */
 export function KeepsKeys({ children }: { children: ReactNode }) {
+  const { t } = useTranslation();
   const between = useRef<TextInputInstance>(null);
   const hold = useCallback(() => {
     between.current?.focus();
@@ -26,7 +28,15 @@ export function KeepsKeys({ children }: { children: ReactNode }) {
       {/* After the page, whose first part is the one that scrolls under the bar. */}
       <View pointerEvents="none" accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
         {/* The kind of field the page's are, so the keyboard doesn't change on its way from one to the next. */}
-        <TextInput ref={between} multiline value="" caretHidden importantForAutofill="no" style={styles.between} />
+        <TextInput
+          ref={between}
+          multiline
+          value=""
+          caretHidden
+          importantForAutofill="no"
+          accessibilityLabel={t("mobile.live.text.placeholder")}
+          style={styles.between}
+        />
       </View>
     </Leaves>
   );
