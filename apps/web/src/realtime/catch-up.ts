@@ -81,7 +81,8 @@ export function createCatchUp(
 
   /**
    * On screen at a gap and not read since, and whether it stays marked out of date until it is. Not so a conversation's
-   * page after a short gap: kept live, it asks only for what is new, and its whole answer could undo a live change.
+   * page after a short gap: kept live, it asks only for what is new, and its whole answer could undo a live change. A
+   * hidden tab's is, since it reads later: messages heard until then are newer than what the gap hid.
    */
   const due = new Map<Query, boolean>();
   /** Asked for since the last gap: an earlier answer may lack what the gap hid. */
@@ -154,7 +155,7 @@ export function createCatchUp(
         void qc.invalidateQueries({ refetchType: "none", predicate: isOurs });
       }
       for (const q of cache.findAll({ type: "active", predicate: isOurs })) {
-        const marked = due.get(q) || full || !isPage(q);
+        const marked = due.get(q) || full || hidden() || !isPage(q);
         due.set(q, marked);
         if (marked) q.invalidate();
       }

@@ -96,9 +96,10 @@ through the boot read; only when, and how many at once, changes (`createCatchUp`
    the catch-up began and answered isn't read again. A new gap starts over. What a change of the person's writes or
    stops while it is on its way is read once that change is over: refused, it puts back what was there, which may be
    older than the gap.
-4. After a short gap only what is on screen is marked, and never a conversation's page, which then asks only for what is
-   new (`keptLive`). An edit or a reaction further up made during a short gap stays unseen until that page is read whole.
-   After a long gap everything is marked, and stays so until it is read.
-5. **A hidden tab** marks, and reads only the lists its title and the app's badge count (channels, direct messages, the
+4. After a short gap only what is on screen is marked, and not the conversation's page of a tab in sight, which asks
+   only for what is new (`keptLive`). An edit or a reaction further up made during a short gap stays unseen until that
+   page is read whole. After a long gap everything is marked, and stays so until it is read.
+5. **A hidden tab** marks (its conversation's page too, or messages heard until it shows would hide the hole the gap
+   left before them), and reads only the lists its title and the app's badge count (channels, direct messages, the
    inbox's count), late as in 2; its open conversation, confirmed again, reads its news when the tab shows, so they come
    one request later than if the hidden tab had read them. Then the rest is read as in 1 and 2, with no wait.

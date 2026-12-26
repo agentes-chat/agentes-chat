@@ -173,7 +173,7 @@ describe("the whole app", () => {
       expect(app.asked).not.toContain("chat.channels");
     }, 15_000);
 
-  test("a message sent during a hidden tab's gap is there once it shows, though others came live since", async () => {
+  test("a hidden tab's conversation has no hole once it shows, however many came live after the gap", async () => {
     const app = await open({});
     // Read whole while open: from here on the page asks only for what is new.
     await app.reconnect(1001);
@@ -190,9 +190,9 @@ describe("the whole app", () => {
       }) as Message;
     await app.reconnect(1001, () => app.state.messages.push(said("m-gap", "Enviado durante a queda", 300_000)));
     await pause(200);
-    // As many as its news reach back: what came live says nothing of what came before.
-    for (let i = 0; i < 20; i++) {
-      const live = said(`m-live-${i}`, "Enviado depois", 20 - i);
+    // More than its news reach back: what came live says nothing of what came before.
+    for (let i = 0; i < 120; i++) {
+      const live = said(`m-live-${i}`, "Enviado depois", (120 - i) * 2_000);
       app.state.messages.push(live);
       const event = { type: "message.created", channelId: ENG_ID, messageId: live.id, message: live };
       await act(async () => app.sockets.last().push({ type: "event", channelId: ENG_ID, event }));
@@ -200,8 +200,10 @@ describe("the whole app", () => {
     expect(app.asked).not.toContain("chat.messages");
     await act(async () => tab("visible"));
     await pause(300);
-    expect(app.messageReads().sort()).toEqual(["eng:100", "eng:20", "eng:new"]);
-    expect(screen().getAllByText("Enviado durante a queda").length).toBeGreaterThan(0);
+    // Older pages are asked for from the oldest message held: one missing after it would never be read.
+    const there = app.state.messages.filter((m) => m.channelId === ENG_ID && !m.threadId).map((m) => m.id);
+    const held = (app.qc.getQueryData<Message[]>(keys.messages(ORG_ID, ENG_ID)) ?? []).map((m) => m.id);
+    expect(held).toEqual(there.slice(-held.length));
   }, 15_000);
 });
 
@@ -497,14 +499,18 @@ describe("the rest", () => {
     s.close();
   });
 
-  test("a short gap marks only what is on screen, never a conversation's page; a long one all", async () => {
+  test("a short gap marks only what is on screen, a conversation's page only in a hidden tab; a long one all", async () => {
     const messages = keys.messages("o1", "c1");
     const s = shows(messages, page);
     s.qc.setQueryData(keys.wikiTree("o1"), []);
     s.qc.setQueryData(keys.agentDetail("o2", "a1"), {});
-    const catchUp = createCatchUp(s.qc, "o1", { ...soon, hidden: () => true });
+    let away = false;
+    const catchUp = createCatchUp(s.qc, "o1", { ...soon, hidden: () => away });
     catchUp.run(false);
     expect([messages, page, keys.wikiTree("o1")].map((k) => marked(s, k))).toEqual([false, true, false]);
+    away = true;
+    catchUp.run(false);
+    expect([messages, page, keys.wikiTree("o1")].map((k) => marked(s, k))).toEqual([true, true, false]);
     catchUp.run(true);
     expect([messages, page, keys.wikiTree("o1")].map((k) => marked(s, k))).toEqual([true, true, true]);
     expect(marked(s, keys.agentDetail("o2", "a1"))).toBe(false);
