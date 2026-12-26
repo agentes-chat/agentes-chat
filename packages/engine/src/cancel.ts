@@ -838,8 +838,10 @@ export async function stopOrgWork(
     ? (machineId, request) => hub.call(machineId, request, { timeoutMs: 15_000 })
     : undefined;
   await cancelOrgTasks({ db: deps.db, pubsub: deps.pubsub, call }, orgId, "system", agentId);
-  await sweepShownApps({ db: deps.db, pubsub: deps.pubsub, ...(hub ? { call: stopCall(hub) } : {}) }, orgId);
-  if (!hub) return;
+  // Beside the desktops, which don't wait for a computer slow to end an app.
+  const apps = sweepShownApps({ db: deps.db, pubsub: deps.pubsub, ...(hub ? { call: stopCall(hub) } : {}) }, orgId);
+  if (!hub) return void (await apps);
+  apps.catch(() => undefined);
   const desktops = await deps.db
     .select({ id: agents.id, handle: agents.handle, name: agents.name, machineId: machines.id })
     .from(agents)
@@ -858,9 +860,10 @@ export async function stopOrgWork(
     agent,
   }));
   stops.push(...seats);
-  await Promise.all(
-    stops.map(({ machineId, agent }) =>
+  await Promise.all([
+    apps,
+    ...stops.map(({ machineId, agent }) =>
       hub.call(machineId, { op: "desktop.session.stop", agent }, { timeoutMs: 15_000 }).catch(() => null),
     ),
-  );
+  ]);
 }

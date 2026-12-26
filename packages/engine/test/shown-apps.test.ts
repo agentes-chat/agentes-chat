@@ -1004,6 +1004,26 @@ describe("how an app ends", () => {
     expect(t.ops("app.stop")).toHaveLength(1);
   });
 
+  test("a suspension ends the agents' screens without waiting for a computer slow to end an app", async () => {
+    const stopping = Promise.withResolvers<void>();
+    const t = await world({
+      app: async (req) => {
+        if (req.op !== "app.stop") return { state: "ready" };
+        await stopping.promise;
+        return { stopped: true };
+      },
+    });
+    await t.show(BOARD);
+    const suspended = { state: "suspended" as const, reason: "abuse", notice: "shown" as const };
+    const work = setOrgStanding({ db: f.db, hub: f.machineHub as MachineHub }, f.org.id, suspended);
+    const ops = () => t.runner.sent.flatMap((frame) => (frame.type === "request" ? [frame.op] : []));
+    await until(() => ops().includes("app.stop") && ops().includes("desktop.session.stop"), "both to be asked");
+    expect(await t.row()).toMatchObject({ endReason: "held", programEnded: false });
+    stopping.resolve();
+    await work;
+    expect(await t.row()).toMatchObject({ programEnded: true });
+  });
+
   test("a person with the right to it stops it from the list; anyone else can't", async () => {
     const t = await world();
     await t.show(BOARD);
