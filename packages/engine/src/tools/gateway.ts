@@ -576,7 +576,7 @@ const shownOf = (tool: Pick<ToolDefinition, "external"> | null | undefined, text
  * An approved action already claimed (it runs at most once): what it returned, or, with nothing recorded
  * (it still runs elsewhere, or a restart or a dropped connection cut it), that it may not have finished.
  */
-const ranBefore = (approval: { result: unknown }): ToolOutput =>
+export const ranBefore = (approval: { result: unknown }): ToolOutput =>
   (approval.result as ToolOutput | null) ?? {
     content:
       "This approved action was already started and its result isn't recorded: it may still be running, or it was cut off before finishing. Check its state before doing it again.",
@@ -1006,11 +1006,13 @@ export function createToolGateway(deps: {
   /**
    * Every source's tools, by name. `authority`: who is behind the run, as this listing or call reads it anyway, handed
    * to the sources (`ListedFor`) so none reads the run again. `claimed`: the run itself, when the caller just read it.
+   * `calling`: read to run a call (`ListedFor.calling`).
    */
   async function allTools(
     ctx: ToolContext,
     authority?: Promise<RunAuthority | null>,
     claimed?: RunRow,
+    calling?: true,
     sources = deps.sources,
   ) {
     const byName = new Map<string, ToolDefinition>();
@@ -1023,6 +1025,7 @@ export function createToolGateway(deps: {
       ? {
           authority,
           claimed,
+          calling,
           mission: () => (mission ??= missionOfRun(ctx)),
           sandbox: () => (sandbox ??= getSandboxSettings(ctx.db, ctx.orgId)),
           profiles: () => (profiles ??= browserProfilesFor(ctx.db, ctx.orgId, ctx.agentId)),
@@ -1080,8 +1083,8 @@ export function createToolGateway(deps: {
   /** What a call of `name` is looked up in: the source that alone gives it, or all of them when it doesn't now. */
   async function toolsFor(name: string, ctx: ToolContext, authority: Promise<RunAuthority | null>) {
     const its = deps.sources.filter((source) => source.serves?.includes(name));
-    const found = its.length ? await allTools(ctx, authority, ctx.readRun, its) : undefined;
-    return found?.has(name) ? found : allTools(ctx, authority, ctx.readRun);
+    const found = its.length ? await allTools(ctx, authority, ctx.readRun, true, its) : undefined;
+    return found?.has(name) ? found : allTools(ctx, authority, ctx.readRun, true);
   }
 
   /**
