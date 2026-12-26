@@ -72,10 +72,11 @@ permissions:
 env:
   APP_ID: ${{ vars.APP_ID }}
 
-# A preview, a production build and a store step of the same branch don't cancel each other.
+# A preview, a production build and a store step of the same branch don't cancel each other. Store steps wait for one
+# another: one cut in the middle leaves the store half done.
 concurrency:
-  group: android-${{ github.ref }}-${{ inputs.variant }}${{ inputs.emulator && '-emulator' || '' }}${{ inputs.screens && '-screens' || '' }}${{ inputs.distribution != 'none' && '-store' || '' }}
-  cancel-in-progress: true
+  group: android-${{ github.ref }}-${{ inputs.distribution != 'none' && 'store' || format('{0}{1}{2}', inputs.variant, inputs.emulator && '-emulator' || '', inputs.screens && '-screens' || '') }}
+  cancel-in-progress: ${{ inputs.distribution == 'none' }}
 
 # What a release builds never comes from Actions' cache.
 cache-mode: none
@@ -88,7 +89,7 @@ jobs:
   # A job that names the release environment never starts on a ref the environment refuses, so the reason is said here.
   allowed-ref:
     name: Where a release may run
-    if: ${{ inputs.distribution != 'none' || (!inputs.emulator && !inputs.screens) }}
+    if: ${{ inputs.distribution != 'none' || inputs.build_run || inputs.version || (!inputs.emulator && !inputs.screens) }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
@@ -361,6 +362,16 @@ jobs:
           jarsigner -verify release.aab > signature.log
           grep -q 'jar verified' signature.log
           echo "BUNDLE_SHA256=$(sha256sum release.aab | cut -d' ' -f1)" >> "$GITHUB_ENV"
+      # The version typed names the release and picks its texts, and Google Play never compares it with the bundle's own.
+      # The bundle's manifest holds that one as its length and its text.
+      - name: The bundle is of that version
+        if: inputs.distribution != 'inspect'
+        run: |
+          if ! unzip -p "$RUNNER_TEMP/release/release.aab" base/manifest/AndroidManifest.xml |
+            perl -0777 -ne 'exit(index($_, "versionName\x1a" . chr(length $ENV{VERSION}) . $ENV{VERSION}) < 0)'; then
+            echo "::error::Run $RUN didn't build version $VERSION"
+            exit 1
+          fi
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: 24
@@ -372,7 +383,7 @@ jobs:
   # For the emulator: the preview app for x86_64, signed with a debug key (no upload key: nothing leaves the run), with
   # the timing log on (`src/lib/perf-bench.ts`: the preview screens walk themselves). Kept as the run's artifact.
   emulator:
-    if: ${{ inputs.emulator }}
+    if: ${{ inputs.distribution == 'none' && inputs.emulator }}
     runs-on: ubuntu-latest
     timeout-minutes: 90
     env:
@@ -423,7 +434,7 @@ jobs:
   # walks itself, saying each step in the log (`[perf] previewStep`); a picture is taken after each, in the light and
   # the dark theme. The pictures are the run's artifact.
   screens:
-    if: ${{ inputs.screens }}
+    if: ${{ inputs.distribution == 'none' && inputs.screens }}
     runs-on: ubuntu-latest
     timeout-minutes: 60
     permissions:

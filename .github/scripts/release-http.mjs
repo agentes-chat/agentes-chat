@@ -127,7 +127,7 @@ export function storeNotes(store, version) {
   const written = JSON.parse(readFileSync(new URL("store-notes.json", import.meta.url), "utf8"))[store];
   check(
     written.version === version,
-    `store-notes.json has the ${store} texts of ${written.version}, not of ${version}: change them on main first`,
+    `store-notes.json has the ${store} texts of ${written.version}, not of ${version}: change them on main, then start a new run`,
   );
   return Object.entries(written.notes).map(([language, lines]) => {
     const text = lines.join("\n");

@@ -87,9 +87,10 @@ permissions:
   contents: read
 
 concurrency:
-  # Pictures, builds, store steps and the status checks of two builds don't cancel each other.
-  group: ios-${{ github.ref }}${{ inputs.screens && '-screens' || '' }}${{ inputs.watch && '-watch' || '' }}${{ inputs.status_build && format('-status-{0}', inputs.status_build) || '' }}${{ inputs.distribution != 'none' && '-store' || '' }}
-  cancel-in-progress: true
+  # Pictures, builds, store steps and the status checks of two builds don't cancel each other. Store steps wait for one
+  # another: one cut in the middle leaves the store half done.
+  group: ios-${{ github.ref }}${{ inputs.distribution != 'none' && '-store' || format('{0}{1}{2}', inputs.screens && '-screens' || '', inputs.watch && '-watch' || '', inputs.status_build && format('-status-{0}', inputs.status_build) || '') }}
+  cancel-in-progress: ${{ inputs.distribution == 'none' }}
 
 # What a release builds never comes from Actions' cache.
 cache-mode: none
@@ -102,7 +103,7 @@ jobs:
   # A job that names the release environment never starts on a ref the environment refuses, so the reason is said here.
   allowed-ref:
     name: Where a release may run
-    if: ${{ inputs.distribution != 'none' || inputs.status_build || (!inputs.screens && !inputs.watch) }}
+    if: ${{ inputs.distribution != 'none' || inputs.build_run || inputs.version || inputs.status_build || (!inputs.screens && !inputs.watch) }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
@@ -126,7 +127,7 @@ jobs:
 
   status:
     needs: allowed-ref
-    if: ${{ inputs.status_build }}
+    if: ${{ inputs.distribution == 'none' && inputs.status_build }}
     runs-on: ubuntu-latest
     environment:
       name: release
@@ -467,7 +468,7 @@ jobs:
   # preview link is opened at launch (`-perfOpen`, src/lib/perf-bench.ts) and walks itself, saying each step in the
   # device log; a picture is taken after each. The pictures are the run's artifact.
   screens:
-    if: ${{ inputs.screens && !inputs.status_build }}
+    if: ${{ inputs.distribution == 'none' && inputs.screens && !inputs.status_build }}
     runs-on: xcode-27
     # Each picture waits for the Simulator (20 to 60 s on this runner), and the walk for it.
     timeout-minutes: 120
@@ -573,7 +574,7 @@ jobs:
   # large and a small watch. Only the watch's two targets build (no CocoaPods: they use none). The pictures are the
   # run's artifact.
   watch:
-    if: ${{ inputs.watch && !inputs.status_build }}
+    if: ${{ inputs.distribution == 'none' && inputs.watch && !inputs.status_build }}
     runs-on: xcode-27
     timeout-minutes: 60
     permissions:
