@@ -7196,8 +7196,8 @@
           "waits": "Sınıra gelince hesabın sıfırlanmasını bekler.",
           "now": "Bu arada {{account}} ile devam eder.",
           "waitsNow": "Hesabın sıfırlanmasını bekler.",
-          "ownFirst": "Önce bu bilgisayarın hesabını kullan",
-          "otherMaker": "{{account}} ({{maker}})"
+          "otherMaker": "{{account}} ({{maker}})",
+          "ownFirst": "Önce bu bilgisayarın hesabını kullan"
         },
         "pinned": "Yalnızca bu hesap",
         "pinnedHint": "Sınıra gelince bir sonraki hesaba geçmek yerine bu hesabın sıfırlanmasını bekler.",
@@ -12469,13 +12469,13 @@
       "title": "Kullanım sırası",
       "sub": "Sınıra gelince ajanlar sonraki hesaba geçer.",
       "group": "{{maker}} · {{computer}}",
+      "allMakers": "Tüm sağlayıcılar",
+      "allMakersHint": "Bir sınıra gelindiğinde ajanlar, sağlayıcısı ne olursa olsun boşluğu olan bir sonraki hesapla devam eder ve ilki sıfırlandığında ona döner. Google izin vermediği için bir Gemini hesabından diğerine asla geçmezler.",
       "signedOut": "Oturum kapalı · atlandı",
       "held": "Askıda · atlandı",
       "oneAgents": "Yalnızca bir ajan kullanıyor · atlandı",
       "fallback": "Tüm planlar sınıra gelince API anahtarıyla devam et",
-      "fallbackHint": "Kapalı: ajanlar ilk planın yenilenmesini bekler. Açık: kullanım başına ödenen çalışma alanı API anahtarıyla devam ederler. Bir görev asla devam etmez.",
-      "allMakers": "Tüm sağlayıcılar",
-      "allMakersHint": "Bir sınıra gelindiğinde ajanlar, sağlayıcısı ne olursa olsun boşluğu olan bir sonraki hesapla devam eder ve ilki sıfırlandığında ona döner. Google izin vermediği için bir Gemini hesabından diğerine asla geçmezler."
+      "fallbackHint": "Kapalı: ajanlar ilk planın yenilenmesini bekler. Açık: kullanım başına ödenen çalışma alanı API anahtarıyla devam ederler. Bir görev asla devam etmez."
     },
     "credits": {
       "label": "Limitten sonra ChatGPT kredilerini kullan",
@@ -28566,6 +28566,8 @@
       "schedule": "{{name}} uygulamasının {{schedule}} zamanlaması, sürekli başarısız olduğu için duraklatıldı",
       "messages": "{{name}}, kodu sürekli başarısız olduğu için mesajları artık almıyor",
       "computing": "Çalışma alanının uygulamaları bugünkü işlem sınırına ulaştı ve yarına kadar duraklatıldı",
+      "person": "{{by}}, {{name}} uygulamasını duraklattı",
+      "archived": "{{by}}, {{name}} uygulamasını arşivledi",
       "other": "{{name}} duraklatıldı"
     },
     "limitNotice": "{{app}} bir sınıra ulaştı: {{what}}",

@@ -84,6 +84,8 @@ export const strings: Partial<PushStrings> = {
     owner_left: (app) => `${app}, sahibi ayrıldığı için duraklatıldı`,
   },
   appPausedTitle: (app) => `${app} duraklatıldı`,
+  appStoppedTitle: (by, app, archived) =>
+    archived ? `${by}, ${app} uygulamasını arşivledi` : `${by}, ${app} uygulamasını duraklattı`,
   appPausedBody: "Neler yapabileceğinizi görmek için dokunun.",
   appsComputingTitle: "Çalışma alanının uygulamaları bugünkü işlem sınırına ulaştı",
   appsComputingBody: "Yarına kadar duraklatıldılar.",

@@ -84,6 +84,7 @@ export const strings: Partial<PushStrings> = {
     owner_left: (app) => `${app} dijeda karena pemiliknya keluar`,
   },
   appPausedTitle: (app) => `${app} dijeda`,
+  appStoppedTitle: (by, app, archived) => (archived ? `${by} mengarsipkan ${app}` : `${by} menjeda ${app}`),
   appPausedBody: "Ketuk untuk melihat yang bisa kamu lakukan.",
   appsComputingTitle: "Aplikasi di ruang kerja mencapai batas komputasi hari ini",
   appsComputingBody: "Semuanya dijeda sampai besok.",

@@ -7227,8 +7227,8 @@
           "waits": "Am Limit wird gewartet, bis sich das Konto zurücksetzt.",
           "now": "Bis dahin geht es mit {{account}} weiter.",
           "waitsNow": "Wartet, bis sich das Konto zurücksetzt.",
-          "ownFirst": "Zuerst das Konto dieses Computers nutzen",
-          "otherMaker": "{{account}} ({{maker}})"
+          "otherMaker": "{{account}} ({{maker}})",
+          "ownFirst": "Zuerst das Konto dieses Computers nutzen"
         },
         "pinned": "Nur dieses Konto",
         "pinnedHint": "Wartet am Limit, bis sich dieses Konto zurücksetzt, statt zum nächsten zu wechseln.",
@@ -12535,13 +12535,13 @@
       "title": "Nutzungsreihenfolge",
       "sub": "Am Limit wechseln die Agenten zum nächsten Konto.",
       "group": "{{maker}} · {{computer}}",
+      "allMakers": "Alle Anbieter",
+      "allMakersHint": "Am Limit machen die Agenten mit dem nächsten Konto weiter, das noch Spielraum hat, egal von welchem Anbieter, und kehren zum ersten zurück, wenn es sich zurücksetzt. Von einem Gemini-Konto wechseln sie nie zu einem anderen, weil Google das nicht erlaubt.",
       "signedOut": "Abgemeldet · übersprungen",
       "held": "Gesperrt · übersprungen",
       "oneAgents": "Nur ein Agent nutzt es · übersprungen",
       "fallback": "Mit dem API-Schlüssel weitermachen, wenn alle Abos am Limit sind",
-      "fallbackHint": "Aus: Die Agenten warten, bis sich das erste Abo erneuert. An: Sie machen mit dem API-Schlüssel des Workspace weiter, der pro Nutzung bezahlt wird. Eine Mission nie.",
-      "allMakers": "Alle Anbieter",
-      "allMakersHint": "Am Limit machen die Agenten mit dem nächsten Konto weiter, das noch Spielraum hat, egal von welchem Anbieter, und kehren zum ersten zurück, wenn es sich zurücksetzt. Von einem Gemini-Konto wechseln sie nie zu einem anderen, weil Google das nicht erlaubt."
+      "fallbackHint": "Aus: Die Agenten warten, bis sich das erste Abo erneuert. An: Sie machen mit dem API-Schlüssel des Workspace weiter, der pro Nutzung bezahlt wird. Eine Mission nie."
     },
     "credits": {
       "label": "ChatGPT-Guthaben nach dem Limit nutzen",
@@ -28649,6 +28649,8 @@
       "schedule": "Der Zeitplan {{schedule}} von {{name}} wurde pausiert, weil er immer wieder fehlgeschlagen ist",
       "messages": "{{name}} hört keine Nachrichten mehr, weil der Code dabei immer wieder fehlgeschlagen ist",
       "computing": "Die Apps des Workspace haben das heutige Rechenlimit erreicht und sind bis morgen pausiert",
+      "person": "{{by}} hat {{name}} pausiert",
+      "archived": "{{by}} hat {{name}} archiviert",
       "other": "{{name}} wurde pausiert"
     },
     "limitNotice": "{{app}} hat ein Limit erreicht: {{what}}",

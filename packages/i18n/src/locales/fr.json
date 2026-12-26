@@ -7477,8 +7477,8 @@
           "waits": "À la limite, attend que le compte se réinitialise.",
           "now": "Continue avec {{account}} en attendant.",
           "waitsNow": "Attend que le compte se réinitialise.",
-          "ownFirst": "Utiliser d'abord le compte de cet ordinateur",
-          "otherMaker": "{{account}} ({{maker}})"
+          "otherMaker": "{{account}} ({{maker}})",
+          "ownFirst": "Utiliser d'abord le compte de cet ordinateur"
         },
         "pinned": "Ce compte uniquement",
         "pinnedHint": "À la limite, attend que ce compte se réinitialise au lieu de passer au suivant.",
@@ -12995,13 +12995,13 @@
       "title": "Ordre d'utilisation",
       "sub": "À la limite, les agents passent au compte suivant.",
       "group": "{{maker}} · {{computer}}",
+      "allMakers": "Tous les fournisseurs",
+      "allMakersHint": "À la limite, les agents continuent avec le compte suivant qui a de la marge, quel que soit son fournisseur, et reviennent au premier quand il se réinitialise. Ils ne passent jamais d'un compte Gemini à un autre, car Google ne le permet pas.",
       "signedOut": "Session fermée · ignoré",
       "held": "Suspendu · ignoré",
       "oneAgents": "Un seul agent l'utilise · ignoré",
       "fallback": "Continuer avec la clé d'API quand tous les forfaits sont à leur limite",
-      "fallbackHint": "Désactivé : les agents attendent que le premier forfait se renouvelle. Activé : ils continuent avec la clé d'API de l'espace de travail, payée à l'usage. Jamais pour une mission.",
-      "allMakers": "Tous les fournisseurs",
-      "allMakersHint": "À la limite, les agents continuent avec le compte suivant qui a de la marge, quel que soit son fournisseur, et reviennent au premier quand il se réinitialise. Ils ne passent jamais d'un compte Gemini à un autre, car Google ne le permet pas."
+      "fallbackHint": "Désactivé : les agents attendent que le premier forfait se renouvelle. Activé : ils continuent avec la clé d'API de l'espace de travail, payée à l'usage. Jamais pour une mission."
     },
     "credits": {
       "label": "Utiliser les crédits ChatGPT après la limite",
@@ -29541,6 +29541,8 @@
       "schedule": "La planification {{schedule}} de {{name}} a été mise en pause car elle échouait sans cesse",
       "messages": "{{name}} ne reçoit plus de messages, car son code échouait sans cesse",
       "computing": "Les apps de l'espace de travail ont atteint la limite de calcul du jour et sont en pause jusqu'à demain",
+      "person": "{{by}} a mis {{name}} en pause",
+      "archived": "{{by}} a archivé {{name}}",
       "other": "{{name}} a été mise en pause"
     },
     "limitNotice": "{{app}} a atteint une limite : {{what}}",

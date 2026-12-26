@@ -328,7 +328,8 @@ const pauseGroup = (appId: string, rest = "") => `app-paused:${appId}:${rest}`;
 /**
  * Makes the inbox of whoever looks after an app say what the platform paused it for, once each time, and nothing that is
  * over: its owner, or whoever manages the workspace's apps where it has none who is there. An App hold that is shown is
- * told to all of them, and a silent one to nobody. Asking again does no more.
+ * told to all of them, and a silent one to nobody. A pause or an archive by somebody else is told to its owner alone.
+ * Asking again does no more.
  */
 async function tellOfPauses(deps: AppStateDeps, { id, orgId }: AppRef, passed: boolean): Promise<void> {
   const [app] = await deps.db.select().from(workspaceApps).where(eq(workspaceApps.id, id));
@@ -365,7 +366,12 @@ async function tellOfPauses(deps: AppStateDeps, { id, orgId }: AppRef, passed: b
     ...{ reason: kind, its: name === undefined ? {} : { [kind]: name }, waiting: true, people },
     groupKey: pauseGroup(id, `${kind} ${name ?? ""}:${pausedAt?.getTime()}`),
   }));
-  await resolveOthers(deps, orgId, "workspace_app_paused", pauseGroup(id), [...now, ...alone]);
+  const stopped = app && (await stoppedByOther(deps.db, app, theirs));
+  await resolveOthers(deps, orgId, "workspace_app_paused", pauseGroup(id), [
+    ...now,
+    ...alone,
+    ...(stopped ? [stopped] : []),
+  ]);
   if (!app) return;
   const source = { workspaceAppId: id, label: app.name };
   for (const { reason, its, waiting, groupKey, people } of [...now.map((one) => ({ ...one, its: {} })), ...alone])
@@ -378,6 +384,17 @@ async function tellOfPauses(deps: AppStateDeps, { id, orgId }: AppRef, passed: b
       source,
       latest: { title: app.name, reason, ...its },
     });
+  if (stopped?.by)
+    await notify(deps, {
+      orgId,
+      userIds: await untold(deps.db, orgId, stopped.groupKey, stopped.people),
+      kind: "workspace_app_paused",
+      groupKey: stopped.groupKey,
+      waiting: true,
+      actor: { type: "user", id: stopped.by.id },
+      source,
+      latest: { title: app.name, reason: stopped.reason, names: [stopped.by.name] },
+    });
   if (passed && !app.archivedAt)
     await notify(deps, {
       orgId,
@@ -387,6 +404,25 @@ async function tellOfPauses(deps: AppStateDeps, { id, orgId }: AppRef, passed: b
       source,
       latest: { title: app.name },
     });
+}
+
+/**
+ * What somebody else than its owner did that keeps the app stopped, or null. `by` null: they left the workspace since. The
+ * owner who was told keeps the notice, and one who has the app since isn't told of it: it may be what the last owner did.
+ */
+async function stoppedByOther(db: Executor, app: App, owner: string[]) {
+  const [reason, at, byUserId] = app.archivedAt
+    ? (["archived", app.archivedAt, app.archivedByUserId] as const)
+    : (["person", app.pausedAt, app.pausedByUserId] as const);
+  const people = owner.filter((id) => id !== byUserId);
+  if (!at || people.length === 0) return null;
+  const by = byUserId && (await getMembership(db, byUserId, app.orgId)) ? await nameOf(db, byUserId) : null;
+  return { reason, people, by, groupKey: pauseGroup(app.id, `${reason}:${at.getTime()}`) };
+}
+async function nameOf(db: Executor, userId: string) {
+  const { users } = schema;
+  const [found] = await db.select({ id: users.id, name: users.name }).from(users).where(eq(users.id, userId));
+  return found ?? null;
 }
 
 async function pausedAlone(db: Executor, appId: string) {

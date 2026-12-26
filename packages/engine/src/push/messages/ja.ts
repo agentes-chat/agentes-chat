@@ -84,6 +84,8 @@ export const strings: Partial<PushStrings> = {
     owner_left: (app) => `${app} は所有者が退出したため、一時停止しました`,
   },
   appPausedTitle: (app) => `${app} を一時停止しました`,
+  appStoppedTitle: (by, app, archived) =>
+    archived ? `${by}さんが${app}をアーカイブしました` : `${by}さんが${app}を一時停止しました`,
   appPausedBody: "タップして、できることを確認してください。",
   appsComputingTitle: "ワークスペースのアプリが今日の処理量の上限に達しました",
   appsComputingBody: "明日まで一時停止します。",

@@ -30200,6 +30200,8 @@ export const ptBR = {
       schedule: "O agendamento {{schedule}} de {{name}} foi pausado porque falhava toda vez",
       messages: "{{name}} não ouve mais mensagens, porque o código dele falhava toda vez",
       computing: "Os apps do workspace chegaram ao limite de processamento de hoje e ficam pausados até amanhã",
+      person: "{{by}} pausou {{name}}",
+      archived: "{{by}} arquivou {{name}}",
       other: "{{name}} foi pausado",
     },
     limitNotice: "{{app}} chegou a um limite: {{what}}",

@@ -259,6 +259,8 @@ function renderOne(locale: PushLocale, input: PushTextInput): { title: string; b
       if (input.webhook) return out(s.appWebhookPausedTitle(input.webhook, what), s.appPausedBody);
       if (input.schedule) return out(s.appSchedulePausedTitle(input.schedule, what), s.appPausedBody);
       if (input.messages) return out(s.appMessagesPausedTitle(what), s.appPausedBody);
+      if (input.reason === "person" || input.reason === "archived")
+        return out(s.appStoppedTitle(actor, what, input.reason === "archived"), s.appPausedBody);
       return out((s.appPausedTitles[input.reason ?? ""] ?? s.appPausedTitle)(what), s.appPausedBody);
     case "workspace_app_passed":
       return out(s.appPassedTitle(what), s.appPausedBody);

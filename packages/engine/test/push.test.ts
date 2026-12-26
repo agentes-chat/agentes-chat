@@ -223,6 +223,10 @@ describe("push text", () => {
     expect(renderPush("pt-BR", { ...ofApp, kind: "workspace_app_paused", reason: "webhook" }).title).toBe(
       "O webhook payments de Orders foi pausado",
     );
+    // Somebody stopped the reader's app.
+    const stopped = { kind: "workspace_app_paused", waiting: true, actorName: "Bruno", label: "Orders" };
+    expect(renderPush("en", { ...stopped, reason: "person" }).title).toBe("Bruno paused Orders");
+    expect(renderPush("pt-BR", { ...stopped, reason: "archived" }).title).toBe("Bruno arquivou Orders");
     const update = { kind: "workspace_app_update", waiting: true, actorName: null, label: "Orders" };
     expect(renderPush("en", { ...update, status: "ready" }).title).toBe("Orders has an update ready to go live");
     // What broke is the app's own source: it is read in the app, never on a locked screen.

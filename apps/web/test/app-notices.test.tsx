@@ -105,6 +105,19 @@ describe("in the inbox", () => {
     expect(within(read).queryByRole("button", { name: "Abrir" })).toBeNull();
   });
 
+  test("an app that somebody else paused or archived says who did", async () => {
+    const by = (reason: string) => ({
+      kind: "workspace_app_paused" as const,
+      actors: [{ type: "user" as const, id: "u-gone" }],
+      source: { workspaceAppId: APP, label: "Pedidos" },
+      latest: { title: "Pedidos", reason, names: ["Bruno Lima"] },
+      waiting: true,
+    });
+    await inbox([told("p", "", by("person")), told("a", "", by("archived"))]);
+    expect(row("p")?.textContent).toContain("Bruno Lima pausou Pedidos");
+    expect(row("a")?.textContent).toContain("Bruno Lima arquivou Pedidos");
+  });
+
   test("a webhook of an app paused by itself is named, apart from the app it is of", async () => {
     const paused = told("p", "", {
       kind: "workspace_app_paused",

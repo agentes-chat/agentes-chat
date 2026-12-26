@@ -11263,8 +11263,9 @@ export type NotificationKind =
   /** ADR 0401: that request was decided (who asked, and the app's owner). `source.requestId`, the app in `source.label`. */
   | "workspace_app_decided"
   /**
-   * ADR 0401 §7: the platform paused an app (its owner), or the workspace's apps used the day's computing (who manages
-   * them, `latest.reason` `computing` and no app). `source.workspaceAppId`, the app's name in `source.label`,
+   * ADR 0401 §7: the platform paused an app (its owner), somebody else did or archived it (`latest.reason` `person` or
+   * `archived`, their name in `latest.names`), or the workspace's apps used the day's computing (who manages them,
+   * `computing` and no app). `source.workspaceAppId`, the app's name in `source.label`,
    * `latest.reason` why. Waits where a person can end it.
    */
   | "workspace_app_paused"

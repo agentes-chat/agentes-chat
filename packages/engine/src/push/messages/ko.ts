@@ -84,6 +84,8 @@ export const strings: Partial<PushStrings> = {
     owner_left: (app) => `${app} 앱은 소유자가 나가서 일시중지됐어요`,
   },
   appPausedTitle: (app) => `${app} 앱이 일시중지됐어요`,
+  appStoppedTitle: (by, app, archived) =>
+    archived ? `${by}님이 ${app} 앱을 보관했어요` : `${by}님이 ${app} 앱을 일시중지했어요`,
   appPausedBody: "탭해서 할 수 있는 일을 확인하세요.",
   appsComputingTitle: "워크스페이스의 앱들이 오늘의 처리 한도에 도달했어요",
   appsComputingBody: "내일까지 일시중지돼요.",

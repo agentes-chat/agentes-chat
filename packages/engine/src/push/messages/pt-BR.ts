@@ -83,6 +83,7 @@ export const ptBR: PushStrings = {
     owner_left: (app) => `${app} foi pausado porque quem era dono dele saiu`,
   },
   appPausedTitle: (app) => `${app} foi pausado`,
+  appStoppedTitle: (by, app, archived) => (archived ? `${by} arquivou ${app}` : `${by} pausou ${app}`),
   appPausedBody: "Toque para ver o que você pode fazer.",
   appsComputingTitle: "Os apps do workspace chegaram ao limite de processamento de hoje",
   appsComputingBody: "Eles ficam pausados até amanhã.",

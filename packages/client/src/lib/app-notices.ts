@@ -115,6 +115,13 @@ function haltedChangesTitle(
     : t("workspaceApps.halted.changes", said);
 }
 
+/** Somebody paused or archived the reader's app (ADR 0401 §7). Null where agentes.chat did, and for any other notice. */
+function stoppedTitle(t: TFunction, { kind, latest, source }: Pick<AppNotification, "kind" | "latest" | "source">) {
+  const { reason, names } = latest;
+  if (kind !== "workspace_app_paused" || (reason !== "person" && reason !== "archived")) return null;
+  return t(`workspaceApps.pausedNotice.${reason}`, { by: names?.[0] ?? "", name: source.label ?? "" });
+}
+
 /** Many accounts of one kind that need reconnecting. Null for one alone, and for any other notice. */
 function accountsTitle(t: TFunction, { kind, latest, source }: Pick<AppNotification, "kind" | "latest" | "source">) {
   if (kind !== "workspace_app_account" || (latest.accounts ?? 1) < 2) return null;
@@ -169,8 +176,8 @@ function updateTitle(
 }
 
 /**
- * What a notice of an app's own, of one that told too much, met a limit, was built again or has Halted work says at its
- * head. Null for any other.
+ * What a notice of an app's own, of one that told too much, met a limit, was built again, was stopped by somebody or has
+ * Halted work says at its head. Null for any other.
  */
 export const appToldTitle = (
   t: TFunction,
@@ -179,6 +186,7 @@ export const appToldTitle = (
   locale: string,
 ): string | null =>
   updateTitle(t, n, locale) ??
+  stoppedTitle(t, n) ??
   appNoticeTitle(t, n) ??
   haltedTitle(t, n) ??
   noisyAppTitle(t, n, meId) ??

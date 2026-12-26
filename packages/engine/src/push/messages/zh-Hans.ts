@@ -84,6 +84,7 @@ export const strings: Partial<PushStrings> = {
     owner_left: (app) => `${app} 的所有者已离开，因此已暂停`,
   },
   appPausedTitle: (app) => `${app} 已暂停`,
+  appStoppedTitle: (by, app, archived) => (archived ? `${by}归档了 ${app}` : `${by}暂停了 ${app}`),
   appPausedBody: "点按查看你可以做什么。",
   appsComputingTitle: "工作区的应用已达到今天的计算上限",
   appsComputingBody: "它们会暂停到明天。",

@@ -262,8 +262,9 @@ export const NOTIFICATION_KINDS = [
   "workspace_app_decided",
   /**
    * The platform paused a Workspace app (ADR 0401 §7), for whoever looks after it: `latest.reason` says why (`killed`,
-   * `outdated`, `database`, `owner_left`), `source.workspaceAppId` which, its name in `label`. Waiting where a person
-   * ends it, once each time, and done as it is over. `computing`: all of the workspace's apps until tomorrow, for whoever
+   * `outdated`, `database`, `owner_left`), `source.workspaceAppId` which, its name in `label`. Or somebody else than its
+   * owner paused or archived it (`person`, `archived`): that owner, with who did in `names`. Waiting where a person ends
+   * it, once each time, and done as it is over. `computing`: all of the workspace's apps until tomorrow, for whoever
    * manages them, with no app in `source`. Inbox only.
    */
   "workspace_app_paused",

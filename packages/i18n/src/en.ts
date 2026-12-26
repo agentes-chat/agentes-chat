@@ -31477,6 +31477,9 @@ export const en = {
       /** Messages were posted where the app reads, and its code failed on them. */
       messages: "{{name}} no longer hears messages, because its code kept failing on them",
       computing: "The workspace's apps reached today's computing limit and are paused until tomorrow",
+      /** {{by}}: the person who did it. {{name}}: the app, which is the reader's. */
+      person: "{{by}} paused {{name}}",
+      archived: "{{by}} archived {{name}}",
       other: "{{name}} was paused",
     },
     /** In the inbox of whoever looks after an app. `what`: one of `limits` below. */

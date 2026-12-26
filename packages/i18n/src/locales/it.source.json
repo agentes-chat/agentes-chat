@@ -13400,6 +13400,9 @@
   "accountSwitch.not_shared": {
     "value": "Went on with the <to/> account because the <from/> account doesn't answer the person who asked"
   },
+  "accountSwitch.wentOn": {
+    "value": "Went on with <to></to>"
+  },
   "channelRefs.list": {
     "value": "Channels"
   },
@@ -17831,6 +17834,9 @@
   },
   "agentPage.work.brain.limit.waitsNow": {
     "value": "Waits for it to reset."
+  },
+  "agentPage.work.brain.limit.otherMaker": {
+    "value": "{{account}} ({{maker}})"
   },
   "agentPage.work.brain.limit.ownFirst": {
     "value": "Use this computer's account first"
@@ -30475,6 +30481,12 @@
   },
   "aiHub.order.group": {
     "value": "{{maker}} · {{computer}}"
+  },
+  "aiHub.order.allMakers": {
+    "value": "All providers"
+  },
+  "aiHub.order.allMakersHint": {
+    "value": "At a limit, agents go on with the next account that has room, whatever its provider, and go back to the first when it resets. They never go from one Gemini account to another, because Google doesn't allow it."
   },
   "aiHub.order.signedOut": {
     "value": "Signed out · skipped"
@@ -69690,6 +69702,12 @@
   "workspaceApps.pausedNotice.computing": {
     "value": "The workspace's apps reached today's computing limit and are paused until tomorrow"
   },
+  "workspaceApps.pausedNotice.person": {
+    "value": "{{by}} paused {{name}}"
+  },
+  "workspaceApps.pausedNotice.archived": {
+    "value": "{{by}} archived {{name}}"
+  },
   "workspaceApps.pausedNotice.other": {
     "value": "{{name}} was paused"
   },
@@ -73577,17 +73595,5 @@
   },
   "appKit.execution.cancelled": {
     "value": "Cancelled"
-  },
-  "aiHub.order.allMakers": {
-    "value": "All providers"
-  },
-  "aiHub.order.allMakersHint": {
-    "value": "At a limit, agents go on with the next account that has room, whatever its provider, and go back to the first when it resets. They never go from one Gemini account to another, because Google doesn't allow it."
-  },
-  "agentPage.work.brain.limit.otherMaker": {
-    "value": "{{account}} ({{maker}})"
-  },
-  "accountSwitch.wentOn": {
-    "value": "Went on with <to></to>"
   }
 }

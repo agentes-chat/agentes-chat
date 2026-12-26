@@ -84,6 +84,8 @@ export const strings: Partial<PushStrings> = {
     owner_left: (app) => `${app} is gepauzeerd omdat de eigenaar is vertrokken`,
   },
   appPausedTitle: (app) => `${app} is gepauzeerd`,
+  appStoppedTitle: (by, app, archived) =>
+    archived ? `${by} heeft ${app} gearchiveerd` : `${by} heeft ${app} gepauzeerd`,
   appPausedBody: "Tik om te zien wat je kunt doen.",
   appsComputingTitle: "De apps van de werkruimte hebben de rekenlimiet van vandaag bereikt",
   appsComputingBody: "Ze zijn gepauzeerd tot morgen.",

@@ -74,6 +74,8 @@ export interface PushStrings {
   /** An app agentes.chat paused, by its reason; others: `appPausedTitle`. */
   appPausedTitles: Record<string, (app: string) => string>;
   appPausedTitle: (app: string) => string;
+  /** Somebody paused or archived the reader's app. `by`: who did. */
+  appStoppedTitle: (by: string, app: string, archived: boolean) => string;
   /** Under it, and under an app that is the reader's now that its owner left. */
   appPausedBody: string;
   /** All of a workspace's apps at once. */
@@ -291,6 +293,7 @@ export const en: PushStrings = {
     owner_left: (app) => `${app} was paused because its owner left`,
   },
   appPausedTitle: (app) => `${app} was paused`,
+  appStoppedTitle: (by, app, archived) => (archived ? `${by} archived ${app}` : `${by} paused ${app}`),
   appPausedBody: "Tap to see what you can do.",
   appsComputingTitle: "The workspace's apps reached today's computing limit",
   appsComputingBody: "They are paused until tomorrow.",

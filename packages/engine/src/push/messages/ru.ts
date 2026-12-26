@@ -84,6 +84,10 @@ export const strings: Partial<PushStrings> = {
     owner_left: (app) => `Приложение ${app} приостановлено: его владелец покинул пространство`,
   },
   appPausedTitle: (app) => `Приложение ${app} приостановлено`,
+  appStoppedTitle: (by, app, archived) =>
+    archived
+      ? `Пользователь ${by} отправил приложение ${app} в архив`
+      : `Пользователь ${by} приостановил приложение ${app}`,
   appPausedBody: "Нажмите, чтобы посмотреть, что можно сделать.",
   appsComputingTitle: "Приложения пространства достигли сегодняшнего лимита вычислений",
   appsComputingBody: "Они приостановлены до завтра.",
