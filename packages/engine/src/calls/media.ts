@@ -18,7 +18,7 @@ import {
 } from "./calls";
 import { MEETING_PUBLISH, type MeetingRow, meetingAuth } from "./meetings";
 import { recorderAuth } from "./recordings";
-import { JOIN_GRACE_MS } from "./seats";
+import { JOIN_GRACE_MS, REJOIN_GRACE_MS } from "./seats";
 import type { CallMediaList, MediaRequest, MediaResponse } from "./types";
 
 const { callParticipants } = schema;
@@ -28,7 +28,8 @@ const { callParticipants } = schema;
  * in it or on the way), then handed to the voice service, which owns the media server and refuses any track outside this call.
  * A device that can't go on learns why from the code: `call.media_gone`, nothing was heard of it for a while or the
  * service lost its session, so it joins anew by itself; `call.media_replaced`, the person's other device took the seat,
- * whether or not they are still there; `call.not_in`, they left or were taken out.
+ * whether or not they are still there; `call.not_in`, they left or were taken out, or (`dropped` in its details)
+ * nothing was heard of it for longer than a reconnect goes on for: joining again is the person's to choose.
  */
 export async function callMediaStep(
   deps: CallsDeps,
@@ -55,10 +56,13 @@ export async function callMediaStep(
   // The voice service forgets who took whose seat once it lets a silent device go: core remembers.
   const moved = !!request.sessionId && !!me?.mediaSessions && !me.mediaSessions.includes(request.sessionId);
   if (moved && (!seated || request.op === "open")) throw mediaReplaced();
-  if (!seated) throw me?.dropped ? mediaGone() : notInCall();
+  const now = (deps.now?.() ?? new Date()).getTime();
+  // An app from before `dropped` joins anew at every `media_gone`, however long it slept, with its microphone as it was.
+  if (!seated && me?.dropped) throw now - me.updatedAt.getTime() <= REJOIN_GRACE_MS ? mediaGone() : longGone();
+  if (!seated) throw notInCall();
   const meeting = await outsideMeetingOf(deps.db, call);
   // From before the service is asked: whoever takes a seat meanwhile may not be on the list it answers with.
-  const seatedBy = new Date((deps.now?.() ?? new Date()).getTime() - JOIN_GRACE_MS);
+  const seatedBy = new Date(now - JOIN_GRACE_MS);
   const answer = await mediaStep(deps, call, {
     identity: `u:${userId}`,
     name: await personName(deps.db, userId),
@@ -100,6 +104,7 @@ async function seatSession(
 }
 
 const mediaGone = () => new ConflictError("The call's media was reset, reconnecting", "call.media_gone");
+const longGone = () => new ForbiddenError("You aren't in this call", "call.not_in", { dropped: true });
 const mediaReplaced = () => new ConflictError("You joined this call from another device", "call.media_replaced");
 
 /** A step of the meeting's own media session from a guest's page, opened by its secret. */

@@ -308,6 +308,16 @@ describe("one device's media through the forwarding unit", () => {
     }
   });
 
+  test("out for its silence alone, as core says it: away, for the person to choose, never taken out", async () => {
+    const { server, peers, statuses, session } = await setup([], { mic: mic() });
+    server.failNext = { op: "state", code: "call.not_in", params: { dropped: true } };
+    session.setState({ mic: true, camera: false, screen: false });
+    await until(() => statuses.length > 0);
+    expect(statuses).toEqual(["away"]);
+    expect(server.ops().filter((op) => op === "open")).toHaveLength(1);
+    expect(peers[0]?.closed).toBe(true);
+  });
+
   test("left on another device or taken out while this one was silent or reconnecting: it never comes back by itself", async () => {
     let joins = 0;
     const refresh = async () => {

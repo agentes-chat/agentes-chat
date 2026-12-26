@@ -580,6 +580,20 @@ test("a device let go for its silence is told to join anew, and its own seat tak
   await endCall(calls, at.call.id, "empty");
 });
 
+test("a device silent for longer than a reconnect goes on for is out, so an older app never joins anew by itself", async () => {
+  const at = await sleeping("sleep-long");
+  await at.unheard();
+  later(REJOIN_GRACE_MS + 1_000);
+  const heartbeat = { mic: true, camera: false, screen: false };
+  await expect(at.step(at.bia.id, { op: "state", sessionId: at.laptop, ...heartbeat })).rejects.toMatchObject({
+    code: "call.not_in",
+    params: { dropped: true },
+  });
+  // The person's own choice, from there.
+  expect(await at.beat(await at.join(at.laptop))).toBe("in");
+  await endCall(calls, at.call.id, "empty");
+});
+
 test("taken out while their device was silent: it is out, whatever the media server says of it after", async () => {
   const at = await sleeping("sleep-removed");
   later(20_000);

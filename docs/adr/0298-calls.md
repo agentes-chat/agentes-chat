@@ -434,7 +434,9 @@ set only by the service's word, never by a Leave or a removal, and answers `call
 `call.not_in`, which ends the call there. The seat also keeps its device's session (`media_sessions`): a device whose
 seat another one took while it was silent is told `call.media_replaced`, even once the person left on that other one. So
 only one nobody took out, left or replaced comes back. After a pause longer than a reconnect goes on for (two
-minutes) it says "Couldn't reconnect" and the person chooses: no microphone opens by itself that long after. Closing
+minutes) it says "Couldn't reconnect" and the person chooses: no microphone opens by itself that long after. Core holds
+to that for an app from before all this, which joins anew at any `call.media_gone`: past that time it answers
+`call.not_in`, with `dropped` in its details for the app that knows it. Closing
 that leaves a seat their other device holds alone. Two or more people stay connected in silence. The apps' activity pings
 (`POST /calls/{id}/activity`, 4 a minute), the service's `activity` events and joins move `last_activity_at`. One
 `call.sweep` job a minute looks at every live call in one query; a call silent for 30 minutes whose room the service

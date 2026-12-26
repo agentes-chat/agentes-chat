@@ -124,6 +124,8 @@ const SYNC_TRIES = 4;
 const ROUTE = /^a=candidate:.* typ (srflx|relay)\b/m;
 
 const codeOf = (error: unknown) => (error as { code?: unknown } | null)?.code;
+/** Out for its silence alone, longer than a reconnect goes on for. */
+const droppedOf = (error: unknown) => (error as { params?: { dropped?: unknown } } | null)?.params?.dropped === true;
 const keyOf = (identity: string, name: TrackName) => `${identity}\n${name}`;
 
 type Published<T> = { track: T; layers?: LayerSpec[]; transceiver: SfuTransceiver<T> | null };
@@ -394,7 +396,7 @@ export async function openSfu<T extends SfuTrack>(deps: SfuDeps<T>, first: { mic
       if (Date.now() - heardAt <= RECONNECT_LIMIT_MS) return false;
       end("away");
     } else if (code === REPLACED) end("moved");
-    else if (code === NOT_IN) end("removed");
+    else if (code === NOT_IN) end(droppedOf(error) ? "away" : "removed");
     else if (ENDED.has(code)) end();
     else return false;
     return true;
