@@ -71,8 +71,8 @@ class LockedCallActivity : AppCompatActivity() {
   override fun onCreate(savedInstanceState: Bundle?) {
     super.onCreate(null)
     val host = host
-    // Android brought it back after closing the app: the call was left with it.
-    if (savedInstanceState != null || host == null) return finishAndRemoveTask()
+    // Brought back after Android closed the app, or just as the call ended: the call was left with it.
+    if (savedInstanceState != null || data.isEmpty() || host == null) return finishAndRemoveTask()
     @Suppress("DEPRECATION")
     if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O_MR1) window.addFlags(WindowManager.LayoutParams.FLAG_SHOW_WHEN_LOCKED)
     edgeToEdge()
@@ -173,21 +173,28 @@ class LockedCallActivity : AppCompatActivity() {
 
   /**
    * The swipe that unlocks a phone puts this page behind the home screen first, and from then on Android lets nothing of
-   * the app come to the front. So as it goes, while that is still allowed (from Android 16, and never by the Home
-   * button), it comes back behind the lock: there it is in front once the phone is unlocked, and the app takes over.
-   * After `WAIT_MS` the person had gone away from the call, and it goes.
+   * the app come to the front. So as it goes, Android itself opens it again behind the lock (`CallRings.comeBack`): there
+   * it is in front once the phone is unlocked, and the app takes over. With no full screen it asks by itself, which some
+   * launchers leave it time for from Android 16. After `WAIT_MS` the person had gone away from the call, and it goes.
    */
   private fun waitBehindLock() {
     if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O_MR1) return
     swiped = 0L
     setShowWhenLocked(false)
-    val flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_NO_ANIMATION
-    startActivity(Intent(this, LockedCallActivity::class.java).addFlags(flags))
+    val again = Intent(this, LockedCallActivity::class.java)
+      .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_NO_ANIMATION)
+    if (!CallRings.comeBack(this, again, from)) startActivity(again)
     waiting.postDelayed({ if (CallRings.keyguard(this).isKeyguardLocked) moveTaskToBack(true) }, WAIT_MS)
+  }
+
+  override fun onNewIntent(intent: Intent) {
+    super.onNewIntent(intent)
+    CallRings.cameBack(this)
   }
 
   override fun onDestroy() {
     waiting.removeCallbacksAndMessages(null)
+    CallRings.cameBack(this)
     CallClock.letGo(this)
     host?.removeReactInstanceEventListener(started)
     surface?.stop()
