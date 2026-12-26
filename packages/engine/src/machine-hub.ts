@@ -1571,7 +1571,7 @@ export function createMachineHub(deps: MachineHubDeps) {
           heardAt,
         ).catch((error) => deps.log?.warn("hold reconcile failed", { machineId: machine.id, error: String(error) })),
     );
-    // The apps that ended while it was away (ADR 0343).
+    // The apps that ended while it was away (ADR 0344).
     if (frame.protocol >= APPS_PROTOCOL) {
       queueMicrotask(
         () =>
@@ -3245,7 +3245,7 @@ export function createMachineHub(deps: MachineHubDeps) {
       if (!machineOnline(row) || !row.connectedReplica || row.connectedReplica === replicaId) {
         // Asleep by design: whatever asks for it wakes it. Who waits for that does it once, outside: a run's tool
         // (`callWhenBack`), a person's request (`awakeForPerson`); a job fails now.
-        // Never for an app's requests: what a page asks for by itself would hold the computer on for good (ADR 0343).
+        // Never for an app's requests: what a page asks for by itself would hold the computer on for good (ADR 0344).
         if (inStandby(row) && !request.op.startsWith("app.")) void wantMachine(db, machineId, "call").catch(() => {});
         throw new MachineOfflineError(row.name, row.kind, shownMaintenance(row));
       }

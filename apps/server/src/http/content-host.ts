@@ -72,7 +72,7 @@ export function isUnderContentHost(config: Hosts, req: Request): boolean {
 const siteOf = (host: string) => siteDomain(host) ?? (siteDomain(`x.${host}`) ? host : null);
 
 /**
- * Where the apps agents show answer (ADR 0343): names under the content origin's, on https and on another site than
+ * Where the apps agents show answer (ADR 0344): names under the content origin's, on https and on another site than
  * every address the app is opened at (`hosts`: the registered ones too), or else an app could plant cookies where people
  * sign in. `why`: why none can.
  */

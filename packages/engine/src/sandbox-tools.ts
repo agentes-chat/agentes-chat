@@ -556,7 +556,7 @@ const keepChanges = (input: Record<string, unknown>) =>
     input.browser === true);
 
 /**
- * Where `show_app` runs an app (ADR 0343): the agent's own computer, with commands on, a runner that knows apps, and
+ * Where `show_app` runs an app (ADR 0344): the agent's own computer, with commands on, a runner that knows apps, and
  * each agent its own user there. An older runner never answers, and one in another mode refuses every call.
  */
 const runsApps = (info: ComputerInfo): info is Extract<ComputerInfo, { kind: "machine" }> =>
@@ -812,7 +812,7 @@ export function createSandboxToolSource(
     vault?: VaultDeps;
     /** Live files' documents: a CSV exported again to the spreadsheet it made becomes its cells. None: refused. */
     live?: LiveDocs;
-    /** Apps shown to people (`show_app`, ADR 0343). None: not offered. */
+    /** Apps shown to people (`show_app`, ADR 0344). None: not offered. */
     apps?: ShownApps;
   },
 ): ToolSource {
@@ -2725,7 +2725,7 @@ export function createSandboxToolSource(
     ].join("\n");
   };
 
-  /** `show_app` (ADR 0343): a web app the agent runs, opened by the conversation's people through this server. */
+  /** `show_app` (ADR 0344): a web app the agent runs, opened by the conversation's people through this server. */
   const appTool = (
     apps: ShownApps,
     requireApproval: boolean,

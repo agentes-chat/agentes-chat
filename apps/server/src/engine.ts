@@ -499,7 +499,7 @@ export function buildEngine(o: EngineOptions) {
   const videos = createVideos({ db, artifacts, gateway, pubsub: adapters.pubsub, log: o.log });
   const workspaceComputer =
     config.MACHINE_PROVISIONING === "external" ? { billing: Boolean(config.BILLING_URL) } : undefined;
-  // The way to the apps agents run, and their starts (ADR 0343). Nothing in it runs until one is shown or opened.
+  // The way to the apps agents run, and their starts (ADR 0344). Nothing in it runs until one is shown or opened.
   const appRoad = createAppRoad({ db, hub: machineHub });
   const shownApps = createShownApps({
     db,
@@ -970,7 +970,7 @@ export function buildEngine(o: EngineOptions) {
     reauthorize: (stream, mode) => reauthorizeStream(db, stream, mode),
     // An agent browser's live view has a data socket of its own too (ADR 0040 §7.1).
     // So does a lent connection's either side (ADR 0237).
-    // And a connection to an app an agent runs (ADR 0343).
+    // And a connection to an app an agent runs (ADR 0344).
     claim: (streamId, machineId, socket, hello) =>
       egressRelay.claim(hello, machineId, socket) ??
       appRoad.claim(hello, machineId, socket) ??
@@ -1394,7 +1394,7 @@ export function buildEngine(o: EngineOptions) {
     machineHub,
     browserLive,
     streams,
-    /** Agents' apps, for whatever opens them (ADR 0343): `inFront` and `appRoad.fetch`/`socket`. */
+    /** Agents' apps, for whatever opens them (ADR 0344): `inFront` and `appRoad.fetch`/`socket`. */
     shownApps,
     appRoad,
     /** Live files (ADR 0196): the documents this process hosts (its sockets, agents' tools, the routes). */

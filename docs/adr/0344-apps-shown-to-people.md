@@ -1,4 +1,4 @@
-# 0343. An agent's app, shown to the people of a conversation: the server's side
+# 0344. An agent's app, shown to the people of a conversation: the server's side
 
 - Status: Accepted (built: the table, `show_app`, the road, how apps start and end; off by default). The page that opens
   an app, the address it answers at and who is let in come with their own record: until then no browser reaches one

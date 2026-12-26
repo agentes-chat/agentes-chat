@@ -84,7 +84,7 @@ export type Shown =
       ended: ShownAppEnd | null;
     };
 
-/** Showing and starting agents' apps (ADR 0343). */
+/** Showing and starting agents' apps (ADR 0344). */
 export function createShownApps(deps: {
   db: Database;
   hub: Pick<MachineCaller, "call" | "status" | "wake">;
