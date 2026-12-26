@@ -819,23 +819,27 @@ fn ready_pid(folder: &Folder) -> Option<u32> {
     pid_in(&folder.ready())
 }
 
-/// A server that `file` names and that still runs (its own command line names `native.js`), with that line.
-fn live_server(file: &Path) -> Option<(u32, String)> {
+/// The command line of the process with this pid, while it runs.
+fn command_line(pid: u32) -> Option<String> {
     #[cfg(unix)]
     {
-        let pid = pid_in(file)?;
-        if pid == std::process::id() || !pid_alive(pid) {
+        if !pid_alive(pid) {
             return None;
         }
         let out = Command::new("ps").args(["-o", "command=", "-p", &pid.to_string()]).output().ok()?;
-        let line = String::from_utf8_lossy(&out.stdout).into_owned();
-        line.contains("native.js").then_some((pid, line))
+        Some(String::from_utf8_lossy(&out.stdout).into_owned())
     }
-    #[cfg(not(unix))]
+    #[cfg(windows)]
     {
-        let _ = file;
-        None
+        crate::windows_process::Held::open(pid)?.command_line()
     }
+}
+
+/// A server that `file` names and that still runs (its own command line names `native.js`), with that line.
+fn live_server(file: &Path) -> Option<(u32, String)> {
+    let pid = pid_in(file).filter(|pid| *pid != std::process::id())?;
+    let line = command_line(pid)?;
+    line.contains("native.js").then_some((pid, line))
 }
 
 /// A server of this folder that `file` names and that still runs: its own command line names `native.js` and
@@ -860,10 +864,17 @@ fn leftover(folder: &Folder) -> Option<u32> {
 }
 
 fn stop_leftover(app: &AppHandle, folder: &Folder) {
-    if let Some(pid) = leftover(folder) {
-        note(app, format!("stopping a server left running from this folder (pid {pid})"));
-        stop_pid(pid, STOP_GRACE, || leftover(folder).is_none());
+    let Some(pid) = leftover(folder) else { return };
+    // Windows reuses pids: this one stays the same process's while it is held, so the server checked again here
+    // is the one that gets ended.
+    #[cfg(windows)]
+    let Some(_held) = crate::windows_process::Held::open(pid) else { return };
+    #[cfg(windows)]
+    if leftover(folder) != Some(pid) {
+        return;
     }
+    note(app, format!("stopping a server left running from this folder (pid {pid})"));
+    stop_pid(pid, STOP_GRACE, || leftover(folder).is_none());
 }
 
 /// A database a setup made and never finished (`setup-pending`) holds nothing of anyone's: it goes with `files/`,
@@ -4367,9 +4378,24 @@ mod tests {
         assert_eq!(next_after(false, None, false, failed_starts(0, true), None), Next::GiveUp);
     }
 
+    /// A program that waits, with `args` in its command line, on any system.
+    fn waiting(args: &[&std::ffi::OsStr]) -> Child {
+        #[cfg(unix)]
+        let mut command = Command::new("sh");
+        #[cfg(unix)]
+        command.args(["-c", "sleep 30; :"]);
+        // `pause` takes no arguments and waits on the pipe.
+        #[cfg(windows)]
+        let mut command = Command::new("cmd");
+        #[cfg(windows)]
+        command.args(["/C", "pause"]).stdin(Stdio::piped()).stdout(Stdio::null());
+        command.args(args).spawn().unwrap()
+    }
+
     #[test]
     fn only_the_child_that_wrote_server_json_is_the_server() {
-        let folder = Folder(temp("ready").join(".agentes"));
+        // A space in the path, as in many people's home folder.
+        let folder = Folder(temp("ready pid").join(".agentes"));
         fs::create_dir_all(&folder.0).unwrap();
         assert_eq!(ready_pid(&folder), None, "nothing listens for this folder yet");
         fs::write(folder.ready(), r#"{"pid":4242,"url":"http://127.0.0.1:4310"}"#).unwrap();
@@ -4379,17 +4405,24 @@ mod tests {
         // A pid that is gone, or another program's, isn't a server of this folder.
         fs::write(folder.ready(), format!(r#"{{"pid":{}}}"#, i32::MAX)).unwrap();
         assert_eq!(folder_server(&folder, &folder.ready()), None);
-        let mut other = Command::new("sleep").arg("30").spawn().unwrap();
+        let mut other = waiting(&[]);
         fs::write(folder.ready(), format!(r#"{{"pid":{}}}"#, other.id())).unwrap();
         assert_eq!(folder_server(&folder, &folder.ready()), None);
         let _ = other.kill();
         let _ = other.wait();
+        // A server of another folder runs, and isn't this folder's.
+        let mut theirs = waiting(&["native.js".as_ref(), folder.0.with_file_name(".other").as_os_str()]);
+        fs::write(folder.ready(), format!(r#"{{"pid":{}}}"#, theirs.id())).unwrap();
+        assert_eq!(folder_server(&folder, &folder.ready()), None);
+        let _ = theirs.kill();
+        let _ = theirs.wait();
         // A live server of this folder: its command line names native.js and the folder.
-        let mut server = Command::new("sh").args(["-c", "sleep 30; :", "native.js"]).arg(&folder.0).spawn().unwrap();
+        let mut server = waiting(&["native.js".as_ref(), folder.0.as_os_str()]);
         fs::write(folder.ready(), format!(r#"{{"pid":{}}}"#, server.id())).unwrap();
         assert_eq!(folder_server(&folder, &folder.ready()), Some(server.id()));
         let _ = server.kill();
         let _ = server.wait();
+        assert_eq!(folder_server(&folder, &folder.ready()), None, "it ended");
         fs::remove_dir_all(folder.0.parent().unwrap()).unwrap();
     }
 
