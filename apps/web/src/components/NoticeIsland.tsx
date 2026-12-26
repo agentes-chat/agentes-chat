@@ -490,10 +490,16 @@ function NoticeRow({
       </span>
       <span className="ac-mediarow__head ni__title">
         <span>
-          {n.elsewhere ? <bdi>{n.elsewhere.title}</bdi> : <Headline n={n} dir={dir} channelName={channelName} />}
+          {n.elsewhere ? (
+            <b>
+              <bdi>{n.elsewhere.title}</bdi>
+            </b>
+          ) : (
+            <Headline n={n} dir={dir} channelName={channelName} />
+          )}
         </span>
         {n.elsewhere?.orgName && (
-          <span className="ni__channel">
+          <span className="ni__channel ac-iconline">
             <bdi>{n.elsewhere.orgName}</bdi>
           </span>
         )}
