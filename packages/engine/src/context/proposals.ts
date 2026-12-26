@@ -82,6 +82,7 @@ import {
 import { editedByAgents, pinBlobs, runsCode, skillFolderFiles, writeSkillBody, writeSkillChange } from "../skills";
 import { ALL_TOOLS, type ScopeGrant } from "../tools/scopes";
 import {
+  agentsLearn,
   type ContextItem,
   checkContent,
   checkPermissionText,
@@ -292,6 +293,7 @@ export async function proposeFromItem(
 ): Promise<Proposal | null> {
   if (!isPromotable(item)) return null;
   const { db } = deps;
+  if (!(await agentsLearn(db, item.orgId))) return null;
   // What came from a DM stays there: a proposal shows it to who decides, and once accepted every run reads it.
   if (item.scopeType === "person") return null;
   if (item.channelIds.length > 0) {

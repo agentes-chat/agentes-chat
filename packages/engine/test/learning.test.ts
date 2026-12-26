@@ -9,9 +9,11 @@ import {
   agentMadeSkills,
   consolidateOrg,
   createAgent,
+  createContextToolSource,
   createNotebookToolSource,
   drainOutbox,
   editContextItem,
+  enqueueIdleReflections,
   insertMessage,
   isHowTo,
   isPlaybook,
@@ -23,10 +25,12 @@ import {
   listAgentMemoryRows,
   memoriesFor,
   normalizeSubject,
+  type OutboxJob,
   openPersonAgentDm,
   postPersonMessage,
   proposeFromItem,
   recordContextUse,
+  reflectThread,
   retrieveForRun,
   SKILL_MIN_SPREAD,
   setSkillLocked,
@@ -34,6 +38,7 @@ import {
   shareAcrossAgents,
   type ToolContext,
   type ToolSource,
+  updateOrgSettings,
 } from "../src";
 import { learnTags, readsOutside, reportLearnFailure } from "../src/context/learn";
 import { continuationVerdict, runCalls } from "../src/continuation";
@@ -152,28 +157,59 @@ async function step(
   await addRunStep(f.db, run, "tool_result", { toolUseId, name, content, isError });
 }
 
+const toolCtx = (run: { id: string; channelId: string; triggerMessageId: string }): ToolContext => ({
+  db: f.db,
+  orgId: f.org.id,
+  agentId: f.agent.id,
+  runId: run.id,
+  channelId: run.channelId,
+  threadRootId: run.triggerMessageId,
+  triggerMessageId: run.triggerMessageId,
+});
+
 /** Calls a tool as `run` would. */
 async function invoke(
   run: { id: string; channelId: string; triggerMessageId: string },
   name: string,
   input: Record<string, unknown>,
 ) {
-  const ctx: ToolContext = {
-    db: f.db,
-    orgId: f.org.id,
-    agentId: f.agent.id,
-    runId: run.id,
-    channelId: run.channelId,
-    threadRootId: run.triggerMessageId,
-    triggerMessageId: run.triggerMessageId,
-  };
-  const r = await f.tools?.invoke(ctx, { toolUseId: `tu_${crypto.randomUUID()}`, name, input });
+  const r = await f.tools?.invoke(toolCtx(run), { toolUseId: `tu_${crypto.randomUUID()}`, name, input });
   if (r?.type !== "result") throw new Error(`expected a result, got ${r?.type}`);
   return r.output;
 }
 
 const items = () => f.db.select().from(schema.contextItems).where(eq(schema.contextItems.orgId, f.org.id));
+const fails = async (run: Parameters<typeof invoke>[0], name: string, input: Record<string, unknown>) =>
+  (await invoke(run, name, input)).isError === true;
 const receipts = () => f.db.select().from(schema.agentActions).where(eq(schema.agentActions.orgId, f.org.id));
+const outbox = (kind: string) => f.db.select().from(schema.outbox).where(eq(schema.outbox.kind, kind));
+const say = (body: string, more: Partial<typeof schema.messages.$inferInsert> = {}) =>
+  insertMessage(f.db, {
+    orgId: f.org.id,
+    channelId: f.general.id,
+    author: { type: "person", userId: f.owner.id },
+    body,
+    ...more,
+  });
+const setAgentsLearn = (agentsLearn: boolean) => updateOrgSettings(f.db, f.owner.id, f.org.id, { agentsLearn });
+const ITEM = { kind: "note" as const, scopeType: "agent" as const, title: "", content: "Item", createdByKind: "agent" };
+const SKILL = { description: "Skill", body: "# Skill", source: "manual", origin: "agent" as const };
+const addItem = async (values: Partial<typeof schema.contextItems.$inferInsert>) => {
+  const [row] = await f.db
+    .insert(schema.contextItems)
+    .values({ ...ITEM, orgId: f.org.id, scopeId: f.agent.id, agentId: f.agent.id, ...values })
+    .returning();
+  if (!row) throw new Error("no item");
+  return row;
+};
+const addSkill = async (values: Partial<typeof schema.skills.$inferInsert>) => {
+  const [row] = await f.db
+    .insert(schema.skills)
+    .values({ ...SKILL, orgId: f.org.id, slug: "a", name: "a", ownerAgentId: f.agent.id, ...values })
+    .returning();
+  if (!row) throw new Error("no skill");
+  return row;
+};
 
 describe("agents learn on their own (ADR 0120)", () => {
   test("the agent is told to apply lasting corrections to the source", async () => {
@@ -1958,5 +1994,158 @@ describe("quiet learning (ADR 0120 addendum)", () => {
       (await listAgentMemoryRows(f.db, userId, f.org.id, f.agent.id)).items.map((i) => i.kind).sort();
     expect(await seen(f.owner.id)).toEqual(["fact", "lesson"]);
     expect(await seen(bia.id)).toEqual(["fact"]);
+  });
+});
+
+describe("a workspace can turn automatic learning off (ADR 0120 addendum)", () => {
+  test("off stops turn-end learning, reflection and the learn job; on resumes", async () => {
+    f = await setup();
+    f.context.reflect = { ...(f.context.reflect ?? {}), everyMessages: 2 };
+    const root = await say("How is the launch?");
+    await say("Almost ready.", { threadId: root.id });
+    const reply = await say("Missing the page copy.", { threadId: root.id, meta: { talker: true } });
+    const { run } = await personRun("@dev list the models");
+    const howTo = await addItem({
+      title: "List the models",
+      subjectKey: "howto list models",
+      content: "GET https://api.northwind.example/v1/models with the key.",
+    });
+    await addRunStep(f.db, run, "context", { memoryItems: [howTo.id] });
+    await setAgentsLearn(false);
+    const calls = f.provider.calls.length;
+    expect(await afterTurnDone(f.context, run, { judged: true, signal: "method" })).toBe(false);
+    expect((await learnRun(f.context, { orgId: f.org.id, runId: run.id })).skipped).toBe("learning_off");
+    expect((await reflectThread(f.context, { orgId: f.org.id, threadRootId: root.id })).skipped).toBe("learning_off");
+    expect(f.provider.calls.length).toBe(calls);
+    expect(await enqueueIdleReflections(f.context, new Date(Date.now() + 3 * 3600_000))).toBe(0);
+    await f.handlers?.["message.posted"]?.(
+      { orgId: f.org.id, payload: { messageId: reply.id } } as unknown as OutboxJob,
+      { finalAttempt: false },
+    );
+    expect([
+      (await items()).find((i) => i.id === howTo.id)?.recurrence,
+      await outbox("context.learn"),
+      await outbox("context.reflect"),
+    ]).toEqual([1, [], []]);
+
+    await setAgentsLearn(true);
+    expect(await afterTurnDone(f.context, run, { judged: true, signal: "method" })).toBe(true);
+    expect(await outbox("context.learn")).toHaveLength(1);
+    expect((await learnRun(f.context, { orgId: f.org.id, runId: run.id })).skipped).not.toBe("learning_off");
+  });
+
+  test("off pauses promotion, expiration and learned decay until it is back on", async () => {
+    f = await setup();
+    const now = new Date();
+    const day = 86_400_000;
+    const old = new Date(now.getTime() - (LEARNED_EXPIRE_DAYS + 1) * day);
+    const fleeting = await addItem({
+      kind: "lesson",
+      content: "A one-off lesson.",
+      trust: "low",
+      verified: false,
+      createdAt: old,
+      updatedAt: old,
+    });
+    const note = await addItem({
+      subjectKey: "howto list northwind models",
+      title: "List the Northwind models",
+      content: "GET https://api.northwind.example/v1/models with the key.",
+      recurrence: 3,
+      relevance: 1,
+    });
+    const oldSkill = await addSkill({
+      slug: "old-agent-skill",
+      name: "Old agent skill",
+      source: "agent",
+      createdAt: new Date(now.getTime() - 31 * day),
+    });
+    const first = await personRun("@dev list the models one");
+    const second = await personRun("@dev list the models two");
+    await recordContextUse(f.db, f.org.id, first.run.id, [note.id]);
+    await recordContextUse(f.db, f.org.id, second.run.id, [note.id]);
+
+    await setAgentsLearn(false);
+    expect(await consolidateOrg(f.context, f.org.id, now)).toMatchObject({
+      skills: 0,
+      shared: 0,
+      skillsArchived: 0,
+      expired: 0,
+    });
+    expect((await items()).find((i) => i.id === fleeting.id)?.status).toBe("active");
+
+    await setAgentsLearn(true);
+    expect(await consolidateOrg(f.context, f.org.id, now)).toMatchObject({ skills: 1, skillsArchived: 1, expired: 1 });
+    expect((await items()).find((i) => i.id === fleeting.id)?.status).toBe("archived");
+    expect(
+      (await f.db.select().from(schema.skills).where(eq(schema.skills.id, oldSkill.id)))[0]?.deletedAt,
+    ).not.toBeNull();
+  });
+
+  test("off hides save_how_to and refuses automatic memory and skill writes, keeping person asks", async () => {
+    f = await setup();
+    const { run } = await personRun("@dev do it");
+    const source = createContextToolSource(f.context);
+    const ctx = toolCtx(run);
+    const saveHowTo = (await source.tools(ctx)).find((t) => t.name === "save_how_to");
+    if (!saveHowTo) throw new Error("no save_how_to");
+    await setAgentsLearn(false);
+    expect((await source.tools(ctx)).some((t) => t.name === "save_how_to")).toBe(false);
+    expect(
+      (
+        await saveHowTo.execute(
+          { title: "List models", key: "list models", how: "GET https://api.northwind.example/v1/models." },
+          ctx,
+        )
+      ).isError,
+    ).toBe(true);
+    expect(await items()).toEqual([]);
+    expect(
+      await fails(run, "remember", {
+        kind: "fact",
+        title: "Deploy day",
+        content: "We deploy on Tuesdays.",
+        basis: "person_said",
+      }),
+    ).toBe(false);
+    expect(
+      await fails(run, "remember", {
+        kind: "fact",
+        title: "Deploy day",
+        content: "We deploy on Wednesdays.",
+        basis: "found",
+      }),
+    ).toBe(true);
+    expect((await items()).some((i) => i.content === "We deploy on Wednesdays.")).toBe(false);
+
+    const note = await addItem({
+      kind: "note",
+      title: "Old note",
+      content: "Old note.",
+      subjectKey: "note",
+      trust: "low",
+      verified: false,
+    });
+    const bg = await personRun("@dev background work", true);
+    const asked = await personRun("@dev change that note");
+    expect(await fails(bg.run, "update_memory", { item_id: note.id, content: "Changed by routine." })).toBe(true);
+    expect(await fails(bg.run, "forget", { item_id: note.id })).toBe(true);
+    expect(await fails(asked.run, "update_memory", { item_id: note.id, content: "Changed by Ana." })).toBe(false);
+    const active = (await items()).find((i) => i.content === "Changed by Ana." && i.status === "active");
+    if (!active) throw new Error("not updated");
+    expect(await fails(asked.run, "forget", { item_id: active.id })).toBe(false);
+    expect((await items()).find((i) => i.id === active.id)?.status).toBe("archived");
+
+    const skill = await addSkill({ slug: "mine", name: "mine", description: "mine", body: "# mine" });
+    await f.db.insert(schema.agentSkills).values({ orgId: f.org.id, agentId: f.agent.id, skillId: skill.id });
+    await invoke(bg.run, "load_skill", { name: "mine" });
+    await step(bg.run, "load_skill", { name: "mine" }, "loaded");
+    expect(await fails(bg.run, "update_skill", { name: "mine", body: "# mine\n1. Auto step." })).toBe(true);
+    await invoke(asked.run, "load_skill", { name: "mine" });
+    await step(asked.run, "load_skill", { name: "mine" }, "loaded");
+    expect(await fails(asked.run, "update_skill", { name: "mine", body: "# mine\n1. Person fix." })).toBe(false);
+    expect((await f.db.select().from(schema.skills).where(eq(schema.skills.id, skill.id)))[0]?.body).toBe(
+      "# mine\n1. Person fix.",
+    );
   });
 });

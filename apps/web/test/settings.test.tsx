@@ -26,7 +26,7 @@ import {
   toastAction,
   toasts,
 } from "./catalog";
-import { createFakeApi, OPENROUTER_KEY, OPENROUTER_MODELS, ORG_ID, seedState } from "./fake-api";
+import { createFakeApi, meWithRole, OPENROUTER_KEY, OPENROUTER_MODELS, ORG_ID, seedState } from "./fake-api";
 import { apiBudgets } from "./fakes/usage-overview";
 import { pick as pickOption } from "./new-agent-flow";
 import { shareRow, usageTab } from "./plan-rows";
@@ -117,6 +117,28 @@ describe("Configurações do workspace", () => {
     await click(toggle);
     await settle(4);
     expect(state.calls.findLast((c) => c.method === "orgs.updateSettings")?.args[1]).toEqual({ actionCheck: false });
+  });
+
+  test("agents learn on their own: on by default, one switch turns it off and can turn it back on", async () => {
+    const { state } = await go();
+    const toggle = screen().getByRole("switch", { name: "Permitir que os agentes aprendam sozinhos" });
+    expect(toggle.getAttribute("aria-checked")).toBe("true");
+    await click(toggle);
+    await settle(4);
+    expect(state.calls.findLast((c) => c.method === "orgs.updateSettings")?.args[1]).toEqual({ agentsLearn: false });
+    expect(toggle.getAttribute("aria-checked")).toBe("false");
+    await click(toggle);
+    await settle(4);
+    expect(state.calls.findLast((c) => c.method === "orgs.updateSettings")?.args[1]).toEqual({ agentsLearn: true });
+    expect(toggle.getAttribute("aria-checked")).toBe("true");
+  });
+
+  test("agents learning: without configuring the workspace there is no switch, even with rights over agents", async () => {
+    const state = seedState();
+    meWithRole(state, ["manage_agents"]);
+    await go(state, "settings/general");
+    expect(screen().queryByRole("switch", { name: "Permitir que os agentes aprendam sozinhos" })).toBeNull();
+    expect(document.body.textContent).not.toContain("Permitir que os agentes aprendam sozinhos");
   });
 
   test("usage statistics: the installation's owner gets the switch and sees exactly what is sent", async () => {

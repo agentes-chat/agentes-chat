@@ -4,6 +4,7 @@ import { dailySlot } from "../format";
 import { enqueue, enqueueBatch } from "../outbox";
 import {
   accessSql,
+  agentsLearn,
   type ContextItem,
   isVerified,
   mergeEvidence,
@@ -104,6 +105,7 @@ export async function duplicatePairs<T extends { id: string; content: string }>(
  */
 export async function consolidateOrg(deps: ContextDeps, orgId: string, now = new Date()) {
   const { db } = deps;
+  const learnOn = await agentsLearn(db, orgId);
   let merged = 0;
   const active = await db
     .select()
@@ -208,6 +210,7 @@ export async function consolidateOrg(deps: ContextDeps, orgId: string, now = new
         lt(contextItems.createdAt, expireBefore),
         // A person who restored it gives it another full stretch, not a daily re-archive.
         lt(contextItems.updatedAt, expireBefore),
+        learnOn ? sql`true` : sql`false`,
       ),
     )
     .returning({ id: contextItems.id });
@@ -251,7 +254,7 @@ export async function consolidateOrg(deps: ContextDeps, orgId: string, now = new
   }
 
   let proposals = 0;
-  const candidates = await db
+  const candidateQuery = db
     .select()
     .from(contextItems)
     .where(
@@ -265,10 +268,11 @@ export async function consolidateOrg(deps: ContextDeps, orgId: string, now = new
       ),
     );
   // The agent's own technical lessons (its playbook) stay in memory; the rest goes to the review (ADR 0219).
+  const candidates = learnOn ? await candidateQuery : [];
   for (const item of candidates) if (!isPlaybook(item) && (await proposeFromItem(deps, item))) proposals++;
-  const skills = await promoteHowTos(deps, orgId, learnConfig(deps).skillAfter).catch(() => 0);
-  const shared = await shareAcrossAgents(deps, orgId).catch(() => 0);
-  const skillsArchived = await decayAgentSkills(deps, orgId, now).catch(() => 0);
+  const skills = learnOn ? await promoteHowTos(deps, orgId, learnConfig(deps).skillAfter).catch(() => 0) : 0;
+  const shared = learnOn ? await shareAcrossAgents(deps, orgId).catch(() => 0) : 0;
+  const skillsArchived = learnOn ? await decayAgentSkills(deps, orgId, now).catch(() => 0) : 0;
   return {
     merged,
     archived: stale.length,
@@ -450,7 +454,8 @@ export async function enqueueIdleReflections(deps: ContextDeps, now = new Date()
   const ready = new Map<string, boolean>();
   for (const t of threads) {
     if (!t.threadId) continue;
-    if (!ready.has(t.orgId)) ready.set(t.orgId, await summaryModelReady(deps, t.orgId));
+    if (!ready.has(t.orgId))
+      ready.set(t.orgId, (await agentsLearn(deps.db, t.orgId)) && (await summaryModelReady(deps, t.orgId)));
     if (!ready.get(t.orgId)) continue;
     const state = states.get(t.threadId);
     if (state && (state.runs >= cfg.maxPerThread || (state.coveredUntil && state.coveredUntil >= new Date(t.last))))

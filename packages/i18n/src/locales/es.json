@@ -21846,7 +21846,8 @@
         "jev": "Los agentes envían stickers por su cuenta solo con Jev.",
         "jevLink": "Configurar Jev"
       }
-    }
+    },
+    "agentsLearn": "Permitir que los agentes aprendan automáticamente"
   },
   "personalMode": {
     "toTeam": {

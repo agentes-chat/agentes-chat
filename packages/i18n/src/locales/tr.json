@@ -21183,7 +21183,8 @@
         "jev": "Ajanlar kendiliğinden çıkartmayı yalnızca Jev ile gönderir.",
         "jevLink": "Jev'i kur"
       }
-    }
+    },
+    "agentsLearn": "Ajanların otomatik öğrenmesine izin ver"
   },
   "personalMode": {
     "toTeam": {

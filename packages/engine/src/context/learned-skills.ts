@@ -37,10 +37,12 @@ import {
 import type { ToolContext } from "../tools/types";
 import { checkAsked, typedFor } from "./asked";
 import {
+  agentsLearn,
   type ContextItem,
   changesPermissions,
   howToSql,
   insertContextItem,
+  LEARN_OFF,
   looksLikeSecret,
   mergeEvidence,
   requireAsRead,
@@ -176,6 +178,7 @@ export async function changeSkillAsAgent(
   for (const t of [text ?? "", ...edits.map((e) => e.content)])
     if (looksLikeSecret(t)) throw new ValidationError("This looks like a credential, so it can't go in a skill.");
   if (!asked?.person) {
+    if (!(await agentsLearn(ctx.db, ctx.orgId))) throw new ForbiddenError(LEARN_OFF);
     const [self] = await ctx.db
       .select({ learns: schema.agents.learnsSkills })
       .from(schema.agents)

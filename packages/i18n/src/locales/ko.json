@@ -20526,7 +20526,8 @@
         "jev": "에이전트가 스스로 스티커를 보내는 건 Jev를 쓸 때만 가능해요.",
         "jevLink": "Jev 설정"
       }
-    }
+    },
+    "agentsLearn": "에이전트가 자동으로 학습하도록 허용"
   },
   "personalMode": {
     "toTeam": {

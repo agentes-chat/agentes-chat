@@ -591,6 +591,16 @@ function GeneralSection() {
         {nameRow}
         {!personal && zoneRow}
         {checkRow}
+        {editable && (
+          <SettingRow title={t("settings.agentsLearn")}>
+            <Switch
+              id="set-agents-learn"
+              checked={settings.data?.agentsLearn ?? true}
+              onCheckedChange={(on) => save({ agentsLearn: on })}
+              disabled={!editable || !settings.data}
+            />
+          </SettingRow>
+        )}
         <WorkspaceApprovalsRow />
         {modeRow}
         <CaptchaRecoverySwitch />

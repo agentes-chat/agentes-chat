@@ -20589,7 +20589,8 @@
         "jev": "Agen mengirim stiker sendiri hanya dengan Jev.",
         "jevLink": "Siapkan Jev"
       }
-    }
+    },
+    "agentsLearn": "Izinkan agen belajar otomatis"
   },
   "personalMode": {
     "toTeam": {

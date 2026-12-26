@@ -68085,6 +68085,9 @@
   "chat.body.call_answered": {
     "value": "Answered call"
   },
+  "settings.agentsLearn": {
+    "value": "Allow agents to learn automatically"
+  },
   "aiHub.order.allMakers": {
     "value": "All providers"
   },

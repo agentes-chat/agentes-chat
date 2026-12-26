@@ -20601,7 +20601,8 @@
         "jev": "只有使用 Jev 时，智能体才会主动发送贴纸。",
         "jevLink": "设置 Jev"
       }
-    }
+    },
+    "agentsLearn": "允许智能体自动学习"
   },
   "personalMode": {
     "toTeam": {

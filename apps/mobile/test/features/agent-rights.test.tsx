@@ -10,6 +10,7 @@ import {
   type FakeState,
   meAsAdmin,
   meWithRole,
+  on,
   phone,
   press,
   pressable,
@@ -122,6 +123,25 @@ describe("when an agent asks before acting", () => {
     await show(<GeneralScreen />, { state: as("configure", "manage_agents") });
     expect(words()).toContain("Edit workspace");
     expect(words()).not.toContain("Approvals");
+  });
+
+  test("agents learn on their own: only who configures the workspace flips it, on by default", async () => {
+    const admin = seedState();
+    meAsAdmin(admin);
+    await show(<GeneralScreen />, { state: admin });
+    const toggle = () => on().getByRole("switch", { name: /Allow agents to learn automatically/ });
+    expect(toggle().getAttribute("aria-checked")).toBe("true");
+    await press(/^Allow agents to learn automatically/);
+    await press(/^Allow agents to learn automatically/);
+    expect(asked(admin, "orgs.updateSettings").map((args) => args.slice(1))).toEqual([
+      [{ agentsLearn: false }],
+      [{ agentsLearn: true }],
+    ]);
+    expect(toggle().getAttribute("aria-checked")).toBe("true");
+    const maker = as("manage_agents");
+    await show(<GeneralScreen />, { state: maker });
+    expect(on().queryByRole("switch", { name: /Allow agents to learn automatically/ })).toBeNull();
+    expect(words()).not.toContain("Allow agents to learn automatically");
   });
 
   test("what it does without asking is listed; its owner and who decides approvals take one back", async () => {

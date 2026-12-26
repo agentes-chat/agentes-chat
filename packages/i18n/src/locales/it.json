@@ -21943,7 +21943,8 @@
         "jev": "Gli agenti inviano sticker di loro iniziativa solo con Jev.",
         "jevLink": "Configura Jev"
       }
-    }
+    },
+    "agentsLearn": "Consenti agli agenti di imparare da soli"
   },
   "personalMode": {
     "toTeam": {

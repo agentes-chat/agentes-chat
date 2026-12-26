@@ -21920,7 +21920,8 @@
         "jev": "Les agents n'envoient de stickers d'eux-mêmes qu'avec Jev.",
         "jevLink": "Configurer Jev"
       }
-    }
+    },
+    "agentsLearn": "Permettre aux agents d'apprendre automatiquement"
   },
   "personalMode": {
     "toTeam": {

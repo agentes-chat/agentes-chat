@@ -182,3 +182,12 @@ The working rules and the notebook tool now direct the agent to apply a lasting 
 It calls `propose_instruction_change` with the exact old words in `replaces`, or `update_skill` for a skill.
 Existing checks on who can edit, trust, review and Undo apply. A one-off exception leaves the shared rule alone.
 This guidance affects future turns. It cannot identify or rewrite old conflicts automatically.
+
+## Addendum (2026-12-26): a workspace switch for automatic learning
+
+A workspace can turn automatic learning off without deleting what agents know. The switch is
+`settings.agentsLearn` ("Allow agents to learn automatically"), on `organization_settings.agents_learn`
+(`agentsLearn` on the API, default on), in the workspace's General settings on web and phone, visible only to who
+can configure it (`configure`). Off, turn-end learning and reflection stop, consolidation keeps general decay,
+merges and summaries while skipping promotion, sharing and learned decay, and automatic memory, skill and
+review-proposal writes are refused; a person's request, existing memory and turning it back on still work.

@@ -15,6 +15,7 @@ import {
   proposeFromItem,
   SETTLE_JOB,
   undoProposal,
+  updateOrgSettings,
 } from "../src";
 import { reviewLanguage, reviewLine, settleProposals } from "../src/context/proposal-review";
 import {
@@ -662,5 +663,35 @@ describe("a left-out change never stays waiting on a click", () => {
     expect(await openRequestsOf(f.db, run)).toEqual([]);
     expect((await view(id))?.applicable).toBe(false);
     expect(await row(id)).toMatchObject({ status: "rejected", decidedByAgentId: f.agent.id, review: null });
+  });
+});
+
+describe("with automatic learning off (ADR 0120 addendum)", () => {
+  test("automatic proposals are left out without review, while a person's request still applies", async () => {
+    f = await setup();
+    verdicts = [];
+    const memory = await proposeFromItem(f.context, await lesson(LONG_LESSON));
+    if (!memory) throw new Error("not proposed");
+    const asked = await proposeChange(
+      { db: f.db, pubsub: f.pubsub, judge: f.context.judge },
+      {
+        orgId: f.org.id,
+        agentId: f.agent.id,
+        target: "agent_instructions",
+        change: "Always sign releases as Acme.",
+        rationale: "Asked.",
+        requesterId: f.owner.id,
+      },
+    );
+    const person = asked.proposals[0];
+    if (!person) throw new Error("person proposal not created");
+    await updateOrgSettings(f.db, f.owner.id, f.org.id, { agentsLearn: false });
+    const calls = f.provider.calls.length;
+    expect(await settle([memory.id], "memory")).toEqual({ applied: [], left: [memory.id] });
+    expect(f.provider.calls.length).toBe(calls);
+    expect((await row(memory.id))?.review).toBe(reviewLine("pt-BR", "leftOut"));
+    verdicts = [{ apply: true, why: "Asked." }];
+    expect(await settle([person.id], "asked")).toEqual({ applied: [person.id], left: [] });
+    expect(await instructions()).toContain("Always sign releases as Acme.");
   });
 });
