@@ -88,17 +88,18 @@ const READ_WAIT_MS = 20_000;
  * The apps' reads, at most `atOnce` at a time; the next ones wait in line. A read makes its queries one after another:
  * when hundreds share the pool at once (every open app reading again after a restart), each query of each waits for a
  * connection, so the ones with most queries take longest and nothing else gets one. The line takes one read of each
- * person (`who`) in turn, so nobody waits behind another's whole screen, and of one person the newest first: what they
- * just opened goes before what their app reads again by itself. Null: it waited too long and was not read.
+ * person (`who`) in turn, so nobody waits behind another's whole screen, and of one person the newest and the oldest by
+ * turns: what they just opened goes before what their app reads again by itself, and none is passed over for ever.
+ * Null: it waited too long and was not read.
  */
 export function readsInLine(atOnce: number, { placeMs = READ_PLACE_MS, waitMs = READ_WAIT_MS } = {}) {
   let reading = 0;
   /** Each person's waiting reads, the oldest first; the person at the front has the next turn. */
-  const line = new Map<string, Set<() => void>>();
+  const line = new Map<string, { reads: Set<() => void>; newest: boolean }>();
   const leaveLine = (who: string, go: () => void) => {
     const theirs = line.get(who);
-    theirs?.delete(go);
-    if (theirs?.size === 0) line.delete(who);
+    theirs?.reads.delete(go);
+    if (theirs?.reads.size === 0) line.delete(who);
   };
   const turn = (who: string) =>
     new Promise<boolean>((resolve) => {
@@ -111,17 +112,18 @@ export function readsInLine(atOnce: number, { placeMs = READ_PLACE_MS, waitMs = 
         resolve(false);
       }, waitMs);
       const theirs = line.get(who);
-      if (theirs) theirs.add(go);
-      else line.set(who, new Set([go]));
+      if (theirs) theirs.reads.add(go);
+      else line.set(who, { reads: new Set([go]), newest: true });
     });
   const next = () => {
     const [first] = line;
     if (!first) return false;
     const [who, theirs] = first;
-    const go = [...theirs].at(-1);
+    const go = [...theirs.reads].at(theirs.newest ? -1 : 0);
+    theirs.newest = !theirs.newest;
     line.delete(who);
-    if (go) theirs.delete(go);
-    if (theirs.size > 0) line.set(who, theirs);
+    if (go) theirs.reads.delete(go);
+    if (theirs.reads.size > 0) line.set(who, theirs);
     go?.();
     return true;
   };

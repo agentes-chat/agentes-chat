@@ -77,16 +77,16 @@ function lineOf(...args: Parameters<typeof readsInLine>) {
   return { started, read };
 }
 
-test("readsInLine: past the limit one read of each person in turn, of one person the newest first", async () => {
+test("readsInLine: past the limit one read of each person in turn, of one person the newest and the oldest by turns", async () => {
   const { started, read } = lineOf(1);
   const first = read("a0");
-  const waiting = ["a1", "a2", "a3", "b1", "b2", "c1"].map(read);
+  const waiting = ["a1", "a2", "a3", "a4", "b1", "b2", "c1"].map(read);
   await Bun.sleep(0);
   expect(started).toEqual(["a0"]);
   first.end();
   for (const r of waiting) r.end();
-  expect(await Promise.all(waiting.map((r) => r.answer))).toEqual(["a1", "a2", "a3", "b1", "b2", "c1"]);
-  expect(started).toEqual(["a0", "a3", "b2", "c1", "a2", "b1", "a1"]);
+  expect(await Promise.all(waiting.map((r) => r.answer))).toEqual(["a1", "a2", "a3", "a4", "b1", "b2", "c1"]);
+  expect(started).toEqual(["a0", "a4", "b2", "c1", "a1", "b1", "a3", "a2"]);
 });
 
 test("readsInLine: a read that fails or takes long gives its place up, once", async () => {
