@@ -16,8 +16,8 @@ export function useAgentProxies(orgId: string) {
 }
 
 /**
- * Tests the proxy saved here (`saved`; none tests nothing) as its page opens: once for each address saved, however often
- * the devices change meanwhile, since a person has 30 tests an hour. A 400 refuses the saved address itself (its host
+ * Tests the proxy saved here (`saved`; none tests nothing) each time its page opens: once, however often the devices
+ * change meanwhile, since a person has 30 tests an hour. A 400 refuses the saved address itself (its host
  * no longer resolves): unreachable too.
  */
 export function useAgentProxyCheck(orgId: string, machineId: string | null, saved: AgentProxyView | null | undefined) {
@@ -34,6 +34,8 @@ export function useAgentProxyCheck(orgId: string, machineId: string | null, save
     },
     enabled: Boolean(api.agentProxies && saved),
     staleTime: "static",
+    // Forgotten with the page: a proxy repaired since is tested afresh, never said to fail from memory.
+    gcTime: 0,
     retry: false,
   });
 }

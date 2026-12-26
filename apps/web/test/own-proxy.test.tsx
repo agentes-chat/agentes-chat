@@ -50,11 +50,15 @@ async function open(
       throw new Error("not here");
     },
   };
-  const { services } = await renderApp(`/org/${ORG_ID}/settings/${path}`, { api });
+  const { services, router } = await renderApp(`/org/${ORG_ID}/settings/${path}`, { api });
   await settle(8);
   await showIn(services, "en");
   await settle(4);
-  return { removed, tested, services };
+  const go = async (to: string) => {
+    await act(async () => router.history.push(`/org/${ORG_ID}/settings/${to}`));
+    await settle(8);
+  };
+  return { removed, tested, services, go };
 }
 
 const card = () => within(screen().getByRole("region", { name: "Proxy for agents" }));
@@ -104,6 +108,24 @@ test("a saved proxy whose host is gone says so; one that works, or a test that c
     },
   });
   expect(failures()).toEqual([]);
+});
+
+test("a proxy that answers again is no longer said to fail when its page opens again", async () => {
+  let answer = DOWN as AgentProxyTest;
+  const { tested, go } = await open(
+    `devices/${CLOUD}`,
+    { workspace: null, computers: { [CLOUD]: proxy("proxy.example.com") } },
+    { answer: async () => answer },
+  );
+  card().getByText("The proxy couldn't be reached. Check its host and port.");
+  answer = { ok: true, ip: "203.0.113.7", country: null };
+  await click(card().getByRole("button", { name: "Test" }));
+  card().getByText(/203\.0\.113\.7/);
+  await go("devices");
+  await go(`devices/${CLOUD}`);
+  card().getByText("Agents go out through socks5://proxy.example.com:1080");
+  expect(document.body.textContent).not.toContain("couldn't be reached");
+  expect(tested).toEqual([CLOUD, CLOUD, CLOUD]);
 });
 
 test("a member who may not change the workspace computer reads its proxy, with no test and no Remove", async () => {
