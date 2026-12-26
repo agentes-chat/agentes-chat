@@ -75,7 +75,7 @@ type Now =
 export interface FileDock {
   /** The file's agent (`useFileAgent`), whose face asks for a change in every shape of the glass. */
   agent: Agent | null;
-  /** That face's words ("Ask Flor"), null with no agent to ask. */
+  /** That face's words ("Ask Flor for a change"), null with no agent to ask. */
   label: string | null;
   /** The glass while one writes and right after; null: the page's own shape, or `rest`. */
   shape: DockShape | null;
@@ -217,9 +217,10 @@ export function useFileDock(file: TalkFile | undefined, { edits }: { edits: bool
     return () => clearTimeout(id);
   }, [now]);
 
-  const label = agent ? t("live.conversation.ask", agentGrammar(agent.name)) : null;
+  const askFor = (who: Agent) => t(edits ? "mobile.live.dock.ask" : "live.conversation.ask", agentGrammar(who.name));
+  const label = agent ? askFor(agent) : null;
   const hint = asked
-    ? t(edits ? "mobile.live.dock.ask" : "live.conversation.ask", agentGrammar(asked.name))
+    ? askFor(asked)
     : kind
       ? t("mobile.live.talk.start", { what: t(`live.conversation.this.${kind}`) })
       : "";
@@ -515,7 +516,7 @@ function Said({ how, to, onOpen }: { how: How; to: string | null; onOpen: () => 
       <Text variant="cardTitle" numberOfLines={2} maxFontSizeMultiplier={CHROME_MAX_SCALE} style={styles.saidWords}>
         {words}
       </Text>
-      <Button variant="secondary" size="sm" label={t("island.open")} onPress={onOpen} />
+      <Button variant="secondary" size="sm" centered label={t("island.open")} onPress={onOpen} />
     </View>
   );
 }

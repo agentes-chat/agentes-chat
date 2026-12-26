@@ -202,7 +202,7 @@ function ItemMark({ number, line }: { number: number | null; line: number }) {
       </View>
     );
   return (
-    <View style={styles.mark}>
+    <View style={[styles.mark, { height: line }]}>
       <Text
         tone="muted"
         maxFontSizeMultiplier={CONTENT_MAX_SCALE}

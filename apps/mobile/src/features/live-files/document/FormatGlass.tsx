@@ -16,7 +16,7 @@ import type { Lit, Writing, WritingState } from "./writing";
 /** Whom the glass asks about what one is writing. */
 export interface FormatAsk {
   agentId: string;
-  /** "Ask Flor". */
+  /** "Ask Flor for a change". */
   label: string;
   onPress: () => void;
 }
@@ -199,8 +199,8 @@ function Address({ writing }: { writing: Writing }) {
 const FORM = 38;
 const FORM_SLOP = { top: (TOOLS_H - FORM) / 2, bottom: (TOOLS_H - FORM) / 2 };
 const styles = StyleSheet.create({
-  // To the glass's own end, which its round corner cuts.
-  forms: { flex: 1, marginEnd: -SPACE[2] },
+  // To the glass's own end, which its round corner cuts. Each part said: a strip's own `flexGrow` wins over a `flex`.
+  forms: { flexGrow: 1, flexShrink: 1, flexBasis: 0, marginEnd: -SPACE[2] },
   formsIn: { alignItems: "center", paddingEnd: SPACE[2] },
   form: { height: FORM, borderRadius: FORM / 2 },
   formIn: { justifyContent: "center", paddingHorizontal: SPACE[3] },

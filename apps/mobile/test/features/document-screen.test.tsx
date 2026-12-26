@@ -120,7 +120,7 @@ describe("writing", () => {
     const page = await open([p("a", "Buy flour")], { state, file: { conversation } });
     await press("Buy flour");
     await hand.choose(4, 9);
-    await press("Ask Ada");
+    await press("Ask Ada for a change");
     await type("Ask Ada for a change", "Make it organic");
     await press("Send");
     const [, , sent] = asked(state, "chat.post")[0] ?? [];
@@ -186,7 +186,7 @@ describe("a block held", () => {
     const page = await open([p("a", "Buy flour"), p("b", "Call Ana")]);
     const held = async (pick: string) => {
       await press("Buy flour", { hold: 500 });
-      expect(controls()).toEqual(["Ask Ada", "Edit the text", "Copy text", "Delete"]);
+      expect(controls()).toEqual(["Ask Ada for a change", "Edit the text", "Copy text", "Delete"]);
       await press(pick);
     };
     await held("Copy text");
@@ -194,7 +194,7 @@ describe("a block held", () => {
     await held("Edit the text");
     expect(hand.shown).toBe("Buy flour|");
     await press("Done");
-    await held("Ask Ada");
+    await held("Ask Ada for a change");
     expect(document.activeElement).toBe(field("Ask Ada for a change"));
     expect(words()).toContain("About the selected text");
     await act(async () => (document.activeElement as HTMLElement).blur());
