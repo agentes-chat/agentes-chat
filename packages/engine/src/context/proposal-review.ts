@@ -504,9 +504,11 @@ export async function settleProposals(
   // Nothing undoes a delete: it waits for a person's click, never a review.
   let rows = open.filter((p) => !deletes(p));
   if (rows.length === 0) return out;
-  // Automatic learning off: what no person asked for is left out without a review; what a person asked still applies.
+  // Automatic learning off: what no person asked for, including a card's own fixes, is left out without a review;
+  // what a person asked still applies.
+  const fromPerson = input.origin === "asked" || input.origin === "asked_other" || input.origin === "outside";
   if (!(await agentsLearn(db, input.orgId))) {
-    for (const p of rows.filter((p) => !p.requestedByUserId)) {
+    for (const p of rows.filter((p) => !fromPerson || !p.requestedByUserId)) {
       const locale = await reviewLanguage(db, p);
       await declineByAgent(
         deps.context,
@@ -517,7 +519,7 @@ export async function settleProposals(
       );
       out.left.push(p.id);
     }
-    rows = rows.filter((p) => p.requestedByUserId);
+    rows = rows.filter((p) => fromPerson && p.requestedByUserId);
     if (rows.length === 0) return out;
   }
   const agentIds = [

@@ -198,6 +198,7 @@ how-tos into skills, sharing across agents, low-trust agent-created expiry and d
 not offered and refuses, and `remember`, `update_memory` and `forget` refuse a run with no person behind it (a person's
 request, `person_said` and standing rules still work). The run prompt drops the lesson-saving line, and an agent
 changing a skill on its own is refused; a person asking a skill or a correction still is not. `learnFromRefusal`
-records the outcome without writing a lesson, and pending proposals not requested by a person are settled as
-`learningOff`; proposals a person asked for stay. What agents already learned stays readable, and turning the switch
+records the outcome without writing a lesson, and pending proposals not asked for by a person, including the weekly
+card's own fixes, are settled as `learningOff`; proposals a person asked for stay. What agents already learned stays
+readable, and turning the switch
 back on resumes learning from the next turn. No new role or permission was added.
