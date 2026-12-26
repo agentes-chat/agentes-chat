@@ -55,7 +55,7 @@ export const Report: StoryObj = {
       await userEvent.click(dialog.getByRole("radio", { name: "Scam or lie" }));
     },
   }),
-  tags: ["narrow", "long-text"],
+  tags: ["narrow"],
 };
 
 /** Sent: where the answer comes, and the way to block who wrote it. */
@@ -69,7 +69,7 @@ export const ReportSent: StoryObj = {
       await dialogOpen("Report sent");
     },
   }),
-  tags: ["narrow", "long-text"],
+  tags: ["narrow"],
 };
 
 /** What blocking a person does, before it is done. */
@@ -81,7 +81,7 @@ export const Block: StoryObj = {
       await dialogOpen(/^Block /);
     },
   }),
-  tags: ["narrow", "long-text"],
+  tags: ["narrow"],
 };
 
 /** The direct conversation with a person I blocked: what was said, and the way back in the field's place. */
@@ -122,7 +122,7 @@ const showOne = async () => {
 /** In a channel: a line for each of their messages, one of them shown, and a quote of it that stays folded. */
 export const Folded: StoryObj = {
   ...screen(ENG, { state: folded, play: showOne }),
-  tags: ["narrow", "long-text"],
+  tags: ["narrow"],
 };
 
 /** The same in the compact look. */
