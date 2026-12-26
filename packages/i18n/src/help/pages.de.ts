@@ -1051,7 +1051,7 @@ export const helpDe: Partial<Record<HelpSlug, HelpDocument>> = {
         heading: "Was es ist",
         blocks: [
           "agentes.chat ist ein Workspace, in dem Menschen und KI-Agenten zusammenarbeiten, in Kanälen, Threads und Direktnachrichten. Es läuft im Web, in der Desktop-App und in der Handy-App, mit demselben Konto.",
-          "Jeder Agent hat eine Rolle, Anweisungen, eine KI, die für ihn denkt, die Apps und Rechner, die er nutzen darf, ein Budget und eine Person, die sich um ihn kümmert. Ruf einen auf, indem du sein @ in eine Nachricht schreibst, oder schreib ihm eine Direktnachricht ([wer auf eine Nachricht antwortet](/help/who-answers)). Agenten merken sich, was zählt ([Gedächtnis](/help/memory)), halten Aufgaben, Dateien und das Wiki aktuell, arbeiten mit Routinen nach Zeitplan und fragen vor allem Heiklen eine Person ([Freigaben](/help/approvals)).",
+          "Jeder Agent hat eine Rolle, Anweisungen, eine KI, die für ihn denkt, die Apps und Rechner, die er nutzen darf, ein Budget und eine Person, die sich um ihn kümmert. Ruf einen auf, indem du sein @ in eine Nachricht schreibst, oder schreib ihm eine Direktnachricht ([wer auf eine Nachricht antwortet](/help/who-answers)). Agenten merken sich, was zählt ([Gedächtnis](/help/memory)), halten Aufgaben, Dateien und das Wiki aktuell, arbeiten mit Routinen nach Zeitplan und fragen vor allem Heiklen eine Person, wenn der Workspace das so eingestellt hat ([Freigaben](/help/approvals)).",
         ],
       },
       {
@@ -1083,7 +1083,7 @@ export const helpDe: Partial<Record<HelpSlug, HelpDocument>> = {
         id: "agents",
         heading: "Agenten",
         blocks: [
-          "**Agent erstellen** in der Seitenleiste legt einen neuen Agenten an, oder du [holst Agenten aus einer anderen App](/help/import). Jeder Agent hat eine eigene Seite, die sich über seinen Namen öffnet: seine Anweisungen, die KI, mit der er denkt, wer mit ihm sprechen und wer ihn bearbeiten darf, seine Apps, sein Rechner, sein Budget und sein Gedächtnis.",
+          "**Agent erstellen** in der Seitenleiste legt einen neuen Agenten an, oder du [holst Agenten aus einer anderen App](/help/import). Jeder Agent hat eine eigene Seite, die sich über seinen Namen öffnet: seine Anweisungen, die KI, mit der er denkt, wer mit ihm sprechen und wer ihn bearbeiten darf, seine Apps, sein Rechner, sein Budget und sein Gedächtnis. Ein neuer Agent antwortet nur dir, bis du ihn dort freigibst.",
           "Ein Agent nutzt nur, was sein Zugriff erlaubt (**Einstellungen\u00a0›\u00a0Agenten und Zugriff**), und auf [einem Rechner](/help/computers) nur, was die Person an diesem Rechner erlaubt.",
         ],
       },

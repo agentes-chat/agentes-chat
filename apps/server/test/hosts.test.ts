@@ -308,6 +308,8 @@ test("auth-config: unchanged on the main address; on a registered host its look 
   const s = await server(GOOGLE_ENV);
   const main = (await (await browser(s)("/api/app/auth-config")).json()) as Record<string, unknown>;
   expect(main.host).toBeNull();
+  // Off until whoever runs the server turns it on.
+  expect(main.askedMeansApproved).toBe(false);
   expect(main.socialProviders).toEqual({ google: true, github: false, apple: false });
 
   const there = (await (await on(browser(s), HOST)("/api/app/auth-config")).json()) as Record<string, unknown>;
@@ -504,6 +506,7 @@ test("the operator's routes: auth, shapes, refusals, and the cache dropped on a 
     ["chat.northwind.example", "host.own"],
     ["Chat.Northwind.Example.", "host.own"],
     ["files.northwind.example", "host.own"],
+    ["Team.Files.Northwind.Example", "host.own"],
   ] as const) {
     expect({ host, r: await refusal(await call("PUT", `/hosts/${encodeURIComponent(host)}`, { name: "N" })) }).toEqual({
       host,

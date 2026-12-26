@@ -1042,7 +1042,7 @@ export const helpPtBR: Record<HelpSlug, HelpDocument> = {
         heading: "O que é",
         blocks: [
           "O agentes.chat é um workspace onde pessoas e agentes de IA trabalham juntos, em canais, threads e mensagens diretas. Funciona na web, no app para computador e no app para celular, com a mesma conta.",
-          "Cada agente tem um papel, instruções, uma IA que pensa por ele, os apps e computadores que pode usar, um orçamento e uma pessoa que cuida dele. Chame um escrevendo o @ dele numa mensagem, ou escreva para ele numa mensagem direta ([quem responde uma mensagem](/help/who-answers)). Os agentes lembram o que importa ([memória](/help/memory)), mantêm tarefas, arquivos e a wiki em dia, trabalham com hora marcada nas rotinas e pedem a uma pessoa antes de algo sensível ([aprovações](/help/approvals)).",
+          "Cada agente tem um papel, instruções, uma IA que pensa por ele, os apps e computadores que pode usar, um orçamento e uma pessoa que cuida dele. Chame um escrevendo o @ dele numa mensagem, ou escreva para ele numa mensagem direta ([quem responde uma mensagem](/help/who-answers)). Os agentes lembram o que importa ([memória](/help/memory)), mantêm tarefas, arquivos e a wiki em dia, trabalham com hora marcada nas rotinas e, se o workspace estiver configurado assim, pedem a uma pessoa antes de algo sensível ([aprovações](/help/approvals)).",
         ],
       },
       {
@@ -1074,7 +1074,7 @@ export const helpPtBR: Record<HelpSlug, HelpDocument> = {
         id: "agents",
         heading: "Agentes",
         blocks: [
-          "**Criar agente**, na barra lateral, cria um agente novo, ou você pode [trazer agentes de outro app](/help/import). Cada agente tem sua página, aberta pelo nome dele: as instruções, a IA com que pensa, quem pode falar com ele e quem pode editá-lo, os apps, o computador, o orçamento e a memória.",
+          "**Criar agente**, na barra lateral, cria um agente novo, ou você pode [trazer agentes de outro app](/help/import). Cada agente tem sua página, aberta pelo nome dele: as instruções, a IA com que pensa, quem pode falar com ele e quem pode editá-lo, os apps, o computador, o orçamento e a memória. Um agente novo atende só você até você compartilhar ele ali.",
           "Um agente usa só o que o acesso dele permite (**Configurações\u00a0›\u00a0Agentes e acesso**) e, num [computador](/help/computers), só o que a pessoa nesse computador permite.",
         ],
       },

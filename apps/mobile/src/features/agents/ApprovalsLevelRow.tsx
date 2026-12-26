@@ -1,6 +1,7 @@
 import {
   type Agent,
   useAgents,
+  useAskedMeansApproved,
   useChangeWhenAsks,
   useSettings,
   useSetWorkspaceApprovalsLevel,
@@ -10,6 +11,7 @@ import {
   APPROVALS_LEVELS,
   approvalsLevelLine,
   approvalsLevelOf,
+  approvalsLevelText,
   ownApprovalsCount,
 } from "@agenteschat/client/lib/approvals-level";
 import { managesAgent } from "@agenteschat/client/lib/audience";
@@ -27,10 +29,11 @@ import { usePicked } from "../shared/usePicked";
  */
 const useLevelOptions = () => {
   const { t } = useTranslation();
+  const asked = useAskedMeansApproved();
   return APPROVALS_LEVELS.map((value) => ({
     key: value,
     label: t(`approvalsLevel.${value}.title`),
-    sub: t(`approvalsLevel.${value}.text`),
+    sub: approvalsLevelText(t, value, asked),
     subLines: 0,
   }));
 };

@@ -1,5 +1,6 @@
-import { callRemovedIn, RealtimeConnection, realtimeUrl } from "@agenteschat/client";
+import { callRemovedIn, holdMySeat, RealtimeConnection, realtimeUrl, releaseMySeat } from "@agenteschat/client";
 import { heardVolume, type MicTrouble } from "@agenteschat/client/lib/call-audio";
+import { parseCallIdentity } from "@agenteschat/client/lib/call-card";
 import { applyFaceEvent, type CaptionLine, FACE_IDLE, withoutWaitsBefore } from "@agenteschat/client/lib/call-faces";
 import {
   dropShown,
@@ -513,6 +514,7 @@ export async function joinCall(input: {
   };
   noteSound();
   for (const l of listeners) l();
+  releaseMySeat(input.channelId);
   const callId = input.callId;
   otherCallWatch = watchOtherCall((on) => void hold(on));
   removedWatch = realtime.onUserEvent((event) => {
@@ -652,7 +654,7 @@ function watchOffline() {
   });
 }
 
-function onRoomStatus(status: "connected" | "reconnecting" | "lost" | "gone" | "ended") {
+function onRoomStatus(status: "connected" | "reconnecting" | "lost" | "gone" | "ended" | "away") {
   const now = current;
   if (!now) return;
   if (status === "reconnecting" || status === "connected") {
@@ -665,6 +667,9 @@ function onRoomStatus(status: "connected" | "reconnecting" | "lost" | "gone" | "
     void leaveCall("ended");
   } else if (status === "lost") {
     rejoin(now.droppedAt ?? Date.now());
+  } else if (status === "away") {
+    // Past the limit already: it gives up at once, and the person is asked.
+    rejoin(Date.now() - RECONNECT_LIMIT_MS);
   } else if (api) {
     // Core deletes the room when the call ends: asked first, a normal end never shows as a drop. A room gone while the
     // call is live (the media server restarted) is rejoined.
@@ -805,6 +810,12 @@ async function letGo(was: CallSession, reason: CallEnd) {
   removedWatch = undefined;
   otherCallWatch?.();
   otherCallWatch = undefined;
+  // Before it ends here, so nothing on screen reads the seat it had as another device's. Moved, it is one.
+  const { orgId, callId, channelId } = was;
+  const meId = parseCallIdentity(was.me)?.id ?? "";
+  const seat =
+    reason === "moved" ? undefined : holdMySeat({ orgId, callId, channelId, meId, ended: reason === "ended" });
+  if (!endTellsServer(reason)) seat?.();
   set({ status: "ended", end: reason, idle: "awake", droppedAt: null });
   const r = room;
   const calls = api;
@@ -825,16 +836,17 @@ async function letGo(was: CallSession, reason: CallEnd) {
   // Before the server is told: with no network, that may never be answered.
   await endNotice(reason);
   if (calls && endTellsServer(reason)) {
-    // Left before this phone had its seat, it may be my other device's: a leave would take the call from that one.
+    // Left before this phone had its seat, or after it couldn't reconnect, it may be my other device's: a leave would
+    // take the call from that one.
     const seatElsewhere =
-      was.status === "connecting" &&
-      !attempt?.seated &&
+      (was.status === "lost" || (was.status === "connecting" && !attempt?.seated)) &&
       (await calls.get(was.orgId, was.callId).then(
         (call) => seatHeld(call, was.me),
         () => false,
       ));
     if (!seatElsewhere) await calls.leave(was.orgId, was.callId).catch(() => undefined);
   }
+  seat?.();
 }
 
 onCallHangUp((callId) => {

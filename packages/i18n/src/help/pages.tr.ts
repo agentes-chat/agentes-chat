@@ -1050,7 +1050,7 @@ export const helpTr: Partial<Record<HelpSlug, HelpDocument>> = {
         heading: "Nedir",
         blocks: [
           "agentes.chat, insanların ve yapay zekâ ajanlarının kanallarda, konu başlıklarında ve doğrudan mesajlarda birlikte çalıştığı bir çalışma alanıdır. Web'de, masaüstü uygulamasında ve telefon uygulamasında aynı hesapla çalışır.",
-          "Her ajanın bir rolü, talimatları, onun yerine düşünen bir yapay zekâsı, kullanabileceği uygulamalar ve bilgisayarlar, bir bütçesi ve ona bakan bir kişi vardır. Bir ajanı mesajda @'sini yazarak çağırın ya da ona doğrudan mesaj yazın ([bir mesajı kim yanıtlar](/help/who-answers)). Ajanlar önemli olanı hatırlar ([hafıza](/help/memory)), görevleri, dosyaları ve wiki'yi güncel tutar, rutinlerle belirli saatlerde çalışır ve hassas bir işten önce bir kişiye sorar ([onaylar](/help/approvals)).",
+          "Her ajanın bir rolü, talimatları, onun yerine düşünen bir yapay zekâsı, kullanabileceği uygulamalar ve bilgisayarlar, bir bütçesi ve ona bakan bir kişi vardır. Bir ajanı mesajda @'sini yazarak çağırın ya da ona doğrudan mesaj yazın ([bir mesajı kim yanıtlar](/help/who-answers)). Ajanlar önemli olanı hatırlar ([hafıza](/help/memory)), görevleri, dosyaları ve wiki'yi güncel tutar, rutinlerle belirli saatlerde çalışır ve çalışma alanı öyle ayarlandıysa hassas bir işten önce bir kişiye sorar ([onaylar](/help/approvals)).",
         ],
       },
       {
@@ -1082,7 +1082,7 @@ export const helpTr: Partial<Record<HelpSlug, HelpDocument>> = {
         id: "agents",
         heading: "Ajanlar",
         blocks: [
-          "Kenar çubuğundaki **Ajan oluştur** yeni bir ajan oluşturur. Ya da [başka bir uygulamadan ajan getirebilirsiniz](/help/import). Her ajanın adından açılan kendi sayfası vardır: talimatları, düşündüğü yapay zekâ, onunla kimin konuşabileceği ve kimin düzenleyebileceği, uygulamaları, bilgisayarı, bütçesi ve hafızası.",
+          "Kenar çubuğundaki **Ajan oluştur** yeni bir ajan oluşturur. Ya da [başka bir uygulamadan ajan getirebilirsiniz](/help/import). Her ajanın adından açılan kendi sayfası vardır: talimatları, düşündüğü yapay zekâ, onunla kimin konuşabileceği ve kimin düzenleyebileceği, uygulamaları, bilgisayarı, bütçesi ve hafızası. Yeni bir ajan, siz onu oradan paylaşana kadar yalnızca size yanıt verir.",
           "Bir ajan yalnızca erişiminin izin verdiğini kullanır (**Ayarlar\u00a0›\u00a0Ajanlar ve erişim**). [Bir bilgisayarda](/help/computers) ise yalnızca o bilgisayardaki kişinin izin verdiğini kullanır.",
         ],
       },

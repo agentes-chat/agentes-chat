@@ -1,15 +1,21 @@
 import type { TFunction } from "i18next";
 import { ApiError } from "../api/http";
 import type {
+  Agent,
   AgentEmailConversation,
   AgentEmailFilter,
   AgentEmailHealth,
   AgentEmailItem,
+  AgentEmailPage,
+  AgentEmailQuestion,
+  AgentEmailSettings,
   AgentEmailThread,
   AgentEmailWriters,
   EmailDomain,
   EmailDomainRecord,
 } from "../api/types";
+import { hasAgentOwner } from "./agent-owner";
+import { audienceNames, audienceNotice, modeOf } from "./audience";
 import { errorCode } from "./errors";
 import { formatShare, formatWeekdayTime } from "./format";
 import { agentGrammar } from "./grammar";
@@ -101,6 +107,7 @@ const UNANSWERED = {
   archived: "archived",
   workspace_paused: "workspace",
   audience: "audience",
+  plan: "plan",
   limit: "limit",
   sending_paused: "sending",
   undeliverable: "undeliverable",
@@ -234,6 +241,36 @@ export function emailLine(
   return { sign: sentBy === "itself" ? "reply" : "approve", text };
 }
 
+/** What waits for the person in an agent's email: a request of its to decide, or a question of its to answer. */
+export type EmailAsk = { approvalId: string } | { question: AgentEmailQuestion };
+
+/** The one of a conversation or of the inbox that has waited longest. An older server knows no questions. */
+export const emailAsk = (
+  from: { approvalId?: string; question?: AgentEmailQuestion } | null | undefined,
+): EmailAsk | null =>
+  from?.question ? { question: from.question } : from?.approvalId ? { approvalId: from.approvalId } : null;
+
+/** What the line over the inbox says and opens; `subject`: the only email's, as the screen shows a stranger's words. */
+export function asksLine(
+  t: TFunction,
+  { waits, asks }: Pick<AgentEmailPage, "waits" | "asks">,
+  agent: string,
+  shown: (subject: string) => string,
+): { ask: EmailAsk; text: string } | null {
+  const from = waits ?? asks;
+  const ask = emailAsk(from);
+  if (!from || !ask) return null;
+  const g = agentGrammar(agent);
+  if (from.count > 1)
+    return { ask, text: t(waits?.questions ? "agentEmail.asksAny" : "agentEmail.asks", { ...g, count: from.count }) };
+  const said = { ...g, subject: shown(from.subject) };
+  return { ask, text: t("question" in ask ? "agentEmail.asksAnswer" : "agentEmail.asksOne", said) };
+}
+
+/** The same in the conversation it is about. */
+export const waitsLine = (t: TFunction, ask: EmailAsk, agent: string) =>
+  t("question" in ask ? "agentEmail.waitsAnswer" : "agentEmail.waits", agentGrammar(agent));
+
 /**
  * The one mark a conversation has in the list, with what it says to a screen reader. In Sent one that didn't arrive
  * comes first, in the words the conversation has for it: nothing else says it, while a request that waits for the
@@ -276,6 +313,35 @@ export function emailHealthNotice(
       limit: formatShare(locale, health.limit),
     }),
   };
+}
+
+/** More names than these say "some people": who they are is one press away. */
+const ANSWERS_NAMED = 3;
+
+/**
+ * Whom an agent that doesn't answer everyone answers by email, for its page and its settings; empty for one that does.
+ * What somebody outside can expect comes after it where they may write and only its audience stands in the way: not with
+ * a plan that answers none of them, paused work, a server that doesn't say (`notice`), or nobody to answer at all.
+ */
+export function emailAudienceLine(
+  t: TFunction,
+  agent: Agent,
+  { writers, notice }: Partial<Pick<AgentEmailSettings, "writers" | "notice">>,
+  nameOf: (userId: string) => string | undefined,
+  roleName: (roleId: string) => string | undefined,
+): string {
+  const mode = modeOf(agent);
+  if (mode === "everyone") return "";
+  const g = agentGrammar(agent.name);
+  const picked = agent.audience && [...agent.audience.userIds, ...(agent.audience.roleIds ?? [])];
+  if (!hasAgentOwner(agent) && (mode === "owner" || picked?.length === 0)) return t("audience.notice.nobody", g);
+  const known = audienceNames(agent, nameOf, roleName).length;
+  // With none known, the names may still be on their way.
+  const some = known === 0 || known > ANSWERS_NAMED;
+  const a = some ? t("audience.notice.some", g) : audienceNotice(t, agent, nameOf, roleName);
+  // Null: the agent was open when it was read, and has been narrowed since.
+  const only = notice === "audience" || notice === null;
+  return only && writers !== "team" ? t("common.joinSentences", { a, b: t("agentEmail.notice.wroteFirst", g) }) : a;
 }
 
 /** How much of an email's start its row in the list says: a hint of it, however wide the list. */

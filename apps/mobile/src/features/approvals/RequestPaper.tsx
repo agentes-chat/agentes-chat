@@ -1,7 +1,12 @@
 import type { Approval, ApprovalEmail } from "@agenteschat/client";
 import { approvalWords } from "@agenteschat/client/lib/approval-origin";
 import { approvalChange } from "@agenteschat/client/lib/approval-review";
-import { approvalLetter, approvalLetterTo, ownRequestWords } from "@agenteschat/client/lib/approval-words";
+import {
+  approvalLetter,
+  approvalLetterTo,
+  approvalPostFiles,
+  ownRequestWords,
+} from "@agenteschat/client/lib/approval-words";
 import { textParts } from "@agenteschat/client/lib/text";
 import { useTranslation } from "react-i18next";
 import { StyleSheet, View } from "react-native";
@@ -13,8 +18,9 @@ import { useConnectorNamer } from "./parts";
 
 /**
  * What a request is about to write, on a paper of its own in its tray (ADR 0273, ADR 0339): an email as it goes, a
- * message a connector sends, a description or a comment as the app draws one, or what an agent says it will do in its
- * own request. Nothing for an action that writes no text: its values are in the details.
+ * message a connector sends, a description or a comment as the app draws one, a post with the names of the files it
+ * makes public over its text, or what an agent says it will do in its own request. Nothing for an action that writes no
+ * text: its values are in the details.
  *
  * One to read first (`Approval.readFirst`) is never cut, and is plain text to its last value: what is approved is what
  * was read.
@@ -52,17 +58,21 @@ export function RequestPaper({ approval: a }: { approval: Approval }) {
     );
   }
   const change = approvalChange(a);
-  if (change) {
+  const files = approvalPostFiles(a);
+  if (change || files) {
     return (
       <Excerpt
         head={
-          <Text variant="footnote" tone="muted">
-            {t(`approval.change.${change.kind}`)}
-          </Text>
+          <>
+            {change && files ? <Addresses label={t("issues.files.title")} who={[files]} /> : null}
+            <Text variant="footnote" tone="muted">
+              {change ? t(`approval.change.${change.kind}`) : t("issues.files.title")}
+            </Text>
+          </>
         }
         more={whole}
       >
-        <MessageText body={change.text} card selectable={false} />
+        {change ? <MessageText body={change.text} card selectable={false} /> : <PlainWords text={files} />}
       </Excerpt>
     );
   }
@@ -104,7 +114,7 @@ export function PlainWords({ text }: { text: string }) {
 /** Every value a request to read first runs with, whole, each under its label. */
 function WholeValues({ approval: a }: { approval: Approval }) {
   const { t } = useTranslation();
-  const values = approvalTable(a, Number.POSITIVE_INFINITY, useConnectorNamer(a), true);
+  const values = approvalTable(a, Number.POSITIVE_INFINITY, useConnectorNamer(a), true, t("issues.files.title"));
   if (values.length === 0) return null;
   return (
     <Excerpt>
@@ -148,7 +158,7 @@ function EmailHead({ email }: { email: ApprovalEmail }) {
   );
 }
 
-/** The labels' column, so the addresses start one under the other: "Para" and its like in most languages. */
+/** The labels' column, so what they name starts one under the other: "Para" and its like in most languages. */
 const LABEL = 36;
 
 function Addresses({ label, who, note }: { label: string; who: readonly string[]; note?: string | null }) {

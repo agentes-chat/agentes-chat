@@ -126,9 +126,8 @@ export function SetupStepScreen({
   // The right hand's first run has its own screens for apps, and in a personal workspace (ADR 0159) for what the person
   // wants help with (ADR 0155 §6); a new agent's checklist, the other four.
   const firstRunScreen = known === "apps" || (known === "about" && isPersonal(org));
-  // Who talks to an agent also opens from its page, long after its checklist.
-  const inChecklist = Boolean(agent?.setup) || known === "who";
-  if (!agent || !inChecklist || !known || (firstRun ? !firstRunScreen : known === "about")) {
+  // An agent from before the checklist has none, and who talks to it is set here all the same.
+  if (!agent || (!agent.setup && known !== "who") || !known || (firstRun ? !firstRunScreen : known === "about")) {
     return (
       <SettingsPage title={t("agentSetup.title")}>
         {agent ? <EmptyState icon="agent" title={t("mobile.agentEdit.missing")} /> : <AgentMissing />}

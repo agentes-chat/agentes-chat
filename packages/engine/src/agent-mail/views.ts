@@ -13,11 +13,9 @@ import {
   sql,
 } from "@agenteschat/db";
 import { type Agent, getAgent } from "../agents";
-import { replyAllowsSql } from "../ai-accounts/reply";
 import { listApprovals } from "../approvals";
 import { ACCESS_COLUMNS, editsAgent, hidesAgentPage, listsAgentTo } from "../audience";
 import { recordAudit } from "../audit";
-import { isComputerBrain } from "../brains/types";
 import { decodeCursor, encodeCursor } from "../cursor";
 import { ForbiddenError, NotFoundError, ValidationError } from "../errors";
 import { publishAgentsChanged } from "../events";
@@ -27,7 +25,7 @@ import { normalizeAddressRule, oneLine } from "../mail/text";
 import { escapeLike } from "../notifications";
 import { micros, olderThan, UuidCursor } from "../operator-paging";
 import { agentEmailSuffix, type Membership, newAgentsDomain, requirePermission } from "../organizations";
-import { isRightHand, rightHandPlanRefusal, thinkingAgent } from "../right-hand";
+import { enqueue, enqueueBatch } from "../outbox";
 import { standingRefusal } from "../standing";
 import {
   type AgentAddress,
@@ -41,7 +39,8 @@ import {
   setAddressWriters,
 } from "./addresses";
 import { isGoneThread } from "./domains";
-import { type EmailHealth, emailHealth } from "./limits";
+import { type EmailHealth, emailHealth, unansweredJob } from "./limits";
+import { planRefuses } from "./plan";
 
 /**
  * What people see and set of the agents' own email (ADR 0333), one check for every way in: the app's routes, `/mcp`
@@ -56,6 +55,7 @@ const {
   agentMailItems,
   agentMailReads,
   agentMailThreads,
+  agentQuestions,
   agentRunSteps,
   agents,
   approvals,
@@ -97,17 +97,20 @@ function requireAgentMail(orgId: string) {
   return mail;
 }
 
+/** Whether a member reads an agent's email, and sets it. */
+export const readsEmail = (agent: Agent, userId: string, membership: Membership | null) =>
+  !hidesAgentPage(agent, userId, membership) && editsAgent(agent, userId, membership);
+
 /** An agent whose email this person reads and sets: 404 for one they don't see, 403 for one they may not edit. */
 export async function emailAgent(db: Database, actorId: string, orgId: string, agentId: string): Promise<Agent> {
   const membership = await requirePermission(db, actorId, orgId, "read");
   requireAgentMail(orgId);
   const agent = await getAgent(db, orgId, agentId);
+  if (agent && readsEmail(agent, actorId, membership)) return agent;
   if (!agent || hidesAgentPage(agent, actorId, membership)) throw new NotFoundError("Agent not found");
-  if (!editsAgent(agent, actorId, membership))
-    throw new ForbiddenError(`Only who edits ${agent.name} reads and sets its email`, "agent_mail.not_allowed", {
-      agentName: agent.name,
-    });
-  return agent;
+  throw new ForbiddenError(`Only who edits ${agent.name} reads and sets its email`, "agent_mail.not_allowed", {
+    agentName: agent.name,
+  });
 }
 
 /** The workspace's agents' addresses (or one agent's), in one query; empty where agents have no email. */
@@ -141,8 +144,11 @@ export async function agentEmailHealth(db: Executor, orgId: string): Promise<Age
 
 // ── Its email ────────────────────────────────────────────────────────────────
 
-/** Why the agent answers nobody outside now, whatever its settings say. */
-export type AgentEmailNotice = "plan" | "workspace_paused";
+/**
+ * Why the agent doesn't answer everybody outside who may write to it, the one that stops the most: work is paused, its
+ * AI plan answers only some people, or its `audience` is only some people.
+ */
+export type AgentEmailNotice = "plan" | "workspace_paused" | "audience";
 
 export interface AgentEmailThread {
   id: string;
@@ -158,14 +164,14 @@ export interface AgentEmailThread {
   unread: boolean;
   files: number;
   /**
-   * `waiting`: something in it waits for a person's approval. `held`: an email in it was set aside unread. `failed`:
+   * `waiting`: something in it waits for a person's approval or answer. `held`: an email in it was set aside unread. `failed`:
    * the last email the agent sent did not arrive. `not_answered`: the last one that came in got no answer. In `sent`,
    * `failed` comes before the others: what waits or is held is said in another folder, and that is said in no other.
    */
   state: "waiting" | "held" | "not_answered" | "failed" | null;
   /** Why it is `held`, `not_answered` or `failed`, as a code. */
   reason: string | null;
-  /** On one that is `waiting`: this person may decide what waits in it. */
+  /** On one that is `waiting`: this person may decide or answer what waits in it. */
   mine?: boolean;
 }
 
@@ -197,8 +203,9 @@ export interface AgentEmailItem {
 /** One conversation opened: what its line says of its state, and its emails. */
 export interface AgentEmailConversation
   extends Pick<AgentEmailThread, "id" | "subject" | "state" | "reason" | "mine" | "unread"> {
-  /** Only on one that is `mine`: the request that has waited longest. */
+  /** Only on one that is `mine`: what has waited longest, a request or a question of the agent's. */
   approvalId?: string;
+  question?: QuestionAt;
   /** How far these emails go: read up to here, one that comes later stays unread. */
   asOf: string;
   items: AgentEmailItem[];
@@ -206,12 +213,25 @@ export interface AgentEmailConversation
   more: boolean;
 }
 
+/** Where a question of the agent's waits: its card in the person's own conversation with the agent. */
+interface QuestionAt {
+  id: string;
+  channelId: string;
+  messageId: string;
+}
+type WaitsOn = { approvalId: string; question?: undefined } | { question: QuestionAt; approvalId?: undefined };
+
 export interface AgentEmailPage {
   threads: AgentEmailThread[];
   /** Conversations, whatever the filter. `unread`: in the inbox, by this person. `all`: in any folder. */
   counts: { waiting: number; held: number; unread: number; all: number };
   /** What this person may decide: in how many conversations, and of the request that has waited longest, its subject too. */
   asks: { count: number; approvalId: string; subject: string } | null;
+  /**
+   * The same with what this person may answer: `asks` alone is read by apps from before there were questions. One of
+   * `approvalId` and `question`, whichever has waited longest; `questions`: some of them are.
+   */
+  waits: ({ count: number; questions: boolean; subject: string } & WaitsOn) | null;
   /** How far this answer goes: read up to here, an email that comes later stays unread. */
   asOf: string;
   nextCursor: string | null;
@@ -219,24 +239,11 @@ export interface AgentEmailPage {
   health: AgentEmailHealth;
 }
 
-async function noticeOf(db: Database, agent: Agent): Promise<AgentEmailNotice | null> {
+export async function emailNoticeOf(db: Executor, agent: Agent): Promise<AgentEmailNotice | null> {
   if (await standingRefusal(db, agent.orgId, agent.id)) return "workspace_paused";
-  // Asked for an integration app's id, which is nobody's: only a plan that answers everyone answers a stranger.
-  const [row] = await db
-    .select({ answers: replyAllowsSql("agents", sql`'app:'`), writers: agentAddresses.writers })
-    .from(agents)
-    .leftJoin(agentAddresses, and(eq(agentAddresses.agentId, agents.id), agentAddresses.isCurrent))
-    .where(and(eq(agents.orgId, agent.orgId), eq(agents.id, agent.id)));
-  if (!row || row.writers === "team") return null;
-  return row.answers && !(await rightHandRefusesNobody(db, agent)) ? null : "plan";
-}
-
-/** Whether the right hand's plan refuses a run no person is behind, as a stranger's email starts one. */
-async function rightHandRefusesNobody(db: Database, agent: Agent): Promise<boolean> {
-  if (!isRightHand(agent)) return false;
-  const thinks = await thinkingAgent(db, agent, null);
-  if (!isComputerBrain(thinks.brain) || !(thinks.brainAccountId || thinks.machineId)) return false;
-  return (await rightHandPlanRefusal(thinks, null, null)) !== null;
+  if ((await currentOf(db, agent.orgId, agent.id))?.writers === "team") return null;
+  if (await planRefuses(db, agent, null, false)) return "plan";
+  return agent.audienceMode === "everyone" ? null : "audience";
 }
 
 type ThreadRow = {
@@ -274,43 +281,65 @@ function threadState(r: ThreadRow, waiting: boolean, sent: boolean): Pick<AgentE
   return r.in_unanswered ? { state: "not_answered", reason: r.in_unanswered } : { state: null, reason: null };
 }
 
-/** One of the agent's requests that waits for a person, and the conversation whose email it came from. */
-interface MailAsk {
-  approvalId: string;
-  threadId: string;
-}
+/** One of the agent's requests or questions that waits for a person, and the conversation whose email it came from. */
+type MailAsk = { threadId: string; at: Date } & (
+  | { approvalId: string; question?: undefined }
+  | { question: QuestionAt & { forUserId: string | null }; approvalId?: undefined }
+);
 
 /** Every one there is, the one that has waited longest first. What an email in Spam led to isn't asked for here. */
 async function mailAsks(db: Database, { id: agentId, orgId }: Agent): Promise<MailAsk[]> {
   const w = agentMailItems;
-  const rows = await db
-    .selectDistinct({ approvalId: approvals.id, threadId: w.threadId, at: approvals.createdAt })
-    .from(approvals)
-    .innerJoin(w, eq(w.runId, approvals.runId))
-    .where(
-      and(
-        eq(approvals.orgId, orgId),
-        eq(approvals.agentId, agentId),
-        eq(approvals.status, "pending"),
-        eq(w.agentId, agentId),
-        eq(w.direction, "in"),
-        ne(w.state, "held"),
-      ),
-    )
-    .orderBy(approvals.createdAt, approvals.id);
-  return rows.flatMap(({ approvalId, threadId }) => (threadId ? [{ approvalId, threadId }] : []));
+  const cameIn = and(eq(w.agentId, agentId), eq(w.direction, "in"), ne(w.state, "held"));
+  const q = agentQuestions;
+  const [requests, questions] = await Promise.all([
+    db
+      .selectDistinct({ approvalId: approvals.id, threadId: w.threadId, at: approvals.createdAt })
+      .from(approvals)
+      .innerJoin(w, eq(w.runId, approvals.runId))
+      .where(and(eq(approvals.orgId, orgId), eq(approvals.agentId, agentId), eq(approvals.status, "pending"), cameIn))
+      .orderBy(approvals.createdAt, approvals.id),
+    db
+      .selectDistinct({
+        id: q.id,
+        channelId: q.channelId,
+        messageId: q.messageId,
+        forUserId: q.requestedForUserId,
+        threadId: w.threadId,
+        at: q.createdAt,
+      })
+      .from(q)
+      .innerJoin(w, eq(w.runId, q.runId))
+      .where(and(eq(q.orgId, orgId), eq(q.agentId, agentId), eq(q.status, "open"), cameIn))
+      .orderBy(q.createdAt, q.id),
+  ]);
+  return [
+    ...requests.flatMap(({ threadId, ...ask }) => (threadId ? [{ ...ask, threadId }] : [])),
+    ...questions.flatMap(({ threadId, at, messageId, ...asked }) =>
+      threadId && messageId ? [{ threadId, at, question: { ...asked, messageId } }] : [],
+    ),
+  ].sort((a, b) => a.at.getTime() - b.at.getTime());
 }
 
-/** Of these, the ones this person may decide. */
+/** What a page says of where something waits: never whom a question is for. */
+const waitsOn = (ask: MailAsk): WaitsOn => {
+  if (!ask.question) return { approvalId: ask.approvalId };
+  const { id, channelId, messageId } = ask.question;
+  return { question: { id, channelId, messageId } };
+};
+
+/** Of these, the ones this person may decide, and the questions that are theirs to answer. */
 async function decidable(db: Database, actorId: string, agent: Agent, asks: MailAsk[]): Promise<MailAsk[]> {
   if (asks.length === 0) return [];
-  const theirs = await listApprovals(db, actorId, agent.orgId, { agentId: agent.id, status: "pending", limit: 500 });
+  const theirs = asks.some((ask) => ask.approvalId)
+    ? await listApprovals(db, actorId, agent.orgId, { agentId: agent.id, status: "pending", limit: 500 })
+    : [];
   const may = new Set(theirs.filter((a) => a.canDecide).map((a) => a.id));
-  return asks.filter((ask) => may.has(ask.approvalId));
+  return asks.filter((ask) => (ask.question ? ask.question.forUserId === actorId : may.has(ask.approvalId)));
 }
 
 /** An email stored at `storedAt` is new to a person who read its conversation up to `readAt`: null, never. */
-const isNewTo = (actorId: string, orgId: string, storedAt = sql`i.stored_at`, readAt = sql`r.read_at`) =>
+export const isNewTo = (actorId: string, orgId: string, storedAt = sql`i.stored_at`, readAt = sql`r.read_at`) =>
   sql<boolean>`coalesce(${storedAt} > coalesce(${readAt}, (select m.created_at from ${organizationMembers} m
     where m.org_id = ${orgId} and m.user_id = ${actorId})), false)`;
 
@@ -487,8 +516,8 @@ export async function listAgentEmail(
   const mine = decidable(db, actorId, agent, asks);
   const [page, asked, notice, health] = await Promise.all([
     emailThreads(db, actorId, agent, { folder, matched, more, limit, asks, mine }),
-    mine.then((theirs) => askOf(db, theirs)),
-    noticeOf(db, agent),
+    mine.then((theirs) => asksOf(db, theirs)),
+    emailNoticeOf(db, agent),
     agentEmailHealth(db, orgId),
   ]);
   const { asOf, ...counts } = rowsOf<{ all: number; held: number; unread: number; asOf: string | null }>(
@@ -497,25 +526,30 @@ export async function listAgentEmail(
   return {
     ...page,
     counts: { ...counts, waiting: new Set(asks.map((ask) => ask.threadId)).size },
-    asks: asked,
+    ...asked,
     asOf: asOf ?? NOTHING_NEW,
     notice,
     health,
   };
 }
 
-/** What waits for one person's decision, as the list says it over its inbox. */
-async function askOf(db: Database, asks: MailAsk[]): Promise<AgentEmailPage["asks"]> {
-  const [first] = asks;
-  if (!first) return null;
-  const [thread] = await db
-    .select({ subject: agentMailThreads.subject })
+/** What waits for one person's decision or answer, as the list says it over its inbox. */
+async function asksOf(db: Database, waits: MailAsk[]): Promise<Pick<AgentEmailPage, "asks" | "waits">> {
+  const requests = waits.filter((ask) => ask.approvalId !== undefined);
+  const [first] = waits;
+  const [request] = requests;
+  if (!first) return { asks: null, waits: null };
+  const threads = await db
+    .select({ id: agentMailThreads.id, subject: agentMailThreads.subject })
     .from(agentMailThreads)
-    .where(eq(agentMailThreads.id, first.threadId));
-  return {
+    .where(inArray(agentMailThreads.id, [first.threadId, ...(request ? [request.threadId] : [])]));
+  const said = (asks: MailAsk[], of: MailAsk) => ({
     count: new Set(asks.map((ask) => ask.threadId)).size,
-    approvalId: first.approvalId,
-    subject: oneLine(thread?.subject ?? ""),
+    subject: oneLine(threads.find((thread) => thread.id === of.threadId)?.subject ?? ""),
+  });
+  return {
+    asks: request ? { ...said(requests, request), approvalId: request.approvalId } : null,
+    waits: { ...said(waits, first), questions: requests.length < waits.length, ...waitsOn(first) },
   };
 }
 
@@ -564,7 +598,7 @@ export async function readAgentEmailThread(
     state: thread.state,
     reason: thread.reason,
     ...(thread.mine !== undefined && { mine: thread.mine }),
-    ...(theirs[0] && { approvalId: theirs[0].approvalId }),
+    ...(theirs[0] && waitsOn(theirs[0])),
     more: rows.length > THREAD_ITEMS,
     items: rows
       .slice(0, THREAD_ITEMS)
@@ -622,6 +656,8 @@ export interface AgentEmailSettings {
   writers: AgentEmailWriters;
   writerRules: string[];
   health: AgentEmailHealth;
+  /** As its page says it: what its settings may promise of an answer to somebody outside follows from it. */
+  notice: AgentEmailNotice | null;
 }
 
 export interface AgentEmailInput {
@@ -631,13 +667,17 @@ export interface AgentEmailInput {
 }
 
 /** `coming`: an agent with no address yet gets one when the sweep reaches it. */
-const settingsOf = (row: AgentAddress | null, coming: boolean, health: AgentEmailHealth): AgentEmailSettings => ({
+const settingsOf = (
+  row: AgentAddress | null,
+  coming: boolean,
+  said: Pick<AgentEmailSettings, "health" | "notice">,
+): AgentEmailSettings => ({
   address: row?.address ?? null,
   enabled: row?.enabled ?? coming,
   state: stateOf(row ?? { enabled: coming, state: "creating" }),
   writers: row?.writers ?? "anyone",
   writerRules: row?.writerRules ?? [],
-  health,
+  ...said,
 });
 
 const workspaceSettings = async (db: Executor, orgId: string) => {
@@ -662,10 +702,11 @@ const currentOf = async (db: Executor, orgId: string, agentId: string) =>
       .where(and(eq(agentAddresses.orgId, orgId), eq(agentAddresses.agentId, agentId), agentAddresses.isCurrent))
   )[0] ?? null;
 
-const readSettings = async (db: Executor, orgId: string, agentId: string) => {
-  const row = await currentOf(db, orgId, agentId);
+const readSettings = async (db: Executor, agent: Agent) => {
+  const { orgId } = agent;
+  const row = await currentOf(db, orgId, agent.id);
   const coming = row ? row.enabled : (await workspaceSettings(db, orgId)).coming;
-  return settingsOf(row, coming, await agentEmailHealth(db, orgId));
+  return settingsOf(row, coming, { health: await agentEmailHealth(db, orgId), notice: await emailNoticeOf(db, agent) });
 };
 
 export async function getAgentEmail(
@@ -674,8 +715,7 @@ export async function getAgentEmail(
   orgId: string,
   agentId: string,
 ): Promise<AgentEmailSettings> {
-  await emailAgent(db, actorId, orgId, agentId);
-  return readSettings(db, orgId, agentId);
+  return readSettings(db, await emailAgent(db, actorId, orgId, agentId));
 }
 
 /** Each entry as it is stored; 422 `agent_mail.rule` on one that is neither an address nor a domain. */
@@ -739,13 +779,12 @@ export async function updateAgentEmail(
   input: AgentEmailInput,
   pubsub?: PubSub,
 ): Promise<AgentEmailSettings> {
-  await emailAgent(db, actorId, orgId, agentId);
-  if (Object.values(input).every((v) => v === undefined)) return readSettings(db, orgId, agentId);
+  const agent = await emailAgent(db, actorId, orgId, agentId);
+  if (Object.values(input).every((v) => v === undefined)) return readSettings(db, agent);
   const writers = {
     ...(input.writers !== undefined ? { writers: input.writers } : {}),
     ...(input.writerRules !== undefined ? { writerRules: writerRulesOf(input.writerRules) } : {}),
   };
-  const agent = { id: agentId, orgId };
   const saved = await db.transaction(async (raw) => {
     const tx = raw as unknown as Database;
     if (input.enabled !== undefined) await setAddressEnabled(tx, agent, input.enabled);
@@ -761,7 +800,8 @@ export async function updateAgentEmail(
       target: { type: "agent", id: agentId },
       details: { ...(input.enabled !== undefined ? { enabled: input.enabled } : {}), ...writers },
     });
-    return readSettings(tx, orgId, agentId);
+    if (input.enabled === false) await enqueue(tx, unansweredJob({ orgId, agentId }));
+    return readSettings(tx, agent);
   });
   if (input.enabled !== undefined) await publishAgentsChanged(pubsub, orgId);
   return saved;
@@ -875,6 +915,11 @@ export async function updateWorkspaceEmail(
       const done = await switchEmails(tx, orgId, enabled, which);
       // One with no address yet read as on only while one was coming.
       moved = before.coming === enabled ? done.moved : [...done.moved, ...done.given];
+      if (!enabled)
+        await enqueueBatch(
+          tx,
+          moved.map((agentId) => unansweredJob({ orgId, agentId })),
+        );
     }
     await recordAudit(tx, {
       orgId,

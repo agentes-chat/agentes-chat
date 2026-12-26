@@ -19,6 +19,7 @@ import {
   schema,
   sql,
 } from "@agenteschat/db";
+import { closeScheduled } from "./agent-actions";
 import { senderOf } from "./agent-mail/ingest";
 import { PLAN_ANSWER_TOOL } from "./ai-accounts/reply";
 import { type ActiveCover, activeCoversFrom, activeCoversTo } from "./approval-covers";
@@ -72,7 +73,8 @@ import { enqueue } from "./outbox";
 import { quietEnd, withMootRequest } from "./parked-asks";
 import { maySql, type RolePermission } from "./permissions";
 import { keysOfCall, RUN_CODE_TOOL, routineOwnsActions } from "./routine-keys";
-import { accountInUse } from "./standing";
+import { ACTIVE_RUN_STATUSES } from "./run-inbox";
+import { accountInUse, pauseRefusal } from "./standing";
 import { fileConversationReaderSql, taskReaderSql } from "./task-access";
 import { shownInput } from "./tool-detail";
 import { AHEAD_GRACE_MS, type Approval, isSensitive, readsSqlOnly, routineCall, unaskedAtNever } from "./tools/gateway";
@@ -179,6 +181,8 @@ export interface ApprovalView {
    * (`alwaysOffOf`, ADR 0273 addendum of 2026-12-16). Null: offered to you, or not yours to decide.
    */
   approveAlwaysOff: ApproveAlwaysOff | null;
+  /** Approved and not run yet, because an admin paused every agent: it runs once they go on. */
+  agentsPaused?: true;
   /** Approved ahead: when the routine's run does it by itself (`routineId`); null: it runs once approved. */
   runAt: string | null;
   routineId: string | null;
@@ -596,7 +600,9 @@ export async function openApprovalCard(
       ),
     )
     .orderBy(asc(approvals.createdAt))
-    .limit(1);
+    .limit(1)
+    // Held: a request that joins a card deleted meanwhile would wait where nobody sees it.
+    .for("share", { of: messages });
   return open?.messageId ?? null;
 }
 
@@ -663,10 +669,13 @@ async function viewsOf(
   trail = false,
   viewer?: string,
 ) {
-  const [contexts, cardThreads, routine] = await Promise.all([
+  const toRun = (r: Approval) => r.status === "approved" && !r.executedAt && !r.result;
+  const waiting = rows.filter(toRun);
+  const [contexts, cardThreads, routine, paused] = await Promise.all([
     approvalContexts(db, rows, trail).catch(() => new Map<string, ApprovalContext>()),
     approvalCardThreads(db, rows).catch(() => new Map<string, string | null>()),
     routineIds(db, rows).catch(() => new Set<string>()),
+    heldByPause(db, waiting).catch(() => new Set<string>()),
   ]);
   return rows.map((r) => {
     const {
@@ -686,8 +695,32 @@ async function viewsOf(
       context.connectorAccount = own.account;
       if (view.title.startsWith(`${own.stored}: `)) view.title = own.label + view.title.slice(own.stored.length);
     }
-    return { ...view, threadId, ...context, ...(trail ? { trail: steps } : {}) };
+    return {
+      ...view,
+      threadId,
+      ...context,
+      ...(r.runId && paused.has(r.runId) && toRun(r) ? { agentsPaused: true as const } : {}),
+      ...(trail ? { trail: steps } : {}),
+    };
   });
+}
+
+/** The runs among those of `rows` that an admin's pause of all agents holds. One that ended does nothing after it. */
+async function heldByPause(db: Database, rows: Approval[]): Promise<Set<string>> {
+  const runIds = [...new Set(rows.flatMap((r) => r.runId ?? []))];
+  const orgId = rows[0]?.orgId;
+  if (!orgId || runIds.length === 0 || !(await pauseRefusal(db, orgId))) return new Set();
+  const live = await db
+    .select({ id: agentRuns.id })
+    .from(agentRuns)
+    .where(
+      and(
+        eq(agentRuns.orgId, orgId),
+        inArray(agentRuns.id, runIds),
+        inArray(agentRuns.status, [...ACTIVE_RUN_STATUSES]),
+      ),
+    );
+  return new Set(live.map((r) => r.id));
 }
 
 /** Top-level scalar inputs of an approved action ("pullNumber", "owner", "repo", "environment"…), short. */
@@ -2132,19 +2165,21 @@ async function settleAheadRoutine(tx: Executor, row: Pick<Approval, "orgId" | "r
 
 /**
  * Withdraws the actions approved ahead `where` picks that may still run (waiting for a person, or approved and not
- * run): they never run, a run still waiting on one hears it was canceled, and their cards update. `settle`: their
- * one-offs stop too (`settleAheadRoutine`).
+ * run): they never run, a run still waiting on one hears it was canceled, and their cards and lines in the chat update.
+ * `settle`: their one-offs stop too (`settleAheadRoutine`). `replacedBy`: the request that stands in their place, so
+ * this is nobody's no.
  */
-async function withdrawAhead(
+export async function withdrawAhead(
   deps: { db: Database; pubsub: PubSub },
   where: SQL | undefined,
   actorId: string | null,
   settle: boolean,
+  replacedBy: string | null = null,
 ) {
   const rows = await deps.db.transaction(async (tx) => {
     const ended = await tx
       .update(approvals)
-      .set({ status: "canceled", decidedByUserId: actorId, decidedAt: new Date() })
+      .set({ status: "canceled", decidedByUserId: actorId, decidedAt: new Date(), supersededById: replacedBy })
       .where(
         and(
           where,
@@ -2162,6 +2197,7 @@ async function withdrawAhead(
     return ended;
   });
   for (const row of rows) await publishApproval(deps, row, "approval.decided");
+  await closeScheduled(deps, rows, actorId);
   return rows;
 }
 
@@ -2218,9 +2254,10 @@ export async function cancelAheadApproval(
   actorId: string,
   orgId: string,
   approvalId: string,
+  replacedBy?: string,
 ): Promise<ApprovalView> {
   const current = await cancelableAhead(deps.db, actorId, orgId, approvalId);
-  const [ended] = await withdrawAhead(deps, eq(approvals.id, current.id), actorId, true);
+  const [ended] = await withdrawAhead(deps, eq(approvals.id, current.id), actorId, true, replacedBy);
   if (!ended) throw new ConflictError("This action already ran or ended", "approval.not_cancelable");
   const [view = approvalView(ended)] = await viewsOf(deps.db, [ended], () => false, false, actorId);
   return view;

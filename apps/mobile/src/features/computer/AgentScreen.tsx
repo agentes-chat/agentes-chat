@@ -117,6 +117,8 @@ import { useNotNow } from "../browser/HandoffCard";
 import { keyPastDraft } from "../browser/logic";
 import { TypeBar } from "../browser/parts";
 import { useFinishHandoff } from "../browser/useFinishHandoff";
+import { useNoCallBar } from "../calls/bar";
+import { holdFullSize } from "../calls/session";
 import { AskButtons, AskCard, AskFoot } from "../chat/asks";
 import { mayStopRun } from "../chat/logic";
 import { useColors, useDirectory, useErrorToast, useMeId, useNow } from "../shared/hooks";
@@ -252,6 +254,10 @@ export function AgentScreen({
   const inControl = mode === "control";
   const sideways = useSideways(inControl);
   const wide = sideways.wide;
+  useNoCallBar(wide);
+  // Under another page (the call's own, answered over it) nobody looks at it: the phone may be at the ear.
+  const inFront = useIsFocused();
+  useEffect(() => (inFront ? holdFullSize() : undefined), [inFront]);
   const reduced = useReducedMotion();
   const connect = blocked === null && active;
   const shown: DesktopViewState = blocked ?? page;
