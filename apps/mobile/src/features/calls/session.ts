@@ -1,5 +1,13 @@
-import { callRemovedIn, RealtimeConnection, realtimeUrl } from "@agenteschat/client";
+import {
+  callRemovedIn,
+  giveUpMySeat,
+  holdMySeat,
+  RealtimeConnection,
+  realtimeUrl,
+  releaseMySeat,
+} from "@agenteschat/client";
 import { heardVolume, type MicTrouble } from "@agenteschat/client/lib/call-audio";
+import { parseCallIdentity } from "@agenteschat/client/lib/call-card";
 import { applyFaceEvent, type CaptionLine, FACE_IDLE, withoutWaitsBefore } from "@agenteschat/client/lib/call-faces";
 import {
   dropShown,
@@ -513,6 +521,7 @@ export async function joinCall(input: {
   };
   noteSound();
   for (const l of listeners) l();
+  releaseMySeat(input.channelId);
   const callId = input.callId;
   otherCallWatch = watchOtherCall((on) => void hold(on));
   removedWatch = realtime.onUserEvent((event) => {
@@ -808,6 +817,12 @@ async function letGo(was: CallSession, reason: CallEnd) {
   removedWatch = undefined;
   otherCallWatch?.();
   otherCallWatch = undefined;
+  // Before it ends here, so nothing on screen reads the seat it had as another device's. Moved, it is one.
+  const { orgId, callId, channelId } = was;
+  const meId = parseCallIdentity(was.me)?.id ?? "";
+  const seat =
+    reason === "moved" ? undefined : holdMySeat({ orgId, callId, channelId, meId, ended: reason === "ended" });
+  if (!endTellsServer(reason)) seat?.();
   set({ status: "ended", end: reason, idle: "awake", droppedAt: null });
   const r = room;
   const calls = api;
@@ -827,17 +842,18 @@ async function letGo(was: CallSession, reason: CallEnd) {
   await endCallAudio();
   // Before the server is told: with no network, that may never be answered.
   await endNotice(reason);
-  if (calls && endTellsServer(reason)) {
+  if (!calls || !seat || !endTellsServer(reason)) return seat?.();
+  await giveUpMySeat(seat, async (ago) => {
     // Left before this phone had its seat, or after it couldn't reconnect, it may be my other device's: a leave would
     // take the call from that one.
     const seatElsewhere =
       (was.status === "lost" || (was.status === "connecting" && !attempt?.seated)) &&
-      (await calls.get(was.orgId, was.callId).then(
+      (await calls.get(orgId, callId).then(
         (call) => seatHeld(call, was.me),
         () => false,
       ));
-    if (!seatElsewhere) await calls.leave(was.orgId, was.callId).catch(() => undefined);
-  }
+    if (!seatElsewhere) await calls.leave(orgId, callId, ago);
+  });
 }
 
 onCallHangUp((callId) => {

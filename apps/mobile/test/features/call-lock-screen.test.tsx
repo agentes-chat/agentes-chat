@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, expect, mock, test } from "bun:test";
+import { callsWithoutMySeat } from "@agenteschat/client";
 import { useState } from "react";
 import type { CallEnd, RoomMember } from "../../src/features/calls/logic";
 import type { CallJoin, CallView } from "../../src/features/calls/types";
@@ -292,6 +293,72 @@ test("an Answer isn't tried again once refused or left, nor does a call left joi
   await answerLocked(readRing(push()), () => left, wait);
   expect(to()).toEqual([JOIN[0]]);
   expect(callNow()).toBeNull();
+});
+
+test("an Answer over the lock screen, or given up there, never reads as my other device's until the server knows", async () => {
+  const seat = { kind: "person" as const, id: "u-second", state: "joining" as const, voice: null };
+  const other = { kind: "person" as const, id: "u-joao", state: "in" as const, voice: null };
+  /** The seat I have in the app's lists as they are read now. */
+  const mine = (): CallView["participants"][number]["state"] | undefined =>
+    callsWithoutMySeat([{ ...call, participants: [other, seat] }])[0]?.participants.find((p) => p.id === seat.id)
+      ?.state;
+  const said: unknown[] = [];
+  /** An answer, noting what the lists say of my seat as the server is asked. */
+  const noted = (answer: () => Response) => () => {
+    said.push(mine());
+    return answer();
+  };
+  const asks = (token: () => Response) => [() => Response.json(call), noted(token)];
+  answers = asks(refused(409, "call.ended"));
+  await expect(answerLocked(readRing(push()), stays, wait)).rejects.toThrow();
+  expect([...said, mine()]).toEqual(["left", "joining"]);
+
+  let left = false;
+  answers = asks(() => {
+    left = true;
+    return Response.json(join);
+  });
+  await answerLocked(readRing(push()), () => left, wait);
+  expect(mine()).toBe("left");
+  answers = [() => Response.json({ ...call, participants: [seat] }), noted(ok)];
+  await declineRing(push(), wait);
+  expect(to().at(-1)).toBe(LEAVE);
+  expect([...said, mine()]).toEqual(["left", "left", "left", "joining"]);
+
+  // My computer has the seat already: that stays said.
+  answers = [
+    () => Response.json({ ...call, participants: [{ ...seat, state: "in" }] }),
+    noted(() => Response.json(join)),
+  ];
+  await answerLocked(readRing(push()), stays, wait);
+  expect(said.at(-1)).toBe("joining");
+});
+
+test("an Answer whose answer never came gives back the seat the server may have kept, held out of the lists till then", async () => {
+  const seat = { kind: "person" as const, id: "u-second", state: "joining" as const, voice: null };
+  const seated = { ...call, participants: [seat] };
+  let lists: CallView[] = [];
+  answers = [
+    () => Response.json(call),
+    offline,
+    () => Response.json([seated]),
+    () => {
+      lists = callsWithoutMySeat([seated]);
+      return ok();
+    },
+  ];
+  const now = Date.now;
+  const answer = answerLocked(readRing(push()), stays, async () => {
+    Date.now = () => now() + 46_000;
+  });
+  await expect(answer).rejects.toThrow();
+  Date.now = now;
+  await settle();
+  expect(to()).toEqual([...JOIN, `GET /api/app/organizations/${ORG_ID}/calls/live`, LEAVE]);
+  expect(lists).toEqual([]);
+  expect(callsWithoutMySeat([seated])).toEqual([seated]);
+  // The person puts the failed Answer away.
+  await declineRing(push(), wait);
 });
 
 /** The locked page of an Answer whose requests wait for the test: each call of the array answers the next one asked. */
