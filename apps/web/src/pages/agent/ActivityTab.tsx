@@ -376,7 +376,7 @@ export function ActivityTab() {
                     return (
                       <li key={r.id} className="agp-run">
                         <time dateTime={r.createdAt}>{formatTime(locale, r.createdAt)}</time>
-                        <span className="agp-run__t">
+                        <div className="agp-run__t">
                           <b>{r.private ? t("agent.runPrivate") : excerpt(r.what, 200) || t("agent.runNoText")}</b>
                           <span className="agp-chips">
                             <RunChip run={r} />
@@ -422,7 +422,7 @@ export function ActivityTab() {
                               </span>
                             )}
                           {!r.private && <RunSteps run={r} agentName={agent.name} color={colorOf(agent)} />}
-                        </span>
+                        </div>
                         <span className="agp-run__r">
                           <InfoHint name={t("agentPage.activity.tokens")}>
                             {t("agent.runTokensTip", {
