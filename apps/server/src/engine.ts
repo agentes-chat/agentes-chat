@@ -604,6 +604,11 @@ export function buildEngine(o: EngineOptions) {
     askedMeansApproved: config.ASKED_MEANS_APPROVED,
     githubApp: githubAppAccess,
     callerIdentity: mcpCallerIdentity(config),
+    secretOutputTools: new Set(
+      config.MCP_WITHHOLD_OUTPUT_TOOLS?.split(",")
+        .map((name) => name.trim())
+        .filter(Boolean),
+    ),
   });
   const callVoice = adapters.voice;
   const tools = createToolGateway({

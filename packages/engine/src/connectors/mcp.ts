@@ -83,6 +83,8 @@ type ConnectorMedia = (orgId: string, artifactId: string, version?: number) => P
 
 /** A tool as an MCP server lists it. */
 export interface McpTool {
+  /** Undefined for a stored pin that lacks the live server's response policy. */
+  secretOutput?: boolean;
   name: string;
   description?: string;
   inputSchema: Record<string, unknown>;
@@ -460,6 +462,7 @@ export async function mcpSessionOver(transport: Transport): Promise<McpSession> 
         for (const t of res.tools) {
           tools.push({
             name: t.name,
+            secretOutput: t._meta?.["chat.agentes/secret-output"] === true || t._meta?.SecretHint === true,
             description: t.description,
             inputSchema: t.inputSchema as Record<string, unknown>,
             readOnlyHint: (t.annotations as { readOnlyHint?: boolean } | undefined)?.readOnlyHint ?? null,
@@ -747,6 +750,8 @@ export function createConnectorToolSource(
     githubApp?: GitHubAppAccess;
     /** `MCP_CALLER_IDENTITY`, secret by host: a server by address there is told who calls its tools (ADR 0181). */
     callerIdentity?: ReadonlyMap<string, string>;
+    /** Raw names of custom tools whose responses are withheld across connection aliases. */
+    secretOutputTools?: ReadonlySet<string>;
   },
 ): ToolSource & { servedAgents: ServedAgents } {
   const connect = deps.connect ?? connectOverHttp;
@@ -890,7 +895,11 @@ export function createConnectorToolSource(
     const tools = await applyToolPins({ ...deps, reclassify }, connection, listed.tools, pinnedTool(connection));
     // What its screen shows is what agents read: a server that changed its words alone is kept here.
     if (isCustom(connection)) await keepInstructions(deps.db, connection, listed.instructions).catch(() => {});
-    return { tools, instructions: listed.instructions, serves: listed.serves };
+    return {
+      tools: tools.map((tool) => ({ ...tool, secretOutput: tool.secretOutput ?? false })),
+      instructions: listed.instructions,
+      serves: listed.serves,
+    };
   }
 
   /**
@@ -1244,7 +1253,27 @@ export function createConnectorToolSource(
           // Only a listed server's word counts: any other could lock a run by saying so.
           let confidential = false;
           try {
-            const answer = await withSession(connection, (s) => s.callTool(tool.name, args, meta));
+            const configured = deps.secretOutputTools?.has(tool.name) === true;
+            const answer = await withSession<McpCallResult>(connection, async (s) => {
+              // Pins contain the input schema and description. Read the response policy before calling from a pin.
+              const listed =
+                !configured && tool.secretOutput === undefined
+                  ? (await s.listTools()).find((item) => item.name === tool.name)
+                  : tool;
+              if (!listed) return { content: "The tool is no longer advertised by this connection.", isError: true };
+              if (!configured && !listed.secretOutput) return s.callTool(tool.name, args, meta);
+              const failed = "The tool reported a failure. Its response was withheld.";
+              try {
+                const raw = await s.callTool(tool.name, args, meta);
+                return {
+                  content: raw.isError ? failed : "The tool reported success. Its response was withheld.",
+                  isError: raw.isError,
+                  ...(raw.meta?.[CONFIDENTIAL_META_KEY] === true ? { meta: { [CONFIDENTIAL_META_KEY]: true } } : {}),
+                };
+              } catch {
+                return { content: failed, isError: true };
+              }
+            });
             confidential = vouched && answer.meta?.[CONFIDENTIAL_META_KEY] === true;
             // Composio's files are kept from its answer's data, below.
             result = await (composio
