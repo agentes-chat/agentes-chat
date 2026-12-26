@@ -43,7 +43,7 @@ export function GlassField({
   start?: ReactNode;
   end?: ReactNode;
   over?: ReactNode;
-} & Pick<TextInputProps, "selection" | "onSelectionChange">) {
+} & Pick<TextInputProps, "selection" | "onSelectionChange" | "onTouchEnd">) {
   const { colors } = useTheme();
   const scale = Math.min(useFontScale(), CONTENT_MAX_SCALE);
   useKeysGone(() => input.current?.blur());

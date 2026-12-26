@@ -6,20 +6,11 @@ import { type DockShape, PressScale, SideScroll, Text, useTheme } from "@/ui";
 import { inputText } from "@/ui/Composer";
 import { SPACE } from "@/ui/rhythm";
 import { CHROME_MAX_SCALE } from "@/ui/type-scale";
-import { AgentFace } from "../../shared/Face";
-import { GlassDone, GlassTool, GlassTools, TOOLS_H, toolsShape } from "../shared/GlassTools";
+import { type GlassAsk, GlassAsks, GlassDone, GlassTool, GlassTools, TOOLS_H, toolsShape } from "../shared/GlassTools";
 import { useKeysGone } from "../shared/useKeysGone";
 import { wordsStyle } from "./DocWords";
 import { BLOCK_FORMS, type BlockForm, formOf, inForm, toggledList } from "./logic";
 import type { Lit, Writing, WritingState } from "./writing";
-
-/** Whom the glass asks about what one is writing. */
-export interface FormatAsk {
-  agentId: string;
-  /** "Ask Flor for a change". */
-  label: string;
-  onPress: () => void;
-}
 
 /**
  * The glass over the keyboard while one writes in a document (ADR 0200, ADR 0339): seven tools for the words in one's
@@ -35,7 +26,7 @@ export function formatShape({
   state: WritingState;
   /** The one written in. */
   block: DocBlock;
-  ask: FormatAsk | null;
+  ask: GlassAsk | null;
 }): DockShape {
   switch (over) {
     case "styles":
@@ -49,9 +40,8 @@ export function formatShape({
 
 /** What the tool for the block's style is drawn as, in every language. */
 const LETTERS = "Aa";
-const FACE = 28;
 
-function Tools({ writing, lit, block, ask }: { writing: Writing; lit: Lit; block: DocBlock; ask: FormatAsk | null }) {
+function Tools({ writing, lit, block, ask }: { writing: Writing; lit: Lit; block: DocBlock; ask: GlassAsk | null }) {
   const { t } = useTranslation();
   const form = formOf(block) ?? "paragraph";
   const numbered = form === "numbers";
@@ -85,11 +75,7 @@ function Tools({ writing, lit, block, ask }: { writing: Writing; lit: Lit; block
         onPress={() => writing.restyle((b) => toggledList(b, numbered ? "ordered" : "bullet"))}
       />
       <GlassTool icon="link" label={t("mobile.live.doc.link")} on={lit.link} disabled={plain} onPress={writing.link} />
-      {ask ? (
-        <GlassTool label={ask.label} onPress={ask.onPress}>
-          <AgentFace agentId={ask.agentId} size={FACE} live={false} />
-        </GlassTool>
-      ) : null}
+      {ask ? <GlassAsks {...ask} /> : null}
       <GlassDone label={t("mobile.common.done")} onPress={() => Keyboard.dismiss()} />
     </GlassTools>
   );

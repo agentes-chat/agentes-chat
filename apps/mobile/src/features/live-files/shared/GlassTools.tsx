@@ -2,12 +2,23 @@ import type { ReactNode } from "react";
 import { StyleSheet, View } from "react-native";
 import { DOCK, type DockShape, Icon, type IconName, PressScale, useTheme } from "@/ui";
 import { SPACE } from "@/ui/rhythm";
+import { AgentFace } from "../../shared/Face";
+
+/** Whom the glass asks about what is in one's hands: the file's agent (`useFileDock`), by its face. */
+export interface GlassAsk {
+  agentId: string;
+  /** "Ask Flor for a change". */
+  label: string;
+  onPress: () => void;
+}
 
 /** The glass while it holds tools: as tall as the conversation's field with one line in it. */
 export const TOOLS_H = 52;
 /** A tool, and what lights in it: two lit side by side stay two. */
 const TOOL = 42;
 const PLATE = 38;
+/** The agent's face among them. */
+const FACE = 28;
 
 /**
  * The glass at a file's foot (`Dock`, ADR 0339) holding tools for what is in one's hands, over the keyboard or alone.
@@ -70,8 +81,17 @@ export function GlassTool({
   );
 }
 
-/** What ends it, in ink at the glass's end: the one strong button there. */
-export function GlassDone({ label, onPress }: { label: string; onPress: () => void }) {
+/** The file's agent among the tools. */
+export function GlassAsks({ agentId, label, onPress }: GlassAsk) {
+  return (
+    <GlassTool label={label} onPress={onPress}>
+      <AgentFace agentId={agentId} size={FACE} live={false} />
+    </GlassTool>
+  );
+}
+
+/** What ends it, in ink at the glass's end: the one strong button there. `size`: beside words, a field's own button. */
+export function GlassDone({ label, size = PLATE, onPress }: { label: string; size?: number; onPress: () => void }) {
   const { colors } = useTheme();
   return (
     <PressScale
@@ -83,7 +103,7 @@ export function GlassDone({ label, onPress }: { label: string; onPress: () => vo
       accessibilityLabel={label}
       hitSlop={SLOP}
       ripple={{ color: colors.bg }}
-      style={[styles.done, { backgroundColor: colors.ink }]}
+      style={{ width: size, height: size, borderRadius: size / 2, backgroundColor: colors.ink }}
       contentStyle={styles.middle}
     >
       <Icon name="check" size={18} color={colors.bg} weight="semibold" />
@@ -112,5 +132,4 @@ const styles = StyleSheet.create({
     height: PLATE,
     borderRadius: PLATE / 2,
   },
-  done: { width: PLATE, height: PLATE, borderRadius: PLATE / 2 },
 });
