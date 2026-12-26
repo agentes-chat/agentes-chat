@@ -15,7 +15,7 @@
 ## Context
 
 An agent builds a board, a form or a site that needs a program behind it, and people can't open it. The computer can run
-it and carry connections to it since protocol 128 (ADR 0342), but no server asked.
+it and carry connections to it since protocol 129 (ADR 0342), but no server asked.
 
 ## Decision
 
