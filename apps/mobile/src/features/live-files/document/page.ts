@@ -219,7 +219,7 @@ export const breaksCode = (text: string, size: number): boolean =>
   text.split("\n").some((line) => line.length * CODE_LETTER * size > WIDEST);
 
 /** A name's tag by a caret: its words' size, what stands at their sides, and how far from the caret it is. */
-export const TAG = { size: 11, height: 17, side: 6, gap: 7, longest: 140 } as const;
+export const TAG = { size: 11, height: 17, side: 6, away: 7, longest: 140 } as const;
 
 /** Where someone's name goes by their caret (`tagPlace`). */
 export interface TagPlace {
@@ -252,6 +252,6 @@ export function tagPlace({
 }): TagPlace {
   const long = Math.min(TAG.longest, widthOf(name) * TAG.size + TAG.side * 2);
   const room = width - x;
-  if (ends && room >= TAG.gap + long) return { at: "beside", back: false, covers: false };
+  if (ends && room >= TAG.away + long) return { at: "beside", back: false, covers: false };
   return { at: last ? "under" : "over", back: room < long, covers: !last && !first };
 }

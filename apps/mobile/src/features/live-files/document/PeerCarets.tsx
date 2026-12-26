@@ -137,7 +137,7 @@ function NameTag({ name, tint, place, tall }: { name: string; tint: string; plac
       style={[
         styles.tag,
         { backgroundColor: tint },
-        at === "beside" ? { left: TAG.gap, top: (tall - TAG.height) / 2 } : back ? { right: 0 } : { left: 0 },
+        at === "beside" ? { left: TAG.away, top: (tall - TAG.height) / 2 } : back ? { right: 0 } : { left: 0 },
         at === "over" ? { bottom: tall } : at === "under" ? { top: tall } : null,
         seen,
       ]}

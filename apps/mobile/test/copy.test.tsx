@@ -123,6 +123,7 @@ const PLAIN = [
   "features/devices/BrowserScreen.tsx: BROWSER_EXTENSION_STORE_URL",
   "features/files/DocumentViewer.tsx: text.data",
   "features/files/ShareSheet.tsx: address",
+  "features/live-files/document/DocumentScreen.tsx: blockText(on)",
   "features/live-files/spreadsheet/SpreadsheetScreen.tsx: clip.tsv",
   "features/members/InviteLinkList.tsx: url",
   "features/members/InviteSheets.tsx: url",

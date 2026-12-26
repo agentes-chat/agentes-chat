@@ -1,6 +1,6 @@
 import type { LiveRoom, LiveSelection } from "@agenteschat/client";
 import { LOCAL } from "@agenteschat/live";
-import { type DocBlock, readBlock, replaceBlocks } from "@agenteschat/live/document";
+import { type DocBlock, deleteBlocks, readBlock, replaceBlocks } from "@agenteschat/live/document";
 import { normalizeHref } from "@agenteschat/live/rich";
 import { caretOf, placeNow } from "./blocks";
 import {
@@ -272,6 +272,10 @@ export function createWriting({
       pending = null;
       again({ over: "tools" });
     },
+    /** Block `id` out of the document, unless someone already took it. */
+    takeOut: (id: string) => {
+      if (readBlock(doc, id)) attempt(() => deleteBlocks(doc, id, undefined, LOCAL));
+    },
     styles: (open: boolean) => say({ over: open ? "styles" : "tools" }),
     /** A link comes off where one is. Else its address is asked, for what is chosen or the word the caret is in. */
     link: () => {
@@ -298,8 +302,9 @@ export function createWriting({
       }
       linked = null;
       if (on) caret = { start: on.end, end: on.end };
-      focus();
+      // Said first: the address's field losing the keyboard to the words' then ends nothing.
       again({ over: "tools" });
+      focus();
     },
 
     /** What is in the person's hands, as a message about it says it: the words chosen, else the block's. */

@@ -10,8 +10,6 @@ import { blockText, type DocBlock, type DocParagraph, type DocRun, runsText } fr
 /** What a block's words are written as. */
 export type BlockStyle = "paragraph" | "h1" | "h2" | "h3" | "quote" | "code";
 
-export const BLOCK_STYLES: readonly BlockStyle[] = ["paragraph", "h1", "h2", "h3", "quote", "code"];
-
 /** The paragraph a quote holds when it is one paragraph (the phone edits that); null otherwise. */
 const quoted = (block: DocBlock): DocParagraph | null =>
   block.type === "blockquote" && block.blocks.length === 1 && block.blocks[0]?.type === "paragraph"
@@ -100,10 +98,6 @@ export function toggledList(block: DocBlock, list: "bullet" | "ordered"): DocBlo
   }
   return { ...p, list };
 }
-
-/** The quote toggled: a quote becomes its paragraph again, anything else a quote. */
-export const toggledQuote = (block: DocBlock): DocBlock =>
-  restyled(block, block.type === "blockquote" ? "paragraph" : "quote");
 
 /** Everything a block of words can be, as the tools over the keyboard name it: a style, or an item of a list. */
 export type BlockForm = BlockStyle | "bullets" | "numbers";

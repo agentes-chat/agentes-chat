@@ -24,7 +24,6 @@ import {
   listNumbers,
   restyled,
   toggledList,
-  toggledQuote,
 } from "../../src/features/live-files/document/logic";
 import { talkIcon } from "../../src/features/live-files/routes";
 import { dockLine, dockSend } from "../../src/features/live-files/talk/dock";
@@ -510,18 +509,17 @@ describe("a document's blocks on the phone", () => {
     expect(blockActs(line, { ...editor, only: true })).toEqual([]);
   });
 
-  test("its style changes, its words kept; a list and a quote toggle", () => {
+  test("its style changes, its words kept, and a list toggles", () => {
     expect(restyled(p("Título"), "h2")).toEqual({ type: "heading", id: "b1", level: 2, runs: [{ text: "Título" }] });
     expect(blockStyle(restyled(p("x"), "h1"))).toBe("h1");
     expect(restyled(p("x"), "code")).toEqual({ type: "code_block", id: "b1", text: "x" });
     expect(toggledList(p("x"), "ordered")).toEqual(p("x", { list: "ordered" }));
     expect(toggledList(p("x", { list: "ordered", level: 1 }), "ordered")).toEqual(p("x"));
-    expect(toggledQuote(p("x"))).toEqual({
+    expect(restyled(p("x"), "quote")).toEqual({
       type: "blockquote",
       id: "b1",
       blocks: [{ type: "paragraph", runs: [{ text: "x" }] }],
     });
-    expect(toggledQuote(toggledQuote(p("x")))).toEqual(p("x"));
     // Words set to a side stay on it, into a quote and out of it too.
     const centred = p("x", { align: "center" });
     expect(restyled(centred, "h1")).toEqual({
