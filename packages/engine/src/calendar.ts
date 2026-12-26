@@ -30,6 +30,7 @@ import { assigneesOf } from "./issue-assignees";
 import { getOrgSettings } from "./management";
 import { insertMessage, messageView } from "./messages";
 import { can, getMembership, requireActiveMembership, requirePermission } from "./organizations";
+import { queuePockonCard } from "./pockon/job";
 import { rightHandId } from "./right-hand";
 import { calendarReminders, routineSeer, routineSlots } from "./routines";
 import { endRuleBefore, localDate, normalizeRule, ruleOccurrences, type ScheduleRule } from "./rrule";
@@ -1463,6 +1464,7 @@ async function syncProposalCard(deps: CalendarDeps, p: ProposalRow) {
     })
     .where(and(eq(schema.messages.id, p.messageId), eq(schema.messages.orgId, p.orgId)))
     .returning({ channelId: schema.messages.channelId, threadId: schema.messages.threadId });
+  if (card) await queuePockonCard(deps.db, { ...p, channelId: card.channelId }, p.status).catch(() => {});
   if (card)
     await publishChannelEvent(deps.pubsub, {
       type: "calendar.proposal.updated",

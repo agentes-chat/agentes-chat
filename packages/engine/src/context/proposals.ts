@@ -62,6 +62,7 @@ import { openChangeSql } from "../open-requests";
 import { can, type Membership, requirePermission } from "../organizations";
 import { enqueue } from "../outbox";
 import { maySql } from "../permissions";
+import { queuePockonCard } from "../pockon/job";
 import { isRightHand } from "../right-hand";
 import { deliverNoticeToRun } from "../run-resume";
 import { userVisibleChannels } from "../search";
@@ -972,6 +973,10 @@ export async function decideProposal(
   // Also for a row gone stale: it may be the card's last open one.
   if (!options.quiet) await tellProposer({ db, pubsub: options.pubsub }, decided, options.via).catch(() => {});
   await settled({ db, pubsub: options.pubsub }, decided).catch(() => {});
+  if (decided.target === "agent_settings") {
+    const card = await cardOf(db, decided);
+    if (card) await queuePockonCard(db, { ...card, orgId }, decided.id).catch(() => {});
+  }
   for (const row of ended) {
     await tellProposer({ db, pubsub: options.pubsub }, row, undefined, true).catch(() => {});
     await settled({ db, pubsub: options.pubsub }, row).catch(() => {});

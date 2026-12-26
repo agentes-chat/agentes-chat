@@ -30,6 +30,7 @@ import type { Notice } from "./notices";
 import { can } from "./organizations";
 import { enqueue } from "./outbox";
 import { runReadOutsideById } from "./outside";
+import { queuePockonChoices } from "./pockon/job";
 import { deliverNoticeToRun } from "./run-resume";
 import { replyThreadOf } from "./runs";
 import type { Talker } from "./talker";
@@ -220,6 +221,7 @@ export async function votePoll(
   });
   const poll = await loadPollView(deps.db, orgId, artifactId, a.channelId);
   await publishChannelEvent(deps.pubsub, { type: "poll.updated", channelId: a.channelId, poll });
+  await queuePockonChoices(deps.db, { id: artifactId, orgId, channelId: a.channelId }, userId).catch(() => {});
   if (new Set(poll.votes.map((v) => v.userId)).size >= poll.people) {
     return (await closePoll(deps, orgId, artifactId)) ?? poll;
   }
@@ -260,6 +262,7 @@ export async function closePoll(deps: ArtifactDeps, orgId: string, artifactId: s
   if (a?.content.kind !== "poll" || !a.channelId) return null;
   const poll = await loadPollView(deps.db, orgId, artifactId, a.channelId);
   await publishChannelEvent(deps.pubsub, { type: "poll.updated", channelId: a.channelId, poll });
+  await queuePockonChoices(deps.db, { id: artifactId, orgId, channelId: a.channelId }).catch(() => {});
   const [run] = await deps.db
     .select()
     .from(agentRuns)
@@ -585,6 +588,7 @@ export async function answerChoices(
   });
   await deps.db.update(choiceAnswers).set({ messageId: message.id }).where(eq(choiceAnswers.artifactId, artifactId));
   const choices = await loadChoicesView(deps.db, orgId, artifactId);
+  await queuePockonChoices(deps.db, { id: artifactId, orgId, channelId: a.channelId }).catch(() => {});
   await publishChannelEvent(deps.pubsub, { type: "choices.updated", channelId: a.channelId, choices });
   return { choices, message };
 }

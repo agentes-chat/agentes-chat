@@ -12,6 +12,7 @@ import { base64Bytes } from "./format";
 import { publishMachineAgentsChanged } from "./machines";
 import { decodePng } from "./office/pdf-images";
 import { getMembership, invitedOrgId, requirePermission } from "./organizations";
+import { queuePockonAgents } from "./pockon/job";
 
 const { users, organizationMembers, organizations } = schema;
 
@@ -321,6 +322,7 @@ export async function setOrgAccent(
     target: { type: "organization", id: orgId },
     details: { from: before.accent, to: next },
   });
+  await queuePockonAgents(deps.db, orgId, new Date());
   await announceLook(deps.pubsub, orgId);
   await publishMachineAgentsChanged(deps.pubsub, orgId);
   return { accent: next };

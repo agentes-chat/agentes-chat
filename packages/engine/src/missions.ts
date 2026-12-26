@@ -75,6 +75,7 @@ import { recordTaskFinished } from "./operator-events";
 import { can, type Membership, requirePermission } from "./organizations";
 import { enqueue } from "./outbox";
 import { maySql } from "./permissions";
+import { queuePockonCard } from "./pockon/job";
 import { runnerUpdateWay } from "./runner-update";
 import type { SearchDeps } from "./search";
 import { pauseRefusal } from "./standing";
@@ -2893,6 +2894,7 @@ export async function chooseDecision(
     .returning();
   if (!taken) throw new ConflictError("This decision was already taken", "mission.decision_taken");
   const name = await nameOf(deps.db, userId);
+  await queuePockonCard(deps.db, { ...taken, channelId: mission.channelId }, "taken").catch(() => {});
   await recordMissionEvent(deps.db, mission, "decision_taken", { decisionId: d.id, option, by: userId });
   await recordAudit(deps.db, {
     orgId,
