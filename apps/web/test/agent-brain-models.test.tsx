@@ -77,12 +77,57 @@ function follow(api: ReturnType<typeof createFakeApi>, first: AgentBrain) {
       ...(input.contextTokens !== undefined ? { contextTokens: input.contextTokens } : {}),
       ...(input.speed !== undefined ? { speed: input.speed } : {}),
       ...(input.onlyOwner !== undefined ? { onlyOwner: input.onlyOwner } : {}),
+      ...(input.nativeDelegation !== undefined ? { nativeDelegation: input.nativeDelegation } : {}),
     };
     return next;
   };
 }
 /** A line of the first screen or of "Mais opções", by its name. */
 const lineOf = (d: HTMLElement, label: string) => brainLines(d).find((l) => l.label === label)?.value;
+
+describe("subagents in More options", () => {
+  async function more(patch: Partial<AgentBrain>) {
+    const state = seedState();
+    const api = createFakeApi(state);
+    pairMac(api, false);
+    await api.sandbox.setTarget(ORG_ID, ADA_ID, "machine_1");
+    follow(api, fakeAgentBrain(ADA_ID, patch));
+    await open(state, api);
+    const dialog = await brainDialog();
+    await toScreen(dialog, "Mais opções");
+    return { state, dialog };
+  }
+
+  const title = "Subagentes";
+  test("saves a Codex opt-in and restores its default", async () => {
+    const brain = "codex";
+    const { state, dialog } = await more({ brain, effectiveModel: "gpt-6-sol", nativeDelegation: null });
+    await click(within(dialog).getByRole("switch", { name: title, checked: false }));
+    await done(dialog);
+    await toScreen(dialog, "Mais opções");
+    expect(within(dialog).getByRole("switch", { name: title, checked: true })).toBeTruthy();
+    await click(within(dialog).getByRole("button", { name: "Voltar ao padrão" }));
+    expect(within(dialog).getByRole("switch", { name: title, checked: false })).toBeTruthy();
+    await done(dialog);
+    expect(brainCalls(state)).toEqual([
+      { brain, nativeDelegation: true },
+      { brain, nativeDelegation: null },
+    ]);
+  });
+
+  test("saves a Claude Code opt-out", async () => {
+    const brain = "claude_code";
+    const { state, dialog } = await more({ brain, effectiveModel: "sonnet" });
+    await click(within(dialog).getByRole("switch", { name: title, checked: true }));
+    await done(dialog);
+    expect(brainCalls(state)).toEqual([{ brain, nativeDelegation: false }]);
+  });
+
+  test("hides the switch for API models", async () => {
+    const { dialog } = await more({ brain: "model" });
+    expect(within(dialog).queryByRole("switch", { name: title })).toBeNull();
+  });
+});
 
 describe("Quem pensa: a coding plan's models", () => {
   /** One of Walter's key accounts of `provider` on the MacBook. */

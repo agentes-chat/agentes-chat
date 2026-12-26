@@ -7828,6 +7828,10 @@ export const ptBR = {
         },
         /** The most context the agent reads (any brain); sizes are written `200K`, `400K`, `1M` in every language. */
         context: "Janela de contexto",
+        delegation: {
+          title: "Subagentes",
+          hint: "Permite delegar quando a ferramenta de código e as permissões são compatíveis.",
+        },
         contextText: {
           auto: "O que o modelo aguenta.",
           /** "Automático" for an agent on Claude Code or Codex: they summarise at a fixed size (`autoContextFor`). */

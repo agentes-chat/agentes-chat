@@ -1,7 +1,7 @@
 import type { AgentSignedOut, ApiClient } from "@agenteschat/client";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { expect, userEvent, within } from "storybook/test";
-import { type FakeState, fakeAgentEmailOf, LODI_ID, seedDm, withRightHand } from "../../test/fake-api";
+import { type FakeState, fakeAgentBrain, fakeAgentEmailOf, LODI_ID, seedDm, withRightHand } from "../../test/fake-api";
 import { giveAdaApps } from "../../test/fakes/agent-apps";
 import { EMAIL_HEALTH, type FakeAgentEmail } from "../../test/fakes/agent-email";
 import { sampleAgentEmail } from "../../test/fakes/agent-email-sample";
@@ -78,6 +78,17 @@ const apps = (kind: Parameters<typeof giveAdaApps>[1]) => (api: ApiClient) => gi
 export const Overview: StoryObj = screen(page(), {
   play: async () => {
     await expect((await body().findAllByRole("tab", { name: /Overview/ }))[0]).toBeVisible();
+  },
+});
+
+export const Subagents: StoryObj = screen(page(), {
+  prepare: (api) => {
+    api.agents.brain = async () => fakeAgentBrain(ADA_ID, { brain: "codex", nativeDelegation: true });
+  },
+  play: async () => {
+    await click("Change who thinks");
+    await click(/^More options/);
+    await expect(await body().findByRole("switch", { name: "Subagents" })).toBeChecked();
   },
 });
 

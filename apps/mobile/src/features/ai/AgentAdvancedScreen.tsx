@@ -120,6 +120,9 @@ export function AgentAdvancedScreen({ agentId }: { agentId: string }) {
   const now = view ? advancedNow(view) : null;
   const shown = view && now ? withPending(view, now, pending) : null;
   const may = view?.canEdit === true;
+  const showDelegation = may && !view?.scope && (view?.brain === "claude_code" || view?.brain === "codex");
+  const delegation = pending.nativeDelegation !== undefined ? pending.nativeDelegation : view?.nativeDelegation;
+  const delegationOn = delegation ?? view?.brain === "claude_code";
   // As stored (Automático included), not as the summary reads it.
   const effort = useEffortChoice(agentId, pending.effort !== undefined ? pending.effort : view?.effort);
   const speed = useBrainChoice<BrainSpeed>(agentId, shown?.speed ?? "standard", (value) => ({ speed: value }));
@@ -143,7 +146,10 @@ export function AgentAdvancedScreen({ agentId }: { agentId: string }) {
     dir.agents.some((a) => a.id !== agentId);
   const putBack = () => {
     if (!view || !now) return;
-    void save(advancedResetInput(view, now, autoModel));
+    void save({
+      ...advancedResetInput(view, now, autoModel),
+      ...(showDelegation && delegation != null ? { nativeDelegation: null } : {}),
+    });
   };
   // The workspace's AI accounts and Back to defaults are secondary: the bar's "…".
   const more = moreAction(
@@ -159,7 +165,7 @@ export function AgentAdvancedScreen({ agentId }: { agentId: string }) {
             },
           ]
         : []),
-      ...(view && shown && may && !isAdvancedDefault(view.brain, shown)
+      ...(view && shown && may && (!isAdvancedDefault(view.brain, shown) || (showDelegation && delegation != null))
         ? [
             {
               icon: "undo" as const,
@@ -278,6 +284,21 @@ export function AgentAdvancedScreen({ agentId }: { agentId: string }) {
                 />
               ))}
             </GroupedList>
+            {showDelegation ? (
+              <>
+                <Gap />
+                <GroupedList>
+                  <GroupedRow
+                    label={t("agentPage.work.brain.delegation.title")}
+                    sub={t("agentPage.work.brain.delegation.hint")}
+                    subLines={3}
+                    toggle={delegationOn}
+                    disabled={pending.nativeDelegation !== undefined}
+                    onPress={() => void save({ nativeDelegation: !delegationOn }, t("common.saved"))}
+                  />
+                </GroupedList>
+              </>
+            ) : null}
             {kind ? (
               <>
                 <GroupedHeader>{t("agentPage.work.brain.advanced.answers")}</GroupedHeader>
