@@ -22,12 +22,21 @@ export function contentBounds(doc: Y.Doc): Box | null {
  */
 export function frameAt(doc: Y.Doc, x: number, y: number, exclude: readonly string[] = []): string | null {
   const shapes = readShapes(doc, { text: false });
-  const byId = shapeIndex(shapes);
   const skip = new Set([...exclude, ...descendantsOf(exclude, shapes)]);
+  return frameUnder({ x, y }, shapes, shapeIndex(shapes), skip);
+}
+
+/** The same in shapes already read, in drawing order: any frame but those to `skip`. */
+export function frameUnder(
+  point: Point,
+  shapes: readonly ShapeView[],
+  byId: ReadonlyMap<string, ShapeView>,
+  skip: ReadonlySet<string>,
+): string | null {
   let best: string | null = null;
   let bestDepth = -1;
   for (const shape of shapes) {
-    if (shape.type !== "frame" || skip.has(shape.id) || !containsPoint(shape, { x, y })) continue;
+    if (shape.type !== "frame" || skip.has(shape.id) || !containsPoint(shape, point)) continue;
     // Shapes come in drawing order, so a later frame of the same depth is the one on top.
     const depth = ancestorsOf(shape.id, byId).length;
     if (depth >= bestDepth) {
