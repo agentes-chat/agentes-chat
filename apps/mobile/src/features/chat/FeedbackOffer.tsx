@@ -137,7 +137,7 @@ export function ContactOfferRow({ message: m }: { message: Message }) {
   const card = useMessageCardFrame();
   if (!chat || m.author.type !== "agent" || !contactOfferFor(m.meta, meId)) return null;
   return (
-    <View accessibilityLabel={t("supportChat.open")} style={[styles.one, cardTop, card.style]}>
+    <View accessibilityLabel={t("supportChat.open")} style={[styles.one, styles.contact, cardTop, card.style]}>
       <View style={styles.tx}>
         <LineIcon name="comment" size={15} color={colors.muted} variant="small" />
       </View>
@@ -181,6 +181,8 @@ const styles = StyleSheet.create({
   report: { marginTop: 10, paddingTop: 10, borderTopWidth: StyleSheet.hairlineWidth },
   // The words of the actions start on the sentence's edge: the first one's own padding taken back.
   acts: { flexDirection: "row", flexWrap: "wrap", columnGap: 12, marginTop: 2, marginLeft: -4 },
+  // As much under its one line as over it.
+  contact: { paddingBottom: (50 - 32) / 2 },
   line: { columnGap: 12 },
   act: { marginLeft: -4 },
 });
