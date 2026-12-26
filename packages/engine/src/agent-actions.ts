@@ -311,13 +311,22 @@ export async function actionsFor(
   orgId: string,
   messageIds: string[],
 ): Promise<Map<string, AgentActionView[]>> {
-  const out = new Map<string, AgentActionView[]>();
-  if (messageIds.length === 0) return out;
-  const rows = await db
+  return actionsOf((await actionsRead(db, orgId, messageIds)) ?? []);
+}
+
+/** The rows `actionsOf` reads, a query to await or to read with others (`readTogether`). */
+export function actionsRead(db: Executor, orgId: string, messageIds: string[]) {
+  if (messageIds.length === 0) return undefined;
+  return db
     .select()
     .from(agentActions)
     .where(and(eq(agentActions.orgId, orgId), inArray(agentActions.messageId, messageIds)))
     .orderBy(asc(agentActions.createdAt), asc(agentActions.id));
+}
+
+/** `actionsFor` from its rows. */
+export function actionsOf(rows: Row[]): Map<string, AgentActionView[]> {
+  const out = new Map<string, AgentActionView[]>();
   for (const r of rows) {
     if (!r.messageId) continue;
     out.set(r.messageId, [...(out.get(r.messageId) ?? []), actionView(r)]);

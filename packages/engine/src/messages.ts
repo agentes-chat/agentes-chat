@@ -12,6 +12,7 @@ import {
   lt,
   ne,
   or,
+  readTogether,
   rowsOf,
   type SQL,
   schema,
@@ -21,11 +22,11 @@ import { isEveryoneWord, mentionsEveryone, unquoted } from "@agenteschat/i18n/ev
 import { HANDLE_END } from "@agenteschat/tokens/handle-end";
 import { CHANNEL_REF, channelRefNames } from "@agenteschat/ui/channel-refs";
 import { plainLine } from "@agenteschat/ui/markdown";
-import { type AgentActionView, actionsFor } from "./agent-actions";
+import { type AgentActionView, actionsOf, actionsRead } from "./agent-actions";
 import { currentHandles } from "./agents";
 import { accountNameColumns, publicAccountName } from "./ai-accounts/name";
 import { askedByAppOf } from "./app-asker";
-import { type ArtifactDeps, fileFacts, withDeletedArtifacts } from "./artifacts";
+import { type ArtifactDeps, deletedArtifactsRead, fileFacts, markDeletedArtifacts } from "./artifacts";
 import { audienceSql, notifyBlocked } from "./audience";
 import { missionPrincipal, principalColumns, principalOfRun } from "./authority";
 import { agentsAskedOnce, postRefusal, requireChannelAccess } from "./channels";
@@ -68,7 +69,7 @@ import {
 } from "./live/conversation";
 import { wakeForRuns } from "./machine-wake";
 import { isMediaAfterReply, isStickerMood, type MessageMedia, mediaOf, mediaSettings, type StickerMood } from "./media";
-import { type MessageMemory, memoriesFor } from "./message-memories";
+import { type MessageMemory, memoriesOf, memoriesRead } from "./message-memories";
 import { ownTyped } from "./message-origin";
 import { inMillisecondOf } from "./message-place";
 import { fileNamesOf, readableBody, voiceOf } from "./message-preview";
@@ -112,7 +113,7 @@ import {
   taskReaderSql,
 } from "./task-access";
 import { WEB_USAGE_PROVIDER } from "./web-tools";
-import { syncWikiLinks, withWikiLinks } from "./wiki-links";
+import { linkedTo, pagesBySlugRead, pagesOf, parseWikiLinks, syncWikiLinks, withWikiLinks } from "./wiki-links";
 import { type WorkView, workViews } from "./works";
 
 export { stopChecksSettled } from "./steering";
@@ -378,12 +379,16 @@ export const referencedOf = (meta: Record<string, unknown>) =>
  * resumed (`meta.answersQuestionId`). Router off or no candidates → empty receipts.
  */
 export async function receiptsFor(db: Database, orgId: string, list: Message[]): Promise<Map<string, Receipts>> {
-  const out = new Map<string, Receipts>();
+  return receiptsOf(list, await readTogether(db, receiptReads(db, orgId, list)));
+}
+
+const steeredOf = (m: Message) =>
+  Array.isArray(m.meta.steeredRunIds) ? m.meta.steeredRunIds.filter((v): v is string => typeof v === "string") : [];
+const questionOf = (m: Message) => (typeof m.meta.answersQuestionId === "string" ? m.meta.answersQuestionId : null);
+
+/** What `receiptsOf` makes receipts from, for `readTogether`. */
+function receiptReads(db: Database, orgId: string, list: Message[]) {
   const ids = list.map((m) => m.id);
-  if (ids.length === 0) return out;
-  const steeredOf = (m: Message) =>
-    Array.isArray(m.meta.steeredRunIds) ? m.meta.steeredRunIds.filter((v): v is string => typeof v === "string") : [];
-  const questionOf = (m: Message) => (typeof m.meta.answersQuestionId === "string" ? m.meta.answersQuestionId : null);
   const steeredIds = [...new Set(list.flatMap(steeredOf))];
   const questionIds = [...new Set(list.map(questionOf).filter((v): v is string => v !== null))];
   const runFields = {
@@ -398,35 +403,50 @@ export async function receiptsFor(db: Database, orgId: string, list: Message[]):
     passed: passedSql,
     noAiWhy: noAiWhySql,
   };
-  const [decisions, runs, steeredRuns, answeredRuns] = await Promise.all([
-    db
-      .select({
-        messageId: schema.routingDecisions.messageId,
-        candidates: schema.routingDecisions.candidates,
-        error: schema.routingDecisions.error,
-        strategy: schema.routingDecisions.strategy,
-        selected: schema.routingDecisions.selectedAgentIds,
-      })
-      .from(schema.routingDecisions)
-      .where(and(eq(schema.routingDecisions.orgId, orgId), inArray(schema.routingDecisions.messageId, ids))),
-    db
-      .select(runFields)
-      .from(schema.agentRuns)
-      .where(and(eq(schema.agentRuns.orgId, orgId), inArray(schema.agentRuns.triggerMessageId, ids))),
-    steeredIds.length
+  return {
+    decisions: ids.length
+      ? db
+          .select({
+            messageId: schema.routingDecisions.messageId,
+            candidates: schema.routingDecisions.candidates,
+            error: schema.routingDecisions.error,
+            strategy: schema.routingDecisions.strategy,
+            selected: schema.routingDecisions.selectedAgentIds,
+          })
+          .from(schema.routingDecisions)
+          .where(and(eq(schema.routingDecisions.orgId, orgId), inArray(schema.routingDecisions.messageId, ids)))
+      : undefined,
+    runs: ids.length
+      ? db
+          .select(runFields)
+          .from(schema.agentRuns)
+          .where(and(eq(schema.agentRuns.orgId, orgId), inArray(schema.agentRuns.triggerMessageId, ids)))
+      : undefined,
+    steeredRuns: steeredIds.length
       ? db
           .select(runFields)
           .from(schema.agentRuns)
           .where(and(eq(schema.agentRuns.orgId, orgId), inArray(schema.agentRuns.id, steeredIds)))
-      : Promise.resolve([]),
-    questionIds.length
+      : undefined,
+    answeredRuns: questionIds.length
       ? db
           .select({ questionId: agentQuestions.id, ...runFields })
           .from(agentQuestions)
           .innerJoin(schema.agentRuns, eq(schema.agentRuns.id, agentQuestions.runId))
           .where(and(eq(agentQuestions.orgId, orgId), inArray(agentQuestions.id, questionIds)))
-      : Promise.resolve([]),
-  ]);
+      : undefined,
+  };
+}
+
+type RowsRead<F extends (...args: never[]) => Record<string, unknown>> = {
+  [K in keyof ReturnType<F>]: Awaited<NonNullable<ReturnType<F>[K]>>;
+};
+
+function receiptsOf(
+  list: Message[],
+  { decisions, runs, steeredRuns, answeredRuns }: RowsRead<typeof receiptReads>,
+): Map<string, Receipts> {
+  const out = new Map<string, Receipts>();
   const seen = new Map(decisions.map((d) => [d.messageId, d.candidates.map((c) => c.agentId)]));
   const noAi = new Set(decisions.filter((d) => d.error === NO_AI).map((d) => d.messageId));
   const capped = new Set(decisions.filter((d) => d.error === PLATFORM_CAP).map((d) => d.messageId));
@@ -2771,16 +2791,18 @@ async function artifactRefs(db: Database, orgId: string, ids: string[], where?: 
   });
 }
 
-/** Reactions on these messages, grouped like `listReactions`. */
-async function reactionsFor(db: Database, orgId: string, ids: string[]): Promise<Map<string, ReactionCount[]>> {
-  const out = new Map<string, ReactionCount[]>();
-  if (ids.length === 0) return out;
+function reactionsRead(db: Database, orgId: string, ids: string[]) {
   const r = schema.messageReactions;
-  const rows = await db
+  return db
     .select({ messageId: r.messageId, reaction: r.reaction, userId: r.userId, agentId: r.agentId })
     .from(r)
     .where(and(eq(r.orgId, orgId), inArray(r.messageId, ids)))
     .orderBy(asc(r.createdAt));
+}
+
+/** Reactions by message, grouped like `listReactions`. */
+function reactionsOf(rows: Awaited<ReturnType<typeof reactionsRead>>): Map<string, ReactionCount[]> {
+  const out = new Map<string, ReactionCount[]>();
   const byMessage = new Map<string, typeof rows>();
   for (const row of rows) byMessage.set(row.messageId, [...(byMessage.get(row.messageId) ?? []), row]);
   for (const [id, list] of byMessage) out.set(id, groupReactions(list));
@@ -2795,45 +2817,65 @@ export async function getMessage(db: Executor, orgId: string, messageId: string)
   return row ?? null;
 }
 
-/**
- * Lists messages the user may read. Without `threadId`: top-level channel
- * messages, newest page first (returned oldest → newest); `after` pages
- * forward instead, and `around` is the page with that message in its middle,
- * so a link opens at any distance. With `threadId`: the thread root and its replies.
- */
+interface MessagesPage {
+  threadId?: string;
+  before?: Date;
+  after?: Date;
+  around?: string;
+  limit?: number;
+  includeReplies?: boolean;
+}
+
+/** Lists messages the user may read (`readMessages`). */
 export async function listMessages(
   db: Database,
   userId: string,
   orgId: string,
   channelId: string,
-  options: {
-    threadId?: string;
-    before?: Date;
-    after?: Date;
-    around?: string;
-    limit?: number;
-    includeReplies?: boolean;
-  } = {},
+  options: MessagesPage = {},
 ): Promise<MessageView[]> {
   await requireChannelAccess(db, userId, orgId, channelId);
+  return readMessages(db, orgId, channelId, options);
+}
+
+/**
+ * A page of a channel for a reader `requireChannelAccess` let in, which is the caller's to ask. Without `threadId`: top-level channel
+ * messages, newest page first (returned oldest → newest); `after` pages
+ * forward instead, and `around` is the page with that message in its middle,
+ * so a link opens at any distance. With `threadId`: the thread root and its replies.
+ */
+export async function readMessages(
+  db: Database,
+  orgId: string,
+  channelId: string,
+  options: MessagesPage = {},
+): Promise<MessageView[]> {
   const limit = Math.min(options.limit ?? 50, 200);
   const scope = and(eq(messages.orgId, orgId), eq(messages.channelId, channelId), isNull(messages.deletedAt));
   if (options.threadId) {
-    const root = await getMessage(db, orgId, options.threadId);
+    const {
+      roots: [root],
+      replies,
+    } = await readTogether(db, {
+      roots: db
+        .select()
+        .from(messages)
+        .where(and(eq(messages.id, options.threadId), eq(messages.orgId, orgId))),
+      // The latest ones, as the channel's list: past the limit, a reply just said must not be the one left out.
+      replies: db
+        .select()
+        .from(messages)
+        .where(
+          and(
+            scope,
+            eq(messages.threadId, options.threadId),
+            options.before ? lt(messages.createdAt, options.before) : undefined,
+          ),
+        )
+        .orderBy(desc(messages.createdAt), desc(messages.id))
+        .limit(limit),
+    });
     if (!root || root.channelId !== channelId) throw new NotFoundError("Thread not found");
-    // The latest ones, as the channel's list: past the limit, a reply just said must not be the one left out.
-    const replies = await db
-      .select()
-      .from(messages)
-      .where(
-        and(
-          scope,
-          eq(messages.threadId, options.threadId),
-          options.before ? lt(messages.createdAt, options.before) : undefined,
-        ),
-      )
-      .orderBy(desc(messages.createdAt), desc(messages.id))
-      .limit(limit);
     return withReceipts(db, orgId, [root, ...replies.reverse()], root);
   }
   // A deleted message stays in its place while its thread goes on (`deletedView`).
@@ -2852,14 +2894,14 @@ export async function listMessages(
     if (!target) throw new NotFoundError("Message not found");
     const at = target.createdAt;
     const half = Math.floor(limit / 2);
-    const [before, after] = await Promise.all([
-      db
+    const { before, after } = await readTogether(db, {
+      before: db
         .select()
         .from(messages)
         .where(and(top, or(lt(messages.createdAt, at), and(eq(messages.createdAt, at), lt(messages.id, target.id)))))
         .orderBy(desc(messages.createdAt), desc(messages.id))
         .limit(half),
-      db
+      after: db
         .select()
         .from(messages)
         .where(
@@ -2872,7 +2914,7 @@ export async function listMessages(
         )
         .orderBy(asc(messages.createdAt), asc(messages.id))
         .limit(Math.max(0, limit - half - 1)),
-    ]);
+    });
     rows = [...before.reverse(), target, ...after];
   } else if (options.after) {
     rows = await db
@@ -2891,16 +2933,15 @@ export async function listMessages(
         .limit(limit)
     ).reverse();
   }
-  const views = await withReceipts(db, orgId, rows);
-  return options.includeReplies ? withReplies(db, orgId, views) : views;
+  return options.includeReplies ? withReplies(db, orgId, rows) : withReceipts(db, orgId, rows);
 }
 
-/** How many replies each thread has, when the last came, and the last three (with usage). */
-async function withReplies(db: Database, orgId: string, roots: MessageView[]): Promise<MessageView[]> {
+/** These messages with how many replies each one's thread has, when the last came, and the last three (with usage). */
+async function withReplies(db: Database, orgId: string, roots: Message[]): Promise<MessageView[]> {
   const ids = roots.map((r) => r.id);
-  if (ids.length === 0) return roots;
-  const [counts, recent] = await Promise.all([
-    db
+  if (ids.length === 0) return [];
+  const { counts, recent } = await readTogether(db, {
+    counts: db
       .select({
         threadId: messages.threadId,
         n: repliesCountSql(sql`${messages.meta}`),
@@ -2918,7 +2959,7 @@ async function withReplies(db: Database, orgId: string, roots: MessageView[]): P
         ),
       )
       .groupBy(messages.threadId),
-    db
+    recent: db
       .select()
       .from(messages)
       .where(
@@ -2931,17 +2972,17 @@ async function withReplies(db: Database, orgId: string, roots: MessageView[]): P
       )
       .orderBy(desc(messages.createdAt), desc(messages.id))
       .limit(Math.min(600, ids.length * 20)),
-  ]);
+  });
   const latestByThread = new Map<string, Message[]>();
   for (const m of recent) {
     const list = latestByThread.get(m.threadId ?? "") ?? [];
     if (list.length < 3) list.push(m);
     latestByThread.set(m.threadId ?? "", list);
   }
-  const latestViews = await withReceipts(db, orgId, [...latestByThread.values()].flat());
+  const [rootViews = [], latestViews = []] = await withDetails(db, orgId, [roots, [...latestByThread.values()].flat()]);
   const viewById = new Map(latestViews.map((v) => [v.id, v]));
   const countBy = new Map(counts.map((c) => [c.threadId ?? "", c]));
-  return roots.map((r) => {
+  return rootViews.map((r) => {
     const c = countBy.get(r.id);
     const latest = (latestByThread.get(r.id) ?? [])
       .reverse()
@@ -2953,11 +2994,9 @@ async function withReplies(db: Database, orgId: string, roots: MessageView[]): P
   });
 }
 
-/** Tokens of the runs that wrote these agent messages, and who paid for each one's last call. */
-async function usageFor(db: Database, orgId: string, list: Message[]) {
+function usageRead(db: Database, orgId: string, list: Message[]) {
   const runIds = [...new Set(list.flatMap((m) => (m.authorType === "agent" && m.agentRunId ? [m.agentRunId] : [])))];
-  const out = new Map<string, MessageUsage>();
-  if (runIds.length === 0) return out;
+  if (runIds.length === 0) return undefined;
   const u = schema.usageRecords;
   const { machineAccounts, machines, users } = schema;
   const runs = db
@@ -2981,24 +3020,31 @@ async function usageFor(db: Database, orgId: string, list: Message[]) {
     )
     .groupBy(u.runId)
     .as("runs");
-  const rows = await db
-    .select({
-      runId: runs.runId,
-      model: runs.model,
-      input: runs.input,
-      output: runs.output,
-      billedTo: u.billedTo,
-      provider: u.provider,
-      credentialId: u.credentialId,
-      account: accountNameColumns,
-      owner: users.name,
-    })
-    .from(runs)
-    .innerJoin(u, eq(u.id, runs.lastId))
-    .leftJoin(machineAccounts, and(eq(machineAccounts.orgId, u.orgId), eq(machineAccounts.id, u.brainAccountId)))
-    // With no account it was the computer's own sign-in: its person's.
-    .leftJoin(machines, and(eq(machines.id, u.machineId), isNull(u.brainAccountId)))
-    .leftJoin(users, eq(users.id, sql`coalesce(${machineAccounts.createdBy}, ${machines.pairedByUserId})`));
+  return (
+    db
+      .select({
+        runId: runs.runId,
+        model: runs.model,
+        input: runs.input,
+        output: runs.output,
+        billedTo: u.billedTo,
+        provider: u.provider,
+        credentialId: u.credentialId,
+        account: accountNameColumns,
+        owner: users.name,
+      })
+      .from(runs)
+      .innerJoin(u, eq(u.id, runs.lastId))
+      .leftJoin(machineAccounts, and(eq(machineAccounts.orgId, u.orgId), eq(machineAccounts.id, u.brainAccountId)))
+      // With no account it was the computer's own sign-in: its person's.
+      .leftJoin(machines, and(eq(machines.id, u.machineId), isNull(u.brainAccountId)))
+      .leftJoin(users, eq(users.id, sql`coalesce(${machineAccounts.createdBy}, ${machines.pairedByUserId})`))
+  );
+}
+
+/** Tokens of the runs that wrote these agent messages, and who paid for each one's last call. */
+function usageOf(rows: Awaited<NonNullable<ReturnType<typeof usageRead>>>) {
+  const out = new Map<string, MessageUsage>();
   for (const r of rows) {
     if (!r.runId) continue;
     const plan = r.billedTo === "plan" ? publicAccountName(r.account, r.provider) : null;
@@ -3013,10 +3059,9 @@ async function usageFor(db: Database, orgId: string, list: Message[]) {
 }
 
 /** Which of these messages are pinned (one indexed read per channel of the list). */
-async function pinnedOf(db: Database, orgId: string, list: Message[]): Promise<Set<string>> {
-  if (list.length === 0) return new Set();
+function pinsRead(db: Database, orgId: string, list: Message[]) {
   const p = schema.messagePins;
-  const rows = await db
+  return db
     .select({ messageId: p.messageId })
     .from(p)
     .where(
@@ -3029,7 +3074,6 @@ async function pinnedOf(db: Database, orgId: string, list: Message[]): Promise<S
         ),
       ),
     );
-  return new Set(rows.map((r) => r.messageId));
 }
 
 const longWorkOf = (m: Message, works: Map<string, WorkView>) => {
@@ -3038,29 +3082,22 @@ const longWorkOf = (m: Message, works: Map<string, WorkView>) => {
   return view?.channelId === m.channelId ? { longWork: view } : {};
 };
 
-/**
- * The works runs in this list handed over, on each run's last message here (one read for the page's runs, as
- * `longWorkOf`'s): the line under the reply that handed it, "Handed to Atlas · working on it". In a thread (`root`),
- * every work handed into it, at any depth of the chain, goes on its root in start order: the whole job in one place.
- */
-async function handedWorksOf(
-  db: Database,
-  orgId: string,
-  list: Message[],
-  root?: Message,
-): Promise<Map<string, WorkView[]>> {
-  const out = new Map<string, WorkView[]>();
+/** Each run's last message in this list. */
+function lastByRun(list: Message[]) {
   const last = new Map<string, Message>();
   for (const m of list) {
     if (m.authorType !== "agent" || !m.agentRunId) continue;
     const seen = last.get(m.agentRunId);
     if (!seen || seen.createdAt <= m.createdAt) last.set(m.agentRunId, m);
   }
-  if (last.size === 0 && !root) return out;
+  return last;
+}
+
+/** The works these runs handed over, and those handed into `root`'s thread: two reads, each on its own index. */
+function handedReads(db: Database, orgId: string, runIds: string[], root?: Message) {
   const w = schema.agentWorks;
-  // Two reads, each on its own index: by the runs that handed work here, and by the thread works report to.
-  const [byRun, inThread] = await Promise.all([
-    last.size > 0
+  return {
+    handedByRun: runIds.length
       ? db
           .select({ id: w.id })
           .from(w)
@@ -3069,21 +3106,27 @@ async function handedWorksOf(
             and(
               eq(w.orgId, orgId),
               eq(schema.agentConsultations.orgId, orgId),
-              inArray(schema.agentConsultations.askerRunId, [...last.keys()]),
+              inArray(schema.agentConsultations.askerRunId, runIds),
             ),
           )
-      : [],
-    root
+      : undefined,
+    handedInThread: root
       ? db
           .select({ id: w.id })
           .from(w)
           .where(and(eq(w.handedThreadId, root.id), eq(w.channelId, root.channelId), eq(w.orgId, orgId)))
-      : [],
-  ]);
-  const ids = [...new Set([...byRun, ...inThread].map((r) => r.id))];
-  if (ids.length === 0) return out;
-  const views = await workViews(db, orgId, ids);
-  for (const v of [...views.values()].sort((a, b) => a.startedAt.localeCompare(b.startedAt))) {
+      : undefined,
+  };
+}
+
+/**
+ * The works runs in this list handed over, on each run's last message here (one read for the page's runs, as
+ * `longWorkOf`'s): the line under the reply that handed it, "Handed to Atlas · working on it". In a thread (`root`),
+ * every work handed into it, at any depth of the chain, goes on its root in start order: the whole job in one place.
+ */
+function handedWorksOf(handed: WorkView[], last: Map<string, Message>, root?: Message): Map<string, WorkView[]> {
+  const out = new Map<string, WorkView[]>();
+  for (const v of handed) {
     const m =
       root && v.channelId === root.channelId && v.homeThreadId === root.id
         ? root
@@ -3102,42 +3145,65 @@ async function handedWorksOf(
 export const withMessageDetails = (db: Database, orgId: string, list: Message[]) => withReceipts(db, orgId, list);
 
 async function withReceipts(db: Database, orgId: string, list: Message[], root?: Message): Promise<MessageView[]> {
-  if (list.length === 0) return [];
-  const agentMessageIds = list.flatMap((m) => (m.authorType === "agent" ? [m.id] : []));
-  const workIds = list.flatMap((m) => {
+  const [views = []] = await withDetails(db, orgId, [list], root);
+  return views;
+}
+
+/** `withMessageDetails` of several lists of different messages, each on its own terms (`handedWorksOf`), read together. */
+async function withDetails(db: Database, orgId: string, lists: Message[][], root?: Message): Promise<MessageView[][]> {
+  const list = lists.flat();
+  if (list.length === 0) return lists.map(() => []);
+  // A person's message, and an agent's that mentions agents (whom it handed work to, ADR 0089).
+  const received = list.filter((m) => m.authorType === "person" || m.mentionedAgentIds.length > 0);
+  const lastOf = lists.map(lastByRun);
+  const links = list.map((m) => parseWikiLinks(m.body));
+  const slugs = links.flat().map((l) => l.slug);
+  const read = await readTogether(db, {
+    ...receiptReads(db, orgId, received),
+    usage: usageRead(db, orgId, list),
+    reactions: reactionsRead(
+      db,
+      orgId,
+      list.map((m) => m.id),
+    ),
+    memories: memoriesRead(db, orgId, list),
+    pins: pinsRead(db, orgId, list),
+    actions: actionsRead(
+      db,
+      orgId,
+      list.flatMap((m) => (m.authorType === "agent" ? [m.id] : [])),
+    ),
+    ...handedReads(db, orgId, [...new Set(lastOf.flatMap((last) => [...last.keys()]))], root),
+    linkedPages: pagesBySlugRead(db, orgId, slugs),
+    deletedFiles: deletedArtifactsRead(db, orgId, list),
+    aliveQuotes: aliveQuotesRead(db, orgId, list),
+  });
+  const receipts = receiptsOf(received, read);
+  const usage = usageOf(read.usage);
+  const reactions = reactionsOf(read.reactions);
+  const memories = memoriesOf(list, read.memories);
+  const pinned = new Set(read.pins.map((p) => p.messageId));
+  const actions = actionsOf(read.actions);
+  const wikiLinked = linkedTo(list, links, pagesOf(slugs, read.linkedPages));
+  const deletedArts = markDeletedArtifacts(list, read.deletedFiles);
+  const aliveQuotes = new Set(read.aliveQuotes.map((m) => m.id));
+  const handedIds = new Set([...read.handedByRun, ...read.handedInThread].map((w) => w.id));
+  const longWorkIds = list.flatMap((m) => {
     const id = (m.meta.longWork as { id?: unknown } | undefined)?.id;
     return typeof id === "string" ? [id] : [];
   });
-  const [receipts, usage, reactions, memories, pinned, actions, works, handed, wikiLinked, deletedArts, aliveQuotes] =
-    await Promise.all([
-      // A person's message, and an agent's that mentions agents (whom it handed work to, ADR 0089).
-      receiptsFor(
-        db,
-        orgId,
-        list.filter((m) => m.authorType === "person" || m.mentionedAgentIds.length > 0),
-      ),
-      usageFor(db, orgId, list),
-      reactionsFor(
-        db,
-        orgId,
-        list.map((m) => m.id),
-      ),
-      memoriesFor(db, orgId, list),
-      pinnedOf(db, orgId, list),
-      actionsFor(db, orgId, agentMessageIds),
-      workIds.length ? workViews(db, orgId, workIds) : Promise.resolve(new Map<string, WorkView>()),
-      handedWorksOf(db, orgId, list, root),
-      withWikiLinks(db, orgId, list),
-      withDeletedArtifacts(db, orgId, list),
-      aliveQuotedIds(db, orgId, list),
-    ]);
-  return list.map((m, i) => {
+  const works = await workViews(db, orgId, [...longWorkIds, ...handedIds]);
+  const handedWorks = [...works.values()]
+    .filter((v) => handedIds.has(v.id))
+    .sort((a, b) => a.startedAt.localeCompare(b.startedAt));
+  const handed = new Map(lastOf.flatMap((last) => [...handedWorksOf(handedWorks, last, root)]));
+  const views = list.map((m, i) => {
     const view = messageView(m);
     if (view.deleted) return view;
     const wikiItem = wikiLinked[i];
     const artItem = deletedArts[i];
     const quote = view.meta.replyTo as ReplyRef | undefined;
-    const goneQuote = quote && aliveQuotes !== null && !aliveQuotes.has(quote.messageId);
+    const goneQuote = quote?.messageId && !aliveQuotes.has(quote.messageId);
     let meta = view.meta;
     if ((wikiItem && wikiItem !== m) || (artItem && artItem !== m) || goneQuote) {
       meta = { ...meta };
@@ -3160,15 +3226,15 @@ async function withReceipts(db: Database, orgId: string, list: Message[], root?:
       ...(handed.has(m.id) ? { handedWorks: handed.get(m.id) } : {}),
     };
   });
+  return lists.map((l) => views.splice(0, l.length));
 }
 
-/** Ids of quoted messages that still exist (not deleted); null when none of `list` quotes a message. */
-async function aliveQuotedIds(db: Database, orgId: string, list: Message[]): Promise<Set<string> | null> {
+/** Of the messages `list` quotes, the ones that still exist (not deleted). */
+function aliveQuotesRead(db: Database, orgId: string, list: Message[]) {
   const ids = [...new Set(list.flatMap((m) => (m.meta.replyTo as ReplyRef | undefined)?.messageId ?? []))];
-  if (ids.length === 0) return null;
-  const live = await db
+  if (ids.length === 0) return undefined;
+  return db
     .select({ id: messages.id })
     .from(messages)
     .where(and(eq(messages.orgId, orgId), inArray(messages.id, ids), isNull(messages.deletedAt)));
-  return new Set(live.map((m) => m.id));
 }

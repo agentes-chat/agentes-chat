@@ -42,11 +42,14 @@ export async function memoriesFor(
   orgId: string,
   list: readonly Source[],
 ): Promise<Map<string, MessageMemory[]>> {
-  const out = new Map<string, MessageMemory[]>();
-  const people = list.filter((m) => m.authorType === "person");
-  if (people.length === 0) return out;
-  const byId = new Map(people.map((m) => [m.id, m]));
-  const rows = await db
+  return memoriesOf(list, (await memoriesRead(db, orgId, list)) ?? []);
+}
+
+/** The rows `memoriesOf` reads, a query to await or to read with others (`readTogether`). */
+export function memoriesRead(db: Database, orgId: string, list: readonly Source[]) {
+  const ids = list.flatMap((m) => (m.authorType === "person" ? [m.id] : []));
+  if (ids.length === 0) return undefined;
+  return db
     .select({
       id: contextItems.id,
       agentId: contextItems.agentId,
@@ -68,11 +71,19 @@ export async function memoriesFor(
         inArray(contextItems.kind, [...SHOWN]),
         // A refusal's lesson is about the change, whatever message that came from.
         not(like(contextItems.content, `${REFUSED_CHANGE}%`)),
-        arrayOverlaps(contextItems.sourceIds, [...byId.keys()]),
+        arrayOverlaps(contextItems.sourceIds, ids),
       ),
     );
-  rows.sort((a, b) => a.createdAt.getTime() - b.createdAt.getTime());
-  for (const row of rows) {
+}
+
+/** `memoriesFor` from its rows. */
+export function memoriesOf(
+  list: readonly Source[],
+  rows: Awaited<NonNullable<ReturnType<typeof memoriesRead>>>,
+): Map<string, MessageMemory[]> {
+  const out = new Map<string, MessageMemory[]>();
+  const byId = new Map(list.flatMap((m) => (m.authorType === "person" ? [[m.id, m] as const] : [])));
+  for (const row of [...rows].sort((a, b) => a.createdAt.getTime() - b.createdAt.getTime())) {
     for (const sourceId of row.sourceIds) {
       const m = byId.get(sourceId);
       if (!m || !row.agentId || !row.channelIds.every((c) => c === m.channelId)) continue;
