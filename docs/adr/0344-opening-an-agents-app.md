@@ -58,10 +58,11 @@ of that by name: two names under one domain are one site to them unless the doma
 5. **Cookies, both ways.** The app's are kept to its own name. One its page can't read is renamed `__Host-app-<name>`,
    which no neighbour can plant, and wins over a plain one. The rest keep their name, `Path` and `SameSite`, since the
    page's own code changes and deletes them. What an app kept in a browser goes when our page hears that it ended for this
-   person, and when somebody else of that browser enters: its storage, its cache and its cookies by name. Never
-   `Clear-Site-Data: "cookies"`, which would end those of every app on the site. An app knows one name where the browser holds two, so setting a cookie one
-   way ends the other. **None is `Partitioned`**, ours included: while all names are one site, Chrome gives the
-   partitioned cookies of all apps together about 10 KB, and past it people are thrown out of the others.
+   person, the door's refusal included, and when somebody else of that browser enters: its storage, its cache and its
+   cookies by name. Never `Clear-Site-Data: "cookies"`, which would end those of every app on the site. An app knows one
+   name where the browser holds two, so setting a cookie one way ends the other. **None is `Partitioned`**, ours included:
+   while all names are one site, Chrome gives the partitioned cookies of all apps together about 10 KB, and past it people
+   are thrown out of the others.
 6. **Headers.** From an app's answer go: who may frame or read it, what outlives it in a browser (`Clear-Site-Data`,
    HSTS, the service worker's scope, `Alt-Svc`, `NEL`, `Report-To`), and orders to the web server or cache in front. Its
    own policy stays, but for `frame-ancestors`, which is ours. Pages are `no-store`. All the rest is `private, no-cache`,
@@ -75,7 +76,9 @@ of that by name: two names under one domain are one site to them unless the doma
    refused: the first hides the notice, the second is a window of the app's own drawing over everything else.
    `Cross-Origin-Opener-Policy: same-origin` on the page and the door leaves an app no hold on a window that goes there.
    When the app ended, or the person is no longer let in, the frame is taken out of the page before the words come. Only
-   covered, the app would run on under them, and a dialog of its own would stand over them.
+   covered, the app would run on under them, and a dialog of its own would stand over them. So is it where our page asks no
+   more until a press, a program that failed or a day used up: it wouldn't learn of the end. The press goes through the
+   door, and what was typed in the app's page is lost.
 8. **Only a person in front of the app wakes its computer.** Our page asks `seen` every 2 seconds while the app opens
    and every 60 after, only while its tab is visible and has the focus. It looks at the focus each second: coming back
    from another window gives no event when the person was working inside the frame. Before the frame goes inert the

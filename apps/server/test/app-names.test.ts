@@ -335,8 +335,13 @@ describe("on real sockets", () => {
     expect(answer.status).toBe(200);
     return answer.headers.getSetCookie()[0]?.split(";")[0] ?? "";
   }
-  const seen = async (app: Pick<ShownApp, "name">, cookie: string, secret = "her-browser", origin = PAGE) =>
-    at(hostOf(app), "/.agentes/seen", { method: "POST", headers: { origin, cookie }, body: secret });
+  const seen = async (
+    app: Pick<ShownApp, "name">,
+    cookie: string,
+    secret = "her-browser",
+    origin = PAGE,
+    search = "",
+  ) => at(hostOf(app), `/.agentes/seen${search}`, { method: "POST", headers: { origin, cookie }, body: secret });
   const member = (email = "ana@example.com") => joinByInvitation(t, w.owner, w.org.orgId, email, { role: "member" });
   async function removeFromChannel(email: string) {
     const [user] = await t.db.select().from(schema.users).where(eq(schema.users.email, email));
@@ -617,6 +622,23 @@ describe("on real sockets", () => {
         "theme=; Path=/; Secure; Max-Age=0",
       ]);
       expect(answer.headers.get("clear-site-data")).toBeNull();
+    });
+
+    test("when the door said no, what an ended app kept goes at once, and nobody counts as in front of one that hasn't", async () => {
+      const app = await w.show(program().port);
+      const cookie = await letIn(w.owner, app);
+      const inFront = spyOn(t.engine.shownApps, "inFront");
+      const refused = async (sent = cookie) => {
+        const answer = await seen(app, `${sent}; __Host-app-sid=ana`, undefined, undefined, "?refused");
+        const { state } = (await answer.json()) as { state: string };
+        return [state, answer.headers.get("clear-site-data")];
+      };
+      expect(await refused()).toEqual(["later", null]);
+      expect(await refused("theme=dark")).toEqual(["out", null]);
+      // Read a moment ago as live, and read again.
+      await endApp({ db: t.db }, app, "stopped_by_person");
+      expect(await refused()).toEqual(["ended", '"cache", "storage"']);
+      expect(inFront).not.toHaveBeenCalled();
     });
 
     test("the next person of a browser finds nothing the app kept for the one before", async () => {

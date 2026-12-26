@@ -14,6 +14,7 @@ async function run(hash: string, kept: Record<string, string> = {}) {
   const w = {
     now: 1_000_000,
     asked: 0,
+    askedAt: "",
     answers: [] as unknown[],
     went: [] as string[],
     stripped: false,
@@ -71,8 +72,9 @@ async function run(hash: string, kept: Record<string, string> = {}) {
   });
   let tick = () => {};
   const session: Record<string, string> = kept;
-  const ask = async () => {
+  const ask = async (address: string) => {
     w.asked++;
+    w.askedAt = address;
     const next = w.answers.length > 1 ? w.answers.shift() : w.answers[0];
     if (next === null) throw new Error("no network");
     if (next === "silence") throw new DOMException("no answer in time", "TimeoutError");
@@ -177,7 +179,11 @@ test("what the frame loaded while no server answered is loaded again, through th
 });
 
 test("what the door says without a ticket", async () => {
-  expect((await run("#no")).shows()?.[0]).toStartWith("You can't open this app.");
+  const no = await run("#no");
+  expect(no.shows()?.[0]).toStartWith("You can't open this app.");
+  // What the app kept goes with this answer, if it ended. Then nothing more is asked.
+  await no.seconds(120);
+  expect([no.w.asked, no.w.askedAt]).toEqual([1, `https://${NAME}.files.example.net/.agentes/seen?refused`]);
   expect((await run("#old")).shows()?.[0]).toStartWith("This browser can't show this app.");
   const busy = await run("#busy");
   expect(busy.shows()).toEqual(["Too many tries. Try again later.", "Try again"]);
@@ -238,19 +244,28 @@ test("one lost answer changes nothing on screen, and a second says Opening", asy
   expect(p.w.moved).toEqual(["say", "app"]);
 });
 
-test("a program that didn't start is tried again by a press alone", async () => {
-  const p = await run(`#${TICKET}`);
-  p.w.answers = [{ state: "failed" }];
-  await p.loaded();
-  expect(p.shows()).toEqual([expect.stringContaining("didn't start"), "Try again"]);
-  p.w.asked = 0;
-  await p.seconds(120);
-  await p.loaded();
-  expect(p.w.asked).toBe(0);
-  p.w.answers = [{ state: "ready" }];
-  p.act?.onclick();
-  await Bun.sleep(2);
-  expect([p.w.asked, p.shows()]).toEqual([1, null]);
+test("what waits for a press asks nothing more, so the app goes with its frame, and the press takes the door", async () => {
+  const says: [string, string[]][] = [
+    ["failed", [expect.stringContaining("didn't start"), "Try again"]],
+    ["closed", ["This app is closed.", "Open again"]],
+  ];
+  for (const [state, words] of says) {
+    const p = await run(`#${TICKET}`);
+    p.w.answers = [{ state: "ready" }, { state }];
+    await p.loaded();
+    expect(p.app?.gone).toBe(false);
+    await p.seconds(60);
+    expect([p.shows(), p.app?.gone]).toEqual([words, true]);
+    p.w.asked = 0;
+    await p.seconds(120);
+    expect([p.w.asked, p.w.went.length]).toEqual([0, 0]);
+    p.act?.onclick();
+    await Bun.sleep(5);
+    expect([p.w.asked, p.w.went]).toEqual([
+      0,
+      [expect.stringContaining(`https://chat.example.com/api/app/shown-apps/${NAME}/open?h=`)],
+    ]);
+  }
 });
 
 test("a computer that isn't available is asked for again by itself", async () => {
@@ -290,11 +305,9 @@ test("not let in: once more through the door, then the browser is too old; after
 
 test("an app that ended is taken out of the page, and every refusal has the same way out", async () => {
   const p = await run(`#${TICKET}`);
-  p.w.answers = [{ state: "ready" }, { state: "failed" }, { state: "ended" }];
+  p.w.answers = [{ state: "ready" }, { state: "ended" }];
   await p.loaded();
   await p.seconds(60);
-  p.act?.onclick();
-  await Bun.sleep(2);
   expect(p.shows()).toEqual([expect.stringContaining("can't open this app"), "Add another account"]);
   expect(p.app?.gone).toBe(true);
   const refused = await run("#no");

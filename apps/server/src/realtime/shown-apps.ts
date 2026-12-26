@@ -331,8 +331,11 @@ export function createAppNames(deps: {
     return now;
   }
 
-  /** `POST /.agentes/seen`, from our page: how the app stands for whoever has it in front of them. */
-  async function seen(req: Request, visit: Visit | null) {
+  /**
+   * `POST /.agentes/seen`, from our page: how the app stands for whoever has it in front of them. `refused`: the door just
+   * said no, so nobody has, and it only asks whether the app ended for whoever this browser let in.
+   */
+  async function seen(req: Request, visit: Visit | null, refused: boolean) {
     const answer = (state: AppSeen | "out" | "later", title?: string, status = 200) => {
       const said = Response.json(
         { state, title },
@@ -354,9 +357,10 @@ export function createAppNames(deps: {
     // Apart from the app's own requests: one that asks for a lot would shut out the call that keeps it open.
     if (!(await inMemory.consume(`seen:${appId}:${userId}`, SEEN)).allowed) return answer("later", undefined, 429);
     try {
-      const app = await appOf(visit);
+      const app = await (refused ? look(visit) : appOf(visit));
       if (app === "signed_out") return answer("out");
       if (app === "ended") return answer("ended");
+      if (refused) return answer("later");
       return answer(await standing(app.id, userId), app.title);
     } catch (error) {
       // Told readably: from no answer at all our page takes it that the frame got none either, and loads it again.
@@ -552,7 +556,7 @@ export function createAppNames(deps: {
       if (pathname !== ENTER_PATH && pathname !== SEEN_PATH) return plain(404);
       if (method !== "POST" || headers.get("origin") !== page) return plain(403, "Refused");
       if (!(Number(headers.get("content-length") ?? Number.NaN) <= CALL_BYTES)) return plain(413, "Too large");
-      return pathname === ENTER_PATH ? enter(req, name) : seen(req, visitOf(headers, name));
+      return pathname === ENTER_PATH ? enter(req, name) : seen(req, visitOf(headers, name), search === "?refused");
     }
     const site = headers.get("sec-fetch-site");
     // Safari says nothing of where a `download` link's request comes from, and a browser's `Referer` can't be another

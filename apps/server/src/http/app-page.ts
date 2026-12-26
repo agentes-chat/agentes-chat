@@ -55,7 +55,8 @@ button:focus-visible{border-radius:12px}
 const SCRIPT = String.raw`
 const over = document.getElementById("over"), say = document.getElementById("say"), act = document.getElementById("act");
 const frame = document.getElementById("app"), form = document.getElementById("enter");
-// Those that wait for a press: asking again by itself would start a program that just failed, or change nothing.
+// Those that wait for a press: asking again by itself would start a program that just failed, or change nothing. So the
+// page wouldn't learn that the app ended, and the frame doesn't stay: the press goes through the door.
 const RESTS = ["failed", "closed", "ended", "old"];
 let state = "opening", entered = false, asking = false, missed = 0, last = 0, wait = 2000, front = false, secret = "";
 const began = Date.now();
@@ -128,7 +129,7 @@ async function ask() {
     entered = true;
     sessionStorage.removeItem("again");
     if (now.title) document.title = C.titled.replace("{{title}}", () => now.title);
-    if (now.state === "ended") takeOut();
+    if (RESTS.includes(now.state)) takeOut();
     show(now.state);
     wait = now.state === "opening" ? 2000 : 60000;
   }
@@ -146,7 +147,7 @@ act.onclick = () => {
   const was = state;
   say.focus();
   show("opening");
-  if (entered && was !== "closed" && was !== "ended") ask();
+  if (entered && !RESTS.includes(was)) ask();
   else toDoor(was === "ended");
 };
 
@@ -164,7 +165,11 @@ function start() {
     return show("old");
   }
   if (came === "old") return show("old");
-  if (came === "no") return show("ended");
+  if (came === "no") {
+    show("ended");
+    // The app may have ended for whoever this browser let in before: what it kept goes with this answer.
+    return fetch(C.app + C.seen + "?refused", { method: "POST", credentials: "include", body: secret }).catch(() => {});
+  }
   if (came === "busy") return show("busy");
   // No ticket: whoever wrote the link put a part of the page after it.
   if (!/^[\w-]+\.[\w-]{43}$/.test(came)) return toDoor();
