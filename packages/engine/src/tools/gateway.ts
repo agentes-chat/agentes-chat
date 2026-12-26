@@ -691,6 +691,25 @@ async function levelAndWholeToolRules(
   return [row?.level ?? DEFAULT_APPROVALS_LEVEL, new Set(row?.rules ?? [])];
 }
 
+/**
+ * Whether one of our own tools' calls would run now with nobody asked, as `invoke` judges it in a run of the agent's
+ * own: for what the server starts again by itself (an app's program, ADR 0344). Whether the agent may use the tool is
+ * the caller's to check.
+ */
+export async function asksNobodyNow(
+  db: ToolContext["db"],
+  at: { orgId: string; agentId: string },
+  tool: ToolDefinition,
+  input: Record<string, unknown>,
+): Promise<boolean> {
+  const authority: RunAuthority = { kind: "unattended", personId: null, reason: "agent" };
+  const level = await approvalsLevelOf(db, at.orgId, at.agentId);
+  if (!needsApproval(tool, toolPolicy(authority, tool, level)) || unaskedAtNever(level, tool, authority)) return true;
+  for (const kind of await rememberKinds(tool, input, authority, level))
+    if (await coveringRules(db, { ...at, connectionId: null }, kind)) return true;
+  return false;
+}
+
 /** Whether a call of this tool waits for a person: an approval, or a built-in question. */
 const asksPerson = (tool: ToolDefinition, decision: PolicyDecision) =>
   needsApproval(tool, decision) || (tool.name === ASK_USER && isBuiltIn(tool));

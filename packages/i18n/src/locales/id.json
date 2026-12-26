@@ -16764,6 +16764,7 @@
       "run_skill_script": "Jalankan skrip skill",
       "start_task": "Mulai tugas di komputer",
       "keep_running": "Terus jalankan di komputer",
+      "show_app": "Tampilkan aplikasi dari komputer",
       "commit_co_author": "Aktifkan atau nonaktifkan baris agen di commit",
       "web_search": "Cari di web",
       "web_fetch": "Baca halaman web",

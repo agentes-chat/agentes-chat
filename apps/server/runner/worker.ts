@@ -17,6 +17,7 @@ import {
 import { realFoldersFor } from "./access";
 import { agentAccountHome, agentAccountsDir, grantOf, lentAccounts } from "./accounts";
 import { dropAgySignIns } from "./agy-home";
+import { AgentApps, type WorkerAppDial, type WorkerAppStart } from "./app-share";
 import { BrainManager, readyRoom, turnContext } from "./brain";
 import { CodexAppServers } from "./brain-codex-app";
 import { idleCliCandidate, reclaimIdleCli } from "./brain-route";
@@ -88,6 +89,8 @@ export interface WorkerOptions {
     BrowserManagerOptions,
     "command" | "chrome" | "startChrome" | "isOurChrome" | "fetch" | "connectDevtools" | "windowDrawMs"
   >;
+  /** Tests: the computer its apps are looked for on. */
+  apps?: Partial<Pick<ConstructorParameters<typeof AgentApps>[0], "uid" | "system" | "connect">>;
 }
 
 /**
@@ -154,7 +157,7 @@ export class WorkerLink {
   private readonly pulls = new Map<string, (frame: PullFrame) => void>();
   private readonly desktops = new Map<string, (reply: Extract<WorkerLinkFrame, { type: "desktop.ensured" }>) => void>();
   private nextEnsure = 0;
-  private readonly enters = new Map<string, () => void>();
+  private readonly enters = new Map<string, (error?: string) => void>();
   private nextEnter = 0;
   private readonly slots = new Map<string, (waiting: boolean) => void>();
   private readonly fills = new Map<string, (dir: string | null) => void>();
@@ -275,7 +278,8 @@ export class WorkerLink {
         if (typeof f.fillId === "string") this.fills.get(f.fillId)?.(typeof f.dir === "string" ? f.dir : null);
         return;
       case "scope.entered":
-        if (typeof f.enterId === "string") this.enters.get(f.enterId)?.();
+        if (typeof f.enterId === "string")
+          this.enters.get(f.enterId)?.(typeof f.error === "string" ? f.error : undefined);
         return;
       case "secret.install":
         if (
@@ -416,20 +420,28 @@ export class WorkerLink {
    * Root moves its process `pid` (held, `scope-gate.ts`) into the agent's slice for `kind`: settles once root
    * answered, whatever it says, or after `ENTER_MS` (a root that doesn't know the frame never answers).
    */
-  readonly enterScope = (pid: number, kind: ScopeKind): Promise<void> => {
+  readonly enterScope = async (pid: number, kind: ScopeKind): Promise<void> => {
+    await this.enter((enterId) => ({ type: "scope.enter", enterId, pid, kind }));
+  };
+
+  /** Root moves `pid`, held for its `app.start` `turn`, into that app's scope: why it didn't, or nothing. */
+  readonly enterApp = (pid: number, turn: string) =>
+    this.enter((enterId) => ({ type: "app.enter", enterId, pid, turn }));
+
+  private enter(frame: (enterId: string) => WorkerLinkFrame): Promise<string | undefined> {
     const enterId = String(++this.nextEnter);
     return new Promise((resolve) => {
-      const done = () => {
+      const done = (error?: string) => {
         clearTimeout(late);
         this.enters.delete(enterId);
-        resolve();
+        resolve(error);
       };
-      const late = setTimeout(done, ENTER_MS);
+      const late = setTimeout(done, ENTER_MS, "This computer didn't answer in time");
       late.unref?.();
       this.enters.set(enterId, done);
-      this.write(JSON.stringify({ type: "scope.enter", enterId, pid, kind } satisfies WorkerLinkFrame));
+      this.write(JSON.stringify(frame(enterId)));
     });
-  };
+  }
 
   /** One of the computer's clone slots, from root (ADR 0116): every agent's clones count against one cap. */
   readonly cloneSlot: CloneSlots = (onWait) => {
@@ -802,6 +814,16 @@ export async function runWorker(o: WorkerOptions): Promise<number> {
       (err: unknown) => link.shown(showId, toMachineError(err)),
     );
   };
+  // Root's alone to ask for (`AppShare`), which it does only in system mode under systemd.
+  const agentApps = new AgentApps({
+    dir: path.join(home, "apps"),
+    uid: process.getuid?.() ?? 0,
+    folder: (agent) => agentWorkspace(workspaceReal, agent),
+    grants: () => realFoldersFor(state.access, o.agentId),
+    secrets: (agent) => agentSecrets(secretsDir, agent),
+    enter: link.enterApp,
+    ...o.apps,
+  });
   const own = process.getuid?.() ?? null;
   const desktopUse = new DesktopManager({
     desktops: {
@@ -846,6 +868,10 @@ export async function runWorker(o: WorkerOptions): Promise<number> {
     ownHome: workspaceReal,
     browser,
     desktopUse,
+    agentApps: {
+      start: (agent, req) => agentApps.start(agent, req as WorkerAppStart),
+      dial: (_agent, req) => agentApps.dial(req as WorkerAppDial),
+    },
   };
   const connection = new RunnerConnection({
     url: "supervisor",
@@ -913,6 +939,7 @@ export async function runWorker(o: WorkerOptions): Promise<number> {
   clearInterval(leases);
   clearInterval(counted);
   desktopUse.stopAll();
+  agentApps.close();
   tasks.close();
   brains.close();
   voice.close();

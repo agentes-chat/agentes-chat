@@ -16709,6 +16709,7 @@
       "run_skill_script": "スキルのスクリプトを実行",
       "start_task": "コンピューターでタスクを開始",
       "keep_running": "コンピューターで実行を継続",
+      "show_app": "コンピューターのアプリを表示",
       "commit_co_author": "コミットのエージェント表記をオンまたはオフ",
       "web_search": "Webを検索",
       "web_fetch": "Webページを読み取り",

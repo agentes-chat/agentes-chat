@@ -17283,6 +17283,7 @@
       "run_skill_script": "Beceri betiğini çalıştır",
       "start_task": "Bilgisayarda görev başlat",
       "keep_running": "Bilgisayarda çalışmaya devam et",
+      "show_app": "Bilgisayardaki bir uygulamayı göster",
       "commit_co_author": "Commit'lerdeki ajan satırını aç veya kapat",
       "web_search": "Web'de ara",
       "web_fetch": "Web sayfasını oku",

@@ -17358,6 +17358,7 @@
       "run_skill_script": "Skill-Skript ausführen",
       "start_task": "Aufgabe auf dem Computer starten",
       "keep_running": "Auf dem Computer weiterlaufen lassen",
+      "show_app": "App vom Computer zeigen",
       "commit_co_author": "Agenten-Zeile in Commits ein- oder ausschalten",
       "web_search": "Web durchsuchen",
       "web_fetch": "Webseite lesen",

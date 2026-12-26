@@ -257,6 +257,14 @@ describe("loadConfig", () => {
     expect(agentMailOf(loadConfig({ ...valid, AGENT_MAIL_ONLY_ORGS: one }))).toBeNull();
   });
 
+  test("SHOW_APPS: unset is off, else workspace ids or all", () => {
+    const id = "7eeb9517-aed7-40d7-ad65-500be42ed147";
+    expect(loadConfig(valid).SHOW_APPS).toEqual([]);
+    expect(loadConfig({ ...valid, SHOW_APPS: "All" }).SHOW_APPS).toEqual(["all"]);
+    expect(loadConfig({ ...valid, SHOW_APPS: ` ${id.toUpperCase()}, ` }).SHOW_APPS).toEqual([id]);
+    expect(() => loadConfig({ ...valid, SHOW_APPS: "true" })).toThrow(/SHOW_APPS/);
+  });
+
   test("calls: the voice service's address and both tokens go together, and the bridge token is its own", () => {
     const voice = {
       VOICE_SERVICE_URL: "http://voice.example.com:7890",

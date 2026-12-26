@@ -18571,6 +18571,7 @@
       "run_skill_script": "Uruchom skrypt umiejętności",
       "start_task": "Rozpocznij zadanie na komputerze",
       "keep_running": "Utrzymaj działanie na komputerze",
+      "show_app": "Pokaż aplikację z komputera",
       "commit_co_author": "Włącz lub wyłącz wpis agentów w commitach",
       "web_search": "Wyszukaj w sieci",
       "web_fetch": "Przeczytaj stronę internetową",

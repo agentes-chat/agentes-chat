@@ -16703,6 +16703,7 @@
       "run_skill_script": "스킬 스크립트 실행",
       "start_task": "컴퓨터에서 작업 시작",
       "keep_running": "컴퓨터에서 계속 실행",
+      "show_app": "컴퓨터의 앱 보여주기",
       "commit_co_author": "커밋의 에이전트 표기 켜기/끄기",
       "web_search": "웹 검색",
       "web_fetch": "웹 페이지 읽기",

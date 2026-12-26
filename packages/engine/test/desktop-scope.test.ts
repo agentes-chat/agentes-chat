@@ -138,6 +138,11 @@ describe("pure parts", () => {
       [{ op: "stream.open", streamId: id, kind: "desktop", mode: "control", agent }, true],
       [{ op: "stream.open", streamId: id, kind: "terminal", cols: 80, rows: 24, agent }, true],
     ];
+    // So is starting an agent's app and each connection to it, never its end: that reaches a paused computer.
+    const app = "0193f6b4-1111-7000-8000-00000000000a";
+    requests.push([{ op: "app.start", app, port: 4100, start: "bun run dev", agent }, true]);
+    requests.push([{ op: "app.dial", app, port: 4100, streamId: id, agent }, true]);
+    requests.push([{ op: "app.stop", app, agent }, false]);
     for (const [request, work] of requests) expect([request.op, isNewWork(request)]).toEqual([request.op, work]);
   });
 });

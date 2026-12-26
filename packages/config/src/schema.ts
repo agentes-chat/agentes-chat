@@ -160,6 +160,16 @@ export const envVars = {
     section: "Server",
     example: "https://files.example.com",
   },
+  SHOW_APPS: {
+    schema: commaList(
+      (entry) => entry === "all" || z.uuid().safeParse(entry).success,
+      "must be all, or workspace ids separated by commas",
+      (entry) => entry.toLowerCase(),
+    ),
+    description:
+      "Under construction: leave it unset. The switch of web apps agents run on their computers and show to the people of a conversation. The page that opens them isn't there yet, so their links lead nowhere. Unset (default): nothing of it is offered. Workspace ids separated by commas, or `all`: agents there get the tool, on a computer in system mode, while `DRIVE_PUBLIC_URL` is an https address on another site than every address of the app.",
+    section: "Server",
+  },
   CONTENT_REPORT_EMAIL: {
     schema: z.email().optional(),
     description:

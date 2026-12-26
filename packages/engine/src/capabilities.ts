@@ -1,3 +1,4 @@
+import { APP_NOT_HELD } from "@agenteschat/adapters";
 import { codingToolBaseName } from "@agenteschat/providers/coding";
 import { UNDOABLE_TOOLS } from "./agent-actions";
 import { OFFER_CONTACT_TOOL } from "./feedback-tools";
@@ -221,7 +222,8 @@ export function describeCapabilities(
         "- You can schedule reminders and routines: `schedule_reminder` (once, in the time zone of whoever asked) and `create_routine` (recurring; with `channel` it posts straight to that channel, not to this conversation). To change a routine that already exists (instructions, time, where it answers, the model the person picks for it), use `list_routines` and `update_routine`, also when the person describes the change as how you handle something a routine does ('quando entrar um erro…'); never say it can't be changed. Confirm the time with the words the tool returns; if the time is ambiguous, ask first with `ask_user`. A routine works while nobody watches, with everything you can use, and speaks only when there is news (`report` when_new); set `report` always when people want a report every time.",
       );
     }
-    if (loaded.has("keep_running")) lines.push(KEEP_RUNNING_GUIDANCE);
+    if (loaded.has("keep_running"))
+      lines.push(loaded.has("show_app") ? `${KEEP_RUNNING_GUIDANCE} ${APP_NOT_HELD}` : KEEP_RUNNING_GUIDANCE);
     if (loaded.has("schedule_action")) {
       lines.push(
         [...tools, ...(onDemand?.tools ?? [])].some((t) => t.posts)

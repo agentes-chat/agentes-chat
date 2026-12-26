@@ -8,7 +8,7 @@ import type { PageLayout, PageLayoutRequest, PageSnapshot } from "./page-layout"
  */
 
 /** Bumped on breaking changes; the server refuses runners older than `MIN_RUNNER_PROTOCOL`. */
-export const MACHINE_PROTOCOL_VERSION = 127;
+export const MACHINE_PROTOCOL_VERSION = 129;
 export const MIN_RUNNER_PROTOCOL = 1;
 /** From this protocol on, requests carry `agent` and each agent works in its own folder. */
 export const AGENT_FOLDERS_PROTOCOL = 2;
@@ -1173,6 +1173,29 @@ export const HELD_EXEC_PROTOCOL = 126;
  * that one command and deletes it after. An older runner would put the file in a variable, so it never gets one.
  */
 export const CERTIFICATE_PROTOCOL = 127;
+/**
+ * From this protocol on (ADR 0342), a system-mode runner runs a web app for an agent (`app.start`, `app.stop`) and
+ * carries connections to it on data sockets (`app.dial`). One in any other mode answers `unsupported`; an older one
+ * doesn't know these requests and never answers them, so the server asks none of it.
+ */
+export const APPS_PROTOCOL = 129;
+/** What a computer allows an agent's apps. */
+export const APP_SHARE = {
+  /** An app that hasn't listened for this long, asked for all the while, is stopped and answers `failed`. */
+  startMs: 5 * 60_000,
+  /** What ignores `app.stop`'s signal is killed after this. */
+  stopMs: 10_000,
+  /** Connections open at once to one agent's apps, and to all the computer's. */
+  perAgent: 256,
+  perComputer: 512,
+  /** `app.start`'s command, in characters. */
+  command: 4000,
+} as const;
+/** Why `keep_running` takes no hold on an app's program, for the agent: the tool's text and the computer say the same. */
+export const APP_NOT_HELD =
+  "An app people open goes in `show_app`, never in `keep_running`: opening it starts it again when it isn't running.";
+/** Where an app stands: `port_taken`, another program of its agent's holds the port, so nothing was started. */
+export type AppState = "starting" | "ready" | "failed" | "port_taken";
 /** A form summary's bounds: its fields, its submit controls and one label, in characters. */
 export const CAPTCHA_FORM_LIMITS = { fields: 24, submits: 8, label: 120 } as const;
 /** The most UTF-8 bytes one serialized CAPTCHA challenge takes. */
@@ -4561,6 +4584,16 @@ export type MachineRequest = (
   | { op: "report.collect" }
   /** `EGRESS_SHARE_PROTOCOL`: one connection to `host`:`port`, its bytes on the data socket `streamId`. */
   | { op: "egress.dial"; streamId: string; host: string; port: number }
+  /**
+   * `APPS_PROTOCOL`: the agent's app `app` (a UUID), which listens on `port`: run with `start` in `cwd` (as
+   * `task.start`'s) unless it already runs, and where it stands now. Answers at once: asked again, within a minute,
+   * until it is `ready`.
+   */
+  | { op: "app.start"; app: string; port: number; start: string; cwd?: string }
+  /** `APPS_PROTOCOL`: one connection to that app, its bytes on the data socket `streamId`. */
+  | { op: "app.dial"; app: string; port: number; streamId: string }
+  /** `APPS_PROTOCOL`: ends that app and everything in its scope. */
+  | { op: "app.stop"; app: string }
   /** `EGRESS_PROXY_PROTOCOL`: this computer now borrows a person's internet (`on`) or no longer does. */
   | { op: "egress.proxy"; on: boolean }
   /** `CUSTOM_PROXY_PROTOCOL`: the proxy its agents use now (`url`, user and password included), or none. */
@@ -4664,6 +4697,9 @@ export const MACHINE_OPS: readonly MachineOp[] = [
   "phone.power",
   "report.collect",
   "egress.dial",
+  "app.start",
+  "app.dial",
+  "app.stop",
   "egress.proxy",
   "proxy.set",
   "egress.only",
@@ -4911,6 +4947,11 @@ export interface MachineReplies {
   "phone.power": { on: boolean };
   "report.collect": RunnerReportParts;
   "egress.dial": { connected: true };
+  /** `lines`: with `failed`, the end of what it printed, for its agent alone. */
+  "app.start": { state: AppState; lines?: string[] };
+  "app.dial": { connected: true };
+  /** `true`: nothing of it runs in its scope any more, whether or not it did before. */
+  "app.stop": { stopped: boolean };
   "egress.proxy": { on: boolean };
   "proxy.set": { on: boolean };
   "egress.only": { on: boolean };

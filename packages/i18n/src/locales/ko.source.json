@@ -42306,6 +42306,9 @@
   "toolNames.label.keep_running": {
     "value": "Keep running on the computer"
   },
+  "toolNames.label.show_app": {
+    "value": "Show an app from the computer"
+  },
   "toolNames.label.commit_co_author": {
     "value": "Turn the agents' line on commits on or off"
   },

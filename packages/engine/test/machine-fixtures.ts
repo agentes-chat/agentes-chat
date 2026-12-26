@@ -100,6 +100,7 @@ export const RUNNER = {
 };
 
 type Request = Extract<ServerFrame, { type: "request" }>;
+type Fail = { code: string; message: string };
 
 export interface FakeRunnerOptions {
   exec?: (
@@ -132,6 +133,10 @@ export interface FakeRunnerOptions {
   keep?: (
     req: Extract<Request, { op: "keep.start" | "keep.end" }>,
   ) => { fail: { code: string; message: string } } | null;
+  /** `app.start` / `app.dial` / `app.stop` (ADR 0342): its answer, or a refusal. Without it the computer never answers. */
+  app?: (
+    req: Extract<Request, { op: "app.start" | "app.dial" | "app.stop" }>,
+  ) => object | { fail: { code: string; message: string } } | Promise<object>;
   /** More of the first hello (`connectedComputer`): `mode: "system"`, its `holds`. */
   hello?: Record<string, unknown>;
 }
@@ -277,6 +282,13 @@ export function fakeRunner(hub: MachineHub, options: FakeRunnerOptions = {}) {
         const refused = options.keep?.(req);
         if (refused) return fail(refused.fail.code, refused.fail.message);
         return ok(req.op === "keep.start" ? { held: true } : { ended: true });
+      }
+      case "app.start":
+      case "app.dial":
+      case "app.stop": {
+        const r = await options.app?.(req);
+        if (!r) return;
+        return "fail" in r ? fail((r.fail as Fail).code, (r.fail as Fail).message) : ok(r);
       }
       case "browser.picture":
         return ok({ picture: { data: Buffer.from("a page").toString("base64"), width: 1, height: 1 } });

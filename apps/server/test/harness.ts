@@ -317,6 +317,8 @@ export async function createTestServer(
     close: async () => {
       await engine.machineHub.stop();
       engine.streams.stop();
+      engine.shownApps.stop();
+      engine.appRoad.stop();
       live.stop();
       await engine.live.stop();
       await close();
