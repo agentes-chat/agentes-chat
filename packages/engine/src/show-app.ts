@@ -1,5 +1,5 @@
 import { APPS_PROTOCOL, type MachineReplies, type PubSub, type RateLimiter } from "@agenteschat/adapters";
-import { type Database, eq, schema, sql } from "@agenteschat/db";
+import { type Database, eq, schema } from "@agenteschat/db";
 import type { AppRoad } from "./app-road";
 import { recordAudit } from "./audit";
 import { agentOf, holdsChanged } from "./machine-holds";
@@ -14,8 +14,10 @@ import {
   type EndDeps,
   endApp,
   liveApp,
+  lockAgentApps,
   MAX_APPS_PER_AGENT,
   newAppName,
+  operatorEndOf,
   type ShownApp,
   type ShownAppEnd,
   stopCall,
@@ -73,6 +75,8 @@ export interface ShowAsk {
 
 export type Shown =
   | { full: true }
+  /** The operator ended an app of this agent, for this reason. */
+  | { refused: string }
   | {
       app: ShownApp;
       start: AppStart;
@@ -229,7 +233,9 @@ export function createShownApps(deps: {
         ? await db.update(shownApps).set(fields).where(eq(shownApps.id, before.app.id)).returning()
         : await db.transaction(async (tx) => {
             // Calls made at once would each count the same apps.
-            await tx.execute(sql`select pg_advisory_xact_lock(hashtext(${`shown-apps:${agentId}`}))`);
+            await lockAgentApps(tx, agentId);
+            const refused = await operatorEndOf(tx, orgId, agentId);
+            if (refused !== null) return { refused };
             if ((await appsOfAgent(tx, orgId, agentId)).length >= MAX_APPS_PER_AGENT) return null;
             return tx
               .insert(shownApps)
@@ -246,6 +252,7 @@ export function createShownApps(deps: {
               .returning();
           });
       if (!rows) return { full: true };
+      if ("refused" in rows) return rows;
       const [app] = rows;
       if (!app) throw new Error(`Port ${port} is being shown by another call of yours now`);
       try {

@@ -175,6 +175,7 @@ import {
   appsOfAgent,
   endedApps,
   MAX_APPS_PER_AGENT,
+  operatorEndOf,
   type ShownApp,
   type ShownAppEnd,
   showsApps,
@@ -584,6 +585,10 @@ const APP_ENDED: Record<ShownAppEnd, string> = {
   switched_off: "apps were turned off",
   operator: "whoever runs this server ended it",
 };
+
+/** The operator ended an app of this agent: the words it passes on. */
+const appsRefused = (reason: string) =>
+  `Not shown. The people who run this server ended an app of yours, and you can't show any app while that stands: ${reason}. Tell the person, and don't ask again.`;
 
 const APP_ELSEWHERE = "Your computer changed meanwhile: call show_app again.";
 
@@ -2718,7 +2723,7 @@ export function createSandboxToolSource(
             "Ended lately:",
             ...ended.map(
               (a) =>
-                `- ${appNamed(a, here)}: ${APP_ENDED[a.endReason ?? "ended_by_agent"]}, ${a.endedAt?.toISOString() ?? ""}${a.endedNote ? ` (${a.endedNote})` : ""}`,
+                `- ${appNamed(a, here)}: ${APP_ENDED[a.endedNote ? "operator" : (a.endReason ?? "ended_by_agent")]}, ${a.endedAt?.toISOString() ?? ""}${a.endedNote ? ` (${a.endedNote})` : ""}`,
             ),
           ]
         : []),
@@ -2737,6 +2742,11 @@ export function createSandboxToolSource(
     // Listing its apps or stopping one runs nothing.
     asksNobody: (input) => !showsOne(input),
     looksOnly: (input) => !showsOne(input),
+    // Before anyone is asked: nobody approves what can't be shown.
+    checkCall: async (input, ctx) => {
+      const refused = showsOne(input) ? await operatorEndOf(ctx.db, ctx.orgId, ctx.agentId) : null;
+      return refused === null ? { ok: true } : { ok: false, message: appsRefused(refused) };
+    },
     inputSchema: {
       type: "object",
       properties: {
@@ -2805,11 +2815,14 @@ export function createSandboxToolSource(
         if ("full" in shown) {
           return { content: `You already show ${MAX_APPS_PER_AGENT} apps: end one first (\`stop\`).`, isError: true };
         }
+        if ("refused" in shown) return { content: appsRefused(shown.refused), isError: true };
         const { app, start: now } = shown;
         const replaced = shown.replaced
           ? ` What you showed on this port before (${appNamed(shown.replaced, app.channelId)}) ended: its link no longer opens.`
           : "";
         if (shown.ended) {
+          const refused = shown.ended === "operator" ? await operatorEndOf(ctx.db, ctx.orgId, ctx.agentId) : null;
+          if (refused !== null) return { content: appsRefused(refused), isError: true };
           const again = shown.ended === "stopped_by_person" ? " Show it again only when someone asks." : "";
           return {
             content: `Not shown: ${APP_ENDED[shown.ended]} while it started.${again}${replaced}`,

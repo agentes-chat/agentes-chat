@@ -1522,7 +1522,7 @@ export const shownApps = pgTable(
     endedAt: timestamp({ withTimezone: true }),
     endReason: text().$type<ShownAppEnd>(),
     endedByUserId: text(),
-    /** Why the operator ended it. */
+    /** Why the operator ended it, whatever `end_reason` says: set, its agent shows no app. */
     endedNote: text(),
     /** Its computer said that nothing of it runs any more. */
     programEnded: boolean().notNull().default(false),

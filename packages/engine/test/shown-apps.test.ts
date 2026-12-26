@@ -13,6 +13,7 @@ import {
   describeCapabilities,
   endApp,
   ForbiddenError,
+  findShownApp,
   grantScopes,
   insertMessage,
   KEEP_RUNNING_GUIDANCE,
@@ -29,8 +30,10 @@ import {
   setAgentComputerTarget,
   setAgentHold,
   setOrgStanding,
+  setShownAppEnded,
   setShownApps,
   stopAgentHold,
+  stopCall,
   sweepShownApps,
   type ToolContext,
   updateSandboxSettings,
@@ -119,7 +122,15 @@ async function world(options: FakeRunnerOptions = {}) {
       await f.db
         .select()
         .from(schema.auditLog)
-        .where(inArray(schema.auditLog.action, ["app.shown", "app.stopped", "app.ended"]))
+        .where(
+          inArray(schema.auditLog.action, [
+            "app.shown",
+            "app.stopped",
+            "app.ended",
+            "app.ended_by_operator",
+            "app.restored",
+          ]),
+        )
         .orderBy(schema.auditLog.createdAt)
     ).map((a) => ({ action: a.action, actor: a.actorType, ...(a.details as object) }));
   const sweep = () => sweepShownApps({ db: f.db, call: (id, req) => (f.machineHub as MachineHub).call(id, req) });
@@ -1037,5 +1048,142 @@ describe("how an app ends", () => {
     await t.runner.disconnect();
     await fakeRunner(f.machineHub as MachineHub, t.computer).hello(t.paired.token, SYSTEM);
     await until(() => t.asked.length === 25, "the older ones");
+  });
+});
+
+describe("the operator ends one", () => {
+  const REASON = "Terms 5: phishing";
+  const REFUSED = `Not shown. The people who run this server ended an app of yours, and you can't show any app while that stands: ${REASON}. Tell the person, and don't ask again.`;
+  const set = (name: string, ended: boolean, reason = REASON) =>
+    setShownAppEnded(
+      { db: f.db, pubsub: f.pubsub, call: stopCall(f.machineHub as MachineHub) },
+      name,
+      ended ? { ended, reason } : { ended, reason: null },
+    );
+
+  test("dead at once, its program told, no other app for its agent with nobody asked, and undone at the same address", async () => {
+    const t = await world();
+    await t.show(BOARD);
+    const app = await t.row();
+    await t.show({ ...BOARD, title: "Form", port: 3001 });
+    const form = await t.row();
+    const ids = { orgId: f.org.id, appId: app.id, agentId: f.agent.id, createdAt: app.createdAt };
+    expect(await findShownApp(f.db, app.name)).toEqual({ ...ids, endedAt: null, reason: null });
+    t.asked.length = 0;
+
+    const told = spyOn(f.pubsub, "publish");
+    const answer = await set(app.name, true);
+    expect(JSON.stringify(told.mock.calls)).toContain('"machine.holds"');
+    expect(answer).toEqual({ ...ids, endedAt: expect.any(Date), reason: REASON });
+    expect(await liveApp(f.db, app.id)).toBeNull();
+    expect(await seen(app)).toBe("ended");
+    const row = async () => (await t.rows())[0];
+    await until(async () => Boolean((await row())?.programEnded), "the program's end");
+    expect(t.asked.map((r) => [r.op, r.app])).toEqual([["app.stop", app.id]]);
+    expect((await agentHoldsFor({ db: f.db }, f.owner.id, f.org.id, f.agent.id)).holds).toMatchObject([
+      { id: form.id },
+    ]);
+
+    // Where a command waits for a person, none is asked: on that port, on another, or for the one still shown.
+    await updateSandboxSettings(f.db, f.owner.id, f.org.id, { requireApproval: true });
+    for (const port of [3000, 3001, 4000])
+      expect(await t.call({ ...BOARD, port, why: "The person asked for the board again" })).toMatchObject({
+        type: "result",
+        output: { content: REFUSED, isError: true },
+      });
+    await updateSandboxSettings(f.db, f.owner.id, f.org.id, { requireApproval: false });
+    // Ended between that look and the start: refused where the row is written, too.
+    const { orgId, agentId, machineId, channelId } = app;
+    const ask = { orgId, agentId, machineId, channelId, runId: null, cwd: null, ...BOARD };
+    expect(await apps.show(ask)).toEqual({ refused: REASON });
+    expect(await t.rows()).toHaveLength(2);
+    expect(t.asked).toHaveLength(1);
+    expect((await t.show({})).content).toContain(
+      `"Sales board" (port 3000): whoever runs this server ended it, ${answer?.endedAt?.toISOString()} (${REASON})`,
+    );
+    expect((await t.show({ stop: 3001 })).isError).toBeFalsy();
+
+    // The same again: the same answer, nobody told twice. Another reason: told, and the end stays when it was.
+    t.asked.length = 0;
+    told.mockClear();
+    expect(await set(app.name, true)).toEqual(answer);
+    expect(await set(app.name, true, "Terms 7")).toEqual({
+      ...ids,
+      endedAt: answer?.endedAt ?? null,
+      reason: "Terms 7",
+    });
+    expect(t.asked).toEqual([]);
+    expect(told).not.toHaveBeenCalled();
+
+    expect(await set(app.name, false)).toEqual({ ...ids, endedAt: null, reason: null });
+    expect(JSON.stringify(told.mock.calls)).toContain('"machine.holds"');
+    await set(app.name, false);
+    expect(await liveApp(f.db, app.id)).toMatchObject({ name: app.name, endReason: null });
+    expect(await seen(app)).toBe("ready");
+    expect((await t.show(BOARD)).content).toContain("the same address as before");
+    const said = { actor: "system", appId: app.id, agentId: f.agent.id, port: 3000, title: "Sales board" };
+    expect((await t.audit()).filter((a) => a.actor === "system")).toEqual([
+      { action: "app.ended_by_operator", ...said, reason: REASON },
+      { action: "app.ended_by_operator", ...said, reason: "Terms 7" },
+      { action: "app.restored", ...said, reason: null },
+    ]);
+    expect(await set("a".repeat(26), true)).toBeNull();
+    expect(await findShownApp(f.db, "a".repeat(26))).toBeNull();
+  });
+
+  test("one that had ended by itself keeps its agent from another, and undoing doesn't open it", async () => {
+    const t = await world();
+    await t.show(BOARD);
+    const app = await t.row();
+    await t.show({ stop: 3000 });
+    expect(await set(app.name, true)).toMatchObject({ appId: app.id, reason: REASON });
+    expect((await t.show({ ...BOARD, port: 3001 })).content).toBe(REFUSED);
+    expect((await t.show({})).content).toContain("whoever runs this server ended it");
+    expect(await set(app.name, false)).toMatchObject({ endedAt: null, reason: null });
+    expect(await t.row()).toMatchObject({ endReason: "ended_by_agent", endedAt: expect.any(Date) });
+    expect(await liveApp(f.db, app.id)).toBeNull();
+    expect((await t.show(BOARD)).isError).toBeFalsy();
+  });
+
+  test("the address a report gives, of a program shown again elsewhere since: the one people can open ends", async () => {
+    const t = await world();
+    await t.show(BOARD);
+    const reported = await t.row();
+    await t.show(BOARD, await t.run((await openPersonAgentDm(f.db, f.org.id, f.owner.id, f.agent.id)).id));
+    const now = await t.row();
+    expect(await set(reported.name, true)).toMatchObject({ appId: now.id, reason: REASON });
+    expect(await liveApp(f.db, now.id)).toBeNull();
+    expect(await set(reported.name, false)).toMatchObject({ appId: now.id, reason: null });
+    expect(await liveApp(f.db, now.id)).not.toBeNull();
+    // Of another port, it is another program.
+    await t.show({ stop: 3000 });
+    await t.show({ ...BOARD, port: 3001 });
+    expect(await findShownApp(f.db, reported.name)).toMatchObject({ appId: reported.id });
+  });
+
+  test("while it starts: the agent hears it in the same words", async () => {
+    let end = async () => {};
+    const t = await world({
+      app: async (req) => {
+        if (req.op === "app.stop") return { stopped: true };
+        await end();
+        return { state: "ready" };
+      },
+    });
+    end = async () => void (await set((await t.row()).name, true));
+    expect(await t.show(BOARD)).toMatchObject({ content: REFUSED, isError: true });
+    expect(await t.row()).toMatchObject({ endReason: "operator" });
+  });
+
+  test("nobody opened it for 7 days meanwhile: undone, it ends as any other", async () => {
+    const t = await world();
+    await t.show(BOARD);
+    const app = await t.row();
+    await set(app.name, true);
+    await f.db.update(schema.shownApps).set({ lastOpenedAt: new Date(Date.now() - APP_KEEP_MS) });
+    await set(app.name, false);
+    expect(await liveApp(f.db, app.id)).toBeNull();
+    await t.sweep();
+    expect(await t.row()).toMatchObject({ endReason: "unopened" });
   });
 });

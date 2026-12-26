@@ -7,9 +7,11 @@ import {
   eq,
   gt,
   gte,
+  isNotNull,
   isNull,
   lte,
   not,
+  or,
   type SQL,
   schema,
   sql,
@@ -130,10 +132,25 @@ export const shownAppIn = (address: string) =>
 /** That app, ended or not: whoever saw it may report it later. One the operator ended is as one that never was. */
 export async function reportedApp(db: Database, name: string) {
   const [app] = await db.select().from(shownApps).where(eq(shownApps.name, name));
-  return app && app.endReason !== "operator" ? app : null;
+  return app && !app.endedNote ? app : null;
 }
 
 const ofAgent = (orgId: string, agentId: string) => and(eq(shownApps.orgId, orgId), eq(shownApps.agentId, agentId));
+
+/** One at a time for each agent: showing a new app and the operator ending one never cross. */
+export const lockAgentApps = (tx: Executor, agentId: string) =>
+  tx.execute(sql`select pg_advisory_xact_lock(hashtext(${`shown-apps:${agentId}`}))`);
+
+/** Why the operator ended an app of this agent, the last one's; null when they ended none. While one is, it shows no other. */
+export async function operatorEndOf(db: Executor, orgId: string, agentId: string): Promise<string | null> {
+  const [row] = await db
+    .select({ reason: shownApps.endedNote })
+    .from(shownApps)
+    .where(and(ofAgent(orgId, agentId), isNotNull(shownApps.endedNote)))
+    .orderBy(desc(shownApps.endedAt))
+    .limit(1);
+  return row?.reason ?? null;
+}
 
 export const appsOfAgent = (db: Executor, orgId: string, agentId: string) => liveApps(db, ofAgent(orgId, agentId));
 
@@ -242,6 +259,101 @@ async function confirmStopped(deps: EndDeps, app: ShownApp) {
   const stopped = await stopProgram(deps, app);
   if (stopped) await deps.db.update(shownApps).set({ programEnded: true }).where(eq(shownApps.id, app.id));
   return stopped;
+}
+
+/**
+ * The app an address stands for to the operator. Where that one ended by itself, the one its agent shows on that port
+ * since: the same program shown in another conversation has another address, and ending the old one would leave it open.
+ */
+async function appForOperator(db: Executor, name: string) {
+  const [app] = await db.select().from(shownApps).where(eq(shownApps.name, name));
+  if (!app?.endedAt || app.endedNote) return app;
+  const [since] = await db
+    .select()
+    .from(shownApps)
+    .where(
+      and(
+        ofAgent(app.orgId, app.agentId),
+        eq(shownApps.port, app.port),
+        gt(shownApps.createdAt, app.createdAt),
+        or(isNull(shownApps.endedAt), isNotNull(shownApps.endedNote)),
+      ),
+    )
+    .orderBy(desc(shownApps.createdAt))
+    .limit(1);
+  return since ?? app;
+}
+
+/** What the operator reads of an app: whose it is, in ids. Never its title, its command or anything it shows. */
+const operatorView = (app: ShownApp) => ({
+  orgId: app.orgId,
+  appId: app.id,
+  agentId: app.agentId,
+  createdAt: app.createdAt,
+  endedAt: app.endedNote ? app.endedAt : null,
+  reason: app.endedNote,
+});
+
+/** For the operator API alone: whose app this address is. Null when there is none. */
+export async function findShownApp(db: Executor, name: string) {
+  const app = await appForOperator(db, name);
+  return app ? operatorView(app) : null;
+}
+
+/**
+ * Ends one app, or undoes that (the operator API). Ended, its link opens nothing and its agent shows no app until it is
+ * undone. One that had ended by itself keeps its own reason beside the operator's, so undoing never opens it again.
+ * What changes goes into the workspace's audit log with the reason, setting it again doesn't. Null when there is no
+ * such app.
+ */
+export async function setShownAppEnded(
+  deps: EndDeps,
+  name: string,
+  change: { ended: true; reason: string } | { ended: false; reason: string | null },
+) {
+  const done = await deps.db.transaction(async (tx) => {
+    const found = await appForOperator(tx, name);
+    if (!found) return null;
+    await lockAgentApps(tx, found.agentId);
+    // Read again under the lock, by what was asked: its agent may have shown it anew meanwhile.
+    const id = (await appForOperator(tx, name))?.id ?? found.id;
+    const [before] = await tx.select().from(shownApps).where(eq(shownApps.id, id)).for("update");
+    if (!before) return null;
+    const now = new Date();
+    const moved = change.ended !== (before.endedNote !== null);
+    if (!moved && (!change.ended || before.endedNote === change.reason)) return { app: before, moved };
+    const [after] = await tx
+      .update(shownApps)
+      .set({
+        endedNote: change.ended ? change.reason : null,
+        updatedAt: now,
+        ...(!moved
+          ? {}
+          : change.ended
+            ? { endedAt: now, endReason: before.endedAt ? before.endReason : "operator", programEnded: false }
+            : before.endReason === "operator"
+              ? { endedAt: null, endReason: null }
+              : {}),
+      })
+      .where(eq(shownApps.id, id))
+      .returning();
+    if (!after) return null;
+    await recordAudit(tx, {
+      ...appAudit(after),
+      orgId: after.orgId,
+      actor: { type: "system", id: null },
+      action: change.ended ? "app.ended_by_operator" : "app.restored",
+      details: { ...appAudit(after).details, reason: change.reason },
+    });
+    return { app: after, moved };
+  });
+  if (!done) return null;
+  if (done.moved) {
+    await holdsChanged(deps.pubsub, done.app);
+    // Not waited for: a computer may take longer to answer than the caller waits, and the sweep asks it again.
+    if (change.ended) void confirmStopped(deps, done.app).catch(() => undefined);
+  }
+  return operatorView(done.app);
 }
 
 /**
