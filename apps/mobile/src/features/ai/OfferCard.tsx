@@ -45,7 +45,7 @@ import { Button, EventPillAction, EventPillText, Text, useToast } from "@/ui";
 import { router } from "@/ui/navigation";
 import { useCallPlaces } from "../calendar/hooks";
 import { whereText } from "../calendar/logic";
-import { AskButtons, AskDone, AskFoot, AskNote, AskWaiting } from "../chat/asks";
+import { AskDone, AskNote, AskWaiting } from "../chat/asks";
 import { useConnectNow } from "../connectors/connect";
 import { openWebPath } from "../links/open-web";
 import { openedFromCard } from "../settings/install-from-card";
@@ -357,28 +357,19 @@ function OpenScreen({ message, card }: { message: Message; card: Extract<Card, {
     <AskNote
       agentId={agentId}
       lead={lead}
-      foot={
-        <AskFoot>
-          {/* Who may not open it reads why, with no dead button over the line that says it. */}
-          {allowed ? (
-            <AskButtons
-              primary={
-                <Button
-                  variant="primary"
-                  size="card"
-                  wide
-                  wrap
-                  label={button}
-                  onPress={() => (here ? router.push(here as never) : openWebPath(`/org/${orgId}${web ?? ""}`))}
-                />
-              }
-            />
-          ) : (
-            <Text variant="footnote" tone="muted">
-              {t("rightHand.open.notAllowed")}
-            </Text>
-          )}
-        </AskFoot>
+      // Who may not open it reads why, with no dead button over the line that says it.
+      text={allowed ? undefined : t("rightHand.open.notAllowed", { screen })}
+      action={
+        allowed ? (
+          <Button
+            variant="primary"
+            size="card"
+            wide
+            wrap
+            label={button}
+            onPress={() => (here ? router.push(here as never) : openWebPath(`/org/${orgId}${web ?? ""}`))}
+          />
+        ) : null
       }
     />
   );

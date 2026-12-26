@@ -19,6 +19,11 @@ export const WithReason: StoryObj = {
   tags: ["long-text"],
 };
 
+/** A step of a few words: the button ends its line. */
+export const ShortStep: StoryObj = screen(DM, {
+  state: offer({ page: "appearance", why: OPEN_PAGE_WHY.appearance }),
+});
+
 /** No reason given: it still reads as Lodi's offer. */
 export const NoReason: StoryObj = screen(DM, { state: offer({ page: "vault" }) });
 

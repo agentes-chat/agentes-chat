@@ -739,6 +739,36 @@ html:not([data-pointer]) .rq__more:focus-visible {
     justify-content: flex-end;
   }
 }
+/*
+ * A note's one line and its decision (an `.ac-actline`): the buttons 8 from the card's edges, the words centred on them.
+ * Under the words, when they don't fit, they start at the words' edge, 12 below; on a phone they fill the card, as every
+ * decision does. After `.rq__foot`'s rules, some of which these turn back.
+ */
+.rq > .rq__line {
+  column-gap: var(--space-2);
+  margin: calc(var(--space-2) - var(--rq-y)) calc(var(--space-2) - var(--rq-x)) calc(var(--space-2) - var(--rq-y)) 0;
+}
+.rq > .rq__line > :first-child {
+  margin: 0;
+  padding-inline-end: calc(var(--rq-x) - var(--space-2));
+  padding-block: max(0px, (var(--control-h-sm) - 1lh) / 2);
+}
+.rq > .rq__line > .rq__foot {
+  margin: 0;
+}
+@media (max-width: 640px) {
+  .rq > .rq__line {
+    margin-inline-start: calc(var(--space-2) - var(--rq-x));
+  }
+  .rq > .rq__line > :first-child {
+    /* All the room beside the buttons, which grow only on a row of their own. */
+    flex-grow: 9999;
+    padding-inline-start: calc(var(--rq-x) - var(--space-2));
+  }
+  .rq > .rq__line > .rq__foot {
+    flex-grow: 1;
+  }
+}
 /* What an agent asks with no title of its own (a question, the browser it needs you in): its words are the title. */
 .rq__lead--title {
   font-size: var(--text-lg);
