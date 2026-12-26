@@ -1442,6 +1442,32 @@ describe("agent page: activity", () => {
     expect(fold.textContent).toContain("gone.ts not found");
   });
 
+  test("a run of 200 calls opens on every one of them, the last one's answer too", async () => {
+    const at = NOW.toISOString();
+    const state = seedState();
+    state.runs = [extra({ id: "run-l", what: "revisa a wiki", finishedAt: at })];
+    state.runSteps = {
+      "run-l": Array.from({ length: 200 }, (_, i) => {
+        const call = { toolUseId: `call-${i}`, name: "read_file" };
+        return [
+          { seq: i * 2, kind: "tool_call", data: { ...call, input: { path: `page-${i}.md` } }, createdAt: at },
+          { seq: i * 2 + 1, kind: "tool_result", data: { ...call, content: `answer ${i}.` }, createdAt: at },
+        ];
+      }).flat(),
+    };
+    await go("?tab=activity", state);
+    const fold = screen().getByText("Ver passos").closest("details") as HTMLDetailsElement;
+    await act(async () => {
+      fold.open = true;
+      fireEvent(fold, new Event("toggle"));
+    });
+    await settle(4);
+    const lines = within(fold).getAllByRole("button", { expanded: false });
+    expect(lines).toHaveLength(200);
+    await click(lines[199] as HTMLElement);
+    expect(fold.textContent).toContain("answer 199.");
+  });
+
   test("by day, with tokens; filters for failures and waiting; search", async () => {
     const state = seedState();
     state.runs.push(
