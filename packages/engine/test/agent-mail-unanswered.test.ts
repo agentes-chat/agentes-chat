@@ -19,6 +19,7 @@ import {
   RIGHT_HAND,
   releaseHeldEmail,
   removeMember,
+  rightHandPerson,
   setAgentEmailSpam,
   setAgentMailServer,
   setMemberRoles,
@@ -117,6 +118,15 @@ const rightHand = async () => {
   return lodi;
 };
 
+/** Whose AI the right hand's run of an email thinks with. */
+const thinksForOf = async (lodi: { builtin: string | null }, runId: string | null) => {
+  const [run] = await w.f.db
+    .select()
+    .from(agentRuns)
+    .where(eq(agentRuns.id, runId ?? ""));
+  return run ? rightHandPerson(w.f.db, lodi, run) : undefined;
+};
+
 describe("an email its plan would refuse", () => {
   test("starts no run, says it was the plan, and takes none of the day's places", async () => {
     const { id } = await onOwnersPlan();
@@ -179,16 +189,19 @@ describe("an email its plan would refuse", () => {
       expect([sender, (await w.arrives({ from: sender }, address)).item.runId]).toEqual([sender, expect.any(String)]);
     await w.drain();
     expect((await w.f.db.select().from(agentRuns)).map((run) => run.status)).toEqual(["done", "done", "done"]);
-    // Its run is nobody's, the plan's own owner's email too.
+    // The plan's own owner is served by email as in the app.
     await w.f.db.update(schema.providerCredentials).set({ revokedAt: new Date() });
-    for (const sender of [RUI, lin.email, w.f.owner.email])
+    const { item } = await w.arrives({ from: w.f.owner.email }, address);
+    expect(item.runId).toEqual(expect.any(String));
+    expect(await thinksForOf(lodi, item.runId)).toBe(w.f.owner.id);
+    for (const sender of [RUI, lin.email])
       expect([sender, (await w.arrives({ from: sender }, address)).item]).toMatchObject([
         sender,
         { reason: "plan", runId: null },
       ]);
   });
 
-  test("of the right hand's: as its run thinks, whatever AI of their own its writer chose", async () => {
+  test("of the right hand's: a member who chose an AI of their own is answered by it", async () => {
     w = await mailWorld({ rightHand: true });
     const lodi = await rightHand();
     const lin = await addMember(w.f.db, w.f.org.id, "member", "lin");
@@ -201,7 +214,11 @@ describe("an email its plan would refuse", () => {
     await w.f.db
       .insert(schema.rightHandBrains)
       .values({ orgId: w.f.org.id, userId: lin.id, brain: "claude_code", brainAccountId: own.id });
-    expect((await w.arrives({ from: lin.email }, address)).item).toMatchObject({ reason: "plan", runId: null });
+    const { item } = await w.arrives({ from: lin.email }, address);
+    expect(item.runId).toEqual(expect.any(String));
+    expect(await thinksForOf(lodi, item.runId)).toBe(lin.id);
+    // Somebody outside is nobody's: the workspace's plan answers only its owner.
+    expect((await w.arrives({ from: RUI }, address)).item).toMatchObject({ reason: "plan", runId: null });
   });
 });
 

@@ -231,8 +231,8 @@ address is on for every agent.
     which reads as something broken, and take a place of the day. A colleague's email and a colleague agent's are the
     same. It is refused only where nothing else would think for it: not where another account of the agent's computer
     answers its writer, nor where an API key stands in for the right hand's plan. The right hand's run of an email thinks
-    for nobody, whoever wrote it, so a plan that answers only its owner refuses its owner's emails to it too. An app that
-    doesn't know the reason says none.
+    for the member who wrote it, as in the app: with an AI of their own if they chose one, and on a plan that answers only
+    its owner for that owner alone. Somebody outside is nobody there. An app that doesn't know the reason says none.
 28. **Who decides for the agent is told of email from outside that it leaves without an answer**, since whoever wrote
     hears nothing and the agent works as it was set. It is one line in the inbox for each agent (`mail_unanswered`), of
     whom a stranger's cards go to (item 10), if they may read its email: how many conversations with somebody outside
