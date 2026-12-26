@@ -584,6 +584,8 @@ export async function confirmPendingCode(
           online: false,
           connectedReplica: null,
           deletedAt: null,
+          // Its removal ended "use only this computer's internet" (ADR 0237): back, its owner turns it on again.
+          ...(previous.deletedAt ? { egressOnly: false } : {}),
           previousAgentIds: [],
           updatedAt: now,
         })
