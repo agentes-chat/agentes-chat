@@ -46,6 +46,7 @@ export async function callMediaStep(
       state: callParticipants.state,
       dropped: callParticipants.dropped,
       mediaSessions: callParticipants.mediaSessions,
+      leftAt: callParticipants.leftAt,
       updatedAt: callParticipants.updatedAt,
     })
     .from(callParticipants)
@@ -58,7 +59,9 @@ export async function callMediaStep(
   if (moved && (!seated || request.op === "open")) throw mediaReplaced();
   const now = (deps.now?.() ?? new Date()).getTime();
   // An app from before `dropped` joins anew at every `media_gone`, however long it slept, with its microphone as it was.
-  if (!seated && me?.dropped) throw now - me.updatedAt.getTime() <= REJOIN_GRACE_MS ? mediaGone() : longGone();
+  // From the drop on: ringing the person again, or that ring missed, moves `updatedAt`.
+  if (!seated && me?.dropped)
+    throw now - (me.leftAt ?? me.updatedAt).getTime() <= REJOIN_GRACE_MS ? mediaGone() : longGone();
   if (!seated) throw notInCall();
   const meeting = await outsideMeetingOf(deps.db, call);
   // From before the service is asked: whoever takes a seat meanwhile may not be on the list it answers with.

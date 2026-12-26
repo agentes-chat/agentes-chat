@@ -594,6 +594,15 @@ test("a device silent for longer than a reconnect goes on for is out, so an olde
   await endCall(calls, at.call.id, "empty");
 });
 
+test("rung again long after the drop, a silent device still doesn't join by itself", async () => {
+  const at = await sleeping("sleep-rung");
+  await at.unheard();
+  later(REJOIN_GRACE_MS + 1_000);
+  await invitePerson(calls, f.owner.id, f.org.id, at.call.id, at.bia.id);
+  expect(await at.beat(at.laptop)).toBe("call.not_in");
+  await endCall(calls, at.call.id, "empty");
+});
+
 test("taken out while their device was silent: it is out, whatever the media server says of it after", async () => {
   const at = await sleeping("sleep-removed");
   later(20_000);
