@@ -13,7 +13,8 @@ export interface DomainDns {
   mx(name: string): Promise<{ host: string; priority: number }[]>;
   /** Each record whole, however many strings it is cut into. */
   txt(name: string): Promise<string[]>;
-  hasNs(name: string): Promise<boolean>;
+  /** Empty for a name that is no zone of its own. */
+  ns(name: string): Promise<string[]>;
 }
 
 /** Answers that say there is nothing there, rather than that nobody answered. */
@@ -64,6 +65,7 @@ export function createDomainDns(
       over.throwIfAborted();
       const zone = labels.slice(n).join(".");
       const hosts = (await orNone(machine.resolveNs(zone))).slice(0, MAX_SERVERS);
+      over.throwIfAborted();
       if (!hosts.length) continue;
       // An alias is no zone: those are the name servers of what it points to.
       if (n < under && (await orNone(machine.resolveCname(zone))).length) continue;
@@ -132,6 +134,6 @@ export function createDomainDns(
         priority: r.priority,
       })),
     txt: async (name) => (await ask(name, (from, at) => from.resolveTxt(at))).map((parts) => parts.join("")),
-    hasNs: async (name) => (await orNone(machine.resolveNs(name))).length > 0,
+    ns: async (name) => (await orNone(machine.resolveNs(name))).map((host) => host.toLowerCase().replace(/\.$/, "")),
   };
 }

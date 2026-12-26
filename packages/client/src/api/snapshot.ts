@@ -1,6 +1,7 @@
 import { type DehydratedState, dehydrate, hashKey, hydrate, type Query, type QueryClient } from "@tanstack/react-query";
 import type { DashboardList } from "../dashboards/types";
 import { artifactRefs, isCardKind } from "../lib/artifacts";
+import { markSaved } from "../lib/timeline";
 import { ApiError } from "./http";
 import { keys, ME_HASH } from "./keys";
 import { MISSIONS_WAITING_COUNT } from "./missions";
@@ -87,14 +88,14 @@ type IdleCallbacks = {
 };
 
 /**
- * Runs `run` once the thread is idle (at the latest after `IDLE_WAIT_MS`) where the platform says when (a browser, the
+ * Runs `run` once the thread is idle (at the latest after `waitMs`) where the platform says when (a browser, the
  * phone), else on the next turn. Never at once, so the caller holds the returned cancel before `run` can start.
  */
-function whenIdle(run: () => void): () => void {
+export function whenIdle(run: () => void, waitMs = IDLE_WAIT_MS): () => void {
   const idle = globalThis as unknown as IdleCallbacks;
   if (typeof idle.requestIdleCallback === "function") {
     try {
-      const handle = idle.requestIdleCallback(run, { timeout: IDLE_WAIT_MS });
+      const handle = idle.requestIdleCallback(run, { timeout: waitMs });
       return () => idle.cancelIdleCallback?.(handle);
     } catch {
       // A platform that has the call but can't serve it: the next turn instead.
@@ -681,6 +682,7 @@ export function createSnapshot(qc: QueryClient, storage: SnapshotStorage, option
   const hydrateState = (state: DehydratedState, invalidateImmediately: boolean) => {
     const cache = qc.getQueryCache();
     for (const q of state.queries) {
+      if (chatPart(q.queryKey)?.part === "messages" && Array.isArray(q.state.data)) markSaved(q.state.data);
       const asked = cache.get(q.queryHash);
       // What the cache already has as new stays: the server's own answer, whole.
       if (!asked || asked.state.dataUpdatedAt < q.state.dataUpdatedAt) unanswered.add(q.queryHash);

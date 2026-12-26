@@ -88,6 +88,8 @@ export interface DialogProps {
   backdrop?: ReactNode;
   /** Esc pressed: call `preventDefault()` to keep the dialog open (e.g. close an inner pane first). */
   onEscapeKeyDown?: (event: KeyboardEvent) => void;
+  /** As a press outside comes: `true` keeps the dialog open with nothing asked. */
+  ignoreOutside?: () => boolean;
   /** Before the title (an avatar). */
   leading?: ReactNode;
   /** A live line under the title (`aria-live`): what the dialog shows now. */
@@ -104,8 +106,8 @@ export interface DialogProps {
    */
   initialFocus?: RefObject<HTMLElement | null>;
   /**
-   * The content is a screen of its own with its own way out (a flow's ×): no head, the title for screen readers only,
-   * `closeLabel` unused.
+   * The content is a screen of its own with its own way out (a flow's ×): no head, the title and the description for
+   * screen readers only, `closeLabel` unused.
    */
   bare?: boolean;
   /**
@@ -299,6 +301,7 @@ export function Dialog({
   scrimClassName,
   backdrop,
   onEscapeKeyDown,
+  ignoreOutside,
   leading,
   subtitle,
   sectionTitle,
@@ -322,6 +325,7 @@ export function Dialog({
       backdrop={backdrop}
       unsaved={unsaved}
       onEscapeKeyDown={onEscapeKeyDown}
+      ignoreOutside={ignoreOutside}
       describedBy={!!description}
       initialFocus={initialFocus}
     >
@@ -370,7 +374,9 @@ export function Dialog({
             {descriptionAside}
           </p>
         ) : (
-          <RDialog.Description className="ac-dialog__desc">{description}</RDialog.Description>
+          <RDialog.Description className={bare ? "ac-visually-hidden" : "ac-dialog__desc"}>
+            {description}
+          </RDialog.Description>
         ))}
       {children}
     </DialogShell>

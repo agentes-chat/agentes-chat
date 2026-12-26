@@ -4,6 +4,7 @@ import {
   type FileConversation,
   sendHelpers,
   type ThreadInfo,
+  UNTYPED,
   useApi,
   useApprovals,
   useChatApprovalCard,
@@ -24,6 +25,7 @@ import {
 import {
   approvalLine,
   approveAllScope,
+  approvedAlone,
   asOfNow,
   cardDeadline,
   decidedRuns,
@@ -72,7 +74,7 @@ import { BUTTON_SIZES } from "@/ui/Button";
 import { router } from "@/ui/navigation";
 import { SPACE } from "@/ui/rhythm";
 import { ApprovalDecision, type DecisionEntry, decisionMenu, useApprovalEntries } from "../approvals/ApprovalDecision";
-import { approvalRisk, approveAlwaysGroupEntries } from "../approvals/logic";
+import { approvalRisk, approveAlwaysGroupEntries, waitingApprovals } from "../approvals/logic";
 import {
   ApprovalAheadLine,
   ApprovalMark,
@@ -287,7 +289,8 @@ function DecidedGroup({ items, back }: { items: Approval[]; back: boolean }) {
  * Several requests of one agent on one card: who asks and how many ("Ada asks for 3 approvals"), then one line per
  * request (its action and where it acts), each opening its own sheet with its own decision, then "Approve all" /
  * "Refuse all" over the ones listed now (held when any is high risk), or a lone remaining request's own buttons, the
- * card's ⋯ on its title's line either way (`useGroupEntries`, the lone one's own). A decided request stays a quiet line
+ * card's ⋯ on its title's line either way (`useGroupEntries`, the lone one's own). What has to be read first
+ * (`Approval.readFirst`) is in neither: "Read it" opens the first when nothing here can be approved together. A decided request stays a quiet line
  * with how it ended. Someone who may decide only some reads that "Approve all" covers only those.
  */
 function WaitingGroup({
@@ -310,7 +313,11 @@ function WaitingGroup({
   const known = useApprovals(orgId).data;
   const meId = useRowMeId();
   const { ids, waiting: count, blocked } = approveAllScope(items);
-  const lone = ids.length === 1 ? items.find((a) => a.id === ids[0]) : undefined;
+  const mine = waitingApprovals(items);
+  // One to read first beside another of mine is no part of "Approve all", and buttons for one of them alone would read
+  // as for both: each is decided on its own sheet.
+  const lone = mine.length === 1 ? mine[0] : undefined;
+  const toRead = mine.find(approvedAlone);
   const name = dir.agentById.get(first.agentId)?.name ?? "";
   // The one left to decide: its own approving, refusing and ⋯ (read for the first one while there are more, so their
   // hooks keep their place).
@@ -347,7 +354,12 @@ function WaitingGroup({
   const partial =
     blocked > 0 && ids.length > 0 ? (
       <Text variant="footnote" tone="muted">
-        {t("approval.all.partial", { mine: ids.length, count, who: owner ?? t("approval.all.partialAdmin") })}
+        {t("approval.all.partial", {
+          mine: ids.length,
+          // Not one of mine to read first, which no one else decides.
+          count: ids.length + blocked,
+          who: owner ?? t("approval.all.partialAdmin"),
+        })}
       </Text>
     ) : null;
   return (
@@ -356,8 +368,8 @@ function WaitingGroup({
       dockIds={items.map((a) => a.id)}
       kind="approval"
       agentId={first.agentId}
-      waitsFor={ids.length > 0 || made ? "you" : owner ? t("ask.waitingFor", { name: owner }) : null}
-      mine={ids.length > 0 || made !== null}
+      waitsFor={mine.length > 0 || made ? "you" : owner ? t("ask.waitingFor", { name: owner }) : null}
+      mine={mine.length > 0 || made !== null}
       made={made}
       lead=""
       heading={{ title: head }}
@@ -401,6 +413,16 @@ function WaitingGroup({
               onApprove={() => solo.approve()}
               onRefuse={turnDown.refuse}
               disabled={busy}
+            />
+          </AskFoot>
+        ) : toRead ? (
+          <AskFoot>
+            <Button
+              variant="primary"
+              size="ask"
+              wide
+              label={t("approval.readIt")}
+              onPress={() => router.push(`/approval/${toRead.id}`)}
             />
           </AskFoot>
         ) : askForMe ? (
@@ -698,7 +720,7 @@ function AskForMe({ items }: { items: Approval[] }) {
       size="sm"
       label={t("approval.askForMe")}
       disabled={post.isPending || post.isSuccess}
-      onPress={() => sendHelpers(post).send(body, a.threadId)}
+      onPress={() => sendHelpers(post).send(body, a.threadId, UNTYPED)}
     />
   );
 }
