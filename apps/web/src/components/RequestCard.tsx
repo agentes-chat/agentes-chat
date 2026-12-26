@@ -1035,7 +1035,8 @@ export function RequestOpen({
  * A card that says one thing and offers its way out, with no request behind it (a plan to pick, an AI to connect, a
  * screen to open): the request card's surface with a title and its detail behind the ⓘ beside it, or the agent's own
  * words leading it (`lead`), one sentence, and the footer's buttons, the main one first. With one of the three alone
- * the buttons end its line while they fit beside it, else they go under it (`.rq__line`).
+ * the buttons end its line while they fit beside it, else they go under it (`.rq__line`). With none the card is as wide
+ * as its buttons.
  */
 export function RequestNote({
   title,

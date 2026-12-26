@@ -1399,7 +1399,7 @@ export function AskResult({
  * A card that says one thing and offers its way out, with no request behind it (the web's `RequestNote`): the request
  * card's surface, a title with its detail behind the ⓘ beside it or the agent's own words leading
  * it (`lead`), one sentence, and its one button (`Button wide`). With one of the three alone the button ends its line
- * while it fits beside it (`LONE_LINE`), else it goes under, as wide as the card.
+ * while it fits beside it (`LONE_LINE`), else it goes under, as wide as the card. With none the button fills the card.
  */
 export function AskNote({
   title,
@@ -1453,13 +1453,13 @@ export function AskNote({
       ) : null}
     </>
   );
-  const oneLine = action && [title, lead, text].filter(Boolean).length === 1;
+  const parts = [title, lead, text].filter(Boolean).length;
   return (
     <View style={ownTop}>
       {frame.face}
       <Animated.View entering={entering} style={[styles.card, frame.style]}>
         <View style={[styles.clip, cardCorners]}>
-          {oneLine ? (
+          {action && parts === 1 ? (
             <View style={[LONE_LINE.row, styles.noteLine]}>
               <View style={LONE_LINE.text}>{words}</View>
               <View style={LONE_LINE.action}>{action}</View>
@@ -1467,7 +1467,7 @@ export function AskNote({
           ) : (
             <>
               {words}
-              {action ? <AskFoot>{action}</AskFoot> : null}
+              {action && (parts ? <AskFoot>{action}</AskFoot> : action)}
             </>
           )}
         </View>

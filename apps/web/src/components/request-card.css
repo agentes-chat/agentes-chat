@@ -770,6 +770,16 @@ html:not([data-pointer]) .rq__more:focus-visible {
     flex-grow: 1;
   }
 }
+/*
+ * A note with no words is as wide as its button and the 8 around it, not a card's width of nothing beside it. A size
+ * container has no width of its own content. On a phone the button fills the card, as its siblings' do.
+ */
+@media (min-width: 641px) {
+  .rq--note:has(> .rq__foot:first-child) {
+    container-type: normal;
+    width: fit-content;
+  }
+}
 /* What an agent asks with no title of its own (a question, the browser it needs you in): its words are the title. */
 .rq__lead--title {
   font-size: var(--text-lg);

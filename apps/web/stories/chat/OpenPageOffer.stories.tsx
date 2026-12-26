@@ -24,7 +24,7 @@ export const ShortStep: StoryObj = screen(DM, {
   state: offer({ page: "appearance", why: OPEN_PAGE_WHY.appearance }),
 });
 
-/** No reason given: it still reads as Lodi's offer. */
+/** No reason given: the card is as wide as its button, which fills it on a phone. */
 export const NoReason: StoryObj = screen(DM, { state: offer({ page: "vault" }) });
 
 /** A member who may not change roles: who can open it, in the place of the button. */
