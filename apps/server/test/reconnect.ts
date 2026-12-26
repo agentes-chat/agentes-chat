@@ -10,6 +10,8 @@ import { workConversation } from "./work-conversation";
 
 /** Messages the conversation has before anything happens: more than a page (100), so the first ones load on the way up. */
 const HISTORY = 130;
+/** A browser opens six connections to a server over HTTP/1.1: six reads held would keep the change itself from leaving. */
+const HELD_READS = 4;
 
 export type ReconnectWorkspace = Awaited<ReturnType<typeof reconnectWorkspace>>;
 
@@ -89,6 +91,8 @@ export async function reconnectWorkspace(origin: string, webDir?: string) {
       over: Promise.withResolvers<void>(),
     });
     let refusing: ReturnType<typeof refusal> | null = null;
+    /** The reads that wait for the change to be sent, the oldest let go past `HELD_READS`. */
+    const held: (() => void)[] = [];
 
     const { websocket } = t.realtime;
     const server = Bun.serve<SocketData>({
@@ -108,8 +112,11 @@ export async function reconnectWorkspace(origin: string, webDir?: string) {
             setTimeout(change.over.resolve, 500);
             return Response.json({ error: { code: "forbidden", message: "Refused by the test" } }, { status: 403 });
           }
-          if (change && r.method === "GET" && pathname.endsWith(`/channels/${plans}/messages`))
-            await change.sent.promise;
+          if (change && r.method === "GET" && pathname.endsWith(`/channels/${plans}/messages`)) {
+            const turn = Promise.withResolvers<void>();
+            if (held.push(turn.resolve) > HELD_READS) held.shift()?.();
+            await Promise.race([change.sent.promise, turn.promise]);
+          }
           return t.app.fetch(r);
         });
       },
