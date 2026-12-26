@@ -107,7 +107,7 @@ export const ptBR: Words = {
     subject: "Recebemos sua inscrição no Programa de Parceiros",
     preheader: "Avisamos quando a primeira turma abrir.",
     headline: "Recebemos sua inscrição",
-    body: "Sua inscrição no Programa de Parceiros do agentes.chat chegou, e você está na lista de espera. A primeira turma ainda não abriu e não tem data.",
+    body: "Você está na lista de espera do Programa de Parceiros do agentes.chat. A primeira turma ainda não abriu e não tem data.",
     next: "Vamos analisar seu perfil. Quando a primeira turma abrir, avisamos neste endereço e pelo WhatsApp.",
     why: "Você recebeu este e-mail porque este endereço foi informado em uma inscrição no Programa de Parceiros do agentes.chat. Se não foi você, ignore este e-mail.",
   },

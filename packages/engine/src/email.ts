@@ -660,6 +660,14 @@ function withoutQuery(url: string): string {
   return url;
 }
 
+/** Emails to people who may have no account yet: the app's support chat is behind a sign-in, so an address comes first. */
+const BEFORE_AN_ACCOUNT: ReadonlySet<EmailTemplate["kind"]> = new Set([
+  "partner_waitlist",
+  "waitlist_confirm",
+  "early_access",
+  "invitation",
+]);
+
 /**
  * One email's content: our words in the subject, preheader, headline and buttons; what people typed or
  * agents wrote only in the body, made inert. `sender`: the self-hosted server's host, or null on agentes.chat.
@@ -668,16 +676,14 @@ function docOf(t: EmailTemplate, sender: string | null, help?: EmailHelp): Email
   const lang = emailLocale(t.locale);
   const w = wordsFor(lang);
   // Not where the body already says whom to write to (`support`), nor on an invite to an event, which may go outside.
+  const inApp = help?.chat ? (help.replies ? w.help.replyOrApp : w.help.app) : null;
+  const write = help?.email ? w.help.write(help.email) : null;
   const reach =
-    !help || "support" in t || t.kind === "calendar_invite"
+    "support" in t || t.kind === "calendar_invite"
       ? null
-      : help.chat
-        ? help.replies
-          ? w.help.replyOrApp
-          : w.help.app
-        : help.email
-          ? w.help.write(help.email)
-          : null;
+      : BEFORE_AN_ACCOUNT.has(t.kind)
+        ? (write ?? inApp)
+        : (inApp ?? write);
   const doc = (
     subject: string,
     preheader: string,

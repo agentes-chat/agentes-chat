@@ -151,7 +151,7 @@ export const en = {
     subject: "We got your Partner Program application",
     preheader: "We'll let you know when the first cohort opens.",
     headline: "We got your application",
-    body: "Your application to the agentes.chat Partner Program arrived, and you're on the waiting list. The first cohort isn't open yet and has no date.",
+    body: "You're on the waiting list for the agentes.chat Partner Program. The first cohort isn't open yet and has no date.",
     next: "We'll look at your profile. When the first cohort opens, we'll let you know at this address and on WhatsApp.",
     why: "You got this email because this address was entered in an application to the agentes.chat Partner Program. If it wasn't you, ignore this email.",
   },

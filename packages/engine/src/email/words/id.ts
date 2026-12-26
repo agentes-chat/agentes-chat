@@ -116,7 +116,7 @@ export const words: EmailWords = {
     subject: "Pendaftaran Program Mitra sudah kami terima",
     preheader: "Kami akan mengabarimu saat angkatan pertama dibuka.",
     headline: "Pendaftaranmu sudah kami terima",
-    body: "Pendaftaranmu di Program Mitra agentes.chat sudah masuk, dan kamu ada di daftar tunggu. Angkatan pertama belum dibuka dan belum ada tanggalnya.",
+    body: "Kamu ada di daftar tunggu Program Mitra agentes.chat. Angkatan pertama belum dibuka dan belum ada tanggalnya.",
     next: "Kami akan melihat profilmu. Saat angkatan pertama dibuka, kami mengabarimu di alamat ini dan lewat WhatsApp.",
     why: "Kamu menerima email ini karena alamat ini diisi dalam pendaftaran Program Mitra agentes.chat. Kalau bukan kamu, abaikan email ini.",
   },

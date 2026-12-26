@@ -129,7 +129,7 @@ export const words: EmailWords = {
     subject: "Nous avons bien reçu votre inscription au Programme Partenaires",
     preheader: "Nous vous préviendrons à l’ouverture de la première promotion.",
     headline: "Nous avons bien reçu votre inscription",
-    body: "Votre inscription au Programme Partenaires d’agentes.chat est bien arrivée, et vous êtes sur la liste d’attente. La première promotion n’est pas encore ouverte et n’a pas de date.",
+    body: "Vous êtes sur la liste d’attente du Programme Partenaires d’agentes.chat. La première promotion n’est pas encore ouverte et aucune date n’est fixée.",
     next: "Nous allons étudier votre profil. À l’ouverture de la première promotion, nous vous préviendrons à cette adresse et sur WhatsApp.",
     why: "Vous recevez cet e-mail car cette adresse a été indiquée dans une inscription au Programme Partenaires d’agentes.chat. Si ce n’était pas vous, ignorez cet e-mail.",
   },

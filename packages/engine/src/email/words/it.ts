@@ -120,7 +120,7 @@ export const words: EmailWords = {
     subject: "Abbiamo ricevuto la tua iscrizione al Programma Partner",
     preheader: "Ti avviseremo quando si aprirà il primo gruppo.",
     headline: "Abbiamo ricevuto la tua iscrizione",
-    body: "La tua iscrizione al Programma Partner di agentes.chat è arrivata e sei nella lista d’attesa. Il primo gruppo non è ancora aperto e non ha una data.",
+    body: "Sei nella lista d’attesa del Programma Partner di agentes.chat. Il primo gruppo non è ancora aperto e non ha una data.",
     next: "Valuteremo il tuo profilo. Quando si aprirà il primo gruppo, ti avviseremo a questo indirizzo e su WhatsApp.",
     why: "Ricevi questa email perché questo indirizzo è stato inserito in un’iscrizione al Programma Partner di agentes.chat. Se non sei stato tu, ignora questa email.",
   },

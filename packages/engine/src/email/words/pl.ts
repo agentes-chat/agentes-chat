@@ -141,7 +141,7 @@ export const words: EmailWords = {
     subject: "Mamy twoje zgłoszenie do Programu Partnerskiego",
     preheader: "Damy znać, gdy ruszy nabór do pierwszej grupy.",
     headline: "Mamy twoje zgłoszenie",
-    body: "Twoje zgłoszenie do Programu Partnerskiego agentes.chat dotarło i jesteś na liście oczekujących. Nabór do pierwszej grupy jeszcze nie ruszył i nie ma daty.",
+    body: "Jesteś na liście oczekujących Programu Partnerskiego agentes.chat. Nabór do pierwszej grupy jeszcze nie ruszył i nie ma jeszcze daty.",
     next: "Przejrzymy twój profil. Gdy ruszy nabór do pierwszej grupy, damy znać na ten adres i na WhatsAppie.",
     why: "Otrzymujesz tę wiadomość, ponieważ ten adres został podany w zgłoszeniu do Programu Partnerskiego agentes.chat. Jeśli to nie ty, zignoruj tę wiadomość.",
   },

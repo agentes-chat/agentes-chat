@@ -129,7 +129,7 @@ export const words: EmailWords = {
     subject: "İş Ortaklığı Programı başvurunuzu aldık",
     preheader: "İlk dönem açıldığında size haber vereceğiz.",
     headline: "Başvurunuzu aldık",
-    body: "agentes.chat İş Ortaklığı Programı başvurunuz bize ulaştı ve bekleme listesindesiniz. İlk dönem henüz açılmadı ve belli bir tarihi yok.",
+    body: "agentes.chat İş Ortaklığı Programı bekleme listesindesiniz. İlk dönem henüz açılmadı ve belli bir tarihi yok.",
     next: "Profilinizi inceleyeceğiz. İlk dönem açıldığında size bu adrese yazarak ve WhatsApp ile haber vereceğiz.",
     why: "Bu e-postayı, bu adres bir agentes.chat İş Ortaklığı Programı başvurusuna yazıldığı için aldınız. Siz değilseniz bu e-postayı yok sayın.",
   },
