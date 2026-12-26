@@ -1,7 +1,7 @@
-import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, test } from "bun:test";
-import { connect } from "node:net";
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, spyOn, test } from "bun:test";
+import { type AddressInfo, connect, createServer, type Socket } from "node:net";
 import { and, eq, schema } from "@agenteschat/db";
-import { APP_COOKIE, endApp, type ShownApp, setShownApps } from "@agenteschat/engine";
+import { APP_COOKIE, caches, endApp, type ShownApp, setShownApps } from "@agenteschat/engine";
 import { STRINGS, serverText } from "@agenteschat/i18n";
 import type { AppLocale } from "@agenteschat/i18n/locale";
 import { cookiesFromApp, cookiesToApp, headersFromApp } from "../src/http/app-headers";
@@ -730,9 +730,15 @@ describe("on real sockets", () => {
         appLookMs = 300;
       });
       test("is on the list again with what opens", async () => {
+        // The check takes longer than the list keeps whoever has nothing open.
+        const slow = spyOn(caches.channelAccess, "getOrLoad").mockImplementation(async (_, load) => {
+          await Bun.sleep(20);
+          return load();
+        });
         const { isCut } = await openBoth();
         await removeFromChannel("ana@example.com");
         expect(await isCut()).toEqual(["cut", "cut"]);
+        slow.mockRestore();
       });
     });
 
@@ -786,6 +792,40 @@ describe("on real sockets", () => {
       expect(Bun.hash(socket.heard[2] as ArrayBuffer)).toBe(Bun.hash(big));
       socket.ws.send("bye");
       expect(await socket.closed).toMatchObject({ code: 4001, reason: "done" });
+    });
+
+    /** An app that answers a WebSocket by hand: `then` has its connection once it did. */
+    async function byHand(frames: string, then: (client: Socket) => void = () => {}) {
+      const app = createServer((client) => {
+        client.on("error", () => {});
+        client.once("data", (asked) => {
+          const key = /sec-websocket-key: (.+)\r\n/i.exec(asked.toString())?.[1];
+          const accept = new Bun.CryptoHasher("sha1")
+            .update(`${key}258EAFA5-E914-47DA-95CA-C5AB0DC85B11`)
+            .digest("base64");
+          const head = `HTTP/1.1 101 Switching Protocols\r\nUpgrade: websocket\r\nConnection: Upgrade\r\nSec-WebSocket-Accept: ${accept}\r\n\r\n`;
+          client.write(head + frames, "latin1");
+          then(client);
+        });
+      });
+      await new Promise<void>((resolve) => app.listen(0, "127.0.0.1", resolve));
+      closers.push(() => app.close());
+      const shown = await w.show((app.address() as AddressInfo).port);
+      const socket = dial(shown, { origin: `https://${hostOf(shown)}`, cookie: await letIn(w.owner, shown) });
+      expect(await socket.opened).toBe(true);
+      return socket;
+    }
+
+    test("what the app says in the same breath as its answer isn't lost", async () => {
+      const { heard } = await byHand("\x81\x03one\x81\x03two");
+      await Bun.sleep(100);
+      expect(heard).toEqual(["one", "two"]);
+    });
+
+    test("an app that stops reading is let go, never kept in memory", async () => {
+      const { ws, closed } = await byHand("", (client) => client.pause());
+      for (let i = 0; i < 12; i++) ws.send(new Uint8Array(4 * 1024 * 1024));
+      expect((await Promise.race([closed, Bun.sleep(4000)]))?.code).toBe(1006);
     });
 
     test("only from the app's own page, with its cookie, 20 at once", async () => {

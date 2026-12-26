@@ -134,11 +134,17 @@ test("it asks every 2 seconds while it opens and every 60 after, only with the p
   for (const away of ["focused", "visible"] as const) {
     p.w[away] = false;
     p.w.asked = 0;
-    await p.seconds(300);
-    expect(p.w.asked).toBe(0);
+    await p.seconds(5);
     p.w[away] = true;
+    // Back before the minute is over, it asks at once.
     await p.seconds(1);
     expect(p.w.asked).toBe(1);
+    p.w[away] = false;
+    await p.seconds(300);
+    expect(p.w.asked).toBe(1);
+    p.w[away] = true;
+    await p.seconds(1);
+    expect(p.w.asked).toBe(2);
   }
 });
 

@@ -23,7 +23,8 @@ describe("where apps may answer", () => {
     const why = (...args: Parameters<typeof at>) => (at(...args) as { why?: string }).why;
     expect(why()).toContain("not set");
     expect(why(PUBLIC_URL)).toContain("not set, or is an address of the app");
-    expect(why("http://files.example.net")).toContain("not https");
+    expect(why("http://files.example.net")).toContain("DRIVE_PUBLIC_URL is not https");
+    expect(why("https://files.example.net", { PUBLIC_URL: "http://chat.example.com" })).toContain("PUBLIC_URL is not");
     expect(why("https://files.example.com")).toContain("chat.example.com");
     expect(why("https://example.com")).toContain("chat.example.com");
     expect(why("https://files.chat.example.com")).toContain("chat.example.com");

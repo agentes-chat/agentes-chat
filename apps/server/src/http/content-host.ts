@@ -95,6 +95,8 @@ export function appsHost(config: Hosts, hosts: readonly string[] = []): { host: 
   const name = nameOf(url);
   const site = siteOf(name);
   if (url.protocol !== "https:") return { why: "DRIVE_PUBLIC_URL is not https" };
+  // Over http a browser doesn't say where a request comes from, which the door has to know.
+  if (new URL(config.PUBLIC_URL).protocol !== "https:") return { why: "PUBLIC_URL is not https" };
   if (!site) return { why: "DRIVE_PUBLIC_URL is not a public domain name" };
   const near = [...appUrls(config).map(nameOf), ...hosts].find(
     (own) => siteOf(own) === site || isUnderDomain(own, name) || isUnderDomain(name, own),

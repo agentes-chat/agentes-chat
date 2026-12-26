@@ -32,10 +32,11 @@ const TURN_MS = 30_000;
 const REQUESTS = { limit: 3000, windowMs: 60_000 };
 /** Each WebSocket may bring 20,000 frames before the road cuts it: more openings would pass what 20 open ones may bring. */
 const SOCKET_OPENS = { limit: 120, windowMs: 60_000 };
-/** How often whoever is in is looked at again: with the 5 seconds a check may take, what is open is cut within 30. */
+/** How often whoever is in is looked at again: with the 10 seconds a round may take, what is open is cut within 30. */
 const LOOK_MS = 20_000;
 const CHECK_MS = 5_000;
-/** A visitor this far behind on a WebSocket, or an app this far behind on its visitor's, is let go. */
+const CHECKS_AT_ONCE = 8;
+/** An app this far behind on what its visitor sends on a WebSocket is let go, as Bun lets go of a visitor. */
 const BEHIND_BYTES = 16 * 1024 * 1024;
 /** Our own two calls hold a ticket and a secret. */
 const CALL_BYTES = 4096;
@@ -151,16 +152,23 @@ export function createAppNames(deps: {
     return visit.looking;
   }
 
-  /** Cuts what is open for whoever may no longer open the app, or can't be checked, and forgets who has nothing open. */
+  /**
+   * Cuts what is open for whoever may no longer open the app, or can't be checked, and forgets who has nothing open. A
+   * few at a time, to leave the database to everyone else, and all within twice `CHECK_MS`.
+   */
   async function lookAgain() {
-    await Promise.all(
-      [...visits].map(async ([token, visit]) => {
-        const app = visit.open.size > 0 ? await look(visit).catch(() => null) : null;
-        if (typeof app === "object" && app) return;
+    const by = Date.now() + CHECK_MS;
+    const left = [...visits];
+    const some = async () => {
+      for (let next = left.pop(); next; next = left.pop()) {
+        const [token, visit] = next;
+        const app = visit.open.size > 0 && Date.now() < by ? await look(visit).catch(() => null) : null;
+        if (typeof app === "object" && app) continue;
         visits.delete(token);
         for (const cut of [...visit.open]) cut();
-      }),
-    );
+      }
+    };
+    await Promise.all(Array.from({ length: CHECKS_AT_ONCE }, some));
     if (visits.size > 0 || !timer) return;
     clearInterval(timer);
     timer = null;
@@ -323,9 +331,6 @@ export function createAppNames(deps: {
     const protocols = (headers.get("sec-websocket-protocol") ?? "").split(",").flatMap((p) => p.trim() || []);
     let theirs: WebSocket | null = null;
     let visitor: Bun.ServerWebSocket<AppSocketData> | null = null;
-    /** What the app said before the visitor's socket was open. */
-    const early: (string | Buffer)[] = [];
-    let earlyBytes = 0;
     let ended = false;
     const over = () => {
       ended = true;
@@ -344,14 +349,9 @@ export function createAppNames(deps: {
       theirs = socket;
       socket.binaryType = "nodebuffer";
       socket.onmessage = ({ data }: MessageEvent<string | Buffer>) => {
-        if (visitor) {
-          // 0: dropped, past what may wait for a visitor who reads slowly. One lost message would leave the app wrong.
-          if (visitor.send(data) === 0) cut();
-          return;
-        }
-        earlyBytes += data.length;
-        if (earlyBytes > BEHIND_BYTES) cut();
-        else early.push(data);
+        // The visitor's socket opens in the turn the app's does, before its first message. 0: dropped, past what may
+        // wait for a visitor who reads slowly. One lost message would leave the app's page wrong.
+        if (!visitor || visitor.send(data) === 0) cut();
       };
       await new Promise<void>((resolve, reject) => {
         socket.onopen = () => resolve();
@@ -372,8 +372,7 @@ export function createAppNames(deps: {
         kind: "app",
         open(ws) {
           visitor = ws;
-          if (socket.readyState !== WebSocket.OPEN) return cut();
-          for (const message of early.splice(0)) ws.send(message);
+          if (socket.readyState !== WebSocket.OPEN) cut();
         },
         message(raw) {
           if (socket.readyState !== WebSocket.OPEN) return;
