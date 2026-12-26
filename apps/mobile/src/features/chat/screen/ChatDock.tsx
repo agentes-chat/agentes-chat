@@ -119,6 +119,7 @@ export function ChatDock({
   capsuleRest,
   placeholder,
   sendFromField,
+  holdFromField,
   working,
   attachFromPanel,
   plusFromField,
@@ -189,6 +190,7 @@ export function ChatDock({
   Pick<
     ChatSend,
     | "sendFromField"
+    | "holdFromField"
     | "attachFromPanel"
     | "plusFromField"
     | "plusAnchor"
@@ -405,6 +407,7 @@ export function ChatDock({
               placeholder={placeholder}
               compactPlaceholder={t(threadId ? "mobile.chat.reply" : "messageRefs.message")}
               onSend={sendFromField}
+              hold={holdFromField}
               working={working}
               // GIFs and stickers in the "+", with the photos, and beside the mic in the empty field.
               onPlus={plusFromField}

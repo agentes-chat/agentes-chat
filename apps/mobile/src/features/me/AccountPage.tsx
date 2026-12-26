@@ -1,6 +1,7 @@
 import {
   ApiError,
   keys,
+  useAiSharing,
   useAnalyticsSwitch,
   useApi,
   useMe,
@@ -54,6 +55,7 @@ import { sheetColors } from "@/ui/palette";
 import { SHEET_TOP } from "@/ui/Sheet";
 import { ThemeColorsOverride } from "@/ui/theme";
 import { openOwnPage } from "../ai/parts";
+import { useWhoReceives } from "../ai-sharing/AiSharingHost";
 import { useLinkGitHubHere } from "../connectors/GitHubApp";
 import { SheetHeader } from "../new/parts";
 import { confirmAction, ResendCode, Uploading, useUnsavedGuard } from "../settings/parts";
@@ -242,6 +244,7 @@ export function AccountPage() {
       ) : null}
       <SignInRows />
       <UsageRow />
+      <SharingRow />
       <View style={styles.gapBig} />
       <GroupedList>
         <GroupedRow
@@ -294,6 +297,37 @@ function UsageRow() {
           onPress={() => usage.set(!usage.on)}
         />
       </GroupedList>
+    </>
+  );
+}
+
+/** What they send from a phone where agents are may go to AI companies (ADR 0343): the same choice as the sheet's. */
+function SharingRow() {
+  const { t } = useTranslation();
+  const sharing = useAiSharing();
+  const who = useWhoReceives();
+  const toast = useToast();
+  // biome-ignore lint/correctness/useExhaustiveDependencies: once per save that failed
+  useEffect(() => {
+    if (sharing.failed) toast({ title: t("mobile.app.failed"), icon: "x" });
+  }, [sharing.failed]);
+  if (!sharing.known) return null;
+  return (
+    <>
+      <View style={styles.gapBig} />
+      <GroupedList>
+        <GroupedRow
+          icon="send"
+          label={t("mobile.aiSharing.allowed")}
+          toggle={sharing.on}
+          disabled={sharing.saving}
+          onPress={() => sharing.set(!sharing.on)}
+        />
+        {who ? (
+          <GroupedRow icon="info" label={t("mobile.aiSharing.whoGets")} chevron onPress={() => openOwnPage(who)} />
+        ) : null}
+      </GroupedList>
+      <GroupedFooter>{t("mobile.aiSharing.allowedNote")}</GroupedFooter>
     </>
   );
 }
