@@ -114,14 +114,15 @@ describe("what is chosen on it", () => {
     expect(words()).toContain("Sum 70");
   });
 
-  test("sorting takes each row whole, by a column's letter too, and leaves the names of the columns on top", async () => {
-    const page = await openSheets({ Prices: ["Item Price", ...PRICES.Prices], Costs: [] });
+  test("sorting takes each row whole, by a column's letter too, between the columns' names and their total", async () => {
+    const total = "Total =SUM(B2:B4)";
+    const page = await openSheets({ Prices: ["Item Price", ...PRICES.Prices, total], Costs: [] });
     await holding("B", "Sort", "Sort Z to A")(page);
     await caughtUp();
-    expect(cellsOf(page)).toEqual(["Item Price", "Tea 4", "Fig 3", "Jam 2"]);
+    expect(cellsOf(page)).toEqual(["Item Price", "Tea 4", "Fig 3", "Jam 2", total]);
     await holding("A2", "Sort", "Sort A to Z")(page);
     await caughtUp();
-    expect(cellsOf(page)).toEqual(["Item Price", "Fig 3", "Jam 2", "Tea 4"]);
+    expect(cellsOf(page)).toEqual(["Item Price", "Fig 3", "Jam 2", "Tea 4", total]);
   });
 
   test("several come to a sum, an average and a count, and a tap on the page's head lets them go", async () => {

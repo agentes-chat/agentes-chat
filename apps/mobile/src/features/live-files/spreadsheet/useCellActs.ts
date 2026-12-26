@@ -8,6 +8,7 @@ import {
   insertCols,
   insertRows,
   pasteCells,
+  type SheetAround,
   SheetError,
   type SheetLocale,
   sheetName,
@@ -72,8 +73,12 @@ export function useCellActs({
     };
     const sort = (desc: boolean) => {
       const { layout, on } = now();
-      const values = { ...layout, value: (row: number, col: number) => engine.valueAt(id, row, col) };
-      const { area, header } = sortArea(values, on.box, on.row, on.col);
+      const around: SheetAround = {
+        ...layout,
+        value: (row, col) => engine.valueAt(id, row, col),
+        reads: (row, col) => engine.readsAt(id, row, col),
+      };
+      const { area, header } = sortArea(around, on.box, on.row, on.col);
       sortRange(doc, { sheet: id, ...area }, on.col, desc, engine, LOCAL, { header });
     };
     switch (act) {

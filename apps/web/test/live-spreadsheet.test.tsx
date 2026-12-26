@@ -466,12 +466,13 @@ describe("the spreadsheet editor", () => {
     expect(s.cell(0, 1)?.v).toBe("a");
   });
 
-  test("sorting by a column's letter, or by one of its cells, takes each row whole and leaves the names on top", async () => {
+  test("sorting by a column's letter, or by one of its cells, takes each row whole, between the names and the total", async () => {
     const s = await open([
       ["Região", "Pedidos"],
       ["Lagoa", 96],
       ["Centro", 128],
       ["Serra", 41],
+      ["Total", "=SUM(B2:B4)"],
     ]);
     const rows = () => [0, 1, 2, 3].map((r) => [s.cell(r, 0)?.v, s.cell(r, 1)?.v]);
     const sort = async (at: object, label: string) => {
@@ -501,6 +502,8 @@ describe("the spreadsheet editor", () => {
       ["Lagoa", 96],
       ["Centro", 128],
     ]);
+    expect(s.cell(4, 0)?.v).toBe("Total");
+    expect(s.cell(4, 1)?.f).toBeDefined();
   });
 
   test("the toolbar formats the selection and undo takes back only this person's change", async () => {

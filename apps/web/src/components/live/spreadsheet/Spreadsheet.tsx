@@ -1565,4 +1565,5 @@ const around = (source: DocSource): SheetAround => ({
   cols: source.cols.count,
   frozenRows: source.frozen.rows,
   value: (r, c) => source.value(r, c),
+  reads: (r, c) => source.reads(r, c),
 });

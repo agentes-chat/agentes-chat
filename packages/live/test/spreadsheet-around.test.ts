@@ -2,7 +2,10 @@ import { describe, expect, test } from "bun:test";
 import { hasHeader, numbersBy, type SheetAround, sortArea, tableAround } from "../src/spreadsheet/around";
 import type { CellValue } from "../src/spreadsheet/values";
 
-/** A sheet from its rows: `_` is empty, a number is one, `!` an error, anything else is words. */
+/**
+ * A sheet from its rows: `_` is empty, a number is one, `!` an error, `=1..3` a formula of rows 1 to 3 of its column and
+ * `=b1..3` of the second one, anything else is words.
+ */
 function sheet(lines: string, frozenRows = 0): SheetAround {
   const cells = lines
     .trim()
@@ -11,6 +14,7 @@ function sheet(lines: string, frozenRows = 0): SheetAround {
   const read = (text: string | undefined): CellValue => {
     if (text === undefined || text === "_") return null;
     if (text === "!") return { error: "#REF!" };
+    if (text.startsWith("=")) return 0;
     return Number.isNaN(Number(text)) ? text : Number(text);
   };
   return {
@@ -18,6 +22,11 @@ function sheet(lines: string, frozenRows = 0): SheetAround {
     cols: Math.max(...cells.map((row) => row.length)),
     frozenRows,
     value: (r, c) => read(cells[r]?.[c]),
+    reads: (r, c) => {
+      const [, of, r1, r2] = /^=(b?)(\d+)\.\.(\d+)$/.exec(cells[r]?.[c] ?? "") ?? [];
+      const col = of ? 1 : c;
+      return r1 && r2 ? [{ r1: Number(r1), c1: col, r2: Number(r2), c2: col }] : [];
+    },
   };
 }
 
@@ -38,7 +47,7 @@ describe("the table around a cell", () => {
     expect(tableAround(two, 1, 3)).toEqual(block(0, 3, 1, 3));
   });
   test("is all of a long one, whichever of its cells is chosen", () => {
-    const long: SheetAround = { rows: 9000, cols: 30, frozenRows: 0, value: (r, c) => (r < 8000 && c < 4 ? r : null) };
+    const long = { rows: 9000, cols: 30, value: (r: number, c: number) => (r < 8000 && c < 4 ? r : null) };
     expect(tableAround(long, 0, 0)).toEqual(block(0, 0, 7999, 3));
     expect(tableAround(long, 7999, 3)).toEqual(block(0, 0, 7999, 3));
   });
@@ -81,6 +90,29 @@ describe("what sorting moves", () => {
     const frozen = sheet("City Orders\nLagoa 96\nCentro 128", 1);
     expect(sortArea(frozen, block(0, 1, 0, 1), 0, 1)).toEqual({ area: block(1, 0, 2, 1), header: false });
     expect(sortArea(frozen, block(0, 0, 2, 0), 1, 0)).toEqual({ area: block(1, 0, 2, 1), header: false });
+  });
+
+  /** The last row sorting moves, by the letter of the second column. */
+  const upTo = (lines: string) => {
+    const { rows, cols, ...at } = sheet(lines);
+    return sortArea({ rows, cols, ...at }, block(0, 1, rows - 1, 1), 0, 1).area.r2;
+  };
+  test("what sums up the rows stays at their foot, with all that is under it", () => {
+    const table = "City Orders\nLagoa 96\nCentro 128\nSerra 41";
+    expect(upTo(`${table}\nTotal =1..3`)).toBe(3);
+    expect(upTo(`${table}\n_ _\nTotal =1..3${"\n_ _".repeat(9)}`)).toBe(4);
+    expect(upTo(`${table}\nTotal =1..3\nAverage =1..3\nAim 300\nMissing =4..6`)).toBe(3);
+    // By one of its cells, and by a block with the total in it, the same.
+    const total = sheet(`${table}\nTotal =1..3`);
+    expect(sortArea(total, block(1, 0, 1, 0), 1, 0)).toEqual({ area: block(0, 0, 3, 1), header: true });
+    expect(sortArea(total, block(2, 0, 4, 1), 2, 0)).toEqual({ area: block(2, 0, 3, 1), header: false });
+  });
+  test("a formula of the row over it alone, or of what isn't over it, is of a row like any other", () => {
+    expect(upTo("Day Balance\nMon 10\nTue =1..1\nWed =2..2")).toBe(3);
+    expect(upTo("Day Sold Before\nMon 10 _\nTue 12 =b1..1\nWed 9 =b1..2\nThu 8 =b1..3")).toBe(4);
+    expect(upTo("Day Balance\nMon 10\nTue 12\nWed =5..6\n_ _\nRent 4\nLight 2")).toBe(6);
+    // Each of these is worked out from the two over it.
+    expect(upTo("Step Value\na 1\nb 1\nc =1..2\nd =2..3\ne =3..4\nf =4..5\ng =5..6")).toBe(7);
   });
 });
 
