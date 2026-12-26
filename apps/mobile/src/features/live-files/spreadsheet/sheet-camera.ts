@@ -84,6 +84,11 @@ export function catches(camera: SheetCamera): boolean {
   return Math.hypot(to.x - x.get(), to.y - y.get()) * s.get() > STILL;
 }
 
+const ends = (low: number, high: number, zoom: number, screen: number) => {
+  "worklet";
+  return { low: low * zoom, high: high * zoom, screen };
+};
+
 /** The finger moved by `dx` and `dy` points, and the sheet with it: past its ends an iPhone's gives way. */
 export function drags(camera: SheetCamera, dx: number, dy: number, gives = true) {
   "worklet";
@@ -98,9 +103,12 @@ export function drags(camera: SheetCamera, dx: number, dy: number, gives = true)
   if (dy !== 0) y.set(draggedBy(y.get() * zoom, -dy, ends(low.y, high.y, zoom, down), os) / zoom);
 }
 
-const ends = (low: number, high: number, zoom: number, screen: number) => {
+const restOf = (
+  from: number,
+  { velocity, low, high, per }: { velocity: number; low: number; high: number; per: number },
+) => {
   "worklet";
-  return { low: low * zoom, high: high * zoom, screen };
+  return afterLetGo({ from: from * per, velocity, low: low * per, high: high * per }, 60, os).at / per;
 };
 
 /** Let go of at that speed (the finger's, points a second): it goes on as the system's own lists do. */
@@ -117,14 +125,6 @@ export function letsGo(camera: SheetCamera, vx: number, vy: number) {
   x.set(withScroll(go.x));
   y.set(withScroll(go.y));
 }
-
-const restOf = (
-  from: number,
-  { velocity, low, high, per }: { velocity: number; low: number; high: number; per: number },
-) => {
-  "worklet";
-  return afterLetGo({ from: from * per, velocity, low: low * per, high: high * per }, 60, os).at / per;
-};
 
 /** The zoom changed to `next` about a point of the grid's box, as it stands on the page now. */
 export function zooms(camera: SheetCamera, next: number, focal: Point) {
