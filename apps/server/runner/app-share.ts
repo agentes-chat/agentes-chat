@@ -385,18 +385,20 @@ export class AppShare {
 export function appOps(
   apps: AppShare,
   user: (agent: AgentScope) => AgentUser,
-  supervisor: Pick<Supervisor, "agentPrepared" | "appMoved" | "run">,
+  supervisor: Pick<Supervisor, "agentPrepared" | "appMoved" | "livesHere" | "run">,
   streams: Pick<DataSockets, "dial">,
 ): Required<NonNullable<HandlerContext["agentApps"]>> {
-  const ask = (scope: RequestScope) => (req: MachineRequest, signal: AbortSignal) =>
-    supervisor.run(req, { ...scope, signal });
+  const ask = (scope: RequestScope, lived?: boolean) => (req: MachineRequest, signal: AbortSignal) =>
+    supervisor.run(req, { ...scope, signal }, lived);
   return {
     start: (agent, req, scope) => {
+      // Before its turn and the check it waits for: it can leave meanwhile.
+      const lived = supervisor.livesHere(String(agent.id));
       const prepared = async () => {
         await supervisor.agentPrepared(String(agent.id));
         return user(agent);
       };
-      return apps.start(prepared, agent, req, ask(scope), scope.signal, () => supervisor.appMoved(req.app));
+      return apps.start(prepared, agent, req, ask(scope, lived), scope.signal, () => supervisor.appMoved(req.app));
     },
     dial: (agent, req, scope) =>
       apps.dial(agent, req, ask(scope), (id, signal) => streams.dial(id, "app", signal), scope.signal),

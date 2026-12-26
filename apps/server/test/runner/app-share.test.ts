@@ -1200,6 +1200,18 @@ test.if(posix)(
   },
 );
 
+test.if(posix)("an agent that leaves while its start waits for that check gets no program into its scope", async () => {
+  const checked = Promise.withResolvers<void>();
+  let here = true;
+  const t = road({ prepareExisting: () => () => checked.promise, here: () => here });
+  const starting = errorCode(() => t.run({ op: "app.start", app: APP_A, port: 4100, start: "exec sleep 30" }));
+  await Bun.sleep(20);
+  here = false;
+  checked.resolve();
+  expect(await starting).toBe("internal");
+  expect(t.moved).toEqual([]);
+});
+
 test.if(posix)("the program of a start that was stopped never runs for the start after it", async () => {
   const t = road();
   const ran = path.join(newDir("ran-"), "ran");

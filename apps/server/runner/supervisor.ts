@@ -708,11 +708,21 @@ export class Supervisor {
     this.pinger.unref?.();
   }
 
+  /** Whether the agent lives on this computer now, not only uses it (unknown: undefined). */
+  livesHere(agentId: string) {
+    return this.opts.here?.(agentId);
+  }
+
   /**
    * An `agent` op (`OP_ROUTES`), run in the worker of the request's agent. A browser request that waited for that
-   * worker to start (its user made first, for a new agent) says how long in its answer's `setup.worker`.
+   * worker to start (its user made first, for a new agent) says how long in its answer's `setup.worker`. `lived`:
+   * whether its agent lived here as the request came, from a caller that waited for something since.
    */
-  async run(sent: MachineRequest, scope: RequestScope): Promise<unknown> {
+  async run(
+    sent: MachineRequest,
+    scope: RequestScope,
+    lived = this.livesHere(String(sent.agent?.id)),
+  ): Promise<unknown> {
     // A grant is root's alone to give: never one the server put in the request.
     const { grant: _forged, ...clean } = sent as MachineRequest & { grant?: unknown };
     let req = clean as MachineRequest;
@@ -720,8 +730,6 @@ export class Supervisor {
     if (this.closed) throw new RunnerError("dropped", STOPPING);
     this.askedAt = Date.now();
     if (req.op === "brain.turn") this.noteRecent(String(req.agent.id));
-    // Before any wait: it can leave while its worker starts.
-    const lived = this.opts.here?.(String(req.agent.id));
     const now = this.opts.now ?? Date.now;
     const since = now();
     const cold = BROWSER_SETUP_OPS.has(req.op) && this.workers.get(String(req.agent.id))?.ready !== true;
@@ -2132,7 +2140,7 @@ export class Supervisor {
     if (!e || !asks(e.req)) return "No app of this agent is starting";
     // Paused, its commands turned off or its agent gone since the request came.
     const { paused, access } = this.opts.state();
-    if (paused.paused || !access.tools.commands || (e.lived && !this.opts.here?.(w.user.id)))
+    if (paused.paused || !access.tools.commands || (e.lived && !this.livesHere(w.user.id)))
       return "This computer takes no new work of this agent's now";
     if (!inRange(pid, [2, 2 ** 22])) return "That isn't a process id";
     e.entered = true;
