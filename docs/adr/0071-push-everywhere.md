@@ -266,5 +266,4 @@ them.
 
 Not covered: another server, or another account on the same one, is still a count in the desktop app (ADR 0154). Someone
 with browser push on and the desktop app open on one computer hears another workspace from both at once, since §7's wait
-looks at the app open in the notification's own workspace. A missed call has no desktop notification in any workspace,
-the open one included. The number on the app's icon counts the open workspace.
+looks at the app open in the notification's own workspace. The number on the app's icon counts the open workspace.

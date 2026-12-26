@@ -120,6 +120,7 @@ const NOTICE_KINDS = [
   "browser_handoff",
   "secret_request",
   "call_incoming",
+  "call_missed",
 ] as const;
 type NoticeKind = (typeof NOTICE_KINDS)[number];
 const isNoticeKind = (kind: string): kind is NoticeKind => (NOTICE_KINDS as readonly string[]).includes(kind);
@@ -140,7 +141,7 @@ const oneLine = (text: string, max: number) => {
  * into one already there, read, or done: none. Someone's agent using a phone of the person's: "Lia is using Pixel 8",
  * what it does for whom, the phone's page, and `phoneId` for the notification's Stop (`agentName` names the agent).
  * A call ringing the person: "Ana is calling" (`personName` names them), and `ring`, which keeps the app's icon
- * calling for them until they come (ADR 0298).
+ * calling for them until they come (ADR 0298). One they missed: "Missed call", and who called.
  */
 export function desktopNotice(
   t: TFunction,
@@ -150,15 +151,19 @@ export function desktopNotice(
   personName?: (userId: string) => string | undefined,
 ): { title: string; body: string; path: string; phoneId?: string; ring?: boolean } | null {
   if (n.readAt || n.doneAt || n.count > 1) return null;
-  if (n.kind === "call_incoming") {
+  if (n.kind === "call_incoming" || n.kind === "call_missed") {
+    const rings = n.kind === "call_incoming";
     const from = n.actors[0];
     const name = from ? (from.type === "agent" ? agentName?.(from.id) : personName?.(from.id)) : undefined;
     const target = openTarget(n);
     return {
-      title: oneLine(name ? t("call.ring.title", { name }) : t("desktopNotice.call_incoming"), NOTICE_TITLE_MAX),
-      body: oneLine(t("call.ring.dm"), NOTICE_BODY_MAX),
+      title: oneLine(
+        !rings ? t("chat.body.call_missed") : name ? t("call.ring.title", { name }) : t("desktopNotice.call_incoming"),
+        NOTICE_TITLE_MAX,
+      ),
+      body: oneLine(rings ? t("call.ring.dm") : (name ?? ""), NOTICE_BODY_MAX),
       path: target ? targetPath(orgId, target) : `/org/${encodeURIComponent(orgId)}/notifications`,
-      ring: true,
+      ...(rings ? { ring: true } : {}),
     };
   }
   const device = n.kind === "device.in_use" ? deviceNoticeOf(n) : null;

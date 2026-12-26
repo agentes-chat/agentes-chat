@@ -148,7 +148,7 @@ test("the desktop app notifies of another workspace what it notifies of this one
     ["machine_connected", false, false],
     ["agent_unreached", false, false],
     ["widget_alert", false, false],
-    ["call_missed", false, false],
+    ["call_missed", true, true],
     ["issue_assigned", false, false],
   ]);
   expect(await told(notice({ kind: "issue_status", notificationId: crypto.randomUUID() }))).toBe(true);
