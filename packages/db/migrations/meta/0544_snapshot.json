@@ -1,5 +1,5 @@
 {
-  "id": "7b723a99-541e-4656-90de-5d5456415ebb",
+  "id": "cfbb5068-02ea-48d4-b5c7-1a5d29dbf419",
   "prevId": "f26d38df-69f5-4b81-bbf2-d5f0e22118f2",
   "version": "7",
   "dialect": "postgresql",
@@ -5661,6 +5661,19 @@
           "primaryKey": false,
           "notNull": false
         },
+        "dropped": {
+          "name": "dropped",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "default": false
+        },
+        "media_sessions": {
+          "name": "media_sessions",
+          "type": "text[]",
+          "primaryKey": false,
+          "notNull": false
+        },
         "updated_at": {
           "name": "updated_at",
           "type": "timestamp with time zone",
@@ -10740,12 +10753,6 @@
           "primaryKey": false,
           "notNull": false
         },
-        "preset": {
-          "name": "preset",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
         "composio_account_id": {
           "name": "composio_account_id",
           "type": "text",
@@ -11982,12 +11989,6 @@
         "connection_id": {
           "name": "connection_id",
           "type": "uuid",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "preset": {
-          "name": "preset",
-          "type": "text",
           "primaryKey": false,
           "notNull": false
         },
