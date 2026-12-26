@@ -87,6 +87,28 @@ test("a new entry gets one receipt, in the form's language, with nothing the per
   }
 });
 
+test("only a bare address: one wrapped in a name or in a list is refused, and nothing is sent", async () => {
+  const anon = browser(t);
+  for (const email of [
+    "ana<ana@example.com>",
+    "<ana@example.com>",
+    "bia,ana@example.com",
+    "ana@example.com,",
+    "bia;ana@example.com",
+    '"ana"@example.com',
+  ]) {
+    const res = await anon(PATH, { json: { ...ana, email } });
+    expect({ email, status: res.status, code: await errorCode(res) }).toEqual({
+      email,
+      status: 400,
+      code: "invalid_email",
+    });
+  }
+  await t.drain();
+  expect(t.email.sent).toEqual([]);
+  expect(await t.db.select().from(schema.partnerWaitlistEntries)).toEqual([]);
+});
+
 test("sent again at the same moment or much later, or by someone already on the list: no second receipt", async () => {
   const anon = browser(t);
   await t.db.insert(schema.partnerWaitlistEntries).values({
