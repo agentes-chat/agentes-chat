@@ -21,6 +21,7 @@ export function Lead({
   live,
   fileId,
   quiet,
+  over = DOCK.height,
   place,
   onGo,
   besides,
@@ -29,6 +30,8 @@ export function Lead({
   fileId: string;
   /** The person is writing. */
   quiet: boolean;
+  /** How tall the glass it stands over is. */
+  over?: number;
   /** What tells where someone is from where they were, null while they are nowhere in it. */
   place: (state: PeerState) => string | null | undefined;
   onGo: (state: PeerState) => void;
@@ -53,5 +56,5 @@ export function Lead({
         onAction: () => setFollowing(fileId, null),
       }
     : (besides?.(peers) ?? null);
-  return <HereIsland here={quiet ? null : here} bottom={footOver(os, insets.bottom) + DOCK.height + SPACE[3]} />;
+  return <HereIsland here={quiet ? null : here} bottom={footOver(os, insets.bottom) + over + SPACE[3]} />;
 }

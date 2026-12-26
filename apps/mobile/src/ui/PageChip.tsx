@@ -85,10 +85,12 @@ export function useChipGround(): string {
 
 /**
  * The chips under a page's title: one line whatever they hold, running to the page's edges, and as tall from the start
- * as with the tallest of them, so what stands under it keeps its place as people come and go.
+ * as with the tallest of them, so what stands under it keeps its place as people come and go. `wide`: from the page's
+ * own edge on a large screen too.
  */
-export function PageChips({ children }: { children: ReactNode }) {
-  const side = PAGE_X + useReadableSide();
+export function PageChips({ children, wide = false }: { children: ReactNode; wide?: boolean }) {
+  const readable = useReadableSide();
+  const side = wide ? PAGE_X : PAGE_X + readable;
   return (
     <SideScroll keyboardShouldPersistTaps="handled" contentContainerStyle={{ paddingHorizontal: side }}>
       <LayoutAnimationConfig skipEntering>

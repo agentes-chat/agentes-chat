@@ -2,12 +2,11 @@ import { type ReactNode, useRef } from "react";
 import { useTranslation } from "react-i18next";
 import { Keyboard, type TextInputInstance } from "react-native";
 import type * as Y from "yjs";
-import { DOCK, type DockShape, PressScale } from "@/ui";
+import { DOCK, type DockShape } from "@/ui";
 import { FIELD_COLUMNS } from "@/ui/Composer";
-import { AgentFace } from "../../shared/Face";
 import { DOCK_FACE } from "../talk/FileDock";
 import { FIELD_LEAST, GlassField } from "./GlassField";
-import { type GlassAsk, GlassDone } from "./GlassTools";
+import { AskFace, type GlassAsk, GlassDone } from "./GlassTools";
 import { useSharedWords } from "./useSharedWords";
 
 /** The glass at a file's foot while it holds `content`, a `WordsGlass` that is `height` tall. */
@@ -60,23 +59,7 @@ export function WordsGlass({
       label={label}
       onHeight={onHeight}
       onClose={onClose}
-      start={
-        ask ? (
-          <PressScale
-            to={0.9}
-            haptic={false}
-            unstable_pressDelay={0}
-            onPress={ask.onPress}
-            accessibilityRole="button"
-            accessibilityLabel={ask.label}
-            hitSlop={FIELD_COLUMNS.inset}
-            ripple={{ borderless: true, radius: FIELD_LEAST / 2 }}
-            fill={false}
-          >
-            <AgentFace agentId={ask.agentId} size={DOCK_FACE} live={false} />
-          </PressScale>
-        ) : null
-      }
+      start={ask ? <AskFace {...ask} size={DOCK_FACE} reach={FIELD_COLUMNS.inset} /> : null}
       end={<GlassDone size={FIELD_COLUMNS.button} label={t("mobile.common.done")} onPress={() => Keyboard.dismiss()} />}
     />
   );

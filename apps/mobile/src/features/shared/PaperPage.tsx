@@ -47,9 +47,23 @@ export function usePaper(moved?: SharedValue<number>) {
   return { paper, onScroll };
 }
 
-/** The page's title and its facts (`PageChip`), at the top of what scrolls. */
-export function PaperHead({ paper, title, chips }: { paper: Paper; title: string; chips?: ReactNode }) {
-  const side = PAGE_X + useReadableSide();
+/**
+ * The page's title and its facts (`PageChip`), at the top of what scrolls. `wide`: what is under it runs from one side
+ * of a large screen to the other (a grid), and so it starts at the page's own edge there too.
+ */
+export function PaperHead({
+  paper,
+  title,
+  chips,
+  wide = false,
+}: {
+  paper: Paper;
+  title: string;
+  chips?: ReactNode;
+  wide?: boolean;
+}) {
+  const readable = useReadableSide();
+  const side = wide ? PAGE_X : PAGE_X + readable;
   const { bar, gone } = paper;
   return (
     <View style={{ paddingTop: bar + TOP }}>
@@ -64,7 +78,7 @@ export function PaperHead({ paper, title, chips }: { paper: Paper; title: string
       </View>
       {chips ? (
         <View style={styles.chips}>
-          <PageChips>{chips}</PageChips>
+          <PageChips wide={wide}>{chips}</PageChips>
         </View>
       ) : null}
     </View>

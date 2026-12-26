@@ -90,6 +90,25 @@ export function GlassAsks({ agentId, label, onPress }: GlassAsk) {
   );
 }
 
+/** The file's agent at the start of the glass, beside words. `reach`: how far around the face its touch goes. */
+export function AskFace({ agentId, label, size, reach, onPress }: GlassAsk & { size: number; reach: number }) {
+  return (
+    <PressScale
+      to={0.9}
+      haptic={false}
+      unstable_pressDelay={0}
+      onPress={onPress}
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      hitSlop={reach}
+      ripple={{ borderless: true, radius: size / 2 + reach }}
+      fill={false}
+    >
+      <AgentFace agentId={agentId} size={size} live={false} />
+    </PressScale>
+  );
+}
+
 interface GlassInkProps {
   label: string;
   /** Beside words, a field's own button. */
