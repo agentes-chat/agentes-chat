@@ -207,6 +207,21 @@ address is on for every agent.
     to where it is set. It changes nothing by itself: a wider audience can take from the agent the mailboxes others gave it.
     The email settings say the same beside who may write, so "Anyone" there promises no answer. An app that doesn't know a
     notice shows none.
+26. **An agent that answers only some people answers who it wrote to first.** Asked by one of them it writes to somebody
+    outside, and would then leave the answer lying. So it answers there too: in a conversation whose first email is its
+    own, whoever it wrote to in To or Cc of an email of its own there, on an email that proves who wrote it and names the
+    agent's address. That run is any outsider's: its limits, its cards and its share of the day. A cold email stays
+    unanswered, and so does one in a conversation somebody outside began, also where a person had the agent answer it once.
+    The provider's thread proves nothing here either (item 5): who only quotes it has a conversation of their own, which
+    began with their email, and so does who got a blind copy. Whom a participant names in Cc takes part and is answered
+    once the agent itself has written to them. In a thread of several agents each goes by its own emails.
+    Of whoever has an account here, an outside collaborator too, and of a colleague agent the audience decides alone, copied
+    in such a conversation or not, and an email that is the workspace's own opens nothing to one who has left since.
+    It holds while the agent answers the person it wrote that first email for: who asked, a routine's creator, or, with
+    nobody behind the run, who approved the email. When they have left or the audience was narrowed past them, or nobody
+    can be named, nobody outside is answered. An answer would go on in the name of somebody the agent no longer works for,
+    and a conversation someone else here wants to keep is begun again by them. It is asked for each email as it comes in,
+    also for one that comes back from Spam. What was left unanswered before stays so.
 
 ## Consequences
 
