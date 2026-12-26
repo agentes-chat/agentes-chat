@@ -35,13 +35,14 @@ import { type IntegrationPrincipal, isIntegrationPrincipal } from "../integratio
 import { buildIntegrationMcpServer } from "../integrations/mcp";
 import type { Judge } from "../judge";
 import type { MachineCaller } from "../machine-hub";
-import { getMessage, listMessages, type MessageView } from "../messages";
+import { getMessage, listMessages, type MessageView, threadRoot } from "../messages";
 import { isAgentOnlyNotice, missedCallText } from "../notices";
 import { quietForPeople } from "../notification-producers";
 import { getMembership } from "../organizations";
 import type { RoutineHookDeps } from "../routine-hooks";
 import type { RoutineDeps } from "../routines";
-import { outageParkedOf, usageWaitOf } from "../runs";
+import { AGENTS_PAUSED_WAIT } from "../run-state";
+import { outageParkedOf, pausedByAdminSql, type RunStatus, usageWaitOf } from "../runs";
 import type { Talker } from "../talker";
 import { noRunReason } from "../why-no-answer";
 import { listWorkingRuns } from "../working";
@@ -417,11 +418,13 @@ async function taskState(
           detail:
             wait === "computer"
               ? "The agent is waiting for its computer to come back. It carries on by itself."
-              : wait === "outage"
-                ? "The agent's AI isn't answering right now. The task resumes by itself once it is back."
-                : wait === "queued"
-                  ? "The agent finishes its own long work first. The task resumes by itself after it."
-                  : `The agent's AI ${wait === "plan" ? "plan" : "budget"} is at its limit. The task resumes by itself once it renews.`,
+              : code === AGENTS_PAUSED_WAIT
+                ? "An admin paused all the agents of this workspace. The task resumes by itself once an admin resumes them."
+                : wait === "outage"
+                  ? "The agent's AI isn't answering right now. The task resumes by itself once it is back."
+                  : wait === "queued"
+                    ? "The agent finishes its own long work first. The task resumes by itself after it."
+                    : `The agent's AI ${wait === "plan" ? "plan" : "budget"} is at its limit. The task resumes by itself once it renews.`,
         };
       const question = await agentMessage(deps.db, p.orgId, run);
       return {
@@ -555,7 +558,9 @@ async function taskOutput(
 /** A task the person can read: their channel access is checked, never just the id. */
 async function readableTask(deps: AppsToolDeps, p: AppPrincipal, taskId: string) {
   const message = await getMessage(deps.db, p.orgId, taskId);
-  if (!message || message.deletedAt) throw new NotFoundError("No task with this id");
+  // A deleted message whose thread goes on still names it.
+  if (!message || (message.deletedAt && !(await threadRoot(deps.db, p.orgId, taskId))))
+    throw new NotFoundError("No task with this id");
   try {
     await requireChannelAccess(deps.db, p.userId, p.orgId, message.channelId);
   } catch (error) {
@@ -1102,7 +1107,8 @@ export function buildAppsMcpServer(deps: AppsToolDeps, p: AppPrincipal, version:
           agentId: appSends.agentId,
           channelId: appSends.channelId,
           sentAt: appSends.createdAt,
-          status: agentRuns.status,
+          // Paused with every other agent, it asks nothing: it goes on by itself (`taskState`).
+          status: sql<RunStatus | null>`case when ${pausedByAdminSql} then 'queued' else ${agentRuns.status}::text end`,
           finishedAt: agentRuns.finishedAt,
           channelName: channels.name,
           channelKind: channels.kind,

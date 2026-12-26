@@ -5,6 +5,9 @@ import type {
   AgentEmailFilter,
   AgentEmailHealth,
   AgentEmailItem,
+  AgentEmailPage,
+  AgentEmailQuestion,
+  AgentEmailThread,
   AgentEmailWriters,
   EmailDomain,
   EmailDomainRecord,
@@ -152,6 +155,7 @@ export function unansweredLine(
 
 const NOT_SENT = {
   bounced: "bounced",
+  soft_bounce: "cameBack",
   address_gone: "addressGone",
   off: "off",
   archived: "archived",
@@ -230,6 +234,51 @@ export function emailLine(
   if (!text) return null;
   if (sent) return { sign: state === "sending" || state === "sent" ? "clock" : "alert", text };
   return { sign: sentBy === "itself" ? "reply" : "approve", text };
+}
+
+/** What waits for the person in an agent's email: a request of its to decide, or a question of its to answer. */
+export type EmailAsk = { approvalId: string } | { question: AgentEmailQuestion };
+
+/** The one of a conversation or of the inbox that has waited longest. An older server knows no questions. */
+export const emailAsk = (
+  from: { approvalId?: string; question?: AgentEmailQuestion } | null | undefined,
+): EmailAsk | null =>
+  from?.question ? { question: from.question } : from?.approvalId ? { approvalId: from.approvalId } : null;
+
+/** What the line over the inbox says and opens; `subject`: the only email's, as the screen shows a stranger's words. */
+export function asksLine(
+  t: TFunction,
+  { waits, asks }: Pick<AgentEmailPage, "waits" | "asks">,
+  agent: string,
+  shown: (subject: string) => string,
+): { ask: EmailAsk; text: string } | null {
+  const from = waits ?? asks;
+  const ask = emailAsk(from);
+  if (!from || !ask) return null;
+  const g = agentGrammar(agent);
+  if (from.count > 1)
+    return { ask, text: t(waits?.questions ? "agentEmail.asksAny" : "agentEmail.asks", { ...g, count: from.count }) };
+  const said = { ...g, subject: shown(from.subject) };
+  return { ask, text: t("question" in ask ? "agentEmail.asksAnswer" : "agentEmail.asksOne", said) };
+}
+
+/** The same in the conversation it is about. */
+export const waitsLine = (t: TFunction, ask: EmailAsk, agent: string) =>
+  t("question" in ask ? "agentEmail.waitsAnswer" : "agentEmail.waits", agentGrammar(agent));
+
+/**
+ * The one mark a conversation has in the list, with what it says to a screen reader. In Sent one that didn't arrive
+ * comes first, in the words the conversation has for it: nothing else says it, while a request that waits for the
+ * reader is also in the inbox and over it.
+ */
+export function rowMark(
+  t: TFunction,
+  { state, reason, mine, at }: Pick<AgentEmailThread, "state" | "reason" | "mine" | "at">,
+  folder: EmailFolder,
+): { sign: "alert" | "waiting"; text: string } | null {
+  if (folder === "sent" && state === "failed")
+    return { sign: "alert", text: sentLine(t, { state, reason, at }, 0) ?? "" };
+  return state === "waiting" && mine ? { sign: "waiting", text: t("agentEmail.waitingYou") } : null;
 }
 
 /** What the workspace has to know of how its agents' email fares; null while all is well. */

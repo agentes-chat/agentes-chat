@@ -14,10 +14,12 @@ import { codeSessionOfChannel } from "./code-sessions";
 import { confidentialThreadSql, isConfidential } from "./confidential";
 import { followThread, threadFollowChoices } from "./follows";
 import { cutMarked } from "./format";
+import { wordsStamp } from "./forwarded";
 import { type Assignee, assigneesOfIssue } from "./issue-assignees";
 import { fileOfConversation } from "./live/conversation";
 import { type TaskEnd, taskEndLine } from "./machine-task-text";
 import { isMediaAfterReply } from "./media";
+import { inMillisecondOf } from "./message-place";
 import { type PreviewMeta, previewMediaKind, previewMeta, readableBody } from "./message-preview";
 import { isQuietNotice } from "./notices";
 import {
@@ -28,9 +30,12 @@ import {
   type NotificationSource,
   notificationSnippet,
   notify,
+  relabelThread,
   remindNotifications,
+  requoteNotifications,
   resolveNotifications,
   retargetNotifications,
+  threadLabel,
   unaskedGroup,
 } from "./notifications";
 import { maySql, type RolePermission } from "./permissions";
@@ -50,7 +55,6 @@ const {
   messages,
   channels,
   channelMembers,
-  threads,
   agents,
   organizationMembers,
   issues,
@@ -167,7 +171,32 @@ export async function notifyMessage(deps: NotificationDeps, orgId: string, messa
     .from(messages)
     .where(and(eq(messages.orgId, orgId), eq(messages.id, messageId)));
   if (!message || message.deletedAt) return;
-  const meta = message.meta;
+  const thread = await notifyOf(deps, message);
+  await requoteChanged(deps, message);
+  if (thread && message.threadId && thread.label !== (await threadLabel(db, orgId, message.threadId, { hold: true })))
+    await relabelThread(deps, { orgId, channelId: message.channelId, id: message.threadId });
+}
+
+/**
+ * The items just written about a message quote it as it was read. Changed meanwhile, the change didn't find them: they
+ * are written again. One not committed yet is waited for.
+ */
+async function requoteChanged(deps: NotificationDeps, read: typeof messages.$inferSelect) {
+  const [now] = await deps.db
+    .select()
+    .from(messages)
+    .where(and(eq(messages.id, read.id), inMillisecondOf(messages.createdAt, read.createdAt)))
+    .for("share");
+  if (now && wordsStamp(now) !== wordsStamp(read)) await requoteNotifications(deps, now);
+}
+
+/** Returns what its thread was called in the items it wrote; undefined when none is named by a thread. */
+async function notifyOf(
+  deps: NotificationDeps,
+  message: typeof messages.$inferSelect,
+): Promise<{ label?: string } | undefined> {
+  const { db } = deps;
+  const { orgId, meta } = message;
   if (waitsOnPerson(meta)) return;
   // An agent's sticker or GIF after its own reply (ADR 0091) is silent: the reply already told whoever it was for.
   if (isMediaAfterReply(meta)) return;
@@ -178,7 +207,10 @@ export async function notifyMessage(deps: NotificationDeps, orgId: string, messa
     .where(and(eq(channels.id, message.channelId), eq(channels.orgId, orgId)));
   if (!channel) return;
   // A task's conversation (ADR 0145): whoever sees the task, as its comments did.
-  if (channel.kind === "task") return notifyTaskMessage(deps, message);
+  if (channel.kind === "task") {
+    await notifyTaskMessage(deps, message);
+    return;
+  }
   const actor = message.authorType === "person" ? person(message.authorUserId) : agent(message.authorAgentId);
   const authorUser = message.authorUserId;
   // A reminder's own words, without the English prefix the chat replaces with its own label.
@@ -286,8 +318,7 @@ export async function notifyMessage(deps: NotificationDeps, orgId: string, messa
     message.channelId,
     message.mentionedUserIds.filter((u) => !done.has(u)),
   );
-  let threadLabel: string | undefined;
-  if (message.threadId && !file) threadLabel = await threadTitle(deps, orgId, message.threadId);
+  const thread = message.threadId && !file ? { label: await threadLabel(db, orgId, message.threadId) } : undefined;
   if (mentioned.length > 0) {
     await notify(deps, {
       orgId,
@@ -295,7 +326,7 @@ export async function notifyMessage(deps: NotificationDeps, orgId: string, messa
       kind: "mention",
       groupKey: `mention:${message.id}`,
       actor,
-      source: { ...where, label: threadLabel ?? label },
+      source: { ...where, label: thread?.label ?? label },
       latest,
     });
     for (const u of mentioned) done.add(u);
@@ -303,7 +334,7 @@ export async function notifyMessage(deps: NotificationDeps, orgId: string, messa
 
   // A reply in a thread: the people in it (who started it or wrote in it).
   // A routine's answer reaches its creator as `routine_finished` instead.
-  if (!message.threadId || meta.viaRoutine) return;
+  if (!message.threadId || meta.viaRoutine) return thread;
   const [root] = await db
     .select({ authorUserId: messages.authorUserId, meta: messages.meta })
     .from(messages)
@@ -326,16 +357,17 @@ export async function notifyMessage(deps: NotificationDeps, orgId: string, messa
     (u): u is string => !!u && !done.has(u) && !choices.muted.has(u),
   );
   const to = await inChannel(deps, message.channelId, inThread);
-  if (to.length === 0) return;
+  if (to.length === 0) return thread;
   await notify(deps, {
     orgId,
     userIds: to,
     kind: "thread_reply",
     groupKey: `thread:${message.threadId}`,
     actor,
-    source: { ...where, label: threadLabel ?? label },
+    source: { ...where, label: thread?.label ?? label },
     latest,
   });
+  return thread;
 }
 
 /**
@@ -356,21 +388,6 @@ async function quotedBody(deps: NotificationDeps, orgId: string, message: typeof
     task,
     computers.length > 1 ? (task.computer ?? null) : null,
   );
-}
-
-async function threadTitle(deps: NotificationDeps, orgId: string, rootId: string) {
-  const [t] = await deps.db
-    .select({ title: threads.title })
-    .from(threads)
-    .where(and(eq(threads.orgId, orgId), eq(threads.rootMessageId, rootId)));
-  if (t?.title) return t.title;
-  const [root] = await deps.db
-    .select({ body: messages.body, meta: messages.meta })
-    .from(messages)
-    .where(and(eq(messages.orgId, orgId), eq(messages.id, rootId)));
-  return root && !isConfidential(root.meta)
-    ? notificationSnippet(readableBody(root.body, root.meta), 80) || undefined
-    : undefined;
 }
 
 const REACTION_EMOJI: Record<string, string> = { "+1": "👍", "-1": "👎" };
@@ -424,6 +441,7 @@ export async function notifyReaction(
       quote: isConfidential(message.meta) ? "" : notificationSnippet(readableBody(message.body, message.meta), 140),
     },
   });
+  await requoteChanged(deps, message);
 }
 
 // ── Agent questions ───────────────────────────────────────────────────────────
@@ -549,12 +567,19 @@ export async function notifyQuestion(deps: NotificationDeps, q: QuestionRow) {
   // Asked in a thread: the people it waits on follow it, so it counts and shows on their Threads.
   if (q.threadId) await followThread(deps.db, q.orgId, q.channelId, q.threadId, to);
   const [channel] = await deps.db
-    .select({ kind: channels.kind, name: channels.name })
+    .select({
+      kind: channels.kind,
+      name: channels.name,
+      email: sql<string | null>`(select ${messages.meta}->>'emailLine' from ${messages}
+        where ${messages.orgId} = ${q.orgId}::uuid and ${messages.id} = ${q.messageId}::uuid)`,
+    })
     .from(channels)
     .where(eq(channels.id, q.channelId));
   // Asked in a confidential thread (ADR 0190): what the agent typed stays on its card there.
   const sealed = await sealedPlace(deps, q.orgId, q.threadId ?? q.messageId, q.runId);
-  const latest = sealed ? { text: "" } : { text: notificationSnippet(q.text), suggestions: q.choices ?? undefined };
+  // Asked for an email: whose it is comes first, wherever the question is read or answered from.
+  const text = channel?.email ? `${cutMarked(channel.email, EMAIL_LINE_LENGTH)} ${q.text}` : q.text;
+  const latest = sealed ? { text: "" } : { text: notificationSnippet(text), suggestions: q.choices ?? undefined };
   const context = sealed ? "" : await questionContext(deps, q);
   // The message before it only for who reads its channel: an owner it falls back to may not.
   const readers = new Set<string>();
@@ -583,6 +608,9 @@ export async function notifyQuestion(deps: NotificationDeps, q: QuestionRow) {
   const others = to.filter((u) => !readers.has(u));
   if (others.length > 0) await send(others, false);
 }
+
+/** How much of the line about the email behind a question goes before it: a push shows 180 characters of both. */
+const EMAIL_LINE_LENGTH = 90;
 
 /** How much of the message before a question its inbox entry carries, line breaks kept. */
 const QUESTION_CONTEXT_LENGTH = 1500;

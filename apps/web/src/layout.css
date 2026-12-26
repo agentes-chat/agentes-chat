@@ -3968,10 +3968,6 @@ html:not([data-pointer]) .link-preview:focus-visible {
 .level-row:first-child {
   border-top: 0;
 }
-/* The last row's own padding ends the card: the list takes the card's bottom padding back. */
-.agp-card > .level-list:last-child {
-  margin-bottom: calc(-1 * var(--agp-card-py));
-}
 /* Room for it: every level control of a list is as wide as the next, two choices or three, so they start on one edge
    as well as end on one, and each choice is a target of the same size. A longer language widens it. */
 @container (min-width: 560px) {
@@ -4701,10 +4697,6 @@ html:not([data-pointer]) .settings__link:focus-visible {
 /* Someone else's personal connection on an agent: whose it is, on its own line under its name. */
 .level-row__owner {
   gap: var(--space-1);
-}
-/* Desligar ends on the list's edge, as the level controls do, at every width. */
-.level-row > .ac-mediarow__end:not(.ac-mediarow__end--wrap) {
-  grid-area: 1 / 4;
 }
 .connected-row__meta {
   gap: var(--space-1);
@@ -6652,6 +6644,11 @@ html:not([data-pointer]) .msg-quote--outside > a:focus-visible {
   width: fit-content;
   font-style: italic;
   cursor: default;
+}
+/* In place of a deleted message its thread hangs from, or that others still answer. */
+.msg-gone > p {
+  color: var(--muted);
+  font-style: italic;
 }
 .msg-quote--asked,
 .msg-quote--asked:hover {
@@ -12053,8 +12050,8 @@ html:not([data-pointer]) .channel-perms__target:focus-visible {
 .sidebar__item[data-presence="out"]:not([data-status="active"]) .ac-avatar {
   opacity: 0.6;
 }
-/* "Pin to top": a small pin at a pinned row's end, shown with the row's hover (always on a touch screen), and a
-   little space, no line, after the pinned rows. */
+/* "Pin to top": a small pin at a pinned row's end, shown with the row's hover (always on a touch screen). The
+   pinned rows keep the list's one gap from the rows after them. */
 .sidebar__pinned {
   display: inline-flex;
   color: var(--faint);
@@ -12073,11 +12070,6 @@ html:not([data-pointer]) .channel-perms__target:focus-visible {
     opacity: 1;
   }
 }
-.sidebar__pins-end {
-  flex: none;
-  margin: 3px 8px 3px 36px;
-  border: 0;
-}
 .sidebar__see-all {
   color: var(--ink-muted);
 }
@@ -12085,7 +12077,7 @@ html:not([data-pointer]) .channel-perms__target:focus-visible {
 .sidebar:not([data-rail="true"]) .sidebar__section--part[data-open="false"] ~ .sidebar__see-all {
   display: none;
 }
-.sidebar[data-rail="true"] :is(.sidebar__see-all, .sidebar__pins-end) {
+.sidebar[data-rail="true"] .sidebar__see-all {
   display: none;
 }
 /* More: the other tools in a panel beside the sidebar, each with a line on what it is for. */

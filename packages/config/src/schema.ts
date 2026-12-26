@@ -156,9 +156,16 @@ export const envVars = {
       .refine(isOrigin, "must be an http or https origin such as https://files.example.com, with no path")
       .optional(),
     description:
-      "Optional origin for anonymous Drive links, including direct file URLs for agents. Point this host at the same server's /api/public-drive/, /s/ and /assets/ without a sign-in gate. It grants no app access. Unset: use the workspace's registered host or PUBLIC_URL.",
+      "Optional origin for anonymous Drive links, including direct file URLs for agents: a separate domain, so what people and agents publish never answers from the app's. Point it at the same server without a sign-in gate. There the server answers those links, the page that opens them and the report form alone, and the app's own addresses send older links to it. An address the app itself is opened at (PUBLIC_URL, EXTRA_TRUSTED_ORIGINS) only names the links. Unset: use the workspace's registered host or PUBLIC_URL.",
     section: "Server",
     example: "https://files.example.com",
+  },
+  CONTENT_REPORT_EMAIL: {
+    schema: z.email().optional(),
+    description:
+      "Where reports of public Drive links go. Set, with email on (MILLIONSEND_API_KEY or SMTP_URL), every public link offers Report, a short form anyone can send without an account: one email per report, with the link and the ids of its workspace, file and author. Unset (default): no Report.",
+    section: "Server",
+    example: "abuse@example.com",
   },
   EXTRA_TRUSTED_ORIGINS: {
     schema: z
@@ -505,6 +512,12 @@ export const envVars = {
     schema: z.stringbool().default(true),
     description:
       "Ask the models that keep their notes between tool calls apart from the reply (Claude's progress updates, OpenAI's reasoning summaries) to send them, so the conversation shows what an agent is doing while it works. Their reasoning stays hidden either way. Off = only the words a model writes as text.",
+    section: "Agents",
+  },
+  ASKED_MEANS_APPROVED: {
+    schema: z.stringbool().default(false),
+    description:
+      "At the level that asks only for what is risky, a social post a person already asked for in their own typed words goes out, now or at the time they set, without a card asking them again. Whether they asked is read by Jev or the workspace's small model; with neither, or in any doubt, the card opens. Instagram then also takes a Drive file by its id. Off = every such post asks as any other action.",
     section: "Agents",
   },
   ROUTER_ENABLED: {

@@ -56,6 +56,7 @@ const {
   agentMailItems,
   agentMailReads,
   agentMailThreads,
+  agentQuestions,
   agentRunSteps,
   agents,
   approvals,
@@ -158,13 +159,14 @@ export interface AgentEmailThread {
   unread: boolean;
   files: number;
   /**
-   * `waiting`: something in it waits for a person's approval. `held`: an email in it was set aside unread. `failed`:
-   * the last email the agent sent did not arrive. `not_answered`: the last one that came in got no answer.
+   * `waiting`: something in it waits for a person's approval or answer. `held`: an email in it was set aside unread. `failed`:
+   * the last email the agent sent did not arrive. `not_answered`: the last one that came in got no answer. In `sent`,
+   * `failed` comes before the others: what waits or is held is said in another folder, and that is said in no other.
    */
   state: "waiting" | "held" | "not_answered" | "failed" | null;
   /** Why it is `held`, `not_answered` or `failed`, as a code. */
   reason: string | null;
-  /** On one that is `waiting`: this person may decide what waits in it. */
+  /** On one that is `waiting`: this person may decide or answer what waits in it. */
   mine?: boolean;
 }
 
@@ -184,8 +186,11 @@ export interface AgentEmailItem {
   unread: boolean;
   /** Only while held: whether `releaseHeldEmail` can let it out. */
   releasable?: boolean;
-  /** With the Drive's `id` and `version` on what the agent attached. */
-  attachments: { id?: string; version?: number | null; name: string; size: number }[];
+  /**
+   * One that came in has its place among the email's files (`n`), which opens it (`openEmailFile`), and one the agent
+   * attached the Drive's `id` and `version`.
+   */
+  attachments: { n?: number; id?: string; version?: number | null; name: string; size: number }[];
   /** Who let it out: the agent by itself, or the person who approved it. Null for one that came in. */
   sentBy: "itself" | { userId: string } | null;
 }
@@ -193,8 +198,9 @@ export interface AgentEmailItem {
 /** One conversation opened: what its line says of its state, and its emails. */
 export interface AgentEmailConversation
   extends Pick<AgentEmailThread, "id" | "subject" | "state" | "reason" | "mine" | "unread"> {
-  /** Only on one that is `mine`: the request that has waited longest. */
+  /** Only on one that is `mine`: what has waited longest, a request or a question of the agent's. */
   approvalId?: string;
+  question?: QuestionAt;
   /** How far these emails go: read up to here, one that comes later stays unread. */
   asOf: string;
   items: AgentEmailItem[];
@@ -202,12 +208,25 @@ export interface AgentEmailConversation
   more: boolean;
 }
 
+/** Where a question of the agent's waits: its card in the person's own conversation with the agent. */
+interface QuestionAt {
+  id: string;
+  channelId: string;
+  messageId: string;
+}
+type WaitsOn = { approvalId: string; question?: undefined } | { question: QuestionAt; approvalId?: undefined };
+
 export interface AgentEmailPage {
   threads: AgentEmailThread[];
   /** Conversations, whatever the filter. `unread`: in the inbox, by this person. `all`: in any folder. */
   counts: { waiting: number; held: number; unread: number; all: number };
   /** What this person may decide: in how many conversations, and of the request that has waited longest, its subject too. */
   asks: { count: number; approvalId: string; subject: string } | null;
+  /**
+   * The same with what this person may answer: `asks` alone is read by apps from before there were questions. One of
+   * `approvalId` and `question`, whichever has waited longest; `questions`: some of them are.
+   */
+  waits: ({ count: number; questions: boolean; subject: string } & WaitsOn) | null;
   /** How far this answer goes: read up to here, an email that comes later stays unread. */
   asOf: string;
   nextCursor: string | null;
@@ -260,50 +279,71 @@ type ThreadRow = {
   held_reason: string | null;
 };
 
-function threadState(r: ThreadRow, waiting: boolean): Pick<AgentEmailThread, "state" | "reason"> {
+function threadState(r: ThreadRow, waiting: boolean, sent: boolean): Pick<AgentEmailThread, "state" | "reason"> {
+  const failed = r.last_direction === "out" && (r.last_state === "failed" || r.last_state === "bounced");
+  if (failed && (sent || !(waiting || r.held))) return { state: "failed", reason: r.last_reason ?? r.last_state };
   if (waiting) return { state: "waiting", reason: null };
   if (r.held) return { state: "held", reason: r.held_reason };
-  if (r.last_direction === "out")
-    return r.last_state === "failed" || r.last_state === "bounced"
-      ? { state: "failed", reason: r.last_reason ?? r.last_state }
-      : { state: null, reason: null };
+  if (r.last_direction === "out") return { state: null, reason: null };
   if (r.in_reason) return { state: "not_answered", reason: r.in_reason };
   return r.in_unanswered ? { state: "not_answered", reason: r.in_unanswered } : { state: null, reason: null };
 }
 
-/** One of the agent's requests that waits for a person, and the conversation whose email it came from. */
-interface MailAsk {
-  approvalId: string;
-  threadId: string;
-}
+/** One of the agent's requests or questions that waits for a person, and the conversation whose email it came from. */
+type MailAsk = { threadId: string; at: Date } & (
+  | { approvalId: string; question?: undefined }
+  | { question: QuestionAt & { forUserId: string | null }; approvalId?: undefined }
+);
 
 /** Every one there is, the one that has waited longest first. What an email in Spam led to isn't asked for here. */
 async function mailAsks(db: Database, { id: agentId, orgId }: Agent): Promise<MailAsk[]> {
   const w = agentMailItems;
-  const rows = await db
-    .selectDistinct({ approvalId: approvals.id, threadId: w.threadId, at: approvals.createdAt })
-    .from(approvals)
-    .innerJoin(w, eq(w.runId, approvals.runId))
-    .where(
-      and(
-        eq(approvals.orgId, orgId),
-        eq(approvals.agentId, agentId),
-        eq(approvals.status, "pending"),
-        eq(w.agentId, agentId),
-        eq(w.direction, "in"),
-        ne(w.state, "held"),
-      ),
-    )
-    .orderBy(approvals.createdAt, approvals.id);
-  return rows.flatMap(({ approvalId, threadId }) => (threadId ? [{ approvalId, threadId }] : []));
+  const cameIn = and(eq(w.agentId, agentId), eq(w.direction, "in"), ne(w.state, "held"));
+  const q = agentQuestions;
+  const [requests, questions] = await Promise.all([
+    db
+      .selectDistinct({ approvalId: approvals.id, threadId: w.threadId, at: approvals.createdAt })
+      .from(approvals)
+      .innerJoin(w, eq(w.runId, approvals.runId))
+      .where(and(eq(approvals.orgId, orgId), eq(approvals.agentId, agentId), eq(approvals.status, "pending"), cameIn))
+      .orderBy(approvals.createdAt, approvals.id),
+    db
+      .selectDistinct({
+        id: q.id,
+        channelId: q.channelId,
+        messageId: q.messageId,
+        forUserId: q.requestedForUserId,
+        threadId: w.threadId,
+        at: q.createdAt,
+      })
+      .from(q)
+      .innerJoin(w, eq(w.runId, q.runId))
+      .where(and(eq(q.orgId, orgId), eq(q.agentId, agentId), eq(q.status, "open"), cameIn))
+      .orderBy(q.createdAt, q.id),
+  ]);
+  return [
+    ...requests.flatMap(({ threadId, ...ask }) => (threadId ? [{ ...ask, threadId }] : [])),
+    ...questions.flatMap(({ threadId, at, messageId, ...asked }) =>
+      threadId && messageId ? [{ threadId, at, question: { ...asked, messageId } }] : [],
+    ),
+  ].sort((a, b) => a.at.getTime() - b.at.getTime());
 }
 
-/** Of these, the ones this person may decide. */
+/** What a page says of where something waits: never whom a question is for. */
+const waitsOn = (ask: MailAsk): WaitsOn => {
+  if (!ask.question) return { approvalId: ask.approvalId };
+  const { id, channelId, messageId } = ask.question;
+  return { question: { id, channelId, messageId } };
+};
+
+/** Of these, the ones this person may decide, and the questions that are theirs to answer. */
 async function decidable(db: Database, actorId: string, agent: Agent, asks: MailAsk[]): Promise<MailAsk[]> {
   if (asks.length === 0) return [];
-  const theirs = await listApprovals(db, actorId, agent.orgId, { agentId: agent.id, status: "pending", limit: 500 });
+  const theirs = asks.some((ask) => ask.approvalId)
+    ? await listApprovals(db, actorId, agent.orgId, { agentId: agent.id, status: "pending", limit: 500 })
+    : [];
   const may = new Set(theirs.filter((a) => a.canDecide).map((a) => a.id));
-  return asks.filter((ask) => may.has(ask.approvalId));
+  return asks.filter((ask) => (ask.question ? ask.question.forUserId === actorId : may.has(ask.approvalId)));
 }
 
 /** An email stored at `storedAt` is new to a person who read its conversation up to `readAt`: null, never. */
@@ -435,7 +475,7 @@ async function emailThreads(
       lastIsOurs: r.last_direction === "out",
       unread: r.unread,
       files: r.files,
-      ...threadState(r, waits.has(r.id)),
+      ...threadState(r, waits.has(r.id), folder === "sent"),
       ...(waits.has(r.id) ? { mine: decides.has(r.id) } : {}),
     })),
     nextCursor: rows.length > limit && last ? encodeCursor([last.at, last.item_id]) : null,
@@ -484,7 +524,7 @@ export async function listAgentEmail(
   const mine = decidable(db, actorId, agent, asks);
   const [page, asked, notice, health] = await Promise.all([
     emailThreads(db, actorId, agent, { folder, matched, more, limit, asks, mine }),
-    mine.then((theirs) => askOf(db, theirs)),
+    mine.then((theirs) => asksOf(db, theirs)),
     noticeOf(db, agent),
     agentEmailHealth(db, orgId),
   ]);
@@ -494,25 +534,30 @@ export async function listAgentEmail(
   return {
     ...page,
     counts: { ...counts, waiting: new Set(asks.map((ask) => ask.threadId)).size },
-    asks: asked,
+    ...asked,
     asOf: asOf ?? NOTHING_NEW,
     notice,
     health,
   };
 }
 
-/** What waits for one person's decision, as the list says it over its inbox. */
-async function askOf(db: Database, asks: MailAsk[]): Promise<AgentEmailPage["asks"]> {
-  const [first] = asks;
-  if (!first) return null;
-  const [thread] = await db
-    .select({ subject: agentMailThreads.subject })
+/** What waits for one person's decision or answer, as the list says it over its inbox. */
+async function asksOf(db: Database, waits: MailAsk[]): Promise<Pick<AgentEmailPage, "asks" | "waits">> {
+  const requests = waits.filter((ask) => ask.approvalId !== undefined);
+  const [first] = waits;
+  const [request] = requests;
+  if (!first) return { asks: null, waits: null };
+  const threads = await db
+    .select({ id: agentMailThreads.id, subject: agentMailThreads.subject })
     .from(agentMailThreads)
-    .where(eq(agentMailThreads.id, first.threadId));
-  return {
+    .where(inArray(agentMailThreads.id, [first.threadId, ...(request ? [request.threadId] : [])]));
+  const said = (asks: MailAsk[], of: MailAsk) => ({
     count: new Set(asks.map((ask) => ask.threadId)).size,
-    approvalId: first.approvalId,
-    subject: oneLine(thread?.subject ?? ""),
+    subject: oneLine(threads.find((thread) => thread.id === of.threadId)?.subject ?? ""),
+  });
+  return {
+    asks: request ? { ...said(requests, request), approvalId: request.approvalId } : null,
+    waits: { ...said(waits, first), questions: requests.length < waits.length, ...waitsOn(first) },
   };
 }
 
@@ -561,7 +606,7 @@ export async function readAgentEmailThread(
     state: thread.state,
     reason: thread.reason,
     ...(thread.mine !== undefined && { mine: thread.mine }),
-    ...(theirs[0] && { approvalId: theirs[0].approvalId }),
+    ...(theirs[0] && waitsOn(theirs[0])),
     more: rows.length > THREAD_ITEMS,
     items: rows
       .slice(0, THREAD_ITEMS)
@@ -583,8 +628,8 @@ export async function readAgentEmailThread(
           ...(isHeld && { releasable: isReleasable(m, at) }),
           attachments: isHeld
             ? []
-            : m.attachments.map(({ id, pin, name, size }) => ({
-                ...(m.direction === "out" && fileAt(id, pin)),
+            : m.attachments.map(({ id, pin, name, size }, n) => ({
+                ...(m.direction === "out" ? fileAt(id, pin) : { n }),
                 name,
                 size,
               })),
