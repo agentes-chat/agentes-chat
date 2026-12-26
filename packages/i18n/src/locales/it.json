@@ -17970,6 +17970,7 @@
       "run_skill_script": "Esegui script della skill",
       "start_task": "Avvia attività sul computer",
       "keep_running": "Mantieni in esecuzione sul computer",
+      "show_app": "Mostra un'app del computer",
       "commit_co_author": "Attiva o disattiva la riga degli agenti nei commit",
       "web_search": "Cerca sul web",
       "web_fetch": "Leggi pagina web",

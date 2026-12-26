@@ -18225,6 +18225,7 @@ export const ptBR = {
       run_skill_script: "Rodar script da skill",
       start_task: "Iniciar tarefa no computador",
       keep_running: "Manter rodando no computador",
+      show_app: "Mostrar um app do computador",
       commit_co_author: "Ligar ou desligar a linha dos agentes nos commits",
       web_search: "Buscar na web",
       web_fetch: "Ler página da web",

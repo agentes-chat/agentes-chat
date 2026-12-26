@@ -17873,6 +17873,7 @@
       "run_skill_script": "Ejecutar script de habilidad",
       "start_task": "Iniciar tarea en la computadora",
       "keep_running": "Mantener en ejecución en la computadora",
+      "show_app": "Mostrar una app de la computadora",
       "commit_co_author": "Activar o desactivar la línea de los agentes en los commits",
       "web_search": "Buscar en la web",
       "web_fetch": "Leer página web",

@@ -17947,6 +17947,7 @@
       "run_skill_script": "Exécuter un script de compétence",
       "start_task": "Démarrer une tâche sur l'ordinateur",
       "keep_running": "Laisser tourner sur l'ordinateur",
+      "show_app": "Afficher une application de l'ordinateur",
       "commit_co_author": "Activer ou désactiver la ligne des agents dans les commits",
       "web_search": "Rechercher sur le web",
       "web_fetch": "Lire une page web",
