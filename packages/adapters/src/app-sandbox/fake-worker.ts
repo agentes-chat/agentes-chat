@@ -1,4 +1,5 @@
 /** One Version's process in the tests' fake (`app-sandbox-fake.ts`): a Bun worker with an app's program in it. */
+import { AsyncLocalStorage } from "node:async_hooks";
 import http from "node:http";
 import https from "node:https";
 import { syncBuiltinESMExports } from "node:module";
@@ -40,6 +41,78 @@ const waiting = new Map<number, (response: Response) => void>();
 const bodies = new Map<number, ReadableStreamDefaultController<Uint8Array>>();
 let asks = 0;
 let program: Promise<{ default: { fetch(request: Request): Promise<Response> } }>;
+
+/**
+ * As the App sandbox's runtime does it: what the code of a stream asks for as it is read is asked in the name of the call
+ * that reads it, and in no call's name while the stream is sent as a request's body, so there it is refused. Bun runs that
+ * code in the call that made the stream, wherever it is read.
+ */
+const OwnStream = globalThis.ReadableStream;
+type InCall = ReturnType<typeof AsyncLocalStorage.snapshot>;
+const inNoCall = AsyncLocalStorage.snapshot();
+/** Of each stream that the app's code made, whose call it is read in by now. */
+const readIn = new WeakMap<ReadableStream, InCall>();
+const { getReader } = OwnStream.prototype;
+Object.assign(OwnStream.prototype, {
+  getReader(this: ReadableStream, ...given: []) {
+    const reader = getReader.apply(this, given);
+    if (!readIn.has(this)) return reader;
+    const read = reader.read.bind(reader);
+    return Object.assign(reader, {
+      read: (...into: []) => {
+        readIn.set(this, AsyncLocalStorage.snapshot());
+        return read(...into);
+      },
+    });
+  },
+});
+const RuntimeStream = new Proxy(OwnStream, {
+  construct(own, [source, ...strategy]: [UnderlyingDefaultSource | undefined, ...unknown[]], made) {
+    if (typeof source?.pull !== "function") return Reflect.construct(own, [source, ...strategy], made);
+    const its = AsyncLocalStorage.snapshot();
+    let stream: ReadableStream | undefined;
+    const pull = (controller: ReadableStreamDefaultController) =>
+      ((stream && readIn.get(stream)) ?? its)(() => source.pull?.(controller));
+    const { start, cancel } = source;
+    const given = Object.assign(Object.create(source), {
+      ...{ pull, start: start?.bind(source), cancel: cancel?.bind(source) },
+    });
+    stream = Reflect.construct(own, [given, ...strategy], made) as ReadableStream;
+    readIn.set(stream, its);
+    return stream;
+  },
+});
+Object.assign(OwnStream, {
+  from(items: AsyncIterable<unknown> | Iterable<unknown>) {
+    const all = Symbol.asyncIterator in items ? items[Symbol.asyncIterator]() : items[Symbol.iterator]();
+    const source: UnderlyingDefaultSource = {
+      async pull(controller) {
+        const { done, value } = await all.next();
+        if (done) controller.close();
+        else controller.enqueue(await value);
+      },
+      cancel: async (why) => void (await all.return?.(why)),
+    };
+    return new RuntimeStream(source, { highWaterMark: 0 });
+  },
+});
+globalThis.ReadableStream = RuntimeStream;
+/** The stream that each request was made with, which one made of another holds under another name. */
+const bodyOf = new WeakMap<Request, ReadableStream>();
+globalThis.Request = new Proxy(globalThis.Request, {
+  construct(own, [input, init, ...rest]: [RequestInfo | URL, RequestInit | undefined, ...unknown[]], made) {
+    const body = init?.body ?? (input instanceof own ? bodyOf.get(input) : null);
+    const request = Reflect.construct(own, [input, init, ...rest], made) as Request;
+    if (body instanceof OwnStream) bodyOf.set(request, body);
+    return request;
+  },
+});
+/** The body of a request, read as it is sent. */
+async function sent(request: Request): Promise<ArrayBuffer | null> {
+  const stream = bodyOf.get(request);
+  if (stream && readIn.has(stream)) readIn.set(stream, inNoCall);
+  return request.body ? request.arrayBuffer() : null;
+}
 
 /** Of a redirect that is followed: the fetch standard's. */
 const HOPS = 20;
@@ -107,7 +180,7 @@ const DECODE: Record<string, (data: Uint8Array) => Uint8Array> = { gzip: gunzipS
 /** As the App sandbox's runtime does it: it follows a redirect itself, a request for each hop, and decodes the answer. */
 self.fetch = async (request: Request) => {
   const method = request.method;
-  const body = request.body ? await request.arrayBuffer() : null;
+  const body = await sent(request);
   let at = { url: request.url, method, headers: new Headers(request.headers), body };
   for (let hop = 0; ; hop++) {
     const { signal } = request;

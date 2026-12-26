@@ -546,8 +546,8 @@ What it had to arrange for itself, each still to be decided on:
 - **A file that the site sends to a page a person has goes nowhere.** Whoever solves a captcha hands the page back, and the
   app downloads.
 - **A stream that the app's code makes is pulled outside its call** by the real runtime, so a file opened there was refused
-  (`no_call`, which its Step shows as a bare `failed`). The fake lets it through: only the month on the real App sandbox
-  showed it.
+  (`no_call`, which its Step shows as a bare `failed`). The fake let it through then, so only the month on the real App
+  sandbox showed it. It refuses it by now as well, held to that by `packages/adapters/test/app-sandbox-contract.ts`.
 - **The agent answers with the number of a link**, never with an address or a selector, so what it says leads nowhere but to
   a link that is on the page.
 
