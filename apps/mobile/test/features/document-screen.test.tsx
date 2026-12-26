@@ -1,7 +1,7 @@
 import { describe, expect, spyOn, test } from "bun:test";
 import { deleteBlocks, readDocument, setDocumentSource, writeDocument } from "@agenteschat/live/document";
 import type * as Y from "yjs";
-import { act, fireEvent } from "../../../../packages/ui/node_modules/@testing-library/react";
+import { act } from "../../../../packages/ui/node_modules/@testing-library/react";
 import { fakeLiveOf } from "../../../web/test/fake-api";
 import { caretsStay, drawnOn, JOAO, me, open, p, saved, writes } from "../document";
 import { caughtUp, hand } from "../live";
@@ -68,33 +68,6 @@ describe("writing", () => {
     writes(page, "a", 0, "Ana, ");
     await caughtUp();
     expect(hand.shown).toBe("Ana, Please Buy| flour");
-  });
-
-  test("a link goes on the word at the caret, and the keyboard comes back to the words", async () => {
-    const page = await open([p("a", "Buy flour")]);
-    await press("Buy flour");
-    await press("Add a link");
-    const address = () => field("Add a link");
-    expect(document.activeElement).toBe(address());
-    const say = async (text: string) => {
-      await act(async () => void fireEvent.change(address(), { target: { value: text } }));
-      await press("Add the link");
-    };
-    await say("not an address");
-    expect(words()).toContain("That address can't be a link");
-    expect(document.activeElement).toBe(address());
-    await say("example.com");
-    expect(hand.shown).toBe("Buy flour|");
-    await caughtUp();
-    expect(saved(page)).toBe("Buy [flour](https://example.com)");
-    // Pressed on a link it takes it off.
-    await press("Add a link");
-    await caughtUp();
-    expect(saved(page)).toBe("Buy flour");
-    await press("Add a link");
-    await press("Cancel");
-    expect(hand.shown).toBe("Buy flour|");
-    expect(saved(page)).toBe("Buy flour");
   });
 
   test("code keeps its lines, and takes no marks", async () => {

@@ -32,7 +32,7 @@ describe("writing on a slide", () => {
     // To another box, the keyboard stays.
     await press("Text: Open in May");
     expect(hand.shown).toBe("Open in May|");
-    expect(phone).toMatchObject({ letGo: 0, unheard: 0 });
+    expect(phone).toMatchObject({ letGo: 0, unheard: 0, ahead: 0 });
     await press("Done");
     await caughtUp();
     expect(controls()).toContain("Ask Ada for a change");

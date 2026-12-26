@@ -179,6 +179,6 @@ export function wordsStay() {
     expect(notes(page)).toBe("Smile. Open with slowly, the date. Then pause.");
     await paused();
     expect(hand.shown).toBe("Smile. Open with slowly,| the date. Then pause.");
-    expect(phone).toMatchObject({ letGo: 0, unheard: 0 });
+    expect(phone).toMatchObject({ letGo: 0, unheard: 0, ahead: 0 });
   });
 }

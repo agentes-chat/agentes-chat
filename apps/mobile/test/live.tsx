@@ -34,6 +34,10 @@ afterEach(() => {
   closeAllLiveRooms();
 });
 
+/** The screen is drawn at the next turn, so nobody waits in real time for what comes after it. */
+globalThis.requestAnimationFrame = (draws) => setTimeout(() => draws(performance.now())) as never;
+globalThis.cancelAnimationFrame = (frame) => clearTimeout(frame);
+
 let made = 0;
 /** Waits past what the app holds back so a burst of changes draws once: the peers' news, a frame. */
 export async function caughtUp(ms = 160) {

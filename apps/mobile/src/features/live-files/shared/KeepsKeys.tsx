@@ -10,12 +10,14 @@ import {
 } from "react";
 import { useTranslation } from "react-i18next";
 import { AppState, Keyboard, StyleSheet, TextInput, type TextInputInstance, View } from "react-native";
+import { scheduleOnRN, scheduleOnUI } from "react-native-worklets";
 import { focusField } from "@/ui";
 import { os } from "@/ui/Text";
 
 /** What a page's fields tell it of its keyboard: one came for it, or the one that has it is going away. */
 interface Keys {
-  comes: () => void;
+  /** Whether it is held for the one that came. */
+  comes: () => boolean;
   goes: (field: TextInputInstance | null) => void;
 }
 const KeysOfPage = createContext<Keys | null>(null);
@@ -35,7 +37,10 @@ export function KeepsKeys({ children }: { children: ReactNode }) {
   const nobody = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const keys = useMemo<Keys>(
     () => ({
-      comes: () => clearTimeout(nobody.current),
+      comes: () => {
+        clearTimeout(nobody.current);
+        return between.current?.isFocused() ?? false;
+      },
       goes: (field) => {
         // Android says who has it a moment after it moved: until then the last one heard of is the unseen field.
         if (!field?.isFocused() && !between.current?.isFocused()) return;
@@ -67,17 +72,39 @@ export function KeepsKeys({ children }: { children: ReactNode }) {
 }
 
 /**
- * Around a field that takes the keyboard as it comes (`autoFocus`): from the one before it, and as it goes away for the
+ * What a field inside `HandsKeysOn` gives as its `autoFocus`. Android's takes the keyboard by itself as it comes into the
+ * window, and what is asked of it in the same commit may get there first: a field that has it before it is in sight
+ * never tells, and the page that follows the keyboard's field goes on following the last. The iPhone's is asked to.
+ */
+export const TAKES_KEYS = os === "android";
+
+/**
+ * The iPhone says how tall the keyboard is as it gives it to a field, and what rides it (`Dock`) is moved there and then,
+ * inside the keyboard's own animation. While a change of React's is still on its way to the screen Reanimated moves
+ * nothing, though, and the glass jumped to its place afterwards, empty, ahead of the keyboard. So the field asks once
+ * what it came with has been drawn.
+ */
+function asksOnceDrawn(input: RefObject<TextInputInstance | null>) {
+  const asks = () => input.current?.focus();
+  scheduleOnUI(() => {
+    "worklet";
+    globalThis.requestAnimationFrame(() => globalThis.requestAnimationFrame(() => scheduleOnRN(asks)));
+  });
+}
+
+/**
+ * Around a field that takes the keyboard as it comes (`TAKES_KEYS`): from the one before it, and as it goes away for the
  * next.
  */
 export function HandsKeysOn({ input, children }: { input: RefObject<TextInputInstance | null>; children: ReactNode }) {
   const keys = useContext(KeysOfPage);
   useLayoutEffect(() => {
-    keys?.comes();
-    // iOS gave it the keyboard already. React Native hears of that only later, and it may be gone by then.
-    // Android gives it as the field comes into the window, and what is asked here may get there first: a field that has
-    // it before it is in sight never tells, and the page that follows the keyboard's field goes on following the last.
-    if (os === "ios") input.current?.focus();
+    const held = keys?.comes();
+    if (os === "ios") {
+      // Held by the page it is up already: nothing rides anywhere, and the next letter may be on its way.
+      if (held) input.current?.focus();
+      else asksOnceDrawn(input);
+    }
     // A part's effects are cleared before those of what stands in it, so this comes before React Native lets go.
     return () => keys?.goes(input.current);
   }, [keys, input]);

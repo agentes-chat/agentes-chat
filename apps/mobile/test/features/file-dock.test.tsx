@@ -112,6 +112,14 @@ test("a change is asked for from the file: the words call its agent, say they we
   expect(controls()).toContain(ASK);
 });
 
+test("the keyboard comes up for the words once the glass they are in is drawn", async () => {
+  await open();
+  await press(ASK);
+  await pass(100);
+  expect(document.activeElement).toBe(field(ASK));
+  expect(phone.ahead).toBe(0);
+});
+
 test("the first words said of a file bring the way to its conversation", async () => {
   const { at } = await open();
   await press(ASK);

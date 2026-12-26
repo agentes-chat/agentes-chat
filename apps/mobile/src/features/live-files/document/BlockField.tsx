@@ -7,7 +7,7 @@ import { Text, useTheme } from "@/ui";
 import { os } from "@/ui/Text";
 import { CONTENT_MAX_SCALE } from "@/ui/type-scale";
 import { followField } from "../shared/field";
-import { HandsKeysOn } from "../shared/KeepsKeys";
+import { HandsKeysOn, TAKES_KEYS } from "../shared/KeepsKeys";
 import { useKeysGone } from "../shared/useKeysGone";
 import { type Caret, textDiff } from "../shared/words";
 import { type DrawnRun, Runs, type WordsStyle } from "./DocWords";
@@ -97,7 +97,7 @@ export function BlockField({
     <HandsKeysOn key={round} input={input}>
       <TextInput
         ref={input}
-        autoFocus
+        autoFocus={TAKES_KEYS}
         multiline
         scrollEnabled={false}
         {...(asked ? { selection: asked } : {})}

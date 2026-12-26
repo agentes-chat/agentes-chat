@@ -7,6 +7,7 @@ import { inputText } from "@/ui/Composer";
 import { SPACE } from "@/ui/rhythm";
 import { CHROME_MAX_SCALE } from "@/ui/type-scale";
 import { type GlassAsk, GlassAsks, GlassDone, GlassTool, GlassTools, TOOLS_H, toolsShape } from "../shared/GlassTools";
+import { HandsKeysOn, TAKES_KEYS } from "../shared/KeepsKeys";
 import { useKeysGone } from "../shared/useKeysGone";
 import { wordsStyle } from "./DocWords";
 import { BLOCK_FORMS, type BlockForm, formOf, inForm, toggledList } from "./logic";
@@ -158,25 +159,27 @@ function Address({ writing }: { writing: Writing }) {
   return (
     <GlassTools>
       <GlassTool icon="x" label={t("mobile.common.cancel")} onPress={() => writing.address(null)} />
-      <TextInput
-        ref={input}
-        autoFocus
-        value={typed}
-        onChangeText={setTyped}
-        onSubmitEditing={put}
-        // It keeps the keyboard, which goes back to the words once the address is one.
-        submitBehavior="submit"
-        onBlur={() => writing.left(null)}
-        keyboardType="url"
-        autoCapitalize="none"
-        autoCorrect={false}
-        returnKeyType="done"
-        placeholder={t("mobile.live.doc.linkPlaceholder")}
-        placeholderTextColor={c.faint}
-        accessibilityLabel={t("mobile.live.doc.link")}
-        maxFontSizeMultiplier={CHROME_MAX_SCALE}
-        style={[inputText, styles.address, { color: c.ink }]}
-      />
+      <HandsKeysOn input={input}>
+        <TextInput
+          ref={input}
+          autoFocus={TAKES_KEYS}
+          value={typed}
+          onChangeText={setTyped}
+          onSubmitEditing={put}
+          // It keeps the keyboard, which goes back to the words once the address is one.
+          submitBehavior="submit"
+          onBlur={() => writing.left(null)}
+          keyboardType="url"
+          autoCapitalize="none"
+          autoCorrect={false}
+          returnKeyType="done"
+          placeholder={t("mobile.live.doc.linkPlaceholder")}
+          placeholderTextColor={c.faint}
+          accessibilityLabel={t("mobile.live.doc.link")}
+          maxFontSizeMultiplier={CHROME_MAX_SCALE}
+          style={[inputText, styles.address, { color: c.ink }]}
+        />
+      </HandsKeysOn>
       <GlassDone label={t("mobile.live.doc.linkApply")} onPress={put} />
     </GlassTools>
   );

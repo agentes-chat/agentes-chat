@@ -111,6 +111,8 @@ export const phone = {
   letGo: 0,
   /** How often one of Android's was asked to take the keyboard before it was in the window: nobody hears of it then. */
   unheard: 0,
+  /** How often the iPhone's keyboard came up for a field not drawn yet: what rides it is at its place before it starts. */
+  ahead: 0,
   /** It vibrates over and over until told to stop. */
   vibrating: false,
   back: 0,
@@ -274,6 +276,7 @@ export function resetPhone() {
     said: [],
     letGo: 0,
     unheard: 0,
+    ahead: 0,
     vibrating: false,
     back: 0,
     noSheets: false,
@@ -508,17 +511,23 @@ function useLetsGo(own: RefObject<Any>) {
 /**
  * A field asked to take the keyboard. Android's takes it by itself as it comes into the window (`autoFocus`), and the
  * keyboard's library hears of it then. Asked in the commit it comes in with, it has it before that, and no one is told.
+ * The iPhone's brings it up in the middle of that commit either way, unless it is up for another field already.
  */
-function useAsked(own: RefObject<Any>) {
+function useAsked(own: RefObject<Any>, byItself: boolean) {
   const inWindow = useRef(false);
+  const itself = useRef(byItself);
   useEffect(() => {
+    if (itself.current && system.OS === "ios") phone.ahead++;
     const mounted = setTimeout(() => {
       inWindow.current = true;
     });
     return () => clearTimeout(mounted);
   }, []);
   return () => {
-    if (system.OS === "android" && !inWindow.current) phone.unheard++;
+    if (!inWindow.current) {
+      if (system.OS === "android") phone.unheard++;
+      else if (document.activeElement === document.body) phone.ahead++;
+    }
     if (own.current) HTMLElement.prototype.focus.call(own.current);
   };
 }
@@ -554,7 +563,7 @@ function MarkedInput({ ref, children, value, selection, ...p }: Props) {
   const [, again] = useReducer((n: number) => n + 1, 0);
   const ios = system.OS === "ios";
   useLetsGo(own);
-  const focus = useAsked(own);
+  const focus = useAsked(own, Boolean(p.autoFocus));
   const hears = (e: Any) => {
     p.onSelectionChange?.(e);
     Object.assign(last.current, e.nativeEvent.selection);
@@ -697,7 +706,7 @@ function TextInput(props: Props) {
 function PlainInput({ ref, value, defaultValue, onChangeText, onSubmitEditing, editable = true, ...p }: Props) {
   const own = useRef<Any>(null);
   useLetsGo(own);
-  const focus = useAsked(own);
+  const focus = useAsked(own, Boolean(p.autoFocus));
   useImperativeHandle(ref, () =>
     Object.assign(native(own.current) as object, {
       isFocused: () => own.current === document.activeElement,
