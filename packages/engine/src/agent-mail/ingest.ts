@@ -455,7 +455,9 @@ async function answer(
     await tx.update(agentMailThreads).set({ roomId: room.id }).where(eq(agentMailThreads.id, thread.id));
   const answers = async (requesterUserId: string | null) =>
     (await eligibleChannelAgents(tx, orgId, room.id, [agentId], { requesterUserId })).length > 0;
-  if (!(await answers(memberId))) {
+  // Beside somebody outside a member has a stranger's limits, and is still who they are to the audience.
+  const writer = memberId ?? (item.verified && item.internal ? item.memberId : null);
+  if (!(await answers(memberId)) && !(writer !== memberId && (await answers(writer)))) {
     // A colleague's plan counts in whom the agent answers (`audienceSql`).
     if (refused) return { reason: "plan" };
     const asker = await askerOfFirst(tx, address, thread, item);

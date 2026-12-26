@@ -302,6 +302,22 @@ describe("nobody else", () => {
     expect(await got({ from: RUI, threadId: there })).toBe("answered");
   });
 
+  test("not whom it answers here, beside somebody outside: with a stranger's limits, whoever began", async () => {
+    await world();
+    const lin = await addMember(w.f.db, w.f.org.id, "member", "lin");
+    await w.f.db.update(schema.users).set({ emailVerified: true });
+    const mine = w.f.owner.email;
+    const { there } = await writes({ cc: [mine] });
+    expect(await got({ from: mine, cc: [RUI_AT], threadId: there })).toBe("answered");
+    // One somebody outside began: its own stays unanswered, and so does a colleague the audience leaves out.
+    const cold = await w.arrives({ from: BIA, cc: [mine, lin.email], subject: "A visit" });
+    expect(await outcome(cold.item)).toBe("audience");
+    const beside = { cc: [BIA_AT], subject: "Re: A visit", threadId: cold.threadId };
+    expect(await got({ from: lin.email, ...beside })).toBe("audience");
+    expect(await got({ from: mine, ...beside })).toBe("answered");
+    expect(await got({ from: `Ana <${mine}>`, trust: "failed", ...beside })).not.toBe("answered");
+  });
+
   test("a colleague copied there, once they have left or their account has another address", async () => {
     await world();
     const lin = await addMember(w.f.db, w.f.org.id, "member", "lin");

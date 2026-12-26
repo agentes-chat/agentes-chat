@@ -218,7 +218,7 @@ address is on for every agent.
     their own, which began with their email, and so does who got a blind copy. Whom a participant names in Cc takes part
     and is answered once the agent itself has written to them. In a thread of several agents each goes by its own emails.
     Of whoever has an account here, an outside collaborator too, and of a colleague agent the audience decides alone, copied
-    in such a conversation or not. An email the agent sends keeps which of its recipients were from outside as it left
+    in such a conversation or not. Whom it takes is answered beside somebody outside too, with a stranger's limits. An email the agent sends keeps which of its recipients were from outside as it left
     (`flags`), so a colleague copied there gains nothing by leaving the workspace, nor by the old address of an account whose
     email changed. One sent before this says nothing of it, and opens nothing.
     It holds while the agent answers the person it wrote that first email for: who asked, in the app or by email, a
