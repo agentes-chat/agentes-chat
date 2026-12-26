@@ -18,6 +18,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { scheduleOnRN } from "react-native-worklets";
 import * as Y from "yjs";
 import { useStillWhileScrolling } from "@/agent/live";
+import { useScreenReaderOn } from "@/lib/screen-reader";
 import {
   DOCK,
   Dock,
@@ -152,6 +153,7 @@ function DocumentPage({ id, focusId }: { id: string; focusId: string | null }) {
   const { paper, onScroll } = usePaper();
   const { hold, settle } = useStillWhileScrolling();
   const scroll = useRef<KeyboardAwareScrollViewRef>(null);
+  const read = useScreenReaderOn();
   const side = PAGE_X + useReadableSide();
   const width = useContentWidth() - side * 2;
   const text = useDocTextSize();
@@ -310,6 +312,9 @@ function DocumentPage({ id, focusId }: { id: string; focusId: string | null }) {
         bottomOffset={CARET_ROOM}
         // Where the writing was is where one goes on reading.
         disableScrollOnKeyboardHide
+        // Android would show whatever takes the keyboard, and a field that comes with it has no place yet: the page went
+        // to its top at every Return. It is the keyboard's own scrolling that follows the writing.
+        scrollsChildToFocus={read}
         keyboardShouldPersistTaps="handled"
         keyboardDismissMode="interactive"
         showsVerticalScrollIndicator={SCROLL_BARS}

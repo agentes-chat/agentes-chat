@@ -73,7 +73,7 @@ export function caretsStay() {
     await hand.delete();
     expect(hand.shown).toBe("Buy flour|Buy milk");
     await press("Buy eggs");
-    expect(phone.letGo).toBe(0);
+    expect(phone).toMatchObject({ letGo: 0, unheard: 0 });
     await caughtUp();
     expect(saved(page)).toBe("Buy flourBuy milk\n\nBuy eggs");
     // The block goes from under the words in one's hands: nobody comes for the keyboard, and writing is over.

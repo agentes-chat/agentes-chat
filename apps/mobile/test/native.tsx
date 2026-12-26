@@ -108,6 +108,8 @@ export const phone = {
   said: [] as string[],
   /** How often a field went away with the keyboard and left it to nobody, which puts it down. */
   letGo: 0,
+  /** How often one of Android's was asked to take the keyboard before it was in the window: nobody hears of it then. */
+  unheard: 0,
   /** It vibrates over and over until told to stop. */
   vibrating: false,
   back: 0,
@@ -267,6 +269,7 @@ export function resetPhone() {
     refusesCopy: false,
     said: [],
     letGo: 0,
+    unheard: 0,
     vibrating: false,
     back: 0,
     noSheets: false,
@@ -498,6 +501,24 @@ function useLetsGo(own: RefObject<Any>) {
 }
 
 /**
+ * A field asked to take the keyboard. Android's takes it by itself as it comes into the window (`autoFocus`), and the
+ * keyboard's library hears of it then. Asked in the commit it comes in with, it has it before that, and no one is told.
+ */
+function useAsked(own: RefObject<Any>) {
+  const inWindow = useRef(false);
+  useEffect(() => {
+    const mounted = setTimeout(() => {
+      inWindow.current = true;
+    });
+    return () => clearTimeout(mounted);
+  }, []);
+  return () => {
+    if (system.OS === "android" && !inWindow.current) phone.unheard++;
+    if (own.current) HTMLElement.prototype.focus.call(own.current);
+  };
+}
+
+/**
  * A field whose words are its children, with their marks (a document's block): it shows what they say, whatever the
  * person typed over them. When they change by themselves its caret goes where each system leaves it. iOS keeps it as far
  * from the words' end, and lets go of what was chosen unless `selection` chooses it again. Android keeps its share of
@@ -511,6 +532,7 @@ function MarkedInput({ ref, children, selection, ...p }: Props) {
   const last = useRef({ look: "", start: -1, end: -1 });
   const ios = system.OS === "ios";
   useLetsGo(own);
+  const focus = useAsked(own);
   const hears = (e: Any) => {
     Object.assign(last.current, e.nativeEvent.selection);
     p.onSelectionChange?.(e);
@@ -560,6 +582,7 @@ function MarkedInput({ ref, children, selection, ...p }: Props) {
   useImperativeHandle(ref, () =>
     Object.assign(native(own.current) as object, {
       isFocused: () => own.current === document.activeElement,
+      focus,
       setSelection: choose,
     }),
   );
@@ -574,8 +597,8 @@ function MarkedInput({ ref, children, selection, ...p }: Props) {
         placeholder={p.placeholder}
         // biome-ignore lint/a11y/noAutofocus: the stand-in of a field that takes the keyboard as it comes
         autoFocus={p.autoFocus}
-        onFocus={() => {
-          lastField = own.current;
+        onFocus={(e) => {
+          lastField = e.currentTarget;
           p.onFocus?.(press());
         }}
         onBlur={() => p.onBlur?.(press())}
@@ -591,9 +614,11 @@ function TextInput(props: Props) {
 function PlainInput({ ref, value, defaultValue, onChangeText, onSubmitEditing, editable = true, ...p }: Props) {
   const own = useRef<Any>(null);
   useLetsGo(own);
+  const focus = useAsked(own);
   useImperativeHandle(ref, () =>
     Object.assign(native(own.current) as object, {
       isFocused: () => own.current === document.activeElement,
+      focus,
       clear: () => onChangeText?.(""),
       setSelection: noop,
     }),
@@ -608,8 +633,8 @@ function PlainInput({ ref, value, defaultValue, onChangeText, onSubmitEditing, e
     autoFocus: p.autoFocus,
     disabled: !editable,
     onChange: (e: Any) => onChangeText?.(e.target.value),
-    onFocus: () => {
-      lastField = own.current;
+    onFocus: (e: Any) => {
+      lastField = e.currentTarget;
       p.onFocus?.(press());
     },
     onBlur: () => p.onBlur?.(press()),
@@ -774,7 +799,9 @@ standIn("react-native", () => ({
     get currentState() {
       return now.app;
     },
-    addEventListener: (_change: string, run: (state?: unknown) => void) => hear("app", run),
+    // Android's window has the touches or another over it does (`tell("app focus")`).
+    addEventListener: (what: string, run: (state?: unknown) => void) =>
+      hear(what === "change" ? "app" : `app ${what}`, run),
   },
   AccessibilityInfo: only("AccessibilityInfo", {
     announceForAccessibility: (text: string) => void phone.said.push(text),
@@ -1578,7 +1605,10 @@ export const keys = (event: "onStart" | "onMove" | "onInteractive" | "onEnd", he
 let lastField: HTMLElement | null = null;
 /** The keyboard's Next (from that field, the next one that takes typing), its way back, and that field again. */
 const setFocusTo = (which: "prev" | "current" | "next") => {
-  if (which === "current") return lastField?.focus();
+  if (which === "current") {
+    if (lastField) now.keyboard = true;
+    return lastField?.focus();
+  }
   const fields = [...document.querySelectorAll<HTMLElement>("input, textarea")].filter(
     (el) => el === lastField || !(el.hasAttribute("disabled") || el.closest("[hidden]")),
   );

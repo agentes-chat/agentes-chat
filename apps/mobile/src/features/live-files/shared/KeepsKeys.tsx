@@ -1,9 +1,24 @@
-import { createContext, type ReactNode, type RefObject, useCallback, useContext, useLayoutEffect, useRef } from "react";
+import {
+  createContext,
+  type ReactNode,
+  type RefObject,
+  useContext,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+} from "react";
 import { useTranslation } from "react-i18next";
-import { StyleSheet, TextInput, type TextInputInstance, View } from "react-native";
+import { AppState, Keyboard, StyleSheet, TextInput, type TextInputInstance, View } from "react-native";
+import { focusField } from "@/ui";
+import { os } from "@/ui/Text";
 
-/** Tells the page that the field with the keyboard is going away. */
-const Leaves = createContext<(() => void) | null>(null);
+/** What a page's fields tell it of its keyboard: one came for it, or the one that has it is going away. */
+interface Keys {
+  comes: () => void;
+  goes: (field: TextInputInstance | null) => void;
+}
+const KeysOfPage = createContext<Keys | null>(null);
 
 /** By then no other field came: writing is over, and the keyboard goes. */
 const NOBODY_MS = 120;
@@ -17,13 +32,22 @@ const NOBODY_MS = 120;
 export function KeepsKeys({ children }: { children: ReactNode }) {
   const { t } = useTranslation();
   const between = useRef<TextInputInstance>(null);
-  const hold = useCallback(() => {
-    between.current?.focus();
-    // Only where it is still the one with the keyboard.
-    setTimeout(() => between.current?.blur(), NOBODY_MS);
-  }, []);
+  const nobody = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  const keys = useMemo<Keys>(
+    () => ({
+      comes: () => clearTimeout(nobody.current),
+      goes: (field) => {
+        // Android says who has it a moment after it moved: until then the last one heard of is the unseen field.
+        if (!field?.isFocused() && !between.current?.isFocused()) return;
+        between.current?.focus();
+        clearTimeout(nobody.current);
+        nobody.current = setTimeout(() => between.current?.blur(), NOBODY_MS);
+      },
+    }),
+    [],
+  );
   return (
-    <Leaves value={hold}>
+    <KeysOfPage value={keys}>
       {children}
       {/* After the page, whose first part is the one that scrolls under the bar. */}
       <View pointerEvents="none" accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
@@ -38,21 +62,34 @@ export function KeepsKeys({ children }: { children: ReactNode }) {
           style={styles.between}
         />
       </View>
-    </Leaves>
+    </KeysOfPage>
   );
 }
 
-/** Around a field that takes the keyboard as it comes: from the one before it, and as it goes away for the next. */
+/**
+ * Around a field that takes the keyboard as it comes (`autoFocus`): from the one before it, and as it goes away for the
+ * next.
+ */
 export function HandsKeysOn({ input, children }: { input: RefObject<TextInputInstance | null>; children: ReactNode }) {
-  const leaves = useContext(Leaves);
+  const keys = useContext(KeysOfPage);
   useLayoutEffect(() => {
-    // The system gave it the keyboard already. React Native hears of that only later, and it may be gone by then.
-    input.current?.focus();
+    keys?.comes();
+    // iOS gave it the keyboard already. React Native hears of that only later, and it may be gone by then.
+    // Android gives it as the field comes into the window, and what is asked here may get there first: a field that has
+    // it before it is in sight never tells, and the page that follows the keyboard's field goes on following the last.
+    if (os === "ios") input.current?.focus();
     // A part's effects are cleared before those of what stands in it, so this comes before React Native lets go.
-    return () => {
-      if (input.current?.isFocused()) leaves?.();
-    };
-  }, [leaves, input]);
+    return () => keys?.goes(input.current);
+  }, [keys, input]);
+  useEffect(() => {
+    if (os !== "android") return;
+    // Android's menus are windows of their own, and no keyboard comes up for a field under one: opened by what was
+    // picked there, it asks again once the menu is gone.
+    const back = AppState.addEventListener("focus", () => {
+      if (input.current?.isFocused() && !Keyboard.isVisible()) focusField(input.current);
+    });
+    return () => back.remove();
+  }, [input]);
   return children;
 }
 
