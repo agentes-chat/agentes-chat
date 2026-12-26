@@ -3,6 +3,7 @@ import { cx } from "../cx";
 import {
   modelQuota,
   PLAN_ALMOST,
+  type PlanLevel,
   type PlanMeterText,
   type PlanMeterUsage,
   planAgeShown,
@@ -38,6 +39,15 @@ export {
 } from "../plan-state";
 
 const passed = (iso: string | undefined, now: number) => iso !== undefined && Date.parse(iso) <= now;
+
+/** A plan's one bar where there is no room for words (a sidebar tile), colored as the compact meter's. */
+export function PlanBar({ used, level, label }: { used: number; level: PlanLevel; label: string }) {
+  return (
+    <div className="ac-planmeter ac-planmeter--compact" data-level={level}>
+      <Meter value={used} max={100} label={label} />
+    </div>
+  );
+}
 
 /**
  * A plan's usage like the provider shows it: a bar per window, tightest first,

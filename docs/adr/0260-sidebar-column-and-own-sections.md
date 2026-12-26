@@ -1,6 +1,6 @@
 # 0260. The sidebar: a tool column, the familiar list, each person's own sections
 
-- Status: Accepted
+- Status: Accepted. Amended 2026-12-26: §1 (the person's plans at the column's foot)
 - Date: 2026-11-27
 - Amends: ADR 0240 §6 to §9 (sectors leave the sidebar; a channel's sector stays, on Equipe › Setores and in the
   sector pickers), ADR 0080 §1 and §6 (channel sections come back, each person's own), ADR 0083 §5 and §7 and their
@@ -34,6 +34,10 @@ list.
    mention, something waiting). Collapsing hides the list and keeps the column; a tablet shows the column and its
    toggle opens the list over the page; a phone's drawer holds both. A personal workspace (ADR 0159) keeps its own
    layout.
+   *Amended 2026-12-26:* above Agora, on the full sidebar and the one shrunk to the column, one tile is for the
+   person's AI plans: the maker's mark and the bar of the fullest one (the usage icon while none has a number to show),
+   opening a panel on its right with a line for each plan and the ways to the workspace's settings, Sua conta, Contas
+   de IA e uso and Dispositivos (ADR 0063 §5). It takes a tile's height from the conversations the shrunk column keeps.
 2. **The usual order.** The list holds the workspace's header, then Não lidas, Threads, Favoritos, Canais and Mensagens
    diretas. The inbox's tool leaves the column (Não lidas holds what waits for the person, §6) and Threads moves into
    the list. No Agentes part and no sectors: sectors keep their agents, channels, colors, lead and backup on Equipe ›

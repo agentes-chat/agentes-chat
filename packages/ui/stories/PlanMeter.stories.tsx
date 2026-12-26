@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { Avatar } from "../src/components/Avatar";
-import { PlanMeter, type PlanMeterText, type PlanMeterUsage } from "../src/components/PlanMeter";
+import { PlanBar, PlanMeter, type PlanMeterText, type PlanMeterUsage } from "../src/components/PlanMeter";
 
 const NOW = Date.parse("2026-10-14T13:44:00Z");
 const HOUR = 3_600_000;
@@ -38,6 +38,7 @@ const ok = usage([
 const meta = {
   title: "Kit/Status/PlanMeter",
   component: PlanMeter,
+  subcomponents: { PlanBar },
   parameters: { layout: "padded" },
   decorators: [
     (Story) => (
@@ -193,6 +194,17 @@ export const CompactLimited: Story = {
 export const CompactOld: Story = {
   name: "Compact, old numbers",
   args: { compact: true, label: "Acme account", usage: { ...ok, at: at(-51 * 60_000) } },
+};
+export const BarAlone: Story = {
+  name: "Bar alone, as on a sidebar tile",
+  render: () => (
+    <div style={{ display: "flex", flexDirection: "column", gap: 8, width: 24 }}>
+      <PlanBar used={32} level="ok" label="Acme account" />
+      <PlanBar used={84} level="almost" label="Acme account" />
+      <PlanBar used={94} level="critical" label="Acme account" />
+      <PlanBar used={100} level="limited" label="Acme account" />
+    </div>
+  ),
 };
 export const LongLabels: Story = {
   name: "Long labels",
