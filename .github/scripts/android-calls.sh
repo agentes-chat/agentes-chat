@@ -316,13 +316,16 @@ row 'hung up on the locked phone: no notification' "$(service)" -eq 0
 
 # Answered on the locked phone, and its page swiped away to unlock: the page goes first, and the app takes the call over
 # all the same. With `stopped`, Android is told of the way home first, as One UI's launcher tells it: it then refuses
-# whatever the page starts as it goes. The Home key right after a swipe that fell back does the same.
+# whatever the page starts as it goes. The Home key right after a swipe that fell back does the same. With `dnd`, Do Not
+# Disturb keeps Android from opening the page, which then starts itself: Android 16 alone allows that each time here. With
+# `back` the page is left by Back's own swipe, which unlocks nothing and brings nothing back.
 occluded() { adb shell dumpsys window policy | grep -c 'occluded=true' || true; }
-if [ "$(adb shell getprop ro.build.version.sdk)" -ge 34 ]; then
+sdk=$(adb shell getprop ro.build.version.sdk)
+if [ "$sdk" -ge 34 ]; then
   adb shell cmd overlay enable-exclusive --category "$gestures"
   sleep 5
   call="north_${launch}_ada_rings"
-  for after in 2 stopped 70; do
+  for after in 2 stopped $([ "$sdk" = 36 ] && echo dnd) back 70; do
     adb shell am force-stop "$pkg"
     log_anew
     answer_locked
@@ -335,11 +338,12 @@ if [ "$(adb shell getprop ro.build.version.sdk)" -ge 34 ]; then
       sleep 2
       row 'a swipe that fell back, and the screen off and on: its page still over the lock' "$(top | grep -c LockedCall)" -eq 1
     fi
-    if [ "$after" = stopped ]; then
-      adb shell 'input swipe 540 2395 540 2330 200; sleep 0.8; input keyevent 3'
-    else
-      adb shell input swipe 540 2395 540 1100 180
-    fi
+    [ "$after" = dnd ] && adb shell cmd notification set_dnd priority
+    case "$after" in
+      stopped) adb shell 'input swipe 540 2395 540 2330 200; sleep 0.8; input keyevent 3' ;;
+      back) adb shell input swipe 2 1200 600 1200 180 ;;
+      *) adb shell input swipe 540 2395 540 1100 180 ;;
+    esac
     if [ "$after" = 70 ]; then
       sleep 10
       row 'swiped away and left locked, 60 s: beats' "$(beats_in 60)" -ge 5
@@ -356,8 +360,8 @@ if [ "$(adb shell getprop ro.build.version.sdk)" -ge 34 ]; then
     key 66
     sleep 8
     shot "swiped-away-$after-unlocked"
-    front=1
-    [ "$after" = 70 ] && front=0
+    adb shell cmd notification set_dnd off
+    case "$after" in back | 70) front=0 ;; *) front=1 ;; esac
     row "unlocked after the swipe ($after): the app itself in front" "$(top | grep "$pkg/" | grep -vc LockedCall)" -eq "$front"
     row 'joined once' "$(lines open | wc -l | tr -d ' ')" -eq 1
   done

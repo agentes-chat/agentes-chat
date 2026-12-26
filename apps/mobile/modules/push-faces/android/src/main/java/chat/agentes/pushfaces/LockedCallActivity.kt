@@ -82,6 +82,8 @@ class LockedCallActivity : AppCompatActivity() {
       object : OnBackPressedCallback(true) {
         // What is open over the page is its code's to close first (`BackHandler` in LockedCall.tsx), then `hide`.
         override fun handleOnBackPressed() {
+          // Its swipe was taken from this page as well, and it isn't the one that unlocks.
+          swiped = 0L
           if (!isDrawn() || !host.onBackPressed()) moveTaskToBack(true)
         }
       },
@@ -174,8 +176,8 @@ class LockedCallActivity : AppCompatActivity() {
   /**
    * The swipe that unlocks a phone puts this page behind the home screen first, and from then on Android lets nothing of
    * the app come to the front. So as it goes, Android itself opens it again behind the lock (`CallRings.comeBack`): there
-   * it is in front once the phone is unlocked, and the app takes over. With no full screen it asks by itself, which some
-   * launchers leave it time for from Android 16. After `WAIT_MS` the person had gone away from the call, and it goes.
+   * it is in front once the phone is unlocked, and the app takes over. Where Android may not, it asks by itself too, which
+   * some launchers leave it time for from Android 16. After `WAIT_MS` the person had gone away from the call, and it goes.
    */
   private fun waitBehindLock() {
     if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O_MR1) return
@@ -189,7 +191,7 @@ class LockedCallActivity : AppCompatActivity() {
 
   override fun onNewIntent(intent: Intent) {
     super.onNewIntent(intent)
-    CallRings.cameBack(this)
+    if (CallRings.isComeBack(intent)) CallRings.cameBack(this)
   }
 
   override fun onDestroy() {

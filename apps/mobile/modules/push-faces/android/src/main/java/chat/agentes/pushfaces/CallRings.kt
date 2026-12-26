@@ -423,7 +423,8 @@ internal object CallRings {
    * Has Android open `page` behind the lock. It refuses an app that starts one itself as it goes out of sight, also one
    * still in view for the half second after the launcher says the person goes home, but opens what a notification asks
    * for full screen while the phone is locked. This one makes no sound, and goes as the page is back (`cameBack`).
-   * False where the phone gives the app no full screen: it would come up as a banner.
+   * False where that isn't sure: the phone gives the app no full screen, the person turned this channel down, or Do Not
+   * Disturb is on, which lets some calls through and never says which.
    */
   @RequiresApi(Build.VERSION_CODES.O)
   fun comeBack(context: Context, page: Intent, from: Sender): Boolean {
@@ -433,7 +434,10 @@ internal object CallRings {
     channel.setSound(null, null)
     channel.enableVibration(false)
     notices(context).createNotificationChannel(channel)
-    val back = PendingIntent.getActivity(context, 0, page, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
+    val kept = notices(context).getNotificationChannel(BACK_CHANNEL) ?: return false
+    if (kept.importance < NotificationManager.IMPORTANCE_HIGH) return false
+    val asked = Intent(page).setAction(BACK_CHANNEL)
+    val back = PendingIntent.getActivity(context, 0, asked, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
     notices(context).notify(
       BACK_CHANNEL,
       0,
@@ -448,8 +452,11 @@ internal object CallRings {
         .setFullScreenIntent(back, true)
         .build(),
     )
-    return true
+    return kept.canBypassDnd() || notices(context).currentInterruptionFilter == NotificationManager.INTERRUPTION_FILTER_ALL
   }
+
+  /** The page as Android opened it, not as it started itself: a home screen may still come over that one. */
+  fun isComeBack(page: Intent) = page.action == BACK_CHANNEL
 
   fun cameBack(context: Context) = notices(context).cancel(BACK_CHANNEL, 0)
 
