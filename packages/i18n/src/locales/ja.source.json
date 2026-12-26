@@ -10767,6 +10767,9 @@
   "agentEmail.notice.workspacePaused": {
     "value": "{{name}}'s work is paused, so it can't answer email."
   },
+  "agentEmail.notice.wroteFirst": {
+    "value": "People outside get an answer only when {{name}} wrote to them first."
+  },
   "agentEmail.health.bouncing": {
     "value": "Many of {{org}}'s emails are bouncing."
   },

@@ -142,8 +142,11 @@ export async function agentEmailHealth(db: Executor, orgId: string): Promise<Age
 
 // ── Its email ────────────────────────────────────────────────────────────────
 
-/** Why the agent answers nobody outside now, whatever its settings say. */
-export type AgentEmailNotice = "plan" | "workspace_paused";
+/**
+ * Why the agent doesn't answer everybody outside who may write to it, the one that stops the most: work is paused, its
+ * AI plan answers only some people, or its `audience` is only some people.
+ */
+export type AgentEmailNotice = "plan" | "workspace_paused" | "audience";
 
 export interface AgentEmailThread {
   id: string;
@@ -243,7 +246,8 @@ async function noticeOf(db: Database, agent: Agent): Promise<AgentEmailNotice | 
     .leftJoin(agentAddresses, and(eq(agentAddresses.agentId, agents.id), agentAddresses.isCurrent))
     .where(and(eq(agents.orgId, agent.orgId), eq(agents.id, agent.id)));
   if (!row || row.writers === "team") return null;
-  return row.answers && !(await rightHandRefusesNobody(db, agent)) ? null : "plan";
+  if (!row.answers || (await rightHandRefusesNobody(db, agent))) return "plan";
+  return agent.audienceMode === "everyone" ? null : "audience";
 }
 
 /** Whether the right hand's plan refuses a run no person is behind, as a stranger's email starts one. */

@@ -4231,7 +4231,8 @@
       "outsideWhy": "使っているAIプランは、一部の人にだけ答えます。",
       "why": "理由",
       "changePlan": "AIプランを変更",
-      "workspacePaused": "{{name}}の作業は一時停止中のため、メールに返信できません。"
+      "workspacePaused": "{{name}}の作業は一時停止中のため、メールに返信できません。",
+      "wroteFirst": "チーム外の人には、{{name}}が先にメールを送った場合だけ返信します。"
     },
     "health": {
       "bouncing": "{{org}}のメールが多く戻ってきています。",

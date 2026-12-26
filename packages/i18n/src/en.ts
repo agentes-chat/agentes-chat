@@ -5115,6 +5115,8 @@ export const en = {
       why: "Why?",
       changePlan: "Change the AI plan",
       workspacePaused: "{{name}}'s work is paused, so it can't answer email.",
+      /** After "{{name}} only replies to Ana." (`audience.notice`): when somebody outside the workspace gets an answer. */
+      wroteFirst: "People outside get an answer only when {{name}} wrote to them first.",
     },
     /** How the workspace's email fares. {{rate}}, {{limit}}: percentages, as "4.3%". */
     health: {

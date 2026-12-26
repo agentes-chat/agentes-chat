@@ -4415,7 +4415,8 @@
       "outsideWhy": "Het gebruikte AI-abonnement antwoordt alleen bepaalde mensen.",
       "why": "Waarom?",
       "changePlan": "AI-abonnement wijzigen",
-      "workspacePaused": "Het werk van {{name}} is gepauzeerd, dus e-mails blijven onbeantwoord."
+      "workspacePaused": "Het werk van {{name}} is gepauzeerd, dus e-mails blijven onbeantwoord.",
+      "wroteFirst": "Mensen van buiten krijgen alleen antwoord als {{name}} hen eerst heeft geschreven."
     },
     "health": {
       "bouncing": "Veel e-mails van {{org}} komen terug.",

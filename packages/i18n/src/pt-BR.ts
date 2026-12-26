@@ -4811,6 +4811,7 @@ export const ptBR = {
       why: "Por quê?",
       changePlan: "Trocar o plano de IA",
       workspacePaused: "O trabalho de {{name}} está em pausa, por isso os e-mails ficam sem resposta.",
+      wroteFirst: "Quem é de fora só recebe resposta quando {{name}} escreveu primeiro.",
     },
     /** How the workspace's email fares. {{rate}}, {{limit}}: percentages, as "4.3%". */
     health: {

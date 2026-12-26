@@ -11365,8 +11365,11 @@ export interface AgentEmailPage {
   /** How far this answer goes, to mark as read what was shown and nothing that came since. */
   asOf?: string;
   nextCursor: string | null;
-  /** Why it answers nobody outside now: its AI plan answers only some people, or work here is paused. */
-  notice: "plan" | "workspace_paused" | null;
+  /**
+   * Why it doesn't answer everybody outside, the one that stops the most: work here is paused, its AI plan answers only
+   * some people, or its audience is only some people. A newer server may say another: show nothing for that one.
+   */
+  notice: "plan" | "workspace_paused" | "audience" | null;
   health?: AgentEmailHealth;
 }
 

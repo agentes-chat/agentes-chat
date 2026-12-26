@@ -4247,7 +4247,8 @@
       "outsideWhy": "Paket AI yang dipakai hanya menjawab orang tertentu.",
       "why": "Kenapa?",
       "changePlan": "Ubah paket AI",
-      "workspacePaused": "Pekerjaan {{name}} sedang dijeda, jadi email tidak bisa dijawab."
+      "workspacePaused": "Pekerjaan {{name}} sedang dijeda, jadi email tidak bisa dijawab.",
+      "wroteFirst": "Orang luar hanya mendapat jawaban kalau {{name}} yang lebih dulu menulis kepada mereka."
     },
     "health": {
       "bouncing": "Banyak email {{org}} yang kembali.",

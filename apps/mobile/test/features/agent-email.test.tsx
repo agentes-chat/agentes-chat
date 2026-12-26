@@ -32,6 +32,7 @@ const { AgentEditScreen } = await import("../../src/features/agents/AgentEditScr
 const { AgentEmailScreen } = await import("../../src/features/agents/AgentEmailScreen");
 const { AgentEmailSettingsScreen } = await import("../../src/features/agents/AgentEmailSettingsScreen");
 const { AgentEmailThreadScreen } = await import("../../src/features/agents/AgentEmailThreadScreen");
+const { SetupStepScreen } = await import("../../src/features/agents/setup/SetupStepScreen");
 const { NewAgentCardScreen } = await import("../../src/features/agents/NewAgentScreen");
 const { startNewAgent } = await import("../../src/features/agents/new-agent-flow");
 const { EmailSettingsScreen } = await import("../../src/features/settings/EmailSettingsScreen");
@@ -414,6 +415,50 @@ describe("its email", () => {
     await press("Why?");
     expect(words()).toContain("0.2% of the people who got Acme's emails marked them as spam");
     expect(words()).toMatch(/Agents can't send email until \w+day/);
+  });
+
+  test("an agent that answers only some people says whom, and who may change that gets the way there", async () => {
+    const only = (more: object = {}) => {
+      const state = seedState();
+      const ada = state.agents.find((a) => a.id === ADA_ID);
+      Object.assign(ada ?? {}, {
+        audienceMode: "owner",
+        audience: { mode: "owner", userIds: [], roleIds: [] },
+        setup: null,
+        ...more,
+      });
+      return state;
+    };
+    const audience = (mail: Mail) => {
+      mail.notice = "audience";
+    };
+    const ONLY = "Ada only replies to João. People outside get an answer only when Ada wrote to them first.";
+    await open(audience, { state: only() });
+    expect(words()).toContain(ONLY);
+    await press("Change");
+    expect(phone.opened.at(-1)).toEqual({ pathname: "/agent-step/[id]", params: { id: ADA_ID, step: "who" } });
+    // An agent from before the checklist opens there too.
+    await show(<SetupStepScreen agentId={ADA_ID} step="who" />, { server: withMail(), state: only() });
+    expect(words()).toContain("Only the owner");
+    expect(words()).not.toContain(GONE);
+
+    const reader = only({ ownerUserId: "u-joao", canManage: false, canEdit: true });
+    meWithRole(reader, []);
+    await open(audience, { state: reader });
+    expect(words()).toContain("People outside get an answer only when Ada wrote to them first.");
+    expect(pressable("Change")).toBeNull();
+
+    for (const notice of ["plan", "workspace_paused", "something_new" as "plan"] as const) {
+      await open(
+        (mail) => {
+          mail.notice = notice;
+        },
+        { state: only() },
+      );
+      expect(words()).not.toContain("only replies to");
+    }
+    await show(<AgentEmailSettingsScreen id={ADA_ID} />, { server: withMail(), state: only() });
+    expect(words()).toContain(ONLY);
   });
 
   test("its address is copied whole wherever it is pressed", async () => {

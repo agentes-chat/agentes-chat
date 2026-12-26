@@ -4565,7 +4565,8 @@
       "outsideWhy": "El plan de IA que usa solo responde a algunas personas.",
       "why": "¿Por qué?",
       "changePlan": "Cambiar el plan de IA",
-      "workspacePaused": "El trabajo de {{name}} está en pausa, así que los correos quedan sin respuesta."
+      "workspacePaused": "El trabajo de {{name}} está en pausa, así que los correos quedan sin respuesta.",
+      "wroteFirst": "Las personas de fuera solo reciben respuesta cuando {{name}} les escribió primero."
     },
     "health": {
       "bouncing": "Muchos correos de {{org}} están siendo devueltos.",

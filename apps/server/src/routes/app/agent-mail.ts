@@ -232,9 +232,9 @@ export function agentMailRoutes(deps: AppDeps) {
               }),
             asOf: AsOf,
             nextCursor: z.string().nullable(),
-            notice: z.enum(["plan", "workspace_paused"]).nullable().openapi({
+            notice: z.enum(["plan", "workspace_paused", "audience"]).nullable().openapi({
               description:
-                "Why it answers nobody outside now: its AI plan answers only some people, or work here is paused.",
+                "Why it doesn't answer everybody outside, the one that stops the most: work here is paused, its AI plan answers only some people, or it answers only some people itself. More may come: skip one you don't know.",
             }),
             health: Health,
           }),

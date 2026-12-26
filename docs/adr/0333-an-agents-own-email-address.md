@@ -201,6 +201,12 @@ address is on for every agent.
     agent's email off leaves it open, like an approval, and nothing is sent after it.
     It comes unasked, amid whatever that person and the agent talk about, so only the card's own Answer, a reply to the
     card or one of its options answers it, as with a job's question. What else they write there is a message as ever.
+25. **The mailbox says at its top why somebody outside may get no answer, one line, what stops the most first**: work here
+    is paused, the agent's AI plan answers only some people, or the agent itself does (its audience, ADR 0085). The last
+    one is said while others than the team may write to it, names whom the agent answers, and leads whoever may change that
+    to where it is set. It changes nothing by itself: a wider audience can take from the agent the mailboxes others gave it.
+    The email settings say the same beside who may write, so "Anyone" there promises no answer. An app that doesn't know a
+    notice shows none.
 
 ## Consequences
 

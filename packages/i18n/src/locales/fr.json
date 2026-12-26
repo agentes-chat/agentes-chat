@@ -4570,7 +4570,8 @@
       "outsideWhy": "Le forfait d'IA utilisé ne répond qu'à certaines personnes.",
       "why": "Pourquoi ?",
       "changePlan": "Changer de forfait d'IA",
-      "workspacePaused": "Le travail de {{name}} est en pause, donc les e-mails restent sans réponse."
+      "workspacePaused": "Le travail de {{name}} est en pause, donc les e-mails restent sans réponse.",
+      "wroteFirst": "Les personnes extérieures ne reçoivent de réponse que si {{name}} leur a écrit en premier."
     },
     "health": {
       "bouncing": "Beaucoup d'e-mails de {{org}} reviennent.",

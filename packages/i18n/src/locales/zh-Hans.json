@@ -4232,7 +4232,8 @@
       "outsideWhy": "它使用的 AI 套餐只回复部分人。",
       "why": "为什么？",
       "changePlan": "更换 AI 套餐",
-      "workspacePaused": "{{name}} 的工作已暂停，因此无法回复邮件。"
+      "workspacePaused": "{{name}} 的工作已暂停，因此无法回复邮件。",
+      "wroteFirst": "外部人员只有在 {{name}} 先给他们写过邮件时才会收到回复。"
     },
     "health": {
       "bouncing": "{{org}} 的很多邮件被退回。",

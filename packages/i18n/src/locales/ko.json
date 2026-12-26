@@ -4229,7 +4229,8 @@
       "outsideWhy": "사용하는 AI 플랜은 일부 사람에게만 답해요.",
       "why": "이유",
       "changePlan": "AI 플랜 바꾸기",
-      "workspacePaused": "{{name}}의 작업이 일시중지돼서 이메일에 답할 수 없어요."
+      "workspacePaused": "{{name}}의 작업이 일시중지돼서 이메일에 답할 수 없어요.",
+      "wroteFirst": "팀 밖의 사람은 {{name}}이(가) 먼저 이메일을 보낸 경우에만 답장을 받아요."
     },
     "health": {
       "bouncing": "{{org}}의 이메일이 많이 반송되고 있어요.",

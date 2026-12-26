@@ -4393,7 +4393,8 @@
       "outsideWhy": "Kullandığı yapay zekâ planı yalnızca bazı kişilere yanıt verir.",
       "why": "Neden?",
       "changePlan": "Yapay zekâ planını değiştir",
-      "workspacePaused": "{{name}} ajanının çalışması duraklatıldı, bu yüzden e-postalar yanıtsız kalıyor."
+      "workspacePaused": "{{name}} ajanının çalışması duraklatıldı, bu yüzden e-postalar yanıtsız kalıyor.",
+      "wroteFirst": "Dışarıdaki kişiler yalnızca {{name}} onlara önce yazdıysa yanıt alır."
     },
     "health": {
       "bouncing": "{{org}} e-postalarının birçoğu geri dönüyor.",

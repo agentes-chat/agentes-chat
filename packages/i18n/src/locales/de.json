@@ -4417,7 +4417,8 @@
       "outsideWhy": "Der genutzte KI-Tarif antwortet nur einigen Personen.",
       "why": "Warum?",
       "changePlan": "KI-Tarif ändern",
-      "workspacePaused": "Die Arbeit von {{name}} ist pausiert, deshalb werden keine E-Mails beantwortet."
+      "workspacePaused": "Die Arbeit von {{name}} ist pausiert, deshalb werden keine E-Mails beantwortet.",
+      "wroteFirst": "Personen von außerhalb erhalten nur dann eine Antwort, wenn {{name}} ihnen zuerst geschrieben hat."
     },
     "health": {
       "bouncing": "Viele E-Mails von {{org}} kommen zurück.",

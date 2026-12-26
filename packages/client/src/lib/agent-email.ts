@@ -1,6 +1,7 @@
 import type { TFunction } from "i18next";
 import { ApiError } from "../api/http";
 import type {
+  Agent,
   AgentEmailConversation,
   AgentEmailFilter,
   AgentEmailHealth,
@@ -12,6 +13,8 @@ import type {
   EmailDomain,
   EmailDomainRecord,
 } from "../api/types";
+import { hasAgentOwner } from "./agent-owner";
+import { audienceNames, audienceNotice, modeOf } from "./audience";
 import { errorCode } from "./errors";
 import { formatShare, formatWeekdayTime } from "./format";
 import { agentGrammar } from "./grammar";
@@ -308,6 +311,30 @@ export function emailHealthNotice(
       limit: formatShare(locale, health.limit),
     }),
   };
+}
+
+/** More names than these say "some people": who they are is one press away. */
+const ANSWERS_NAMED = 3;
+
+/**
+ * Whom an agent that doesn't answer everyone answers by email, for its page and its settings; empty for one that does.
+ * `writers`: who may write to it. With only the team, whom it answers outside has nothing to say.
+ */
+export function emailAudienceLine(
+  t: TFunction,
+  agent: Agent,
+  writers: AgentEmailWriters | undefined,
+  nameOf: (userId: string) => string | undefined,
+  roleName: (roleId: string) => string | undefined,
+): string {
+  const mode = modeOf(agent);
+  if (mode === "everyone") return "";
+  const g = agentGrammar(agent.name);
+  const known = audienceNames(agent, nameOf, roleName).length;
+  // With none known, only an agent that has nobody answers nobody: the names may still be on their way.
+  const some = known > ANSWERS_NAMED || (known === 0 && (mode === "people" || hasAgentOwner(agent)));
+  const a = some ? t("audience.notice.some", g) : audienceNotice(t, agent, nameOf, roleName);
+  return writers === "team" ? a : t("common.joinSentences", { a, b: t("agentEmail.notice.wroteFirst", g) });
 }
 
 /** How much of an email's start its row in the list says: a hint of it, however wide the list. */

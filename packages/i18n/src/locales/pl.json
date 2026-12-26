@@ -4736,7 +4736,8 @@
       "outsideWhy": "Używany plan AI odpowiada tylko niektórym osobom.",
       "why": "Dlaczego?",
       "changePlan": "Zmień plan AI",
-      "workspacePaused": "Praca agenta {{name}} jest wstrzymana, więc e-maile pozostają bez odpowiedzi."
+      "workspacePaused": "Praca agenta {{name}} jest wstrzymana, więc e-maile pozostają bez odpowiedzi.",
+      "wroteFirst": "Osoby spoza zespołu dostają odpowiedź tylko wtedy, gdy wcześniej napisze do nich {{name}}."
     },
     "health": {
       "bouncing": "Wiele e-maili z {{org}} wraca.",

@@ -6,6 +6,7 @@ import type {
   AgentEmailConversation,
   AgentEmailFilter,
   AgentEmailHealth,
+  AgentEmailPage,
   AgentEmailQuestion,
   AgentEmailSettings,
   AgentEmailThread,
@@ -42,7 +43,7 @@ export interface FakeAgentEmail {
   question: AgentEmailQuestion | null;
   /** What "Not spam" and a file fail with, until it is null again. */
   refuse: ApiError | null;
-  notice: "plan" | "workspace_paused" | null;
+  notice: AgentEmailPage["notice"];
   /** The address a new agent gets, as the server gives it. */
   add(agent: { id: string; handle: string }, enabled?: boolean): void;
 }
