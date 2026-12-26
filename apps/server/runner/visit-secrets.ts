@@ -16,8 +16,9 @@ const written = (text: string): string[] => {
 const escaped = (text: string) => text.replace(/[\\^$.*+?()[\]{}|/]/g, "\\$&");
 
 /**
- * What the platform typed in a Visit (ADR 0411 §8), or may have typed in an earlier one that this one's pages know of, masked
- * in all it answers for as long as it lasts, in capitals too, as a page may show it. The exact text and no more: one that a page turns round or takes apart is not found.
+ * What the platform typed in a Visit (ADR 0411 §8), or may have typed in an earlier one that this one's pages know of,
+ * masked in all it answers for as long as it lasts, in capitals too, as a page may show it. The exact text and no more: one
+ * that a page turns round or takes apart is not found.
  */
 export class TypedSecrets {
   /** In small letters, as they are looked for in a page. */

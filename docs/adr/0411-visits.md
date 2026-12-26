@@ -98,8 +98,11 @@
   `masks` of `visit.open`, one list sealed to a one-use key of that Visit, which the runner opens before its Chrome starts
   and keeps in memory (`visit-secrets.ts`). An older runner opens the Visits that have nothing to mask, and the others are
   refused with `old_runner`. What was chosen as it was written: an account is noted for its profile as a browser opens
-  with it, before anything can be typed, and goes from there as the profile does. `open` with an account that isn't
-  connected, or needs reconnecting, is refused there and then, as one with a certificate is. A field that the app declares
+  with it, before anything can be typed, and goes from there as the server has the profile deleted: by the app, by a person
+  on the page of its computer, or with the app. One that its computer let go of to make room stays noted: a Visit there
+  hides more than it needs to, or is refused until the profile is deleted, and never hides less.
+  `open` with an account that isn't connected, or needs reconnecting, is refused there and then, as one with a
+  certificate is. A field that the app declares
   as plain is no secret and is masked only where it is typed, for its code reads it anyway. At most 50 accounts and 192
   KiB (ADR 0413): a profile that was opened with more is refused, and of the execution's the ones opened last count. A
   picture shows dots over a masked value wherever it stands as it was typed, for an agent as for whoever watches; the
@@ -306,8 +309,9 @@ watches. This ADR says what a Visit is, and what the runner gains for it.
 - **Where such a value can't be opened any more**, for its account was disconnected or taken back, or its Vault item is
   no longer the app's, the Visit is refused with `needs_reconnect` and the `reason` `profile`. It never opens unmasked:
   a page there may still be signed in with what was taken away. The account connected again, or the profile deleted
-  (`deleteProfile`), it opens. An account that another Visit of the execution was opened with, in another browser, is
-  left out where it can't be opened, and the server's log says so: that value was never typed in this one.
+  (`deleteProfile`, or on the page of its computer), it opens. An account that another Visit of the execution was opened
+  with, in another browser, is left out where it can't be opened, and the server's log says so: that value was never
+  typed in this one.
 - A value shorter than four characters is refused: masking finds the exact text only, and leaves so short a text
   alone.
 

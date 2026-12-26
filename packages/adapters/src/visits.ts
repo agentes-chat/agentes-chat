@@ -231,6 +231,8 @@ export type VisitDriven =
 /** A browser profile an app comes back to (ADR 0411 §7). Which client it is for only the app knows. */
 export interface VisitProfile {
   id: string;
+  /** What the server calls it by: a digest of the name its app gave it. An older runner's listing has none. */
+  key?: string;
   /** ISO. */
   usedAt: string;
   bytes: number;

@@ -502,7 +502,8 @@ describe.skipIf(!canVisit)("which profiles are kept", () => {
     expect(await gone.run({ verb: "text", target: "p" })).toEqual(refused("visit_expired"));
     expect(await ask({ op: "visit.profile.delete", app: APP, key: client(1) })).toEqual({ deleted: false });
     const { profiles } = (await ask({ op: "visit.profiles", app: APP })) as { profiles: VisitProfile[] };
-    expect(profiles).toEqual([{ id: expect.any(String), usedAt: expect.any(String), bytes: expect.any(Number) }]);
+    const listed = { id: expect.any(String), key: client(2), usedAt: expect.any(String), bytes: expect.any(Number) };
+    expect(profiles).toEqual([listed]);
     const id = profiles[0]?.id;
     // Another app's word is nothing here.
     expect(await ask({ op: "visit.profile.delete", app: others, id })).toEqual({ deleted: false });

@@ -814,6 +814,22 @@ describe("a password the platform types", () => {
       expect(computer.hides).toEqual([[VALUE], null, ["another one"], null]);
     });
 
+    test("deleted on the page of its computer, a profile opens again though the account it was opened with is gone", async () => {
+      await open({ files: visiting({ portal: "app" }) });
+      await connect();
+      await app.visit({ do: signIn });
+      await disconnectAppAccount(app.deps, app.asking, "portal");
+      const key = computer.profiles[0] as string;
+      computer.keeps = [{ id: "aa", key, usedAt: "2026-12-20T10:00:00.000Z", bytes: 1 }];
+      const deps = { db: app.f.db, hub: computer };
+      const which = { app: app.app.id, profile: "aa" };
+      // The digest is between the server and the computer.
+      expect(JSON.stringify(await appProfilesOn(deps, app.asking, app.machine.id))).not.toContain(key);
+      expect(await deleteAppProfiles(deps, app.asking, app.machine.id, which)).toEqual({ later: false });
+      expect(computer.lets).toEqual([{ op: "visit.profile.delete", app: app.app.id, key }]);
+      expect(await app.visit({ do: [["open", { profile: "ana" }]] })).toEqual([[null]]);
+    });
+
     test("one that the execution opened elsewhere and that is gone by now keeps no other browser shut", async () => {
       await open({ files: visiting({ portal: "app" }) });
       await connect();

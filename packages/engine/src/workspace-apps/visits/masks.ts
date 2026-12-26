@@ -60,7 +60,8 @@ async function openedBeside(db: Database, { step, accounts, caller }: VisitAskin
   });
 }
 
-const TOO_MANY = `a browser profile takes the secrets of at most ${APP_VISIT_MASKED_ACCOUNTS} accounts, for a page there may show any of them: name one for each account, and let go of this one with deleteProfile`;
+const tooMuch = (most: string) =>
+  `a browser profile takes the secrets of ${most}, for a page there may show any of them: name one for each account, and let go of this one with deleteProfile`;
 
 /**
  * The texts it hides. Refused where one of the accounts of its own browser can't be opened any more: a page there may be
@@ -75,7 +76,8 @@ export async function hiddenIn(
 ): Promise<string[]> {
   const before = profile ? await typedOn(db, app, profile) : [];
   const own = without([...(typed ? [typed] : []), ...before], []);
-  if (own.length > APP_VISIT_MASKED_ACCOUNTS) throw new NotTaken(TOO_MANY);
+  if (own.length > APP_VISIT_MASKED_ACCOUNTS)
+    throw new NotTaken(tooMuch(`at most ${APP_VISIT_MASKED_ACCOUNTS} accounts`));
   const beside = without(await openedBeside(db, asking, visit), own).slice(0, APP_VISIT_MASKED_ACCOUNTS - own.length);
   const all = [...own, ...beside];
   if (all.length === 0) return [];
@@ -89,7 +91,8 @@ export async function hiddenIn(
     const its = (secrets ?? []).filter((one) => !hides.has(one) && [...one].length >= APP_VISIT_SECRET_LEAST);
     const more = its.reduce((sum, one) => sum + Buffer.byteLength(JSON.stringify(one)) + 1, 0);
     const isTooLong = bytes + more > APP_VISIT_MASKS_BYTES;
-    if (isTooLong && isOfThis) throw new NotTaken(TOO_MANY);
+    if (isTooLong && isOfThis)
+      throw new NotTaken(tooMuch(`accounts that come to ${APP_VISIT_MASKS_BYTES / 1024} KB together at most`));
     if (!secrets || isTooLong) {
       log?.warn("a Visit doesn't hide the secrets of an account that its execution opened elsewhere", {
         ...{ app: app.id, visit, account, why: secrets ? "too_long" : "gone" },

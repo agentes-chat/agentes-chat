@@ -301,7 +301,7 @@ export class Visits {
       await mkdir(profile, { recursive: true, mode: 0o700 });
       await visit.files.make();
       const shows = certificate && !visit.end ? await this.keepCertificate(visit, certificate) : undefined;
-      const hides = masks && !visit.end ? await this.unmask(visit, masks) : undefined;
+      const hides = masks && !visit.end ? await this.openMasks(visit, masks) : undefined;
       if (!visit.end) await this.start(visit, profile, { sites, shows, hides });
     } catch (error) {
       failed = error;
@@ -336,7 +336,7 @@ export class Visits {
   }
 
   /** What it hides from its first page on: before there is one, so that nothing of it is ever shown. */
-  private async unmask(visit: OpenVisit, { keyId, box }: VisitMasks) {
+  private async openMasks(visit: OpenVisit, { keyId, box }: VisitMasks) {
     const hides = readVisitMasked(await this.opened(visit, { keyId, box }, visitMasksAad({ keyId, visit: visit.id })));
     if (!hides) throw new RunnerError("bad_request", "That is nothing a Visit hides");
     return hides;

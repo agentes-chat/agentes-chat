@@ -140,7 +140,7 @@ export class VisitProfiles {
   find = (app: string, by: { key: string } | { id: string }) =>
     this.of(app).find((one) => ("id" in by ? one.id === by.id : one.key === by.key));
   listed = (app: string): VisitProfile[] =>
-    this.of(app).map(({ id, usedAt, bytes }) => ({ id, usedAt: new Date(usedAt).toISOString(), bytes }));
+    this.of(app).map(({ id, key, usedAt, bytes }) => ({ id, key, usedAt: new Date(usedAt).toISOString(), bytes }));
 
   /** From here on nobody finds it. Its folder goes too, once `closed`: the browser that had it open is gone. */
   async delete(profile: KeptProfile, closed: Promise<unknown> = Promise.resolve()) {

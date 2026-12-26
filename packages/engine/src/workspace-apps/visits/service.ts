@@ -323,29 +323,29 @@ export function createAppVisits({
     return { id, hosts, json: JSON.stringify(file) };
   }
 
-  /** The certificate as one `visit.open` takes it: sealed to a key that is good for that one. */
-  async function sealedFor(
+  /** What one `visit.open` takes with it, sealed to a key of its computer's that is good for that one. */
+  async function sealed(
     app: AppRef,
-    { visit, machineId, hosts, json }: { visit: string; machineId: string; hosts: string[]; json: string },
+    { visit, machineId }: { visit: string; machineId: string },
+    json: string,
+    { aad, most, ...asked }: { aad: (keyId: string) => string; most: number; masks?: true },
+  ): Promise<VisitMasks> {
+    const { vaultKey } = await hub.call(machineId, { op: "visit.key", visit, app: app.id, ...asked });
+    const { keyId, publicKey } = vaultKey;
+    return { keyId, box: await sealSecret(publicKey, json, aad(keyId), most) };
+  }
+  async function certificateOf(
+    app: AppRef,
+    of: { visit: string; machineId: string },
+    { hosts, json }: { hosts: string[]; json: string },
   ): Promise<VisitCertificate> {
-    const { vaultKey } = await hub.call(machineId, { op: "visit.key", visit, app: app.id });
-    const { keyId, publicKey } = vaultKey;
-    const aad = visitCertificateAad({ keyId, visit, hosts });
-    return { hosts, keyId, box: await sealSecret(publicKey, json, aad, APP_VISIT_CERTIFICATE_BYTES) };
+    const aad = (keyId: string) => visitCertificateAad({ keyId, visit: of.visit, hosts });
+    return { hosts, ...(await sealed(app, of, json, { aad, most: APP_VISIT_CERTIFICATE_BYTES })) };
   }
-
-  /** What it hides from its start, sealed the same way. */
-  async function masksFor(app: AppRef, visit: string, machineId: string, hides: string[]): Promise<VisitMasks> {
-    const { vaultKey } = await hub.call(machineId, { op: "visit.key", visit, app: app.id, masks: true });
-    const { keyId, publicKey } = vaultKey;
-    const box = await sealSecret(
-      publicKey,
-      JSON.stringify(hides),
-      visitMasksAad({ keyId, visit }),
-      APP_VISIT_MASKS_BYTES,
-    );
-    return { keyId, box };
-  }
+  const masksOf = (app: AppRef, of: { visit: string; machineId: string }, hides: string[]) => {
+    const aad = (keyId: string) => visitMasksAad({ keyId, visit: of.visit });
+    return sealed(app, of, JSON.stringify(hides), { aad, most: APP_VISIT_MASKS_BYTES, masks: true });
+  };
 
   /** The row of an open Visit this try holds, with the command it is about to do counted. */
   async function takeUp(app: AppRef, { step }: VisitAsking, id: string, more = 1): Promise<VisitRow> {
@@ -621,8 +621,8 @@ export function createAppVisits({
             await hub.call(machineId, { op: "visit.profiles", app: app.id });
             return { busy: true as const, why: undefined };
           }
-          const certificate = shown && (await sealedFor(app, { visit: id, machineId, ...shown }));
-          const masks = hides.length > 0 ? await masksFor(app, id, machineId, hides) : null;
+          const certificate = shown && (await certificateOf(app, { visit: id, machineId }, shown));
+          const masks = hides.length > 0 ? await masksOf(app, { visit: id, machineId }, hides) : null;
           return hub.call(machineId, { ...asked, ...(certificate && { certificate }), ...(masks && { masks }) });
         };
         const answer = await ask().catch(async (error: unknown) => {

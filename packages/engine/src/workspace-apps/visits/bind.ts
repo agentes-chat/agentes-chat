@@ -33,8 +33,8 @@ type Machine = typeof machines.$inferSelect;
 /**
  * Why a computer opens no browser for apps. `old_runner`: its agentes.chat has to be updated first. `switched_off`: its
  * owner lets no app. The workspace's own has no owner to ask, and so no switch. `no_certificates`, asked `toShow` one: it
- * isn't in system mode, so any program of its owner's could read the key (ADR 0411 §9). `toHide`: asked for a browser with something to hide
- * from its start (§8), which an older runner would show.
+ * isn't in system mode, so any program of its owner's could read the key (ADR 0411 §9). `toHide`: asked for a browser with
+ * something to hide from its start (§8), which an older runner would show.
  */
 export type NoAppsWhy = "old_runner" | "switched_off" | "no_certificates";
 export function whyNoApps(
