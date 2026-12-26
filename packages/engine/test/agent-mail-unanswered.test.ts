@@ -220,6 +220,33 @@ describe("an email its plan would refuse", () => {
     // Somebody outside is nobody's: the workspace's plan answers only its owner.
     expect((await w.arrives({ from: RUI }, address)).item).toMatchObject({ reason: "plan", runId: null });
   });
+
+  test("of the right hand's: two members in one thread, each on their own AI, never in the run of the other", async () => {
+    w = await mailWorld({ rightHand: true });
+    const lodi = await rightHand();
+    const lin = await addMember(w.f.db, w.f.org.id, "member", "lin");
+    await w.f.db.update(schema.users).set({ emailVerified: true });
+    const address = await w.addressOf(lodi);
+    const mine = await w.arrives({ from: w.f.owner.email, cc: [lin.email] }, address);
+    const from = (email: string) => w.arrives({ from: email, threadId: mine.threadId }, address);
+    const hers = await from(lin.email);
+    expect(hers.item.threadId).toBe(mine.item.threadId);
+    expect(hers.item.runId).not.toBe(mine.item.runId);
+    expect(await thinksForOf(lodi, mine.item.runId)).toBe(w.f.owner.id);
+    expect(await thinksForOf(lodi, hers.item.runId)).toBe(lin.id);
+    // The next email of each joins their own.
+    expect((await from(w.f.owner.email)).item.runId).toBe(mine.item.runId);
+    expect((await from(lin.email)).item.runId).toBe(hers.item.runId);
+  });
+
+  test("of any other agent's: two members in one thread share a run", async () => {
+    await world();
+    await set({ audienceMode: "everyone" });
+    const lin = await addMember(w.f.db, w.f.org.id, "member", "lin");
+    await w.f.db.update(schema.users).set({ emailVerified: true });
+    const mine = await w.arrives({ from: w.f.owner.email, cc: [lin.email] });
+    expect((await w.arrives({ from: lin.email, threadId: mine.threadId })).item.runId).toBe(mine.item.runId);
+  });
 });
 
 describe("the line of who decides for the agent", () => {

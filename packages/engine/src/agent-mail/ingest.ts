@@ -455,8 +455,10 @@ async function answer(
     await tx.update(agentMailThreads).set({ roomId: room.id }).where(eq(agentMailThreads.id, thread.id));
   const answers = async (requesterUserId: string | null) =>
     (await eligibleChannelAgents(tx, orgId, room.id, [agentId], { requesterUserId })).length > 0;
-  // Beside somebody outside a member has a stranger's limits, and is still who they are to the audience.
-  const writer = memberId ?? (item.verified && item.internal ? item.memberId : null);
+  // Beside somebody outside a member has a stranger's limits, and is still who they are to the audience. Not in an email
+  // they wrote to somebody else, which whoever got it can send on unchanged.
+  const theirs = item.verified && item.internal && writtenToInbox(item, address.address);
+  const writer = memberId ?? (theirs ? item.memberId : null);
   if (!(await answers(memberId)) && !(writer !== memberId && (await answers(writer)))) {
     // A colleague's plan counts in whom the agent answers (`audienceSql`).
     if (refused) return { reason: "plan" };

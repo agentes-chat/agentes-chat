@@ -318,6 +318,17 @@ describe("nobody else", () => {
     expect(await got({ from: `Ana <${mine}>`, trust: "failed", ...beside })).not.toBe("answered");
   });
 
+  test("a colleague's own email to somebody else, which whoever got it sends on unchanged", async () => {
+    await world();
+    const mine = w.f.owner.email;
+    const before = (await runs()).length;
+    const sent = { from: mine, toHeader: [RUI_AT] };
+    expect(await got({ ...sent, subject: "The old offer" })).toBe("audience");
+    const { there } = await writes({ cc: [mine] });
+    expect(await got({ ...sent, threadId: there })).toBe("audience");
+    expect(await runs()).toHaveLength(before + 1);
+  });
+
   test("a colleague copied there, once they have left or their account has another address", async () => {
     await world();
     const lin = await addMember(w.f.db, w.f.org.id, "member", "lin");
