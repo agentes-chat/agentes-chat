@@ -1197,6 +1197,46 @@ test("once the work read something from outside, only words of that work count",
   expect(await again()).toEqual({ called: false, why: "night", left: true });
 });
 
+test("a message that asks for a call by itself is asked for, whatever the work read: their switch and the night don't hold", async () => {
+  const ivo = await person("ivo-page");
+  const judged: unknown[] = [];
+  let asks = async () => 0.9;
+  calls.judge = {
+    ask: async ({ kind, state }) => {
+      judged.push({ kind, state });
+      return { asks: { noul: await asks() } };
+    },
+  };
+  const again = async () => {
+    const run = await runOn(await writes(ivo, ivo.dm.id, "Read this page. Call me once you did."));
+    await f.db.insert(schema.agentRunSteps).values({
+      orgId: f.org.id,
+      runId: run,
+      seq: 1,
+      kind: "tool_result",
+      data: { data: { outside: true } },
+    });
+    return call(run, ivo, { askedWords: "Read this page" });
+  };
+  await setNoticePref(f.db, f.org.id, ivo.id, "agentCalls", false);
+  clock = new Date("2026-12-15T03:00:00Z");
+  for (let i = 0; i < 2; i++) {
+    await rang(await again(), ivo);
+    later(60_000);
+  }
+  // Read alone: neither what the agent quoted nor what the work read.
+  expect(judged[0]).toEqual({ kind: "call_asked", state: { message: "Read this page. Call me once you did." } });
+  asks = async () => 0.4;
+  expect(await again()).toEqual({ called: false, why: "person_off", left: true });
+  asks = () => Promise.reject(new Error("down"));
+  expect(await again()).toEqual({ called: false, why: "person_off", left: true });
+  // Without anything from outside, nobody has to judge it.
+  judged.length = 0;
+  const run = await runOn(await writes(ivo, ivo.dm.id, "Add these up. Call me with the sum."));
+  await rang(await call(run, ivo, { askedWords: "Call me with the sum" }), ivo);
+  expect(judged).toEqual([]);
+});
+
 test("a routine on a schedule that read a page calls as one nobody asked for: their switch and the night hold", async () => {
   const gil = await person("gil-page");
   const prompt = "Read the status page and file what changed.";
@@ -1232,6 +1272,9 @@ test("a routine on a schedule that read a page calls as one nobody asked for: th
   await rang(await fire(), gil);
   later(60_000);
   expect(await fire()).toEqual({ called: false, why: "night", left: true });
+  // One whose own words ask for the call has it.
+  calls.judge = { ask: async ({ state }) => ({ asks: { noul: state.message === prompt ? 0.9 : 0 } }) };
+  await rang(await fire(), gil);
 });
 
 /** A routine of theirs, and its firings: each a background run on its own brief. */
