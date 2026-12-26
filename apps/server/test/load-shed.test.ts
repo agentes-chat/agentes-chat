@@ -62,44 +62,60 @@ test("busyResponse: a 503 with a Retry-After of 5 to 15 seconds", async () => {
   expect(((await res.json()) as { error: { code: string } }).error.code).toBe("server_busy");
 });
 
-test("readsInLine: past the limit reads wait their turn in order; one that fails or takes long gives its place up", async () => {
-  const inLine = readsInLine(2, { placeMs: 40 });
-  const started: number[] = [];
-  const reads = Array.from({ length: 5 }, () => Promise.withResolvers<number>());
-  const read = <T>(i: number, answer: Promise<T>) =>
-    inLine(() => {
-      started.push(i);
-      return answer;
+/** Reads of a line that end when told to, and the order in which they started. */
+function lineOf(...args: Parameters<typeof readsInLine>) {
+  const inLine = readsInLine(...args);
+  const started: string[] = [];
+  const read = (name: string) => {
+    const end = Promise.withResolvers<string>();
+    const answer = inLine(name.charAt(0), () => {
+      started.push(name);
+      return end.promise;
     });
-  const all = reads.map((r, i) => read(i, r.promise));
+    return { answer, end: () => end.resolve(name), fail: () => end.reject(new Error("no")) };
+  };
+  return { started, read };
+}
+
+test("readsInLine: past the limit one read of each person in turn, of one person the newest first", async () => {
+  const { started, read } = lineOf(1);
+  const first = read("a0");
+  const waiting = ["a1", "a2", "a3", "b1", "b2", "c1"].map(read);
   await Bun.sleep(0);
-  expect(started).toEqual([0, 1]);
-  reads[1]?.reject(new Error("no"));
-  await expect(all[1]).rejects.toThrow("no");
-  expect(started).toEqual([0, 1, 2]);
-  await Bun.sleep(80);
-  expect(started).toEqual([0, 1, 2, 3, 4]);
-  for (const i of [0, 2, 3, 4]) reads[i]?.resolve(i);
-  expect(await Promise.all([all[0], all[2], all[3], all[4]])).toEqual([0, 2, 3, 4]);
-  // Every place came back, those given up early only once.
-  const again = Array.from({ length: 3 }, () => Promise.withResolvers<void>());
-  const before = started.length;
-  const last = again.map((r, i) => read(i, r.promise));
-  await Bun.sleep(0);
-  expect(started.length - before).toBe(2);
-  for (const r of again) r.resolve();
-  await Promise.all(last);
+  expect(started).toEqual(["a0"]);
+  first.end();
+  for (const r of waiting) r.end();
+  expect(await Promise.all(waiting.map((r) => r.answer))).toEqual(["a1", "a2", "a3", "b1", "b2", "c1"]);
+  expect(started).toEqual(["a0", "a3", "b2", "c1", "a2", "b1", "a1"]);
 });
 
-test("a read that waited too long in line answers a 503 that says when to try again, and is not worked out", async () => {
-  const inLine = readsInLine(1, { waitMs: 30 });
-  const first = Promise.withResolvers<string>();
-  const read = inLine(() => first.promise);
-  let worked = false;
-  expect(await inLine(async () => (worked = true))).toBeNull();
-  first.resolve("done");
-  expect([await read, worked]).toEqual(["done", false]);
-  expect(await inLine(async () => "next")).toBe("next");
+test("readsInLine: a read that fails or takes long gives its place up, once", async () => {
+  const { started, read } = lineOf(2, { placeMs: 40 });
+  const [fails, slow, third, fourth] = ["a", "b", "c", "d"].map(read);
+  fails?.fail();
+  await expect(fails?.answer).rejects.toThrow("no");
+  expect(started).toEqual(["a", "b", "c"]);
+  await Bun.sleep(80);
+  expect(started).toEqual(["a", "b", "c", "d"]);
+  for (const r of [slow, third, fourth]) r?.end();
+  await Promise.all([slow, third, fourth].map((r) => r?.answer));
+  const again = ["e", "f", "g"].map(read);
+  await Bun.sleep(0);
+  expect(started.slice(4)).toEqual(["e", "f"]);
+  for (const r of again) r.end();
+  await Promise.all(again.map((r) => r.answer));
+});
+
+test("readsInLine: a read that waited too long is not worked out, and keeps no place", async () => {
+  const { started, read } = lineOf(1, { waitMs: 30 });
+  const first = read("a");
+  expect(await read("b").answer).toBeNull();
+  first.end();
+  await first.answer;
+  const next = read("c");
+  next.end();
+  expect(await next.answer).toBe("c");
+  expect(started).toEqual(["a", "c"]);
 });
 
 let t: TestServer | null = null;

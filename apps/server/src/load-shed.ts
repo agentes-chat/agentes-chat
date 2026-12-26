@@ -82,38 +82,55 @@ const READ_PLACE_MS = 1_000;
 const READ_WAIT_MS = 10_000;
 
 /**
- * The apps' reads, at most `atOnce` at a time; the next ones wait in line, the first to come first. A read makes its
- * queries one after another: when hundreds share the pool at once (every open app reading again after a restart), each
- * query of each waits for a connection, so the ones with most queries take longest and nothing else gets one. Null:
- * it waited too long and was not read.
+ * The apps' reads, at most `atOnce` at a time; the next ones wait in line. A read makes its queries one after another:
+ * when hundreds share the pool at once (every open app reading again after a restart), each query of each waits for a
+ * connection, so the ones with most queries take longest and nothing else gets one. The line takes one read of each
+ * person (`who`) in turn, so nobody waits behind another's whole screen, and of one person the newest first: what they
+ * just opened goes before what their app reads again by itself. Null: it waited too long and was not read.
  */
 export function readsInLine(atOnce: number, { placeMs = READ_PLACE_MS, waitMs = READ_WAIT_MS } = {}) {
   let reading = 0;
-  const line = new Set<() => void>();
-  const turn = () =>
+  /** Each person's waiting reads, the oldest first; the person at the front has the next turn. */
+  const line = new Map<string, Set<() => void>>();
+  const leaveLine = (who: string, go: () => void) => {
+    const theirs = line.get(who);
+    theirs?.delete(go);
+    if (theirs?.size === 0) line.delete(who);
+  };
+  const turn = (who: string) =>
     new Promise<boolean>((resolve) => {
       const go = () => {
-        line.delete(go);
         clearTimeout(late);
         resolve(true);
       };
       const late = setTimeout(() => {
-        line.delete(go);
+        leaveLine(who, go);
         resolve(false);
       }, waitMs);
-      line.add(go);
+      const theirs = line.get(who);
+      if (theirs) theirs.add(go);
+      else line.set(who, new Set([go]));
     });
-  return async <T>(read: () => Promise<T>): Promise<T | null> => {
+  const next = () => {
+    const [first] = line;
+    if (!first) return false;
+    const [who, theirs] = first;
+    const go = [...theirs].at(-1);
+    line.delete(who);
+    if (go) theirs.delete(go);
+    if (theirs.size > 0) line.set(who, theirs);
+    go?.();
+    return true;
+  };
+  return async <T>(who: string, read: () => Promise<T>): Promise<T | null> => {
     if (reading < atOnce) reading++;
-    else if (!(await turn())) return null;
+    else if (!(await turn(who))) return null;
     let left = false;
     const leave = () => {
       if (left) return;
       left = true;
       clearTimeout(timer);
-      const [next] = line;
-      if (next) next();
-      else reading--;
+      if (!next()) reading--;
     };
     const timer = setTimeout(leave, placeMs);
     try {

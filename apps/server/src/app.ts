@@ -522,7 +522,9 @@ export function createApp(options: AppOptions) {
     app.use("/api/app/*", async (c, next) => {
       if (c.req.method !== "GET") return next();
       let late = true;
-      const answer = await inLine(async () => {
+      // Whose read it is, before the session is looked up: a browser's cookies, an app's key.
+      const who = c.req.header("cookie") ?? c.req.header("authorization") ?? "";
+      const answer = await inLine(who, async () => {
         late = false;
         // Whoever hung up while in line gets no answer worked out.
         return c.req.raw.signal.aborted ? new Response(null, { status: 499 }) : next();
