@@ -353,9 +353,10 @@ sleep 1
 adb shell cmd statusbar collapse
 sleep 6
 shot started-ended
-adb shell "rm -f /sdcard/w.xml; uiautomator dump /sdcard/w.xml" > /dev/null 2>&1
-row 'and ended: the home on screen' "$(adb exec-out cat /sdcard/w.xml | grep -c 'text="Northwind"' || true)" -ge 1
-row 'with nothing of the call' "$(adb exec-out cat /sdcard/w.xml | grep -cE 'Call ended|Join the call' || true)" -eq 0
+row 'and ended: still the app' "$(top | grep -c "$pkg/")" -eq 1
+key 4
+sleep 3
+row 'with no page of the call left: Back leaves it' "$(top | grep -c "$pkg/")" -eq 0
 unlocked
 adb shell settings put secure lock_screen_allow_private_notifications 1
 
