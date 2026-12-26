@@ -407,6 +407,35 @@ describe("Rotinas: each routine's state, with its one-tap fix", () => {
 });
 
 describe("Rotinas: a routine's details", () => {
+  test("history shows recorded models and leaves runs without a recorded model blank", async () => {
+    await open(
+      [routine({ id: "rt-models", name: "Model history", model: { value: "current", label: "Current choice" } })],
+      {
+        "rt-models": [
+          routineRun({ id: "old", at: ago(5), status: "silent", models: ["past-actual-model", "past-fallback-model"] }),
+          routineRun({ id: "missing", at: ago(10), status: "skipped" }),
+        ],
+      },
+    );
+    const panel = await openRoutine("Model history");
+    await runsTab(panel);
+    const rows = within(panel).getAllByRole("listitem");
+    expect(
+      rows.filter(
+        (r) => r.textContent?.includes("past-actual-model") && r.textContent?.includes("past-fallback-model"),
+      ),
+    ).toHaveLength(1);
+    expect(panel.textContent).not.toContain("Current choice");
+    expect(panel.textContent).not.toContain("current");
+    cleanup();
+    await open([routine({ id: "rt-hidden-models", name: "Hidden history", canSeeDetails: false })], {
+      "rt-hidden-models": [routineRun({ id: "hidden", at: ago(5), status: "silent", models: ["private-model"] })],
+    });
+    const hidden = await openRoutine("Hidden history");
+    await runsTab(hidden);
+    expect(hidden.textContent).not.toContain("private-model");
+  });
+
   const busy = routine({
     id: "rt-run",
     name: "Revisar PRs",

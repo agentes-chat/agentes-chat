@@ -33,6 +33,7 @@ import {
   routineStateTime,
   routineStateWords,
   runMessageLink,
+  runModels,
   runOutcome,
   runPixelStatus,
   runsPerDay,
@@ -736,6 +737,7 @@ function RunItem({ run: x, routine: r, last }: { run: RoutineRun; routine: Routi
   const dir = useDirectory();
   const say = useSay();
   const node = useNode(x);
+  const models = r.canSeeDetails ? runModels(x) : "";
   const outcome = say(runOutcome(x, (id) => dir.memberById.get(id)?.name ?? null));
   const link = runMessageLink(x);
   const words = r.canSeeDetails && (x.status === "reported" || x.status === "silent") ? x.summary.trim() : "";
@@ -768,6 +770,11 @@ function RunItem({ run: x, routine: r, last }: { run: RoutineRun; routine: Routi
             {outcome}
           </Text>
         </Pressable>
+        {models ? (
+          <Text variant="footnote" tone="muted">
+            {models}
+          </Text>
+        ) : null}
         <RunScriptLine mark={x.script} />
         {words ? <FoldedBody body={words} muted /> : null}
         {link && !approval ? (

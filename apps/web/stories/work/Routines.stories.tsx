@@ -220,6 +220,27 @@ export const RunWaitsForAi: StoryObj = screen(path, {
   },
 });
 
+/** Actual models remain on their runs after the routine's choice changes; older runs can have no model. */
+export const RecordedRunModels: StoryObj = screen(path, {
+  prepare: (api) => {
+    api.routines.runs = async () => [
+      routineRun({
+        id: "recorded",
+        at: "2026-10-12T12:01:00Z",
+        status: "silent",
+        models: ["claude-haiku-5-5", "custom:workspace-endpoint:long-model-name-that-wraps-on-a-small-screen"],
+      }),
+      routineRun({ id: "without-usage", at: "2026-10-12T12:00:00Z", status: "skipped", code: "previous_running" }),
+    ];
+  },
+  play: async (context) => {
+    const { t } = storyI18n(context);
+    await openWeekly();
+    await userEvent.click(page().getByRole("tab", { name: new RegExp(`^${t("routines.panel.tabs.runs")}`) }));
+    await expect(await page().findByText(/Haiku 5\.5/)).toBeVisible();
+  },
+});
+
 /** The models a routine can think with: its agent's first, with which one that is, then those of the agent's AI. */
 export const RoutineModelChoices: StoryObj = screen(path, {
   prepare: (api) => {
