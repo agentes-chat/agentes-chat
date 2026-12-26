@@ -88,7 +88,9 @@ Caddy a second block that sends `DOMAIN` to `127.0.0.1:3000` too.
 An app may keep an answer open for as long as it likes, so the web server's read timeout is what ends a quiet
 one (nginx: `proxy_read_timeout`). With several app processes, send these names to the same one as the
 computers' sockets, as an agent's desktop needs (Caddy: `lb_policy first`). One person has 50 requests and 20
-WebSockets at once in an app, 80 and 40 in all, and a workspace 200 and 100. Only a person with an app in
+WebSockets at once in an app, 80 and 40 in all, and a workspace 200 and 100. Without Docker, start the server with
+`BUN_CONFIG_MAX_HTTP_REQUESTS=2000`, as the image does: by itself Bun opens 256 requests at once, which apps share
+with the calls to AI models. Only a person with an app in
 front of them keeps its computer in use, 8 hours a day at most. To turn it all off, unset `SHOW_APPS` and
 restart: every app ends.
 
