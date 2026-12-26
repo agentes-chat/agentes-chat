@@ -57,18 +57,22 @@ export function useWorld({ cam }: PlaneCamera) {
 }
 
 type MovingStyle = ComponentProps<typeof Animated.View>["style"];
+type Read = Pick<SharedValue<number>, "get">;
 
 /** One thing at its place. While it is in the person's hands it goes with the finger, in the finger's own frame. */
 export function Placed({
   at: { x, y, w, h, rot = 0 },
   k,
   lift,
+  veil = null,
   fresh = false,
   children,
 }: {
   at: Place;
   k: number;
   lift: Lift | null;
+  /** How much of it shows (0..1), while something else may be drawn in its place. */
+  veil?: Read | null;
   /** It comes in softly: someone else just put it there. */
   fresh?: boolean;
   children: ReactNode;
@@ -76,15 +80,19 @@ export function Placed({
   const [had, setHad] = useState(lift);
   if (lift && lift !== had) setHad(lift);
   const [follows, setFollows] = useState<MovingStyle>(null);
+  const [hid, setHid] = useState(veil);
+  if (veil && veil !== hid) setHid(veil);
+  const [shows, setShows] = useState<MovingStyle>(null);
   return (
     <Animated.View
       collapsable={false}
       {...(fresh ? { entering: FADE_IN } : {})}
-      style={[styles.place, { transform: placed(x, y, w, h, rot, k) }, follows]}
+      style={[styles.place, { transform: placed(x, y, w, h, rot, k) }, follows, shows]}
     >
       {had ? (
         <Follows x={x} y={y} w={w} h={h} rot={rot} k={k} lift={had} held={lift !== null} onStyle={setFollows} />
       ) : null}
+      {hid ? <Shows veil={hid} on={veil !== null} onStyle={setShows} /> : null}
       {children}
     </Animated.View>
   );
@@ -115,6 +123,14 @@ function Follows({
     };
   }, [travel, of, held, goneX, goneY, x, y, w, h, rot, k]);
   // The first one is it: the same one follows whatever changes after.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: given once
+  useLayoutEffect(() => onStyle(style), []);
+  return null;
+}
+
+/** How much of a thing shows, apart from it in the same way. */
+function Shows({ veil, on, onStyle }: { veil: Read; on: boolean; onStyle: (style: MovingStyle) => void }) {
+  const style = useAnimatedStyle(() => ({ opacity: on ? veil.get() : 1 }), [veil, on]);
   // biome-ignore lint/correctness/useExhaustiveDependencies: given once
   useLayoutEffect(() => onStyle(style), []);
   return null;
