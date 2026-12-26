@@ -4169,6 +4169,7 @@
       "broken": "{{name}} berhenti berfungsi, jadi email agenmu menunggu",
       "givenUp": "Record {{name}} hilang selama 30 hari, jadi agenmu tidak memakainya lagi"
     },
+    "unansweredNotice_other": "{{name}} punya {{count}} percakapan email dari luar yang belum dijawab",
     "state": {
       "off": "Nonaktif",
       "creating": "Sedang disiapkan",
@@ -4183,6 +4184,7 @@
       "archived": "{{name}} sudah diarsipkan saat itu",
       "workspace": "Pekerjaan {{name}} sedang dijeda saat itu",
       "audience": "{{name}} hanya berbicara dengan orang tertentu",
+      "plan": "Paket AI {{name}} hanya menjawab orang tertentu",
       "limit": "Terlalu banyak email dari luar hari itu",
       "sending": "Pengiriman sedang dijeda saat itu",
       "undeliverable": "Balasan ke alamat ini selalu kembali",

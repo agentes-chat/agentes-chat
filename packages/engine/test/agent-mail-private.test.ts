@@ -190,7 +190,7 @@ describe("on a plan that answers only some people", () => {
     const brainAccountId = await planOf({ replyMode: "owner" });
     await audience({ brain: "claude_code", brainAccountId });
     const before = (await runs()).length;
-    expect(await got({ from: RUI, threadId: there })).toBe("audience");
+    expect(await got({ from: RUI, threadId: there })).toBe("plan");
     expect(await runs()).toHaveLength(before);
     await w.f.db.update(machineAccounts).set({ replyMode: "everyone" }).where(eq(machineAccounts.id, brainAccountId));
     expect(await got({ from: RUI, threadId: there })).toBe("answered");
@@ -208,7 +208,9 @@ describe("on a plan that answers only some people", () => {
     const { there } = await writes({}, w.f.owner.id, lodi);
     const brainAccountId = await planOf({ shared: true, serves: "owner", useMode: "owner" });
     await audience({ brain: "claude_code", brainAccountId }, lodi);
-    expect(await got({ from: RUI, threadId: there }, address)).toBe("audience");
+    // A key would answer in place of the plan.
+    await w.f.db.update(schema.providerCredentials).set({ revokedAt: new Date() });
+    expect(await got({ from: RUI, threadId: there }, address)).toBe("plan");
     await setAccountServes({ db: w.f.db }, w.f.owner.id, w.f.org.id, brainAccountId, "everyone");
     expect(await got({ from: RUI, threadId: there }, address)).toBe("answered");
   });

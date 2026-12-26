@@ -459,6 +459,23 @@ test("the workspace's own domain broken, or let go, is a notice that names it an
   expect(said("given_up")).toBe("The records of agents.example.org were gone for 30 days, so your agents left it");
 });
 
+test("email an agent left without an answer opens the one conversation, or its Email with several", () => {
+  const n = (source: object) =>
+    ({ kind: "mail_unanswered", actors: [], source, latest: {} }) as unknown as AppNotification;
+  const page = { to: "/org/$orgId/agents/$agentId", params: { agentId: "a1" } } as const;
+  expect(openTarget(n({ agentId: "a1", mailThreadId: "t1" }))).toEqual({
+    ...page,
+    search: { tab: "email", mail: "t1" },
+  });
+  expect(openTarget(n({ agentId: "a1" }))).toEqual({ ...page, search: { tab: "email" } });
+});
+
+test("an email its plan refused says so, and a reason from a newer server says nothing", () => {
+  const owner = { agent: "Ada", org: "Acme", writers: "anyone" } as const;
+  expect(unansweredReason(t, "plan", owner)).toBe("Ada's AI plan only answers some people");
+  expect(unansweredReason(t, "from_a_newer_server", owner)).toBeNull();
+});
+
 test("a file is saved under what can be seen of its name, its joiners kept where writing needs them", () => {
   expect(savedFileName("invoice\u202efdp.exe")).toBe("invoicefdp.exe");
   expect(savedFileName("a\u200bb\u200d.pdf")).toBe("ab.pdf");

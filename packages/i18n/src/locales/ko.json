@@ -4151,6 +4151,7 @@
       "broken": "{{name}}이(가) 작동을 멈춰서 에이전트의 이메일이 대기 중이에요",
       "givenUp": "{{name}}의 레코드가 30일 동안 없어서 에이전트가 더는 쓰지 않아요"
     },
+    "unansweredNotice_other": "{{name}}에게 온 외부 이메일 대화 {{count}}개에 답장이 없어요",
     "state": {
       "off": "꺼짐",
       "creating": "준비 중",
@@ -4165,6 +4166,7 @@
       "archived": "{{name}}은(는) 보관된 상태였어요",
       "workspace": "{{name}}의 작업이 일시중지된 상태였어요",
       "audience": "{{name}}은(는) 일부 사람과만 대화해요",
+      "plan": "{{name}}의 AI 플랜은 일부 사람에게만 답해요",
       "limit": "그날 외부에서 온 이메일이 너무 많았어요",
       "sending": "발송이 일시중지된 상태였어요",
       "undeliverable": "이 주소로 보낸 답장이 계속 반송돼요",

@@ -227,6 +227,29 @@ address is on for every agent.
     the agent no longer works for, and a conversation someone else here wants to keep is begun again by them. It holds too
     only while the agent's AI plan answers people outside, as a run it refuses would answer nobody. All of it is asked for
     each email as it comes in, also for one that comes back from Spam. What was left unanswered before stays so.
+27. **An email the agent's AI plan would refuse starts no run, and says it was the plan** (`plan`). The run would only fail,
+    which reads as something broken, and take a place of the day. A colleague's email and a colleague agent's are the
+    same. It is refused only where nothing else would think for it: not where another account of the agent's computer
+    answers its writer, nor where an API key stands in for the right hand's plan. An app that doesn't know the reason
+    says none.
+28. **Who decides for the agent is told of email from outside that it leaves without an answer**, since whoever wrote
+    hears nothing and the agent works as it was set. It is one line in the inbox for each agent (`mail_unanswered`), of
+    whom a stranger's cards go to (item 10), if they may read its email: how many conversations with somebody outside
+    wait because of whom the agent, or its plan, answers. It gives no reason, so it is still true once the agent answers
+    everyone, and holds nothing the sender wrote, not even the subject. It opens the only conversation, or the agent's
+    Email. Automatic email, what is in Spam, a sender nothing proves and somebody who may not write are never counted, nor
+    are colleagues, who have the app.
+    It is quiet: no push, no email, no sound, and all that comes in within a minute is one look. It is read from the
+    emails each time, never kept as a count of its own, and written in a transaction apart from the one that files them, so
+    nothing that files or sends an email waits for it. It goes as that person reads the conversations, as an answer
+    leaves, with Spam, with the agent's email and with the agent. Who decides, and who may read, changes in places that
+    know nothing of it, so every open line is also looked at every five minutes. An administrator who reads the mailbox
+    reads for themselves alone (item 19): the line stays until who decides did, or an answer left.
+    It never comes back for the same email: a new line needs one that came in after all the last one counted. What was
+    left unanswered before this isn't marked (`left_out` in `flags`), and is told to nobody.
+    From the conversation, "Ask about this" starts the person's own run in their conversation with the agent, which a
+    plan that answers only them serves. It names the address and the date, by which the agent finds the email, and its
+    answer asks as any of a run that read a stranger's words.
 
 ## Consequences
 
@@ -276,6 +299,7 @@ address is on for every agent.
 - A question stays with whoever decided for the agent when it was asked. Given another owner within its 24 hours, the
   agent still waits for that person, while an approval goes by who may decide now. What a stranger's run sends after the
   answer is such an approval.
+- An app from before `mail_unanswered` shows the agent's name and the server's sentence in `latest.text`, and opens nothing.
 - The mailbox's list has `waits` beside `asks`: an app from before questions opens a request by its id, so `asks` goes on
   counting approvals alone. Such an app still shows the clock on a conversation that waits for an answer.
 
@@ -290,5 +314,7 @@ address is on for every agent.
   could not check a sender or hold an email for one agent alone.
 - **A mark on the conversation once something from inside was read**: simpler to check, but every later plain answer in
   it would ask.
+- **A notification for each email nobody answered**: a stranger could fill somebody's inbox by writing.
+- **Asking who decides to approve each answer**: a card for every cold email, on an agent they set to answer only them.
 - **A new conversation through the provider's plain send**: an inbox that may only reply refuses it, with no draft
   left behind. Creating a draft and sending it is the way that works, and it puts the decision in our rules.

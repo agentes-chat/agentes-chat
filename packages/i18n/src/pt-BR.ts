@@ -4724,6 +4724,8 @@ export const ptBR = {
       broken: "{{name}} parou de funcionar, então os e-mails dos seus agentes esperam",
       givenUp: "Os registros de {{name}} sumiram por 30 dias, então seus agentes saíram dele",
     },
+    unansweredNotice_one: "{{name}} tem {{count}} conversa por e-mail de fora sem resposta",
+    unansweredNotice_other: "{{name}} tem {{count}} conversas por e-mail de fora sem resposta",
     /** Its state in a word or two, on the agent's overview, where its address stands while it works. */
     state: { off: "Desligado", creating: "Preparando", failed: "Ainda não está pronto" },
     /** Why an email was held back, and why one got no answer. */
@@ -4738,6 +4740,7 @@ export const ptBR = {
       archived: "{{name}} estava no arquivo",
       workspace: "O trabalho de {{name}} estava em pausa",
       audience: "{{name}} só fala com algumas pessoas",
+      plan: "O plano de IA de {{name}} só responde a algumas pessoas",
       limit: "E-mails demais de fora naquele dia",
       sending: "O envio estava em pausa",
       undeliverable: "As respostas para este endereço sempre voltam",

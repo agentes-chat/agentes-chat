@@ -13,11 +13,9 @@ import {
   sql,
 } from "@agenteschat/db";
 import { type Agent, getAgent } from "../agents";
-import { replyAllowsSql } from "../ai-accounts/reply";
 import { listApprovals } from "../approvals";
 import { ACCESS_COLUMNS, editsAgent, hidesAgentPage, listsAgentTo } from "../audience";
 import { recordAudit } from "../audit";
-import { isComputerBrain } from "../brains/types";
 import { decodeCursor, encodeCursor } from "../cursor";
 import { ForbiddenError, NotFoundError, ValidationError } from "../errors";
 import { publishAgentsChanged } from "../events";
@@ -27,7 +25,7 @@ import { normalizeAddressRule, oneLine } from "../mail/text";
 import { escapeLike } from "../notifications";
 import { micros, olderThan, UuidCursor } from "../operator-paging";
 import { agentEmailSuffix, type Membership, newAgentsDomain, requirePermission } from "../organizations";
-import { isRightHand, rightHandPlanRefusal, thinkingAgent } from "../right-hand";
+import { enqueue, enqueueBatch } from "../outbox";
 import { standingRefusal } from "../standing";
 import {
   type AgentAddress,
@@ -41,7 +39,8 @@ import {
   setAddressWriters,
 } from "./addresses";
 import { isGoneThread } from "./domains";
-import { type EmailHealth, emailHealth } from "./limits";
+import { type EmailHealth, emailHealth, unansweredJob } from "./limits";
+import { planRefuses } from "./plan";
 
 /**
  * What people see and set of the agents' own email (ADR 0333), one check for every way in: the app's routes, `/mcp`
@@ -98,17 +97,20 @@ function requireAgentMail(orgId: string) {
   return mail;
 }
 
+/** Whether a member reads an agent's email, and sets it. */
+export const readsEmail = (agent: Agent, userId: string, membership: Membership | null) =>
+  !hidesAgentPage(agent, userId, membership) && editsAgent(agent, userId, membership);
+
 /** An agent whose email this person reads and sets: 404 for one they don't see, 403 for one they may not edit. */
 export async function emailAgent(db: Database, actorId: string, orgId: string, agentId: string): Promise<Agent> {
   const membership = await requirePermission(db, actorId, orgId, "read");
   requireAgentMail(orgId);
   const agent = await getAgent(db, orgId, agentId);
+  if (agent && readsEmail(agent, actorId, membership)) return agent;
   if (!agent || hidesAgentPage(agent, actorId, membership)) throw new NotFoundError("Agent not found");
-  if (!editsAgent(agent, actorId, membership))
-    throw new ForbiddenError(`Only who edits ${agent.name} reads and sets its email`, "agent_mail.not_allowed", {
-      agentName: agent.name,
-    });
-  return agent;
+  throw new ForbiddenError(`Only who edits ${agent.name} reads and sets its email`, "agent_mail.not_allowed", {
+    agentName: agent.name,
+  });
 }
 
 /** The workspace's agents' addresses (or one agent's), in one query; empty where agents have no email. */
@@ -239,23 +241,9 @@ export interface AgentEmailPage {
 
 export async function emailNoticeOf(db: Executor, agent: Agent): Promise<AgentEmailNotice | null> {
   if (await standingRefusal(db, agent.orgId, agent.id)) return "workspace_paused";
-  // Asked for an integration app's id, which is nobody's: only a plan that answers everyone answers a stranger.
-  const [row] = await db
-    .select({ answers: replyAllowsSql("agents", sql`'app:'`), writers: agentAddresses.writers })
-    .from(agents)
-    .leftJoin(agentAddresses, and(eq(agentAddresses.agentId, agents.id), agentAddresses.isCurrent))
-    .where(and(eq(agents.orgId, agent.orgId), eq(agents.id, agent.id)));
-  if (!row || row.writers === "team") return null;
-  if (!row.answers || (await rightHandRefusesNobody(db, agent))) return "plan";
+  if ((await currentOf(db, agent.orgId, agent.id))?.writers === "team") return null;
+  if (await planRefuses(db, agent, null, false)) return "plan";
   return agent.audienceMode === "everyone" ? null : "audience";
-}
-
-/** Whether the right hand's plan refuses a run no person is behind, as a stranger's email starts one. */
-async function rightHandRefusesNobody(db: Executor, agent: Agent): Promise<boolean> {
-  if (!isRightHand(agent)) return false;
-  const thinks = await thinkingAgent(db, agent, null);
-  if (!isComputerBrain(thinks.brain) || !(thinks.brainAccountId || thinks.machineId)) return false;
-  return (await rightHandPlanRefusal(thinks, null, null)) !== null;
 }
 
 type ThreadRow = {
@@ -351,7 +339,7 @@ async function decidable(db: Database, actorId: string, agent: Agent, asks: Mail
 }
 
 /** An email stored at `storedAt` is new to a person who read its conversation up to `readAt`: null, never. */
-const isNewTo = (actorId: string, orgId: string, storedAt = sql`i.stored_at`, readAt = sql`r.read_at`) =>
+export const isNewTo = (actorId: string, orgId: string, storedAt = sql`i.stored_at`, readAt = sql`r.read_at`) =>
   sql<boolean>`coalesce(${storedAt} > coalesce(${readAt}, (select m.created_at from ${organizationMembers} m
     where m.org_id = ${orgId} and m.user_id = ${actorId})), false)`;
 
@@ -812,6 +800,7 @@ export async function updateAgentEmail(
       target: { type: "agent", id: agentId },
       details: { ...(input.enabled !== undefined ? { enabled: input.enabled } : {}), ...writers },
     });
+    if (input.enabled === false) await enqueue(tx, unansweredJob({ orgId, agentId }));
     return readSettings(tx, agent);
   });
   if (input.enabled !== undefined) await publishAgentsChanged(pubsub, orgId);
@@ -926,6 +915,11 @@ export async function updateWorkspaceEmail(
       const done = await switchEmails(tx, orgId, enabled, which);
       // One with no address yet read as on only while one was coming.
       moved = before.coming === enabled ? done.moved : [...done.moved, ...done.given];
+      if (!enabled)
+        await enqueueBatch(
+          tx,
+          moved.map((agentId) => unansweredJob({ orgId, agentId })),
+        );
     }
     await recordAudit(tx, {
       orgId,

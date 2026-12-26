@@ -19,9 +19,12 @@ import {
 import { messageRoot, runAuthorityById } from "../authority";
 import { eligibleChannelAgents, startOrJoinRun } from "../dispatch";
 import { cutText } from "../format";
+import type { ModelGateway } from "../gateway";
 import { cutBody, formatAddress, mailboxOf, matchesAddressRules, normalizeAddress, oneLine } from "../mail/text";
 import { insertMessageWithRuns } from "../messages";
+import { enqueue } from "../outbox";
 import { routineCreatorOf } from "../requester";
+import { isRightHand } from "../right-hand";
 import { mailRoomKey } from "../routine-brief";
 import { openHiddenRoom } from "../routine-room";
 import { accountInUse, standingRefusal } from "../standing";
@@ -31,10 +34,12 @@ import { isAutomatic } from "./automatic";
 import {
   comesBack,
   emailHealth,
+  LEFT_OUT,
   lockAgentMail,
   outsiderRunLeft,
   recipientsSql,
   tellOfPause,
+  unansweredSoonJob,
   writtenToInbox,
 } from "./limits";
 import { NOT_ADDRESSED } from "./self";
@@ -66,6 +71,7 @@ export type NotAnswered =
   | "archived"
   | "workspace_paused"
   | "audience"
+  | "plan"
   | "sending_paused"
   | "undeliverable"
   | "limit";
@@ -166,6 +172,7 @@ export async function receiveMail(
   db: Database,
   ref: { inboxId: string; emailId: string },
   now = new Date(),
+  gateway?: Pick<ModelGateway, "hasModelCredential">,
 ): Promise<string | null> {
   const found = await mailSettings(db, { inboxId: ref.inboxId });
   const mail = found?.address.enabled ? agentMailFor(found.address.orgId) : null;
@@ -173,29 +180,31 @@ export async function receiveMail(
   const email = await mail.received(ref.emailId, ref.inboxId);
   if (!email) return null;
   if (email.verdict === "pending") throw new AgentMailError("The email is still being checked", true, "pending");
+  const keyThinks = !gateway || (await (await import("./plan")).keyThinksInstead(db, gateway, found.address));
   const filed = await db.transaction(async (tx) => {
     await lockAgentMail(tx, found.address);
-    return fileReceived(tx, found.address, email, now);
+    return fileReceived(tx, found.address, email, now, { keyThinks });
   });
   return filed ? found.address.orgId : null;
 }
 
 /**
  * Files an email that reached `at`, an address of the agent's, under `lockAgentMail`. `letIn`: a person said it is no
- * spam, so it is taken in whatever the provider or its sender's place on the list says. Returns whether it did anything.
+ * spam, so it is taken in whatever the provider or its sender's place on the list says. `keyThinks`: as `planRefuses`
+ * takes it, true where nobody asked. Returns whether it did anything.
  */
 export async function fileReceived(
   tx: Executor,
   at: Pick<AgentAddress, "id" | "orgId" | "agentId">,
   email: ReceivedMail,
   now: Date,
-  letIn = false,
+  how: { letIn?: boolean; keyThinks?: boolean } = {},
 ): Promise<boolean> {
   // Deleting the agent takes the same rows, and finds what is filed under them.
   const addresses = await heldAddresses(tx, { id: at.agentId, orgId: at.orgId });
   const settings = await mailSettings(tx, { id: at.id });
   if (!settings?.address.enabled || new Date(email.at) < settings.address.receivesFrom) return false;
-  return file(tx, settings, addresses, email, now, letIn);
+  return file(tx, settings, addresses, email, now, how);
 }
 
 /** `addresses`: every one the agent has. */
@@ -205,7 +214,7 @@ async function file(
   addresses: AgentAddress[],
   email: ReceivedMail,
   now: Date,
-  letIn: boolean,
+  { letIn = false, keyThinks }: { letIn?: boolean; keyThinks?: boolean },
 ): Promise<boolean> {
   const { orgId, agentId } = reached.address;
   const from = normalizeAddress(email.from.address);
@@ -325,9 +334,23 @@ async function file(
   if (held) return true;
 
   const reason = refusalOf(settings, email, { from, verified, insider: member !== null && inside.has(from) });
-  const result = reason ? { reason } : await answer(tx, settings, thread, item, memberId, now);
-  await tx.update(agentMailItems).set(result).where(eq(agentMailItems.id, item.id));
+  await become(tx, item, reason ? { reason } : await answer(tx, settings, thread, item, memberId, now, { keyThinks }));
   return true;
+}
+
+type Outcome = { reason: NotAnswered } | { runId: string | null; reason: null };
+
+/**
+ * Writes what became of an email that came in. Who decides for the agent is told of one from somebody outside that gets
+ * no answer because of whom the agent answers: whoever wrote it hears nothing either.
+ */
+async function become(tx: Executor, item: AgentMailItem, outcome: Outcome) {
+  const leftOut = (outcome.reason === "audience" || outcome.reason === "plan") && item.verified && !item.internal;
+  await tx
+    .update(agentMailItems)
+    .set({ ...outcome, ...(leftOut ? { flags: [...item.flags, LEFT_OUT] } : {}) })
+    .where(eq(agentMailItems.id, item.id));
+  if (leftOut) await enqueue(tx, unansweredSoonJob(item));
 }
 
 /** `agent_mail_items.stored_at` as an email comes into a folder: not `now()`, which is from before the wait for the lock. */
@@ -415,25 +438,28 @@ async function answer(
   item: AgentMailItem,
   memberId: string | null,
   now: Date,
-  insteadOf?: string[],
-): Promise<{ reason: NotAnswered } | { runId: string | null; reason: null }> {
+  { insteadOf, keyThinks = true }: { insteadOf?: string[]; keyThinks?: boolean } = {},
+): Promise<Outcome> {
   const { orgId, agentId } = address;
   const from = item.fromAddress ?? "";
   if (agent.archivedAt) return { reason: "archived" };
   if (await standingRefusal(tx, orgId, agentId)) return { reason: "workspace_paused" };
+  // Loaded here: `approvals.ts` reads this file, and what this one reads leads there.
+  const [{ getAgent }, { planRefuses }] = await Promise.all([import("../agents"), import("./plan")]);
+  const its = await getAgent(tx, orgId, agentId);
+  // Its run would only fail, and spend a place of the day.
+  const refused = its !== null && (await planRefuses(tx, its, memberId, keyThinks));
+  if (refused && (!memberId || isRightHand(its))) return { reason: "plan" };
   const room = await openHiddenRoom(tx, { orgId, agentId, dmKey: mailRoomKey(agentId, thread.id), name: "mail" });
   if (thread.roomId !== room.id)
     await tx.update(agentMailThreads).set({ roomId: room.id }).where(eq(agentMailThreads.id, thread.id));
   const answers = async (requesterUserId: string | null) =>
     (await eligibleChannelAgents(tx, orgId, room.id, [agentId], { requesterUserId })).length > 0;
   if (!(await answers(memberId))) {
+    // A colleague's plan counts in whom the agent answers (`audienceSql`).
+    if (refused) return { reason: "plan" };
     const asker = await askerOfFirst(tx, address, thread, item);
     if (!asker || !(await answers(asker))) return { reason: "audience" };
-    // On a plan that answers none of them their run would only fail, and spend a place of the day.
-    // Loaded here: `approvals.ts` reads this file, and both of these read that one.
-    const [{ getAgent }, { emailNoticeOf }] = await Promise.all([import("../agents"), import("./views")]);
-    const its = await getAgent(tx, orgId, agentId);
-    if (!its || (await emailNoticeOf(tx, its)) !== "audience") return { reason: "audience" };
   }
   if (!memberId) {
     // All an outsider's run may do by itself is answer.
@@ -550,10 +576,11 @@ export async function answerAgain(tx: Executor, item: AgentMailItem, insteadOf: 
   const sender = { from: item.fromAddress ?? "", verified, insider: internal && item.memberId !== null };
   // The first one counts for nothing in the limits of a day.
   await tx.update(agentMailItems).set({ runId: null }).where(eq(agentMailItems.id, item.id));
+  const memberId = thread.outsider ? null : (said?.memberId ?? null);
   const result = mayWrite(settings, sender)
-    ? await answer(tx, settings, thread, item, thread.outsider ? null : (said?.memberId ?? null), now, insteadOf)
+    ? await answer(tx, settings, thread, item, memberId, now, { insteadOf })
     : { reason: "not_allowed" as const };
-  await tx.update(agentMailItems).set(result).where(eq(agentMailItems.id, item.id));
+  await become(tx, item, result);
 }
 
 /** Whose it is by proof, in an email with a stranger's limits: `mailRootOf` keeps each kind in a conversation apart. */

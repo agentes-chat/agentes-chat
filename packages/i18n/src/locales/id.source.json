@@ -10554,6 +10554,12 @@
   "agentEmail.domainNotice.givenUp": {
     "value": "The records of {{name}} were gone for 30 days, so your agents left it"
   },
+  "agentEmail.unansweredNotice": {
+    "value": {
+      "one": "{{name}} has {{count}} unanswered email conversation from outside",
+      "other": "{{name}} has {{count}} unanswered email conversations from outside"
+    }
+  },
   "agentEmail.state.off": {
     "value": "Off"
   },
@@ -10586,6 +10592,9 @@
   },
   "agentEmail.reason.audience": {
     "value": "{{name}} only talks to some people"
+  },
+  "agentEmail.reason.plan": {
+    "value": "{{name}}'s AI plan only answers some people"
   },
   "agentEmail.reason.limit": {
     "value": "Too many emails from outside that day"

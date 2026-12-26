@@ -107,6 +107,7 @@ const UNANSWERED = {
   archived: "archived",
   workspace_paused: "workspace",
   audience: "audience",
+  plan: "plan",
   limit: "limit",
   sending_paused: "sending",
   undeliverable: "undeliverable",

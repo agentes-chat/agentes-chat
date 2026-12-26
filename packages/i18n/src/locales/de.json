@@ -4338,6 +4338,8 @@
       "broken": "{{name}} funktioniert nicht mehr, deshalb warten die E-Mails deiner Agenten",
       "givenUp": "Die Einträge von {{name}} fehlten 30 Tage, deshalb nutzen deine Agenten sie nicht mehr"
     },
+    "unansweredNotice_one": "{{name}} hat {{count}} unbeantwortete E-Mail-Unterhaltung von außerhalb",
+    "unansweredNotice_other": "{{name}} hat {{count}} unbeantwortete E-Mail-Unterhaltungen von außerhalb",
     "state": {
       "off": "Aus",
       "creating": "Wird eingerichtet",
@@ -4352,6 +4354,7 @@
       "archived": "{{name}} war archiviert",
       "workspace": "Die Arbeit von {{name}} war pausiert",
       "audience": "{{name}} spricht nur mit bestimmten Personen",
+      "plan": "Der KI-Tarif von {{name}} antwortet nur bestimmten Personen",
       "limit": "Zu viele E-Mails von außen an dem Tag",
       "sending": "Das Senden war pausiert",
       "undeliverable": "Antworten an diese Adresse kommen immer zurück",

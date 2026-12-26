@@ -1147,6 +1147,37 @@ test("sending on hold and a domain that broke are in the inbox by name, and open
   expect(router.state.location.pathname).toContain("/settings/email");
 });
 
+test("email an agent left without an answer is one line in the inbox, and opens where it waits", async () => {
+  const left = (count: number, source: object = {}) =>
+    notification({
+      id: "n1",
+      kind: "mail_unanswered",
+      count,
+      actors: [{ type: "agent", id: ADA_ID }],
+      source: { agentId: ADA_ID, ...source },
+      latest: { text: "What the server says of it to an older app" },
+    });
+  const { router } = await open("/notifications", {
+    change: (_, state) => {
+      state.notifications = [left(3)];
+    },
+  });
+  await click(button(/^Ada has 3 unanswered email conversations from outside/));
+  expect(shown()).not.toContain("to an older app");
+  await click(button("Open"));
+  expect(router.state.location.search).toEqual({ tab: "email" });
+  cleanup();
+  const one = await open("/notifications", {
+    change: (_, state) => {
+      state.notifications = [left(1, { mailThreadId: "quote" })];
+    },
+  });
+  await click(button(/^Ada has 1 unanswered email conversation from outside/));
+  await click(button("Open"));
+  expect(one.router.state.location.search).toEqual({ tab: "email", mail: "quote" });
+  expect(shown()).toContain("Quote for 40 desk chairs");
+});
+
 test("a file the agent attached opens from its name for who sees it in the Drive", async () => {
   await open(TAB, {
     change: (mail) => {

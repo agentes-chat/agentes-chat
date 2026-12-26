@@ -4154,6 +4154,7 @@
       "broken": "{{name}} 已停止工作，智能体的邮件正在等待",
       "givenUp": "{{name}} 的记录缺失了 30 天，智能体已不再使用"
     },
+    "unansweredNotice_other": "{{name}} 有 {{count}} 个来自外部的邮件对话未回复",
     "state": {
       "off": "已关闭",
       "creating": "准备中",
@@ -4168,6 +4169,7 @@
       "archived": "{{name}} 当时已归档",
       "workspace": "{{name}} 的工作当时已暂停",
       "audience": "{{name}} 只与部分人对话",
+      "plan": "{{name}} 的 AI 套餐只回复部分人",
       "limit": "当天来自外部的邮件太多",
       "sending": "发送当时已暂停",
       "undeliverable": "发往此地址的回复一直被退回",

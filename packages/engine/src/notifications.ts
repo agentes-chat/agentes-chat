@@ -400,6 +400,13 @@ export const NOTIFICATION_KINDS = [
    * for each; done once the domain works again or is removed.
    */
   "mail_domain",
+  /**
+   * Conversations by email with somebody outside that got no answer because of whom an agent answers (ADR 0333): who
+   * decides for it, one line for each agent, the agent as actor, `count` how many now and `source.mailThreadId` the
+   * only one. It changes and goes away with them (`tellUnanswered`). `latest.text` says it for an app that doesn't know
+   * the kind, and none of it is the sender's. Inbox only.
+   */
+  "mail_unanswered",
 ] as const;
 export type NotificationKind = (typeof NOTIFICATION_KINDS)[number];
 
@@ -465,6 +472,8 @@ export interface NotificationSource {
   codeSessionId?: string;
   /** A call (ADR 0298): `call_incoming`, `call_missed`. */
   callId?: string;
+  /** `mail_unanswered` of one conversation: which, in the email of `agentId`. */
+  mailThreadId?: string;
   /** Channel name, thread title, issue title, topic title, mission or routine name, widget or board title. */
   label?: string;
 }
@@ -566,6 +575,8 @@ export interface NotificationLatest {
   agents?: number;
   /** `usage_limit`: the share of the requests made with the agent in `title`. */
   share?: number;
+  /** `mail_unanswered`: when the newest email it ever counted came in (UTC, microseconds): one no newer isn't news. */
+  upTo?: string;
   /** A reminder of what was left unread (`remindUnread`): how many things still wait on the person, this one included. */
   still?: number;
 }
@@ -636,6 +647,8 @@ const MERGING: ReadonlySet<NotificationKind> = new Set([
   "proposal_waiting",
   // One per plan sign-in, read or not, counting the routines that wait on it.
   "routine_waiting_plan",
+  // One for each agent, read or not, as long as emails wait (`tellUnanswered`).
+  "mail_unanswered",
 ]);
 /**
  * Group key prefix of what the right hand wrote in a DM by itself (`notifyMessage`): reading the conversation

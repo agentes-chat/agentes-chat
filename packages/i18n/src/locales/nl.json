@@ -4336,6 +4336,8 @@
       "broken": "{{name}} werkt niet meer, dus de e-mail van je agents wacht",
       "givenUp": "De records van {{name}} waren 30 dagen weg, dus je agents gebruiken het niet meer"
     },
+    "unansweredNotice_one": "{{name}} heeft {{count}} onbeantwoord e-mailgesprek van buiten",
+    "unansweredNotice_other": "{{name}} heeft {{count}} onbeantwoorde e-mailgesprekken van buiten",
     "state": {
       "off": "Uit",
       "creating": "Wordt ingesteld",
@@ -4350,6 +4352,7 @@
       "archived": "{{name}} was gearchiveerd",
       "workspace": "Het werk van {{name}} was gepauzeerd",
       "audience": "{{name}} praat alleen met bepaalde mensen",
+      "plan": "Het AI-abonnement van {{name}} antwoordt alleen bepaalde mensen",
       "limit": "Te veel e-mail van buiten die dag",
       "sending": "Versturen was gepauzeerd",
       "undeliverable": "Antwoorden aan dit adres komen steeds terug",

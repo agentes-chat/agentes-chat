@@ -1154,6 +1154,26 @@ test("sending stopped for the workspace: the notice says it and opens the worksp
   expect(noticeIcon(stopped)).toBe("mail");
 });
 
+test("email an agent left without an answer: the notice counts it and opens where it waits", async () => {
+  const left = (count: number, source: object) =>
+    notification({
+      id: "n1",
+      kind: "mail_unanswered",
+      count,
+      actors: [{ type: "agent", id: "ada" }],
+      source: { agentId: "ada", ...source },
+      latest: { text: "What the server says of it to an older app" },
+    });
+  const Title = ({ count }: { count: number }) => useNoticeTitle(left(count, {})).title;
+  await show(<Title count={1} />);
+  expect(words()).toContain("has 1 unanswered email conversation from outside");
+  await show(<Title count={3} />);
+  expect(words()).toContain("has 3 unanswered email conversations from outside");
+  expect(subtitleOf(left(3, {}), (w) => w.key)).toBe("");
+  expect(notificationHref(left(3, {}))).toBe("/agent-email/ada");
+  expect(notificationHref(left(1, { mailThreadId: "t1" }))).toBe("/agent-email-thread/ada?thread=t1");
+});
+
 test("a notice of a kind this app doesn't know, with nobody behind it, still says something", async () => {
   const unknown = notification({ id: "n1", kind: "from_a_newer_server" as never, actors: [], source: {}, latest: {} });
   const Title = () => useNoticeTitle(unknown).title;
