@@ -1419,6 +1419,7 @@
       "systemFiles_other": "{{count}} sistem dosyası dışarıda bırakıldı",
       "systemFilesHelp": "Bağımlılıklar, önbellekler ve node_modules ile .git gibi klasörler. Yalnızca ajanlara ait olanı okuruz.",
       "never": "Anahtarlar, şifreler ve sohbet geçmişi asla gelmez.",
+      "private": "Yeni ajanlar, siz her birini kendi sayfasından paylaşana kadar yalnızca size yanıt verir.",
       "go_one": "{{count}} öğeyi içe aktar",
       "go_other": "{{count}} öğeyi içe aktar",
       "nothingNew": "Bunların hepsi zaten burada.",
@@ -4218,6 +4219,7 @@
     "risky": {
       "title": "Yalnızca riskli olanlar",
       "text": "Göndermeden, ödemeden veya kalıcı olarak silmeden önce sorar.",
+      "textAsked": "Göndermeden, ödemeden veya kalıcı olarak silmeden önce sorar. İstediğin gönderiler ve herkese açık bağlantılar yeniden sorulmadan yayınlanır.",
       "when": "Yalnızca riskli olanlar"
     },
     "never": {
@@ -4419,7 +4421,7 @@
         "never": "Sormadan herkese yazar. İşi bir yabancının e-postası başlattıysa, çalışma alanının içinden bir bilgi kullanan yanıttan ve yapacağı diğer her şeyden önce yine size sorar.",
         "always": "Her e-postadan önce size sorar."
       },
-      "strangers": "Yabancılara verilen yanıtlarda {{name}} yönergelerinde ve {{org}} açıklamasında yazanlar kullanılabilir.",
+      "strangers": "Yabancılara verilen yanıtlarda {{name}} yönergeleri ve {{org}} açıklaması kullanılabilir. {{name}} okuyabildiği wiki'ye, görevlere, paylaşılan dosyalara, ekip hafızasına ve herkese açık kanallara da bakabilir. O zaman yanıt gönderilmeden önce bir kişi onu onaylar.",
       "done": "Bitti"
     },
     "addressStays": "{{name}} e-posta adresi {{address}} olarak kalır.",
@@ -4816,6 +4818,7 @@
     "routine": {
       "created": "<b>{{name}}</b> rutinini oluşturdum · {{schedule}}",
       "created_bare": "<b>{{name}}</b> rutinini oluşturdum",
+      "created_scheduled": "{{when}} için planlandı: <b>{{name}}</b>",
       "ownActions": "Sormadan kendisi yapar: {{actions}}",
       "updated": "<b>{{name}}</b> rutininde {{fields}} değiştirdim",
       "updated_paused": "<b>{{name}}</b> rutinini duraklattım",
@@ -6316,6 +6319,7 @@
       "trashNamed": "{{target}} öğesini çöp kutusuna taşı",
       "trashFolderNamed": "{{target}} klasörünü çöp kutusuna taşı",
       "restoreNamed": "{{target}} öğesini çöp kutusundan geri yükle",
+      "postInstagram": "Instagram'da paylaş",
       "vault_make_password": "Parola oluştur",
       "answer_with_plan": "{{owner}} adlı kişinin planıyla {{person}} adlı kişiye yanıt ver",
       "answer_with_plan_routine": "“{{routine}}” rutinini {{person}} için {{owner}} adlı kişinin planıyla çalıştır",
@@ -8893,7 +8897,7 @@
       "find": "Kişi ve ajan ara"
     },
     "agentsOnlyYou": "Ajanlarınız yalnızca size yanıt veriyor.",
-    "agentsOnlyYouHint": "Bir planla, her birinin sayfasından diğer kişilere de yanıt vermesine izin verebilirsiniz.",
+    "agentsOnlyYouHint": "Her birinin sayfasından diğer kişilere de yanıt vermesine izin verebilirsiniz.",
     "filters": "Kişileri filtrele",
     "rolesOf": "Roller: {{name}}",
     "moreOf": "{{name}} için daha fazlası",
@@ -16209,6 +16213,11 @@
       "context7": {
         "1": "Güncel kütüphane belgelerine bakma"
       },
+      "executor": {
+        "1": "Oradaki uygulamalarınızın araçlarını bulun ve okuyun",
+        "2": "Bu araçları çağırın ve onlarla kod çalıştırın",
+        "ask": "Varsayılan olarak araç ve kod çalıştırmak onayınızı ister"
+      },
       "digitalocean": {
         "1": "Droplet'leri, uygulamaları ve veritabanlarını görme ve değiştirme",
         "ask": "Her işlem onayınızı ister"
@@ -16439,6 +16448,7 @@
       "firecrawl": "Web kazıma, tarama ve arama.",
       "apify": "Kazıyıcılar ve otomasyonlar (Actors) ile verileri.",
       "context7": "Kütüphanelerin güncel belgeleri ve kod örnekleri.",
+      "executor": "MCP sunucularınız ve API'leriniz, tek bağlantıyla.",
       "digitalocean": "Droplet'ler, uygulamalar, veritabanları ve daha fazlası.",
       "render": "Servisler, dağıtımlar, loglar ve metrikler.",
       "otter": "Toplantı dökümleri ve özetleri.",
@@ -17696,6 +17706,10 @@
       "notCreated": "Rutin oluşturulamadı. Rutinler'den oluşturabilirsiniz.",
       "mailboxOnly": "Yalnızca {{address}} posta kutusu."
     },
+    "ownAddress": {
+      "label": "Kendi adresiniz",
+      "help": "Yalnızca kendi sunucunuzdaki {{name}} veya kuruluşunuzun oradaki adresi için. Boş bırakılırsa doğrudan {{name}} üzerinde oturum açılır."
+    },
     "git": {
       "token": "Erişim belirteci",
       "address": "Adres",
@@ -18442,6 +18456,7 @@
       "generalStays": "Herkes #general kanalında kalır.",
       "dmFixed": "Doğrudan bir konuşma kanal gibi değiştirilemez.",
       "messageFixed": "Bu mesaj değiştirilemez.",
+      "messageWaiting": "Bu mesajda hâlâ sonuçlanmamış bir şey var. Sonuçlanınca silin.",
       "rolesPrivate": "Yalnızca özel bir kanal rollerle sınırlandırılabilir. Önce kanalı özel yap.",
       "rolesUnknown": "Bu rollerden biri artık workspace'te değil.",
       "rolesMax": "Bir kanal en fazla {{max}} rolle sınırlandırılabilir.",
@@ -20891,6 +20906,12 @@
         "openLatest": "En yeni mesaj",
         "textSize": "Metin boyutu",
         "textSizeHelp": "Mesajların, tüm sohbetlerde ve tüm cihazlarınızda",
+        "width": "Sohbet genişliği",
+        "widthHelp": "Geniş ekranlarda mesajları ve mesaj alanını ortalar, web’de ve masaüstü uygulamasında",
+        "width_full": "Tam genişlik",
+        "width_narrow": "Dar",
+        "width_medium": "Orta",
+        "width_wide": "Geniş",
         "fullMessages": "Mesajların tamamını göster",
         "fullMessagesHelp": "Uzun mesajları “Devamını gör” olmadan gösterir, tüm sohbetlerde ve tüm cihazlarınızda",
         "dockRequests": "İstekler mesaj alanının üstünde",
@@ -22799,7 +22820,7 @@
     },
     "request_public_link": {
       "label": "Herkese açık bağlantı iste",
-      "description": "Drive’daki tek bir dosya için herkese açık bağlantı oluşturmayı onaylamanızı ister."
+      "description": "Drive’daki tek bir dosya için herkese açık bağlantı oluşturur."
     },
     "list_issues": {
       "label": "Görevleri gör",

@@ -1419,6 +1419,7 @@
       "systemFiles_other": "{{count}} systeembestanden weggelaten",
       "systemFilesHelp": "Afhankelijkheden, caches en mappen zoals node_modules en .git. We lezen alleen wat van de agents is.",
       "never": "Sleutels, wachtwoorden en chatgeschiedenis komen nooit mee.",
+      "private": "Nieuwe agents antwoorden alleen jou, tot je ze elk op hun pagina deelt.",
       "go_one": "{{count}} item importeren",
       "go_other": "{{count}} items importeren",
       "nothingNew": "Dit staat hier allemaal al.",
@@ -4240,6 +4241,7 @@
     "risky": {
       "title": "Alleen wat riskant is",
       "text": "Vraagt voor verzenden, betalen of definitief verwijderen.",
+      "textAsked": "Vraagt voor verzenden, betalen of definitief verwijderen. Posts en openbare links waar je om vroeg gaan eruit zonder het opnieuw te vragen.",
       "when": "Alleen wat riskant is"
     },
     "never": {
@@ -4441,7 +4443,7 @@
         "never": "Mailt iedereen zonder te vragen. Als de e-mail van een onbekende het werk start, vraagt het jou toch eerst bij een antwoord dat iets interns uit de werkruimte gebruikt, en bij al het andere.",
         "always": "Vraagt het jou voor elke e-mail."
       },
-      "strangers": "Antwoorden aan onbekenden kunnen gebruiken wat in de instructies van {{name}} en de beschrijving van {{org}} staat.",
+      "strangers": "Antwoorden aan onbekenden kunnen de instructies van {{name}} en de beschrijving van {{org}} gebruiken. {{name}} kan ook dingen opzoeken in de wiki, taken, gedeelde bestanden, het teamgeheugen en de openbare kanalen die toegankelijk zijn. Dan keurt een persoon het antwoord goed voordat het weggaat.",
       "done": "Klaar"
     },
     "addressStays": "Het e-mailadres van {{name}} blijft {{address}}.",
@@ -4839,6 +4841,7 @@
     "routine": {
       "created": "Routine <b>{{name}}</b> aangemaakt · {{schedule}}",
       "created_bare": "Routine <b>{{name}}</b> aangemaakt",
+      "created_scheduled": "Gepland voor {{when}}: <b>{{name}}</b>",
       "ownActions": "Doet zelf, zonder te vragen: {{actions}}",
       "updated": "{{fields}} van routine <b>{{name}}</b> gewijzigd",
       "updated_paused": "Routine <b>{{name}}</b> gepauzeerd",
@@ -6341,6 +6344,7 @@
       "trashNamed": "{{target}} naar de prullenbak verplaatsen",
       "trashFolderNamed": "De map {{target}} naar de prullenbak verplaatsen",
       "restoreNamed": "{{target}} uit de prullenbak terugzetten",
+      "postInstagram": "Op Instagram posten",
       "vault_make_password": "Een wachtwoord maken",
       "answer_with_plan": "{{person}} antwoorden met het abonnement van {{owner}}",
       "answer_with_plan_routine": "Routine “{{routine}}” voor {{person}} uitvoeren met het abonnement van {{owner}}",
@@ -8978,7 +8982,7 @@
       "find": "Mensen en agents zoeken"
     },
     "agentsOnlyYou": "Je agents antwoorden alleen jou.",
-    "agentsOnlyYouHint": "Met een abonnement kun je op de pagina van elke agent instellen dat hij ook anderen antwoordt.",
+    "agentsOnlyYouHint": "Op de pagina van elke agent kun je instellen dat hij ook anderen antwoordt.",
     "filters": "Mensen filteren",
     "rolesOf": "Rollen van {{name}}",
     "moreOf": "Meer voor {{name}}",
@@ -16347,6 +16351,11 @@
       "context7": {
         "1": "Actuele documentatie van bibliotheken opzoeken"
       },
+      "executor": {
+        "1": "De tools van je apps daar vinden en lezen",
+        "2": "Die tools aanroepen en er code mee uitvoeren",
+        "ask": "Standaard vraagt het uitvoeren van tools en code om jouw goedkeuring"
+      },
       "digitalocean": {
         "1": "Droplets, apps en databases bekijken en wijzigen",
         "ask": "Elke actie vraagt om jouw goedkeuring"
@@ -16577,6 +16586,7 @@
       "firecrawl": "Websites scrapen, crawlen en doorzoeken.",
       "apify": "Scrapers en automatiseringen (Actors), en hun data.",
       "context7": "Actuele documentatie en codevoorbeelden van bibliotheken.",
+      "executor": "Je MCP-servers en API's, via één verbinding.",
       "digitalocean": "Droplets, apps, databases en meer.",
       "render": "Services, deploys, logs en metrics.",
       "otter": "Transcripties en samenvattingen van vergaderingen.",
@@ -17834,6 +17844,10 @@
       "notCreated": "De routine kon niet worden gemaakt. Je kunt hem maken bij Routines.",
       "mailboxOnly": "Alleen de mailbox {{address}}."
     },
+    "ownAddress": {
+      "label": "Je eigen adres",
+      "help": "Alleen voor {{name}} op je eigen server, of het adres van je organisatie daar. Leeg log je in bij {{name}} zelf."
+    },
     "git": {
       "token": "Toegangstoken",
       "address": "Adres",
@@ -18580,6 +18594,7 @@
       "generalStays": "Iedereen blijft in #general.",
       "dmFixed": "Een direct gesprek verander je niet zoals een kanaal.",
       "messageFixed": "Dit bericht kan niet worden gewijzigd.",
+      "messageWaiting": "Er staat nog iets open in dit bericht. Verwijder het zodra dat is afgehandeld.",
       "rolesPrivate": "Alleen een privékanaal kan tot rollen worden beperkt. Maak het eerst privé.",
       "rolesUnknown": "Een van die rollen staat niet meer in de workspace.",
       "rolesMax": "Een kanaal kan tot hoogstens {{max}} rollen worden beperkt.",
@@ -21029,6 +21044,12 @@
         "openLatest": "Nieuwste bericht",
         "textSize": "Tekstgrootte",
         "textSizeHelp": "Van berichten, in alle gesprekken en op al je apparaten",
+        "width": "Breedte van het gesprek",
+        "widthHelp": "Centreert op brede schermen de berichten en het berichtveld, op het web en in de desktopapp",
+        "width_full": "Volledige breedte",
+        "width_narrow": "Smal",
+        "width_medium": "Gemiddeld",
+        "width_wide": "Breed",
         "fullMessages": "Berichten volledig tonen",
         "fullMessagesHelp": "Lange berichten zonder “Meer tonen”, in alle gesprekken en op al je apparaten",
         "dockRequests": "Verzoeken boven het berichtveld",
@@ -22952,7 +22973,7 @@
     },
     "request_public_link": {
       "label": "Openbare link aanvragen",
-      "description": "Vraagt je een openbare link naar één Drive-bestand te bevestigen."
+      "description": "Maakt een openbare link naar één Drive-bestand."
     },
     "list_issues": {
       "label": "Taken bekijken",

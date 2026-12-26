@@ -1366,6 +1366,7 @@
       "systemFiles_other": "시스템 파일 {{count}}개를 제외했어요",
       "systemFilesHelp": "의존성, 캐시, node_modules와 .git 같은 폴더예요. 에이전트의 것만 읽어요.",
       "never": "키, 비밀번호, 채팅 기록은 절대 가져오지 않아요.",
+      "private": "새 에이전트는 각 페이지에서 공유하기 전까지 나에게만 답해요.",
       "go_other": "항목 {{count}}개 가져오기",
       "nothingNew": "모두 이미 여기 있어요.",
       "nothingToBring": "가져올 수 있는 게 없어요. 항목마다 이유가 나와 있어요.",
@@ -4058,6 +4059,7 @@
     "risky": {
       "title": "위험한 것만",
       "text": "전송, 결제, 영구 삭제 전에 묻습니다.",
+      "textAsked": "전송, 결제, 영구 삭제 전에 묻습니다. 요청한 게시물과 공개 링크는 다시 묻지 않고 공개합니다.",
       "when": "위험한 것만"
     },
     "never": {
@@ -4255,7 +4257,7 @@
         "never": "묻지 않고 누구에게나 써요. 모르는 사람의 이메일로 작업이 시작되면 워크스페이스 내부 내용을 쓴 답장을 보내기 전과 그 밖의 일을 하기 전에는 그래도 물어봐요.",
         "always": "이메일을 보낼 때마다 먼저 물어봐요."
       },
-      "strangers": "모르는 사람에게 보내는 답장에는 {{name}}의 지침과 {{org}} 설명에 있는 내용이 쓰일 수 있어요.",
+      "strangers": "모르는 사람에게 보내는 답장에는 {{name}}의 지침과 {{org}} 설명을 쓸 수 있어요. {{name}}은(는) 읽을 수 있는 Wiki, 작업, 공유 파일, 팀 메모리, 공개 채널도 찾아볼 수 있어요. 그럴 때는 답장이 나가기 전에 사람이 승인해요.",
       "done": "완료"
     },
     "addressStays": "{{name}}의 이메일 주소는 그대로 {{address}}예요.",
@@ -4643,6 +4645,7 @@
     "routine": {
       "created": "루틴 <b>{{name}}</b>을(를) 만들었어요 · {{schedule}}",
       "created_bare": "루틴 <b>{{name}}</b>을(를) 만들었어요",
+      "created_scheduled": "{{when}}에 예약됨: <b>{{name}}</b>",
       "ownActions": "묻지 않고 직접 수행: {{actions}}",
       "updated": "루틴 <b>{{name}}</b>의 {{fields}}을(를) 변경했어요",
       "updated_paused": "루틴 <b>{{name}}</b>을(를) 일시 중지했어요",
@@ -6097,6 +6100,7 @@
       "trashNamed": "{{target}} 휴지통으로 이동",
       "trashFolderNamed": "{{target}} 폴더를 휴지통으로 이동",
       "restoreNamed": "휴지통에서 {{target}} 복원",
+      "postInstagram": "Instagram에 게시",
       "vault_make_password": "비밀번호 만들기",
       "answer_with_plan": "{{owner}}님의 플랜으로 {{person}}님에게 답하기",
       "answer_with_plan_routine": "{{owner}}님의 플랜으로 {{person}}님의 루틴 “{{routine}}” 실행하기",
@@ -8601,7 +8605,7 @@
       "find": "사람과 에이전트 찾기"
     },
     "agentsOnlyYou": "에이전트는 나에게만 답해요.",
-    "agentsOnlyYouHint": "요금제를 사용하면 각 에이전트 페이지에서 다른 사람에게도 답하도록 설정할 수 있어요.",
+    "agentsOnlyYouHint": "각 에이전트 페이지에서 다른 사람에게도 답하도록 설정할 수 있어요.",
     "filters": "사람 필터",
     "rolesOf": "{{name}}의 역할",
     "moreOf": "{{name}} 더 보기",
@@ -15634,6 +15638,11 @@
       "context7": {
         "1": "라이브러리 최신 문서 조회"
       },
+      "executor": {
+        "1": "그곳에 있는 앱의 도구를 찾고 읽기",
+        "2": "그 도구를 호출하고 코드를 실행하기",
+        "ask": "기본적으로 도구와 코드 실행은 승인을 요청해요"
+      },
       "digitalocean": {
         "1": "Droplet, 앱, 데이터베이스 보기 및 변경",
         "ask": "작업할 때마다 승인을 요청해요"
@@ -15860,6 +15869,7 @@
       "firecrawl": "웹 스크래핑, 크롤링, 검색.",
       "apify": "스크래퍼와 자동화(Actors), 그리고 그 데이터.",
       "context7": "라이브러리의 최신 문서와 코드 예제.",
+      "executor": "MCP 서버와 API를 하나의 연결로.",
       "digitalocean": "Droplet, 앱, 데이터베이스 등.",
       "render": "서비스, 배포, 로그, 지표.",
       "otter": "회의 녹취록과 요약.",
@@ -17095,6 +17105,10 @@
       "notCreated": "루틴을 만들지 못했어요. 루틴에서 만들 수 있어요.",
       "mailboxOnly": "{{address}} 메일함만."
     },
+    "ownAddress": {
+      "label": "직접 쓰는 주소",
+      "help": "직접 운영하는 서버의 {{name}}이나 조직의 주소일 때만 입력하세요. 비워 두면 {{name}} 자체에서 로그인합니다."
+    },
     "git": {
       "token": "액세스 토큰",
       "address": "주소",
@@ -17824,6 +17838,7 @@
       "generalStays": "모두가 #general에 남아요.",
       "dmFixed": "다이렉트 대화는 채널처럼 바꿀 수 없어요.",
       "messageFixed": "이 메시지는 바꿀 수 없어요.",
+      "messageWaiting": "이 메시지에 아직 끝나지 않은 일이 있어요. 마무리된 뒤에 삭제하세요.",
       "rolesPrivate": "비공개 채널만 역할로 제한할 수 있어요. 먼저 비공개로 바꿔 주세요.",
       "rolesUnknown": "그 역할 중 하나가 더 이상 워크스페이스에 없어요.",
       "rolesMax": "채널은 최대 {{max}}개 역할로 제한할 수 있어요.",
@@ -20241,6 +20256,12 @@
         "openLatest": "가장 최근 메시지",
         "textSize": "글자 크기",
         "textSizeHelp": "메시지 글자예요. 모든 대화와 내 모든 기기에 적용돼요",
+        "width": "대화 너비",
+        "widthHelp": "넓은 화면에서 메시지와 입력창을 가운데에 모아요. 웹과 데스크톱 앱에 적용돼요",
+        "width_full": "전체 너비",
+        "width_narrow": "좁게",
+        "width_medium": "보통",
+        "width_wide": "넓게",
         "fullMessages": "메시지 전체 보기",
         "fullMessagesHelp": "긴 메시지를 “더 보기” 없이 보여줘요. 모든 대화와 내 모든 기기에 적용돼요",
         "dockRequests": "메시지 입력란 위에 요청 표시",
@@ -22120,7 +22141,7 @@
     },
     "request_public_link": {
       "label": "공개 링크 요청",
-      "description": "Drive 파일 하나의 공개 링크를 만들기 전에 확인을 요청합니다."
+      "description": "Drive 파일 하나의 공개 링크를 만듭니다."
     },
     "list_issues": {
       "label": "작업 보기",

@@ -3449,6 +3449,9 @@
   "onboarding.import.never": {
     "value": "Keys, passwords and chat history never come along."
   },
+  "onboarding.import.private": {
+    "value": "New agents answer only you until you share each one on its page."
+  },
   "onboarding.import.go": {
     "value": {
       "one": "Import {{count}} item",
@@ -10335,6 +10338,9 @@
   "approvalsLevel.risky.text": {
     "value": "Asks before sending, paying or deleting for good."
   },
+  "approvalsLevel.risky.textAsked": {
+    "value": "Asks before sending, paying or deleting for good. Posts and public links you asked for go out without asking again."
+  },
   "approvalsLevel.risky.when": {
     "value": "Only what is risky"
   },
@@ -10825,7 +10831,7 @@
     "value": "Asks you before every email."
   },
   "agentEmail.dialog.strangers": {
-    "value": "Answers to strangers can use what is in {{name}}'s instructions and {{org}}'s description."
+    "value": "Answers to strangers can use {{name}}'s instructions and {{org}}'s description. {{name}} can also look things up in the wiki, tasks, shared files, team memory and public channels it can read. Then a person approves the answer before it leaves."
   },
   "agentEmail.dialog.done": {
     "value": "Done"
@@ -11792,6 +11798,9 @@
   },
   "agentActions.routine.created_bare": {
     "value": "Created the routine <b>{{name}}</b>"
+  },
+  "agentActions.routine.created_scheduled": {
+    "value": "Scheduled for {{when}}: <b>{{name}}</b>"
   },
   "agentActions.routine.ownActions": {
     "value": "Does on its own, without asking: {{actions}}"
@@ -15559,6 +15568,9 @@
   },
   "approval.titles.restoreNamed": {
     "value": "Restore {{target}} from the trash"
+  },
+  "approval.titles.postInstagram": {
+    "value": "Post to Instagram"
   },
   "approval.titles.vault_make_password": {
     "value": "Make a password"
@@ -21850,7 +21862,7 @@
     "value": "Your agents answer only you."
   },
   "members.agentsOnlyYouHint": {
-    "value": "On a plan, you can let each one answer other people on its page."
+    "value": "You can let each one answer other people on its page."
   },
   "members.filters": {
     "value": "Filter people"
@@ -39258,6 +39270,15 @@
   "connectors.can.context7.1": {
     "value": "Look up current library docs"
   },
+  "connectors.can.executor.1": {
+    "value": "Find and read the tools of your apps there"
+  },
+  "connectors.can.executor.2": {
+    "value": "Call those tools and run code with them"
+  },
+  "connectors.can.executor.ask": {
+    "value": "By default, running tools and code asks for your approval"
+  },
   "connectors.can.digitalocean.1": {
     "value": "See and change Droplets, apps and databases"
   },
@@ -39803,6 +39824,9 @@
   },
   "connectors.descriptions.context7": {
     "value": "Current documentation and code examples of libraries."
+  },
+  "connectors.descriptions.executor": {
+    "value": "Your MCP servers and APIs, through one connection."
   },
   "connectors.descriptions.digitalocean": {
     "value": "Droplets, apps, databases and more."
@@ -43368,6 +43392,12 @@
   "connectFlow.routine.mailboxOnly": {
     "value": "Only the mailbox {{address}}."
   },
+  "connectFlow.ownAddress.label": {
+    "value": "Your own address"
+  },
+  "connectFlow.ownAddress.help": {
+    "value": "Only for {{name}} you host yourself, or your organization's address there. Left blank, it signs in at {{name}} itself."
+  },
   "connectFlow.git.token": {
     "value": "Access token"
   },
@@ -45092,6 +45122,9 @@
   },
   "errors.said.messageFixed": {
     "value": "This message can't be changed."
+  },
+  "errors.said.messageWaiting": {
+    "value": "Something on this message is still open. Delete it once that's settled."
   },
   "errors.said.rolesPrivate": {
     "value": "Only a private channel can be limited to roles. Make it private first."
@@ -51218,6 +51251,24 @@
   "settings.account.chat.textSizeHelp": {
     "value": "Of messages, in every conversation and on all your devices"
   },
+  "settings.account.chat.width": {
+    "value": "Conversation width"
+  },
+  "settings.account.chat.widthHelp": {
+    "value": "On wide screens, centers messages and the message box, on the web and in the desktop app"
+  },
+  "settings.account.chat.width_full": {
+    "value": "Full width"
+  },
+  "settings.account.chat.width_narrow": {
+    "value": "Narrow"
+  },
+  "settings.account.chat.width_medium": {
+    "value": "Medium"
+  },
+  "settings.account.chat.width_wide": {
+    "value": "Wide"
+  },
   "settings.account.chat.fullMessages": {
     "value": "Show full messages"
   },
@@ -55937,7 +55988,7 @@
     "value": "Request a public link"
   },
   "builtinTools.request_public_link.description": {
-    "value": "Asks you to confirm a public link to a single Drive file."
+    "value": "Makes a public link to a single Drive file."
   },
   "builtinTools.list_issues.label": {
     "value": "View tasks"

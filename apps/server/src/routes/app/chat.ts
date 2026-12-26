@@ -825,6 +825,10 @@ export function chatRoutes(deps: AppDeps) {
               .max(64)
               .optional()
               .openapi({ description: "Your id for the optimistic copy; echoed back on the message and its event." }),
+            untyped: z.boolean().optional().openapi({
+              description:
+                "The person sent `body` with a button: an app or an agent worded it (a ready answer, a request the button makes), even in part. Stored as `meta.untyped`. The agents answer it as any message, and it never counts as the person's own words where only those can let something go out without asking (ADR 0338).",
+            }),
           }),
         ),
       },
@@ -841,7 +845,7 @@ export function chatRoutes(deps: AppDeps) {
       const limit = await adapters.rateLimiter.consume(`post:${user.id}`, { limit: 30, windowMs: 10_000 });
       if (!limit.allowed) return apiError(c, 429, "rate_limited", "Slow down");
       const started = performance.now();
-      const { codingRefs, ...input } = c.req.valid("json");
+      const { codingRefs, untyped, ...input } = c.req.valid("json");
       let message: MessageView;
       try {
         const shown = codingRefs?.length
@@ -859,7 +863,11 @@ export function chatRoutes(deps: AppDeps) {
           user.id,
           orgId,
           channelId,
-          { ...input, origin: "app", ...(Object.keys(shown).length > 0 && { meta: { codingRefs: shown } }) },
+          {
+            ...input,
+            origin: "app",
+            meta: { ...(Object.keys(shown).length > 0 && { codingRefs: shown }), ...(untyped && { untyped }) },
+          },
         );
       } catch (error) {
         // A GIF or sticker that can't go (ADR 0091): the request was fine, what it names can't be sent.
@@ -920,8 +928,8 @@ export function chatRoutes(deps: AppDeps) {
       path: "/organizations/{orgId}/messages/{messageId}",
       tags,
       security,
-      summary: "Delete a message you wrote",
-      description: `Its words, its pin and the files uploaded for it alone go from everywhere at once, and replies and quotes say it is gone. With replies under it, it keeps its place with no words (\`deleted\`). Members see \`message.deleted\`. For ${DELETED_MESSAGE_DAYS} days \`POST …/restore\` brings it back; then its words are erased. Deleted already: 204. 409 \`message.not_deletable\`: a line that stands for a thread, a task, a file, a mission or a code session.`,
+      summary: "Delete a message",
+      description: `One you wrote or, in a channel, anyone's for whoever has \`administrator\`. Its words, its pin and the files made for it alone go from everywhere at once, and replies and quotes say it is gone. With replies under it, it keeps its place with no words (\`deleted\`). Members see \`message.deleted\`. For ${DELETED_MESSAGE_DAYS} days \`POST …/restore\` brings it back; then its words are erased. Deleted already: 204. 409 \`message.not_deletable\`: a line that stands for a thread, a task, a file, a mission or a code session. 409 \`message.waiting\`: an agent's or an app's with something on it not settled yet (an approval, a question, work under way).`,
       request: { params: MessageParams },
       responses: { 204: noContent[204], 429: errorResponse("Too many changes"), ...errors },
     }),

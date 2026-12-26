@@ -207,6 +207,14 @@ const plainText = (s: unknown, max: number) =>
 export const cleanProgressNote = (s: unknown, max: number = WORK_LIMITS.noteMax) =>
   typeof s === "string" && s.trim() ? cutText(maskCredentials(s).trim(), max) : null;
 
+/** What a tool adds when `cleanProgressNote` cut the note: unsaid, its end is gone without the agent knowing. */
+export const progressNoteCut = (s: unknown, max: number = WORK_LIMITS.noteMax) => {
+  const length = typeof s === "string" ? s.trim().length : 0;
+  return length > max
+    ? ` Your progress_note was cut: only its first ${max} of ${length} characters are kept. Save a shorter one.`
+    : "";
+};
+
 /** A progress note as a run reads it again: its own words from earlier, data like any other saved text. */
 export const progressNoteText = (note: string) =>
   `Your progress note on this work (you wrote it earlier; keep it current with progress_note):\n${note}`;
@@ -674,6 +682,22 @@ export async function workViews(db: Executor, orgId: string, ids: string[]): Pro
 
 export async function workView(db: Executor, orgId: string, id: string) {
   return (await workViews(db, orgId, [id])).get(id) ?? null;
+}
+
+/** A work's line quotes its latest update: the message that posted it was deleted (`text` null) or came back. */
+export async function rewriteWorkUpdate(
+  deps: { db: Executor; pubsub?: PubSub },
+  update: Pick<Message, "orgId" | "meta">,
+  text: string | null,
+) {
+  const { id, seq } = (update.meta.workUpdate ?? {}) as { id?: unknown; seq?: unknown };
+  if (typeof id !== "string" || typeof seq !== "number") return;
+  const [work] = await deps.db
+    .update(agentWorks)
+    .set({ lastUpdateText: text })
+    .where(and(eq(agentWorks.orgId, update.orgId), eq(agentWorks.id, id), eq(agentWorks.updateSeq, seq)))
+    .returning({ id: agentWorks.id });
+  if (work) await announceWork(deps.pubsub, deps.db, update.orgId, id);
 }
 
 /** Tells the conversation a work changed (its line redraws) and the workspace that its agent's status moved. */

@@ -1471,6 +1471,7 @@
       "systemFiles_other": "{{count}} archivos de sistema quedaron fuera",
       "systemFilesHelp": "Dependencias, cachés y carpetas como node_modules y .git. Solo leemos lo que es de los agentes.",
       "never": "Las claves, las contraseñas y el historial de chat nunca se traen.",
+      "private": "Los agentes nuevos solo te responden a ti hasta que compartas cada uno desde su página.",
       "go_one": "Importar {{count}} elemento",
       "go_many": "Importar {{count}} elementos",
       "go_other": "Importar {{count}} elementos",
@@ -4386,6 +4387,7 @@
     "risky": {
       "title": "Solo lo arriesgado",
       "text": "Pregunta antes de enviar, pagar o borrar para siempre.",
+      "textAsked": "Pregunta antes de enviar, pagar o borrar para siempre. Las publicaciones y los enlaces públicos que pediste salen sin volver a preguntar.",
       "when": "Solo lo arriesgado"
     },
     "never": {
@@ -4591,7 +4593,7 @@
         "never": "Escribe a cualquiera sin preguntar. Si el correo de un desconocido inicia el trabajo, igual te pregunta antes de una respuesta que use algo de dentro del espacio de trabajo, y antes de cualquier otra cosa que haga.",
         "always": "Te pregunta antes de cada correo."
       },
-      "strangers": "Las respuestas a desconocidos pueden usar lo que hay en las instrucciones de {{name}} y en la descripción de {{org}}.",
+      "strangers": "Las respuestas a desconocidos pueden usar las instrucciones de {{name}} y la descripción de {{org}}. {{name}} también puede consultar la wiki, las tareas, los archivos compartidos, la memoria del equipo y los canales públicos que puede leer. En ese caso, una persona aprueba la respuesta antes de que salga.",
       "done": "Listo"
     },
     "addressStays": "La dirección de correo de {{name}} sigue siendo {{address}}.",
@@ -5001,6 +5003,7 @@
     "routine": {
       "created": "Creé la rutina <b>{{name}}</b> · {{schedule}}",
       "created_bare": "Creé la rutina <b>{{name}}</b>",
+      "created_scheduled": "Programado para {{when}}: <b>{{name}}</b>",
       "ownActions": "Hace por su cuenta, sin preguntar: {{actions}}",
       "updated": "Cambié {{fields}} de la rutina <b>{{name}}</b>",
       "updated_paused": "Pausé la rutina <b>{{name}}</b>",
@@ -6529,6 +6532,7 @@
       "trashNamed": "Mover {{target}} a la papelera",
       "trashFolderNamed": "Mover la carpeta {{target}} a la papelera",
       "restoreNamed": "Restaurar {{target}} de la papelera",
+      "postInstagram": "Publicar en Instagram",
       "vault_make_password": "Crear una contraseña",
       "answer_with_plan": "Responder a {{person}} con el plan de {{owner}}",
       "answer_with_plan_routine": "Ejecutar la rutina «{{routine}}» para {{person}} con el plan de {{owner}}",
@@ -9198,7 +9202,7 @@
       "find": "Buscar personas y agentes"
     },
     "agentsOnlyYou": "Tus agentes solo te responden a ti.",
-    "agentsOnlyYouHint": "Con un plan, puedes dejar que cada uno responda a otras personas desde su página.",
+    "agentsOnlyYouHint": "Puedes dejar que cada uno responda a otras personas desde su página.",
     "filters": "Filtrar personas",
     "rolesOf": "Roles de {{name}}",
     "moreOf": "Más de {{name}}",
@@ -16794,6 +16798,11 @@
       "context7": {
         "1": "Consultar la documentación actual de bibliotecas"
       },
+      "executor": {
+        "1": "Encontrar y leer las herramientas de tus apps allí",
+        "2": "Llamar a esas herramientas y ejecutar código con ellas",
+        "ask": "Por defecto, ejecutar herramientas y código pide tu aprobación"
+      },
       "digitalocean": {
         "1": "Ver y cambiar Droplets, apps y bases de datos",
         "ask": "Cada acción pide tu aprobación"
@@ -17028,6 +17037,7 @@
       "firecrawl": "Extracción, rastreo y búsqueda de sitios web.",
       "apify": "Scrapers y automatizaciones (Actors), y sus datos.",
       "context7": "Documentación actual y ejemplos de código de bibliotecas.",
+      "executor": "Tus servidores MCP y APIs, en una sola conexión.",
       "digitalocean": "Droplets, apps, bases de datos y más.",
       "render": "Servicios, despliegues, logs y métricas.",
       "otter": "Transcripciones y resúmenes de reuniones.",
@@ -18305,6 +18315,10 @@
       "notCreated": "No se pudo crear la rutina. Puedes crearla en Rutinas.",
       "mailboxOnly": "Solo el buzón {{address}}."
     },
+    "ownAddress": {
+      "label": "Tu propia dirección",
+      "help": "Solo para {{name}} en tu propio servidor, o la dirección de tu organización allí. En blanco, inicias sesión en el propio {{name}}."
+    },
     "git": {
       "token": "Token de acceso",
       "address": "Dirección",
@@ -19068,6 +19082,7 @@
       "generalStays": "Todos se quedan en #general.",
       "dmFixed": "Una conversación directa no se puede cambiar como un canal.",
       "messageFixed": "Este mensaje no se puede cambiar.",
+      "messageWaiting": "Algo en este mensaje sigue pendiente. Elimínalo cuando esté resuelto.",
       "rolesPrivate": "Solo un canal privado se puede limitar a roles. Hazlo privado primero.",
       "rolesUnknown": "Uno de esos roles ya no está en el workspace.",
       "rolesMax": "Un canal se puede limitar a {{max}} roles como máximo.",
@@ -21547,6 +21562,12 @@
         "openLatest": "Mensaje más reciente",
         "textSize": "Tamaño del texto",
         "textSizeHelp": "De los mensajes, en todas las conversaciones y en todos tus dispositivos",
+        "width": "Ancho de la conversación",
+        "widthHelp": "En pantallas anchas, centra los mensajes y el campo de mensaje, en la web y en la app de escritorio",
+        "width_full": "Ancho completo",
+        "width_narrow": "Estrecho",
+        "width_medium": "Medio",
+        "width_wide": "Amplio",
         "fullMessages": "Mostrar mensajes completos",
         "fullMessagesHelp": "Muestra los mensajes largos sin “Ver más”, en todas las conversaciones y en todos tus dispositivos",
         "dockRequests": "Solicitudes sobre el campo de mensaje",
@@ -23494,7 +23515,7 @@
     },
     "request_public_link": {
       "label": "Solicitar enlace público",
-      "description": "Te pide que confirmes un enlace público a un solo archivo de Drive."
+      "description": "Crea un enlace público a un solo archivo de Drive."
     },
     "list_issues": {
       "label": "Ver tareas",
