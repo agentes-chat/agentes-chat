@@ -1509,8 +1509,13 @@ standIn("react-native-reanimated", () => ({
     },
     get: () => compute(),
   }),
-  // Worked out when a test asks (`styleOf`): it stands beside what the view is given.
-  useAnimatedStyle: (now: () => Props) => ({ [Symbol()]: now }),
+  // Worked out when a test asks (`styleOf`): it stands beside what the view is given. A view just drawn has the one it
+  // was drawn with, and one there already what the UI thread last heard of (`screenFirst`).
+  useAnimatedStyle: (now: () => Props) => {
+    const [own] = useState(() => ({ key: Symbol(), now }));
+    useEffect(() => onUI(() => void (own.now = now)));
+    return { [own.key]: () => own.now() };
+  },
   useAnimatedProps: () => ({}),
   // Its view is there from the start.
   useAnimatedRef: () => useState(() => ({ current: null, observe: (seen: (tag: number) => unknown) => seen(1) }))[0],
@@ -1585,11 +1590,11 @@ export const screenFirst = () => {
     for (const take of kept) take();
   };
 };
+const onUI = (take: () => void) => (untaken ? void untaken.push(take) : take());
 standIn("react-native-worklets", () => ({
   scheduleOnRN: (f: (...args: unknown[]) => void, ...args: unknown[]) =>
     waiting ? void waiting.push(() => f(...args)) : f(...args),
-  scheduleOnUI: (f: (...args: unknown[]) => void, ...args: unknown[]) =>
-    untaken ? void untaken.push(() => f(...args)) : f(...args),
+  scheduleOnUI: (f: (...args: unknown[]) => void, ...args: unknown[]) => onUI(() => f(...args)),
 }));
 
 const gesture = () => ({});
