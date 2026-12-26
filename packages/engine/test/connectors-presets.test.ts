@@ -260,6 +260,25 @@ describe("one-click MCP connectors", () => {
     expect(classifyByRules({ name: "text_to_speech", readOnlyHint: true })?.level).toBe("read");
   });
 
+  test("Billbo: its address keeps the final slash its server needs, and every change it offers asks first", () => {
+    const url = "https://mcp.billbo.com.br/mcp/";
+    // Typed without the slash it is still the preset; the address we call is the one that answers with no redirect.
+    expect(presetForServer("https://mcp.billbo.com.br/mcp")?.serverUrl).toBe(url);
+    expect(connectorListing({ oauthApps: {}, cloud: true }).find((e) => e.id === "billbo")).toMatchObject({
+      kind: "remote_mcp",
+      serverUrl: url,
+      available: true,
+      soon: false,
+    });
+    const level = (name: string, readOnlyHint: boolean, destructiveHint: boolean) =>
+      classifyByRules({ name, readOnlyHint, destructiveHint }, [], [], mcpPreset("billbo")?.askTools)?.level;
+    expect(level("list_transactions", true, false)).toBe("read");
+    expect(level("categorize_transactions", false, true)).toBe("approval");
+    // Marked as only adding, and named with no verb the rules know.
+    expect(level("tag_transactions", false, false)).toBe("approval");
+    expect(level("confirm_transaction_categories", false, false)).toBe("approval");
+  });
+
   test("every connector in the catalog has a logo the web app serves", () => {
     const web = resolve(import.meta.dir, "../../../apps/web/public");
     for (const b of Object.values(CONNECTOR_BRANDS)) {
