@@ -29,8 +29,10 @@ export function useNoticesElsewhere(orgId: string) {
         const sound = mine ? soundForNotification(news, background) : null;
         if (sound) playSound(sound);
         if (!inDesktopApp()) return;
-        const { title, body, path } = elsewhereNotice(notice);
-        void thisMac.notify(title, body, path).catch(() => {});
+        const told = elsewhereNotice(notice);
+        // What waits on the person, and the workspace on screen, go before this one's news.
+        if (told)
+          void thisMac.notify(told.title, told.body, told.path, told.stop, false, !notice.waiting).catch(() => {});
       }),
     [connection, orgId],
   );

@@ -306,3 +306,10 @@ the app hears that it was sent.
 The window shows one workspace and notified only of it. It now notifies of every workspace of the person on that server,
 named after its workspace, and a click opens it there: ADR 0071, amendment of the same day. The page asks for them with
 the `notify` it already had, so the app needs no update. Other servers and accounts stay a count.
+
+The app shows no notification within 3 seconds of the one before it, a call's aside, nor more than 60 an hour
+(`notice_fits`). With every workspace sharing that, one's would silence another's, so the page sends them in turns a
+little over 3 seconds apart (`notifyInTurn`): the open workspace's and what waits on the person first, another
+workspace's news after them, a call's at once. At most 10 wait; a longer burst loses its last ones. Once the window has
+the focus, where the app shows none, what still waited is dropped. The 60 an hour stay, for all workspaces together:
+past them the app shows nothing until the hour frees one.

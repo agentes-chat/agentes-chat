@@ -247,18 +247,23 @@ them.
    gets the job as well. No socket is opened per workspace.
 2. **Checked as it is sent** (`workspaceOf`): someone no longer in the workspace, whose account is blocked or closed, or
    whose workspace is suspended, gets neither the event nor a push.
-3. **Web and desktop** (`useNoticesElsewhere`). An app on another workspace shows it on the island, plays its sound and,
-   in the desktop app, notifies the system while the window doesn't have the focus, with the workspace at the end of the
-   title as a browser's push has it. The island's only opens it: replying and approving need that workspace's people and
-   conversations. It leaves when its time is up also when it waits on the person, since this app isn't told when it is
+3. **Web and desktop** (`useNoticesElsewhere`). An app on another workspace shows it on the island and plays its sound.
+   The desktop app notifies the system too while the window doesn't have the focus, with the workspace at the end of the
+   title as a browser's push has it, and only of what it notifies of the open workspace (`NOTICE_KINDS` in
+   `apps/web/src/lib/desktop.ts`, what waits on the person, and a phone of theirs in use, with its Stop): a reaction or a
+   computer that connected is on the island alone, in either. The island's only opens it: replying and approving need
+   that workspace's people and conversations. It leaves when its time is up also when it waits on the person, since this app isn't told when it is
    settled there. Its click opens that workspace's inbox at the notification, which goes on to where it happened. The
-   app on that same workspace ignores the event, and a job that ran twice is told once (the notification's id and time).
-   Desktop apps already installed take it as they are.
+   app on that same workspace ignores the event, and a job that ran twice is told once (the notification's id and `at`,
+   the row's time when the job was queued: a reply merged in between two tries changes the row's own).
+   Desktop apps already installed take it as they are, with their limits (ADR 0265, addendum of the same day).
 4. **Phone.** With the app in front, the push of another workspace keeps its banner, with no sound. The app ignores the
    event, so it shows once.
 5. **A call ringing in another workspace** also calls from the desktop app's icon and notification, as one of the open
-   workspace does.
+   workspace does. `call.ring` says whether the person takes such notifications there (`alert`): with "waiting on me"
+   turned off, the app itself rings and the system is told nothing, as in the open workspace.
 
 Not covered: another server, or another account on the same one, is still a count in the desktop app (ADR 0154). Someone
 with browser push on and the desktop app open on one computer hears another workspace from both at once, since §7's wait
-looks at the app open in the notification's own workspace. The number on the app's icon counts the open workspace.
+looks at the app open in the notification's own workspace. A missed call has no desktop notification in any workspace,
+the open one included. The number on the app's icon counts the open workspace.

@@ -1793,6 +1793,56 @@ describe("the person's apps open in another workspace", () => {
     expect([heard.length, push.sent.length]).toEqual([1, 1]);
   });
 
+  test("a job tried again names the same news, though a reply merged into it meanwhile", async () => {
+    const { bia, heard, row } = await inTwo();
+    await registerPushDevice(f.db, bia.id, { token: TOKEN_BIA, platform: "ios", locale: "pt-BR" });
+    const replied = (text: string, now: Date) =>
+      notify(
+        { ...deps(), now: () => now },
+        {
+          orgId: f.org.id,
+          userIds: [bia.id],
+          kind: "agent_reply",
+          groupKey: "reply:1",
+          actor: { type: "agent", id: f.agent.id },
+          source: { channelId: f.general.id },
+          latest: { text },
+        },
+      );
+    const first = new Date();
+    await replied("O relatório está pronto.", first);
+    const push = createFakePushSender({ failing: [TOKEN_BIA] });
+    await drainOutbox(f.db, createJobHandlers({ ...f.jobDeps, push }));
+    await replied("E a planilha também.", new Date(first.getTime() + 1000));
+    push.failing.clear();
+    await f.db
+      .update(schema.outbox)
+      .set({ nextAttemptAt: new Date(0) })
+      .where(eq(schema.outbox.kind, "push.send"));
+    await drainOutbox(f.db, createJobHandlers({ ...f.jobDeps, push }));
+    expect(push.sent).toHaveLength(1);
+    expect((await row())?.count).toBe(2);
+    const at = first.toISOString();
+    expect(heard).toMatchObject([
+      { notificationId: (await row())?.id, at },
+      { notificationId: (await row())?.id, at },
+    ]);
+  });
+
+  test("a phone of theirs in use is named, for the app's Stop", async () => {
+    const { bia, heard, drain } = await inTwo();
+    await notify(deps(), {
+      orgId: f.org.id,
+      userIds: [bia.id],
+      kind: "device.in_use",
+      groupKey: "device-in-use:1",
+      actor: { type: "agent", id: f.agent.id },
+      source: { phoneId: "phone-1", label: "Pixel 8" },
+    });
+    await drain();
+    expect(heard).toMatchObject([{ kind: "device.in_use", phoneId: "phone-1" }]);
+  });
+
   test("nothing with one workspace, a kind turned off there, or what was read before it went", async () => {
     const alone = await inTwo({ bakery: false });
     await alone.mention();

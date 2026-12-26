@@ -231,7 +231,7 @@ export async function enqueuePush(
   await enqueue(db, {
     orgId: row.orgId,
     kind: "push.send",
-    payload: { notificationId: row.id, line: ring?.id },
+    payload: { notificationId: row.id, line: ring?.id, at: row.updatedAt.toISOString() },
     dedupeKey,
     runAt: pushRunAt(row, now),
     maxAttempts: 4,
@@ -880,11 +880,13 @@ async function pushWords(db: Database, row: NotificationRow, stalled: Awaited<Re
  * (`only`, devices' ids).
  *
  * A missed call takes the place of the ring it was written for (`line`, that ring's id), never of a newer one.
+ *
+ * `at`: the row's time when this was queued, which names the notice: a reply merged in before a retry changes the row's.
  */
 export async function deliverPush(
   deps: PushDeps,
   notificationId: string,
-  options: { held?: boolean; ring?: number; only?: string[]; line?: string } = {},
+  options: { held?: boolean; ring?: number; only?: string[]; line?: string; at?: string } = {},
 ): Promise<PushDelivery> {
   const none: PushDelivery = { sent: 0, removed: 0, failed: 0 };
   if (!deps.push && !deps.webPush && !deps.pubsub) return none;
@@ -913,15 +915,17 @@ export async function deliverPush(
   const words = first && deps.pubsub && workspace.several ? await pushWords(db, row, stalled) : null;
   if (words) {
     const devices = [...targets.phones, ...targets.browsers].map((d) => d.locale);
+    const { phoneId } = row.source as NotificationSource;
     await publishPersonEvent(deps.pubsub, row.userId, {
       type: "notice.elsewhere",
       orgId: row.orgId,
       orgName: workspace.name ?? "",
       notificationId: row.id,
-      at: row.updatedAt.toISOString(),
+      at: options.at ?? row.updatedAt.toISOString(),
       kind: row.kind,
       waiting: row.waiting,
       ...renderPush(pushLocale(workspace.locale, ...devices), words.text),
+      ...(phoneId ? { phoneId } : {}),
     } satisfies NoticeElsewhereEvent);
   }
 

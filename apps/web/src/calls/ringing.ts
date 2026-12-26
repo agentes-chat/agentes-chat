@@ -193,16 +193,19 @@ export function useRings(orgId: string, inCall: () => string | null) {
       const named = callRingOf(event);
       if (named && Date.parse(named.endsAt) > now) {
         hear(ringOf(named, now));
-        // This workspace's own ring has its notification from `notification.upserted`.
-        if (named.orgId !== orgId && named.callId !== inCall() && inDesktopApp()) {
+        // This workspace's own ring has its notification from `notification.upserted`, with the same `alert`.
+        if (named.alert !== false && named.orgId !== orgId && named.callId !== inCall() && inDesktopApp()) {
           const { name } = named.from;
-          const { title, body, path } = elsewhereNotice({
-            ...named,
+          const told = elsewhereNotice({
+            orgId: named.orgId,
+            orgName: named.orgName,
             notificationId: named.ringId,
+            kind: "call_incoming",
+            waiting: true,
             title: name ? t("call.ring.title", { name }) : t("desktopNotice.call_incoming"),
             body: t("call.ring.dm"),
           });
-          void thisMac.notify(title, body, path, undefined, true).catch(() => {});
+          if (told) void thisMac.notify(told.title, told.body, told.path, undefined, true).catch(() => {});
         }
       } else if (named) {
         // Past its end by this device's clock: a frame that came late, or a clock that is off. The server knows.

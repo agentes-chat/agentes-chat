@@ -100,12 +100,14 @@ export interface NoticeElsewhere {
   waiting: boolean;
   title: string;
   body: string;
+  /** The phone of mine it is about: `device.in_use` has a Stop for it. */
+  phoneId?: string;
 }
 
 /** The event read, or null for any other one, or a broken one. */
 export function noticeElsewhereOf(event: { type: string }): NoticeElsewhere | null {
   if (event.type !== "notice.elsewhere") return null;
-  const { orgId, orgName, notificationId, at, kind, waiting, title, body } = event as Partial<NoticeElsewhere>;
+  const { orgId, orgName, notificationId, at, kind, waiting, title, body, phoneId } = event as Partial<NoticeElsewhere>;
   if (typeof orgId !== "string" || typeof notificationId !== "string" || typeof kind !== "string") return null;
   if (typeof title !== "string" || !title) return null;
   const text = (value: unknown) => (typeof value === "string" ? value : "");
@@ -118,6 +120,7 @@ export function noticeElsewhereOf(event: { type: string }): NoticeElsewhere | nu
     waiting: waiting === true,
     title,
     body: text(body),
+    ...(typeof phoneId === "string" && phoneId ? { phoneId } : {}),
   };
 }
 

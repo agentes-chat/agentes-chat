@@ -200,14 +200,19 @@ export function desktopNotice(
   };
 }
 
-/** The desktop app's notification of another workspace (ADR 0071): named after it, and its click opens it there. */
-export function elsewhereNotice(n: Pick<NoticeElsewhere, "orgId" | "orgName" | "notificationId" | "title" | "body">) {
+/**
+ * The desktop app's notification of another workspace (ADR 0071), of what `desktopNotice` tells of the open one: named
+ * after it, and its click opens it there.
+ */
+export function elsewhereNotice(n: Omit<NoticeElsewhere, "at">) {
+  if (!n.waiting && !isNoticeKind(n.kind) && !(n.kind === "device.in_use" && n.phoneId)) return null;
   const workspace = oneLine(n.orgName, NOTICE_WORKSPACE_MAX);
   const room = NOTICE_TITLE_MAX - titleFrom("", workspace).length;
   return {
     title: titleFrom(oneLine(n.title, room), workspace),
     body: oneLine(n.body, NOTICE_BODY_MAX),
     path: pushOpenPath(n.orgId, n.notificationId),
+    stop: n.kind === "device.in_use" && n.phoneId ? { orgId: n.orgId, phoneId: n.phoneId } : undefined,
   };
 }
 
@@ -327,6 +332,41 @@ const invoke = <T>(request: Record<string, unknown>): Promise<T> => {
   if (!inDesktopApp() || typeof tauri?.invoke !== "function") return Promise.reject(new Error("not in the app"));
   return tauri.invoke("this_mac", { request }) as Promise<T>;
 };
+
+/** The app shows nothing that comes within 3 seconds of the notification before it (`NOTIFY_GAP`, main_window.rs). */
+export const NOTICE_GAP_MS = 3200;
+/** A longer burst loses its last ones, instead of telling of them long after. */
+const NOTICES_HELD_MAX = 10;
+let held: { request: Record<string, unknown>; yields: boolean }[] = [];
+let noticeSentAt = Number.NEGATIVE_INFINITY;
+let noticeTurn: ReturnType<typeof setTimeout> | undefined;
+
+/** One workspace's notification would silence another's: each waits its turn. A call's comes at once. */
+async function notifyInTurn(request: Record<string, unknown>, yields: boolean) {
+  const front = document.hasFocus();
+  if (front || request.ring) {
+    // In front the app shows none, and what waited is no news once they leave again.
+    if (front) held = [];
+    else noticeSentAt = Date.now();
+    return invoke<unknown>(request);
+  }
+  const at = yields ? -1 : held.findIndex((one) => one.yields);
+  held.splice(at < 0 ? held.length : at, 0, { request, yields });
+  held.length = Math.min(held.length, NOTICES_HELD_MAX);
+  if (noticeTurn === undefined) nextNotice();
+}
+
+function nextNotice() {
+  noticeTurn = undefined;
+  if (document.hasFocus()) held = [];
+  if (held.length === 0) return;
+  const left = Math.min(noticeSentAt + NOTICE_GAP_MS - Date.now(), NOTICE_GAP_MS);
+  if (left <= 0) {
+    noticeSentAt = Date.now();
+    void invoke(held.shift()?.request ?? {}).catch(() => {});
+  }
+  noticeTurn = setTimeout(nextNotice, left > 0 ? left : NOTICE_GAP_MS);
+}
 
 export const hasDesktopCache = () =>
   inDesktopApp() && (window as { __agentesDesktop?: { cache?: unknown } }).__agentesDesktop?.cache === true;
@@ -530,12 +570,19 @@ export const thisMac = {
    */
   locale: (locale: string) => invoke<unknown>({ kind: "locale", locale }),
   /**
-   * A notification while the app is in the background (the app limits how many); `path` opens on a click. With
-   * `phoneId` (a phone of the person's that someone's agent uses), it has a Stop button, the same stop as the web's.
-   * `ring`: a call ringing the person, whose icon keeps calling until they come (an app from before shows it once).
+   * A notification while the app is in the background, in its turn (`notifyInTurn`; the app shows at most 60 an hour);
+   * `path` opens on a click. With `phoneId` (a phone of the person's that someone's agent uses), it has a Stop button,
+   * the same stop as the web's. `ring`: a call ringing the person, whose icon keeps calling until they come (an app from
+   * before shows it once). `yields`: news that lets the others go first.
    */
-  notify: (title: string, body: string, path: string, stop?: { orgId: string; phoneId: string }, ring?: boolean) =>
-    invoke<unknown>({ kind: "notify", title, body, path, ...stop, ...(ring ? { ring: true } : {}) }),
+  notify: (
+    title: string,
+    body: string,
+    path: string,
+    stop?: { orgId: string; phoneId: string },
+    ring?: boolean,
+    yields = false,
+  ) => notifyInTurn({ kind: "notify", title, body, path, ...stop, ...(ring ? { ring: true } : {}) }, yields),
   /**
    * A call started or stopped ringing in this page: the app's window comes in front without taking the keyboard, and
    * goes back as it was when the ring ends without an answer here (ring.rs). An older app refuses.
