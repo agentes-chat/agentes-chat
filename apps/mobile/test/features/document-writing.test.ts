@@ -12,8 +12,9 @@ import * as Y from "yjs";
 import { placeOf } from "../../src/features/live-files/document/blocks";
 import { wordsOf } from "../../src/features/live-files/document/edits";
 import { inForm } from "../../src/features/live-files/document/logic";
-import { applyDiff, type Caret, plainOf, runsOf } from "../../src/features/live-files/document/text";
+import { applyDiff, plainOf, runsOf } from "../../src/features/live-files/document/text";
 import { createWriting, type WritingTrouble } from "../../src/features/live-files/document/writing";
+import type { Caret } from "../../src/features/live-files/shared/words";
 
 /**
  * Writing in a document on the phone (ADR 0200): what the tools over the keyboard do to what is chosen and to what is

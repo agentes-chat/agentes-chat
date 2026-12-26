@@ -1,4 +1,4 @@
-import { LOCAL } from "@agenteschat/live";
+import { LOCAL, TIDY } from "@agenteschat/live";
 import {
   type DocBlock,
   type DocParagraph,
@@ -12,12 +12,12 @@ import {
   replaceBlocks,
 } from "@agenteschat/live/document";
 import * as Y from "yjs";
+import type { Caret, TextDiff } from "../shared/words";
 import { restyled } from "./logic";
 import { wordAround } from "./page";
 import {
   appendRuns,
   applyDiff,
-  type Caret,
   deleteRange,
   editableElement,
   linkAround,
@@ -26,7 +26,6 @@ import {
   rangeHas,
   runsOf,
   runsSlice,
-  type TextDiff,
 } from "./text";
 
 /**
@@ -42,9 +41,6 @@ export interface Place extends Caret {
 }
 
 export const placeAt = (id: string, letters: number): Place => ({ id, start: letters, end: letters });
-
-/** What tidies up after the person and isn't something they did: it is sent as any change, and "Undo" never stops at it. */
-const TIDY = { tidies: true };
 
 const nodeOf = (doc: Y.Doc, id: string) =>
   documentBody(doc)

@@ -21,7 +21,8 @@ import {
   typeInto,
   wordsOf,
 } from "../../src/features/live-files/document/edits";
-import { plainOf, textDiff } from "../../src/features/live-files/document/text";
+import { plainOf } from "../../src/features/live-files/document/text";
+import { textDiff } from "../../src/features/live-files/shared/words";
 
 /**
  * What writing on the phone does to a document's blocks (ADR 0200): Return, Delete at a block's start, several lines

@@ -2,6 +2,7 @@ import type { LiveRoom, LiveSelection } from "@agenteschat/client";
 import { LOCAL } from "@agenteschat/live";
 import { type DocBlock, deleteBlocks, readBlock, replaceBlocks } from "@agenteschat/live/document";
 import { normalizeHref } from "@agenteschat/live/rich";
+import { type Caret, type Typed, textDiffs, through, typedIn } from "../shared/words";
 import { caretOf, type Hold, heldAt, holdOf, stillHeld } from "./blocks";
 import {
   joinBlock,
@@ -16,20 +17,7 @@ import {
   wordsOf,
 } from "./edits";
 import { askSelection } from "./logic";
-import {
-  type Caret,
-  formatRange,
-  hasMark,
-  type Marks,
-  marksAt,
-  plainOf,
-  rangeHas,
-  type Typed,
-  textDiffs,
-  through,
-  typedIn,
-  withMark,
-} from "./text";
+import { formatRange, hasMark, type Marks, marksAt, plainOf, rangeHas, withMark } from "./text";
 
 /**
  * Writing in a document on the phone (ADR 0200, ADR 0339): which block is written in, what is chosen there, what the

@@ -8,10 +8,11 @@ import { os } from "@/ui/Text";
 import { CONTENT_MAX_SCALE } from "@/ui/type-scale";
 import { HandsKeysOn } from "../shared/KeepsKeys";
 import { useKeysGone } from "../shared/useKeysGone";
+import { type Caret, textDiff } from "../shared/words";
 import { type DrawnRun, Runs, type WordsStyle } from "./DocWords";
 import { wordsOf } from "./edits";
 import { followField } from "./field";
-import { type Caret, plainOf, runsOf, runsSlice, textDiff } from "./text";
+import { plainOf, runsOf, runsSlice } from "./text";
 import type { Writing } from "./writing";
 
 const android = os === "android";

@@ -9,17 +9,14 @@ import {
   formatRange,
   hasMark,
   linkAround,
-  mapCaret,
   marksAt,
   plainOf,
   rangeHas,
   runsOf,
   runsSlice,
-  textDiff,
-  textDiffs,
-  typedIn,
   withMark,
 } from "../../src/features/live-files/document/text";
+import { mapCaret, textDiff, textDiffs, typedIn } from "../../src/features/live-files/shared/words";
 
 /**
  * A document's block edited character by character on the phone (ADR 0200): a change of the field's text becomes one

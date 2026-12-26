@@ -1,4 +1,4 @@
-import { type Caret, type Typed, textDiff } from "./text";
+import { type Caret, type Typed, textDiff } from "../shared/words";
 
 /** Words the field was given, or came to hold, when (ms), and where the person's caret belongs in them. */
 interface Words {
