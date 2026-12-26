@@ -13,7 +13,7 @@ A workspace uses gateways that speak OpenAI's or Anthropic's API at another addr
 
 ### 1. An endpoint is a credential of provider `custom`
 
-"Outro provedor (compatível com OpenAI ou Claude)" under Chave de API (Connect AI and Settings › Chaves de IA) adds a `provider_credentials` row of provider `custom`. Its key is sealed like every provider key (envelope encryption, never returned, ADR 0007); a server that takes no key gets the word `none`, which the SDKs require, and the row shows no key hint. Its `options.endpoint` holds what isn't secret: the API style (`openai`: Chat Completions, `anthropic`: Messages), the base address as that API's SDK takes it (`…/v1`, `…/anthropic`; a pasted `/chat/completions` or `/v1/messages` is left out), and the chosen models, each with optional prices and its last test. Only `manage_credentials` adds, lists or changes one. The JSON column already exists, so no migration.
+"Outro provedor (compatível com OpenAI ou Claude)" under Chave de API (Connect AI and Settings › Chaves de IA) adds a `provider_credentials` row of provider `custom`. Its key is sealed like every provider key (envelope encryption, never returned, ADR 0007); a server that takes no key gets the word `none`, which the SDKs require, and the row shows no key hint. Its `options.endpoint` holds what isn't secret: the API style (`openai` for Chat Completions, `openai-responses` for Responses, and `anthropic` for Messages), the base address as that API's SDK takes it (`…/v1`, `…/anthropic`; leaving out a pasted `/chat/completions`, `/responses`, or `/v1/messages`), and the chosen models, each with optional prices and its last test. Only `manage_credentials` adds, lists or changes one. The JSON column already exists, so no migration.
 
 Extra headers were left out: the key goes as each API sends it (`Authorization: Bearer`, `x-api-key`). A header-only gateway is the case to add them for, sealed like the key.
 
@@ -31,7 +31,7 @@ An endpoint's model is `custom:<credentialId>:<model>`. The credential in the id
 
 ### 4. Calls reuse the catalog's adapters
 
-`createCustomProvider` is registered once as `custom` and each call names its endpoint (`StreamOptions.endpoint`): Anthropic's adapter in its compatible mode (text only, no top-level caching, no fallbacks, structured output as a tool), or the Chat Completions adapter OpenRouter uses in a `compatible` mode (the endpoint's address, no OpenRouter attribution, routing, reasoning or cache markers, `stream_options.include_usage`, the server's error words kept, a cost it reports ignored). No new SDK.
+`createCustomProvider` is registered once as `custom` and each call names its endpoint (`StreamOptions.endpoint`): Anthropic's adapter in its compatible mode (text only, no top-level caching, no fallbacks, structured output as a tool), the OpenAI Responses adapter, or the Chat Completions adapter OpenRouter uses in a `compatible` mode (the endpoint's address, no OpenRouter attribution, routing, reasoning or cache markers, `stream_options.include_usage`, the server's error words kept, a cost it reports ignored). No new SDK.
 
 ### 5. Prices and budgets
 

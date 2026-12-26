@@ -62,7 +62,7 @@ export const endpointFetch = (net: EndpointNet): typeof fetch =>
 
 /**
  * An endpoint's address as its API's SDK takes it: no query, no trailing slash, and the path the SDK adds left out
- * (`/chat/completions`; `/v1` or `/v1/messages` for Anthropic's). Without `allowPrivate`, https only and every
+ * (`/chat/completions`, `/responses`, or Anthropic's `/v1` or `/v1/messages`). Without `allowPrivate`, https only and every
  * address the host resolves to public (`assertPublicHttpsUrl`; each call is checked again when it connects).
  */
 export async function endpointAddress(raw: string, style: EndpointStyle, net: EndpointNet): Promise<string> {
@@ -81,7 +81,11 @@ export async function endpointAddress(raw: string, style: EndpointStyle, net: En
   } else url = await assertPublicHttpsUrl(raw.trim(), net.resolveHost);
   const path = url.pathname.replace(/\/+$/, "");
   const base =
-    style === "anthropic" ? path.replace(/\/v1(\/messages)?$/, "") : path.replace(/\/chat\/completions$/, "");
+    style === "anthropic"
+      ? path.replace(/\/v1(\/messages)?$/, "")
+      : style === "openai-responses"
+        ? path.replace(/\/responses$/, "")
+        : path.replace(/\/chat\/completions$/, "");
   return `${url.origin}${base}`;
 }
 

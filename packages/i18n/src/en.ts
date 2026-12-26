@@ -12944,6 +12944,7 @@ export const en = {
     style: "API",
     styles: {
       openai: "OpenAI (Chat Completions)",
+      "openai-responses": "OpenAI (Responses)",
       anthropic: "Claude (Messages)",
     },
     address: "Address",
