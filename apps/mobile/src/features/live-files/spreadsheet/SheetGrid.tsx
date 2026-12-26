@@ -30,6 +30,7 @@ import { haptics, useTheme } from "@/ui";
 import { os } from "@/ui/Text";
 import { touchHeld, touchLanded } from "@/ui/touched";
 import { useLatest } from "../../shared/parts";
+import { AT_ITS_EDGE, ON_THE_PAGE } from "../shared/page-pan";
 import { chosenWords } from "./cell-acts";
 import { Layers } from "./GridLayers";
 import type { GridPeer } from "./GridMarks";
@@ -172,65 +173,76 @@ export function Grid({
   const landed = useSharedValue({ x: 0, y: 0 });
   const only = useSharedValue<"x" | "y" | null>(null);
   const became = useSharedValue<"drag" | "stretch" | "hold" | "pinch" | null>(null);
+  /** The pan it is told by. */
+  const by = useSharedValue<"page" | "edge" | null>(null);
   /** The finger that stretches what is chosen, in the grid's own box. */
   const finger = useSharedValue<{ x: number; y: number } | null>(null);
 
-  const pan = usePanGesture({
-    maxPointers: 2,
-    minDistance: 6,
-    averageTouches: true,
-    onBegin: (e) => {
-      "worklet";
-      caught.set(catches(camera));
-      became.set(null);
-      landed.set({ x: e.x, y: e.y });
-      const box = held.get() ? null : chosen.get();
-      const at = box && boxOnScreen(box, cameraAt(camera), axes.get());
-      const near = at && at.w > 0 && at.h > 0 && e.numberOfPointers <= 1;
-      toHandle.set(near ? Math.hypot(e.x - at.x - at.w, e.y - at.y - at.h) : Number.POSITIVE_INFINITY);
-    },
-    onActivate: (e) => {
-      "worklet";
-      if (became.get() !== null) return;
-      if (toHandle.get() <= HANDLE_REACH && e.numberOfPointers <= 1) {
-        became.set("stretch");
-        return;
-      }
-      became.set("drag");
-      const dx = Math.abs(e.x - landed.get().x);
-      const dy = Math.abs(e.y - landed.get().y);
-      only.set(e.numberOfPointers > 1 ? null : dy > dx * ONE_WAY ? "y" : dx > dy * ONE_WAY ? "x" : null);
-      scheduleOnRN(moved);
-    },
-    onUpdate: (e) => {
-      "worklet";
-      const it = became.get();
-      if (it === "stretch") {
-        finger.set({ x: e.x, y: e.y });
-        goesOn(camera, { x: e.x, y: e.y });
-      } else if (it === "pinch") drags(camera, e.changeX, e.changeY, false);
-      else if (it === "drag") drags(camera, only.get() === "y" ? 0 : e.changeX, only.get() === "x" ? 0 : e.changeY);
-    },
-    onDeactivate: (e) => {
-      "worklet";
-      if (became.get() !== "drag") return;
-      const across = !e.canceled && only.get() !== "y";
-      const down = !e.canceled && only.get() !== "x";
-      letsGo(camera, across ? e.velocityX : 0, down ? e.velocityY : 0);
-    },
-    onFinalize: () => {
-      "worklet";
-      const it = became.get();
-      finger.set(null);
-      if (it === "stretch") {
-        cancelAnimation(x);
-        cancelAnimation(y);
-      } else if (it !== "drag") {
-        // A touch that caught the sheet past its end and went nowhere lets it come back too.
-        letsGo(camera, 0, 0);
-      }
-    },
-  });
+  const takes = (pan: "page" | "edge") =>
+    ({
+      ...(pan === "page" ? ON_THE_PAGE : AT_ITS_EDGE),
+      maxPointers: 2,
+      averageTouches: true,
+      onBegin: (e) => {
+        "worklet";
+        // A second finger, on the strip the other one has.
+        if (by.get() !== null && by.get() !== pan) return;
+        by.set(pan);
+        caught.set(catches(camera));
+        became.set(null);
+        landed.set({ x: e.x, y: e.y });
+        const box = held.get() ? null : chosen.get();
+        const at = box && boxOnScreen(box, cameraAt(camera), axes.get());
+        const near = at && at.w > 0 && at.h > 0 && e.numberOfPointers <= 1;
+        toHandle.set(near ? Math.hypot(e.x - at.x - at.w, e.y - at.y - at.h) : Number.POSITIVE_INFINITY);
+      },
+      onActivate: (e) => {
+        "worklet";
+        if (by.get() !== pan || became.get() !== null) return;
+        if (toHandle.get() <= HANDLE_REACH && e.numberOfPointers <= 1) {
+          became.set("stretch");
+          return;
+        }
+        became.set("drag");
+        const dx = Math.abs(e.x - landed.get().x);
+        const dy = Math.abs(e.y - landed.get().y);
+        only.set(e.numberOfPointers > 1 ? null : dy > dx * ONE_WAY ? "y" : dx > dy * ONE_WAY ? "x" : null);
+        scheduleOnRN(moved);
+      },
+      onUpdate: (e) => {
+        "worklet";
+        if (by.get() !== pan) return;
+        const it = became.get();
+        if (it === "stretch") {
+          finger.set({ x: e.x, y: e.y });
+          goesOn(camera, { x: e.x, y: e.y });
+        } else if (it === "pinch") drags(camera, e.changeX, e.changeY, false);
+        else if (it === "drag") drags(camera, only.get() === "y" ? 0 : e.changeX, only.get() === "x" ? 0 : e.changeY);
+      },
+      onDeactivate: (e) => {
+        "worklet";
+        if (by.get() !== pan || became.get() !== "drag") return;
+        const across = !e.canceled && only.get() !== "y";
+        const down = !e.canceled && only.get() !== "x";
+        letsGo(camera, across ? e.velocityX : 0, down ? e.velocityY : 0);
+      },
+      onFinalize: () => {
+        "worklet";
+        if (by.get() !== pan) return;
+        by.set(null);
+        const it = became.get();
+        finger.set(null);
+        if (it === "stretch") {
+          cancelAnimation(x);
+          cancelAnimation(y);
+        } else if (it !== "drag") {
+          // A touch that caught the sheet past its end and went nowhere lets it come back too.
+          letsGo(camera, 0, 0);
+        }
+      },
+    }) satisfies Parameters<typeof usePanGesture>[0];
+  const pan = usePanGesture(takes("page"));
+  const edge = usePanGesture(takes("edge"));
   // The cell under the finger that stretches, as it moves over the sheet and as the sheet moves under it.
   useAnimatedReaction(
     () => {
@@ -288,7 +300,7 @@ export function Grid({
       scheduleOnRN(holds, row, col);
     },
   });
-  const gestures = useSimultaneousGestures(pinch, pan, tap, hold);
+  const gestures = useSimultaneousGestures(pinch, pan, edge, tap, hold);
 
   const rides = useRides(camera);
   const told = useTold({ source, selection, onSelect, onTap, onHold, camera });

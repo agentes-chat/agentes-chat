@@ -11,7 +11,7 @@ import {
 } from "react-native-reanimated";
 import { scheduleOnUI } from "react-native-worklets";
 import { motion } from "@/ui";
-import { afterLetGo, draggedBy } from "@/ui/scroll-physics";
+import { afterLetGo, draggedBy, thrown } from "@/ui/scroll-physics";
 import { os } from "@/ui/Text";
 import { withScroll } from "@/ui/withScroll";
 import { crisp } from "./GridCells";
@@ -54,6 +54,8 @@ export interface SheetCamera {
   drop: Read<number>;
   /** Where it comes to rest by itself, let go of. */
   rest: SharedValue<Point | null>;
+  /** When a finger last moved it. */
+  moved: SharedValue<number>;
   /** The block kept in view whatever comes over the grid: the cell being written. */
   held: SharedValue<GridBox | null>;
 }
@@ -92,7 +94,8 @@ const ends = (low: number, high: number, zoom: number, screen: number) => {
 /** The finger moved by `dx` and `dy` points, and the sheet with it: past its ends an iPhone's gives way. */
 export function drags(camera: SheetCamera, dx: number, dy: number, gives = true) {
   "worklet";
-  const { x, y, s } = camera;
+  const { x, y, s, moved } = camera;
+  moved.set(Date.now());
   const zoom = s.get();
   const frame = frameOf(camera);
   const { low, high } = cameraEnds(zoom, frame, camera.axes.get());
@@ -114,12 +117,13 @@ const restOf = (
 /** Let go of at that speed (the finger's, points a second): it goes on as the system's own lists do. */
 export function letsGo(camera: SheetCamera, vx: number, vy: number) {
   "worklet";
-  const { x, y, s, rest } = camera;
+  const { x, y, s, rest, moved } = camera;
   const per = s.get();
   const { low, high } = cameraEnds(per, frameOf(camera), camera.axes.get());
+  const since = Date.now() - moved.get();
   const go = {
-    x: { velocity: -vx, low: low.x, high: high.x, per },
-    y: { velocity: -vy, low: low.y, high: high.y, per },
+    x: { velocity: -thrown(vx, since), low: low.x, high: high.x, per },
+    y: { velocity: -thrown(vy, since), low: low.y, high: high.y, per },
   };
   rest.set({ x: restOf(x.get(), go.x), y: restOf(y.get(), go.y) });
   x.set(withScroll(go.x));
@@ -242,6 +246,7 @@ export function useSheetCamera(layout: GridLayout, page?: GridPage): SheetCamera
     size: useSharedValue({ width, height }),
     lead: useSharedValue(lead),
     rest: useSharedValue<Point | null>(null),
+    moved: useSharedValue(0),
     held: useSharedValue<GridBox | null>(null),
   };
   const { y, s, axes: shape, size } = own;

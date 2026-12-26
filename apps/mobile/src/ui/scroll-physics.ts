@@ -85,6 +85,18 @@ export function afterLetGo(go: LetGo, t: number, os: OS): { at: number; over: bo
   return os === "ios" ? onAnIphone(go, t) : onAndroid(go, t);
 }
 
+/** A finger that stood still this long (ms) before it lifted leaves what it moved where it is. */
+const RESTED = 100;
+
+/**
+ * The speed at which a finger lets go, `since` it last moved: none after a rest. An iPhone tells that of its last move,
+ * however long ago that was.
+ */
+export function thrown(velocity: number, since: number): number {
+  "worklet";
+  return since > RESTED ? 0 : velocity;
+}
+
 /** iOS: how much of the finger's way it goes as it passes an end, less and less from there. */
 const GIVES = 0.55;
 

@@ -17,7 +17,7 @@ import type * as Y from "yjs";
 import { act } from "../../../packages/ui/node_modules/@testing-library/react";
 import { fakeLiveOf } from "../../web/test/fake-api";
 import { FakeSocket } from "../../web/test/fake-socket";
-import { given } from "./native";
+import { given, isOn, pans } from "./native";
 import { type FakeState, leave, ORG_ID, settle, show } from "./render";
 
 const { Platform } = await import("react-native");
@@ -43,6 +43,42 @@ let made = 0;
 export async function caughtUp(ms = 160) {
   await act(() => new Promise((r) => setTimeout(r, ms)));
   await settle();
+}
+
+type Pan = NonNullable<ReturnType<typeof pans.get>>[number];
+/** How far along its way by `by` points a finger passes one of these limits: past 1, never. */
+const passes = ([low, high] = [Number.NEGATIVE_INFINITY, Number.POSITIVE_INFINITY], by: number) =>
+  by === 0 ? Number.POSITIVE_INFINITY : (by < 0 ? low : high) / by;
+/** Whether a finger that lands `from` there and goes `by` is this pan's, as each system decides it. */
+function takes(pan: Pan, from: Finger, by: Finger) {
+  const { hitSlop: { left = 0, width = Number.POSITIVE_INFINITY } = {}, minDistance = Number.POSITIVE_INFINITY } = pan;
+  if (!isOn(pan) || from.x < -left || from.x > width - left) return false;
+  const starts = Math.min(minDistance / Math.hypot(by.x, by.y), passes(pan.activeOffsetY, by.y));
+  return starts <= 1 && starts < passes(pan.failOffsetX, by.x);
+}
+interface Finger {
+  x: number;
+  y: number;
+}
+/**
+ * A finger that lands `from` there on what a page moves by its own gestures, goes `by` in a straight line, rests this
+ * long (ms) and lifts, still at that `speed` as an iPhone tells it. Whether the page took it: else it is the system's.
+ */
+export async function drag(on: Element, from: Finger, by: Finger, { rests = 0, speed = { x: 0, y: 0 } } = {}) {
+  const [pan, another] = (pans.get(on) ?? []).filter((one) => takes(one, from, by));
+  if (!pan) return false;
+  if (another) throw new Error("two of its pans take one finger, and it moves twice as far");
+  const at = { x: from.x + by.x, y: from.y + by.y, numberOfPointers: 1, canceled: false };
+  await act(async () => {
+    pan.onBegin({ ...at, ...from });
+    pan.onActivate(at);
+    pan.onUpdate({ ...at, changeX: by.x, changeY: by.y });
+    await new Promise((r) => setTimeout(r, rests));
+    pan.onDeactivate({ ...at, velocityX: speed.x, velocityY: speed.y });
+    pan.onFinalize(at);
+  });
+  await settle();
+  return true;
 }
 
 /**

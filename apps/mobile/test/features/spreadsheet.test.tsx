@@ -15,6 +15,7 @@ import {
   openSheets,
   PRICES,
   type Sheets,
+  slide,
   stretch,
   tap,
   theirs,
@@ -102,15 +103,15 @@ describe("what is done to its cells and its sheets reaches everyone, and Undo ta
 
 describe("what is chosen on it", () => {
   test("a cell copied over several fills them, each with its own row's formula", async () => {
-    const page = await openSheets({ Prices: ["Jam 2 =B1*10", "Tea 4", "Fig 3"], Costs: [] });
-    await holding("C1", "Copy")(page);
+    const page = await openSheets({ Prices: ["2 =A1*10", "4", "3"], Costs: [] });
+    await holding("B1", "Copy")(page);
     expect(phone.copied).toEqual(["20"]);
-    await tap(page, "C2");
-    await stretch(page, "C2", "C3");
-    await press("More actions for C2:C3");
+    await tap(page, "B2");
+    await stretch(page, "B2", "B3");
+    await press("More actions for B2:B3");
     await press("Paste");
     await caughtUp();
-    expect(cellsOf(page)).toEqual(["Jam 2 =B1*10", "Tea 4 =B2*10", "Fig 3 =B3*10"]);
+    expect(cellsOf(page)).toEqual(["2 =A1*10", "4 =A2*10", "3 =A3*10"]);
     expect(words()).toContain("Sum 70");
   });
 
@@ -151,6 +152,29 @@ describe("what is chosen on it", () => {
     await press("Clear");
     await caughtUp();
     expect(cellsOf(page)).toEqual(["", "", "Jam 2", "- 4", "Fig 3"]);
+  });
+});
+
+describe("a finger that goes over it", () => {
+  test("a finger that rests before it lifts leaves it there, and one that doesn't throws it on", async () => {
+    const page = await openSheets(PRICES);
+    const up = { x: 0, y: -84 };
+    await slide({ x: 200, y: 300 }, up, { speed: { x: 0, y: -1000 }, rests: 150 });
+    await tap(page, "A1");
+    expect(controls()).toContain("A3, Fig");
+    await slide({ x: 200, y: 300 }, up, { speed: { x: 0, y: -1000 } });
+    await tap(page, "A1");
+    // 84 points and some 500 more: rows of 42.
+    expect(controls()).toContain("A17, Empty");
+  });
+
+  test("from an iPhone's very edge it goes back, and up and down it takes the sheet along as from anywhere", async () => {
+    const page = await openSheets(PRICES);
+    expect(await slide({ x: 3, y: 300 }, { x: 180, y: 10 })).toBe(false);
+    expect(await slide({ x: 3, y: 300 }, { x: 10, y: -84 })).toBe(true);
+    await tap(page, "A1");
+    expect(controls()).toContain("A3, Fig");
+    expect(await slide({ x: 40, y: 300 }, { x: 180, y: 10 })).toBe(true);
   });
 });
 

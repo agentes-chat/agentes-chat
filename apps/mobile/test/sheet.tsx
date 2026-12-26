@@ -15,7 +15,7 @@ import {
 } from "@agenteschat/live/spreadsheet";
 import * as Y from "yjs";
 import { act, fireEvent } from "../../../packages/ui/node_modules/@testing-library/react";
-import { caughtUp, hand, openLive } from "./live";
+import { caughtUp, drag, hand, openLive } from "./live";
 import { animate, longPresses, pans, phone, pinches, taps } from "./native";
 import { controls, press, settle, words } from "./render";
 
@@ -115,6 +115,9 @@ async function finger(page: Sheets, name: string, how: "tap" | "hold", sheet: nu
 export const tap = (page: Sheets, name: string, sheet = 0) => finger(page, name, "tap", sheet);
 /** Its menu opens. */
 export const hold = (page: Sheets, name: string, sheet = 0) => finger(page, name, "hold", sheet);
+type Drag = Parameters<typeof drag>;
+/** A finger dragged over them, from there. */
+export const slide = (from: Drag[1], by: Drag[2], how?: Drag[3]) => drag(touched().cells, from, by, how);
 /** The finger drags what is chosen from the end of one cell to the middle of another. */
 export async function stretch(page: Sheets, from: string, to: string, sheet = 0) {
   const { pan } = touched();
