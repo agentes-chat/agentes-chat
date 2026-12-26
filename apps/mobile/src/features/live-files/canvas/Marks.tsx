@@ -1,11 +1,12 @@
 import type { ShapeView } from "@agenteschat/live/canvas";
-import { memo, type ReactNode } from "react";
+import { type ComponentProps, memo, type ReactNode } from "react";
 import { StyleSheet, View } from "react-native";
 import Animated, { type SharedValue, useAnimatedStyle } from "react-native-reanimated";
 import { CHROME_MAX_SCALE, corners as cut, Text, useTheme } from "@/ui";
 import { Face } from "../../shared/Face";
 import type { Ring } from "./hand";
 import { LaidOut, type Lift, Placed } from "./Placed";
+import { PIN } from "./press";
 
 /*
  * What stands over the things of a canvas and goes with them (ADR 0339): the ring around what is chosen and its handle,
@@ -15,6 +16,7 @@ import { LaidOut, type Lift, Placed } from "./Placed";
  */
 
 type Zoom = Pick<SharedValue<number>, "get">;
+type Who = ComponentProps<typeof Face>["who"];
 
 /** What it holds is laid out in points, and stays that large whatever the zoom is. */
 function OwnSize({ zoom, k = 1, from, children }: { zoom: Zoom; k?: number; from?: string; children: ReactNode }) {
@@ -77,7 +79,7 @@ function Around({
 const HANDLE = 11;
 const HANDLE_RIM = 2;
 
-/** The ring of something chosen: mine, in ink, with its handle where it stretches; or someone else's, in their colour. */
+/** The ring of something chosen: mine, in ink, with its handle where it stretches; or in the `tint` of `who` chose it. */
 export const RingMark = memo(function RingMark({
   ring,
   k,
@@ -85,7 +87,8 @@ export const RingMark = memo(function RingMark({
   lift,
   veil,
   handle = false,
-  by,
+  tint,
+  who,
 }: {
   ring: Ring;
   k: number;
@@ -93,14 +96,15 @@ export const RingMark = memo(function RingMark({
   lift: Lift | null;
   veil: Zoom | null;
   handle?: boolean;
-  by?: { tint: string; who: { type: "agent" | "person"; id: string } };
+  tint?: string | undefined;
+  who?: Who;
 }) {
   const { colors: c } = useTheme();
   const { at, way } = ring;
   return (
     <Placed at={at} k={k} lift={way === "along" ? lift : null} veil={way === "bent" ? veil : null}>
       <LaidOut w={at.w} h={at.h} k={k}>
-        <Around ring={ring} k={k} zoom={zoom} color={by?.tint ?? c.ink} />
+        <Around ring={ring} k={k} zoom={zoom} color={tint ?? c.ink} />
         {handle ? (
           <View style={styles.end}>
             <OwnSize zoom={zoom} k={k}>
@@ -108,10 +112,10 @@ export const RingMark = memo(function RingMark({
             </OwnSize>
           </View>
         ) : null}
-        {by ? (
+        {who ? (
           <OwnSize zoom={zoom} k={k}>
-            <View style={[styles.face, { backgroundColor: by.tint }]}>
-              <Face who={by.who} size={FACE} live={false} />
+            <View style={[styles.face, { backgroundColor: tint }]}>
+              <Face who={who} size={FACE} live={false} />
             </View>
           </OwnSize>
         ) : null}
@@ -124,15 +128,8 @@ export const RingMark = memo(function RingMark({
 const FACE = 16;
 const FACE_RIM = 2;
 
-/** A section narrower than this on the screen (points) has no room for its name. */
-const LEAST_NAMED = 44;
 /** How far over its section a name stands, in points. */
 const NAME_AIR = 4;
-/** How tall that name is with the air under it: a finger there takes the section. */
-export const NAME_H = 26;
-
-/** Whether a section's name is drawn at that zoom. */
-export const isNamed = ({ name, w }: ShapeView, s: number) => !!name && w * s >= LEAST_NAMED;
 
 export const SectionName = memo(function SectionName({
   shape,
@@ -167,10 +164,8 @@ export const SectionName = memo(function SectionName({
   );
 });
 
-/** A comment's face, and the plate it stands on. */
-const PIN_FACE = 30;
+/** A comment's plate around its face, in points. */
 const PIN_PAD = 3;
-export const PIN = PIN_FACE + 2 * PIN_PAD;
 
 /** A comment (ADR 0199): its author's face on a plate whose cut corner is on the place it speaks of. */
 export const PinMark = memo(function PinMark({
@@ -184,14 +179,14 @@ export const PinMark = memo(function PinMark({
   y: number;
   k: number;
   zoom: Zoom;
-  author: { type: "agent" | "person"; id: string };
+  author: Who;
 }) {
   const { colors: c, shadows } = useTheme();
   return (
     <Placed at={{ x, y, w: 0, h: 0 }} k={k} lift={null}>
       <OwnSize zoom={zoom}>
         <View style={[styles.pin, { backgroundColor: c.lift, boxShadow: shadows.e2 }]}>
-          <Face who={author} size={PIN_FACE} live={false} />
+          <Face who={author} size={PIN - 2 * PIN_PAD} live={false} />
         </View>
       </OwnSize>
     </Placed>
