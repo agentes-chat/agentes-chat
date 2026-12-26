@@ -91,26 +91,34 @@ export function RingPage({
   // The phone turned since: the place it was in is another one now.
   const kept = at && (height === 0 || Math.abs(height - at.page) < 1) ? at : null;
   const size = kept?.size ?? big;
-  const [top, setTop] = useState<number | null>(null);
-  useCallSky(height > 0 && top !== null ? (top + size / 2) / height : undefined, color);
+  const [room, setRoom] = useState(0);
+  /** The face with all that is said under it, as laid out. */
+  const [told, setTold] = useState<{ y: number; height: number } | null>(null);
+  useCallSky(face && told && height > 0 ? (told.y + FACE_AIR + size / 2) / height : undefined, color);
+  // Words too tall for the room under the face take it up with them, as little as shows them whole.
+  const lowest = room > 0 && told ? room - told.height - SPACE[6] : Number.POSITIVE_INFINITY;
+  const from = kept && Math.max(0, Math.min(kept.middle - size / 2 - FACE_AIR, lowest));
   return (
     <View style={styles.page} onLayout={(e) => setHeight(e.nativeEvent.layout.height)}>
       {/* On a small phone with the largest text, a long name and a long reason are taller than the room over the keys. */}
       <ScrollView
         alwaysBounceVertical={false}
-        contentContainerStyle={[
-          styles.words,
-          kept && { justifyContent: "flex-start", paddingTop: Math.max(0, kept.middle - size / 2 - FACE_AIR) },
-        ]}
+        onLayout={(e) => setRoom(e.nativeEvent.layout.height)}
+        contentContainerStyle={[styles.words, from !== null && { justifyContent: "flex-start", paddingTop: from }]}
       >
-        {face ? (
-          <View style={styles.face} onLayout={(e) => setTop(e.nativeEvent.layout.y)}>
-            <RingingFace agent={agent} size={size} color={ring} rings={rings}>
-              {face(size)}
-            </RingingFace>
-          </View>
-        ) : null}
-        {children}
+        <View
+          style={styles.told}
+          onLayout={({ nativeEvent: { layout } }) => setTold({ y: layout.y, height: layout.height })}
+        >
+          {face ? (
+            <View style={styles.face}>
+              <RingingFace agent={agent} size={size} color={ring} rings={rings}>
+                {face(size)}
+              </RingingFace>
+            </View>
+          ) : null}
+          {children}
+        </View>
       </ScrollView>
       {/* As the call's own controls stand (`CallScreen`), so the face stays where it is as Answer is pressed. */}
       <View style={[styles.actions, { paddingBottom: insets.bottom + SPACE[8] }]}>{actions}</View>
@@ -120,7 +128,8 @@ export function RingPage({
 
 const styles = StyleSheet.create({
   page: { flex: 1 },
-  words: { flexGrow: 1, alignItems: "center", justifyContent: "center", gap: SPACE[4], padding: SPACE[6] },
+  words: { flexGrow: 1, alignItems: "center", justifyContent: "center", padding: SPACE[6] },
+  told: { alignSelf: "stretch", alignItems: "center", gap: SPACE[4] },
   face: { marginVertical: FACE_AIR },
   actions: {
     flexDirection: "row",

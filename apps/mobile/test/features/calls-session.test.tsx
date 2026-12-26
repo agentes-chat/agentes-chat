@@ -1299,6 +1299,8 @@ const around = (text: string, prop: string) => {
   while (view && !given.get(view)?.[prop]) view = view.parentElement;
   return view as Element;
 };
+const lay = (view: Element, y: number, height: number) =>
+  act(async () => given.get(view)?.onLayout({ nativeEvent: { layout: { x: 0, y, width: 390, height } } }));
 /** How far down the page's words begin. */
 const wordsFrom = (text: string) =>
   Object.assign({}, ...[given.get(around(text, "contentContainerStyle"))?.contentContainerStyle].flat()).paddingTop;
@@ -1314,8 +1316,6 @@ test("a call that ends keeps its page: who it was with where their face was, why
     const { says } = await placed("dm", [ada("in", new Date().toISOString())]);
     await says([ada("in", new Date().toISOString())], [there(`a:${ADA_ID}`)]);
     const main = around("Ada", "contentContainerStyle").parentElement as Element;
-    const lay = (view: Element, y: number, height: number) =>
-      act(async () => given.get(view)?.onLayout({ nativeEvent: { layout: { x: 0, y, width: 390, height } } }));
     await lay(main, 60, 560);
     await lay(around("Ada", "onLayout"), 150, 230);
     await act(async () => void leaveCall(end));
@@ -1324,6 +1324,11 @@ test("a call that ends keeps its page: who it was with where their face was, why
     expect(controls().slice(0, buttons.length)).toEqual([...buttons]);
     // 60 to the page's main part and 150 to the column whose first part is the face, 16 under its top.
     expect(wordsFrom("Ada")).toBe(60 + 150);
+    // In the largest text they are too tall for the room under it: they go up as much as shows them whole.
+    const told = around("Ada", "onLayout");
+    await lay(around("Ada", "contentContainerStyle"), 0, 520);
+    await lay(told, 210, 400);
+    expect(wordsFrom("Ada")).toBe(520 - 400 - 24);
     forgetCall();
   }
 });
