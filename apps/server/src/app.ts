@@ -1,6 +1,7 @@
 import { StorageError } from "@agenteschat/adapters";
 import { BROWSER_EXTENSION_FILE, BROWSER_EXTENSION_PATH } from "@agenteschat/client/lib/browser-extension";
 import { supportChatOf } from "@agenteschat/config";
+import { queryTrace } from "@agenteschat/db";
 import {
   hostLook,
   isAgentesCloud,
@@ -522,13 +523,18 @@ export function createApp(options: AppOptions) {
     app.use("/api/app/*", async (c, next) => {
       if (c.req.method !== "GET" || isPageRequest(c.req.raw.headers, "GET")) return next();
       let late = true;
+      const trace = queryTrace.getStore();
       // Whose read it is, before the session is looked up: a browser's cookies, an app's key.
       const who = c.req.header("cookie") ?? c.req.header("authorization") ?? "";
-      const answer = await inLine(who, async () => {
-        late = false;
-        // Whoever hung up while in line gets no answer worked out.
-        return c.req.raw.signal.aborted ? new Response(null, { status: 499 }) : next();
-      });
+      const answer = await inLine(
+        who,
+        async () => {
+          late = false;
+          // Whoever hung up while in line gets no answer worked out.
+          return c.req.raw.signal.aborted ? new Response(null, { status: 499 }) : next();
+        },
+        () => trace?.count ?? 0,
+      );
       return late ? busyResponse() : (answer ?? undefined);
     });
   }

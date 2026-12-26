@@ -76,7 +76,7 @@ export function watchLoad(
   };
 }
 
-/** Past this a read gives its place up: it most likely waits on a computer or a provider, not on the database. */
+/** A read that started no query for this long gives its place up: it waits on a computer or a provider, not on the database. */
 const READ_PLACE_MS = 1_000;
 /**
  * A read that waited this long in line is turned away: the app tries again at a moment of its own. The apps give a read
@@ -127,17 +127,23 @@ export function readsInLine(atOnce: number, { placeMs = READ_PLACE_MS, waitMs = 
     go?.();
     return true;
   };
-  return async <T>(who: string, read: () => Promise<T>): Promise<T | null> => {
+  /** `queries`: how many this read has started so far. */
+  return async <T>(who: string, read: () => Promise<T>, queries = () => 0): Promise<T | null> => {
     if (reading < atOnce) reading++;
     else if (!(await turn(who))) return null;
     let left = false;
+    let started = queries();
     const leave = () => {
       if (left) return;
       left = true;
-      clearTimeout(timer);
+      clearInterval(timer);
       if (!next()) reading--;
     };
-    const timer = setTimeout(leave, placeMs);
+    const timer = setInterval(() => {
+      const before = started;
+      started = queries();
+      if (started === before) leave();
+    }, placeMs);
     try {
       return await read();
     } finally {

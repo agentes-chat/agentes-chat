@@ -66,12 +66,13 @@ test("busyResponse: a 503 with a Retry-After of 5 to 15 seconds", async () => {
 function lineOf(...args: Parameters<typeof readsInLine>) {
   const inLine = readsInLine(...args);
   const started: string[] = [];
-  const read = (name: string) => {
+  const read = (name: string, queries?: () => number) => {
     const end = Promise.withResolvers<string>();
-    const answer = inLine(name.charAt(0), () => {
+    const work = () => {
       started.push(name);
       return end.promise;
-    });
+    };
+    const answer = inLine(name.charAt(0), work, queries);
     return { answer, end: () => end.resolve(name), fail: () => end.reject(new Error("no")) };
   };
   return { started, read };
@@ -80,7 +81,7 @@ function lineOf(...args: Parameters<typeof readsInLine>) {
 test("readsInLine: past the limit one read of each person in turn, of one person the newest and the oldest by turns", async () => {
   const { started, read } = lineOf(1);
   const first = read("a0");
-  const waiting = ["a1", "a2", "a3", "a4", "b1", "b2", "c1"].map(read);
+  const waiting = ["a1", "a2", "a3", "a4", "b1", "b2", "c1"].map((name) => read(name));
   await Bun.sleep(0);
   expect(started).toEqual(["a0"]);
   first.end();
@@ -91,7 +92,7 @@ test("readsInLine: past the limit one read of each person in turn, of one person
 
 test("readsInLine: a read that fails or takes long gives its place up, once", async () => {
   const { started, read } = lineOf(2, { placeMs: 40 });
-  const [fails, slow, third, fourth] = ["a", "b", "c", "d"].map(read);
+  const [fails, slow, third, fourth] = ["a", "b", "c", "d"].map((name) => read(name));
   fails?.fail();
   await expect(fails?.answer).rejects.toThrow("no");
   expect(started).toEqual(["a", "b", "c"]);
@@ -99,11 +100,25 @@ test("readsInLine: a read that fails or takes long gives its place up, once", as
   expect(started).toEqual(["a", "b", "c", "d"]);
   for (const r of [slow, third, fourth]) r?.end();
   await Promise.all([slow, third, fourth].map((r) => r?.answer));
-  const again = ["e", "f", "g"].map(read);
+  const again = ["e", "f", "g"].map((name) => read(name));
   await Bun.sleep(0);
   expect(started.slice(4)).toEqual(["e", "f"]);
   for (const r of again) r.end();
   await Promise.all(again.map((r) => r.answer));
+});
+
+test("readsInLine: a read keeps its place for as long as it starts queries", async () => {
+  const { started, read } = lineOf(1, { placeMs: 20 });
+  let queries = 0;
+  const busy = read("a", () => (queries < 6 ? ++queries : queries));
+  const waits = read("b");
+  await Bun.sleep(60);
+  expect(started).toEqual(["a"]);
+  await Bun.sleep(140);
+  expect(started).toEqual(["a", "b"]);
+  busy.end();
+  waits.end();
+  await Promise.all([busy.answer, waits.answer]);
 });
 
 test("readsInLine: a read that waited too long is not worked out, and keeps no place", async () => {
