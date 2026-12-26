@@ -516,10 +516,55 @@ describe("answered in the DM", () => {
   const type = async (body: string, replyTo?: string | null) =>
     postPersonMessage(deps(), w.f.owner.id, w.f.org.id, await dmOf(), { body, ...(replyTo ? { replyTo } : {}) });
 
-  test("in plain words, with one question open", async () => {
+  test("in a reply to its card; what else they write there is a message to the agent as ever", async () => {
+    await world("risky", {
+      reply: (request) => (said(request).includes("Email id:") ? asksThenAnswers(request) : { chunks: ["Sure."] }),
+    });
+    const { question } = await asked();
+    expect((await type("Plan my week, please.")).meta.answersQuestionId).toBeUndefined();
+    await w.drain();
+    expect((await questions()).map((q) => q.status)).toEqual(["open"]);
+    const inDm = w.f.provider.calls.find((c) => said(c.request).includes("Plan my week"));
+    expect(said(inDm?.request as ModelRequest)).toContain("ask them to press Answer on that card");
+    expect((await type(HOURS, question.messageId)).meta.answersQuestionId).toBe(question.id);
+  });
+
+  test("an email's question open leaves the agent's own there to plain words", async () => {
+    await world();
+    const { question } = await asked();
+    const dm = await dmOf();
+    const [run] = await w.f.db
+      .insert(agentRuns)
+      .values({
+        orgId: w.f.org.id,
+        agentId: w.f.agent.id,
+        channelId: dm,
+        threadRootId: question.messageId ?? "",
+        triggerMessageId: question.messageId ?? "",
+        trigger: "dm",
+        hop: 0,
+        status: "waiting_input",
+      })
+      .returning();
+    const [own] = await w.f.db
+      .insert(agentQuestions)
+      .values({
+        orgId: w.f.org.id,
+        runId: run?.id ?? "",
+        agentId: w.f.agent.id,
+        channelId: dm,
+        toolUseId: "own",
+        text: "Which day suits you?",
+        expiresAt: new Date(Date.now() + 3600_000),
+      })
+      .returning();
+    expect((await type("Monday.")).meta.answersQuestionId).toBe(own?.id);
+  });
+
+  test("the answer resumes the email's run", async () => {
     await world();
     const { item, question } = await asked();
-    expect((await type(HOURS)).meta.answersQuestionId).toBe(question.id);
+    expect((await type(HOURS, question.messageId)).meta.answersQuestionId).toBe(question.id);
     await w.drain();
     expect((await cards()).map((a) => [a.runId, a.detail?.includes(HOURS)])).toEqual([[item.runId, true]]);
     // The words were the answer: no run of the DM's own.

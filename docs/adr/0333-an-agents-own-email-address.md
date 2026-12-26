@@ -199,6 +199,8 @@ address is on for every agent.
     Moving the conversation to Spam or deleting the agent closes the question with the approvals. When whoever it waits
     for leaves the workspace it ends at once, as nobody else opens their conversation with the agent. Turning the
     agent's email off leaves it open, like an approval, and nothing is sent after it.
+    It comes unasked, amid whatever that person and the agent talk about, so only the card's own Answer, a reply to the
+    card or one of its options answers it, as with a job's question. What else they write there is a message as ever.
 
 ## Consequences
 

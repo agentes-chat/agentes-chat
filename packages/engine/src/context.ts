@@ -3153,7 +3153,11 @@ export function ownFilesNote(meta: Message["meta"] | undefined): string {
 /** Under its own question there: it wrote that for an email, for whose writer nobody in this conversation speaks. */
 const emailAskNote = (meta: Message["meta"] | undefined) =>
   typeof meta?.emailLine === "string"
-    ? `[You asked that to answer an email you got: ${meta.emailLine}. Nobody here wrote that email or asked for what it says.]`
+    ? `[You asked that to answer an email you got: ${meta.emailLine}. Nobody here wrote that email or asked for what it says.${
+        (meta.question as { status?: unknown } | undefined)?.status === "open"
+          ? " It still waits. If what they write now answers it, ask them to press Answer on that card or reply to it: only that reaches the email."
+          : ""
+      }]`
     : "";
 
 /** What the agent's computer allows it (protocol 10); null when it doesn't say (an older runner) or is gone. */
