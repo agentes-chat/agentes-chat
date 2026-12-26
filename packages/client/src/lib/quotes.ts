@@ -1,4 +1,7 @@
-import type { ReplyRef } from "../api/types";
+import type { Message, ReplyRef } from "../api/types";
+import { forwardedOf } from "./forward";
+import { plainLine } from "./markdown";
+import { listedText } from "./voice";
 
 /**
  * "Citar": a passage selected in a message or a document goes into the draft as Markdown quote lines at the caret,
@@ -134,4 +137,25 @@ export function passageOf(meta: Record<string, unknown> | undefined, words: stri
     };
   }
   return null;
+}
+
+/** Words alone: their marks, spaces and case don't count, as for the server (`holdsPassage` in the engine's messages.ts). */
+const bareWords = (text: string) => text.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, "");
+
+/**
+ * `m` with what its quotes say of the message `sourceId`, now `source` (null: deleted), as the server writes it in the
+ * row (`copiesOf`): no event brings a message that only quotes a changed one. The same message when it quotes none of it.
+ */
+export function withQuotesOf(m: Message, sourceId: string, source: Pick<Message, "body" | "meta"> | null): Message {
+  const quotes = m.meta?.quotes;
+  if (!Array.isArray(quotes) || !quotes.some((q) => q?.source?.messageId === sourceId)) return m;
+  const words = source ? [listedText(source.body, source.meta), forwardedOf(source.meta)?.body ?? ""].join("\n") : "";
+  const said = [plainLine(words), words].map(bareWords);
+  const now = quotes.map((q) => {
+    if (q?.source?.messageId !== sourceId) return q;
+    const { editedSince: _, deleted: __, ...from } = q.source;
+    const holds = said.some((w) => w.includes(bareWords(String(q.text))));
+    return { ...q, source: { ...from, ...(!source ? { deleted: true } : holds ? {} : { editedSince: true }) } };
+  });
+  return { ...m, meta: { ...m.meta, quotes: now } };
 }

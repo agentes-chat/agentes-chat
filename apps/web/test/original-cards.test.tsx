@@ -3,6 +3,7 @@ import { setupDom } from "@agenteschat/ui/testing/dom";
 
 setupDom();
 
+import type { ChannelEvent, Message } from "@agenteschat/client";
 import { draftKeyOf } from "@agenteschat/client/lib/composer-drafts";
 import { forgetQuotes, rememberQuote } from "@agenteschat/client/lib/quotes";
 import { act, cleanup, fireEvent, within } from "@testing-library/react";
@@ -24,9 +25,17 @@ const click = async (el: Element) => {
 async function open(change: (s: FakeState) => void = () => {}) {
   const state = withOriginalCards(seedState());
   change(state);
-  await renderApp(`/org/${ORG_ID}/c/${ENG_ID}`, { api: createFakeApi(state) });
+  const { sockets } = await renderApp(`/org/${ORG_ID}/c/${ENG_ID}`, { api: createFakeApi(state) });
   await settle(10);
-  return state;
+  const socket = sockets.last();
+  await act(async () => socket.open());
+  await act(async () => socket.push({ type: "subscribed", channelId: ENG_ID }));
+  await settle(4);
+  const hear = async (event: ChannelEvent) => {
+    await act(async () => socket.push({ type: "event", channelId: ENG_ID, event }));
+    await settle(4);
+  };
+  return { state, hear };
 }
 
 test("a reply shows whose words it answers, when they were written and what they say, as one link", async () => {
@@ -75,9 +84,33 @@ test("a deleted original's words show nowhere, answered or quoted; one changed s
   expect(cards(CARD.quotes)[0]?.textContent).not.toContain("Editada");
 });
 
+test("a passage's card follows its message at once: edited, deleted and brought back", async () => {
+  const { state, hear } = await open();
+  const plan = structuredClone(state.messages.find((m) => m.id === PLAN) as Message);
+  const change = (body: string) =>
+    hear({
+      type: "message.created",
+      channelId: ENG_ID,
+      messageId: PLAN,
+      changed: true,
+      changedMessage: { ...plan, body },
+    });
+  const says = () => cards(CARD.quotes).map((c) => c.textContent ?? "");
+  // The first passage still stands in the new words, whatever their marks; the second is gone from them.
+  await change(
+    plan.body.replace("First the staging server", "First **the staging** server").split("\n\n")[0] as string,
+  );
+  expect(says().map((c) => c.includes("Editada"))).toEqual([false, true]);
+  await hear({ type: "message.deleted", channelId: ENG_ID, threadId: null, messageId: PLAN });
+  expect(says()).toEqual(["Mensagem original apagada", "Mensagem original apagada"]);
+  expect(row(CARD.quotes).textContent).toContain("Ten minutes is short.");
+  await change(plan.body);
+  expect(says().every((c) => c.includes("Atlas") && !c.includes("Editada"))).toBe(true);
+});
+
 test("a quote is its card from the moment it is sent", async () => {
   let answer = () => {};
-  const state = await open((s) => {
+  const { state } = await open((s) => {
     s.holdPosts = new Promise<void>((done) => {
       answer = done;
     });
