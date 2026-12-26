@@ -1124,9 +1124,10 @@ async function placed(
     },
     ...answers,
   };
+  const { asked, calls } = server("in");
   await joinCall({
     place: placeKey(),
-    calls: server("in").calls,
+    calls,
     kind,
     orgId: ORG_ID,
     callId: "call",
@@ -1156,7 +1157,7 @@ async function placed(
     if (others) room?.onMembers([there(`u:${ME}`), ...others]);
     await settle(4);
   };
-  return { says, started, rang: () => played.filter((name) => name === "ringBack").length };
+  return { says, started, asked, rang: () => played.filter((name) => name === "ringBack").length };
 }
 const ada = (state: CallParticipant["state"], joinedAt?: string | null): CallParticipant => ({
   kind: "agent",
@@ -1359,10 +1360,12 @@ test("a call that ends keeps its page: who it was with where their face was, why
 });
 
 test("the other of a direct call hangs up: this phone's call is over, says so, and asks nothing of the server", async () => {
-  const { says } = await placed("dm", [{ ...joao("in"), joinedAt: new Date().toISOString() }]);
+  const { says, asked } = await placed("dm", [{ ...joao("in"), joinedAt: new Date().toISOString() }]);
   await says([{ ...joao("in"), joinedAt: new Date().toISOString() }], [there("u:u-joao")]);
   await act(async () => room?.onStatus("ended"));
   await settle(4);
+  await Bun.sleep(20);
+  expect(asked).toEqual([]);
   expect(callNow()).toMatchObject({ status: "ended", end: "ended" });
   expect(words()).toContain("Call ended");
   expect(controls()).toEqual(["Close"]);

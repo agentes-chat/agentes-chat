@@ -448,9 +448,10 @@ on their way in. It goes on while whoever is left has company there: another per
 talking. Somebody taken out hung up on nobody. A channel's call is a room and goes on. Only a Leave is a hang-up: the
 media server's word that a device is gone, a silent phone, a closed app and a seat another device took are not, nor is a
 leave with `failed`, by which an app gives back a seat it couldn't join or reconnect with. An app from before `failed`
-says a plain leave there, so its failed answer ends a direct call. A Leave pressed with no signal is told again (`ago`,
-below) and counts though the server took the person for dropped meanwhile. The app that hung up shows no call to join
-from that moment (`hungUp` in `my-seat.ts`), before the server has answered.
+says a plain leave there, which the server can't tell from a hang-up. So its failed answer ends a direct call, and so
+does a phone's that, behind, gives up by itself on a call it couldn't reconnect, three minutes after the drop. A Leave
+pressed with no signal is told again (`ago`, below) and counts though the server took the person for dropped meanwhile.
+The app that hung up shows no call to join from that moment (`hungUp` in `my-seat.ts`), before the server has answered.
 
 **Idle end.** A call ends at once when its last person presses Leave, and with one person who said nothing for five
 minutes (their app asks "Still here?" a minute before). An agent in the call speaking, thinking or at work on a job
