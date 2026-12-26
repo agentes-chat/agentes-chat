@@ -9,7 +9,8 @@
  * more than a page. In the second of the longer gaps the person is back at the hidden tab before its socket is.
  * `--tab` runs one of the two alone; `--gap` is how long the longer gap lasts, for a run by hand of minutes.
  *
- * What the app is known not to show is printed as KNOWN GAP, never as a pass. The requests it makes are printed too.
+ * The refusal is what has the conversation read whole after a short gap in view (ADR 0268): without one, an edit, a
+ * reaction or a deletion further up stays unseen until something else does. The requests the app makes are printed.
  *
  * Only unit tests hold the rest: the reads' order and how many go at once, what is kept but not on screen
  * (`apps/web/test/web-catch-up.test.tsx`), and the server saying itself that events were missed, by a close with 1012
@@ -121,14 +122,8 @@ interface Around {
 }
 
 /** What a list on the page says against what the server has, in words. */
-export function faults(
-  shown: { id: string; text: string }[],
-  real: { id: string; body: string }[],
-  /** What the app may still say of a message, and why: its earlier words, or that it is there at all. */
-  allowed: ReadonlyMap<string, { why: string; before: string }> = new Map(),
-) {
+export function faults(shown: { id: string; text: string }[], real: { id: string; body: string }[]) {
   const wrong: string[] = [];
-  const known: string[] = [];
   const bodies = new Map(real.map((m) => [m.id, m.body]));
   const seen = new Set<string>();
   for (const { id, text } of shown) {
@@ -136,9 +131,7 @@ export function faults(
     seen.add(id);
     const body = bodies.get(id);
     if (body !== undefined && text.includes(body)) continue;
-    const gap = allowed.get(id);
-    if (gap && text.includes(gap.before)) known.push(gap.why);
-    else if (body === undefined) wrong.push(`deleted or never there: ${q(text.slice(0, 80))}`);
+    if (body === undefined) wrong.push(`deleted or never there: ${q(text.slice(0, 80))}`);
     else wrong.push(`says ${q(text.slice(0, 80))}, not ${q(body)}`);
   }
   const missing = real.filter((m) => !seen.has(m.id));
@@ -147,7 +140,7 @@ export function faults(
   const right = real.filter((m) => seen.has(m.id)).map((m) => m.id);
   const at = right.findIndex((id, i) => order[i] !== id);
   if (at >= 0) wrong.push(`out of order from ${q(bodies.get(right[at] as string))}`);
-  return { wrong, known };
+  return wrong;
 }
 
 /** One tab through two gaps of `gapMs`. */
@@ -193,8 +186,6 @@ export async function reconnects(page: Page, w: ReconnectWorkspace, origin: stri
 
   for (const round of [0, 1]) {
     const many = round === 1;
-    /** The latest page is read whole after this gap: nothing the gap hid may stay. */
-    const whole = many || long || hidden;
     /** The person is back at the tab while it still waits to dial. The second gap: the first left nothing owed. */
     const early = hidden && long && many;
     const nth = many ? "second gap" : "first gap";
@@ -224,21 +215,6 @@ export async function reconnects(page: Page, w: ReconnectWorkspace, origin: stri
     const near = old(6);
     const gone = old(10);
     const liked = old(14);
-    const allowed = new Map<string, { why: string; before: string }>(
-      whole
-        ? []
-        : [
-            [far.id, { why: "an edit further up, until the page is read whole", before: far.body }],
-            [gone.id, { why: "a message deleted by someone else, until the page is read whole", before: gone.body }],
-            [
-              near.id,
-              {
-                why: "an edit of a message over a minute old: the refused change put its earlier words back",
-                before: near.body,
-              },
-            ],
-          ],
-    );
     const news = many
       ? await w.pour(MORE_THAN_A_PAGE, `Durante a queda ${round}, linha`)
       : await post(caio, plans, `Durante a queda ${round}`);
@@ -354,14 +330,13 @@ export async function reconnects(page: Page, w: ReconnectWorkspace, origin: stri
       const real = await w.truth();
       const rows = await page.run<Row[]>(climb(real.messages[0]?.id ?? ""));
       const now = await page.run<Around>(around(w));
-      const { wrong, known } = faults(rows, real.messages, allowed);
+      const wrong = faults(rows, real.messages);
       for (const row of rows) {
         const given = [...new Set(real.reactions.filter((r) => r.messageId === row.id).map((r) => r.reaction))];
         if (given.join() === row.reactions.join()) continue;
-        if (!whole && row.reactions.length === 0) known.push("a reaction, until the page is read whole");
-        else wrong.push(`reactions ${q(row.reactions)}, not ${q(given)}, on ${q(row.text.slice(0, 80))}`);
+        wrong.push(`reactions ${q(row.reactions)}, not ${q(given)}, on ${q(row.text.slice(0, 80))}`);
       }
-      wrong.push(...faults(now.thread, real.thread).wrong.map((fault) => `the thread: ${fault}`));
+      wrong.push(...faults(now.thread, real.thread).map((fault) => `the thread: ${fault}`));
       const count = (n: number) => (n > 0 ? badgeCount(n) : "");
       const expected = {
         title: count(unreadTotal(real.channels, real.dms)),
@@ -376,12 +351,11 @@ export async function reconnects(page: Page, w: ReconnectWorkspace, origin: stri
       };
       const { thread: _, ...marks } = now;
       if (q(marks) !== q(expected)) wrong.push(`the unread marks: ${q(marks)}, not ${q(expected)}`);
-      return { wrong, known, messages: rows.length };
+      return { wrong, messages: rows.length };
     };
     let said = await compare();
     for (const end = Date.now() + 10_000; said.wrong.length > 0 && Date.now() < end; said = await compare())
       await Bun.sleep(500);
-    for (const why of said.known) log(`KNOWN GAP: ${why}`);
     assert.deepEqual(said.wrong, [], `${name}, ${nth}`);
     log(`${nth}: ${said.messages} messages, once each and in order, and the unread marks are the server's`);
   }
