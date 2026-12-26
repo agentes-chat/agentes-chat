@@ -50,7 +50,7 @@ test("edits earlier comments and leading words, then removes only the selected d
   await type("Draft text", "Changed preface\n");
   await press("Save");
 
-  await press(/Quote 1, \*\*An excerpt\*\*/);
+  await press(/Quote 1, \*\*An excerpt\*\*.*First comment/);
   expect(words()).toContain(quote.text.replace("\n", " "));
   expect(field("Comment").value).toBe("First comment\n\nAnother paragraph\n");
   await type("Comment", "New first comment\n\nAnother paragraph\n");

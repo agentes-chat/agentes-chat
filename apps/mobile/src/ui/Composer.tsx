@@ -471,6 +471,8 @@ export function Composer({
   const projection = projectComposerQuotes(text, draftKey ? draftQuotes(draftKey, text) : []);
   const { prefix, field } = projection;
   const offset = prefix.length;
+  const fieldStart = useRef(offset);
+  fieldStart.current = offset;
   const tooLong = tooLongToSend(text);
   // Every change of the words is the draft too, kept on this phone; an empty field leaves none behind.
   // biome-ignore lint/correctness/useExhaustiveDependencies: the key is the conversation the field belongs to
@@ -834,6 +836,7 @@ export function Composer({
               value={field}
               onChangeText={(words) => {
                 const next = prefix && words && !prefix.endsWith("\n") ? `${prefix}\n${words}` : prefix + words;
+                fieldStart.current = next.length - words.length;
                 textRef.current = next;
                 setText(next);
                 retoken(next, caret.current);
@@ -850,8 +853,8 @@ export function Composer({
               // The caret moves with every key: kept, not drawn. Only a change in what shows (the "@" picker, words
               // selected for the formatting bar) redraws the field.
               onSelectionChange={(e) => {
-                const start = e.nativeEvent.selection.start + offset;
-                const end = e.nativeEvent.selection.end + offset;
+                const start = e.nativeEvent.selection.start + fieldStart.current;
+                const end = e.nativeEvent.selection.end + fieldStart.current;
                 caret.current = end;
                 range.current = { start, end };
                 retoken(textRef.current, end);

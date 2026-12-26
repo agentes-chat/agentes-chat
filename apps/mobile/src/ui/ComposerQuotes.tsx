@@ -11,6 +11,7 @@ import { ScrollView, StyleSheet, View } from "react-native";
 import { Button } from "./Button";
 import { GroupedList, GroupedTextField } from "./Grouped";
 import { Pressable } from "./Pressable";
+import { controlRadius } from "./radius";
 import { SPACE, TOUCH } from "./rhythm";
 import { Sheet } from "./Sheet";
 import { SheetBar } from "./SheetBar";
@@ -63,13 +64,10 @@ interface ComposerQuotesProps {
 export function ComposerQuotes({ projection, onChange, lookupSource }: ComposerQuotesProps) {
   const { t } = useTranslation();
   const { colors } = useTheme();
-  const [edit, setEdit] = useState<{ index: number; draft: string; text: string } | null>(null);
+  const [selection, setEdit] = useState<{ index: number; draft: string; text: string } | null>(null);
   const { slices, prefix, field } = projection;
   const draft = prefix + field;
-  if (edit && edit.draft !== draft) setEdit(null);
-  if (!prefix) return null;
-
-  const selection = edit?.draft === draft ? edit : null;
+  if (selection && selection.draft !== draft) setEdit(null);
   const active = selection ? slices[selection.index] : undefined;
   const quote = active?.kind === "quote" ? active.quote : undefined;
   const source = quote?.source.kind === "message" ? quote.source.messageId : undefined;
@@ -98,6 +96,10 @@ export function ComposerQuotes({ projection, onChange, lookupSource }: ComposerQ
           const preview = passage.trim().replace(/\s+/g, " ");
           const title = slice.kind === "quote" ? `${quoteTitle} ${++number}` : draftTitle;
           const spoken = preview.length > 100 ? `${preview.slice(0, 100)}…` : preview;
+          const note =
+            slice.kind === "quote" && index + 2 < slices.length
+              ? commentAt(slices, index).text.trim().replace(/\s+/g, " ")
+              : "";
           const identity = slice.kind === "quote" ? slice.text : "";
           const occurrence = (occurrences.get(identity) ?? 0) + 1;
           occurrences.set(identity, occurrence);
@@ -106,13 +108,18 @@ export function ComposerQuotes({ projection, onChange, lookupSource }: ComposerQ
               key={`${occurrence}:${identity}`}
               tapOnly
               accessibilityRole="button"
-              accessibilityLabel={`${title}, ${spoken}`}
+              accessibilityLabel={[title, spoken, note.slice(0, 100)].filter(Boolean).join(", ")}
               onPress={() => setEdit({ index, draft, text: commentAt(slices, index).text })}
               style={[styles.chip, { backgroundColor: colors.tonal }]}
             >
               <Text variant="callout" numberOfLines={1}>
-                {preview}
+                {slice.kind === "quote" ? `“${preview}”` : preview}
               </Text>
+              {note ? (
+                <Text variant="caption" numberOfLines={1}>
+                  {note}
+                </Text>
+              ) : null}
             </Pressable>
           );
         })}
@@ -187,7 +194,7 @@ const styles = StyleSheet.create({
   chip: {
     minHeight: TOUCH,
     maxWidth: 240,
-    borderRadius: SPACE[2],
+    borderRadius: controlRadius(TOUCH),
     paddingHorizontal: SPACE[3],
     justifyContent: "center",
   },
