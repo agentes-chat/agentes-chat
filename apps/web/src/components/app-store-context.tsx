@@ -75,8 +75,9 @@ export function AppStoreLink({
   app,
   forAgentId,
   ...rest
-}: Pick<AppStoreOpen, "app" | "forAgentId"> &
-  Omit<AnchorHTMLAttributes<HTMLAnchorElement>, "href"> & { ref?: Ref<HTMLAnchorElement> }) {
+}: { app?: string; forAgentId?: string } & Omit<AnchorHTMLAttributes<HTMLAnchorElement>, "href"> & {
+    ref?: Ref<HTMLAnchorElement>;
+  }) {
   return (
     <Link
       {...rest}

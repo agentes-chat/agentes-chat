@@ -51,6 +51,7 @@ import {
   MoreMenu,
   Segmented,
   SettingNote,
+  Toolbar,
 } from "@agenteschat/ui";
 import { useNavigate } from "@tanstack/react-router";
 import { type ReactNode, useEffect, useRef, useState } from "react";
@@ -727,6 +728,18 @@ export function ConnectorsSection({
     </li>
   );
 
+  const ownerFilter = tabs.shown && loaded && (
+    <Segmented<OwnerTab>
+      label={t("connectors.title")}
+      value={scope}
+      onValueChange={setPicked}
+      options={[
+        { value: "team", label: t(modeKey(org, "vault.tab.team")), count: forAgent ? undefined : tabs.team },
+        { value: "personal", label: t("vault.tab.personal"), count: forAgent ? undefined : tabs.mine },
+      ]}
+    />
+  );
+
   return (
     <div className="store" id="conn-sec">
       {wireLink && canPair && !personal && maestri.data && (
@@ -789,43 +802,39 @@ export function ConnectorsSection({
         </div>
       ) : (
         <>
-          <SettingsHeadActions>
-            {forAgent && (
-              <FilterChip
-                icon="agent"
-                label={t("audit.agent")}
-                options={agentList.map((a) => ({ value: a.id, label: a.name }))}
-                value={[forAgent.id]}
-                clearLabel={t("filters.clear", { name: forAgent.name })}
-                onChange={([id]) =>
-                  void navigate({
-                    to: "/org/$orgId/settings/$section",
-                    params: { orgId: org.id, section: "connectors" },
-                    search: { for: id },
-                    replace: true,
-                  })
-                }
-              />
-            )}
-            {mayAdd && (
+          {mayAdd && (
+            <SettingsHeadActions>
               <Button variant="primary" icon="apps" onClick={() => appStore?.({ forAgentId: forAgent?.id })}>
                 {t("connectors.store.browse")}
               </Button>
-            )}
-          </SettingsHeadActions>
+            </SettingsHeadActions>
+          )}
           {/* A filter, not tabs: the page's own tabs stand right over it. It covers the list. */}
-          {tabs.shown && loaded && (
+          {(forAgent || ownerFilter) && (
             <div>
-              <Segmented<OwnerTab>
-                label={t("connectors.title")}
-                value={scope}
-                onValueChange={setPicked}
-                options={[
-                  { value: "team", label: t(modeKey(org, "vault.tab.team")), count: forAgent ? undefined : tabs.team },
-                  { value: "personal", label: t("vault.tab.personal"), count: forAgent ? undefined : tabs.mine },
-                ]}
-              />
-              {personal && !loading && items.length > 0 && (
+              {forAgent ? (
+                <Toolbar>
+                  {ownerFilter}
+                  <FilterChip
+                    icon="agent"
+                    label={t("audit.agent")}
+                    options={agentList.map((a) => ({ value: a.id, label: a.name }))}
+                    value={[forAgent.id]}
+                    clearLabel={t("filters.clear", { name: forAgent.name })}
+                    onChange={([id]) =>
+                      void navigate({
+                        to: "/org/$orgId/settings/$section",
+                        params: { orgId: org.id, section: "connectors" },
+                        search: { for: id },
+                        replace: true,
+                      })
+                    }
+                  />
+                </Toolbar>
+              ) : (
+                ownerFilter
+              )}
+              {ownerFilter && personal && !loading && items.length > 0 && (
                 <SettingNote icon="lock">{t("connectors.personal.note")}</SettingNote>
               )}
             </div>
