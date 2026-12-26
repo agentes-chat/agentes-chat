@@ -296,6 +296,7 @@ describe("on real sockets", () => {
         open: (ws) => void ws.send("hello"),
         message(ws, raw) {
           if (raw === "bye") return ws.close(4001, "done");
+          if (raw === "quiet") return;
           ws.send(raw);
         },
       },
@@ -1189,9 +1190,9 @@ describe("on real sockets", () => {
         const { ws, opened, closed } = dial(app, { origin: `https://${hostOf(app)}`, cookie });
         expect(await opened).toBe(true);
         const send = (n: number) => {
-          for (let i = 0; i < n; i++) flood === "message" ? ws.send("") : ws[flood]();
+          for (let i = 0; i < n; i++) flood === "message" ? ws.send("quiet") : ws[flood]();
         };
-        // The app sends each message back, empty as it is, and counts no more than they do.
+        // Answered by nothing, or the app's own count would cut it.
         send(19_000);
         expect(await Promise.race([closed.then(() => "cut"), Bun.sleep(500)])).toBeUndefined();
         send(1_001);
