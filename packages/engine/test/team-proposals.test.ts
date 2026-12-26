@@ -2,6 +2,7 @@ import { afterEach, describe, expect, test } from "bun:test";
 import { and, eq, inArray, isNull, schema } from "@agenteschat/db";
 import {
   BUSINESS_TEMPLATES,
+  checkTeam,
   createAgent,
   createRole,
   createSetupToolSource,
@@ -18,7 +19,9 @@ import {
   PERSONAL_TEMPLATES,
   PROPOSE_TEAM_TOOL,
   postPersonMessage,
+  postTeamCard,
   RIGHT_HAND,
+  rightHandDm,
   rightHandPrompt,
   setMemberRoles,
   TEAM_INTERVIEW,
@@ -404,6 +407,52 @@ describe("the team card", () => {
     expect(live.filter((r) => made.card.created?.routineIds.includes(r.id))).toEqual([]);
     const [gone] = await f.db.select().from(schema.channels).where(eq(schema.channels.name, "atendimento"));
     expect(gone?.archivedAt).not.toBeNull();
+  });
+
+  const audiences = async (fx: Fixture, ids: string[] = []) =>
+    (await fx.db.select().from(schema.agents).where(inArray(schema.agents.id, ids))).map((a) => a.audienceMode);
+
+  test("its agents answer only whoever creates it, unless the card or their pick says who else; a failed try keeps the pick", async () => {
+    f = await setup({ rightHand: true });
+    const deps = { db: f.db, pubsub: f.pubsub };
+    const at = await rightHandDm(f.db, f.org.id, f.owner.id);
+    const propose = async (team: Record<string, unknown>) => {
+      const params = await checkTeam(deps, { orgId: f.org.id, channelId: at.dm.id, personId: f.owner.id }, team);
+      const place = { orgId: f.org.id, channelId: at.dm.id, threadId: null, agentId: at.lodi.id, runId: null, hop: 0 };
+      return (await postTeamCard(deps, place, params, f.owner.id)).id;
+    };
+    const named = (n: string, extra = {}) => ({
+      ...TEAM,
+      ...extra,
+      skills: [],
+      agents: [
+        { name: `Bot ${n}`, handle: `bot-${n}`, role: `Papel ${n}`, line: `Tarefa ${n}.`, channel: `canal-${n}` },
+      ],
+    });
+    const own = await createTeam(deps, f.owner.id, f.org.id, await propose(named("um")));
+    expect(await audiences(f, own.card.created?.agentIds)).toEqual(["owner"]);
+    const open = await createTeam(deps, f.owner.id, f.org.id, await propose(named("dois", { everyone: true })));
+    expect(await audiences(f, open.card.created?.agentIds)).toEqual(["everyone"]);
+
+    const everyone = { mode: "everyone" as const, userIds: [] };
+    const id = await propose(named("tres"));
+    const [taken] = await f.db
+      .insert(schema.agents)
+      .values({ orgId: f.org.id, name: "Outro", handle: "bot-tres", model: "auto" })
+      .returning();
+    const failed = await createTeam(deps, f.owner.id, f.org.id, id, everyone);
+    expect(failed.card).toMatchObject({ state: "pending", params: { audience: everyone } });
+    await f.db.delete(schema.agents).where(eq(schema.agents.id, taken?.id ?? ""));
+    const picked = await createTeam(deps, f.owner.id, f.org.id, id);
+    expect(await audiences(f, picked.card.created?.agentIds)).toEqual(["everyone"]);
+
+    const used = await useTeamTemplate(deps, f.owner.id, f.org.id, "clinic", "pt-BR");
+    const card = await cardOf(f, used.messageId);
+    expect(await audiences(f, card.created?.agentIds)).toEqual(["owner", "owner", "owner"]);
+    const all = await useTeamTemplate(deps, f.owner.id, f.org.id, "store", "pt-BR", everyone);
+    expect(new Set(await audiences(f, (await cardOf(f, all.messageId)).created?.agentIds))).toEqual(
+      new Set(["everyone"]),
+    );
   });
 
   const connectGithub = async (fx: Fixture) => {
