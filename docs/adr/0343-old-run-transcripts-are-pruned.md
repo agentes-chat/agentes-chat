@@ -12,8 +12,8 @@ native install (ADR 0060) keeps that database inside the server's process.
 
 Once a day (`pruneEndedRunTranscripts`) the transcript of a run that ended long ago is cut to a short list of facts:
 
-- **When.** 8 days for a finished run: a catch-up the check skipped can be answered for 7 (ADR 0136). 30 days for a
-  failed or canceled one, or for one whose answer was cut off midway: its person may still press Continue.
+- **When.** 60 days for every run that has ended: done, failed, canceled, or cut off. A run that has not ended is never
+  touched.
 - **What stays.** Named one by one (`KEPT_KEYS`), so a key added later is dropped unless someone decides otherwise: who
   is behind the run, what its mission waits on, the hash of the prompt its session had, its repository and its account.
   Of the catch-up check, its outcome and when a person overruled it. Of the commands a computer brain ran, only whether
@@ -27,6 +27,6 @@ Once a day (`pruneEndedRunTranscripts`) the transcript of a run that ended long 
 
 ## Consequences
 
-- Continue on a run stopped or cut off more than 30 days ago is refused.
+- Continue on a run stopped or cut off more than 60 days ago is refused.
 - An old tool result can no longer be opened again by a later run. Messages, steps and usage are untouched.
 - A new reader of an old run's transcript has to add its key to the list.
