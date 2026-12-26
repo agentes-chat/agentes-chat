@@ -52,7 +52,10 @@ export const IDLE_SECONDS = 120;
 const REQUESTS = { limit: 3000, windowMs: 60_000 };
 /** Our page asks how an app stands every 2 seconds at most, in one tab at a time: each answer reads and counts a lot. */
 const SEEN = { limit: 120, windowMs: 60_000 };
-/** Each WebSocket may bring 20,000 frames before it is cut (`framesFit`): opened again and again, they bring as many. */
+/**
+ * Each WebSocket may bring 20,000 frames before it is cut (`framesFit`): opened again and again, they bring as many. Only
+ * those the app opened count: a page tries once a second while its server restarts, and `REQUESTS` holds for the tries.
+ */
 const SOCKET_OPENS = { limit: 30, windowMs: 60_000 };
 /** How often whoever is in is looked at again: with the 10 seconds a round may take, what is open is cut within 30. */
 const LOOK_MS = 20_000;
@@ -446,16 +449,20 @@ export function createAppNames(deps: {
     path: string,
   ): Promise<Response | undefined> {
     const whose = whoseIs(visit, app);
-    if (!(await inMemory.consume(`socket:${whose.app}:${whose.person}`, SOCKET_OPENS)).allowed)
-      return plain(429, "Too many");
+    const opens = `socket:${whose.app}:${whose.person}`;
+    if (!(await inMemory.consume(opens, SOCKET_OPENS)).allowed) return plain(429, "Too many");
     const turn = await socketTurn(whose);
-    if (!turn) return plain(503, "Too many open connections");
+    if (!turn) {
+      await inMemory.release(opens);
+      return plain(503, "Too many open connections");
+    }
     const headers = new Headers(req.headers);
     headers.set("cookie", cookiesToApp(headers.get("cookie")));
     const protocols = (headers.get("sec-websocket-protocol") ?? "").split(",").flatMap((p) => p.trim() || []);
     let theirs: WebSocket | null = null;
     let visitor: Bun.ServerWebSocket<AppSocketData> | null = null;
     let ended = false;
+    let opened = false;
     const fits = framesFit();
     const waiting = watchWaiting(whose, () => (visitor?.getBufferedAmount() ?? 0) + (theirs?.bufferedAmount ?? 0));
     const over = () => {
@@ -486,6 +493,7 @@ export function createAppNames(deps: {
         socket.onerror = () => reject(new Error("failed"));
         req.signal.addEventListener("abort", () => reject(new Error("left")), { once: true });
       });
+      opened = true;
       if (ended) throw new Error("cut");
       socket.onerror = null;
       socket.onclose = ({ code, reason }) => {
@@ -523,6 +531,7 @@ export function createAppNames(deps: {
       return plain(400, "WebSocket upgrade failed");
     } catch {
       cut();
+      if (!opened) await inMemory.release(opens);
       return plain(503, "Not available now");
     }
   }

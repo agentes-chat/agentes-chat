@@ -18,6 +18,12 @@ const hostOf = (app: Pick<ShownApp, "name">) => `${app.name}.${CONTENT_HOST}`;
 /** What a browser says of a request the app's own page makes. */
 const OWN = { "sec-fetch-site": "same-origin", "sec-fetch-mode": "cors", "sec-fetch-dest": "empty" };
 const FRAMED = { "sec-fetch-site": "same-origin", "sec-fetch-mode": "navigate", "sec-fetch-dest": "iframe" };
+const UPGRADE = {
+  connection: "Upgrade",
+  upgrade: "websocket",
+  "sec-websocket-version": "13",
+  "sec-websocket-key": "dGhlIHNhbXBsZSBub25jZQ==",
+};
 const TAB = { "sec-fetch-site": "none", "sec-fetch-mode": "navigate", "sec-fetch-dest": "document" };
 
 describe("an app's cookies", () => {
@@ -1287,23 +1293,38 @@ describe("on real sockets", () => {
         const socket = dial(app, { origin: `https://${hostOf(app)}`, cookie: cookies[i] as string });
         return { ...socket, isOpen: await socket.opened };
       };
-      for (const i of [0, 1])
-        expect((await Promise.all(Array.from({ length: 20 }, () => open(i)))).every((s) => s.isOpen)).toBe(true);
+      const twenty = (i: number) => Promise.all(Array.from({ length: 20 }, () => open(i)));
+      const first = await twenty(0);
+      expect([...first, ...(await twenty(1))].every((s) => s.isOpen)).toBe(true);
       expect((await open(2)).isOpen).toBe(false);
-      for (let i = 20; i < 31; i++) await open(0);
-      // Its 20 are open, so these were refused, by the count of openings in the end.
+      const status = async () => {
+        const headers = { origin: `https://${hostOf(apps[0])}`, cookie: cookies[0] as string, ...UPGRADE };
+        return (await at(hostOf(apps[0]), "/ws", { headers })).status;
+      };
+      // Its 20 are open: the next aren't, and don't count as opened.
+      for (let i = 0; i < 40; i++) expect(await status()).toBe(503);
       expect(heard).toHaveLength(20);
-      const refused = await at(hostOf(apps[0]), "/ws", {
-        headers: {
-          origin: `https://${hostOf(apps[0])}`,
-          cookie: cookies[0] as string,
-          connection: "Upgrade",
-          upgrade: "websocket",
-          "sec-websocket-version": "13",
-          "sec-websocket-key": "dGhlIHNhbXBsZSBub25jZQ==",
-        },
-      });
-      expect(refused.status).toBe(429);
+      first.pop()?.ws.close();
+      await Bun.sleep(50);
+      for (let i = 20; i < 30; i++) {
+        const one = await open(0);
+        expect(one.isOpen).toBe(true);
+        one.ws.close();
+        await one.closed;
+        await Bun.sleep(20);
+      }
+      expect(await status()).toBe(429);
+    }, 15_000);
+
+    test("tries while the app's server restarts don't count: the first after it is back gets in", async () => {
+      const { port, stop } = program();
+      const app = await w.show(port);
+      const headers = { origin: `https://${hostOf(app)}`, cookie: await letIn(w.owner, app) };
+      await stop();
+      for (let i = 0; i < 35; i++)
+        expect((await at(hostOf(app), "/ws", { headers: { ...headers, ...UPGRADE } })).status).toBe(503);
+      program(undefined, port);
+      expect(await dial(app, headers).opened).toBe(true);
     }, 15_000);
 
     test("only from the app's own page, with its cookie, 20 at once", async () => {
