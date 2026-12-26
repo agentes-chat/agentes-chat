@@ -241,7 +241,7 @@ test("a borrowing computer hears it in its welcome and at once when it changes; 
   expect(old.sent.find((frame) => frame.type === "welcome")).not.toHaveProperty("egressOnly");
 });
 
-test("the computer lent only is removed: its borrowers hear it ended, their page says so, and coming back it is off", async () => {
+test("the computer lent only is removed: its borrowers hear it ended, their page says so, and coming back it holds again", async () => {
   f = await setup({ machines: true });
   const lender = await pairMachine({ db: f.db, pubsub: f.pubsub }, f.owner.id, f.org.id, { name: "Laptop", ...RUNNER });
   // Stands for the workspace's own computer.
@@ -281,6 +281,11 @@ test("the computer lent only is removed: its borrowers hear it ended, their page
   );
   await confirmDeviceCode({ db: f.db, pubsub: f.pubsub }, f.owner.id, f.org.id, back.userCode, {});
   const [row] = await f.db.select().from(schema.machines).where(eq(schema.machines.id, lender.machineId));
-  expect(row).toMatchObject({ deletedAt: null, egressShare: true, egressOnly: false });
-  expect((await page())?.egressOnlyEnded).toBeNull();
+  // Its owner never turned the choice off: nothing goes another way without them hearing it.
+  expect(row).toMatchObject({ deletedAt: null, egressShare: true, egressOnly: true });
+  const toldBack = () =>
+    again.sent.flatMap((frame) => (frame.type === "request" && frame.op === "egress.only" ? [frame.on] : []));
+  await until(() => toldBack().length > 0, "egress.only again");
+  expect(toldBack()).toEqual([true]);
+  expect(await page()).toMatchObject({ egressOffline: { name: "Laptop" }, egressOnlyEnded: null });
 });

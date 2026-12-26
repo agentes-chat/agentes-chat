@@ -353,6 +353,9 @@ async function dropUncollected(deps: DeviceDeps, row: DeviceCodeRow, now: Date) 
     )
     .returning({ id: machines.id });
   if (!dropped) return;
+  await deps.pubsub
+    ?.publish(MACHINE_CONTROL_TOPIC, { type: "machine.revoke", machineId: dropped.id })
+    .catch(() => undefined);
   await publishOrgEvent(deps.pubsub, {
     type: "org.broadcast",
     orgId: row.orgId,
@@ -584,8 +587,6 @@ export async function confirmPendingCode(
           online: false,
           connectedReplica: null,
           deletedAt: null,
-          // Its removal ended "use only this computer's internet" (ADR 0237): back, its owner turns it on again.
-          ...(previous.deletedAt ? { egressOnly: false } : {}),
           previousAgentIds: [],
           updatedAt: now,
         })
@@ -642,7 +643,8 @@ export async function confirmPendingCode(
   };
   if (previous) {
     for (const agentId of restored) caches.agents.delete(`${orgId}:${agentId}`);
-    // A socket still open with the old token (another copy of the runner) is closed.
+    // A socket still open with the old token (another copy of the runner) is closed, and where its internet is the only
+    // one used (ADR 0237), the borrowing computers hear it is again.
     await deps.pubsub
       ?.publish(MACHINE_CONTROL_TOPIC, { type: "machine.revoke", machineId: row.id })
       .catch(() => undefined);

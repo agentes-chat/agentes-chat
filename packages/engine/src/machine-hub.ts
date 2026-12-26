@@ -2833,30 +2833,25 @@ export function createMachineHub(deps: MachineHubDeps) {
   }
 
   /**
-   * A computer whose internet the workspace's agents used only (ADR 0237) was removed for good: the borrowing computers
-   * on this replica hear that ended (one asleep or offline hears it in its next `welcome`), and the runs that waited for
-   * it go on. Every way of removing a computer publishes the `machine.revoke` that brings it here.
+   * A computer whose internet the workspace's agents use only (ADR 0237) was removed, which ends that, or came back,
+   * which holds it again: the borrowing computers on this replica hear which (one asleep or offline hears it in its
+   * next `welcome`), and the runs that waited for a removed one go on. Every way of removing a computer, and its
+   * coming back, publishes the `machine.revoke` that brings it here.
    */
-  async function lenderRemoved(machineId: string) {
-    const [gone] = await db
-      .select({ orgId: machines.orgId })
+  async function onlyLenderRevoked(machineId: string) {
+    const [lender] = await db
+      .select({ orgId: machines.orgId, deletedAt: machines.deletedAt })
       .from(machines)
-      .where(
-        and(
-          eq(machines.id, machineId),
-          eq(machines.egressShare, true),
-          eq(machines.egressOnly, true),
-          isNotNull(machines.deletedAt),
-        ),
-      );
-    if (!gone) return;
+      .where(and(eq(machines.id, machineId), eq(machines.egressShare, true), eq(machines.egressOnly, true)));
+    if (!lender) return;
     const { tellBorrowersOnly } = await import("./egress-share");
     // `hub.call` would wake one asleep for nothing.
     const here: Pick<MachineCaller, "call"> = {
       call: (id, request, options) =>
         local.has(id) ? hub.call(id, request, options) : Promise.reject(new Error("not on this replica")),
     };
-    await tellBorrowersOnly({ db, hub: here }, gone.orgId);
+    await tellBorrowersOnly({ db, hub: here }, lender.orgId);
+    if (!lender.deletedAt) return;
     const { resumeRunsWaitingForMachine } = await import("./run-resume");
     await resumeRunsWaitingForMachine(db, machineId, { pubsub });
   }
@@ -3004,8 +2999,8 @@ export function createMachineHub(deps: MachineHubDeps) {
       const { machineId } = event;
       queueMicrotask(
         () =>
-          void lenderRemoved(machineId).catch((error) =>
-            deps.log?.warn("lent-only end failed", { machineId, error: String(error) }),
+          void onlyLenderRevoked(machineId).catch((error) =>
+            deps.log?.warn("lent-only change failed", { machineId, error: String(error) }),
           ),
       );
       const conn = local.get(machineId);

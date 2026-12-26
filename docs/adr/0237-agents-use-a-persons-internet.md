@@ -328,13 +328,14 @@ model providers and name lookups went on asking the lent path, and where that pa
 (ADR 0262) that didn't carry them, no turn could start until the computer was restarted.
 
 1. **Gone for good ends it.** Removed from the list, its owner leaving, or their account deleted all publish
-   `machine.revoke`, and the hub's one reader of it (`machine-hub.ts` `lenderRemoved`) tells the borrowers it holds and
-   resumes the runs that waited for that computer. One asleep or offline hears it in its next `welcome`, as does one
-   still holding it when its server updates. No protocol or runner change.
+   `machine.revoke`, and the hub's one reader of it (`machine-hub.ts` `onlyLenderRevoked`) tells the borrowers it holds
+   and resumes the runs that waited for that computer. One asleep or offline hears it in its next `welcome`, as does
+   one still holding it when its server updates. No protocol or runner change.
 2. **Away is not gone.** Offline, asleep, paused, stalled or connected to another workspace, it is still lent "only":
    nothing goes another way, as before (§4 of the amendment 2026-11-27 c), until it is back, removed, or the choice is
    turned off.
-3. **Coming back.** A removed computer connected again keeps its name and permissions, but not this choice: it ended, and
-   its owner turns it on again.
+3. **Coming back.** A removed computer connected again keeps this choice, as its name and permissions: its owner never
+   turned it off, so nothing may go another way without them knowing. Its borrowers hear it is on again the same way
+   (`machine.revoke`, published there too).
 4. **Said.** For 7 days the borrowing computer's page says "<name> was removed, so agents no longer use only its
    internet" (`egressOnlyEnded` in the machine view), on the web and the phone, in 14 languages.
