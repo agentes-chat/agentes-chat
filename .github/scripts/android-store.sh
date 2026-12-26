@@ -1,19 +1,39 @@
 # shellcheck shell=bash disable=SC2154
 # A call that rings an app that asks for no full screen, sourced by android-calls.sh. Ends as its rows say.
 call="north_${launch}_ada_rings"
-who="name=Ada&kind=agent&id=$ada&org=$north&call=$call"
 tl="$out/store-timeline.txt"
-# A push as it finds the app: closed or behind, let to start something.
+sender="{\"id\":\"$ada\",\"kind\":\"agent\",\"name\":\"Ada\"}"
+again=''
+# A push as Firebase hands it to the app (Google Play services' own broadcast, which the app's Firebase library takes),
+# with what packages/adapters/src/push-fcm.ts sends, and the few seconds Android lets an urgent one start something.
+fcm() {
+  adb shell cmd deviceidle tempwhitelist -d 10000 "$pkg" > /dev/null
+  adb shell "am broadcast -f 0x10000020 -a com.google.android.c2dm.intent.RECEIVE -n $pkg/com.google.firebase.iid.FirebaseInstanceIdReceiver --es google.message_id $RANDOM$RANDOM$RANDOM --es google.delivered_priority high --es google.original_priority high --es title '$1' --es message '' --es channelId $2 --es sound default --es tag $ring_id --es subtitle Northwind --es sender '$sender' --es body '$3'" >> "$out/store-push.txt" 2>&1
+}
+# push_ring start | today (as a server rings an app too old to ring by itself) | over | miss
 push_ring() {
-  adb shell cmd deviceidle tempwhitelist -d 60000 "$pkg" > /dev/null
-  adb shell "am start-service -n $pkg/chat.agentes.pushfaces.RingPreviewService -d 'agentesring://$1'" > /dev/null
-  began=$(date +%s)
+  case "$1" in
+    start | today)
+      ring_id=$(cat /proc/sys/kernel/random/uuid)
+      ends=$(date -u -d "@$(($(adb shell date +%s | tr -d '\r') + 45))" +%Y-%m-%dT%H:%M:%S.000Z)
+      began=$(date +%s)
+      body="{\"orgId\":\"$north\",\"kind\":\"call_incoming\",\"notificationId\":\"$ring_id\",\"callId\":\"$call\""
+      if [ "$1" = start ]; then
+        fcm 'Ada is calling you' calls "$body,\"endsAt\":\"$ends\"}"
+      else
+        (for _ in 1 2 3 4 5 6 7 8 9; do fcm 'Ada is calling you' calls "$body}"; sleep 4; done) &
+        again=$!
+      fi
+      ;;
+    over) fcm '' default "{\"orgId\":\"$north\",\"kind\":\"call_ring_over\",\"ringId\":\"$ring_id\",\"callId\":\"$call\",\"reason\":\"answered\"}" ;;
+    miss) fcm 'Missed call from Ada' default "{\"orgId\":\"$north\",\"kind\":\"call_missed\",\"notificationId\":\"$(cat /proc/sys/kernel/random/uuid)\",\"line\":\"$ring_id\",\"callId\":\"$call\"}" ;;
+  esac
 }
 # What rings now: Android's own player on the ringtone, and whose notification Android says it plays and vibrates for.
 players() { adb shell dumpsys audio | grep -E 'AudioPlaybackConfiguration.*state:started' | grep -c 'USAGE_NOTIFICATION_RINGTONE' || true; }
 owner() { adb shell dumpsys notification | grep -E 'm(Sound|Vibrate)NotificationKey' | tr -s ' \n' ' ' | cut -c1-260; }
 ringing() { adb shell dumpsys notification | grep -E 'mSoundNotificationKey' | grep -c "$pkg" || true; }
-ring_up() { adb shell dumpsys notification --noredact | grep -E "NotificationRecord\(.*pkg=$pkg" | grep -c 'channel=calls_ring\|calls_ring' || true; }
+ring_up() { adb shell dumpsys notification --noredact | grep -E "NotificationRecord\(.*pkg=$pkg" | grep -c 'channel=calls' || true; }
 records() { adb shell dumpsys notification --noredact | grep -E "^ *NotificationRecord\(.*pkg=$pkg" | cut -c1-260; }
 words() {
   adb shell "rm -f /sdcard/w.xml; timeout 15 uiautomator dump /sdcard/w.xml" > /dev/null 2>&1
@@ -72,6 +92,7 @@ timeline() {
   done
 }
 anew() {
+  [ -z "$again" ] || { kill "$again" 2> /dev/null; wait "$again" 2> /dev/null; again=''; }
   adb shell cmd statusbar collapse
   adb shell am force-stop "$pkg"
   log_anew
@@ -85,15 +106,15 @@ sleep 20
 key 3
 
 # The whole of a ring, the app closed and the phone in use; the first with pictures, then as today's server rings.
-for way in alone again; do
+for way in alone today; do
   anew
-  extra=''; [ "$way" = again ] && extra='&again=1'
-  push_ring "start?after=1&$who$extra"
+  way_of=start; [ "$way" = today ] && way_of=today
+  push_ring "$way_of"
   sleep 3; shot "store-$way-04"; sleep 6; shot "store-$way-10"; sleep 6; shot "store-$way-16"
   note "$way: $(owner)"; records >> "$said"
   shade; shot "store-$way-shade"; adb shell cmd statusbar collapse
   sleep 25; anew
-  push_ring "start?after=1&$who$extra"
+  push_ring "$way_of"
   timeline "$way"
   note "$way: last heard at $last s, Answer last on screen by itself at $banner s"
   if [ "$way" = alone ]; then
@@ -106,7 +127,7 @@ done
 
 # Its process killed as soon as it rings.
 anew
-push_ring "start?after=1&$who"
+push_ring start
 sleep 5
 adb shell "kill -9 \$(pidof $pkg)"
 sleep 1
@@ -124,7 +145,7 @@ adb shell dumpsys battery unplug
 key 223
 sleep 3
 adb shell dumpsys deviceidle force-idle deep >> "$said" 2>&1
-push_ring "start?after=1&$who"
+push_ring start
 sleep 5
 adb shell "kill -9 \$(pidof $pkg)"
 note "in Doze: deep $(adb shell dumpsys deviceidle get deep), $(adb shell dumpsys power | grep -m1 -o 'mWakefulness=[A-Za-z]*')"
@@ -141,10 +162,10 @@ key 224; adb shell wm dismiss-keyguard; sleep 2
 # Answered elsewhere, and missed.
 for end in over miss; do
   anew
-  push_ring "start?after=1&$who"
+  push_ring start
   sleep 6
   row "$end: it rang" "$(ringing)" -ge 1
-  push_ring "$end?after=1"
+  push_ring "$end"
   sleep 4
   row "$end: silent" "$(ringing)" -eq 0
   row "$end: its notification gone" "$(ring_up)" -eq 0
@@ -161,7 +182,7 @@ for where in closed behind front; do
       [ "$where" = behind ] && { key 3; sleep 4; }
       log_anew
     fi
-    push_ring "start?after=1&$who"
+    push_ring start
     sleep 4
     shot "store-$where-$choice-1"
     state "$where, rings"
@@ -210,7 +231,7 @@ for where in closed behind; do
       log_anew
     fi
     locked_now
-    push_ring "start?after=2&$who"
+    push_ring start
     sleep 6
     state "locked, $where, rings, nobody touched it"
     shot "store-locked-$where-$choice-1"
@@ -255,7 +276,7 @@ done
 adb shell settings put secure lock_screen_allow_private_notifications 0
 anew
 locked_now
-push_ring "start?after=2&$who"
+push_ring start
 sleep 6
 key 224
 sleep 2
