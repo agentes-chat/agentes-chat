@@ -319,7 +319,7 @@ export function withOwnWords(
   const { line } = facts;
   if (!draft || line.kind === "wait" || (line.kind === "state" && line.tone === "you")) return facts;
   const lead = t("mobile.chats.draft");
-  const text = draft.replace(/\s+/g, " ").trim();
+  const text = draft.replace(/^> ?/gm, "").replace(/\s+/g, " ").trim();
   return { ...facts, line: { kind: "draft", lead, text }, label: `${lead} ${text}` };
 }
 
