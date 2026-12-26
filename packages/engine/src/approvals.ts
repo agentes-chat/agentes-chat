@@ -72,6 +72,7 @@ import { can, type Membership, requirePermission } from "./organizations";
 import { enqueue } from "./outbox";
 import { quietEnd, withMootRequest } from "./parked-asks";
 import { maySql, type RolePermission } from "./permissions";
+import { queuePockonApproval } from "./pockon/job";
 import { keysOfCall, RUN_CODE_TOOL, routineOwnsActions } from "./routine-keys";
 import { ACTIVE_RUN_STATUSES } from "./run-inbox";
 import { accountInUse, pauseRefusal } from "./standing";
@@ -1402,6 +1403,7 @@ export async function publishApproval(
 ) {
   const [view = approvalView(approval)] = await viewsOf(deps.db, [approval], () => false);
   await publishChannelEvent(deps.pubsub, { type, channelId: approval.channelId, approval: view });
+  await queuePockonApproval(deps.db, approval, type).catch(() => {});
   const [deciders, now] = await Promise.all([
     askedOf(deps.db, approval, false),
     agentsNow(deps.db, approval.orgId, [approval]),

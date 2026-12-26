@@ -59,6 +59,7 @@ import type { Notice } from "./notices";
 import { notify, resolveNotifications } from "./notifications";
 import { can, getMembership, requirePermission } from "./organizations";
 import { maySql, type RolePermission } from "./permissions";
+import { queuePockonProposal } from "./pockon/job";
 import { type RoutineAccess, type RoutineReport, routineAccessOf, routineReportOf } from "./routine-brief";
 import { checkFrequency, createRoutine, routineTimezone } from "./routines";
 import type { ScheduleRule } from "./rrule";
@@ -863,6 +864,7 @@ async function settle(
 ) {
   const { message, card } = found;
   await resolveNotifications(deps, message.orgId, { groupKey: agentProposalGroup(message.id) }).catch(() => 0);
+  await queuePockonProposal(deps.db, message, card.state).catch(() => {});
   await publishChannelEvent(deps.pubsub, {
     type: "agent.proposal.updated",
     channelId: message.channelId,
@@ -1413,6 +1415,7 @@ export async function supersedeOlderProposals(deps: AgentProposalDeps, newer: Me
     const card = agentProposalOf(m.meta);
     if (!card || !(await setCard(deps.db, m, { ...card, state: "superseded" }, "pending"))) continue;
     await resolveNotifications(deps, m.orgId, { groupKey: agentProposalGroup(m.id) });
+    await queuePockonProposal(deps.db, m, "superseded").catch(() => {});
     await publishChannelEvent(deps.pubsub, {
       type: "agent.proposal.updated",
       channelId: m.channelId,

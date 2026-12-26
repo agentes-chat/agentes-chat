@@ -127,6 +127,8 @@ export async function createTestServer(
     signedBlobs?: boolean;
     /** Fake speech providers (ADR 0100), for an engine set through `env`. */
     speechFetch?: typeof fetch;
+    /** What answers the addresses integration apps and Pockons gave; absent = the real, address-checking fetch. */
+    integrationFetch?: typeof fetch;
     /** AI apps (ADR 0119): a fake fetch of apps' metadata documents (CIMD); absent = none answers. */
     appsFetchDocument?: FetchAppDocument;
     /**
@@ -214,6 +216,7 @@ export async function createTestServer(
     embeddings: options.embeddings ? { provider: embeddings, apiKey: "test" } : undefined,
     s3Fetch: options.s3Fetch,
     speechFetch: options.speechFetch,
+    integrationFetch: options.integrationFetch,
     resolveHost: options.resolveHost,
     github: options.github,
     judge: options.judge === null ? undefined : createFakeJudge(options.judge),

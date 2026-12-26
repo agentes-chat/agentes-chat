@@ -76,6 +76,7 @@ import { fold } from "./names-in";
 import { agentOnlyNoticeSql, missedCallSql, missedCallText, quietNoticeSql, repliesCountSql } from "./notices";
 import { can } from "./organizations";
 import { maySql } from "./permissions";
+import { POCKON_DELIVERY_ATTEMPTS, POCKON_DELIVERY_JOB } from "./pockon/job";
 import { welcomeReplied } from "./product-events";
 import { afterReplyAnswered } from "./questions";
 import { rightHandReaches } from "./right-hand";
@@ -1636,6 +1637,22 @@ export async function insertMessageWithRuns(
         where m.author_type = 'agent' and not ${handOffResult}::boolean and m.body <> '' and ia.webhook_url is not null and ia.token_hash is not null
           and m.meta -> 'notice' is null and coalesce(m.meta ->> 'confidential', '') <> 'true'
           and not ${teamOnlySql(sql`m.meta`)}
+        union all
+        -- An agent's words in the conversation of someone whose Pockon is connected (ADR 0341): the job tells whether
+        -- that conversation is held from the gadget.
+        select gen_random_uuid(), ${input.orgId}::uuid, ${POCKON_DELIVERY_JOB},
+          jsonb_build_object('grantId', pl.grant_id, 'messageId', m.id), ${POCKON_DELIVERY_JOB} || ':' || pl.grant_id || ':' || m.id,
+          ${POCKON_DELIVERY_ATTEMPTS}
+        from m join ${schema.pockonLinks} pl on pl.org_id = m.org_id
+        join ${schema.channelMembers} pm on pm.channel_id = m.channel_id and pm.user_id = pl.user_id
+        join ${channels} pc on pc.id = m.channel_id
+        where (pc.kind = 'dm' and m.thread_id is null and ((m.author_type = 'agent' and not ${handOffResult}::boolean and m.body <> '')
+          -- The person's own words from anywhere else: a gadget that waits for the answer has to know that it moved.
+          or (m.author_type = 'person' and m.author_user_id = pl.user_id
+            and m.meta -> 'via' ->> 'grantId' is distinct from pl.grant_id::text)))
+          -- What waits for the person, in a thread or where the agent they asked to call them works.
+          or (m.author_type = 'agent' and (pc.kind = 'dm' or jsonb_exists(pl.reach, m.author_agent_id::text))
+            and jsonb_exists_any(m.meta, array['actionCard','artifacts','calendarProposalId','missionCommand','missionDecision','questionId']))
         on conflict do nothing
         returning id
       ), assess as (

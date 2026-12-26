@@ -75,7 +75,8 @@ export type ToolKind =
   | { kind: "pass" }
   /**
    * `set_status` (the agent's own line next to its name, ADR 0084), `withdraw_request` (its own open requests) and
-   * `set_reply_style` (how the person behind the run asked to be talked to, ADR 0147): nothing else.
+   * `set_reply_style` (how the person behind the run asked to be talked to, ADR 0147), `call_me_on_pockon` (where they
+   * asked to be reached, ADR 0341): nothing else.
    */
   | { kind: "self" }
   /** Speaks in the run's own conversation (a reaction, a question, a card people act on). */
@@ -488,6 +489,7 @@ export function toolKind(tool: PolicyTool): ToolKind {
     tool.name === "set_status" ||
     tool.name === "withdraw_request" ||
     tool.name === "set_reply_style" ||
+    tool.name === "call_me_on_pockon" ||
     tool.name === "set_call_voice" ||
     tool.name === "commit_co_author" ||
     tool.name === "wait_for_device" ||

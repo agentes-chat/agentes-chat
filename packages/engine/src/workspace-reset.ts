@@ -99,6 +99,7 @@ export const RESET_KEEPS = [
   "storage_configs",
   "storage_migrations",
   "app_grants",
+  "pockon_links",
   "app_tokens",
   // An integration app (ADR 0251) is the workspace's connection, like a connector: its channels go with the channels.
   "integration_apps",

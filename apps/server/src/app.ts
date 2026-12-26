@@ -129,6 +129,7 @@ import { machineAppRoutes, registerMachinePublicRoutes } from "./routes/machines
 import { registerMeetingRoutes } from "./routes/meeting-view";
 import { type AppsRouteOptions, registerAppsRoot, registerOauthRoutes } from "./routes/oauth";
 import { registerPluginTokens } from "./routes/plugin-tokens";
+import { registerPockon } from "./routes/pockon";
 import { pushRelayRoutes } from "./routes/push-relay";
 import { registerRecorderRoutes } from "./routes/recorder";
 import { registerSiteIcons } from "./routes/site-icons";
@@ -348,6 +349,7 @@ export function createApp(options: AppOptions) {
     registerIntegrationApi(api, deps);
     api.route("/app", githubAppRoutes(deps));
     registerOauthRoutes(api, deps, { version, fetchDocument: options.appsFetchDocument });
+    registerPockon(api, deps);
     registerWebhookReceiver(api, deps);
     registerRoutineHooks(api, deps);
     registerGitHubAppWebhook(api, deps);

@@ -25,6 +25,7 @@ import type { ResourcefulDeps } from "./hand-off";
 import { getMessage, messageView } from "./messages";
 import { notifyQuestion, resolveQuestionNotifications } from "./notification-producers";
 import { enqueue } from "./outbox";
+import { queuePockonQuestion } from "./pockon/job";
 import type { JsonSchema } from "./tools/json-schema";
 import type { ToolContext, ToolDefinition, ToolSource } from "./tools/types";
 
@@ -372,6 +373,7 @@ export async function syncQuestionMessage(db: Executor, q: AgentQuestionRow, vie
       meta: sql`jsonb_set(${messages.meta}, '{question}', coalesce(${messages.meta}->'question', '{}'::jsonb) || ${JSON.stringify(view)}::jsonb)`,
     })
     .where(and(eq(messages.id, q.messageId), eq(messages.orgId, q.orgId)));
+  await queuePockonQuestion(db, q);
 }
 
 const resumeJob = (q: AgentQuestionRow) => ({

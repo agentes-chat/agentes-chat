@@ -51,6 +51,7 @@ import type { Notice } from "./notices";
 import { cardAskGroup, notifyCardWaits } from "./notification-producers";
 import { resolveNotifications } from "./notifications";
 import { can, getMembership, requirePermission } from "./organizations";
+import { queuePockonCard } from "./pockon/job";
 import { firstIn, productEvent } from "./product-events";
 import { personBehindCall } from "./requester";
 import { RIGHT_HAND } from "./right-hand";
@@ -472,6 +473,7 @@ async function writeCard(
     // A create that failed left it open: it still waits.
     if (card.state !== "pending" && card.state !== "creating")
       await resolveNotifications(deps, message.orgId, { groupKey: cardAskGroup(message.id) }).catch(() => 0);
+    await queuePockonCard(deps.db, { ...message, messageId: message.id }, card.state).catch(() => {});
     await publishChannelEvent(deps.pubsub, {
       type: "team.proposal.updated",
       channelId: message.channelId,

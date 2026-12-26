@@ -7,6 +7,7 @@ import { caches } from "./cache";
 import { ForbiddenError, NotFoundError, ValidationError } from "./errors";
 import { publishAgentsChanged } from "./events";
 import { requirePermission } from "./organizations";
+import { queuePockonAgents } from "./pockon/job";
 
 const { agents } = schema;
 
@@ -102,6 +103,7 @@ export async function setAgentAppearance(
     target: { type: "agent", id: agentId },
     details: { from: agent.appearance, to: look },
   });
+  await queuePockonAgents(db, orgId, updated.updatedAt);
   await publishAgentsChanged(options.pubsub, orgId);
   return updated;
 }

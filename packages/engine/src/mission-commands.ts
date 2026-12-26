@@ -25,7 +25,7 @@ import {
   secretRefusal,
   TASK_LIMITS,
 } from "@agenteschat/adapters";
-import { type Executor, rowsOf, schema, sql } from "@agenteschat/db";
+import { and, type Database, type Executor, eq, rowsOf, schema, sql } from "@agenteschat/db";
 import { getAgent } from "./agents";
 import { addApprovalRules, COMMAND_RULE_TOOL, coveringRules, decidesAgentApprovals } from "./approval-rules";
 import { recordAudit } from "./audit";
@@ -52,6 +52,7 @@ import {
   requireOpen,
   tellSession,
 } from "./missions";
+import { queuePockonCard } from "./pockon/job";
 import type { ApprovalsLevel } from "./tools/run-policy";
 
 const { missionEvents, machineTasks } = schema;
@@ -300,6 +301,24 @@ async function notifyCommand(deps: Pick<MissionDeps, "db" | "pubsub">, mission: 
   }
 }
 
+/** A Pockon that shows the command lets it go: it was answered. */
+async function tellPockon(db: Database, mission: MissionRow, promptId: string) {
+  const m = schema.messages;
+  const [card] = await db
+    .select({ messageId: m.id, orgId: m.orgId, channelId: m.channelId })
+    .from(m)
+    .where(
+      and(
+        eq(m.orgId, mission.orgId),
+        eq(m.channelId, mission.channelId),
+        eq(m.threadId, mission.threadRootId),
+        sql`${m.meta} @> ${JSON.stringify({ missionCommand: { id: promptId } })}::jsonb`,
+      ),
+    )
+    .limit(1);
+  if (card) await queuePockonCard(db, card, "answered");
+}
+
 const allow = () => JSON.stringify({ behavior: "allow" });
 /** A refusal: its message is for the agent; its code, for the apps to say why in the person's words. */
 const deny = (message: string, code: string) => JSON.stringify({ behavior: "deny", message, code });
@@ -509,6 +528,7 @@ export async function decideCommand(
   });
   await publishMissionEvent(deps, mission, "command", { promptId });
   await notifyCommand(deps, mission, promptId);
+  await tellPockon(deps.db, mission, promptId).catch(() => {});
   const [after] = await readPrompts(deps.db, mission.id, promptId);
   return after as MissionCommandView;
 }

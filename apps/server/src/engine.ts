@@ -110,6 +110,7 @@ import {
   createPermissionToolSource,
   createPersonAppsToolSource,
   createPersonalBrowserToolSource,
+  createPockonToolSource,
   createProductHelpToolSource,
   createReactToolSource,
   createReleaseAsksToolSource,
@@ -140,6 +141,7 @@ import {
   createWorkToolSource,
   DevinBrain,
   deliverToApp,
+  deliverToPockon,
   deviceWaitHooks,
   type EmailArt,
   emailArtAt,
@@ -172,6 +174,7 @@ import {
   officeLiveExporter,
   outboundFetch,
   ownMcpFields,
+  POCKON_DELIVERY_JOB,
   platformCapFallback,
   platformCapJudge,
   prepareAgentCode,
@@ -646,6 +649,7 @@ export function buildEngine(o: EngineOptions) {
       createSetStatusToolSource({ pubsub: adapters.pubsub }),
       // How the person asked agents to talk to them (ADR 0147).
       createAgentStyleToolSource(),
+      createPockonToolSource(),
       // Its own voice, screen and invites in a call, when someone there asks (ADR 0298): only with a voice service.
       ...(adapters.voice
         ? [createCallVoiceToolSource({ db, pubsub: adapters.pubsub, voice: adapters.voice, hub: machineHub })]
@@ -1345,6 +1349,15 @@ export function buildEngine(o: EngineOptions) {
   handlers[INTEGRATION_DELIVERY_JOB] = async (job) => {
     if (!job.orgId) return;
     await deliverToApp(integrationDelivery, job.orgId, String(job.payload.appId), String(job.payload.messageId));
+  };
+  // What an agent says or asks in a conversation held from the person's Pockon, to the gadget (ADR 0341).
+  const pockonDelivery = {
+    ...integrationDelivery,
+    artifacts,
+    fetch: o.integrationFetch ?? outboundFetch({ localMcp: true }),
+  };
+  handlers[POCKON_DELIVERY_JOB] = async (job) => {
+    if (job.orgId) await deliverToPockon(pockonDelivery, job.orgId, job.payload);
   };
   // A failing block of one of the right hand's lanes is left out of its prompt: it shows here.
   reportLodiLaneErrors((lane, error) => {
