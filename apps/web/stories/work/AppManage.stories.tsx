@@ -183,6 +183,7 @@ const FAR_PLACES: Partial<FakeAppAccess> = {
   placesMissing: [
     { need: "returns", is: "channel", label: `${LONG}, ${"quarterly".repeat(6)}`, asked: false },
     { need: "rules", is: "wiki", label: "The shop's rules", asked: true },
+    { need: "team", is: "directory", label: LONG, asked: false },
   ],
   otherReads: Array.from({ length: 14 }, (_, day) => day * 3571),
 };
@@ -323,6 +324,7 @@ const reads: Partial<FakeAppAccess> = {
     fakeReadPlace("room", { history: true, hears: true }),
     fakeReadPlace("notes", { is: "folder", label: "Delivery notes", place: null, everywhere: true }),
     fakeReadPlace("rules", { is: "wiki", label: "The shop's rules", place: null, reads: Array(14).fill(0) }),
+    fakeReadPlace("team", { is: "directory", label: "Choose who is on duty", place: null }),
     fakeReadPlace("eng", { ...stopped, place: { id: "ch-eng", name: "eng" }, again: true }),
   ],
 };

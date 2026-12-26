@@ -60,8 +60,10 @@ export interface FolderNeed extends Label {
 export interface WikiNeed extends Label {
   need: "wiki";
 }
+/** The people of the workspace: names, handles, roles and time zones, whoever of them uses the app. */
 export interface DirectoryNeed extends Label {
   need: "directory";
+  /** This server gives nobody's email address yet: a Version that asks for them doesn't go live. */
   emails?: boolean;
 }
 export type Need = AgentNeed | ChannelNeed | PersonNeed | BrowserNeed | FolderNeed | WikiNeed | DirectoryNeed;
@@ -219,7 +221,11 @@ export interface ChannelHandle {
 }
 /** `need.person` asks somebody to come to a page of the app's browser (`Visit.handTo`). */
 export interface PersonHandle {
-  readonly id: NotServedYet;
+  /**
+   * The id of the person chosen for it, as `ctx.caller.person.id` has it. Null: somebody the app may not know, who neither uses
+   * it, nor is behind this call, nor is in a `need.directory` it was given.
+   */
+  id(): Promise<string | null>;
 }
 export interface FolderHandle {
   /** The files that everyone in the workspace sees, in its folders too, and the ones a person shared with the app. */
@@ -238,8 +244,25 @@ export interface WikiHandle {
   /** A page with its text, in Markdown. Null: there is none that the app reads. */
   read(pageId: string): Promise<(WikiEntry & { text: string }) | null>;
 }
+export interface PersonListed {
+  /** The same wherever the app meets this person. */
+  id: string;
+  name: string;
+  handle: string | null;
+  /** Owns the workspace. */
+  owner: boolean;
+  /** The names of their roles, the highest first. */
+  roles: string[];
+  /** `"America/Sao_Paulo"`. */
+  timeZone: string;
+  /** Somebody from outside the workspace: whom they work for. */
+  outsideOf: string | null;
+}
 export interface DirectoryHandle {
-  list(): Promise<{ id: string; name: string }[]>;
+  /** 100 at most, in an order that stays. Pass `next` as `after` for the ones that follow, until it is null. */
+  list(asked?: PageAsked): Promise<{ people: PersonListed[]; next: string | null }>;
+  /** One of them. Null: nobody by that id is in the workspace now. */
+  get(personId: string): Promise<PersonListed | null>;
 }
 
 /** An element of a page: a CSS selector, or its role with its exact name. The first one that shows is meant. */

@@ -6,6 +6,7 @@ import { type AppAskDeps, answerApp } from "./ask";
 import type { AppCallRecords } from "./call-records";
 import type { AppRef } from "./database";
 import { AppFilesLostError } from "./files";
+import { declaredPeople } from "./hand-offs/people";
 import type { HandlerRef } from "./handlers";
 import { declaredHosts } from "./hosts";
 import type { CopyRef } from "./listeners/holds";
@@ -289,6 +290,7 @@ async function run(
     readOnly,
     hosts,
     places,
+    toCome: declaredPeople(version.declaration).map(({ need }) => need),
     asksViews: declaredView(version.declaration) !== null,
     makes: declaredMakes(version.declaration),
     reads,

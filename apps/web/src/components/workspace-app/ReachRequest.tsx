@@ -333,7 +333,12 @@ const ICONS: Record<Exclude<WorkspaceAppReachPiece["kind"], "place" | "makes">, 
   agent: "agent",
 };
 const MAKES = { files: "drive", pages: "book", tasks: "issues" } as const satisfies Record<string, IconName>;
-const PLACES = { channel: "channel", folder: "drive", wiki: "book" } as const satisfies Record<string, IconName>;
+const PLACES = {
+  channel: "channel",
+  folder: "drive",
+  wiki: "book",
+  directory: "audiencePeople",
+} as const satisfies Record<string, IconName>;
 function iconOf(piece: WorkspaceAppReachPiece): IconName {
   if (piece.kind === "place") return PLACES[piece.is];
   if (piece.kind === "makes") return MAKES[piece.what];

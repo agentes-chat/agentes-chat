@@ -553,7 +553,7 @@ const PLACE_CHANGES = {
   "workspace_app.reach_declined": "placeDeclined",
   "workspace_app.reach_taken_back": "placeTakenBack",
 } as const;
-const APP_PLACES = ["channel", "folder", "wiki"] as const;
+const APP_PLACES = ["channel", "folder", "wiki", "directory"] as const;
 const placeSaid = (name: string | null | undefined, is: string) => name && (is === "channel" ? `#${name}` : name);
 /** One file of the Drive that a person shared with an app, or no more. */
 const FILE_SHARING = [

@@ -22778,6 +22778,7 @@ export const en = {
           channel: "a channel",
           folder: "files of the Drive",
           wiki: "the wiki",
+          directory: "the list of people",
           /** Of each person who lets it, reading as them. */
           view: "what people can see, in their name",
           /** What it makes, beside `folder`. */
@@ -32963,10 +32964,13 @@ export const en = {
       readMore: "It can read the channel too, for {{label}}",
       folder: "It can read files of the Drive for {{label}}",
       wiki: "It can read the wiki for {{label}}",
+      directory: "It can read the list of people for {{label}}",
       channelLine: "Its messages, their files and its tasks.",
       postLine: "Its posts carry its own name and notify nobody. It reads the answers to them.",
       folderLine: "The files everyone in the workspace can open, in its subfolders too.",
       wikiLine: "The pages everyone in the workspace can open.",
+      /** `@`: the name each person goes by in the chat. */
+      directoryLine: "Everyone's name, @, roles and time zone. Never an email address.",
       view: "It can ask people to let it read in their name",
       viewLine: "What each of them can see, short of their direct conversations. Each person decides for themselves.",
       /** An agent of the workspace it gives work to. `label`: what the work is, in the app's own words and in quotation marks. */
@@ -33258,6 +33262,7 @@ export const en = {
         channel: "Channel",
         folder: "Folder",
         wiki: "Wiki",
+        directory: "List of people",
         view: "Reads in people's names",
         agent: "Agent",
         name: "Name",

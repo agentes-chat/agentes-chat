@@ -29,8 +29,8 @@
   `apps/mobile/src/features/workspace-apps/AppVersions.tsx` and `AppVersion.tsx`. Tests:
   `packages/engine/test/workspace-app-go-live.test.ts`, and two people at once on a real PostgreSQL in
   `packages/engine/test/app-database/`.
-- Built: §1 to §11, §13 and §14, but for what follows. Not built yet: a Need of the kind `directory` (ADR 0409 §6), which is refused by
-  name; of a Version's page (§13), "Choose" beside a Need, which is chosen on the app's request; the build's report of
+- Built: §1 to §11, §13 and §14, but for what follows. Not built yet: people's email addresses with a Need of the kind
+  `directory` (ADR 0409 §6), whose Version waits; of a Version's page (§13), "Choose" beside a Need, which is chosen on the app's request; the build's report of
   deprecated names (§7), of which there is none today; the caller's language on `ctx` (§2); and of §10, building against the Authoring package's major before.
 - Code of §10: what this release has is `APP_PROTOCOLS` and `APP_KITS` in `packages/adapters/src/app-guards.ts`, and the rest is
   `packages/engine/src/workspace-apps/upgrades/`. `served.ts` says until when an older one is kept: 12 months from the day a

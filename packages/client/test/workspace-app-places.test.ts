@@ -42,6 +42,13 @@ describe("a place an app asks to read", () => {
     expect(pieceNotes(t, place("docs", { is: "folder" })).join()).toContain("everyone in the workspace can open");
   });
 
+  test("the list of people is one yes, which says what of them it is and that no email address is", () => {
+    const list = place("team", { is: "directory", label: "Choose who is on duty" });
+    expect([...ticksOf([list])]).toEqual([list.id]);
+    expect(pieceTitle(t, list, names)).toBe("It can read the list of people for “Choose who is on duty”");
+    expect(pieceNotes(t, list)).toEqual(["Everyone's name, @, roles and time zone. Never an email address."]);
+  });
+
   test("says whether the app reads the channel, posts in it or both, and of one it has what is new", () => {
     const said = (over: Partial<Piece>) => {
       const piece = place("room", { posts: true, now: "c1", ...over });
@@ -148,6 +155,19 @@ describe("the places an app was given", () => {
     expect(rows[0]?.lines[1]).toContain("turned private");
   });
 
+  test("the list of people is one of them, taken back and asked for again as the others are", () => {
+    const team = { need: "team", is: "directory", label: "Choose who is on duty" } as const;
+    const [row] = placeRows(t, "en", { places: [held("team", { ...team, place: null })] });
+    expect(row).toMatchObject({
+      title: "List of people",
+      lines: ["For “Choose who is on duty”", "Reads today: 1,200. Last 7 days: 1,800."],
+    });
+    expect(row?.takesBack("Radar").change).toEqual({ placesOut: ["team"] });
+    const [missing] = missingPlaces(t, { placesMissing: [{ ...team, asked: false }] });
+    expect(missing).toMatchObject({ change: { placesAgain: ["team"] } });
+    expect(missing?.title).toContain("List of people");
+  });
+
   test("a channel it only posts in says so, with no count of reads, and one it reads too says all it does there", () => {
     const [only, both] = placeRows(t, "en", {
       places: [
@@ -214,4 +234,5 @@ test("the audit log names the place, and says when it can't", () => {
   expect(said("approved", { ...news, history: true })).toContain("read #news with its history and post in it");
   expect(said("declined", news)).toBe("Did not let the Workspace app Orders read #news and post in it");
   expect(said("requested", { is: "wiki" })).toBe("Asked to let the Workspace app Orders read the wiki");
+  expect(said("approved", { is: "directory" })).toBe("Let the Workspace app Orders read the list of people");
 });

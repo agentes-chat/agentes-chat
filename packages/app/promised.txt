@@ -77,6 +77,7 @@
 @agenteschat/app has PersonAccount
 @agenteschat/app has PersonHandle
 @agenteschat/app has PersonInAudience
+@agenteschat/app has PersonListed
 @agenteschat/app has PersonNeed
 @agenteschat/app has PlaceFile
 @agenteschat/app has PlainField
@@ -907,9 +908,16 @@ Definition.webhooks is never null
 Definition.webhooks may be left out
 Definition.webhooks: Record
 Definition: an object
+DirectoryHandle.get is always there
+DirectoryHandle.get is never null
+DirectoryHandle.get(): Promise<PersonListed | null>
+DirectoryHandle.get(0): string
+DirectoryHandle.get: a function
 DirectoryHandle.list is always there
 DirectoryHandle.list is never null
-DirectoryHandle.list(): Promise<{ id: string; name: string; }[]>
+DirectoryHandle.list(): Promise<{ people: PersonListed[]; next: string | null; }>
+DirectoryHandle.list(0) may be left out
+DirectoryHandle.list(0): PageAsked
 DirectoryHandle.list: a function
 DirectoryHandle: an object
 DirectoryNeed.emails is never null
@@ -1859,7 +1867,8 @@ PersonAccount.needsReconnect: a function
 PersonAccount: an object
 PersonHandle.id is always there
 PersonHandle.id is never null
-PersonHandle.id: NotServedYet
+PersonHandle.id(): Promise<string | null>
+PersonHandle.id: a function
 PersonHandle: an object
 PersonInAudience.handle is always there
 PersonInAudience.handle: null
@@ -1874,6 +1883,30 @@ PersonInAudience.picture is always there
 PersonInAudience.picture: null
 PersonInAudience.picture: string
 PersonInAudience: an object
+PersonListed.handle is always there
+PersonListed.handle: null
+PersonListed.handle: string
+PersonListed.id is always there
+PersonListed.id is never null
+PersonListed.id: string
+PersonListed.name is always there
+PersonListed.name is never null
+PersonListed.name: string
+PersonListed.outsideOf is always there
+PersonListed.outsideOf: null
+PersonListed.outsideOf: string
+PersonListed.owner is always there
+PersonListed.owner is never null
+PersonListed.owner: boolean
+PersonListed.roles is always there
+PersonListed.roles is never null
+PersonListed.roles: a list
+PersonListed.roles: a list it may change
+PersonListed.roles[]: string
+PersonListed.timeZone is always there
+PersonListed.timeZone is never null
+PersonListed.timeZone: string
+PersonListed: an object
 PersonNeed.label is always there
 PersonNeed.label is never null
 PersonNeed.label: string
