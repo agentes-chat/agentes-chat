@@ -51,6 +51,7 @@ import {
   notifyApproval,
   openDm,
   PUSH_ACTIVE_DELAY_MS,
+  phoneRingsAlone,
   postPersonMessage,
   pushFrom,
   pushGrouping,
@@ -1228,6 +1229,13 @@ describe("Android push (FCM)", () => {
     await ringTimedOut(calls, callId, bia.id);
     expect(await drain()).toEqual(["old call_missed"]);
     expect(push.sent[0]?.data.line).toBe(second);
+  });
+
+  test("the Android app rings by itself from 0.1.41 on, an iPhone never does", () => {
+    const rings = (appVersion: string | null, platform = "android") => phoneRingsAlone({ platform, appVersion });
+    expect(["0.1.41", "0.1.100", "0.2.0", "1.0.0"].map((v) => rings(v))).toEqual([true, true, true, true]);
+    expect([null, "", "0.1.5", "0.1.40"].map((v) => rings(v))).toEqual([false, false, false, false]);
+    expect(rings("0.1.41", "ios")).toBe(false);
   });
 
   test("a phone that rings by itself is told once, until when, and when it is over; released apps get what they did", async () => {
