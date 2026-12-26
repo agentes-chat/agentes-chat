@@ -31092,6 +31092,7 @@
         "server": "La modification de ses données n'est pas passée. Rien n'a été changé. Réessayez dans un instant.",
         "full": "Il n'y a plus de place pour ses données. Rien n'a été changé. Supprimez des données, puis réessayez."
       },
+      "notLive": "La Version {{version}} de {{name}} n'a pas été mise en ligne",
       "done": "La Version {{version}} est en ligne",
       "going": "La mise en ligne de la Version {{version}} est en cours. La modification de ses données prend un moment.",
       "alreadyLive": "La Version {{version}} est en ligne.",

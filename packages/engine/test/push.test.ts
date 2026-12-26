@@ -229,6 +229,9 @@ describe("push text", () => {
     expect(renderPush("pt-BR", { ...stopped, reason: "archived" }).title).toBe("Bruno arquivou Orders");
     const update = { kind: "workspace_app_update", waiting: true, actorName: null, label: "Orders" };
     expect(renderPush("en", { ...update, status: "ready" }).title).toBe("Orders has an update ready to go live");
+    expect(renderPush("en", { ...update, status: "not_live", version: 9 }).title).toBe(
+      "Version 9 of Orders didn't go live",
+    );
     // What broke is the app's own source: it is read in the app, never on a locked screen.
     expect(renderPush("en", { ...update, status: "failed", text: "page.tsx, line 12: no such prop" })).toEqual({
       title: "Orders needs a fix before it can be updated",

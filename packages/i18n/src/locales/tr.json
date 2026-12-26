@@ -30035,6 +30035,7 @@
         "server": "Verilerindeki değişiklik tamamlanamadı. Hiçbir şey değişmedi. Birazdan tekrar deneyin.",
         "full": "Verileri için yer kalmadı. Hiçbir şey değişmedi. Bazı verileri silip tekrar deneyin."
       },
+      "notLive": "{{name}} uygulamasının {{version}}. Sürümü yayına girmedi",
       "done": "Sürüm {{version}} yayında",
       "going": "Sürüm {{version}} yayına giriyor. Verilerindeki değişiklik biraz sürüyor.",
       "alreadyLive": "Sürüm {{version}} yayında.",

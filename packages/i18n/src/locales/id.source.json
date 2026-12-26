@@ -73464,6 +73464,9 @@
   "workspaceApps.versions.failed.full": {
     "value": "There is no room left for its data. Nothing was changed. Delete some data, then try again."
   },
+  "workspaceApps.versions.notLive": {
+    "value": "Version {{version}} of {{name}} didn't go live"
+  },
   "workspaceApps.versions.done": {
     "value": "Version {{version}} is live"
   },

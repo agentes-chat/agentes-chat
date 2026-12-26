@@ -92,6 +92,7 @@ export const ptBR: PushStrings = {
     ready
       ? `${app} tem uma atualização pronta para entrar no ar`
       : `${app} precisa de um conserto antes de ser atualizado`,
+  appNotLiveTitle: (app, version) => `A Versão ${version} de ${app} não entrou no ar`,
   appHaltedTitle: (app, n) =>
     n === 1 ? `${n} execução parada de ${app} espera você` : `${n} execuções paradas de ${app} esperam você`,
   appHaltedCallsTitle: (app, webhook, n) =>

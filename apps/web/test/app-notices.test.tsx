@@ -190,6 +190,20 @@ describe("in the inbox", () => {
     expect(router.state.location.pathname).toBe(`/org/${ORG_ID}/app-versions/${APP}`);
   });
 
+  test("a Version that didn't go live opens on its own page, which says why", async () => {
+    const failed = told("u", "", {
+      kind: "workspace_app_update",
+      waiting: true,
+      source: { workspaceAppId: APP, label: "Pedidos" },
+      latest: { statusTo: "not_live", version: 9 },
+    });
+    const { router } = await inbox([failed]);
+    const read = await open("u");
+    expect(read.textContent).toContain("A Versão 9 de Pedidos não entrou no ar");
+    await press("Abrir", read);
+    expect(router.state.location.pathname).toBe(`/org/${ORG_ID}/app-versions/${APP}/9`);
+  });
+
   test("an app's words are text, whatever they look like", async () => {
     await inbox([told("a", '<img src=x onerror="alert(1)"> **oi** https://example.com')]);
     const read = await open("a");

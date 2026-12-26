@@ -3,19 +3,21 @@ import { afterAll, afterEach, beforeEach, describe, expect, test } from "bun:tes
 import {
   APP_BUILD_NEEDED_MS,
   APP_FILE_SHOWN_CHARS,
+  APP_SQL_TRIP_MS,
   type AppConnections,
   createMemoryBlobStore,
   createMemoryRateLimiter,
   singleStoreResolver,
 } from "@agenteschat/adapters";
 import { createFakeAppConnections } from "@agenteschat/adapters/app-database-fake";
-import { and, eq, schema } from "@agenteschat/db";
+import { and, eq, isNull, schema } from "@agenteschat/db";
 import { source } from "../../adapters/test/app-build-contract";
 import {
   type AppDatabases,
   type AppPageDeps,
   type AppSubmission,
   type AppVersionDeps,
+  appChanged,
   appVersionFile,
   appVersionPage,
   appVersions,
@@ -25,17 +27,21 @@ import {
   createAppWatchers,
   createRole,
   decideReachRequest,
+  drainOutbox,
   makeVersionLive,
   offerVersion,
   openAppPage,
   pruneBuilds,
+  readGoLiveFailure,
   setAppsOn,
   setGoesLiveAlone,
   setMemberRoles,
   submitAppVersion,
+  sweepGoLives,
 } from "../src/index";
 import { pruneAppBuilds } from "../src/workspace-apps/builds";
-import { publishVersion } from "../src/workspace-apps/publish";
+import { APP_CHANGED_JOB } from "../src/workspace-apps/database/changes";
+import { publishVersion, versionNamed } from "../src/workspace-apps/publish";
 import { builtOnce, sourceWith } from "./app-database/versions";
 import { addMember, type Fixture, setup } from "./fixtures";
 
@@ -390,6 +396,148 @@ describe("an app whose tables change", () => {
     const both = await Promise.allSettled([click(ana, 2, 1), click(bia, 3, 1)]);
     expect(both.map(({ status }) => status).sort()).toEqual(["fulfilled", "rejected"]);
     expect(await run("select size from orders")).toEqual([]);
+  });
+});
+
+describe("a go-live that fails", () => {
+  const FIRST = { "0001_orders.sql": "create table orders (id int primary key);" };
+  const SIZE = { ...FIRST, "0002_size.sql": "alter table orders add column size text;" };
+  const BAD = { ...FIRST, "0002_bad.sql": "alter table orders add column id int;" };
+  const MINUTE = 60_000;
+  /** What the server does each minute, `after` this long. */
+  const sweep = (after: number) =>
+    sweepGoLives({ ...deps, pubsub: f.pubsub, now: () => new Date(Date.now() + after) }, (_app, error) => {
+      throw error;
+    });
+  /** What the jobs do once a change is kept. */
+  const settle = () =>
+    drainOutbox(f.db, {
+      [APP_CHANGED_JOB]: ({ payload, orgId }) =>
+        appChanged({ ...deps, pubsub: f.pubsub }, { id: String(payload.appId), orgId: String(orgId) }, payload),
+    });
+  /** Who is told of one, and of which Version. */
+  const told = async () =>
+    (
+      await f.db
+        .select()
+        .from(schema.notifications)
+        .where(and(eq(schema.notifications.kind, "workspace_app_update"), isNull(schema.notifications.doneAt)))
+    ).map(({ userId, latest }) => [userId, latest.statusTo, latest.version]);
+  const failed = async (userId: string, number: number) => (await appVersionPage(deps, by(userId), number)).failed;
+  /** Version 1 is live and others use the app; 2 can't change the app's tables, and 3 can. */
+  const shared = async () => {
+    await submit(sourceWith(FIRST));
+    await share();
+    await submit(sourceWith(BAD));
+    await submit(sourceWith(SIZE));
+  };
+
+  test("is told to whoever pressed where no screen said it was read, and its Version says why", async () => {
+    await shared();
+    await click(bia, 2, 1);
+    await sweep(MINUTE);
+    expect(await told()).toEqual([]);
+    await sweep(3 * MINUTE);
+    await sweep(4 * MINUTE);
+    expect(await told()).toEqual([[bia, "not_live", 2]]);
+    expect(await failed(bia, 2)).toMatchObject({
+      why: "source",
+      file: "migrations/0002_bad.sql",
+      text: expect.stringContaining('column "id" of relation "orders" already exists'),
+      unread: true,
+    });
+    // The owner sees why too, and it is Bia's to read.
+    expect(await failed(ana, 2)).toMatchObject({ why: "source", unread: false });
+  });
+
+  test("is told to nobody once a screen of theirs said it was read, until they press again", async () => {
+    await shared();
+    await click(bia, 2, 1);
+    await readGoLiveFailure(f.db, by(ana), 2);
+    expect(await failed(bia, 2)).toMatchObject({ unread: true });
+    await readGoLiveFailure(f.db, by(bia), 2);
+    await sweep(3 * MINUTE);
+    expect([await told(), await failed(bia, 2)]).toEqual([[], expect.objectContaining({ unread: false })]);
+    await click(bia, 2, 1);
+    await sweep(3 * MINUTE);
+    expect(await told()).toEqual([[bia, "not_live", 2]]);
+  });
+
+  test("is over once a later Version is live, and not as an older one is", async () => {
+    await shared();
+    await click(ana, 2, 1);
+    await sweep(3 * MINUTE);
+    await click(ana, 3, 1);
+    await settle();
+    expect([await told(), await failed(ana, 2)]).toEqual([[], null]);
+    // Going back to 2 fails while 3 is live.
+    await click(ana, 2, 3);
+    await sweep(3 * MINUTE);
+    await click(ana, 1, 3);
+    await settle();
+    expect(await told()).toEqual([[ana, "not_live", 2]]);
+  });
+
+  test("is over once that Version is live after all", async () => {
+    await shared();
+    deps.appDatabases = null;
+    expect(await click(ana, 3, 1)).toMatchObject({ why: "server" });
+    await sweep(3 * MINUTE);
+    expect(await told()).toEqual([[ana, "not_live", 3]]);
+    deps.appDatabases = databases;
+    expect(await click(ana, 3, 1)).toBeNull();
+    await settle();
+    expect([await told(), await failed(ana, 3)]).toEqual([[], null]);
+  });
+
+  test("of an agent's doing is told to the app's owner", async () => {
+    await shared();
+    const [version, over] = await Promise.all([versionNamed(f.db, app, 2), versionNamed(f.db, app, 1)]);
+    await publishVersion(deps, version, { over: over.id, by: { userId: caio, agentId: f.agent.id } });
+    await sweep(3 * MINUTE);
+    expect(await told()).toEqual([[ana, "not_live", 2]]);
+  });
+
+  test("as its approval would have made it live is told to whoever asked for that", async () => {
+    await submit(sourceWith({ "0001_bad.sql": "create table a (id int); create table a (id int);" }));
+    const { request } = await changeAppAccess(deps, by(ana), {
+      changes: [{ who: { type: "everyone" }, level: "use" }],
+    });
+    await decideReachRequest(deps, { ...by(bia), request: request?.id as string }, [{ id: "audience:everyone" }]);
+    await sweep(3 * MINUTE);
+    expect(await told()).toEqual([[ana, "not_live", 1]]);
+  });
+
+  test("with the server it ran on is told once that server is quiet, or is live where its migrations were kept", async () => {
+    await shared();
+    const quiet = (last: Date) =>
+      f.db
+        .update(schema.workspaceAppGoLives)
+        .set({ failedAt: null, why: null, text: null, file: null, runsUntil: last });
+    await click(ana, 2, 1);
+    await quiet(new Date(Date.now() + MINUTE));
+    await sweep(0);
+    expect(await failed(ana, 2)).toBeNull();
+    await sweep(2 * MINUTE);
+    expect(await failed(ana, 2)).toMatchObject({ why: "server" });
+    await sweep(5 * MINUTE);
+    expect(await told()).toEqual([[ana, "not_live", 2]]);
+
+    const connections = real();
+    await serve({
+      ...connections,
+      trip: async (trip, work) => {
+        const answer = await connections.trip(trip, work);
+        // Only the migrations' own trip: they are kept, and what the server was to do next never happens.
+        if (trip.limits.tripMs > APP_SQL_TRIP_MS) throw new Error("the process is gone");
+        return answer;
+      },
+    });
+    await expect(click(ana, 3, 1)).rejects.toThrow("the process is gone");
+    await quiet(new Date(0));
+    await sweep(0);
+    await settle();
+    expect([await live(), await told()]).toEqual([3, []]);
   });
 });
 

@@ -45,6 +45,7 @@ import type { AppRef, AppTest } from "./database/records";
 import type { AppDatabases } from "./database/service";
 import { type AppMoving, moveExecutions } from "./executions/moving";
 import { AppFilesLostError, noteLostFile, readAppFile, type StoredAppFile } from "./files";
+import { goLivesOver } from "./go-lives";
 import { peopleToApprove } from "./hand-offs/people";
 import { ANY_SITE, declaredHosts, hostsToApprove } from "./hosts";
 import { listenersToApprove } from "./listeners/approved";
@@ -551,6 +552,7 @@ export async function putLive(
       told: toldCounts(changes),
     },
   });
+  await goLivesOver(tx, version);
   await trackLive(tx, live, by.userId, before === null);
   await feedLive(tx, live, by.userId, version.number, before?.number ?? null);
   // Nobody tries it any more: it is the app from now on, with the app's own data (ADR 0412 §5).

@@ -7,6 +7,7 @@ import {
   appVersions,
   makeVersionLive,
   NotFoundError,
+  readGoLiveFailure,
   setGoesLiveAlone,
 } from "@agenteschat/engine";
 import { createRoute, z } from "@hono/zod-openapi";
@@ -260,6 +261,21 @@ const Version = z
         }),
       )
       .openapi({ description: "Its Listeners that start again once it goes live, end for good, or start" }),
+    failed: z
+      .object({
+        why: z.string().openapi({
+          description:
+            "`source`: a new Version has to mend it, `server`: the same may work in a moment, `full`: the app's data has no room. Else the code of what refused it.",
+        }),
+        text: z.string().openapi({ description: "What the database said, for whoever wrote the source" }),
+        file: z.string().optional(),
+        at: z.iso.datetime(),
+        unread: z.boolean().openapi({
+          description: "It is mine to hear of, and no screen of mine said that it showed me why (`…/live/read`).",
+        }),
+      })
+      .nullable()
+      .openapi({ description: "Why the last try to make it live failed. `null` once it or a later one is live." }),
     waitsFor: z
       .array(AppVersionWaitsFor)
       .openapi({ description: "What a person has to approve before it can go live, as the app stands now" }),
@@ -409,8 +425,15 @@ export function workspaceAppVersionsRoutes(deps: AppDeps, waitMs = WAIT_MS) {
     async (c) => {
       const { version: number, ...of } = c.req.valid("param");
       const asking = { ...of, userId: c.get("user").id };
-      const { version, ...page } = await appVersionPage(withBuilds(), asking, number, c.req.valid("query").against);
-      return c.json({ ...page, version: lineJson(version) }, 200);
+      const page = await appVersionPage(withBuilds(), asking, number, c.req.valid("query").against);
+      const { version, failed } = page;
+      return c.json(
+        {
+          ...{ ...page, version: lineJson(version) },
+          failed: failed && { ...failed, at: failed.at.toISOString() },
+        },
+        200,
+      );
     },
   );
 
@@ -492,6 +515,24 @@ export function workspaceAppVersionsRoutes(deps: AppDeps, waitMs = WAIT_MS) {
       if (!came) return c.json({ state: "live" as const }, 200);
       if ("request" in came) return c.json({ state: "asked" as const, request: came.request }, 200);
       return c.json({ state: "not_live" as const, problem: came }, 200);
+    },
+  );
+
+  app.openapi(
+    createRoute({
+      method: "post",
+      path: "/organizations/{orgId}/workspace-apps/{app}/versions/{version}/live/read",
+      tags,
+      security,
+      summary: "I was shown why a Version didn't go live",
+      description: "Without it whoever pressed is told in the inbox a little later, for they may have left the screen.",
+      request: { params: VersionParams },
+      responses: { 204: { description: "Noted" }, ...errors },
+    }),
+    async (c) => {
+      const { version, ...of } = c.req.valid("param");
+      await readGoLiveFailure(deps.db, { ...of, userId: c.get("user").id }, version);
+      return c.body(null, 204);
     },
   );
 

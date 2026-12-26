@@ -33334,6 +33334,8 @@ export const en = {
         server: "The change to its data didn't get through. Nothing was changed. Try again in a moment.",
         full: "There is no room left for its data. Nothing was changed. Delete some data, then try again.",
       },
+      /** In the inbox and over the Version itself, whose line under it says why. `name`: the app's. */
+      notLive: "Version {{version}} of {{name}} didn't go live",
       done: "Version {{version}} is live",
       going: "Version {{version}} is going live. The change to its data takes a while.",
       alreadyLive: "Version {{version}} is live.",

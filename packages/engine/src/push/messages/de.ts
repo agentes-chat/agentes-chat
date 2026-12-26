@@ -94,6 +94,7 @@ export const strings: Partial<PushStrings> = {
     ready
       ? `${app} hat ein Update, das live gehen kann`
       : `${app} braucht eine Korrektur, bevor ein Update möglich ist`,
+  appNotLiveTitle: (app, version) => `Version ${version} von ${app} ging nicht live`,
   appHaltedTitle: (app, n) =>
     n === 1
       ? `${n} angehaltene Ausführung von ${app} wartet auf dich`

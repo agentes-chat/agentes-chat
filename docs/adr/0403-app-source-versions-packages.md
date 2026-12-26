@@ -18,7 +18,8 @@
   `APPS_NPM_REGISTRY`. Tests: `packages/adapters/test/app-build-*`, `packages/engine/test/workspace-app-versions.test.ts`,
   and on the real service `scripts/app-sandbox-test.sh build 2g`. Going live and back (§6) is `publish.ts`
   (`makeVersionLive`: the click names the Version and the one that was live as the person looked), what changes between
-  two Versions `compare.ts`, what is kept of a build and building one again `builds.ts` (§9: `pruneBuilds`,
+  two Versions `compare.ts`, what became of a go-live and who is told `go-lives.ts` (table `workspace_app_go_lives`, one row
+  a Version, swept each minute), what is kept of a build and building one again `builds.ts` (§9: `pruneBuilds`,
   `ensureBuilt`), behind `apps/server/src/routes/app/workspace-app-versions.ts`. What a Version waits for is one rule,
   `waitsFor` in `versions.ts`, read against the outside hosts and the accounts (ADR 0408) and the places of the workspace (ADR 0409) approved by then, so going back to a Version
   whose host or account was taken back waits for it and asks again. The request that names one Version is `requests.ts` beside it:
@@ -323,6 +324,14 @@ export default defineApp({
 - **Going back is making an older Version live again**, under the same tier rule. It reverses no data and nothing
   done outside. Approved Reach the live Version no longer uses stays until a person removes it, and the app's manage
   page points it out.
+- **One that fails with nobody there to read it is told in the inbox**, to whoever pressed. Where an agent did it that is
+  the app's owner, and where an approval was to make it live, whoever asked for that. A closed connection does not say
+  whether the answer was read, so the server does not go by it: the screen that shows why says that it did, only while
+  it is in front of the person, and 2 minutes without that is the notice. A word that gets lost costs a notice too many,
+  never one too few. It opens the Version, which says why its last try failed for as long as that stands, and it is over
+  once that Version or a later one goes live. What an agent only builds is not told here: its own answer in the chat says it.
+- **A server that ends during one leaves it to the others**: it says every half minute that it still runs, and after 2
+  quiet minutes the go-live is finished where its App migrations were kept (ADR 0404 §7), or else has failed.
 - What a go-live does to the App database, to executions in flight, to Listeners and to the old Version's process
   belongs to ADR 0404, ADR 0405, ADR 0407 and ADR 0402.
 - Nothing is built and no Version goes live while the workspace is on hold (ADR 0414).

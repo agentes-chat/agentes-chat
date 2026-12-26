@@ -1929,6 +1929,11 @@ export interface WorkspaceAppVersion extends WorkspaceAppVersionsHead {
   listeners?: { listener: string; keys: number; does: "restarts" | "stops" | "starts" }[];
   /** The webhooks outside services may call once it goes live, and can't on the live one. */
   opens?: { webhook: string; methods: string[]; unsigned: boolean }[];
+  /**
+   * Why the last try to make it live failed: a word of `WorkspaceAppWentLive`'s, or the code of what refused it. Null once
+   * it or a later one is live. `unread`: it is mine to hear of, and I wasn't shown it yet.
+   */
+  failed?: { why: string; text: string; file?: string; at: string; unread: boolean } | null;
   waitsFor: {
     kind: "account" | "host" | "need" | "webhook" | "listener" | "view" | "makes";
     /** Null: any public site. Of what it makes here: which kind. */
@@ -11603,7 +11608,7 @@ export interface NotificationLatest {
   computer?: string;
   /** `workspace_app_noisy`: how many a day the app went past. */
   limit?: number;
-  /** `workspace_app_update`: the Version to make live, and when the live one stops working. */
+  /** `workspace_app_update`: the Version to make live, or that didn't go live, and when the live one stops working. */
   version?: number;
   until?: string;
   /** A reminder of what was left unread: how many things still wait on the person, this one included. */

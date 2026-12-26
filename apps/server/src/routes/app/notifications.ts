@@ -217,7 +217,7 @@ const Notification = z
       }),
       version: z.number().int().optional().openapi({
         description:
-          "`workspace_app_update` with `statusTo` `ready`: the Version built again, to make live. With `failed`, `text` is the first of what broke.",
+          "`workspace_app_update` with `statusTo` `ready`: the Version built again, to make live. With `failed`, `text` is the first of what broke. With `not_live`: the one that somebody made live and that failed.",
       }),
       until: z.string().optional().openapi({
         description: "`workspace_app_update`: when the app's live Version stops working.",

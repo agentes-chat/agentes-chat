@@ -30296,6 +30296,7 @@
         "server": "De wijziging van de gegevens kwam niet door. Er is niets veranderd. Probeer het zo opnieuw.",
         "full": "Er is geen ruimte meer voor de gegevens. Er is niets veranderd. Verwijder wat gegevens en probeer het dan opnieuw."
       },
+      "notLive": "Versie {{version}} van {{name}} ging niet live",
       "done": "Versie {{version}} is live",
       "going": "Versie {{version}} gaat live. De wijziging van de gegevens duurt even.",
       "alreadyLive": "Versie {{version}} is live.",

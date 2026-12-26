@@ -21,6 +21,7 @@ import type { AppRef } from "./database/records";
 import type { AppExecutions } from "./executions";
 import { tellOfHalted, tellOfHaltedNow } from "./executions/halted";
 import { haltAll } from "./executions/state";
+import { tellOfGoLives } from "./go-lives";
 import { lockHandles } from "./handles";
 import { clock, haltListeners } from "./listeners/state";
 import { settleMade } from "./made/settle";
@@ -302,6 +303,7 @@ export async function appChanged(deps: ChangedDeps, app: AppRef, { state, passed
   await settleMade(deps, app);
   await tellOfAccounts(deps, app);
   await tellOfRebuild(deps, app);
+  await tellOfGoLives(deps, app);
   await deps.appVisits?.tick();
   if (!state) return;
   await listsChanged(deps, app.orgId);

@@ -31,6 +31,7 @@ import { type AppFileChangeKind, type AppVersionChange, fileChanges, versionChan
 import { enqueueAppChanged } from "./database/changes";
 import { type AppInFlight, type AppMoving, executionsElsewhere } from "./executions/moving";
 import { readAppFile } from "./files";
+import { type AppGoLiveFailure, goLiveFailure, goLiveFailureRead, pressed } from "./go-lives";
 import { type AppListenerMove, listenersToMove } from "./listeners/state";
 import { type AppHeldBack, makeLive } from "./live";
 import { appliedMigrations, FOLDER, pendingMigrations, settleShape } from "./migrations";
@@ -150,13 +151,30 @@ type PublishDeps = AppVersionDeps;
  * Makes a Version live over the one that was live as somebody decided it (`over`), building it again where its build is
  * gone. Null: it is live. Throws `workspace_app.live_changed`, `workspace_app.needs_approval`, what a build throws, and
  * the workspace's own refusal while it may not work. `stillMay` throws where whoever decided it may no longer: a build
- * takes minutes.
+ * takes minutes. `tells`: who hears of it if it fails and they aren't there (`pressed`), where that isn't the person who
+ * decided it; null is the app's owner, as it is for what an agent does.
  */
 export async function publishVersion(
   deps: PublishDeps,
   version: AppVersion,
   how: GoLive,
-  { stillMay, ...limits }: { stillMay?: () => Promise<unknown>; until?: number; signal?: AbortSignal } = {},
+  { tells, ...limits }: PublishLimits & { tells?: string | null } = {},
+): Promise<AppNotLive | null> {
+  const { userId, agentId } = how.by;
+  const its = tells === undefined && !agentId ? userId : (tells ?? null);
+  return pressed(deps, version, its, () => goLive(deps, version, how, limits));
+}
+
+interface PublishLimits {
+  stillMay?: () => Promise<unknown>;
+  until?: number;
+  signal?: AbortSignal;
+}
+async function goLive(
+  deps: PublishDeps,
+  version: AppVersion,
+  how: GoLive,
+  { stillMay, ...limits }: PublishLimits,
 ): Promise<AppNotLive | null> {
   const { db } = deps;
   await assertAppCanWork(db, { id: version.appId, orgId: version.orgId }, how.by.agentId);
@@ -221,6 +239,13 @@ export async function makeVersionLive(
     if (asked) return { request: asked.id };
   }
   return publishVersion(deps, version, how, { stillMay: () => managed(deps.db, asking) });
+}
+
+/** A screen showed whoever asks why this Version of an app isn't live: their inbox needn't. */
+export async function readGoLiveFailure(db: Database, asking: Asking, number: number): Promise<void> {
+  const { app } = await readable(db, asking);
+  const version = await versionNamed(db, app, number);
+  await goLiveFailureRead(db, version, { userId: asking.userId, ownerUserId: app.ownerUserId });
 }
 
 /** Whether an app's new Versions go live by themselves though others use it. It is about those to come. */
@@ -446,6 +471,8 @@ export interface AppVersionPage extends AppVersionsHead {
   starts: AppScheduleStart[];
   /** The Listeners whose copies end and start again as it goes live, or end for good, or start. Empty for the live one. */
   listeners: AppListenerMove[];
+  /** Why it isn't live, where the last go-live of it failed and no later one is live since. */
+  failed: AppGoLiveFailure | null;
   /** What in it a person has to approve before it can go live. Its live Version waits for nothing. */
   waitsFor: WaitsForPiece[];
   /** The app's open request that asks for all of that, for whoever makes Versions live. It may name another Version. */
@@ -487,7 +514,7 @@ export async function appVersionPage(
   if (against !== undefined && !other) throw noVersion(against);
   const base = other?.id === version.id ? null : other;
   const waits = version.id === live?.id ? [] : waitsFor(version.declaration, approved);
-  const [files, before, built, [line], between, ends, asked, inFlight, starts, moves] = await Promise.all([
+  const [files, before, built, [line], between, ends, asked, inFlight, starts, moves, failed] = await Promise.all([
     sourceHashes(db, version.id),
     base ? sourceHashes(db, base.id) : [],
     isBuilt(db, version),
@@ -498,6 +525,7 @@ export async function appVersionPage(
     version.id === live?.id ? [] : executionsElsewhere(db, app, version),
     version.id === live?.id ? [] : schedulesToStart(db, version),
     version.id === live?.id ? [] : listenersToMove(db, version),
+    goLiveFailure(deps, version, { userId: asking.userId, ownerUserId: app.ownerUserId }),
   ]);
   const changed = base ? fileChanges(before, files) : new Map<string, AppFileChangeKind>();
   const removed = before.filter(({ path }) => changed.get(path) === "removed");
@@ -518,6 +546,7 @@ export async function appVersionPage(
     ),
     starts,
     listeners: moves,
+    failed,
     waitsFor: waits,
     request: asked?.id ?? null,
     mayAsk:

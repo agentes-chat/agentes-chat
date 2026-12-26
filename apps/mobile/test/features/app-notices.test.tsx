@@ -182,6 +182,12 @@ describe("its push", () => {
     expect(push({ appHandle: "orders", appRoute: "//example.com" })).toBe("/apps/orders");
   });
 
+  test("of a Version that didn't go live opens that Version, and of any other the list", () => {
+    const update = { kind: "workspace_app_update" };
+    expect(push({ ...update, version: "9" })).toBe(`/app-versions/${APP}/9`);
+    expect(push({ ...update, version: "../9" })).toBe(`/app-versions/${APP}`);
+  });
+
   test("with several waiting, or an app that isn't open to me, opens what the app has for me", () => {
     expect(push({})).toBe(`/app-notices/${APP}`);
   });

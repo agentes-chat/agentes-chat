@@ -255,6 +255,7 @@ const TABLE: Record<string, Row> = {
   [`POST ${ORG}/workspace-app-packages`]: { waits: [{ packaged: true }], held: "not_its" },
   // Its Versions, and what it does by itself.
   [`POST ${APP}/versions/{version}/live`]: { waits: [{ json: { live: 1 }, at: { version: "two" } }] },
+  [`POST ${APP}/versions/{version}/live/read`]: { opens: [{ at: { version: "two" } }] },
   [`POST ${APP}/versions/{version}/test`]: { waits: [{ json: {}, at: { version: "two" } }] },
   // Of a test, by its own id.
   [`POST ${APP}/page/pairing`]: { opens: [{ json: { act: "stop" }, at: { app: "test" } }] },

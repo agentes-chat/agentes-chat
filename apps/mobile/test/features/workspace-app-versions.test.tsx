@@ -45,6 +45,23 @@ describe("making a Version live, on the phone (ADR 0403 §6)", () => {
     ]);
   });
 
+  test("one that failed says why there and on its own screen, and the server hears that it was read", async () => {
+    const went = { state: "not_live", problem: { why: "source", text: "no", file: "migrations/0002_a.sql" } } as const;
+    const pressed = withVersions({ went });
+    await show(<AppVersionRoute at={at} part="live" />, { state: pressed });
+    await press("Make it live");
+    expect(words()).toContain("migrations/0002_a.sql");
+    expect(sent(pressed, "goLiveFailureRead")).toEqual([["orders", 8]]);
+
+    const [ready, ...others] = fakeAppVersions().versions;
+    const failed = { why: "server", text: "", at: "2026-12-24T12:00:00.000Z", unread: true };
+    const left = withVersions({ versions: [fakeVersion(8, { ...ready, failed }), ...others] });
+    await show(<AppVersionRoute at={at} />, { state: left });
+    expect(words()).toContain("Version 8 of Orders didn't go live");
+    expect(words()).toContain("The change to its data didn't get through. Nothing was changed. Try again in a moment.");
+    expect(sent(left, "goLiveFailureRead")).toEqual([["app-orders", 8]]);
+  });
+
   test("what is in flight moves or stays as the person chooses, and one press moves all that would stay", async () => {
     const [ready, ...others] = fakeAppVersions().versions;
     const executions = [

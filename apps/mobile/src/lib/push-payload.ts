@@ -45,6 +45,8 @@ const FIELDS = [
   "messages",
   // The one execution of it that Halted (ADR 0405 §6).
   "execution",
+  // The Version of it that didn't go live (ADR 0403 §6).
+  "version",
   // A call that rings or was missed (ADR 0297): the ring opens its screen.
   "callId",
 ] as const;

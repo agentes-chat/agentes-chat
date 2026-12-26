@@ -29289,6 +29289,7 @@
         "server": "Perubahan pada datanya tidak berhasil masuk. Tidak ada yang diubah. Coba lagi sebentar lagi.",
         "full": "Tidak ada ruang lagi untuk datanya. Tidak ada yang diubah. Hapus sebagian data, lalu coba lagi."
       },
+      "notLive": "Versi {{version}} {{name}} tidak aktif",
       "done": "Versi {{version}} aktif",
       "going": "Versi {{version}} sedang diaktifkan. Perubahan pada datanya butuh waktu.",
       "alreadyLive": "Versi {{version}} aktif.",

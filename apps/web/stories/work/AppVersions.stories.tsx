@@ -166,6 +166,21 @@ export const Ready: StoryObj = at("/8", { versions: [whole, ...others] });
 /** Whoever may change the app opens it as a test, and reads what its tests did. */
 export const ReadyToTest: StoryObj = at("/8", { versions: [{ ...whole, tries: true }, ...others] });
 export const GoingLive: StoryObj = at("/8", { versions: [whole, ...others] }, asked);
+/** Somebody made it live and left, and the change to its tables failed: with the longest that the database says. */
+const wrong = "migrations/0002_quarterly_totals_of_every_shop_of_the_whole_south_region.sql";
+export const NotLive: StoryObj = at("/8", {
+  app: LONG,
+  versions: [
+    fakeVersion(8, {
+      ...whole,
+      failed: {
+        ...{ why: "source", file: wrong, at: "2026-12-24T12:00:00.000Z", unread: false },
+        text: `${wrong}, line 112: the database refused it: could not create unique index "quarterly_totals_of_every_shop_shop_id_quarter_supplier_id_key" (23505)`,
+      },
+    }),
+    ...others,
+  ],
+});
 export const GoingBack: StoryObj = at("/6", {}, asked);
 
 /** What it calls outside by now: every line of it, with any public site and a search that sends a question. */

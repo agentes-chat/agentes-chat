@@ -30118,6 +30118,7 @@
         "server": "Die Änderung an ihren Daten kam nicht durch. Nichts wurde geändert. Versuche es gleich noch einmal.",
         "full": "Für ihre Daten ist kein Platz mehr. Nichts wurde geändert. Lösche einige Daten und versuche es dann noch einmal."
       },
+      "notLive": "Version {{version}} von {{name}} ging nicht live",
       "done": "Version {{version}} ist live",
       "going": "Version {{version}} geht gerade live. Die Änderung an ihren Daten dauert eine Weile.",
       "alreadyLive": "Version {{version}} ist live.",

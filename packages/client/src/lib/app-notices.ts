@@ -168,6 +168,8 @@ function updateTitle(
   locale: string,
 ) {
   if (kind !== "workspace_app_update") return null;
+  if (latest.statusTo === "not_live")
+    return t("workspaceApps.versions.notLive", { name: source.label ?? "", version: latest.version });
   const said = t(`workspaceApps.update.${latest.statusTo === "ready" ? "ready" : "failed"}`, {
     name: source.label ?? "",
   });

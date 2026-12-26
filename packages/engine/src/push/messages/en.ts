@@ -84,6 +84,8 @@ export interface PushStrings {
   appPassedTitle: (app: string) => string;
   /** An app built again for a newer version of agentes.chat: `ready` to go live, or something of it has to change first. */
   appUpdateTitle: (app: string, ready: boolean) => string;
+  /** `workspace_app_update`: a Version that somebody made live and that failed (ADR 0403 §6). */
+  appNotLiveTitle: (app: string, version: number) => string;
   /** Executions of an app that are Halted until the reader decides on them, and how many. */
   appHaltedTitle: (app: string, count: number) => string;
   /** Calls of outside services to one of its webhooks, Halted likewise. */
@@ -300,6 +302,7 @@ export const en: PushStrings = {
   appPassedTitle: (app) => `${app} is now yours to look after`,
   appUpdateTitle: (app, ready) =>
     ready ? `${app} has an update ready to go live` : `${app} needs a fix before it can be updated`,
+  appNotLiveTitle: (app, version) => `Version ${version} of ${app} didn't go live`,
   appHaltedTitle: (app, n) =>
     `${n} halted ${n === 1 ? "execution" : "executions"} of ${app} ${n === 1 ? "waits" : "wait"} for you`,
   appHaltedCallsTitle: (app, webhook, n) =>

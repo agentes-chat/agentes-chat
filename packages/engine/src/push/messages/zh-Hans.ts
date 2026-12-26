@@ -90,6 +90,7 @@ export const strings: Partial<PushStrings> = {
   appsComputingBody: "它们会暂停到明天。",
   appPassedTitle: (app) => `${app} 现在由你负责`,
   appUpdateTitle: (app, ready) => (ready ? `${app} 有更新可以上线` : `${app} 需要先修复才能更新`),
+  appNotLiveTitle: (app, version) => `${app} 的版本 ${version} 没有上线`,
   appHaltedTitle: (app, n) => `${app} 有 ${n} 个已停止的执行在等你决定`,
   appHaltedCallsTitle: (app, webhook, n) => `${app} 的 ${webhook} 有 ${n} 个已停止的调用在等你决定`,
   appHaltedChangesTitle: (app, account, n) => `${app} 未能处理账号 ${account} 的 ${n} 项变更`,

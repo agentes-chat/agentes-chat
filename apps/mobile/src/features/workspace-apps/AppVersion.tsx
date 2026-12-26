@@ -1,4 +1,5 @@
 import {
+  useGoLiveFailureRead,
   useWorkspaceAppVersion,
   useWorkspaceAppVersionFile,
   useWorkspaceAppVersions,
@@ -12,6 +13,7 @@ import { appToolKindWords } from "@agenteschat/client/lib/workspace-app-tools";
 import {
   changeWord,
   FILES_SHOWN,
+  failedText,
   fileShown,
   goLiveLabel,
   useGoLive,
@@ -25,7 +27,8 @@ import {
 } from "@agenteschat/client/lib/workspace-app-versions";
 import { type ReactNode, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { StyleSheet, View } from "react-native";
+import { AppState, StyleSheet, View } from "react-native";
+import { useAppActive } from "@/lib/useAppActive";
 import {
   Button,
   CodeWords,
@@ -50,6 +53,7 @@ import { LoadFailed } from "../shared/FirstUse";
 import { useOrgId } from "../shared/hooks";
 import { pickOne } from "../shared/PickerSheet";
 import { goBack, successHaptic } from "../shared/parts";
+import { AppText } from "./ActivityParts";
 
 /** Which Version of which app, and the one it is compared with where the person picked one: else the live one. */
 interface At {
@@ -139,6 +143,7 @@ function AppVersionScreen({ at }: { at: At }) {
               />
               <CompareRow at={at} version={version} />
             </GroupedList>
+            {version.failed ? <NotLive version={version} failed={version.failed} /> : null}
             <Parts parts={parts} request={version.request} />
             {same ? <GroupedFooter>{same}</GroupedFooter> : null}
             <Gap />
@@ -165,6 +170,30 @@ function AppVersionScreen({ at }: { at: At }) {
         );
       }}
     />
+  );
+}
+
+/** Why the last try to make it live failed. Whoever pressed and reads it here isn't told in the inbox. */
+function NotLive({
+  version,
+  failed,
+}: {
+  version: WorkspaceAppVersion;
+  failed: NonNullable<WorkspaceAppVersion["failed"]>;
+}) {
+  const { t } = useTranslation();
+  const { number } = version.version;
+  useGoLiveFailureRead(useOrgId(), version.app.id, number, useAppActive() && failed.unread);
+  return (
+    <View style={styles.notLive}>
+      <Notice icon="info">
+        <Text variant="small">{t("workspaceApps.versions.notLive", { version: number, name: version.app.name })}</Text>
+        <Text variant="small" tone="ink2">
+          <CodeWords text={failedText(t, failed)} />
+        </Text>
+      </Notice>
+      {failed.text ? <AppText text={failed.text} /> : null}
+    </View>
   );
 }
 
@@ -245,7 +274,10 @@ function Parts({
 function GoLiveScreen({ app, number }: At) {
   const { t, i18n } = useTranslation();
   const toast = useToast();
-  const hand = useGoLive(t, i18n.language, { orgId: useOrgId(), app, number });
+  const hand = useGoLive(t, i18n.language, {
+    ...{ orgId: useOrgId(), app, number },
+    shown: useAppActive(),
+  });
   const { label, busy, refused, lead, note } = hand;
   const press = async () => {
     const ended = await hand.press();
@@ -253,7 +285,10 @@ function GoLiveScreen({ app, number }: At) {
     if (ended.done) {
       successHaptic();
       toast({ title: ended.text, icon: "check" });
-    } else if (!ended.open) toast({ title: ended.text, icon: "x" });
+    } else if (!ended.open) {
+      toast({ title: ended.text, icon: "x" });
+      if (AppState.currentState === "active") ended.read?.();
+    }
     // Whoever left it meanwhile is on another screen by now.
     if (!ended.done || !ended.open) return;
     if (ended.asks) router.replace(appRequestHref(ended.asks));
@@ -535,4 +570,5 @@ const styles = StyleSheet.create({
   acts: { gap: SPACE[2] },
   bar: { gap: SPACE[2], marginVertical: SPACE[3] },
   refused: { marginTop: SPACE[3] },
+  notLive: { marginTop: SPACE[3], gap: SPACE[3] },
 });

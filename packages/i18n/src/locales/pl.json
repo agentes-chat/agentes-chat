@@ -31977,6 +31977,7 @@
         "server": "Zmiana jej danych nie doszła do skutku. Nic nie zostało zmienione. Spróbuj ponownie za chwilę.",
         "full": "Nie ma już miejsca na jej dane. Nic nie zostało zmienione. Usuń część danych i spróbuj ponownie."
       },
+      "notLive": "Wersja {{version}} aplikacji {{name}} nie została aktywowana",
       "done": "Wersja {{version}} jest aktywna",
       "going": "Trwa aktywowanie Wersji {{version}}. Zmiana jej danych chwilę potrwa.",
       "alreadyLive": "Wersja {{version}} jest aktywna.",

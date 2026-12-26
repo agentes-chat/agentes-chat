@@ -31670,6 +31670,7 @@ export const ptBR = {
         server: "A mudança nos dados não passou. Nada mudou. Tente de novo daqui a pouco.",
         full: "Não há mais espaço para os dados dele. Nada mudou. Apague alguns dados e tente de novo.",
       },
+      notLive: "A Versão {{version}} de {{name}} não entrou no ar",
       done: "A Versão {{version}} está no ar",
       going: "A Versão {{version}} está entrando no ar. A mudança nos dados demora um pouco.",
       alreadyLive: "A Versão {{version}} está no ar.",

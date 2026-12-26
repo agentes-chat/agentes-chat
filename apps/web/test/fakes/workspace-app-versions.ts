@@ -82,7 +82,10 @@ export const fakeAppVersions = (over: Partial<FakeAppVersions> = {}): FakeAppVer
 export function createFakeAppVersions(
   log: (method: string, ...args: unknown[]) => void,
   all: () => FakeAppVersions[],
-): Pick<ApiClient["workspaceApps"], "versions" | "version" | "versionFile" | "makeLive" | "setAlone"> {
+): Pick<
+  ApiClient["workspaceApps"],
+  "versions" | "version" | "versionFile" | "makeLive" | "goLiveFailureRead" | "setAlone"
+> {
   const of = (id: string) => {
     const found = all().find(({ app }) => app.id === id || app.handle === id);
     if (!found) throw new ApiError(404, "workspace_app.not_found", "No such app");
@@ -178,6 +181,11 @@ export function createFakeAppVersions(
         );
       if (went.state === "live") turn(found, number);
       return went;
+    },
+    goLiveFailureRead: async (orgId, app, number) => {
+      log("workspaceApps.goLiveFailureRead", orgId, app, number);
+      const { failed } = versionOf(app, number);
+      if (failed) failed.unread = false;
     },
     setAlone: async (orgId, app, alone) => {
       log("workspaceApps.setAlone", orgId, app, alone);

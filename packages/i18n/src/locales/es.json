@@ -30942,6 +30942,7 @@
         "server": "El cambio en sus datos no llegó a hacerse. No se modificó nada. Inténtalo de nuevo en un momento.",
         "full": "No queda espacio para sus datos. No se modificó nada. Borra algunos datos e inténtalo de nuevo."
       },
+      "notLive": "La Versión {{version}} de {{name}} no se activó",
       "done": "La Versión {{version}} está activa",
       "going": "La Versión {{version}} se está activando. El cambio en sus datos tarda un poco.",
       "alreadyLive": "La Versión {{version}} está activa.",

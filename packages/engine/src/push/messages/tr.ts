@@ -92,6 +92,7 @@ export const strings: Partial<PushStrings> = {
   appPassedTitle: (app) => `${app} artık sizin sorumluluğunuzda`,
   appUpdateTitle: (app, ready) =>
     ready ? `${app} için yayına hazır bir güncelleme var` : `${app} güncellenmeden önce düzeltilmeli`,
+  appNotLiveTitle: (app, version) => `${app} uygulamasının ${version}. Sürümü yayına girmedi`,
   appHaltedTitle: (app, n) => `${app} uygulamasında duran ${n} yürütme sizi bekliyor`,
   appHaltedCallsTitle: (app, webhook, n) =>
     `${app} uygulamasının ${webhook} webhookunda duran ${n} çağrı sizi bekliyor`,

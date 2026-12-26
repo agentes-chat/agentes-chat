@@ -281,8 +281,8 @@ which reaches nothing. On the apps' own connections with `public` closed (§5, �
   transaction also writes a mark, a comment on the app's schema that names the Version, which is kept with the tables or
   not at all. The list has no `COMMENT` on a schema, so no app writes one. Then the server puts the Version on record and
   makes it live, in one transaction of its own. A server that ends between the two leaves a mark that names another
-  Version than the record does. Whoever comes next finishes it: a start, the hourly check, the app's next change, or an
-  agent that reads the app. A server that ends before the mark is kept leaves nothing.
+  Version than the record does. Whoever comes next finishes it: the minute that finds its go-live left alone (ADR 0403
+  §6), a start, the hourly check, the app's next change, or an agent that reads the app. A server that ends before the mark is kept leaves nothing.
 - **For the moment between the two the old Version runs on the new shape**, as it does after going back. After a server
   ended there, that lasts until someone finishes it.
 - **One change of an app's tables at a time, across every process**, by an advisory lock the migrations' transaction

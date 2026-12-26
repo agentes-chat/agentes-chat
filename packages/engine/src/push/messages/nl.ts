@@ -92,6 +92,7 @@ export const strings: Partial<PushStrings> = {
   appPassedTitle: (app) => `Jij beheert nu ${app}`,
   appUpdateTitle: (app, ready) =>
     ready ? `${app} heeft een update die live kan` : `${app} moet worden hersteld voor een update mogelijk is`,
+  appNotLiveTitle: (app, version) => `Versie ${version} van ${app} ging niet live`,
   appHaltedTitle: (app, n) =>
     n === 1 ? `${n} gestopte uitvoering van ${app} wacht op je` : `${n} gestopte uitvoeringen van ${app} wachten op je`,
   appHaltedCallsTitle: (app, webhook, n) =>

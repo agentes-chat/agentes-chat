@@ -83,6 +83,8 @@ export interface PushTextInput {
   webhook?: string | null;
   /** The same of its schedules: which is paused, or failed `halted` times. */
   schedule?: string | null;
+  /** `workspace_app_update` with `not_live`: which Version of the app. */
+  version?: number | null;
   /** It is about messages, which the app no longer hears or skipped (`halted` of them). */
   messages?: boolean;
   /** The same of its accounts: `halted` changes of this one that its code never took. */
@@ -265,6 +267,7 @@ function renderOne(locale: PushLocale, input: PushTextInput): { title: string; b
     case "workspace_app_passed":
       return out(s.appPassedTitle(what), s.appPausedBody);
     case "workspace_app_update":
+      if (input.status === "not_live") return out(s.appNotLiveTitle(what, input.version ?? 0), s.appPausedBody);
       return out(s.appUpdateTitle(what, input.status === "ready"), s.appPausedBody);
     case "workspace_app_halted":
       if (input.computer) return out(s.appWaitsForComputerTitle(what, input.computer), s.appPausedBody);

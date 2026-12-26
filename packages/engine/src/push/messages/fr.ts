@@ -93,6 +93,7 @@ export const strings: Partial<PushStrings> = {
     ready
       ? `${app} a une mise à jour prête à être mise en ligne`
       : `${app} doit être corrigée avant de pouvoir être mise à jour`,
+  appNotLiveTitle: (app, version) => `La Version ${version} de ${app} n'a pas été mise en ligne`,
   appHaltedTitle: (app, n) =>
     n === 1 ? `${n} exécution arrêtée de ${app} vous attend` : `${n} exécutions arrêtées de ${app} vous attendent`,
   appHaltedCallsTitle: (app, webhook, n) =>

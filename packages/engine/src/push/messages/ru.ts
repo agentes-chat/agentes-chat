@@ -94,6 +94,7 @@ export const strings: Partial<PushStrings> = {
   appPassedTitle: (app) => `Теперь за приложение ${app} отвечаете вы`,
   appUpdateTitle: (app, ready) =>
     ready ? `Обновление приложения ${app} готово к запуску` : `Приложение ${app} нужно исправить, прежде чем обновлять`,
+  appNotLiveTitle: (app, version) => `Версия ${version} приложения ${app} не запустилась`,
   appHaltedTitle: (app, n) => `Вас ждут остановленные выполнения приложения ${app}: ${n}`,
   appHaltedCallsTitle: (app, webhook, n) => `Вас ждут остановленные вызовы ${webhook} приложения ${app}: ${n}`,
   appHaltedChangesTitle: (app, account, n) => `${app}: необработанные изменения аккаунта ${account}: ${n}`,

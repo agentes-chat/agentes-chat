@@ -2373,6 +2373,8 @@ export function createHttpApi(options: TransportOptions = {}): HttpApi {
         request<WorkspaceAppWentLive>(`${org(orgId)}/workspace-apps/${enc(app)}/versions/${version}/live`, {
           json: { live, moving },
         }),
+      goLiveFailureRead: (orgId, app, version) =>
+        request<void>(`${org(orgId)}/workspace-apps/${enc(app)}/versions/${version}/live/read`, { method: "POST" }),
       setAlone: (orgId, app, alone) =>
         request<WorkspaceAppVersions>(`${org(orgId)}/workspace-apps/${enc(app)}/versions/alone`, {
           method: "PUT",

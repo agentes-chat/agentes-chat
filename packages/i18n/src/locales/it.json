@@ -31111,6 +31111,7 @@
         "server": "La modifica ai suoi dati non è andata a buon fine. Non è cambiato nulla. Riprova tra poco.",
         "full": "Non c'è più spazio per i suoi dati. Non è cambiato nulla. Elimina alcuni dati, poi riprova."
       },
+      "notLive": "La Versione {{version}} di {{name}} non è stata attivata",
       "done": "La Versione {{version}} è attiva",
       "going": "La Versione {{version}} si sta attivando. La modifica ai suoi dati richiede un po' di tempo.",
       "alreadyLive": "La Versione {{version}} è attiva.",
