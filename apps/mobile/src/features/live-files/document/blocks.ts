@@ -71,22 +71,27 @@ function blockAround(doc: Y.Doc, node: Node | null): { element: Y.XmlElement; id
   return at instanceof Y.XmlElement && typeof id === "string" ? { element: at, id } : null;
 }
 
+/** Where an end of `caretOf` stands now, whatever was written around it since. Null: this document doesn't know it. */
+export function placeNow(doc: Y.Doc, end: unknown): DocPlace | null {
+  try {
+    const at = Y.createAbsolutePositionFromRelativePosition(Y.createRelativePositionFromJSON(end), doc);
+    const block = at && blockAround(doc, at.type);
+    if (!at || !block) return null;
+    const words = editableElement(block.element);
+    return { block: block.id, at: words && lettersBefore(words, at.type, at.index) };
+  } catch {
+    return null;
+  }
+}
+
 /**
  * Where someone's presence says they are: a person's caret (`cursorPm`, y-prosemirror's relative positions, which the
  * web sends), else the last block an agent says it is on, at whose end it writes.
  */
 export function placeOf(doc: Y.Doc, { cursorPm, sel }: PeerState): DocPlace | null {
   const head = (cursorPm as { head?: unknown } | null | undefined)?.head;
-  if (head) {
-    try {
-      const at = Y.createAbsolutePositionFromRelativePosition(Y.createRelativePositionFromJSON(head), doc);
-      const block = at && blockAround(doc, at.type);
-      const words = block && editableElement(block.element);
-      if (block) return { block: block.id, at: words && at ? lettersBefore(words, at.type, at.index) : null };
-    } catch {
-      // A place this document doesn't know (yet): the block they say, if any.
-    }
-  }
+  const caret = head ? placeNow(doc, head) : null;
+  if (caret) return caret;
   const block = sel?.document?.at(-1);
   return block ? { block, at: null } : null;
 }

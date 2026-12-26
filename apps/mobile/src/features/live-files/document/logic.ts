@@ -7,7 +7,7 @@ import { blockText, type DocBlock, type DocParagraph, runsText } from "@agentesc
  * themselves are edited character by character (`text.ts`). The screen draws it; the tests read it.
  */
 
-/** A block's style, as the format bar's first button names it. */
+/** What a block's words are written as. */
 export type BlockStyle = "paragraph" | "h1" | "h2" | "h3" | "quote" | "code";
 
 export const BLOCK_STYLES: readonly BlockStyle[] = ["paragraph", "h1", "h2", "h3", "quote", "code"];
@@ -81,6 +81,22 @@ export function toggledList(block: DocBlock, list: "bullet" | "ordered"): DocBlo
 /** The quote toggled: a quote becomes its paragraph again, anything else a quote. */
 export const toggledQuote = (block: DocBlock): DocBlock =>
   restyled(block, block.type === "blockquote" ? "paragraph" : "quote");
+
+/** Everything a block of words can be, as the tools over the keyboard name it: a style, or an item of a list. */
+export type BlockForm = BlockStyle | "bullets" | "numbers";
+
+export const BLOCK_FORMS: readonly BlockForm[] = ["paragraph", "h1", "h2", "h3", "bullets", "numbers", "quote", "code"];
+
+/** What the block is now; a picture, a table or a line is none of them. */
+export const formOf = (block: DocBlock): BlockForm | null =>
+  block.type === "paragraph" && block.list ? (block.list === "bullet" ? "bullets" : "numbers") : blockStyle(block);
+
+/** The block as `form`, its words kept: one that already is stays as it is. */
+export function inForm(block: DocBlock, form: BlockForm): DocBlock {
+  if (form === formOf(block)) return block;
+  if (form === "bullets" || form === "numbers") return toggledList(block, form === "bullets" ? "bullet" : "ordered");
+  return restyled(block, form);
+}
 
 /** The number each item of a numbered list shows: counted along consecutive items of its level. */
 export function listNumbers(blocks: readonly DocBlock[]): Map<string, number> {

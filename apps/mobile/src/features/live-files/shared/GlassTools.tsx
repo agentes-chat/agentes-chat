@@ -29,17 +29,22 @@ export function GlassTools({ children }: { children: ReactNode }) {
   );
 }
 
-/** One tool: its mark in the middle, lit while it is in effect. `children`: a drawing of its own (letters, a face). */
+/**
+ * One tool: its mark in the middle, lit while it is in effect. `disabled`: it does nothing to what is in one's hands,
+ * and keeps its place for when it does. `children`: a drawing of its own (letters, a face).
+ */
 export function GlassTool({
   icon,
   label,
   on = false,
+  disabled = false,
   onPress,
   children,
 }: {
   icon?: IconName;
   label: string;
   on?: boolean;
+  disabled?: boolean;
   onPress: () => void;
   children?: ReactNode;
 }) {
@@ -51,15 +56,16 @@ export function GlassTool({
       // Nothing scrolls here: it answers as the finger lands.
       unstable_pressDelay={0}
       onPress={onPress}
+      disabled={disabled}
       accessibilityRole="button"
       accessibilityLabel={label}
-      accessibilityState={{ selected: on }}
+      accessibilityState={{ selected: on, disabled }}
       hitSlop={SLOP}
       style={styles.tool}
       contentStyle={styles.middle}
     >
       {on ? <View style={[styles.plate, { backgroundColor: colors.tonal }]} /> : null}
-      {icon ? <Icon name={icon} size={22} color={colors.ink} /> : children}
+      {icon ? <Icon name={icon} size={22} color={disabled ? colors.label3 : colors.ink} /> : children}
     </PressScale>
   );
 }
