@@ -35,7 +35,7 @@ import { cutMarked, cutText, untilClock } from "./format";
 import { linkIssueToWork, setWorkIssueState } from "./issues";
 import { deliverLive, renderSteered } from "./live-steer";
 import { messageLink } from "./message-links";
-import { asksAsPerson } from "./message-origin";
+import { asksAsPerson, consultationGuidanceSql } from "./message-origin";
 import { insertMessage, type Message, messageView, replyExcerpt, workRequest } from "./messages";
 import { missionOfThread } from "./missions";
 import { WITHDRAW_REQUEST_TOOL } from "./open-requests";
@@ -2322,7 +2322,14 @@ export async function steerWork(
     })
     .from(messages)
     .leftJoin(users, eq(users.id, messages.authorUserId))
-    .where(and(eq(messages.orgId, from.orgId), inArray(messages.id, ids), eq(messages.authorType, "person")));
+    .where(
+      and(
+        eq(messages.orgId, from.orgId),
+        inArray(messages.id, ids),
+        eq(messages.authorType, "person"),
+        sql`not ${consultationGuidanceSql}`,
+      ),
+    );
   if (people.length === 0) return { ok: false, reason: "Only a person's message can be passed on." };
   if (people.some((m) => m.target && m.target !== workId))
     return {

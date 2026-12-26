@@ -8,6 +8,7 @@ import { confidentialThread, isConfidential, stubOf, thinksAsThread, unsealed } 
 import { appWho, attachedLine, taskNotice, viaLine } from "./context";
 import { publishChannelEvent } from "./events";
 import { forwardedNote } from "./forwarded";
+import { consultationGuidanceSql } from "./message-origin";
 import { ACTIVE_RUN_STATUSES, BOUNDARY_IN_FLIGHT, releaseInbox, returnInFlight, stoppedToSend } from "./run-inbox";
 import { type RunRow, runColumns } from "./run-state";
 import { type AgentRun, addRunStep } from "./runs";
@@ -185,7 +186,17 @@ export async function renderSteered(
     .from(messages)
     .leftJoin(users, eq(users.id, messages.authorUserId))
     .leftJoin(agents, eq(agents.id, messages.authorAgentId))
-    .where(and(eq(messages.orgId, orgId), inArray(messages.id, ids), isNull(messages.deletedAt)));
+    .where(
+      and(
+        eq(messages.orgId, orgId),
+        inArray(messages.id, ids),
+        isNull(messages.deletedAt),
+        or(
+          sql`not ${consultationGuidanceSql}`,
+          options.runId ? sql`${messages.meta} #>> '{consultationGuidance,runId}' = ${options.runId}` : undefined,
+        ),
+      ),
+    );
   // A confidential message (ADR 0190): its words only for a run of its own thread that the lock holds and that
   // thinks with what first read the thread. For any other reader the stub, with nothing of its meta (a notice's
   // text is there).
@@ -210,6 +221,10 @@ export async function renderSteered(
     const mail = mailOf(m);
     const name = mail ? appWho(mail.app) : (m.name ?? "someone");
     const body = mail ? `${mailText(m.body)}\n(${mailNote(mail)})` : m.body;
+    if (m.meta.consultationGuidance) {
+      const text = `[Guidance from ${name} for this consultation]: ${m.body}`;
+      return { id: m.id, text, said: text };
+    }
     const works = m.meta.steeredWorkIds;
     const passedOn = Boolean(options.workId) && Array.isArray(works) && works.includes(options.workId);
     const line = passedOn
@@ -329,7 +344,7 @@ async function inboxAtBoundary(
     const ready = new Set(settled.map((m) => m.id));
     const ids = run.pendingMessageIds.filter((id) => ready.has(id));
     if (ids.length === 0) return null;
-    const people = settled.filter((m) => m.authorType === "person").map((m) => m.id);
+    const people = settled.filter((m) => m.authorType === "person" && !m.guidance).map((m) => m.id);
     // Under the run's lock, as the fast reply posts (`postReply`): one acknowledgement for all it takes, never two.
     // A step for each keeps the fast reply away from every one of them (`answersItself`, `talker.ts`); `line`: they
     // are owed one `say_now` line between them (`linesOwed`), unless a fast reply already answered one.
@@ -363,7 +378,12 @@ async function inboxAtBoundary(
  */
 const readyNow = (db: Executor, run: Pick<RunRow, "id" | "orgId" | "pendingMessageIds">, cutoff: Date) =>
   db
-    .select({ id: messages.id, authorType: messages.authorType, createdAt: messages.createdAt })
+    .select({
+      id: messages.id,
+      authorType: messages.authorType,
+      createdAt: messages.createdAt,
+      guidance: consultationGuidanceSql,
+    })
     .from(messages)
     .where(
       and(
@@ -371,6 +391,7 @@ const readyNow = (db: Executor, run: Pick<RunRow, "id" | "orgId" | "pendingMessa
         inArray(messages.id, run.pendingMessageIds),
         or(
           ne(messages.authorType, "person"),
+          consultationGuidanceSql,
           lt(messages.createdAt, cutoff),
           sql`exists (select 1 from ${agentRunSteps} where ${agentRunSteps.runId} = ${run.id}
               and ${agentRunSteps.data}->'steerTriage'->>'messageId' = ${messages.id}::text

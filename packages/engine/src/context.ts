@@ -75,7 +75,7 @@ import { type TaskEnd, taskEndText } from "./machine-task-text";
 import { MACHINE_LIMITS } from "./machines";
 import { isMediaAfterReply, type MessageMedia, mediaOf } from "./media";
 import { type DescribedMessage, describeMessages, messageLink } from "./message-links";
-import { relayedPersonMessage } from "./message-origin";
+import { consultationGuidanceSql, relayedPersonMessage } from "./message-origin";
 import { postedBySql } from "./message-place";
 import { voiceOf } from "./message-preview";
 import { type Message, type QuoteRef, type ReplyRef, unreachedNote } from "./messages";
@@ -1274,7 +1274,12 @@ export async function buildRunContext(
   options.late?.catch(() => {});
   // Independent lookups go out together (the database may be remote); org,
   // channel and members come from the per-process cache when enabled.
-  const scope = and(eq(messages.orgId, run.orgId), eq(messages.channelId, run.channelId), isNull(messages.deletedAt));
+  const scope = and(
+    eq(messages.orgId, run.orgId),
+    eq(messages.channelId, run.channelId),
+    isNull(messages.deletedAt),
+    sql`not ${consultationGuidanceSql}`,
+  );
   // What people asked every agent to keep (ADR 0167): with the org's context, in the cached prompt.
   const teamMemory = teamMemoryForPrompt(db, run.orgId).catch(() => "");
   // Its notebook (ADR 0167, addendum of 2026-12-02): the shared page, and in a person's own DM theirs.
@@ -1461,6 +1466,7 @@ export async function buildRunContext(
                 eq(messages.channelId, range.channelId),
                 isNull(messages.threadId),
                 isNull(messages.deletedAt),
+                sql`not ${consultationGuidanceSql}`,
                 // The bounds from the row itself (exact to the microsecond, unlike a JS Date).
                 sql`${messages.createdAt} >= (select t.context_first_at from ${schema.threads} t
                 where t.org_id = ${run.orgId}::uuid and t.root_message_id = ${run.threadRootId}::uuid)`,
@@ -2723,6 +2729,7 @@ async function saidThere(
         to.threadId ? or(eq(messages.threadId, to.threadId), eq(messages.id, to.threadId)) : isNull(messages.threadId),
         isNull(messages.deletedAt),
         ne(messages.id, triggerId),
+        sql`not ${consultationGuidanceSql}`,
       ),
     )
     .orderBy(desc(messages.createdAt), desc(messages.id))
@@ -2863,6 +2870,7 @@ async function lastSaidBy(db: Database, run: AgentRun, person: string) {
         eq(messages.channelId, channelId),
         eq(messages.authorUserId, person),
         isNull(messages.deletedAt),
+        sql`not ${consultationGuidanceSql}`,
         sql`${messages.createdAt} > now() - interval '30 days'`,
       ),
     )

@@ -268,6 +268,7 @@ import {
 } from "./confidential";
 import type { ConnectorDeps } from "./connectors/connections";
 import { serverInstructionsPrompt } from "./connectors/mcp";
+import { wakePendingConsultationGuidance } from "./consultation-steering";
 import {
   announceConsultationChange,
   answersAnotherAgent,
@@ -485,6 +486,7 @@ import {
   ACTIVE_RUN_STATUSES,
   askTakenBack,
   handOnMessages,
+  pendingConsultationGuidanceId,
   personAmong,
   type ReleaseReason,
   releaseHeldInbox,
@@ -2280,6 +2282,7 @@ async function executeRunInner(
     // Paused with every other agent, it keeps its inbox: it reads that when it goes on (`parkForPause`).
     if ((status === "waiting_approval" || status === "waiting_input") && !run.background && !pausedByAdmin)
       await releaseHeldInbox(db, deps.pubsub, run.id).catch(() => null);
+    if (status === "waiting_input" && !pausedByAdmin) await wakePendingConsultationGuidance(db, run).catch(() => {});
     // It answered another agent's question (ADR 0034), or a task the right hand handed it: the asker hears it.
     if (channelRow && answersHandOffs(channelRow))
       await onConsultedRunFinished({ db, pubsub: deps.pubsub, judge: deps.context?.judge }, run, status, error).catch(
@@ -3339,6 +3342,7 @@ async function executeRunInner(
               eq(agentRuns.id, run.id),
               eq(agentRuns.status, "running"),
               sql`${agentRuns.pendingMessageIds} = ${`{${pending.join(",")}}`}::uuid[]`,
+              isNull(pendingConsultationGuidanceId),
             ),
           )
           .returning({ id: agentRuns.id });

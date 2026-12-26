@@ -1248,6 +1248,12 @@ export interface ApiClient {
       consultationId: string,
       whole?: boolean,
     ): Promise<ConsultationConversation | null>;
+    steerConsultation(
+      orgId: string,
+      channelId: string,
+      consultationId: string,
+      input: { agentId: string; runId: string; body: string },
+    ): Promise<{ messageId: string }>;
     /** This month's usage per agent; `null` without the `view_usage` permission. */
     usage(orgId: string): Promise<AgentUsage[] | null>;
   };

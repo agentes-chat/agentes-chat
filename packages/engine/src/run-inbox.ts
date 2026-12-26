@@ -30,6 +30,7 @@ import { isAgentOnlyDm } from "./dms";
 import { publishChannelEvent } from "./events";
 import { cutText } from "./format";
 import { wordsGone } from "./forwarded";
+import { consultationGuidanceSql } from "./message-origin";
 import type { Message } from "./messages";
 import { callAskOf } from "./notices";
 import { readThreadOf } from "./outsider";
@@ -62,6 +63,12 @@ const {
  * on a dead run; the sweeper is the safety net.
  */
 export const ACTIVE_RUN_STATUSES = ["queued", "running", "waiting_approval", "waiting_input"] as const;
+
+/** The earliest unread guidance for this exact run, referenced over `agent_runs`. */
+export const pendingConsultationGuidanceId = sql<string | null>`(select m.id from ${messages} m
+  where m.org_id = agent_runs.org_id and m.id = any(agent_runs.pending_message_ids)
+  and m.deleted_at is null and m.meta #>> '{consultationGuidance,runId}' = agent_runs.id::text
+  order by m.created_at, m.id limit 1)`;
 
 /** One copy even when a request withdrawal and steer_work both pass on the same message. */
 export const appendToWorkInbox = (id: string) =>
@@ -105,6 +112,7 @@ export async function personAmong(db: Executor, orgId: string, ids: string[]): P
         inArray(messages.id, ids),
         eq(messages.authorType, "person"),
         isNull(messages.deletedAt),
+        sql`not ${consultationGuidanceSql}`,
       ),
     )
     .limit(1);
@@ -363,7 +371,7 @@ export async function releaseInbox(
   >,
   options: { reason: ReleaseReason; exclude?: string[] },
 ): Promise<{ runId: string; messageIds: string[] } | null> {
-  const taken = await takeToHandOn(db, run).catch(() => [] as string[]);
+  const taken = await takeToHandOn(db, run, { keepGuidance: options.reason === "held" }).catch(() => [] as string[]);
   return handOn(db, pubsub, run, taken, options);
 }
 
@@ -383,7 +391,7 @@ export async function handOnMessages(
   messageIds: string[],
 ): Promise<{ runId: string; messageIds: string[] } | null> {
   if (messageIds.length === 0) return null;
-  const taken = await takeToHandOn(db, run, messageIds);
+  const taken = await takeToHandOn(db, run, { only: messageIds, keepGuidance: true });
   return handOn(db, pubsub, run, taken, { reason: "held" });
 }
 
@@ -393,16 +401,24 @@ export async function handOnMessages(
  * another agent among them is no longer this run's to answer: its row waits on no run until the run that takes it
  * adopts it (`handOn`), and past its deadline it expires (ADR 0095).
  */
-async function takeToHandOn(db: Database, run: Pick<AgentRun, "id" | "orgId">, only?: string[]) {
+async function takeToHandOn(
+  db: Database,
+  run: Pick<AgentRun, "id" | "orgId">,
+  { only, keepGuidance }: { only?: string[]; keepGuidance: boolean },
+) {
   return db.transaction(async (tx) => {
     const [row] = await tx
-      .select({ pending: agentRuns.pendingMessageIds, after: agentRuns.afterMessageIds })
+      .select({ pending: agentRuns.pendingMessageIds, after: agentRuns.afterMessageIds, status: agentRuns.status })
       .from(agentRuns)
       .where(eq(agentRuns.id, run.id))
       .for("update");
     const pending = row?.pending ?? [];
     const after = (row?.after ?? []).filter((id) => !pending.includes(id));
-    const ids = [...pending, ...after].filter((id) => !only || only.includes(id));
+    let ids = [...pending, ...after].filter((id) => !only || only.includes(id));
+    if (ids.length > 0 && row && keepGuidance && ACTIVE_RUN_STATUSES.some((status) => status === row.status)) {
+      // Guidance stays with the exact run while it waits for a decision.
+      ids = await withoutConsultationGuidance(tx, run.orgId, ids);
+    }
     if (ids.length === 0) return [];
     await tx
       .update(agentRuns)
@@ -424,6 +440,17 @@ async function takeToHandOn(db: Database, run: Pick<AgentRun, "id" | "orgId">, o
       );
     return ids;
   });
+}
+
+/** The messages that can leave the exact run they were sent to. */
+export async function withoutConsultationGuidance(db: Executor, orgId: string, ids: string[]): Promise<string[]> {
+  if (ids.length === 0) return ids;
+  const guidance = await db
+    .select({ id: messages.id })
+    .from(messages)
+    .where(and(eq(messages.orgId, orgId), inArray(messages.id, ids), consultationGuidanceSql));
+  const kept = new Set(guidance.map((m) => m.id));
+  return ids.filter((id) => !kept.has(id));
 }
 
 /**
@@ -763,10 +790,10 @@ export async function unreadBeside(db: Executor, run: AskedRun) {
     .where(eq(agentRuns.id, run.id));
 }
 
-/** SQL: a person's message names or quotes the agent, or names no agent and quotes none (said to whoever works there). */
+/** SQL: outside private consultation guidance, a person's message names or quotes the agent, or names no agent and quotes none (said to whoever works there). */
 export const saidToAgent = (agentId: string) => {
   const quoted = sql`${messages.meta} #>> '{replyTo,author,type}'`;
-  return sql`(${agentId}::uuid = any(${messages.mentionedAgentIds})
+  return sql`not ${consultationGuidanceSql} and (${agentId}::uuid = any(${messages.mentionedAgentIds})
     or (${quoted} = 'agent' and ${messages.meta} #>> '{replyTo,author,id}' = ${agentId})
     or (cardinality(${messages.mentionedAgentIds}) = 0 and coalesce(${quoted}, '') <> 'agent'))`;
 };
@@ -881,6 +908,7 @@ async function handOn(
           inArray(messages.id, ids),
           // An email hidden by now is settled under the lock (`withoutSpam`).
           or(isNull(messages.deletedAt), sql`${messages.meta} ? 'mail'`),
+          sql`not ${consultationGuidanceSql}`,
         ),
       )
       .orderBy(asc(messages.createdAt))

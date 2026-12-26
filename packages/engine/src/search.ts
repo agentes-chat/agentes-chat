@@ -35,6 +35,7 @@ import { cutText, wordCount } from "./format";
 import { forwardedOf, withForwarded } from "./forwarded";
 import type { ModelGateway } from "./gateway";
 import { mediaOf } from "./media";
+import { consultationGuidanceSql } from "./message-origin";
 import { readableBody, voiceOf } from "./message-preview";
 import { type Message, replyExcerpt } from "./messages";
 import { isQuietNotice } from "./notices";
@@ -69,7 +70,7 @@ registerDocumentBuilder("message", async (db, orgId, id) => {
     .select({ m: messages, channelDeletedAt: channels.deletedAt })
     .from(messages)
     .innerJoin(channels, eq(channels.id, messages.channelId))
-    .where(and(eq(messages.id, id), eq(messages.orgId, orgId)));
+    .where(and(eq(messages.id, id), eq(messages.orgId, orgId), sql`not ${consultationGuidanceSql}`));
   if (!row || row.channelDeletedAt) return null;
   const { m } = row;
   // A notice only its agent reads, or one written for the agent that is never news, is nobody's to find. Nor is a
@@ -519,6 +520,7 @@ export async function runQueryText(
         lt(messages.createdAt, trigger.createdAt),
         isNull(messages.deletedAt),
         sql`coalesce(${messages.meta}->>'confidential', '') <> 'true'`,
+        sql`not ${consultationGuidanceSql}`,
       ),
     )
     .orderBy(desc(messages.createdAt))
