@@ -29181,6 +29181,7 @@
         "noName": "Geen naam",
         "mend": "Verbeter die rijen en voeg hetzelfde bestand opnieuw toe. Wat gekoppeld is, blijft zoals het is.",
         "again": "Opnieuw een bestand toevoegen",
+        "waits": "Zodra de app weer draait, kun je er meerdere uit een bestand toevoegen. Hetzelfde bestand voegt dan alleen de ontbrekende toe.",
         "onWeb": "Meerdere tegelijk voeg je toe op het web."
       },
       "findMany": "Zoeken op naam",

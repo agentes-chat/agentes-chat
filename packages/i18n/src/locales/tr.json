@@ -28920,6 +28920,7 @@
         "noName": "Adsız",
         "mend": "Bu satırları düzeltip aynı dosyayı yeniden ekleyin. Bağlı olanlar olduğu gibi kalır.",
         "again": "Yeniden dosya ekle",
+        "waits": "Yeniden çalıştığında bir dosyadan birden fazlası eklenebilir. Aynı dosya yalnızca eksik olanları ekler.",
         "onWeb": "Birden çok hesap aynı anda web'de eklenir."
       },
       "findMany": "Ada göre ara",

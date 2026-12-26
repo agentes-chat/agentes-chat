@@ -30742,6 +30742,7 @@
         "noName": "Bez nazwy",
         "mend": "Popraw te wiersze i dodaj ten sam plik ponownie. Połączone konta zostają bez zmian.",
         "again": "Dodaj plik ponownie",
+        "waits": "Gdy znów zacznie działać, będzie można dodać kilka z pliku. Ten sam plik doda wtedy tylko brakujące.",
         "onWeb": "Kilka naraz dodaje się w wersji internetowej."
       },
       "findMany": "Szukaj po nazwie",

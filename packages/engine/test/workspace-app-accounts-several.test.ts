@@ -3,6 +3,7 @@ import { afterAll, afterEach, beforeEach, describe, expect, setDefaultTimeout, t
 import { APP_ACCOUNTS_IN_ONE, APP_ACCOUNTS_SILENT } from "@agenteschat/adapters";
 import { eq, schema, sql } from "@agenteschat/db";
 import {
+  type AppStateAct,
   beginSeveral,
   changeAppState,
   connectAppAccount,
@@ -10,6 +11,8 @@ import {
   listAudit,
   type SeveralGiven,
   type SeveralLine,
+  setAppHold,
+  setOrgStanding,
 } from "../src/index";
 import { hasOpenssl, makeCertificate, packCertificate } from "./certificate-files";
 import { executionsSandbox } from "./executions-app";
@@ -263,14 +266,81 @@ describe("a file", () => {
       "over",
     ]);
   });
+});
 
-  test("stops where the app may not connect any more, and says why", async () => {
-    portal.waits(async (user) => {
-      if (user === "bob") await changeAppState({ ...h.deps, pubsub: h.f.pubsub } as never, h.asking, "archive");
+describe("a file while the app does nothing", () => {
+  beforeEach(() => opens(), 60_000);
+  const { workspaceApps, organizations } = schema;
+  const change = (act: AppStateAct) => changeAppState({ ...h.deps, pubsub: h.f.pubsub } as never, h.asking, act);
+  const stopped = (set: Partial<typeof workspaceApps.$inferInsert>) =>
+    h.f.db.update(workspaceApps).set(set).where(eq(workspaceApps.id, h.app.id));
+  const hold = (notice: "shown" | "silent" | null) =>
+    setAppHold({ db: h.f.db }, h.f.org.id, h.app.id, {
+      held: notice !== null,
+      reason: "Spam",
+      notice: notice ?? "shown",
     });
-    const lines = await add(csvOf(HEAD, row("ada"), row("bob"), row("cleo")));
-    expect(lines.at(-1)).toMatchObject({ kind: "over", stopped: { code: expect.stringContaining("workspace_app.") } });
-    expect(lines.filter(({ kind }) => kind === "connected").length).toBeLessThan(3);
+  const orgPaused = (until: Date) =>
+    h.f.db.update(organizations).set({ appsPausedUntil: until }).where(eq(organizations.id, h.f.org.id));
+  const HOLD = { state: "hold", reason: null, notice: "silent" } as const;
+  const paused = (reason: string) => ({ code: "workspace_app.paused", params: { reason } });
+  const file = csvOf(HEAD, row("ada"), row("bob"), row("cleo"), row("dan"));
+
+  test("is refused before any of it is tried, and says why as the app's page does", async () => {
+    const ways: [stop: () => unknown, refused: object][] = [
+      [() => change("pause"), paused("person")],
+      [() => stopped({ killedAt: new Date() }), paused("killed")],
+      [() => stopped({ killedAt: null, ownerLeftAt: new Date() }), paused("owner_left")],
+      [() => orgPaused(new Date(Date.now() + 60_000)), paused("computing")],
+      [() => change("archive"), { code: "workspace_app.archived" }],
+      [() => hold("shown"), { code: "workspace_app.archived" }],
+      [() => stopped({ archivedAt: null }), { code: "workspace_app.held" }],
+      [
+        async () => {
+          await hold(null);
+          await hold("silent");
+        },
+        { code: "workspace_app.held", message: "agentes.chat paused this app" },
+      ],
+      [() => setOrgStanding({ db: h.f.db, pubsub: h.f.pubsub } as never, h.f.org.id, HOLD), { code: "org.paused" }],
+    ];
+    for (const [stop, refused] of ways) {
+      await stop();
+      await expect(add(file)).rejects.toMatchObject(refused);
+    }
+    expect(portal.seen).toEqual([]);
+    expect(await h.f.db.select().from(schema.workspaceAppAccounts)).toEqual([]);
+  });
+
+  test("that began before keeps its first rows, lists the others, and goes on from there once it is sent again", async () => {
+    const stops: [stop: () => unknown, refusal: object, goesOn: () => unknown][] = [
+      [() => change("pause"), paused("person"), () => change("resume")],
+      [() => stopped({ killedAt: new Date() }), paused("killed"), () => stopped({ killedAt: null })],
+      [() => change("archive"), { code: "workspace_app.archived" }, () => change("restore")],
+    ];
+    const names = ["ada", "bob", "cleo", "dan"];
+    for (const [i, [stop, refusal, goesOn]] of stops.entries()) {
+      const first = names[i] as string;
+      // The others wait until the first is there, and the app is stopped by then.
+      const there = Promise.withResolvers<void>();
+      portal.waits((user) => (names.indexOf(user) > i ? there.promise : Promise.resolve()));
+      const lines: SeveralLine[] = [];
+      for await (const line of goes({ csv: file, certificates: [] })) {
+        lines.push(line);
+        if (line.kind !== "connected") continue;
+        await stop();
+        there.resolve();
+      }
+      const left = names.slice(i + 1).map((who, n) => ({ kind: "left", row: i + 3 + n, key: `${who}-key` }));
+      expect(lines.slice(i + 1)).toMatchObject([
+        { kind: "connected", key: `${first}-key`, unchecked: false },
+        ...left,
+        { kind: "over", stopped: refusal },
+      ]);
+      await goesOn();
+    }
+    portal.waits(async () => {});
+    expect((await add(file)).map(({ kind }) => kind)).toEqual(["read", "had", "had", "had", "connected", "over"]);
   });
 });
 
@@ -286,19 +356,24 @@ describe("a file whose checks get no answer", () => {
     return lines;
   };
   const many = csvOf(HEAD, ...Array.from({ length: 40 }, (_, i) => `k${i},u,p`));
+  const count = (lines: SeveralLine[]) => {
+    const kinds: Record<string, number> = {};
+    for (const { kind } of lines) kinds[kind] = (kinds[kind] ?? 0) + 1;
+    return kinds;
+  };
   const stopped: SeveralLine = { kind: "over", stopped: { code: "workspace_app.accounts_no_answer" } };
 
   test("isn't tried to its end", async () => {
     const error = { code: "timed_out", retryable: true };
     const lines = await through(many, async () => ({ ok: false, error, logs: [] }));
-    expect(lines).toHaveLength(APP_ACCOUNTS_SILENT + 2);
+    expect(count(lines)).toEqual({ read: 1, failed: APP_ACCOUNTS_SILENT, left: 40 - APP_ACCOUNTS_SILENT, over: 1 });
     expect(lines.at(-1)).toEqual(stopped);
   });
 
   test("nor where the service takes no connection, once each was tried again", async () => {
     portal.stop();
     const lines = await add(many);
-    expect(lines).toHaveLength(APP_ACCOUNTS_SILENT + 2);
+    expect(count(lines)).toMatchObject({ failed: APP_ACCOUNTS_SILENT, left: 40 - APP_ACCOUNTS_SILENT });
     expect(lines[1]).toMatchObject({ kind: "failed", check: { why: "failed", said: "fetch failed" } });
     expect(lines.at(-1)).toEqual(stopped);
   });

@@ -29767,6 +29767,7 @@
         "noName": "Sin nombre",
         "mend": "Corrige esas filas y agrega el mismo archivo de nuevo. Las que ya están conectadas se quedan como están.",
         "again": "Agregar un archivo de nuevo",
+        "waits": "Cuando vuelva a funcionar, se podrán añadir varias desde un archivo. El mismo archivo otra vez añade solo las que faltan.",
         "onWeb": "Varias a la vez se agregan en la web."
       },
       "findMany": "Buscar por nombre",

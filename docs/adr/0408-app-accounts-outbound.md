@@ -190,9 +190,14 @@
   long isn't. After ten in a row without an answer the rest isn't tried. A check's requests count with the app's own
   (§4), so where the minute's are used up a row waits for the next one, ten minutes at most, and the app's other calls are
   refused meanwhile. What a check says against a row is told without the short values of it too. The same file again goes on where it stopped,
-  since a key the collection has is left as it was. There is no "Connect without the check" for a file. Where the check
-  can't run, as while the app is Paused, a row is kept unchecked as one typed by hand is, and the dialog counts those. A
-  server's process goes through one file of a workspace at a time, and four in all. Each account is an audit entry of its own.
+  since a key the collection has is left as it was. There is no "Connect without the check" for a file, so an app that is Paused, for whatever reason, Archived
+  or held takes none (`whileItActs` of `toConnect`): it is refused as the file is sent, before a row is tried, and looked at
+  again for each row, as it is tried and once more as it is kept, under the lock a pause takes. The rows before it stay and the
+  rest are told as `left`, each by its row and key, as after any other end but the person's own Stop. The reason is the one on
+  the app's page, and the button that opens the dialog is off with it (`severalWaits` in the client). Only an app with nothing
+  live has rows kept unchecked, as there is no code to ask, and the dialog counts those. One typed by hand on a Paused app is
+  kept unchecked as before. A server's process goes through one file of a workspace at a time, and four in all. Each account
+  is an audit entry of its own.
 - Not written: a Version that declares an account of any other kind (`isServed` in `approved.ts`: `many` with `oauth2()`
   or of each person's own) is kept and can't go live. A certificate packed anew for a Visit's browser (§5) is `packedFor` in `visits/certificates.ts` (ADR 0411 §9). Where
   the decision already names a place: `publicHostAddress` in `packages/engine/src/net-guard.ts`, the envelope encryption in
@@ -476,6 +481,9 @@ account also has `list()` and `remove(key)`.
     name of its file. The certificate files are chosen with it. The dialog gives the empty CSV to fill in.
   - Every row is checked as one typed by hand is, the check call included. The good rows are connected, and the ones
     that fail are listed with the reason. A key the collection already has is listed and left as it was.
+  - An app that does nothing now (ADR 0414 §1), Paused, Archived or held, can't check a row, so it takes no file. The person
+    reads why, and what to do, before they pick one. Where that begins as a file is gone through, the accounts added by then
+    stay, the rest are listed as not tried, and the same file again adds only those.
   - The values go from the browser to the server and are sealed account by account. The file is kept nowhere, and
     neither a page, nor the app's code, nor an agent sees it.
   - It is for fields a person types, not for a sign-in at a service, and it stays on the web in the first version.

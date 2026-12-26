@@ -30547,6 +30547,8 @@ export const ptBR = {
         noName: "Sem nome",
         mend: "Corrija essas linhas e adicione o mesmo arquivo de novo. As que já estão conectadas ficam como estão.",
         again: "Adicionar um arquivo de novo",
+        waits:
+          "Quando ele voltar a rodar, dá para adicionar várias de um arquivo. O mesmo arquivo de novo adiciona só as que faltam.",
         onWeb: "Várias de uma vez são adicionadas na web.",
       },
       findMany: "Buscar por nome",

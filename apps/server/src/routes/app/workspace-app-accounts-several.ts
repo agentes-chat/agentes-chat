@@ -54,6 +54,9 @@ const Line = z
         .nullable()
         .openapi({ description: "What the app's own check said against it, with none of its values" }),
     }),
+    z
+      .object({ kind: z.literal("left"), ...ofRow })
+      .openapi({ description: "It ended before this one, which wasn't connected. They come right before `over`" }),
     z.object({
       kind: z.literal("over"),
       stopped: Refusal.nullable().openapi({ description: "Why it ended before the file did. `null`: it went through" }),
@@ -77,7 +80,7 @@ export function workspaceAppAccountsSeveralRoutes(deps: AppDeps) {
       tags: ["Workspace apps"],
       security,
       summary: "Add several accounts to a collection from a CSV file",
-      description: `For the app's owner and whoever manages the workspace's apps. Its first line names the columns (\`many.columns\`), and each other one is an account: every row is checked as one filled in by hand, the good ones are connected and the others say why. A key the collection has is left as it was. The answer is a JSON object a line, as they are connected; ending the request stops it, and what is connected stays. Neither file is kept. The CSV file up to ${APP_ACCOUNTS_FILE_BYTES / 1024 ** 2} MiB, all together up to ${APP_ACCOUNTS_SENT_BYTES / 1024 ** 2}. One at a time for a workspace. An audit entry for each account, without a value.`,
+      description: `For the app's owner and whoever manages the workspace's apps. Its first line names the columns (\`many.columns\`), and each other one is an account: every row is checked as one filled in by hand, the good ones are connected and the others say why. A key the collection has is left as it was. The answer is a JSON object a line, as they are connected; ending the request stops it, and what is connected stays. An app that is paused, archived or held takes none: refused as the file is sent (\`workspace_app.paused\` with its \`reason\`, \`workspace_app.archived\`, \`workspace_app.held\`), or \`stopped\` where it goes on by then. Neither file is kept. The CSV file up to ${APP_ACCOUNTS_FILE_BYTES / 1024 ** 2} MiB, all together up to ${APP_ACCOUNTS_SENT_BYTES / 1024 ** 2}. One at a time for a workspace. An audit entry for each account, without a value.`,
       request: {
         params: OrgParams.extend({
           app: z.string().max(64).openapi({ description: "Its handle or its id" }),

@@ -48,7 +48,7 @@ import { clientsOf, pasteView, type SignInPaste, type SignInView, signInView } f
 import { type SignedIn, settleSignedIn, signedInAs, signInOver } from "../sign-in/flow";
 import { endsAt, sealRefresh } from "../sign-in/renew";
 import { takesInSignIn } from "../sign-in/service";
-import { type AppState, appRefusal, assertAppCanWork, stateColumns, stateOf } from "../standing";
+import { type AppState, appPaused, appRefusal, assertAppCanWork, stateColumns, stateOf } from "../standing";
 import type { AppStateDeps } from "../states";
 import type { AppVersion } from "../versions";
 import { declaredView } from "../views/approved";
@@ -673,22 +673,32 @@ export interface TriedAccount {
   isUnchecked: boolean;
   signedIn: SignedIn | null;
   lends: AccountLends | null;
+  /** It is kept only while the app still acts. */
+  whileItActs: boolean;
 }
 
 /**
  * Has the app check an account as it was filled in, and keeps nothing of it. `holds`: there is nothing to fill in, the app
- * itself signs in. `hidesPlain`: what the check says is told with none of the plain values in it either.
+ * itself signs in. `hidesPlain`: what the check says is told with none of the plain values in it either. `whileItActs`: as of
+ * `toConnect`, now and as it is kept.
  */
 export async function tryAccount(
   deps: AppAccountDeps,
   asking: AccountAsking,
   account: string,
   given: AccountGiven,
-  { signal, hidesPlain = false }: { signal?: AbortSignal; hidesPlain?: boolean } = {},
+  {
+    signal,
+    hidesPlain = false,
+    whileItActs = false,
+  }: { signal?: AbortSignal; hidesPlain?: boolean; whileItActs?: boolean } = {},
 ): Promise<TriedAccount | UnansweredCheck | { holds: true }> {
   const { db } = deps;
   const { orgId, userId } = asking;
-  const { reader, version, declared, row, key } = await toConnect(db, asking, account, given.over, { key: given.key });
+  const { reader, version, declared, row, key } = await toConnect(db, asking, account, given.over, {
+    key: given.key,
+    whileItActs,
+  });
   const app = { id: reader.app.id, orgId };
   if (isHeld(declared)) return { holds: true };
   if ((declared.signIn === undefined) !== (given.signedIn === undefined)) throw changedMeanwhile();
@@ -707,7 +717,7 @@ export async function tryAccount(
   const certificates = filled.flatMap(({ field, certificate }) =>
     certificate ? [{ field, kept: certificate.kept }] : [],
   );
-  const its = { app, asking, account, key, over: given.over, filled, signedIn, lends };
+  const its = { app, asking, account, key, over: given.over, filled, signedIn, lends, whileItActs };
   // A Paused app does nothing, its check too, and one with nothing live has no code to ask.
   const canCheck = reader.standing.state === "live" && reader.app.liveVersionId === version.id;
   if (!declared.check) return { ...its, connectedAs: null, isUnchecked: false };
@@ -736,7 +746,7 @@ export async function keepAccount(
   { tells = true }: { tells?: boolean } = {},
 ): Promise<void> {
   const { db } = deps;
-  const { app, asking, account, key, over, filled, connectedAs, isUnchecked, signedIn, lends } = tried;
+  const { app, asking, account, key, over, filled, connectedAs, isUnchecked, signedIn, lends, whileItActs } = tried;
   const { orgId, userId } = asking;
   await db.transaction(async (tx) => {
     await tx.select({ id: workspaceApps.id }).from(workspaceApps).where(eq(workspaceApps.id, app.id)).for("update");
@@ -744,7 +754,7 @@ export async function keepAccount(
     if (signedIn)
       await tx.select({ id: clients.id }).from(clients).where(eq(clients.id, signedIn.clientId)).for("share");
     // The check took its time: whoever connected it meanwhile, or took it back, was first.
-    const now = await toConnect(tx, asking, account, over, { key: key || undefined });
+    const now = await toConnect(tx, asking, account, over, { key: key || undefined, whileItActs });
     const id = now.row?.id ?? Bun.randomUUIDv7();
     const pointers = filled.flatMap(({ field, item }) => (item ? [{ field, ...item }] : []));
     if (pointers.length > 0) {
@@ -888,13 +898,18 @@ async function keepSignIn(
 /**
  * All that has to hold for this person to connect this account now. `isHeld`: a hold is the caller's to look at. `key`: which
  * of a collection, that has none of it yet where nothing is connected `over`. Null: one that is still to be named.
+ * `whileItActs`: a Paused app takes none either, for it can't check them.
  */
 export async function toConnect(
   db: Executor,
   asking: AccountAsking,
   account: string,
   over: string | null,
-  { isHeld: isOnHold = false, key: given }: { isHeld?: boolean; key?: string | null } = {},
+  {
+    isHeld: isOnHold = false,
+    key: given,
+    whileItActs = false,
+  }: { isHeld?: boolean; key?: string | null; whileItActs?: boolean } = {},
 ) {
   const reader = await reading(db, asking);
   const { app } = reader;
@@ -921,6 +936,7 @@ export async function toConnect(
   if (app.archivedAt) throw appArchived();
   // Under a hold people take away and do not add (ADR 0414 §2).
   if (!isOnHold) await assertAppCanWork(db, app);
+  if (whileItActs && reader.standing.reason) throw appPaused(reader.standing.reason);
   if (!isServed(declared))
     throw new ConflictError("This server can't connect such an account yet", "workspace_app.account_not_served");
   if (!isApprovedNow(account, declared, await approvedAccounts(db, app.id)))

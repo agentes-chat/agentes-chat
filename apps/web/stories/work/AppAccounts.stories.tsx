@@ -1,8 +1,10 @@
 import {
   ApiError,
+  type ManagedWorkspaceApp,
   type WorkspaceAppAccount,
   type WorkspaceAppAccountItem,
   type WorkspaceAppCertificate,
+  type WorkspaceAppPause,
   type WorkspaceAppSeveralLine,
 } from "@agenteschat/client";
 import type { Meta, StoryObj } from "@storybook/react-vite";
@@ -10,6 +12,7 @@ import { fireEvent, userEvent, waitFor } from "storybook/test";
 import type { FakeState } from "../../test/fake-api";
 import {
   type FakeAppAccess,
+  type FakeAppTools,
   fakeAccountField,
   fakeAccountOfKey,
   fakeAccounts,
@@ -395,15 +398,22 @@ const listed = (
     name = "Orders",
     over = {},
     access = fakeManyAccounts(keys, over),
+    listed,
     play,
-  }: { name?: string; over?: Partial<WorkspaceAppAccount>; access?: Partial<FakeAppAccess>; play?: Play } = {},
+  }: {
+    name?: string;
+    over?: Partial<WorkspaceAppAccount>;
+    access?: Partial<FakeAppAccess>;
+    listed?: FakeAppTools["listed"];
+    play?: Play;
+  } = {},
 ): StoryObj => {
   const app = { id: "app-orders", handle: "orders", name };
   return {
     ...screen(`/org/${ORG_ID}/app-manage/orders/accounts/${access.accounts?.[0]?.account ?? "phone"}`, {
       state: (s: FakeState): FakeState => ({
         ...s,
-        appTools: [fakeAppTools({ app })],
+        appTools: [fakeAppTools({ app, listed })],
         appAccesses: [fakeAppAccess({ app: { ...app, draft: false }, ...access })],
       }),
       play: play ?? (async () => void (await found(".page .ac-setrow"))),
@@ -450,10 +460,16 @@ const filled = (
   {
     play,
     several,
+    standing,
     ...over
-  }: Parameters<typeof fakeFilledAccounts>[1] & Pick<FakeAppAccess, "several"> & { play?: Play },
+  }: Parameters<typeof fakeFilledAccounts>[1] &
+    Pick<FakeAppAccess, "several"> & { play?: Play; standing?: ManagedWorkspaceApp["standing"] },
   name?: string,
-) => listed(keys, { access: { ...fakeFilledAccounts(keys, over), several }, name, play });
+) =>
+  listed(keys, {
+    ...{ access: { ...fakeFilledAccounts(keys, over), several }, name, play },
+    listed: standing && { standing },
+  });
 export const Filled = filled(CLIENTS, {});
 /** As many as there can be, the ones that need a person first. */
 export const FilledFull = filled(
@@ -538,6 +554,32 @@ export const SeveralOver = filled(CLIENTS, {
   several: { lines: [...CAME, { kind: "over", stopped: { code: "workspace_app.accounts_no_answer" } }] },
   play: severalStarts("clients.csv"),
 });
+/** The app was paused as it went: the rows it didn't come to are listed, to be sent again. */
+export const SeveralStopped = filled(CLIENTS, {
+  several: {
+    lines: [
+      ...CAME,
+      ...Array.from({ length: 110 }, (_, n) => ({
+        ...({ kind: "left", row: n + 133, key: `client-${n + 131}` } as const),
+      })),
+      { kind: "over", stopped: { code: "workspace_app.paused", params: { reason: "killed" } } },
+    ],
+  },
+  play: async () => {
+    await severalStarts("clients.csv")();
+    await press('[role="dialog"] .ac-disclosure summary');
+  },
+});
+const paused = (reason: WorkspaceAppPause, name = "Rita Prado"): ManagedWorkspaceApp["standing"] => ({
+  ...{ state: "paused", reason, reasons: [reason], resumable: true, by: { name, at: connectedAt } },
+});
+/** A paused app takes no file, and says so before one is picked. */
+export const SeveralPaused = filled(CLIENTS, { standing: paused("person") });
+export const SeveralPausedWorstCase = filled(
+  REGIONS,
+  { account: SERVICE, hosts: FAR, standing: paused("person", "Maria Fernanda Albuquerque de Vasconcelos e Silva") },
+  LONG,
+);
 export const SeveralRefused = filled(CLIENTS, {
   ...SIGNS,
   several: {

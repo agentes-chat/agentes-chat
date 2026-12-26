@@ -29003,6 +29003,7 @@
         "noName": "Ohne Namen",
         "mend": "Korrigiere diese Zeilen und füge dieselbe Datei noch einmal hinzu. Was verbunden ist, bleibt, wie es ist.",
         "again": "Noch einmal eine Datei hinzufügen",
+        "waits": "Sobald sie wieder läuft, lassen sich mehrere aus einer Datei hinzufügen. Dieselbe Datei fügt dann nur die fehlenden hinzu.",
         "onWeb": "Mehrere auf einmal fügst du im Web hinzu."
       },
       "findMany": "Nach Namen suchen",

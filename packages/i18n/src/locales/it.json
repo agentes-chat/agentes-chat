@@ -29936,6 +29936,7 @@
         "noName": "Senza nome",
         "mend": "Correggi quelle righe e aggiungi di nuovo lo stesso file. Quelli collegati restano come sono.",
         "again": "Aggiungi di nuovo un file",
+        "waits": "Quando tornerà a funzionare, se ne potranno aggiungere diversi da un file. Lo stesso file aggiunge solo quelli che mancano.",
         "onWeb": "Più account alla volta si aggiungono sul web."
       },
       "findMany": "Cerca per nome",

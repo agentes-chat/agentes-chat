@@ -186,17 +186,17 @@ function Pick({
   );
 }
 
-/** How far it is, what came of it, the lines that weren't connected and, folded, the ones that were there already. */
+/** How far it is, what came of it, the lines that weren't connected and, folded, the ones it didn't come to and the ones that were there already. */
 function SoFar({ soFar, isGoing }: { soFar: SeveralSoFar; isGoing: boolean }) {
   const { t } = useTranslation();
-  const { total, connected, unchecked, had, failed, unnamed } = soFar;
+  const { total, connected, unchecked, had, failed, left, unnamed } = soFar;
   const done = connected + had.length + failed.length;
   const count = (key: "failed" | "left" | "unchecked" | "unnamed", many: number) =>
     many > 0 ? [t(`workspaceApps.accounts.several.${key}`, { count: many })] : [];
   const lines = [
     ...(connected > 0 ? [t("workspaceApps.accounts.many", { count: connected })] : []),
     ...count("failed", failed.length),
-    ...(isGoing || total === null ? [] : count("left", total - done)),
+    ...(isGoing || total === null || left.length > 0 ? [] : count("left", total - done)),
     ...count("unchecked", unchecked),
     ...count("unnamed", unnamed),
   ];
@@ -228,6 +228,11 @@ function SoFar({ soFar, isGoing }: { soFar: SeveralSoFar; isGoing: boolean }) {
           <Rows rows={failed} />
           {!isGoing && <p className="wa-account__count">{t("workspaceApps.accounts.several.mend")}</p>}
         </div>
+      )}
+      {left.length > 0 && (
+        <Disclosure summary={t("workspaceApps.accounts.several.left", { count: left.length })}>
+          <Rows rows={left} />
+        </Disclosure>
       )}
       {had.length > 0 && (
         <Disclosure summary={t("workspaceApps.accounts.several.had", { count: had.length })}>

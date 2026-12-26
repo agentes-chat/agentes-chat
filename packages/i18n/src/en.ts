@@ -31929,6 +31929,9 @@ export const en = {
         /** Under the rows that weren't connected. */
         mend: "Mend those rows and add the same file again. The ones that are connected are left as they are.",
         again: "Add a file again",
+        /** After why the app is paused or archived ("Paused by agentes.chat. ..."). */
+        waits:
+          "Once it runs again, several can be added from a file. The same file again adds only the ones that are missing.",
         /** On the phone. */
         onWeb: "Several at once are added on the web.",
       },

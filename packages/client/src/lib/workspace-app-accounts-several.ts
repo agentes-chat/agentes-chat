@@ -9,10 +9,16 @@ import type { TFunction } from "i18next";
 import { useEffect, useRef, useState } from "react";
 import { useApi } from "../api/context";
 import { ApiError } from "../api/http";
-import type { WorkspaceAppAccount, WorkspaceAppSeveralLine, WorkspaceAppSeveralRefusal } from "../api/types";
+import type {
+  ManagedWorkspaceApp,
+  WorkspaceAppAccount,
+  WorkspaceAppSeveralLine,
+  WorkspaceAppSeveralRefusal,
+} from "../api/types";
 import { reachChanged } from "../api/workspace-app-requests";
 import { errorText } from "./errors";
 import { checkText, fieldLabel } from "./workspace-app-accounts";
+import { appStandingLine } from "./workspace-app-states";
 
 /**
  * The empty file: its first line alone, as a spreadsheet of the person's language opens it in columns. Where a comma is
@@ -46,13 +52,50 @@ export interface SeveralSoFar {
   /** The app had them, and they were left as they were. */
   had: SeveralRow[];
   failed: SeveralFailed[];
+  /** It ended before them. Whoever stops it by hand isn't told which. */
+  left: SeveralRow[];
   /** Certificates that no line names. */
   unnamed: number;
 }
-const NOTHING: SeveralSoFar = { total: null, connected: 0, unchecked: 0, had: [], failed: [], unnamed: 0 };
+const NOTHING: SeveralSoFar = { total: null, connected: 0, unchecked: 0, had: [], failed: [], left: [], unnamed: 0 };
 
 const refusalText = (t: TFunction, { code, params }: WorkspaceAppSeveralRefusal) =>
   errorText(t, new ApiError(400, code, code, params));
+
+/** Why an app is Paused, where nobody is at hand to be named. A person's own pause is among them. */
+const PAUSED = {
+  person: "personGone",
+  killed: "killed",
+  computing: "computing",
+  outdated: "outdated",
+  database: "database",
+  files: "files",
+  owner_left: "ownerLeftNobody",
+  owner_away: "ownerAway",
+} as const;
+const NOT_ACTING = ["workspace_app.paused", "workspace_app.archived", "workspace_app.held", "org.paused"];
+/** Why the app takes no accounts from a file, as its page says it, and what a person can do. */
+const waitsText = (t: TFunction, why: string) =>
+  t("common.joinSentences", { a: why, b: t("workspaceApps.accounts.several.waits") });
+/** Why a file was refused, or ended before its last line. */
+function stoppedText(t: TFunction, refusal: WorkspaceAppSeveralRefusal): string {
+  if (!NOT_ACTING.includes(refusal.code)) return refusalText(t, refusal);
+  const reason = String(refusal.params?.reason ?? "") as keyof typeof PAUSED;
+  return waitsText(
+    t,
+    Object.hasOwn(PAUSED, reason) ? t(`workspaceApps.standing.${PAUSED[reason]}`) : refusalText(t, refusal),
+  );
+}
+
+/** Why several can't be added now, before a file is picked. Null: they can. */
+export const severalWaits = (
+  t: TFunction,
+  app: Pick<ManagedWorkspaceApp, "standing" | "owner">,
+  at: { workspace: string; locale: string },
+): string | null =>
+  app.standing.state === "live"
+    ? null
+    : waitsText(t, appStandingLine(t, app, at) ?? t("workspaceApps.refusals.paused"));
 
 /** Why a line wasn't connected, over the field it is said of. */
 function failedOf(
@@ -65,6 +108,12 @@ function failedOf(
   const label = labels.get(String(refusal.params?.field ?? ""));
   return { row, key, why: `${label ? `${label}: ` : ""}${refusalText(t, refusal)}`, said: null };
 }
+
+/** An answer that never began, by the same words as one that stopped. */
+const refusedText = (t: TFunction, error: unknown) =>
+  error instanceof ApiError && NOT_ACTING.includes(error.code)
+    ? stoppedText(t, { code: error.code, params: error.params as WorkspaceAppSeveralRefusal["params"] })
+    : errorText(t, error);
 
 /** A person's hand on it: the files they picked, how it goes, and why it stopped where it did. */
 export function useAddSeveral(t: TFunction, orgId: string, app: string, account: WorkspaceAppAccount) {
@@ -110,17 +159,18 @@ export function useAddSeveral(t: TFunction, orgId: string, app: string, account:
           unchecked: unchecked + (line.unchecked ? 1 : 0),
         }));
       else if (line.kind === "had") change(({ had }) => ({ had: [...had, { row: line.row, key: line.key }] }));
+      else if (line.kind === "left") change(({ left }) => ({ left: [...left, { row: line.row, key: line.key }] }));
       else if (line.kind === "failed") change(({ failed }) => ({ failed: [...failed, failedOf(t, line, labels)] }));
       else if (line.kind === "over") {
         over = true;
-        if (line.stopped) setStopped(refusalText(t, line.stopped));
+        if (line.stopped) setStopped(stoppedText(t, line.stopped));
       }
     };
     try {
       await api.workspaceApps.addAccounts(orgId, app, account.account, { csv, certificates }, hear, stop.signal);
       if (!over && !stop.signal.aborted) setStopped(t("errors.workspaceApps.accountsBrokeOff"));
     } catch (error) {
-      if (!stop.signal.aborted) setStopped(read ? t("errors.workspaceApps.accountsBrokeOff") : errorText(t, error));
+      if (!stop.signal.aborted) setStopped(read ? t("errors.workspaceApps.accountsBrokeOff") : refusedText(t, error));
     } finally {
       going.current = null;
       setGoing(false);

@@ -28234,6 +28234,7 @@
         "noName": "Tanpa nama",
         "mend": "Perbaiki baris itu dan tambahkan file yang sama lagi. Yang sudah terhubung dibiarkan apa adanya.",
         "again": "Tambahkan file lagi",
+        "waits": "Setelah berjalan lagi, beberapa akun bisa ditambahkan dari file. File yang sama hanya menambahkan yang belum ada.",
         "onWeb": "Beberapa sekaligus ditambahkan di web."
       },
       "findMany": "Cari nama",

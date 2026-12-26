@@ -70572,6 +70572,9 @@
   "workspaceApps.accounts.several.again": {
     "value": "Add a file again"
   },
+  "workspaceApps.accounts.several.waits": {
+    "value": "Once it runs again, several can be added from a file. The same file again adds only the ones that are missing."
+  },
   "workspaceApps.accounts.several.onWeb": {
     "value": "Several at once are added on the web."
   },

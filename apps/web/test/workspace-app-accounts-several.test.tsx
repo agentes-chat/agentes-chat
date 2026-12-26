@@ -3,7 +3,7 @@ import { setupDom } from "@agenteschat/ui/testing/dom";
 
 setupDom();
 
-import { ApiError, type WorkspaceAppSeveralLine } from "@agenteschat/client";
+import { ApiError, type ManagedWorkspaceApp, type WorkspaceAppSeveralLine } from "@agenteschat/client";
 import { act, cleanup, fireEvent, within } from "@testing-library/react";
 import { fileSaver } from "../src/components/artifacts/fileSaver";
 import { createFakeApi, type FakeState, ORG_ID, seedState } from "./fake-api";
@@ -207,5 +207,51 @@ describe("several from a file", () => {
     const refusal = { code: "workspace_app.accounts_no_answer" };
     await start({ lines: [...LINES, { kind: "over", stopped: refusal }] });
     expect(dialog().getByText(/ficou sem resposta muitas vezes/)).toBeTruthy();
+  });
+
+  test("one whose app was paused meanwhile says why and what to do, and lists the lines it didn't come to", async () => {
+    const left = [
+      { kind: "left", row: 8, key: "west" },
+      { kind: "left", row: 9, key: "coast" },
+    ] satisfies WorkspaceAppSeveralLine[];
+    const refusal = { code: "workspace_app.paused", params: { reason: "killed" } };
+    await start({ lines: [...LINES, ...left, { kind: "over", stopped: refusal }] });
+    expect(
+      dialog().getByText(
+        /Pausado pelo agentes\.chat\. O código dele .* Quando ele voltar a rodar, dá para adicionar várias de um arquivo\./,
+      ),
+    ).toBeTruthy();
+    expect(dialog().getByText("2 não foram tentadas")).toBeTruthy();
+    expect(dialog().getByText("west")).toBeTruthy();
+    expect(dialog().getByText("Linha 9")).toBeTruthy();
+  });
+
+  test("a paused, archived or held app says so before a file is picked, and why", async () => {
+    const by = { name: "Rita Prado", at: "2026-12-01T12:00:00Z" };
+    const stands = (standing: Partial<ManagedWorkspaceApp["standing"]>) =>
+      open(LIST, fakeFilledAccounts([NORTH]), {
+        appTools: [
+          fakeAppTools({
+            listed: { standing: { state: "live", reasons: [], resumable: false, by: null, ...standing } },
+          }),
+        ],
+      });
+    const button = () => screen().getByRole("button", { name: "Adicionar várias" }) as HTMLButtonElement;
+    const why = () => document.getElementById(button().getAttribute("aria-describedby") ?? "")?.textContent;
+    await stands({ state: "paused", reason: "person", reasons: ["person"], resumable: true, by });
+    expect(button().disabled).toBe(true);
+    expect(why()).toMatch(/^Pausado por Rita Prado\..*Quando ele voltar a rodar/);
+    // One more is still added by hand.
+    expect((screen().getByRole("button", { name: "Adicionar uma" }) as HTMLButtonElement).disabled).toBe(false);
+    cleanup();
+    await stands({ state: "archived", by });
+    expect([button().disabled, why()]).toEqual([true, expect.stringMatching(/^Arquivado por Rita Prado/)]);
+    cleanup();
+    // What was held silently says no more than anywhere else.
+    await stands({ state: "paused", reason: "app_hold", reasons: ["app_hold"], ownerTold: false });
+    expect(why()).toMatch(/^Pausado pelo agentes\.chat\. Quando ele/);
+    cleanup();
+    await stands({});
+    expect([button().disabled, why()]).toEqual([false, undefined]);
   });
 });

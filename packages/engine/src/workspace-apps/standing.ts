@@ -5,7 +5,7 @@
  */
 import { and, type Executor, eq, isNull, type SQL, schema, sql } from "@agenteschat/db";
 import { recordAudit } from "../audit";
-import { ForbiddenError } from "../errors";
+import { ConflictError, ForbiddenError } from "../errors";
 import { appsPauseSql, standingRefusal } from "../standing";
 import { enqueueAppChanged } from "./database/changes";
 import { feedPaused } from "./operator-feed";
@@ -190,6 +190,10 @@ export const isRowHeld = ({ operatorHoldAt }: Pick<typeof workspaceApps.$inferSe
   operatorHoldAt !== null;
 
 export const appHeld = () => new ForbiddenError("agentes.chat paused this app", "workspace_app.held");
+
+/** Something is asked that only an app that acts does. `reason`: why it doesn't, as its page says it. */
+export const appPaused = (reason: AppPauseReason) =>
+  new ConflictError("This app is paused", "workspace_app.paused", { reason });
 
 /**
  * Why nobody may add to the app now, or null: its workspace may not work (`standingRefusal`), or the operator holds it.

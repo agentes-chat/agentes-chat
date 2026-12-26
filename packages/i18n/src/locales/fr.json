@@ -29917,6 +29917,7 @@
         "noName": "Sans nom",
         "mend": "Corrigez ces lignes et ajoutez à nouveau le même fichier. Ceux qui sont connectés restent tels quels.",
         "again": "Ajouter à nouveau un fichier",
+        "waits": "Quand elle fonctionnera de nouveau, on pourra en ajouter plusieurs depuis un fichier. Le même fichier n'ajoute alors que ceux qui manquent.",
         "onWeb": "L'ajout de plusieurs comptes à la fois se fait sur le web."
       },
       "findMany": "Rechercher par nom",

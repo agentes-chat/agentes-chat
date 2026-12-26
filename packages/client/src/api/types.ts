@@ -1777,6 +1777,8 @@ export type WorkspaceAppSeveralLine =
       refusal: WorkspaceAppSeveralRefusal | null;
       check: WorkspaceAppAccountConnected["check"];
     }
+  /** It ended before this one, which wasn't connected. */
+  | { kind: "left"; row: number; key: string }
   /** `stopped`: why it ended before the file did. */
   | { kind: "over"; stopped: WorkspaceAppSeveralRefusal | null }
   | { kind: "wait" };

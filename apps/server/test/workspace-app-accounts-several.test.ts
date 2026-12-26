@@ -110,8 +110,8 @@ test("a collection's accounts come from a file, a line each as they are connecte
   }
 });
 
-test("a file that is too large, or can't be read, is refused, and the next one has its place", async () => {
-  const { t, owner, send } = await portals();
+test("a file that is too large, can't be read or is of a paused app is refused, and the next one has its place", async () => {
+  const { t, owner, its, send } = await portals();
   try {
     const code = async (res: Response) => ((await res.json()) as { error: { code: string } }).error.code;
     expect(await code(await send(owner, "x".repeat(APP_ACCOUNTS_FILE_BYTES + 1)))).toBe(
@@ -124,6 +124,15 @@ test("a file that is too large, or can't be read, is refused, and the next one h
       kind: "over",
       stopped: null,
     });
+    expect((await owner(`${its}/state`, { json: { act: "pause" } })).status).toBe(200);
+    const paused = await send(owner, "key,User,PIN\n1,ada,pin of ada\n2,bob,pin of bob");
+    expect([paused.status, await paused.json()]).toMatchObject([
+      409,
+      { error: { code: "workspace_app.paused", params: { reason: "person" } } },
+    ]);
+    await owner(`${its}/state`, { json: { act: "resume" } });
+    const again = await linesOf(await send(owner, "key,User,PIN\n1,ada,pin of ada\n2,bob,pin of bob"));
+    expect(again.map(({ kind }) => kind)).toEqual(["read", "had", "connected", "over"]);
   } finally {
     await t.close();
   }

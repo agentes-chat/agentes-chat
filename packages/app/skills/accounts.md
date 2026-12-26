@@ -130,6 +130,7 @@ for (const { key, state } of await ctx.accounts.portal.list()) {
   certificates it names. That is the product's own "Add several", on the page of this account under "Manage". **Never ask
   for that file, in the chat, on a page or in a folder of the Drive**, and write no import of your own: the file is full of
   passwords, and no app and no agent sees it. Tell the person where it is and what your keys are.
+- While the app is paused no file is taken, for its `check` can't run.
 - `check` runs for each one of the file, eight at a time. So keep it small and let `ctx.signal` end it.
 - A list that people read by, such as each client's name, is a table of yours by the same key. Nobody connects an account
   by adding a row there, and a client without an account is one to show as such, with `connect("portal")` beside it.
