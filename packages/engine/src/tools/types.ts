@@ -273,6 +273,8 @@ export interface ToolDefinition {
   toolPrefix?: string;
   /** Needs a person's approval for every call. Merge, deploy and rollback do by their name too. */
   sensitive?: boolean;
+  /** The requester who must explicitly approve every use of this tool. */
+  requesterApproval?: string;
   /** A person of the workspace said this connected app's step asks. */
   setToAsk?: boolean;
   /**

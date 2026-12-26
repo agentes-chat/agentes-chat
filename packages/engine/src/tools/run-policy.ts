@@ -137,7 +137,7 @@ export const asksOf = (level: ApprovalsLevel): { asks?: "always" | "never" } =>
 
 export type PolicyTool = Pick<
   ToolDefinition,
-  "name" | "scope" | "connectionId" | "sensitive" | "opensPullRequest" | "everyMember"
+  "name" | "scope" | "connectionId" | "sensitive" | "opensPullRequest" | "everyMember" | "requesterApproval"
 >;
 
 const ALLOW: PolicyDecision = { action: "allow" };
