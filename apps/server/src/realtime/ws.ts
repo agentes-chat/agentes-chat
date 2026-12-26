@@ -1043,6 +1043,13 @@ export function createRealtime(deps: RealtimeDeps) {
         if (!wasConnected) await announcePresence(deps, orgId, user.id).catch(() => {});
         send(ws, { type: "ready", orgId: ws.data.orgId, userId: ws.data.user.id });
       },
+      // Counted for an agent's app's visitor alone: anyone may send them without end, and no message says so.
+      ping(socket: Bun.ServerWebSocket<SocketData>) {
+        if (isApp(socket)) socket.data.beat();
+      },
+      pong(socket: Bun.ServerWebSocket<SocketData>) {
+        if (isApp(socket)) socket.data.beat();
+      },
       async message(socket: Bun.ServerWebSocket<SocketData>, raw: string | Buffer): Promise<void> {
         if (isFrames(socket)) return frameSocket.message(socket, raw);
         if (isMachine(socket)) return deps.machines?.message(socket, raw);

@@ -146,6 +146,22 @@ test("turns: no more at once than each limit, and the rest wait, but not for eve
   expect(await gone).toBeNull();
 });
 
+test("turns: the line has an end, for a person, a workspace and all", async () => {
+  const take = createTurns({ process: 1 }, 60, { person: 1, workspace: 2, process: 3 });
+  const waits = async (person: string, workspace: string) => {
+    const first = await Promise.race([take({ person, app: "board", workspace }), Bun.sleep(5).then(() => "waiting")]);
+    return first === "waiting";
+  };
+  const only = await take({ person: "ana", app: "board", workspace: "acme" });
+  expect([await waits("ana", "acme"), await waits("ana", "acme")]).toEqual([true, false]);
+  expect([await waits("bia", "acme"), await waits("caio", "acme")]).toEqual([true, false]);
+  expect([await waits("davi", "umbra"), await waits("eva", "other")]).toEqual([true, false]);
+  // Out of the line, whoever left it leaves a place.
+  await Bun.sleep(80);
+  expect(await waits("ana", "acme")).toBe(true);
+  only?.();
+});
+
 test("turns: a person has some in each app and more in all, and an app only part of its workspace's", async () => {
   const take = createTurns({ visit: 2, person: 3, app: 4, workspace: 5 }, 0);
   const got = async (person: string, app: string) => (await take({ person, app, workspace: "acme" })) !== null;
@@ -208,7 +224,17 @@ test("a pass is good for its kind, until its time, with this server's signature"
 
 test("our page's words are there in every language", () => {
   for (const locale of Object.keys(STRINGS) as AppLocale[])
-    for (const key of ["tab", "tabNamed", "opening", "failed", "unavailable", "closed", "ended", "tooOld"]) {
+    for (const key of [
+      "tab",
+      "tabNamed",
+      "opening",
+      "passwords",
+      "failed",
+      "unavailable",
+      "closed",
+      "ended",
+      "tooOld",
+    ]) {
       const words = serverText(locale, `shownApp.${key}`);
       expect(words).not.toBe(`shownApp.${key}`);
       if (locale !== "en" && !key.startsWith("tab")) expect(words).not.toBe(serverText("en", `shownApp.${key}`));
@@ -432,7 +458,9 @@ describe("on real sockets", () => {
         "cache-control": "no-store",
         "x-robots-tag": "noindex, nofollow, noarchive",
       });
-      expect(html).toContain("Made by a user or an agent. Not verified by agentes.chat.");
+      expect(html).toContain(
+        "Made by a user or an agent. Not verified by agentes.chat. Don&#39;t type passwords here: what you type goes to the agent.",
+      );
       expect(html).toContain(
         `href="https://${CONTENT_HOST}/report#${app.name}" target="_blank" rel="noopener">Report</a>`,
       );
@@ -850,7 +878,10 @@ describe("on real sockets", () => {
       expect(heard).toHaveLength(3000);
       expect(await (await ask(FRAMED)).text()).toContain("Opening…");
       expect(await (await ask(FRAMED, "POST")).text()).toContain(serverText("en", "common.tooMany"));
-      expect(await count(() => seen(app, cookie))).toBe(60);
+      // Its own are fewer: our page asks every 2 seconds at most.
+      let refused = 0;
+      for (let i = 0; i < 130; i++) if ((await seen(app, cookie)).status === 429) refused++;
+      expect(refused).toBe(10);
     }, 60_000);
 
     test("an overloaded server turns apps' requests and WebSockets away, but not our page's two calls", async () => {
@@ -1150,6 +1181,24 @@ describe("on real sockets", () => {
       expect((await Promise.race([closed, Bun.sleep(4000)]))?.code).toBe(1006);
     });
 
+    test("a visitor's frames are counted as the app's are, pings and pongs too", async () => {
+      const { port } = program();
+      const app = await w.show(port);
+      const cookie = await letIn(w.owner, app);
+      for (const flood of ["message", "ping", "pong"] as const) {
+        const { ws, opened, closed } = dial(app, { origin: `https://${hostOf(app)}`, cookie });
+        expect(await opened).toBe(true);
+        const send = (n: number) => {
+          for (let i = 0; i < n; i++) flood === "message" ? ws.send("") : ws[flood]();
+        };
+        // The app sends each message back, empty as it is, and counts no more than they do.
+        send(19_000);
+        expect(await Promise.race([closed.then(() => "cut"), Bun.sleep(500)])).toBeUndefined();
+        send(1_001);
+        expect([flood, (await Promise.race([closed, Bun.sleep(4000)]))?.code]).toEqual([flood, 1006]);
+      }
+    }, 20_000);
+
     /** A visitor who opened a WebSocket and reads nothing more. */
     const frozen = async (app: ShownApp, cookie: string) => {
       const visitor = connect(server.port as number, "127.0.0.1");
@@ -1190,14 +1239,19 @@ describe("on real sockets", () => {
       return { port: running.port as number, open };
     }
 
+    /** What they pour comes at the pace of one app's bytes a second. */
+    const untilCut = async (open: { cut: boolean }[]) => {
+      for (let i = 0; i < 400 && !open.some(({ cut }) => cut); i++) await Bun.sleep(20);
+    };
+
     test("a visitor who stopped reading is cut at the first message lost", async () => {
       // Far more than the limit: the system's own buffers take a few of them first, how many depends on the machine.
       const app = pours(15);
       const shown = await w.show(app.port);
       await frozen(shown, await letIn(w.owner, shown));
-      await Bun.sleep(1000);
+      await untilCut(app.open);
       expect(app.open).toEqual([{ cut: true }]);
-    });
+    }, 15_000);
 
     test("what waits for a person who doesn't read has one limit in all their apps, and it is theirs alone", async () => {
       // Three in each app stay under the app's own limit.
@@ -1212,18 +1266,18 @@ describe("on real sockets", () => {
         const mine = await letIn(w.owner, app);
         for (let i = 0; i < 3; i++) await frozen(app, mine);
       }
-      await Bun.sleep(1000);
       const open = programs.flatMap((app) => app.open);
       expect(open).toHaveLength(9);
+      await untilCut(open);
       expect(open.filter(({ cut }) => cut).length).toBeGreaterThan(0);
       // Someone who reads, in the same app, gets it all.
       const socket = dial(one, { origin: `https://${hostOf(one)}`, cookie: anas });
-      for (let i = 0; i < 100 && socket.heard.length < 4; i++) await Bun.sleep(20);
+      for (let i = 0; i < 500 && socket.heard.length < 4; i++) await Bun.sleep(20);
       expect(socket.heard).toHaveLength(4);
       expect(socket.ws.readyState).toBe(WebSocket.OPEN);
-    }, 15_000);
+    }, 25_000);
 
-    test("120 openings a minute, and 40 at once for a person in all their apps", async () => {
+    test("30 openings a minute, and 40 at once for a person in all their apps", async () => {
       const { port, heard } = program();
       const apps = [await w.show(port), await w.show(program().port), await w.show(program().port)] as const;
       const cookies = await Promise.all(apps.map((app) => letIn(w.owner, app)));
@@ -1235,7 +1289,7 @@ describe("on real sockets", () => {
       for (const i of [0, 1])
         expect((await Promise.all(Array.from({ length: 20 }, () => open(i)))).every((s) => s.isOpen)).toBe(true);
       expect((await open(2)).isOpen).toBe(false);
-      for (let i = 20; i < 121; i++) await open(0);
+      for (let i = 20; i < 31; i++) await open(0);
       // Its 20 are open, so these were refused, by the count of openings in the end.
       expect(heard).toHaveLength(20);
       const refused = await at(hostOf(apps[0]), "/ws", {

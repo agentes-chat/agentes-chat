@@ -22,8 +22,8 @@ const MESSAGE_MAX = 16 * 1024 * 1024;
 /** What messages still on their way may hold there together: those of one app, and of all. */
 const HALF_SENT = { app: 64 * 1024 * 1024, all: 256 * 1024 * 1024 };
 /**
- * The most frames one WebSocket of an app may send in `FRAMES_MS`. Each is an event on the thread that serves every
- * computer's socket, and an empty one costs the app two bytes.
+ * The most frames each side of an app's WebSocket may send in `FRAMES_MS`. Each is an event on the thread that serves
+ * every computer's socket, and an empty one costs its sender a few bytes.
  */
 const FRAMES_MAX = 20_000;
 const FRAMES_MS = 10_000;
@@ -67,6 +67,19 @@ export function locationFromApp(location: string, port: number, origin: string):
   return own && Number(own[1] ?? 80) === port ? origin + location.slice(own[0].length) : location;
 }
 
+/** One WebSocket's count, to call at each frame of one side: false past `frames` in `FRAMES_MS`. */
+export function framesFit(frames = FRAMES_MAX): () => boolean {
+  let seen = 0;
+  let since = Date.now();
+  return () => {
+    if (Date.now() - since >= FRAMES_MS) {
+      since = Date.now();
+      seen = 0;
+    }
+    return ++seen <= frames;
+  };
+}
+
 /**
  * Follows what an app sends on a WebSocket's connection: false once one message passes `max`, more than `frames` frames
  * came in `FRAMES_MS`, or `holds`, told how much came of a message that isn't whole yet, says no. Also false for any
@@ -86,8 +99,7 @@ export function messagesFit(
   let message = 0;
   /** The frame under way is a message's last. */
   let last = false;
-  let seen = 0;
-  let since = Date.now();
+  const fits = framesFit(frames);
   return (bytes) => {
     let at = 0;
     if (!answered) {
@@ -100,10 +112,6 @@ export function messagesFit(
       answered = true;
       at = end + 4 - before;
       head = Buffer.alloc(0);
-    }
-    if (Date.now() - since >= FRAMES_MS) {
-      since = Date.now();
-      seen = 0;
     }
     while (at < bytes.length) {
       if (left > 0) {
@@ -123,7 +131,7 @@ export function messagesFit(
       const opcode = first & 15;
       // A ping or a close may come between two parts of a message, and holds 125 bytes at most.
       if (opcode < 8) message = opcode === 0 ? message + left : left;
-      if (left > max || message > max || ++seen > frames) return false;
+      if (left > max || message > max || !fits()) return false;
       last = opcode < 8 && first > 127;
       if (left === 0 && last) message = 0;
     }

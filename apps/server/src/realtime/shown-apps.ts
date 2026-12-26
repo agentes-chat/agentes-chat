@@ -4,8 +4,10 @@ import type { Database } from "@agenteschat/db";
 import {
   APP_COOKIE,
   type AppRoad,
+  type AppSeen,
   appOrigin,
   appsAreOn,
+  framesFit,
   requestLocale,
   type ShownApp,
   type ShownApps,
@@ -40,14 +42,18 @@ import { reportsTo, tooMany } from "../routes/drive-links";
 const AT_ONCE = { visit: 50, person: 80, app: 150, workspace: 200, process: 500 };
 const SOCKETS = { visit: 20, person: 40, app: 80, workspace: 100, process: 1000 };
 const TURN_MS = 30_000;
+/** Those that wait: past any of these a request is refused at once, or one person's script fills the line. */
+const IN_LINE = { person: 100, workspace: 200, process: 500 };
 /** A form sent while the app can't answer waits this long for it, under what a proxy lets an answer stay quiet. */
 const FORM_MS = 90_000;
 /** The server's usual idle timeout, in seconds: back once an app's answer, which may stay quiet, ended. */
 export const IDLE_SECONDS = 120;
 /** What one person may ask of one app in a minute. */
 const REQUESTS = { limit: 3000, windowMs: 60_000 };
-/** Each WebSocket may bring 20,000 frames before the road cuts it: more openings would pass what 20 open ones may bring. */
-const SOCKET_OPENS = { limit: 120, windowMs: 60_000 };
+/** Our page asks how an app stands every 2 seconds at most, in one tab at a time: each answer reads and counts a lot. */
+const SEEN = { limit: 120, windowMs: 60_000 };
+/** Each WebSocket may bring 20,000 frames before it is cut (`framesFit`): opened again and again, they bring as many. */
+const SOCKET_OPENS = { limit: 30, windowMs: 60_000 };
 /** How often whoever is in is looked at again: with the 10 seconds a round may take, what is open is cut within 30. */
 const LOOK_MS = 20_000;
 const CHECK_MS = 5_000;
@@ -84,11 +90,12 @@ function createCounts(limits: Limits) {
   };
 }
 
-/** Counts what is open; one too many waits, `waitMs` at most. */
-export function createTurns(limits: Limits, waitMs: number) {
+/** Counts what is open; one too many waits, `waitMs` at most, while those that wait are within `inLine`. */
+export function createTurns(limits: Limits, waitMs: number, inLine: Limits = {}) {
   const open = createCounts(limits);
+  const line = createCounts(inLine);
   const waiting = new Set<{ whose: Whose; go: () => void }>();
-  /** A turn, as the function that gives it back; null when none came in time, or `signal` ended the wait. */
+  /** A turn, as the function that gives it back; null when none came in time, the line is full or `signal` ended it. */
   return async (whose: Whose, signal?: AbortSignal): Promise<(() => void) | null> => {
     const take = () => {
       open.add(whose, 1);
@@ -101,10 +108,12 @@ export function createTurns(limits: Limits, waitMs: number) {
       };
     };
     if (open.fits(whose)) return take();
-    if (waitMs === 0 || signal?.aborted) return null;
+    if (waitMs === 0 || signal?.aborted || !line.fits(whose)) return null;
     return new Promise((resolve) => {
+      line.add(whose, 1);
       const done = (turn: (() => void) | null) => {
         waiting.delete(waiter);
+        line.add(whose, -1);
         clearTimeout(timer);
         signal?.removeEventListener("abort", left);
         resolve(turn);
@@ -153,6 +162,8 @@ export interface AppSocketData {
   kind: "app";
   open(ws: Bun.ServerWebSocket<AppSocketData>): void;
   message(raw: string | Buffer): void;
+  /** A ping or a pong, which Bun answers by itself. */
+  beat(): void;
   close(code: number, reason: string): void;
 }
 
@@ -184,7 +195,7 @@ export function createAppNames(deps: {
   const secret = config.AGENTES_SECRET;
   const lookMs = deps.lookMs ?? LOOK_MS;
   const visits = new Map<string, Visit>();
-  const requestTurn = createTurns(AT_ONCE, TURN_MS);
+  const requestTurn = createTurns(AT_ONCE, TURN_MS, IN_LINE);
   const socketTurn = createTurns(SOCKETS, 0);
   const watchWaiting = createWaiting(WAITING);
   // Counted here alone: one app's names are all served by one process, and a count in the database would be a write for
@@ -259,8 +270,12 @@ export function createAppNames(deps: {
     const cookies = cookiesIn(headers.get("cookie")).filter(([key]) => key === APP_COOKIE);
     const token = cookies.length === 1 ? (cookies[0]?.[1] ?? "") : "";
     const pass = token ? readPass(secret, token, "cookie") : null;
-    if (pass?.name !== name) return null;
-    return kept({ token, pass, app: "ended", lookedAt: 0, looking: null, open: new Set() });
+    return pass?.name === name ? { token, pass } : null;
+  }
+  /** Who that lets in. */
+  function visitOf(headers: Headers, name: string): Visit | null {
+    const has = passIn(headers, name);
+    return has && kept({ ...has, app: "ended", lookedAt: 0, looking: null, open: new Set() });
   }
   /** The visit of this cookie that is looked at again, which is this one when none was. */
   function kept(visit: Visit): Visit {
@@ -304,6 +319,15 @@ export function createAppNames(deps: {
     return answer;
   }
 
+  /** How an app stands for a person (`inFront`): calls that come together share one answer. */
+  const asking = new Map<string, Promise<AppSeen>>();
+  function standing(appId: string, userId: string) {
+    const key = `${appId}:${userId}`;
+    const now = asking.get(key) ?? deps.apps.inFront(appId, userId).finally(() => asking.delete(key));
+    asking.set(key, now);
+    return now;
+  }
+
   /** `POST /.agentes/seen`, from our page: how the app stands for whoever has it in front of them. */
   async function seen(req: Request, visit: Visit | null) {
     const answer = (state: AppSeen | "out" | "later", title?: string, status = 200) => {
@@ -325,12 +349,12 @@ export function createAppNames(deps: {
     if (!visit || visit.pass.hash !== secretHash(await req.text())) return answer("out");
     const { appId, userId } = visit.pass;
     // Apart from the app's own requests: one that asks for a lot would shut out the call that keeps it open.
-    if (!(await inMemory.consume(`seen:${appId}:${userId}`, REQUESTS)).allowed) return answer("later", undefined, 429);
+    if (!(await inMemory.consume(`seen:${appId}:${userId}`, SEEN)).allowed) return answer("later", undefined, 429);
     try {
       const app = await appOf(visit);
       if (app === "signed_out") return answer("out");
       if (app === "ended") return answer("ended");
-      return answer(await deps.apps.inFront(app.id, userId), app.title);
+      return answer(await standing(app.id, userId), app.title);
     } catch (error) {
       // Told readably: from no answer at all our page takes it that the frame got none either, and loads it again.
       log.warn("how an agent's app stands couldn't be told", { appId, error: String(error) });
@@ -432,6 +456,7 @@ export function createAppNames(deps: {
     let theirs: WebSocket | null = null;
     let visitor: Bun.ServerWebSocket<AppSocketData> | null = null;
     let ended = false;
+    const fits = framesFit();
     const waiting = watchWaiting(whose, () => (visitor?.getBufferedAmount() ?? 0) + (theirs?.bufferedAmount ?? 0));
     const over = () => {
       ended = true;
@@ -477,10 +502,14 @@ export function createAppNames(deps: {
           if (socket.readyState !== WebSocket.OPEN) cut();
         },
         message(raw) {
+          if (!fits()) return cut();
           if (socket.readyState !== WebSocket.OPEN) return;
           if (socket.bufferedAmount + raw.length > BEHIND_BYTES) return cut();
           socket.send(raw);
           if (waiting.tooMuch()) cut();
+        },
+        beat() {
+          if (!fits()) cut();
         },
         // Over once the app's side is: one that never says goodbye still holds what it held.
         close(code, reason) {

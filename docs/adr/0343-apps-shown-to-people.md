@@ -52,7 +52,7 @@ it and carry connections to it since protocol 128 (ADR 0342), but no server aske
    - **An app is hostile until proven otherwise.** A redirect is never followed: it could name an address only this
      server reaches. A body is never unpacked, nor a WebSocket's frames compressed: a few bytes could fill this process's
      memory. A WebSocket is cut by one message past 16 MB, since `WebSocket` keeps a message whole, by more than 20,000
-     frames in 10 seconds, since each is an event on the thread that serves the computers, by what messages still on their
+     frames in 10 seconds from either side, since each is an event on the thread that serves the computers, by what messages still on their
      way hold together (64 MB for an app, 256 MB for all), and by any answer but a plain
      `HTTP/1.1 101`: `WebSocket` accepts other spellings, whose frames couldn't be followed. `..` in a path is resolved
      first: in the address of a WebSocket over a Unix socket it would reach another socket's file.

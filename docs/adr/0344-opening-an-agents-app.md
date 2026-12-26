@@ -100,7 +100,9 @@ of that by name: two names under one domain are one site to them unless the doma
    | What waits for slow readers of WebSockets | | 32 MB | 64 MB | | 256 MB |
    | WebSocket messages an app has begun to send | | | 64 MB | | 256 MB |
 
-   In a minute: 3,000 requests and 120 WebSockets opened for a person in an app, and 300 openings of our page for a
+   Those that wait are 100 of a person, 200 of a workspace and 500 in all, and the next is refused at once. In a minute:
+   3,000 requests, 120 questions of our page (those that come together share one answer) and 30 WebSockets opened for a
+   person in an app, and 300 openings of our page for a
    network, counted only where a browser says a person opens a page. In an hour: 60 openings of an app by a person from
    our page, and as many from elsewhere (the sign-in, or a window another app sends to the door), counted apart. Bun
    opens 256 requests at once by default, which model calls share, so the image raises it to 2,000. An answer may stay
