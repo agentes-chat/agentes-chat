@@ -3,6 +3,7 @@ import type { Cam } from "../../src/features/live-files/canvas/camera";
 import {
   carriedBy,
   EMPTY_HANDED,
+  type Hand,
   NOTHING,
   ringsOf,
   underFinger,
@@ -88,8 +89,8 @@ describe("the rings around what is chosen", () => {
 
 describe("where a finger takes hold of it", () => {
   const box = { x: 100, y: 300, w: 200, h: 200 };
-  const hand = { ...EMPTY_HANDED, places: [box], corner: { x: 300, y: 500 }, side: 200, goes: true };
-  const on = (x: number, y: number, over: Partial<typeof hand> = {}, travel = STILL, cam = HERE) =>
+  const hand: Hand = { ...EMPTY_HANDED, places: [box], corner: { x: 300, y: 500 }, side: 200, goes: true };
+  const on = (x: number, y: number, over: Partial<Hand> = {}, travel = STILL, cam = HERE) =>
     underFinger({ x, y }, { ...hand, ...over }, travel, cam, PHONE).on;
 
   test("by its corner, on it, or not at all", () => {
