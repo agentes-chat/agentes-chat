@@ -1419,6 +1419,7 @@
       "systemFiles_other": "{{count}} Systemdateien ausgelassen",
       "systemFilesHelp": "Abhängigkeiten, Caches und Ordner wie node_modules und .git. Wir lesen nur, was den Agenten gehört.",
       "never": "Schlüssel, Passwörter und Chatverläufe kommen nie mit.",
+      "private": "Neue Agenten antworten nur dir, bis du jeden auf seiner Seite freigibst.",
       "go_one": "{{count}} Element importieren",
       "go_other": "{{count}} Elemente importieren",
       "nothingNew": "Das alles ist schon hier.",
@@ -1916,6 +1917,8 @@
     "label": "Aktionen",
     "react": "Reagieren",
     "reply": "Antworten",
+    "edit": "Nachricht bearbeiten",
+    "delete": "Nachricht löschen",
     "copy": "Kopieren",
     "copyText": "Text kopieren",
     "textCopied": "Text kopiert.",
@@ -3017,6 +3020,11 @@
     "quoteGone": "Ursprüngliche Nachricht gelöscht",
     "quoteNoWords": "Nachricht ohne Text",
     "replyingTo": "Antwort an {{name}}",
+    "editing": "Nachricht wird bearbeitet",
+    "edited": "Bearbeitet",
+    "editHistory": "Bearbeitungsverlauf",
+    "original": "Ursprünglich",
+    "deleted": "Nachricht gelöscht",
     "quoteFull": "Diese Nachricht hat schon {{max}} Zitate. Sende sie und mach in der nächsten weiter.",
     "selectText": "Text auswählen",
     "selectDone": "Fertig",
@@ -4283,6 +4291,9 @@
     "asksOne": "{{name}} braucht deine Freigabe: {{subject}}",
     "asks_one": "{{name}} braucht deine Freigabe zu {{count}} E-Mail",
     "asks_other": "{{name}} braucht deine Freigabe zu {{count}} E-Mails",
+    "asksAnswer": "{{name}} hat eine Frage zur E-Mail „{{subject}}“",
+    "asksAny_one": "{{name}} braucht dich bei {{count}} E-Mail",
+    "asksAny_other": "{{name}} braucht dich bei {{count}} E-Mails",
     "sentTo": "An: {{name}}",
     "notFound": {
       "inbox": "Nichts im Posteingang zu „{{q}}“",
@@ -4319,7 +4330,8 @@
     "askAnswer": "{{name}} um eine Antwort bitten",
     "answerDraft": "Beantworte die E-Mail von {{address}} ({{date}}).",
     "waits": "{{name}} braucht deine Freigabe, um weiterzumachen",
-    "waitsOther": "{{name}} wartet auf eine Freigabe, um weiterzumachen.",
+    "waitsAnswer": "{{name}} hat eine Frage an dich",
+    "waitsOther": "{{name}} wartet auf eine andere Person hier.",
     "pausedNotice": {
       "bounce": "Agenten können vorerst keine E-Mails senden: Zu viele ihrer E-Mails kamen zurück",
       "complaint": "Agenten können vorerst keine E-Mails senden: Empfänger haben sie als Spam markiert"
@@ -7552,8 +7564,6 @@
       "does": "Was {{name}} macht",
       "readAll": "Alles lesen",
       "seeAll": "Alle ansehen",
-      "changeAccess": "Zugriff ändern",
-      "seeAccess": "Zugriff ansehen",
       "who": "Wer für ihn verantwortlich ist",
       "who_female": "Wer für sie verantwortlich ist",
       "ownerRole": "Inhaber · erhält Freigaben und Budgetwarnungen",
@@ -7577,7 +7587,6 @@
       "builtinCount_zero": "Alle {{total}} aus",
       "builtinCount_one": "{{count}} von {{total}} an",
       "builtinCount_other": "{{count}} von {{total}} an",
-      "builtinChange": "Ändern",
       "builtinSaved": "Integrierte Tools von {{name}} gespeichert.",
       "openInInstructions": "In Anweisungen öffnen"
     },
@@ -8940,7 +8949,7 @@
       "find": "Personen und Agenten suchen"
     },
     "agentsOnlyYou": "Deine Agenten antworten nur dir.",
-    "agentsOnlyYouHint": "Mit einem Abo kannst du auf der Seite jedes Agenten festlegen, dass er auch anderen Personen antwortet.",
+    "agentsOnlyYouHint": "Auf der Seite jedes Agenten kannst du festlegen, dass er auch anderen Personen antwortet.",
     "filters": "Personen filtern",
     "rolesOf": "Rollen von {{name}}",
     "moreOf": "Mehr zu {{name}}",
@@ -15665,8 +15674,6 @@
     "all": "Alle Repositorys",
     "none": "Keine Repositorys",
     "noneChosen": "Keine Repositorys ausgewählt.",
-    "count_one": "{{count}} Repository",
-    "count_other": "{{count}} Repositorys",
     "wholeAccount": "Alle von {{owner}}",
     "wholeAccountHelp_one": "{{count}} Repository heute und alle, die später dazukommen",
     "wholeAccountHelp_other": "{{count}} Repositorys heute und alle, die später dazukommen",
@@ -16281,6 +16288,11 @@
       "context7": {
         "1": "Aktuelle Bibliotheksdokumentation nachschlagen"
       },
+      "executor": {
+        "1": "Die Tools deiner Apps dort finden und lesen",
+        "2": "Diese Tools aufrufen und Code mit ihnen ausführen",
+        "ask": "Standardmäßig fragt das Ausführen von Tools und Code nach deiner Freigabe"
+      },
       "digitalocean": {
         "1": "Droplets, Apps und Datenbanken ansehen und ändern",
         "ask": "Jede Aktion fragt nach deiner Freigabe"
@@ -16511,6 +16523,7 @@
       "firecrawl": "Web-Scraping, Crawling und Suche.",
       "apify": "Scraper und Automatisierungen (Actors) und ihre Daten.",
       "context7": "Aktuelle Dokumentation und Codebeispiele von Bibliotheken.",
+      "executor": "Deine MCP-Server und APIs über eine einzige Verbindung.",
       "digitalocean": "Droplets, Apps, Datenbanken und mehr.",
       "render": "Dienste, Deployments, Logs und Metriken.",
       "otter": "Meeting-Transkripte und Zusammenfassungen.",
@@ -17767,6 +17780,10 @@
       "undone": "Routine rückgängig gemacht",
       "notCreated": "Die Routine konnte nicht erstellt werden. Du kannst sie unter Routinen erstellen.",
       "mailboxOnly": "Nur das Postfach {{address}}."
+    },
+    "ownAddress": {
+      "label": "Deine eigene Adresse",
+      "help": "Nur für {{name}} auf deinem eigenen Server oder die Adresse deiner Organisation dort. Leer meldest du dich direkt bei {{name}} an."
     },
     "git": {
       "token": "Zugriffstoken",
@@ -20963,6 +20980,12 @@
         "openLatest": "Neueste Nachricht",
         "textSize": "Textgröße",
         "textSizeHelp": "Für Nachrichten, in allen Unterhaltungen und auf all deinen Geräten",
+        "width": "Breite der Unterhaltung",
+        "widthHelp": "Zentriert auf breiten Bildschirmen Nachrichten und Nachrichtenfeld, im Web und in der Desktop-App",
+        "width_full": "Volle Breite",
+        "width_narrow": "Schmal",
+        "width_medium": "Mittel",
+        "width_wide": "Breit",
         "fullMessages": "Nachrichten vollständig anzeigen",
         "fullMessagesHelp": "Lange Nachrichten ohne „Mehr anzeigen“, in allen Unterhaltungen und auf all deinen Geräten",
         "dockRequests": "Anfragen über dem Nachrichtenfeld",

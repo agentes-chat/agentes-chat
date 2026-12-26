@@ -3449,6 +3449,9 @@
   "onboarding.import.never": {
     "value": "Keys, passwords and chat history never come along."
   },
+  "onboarding.import.private": {
+    "value": "New agents answer only you until you share each one on its page."
+  },
   "onboarding.import.go": {
     "value": {
       "one": "Import {{count}} item",
@@ -4649,6 +4652,12 @@
   },
   "contextMenu.reply": {
     "value": "Reply"
+  },
+  "contextMenu.edit": {
+    "value": "Edit message"
+  },
+  "contextMenu.delete": {
+    "value": "Delete message"
   },
   "contextMenu.copy": {
     "value": "Copy"
@@ -7334,6 +7343,21 @@
   },
   "channel.replyingTo": {
     "value": "Replying to {{name}}"
+  },
+  "channel.editing": {
+    "value": "Editing message"
+  },
+  "channel.edited": {
+    "value": "Edited"
+  },
+  "channel.editHistory": {
+    "value": "Edit history"
+  },
+  "channel.original": {
+    "value": "Original"
+  },
+  "channel.deleted": {
+    "value": "Message deleted"
   },
   "channel.quoteFull": {
     "value": "This message already has {{max}} quotes. Send it and continue in the next one."
@@ -10431,6 +10455,15 @@
       "other": "{{name}} needs your approval on {{count}} emails"
     }
   },
+  "agentEmail.asksAnswer": {
+    "value": "{{name}} has a question about the email “{{subject}}”"
+  },
+  "agentEmail.asksAny": {
+    "value": {
+      "one": "{{name}} needs you on {{count}} email",
+      "other": "{{name}} needs you on {{count}} emails"
+    }
+  },
   "agentEmail.sentTo": {
     "value": "To: {{name}}"
   },
@@ -10509,8 +10542,11 @@
   "agentEmail.waits": {
     "value": "{{name}} needs your approval to go on"
   },
+  "agentEmail.waitsAnswer": {
+    "value": "{{name}} has a question for you"
+  },
   "agentEmail.waitsOther": {
-    "value": "{{name}} is waiting for an approval to go on."
+    "value": "{{name}} is waiting for someone else here."
   },
   "agentEmail.pausedNotice.bounce": {
     "value": "Agents can't send email for now: too many of their emails came back"
@@ -18623,12 +18659,6 @@
   "agentPage.overview.seeAll": {
     "value": "See all"
   },
-  "agentPage.overview.changeAccess": {
-    "value": "Change access"
-  },
-  "agentPage.overview.seeAccess": {
-    "value": "See access"
-  },
   "agentPage.overview.who": {
     "value": "Who answers for him",
     "female": "Who answers for her"
@@ -18685,9 +18715,6 @@
       "one": "{{count}} of {{total}} on",
       "other": "{{count}} of {{total}} on"
     }
-  },
-  "agentPage.overview.builtinChange": {
-    "value": "Change"
   },
   "agentPage.overview.builtinSaved": {
     "value": "{{name}}'s built-in tools saved."
@@ -21835,7 +21862,7 @@
     "value": "Your agents answer only you."
   },
   "members.agentsOnlyYouHint": {
-    "value": "On a plan, you can let each one answer other people on its page."
+    "value": "You can let each one answer other people on its page."
   },
   "members.filters": {
     "value": "Filter people"
@@ -38126,12 +38153,6 @@
   "repos.noneChosen": {
     "value": "No repositories chosen."
   },
-  "repos.count": {
-    "value": {
-      "one": "{{count}} repository",
-      "other": "{{count}} repositories"
-    }
-  },
   "repos.wholeAccount": {
     "value": "All of {{owner}}"
   },
@@ -39249,6 +39270,15 @@
   "connectors.can.context7.1": {
     "value": "Look up current library docs"
   },
+  "connectors.can.executor.1": {
+    "value": "Find and read the tools of your apps there"
+  },
+  "connectors.can.executor.2": {
+    "value": "Call those tools and run code with them"
+  },
+  "connectors.can.executor.ask": {
+    "value": "By default, running tools and code asks for your approval"
+  },
   "connectors.can.digitalocean.1": {
     "value": "See and change Droplets, apps and databases"
   },
@@ -39794,6 +39824,9 @@
   },
   "connectors.descriptions.context7": {
     "value": "Current documentation and code examples of libraries."
+  },
+  "connectors.descriptions.executor": {
+    "value": "Your MCP servers and APIs, through one connection."
   },
   "connectors.descriptions.digitalocean": {
     "value": "Droplets, apps, databases and more."
@@ -43358,6 +43391,12 @@
   },
   "connectFlow.routine.mailboxOnly": {
     "value": "Only the mailbox {{address}}."
+  },
+  "connectFlow.ownAddress.label": {
+    "value": "Your own address"
+  },
+  "connectFlow.ownAddress.help": {
+    "value": "Only for {{name}} you host yourself, or your organization's address there. Left blank, it signs in at {{name}} itself."
   },
   "connectFlow.git.token": {
     "value": "Access token"
@@ -51208,6 +51247,24 @@
   },
   "settings.account.chat.textSizeHelp": {
     "value": "Of messages, in every conversation and on all your devices"
+  },
+  "settings.account.chat.width": {
+    "value": "Conversation width"
+  },
+  "settings.account.chat.widthHelp": {
+    "value": "On wide screens, centers messages and the message box, on the web and in the desktop app"
+  },
+  "settings.account.chat.width_full": {
+    "value": "Full width"
+  },
+  "settings.account.chat.width_narrow": {
+    "value": "Narrow"
+  },
+  "settings.account.chat.width_medium": {
+    "value": "Medium"
+  },
+  "settings.account.chat.width_wide": {
+    "value": "Wide"
   },
   "settings.account.chat.fullMessages": {
     "value": "Show full messages"

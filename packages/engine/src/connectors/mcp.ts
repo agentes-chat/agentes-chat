@@ -75,7 +75,7 @@ import {
 } from "./custom";
 import { auditLabel, personalTool, usableConnections } from "./personal";
 import { applyToolPins } from "./pins";
-import { type ComposioWay, composioAction, presetForServer } from "./presets";
+import { type ComposioWay, composioAction, presetOf } from "./presets";
 import type { McpServerInfo } from "./server-icon";
 
 /** `connectorMediaLinks`: a link to one version of a Drive file, or null when the internet can't reach this server. */
@@ -1065,7 +1065,7 @@ export function createConnectorToolSource(
     // The same text on each of its tools: the run's prompt shows it once, for a connection it was granted tools of.
     // Turned off on the connection, agents get none of it.
     const instructions = (connection.useInstructions && listed.instructions) || undefined;
-    const preset = presetForServer(connection.serverUrl)?.id;
+    const preset = presetOf(connection)?.id;
     const composio = composioServiceOf(connection.serverUrl);
     const prefix = toolPrefixOfConnection(connection);
     // Never Composio's: no server at its address ever reads a request of ours, so none is the operator's own.
@@ -1149,7 +1149,7 @@ export function createConnectorToolSource(
                 const files = filesOf(input);
                 if (!sensitive && files.length === 0 && preparedIn(input).length === 0) return true;
                 // With two accounts of the network in reach, which one it is counts too.
-                const several = run.connections.filter((c) => presetForServer(c.serverUrl)?.id === preset).length > 1;
+                const several = run.connections.filter((c) => presetOf(c)?.id === preset).length > 1;
                 return askedToPost(deps.judge, ctx, {
                   connectionId: connection.id,
                   app: several ? named : posting.preset.label,
