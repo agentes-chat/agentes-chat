@@ -124,7 +124,7 @@ export const Layers = memo(function Layers({ camera, source, selection, peers, w
       {frozenCols > 0 ? part(BESIDE) : null}
       {frozenRows > 0 ? part(OVER) : null}
       {frozenRows > 0 && frozenCols > 0 ? part(CORNER) : null}
-      {box && !writing ? <Handle box={box} camera={camera} /> : null}
+      {box && !writing ? <Handle box={box} layout={layout} camera={camera} /> : null}
       <Numbers
         key={`n${k}`}
         camera={camera}
@@ -148,7 +148,7 @@ export const Layers = memo(function Layers({ camera, source, selection, peers, w
       />
       <View style={[styles.corner, { width: headerW, backgroundColor: c.bg }]} />
       {peers.map((p) => (
-        <PeerFace key={p.key} peer={p} camera={camera} />
+        <PeerFace key={p.key} peer={p} layout={layout} camera={camera} />
       ))}
     </View>
   );
@@ -170,19 +170,24 @@ function Quarter({
   peers,
 }: GridBox & Omit<LayersProps, "writing"> & { still: Still; k: number; whole: GridBox; theme: CellTheme }) {
   const { colors: c } = useTheme();
-  const { x, y, s, axes } = camera;
+  const { x, y, s, axes, shift, shifted } = camera;
   const goes = useAnimatedStyle(() => {
     const zoom = s.get();
     const a = axes.get();
     const start = frozenSize(a);
+    const by = shifted.get();
     return {
       transform: [
         { translateX: crisp(a.headerW + (still.x ? 0 : (start.w - x.get()) * zoom)) },
         { translateY: crisp(HEADER_H + (still.y ? 0 : Math.min(0, start.h - y.get()) * zoom)) },
         { scale: zoom / k },
+        { translateX: still.x ? 0 : crisp(by.x * k) },
+        { translateY: still.y ? 0 : crisp(by.y * k) },
       ],
     };
-  }, [x, y, s, axes, still, k]);
+  }, [x, y, s, axes, shifted, still, k]);
+  /** Laid out that much back (`shift`). */
+  const back = { left: still.x ? 0 : -crisp(shift.x * k), top: still.y ? 0 : -crisp(shift.y * k) };
   const { layout } = source;
   const box = useMemo(() => ({ r1, r2, c1, c2 }), [r1, r2, c1, c2]);
   // biome-ignore lint/correctness/useExhaustiveDependencies: `whole` is made anew each time, its numbers aren't.
@@ -193,7 +198,12 @@ function Quarter({
       <Marks layout={layout} lined={lined} k={k} selection={selection} peers={peers} />
     </>
   );
-  if (!still.x && !still.y) return <Animated.View style={[styles.world, goes]}>{cells}</Animated.View>;
+  if (!still.x && !still.y)
+    return (
+      <Animated.View style={[styles.world, goes]}>
+        <View style={[styles.world, back]}>{cells}</View>
+      </Animated.View>
+    );
   // What stays covers what passes under it, and nothing of it goes past its own edge.
   const top = still.y ? 0 : (layout.rowStarts[lined.r1] ?? 0) * k;
   const left = still.x ? 0 : (layout.colStarts[lined.c1] ?? 0) * k;
@@ -201,7 +211,9 @@ function Quarter({
   const height = (layout.rowStarts[lined.r2 + 1] ?? 0) * k - top;
   return (
     <Animated.View style={[styles.world, goes]}>
-      <View style={[styles.still, { left, top, width, height, backgroundColor: c.bg }]}>
+      <View
+        style={[styles.still, { left: left + back.left, top: top + back.top, width, height, backgroundColor: c.bg }]}
+      >
         <View style={[styles.world, { left: -left, top: -top }]}>{cells}</View>
         {still.x ? <View style={[styles.beside, { backgroundColor: c.line2 }]} /> : null}
         {still.y ? <View style={[styles.under, { backgroundColor: c.line2 }]} /> : null}

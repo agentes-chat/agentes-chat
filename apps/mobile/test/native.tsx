@@ -1574,10 +1574,22 @@ export const busy = () => {
     for (const hear of kept) hear();
   };
 };
+/** What the app's own tells the UI thread, which takes it in at once unless the screen comes first (`screenFirst`). */
+let untaken: (() => void)[] | null = null;
+/** What the app draws is on the screen before the UI thread takes in what it was told: what this gives back lets it. */
+export const screenFirst = () => {
+  const kept: (() => void)[] = [];
+  untaken = kept;
+  return () => {
+    untaken = null;
+    for (const take of kept) take();
+  };
+};
 standIn("react-native-worklets", () => ({
   scheduleOnRN: (f: (...args: unknown[]) => void, ...args: unknown[]) =>
     waiting ? void waiting.push(() => f(...args)) : f(...args),
-  scheduleOnUI: (f: (...args: unknown[]) => void, ...args: unknown[]) => f(...args),
+  scheduleOnUI: (f: (...args: unknown[]) => void, ...args: unknown[]) =>
+    untaken ? void untaken.push(() => f(...args)) : f(...args),
 }));
 
 const gesture = () => ({});

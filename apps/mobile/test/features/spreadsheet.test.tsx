@@ -1,9 +1,12 @@
 import { describe, expect, test } from "bun:test";
 import { SYSTEM } from "@agenteschat/live";
-import { deleteRows, deleteSheet, insertRows, parseA1Range } from "@agenteschat/live/spreadsheet";
+import { deleteRows, deleteSheet, insertRows, parseA1Range, sheetLocale } from "@agenteschat/live/spreadsheet";
+import type { SharedValue } from "react-native-reanimated";
 import { act, within } from "../../../../packages/ui/node_modules/@testing-library/react";
+import type { GridBox, Point } from "../../src/features/live-files/spreadsheet/grid-view";
+import type { SheetCamera } from "../../src/features/live-files/spreadsheet/sheet-camera";
 import { asKeysGo, caughtUp, hand } from "../live";
-import { given, leaveMenu, spokenActions, tell } from "../native";
+import { animate, given, leaveMenu, screenFirst, spokenActions, tell } from "../native";
 import { asked, controls, field, leave, on, phone, press, pressable, seedState, settle, type, words } from "../render";
 import {
   cellsAreWritten,
@@ -16,14 +19,16 @@ import {
   PRICES,
   type Sheets,
   slide,
+  standsAt,
   stretch,
   tap,
   theirs,
 } from "../sheet";
 
 const { revealOnOpen } = await import("../../src/features/live-files/talk/store");
-const { liveGridLayout } = await import("../../src/features/live-files/spreadsheet/model");
+const { dataGridSource, liveGridLayout } = await import("../../src/features/live-files/spreadsheet/model");
 const { idsAt } = await import("../../src/features/live-files/spreadsheet/selection");
+const { axesOf, comesBack } = await import("../../src/features/live-files/spreadsheet/sheet-camera");
 
 cellsAreWritten();
 
@@ -33,6 +38,17 @@ const prices = (rows: string[], size = "100x26") => ({ [`Prices ${size}`]: rows,
 
 /** The sheet in sight, by the name marked among them. */
 const inSight = () => document.querySelector("[role=tab][aria-selected=true]")?.textContent;
+
+/** João looks at one of the sheets, at those cells of it. */
+function at(page: Sheets, sheet: number, ...cells: [string, string] | []) {
+  const id = page.ids[sheet] ?? "";
+  const [from, to] = cells.map((name) => {
+    const cell = parseA1Range(name);
+    return cell && idsAt(liveGridLayout(page.doc(), id), { row: cell.r1, col: cell.c1 });
+  });
+  const sel = from && to ? { sheet: { sheet: id, r1: from.row, c1: from.col, r2: to.row, c2: to.col } } : undefined;
+  return page.here(JOAO, { mode: "viewing", at: { sheet: id }, ...(sel ? { sel } : {}) });
+}
 
 const lines = async (names: string[]) => {
   for (const name of names) await press(name);
@@ -174,6 +190,74 @@ describe("a finger that goes over it", () => {
     await tap(page, "A1");
     expect(controls()).toContain("A3, Fig");
     expect(await slide({ x: 40, y: 300 }, { x: 180, y: 10 })).toBe(true);
+  });
+});
+
+describe("rows others put in", () => {
+  /** How far each moves as two rows come in there: first on the screen, then as the UI thread hears of them too. */
+  async function moves(page: Sheets, at: number, ...what: string[]) {
+    const was = what.map(standsAt);
+    const by = () => what.map((one, i) => standsAt(one) - (was[i] ?? 0));
+    const hears = screenFirst();
+    change(page, (doc, sheet) => insertRows(doc, sheet, at, 2, SYSTEM));
+    await caughtUp();
+    const drawn = by();
+    await act(async () => {
+      hears();
+      animate();
+    });
+    return { drawn, after: by() };
+  }
+
+  test("over what one reads never move it, nor whoever is on it, not for a frame", async () => {
+    const page = await openSheets({ Prices: Array.from({ length: 60 }, (_, i) => `Item${i} ${i}`), Costs: [] });
+    await at(page, 0, "A14", "A14");
+    await slide({ x: 200, y: 600 }, { x: 0, y: -400 });
+    await act(async () => animate());
+    expect(await moves(page, 3, "Item12", "J")).toEqual({ drawn: [0, 0], after: [0, 0] });
+    // In sight they show, and what is under them goes down.
+    expect(await moves(page, 15, "Item12", "Item14")).toEqual({ drawn: [0, 84], after: [0, 84] });
+  });
+
+  test("at the sheet's start show, but never move the cell one writes in from under one's eyes", async () => {
+    const page = await openSheets(PRICES);
+    expect(await moves(page, 0, "Fig")).toEqual({ drawn: [84], after: [84] });
+    await tap(page, "A4");
+    await press("Edit");
+    expect(await moves(page, 0, "Fig")).toEqual({ drawn: [0], after: [0] });
+    expect(words()).toContain("A6");
+  });
+});
+
+describe("the camera of a sheet", () => {
+  /** One that stands at `y`, under a page of `lead` points, with a cell being written or not. `went`: where it was sent. */
+  function cameraAt(y: number, { lead = 0, writes = null }: { lead?: number; writes?: GridBox | null } = {}) {
+    const went: number[] = [];
+    const at = <T,>(value: T, set?: (next: T) => void) =>
+      ({ get: () => value, set: set ?? (() => {}) }) as SharedValue<T>;
+    const { layout } = dataGridSource({ name: "", rows: 100, cols: 9, cells: [] }, sheetLocale("en"), "rows");
+    const none = { x: 0, y: 0 };
+    const camera: SheetCamera = {
+      ...{ x: at(0), y: at(y, (to) => void went.push(to)), s: at(1), laid: at(1), axes: at(axesOf(layout)) },
+      ...{
+        size: at({ width: 390, height: 600 }),
+        lead: at(lead),
+        foot: at(0),
+        drop: at(0),
+        rest: at<Point | null>(null),
+      },
+      ...{ moved: at(0), held: at(writes), shift: none, shifted: at(none) },
+    };
+    return { camera, went };
+  }
+
+  test("isn't stopped on its way to a cell by the end of the touch that chose it, and comes back from past its end", () => {
+    const inside = cameraAt(300);
+    comesBack(inside.camera);
+    expect(inside.went).toEqual([]);
+    const past = cameraAt(-60);
+    comesBack(past.camera);
+    expect(past.went).toHaveLength(1);
   });
 });
 
@@ -348,16 +432,6 @@ describe("its sheets, by name", () => {
 });
 
 describe("with others in it", () => {
-  const at = (page: Sheets, sheet: number, ...cells: [string, string] | []) => {
-    const id = page.ids[sheet] ?? "";
-    const [from, to] = cells.map((name) => {
-      const cell = parseA1Range(name);
-      return cell && idsAt(liveGridLayout(page.doc(), id), { row: cell.r1, col: cell.c1 });
-    });
-    const sel = from && to ? { sheet: { sheet: id, r1: from.row, c1: from.col, r2: to.row, c2: to.col } } : undefined;
-    return page.here(JOAO, { mode: "viewing", at: { sheet: id }, ...(sel ? { sel } : {}) });
-  };
-
   test("they hear which sheet one looks at, what is chosen there, and that one writes", async () => {
     const page = await openSheets(PRICES);
     const [prices, costs] = page.ids;

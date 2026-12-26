@@ -50,6 +50,7 @@ import {
   brings,
   cameraAt,
   catches,
+  comesBack,
   drags,
   frameOf,
   letsGo,
@@ -235,10 +236,7 @@ export function Grid({
         if (it === "stretch") {
           cancelAnimation(x);
           cancelAnimation(y);
-        } else if (it !== "drag") {
-          // A touch that caught the sheet past its end and went nowhere lets it come back too.
-          letsGo(camera, 0, 0);
-        }
+        } else if (it !== "drag") comesBack(camera);
       },
     }) satisfies Parameters<typeof usePanGesture>[0];
   const pan = usePanGesture(takes("page"));

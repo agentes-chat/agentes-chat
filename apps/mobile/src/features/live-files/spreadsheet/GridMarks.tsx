@@ -5,10 +5,10 @@ import { useTheme } from "@/ui";
 import { withAlpha } from "@/ui/palette";
 import { Face } from "../../shared/Face";
 import { crisp, HAIR, laidBox } from "./GridCells";
-import { boxOnScreen, type GridBox } from "./grid-view";
+import { type GridBox, sidesOf, sidesOnScreen } from "./grid-view";
 import type { GridLayout } from "./model";
 import { cellAt, type GridSelection, isOneCell } from "./selection";
-import { cameraAt, type SheetCamera } from "./sheet-camera";
+import { cameraDrawn, type SheetCamera } from "./sheet-camera";
 
 /*
  * What is chosen on a sheet, in ink (never an agent's color), and where everyone else is, a ring in their own color
@@ -111,16 +111,25 @@ const HANDLE_RIM = 2;
 const HANDLE_OUT = HANDLE / 2 + HANDLE_RIM;
 
 /** At the end of what is chosen, over whichever of the grid's parts that is in, at its own size at any zoom. */
-export const Handle = memo(function Handle({ box, camera }: { box: GridBox; camera: SheetCamera }) {
+export const Handle = memo(function Handle({
+  box,
+  layout,
+  camera,
+}: {
+  box: GridBox;
+  layout: GridLayout;
+  camera: SheetCamera;
+}) {
   const { colors: c } = useTheme();
+  const sides = sidesOf(box, layout);
   const at = useAnimatedStyle(() => {
-    const r = boxOnScreen(box, cameraAt(camera), camera.axes.get());
+    const r = sides && sidesOnScreen(sides, cameraDrawn(camera), camera.axes.get());
     if (!r || r.w <= 0 || r.h <= 0) return AWAY;
     return {
       opacity: 1,
       transform: [{ translateX: crisp(r.x + r.w - HANDLE_OUT) }, { translateY: crisp(r.y + r.h - HANDLE_OUT) }],
     };
-  }, [box, camera]);
+  }, [sides, camera]);
   return <Animated.View style={[styles.handle, { backgroundColor: c.ink, borderColor: c.bg }, at]} />;
 });
 
@@ -131,16 +140,24 @@ const FACE_RIM = 2;
 const FACE_OUT = FACE / 2 + FACE_RIM;
 
 /** Someone's face on the corner of their ring, at its own size at any zoom. */
-export const PeerFace = memo(function PeerFace({ peer, camera }: { peer: GridPeer; camera: SheetCamera }) {
-  const { box } = peer;
+export const PeerFace = memo(function PeerFace({
+  peer,
+  layout,
+  camera,
+}: {
+  peer: GridPeer;
+  layout: GridLayout;
+  camera: SheetCamera;
+}) {
+  const sides = sidesOf(peer.box, layout);
   const at = useAnimatedStyle(() => {
-    const r = boxOnScreen(box, cameraAt(camera), camera.axes.get());
+    const r = sides && sidesOnScreen(sides, cameraDrawn(camera), camera.axes.get());
     if (!r || r.w <= 0 || r.h <= 0) return AWAY;
     return {
       opacity: 1,
       transform: [{ translateX: crisp(r.x + r.w - FACE_OUT) }, { translateY: crisp(r.y - FACE_OUT) }],
     };
-  }, [box, camera]);
+  }, [sides, camera]);
   return (
     <Animated.View pointerEvents="none" style={[styles.face, { borderColor: peer.tint }, at]}>
       <Face who={peer.who} size={FACE} live={false} />

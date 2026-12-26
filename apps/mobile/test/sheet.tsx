@@ -16,8 +16,8 @@ import {
 import * as Y from "yjs";
 import { act, fireEvent } from "../../../packages/ui/node_modules/@testing-library/react";
 import { caughtUp, drag, hand, openLive } from "./live";
-import { animate, longPresses, pans, phone, pinches, taps } from "./native";
-import { controls, press, settle, words } from "./render";
+import { animate, longPresses, pans, phone, pinches, styleOf, taps } from "./native";
+import { controls, on, press, settle, words } from "./render";
 
 const { SpreadsheetScreen } = await import("../src/features/live-files/spreadsheet/SpreadsheetScreen");
 const { commitCell } = await import("../src/features/live-files/spreadsheet/edit");
@@ -137,6 +137,18 @@ export async function stretch(page: Sheets, from: string, to: string, sheet = 0)
     pan.onFinalize({ ...one, ...end });
   });
   await settle();
+}
+
+/** How far down the page a cell's words, or the letter of a face on one, stand by all that lays them out and moves them. */
+export function standsAt(text: string): number {
+  let y = 0;
+  for (let part: Element | null = on(touched().cells as HTMLElement).getByText(text); part; part = part.parentElement) {
+    const { top, transform } = styleOf(part);
+    for (const { translateY = 0, scale = 1, scaleY = scale } of [...(transform ?? [])].reverse())
+      y = y * scaleY + translateY;
+    y += top ?? 0;
+  }
+  return y;
 }
 
 /** Someone else changes the file. */

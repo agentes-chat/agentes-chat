@@ -1,10 +1,10 @@
 import type { ReactNode } from "react";
-import type { ViewStyle } from "react-native";
+import { View, type ViewStyle } from "react-native";
 import { GestureDetector, usePanGesture } from "react-native-gesture-handler";
 import Animated, { useSharedValue } from "react-native-reanimated";
 import { scheduleOnRN } from "react-native-worklets";
 import { useLatest } from "../../shared/parts";
-import { catches, drags, letsGo, type SheetCamera, useRides } from "./sheet-camera";
+import { catches, comesBack, drags, letsGo, type SheetCamera, useRides } from "./sheet-camera";
 
 /**
  * A part of a sheet's page that goes up with its rows (ADR 0339): the title over it, its names. A finger that goes up or
@@ -47,16 +47,17 @@ export function GoesWithSheet({
     },
     onFinalize: () => {
       "worklet";
-      // A touch that caught the sheet past its end and went nowhere lets it come back too.
-      if (!went.get()) letsGo(camera, 0, 0);
+      if (!went.get()) comesBack(camera);
     },
   });
   const rides = useRides(camera);
   return (
-    <GestureDetector gesture={drag}>
-      <Animated.View collapsable={false} style={[style, rides]}>
-        {children}
-      </Animated.View>
-    </GestureDetector>
+    // The view that hears the finger goes up as well: on Android nothing answers a press past its parent's own box, which
+    // is where a part would be that went up alone.
+    <Animated.View style={[style, rides]}>
+      <GestureDetector gesture={drag}>
+        <View collapsable={false}>{children}</View>
+      </GestureDetector>
+    </Animated.View>
   );
 }

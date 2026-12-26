@@ -1,4 +1,4 @@
-import { useLayoutEffect, useMemo, useRef } from "react";
+import { useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useWindowDimensions } from "react-native";
 import {
   cancelAnimation,
@@ -33,6 +33,8 @@ import {
 } from "./grid-view";
 import type { GridLayout } from "./model";
 
+const NOWHERE: Point = { x: 0, y: 0 };
+
 /** A value of the UI thread that is only read here. */
 type Read<T> = Pick<SharedValue<T>, "get">;
 
@@ -58,11 +60,25 @@ export interface SheetCamera {
   moved: SharedValue<number>;
   /** The block kept in view whatever comes over the grid: the cell being written. */
   held: SharedValue<GridBox | null>;
+  /**
+   * How much farther what is read starts now than as the sheet opened, for all that others put in before it. The sheet
+   * is laid out that much back, in the very frame that draws those rows: what is read doesn't move at all.
+   */
+  shift: Point;
+  /** The same as far as the UI thread knows: it hears of it, and moves the camera by it, a frame later. */
+  shifted: SharedValue<Point>;
 }
 
 export const cameraAt = ({ x, y, s }: SheetCamera): Camera => {
   "worklet";
   return { x: x.get(), y: y.get(), s: s.get() };
+};
+
+/** The camera as what is drawn now needs it, whether or not the UI thread has heard yet of what was put in. */
+export const cameraDrawn = ({ x, y, s, shift, shifted }: SheetCamera): Camera => {
+  "worklet";
+  const heard = shifted.get();
+  return { x: x.get() + shift.x - heard.x, y: y.get() + shift.y - heard.y, s: s.get() };
 };
 
 export const frameOf = ({ size, lead, foot }: SheetCamera): Frame => {
@@ -130,6 +146,14 @@ export function letsGo(camera: SheetCamera, vx: number, vy: number) {
   y.set(withScroll(go.y));
 }
 
+/** A touch that went nowhere: a sheet it caught past its end comes back. What brings a cell in meanwhile goes on. */
+export function comesBack(camera: SheetCamera) {
+  "worklet";
+  const { x, y, s } = cameraAt(camera);
+  const to = clampCamera(x, y, s, frameOf(camera), camera.axes.get());
+  if (to.x !== x || to.y !== y) letsGo(camera, 0, 0);
+}
+
 /** The zoom changed to `next` about a point of the grid's box, as it stands on the page now. */
 export function zooms(camera: SheetCamera, next: number, focal: Point) {
   "worklet";
@@ -186,6 +210,7 @@ function opens(camera: SheetCamera, axes: GridAxes, left: Point | null) {
   cancelAnimation(y);
   camera.rest.set(null);
   camera.axes.set(axes);
+  camera.shifted.set(NOWHERE);
   const start = frozenSize(axes);
   const to = left && drop <= 0 ? left : { x: left?.x ?? start.w, y: start.h - drop / s.get() };
   const at = clampCamera(to.x, to.y, s.get(), frameOf(camera), axes);
@@ -194,10 +219,11 @@ function opens(camera: SheetCamera, axes: GridAxes, left: Point | null) {
 }
 
 /** The same sheet with another shape: what is read stays where it is, `by` the rows and columns put in before it. */
-function reshapes(camera: SheetCamera, axes: GridAxes, by: Point) {
+function reshapes(camera: SheetCamera, axes: GridAxes, by: Point, shift: Point) {
   "worklet";
   const { x, y, s } = camera;
   camera.axes.set(axes);
+  camera.shifted.set(shift);
   if (by.x !== 0 || by.y !== 0) {
     cancelAnimation(x);
     cancelAnimation(y);
@@ -216,6 +242,21 @@ export const axesOf = (layout: GridLayout): GridAxes => ({
   frozenCols: layout.frozenCols,
   headerW: rowHeaderWidth(layout.rows),
 });
+
+/**
+ * Where what must not move starts, on each axis: the cell being written, else the first one in sight. Null where it is
+ * frozen, or the sheet stands at its start, which shows what is put in there.
+ */
+function readFrom({ rowStarts, colStarts, frozenRows, frozenCols }: GridLayout, at: Point, held: GridBox | null) {
+  const from = (starts: readonly number[], frozen: number, seen: number, writes: number | undefined) => {
+    if (writes !== undefined) return writes < frozen ? null : (starts[writes] ?? null);
+    return seen > (starts[frozen] ?? 0) ? seen : null;
+  };
+  return {
+    x: from(colStarts, frozenCols, at.x, held?.c1),
+    y: from(rowStarts, frozenRows, at.y, held?.r1),
+  };
+}
 
 /** The words a sheet opens at: the size the person set in their system, as far as a grid still reads as one. */
 const MOST_AT_FIRST = 1.6;
@@ -248,12 +289,14 @@ export function useSheetCamera(layout: GridLayout, page?: GridPage): SheetCamera
     rest: useSharedValue<Point | null>(null),
     moved: useSharedValue(0),
     held: useSharedValue<GridBox | null>(null),
+    shifted: useSharedValue(NOWHERE),
   };
   const { y, s, axes: shape, size } = own;
   const drop = useDerivedValue(() => crisp(dropOf({ y: y.get(), s: s.get() }, shape.get())), [y, s, shape]);
   const foot = page?.foot ?? none;
   const first = useRef({ ...own, drop });
-  const camera = useMemo<SheetCamera>(() => ({ ...first.current, foot }), [foot]);
+  const [shift, setShift] = useState(NOWHERE);
+  const camera = useMemo<SheetCamera>(() => ({ ...first.current, foot, shift }), [foot, shift]);
 
   const shown = useRef({ layout, lead });
   const left = useRef(new Map<string, Point>());
@@ -265,14 +308,19 @@ export function useSheetCamera(layout: GridLayout, page?: GridPage): SheetCamera
     const at = { x: camera.x.get(), y: camera.y.get() };
     if (was.layout.key !== layout.key) {
       left.current.set(was.layout.key, at);
+      setShift(NOWHERE);
       scheduleOnUI(opens, camera, axes, left.current.get(layout.key) ?? null);
       return;
     }
-    const kept = frozenSize(camera.axes.get());
-    scheduleOnUI(reshapes, camera, axes, {
-      x: at.x > kept.w ? shiftAt(sides(was.layout), sides(layout), at.x) : 0,
-      y: at.y > kept.h ? shiftAt(tops(was.layout), tops(layout), at.y) : 0,
-    });
+    const read = readFrom(was.layout, at, camera.held.get());
+    const by = {
+      x: read.x === null ? 0 : shiftAt(sides(was.layout), sides(layout), read.x),
+      y: read.y === null ? 0 : shiftAt(tops(was.layout), tops(layout), read.y),
+    };
+    const next = by.x === 0 && by.y === 0 ? camera.shift : { x: camera.shift.x + by.x, y: camera.shift.y + by.y };
+    // Drawn once more before anyone sees it, in the same frame.
+    setShift(next);
+    scheduleOnUI(reshapes, camera, axes, by, next);
   }, [layout, axes, lead, camera]);
 
   useAnimatedReaction(

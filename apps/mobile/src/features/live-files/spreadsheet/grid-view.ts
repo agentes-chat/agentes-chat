@@ -200,6 +200,31 @@ export function zoomCamera(camera: Camera, next: number, focal: Point, frame: Fr
   return { x: at.x, y: at.y, s };
 }
 
+/** A block's four sides in grid units, and which of its first and last column and row are frozen. */
+export interface BlockSides {
+  x1: number;
+  x2: number;
+  y1: number;
+  y2: number;
+  still: { c1: boolean; c2: boolean; r1: boolean; r2: boolean };
+}
+
+/** Null for a block outside the sheet. */
+export function sidesOf(
+  { r1, c1, r2, c2 }: GridBox,
+  { rowStarts, colStarts, frozenRows, frozenCols }: Omit<GridAxes, "key" | "headerW">,
+): BlockSides | null {
+  "worklet";
+  if (r1 < 0 || c1 < 0 || r2 >= rowStarts.length - 1 || c2 >= colStarts.length - 1 || r1 > r2 || c1 > c2) return null;
+  return {
+    x1: colStarts[c1] ?? 0,
+    x2: colStarts[c2 + 1] ?? 0,
+    y1: rowStarts[r1] ?? 0,
+    y2: rowStarts[r2 + 1] ?? 0,
+    still: { c1: c1 < frozenCols, c2: c2 < frozenCols, r1: r1 < frozenRows, r2: r2 < frozenRows },
+  };
+}
+
 /** A column edge's x in the grid's box: frozen columns stay where they are, the rest move with the camera. */
 export function edgeX(gx: number, frozen: boolean, camera: Camera, axes: GridAxes): number {
   "worklet";
@@ -241,29 +266,32 @@ export function hitCell(p: Point, camera: Camera, axes: GridAxes): { row: number
 }
 
 /**
- * A block of cells in the grid's box, cut where the frozen part or the headers cover it (a block wholly under them has
- * no width or height). Null for a block outside the sheet.
+ * A block of cells in the grid's box, by its sides, cut where the frozen part or the headers cover it (a block wholly
+ * under them has no width or height).
  */
-export function boxOnScreen(
-  box: GridBox,
+export function sidesOnScreen(
+  { x1, x2, y1, y2, still }: BlockSides,
   camera: Camera,
   axes: GridAxes,
-): { x: number; y: number; w: number; h: number } | null {
+): { x: number; y: number; w: number; h: number } {
   "worklet";
-  const rows = axes.rowStarts.length - 1;
-  const cols = axes.colStarts.length - 1;
-  if (box.r1 < 0 || box.c1 < 0 || box.r2 >= rows || box.c2 >= cols || box.r1 > box.r2 || box.c1 > box.c2) return null;
   const origin = paneOrigin(axes, camera.s);
-  const x1 = edgeX(axes.colStarts[box.c1] ?? 0, box.c1 < axes.frozenCols, camera, axes);
-  const x2 = edgeX(axes.colStarts[box.c2 + 1] ?? 0, box.c2 < axes.frozenCols, camera, axes);
-  const y1 = edgeY(axes.rowStarts[box.r1] ?? 0, box.r1 < axes.frozenRows, camera, axes);
-  const y2 = edgeY(axes.rowStarts[box.r2 + 1] ?? 0, box.r2 < axes.frozenRows, camera, axes);
   // What scrolls hides under the frozen part; nothing goes over the headers.
-  const left = box.c1 < axes.frozenCols ? axes.headerW : origin.x;
-  const top = box.r1 < axes.frozenRows ? HEADER_H : origin.y;
-  const x = Math.max(x1, left);
-  const y = Math.max(y1, top);
-  return { x, y, w: Math.max(0, x2 - x), h: Math.max(0, y2 - y) };
+  const x = Math.max(edgeX(x1, still.c1, camera, axes), still.c1 ? axes.headerW : origin.x);
+  const y = Math.max(edgeY(y1, still.r1, camera, axes), still.r1 ? HEADER_H : origin.y);
+  return {
+    x,
+    y,
+    w: Math.max(0, edgeX(x2, still.c2, camera, axes) - x),
+    h: Math.max(0, edgeY(y2, still.r2, camera, axes) - y),
+  };
+}
+
+/** The same by its rows and columns. Null for a block outside the sheet. */
+export function boxOnScreen(box: GridBox, camera: Camera, axes: GridAxes): ReturnType<typeof sidesOnScreen> | null {
+  "worklet";
+  const sides = sidesOf(box, axes);
+  return sides && sidesOnScreen(sides, camera, axes);
 }
 
 /** The rows and columns of the scrolling part on screen now, under what floats too (inclusive; empty as r2 < r1). */

@@ -42,14 +42,18 @@ export const Letters = memo(function Letters({
   chosenTo: number;
 }) {
   const { colors: c } = useTheme();
-  const { x, s, axes } = camera;
+  const { x, s, axes, shift, shifted } = camera;
   const goes = useAnimatedStyle(() => {
     const zoom = s.get();
     const a = axes.get();
     return {
-      transform: [{ translateX: crisp(a.headerW + (frozenSize(a).w - x.get()) * zoom) }, { scaleX: zoom / k }],
+      transform: [
+        { translateX: crisp(a.headerW + (frozenSize(a).w - x.get()) * zoom) },
+        { scaleX: zoom / k },
+        { translateX: crisp(shifted.get().x * k) },
+      ],
     };
-  }, [x, s, axes, k]);
+  }, [x, s, axes, shifted, k]);
   const stays = useAnimatedStyle(
     () => ({ transform: [{ translateX: axes.get().headerW }, { scaleX: s.get() / k }] }),
     [s, axes, k],
@@ -75,7 +79,9 @@ export const Letters = memo(function Letters({
   const kept = (layout.colStarts[layout.frozenCols] ?? 0) * k;
   return (
     <View style={[styles.letters, { backgroundColor: c.bg }]}>
-      <Animated.View style={[styles.world, goes]}>{listed({ from, to }).map(label)}</Animated.View>
+      <Animated.View style={[styles.world, goes]}>
+        <View style={[styles.world, { left: -crisp(shift.x * k) }]}>{listed({ from, to }).map(label)}</View>
+      </Animated.View>
       {layout.frozenCols > 0 ? (
         <Animated.View style={[styles.world, stays]}>
           <Ground color={c.bg} width={kept} height={HEADER_H} />
@@ -107,16 +113,17 @@ export const Numbers = memo(function Numbers({
   chosenTo: number;
 }) {
   const { colors: c } = useTheme();
-  const { y, s, axes } = camera;
+  const { y, s, axes, shift, shifted } = camera;
   const goes = useAnimatedStyle(() => {
     const zoom = s.get();
     return {
       transform: [
         { translateY: crisp(HEADER_H + Math.min(0, frozenSize(axes.get()).h - y.get()) * zoom) },
         { scaleY: zoom / k },
+        { translateY: crisp(shifted.get().y * k) },
       ],
     };
-  }, [y, s, axes, k]);
+  }, [y, s, axes, shifted, k]);
   const stays = useAnimatedStyle(() => ({ transform: [{ translateY: HEADER_H }, { scaleY: s.get() / k }] }), [s, k]);
   const keeps = useAnimatedStyle((): TextStyle => ({ transform: [{ scaleY: k / s.get() }] }), [s, k]);
   const row = (at: number): ReactNode => {
@@ -156,8 +163,10 @@ export const Numbers = memo(function Numbers({
     <>
       <View style={[styles.numbers, { width: headerW, backgroundColor: c.bg }]} />
       <Animated.View style={[styles.world, goes]}>
-        {listed({ from, to }).map(row)}
-        {side({ from, to })}
+        <View style={[styles.world, { top: -crisp(shift.y * k) }]}>
+          {listed({ from, to }).map(row)}
+          {side({ from, to })}
+        </View>
       </Animated.View>
       {layout.frozenRows > 0 ? (
         <Animated.View style={[styles.world, stays]}>
