@@ -58,7 +58,8 @@ export function cookiesFromApp(lines: readonly string[], sent: string | null): s
 
 /**
  * What the app kept in this browser goes: its storage, its cache and the cookies the visitor `sent`, all but ours, by
- * name. Never `"cookies"`, which would end those of every app: a browser counts all their names as one site.
+ * name. Never `"cookies"`, which would end those of every app: a browser counts all their names as one site. One the
+ * app's page reads at a deeper `Path` isn't among them, and stays.
  */
 export function forgetApp(headers: Headers, sent: string | null) {
   headers.set("clear-site-data", '"cache", "storage"');

@@ -131,6 +131,8 @@ of that by name: two names under one domain are one site to them unless the doma
   It may also ask the person for the camera, the microphone or where they are, which the frame may not. There is no
   answer to this yet, and there must be one before apps open to people who aren't signed in.
 - A tab in the background learns that its app ended when the person comes back to it. Until then the app's page runs.
+- A cookie an app's page can read, set with a deeper `Path` than `/`, stays when the app ends or somebody else enters: a
+  browser sends it to that path alone, so no answer of ours knows what to end.
 - Two people who share a browser after the cookie ran out, 8 hours, still share what the app kept there. An app with a
   sign-in of its own needs a sign-out.
 - Our server tells an app nothing of who is looking or from where, but its page runs in their browser and can ask any
