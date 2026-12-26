@@ -344,6 +344,7 @@ if [ "$(adb shell getprop ro.build.version.sdk)" -ge 36 ]; then
     row 'joined once' "$(lines open | wc -l | tr -d ' ')" -eq 1
   done
   adb shell cmd overlay disable "$gestures"
+  sleep 5
 fi
 
 # Answered on the locked phone and left before its call began: the seat it asked for is given back.
