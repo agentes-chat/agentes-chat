@@ -1812,6 +1812,12 @@ export interface ApiClient {
     renameAccount(orgId: string, machineId: string, accountId: string, label: string): Promise<MachineAccount>;
     /** Whoever manages it lifts its provider's hold (`MachineAccount.hold`): the next turn tries it again. */
     retryAccount(orgId: string, machineId: string, accountId: string): Promise<MachineAccount>;
+    /** Read one owner's plan now and return the measured limits. */
+    refreshPlanUsage(
+      orgId: string,
+      machineId: string,
+      accountId: string,
+    ): Promise<{ account: MachineAccount; full: boolean }>;
     /** Its owner (or whoever connected the computer) disconnects it; the computer signs it out and deletes it. */
     removeAccount(orgId: string, machineId: string, accountId: string): Promise<void>;
     /**

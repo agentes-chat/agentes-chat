@@ -8,7 +8,7 @@ import type { PageLayout, PageLayoutRequest, PageSnapshot } from "./page-layout"
  */
 
 /** Bumped on breaking changes; the server refuses runners older than `MIN_RUNNER_PROTOCOL`. */
-export const MACHINE_PROTOCOL_VERSION = 127;
+export const MACHINE_PROTOCOL_VERSION = 128;
 export const MIN_RUNNER_PROTOCOL = 1;
 /** From this protocol on, requests carry `agent` and each agent works in its own folder. */
 export const AGENT_FOLDERS_PROTOCOL = 2;
@@ -265,6 +265,11 @@ export const PLAN_USAGE_PROTOCOL = 19;
  * `TOKEN_RECHECK_MS`, since a token can't read its usage any other way. Older runners ignore it.
  */
 export const PLAN_RECHECK_PROTOCOL = 62;
+/** Explicit single-account usage reads return their measured outcome. */
+export const PLAN_USAGE_REFRESH_PROTOCOL = 128;
+export type PlanUsageRefresh =
+  | { state: "measured"; usage: PlanUsage }
+  | { state: "failed"; reason: "unavailable" | "rate_limited" };
 /** How often a plan stuck at its limit is read again: a free probe (a CLI login, a key) and a token's check. */
 export const PLAN_RECHECK_MS = 5 * 60_000;
 export const TOKEN_RECHECK_MS = 10 * 60_000;
@@ -2157,6 +2162,7 @@ export type AccountRequest =
        */
       recheck?: string[];
     }
+  | { action: "refresh_usage"; accountId: string }
   | { action: "remove"; kind: AccountKind; accountId: string };
 
 export const ACCOUNT_LOGIN_TTL_MS = 15 * 60_000;
@@ -4700,7 +4706,8 @@ export interface MachineReplies {
   secret: { publicKey?: string; sites?: boolean; size?: number; superseded?: boolean };
   /**
    * `begin`: what the person needs (`url`; Claude Code: `publicKey`; Codex: `userCode`);
-   * `status`: `state` and, when done, `account`; `list`: `accounts`; `code`, `cancel`, `remove`: `{}`.
+   * `status`: `state` and, when done, `account`; `list`: `accounts`; `refresh_usage`: `refresh`;
+   * `code`, `cancel`, `remove`: `{}`.
    */
   account: {
     url?: string;
@@ -4709,6 +4716,7 @@ export interface MachineReplies {
     state?: AccountLoginState;
     account?: RunnerAccountInfo;
     accounts?: RunnerAccountInfo[];
+    refresh?: PlanUsageRefresh;
     /** `failed`: why, for people. */
     error?: string;
     /** `failed` or `expired`: why, as a code (`ACCOUNT_LOGIN_FAILURES`). */

@@ -12459,6 +12459,14 @@
     "changeOf": "KI von {{name}} ändern, jetzt {{ai}}"
   },
   "aiHub": {
+    "refresh": {
+      "action": "Limits aktualisieren",
+      "reading": "Limits werden aktualisiert",
+      "room": "Limits aktualisiert. Der Tarif hat freie Kapazität.",
+      "full": "Limits aktualisiert. Der Tarif ist weiterhin am Limit.",
+      "error": "Neue Limits konnten nicht gelesen werden. Versuche es erneut.",
+      "rateLimited": "Der Anbieter bittet, vor einer erneuten Abfrage zu warten. Versuche es später erneut."
+    },
     "accounts": "Konten",
     "apiKey": "API-Schlüssel",
     "of": "von {{name}}",

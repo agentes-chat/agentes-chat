@@ -150,6 +150,8 @@ const KNOWN = {
   "action.not_allowed": "errors.agent.undoForbidden",
   "action.skills_admins": "errors.agent.undoSkillsAdmins",
   "account.not_owner": "errors.account.notOwner",
+  "account.usage_unavailable": "aiHub.refresh.error",
+  "account.usage_rate_limited": "aiHub.refresh.rateLimited",
   "account.order_forbidden": "errors.account.orderForbidden",
   "account.permission_forbidden": "errors.account.permissionForbidden",
   "channel.members_forbidden": "errors.channel.membersForbidden",

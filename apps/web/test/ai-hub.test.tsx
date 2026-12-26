@@ -169,6 +169,41 @@ async function hub({
 
 const row = (name: string) => aiRows().find((r) => rowTitle(r) === name);
 const dialog = () => screen().getAllByRole("dialog").at(-1) as HTMLElement;
+test("an owner refreshes only this account, sees pending, measured room, full and a read failure", async () => {
+  const { api } = await hub();
+  const requests: string[] = [];
+  let release: (value: Awaited<ReturnType<typeof api.machines.refreshPlanUsage>>) => void = () => {};
+  api.machines.refreshPlanUsage = async (_org, _machine, id) => {
+    requests.push(id);
+    return new Promise((resolve) => {
+      release = resolve;
+    });
+  };
+  await click(button(row("Trabalho") as HTMLElement, /^Trabalho Max/));
+  const box = dialog();
+  await click(button(box, "Atualizar limites"));
+  expect(requests).toEqual([WORK.id]);
+  expect(button(box, "Atualizando limites").hasAttribute("disabled")).toBe(true);
+  await act(async () => release({ account: { ...WORK, usage: usage(25) }, full: false }));
+  await settle(6);
+  expect(within(box).getByText("Limites atualizados. Há espaço no plano.")).toBeTruthy();
+  await click(button(box, "Atualizar limites"));
+  await act(async () => release({ account: { ...WORK, usage: usage(100) }, full: true }));
+  await settle(6);
+  expect(within(box).getByText("Limites atualizados. O plano continua no limite.")).toBeTruthy();
+  api.machines.refreshPlanUsage = async () => {
+    throw new ApiError(409, "account.usage_unavailable", "No reading");
+  };
+  await click(button(box, "Atualizar limites"));
+  expect(within(box).getByText("Não foi possível ler limites novos. Tente novamente.")).toBeTruthy();
+});
+
+test("another account's manager sees its limits without an owner refresh action", async () => {
+  await hub({ accounts: [{ ...WORK, mine: false, ownerId: "another-person" }] });
+  await click(button(row("Trabalho") as HTMLElement, /^Trabalho/));
+  expect(within(dialog()).queryByRole("button", { name: "Atualizar limites" })).toBeNull();
+});
+
 /** "Quem usa?" as drawn: each agent, its line and whether it is checked. */
 const who = (box: HTMLElement) =>
   [...box.querySelectorAll<HTMLElement>(".who-list .scope-row:not(.who-list__all)")].map((r) => [

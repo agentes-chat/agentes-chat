@@ -1926,6 +1926,11 @@ export function createHttpApi(options: TransportOptions = {}): HttpApi {
           method: "PATCH",
           json: { label },
         }),
+      refreshPlanUsage: (orgId, machineId, accountId) =>
+        request<{ account: MachineAccount; full: boolean }>(
+          `${org(orgId)}/machines/${enc(machineId)}/accounts/${enc(accountId)}/refresh-usage`,
+          { json: {} },
+        ),
       retryAccount: (orgId, machineId, accountId) =>
         request<MachineAccount>(`${org(orgId)}/machines/${enc(machineId)}/accounts/${enc(accountId)}/retry`, {
           json: {},

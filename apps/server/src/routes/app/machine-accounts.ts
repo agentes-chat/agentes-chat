@@ -14,6 +14,7 @@ import {
   planKeyFallbackOn,
   publishMachineAgentsChanged,
   RELEASE_AGENTS_MAX,
+  refreshAccountUsage,
   refreshAiAccounts,
   releaseAccountAgents,
   removeMachineAccount,
@@ -169,6 +170,33 @@ export function machineAccountRoutes(deps: AppDeps) {
     if (!hub) throw new ValidationError("Connected computers are not available on this server");
     return { db, pubsub, hub, ...(deps.log ? { log: deps.log } : {}) };
   };
+
+  app.openapi(
+    createRoute({
+      method: "post",
+      path: "/organizations/{orgId}/machines/{machineId}/accounts/{accountId}/refresh-usage",
+      tags,
+      security,
+      summary: "Read this owner's plan limits now without a model call",
+      request: { params: AccountParams, body: body(z.object({})) },
+      responses: {
+        200: json(z.object({ account: MachineAccount, full: z.boolean() })),
+        429: errorResponse("Too many refresh requests"),
+        ...errors,
+        ...offline,
+      },
+    }),
+    async (c) => {
+      const { orgId, machineId, accountId } = c.req.valid("param");
+      const userId = c.get("user").id;
+      const limit = await deps.adapters.rateLimiter.consume(`account-usage:${orgId}:${userId}:${accountId}`, {
+        limit: 10,
+        windowMs: 60_000,
+      });
+      if (!limit.allowed) return apiError(c, 429, "rate_limited", "Too many refresh requests. Try again later.");
+      return c.json(await refreshAccountUsage(withHub(), userId, orgId, machineId, accountId), 200);
+    },
+  );
 
   app.openapi(
     createRoute({

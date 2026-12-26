@@ -35,10 +35,12 @@ import {
   PLAN_RECHECK_MS,
   PLAN_RECHECK_PROTOCOL,
   PLAN_USAGE_PROTOCOL,
+  PLAN_USAGE_REFRESH_PROTOCOL,
   type PlanUsage,
   type ProviderFailureCause,
   type PubSub,
   parseAccounts,
+  parsePlanUsage,
   parseSecretBox,
   providerAppealUrl,
   type RunnerAccountInfo,
@@ -1671,6 +1673,79 @@ export async function refreshAiAccounts(deps: MachineAccountHubDeps, userId: str
   const own = [OWN_USAGE_ID.claude_code, OWN_USAGE_ID.codex];
   for (const m of paired) fresh.set(m.id, [...(fresh.get(m.id) ?? []), ...own]);
   await Promise.all([...fresh].map(([machineId, ids]) => askUsage(deps, machineId, ids)));
+}
+
+/** Read one owner's plan now. Only measured room releases this account's plan waits. */
+export async function refreshAccountUsage(
+  deps: MachineAccountHubDeps,
+  userId: string,
+  orgId: string,
+  machineId: string,
+  accountId: string,
+): Promise<{ account: MachineAccountView; full: boolean }> {
+  const { machine } = await memberMachine(deps.db, userId, orgId, machineId);
+  const account = await getListedAccount(deps.db, orgId, machine.id, accountId);
+  if (!account) throw new NotFoundError("Account not found", "account.not_found");
+  if (account.createdBy !== userId)
+    throw new ForbiddenError("Only its owner can refresh its limits", "account.not_owner");
+  if (account.status !== "active")
+    throw new ConflictError("Sign in again before reading its limits", "account.usage_unavailable");
+  await requireLive(deps, machine, PLAN_USAGE_REFRESH_PROTOCOL);
+  const started = Date.now();
+  const reply = await deps.hub.call(machineId, { op: "account", action: "refresh_usage", accountId });
+  const result = reply.refresh;
+  if (result?.state === "failed" && result.reason === "rate_limited") {
+    throw new ConflictError("The provider asked us to wait before reading again", "account.usage_rate_limited");
+  }
+  const found = result?.state === "measured" ? parsePlanUsage(result.usage) : undefined;
+  // A probe may already be in flight, and the runner and server have separate clocks.
+  const skewMs = 60_000;
+  const now = Date.now();
+  const fresh = (time: string) => Date.parse(time) >= started - skewMs && Date.parse(time) <= now + skewMs;
+  if (
+    !found?.windows.some(planOwn) ||
+    found.source !== "probe" ||
+    !fresh(found.at) ||
+    found.windows.some((w) => w.at && !fresh(w.at))
+  ) {
+    throw new ConflictError("No fresh limits were available", "account.usage_unavailable");
+  }
+  const saved = await deps.db.transaction(async (tx) => {
+    const [current] = await tx
+      .select()
+      .from(machineAccounts)
+      .where(
+        and(
+          eq(machineAccounts.orgId, orgId),
+          eq(machineAccounts.machineId, machineId),
+          eq(machineAccounts.id, accountId),
+        ),
+      )
+      .for("update");
+    if (
+      !current ||
+      current.createdBy !== userId ||
+      current.status !== "active" ||
+      Date.parse(current.usage?.at ?? "") > Date.parse(found.at)
+    ) {
+      throw new ConflictError("The account changed while reading its limits", "account.usage_unavailable");
+    }
+    const usage = withCreditsSwitch(
+      accountReading(current.provider, current.usage, found),
+      kindOf(current),
+      current.creditsOn,
+    );
+    const [row] = await tx
+      .update(machineAccounts)
+      .set({ usage, updatedAt: new Date() })
+      .where(and(eq(machineAccounts.orgId, orgId), eq(machineAccounts.id, accountId)))
+      .returning();
+    const full = planState(usage, now, false).state === "limited";
+    if (!full) await wakeOnRoom(tx, orgId, machineId, kindOf(current), accountId, usage, Date.now(), current.usage);
+    return { row: row ?? current, full };
+  });
+  await publishAccountsChanged(deps.pubsub, orgId, machineId);
+  return { account: await accountViewOf(deps.db, orgId, saved.row, userId), full: saved.full };
 }
 
 /**

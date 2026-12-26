@@ -12393,6 +12393,14 @@
     "changeOf": "{{name}} için yapay zekayı değiştir, şu an {{ai}}"
   },
   "aiHub": {
+    "refresh": {
+      "action": "Limitleri yenile",
+      "reading": "Limitler yenileniyor",
+      "room": "Limitler yenilendi. Planda kullanılabilir kapasite var.",
+      "full": "Limitler yenilendi. Plan hâlâ limitinde.",
+      "error": "Güncel limitler okunamadı. Tekrar deneyin.",
+      "rateLimited": "Sağlayıcı yeniden okumadan önce beklemenizi istedi. Daha sonra tekrar deneyin."
+    },
     "accounts": "Hesaplar",
     "apiKey": "API anahtarı",
     "of": "{{name}} kişisinin",

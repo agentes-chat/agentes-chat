@@ -1177,6 +1177,9 @@ test.if(posix)("op account: machine-wide, a new sign-in is refused while paused,
   const scope = { signal: new AbortController().signal, output: () => {} };
   const req = (r: Record<string, unknown>) => ({ op: "account", ...r }) as unknown as MachineRequest;
   expect(await handleRequest(ctx, req({ action: "list" }), scope)).toEqual({ accounts: [] });
+  expect(await handleRequest(ctx, req({ action: "refresh_usage", accountId: LOGIN(404) }), scope)).toEqual({
+    refresh: { state: "failed", reason: "unavailable" },
+  });
   const begin = req({ action: "begin", kind: "codex", loginId: LOGIN(11) });
   expect(await errorCode(() => handleRequest(ctx, begin, scope))).toBe("paused");
   paused = false;
@@ -1355,8 +1358,11 @@ test.if(posix)(
     m.probeUsage([id]);
     await new Promise((r) => setTimeout(r, 100));
     expect(runs().map((r) => r.args)).toEqual(["setup-token"]);
+    expect(await m.refreshUsage(id)).toEqual({ state: "failed", reason: "unavailable" });
+    expect(runs().map((r) => r.args)).toEqual(["setup-token"]);
     // Stuck at its limit, the server asks for a check (`list.recheck`): one turn on the cheapest model, once.
     m.probeUsage([id], [id]);
+    expect(await m.refreshUsage(id)).toEqual({ state: "failed", reason: "unavailable" });
     await waitFor(() => runs().length > 1, 8000);
     expect(runs()[1]?.args).toContain("--model haiku");
     m.probeUsage([id], [id]);
@@ -1480,6 +1486,89 @@ test.if(posix)(
   },
   20_000,
 );
+
+test.if(posix)(
+  "explicit usage refresh shares a measured read, bypasses TTL and never returns cached success",
+  async () => {
+    process.env.FAKE_ACCOUNT_USAGE = "1";
+    process.env.FAKE_ACCOUNT_USAGE_DELAY = "100";
+    const { m, runs } = setup();
+    const id = LOGIN(401);
+    await signInClaude(m, id);
+    const [one, two] = await Promise.all([m.refreshUsage(id), m.refreshUsage(id)]);
+    expect(one).toEqual(two);
+    expect(one).toMatchObject({ state: "measured", usage: { source: "probe" } });
+    expect(runs().filter((r) => r.usage === "start")).toHaveLength(1);
+    await m.refreshUsage(id);
+    expect(runs().filter((r) => r.usage === "start")).toHaveLength(2);
+    m.probeUsage([id]);
+    await Bun.sleep(50);
+    expect(runs().filter((r) => r.usage === "start")).toHaveLength(2);
+    delete process.env.FAKE_ACCOUNT_USAGE;
+    expect(await m.refreshUsage(id)).toEqual({ state: "failed", reason: "unavailable" });
+    expect(await m.refreshUsage(LOGIN(402))).toEqual({ state: "failed", reason: "unavailable" });
+  },
+  20_000,
+);
+
+test("explicit key usage refresh preserves provider Retry-After and bypasses a transient failure", async () => {
+  let calls = 0;
+  let reply = () => new Response("{}", { status: 429, headers: { "retry-after": "0.05" } });
+  const { m, root, runs } = setup({
+    fetch: (async () => {
+      calls++;
+      return reply();
+    }) as unknown as typeof fetch,
+  });
+  const id = LOGIN(403);
+  const dir = path.join(root, "claude_code", id);
+  mkdirSync(dir, { recursive: true });
+  writeFileSync(path.join(dir, "provider.json"), JSON.stringify({ provider: "zai", key: "synthetic-key" }));
+  const limited = await m.refreshUsage(id);
+  expect(limited).toMatchObject({ state: "failed", reason: "rate_limited" });
+  expect(await m.refreshUsage(id)).toEqual(limited);
+  expect(calls).toBe(1);
+  await Bun.sleep(80);
+  reply = () => new Response("{}", { status: 503 });
+  expect(await m.refreshUsage(id)).toEqual({ state: "failed", reason: "unavailable" });
+  reply = () =>
+    Response.json({ success: true, data: { limits: [{ type: "TOKENS_LIMIT", unit: 3, number: 5, percentage: 20 }] } });
+  expect(await m.refreshUsage(id)).toMatchObject({ state: "measured", usage: { windows: [{ usedPercent: 20 }] } });
+  m.probeUsage([id]);
+  await Bun.sleep(30);
+  expect(calls).toBe(3);
+  expect(runs()).toEqual([]);
+});
+
+test("explicit reads share automatic probes in the existing two-at-a-time queue", async () => {
+  let active = 0;
+  let peak = 0;
+  let calls = 0;
+  const { m, root } = setup({
+    fetch: (async () => {
+      active++;
+      calls++;
+      peak = Math.max(peak, active);
+      await Bun.sleep(30);
+      active--;
+      return Response.json({
+        success: true,
+        data: { limits: [{ type: "TOKENS_LIMIT", unit: 3, number: 5, percentage: 10 }] },
+      });
+    }) as unknown as typeof fetch,
+  });
+  const ids = [410, 411, 412, 413].map(LOGIN);
+  for (const id of ids) {
+    const dir = path.join(root, "claude_code", id);
+    mkdirSync(dir, { recursive: true });
+    writeFileSync(path.join(dir, "provider.json"), JSON.stringify({ provider: "zai", key: "synthetic-key" }));
+  }
+  m.probeUsage(ids);
+  const found = await Promise.all(ids.map((id) => m.refreshUsage(id)));
+  expect(found.map((r) => r.state)).toEqual(["measured", "measured", "measured", "measured"]);
+  expect(calls).toBe(4);
+  expect(peak).toBe(2);
+});
 
 const codexAuth = (refresh: string, at: number, account = "acct-fake") =>
   JSON.stringify({
