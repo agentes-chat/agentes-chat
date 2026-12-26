@@ -96,7 +96,8 @@ of that by name: two names under one domain are one site to them unless the doma
    in, and is back on the connection when the answer ends.
 10. **Report** takes an app's address on the form public links have. The email names the workspace, the agent and the
     app, never its title. It stops nothing by itself: the operator ends an app (ADR 0343 §13), and from then on a report
-    of it is refused as one of an app that never was.
+    of it goes to nobody. The visitor is thanked all the same, as for an app that never was, so the form doesn't say
+    which apps there are or whether a report was acted on.
 
 ## Consequences
 

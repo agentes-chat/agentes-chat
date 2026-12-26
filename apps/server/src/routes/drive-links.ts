@@ -411,7 +411,8 @@ export function registerDriveShortLinks(app: OpenAPIHono, deps: AppDeps, webDir?
     const code = driveLinkCode(input.data.link);
     const file = code && !shown ? await reportedDriveLink(deps.db, code).catch(() => null) : null;
     const link = shown || file;
-    if (!link) return refused(404);
+    // An app nobody has, or that the operator ended, is thanked as any other: the form never says which ones there are.
+    if (!link) return refused(name ? 204 : 404);
     // Whoever reads reports already has this link's: one more visitor is thanked like the others.
     const ofLink = `drive-report-link:${link.id}`;
     if (!(await rateLimiter.consume(ofLink, REPORTS_PER_LINK)).allowed) return refused(204);

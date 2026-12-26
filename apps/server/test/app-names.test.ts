@@ -1211,14 +1211,17 @@ describe("on real sockets", () => {
     expect(sent).toHaveLength(3);
     for (const words of [`${PAGE}/${app.name}`, app.id, w.org.orgId, w.org.agentId])
       expect(sent[0]?.text).toContain(words);
-    expect((await report(`${PAGE}/${"a".repeat(26)}`)).status).toBe(404);
+    // The form never says whether an app is there: one that never was is thanked too, and nobody is told.
+    expect((await report(`${PAGE}/${"a".repeat(26)}`)).status).toBe(204);
     // Never what the app shows or where in it the visitor was.
     for (const words of [app.title, app.start, "/deep"]) expect(sent.map((m) => m.text).join()).not.toContain(words);
     // Ended by who shows it, it can still be reported. Ended by the operator, it is as one that never was.
     await endApp({ db: t.db }, app, "ended_by_agent");
     expect((await report(app.name)).status).toBe(204);
     expect((await operator({ link: app.name, ended: true, reason: "Terms 5: phishing" })).status).toBe(200);
-    expect((await report(app.name)).status).toBe(404);
+    expect((await report(app.name)).status).toBe(204);
+    await t.drain();
+    expect(t.email.sent.filter((m) => m.to.includes("abuse@example.com"))).toHaveLength(4);
   });
 
   test("the operator finds and ends an app by any of its addresses, and undoes it", async () => {
@@ -1229,7 +1232,7 @@ describe("on real sockets", () => {
     expect(await opens()).toBe(200);
     // Ids and nothing else: never its title or its command.
     const ids = { orgId: w.org.orgId, appId: app.id, agentId: w.org.agentId, createdAt: app.createdAt.toISOString() };
-    const standing = { ...ids, ended: false, endedAt: null, reason: null };
+    const standing = { ...ids, ended: false, endedAt: null, reason: null, othersOpen: 0 };
     for (const link of [app.name, `${PAGE}/${app.name}`, `${PAGE}/${app.name}#x`, `https://${hostOf(app)}/deep?x=1`]) {
       const found = await operator(undefined, link);
       expect(found.status).toBe(200);
@@ -1245,7 +1248,7 @@ describe("on real sockets", () => {
     expect(await opens()).toBe(200);
 
     w.asked.length = 0;
-    const ended = { ...ids, ended: true, endedAt: expect.any(String), reason: end.reason };
+    const ended = { ...standing, ended: true, endedAt: expect.any(String), reason: end.reason };
     expect(await (await operator(end)).json()).toEqual(ended);
     expect(await (await operator(undefined, app.name)).json()).toEqual(ended);
     expect(after(await door(w.owner, app))).toBe("no");

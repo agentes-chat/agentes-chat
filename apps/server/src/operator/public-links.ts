@@ -21,7 +21,7 @@ const errors = {
 
 const Link = word().openapi({
   description:
-    "The link's code, any of its addresses whole, or its file's id: the link that file has now, when the one reported was replaced. Or an agent's app: its name, the address of the page that holds it or the app's own. Of an app that ended by itself, the one its agent shows on that port since, if any.",
+    "The link's code, any of its addresses whole, or its file's id: the link that file has now, when the one reported was replaced. Or an agent's app: its name, the address of the page that holds it or the app's own. Of an app that ended by itself, the same program shown again since (the same command, folder and port), if any.",
 });
 
 const PublicLink = z
@@ -46,6 +46,10 @@ const ShownApp = z
     ended: z.boolean().openapi({ description: "By the operator. An app also ends by itself, which this doesn't say." }),
     endedAt: z.string().nullable(),
     reason: z.string().nullable(),
+    othersOpen: z.number().int().openapi({
+      description:
+        "How many other apps of that agent people can open now. One of them may be the same program, moved to another port or run by another command: a hold on the agent ends them all.",
+    }),
   })
   .openapi("OperatorShownApp");
 
@@ -85,7 +89,7 @@ export function registerOperatorPublicLinks(api: OpenAPIHono, { db, hub, pubsub 
       tags,
       summary: "End one public link or one agent's app, or undo that",
       description:
-        "Ended, all its addresses answer as a link that doesn't exist, from the next request on, and its file can't get another one, by a person or an agent. Whoever may share the file reads the reason as it is written, on agentes.chat Cloud followed by how to contest it, so name the Terms section it rests on. The change goes into the workspace's audit log with the reason. `ended: false` undoes it: the link works again if it hasn't expired. A copy of the file is another file. Setting what is already set tells nobody again. An agent's app: its address lets nobody in from then on, whoever has it open is cut off within 30 seconds, and its computer is told to stop the program. Its agent can show no app, that one or another, until this is undone, and reads the reason as it is written, to pass on; the ones they show already stay. Undone, the app opens again at the same address, unless it had ended by itself or nobody opened it for 7 days.",
+        "Ended, all its addresses answer as a link that doesn't exist, from the next request on, and its file can't get another one, by a person or an agent. Whoever may share the file reads the reason as it is written, on agentes.chat Cloud followed by how to contest it, so name the Terms section it rests on. The change goes into the workspace's audit log with the reason. `ended: false` undoes it: the link works again if it hasn't expired. A copy of the file is another file. Setting what is already set tells nobody again. An agent's app: its address lets nobody in from then on, whoever has it open is cut off within 30 seconds, and its computer is told to stop the program. Its agent can show no app, that one or another, until this is undone, and reads the reason as it is written, to pass on; the ones they show already stay (`othersOpen`), and it can't be duplicated. A new agent made by hand isn't stopped, nor one duplicated before: that takes a hold on the workspace. Undone, the app opens again at the same address, unless it had ended by itself or nobody opened it for 7 days.",
       request: {
         body: body(
           z
