@@ -10772,6 +10772,8 @@ html:not([data-pointer]) .agp-chipbtn:focus-visible {
   gap: 12px;
   padding: 11px 0;
   border-top: 1px solid var(--line);
+  /* Scrolled back to (its steps' "Mostrar menos"), it stops under the sticky tabs. */
+  scroll-margin-top: 48px;
 }
 .agp-run:first-child {
   border-top: 0;

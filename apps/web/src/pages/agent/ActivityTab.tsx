@@ -206,6 +206,7 @@ function RunSteps({ run, agentName, color }: { run: Run; agentName: string; colo
           working={read.data.run.status === "running"}
           agentName={agentName}
           color={color}
+          page={RUNS_PAGE}
         />
       ) : (
         <p className="small muted">{t("taskManager.panel.noSteps")}</p>

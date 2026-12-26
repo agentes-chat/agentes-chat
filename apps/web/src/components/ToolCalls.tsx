@@ -50,6 +50,7 @@ import { useShowsWork } from "@agenteschat/client/lib/work-context";
 import { isPersonal } from "@agenteschat/client/lib/workspace-mode";
 import {
   type AgentColor,
+  Button,
   Icon,
   type IconName,
   PixelSpinner,
@@ -399,14 +400,18 @@ export function TaskStepsBlock({
   working,
   agentName,
   color,
+  page = Number.POSITIVE_INFINITY,
 }: {
   steps: RunStep[];
   run: Pick<Run, "createdAt" | "finishedAt"> & Partial<Pick<Run, "status">>;
   working: boolean;
   agentName: string;
   color?: AgentColor;
+  /** Opens on its last lines, this many; the earlier ones come as many at a time. */
+  page?: number;
 }) {
   const { t, i18n } = useTranslation();
+  const [shown, setShown] = useState(page);
   const logo = useCallLogo();
   const work = workFromSteps(steps, run, { quietChecks: replySteps(steps, undefined).cli });
   const saved = toolItemsSaved(work);
@@ -417,7 +422,37 @@ export function TaskStepsBlock({
       : item,
   );
   const toolItems = useBlockItems(items);
-  const blockItems = [...leftOutNotes(t, work), ...toolItems];
+  const lines = toolItems.flatMap((item, at) => (item.kind === "line" ? [at] : []));
+  const hidden = Math.max(0, lines.length - shown);
+  const blockItems = [...leftOutNotes(t, work), ...toolItems.slice(hidden > 0 ? lines[hidden] : 0)];
+  if (hidden > 0)
+    blockItems.unshift({
+      kind: "note",
+      key: "earlier",
+      node: (
+        <Button variant="link" onClick={() => setShown(shown + page)}>
+          {t("coding.session.earlier", { count: Math.min(page, hidden) })}
+        </Button>
+      ),
+    });
+  if (shown > page)
+    blockItems.push({
+      kind: "note",
+      key: "less",
+      node: (
+        <Button
+          variant="link"
+          onClick={(e) => {
+            // The page gets shorter: back to the run's start, not to whatever comes to be under the pointer.
+            e.currentTarget.closest(".agp-run")?.scrollIntoView?.({ block: "start" });
+            e.currentTarget.closest("section")?.querySelector("button")?.focus({ preventScroll: true });
+            setShown(page);
+          }}
+        >
+          {t("folded.less")}
+        </Button>
+      ),
+    });
   const calls = toolCalls(items);
   if (calls === 0 && work.leftOut.length === 0 && !work.toolsCapped) return null;
   const now = toolNow(items);

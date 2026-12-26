@@ -1442,7 +1442,7 @@ describe("agent page: activity", () => {
     expect(fold.textContent).toContain("gone.ts not found");
   });
 
-  test("a run of 200 calls opens on every one of them, the last one's answer too", async () => {
+  test("a run of 200 calls opens on its last 20, the earlier ones 20 at a time, and folds back to them", async () => {
     const at = NOW.toISOString();
     const state = seedState();
     state.runs = [extra({ id: "run-l", what: "revisa a wiki", finishedAt: at })];
@@ -1462,9 +1462,20 @@ describe("agent page: activity", () => {
       fireEvent(fold, new Event("toggle"));
     });
     await settle(4);
-    const lines = within(fold).getAllByRole("button", { expanded: false });
-    expect(lines).toHaveLength(200);
-    await click(lines[199] as HTMLElement);
+    const lines = () => within(fold).getAllByRole("button", { expanded: false });
+    expect(lines()).toHaveLength(20);
+    await click(lines()[19] as HTMLElement);
+    expect(fold.textContent).toContain("answer 199.");
+    await click(lines()[0] as HTMLElement);
+    expect(fold.textContent).toContain("answer 180.");
+    expect(within(fold).queryByRole("button", { name: "Mostrar menos" })).toBeNull();
+    // Eight clicks bring 160 more, the ninth the first 20: nothing earlier is left to ask for.
+    for (let i = 0; i < 9; i++) await click(within(fold).getByRole("button", { name: "Mostrar os 20 anteriores" }));
+    expect(within(fold).queryByRole("button", { name: /anterior/ })).toBeNull();
+    await click(lines()[0] as HTMLElement);
+    expect(fold.textContent).toContain("answer 0.");
+    await click(within(fold).getByRole("button", { name: "Mostrar menos" }));
+    expect(fold.textContent).not.toContain("answer 0.");
     expect(fold.textContent).toContain("answer 199.");
   });
 
