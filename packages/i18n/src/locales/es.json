@@ -12869,6 +12869,14 @@
     "changeOf": "Cambiar la IA de {{name}}, ahora {{ai}}"
   },
   "aiHub": {
+    "refresh": {
+      "action": "Actualizar límites",
+      "reading": "Actualizando límites",
+      "room": "Límites actualizados. El plan tiene capacidad disponible.",
+      "full": "Límites actualizados. El plan sigue en su límite.",
+      "error": "No se pudieron leer límites nuevos. Inténtalo de nuevo.",
+      "rateLimited": "El proveedor pidió esperar antes de volver a consultar. Inténtalo más tarde."
+    },
     "accounts": "Cuentas",
     "apiKey": "Clave de API",
     "of": "de {{name}}",

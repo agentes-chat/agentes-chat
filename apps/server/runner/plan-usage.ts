@@ -342,15 +342,15 @@ const PLAN_KEY_WINDOWS: Partial<Record<PlanId, (body: unknown) => PlanWindow[]>>
 };
 
 /**
- * A coding plan's usage from its provider: the snapshot; `"backoff"` when it
- * answered 429 (ask again much later); null for anything else (no endpoint,
+ * A coding plan's usage from its provider: the snapshot; a 429's `retryAt` from Retry-After, or `"backoff"`
+ * without it (ask again much later); null for anything else (no endpoint,
  * refused, unreadable). Never throws, and no error carries the key.
  */
 export async function fetchPlanKeyUsage(
   provider: string,
   key: string,
   opts: { fetch?: typeof fetch; now?: number; timeoutMs?: number } = {},
-): Promise<PlanUsage | "backoff" | null> {
+): Promise<PlanUsage | "backoff" | { retryAt: number } | null> {
   const endpoint = planOf(provider)?.usage;
   const windows = endpoint ? PLAN_KEY_WINDOWS[provider as PlanId] : undefined;
   if (!endpoint || !windows || !key || /[\r\n]/.test(key)) return null;
@@ -360,7 +360,14 @@ export async function fetchPlanKeyUsage(
       redirect: "error",
       signal: AbortSignal.timeout(opts.timeoutMs ?? USAGE_PROBE_TIMEOUT_MS),
     });
-    if (res.status === 429) return "backoff";
+    if (res.status === 429) {
+      const value = res.headers.get("retry-after");
+      if (!value) return "backoff";
+      const now = opts.now ?? Date.now();
+      const seconds = Number(value);
+      const retryAt = Number.isFinite(seconds) ? now + Math.max(0, seconds) * 1000 : Date.parse(value);
+      return Number.isFinite(retryAt) ? { retryAt: Math.max(now, retryAt) } : "backoff";
+    }
     if (!res.ok) return null;
     return snapshot(windows(await res.json()), "probe", opts.now ?? Date.now());
   } catch {

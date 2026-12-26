@@ -16,6 +16,7 @@ import {
   useApi,
   useMe,
   usePlanUsage,
+  useRefreshPlanUsage,
   useRoles,
   useSetAccountPermissions,
   useSetKeyFallback,
@@ -594,6 +595,7 @@ function AccountDialog({ logins, onClose }: { logins: readonly AiHubAccount[]; o
   const dir = useDirectory(org.id);
   const roles = useRoles(org.id);
   const save = useSetAccountPermissions(org.id);
+  const refresh = useRefreshPlanUsage(org.id);
   const [page, setPage] = useState<Page>("main");
   const [picking, setPicking] = useState<{ which: Permission; mode: "roles" | "people" } | null>(null);
   const a = leadLogin(logins);
@@ -662,7 +664,8 @@ function AccountDialog({ logins, onClose }: { logins: readonly AiHubAccount[]; o
     [t(`aiHub.detail.${which}Hint`), claude && which !== "manage" ? t("aiHub.detail.claudeTerms") : ""]
       .filter(Boolean)
       .join(" ");
-  const usage = a.usage || used?.usage;
+  const measured = refresh.data?.account.id === a.id ? refresh.data : undefined;
+  const usage = newestUsage([{ usage: measured?.account.usage }, a]) || used?.usage;
   return (
     <Dialog
       open
@@ -710,10 +713,32 @@ function AccountDialog({ logins, onClose }: { logins: readonly AiHubAccount[]; o
                 />
                 {!signedOut &&
                   (usage ? (
-                    <AccountLimits used={used} usage={a.usage} provider={a.provider} />
+                    <AccountLimits used={used} usage={usage} provider={a.provider} />
                   ) : (
                     <p className="plan-empty">{notSharedText(t, a) ?? t("aiHub.detail.noLimits")}</p>
                   ))}
+                {a.mine && !signedOut && (
+                  <>
+                    <Button
+                      size="sm"
+                      loading={refresh.isPending}
+                      disabled={refresh.isPending}
+                      onClick={() => {
+                        if (!refresh.isPending) refresh.mutate({ machineId: a.machineId, accountId: a.id });
+                      }}
+                    >
+                      {t(refresh.isPending ? "aiHub.refresh.reading" : "aiHub.refresh.action")}
+                    </Button>
+                    {(refresh.error ||
+                      (!refresh.isPending && measured && usage?.at === measured.account.usage?.at)) && (
+                      <p className="plan-empty" role="status">
+                        {refresh.error
+                          ? errorText(t, refresh.error)
+                          : t(measured?.full ? "aiHub.refresh.full" : "aiHub.refresh.room")}
+                      </p>
+                    )}
+                  </>
+                )}
                 {/* The rows under the limits, from edge to edge of the dialog, the last on its bottom edge. */}
                 <SettingRows dialog>
                   <SettingRow
@@ -861,12 +886,12 @@ function AccountLimits({
   const { org } = useOrg();
   const dir = useDirectory(org.id);
   const text = planMeterText(t, i18n.language);
-  const shown = used?.usage ?? usage;
+  const shown = newestUsage([{ usage: used?.usage }, { usage }]);
   const line = shown ? planLine(shown, text) : null;
   const listed = Boolean(used && accountShares(used).shown.length > 0);
   return (
     <div className="aa-limits">
-      {used?.usage && listed ? (
+      {used?.usage && shown === used.usage && listed ? (
         <PlanMeter usage={splitUsage(used.usage, (id) => agentGradient(colorOf(dir.agentById.get(id))))} text={text} />
       ) : (
         shown && <PlanMeter usage={shown} text={text} />

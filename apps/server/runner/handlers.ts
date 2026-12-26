@@ -1704,6 +1704,8 @@ async function handleAccount(
         );
       }
       return { accounts: await accounts.list() };
+    case "refresh_usage":
+      return { refresh: await accounts.refreshUsage(requireString(req.accountId, "accountId")) };
     case "remove":
       await accounts.remove(req.kind, requireString(req.accountId, "accountId"));
       return {};

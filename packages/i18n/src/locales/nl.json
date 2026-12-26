@@ -12498,6 +12498,14 @@
     "changeOf": "AI van {{name}} wijzigen, nu {{ai}}"
   },
   "aiHub": {
+    "refresh": {
+      "action": "Limieten vernieuwen",
+      "reading": "Limieten worden vernieuwd",
+      "room": "Limieten vernieuwd. Het abonnement heeft ruimte.",
+      "full": "Limieten vernieuwd. Het abonnement zit nog aan de limiet.",
+      "error": "Nieuwe limieten konden niet worden gelezen. Probeer het opnieuw.",
+      "rateLimited": "De aanbieder vraagt te wachten voor een nieuwe controle. Probeer het later opnieuw."
+    },
     "accounts": "Accounts",
     "apiKey": "API-sleutel",
     "of": "van {{name}}",

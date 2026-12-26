@@ -13678,6 +13678,14 @@ export const en = {
   },
   /** "Contas" (IA e uso's first tab), an account's permissions, the order of use, and the one "Quem pensa" picker. */
   aiHub: {
+    refresh: {
+      action: "Refresh limits",
+      reading: "Refreshing limits",
+      room: "Limits refreshed. The plan has room.",
+      full: "Limits refreshed. The plan is still at its limit.",
+      error: "Could not read fresh limits. Try again.",
+      rateLimited: "The provider asked us to wait before reading again. Try again later.",
+    },
     accounts: "Accounts",
     apiKey: "API key",
     of: "{{name}}'s",

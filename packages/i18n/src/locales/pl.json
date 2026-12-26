@@ -13390,6 +13390,14 @@
     "changeOf": "Zmień AI agenta {{name}}, teraz {{ai}}"
   },
   "aiHub": {
+    "refresh": {
+      "action": "Odśwież limity",
+      "reading": "Odświeżanie limitów",
+      "room": "Limity odświeżone. Plan ma wolne zasoby.",
+      "full": "Limity odświeżone. Plan nadal osiąga limit.",
+      "error": "Nie udało się odczytać aktualnych limitów. Spróbuj ponownie.",
+      "rateLimited": "Dostawca prosi o odczekanie przed kolejnym odczytem. Spróbuj później."
+    },
     "accounts": "Konta",
     "apiKey": "Klucz API",
     "of": "należy do: {{name}}",

@@ -30281,6 +30281,24 @@
   "aiFlow.changeOf": {
     "value": "Change {{name}}'s AI, now {{ai}}"
   },
+  "aiHub.refresh.action": {
+    "value": "Refresh limits"
+  },
+  "aiHub.refresh.reading": {
+    "value": "Refreshing limits"
+  },
+  "aiHub.refresh.room": {
+    "value": "Limits refreshed. The plan has room."
+  },
+  "aiHub.refresh.full": {
+    "value": "Limits refreshed. The plan is still at its limit."
+  },
+  "aiHub.refresh.error": {
+    "value": "Could not read fresh limits. Try again."
+  },
+  "aiHub.refresh.rateLimited": {
+    "value": "The provider asked us to wait before reading again. Try again later."
+  },
   "aiHub.accounts": {
     "value": "Accounts"
   },

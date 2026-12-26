@@ -12917,6 +12917,14 @@
     "changeOf": "Changer l'IA de {{name}}, actuellement {{ai}}"
   },
   "aiHub": {
+    "refresh": {
+      "action": "Actualiser les limites",
+      "reading": "Actualisation des limites",
+      "room": "Limites actualisées. Le forfait a de la capacité disponible.",
+      "full": "Limites actualisées. Le forfait est toujours à sa limite.",
+      "error": "Impossible de lire de nouvelles limites. Réessayez.",
+      "rateLimited": "Le fournisseur demande de patienter avant une nouvelle lecture. Réessayez plus tard."
+    },
     "accounts": "Comptes",
     "apiKey": "Clé d'API",
     "of": "de {{name}}",

@@ -40,6 +40,7 @@ const OWN_SUMMARY = "a summary the app shows one person alone: asked in the chat
 const OWN_WORDS = "the person's own words in the chat: Lodi speaks as itself, never as the person";
 
 const LODI_APP_ONLY: Record<string, string> = {
+  "POST /machines/:machineId/accounts/:accountId/refresh-usage": "only the owner asks to bypass the plan usage cache",
   // A large file in parts (ADR 0328): bytes on their way from a device, never an agent's.
   "POST /uploads": "bytes from a device, in parts",
   "POST /uploads/:uploadId/links": "bytes from a device, in parts",

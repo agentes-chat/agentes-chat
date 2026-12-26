@@ -7,10 +7,18 @@ import {
   useMembers,
   useMoveAccountInOrder,
   usePlanUsage,
+  useRefreshPlanUsage,
   useRoles,
   useSetAccountPermissions,
 } from "@agenteschat/client";
-import { accountMark, orderAcrossMakers, orderDrop, orderStep, signInNote } from "@agenteschat/client/lib/ai-accounts";
+import {
+  accountMark,
+  newestUsage,
+  orderAcrossMakers,
+  orderDrop,
+  orderStep,
+  signInNote,
+} from "@agenteschat/client/lib/ai-accounts";
 import { accountFacts } from "@agenteschat/client/lib/ai-choice";
 import { accountAgentIds } from "@agenteschat/client/lib/ai-hub";
 import { errorText } from "@agenteschat/client/lib/errors";
@@ -132,6 +140,7 @@ export function AiAccountScreen({ accountId }: { accountId: string }) {
   const roles = useRoles(orgId);
   const set = useSetAccountPermissions(orgId);
   const planUsage = usePlanUsage(orgId);
+  const refresh = useRefreshPlanUsage(orgId);
   useAiAccountsOnScreen();
   const a = hub?.accounts.find((x) => x.id === accountId || x.sameAs === accountId);
   const logins = hub && a ? loginsOf(hub, a) : [];
@@ -146,6 +155,8 @@ export function AiAccountScreen({ accountId }: { accountId: string }) {
         {ai.isPending ? <SkeletonList rows={3} /> : <LoadFailed onRetry={() => void ai.refetch()} />}
       </SettingsPage>
     );
+  const measured = refresh.data?.account.id === a.id ? refresh.data : undefined;
+  const usage = newestUsage([{ usage: measured?.account.usage }, a]);
   const plan = planOf(a.provider);
   const signedOut = a.status !== "active";
   const agentIds = accountAgentIds(logins);
@@ -272,8 +283,8 @@ export function AiAccountScreen({ accountId }: { accountId: string }) {
           <GroupedHeader>{t("mobile.aiHub.limits")}</GroupedHeader>
           <GroupedList>
             <View style={styles.meter}>
-              {a.usage ? (
-                <PlanMeter usage={a.usage} />
+              {usage ? (
+                <PlanMeter usage={usage} />
               ) : (
                 <Text variant="footnote" tone="muted">
                   {notSharedText(t, a) ??
@@ -281,6 +292,26 @@ export function AiAccountScreen({ accountId }: { accountId: string }) {
                 </Text>
               )}
             </View>
+            {a.mine ? (
+              <View style={styles.meter}>
+                <Button
+                  variant="secondary"
+                  label={t(refresh.isPending ? "aiHub.refresh.reading" : "aiHub.refresh.action")}
+                  loading={refresh.isPending}
+                  disabled={refresh.isPending}
+                  onPress={() => {
+                    if (!refresh.isPending) refresh.mutate({ machineId: a.machineId, accountId: a.id });
+                  }}
+                />
+                {refresh.error || (!refresh.isPending && measured && usage?.at === measured.account.usage?.at) ? (
+                  <Text variant="footnote" tone={refresh.error ? "danger" : "muted"}>
+                    {refresh.error
+                      ? errorText(t, refresh.error)
+                      : t(measured?.full ? "aiHub.refresh.full" : "aiHub.refresh.room")}
+                  </Text>
+                ) : null}
+              </View>
+            ) : null}
             {used ? (
               <GroupedRow label={t("mobile.aiHub.usage")} chevron onPress={() => openUsageAccount(used.key)} />
             ) : null}

@@ -40,6 +40,7 @@ import {
   OWN_USAGE_ID,
   type OwnPlanUsage,
   type PlanUsage,
+  type PlanUsageRefresh,
   type ProviderFailureCause,
   parseAccountSignOut,
   providerOrgIdOf,
@@ -1745,6 +1746,11 @@ export class AccountManager {
   private readonly tokenChecked = new Map<string, number>();
   private readonly backoff = new Map<string, number>();
   private readonly probeQueue: string[] = [];
+  private readonly probeResults = new Map<
+    string,
+    { promise: Promise<PlanUsageRefresh>; resolve: (result: PlanUsageRefresh) => void }
+  >();
+  private readonly paidProbes = new Set<string>();
   private readonly probing = new Set<string>();
   private usageSent = 0;
   private usageTimer: ReturnType<typeof setTimeout> | null = null;
@@ -3722,6 +3728,22 @@ export class AccountManager {
     this.changed();
   }
 
+  /** A person asks for one measured reading, sharing the queue's pending read without a paid token check. */
+  refreshUsage(id: string): Promise<PlanUsageRefresh> {
+    if (this.closed || !isAccountId(id)) return Promise.resolve({ state: "failed", reason: "unavailable" });
+    if (this.paidProbes.has(id) || this.tokenChecks.has(id))
+      return Promise.resolve({ state: "failed", reason: "unavailable" });
+    const pending = this.probeResults.get(id);
+    if (pending) return pending.promise;
+    const retryAt = this.backoff.get(id) ?? 0;
+    if (retryAt > Date.now()) return Promise.resolve({ state: "failed", reason: "rate_limited" });
+    const done = Promise.withResolvers<PlanUsageRefresh>();
+    this.probeResults.set(id, done);
+    if (!this.probeQueue.includes(id) && !this.probing.has(id)) this.probeQueue.push(id);
+    this.nextProbes();
+    return done.promise;
+  }
+
   /**
    * `list.fresh`: these accounts' (ids or `OWN_USAGE_ID`s) usage is looked up now, in the background, at most
    * `USAGE_PROBES_AT_ONCE` at a time; one known for less than `USAGE_TTL_MS`, or whose provider asked us to
@@ -3752,24 +3774,37 @@ export class AccountManager {
     while (!this.closed && this.probing.size < USAGE_PROBES_AT_ONCE && this.probeQueue.length > 0) {
       const id = this.probeQueue.shift() as string;
       this.probing.add(id);
+      if (this.tokenChecks.has(id)) this.paidProbes.add(id);
       this.probed.set(id, Date.now());
+      let result: PlanUsageRefresh = { state: "failed", reason: "unavailable" };
       void this.serial(id, () => this.probeOne(id), this.cliOps)
-        .catch(() => null)
         .then((found) => {
-          if (found === "backoff") this.backoff.set(id, Date.now() + USAGE_BACKOFF_MS);
-          else if (found && !this.closed) {
+          if (found === "backoff" || (found && "retryAt" in found)) {
+            const retryAt = found === "backoff" ? Date.now() + USAGE_BACKOFF_MS : found.retryAt;
+            this.backoff.set(id, retryAt);
+            result = { state: "failed", reason: "rate_limited" };
+          } else if (found && !this.closed) {
+            this.backoff.delete(id);
+            this.probed.set(id, Date.now());
             this.usage.set(id, found);
-            this.usageChanged();
+            // The explicit reply owns persistence. An accounts.changed event can also resume paid work on a full plan.
+            if (!this.probeResults.has(id)) this.usageChanged();
+            result = { state: "measured", usage: found };
           }
         })
+        .catch(() => {})
         .finally(() => {
+          const pending = this.probeResults.get(id);
+          this.probeResults.delete(id);
+          this.paidProbes.delete(id);
           this.probing.delete(id);
+          pending?.resolve(result);
           this.nextProbes();
         });
     }
   }
 
-  private async probeOne(id: string): Promise<PlanUsage | "backoff" | null> {
+  private async probeOne(id: string): Promise<PlanUsage | "backoff" | { retryAt: number } | null> {
     const timeoutMs = this.opts.usageTimeoutMs;
     const own = ACCOUNT_KINDS.find((k) => OWN_USAGE_ID[k] === id);
     // The computer's own sign-in runs from the runner's home, never a project of the person's.
@@ -3893,6 +3928,8 @@ export class AccountManager {
     if (this.retryTimer) clearTimeout(this.retryTimer);
     this.retryTimer = null;
     this.probeQueue.length = 0;
+    for (const pending of this.probeResults.values()) pending.resolve({ state: "failed", reason: "unavailable" });
+    this.probeResults.clear();
     const waiting = [...this.logins.values()].filter((l) => l.state === "waiting");
     for (const l of waiting) this.settle(l, "failed", "agentes.chat stopped on the computer");
     await Promise.all(waiting.map((l) => this.drop(l)));

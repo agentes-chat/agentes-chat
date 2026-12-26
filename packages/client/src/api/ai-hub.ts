@@ -76,6 +76,20 @@ export function useSetAccountPermissions(orgId: string) {
   });
 }
 
+/** Read this account's limits now, then update the account and usage views. */
+export function useRefreshPlanUsage(orgId: string) {
+  const api = useApi();
+  const qc = useQueryClient();
+  return useMutation({
+    meta: { silent: true },
+    mutationFn: ({ machineId, accountId }: { machineId: string; accountId: string }) =>
+      api.machines.refreshPlanUsage(orgId, machineId, accountId),
+    onSuccess: () => {
+      for (const key of aiLists(orgId)) void qc.invalidateQueries({ queryKey: key });
+    },
+  });
+}
+
 /**
  * "Usar créditos do ChatGPT" on a ChatGPT plan (`accountId`) or a computer's own sign-in (`machineId`): its owner's
  * switch, off by default. The meters' "Usando os créditos" rides on the usage views, so those refetch too.

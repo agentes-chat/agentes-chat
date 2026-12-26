@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import type { AiAccounts, ApiClient, Credential } from "@agenteschat/client";
+import { type AiAccounts, type ApiClient, ApiError, type Credential, type MachineAccount } from "@agenteschat/client";
 import { fakeMachinesOf } from "../../../web/test/fake-api";
 import {
   asked,
@@ -46,6 +46,52 @@ const login = (over: Partial<Account> = {}): Account => ({
   computer: "Office",
   ...over,
 });
+test("only the owner refreshes limits and sees pending, fresh room, full and a read error", async () => {
+  let complete: (value: { account: MachineAccount; full: boolean }) => void = () => {};
+  const calls: string[] = [];
+  let fail = false;
+  const a = login({ status: "active" });
+  await show(<AiAccountScreen accountId="a1" />, {
+    server: (api) => {
+      withLogins([a])(api);
+      api.machines.refreshPlanUsage = async (_org, _machine, accountId) => {
+        calls.push(accountId);
+        if (fail) throw new ApiError(409, "account.usage_unavailable", "No reading");
+        return new Promise((resolve) => {
+          complete = resolve;
+        });
+      };
+    },
+  });
+  await press("Refresh limits");
+  expect(calls).toEqual(["a1"]);
+  expect(controls()).toContain("Refreshing limits (off)");
+  complete({
+    account: {
+      ...a,
+      usage: { source: "probe", at: new Date().toISOString(), windows: [{ kind: "five_hour", usedPercent: 25 }] },
+    },
+    full: false,
+  });
+  await until(() => expect(words()).toContain("Limits refreshed. The plan has room."));
+  await press("Refresh limits");
+  complete({
+    account: {
+      ...a,
+      usage: { source: "probe", at: new Date().toISOString(), windows: [{ kind: "five_hour", usedPercent: 100 }] },
+    },
+    full: true,
+  });
+  await until(() => expect(words()).toContain("Limits refreshed. The plan is still at its limit."));
+  fail = true;
+  await press("Refresh limits");
+  expect(words()).toContain("Could not read fresh limits. Try again.");
+  await show(<AiAccountScreen accountId="a1" />, {
+    server: withLogins([login({ status: "active", mine: false, ownerId: "other" })]),
+  });
+  expect(controls()).not.toContain("Refresh limits");
+});
+
 const computer = (machineId: string, name: string): AiAccounts["computers"][number] => ({
   machineId,
   name,

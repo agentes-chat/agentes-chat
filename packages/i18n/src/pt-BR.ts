@@ -13242,6 +13242,14 @@ export const ptBR = {
   },
   /** "Contas" (IA e uso's first tab), an account's permissions, the order of use, and the one "Quem pensa" picker. */
   aiHub: {
+    refresh: {
+      action: "Atualizar limites",
+      reading: "Atualizando limites",
+      room: "Limites atualizados. Há espaço no plano.",
+      full: "Limites atualizados. O plano continua no limite.",
+      error: "Não foi possível ler limites novos. Tente novamente.",
+      rateLimited: "O provedor pediu para aguardar antes de ler novamente. Tente mais tarde.",
+    },
     accounts: "Contas",
     apiKey: "Chave de API",
     of: "de {{name}}",

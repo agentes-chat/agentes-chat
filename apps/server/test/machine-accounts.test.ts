@@ -4,6 +4,7 @@ import {
   generateSecretKeyPair,
   MACHINE_PROTOCOL_VERSION,
   openSecret,
+  type PlanUsage,
   type RunnerAccountInfo,
   type ServerFrame,
   sealSecret,
@@ -46,6 +47,7 @@ function fakeRunner() {
   const requests: Extract<ServerFrame, { type: "request" }>[] = [];
   /** What the CLI says once a sign-in is done. */
   const signedIn = { email: "ana@example.com", plan: "max" };
+  const refresh = { result: {} as Record<string, unknown> };
   const reply = (frame: unknown) => hub.message(conn, JSON.stringify(frame));
   const conn = hub.open({
     send(text: string) {
@@ -55,6 +57,7 @@ function fakeRunner() {
       setTimeout(async () => {
         const ok = (data: unknown) => void reply({ type: "result", id: frame.id, ok: true, data });
         if (frame.op !== "account") return ok({});
+        if (frame.action === "refresh_usage") return ok({ refresh: refresh.result });
         if (frame.action === "begin") {
           const pair = await generateSecretKeyPair();
           keys.set(frame.loginId, pair.privateKey);
@@ -78,9 +81,11 @@ function fakeRunner() {
     codes,
     requests,
     signedIn,
+    refresh,
     accountRequests: (action: string) => requests.filter((r) => r.op === "account" && r.action === action),
-    hello: (token: string, accounts: RunnerAccountInfo[] = []) =>
-      hub.message(conn, JSON.stringify({ type: "hello", token, ...RUNNER, exec: true, accounts })),
+    disconnect: () => hub.close(conn),
+    hello: (token: string, accounts: RunnerAccountInfo[] = [], protocol = MACHINE_PROTOCOL_VERSION) =>
+      hub.message(conn, JSON.stringify({ type: "hello", token, ...RUNNER, protocol, exec: true, accounts })),
     changed: (accounts: RunnerAccountInfo[]) => reply({ type: "accounts.changed", accounts }),
   };
 }
@@ -111,6 +116,186 @@ async function userId(email: string) {
   if (!row) throw new Error(`no user ${email}`);
   return row.id;
 }
+
+test("explicit usage refresh is owner-only and returns only the new measured outcome", async () => {
+  const { api, asAdmin, orgId } = await workspace();
+  const mac = await pairComputer(t, api, { ...RUNNER, exec: true }, { name: "mac" });
+  const runner = fakeRunner();
+  const usage = (usedPercent: number, at = new Date().toISOString()): PlanUsage => ({
+    windows: [{ kind: "five_hour", usedPercent, resetsAt: new Date(Date.now() + 3600_000).toISOString() }],
+    source: "probe",
+    at,
+  });
+  await runner.hello(mac.token, [{ id: OLD_ACCOUNT, kind: "codex", loggedIn: true, usage: usage(100) }]);
+  const url = `/machines/${mac.machineId}/accounts/${OLD_ACCOUNT}/refresh-usage`;
+  expect((await asAdmin(url, { json: {} })).status).toBe(403);
+  expect(runner.accountRequests("refresh_usage")).toHaveLength(0);
+  const outsider = browser(t);
+  await signUp(outsider, "outsider@example.com");
+  expect((await outsider(`/api/app/organizations/${orgId}${url}`, { json: {} })).status).toBe(403);
+  const signedOut = browser(t);
+  expect((await signedOut(`/api/app/organizations/${orgId}${url}`, { json: {} })).status).toBe(401);
+  expect(runner.accountRequests("refresh_usage")).toHaveLength(0);
+  runner.refresh.result = { state: "measured", usage: usage(20) };
+  const room = await api(url, { json: {} });
+  expect(room.status).toBe(200);
+  expect(await room.json()).toMatchObject({
+    full: false,
+    account: { id: OLD_ACCOUNT, usage: { windows: [{ usedPercent: 20 }] } },
+  });
+  runner.refresh.result = { state: "measured", usage: usage(100) };
+  const full = await api(url, { json: {} });
+  expect(full.status).toBe(200);
+  expect(await full.json()).toMatchObject({ full: true });
+  for (const result of [
+    {},
+    { state: "failed", reason: "unavailable" },
+    { state: "measured", usage: { ...usage(0), windows: [] } },
+    { state: "measured", usage: { ...usage(0), source: "turn" } },
+    { state: "measured", usage: usage(0, new Date(Date.now() - 5 * 60_000).toISOString()) },
+  ]) {
+    runner.refresh.result = result;
+    const failed = await api(url, { json: {} });
+    expect(failed.status).toBe(409);
+    expect(await code(failed)).toBe("account.usage_unavailable");
+  }
+  // The account still has the last measured full plan, never the stale or failed reading.
+  expect((await accountRow(OLD_ACCOUNT))?.usage?.windows[0]?.usedPercent).toBe(100);
+  runner.refresh.result = { state: "failed", reason: "rate_limited", retryAt: Date.now() + 60_000 };
+  expect(await code(await api(url, { json: {} }))).toBe("account.usage_rate_limited");
+  const foreign = await api(`/machines/${mac.machineId}/accounts/0193dddd-0000-4000-8000-000000000009/refresh-usage`, {
+    json: {},
+  });
+  expect(foreign.status).toBe(404);
+  const otherMac = await pairComputer(t, api, { ...RUNNER, exec: true }, { name: "other" });
+  const other = await api(url.replace(mac.machineId, otherMac.machineId), { json: {} });
+  expect(other.status).toBe(404);
+});
+
+test("the owner's refresh wakes a computer in standby before asking for limits", async () => {
+  const { api } = await workspace();
+  const mac = await pairComputer(t, api, { ...RUNNER, exec: true }, { name: "mac" });
+  const runner = fakeRunner();
+  await runner.hello(mac.token, [{ id: OLD_ACCOUNT, kind: "codex", loggedIn: true }]);
+  const hub = t.engine.machineHub;
+  const status = hub.status.bind(hub);
+  let sleeping = true;
+  hub.status = async (id) => {
+    const live = await status(id);
+    return sleeping && live ? { ...live, online: false, standby: true } : live;
+  };
+  hub.wake = async () => {
+    sleeping = false;
+  };
+  runner.refresh.result = {
+    state: "measured",
+    usage: { source: "probe", at: new Date().toISOString(), windows: [{ kind: "five_hour", usedPercent: 12 }] },
+  };
+  const response = await api(`/machines/${mac.machineId}/accounts/${OLD_ACCOUNT}/refresh-usage`, { json: {} });
+  expect(response.status).toBe(200);
+  expect(sleeping).toBe(false);
+  expect(runner.accountRequests("refresh_usage")).toHaveLength(1);
+});
+
+test("refresh rejects signed-out, offline and old runners, and caps repeated owner requests", async () => {
+  const { api } = await workspace();
+  const mac = await pairComputer(t, api, { ...RUNNER, exec: true }, { name: "mac" });
+  let runner = fakeRunner();
+  await runner.hello(mac.token, [{ id: OLD_ACCOUNT, kind: "codex", loggedIn: true }], MACHINE_PROTOCOL_VERSION - 1);
+  const url = `/machines/${mac.machineId}/accounts/${OLD_ACCOUNT}/refresh-usage`;
+  expect(await code(await api(url, { json: {} }))).toBe("account.runner_old");
+  expect(runner.accountRequests("refresh_usage")).toHaveLength(0);
+  runner.disconnect();
+  runner = fakeRunner();
+  await runner.hello(mac.token, [{ id: OLD_ACCOUNT, kind: "codex", loggedIn: false }]);
+  expect(await code(await api(url, { json: {} }))).toBe("account.usage_unavailable");
+  runner.disconnect();
+  runner = fakeRunner();
+  await runner.hello(mac.token, [{ id: OLD_ACCOUNT, kind: "codex", loggedIn: true }]);
+  runner.disconnect();
+  await t.db
+    .update(schema.machines)
+    .set({ lastSeenAt: new Date(0) })
+    .where(eq(schema.machines.id, mac.machineId));
+  expect(await code(await api(url, { json: {} }))).toBe("machine.offline");
+  expect(runner.accountRequests("refresh_usage")).toHaveLength(0);
+  runner = fakeRunner();
+  await runner.hello(mac.token, [{ id: OLD_ACCOUNT, kind: "codex", loggedIn: true }]);
+  for (let i = 0; i < 7; i++) await api(url, { json: {} });
+  expect((await api(url, { json: {} })).status).toBe(429);
+  expect(runner.accountRequests("refresh_usage")).toHaveLength(7);
+});
+
+test("only a measured plan with room wakes matching account waits, with no paid fallback", async () => {
+  const { api, orgId, channelId, agentId } = await workspace();
+  const mac = await pairComputer(t, api, { ...RUNNER, exec: true }, { name: "mac" });
+  const runner = fakeRunner();
+  await runner.hello(mac.token, [{ id: OLD_ACCOUNT, kind: "codex", loggedIn: true }]);
+  const url = `/machines/${mac.machineId}/accounts/${OLD_ACCOUNT}/refresh-usage`;
+  const now = Date.now();
+  const park = async (accountId: string, code = "plan_limit", machineId = mac.machineId) => {
+    const id = crypto.randomUUID();
+    await t.db.insert(schema.agentRuns).values({
+      id,
+      orgId,
+      agentId,
+      channelId,
+      threadRootId: crypto.randomUUID(),
+      triggerMessageId: crypto.randomUUID(),
+      trigger: "mention",
+      hop: 0,
+      status: "waiting_input",
+      transcript: {
+        waitingForBrain: {
+          code,
+          waitId: id,
+          waitKey: `plan:${machineId}:codex:${accountId}`,
+          since: now - 10_000,
+          until: new Date(now + 3600_000).toISOString(),
+        },
+        usageWait: { parkedAt: now - 10_000 },
+      },
+    });
+    return id;
+  };
+  const modelCalls = t.provider.calls.length;
+  const match = await park(OLD_ACCOUNT);
+  await park("another-account");
+  await park(OLD_ACCOUNT, "sign_in");
+  await park(OLD_ACCOUNT, "plan_limit", crypto.randomUUID());
+  const wakes = async () =>
+    (await t.db.select().from(schema.outbox)).filter(
+      (j) => j.kind === "agent_run.execute" && j.dedupeKey?.includes("room_back"),
+    );
+  const usage = (usedPercent: number) => ({
+    source: "probe",
+    at: new Date().toISOString(),
+    credits: { left: true },
+    windows: [{ kind: "five_hour", usedPercent, resetsAt: new Date(now + 3600_000).toISOString() }],
+  });
+  await t.db.update(schema.machineAccounts).set({ creditsOn: true }).where(eq(schema.machineAccounts.id, OLD_ACCOUNT));
+  runner.refresh.result = {
+    state: "measured",
+    usage: { ...usage(20), at: new Date(now - 5 * 60_000).toISOString() },
+  };
+  expect((await api(url, { json: {} })).status).toBe(409);
+  expect(await wakes()).toHaveLength(0);
+  runner.refresh.result = { state: "measured", usage: usage(100) };
+  expect((await api(url, { json: {} })).status).toBe(200);
+  expect(await wakes()).toHaveLength(0);
+  runner.refresh.result = { state: "measured", usage: { ...usage(20), limited: true } };
+  const refused = await api(url, { json: {} });
+  expect(refused.status).toBe(200);
+  expect(await refused.json()).toMatchObject({ full: true });
+  expect(await wakes()).toHaveLength(0);
+  runner.refresh.result = { state: "failed", reason: "unavailable" };
+  expect((await api(url, { json: {} })).status).toBe(409);
+  expect(await wakes()).toHaveLength(0);
+  runner.refresh.result = { state: "measured", usage: usage(20) };
+  expect((await api(url, { json: {} })).status).toBe(200);
+  expect((await wakes()).map((j) => j.payload.runId)).toEqual([match]);
+  expect(t.provider.calls).toHaveLength(modelCalls);
+});
 
 const accountRow = async (id: string) =>
   (await t.db.select().from(schema.machineAccounts).where(eq(schema.machineAccounts.id, id)))[0] ?? null;

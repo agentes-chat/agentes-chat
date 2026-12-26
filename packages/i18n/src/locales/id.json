@@ -11995,6 +11995,14 @@
     "changeOf": "Ganti AI {{name}}, sekarang {{ai}}"
   },
   "aiHub": {
+    "refresh": {
+      "action": "Perbarui batas",
+      "reading": "Memperbarui batas",
+      "room": "Batas diperbarui. Paket masih memiliki kapasitas.",
+      "full": "Batas diperbarui. Paket masih mencapai batas.",
+      "error": "Tidak dapat membaca batas terbaru. Coba lagi.",
+      "rateLimited": "Penyedia meminta untuk menunggu sebelum membaca lagi. Coba lagi nanti."
+    },
     "accounts": "Akun",
     "apiKey": "Kunci API",
     "of": "milik {{name}}",

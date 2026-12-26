@@ -19,6 +19,24 @@ function fakeFetch(responses: Record<string, { status: number; body?: unknown }>
   return { fetch, calls };
 }
 
+test("plan usage refresh posts only to the selected account and returns its measured result", async () => {
+  const url = "/api/app/organizations/o1/machines/m1/accounts/a1/refresh-usage";
+  const result = {
+    account: {
+      id: "a1",
+      usage: { source: "probe", windows: [{ kind: "five_hour", usedPercent: 20 }], at: "2030-01-01T12:00:00Z" },
+    },
+    full: false,
+  };
+  const { fetch, calls } = fakeFetch({ [`POST ${url}`]: { status: 200, body: result } });
+  const api = createHttpApi({ fetch });
+  expect(await api.machines.refreshPlanUsage("o1", "m1", "a1")).toMatchObject({
+    full: false,
+    account: { id: "a1", usage: { windows: [{ usedPercent: 20 }] } },
+  });
+  expect(calls.map((call) => [call.url, call.init.method, call.init.body])).toEqual([[url, "POST", "{}"]]);
+});
+
 describe("requester", () => {
   test("GET has no body nor content-type; writes are JSON (CSRF rule)", async () => {
     const { fetch, calls } = fakeFetch({

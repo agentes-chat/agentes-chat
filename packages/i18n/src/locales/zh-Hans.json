@@ -11985,6 +11985,14 @@
     "changeOf": "更换 {{name}} 的 AI，目前为 {{ai}}"
   },
   "aiHub": {
+    "refresh": {
+      "action": "刷新使用限额",
+      "reading": "正在刷新使用限额",
+      "room": "限额已刷新。套餐仍有可用额度。",
+      "full": "限额已刷新。套餐仍已达到上限。",
+      "error": "无法读取新的限额。请重试。",
+      "rateLimited": "服务商要求等待后再查询。请稍后重试。"
+    },
     "accounts": "账号",
     "apiKey": "API 密钥",
     "of": "{{name}} 的",
