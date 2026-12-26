@@ -56,6 +56,7 @@ import {
   handOffsFrom,
   strangerCardReader,
 } from "./consultations";
+import { agentsLearn } from "./context/items";
 import { teamMemoryForPrompt } from "./context/tools";
 import { sha256 } from "./crypto";
 import { widgetRunContext } from "./dashboards/refresh-context";
@@ -251,9 +252,12 @@ const inPersonalWords = (text: string) =>
 /** `HOW_YOU_WORK` for a personal workspace (ADR 0159). */
 export const HOW_YOU_WORK_PERSONAL = inPersonalWords(HOW_YOU_WORK);
 
-/** "# How you work" as this agent reads it: by its workspace's kind and how much it asks (ADR 0173). */
-export function howYouWork(level: ApprovalsLevel, personal: boolean): string {
-  const text = level === "never" ? HOW_YOU_WORK.replace(ASK_ONLY_LINE, ASK_ONLY_LINE_NEVER) : HOW_YOU_WORK;
+const SAVE_LESSONS_CLAUSE = ", save lessons (corrections, preferences, rules, a fact about the company, how-tos)";
+
+/** "# How you work" as this agent reads it: by its workspace's kind, how much it asks (ADR 0173) and whether agents learn on their own. */
+export function howYouWork(level: ApprovalsLevel, personal: boolean, learns = true): string {
+  let text = level === "never" ? HOW_YOU_WORK.replace(ASK_ONLY_LINE, ASK_ONLY_LINE_NEVER) : HOW_YOU_WORK;
+  if (!learns) text = text.replace(SAVE_LESSONS_CLAUSE, "");
   return personal ? inPersonalWords(text) : text;
 }
 
@@ -1014,10 +1018,11 @@ function rulesText(
   late: { sayNow?: boolean; work?: boolean },
   personal: boolean,
   level: ApprovalsLevel = agent.approvalsLevel,
+  learns = true,
 ): string {
   const text = [
     options.toolsAvailable
-      ? `${howYouWork(level, personal)}\n${finishWhatYouStart(Boolean(options.followUp))}${late.sayNow ? `\n${SAY_NOW_LINE}` : ""}${late.work ? `\n${WORK_IN_BACKGROUND_LINE}` : ""}`
+      ? `${howYouWork(level, personal, learns)}\n${finishWhatYouStart(Boolean(options.followUp))}${late.sayNow ? `\n${SAY_NOW_LINE}` : ""}${late.work ? `\n${WORK_IN_BACKGROUND_LINE}` : ""}`
       : "",
     [
       "# How to reply",
@@ -1120,9 +1125,10 @@ async function strangerContext(
     channel: typeof channels.$inferSelect;
     trigger: Message;
     personal: boolean;
+    learns: boolean;
   },
 ): Promise<RunContext> {
-  const { org, channel, trigger, personal } = here;
+  const { org, channel, trigger, personal, learns } = here;
   const inMailRoom = isMailRoomKey(channel.dmKey);
   const [rows, zone, root, own, held, cardLocale] = await Promise.all([
     db
@@ -1164,7 +1170,7 @@ async function strangerContext(
   const now = { zone, who: null, gapMs: previous ? Math.max(0, Date.now() - previous.createdAt.getTime()) : null };
   const level = agent.approvalsLevel === "never" ? "risky" : agent.approvalsLevel;
   const settled = [
-    rulesText(run, agent, options, {}, personal, level),
+    rulesText(run, agent, options, {}, personal, level, learns),
     [workspaceLine(org.name, personal), aboutWorkspace(org.context, personal)].filter(Boolean).join("\n\n"),
     [agentText(agent, personal), agent.role?.trim() || agent.instructions.trim() ? "" : NO_ROLE]
       .filter(Boolean)
@@ -1234,7 +1240,7 @@ export async function buildRunContext(
     () => null,
   );
   // Those two are only for the text, at the end: nothing below waits on them.
-  const [org, channel, triggerRows, threadInfo, mode, outsider] = await Promise.all([
+  const [org, channel, triggerRows, threadInfo, mode, outsider, learns] = await Promise.all([
     getOrgCached(db, run.orgId),
     getChannelCached(db, run.orgId, run.channelId),
     options.trigger
@@ -1250,13 +1256,14 @@ export async function buildRunContext(
     // A personal workspace (ADR 0159): the rules and the workspace's block speak of one person and their agents.
     workspaceMode(db, run.orgId),
     askedFromOutside(db, run),
+    agentsLearn(db, run.orgId),
   ]);
   const personal = mode === "personal";
   if (options.stranger) {
     const trigger = triggerRows[0];
     // Never the full prompt below in its place.
     if (!org || !channel || !trigger) throw new Error("The email's conversation is gone");
-    return strangerContext(db, run, agent, options, { org, channel, trigger, personal });
+    return strangerContext(db, run, agent, options, { org, channel, trigger, personal, learns });
   }
   // A range from another channel counts only while everyone here can still see it (re-checked, cached).
   // Not for an agent asked from outside the channel: the range is the channel's talk before the thread.
@@ -1813,7 +1820,7 @@ export async function buildRunContext(
   // the agent's block per agent.
   const system: ContextBlock[] = [
     {
-      text: rulesText(run, agent, options, late, personal),
+      text: rulesText(run, agent, options, late, personal, undefined, learns),
     },
     {
       text: [

@@ -8102,7 +8102,8 @@
       "noRule": "De les leverde geen regel op die bij de huidige instructies past.",
       "nobodyMay": "Niemand in de werkruimte mag deze wijziging doorvoeren.",
       "notApplied": "Het kon niet worden toegepast zoals voorgesteld.",
-      "waits": "Wacht op het akkoord van wie het vroeg."
+      "waits": "Wacht op het akkoord van wie het vroeg.",
+      "learningOff": "Automatisch leren is uitgeschakeld in deze werkruimte."
     },
     "undoneBy": "Door {{name}} ongedaan gemaakt",
     "undoneByYou": "Door jou ongedaan gemaakt",
@@ -21274,7 +21275,9 @@
         "jev": "Agents sturen alleen zelf stickers met Jev.",
         "jevLink": "Jev instellen"
       }
-    }
+    },
+    "agentsLearn": "Agents mogen automatisch leren",
+    "agentsLearnHelp": "Agents leren uit gesprekken, verbeteren hun skills en werken hun instructies zelf bij. Zet dit uit als je de kennis en werkwijzen van agents elders beheert."
   },
   "personalMode": {
     "toTeam": {

@@ -8376,7 +8376,8 @@
       "noRule": "La lezione non è diventata una regola adatta alle istruzioni attuali.",
       "nobodyMay": "Nessuno nello spazio di lavoro può fare questa modifica.",
       "notApplied": "Non è stato possibile applicarlo come proposto.",
-      "waits": "Aspetta l’OK di chi l’ha chiesto."
+      "waits": "Aspetta l’OK di chi l’ha chiesto.",
+      "learningOff": "L'apprendimento automatico è disattivato in questo spazio di lavoro."
     },
     "undoneBy": "Annullato da {{name}}",
     "undoneByYou": "Annullato da te",
@@ -21895,7 +21896,9 @@
         "jev": "Gli agenti inviano sticker di loro iniziativa solo con Jev.",
         "jevLink": "Configura Jev"
       }
-    }
+    },
+    "agentsLearn": "Consenti agli agenti di imparare da soli",
+    "agentsLearnHelp": "Gli agenti imparano dalle conversazioni, migliorano le proprie competenze e aggiornano le proprie istruzioni da soli. Disattivalo se gestisci altrove le conoscenze e i metodi di lavoro degli agenti."
   },
   "personalMode": {
     "toTeam": {

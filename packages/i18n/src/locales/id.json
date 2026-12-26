@@ -7766,7 +7766,8 @@
       "noRule": "Pelajaran ini tidak menghasilkan aturan yang cocok dengan instruksi saat ini.",
       "nobodyMay": "Tidak ada orang di ruang kerja yang boleh membuat perubahan ini.",
       "notApplied": "Tidak bisa diterapkan seperti yang diusulkan.",
-      "waits": "Menunggu OK dari orang yang meminta."
+      "waits": "Menunggu OK dari orang yang meminta.",
+      "learningOff": "Pembelajaran otomatis nonaktif di ruang kerja ini."
     },
     "undoneBy": "Diurungkan oleh {{name}}",
     "undoneByYou": "Diurungkan olehmu",
@@ -20543,7 +20544,9 @@
         "jev": "Agen mengirim stiker sendiri hanya dengan Jev.",
         "jevLink": "Siapkan Jev"
       }
-    }
+    },
+    "agentsLearn": "Izinkan agen belajar otomatis",
+    "agentsLearnHelp": "Agen belajar dari percakapan, meningkatkan skill mereka, dan memperbarui instruksi mereka sendiri. Nonaktifkan ini jika kamu mengelola pengetahuan dan cara kerja agen di tempat lain."
   },
   "personalMode": {
     "toTeam": {

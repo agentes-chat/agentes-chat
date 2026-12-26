@@ -264,6 +264,10 @@ const Settings = z
       description:
         "The right hand learns from conversations on its own, kept where it was said (each person can also turn it off for themselves, `learnOff` in `…/team-week`). Turning it off reveals nobody's memories. On by default.",
     }),
+    agentsLearn: z.boolean().openapi({
+      description:
+        "Agents learn automatically: turn-end learning, reflection, memory and skill changes on their own, and the consolidation they feed. Off, they learn only when a person asks. On by default.",
+    }),
     approvalsLevel: ApprovalsLevel.openapi({
       description:
         "What every agent without its own choice asks before acting (ADR 0173). A new workspace starts at `never`. Set with `PUT …/approvals-level`.",
@@ -770,6 +774,7 @@ export function managementRoutes(deps: AppDeps) {
             teamWatch: z.boolean().optional(),
             welcomePeople: z.boolean().optional(),
             rightHandLearns: z.boolean().optional(),
+            agentsLearn: z.boolean().optional(),
           }),
         ),
       },

@@ -525,6 +525,11 @@ export const organizationSettings = pgTable("organization_settings", {
    */
   rightHandLearns: boolean().notNull().default(true),
   /**
+   * Allow agents to learn automatically: turn-end learning, reflection, memory and skill changes on their own, and
+   * the consolidation they feed (ADR 0120 addendum). Off: agents learn only when a person asks. On without a row.
+   */
+  agentsLearn: boolean().notNull().default(true),
+  /**
    * How much the workspace's agents ask before acting (ADR 0173 addendum 2026-11-15): what every agent without its
    * own choice (`agents.approvals_level_own`) uses. A new workspace starts at `never`, with or without a row here
    * (`NEW_WORKSPACE_APPROVALS_LEVEL`); every workspace from before got a row at the level it had (addendum 2026-12-16).

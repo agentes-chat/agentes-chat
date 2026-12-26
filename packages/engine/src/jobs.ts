@@ -71,6 +71,7 @@ import { getChannelCached } from "./context";
 import { ASKED_JOB, settleAskedLater } from "./context/asked";
 import { consolidateOrg } from "./context/consolidate";
 import { applyReactionFeedback } from "./context/feedback";
+import { agentsLearn } from "./context/items";
 import { LEARN_JOB, learnRun } from "./context/learn";
 import { MOVE_LEARNED_JOB, moveLearnedSections } from "./context/learned-sections";
 import { settleProposals } from "./context/proposal-review";
@@ -230,6 +231,7 @@ import { ORG_RESET_JOB, resetWorkspace } from "./workspace-reset";
 
 /** A thread that grew by another `everyMessages` gets reflected on (capture), within the per-thread cap. */
 async function maybeEnqueueReflection(deps: JobDeps, orgId: string, threadId: string) {
+  if (!(await agentsLearn(deps.db, orgId))) return;
   const every = deps.context?.reflect?.everyMessages ?? REFLECT_DEFAULTS.everyMessages;
   const [row] = await deps.db
     .select({ n: count() })

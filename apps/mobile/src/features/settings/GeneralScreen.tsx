@@ -332,6 +332,16 @@ export function GeneralScreen() {
         disabled={!editable || !settings.data}
         onPress={() => save({ actionCheck: !(settings.data?.actionCheck ?? true) })}
       />
+      {editable ? (
+        <GroupedRow
+          label={t("settings.agentsLearn")}
+          labelLines={2}
+          hint={{ name: t("common.about", { label: t("settings.agentsLearn") }), text: t("settings.agentsLearnHelp") }}
+          toggle={settings.data?.agentsLearn ?? true}
+          disabled={!settings.data}
+          onPress={() => save({ agentsLearn: !(settings.data?.agentsLearn ?? true) })}
+        />
+      ) : null}
     </GroupedList>
   );
   // The workspace's level reaches private agents too: owners and administrators only (ADR 0085 addendum of 2026-11-17).

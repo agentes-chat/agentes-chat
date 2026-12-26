@@ -3472,6 +3472,8 @@ export interface OrgSettings {
   welcomePeople?: boolean;
   /** The right hand learns from conversations on its own. Absent from an older server: off (it didn't). */
   rightHandLearns?: boolean;
+  /** Agents learn on their own. Absent from an older server: on. */
+  agentsLearn?: boolean;
   /** Read only: this server has a speech engine. */
   voiceAvailable: boolean;
   /**

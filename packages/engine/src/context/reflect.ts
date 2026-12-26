@@ -8,6 +8,7 @@ import { isMailRoomKey } from "../routine-brief";
 import { asOneEntry, ENTRY_RULE, lastEntries, neutralizeUntrusted } from "../untrusted";
 import { isPersonalWorkspace } from "../workspace-mode";
 import {
+  agentsLearn,
   type ConsolidateResult,
   changesPermissions,
   consolidateItem,
@@ -133,7 +134,7 @@ export function parseReflectOutput(text: string): ReflectOutput {
 }
 
 export interface ReflectResult {
-  skipped?: "missing" | "cap_reached" | "nothing_new" | "right_hand" | "mail";
+  skipped?: "missing" | "cap_reached" | "nothing_new" | "right_hand" | "mail" | "learning_off";
   results: ConsolidateResult[];
   rejected: { content: string; reason: "secret" | "permissions" | "no_sources" }[];
   proposals: string[];
@@ -157,6 +158,7 @@ export async function reflectThread(
 ): Promise<ReflectResult> {
   const { db } = deps;
   const out: ReflectResult = { results: [], rejected: [], proposals: [] };
+  if (!(await agentsLearn(db, input.orgId))) return { ...out, skipped: "learning_off" };
   const cfg = { ...REFLECT_DEFAULTS, ...deps.reflect };
   const judge = judgeOf(deps);
   const thread = await loadThread(db, input.orgId, input.threadRootId);

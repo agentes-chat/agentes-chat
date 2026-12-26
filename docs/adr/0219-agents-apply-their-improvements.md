@@ -166,3 +166,10 @@ asked can't make. With no key and no judge it runs on the plan of the person who
 with; when that can't answer either, a change they can't make is sent to who can. The line that told people to add an
 API key is gone, and kept rows that still hold it don't show it. A row that deletes an agent is never reviewed: it waits
 for a click. "Apply anyway" is now "Make the change", under a question.
+
+*Addendum 2026-12-26 (automatic learning off):* while the workspace's automatic learning setting is off
+(ADR 0120 addendum of 2026-12-26), pending proposals nobody asked for, including memory lessons and an agent's own
+changes, are left out with the `learningOff` line instead of being applied or reviewed; a person's own request still
+goes through. An agent's own change stays a person's to apply through the existing left-out path, while a memory
+lesson stays in memory with no button to apply it (the existing rule above). Turning learning back on does not reopen
+those left-out rows: new learning starts from the next turn.

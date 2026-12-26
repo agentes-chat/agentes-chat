@@ -74,6 +74,7 @@ import { answeredProposal, placeRows, settleRequested } from "./asked";
 import { recordContextUse } from "./feedback";
 import {
   accessSql,
+  agentsLearn,
   type ConsolidateResult,
   type ContextItem,
   checkPermissionText,
@@ -110,6 +111,8 @@ import { type ContextDeps, ensureThreadSummary, judgeOf, memoryJudging } from ".
 import { expandableId, type SavedTool, savedResultEnd } from "./tool-history";
 
 const { agentQuestions, agentRuns, contextItems, messages, outcomes } = schema;
+
+const LEARN_OFF = "Automatic learning is off in this workspace. Do it only when a person asks.";
 
 /**
  * How an item is labeled when shown to a model (defense against memory poisoning): its source and saved date. `by`:
@@ -414,6 +417,7 @@ export function createContextToolSource(deps: ContextDeps): ToolSource {
       describe: (input) => ({ title: `Save how to: ${str(input.title)}` }),
       async execute(input, ctx) {
         try {
+          if (!(await agentsLearn(ctx.db, ctx.orgId))) return { content: LEARN_OFF, isError: true };
           const kept = await rightHandKeeps(ctx);
           if ("refused" in kept) return { content: kept.refused, isError: true };
           // Read from a page, an email or a routine's input, a how-to is only data until a person stands behind a
@@ -835,6 +839,7 @@ export function createContextToolSource(deps: ContextDeps): ToolSource {
           // Another agent's words carry no person's (ADR 0167): a copy kept here would hold only in this DM.
           if (!said && input.basis !== "found" && (await triggerFromAgent(ctx)))
             return { content: RELAYED_SAVE, isError: true };
+          if (!said && !(await agentsLearn(ctx.db, ctx.orgId))) return { content: LEARN_OFF, isError: true };
           if (input.for === "team") {
             if (!said || !person) return { content: TEAM_NOT_THEIRS, isError: true };
             const team = await saveForTeam(deps, ctx, {
@@ -942,6 +947,7 @@ export function createContextToolSource(deps: ContextDeps): ToolSource {
       async execute(input, ctx) {
         // Only what a person typed changes memory as theirs (ADR 0250): a relayed request changes the agent's own alone.
         const requester = await typedPersonBehindCall(ctx);
+        if (!requester && !(await agentsLearn(ctx.db, ctx.orgId))) return { content: LEARN_OFF, isError: true };
         const item = await changeableItem(ctx, str(input.item_id), requester);
         if (typeof item === "string") return { content: item, isError: true };
         try {
@@ -1047,6 +1053,7 @@ export function createContextToolSource(deps: ContextDeps): ToolSource {
       },
       async execute(input, ctx) {
         const requester = await typedPersonBehindCall(ctx);
+        if (!requester && !(await agentsLearn(ctx.db, ctx.orgId))) return { content: LEARN_OFF, isError: true };
         const item = await changeableItem(ctx, str(input.item_id), requester);
         if (typeof item === "string") return { content: item, isError: true };
         await ctx.db.transaction(async (tx) => {
@@ -1231,7 +1238,13 @@ export function createContextToolSource(deps: ContextDeps): ToolSource {
     },
   ];
   // A personal workspace (ADR 0159): the same memory, about one person and their life rather than a company.
-  return { name: "context", tools: async (ctx) => inWorkspaceWords(ctx.db, ctx.orgId, tools, personalWords(tools)) };
+  return {
+    name: "context",
+    tools: async (ctx) => {
+      const all = (await agentsLearn(ctx.db, ctx.orgId)) ? tools : tools.filter((t) => t.name !== "save_how_to");
+      return inWorkspaceWords(ctx.db, ctx.orgId, all, personalWords(all));
+    },
+  };
 }
 
 /** Memory tools only act on a person's request in the current turn (never on tool, webhook or document text). */

@@ -13,6 +13,7 @@ import { enqueue } from "../outbox";
 import { queueSurfaceReaction } from "../surfaces/reactions";
 import type { Approval } from "../tools/gateway";
 import {
+  agentsLearn,
   type ConsolidateResult,
   changesPermissions,
   consolidateItem,
@@ -52,6 +53,7 @@ export async function learnFromRefusal(
     channelId: approval.channelId,
     threadRootId: approval.threadRootId,
   });
+  if (!(await agentsLearn(deps.db, approval.orgId))) return null;
   const reason = approval.reason?.trim();
   if (reason && (looksLikeSecret(reason) || (await changesPermissions(deps.judge, approval.orgId, reason))))
     return null;

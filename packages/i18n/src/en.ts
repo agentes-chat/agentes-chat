@@ -9216,6 +9216,7 @@ export const en = {
       nobodyMay: "Nobody in the workspace may make this change.",
       notApplied: "It couldn't be applied as proposed.",
       waits: "Waits for the OK of the person who asked.",
+      learningOff: "Automatic learning is off in this workspace.",
     },
     undoneBy: "Undone by {{name}}",
     undoneByYou: "Undone by you",
@@ -22801,6 +22802,9 @@ export const en = {
       "Before an email, a message or a pull request, the agent checks whether anyone on the team already did it to the same person or place in the last 30 days, and doesn't repeat it.",
     actionCheckHelpPersonal:
       "Before an email or a message, the agent checks whether you or another agent already did it to the same person or place in the last 30 days, and doesn't repeat it.",
+    agentsLearn: "Allow agents to learn automatically",
+    agentsLearnHelp:
+      "Agents learn from conversations, improve their skills and update their instructions on their own. Turn this off if you manage agent knowledge and working methods elsewhere.",
     /** Who the workspace is for (ADR 0159): a row of General and About you, with the button that switches it. */
     mode: {
       label: "Workspace mode",

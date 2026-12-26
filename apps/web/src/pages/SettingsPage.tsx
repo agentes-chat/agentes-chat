@@ -569,6 +569,16 @@ function GeneralSection() {
         disabled={!editable || !settings.data}
       />
     </SettingRow>
+  );
+  const learnRow = (
+    <SettingRow title={t("settings.agentsLearn")} hint={t("settings.agentsLearnHelp")}>
+      <Switch
+        id="set-agents-learn"
+        checked={settings.data?.agentsLearn ?? true}
+        onCheckedChange={(on) => save({ agentsLearn: on })}
+        disabled={!editable || !settings.data}
+      />
+    </SettingRow>
   ); // Who the workspace is for (ADR 0159 §4): the mode it is in now and, for who configures it, the switch to the other.
   const modeRow = (
     <SettingRow
@@ -591,6 +601,7 @@ function GeneralSection() {
         {nameRow}
         {!personal && zoneRow}
         {checkRow}
+        {editable && learnRow}
         <WorkspaceApprovalsRow />
         {modeRow}
         <CaptchaRecoverySwitch />

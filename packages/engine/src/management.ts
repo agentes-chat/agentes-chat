@@ -114,6 +114,8 @@ export interface OrgSettings extends MediaSettings {
   welcomePeople: boolean;
   /** The right hand learns from conversations on its own (each person may also turn it off for themselves). On by default. */
   rightHandLearns: boolean;
+  /** Agents learn on their own: turn-end learning, reflection, memory and skill changes. On by default. */
+  agentsLearn: boolean;
   /** What agents without their own choice ask before acting (ADR 0173). Set with `setWorkspaceApprovalsLevel`. */
   approvalsLevel: ApprovalsLevel;
 }
@@ -143,6 +145,7 @@ export async function getOrgSettings(db: Database, actorId: string, orgId: strin
     teamWatch: s?.teamWatch ?? true,
     welcomePeople: s?.welcomePeople ?? true,
     rightHandLearns: s?.rightHandLearns ?? true,
+    agentsLearn: s?.agentsLearn ?? true,
     approvalsLevel: s?.approvalsLevel ?? NEW_WORKSPACE_APPROVALS_LEVEL,
     ...mediaSettingsFrom(s),
   };
@@ -299,6 +302,7 @@ export async function updateOrgSettings(
       ...(input.teamWatch !== undefined ? { teamWatch: input.teamWatch } : {}),
       ...(input.welcomePeople !== undefined ? { welcomePeople: input.welcomePeople } : {}),
       ...(input.rightHandLearns !== undefined ? { rightHandLearns: input.rightHandLearns } : {}),
+      ...(input.agentsLearn !== undefined ? { agentsLearn: input.agentsLearn } : {}),
       ...(input.autoModels !== undefined
         ? { autoModels: mergeAutoModels(await storedAutoModels(), input.autoModels) }
         : {}),

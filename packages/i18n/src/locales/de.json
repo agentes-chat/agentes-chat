@@ -8066,7 +8066,8 @@
       "noRule": "Aus der Lektion wurde keine Regel, die zu den aktuellen Anweisungen passt.",
       "nobodyMay": "Niemand im Workspace darf diese Änderung vornehmen.",
       "notApplied": "Es ließ sich nicht wie vorgeschlagen anwenden.",
-      "waits": "Wartet auf das OK der Person, die gefragt hat."
+      "waits": "Wartet auf das OK der Person, die gefragt hat.",
+      "learningOff": "Automatisches Lernen ist in diesem Workspace ausgeschaltet."
     },
     "undoneBy": "Von {{name}} rückgängig gemacht",
     "undoneByYou": "Von dir rückgängig gemacht",
@@ -21211,7 +21212,9 @@
         "jev": "Agenten senden nur mit Jev von selbst Sticker.",
         "jevLink": "Jev einrichten"
       }
-    }
+    },
+    "agentsLearn": "Agenten dürfen automatisch lernen",
+    "agentsLearnHelp": "Agenten lernen aus Gesprächen, verbessern ihre Skills und aktualisieren ihre Anweisungen von selbst. Schalte das aus, wenn du das Wissen und die Arbeitsweisen der Agenten anderswo verwaltest."
   },
   "personalMode": {
     "toTeam": {

@@ -8365,7 +8365,8 @@
       "noRule": "La leçon n'a pas donné de règle qui s'accorde avec les instructions actuelles.",
       "nobodyMay": "Personne dans l'espace de travail ne peut faire ce changement.",
       "notApplied": "Impossible de l'appliquer tel qu'il a été proposé.",
-      "waits": "Attend l’accord de la personne qui l’a demandé."
+      "waits": "Attend l’accord de la personne qui l’a demandé.",
+      "learningOff": "L'apprentissage automatique est désactivé dans cet espace de travail."
     },
     "undoneBy": "Annulé par {{name}}",
     "undoneByYou": "Annulé par vous",
@@ -21872,7 +21873,9 @@
         "jev": "Les agents n'envoient de stickers d'eux-mêmes qu'avec Jev.",
         "jevLink": "Configurer Jev"
       }
-    }
+    },
+    "agentsLearn": "Permettre aux agents d'apprendre automatiquement",
+    "agentsLearnHelp": "Les agents apprennent des conversations, améliorent leurs compétences et mettent à jour leurs instructions tout seuls. Désactivez-le si vous gérez les connaissances et les méthodes de travail des agents ailleurs."
   },
   "personalMode": {
     "toTeam": {

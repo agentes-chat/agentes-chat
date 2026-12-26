@@ -8798,6 +8798,7 @@ export const ptBR = {
       nobodyMay: "Ninguém no workspace pode fazer essa mudança.",
       notApplied: "Não deu para aplicar como foi proposto.",
       waits: "Espera o OK de quem pediu.",
+      learningOff: "O aprendizado automático está desligado neste workspace.",
     },
     undoneBy: "Desfeito por {{name}}",
     undoneByYou: "Desfeito por você",
@@ -22060,6 +22061,9 @@ export const ptBR = {
       "Antes de mandar e-mail, mensagem ou abrir PR, o agente vê se alguém do time já fez isso com a mesma pessoa ou lugar nos últimos 30 dias, e não repete.",
     actionCheckHelpPersonal:
       "Antes de mandar e-mail ou mensagem, o agente vê se você ou outro agente já fez isso com a mesma pessoa ou lugar nos últimos 30 dias, e não repete.",
+    agentsLearn: "Permitir que os agentes aprendam sozinhos",
+    agentsLearnHelp:
+      "Os agentes aprendem com as conversas, melhoram as skills e atualizam as próprias instruções sozinhos. Desligue se você gerencia o conhecimento e os métodos de trabalho dos agentes em outro lugar.",
     mode: {
       label: "Modo do workspace",
       team: "Time",

@@ -4,6 +4,7 @@ import { dailySlot } from "../format";
 import { enqueue, enqueueBatch } from "../outbox";
 import {
   accessSql,
+  agentsLearn,
   type ContextItem,
   isVerified,
   mergeEvidence,
@@ -102,6 +103,7 @@ export async function duplicatePairs<T extends { id: string; content: string }>(
  */
 export async function consolidateOrg(deps: ContextDeps, orgId: string, now = new Date()) {
   const { db } = deps;
+  const learnOn = await agentsLearn(db, orgId);
   let merged = 0;
   const active = await db
     .select()
@@ -184,26 +186,28 @@ export async function consolidateOrg(deps: ContextDeps, orgId: string, now = new
     )
     .returning({ id: contextItems.id });
   const expireBefore = new Date(now.getTime() - LEARNED_EXPIRE_DAYS * 86_400_000);
-  const fleeting = await db
-    .update(contextItems)
-    .set({ status: "archived", updatedAt: now })
-    .where(
-      and(
-        eq(contextItems.orgId, orgId),
-        eq(contextItems.status, "active"),
-        eq(contextItems.pinned, false),
-        eq(contextItems.trust, "low"),
-        eq(contextItems.createdByKind, "agent"),
-        sql`${contextItems.agentId} is not null`,
-        inArray(contextItems.kind, ["note", "lesson", "fact"]),
-        eq(contextItems.useCount, 0),
-        lte(contextItems.recurrence, 1),
-        lt(contextItems.createdAt, expireBefore),
-        // A person who restored it gives it another full stretch, not a daily re-archive.
-        lt(contextItems.updatedAt, expireBefore),
-      ),
-    )
-    .returning({ id: contextItems.id });
+  const fleeting = learnOn
+    ? await db
+        .update(contextItems)
+        .set({ status: "archived", updatedAt: now })
+        .where(
+          and(
+            eq(contextItems.orgId, orgId),
+            eq(contextItems.status, "active"),
+            eq(contextItems.pinned, false),
+            eq(contextItems.trust, "low"),
+            eq(contextItems.createdByKind, "agent"),
+            sql`${contextItems.agentId} is not null`,
+            inArray(contextItems.kind, ["note", "lesson", "fact"]),
+            eq(contextItems.useCount, 0),
+            lte(contextItems.recurrence, 1),
+            lt(contextItems.createdAt, expireBefore),
+            // A person who restored it gives it another full stretch, not a daily re-archive.
+            lt(contextItems.updatedAt, expireBefore),
+          ),
+        )
+        .returning({ id: contextItems.id })
+    : [];
   // A fact no person or outcome confirmed that no request matched or opened for a month goes (ADR 0167): restorable
   // in the Memory tab. Who holds which access is read in every run, and a person's restore starts a new month.
   const monthAgo = new Date(now.getTime() - UNCONFIRMED_FACT_DAYS * 86_400_000);
@@ -244,24 +248,26 @@ export async function consolidateOrg(deps: ContextDeps, orgId: string, now = new
   }
 
   let proposals = 0;
-  const candidates = await db
-    .select()
-    .from(contextItems)
-    .where(
-      and(
-        eq(contextItems.orgId, orgId),
-        eq(contextItems.status, "active"),
-        isNull(contextItems.proposedAt),
-        eq(contextItems.trust, "high"),
-        eq(contextItems.verified, true),
-        inArray(contextItems.kind, ["lesson", "preference", "decision", "fact"]),
-      ),
-    );
-  // The agent's own technical lessons (its playbook) stay in memory; the rest goes to the review (ADR 0219).
-  for (const item of candidates) if (!isPlaybook(item) && (await proposeFromItem(deps, item))) proposals++;
-  const skills = await promoteHowTos(deps, orgId, learnConfig(deps).skillAfter).catch(() => 0);
-  const shared = await shareAcrossAgents(deps, orgId).catch(() => 0);
-  const skillsArchived = await decayAgentSkills(deps, orgId, now).catch(() => 0);
+  if (learnOn) {
+    const candidates = await db
+      .select()
+      .from(contextItems)
+      .where(
+        and(
+          eq(contextItems.orgId, orgId),
+          eq(contextItems.status, "active"),
+          isNull(contextItems.proposedAt),
+          eq(contextItems.trust, "high"),
+          eq(contextItems.verified, true),
+          inArray(contextItems.kind, ["lesson", "preference", "decision", "fact"]),
+        ),
+      );
+    // The agent's own technical lessons (its playbook) stay in memory; the rest goes to the review (ADR 0219).
+    for (const item of candidates) if (!isPlaybook(item) && (await proposeFromItem(deps, item))) proposals++;
+  }
+  const skills = learnOn ? await promoteHowTos(deps, orgId, learnConfig(deps).skillAfter).catch(() => 0) : 0;
+  const shared = learnOn ? await shareAcrossAgents(deps, orgId).catch(() => 0) : 0;
+  const skillsArchived = learnOn ? await decayAgentSkills(deps, orgId, now).catch(() => 0) : 0;
   return {
     merged,
     archived: stale.length,
@@ -441,7 +447,8 @@ export async function enqueueIdleReflections(deps: ContextDeps, now = new Date()
   const ready = new Map<string, boolean>();
   for (const t of threads) {
     if (!t.threadId) continue;
-    if (!ready.has(t.orgId)) ready.set(t.orgId, await summaryModelReady(deps, t.orgId));
+    if (!ready.has(t.orgId))
+      ready.set(t.orgId, (await summaryModelReady(deps, t.orgId)) && (await agentsLearn(deps.db, t.orgId)));
     if (!ready.get(t.orgId)) continue;
     const state = states.get(t.threadId);
     if (state && (state.runs >= cfg.maxPerThread || (state.coveredUntil && state.coveredUntil >= new Date(t.last))))

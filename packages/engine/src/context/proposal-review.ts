@@ -16,7 +16,7 @@ import { answerOnPlan } from "../router-plan";
 import { deletes } from "../settings-proposals";
 import { diffLines, unifiedPatch } from "../wiki";
 import { isPersonalWorkspace } from "../workspace-mode";
-import { type ContextItem, checkContent, checkPermissionText, getContextItems, itemWords } from "./items";
+import { agentsLearn, type ContextItem, checkContent, checkPermissionText, getContextItems, itemWords } from "./items";
 import {
   actingPerson,
   askProposal,
@@ -172,7 +172,15 @@ const NO_WORDS = { why: "", rule: "", replaces: "" };
  * `noAnswer` (the model's answer left it out), `leftOut` (left out with no why), `ruleRefused` and `noRule` (a lesson's rule), `nobodyMay`, and
  * `notApplied` (the editors refused it as proposed), `waits` (a change the person asked for, waiting for their one tap).
  */
-export type ReviewLine = "noAnswer" | "leftOut" | "ruleRefused" | "noRule" | "nobodyMay" | "notApplied" | "waits";
+export type ReviewLine =
+  | "noAnswer"
+  | "leftOut"
+  | "ruleRefused"
+  | "noRule"
+  | "nobodyMay"
+  | "notApplied"
+  | "waits"
+  | "learningOff";
 export const reviewLine = (locale: AppLocale, line: ReviewLine) => serverText(locale, `proposals.reviewLine.${line}`);
 
 /**
@@ -494,8 +502,24 @@ export async function settleProposals(
       ),
     );
   // Nothing undoes a delete: it waits for a person's click, never a review.
-  const rows = open.filter((p) => !deletes(p));
+  let rows = open.filter((p) => !deletes(p));
   if (rows.length === 0) return out;
+  // Automatic learning off: what no person asked for is left out without a review; what a person asked still applies.
+  if (!(await agentsLearn(db, input.orgId))) {
+    for (const p of rows.filter((p) => !p.requestedByUserId)) {
+      const locale = await reviewLanguage(db, p);
+      await declineByAgent(
+        deps.context,
+        p,
+        p.proposedByAgentId ?? p.agentId,
+        reviewLine(locale, "learningOff"),
+        locale,
+      );
+      out.left.push(p.id);
+    }
+    rows = rows.filter((p) => p.requestedByUserId);
+    if (rows.length === 0) return out;
+  }
   const agentIds = [
     ...new Set(rows.flatMap((r) => [r.agentId, r.proposedByAgentId].filter((id): id is string => !!id))),
   ];
