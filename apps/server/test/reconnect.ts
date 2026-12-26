@@ -82,9 +82,8 @@ export async function reconnectWorkspace(origin: string, webDir?: string) {
      * The change being refused, and the conversation's reads around it. `sent`: it reached the server; `answer`: it may
      * be answered; `over`: its answer reached the app.
      */
-    const refusal = (id: string, last: boolean) => ({
+    const refusal = (id: string) => ({
       id,
-      last,
       sent: Promise.withResolvers<void>(),
       answer: Promise.withResolvers<void>(),
       over: Promise.withResolvers<void>(),
@@ -103,12 +102,12 @@ export async function reconnectWorkspace(origin: string, webDir?: string) {
           const change = refusing;
           if (change && r.method === "DELETE" && pathname.endsWith(`/messages/${change.id}`)) {
             change.sent.resolve();
-            if (change.last) await change.answer.promise;
+            await change.answer.promise;
             setTimeout(change.over.resolve, 500);
             return Response.json({ error: { code: "forbidden", message: "Refused by the test" } }, { status: 403 });
           }
           if (change && r.method === "GET" && pathname.endsWith(`/channels/${plans}/messages`))
-            await (change.last ? change.sent : change.over).promise;
+            await change.sent.promise;
           return t.app.fetch(r);
         });
       },
@@ -171,11 +170,11 @@ export async function reconnectWorkspace(origin: string, webDir?: string) {
         return last;
       },
       /**
-       * Refuses the app's next delete of message `id`. `last`: once `answer` is called, the reads of the conversation
-       * waiting for the change to be on its way; else at once, the reads waiting for that.
+       * Refuses the app's next delete of message `id`, once `answer` is called. Until the change is on its way, the
+       * conversation's reads wait.
        */
-      refuse(id: string, last: boolean) {
-        const change = refusal(id, last);
+      refuse(id: string) {
+        const change = refusal(id);
         refusing = change;
         return {
           over: change.over.promise,

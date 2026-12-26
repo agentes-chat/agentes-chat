@@ -6,13 +6,17 @@
  * which everything may be old (`BRIEF_GAP_MS`), while other people write, answer, edit, delete and react. Once it is
  * back, the person deletes a message its author changed meanwhile, and is refused. Then the page must say what the
  * database says. Each once with the tab in view and once hidden, and all of it again after a second gap, which brings
- * more than a page. `--tab` runs one of the two alone; `--gap` is how long the longer gap lasts, for a run by hand of
- * minutes.
+ * more than a page. In the second of the longer gaps the person is back at the hidden tab before its socket is.
+ * `--tab` runs one of the two alone; `--gap` is how long the longer gap lasts, for a run by hand of minutes.
  *
  * What the app is known not to show is printed as KNOWN GAP, never as a pass. The requests it makes are printed too.
+ *
+ * Only unit tests hold the rest: the reads' order and how many go at once, what is kept but not on screen
+ * (`apps/web/test/web-catch-up.test.tsx`), and the server saying itself that events were missed, by a close with 1012
+ * or by `resync` (`packages/client/test/realtime.test.ts`).
  */
 import assert from "node:assert/strict";
-import { existsSync, mkdtempSync, rmSync } from "node:fs";
+import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { type ReconnectWorkspace, reconnectWorkspace } from "../apps/server/test/reconnect";
@@ -22,24 +26,25 @@ import { findChrome, launch } from "./geometry/check";
 import { openTab, SIZES } from "./geometry/shifts";
 
 const WEB = join(import.meta.dir, "../apps/web");
-/**
- * Whether this app reads a hidden tab's conversation whole once it shows, and what a refused change put back once it is
- * over (`catch-up.ts`). One without it is held to less, each time said as a KNOWN GAP.
- */
-const IN_ORDER = existsSync(join(WEB, "src/realtime/catch-up.ts"));
 const SHORT_MS = 3_000;
 const LONG_MS = BRIEF_GAP_MS + 1_500;
 /** More than the latest page of a conversation holds (`MESSAGES_PAGE`). */
 const MORE_THAN_A_PAGE = 110;
-/** Past the latest an app in view reads anything it owes, with the waits of `DICE`: 5 s and a little. */
-const ALL_READ_MS = 7_000;
+/**
+ * By then a tab in view has begun the last reads it owes: with the waits of `dice` they start 5 to 5.5 s after the first
+ * ones end (`REST_AFTER_MS`). `settle` waits for their answers.
+ */
+const ALL_READ_MS = 12_000;
 /** For what a hidden tab does on a timer: five minutes in, the browser runs those once a minute. */
 const SLOW_MS = 90_000;
 /**
- * The app spreads its waits at random, up to a minute for a hidden tab's next dial. Each is taken from the first
- * fiftieth of its span, so how long the gap lasts for the app is what the check says.
+ * The app spreads its waits at random, up to a minute for a hidden tab's next dial. Each is taken from one fiftieth of
+ * its span: the first, so how long the gap lasts for the app is what the check says, or the last.
  */
-const DICE = "(() => { const dice = Math.random; Math.random = () => dice() / 50; })()";
+const dice = (waits: "short" | "long") =>
+  `(() => { const dice = (window.__dice ??= Math.random); Math.random = () => ${waits === "long" ? 0.98 : 0} + dice() / 50; })()`;
+/** A read of the sidebar's that goes with the last ones, and that nothing else brings on (`catch-up.ts`). */
+const READ_LAST = "/me/sidebar/order";
 
 export type Sight = "visible" | "hidden";
 export const SIGHTS: Sight[] = ["visible", "hidden"];
@@ -178,7 +183,7 @@ export async function reconnects(page: Page, w: ReconnectWorkspace, origin: stri
   await wait("the thread did not open", () => has(`.thread-panel [data-message-id="${root}"]`));
   await page.settle();
   await wait("the app never listened to the conversation", w.listening);
-  await page.run(DICE);
+  await page.run(dice("short"));
   // A page asks only for what is new from its second whole read on (`keptLive`): a blink of the server brings that one.
   w.away("restart");
   w.back();
@@ -189,7 +194,9 @@ export async function reconnects(page: Page, w: ReconnectWorkspace, origin: stri
   for (const round of [0, 1]) {
     const many = round === 1;
     /** The latest page is read whole after this gap: nothing the gap hid may stay. */
-    const whole = many || long || (hidden && IN_ORDER);
+    const whole = many || long || hidden;
+    /** The person is back at the tab while it still waits to dial. The second gap: the first left nothing owed. */
+    const early = hidden && long && many;
     const nth = many ? "second gap" : "first gap";
     const old = (fromEnd: number) => {
       const m = history.at(-fromEnd - round);
@@ -207,6 +214,7 @@ export async function reconnects(page: Page, w: ReconnectWorkspace, origin: stri
     await w.drain();
     await wait("a live message never came", () => words(fresh.refused, kept));
     await page.settle();
+    if (early) await page.run(dice("long"));
     if (hidden) await page.hide();
     assert.equal(await page.run("document.visibilityState"), sight);
     w.away(many ? "cut" : "restart");
@@ -222,17 +230,13 @@ export async function reconnects(page: Page, w: ReconnectWorkspace, origin: stri
         : [
             [far.id, { why: "an edit further up, until the page is read whole", before: far.body }],
             [gone.id, { why: "a message deleted by someone else, until the page is read whole", before: gone.body }],
-            ...(IN_ORDER
-              ? [
-                  [
-                    near.id,
-                    {
-                      why: "an edit of a message over a minute old: the refused change put its earlier words back",
-                      before: near.body,
-                    },
-                  ] as const,
-                ]
-              : []),
+            [
+              near.id,
+              {
+                why: "an edit of a message over a minute old: the refused change put its earlier words back",
+                before: near.body,
+              },
+            ],
           ],
     );
     const news = many
@@ -244,7 +248,8 @@ export async function reconnects(page: Page, w: ReconnectWorkspace, origin: stri
       await ask(m.by, `/messages/${m.id}`, { method: "PATCH", json: { body: `Trocado na queda: ${m.body}` } });
     await ask(gone.by, `/messages/${gone.id}`, { method: "DELETE" });
     await ask(duda, `/messages/${liked.id}/reactions`, { json: { reaction: "🎉" } });
-    await post(duda, plans, `Frete fechado ${round}`, { threadId: root });
+    // Read at once in the open thread, a reply has the app read the channels and DMs again, whatever its catch-up does.
+    if (many) await post(duda, plans, `Frete fechado ${round}`, { threadId: root });
     await post(caio, trips, `${w.mention} confirma a sua vaga ${round}?`);
     await post(duda, dm, `Me liga quando puder ${round}`);
     await Bun.sleep(Math.max(0, link.closedAt + gapMs - Date.now()));
@@ -261,33 +266,47 @@ export async function reconnects(page: Page, w: ReconnectWorkspace, origin: stri
         const item = `[...document.querySelectorAll('[role="menuitem"]')].find((i) => i.innerText.includes("Apagar mensagem"))`;
         await wait("no way to delete the message", () => page.run<boolean>(`Boolean(${item})`));
         await page.run(`${item}.click()`);
-        if (IN_ORDER) {
-          // The hard order: what the gap hid lands while the change is on its way, then the change is refused.
-          await wait("the gap's news never came", () => words(news, "Durante a queda"));
-          if (!many) await wait("an edit near the end never came", () => words(near, "Trocado na queda"));
-          refused.answer();
-        }
+        // The hard order: what the gap hid lands while the change is on its way, then the change is refused.
+        await wait("the gap's news never came", () => words(news, "Durante a queda"));
+        if (!many) await wait("an edit near the end never came", () => words(near, "Trocado na queda"));
+        refused.answer();
         let over = false;
         void refused.over.then(() => {
           over = true;
         });
         await wait("the delete never reached the server", () => over, 30_000);
-        if (!IN_ORDER)
-          log("KNOWN GAP: refused after the gap's reads landed, the change would put back the list from before them");
       } finally {
         refused.end();
       }
     };
     // A hidden tab's page is read whole once it shows, and again when a change stopped that read: apart, so that one
-    // doesn't stand in for the other. In an app without `IN_ORDER`, more than a page takes the message off the page.
-    const taps = !hidden || many === IN_ORDER;
-    const refusal = () => w.refuse(fresh.refused.id, IN_ORDER);
-    const armed = hidden ? null : refusal();
+    // doesn't stand in for the other.
+    const taps = !hidden || many !== long;
+    const armed = hidden ? null : w.refuse(fresh.refused.id);
     w.back();
+    if (early) {
+      step(`${nth}: the tab shows, its socket still away`);
+      await page.run(dice("short"));
+      shownAt = Date.now();
+      await page.show();
+    }
     await Promise.all([
-      wait("the app never came back", () => link.openedAt > link.closedAt && w.listening(), SLOW_MS),
+      // Shown, it dials at once: left to its wait, the socket would take most of a minute.
+      wait(
+        "the app never came back",
+        () => link.openedAt > link.closedAt && w.listening(),
+        hidden && !early ? SLOW_MS : 15_000,
+      ),
       armed && tap(armed),
     ]);
+    if (early) {
+      assert(link.openedAt > shownAt, "the socket was back before the tab showed");
+      await page.settle();
+      assert(
+        w.requests.some((r) => r.at >= link.openedAt && r.what.endsWith(READ_LAST)),
+        "the tab shown again left reads for later, as if everyone's had come back with it",
+      );
+    }
     const away = link.openedAt - link.closedAt;
     log(`${nth}: the socket was away ${(away / 1000).toFixed(1)} s`);
     assert.equal(
@@ -299,7 +318,7 @@ export async function reconnects(page: Page, w: ReconnectWorkspace, origin: stri
     for (let i = 1; i <= (hidden ? 3 : 1); i++) await post(caio, plans, `De volta ${round}, linha ${i}`);
     await post(duda, dm, `Consegui falar com o buffet ${round}`);
     await w.drain();
-    if (hidden) {
+    if (hidden && !early) {
       step(`${nth}: the title of the hidden tab counts what came`);
       await wait(
         "the hidden tab's title never had the server's count",
@@ -311,7 +330,7 @@ export async function reconnects(page: Page, w: ReconnectWorkspace, origin: stri
         SLOW_MS,
       );
       step(`${nth}: the tab shows`);
-      const late = taps ? refusal() : null;
+      const late = taps ? w.refuse(fresh.refused.id) : null;
       shownAt = Date.now();
       await page.show();
       if (late) await tap(late);
@@ -321,12 +340,9 @@ export async function reconnects(page: Page, w: ReconnectWorkspace, origin: stri
     await Bun.sleep(hidden ? 1_000 : Math.max(0, link.openedAt + ALL_READ_MS - Date.now()));
     await page.settle();
     const since = (from: number, ms = Infinity) => w.requests.filter((r) => r.at >= from && r.at < from + ms).length;
+    const seenFrom = Math.max(link.openedAt, shownAt);
     log(
-      `${nth}: requests ${
-        hidden
-          ? `${since(link.openedAt, shownAt - link.openedAt)} while hidden, ${since(shownAt, 1000)} in the first second once shown, ${since(shownAt)} in all since`
-          : `${since(link.openedAt, 1000)} in the first second, ${since(link.openedAt)} in all`
-      }`,
+      `${nth}: requests ${hidden ? `${since(link.openedAt, seenFrom - link.openedAt)} while hidden, ` : ""}${since(seenFrom, 1000)} in the first second in view, ${since(seenFrom)} in all`,
     );
     const asked = w.requests.filter((r) => r.at >= link.closedAt && r.what.includes(`/channels/${plans}/messages?`));
     log(
