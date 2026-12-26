@@ -139,16 +139,37 @@ export async function stretch(page: Sheets, from: string, to: string, sheet = 0)
   await settle();
 }
 
-/** How far down the page a cell's words, or the letter of a face on one, stand by all that lays them out and moves them. */
-export function standsAt(text: string): number {
-  let y = 0;
-  for (let part: Element | null = on(touched().cells as HTMLElement).getByText(text); part; part = part.parentElement) {
-    const { top, transform } = styleOf(part);
-    for (const { translateY = 0, scale = 1, scaleY = scale } of [...(transform ?? [])].reverse())
-      y = y * scaleY + translateY;
-    y += top ?? 0;
+/** Where a part of the page stands by all that lays it out and moves it. */
+function placeIn(of: Element) {
+  let [x, y] = [0, 0];
+  for (let part: Element | null = of; part; part = part.parentElement) {
+    const { left, top, transform } = styleOf(part);
+    for (const { translateX = 0, translateY = 0, scale = 1, scaleX = scale, scaleY = scale } of [
+      ...(transform ?? []),
+    ].reverse())
+      [x, y] = [x * scaleX + translateX, y * scaleY + translateY];
+    [x, y] = [x + (left ?? 0), y + (top ?? 0)];
   }
-  return y;
+  return { x, y };
+}
+/** How far down the page a cell's words, or the letter of a face on one, stand. */
+export const standsAt = (text: string): number => placeIn(on(touched().cells as HTMLElement).getByText(text)).y;
+/** The round handle of what is chosen stands over that cell's end. It says nothing: it is known by its place. */
+export function handleAt(page: Sheets, name: string, sheet = 0): boolean {
+  const layout = liveGridLayout(page.doc(), page.ids[sheet] ?? "");
+  const at = parseA1Range(name);
+  if (!at) throw new Error(`no cell is called ${name}`);
+  const { cells } = touched();
+  const from = placeIn(cells);
+  const end = {
+    x: from.x + rowHeaderWidth(layout.rows) + (layout.colStarts[at.c2 + 1] ?? 0),
+    y: from.y + HEADER_H + (layout.rowStarts[at.r2 + 1] ?? 0),
+  };
+  return [...cells.querySelectorAll("*")].some((part) => {
+    const { width, height, opacity } = styleOf(part);
+    const { x, y } = placeIn(part);
+    return opacity === 1 && Math.hypot(x + width / 2 - end.x, y + height / 2 - end.y) < 2;
+  });
 }
 
 /** Someone else changes the file. */

@@ -12,6 +12,7 @@ import {
   cellsAreWritten,
   cellsOf,
   change,
+  handleAt,
   hold,
   JOAO,
   me,
@@ -217,6 +218,18 @@ describe("rows others put in", () => {
     expect(await moves(page, 3, "Item12", "J")).toEqual({ drawn: [0, 0], after: [0, 0] });
     // In sight they show, and what is under them goes down.
     expect(await moves(page, 15, "Item12", "Item14")).toEqual({ drawn: [0, 84], after: [0, 84] });
+  });
+
+  test("take what is chosen under them along whole, its round handle in the very same frame", async () => {
+    const page = await openSheets(PRICES);
+    await tap(page, "A3");
+    expect(handleAt(page, "A3")).toBe(true);
+    const hears = screenFirst();
+    change(page, (doc, sheet) => insertRows(doc, sheet, 0, 2, SYSTEM));
+    await caughtUp();
+    expect([handleAt(page, "A3"), handleAt(page, "A5")]).toEqual([false, true]);
+    await act(async () => hears());
+    expect(handleAt(page, "A5")).toBe(true);
   });
 
   test("at the sheet's start show, but never move the cell one writes in from under one's eyes", async () => {

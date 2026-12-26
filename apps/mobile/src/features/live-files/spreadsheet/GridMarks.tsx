@@ -5,7 +5,7 @@ import { useTheme } from "@/ui";
 import { withAlpha } from "@/ui/palette";
 import { Face } from "../../shared/Face";
 import { crisp, HAIR, laidBox } from "./GridCells";
-import { type GridBox, sidesOf, sidesOnScreen } from "./grid-view";
+import { type BlockSides, type GridBox, sidesOf, sidesOnScreen } from "./grid-view";
 import type { GridLayout } from "./model";
 import { cellAt, type GridSelection, isOneCell } from "./selection";
 import { cameraDrawn, type SheetCamera } from "./sheet-camera";
@@ -120,18 +120,24 @@ export const Handle = memo(function Handle({
   layout: GridLayout;
   camera: SheetCamera;
 }) {
-  const { colors: c } = useTheme();
   const sides = sidesOf(box, layout);
+  // Where that end moves (rows that others put in above it) it is drawn anew: one already there would follow its ring
+  // a frame late, as what the UI thread moves does.
+  return sides ? <HandleAt key={`${sides.x2}:${sides.y2}`} sides={sides} camera={camera} /> : null;
+});
+
+function HandleAt({ sides, camera }: { sides: BlockSides; camera: SheetCamera }) {
+  const { colors: c } = useTheme();
   const at = useAnimatedStyle(() => {
-    const r = sides && sidesOnScreen(sides, cameraDrawn(camera), camera.axes.get());
-    if (!r || r.w <= 0 || r.h <= 0) return AWAY;
+    const r = sidesOnScreen(sides, cameraDrawn(camera), camera.axes.get());
+    if (r.w <= 0 || r.h <= 0) return AWAY;
     return {
       opacity: 1,
       transform: [{ translateX: crisp(r.x + r.w - HANDLE_OUT) }, { translateY: crisp(r.y + r.h - HANDLE_OUT) }],
     };
   }, [sides, camera]);
   return <Animated.View style={[styles.handle, { backgroundColor: c.ink, borderColor: c.bg }, at]} />;
-});
+}
 
 const AWAY = { opacity: 0, transform: [{ translateX: 0 }, { translateY: 0 }] };
 
