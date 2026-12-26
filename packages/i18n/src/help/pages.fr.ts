@@ -1085,7 +1085,7 @@ export const helpFr: Partial<Record<HelpSlug, HelpDocument>> = {
         id: "agents",
         heading: "Agents",
         blocks: [
-          "**Créer un agent**, dans la barre latérale, crée un nouvel agent, ou vous pouvez [amener des agents d'une autre app](/help/import). Chaque agent a sa page, ouverte depuis son nom : ses instructions, l'IA avec laquelle il pense, qui peut lui parler et qui peut le modifier, ses apps, son ordinateur, son budget et sa mémoire.",
+          "**Créer un agent**, dans la barre latérale, crée un nouvel agent, ou vous pouvez [amener des agents d'une autre app](/help/import). Chaque agent a sa page, ouverte depuis son nom : ses instructions, l'IA avec laquelle il pense, qui peut lui parler et qui peut le modifier, ses apps, son ordinateur, son budget et sa mémoire. Un nouvel agent ne répond qu'à vous tant que vous ne l'avez pas partagé depuis cette page.",
           "Un agent n'utilise que ce que son accès permet (**Paramètres\u00a0›\u00a0Agents et accès**) et, sur [un ordinateur](/help/computers), que ce que la personne à cet ordinateur permet.",
         ],
       },
@@ -1122,7 +1122,7 @@ export const helpFr: Partial<Record<HelpSlug, HelpDocument>> = {
               "**Paramètres\u00a0›\u00a0Membres** : Qui fait partie de l'espace de travail.",
               "**Paramètres\u00a0›\u00a0Invitations** : Qui peut entrer et ce que la personne reçoit.",
               "**Paramètres\u00a0›\u00a0Rôles** : Chaque rôle ajoute des autorisations, des canaux et des agents.",
-              "**Paramètres\u00a0›\u00a0Vault** : Mots de passe, clés et contacts de vos agents. Ils ne voient jamais un mot de passe.",
+              "**Paramètres\u00a0›\u00a0Vault** : Mots de passe, clés, certificats et contacts de vos agents. Ils ne voient jamais un mot de passe.",
               "**Paramètres\u00a0›\u00a0Agents et accès** : Ce que chaque agent peut utiliser\u00a0: un niveau par connecteur.",
               "**Paramètres\u00a0›\u00a0Applications** : Services et serveurs MCP, connectés pour l'équipe ou rien que pour vous.",
               "**Paramètres\u00a0›\u00a0Compétences** : Instructions en Markdown que les agents ouvrent quand ils en ont besoin.",

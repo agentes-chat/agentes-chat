@@ -1084,7 +1084,7 @@ export const helpEs: Partial<Record<HelpSlug, HelpDocument>> = {
         id: "agents",
         heading: "Agentes",
         blocks: [
-          "**Crear agente**, en la barra lateral, crea un agente nuevo, o puedes [traer agentes de otra app](/help/import). Cada agente tiene su página, que se abre desde su nombre: sus instrucciones, la IA con la que piensa, quién puede hablarle y quién puede editarlo, sus apps, su computadora, su presupuesto y su memoria.",
+          "**Crear agente**, en la barra lateral, crea un agente nuevo, o puedes [traer agentes de otra app](/help/import). Cada agente tiene su página, que se abre desde su nombre: sus instrucciones, la IA con la que piensa, quién puede hablarle y quién puede editarlo, sus apps, su computadora, su presupuesto y su memoria. Un agente nuevo solo te responde a ti hasta que lo compartas ahí.",
           "Un agente usa solo lo que su acceso permite (**Configuración\u00a0›\u00a0Agentes y accesos**) y, en [una computadora](/help/computers), solo lo que la persona de esa computadora permite.",
         ],
       },
@@ -1121,7 +1121,7 @@ export const helpEs: Partial<Record<HelpSlug, HelpDocument>> = {
               "**Configuración\u00a0›\u00a0Miembros**: Quién está en el espacio de trabajo.",
               "**Configuración\u00a0›\u00a0Invitaciones**: Quién puede entrar y qué recibe.",
               "**Configuración\u00a0›\u00a0Roles**: Cada rol suma permisos, canales y agentes.",
-              "**Configuración\u00a0›\u00a0Vault**: Contraseñas, claves y contactos de tus agentes. Nunca ven una contraseña.",
+              "**Configuración\u00a0›\u00a0Vault**: Contraseñas, claves, certificados y contactos de tus agentes. Nunca ven una contraseña.",
               "**Configuración\u00a0›\u00a0Agentes y accesos**: Lo que puede usar cada agente: un nivel por conector.",
               "**Configuración\u00a0›\u00a0Aplicaciones**: Servicios y servidores MCP, conectados para el equipo o solo para ti.",
               "**Configuración\u00a0›\u00a0Habilidades**: Instrucciones en Markdown que los agentes abren cuando las necesitan.",

@@ -537,9 +537,10 @@ export const usageRecords = pgTable(
     /**
      * Who it is billed to: `org` for model calls and embeddings, also when the
      * platform model key paid (`credentialId` null), `platform` for internal
-     * services on this server's own keys (Jev, with its TypeSafe key), and
-     * `plan` for a computer brain's plan. Org usage reports keep `platform`
-     * rows apart.
+     * services on this server's own keys (Jev, with its TypeSafe key),
+     * `plan` for a computer brain's plan, and `server` for what whoever runs
+     * the server asked about the workspace, with no agent or run. Org usage
+     * reports keep `platform` rows apart and never hold `server` ones.
      */
     billedTo: text().notNull().default("org"),
     /**
@@ -752,9 +753,10 @@ export const approvals = pgTable(
     why: text().notNull().default(""),
     /**
      * Asked while nobody was watching (ADR 0053): `{ kind: "routine" | "unattended", routineId?,
-     * routineName?, stranger?, inside? }`. The card and the notification say so. Null when a person was behind the
-     * run. `stranger`: a stranger's email started it, so a refusal teaches nothing. `inside`: it may hold something from
-     * inside the workspace, so approving it takes having read it whole.
+     * routineName?, mail?, stranger?, inside? }`. The card and the notification say so, but where an email started the
+     * run (`mail` a member's, `stranger` a stranger's, whose refusal teaches nothing): they show the email. Null when a
+     * person was behind the run. `inside`: it may hold something from inside the workspace, so approving it takes having
+     * read it whole.
      */
     origin: jsonb().$type<Record<string, unknown>>(),
     status: approvalStatusEnum().notNull().default("pending"),
@@ -794,6 +796,12 @@ export const approvals = pgTable(
      */
     routineId: uuid(),
     runAt: timestamp({ withTimezone: true }),
+    /**
+     * Why nobody was asked about an action set ahead (ADR 0338), so its run lets it out only while that still holds:
+     * `never` (the agent never asks), `order` (the person's own words asked for the post), `rule` (a saved "Aprovar
+     * sempre") or `free` (a call of it opens no card). Null: a person decides it, or `never` in a row from before this.
+     */
+    unaskedFor: text().$type<"never" | "order" | "rule" | "free">(),
     /**
      * Asked with `request_approval` (ADR 0126): who decides it, snapshot when it was asked. Null: the agent's owner
      * and whoever may approve actions, as for any other approval.

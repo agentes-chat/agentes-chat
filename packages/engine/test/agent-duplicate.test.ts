@@ -175,6 +175,15 @@ test("an admin's copy has the settings, skills, apps, repositories and departmen
   expect((await copyAs(owner.id, source)).handle).toBe("ada-3");
 });
 
+test("a copy answers whom its source answers: a private agent's is private, and a shared one's shared", async () => {
+  f = await setup();
+  const source = await agentOf(f.owner.id, "ada");
+  const { audienceMode, consultable } = await copyAs(f.owner.id, source, "Ada (copy)");
+  expect({ audienceMode, consultable }).toEqual({ audienceMode: "owner", consultable: false });
+  await change(source.id, { audienceMode: "everyone" });
+  expect((await copyAs(f.owner.id, source, "Ada (copy)")).audienceMode).toBe("everyone");
+});
+
 test("who may: its owner or who manages it, with the key to create agents; never the right hand, an archived or a held agent", async () => {
   f = await setup({ rightHand: true });
   const { db, org, owner } = f;
@@ -347,6 +356,7 @@ test("its plan and computer go along where they may; a sign-in made for one agen
     brainAccountId: account,
     brainAccountPinned: true,
     ownMcpMachineId: machineId,
+    audienceMode: "everyone",
   });
   expect(await copyAs(owner.id, source)).toMatchObject({
     machineId,
@@ -437,6 +447,18 @@ test("its email is on or off as the source's and answers the same senders", asyn
   await setAddressEnabled(db, { id: source.id, orgId: org.id }, false);
   const off = await copyAs(owner.id, source);
   expect(await currentAddress(db, off.id)).toMatchObject({ enabled: false, writers: "list" });
+});
+
+test("while agents get no address by themselves, a copy's email starts off, with its source's senders", async () => {
+  const w = await mailWorld();
+  f = w.f;
+  const { db, owner, agent: source } = f;
+  await setAddressWriters(db, source, { writers: "list", writerRules: ["boss@example.com"] });
+  setAgentMailServer(w.ms.mail, null, null, false);
+  const copy = await copyAs(owner.id, source);
+  await w.drain();
+  expect(await currentAddress(db, copy.id)).toMatchObject({ enabled: false, inboxId: null, writers: "list" });
+  expect(w.ms.inboxes.size).toBe(1);
 });
 
 test("where agents have email, the workspace's domain is held before the agent", async () => {

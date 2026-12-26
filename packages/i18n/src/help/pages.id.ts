@@ -1081,7 +1081,7 @@ export const helpId: Partial<Record<HelpSlug, HelpDocument>> = {
         id: "agents",
         heading: "Agen",
         blocks: [
-          "**Buat agen** di bilah samping membuat agen baru, atau kamu bisa [membawa agen dari aplikasi lain](/help/import). Setiap agen punya halaman sendiri, dibuka dari namanya: instruksinya, AI yang dipakainya berpikir, siapa yang boleh bicara dengannya dan siapa yang boleh mengeditnya, aplikasinya, komputernya, anggarannya, dan memorinya.",
+          "**Buat agen** di bilah samping membuat agen baru, atau kamu bisa [membawa agen dari aplikasi lain](/help/import). Setiap agen punya halaman sendiri, dibuka dari namanya: instruksinya, AI yang dipakainya berpikir, siapa yang boleh bicara dengannya dan siapa yang boleh mengeditnya, aplikasinya, komputernya, anggarannya, dan memorinya. Agen baru hanya menjawabmu sampai kamu membagikannya di sana.",
           "Agen hanya memakai yang diizinkan aksesnya (**Pengaturan\u00a0›\u00a0Agen dan akses**), dan di [komputer](/help/computers) hanya yang diizinkan orang di komputer itu.",
         ],
       },
@@ -1118,7 +1118,7 @@ export const helpId: Partial<Record<HelpSlug, HelpDocument>> = {
               "**Pengaturan\u00a0›\u00a0Anggota**: Siapa saja yang ada di ruang kerja.",
               "**Pengaturan\u00a0›\u00a0Undangan**: Siapa yang bisa masuk dan apa yang didapat.",
               "**Pengaturan\u00a0›\u00a0Peran**: Setiap peran menambah izin, kanal, dan agen.",
-              "**Pengaturan\u00a0›\u00a0Vault**: Kata sandi, kunci, dan kontak agenmu. Mereka tidak pernah melihat kata sandi.",
+              "**Pengaturan\u00a0›\u00a0Vault**: Kata sandi, kunci, sertifikat, dan kontak agenmu. Mereka tidak pernah melihat kata sandi.",
               "**Pengaturan\u00a0›\u00a0Agen dan akses**: Yang bisa dipakai tiap agen: satu tingkat per konektor.",
               "**Pengaturan\u00a0›\u00a0Aplikasi**: Layanan dan server MCP, dihubungkan untuk tim atau hanya untukmu.",
               "**Pengaturan\u00a0›\u00a0Skill**: Instruksi Markdown yang dibuka agen saat dibutuhkan.",

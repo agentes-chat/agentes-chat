@@ -1073,7 +1073,7 @@ export const helpPl: Partial<Record<HelpSlug, HelpDocument>> = {
         id: "agents",
         heading: "Agenci",
         blocks: [
-          "**Utwórz agenta** na pasku bocznym tworzy nowego agenta. Możesz też [przenieść agentów z innej aplikacji](/help/import). Każdy agent ma swoją stronę, otwieraną z jego nazwy: instrukcje, AI, którym myśli, kto może z nim rozmawiać i kto może go edytować, aplikacje, komputer, budżet i pamięć.",
+          "**Utwórz agenta** na pasku bocznym tworzy nowego agenta. Możesz też [przenieść agentów z innej aplikacji](/help/import). Każdy agent ma swoją stronę, otwieraną z jego nazwy: instrukcje, AI, którym myśli, kto może z nim rozmawiać i kto może go edytować, aplikacje, komputer, budżet i pamięć. Nowy agent odpowiada tylko tobie, dopóki go tam nie udostępnisz.",
           "Agent korzysta tylko z tego, na co pozwala jego dostęp (**Ustawienia\u00a0›\u00a0Agenci i dostęp**), a na [komputerze](/help/computers) tylko z tego, na co pozwala osoba przy tym komputerze.",
         ],
       },
@@ -1110,7 +1110,7 @@ export const helpPl: Partial<Record<HelpSlug, HelpDocument>> = {
               "**Ustawienia\u00a0›\u00a0Członkowie**: Kto jest w przestrzeni roboczej.",
               "**Ustawienia\u00a0›\u00a0Zaproszenia**: Kto może wejść i co dostaje.",
               "**Ustawienia\u00a0›\u00a0Role**: Każda rola dodaje uprawnienia, kanały i agentów.",
-              "**Ustawienia\u00a0›\u00a0Vault**: Hasła, klucze i kontakty twoich agentów. Haseł nigdy nie widzą.",
+              "**Ustawienia\u00a0›\u00a0Vault**: Hasła, klucze, certyfikaty i kontakty twoich agentów. Haseł nigdy nie widzą.",
               "**Ustawienia\u00a0›\u00a0Agenci i dostęp**: Z czego może korzystać każdy agent: jeden poziom na konektor.",
               "**Ustawienia\u00a0›\u00a0Aplikacje**: Usługi i serwery MCP, podłączone dla zespołu albo tylko dla ciebie.",
               "**Ustawienia\u00a0›\u00a0Umiejętności**: Instrukcje w Markdown, które agenci otwierają, gdy ich potrzebują.",

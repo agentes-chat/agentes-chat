@@ -1080,7 +1080,7 @@ export const helpIt: Partial<Record<HelpSlug, HelpDocument>> = {
         id: "agents",
         heading: "Agenti",
         blocks: [
-          "**Crea agente**, nella barra laterale, crea un nuovo agente, oppure puoi [portare agenti da un'altra app](/help/import). Ogni agente ha la sua pagina, che si apre dal suo nome: le istruzioni, l'IA con cui pensa, chi può parlargli e chi può modificarlo, le app, il computer, il budget e la memoria.",
+          "**Crea agente**, nella barra laterale, crea un nuovo agente, oppure puoi [portare agenti da un'altra app](/help/import). Ogni agente ha la sua pagina, che si apre dal suo nome: le istruzioni, l'IA con cui pensa, chi può parlargli e chi può modificarlo, le app, il computer, il budget e la memoria. Un nuovo agente risponde solo a te finché non lo condividi da lì.",
           "Un agente usa solo ciò che il suo accesso consente (**Impostazioni\u00a0›\u00a0Agenti e accessi**) e, su [un computer](/help/computers), solo ciò che la persona a quel computer consente.",
         ],
       },
@@ -1117,7 +1117,7 @@ export const helpIt: Partial<Record<HelpSlug, HelpDocument>> = {
               "**Impostazioni\u00a0›\u00a0Membri**: Chi fa parte dello spazio di lavoro.",
               "**Impostazioni\u00a0›\u00a0Inviti**: Chi può entrare e cosa riceve.",
               "**Impostazioni\u00a0›\u00a0Ruoli**: Ogni ruolo aggiunge permessi, canali e agenti.",
-              "**Impostazioni\u00a0›\u00a0Vault**: Password, chiavi e contatti dei tuoi agenti. Non vedono mai una password.",
+              "**Impostazioni\u00a0›\u00a0Vault**: Password, chiavi, certificati e contatti dei tuoi agenti. Non vedono mai una password.",
               "**Impostazioni\u00a0›\u00a0Agenti e accessi**: Cosa può usare ogni agente: un livello per connettore.",
               "**Impostazioni\u00a0›\u00a0App**: Servizi e server MCP, collegati per il team o solo per te.",
               "**Impostazioni\u00a0›\u00a0Skill**: Istruzioni in Markdown che gli agenti aprono quando ne hanno bisogno.",

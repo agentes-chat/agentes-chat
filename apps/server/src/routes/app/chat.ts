@@ -9,6 +9,9 @@ import {
   consultationConversation,
   consultationsIn,
   createChannel,
+  DELETED_MESSAGE_DAYS,
+  deleteMessage,
+  editMessage,
   handedConversation,
   idRef,
   joinChannel,
@@ -23,11 +26,13 @@ import {
   type MessageView,
   messageCard,
   messageCards,
+  messageVersionsOf,
   openConsultationsIn,
   pendingReturns,
   postPersonMessage,
   QUOTE_TEXT_CHARS,
   requireChannelAccess,
+  restoreMessage,
   STICKER_MOODS,
   summarizeForReader,
   ValidationError,
@@ -743,7 +748,7 @@ export function chatRoutes(deps: AppDeps) {
               .string()
               .max(MAX_MESSAGE_LENGTH * 10)
               .openapi({
-                description: `Markdown, up to ${MAX_MESSAGE_LENGTH} characters (400 \`message.too_long\` with \`params.length\` and \`params.max\`). May be empty only when \`attachments\` has files or \`media\` is set.`,
+                description: `Markdown, up to ${MAX_MESSAGE_LENGTH} characters (400 \`message.too_long\` with \`params.length\` and \`params.max\`). May be empty only when \`attachments\` has files or \`media\` or \`forward\` is set.`,
               }),
             threadId: z.uuid().nullable().optional(),
             replyTo: z.uuid().nullable().optional().openapi({
@@ -797,6 +802,10 @@ export function chatRoutes(deps: AppDeps) {
               .openapi({
                 description: `"Citar": the passages quoted in \`body\` as Markdown quote lines, in order, each with its source: \`messageId\` (a message of this channel and, from a thread, of that thread, as \`replyTo\`) or \`artifactId\` (this conversation's own file, ADR 0199, or a file of this channel: a panel, a document or a page a message here carries). Stored as \`meta.quotes\` ({ text, source: { kind: "message", messageId, threadId, author, authorName } | { kind: "file", artifactId, title } }), up to ${MAX_MESSAGE_QUOTES}, ${QUOTE_TEXT_CHARS} characters each; a passage its message doesn't hold, or a source that can't be quoted here, is left out (its words stay in \`body\`). A message quoting only one agent's words is for that agent, as a quote reply is.`,
               }),
+            forward: z.uuid().optional().openapi({
+              description:
+                "Forward a message (ADR 0337): any message you can read, passed on to this conversation with `body` as your own comment, which may be empty. Not with `threadId` (400 `message.forward_thread`). Stored as `meta.forwarded` ({ messageId, author, authorName, body, createdAt, outside?, voice? }), the message as it is now; its GIF or sticker becomes `meta.media` and its files join `meta.artifacts`, copied here when people here couldn't open them (a copy is at most 256 MB). 404 `message.forward_not_found`, 403 `message.forward_confidential`, 400 `message.forward_nothing` (a line the server wrote, or nothing left to pass on).",
+            }),
             codingRefs: z
               .array(
                 z.object({
@@ -816,6 +825,10 @@ export function chatRoutes(deps: AppDeps) {
               .max(64)
               .optional()
               .openapi({ description: "Your id for the optimistic copy; echoed back on the message and its event." }),
+            untyped: z.boolean().optional().openapi({
+              description:
+                "The person sent `body` with a button: an app or an agent worded it (a ready answer, a request the button makes), even in part. Stored as `meta.untyped`. The agents answer it as any message, and it never counts as the person's own words where only those can let something go out without asking (ADR 0338).",
+            }),
           }),
         ),
       },
@@ -832,7 +845,7 @@ export function chatRoutes(deps: AppDeps) {
       const limit = await adapters.rateLimiter.consume(`post:${user.id}`, { limit: 30, windowMs: 10_000 });
       if (!limit.allowed) return apiError(c, 429, "rate_limited", "Slow down");
       const started = performance.now();
-      const { codingRefs, ...input } = c.req.valid("json");
+      const { codingRefs, untyped, ...input } = c.req.valid("json");
       let message: MessageView;
       try {
         const shown = codingRefs?.length
@@ -845,12 +858,16 @@ export function chatRoutes(deps: AppDeps) {
             judge: deps.extras?.context?.judge,
             talker: deps.extras?.talker,
             gifs: adapters.gifs,
-            packageFiles: deps.extras?.artifacts,
+            files: deps.extras?.artifacts,
           },
           user.id,
           orgId,
           channelId,
-          { ...input, origin: "app", ...(Object.keys(shown).length > 0 && { meta: { codingRefs: shown } }) },
+          {
+            ...input,
+            origin: "app",
+            meta: { ...(Object.keys(shown).length > 0 && { codingRefs: shown }), ...(untyped && { untyped }) },
+          },
         );
       } catch (error) {
         // A GIF or sticker that can't go (ADR 0091): the request was fine, what it names can't be sent.
@@ -864,6 +881,108 @@ export function chatRoutes(deps: AppDeps) {
       // post → `message.created` published (the commit and the event happen inside postPersonMessage).
       c.header("server-timing", `created;dur=${(performance.now() - started).toFixed(1)}`);
       return c.json(message, 201);
+    },
+  );
+
+  const MessageParams = OrgParams.extend({ messageId: z.uuid() });
+  const changes = { db, pubsub: adapters.pubsub, artifacts: deps.extras?.artifacts };
+  /** Changing a message counts against the same limit as posting one. */
+  const postingAllowed = async (userId: string) =>
+    (await adapters.rateLimiter.consume(`post:${userId}`, { limit: 30, windowMs: 10_000 })).allowed;
+
+  app.openapi(
+    createRoute({
+      method: "patch",
+      path: "/organizations/{orgId}/messages/{messageId}",
+      tags,
+      security,
+      summary: "Edit a message you wrote",
+      description:
+        "Its words alone: files, the quote and the thread stay. What it said before is kept (`GET …/versions`) and `editedAt` is set. It asks no agent and notifies nobody; a person it no longer mentions loses that notification. Members see `message.created` with `changed`. 409 `message.not_editable`: a voice message, a GIF or files with no words, an answer given on a card, a line the server wrote, or a confidential thread.",
+      request: {
+        params: MessageParams,
+        body: body(
+          z.object({
+            body: z
+              .string()
+              .max(MAX_MESSAGE_LENGTH * 10)
+              .openapi({ description: `Markdown, up to ${MAX_MESSAGE_LENGTH} characters (400 \`message.too_long\`).` }),
+          }),
+        ),
+      },
+      responses: { 200: json(Message), 429: errorResponse("Too many changes"), ...errors },
+    }),
+    async (c) => {
+      const { orgId, messageId } = c.req.valid("param");
+      const user = c.get("user");
+      if (!(await postingAllowed(user.id))) return apiError(c, 429, "rate_limited", "Slow down");
+      const message = await editMessage(changes, user.id, orgId, messageId, c.req.valid("json"));
+      deps.wakeWorkers?.();
+      return c.json(message, 200);
+    },
+  );
+
+  app.openapi(
+    createRoute({
+      method: "delete",
+      path: "/organizations/{orgId}/messages/{messageId}",
+      tags,
+      security,
+      summary: "Delete a message you wrote",
+      description: `Its words, its pin and the files uploaded for it alone go from everywhere at once, and replies and quotes say it is gone. With replies under it, it keeps its place with no words (\`deleted\`). Members see \`message.deleted\`. For ${DELETED_MESSAGE_DAYS} days \`POST …/restore\` brings it back; then its words are erased. Deleted already: 204. 409 \`message.not_deletable\`: a line that stands for a thread, a task, a file, a mission or a code session.`,
+      request: { params: MessageParams },
+      responses: { 204: noContent[204], 429: errorResponse("Too many changes"), ...errors },
+    }),
+    async (c) => {
+      const { orgId, messageId } = c.req.valid("param");
+      const user = c.get("user");
+      if (!(await postingAllowed(user.id))) return apiError(c, 429, "rate_limited", "Slow down");
+      await deleteMessage(changes, user.id, orgId, messageId);
+      deps.wakeWorkers?.();
+      return c.body(null, 204);
+    },
+  );
+
+  app.openapi(
+    createRoute({
+      method: "post",
+      path: "/organizations/{orgId}/messages/{messageId}/restore",
+      tags,
+      security,
+      summary: "Bring back a message you deleted (Undo)",
+      description:
+        "As it was, with its files and what was remembered from it. Members see `message.created` with `changed`. 404 `message.erased` once its words were erased, or when its thread became confidential meanwhile.",
+      request: { params: MessageParams },
+      responses: { 200: json(Message), 429: errorResponse("Too many changes"), ...errors },
+    }),
+    async (c) => {
+      const { orgId, messageId } = c.req.valid("param");
+      const user = c.get("user");
+      if (!(await postingAllowed(user.id))) return apiError(c, 429, "rate_limited", "Slow down");
+      const message = await restoreMessage(changes, user.id, orgId, messageId);
+      deps.wakeWorkers?.();
+      return c.json(message, 200);
+    },
+  );
+
+  app.openapi(
+    createRoute({
+      method: "get",
+      path: "/organizations/{orgId}/messages/{messageId}/versions",
+      tags,
+      security,
+      summary: "What a message said before each edit",
+      description:
+        "For whoever reads the conversation: its words now first, then each earlier version, newest first, with when it came to say that. Anything that looks like a key or a password is masked in the earlier ones. 404 for a deleted message and in a confidential thread.",
+      request: { params: MessageParams },
+      responses: {
+        200: json(z.object({ versions: z.array(z.object({ body: z.string(), at: z.string() })) })),
+        ...errors,
+      },
+    }),
+    async (c) => {
+      const { orgId, messageId } = c.req.valid("param");
+      return c.json({ versions: await messageVersionsOf(db, c.get("user").id, orgId, messageId) }, 200);
     },
   );
 

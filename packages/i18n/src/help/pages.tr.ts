@@ -1082,7 +1082,7 @@ export const helpTr: Partial<Record<HelpSlug, HelpDocument>> = {
         id: "agents",
         heading: "Ajanlar",
         blocks: [
-          "Kenar çubuğundaki **Ajan oluştur** yeni bir ajan oluşturur. Ya da [başka bir uygulamadan ajan getirebilirsiniz](/help/import). Her ajanın adından açılan kendi sayfası vardır: talimatları, düşündüğü yapay zekâ, onunla kimin konuşabileceği ve kimin düzenleyebileceği, uygulamaları, bilgisayarı, bütçesi ve hafızası.",
+          "Kenar çubuğundaki **Ajan oluştur** yeni bir ajan oluşturur. Ya da [başka bir uygulamadan ajan getirebilirsiniz](/help/import). Her ajanın adından açılan kendi sayfası vardır: talimatları, düşündüğü yapay zekâ, onunla kimin konuşabileceği ve kimin düzenleyebileceği, uygulamaları, bilgisayarı, bütçesi ve hafızası. Yeni bir ajan, siz onu oradan paylaşana kadar yalnızca size yanıt verir.",
           "Bir ajan yalnızca erişiminin izin verdiğini kullanır (**Ayarlar\u00a0›\u00a0Ajanlar ve erişim**). [Bir bilgisayarda](/help/computers) ise yalnızca o bilgisayardaki kişinin izin verdiğini kullanır.",
         ],
       },
@@ -1119,7 +1119,7 @@ export const helpTr: Partial<Record<HelpSlug, HelpDocument>> = {
               "**Ayarlar\u00a0›\u00a0Üyeler**: Çalışma alanında kimler var.",
               "**Ayarlar\u00a0›\u00a0Davetler**: Kimin girebileceği ve ne alacağı.",
               "**Ayarlar\u00a0›\u00a0Roller**: Her rol izin, kanal ve ajan ekler.",
-              "**Ayarlar\u00a0›\u00a0Vault**: Ajanlarınızın parolaları, anahtarları ve kişileri. Parolaları asla görmezler.",
+              "**Ayarlar\u00a0›\u00a0Vault**: Ajanlarınızın parolaları, anahtarları, sertifikaları ve kişileri. Parolaları asla görmezler.",
               "**Ayarlar\u00a0›\u00a0Ajanlar ve erişim**: Her ajanın neleri kullanabileceği: bağlayıcı başına bir düzey.",
               "**Ayarlar\u00a0›\u00a0Uygulamalar**: Ekip için ya da yalnızca senin için bağlanan hizmetler ve MCP sunucuları.",
               "**Ayarlar\u00a0›\u00a0Beceriler**: Ajanların ihtiyaç duyduklarında açtıkları Markdown talimatları.",

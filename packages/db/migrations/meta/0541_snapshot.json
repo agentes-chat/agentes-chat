@@ -1,5 +1,5 @@
 {
-  "id": "8000c361-68ca-4267-8c70-5af9faa7baa6",
+  "id": "6712a570-7569-4c48-a8d6-efabd6b794f3",
   "prevId": "fb6a3544-48d5-4f90-98c9-3c348944b512",
   "version": "7",
   "dialect": "postgresql",
@@ -24437,8 +24437,8 @@
         }
       },
       "indexes": {
-        "agent_run_steps_computer_wait_idx": {
-          "name": "agent_run_steps_computer_wait_idx",
+        "agent_run_steps_run_id_index": {
+          "name": "agent_run_steps_run_id_index",
           "columns": [
             {
               "expression": "run_id",
@@ -24448,8 +24448,8 @@
             }
           ],
           "isUnique": false,
-          "where": "(\"agent_run_steps\".\"kind\" = 'error' or \"agent_run_steps\".\"kind\" = 'context') and \"agent_run_steps\".\"data\"->>'reason' = 'brain_unavailable'",
-          "concurrently": true,
+          "where": "\"agent_run_steps\".\"kind\" = 'error' and \"agent_run_steps\".\"data\"->>'reason' = 'brain_unavailable'",
+          "concurrently": false,
           "method": "btree",
           "with": {}
         },
@@ -32039,6 +32039,18 @@
           "primaryKey": false,
           "notNull": true,
           "default": "now()"
+        },
+        "ended_at": {
+          "name": "ended_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "ended_reason": {
+          "name": "ended_reason",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
         }
       },
       "indexes": {

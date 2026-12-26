@@ -1074,7 +1074,7 @@ export const helpPtBR: Record<HelpSlug, HelpDocument> = {
         id: "agents",
         heading: "Agentes",
         blocks: [
-          "**Criar agente**, na barra lateral, cria um agente novo, ou você pode [trazer agentes de outro app](/help/import). Cada agente tem sua página, aberta pelo nome dele: as instruções, a IA com que pensa, quem pode falar com ele e quem pode editá-lo, os apps, o computador, o orçamento e a memória.",
+          "**Criar agente**, na barra lateral, cria um agente novo, ou você pode [trazer agentes de outro app](/help/import). Cada agente tem sua página, aberta pelo nome dele: as instruções, a IA com que pensa, quem pode falar com ele e quem pode editá-lo, os apps, o computador, o orçamento e a memória. Um agente novo atende só você até você compartilhar ele ali.",
           "Um agente usa só o que o acesso dele permite (**Configurações\u00a0›\u00a0Agentes e acesso**) e, num [computador](/help/computers), só o que a pessoa nesse computador permite.",
         ],
       },
@@ -1111,7 +1111,7 @@ export const helpPtBR: Record<HelpSlug, HelpDocument> = {
               "**Configurações\u00a0›\u00a0Membros**: Quem está no workspace.",
               "**Configurações\u00a0›\u00a0Convites**: Quem pode entrar e o que recebe.",
               "**Configurações\u00a0›\u00a0Cargos**: Cada cargo soma permissões, canais e agentes.",
-              "**Configurações\u00a0›\u00a0Cofre**: Senhas, chaves e contatos dos agentes. Senhas eles nunca veem.",
+              "**Configurações\u00a0›\u00a0Cofre**: Senhas, chaves, certificados e contatos dos agentes. Senhas eles nunca veem.",
               "**Configurações\u00a0›\u00a0Agentes e acesso**: O que cada agente pode usar: um nível por conector.",
               "**Configurações\u00a0›\u00a0Aplicativos**: Serviços e servidores MCP, conectados para a equipe ou só para você.",
               "**Configurações\u00a0›\u00a0Skills**: Instruções em Markdown que os agentes abrem quando precisam.",

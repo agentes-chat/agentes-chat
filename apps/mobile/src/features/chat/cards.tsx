@@ -4,6 +4,7 @@ import {
   type FileConversation,
   sendHelpers,
   type ThreadInfo,
+  UNTYPED,
   useApi,
   useApprovals,
   useChatApprovalCard,
@@ -24,6 +25,7 @@ import {
 import {
   approvalLine,
   approveAllScope,
+  approvedAlone,
   asOfNow,
   cardDeadline,
   decidedRuns,
@@ -315,7 +317,7 @@ function WaitingGroup({
   // One to read first beside another of mine is no part of "Approve all", and buttons for one of them alone would read
   // as for both: each is decided on its own sheet.
   const lone = mine.length === 1 ? mine[0] : undefined;
-  const toRead = mine.find((a) => a.readFirst);
+  const toRead = mine.find(approvedAlone);
   const name = dir.agentById.get(first.agentId)?.name ?? "";
   // The one left to decide: its own approving, refusing and ⋯ (read for the first one while there are more, so their
   // hooks keep their place).
@@ -718,7 +720,7 @@ function AskForMe({ items }: { items: Approval[] }) {
       size="sm"
       label={t("approval.askForMe")}
       disabled={post.isPending || post.isSuccess}
-      onPress={() => sendHelpers(post).send(body, a.threadId)}
+      onPress={() => sendHelpers(post).send(body, a.threadId, UNTYPED)}
     />
   );
 }

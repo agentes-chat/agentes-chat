@@ -234,6 +234,7 @@ import {
 import { roomNews, type SettledTask, TaskManager, type TaskRoomReading } from "./tasks";
 import { runnerTerminalUser, systemTerminalUser, Terminals, type TerminalUser } from "./terminal";
 import { cachedToolchains, quickToolchains, TOOLCHAINS_FILE, xcodeBlocked } from "./toolchains";
+import { sweepCertificates } from "./vault";
 import { XcodeFixer, type XcodeFixOptions } from "./xcode-fix";
 
 /**
@@ -531,7 +532,7 @@ export interface DaemonOptions {
   /** Tests (system mode): the sign-ins' users, and the self-check that opens Claude's own login for all agents. */
   accountUsers?: Pick<
     AccountUsers,
-    "sweep" | "stopScopes" | "sweepAgent" | "launcher" | "remove" | "ensure" | "room" | "bridge" | "carry"
+    "sweep" | "stopScopes" | "sweepAgent" | "launcher" | "remove" | "ensure" | "room" | "bridge" | "carry" | "setAside"
   >;
   selfCheck?: () => Promise<string | null>;
   /** Tests: how soon a failed self-check runs again (`SELF_CHECK_RETRY_MS`). */
@@ -610,6 +611,8 @@ export class RunnerDaemon implements RequestObserver {
   private egressLent = false;
   /** The server says this computer borrows a person's internet (ADR 0237). */
   private borrowsLent = false;
+  /** `welcome.publicHost`: what its agents' git remotes and links name the server by. */
+  private publicHost: string | null = null;
   /** The proxy the workspace chose for its agents (ADR 0262): user and password in memory only. */
   private customProxy: ProxyAddress | null = null;
   /** ADR 0237 (amendment 2026-11-27 c): the workspace uses only the lending computer's internet. */
@@ -1167,6 +1170,7 @@ export class RunnerDaemon implements RequestObserver {
     this.agents = readAgents(this.opts.home);
     this.logo = readCachedLogo(this.opts.home);
     this.desktops.restore();
+    void sweepCertificates();
     let stored: StoredConfig | null = null;
     try {
       stored = readStoredConfig(this.opts.home);
@@ -2231,6 +2235,7 @@ export class RunnerDaemon implements RequestObserver {
           : null;
         if (this.egressRelay) this.writeEgressPolicy();
         this.borrowsLent = welcome.egressProxy;
+        this.publicHost = welcome.publicHost;
         void this.chooseProxy(welcome.proxy);
         this.sentNetworkTransition = "";
         this.observeNetwork();
@@ -2607,7 +2612,7 @@ export class RunnerDaemon implements RequestObserver {
         proxy
           ? {
               port: proxy.port,
-              direct: [new URL(server).hostname],
+              direct: [...new Set([new URL(server).hostname, ...(this.publicHost ? [this.publicHost] : [])])],
               ...(this.egressOnly && this.borrowsLent ? { only: true } : {}),
             }
           : null,

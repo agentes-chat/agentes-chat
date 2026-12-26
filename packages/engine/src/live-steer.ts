@@ -3,9 +3,11 @@ import type { PubSub } from "@agenteschat/adapters";
 import { and, type Database, type Executor, eq, inArray, isNull, lt, ne, or, schema, sql } from "@agenteschat/db";
 import { mailNote, mailOf, mailText } from "./agent-mail/prompt";
 import type { SteerMessage, SteerReply } from "./brains/types";
+import { changesText, type MessageChange, type ToldRun, toldStep, untoldChanges } from "./changed-messages";
 import { confidentialThread, isConfidential, stubOf, thinksAsThread, unsealed } from "./confidential";
 import { appWho, attachedLine, taskNotice } from "./context";
 import { publishChannelEvent } from "./events";
+import { forwardedNote } from "./forwarded";
 import { ACTIVE_RUN_STATUSES, BOUNDARY_IN_FLIGHT, releaseInbox, returnInFlight, stoppedToSend } from "./run-inbox";
 import { type RunRow, runColumns } from "./run-state";
 import { type AgentRun, addRunStep } from "./runs";
@@ -215,7 +217,8 @@ export async function renderSteered(
         ? `[${name}]: ${body}`
         : `${NEW_MESSAGE_LEAD}${name}, while you were working]: ${body}`;
     const notice = taskNotice({ body: m.body, meta: m.meta }, true, false, true);
-    const posts = notice ? "" : outsideContextNote(m.meta, options.wholePosts ? {} : { cutFor: m.id });
+    const cut = options.wholePosts ? {} : { cutFor: m.id };
+    const posts = notice ? "" : [outsideContextNote(m.meta, cut), forwardedNote(m, cut)].filter(Boolean).join("\n");
     const after = passedOn ? `\n${PASSED_ON_NOTE}` : m.id === askAfter ? `\n${SAY_HOW_YOU_TAKE_IT}` : "";
     // A background task that ended while it worked: the notice with its result, as news for a run already at work.
     const said = notice ?? `${line}${attachedLine(m)}`;
@@ -239,6 +242,9 @@ const BOUNDARY_LIVE_WAIT_MS = 1000;
 /** What the executing instance hears when the bridge handed a run's messages to its turn (`readAtToolBoundary`). */
 const BOUNDARY_EVENT = "run.steer.boundary";
 
+/** And when it told the turn of messages that changed (`changesAtBoundary`). */
+const CHANGES_EVENT = "run.steer.changes";
+
 /**
  * Any computer brain, live steering or not (Antigravity, Grok, Cursor and Devin never take messages mid-turn), reads
  * what waits in its run's inbox with the result of its next call of one of our tools (the runner's MCP bridge): a
@@ -261,11 +267,52 @@ export async function readAtToolBoundary(
       id: agentRuns.id,
       orgId: agentRuns.orgId,
       status: agentRuns.status,
+      triggerMessageId: agentRuns.triggerMessageId,
+      threadRootId: agentRuns.threadRootId,
+      agentId: agentRuns.agentId,
+      channelId: agentRuns.channelId,
       pendingMessageIds: agentRuns.pendingMessageIds,
+      changes: untoldChanges(),
     })
     .from(agentRuns)
     .where(eq(agentRuns.id, runId));
-  if (peek?.status !== "running" || peek.pendingMessageIds.length === 0) return null;
+  if (peek?.status !== "running") return null;
+  const changed = peek.changes.length > 0 ? await changesAtBoundary(deps, peek) : null;
+  const read = peek.pendingMessageIds.length > 0 ? await inboxAtBoundary(deps, peek, now) : null;
+  return [changed, read].filter(Boolean).join("\n\n") || null;
+}
+
+/**
+ * What changed of the messages the turn already read (`untoldChanges`), whatever the brain: a live turn is handed new
+ * messages only. The executing instance hears of it to keep the same words in the run's transcript.
+ */
+async function changesAtBoundary(deps: { db: Database; pubsub?: PubSub }, run: ToldRun) {
+  const told = await deps.db.transaction(async (tx) => {
+    const own = eq(agentRuns.id, run.id);
+    // Read once the lock is held: two calls that end together would both find the same change untold. Not `for update`,
+    // which a step being written beside this one waits for (its foreign key), as this one's number may wait for it.
+    await tx.select({ id: agentRuns.id }).from(agentRuns).where(own).for("no key update");
+    const [row] = await tx.select({ changes: untoldChanges() }).from(agentRuns).where(own);
+    const changes = row?.changes ?? [];
+    if (changes.length === 0) return null;
+    const told = await changesText(tx, run, changes);
+    // `live`: only this turn read it, so a turn sent again in its place is told it again (`cutTurnContext`).
+    await addRunStep(tx, run, "context", { ...toldStep(changes, told), live: true });
+    return told.text ? { text: told.text, changes } : null;
+  });
+  if (!told) return null;
+  await deps.pubsub
+    ?.publish(steerTopic(run.id), { type: CHANGES_EVENT, runId: run.id, changes: told.changes })
+    .catch(() => {});
+  return newMessageBlock(told.text);
+}
+
+async function inboxAtBoundary(
+  deps: { db: Database; pubsub?: PubSub },
+  peek: Pick<RunRow, "id" | "orgId" | "status" | "pendingMessageIds">,
+  now: Date,
+): Promise<string | null> {
+  const runId = peek.id;
   const cutoff = new Date(now.getTime() - BOUNDARY_TRIAGE_MS);
   const last = peek.pendingMessageIds.at(-1);
   // The live path takes the whole inbox: not while one of them still waits for its triage.
@@ -432,6 +479,8 @@ export interface LiveSteeringHooks {
   onReturned?(ids: string[]): void;
   /** The turn read these (oldest first): they join the conversation. */
   onRead(read: SteeredText[]): Promise<void> | void;
+  /** The turn was told of messages that changed since it read them. */
+  onChanged?(changes: MessageChange[]): Promise<void> | void;
 }
 
 export interface LiveSteering {
@@ -549,6 +598,11 @@ export function listenLiveSteering(
             });
         })
         .catch((error) => deps.log?.warn("live steering: a tool boundary's messages not read", warned(run, error)));
+      return;
+    }
+    if (e.type === CHANGES_EVENT) {
+      const changes = e.changes as MessageChange[];
+      chain = chain.then(() => hooks.onChanged?.(changes)).catch(() => {});
       return;
     }
     if (e.type !== "run.steer" || typeof e.requestId !== "string" || typeof e.messageId !== "string") return;

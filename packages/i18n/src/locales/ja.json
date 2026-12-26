@@ -1366,6 +1366,7 @@
       "systemFiles_other": "{{count}} 個のシステムファイルを除外しました",
       "systemFilesHelp": "依存関係、キャッシュ、node_modules や .git などのフォルダーです。エージェントのものだけを読み込みます。",
       "never": "キー、パスワード、チャット履歴は移行されません。",
+      "private": "新しいエージェントは、それぞれのページで共有するまで、あなたにだけ返信します。",
       "go_other": "{{count}}件をインポート",
       "nothingNew": "これはすべてすでにここにあります。",
       "nothingToBring": "ここには移行できるものがありません。各項目に理由が表示されています。",
@@ -1844,6 +1845,8 @@
     "label": "操作",
     "react": "リアクション",
     "reply": "返信",
+    "edit": "メッセージを編集",
+    "delete": "メッセージを削除",
     "copy": "コピー",
     "copyText": "テキストをコピー",
     "textCopied": "テキストをコピーしました。",
@@ -2901,6 +2904,11 @@
     "quoteGone": "元のメッセージは削除されました",
     "quoteNoWords": "テキストなしのメッセージ",
     "replyingTo": "{{name}} に返信中",
+    "editing": "メッセージを編集中",
+    "edited": "編集済み",
+    "editHistory": "編集履歴",
+    "original": "元のメッセージ",
+    "deleted": "メッセージは削除されました",
     "quoteFull": "このメッセージにはすでに{{max}}件の引用があります。送信して次のメッセージで続けてください。",
     "selectText": "テキストを選択",
     "selectDone": "完了",
@@ -4053,6 +4061,7 @@
     "risky": {
       "title": "リスクのあるものだけ",
       "text": "送信、支払い、完全な削除の前に確認します。",
+      "textAsked": "送信、支払い、完全な削除の前に確認します。頼まれた投稿と公開リンクは、もう一度確認せずに公開します。",
       "when": "リスクのあるものだけ"
     },
     "never": {
@@ -4098,6 +4107,8 @@
     "unread": "未読",
     "asksOne": "{{name}}があなたの承認を待っています：{{subject}}",
     "asks_other": "{{count}}件のメールで{{name}}があなたの承認を待っています",
+    "asksAnswer": "メール「{{subject}}」について{{name}}から質問があります",
+    "asksAny_other": "{{count}}件のメールで{{name}}があなたを待っています",
     "sentTo": "宛先：{{name}}",
     "notFound": {
       "inbox": "受信に「{{q}}」は見つかりません",
@@ -4134,7 +4145,8 @@
     "askAnswer": "{{name}}に返信を頼む",
     "answerDraft": "{{address}}からのメール（{{date}}）に返信してください。",
     "waits": "続けるには、{{name}}にあなたの承認が必要です",
-    "waitsOther": "{{name}}は続けるための承認を待っています。",
+    "waitsAnswer": "{{name}}からあなたに質問があります",
+    "waitsOther": "{{name}}はここの別の人を待っています。",
     "pausedNotice": {
       "bounce": "今はエージェントがメールを送れません：戻ってきたメールが多すぎました",
       "complaint": "今はエージェントがメールを送れません：受信者が迷惑メールに指定しました"
@@ -4190,6 +4202,7 @@
     "showEarlier_other": "以前のメール{{count}}件を表示",
     "date": "日付",
     "to": "宛先：{{people}}",
+    "downloadFile": "{{name}}をダウンロード",
     "approvedBy": "{{person}}が承認しました",
     "approvedByGone": "もういない人が承認しました",
     "answeredItself": "自分で返信しました",
@@ -4634,6 +4647,7 @@
     "routine": {
       "created": "ルーティン<b>{{name}}</b>を作成しました · {{schedule}}",
       "created_bare": "ルーティン<b>{{name}}</b>を作成しました",
+      "created_scheduled": "{{when}}に予約しました：<b>{{name}}</b>",
       "ownActions": "確認なしで自動実行: {{actions}}",
       "updated": "ルーティン<b>{{name}}</b>の{{fields}}を変更しました",
       "updated_paused": "ルーティン<b>{{name}}</b>を一時停止しました",
@@ -5216,7 +5230,8 @@
     "extra": "<from/> アカウントが有料の追加利用に入るため、<to/> アカウントで続けました",
     "busy": "<from/> アカウントが同時に応答できる会話数の上限に達していたため、<to/> アカウントで続けました",
     "signed_out": "<from/> アカウントのサインインが切れたため、<to/> アカウントで続けました",
-    "not_shared": "<from/> アカウントが依頼した人に応答しないため、<to/> アカウントで続けました"
+    "not_shared": "<from/> アカウントが依頼した人に応答しないため、<to/> アカウントで続けました",
+    "wentOn": "<to></to>で続けました"
   },
   "channelRefs": {
     "list": "チャンネル",
@@ -5344,7 +5359,7 @@
       "personalEmptyText": "これらの項目はあなただけに表示され、エージェントはあなたが頼んだときだけ使います。",
       "teamEmpty": "パスワードを回さずにログインを共有",
       "teamEmptyPersonal": "共有ログインを一か所にまとめましょう",
-      "teamEmptyText": "ログイン、キー、連絡先を一度保存し、使えるエージェントを選びましょう。",
+      "teamEmptyText": "ログイン、キー、証明書、連絡先を一度保存し、使えるエージェントを選びましょう。",
       "sharedEmpty": "あなたと共有されたものはまだありません",
       "sharedEmptyText": "誰かがチームのログインやキーをあなたと共有すると、ここに表示されます。",
       "sharedEmptyTextPersonal": "ここにいる誰かがログインやキーをあなたと共有すると、ここに表示されます。"
@@ -5375,17 +5390,21 @@
     "kind": {
       "login": "ログイン",
       "key": "キー",
+      "certificate": "証明書",
       "contact": "連絡先",
       "loginText": "Webサイトのユーザー名とパスワード",
       "keyText": "エージェントがコマンドで使うキー",
+      "certificateText": "エージェントがコマンドで署名やログインに使うファイル",
       "contactText": "エージェントがフォームに入力する情報"
     },
     "kindPlural": {
       "login": "ログイン",
       "key": "キー",
+      "certificate": "証明書",
       "contact": "連絡先",
       "loginTitle": "ログイン",
       "keyTitle": "キー",
+      "certificateTitle": "証明書",
       "contactTitle": "連絡先"
     },
     "scope": {
@@ -5402,6 +5421,7 @@
       "loginPlaceholder": "会社のメール",
       "loginPlaceholderPersonal": "個人のメール",
       "keyPlaceholder": "決済のキー",
+      "certificatePlaceholder": "会社の証明書",
       "contactPlaceholder": "請求先情報",
       "website": "Webサイト",
       "websitePlaceholder": "app.example.com",
@@ -5413,11 +5433,16 @@
       "keyNameHelp": "エージェントはコマンドでこの名前を使ってキーを使います。",
       "keyNamePlaceholder": "ACME_API_KEY",
       "value": "値",
+      "certificateFile": "証明書ファイル",
+      "certificatePassword": "証明書のパスワード",
+      "certificatePasswordPlaceholder": "ある場合",
+      "certificateNameHelp": "エージェントはコマンドでこの名前を使って証明書を使います。使うたびに承認を待ちます（確認しない設定のエージェントを除く）。",
       "description": "エージェントへのメモ",
       "descriptionHelp": "いつ、何のために使うかを書きます。エージェントはこれを読んで正しいものを選びます。",
       "descriptionPlaceholder": {
         "login": "投稿の公開に使っているアカウント",
         "key": "決済サービス用、テストモード",
+        "certificate": "デスクトップアプリのリリース前の署名用",
         "contact": "会社の請求書に使う"
       }
     },
@@ -5448,6 +5473,7 @@
       "keyName": "大文字、数字、_を使い、英字で始めてください。例: `ACME_API_KEY`",
       "password": "パスワードを入力してください。",
       "value": "値を入力してください。",
+      "certificate": "証明書のファイルを選んでください。",
       "contact": "少なくとも1つの項目を入力してください。"
     },
     "item": {
@@ -5455,7 +5481,7 @@
       "missingText": "{{source}}にもうありません。戻るまでエージェントは使えません。",
       "editIn": "{{source}}で編集してください。変更は次回の同期でここに反映されます。",
       "unreadable": "この連絡先の情報はここでは読み取れません。管理している人がもう一度入力して保存できます。",
-      "ownFirst": "{{name}} が複数あります。エージェントがあなたのために作業するときは、あなたの個人用キーを使います。",
+      "ownFirst": "{{name}} が複数あります。エージェントがあなたのために作業するときは、あなたの個人用のものを使います。",
       "hidden": "非表示",
       "endsIn": "末尾{{hint}}",
       "noValue": "保存されていません",
@@ -6048,6 +6074,7 @@
     },
     "titles": {
       "run_code": "コマンドを実行",
+      "certificate": "証明書{{name}}を使う",
       "clone_coding_project": "プロジェクトをクローンして追加",
       "upload_file": "{{path}}をDriveに送信",
       "run_skill_script": "スキル {{skill}} を使う",
@@ -6075,6 +6102,7 @@
       "trashNamed": "{{target}}をゴミ箱に移動",
       "trashFolderNamed": "フォルダー「{{target}}」をゴミ箱に移動",
       "restoreNamed": "{{target}}をゴミ箱から復元",
+      "postInstagram": "Instagramに投稿",
       "vault_make_password": "パスワードを作成",
       "answer_with_plan": "{{owner}}さんのプランで{{person}}さんに返信",
       "answer_with_plan_routine": "{{owner}}さんのプランで{{person}}さんのルーティン「{{routine}}」を実行",
@@ -6343,6 +6371,8 @@
       "proposalAppliedAuto_other": "{{count}}件の改善が自動で適用されました",
       "changeRequestAgent": "<b>{{name}}</b>が新しいエージェントを依頼しています：<b>{{agent}}</b>",
       "changeRequestAction": "<b>{{name}}</b>がワークスペースの変更を依頼しています",
+      "changeRequestTeam_other": "<b>{{name}}</b>が<b>エージェント{{count}}体</b>のチームを提案しています",
+      "changeRequestSkill": "<b>{{name}}</b>がスキル<b>{{skill}}</b>のインストールを依頼しています",
       "approvalCover": "<b>{{name}}</b>が「代わりに承認する人」にあなたを選びました",
       "approvalCoverDeclined": "<b>{{name}}</b>はあなたの代わりに承認しなくなりました",
       "approvalCoverEnded": "<b>{{name}}</b>があなたの代わりに承認する人を解除しました",
@@ -6863,7 +6893,8 @@
           "waits": "上限に達したら、リセットされるまで待ちます。",
           "now": "その間は{{account}}で続けます。",
           "waitsNow": "リセットされるまで待ちます。",
-          "ownFirst": "このコンピューターのアカウントを先に使う"
+          "ownFirst": "このコンピューターのアカウントを先に使う",
+          "otherMaker": "{{account}}（{{maker}}）"
         },
         "pinned": "このアカウントのみ",
         "pinnedHint": "上限に達したら、次のアカウントに移らず、このアカウントのリセットを待ちます。",
@@ -7233,8 +7264,6 @@
       "does": "{{name}}の仕事",
       "readAll": "すべて読む",
       "seeAll": "すべて見る",
-      "changeAccess": "アクセスを変更",
-      "seeAccess": "アクセスを見る",
       "who": "責任者",
       "who_female": "責任者",
       "ownerRole": "オーナー · 承認リクエストと予算アラートを受け取ります",
@@ -7257,7 +7286,6 @@
       "noAppsTitle": "{{name}}はまだアプリを使っていません",
       "builtinCount_zero": "{{total}}個すべてオフ",
       "builtinCount_other": "{{total}}個中{{count}}個がオン",
-      "builtinChange": "変更",
       "builtinSaved": "{{name}}の組み込みツールを保存しました。",
       "openInInstructions": "指示タブで開く"
     },
@@ -7428,6 +7456,7 @@
         "no_ai_plan_tools": "プランのAIがagentes.chatの外のツールを使おうとしました。",
         "person_limit": "依頼した人が今月の利用上限に達しました。",
         "org_paused": "ワークスペースのエージェントは一時停止中です。",
+        "org_agents_paused": "管理者がすべてのエージェントを一時停止しました。",
         "org_suspended": "ワークスペースは利用できません。",
         "org_deleting": "ワークスペースは削除中です。",
         "agent_paused": "エージェントは一時停止中です。",
@@ -8579,7 +8608,7 @@
       "find": "人とエージェントを検索"
     },
     "agentsOnlyYou": "あなたのエージェントは、あなたにだけ返信します。",
-    "agentsOnlyYouHint": "プランがあれば、エージェントのページでほかの人にも返信できるよう設定できます。",
+    "agentsOnlyYouHint": "エージェントのページで、ほかの人にも返信できるよう設定できます。",
     "filters": "人を絞り込む",
     "rolesOf": "{{name}}のロール",
     "moreOf": "{{name}} のその他の操作",
@@ -9105,7 +9134,7 @@
     },
     "vault_read": {
       "label": "Vaultを見る",
-      "description": "Vaultが共有しているログイン、キー、連絡先を見て使います。保存されたパスワードを入力し、保存されたキーを使いますが、どちらも見ることはありません。"
+      "description": "Vaultが共有しているログイン、キー、証明書、連絡先を見て使います。保存されたパスワードを入力し、保存されたキーを使いますが、どちらも見ることはありません。"
     },
     "vault_write": {
       "label": "Vaultの連絡先を編集",
@@ -9523,10 +9552,8 @@
     "unreadElsewhere_other": "未読メッセージのあるタスク{{count}}件は、ここに表示されていません。",
     "conversation": {
       "button": "会話",
-      "toggle_other": "会話、{{count}} 件のメッセージ",
       "title": "タスクの会話",
       "messages_other": "{{count}} 件のメッセージ",
-      "open": "開く",
       "start": "タスクについて話す",
       "close": "会話を閉じる"
     },
@@ -11943,7 +11970,9 @@
       "held": "保留中 · スキップ",
       "oneAgents": "1体のエージェント専用 · スキップ",
       "fallback": "すべてのプランが上限に達したらAPIキーで続ける",
-      "fallbackHint": "オフ: エージェントは最初のプランの更新を待ちます。オン: 従量課金のワークスペースのAPIキーで続けます。ミッションでは続けません。"
+      "fallbackHint": "オフ: エージェントは最初のプランの更新を待ちます。オン: 従量課金のワークスペースのAPIキーで続けます。ミッションでは続けません。",
+      "allMakers": "すべてのプロバイダー",
+      "allMakersHint": "上限に達すると、エージェントはプロバイダーを問わず余裕のある次のアカウントで続け、最初のアカウントがリセットされたら戻ります。Googleが認めていないため、Geminiのアカウントから別のGeminiアカウントへ移ることはありません。"
     },
     "credits": {
       "label": "上限後にChatGPTクレジットを使う",
@@ -14994,7 +15023,7 @@
     "cancelled": "接続はキャンセルされました。何も変更されていません。",
     "expired": "このリンクは期限切れです。「アプリ」からやり直してください。",
     "used": "このリンクはすでに使われています。接続されなかった場合は、「アプリ」からやり直してください。",
-    "otherAccount": "開始したアカウントで完了してください。このブラウザは別のアカウントでログインしています。",
+    "otherAccount": "開始したアカウントでやり直してください。このブラウザは別のアカウントでログインしています。",
     "failed": "接続できませんでした。しばらくしてからもう一度お試しください。"
   },
   "repos": {
@@ -15010,7 +15039,6 @@
     "all": "すべてのリポジトリ",
     "none": "リポジトリなし",
     "noneChosen": "リポジトリが選択されていません。",
-    "count_other": "{{count}}件のリポジトリ",
     "wholeAccount": "{{owner}}のすべて",
     "wholeAccountHelp_other": "現在{{count}}件のリポジトリと、今後追加されるもの",
     "choose": "選択",
@@ -15616,6 +15644,11 @@
       "context7": {
         "1": "ライブラリの最新ドキュメントを参照"
       },
+      "executor": {
+        "1": "そこにあるアプリのツールを探して読む",
+        "2": "それらのツールを呼び出し、コードを実行する",
+        "ask": "既定では、ツールやコードの実行はあなたの承認を求めます"
+      },
       "digitalocean": {
         "1": "Droplet、アプリ、データベースを表示・変更",
         "ask": "操作のたびにあなたの承認を求めます"
@@ -15842,6 +15875,7 @@
       "firecrawl": "Web のスクレイピング、クロール、検索。",
       "apify": "スクレイパーと自動化（Actors）とそのデータ。",
       "context7": "ライブラリの最新ドキュメントとコード例。",
+      "executor": "MCP サーバーと API を、ひとつの接続で。",
       "digitalocean": "Droplet、アプリ、データベースなど。",
       "render": "サービス、デプロイ、ログ、メトリクス。",
       "otter": "会議の文字起こしと要約。",
@@ -17077,6 +17111,10 @@
       "notCreated": "ルーティンを作成できませんでした。ルーティンから作成できます。",
       "mailboxOnly": "{{address}}のメールボックスのみ。"
     },
+    "ownAddress": {
+      "label": "独自のアドレス",
+      "help": "自分のサーバーで動かしている {{name}}、または組織用のアドレスの場合のみ入力します。空欄なら {{name}} 本体でサインインします。"
+    },
     "git": {
       "token": "アクセストークン",
       "address": "アドレス",
@@ -17805,6 +17843,7 @@
       "generalRename": "#generalの名前は変更できません。",
       "generalStays": "全員が#generalに残ります。",
       "dmFixed": "ダイレクトメッセージはチャンネルのようには変更できません。",
+      "messageFixed": "このメッセージは変更できません。",
       "rolesPrivate": "ロールに限定できるのはプライベートチャンネルだけです。先にプライベートにしてください。",
       "rolesUnknown": "そのロールのひとつはもうワークスペースにありません。",
       "rolesMax": "チャンネルを限定できるロールは最大{{max}}個です。",
@@ -17841,7 +17880,12 @@
     "agentEmail": {
       "stillHeld": "迷惑メールに残ります。まだ安全とは確認できません。",
       "releaseOff": "このエージェントは今メールを受け取りません。先にメールをオンにしてください。",
-      "heldGone": "このメールはもう保存されていないため、開けません。"
+      "heldGone": "このメールはもう保存されていないため、開けません。",
+      "fileGone": "このファイルはもう保存されていません。送信者にもう一度送ってもらってください。",
+      "fileHeld": "このメールは現在保留されているため、ファイルを開けません。",
+      "fileVirus": "このメールにはウイルスが含まれているため、ファイルを開けません。",
+      "fileTooLarge": "このファイルは{{maxMb}} MBを超えていて、ここでは開けません。送信者にリンクを送ってもらってください。",
+      "serviceDown": "メールサービスが今応答していません。1分後にもう一度お試しください。"
     },
     "emailDomain": {
       "invalid": "example.com のように、お持ちのドメインを入力してください。",
@@ -17933,6 +17977,9 @@
       "titleNoLetters": "タイトルには文字か数字が必要です。",
       "lockAdminsOnly": "ページをロックできるのは管理者だけです。"
     },
+    "forwardGone": "このメッセージはもうないか、表示する権限がありません。",
+    "forwardConfidential": "機密メッセージは転送できません。",
+    "forwardNothing": "このメッセージには転送できる内容がありません。",
     "replyGone": "返信先のメッセージはもうありません。",
     "media": {
       "off": "このワークスペースではGIFとステッカーがオフになっています。",
@@ -18275,7 +18322,10 @@
       "notHttps": "https://で始まるアドレスを使ってください",
       "keyNameInvalid": "名前には大文字、数字、_を使ってください。例: `ACME_API_KEY`",
       "keyNameReserved": "この名前は予約されています。別の名前を選んでください。",
-      "keyNameTaken": "この名前のキーはすでに保存されています。",
+      "keyNameTaken": "この名前はここですでに使われています。",
+      "certificatePasswordName": "{{name}}は証明書{{certificate}}のパスワードに使う名前です。両方をここに保存することはできません。別の名前にしてください。",
+      "certificateType": ".pfx、.p12、.pemのいずれかのファイルを選んでください。",
+      "certificateTooLarge": "このファイルは大きすぎます（最大32 KB）。",
       "contactEmpty": "少なくとも1つの項目を入力してください。",
       "teamNeedsPermission": "チームの項目を保存できるのは、認証情報を管理する人だけです。",
       "externalReadOnly": "これはパスワードマネージャーから来ています。そちらで変更してください。",
@@ -19886,6 +19936,10 @@
       "approvalRuleAdded": "エージェントの操作を今後ずっと承認しました",
       "approvalRuleRemoved": "エージェントの操作で再び承認を求めるようにしました",
       "accentChanged": "ワークスペースのアクセントカラーを変更",
+      "agentsPaused": "すべてのエージェントとルーティンを一時停止",
+      "agentsResumed": "すべてのエージェントとルーティンを再開",
+      "publicLinkEnded": "ファイルの公開リンクが停止されました",
+      "publicLinkRestored": "ファイルに再び公開リンクを作成できるようになりました",
       "routineScriptUndone": "ルーティンをエージェントに戻しました",
       "pattern": "{{verb}}: {{area}}",
       "approval": {
@@ -20127,7 +20181,7 @@
       "members": "ワークスペースにいる人。",
       "invites": "誰が参加でき、何を受け取るか。",
       "roles": "各ロールは権限、チャンネル、エージェントを追加します。",
-      "vault": "エージェントのパスワード、キー、連絡先。パスワードを見ることはありません。",
+      "vault": "エージェントのパスワード、キー、証明書、連絡先。パスワードを見ることはありません。",
       "access": "各エージェントが使えるもの。アプリごとに1つのレベル。",
       "connectors": "チーム用、またはあなた専用に接続するアプリとMCPサーバー。",
       "skills": "エージェントが必要なときに開く指示。",
@@ -20209,6 +20263,12 @@
         "openLatest": "最新のメッセージ",
         "textSize": "文字サイズ",
         "textSizeHelp": "メッセージの文字。すべての会話とあなたのすべてのデバイスに反映されます",
+        "width": "会話の幅",
+        "widthHelp": "広い画面で、メッセージと入力欄を中央に寄せます。Web版とデスクトップアプリに反映されます",
+        "width_full": "全幅",
+        "width_narrow": "狭い",
+        "width_medium": "中くらい",
+        "width_wide": "広い",
         "fullMessages": "メッセージを全文表示",
         "fullMessagesHelp": "長いメッセージを「もっと見る」なしで表示します。すべての会話とあなたのすべてのデバイスに反映されます",
         "dockRequests": "メッセージ欄の上にリクエストを表示",
@@ -20646,6 +20706,18 @@
     },
     "empty": "この期間のAI利用はありません。"
   },
+  "forward": {
+    "action": "転送",
+    "title": "メッセージを転送",
+    "from": "<who/> から転送",
+    "search": "メンバー、エージェント、チャンネル",
+    "to": "転送先",
+    "comment": "コメントを書く",
+    "most": "一度に転送できるのは {{count}} 件の会話までです。",
+    "sentTo": "{{names}} に転送しました",
+    "sentToMany_other": "{{count}} 件の会話に転送しました",
+    "failed": "{{names}} には転送できませんでした。{{reason}}"
+  },
   "usageShare": {
     "title": "共有",
     "picture": "画像",
@@ -21015,7 +21087,8 @@
     "moveFailed": "現在、このタスクは移動できません。",
     "viewQuestion": "質問を見る",
     "viewApproval": "リクエストを見る",
-    "openThread": "スレッドを開く",
+    "openConversation": "会話を開く",
+    "lastSaid": "最後のメッセージ · {{time}}",
     "plan": "エージェントの計画",
     "planProgress": "{{total}}件中{{done}}件",
     "lastUpdate": "最終更新",
@@ -21915,7 +21988,7 @@
     },
     "vault_list": {
       "label": "Vaultを確認",
-      "description": "エージェントと共有されているログイン、キー、連絡先を一覧にします。パスワードやキーは含みません。"
+      "description": "エージェントと共有されているログイン、キー、証明書、連絡先を一覧にします。パスワードやキーは含みません。"
     },
     "vault_save": {
       "label": "Vaultに保存",
@@ -22075,7 +22148,7 @@
     },
     "request_public_link": {
       "label": "公開リンクをリクエスト",
-      "description": "Drive のファイル 1 件の公開リンクを作成する前に確認を求めます。"
+      "description": "Drive のファイル 1 件の公開リンクを作成します。"
     },
     "list_issues": {
       "label": "タスクを見る",
@@ -22759,6 +22832,7 @@
     "createUnpaidOpen": "{{name}}を開く",
     "createInactive": "まだ有効になっていないワークスペースがすでにあるため、現在は別のワークスペースを作成できません。",
     "agentPaused": "このエージェントは現在一時停止中です。",
+    "agentsPaused": "管理者がすべてのエージェントを一時停止しました。",
     "onHold": "このワークスペースは保留中です: {{reason}}",
     "suspendedFor": "このワークスペースは停止されています: {{reason}}",
     "bannerSub": "エージェントは一時停止されています。",
@@ -23432,6 +23506,13 @@
       "fromRoutine": "ルーティン「{{name}}」から始まりました",
       "stopNote": "止めると{{name}}に伝わり、自分からは依頼し直しません。"
     },
+    "pause": {
+      "button": "すべてのエージェントとルーティンを一時停止",
+      "title": "すべてのエージェントとルーティンが一時停止中です",
+      "by": "{{name}}が一時停止 · {{ago}}",
+      "byYou": "あなたが一時停止 · {{ago}}",
+      "resume": "再開"
+    },
     "columns": {
       "task": "タスク",
       "state": "状態",
@@ -23452,6 +23533,7 @@
       "computerOffline": "コンピューター待ち",
       "plan": "プランのリセット待ち",
       "budget": "予算のリセット待ち",
+      "paused": "一時停止中",
       "queued": "待機中",
       "stopping": "停止しています…",
       "stopped": "停止"
@@ -24282,6 +24364,7 @@
     "revokeTitle": "公開リンクを無効にしますか？",
     "revokeText": "リンクを知っている人もファイルを開けなくなります。新しいリンクは別のアドレスになります。",
     "revoked": "リンクを無効にしました",
+    "ended": "このファイルの公開リンクは停止されました: {{reason}}",
     "created": "公開リンクを作成しました",
     "expiry": "有効期限 {{when}}",
     "never": "有効期限なし",
@@ -24293,6 +24376,22 @@
     "unavailable": "このリンクは利用できません",
     "unavailableText": "期限切れか、無効になった可能性があります。新しいリンクをリクエストしてください。",
     "noPreview": "ファイルをダウンロードして端末で開いてください。",
+    "notice": "ユーザーまたはエージェントが作成したものです。{{product}} は確認していません。",
+    "report": "報告",
+    "home": "{{product}} を使う人やエージェントが共有したファイルとアプリです。{{product}} は確認していません。",
+    "reportTitle": "リンクを報告",
+    "reportWhat": "何が問題ですか？",
+    "reportReasons": {
+      "deceptive": "他人になりすましている、またはパスワードを求めている",
+      "malware": "有害なソフトウェアである",
+      "illegal": "違法なものを表示している",
+      "other": "その他"
+    },
+    "reportLink": "リンク",
+    "reportDetails": "詳細（任意）",
+    "reportEmail": "あなたのメールアドレス（任意）",
+    "reportSend": "報告を送信",
+    "reportSent": "ありがとうございます。確認します。",
     "permission": "誰でも {{minutes}} 分間ログインせずに「{{name}}」を開けます。対象ファイル · {{total}} 件",
     "permissionPeriod": "{{duration}} · 誰でもログインせずに「{{name}}」を開けます。対象ファイル · {{total}} 件",
     "permissionOne": "誰でも {{minutes}} 分間ログインせずに「{{name}}」を開けます。",

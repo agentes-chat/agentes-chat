@@ -1502,22 +1502,34 @@
           });
       }
     },
-    /** The time in a bubble, and the clock in the opposite margin even when revealed on hover, clear the words. */
+    /**
+     * The time in a bubble, and the clock in the opposite margin even when revealed on hover, clear the words and every
+     * card of its row (a card painted over it leaves the clock's last digits peeking past its edge).
+     */
     stampover(out) {
       for (const stamp of document.querySelectorAll(".ac-msg__stamp, .ac-msg__bubble-time, .ac-msg__in-time")) {
         if (style(stamp).position !== "absolute") continue;
         const s = stamp.getBoundingClientRect();
         if (!s.width || !s.height) continue;
-        const bubble = stamp.classList.contains("ac-msg__bubble-time")
-          ? stamp.parentElement.querySelector(":scope > .ac-msg__body > .ac-msg__text")
-          : stamp.parentElement;
+        const margin = stamp.classList.contains("ac-msg__bubble-time");
+        const bubble = margin ? stamp.parentElement.querySelector(":scope > .ac-msg__body") : stamp.parentElement;
         if (!bubble) continue;
         let px = 0;
+        if (margin)
+          for (const card of bubble.querySelectorAll(".ac-msgcard")) {
+            if (!seen(card)) continue;
+            const c = card.getBoundingClientRect();
+            if (Math.min(c.bottom, s.bottom) - Math.max(c.top, s.top) > 1)
+              px = Math.max(px, Math.min(c.right, s.right) - Math.max(c.left, s.left));
+          }
         const walker = document.createTreeWalker(bubble, NodeFilter.SHOW_TEXT);
         for (let n = walker.nextNode(); n; n = walker.nextNode()) {
           if (!n.textContent.trim() || stamp.contains(n) || !seen(n.parentElement)) continue;
+          if (n.parentElement.closest(".ac-visually-hidden")) continue;
+          // A folded message still lays out the lines it cuts.
+          const fold = n.parentElement.closest(".msg-clip--cut")?.getBoundingClientRect().bottom ?? Infinity;
           for (const t of textRects(n))
-            if (Math.min(t.bottom, s.bottom) - Math.max(t.top, s.top) > 1)
+            if (Math.min(t.bottom, s.bottom, fold) - Math.max(t.top, s.top) > 1)
               px = Math.max(px, Math.min(t.right, s.right) - Math.max(t.left, s.left));
         }
         if (px > 0.5)
@@ -3974,6 +3986,20 @@
             w: +r.width.toFixed(1),
             h: +r.height.toFixed(1),
           });
+      }
+    },
+    /**
+     * The requests docked over the composer follow its field: the same room on both sides (ADR 0273, addendum of
+     * 2026-12-25). Capped at a message card's 440, the tray hung from the field's start with its other half empty.
+     */
+    dockwidth(out) {
+      for (const field of document.querySelectorAll("[data-docked-field]")) {
+        const dock = field.parentElement?.querySelector(":scope > .rq-dock");
+        if (!dock || !seen(dock) || !seen(field)) continue;
+        const d = dock.getBoundingClientRect();
+        const f = field.getBoundingClientRect();
+        const px = f.right - d.right - (d.left - f.left);
+        if (Math.abs(px) > 1) out.push({ rule: "dockwidth", node: dock, el: sig(dock), px: +px.toFixed(1) });
       }
     },
     /**

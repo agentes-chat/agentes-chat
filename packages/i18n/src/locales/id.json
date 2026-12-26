@@ -1366,6 +1366,7 @@
       "systemFiles_other": "{{count}} file sistem dilewati",
       "systemFilesHelp": "Dependensi, cache, dan folder seperti node_modules dan .git. Kami hanya membaca milik agen.",
       "never": "Kunci, kata sandi, dan riwayat chat tidak pernah ikut dibawa.",
+      "private": "Agen baru hanya menjawabmu sampai kamu membagikan masing-masing dari halamannya.",
       "go_other": "Impor {{count}} item",
       "nothingNew": "Semua ini sudah ada di sini.",
       "nothingToBring": "Tidak ada yang bisa dibawa dari sini. Tiap item menjelaskan alasannya.",
@@ -1844,6 +1845,8 @@
     "label": "Tindakan",
     "react": "Beri reaksi",
     "reply": "Balas",
+    "edit": "Edit pesan",
+    "delete": "Hapus pesan",
     "copy": "Salin",
     "copyText": "Salin teks",
     "textCopied": "Teks disalin.",
@@ -2901,6 +2904,11 @@
     "quoteGone": "Pesan asli dihapus",
     "quoteNoWords": "Pesan tanpa teks",
     "replyingTo": "Membalas {{name}}",
+    "editing": "Mengedit pesan",
+    "edited": "Diedit",
+    "editHistory": "Riwayat edit",
+    "original": "Asli",
+    "deleted": "Pesan dihapus",
     "quoteFull": "Pesan ini sudah berisi {{max}} kutipan. Kirim dulu, lalu lanjutkan di pesan berikutnya.",
     "selectText": "Pilih teks",
     "selectDone": "Selesai",
@@ -4069,6 +4077,7 @@
     "risky": {
       "title": "Hanya yang berisiko",
       "text": "Bertanya sebelum mengirim, membayar, atau menghapus permanen.",
+      "textAsked": "Bertanya sebelum mengirim, membayar, atau menghapus permanen. Postingan dan tautan publik yang kamu minta terbit tanpa ditanya lagi.",
       "when": "Hanya yang berisiko"
     },
     "never": {
@@ -4114,6 +4123,8 @@
     "unread": "Belum dibaca",
     "asksOne": "{{name}} butuh persetujuanmu: {{subject}}",
     "asks_other": "{{name}} butuh persetujuanmu untuk {{count}} email",
+    "asksAnswer": "{{name}} punya pertanyaan tentang email “{{subject}}”",
+    "asksAny_other": "{{name}} membutuhkanmu untuk {{count}} email",
     "sentTo": "Kepada: {{name}}",
     "notFound": {
       "inbox": "Tidak ada di email masuk untuk “{{q}}”",
@@ -4150,7 +4161,8 @@
     "askAnswer": "Minta {{name}} menjawab",
     "answerDraft": "Jawab email dari {{address}} ({{date}}).",
     "waits": "{{name}} butuh persetujuanmu untuk melanjutkan",
-    "waitsOther": "{{name}} menunggu persetujuan untuk melanjutkan.",
+    "waitsAnswer": "{{name}} punya pertanyaan untukmu",
+    "waitsOther": "{{name}} menunggu orang lain di sini.",
     "pausedNotice": {
       "bounce": "Agen belum bisa mengirim email untuk saat ini: terlalu banyak email mereka yang kembali",
       "complaint": "Agen belum bisa mengirim email untuk saat ini: ada penerima yang menandainya sebagai spam"
@@ -4206,6 +4218,7 @@
     "showEarlier_other": "Tampilkan {{count}} email sebelumnya",
     "date": "Tanggal",
     "to": "kepada {{people}}",
+    "downloadFile": "Unduh {{name}}",
     "approvedBy": "Disetujui oleh {{person}}",
     "approvedByGone": "Disetujui oleh seseorang yang sudah pergi",
     "answeredItself": "Dijawab sendiri",
@@ -4651,6 +4664,7 @@
     "routine": {
       "created": "Membuat rutinitas <b>{{name}}</b> · {{schedule}}",
       "created_bare": "Membuat rutinitas <b>{{name}}</b>",
+      "created_scheduled": "Dijadwalkan untuk {{when}}: <b>{{name}}</b>",
       "ownActions": "Dilakukan sendiri, tanpa bertanya: {{actions}}",
       "updated": "Mengubah {{fields}} di rutinitas <b>{{name}}</b>",
       "updated_paused": "Menjeda rutinitas <b>{{name}}</b>",
@@ -5233,7 +5247,8 @@
     "extra": "Lanjut dengan akun <to/> karena akun <from/> akan masuk ke penggunaan tambahan berbayar",
     "busy": "Lanjut dengan akun <to/> karena akun <from/> sudah menjawab percakapan sebanyak yang bisa ditanganinya sekaligus",
     "signed_out": "Lanjut dengan akun <to/> karena akun <from/> sudah keluar",
-    "not_shared": "Lanjut dengan akun <to/> karena akun <from/> tidak menjawab orang yang bertanya"
+    "not_shared": "Lanjut dengan akun <to/> karena akun <from/> tidak menjawab orang yang bertanya",
+    "wentOn": "Lanjut dengan <to></to>"
   },
   "channelRefs": {
     "list": "Kanal",
@@ -5361,7 +5376,7 @@
       "personalEmptyText": "Hanya kamu yang melihat item ini, dan agenmu hanya menggunakannya saat kamu minta.",
       "teamEmpty": "Bagikan login tanpa mengoper kata sandi",
       "teamEmptyPersonal": "Simpan login bersama di satu tempat",
-      "teamEmptyText": "Simpan login, kunci, atau kontak sekali, lalu pilih agen mana yang boleh menggunakannya.",
+      "teamEmptyText": "Simpan login, kunci, sertifikat, atau kontak sekali, lalu pilih agen mana yang boleh menggunakannya.",
       "sharedEmpty": "Belum ada yang dibagikan kepadamu",
       "sharedEmptyText": "Saat seseorang membagikan login atau kunci tim kepadamu, item itu muncul di sini.",
       "sharedEmptyTextPersonal": "Saat seseorang di sini membagikan login atau kunci kepadamu, itu muncul di sini."
@@ -5392,17 +5407,21 @@
     "kind": {
       "login": "Login",
       "key": "Kunci",
+      "certificate": "Sertifikat",
       "contact": "Kontak",
       "loginText": "Nama pengguna dan kata sandi sebuah situs web",
       "keyText": "Kunci yang dipakai agenmu dalam perintah",
+      "certificateText": "File yang dipakai agen dalam perintah untuk menandatangani atau masuk",
       "contactText": "Data yang diketik agen di formulir"
     },
     "kindPlural": {
       "login": "login",
       "key": "kunci",
+      "certificate": "sertifikat",
       "contact": "kontak",
       "loginTitle": "Login",
       "keyTitle": "Kunci",
+      "certificateTitle": "Sertifikat",
       "contactTitle": "Kontak"
     },
     "scope": {
@@ -5419,6 +5438,7 @@
       "loginPlaceholder": "Email perusahaan",
       "loginPlaceholderPersonal": "Email pribadi",
       "keyPlaceholder": "Kunci pembayaran",
+      "certificatePlaceholder": "Sertifikat perusahaan",
       "contactPlaceholder": "Data penagihan",
       "website": "Situs web",
       "websitePlaceholder": "app.example.com",
@@ -5430,11 +5450,16 @@
       "keyNameHelp": "Agenmu memakai kunci dengan nama ini dalam perintah.",
       "keyNamePlaceholder": "ACME_API_KEY",
       "value": "Nilai",
+      "certificateFile": "File sertifikat",
+      "certificatePassword": "Kata sandi sertifikat",
+      "certificatePasswordPlaceholder": "Jika ada",
+      "certificateNameHelp": "Agenmu memakai sertifikat dengan nama ini dalam perintah. Setiap pemakaian menunggu persetujuan, kecuali agennya tidak pernah bertanya.",
       "description": "Catatan untuk agenmu",
       "descriptionHelp": "Kapan digunakan dan untuk apa. Agen membaca ini untuk memilih yang tepat.",
       "descriptionPlaceholder": {
         "login": "Akun yang kami pakai untuk menerbitkan postingan",
         "key": "Untuk layanan pembayaran, mode uji",
+        "certificate": "Menandatangani aplikasi desktop sebelum setiap rilis",
         "contact": "Gunakan untuk faktur perusahaan"
       }
     },
@@ -5465,6 +5490,7 @@
       "keyName": "Gunakan huruf kapital, angka, dan _, diawali huruf, misalnya `ACME_API_KEY`.",
       "password": "Ketik kata sandinya.",
       "value": "Ketik nilainya.",
+      "certificate": "Pilih file sertifikatnya.",
       "contact": "Isi setidaknya satu kolom."
     },
     "item": {
@@ -5472,7 +5498,7 @@
       "missingText": "Item ini sudah tidak ada di {{source}}. Agen tidak bisa menggunakannya sampai kembali.",
       "editIn": "Edit di {{source}}. Perubahan masuk ke sini pada sinkronisasi berikutnya.",
       "unreadable": "Detail kontak ini tidak bisa dibaca di sini. Orang yang mengelolanya bisa mengetiknya lagi lalu menyimpan.",
-      "ownFirst": "Ada lebih dari satu {{name}}. Saat agen bekerja untukmu, mereka memakai kunci pribadimu.",
+      "ownFirst": "Ada lebih dari satu {{name}}. Saat agen bekerja untukmu, mereka memakai yang pribadi milikmu.",
       "hidden": "Tersembunyi",
       "endsIn": "berakhiran {{hint}}",
       "noValue": "Belum ada yang disimpan",
@@ -6065,6 +6091,7 @@
     },
     "titles": {
       "run_code": "Menjalankan perintah",
+      "certificate": "Memakai sertifikat {{name}}",
       "clone_coding_project": "Klon dan tambahkan proyek",
       "upload_file": "Kirim {{path}} ke Drive",
       "run_skill_script": "Memakai skill {{skill}}",
@@ -6092,6 +6119,7 @@
       "trashNamed": "Pindahkan {{target}} ke sampah",
       "trashFolderNamed": "Pindahkan folder {{target}} ke sampah",
       "restoreNamed": "Pulihkan {{target}} dari sampah",
+      "postInstagram": "Posting ke Instagram",
       "vault_make_password": "Buat kata sandi",
       "answer_with_plan": "Menjawab {{person}} dengan paket milik {{owner}}",
       "answer_with_plan_routine": "Menjalankan rutinitas “{{routine}}” untuk {{person}} dengan paket milik {{owner}}",
@@ -6363,6 +6391,8 @@
       "proposalAppliedAuto_other": "{{count}} perbaikan diterapkan secara otomatis",
       "changeRequestAgent": "<b>{{name}}</b> meminta agen baru: <b>{{agent}}</b>",
       "changeRequestAction": "<b>{{name}}</b> meminta perubahan di ruang kerja",
+      "changeRequestTeam_other": "<b>{{name}}</b> mengusulkan tim berisi <b>{{count}} agen</b>",
+      "changeRequestSkill": "<b>{{name}}</b> meminta memasang skill <b>{{skill}}</b>",
       "approvalCover": "<b>{{name}}</b> memilihmu di Siapa yang menyetujui untukku",
       "approvalCoverDeclined": "<b>{{name}}</b> tidak lagi menyetujui untukmu",
       "approvalCoverEnded": "<b>{{name}}</b> mengakhiri siapa yang menyetujui untukmu",
@@ -6884,7 +6914,8 @@
           "waits": "Saat mencapai batas, menunggu akunnya direset.",
           "now": "Sementara itu lanjut dengan {{account}}.",
           "waitsNow": "Menunggu akunnya direset.",
-          "ownFirst": "Pakai akun komputer ini dulu"
+          "ownFirst": "Pakai akun komputer ini dulu",
+          "otherMaker": "{{account}} ({{maker}})"
         },
         "pinned": "Hanya akun ini",
         "pinnedHint": "Saat mencapai batas, menunggu akun ini direset alih-alih pindah ke akun berikutnya.",
@@ -7254,8 +7285,6 @@
       "does": "Yang dikerjakan {{name}}",
       "readAll": "Baca semua",
       "seeAll": "Lihat semua",
-      "changeAccess": "Ubah akses",
-      "seeAccess": "Lihat akses",
       "who": "Siapa penanggung jawabnya",
       "who_female": "Siapa penanggung jawabnya",
       "ownerRole": "Pemilik · menerima persetujuan dan peringatan anggaran",
@@ -7278,7 +7307,6 @@
       "noAppsTitle": "{{name}} belum memakai aplikasi apa pun",
       "builtinCount_zero": "Semua {{total}} nonaktif",
       "builtinCount_other": "{{count}} dari {{total}} aktif",
-      "builtinChange": "Ubah",
       "builtinSaved": "Alat bawaan {{name}} disimpan.",
       "openInInstructions": "Buka di Instruksi"
     },
@@ -7449,6 +7477,7 @@
         "no_ai_plan_tools": "AI paket mencoba memakai alat di luar agentes.chat.",
         "person_limit": "Orang yang meminta sudah mencapai batas pemakaiannya bulan ini.",
         "org_paused": "Agen di ruang kerja ini sedang dijeda.",
+        "org_agents_paused": "Seorang admin menjeda semua agen.",
         "org_suspended": "Ruang kerja tidak tersedia.",
         "org_deleting": "Ruang kerja sedang dihapus.",
         "agent_paused": "Agen sedang dijeda.",
@@ -8611,7 +8640,7 @@
       "find": "Cari orang dan agen"
     },
     "agentsOnlyYou": "Agenmu hanya menjawabmu.",
-    "agentsOnlyYouHint": "Dengan paket, kamu bisa membiarkan tiap agen menjawab orang lain dari halamannya.",
+    "agentsOnlyYouHint": "Kamu bisa membiarkan tiap agen menjawab orang lain dari halamannya.",
     "filters": "Filter orang",
     "rolesOf": "Peran {{name}}",
     "moreOf": "Lainnya untuk {{name}}",
@@ -9137,7 +9166,7 @@
     },
     "vault_read": {
       "label": "Melihat Vault",
-      "description": "Melihat login, kunci, dan kontak yang dibagikan Vault kepadanya, lalu menggunakannya. Ia mengetik kata sandi tersimpan dan memakai kunci tersimpan tanpa pernah melihatnya."
+      "description": "Melihat login, kunci, sertifikat, dan kontak yang dibagikan Vault kepadanya, lalu menggunakannya. Ia mengetik kata sandi tersimpan dan memakai kunci tersimpan tanpa pernah melihatnya."
     },
     "vault_write": {
       "label": "Mengedit kontak Vault",
@@ -9563,10 +9592,8 @@
     "unreadElsewhere_other": "{{count}} tugas dengan pesan belum dibaca tidak tampil di sini.",
     "conversation": {
       "button": "Percakapan",
-      "toggle_other": "Percakapan, {{count}} pesan",
       "title": "Percakapan tugas",
       "messages_other": "{{count}} pesan",
-      "open": "Buka",
       "start": "Bicarakan tugas ini",
       "close": "Tutup percakapan"
     },
@@ -11994,7 +12021,9 @@
       "held": "Ditangguhkan · dilewati",
       "oneAgents": "Hanya dipakai satu agen · dilewati",
       "fallback": "Lanjut dengan kunci API saat semua paket mencapai batas",
-      "fallbackHint": "Mati: agen menunggu paket pertama diperbarui. Nyala: agen lanjut dengan kunci API ruang kerja, yang dibayar per pemakaian. Misi tidak pernah."
+      "fallbackHint": "Mati: agen menunggu paket pertama diperbarui. Nyala: agen lanjut dengan kunci API ruang kerja, yang dibayar per pemakaian. Misi tidak pernah.",
+      "allMakers": "Semua penyedia",
+      "allMakersHint": "Saat mencapai batas, agen lanjut dengan akun berikutnya yang masih punya sisa, dari penyedia mana pun, dan kembali ke akun pertama saat akun itu direset. Agen tidak pernah pindah dari satu akun Gemini ke akun Gemini lain, karena Google tidak mengizinkannya."
     },
     "credits": {
       "label": "Pakai kredit ChatGPT setelah batas",
@@ -15049,7 +15078,7 @@
     "cancelled": "Koneksi dibatalkan. Tidak ada yang berubah.",
     "expired": "Tautan itu sudah kedaluwarsa. Mulai lagi dari Aplikasi.",
     "used": "Tautan itu sudah dipakai. Jika belum terhubung, mulai lagi dari Aplikasi.",
-    "otherAccount": "Selesaikan dengan akun yang memulainya. Browser ini masuk dengan akun lain.",
+    "otherAccount": "Mulai lagi dengan akun yang memulainya. Browser ini masuk dengan akun lain.",
     "failed": "Tidak bisa terhubung. Coba lagi sebentar lagi."
   },
   "repos": {
@@ -15065,7 +15094,6 @@
     "all": "Semua repositori",
     "none": "Tidak ada repositori",
     "noneChosen": "Belum ada repositori yang dipilih.",
-    "count_other": "{{count}} repositori",
     "wholeAccount": "Semua milik {{owner}}",
     "wholeAccountHelp_other": "{{count}} repositori saat ini, dan yang ditambahkan nanti",
     "choose": "Pilih",
@@ -15671,6 +15699,11 @@
       "context7": {
         "1": "Lihat dokumentasi pustaka terbaru"
       },
+      "executor": {
+        "1": "Cari dan baca alat aplikasimu di sana",
+        "2": "Panggil alat itu dan jalankan kode dengannya",
+        "ask": "Secara default, menjalankan alat dan kode meminta persetujuanmu"
+      },
       "digitalocean": {
         "1": "Lihat dan ubah Droplet, aplikasi, dan database",
         "ask": "Setiap tindakan meminta persetujuanmu"
@@ -15897,6 +15930,7 @@
       "firecrawl": "Scraping, crawling, dan pencarian web.",
       "apify": "Scraper dan otomatisasi (Actors), beserta datanya.",
       "context7": "Dokumentasi terbaru dan contoh kode pustaka.",
+      "executor": "Server MCP dan API Anda, lewat satu koneksi.",
       "digitalocean": "Droplet, aplikasi, database, dan lainnya.",
       "render": "Layanan, deploy, log, dan metrik.",
       "otter": "Transkrip dan ringkasan rapat.",
@@ -17132,6 +17166,10 @@
       "notCreated": "Rutinitas tidak bisa dibuat. Kamu bisa membuatnya di Rutinitas.",
       "mailboxOnly": "Hanya kotak surat {{address}}."
     },
+    "ownAddress": {
+      "label": "Alamat Anda sendiri",
+      "help": "Hanya untuk {{name}} di server Anda sendiri, atau alamat organisasi Anda di sana. Jika kosong, Anda masuk di {{name}} sendiri."
+    },
     "git": {
       "token": "Token akses",
       "address": "Alamat",
@@ -17860,6 +17898,7 @@
       "generalRename": "#general tidak bisa diganti namanya.",
       "generalStays": "Semua orang tetap di #general.",
       "dmFixed": "Percakapan langsung tidak bisa diubah seperti kanal.",
+      "messageFixed": "Pesan ini tidak bisa diubah.",
       "rolesPrivate": "Hanya kanal privat yang bisa dibatasi ke peran. Jadikan privat dulu.",
       "rolesUnknown": "Salah satu peran itu sudah tidak ada di workspace.",
       "rolesMax": "Kanal bisa dibatasi ke paling banyak {{max}} peran.",
@@ -17896,7 +17935,12 @@
     "agentEmail": {
       "stillHeld": "Email ini tetap di Spam. Masih belum aman untuk diloloskan.",
       "releaseOff": "Agen ini sedang tidak menerima email. Aktifkan dulu emailnya.",
-      "heldGone": "Email ini sudah tidak disimpan, jadi tidak bisa dibuka."
+      "heldGone": "Email ini sudah tidak disimpan, jadi tidak bisa dibuka.",
+      "fileGone": "File ini sudah tidak disimpan. Minta pengirimnya mengirim lagi.",
+      "fileHeld": "Email ini sedang ditahan, jadi file-filenya tidak bisa dibuka.",
+      "fileVirus": "Email ini berisi virus, jadi file-filenya tidak bisa dibuka.",
+      "fileTooLarge": "File ini lebih dari {{maxMb}} MB, terlalu besar untuk dibuka di sini. Minta tautannya kepada pengirim.",
+      "serviceDown": "Layanan email sedang tidak merespons. Coba lagi sebentar lagi."
     },
     "emailDomain": {
       "invalid": "Ketik domain milikmu, seperti example.com.",
@@ -17988,6 +18032,9 @@
       "titleNoLetters": "Judul harus berisi huruf atau angka.",
       "lockAdminsOnly": "Hanya Admin yang bisa mengunci halaman."
     },
+    "forwardGone": "Pesan ini sudah tidak ada, atau kamu tidak bisa melihatnya.",
+    "forwardConfidential": "Pesan rahasia tidak bisa diteruskan.",
+    "forwardNothing": "Tidak ada yang bisa diteruskan dari pesan ini.",
     "replyGone": "Pesan yang kamu balas sudah tidak ada.",
     "media": {
       "off": "GIF dan stiker dinonaktifkan di ruang kerja ini.",
@@ -18330,7 +18377,10 @@
       "notHttps": "Gunakan alamat yang diawali https://",
       "keyNameInvalid": "Gunakan huruf kapital, angka, dan _ pada nama, misalnya `ACME_API_KEY`.",
       "keyNameReserved": "Nama ini dicadangkan. Pilih nama lain.",
-      "keyNameTaken": "Sudah ada kunci tersimpan dengan nama ini di sini.",
+      "keyNameTaken": "Nama ini sudah dipakai di sini.",
+      "certificatePasswordName": "{{name}} adalah nama untuk kata sandi sertifikat {{certificate}}. Keduanya tidak bisa disimpan di sini: pakai nama lain.",
+      "certificateType": "Pilih file .pfx, .p12, atau .pem.",
+      "certificateTooLarge": "File ini terlalu besar (paling besar 32 KB).",
       "contactEmpty": "Isi setidaknya satu kolom.",
       "teamNeedsPermission": "Hanya orang yang mengelola kredensial yang bisa menyimpan item tim.",
       "externalReadOnly": "Ini berasal dari pengelola kata sandi. Ubah di sana.",
@@ -19941,6 +19991,10 @@
       "approvalRuleAdded": "Menyetujui tindakan agen untuk seterusnya",
       "approvalRuleRemoved": "Membuat tindakan agen kembali meminta persetujuan",
       "accentChanged": "Mengubah warna aksen ruang kerja",
+      "agentsPaused": "Menjeda semua agen dan rutinitas",
+      "agentsResumed": "Melanjutkan semua agen dan rutinitas",
+      "publicLinkEnded": "Tautan publik sebuah file dihentikan",
+      "publicLinkRestored": "Sebuah file bisa punya tautan publik lagi",
       "routineScriptUndone": "Mengembalikan rutinitas ke agennya",
       "pattern": "{{verb}} {{area}}",
       "approval": {
@@ -20182,7 +20236,7 @@
       "members": "Siapa saja yang ada di ruang kerja.",
       "invites": "Siapa yang bisa masuk dan apa yang didapat.",
       "roles": "Setiap peran menambah izin, kanal, dan agen.",
-      "vault": "Kata sandi, kunci, dan kontak agenmu. Mereka tidak pernah melihat kata sandi.",
+      "vault": "Kata sandi, kunci, sertifikat, dan kontak agenmu. Mereka tidak pernah melihat kata sandi.",
       "access": "Yang bisa dipakai tiap agen: satu tingkat per aplikasi.",
       "connectors": "Aplikasi dan server MCP, dihubungkan untuk tim atau hanya untukmu.",
       "skills": "Instruksi yang dibuka agen saat dibutuhkan.",
@@ -20264,6 +20318,12 @@
         "openLatest": "Pesan terbaru",
         "textSize": "Ukuran teks",
         "textSizeHelp": "Untuk pesan, di semua percakapan dan di semua perangkatmu",
+        "width": "Lebar percakapan",
+        "widthHelp": "Di layar lebar, pesan dan kolom pesan berada di tengah, di web dan aplikasi desktop",
+        "width_full": "Lebar penuh",
+        "width_narrow": "Sempit",
+        "width_medium": "Sedang",
+        "width_wide": "Lebar",
         "fullMessages": "Tampilkan pesan lengkap",
         "fullMessagesHelp": "Tampilkan pesan panjang tanpa “Lihat selengkapnya”, di semua percakapan dan di semua perangkatmu",
         "dockRequests": "Permintaan di atas kolom pesan",
@@ -20701,6 +20761,18 @@
     },
     "empty": "Tidak ada penggunaan AI di periode ini."
   },
+  "forward": {
+    "action": "Teruskan",
+    "title": "Teruskan pesan",
+    "from": "Diteruskan dari <who/>",
+    "search": "Orang, agen, atau kanal",
+    "to": "Tujuan",
+    "comment": "Tulis komentar",
+    "most": "Maksimal {{count}} percakapan sekaligus.",
+    "sentTo": "Diteruskan ke {{names}}",
+    "sentToMany_other": "Diteruskan ke {{count}} percakapan",
+    "failed": "Tidak diteruskan ke {{names}}. {{reason}}"
+  },
   "usageShare": {
     "title": "Bagikan",
     "picture": "Gambar",
@@ -21070,7 +21142,8 @@
     "moveFailed": "Tugas ini belum bisa dipindahkan.",
     "viewQuestion": "Lihat pertanyaan",
     "viewApproval": "Lihat permintaan",
-    "openThread": "Buka utas",
+    "openConversation": "Buka percakapan",
+    "lastSaid": "Pesan terakhir · {{time}}",
     "plan": "Rencana agen",
     "planProgress": "{{done}} dari {{total}}",
     "lastUpdate": "Kabar terakhir",
@@ -21970,7 +22043,7 @@
     },
     "vault_list": {
       "label": "Lihat di Vault",
-      "description": "Menampilkan login, kunci, dan kontak yang dibagikan kepada agen, tidak pernah kata sandi atau kunci."
+      "description": "Menampilkan login, kunci, sertifikat, dan kontak yang dibagikan kepada agen, tidak pernah kata sandi atau kunci."
     },
     "vault_save": {
       "label": "Simpan ke Vault",
@@ -22130,7 +22203,7 @@
     },
     "request_public_link": {
       "label": "Minta tautan publik",
-      "description": "Meminta konfirmasi Anda untuk membuat tautan publik ke satu file Drive."
+      "description": "Membuat tautan publik ke satu file Drive."
     },
     "list_issues": {
       "label": "Lihat tugas",
@@ -22814,6 +22887,7 @@
     "createUnpaidOpen": "Buka {{name}}",
     "createInactive": "Kamu sudah punya ruang kerja yang belum aktif, jadi untuk sementara kamu tidak bisa membuat yang lain.",
     "agentPaused": "Agen ini sedang dijeda.",
+    "agentsPaused": "Seorang admin menjeda semua agen.",
     "onHold": "Ruang kerja ini ditangguhkan sementara: {{reason}}",
     "suspendedFor": "Ruang kerja ini dibekukan: {{reason}}",
     "bannerSub": "Agen sedang dijeda.",
@@ -23533,6 +23607,13 @@
       "fromRoutine": "dimulai oleh rutinitas {{name}}",
       "stopNote": "Kalau kamu menghentikannya, {{name}} diberi tahu dan tidak akan meminta lagi sendiri."
     },
+    "pause": {
+      "button": "Jeda semua agen dan rutinitas",
+      "title": "Semua agen dan rutinitas sedang dijeda",
+      "by": "Dijeda oleh {{name}} · {{ago}}",
+      "byYou": "Kamu menjedanya · {{ago}}",
+      "resume": "Lanjutkan"
+    },
     "columns": {
       "task": "Tugas",
       "state": "Status",
@@ -23553,6 +23634,7 @@
       "computerOffline": "Menunggu komputer",
       "plan": "Menunggu kuota paket",
       "budget": "Menunggu anggaran",
+      "paused": "Dijeda",
       "queued": "Dalam antrean",
       "stopping": "Menghentikan…",
       "stopped": "Dihentikan"
@@ -24383,6 +24465,7 @@
     "revokeTitle": "Cabut tautan publik?",
     "revokeText": "Siapa pun yang memilikinya tidak bisa lagi membuka file. Tautan baru punya alamat lain.",
     "revoked": "Tautan dicabut",
+    "ended": "Tautan publik file ini dihentikan: {{reason}}",
     "created": "Tautan publik dibuat",
     "expiry": "Kedaluwarsa {{when}}",
     "never": "Tanpa kedaluwarsa",
@@ -24394,6 +24477,22 @@
     "unavailable": "Tautan ini tidak tersedia",
     "unavailableText": "Tautan mungkin kedaluwarsa atau dicabut. Minta tautan baru.",
     "noPreview": "Unduh file untuk membukanya di perangkat Anda.",
+    "notice": "Dibuat oleh pengguna atau agen. Tidak diverifikasi oleh {{product}}.",
+    "report": "Laporkan",
+    "home": "File dan aplikasi yang dibagikan oleh orang dan agen yang memakai {{product}}. {{product}} tidak memverifikasinya.",
+    "reportTitle": "Laporkan tautan",
+    "reportWhat": "Apa yang salah?",
+    "reportReasons": {
+      "deceptive": "Berpura-pura menjadi orang lain atau meminta kata sandi",
+      "malware": "Ini perangkat lunak berbahaya",
+      "illegal": "Menampilkan sesuatu yang ilegal",
+      "other": "Hal lain"
+    },
+    "reportLink": "Tautan",
+    "reportDetails": "Detail (opsional)",
+    "reportEmail": "Emailmu (opsional)",
+    "reportSend": "Kirim laporan",
+    "reportSent": "Terima kasih. Kami akan memeriksanya.",
     "permission": "Siapa pun bisa membuka “{{name}}” tanpa masuk selama {{minutes}} menit. File yang disertakan · {{total}}",
     "permissionPeriod": "{{duration}} · Siapa pun bisa membuka “{{name}}” tanpa masuk. File yang disertakan · {{total}}",
     "permissionOne": "Siapa pun bisa membuka “{{name}}” tanpa masuk selama {{minutes}} menit.",

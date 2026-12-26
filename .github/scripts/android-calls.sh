@@ -10,9 +10,12 @@ said="$out/calls.txt"
 north=00000000-0000-4000-8000-000000000002
 acme=00000000-0000-4000-8000-000000000001
 launch=00000000-0000-4000-8000-0000000000c9
+ada=00000000-0000-4000-8000-0000000000a1
+gestures=com.android.internal.systemui.navbar.gestural
 failures=0
 
-open() { adb shell "am start -W -a android.intent.action.VIEW -d 'agenteschat://$1' $pkg" > /dev/null; }
+# Android 10 may never say that the app is up.
+open() { timeout 30 adb shell "am start -W -a android.intent.action.VIEW -d 'agenteschat://$1' $pkg" > /dev/null; }
 key() { adb shell input keyevent "$1"; }
 shot() { adb exec-out screencap -p > "$out/calls-$1.png"; }
 lines() { adb logcat -d -s ReactNativeJS:V 2> /dev/null | grep "\[call\] $1 " || true; }
@@ -70,14 +73,18 @@ press() {
     under) adb shell input tap $(($4 / 2)) $(($3 + $4 * 3 / 10)) ;;
   esac
 }
+# The log so far kept, and begun anew.
+log_anew() {
+  adb logcat -d -v time '*:W' ReactNativeJS:V 2>&1 | grep -v 'rn-webrtc.*getStats' >> "$out/calls-log.txt" || true
+  adb logcat -c
+}
 # The app from nothing, in Northwind, joining the call by its link.
 join() {
-  adb logcat -d -v time '*:W' ReactNativeJS:V >> "$out/calls-log.txt" 2>&1 || true
   call="north_${launch}_$1"
   adb shell am force-stop "$pkg"
   key 224
   adb shell wm dismiss-keyguard
-  adb logcat -c
+  log_anew
   open "link?org=$north&to=/"
   sleep 15
   open "call/$call?answer=1"
@@ -98,16 +105,57 @@ beats_in() {
   echo $(($(beats) - was))
 }
 
+top() { adb shell dumpsys activity activities | grep -E "topResumedActivity|mResumedActivity" | head -1; }
 shade() {
   adb shell cmd statusbar expand-notifications
   sleep 2
 }
 # The page of the call, opened in the call's own workspace, reads the call there.
 reads() { lines get | wc -l | tr -d ' '; }
+# The preview app's frames on an emulator stop as One UI's do (modules/call-service, StoppedFrames).
+unframed() { adb logcat -d -s StoppedFrames:W 2> /dev/null | grep -c 'frames stop' || true; }
 noticed() { adb shell dumpsys notification --noredact | grep -cE "String \\($1\\)|\"$1\" ->" || true; }
+
+# Presses what says exactly this, on a screen that holds still.
+press_words() {
+  adb shell "rm -f /sdcard/w.xml; uiautomator dump /sdcard/w.xml" > /dev/null 2>&1
+  at=$(adb exec-out cat /sdcard/w.xml | tr '>' '\n' | grep 'clickable="true"' | grep -E "(text|content-desc)=\"$1\"" | head -1 |
+    sed -E 's/.*bounds="\[([0-9]+),([0-9]+)\]\[([0-9]+),([0-9]+)\]".*/\1 \2 \3 \4/')
+  # shellcheck disable=SC2086
+  set -- "$1" $at
+  if [ $# = 5 ]; then adb shell input tap $((($2 + $4) / 2)) $((($3 + $5) / 2)); else echo "no \"$1\" to press" >> "$said"; fi
+}
+# The phone with no PIN again. Its lock screen goes only as the screen comes on anew.
+unlocked() {
+  timeout 20 adb shell locksettings clear --old 1234 > /dev/null
+  key 223
+  sleep 2
+  key 224
+  sleep 1
+  timeout 20 adb shell wm dismiss-keyguard
+  sleep 1
+}
+# The call $call rings on the locked phone, and Answer is pressed there.
+answer_locked() {
+  # Not by its link, whose page the lock screen may keep out of sight: Android then refuses the page its service.
+  adb shell cmd deviceidle tempwhitelist -d 60000 "$pkg" > /dev/null
+  adb shell "am start-service -n $pkg/chat.agentes.pushfaces.RingPreviewService -d 'agentesring://start?after=6&name=Ada&kind=agent&id=$ada&org=$north&call=$call'" > /dev/null
+  sleep 2
+  key 223
+  sleep 9
+  shot answer
+  press_words Answer
+}
 
 adb root > /dev/null 2>&1
 adb wait-for-device
+
+# With "sound": where the call sounds instead (android-call-sound.sh).
+if [ "${3:-}" = sound ]; then
+  # shellcheck source=/dev/null
+  . "$(dirname "$0")/android-call-sound.sh"
+  exit $((failures > 0))
+fi
 
 # It goes on away from the app, with nobody touching the phone, until it asks whether they are still there.
 join ada_rings
@@ -116,7 +164,10 @@ row 'joined: the ongoing notification' "$(service)" -ge 1
 row 'joined: the microphone open' "$(recording)" -ge 1
 row 'joined: the processor kept awake' "$(awake)" -ge 1
 key 3
-row 'the home screen, 60 s: beats' "$(beats_in 60)" -ge 5
+home=$(beats_in 60)
+row 'the home screen, 60 s: beats' "$home" -ge 5
+row 'each timer once' "$home" -le 7
+row 'with no frames for the app' "$(unframed)" -ge 1
 shade
 shot away
 press mute
@@ -182,6 +233,27 @@ sleep 10
 shot swiped-back
 row 'its notification pressed: the call on screen' "$(reads)" -gt "$was"
 
+# The app stopped, muted, for longer than the voice service waits for it: let go of, it comes back by itself, muted.
+join ada_rings
+shade
+press mute
+sleep 3
+adb shell cmd statusbar collapse
+key 3
+sleep 6
+pid=$(adb shell pidof "$pkg")
+adb shell kill -STOP "$pid"
+sleep 45
+adb shell kill -CONT "$pid"
+sleep 25
+shade
+shot stopped
+adb shell cmd statusbar collapse
+row 'stopped for 45 s: its seat asked for anew' "$(lines token | wc -l | tr -d ' ')" -eq 2
+row 'stopped for 45 s: its notification' "$(service)" -ge 1
+row 'stopped for 45 s: the microphone as it was' "$(lines mic | tail -1 | grep -c off)" -eq 1
+row 'stopped for 45 s, 40 s later: beats' "$(beats_in 40)" -ge 3
+
 # The other side ends it while the app is away.
 join ada_rings_ends30
 key 3
@@ -190,18 +262,19 @@ row 'ended by the other side, away: no notification' "$(service)" -eq 0
 row 'ended by the other side, away: the microphone closed' "$(recording)" -eq 0
 row 'ended by the other side, away: the phone may sleep' "$(awake)" -eq 0
 
-# Adding an account: nobody is signed in on screen, and the call has its line at the foot.
+# Adding an account: nobody is signed in on screen, and the call has its bar at the top.
 join ada_rings_adds25
 sleep 25
 shot outside
 was=$(reads)
 size=$(adb shell wm size | tail -1 | grep -oE '[0-9]+x[0-9]+')
 density=$(adb shell wm density | tail -1 | grep -oE '[0-9]+')
-# In the line whichever of Android's two navigation bars is under it.
-adb shell input tap $((${size%x*} / 4)) $((${size#*x} - 54 * density / 160))
+# In the bar, whose middle is 24 dp under the status bar.
+under=$(adb shell dumpsys window | grep -oE 'type=statusBars[^]]*\]\[[0-9]+,[0-9]+\]' | head -1 | grep -oE '[0-9]+\]$' | tr -d ']')
+adb shell input tap $((${size%x*} / 4)) $((${under:-120} + 24 * density / 160))
 sleep 10
 shot outside-back
-row 'adding an account, its line pressed: the call in its own' "$(reads)" -gt "$was"
+row 'adding an account, its bar pressed: the call in its own' "$(reads)" -gt "$was"
 row 'and joined once' "$(lines open | wc -l | tr -d ' ')" -eq 1
 
 # Another workspace on screen.
@@ -241,40 +314,120 @@ sleep 3
 row 'hung up on the locked phone: the server told' "$(lines leave | wc -l | tr -d ' ')" -eq 1
 row 'hung up on the locked phone: no notification' "$(service)" -eq 0
 
-# Answered on the locked phone with the app closed, then opened from its notification.
+# Answered on the locked phone, and its page swiped away to unlock: the page goes first, and the app takes the call over
+# all the same. From Android 16: one before lets nothing open as the page goes.
+if [ "$(adb shell getprop ro.build.version.sdk)" -ge 36 ]; then
+  adb shell cmd overlay enable-exclusive --category "$gestures"
+  sleep 5
+  call="north_${launch}_ada_rings"
+  for after in 2 70; do
+    adb shell am force-stop "$pkg"
+    log_anew
+    answer_locked
+    sleep 20
+    if [ "$after" = 2 ]; then
+      adb shell input swipe 540 2395 540 2330 400
+      key 26
+      sleep 2
+      key 224
+      sleep 2
+      row 'a swipe that fell back, and the screen off and on: its page still over the lock' "$(top | grep -c LockedCall)" -eq 1
+    fi
+    adb shell input swipe 540 2395 540 1100 180
+    if [ "$after" = 70 ]; then
+      sleep 10
+      row 'swiped away and left locked, 60 s: beats' "$(beats_in 60)" -ge 5
+      row 'with no frames for the app there' "$(unframed)" -ge 1
+    else
+      sleep "$after"
+    fi
+    shot "swiped-away-$after"
+    key 224
+    adb shell wm dismiss-keyguard
+    sleep 1
+    adb shell input text 1234
+    key 66
+    sleep 5
+    shot "swiped-away-$after-unlocked"
+    row "unlocked $after s after the swipe: the app itself in front" "$(top | grep "$pkg/" | grep -vc LockedCall)" -eq $((after == 2))
+    row 'joined once' "$(lines open | wc -l | tr -d ' ')" -eq 1
+  done
+fi
+
+# Answered on the locked phone and left before its call began: the seat it asked for is given back.
 adb shell am force-stop "$pkg"
-adb logcat -c
+log_anew
+call="north_${launch}_ada_rings_slow12"
+answer_locked
+sleep 6
+shot connecting
+row 'answered with a slow server: its seat asked for' "$(lines token | wc -l | tr -d ' ')" -eq 1
+press_words Leave
+sleep 14
+row 'left while it connects: the server told' "$(lines leave | wc -l | tr -d ' ')" -eq 1
+row 'left while it connects: never in the call' "$(lines open | wc -l | tr -d ' ')" -eq 0
+row 'left while it connects: its page gone' "$(top | grep -c LockedCall)" -eq 0
+
+# Answered on the locked phone with the app closed: unlocked, the app takes the call over by itself.
+adb shell am force-stop "$pkg"
+log_anew
 call="north_${launch}_ada_rings"
-adb shell "am start -a android.intent.action.VIEW -d 'agentesring://start?after=6&name=Ada&kind=agent&org=$north&call=$call'" > /dev/null
-sleep 2
-key 223
-sleep 9
-shot answer
-adb shell "rm -f /sdcard/w.xml; uiautomator dump /sdcard/w.xml" > /dev/null 2>&1
-at=$(adb exec-out cat /sdcard/w.xml | tr '>' '\n' | grep 'clickable="true"' | grep -E '(text|content-desc)="Answer"' | head -1 |
-  sed -E 's/.*bounds="\[([0-9]+),([0-9]+)\]\[([0-9]+),([0-9]+)\]".*/\1 \2 \3 \4/')
-# shellcheck disable=SC2086
-set -- $at
-if [ $# = 4 ]; then adb shell input tap $((($1 + $3) / 2)) $((($2 + $4) / 2)); else echo "no Answer to press" >> "$said"; fi
+answer_locked
 sleep 20
 shot answered
 row 'answered on the locked phone, 60 s: beats' "$(beats_in 60)" -ge 5
 key 224
 adb shell wm dismiss-keyguard
 sleep 1
+was=$(lines activity | wc -l | tr -d ' ')
+adb shell input text 1234
+key 66
+sleep 3
+row 'unlocked: 3 s later the app itself in front' "$(top | grep "$pkg/" | grep -vc LockedCall)" -eq 1
+sleep 5
+shot answered-app
+# The app's page of a call says at once that somebody is there, which no other page does.
+row "unlocked: the app on the call's page" "$(lines activity | wc -l | tr -d ' ')" -gt "$was"
+row 'joined once' "$(lines open | wc -l | tr -d ' ')" -eq 1
+row 'and never left' "$(lines leave | wc -l | tr -d ' ')" -eq 0
+key 3
+row 'then the home screen, 60 s: beats' "$(beats_in 60)" -ge 5
+
+# Answered there with the app closed on another workspace, and Home pressed: its notification starts the app, which goes
+# to the call's workspace. There is one page of it, gone as the call ends.
+adb shell am force-stop "$pkg"
+open "link?org=$acme&to=/"
+sleep 15
+adb shell am force-stop "$pkg"
+log_anew
+answer_locked
+sleep 15
+key 224
+adb shell wm dismiss-keyguard
+sleep 1
+key 3
+sleep 1
 adb shell input text 1234
 key 66
 sleep 3
 shade
-was=$(reads)
 press body
-sleep 8
-shot answered-app
-row 'unlocked, its notification pressed: the call on screen' "$(reads)" -gt "$was"
-row 'answered once' "$(lines open | wc -l | tr -d ' ')" -eq 1
-adb shell locksettings clear --old 1234 > /dev/null
+sleep 20
+shot started
+row 'its notification starts the app: joined once' "$(lines open | wc -l | tr -d ' ')" -eq 1
+row 'in its own workspace alone' "$(lines astray | wc -l | tr -d ' ')" -eq 0
+shade
+press hangup
+sleep 1
+adb shell cmd statusbar collapse
+sleep 6
+shot started-ended
+row 'and ended: still the app' "$(top | grep -c "$pkg/")" -eq 1
+key 4
+sleep 3
+row 'with no page of the call left: Back leaves it' "$(top | grep -c "$pkg/")" -eq 0
+unlocked
 adb shell settings put secure lock_screen_allow_private_notifications 1
-adb shell wm dismiss-keyguard
 
 # It never comes back: two minutes of trying, one more for the person, then it ends and says so.
 join ada_rings_lost20
@@ -283,7 +436,10 @@ sleep 230
 row "couldn't reconnect, away: ended" "$(service)" -eq 0
 row "couldn't reconnect, away: said" "$(noticed 'Call ended')" -ge 1
 
+# Past the last ring: Android drops the first notification of an app after its navigation bar was changed back.
+adb shell cmd overlay disable "$gestures" > /dev/null 2>&1
+
 adb shell am force-stop "$pkg"
-adb logcat -d -v time '*:W' ReactNativeJS:V >> "$out/calls-log.txt" 2>&1 || true
+log_anew
 adb logcat -b crash -d > "$out/calls-crash.txt" 2>&1 || true
 exit $((failures > 0))

@@ -269,7 +269,7 @@ export const BUILTIN_TOOL_INFO: Record<string, { label: string; description: str
   create_artifact: { label: "Create file", description: "Creates a document, table, diff, diagram or page." },
   request_public_link: {
     label: "Request a public link",
-    description: "Asks for confirmation before publishing a read-only link to one Drive file.",
+    description: "Publishes a read-only link to one Drive file.",
   },
   update_artifact: { label: "Update file", description: "Saves a new version of a file, or renames it." },
   move_files: { label: "Move files", description: "Puts Drive files in a folder, without posting them." },
@@ -369,7 +369,7 @@ export const BUILTIN_TOOL_INFO: Record<string, { label: string; description: str
   link_to_wiki: { label: "Link wiki pages", description: "Links a page to others when someone asks." },
   vault_list: {
     label: "Look in the Vault",
-    description: "Lists the logins, keys and contacts shared with the agent, never a password or a key.",
+    description: "Lists the logins, keys, certificates and contacts shared with the agent, never a password or a key.",
   },
   vault_save: {
     label: "Save to the Vault",

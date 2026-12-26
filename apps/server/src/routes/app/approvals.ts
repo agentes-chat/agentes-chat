@@ -130,7 +130,8 @@ export const Approval = z
       .nullable()
       .openapi({ description: "The agent's required reason: what it found and why this action." }),
     origin: ApprovalOrigin.nullable().openapi({
-      description: "Asked while nobody was watching: by a routine, or by unattended work.",
+      description:
+        "Asked while nobody was watching: by a routine, or by unattended work. Null where an email started the work.",
     }),
     readFirst: z.boolean().openapi({
       description:
@@ -173,6 +174,9 @@ export const Approval = z
     approveAlwaysOff: z.enum(APPROVE_ALWAYS_OFF).nullable().openapi({
       description:
         'Waiting and yours to decide, why "Aprovar sempre" is off for you (ADR 0273, addendum of 2026-12-16): the agent always asks (`level`), a mailbox\'s action (`mail`), a run outside text fed (`outside`), a request the agent made on purpose (`asked`), this time only (`once`), you decide it covering someone (`cover`), only the people it names may (`named`), its agent changed hands since (`owner`). Null: offered to you, or not yours to decide.',
+    }),
+    agentsPaused: z.literal(true).optional().openapi({
+      description: "Approved and not run yet, because an admin paused every agent (ADR 0340): it runs once they go on.",
     }),
     runAt: z.string().nullable().openapi({
       description:

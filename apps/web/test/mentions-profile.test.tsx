@@ -5,6 +5,7 @@ setupDom();
 
 import { HOVER_CLOSE_MS, mentionQuery } from "@agenteschat/ui";
 import { act, cleanup, fireEvent, within } from "@testing-library/react";
+import { reloadWouldCut } from "@/lib/app-version";
 import {
   ADA_ID,
   ATLAS_ID,
@@ -157,9 +158,12 @@ describe("@mention autocomplete", () => {
     await click(screen().getByRole("button", { name: "Perguntar uma vez" }));
     expect(screen().getByText(asked)).toBeTruthy();
     expect(posted()).toEqual([]);
+    // A reload would forget it.
+    expect(reloadWouldCut()).toBe(true);
     // Taken back, and gone with the name: pressed again each time.
     await click(screen().getByRole("button", { name: "Cancelar" }));
     expect(screen().queryByText(asked)).toBeNull();
+    expect(reloadWouldCut()).toBe(false);
     await click(screen().getByRole("button", { name: "Perguntar uma vez" }));
     await typeIn(composer(), "oi");
     expect(document.querySelector(".mention-offer")).toBeNull();
@@ -294,10 +298,11 @@ describe("@mention autocomplete", () => {
 
   test("works in the task conversation's box too", async () => {
     await go("issues/131");
-    // The task's composer lives in its conversation panel (ADR 0145).
-    await click(screen().getByRole("button", { name: /^Conversa( \d+)?$/ }));
+    // The task's composer lives in its first tab (ADR 0334). Radix tabs switch on mouse down.
+    await act(async () => {
+      fireEvent.mouseDown(screen().getByRole("tab", { name: /^Conversa/ }), { button: 0 });
+    });
     await settle(6);
-    expect(screen().getByRole("heading", { name: "Conversa da tarefa" })).toBeTruthy();
     const box = screen().getByRole("combobox", { name: /^Comentar na tarefa/ }) as HTMLTextAreaElement;
     await typeIn(box, "@ad");
     const list = screen().getByRole("listbox", { name: "Pessoas e agentes" });
