@@ -124,7 +124,7 @@ async function openDoor(dir: string, gid: number, handMs: number): Promise<Door>
       const ticket = heard.toString("latin1", 0, TICKET_CHARS);
       const take = waiting.get(ticket);
       waiting.delete(ticket);
-      if (take) take({ conn, early: heard.subarray(TICKET_CHARS) });
+      if (typeof take === "function") take({ conn, early: heard.subarray(TICKET_CHARS) });
       else conn.destroy();
     };
     conn.on("data", listen);
