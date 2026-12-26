@@ -153,7 +153,6 @@ test("a change draws only what it changed again: every other block is the one it
   const quote: DocBlock = { type: "blockquote", id: "q", blocks: [{ type: "paragraph", runs: [{ text: "Quoted" }] }] };
   const doc = docOf(words("a", "One"), quote, words("c", "Three"));
   const reader = blockReader(doc);
-  reader.start();
   const before = reader.read();
   expect(before).toEqual(readDocument(doc));
   applyDiff(elementOf(doc, 1), { at: 0, remove: 0, insert: "Well " }, {});
@@ -162,13 +161,11 @@ test("a change draws only what it changed again: every other block is the one it
   expect(after.map((block, i) => block === before[i])).toEqual([true, false, true]);
   insertBlocks(doc, [words("b", "Two")], { after: "a" }, null);
   expect(reader.read().map((block) => after.includes(block))).toEqual([true, false, true, true]);
-  // Not followed for a while, it still says what the document holds, and follows it again.
+  // A change it didn't hear of is in what it says next, and from there on it hears again.
   reader.stop();
-  reader.read();
   applyDiff(elementOf(doc, 0), { at: 0, remove: 0, insert: "Just " }, {});
-  expect(reader.read()).toEqual(readDocument(doc));
-  reader.start();
   const again = reader.read();
+  expect(again).toEqual(readDocument(doc));
   applyDiff(elementOf(doc, 0), { at: 0, remove: 0, insert: "And " }, {});
   expect(reader.read()).toEqual(readDocument(doc));
   expect(reader.read().map((block) => again.includes(block))).toEqual([false, true, true, true]);

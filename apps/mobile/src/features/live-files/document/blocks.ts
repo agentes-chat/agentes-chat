@@ -11,47 +11,46 @@ import { editableElement, lettersBefore, placeAfter } from "./text";
 type Node = Y.AbstractType<unknown>;
 
 export interface BlockReader {
+  /** The document's blocks now. From the first time on it hears of what changes: the rest are the same objects again. */
   read: () => DocBlock[];
-  /** Follows the document until `stop`: only while it does are the blocks nobody changed the same objects. */
-  start: () => void;
+  /** Hears no more, until it is asked again. */
   stop: () => void;
 }
 
 /** Reads the document's blocks, only what changed since the last time. */
 export function blockReader(doc: Y.Doc): BlockReader {
   const body = documentBody(doc);
-  let known = new WeakMap<object, DocBlock | null>();
-  let follows = false;
+  /** The blocks as last read, by where they are kept. None while it doesn't hear of the changes. */
+  let known: WeakMap<object, DocBlock | null> | null = null;
   const forget = (events: { target: Node }[]) => {
     for (const { target } of events)
-      for (let node: Node | null = target; node && node !== body; node = node.parent) known.delete(node);
+      for (let node: Node | null = target; node && node !== body; node = node.parent) known?.delete(node);
   };
+  const follow = forget as Parameters<typeof body.observeDeep>[0];
   const blockOf = (node: unknown): DocBlock | null => {
     if (!(node instanceof Y.XmlElement || node instanceof Y.XmlText)) return null;
-    let block = known.get(node);
+    let block = known?.get(node);
     if (block === undefined) {
       block = readBlockNode(node, true);
-      if (follows) known.set(node, block);
+      known?.set(node, block);
     }
     return block;
   };
   return {
-    read: () =>
-      body
+    read: () => {
+      if (!known) {
+        known = new WeakMap();
+        body.observeDeep(follow);
+      }
+      return body
         .toArray()
         .map(blockOf)
-        .filter((block) => block !== null),
-    start: () => {
-      if (follows) return;
-      follows = true;
-      body.observeDeep(forget as Parameters<typeof body.observeDeep>[0]);
+        .filter((block) => block !== null);
     },
     stop: () => {
-      if (!follows) return;
-      follows = false;
-      body.unobserveDeep(forget as Parameters<typeof body.observeDeep>[0]);
-      // What changes from here on isn't heard.
-      known = new WeakMap();
+      if (!known) return;
+      known = null;
+      body.unobserveDeep(follow);
     },
   };
 }
