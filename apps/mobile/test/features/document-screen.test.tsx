@@ -327,6 +327,6 @@ describe("opening", () => {
     await caughtUp();
     expect(words()).not.toContain("Buy flour");
     expect(words()).toContain("This file doesn't exist or wasn't shared with you");
-    expect(controls()).toEqual(["Back to the Drive", "More options"]);
+    expect(controls()).toEqual(["Back to the Drive"]);
   });
 });

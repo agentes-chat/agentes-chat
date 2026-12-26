@@ -7,6 +7,7 @@ import { landOn } from "@/ui/navigation";
 import { useFileActions } from "../../files/actions";
 import { moreAction } from "../../settings/parts";
 import { useDirectory } from "../../shared/hooks";
+import { PaperBar, usePaper } from "../../shared/PaperPage";
 import { PushedHeader } from "../../shared/parts";
 import { hereFaces, type LiveClosed } from "../logic";
 import { useOpenFileTalk } from "../talk/hooks";
@@ -157,6 +158,17 @@ export function LiveUnavailable({ reason }: { reason: LiveClosed }) {
         action={<Button variant="secondary" label={t("mobile.live.closed.toDrive")} onPress={() => landOn("/drive")} />}
       />
     </View>
+  );
+}
+
+/** The same on the page of its kind (ADR 0339), under the name it had. */
+export function ClosedPage({ reason, title }: { reason: LiveClosed; title: string }) {
+  const { paper } = usePaper();
+  return (
+    <>
+      <LiveUnavailable reason={reason} />
+      <PaperBar paper={paper} title={title} always />
+    </>
   );
 }
 

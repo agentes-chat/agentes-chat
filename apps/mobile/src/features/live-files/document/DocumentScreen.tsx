@@ -44,7 +44,7 @@ import { SheetHostProvider } from "../../shared/SheetHost";
 import { FileChips } from "../shared/FileChips";
 import { TOOLS_H } from "../shared/GlassTools";
 import { KeepsKeys } from "../shared/KeepsKeys";
-import { LiveUnavailable, useLiveActions } from "../shared/LiveBar";
+import { ClosedPage, useLiveActions } from "../shared/LiveBar";
 import { usePeerLook } from "../shared/peers";
 import { pickAct } from "../shared/pick-act";
 import { useLiveFile } from "../shared/useLiveFile";
@@ -244,14 +244,8 @@ function DocumentPage({ id, focusId }: { id: string; focusId: string | null }) {
   }, [lit, y, bar]);
 
   const { skeleton, landing } = useFirstLoad(room === null);
-  const actions = useLiveActions({ live, title, detail: closed ? undefined : detail });
-  if (closed)
-    return (
-      <>
-        <LiveUnavailable reason={closed} />
-        <PaperBar paper={paper} title={title} actions={actions} always />
-      </>
-    );
+  const actions = useLiveActions({ live, title, detail });
+  if (closed) return <ClosedPage reason={closed} title={title} />;
   const agent = talk.agent;
   const shape = written
     ? formatShape({
