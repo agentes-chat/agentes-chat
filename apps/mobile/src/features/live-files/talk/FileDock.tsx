@@ -20,7 +20,7 @@ import { can } from "@agenteschat/client/lib/permissions";
 import { MutationObserver, useQueryClient } from "@tanstack/react-query";
 import { memo, type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { AccessibilityInfo, Keyboard, StyleSheet, TextInput, type TextInputInstance, View } from "react-native";
+import { AccessibilityInfo, Keyboard, StyleSheet, type TextInputInstance, View } from "react-native";
 import { drafts } from "@/lib/drafts";
 import { useOrg } from "@/providers/org";
 import {
@@ -38,11 +38,10 @@ import {
   useTheme,
   useToast,
 } from "@/ui";
-import { FIELD_COLUMNS, inputText, oneLineIos, placeholderText } from "@/ui/Composer";
+import { FIELD_COLUMNS } from "@/ui/Composer";
 import { SPACE } from "@/ui/rhythm";
 import { os } from "@/ui/Text";
-import { useFontScale } from "@/ui/text-scale";
-import { CHROME_MAX_SCALE, CONTENT_MAX_SCALE } from "@/ui/type-scale";
+import { CHROME_MAX_SCALE } from "@/ui/type-scale";
 import { nameInk, workingEntries } from "../../chat/logic";
 import { ComposerQuote } from "../../chat/QuoteLine";
 import { useKeyGuard } from "../../chat/useKeyGuard";
@@ -51,8 +50,7 @@ import { useDirectory, useErrorToast, useMeId, useOrgId } from "../../shared/hoo
 import { agentLook } from "../../shared/logic";
 import { MentionCount, useLatest } from "../../shared/parts";
 import { useSheet } from "../../shared/SheetHost";
-import { HandsKeysOn } from "../shared/KeepsKeys";
-import { useKeysGone } from "../shared/useKeysGone";
+import { FIELD_LEAST, GlassField } from "../shared/GlassField";
 import { dockLine, dockSend } from "./dock";
 import { type TalkFile, useFileAgent, useOpenFileTalk, useTalkMessages, useTalkRuns } from "./hooks";
 import { aboutWords, talkKindOf } from "./logic";
@@ -60,8 +58,6 @@ import { fileWords, keepFileWords, useFileWords, wordsToTalk } from "./store";
 
 /** The agent's face in the glass, in each of its shapes. */
 export const DOCK_FACE = 32;
-/** The writing glass with one line of words: the conversation's own field (`Composer`). */
-const LEAST = FIELD_COLUMNS.button + FIELD_COLUMNS.inset * 2;
 /** How long it says that the words went, and what didn't go, which one reads and may want to look into. */
 const SAID_MS = 3200;
 const MISSED_MS = 8000;
@@ -109,7 +105,7 @@ export function useFileDock(file: TalkFile | undefined, { edits }: { edits: bool
   const writes = can(org, "post");
   const asked = writes ? agent : null;
   const [now, setNow] = useState<Now | null>(null);
-  const [tall, setTall] = useState<number>(LEAST);
+  const [tall, setTall] = useState<number>(FIELD_LEAST);
   // What the words left in the glass are about, while the file is on screen.
   const about = useRef<LiveSelection | null>(null);
   const isWriting = useRef(false);
@@ -162,7 +158,7 @@ export function useFileDock(file: TalkFile | undefined, { edits }: { edits: bool
     const { body, called } = dockSend(typed, asked);
     const to = called ? (asked?.name ?? null) : null;
     about.current = null;
-    setTall(LEAST);
+    setTall(FIELD_LEAST);
     say("sent", to);
     Keyboard.dismiss();
     const post = (at: FileConversationRef) =>
@@ -237,7 +233,7 @@ export function useFileDock(file: TalkFile | undefined, { edits }: { edits: bool
       };
     return {
       key: "write",
-      height: Math.max(LEAST, tall),
+      height: Math.max(FIELD_LEAST, tall),
       side: DOCK.keys.side,
       content: (
         <Writes
@@ -419,65 +415,35 @@ function Writes({
 }) {
   const { t } = useTranslation();
   const { colors } = useTheme();
-  const scale = Math.min(useFontScale(), CONTENT_MAX_SCALE);
   const input = useRef<TextInputInstance | null>(null);
   const [text, setText] = useState(words);
   const [on, setOn] = useState(about);
   const typed = text.trim().length > 0;
-  useKeysGone(() => input.current?.blur());
   return (
-    <View style={styles.writes} onLayout={(e) => onHeight(Math.round(e.nativeEvent.layout.height))}>
-      {on && kind ? (
-        <ComposerQuote
-          title={aboutWords(t, kind, on)}
-          cancelLabel={t("live.conversation.drop")}
-          onCancel={() => {
-            setOn(null);
-            onAbout(null);
-          }}
-        />
-      ) : null}
-      <View style={styles.line}>
-        <View style={styles.who}>
-          <Who agentId={agentId} />
-        </View>
-        <View style={styles.fill}>
-          {text ? null : (
-            <View pointerEvents="none" style={styles.hint}>
-              <Text
-                variant="body"
-                numberOfLines={1}
-                maxFontSizeMultiplier={CHROME_MAX_SCALE}
-                accessibilityElementsHidden
-                importantForAccessibility="no-hide-descendants"
-                style={[placeholderText, { color: colors.faint }]}
-              >
-                {hint}
-              </Text>
-            </View>
-          )}
-          <HandsKeysOn input={input}>
-            <TextInput
-              ref={input}
-              autoFocus
-              multiline
-              value={text}
-              onChangeText={(next) => {
-                setText(next);
-                onWords(next);
-              }}
-              onBlur={onClose}
-              accessibilityLabel={hint}
-              maxFontSizeMultiplier={CONTENT_MAX_SCALE}
-              style={[
-                inputText,
-                styles.input,
-                { color: colors.ink },
-                text || os !== "ios" ? null : { maxHeight: oneLineIos(scale) },
-              ]}
-            />
-          </HandsKeysOn>
-        </View>
+    <GlassField
+      input={input}
+      value={text}
+      onChangeText={(next) => {
+        setText(next);
+        onWords(next);
+      }}
+      hint={hint}
+      onHeight={onHeight}
+      onClose={onClose}
+      over={
+        on && kind ? (
+          <ComposerQuote
+            title={aboutWords(t, kind, on)}
+            cancelLabel={t("live.conversation.drop")}
+            onCancel={() => {
+              setOn(null);
+              onAbout(null);
+            }}
+          />
+        ) : null
+      }
+      start={<Who agentId={agentId} />}
+      end={
         <PressScale
           to={0.9}
           unstable_pressDelay={0}
@@ -493,8 +459,8 @@ function Writes({
         >
           <Icon name="send" size={os === "ios" ? 18 : 24} color={typed ? colors.bg : colors.muted} />
         </PressScale>
-      </View>
-    </View>
+      }
+    />
   );
 }
 
@@ -539,12 +505,6 @@ const styles = StyleSheet.create({
     gap: SPACE[1],
     paddingHorizontal: SPACE[3],
   },
-  // As tall as its words: the glass follows them, from its foot up.
-  writes: { position: "absolute", left: 0, right: 0, bottom: 0, padding: FIELD_COLUMNS.inset },
-  line: { flexDirection: "row", alignItems: "flex-end", gap: SPACE[3] },
-  who: { alignSelf: "flex-start", height: FIELD_COLUMNS.button, justifyContent: "center" },
-  hint: { ...StyleSheet.absoluteFill, justifyContent: "center" },
-  input: { flex: 0, width: "100%" },
   send: { width: FIELD_COLUMNS.button, height: FIELD_COLUMNS.button, borderRadius: FIELD_COLUMNS.button / 2 },
   middle: { alignItems: "center", justifyContent: "center" },
   said: {
