@@ -440,6 +440,33 @@ describe("the rest", () => {
       s.close();
     });
 
+  test("a change refused after a short gap has the open conversation's page read whole, not only what is new", async () => {
+    const asked: string[] = [];
+    const api = {
+      chat: {
+        messages: async (_org: string, _channel: string, { after }: { after?: string }) => {
+          asked.push(after ? "new" : "whole");
+          return [msg("m-1")];
+        },
+      },
+    } as unknown as ApiClient;
+    const qc = new QueryClient();
+    const close = openConversation(qc, "o1", "c1");
+    const off = new QueryObserver(qc, messagesQuery(api, "o1", "c1")).subscribe(() => {});
+    await wait(5);
+    const catchUp = createCatchUp(qc, "o1", soon);
+    catchUp.run(false);
+    const refuse = tap(qc, keys.messages("o1", "c1"));
+    await wait(5);
+    expect(asked).toEqual(["whole", "new"]);
+    await refuse();
+    await wait(5);
+    expect(asked).toEqual(["whole", "new", "whole"]);
+    off();
+    close();
+    catchUp.stop();
+  });
+
   test("one the server refused isn't asked again each time the tab shows", async () => {
     const s = shows(keys.waiting("o1"));
     const catchUp = createCatchUp(s.qc, "o1", soon);

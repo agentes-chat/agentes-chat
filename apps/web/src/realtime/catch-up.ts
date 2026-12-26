@@ -105,10 +105,16 @@ export function createCatchUp(
     // An event's or a tap's change isn't the read it still owes, and took its mark away.
     else if (due.get(query)) query.invalidate();
   });
-  // The change is over: what it wrote or stopped is read now, if still owed.
+  // The change is over: what it wrote or stopped is read now, if still owed, and whole: what is new says nothing of what
+  // a refusal put back.
   const offChanges = qc.getMutationCache().subscribe(() => {
     if (qc.isMutating() > 0) return;
     const again = [...due.keys()].filter((q) => tapped.has(q) || fresh.has(q));
+    for (const q of again)
+      if (tapped.has(q)) {
+        due.set(q, true);
+        q.invalidate();
+      }
     tapped = new WeakSet();
     for (const q of again) void read(q);
   });
