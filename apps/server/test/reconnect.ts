@@ -95,7 +95,9 @@ export async function reconnectWorkspace(origin: string, webDir?: string) {
       port: new URL(origin).port,
       hostname: "127.0.0.1",
       fetch(req, srv) {
-        if (link.down) return new Response("Restarting\n", { status: 503 });
+        // The app's own files still come, as from a browser's cache or a CDN: one that fails has the app reload itself.
+        const file = new URL(req.url).pathname.startsWith("/assets/");
+        if (link.down && !file) return new Response("Restarting\n", { status: 503 });
         return t.realtime.fetch(req, srv, async (r) => {
           const { pathname, search } = new URL(r.url);
           if (pathname.startsWith("/api/")) requests.push({ at: Date.now(), what: `${r.method} ${pathname}${search}` });

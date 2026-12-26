@@ -7,6 +7,7 @@
  * back, the person deletes a message its author changed meanwhile, and is refused. Then the page must say what the
  * database says. Each once with the tab in view and once hidden, and all of it again after a second gap, which brings
  * more than a page. In the second of the longer gaps the person is back at the hidden tab before its socket is.
+ * The app's own files keep coming, so that it catches up and doesn't start again.
  * `--tab` runs one of the two alone; `--gap` is how long the longer gap lasts, for a run by hand of minutes.
  *
  * The refusal is what has the conversation read whole after a short gap in view (ADR 0268): without one, an edit, a
