@@ -28,7 +28,7 @@ import type { Logger } from "../logger";
 import { reportsTo, tooMany } from "../routes/drive-links";
 
 /**
- * The names under the content origin's where agents' apps answer (ADR 0344): `open.<it>`, the page that holds one, and
+ * The names under the content origin's where agents' apps answer (ADR 0345): `open.<it>`, the page that holds one, and
  * each app's own. Nothing of the app's routes or sockets is reached there. Served where the computers' sockets are.
  */
 

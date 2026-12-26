@@ -185,5 +185,5 @@ off until somebody wrote to it.
 The runner refuses a hold on a program of an app (ADR 0342, told by its slice). A hold counts as use of the computer for
 as long as the program lives, and an app needs none: opening it starts it again.
 
-The server starts an app's program by itself (ADR 0343): when a person has the app in front of them, with the command the
+The server starts an app's program by itself (ADR 0344): when a person has the app in front of them, with the command the
 agent gave `show_app`, and only where that call would ask nobody. A hold's `restart` stays the agent's to run.

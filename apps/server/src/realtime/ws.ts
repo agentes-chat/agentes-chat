@@ -123,7 +123,7 @@ export interface RealtimeDeps {
   streams?: StreamSockets;
   /** Live files (ADR 0196): one socket per open spreadsheet, presentation or canvas (`/api/live`). */
   live?: LiveSockets;
-  /** The names agents' apps answer at (ADR 0344); absent = none. */
+  /** The names agents' apps answer at (ADR 0345); absent = none. */
   appNames?: AppNames;
   /** How often an open socket checks its session again, before jitter (`SESSION_RECHECK_MS`; tests go faster). */
   sessionRecheckMs?: number;
@@ -191,7 +191,7 @@ export interface FrameSocketData {
 
 /**
  * Every socket of the server: browsers (`/api/ws`), runners (`/api/machines/connect`), streams (ADR 0058), live files
- * (ADR 0196) and visitors of agents' apps (ADR 0344).
+ * (ADR 0196) and visitors of agents' apps (ADR 0345).
  */
 export type SocketData =
   | BrowserSocketData

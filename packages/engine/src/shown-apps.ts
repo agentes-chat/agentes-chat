@@ -22,7 +22,7 @@ import { openOrg } from "./standing";
 const { agents, channels, machines, organizations, shownApps } = schema;
 
 /**
- * Web apps agents run on their computers and show to a conversation's people (`show_app`, ADR 0343): which are live,
+ * Web apps agents run on their computers and show to a conversation's people (`show_app`, ADR 0344): which are live,
  * and how each ends. An app is one row and one program, known to its computer by the row's id.
  */
 
@@ -61,7 +61,7 @@ export const appsAreOn = () => on !== null;
 /** Whether this workspace's agents may show apps. Off, none is offered, listed or reached, and those shown end. */
 export const showsApps = (orgId: string) => on !== null && (on.orgs.includes("all") || on.orgs.includes(orgId));
 
-/** The link an agent gives: the page with the bar, which holds the app (ADR 0343). */
+/** The link an agent gives: the page with the bar, which holds the app (ADR 0344). */
 export const appLink = (app: Pick<ShownApp, "name">) => `https://open.${on?.host}/${app.name}`;
 /** The origin the app itself answers at, inside that page. */
 export const appOrigin = (app: Pick<ShownApp, "name">) => `https://${app.name}.${on?.host}`;

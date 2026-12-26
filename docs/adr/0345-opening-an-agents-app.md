@@ -1,11 +1,11 @@
-# 0344. Opening an agent's app: the door, the page that holds it and the app's own name
+# 0345. Opening an agent's app: the door, the page that holds it and the app's own name
 
 - Status: Accepted (built; off by default, `SHOW_APPS`)
 - Date: 2026-12-26
-- Builds on [0343](0343-apps-shown-to-people.md) (which apps are live, the way to one, what wakes a computer),
+- Builds on [0344](0344-apps-shown-to-people.md) (which apps are live, the way to one, what wakes a computer),
   [0302](0302-public-drive-access.md) (the content domain, its notice and its report form) and
   [0006](0006-auth-and-tenancy.md) (the session)
-- Amends: [0302](0302-public-drive-access.md) (names under the content domain), [0343](0343-apps-shown-to-people.md)
+- Amends: [0302](0302-public-drive-access.md) (names under the content domain), [0344](0344-apps-shown-to-people.md)
   (what was left to this record)
 - Code: `apps/server/src/realtime/shown-apps.ts` (the names, their rules and limits), `http/app-headers.ts` (cookies and
   headers), `http/app-pass.ts` (ticket, cookie, who may open), `http/app-page.ts` (our page), `routes/app/shown-apps.ts`

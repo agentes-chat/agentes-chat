@@ -823,7 +823,7 @@ async function mayStopHolds(db: Database, userId: string, orgId: string, agentId
 
 /**
  * `GET …/agents/{agentId}/holds`: for whoever may watch the agent's computer (its screen or its browser), with the apps
- * it shows people (ADR 0343).
+ * it shows people (ADR 0344).
  */
 export async function agentHoldsFor(
   deps: { db: Database; pubsub?: PubSub },

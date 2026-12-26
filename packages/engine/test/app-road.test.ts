@@ -20,7 +20,7 @@ import { connectedComputer } from "./machine-fixtures";
 import { until } from "./stream-fixtures";
 
 /**
- * The way to an agent's app (ADR 0343) with real sockets and real programs. The test plays the computer alone: it
+ * The way to an agent's app (ADR 0344) with real sockets and real programs. The test plays the computer alone: it
  * connects to the app on this machine and joins it to the data socket it was asked for.
  */
 
