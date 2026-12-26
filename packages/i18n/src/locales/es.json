@@ -8316,8 +8316,7 @@
       "noRule": "La lección no se convirtió en una regla que encaje en las instrucciones actuales.",
       "nobodyMay": "Nadie en el espacio de trabajo puede hacer este cambio.",
       "notApplied": "No se pudo aplicar tal como se propuso.",
-      "waits": "Espera el OK de quien lo pidió.",
-      "learningOff": "El aprendizaje automático está desactivado en este espacio de trabajo."
+      "waits": "Espera el OK de quien lo pidió."
     },
     "undoneBy": "Deshecho por {{name}}",
     "undoneByYou": "Deshecho por ti",

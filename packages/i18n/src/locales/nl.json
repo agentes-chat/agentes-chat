@@ -8102,8 +8102,7 @@
       "noRule": "De les leverde geen regel op die bij de huidige instructies past.",
       "nobodyMay": "Niemand in de werkruimte mag deze wijziging doorvoeren.",
       "notApplied": "Het kon niet worden toegepast zoals voorgesteld.",
-      "waits": "Wacht op het akkoord van wie het vroeg.",
-      "learningOff": "Automatisch leren is uitgeschakeld in deze werkruimte."
+      "waits": "Wacht op het akkoord van wie het vroeg."
     },
     "undoneBy": "Door {{name}} ongedaan gemaakt",
     "undoneByYou": "Door jou ongedaan gemaakt",

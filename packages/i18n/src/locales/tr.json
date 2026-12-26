@@ -8025,8 +8025,7 @@
       "noRule": "Bu dersten mevcut talimatlara uyan bir kural çıkmadı.",
       "nobodyMay": "Çalışma alanında bu değişikliği yapabilecek kimse yok.",
       "notApplied": "Önerildiği şekilde uygulanamadı.",
-      "waits": "İsteyen kişinin onayını bekliyor.",
-      "learningOff": "Bu çalışma alanında otomatik öğrenme kapalı."
+      "waits": "İsteyen kişinin onayını bekliyor."
     },
     "undoneBy": "{{name}} tarafından geri alındı",
     "undoneByYou": "Sizin tarafınızdan geri alındı",

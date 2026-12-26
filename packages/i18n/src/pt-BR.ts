@@ -8798,7 +8798,6 @@ export const ptBR = {
       nobodyMay: "Ninguém no workspace pode fazer essa mudança.",
       notApplied: "Não deu para aplicar como foi proposto.",
       waits: "Espera o OK de quem pediu.",
-      learningOff: "O aprendizado automático está desligado neste workspace.",
     },
     undoneBy: "Desfeito por {{name}}",
     undoneByYou: "Desfeito por você",

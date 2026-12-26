@@ -172,15 +172,7 @@ const NO_WORDS = { why: "", rule: "", replaces: "" };
  * `noAnswer` (the model's answer left it out), `leftOut` (left out with no why), `ruleRefused` and `noRule` (a lesson's rule), `nobodyMay`, and
  * `notApplied` (the editors refused it as proposed), `waits` (a change the person asked for, waiting for their one tap).
  */
-export type ReviewLine =
-  | "noAnswer"
-  | "leftOut"
-  | "ruleRefused"
-  | "noRule"
-  | "nobodyMay"
-  | "notApplied"
-  | "waits"
-  | "learningOff";
+export type ReviewLine = "noAnswer" | "leftOut" | "ruleRefused" | "noRule" | "nobodyMay" | "notApplied" | "waits";
 export const reviewLine = (locale: AppLocale, line: ReviewLine) => serverText(locale, `proposals.reviewLine.${line}`);
 
 /**
@@ -504,19 +496,14 @@ export async function settleProposals(
   // Nothing undoes a delete: it waits for a person's click, never a review.
   let rows = open.filter((p) => !deletes(p));
   if (rows.length === 0) return out;
+  const reviewer = (p: Proposal) => p.proposedByAgentId ?? p.agentId;
   // Automatic learning off: what no person asked for, including a card's own fixes, is left out without a review;
   // what a person asked still applies.
   const fromPerson = input.origin === "asked" || input.origin === "asked_other" || input.origin === "outside";
   if (!(await agentsLearn(db, input.orgId))) {
     for (const p of rows.filter((p) => !fromPerson || !p.requestedByUserId)) {
       const locale = await reviewLanguage(db, p);
-      await declineByAgent(
-        deps.context,
-        p,
-        p.proposedByAgentId ?? p.agentId,
-        reviewLine(locale, "learningOff"),
-        locale,
-      );
+      await declineByAgent(deps.context, p, reviewer(p), reviewLine(locale, "leftOut"), locale);
       out.left.push(p.id);
     }
     rows = rows.filter((p) => fromPerson && p.requestedByUserId);
@@ -548,7 +535,6 @@ export async function settleProposals(
     (await getContextItems(db, input.orgId, [...new Set(rows.flatMap((r) => r.itemIds))])).map((i) => [i.id, i]),
   );
   const lessonsOf = (p: Proposal) => p.itemIds.flatMap((id) => (items.get(id) ? [items.get(id) as ContextItem] : []));
-  const reviewer = (p: Proposal) => p.proposedByAgentId ?? p.agentId;
   const keys = rows.map((_, i) => `c${i + 1}`);
   // Each line in the language of who reads it (the person who asked, else who looks after the agent), whoever wrote it.
   const languages = await Promise.all(rows.map((p) => reviewLanguage(db, p)));

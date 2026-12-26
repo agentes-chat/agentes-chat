@@ -169,6 +169,6 @@ for a click. "Apply anyway" is now "Make the change", under a question.
 
 *Addendum 2026-12-26 (automatic learning off):* while automatic learning is off (ADR 0120), pending proposals nobody
 asked for, including memory lessons, an agent's own changes and the weekly card's fixes, are left out with the
-`learningOff` line; a person's own request still goes through. An agent's own change stays a person's to apply through
+existing left-out line; a person's own request still goes through. An agent's own change stays a person's to apply through
 the existing left-out path, while a memory lesson stays in memory with no button to apply it; turning learning back on
 does not reopen those rows.

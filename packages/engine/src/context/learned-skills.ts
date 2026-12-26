@@ -42,6 +42,7 @@ import {
   changesPermissions,
   howToSql,
   insertContextItem,
+  LEARN_OFF,
   looksLikeSecret,
   mergeEvidence,
 } from "./items";
@@ -175,10 +176,7 @@ export async function changeSkillAsAgent(
   for (const t of [text ?? "", ...edits.map((e) => e.content)])
     if (looksLikeSecret(t)) throw new ValidationError("This looks like a credential, so it can't go in a skill.");
   if (!asked?.person) {
-    if (!(await agentsLearn(ctx.db, ctx.orgId)))
-      throw new ForbiddenError(
-        "Automatic learning is off in this workspace: tell the person what you'd change, and change it only when someone asks.",
-      );
+    if (!(await agentsLearn(ctx.db, ctx.orgId))) throw new ForbiddenError(LEARN_OFF);
     const [self] = await ctx.db
       .select({ learns: schema.agents.learnsSkills })
       .from(schema.agents)

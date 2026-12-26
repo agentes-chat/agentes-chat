@@ -247,7 +247,7 @@ export async function consolidateOrg(deps: ContextDeps, orgId: string, now = new
   }
 
   let proposals = 0;
-  const candidates = await db
+  const candidateQuery = db
     .select()
     .from(contextItems)
     .where(
@@ -261,6 +261,7 @@ export async function consolidateOrg(deps: ContextDeps, orgId: string, now = new
       ),
     );
   // The agent's own technical lessons (its playbook) stay in memory; the rest goes to the review (ADR 0219).
+  const candidates = learnOn ? await candidateQuery : [];
   for (const item of candidates) if (!isPlaybook(item) && (await proposeFromItem(deps, item))) proposals++;
   const skills = learnOn ? await promoteHowTos(deps, orgId, learnConfig(deps).skillAfter).catch(() => 0) : 0;
   const shared = learnOn ? await shareAcrossAgents(deps, orgId).catch(() => 0) : 0;
@@ -445,7 +446,7 @@ export async function enqueueIdleReflections(deps: ContextDeps, now = new Date()
   for (const t of threads) {
     if (!t.threadId) continue;
     if (!ready.has(t.orgId))
-      ready.set(t.orgId, (await summaryModelReady(deps, t.orgId)) && (await agentsLearn(deps.db, t.orgId)));
+      ready.set(t.orgId, (await agentsLearn(deps.db, t.orgId)) && (await summaryModelReady(deps, t.orgId)));
     if (!ready.get(t.orgId)) continue;
     const state = states.get(t.threadId);
     if (state && (state.runs >= cfg.maxPerThread || (state.coveredUntil && state.coveredUntil >= new Date(t.last))))

@@ -67901,8 +67901,5 @@
   },
   "settings.agentsLearn": {
     "value": "Allow agents to learn automatically"
-  },
-  "proposals.reviewLine.learningOff": {
-    "value": "Automatic learning is off in this workspace."
   }
 }

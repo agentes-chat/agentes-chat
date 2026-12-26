@@ -292,7 +292,7 @@ describe("the card", () => {
       .select()
       .from(schema.contextProposals)
       .where(inArray(schema.contextProposals.id, card.proposalIds));
-    expect(rows.every((r) => r.status === "rejected" && r.review === reviewLine("pt-BR", "learningOff"))).toBe(true);
+    expect(rows.every((r) => r.status === "rejected" && r.review === reviewLine("pt-BR", "leftOut"))).toBe(true);
     expect((await getAgent(f.db, f.org.id, f.agent.id))?.monthlyBudgetNanoUsd).toBeNull();
   });
 

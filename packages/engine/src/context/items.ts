@@ -34,6 +34,9 @@ const { agentActions, agents, contextItems, messages } = schema;
 export type ContextItem = typeof contextItems.$inferSelect;
 export type ContextKind = ContextItem["kind"];
 
+/** A tool's answer while automatic learning is off (ADR 0120 addendum). */
+export const LEARN_OFF = "Automatic learning is off in this workspace. Do it only when a person asks.";
+
 /** Whether agents in this workspace learn on their own (ADR 0120 addendum). On without a row. */
 export async function agentsLearn(db: Executor, orgId: string) {
   const [row] = await db

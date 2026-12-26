@@ -7766,8 +7766,7 @@
       "noRule": "Pelajaran ini tidak menghasilkan aturan yang cocok dengan instruksi saat ini.",
       "nobodyMay": "Tidak ada orang di ruang kerja yang boleh membuat perubahan ini.",
       "notApplied": "Tidak bisa diterapkan seperti yang diusulkan.",
-      "waits": "Menunggu OK dari orang yang meminta.",
-      "learningOff": "Pembelajaran otomatis nonaktif di ruang kerja ini."
+      "waits": "Menunggu OK dari orang yang meminta."
     },
     "undoneBy": "Diurungkan oleh {{name}}",
     "undoneByYou": "Diurungkan olehmu",

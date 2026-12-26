@@ -8365,8 +8365,7 @@
       "noRule": "La leçon n'a pas donné de règle qui s'accorde avec les instructions actuelles.",
       "nobodyMay": "Personne dans l'espace de travail ne peut faire ce changement.",
       "notApplied": "Impossible de l'appliquer tel qu'il a été proposé.",
-      "waits": "Attend l’accord de la personne qui l’a demandé.",
-      "learningOff": "L'apprentissage automatique est désactivé dans cet espace de travail."
+      "waits": "Attend l’accord de la personne qui l’a demandé."
     },
     "undoneBy": "Annulé par {{name}}",
     "undoneByYou": "Annulé par vous",
