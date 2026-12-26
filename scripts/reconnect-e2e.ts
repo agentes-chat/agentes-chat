@@ -153,7 +153,15 @@ export async function reconnects(page: Page, w: ReconnectWorkspace, origin: stri
   const wait = async (why: string, check: () => boolean | Promise<boolean>, ms = 15_000) => {
     const until = Date.now() + ms;
     while (!(await check())) {
-      if (Date.now() > until) throw new Error(`${name}: ${why}`);
+      if (Date.now() > until) {
+        const asked = w.requests
+          .filter((r) => r.at >= link.closedAt)
+          .map(
+            (r) =>
+              `${r.at - link.openedAt} ms: ${r.what.replaceAll(/[0-9a-f]{8}-[0-9a-f-]{27}/g, (id) => id.slice(-4))}`,
+          );
+        throw new Error(`${name}: ${why}\nAsked since the socket opened again:\n${asked.slice(-120).join("\n")}`);
+      }
       await Bun.sleep(50);
     }
   };
