@@ -124,6 +124,8 @@ function Head({ points, color, k }: { points: readonly Pt[]; color: string; k: n
 /** An arrow's words are no wider than this, in world units, and smaller than this on the screen they aren't drawn. */
 const WORDS = 280;
 const LEAST = 4;
+/** What their plate leaves around them, in world units. */
+const PLATE = { up: 2, side: 8 } as const;
 
 export interface ArrowProps {
   arrow: ShapeView;
@@ -166,8 +168,8 @@ export const Arrow = memo(
                   {
                     fontSize: size,
                     lineHeight: size * 1.35,
-                    paddingVertical: 2 * k,
-                    paddingHorizontal: 8 * k,
+                    paddingVertical: PLATE.up * k,
+                    paddingHorizontal: PLATE.side * k,
                     borderRadius: 7 * k,
                     backgroundColor: c.bg,
                     color: c.ink,

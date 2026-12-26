@@ -278,8 +278,9 @@ export function wordBars(rich: RichDoc, { size, lineHeight }: Pick<TextLook, "si
     const letters = runs.reduce((n, run) => n + run.text.length, 0);
     if (!letters) return [];
     const long = letters * size * 0.5;
+    const line = size * lineHeight;
     const lines = Math.max(1, Math.ceil(long / Math.max(1, room)));
-    return [{ w: Math.min(room, long), h: (lines - 0.4) * size * lineHeight, gap: 0.4 * size * lineHeight }];
+    return [{ w: Math.min(room, long), h: (lines - 0.4) * line, gap: line * 0.4 }];
   });
 }
 

@@ -187,8 +187,3 @@ export function arrowDrawn(line: Segment, arrow: ShapeView, k: number): ArrowDra
   });
   return { ...drawn, bars, pieces: [] };
 }
-
-/** A bar as a box turned about the middle of its near end: how long it is and which way it goes, in degrees. */
-export function barAt({ a, b }: Bar): { length: number; turn: number } {
-  return { length: far(a, b), turn: (Math.atan2(b.y - a.y, b.x - a.x) * 180) / Math.PI };
-}
