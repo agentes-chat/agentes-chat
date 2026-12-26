@@ -295,8 +295,8 @@ export function codexChatBreach(ev: Record<string, unknown>, bridge = true): str
   if (bridge && item.type === "mcp_tool_call" && item.server === CODEX_MCP_SERVER) return null;
   // Asked for no server in particular, Codex lists the resources of those it has and names the server `codex`
   // (0.180.0): here our bridge, and any a system-wide config of the computer adds (no user config, apps or plugins).
-  // A listing is names only: a read always names its server, so one of theirs still ends the turn. No switch turns
-  // these tools off.
+  // A listing says which resources there are, not what is in them: a read always names its server, so one of theirs
+  // still ends the turn. No switch turns these tools off.
   if (bridge && item.type === "mcp_tool_call" && item.server === "codex" && CODEX_LISTINGS.has(item.tool)) return null;
   const type = typeof item.type === "string" ? item.type.slice(0, 64) : "unknown";
   // The model writes this name: only what a tool's name is made of, cut.
