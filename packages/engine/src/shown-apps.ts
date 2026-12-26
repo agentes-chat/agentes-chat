@@ -123,6 +123,16 @@ export async function whyNotLive(db: Database, id: string): Promise<ShownAppEnd 
 export const liveAppNamed = async (db: Database, name: string) =>
   (await liveApps(db, eq(shownApps.name, name)))[0] ?? null;
 
+/** The app an address names, for a report: alone, or in the address of its page or its own, whichever domain it is on. */
+export const shownAppIn = (address: string) =>
+  /^(?:https:\/\/(?:open\.[^/]+\/)?)?([a-z0-9]{26})(?![a-z0-9])/.exec(address.trim())?.[1] ?? null;
+
+/** That app, ended or not: whoever saw it may report it later. One the operator ended is as one that never was. */
+export async function reportedApp(db: Database, name: string) {
+  const [app] = await db.select().from(shownApps).where(eq(shownApps.name, name));
+  return app && app.endReason !== "operator" ? app : null;
+}
+
 const ofAgent = (orgId: string, agentId: string) => and(eq(shownApps.orgId, orgId), eq(shownApps.agentId, agentId));
 
 export const appsOfAgent = (db: Executor, orgId: string, agentId: string) => liveApps(db, ofAgent(orgId, agentId));

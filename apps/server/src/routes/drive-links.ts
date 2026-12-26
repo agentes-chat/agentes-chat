@@ -1,4 +1,6 @@
 import { join } from "node:path";
+import type { Adapters } from "@agenteschat/adapters";
+import type { Config } from "@agenteschat/config";
 import {
   attachmentDisposition,
   changeDriveLink,
@@ -17,11 +19,14 @@ import {
   publicDriveContent,
   publicDrivePreview,
   queueDriveReport,
+  reportedApp,
   reportedDriveLink,
   SENDER_NAME,
+  shownAppIn,
   ValidationError,
 } from "@agenteschat/engine";
 import { serverText } from "@agenteschat/i18n";
+import type { AppLocale } from "@agenteschat/i18n/locale";
 import { DRIVE_LINK_DEFAULT_MINUTES } from "@agenteschat/tokens/files";
 import { createRoute, type OpenAPIHono, z } from "@hono/zod-openapi";
 import type { Context, MiddlewareHandler } from "hono";
@@ -160,17 +165,30 @@ const inlineScript = (html: string) => {
   return script ? ` 'sha256-${new Bun.CryptoHasher("sha256").update(script).digest("base64")}'` : "";
 };
 
+/** The notice over anything people and agents made, whoever opens it. `report`: where its link leads, if anywhere. */
+export function unverifiedNotice(locale: AppLocale, product: string, report: string | null, attributes = ""): string {
+  const say = (key: string) => escapeHtml(serverText(locale, `publicLink.${key}`, { product }));
+  const link = report
+    ? ` <a class="ac-link public-drive__report" href="${escapeHtml(report)}"${attributes}>${say("report")}</a>`
+    : "";
+  return `<div role="note" class="ac-notice ac-actline ac-notice--warn public-drive__notice"><p class="ac-notice__text"><span>${say("notice")}${link}</span></p></div>`;
+}
+
 /** What one visitor may ask of public links in a minute. */
 const VISITS = { limit: 300, windowMs: 60_000 } as const;
 /** The 429 past `VISITS`, else null. */
-async function tooMany({ adapters, config }: AppDeps, c: Context, budget = "drive-link") {
-  const ip = requestLimitIp(c.req.raw.headers, config.TRUSTED_PROXIES);
+export async function tooMany(
+  { adapters, config }: { adapters: Pick<Adapters, "rateLimiter">; config: Config },
+  headers: Headers,
+  budget = "drive-link",
+) {
+  const ip = requestLimitIp(headers, config.TRUSTED_PROXIES);
   if ((await adapters.rateLimiter.consume(`${budget}:${ip}`, VISITS)).allowed) return null;
   return new Response("Too many requests", { status: 429, headers: { ...privateHeaders, "retry-after": "60" } });
 }
 
 /** Where a visitor's report goes, or undefined where none is offered: an address, and a server whose email leaves. */
-const reportsTo = ({ config, adapters }: AppDeps) =>
+export const reportsTo = ({ config, adapters }: { config: Config; adapters: Pick<Adapters, "email"> }) =>
   adapters.email.delivers ? config.CONTENT_REPORT_EMAIL : undefined;
 const REPORT_BYTES = 8 * 1024;
 const REPORTS_PER_HOUR = { limit: 10, windowMs: 60 * 60_000 } as const;
@@ -209,7 +227,7 @@ export function contentHostGate(deps: AppDeps): MiddlewareHandler {
     if (isContentHost(deps.config, c.req.raw)) {
       // The built files count apart: a presentation's first visit loads some 70, which would leave a shared network
       // few visits a minute.
-      const over = await tooMany(deps, c, path.startsWith("/assets/") ? "drive-asset" : "drive-link");
+      const over = await tooMany(deps, c.req.raw.headers, path.startsWith("/assets/") ? "drive-asset" : "drive-link");
       if (over) return over;
       const report = path === "/report" && (read || method === "POST") && reportsTo(deps);
       if (!report && !(read && CONTENT_READS.test(path))) return unavailable();
@@ -242,17 +260,12 @@ export function registerDriveShortLinks(app: OpenAPIHono, deps: AppDeps, webDir?
    */
   const page = async (c: Context, html: string, title: string, link: boolean, opened: boolean) => {
     const locale = pageLocale(c);
-    const say = (key: string, vars?: Record<string, string>) =>
-      escapeHtml(serverText(locale, `publicLink.${key}`, vars));
     const product = (await hostLook(deps.db, c.req.header("host")))?.name ?? SENDER_NAME;
     const code = driveLinkCode(c.req.path);
     // A link that was revoked or never was has nothing left to report: the form would refuse it.
     const report =
       reportsTo(deps) && (!link || opened || (code && (await reportedDriveLink(deps.db, code).catch(() => null))));
-    const action = report
-      ? ` <a class="ac-link public-drive__report" href="/report${code ? `#${code}` : ""}">${say("report")}</a>`
-      : "";
-    const notice = `<main class="public-drive"><div role="note" class="ac-notice ac-actline ac-notice--warn public-drive__notice"><p class="ac-notice__text"><span>${say("notice", { product })}${action}</span></p></div></main>`;
+    const notice = `<main class="public-drive">${unverifiedNotice(locale, product, report ? `/report${code ? `#${code}` : ""}` : null)}</main>`;
     const attributes = `lang="${locale}" data-product="${escapeHtml(product)}"${report ? " data-report" : ""}`;
     return html
       .replace('lang="en"', () => attributes)
@@ -303,7 +316,7 @@ export function registerDriveShortLinks(app: OpenAPIHono, deps: AppDeps, webDir?
   };
   const guard = async (c: Context, read: () => Promise<Response>) => {
     // On the content origin the gate has counted it.
-    const over = contentOrigin(deps.config) ? null : await tooMany(deps, c);
+    const over = contentOrigin(deps.config) ? null : await tooMany(deps, c.req.raw.headers);
     if (over) return over;
     try {
       return await read();
@@ -393,8 +406,11 @@ export function registerDriveShortLinks(app: OpenAPIHono, deps: AppDeps, webDir?
     if (!(await rateLimiter.consume(`drive-report:${ip}`, REPORTS_PER_HOUR)).allowed) return refused(429);
     const input = Report.safeParse(await c.req.json().catch(() => null));
     if (!input.success) return refused(400);
+    const name = shownAppIn(input.data.link);
+    const shown = name && (await reportedApp(deps.db, name));
     const code = driveLinkCode(input.data.link);
-    const link = code ? await reportedDriveLink(deps.db, code).catch(() => null) : null;
+    const file = code && !shown ? await reportedDriveLink(deps.db, code).catch(() => null) : null;
+    const link = shown || file;
     if (!link) return refused(404);
     // Whoever reads reports already has this link's: one more visitor is thanked like the others.
     const ofLink = `drive-report-link:${link.id}`;
@@ -409,7 +425,16 @@ export function registerDriveShortLinks(app: OpenAPIHono, deps: AppDeps, webDir?
     }
     const base = content ?? (await requestBaseUrl(deps, headers));
     const { reason, details, email } = input.data;
-    await queueDriveReport(deps.db, { to, url: `${base}/s/${code}`, link, reason, details, email, version });
+    await queueDriveReport(deps.db, {
+      to,
+      // Never what they typed: the address as this server gives it.
+      url: shown ? `https://open.${new URL(base).host}/${shown.name}` : `${base}/s/${code}`,
+      reported: shown ? { app: shown } : { file: file as NonNullable<typeof file> },
+      reason,
+      details,
+      email,
+      version,
+    });
     deps.wakeWorkers?.();
     return refused(204);
   });

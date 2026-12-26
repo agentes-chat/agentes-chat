@@ -18,6 +18,9 @@ const i18n = await loadI18n(product && isAppLocale(html.lang) ? html.lang : save
 html.lang = i18n.language;
 // A code travels to the form after a "#", which no server or log in between sees.
 const reported = /^#([A-Za-z0-9_-]{22})$/.exec(location.hash)?.[1];
+/** An agent's app is reported by its name, from the page that holds it. */
+const app = /^#([a-z0-9]{26})$/.exec(location.hash)?.[1];
+const reportedLink = app ? `https://open.${location.host}/${app}` : reported ? `${location.origin}/s/${reported}` : "";
 const code = /^\/(?:s|api\/public-drive)\/([A-Za-z0-9_-]{22})(?:\/|$)/.exec(path)?.[1];
 const root = document.getElementById("root");
 if (root)
@@ -26,7 +29,7 @@ if (root)
       {path === "/" ? (
         <PublicHome server={server} />
       ) : path === "/report" ? (
-        <ReportForm link={reported ? `${location.origin}/s/${reported}` : ""} />
+        <ReportForm link={reportedLink} />
       ) : (
         <PublicDrive code={code ?? ""} server={server} />
       )}
