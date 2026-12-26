@@ -34,7 +34,7 @@ import { deliverNoticeToRun } from "./run-resume";
 import { replyThreadOf } from "./runs";
 import type { Talker } from "./talker";
 import { confidentialRefusal } from "./tools/confidential-lock";
-import { listsEveryTool } from "./tools/directory";
+import { listsTheSame } from "./tools/directory";
 import type { ToolContext, ToolDefinition, ToolOutput, ToolSource } from "./tools/types";
 
 const {
@@ -793,7 +793,7 @@ export function createBlockToolSource(deps: ArtifactDeps): ToolSource {
     },
   };
 
-  // A run that lists every tool has it whoever is behind the run, and is told why it can't use it when nobody can pick.
+  // A run whose list is its agent's has it whoever is behind the run, and is told why it can't use it when nobody can pick.
   const choices: ToolDefinition = {
     ...askChoices,
     async execute(input, ctx) {
@@ -811,7 +811,7 @@ export function createBlockToolSource(deps: ArtifactDeps): ToolSource {
   return {
     name: "blocks",
     tools: async (ctx, run) =>
-      listsEveryTool(ctx)
+      listsTheSame(ctx)
         ? [showBlock, startPoll, choices]
         : // A block or a poll in a conversation between agents would show to nobody.
           ctx.runId && (await inAgentOnlyDm(ctx))

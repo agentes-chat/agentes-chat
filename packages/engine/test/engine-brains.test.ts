@@ -1817,10 +1817,13 @@ test("Fast stays out of every run nobody waits for", async () => {
   expect(await turnFor(fromAgent(true))).toBeUndefined();
 });
 
-test("Claude Code lists every tool, tools on demand or not", async () => {
+test("Claude Code with its shell lists every tool, tools on demand or not", async () => {
   f = await setup({ toolsOnDemand: true, issueTools: true, reply: () => ({ chunks: ["Respondi pela API."] }) });
   await computerAgent(f);
-  await grantScopes(f.db, f.org.id, f.agent.id, [{ connectionId: null, scope: "issues:read" }]);
+  await grantScopes(f.db, f.org.id, f.agent.id, [
+    { connectionId: null, scope: "issues:read" },
+    { connectionId: null, scope: "sandbox:run" },
+  ]);
   const { brain, seen } = scriptedComputerBrain(() => [
     { type: "error", code: "plan_limit", message: "You've hit your limit.", worked: false },
   ]);
