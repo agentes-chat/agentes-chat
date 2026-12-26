@@ -4603,7 +4603,9 @@ export const ptBR = {
     },
     risky: {
       title: "Só o arriscado",
-      text: "Pergunta antes de enviar, pagar ou apagar de vez. Posts e links públicos que você pediu saem sem perguntar de novo.",
+      text: "Pergunta antes de enviar, pagar ou apagar de vez.",
+      textAsked:
+        "Pergunta antes de enviar, pagar ou apagar de vez. Posts e links públicos que você pediu saem sem perguntar de novo.",
       when: "Só o arriscado",
     },
     never: {
@@ -8465,6 +8467,7 @@ export const ptBR = {
         no_ai_plan_tools: "A IA do plano tentou usar uma ferramenta fora do agentes.chat.",
         person_limit: "Quem pediu chegou ao limite de uso deste mês.",
         org_paused: "Os agentes do workspace estão pausados.",
+        org_agents_paused: "Um admin pausou todos os agentes.",
         org_suspended: "O workspace está indisponível.",
         org_deleting: "O workspace está sendo apagado.",
         agent_paused: "O agente está pausado.",
@@ -21624,6 +21627,8 @@ export const ptBR = {
       approvalRuleAdded: "Aprovou para sempre uma ação de um agente",
       approvalRuleRemoved: "Fez uma ação de um agente voltar a pedir aprovação",
       accentChanged: "Mudou a cor de destaque do workspace",
+      agentsPaused: "Pausou todos os agentes e rotinas",
+      agentsResumed: "Retomou todos os agentes e rotinas",
       publicLinkEnded: "O link público de um arquivo foi encerrado",
       publicLinkRestored: "Um arquivo pode ter link público de novo",
       routineScriptUndone: "Devolveu uma rotina ao agente",
@@ -24097,8 +24102,7 @@ export const ptBR = {
     list_issue_columns: { label: "Listar colunas do quadro", description: "Mostra a ordem e a etapa de cada coluna." },
     request_public_link: {
       label: "Solicitar link público",
-      description:
-        "Cria um link público de um único arquivo do Drive. Pergunta antes, a não ser que você já tenha pedido esse link.",
+      description: "Cria um link público de um único arquivo do Drive.",
     },
     list_issues: {
       label: "Ver tarefas",
@@ -24859,6 +24863,7 @@ export const ptBR = {
     /** The same refusal with no call to pay, for the phone app: the stores allow paying only in their own flow. */
     createInactive: "Você já tem um workspace que ainda não está ativo, então não dá para criar outro por enquanto.",
     agentPaused: "Este agente está pausado por enquanto.",
+    agentsPaused: "Um admin pausou todos os agentes.",
     onHold: "Este workspace está em espera: {{reason}}",
     suspendedFor: "Este workspace está suspenso: {{reason}}",
     bannerSub: "Os agentes estão pausados.",
@@ -25751,6 +25756,13 @@ export const ptBR = {
       fromRoutine: "começou na rotina {{name}}",
       stopNote: "Se parar, {{name}} fica sabendo que você parou e não pede de novo por conta própria.",
     },
+    pause: {
+      button: "Pausar todos os agentes e rotinas",
+      title: "Todos os agentes e rotinas estão pausados",
+      by: "{{name}} pausou · {{ago}}",
+      byYou: "Você pausou · {{ago}}",
+      resume: "Retomar",
+    },
     columns: { task: "Tarefa", state: "Estado", using: "Usando agora", time: "Tempo" },
     sections: {
       asked: "Pedidas por pessoas",
@@ -25767,6 +25779,7 @@ export const ptBR = {
       computerOffline: "Computador desligado",
       plan: "Esperando o plano",
       budget: "Esperando o orçamento",
+      paused: "Pausada",
       queued: "Na fila",
       stopping: "Parando…",
       stopped: "Parada",
