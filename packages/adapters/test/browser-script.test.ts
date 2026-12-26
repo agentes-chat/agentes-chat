@@ -85,7 +85,8 @@ replace "$bass: note" to "g2" @ editor = """$bass: note("c2")
 replace \`s("a = b")\` = \`s("c d")\`
 replace "all of it" =
 replace "${"A".repeat(200)}." = B
-replace "s(\\"hh\\").gain(" to "color(\\"red\\")" = "s(\\"cp\\"),"`),
+replace "s(\\"hh\\").gain(" to "color(\\"red\\")" = "s(\\"cp\\"),"
+replace "the "old" way" to "a "new" one" @ Notes = Both`),
   ).toEqual([
     { action: "add", on: "Notes", text: "Buy milk" },
     { action: "add", on: "editor", in: "Song", text: code },
@@ -96,6 +97,7 @@ replace "s(\\"hh\\").gain(" to "color(\\"red\\")" = "s(\\"cp\\"),"`),
     { action: "replace", on: "all of it", text: "" },
     { action: "replace", on: "A".repeat(120), to: `${"A".repeat(119)}.`, text: "B" },
     { action: "replace", on: 's("hh").gain(', to: 'color("red")', text: 's("cp"),' },
+    { action: "replace", on: 'the "old" way', to: 'a "new" one', in: "Notes", text: "Both" },
   ]);
   expect(readScript('replace "Good morning"').bad?.why).toContain('replace "OLD WORDS" = new words');
   // In quotes, over lines of its own, with quotes of its own in it.
@@ -152,6 +154,13 @@ click 231,630`),
   ]);
   // Numbers a page writes are names.
   for (const name of ["1,000", "12,5 kg", "3 of 4"]) expect(spotIn(name)).toEqual({ on: name });
+});
+
+test("nothing written in a script keeps the server from its other work", () => {
+  const from = performance.now();
+  readScript(`replace "a" @ ${" ".repeat(3_000)}x`);
+  isScript('replace "\n'.repeat(1_000));
+  expect(performance.now() - from).toBeLessThan(1_000);
 });
 
 test("the page itself, in whatever words, is read whole", () => {

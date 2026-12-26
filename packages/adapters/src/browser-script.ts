@@ -100,7 +100,7 @@ export type Side = (typeof SIDES)[number];
 export type Spot = ReturnType<typeof control> & { side?: Side; at?: [x: number, y: number] };
 /** Without a leading zero: “1,000” is a number, that a control can be called by. */
 const POINT = /^\(?(0|[1-9]\d{0,3})\s*,\s*(0|[1-9]\d{0,3})\)?$/;
-const EDGE = /^(?:the\s+)?(left|right|top|bottom)\s+edge\s+of\s+(.+)$/i;
+const EDGE = /^(?:the\s+)?(left|right|top|bottom)\s+edge\s+of\s+(.+)$/is;
 /** `Intro`, `right edge of Intro @ Titles` or `231,630`: the last stands for a control only if one is called that. */
 export function spotIn(text: string): Spot {
   const [, edge, of = text] = EDGE.exec(text) ?? [];
@@ -128,23 +128,51 @@ function pair(text: string, signs = [" = ", "=", ": ", " to "]): [name: string, 
   return name ? [name, valueIn(text.slice(at + sign.length))] : undefined;
 }
 
-const QUOTED = '(?:"(.+?)(?<!\\\\)"|“(.+?)”|`(.+?)`)';
-/** `replace "OLD WORDS" = new ones`: these alone, or from the first of them `to` the last, `@` the text they are in. */
-const REPLACE = new RegExp(
-  `^replace\\s+(?:text\\s+)?${QUOTED}(?:\\s+to\\s+${QUOTED})?(?:\\s+@\\s+([^=]+?))?\\s*(?:=|with\\b)(.*)$`,
-  "i",
-);
+/** The quotes words may stand in, and what closes each. */
+const CLOSES: Record<string, string> = { '"': '"', "“": "”", "`": "`" };
+/** What follows the words to replace: `@` the text they are in, and `=` with the new ones. */
+const PUT = /^(?:\s+@\s+([^=\s](?:[^=]*?[^=\s])?))?\s*(?:=|\bwith\b)(.*)$/is;
+interface Put {
+  from: string;
+  to?: string;
+  where?: string;
+  value: string;
+}
+/**
+ * `replace "OLD WORDS" = new ones`: these alone, or from the first of them `to` the last. They may have quotes of their
+ * own: they end at the first one after which the line goes on as it should.
+ */
+function putIn(line: string): Put | undefined {
+  const start = /^replace\s+(?:text\s+)?(?=["“`])/i.exec(line)?.[0].length;
+  const last = [...line.matchAll(/=|\bwith\b/gi)].at(-1)?.index ?? 0;
+  /** Those no last words end with. From further on there is no such end either, so each is looked for once. */
+  const never = new Set<string>();
+  const quoted = (begins: number, first: boolean): Put | undefined => {
+    const mark = line[begins] ?? "";
+    const close = CLOSES[mark];
+    if (!close || never.has(mark)) return;
+    for (let at = line.indexOf(close, begins + 2); at > 0 && at < last; at = line.indexOf(close, at + 1)) {
+      if (mark === '"' && line[at - 1] === "\\") continue;
+      const rest = line.slice(at + 1);
+      const [, where, value] = PUT.exec(rest) ?? [];
+      const to = first && value === undefined && /^\s+to\s+(?=["“`])/i.exec(rest)?.[0].length;
+      const found = to ? quoted(at + 1 + to, false) : value === undefined ? undefined : { from: "", where, value };
+      if (!found) continue;
+      const words = line.slice(begins + 1, at);
+      const from = (mark === '"' ? plainQuotes(words) : words).replaceAll("\\n", "\n");
+      return { ...found, from, ...(to ? { to: found.from } : {}) };
+    }
+    if (!first) never.add(mark);
+  };
+  return start === undefined ? undefined : quoted(start, true);
+}
 /** Longer than this, words are told by how they begin and how they end. */
 const LONG = 120;
 function replaceIn(line: string): PlanStep | undefined {
-  const [, ...found] = REPLACE.exec(line) ?? [];
-  const [from, to] = [found.slice(0, 3), found.slice(3, 6)].map(([straight, ...ways]) =>
-    (straight ? plainQuotes(straight) : ways.find(Boolean))?.replaceAll("\\n", "\n"),
-  );
-  if (!from) return;
-  const [where, value = ""] = found.slice(6);
+  const { from, to, where, value } = putIn(line) ?? {};
+  if (!from || value === undefined) return;
   const [on, end] = from.length > LONG ? [from.slice(0, LONG), to ?? from.slice(-LONG)] : [from, to];
-  const text = found[2]
+  const text = /^replace\s+(?:text\s+)?`/i.test(line)
     ? value
         .trim()
         .replace(/^`(.*)`$/s, "$1")
@@ -188,7 +216,7 @@ function stepOf(verb: Verb | undefined, rest: string, line: string): PlanStep | 
         replaceIn(line) ?? 'Write it as replace "OLD WORDS" = new words, or replace "FIRST WORDS" to "LAST WORDS" = ….'
       );
     case "press": {
-      const [, said = "", where] = /^(\S+)(?:\s+(?:@|in|on)\s+(.+))?$/.exec(rest) ?? [];
+      const [, said = "", where] = /^(\S+)(?:\s+(?:@|in|on)\s+(.+))?$/s.exec(rest) ?? [];
       const key = DEVICE_KEYS.find((k) => k.toLowerCase() === said.toLowerCase());
       if (!key) return KEYS;
       return { action: "press", key, ...(where ? control(where) : {}) };
@@ -217,9 +245,11 @@ function stepOf(verb: Verb | undefined, rest: string, line: string): PlanStep | 
     case "double_click":
       return rest ? { action: verb, ...control(rest) } : "Name what to click.";
     case "drag": {
-      const [, from, to] = /^(?:from\s+)?(.+)\s(?:to|onto|->|→)\s+(.+)$/i.exec(rest) ?? [];
-      return from && to
-        ? { action: "drag", ...control(from.trim()), to: to.trim() }
+      // At the last of them: a name may hold the word.
+      const to = [...rest.matchAll(/\s(?:to|onto|->|→)(?=\s)/gi)].at(-1);
+      const from = rest.slice(0, to?.index).replace(/^from\s+(?=\S)/i, "");
+      return to
+        ? { action: "drag", ...control(from.trim()), to: rest.slice(to.index + to[0].length).trim() }
         : "Write it as drag FROM to TO, each a name, an edge as in right edge of NAME, or a point X,Y of a screenshot.";
     }
     case "play": {
@@ -270,17 +300,20 @@ export function scriptOf({ part, deviceId, tab, why, steps, ...one }: Record<str
 const isOpen = (text: string) => [/(?<!\\)"/g, /`/g].some((mark) => (text.match(mark)?.length ?? 0) % 2);
 /** What a line writes. None: it writes nothing. */
 const writes = (line: string) =>
-  (REPLACE.exec(line)?.at(-1) ?? /^(?:set|fill|type|add|append)\s[^=]*=(.*)$/i.exec(line)?.[1])?.trimStart();
+  (putIn(line)?.value ?? /^(?:set|fill|type|add|append)\s[^=]*=(.*)$/i.exec(line)?.[1])?.trimStart();
+/** How many lines are looked through for the end of quotes, in all. Each line stands alone after that. */
+const JOINED = 1_000;
 /**
  * The line with those after it that are still in quotes it opened, as words to replace and code are written: their
  * last one, too. None: it stands alone, or they are never closed.
  */
-function goesOn(lines: string[], from: number): { line: string; end: number } | undefined {
+function goesOn(lines: string[], from: number, left: { lines: number }): { line: string; end: number } | undefined {
   let line = (lines[from] ?? "").trim();
   const value = writes(line);
   if (!isOpen(value ?? line) || !(value === undefined ? /^replace\s+(?:text\s+)?["`]/i : /^"|`/).test(value ?? line))
     return;
   for (let end = from + 1; end < lines.length; end++) {
+    if (left.lines-- <= 0) return;
     line += `\\n${(lines[end] ?? "").trimEnd()}`;
     if (isOpen(line)) continue;
     const all = writes(line);
@@ -299,16 +332,17 @@ function goesOn(lines: string[], from: number): { line: string; end: number } | 
 function* written(text: string, open: boolean): Generator<{ line: string; next: number }> {
   const lines = text.split("\n");
   if (open) lines.pop();
+  const left = { lines: JOINED };
   for (let i = 0; i < lines.length; i++) {
     const line = (lines[i] ?? "").trim();
-    const more = line.includes('"""') ? undefined : goesOn(lines, i);
+    const more = line.includes('"""') ? undefined : goesOn(lines, i, left);
     if (more && more.end < 0 && open) return;
     if (more && more.end > 0) {
       i = more.end;
       yield { line: more.line, next: i + 1 };
       continue;
     }
-    const block = /^(.*?)"""(.*)$/.exec(line);
+    const block = /^(.*?)"""(.*)$/s.exec(line);
     if (!block || block[2]?.includes('"""')) {
       yield { line: line.replaceAll('"""', '"'), next: i + 1 };
       continue;
@@ -366,7 +400,7 @@ export function readScript(text: string, open = false): BrowserScript {
     }
     // A list's own mark, as models put before lines.
     const plain = line.replace(/^(?:[-*•]|\d+[.)])\s+/, "");
-    const [, word = "", rest = ""] = /^([a-z_]+)\s*(.*)$/i.exec(plain) ?? [];
+    const [, word = "", rest = ""] = /^([a-z_]+)\s*(.*)$/is.exec(plain) ?? [];
     const verb = VERBS[word.toLowerCase()];
     if (verb === "tab" && rest) {
       // Handles look like `e0dd3371`. `tab Audio` names a control by its kind.
@@ -380,7 +414,7 @@ export function readScript(text: string, open = false): BrowserScript {
       continue;
     }
     if (verb === "risk") {
-      const [, kind = "", why = ""] = /^(\w+)[:,]?\s*(.*)$/.exec(rest) ?? [];
+      const [, kind = "", why = ""] = /^(\w+)[:,]?\s*(.*)$/s.exec(rest) ?? [];
       const risk = BROWSER_RISKS.find((r) => r === kind.toLowerCase());
       if (!risk) return { ...script, bad: { line: plain, why: `A risk is one of ${BROWSER_RISKS.join(", ")}.` } };
       flag = { risk, ...(why ? { why } : {}) };
@@ -436,4 +470,4 @@ const EVERYONE =
   /^(?:(?:hey|hi|ok|oi|gente|a|to) )?(?:all|everyone|everybody|team|todos|todas|todo mundo|pessoal|equipe|galera|gente|equipo|time)$/;
 /** Whether they are for everybody at work there. */
 export const saidToAll = (said: string): boolean =>
-  EVERYONE.test(leadOf(said).join(" ")) && !/^time\s*[:,]?\s*\d/i.test(said);
+  EVERYONE.test(leadOf(said).join(" ")) && !/^time\s*(?:[:,]\s*)?\d/i.test(said);
