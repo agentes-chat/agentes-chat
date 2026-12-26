@@ -246,7 +246,7 @@ test("a review of work whose request was edited since: the words it was given, t
   const { orgId, agentId, channelId } = org;
   const [machine] = await t.db.insert(schema.machines).values({ orgId, name: "Mac" }).returning();
   if (!machine) throw new Error("no machine");
-  const work = { title: "Look", executor: "claude", status: "done" } as const;
+  const work = { title: "Look", executor: "claude", status: "done", endedAt: run.finishedAt } as const;
   const [task] = await t.db
     .insert(schema.machineTasks)
     .values({ orgId, agentId, channelId, machineId: machine.id, runId, ...work })
