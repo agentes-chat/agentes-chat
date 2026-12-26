@@ -112,7 +112,7 @@ export const OneAppWorst = at("/orders", {
         own: {
           away: true,
           newHosts: ["files.southern-region.shops-and-invoices.example.com"],
-          newFields: [],
+          newFields: ["password_of_the_whole_south_region"],
           takenBackAt: null,
         },
       },

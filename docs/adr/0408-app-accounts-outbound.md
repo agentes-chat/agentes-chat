@@ -60,8 +60,9 @@
   way over the fakes, web and phone in the tests of the tools, the Reach request and a new agent.
 - Code of a person's own account (§1, §7): the same rows of `workspace_app_accounts`, with whose it is
   (`person_user_id`), the level (`away`), the hosts they agreed to (`agreed_hosts`) and the fields they agreed that the code
-  reads (`agreed_fields`). What of a Version is beyond that is `newHosts` and `newFields`, the latter asked by `open` in
-  `service.ts` for the Version that runs, which `get` and `outbound.ts` go by. Whose a call may use is
+  reads (`agreed_fields`). What of a Version is beyond that is `newHosts` and `newFields`, by which a person is asked
+  again. `open` in `service.ts` decides it for the Version that runs, among the fields approved for it (one that isn't
+  stays hidden), and `get` and `outbound.ts` go by that. Whose a call may use is
   `packages/engine/src/workspace-apps/accounts/own.ts`: `presentIn` says who is behind a call, `whoseOwn` whose account
   `get` means, `isLentNowSql` whether the app may be lent it now, asked again as each secret goes out and every second of a
   call that runs. Lending it otherwise and taking it back are `lendOwnAccount` and `takeBackOwnAccount` in `connect.ts`,

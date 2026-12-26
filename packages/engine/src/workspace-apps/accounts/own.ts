@@ -142,11 +142,13 @@ export async function answeredOf(
   return new Map(rows.map(({ what, takenBackAt }) => [what, { takenBackAt }]));
 }
 
+/** Why an app asks something of a person, the first that holds before the rest. */
+export const APP_LENDING_WHY = ["needs_reconnect", "new_field", "new_host", "not_lent"] as const;
 /** What an app asks of the person who opens it. */
 export interface AppLendingAsk {
   /** `card`: before its page, for they were never asked for some of it. `strip`: over its page, on every visit. */
   shows: "card" | "strip";
-  why: "needs_reconnect" | "new_field" | "new_host" | "not_lent";
+  why: (typeof APP_LENDING_WHY)[number];
   /** Null: what they see of the workspace. */
   account: string | null;
 }
@@ -197,9 +199,7 @@ export async function lendingAsked(
     return newHosts(one, row).length > 0 ? [{ account, why: "new_host", isNew: false }] : [];
   });
   if (view === 0) asked.push({ account: null, why: "not_lent", isNew: !answered.has(VIEW) });
-  const first = (["needs_reconnect", "new_field", "new_host", "not_lent"] as const).flatMap((why) =>
-    asked.filter((one) => one.why === why),
-  )[0];
+  const first = APP_LENDING_WHY.flatMap((why) => asked.filter((one) => one.why === why))[0];
   if (!first) return null;
   return { shows: asked.some(({ isNew }) => isNew) ? "card" : "strip", why: first.why, account: first.account };
 }
