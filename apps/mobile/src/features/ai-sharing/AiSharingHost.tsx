@@ -21,7 +21,6 @@ export function useWhoReceives(): string | null {
 export function AiSharingHost() {
   const { t } = useTranslation();
   const sharing = useAiSharing();
-  const who = useWhoReceives();
   const [open, setOpen] = useState(false);
   const [sends, setSends] = useState(false);
   const [failed, setFailed] = useState(false);
@@ -66,11 +65,7 @@ export function AiSharingHost() {
       <Text variant="body" tone="ink2">
         {t("mobile.aiSharing.text")}
       </Text>
-      {who ? (
-        <View style={styles.who}>
-          <RowAction label={t("mobile.aiSharing.who")} onPress={() => openOwnPage(who)} />
-        </View>
-      ) : null}
+      <WhoReceives />
       {failed ? (
         <Text variant="footnote" tone="danger" accessibilityLiveRegion="polite">
           {t("mobile.app.failed")}
@@ -87,6 +82,18 @@ export function AiSharingHost() {
         <Button variant="secondary" wide label={t("mobile.aiSharing.notNow")} onPress={() => finish(false)} />
       </View>
     </Sheet>
+  );
+}
+
+/** The way to who receives it. Read with the sheet, never as the app starts. */
+function WhoReceives() {
+  const { t } = useTranslation();
+  const who = useWhoReceives();
+  if (!who) return null;
+  return (
+    <View style={styles.who}>
+      <RowAction label={t("mobile.aiSharing.who")} onPress={() => openOwnPage(who)} />
+    </View>
   );
 }
 
