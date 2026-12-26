@@ -175,10 +175,16 @@ function goes(camera: SheetCamera, to: Point) {
   if (to.y !== y.get()) y.set(withTiming(to.y, GOES));
 }
 
-/** Brings a block into view, moving as little as it takes. */
+/** Brings a block into view, moving as little as it takes. While one writes, the page over the letters leaves its room. */
 export function brings(camera: SheetCamera, box: GridBox) {
   "worklet";
-  goes(camera, revealCamera(cameraAt(camera), box, frameOf(camera), camera.axes.get()));
+  const axes = camera.axes.get();
+  const frame = frameOf(camera);
+  const now = cameraAt(camera);
+  const from = camera.held.get()
+    ? { ...clampCamera(now.x, Math.max(now.y, frozenSize(axes).h), now.s, frame, axes), s: now.s }
+    : now;
+  goes(camera, revealCamera(from, box, frame, axes));
 }
 
 /** Its box, what floats over it or the page over its letters changed: what is written stays in view, the rest within its ends. */

@@ -28,7 +28,7 @@ import {
 const { revealOnOpen } = await import("../../src/features/live-files/talk/store");
 const { dataGridSource, liveGridLayout } = await import("../../src/features/live-files/spreadsheet/model");
 const { idsAt } = await import("../../src/features/live-files/spreadsheet/selection");
-const { axesOf, comesBack } = await import("../../src/features/live-files/spreadsheet/sheet-camera");
+const { axesOf, brings, comesBack } = await import("../../src/features/live-files/spreadsheet/sheet-camera");
 
 cellsAreWritten();
 
@@ -250,6 +250,7 @@ describe("the camera of a sheet", () => {
     };
     return { camera, went };
   }
+  const CELL = { r1: 2, c1: 0, r2: 2, c2: 0 };
 
   test("isn't stopped on its way to a cell by the end of the touch that chose it, and comes back from past its end", () => {
     const inside = cameraAt(300);
@@ -258,6 +259,15 @@ describe("the camera of a sheet", () => {
     const past = cameraAt(-60);
     comesBack(past.camera);
     expect(past.went).toHaveLength(1);
+  });
+
+  test("leaves the page over the letters where it is for a cell in sight, and takes it away for one being written", () => {
+    const seen = cameraAt(-140, { lead: 140 });
+    brings(seen.camera, CELL);
+    expect(seen.went).toEqual([]);
+    const written = cameraAt(-140, { lead: 140, writes: CELL });
+    brings(written.camera, CELL);
+    expect(written.went).toEqual([0]);
   });
 });
 
