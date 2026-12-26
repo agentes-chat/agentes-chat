@@ -3,8 +3,9 @@ import { existsSync, mkdirSync, readdirSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { readPageLook } from "@agenteschat/adapters/page-look";
 import type { VisitCommand, VisitProfile, VisitSeen } from "@agenteschat/adapters/visits";
+import { VisitApps } from "../../runner/visit-apps";
 import { errorCode, tempDir, waitFor } from "./helpers";
-import { APP, visitComputers, visitId } from "./visit-computer";
+import { APP, sealHidden, visitComputers, visitId } from "./visit-computer";
 import { canVisit, html, serveSites } from "./visit-sites";
 
 setDefaultTimeout(60_000);
@@ -51,6 +52,12 @@ const sites = canVisit
             ["set-cookie", "kept=yes; Max-Age=86400; Secure"],
             ["set-cookie", "session=yes; Secure; HttpOnly; Path=/"],
           ],
+        }),
+      // A site that keeps the password it was given, and says it whenever one is back.
+      "/join": () => html(`<form action="/joined"><input id="pass" name="pass" type="password"></form>`),
+      "/joined": (request) =>
+        html("<p>joined</p>", {
+          "set-cookie": `pass=${new URL(request.url).searchParams.get("pass")}; Max-Age=86400; Secure; Path=/`,
         }),
       "/who": (request) => html(`<p>${request.headers.get("cookie") ?? "nobody"}</p>`),
       // A page that says back all it is told, each its own way.
@@ -495,7 +502,8 @@ describe.skipIf(!canVisit)("which profiles are kept", () => {
     expect(await gone.run({ verb: "text", target: "p" })).toEqual(refused("visit_expired"));
     expect(await ask({ op: "visit.profile.delete", app: APP, key: client(1) })).toEqual({ deleted: false });
     const { profiles } = (await ask({ op: "visit.profiles", app: APP })) as { profiles: VisitProfile[] };
-    expect(profiles).toEqual([{ id: expect.any(String), usedAt: expect.any(String), bytes: expect.any(Number) }]);
+    const listed = { id: expect.any(String), key: client(2), usedAt: expect.any(String), bytes: expect.any(Number) };
+    expect(profiles).toEqual([listed]);
     const id = profiles[0]?.id;
     // Another app's word is nothing here.
     expect(await ask({ op: "visit.profile.delete", app: others, id })).toEqual({ deleted: false });
@@ -515,6 +523,25 @@ describe.skipIf(!canVisit)("which profiles are kept", () => {
     expect(await ask({ op: "visit.profiles", app: others })).toMatchObject({ profiles: [{}] });
     // Said again, as a server does that didn't hear the first answer.
     expect(await ask({ op: "visit.forget", app: APP })).toEqual({ forgotten: true });
+  });
+
+  test("a computer that was let go keeps nothing of that workspace's apps, and all of another's", async () => {
+    const first = computer({ apps: (home) => new VisitApps(home, "theirs") });
+    await (await first.open(shop, others, client(1))).close();
+    await first.visits.shutDown();
+    // The same home, connected to another workspace since.
+    const { home, ask, open, visits, chromes } = computer({
+      home: first.home,
+      apps: (its) => new VisitApps(its, "ours"),
+    });
+    await (await open(shop, APP, client(1))).close();
+    const stillOpen = await open(shop, APP, client(2));
+    await visits.letGo();
+    expect(isAlive(chromes.at(-1)?.pid ?? 0)).toBe(false);
+    expect(await stillOpen.run({ verb: "text", target: "p" })).toEqual(refused("visit_expired"));
+    expect(await ask({ op: "visit.profiles", app: APP })).toEqual({ profiles: [] });
+    expect(await ask({ op: "visit.profiles", app: others })).toMatchObject({ profiles: [{}] });
+    expect(readdirSync(path.join(home, "visit-profiles")).filter((name) => name !== "profiles.json")).toHaveLength(1);
   });
 
   test("a folder that the list doesn't name goes as the runner starts, and with no list all do", async () => {
@@ -717,6 +744,41 @@ describe.skipIf(!canVisit)("a password the platform types", () => {
     };
     expect(await errorCode(() => run({ ...command, keyId: vaultKey.keyId } as VisitCommand))).toBe("bad_request");
     expect(await errorCode(() => ask({ op: "visit.key", visit: visitId() }))).toBe("not_found");
+  });
+
+  test("a later Visit on that profile hides it from its first page on, though nothing is typed there", async () => {
+    const { ask, open, typeSecret } = computer();
+    const before = await open(shop, APP, client(1));
+    await before.run({ verb: "goto", url: `${HOME}/join` });
+    await typeSecret(before.visit, "#pass", "correct-horse");
+    await before.run({ verb: "press", key: "Enter" });
+    expect(await before.run({ verb: "text", target: "p" })).toEqual({ value: "joined" });
+    await before.close();
+
+    const { visit, run } = await open(shop, APP, client(1), undefined, ["another-one", "correct-horse"]);
+    await run({ verb: "goto", url: `${HOME}/who` });
+    expect(await run({ verb: "text", target: "p" })).toEqual({ value: "pass=•••" });
+    expect(await run({ verb: "html", target: "body" })).toEqual({ value: "<body><p>pass=•••</p></body>" });
+    const look = (await ask({ op: "visit.look", visit, words: true })) as { look: { words: string } };
+    expect(look.look.words).toContain("pass=•••");
+    await run({ verb: "goto", url: `${HOME}/orders?name=correct-horse` });
+    await ask({ op: "visit.hold", visit, by: "agent" });
+    expect(await ask({ op: "visit.drive", visit, drive: { does: "see" } })).toMatchObject({
+      screen: { url: `${HOME}/orders?name=•••`, text: expect.stringContaining('{"name":"•••"}') },
+    });
+  });
+
+  test("what a Visit hides opens for that Visit alone, and none opens in its place", async () => {
+    const { ask, open, visits } = computer();
+    const [visit, other] = [visitId(), visitId()];
+    const asked = { op: "visit.open", app: APP, sites: shop };
+    const masks = await sealHidden(ask, { visit: other, app: APP }, ["correct-horse"]);
+    expect(await errorCode(() => ask({ ...asked, visit, masks }))).toBe("bad_request");
+    const empty = await sealHidden(ask, { visit, app: APP }, []);
+    for (const masks of [empty, ["correct-horse"], null])
+      expect(await errorCode(() => ask({ ...asked, visit, masks }))).toBe("bad_request");
+    expect(visits.count()).toBe(0);
+    expect((await open(shop, APP, undefined, undefined, ["correct-horse"])).opened).toBe(true);
   });
 
   test("a profile that is kept has nothing of it", async () => {

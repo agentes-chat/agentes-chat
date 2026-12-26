@@ -3,7 +3,7 @@
  * approve it, among those whose owner lets apps. One computer for an app: another one picked is where all of its go from
  * then on.
  */
-import { VISIT_CERTIFICATES_PROTOCOL, VISITS_PROTOCOL } from "@agenteschat/adapters";
+import { VISIT_CERTIFICATES_PROTOCOL, VISIT_MASKS_PROTOCOL, VISITS_PROTOCOL } from "@agenteschat/adapters";
 import {
   and,
   asc,
@@ -33,14 +33,15 @@ type Machine = typeof machines.$inferSelect;
 /**
  * Why a computer opens no browser for apps. `old_runner`: its agentes.chat has to be updated first. `switched_off`: its
  * owner lets no app. The workspace's own has no owner to ask, and so no switch. `no_certificates`, asked `toShow` one: it
- * isn't in system mode, so any program of its owner's could read the key (ADR 0411 §9).
+ * isn't in system mode, so any program of its owner's could read the key (ADR 0411 §9). `toHide`: asked for a browser with
+ * something to hide from its start (§8), which an older runner would show.
  */
 export type NoAppsWhy = "old_runner" | "switched_off" | "no_certificates";
 export function whyNoApps(
   { kind, protocol, access, executors }: Machine,
-  { toShow = false }: { toShow?: boolean } = {},
+  { toShow = false, toHide = false }: { toShow?: boolean; toHide?: boolean } = {},
 ): NoAppsWhy | null {
-  if (protocol < VISITS_PROTOCOL) return "old_runner";
+  if (protocol < (toHide ? VISIT_MASKS_PROTOCOL : VISITS_PROTOCOL)) return "old_runner";
   if (kind !== "managed" && access?.tools.apps !== true) return "switched_off";
   if (!toShow) return null;
   if (executors.mode !== "system") return "no_certificates";

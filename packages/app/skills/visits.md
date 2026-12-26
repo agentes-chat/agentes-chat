@@ -117,10 +117,15 @@ const read = durable({ input: z.object({ client: z.string() }) }, (step, { clien
 - `fillSecret` types only while the page's address is a host of that account, and that host is in the browser's `sites` too.
   `host_not_approved` otherwise. The value has at least 4 characters.
 - That field can't be read from then on, and wherever the value shows on a page, what this Visit answers has `•••` there.
+  So does a later one, which types nothing: the secrets of the account it opens with are hidden from its start, with those
+  of the accounts that its `profile` was opened with before, or that this execution opened.
   Only the exact value: don't have a page show it changed, and read no more of the page than you need. No key changes a
   field that has it (`field_masked`), while `fill` puts your own text in its place.
+- `open` with an account that nobody connected, or that needs reconnecting, is refused as `get()` refuses it.
+- A `profile` whose account was disconnected or taken back opens no more: `needs_reconnect` with the reason `profile`, and
+  `what` is the account. Let go of the profile, or have the account connected again.
 - A `profile` is a key of your own, such as a client's id: one for each sign-in that must stay apart. Only this app opens
-  it, and nobody sees the key. Another Visit that has it open makes this one wait.
+  it, and nobody sees the key. Another Visit that has it open makes this one wait. It takes 50 accounts at most.
 - Sign in again when the site asks, as above. The computer keeps 500 profiles or 5 GB for an app, and past that the one used
   longest ago goes.
 - A client left: `ctx.needs.shop.deleteProfile(client)`, from any function that may write.
@@ -307,6 +312,7 @@ A `PlatformError` is thrown, and `code` says which.
 | `code` | Why | What to do |
 | --- | --- | --- |
 | `not_bound` | nobody approved the browser, or it was taken back | let it through: a person decides |
+| `needs_reconnect` with the reason `profile` | the account in `what` was typed on that profile, and is gone | `deleteProfile` it, or let a person connect the account |
 | `no_browser` | none was free within 5 minutes, or the computer opens none now. `reason`: `profile_in_use`, `computer_paused`, `switched_off`, `old_runner`, or `no_certificates` where the computer may show none | let the Step retry, with minutes between |
 | `no_browser` with the reason `handed_over` | a person or an agent has the page | wait for them in the body, then `resume` it |
 | `navigation_stalled` | the page didn't load in 30 seconds. `what` is its address | let the Step retry |

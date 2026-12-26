@@ -51,7 +51,12 @@ export type AppFolderRequest =
   /** First what goes, then what comes. A file that isn't the one it says it takes the place of stays as it is. */
   | { action: "write"; remove: { path: string; over: string }[]; files: AppFolderWrite[] }
   /** Gives the whole folder another name, by which no app is found, with all that is in it. */
-  | { action: "aside" };
+  | { action: "aside" }
+  /**
+   * `APP_FOLDER_LET_GO_PROTOCOL`: the app was deleted. Of these files, each that still holds what was written there (`was`,
+   * hashes) goes, then every folder that leaves empty, the app's own too. Whatever else is in it stays.
+   */
+  | { action: "let_go"; files: { path: string; was: string[] }[] };
 
 export interface AppFolderReply {
   /** The folder on that computer, in full. Of `aside`: where it is now. */
@@ -65,6 +70,6 @@ export interface AppFolderReply {
   full?: boolean;
   /** `read`, in the order asked for. Without `base64`: it isn't the plain file it was, or it holds a secret kept there. */
   read?: { path: string; base64?: string; why?: "changed" | "secret" }[];
-  /** `write`: the files left as they were. */
+  /** `write` and `let_go`: the files left as they were. */
   kept?: string[];
 }

@@ -13,10 +13,11 @@ import type { OwnChrome } from "../../runner/browser";
 import { type HandlerContext, handleRequest } from "../../runner/handlers";
 import { Supervisor, type WorkerProcess, type WorkerState } from "../../runner/supervisor";
 import { appsWithLeft, SystemVisits } from "../../runner/system-visits";
+import { VisitApps } from "../../runner/visit-apps";
 import { CertificateStores } from "../../runner/visit-certificates";
 import { runAppWorker } from "../../runner/worker";
 import { errorCode, removeDirs, tempDir, waitFor } from "./helpers";
-import { type Shown, sealShown } from "./visit-computer";
+import { type Shown, sealHidden, sealShown } from "./visit-computer";
 import { serveFiles } from "./visit-server";
 import { CHROME, canShowCertificates, canVisit, html, serveCertificateSites, serveSites } from "./visit-sites";
 
@@ -43,6 +44,7 @@ const sites = canVisit
       {
         "/sign-in": () => new Response("<p>in</p>", { headers: { "set-cookie": "session=yes; Secure; Path=/" } }),
         "/who": (request) => html(`<p>${request.headers.get("cookie") ?? "nobody"}</p><input id="pass">`),
+        "/says": (request) => html(`<p>you said ${new URL(request.url).search.slice(1)}</p>`),
         "/files": () =>
           html(`<a href="/invoice">Invoice</a><input id="file" type="file"><p id="has"></p>
           <script>file.onchange = async () => { has.textContent = file.files[0].name + ": " + (await file.files[0].text()); }</script>`),
@@ -89,6 +91,8 @@ interface Setup {
   asProcesses?: true;
   /** The look at each user that a runner begins with is over. */
   checked?: Promise<void>;
+  /** This computer's row in its server, by which it keeps apart what each workspace's apps have here. */
+  machineId?: string;
 }
 function computer({
   atOnce = 4,
@@ -96,6 +100,7 @@ function computer({
   sweepMs = 60_000,
   checked,
   asProcesses,
+  machineId = "m1",
   home = tempDir("system-visits-"),
 }: Setup = {}) {
   dirs.push(home);
@@ -184,7 +189,7 @@ function computer({
     ...(checked ? { prepareExisting: () => () => checked } : {}),
   });
   visits = new SystemVisits({
-    ...{ workers: supervisor, atOnce, log: () => {}, now, sweepMs },
+    ...{ workers: supervisor, atOnce, log: () => {}, now, sweepMs, apps: new VisitApps(home, machineId) },
     users: {
       has: (app) => readAgentUsers(home).some(({ id }) => id === app),
       withLeft: () => appsWithLeft(readAgentUsers(home), homeOf),
@@ -210,12 +215,14 @@ function computer({
   } as unknown as HandlerContext;
   const ask = (request: unknown) =>
     handleRequest(context, request as MachineRequest, { signal: new AbortController().signal, output: () => {} });
-  const open = async (app = APP, key?: string, shown?: Shown) => {
+  const open = async (app = APP, key?: string, shown?: Shown, hides?: string[]) => {
     const visit = crypto.randomUUID();
     const certificate = shown && (await sealShown(ask, { visit, app }, shown));
+    const masks = hides && (await sealHidden(ask, { visit, app }, hides));
     const asked = {
       ...{ op: "visit.open", visit, app, sites: ["shop.example.com", "*.example.org"], ...(key ? { key } : {}) },
       ...(certificate ? { certificate } : {}),
+      ...(masks ? { masks } : {}),
     };
     const opened = (await ask(asked)) as { opened?: true; busy?: true; why?: string };
     const run = (command: VisitCommand) => ask({ op: "visit.do", visit, command });
@@ -278,8 +285,13 @@ describe.skipIf(!canVisit)("Visits where each app is a user of its own", () => {
     expect(await run({ verb: "attr", target: "#pass", name: "value" })).toMatchObject({
       refused: { code: "field_masked" },
     });
+    // So does what a later Visit hides from its start, though nothing is typed there.
+    const later = await open(APP, undefined, undefined, ["correct-horse"]);
+    await later.run({ verb: "goto", url: `${SHOP}/says?correct-horse` });
+    expect(await later.run({ verb: "text", target: "p" })).toEqual({ value: "you said •••" });
     expect(seen.join("")).toContain(keyId);
-    expect(seen.join("")).not.toContain("correct-horse");
+    expect(seen.join("")).toContain('"masks"');
+    expect(seen.join("").replaceAll("/says?correct-horse", "")).not.toContain("correct-horse");
   });
 
   test("whoever has the page instead of the code does it in the app's worker too", async () => {
@@ -456,6 +468,20 @@ describe.skipIf(!canVisit)("Visits where each app is a user of its own", () => {
     expect(await ask({ op: "visit.profiles", app: APP })).toEqual({ profiles: [] });
     expect(removed).toHaveLength(1);
     expect(workersOf(APP)).toHaveLength(1);
+  });
+
+  test("a computer that was let go removes the users of that workspace's apps, and no other's", async () => {
+    const first = computer({ machineId: "theirs" });
+    await (await first.open(OTHER, client(1))).close();
+    await first.visits.shutDown();
+    await first.supervisor.close(5000);
+    const { visits, open, removed, home } = computer({ home: first.home, machineId: "ours" });
+    await (await open(APP, client(1))).close();
+    await visits.letGo();
+    expect(removed).toEqual([APP]);
+    const left = readAgentUsers(home).map(({ id }) => id);
+    expect(left).toContain(OTHER);
+    expect(left).toContain(ANA.id);
   });
 
   test("nothing asked of an app that goes brings its user back", async () => {

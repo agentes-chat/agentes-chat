@@ -73,6 +73,7 @@ export {
 export * from "./download";
 export * from "./executions";
 export { AppFilesLostError, checkAppFiles, sweepLostAppFiles } from "./files";
+export { pruneAppFolders } from "./folder-records";
 export { type BuildingGuide, buildingGuide, readBuildingGuide } from "./guide";
 export {
   type AppHandOffs,

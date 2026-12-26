@@ -24,10 +24,16 @@ import { turnLock } from "../right-hand";
 import { getSandboxSettings, SandboxUnavailableError, withConnectedMachine } from "../sandbox";
 import type { ToolContext } from "../tools/types";
 import { appVersion, type WorkspaceApp } from "./apps";
+import { type FolderOf, folderName, willWrite, wrote } from "./folder-records";
 import { type AppVersion, type AppVersionDeps, appVersionFiles, changeOf, sourceHashes, staleBase } from "./versions";
 
 type ReadDeps = Pick<AppVersionDeps, "db" | "blobs">;
 type Ask = (request: AppFolderRequest) => Promise<AppFolderReply>;
+/** An agent's folder of an app on a computer, and whose it is. */
+export interface AppFolder {
+  ask: Ask;
+  where: FolderOf;
+}
 
 const SOURCE = `${EDITED}/`;
 /** Whose folder it is, what it was made from, and what we wrote beside the source, to tell what was changed since. */
@@ -50,16 +56,13 @@ const names = (all: readonly string[]) =>
     .map((one) => JSON.stringify(one))
     .join(", ") + (all.length > NAMED ? ` and ${all.length - NAMED} more` : "");
 
-/** The last of the app's id, for its start is the minute it was made in: apps made together share it. */
-const folderName = ({ id, handle }: WorkspaceApp) => `${handle}-${id.replaceAll("-", "").slice(-8)}`;
-
 /** The computer the agent's own file tools work on in this turn, asked for one app's folder. */
 export async function appFolder(
   hub: MachineCaller,
   ctx: ToolContext,
   app: WorkspaceApp,
   signal = ctx.signal,
-): Promise<Ask> {
+): Promise<AppFolder> {
   const machineId = ctx.bridge?.machineId;
   if (!machineId) throw new UnavailableError("There is no computer here to have the files on", NO_COMPUTER);
   const agent = await getAgentCached(ctx.db, ctx.orgId, ctx.agentId);
@@ -72,7 +75,10 @@ export async function appFolder(
   if (!(await getSandboxSettings(ctx.db, ctx.orgId)).enabled)
     throw new UnavailableError("The agents' computers are turned off for this organization.", NO_COMPUTER);
   const computer = await withConnectedMachine(hub, ctx, { machineId }, async (one) => one).catch(inWords);
-  return (request) => computer.provider.appFolder(computer.id, folderName(app), request, signal).catch(inWords);
+  return {
+    ask: (request) => computer.provider.appFolder(computer.id, folderName(app), request, signal).catch(inWords),
+    where: { orgId: ctx.orgId, agentId: ctx.agentId, machineId },
+  };
 }
 const NO_COMPUTER = "workspace_app.no_computer";
 /** What the computer says is wrong is the agent's to read; any other fault is ours. */
@@ -150,7 +156,8 @@ function edited(look: Look, ...those: Hashes[]): string[] {
  * `source`: null leaves the source as it is.
  */
 async function lay(
-  ask: Ask,
+  { db }: ReadDeps,
+  { ask, where }: AppFolder,
   app: WorkspaceApp,
   look: Look,
   {
@@ -186,25 +193,44 @@ async function lay(
     });
     kept.push(...left);
   };
+  const marker = (says: Omit<z.infer<typeof markerShape>, "app" | "handle">) =>
+    Buffer.from(`${JSON.stringify({ app: app.id, handle: app.handle, ...says }, null, 2)}\n`);
+  const changesSource = [...files.map(({ path }) => path), ...gone].some((path) => path.startsWith(SOURCE));
+  const meanwhile =
+    look.made && changesSource
+      ? marker({
+          version: look.made.version?.number ?? null,
+          reference: look.made.reference,
+          towards: version?.number ?? null,
+        })
+      : null;
+  const done = marker({ version: version?.number ?? null, reference: hashes });
   let marked = over(MARKER);
-  const mark = async (says: Omit<z.infer<typeof markerShape>, "app" | "handle">) => {
-    const text = Buffer.from(`${JSON.stringify({ app: app.id, handle: app.handle, ...says }, null, 2)}\n`);
+  const mark = async (text: Buffer) => {
     if (marked === digest(text)) return;
     const file = { path: MARKER, base64: text.toString("base64"), over: marked };
     kept.push(...((await ask({ action: "write", remove: [], files: [file] })).kept ?? []));
     marked = digest(text);
   };
-  const changesSource = [...files.map(({ path }) => path), ...gone].some((path) => path.startsWith(SOURCE));
-  if (look.made && changesSource)
-    await mark({
-      version: look.made.version?.number ?? null,
-      reference: look.made.reference,
-      towards: version?.number ?? null,
-    });
-  if (gone.length > 0) await write([], gone);
-  for (const batch of inBatches(files, ({ data }) => data.byteLength)) await write(batch);
-  if (kept.length > 0 && !always) return kept;
-  await mark({ version: version?.number ?? null, reference: hashes });
+
+  const markers = [meanwhile, done].flatMap((text) => (text ? [{ path: MARKER, data: text }] : []));
+  const ours = await willWrite(db, app, where, {
+    stands: over,
+    writes: [...files, ...markers].map(({ path, data }) => [path, digest(data)]),
+  });
+  try {
+    if (meanwhile) await mark(meanwhile);
+    if (gone.length > 0) await write([], gone);
+    for (const batch of inBatches(files, ({ data }) => data.byteLength)) await write(batch);
+    if (kept.length === 0 || always) await mark(done);
+    // As it stands now: a file that was written holds that alone, and one that stayed as somebody has it isn't ours.
+    for (const { path, data } of files) ours[path] = [digest(data)];
+    if (marked) ours[MARKER] = [marked];
+    for (const path of [...gone, ...kept]) delete ours[path];
+  } finally {
+    // One that was cut off left some of each, as was noted before it.
+    await wrote(db, app, where, ours);
+  }
   return kept;
 }
 
@@ -237,9 +263,10 @@ export interface FetchedApp {
 export async function fetchApp(
   deps: ReadDeps,
   app: WorkspaceApp,
-  ask: Ask,
+  folder: AppFolder,
   { version, setAside }: { version: AppVersion | null; setAside: boolean },
 ): Promise<FetchedApp> {
+  const { ask } = folder;
   let look = await lookAt(deps, app, ask);
   const willBe = await hashesOf(deps, version);
   const { made } = look;
@@ -264,7 +291,7 @@ export async function fetchApp(
   }
   const anew = changedBeside(look);
   const source = isSame && edits.length > 0 ? null : { hashes: willBe, read: () => sourceFiles(deps, version) };
-  const kept = await lay(ask, app, look, { version, source });
+  const kept = await lay(deps, folder, app, look, { version, source });
   if (kept.length > 0)
     throw new ConflictError(
       `Not everything could be written to ${look.path}: ${names(kept)} ${kept.length === 1 ? "is" : "are"} no plain file, or changed meanwhile, and stayed. Call fetch_app again, with set_aside if it stays so.`,
@@ -288,7 +315,7 @@ export interface FolderSource {
 export async function readFolder(
   deps: ReadDeps,
   app: WorkspaceApp,
-  ask: Ask,
+  { ask }: AppFolder,
 ): Promise<{ problems: AppBuildProblem[] } | FolderSource> {
   const look = await lookAt(deps, app, ask);
   if (!look.exists)
@@ -398,11 +425,11 @@ export function notSubmitted(look: Look): string {
 export async function settleFolder(
   deps: ReadDeps,
   app: WorkspaceApp,
-  ask: Ask,
+  folder: AppFolder,
   { look, version }: { look: Look; version: AppVersion },
 ): Promise<void> {
   const hashes = await hashesOf(deps, version);
-  await lay(ask, app, look, { version, source: { hashes, read: () => sourceFiles(deps, version) } }, true);
+  await lay(deps, folder, app, look, { version, source: { hashes, read: () => sourceFiles(deps, version) } }, true);
 }
 
 /** What was submitted, by its names. */

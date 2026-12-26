@@ -4,8 +4,8 @@ import {
   type MachineErrorCode,
   type MachineRequest,
   readVisitCertificateFile,
-  VISIT_CERTIFICATES_PROTOCOL,
-  VISIT_HANDS_PROTOCOL,
+  readVisitMasked,
+  VISIT_MASKS_PROTOCOL,
   type VisitAnswer,
   type VisitCertificate,
   type VisitCertificateFile,
@@ -14,6 +14,7 @@ import {
   type VisitDriven,
   type VisitFileTo,
   type VisitHolder,
+  type VisitMasks,
   type VisitProfile,
   type VisitSecretCommand,
   type VisitSpot,
@@ -23,6 +24,7 @@ import {
   generateSecretKeyPair,
   openSecret,
   visitCertificateAad,
+  visitMasksAad,
   visitSecretAad,
 } from "@agenteschat/adapters/secret-box";
 import { eq, schema } from "@agenteschat/db";
@@ -170,6 +172,8 @@ export function standInComputer() {
 
     /** The certificate each browser shows, opened as it was asked for with one. */
     shown: [] as (VisitCertificateFile & { visit: string; hosts: string[] })[],
+    /** What each browser hides from its first page on, opened as it was asked for. None: it was asked to hide nothing. */
+    hides: [] as (string[] | null)[],
     /** What was typed there, opened with the key that was given for it. */
     typed: [] as { value: string; hosts: string[]; target: VisitTarget | VisitSpot }[],
     atOnce: 4,
@@ -242,6 +246,12 @@ export function standInComputer() {
     const file = await openSecret(key.privateKey, box, visitCertificateAad({ keyId, visit, hosts }));
     it.shown.push({ visit, hosts, ...(readVisitCertificateFile(file) as VisitCertificateFile) });
   }
+  async function hide(visit: string, { keyId, box }: VisitMasks) {
+    const key = keys.get(keyId);
+    keys.delete(keyId);
+    if (key?.visit !== visit) throw new MachineRequestError("bad_request", "no such key");
+    return readVisitMasked(await openSecret(key.privateKey, box, visitMasksAad({ keyId, visit })));
+  }
   const call: MachineCaller["call"] = async (_machine, asked) => {
     const request: MachineRequest = asked;
     if (it.offline) throw new MachineOfflineError("studio", null);
@@ -293,6 +303,7 @@ export function standInComputer() {
       if (open.size >= it.atOnce) return { busy: true } as never;
       if (it.inUse) return { busy: true, why: "profile_in_use" } as never;
       if (request.certificate) await show(request.visit, request.certificate);
+      it.hides.push(request.masks ? await hide(request.visit, request.masks) : null);
       open.set(request.visit, request.sites);
       it.profiles.push(request.key);
       it.opens(request.visit, request.key);
@@ -324,7 +335,7 @@ export function standInComputer() {
 export type StandIn = ReturnType<typeof standInComputer>;
 
 /** What makes one of those a computer in system mode, which alone shows a certificate. */
-export const SYSTEM = { executors: { mode: "system" as const }, protocol: VISIT_CERTIFICATES_PROTOCOL };
+export const SYSTEM = { executors: { mode: "system" as const }, protocol: VISIT_MASKS_PROTOCOL };
 
 /** Connects the account of an app here, in place of the one there was for `over`: with a certificate where it has one. */
 export function connectPortal(
@@ -350,7 +361,7 @@ export async function addComputer(f: Fixture, over: Partial<typeof schema.machin
   const [machine] = await f.db
     .insert(schema.machines)
     .values({
-      ...{ orgId: f.org.id, name: "Studio", pairedByUserId: f.owner.id, protocol: VISIT_HANDS_PROTOCOL },
+      ...{ orgId: f.org.id, name: "Studio", pairedByUserId: f.owner.id, protocol: VISIT_MASKS_PROTOCOL },
       ...{ access: { folders: [], tools: { claude: false, codex: false, commands: false, apps: true } } },
       ...{ online: true, lastSeenAt: new Date() },
       ...over,

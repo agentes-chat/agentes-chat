@@ -29,7 +29,10 @@
   table `workspace_app_browser_removals`) and `visits/kept.ts` (the workspace's list, by a computer), web
   `components/workspace-app/AppProfiles.tsx`, phone `features/workspace-apps/AppProfiles.tsx`. An app's OS user in system
   mode (§7, ADR 0057): `agent-users.ts` (`ensureApp`, `removeApp`), a worker of its own under root's supervisor
-  (`runAppWorker` in `worker.ts`), and `system-visits.ts`, root's side of it. A secret typed by the platform (§8):
+  (`runAppWorker` in `worker.ts`), and `system-visits.ts`, root's side of it. What a computer that was let go drops by
+  itself: `visit-apps.ts` there, by which connection each app came, and `sessionEnded` in `daemon.ts`; the server knows such
+  a computer by its token still (`wasLetGo` in `packages/engine/src/machines.ts`, table `revoked_machine_tokens`). Asking
+  each computer for what it owes is `packages/engine/src/workspace-apps/owed.ts`. A secret typed by the platform (§8):
   `visit-secrets.ts` (what was typed, and its mask), `fillSecret` in `visits/service.ts`, sealed by
   `packages/adapters/src/secret-box.ts`. Tests beside those above: `system-visits.test.ts`, `agent-users.test.ts`.
   What was chosen as it was written: the commands go straight to Chrome and not through `agent-browser`, whose command
@@ -90,6 +93,20 @@
   the line ends the work with `visit_expired`. A Step's failure is handed over after its last try, and only with a page
   open; the Step fails still, and the error that the body catches carries the work and the page. A failure it doesn't catch
   stops that work and Halts the execution.
+  Masked on later Visits (§8), on protocol 133 (`VISIT_MASKS_PROTOCOL`): `visits/masks.ts` (which accounts, and what is
+  refused; table `workspace_app_profile_accounts`, names alone), `toOpenWith` and `toHide` of `accounts/service.ts`, and
+  `masks` of `visit.open`, one list sealed to a one-use key of that Visit, which the runner opens before its Chrome starts
+  and keeps in memory (`visit-secrets.ts`). An older runner opens the Visits that have nothing to mask, and the others are
+  refused with `old_runner`. What was chosen as it was written: an account is noted for its profile as a browser opens
+  with it, before anything can be typed, and goes from there as the server has the profile deleted: by the app, by a person
+  on the page of its computer, or with the app. One that its computer let go of to make room stays noted: a Visit there
+  hides more than it needs to, or is refused until the profile is deleted, and never hides less.
+  `open` with an account that isn't connected, or needs reconnecting, is refused there and then, as one with a
+  certificate is. A field that the app declares
+  as plain is no secret and is masked only where it is typed, for its code reads it anyway. At most 50 accounts and 192
+  KiB (ADR 0413): a profile that was opened with more is refused, and of the execution's the ones opened last count. A
+  picture shows dots over a masked value wherever it stands as it was typed, for an agent as for whoever watches; the
+  person who has control sees the page as those do.
   A certificate (§9), on protocol 132 (`VISIT_CERTIFICATES_PROTOCOL`). On the computer `visit-certificates.ts`: the store in
   memory (`/dev/shm`) made with `pk12util` and `certutil`, the rules in the profile's settings file, and the sweep of what a
   runner that died left; root installs the package those come in (`libnss3-tools`) as the first certificate comes
@@ -258,6 +275,13 @@ watches. This ADR says what a Visit is, and what the runner gains for it.
 - **In the workspace's list of browser profiles** (ADR 0110) those on a computer not in system mode stand under the
   app's name, and can only be deleted there.
 - **On a computer that is offline** when the app is deleted or unbound, they are removed when it next connects.
+- **On a computer that was let go**, by a person or because its workspace was deleted, the runner removes them by itself:
+  those of the apps that came over that connection, and nobody else's, for one runner may have been connected to another
+  workspace or server before. Only the server's own word that it was let go does this. A token that the server doesn't
+  know, or replaced as the computer was paired again, a lost connection or a server that is away removes nothing. In
+  system mode each app's OS user goes with them. Some never hear that word and keep the profiles: a computer that was
+  connected elsewhere before its first workspace let it go, for it has only the other's token by then, and one of the
+  workspace's own (the server's, or a managed one) that was off at the time, for it may have no token to come back with.
 - **Closed to agents and to other apps.** No agent can use an app's profiles, and no person opens one except
   through a hand-off or by watching (§10).
 - **On the computer a profile's folder is named by an id the runner makes**, never by the app's own key. Other OS
@@ -280,6 +304,17 @@ watches. This ADR says what a Visit is, and what the runner gains for it.
 - It takes a selector and any kind of field, not only a password field.
 - The value is masked in every answer for the Visit's whole life, and a read of that field is refused with
   `field_masked`.
+- **A secret stays masked on later Visits too.** A site may show on one Visit the password that was typed on another. So
+  a Visit masks from its first page on, whether or not it types them, the secrets of: the account it is opened with,
+  each account that its browser profile was opened with before, and those that the other Visits of its execution were
+  opened with. No other account of the app: a collection may hold thousands. They are masked by the values they have
+  now. A value that was replaced is kept nowhere, so a page that still shows the old one shows it.
+- **Where such a value can't be opened any more**, for its account was disconnected or taken back, or its Vault item is
+  no longer the app's, the Visit is refused with `needs_reconnect` and the `reason` `profile`. It never opens unmasked:
+  a page there may still be signed in with what was taken away. The account connected again, or the profile deleted
+  (`deleteProfile`, or on the page of its computer), it opens. An account that another Visit of the execution was opened
+  with, in another browser, is left out where it can't be opened, and the server's log says so: that value was never
+  typed in this one.
 - A value shorter than four characters is refused: masking finds the exact text only, and leaves so short a text
   alone.
 

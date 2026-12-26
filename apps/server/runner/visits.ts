@@ -12,7 +12,7 @@ import {
   appVisitsAtOnce,
 } from "@agenteschat/adapters/app-guards";
 import type { MachineReplies, MachineRequest } from "@agenteschat/adapters/machine-protocol";
-import { openSecret, visitCertificateAad, visitSecretAad } from "@agenteschat/adapters/secret-box";
+import { openSecret, visitCertificateAad, visitMasksAad, visitSecretAad } from "@agenteschat/adapters/secret-box";
 import {
   isVisitProfileKey,
   readVisitCertificate,
@@ -20,6 +20,8 @@ import {
   readVisitCommand,
   readVisitDrive,
   readVisitFileTo,
+  readVisitMasked,
+  readVisitMasks,
   readVisitSites,
   VISIT_HOLDERS,
   type VisitAnswer,
@@ -32,6 +34,7 @@ import {
   type VisitHeld,
   type VisitHolder,
   type VisitLook,
+  type VisitMasks,
   type VisitOpened,
   type VisitProfile,
   type VisitSecretCommand,
@@ -41,6 +44,7 @@ import { type BrowserManager, type OwnChrome, prepareProfile } from "./browser";
 import { onOwnNetwork, publicAddress } from "./egress";
 import { RunnerError } from "./errors";
 import { RunnerVault } from "./vault";
+import { letGoOfApps, type VisitApps } from "./visit-apps";
 import type { CertificateStores } from "./visit-certificates";
 import { VisitFiles, type VisitServer } from "./visit-files";
 import { readHands } from "./visit-hands";
@@ -172,6 +176,8 @@ export interface VisitsOptions extends Pick<VisitPageOptions, "lookup" | "isPubl
   /** Without them it opens none that shows a certificate: this isn't an app's own OS user. */
   certificates?: CertificateStores;
   keeps?: VisitProfilesOptions["keeps"];
+  /** Whose connection keeps a profile here. An app's own OS user has none: root has it (`SystemVisits`). */
+  apps?: VisitApps;
   browsers: Pick<BrowserManager, "startVisitChrome" | "stopVisitChrome" | "agentsOpen" | "atOnce" | "settled">;
   now?: () => number;
   sweepMs?: number;
@@ -194,6 +200,7 @@ export type VisitsHere = Pick<
   | "listProfiles"
   | "deleteProfile"
   | "forget"
+  | "letGo"
   | "closeAll"
   | "shutDown"
 >;
@@ -251,6 +258,7 @@ export class Visits {
     sites: unknown;
     key?: unknown;
     certificate?: unknown;
+    masks?: unknown;
   }): Promise<VisitOpened> {
     const { visit: id, app } = visitIds(asked);
     const { key } = asked;
@@ -261,11 +269,14 @@ export class Visits {
     const certificate = asked.certificate === undefined ? null : readVisitCertificate(asked.certificate);
     if (asked.certificate !== undefined && !certificate)
       throw new RunnerError("bad_request", "A certificate comes sealed, for hosts by name");
+    const masks = asked.masks === undefined ? null : readVisitMasks(asked.masks);
+    if (asked.masks !== undefined && !masks) throw new RunnerError("bad_request", "What a Visit hides comes sealed");
     if (certificate && !this.opts.certificates) throw new RunnerError("unsupported", NO_CERTIFICATES);
     if (this.isClosed) throw new RunnerError("browser_unavailable", "The runner is stopping");
     if (this.live.has(id) || this.ended.has(id)) throw new RunnerError("bad_request", "That Visit was opened before");
     const { browsers } = this.opts;
     if (!hasRoom([...this.live.values()], app, browsers.agentsOpen(), browsers.atOnce)) return { busy: true };
+    if (key !== undefined) this.opts.apps?.note(app);
     const at = this.now();
     const visit: OpenVisit = {
       ...{ id, app, folder: path.join(this.folder, randomUUID()) },
@@ -290,7 +301,8 @@ export class Visits {
       await mkdir(profile, { recursive: true, mode: 0o700 });
       await visit.files.make();
       const shows = certificate && !visit.end ? await this.keepCertificate(visit, certificate) : undefined;
-      if (!visit.end) await this.start(visit, profile, sites, shows);
+      const hides = masks && !visit.end ? await this.openMasks(visit, masks) : undefined;
+      if (!visit.end) await this.start(visit, profile, { sites, shows, hides });
     } catch (error) {
       failed = error;
     }
@@ -323,11 +335,21 @@ export class Visits {
     return { store, certificate: { hosts, name: its.name } };
   }
 
+  /** What it hides from its first page on: before there is one, so that nothing of it is ever shown. */
+  private async openMasks(visit: OpenVisit, { keyId, box }: VisitMasks) {
+    const hides = readVisitMasked(await this.opened(visit, { keyId, box }, visitMasksAad({ keyId, visit: visit.id })));
+    if (!hides) throw new RunnerError("bad_request", "That is nothing a Visit hides");
+    return hides;
+  }
+
   private async start(
     visit: OpenVisit,
     profile: string,
-    sites: string[],
-    shows?: Awaited<ReturnType<Visits["keepCertificate"]>>,
+    {
+      sites,
+      shows,
+      hides,
+    }: { sites: string[]; shows?: Awaited<ReturnType<Visits["keepCertificate"]>>; hides?: string[] },
   ) {
     const { chrome, identity, proxied } = await this.opts.browsers.startVisitChrome(profile, shows);
     visit.chrome = chrome;
@@ -335,7 +357,7 @@ export class Visits {
     const { lookup, isPublic, navigationMs, elementMs } = this.opts;
     visit.page = await VisitPage.open(`ws://127.0.0.1:${chrome.port}${chrome.wsPath ?? ""}`, {
       ...{ sites, identity, proxied, lookup, isPublic, navigationMs, elementMs, files: visit.files },
-      showsCertificate: shows !== undefined,
+      ...{ showsCertificate: shows !== undefined, hides },
     });
     visit.page.onOver = () => this.end(visit, "browser_gone");
     if (visit.profile) await visit.page.bringBack(path.join(visit.folder, SESSION));
@@ -520,12 +542,12 @@ export class Visits {
   }
 
   /**
-   * `visit.key`: for one value that is typed in this Visit or, with its `app`, for the certificate it is about to open with.
-   * Its other half stays in this process's memory.
+   * `visit.key`: for one value that is typed in this Visit or, with its `app`, for what it is about to open with: its certificate,
+   * or what it hides (`masks`), which any computer takes. Its other half stays in this process's memory.
    */
-  async keyFor(asked: { visit: unknown; app?: unknown }): Promise<MachineReplies["visit.key"]> {
+  async keyFor(asked: { visit: unknown; app?: unknown; masks?: unknown }): Promise<MachineReplies["visit.key"]> {
     if (asked.app !== undefined) {
-      if (!this.opts.certificates) throw new RunnerError("unsupported", NO_CERTIFICATES);
+      if (!this.opts.certificates && asked.masks !== true) throw new RunnerError("unsupported", NO_CERTIFICATES);
       return { vaultKey: await this.vault.issueKey(visitIds({ ...asked }).visit) };
     }
     const visit = typeof asked.visit === "string" ? this.live.get(asked.visit) : undefined;
@@ -624,7 +646,15 @@ export class Visits {
     await this.ready;
     await Promise.all([...this.holding].filter((one) => one.app === app).map((visit) => this.finish(visit)));
     await Promise.all(this.profiles.of(String(app)).map((one) => this.drop(one)));
+    // One that opened meanwhile may keep a profile of its own.
+    if (![...this.holding].some((one) => one.app === app) && this.profiles.of(String(app)).length === 0)
+      this.opts.apps?.forget(String(app));
     return { forgotten: true };
+  }
+
+  /** The server let this computer go, and said so. */
+  async letGo(): Promise<void> {
+    if (this.opts.apps) await letGoOfApps(this.opts.apps, this, this.opts.log);
   }
 
   private drop(profile: KeptProfile) {

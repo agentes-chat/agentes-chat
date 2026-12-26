@@ -1,6 +1,6 @@
 /** An app's Visits on the server (ADR 0411): its own code, and a stand-in for the computer its browser is on. */
 import { afterAll, afterEach, describe, expect, setDefaultTimeout, test } from "bun:test";
-import { APP_VISIT_IDLE_MS, APP_VISIT_MS, VISITS_PROTOCOL } from "@agenteschat/adapters";
+import { APP_VISIT_IDLE_MS, APP_VISIT_MS, VISIT_MASKS_PROTOCOL, VISITS_PROTOCOL } from "@agenteschat/adapters";
 import { eq, schema } from "@agenteschat/db";
 import {
   appAccess,
@@ -15,6 +15,7 @@ import {
   decideReachRequest,
   deleteAppProfiles,
   deleteWorkspaceApp,
+  disconnectAppAccount,
   machineActivity,
   requestReset,
   resetWorkspace,
@@ -718,12 +719,12 @@ describe("a password the platform types", () => {
     const person = app.f.owner.id;
     const does = [["open", { account: "portal", person }], signIn[2] as unknown[]];
     const notLent = { code: "not_lent", what: "portal", reason: "account", retryable: false };
-    expect(await app.visit({ do: does })).toEqual([[null, notLent]]);
+    expect(await app.visit({ do: does })).toEqual([[notLent, expect.anything()]]);
     await connect({ lends: { away: true, hosts: [SHOP] } });
     expect(await app.visit({ do: does })).toEqual([[null, null]]);
     expect(computer.typed).toEqual([{ value: VALUE, hosts: [SHOP], target: "#pass" }]);
     await takeBackOwnAccount(app.deps, app.asking, "portal");
-    expect(await app.visit({ do: does })).toEqual([[null, notLent]]);
+    expect(await app.visit({ do: does })).toEqual([[notLent, expect.anything()]]);
   });
 
   test("a Visit that was kept goes on with its account", async () => {
@@ -733,6 +734,133 @@ describe("a password the platform types", () => {
     expect(computer.typed.map(({ value }) => value)).toEqual(["ana.prado"]);
   });
 
+  describe("stays hidden on later Visits", () => {
+    const keyed = (key: string, password: string) =>
+      connectAppAccount(app.deps, app.asking, "portal", {
+        ...{ over: null, unchecked: true, key },
+        fields: { user: { value: "ana.prado" }, password: { value: password } },
+      });
+    const lost = { code: "needs_reconnect", what: "portal", reason: "profile", retryable: false };
+
+    test("a browser opened with an account hides its password from the start, typed or not, and no name the code reads", async () => {
+      await open({ files: visiting({ portal: "app" }) });
+      await connect();
+      await app.visit({ do: signIn.slice(0, 1) });
+      expect(computer.hides).toEqual([[VALUE]]);
+      const kept = await Promise.all([
+        app.rows(),
+        app.audited(),
+        app.f.db.select().from(schema.workspaceAppProfileAccounts),
+      ]);
+      expect(JSON.stringify([kept, computer.commands])).not.toContain("Tr0ub");
+    });
+
+    test("one that comes back to a browser profile and signs in to nothing hides what was typed there before", async () => {
+      await open({ files: visiting({ portal: "app" }) });
+      await connect();
+      await app.visit({ do: signIn });
+      await app.visit({ do: [["open", { profile: "ana" }]] }, { do: [["open", { profile: "rui" }]] });
+      await app.visit({ do: [["open"]] });
+      // The last two are another profile and none: nothing was ever typed there.
+      expect(computer.hides).toEqual([[VALUE], [VALUE], null, null]);
+    });
+
+    test("what is hidden is the password the account has by now", async () => {
+      await open({ files: visiting({ portal: "app" }) });
+      await connect();
+      await app.visit({ do: signIn });
+      const [its] = await app.f.db.select().from(schema.workspaceAppAccounts);
+      await connect({
+        over: its?.revision,
+        fields: { user: { value: "ana.prado" }, password: { value: "a newer one" } },
+      });
+      await app.visit({ do: [["open", { profile: "ana" }]] });
+      expect(computer.hides).toEqual([[VALUE], ["a newer one"]]);
+    });
+
+    test("of a collection, the ones this browser and this execution were opened with, and no other", async () => {
+      await open({ files: visiting({ portal: "app", shape: { many: true } }) });
+      for (const key of ["ana", "rui", "eva"]) await keyed(key, `password of ${key}`);
+      const as = (key: string, profile = key) => ({ do: [["open", { profile, account: "portal", key }]] });
+      await app.visit(as("ana"), as("rui"));
+      await app.visit(as("eva"), as("rui", "eva"));
+      await app.visit({ do: [["open", { profile: "eva" }]] });
+      const sorted = computer.hides.map((one) => one && [...one].sort());
+      expect(sorted).toEqual([
+        ["password of ana"],
+        ["password of ana", "password of rui"],
+        ["password of eva"],
+        ["password of eva", "password of rui"],
+        ["password of eva", "password of rui"],
+      ]);
+    });
+
+    test("disconnected, no browser opens where it was typed, until its profile goes or it is connected again", async () => {
+      await open({ files: visiting({ portal: "app" }) });
+      await connect();
+      await app.visit({ do: signIn });
+      await disconnectAppAccount(app.deps, app.asking, "portal");
+      const again = { do: [["open", { profile: "ana" }]] };
+      expect(await app.visit(again, { do: [["open", { profile: "rui" }]] })).toEqual([[lost], [null]]);
+      expect(await app.visit({ do: [["open", { profile: "ana", account: "portal" }]] })).toEqual([
+        [{ code: "not_bound", what: "portal", retryable: false }],
+      ]);
+      await connect({ fields: { user: { value: "ana.prado" }, password: { value: "another one" } } });
+      expect(await app.visit(again)).toEqual([[null]]);
+      await disconnectAppAccount(app.deps, app.asking, "portal");
+      expect(await app.visit(again)).toEqual([[lost]]);
+      await app.call("forgets", "ana");
+      expect(await app.visit(again)).toEqual([[null]]);
+      expect(computer.hides).toEqual([[VALUE], null, ["another one"], null]);
+    });
+
+    test("deleted on the page of its computer, a profile opens again though the account it was opened with is gone", async () => {
+      await open({ files: visiting({ portal: "app" }) });
+      await connect();
+      await app.visit({ do: signIn });
+      await disconnectAppAccount(app.deps, app.asking, "portal");
+      const key = computer.profiles[0] as string;
+      computer.keeps = [{ id: "aa", key, usedAt: "2026-12-20T10:00:00.000Z", bytes: 1 }];
+      const deps = { db: app.f.db, hub: computer };
+      const which = { app: app.app.id, profile: "aa" };
+      // The digest is between the server and the computer.
+      expect(JSON.stringify(await appProfilesOn(deps, app.asking, app.machine.id))).not.toContain(key);
+      expect(await deleteAppProfiles(deps, app.asking, app.machine.id, which)).toEqual({ later: false });
+      expect(computer.lets).toEqual([{ op: "visit.profile.delete", app: app.app.id, key }]);
+      expect(await app.visit({ do: [["open", { profile: "ana" }]] })).toEqual([[null]]);
+    });
+
+    test("one that the execution opened elsewhere and that is gone by now keeps no other browser shut", async () => {
+      await open({ files: visiting({ portal: "app" }) });
+      await connect();
+      const id = await app.start("work", { steps: [{ do: signIn }, "1 hour", { do: [["open", { profile: "rui" }]] }] });
+      await app.settle();
+      await disconnectAppAccount(app.deps, app.asking, "portal");
+      app.later(61 * MINUTE);
+      await app.settle();
+      expect((await app.row(id)).result).toEqual([[null, null, null], [null]]);
+      expect(computer.hides).toEqual([[VALUE], null]);
+    });
+
+    test("a person's own that they took back shuts the browser it was typed in", async () => {
+      await open({ files: visiting({ portal: "person" }) });
+      const person = app.f.owner.id;
+      await connect({ lends: { away: true, hosts: [SHOP] } });
+      await app.visit({ do: [["open", { profile: "ana", account: "portal", person }]] });
+      expect(await app.visit({ do: [["open", { profile: "ana" }]] })).toEqual([[null]]);
+      await takeBackOwnAccount(app.deps, app.asking, "portal");
+      expect(await app.visit({ do: [["open", { profile: "ana" }]] })).toEqual([[lost]]);
+      expect(computer.hides).toEqual([[VALUE], [VALUE]]);
+    });
+
+    test("a computer whose runner hides none opens only what has nothing to hide, and says it is to be updated", async () => {
+      await open({ files: visiting({ portal: "app" }), on: { protocol: VISIT_MASKS_PROTOCOL - 1 } });
+      await connect();
+      const old = { code: "no_browser", reason: "old_runner", retryable: true };
+      expect(await app.visit({ do: [["open"]] }, { do: signIn.slice(0, 1) })).toEqual([[null], [old]]);
+    });
+  });
+
   test("without an account, a field of it or a value long enough, its code is told what is missing", async () => {
     await open({ files: visiting({ portal: "app" }) });
     const wrong = (what: string) => ({ error: expect.stringContaining(what) });
@@ -740,14 +868,15 @@ describe("a password the platform types", () => {
       do: [["open", { account: "bank" }], ["open"], ["fillSecret", "#pass", "password"]],
     });
     expect(said).toEqual([{ code: "not_bound", what: "bank", retryable: false }, null, wrong("open({ account })")]);
-    const [none] = await app.visit({ do: [...signIn, ["fillSecret", "#pass", "pin"], ["fillSecret", 7, "password"]] });
-    expect(none).toEqual([
-      ...[null, null, { code: "not_bound", what: "portal", retryable: false }],
+    const [none] = await app.visit({ do: signIn.slice(0, 1) });
+    expect(none).toEqual([{ code: "not_bound", what: "portal", retryable: false }]);
+    await connect({ fields: { user: { value: "ana" }, password: { value: VALUE } } });
+    const does = ["#user", "#pass", 7].map((at, i) => ["fillSecret", at, ["user", "pin", "password"][i]]);
+    const [short] = await app.visit({ do: [...signIn.slice(0, 2), ...does] });
+    expect(short).toEqual([
+      ...[null, null, wrong("shorter than 4 characters")],
       ...[wrong("no field pin"), wrong("a target is")],
     ]);
-    await connect({ fields: { user: { value: "ana" }, password: { value: VALUE } } });
-    const [short] = await app.visit({ do: [...signIn.slice(0, 2), ["fillSecret", "#user", "user"]] });
-    expect(short).toEqual([null, null, wrong("shorter than 4 characters")]);
     expect(computer.typed).toEqual([]);
   });
 

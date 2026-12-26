@@ -1,14 +1,15 @@
 /** A connected computer's runner with its Visits in a real Chrome, whose names all lead to `sites`. */
 import { afterEach } from "bun:test";
 import path from "node:path";
-import { APP_VISIT_CERTIFICATE_BYTES } from "@agenteschat/adapters/app-guards";
+import { APP_VISIT_CERTIFICATE_BYTES, APP_VISIT_MASKS_BYTES } from "@agenteschat/adapters/app-guards";
 import type { AgentScope, MachineRequest, RunnerAccess } from "@agenteschat/adapters/machine-protocol";
-import { sealSecret, visitCertificateAad, visitSecretAad } from "@agenteschat/adapters/secret-box";
-import type { VisitCertificate, VisitCertificateFile, VisitCommand } from "@agenteschat/adapters/visits";
+import { sealSecret, visitCertificateAad, visitMasksAad, visitSecretAad } from "@agenteschat/adapters/secret-box";
+import type { VisitCertificate, VisitCertificateFile, VisitCommand, VisitMasks } from "@agenteschat/adapters/visits";
 import { type MadeCertificate, packCertificate } from "../../../../packages/engine/test/certificate-files";
 import { BrowserManager, type OwnChrome } from "../../runner/browser";
 import { handleRequest } from "../../runner/handlers";
 import { agentWorkspace } from "../../runner/paths";
+import type { VisitApps } from "../../runner/visit-apps";
 import { Visits, type VisitsOptions } from "../../runner/visits";
 import { removeDirs, tempDir } from "./helpers";
 import { CHROME, type serveSites } from "./visit-sites";
@@ -42,6 +43,20 @@ export async function sealShown(
   return { hosts, keyId, box: await sealSecret(publicKey, its, aad, APP_VISIT_CERTIFICATE_BYTES) };
 }
 
+/** The same of what a Visit is to hide from its start. */
+export async function sealHidden(
+  ask: (request: unknown) => Promise<unknown>,
+  { visit, app }: { visit: string; app: string },
+  hides: string[],
+): Promise<VisitMasks> {
+  const { vaultKey } = (await ask({ op: "visit.key", visit, app, masks: true })) as {
+    vaultKey: { keyId: string; publicKey: string };
+  };
+  const { keyId, publicKey } = vaultKey;
+  const aad = visitMasksAad({ keyId, visit });
+  return { keyId, box: await sealSecret(publicKey, JSON.stringify(hides), aad, APP_VISIT_MASKS_BYTES) };
+}
+
 export function visitComputers(sites: ReturnType<typeof serveSites> | null) {
   const dirs: string[] = [];
   const running: { visits: Visits; manager: BrowserManager }[] = [];
@@ -49,12 +64,13 @@ export function visitComputers(sites: ReturnType<typeof serveSites> | null) {
     for (const { visits, manager } of running.splice(0)) await Promise.all([visits.shutDown(), manager.close()]);
     removeDirs(dirs);
   });
-  interface Setup extends Partial<VisitsOptions> {
+  interface Setup extends Partial<Omit<VisitsOptions, "apps">> {
     atOnce?: number;
+    apps?: (home: string) => VisitApps;
     withoutProxy?: boolean;
     home?: string;
   }
-  function computer({ atOnce = 4, withoutProxy, home = tempDir("runner-home-"), ...over }: Setup = {}) {
+  function computer({ atOnce = 4, withoutProxy, home = tempDir("runner-home-"), apps, ...over }: Setup = {}) {
     const ws = tempDir();
     dirs.push(ws, home);
     process.env.FAKE_AB_LOG = path.join(home, "ab.log");
@@ -85,7 +101,7 @@ export function visitComputers(sites: ReturnType<typeof serveSites> | null) {
     });
     void manager.closeAll();
     const visits = new Visits({
-      ...{ home, log: () => {}, browsers: manager },
+      ...{ home, log: () => {}, browsers: manager, apps: apps?.(home) },
       lookup: async (host) => (host.startsWith("inside.") ? ["10.0.0.7"] : ["203.0.113.7"]),
       // What answers here is this computer, which stands for the outside.
       isPublic: (address) => address !== "10.0.0.7",
@@ -104,13 +120,15 @@ export function visitComputers(sites: ReturnType<typeof serveSites> | null) {
     };
     const ask = (request: unknown) =>
       handleRequest(context, request as MachineRequest, { signal: new AbortController().signal, output: () => {} });
-    const open = async (on = ["shop.example.com"], app = APP, key?: string, shown?: Shown) => {
+    const open = async (on = ["shop.example.com"], app = APP, key?: string, shown?: Shown, hides?: string[]) => {
       const visit = visitId();
       const certificate = shown && (await sealShown(ask, { visit, app }, shown));
+      const masks = hides && (await sealHidden(ask, { visit, app }, hides));
       const asked = {
         ...{ op: "visit.open", visit, app, sites: on },
         ...(key === undefined ? {} : { key }),
         ...(certificate ? { certificate } : {}),
+        ...(masks ? { masks } : {}),
       };
       const opened = (await ask(asked)) as { opened?: true; busy?: true; why?: string };
       const run = (command: VisitCommand) => ask({ op: "visit.do", visit, command });

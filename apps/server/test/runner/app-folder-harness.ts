@@ -7,6 +7,7 @@ import { createFakeAppConnections } from "@agenteschat/adapters/app-database-fak
 import { createFakeAppSandbox } from "@agenteschat/adapters/app-sandbox-fake";
 import {
   APP_FOLDER_PROTOCOL,
+  MACHINE_PROTOCOL_VERSION,
   type MachineReplies,
   type MachineRequest,
   type RunnerAccess,
@@ -63,13 +64,14 @@ export function onComputer() {
     runner: { protocol: APP_FOLDER_PROTOCOL, online: true } as {
       protocol: number;
       online: boolean;
-      before?: (request: MachineRequest) => void;
+      before?: (request: MachineRequest) => void | Promise<void>;
     },
     turn,
     call,
     change,
     fetched,
     versions,
+    hub,
     listed: async (ctx: ToolContext) => (await gateway.list(ctx)).map(({ name }) => name),
   };
 
@@ -83,7 +85,7 @@ export function onComputer() {
     const [machine] = await db
       .insert(schema.machines)
       .values({
-        ...{ orgId: org.id, name: "Studio", pairedByUserId: owner.id, protocol: APP_FOLDER_PROTOCOL },
+        ...{ orgId: org.id, name: "Studio", pairedByUserId: owner.id, protocol: MACHINE_PROTOCOL_VERSION },
         ...{ online: true, lastSeenAt: new Date() },
         access: { folders: [], tools: { claude: true, codex: false, commands: true } },
       })
@@ -116,7 +118,7 @@ export function onComputer() {
         ...{ online: it.runner.online, protocol: it.runner.protocol, access: access() },
       }),
       call: async (_machine, request, options) => {
-        it.runner.before?.(request);
+        await it.runner.before?.(request);
         const signal = options?.signal ?? new AbortController().signal;
         return handleRequest(context, request, { signal, output: () => {} }).catch((error) => {
           throw new MachineRequestError((error as RunnerError).code, (error as Error).message);

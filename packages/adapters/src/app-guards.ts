@@ -1008,6 +1008,19 @@ export const APP_VISIT_PROFILE_BYTES = 5 * 1024 * MiB;
 export const APP_VISIT_PROFILE_KEY_CHARS = 200;
 /** A typed secret is masked wherever its exact text comes back. One with fewer characters would mangle ordinary words. */
 export const APP_VISIT_SECRET_LEAST = 4;
+/**
+ * What a Visit hides from its start (ADR 0411 §8): the accounts whose secrets it may be of, and their bytes as they go to
+ * the computer. Chosen, not yet measured.
+ */
+export const APP_VISIT_MASKED_ACCOUNTS = 50;
+export const APP_VISIT_MASKS_BYTES = 192 * KiB;
+/**
+ * A workspace that is deleted: how long its online computers are waited for, all of them together, to let go
+ * of what its apps kept there. Chosen, not yet measured.
+ */
+export const APP_LET_GO_MS = 30 * SECOND;
+/** Days that an agent hears that an app it had a folder of was deleted, once its files went. Chosen, not yet measured. */
+export const APP_FOLDER_TOLD_DAYS = 90;
 /** System mode: an app's worker with no Visit ends after this long, and gives its memory back. */
 export const APP_WORKER_IDLE_MS = 10 * 60_000;
 /** Of the browsers a computer takes at once, what one app's Visits may have: half, and 2 where it takes 2. */

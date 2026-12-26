@@ -127,6 +127,10 @@ export const visitSecretAad = (input: { keyId: string; visit: string; hosts: rea
 export const visitCertificateAad = (input: { keyId: string; visit: string; hosts: readonly string[] }) =>
   `agentes-visit-certificate|v${SECRET_BOX_VERSION}|${input.keyId}|${input.visit}|${input.hosts.join(",")}`;
 
+/** What binds what a Visit hides from its start to one key of that Visit (ADR 0411 §8). */
+export const visitMasksAad = (input: { keyId: string; visit: string }) =>
+  `agentes-visit-masks|v${SECRET_BOX_VERSION}|${input.keyId}|${input.visit}`;
+
 /** What binds a password an agent's computer made to the one request that asked for it (ADR 0144 §8). */
 export const madePasswordAad = (input: { requestId: string; agentId: string }) =>
   `agentes-vault|v${SECRET_BOX_VERSION}|${input.requestId}|${input.agentId}|made`;

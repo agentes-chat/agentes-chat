@@ -3,13 +3,17 @@
  * code gave. They are on the computer alone, and what the server writes down is only what has yet to go there.
  */
 import { createHash } from "node:crypto";
-import { and, type Database, type Executor, eq, inArray, isNull, lt, or, schema, sql } from "@agenteschat/db";
-import { type MachineCaller, MachineRequestError } from "../../machine-hub";
-import { MachineDroppedError, MachineOfflineError, machineOnline } from "../../machines";
+import { and, type Executor, eq, inArray, isNull, or, schema } from "@agenteschat/db";
 import type { AppRef } from "../database";
+import { createOwed, type OwedDeps } from "../owed";
 import { browsers, visits } from "./state";
 
-const { machines, workspaceApps, workspaceAppBrowserRemovals: removals } = schema;
+const {
+  machines,
+  workspaceApps,
+  workspaceAppBrowserRemovals: removals,
+  workspaceAppProfileAccounts: profileAccounts,
+} = schema;
 
 /** What a computer is told in place of the key, which is often a client's name or number. */
 export const profileDigest = ({ id }: Pick<AppRef, "id">, key: string) =>
@@ -32,6 +36,9 @@ export async function oweRemoval(tx: Executor, { id: appId, orgId }: AppRef, mac
     .insert(removals)
     .values([...new Set(machineIds)].map((machineId) => ({ orgId, appId, machineId, profile: profile ?? null })))
     .onConflictDoNothing();
+  // What was typed there goes with it. Nothing opens there before it did (`isClear`).
+  const which = profile ? eq(profileAccounts.profile, profile) : undefined;
+  await tx.delete(profileAccounts).where(and(eq(profileAccounts.appId, appId), which));
 }
 /**
  * The computers that an app has browsers on, for all it keeps there to go: it is deleted, or it is a test that ended, whose
@@ -53,49 +60,20 @@ export async function leaveComputers(tx: Executor, app: AppRef) {
   );
 }
 
-/** A computer that was asked and said nothing is asked again after this. */
-const AGAIN_AFTER_MS = 2 * 60_000;
-const AT_ONCE = 50;
-
-export function createProfileRemovals({
-  db,
-  machines: hub,
-  log,
-}: {
-  db: Database;
-  machines: Pick<MachineCaller, "call">;
-  log?: { warn(message: string, fields?: Record<string, unknown>): void };
-}) {
-  type Removal = typeof removals.$inferSelect;
-  /** Asks for one, unless another server just did: said twice, the second could take what the app kept since. */
-  async function ask({ id, machineId, appId: app, profile }: Removal): Promise<boolean> {
-    const free = or(isNull(removals.askedAt), lt(removals.askedAt, sql`now() - ${AGAIN_AFTER_MS} * interval '1 ms'`));
-    const mine = await db
-      .update(removals)
-      .set({ askedAt: sql`now()` })
-      .where(and(eq(removals.id, id), free))
-      .returning({ id: removals.id });
-    if (mine.length === 0) return false;
-    try {
-      if (profile) await hub.call(machineId, { op: "visit.profile.delete", app, key: profile });
-      else await hub.call(machineId, { op: "visit.forget", app });
-    } catch (error) {
-      // An older runner knows of no profiles, and so has none.
-      const hasNone = error instanceof MachineRequestError && ["bad_request", "unsupported"].includes(error.code);
-      if (error instanceof MachineOfflineError && !(error instanceof MachineDroppedError)) {
-        await db.update(removals).set({ askedAt: null }).where(eq(removals.id, id));
-        return false;
-      }
-      if (!hasNone) {
-        log?.warn("an app's browser profiles are on a computer still", { app, machineId, error: String(error) });
-        return false;
-      }
-    }
-    await db.delete(removals).where(eq(removals.id, id));
-    return true;
-  }
-
+export function createProfileRemovals(deps: OwedDeps) {
+  const { db, machines: hub } = deps;
+  const { ask, ...owed } = createOwed(deps, {
+    table: removals,
+    call: ({ machineId, appId: app, profile }, options): Promise<unknown> =>
+      profile
+        ? hub.call(machineId, { op: "visit.profile.delete", app, key: profile }, options)
+        : hub.call(machineId, { op: "visit.forget", app }, options),
+    done: ({ id }) => db.delete(removals).where(eq(removals.id, id)),
+    since: "none",
+    stays: "an app's browser profiles are on a computer still",
+  });
   return {
+    ...owed,
     /** Whether nothing an app opens there now could be taken by a removal from before. It has those done first. */
     async isClear({ id }: AppRef, machineId: string, profile?: string): Promise<boolean> {
       const its = [eq(removals.appId, id), eq(removals.machineId, machineId)];
@@ -104,25 +82,7 @@ export function createProfileRemovals({
         .select()
         .from(removals)
         .where(and(...its, which));
-      return (await Promise.all(left.map(ask))).every(Boolean);
-    },
-    /** What is left for the computers that are there now. */
-    async work(): Promise<void> {
-      const due = await db.selectDistinct({ machineId: removals.machineId }).from(removals);
-      if (due.length === 0) return;
-      const ids = due.map(({ machineId }) => machineId);
-      const all = await db.select().from(machines).where(inArray(machines.id, ids));
-      const of = (some: typeof all) => some.map(({ id }) => id);
-      const [gone, there] = [all.filter(({ deletedAt }) => deletedAt), all.filter((one) => machineOnline(one))];
-      if (gone.length > 0) await db.delete(removals).where(inArray(removals.machineId, of(gone)));
-      if (there.length === 0) return;
-      const left = await db
-        .select()
-        .from(removals)
-        .where(inArray(removals.machineId, of(there)))
-        .orderBy(removals.id)
-        .limit(AT_ONCE);
-      await Promise.all(left.map(ask));
+      return (await Promise.all(left.map((one) => ask(one)))).every(Boolean);
     },
   };
 }

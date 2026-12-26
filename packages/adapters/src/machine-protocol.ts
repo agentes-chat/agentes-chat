@@ -12,6 +12,7 @@ import type {
   VisitHanded,
   VisitHeld,
   VisitHolder,
+  VisitMasks,
   VisitOpened,
   VisitProfile,
   VisitSeen,
@@ -24,7 +25,7 @@ import type {
  */
 
 /** Bumped on breaking changes; the server refuses runners older than `MIN_RUNNER_PROTOCOL`. */
-export const MACHINE_PROTOCOL_VERSION = 132;
+export const MACHINE_PROTOCOL_VERSION = 134;
 export const MIN_RUNNER_PROTOCOL = 1;
 /** From this protocol on, requests carry `agent` and each agent works in its own folder. */
 export const AGENT_FOLDERS_PROTOCOL = 2;
@@ -1217,6 +1218,17 @@ export const VISIT_HANDS_PROTOCOL = 131;
  * computer in system mode takes one. The server sends an older runner none, and says that its computer needs an update.
  */
 export const VISIT_CERTIFICATES_PROTOCOL = 132;
+/**
+ * `visit.open` with `masks`: what its browser hides from its first page on (ADR 0411 §8), and `visit.key` for them to be
+ * sealed to before the Visit is open. The server opens on an older runner only what has nothing to hide, and says that its
+ * computer needs an update of the rest.
+ */
+export const VISIT_MASKS_PROTOCOL = 133;
+/**
+ * From this protocol on (ADR 0412 §2): `app.folder` with `let_go`, by which an app that was deleted takes the files laid
+ * in an agent's folder along. An older runner is asked once it is updated.
+ */
+export const APP_FOLDER_LET_GO_PROTOCOL = 134;
 /** A form summary's bounds: its fields, its submit controls and one label, in characters. */
 export const CAPTCHA_FORM_LIMITS = { fields: 24, submits: 8, label: 120 } as const;
 /** The most UTF-8 bytes one serialized CAPTCHA challenge takes. */
@@ -4518,6 +4530,8 @@ export type MachineRequest = (
       key?: string;
       /** `VISIT_CERTIFICATES_PROTOCOL`: what its Chrome shows to the hosts it names. */
       certificate?: VisitCertificate;
+      /** `VISIT_MASKS_PROTOCOL`: what it hides from its start, typed there or not. */
+      masks?: VisitMasks;
     }
   /** `VISITS_PROTOCOL`: one command in it. The runner reads it anew (`readVisitCommand`). */
   | { op: "visit.do"; visit: string; command: VisitCommand }
@@ -4537,8 +4551,11 @@ export type MachineRequest = (
   /** `VISIT_HANDS_PROTOCOL`: one thing an agent who has it does or reads. The runner reads it anew (`readVisitDrive`). */
   | { op: "visit.drive"; visit: string; drive: VisitDrive }
   /** `VISITS_PROTOCOL`: a one-use key for a value that is typed in this Visit (`VisitSecretCommand`). */
-  /** `app` (`VISIT_CERTIFICATES_PROTOCOL`): whose Visit it is, for what goes with its `visit.open`. */
-  | { op: "visit.key"; visit: string; app?: string }
+  /**
+   * `app` (`VISIT_CERTIFICATES_PROTOCOL`): whose Visit it is, for what goes with its `visit.open`. That is its certificate
+   * or, with `masks` (`VISIT_MASKS_PROTOCOL`), what it hides.
+   */
+  | { op: "visit.key"; visit: string; app?: string; masks?: true }
   /** `VISITS_PROTOCOL`: the profiles an app keeps here, the last used first. */
   | { op: "visit.profiles"; app: string }
   /** `VISITS_PROTOCOL`: deletes one, by the digest of the app's key or by its id. A Visit that has it open ends. */
@@ -5213,7 +5230,16 @@ export type ServerFrame =
       released?: string[];
     }
   /** The server closes after sending this (bad token, revoked, outdated runner). */
-  | { type: "refused"; reason: "invalid_token" | "revoked" | "outdated" | "replaced"; message: string };
+  | {
+      type: "refused";
+      reason: "invalid_token" | "revoked" | "outdated" | "replaced";
+      message: string;
+      /**
+       * With `revoked`: the workspace let this computer go, or is gone itself, and what its apps kept there goes too (ADR
+       * 0411 §7). Absent, only the token was revoked: the computer was paired again, or its server is older.
+       */
+      letGo?: true;
+    };
 
 /** Runner → server. */
 export type RunnerFrame =

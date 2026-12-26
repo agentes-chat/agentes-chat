@@ -13,6 +13,7 @@ import {
   uniqueIndex,
   uuid,
 } from "drizzle-orm/pg-core";
+import { agents } from "./agents";
 import { users } from "./auth";
 import { channels } from "./chat";
 import { machines } from "./machines";
@@ -145,6 +146,41 @@ export const workspaceAppVisits = pgTable(
 );
 
 /**
+ * The accounts that an app opened a browser profile with, by their names alone (ADR 0411 §8): a page there may show what was
+ * typed long before, so each later Visit on it hides their secrets too. Gone with the profile.
+ */
+export const workspaceAppProfileAccounts = pgTable(
+  "workspace_app_profile_accounts",
+  {
+    orgId: uuid().notNull(),
+    appId: uuid().notNull(),
+    /** The profile, by the digest its computer knows it by. */
+    profile: text().notNull(),
+    account: text().notNull(),
+    /** Which of a collection, by the app's own key. Empty: there is one. */
+    accountKey: text().notNull().default(""),
+    /** Whose own it is. Null: the workspace shares it. */
+    personUserId: text(),
+  },
+  (t) => [
+    unique("workspace_app_profile_accounts_same")
+      .on(t.appId, t.profile, t.account, t.accountKey, t.personUserId)
+      .nullsNotDistinct(),
+    foreignKey({
+      name: "workspace_app_profile_accounts_org_fk",
+      columns: [t.orgId],
+      foreignColumns: [organizations.id],
+    }).onDelete("cascade"),
+    foreignKey({
+      name: "workspace_app_profile_accounts_app_fk",
+      columns: [t.appId],
+      foreignColumns: [workspaceApps.id],
+    }).onDelete("cascade"),
+    index("workspace_app_profile_accounts_org").on(t.orgId),
+  ],
+);
+
+/**
  * The person a Need of an app stands for here: whoever manages the workspace's apps chose them. A Visit is handed to them
  * (ADR 0411 §10), and the app learns nothing of who they are.
  */
@@ -273,5 +309,50 @@ export const workspaceAppBrowserRemovals = pgTable(
       foreignColumns: [machines.orgId, machines.id],
     }).onDelete("cascade"),
     index("workspace_app_browser_removals_machine").on(t.orgId, t.machineId),
+  ],
+);
+
+/**
+ * The folder that an agent has of an app's source on a computer (ADR 0412 §2), and what the platform laid in it: by that
+ * alone it takes a file away again once the app is deleted, never one that somebody changed or added. A row outlives its
+ * app: until its computer said that it let go, and then as what tells the agent that the app is gone.
+ */
+export const workspaceAppFolders = pgTable(
+  "workspace_app_folders",
+  {
+    id: uuid()
+      .primaryKey()
+      .$defaultFn(() => Bun.randomUUIDv7()),
+    orgId: uuid().notNull(),
+    /** By no key: see above. */
+    appId: uuid().notNull(),
+    agentId: uuid().notNull(),
+    machineId: uuid().notNull(),
+    /** The app's, as the folder was last laid: it names the folder, and the agent asks for the app by it. */
+    handle: text().notNull(),
+    /** By its path in the folder, the hashes that a file had when it was laid. More than one while another Version comes in. */
+    files: jsonb().$type<Record<string, string[]>>().notNull(),
+    /** Its app was deleted, and its computer has to let go of what is there. */
+    owedAt: timestamp({ withTimezone: true }),
+    /** When a server last asked for it: no other asks meanwhile. */
+    askedAt: timestamp({ withTimezone: true }),
+    /** Its computer did. */
+    doneAt: timestamp({ withTimezone: true }),
+  },
+  (t) => [
+    unique("workspace_app_folders_whose").on(t.appId, t.agentId, t.machineId),
+    foreignKey({
+      name: "workspace_app_folders_agent_fk",
+      columns: [t.orgId, t.agentId],
+      foreignColumns: [agents.orgId, agents.id],
+    }).onDelete("cascade"),
+    foreignKey({
+      name: "workspace_app_folders_machine_fk",
+      columns: [t.orgId, t.machineId],
+      foreignColumns: [machines.orgId, machines.id],
+    }).onDelete("cascade"),
+    index("workspace_app_folders_machine").on(t.orgId, t.machineId),
+    index("workspace_app_folders_agent").on(t.agentId),
+    index("workspace_app_folders_owed").on(t.owedAt).where(sql`${t.owedAt} is not null`),
   ],
 );

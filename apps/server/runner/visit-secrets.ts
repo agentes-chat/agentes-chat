@@ -16,8 +16,9 @@ const written = (text: string): string[] => {
 const escaped = (text: string) => text.replace(/[\\^$.*+?()[\]{}|/]/g, "\\$&");
 
 /**
- * What the platform typed in a Visit (ADR 0411 §8), masked in all it answers for as long as it lasts, in capitals too, as
- * a page may show it. The exact text and no more: one that a page turns round or takes apart is not found.
+ * What the platform typed in a Visit (ADR 0411 §8), or may have typed in an earlier one that this one's pages know of,
+ * masked in all it answers for as long as it lasts, in capitals too, as a page may show it. The exact text and no more: one
+ * that a page turns round or takes apart is not found.
  */
 export class TypedSecrets {
   /** In small letters, as they are looked for in a page. */
@@ -25,9 +26,13 @@ export class TypedSecrets {
   private pattern: RegExp | null = null;
   private loose: RegExp | null = null;
 
-  add(value: string) {
+  constructor(before: readonly string[] = []) {
+    if (before.length > 0) this.add(...before);
+  }
+
+  add(...values: string[]) {
     const all = new Set(this.values);
-    for (const one of [value, value.trim()])
+    for (const one of values.flatMap((value) => [value, value.trim()]))
       for (const text of written(one)) if ([...text].length >= APP_VISIT_SECRET_LEAST) all.add(text.toLowerCase());
     // The longest first: one that is part of another leaves nothing of it.
     this.values = [...all].sort((a, b) => b.length - a.length);

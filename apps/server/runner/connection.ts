@@ -95,6 +95,8 @@ export interface ConnectionOutcome {
   exitCode: number;
   reason: "invalid_token" | "revoked" | "outdated" | "replaced" | "stopped";
   message: string;
+  /** The server said that the workspace let this computer go, which a token that was revoked alone doesn't say. */
+  letGo?: true;
 }
 
 /** `start`'s exit code when the server refuses the token (unknown or revoked): only a new token helps. */
@@ -477,6 +479,7 @@ export class RunnerConnection {
           case "refused": {
             const reason = frame.reason in REFUSED_EXIT ? frame.reason : "invalid_token";
             outcome = { exitCode: REFUSED_EXIT[reason], reason, message: frame.message || reason };
+            if (reason === "revoked" && frame.letGo === true) outcome.letGo = true;
             end();
             return;
           }

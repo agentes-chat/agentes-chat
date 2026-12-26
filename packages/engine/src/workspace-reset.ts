@@ -371,6 +371,9 @@ export const RESET_ERASES = [
   "workspace_app_hand_offs",
   "workspace_app_bound_people",
   "workspace_app_visits",
+  "workspace_app_profile_accounts",
+  // What its computers still had to let go of stays with the agents' other files there.
+  "workspace_app_folders",
   "workspace_app_calls",
   "workspace_app_looks",
   "workspace_app_browsers",

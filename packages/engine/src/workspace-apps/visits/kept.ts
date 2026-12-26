@@ -61,7 +61,7 @@ export async function appProfilesOn({ db, hub }: KeptDeps, asking: Asking, machi
         hub?.call(machineId, { op: "visit.profiles", app: id }, { timeoutMs: ASKED_FOR_MS }),
       );
       const said = await Promise.all(asks).catch(() => null);
-      const kept = said?.flatMap((one) => one?.profiles ?? []);
+      const kept = said?.flatMap((one) => (one?.profiles ?? []).map(({ key, ...shown }) => shown));
       return { app, profiles: (hub && kept?.sort((a, b) => b.usedAt.localeCompare(a.usedAt))) ?? null };
     }),
   );
@@ -104,11 +104,26 @@ export async function deleteAppProfiles(
   if (which.profile !== undefined) {
     // Away, it answers so: which ones there are only it could have said.
     if (!hub) throw new MachineOfflineError(machine.name, machine.kind);
-    for (const { id } of await withTests(db, app)) {
-      const { deleted } = await hub.call(machineId, { op: "visit.profile.delete", app: id, id: which.profile });
-      if (!deleted) continue;
-      await audit(db, 1);
-      break;
+    for (const one of await withTests(db, app)) {
+      const { profiles } = await hub.call(
+        machineId,
+        { op: "visit.profiles", app: one.id },
+        { timeoutMs: ASKED_FOR_MS },
+      );
+      const its = profiles.find(({ id }) => id === which.profile);
+      if (!its) continue;
+      const { id, key } = its;
+      if (key === undefined) {
+        // An older runner says no more than its id.
+        await hub.call(machineId, { op: "visit.profile.delete", app: one.id, id });
+        await audit(db, 1);
+        return { later: false };
+      }
+      await db.transaction(async (tx) => {
+        await oweRemoval(tx, one, [machineId], key);
+        await audit(tx, 1);
+      });
+      return { later: !(await createProfileRemovals({ db, machines: hub }).isClear(one, machineId, key)) };
     }
     return { later: false };
   }

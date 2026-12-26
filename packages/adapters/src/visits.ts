@@ -9,6 +9,7 @@ import {
   APP_VISIT_CERTIFICATE_BYTES,
   APP_VISIT_ELEMENT_MAX_MS,
   APP_VISIT_HOLD_MS,
+  APP_VISIT_MASKS_BYTES,
   APP_VISIT_PRESSES,
   APP_VISIT_SITES,
   APP_VISIT_TARGET_CHARS,
@@ -64,6 +65,14 @@ export interface VisitCertificateFile {
   password: string;
   /** The common name of its subject, by which Chrome is told of it. Null: it has none. */
   name: string | null;
+}
+/**
+ * What a Visit hides from its first page on (ADR 0411 §8), as it hides what the platform types there: a list of texts as
+ * JSON, sealed to a key that `visit.key` gave before the Visit opened (`visitMasksAad`).
+ */
+export interface VisitMasks {
+  keyId: string;
+  box: SecretBox;
 }
 /**
  * Makes a file on the computer (ADR 0411 §11), of `most` bytes: it stays in the Visit's own folder until `visit.send` or
@@ -222,6 +231,8 @@ export type VisitDriven =
 /** A browser profile an app comes back to (ADR 0411 §7). Which client it is for only the app knows. */
 export interface VisitProfile {
   id: string;
+  /** What the server calls it by: a digest of the name its app gave it. An older runner's listing has none. */
+  key?: string;
   /** ISO. */
   usedAt: string;
   bytes: number;
@@ -310,6 +321,23 @@ export function readVisitCertificateFile(json: string): VisitCertificateFile | n
   if (!isRecord(v) || typeof v.file !== "string" || typeof v.password !== "string") return null;
   const isWhole = v.file.length > 0 && /^[\w-]{1,200}$/.test(v.password);
   return isWhole ? { file: v.file, password: v.password, name: typeof v.name === "string" ? v.name : null } : null;
+}
+
+/** What a Visit is to hide from its start. Null: it is none. */
+export function readVisitMasks(v: unknown): VisitMasks | null {
+  if (!isRecord(v) || typeof v.keyId !== "string" || v.keyId.length > 40) return null;
+  const box = parseSecretBox(v.box, APP_VISIT_MASKS_BYTES);
+  return box && { keyId: v.keyId, box };
+}
+/** What its box holds. */
+export function readVisitMasked(json: string): string[] | null {
+  let v: unknown;
+  try {
+    v = JSON.parse(json);
+  } catch {
+    return null;
+  }
+  return Array.isArray(v) && v.length > 0 && v.every((one) => typeof one === "string") ? v : null;
 }
 
 /** The command, made of its known parts alone, or null: it is none. */

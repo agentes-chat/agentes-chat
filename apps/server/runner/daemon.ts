@@ -173,9 +173,9 @@ import { systemGitCache } from "./git";
 import {
   closeIdleUnderPressure,
   type HandlerContext,
-  NEW_WORK_OPS,
   type RequestObserver,
   type RequestOutcome,
+  startsWork,
 } from "./handlers";
 import { Holds } from "./holds";
 import { SYSTEM_LAUNCHER, SYSTEM_RUNNER_DIR } from "./install-script";
@@ -239,6 +239,7 @@ import { roomNews, type SettledTask, TaskManager, type TaskRoomReading } from ".
 import { runnerTerminalUser, systemTerminalUser, Terminals, type TerminalUser } from "./terminal";
 import { cachedToolchains, quickToolchains, TOOLCHAINS_FILE, xcodeBlocked } from "./toolchains";
 import { sweepCertificates } from "./vault";
+import { VisitApps } from "./visit-apps";
 import { certificateTools } from "./visit-certificates";
 import { OUTSIDE, Visits, type VisitsHere } from "./visits";
 import { XcodeFixer, type XcodeFixOptions } from "./xcode-fix";
@@ -1342,6 +1343,8 @@ export class RunnerDaemon implements RequestObserver {
     const s = this.session;
     this.session = null;
     if (s) await this.closeSession(s);
+    // One that ended by itself may still be letting go of what it kept.
+    await this.closing;
     this.holds?.close();
     this.callPriority?.close();
     await this.phones?.stop();
@@ -1817,6 +1820,7 @@ export class RunnerDaemon implements RequestObserver {
         ? null
         : new Visits({
             ...{ home, log, browsers: browser, ...OUTSIDE },
+            apps: new VisitApps(home, config.machineId),
             server: { url: config.server, token: config.token },
           });
     browser.visits = visits;
@@ -2030,6 +2034,7 @@ export class RunnerDaemon implements RequestObserver {
       });
       appVisits = new SystemVisits({
         ...{ workers: supervisor, atOnce: browser.atOnce, log },
+        apps: new VisitApps(home, config.machineId),
         certificateTools: certificateTools({ log }),
         users: {
           has: (app) => readAgentUsers(home).some((user) => user.id === app && isAppUser(user)),
@@ -2728,16 +2733,22 @@ export class RunnerDaemon implements RequestObserver {
   private sessionEnded(session: Session, outcome: ConnectionOutcome) {
     if (this.session !== session) return; // replaced or stopped on purpose
     this.session = null;
-    this.closing = this.closeSession(session);
+    // Only on the server's own word, never because it couldn't be reached, didn't know the token or gave the computer
+    // another. Said again each time the runner starts, so what a stop interrupts goes then.
+    const letGo = outcome.letGo ? session.visits?.letGo() : undefined;
+    const isGone = letGo?.catch((error: unknown) => this.opts.log(String(error)));
+    this.closing = isGone ? isGone.then(() => this.closeSession(session)) : this.closeSession(session);
     if (outcome.reason === "stopped") return;
     this.refused = { token: session.config.token, reason: outcome.reason };
     this.connState = outcome.reason === "outdated" ? "outdated" : "refused";
     this.opts.log(outcome.message);
     this.queueStatus();
-    if (this.opts.mode === "start") {
+    if (this.opts.mode !== "start") return;
+    // Its process ends with the answer.
+    void Promise.resolve(isGone).then(() => {
       this.startWaiter?.(outcome);
       this.startWaiter = null;
-    }
+    });
   }
 
   private setConnState(state: "connecting" | "online" | "offline") {
@@ -3873,7 +3884,7 @@ export class RunnerDaemon implements RequestObserver {
         return { kind: "list", summary: `searched ${p(req.path)}`, said: { key: "looked", path: p(req.path) } };
       case "app.folder": {
         const at = p(`${APP_FOLDERS}/${req.folder}`);
-        return req.action === "write" || req.action === "aside"
+        return ["write", "aside", "let_go"].includes(req.action)
           ? { kind: "write", summary: `wrote ${at}`, said: { key: "wrote", path: at } }
           : { kind: "read", summary: `read ${at}`, said: { key: "read", path: at } };
       }
@@ -3907,7 +3918,7 @@ export class RunnerDaemon implements RequestObserver {
   }
 
   started(id: string, req: MachineRequest) {
-    if (req.agent && NEW_WORK_OPS.has(req.op)) this.working.add(id);
+    if (req.agent && startsWork(req)) this.working.add(id);
     const d = this.describe(req);
     if (!d) return;
     const agent = this.agentRef(req.agent);
