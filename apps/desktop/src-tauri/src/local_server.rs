@@ -864,6 +864,11 @@ fn leftover(folder: &Folder) -> Option<u32> {
 }
 
 fn stop_leftover(app: &AppHandle, folder: &Folder) {
+    end_leftover(folder, |pid| note(app, format!("stopping a server left running from this folder (pid {pid})")));
+}
+
+/// [`stop_leftover`] without the app: `say` hears the pid before it is ended.
+fn end_leftover(folder: &Folder, say: impl FnOnce(u32)) {
     let Some(pid) = leftover(folder) else { return };
     // Windows reuses pids: this one stays the same process's while it is held, so the server checked again here
     // is the one that gets ended.
@@ -873,7 +878,7 @@ fn stop_leftover(app: &AppHandle, folder: &Folder) {
     if leftover(folder) != Some(pid) {
         return;
     }
-    note(app, format!("stopping a server left running from this folder (pid {pid})"));
+    say(pid);
     stop_pid(pid, STOP_GRACE, || leftover(folder).is_none());
 }
 
@@ -4388,8 +4393,9 @@ mod tests {
         #[cfg(windows)]
         let mut command = Command::new("cmd");
         #[cfg(windows)]
-        command.args(["/C", "pause"]).stdin(Stdio::piped()).stdout(Stdio::null());
-        command.args(args).spawn().unwrap()
+        command.args(["/C", "pause"]).stdin(Stdio::piped());
+        // What outlives it must not hold the test run's output.
+        command.args(args).stdout(Stdio::null()).stderr(Stdio::null()).spawn().unwrap()
     }
 
     #[test]
@@ -4423,6 +4429,32 @@ mod tests {
         let _ = server.kill();
         let _ = server.wait();
         assert_eq!(folder_server(&folder, &folder.ready()), None, "it ended");
+        fs::remove_dir_all(folder.0.parent().unwrap()).unwrap();
+    }
+
+    #[test]
+    fn a_server_left_running_from_this_folder_is_ended_and_no_other() {
+        let folder = Folder(temp("left running").join(".agentes"));
+        fs::create_dir_all(&folder.0).unwrap();
+        let lock = |pid: u32| fs::write(folder.lock(), format!(r#"{{"pid":{pid}}}"#)).unwrap();
+        // The lock names a pid that another folder's server has now.
+        let mut theirs = waiting(&["native.js".as_ref(), folder.0.with_file_name(".other").as_os_str()]);
+        lock(theirs.id());
+        end_leftover(&folder, |_| panic!("not this folder's server"));
+        assert!(theirs.try_wait().unwrap().is_none(), "it still runs");
+        let _ = theirs.kill();
+        let _ = theirs.wait();
+        // This folder's own, still running.
+        let mut server = waiting(&["native.js".as_ref(), folder.0.as_os_str()]);
+        lock(server.id());
+        let mut said = None;
+        end_leftover(&folder, |pid| said = Some(pid));
+        assert_eq!(said, Some(server.id()));
+        let deadline = Instant::now() + Duration::from_secs(5);
+        while server.try_wait().unwrap().is_none() && Instant::now() < deadline {
+            std::thread::sleep(Duration::from_millis(20));
+        }
+        assert!(server.try_wait().unwrap().is_some(), "it ended");
         fs::remove_dir_all(folder.0.parent().unwrap()).unwrap();
     }
 
