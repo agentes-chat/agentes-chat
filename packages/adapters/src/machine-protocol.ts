@@ -8,7 +8,7 @@ import type { PageLayout, PageLayoutRequest, PageSnapshot } from "./page-layout"
  */
 
 /** Bumped on breaking changes; the server refuses runners older than `MIN_RUNNER_PROTOCOL`. */
-export const MACHINE_PROTOCOL_VERSION = 124;
+export const MACHINE_PROTOCOL_VERSION = 127;
 export const MIN_RUNNER_PROTOCOL = 1;
 /** From this protocol on, requests carry `agent` and each agent works in its own folder. */
 export const AGENT_FOLDERS_PROTOCOL = 2;
@@ -1155,6 +1155,24 @@ export const PUSH_PARTS_PROTOCOL = 123;
  * of its own that can use no tool. An older runner would run it as an ordinary turn, so the server never sends it one.
  */
 export const VOICE_BRAIN_PROTOCOL = 124;
+/**
+ * From this protocol on, the runner reads `voice.yields`. An older one would close a process that speaks for one that
+ * decides, so the server never asks it to decide.
+ */
+export const VOICE_YIELDS_PROTOCOL = 125;
+/**
+ * From this protocol on, an `exec` sent with `hold` outlives a dropped link as a brain turn does (`HELD_TURN_PROTOCOL`):
+ * it runs on for `HELD_TURN_MS`, and an `exec` with the same `hold` on the next link takes it over. A runner starts one
+ * command per `hold`: asked again once it is gone, it answers `not_found`. A runner that restarted knows no `hold`, so
+ * the server says `reattach` whenever it asks again: that never starts anything. An older runner ignores both fields
+ * and would run the command again, so the server sends it no `reattach`.
+ */
+export const HELD_EXEC_PROTOCOL = 126;
+/**
+ * From this protocol on (ADR 0144), an `exec`'s Vault keys may carry a certificate (`file`): the runner writes it for
+ * that one command and deletes it after. An older runner would put the file in a variable, so it never gets one.
+ */
+export const CERTIFICATE_PROTOCOL = 127;
 /** A form summary's bounds: its fields, its submit controls and one label, in characters. */
 export const CAPTCHA_FORM_LIMITS = { fields: 24, submits: 8, label: 120 } as const;
 /** The most UTF-8 bytes one serialized CAPTCHA challenge takes. */
@@ -1764,10 +1782,14 @@ export const VAULT_EXEC_KEYS = 10;
  * Protocol 45 (ADR 0144): keys from the Vault for one command, each sealed to the agent's `vault.key` with the
  * additional data `vaultAad({ keyId, agentId, use: { kind: "env", name } })`. They go into that one command's
  * environment and its output is redacted; they are never written anywhere.
+ *
+ * `file` (`CERTIFICATE_PROTOCOL`): the box holds a certificate (`CertificateValue` as JSON, use `cert`). It is written
+ * to a folder only that command's user reads, deleted when the command ends: the variable holds its path, and
+ * `NAME_PASSWORD` its password.
  */
 export interface ExecVault {
   keyId: string;
-  keys: { name: string; box: WireSecretBox }[];
+  keys: { name: string; box: WireSecretBox; file?: "pfx" | "p12" | "pem" }[];
 }
 
 /** Which CLI an account signs in. */
@@ -3559,6 +3581,11 @@ export interface VoiceTurn {
   notes: string;
   /** What people show now, as base64; `name` says whose and what, and the CLI gets one only when it changed. */
   pictures?: { name: string; mediaType: "image/png" | "image/jpeg"; data: string }[];
+  /**
+   * `VOICE_YIELDS_PROTOCOL`: it says nothing out loud, so its process never takes the place of another of the agent's,
+   * and gives its own up first.
+   */
+  yields?: true;
 }
 
 /**
@@ -3808,7 +3835,7 @@ export type BrainWarmRequest = Pick<
   /** The run it warms for: the server signs its commits as the turn's (`agent.author`); the runner ignores it. */
   runId?: string;
   /** `VOICE_BRAIN_PROTOCOL`: opens the process that speaks for the agent in this call; `end`: closes it. */
-  voice?: { callId: string; system: string; end?: true };
+  voice?: { callId: string; system: string; yields?: true; end?: true };
 };
 
 /** `open`: the session has a CLI now; `started`: this request started it. */
@@ -4274,6 +4301,10 @@ export type MachineRequest = (
       label?: string;
       /** `EXEC_BACKGROUND_PROTOCOL`: bytes kept per stream (head and tail), in place of the runner's default. */
       maxOutputBytes?: number;
+      /** `HELD_EXEC_PROTOCOL`: the server's own key for this one command, which then outlives its link. */
+      hold?: string;
+      /** `HELD_EXEC_PROTOCOL`: take over the command held under `hold`, never start one; `stop`: and end it. */
+      reattach?: true | "stop";
     }
   | { op: "read"; path: string; maxBytes: number }
   /** `internal`: the platform's own file (the script run_code writes before running it), kept out of the Activity. */
@@ -5001,6 +5032,11 @@ export type ServerFrame =
       proxy?: string;
       /** `EGRESS_ONLY_PROTOCOL`, a borrowing computer: its workspace uses only the lending computer's internet. */
       egressOnly?: boolean;
+      /**
+       * The host of the server's public address, which its git remotes and links name and this computer may be paired
+       * at another one than: its agents' programs reach it directly, never through a lent connection (ADR 0237).
+       */
+      publicHost?: string;
       /**
        * The server runs each `mcp.call` once per `callId` and answers a copy with the first answer: a call cut by
        * a reconnect may be sent again. Absent (older servers): sent again it would run twice.

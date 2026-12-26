@@ -1231,6 +1231,70 @@ describe("Setting everything up", () => {
     );
   });
 
+  test("a processor too old for the server is said before anything is set up, with another server as the way on", () =>
+    firstRun(
+      "first",
+      async (screen) => {
+        await screen.press("Run free on this Mac");
+        await until(() => screen.step() === "old-processor");
+        expect(screen.title()).toBe("This Mac's processor is too old");
+        expect(screen.lead()).toBe(
+          "The local server can't run on it. If this is a virtual machine, set its processor type to host and restart it.",
+        );
+        expect(screen.foot()).toEqual(["Use another server"]);
+        await screen.press("Use another server");
+        expect(screen.step()).toBe("welcome");
+        expect(screen.choices).toHaveLength(0);
+      },
+      { here: { oldProcessor: true } },
+    ));
+
+  test("a setup the runner refuses on this processor ends on the same words, never on Try again", () =>
+    firstRun(
+      "first",
+      async (screen) => {
+        await toSetup(screen);
+        await until(() => screen.step() === "old-processor");
+        expect(screen.title()).toBe("This Mac's processor is too old");
+        expect(screen.foot()).toEqual(["Use another server"]);
+      },
+      { here: { fail: "oldProcessor", pace: 10 } },
+    ));
+
+  test("another app's data in the folder is used only once the person says so", async () => {
+    let kept = 0;
+    await firstRun(
+      "first",
+      async (screen) => {
+        const { el, button, press, foot, choices, host } = screen;
+        await toSetup(screen);
+        await until(() => button("Use this data"));
+        const { dir } = await host.localServer();
+        const failed = el.querySelector('.dk-first__steps > li[data-state="failed"]') as HTMLElement;
+        expect(failed.querySelector(".dk-honest")?.textContent).toBe(
+          `${dir} has data from another app. Use it in agentes.chat, or start with a new database.`,
+        );
+        expect(foot()).toEqual(["Use this data", "Start with a new database"]);
+        expect(kept).toBe(0);
+        await press("Use this data");
+        await until(() => choices.length === 2 && !button("Use this data"));
+        expect(kept).toBe(1);
+        expect(choices[1]).toEqual(choices[0] as LocalChoice);
+        expect((await host.localServer()).dir).toBe(dir);
+      },
+      {
+        here: { fail: "otherApp", pace: 10 },
+        host: (host) => {
+          const keep = host.keepLocalFolder;
+          host.keepLocalFolder = () => {
+            kept++;
+            return keep();
+          };
+        },
+      },
+    );
+  });
+
   test("the click left on Tailscale's page: that page a button away, no time limit, and Continue only on this Mac ends on this Mac", () =>
     firstRun(
       "first",

@@ -139,8 +139,11 @@ const CHANGES = [
   tool("send_dm"),
   tool("ask_agent"),
 ];
+/** Speaks here for any other run: an email's asks it of a person in their own conversation with the agent. */
+const ASK = tool("ask_user");
 const NOBODY_HERE = [
-  tool("ask_user"),
+  tool("ask_location"),
+  tool("ask_choices"),
   tool("propose_agent"),
   tool("offer_connect_app"),
   tool("react"),
@@ -154,7 +157,7 @@ const REFUSED = [
   tool("complete_mission"),
   tool("tool_nobody_knows"),
 ];
-const EVERY = [...WEB, ...THREAD_READS, ANSWER, ...READS, ...CHANGES, ...NOBODY_HERE, ...REFUSED];
+const EVERY = [...WEB, ...THREAD_READS, ANSWER, ASK, ...READS, ...CHANGES, ...NOBODY_HERE, ...REFUSED];
 const source: ToolSource = { name: "apps", tools: async () => EVERY };
 
 async function world(level: ApprovalsLevel = "risky", options: Parameters<typeof setup>[0] = {}) {
@@ -205,6 +208,53 @@ async function mailRoom(threadId = crypto.randomUUID(), agentId = f.agent.id) {
   return room;
 }
 
+/** The row of an email of that room's conversation, as `email` marks its message. */
+async function mailRow(
+  roomId: string,
+  mark: { memberId?: string; fromMember?: string; fromAgent?: boolean; fromAccount?: string },
+) {
+  const at = new Date();
+  const { orgId, agentId } = { orgId: f.org.id, agentId: f.agent.id };
+  const ours = "dev@acme.agents.example.com";
+  await f.db
+    .insert(schema.agentAddresses)
+    .values({ orgId, agentId, address: ours, state: "ready" })
+    .onConflictDoNothing();
+  const [address] = await f.db.select().from(schema.agentAddresses).where(eq(schema.agentAddresses.address, ours));
+  if (!address) throw new Error("no address");
+  const { agentMailItems, agentMailThreads } = schema;
+  const internal = !!(mark.memberId ?? mark.fromMember ?? mark.fromAgent);
+  const outsider = !mark.memberId && !mark.fromAgent;
+  let [thread] = await f.db.select().from(agentMailThreads).where(eq(agentMailThreads.providerThreadId, roomId));
+  thread ??= (
+    await f.db
+      .insert(agentMailThreads)
+      .values({ orgId, agentId, addressId: address.id, providerThreadId: roomId, outsider, lastAt: at })
+      .returning()
+  )[0];
+  const [item] = await f.db
+    .insert(agentMailItems)
+    .values({
+      orgId,
+      agentId,
+      threadId: thread?.id,
+      addressId: address.id,
+      direction: "in",
+      state: "received",
+      verified: true,
+      internal,
+      memberId: mark.memberId ?? mark.fromMember ?? mark.fromAccount,
+      fromAddress: internal ? (mark.fromAgent ? ours : f.owner.email) : "rui@example.net",
+      toAddresses: [ours],
+      // Beside an outsider: he is on it.
+      ccAddresses: mark.fromMember ? ["rui@example.net"] : [],
+      at,
+    })
+    .returning();
+  if (!item) throw new Error("no email");
+  return item.id;
+}
+
 /** An email that reached the agent, and the run it started or joined. */
 async function email(
   room: { id: string },
@@ -213,6 +263,7 @@ async function email(
 ) {
   const appId = "00000000-0000-4000-8000-0000000000aa";
   const { sender, ...mark } = from;
+  const itemId = await mailRow(room.id, mark);
   return f.db.transaction(async (tx) => {
     const { message } = await insertMessageWithRuns(
       tx,
@@ -227,7 +278,7 @@ async function email(
           readOutside: true,
           mail: {
             threadId: room.id,
-            itemId: crypto.randomUUID(),
+            itemId,
             subject: "Opening hours",
             ...mark,
           },
@@ -301,7 +352,7 @@ const infra = async (name = "Infra", handle = "infra") =>
     f.db,
     f.owner.id,
     f.org.id,
-    { name, handle, role: "", instructions: "", credentialId: f.credential.id },
+    { name, handle, role: "", instructions: "", credentialId: f.credential.id, audienceMode: "everyone" },
     { model: "claude-sonnet-5-5" },
   );
 
@@ -314,7 +365,8 @@ describe("a stranger's email", () => {
       const authority = await runAuthorityById(f.db, f.org.id, ctx.runId);
       expect(strangerMail(authority)).toBe(true);
       expect(fromApp(authority)).toBe(true);
-      expect(await outcomes(ctx, [...WEB, ...THREAD_READS])).toEqual(all([...WEB, ...THREAD_READS], "ran"));
+      const free = [...WEB, ...THREAD_READS, ASK];
+      expect(await outcomes(ctx, free)).toEqual(all(free, "ran"));
       expect(await outcome(ctx, ANSWER)).toBe(level === "always" ? "asked" : "ran");
       ran.length = 0;
       expect(await outcomes(ctx, [...READS, ...CHANGES])).toEqual(all([...READS, ...CHANGES], "asked"));
@@ -521,6 +573,9 @@ describe("a stranger's email", () => {
     const told = await find(f.owner.id);
     const stranger = await find();
     expect(stranger).toContain("desk_thing_");
+    // So its answer may still leave by itself (`holdsInside`).
+    const steps = await f.db.select().from(schema.agentRunSteps).where(eq(schema.agentRunSteps.kind, "tool_result"));
+    expect(steps.map((s) => s.data.nothingInside ?? null).sort()).toEqual([null, true]);
     for (const name of ["@harbor", "ledger_query"]) {
       expect(told).toContain(name);
       expect(stranger).not.toContain(name);
@@ -648,7 +703,7 @@ describe("a member's email", () => {
       const authority = await runAuthorityById(f.db, f.org.id, ctx.runId);
       expect(authority).toMatchObject({ kind: "unattended", personId: null, memberId: f.owner.id });
       expect(mailFed(authority) && !strangerMail(authority) && !fromApp(authority)).toBe(true);
-      const free = [...READS, ...THREAD_READS, ...WEB.filter((t) => t.name !== "web_fetch")];
+      const free = [ASK, ...READS, ...THREAD_READS, ...WEB.filter((t) => t.name !== "web_fetch")];
       expect(await outcomes(ctx, free)).toEqual(all(free, "ran"));
       expect(await outcome(ctx, ANSWER)).toBe(level === "always" ? "asked" : "ran");
       const asks = [tool("web_fetch"), ...CHANGES];
@@ -1007,7 +1062,9 @@ describe("what the run reads", () => {
     for (const kept of [...KEPT, asMember, membersOwn]) expect(text).not.toContain(kept);
     // The outsiders of one thread are one conversation.
     expect(text).toContain("Which bus stops nearby?");
-    expect(text).toContain("The blue line.");
+    // What it wrote there is its own thinking: what was sent is in its email tools.
+    expect(text).not.toContain("The blue line.");
+    expect(text).toContain("It is not shown to you again when the next email comes.");
     // At "never" a stranger's calls still ask: the rules never tell it otherwise.
     expect(text).not.toContain("none of your tools waits for a person's approval");
     // Every block of the prompt is on the list: one more has to be put there on purpose.
@@ -1019,6 +1076,38 @@ describe("what the run reads", () => {
       "Your own email address is dev@acme.agent",
       ...headings.slice(4).map(() => expect.stringMatching(/^# (Now|Where you are)/)),
     ]);
+  });
+
+  test("a stranger's run is told how to ask, in whose language, and that it has no job it wasn't given", async () => {
+    await full();
+    await f.db.update(schema.users).set({ locale: "pl", name: "Wilma Ashdown" }).where(eq(schema.users.id, f.owner.id));
+    const asked = async () => {
+      await email(await mailRoom());
+      await drainOutbox(f.db, f.handlers);
+      return prompt();
+    };
+    const text = await asked();
+    expect(text).toContain("on a card of its own: call the read itself, never request_approval first");
+    // Words are asked for, a yes or no is an approval, and an outsider never reads that someone was told when no one was.
+    expect(text).toContain(
+      "If only a person here would know what they ask (opening hours, a price, where an order is), call ask_user",
+    );
+    expect(text).toContain("yes or no to something, call request_approval: their decision tells you no facts.");
+    expect(text).toContain("No one here hears of this email unless you ask with a tool.");
+    expect(text).toContain("What you still don't have after that, say you don't have, and never make it up.");
+    expect(text).toContain("nor that you told, asked or passed it on to anyone");
+    expect(text).toContain("the question of ask_user, the text of request_approval) is in Polish");
+    expect(text).toContain("the text of request_approval) is in Polish, whatever language the email is in");
+    expect(text).not.toContain("Wilma");
+    expect(text).not.toContain("You have no set role here");
+    await updateAgent(f.db, f.owner.id, f.org.id, f.agent.id, { role: "", instructions: "" });
+    expect(await asked()).toContain("You have no set role here: you are the workspace's AI agent.");
+    // Its own team knows it: nothing of this is in a member's.
+    await email(await mailRoom(), { memberId: f.owner.id, sender: "Ana <ana@example.com>" });
+    await drainOutbox(f.db, f.handlers);
+    expect(prompt()).not.toContain("You have no set role here");
+    expect(prompt()).not.toContain("No one here hears of this email");
+    expect(prompt()).toContain("nor that you told, asked or passed it on to anyone");
   });
 
   test("a member writing where someone outside takes part has a stranger's limits and a conversation of their own", async () => {
@@ -1321,8 +1410,8 @@ describe("what the run reads", () => {
       ];
     };
     for (const text of await heard(waiting.stranger)) {
-      for (const said of strangers) expect(text).toContain(said);
-      for (const said of [...members, ...hers]) expect(text).not.toContain(said);
+      expect(text).toContain(strangers[0] ?? "");
+      for (const said of [strangers[1], ...members, ...hers]) expect(text).not.toContain(said);
     }
     for (const text of await heard(waiting.member))
       for (const said of [...strangers, ...members, ...hers]) expect(text).toContain(said);
@@ -1330,7 +1419,8 @@ describe("what the run reads", () => {
     // What a tool a person approved reads there: search, summaries, pages of the conversation, files.
     const reads = await readsOfRun(f.db, await runRow(waiting.stranger.runId));
     if (!reads) throw new Error("the whole room");
-    expect(await reads.ofMessages(open.ids)).toBe(true);
+    expect(await reads.ofMessages(open.ids.slice(0, 1))).toBe(true);
+    expect(await reads.ofMessages(open.ids)).toBe(false);
     expect(await reads.ofRun(open.runId)).toBe(true);
     for (const { ids, runId } of [theirs, left]) {
       for (const id of ids) expect(await reads.ofMessages([id])).toBe(false);

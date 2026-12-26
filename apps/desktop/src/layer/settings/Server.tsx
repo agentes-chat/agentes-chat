@@ -49,9 +49,87 @@ import type { SettingsContext } from "./Settings";
 
 export function ServerHere({ ctx }: { ctx: SettingsContext }) {
   const local = useLocalServer();
+  if (local.run && local.phase === "foreign") return <OthersData local={local} />;
   if (local.run) return <Running local={local} ctx={ctx} />;
   if (local.installed === "app" && local.owner) return <StoppedHere local={local} />;
   return null;
+}
+
+/**
+ * Its folder isn't this app's to open: the choice the main window's cover gives (cover/main.ts), and nothing that works
+ * on that folder (its backups, Start). Linux draws no cover, so there the app opens here (cover.rs).
+ */
+function OthersData({ local }: { local: LocalServerStatus }) {
+  const { t } = useTranslation();
+  const host = useHost();
+  const failed = useFailed();
+  const [busy, run] = usePending<"keep" | "new">();
+  return (
+    <>
+      <PageHead
+        action={
+          <MoreMenu>
+            <CopyDetails as="item" />
+          </MoreMenu>
+        }
+      />
+      <div className="dk-group">
+        <ServerHead
+          screen="offline"
+          title={t("desktop.server.failing")}
+          line={t(local.keepable ? "desktop.here.otherApp" : "desktop.here.foreign", { folder: shortPath(local.dir) })}
+          actions={
+            <>
+              {local.keepable && (
+                <Button
+                  size="sm"
+                  loading={busy === "keep"}
+                  disabled={busy !== null}
+                  onClick={() => void run("keep", () => host.keepLocalFolder().catch(failed))}
+                >
+                  {t("desktop.here.keepData")}
+                </Button>
+              )}
+              <Button
+                size="sm"
+                variant="primary"
+                loading={busy === "new"}
+                disabled={busy !== null}
+                onClick={() =>
+                  void run("new", async () => {
+                    try {
+                      await host.newLocalFolder();
+                      await host.showLayer({ screen: "firstRun", mode: "owner" });
+                    } catch {
+                      failed();
+                    }
+                  })
+                }
+              >
+                {t("desktop.here.newDatabase")}
+              </Button>
+            </>
+          }
+        />
+      </div>
+    </>
+  );
+}
+
+/** The way on when this computer can't run the server: the first run, to pick another. */
+function OtherServer() {
+  const { t } = useTranslation();
+  const host = useHost();
+  const failed = useFailed();
+  return (
+    <Button
+      size="sm"
+      variant="primary"
+      onClick={() => void host.showLayer({ screen: "firstRun", mode: "servers" }).catch(failed)}
+    >
+      {t("desktop.cover.otherServer")}
+    </Button>
+  );
 }
 
 /**
@@ -61,6 +139,7 @@ export function ServerHere({ ctx }: { ctx: SettingsContext }) {
 type HeadKind = "ok" | "local" | "stuck" | "busy" | "stopped" | "failing";
 
 function headKind(local: LocalServerStatus, stuck: boolean): HeadKind {
+  if (local.oldProcessor) return "failing";
   switch (local.phase) {
     case "running":
       return !local.reach ? "local" : stuck ? "stuck" : "ok";
@@ -98,7 +177,7 @@ function headTitle(t: ReturnType<typeof useTranslation>["t"], kind: HeadKind, lo
     case "busy":
       return t(`desktop.server.${local.phase as "starting" | "updating" | "restarting"}`);
     case "failing":
-      return t("desktop.server.failing");
+      return t(local.oldProcessor ? "desktop.oldProcessor.title" : "desktop.server.failing");
     default:
       if (!local.held) return t("desktop.server.stopped");
       return local.heldUntil
@@ -205,7 +284,7 @@ function Running({ local, ctx }: { local: LocalServerStatus; ctx: SettingsContex
     ),
     busy: null,
     stopped: t("desktop.server.stoppedBody"),
-    failing: t("desktop.settings.server.failingLine"),
+    failing: t(local.oldProcessor ? "desktop.oldProcessor.server" : "desktop.settings.server.failingLine"),
   }[kind];
   const start = (
     <Button
@@ -228,7 +307,9 @@ function Running({ local, ctx }: { local: LocalServerStatus; ctx: SettingsContex
     stuck: trouble?.fix && <FixButton fix={trouble.fix} ctx={fixCtx} primary />,
     busy: null,
     stopped: start,
-    failing: (
+    failing: local.oldProcessor ? (
+      <OtherServer />
+    ) : (
       <>
         {/* Why it didn't start is in its logs. */}
         <Button size="sm" icon="drive" onClick={() => void host.revealFolder(logsFolder(local.dir)).catch(failed)}>
@@ -960,24 +1041,32 @@ function StoppedHere({ local }: { local: LocalServerStatus }) {
       <PageHead action={<MoreMenu>{erase.item}</MoreMenu>} />
       <ServerHead
         screen="offline"
-        title={t("desktop.server.stopped")}
-        line={t("desktop.server.notHere", { path: shortPath(local.dir) })}
+        title={t(local.oldProcessor ? "desktop.oldProcessor.title" : "desktop.server.stopped")}
+        line={
+          local.oldProcessor
+            ? t("desktop.oldProcessor.server")
+            : t("desktop.server.notHere", { path: shortPath(local.dir) })
+        }
         actions={
-          <Button
-            size="sm"
-            variant="primary"
-            icon="play"
-            loading={busy}
-            onClick={() => {
-              setBusy(true);
-              void host
-                .startLocalServer()
-                .catch(() => toast(t("desktop.common.error"), "alert"))
-                .finally(() => setBusy(false));
-            }}
-          >
-            {t("desktop.server.start")}
-          </Button>
+          local.oldProcessor ? (
+            <OtherServer />
+          ) : (
+            <Button
+              size="sm"
+              variant="primary"
+              icon="play"
+              loading={busy}
+              onClick={() => {
+                setBusy(true);
+                void host
+                  .startLocalServer()
+                  .catch(() => toast(t("desktop.common.error"), "alert"))
+                  .finally(() => setBusy(false));
+              }}
+            >
+              {t("desktop.server.start")}
+            </Button>
+          )
         }
       />
       {erase.dialog}

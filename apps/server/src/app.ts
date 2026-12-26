@@ -24,6 +24,7 @@ import { compressJson } from "./http/compress";
 import { errorPages, isPageRequest } from "./http/error-page";
 import { apiError, domainErrorResponse, routeOf, validationHook } from "./http/errors";
 import { isLoopbackHost } from "./http/native-hosts";
+import { pathOf } from "./http/path-ids";
 import { busyResponse } from "./load-shed";
 import { createLogger, type Logger, loggedPath } from "./logger";
 import { ownHosts } from "./operator/hosts";
@@ -116,7 +117,7 @@ import {
   registerNativeRoutes,
 } from "./routes/desktop";
 import { deviceAppRoutes, registerConnectLinkInfo, registerConnectScripts } from "./routes/devices";
-import { driveLinkRoutes, registerDriveShortLinks } from "./routes/drive-links";
+import { contentHostGate, driveLinkRoutes, registerDriveShortLinks } from "./routes/drive-links";
 import { registerFonts } from "./routes/fonts";
 import { registerGitProxy } from "./routes/git";
 import { githubAppRoutes, registerGitHubAppWebhook } from "./routes/github-app";
@@ -183,6 +184,8 @@ export interface AppOptions {
  * - `/api/push-relay/v1/*` other installations' phone pushes, server to server (only with PUSH_RELAY_SERVE, ADR 0152)
  * - `/mcp`                AI apps' MCP endpoint, bearer tokens only (ADR 0119); `/.well-known/oauth-*` its discovery
  * - `/oauth/connector-client` public: our client ID metadata document as a client of other MCP servers (ADR 0297)
+ * - `/s/*`, `/api/public-drive/*` public Drive links, `/report` their report form; with `DRIVE_PUBLIC_URL`, that origin
+ *                         answers these alone and the others redirect the links there (ADR 0302)
  * - `/api/ws`             WebSocket (real-time)
  * - `/api/live`           WebSocket: one live file, a spreadsheet, presentation or canvas (ADR 0196)
  * - `/api/openapi.json`   OpenAPI 3.1 document
@@ -411,7 +414,7 @@ export function createApp(options: AppOptions) {
     },
   });
 
-  const app = new OpenAPIHono();
+  const app = new OpenAPIHono({ getPath: pathOf });
   app.onError((error, c) => {
     // A typed-in address refused for being on a private network says so in the log too: a self-hoster who meant
     // to reach it sees which host and which settings allow it (ADR 0210).
@@ -455,6 +458,9 @@ export function createApp(options: AppOptions) {
     }
     return apiError(c, 500, "internal_error", "Something went wrong on our side");
   });
+  // Before anything else reads the request: on the content origin only public links answer, and everywhere else those
+  // links are sent there (ADR 0302).
+  if (options.services) app.use("*", contentHostGate({ log, ...options.services }));
   // Ties a request's failure in the log to its report, and to what the client saw (`X-Request-Id`).
   app.use("/api/*", requestId());
   // Each route's p95 and SQL statements over the minute, on the operator's `GET /vitals` (`route-times.ts`,
@@ -478,7 +484,12 @@ export function createApp(options: AppOptions) {
     await next();
     const h = c.res.headers;
     if (!h.has("x-frame-options")) h.set("x-frame-options", "DENY");
-    if (!h.has("content-security-policy")) h.set("content-security-policy", csp);
+    // What the API answers with is data: opened in a browser, nothing in it runs. Its few pages bring a policy.
+    if (!h.has("content-security-policy"))
+      h.set(
+        "content-security-policy",
+        c.req.path.startsWith("/api/") ? `script-src 'none'; form-action 'none'; ${csp}` : csp,
+      );
     if (!h.has("x-content-type-options")) h.set("x-content-type-options", "nosniff");
     // Never on a loopback address: a native server's own window opens it over http there (ADR 0265 §5).
     if (httpsPublicUrl && !h.has("strict-transport-security") && !isLoopbackHost(c.req.header("host"))) {

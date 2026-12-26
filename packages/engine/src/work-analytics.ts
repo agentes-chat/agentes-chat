@@ -29,6 +29,7 @@ const FAILURE_OF: Record<string, Failure> = {
   "run.credential_wrong_provider": "noAi",
   "run.agent_paused": "paused",
   "run.org_paused": "paused",
+  "run.org_agents_paused": "paused",
   "run.org_suspended": "paused",
   "run.org_deleting": "paused",
   "run.budget_exceeded": "paused",
@@ -317,7 +318,7 @@ async function workAnalytics(db: Database, query: { from: string; to: string }, 
       cacheWrite: Number(u.cacheWrite),
     };
     const cost = Number(u.cost);
-    // A plan's tokens cost nothing here: priced like the plan card's "≈ … pela API" (`apiNano`).
+    // A plan's tokens cost nothing here: priced at the API's list price (`apiNano`).
     const equivalent = u.payer === "plan" ? (apiNano(u.model, counts) ?? 0) : cost;
     const add = (t: Tokens) => {
       t.input += counts.input;

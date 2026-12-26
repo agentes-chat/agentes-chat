@@ -9,6 +9,7 @@ import {
   busyOnComputer,
   cronRule,
   healthWords,
+  isRunAtWork,
   isStoppable,
   pausedFix,
   routineChannelOf,
@@ -225,6 +226,13 @@ describe("a routine's state and its one-tap fix", () => {
     expect(atWorkWords({ recentRuns: [run({ status: "running" })] }).key).toBe("routines.runningNow");
   });
 
+  test("a run that waits for its agent's AI says so, and so does one whose wait ended", () => {
+    expect(runOutcome(run({ status: "queued", code: "waiting_ai_back" })).key).toBe("routines.outcome.waitingAiBack");
+    expect(runOutcome(run({ status: "missed", code: "ai_late" })).key).toBe("routines.code.ai_late");
+    expect(isRunAtWork("queued", "waiting_ai_back")).toBe(false);
+    expect(isRunAtWork("queued", "waiting_routine")).toBe(true);
+  });
+
   test("a run paused near its limit is stopped with Parar, and the list is read again at its reset", () => {
     expect(isStoppable({ state: "usage_paused" })).toBe(true);
     expect(isStoppable({ state: "running" })).toBe(true);
@@ -291,6 +299,11 @@ describe("a routine's state and its one-tap fix", () => {
     expect(
       routineStateWords(state({ state: "paused", active: false, pausedReason: "agent_not_in_channel" })),
     ).toMatchObject({ key: "routines.pausedReason.agent_not_in_channel", tone: "waiting" });
+    // Its agent ended it: nothing is wrong, so nothing asks for attention.
+    expect(routineStateWords(state({ state: "paused", active: false, pausedReason: "done" }))).toMatchObject({
+      key: "routines.pausedReason.done",
+      tone: "neutral",
+    });
     // Paused by a person, or for a reason the app doesn't know: a plain pause.
     expect(routineStateWords(state({ state: "paused", active: false }))).toMatchObject({
       key: "routines.state.paused",
@@ -506,4 +519,8 @@ test("a simple cron reads as the rule the server would keep, to say it in words;
   expect(cronRule("0 10 30 12 *", "UTC")).toMatchObject({ freq: "yearly", byMonth: [12], byMonthDay: [30] });
   expect(cronRule("*/15 * * * *", "UTC")).toBeNull();
   expect(cronRule("0 9 1 * 1", "UTC")).toBeNull();
+  // February 30 never comes; the 29th does, and so does a list's one real day.
+  expect(cronRule("0 9 30 2 *", "UTC")).toBeNull();
+  expect(cronRule("0 9 29 2 *", "UTC")).toMatchObject({ freq: "yearly", byMonth: [2], byMonthDay: [29] });
+  expect(cronRule("0 9 31 4,5 *", "UTC")).toMatchObject({ freq: "yearly", byMonth: [4, 5], byMonthDay: [31] });
 });

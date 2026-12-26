@@ -50,6 +50,7 @@ import {
 } from "@agenteschat/ui";
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { AppOnlyRepos } from "@/components/AppOnlyRepos";
 import { ConnectFlow, type FlowState } from "@/components/ConnectFlow";
 import { ConnectorIcon } from "@/components/ConnectorIcon";
 import { ErrorState, LoadingLine, useStepText } from "@/components/Loading";
@@ -59,6 +60,7 @@ import { useDirectory } from "@/hooks/useDirectory";
 import { useEdited } from "@/hooks/useEdited";
 import { useToast } from "@/lib/toast";
 import { skillTitle } from "./skills/common";
+import { useSkillSecretGuard } from "./skills/skill-secret-guard";
 
 /** How many skills an agent's picker shows without a search. */
 const INLINE = 6;
@@ -264,6 +266,9 @@ export function InstallSkillDialog({
   const tooBig = file !== null && file.size > SKILL_ZIP_BYTES;
   const [form, setForm] = useState({ name: "", description: "", body: "" });
   const unsaved = useEdited(open, form);
+  const secrets = useSkillSecretGuard((out) =>
+    setForm((f) => ({ ...f, description: out(f.description), body: out(f.body) })),
+  );
   const [error, setError] = useState<string | null>(null);
   /** A link the workspace's GitHub couldn't read either, and whether GitHub is connected. */
   const [hidden, setHidden] = useState<ReturnType<typeof hiddenRepoOf>>(null);
@@ -375,6 +380,7 @@ export function InstallSkillDialog({
     setFile(null);
     setSending(null);
     setForm({ name: "", description: "", body: "" });
+    secrets.reset();
     setError(null);
     setHidden(null);
     unlist();
@@ -489,12 +495,14 @@ export function InstallSkillDialog({
       );
     } else {
       if (!writeOk) return setError(t("skills.writeMissing"));
-      action.mutate(
-        {
-          type: "create",
-          input: { name: form.name.trim(), description: form.description.trim(), body: form.body, ...mine },
-        },
-        { onSuccess: done, onError },
+      secrets.guard(`${form.description}\n${form.body}`, () =>
+        action.mutate(
+          {
+            type: "create",
+            input: { name: form.name.trim(), description: form.description.trim(), body: form.body, ...mine },
+          },
+          { onSuccess: done, onError },
+        ),
       );
     }
   };
@@ -773,6 +781,7 @@ export function InstallSkillDialog({
         }}
         onClose={() => setFlow(null)}
       />
+      {secrets.dialog}
     </Dialog>
   );
 }
@@ -805,7 +814,12 @@ function ConnectedRepos({ onPick, onBack }: { onPick: (fullName: string) => void
           searchPlaceholder={t("repos.search")}
           listLabel={t("skills.connectedRepos")}
           isEmpty={accounts.length === 0}
-          emptyText={q.trim() ? t("common.noMatch", { q: q.trim() }) : t("repos.none")}
+          emptyText={
+            <span className="agp-repodialog__empty">
+              {q.trim() ? t("common.noMatch", { q: q.trim() }) : t("repos.none")}
+              <AppOnlyRepos />
+            </span>
+          }
         >
           {accounts.map((a) => (
             <section key={a.login} className="skill-repos" aria-label={a.login}>
@@ -822,6 +836,7 @@ function ConnectedRepos({ onPick, onBack }: { onPick: (fullName: string) => void
             </section>
           ))}
           {listing.data?.truncated && <p className="small muted">{t("repos.truncated")}</p>}
+          <AppOnlyRepos />
         </DialogSearchList>
       )}
       <DialogFooter>

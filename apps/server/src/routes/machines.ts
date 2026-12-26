@@ -705,6 +705,8 @@ export function machineAppRoutes(deps: AppDeps) {
       tags,
       security,
       summary: "Connected computers of the organization (every member)",
+      description:
+        "A connected computer's `hostname`, `arch`, `model`, `runnerVersion`, `lastSeenAt`, `codexSandbox` and browser versions come empty or null unless you paired it or may configure the workspace (`canManage`).",
       request: { params: OrgParams },
       responses: { 200: json(z.object({ machines: z.array(Machine) })), ...errors },
     }),
@@ -1426,7 +1428,7 @@ const HostSyncBody = z.object({
     .openapi({ description: "Organizations whose token the server refused: they get new ones." }),
 });
 
-/** The server's computer syncs every minute; this leaves room for restarts. */
+/** The server's computer syncs every minute, every 3 seconds before its first workspace; this leaves room for restarts. */
 const HOST_SYNC_LIMIT = { limit: 30, windowMs: 60_000 };
 /** Looks for a computer's programs, and installs of them, per person. */
 const CLI_LIMIT = { limit: 20, windowMs: 10 * 60_000 };

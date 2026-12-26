@@ -7,6 +7,7 @@ import {
 } from "@agenteschat/client";
 import { recapWhy } from "@agenteschat/client/lib/call-ai";
 import {
+  agentCallOf,
   parseCallIdentity,
   recapCanMakeTasks,
   recapPeople,
@@ -39,9 +40,11 @@ import { fileSaver } from "@/components/artifacts/fileSaver";
 import { useMaybeArtifactViewer } from "@/components/artifacts/viewer-context";
 import { useConnectAi } from "@/components/connect-ai-context";
 import { ErrorState, LoadingList } from "@/components/Loading";
+import { MeetingGoogleOffer } from "@/components/MeetingGoogle";
 import { useOrg } from "@/components/org-context";
 import { useDirectory } from "@/hooks/useDirectory";
 import { useToast } from "@/lib/toast";
+import { DontCall } from "./MissedCall";
 
 const minutesOf = (card: CallRecapCard) => Math.max(1, Math.round(card.durationMs / 60_000));
 /** Faces the recap's head shows before "+N". */
@@ -265,7 +268,7 @@ export function RecapCard({
   card,
   time,
 }: {
-  message: Pick<Message, "channelId">;
+  message: Pick<Message, "id" | "channelId" | "meta">;
   card: CallRecapCard;
   time?: string;
 }) {
@@ -280,6 +283,7 @@ export function RecapCard({
   const status = useAiStatus(org.id, card.ai?.code === "no_ai").data;
   const thinks = aiStateOf(status, card.ai?.agentId ?? "");
   const why = state === "failed" ? recapWhy(t, card, agent, me.user.id, org, thinks) : null;
+  const called = agentCallOf(message.meta, me.user.id);
   const facts = [
     ...(time ? [time] : []),
     ...(card.outside ? [t("callMeeting.outside")] : []),
@@ -307,6 +311,9 @@ export function RecapCard({
         <RecapBody card={card} />
       )}
       <RecapRecordings card={card} />
+      <MeetingGoogleOffer card={card} />
+      {/* What "Don't call me for this" is about. */}
+      {called?.reason && <p className="call-recap__state">{called.reason}</p>}
       <div className="ac-acts">
         {card.actionItems.length > 0 && (
           <Button
@@ -327,6 +334,7 @@ export function RecapCard({
         <Button size="sm" variant="ghost" disabled={state === "writing"} onClick={() => setOpen(true)}>
           {state === "failed" ? t("callRecap.readTranscript") : t("callRecap.open")}
         </Button>
+        <DontCall message={message} />
       </div>
       {open && (
         <RecapDialog
