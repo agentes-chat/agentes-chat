@@ -573,16 +573,19 @@ function Ended({
           {name}
         </Text>
       ) : null}
-      <View style={styles.why}>
-        <Text variant={name ? "callout" : "display2"} tone={name ? "muted" : undefined} style={styles.centred}>
-          {says}
-        </Text>
-        {more && !pending ? (
-          <Text variant="subhead" tone="muted" style={styles.centred}>
-            {more}
+      {/* A whole sentence, whose face and buttons stay in sight with the largest text. */}
+      <TextCap max={CONTENT_MAX_SCALE}>
+        <View style={styles.why}>
+          <Text variant={name ? "callout" : "display2"} tone={name ? "muted" : undefined} style={styles.centred}>
+            {says}
           </Text>
-        ) : null}
-      </View>
+          {more && !pending ? (
+            <Text variant="subhead" tone="muted" style={styles.centred}>
+              {more}
+            </Text>
+          ) : null}
+        </View>
+      </TextCap>
     </RingPage>
   );
 }

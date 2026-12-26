@@ -1324,6 +1324,7 @@ test("a call that ends keeps its page: who it was with where their face was, why
     expect(controls().slice(0, buttons.length)).toEqual([...buttons]);
     // 60 to the page's main part and 150 to the column whose first part is the face, 16 under its top.
     expect(wordsFrom("Ada")).toBe(60 + 150);
+    expect([end, given.get(on().getByText(why))?.maxFontSizeMultiplier]).toEqual([end, 2]);
     // In the largest text they are too tall for the room under it: they go up as much as shows them whole.
     const told = around("Ada", "onLayout");
     await lay(around("Ada", "contentContainerStyle"), 0, 520);
