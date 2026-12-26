@@ -177,7 +177,8 @@ call (`calls.agent_ring`), which `started_by_agent_id` names.
   person the work is for, or to a routine's maker, also one on a schedule that read a page, or from what a routine's
   report woke (it may tell of a page), is held as one nobody asked for: under the switches, the three a day and the one a
   night, though not said to be urgent. Unless what the person wrote, that message or the routine's instructions, asks for
-  a call by itself: the server's judge reads it alone, with nothing from outside beside it (`asksForCall`), so an agent
+  a call by itself: the server's judge reads it alone (`asksForCall`), only what they typed or said (`wordsOf`: no quoted line,
+  and no button, block or pick in words an agent wrote), so an agent
   that reads somebody's email all day still calls when they ask, at any hour. No judge, or an unsure one, leaves the
   limits. A firing that read nothing itself is held the same when it began with such words
   (`firingGivenOutside`): the record of a last firing that read some, or was given some, and what was said where it

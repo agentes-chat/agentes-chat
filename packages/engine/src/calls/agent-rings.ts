@@ -15,7 +15,7 @@ import { ConflictError, ForbiddenError, NotFoundError } from "../errors";
 import { publishChannelEvent, publishMessageCreated } from "../events";
 import { cutText, cutTextEnd, quotesWhole, splitAtRule } from "../format";
 import type { JudgeQuestion } from "../judge";
-import { ownBodySql, ownTypedSql } from "../message-origin";
+import { ownBodySql, ownTypedSql, wordsOf } from "../message-origin";
 import { noticeCategoryOn, noticeOn, readNoticePrefs } from "../notice-prefs";
 import { getMembership } from "../organizations";
 import { enqueue } from "../outbox";
@@ -124,7 +124,7 @@ const closedSql = sql`${calls.agentRing} ? 'closedAt'`;
  * The newest message where `userId` typed those words to this agent, here or in their direct conversation, or said them
  * to it in a call. Never what came forwarded, by email or through a connection that only sends, nor what was said in an
  * outside meeting. `names`: it has to name one of them. `work`: only the message this run's work began with, or one
- * written into the run.
+ * written into the run. `own`: the part of it they typed or said themselves, without what they quoted or pressed.
  */
 async function askedIn(
   db: Executor,
@@ -141,6 +141,7 @@ async function askedIn(
       typed: messages.authorUserId,
       body: ownBodySql(),
       said: sql<string>`${heard}->>'words'`,
+      message: { authorType: messages.authorType, origin: messages.origin, meta: messages.meta, body: messages.body },
     })
     .from(messages)
     .innerJoin(channels, eq(channels.id, messages.channelId))
@@ -169,7 +170,11 @@ async function askedIn(
     )
     .orderBy(desc(messages.createdAt), desc(messages.id))
     .limit(ASKED_LINES);
-  const said = rows.map((r) => ({ id: r.id, text: r.typed ? r.body : (r.said ?? "") }));
+  const said = rows.map((r) => ({
+    id: r.id,
+    text: r.typed ? r.body : (r.said ?? ""),
+    own: r.typed ? wordsOf(r.message).typed : (r.said ?? ""),
+  }));
   return said.find((m) => quotesWhole(m.text, words) && (!names || textNames(m.text, names))) ?? null;
 }
 
@@ -198,6 +203,7 @@ export const callAskedState = (text: string) => ({
  * outside may have told it which: nothing from outside is in here. No judge, or one that fails: not taken as asked.
  */
 async function asksForCall(deps: Pick<VoiceAiDeps, "judge">, run: Run, text: string): Promise<boolean> {
+  if (!text.trim()) return false;
   try {
     const answers = await deps.judge?.ask({
       orgId: run.orgId,
@@ -270,7 +276,7 @@ async function groundOf(
   });
   if (!said) return "not_asked";
   return {
-    askedBy: own && outside && !(await asksForCall(deps, run, said.text)) ? null : asker,
+    askedBy: own && outside && !(await asksForCall(deps, run, said.own)) ? null : asker,
     ...(own ? { words } : {}),
     matters: [...new Set([work, said.id])],
   };
