@@ -67,6 +67,8 @@ of that by name: two names under one domain are one site to them unless the doma
    the clipboard's permission names the app, since the frame has no `src`. Full screen and picture in picture are
    refused: the first hides the notice, the second is a window of the app's own drawing over everything else.
    `Cross-Origin-Opener-Policy: same-origin` on the page and the door leaves an app no hold on a window that goes there.
+   When the app ended, or the person is no longer let in, the frame is taken out of the page before the words come. Only
+   covered, the app would run on under them, and a dialog of its own would stand over them.
 8. **Only a person in front of the app wakes its computer.** Our page asks `seen` every 2 seconds while the app opens
    and every 60 after, only while its tab is visible and has the focus. It looks at the focus each second: coming back
    from another window gives no event when the person was working inside the frame. Before the frame goes inert the

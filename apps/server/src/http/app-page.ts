@@ -75,6 +75,12 @@ function show(next) {
   } else if (covered && [document.body, say].includes(document.activeElement)) frame.focus();
 }
 
+// Under our words the app would go on: its page asks other sites, and may open a dialog over them.
+function takeOut() {
+  if (document.activeElement === frame) say.focus();
+  frame.remove();
+}
+
 async function toDoor() {
   asking = true;
   const hash = new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(secret)));
@@ -107,7 +113,10 @@ async function ask() {
     toDoor();
   } else if (now.state === "out") {
     missed = 0;
-    if (entered) return show("closed");
+    if (entered) {
+      takeOut();
+      return show("closed");
+    }
     // The frame wasn't let in: a ticket that came too late, or a browser that keeps no cookie. Once more tells which.
     if (sessionStorage.getItem("again")) return show("old");
     sessionStorage.setItem("again", "1");
@@ -117,6 +126,7 @@ async function ask() {
     entered = true;
     sessionStorage.removeItem("again");
     if (now.title) document.title = C.titled.replace("{{title}}", () => now.title);
+    if (now.state === "ended") takeOut();
     show(now.state);
     wait = now.state === "opening" ? 2000 : 60000;
   }

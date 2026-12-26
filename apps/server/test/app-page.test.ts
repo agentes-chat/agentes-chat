@@ -38,6 +38,10 @@ async function run(hash: string, kept: Record<string, string> = {}) {
       w.moved.push(id);
       document.activeElement = this;
     },
+    gone: false,
+    remove() {
+      this.gone = true;
+    },
   });
   const [over, say, act, app] = ["over", "say", "act", "app"].map(element) as ReturnType<typeof element>[];
   if (over) over.hidden = false;
@@ -273,8 +277,12 @@ test("not let in: once more through the door, then the browser is too old; after
   open.w.answers = [{ state: "ready" }, { state: "out" }];
   await open.loaded();
   expect(open.session.again).toBeUndefined();
+  expect(open.app?.gone).toBe(false);
+  open.document.activeElement = open.app;
   await open.seconds(60);
   expect(open.shows()).toEqual(["This app is closed.", "Open again"]);
+  // The app goes with its frame, after the focus left it: covered, it would run on.
+  expect([open.app?.gone, open.document.activeElement]).toEqual([true, expect.objectContaining({ id: "say" })]);
   open.act?.onclick();
   await Bun.sleep(5);
   expect(open.w.went).toHaveLength(1);
