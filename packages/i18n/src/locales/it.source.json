@@ -4650,6 +4650,12 @@
   "contextMenu.reply": {
     "value": "Reply"
   },
+  "contextMenu.edit": {
+    "value": "Edit message"
+  },
+  "contextMenu.delete": {
+    "value": "Delete message"
+  },
   "contextMenu.copy": {
     "value": "Copy"
   },
@@ -7334,6 +7340,21 @@
   },
   "channel.replyingTo": {
     "value": "Replying to {{name}}"
+  },
+  "channel.editing": {
+    "value": "Editing message"
+  },
+  "channel.edited": {
+    "value": "Edited"
+  },
+  "channel.editHistory": {
+    "value": "Edit history"
+  },
+  "channel.original": {
+    "value": "Original"
+  },
+  "channel.deleted": {
+    "value": "Message deleted"
   },
   "channel.quoteFull": {
     "value": "This message already has {{max}} quotes. Send it and continue in the next one."
@@ -10428,6 +10449,15 @@
       "other": "{{name}} needs your approval on {{count}} emails"
     }
   },
+  "agentEmail.asksAnswer": {
+    "value": "{{name}} has a question about the email “{{subject}}”"
+  },
+  "agentEmail.asksAny": {
+    "value": {
+      "one": "{{name}} needs you on {{count}} email",
+      "other": "{{name}} needs you on {{count}} emails"
+    }
+  },
   "agentEmail.sentTo": {
     "value": "To: {{name}}"
   },
@@ -10506,8 +10536,11 @@
   "agentEmail.waits": {
     "value": "{{name}} needs your approval to go on"
   },
+  "agentEmail.waitsAnswer": {
+    "value": "{{name}} has a question for you"
+  },
   "agentEmail.waitsOther": {
-    "value": "{{name}} is waiting for an approval to go on."
+    "value": "{{name}} is waiting for someone else here."
   },
   "agentEmail.pausedNotice.bounce": {
     "value": "Agents can't send email for now: too many of their emails came back"
@@ -18614,12 +18647,6 @@
   "agentPage.overview.seeAll": {
     "value": "See all"
   },
-  "agentPage.overview.changeAccess": {
-    "value": "Change access"
-  },
-  "agentPage.overview.seeAccess": {
-    "value": "See access"
-  },
   "agentPage.overview.who": {
     "value": "Who answers for him",
     "female": "Who answers for her"
@@ -18676,9 +18703,6 @@
       "one": "{{count}} of {{total}} on",
       "other": "{{count}} of {{total}} on"
     }
-  },
-  "agentPage.overview.builtinChange": {
-    "value": "Change"
   },
   "agentPage.overview.builtinSaved": {
     "value": "{{name}}'s built-in tools saved."
@@ -38116,12 +38140,6 @@
   },
   "repos.noneChosen": {
     "value": "No repositories chosen."
-  },
-  "repos.count": {
-    "value": {
-      "one": "{{count}} repository",
-      "other": "{{count}} repositories"
-    }
   },
   "repos.wholeAccount": {
     "value": "All of {{owner}}"
