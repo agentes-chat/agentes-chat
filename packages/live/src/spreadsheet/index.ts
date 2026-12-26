@@ -1,6 +1,6 @@
 /**
  * Spreadsheets (ADR 0196 §2, ADR 0198): the document's shape and how to read it, A1 addresses, values and errors,
- * locales, number formats, typed input, edits (cells, formats, rows and columns, sorting, the fill handle, copy and
+ * locales, number formats, a cell's colors as drawn, typed input, edits (cells, formats, rows and columns, sorting, the fill handle, copy and
  * paste), workbooks as plain data, previews, the rules of shape, restoring a version, and the formula engine.
  */
 export * from "./a1";
@@ -14,6 +14,7 @@ export * from "./format";
 export * from "./formula";
 export * from "./input";
 export * from "./locale";
+export * from "./look";
 export * from "./ops";
 export * from "./preview";
 export * from "./replace";
