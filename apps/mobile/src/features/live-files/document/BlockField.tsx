@@ -146,7 +146,11 @@ export function BlockField({
         style={[
           words.style,
           styles.field,
-          android ? [styles.over, { bottom: -words.line }] : words.rise ? { top: -words.rise } : null,
+          android
+            ? [styles.over, { top: plain ? 0 : words.drop, bottom: -words.line }]
+            : words.rise
+              ? { top: -words.rise }
+              : null,
         ]}
       >
         <Runs runs={shown} size={words.size} strong={words.strong} ground={words.ground} written />
@@ -173,6 +177,6 @@ export function BlockField({
 
 const styles = StyleSheet.create({
   field: { padding: 0, margin: 0, textAlignVertical: "top" },
-  over: { position: "absolute", top: 0, left: 0, right: 0 },
+  over: { position: "absolute", left: 0, right: 0 },
   unseen: { opacity: 0 },
 });

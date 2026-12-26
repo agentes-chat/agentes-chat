@@ -12,7 +12,7 @@ import { ownLinkHref } from "../../links/app-links";
 import { openLink } from "../../links/open-link";
 import { MONO } from "../../shared/parts";
 import { itemOf } from "./logic";
-import { fieldRise, wordInk, wordsLook } from "./page";
+import { emptyDrop, fieldRise, wordInk, wordsLook } from "./page";
 
 /**
  * A document's words on the phone (ADR 0200, ADR 0339): their size and colour, their marks, and the box around them (a
@@ -42,6 +42,8 @@ export interface WordsStyle {
   line: number;
   /** How far up a field goes for its words to stand where these do (`fieldRise`). */
   rise: number;
+  /** How far down an empty one goes for its first letter to (`emptyDrop`). */
+  drop: number;
   /** A bold run's weight among them. */
   strong: Weight;
   /** What they stand on. */
@@ -70,6 +72,7 @@ export function wordsStyle(block: DocBlock, c: AppColors, { app, system }: TextS
     drawn: size.fontSize * system,
     line: size.lineHeight * system,
     rise: fieldRise(size, os, code) * system,
+    drop: emptyDrop(size, os, code) * system,
     strong: heading ? weights.bold : REGULAR_STRONG,
     ground: code || block.type === "blockquote" ? c.raised : c.bg,
   };

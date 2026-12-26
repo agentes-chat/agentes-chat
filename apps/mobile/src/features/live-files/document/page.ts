@@ -33,15 +33,31 @@ export function wordsLook(block: DocBlock): WordsLook {
   return style === "h1" || style === "h2" || style === "h3" ? HEADINGS[style] : WORDS;
 }
 
-/** How tall a font draws its letters, from its highest to its lowest, in parts of its size: the iPhone's own two. */
-const LETTERS = { words: 1.193359375, code: 1.1640625 } as const;
+/** How tall a font draws its letters, from its highest to its lowest, in parts of its size: each system's own two. */
+const LETTERS = {
+  ios: { words: 1.193359375, code: 1.1640625 },
+  android: { words: 1.171875, code: 1.1640625 },
+} as const;
+
+type LineLook = Omit<WordsLook, "fontWeight">;
+
+/** The room a line has over its letters, and under them. */
+const overLetters = ({ fontSize, lineHeight }: LineLook, os: OS, code: boolean): number =>
+  Math.max(0, (lineHeight - fontSize * LETTERS[os][code ? "code" : "words"]) / 2);
 
 /**
  * How far up a field goes for its words to stand where the same words did as a text. In a line taller than its letters
  * iOS centres a text's and leaves a field's at the line's foot. Android draws both the same.
  */
-export const fieldRise = ({ fontSize, lineHeight }: Omit<WordsLook, "fontWeight">, os: OS, code = false): number =>
-  os === "ios" ? Math.max(0, (lineHeight - fontSize * LETTERS[code ? "code" : "words"]) / 2) : 0;
+export const fieldRise = (look: LineLook, os: OS, code = false): number =>
+  os === "ios" ? overLetters(look, os, code) : 0;
+
+/**
+ * How far down an empty field goes, for the first letter typed in it to stand where it stays. Android gives a line its
+ * height along with its words: until then it is as tall as the letters alone, at the field's top.
+ */
+export const emptyDrop = (look: LineLook, os: OS, code = false): number =>
+  os === "android" ? overLetters(look, os, code) : 0;
 
 /** Under this contrast a colour is lost in what is behind it, whoever chose it. */
 const LOST = 2;

@@ -7,6 +7,7 @@ import {
   caretAt,
   caretIn,
   type DrawnLine,
+  emptyDrop,
   fieldRise,
   roomOver,
   tagPlace,
@@ -134,6 +135,13 @@ test("a field's words go up to where the text's stood only on the iPhone, by wha
   expect(fieldRise(loose, "ios")).toBeGreaterThan(fieldRise({ fontSize: 17, lineHeight: 22 }, "ios"));
   expect(fieldRise({ fontSize: 17, lineHeight: 18 }, "ios")).toBe(0);
   expect(fieldRise(loose, "android")).toBe(0);
+});
+
+test("an empty field goes down only on Android, by half of what its line has over its letters", () => {
+  // As filmed: at twice the pixels, a 26 point line's first letter stood 6 pixels over where it went next.
+  expect(Math.round(emptyDrop({ fontSize: 17, lineHeight: 26 }, "android") * 2)).toBe(6);
+  expect(emptyDrop({ fontSize: 17, lineHeight: 18 }, "android")).toBe(0);
+  expect(emptyDrop({ fontSize: 17, lineHeight: 26 }, "ios")).toBe(0);
 });
 
 /** A document of these blocks. */
