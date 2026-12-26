@@ -19,7 +19,6 @@ import {
   callLogo,
   formatDuration,
   formatLineTime,
-  hasReply,
   leftOutLine,
   oneCall,
   quietLine,
@@ -1032,7 +1031,6 @@ export function SavedTools({
   agentName,
   color,
   skipScreens = [],
-  kept,
   keep,
   quiet = false,
 }: {
@@ -1044,8 +1042,6 @@ export function SavedTools({
   color: AgentColorName;
   /** Screens whose calls have their own card on the message (`TrailCard`): left out here. */
   skipScreens?: ScreenKind[];
-  /** Watched live: its lines as they came, until the recorded steps load (or for who can't read those). */
-  kept?: ToolItem[] | undefined;
   /** The key its block's open state is kept by (`ToolBlock`'s `keep`): left open, it loads its steps coming back. */
   keep?: string | undefined;
   /**
@@ -1068,7 +1064,7 @@ export function SavedTools({
   const shows = useShowsWork(org);
   const compact = workMeta(meta);
   const onCard = (name: unknown) => skipScreens.some((screen) => isScreenTool(String(name ?? ""), screen));
-  const mine = runData && (!kept || hasReply(runData, messageId)) ? replySteps(runData.steps, messageId) : null;
+  const mine = runData ? replySteps(runData.steps, messageId) : null;
   const work =
     runData && mine
       ? workFromSteps(
@@ -1077,7 +1073,7 @@ export function SavedTools({
           { quietChecks: mine.cli },
         )
       : null;
-  const items = work ? toolItemsSaved(work) : (kept ?? []);
+  const items = work ? toolItemsSaved(work) : [];
   const switched = runData?.run?.accountSwitch;
   // It went on with another account, or left out some of its agent's own MCP servers: said here, never in the chat.
   const blockItems: BlockItem[] = [
@@ -1089,7 +1085,7 @@ export function SavedTools({
   // its own cards show (where it browsed).
   const shown = compact ? workSteps(compact, onCard) : 0;
   if (!compact || shown === 0 || !shows) return null;
-  const calls = work || kept ? toolCalls(items) : shown;
+  const calls = work ? toolCalls(items) : shown;
   const lone = savedOneLine(meta, onCard);
   // Its one call (beside the screens' on their cards) only fed the answer (`quietLine`): the reply says it. Time
   // unknown (saved before the server wrote it): kept, it may have failed.
@@ -1098,7 +1094,7 @@ export function SavedTools({
   const apps = work ? toolApps(items) : workApps(compact.calls.filter((c) => !onCard(c.name)));
   const note = (key: string, node: ReactNode): BlockItem => ({ kind: "note", key, node });
   // The steps loading, or not come: said in the block, or in a lone call's open line.
-  const pending = kept ? null : runError ? (
+  const pending = runError ? (
     <Text variant="footnote" tone="muted">
       {t("chat.work.failed")}
     </Text>
@@ -1114,9 +1110,7 @@ export function SavedTools({
   if (lone && (!work || oneCall(items) || !items.some((i) => i.kind === "call"))) {
     const line = blockLine(t, language, lone, logo(lone));
     const loneItems: BlockItem[] =
-      (work || kept) && oneCall(items)
-        ? blockItems
-        : [{ kind: "line", line: { ...line, detail: pending ?? undefined } }];
+      work && oneCall(items) ? blockItems : [{ kind: "line", line: { ...line, detail: pending ?? undefined } }];
     if (quiet)
       return (
         <>

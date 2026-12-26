@@ -6,7 +6,6 @@ setupDom();
 import type { Message } from "@agenteschat/client";
 import { applyChannelEvent, emptyStreams, runsInChannel, type StreamsState } from "@agenteschat/client";
 import { act, cleanup, fireEvent, within } from "@testing-library/react";
-import { STALE_MS } from "@/app/query-client";
 import { ADA_ID, createFakeApi, ENG_ID, ORG_ID, seedState } from "./fake-api";
 import { renderApp, screen, settle } from "./render";
 
@@ -80,7 +79,7 @@ describe("live row and Parar", () => {
     await settle(2);
     const ev = (event: Record<string, unknown>) =>
       act(async () => socket.push({ type: "event", channelId: ENG_ID, event: { channelId: ENG_ID, ...event } }));
-    return { state, api, ev, services: r.services };
+    return { state, api, ev };
   };
   const ids = { threadId: null, runId: "r-live", agentId: ADA_ID };
 
@@ -134,96 +133,6 @@ describe("live row and Parar", () => {
     const lines = [...reply.querySelectorAll<HTMLElement>("button.ac-tools__row")];
     expect(lines).toHaveLength(2);
     expect(lines.at(-1)?.textContent).toContain("Rodou 1 linha de python · saída 2 B");
-  });
-
-  test("a reply watched live opens on what its tools were given and answered, read from its run", async () => {
-    const { state, ev } = await open();
-    for (const org of state.me?.organizations ?? []) org.showActivity = true;
-    const createdAt = new Date().toISOString();
-    const step = (n: number, path: string) => [
-      { seq: n, kind: "tool_call", data: { toolUseId: path, name: "read_file", input: { path } }, createdAt },
-      { seq: n + 1, kind: "tool_result", data: { toolUseId: path, content: `inside ${path}` }, createdAt },
-    ];
-    state.runs.push({ ...(state.runs[0] as (typeof state.runs)[number]), id: "r-live" });
-    state.runSteps = { "r-live": [...step(1, "a.ts"), ...step(3, "b.ts")] };
-    await ev({ type: "agent.run", ...ids, status: "running" });
-    for (const path of ["a.ts", "b.ts"]) {
-      await ev({ type: "agent.tool", ...ids, tool: "read_file", toolUseId: path, detail: path });
-      await ev({ type: "agent.tool", ...ids, tool: null, toolUseId: path });
-    }
-    await ev({
-      type: "message.created",
-      messageId: "m-read",
-      message: {
-        id: "m-read",
-        channelId: ENG_ID,
-        threadId: null,
-        author: { type: "agent", id: ADA_ID },
-        body: "Li os dois.",
-        mentionedAgentIds: [],
-        agentRunId: "r-live",
-        meta: { work: { steps: 2, durationMs: 900, calls: [{ name: "read_file", n: 2 }] } },
-        createdAt: new Date(Date.now() + 10_000).toISOString(),
-      },
-    });
-    await ev({ type: "agent.run", ...ids, status: "done" });
-    await settle(4);
-    const reply = document.querySelector('[data-message-id="m-read"]') as HTMLElement;
-    await act(async () => fireEvent.click(reply.querySelector(".ac-tools__via") as HTMLElement));
-    await settle(4);
-    const lines = [...reply.querySelectorAll<HTMLElement>("button.ac-tools__row")];
-    expect(lines).toHaveLength(2);
-    await act(async () => fireEvent.click(lines[1] as HTMLElement));
-    expect(reply.querySelector(".ac-tools__io")?.textContent).toContain("inside b.ts");
-  });
-
-  test("a run that answers twice: the last reply opens on its own steps, with the first's just read", async () => {
-    const { state, ev, services } = await open();
-    services.queryClient.setDefaultOptions({ queries: { retry: false, staleTime: STALE_MS } });
-    for (const org of state.me?.organizations ?? []) org.showActivity = true;
-    const createdAt = new Date().toISOString();
-    state.runs.push({
-      ...(state.runs[0] as (typeof state.runs)[number]),
-      id: "r-live",
-      status: "running",
-      finishedAt: null,
-    });
-    state.runSteps = { "r-live": [] };
-    await ev({ type: "agent.run", ...ids, status: "running" });
-    const answer = async (id: string, path: string, at: number, goesOn?: true) => {
-      await ev({ type: "agent.tool", ...ids, tool: "read_file", toolUseId: path, detail: path });
-      await ev({ type: "agent.tool", ...ids, tool: null, toolUseId: path });
-      state.runSteps?.["r-live"]?.push(
-        { seq: at, kind: "tool_call", data: { toolUseId: path, name: "read_file", input: { path } }, createdAt },
-        { seq: at + 1, kind: "tool_result", data: { toolUseId: path, content: `inside ${path}` }, createdAt },
-        { seq: at + 2, kind: "message", data: { messageId: id }, createdAt },
-      );
-      await ev({
-        type: "message.created",
-        messageId: id,
-        ...(goesOn ? { goesOn } : {}),
-        message: {
-          id,
-          channelId: ENG_ID,
-          threadId: null,
-          author: { type: "agent", id: ADA_ID },
-          body: `Li ${path}.`,
-          mentionedAgentIds: [],
-          agentRunId: "r-live",
-          meta: { work: { steps: 1, durationMs: 900, calls: [{ name: "read_file", n: 1 }] } },
-          createdAt: new Date(Date.now() + 10_000 + at).toISOString(),
-        },
-      });
-      await settle(4);
-      const reply = document.querySelector(`[data-message-id="${id}"]`) as HTMLElement;
-      await act(async () => fireEvent.click(reply.querySelector(".ac-tools__via") as HTMLElement));
-      await settle(4);
-      return reply;
-    };
-    expect((await answer("m-first", "a.ts", 1, true)).textContent).toContain("inside a.ts");
-    const last = await answer("m-last", "b.ts", 4);
-    expect(last.textContent).toContain("inside b.ts");
-    expect(last.textContent).not.toContain("inside a.ts");
   });
 
   test("an answer its run goes on from (`goesOn`): it shows, the bar stays under it with the next call, the last reply ends it", async () => {

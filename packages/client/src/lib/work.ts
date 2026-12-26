@@ -476,10 +476,6 @@ export function replySteps(
   return { steps: steps.slice(Math.max(before, 0), next < 0 ? steps.length : at + 1), whole: false, cli };
 }
 
-/** Whether a read of a run has this reply's work: one made at an earlier reply, while the run went on, doesn't. */
-export const hasReply = (read: { run?: Pick<Run, "finishedAt">; steps: RunStep[] }, messageId: string | undefined) =>
-  Boolean(read.run?.finishedAt) || read.steps.some((s) => s.kind === "message" && s.data.messageId === messageId);
-
 /**
  * In a code session (ADR 0215) the computer's permission check before a command is no line of its own once it let the
  * command through at once: the command is the brain's own line, or its subagent's or workflow's work. One that

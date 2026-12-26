@@ -1410,6 +1410,37 @@ describe("agent page: activity", () => {
     expect(runs.textContent).not.toContain("- Verificado");
   });
 
+  test("a run opens on its recorded steps, each on what its tool was given and answered; a private one doesn't", async () => {
+    const state = seedState();
+    state.runs = [
+      extra({ id: "run-s", what: "corrige o login", finishedAt: NOW }),
+      extra({ id: "run-p", what: "", private: true, finishedAt: NOW }),
+    ];
+    const step = (seq: number, kind: string, data: Record<string, unknown>) => ({ seq, kind, data, createdAt: NOW });
+    state.runSteps = {
+      "run-s": [
+        step(1, "tool_call", { toolUseId: "a", name: "write_file", input: { path: "login.ts", content: "ok = 1;" } }),
+        step(2, "tool_result", { toolUseId: "a", name: "write_file", isError: false, content: "Wrote login.ts." }),
+        step(3, "tool_call", { toolUseId: "b", name: "read_file", input: { path: "gone.ts" } }),
+        step(4, "tool_result", { toolUseId: "b", name: "read_file", isError: true, content: "gone.ts not found" }),
+      ],
+    };
+    await go("?tab=activity", state);
+    const runs = screen().getByRole("region", { name: "Execuções" });
+    // Two runs, one of them private: one fold.
+    const fold = within(runs).getByText("Ver passos").closest("details") as HTMLDetailsElement;
+    expect(fold.textContent).not.toContain("login.ts");
+    await act(async () => {
+      fold.open = true;
+      fireEvent(fold, new Event("toggle"));
+    });
+    await settle(4);
+    for (const line of within(fold).getAllByRole("button", { expanded: false })) await click(line);
+    expect(fold.textContent).toContain("+ ok = 1;");
+    expect(fold.textContent).toContain("Wrote login.ts.");
+    expect(fold.textContent).toContain("gone.ts not found");
+  });
+
   test("by day, with tokens; filters for failures and waiting; search", async () => {
     const state = seedState();
     state.runs.push(

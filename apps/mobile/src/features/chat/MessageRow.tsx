@@ -1346,16 +1346,17 @@ function RowBody({
   // back open (`keptOpen`).
   const workAt = workPlaceOf(look.style, nameLine);
   const workAgent = agent?.name ?? name;
-  const keptLines = kept ? (opened?.lines ?? kept.items) : undefined;
-  const savedVia =
-    steps && m.agentRunId && !meta?.workUpdate ? savedWorkVia(t, language, workAgent, meta, onCards, shows) : null;
-  const workVia = savedVia ?? (keptLines ? keptWorkVia(t, language, workAgent, keptLines, shows) : null);
+  const workVia = kept
+    ? keptWorkVia(t, language, workAgent, opened?.lines ?? kept.items, shows)
+    : steps && m.agentRunId && !meta?.workUpdate
+      ? savedWorkVia(t, language, workAgent, meta, onCards, shows)
+      : null;
   const workLine = workVia ? (
     <WorkViaLine via={workVia} open={workOpen} onToggle={toggleWork} color={color} text={timeSize} />
   ) : null;
   const workFold =
-    !workVia || !workOpen ? null : keptLines && !savedVia ? (
-      <TurnTools items={keptLines} agentName={workAgent} color={color} done settled quiet />
+    !workVia || !workOpen ? null : kept ? (
+      <TurnTools items={opened?.lines ?? kept.items} agentName={workAgent} color={color} done settled quiet />
     ) : m.agentRunId ? (
       <SavedTools
         runId={m.agentRunId}
@@ -1364,7 +1365,6 @@ function RowBody({
         agentName={workAgent}
         color={color}
         skipScreens={onCards}
-        kept={keptLines}
         quiet
       />
     ) : null;
