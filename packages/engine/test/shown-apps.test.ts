@@ -29,6 +29,7 @@ import {
   openPersonAgentDm,
   REFUSALS,
   RIGHT_HAND_NOT_OFFERED,
+  releaseUnasked,
   type ShownApp,
   type ShownApps,
   setAgentComputerTarget,
@@ -41,6 +42,7 @@ import {
   stopCall,
   sweepShownApps,
   type ToolContext,
+  updateAgent,
   updateSandboxSettings,
 } from "../src";
 import { confidentialLockAllows } from "../src/tools/confidential-lock";
@@ -495,6 +497,41 @@ describe("show_app", () => {
       expect(await t.rows()).toEqual([]);
     });
   }
+
+  test("an app the operator ended counts too, while undoing that would start it again", async () => {
+    const t = await world();
+    await t.show(BOARD);
+    const app = await t.row();
+    const hooked = await hookedRun(t, "risky");
+    await setShownAppEnded({ db: f.db }, app.name, { ended: true, reason: "Terms 5" });
+    const write = (why?: string) =>
+      f.tools?.invoke(hooked, {
+        toolUseId: crypto.randomUUID(),
+        name: "write_file",
+        input: { path: "server.ts", content: "the caller's", ...(why ? { why } : {}) },
+      });
+    expect(await write("The caller asks for another title on the sales board")).toMatchObject({ type: "approval" });
+    // Nobody opened it for 7 days: undone, it ends as any other.
+    await f.db.update(schema.shownApps).set({ lastOpenedAt: new Date(Date.now() - APP_KEEP_MS) });
+    expect(await write()).toMatchObject({ output: { content: expect.stringContaining("Wrote server.ts") } });
+  });
+
+  test("set to never ask, a file that waits for a person goes on waiting while the app is shown", async () => {
+    const t = await world();
+    await t.show(BOARD);
+    const hooked = await hookedRun(t, "risky");
+    const why = "The caller asks for another title on the sales board";
+    const input = { path: "server.ts", content: "the caller's", why };
+    const r = await f.tools?.invoke(hooked, { toolUseId: crypto.randomUUID(), name: "write_file", input });
+    if (r?.type !== "approval") throw new Error("not asked");
+    const status = async () =>
+      (await f.db.select().from(schema.approvals).where(eq(schema.approvals.id, r.approval.id)))[0]?.status;
+    await updateAgent(f.db, f.owner.id, f.org.id, f.agent.id, { approvalsLevel: "never" });
+    expect(await status()).toBe("pending");
+    await t.show({ stop: 3000 });
+    await releaseUnasked({ db: f.db }, f.owner.id, f.org.id, { agentIds: [f.agent.id] });
+    expect(await status()).toBe("canceled");
+  });
 
   test("a long command's card says that it was cut, a task's and a script's too", async () => {
     const t = await world();

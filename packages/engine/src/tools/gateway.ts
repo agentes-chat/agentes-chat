@@ -100,7 +100,7 @@ import { addRunStep } from "../runs";
 import { getSandboxSettings } from "../sandbox";
 import { describeWhen } from "../schedule";
 import { REQUEST_SECRET_TOOL } from "../secrets";
-import { appsOfAgent, showsApps } from "../shown-apps";
+import { mayStartAgain } from "../shown-apps";
 import { surfaceRefusal } from "../surfaces/turn";
 import {
   callTargets,
@@ -1109,11 +1109,7 @@ export function createToolGateway(deps: {
     // What outside text has written on the computer would run at the app's next start, which asks nobody
     // (`outsideWrite`). Here, whatever source a tool comes from. One that writes a file only where a call names it is
     // listed as it is, and judged by the call.
-    if (
-      showsApps(ctx.orgId) &&
-      outsideFed((await authority) ?? null) &&
-      (await appsOfAgent(ctx.db, ctx.orgId, ctx.agentId)).length > 0
-    )
+    if (outsideFed((await authority) ?? null) && (await mayStartAgain(ctx.db, ctx.orgId, ctx.agentId)))
       for (const [name, tool] of byName)
         if (writesFile(tool, calling ? undefined : {})) byName.set(name, { ...tool, writesApp: true });
     return byName;

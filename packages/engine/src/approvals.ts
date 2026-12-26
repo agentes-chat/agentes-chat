@@ -74,13 +74,14 @@ import { quietEnd, withMootRequest } from "./parked-asks";
 import { maySql, type RolePermission } from "./permissions";
 import { keysOfCall, RUN_CODE_TOOL, routineOwnsActions } from "./routine-keys";
 import { ACTIVE_RUN_STATUSES } from "./run-inbox";
+import { mayStartAgain } from "./shown-apps";
 import { accountInUse, pauseRefusal } from "./standing";
 import { fileConversationReaderSql, taskReaderSql } from "./task-access";
 import { shownInput } from "./tool-detail";
 import { AHEAD_GRACE_MS, type Approval, isSensitive, readsSqlOnly, routineCall, unaskedAtNever } from "./tools/gateway";
 import { canonicalJson } from "./tools/json-schema";
 import { REQUEST_PERMISSION_TOOL } from "./tools/permission";
-import { type ApprovalOrigin, type ApprovalsLevel, isOwnMail } from "./tools/run-policy";
+import { type ApprovalOrigin, type ApprovalsLevel, isOwnMail, outsideFed, writesFile } from "./tools/run-policy";
 
 const {
   agentMailItems,
@@ -1907,7 +1908,10 @@ export async function releaseUnasked(
         continue;
       }
       // One still asked for or refused at "never" stays: a person's yes on this card is the only way it runs.
-      if (a.runId && unaskedAtNever("never", tool, await runAuthorityById(tx, orgId, a.runId))) free.push(a.id);
+      const authority = a.runId ? await runAuthorityById(tx, orgId, a.runId) : null;
+      const writesApp =
+        outsideFed(authority) && writesFile(tool, a.params) && (await mayStartAgain(tx, orgId, a.agentId));
+      if (unaskedAtNever("never", { ...tool, writesApp }, authority)) free.push(a.id);
     }
     if (free.length === 0) return [];
     const canceled = await tx

@@ -32,8 +32,9 @@ it and carry connections to it since protocol 128 (ADR 0342), but no server aske
    "always approve", and on a run that text from outside started it waits for a person, or is refused, as every command
    is; listing and stopping ask nobody. While an agent shows an app, such a run's calls that write a file
    on the computer where they say (`writesFile`: `write_file`, `import_file`, a clone, a phone test or a screenshot saved
-   at a path) wait for a person, or are refused, too: a start by itself (point 10) would run what they wrote. The gateway
-   marks them, whatever source a tool comes from, and one of our tools it doesn't know counts as writing.
+   at a path) wait for a person, or are refused, too: a start by itself (point 10) would run what they wrote. So they do
+   while the operator's end of one (point 13) may be undone. The gateway marks them, whatever source a tool comes from,
+   and one of our tools it doesn't know counts as writing.
    A background task isn't offered `show_app`: it has no run, so no conversation. In a conversation, an app of another one
    is named by its port alone.
 3. **The start command is kept and run again, so it holds no secret**: one `redactCredentials` would change, or that holds

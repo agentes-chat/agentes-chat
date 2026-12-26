@@ -161,6 +161,26 @@ export async function operatorEndOf(db: Executor, orgId: string, agentId: string
 
 export const appsOfAgent = (db: Executor, orgId: string, agentId: string) => liveApps(db, ofAgent(orgId, agentId));
 
+/**
+ * Whether an app of this agent may start again with nobody asked: one that hasn't ended, or whose end is the operator's,
+ * which they may undo.
+ */
+export async function mayStartAgain(db: Executor, orgId: string, agentId: string): Promise<boolean> {
+  if (!showsApps(orgId)) return false;
+  const rows = await db
+    .select({ id: shownApps.id })
+    .from(shownApps)
+    .where(
+      and(
+        ofAgent(orgId, agentId),
+        or(isNull(shownApps.endedAt), eq(shownApps.endReason, "operator")),
+        gt(shownApps.lastOpenedAt, new Date(Date.now() - APP_KEEP_MS)),
+      ),
+    )
+    .limit(1);
+  return rows.length > 0;
+}
+
 /** The agent's app on this port that hasn't ended, live or not: it holds the port's one place. */
 export const appOnPort = async (db: Database, orgId: string, agentId: string, port: number) => {
   const [row] = await lookAt(db, and(ofAgent(orgId, agentId), eq(shownApps.port, port), isNull(shownApps.endedAt)));
