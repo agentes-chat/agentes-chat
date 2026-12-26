@@ -1,5 +1,5 @@
 import { redactCommon } from "@agenteschat/adapters";
-import { and, type Database, eq, inArray, isNull, schema } from "@agenteschat/db";
+import { and, type Database, eq, inArray, isNull, schema, sql } from "@agenteschat/db";
 import { type BlockSpec, compileBlock, type Value, viewBlock } from "@agenteschat/ui/blocks/spec";
 import { type ArtifactDeps, getArtifact } from "./artifacts";
 import { requireChannelAccess } from "./channels";
@@ -77,8 +77,12 @@ async function namesOf(db: Database, ids: string[]) {
 }
 
 async function viewOf(db: Database, id: string, version: number, row: Row | undefined): Promise<BlockStateView> {
+  const names = await namesOf(db, [...new Set(Object.values(row?.changes ?? {}).map((c) => c.by))]);
+  return stateView(id, version, row, names);
+}
+
+function stateView(id: string, version: number, row: Row | undefined, names: Map<string, string>): BlockStateView {
   if (!row) return { id, version, state: {}, changes: {}, rev: 0 };
-  const names = await namesOf(db, [...new Set(Object.values(row.changes).map((c) => c.by))]);
   const changes: Record<string, BlockChange> = {};
   for (const [key, c] of Object.entries(row.changes)) changes[key] = { ...c, name: names.get(c.by) ?? "" };
   return { id, version, state: row.state, changes, rev: row.rev };
@@ -105,6 +109,35 @@ export async function getBlockState(
     .from(blockStates)
     .where(and(eq(blockStates.artifactId, artifactId), eq(blockStates.version, version), eq(blockStates.orgId, orgId)));
   return viewOf(deps.db, artifactId, version, row);
+}
+
+/** The states of these blocks and the names of who set them, for `blockStatesOf`. */
+export const blockStateReads = (db: Database, orgId: string, ids: string[]) => ({
+  states: ids.length
+    ? db
+        .select()
+        .from(blockStates)
+        .where(and(eq(blockStates.orgId, orgId), inArray(blockStates.artifactId, ids)))
+    : undefined,
+  setters: ids.length
+    ? db
+        .select({ id: users.id, name: users.name })
+        .from(users)
+        .where(
+          sql`${users.id} in (select c.value->>'by' from ${blockStates}, jsonb_each(${blockStates.changes}) c
+            where ${and(eq(blockStates.orgId, orgId), inArray(blockStates.artifactId, ids))})`,
+        )
+    : undefined,
+});
+
+/** `getBlockState` of blocks the reader was found to see, at these versions. */
+export function blockStatesOf(
+  blocks: { id: string; version: number }[],
+  { states, setters }: { states: Row[]; setters: { id: string; name: string }[] },
+): BlockStateView[] {
+  const names = new Map(setters.map((u) => [u.id, u.name]));
+  const byKey = new Map(states.map((r) => [`${r.artifactId}@${r.version}`, r]));
+  return blocks.map((b) => stateView(b.id, b.version, byKey.get(`${b.id}@${b.version}`), names));
 }
 
 /** Merges `values` into the block's state as `userId`'s change, and tells everyone looking. */
