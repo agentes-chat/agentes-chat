@@ -56,7 +56,8 @@ export function isAppHost(config: Hosts, req: Request): boolean {
 }
 
 /**
- * Whether a request came to a name under the content origin's that is none of the app's own: nothing answers there.
+ * Whether a request came to a name under the content origin's that is none of the app's own: nothing answers there, but
+ * for agents' apps (`nameUnderContentHost`).
  * Without this, a wildcard DNS record would open the whole app, sign-in included, beside what people and agents made.
  */
 export function isUnderContentHost(config: Hosts, req: Request): boolean {

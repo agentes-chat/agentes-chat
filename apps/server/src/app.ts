@@ -189,7 +189,8 @@ export interface AppOptions {
  * - `/mcp`                AI apps' MCP endpoint, bearer tokens only (ADR 0119); `/.well-known/oauth-*` its discovery
  * - `/oauth/connector-client` public: our client ID metadata document as a client of other MCP servers (ADR 0297)
  * - `/s/*`, `/api/public-drive/*` public Drive links, `/report` their report form; with `DRIVE_PUBLIC_URL`, that origin
- *                         answers these alone and the others redirect the links there (ADR 0302)
+ *                         answers these alone and the others redirect the links there (ADR 0302). Agents' apps, on
+ *                         names under it, are answered before this app (`realtime/shown-apps.ts`, ADR 0344)
  * - `/api/ws`             WebSocket (real-time)
  * - `/api/live`           WebSocket: one live file, a spreadsheet, presentation or canvas (ADR 0196)
  * - `/api/openapi.json`   OpenAPI 3.1 document

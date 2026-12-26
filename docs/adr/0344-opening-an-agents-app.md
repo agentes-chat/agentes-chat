@@ -9,7 +9,8 @@
   (what was left to this record)
 - Code: `apps/server/src/realtime/shown-apps.ts` (the names, their rules and limits), `http/app-headers.ts` (cookies and
   headers), `http/app-pass.ts` (ticket, cookie, who may open), `http/app-page.ts` (our page), `routes/app/shown-apps.ts`
-  (the door); tests `app-names.test.ts` and `app-page.test.ts` in the server
+  (the door), `nameUnderContentHost` in `http/content-host.ts`; tests `app-names.test.ts` and `app-page.test.ts` in the
+  server
 
 ## Context
 
@@ -22,7 +23,8 @@ of that by name: two names under one domain are one site to them unless the doma
 1. **Three addresses.** The link is **our page**, `https://open.<content domain>/<name>`: the notice public links have
    and one frame. The **door**, `GET /api/app/shown-apps/<name>/open`, is on the address people sign in at. The **app's
    name**, `https://<name>.<content domain>`, is where only that app answers. They are served before any route or socket of
-   ours looks at the request, so none of ours is reached there, whatever the path.
+   ours looks at the request, so none of ours is reached there, whatever the path. Both domains must be on https: over
+   http a browser doesn't say where a request comes from.
 2. **The road.** Our page makes a secret, kept in this browser (`localStorage`, so two tabs of an app, which share its
    cookie, share the secret it fits), and goes to the door with its SHA-256. The door reads the session, sends whoever is
    signed out through the sign-in and back, and answers with a ticket after the `#`. Our page posts ticket and secret into

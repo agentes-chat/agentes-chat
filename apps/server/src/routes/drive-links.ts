@@ -215,7 +215,7 @@ const PUBLIC_LINK = /^\/(?:s|api\/public-drive)\//;
  * plain 404 to all else, whatever the web server in front sends it: no route that reads a session or sets a cookie is
  * reached there. Any other name sends a public link to it, so no byte people or agents made leaves the app's. The
  * redirect's origin is the setting's, never the request's. All the content origin is asked for counts to `VISITS`.
- * A name under it answers nothing at all.
+ * A name under it answers nothing at all here: an agent's app is answered before (`createAppNames`).
  */
 export function contentHostGate(deps: AppDeps): MiddlewareHandler {
   return async (c, next) => {
