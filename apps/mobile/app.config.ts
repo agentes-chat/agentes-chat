@@ -34,7 +34,7 @@ const version = platform === "android" ? versions.android : versions.ios;
  * Whether a call rings over the lock screen on Android (ADR 0298): Google Play wants its use declared before a build
  * may ask for it (`USE_FULL_SCREEN_INTENT`). Without it a call rings as a banner. `true` once production's is.
  */
-const RINGS_FULL_SCREEN = variant === "preview";
+const RINGS_FULL_SCREEN = false;
 const suffix = variant === "production" ? "" : `.${variant}`;
 const appId = process.env.APP_ID || "chat.agentes.app";
 const apiUrl = process.env.EXPO_PUBLIC_API_URL ?? "https://app.agentes.chat";
