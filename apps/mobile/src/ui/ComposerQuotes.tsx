@@ -34,6 +34,22 @@ export function projectComposerQuotes(draft: string, remembered: readonly DraftQ
   return { slices, prefix: draft.slice(0, draft.length - field.length), field };
 }
 
+function removeComposerQuote(slices: readonly DraftQuoteSlice[], index: number): DraftQuoteSlice[] {
+  const next = removeDraftQuote(slices, index);
+  const after = slices[index + 1];
+  if (after && (index + 2 !== slices.length || after.kind !== "comment" || !/^\r?\n$/.test(after.text))) return next;
+  if (after) next.pop();
+
+  const before = slices[index - 1];
+  if (before?.kind === "comment") {
+    const text = before.text.replace(/(^|[^\r\n])(\r?\n)\r?\n$/, (_, preceding: string, firstBreak: string) =>
+      preceding === "" && slices[index - 2]?.kind === "quote" ? firstBreak : preceding,
+    );
+    next[index - 1] = { kind: "comment", text };
+  }
+  return next;
+}
+
 function commentAt(slices: readonly DraftQuoteSlice[], selected: number) {
   const leading = slices[selected]?.kind === "comment";
   const index = leading ? selected : selected + 1;
@@ -176,7 +192,7 @@ export function ComposerQuotes({ projection, onChange, lookupSource }: ComposerQ
                 variant="ghost"
                 danger
                 label={t("mobile.composer.removeQuote")}
-                onPress={() => change(removeDraftQuote(slices, selection.index))}
+                onPress={() => change(removeComposerQuote(slices, selection.index))}
                 wide
                 wrap
               />

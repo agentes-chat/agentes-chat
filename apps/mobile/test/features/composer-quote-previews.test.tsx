@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { type DraftQuote, draftQuotes, forgetQuotes, rememberQuote } from "@agenteschat/client/lib/quotes";
+import { type DraftQuote, draftQuotes, forgetQuotes, insertQuote, rememberQuote } from "@agenteschat/client/lib/quotes";
 import { useState } from "react";
 import { field, press, pressable, show, type, words } from "../render";
 
@@ -65,6 +65,37 @@ test("edits earlier comments and leading words, then removes only the selected d
     `Changed preface\n\n${source}\nNew first comment\n\nAnother paragraph\n\n${source}\nLast comment`,
     `Changed preface\n\n${source}\nNew first comment\n\nAnother paragraph\n\n\nLast comment`,
   ]);
+});
+
+test.each([
+  ["a preceding note", "First note", "", "> across\nFirst note", "First note"],
+  [
+    "earlier paragraphs and spaces",
+    "First note  \n\nSecond paragraph  ",
+    "",
+    "> across\nFirst note  \n\nSecond paragraph  ",
+    "First note  \n\nSecond paragraph  ",
+  ],
+  ["adjacent quotes", "", "", "> across\n", ""],
+  ["extra breaks before the quote", "First note\n\n\n", "", "> across\nFirst note\n\n\n", "First note\n\n\n"],
+  ["whitespace in the final note", "First note", "  \n", "> across\nFirst note\n\n\n  \n", "First note\n\n\n  \n"],
+])("removes the last quote and preserves %s", async (_label, note, finalNote, expectedDraft, expectedField) => {
+  const quotes = [
+    { ...quote, text: "across" },
+    { ...quote, text: "Quartz" },
+  ];
+  const first = insertQuote("", 0, "across").text + note;
+  const initial = insertQuote(first, first.length, "Quartz").text + finalNote;
+  const changes: string[] = [];
+
+  await show(
+    <ComposerQuotes projection={projectComposerQuotes(initial, quotes)} onChange={(next) => changes.push(next)} />,
+  );
+  await press("Quote 2, Quartz");
+  await press("Remove quote");
+
+  expect(changes).toEqual([expectedDraft]);
+  expect(projectComposerQuotes(changes[0] ?? "", quotes).field).toBe(expectedField);
 });
 
 test("opens the full passage and rechecks whether source navigation is available", async () => {
