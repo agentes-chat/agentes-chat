@@ -17970,6 +17970,7 @@
       "run_skill_script": "Esegui script della skill",
       "start_task": "Avvia attività sul computer",
       "keep_running": "Mantieni in esecuzione sul computer",
+      "show_app": "Mostra un'app del computer",
       "commit_co_author": "Attiva o disattiva la riga degli agenti nei commit",
       "web_search": "Cerca sul web",
       "web_fetch": "Leggi pagina web",
@@ -26114,6 +26115,16 @@
     "groupAgents": "Agenti",
     "addRow": "Aggiungi",
     "saved": "Accesso salvato."
+  },
+  "shownApp": {
+    "tab": "App",
+    "tabNamed": "App: {{title}}",
+    "opening": "Apertura…",
+    "failed": "Questa app non si è avviata. Chiedi all'agente nella conversazione di darci un'occhiata.",
+    "unavailable": "Il computer su cui gira questa app non è disponibile al momento.",
+    "closed": "Questa app è chiusa.",
+    "ended": "Non puoi aprire questa app. È stata fermata, oppure non sei nella sua conversazione.",
+    "tooOld": "Questo browser non può mostrare questa app. Aggiornalo o usane un altro."
   },
   "linkErrors": {
     "signIn": {

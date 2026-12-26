@@ -1,4 +1,4 @@
-import { isUnderDomain } from "@agenteschat/adapters";
+import { isUnderDomain, siteDomain } from "@agenteschat/adapters";
 import type { Config } from "@agenteschat/config";
 
 type Hosts = Pick<Config, "DRIVE_PUBLIC_URL" | "PUBLIC_URL" | "EXTRA_TRUSTED_ORIGINS" | "LANDING_URL">;
@@ -56,7 +56,8 @@ export function isAppHost(config: Hosts, req: Request): boolean {
 }
 
 /**
- * Whether a request came to a name under the content origin's that is none of the app's own: nothing answers there.
+ * Whether a request came to a name under the content origin's that is none of the app's own: nothing answers there, but
+ * for agents' apps (`nameUnderContentHost`).
  * Without this, a wildcard DNS record would open the whole app, sign-in included, beside what people and agents made.
  */
 export function isUnderContentHost(config: Hosts, req: Request): boolean {
@@ -66,4 +67,40 @@ export function isUnderContentHost(config: Hosts, req: Request): boolean {
   const asked = askedUrl(req, content.protocol);
   if (!asked || nameOf(asked) === nameOf(content)) return false;
   return isUnderDomain(nameOf(asked), nameOf(content)) && !isAppHost(config, req);
+}
+
+/**
+ * The part of a request's name before the content origin's (`open`, an app's name), or null when it came to no name
+ * under it (`isUnderContentHost`).
+ */
+export function nameUnderContentHost(config: Hosts, req: Request): string | null {
+  const origin = contentOrigin(config);
+  if (!origin || !isUnderContentHost(config, req)) return null;
+  const content = new URL(origin);
+  const asked = askedUrl(req, content.protocol);
+  return asked && nameOf(asked).slice(0, -nameOf(content).length - 1);
+}
+
+/** The site a name belongs to; a name that is itself on the public suffix list is a site of its own. Null: no public one. */
+const siteOf = (host: string) => siteDomain(host) ?? (siteDomain(`x.${host}`) ? host : null);
+
+/**
+ * Where the apps agents show answer (ADR 0344): names under the content origin's, on https and on another site than
+ * every address the app is opened at (`hosts`: the registered ones too), or else an app could plant cookies where people
+ * sign in. `why`: why none can.
+ */
+export function appsHost(config: Hosts, hosts: readonly string[] = []): { host: string } | { why: string } {
+  const origin = contentOrigin(config);
+  if (!origin) return { why: "DRIVE_PUBLIC_URL is not set, or is an address of the app" };
+  const url = new URL(origin);
+  const name = nameOf(url);
+  const site = siteOf(name);
+  if (url.protocol !== "https:") return { why: "DRIVE_PUBLIC_URL is not https" };
+  // Over http a browser doesn't say where a request comes from, which the door has to know.
+  if (new URL(config.PUBLIC_URL).protocol !== "https:") return { why: "PUBLIC_URL is not https" };
+  if (!site) return { why: "DRIVE_PUBLIC_URL is not a public domain name" };
+  const near = [...appUrls(config).map(nameOf), ...hosts].find(
+    (own) => siteOf(own) === site || isUnderDomain(own, name) || isUnderDomain(name, own),
+  );
+  return near ? { why: `DRIVE_PUBLIC_URL is on the same site as ${near}, where people sign in` } : { host: url.host };
 }

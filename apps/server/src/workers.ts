@@ -97,6 +97,7 @@ import {
   type SiteIcons,
   settleAllUnanswered,
   settlePlanNearLimits,
+  stopCall,
   sweepBrowserDevices,
   sweepEndedInboxes,
   sweepExpiredVoice,
@@ -104,6 +105,7 @@ import {
   sweepFileUploads,
   sweepLiveActivityChannels,
   sweepPlugins,
+  sweepShownApps,
   sweepSupportRequests,
   sweepWidgetDrafts,
   sweptBefore,
@@ -745,6 +747,12 @@ export function startWorkers(deps: WorkerDeps) {
   every("folderRequests", WORKER_INTERVALS_MS.approvals, async () => {
     const expired = await expireFolderRequests({ db, pubsub: deps.pubsub });
     if (expired > 0) log.info("folder requests expired", { expired });
+  });
+
+  every("shownApps", WORKER_INTERVALS_MS.approvals, async () => {
+    const call = deps.machines ? { call: stopCall(deps.machines) } : {};
+    const ended = await sweepShownApps({ db, pubsub: deps.pubsub, ...call });
+    if (ended > 0) log.info("apps shown to people ended", { ended });
   });
 
   every("secrets", WORKER_INTERVALS_MS.approvals, async () => {

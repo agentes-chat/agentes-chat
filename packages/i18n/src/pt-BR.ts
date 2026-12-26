@@ -18225,6 +18225,7 @@ export const ptBR = {
       run_skill_script: "Rodar script da skill",
       start_task: "Iniciar tarefa no computador",
       keep_running: "Manter rodando no computador",
+      show_app: "Mostrar um app do computador",
       commit_co_author: "Ligar ou desligar a linha dos agentes nos commits",
       web_search: "Buscar na web",
       web_fetch: "Ler página da web",
@@ -26735,6 +26736,16 @@ export const ptBR = {
     /** No celular, ao lado de uma linha enquanto todos editam: um toque a adiciona (e limita). */
     addRow: "Adicionar",
     saved: "Acesso salvo.",
+  },
+  shownApp: {
+    tab: "App",
+    tabNamed: "App: {{title}}",
+    opening: "Abrindo…",
+    failed: "Este app não iniciou. Peça ao agente na conversa para dar uma olhada.",
+    unavailable: "O computador em que este app roda não está disponível agora.",
+    closed: "Este app está fechado.",
+    ended: "Você não pode abrir este app. Ele foi parado, ou você não está na conversa dele.",
+    tooOld: "Este navegador não consegue mostrar este app. Atualize-o ou use outro.",
   },
   /**
    * Um link aberto no navegador que o servidor recusa (ADR 0157): o título e o texto de cada causa, o botão que leva

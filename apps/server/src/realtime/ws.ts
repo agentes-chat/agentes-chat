@@ -67,6 +67,7 @@ import {
 } from "./browser";
 import type { LiveSocketData, LiveSockets } from "./live";
 import type { MachineSocketData, MachineSockets } from "./machines";
+import type { AppNames, AppSocketData } from "./shown-apps";
 import type { StreamSocketData, StreamSockets } from "./streams";
 
 /**
@@ -122,6 +123,8 @@ export interface RealtimeDeps {
   streams?: StreamSockets;
   /** Live files (ADR 0196): one socket per open spreadsheet, presentation or canvas (`/api/live`). */
   live?: LiveSockets;
+  /** The names agents' apps answer at (ADR 0345); absent = none. */
+  appNames?: AppNames;
   /** How often an open socket checks its session again, before jitter (`SESSION_RECHECK_MS`; tests go faster). */
   sessionRecheckMs?: number;
   /** Why this process is overloaded now (`watchLoad`), or null: new sockets are turned away with a 503 meanwhile. */
@@ -187,10 +190,16 @@ export interface FrameSocketData {
 }
 
 /**
- * Every socket of the server: browsers (`/api/ws`), runners (`/api/machines/connect`), streams (ADR 0058) and live
- * files (ADR 0196).
+ * Every socket of the server: browsers (`/api/ws`), runners (`/api/machines/connect`), streams (ADR 0058), live files
+ * (ADR 0196) and visitors of agents' apps (ADR 0345).
  */
-export type SocketData = BrowserSocketData | MachineSocketData | StreamSocketData | FrameSocketData | LiveSocketData;
+export type SocketData =
+  | BrowserSocketData
+  | MachineSocketData
+  | StreamSocketData
+  | FrameSocketData
+  | LiveSocketData
+  | AppSocketData;
 
 type BrowserSocket = Bun.ServerWebSocket<BrowserSocketData>;
 type MachineSocket = Bun.ServerWebSocket<MachineSocketData>;
@@ -202,6 +211,7 @@ const isStream = (ws: Bun.ServerWebSocket<SocketData>): ws is StreamSocket =>
   ws.data.kind === "stream.viewer" || ws.data.kind === "stream.data";
 const isLive = (ws: Bun.ServerWebSocket<SocketData>): ws is Bun.ServerWebSocket<LiveSocketData> =>
   ws.data.kind === "live";
+const isApp = (ws: Bun.ServerWebSocket<SocketData>): ws is Bun.ServerWebSocket<AppSocketData> => ws.data.kind === "app";
 
 export type ClientFrame =
   | { type: "subscribe" | "unsubscribe"; channelId: string }
@@ -859,13 +869,15 @@ export function createRealtime(deps: RealtimeDeps) {
     /** Called from `Bun.serve`'s fetch for `/api/ws`. Returns a Response on refusal, undefined once upgraded. */
     /**
      * `Bun.serve`'s fetch: upgrades `/api/ws` and `/api/machines/connect`,
-     * and hands everything else to `next` (the HTTP app). The content origin has no socket: the app answers there.
+     * and hands everything else to `next` (the HTTP app). The content origin has no socket: the app answers there. An
+     * agent's app has a name under it, where nothing but that app answers.
      */
     fetch(
       req: Request,
       server: Bun.Server<SocketData>,
       next: (req: Request) => Response | Promise<Response>,
     ): Response | Promise<Response | undefined> | undefined {
+      if (deps.appNames?.owns(req)) return deps.appNames.fetch(req, server as unknown as Bun.Server<AppSocketData>);
       if (isContentHost(deps.config, req)) return next(req);
       const path = new URL(req.url).pathname;
       if (path === realtime.path) return realtime.upgrade(req, server);
@@ -931,6 +943,7 @@ export function createRealtime(deps: RealtimeDeps) {
         if (isMachine(socket)) return deps.machines?.open(socket);
         if (isStream(socket)) return deps.streams?.open(socket);
         if (isLive(socket)) return deps.live?.open(socket);
+        if (isApp(socket)) return socket.data.open(socket);
         const ws = socket as BrowserSocket;
         if (!(await liveSession(ws))) return;
         browsers.add(ws);
@@ -1035,6 +1048,7 @@ export function createRealtime(deps: RealtimeDeps) {
         if (isMachine(socket)) return deps.machines?.message(socket, raw);
         if (isStream(socket)) return deps.streams?.message(socket, raw);
         if (isLive(socket)) return deps.live?.message(socket, raw);
+        if (isApp(socket)) return socket.data.message(raw);
         const ws = socket as BrowserSocket;
         const browserFrame = deps.browserLive ? parseBrowserClientFrame(raw) : null;
         // Numbered as it came, before anything awaits: a rate sent after a watch must win over it (`browserRate`).
@@ -1146,6 +1160,7 @@ export function createRealtime(deps: RealtimeDeps) {
         if (isMachine(socket)) return deps.machines?.close(socket, code, reason);
         if (isStream(socket)) return deps.streams?.close(socket, code);
         if (isLive(socket)) return deps.live?.close(socket);
+        if (isApp(socket)) return socket.data.close(code, reason ?? "");
         const ws = socket as BrowserSocket;
         if (browsers.delete(ws)) {
           const left = (perPerson.get(ws.data.user.id) ?? 1) - 1;

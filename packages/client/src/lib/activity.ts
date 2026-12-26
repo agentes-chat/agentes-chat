@@ -297,6 +297,7 @@ const BUILTIN: Record<string, ActivityKind> = {
   task_status: "checkingTask",
   cancel_task: "cancelingTask",
   keep_running: "keepingRunning",
+  show_app: "keepingRunning",
   upload_artifact: "uploadingArtifact",
   get_context: "gettingContext",
   cancel_reminder: "cancelingReminder",

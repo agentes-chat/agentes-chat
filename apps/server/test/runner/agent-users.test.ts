@@ -544,10 +544,11 @@ test("adb's server port: one per agent, outside every band and Linux's ephemeral
   }
 });
 
-test("inside the agent's slice, its Chrome and its AI CLIs each get one, named from its uid", () => {
+test("inside the agent's slice, its Chrome, its AI CLIs and its apps each get one, named from its uid", () => {
   expect(agentSlice(21003)).toBe("agents-21003.slice");
   expect(agentCategorySlice(21003, "browser")).toBe("agents-21003-browser.slice");
   expect(agentCategorySlice(21003, "cli")).toBe("agents-21003-cli.slice");
+  expect(agentCategorySlice(21003, "app")).toBe("agents-21003-app.slice");
 });
 
 test("an agent user's group, as the computer says it (`id -g`): never root's, never a guess", async () => {

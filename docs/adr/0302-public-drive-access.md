@@ -73,7 +73,9 @@ used to change only the address written in a link, while every link kept working
   `EXTRA_TRUSTED_ORIGINS`) is never closed this way: set there, `DRIVE_PUBLIC_URL` only names links.
 - **Nothing answers at a name under it.** A wildcard DNS record would otherwise open the whole app there, sign-in
   included. The app's own addresses (`PUBLIC_URL`, `EXTRA_TRUSTED_ORIGINS`, `LANDING_URL`) stay open even when they are
-  under it. A registered host is not one of those: one that stops opening is named in the log at start.
+  under it. A registered host is not one of those: one that stops opening is named in the log at start. Where agents show
+  web apps (`SHOW_APPS`), each app and the page that holds it have names there, with rules of their own
+  ([0345](0345-opening-an-agents-app.md)).
 - **It depends on `Host`.** A proxy that sends its own `Host` hides which name the visitor asked for, and
   a link then redirects to itself. The redirect can't tell, so the log warns, at most once an hour, when a
   link comes with a `Host` that is neither the app's nor a registered one. A host registered earlier with the

@@ -134,6 +134,8 @@ test("someone watches through a data socket until it closes; a connection lent t
   const s = streamServer();
   const streams = new DataSockets({ url: s.url, token: TOKEN });
   await streams.dial(STREAM_ID, "egress", undefined, { host: "example.com", port: 443 });
+  // Nor an app's connection: its page keeps one open with nobody at it.
+  await streams.dial(STREAM_ID, "app");
   expect(streams.watched()).toBe(false);
   const desktop = await streams.dial(STREAM_ID, "desktop");
   expect(streams.watched()).toBe(true);

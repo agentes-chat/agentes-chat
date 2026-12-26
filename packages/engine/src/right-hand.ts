@@ -99,13 +99,14 @@ export const RIGHT_HAND_GRANTS: readonly string[] = [
 /**
  * Tools it is never offered, whatever its grants: each acts on a computer under the agent's own id, which reaches
  * none (ADR 0175 §2), so offering it would only end in a refusal. A folder outside its own, its browser's own hand-off
- * (its browser shows on the seat's desktop, asked for there), missions, and keeping something running after the run.
+ * (its browser shows on the seat's desktop, asked for there), missions, and keeping something running or shown to people after the run.
  */
 export const RIGHT_HAND_NOT_OFFERED: ReadonlySet<string> = new Set([
   "request_folder_access",
   "browser_ask_person",
   "propose_mission",
   "keep_running",
+  "show_app",
 ]);
 
 /** The grant rows it is made with: its computer's scopes, used in a seat there, a person's own or the shared one (ADR 0175). */

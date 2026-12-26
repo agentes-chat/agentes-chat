@@ -94,6 +94,7 @@ import { roleRoutes } from "./routes/app/roles";
 import { routineRoutes } from "./routes/app/routines";
 import { sandboxRoutes } from "./routes/app/sandboxes";
 import { secretRoutes } from "./routes/app/secrets";
+import { shownAppRoutes } from "./routes/app/shown-apps";
 import { skillRoutes } from "./routes/app/skills";
 import { storageRoutes } from "./routes/app/storage";
 import { supportChatRoutes } from "./routes/app/support-chat";
@@ -188,7 +189,8 @@ export interface AppOptions {
  * - `/mcp`                AI apps' MCP endpoint, bearer tokens only (ADR 0119); `/.well-known/oauth-*` its discovery
  * - `/oauth/connector-client` public: our client ID metadata document as a client of other MCP servers (ADR 0297)
  * - `/s/*`, `/api/public-drive/*` public Drive links, `/report` their report form; with `DRIVE_PUBLIC_URL`, that origin
- *                         answers these alone and the others redirect the links there (ADR 0302)
+ *                         answers these alone and the others redirect the links there (ADR 0302). Agents' apps, on
+ *                         names under it, are answered before this app (`realtime/shown-apps.ts`, ADR 0345)
  * - `/api/ws`             WebSocket (real-time)
  * - `/api/live`           WebSocket: one live file, a spreadsheet, presentation or canvas (ADR 0196)
  * - `/api/openapi.json`   OpenAPI 3.1 document
@@ -344,6 +346,8 @@ export function createApp(options: AppOptions) {
     api.route("/app", meetingRoutes(deps));
     api.route("/app", meetingGoogleRoutes(deps));
     api.route("/app", surfaceRoutes(deps));
+    // The door to an agent's app (ADR 0345).
+    api.route("/app", shownAppRoutes(deps));
     api.route("/app", viewRoutes(deps));
     api.route("/app", webhookAdminRoutes(deps));
     // Integration apps (ADR 0251): Settings › Integrations, and their own public API.

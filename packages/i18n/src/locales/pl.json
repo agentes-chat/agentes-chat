@@ -18571,6 +18571,7 @@
       "run_skill_script": "Uruchom skrypt umiejętności",
       "start_task": "Rozpocznij zadanie na komputerze",
       "keep_running": "Utrzymaj działanie na komputerze",
+      "show_app": "Pokaż aplikację z komputera",
       "commit_co_author": "Włącz lub wyłącz wpis agentów w commitach",
       "web_search": "Wyszukaj w sieci",
       "web_fetch": "Przeczytaj stronę internetową",
@@ -26831,6 +26832,16 @@
     "groupAgents": "Agenci",
     "addRow": "Dodaj",
     "saved": "Zapisano dostęp."
+  },
+  "shownApp": {
+    "tab": "Aplikacja",
+    "tabNamed": "Aplikacja: {{title}}",
+    "opening": "Otwieranie…",
+    "failed": "Ta aplikacja się nie uruchomiła. Poproś agenta w rozmowie, żeby to sprawdził.",
+    "unavailable": "Komputer, na którym działa ta aplikacja, jest teraz niedostępny.",
+    "closed": "Ta aplikacja jest zamknięta.",
+    "ended": "Nie możesz otworzyć tej aplikacji. Została zatrzymana albo nie ma cię w jej rozmowie.",
+    "tooOld": "Ta przeglądarka nie może wyświetlić tej aplikacji. Zaktualizuj ją lub użyj innej."
   },
   "linkErrors": {
     "signIn": {

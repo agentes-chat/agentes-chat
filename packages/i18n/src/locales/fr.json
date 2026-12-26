@@ -17947,6 +17947,7 @@
       "run_skill_script": "Exécuter un script de compétence",
       "start_task": "Démarrer une tâche sur l'ordinateur",
       "keep_running": "Laisser tourner sur l'ordinateur",
+      "show_app": "Afficher une application de l'ordinateur",
       "commit_co_author": "Activer ou désactiver la ligne des agents dans les commits",
       "web_search": "Rechercher sur le web",
       "web_fetch": "Lire une page web",
@@ -26095,6 +26096,16 @@
     "groupAgents": "Agents",
     "addRow": "Ajouter",
     "saved": "Accès enregistré."
+  },
+  "shownApp": {
+    "tab": "App",
+    "tabNamed": "App : {{title}}",
+    "opening": "Ouverture…",
+    "failed": "Cette app n'a pas démarré. Demandez à l'agent d'y jeter un œil dans la conversation.",
+    "unavailable": "L'ordinateur sur lequel tourne cette app n'est pas disponible pour le moment.",
+    "closed": "Cette app est fermée.",
+    "ended": "Vous ne pouvez pas ouvrir cette app. Elle a été arrêtée, ou vous ne faites pas partie de sa conversation.",
+    "tooOld": "Ce navigateur ne peut pas afficher cette app. Mettez-le à jour ou utilisez-en un autre."
   },
   "linkErrors": {
     "signIn": {

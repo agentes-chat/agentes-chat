@@ -17421,6 +17421,7 @@
       "run_skill_script": "Skillscript uitvoeren",
       "start_task": "Taak op de computer starten",
       "keep_running": "Op de computer laten draaien",
+      "show_app": "Een app van de computer tonen",
       "commit_co_author": "Regel van de agents bij commits aan- of uitzetten",
       "web_search": "Op het web zoeken",
       "web_fetch": "Webpagina lezen",
@@ -25423,6 +25424,16 @@
     "groupAgents": "Agents",
     "addRow": "Toevoegen",
     "saved": "Toegang opgeslagen."
+  },
+  "shownApp": {
+    "tab": "App",
+    "tabNamed": "App: {{title}}",
+    "opening": "Openen…",
+    "failed": "Deze app is niet gestart. Vraag de agent in het gesprek om ernaar te kijken.",
+    "unavailable": "De computer waarop deze app draait is nu niet beschikbaar.",
+    "closed": "Deze app is gesloten.",
+    "ended": "Je kunt deze app niet openen. Hij is gestopt, of je zit niet in het gesprek ervan.",
+    "tooOld": "Deze browser kan deze app niet tonen. Werk hem bij of gebruik een andere."
   },
   "linkErrors": {
     "signIn": {

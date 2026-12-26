@@ -16776,6 +16776,7 @@
       "run_skill_script": "运行技能脚本",
       "start_task": "在电脑上启动任务",
       "keep_running": "在电脑上保持运行",
+      "show_app": "展示电脑上的应用",
       "commit_co_author": "开启或关闭提交中的智能体署名",
       "web_search": "搜索网页",
       "web_fetch": "读取网页",
@@ -24631,6 +24632,16 @@
     "groupAgents": "智能体",
     "addRow": "添加",
     "saved": "访问设置已保存。"
+  },
+  "shownApp": {
+    "tab": "应用",
+    "tabNamed": "应用：{{title}}",
+    "opening": "正在打开…",
+    "failed": "此应用没有启动。请在对话中让智能体检查一下。",
+    "unavailable": "运行此应用的电脑现在不可用。",
+    "closed": "此应用已关闭。",
+    "ended": "你无法打开此应用。它已被停止，或者你不在它的对话里。",
+    "tooOld": "此浏览器无法显示此应用。请更新浏览器或换一个。"
   },
   "linkErrors": {
     "signIn": {

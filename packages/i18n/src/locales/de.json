@@ -17358,6 +17358,7 @@
       "run_skill_script": "Skill-Skript ausführen",
       "start_task": "Aufgabe auf dem Computer starten",
       "keep_running": "Auf dem Computer weiterlaufen lassen",
+      "show_app": "App vom Computer zeigen",
       "commit_co_author": "Agenten-Zeile in Commits ein- oder ausschalten",
       "web_search": "Web durchsuchen",
       "web_fetch": "Webseite lesen",
@@ -25245,6 +25246,16 @@
     "groupAgents": "Agenten",
     "addRow": "Hinzufügen",
     "saved": "Zugriff gespeichert."
+  },
+  "shownApp": {
+    "tab": "App",
+    "tabNamed": "App: {{title}}",
+    "opening": "Wird geöffnet…",
+    "failed": "Diese App ist nicht gestartet. Bitte den Agenten in der Unterhaltung, danach zu sehen.",
+    "unavailable": "Der Computer, auf dem diese App läuft, ist gerade nicht verfügbar.",
+    "closed": "Diese App ist geschlossen.",
+    "ended": "Du kannst diese App nicht öffnen. Sie wurde gestoppt, oder du bist nicht in ihrer Unterhaltung.",
+    "tooOld": "Dieser Browser kann die App nicht anzeigen. Aktualisiere ihn oder nimm einen anderen."
   },
   "linkErrors": {
     "signIn": {

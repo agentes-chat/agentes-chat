@@ -40,7 +40,9 @@ RUN --mount=type=bind,from=compiled,target=/compiled,rw \
  && bun pm cache rm
 # The root filesystem can be read-only: the server writes only to /tmp and FILES_DIR, and the
 # base image already turns off Bun's transpiler cache (BUN_RUNTIME_TRANSPILER_CACHE_PATH=0).
+# Bun opens at most 256 requests at once by default, and agents' web apps would share them with the calls to AI providers.
 ENV NODE_ENV=production \
+    BUN_CONFIG_MAX_HTTP_REQUESTS=2000 \
     WEB_DIR=/app/apps/web/dist \
     FONTS_DIR=/app/fonts \
     PORT=3000

@@ -104,6 +104,7 @@ import {
   systemLauncher,
   trustedNetworkLauncher,
 } from "./agent-users";
+import { AppShare, appOps } from "./app-share";
 import { AppControl } from "./apps";
 import { BrainManager, readyRoom } from "./brain";
 import { CodexAppServers } from "./brain-codex-app";
@@ -722,6 +723,8 @@ export class RunnerDaemon implements RequestObserver {
   private readonly permissionNeeds: PermissionNeeds;
   /** System mode under systemd: the agents' holds (ADR 0176), which outlive sessions and this process. */
   private holds: Holds | null = null;
+  /** The same: the agents' apps, which outlive them too (ADR 0342). */
+  private appShare: AppShare | null = null;
   private callPriority: CallPriority | null = null;
   /** System mode under systemd: `parked-clis.json`. */
   private parkedClis: ParkedClis | null = null;
@@ -1333,6 +1336,7 @@ export class RunnerDaemon implements RequestObserver {
     this.session = null;
     if (s) await this.closeSession(s);
     this.holds?.close();
+    this.appShare?.close();
     this.callPriority?.close();
     await this.phones?.stop();
     this.iphone?.stop();
@@ -1980,6 +1984,7 @@ export class RunnerDaemon implements RequestObserver {
         desktopViewers: (agentId) => this.desktops.status({ id: agentId }).streams,
         desktopInCall: (agentId) => this.desktops.inCall(agentId),
         browserKept: (agentId) => this.holds?.kept(agentId) ?? false,
+        runsApps: (uid) => this.appShare?.running(uid) ?? false,
         account: (agentId) => this.agentAccount(agentId),
         accounts: (agentId) => this.agentAccounts(agentId),
         locale: (agentId) => this.agents.find((a) => a.id === agentId)?.locale,
@@ -2009,6 +2014,7 @@ export class RunnerDaemon implements RequestObserver {
             ) ?? Promise.resolve(),
         });
         this.holds.watch();
+        this.appShare ??= new AppShare({ home });
         this.callPriority ??= new CallPriority({ users: () => readAgentUsers(home) });
       }
       if (this.accountUsers) {
@@ -2141,6 +2147,9 @@ export class RunnerDaemon implements RequestObserver {
       },
       ...(this.phones ? { phones: this.phones } : {}),
       ...(this.holds && agentUser ? { keep: this.keepOps(this.holds, agentUser) } : {}),
+      ...(this.appShare && agentUser && supervisor
+        ? { agentApps: appOps(this.appShare, agentUser, supervisor, streams) }
+        : {}),
       xcodeFix: (req) => this.xcodeFixer().handle(req),
       clisCheck: async () => {
         await this.clisLook();

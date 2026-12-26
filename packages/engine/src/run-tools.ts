@@ -911,6 +911,7 @@ const TASK_HIDDEN_TOOLS: ReadonlySet<string> = new Set([
   "task_status",
   "cancel_task",
   "list_tasks",
+  "show_app",
   "post_message",
   "send_dm",
   "get_summary",

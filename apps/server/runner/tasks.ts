@@ -80,7 +80,7 @@ import {
   shellArg,
 } from "./mcp";
 import { commitPathspecs, excludeLocally, git, gitWhy } from "./mission-worktree";
-import { isInside, resolveForAgent } from "./paths";
+import { folderForAgent, isInside } from "./paths";
 import type { Spawn } from "./scope-gate";
 
 export { excludeLocally };
@@ -842,7 +842,7 @@ export function parseCodexEvent(
 }
 
 /** The end of a log (at most `max` bytes) and whether there was more before it. */
-function readTail(file: string, max: number): { text: string; truncated: boolean } {
+export function readTail(file: string, max: number): { text: string; truncated: boolean } {
   let fd: number | undefined;
   try {
     const size = statSync(file).size;
@@ -1215,13 +1215,7 @@ export class TaskManager {
     // The agent's model on its plan, as its turns: the plan's `sonnet` when the server named none.
     const planModel = plan ? claudeCodeModel(plan, req.model) : undefined;
     const folder = await this.opts.agentFolder(agent);
-    let cwd = folder;
-    if (typeof req.cwd === "string" && req.cwd.trim() !== "") {
-      const resolved = await resolveForAgent(folder, allowed?.grants, req.cwd);
-      if (!resolved.exists) throw new RunnerError("not_found", `The folder ${req.cwd} doesn't exist`);
-      if (!statSync(resolved.abs).isDirectory()) throw new RunnerError("bad_request", `${req.cwd} is not a folder`);
-      cwd = resolved.abs;
-    }
+    let cwd = await folderForAgent(folder, allowed?.grants, req.cwd);
     const missionTask = typeof req.mission?.id === "string" && TASK_ID.test(req.mission.id);
     // The agent's own branches: its own prefix, and a mission's.
     const own = ownBranches(
