@@ -227,6 +227,7 @@ import { answeredReport, keepReading, reportLineKey, reportOf, reportPartsOf } f
 import {
   useRowConsultsPart,
   useRowDirectory,
+  useRowFolds,
   useRowMeId,
   useRowMyHandle,
   useRowNamesComputers,
@@ -696,7 +697,14 @@ function RowBody({
   const asked = missedCall?.to?.id === meId ? missedCall?.words : undefined;
   // ponytail: a message from an outside surface shows the first post it replied to or quoted (`outsideQuotesOf`) in
   // the reply's place, the web all of them. Several lines here once a surface sends more than one.
-  const quote = asked ? t("call.missed.asked", { words: asked }) : (replyOf(meta) ?? outsideQuotesOf(meta)[0] ?? null);
+  const answers = replyOf(meta) ?? outsideQuotesOf(meta)[0] ?? null;
+  // Of somebody I blocked, the quote says only that, as their message does (`FoldedMessage`).
+  const quoteFolds = useRowFolds(answers?.author);
+  const quote = asked
+    ? t("call.missed.asked", { words: asked })
+    : quoteFolds
+      ? t("moderation.block.foldedLine")
+      : answers;
   // The picture and caption meet at the speaker's side. Replies still lead with what they answer.
   const captioned =
     bubbled &&

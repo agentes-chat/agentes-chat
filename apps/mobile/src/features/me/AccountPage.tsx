@@ -57,6 +57,7 @@ import { ThemeColorsOverride } from "@/ui/theme";
 import { openOwnPage } from "../ai/parts";
 import { useWhoReceives } from "../ai-sharing/AiSharingHost";
 import { useLinkGitHubHere } from "../connectors/GitHubApp";
+import { BlockedPeopleRow } from "../moderation/BlockedPeople";
 import { SheetHeader } from "../new/parts";
 import { confirmAction, ResendCode, Uploading, useUnsavedGuard } from "../settings/parts";
 import { useColors, useDirectory, useMeId } from "../shared/hooks";
@@ -247,6 +248,7 @@ export function AccountPage() {
       <SharingRow />
       <View style={styles.gapBig} />
       <GroupedList>
+        <BlockedPeopleRow />
         <GroupedRow
           icon="laptop"
           label={t("mobile.me.computerSignIn.title")}
