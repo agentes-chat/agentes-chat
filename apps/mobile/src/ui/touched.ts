@@ -28,6 +28,11 @@ export function touchTold({ nativeEvent }: GestureResponderEvent, held = false) 
   else if (last) last.told = { at: Date.now(), held };
 }
 
+/** The finger that landed is held, told by a gesture of the app's own, which has no press event to say it with. */
+export function touchHeld() {
+  if (last) last.told = { at: Date.now(), held: true };
+}
+
 /** What comes next answers something no finger of ours pressed (a native bar's button): no place to grow from. */
 export function forgetTouch() {
   last = null;

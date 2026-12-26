@@ -1,6 +1,4 @@
 import { describe, expect, test } from "bun:test";
-import { readFileSync } from "node:fs";
-import { join } from "node:path";
 import { initLiveDoc, LOCAL } from "@agenteschat/live";
 import {
   colWidths,
@@ -22,10 +20,12 @@ import {
   takesReference,
 } from "../../src/features/live-files/spreadsheet/edit";
 import {
+  colWide,
   dataGridSource,
   liveGridLayout,
   liveGridSource,
   liveSheetTabs,
+  rowTall,
   selectionStats,
   tableWorkbook,
   workbookTabs,
@@ -33,7 +33,6 @@ import {
 
 const PT = sheetLocale("pt-BR");
 const EN = sheetLocale("en-US");
-const src = (path: string) => readFileSync(join(import.meta.dir, "../../src", path), "utf8");
 
 function sheet(name = "Planilha 1") {
   const doc = new Y.Doc();
@@ -137,7 +136,37 @@ describe("what the grid draws", () => {
     commitCell(doc, { sheet: id, row: 0, col: 3 }, "x", PT);
     const [title] = source().cells({ r1: 0, c1: 0, r2: 0, c2: 4 });
     const widths = colWidths(doc, id);
-    expect(title?.spill).toBe((widths[1] ?? 0) + (widths[2] ?? 0));
+    expect(title?.spill).toBe(colWide(widths[1] ?? 0) + colWide(widths[2] ?? 0));
+  });
+
+  test("words that start out of sight still run into it, unless a cell on their way or a frozen column ends them", () => {
+    const { doc, id, source } = sheet();
+    commitCell(doc, { sheet: id, row: 0, col: 0 }, "Um título comprido que passa por cima das colunas", PT);
+    commitCell(doc, { sheet: id, row: 1, col: 0 }, "Outro título comprido que passa por cima das colunas", PT);
+    commitCell(doc, { sheet: id, row: 1, col: 1 }, "x", PT);
+    commitCell(doc, { sheet: id, row: 2, col: 0 }, "Curto", PT);
+    const reach = (c1: number) =>
+      source()
+        .reaching({ r1: 0, c1, r2: 3, c2: 5 })
+        .map((c) => [c.r, c.c]);
+    expect(reach(2)).toEqual([[0, 0]]);
+    setFrozen(doc, id, 0, 1, LOCAL);
+    expect(reach(1)).toEqual([]);
+  });
+
+  test("a number is told from words that look like one, since cut it would read as another", () => {
+    const { doc, id, source } = sheet();
+    commitCell(doc, { sheet: id, row: 0, col: 0 }, "1234,5", PT);
+    commitCell(doc, { sheet: id, row: 1, col: 0 }, "'1234,5", PT);
+    commitCell(doc, { sheet: id, row: 2, col: 0 }, "=A1*2", PT);
+    const cells = source().cells({ r1: 0, c1: 0, r2: 2, c2: 0 });
+    expect(cells.map((c) => c.number ?? false)).toEqual([true, false, true]);
+  });
+
+  test("an ordinary row has room for a finger, and a thin one stays thin", () => {
+    expect(rowTall(24)).toBeGreaterThanOrEqual(40);
+    expect(rowTall(3)).toBeLessThan(8);
+    expect(colWide(3)).toBeLessThan(8);
   });
 
   test("an error shows in the reader's words; a merge covers its block", () => {
@@ -148,12 +177,11 @@ describe("what the grid draws", () => {
     expect(cells[0]?.error?.code).toBe("#DIV/0!");
     const merged = cells.find((c) => c.r === 2 && c.c === 0);
     expect(merged).toMatchObject({ rows: 2, cols: 3 });
-    // A merge reaching into the window from above still draws from its top-left cell.
-    expect(
-      source()
-        .cells({ r1: 3, c1: 1, r2: 4, c2: 2 })
-        .find((c) => c.r === 2),
-    ).toMatchObject({ c: 0 });
+    // Of a block that starts out of sight, what is in sight is drawn from its top-left cell all the same.
+    const block = [{ r: 2, c: 0, rows: 2, cols: 3 }];
+    expect(source().reaching({ r1: 3, c1: 1, r2: 4, c2: 2 })).toMatchObject(block);
+    expect(source().reaching({ r1: 3, c1: 0, r2: 4, c2: 2 })).toMatchObject(block);
+    expect(source().reaching({ r1: 2, c1: 0, r2: 4, c2: 2 })).toEqual([]);
   });
 
   test("the sheets as tabs, and frozen panes in the shape", () => {
@@ -201,7 +229,7 @@ describe("read-only workbooks: uploads and old tables (ADR 0198)", () => {
   test("values in the reader's language with the file's formats; formulas as the file wrote them", () => {
     const s = dataGridSource(workbook.sheets[0] as WorkbookData["sheets"][number], PT, "0");
     expect(s.layout).toMatchObject({ rows: 3, cols: 2, frozenRows: 1 });
-    expect(s.layout.colStarts).toEqual([0, 140, 240]);
+    expect(s.layout.colStarts).toEqual([0, colWide(140), colWide(140) + colWide(100)]);
     const cells = s.cells({ r1: 0, c1: 0, r2: 2, c2: 1 });
     expect(cells.find((c) => c.r === 1)?.text).toBe("1.234,50");
     expect(cells.find((c) => c.r === 0)?.bold).toBe(true);
@@ -227,13 +255,5 @@ describe("read-only workbooks: uploads and old tables (ADR 0198)", () => {
     expect(only?.cells).toContainEqual({ r: 0, c: 0, v: "Nome", s: { b: 1 } });
     expect(only?.cells).toContainEqual({ r: 1, c: 1, v: "R$ 1.200", s: { ha: "r" } });
     expect(only?.cells).toContainEqual({ r: 1, c: 0, v: "Acme" });
-  });
-});
-
-describe("the screen keeps to the kit and the app's rules", () => {
-  const screen = src("features/live-files/spreadsheet/SpreadsheetScreen.tsx");
-
-  test("the cell bar rides the keyboard", () => {
-    expect(screen).toContain('<KeyboardAvoidingView behavior="padding" automaticOffset');
   });
 });

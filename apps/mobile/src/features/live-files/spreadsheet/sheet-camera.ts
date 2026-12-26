@@ -1,0 +1,284 @@
+import { useLayoutEffect, useMemo, useRef } from "react";
+import { useWindowDimensions } from "react-native";
+import {
+  cancelAnimation,
+  type SharedValue,
+  useAnimatedReaction,
+  useDerivedValue,
+  useSharedValue,
+  withTiming,
+} from "react-native-reanimated";
+import { scheduleOnUI } from "react-native-worklets";
+import { motion } from "@/ui";
+import { afterLetGo, draggedBy } from "@/ui/scroll-physics";
+import { os } from "@/ui/Text";
+import { withScroll } from "@/ui/withScroll";
+import { crisp } from "./GridCells";
+import {
+  type Camera,
+  cameraEnds,
+  clamp,
+  clampCamera,
+  dropOf,
+  type Frame,
+  frozenSize,
+  type GridAxes,
+  type GridBox,
+  type Point,
+  revealCamera,
+  rowHeaderWidth,
+  shiftAt,
+  zoomCamera,
+} from "./grid-view";
+import type { GridLayout } from "./model";
+
+/** A value of the UI thread that is only read here. */
+type Read<T> = Pick<SharedValue<T>, "get">;
+
+/** A sheet's camera as the UI thread holds it (ADR 0339): what a finger does to it are the worklets below. */
+export interface SheetCamera {
+  x: SharedValue<number>;
+  y: SharedValue<number>;
+  s: SharedValue<number>;
+  /** The zoom its words are laid out at: a pinch only scales them, and they are laid out anew as the fingers leave. */
+  laid: SharedValue<number>;
+  axes: SharedValue<GridAxes>;
+  /** Its box on screen, once its letters are as high as they go. */
+  size: SharedValue<{ width: number; height: number }>;
+  /** Points of the page over its letters, which go up with the rows first. */
+  lead: SharedValue<number>;
+  /** How much of its foot what floats there covers. */
+  foot: Read<number>;
+  /** How far under its place the grid stands now, on whole device pixels (`dropOf`). */
+  drop: Read<number>;
+  /** Where it comes to rest by itself, let go of. */
+  rest: SharedValue<Point | null>;
+  /** The block kept in view whatever comes over the grid: the cell being written. */
+  held: SharedValue<GridBox | null>;
+}
+
+export const cameraAt = ({ x, y, s }: SheetCamera): Camera => {
+  "worklet";
+  return { x: x.get(), y: y.get(), s: s.get() };
+};
+
+export const frameOf = ({ size, lead, foot }: SheetCamera): Frame => {
+  "worklet";
+  const { width, height } = size.get();
+  return { width, height, lead: lead.get(), foot: foot.get() };
+};
+
+/** What still moves within this far of its rest (points) is as good as still: a touch there is no less a touch. */
+const STILL = 12;
+
+/** A finger landed: what glided stands still. Answers whether that is what the touch did. */
+export function catches(camera: SheetCamera): boolean {
+  "worklet";
+  const { x, y, s, rest } = camera;
+  const to = rest.get();
+  cancelAnimation(x);
+  cancelAnimation(y);
+  if (!to) return false;
+  rest.set(null);
+  return Math.hypot(to.x - x.get(), to.y - y.get()) * s.get() > STILL;
+}
+
+/** The finger moved by `dx` and `dy` points, and the sheet with it: past its ends an iPhone's gives way. */
+export function drags(camera: SheetCamera, dx: number, dy: number, gives = true) {
+  "worklet";
+  const { x, y, s } = camera;
+  const zoom = s.get();
+  const frame = frameOf(camera);
+  const { low, high } = cameraEnds(zoom, frame, camera.axes.get());
+  // What fits from side to side stays; a page always answers a finger up and down.
+  const across = gives && high.x > low.x ? frame.width : 0;
+  const down = gives ? frame.height : 0;
+  if (dx !== 0) x.set(draggedBy(x.get() * zoom, -dx, ends(low.x, high.x, zoom, across), os) / zoom);
+  if (dy !== 0) y.set(draggedBy(y.get() * zoom, -dy, ends(low.y, high.y, zoom, down), os) / zoom);
+}
+
+const ends = (low: number, high: number, zoom: number, screen: number) => {
+  "worklet";
+  return { low: low * zoom, high: high * zoom, screen };
+};
+
+/** Let go of at that speed (the finger's, points a second): it goes on as the system's own lists do. */
+export function letsGo(camera: SheetCamera, vx: number, vy: number) {
+  "worklet";
+  const { x, y, s, rest } = camera;
+  const per = s.get();
+  const { low, high } = cameraEnds(per, frameOf(camera), camera.axes.get());
+  const go = {
+    x: { velocity: -vx, low: low.x, high: high.x, per },
+    y: { velocity: -vy, low: low.y, high: high.y, per },
+  };
+  rest.set({ x: restOf(x.get(), go.x), y: restOf(y.get(), go.y) });
+  x.set(withScroll(go.x));
+  y.set(withScroll(go.y));
+}
+
+const restOf = (
+  from: number,
+  { velocity, low, high, per }: { velocity: number; low: number; high: number; per: number },
+) => {
+  "worklet";
+  return afterLetGo({ from: from * per, velocity, low: low * per, high: high * per }, 60, os).at / per;
+};
+
+/** The zoom changed to `next` about a point of the grid's box, as it stands on the page now. */
+export function zooms(camera: SheetCamera, next: number, focal: Point) {
+  "worklet";
+  const now = cameraAt(camera);
+  const axes = camera.axes.get();
+  const to = zoomCamera(now, next, { x: focal.x, y: focal.y + dropOf(now, axes) }, frameOf(camera), axes);
+  camera.s.set(to.s);
+  camera.x.set(to.x);
+  camera.y.set(to.y);
+}
+
+const GOES = { duration: motion.panel, easing: motion.easeOut } as const;
+
+function goes(camera: SheetCamera, to: Point) {
+  "worklet";
+  const { x, y, rest } = camera;
+  rest.set(null);
+  if (to.x !== x.get()) x.set(withTiming(to.x, GOES));
+  if (to.y !== y.get()) y.set(withTiming(to.y, GOES));
+}
+
+/** Brings a block into view, moving as little as it takes. */
+export function brings(camera: SheetCamera, box: GridBox) {
+  "worklet";
+  goes(camera, revealCamera(cameraAt(camera), box, frameOf(camera), camera.axes.get()));
+}
+
+/** Its box, what floats over it or the page over its letters changed: what is written stays in view, the rest within its ends. */
+function settles(camera: SheetCamera) {
+  "worklet";
+  const held = camera.held.get();
+  if (held) return brings(camera, held);
+  const { x, y, s } = cameraAt(camera);
+  const to = clampCamera(x, y, s, frameOf(camera), camera.axes.get());
+  if (to.x !== x || to.y !== y) goes(camera, to);
+}
+
+/** The page over its letters is measured anew: what shows of it goes on showing, and all of it before anything moved. */
+function leads(camera: SheetCamera, to: number) {
+  "worklet";
+  const { y, s, lead } = camera;
+  const from = lead.get();
+  lead.set(to);
+  const gone = frozenSize(camera.axes.get()).h;
+  if (y.get() < gone || y.get() <= gone - from / s.get()) y.set(y.get() + (from - to) / s.get());
+}
+
+/** Another sheet: from its first cell, or where it was left, the page over the letters as far up as it was. */
+function opens(camera: SheetCamera, axes: GridAxes, left: Point | null) {
+  "worklet";
+  const { x, y, s } = camera;
+  const drop = dropOf(cameraAt(camera), camera.axes.get());
+  cancelAnimation(x);
+  cancelAnimation(y);
+  camera.rest.set(null);
+  camera.axes.set(axes);
+  const start = frozenSize(axes);
+  const to = left && drop <= 0 ? left : { x: left?.x ?? start.w, y: start.h - drop / s.get() };
+  const at = clampCamera(to.x, to.y, s.get(), frameOf(camera), axes);
+  x.set(at.x);
+  y.set(at.y);
+}
+
+/** The same sheet with another shape: what is read stays where it is, `by` the rows and columns put in before it. */
+function reshapes(camera: SheetCamera, axes: GridAxes, by: Point) {
+  "worklet";
+  const { x, y, s } = camera;
+  camera.axes.set(axes);
+  if (by.x !== 0 || by.y !== 0) {
+    cancelAnimation(x);
+    cancelAnimation(y);
+    camera.rest.set(null);
+  }
+  const at = clampCamera(x.get() + by.x, y.get() + by.y, s.get(), frameOf(camera), axes);
+  if (at.x !== x.get()) x.set(at.x);
+  if (at.y !== y.get()) y.set(at.y);
+}
+
+export const axesOf = (layout: GridLayout): GridAxes => ({
+  key: layout.key,
+  rowStarts: layout.rowStarts,
+  colStarts: layout.colStarts,
+  frozenRows: layout.frozenRows,
+  frozenCols: layout.frozenCols,
+  headerW: rowHeaderWidth(layout.rows),
+});
+
+/** The words a sheet opens at: the size the person set in their system, as far as a grid still reads as one. */
+const MOST_AT_FIRST = 1.6;
+
+/** What the page around a grid says: how much of it stands over the letters, and what floats at its foot. */
+export interface GridPage {
+  lead: number;
+  foot: Read<number>;
+}
+
+/**
+ * The camera of a sheet (ADR 0339), alone on its screen or under its page's title. It keeps what is read where it is
+ * when others put rows in before it, and each sheet opens where it was left.
+ */
+export function useSheetCamera(layout: GridLayout, page?: GridPage): SheetCamera {
+  const { width, height, fontScale } = useWindowDimensions();
+  const lead = page?.lead ?? 0;
+  const axes = useMemo(() => axesOf(layout), [layout]);
+  const start = frozenSize(axes);
+  const zoom = clamp(fontScale, 1, MOST_AT_FIRST);
+  const none = useSharedValue(0);
+  const own = {
+    x: useSharedValue(start.w),
+    y: useSharedValue(start.h - lead / zoom),
+    s: useSharedValue(zoom),
+    laid: useSharedValue(zoom),
+    axes: useSharedValue(axes),
+    size: useSharedValue({ width, height }),
+    lead: useSharedValue(lead),
+    rest: useSharedValue<Point | null>(null),
+    held: useSharedValue<GridBox | null>(null),
+  };
+  const { y, s, axes: shape, size } = own;
+  const drop = useDerivedValue(() => crisp(dropOf({ y: y.get(), s: s.get() }, shape.get())), [y, s, shape]);
+  const foot = page?.foot ?? none;
+  const first = useRef({ ...own, drop });
+  const camera = useMemo<SheetCamera>(() => ({ ...first.current, foot }), [foot]);
+
+  const shown = useRef({ layout, lead });
+  const left = useRef(new Map<string, Point>());
+  useLayoutEffect(() => {
+    const was = shown.current;
+    shown.current = { layout, lead };
+    if (was.lead !== lead) scheduleOnUI(leads, camera, lead);
+    if (was.layout === layout) return;
+    const at = { x: camera.x.get(), y: camera.y.get() };
+    if (was.layout.key !== layout.key) {
+      left.current.set(was.layout.key, at);
+      scheduleOnUI(opens, camera, axes, left.current.get(layout.key) ?? null);
+      return;
+    }
+    const kept = frozenSize(camera.axes.get());
+    scheduleOnUI(reshapes, camera, axes, {
+      x: at.x > kept.w ? shiftAt(sides(was.layout), sides(layout), at.x) : 0,
+      y: at.y > kept.h ? shiftAt(tops(was.layout), tops(layout), at.y) : 0,
+    });
+  }, [layout, axes, lead, camera]);
+
+  useAnimatedReaction(
+    () => ({ ...size.get(), foot: foot.get() }),
+    (now, was) => {
+      if (!was || (now.width === was.width && now.height === was.height && now.foot === was.foot)) return;
+      settles(camera);
+    },
+    [size, foot, camera],
+  );
+  return camera;
+}
+
+const tops = (layout: GridLayout) => ({ starts: layout.rowStarts, ids: layout.rowIds });
+const sides = (layout: GridLayout) => ({ starts: layout.colStarts, ids: layout.colIds });

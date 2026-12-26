@@ -593,7 +593,7 @@ function LiveSheet({
             selection={selection}
             onSelect={setSelection}
             onTapCell={onTapCell}
-            onHold={hold}
+            onHold={({ row, col }) => hold(row, col)}
             peers={rings}
             reveal={reveal}
             onMoved={stopFollowing}
