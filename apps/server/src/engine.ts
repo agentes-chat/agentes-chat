@@ -694,6 +694,8 @@ export function buildEngine(o: EngineOptions) {
         ...artifacts,
         secret: config.AGENTES_SECRET,
         publicUrl: config.DRIVE_PUBLIC_URL ?? config.PUBLIC_URL,
+        judge: context.judge,
+        askedMeansApproved: config.ASKED_MEANS_APPROVED,
       }),
       // A Drive file to an upload address an app handed out, from the server, for every brain.
       createSendFileToolSource({ ...artifacts, fetch: outboundFetch({ resolveHost: o.resolveHost }) }),
@@ -859,6 +861,8 @@ export function buildEngine(o: EngineOptions) {
     catalog: { oauthApps: connectorDeps.oauthApps, mail: adapters.mail, composio, inReview: connectorDeps.inReview },
     pubsub: adapters.pubsub,
     askedMeansApproved: config.ASKED_MEANS_APPROVED,
+    askedMeasure:
+      config.ASKED_MEASURE && context.judge ? { judge: context.judge, rateLimiter: adapters.rateLimiter } : undefined,
     // One of our own tools broke: where the server takes feedback, the agent may offer a report (ADR 0160 §12).
     ...(feedbackDestination(config) ? { faultHint: APP_FAULT_HINT } : {}),
   });

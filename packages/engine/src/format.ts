@@ -143,6 +143,14 @@ export function untilClock(at: Date, now: Date, timeZone = "UTC") {
 /** "1 file", "3 files", for the English the agents read. */
 export const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
 
+/** A length of time in its largest whole unit: "7 days", "24 hours", "90 minutes". */
+export const minutesInWords = (minutes: number) =>
+  minutes > 1440 && minutes % 1440 === 0
+    ? plural(minutes / 1440, "day")
+    : minutes % 60 === 0
+      ? plural(minutes / 60, "hour")
+      : plural(minutes, "minute");
+
 /** "Ana, Bia and Caio", for the English the agents read. */
 export const andList = (xs: string[]) =>
   xs.length < 2 ? (xs[0] ?? "") : `${xs.slice(0, -1).join(", ")} and ${xs.at(-1)}`;
@@ -307,6 +315,14 @@ export const foldAccentsInPlace = (text: string) =>
 /** The strings of an untrusted value: its string items when it is an array, else none. */
 export const stringsOf = (value: unknown): string[] =>
   Array.isArray(value) ? value.filter((v): v is string => typeof v === "string") : [];
+
+/** Every string inside an untrusted value, at any depth. */
+export const stringsIn = (value: unknown): string[] =>
+  typeof value === "string"
+    ? [value]
+    : value && typeof value === "object"
+      ? Object.values(value).flatMap(stringsIn)
+      : [];
 
 /** `value` when it is a whole number from `min` to `max`, else null: a stored hour or weekday that may hold anything. */
 export const wholeIn = (value: unknown, min: number, max: number): number | null =>
