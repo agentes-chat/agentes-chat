@@ -123,6 +123,17 @@ export function partOf(el: Pick<ElementView, "type" | "role">): SlidePart {
   }
 }
 
+const NAMES = {
+  image: "live.slides.tools.image",
+  chart: "live.slides.tools.chart",
+  table: "live.slides.tools.table",
+  line: "live.slides.shapes.line",
+} as const;
+
+/** The words for what stands on a slide: a text box by its part, anything else by what it is. */
+export const partName = (el: Pick<ElementView, "type" | "role">) =>
+  el.type === "text" || el.type === "shape" ? (`mobile.live.slides.part.${partOf(el)}` as const) : NAMES[el.type];
+
 // ── Text as the web draws it ───────────────────────────────────────────────────────────────────────────────────────
 
 /** A list item's ordinal by paragraph (null: not in an ordered list), restarting below and after a list, as the web. */

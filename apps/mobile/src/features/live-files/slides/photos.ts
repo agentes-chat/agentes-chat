@@ -28,7 +28,7 @@ export function usePhotoPick(orgId: string, fileId: string) {
         orderedSelection: true,
       });
       if (res.canceled || res.assets.length === 0) return [];
-      setBusy(res.assets.length);
+      setBusy((n) => n + res.assets.length);
       const done: LiveAsset[] = [];
       let lastError: unknown = null;
       for (const a of res.assets) {
