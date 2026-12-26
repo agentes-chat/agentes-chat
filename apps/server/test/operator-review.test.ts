@@ -271,7 +271,8 @@ test("a review of work whose request was edited since: the words it was given, t
   await t.db.update(schema.agentRuns).set({ finishedAt: new Date() }).where(eq(schema.agentRuns.id, long));
   expect(await say("then of the buses")).toBe(200);
   const block = (await body<{ text: string }>(await review(`run/${long}`))).text;
-  for (const kept of ["look everything up", "first of the trains", "q: part 0", "more part(s) left out"])
+  const label = "Request (person, edited while the work ran):";
+  for (const kept of [label, "look everything up", "first of the trains", "q: part 0", "more part(s) left out"])
     expect(block).toContain(kept);
   expect(block).not.toContain("then of the buses");
 
@@ -523,6 +524,19 @@ test("a review block reads a message of a confidential thread as the stub, whate
   expect(blocks.join("\n")).not.toContain("canary");
   // The run's request and its reply; the task's request.
   expect(blocks.map((text) => text.split(CONFIDENTIAL_STUB).length - 1)).toEqual([2, 1]);
+
+  // Its words taken off a file, and still kept as an earlier version: those are nobody's to read here either.
+  const [asked] = await t.db
+    .update(schema.messages)
+    .set({ body: "", editedAt: new Date() })
+    .where(eq(schema.messages.id, run.askedId))
+    .returning();
+  if (!asked) throw new Error("no message");
+  const { id: messageId, createdAt: messageCreatedAt, channelId } = asked;
+  await t.db
+    .insert(schema.messageVersions)
+    .values({ orgId: org.orgId, channelId, messageId, messageCreatedAt, kind: "edit", body: "canary-earlier-words" });
+  expect(await read(`run/${runId}`)).not.toContain("canary");
 });
 
 test("a screened session's review: its first and latest screens, credentials masked, gone 10 minutes after it ends", async () => {

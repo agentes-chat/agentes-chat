@@ -86,15 +86,15 @@ const labeled = (rank: number, label: string, source: string, text: string | nul
  */
 async function messageOf(db: Database, orgId: string, id: string): Promise<Message | null> {
   const message = await getMessage(db, orgId, id);
-  if (!message?.body || !(await threadIsConfidential(db, orgId, message.threadId ?? message.id))) return message;
-  return { ...message, body: CONFIDENTIAL_STUB, editedAt: null };
+  if (!message || !(await threadIsConfidential(db, orgId, message.threadId ?? message.id))) return message;
+  return { ...message, body: message.body && CONFIDENTIAL_STUB, editedAt: null };
 }
 
 /**
  * The message that started the work: what was asked, the strongest sign of intent. Edited since the work `began`
  * (ADR 0336), it is the words the work was given, and each later wording comes after them: agents are told of an edit
- * while they work, so the one that stood when the work `ended` has its place kept as the first has. The others are last
- * in line for the room, so no number of edits leaves out what the work did.
+ * while they work, so the label says of such an edit, and the wording that stood when the work `ended` goes in as early
+ * as the first. The others are last in line for the room, so no number of edits leaves out what the work did.
  */
 async function request(db: Database, message: Message | null, began: Date, ended: Date | null): Promise<Part[]> {
   if (!message) return [];
@@ -114,8 +114,15 @@ async function request(db: Database, message: Message | null, began: Date, ended
           .orderBy(asc(messageVersions.createdAt), asc(messageVersions.id))
           .limit(EDITS_READ)
       : [];
-  const note = message.deletedAt ? ", deleted since" : before.length === EDITS_READ ? ", edited too often to show" : "";
   const stood = before.filter(({ until }) => !ended || until <= ended).length;
+  const often = before.length === EDITS_READ;
+  const note = message.deletedAt
+    ? ", deleted since"
+    : often
+      ? ", edited too often to show it all"
+      : stood > 0
+        ? ", edited while the work ran"
+        : "";
   return [...before, message].flatMap(({ body }, i) =>
     labeled(
       i === 0 || i === stood ? 1 : 5,
