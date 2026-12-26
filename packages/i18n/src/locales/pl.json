@@ -4586,6 +4586,7 @@
     "risky": {
       "title": "Tylko to, co ryzykowne",
       "text": "Pyta przed wysłaniem, płatnością lub trwałym usunięciem.",
+      "textAsked": "Pyta przed wysłaniem, płatnością lub trwałym usunięciem. Posty i publiczne linki, o które prosisz, publikuje bez ponownego pytania.",
       "when": "Tylko to, co ryzykowne"
     },
     "never": {
@@ -4688,6 +4689,10 @@
       "broken": "{{name}} nie działa, więc e-maile twoich agentów czekają",
       "givenUp": "Rekordów domeny {{name}} nie było przez 30 dni, więc twoi agenci już jej nie używają"
     },
+    "unansweredNotice_one": "{{name}} ma {{count}} rozmowę e-mail z zewnątrz bez odpowiedzi",
+    "unansweredNotice_few": "{{name}} ma {{count}} rozmowy e-mail z zewnątrz bez odpowiedzi",
+    "unansweredNotice_many": "{{name}} ma {{count}} rozmów e-mail z zewnątrz bez odpowiedzi",
+    "unansweredNotice_other": "{{name}} ma {{count}} rozmowy e-mail z zewnątrz bez odpowiedzi",
     "state": {
       "off": "Wyłączony",
       "creating": "Przygotowywany",
@@ -4702,6 +4707,7 @@
       "archived": "Agent {{name}} był w archiwum",
       "workspace": "Praca agenta {{name}} była wstrzymana",
       "audience": "{{name}} rozmawia tylko z niektórymi osobami",
+      "plan": "Plan AI, którego używa {{name}}, odpowiada tylko niektórym osobom",
       "limit": "Za dużo e-maili z zewnątrz tego dnia",
       "sending": "Wysyłanie było wstrzymane",
       "undeliverable": "Odpowiedzi na ten adres ciągle wracają",
@@ -4769,7 +4775,8 @@
       "outsideWhy": "Używany plan AI odpowiada tylko niektórym osobom.",
       "why": "Dlaczego?",
       "changePlan": "Zmień plan AI",
-      "workspacePaused": "Praca agenta {{name}} jest wstrzymana, więc e-maile pozostają bez odpowiedzi."
+      "workspacePaused": "Praca agenta {{name}} jest wstrzymana, więc e-maile pozostają bez odpowiedzi.",
+      "wroteFirst": "Osoby spoza zespołu dostają odpowiedź tylko wtedy, gdy wcześniej napisze do nich {{name}}."
     },
     "health": {
       "bouncing": "Wiele e-maili z {{org}} wraca.",
@@ -4795,7 +4802,7 @@
         "never": "Pisze do każdego bez pytania. Gdy pracę zaczyna e-mail od nieznajomego, nadal pyta cię przed odpowiedzią, która korzysta z czegoś wewnętrznego z przestrzeni roboczej, i przed wszystkim innym, co robi.",
         "always": "Pyta cię przed każdym e-mailem."
       },
-      "strangers": "Odpowiedzi do nieznajomych mogą korzystać z instrukcji agenta {{name}} i opisu {{org}}.",
+      "strangers": "Odpowiedzi do nieznajomych mogą korzystać z instrukcji agenta {{name}} i opisu {{org}}. {{name}} może też szukać informacji w wiki, zadaniach, udostępnionych plikach, pamięci zespołu i kanałach publicznych, do których ma dostęp. Wtedy człowiek zatwierdza odpowiedź, zanim zostanie wysłana.",
       "done": "Gotowe"
     },
     "addressStays": "Adres e-mail agenta {{name}} to nadal {{address}}.",
@@ -5214,6 +5221,7 @@
     "routine": {
       "created": "Utworzono rutynę <b>{{name}}</b> · {{schedule}}",
       "created_bare": "Utworzono rutynę <b>{{name}}</b>",
+      "created_scheduled": "Zaplanowano na {{when}}: <b>{{name}}</b>",
       "ownActions": "Robi sama, bez pytania: {{actions}}",
       "updated": "Zmieniono {{fields}} w rutynie <b>{{name}}</b>",
       "updated_paused": "Wstrzymano rutynę <b>{{name}}</b>",
@@ -6826,6 +6834,7 @@
       "trashNamed": "Przenieś {{target}} do kosza",
       "trashFolderNamed": "Przenieś folder {{target}} do kosza",
       "restoreNamed": "Przywróć {{target}} z kosza",
+      "postInstagram": "Opublikuj na Instagramie",
       "vault_make_password": "Utwórz hasło",
       "answer_with_plan": "Odpowiedz {{person}} z planem należącym do {{owner}}",
       "answer_with_plan_routine": "Uruchom rutynę „{{routine}}” dla {{person}} z planem należącym do {{owner}}",
@@ -19888,6 +19897,7 @@
       "generalStays": "Wszyscy zostają w #general.",
       "dmFixed": "Rozmowy bezpośredniej nie zmienia się jak kanału.",
       "messageFixed": "Tej wiadomości nie można zmienić.",
+      "messageWaiting": "W tej wiadomości jest jeszcze coś otwartego. Usuń ją, gdy to się wyjaśni.",
       "rolesPrivate": "Tylko kanał prywatny można ograniczyć do ról. Najpierw ustaw go jako prywatny.",
       "rolesUnknown": "Jednej z tych ról nie ma już w workspace.",
       "rolesMax": "Kanał można ograniczyć najwyżej do {{max}} ról.",
@@ -24816,7 +24826,7 @@
     },
     "request_public_link": {
       "label": "Poproś o publiczny link",
-      "description": "Prosi o potwierdzenie utworzenia publicznego linku do jednego pliku w Drive."
+      "description": "Tworzy publiczny link do jednego pliku w Drive."
     },
     "list_issues": {
       "label": "Zobacz zadania",

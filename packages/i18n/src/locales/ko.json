@@ -4085,6 +4085,7 @@
     "risky": {
       "title": "위험한 것만",
       "text": "전송, 결제, 영구 삭제 전에 묻습니다.",
+      "textAsked": "전송, 결제, 영구 삭제 전에 묻습니다. 요청한 게시물과 공개 링크는 다시 묻지 않고 공개합니다.",
       "when": "위험한 것만"
     },
     "never": {
@@ -4178,6 +4179,7 @@
       "broken": "{{name}}이(가) 작동을 멈춰서 에이전트의 이메일이 대기 중이에요",
       "givenUp": "{{name}}의 레코드가 30일 동안 없어서 에이전트가 더는 쓰지 않아요"
     },
+    "unansweredNotice_other": "{{name}}에게 온 외부 이메일 대화 {{count}}개에 답장이 없어요",
     "state": {
       "off": "꺼짐",
       "creating": "준비 중",
@@ -4192,6 +4194,7 @@
       "archived": "{{name}}은(는) 보관된 상태였어요",
       "workspace": "{{name}}의 작업이 일시중지된 상태였어요",
       "audience": "{{name}}은(는) 일부 사람과만 대화해요",
+      "plan": "{{name}}의 AI 플랜은 일부 사람에게만 답해요",
       "limit": "그날 외부에서 온 이메일이 너무 많았어요",
       "sending": "발송이 일시중지된 상태였어요",
       "undeliverable": "이 주소로 보낸 답장이 계속 반송돼요",
@@ -4256,7 +4259,8 @@
       "outsideWhy": "사용하는 AI 플랜은 일부 사람에게만 답해요.",
       "why": "이유",
       "changePlan": "AI 플랜 바꾸기",
-      "workspacePaused": "{{name}}의 작업이 일시중지돼서 이메일에 답할 수 없어요."
+      "workspacePaused": "{{name}}의 작업이 일시중지돼서 이메일에 답할 수 없어요.",
+      "wroteFirst": "팀 밖의 사람은 {{name}}이(가) 먼저 이메일을 보낸 경우에만 답장을 받아요."
     },
     "health": {
       "bouncing": "{{org}}의 이메일이 많이 반송되고 있어요.",
@@ -4282,7 +4286,7 @@
         "never": "묻지 않고 누구에게나 써요. 모르는 사람의 이메일로 작업이 시작되면 워크스페이스 내부 내용을 쓴 답장을 보내기 전과 그 밖의 일을 하기 전에는 그래도 물어봐요.",
         "always": "이메일을 보낼 때마다 먼저 물어봐요."
       },
-      "strangers": "모르는 사람에게 보내는 답장에는 {{name}}의 지침과 {{org}} 설명에 있는 내용이 쓰일 수 있어요.",
+      "strangers": "모르는 사람에게 보내는 답장에는 {{name}}의 지침과 {{org}} 설명을 쓸 수 있어요. {{name}}은(는) 읽을 수 있는 Wiki, 작업, 공유 파일, 팀 메모리, 공개 채널도 찾아볼 수 있어요. 그럴 때는 답장이 나가기 전에 사람이 승인해요.",
       "done": "완료"
     },
     "addressStays": "{{name}}의 이메일 주소는 그대로 {{address}}예요.",
@@ -4670,6 +4674,7 @@
     "routine": {
       "created": "루틴 <b>{{name}}</b>을(를) 만들었어요 · {{schedule}}",
       "created_bare": "루틴 <b>{{name}}</b>을(를) 만들었어요",
+      "created_scheduled": "{{when}}에 예약됨: <b>{{name}}</b>",
       "ownActions": "묻지 않고 직접 수행: {{actions}}",
       "updated": "루틴 <b>{{name}}</b>의 {{fields}}을(를) 변경했어요",
       "updated_paused": "루틴 <b>{{name}}</b>을(를) 일시 중지했어요",
@@ -6140,6 +6145,7 @@
       "trashNamed": "{{target}} 휴지통으로 이동",
       "trashFolderNamed": "{{target}} 폴더를 휴지통으로 이동",
       "restoreNamed": "휴지통에서 {{target}} 복원",
+      "postInstagram": "Instagram에 게시",
       "vault_make_password": "비밀번호 만들기",
       "answer_with_plan": "{{owner}}님의 플랜으로 {{person}}님에게 답하기",
       "answer_with_plan_routine": "{{owner}}님의 플랜으로 {{person}}님의 루틴 “{{routine}}” 실행하기",
@@ -17900,6 +17906,7 @@
       "generalStays": "모두가 #general에 남아요.",
       "dmFixed": "다이렉트 대화는 채널처럼 바꿀 수 없어요.",
       "messageFixed": "이 메시지는 바꿀 수 없어요.",
+      "messageWaiting": "이 메시지에 아직 끝나지 않은 일이 있어요. 마무리된 뒤에 삭제하세요.",
       "rolesPrivate": "비공개 채널만 역할로 제한할 수 있어요. 먼저 비공개로 바꿔 주세요.",
       "rolesUnknown": "그 역할 중 하나가 더 이상 워크스페이스에 없어요.",
       "rolesMax": "채널은 최대 {{max}}개 역할로 제한할 수 있어요.",
@@ -22599,7 +22606,7 @@
     },
     "request_public_link": {
       "label": "공개 링크 요청",
-      "description": "Drive 파일 하나의 공개 링크를 만들기 전에 확인을 요청합니다."
+      "description": "Drive 파일 하나의 공개 링크를 만듭니다."
     },
     "list_issues": {
       "label": "작업 보기",

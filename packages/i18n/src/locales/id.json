@@ -4103,6 +4103,7 @@
     "risky": {
       "title": "Hanya yang berisiko",
       "text": "Bertanya sebelum mengirim, membayar, atau menghapus permanen.",
+      "textAsked": "Bertanya sebelum mengirim, membayar, atau menghapus permanen. Postingan dan tautan publik yang kamu minta terbit tanpa ditanya lagi.",
       "when": "Hanya yang berisiko"
     },
     "never": {
@@ -4196,6 +4197,7 @@
       "broken": "{{name}} berhenti berfungsi, jadi email agenmu menunggu",
       "givenUp": "Record {{name}} hilang selama 30 hari, jadi agenmu tidak memakainya lagi"
     },
+    "unansweredNotice_other": "{{name}} punya {{count}} percakapan email dari luar yang belum dijawab",
     "state": {
       "off": "Nonaktif",
       "creating": "Sedang disiapkan",
@@ -4210,6 +4212,7 @@
       "archived": "{{name}} sudah diarsipkan saat itu",
       "workspace": "Pekerjaan {{name}} sedang dijeda saat itu",
       "audience": "{{name}} hanya berbicara dengan orang tertentu",
+      "plan": "Paket AI {{name}} hanya menjawab orang tertentu",
       "limit": "Terlalu banyak email dari luar hari itu",
       "sending": "Pengiriman sedang dijeda saat itu",
       "undeliverable": "Balasan ke alamat ini selalu kembali",
@@ -4274,7 +4277,8 @@
       "outsideWhy": "Paket AI yang dipakai hanya menjawab orang tertentu.",
       "why": "Kenapa?",
       "changePlan": "Ubah paket AI",
-      "workspacePaused": "Pekerjaan {{name}} sedang dijeda, jadi email tidak bisa dijawab."
+      "workspacePaused": "Pekerjaan {{name}} sedang dijeda, jadi email tidak bisa dijawab.",
+      "wroteFirst": "Orang luar hanya mendapat jawaban kalau {{name}} yang lebih dulu menulis kepada mereka."
     },
     "health": {
       "bouncing": "Banyak email {{org}} yang kembali.",
@@ -4300,7 +4304,7 @@
         "never": "Menulis ke siapa saja tanpa bertanya. Jika email orang asing yang memulai pekerjaan, kamu tetap ditanya sebelum jawaban yang memakai sesuatu dari dalam ruang kerja, dan sebelum hal lain apa pun.",
         "always": "Bertanya kepadamu sebelum setiap email."
       },
-      "strangers": "Jawaban untuk orang asing bisa memakai isi instruksi {{name}} dan deskripsi {{org}}.",
+      "strangers": "Jawaban untuk orang asing bisa memakai instruksi {{name}} dan deskripsi {{org}}. {{name}} juga bisa mencari di wiki, tugas, file yang dibagikan, memori tim, dan kanal publik yang bisa dibacanya. Setelah itu, seseorang menyetujui jawabannya sebelum dikirim.",
       "done": "Selesai"
     },
     "addressStays": "Alamat email {{name}} tetap {{address}}.",
@@ -4689,6 +4693,7 @@
     "routine": {
       "created": "Membuat rutinitas <b>{{name}}</b> · {{schedule}}",
       "created_bare": "Membuat rutinitas <b>{{name}}</b>",
+      "created_scheduled": "Dijadwalkan untuk {{when}}: <b>{{name}}</b>",
       "ownActions": "Dilakukan sendiri, tanpa bertanya: {{actions}}",
       "updated": "Mengubah {{fields}} di rutinitas <b>{{name}}</b>",
       "updated_paused": "Menjeda rutinitas <b>{{name}}</b>",
@@ -6159,6 +6164,7 @@
       "trashNamed": "Pindahkan {{target}} ke sampah",
       "trashFolderNamed": "Pindahkan folder {{target}} ke sampah",
       "restoreNamed": "Pulihkan {{target}} dari sampah",
+      "postInstagram": "Posting ke Instagram",
       "vault_make_password": "Buat kata sandi",
       "answer_with_plan": "Menjawab {{person}} dengan paket milik {{owner}}",
       "answer_with_plan_routine": "Menjalankan rutinitas “{{routine}}” untuk {{person}} dengan paket milik {{owner}}",
@@ -17961,6 +17967,7 @@
       "generalStays": "Semua orang tetap di #general.",
       "dmFixed": "Percakapan langsung tidak bisa diubah seperti kanal.",
       "messageFixed": "Pesan ini tidak bisa diubah.",
+      "messageWaiting": "Masih ada yang belum selesai di pesan ini. Hapus setelah itu selesai.",
       "rolesPrivate": "Hanya kanal privat yang bisa dibatasi ke peran. Jadikan privat dulu.",
       "rolesUnknown": "Salah satu peran itu sudah tidak ada di workspace.",
       "rolesMax": "Kanal bisa dibatasi ke paling banyak {{max}} peran.",
@@ -22662,7 +22669,7 @@
     },
     "request_public_link": {
       "label": "Minta tautan publik",
-      "description": "Meminta konfirmasi Anda untuk membuat tautan publik ke satu file Drive."
+      "description": "Membuat tautan publik ke satu file Drive."
     },
     "list_issues": {
       "label": "Lihat tugas",

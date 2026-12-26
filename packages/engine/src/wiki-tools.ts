@@ -145,6 +145,7 @@ export function createWikiToolSource(deps: Omit<WikiDeps, "db">): ToolSource {
       description:
         "Browse the wiki index by folder and title, without a search term. Use each slug with read_wiki_page.",
       scope: "wiki:read",
+      everyMember: true,
       inputSchema: {
         type: "object",
         properties: {
@@ -171,6 +172,7 @@ export function createWikiToolSource(deps: Omit<WikiDeps, "db">): ToolSource {
       name: "search_wiki",
       description: "Search the team's wiki (processes, decisions, guides). Cite pages by their [[link]].",
       scope: "wiki:read",
+      everyMember: true,
       inputSchema: {
         type: "object",
         properties: { query: { type: "string", minLength: 1, maxLength: 300 } },
@@ -201,6 +203,7 @@ export function createWikiToolSource(deps: Omit<WikiDeps, "db">): ToolSource {
       name: "read_wiki_page",
       description: "Read a wiki page, its version and backlinks.",
       scope: "wiki:read",
+      everyMember: true,
       inputSchema: {
         type: "object",
         properties: {

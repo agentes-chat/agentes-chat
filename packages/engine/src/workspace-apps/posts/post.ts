@@ -104,6 +104,7 @@ export async function placeToPost(
 interface OwnPost {
   /** As it is now: a person may have moved it to a thread. */
   message: Message;
+  /** When the app took it back, or an administrator deleted it (ADR 0336). */
   deletedAt: Date | null;
 }
 /** A post of this very app in the channel, held. Somebody else's message is none, whoever's. */
@@ -130,7 +131,7 @@ async function ownPost(tx: Transaction, app: AppRef, channelId: string, id: stri
       and(eq(confidentialThreads.orgId, app.orgId), eq(confidentialThreads.rootMessageId, message.threadId ?? id)),
     );
   if (sealed) throw new NotTaken("that post's thread is closed to the app");
-  return { message, deletedAt: post.deletedAt };
+  return { message, deletedAt: post.deletedAt ?? message.deletedAt };
 }
 /** One that is still there. */
 async function livePost(tx: Transaction, app: AppRef, channelId: string, id: string): Promise<OwnPost> {

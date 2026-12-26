@@ -38,7 +38,7 @@ import { ownsAgentSql } from "./audience";
 import { recordAudit } from "./audit";
 import { runAuthorityById, runPerson, UUID } from "./authority";
 import { routineBriefOfRun } from "./background";
-import { threadIsConfidential } from "./confidential";
+import { confidentialThreadSql, threadIsConfidential } from "./confidential";
 import { answersAgentsOnly, peopleSee } from "./consultations";
 import { isAgentOnlyDm, openDm } from "./dms";
 import { markdownToDocx } from "./docx";
@@ -86,10 +86,11 @@ import {
   driveKeeperSql,
   fileSeenSql,
   fileSharedSql,
+  kindStandsForSomething,
   readsWhatItStandsForSql,
-  standsForSomething,
 } from "./task-access";
 import { hasScope } from "./tools/scopes";
+import type { ToolDefinition } from "./tools/types";
 import { fileAppNames } from "./workspace-apps/made/author";
 
 const { artifacts, artifactVersions, channels, channelMembers } = schema;
@@ -989,6 +990,10 @@ function readersSeeSql(channelId: string) {
   ) as SQL;
 }
 
+/** The whole workspace sees the file, now and later: shared with everyone, or in a public channel. Over `artifacts`. */
+const fileForEveryoneSql = () => sql`(${artifactCol("share")} = 'everyone' or exists (select 1 from ${channels} oc
+    where oc.id = ${artifactCol("channel_id")} and oc.kind = 'channel' and oc.visibility = 'public'))`;
+
 /**
  * Of these files, those everyone who reads `channelId` sees (`readersSeeSql`), now and later: one the whole workspace
  * sees (shared with everyone, or in a public channel) wherever that is, any other never in the Drive (null) or a public
@@ -996,8 +1001,6 @@ function readersSeeSql(channelId: string) {
  */
 export async function readersSee(db: Executor, ids: string[], channelId: string | null): Promise<Set<string>> {
   if (ids.length === 0) return new Set();
-  const everyone = sql`(${artifactCol("share")} = 'everyone' or exists (select 1 from ${channels} oc
-    where oc.id = ${artifactCol("channel_id")} and oc.kind = 'channel' and oc.visibility = 'public'))`;
   const rows = await db
     .select({ id: artifacts.id })
     .from(artifacts)
@@ -1006,18 +1009,66 @@ export async function readersSee(db: Executor, ids: string[], channelId: string 
         inArray(artifacts.id, ids),
         channelId
           ? or(
-              everyone,
+              fileForEveryoneSql(),
               and(
                 readersSeeSql(channelId),
                 sql`not exists (select 1 from ${channels} pc where pc.id = ${channelId}::uuid and pc.kind = 'channel'
                   and pc.visibility = 'public')`,
               ),
             )
-          : everyone,
+          : fileForEveryoneSql(),
       ),
     );
   return new Set(rows.map((r) => r.id));
 }
+
+/**
+ * One an agent hands on as every member's (`ToolContext.everyMember`): not a confidential thread's, as its messages.
+ * The file may not know its thread: one attached on the web, or to the thread's first message, has none. The messages
+ * that carry it say so, as `confidential-prune.ts` reads them.
+ */
+const fileToHandOnSql = () =>
+  and(
+    fileForEveryoneSql(),
+    not(confidentialThreadSql(artifactCol("org_id"), artifactCol("thread_id"))),
+    sql`not exists (select 1 from ${schema.confidentialThreads} ct join ${schema.messages} cm on cm.org_id = ct.org_id
+      and cm.channel_id = ct.channel_id and (cm.id = ct.root_message_id or cm.thread_id = ct.root_message_id)
+      where ct.org_id = ${artifactCol("org_id")}
+        and cm.meta ? 'artifacts' and cm.meta->'artifacts' @> jsonb_build_array(jsonb_build_object('id', ${artifactCol("id")}::text)))`,
+  ) as SQL;
+
+/**
+ * Of these files, those an agent hands on as every member's (`fileToHandOnSql`): none is in the trash, which only who
+ * may delete a file sees, and none is closed to this agent.
+ */
+export async function filesForEveryone(
+  db: Executor,
+  { orgId, agentId }: { orgId: string; agentId: string },
+  ids: string[],
+): Promise<Set<string>> {
+  if (ids.length === 0) return new Set();
+  const rows = await db
+    .select({ id: artifacts.id })
+    .from(artifacts)
+    .where(
+      and(
+        eq(artifacts.orgId, orgId),
+        inArray(artifacts.id, ids),
+        isNull(artifacts.deletedAt),
+        fileToHandOnSql(),
+        not(fileClosedToAgent(agentId)),
+      ),
+    );
+  return new Set(rows.map((r) => r.id));
+}
+
+/** `ToolDefinition.everyMember` of a tool that reads the file its `field` names (`filesForEveryone`). */
+export const readsFileForEveryone =
+  (field: string): Exclude<ToolDefinition["everyMember"], true | undefined> =>
+  async (input, ctx) => {
+    const id = input[field];
+    return typeof id === "string" && UUID.test(id) && (await filesForEveryone(ctx.db, ctx, [id])).has(id);
+  };
 
 /**
  * Where what a run says lands (`placeFile`): its conversation, or for a room no person reads, where the people its run
@@ -1197,7 +1248,8 @@ async function readsWhereItLives(db: Database, userId: string, orgId: string, ch
     .leftJoin(channelMembers, and(eq(channelMembers.channelId, channels.id), eq(channelMembers.userId, userId)))
     .where(and(eq(channels.id, channelId), eq(channels.orgId, orgId)));
   if (!row) return false;
-  if (standsForSomething(row.kind)) return row.conversationReader === true || String(row.conversationReader) === "t";
+  if (kindStandsForSomething(row.kind))
+    return row.conversationReader === true || String(row.conversationReader) === "t";
   return (
     row.memberId !== null ||
     (row.visibility === "public" && row.kind === "channel") ||
@@ -2875,6 +2927,7 @@ export async function storedFileById(
   deps: ArtifactDeps,
   orgId: string,
   artifactId: string,
+  version?: number,
 ): Promise<StoredDownload | null> {
   if (!UUID.test(artifactId) || !UUID.test(orgId)) return null;
   const voice = await voiceRecording(deps, null, orgId, artifactId).catch(() => null);
@@ -2894,7 +2947,7 @@ export async function storedFileById(
     .from(artifacts)
     .where(and(eq(artifacts.orgId, orgId), eq(artifacts.id, artifactId), isNull(artifacts.deletedAt)));
   if (a?.kind !== "file") return null;
-  return storedOf(deps, a, await versionRow(deps.db, a));
+  return storedOf(deps, a, await versionRow(deps.db, a, version));
 }
 
 /**
@@ -3276,6 +3329,8 @@ export interface ArtifactFilters {
   folderId?: string | null;
   /** The trash instead: files deleted in the last `ARTIFACT_TRASH_DAYS`, for an agent to restore. */
   inTrash?: boolean;
+  /** Only the files the whole workspace sees. */
+  everyMember?: boolean;
 }
 
 export type ArtifactSort = "recent" | "name" | "kind";
@@ -3341,6 +3396,8 @@ export async function artifactScope(db: Database, actor: ArtifactActor, orgId: s
     .filter(Boolean)
     .slice(0, 12);
   const madeBy = (a: ArtifactAuthor) => and(eq(artifacts.createdByType, a.type), eq(artifacts.createdById, a.id));
+  // A private channel's name is not every member's: a word that finds its files would tell it.
+  const named = filters.everyMember ? sql` and ${channels.visibility} = 'public'` : sql``;
   const where = and(
     eq(artifacts.orgId, orgId),
     filters.inTrash ? inTrash() : isNull(artifacts.deletedAt),
@@ -3353,6 +3410,7 @@ export async function artifactScope(db: Database, actor: ArtifactActor, orgId: s
       widened,
     ),
     closedToAgent ? not(closedToAgent) : undefined,
+    filters.everyMember ? fileToHandOnSql() : undefined,
     filters.folderId === null
       ? isNull(artifacts.folderId)
       : filters.folderId
@@ -3376,7 +3434,7 @@ export async function artifactScope(db: Database, actor: ArtifactActor, orgId: s
     filters.who ? eq(artifacts.createdByType, filters.who === "agents" ? "agent" : "person") : undefined,
     ...words.map(
       (w) =>
-        sql`(${artifacts.title} ilike ${`%${w}%`} or ${artifacts.excerpt} ilike ${`%${w}%`} or exists (select 1 from ${channels} where ${channels.id} = ${artifacts.channelId} and ${channels.kind} = 'channel' and ${channels.name} ilike ${`%${w}%`}))`,
+        sql`(${artifacts.title} ilike ${`%${w}%`} or ${artifacts.excerpt} ilike ${`%${w}%`} or exists (select 1 from ${channels} where ${channels.id} = ${artifacts.channelId} and ${channels.kind} = 'channel' and ${channels.name} ilike ${`%${w}%`}${named}))`,
     ),
   );
   return { where, dm, visible };

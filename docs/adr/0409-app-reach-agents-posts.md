@@ -84,6 +84,7 @@
   every message. The Building guide's topic is `packages/app/skills/posts.md`. An edit and
   a deletion go the way of a person's (ADR 0336): `followPost` in `packages/engine/src/message-changes.ts` has the quotes, the
   inboxes, the search, the summaries and the forwards follow, but keeps no version, and a deleted post never comes back.
+  One that an administrator deletes (ADR 0336 §3) is gone for its app as well, until their Undo.
   Tests: `packages/engine/test/workspace-app-{posts,messages}.test.ts` (their app: `posts-app.ts`).
 - Code of Assignments (§12, §13): `packages/engine/src/workspace-apps/assignments/`. The first yes is the kind `agent` of
   `reach.ts`: `approved.ts` what a person gave, `bind.ts` which agent it is, how far it may go and who may choose it

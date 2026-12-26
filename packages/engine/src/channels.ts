@@ -64,8 +64,8 @@ import {
   channelReaderSql,
   channelReadersSql,
   everyReaderSql,
+  kindStandsForSomething,
   readsWhatItStandsForSql,
-  standsForSomething,
 } from "./task-access";
 import { postedNameSql } from "./workspace-apps/posts/author";
 import { isPersonalWorkspace } from "./workspace-mode";
@@ -831,7 +831,7 @@ export async function requireChannelAccess(db: Database, userId: string, orgId: 
       // A task's conversation is read by whoever sees the task (ADR 0145), a live file's by whoever reads the file (ADR
       // 0199), an app's by whoever may have it changed (ADR 0412), always checked again: people are never their members.
       const conversationReader = row.conversationReader === true || String(row.conversationReader) === "t";
-      if (standsForSomething(channel.kind) ? !conversationReader : !reads)
+      if (kindStandsForSomething(channel.kind) ? !conversationReader : !reads)
         throw new ForbiddenError("Join this channel first");
       const workspace: Membership = {
         orgId,
@@ -850,7 +850,7 @@ export async function requireChannelAccess(db: Database, userId: string, orgId: 
       return { channel, membership, workspace };
     },
     (res) => {
-      return !standsForSomething((res as { channel: { kind: string } }).channel.kind);
+      return !kindStandsForSomething((res as { channel: { kind: string } }).channel.kind);
     },
   )) as { channel: typeof channels.$inferSelect; membership: Membership; workspace: Membership };
 }

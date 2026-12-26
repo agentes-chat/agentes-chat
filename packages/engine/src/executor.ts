@@ -766,6 +766,7 @@ export interface EngineDeps {
   /** Active time before the call count may move it: a quick run of many fast calls stays in the conversation. */
   workAutoMinMs?: number;
   workTickMs?: number;
+  openingLineMs?: number;
   /**
    * A run started on a person's message holds its first model call while they are typing here, at most
    * `BURST_MAX_WINDOWS` of this (`waitWhileTyping`, `ROUTER_QUIET_MS` on a server); absent: never held.
@@ -2435,7 +2436,7 @@ async function executeRunInner(
     ...((await askedFromOutside(db, run)) ? { askedOnce: true } : {}),
   });
   /**
-   * The person's message it answers was deleted before it did anything: it ends without a word (ADR 0336 §9), and an
+   * The message it answers was deleted before it did anything: it ends without a word (ADR 0336 §9), and an
    * Undo asks it again (`askAgain`). What else was sent to it gets a run of its own. False: it did something (its turn
    * may still run on its computer, `reattach`), the message is back, or another path ended it.
    */
@@ -2459,7 +2460,8 @@ async function executeRunInner(
     await redispatchPending("done");
     return true;
   };
-  if (claimedTrigger?.authorType === "person" && wordsGone(claimedTrigger)) {
+  // Not an email hidden while in Spam: its run is stopped by who put it there.
+  if (claimedTrigger && !claimedTrigger.meta.mail && wordsGone(claimedTrigger)) {
     if (await endUnasked()) return;
     // It may be back, with its words.
     claimedTrigger = await getMessage(db, run.orgId, run.triggerMessageId);
@@ -3261,6 +3263,9 @@ async function executeRunInner(
   }
   // What it is about to do, on the bar a second or two in, while its first turn still thinks (ADR 0207 addendum).
   const intents = deps.context?.intents;
+  let openingLine: string | undefined;
+  const directOpening =
+    fresh && needsContext && run.trigger === "dm" && tools.some((t) => t.name === SAY_NOW_TOOL && !t.connectionId);
   if (
     intents &&
     fresh &&
@@ -3275,6 +3280,13 @@ async function executeRunInner(
       agent: { name: agent.name, role: agent.role },
       message: triggerMessage,
       threadId: replyThreadId,
+      ...(directOpening
+        ? {
+            onAcknowledgement: (text: string) => {
+              openingLine = text;
+            },
+          }
+        : {}),
     }).catch(() => {});
   }
   // The routine that called it (`viaRoutine`) and whether the router brought it in after another agent
@@ -3804,8 +3816,6 @@ async function executeRunInner(
               .then((at) => browserPlacePrompt(db, at ?? agent.machineId))
               .catch(() => "")
           : "",
-        // A person's own message in their DM with it, and none of their browsers is its to use.
-        browsesFor && inTheirDm && !granted.some((t) => t.name === PERSONAL_BROWSER) ? PERSONAL_BROWSER_HINT : "",
       ]).then((parts) => parts.filter(Boolean).join(" ")),
       // Listed in every run of the agent (`EVERY_TOOL`): the prompt speaks of them only where they apply.
       every ? workMayStart(ctx, run) : true,
@@ -3819,6 +3829,10 @@ async function executeRunInner(
     facts.catch(() => {});
     const seat = isRightHand(agent) ? seatPlace(db, run) : undefined;
     seat?.catch(() => {});
+    // A person's own message in their DM with it, and none of their browsers is its to use. Not in `browsers`, which
+    // `promptKey` hashes: it follows who wrote, and an agent's message in that DM must not start a new session.
+    const personalBrowserHint =
+      browsesFor && inTheirDm && !granted.some((t) => t.name === PERSONAL_BROWSER) ? PERSONAL_BROWSER_HINT : "";
     // What its servers connected by address say on using their tools: granted, like the repositories above.
     const serverNotes = serverInstructionsPrompt(granted);
     const [context, memory, wikiPages, rules] = await Promise.all([
@@ -3828,6 +3842,7 @@ async function executeRunInner(
         askUser: tools.some((t) => t.name === ASK_USER_TOOL),
         react: tools.some((t) => t.name === REACT_TOOL),
         followUp: tools.some((t) => t.name === FOLLOW_UP_TOOL),
+        posts: granted.some((t) => t.posts),
         calls: tools.some((t) => t.name === CALL_PERSON_TOOL),
         blocks: tools.some((t) => t.name === SHOW_BLOCK_TOOL),
         // Granted is enough: on demand their group is one `use_tool` away (ADR 0196 §6). `image_search` is every
@@ -3851,7 +3866,9 @@ async function executeRunInner(
             // The right hand has a computer only as a seat on the workspace's own (ADR 0175).
             const noSeat = (await seat)?.state === "none";
             const can = describeCapabilities(tools, pending, noSeat);
-            const capabilities = [can, browsers, repositories, serverNotes].filter(Boolean).join("\n\n");
+            const capabilities = [can, browsers, personalBrowserHint, repositories, serverNotes]
+              .filter(Boolean)
+              .join("\n\n");
             // The apps' skills follow the loaded tools too.
             const appSkills = tools.some((t) => t.name === "load_skill")
               ? loadedApps(tools).flatMap(appSkillLines)
@@ -5274,6 +5291,8 @@ async function executeRunInner(
       t.executedCalls = (t.executedCalls ?? 0) + bridged.calls;
     }
     const posted = await db.transaction(async (tx) => {
+      // Held before the insert: the opening line, which takes the row whole, then sees this answer or goes before it.
+      await tx.select({ id: agentRuns.id }).from(agentRuns).where(eq(agentRuns.id, run.id)).for("key share");
       const m = await post(tx, replyThreadId, said, withFallback(t, takeMemoryUpdates(t)));
       await addRunStep(tx, run, "message", { messageId: m.id });
       return m;
@@ -6356,8 +6375,10 @@ async function executeRunInner(
       ...(busy && u.room ? { room: u.room } : {}),
     };
     if (AI_WAIT_CODES.has(u.code)) t.aiWait = u.code;
+    // Waiting its turn for room is how a busy computer works, and a blip or a wake ends by itself: no failure, on the
+    // trail as in the chat. Still away past the grace, the next look writes the `error`.
     if (!stillBusy)
-      await addRunStep(db, run, "error", {
+      await addRunStep(db, run, busy || quietUntil !== null ? "context" : "error", {
         reason: "brain_unavailable",
         code: u.code,
         message: u.message,
@@ -7528,6 +7549,7 @@ async function executeRunInner(
         delete transcript.usagePause?.cardId;
         await usageCardResumed({ db, pubsub: deps.pubsub }, run.orgId, card).catch(() => {});
       }
+      const openingTurn = firstTurn && directOpening && intents;
       const turnTools = firstTurn ? tools : await listRunTools(deps, ctx);
       firstTurn = false;
       const toolScope: RunToolScope | null = deps.tools
@@ -7857,6 +7879,38 @@ async function executeRunInner(
         // A plan brain's turn costs nothing through the gateway: its person's limit is checked here.
         if (personId && turnPlan.kind !== "model") await assertPersonUnderLimit(db, run.orgId, personId);
         trace = turnRecorder(brain.kind, prof.startedAt);
+        // The first turn can take minutes before its first tool call. Give it a head start, then
+        // let the existing intent call speak once through say_now, with its normal lock and checks.
+        let posting: Promise<void> | undefined;
+        const openingTimer = openingTurn
+          ? setTimeout(() => {
+              if (
+                !openingLine ||
+                !deps.tools ||
+                signal.aborted ||
+                run.workId ||
+                transcript.postedCount ||
+                transcript.saidNow?.length
+              )
+                return;
+              posting = deps.tools
+                .invoke(
+                  { ...ctx, openingLine: true },
+                  {
+                    toolUseId: `opening_${run.id}`,
+                    name: SAY_NOW_TOOL,
+                    input: { text: openingLine },
+                  },
+                )
+                .then((outcome) => {
+                  if (outcome.type === "result" && outcome.output.data?.saidNow) {
+                    absorbToolData(transcript, outcome.output.data);
+                    heardSaidNow(transcript, 0);
+                  }
+                })
+                .catch(() => {});
+            }, deps.openingLineMs ?? 6_000)
+          : null;
         result = await thinkOnce(
           brain,
           // Memory and wiki once per run: its first turn, or a session started afresh.
@@ -8042,9 +8096,11 @@ async function executeRunInner(
           },
           // Before anything reads the inbox again (the next step, a failure's redispatch): what the turn
           // was handed and never confirmed reading goes back there.
-        ).finally(() => {
+        ).finally(async () => {
+          if (openingTimer) clearTimeout(openingTimer);
           live.endTurn();
           flushBackground();
+          if (posting) await posting;
         });
         traceEnd = "done";
         const ownExecuted = turnPlan.kind === "model" ? result.executedCount : ownExecutedNow();

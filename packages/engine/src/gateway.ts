@@ -1106,11 +1106,16 @@ export function createModelGateway(deps: ModelGatewayDeps) {
     return resolveKey(orgId, provider, own?.provider === provider ? agent?.credentialId : null);
   }
 
+  /** Whether the workspace connected a key of its own for `provider`, none decrypted. The server's key isn't one. */
+  async function hasOwnKey(orgId: string, provider: string): Promise<boolean> {
+    const defaultId = await orgDefaultCredentialId(orgId, provider);
+    return defaultId !== null && (await usableCredentialRow(db, orgId, defaultId))?.provider === provider;
+  }
+
   /** Whether a call to `provider` would find a key (the workspace's default, else the platform's), none decrypted. */
   async function providerHasKey(orgId: string, provider: string): Promise<boolean> {
     try {
-      const defaultId = await orgDefaultCredentialId(orgId, provider);
-      if (defaultId && (await usableCredentialRow(db, orgId, defaultId))?.provider === provider) return true;
+      if (await hasOwnKey(orgId, provider)) return true;
       const platform = deps.platformCredentials;
       return platform.available
         ? await platform.available(orgId, provider)
@@ -1652,6 +1657,8 @@ export function createModelGateway(deps: ModelGatewayDeps) {
       return { usageRecordId: record.id, costNanoUsd: record.cost };
     },
 
+    hasOwnKey,
+
     /**
      * The video models a workspace can use now (ADR 0293), in the catalog's order (its default first): those whose
      * provider has a key it would call with (its own or the platform's) and an adapter that makes clips. No key is
@@ -1693,14 +1700,19 @@ export function createModelGateway(deps: ModelGatewayDeps) {
       inputTokens: number;
       outputTokens: number;
       costNanoUsd: number;
+      /**
+       * Asked for whoever runs the server, about this workspace: billed to `server` and to no agent or run, so it is in
+       * none of the workspace's reports nor its platform AI for the month (`platformSpendThisMonth`).
+       */
+      forServer?: boolean;
     }) {
       const [row] = await db
         .insert(usageRecords)
         .values({
           ...(input.id ? { id: input.id } : {}),
           orgId: input.orgId,
-          agentId: input.agentId ?? null,
-          runId: input.runId,
+          agentId: input.forServer ? null : (input.agentId ?? null),
+          runId: input.forServer ? null : input.runId,
           kind: input.kind,
           credentialId: null,
           provider: input.provider,
@@ -1709,7 +1721,7 @@ export function createModelGateway(deps: ModelGatewayDeps) {
           inputTokens: input.inputTokens,
           outputTokens: input.outputTokens,
           costNanoUsd: input.costNanoUsd,
-          billedTo: input.kind === "voice" ? "org" : "platform",
+          billedTo: input.forServer ? "server" : input.kind === "voice" ? "org" : "platform",
           createdAt: now(),
         })
         .onConflictDoNothing({ target: usageRecords.id })

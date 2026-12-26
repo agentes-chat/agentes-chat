@@ -6,6 +6,7 @@ import {
   changeAppAccess,
   changeAppState,
   createRole,
+  deleteMessage,
   deleteWorkspaceApp,
   setMemberRoles,
 } from "../src/index";
@@ -75,6 +76,21 @@ describe("a page left to a person", () => {
     expect((await app.cards())[0]?.card).toMatchObject({ state: "done", controller: { name: "Ana" } });
     expect(await app.taken()).toEqual([
       expect.objectContaining({ actorId: app.ana, appId: app.a.app.id, channelId: app.desk }),
+    ]);
+  });
+
+  test("no administrator deletes its card while it waits", async () => {
+    const id = await app.fills();
+    const [card] = await app.cards();
+    const gone = () => deleteMessage(app.f, app.f.owner.id, app.f.org.id, card?.id ?? "");
+    await expect(gone()).rejects.toMatchObject({ code: "message.waiting" });
+    await app.people.take(await app.by(id, app.rui));
+    await expect(gone()).rejects.toMatchObject({ code: "message.waiting" });
+    await app.people.end(await app.by(id, app.rui), "done");
+    await app.settle();
+    await gone();
+    expect((await app.cards()).map(({ body, card }) => ({ body, card }))).toEqual([
+      { body: "", card: undefined as never },
     ]);
   });
 

@@ -37,6 +37,13 @@ export function taskSeenSql(alias: string, userId: SQL, asAdmin = true): SQL {
         and tc.kind = 'channel'))))`;
 }
 
+/** Whether every member of the workspace sees the `issues` row `alias` (`taskSeenSql`), in a channel still open. */
+export function taskForEveryoneSql(alias: string): SQL {
+  const t = sql.raw(alias);
+  return sql`(not ${t}.restricted and (${t}.channel_id is null or exists (select 1 from ${channels} oc
+    where oc.id = ${t}.channel_id and oc.visibility = 'public' and oc.kind = 'channel' and oc.archived_at is null)))`;
+}
+
 /**
  * A task's conversation (ADR 0145) is read by whoever sees the task, never by its own membership: people are never
  * members of a `task` channel. True when `channelId` is a task's conversation and `userId` sees that task.
@@ -81,7 +88,7 @@ export const appConversationReaderSql = (channelId: SQL, userId: SQL): SQL =>
  * The kinds of conversation that no person is a member of: a task's (ADR 0145), a live file's (ADR 0199) and an app's (ADR
  * 0412 §12). Whoever reads what one stands for reads it, looked at again each time.
  */
-export const standsForSomething = (kind: string | undefined | null): kind is "task" | "file" | "app" =>
+export const kindStandsForSomething = (kind: string | undefined | null): kind is "task" | "file" | "app" =>
   kind === "task" || kind === "file" || kind === "app";
 
 /** Over a row of `channels`, in a statement with more tables than that: whether `userId` reads what it stands for. */
@@ -93,7 +100,7 @@ export const readsWhatItStandsForSql = (userId: SQL, asAdmin = true): SQL<boolea
 };
 
 /**
- * Whether `userId` reads a conversation no person is a member of, by what it stands for (`standsForSomething`). False for
+ * Whether `userId` reads a conversation no person is a member of, by what it stands for (`kindStandsForSomething`). False for
  * any other channel.
  */
 export const conversationReaderSql = (channelId: SQL, userId: SQL) =>

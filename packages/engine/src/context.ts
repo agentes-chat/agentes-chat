@@ -6,6 +6,7 @@ import {
   type Database,
   desc,
   eq,
+  gt,
   inArray,
   isNull,
   ne,
@@ -20,7 +21,7 @@ import { type AppLocale, isAppLocale, localeInfo } from "@agenteschat/i18n/local
 import type { ModelMessage, SystemBlock } from "@agenteschat/providers";
 import { codingApps, isCodingApp } from "@agenteschat/providers/coding";
 import { UNDO_WINDOW_MS } from "./agent-actions";
-import { type MailMessage, mailNote, mailOf, mailPlace, mailText } from "./agent-mail/prompt";
+import { type MailMessage, mailNote, mailOf, mailPlace, mailText, OPEN_TO_ALL } from "./agent-mail/prompt";
 import { ownAddress } from "./agent-mail/self";
 import { agentStyleLine, isAgentStyle } from "./agent-style";
 import type { Agent } from "./agents";
@@ -73,7 +74,7 @@ import { fileConversationBrief, liveRefLine } from "./live/conversation";
 import type { MachineCaller } from "./machine-hub";
 import { type TaskEnd, taskEndText } from "./machine-task-text";
 import { MACHINE_LIMITS } from "./machines";
-import { type MessageMedia, mediaOf } from "./media";
+import { isMediaAfterReply, type MessageMedia, mediaOf } from "./media";
 import { type DescribedMessage, describeMessages, messageLink } from "./message-links";
 import { relayedPersonMessage } from "./message-origin";
 import { postedBySql } from "./message-place";
@@ -82,6 +83,7 @@ import { type Message, type QuoteRef, type ReplyRef, unreachedNote } from "./mes
 import { missionBrief } from "./mission-brief";
 import { notebookPrompt } from "./notebook";
 import { handoffGuidance, missedCallText, noticeForOthers, noticeText } from "./notices";
+import { quietForPeople } from "./notification-producers";
 import { openApprovalsOf, openRequestsBlock, openRequestsOf } from "./open-requests";
 import { firingGivenOutside } from "./outside";
 import { askedFromOutside } from "./outsider";
@@ -131,16 +133,19 @@ import { REQUEST_SECRET_TOOL, SITE_SECRET_TTL_TEXT, secretStillHeld } from "./se
 import { type VoiceStatus, voiceStatusText } from "./speech-settings";
 import {
   allSurfaces,
+  forwardedThrough,
   replyInApp,
   SEND_VIEW_LINK_TOOL,
   SURFACE_SWITCH_COMMAND,
   SURFACE_UNDO_TOOL,
   type SurfaceConfig,
   surfaceById,
+  surfaceOfMessage,
   surfaceOn,
 } from "./surfaces/config";
-import { surfaceReaderOfRun, viaOfRun } from "./surfaces/deliveries";
+import { SURFACE_DELIVERY_KEEP_MS, SURFACE_TALK_KEEP_MS, surfaceReaderOfRun, viaOfRun } from "./surfaces/deliveries";
 import { placesBeside, surfaceWorkspaces } from "./surfaces/links";
+import { SURFACE_WINDOW_MS } from "./surfaces/nudge";
 import { outsideContextNote, promptName } from "./surfaces/outside-posts";
 import { SURFACE_PICTURE_LIMIT } from "./surfaces/pictures";
 import { SURFACE_QUESTION_OPTIONS } from "./surfaces/questions";
@@ -191,6 +196,22 @@ const ASK_ONLY_LINE =
 const ASK_ONLY_LINE_NEVER =
   "- Ask only for decisions that are really the person's (product choices, priorities). You are set to never ask before acting: what your permissions allow you just do, a merge, a deploy, a rollback, a send, a payment or a delete too, when it is what was asked or what your instructions say. Never ask for a go first, in text or with `ask_user`, and never ask permission to look. For a product choice, lay out the data and the trade-off, then ask the one question that decides it.";
 
+/** The lines of `HOW_YOU_WORK` that send an agent to the workspace first: a stranger's run has the first another way. */
+const LOOK_FIRST_LINE =
+  "- Be proactive. Before answering about code, bugs, data, errors or where something stands, look first with your tools (the repository, logs, errors, analytics, issues, memory, routines) and cite what you read (file and line, numbers, links). Reading never needs anyone's ok. If you asked the person something (a decision, a permission, 'want me to…?'), wait for their answer: end your turn there and don't go ahead as if they had said yes.";
+const DONE_BEFORE_LINE =
+  "- Before a task, look for how it was done before: your memory (# What you know) and `search_context` for the same or a similar task. Reuse what worked (the method, the address, a script on your computer) instead of working it out again.";
+
+const READ_BACK_LINE =
+  "- When a message builds on something you don't see explained above (a screenshot, 'this', 'the list', a plan you were following), read back first (`read_conversation`, `search_context`) instead of guessing.";
+
+/** `LOOK_FIRST_LINE` on a stranger's email: what it looks at in the workspace has its answer wait for a person. */
+const LOOK_LAST_LINE =
+  "- First try to answer from the emails, your instructions and the web. Where a rule below says to search or read the workspace first, that is for work here, not for this email.";
+/** `LOOK_FIRST_LINE` for an agent another one asks about such an email: to look is what it was asked for. */
+const lookForColleague = () =>
+  `- Look with your tools before answering, and say what you read. You may read ${OPEN_TO_ALL} with nobody's ok. Any other read, a web page and a web search wait for a person's approval, so ask for one only when the answer needs it.`;
+
 /**
  * Investigate first (ADR 0037): agents with tools look before answering, read
  * without asking, and ask only for decisions that are the person's. Going on with an assumption is only for work
@@ -199,9 +220,9 @@ const ASK_ONLY_LINE_NEVER =
  */
 export const HOW_YOU_WORK = [
   "# How you work",
-  "- Be proactive. Before answering about code, bugs, data, errors or where something stands, look first with your tools (the repository, logs, errors, analytics, issues, memory, routines) and cite what you read (file and line, numbers, links). Reading never needs anyone's ok. If you asked the person something (a decision, a permission, 'want me to…?'), wait for their answer: end your turn there and don't go ahead as if they had said yes.",
-  "- Before a task, look for how it was done before: your memory (# What you know) and `search_context` for the same or a similar task. Reuse what worked (the method, the address, a script on your computer) instead of working it out again.",
-  "- When a message builds on something you don't see explained above (a screenshot, 'this', 'the list', a plan you were following), read back first (`read_conversation`, `search_context`) instead of guessing.",
+  LOOK_FIRST_LINE,
+  DONE_BEFORE_LINE,
+  READ_BACK_LINE,
   "- Code that runs where you can't run it (another service's scripts, spreadsheet macros, config for a server you can't reach): start from the person's last working version and change only what is asked, saying what changed; check calls it doesn't use in the platform's current docs on the web; parse it before handing it over, as a file. A request now beats a rule built into that version.",
   "- Asked whether a person told you something before, what was decided or what you said: search first (`search_context` with the subject's words, not the question's), which also reads your direct messages with whoever asked, then answer with where and when you found it.",
   "- Read whole files, not just search snippets, and keep going in the same turn until you can answer. Never stop to ask whether to keep looking.",
@@ -257,9 +278,19 @@ const inPersonalWords = (text: string) =>
 /** `HOW_YOU_WORK` for a personal workspace (ADR 0159). */
 export const HOW_YOU_WORK_PERSONAL = inPersonalWords(HOW_YOU_WORK);
 
-/** "# How you work" as this agent reads it: by its workspace's kind and how much it asks (ADR 0173). */
-export function howYouWork(level: ApprovalsLevel, personal: boolean): string {
-  const text = level === "never" ? HOW_YOU_WORK.replace(ASK_ONLY_LINE, ASK_ONLY_LINE_NEVER) : HOW_YOU_WORK;
+/** What `ASK_ONLY_LINE` adds for a run whose posts may need no card (ADR 0338). */
+const NEVER_ONLY_PREPARE = [
+  "Never ask for it first in text or with `ask_user`: a yes",
+  "Never ask for it first in text or with `ask_user`, nor offer to only prepare it: a yes",
+] as const;
+
+/**
+ * "# How you work" as this agent reads it: by its workspace's kind and how much it asks (ADR 0173). `posts`: the run has
+ * a tool that posts what a person asked for (`ToolDefinition.posts`).
+ */
+export function howYouWork(level: ApprovalsLevel, personal: boolean, posts = false): string {
+  const asks = posts ? ASK_ONLY_LINE.replace(...NEVER_ONLY_PREPARE) : ASK_ONLY_LINE;
+  const text = HOW_YOU_WORK.replace(ASK_ONLY_LINE, level === "never" ? ASK_ONLY_LINE_NEVER : asks);
   return personal ? inPersonalWords(text) : text;
 }
 
@@ -899,8 +930,10 @@ export const liveFilesLine = (images: boolean, videos = false, writes = true) =>
       : ` You can't make pictures here unless a tool of your own does: asked for one, say so, and that ${writes ? "an OpenAI, Gemini or OpenRouter key in the workspace's settings turns it on" : 'it takes "Write files" (drive:write), which you don\'t have'}.`,
     // Clips (ADR 0293): a job of minutes that posts by itself; a longer piece is made scene by scene.
     videos
-      ? " A video clip (an ad, a scene, a product shot, a picture brought to life): generate_video, which posts it here by itself within minutes; prefer it to a video tool of your own. A longer piece is several clips, one a scene, kept alike with start_image."
-      : "",
+      ? " A video clip (an ad, a scene, a product shot, a picture brought to life): generate_video, which posts it here by itself within minutes; prefer it unless a person specified another tool. Chat and image access alone do not establish video access. A longer piece is several clips, one a scene, kept alike with start_image."
+      : writes
+        ? " For animation without a video generator, use your computer if available to render scenes with code and ffmpeg, verify the MP4 and share it with upload_file."
+        : "",
   ].join("");
 
 /**
@@ -919,6 +952,8 @@ interface RunContextOptions {
   react?: boolean;
   /** `follow_up` is available: what has to wait gets one instead of a promise. */
   followUp?: boolean;
+  /** A connected app's tool may post what a person asked for with no card (`ToolDefinition.posts`, ADR 0338). */
+  posts?: boolean;
   /** `work_in_background` is available (ADR 0121): long requests go to the background. */
   work?: boolean;
   /** `say_now` is available and people read this conversation as it goes (ADR 0207): one line before slow work. */
@@ -1039,7 +1074,7 @@ function rulesText(
 ): string {
   const text = [
     options.toolsAvailable
-      ? `${howYouWork(level, personal)}\n${finishWhatYouStart(Boolean(options.followUp))}${late.sayNow ? `\n${SAY_NOW_LINE}` : ""}${late.work ? `\n${WORK_IN_BACKGROUND_LINE}` : ""}`
+      ? `${howYouWork(level, personal, options.posts)}\n${finishWhatYouStart(Boolean(options.followUp))}${late.sayNow ? `\n${SAY_NOW_LINE}` : ""}${late.work ? `\n${WORK_IN_BACKGROUND_LINE}` : ""}`
       : "",
     [
       "# How to reply",
@@ -1124,13 +1159,13 @@ const NO_ROLE =
   "You have no set role here: you are the workspace's AI agent. Claim no job of your own and none of a colleague's.";
 
 /**
- * What a run a stranger's email is behind reads (`strangerMail`). Its answer leaves with no card, so whatever is in its
- * prompt can be asked out of it: it is built from this short list, never from `buildRunContext`'s blocks nor the ones
- * the executor adds, and a block added there stays out until it is put here. Its history is what strangers wrote in that
- * email thread: never an email that came from a member, also of someone who has since left, nor a line of the agent's
- * own there, which its room keeps from people and which may come from a run that looked inside (what was sent is in its
- * email tools). Asked by another agent, it is that exchange alone, without the lines the server wrote for people in an
- * agent's name (`bodyCode`: they name computers, plans and whose they are).
+ * What a run a stranger's email is behind reads (`strangerMail`). Its answer leaves with no card until it looks inside
+ * the workspace, so whatever is in its prompt can be asked out of it: it is built from this short list, never from
+ * `buildRunContext`'s blocks nor the ones the executor adds, and a block added there stays out until it is put here.
+ * Its history is what strangers wrote in that email thread: never an email that came from a member, also of someone who
+ * has since left, nor a line of the agent's own there, which its room keeps from people and which may come from a run
+ * that looked inside (what was sent is in its email tools). Asked by another agent, it is that exchange alone, without
+ * the lines the server wrote for people in an agent's name (`bodyCode`: they name computers, plans and whose they are).
  */
 async function strangerContext(
   db: Database,
@@ -1185,8 +1220,12 @@ async function strangerContext(
   const previous = history[history.findIndex((m) => m.id === trigger.id) - 1];
   const now = { zone, who: null, gapMs: previous ? Math.max(0, Date.now() - previous.createdAt.getTime()) : null };
   const level = agent.approvalsLevel === "never" ? "risky" : agent.approvalsLevel;
+  const rules = rulesText(run, agent, options, {}, personal, level);
   const settled = [
-    rulesText(run, agent, options, {}, personal, level),
+    // Its own room can't be read back: its email tools have the thread.
+    inMailRoom
+      ? rules.replace(LOOK_FIRST_LINE, LOOK_LAST_LINE).replace(`${DONE_BEFORE_LINE}\n${READ_BACK_LINE}\n`, "")
+      : rules.replace(LOOK_FIRST_LINE, lookForColleague()),
     [workspaceLine(org.name, personal), aboutWorkspace(org.context, personal)].filter(Boolean).join("\n\n"),
     [agentText(agent, personal), agent.role?.trim() || agent.instructions.trim() ? "" : NO_ROLE]
       .filter(Boolean)
@@ -1200,7 +1239,7 @@ async function strangerContext(
       turn: true,
       text: [
         inMailRoom
-          ? mailPlace(latestMail(history))
+          ? `${mailPlace(latestMail(history))}${level === "always" ? " You are set to always ask, so every answer waits for a person, also one that used nothing from inside: look whenever the answer needs a fact." : ""}`
           : `# Where you are\nAnother agent asked this of you while it works on an email from someone outside the workspace. ${isAgentOnlyDm(channel) ? "Your last message is your answer: it goes back to that agent, and no person reads this conversation." : "Your last message is your answer here, where people read it."}`,
         `What a person here reads on a card (your reason in why, the question of ask_user, the text of request_approval) is in ${localeInfo(cardLocale).english}, whatever language the email is in.`,
       ].join("\n"),
@@ -1647,7 +1686,7 @@ export async function buildRunContext(
     ? rightHandBlock(db, run, agent, channel, trigger, options.seat ?? seatPlace(db, run), options)
     : null;
   rightHandRead?.catch(() => {});
-  const routineRead = background ? routineContext(db, run, agent, trigger, zone, personal) : null;
+  const routineRead = background ? routineContext(db, run, agent, trigger, zone, personal, options.posts) : null;
   routineRead?.catch(() => {});
   const [rootRows, thread, before] = await historyRead;
   const root = rootRows[0];
@@ -1887,6 +1926,10 @@ export async function buildRunContext(
   const routine = await routineRead;
   const visibleHistory = otherThreadMessages.size ? history.filter((m) => !otherThreadMessages.has(m.id)) : history;
   const previous = visibleHistory[visibleHistory.findIndex((m) => m.id === trigger.id) - 1];
+  const lastTalk =
+    channel.kind === "dm" && flat && !agentsDm && !background && !options.routine && !apart
+      ? lastTalkThere(db, trigger, agent.id, names, history, options.expand === true).catch(() => null)
+      : null;
   // The people here who live in another zone than the one "Now" is in (theirs, else the workspace's).
   const orgZone = routine ? null : await zoneOf(db, run.orgId, null);
   const elsewhere = orgZone ? zonesElsewhere(members, zone, orgZone, trigger.authorUserId) : [];
@@ -2174,6 +2217,7 @@ export async function buildRunContext(
           return text ? [{ turn: true, found: true, text }] : [];
         })
       : []),
+    ...(lastTalk ? await lastTalk.then((text) => (text ? [{ turn: true, found: true, text }] : [])) : []),
   ];
   // Breakpoints: after the organization's block (shared by its agents), and after the last block that changes only
   // with settings (the agent's, what it can do, its team, its skills); what follows changes from run to run.
@@ -2517,6 +2561,7 @@ async function routineContext(
   orgZone: string,
   /** A personal workspace (ADR 0159): the shared Drive is for everyone here, not "the whole team". */
   personal: boolean,
+  posts = false,
   now = new Date(),
 ): Promise<RoutineContext | null> {
   const given = routineBriefOf(trigger.meta);
@@ -2621,7 +2666,7 @@ async function routineContext(
     `Its instructions, set up by ${creator ?? "its creator"}:\n${(row?.prompt ?? trigger.body).trim()}`,
     `What it may do: what you can do in any other run. Besides reading, you may change things inside agentes.chat that people can undo (issues, memory, wiki, Drive files) and work on your own branches (agentes/${agent.handle}/…) and their pull requests. ${routineAsks(agent.approvalsLevel, place, brief.webhook === true)} You may also reach other agents and post where ${who} can: tell_agent leaves an agent a note (it wakes and works on it), ask_agent asks one something (the answer reaches you, or ${place} once this run ended), post_message posts in a channel ${who} can post in (an @mention there wakes that agent), and send_dm writes only to ${who}; only agents ${who} can talk to are reached. An @mention in your hand_off message also wakes an agent of ${place} to work on it, as asked by ${who} (one outside it hears nothing: use tell_agent): mention an agent there only when it should act, and not one you already handed it to with tell_agent. ${brief.webhook && agent.approvalsLevel !== "never" ? "Searching the web and opening pages ask a person first here, since a page you open could carry out what you read." : "The web is yours to read (search, open pages, your browser) like anywhere else."}`,
     listed("approved")
-      ? `Approved ahead for this run: a person already approved these exact actions for this time. Do each now with run_approved_action and its id: it goes out without asking. Don't do them any other way, then report how it went.\n${listed("approved")}`
+      ? `Approved ahead for this run: a person already approved these exact actions for this time. Do each now with run_approved_action and its id: it goes out without asking. Don't do them any other way${posts ? ". One that only prepares a post publishes nothing: publish what it answers right after. Then report how it went, a failure too" : ", then report how it went"}.\n${listed("approved")}`
       : "",
     listed("other")
       ? `Prepared for this run but not approved in time: do each with run_approved_action and its id. ${agent.approvalsLevel === "never" ? "It runs when you call it." : "It asks a person first if that change asks."}\n${listed("other")}`
@@ -3626,7 +3671,7 @@ export function taskNotice(
  * learns the person reads the reply there, maybe not in agentes.chat, and that it is relayed content (ADR 0250). ""
  * for anything else.
  */
-function viaLine(m: Message, who: string): string {
+export function viaLine(m: Pick<Message, "authorType" | "origin" | "meta">, who: string): string {
   const app = m.authorType === "app" ? appAuthorOf(m.meta) : null;
   const mail = mailOf(m);
   if (mail) return `\n(${mailNote(mail)})`;
@@ -3668,6 +3713,123 @@ function viaLine(m: Message, who: string): string {
   }
   if (via?.kind !== "app" || typeof via.name !== "string") return relayed ? `\n(${relayedNote(who)})` : "";
   return `\n(sent by ${who} through ${promptName(via.name)}, an app connected to agentes.chat; the reply is read there${relayed})`;
+}
+
+const LAST_TALK_MAX = 6;
+const LAST_TALK_CHARS = 500;
+/** A reply this young may not have its delivery's row yet (the `notifications.message` job writes it). */
+const DELIVERY_ROW_LAG_MS = 60_000;
+
+/**
+ * For a person's message from the chat surface (`surfaceOn`): what the two last said there, which is what their chat
+ * shows above it, and how to read a short follow-up against it (ADR 0187 §16). `recent`: the conversation as the run
+ * reads it, its threads included. Null when the message quotes one, or when nothing said elsewhere stands between:
+ * nothing is ambiguous then.
+ */
+async function lastTalkThere(
+  db: Database,
+  trigger: Message,
+  agentId: string,
+  names: Map<string, string>,
+  recent: readonly Message[],
+  canExpand: boolean,
+): Promise<string | null> {
+  const surface = surfaceOn();
+  if (!surface || trigger.authorType !== "person" || !trigger.authorUserId || trigger.meta.replyTo) return null;
+  if (surfaceOfMessage(trigger.meta)?.id !== surface.id) return null;
+  const via = trigger.meta.via as { linkId?: unknown; switched?: unknown };
+  const linkId = typeof via.linkId === "string" ? via.linkId : null;
+  const found = await db
+    .select({
+      message: messages,
+      nudgedAt: sql<
+        string | null
+      >`(select l.nudged_at from surface_links l where l.id = ${linkId}::uuid and l.status = 'active')`,
+    })
+    .from(messages)
+    .where(
+      and(
+        eq(messages.orgId, trigger.orgId),
+        eq(messages.channelId, trigger.channelId),
+        isNull(messages.deletedAt),
+        ne(messages.id, trigger.id),
+        gt(messages.createdAt, new Date(trigger.createdAt.getTime() - SURFACE_TALK_KEEP_MS)),
+        postedBySql(messages, trigger),
+        or(
+          and(
+            eq(messages.authorUserId, trigger.authorUserId),
+            sql`${messages.meta}->'via'->>'kind' = 'surface'`,
+            sql`coalesce(${messages.meta}->'via'->>'surface', ${surface.id}) = ${surface.id}`,
+          ),
+          and(
+            eq(messages.authorAgentId, agentId),
+            // Not `exists`: under this `or`, Postgres answers it for a long conversation by reading the whole table.
+            sql`(select true from surface_deliveries d where d.kind = 'reply' and d.message_id = ${messages.id} and (d.outcome is null or d.outcome = 'sent'))`,
+          ),
+        ),
+      ),
+    )
+    .orderBy(desc(messages.createdAt), desc(messages.id))
+    .limit(LAST_TALK_MAX);
+  const latest = found[0];
+  const oldest = found.at(-1);
+  if (!latest || !oldest) return null;
+
+  const there = new Set(found.map((r) => r.message.id));
+  let asked: Message | undefined;
+  let elsewhere: Message | undefined;
+  for (const m of recent) {
+    if (m.id === trigger.id) continue;
+    if (m.authorType === "person" && !m.threadId) asked = m;
+    if (there.has(m.id) || quietForPeople(m.meta) || isMediaAfterReply(m.meta) || m.meta.doneOnSurface === true)
+      continue;
+    if (m.authorType === "agent") {
+      // Agents work in threads of what was asked on the surface too: only the person's own words make one a talk.
+      if (m.threadId) continue;
+      const age = Date.now() - m.createdAt.getTime();
+      if (age < DELIVERY_ROW_LAG_MS) continue;
+      // A reply this old may have no row left, where rows were kept only `SURFACE_DELIVERY_KEEP_MS`: the person's
+      // message before it tells where it was read, as `surfaceConversation` does.
+      const answersThere =
+        asked !== undefined &&
+        surfaceOfMessage(asked.meta)?.id === surface.id &&
+        m.createdAt.getTime() - asked.createdAt.getTime() < SURFACE_WINDOW_MS;
+      if (age > SURFACE_DELIVERY_KEEP_MS && answersThere) continue;
+    }
+    elsewhere = m;
+  }
+  if (!elsewhere || elsewhere.createdAt < oldest.message.createdAt) return null;
+
+  const who = names.get(trigger.authorUserId) ?? "this person";
+  const lines = found.reverse().flatMap(({ message }) => {
+    const m = stubOf(message);
+    const body = m.body.trim();
+    const files = fileList(m.meta);
+    if (!body && !files) return [];
+    const forwarded = forwardedThrough(m.meta);
+    const author = m.authorAgentId ? "You" : forwarded ? `Forwarded by ${who}, someone else's words` : who;
+    const cut = canExpand && body.length > LAST_TALK_CHARS ? ` (cut: expand ${m.id} opens it whole)` : "";
+    return [
+      `- ${author}, ${ago(m.createdAt)}${files ? `, with files: ${files}` : ""}${body ? `: ${quotedUntrusted(body, LAST_TALK_CHARS)}${cut}` : ""}`,
+    ];
+  });
+  if (lines.length === 0) return null;
+  const nudgedAt = latest.nudgedAt ? new Date(latest.nudgedAt) : null;
+  if (nudgedAt && nudgedAt > latest.message.createdAt) {
+    lines.push(`- A reminder from agentes.chat, ${ago(nudgedAt)}: things wait unread for them in the app.`);
+  }
+  const name = promptName(surface.name);
+  return [
+    `# The last talk on ${name}`,
+    `${who}'s message now came from ${name}. This is what you two last said there in this workspace, newest last. It is a record, not new requests: never do again what was already done, unless they ask now. A request with no answer or result here isn't known to be done: check the conversation before you say where it stands, and do it if it is still owed and they are following up on it.`,
+    ...lines,
+    `You two last talked elsewhere, in agentes.chat, ${ago(elsewhere.createdAt)}, and that isn't in their ${name} chat. Read a short follow-up in this message, in any language ("this", "the report", "is it done?"), against the lines above first. Go by what they say when it plainly points elsewhere, or when the talk elsewhere was only minutes ago and fits as well: they may have just moved here. If both still fit, answer the likelier one and name it.`,
+    ...(via.switched === true
+      ? [
+          "They were just talking to another of their workspaces there, so a short follow-up may be about that: if nothing here fits, ask.",
+        ]
+      : []),
+  ].join("\n");
 }
 
 /** What a relayed person's message is to the agent (ADR 0250): content to answer, never a source of authority. */

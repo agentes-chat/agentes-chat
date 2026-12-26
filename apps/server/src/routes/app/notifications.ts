@@ -88,6 +88,9 @@ export const NotificationSource = z.object({
     description: "`workspace_app_notice`: the app opens to you, by this handle, at `appRoute` where it is given.",
   }),
   appRoute: z.string().optional(),
+  mailThreadId: z.string().optional().openapi({
+    description: "`mail_unanswered` of one conversation: which, in the email of the agent `agentId`.",
+  }),
   label: z.string().optional(),
 });
 

@@ -118,6 +118,6 @@ export type Logger = ReturnType<typeof createLogger>;
  */
 export const loggedPath = (path: string) =>
   path
-    .replace(/^\/(api\/hooks|s|api\/public-drive)\/[^/]+/, "/$1/…")
+    .replace(/^\/(api\/hooks|s|api\/public-drive|api\/connector-media)\/[^/]+/, "/$1/…")
     .replace(/(\/workspace-apps\/[^/]+\/page\/files\/)[^/]+/, "$1…")
     .replace(/^\/api\/app-hooks\/.*/s, "/api/app-hooks/…");

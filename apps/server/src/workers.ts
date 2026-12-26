@@ -116,6 +116,7 @@ import {
   runDueWikiGitSyncs,
   type SiteIcons,
   type StandingSandbox,
+  settleAllUnanswered,
   settlePlanNearLimits,
   sweepAppAccounts,
   sweepAppPauses,
@@ -713,6 +714,12 @@ export function startWorkers(deps: WorkerDeps) {
       bootDelay,
     );
   }
+  // With the feature off too: the lines it left go away.
+  every("agentMailUnanswered", WORKER_INTERVALS_MS.agentMailCatchUp, async () => {
+    if (!(await sweepsHere(db, deps.role))) return;
+    if (await claimSweep(db, "agentMailUnanswered", WORKER_INTERVALS_MS.agentMailCatchUp - 5_000))
+      await settleAllUnanswered({ db, pubsub: deps.pubsub });
+  });
   daily("agentMailRetention", async () => {
     // Turned off since, the email there is still goes in its time; where it was never on, nothing of it is read.
     if (!deps.agentMail && !(await sweptBefore(db, "agentMail"))) return;

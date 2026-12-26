@@ -176,7 +176,11 @@ call (`calls.agent_ring`), which `started_by_agent_id` names.
   into it), and a routine its webhook or mailbox feeds needs a sentence of its own instructions. Even so a call to the
   person the work is for, or to a routine's maker, also one on a schedule that read a page, or from what a routine's
   report woke (it may tell of a page), is held as one nobody asked for: under the switches, the three a day and the one a
-  night, though not said to be urgent. A firing that read nothing itself is held the same when it began with such words
+  night, though not said to be urgent. Unless what the person wrote, that message or the routine's instructions, asks for
+  a call by itself: the server's judge reads it alone (`asksForCall`), only what they typed or said (`wordsOf`: no quoted line,
+  and no button, block or pick in words an agent wrote), so an agent
+  that reads somebody's email all day still calls when they ask, at any hour. No judge, or an unsure one, leaves the
+  limits. A firing that read nothing itself is held the same when it began with such words
   (`firingGivenOutside`): the record of a last firing that read some, or was given some, and what was said where it
   reports. So a routine's firings hand this on for as long as they hand on the words.
 - **The tool** is `call_person`, for every agent: two cases to call in, else it writes. It answers what happened and
@@ -450,7 +454,13 @@ only one nobody took out, left or replaced comes back. After a pause longer than
 minutes) it says "Couldn't reconnect" and the person chooses: no microphone opens by itself that long after. Core holds
 to that for an app from before all this, which joins anew at any `call.media_gone`: past that time it answers
 `call.not_in`, with `dropped` in its details for the app that knows it. Closing
-that leaves a seat their other device holds alone. Two or more people stay connected in silence. The apps' activity pings
+that leaves a seat their other device holds alone. While a device gives its seat up or asks for one, the lists of calls
+still have the person the other way: every answer passes `my-seat.ts` (`packages/client/src/calls`) on its way into the
+web's and the phone's caches, which leaves that seat out until the server answers, so nothing reads it as another
+device's. A leave with no answer is told again for up to two minutes, by when the server has dropped the seat by itself,
+with how long ago the person left (`ago`): a seat a device of theirs took since stays. On the phone a join whose answer was
+lost gives back the seat the server may have kept for it the same way. A server from before `ago` takes it as a plain leave.
+Two or more people stay connected in silence. The apps' activity pings
 (`POST /calls/{id}/activity`, 4 a minute), the service's `activity` events and joins move `last_activity_at`. One
 `call.sweep` job a minute looks at every live call in one query; a call silent for 30 minutes whose room the service
 no longer has (`GET /v1/calls/{id}` answers 404) also ends.

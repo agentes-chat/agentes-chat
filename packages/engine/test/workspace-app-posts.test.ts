@@ -12,6 +12,7 @@ import {
   countUnreadThreads,
   createIntegrationApp,
   createThreadFromRange,
+  deleteMessage,
   describeHits,
   drainOutbox,
   listArtifacts,
@@ -22,6 +23,7 @@ import {
   mayPreviewLink,
   moveContextIntoThread,
   postPersonMessage,
+  restoreMessage,
   searchForUser,
   setOrgLimits,
   storageUsage,
@@ -433,6 +435,18 @@ describe("only its own", () => {
       name: "TypeError",
     });
   });
+});
+
+test("one an administrator deletes is gone for its app too, and comes back with their Undo", async () => {
+  const id = await post({ text: "One" });
+  const { owner, org } = p.f;
+  await deleteMessage(p.f, owner.id, org.id, id);
+  expect(await seen()).toEqual([]);
+  expect(await p.heard(`await ctx.needs.results.edit("${id}", { text: "Back" })`)).toMatchObject({ name: "TypeError" });
+  await p.act(`await ctx.needs.results.delete("${id}")`);
+  await restoreMessage(p.f, owner.id, org.id, id);
+  await p.act(`await ctx.needs.results.edit("${id}", { text: "Two" })`);
+  expect(await seen()).toMatchObject([{ id, body: "Two" }]);
 });
 
 describe("whatever repeats its words follows it", () => {

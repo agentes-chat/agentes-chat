@@ -51,9 +51,9 @@ import { untrustedBlock } from "./untrusted";
 
 /** A file past this is never read whole to be shown: a note says so. */
 export const MODEL_FILE_READ_BYTES = 50_000_000;
-/** The longest side a picture shown to an AI may have (Anthropic refuses the whole request past it). */
-const MODEL_IMAGE_SIDE = 8_000;
-/** The copy made of a picture past either limit: its longest side, the most a request with many pictures takes. */
+/** The longest side a picture shown to an AI may have: past it Anthropic refuses a request with over 20 pictures. */
+const MODEL_IMAGE_SIDE = 3_000;
+/** The longest side of the copy made of a picture past either limit. */
 const SMALLER_SIDE = 2_000;
 /** Bigger pictures aren't decoded here: their pixels alone would take hundreds of MB. */
 const DECODE_PIXELS = 50_000_000;
@@ -300,6 +300,38 @@ function smallerPicture(bytes: Uint8Array): Promise<Uint8Array | null> {
     (small) => (small.byteLength <= MODEL_IMAGE_BYTES ? small : null),
     () => null,
   );
+}
+
+/**
+ * A tool's result with its pictures no wider nor taller than a model takes: one past `MODEL_IMAGE_SIDE` goes as a
+ * smaller copy, or not at all when none can be made, and the text says which. Bytes are each tool's own limit.
+ */
+export async function fitModelPictures<T extends { content: string; images?: ToolImage[] }>(output: T): Promise<T> {
+  if (!output.images?.length) return output;
+  const images: ToolImage[] = [];
+  const notes: string[] = [];
+  for (const image of output.images) {
+    const bytes = Buffer.from(image.data, "base64");
+    const px = imageSize(bytes);
+    if (!px || Math.max(px.width, px.height) <= MODEL_IMAGE_SIDE) {
+      images.push(image);
+      continue;
+    }
+    const small = await smallerPicture(bytes);
+    const picture = `A picture of ${px.width} × ${px.height} pixels`;
+    if (small) {
+      images.push({ ...image, mediaType: "image/webp", data: Buffer.from(small).toString("base64") });
+      notes.push(
+        `[${picture} is shown to you as a smaller copy, at most ${SMALLER_SIDE} a side. If a detail is too small to read in it, say so.]`,
+      );
+    } else {
+      notes.push(
+        `[${picture} is not shown to you: past the ${MODEL_IMAGE_SIDE} a side an AI takes, and no smaller copy of it could be made.]`,
+      );
+    }
+  }
+  if (notes.length === 0) return output;
+  return { ...output, content: [output.content, ...notes].join("\n"), images };
 }
 
 /** A PDF's text, page by page, as far as `PDF_TEXT_PAGES` and `PDF_TEXT_MS` go: "" when none can be read (a scan). */

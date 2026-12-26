@@ -446,6 +446,12 @@ export function buildEngine(o: EngineOptions) {
     gateway,
     resolveModel: (orgId) => resolveSummaryModel(context, orgId),
   });
+  // Drive files a network fetches for a post (ADR 0170 §4).
+  const media = connectorMediaLinks({
+    secret: config.AGENTES_SECRET,
+    publicUrl: config.PUBLIC_URL,
+    resolveHost: o.resolveHost,
+  });
   // Services through Composio (ADR 0107) share the mailboxes' client and its per-workspace count of calls.
   const composio = composioConnectorsOf(adapters.mail);
   const connectorDeps = {
@@ -743,6 +749,8 @@ export function buildEngine(o: EngineOptions) {
     artifacts,
     log: o.log,
     judge: context.judge,
+    media,
+    askedMeansApproved: config.ASKED_MEANS_APPROVED,
     githubApp: githubAppAccess,
     callerIdentity: mcpCallerIdentity(config),
   });
@@ -835,6 +843,8 @@ export function buildEngine(o: EngineOptions) {
         ...artifacts,
         secret: config.AGENTES_SECRET,
         publicUrl: config.DRIVE_PUBLIC_URL ?? config.PUBLIC_URL,
+        judge: context.judge,
+        askedMeansApproved: config.ASKED_MEANS_APPROVED,
       }),
       // A Drive file to an upload address an app handed out, from the server, for every brain.
       createSendFileToolSource({ ...artifacts, fetch: outboundFetch({ resolveHost: o.resolveHost }) }),
@@ -899,6 +909,7 @@ export function buildEngine(o: EngineOptions) {
         hooks: hookConfig(config),
         connectors: connectorDeps,
         ai: { gateway, machines: machineHub },
+        askedMeansApproved: config.ASKED_MEANS_APPROVED,
       }),
       createWikiToolSource({ pubsub: adapters.pubsub, search: context }),
       // Workspace apps, written and built here (ADR 0412): only where the server has an App sandbox.
@@ -955,11 +966,7 @@ export function buildEngine(o: EngineOptions) {
         ...connectorDeps,
         artifacts,
         monthlyCaps: { x: config.CONNECTOR_X_CALLS_PER_MONTH },
-        media: connectorMediaLinks({
-          secret: config.AGENTES_SECRET,
-          publicUrl: config.PUBLIC_URL,
-          resolveHost: o.resolveHost,
-        }),
+        media,
       }),
       // The agent's own address (ADR 0333). Before people's mailboxes: `mail_own_…` names are its own.
       createAgentMailToolSource({ artifacts, pubsub: adapters.pubsub }),
@@ -1041,6 +1048,9 @@ export function buildEngine(o: EngineOptions) {
     ],
     catalog: { oauthApps: connectorDeps.oauthApps, mail: adapters.mail, composio, inReview: connectorDeps.inReview },
     pubsub: adapters.pubsub,
+    askedMeansApproved: config.ASKED_MEANS_APPROVED,
+    askedMeasure:
+      config.ASKED_MEASURE && context.judge ? { judge: context.judge, rateLimiter: adapters.rateLimiter } : undefined,
     // One of our own tools broke: where the server takes feedback, the agent may offer a report (ADR 0160 §12).
     ...(feedbackDestination(config) ? { faultHint: APP_FAULT_HINT } : {}),
   });

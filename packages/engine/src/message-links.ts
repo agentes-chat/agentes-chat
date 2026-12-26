@@ -7,7 +7,7 @@ import { withForwarded } from "./forwarded";
 import { holdsThreadSql } from "./messages";
 import { missedCallText } from "./notices";
 import { requirePermission } from "./organizations";
-import { standsForSomething } from "./task-access";
+import { kindStandsForSomething } from "./task-access";
 import { quotedUntrusted } from "./untrusted";
 
 const { messages, channels, channelMembers, users, agents, codeSessions, artifacts, issues } = schema;
@@ -191,7 +191,7 @@ export async function messageCard(
     name,
     author: m.who.replace(/ \(@[^)]*\)$/, ""),
   });
-  if (standsForSomething(m.channelKind)) {
+  if (kindStandsForSomething(m.channelKind)) {
     await requireChannelAccess(db, userId, orgId, m.channelId).catch(() => {
       throw new NotFoundError("Message not found");
     });
