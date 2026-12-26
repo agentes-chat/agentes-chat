@@ -14,7 +14,11 @@ export async function appWorld(
   t: TestServer,
   port: number,
   closers: (() => unknown)[],
-  { origin, host = CONTENT_HOST }: { origin?: string; host?: string } = {},
+  {
+    origin,
+    host = CONTENT_HOST,
+    starts = () => "ready",
+  }: { origin?: string; host?: string; starts?: () => "starting" | "ready" | "failed" } = {},
 ) {
   const owner = browser(t, origin);
   await signUp(owner, "owner@example.com");
@@ -34,7 +38,7 @@ export async function appWorld(
   const data = new DataSockets({ url: connectUrl(base, "stream"), token });
   const asked: MachineRequest[] = [];
   const answer = async (request: MachineRequest) => {
-    if (request.op === "app.start") return { state: "ready" };
+    if (request.op === "app.start") return { state: starts() };
     if (request.op === "app.stop") return { stopped: true };
     if (request.op !== "app.dial") return undefined;
     const app = connect(request.port, "127.0.0.1");

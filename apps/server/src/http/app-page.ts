@@ -34,6 +34,7 @@ p{margin:0}
 .ac-notice{flex:none;padding:8px 24px;background:var(--warn);font-size:13px;line-height:18px}
 .ac-link{position:relative;color:inherit;font-weight:600;white-space:nowrap;text-decoration-color:var(--line);text-underline-offset:3px}
 .ac-link:hover{text-decoration-color:currentColor}
+#say{outline:none}
 :focus-visible{outline:2px solid var(--focus);outline-offset:2px;border-radius:4px}
 main{position:relative;flex:1;min-height:0}
 iframe{position:absolute;inset:0;width:100%;height:100%;border:0;background:Canvas}
@@ -61,12 +62,14 @@ function show(next) {
   state = next;
   const words = C.words[next], covered = !over.hidden;
   over.hidden = !words;
+  // Taken from the frame before it goes inert: Safari would say from then on that our page has no focus either.
+  if (words && document.activeElement === frame) say.focus();
   frame.inert = !!words;
   if (words) {
     if (say.textContent !== words[0]) say.textContent = words[0];
     act.hidden = !words[1];
     act.textContent = words[1] || "";
-  } else if (covered && document.activeElement === document.body) frame.focus();
+  } else if (covered && [document.body, say].includes(document.activeElement)) frame.focus();
 }
 
 async function toDoor() {
@@ -114,6 +117,7 @@ function look() {
 
 act.onclick = () => {
   const again = entered && state !== "closed";
+  say.focus();
   show("opening");
   if (again) ask();
   else toDoor();
@@ -190,7 +194,7 @@ export function appPage(input: { name: string; locale: AppLocale; publicUrl: str
 ${unverifiedNotice(locale, SENDER_NAME, input.report && `${input.report}#${name}`, ' target="_blank" rel="noopener"')}
 <main>
 <iframe id="app" name="app" title="${escapeHtml(say("shownApp.tab"))}" inert sandbox="allow-scripts allow-same-origin allow-forms allow-modals allow-popups allow-popups-to-escape-sandbox allow-downloads" allow="clipboard-write ${app}"></iframe>
-<div id="over" class="over"><p id="say" role="status">${escapeHtml(say("shownApp.opening"))}</p><button id="act" type="button" hidden></button></div>
+<div id="over" class="over"><p id="say" role="status" tabindex="-1">${escapeHtml(say("shownApp.opening"))}</p><button id="act" type="button" hidden></button></div>
 </main>
 <form id="enter" method="post" target="app" action="${app}${ENTER_PATH}" hidden><input type="hidden" name="ticket"><input type="hidden" name="secret"></form>
 <script nonce="${n}">const C = ${JSON.stringify(config).replace(/</g, "\\u003c")};${SCRIPT}</script>

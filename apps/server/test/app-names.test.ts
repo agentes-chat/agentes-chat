@@ -1,4 +1,5 @@
-import { afterEach, beforeEach, describe, expect, test } from "bun:test";
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, test } from "bun:test";
+import { connect } from "node:net";
 import { and, eq, schema } from "@agenteschat/db";
 import { APP_COOKIE, endApp, type ShownApp, setShownApps } from "@agenteschat/engine";
 import { STRINGS, serverText } from "@agenteschat/i18n";
@@ -6,6 +7,7 @@ import type { AppLocale } from "@agenteschat/i18n/locale";
 import { cookiesFromApp, cookiesToApp, headersFromApp } from "../src/http/app-headers";
 import { readPass, secretHash, signPass } from "../src/http/app-pass";
 import { createTurns } from "../src/realtime/shown-apps";
+import type { SocketData } from "../src/realtime/ws";
 import { appWorld, CONTENT_HOST } from "./app-world";
 import { type Browser, createTestServer, joinByInvitation, listen, type TestServer } from "./harness";
 
@@ -164,6 +166,7 @@ describe("on real sockets", () => {
   let server: ReturnType<typeof listen>;
   let w: Awaited<ReturnType<typeof appWorld>>;
   const closers: (() => unknown)[] = [];
+  let appLookMs = 300;
 
   beforeEach(async () => {
     t = await createTestServer({
@@ -172,7 +175,7 @@ describe("on real sockets", () => {
         DRIVE_PUBLIC_URL: `https://${CONTENT_HOST}`,
         CONTENT_REPORT_EMAIL: "abuse@example.com",
       },
-      appLookMs: 300,
+      appLookMs,
     });
     server = listen(t);
     w = await appWorld(t, server.port as number, closers);
@@ -197,7 +200,7 @@ describe("on real sockets", () => {
         if (url.pathname === "/ws") {
           const asked = req.headers.get("sec-websocket-protocol");
           const headers = asked ? { "sec-websocket-protocol": asked.split(",").at(-1)?.trim() ?? "" } : undefined;
-          return srv.upgrade(req, { headers, data: null }) ? (undefined as unknown as Response) : new Response("no");
+          return srv.upgrade(req, { headers }) ? (undefined as unknown as Response) : new Response("no");
         }
         return answer(req, url);
       },
@@ -347,7 +350,7 @@ describe("on real sockets", () => {
         `sandbox="allow-scripts allow-same-origin allow-forms allow-modals allow-popups allow-popups-to-escape-sandbox allow-downloads" allow="clipboard-write ${own}"></iframe>`,
       );
       expect(html).toContain("<title>App</title>");
-      expect(html).toContain('<p id="say" role="status">Opening…</p>');
+      expect(html).toContain('<p id="say" role="status" tabindex="-1">Opening…</p>');
       // Whose it is and what it is called are only for whoever the door lets in.
       for (const name of ["Sales board", "Dev", "Acme", "owner"]) expect(html).not.toContain(name);
 
@@ -539,13 +542,34 @@ describe("on real sockets", () => {
       const cookie = await letIn(w.owner, app);
       const ask = (path: string, init = {}) => at(hostOf(app), path, { headers: { ...OWN, cookie }, ...init });
       expect(await (await ask("/up", { method: "POST", body: new Uint8Array(3_000_000) })).text()).toBe("3000000");
-      expect(new TextDecoder().decode(Bun.gunzipSync(await (await ask("/zip")).bytes()))).toBe("board");
+      expect(new TextDecoder().decode(Bun.gunzipSync(await (await ask("/zip")).arrayBuffer()))).toBe("board");
       expect((await ask("/same")).status).toBe(304);
       expect((await ask("/")).status).toBe(418);
       const head = await ask("/", { method: "HEAD" });
       expect([head.status, head.headers.get("content-length")]).toEqual([418, "2"]);
       expect((await ask("/go")).headers.get("location")).toBe(`https://${hostOf(app)}/there`);
     });
+
+    test("an app may stay quiet for longer than any other answer of ours", async () => {
+      const { port } = program(async () => {
+        await Bun.sleep(5000);
+        return new Response("at last");
+      });
+      const app = await w.show(port);
+      const cookie = await letIn(w.owner, app);
+      const strict = Bun.serve<SocketData>({
+        port: 0,
+        hostname: "127.0.0.1",
+        idleTimeout: 1,
+        fetch: (req, srv) => t.realtime.fetch(req, srv, (r) => t.app.fetch(r)),
+        websocket: t.realtime.websocket,
+      });
+      closers.push(() => strict.stop(true));
+      const answer = await fetch(`http://127.0.0.1:${strict.port}/`, {
+        headers: { ...OWN, host: hostOf(app), cookie },
+      });
+      expect(await answer.text()).toBe("at last");
+    }, 10_000);
 
     test("while the app can't answer, a page load gets ours that loads itself again, and the rest a plain 503", async () => {
       const app = await w.show(1);
@@ -668,6 +692,48 @@ describe("on real sockets", () => {
       await lose(app);
       expect(await isCut()).toEqual(["cut", "cut"]);
       expect((await at(hostOf(app), "/", { headers: { ...OWN, cookie } })).status).toBeGreaterThanOrEqual(401);
+    });
+
+    test("a visitor who reads slowly too, and one whose upload is under way: the app is let go", async () => {
+      const gone: string[] = [];
+      const { port } = program(async (req, url) => {
+        req.signal.addEventListener("abort", () => gone.push(url.pathname));
+        if (url.pathname === "/up") await req.arrayBuffer().catch(() => {});
+        return new Response(new Uint8Array(64 * 1024 * 1024));
+      });
+      const app = await w.show(port);
+      const ana = await member();
+      const cookie = await letIn(ana, app);
+      const send = (line: string) => {
+        const visitor = connect(server.port as number, "127.0.0.1");
+        closers.push(() => visitor.destroy());
+        const headers = Object.entries({ host: hostOf(app), ...OWN, cookie }).map(([k, v]) => `${k}: ${v}\r\n`);
+        visitor.write(`${line} HTTP/1.1\r\n${headers.join("")}`);
+        return visitor;
+      };
+      const slow = send("GET /big");
+      slow.write("\r\n");
+      slow.once("data", () => slow.pause());
+      send("POST /up").write("content-length: 1000000\r\n\r\nfirst bytes");
+      await Bun.sleep(400);
+      expect(gone).toEqual([]);
+      await removeFromChannel("ana@example.com");
+      await Bun.sleep(700);
+      expect(gone.sort()).toEqual(["/big", "/up"]);
+    });
+
+    describe("a visitor forgotten while their request was being checked", () => {
+      beforeAll(() => {
+        appLookMs = 1;
+      });
+      afterAll(() => {
+        appLookMs = 300;
+      });
+      test("is on the list again with what opens", async () => {
+        const { isCut } = await openBoth();
+        await removeFromChannel("ana@example.com");
+        expect(await isCut()).toEqual(["cut", "cut"]);
+      });
     });
 
     test("a visitor who can't be checked is cut too", async () => {

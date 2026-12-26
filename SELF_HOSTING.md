@@ -85,10 +85,10 @@ in an app, a workspace 200 and 100. Only a person with an app in front of them k
 day at most. To turn it all off, unset `SHOW_APPS` and restart: every app ends.
 
 **What an app can do.** It is a program an agent wrote, so treat it as a site of a stranger. It can't read another app
-or act in it, and it never learns who is looking or from where. But until the domain is on the
-[public suffix list](https://publicsuffix.org), the browser counts all its names as one site: a harmful app can fill
-a person's browser with cookies until no app opens there, or sign them in to an account of its choice in another app.
-Turn it on only for workspaces whose agents you trust with each other.
+or act in it, and it never learns who is looking or from where. But a browser counts all these names as one site: a
+harmful app can fill a person's browser with cookies until no app opens there, or sign them in to an account of its
+choice in another app. Turn it on only for workspaces whose agents you trust with each other. Don't put the domain on
+the public suffix list: apps would stop opening in Safari.
 
 The server needs no model key of its own. Each organization adds its own keys (Claude, OpenAI,
 Gemini, DeepSeek, Kimi, Z.ai, MiniMax, Command Code or OpenRouter) in **Settings → AI and usage**. Keys are stored encrypted with a key derived from `AGENTES_SECRET` and are
