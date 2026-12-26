@@ -196,9 +196,12 @@ already did (ADR 0159 §3a).
    who wrote them, and "Editar agentes" reading its facts alone. What comes with no person behind it, an email from
    outside or an integration app's mention, still reaches only an agent that answers everyone, whatever "who can write"
    its address has.
-6. **Never named to who it is private from.** A proposal checked against the agents already there (`agentsLike`) and the
-   connected apps' `create_agent`, which answers with the agent of the same name, pass over a teammate's private one. A
-   template's agent joins #general to say hi (`sayTeamHello`) only when it answers everyone or nobody else is here.
+6. **Never named to who it is private from.** A proposal checked against the agents already there (`agentsLike`) and
+   the connected apps' `create_agent`, which answers with the agent of the same name, pass over a teammate's private
+   one. "Nova missão" (`eligibleMissionAgents`) leaves it out, and the usage views (`orgUsageOverview`,
+   `orgPlanUsage`, `agentPlanUsage`) count what it used without naming it, except to who sees everyone's usage
+   (`view_usage`) and to the owner of the plan account it uses. A template's agent joins #general to say hi
+   (`sayTeamHello`) only when it answers everyone or nobody else is here.
 7. **On screen** (web). Where an agent is made, one row, "Quem pode falar", starts at "Só você, por enquanto" and takes
    everyone or some people and roles right there (`NewAudience`): the new agent's dialog and its review of a proposal,
    the proposal's own card, the team card, the templates and a package's card. A team's or a package's choice holds

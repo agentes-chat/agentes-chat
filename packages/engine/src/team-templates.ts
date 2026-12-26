@@ -368,12 +368,13 @@ const memberOf = (handle: string): Member | null => {
 /**
  * `TEAM_HELLO_JOB` (ADR 0162): the team says hi in #general, one line each, with no model call, once the team can work
  * (the first plan started, or a template team was made where no plan is waited for). Its first job lines the
- * greeters up, the right hand first, then each template agent in the order it was made, `HELLO_GAP_MS` apart; a custom
- * agent says nothing, nor does one that doesn't answer everyone once other people are here. Each greeter's job: a template agent joins #general answering only when called (`autoReply`
- * off), the right hand speaks there from no channel as always, then its line, marked `meta.greeting`, starting no run
- * and notifying nobody, in the language of whoever paid or made the team. The computer clause only while the
- * workspace's computer is still on its way. The plan brings no AI: while nothing here thinks, the right hand's line
- * asks for one instead of starting the work (the bar under the lines connects it).
+ * greeters up, the right hand first, then each template agent in the order it was made, `HELLO_GAP_MS` apart; a
+ * custom agent says nothing, nor does one that doesn't answer everyone once other people are here. Each greeter's
+ * job: a template agent joins #general answering only when called (`autoReply` off), the right hand speaks there
+ * from no channel as always, then its line, marked `meta.greeting`, starting no run and notifying nobody, in the
+ * language of whoever paid or made the team. The computer clause only while the workspace's computer is still on its
+ * way. The plan brings no AI: while nothing here thinks, the right hand's line asks for one instead of starting the
+ * work (the bar under the lines connects it).
  */
 export async function sayTeamHello(
   deps: { db: Database; pubsub?: PubSub; workspaceComputer?: unknown } & Partial<
