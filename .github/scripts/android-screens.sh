@@ -35,7 +35,7 @@ for look in light dark; do
       bash "$(dirname "$0")/android-rings.sh" "$out" "$pkg" "$look"
       continue
     fi
-    if [ "$tour" = calls ] || [ "$tour" = call-sound ]; then
+    if [ "$tour" = calls ] || [ "$tour" = call-sound ] || [ "$tour" = call-store ]; then
       [ "$look" = light ] && { bash "$(dirname "$0")/android-calls.sh" "$out" "$pkg" "${tour#call-}" || failed=1; }
       continue
     fi
