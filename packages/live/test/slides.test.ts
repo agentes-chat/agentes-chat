@@ -25,6 +25,7 @@ import {
   SLIDE_LAYOUTS,
   SLIDE_W,
   setBackground,
+  setDeckFonts,
   setHidden,
   setLayout,
   setNotes,
@@ -587,6 +588,19 @@ describe("a deck read as it changes", () => {
     expect(reader.read()).toEqual(readDeck(doc));
     setHidden(doc, a, false, LOCAL);
     expect(reader.read()).toEqual(readDeck(doc));
+  });
+
+  test("its own fonts, which every slide is drawn in, are other ones only once someone picks others", () => {
+    const doc = deck();
+    const [a = ""] = slideIdsOf(doc);
+    setDeckFonts(doc, { heading: "inter" }, LOCAL);
+    const reader = deckReader(doc);
+    const { fonts } = reader.read();
+    expect(fonts).toEqual({ heading: "inter" });
+    setNotes(doc, a, "Say hello", LOCAL);
+    expect(reader.read().fonts).toBe(fonts as never);
+    setDeckFonts(doc, { heading: "fraunces" }, LOCAL);
+    expect(reader.read().fonts).toEqual({ heading: "fraunces" });
   });
 });
 

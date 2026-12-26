@@ -10,14 +10,16 @@ export interface DeckReader {
 
 /**
  * A presentation as plain data for drawing, read again only where it changed (ADR 0196 §2): a slide nobody touched
- * keeps the same `SlideView` object, so its picture isn't drawn again while an agent writes a slide further down, and a
- * long deck stays quick to edit. It follows the document from its first read, until `stop`.
+ * keeps the same `SlideView` object, and the deck its fonts while they are the same, so a slide's picture isn't drawn
+ * again while an agent writes one further down, and a long deck stays quick to edit. It follows the document from its
+ * first read, until `stop`.
  */
 export function deckReader(doc: Y.Doc): DeckReader {
   const slides = slidesMapOf(doc);
   const order = slideOrderOf(doc);
   const deck = deckMapOf(doc);
   const kept = new Map<string, SlideView>();
+  let frame: ReturnType<typeof deckFrame> | null = null;
   let last: DeckView | null = null;
   let follows = false;
 
@@ -29,8 +31,11 @@ export function deckReader(doc: Y.Doc): DeckReader {
     }
     last = null;
   };
-  const changed = () => {
+  const moved = () => {
     last = null;
+  };
+  const reframed = () => {
+    frame = last = null;
   };
 
   return {
@@ -38,10 +43,10 @@ export function deckReader(doc: Y.Doc): DeckReader {
       if (!follows) {
         follows = true;
         kept.clear();
-        last = null;
+        reframed();
         slides.observeDeep(touched);
-        order.observe(changed);
-        deck.observe(changed);
+        order.observe(moved);
+        deck.observe(reframed);
       }
       if (last) return last;
       const ids = slideIdsOf(doc);
@@ -54,15 +59,16 @@ export function deckReader(doc: Y.Doc): DeckReader {
         kept.set(id, view);
         views.push(view);
       }
-      last = { ...deckFrame(doc), slides: views };
+      frame ??= deckFrame(doc);
+      last = { ...frame, slides: views };
       return last;
     },
     stop: () => {
       if (!follows) return;
       follows = false;
       slides.unobserveDeep(touched);
-      order.unobserve(changed);
-      deck.unobserve(changed);
+      order.unobserve(moved);
+      deck.unobserve(reframed);
     },
   };
 }
