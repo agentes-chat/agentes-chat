@@ -226,14 +226,17 @@ const POST_QUIET = new Set([
 ]);
 
 /**
- * A post waiting for its yes: its files, by the names the server read when it asked (the detail's first line, engine
- * `connectors/mcp.ts` `cardDetail`), "" where it read none. Null for any other call.
+ * A post waiting for its yes, from a server that takes its files by their id (`ASKED_MEANS_APPROVED`): their names,
+ * which it writes on the detail's first line (engine `connectors/mcp.ts` `cardDetail`), "" with none. Null for any
+ * other call.
  */
-function postOf(a: Partial<Pick<Approval, "tool" | "title" | "connector" | "detail">>): { files: string } | null {
+export function postOf(
+  a: Partial<Pick<Approval, "tool" | "title" | "connector" | "detail">>,
+): { files: string } | null {
   const own = a.connector ? ownToolName({ ...a, tool: a.tool ?? "" }) : "";
   if (!POST_STEPS.has(own)) return null;
   const [line = "", ...rest] = (a.detail ?? "").split("\n");
-  return { files: rest.length === 0 || line.startsWith(`${own} · `) ? "" : sentLine(line) };
+  return rest.length === 0 || line.startsWith(`${own} · `) ? null : { files: sentLine(line) };
 }
 
 /** The names of the files a post waiting for its yes makes public, on one line; "" for any other request. */

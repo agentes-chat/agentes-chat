@@ -51,7 +51,7 @@ import type { ToolContext, ToolDefinition, ToolSource, UnlistedWhy } from "../to
 import { cleanOutside, untrustedBlock } from "../untrusted";
 import { CONNECTOR_CATALOG, type ConnectorTool, connectorScope, exposedToolName, fillTitle } from "./catalog";
 import { SCHEDULED_POSTS, sqlArgOf } from "./classify";
-import { composioFailure, composioFileArgs, composioServiceOf, postMediaArgs } from "./composio";
+import { composioFailure, composioFileArgs, composioServiceOf, postMediaArgs, withPostMediaArgs } from "./composio";
 import {
   activeConnections,
   type ConnectorConnection,
@@ -736,9 +736,12 @@ export function createConnectorToolSource(
     log?: { warn(message: string, data?: Record<string, unknown>): void };
     /** Reads a changed tool whose name doesn't say its level (none: such a tool asks first). */
     judge?: Judge;
-    /** Links the network a post goes to fetches its files from (`connectorMediaLinks`); none: they go by address alone. */
+    /** Links the network a post goes to fetches its files from (`connectorMediaLinks`), with `askedMeansApproved`. */
     media?: ConnectorMedia;
-    /** `ASKED_MEANS_APPROVED`: a post the person already asked for opens no card (`askedToPost`). */
+    /**
+     * `ASKED_MEANS_APPROVED`: a post the person already asked for opens no card (`askedToPost`), and takes its files by
+     * their id. Off, a post's steps are tools like any other.
+     */
     askedMeansApproved?: boolean;
     /** The server's GitHub App (ADR 0156): GitHub's tools act as it wherever the workspace installed it. */
     githubApp?: GitHubAppAccess;
@@ -1093,22 +1096,24 @@ export function createConnectorToolSource(
       };
       const slug = composio ? composioAction(composio.way, tool.name) : null;
       const fileArg = DRIVE_FILE_ARG[slug ?? ""];
-      const media = composio && postMediaArgs(composio.way, slug);
+      const posting = deps.askedMeansApproved ? composio : null;
+      const media = posting && postMediaArgs(posting.way, slug);
       const postFiles = media ? [...media, ...composioFileArgs(tool.inputSchema)] : [];
       // A sensitive tool never runs without approval, whatever is stored.
       const sensitive = access === "approval" || row.sensitive || asks || COMPOSIO_ANY_ACTION.has(tool.name);
       // A person of the workspace said this step asks: no order in the conversation stands for that card.
       const setToAsk = access === "approval" && row.confirmedAt !== null;
-      const posts = !setToAsk && (media !== null || SCHEDULED_POSTS.has(slug ?? ""));
-      const publishes = slug ? composio?.way.publishes?.[slug] : undefined;
-      const preparedArg = publishes?.id ?? (slug && composio?.way.parts?.[slug]);
+      const posts = posting && !setToAsk && (media !== null || SCHEDULED_POSTS.has(slug ?? ""));
+      const publishes = slug ? posting?.way.publishes?.[slug] : undefined;
+      const preparedArg = publishes?.id ?? (slug && posting?.way.parts?.[slug]);
       const preparedIn = (input: Record<string, unknown>) =>
         [(preparedArg && input[preparedArg]) || []].flat().map(String).filter(Boolean);
       const filesOf = (input: Record<string, unknown>) => postFiles.flatMap((arg) => driveIdsOf(input[arg]));
       const built: ToolDefinition = {
         name: exposedToolName(prefix, tool.name),
         description: cutText(`[${named}] ${row.label}: ${said}`, 1024),
-        inputSchema: tool.inputSchema?.type === "object" ? tool.inputSchema : { type: "object" },
+        inputSchema:
+          tool.inputSchema?.type === "object" ? withPostMediaArgs(tool.inputSchema, media ?? []) : { type: "object" },
         scope: customScope(connection.id, access),
         connectionId: connection.id,
         // Through Composio, counted under the toolkit's alias as ADR 0103 §7 says.
@@ -1126,12 +1131,12 @@ export function createConnectorToolSource(
         ahead: !COMPOSIO_ANY_ACTION.has(tool.name),
         ...(posts ? { posts: true as const } : {}),
         ...(publishes ? { keptFor: publishes.keptFor } : {}),
-        ...(composio && posts && deps.askedMeansApproved
+        ...(posting && posts
           ? {
               stillAsked: (input, when) =>
                 stillAsked(deps.judge, ctx, {
                   connectionId: connection.id,
-                  app: composio.preset.label,
+                  app: posting.preset.label,
                   input,
                   files: filesOf(input),
                   prepared: preparedIn(input),
@@ -1139,17 +1144,16 @@ export function createConnectorToolSource(
                 }),
             }
           : {}),
-        ...(media && !setToAsk
+        ...(posting && media && !setToAsk
           ? {
               asksNobody: (input: Record<string, unknown>) => {
                 const files = filesOf(input);
                 if (!sensitive && files.length === 0 && preparedIn(input).length === 0) return true;
-                if (!deps.askedMeansApproved) return false;
                 // With two accounts of the network in reach, which one it is counts too.
                 const several = run.connections.filter((c) => presetForServer(c.serverUrl)?.id === preset).length > 1;
                 return askedToPost(deps.judge, ctx, {
                   connectionId: connection.id,
-                  app: several ? named : composio.preset.label,
+                  app: several ? named : posting.preset.label,
                   action: tool.name,
                   input,
                   files,

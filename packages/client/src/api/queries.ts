@@ -129,6 +129,7 @@ import type {
   AgentSetup,
   AgentSkill,
   AgentStyle,
+  AgentsPause,
   AiStatus,
   ApiRule,
   AppNotification,
@@ -644,6 +645,9 @@ export const useAuthConfig = () => useQuery(authConfigQuery(useApi()));
 
 /** The largest file this server takes, in bytes (ADR 0328); 256 MB until it says, and for one too old to say. */
 export const useMaxFileBytes = () => useAuthConfig().data?.maxFileBytes ?? MAX_UPLOAD_BYTES;
+
+/** Whether what a person asked for may go out without a card (`approvalsLevelText`); no until the server says. */
+export const useAskedMeansApproved = () => useAuthConfig().data?.askedMeansApproved === true;
 
 /** Who I am to the support chat (`AuthConfig.supportChat`), read once per session: it only changes with who I am. */
 export function useSupportChatIdentity() {
@@ -11110,6 +11114,28 @@ export function useContinueTasks(orgId: string) {
     mutationFn: (runIds: string[]) => {
       if (!api.working?.continueTasks) throw new Error("This server can't continue tasks yet");
       return api.working.continueTasks(orgId, runIds);
+    },
+    onSettled: () => {
+      readList(qc, `${orgId}:task-manager`, { queryKey: keys.taskManager(orgId) });
+      void qc.invalidateQueries({ queryKey: keys.working(orgId) });
+    },
+  });
+}
+
+/** Pauses every agent and routine of the workspace, or lets them go on (administrators, ADR 0340). */
+export function usePauseAgents(orgId: string) {
+  const api = useApi();
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (pause: boolean): Promise<AgentsPause | null> => {
+      const working = api.working;
+      if (!working?.pauseAgents || !working.resumeAgents) throw new Error("This server can't pause the agents yet");
+      if (pause) return (await working.pauseAgents(orgId)).paused;
+      await working.resumeAgents(orgId);
+      return null;
+    },
+    onSuccess: (paused) => {
+      qc.setQueriesData<TaskManagerView>({ queryKey: keys.taskManager(orgId) }, (view) => view && { ...view, paused });
     },
     onSettled: () => {
       readList(qc, `${orgId}:task-manager`, { queryKey: keys.taskManager(orgId) });

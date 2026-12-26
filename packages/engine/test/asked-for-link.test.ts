@@ -238,6 +238,17 @@ test("an agent that always asks, the switch off, no judge, or one down or unsure
   f = undefined as unknown as Fixture;
 });
 
+test("switched off, the agent reads of a card alone, and no judge reads anything", async () => {
+  const listed = async (w: World) =>
+    (await w.gateway.list(await asks())).find((t) => t.name === "request_public_link")?.description;
+  expect(await listed(await world())).toStartWith("Publish one Drive file as a read-only link: at once when");
+  await f.close();
+  const off = await world({ asked: false, level: "never" });
+  expect(await listed(off)).toStartWith("Ask the person to publish one Drive file as a read-only link. Anyone");
+  card(await call(off, await asks(), (await file()).id));
+  expect([off.heard(), off.told("link_taken_back")]).toEqual([[], []]);
+});
+
 test("any length but the default, and no end above all, is only what they typed", async () => {
   const unsaid = await world();
   const menu = await file();

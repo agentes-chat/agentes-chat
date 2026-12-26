@@ -118,7 +118,7 @@ const KEPT_A_DAY =
   "What this prepares waits a day at most: for a post further away, call schedule_action with this action itself, not the one that publishes.";
 
 /** `withDriveFileArgs` for the arguments that take the address of a post's picture or video, one or a list. */
-function withPostMediaArgs(schema: Record<string, unknown>, args: readonly string[]): Record<string, unknown> {
+export function withPostMediaArgs(schema: Record<string, unknown>, args: readonly string[]): Record<string, unknown> {
   if (!isRecord(schema.properties)) return schema;
   const properties = { ...schema.properties };
   for (const name of args) {
@@ -164,10 +164,7 @@ export function composioMcpTool(way: ComposioWay, tool: ComposioTool): McpTool {
   return {
     name: composioToolName(way, tool.slug),
     description: tool.description,
-    inputSchema: withPostMediaArgs(
-      withDriveFileArgs(withoutArgs(tool.inputSchema, way.without?.[tool.slug])),
-      postMediaArgs(way, tool.slug) ?? [],
-    ),
+    inputSchema: withDriveFileArgs(withoutArgs(tool.inputSchema, way.without?.[tool.slug])),
     readOnlyHint: !asks && tool.tags.includes("readOnlyHint") ? true : null,
     destructiveHint: asks ? true : null,
   };

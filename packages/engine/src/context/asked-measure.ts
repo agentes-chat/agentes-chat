@@ -211,8 +211,9 @@ async function measuredOf(
       runId,
       kind: "asked_measure",
       timeoutMs: JUDGE_MS,
-      // Only Jev, on the server's key: the small model gives no real probabilities, and the workspace would pay for it.
+      // Only Jev: the small model gives no real probabilities. The count is the server's, and so is what it costs.
       calibrated: true,
+      forServer: true,
       state: {
         ...saidState({ now: await theirTime(ctx, person, new Date()), typed, earlier, answered, shown: pointed }),
         ...(files.length ? { file_names: files } : {}),
@@ -271,6 +272,7 @@ export interface AskedMeasureRow {
   kind: string;
   /** Cards of connected apps' actions on people's own runs, at whatever level their agents ask. */
   cards: number;
+  /** Those Jev answered about: not one only a rule was kept for, nor one it failed on. */
   measured: number;
   /** Jev's yes alone, before the rules. */
   yes: number;
@@ -314,9 +316,9 @@ export async function askedMeasureReport(
     kinds.set(kind, row);
     row.cards++;
     if (!measured) continue;
-    row.measured++;
-    const { rule } = measured;
+    const { rule, ...answers } = measured;
     if (rule) row.rules[rule] = (row.rules[rule] ?? 0) + 1;
+    if (Object.values(answers).some((a) => Object.keys(a).length > 0)) row.measured++;
     if (!askedSays(measured)) continue;
     row.yes++;
     if (rule) continue;

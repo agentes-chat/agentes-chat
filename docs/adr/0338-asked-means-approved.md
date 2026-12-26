@@ -89,10 +89,13 @@ If they asked for it, it gets done. A card opens only for what they didn't say.
 9. **An agent never lets a routine prepare posts by itself** (`own_actions`): that is a standing yes to any text and any
    file, and the judge gives none. A person gives it, on the first run's card or the routine's page. Then its files must
    still be that person's or the agent's; its text is what they let it write.
-10. **A saved "always approve" covers the action, never anyone's files.** A rule, on or off this switch, covers a call
-   with files only when each is the agent's or of who the run works for; else it asks, with nothing to keep for good.
-11. `ASKED_MEANS_APPROVED` (on by default) brings the cards back when off, a link's too. Files by id stay: they use no
-   judgment.
+10. **A saved "always approve" covers the action, never anyone's files.** A rule covers a call with files only when
+   each is the agent's or of who the run works for; else it asks, with nothing to keep for good.
+11. **All of it waits for `ASKED_MEANS_APPROVED`, off by default**, so an upgrade changes nobody's cards. Off, a link
+   opens its card and a post's steps are tools like any other: they ask as they did, now and for later, a file's id is a
+   plain text in them, a saved yes covers them, a routine keeps the actions it was given, and what agents read of all
+   this is what they read before. The apps learn it from `GET /api/app/auth-config` (`askedMeansApproved`), and say that
+   posts and links asked for go out without asking only where they do (`approvalsLevelText`).
 
 ## Public links
 
@@ -140,14 +143,16 @@ risky, is also read by Jev (`context/asked-measure.ts`).
 - Nothing in a confidential thread, and nothing asked where a rule leaves no words to read: nobody typed it, not all of
   it is in their own words, someone else wrote into the run, the words or the call are too long to read whole, or a
   credential is anywhere in what would be sent, their own words included.
-- At most five questions a minute per workspace; a card a rule keeps with no question takes none of them. Only
-  Jev is asked, on the server's key: the workspace's small model gives no real probabilities, and the workspace would
-  pay for it.
+- At most five questions a minute per workspace; a card a rule keeps with no question takes none of them. Only Jev is
+  asked: the workspace's small model gives no real probabilities.
+- The count is the server's, and so is its cost: recorded as billed to `server`, with no agent or run
+  (`JudgeRequest.forServer`), it is outside the workspace's platform AI for the month and every report of its usage. A
+  workspace past that month's platform AI isn't measured.
 - Off by default: a self-hosted server's key would pay for a count it may not want.
 - An action set for later isn't measured: its card is `schedule_action`'s. What they wrote after the order isn't read
   here, so what would have gone is an upper bound.
 - `bun run report:asked` counts, by the verb in the action's name, how many would have gone without a card, which rules
-  kept the others, and what people pressed. What they pressed proves little: most cards are approved, asked for or not.
+  kept the others, and what people pressed. A card counts as measured only where Jev answered. What they pressed proves little: most cards are approved, asked for or not.
 
 ## What the judge can't do
 
@@ -156,7 +161,7 @@ card is in the audit log with who asked and how sure the judge was.
 
 ## What counts as typed
 
-One rule, `wordsOf` in `message-origin.ts`, for every message under a person's name:
+One rule, `wordsOf` in `message-origin.ts`, for every message under a person's name in a request:
 
 | Message | Their words |
 | --- | --- |

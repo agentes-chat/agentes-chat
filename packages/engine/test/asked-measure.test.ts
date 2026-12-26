@@ -6,13 +6,17 @@ import {
   askedMeasureReport,
   askedSays,
   createFakeJudge,
+  createJevJudge,
   createToolGateway,
   grantScopes,
   insertMessage,
   type Judge,
+  jevMonth,
   listAudit,
+  platformSpendThisMonth,
   type ToolContext,
   type ToolDefinition,
+  usageReport,
 } from "../src";
 import { addMember, type Fixture, setup } from "./fixtures";
 
@@ -267,6 +271,44 @@ describe("a card of a connected app's action", () => {
   });
 });
 
+test("what the count costs is the server's: in none of the workspace's usage, nor its AI for the month", async () => {
+  const fetcher = (async (_url: string, init?: RequestInit) => {
+    const { questions } = JSON.parse(String(init?.body)) as { questions: Record<string, unknown> };
+    const answers = Object.fromEntries(Object.keys(questions).map((q) => [q, { probabilities: YES[q] }]));
+    return Response.json({ model: "jev-1", answers, usage: { input_tokens: 1000, cost: 0.25 } });
+  }) as unknown as typeof fetch;
+  let gateway: Parameters<typeof createJevJudge>[0]["gateway"] | undefined;
+  const jev = createJevJudge({
+    key: "tk",
+    gateway: { recordExternalUsage: async (usage) => gateway?.recordExternalUsage(usage) ?? null },
+    fetch: fetcher,
+  });
+  const w = await world({ judge: jev });
+  gateway = f.gateway;
+  const ctx = await asks(ORDER);
+  expect(await measured((await w.opens(ctx, NOTE)).id)).toMatchObject({ harm: YES.harm });
+  expect(await f.db.select().from(schema.usageRecords)).toMatchObject([
+    { orgId: f.org.id, agentId: null, runId: null, billedTo: "server", requestedModel: "asked_measure" },
+  ]);
+  expect(await platformSpendThisMonth(f.db, f.org.id)).toBe(0);
+  const report = await usageReport(f.db, f.owner.id, f.org.id);
+  expect(report).toMatchObject({ totalNanoUsd: 0, byKind: [], platformBilled: { calls: 0, costNanoUsd: 0 } });
+  expect(report.agents.map((a) => a.calls)).toEqual(report.agents.map(() => 0));
+  // Whoever runs the server still sees it among Jev's.
+  expect(await jevMonth(f.db)).toEqual({ decisions: 1, costNanoUsd: 250_000_000 });
+
+  // The workspace's own judgments count as they did.
+  await jev.ask({
+    orgId: f.org.id,
+    agentId: f.agent.id,
+    runId: ctx.runId ?? undefined,
+    kind: "stop_request",
+    state: {},
+    questions: { asked: ASKED_FOR_ACTION.asked },
+  });
+  expect(await platformSpendThisMonth(f.db, f.org.id)).toBe(0.25);
+});
+
 describe("the report", () => {
   test("only a yes to every question counts, and a rule stops it", () => {
     expect(askedSays(YES)).toBe(true);
@@ -284,13 +326,16 @@ describe("the report", () => {
     const free = await w.opens(ctx, NOTE);
     const gone = await w.opens(ctx, NOTE, "crm_delete_contact");
     await Promise.all([measured(free.id), measured(gone.id)]);
+    // No answer about it: a card, and the rule that kept it, but not one Jev measured.
+    const secret = await w.opens(ctx, { ...NOTE, note: `sk-ant-api03-${"EXAMPLE0".repeat(12)}` });
+    expect(await measured(secret.id)).toEqual({ rule: "credential" });
     await f.db.update(schema.approvals).set({ status: "approved" }).where(eq(schema.approvals.id, free.id));
     const since = new Date(Date.now() - 60_000);
     const none = { refused: 0, approved: 0 };
     const rows = await askedMeasureReport(f.db, { since, orgId: f.org.id });
     expect(rows.sort((a, b) => a.kind.localeCompare(b.kind))).toEqual([
       { ...none, kind: "delete", cards: 1, measured: 1, yes: 1, passes: 0, rules: { high_risk: 1 } },
-      { ...none, kind: "update", cards: 1, measured: 1, yes: 1, passes: 1, approved: 1, rules: {} },
+      { ...none, kind: "update", cards: 2, measured: 1, yes: 1, passes: 1, approved: 1, rules: { credential: 1 } },
     ]);
     expect(await askedMeasureReport(f.db, { since: new Date(Date.now() + 60_000) })).toEqual([]);
   });

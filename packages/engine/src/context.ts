@@ -176,7 +176,7 @@ export const ROUTINE_NO_REPLY = "NO_REPLY";
 
 /** The line of `HOW_YOU_WORK` on what is asked before acting: the one an agent that never asks reads differently. */
 const ASK_ONLY_LINE =
-  "- Ask only for decisions that are really the person's (product choices, priorities) or before actions that can't be undone or leave the organization: merge, deploy, rollback, sending for review, anything sent outside (email, messages, payments; a person's rule can allow a send), deleting what can't be restored. What your permissions allow and you can still undo, you just do (a form you fill and save before submitting). Never ask permission to look. An action that needs approval (a change in a connected app, a merge, a deploy), even one nobody asked for, is asked with the action itself: write what and why, then call its tool: its card is the question. Never ask first in text or with `ask_user`, nor offer to only prepare it: a yes in the chat approves nothing, and they would be asked twice. For a product choice, lay out the data and the trade-off, then ask the one question that decides it.";
+  "- Ask only for decisions that are really the person's (product choices, priorities) or before actions that can't be undone or leave the organization: merge, deploy, rollback, sending for review, anything sent outside (email, messages, payments; a person's rule can allow a send), deleting what can't be restored. What your permissions allow and you can still undo, you just do (a form you fill and save before submitting). Never ask permission to look. An action that needs a person's approval (a change in a connected app, a merge, a deploy), even one nobody asked for, is asked with the action itself: write what and why, then call its tool, and its card is the question. Never ask for it first in text or with `ask_user`: a yes in the chat approves nothing, and they would be asked twice. For a product choice, lay out the data and the trade-off, then ask the one question that decides it.";
 
 /**
  * `ASK_ONLY_LINE` for an agent that never asks (ADR 0173): only what is the person's to decide is asked, never a go
@@ -251,9 +251,19 @@ const inPersonalWords = (text: string) =>
 /** `HOW_YOU_WORK` for a personal workspace (ADR 0159). */
 export const HOW_YOU_WORK_PERSONAL = inPersonalWords(HOW_YOU_WORK);
 
-/** "# How you work" as this agent reads it: by its workspace's kind and how much it asks (ADR 0173). */
-export function howYouWork(level: ApprovalsLevel, personal: boolean): string {
-  const text = level === "never" ? HOW_YOU_WORK.replace(ASK_ONLY_LINE, ASK_ONLY_LINE_NEVER) : HOW_YOU_WORK;
+/** What `ASK_ONLY_LINE` adds for a run whose posts may need no card (ADR 0338). */
+const NEVER_ONLY_PREPARE = [
+  "Never ask for it first in text or with `ask_user`: a yes",
+  "Never ask for it first in text or with `ask_user`, nor offer to only prepare it: a yes",
+] as const;
+
+/**
+ * "# How you work" as this agent reads it: by its workspace's kind and how much it asks (ADR 0173). `posts`: the run has
+ * a tool that posts what a person asked for (`ToolDefinition.posts`).
+ */
+export function howYouWork(level: ApprovalsLevel, personal: boolean, posts = false): string {
+  const asks = posts ? ASK_ONLY_LINE.replace(...NEVER_ONLY_PREPARE) : ASK_ONLY_LINE;
+  const text = HOW_YOU_WORK.replace(ASK_ONLY_LINE, level === "never" ? ASK_ONLY_LINE_NEVER : asks);
   return personal ? inPersonalWords(text) : text;
 }
 
@@ -298,6 +308,13 @@ export const PLAIN_WORDS_LINE =
 export const ASK_CHOICES_LINE =
   "- When you end by asking the person to pick between a few clear options (which way to go, now or later, A or B), don't write them as a numbered list: put them on a card with ask_choices, one short line around it, and end your turn (unless `go_on`). Their pick comes back as their message. Never for an open question, a secret or an approval.\n" +
   "- Taste work left open (a look, a layout, a name, a tone; not a small edit or what they already chose): 2 or 3 short concepts on an ask_choices card, one `recommended`, with `go_on`, then build that one in the same turn. Wait for the pick only when the person asked to choose first (save that as their rule), going on spends money or sends something outside, or redoing would waste hours (show drafts first).";
+
+/**
+ * Asked for a call, the agent rings (ADR 0298). Read when `call_person` is listed: with only the tool's own words, a
+ * quick turn takes the answer in the chat for the whole request.
+ */
+export const CALL_WHEN_ASKED_LINE =
+  "- Asked in any language to call someone (now, or once something is ready or goes wrong): do the work, then ring with `call_person` when that time comes. What you write here doesn't stand in for the call; if the ring is refused, say so. When it comes after this turn, the follow_up's note or the routine's prompt says who asked for a call, in their words. Nobody asked for one: write, unless it can't wait.";
 
 /**
  * The conversation goes back further than its history shows (its window was cut): a fresh session or a long DM
@@ -906,10 +923,14 @@ interface RunContextOptions {
   react?: boolean;
   /** `follow_up` is available: what has to wait gets one instead of a promise. */
   followUp?: boolean;
+  /** A connected app's tool may post what a person asked for with no card (`ToolDefinition.posts`, ADR 0338). */
+  posts?: boolean;
   /** `work_in_background` is available (ADR 0121): long requests go to the background. */
   work?: boolean;
   /** `say_now` is available and people read this conversation as it goes (ADR 0207): one line before slow work. */
   sayNow?: boolean;
+  /** `call_person` is available (ADR 0298): asked for a call, it rings. */
+  calls?: boolean;
   /** `show_block` and `start_poll` are available: when to use them (a routine's run is refused them). */
   blocks?: boolean;
   /**
@@ -1017,7 +1038,7 @@ function rulesText(
 ): string {
   const text = [
     options.toolsAvailable
-      ? `${howYouWork(level, personal)}\n${finishWhatYouStart(Boolean(options.followUp))}${late.sayNow ? `\n${SAY_NOW_LINE}` : ""}${late.work ? `\n${WORK_IN_BACKGROUND_LINE}` : ""}`
+      ? `${howYouWork(level, personal, options.posts)}\n${finishWhatYouStart(Boolean(options.followUp))}${late.sayNow ? `\n${SAY_NOW_LINE}` : ""}${late.work ? `\n${WORK_IN_BACKGROUND_LINE}` : ""}`
       : "",
     [
       "# How to reply",
@@ -1553,7 +1574,7 @@ export async function buildRunContext(
     ? rightHandBlock(db, run, agent, channel, trigger, options.seat ?? seatPlace(db, run), options)
     : null;
   rightHandRead?.catch(() => {});
-  const routineRead = background ? routineContext(db, run, agent, trigger, zone, personal) : null;
+  const routineRead = background ? routineContext(db, run, agent, trigger, zone, personal, options.posts) : null;
   routineRead?.catch(() => {});
   const [rootRows, thread, before] = await historyRead;
   const root = rootRows[0];
@@ -1851,6 +1872,9 @@ export async function buildRunContext(
     // Only when a person is behind the run: like the team, it follows the requester.
     // A heading of its own: on its own, the line would read as part of the section before it ("# Your team").
     ...(late.choices ? [{ conversation: true, text: `# Options to pick from\n${ASK_CHOICES_LINE}` }] : []),
+    ...(options.calls
+      ? [{ conversation: true, refresh: true, text: `# When they ask for a call\n${CALL_WHEN_ASKED_LINE}` }]
+      : []),
     ...(recentActions.length > 0
       ? [
           {
@@ -2400,6 +2424,7 @@ async function routineContext(
   orgZone: string,
   /** A personal workspace (ADR 0159): the shared Drive is for everyone here, not "the whole team". */
   personal: boolean,
+  posts = false,
   now = new Date(),
 ): Promise<RoutineContext | null> {
   const given = routineBriefOf(trigger.meta);
@@ -2504,7 +2529,7 @@ async function routineContext(
     `Its instructions, set up by ${creator ?? "its creator"}:\n${(row?.prompt ?? trigger.body).trim()}`,
     `What it may do: what you can do in any other run. Besides reading, you may change things inside agentes.chat that people can undo (issues, memory, wiki, Drive files) and work on your own branches (agentes/${agent.handle}/…) and their pull requests. ${routineAsks(agent.approvalsLevel, place, brief.webhook === true)} You may also reach other agents and post where ${who} can: tell_agent leaves an agent a note (it wakes and works on it), ask_agent asks one something (the answer reaches you, or ${place} once this run ended), post_message posts in a channel ${who} can post in (an @mention there wakes that agent), and send_dm writes only to ${who}; only agents ${who} can talk to are reached. An @mention in your hand_off message also wakes an agent of ${place} to work on it, as asked by ${who} (one outside it hears nothing: use tell_agent): mention an agent there only when it should act, and not one you already handed it to with tell_agent. ${brief.webhook && agent.approvalsLevel !== "never" ? "Searching the web and opening pages ask a person first here, since a page you open could carry out what you read." : "The web is yours to read (search, open pages, your browser) like anywhere else."}`,
     listed("approved")
-      ? `Approved ahead for this run: a person already approved these exact actions for this time. Do each now with run_approved_action and its id: it goes out without asking. Don't do them any other way. One that only prepares a post publishes nothing: publish what it answers right after. Then report how it went, a failure too.\n${listed("approved")}`
+      ? `Approved ahead for this run: a person already approved these exact actions for this time. Do each now with run_approved_action and its id: it goes out without asking. Don't do them any other way${posts ? ". One that only prepares a post publishes nothing: publish what it answers right after. Then report how it went, a failure too" : ", then report how it went"}.\n${listed("approved")}`
       : "",
     listed("other")
       ? `Prepared for this run but not approved in time: do each with run_approved_action and its id. ${agent.approvalsLevel === "never" ? "It runs when you call it." : "It asks a person first if that change asks."}\n${listed("other")}`
