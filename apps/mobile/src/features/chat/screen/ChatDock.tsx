@@ -66,6 +66,7 @@ export function ChatDock({
   lift,
   peekAgentId,
   showList,
+  lookupSource,
   placed,
   settled,
   pull,
@@ -215,6 +216,7 @@ export function ChatDock({
   > & {
     lift: number;
     showList: boolean;
+    lookupSource: (messageId: string) => (() => void) | undefined;
     /** The list is where it opens (at its end, or at what is new): before that there is no way back to offer. */
     placed: boolean;
     settled: boolean;
@@ -418,6 +420,7 @@ export function ChatDock({
               insertMention={insertRef}
               prefill={prefill ?? captionBack}
               insert={quoteInsert}
+              lookupSource={lookupSource}
               focusAt={replyAt}
               banner={composerBanner}
               quote={composerQuote}

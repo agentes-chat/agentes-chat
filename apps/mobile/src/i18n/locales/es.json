@@ -163,7 +163,12 @@
     "join": "Sumar a la tarea en curso",
     "now": "Detener y enviar",
     "choice": "Cómo enviar mientras el agente trabaja",
-    "holdToStop": "Mantén presionado para detener y enviar"
+    "holdToStop": "Mantén presionado para detener y enviar",
+    "quoteTitle": "Cita",
+    "draftText": "Texto del borrador",
+    "quoteComment": "Comentario",
+    "removeQuote": "Quitar cita",
+    "quoteSource": "Ir al mensaje original"
   },
   "search": {
     "placeholder": "Buscar"

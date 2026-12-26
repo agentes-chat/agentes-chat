@@ -163,7 +163,12 @@
     "join": "Aggiungi all'attività in corso",
     "now": "Interrompi e invia",
     "choice": "Come inviare mentre l'agente lavora",
-    "holdToStop": "Tieni premuto per interrompere e inviare"
+    "holdToStop": "Tieni premuto per interrompere e inviare",
+    "quoteTitle": "Citazione",
+    "draftText": "Testo della bozza",
+    "quoteComment": "Commento",
+    "removeQuote": "Rimuovi citazione",
+    "quoteSource": "Vai al messaggio originale"
   },
   "search": {
     "placeholder": "Cerca"

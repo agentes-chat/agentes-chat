@@ -371,6 +371,21 @@
   "composer.holdToStop": {
     "value": "Hold to stop and send"
   },
+  "composer.quoteTitle": {
+    "value": "Quote"
+  },
+  "composer.draftText": {
+    "value": "Draft text"
+  },
+  "composer.quoteComment": {
+    "value": "Comment"
+  },
+  "composer.removeQuote": {
+    "value": "Remove quote"
+  },
+  "composer.quoteSource": {
+    "value": "Go to source message"
+  },
   "search.placeholder": {
     "value": "Search"
   }

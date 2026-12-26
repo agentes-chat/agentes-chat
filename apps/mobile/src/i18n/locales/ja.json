@@ -162,7 +162,12 @@
     "join": "進行中のタスクに追加",
     "now": "止めて送信",
     "choice": "エージェントの作業中に送る方法",
-    "holdToStop": "長押しで止めて送信"
+    "holdToStop": "長押しで止めて送信",
+    "quoteTitle": "引用",
+    "draftText": "下書きのテキスト",
+    "quoteComment": "コメント",
+    "removeQuote": "引用を削除",
+    "quoteSource": "元のメッセージへ移動"
   },
   "search": {
     "placeholder": "検索"

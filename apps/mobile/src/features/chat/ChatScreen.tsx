@@ -689,6 +689,13 @@ function Chat({
   const showList = readable && !loading && !(rows.length === 0 && runs.length === 0);
   // The list is mounted and has rows: what places it and listens to it starts with it (`listUp`).
   const listShows = showList && listUp;
+  const lookupSource = useCallback(
+    (id: string) => {
+      if (!listShows || !rows.some((row) => row.kind === "message" && row.message.id === id)) return;
+      return () => jumpToMessage(id);
+    },
+    [listShows, rows, jumpToMessage],
+  );
   // A cached page already has real rows to place. During the native push keep their edge mounted
   // and let the list reveal itself on the UI thread. If it still isn't ready at rest, show the
   // usual progress indicator. A fetch, an explicit destination and a preview keep that path from the start.
@@ -1142,6 +1149,7 @@ function Chat({
               ) : null}
               {peeking ? null : (
                 <ChatDock
+                  lookupSource={lookupSource}
                   lift={lift}
                   peekAgentId={peekAgentId}
                   showList={showList}

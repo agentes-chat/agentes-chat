@@ -55,6 +55,63 @@ export function insertQuote(draft: string, caret: number, raw: string): { text: 
   return { text: `${head}${after.startsWith("\n") && after.length > 1 ? after.slice(1) : after}`, caret: head.length };
 }
 
+export type DraftQuoteSlice = { kind: "comment"; text: string } | { kind: "quote"; text: string; quote: DraftQuote };
+
+/** Only remembered passages on whole lines become chips; all other Markdown stays verbatim. */
+export function splitDraftQuotes(body: string, quotes: readonly DraftQuote[]): DraftQuoteSlice[] {
+  const candidates = quotes
+    .flatMap((quote) => {
+      const passage = quotePassage(quote.text);
+      if (!passage) return [];
+      const text = quoteLines(passage);
+      const normalized = { ...quote, text: passage };
+      return [
+        { text, quote: normalized },
+        { text: text.replace(/\n/g, "\r\n"), quote: normalized },
+      ];
+    })
+    .sort((a, b) => b.text.length - a.text.length);
+  const slices: DraftQuoteSlice[] = [];
+  let comment = 0;
+  let at = 0;
+  while (at < body.length) {
+    const match = candidates.find(({ text }) => {
+      if (!body.startsWith(text, at)) return false;
+      const end = at + text.length;
+      return end === body.length || body[end] === "\n" || body.startsWith("\r\n", end);
+    });
+    if (match) {
+      if (comment < at) slices.push({ kind: "comment", text: body.slice(comment, at) });
+      slices.push({ kind: "quote", text: match.text, quote: match.quote });
+      at += match.text.length;
+      comment = at;
+    }
+    const next = body.indexOf("\n", at);
+    if (next < 0) break;
+    at = next + 1;
+  }
+  if (comment < body.length) slices.push({ kind: "comment", text: body.slice(comment) });
+  return slices;
+}
+
+export function joinDraftQuotes(slices: readonly DraftQuoteSlice[]): string {
+  return slices.map((slice) => slice.text).join("");
+}
+
+export function editDraftQuote(slices: readonly DraftQuoteSlice[], index: number, raw: string): DraftQuoteSlice[] {
+  const passage = quotePassage(raw);
+  if (!passage) return removeDraftQuote(slices, index);
+  return slices.map((slice, at) =>
+    at === index && slice.kind === "quote"
+      ? { kind: "quote", text: quoteLines(passage), quote: { ...slice.quote, text: passage } }
+      : slice,
+  );
+}
+
+export function removeDraftQuote(slices: readonly DraftQuoteSlice[], index: number): DraftQuoteSlice[] {
+  return slices.filter((slice, at) => at !== index || slice.kind !== "quote");
+}
+
 /** The remembered quotes whose lines are still in `body`, in the order they appear, at most `MAX_QUOTES`. */
 export function quotesIn(body: string, remembered: readonly DraftQuote[]): DraftQuote[] {
   const found = new Map<number, DraftQuote>();

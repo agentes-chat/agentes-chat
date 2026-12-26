@@ -163,7 +163,12 @@
     "join": "Ajouter à la tâche en cours",
     "now": "Arrêter et envoyer",
     "choice": "Comment envoyer pendant que l'agent travaille",
-    "holdToStop": "Maintenez pour arrêter et envoyer"
+    "holdToStop": "Maintenez pour arrêter et envoyer",
+    "quoteTitle": "Citation",
+    "draftText": "Texte du brouillon",
+    "quoteComment": "Commentaire",
+    "removeQuote": "Retirer la citation",
+    "quoteSource": "Aller au message d’origine"
   },
   "search": {
     "placeholder": "Rechercher"

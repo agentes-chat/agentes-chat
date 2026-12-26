@@ -162,7 +162,12 @@
     "join": "补充到进行中的任务",
     "now": "停止并发送",
     "choice": "智能体工作时如何发送",
-    "holdToStop": "长按以停止并发送"
+    "holdToStop": "长按以停止并发送",
+    "quoteTitle": "引用",
+    "draftText": "草稿文本",
+    "quoteComment": "评论",
+    "removeQuote": "移除引用",
+    "quoteSource": "前往原消息"
   },
   "search": {
     "placeholder": "搜索"
