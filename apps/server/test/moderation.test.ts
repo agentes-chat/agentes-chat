@@ -3,7 +3,7 @@ import { createFakeVoiceService } from "@agenteschat/adapters";
 import { forgetVoiceConfig } from "@agenteschat/engine";
 import { type Browser, browser, createTestServer, joinByInvitation, seedOrg, signUp, type TestServer } from "./harness";
 
-/** Reporting a message and blocking a person (ADR 0344). */
+/** Reporting a message and blocking a person (ADR 0345). */
 
 let t: TestServer | undefined;
 afterEach(async () => {

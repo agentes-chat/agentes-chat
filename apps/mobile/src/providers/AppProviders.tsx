@@ -146,7 +146,7 @@ export function AppProviders({ children }: { children: ReactNode }) {
                                     {children}
                                     {/* Every picker (`pickOne`) and Android's action menus, in the app's sheet, once for the whole app. */}
                                     <PickerHost />
-                                    {/* The question before the first thing sent to where agents are (ADR 0343). */}
+                                    {/* The question before the first thing sent to where agents are (ADR 0344). */}
                                     <AiSharingHost />
                                   </ToastHost>
                                 </PushProvider>

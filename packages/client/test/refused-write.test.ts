@@ -2,7 +2,7 @@ import { expect, test } from "bun:test";
 import type { ApiError } from "../src/api/http";
 import { createHttpApi } from "../src/api/http-client";
 
-/** A server that holds a message back until the person's yes (ADR 0343). */
+/** A server that holds a message back until the person's yes (ADR 0344). */
 function heldServer() {
   const server = { allowed: false, sent: [] as string[] };
   const fetch = async (path: string, init?: RequestInit) => {

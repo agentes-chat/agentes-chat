@@ -205,7 +205,7 @@ struct ChatMessage: Codable, Equatable, Identifiable {
 enum WatchError: Error, Equatable {
   /// No session, or the server refused it (401): the iPhone hands a new one.
   case signedOut
-  /// The person hasn't allowed sending to AI companies yet (403 `ai.sharing`, ADR 0343): they say yes on the iPhone.
+  /// The person hasn't allowed sending to AI companies yet (403 `ai.sharing`, ADR 0344): they say yes on the iPhone.
   case sharing
   case server(Int)
   case offline

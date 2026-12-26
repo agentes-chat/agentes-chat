@@ -801,7 +801,7 @@ export interface FakeState {
    * `unread`: its count (0 when unset); the last message is the channel's latest in `messages`. `everRead: false`:
    * never read by me yet (`dms.markRead` sets it).
    */
-  /** Whom I blocked here (ADR 0344), the latest first. */
+  /** Whom I blocked here (ADR 0345), the latest first. */
   personBlocks?: string[];
   /** What reporting a message answers with, in place of taking it. */
   reportError?: ApiError;

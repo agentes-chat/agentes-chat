@@ -89,7 +89,7 @@ export interface TransportOptions {
   fetch?: FetchLike;
   headers?: HeadersSource;
   /**
-   * A write was refused with what the person can settle now (the phone's yes to AI companies, ADR 0343): true sends it
+   * A write was refused with what the person can settle now (the phone's yes to AI companies, ADR 0344): true sends it
    * once more, as it was.
    */
   onRefused?: (error: ApiError) => Promise<boolean>;

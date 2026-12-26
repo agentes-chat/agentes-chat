@@ -49,7 +49,7 @@ export interface RowContext {
   callIn?: (channelId: string) => number;
   /** Whether I am in a channel: it has a row of its own in the list. */
   joined?: (channelId: string) => boolean;
-  /** The people I blocked: a channel's or a thread's row never says their words (ADR 0344). */
+  /** The people I blocked: a channel's or a thread's row never says their words (ADR 0345). */
   blocked?: ReadonlySet<string>;
 }
 

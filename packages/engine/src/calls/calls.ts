@@ -1607,7 +1607,7 @@ async function bringAgent(
     throw new ConflictError("Only Lodi joins outside meetings.", "meeting.one_agent");
   }
   await requireAiSharing(deps.db, userId);
-  // What anyone here says goes to the agent: nobody whose phone asked is heard before they said yes (ADR 0343).
+  // What anyone here says goes to the agent: nobody whose phone asked is heard before they said yes (ADR 0344).
   const [unasked] = await deps.db
     .select({ id: callParticipants.id })
     .from(callParticipants)

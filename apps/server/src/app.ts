@@ -252,7 +252,7 @@ export function createApp(options: AppOptions) {
     registerFeedbackInbox(api, deps);
     api.use("/app/organizations/:orgId/agents/:agentId/:part", agentDetailsGate(deps));
     api.use("/app/organizations/:orgId/*", readOnlyWhileDeleting(deps));
-    // What a phone sends to agents waits for the person's yes (ADR 0343).
+    // What a phone sends to agents waits for the person's yes (ADR 0344).
     api.use("/app/*", aiSharingGate(deps));
     api.route("/app", accountRoutes(deps));
     // A workspace's first screen in one read, each part through its own route on this app (ADR 0268).
@@ -263,7 +263,7 @@ export function createApp(options: AppOptions) {
     api.route("/app", accessRoutes(deps));
     api.route("/app", agentRoutes(deps));
     api.route("/app", chatRoutes(deps));
-    // Reporting a message, blocking a person (ADR 0344).
+    // Reporting a message, blocking a person (ADR 0345).
     api.route("/app", moderationRoutes(deps));
     api.route("/app", gifRoutes(deps));
     // Link previews (ADR 0278): the card under an address in a message, read by this server.

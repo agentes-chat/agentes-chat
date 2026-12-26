@@ -2041,7 +2041,7 @@ export interface ApiClient {
     /** Removes it; a 409 `connector.oauth_client_in_use` while accounts sign in with it. */
     removeOwnClient(orgId: string, issuer: string): Promise<void>;
   };
-  /** Reporting a message and blocking a person (ADR 0344). */
+  /** Reporting a message and blocking a person (ADR 0345). */
   moderation: {
     /** To whoever runs the server: the server sends the words it keeps, never ones from here. */
     report(orgId: string, messageId: string, reason: MessageReportReason): Promise<void>;

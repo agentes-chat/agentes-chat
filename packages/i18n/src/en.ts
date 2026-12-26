@@ -19789,7 +19789,7 @@ export const en = {
     },
   },
   errors: {
-    /** The phone app sends nothing to agents before the person's yes (ADR 0343). */
+    /** The phone app sends nothing to agents before the person's yes (ADR 0344). */
     aiSharing: "Allow sending to AI first, in your account's settings on the phone app.",
     /** A message or a call to someone it can't go to now. It never says why. */
     dmUnavailable: "You can't reach this person here right now.",
@@ -19810,7 +19810,7 @@ export const en = {
         "Only this conversation's own agent joins its call. Call other agents from their own conversations.",
       agentNotMember:
         "{{agentName}} isn't in this channel, and only its owner or an admin can add it. Ask one of them to add it first.",
-      /** Someone came in from a phone and hasn't said yes to AI companies hearing them (ADR 0343). */
+      /** Someone came in from a phone and hasn't said yes to AI companies hearing them (ADR 0344). */
       sharingHeld:
         "Someone in the call hasn't allowed sending to AI on their phone yet. Until then, no agent can join.",
       removeForbidden: "Only owners and admins can take someone out of a call.",
@@ -23246,7 +23246,7 @@ export const en = {
   },
   /** The pictures of the usage people share, and the month told as a story (ADR 0296). */
   /** Passing a message on to other conversations. */
-  /** Reporting a message and blocking a person (ADR 0344). `{{name}}` is who wrote it, or the person blocked. */
+  /** Reporting a message and blocking a person (ADR 0345). `{{name}}` is who wrote it, or the person blocked. */
   moderation: {
     report: {
       /** In a message's menu, last and in red. */

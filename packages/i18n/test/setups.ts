@@ -154,7 +154,7 @@ export const SHOWN_ONLY: Record<Condition, readonly string[]> = {
     "feedback.goesServer",
     "feedback.offer.goesServer",
     "feedback.offer.sentServer",
-    // A message's report, the same way (ADR 0344).
+    // A message's report, the same way (ADR 0345).
     "moderation.report.goesServer",
     "moderation.report.serverReads",
     // Only a server that set PROBLEM_REPORT_URL=off, which the Cloud never does.

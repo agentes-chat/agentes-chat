@@ -15,7 +15,7 @@ export function useWhoReceives(): string | null {
 }
 
 /**
- * The sheet of `askSharing`, mounted once at the app's root (ADR 0343). The yes counts once the server has it: while it
+ * The sheet of `askSharing`, mounted once at the app's root (ADR 0344). The yes counts once the server has it: while it
  * is being saved the sheet stays, and a save that fails says so there, with nothing sent.
  */
 export function AiSharingHost() {

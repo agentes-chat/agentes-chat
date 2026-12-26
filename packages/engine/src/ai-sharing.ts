@@ -3,7 +3,7 @@ import { and, type Executor, eq, isNotNull, schema } from "@agenteschat/db";
 import { ForbiddenError } from "./errors";
 
 /**
- * The person's yes to what they send from a phone going to AI companies (ADR 0343). A request of an app that asks for
+ * The person's yes to what they send from a phone going to AI companies (ADR 0344). A request of an app that asks for
  * it runs under `withSharingAsked`; there, what would hand an agent the person's words is refused with `ai.sharing`
  * until the account says yes. Everything else (the web, the desktop app, an app from before the question) runs outside
  * it and is never refused.

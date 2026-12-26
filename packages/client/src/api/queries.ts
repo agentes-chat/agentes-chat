@@ -710,7 +710,7 @@ export function useAnalyticsSwitch() {
 }
 
 /**
- * My choice about what I send from a phone where agents are going to AI companies (ADR 0343; the phone app asks, the
+ * My choice about what I send from a phone where agents are going to AI companies (ADR 0344; the phone app asks, the
  * web doesn't): `asks` while the server holds it back for my yes, `on` once I gave it. `allow` settles only when the
  * server has the yes, so nothing leaves on one that wasn't saved; taking it back shows at once, and a save that fails
  * puts it back.
@@ -749,10 +749,10 @@ const NOBODY: ReadonlySet<string> = new Set();
 const blockedSet = (blocks: { userIds: string[] }): ReadonlySet<string> =>
   blocks.userIds.length ? new Set(blocks.userIds) : NOBODY;
 
-/** Whether this server knows blocks (ADR 0344): one that asks about AI does, they came together. */
+/** Whether this server knows blocks (ADR 0345): one that asks about AI does, they came together. */
 export const useTakesBlocks = (): boolean => useMe().data?.user.aiSharing !== undefined;
 
-/** The people I blocked here (ADR 0344), the latest first; empty on a server from before blocks. */
+/** The people I blocked here (ADR 0345), the latest first; empty on a server from before blocks. */
 export function usePersonBlocks(orgId: string) {
   const api = useApi();
   const known = useTakesBlocks();
@@ -799,7 +799,7 @@ export function useFoldedPeople(orgId: string, channelId: string): ReadonlySet<s
   return useBlockedDm(orgId, channelId) ? NOBODY : blocked;
 }
 
-/** Whether this server takes a report of a message (ADR 0344): it knows them, and somebody reads what they bring. */
+/** Whether this server takes a report of a message (ADR 0345): it knows them, and somebody reads what they bring. */
 export function useTakesReports(): boolean {
   const known = useTakesBlocks();
   return Boolean(useAuthConfig().data?.feedback) && known;
@@ -824,7 +824,7 @@ export function useSetPersonBlock(orgId: string) {
   });
 }
 
-/** Reports a message to whoever runs the server (ADR 0344). */
+/** Reports a message to whoever runs the server (ADR 0345). */
 export function useReportMessage(orgId: string) {
   const api = useApi();
   return useMutation({
@@ -10726,7 +10726,7 @@ function patchConversationRow(
     );
   } else {
     const cap = (n: number) => Math.min(n, MAX_CHANNEL_UNREAD);
-    // What someone I blocked says is never for me (ADR 0344), as the server counts.
+    // What someone I blocked says is never for me (ADR 0345), as the server counts.
     const blocked = qc.getQueryData<{ userIds: string[] }>(keys.personBlocks(orgId))?.userIds;
     const forMe =
       (e.mentioned || e.threadId !== null) && !(line.last?.authorId && blocked?.includes(line.last.authorId));

@@ -9,7 +9,7 @@ import { useOpenCall } from "./conversation";
 /**
  * The conversation's call as a button acts on it: `press` starts, joins or opens it. `here`, this tab is in it;
  * `outside`, Lodi is in a meeting elsewhere from here, which its card in the conversation follows and stops. Null where
- * calls are off, and with a person I blocked (ADR 0344).
+ * calls are off, and with a person I blocked (ADR 0345).
  */
 export function useCallPress(channelId: string) {
   const calls = useCalls();

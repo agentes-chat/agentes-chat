@@ -253,7 +253,7 @@ export function ChatDock({
   // Measuring builds only: where the dock's part of the screen's first render starts (`perf-bench`).
   if (PERF_BENCH) markChatOpening("dock");
   const { t } = useTranslation();
-  // Somebody I blocked: their direct conversation stays readable, with the way back in the field's place (ADR 0344).
+  // Somebody I blocked: their direct conversation stays readable, with the way back in the field's place (ADR 0345).
   const blockedId = useBlockedDm(orgId, channelId);
   const room = useFoldRoom();
   // A request waiting out of view, or one that waits elsewhere: a pill over the field, whose place the dock takes back

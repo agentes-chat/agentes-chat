@@ -15,7 +15,7 @@ import {
 } from "./harness";
 import { livePeer } from "./live-files-peer";
 
-/** What a phone sends to agents waits for the person's yes (ADR 0343). */
+/** What a phone sends to agents waits for the person's yes (ADR 0344). */
 
 let t: TestServer | undefined;
 afterEach(async () => {

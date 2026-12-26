@@ -1910,7 +1910,7 @@ export async function postPersonMessage(
   // A resend found before the judge call (no cost again); a resend racing the first send is caught by the insert.
   const resent = clientId ? await sentWithClientId(deps.db, orgId, userId, clientId) : null;
   if (resent) return resendView(deps, orgId, resent);
-  // From a phone, the person's yes first (ADR 0343), once the agents this message names are in. Whoever is a member, it
+  // From a phone, the person's yes first (ADR 0344), once the agents this message names are in. Whoever is a member, it
   // goes to an agent in a code session, and where it names one: the right hand hears its name in any channel.
   if (sharingAsked()) {
     const toAgent =

@@ -146,7 +146,7 @@ export function useLiveDoc(fileId: string, options: { kind?: LiveKind | null; aw
     return () => want(room, who, false, LIVE_AWAY_MS);
   }, [room, who]);
 
-  // Allowed sending to AI companies with the file open (ADR 0343): it opened to read, and opens again to edit at once.
+  // Allowed sending to AI companies with the file open (ADR 0344): it opened to read, and opens again to edit at once.
   const { asks } = useAiSharing();
   const asked = useRef(asks);
   useEffect(() => {

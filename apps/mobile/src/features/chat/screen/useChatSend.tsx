@@ -415,7 +415,7 @@ export function useChatSend({
     );
   };
 
-  // ── What goes to agents waits for my yes to AI companies (ADR 0343) ──
+  // ── What goes to agents waits for my yes to AI companies (ADR 0344) ──
   // Asked before the words leave the field, where an agent is here or the words name one. What this doesn't foresee is
   // refused by the server and asked then (`settleSharing`).
   const toAgents = (text: string) =>

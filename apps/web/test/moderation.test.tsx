@@ -9,7 +9,7 @@ import { ADA_ID, createFakeApi, ENG_ID, type FakeState, NOW, ORG_ID, seedDm, see
 import { fakeVoiceCalls } from "./fakes/calls";
 import { renderApp, screen, settle } from "./render";
 
-/** Reporting a message and blocking a person, in the app a person uses (ADR 0344). */
+/** Reporting a message and blocking a person, in the app a person uses (ADR 0345). */
 
 afterEach(() => {
   cleanup();

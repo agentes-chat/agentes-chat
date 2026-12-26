@@ -306,7 +306,7 @@ export function useCallEntry(o: {
   const { start } = useStartCall();
   // An agent that doesn't answer me takes no call of mine either.
   const answersMe = canTalk(useDirectory().agentById.get(o.agentId ?? ""));
-  // Nor does somebody I blocked (ADR 0344): there is no call between us, either way.
+  // Nor does somebody I blocked (ADR 0345): there is no call between us, either way.
   const blocked = useBlockedDm(useOrgId(), o.channelId) !== null;
   const shown = answersMe && !blocked && offersCall({ available, thread: o.thread, dm: o.dm, voice: o.voice });
   const live = liveCallIn(useLiveCalls(shown).data, o.channelId);

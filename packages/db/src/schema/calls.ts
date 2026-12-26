@@ -156,7 +156,7 @@ export const callParticipants = pgTable(
      */
     mediaSessions: text().array(),
     /**
-     * People only: they came in from an app that asks before anything goes to AI companies (ADR 0343), so no agent is
+     * People only: they came in from an app that asks before anything goes to AI companies (ADR 0344), so no agent is
      * brought in while their account has no yes.
      */
     sharingAsked: boolean().notNull().default(false),

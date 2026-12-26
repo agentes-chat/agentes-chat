@@ -19,7 +19,7 @@ import { BlockForm } from "./BlockScreen";
 import { reportingNow } from "./draft";
 
 /**
- * Reports a message to whoever runs the server (ADR 0344), the web's `ReportDialog` on the phone: one reason, then
+ * Reports a message to whoever runs the server (ADR 0345), the web's `ReportDialog` on the phone: one reason, then
  * where an answer would come, with a way to block its author when it is a person.
  */
 export function ReportScreen() {

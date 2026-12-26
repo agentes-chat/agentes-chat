@@ -596,8 +596,8 @@ export interface User {
   /** Their own area, asked once during the onboarding (`WORK_AREAS`), or `skipped`; null until asked. */
   workArea?: string | null;
   /**
-   * What they send from a phone where agents are may go to AI companies (ADR 0343): null until they choose. Absent: a
-   * server from before the question, which has neither blocks nor reports of messages (ADR 0344).
+   * What they send from a phone where agents are may go to AI companies (ADR 0344): null until they choose. Absent: a
+   * server from before the question, which has neither blocks nor reports of messages (ADR 0345).
    */
   aiSharing?: boolean | null;
   /**
@@ -609,7 +609,7 @@ export interface User {
   productAnalyticsAsk?: boolean;
 }
 
-/** What a report of a message says is wrong (ADR 0344). */
+/** What a report of a message says is wrong (ADR 0345). */
 export const MESSAGE_REPORT_REASONS = ["harassment", "hate", "sexual", "scam", "illegal", "other"] as const;
 export type MessageReportReason = (typeof MESSAGE_REPORT_REASONS)[number];
 

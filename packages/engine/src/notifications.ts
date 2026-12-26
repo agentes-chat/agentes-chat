@@ -746,7 +746,7 @@ export interface NotifyInput {
   quiet?: boolean;
 }
 
-/** What a person's words or reactions tell someone else, held back from whoever blocked them (ADR 0344). */
+/** What a person's words or reactions tell someone else, held back from whoever blocked them (ADR 0345). */
 const HELD_BY_BLOCK = new Set<NotificationKind>(["dm", "mention", "thread_reply", "reaction", "issue_comment"]);
 
 /**
@@ -759,7 +759,7 @@ export async function notify(deps: NotificationDeps, input: NotifyInput): Promis
   const wanted = [...new Set([...input.userIds].filter((u): u is string => !!u && u !== actorUser))];
   if (wanted.length === 0) return [];
   // People of this organization only (an agent's id never matches a member).
-  // What someone they blocked said or felt never reaches them (ADR 0344). Work that needs them still does.
+  // What someone they blocked said or felt never reaches them (ADR 0345). Work that needs them still does.
   const allowed =
     actorUser && HELD_BY_BLOCK.has(input.kind)
       ? didNotBlockSql(input.orgId, organizationMembers.userId, actorUser)

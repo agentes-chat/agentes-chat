@@ -9,7 +9,7 @@ type NativeWebSocket = new (
 
 /**
  * The WebSocket factory for `RealtimeConnection`: the upgrade carries the session cookie and the app
- * header (no `Origin`), like every API request, and says the app asks before sending to AI companies (ADR 0343).
+ * header (no `Origin`), like every API request, and says the app asks before sending to AI companies (ADR 0344).
  * `cookie` is read at each (re)connect.
  */
 export function createSocketFactory(cookie: () => string, Ctor?: NativeWebSocket): SocketFactory {

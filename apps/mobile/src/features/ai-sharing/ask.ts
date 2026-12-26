@@ -3,7 +3,7 @@ import type { QueryClient } from "@tanstack/react-query";
 import { placeKey } from "@/lib/server";
 
 /**
- * "Permitir o envio para a IA?" (ADR 0343): asked before the first thing the person sends from the phone to where
+ * "Permitir o envio para a IA?" (ADR 0344): asked before the first thing the person sends from the phone to where
  * agents are. One sheet for the whole app (`AiSharingHost`), however many sends wait on it.
  */
 export interface SharingAsk {

@@ -129,7 +129,7 @@ export interface MessageActionHands {
   pin: ReturnType<typeof usePinMessage>["mutateAsync"];
   /** Resolves a comment on a picture, a video or a PDF, or opens it again (`useResolveComment`, ADR 0208). */
   resolve: ReturnType<typeof useResolveComment>["mutateAsync"];
-  /** Somebody reads the reports made on this server (`useTakesReports`, ADR 0344). */
+  /** Somebody reads the reports made on this server (`useTakesReports`, ADR 0345). */
   reports?: boolean;
 }
 
@@ -392,7 +392,7 @@ export function messageActionsOf(
           },
         ]
       : []),
-    // Somebody else's, red and last (ADR 0344). `report` above is a routine's own.
+    // Somebody else's, red and last (ADR 0345). `report` above is a routine's own.
     ...(reports && !m.local && reportable(m, meId)
       ? [
           {
@@ -821,7 +821,7 @@ export interface ChannelOptionsOf {
   channelId: string;
   /** An agent's DM: "Profile". */
   agentId?: string | null | undefined;
-  /** A person's DM: blocking them, or undoing it (ADR 0344). */
+  /** A person's DM: blocking them, or undoing it (ADR 0345). */
   personId?: string | null | undefined;
   onPins: () => void;
   /** A channel: who is in it (and, for admins, adding and removing). */

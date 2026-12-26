@@ -5797,7 +5797,7 @@ export const TimelineMessage = memo(function TimelineMessage(props: ComponentPro
   const { message } = props;
   const [shown, setShown] = useState(false);
   if (!useFolds(message.author) || message.deleted) return <MessageLine {...props} />;
-  // Somebody I blocked (ADR 0344): one line until I ask for it, then with its author's name, which no line above says.
+  // Somebody I blocked (ADR 0345): one line until I ask for it, then with its author's name, which no line above says.
   return shown ? (
     <MessageLine {...props} grouped={false} run="solo" />
   ) : (
