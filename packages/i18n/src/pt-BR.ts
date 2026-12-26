@@ -26748,7 +26748,7 @@ export const ptBR = {
     tab: "App",
     tabNamed: "App: {{title}}",
     opening: "Abrindo…",
-    passwords: "Não digite senhas aqui: o que você digita vai para o agente.",
+    passwords: "Não digite senhas aqui.",
     failed: "Este app não iniciou. Peça ao agente na conversa para dar uma olhada.",
     unavailable: "O computador em que este app roda não está disponível agora.",
     closed: "Este app está fechado.",

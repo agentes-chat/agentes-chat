@@ -460,7 +460,7 @@ describe("on real sockets", () => {
         "x-robots-tag": "noindex, nofollow, noarchive",
       });
       expect(html).toContain(
-        "Made by a user or an agent. Not verified by agentes.chat. Don&#39;t type passwords here: what you type goes to the agent.",
+        "Made by a user or an agent. Not verified by agentes.chat. Don&#39;t type passwords here.",
       );
       expect(html).toContain(
         `href="https://${CONTENT_HOST}/report#${app.name}" target="_blank" rel="noopener">Report</a>`,

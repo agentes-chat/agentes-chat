@@ -26843,7 +26843,7 @@
     "tab": "Aplikacja",
     "tabNamed": "Aplikacja: {{title}}",
     "opening": "Otwieranie…",
-    "passwords": "Nie wpisuj tu haseł: to, co wpiszesz, trafi do agenta.",
+    "passwords": "Nie wpisuj tu haseł.",
     "failed": "Ta aplikacja się nie uruchomiła. Poproś agenta w rozmowie, żeby to sprawdził.",
     "unavailable": "Komputer, na którym działa ta aplikacja, jest teraz niedostępny.",
     "closed": "Ta aplikacja jest zamknięta.",

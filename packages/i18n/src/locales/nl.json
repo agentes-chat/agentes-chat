@@ -25435,7 +25435,7 @@
     "tab": "App",
     "tabNamed": "App: {{title}}",
     "opening": "Openen…",
-    "passwords": "Typ hier geen wachtwoorden: wat je typt, gaat naar de agent.",
+    "passwords": "Typ hier geen wachtwoorden.",
     "failed": "Deze app is niet gestart. Vraag de agent in het gesprek om ernaar te kijken.",
     "unavailable": "De computer waarop deze app draait is nu niet beschikbaar.",
     "closed": "Deze app is gesloten.",

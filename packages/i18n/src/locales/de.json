@@ -25257,7 +25257,7 @@
     "tab": "App",
     "tabNamed": "App: {{title}}",
     "opening": "Wird geöffnet…",
-    "passwords": "Gib hier keine Passwörter ein: Was du eingibst, geht an den Agenten.",
+    "passwords": "Gib hier keine Passwörter ein.",
     "failed": "Diese App ist nicht gestartet. Bitte den Agenten in der Unterhaltung, danach zu sehen.",
     "unavailable": "Der Computer, auf dem diese App läuft, ist gerade nicht verfügbar.",
     "closed": "Diese App ist geschlossen.",

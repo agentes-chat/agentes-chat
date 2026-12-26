@@ -25958,7 +25958,7 @@
     "tab": "App",
     "tabNamed": "App: {{title}}",
     "opening": "Abriendo…",
-    "passwords": "No escribas contraseñas aquí: lo que escribes le llega al agente.",
+    "passwords": "No escribas contraseñas aquí.",
     "failed": "Esta app no se inició. Pide al agente en la conversación que la revise.",
     "unavailable": "El ordenador en el que funciona esta app no está disponible ahora mismo.",
     "closed": "Esta app está cerrada.",

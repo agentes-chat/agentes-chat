@@ -26126,7 +26126,7 @@
     "tab": "App",
     "tabNamed": "App: {{title}}",
     "opening": "Apertura…",
-    "passwords": "Non scrivere password qui: ciò che scrivi arriva all'agente.",
+    "passwords": "Non scrivere password qui.",
     "failed": "Questa app non si è avviata. Chiedi all'agente nella conversazione di darci un'occhiata.",
     "unavailable": "Il computer su cui gira questa app non è disponibile al momento.",
     "closed": "Questa app è chiusa.",

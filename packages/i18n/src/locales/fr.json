@@ -26107,7 +26107,7 @@
     "tab": "App",
     "tabNamed": "App : {{title}}",
     "opening": "Ouverture…",
-    "passwords": "Ne saisissez aucun mot de passe ici : ce que vous tapez est transmis à l'agent.",
+    "passwords": "Ne saisissez aucun mot de passe ici.",
     "failed": "Cette app n'a pas démarré. Demandez à l'agent d'y jeter un œil dans la conversation.",
     "unavailable": "L'ordinateur sur lequel tourne cette app n'est pas disponible pour le moment.",
     "closed": "Cette app est fermée.",

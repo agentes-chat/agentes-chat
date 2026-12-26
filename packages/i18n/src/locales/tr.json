@@ -25176,7 +25176,7 @@
     "tab": "Uygulama",
     "tabNamed": "Uygulama: {{title}}",
     "opening": "Açılıyor…",
-    "passwords": "Buraya parola yazmayın: yazdıklarınız ajana gider.",
+    "passwords": "Buraya parola yazmayın.",
     "failed": "Bu uygulama başlamadı. Sohbette ajandan bakmasını isteyin.",
     "unavailable": "Bu uygulamanın çalıştığı bilgisayar şu anda kullanılamıyor.",
     "closed": "Bu uygulama kapalı.",
